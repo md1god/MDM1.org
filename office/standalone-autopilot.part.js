@@ -726,6 +726,7 @@
     var a = apState();
     var b1 = document.getElementById('quickStartBtn'); if (b1) b1.onclick = openStartHere;
     var b2 = document.getElementById('autopilotBtn'); if (b2) b2.onclick = openAutopilot;
+    if (typeof promoInit === 'function') promoInit();
     if (apTimer) return;
     window.addEventListener('pagehide', function () { try { saveNow(); } catch (_) {} });
     window.addEventListener('beforeunload', function () { try { saveNow(); } catch (_) {} });
