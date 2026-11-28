@@ -252,12 +252,12 @@ function renderChatAgentsList(){document.getElementById('chatAgentsList').innerH
 function renderDirectChat(){
   const a=D.agents.find(x=>x.id===selectedAgentId);if(!a)return;
   const g=a.gamification||{points:0,level:1,rankTitle:'موظف تنفيذي'};
-  document.getElementById('directChatHeader').innerHTML=`${esc(a.avatar)} ${esc(a.name)} <small style="color:var(--muted);font-weight:400">(${esc(a.department)} | 🏆 ${esc(g.rankTitle)} • 🧠 ${a.memoryCount||0} ذكرى)</small>`;
+  document.getElementById('directChatHeader').innerHTML=`${esc(a.avatar)} ${esc(a.name)} <small style="color:var(--muted);font-weight:400">(${esc(a.department)} | 🏆 ${esc(g.rankTitle)} • 🧠 ${esc(a.memoryCount||0)} ذكرى)</small>`;
   const h=D.state.directChats[a.id]||[], el=document.getElementById('directChatMessages');
   const fem=a.id==='executive-assistant';
   el.innerHTML=h.length===0?`<div class="msg assistant"><div class="msg-meta">${esc(a.name)}</div>مرحباً سيادة المدير! أنا ${esc(a.name)}، ${fem?'جاهزة':'جاهز'} لتلقي توجيهاتك.</div>`:h.map(m=>`<div class="msg ${escAttr(m.role)}"><div class="msg-meta">${m.role==='user'?'أنت (CEO)':esc(a.name)}${m.ragUsed?` • 🧠 استرجاع ${m.ragUsed} ذكرى`:''}${m.mode&&m.mode!=='live'?` • ⚠️ ${esc(SL[m.mode]||'رد غير حي')}`:''}</div>${esc(m.text)}</div>`).join('');
   el.scrollTop=el.scrollHeight;
-  document.getElementById('agentInspector').innerHTML=`<h4>ملف الموظف (${esc(a.id)})</h4><div class="inspector-block"><strong>الرتبة والنقاط (Gamification)</strong>المستوى: ${g.level} — ${esc(g.rankTitle)}\nالنقاط: ${g.points}\nالذاكرة المتجهة: ${a.memoryCount||0} ذكرى</div><div class="inspector-block"><strong>الصلاحيات</strong>الأدوات: ${esc((a.allowedTools||[]).join(', ')||'-')}\nموافقة: ${esc((a.requiresApprovalFor||[]).join(', ')||'-')}</div><div class="inspector-block"><strong>الدور</strong>${esc(a.roleMd.slice(0,320))}...</div><div class="inspector-block"><strong>المهارات</strong>${esc(a.skillsMd.slice(0,280))}...</div>`;
+  document.getElementById('agentInspector').innerHTML=`<h4>ملف الموظف (${esc(a.id)})</h4><div class="inspector-block"><strong>الرتبة والنقاط (Gamification)</strong>المستوى: ${esc(g.level)} — ${esc(g.rankTitle)}\nالنقاط: ${esc(g.points)}\nالذاكرة المتجهة: ${esc(a.memoryCount||0)} ذكرى</div><div class="inspector-block"><strong>الصلاحيات</strong>الأدوات: ${esc((a.allowedTools||[]).join(', ')||'-')}\nموافقة: ${esc((a.requiresApprovalFor||[]).join(', ')||'-')}</div><div class="inspector-block"><strong>الدور</strong>${esc(a.roleMd.slice(0,320))}...</div><div class="inspector-block"><strong>المهارات</strong>${esc(a.skillsMd.slice(0,280))}...</div>`;
 }
 
 function renderTeamChat(){
@@ -504,7 +504,7 @@ function renderOrgChart(){document.getElementById('orgChartContainer').innerHTML
 
 function renderAuditCost(){
   const ba=(D.state.usageStats&&D.state.usageStats.byAgent)||{};
-  document.getElementById('costBreakdown').innerHTML=D.agents.map(a=>{const s=ba[a.id]||{tokens:0,costUsd:0};return `<div class="task-card"><strong>${esc(a.avatar)} ${esc(a.name)}</strong><div>${s.tokens} tokens</div><small>$${Number(s.costUsd).toFixed(5)}</small></div>`;}).join('');
+  document.getElementById('costBreakdown').innerHTML=D.agents.map(a=>{const s=ba[a.id]||{tokens:0,costUsd:0};return `<div class="task-card"><strong>${esc(a.avatar)} ${esc(a.name)}</strong><div>${esc(s.tokens)} tokens</div><small>${Number(s.costUsd).toFixed(5)}</small></div>`;}).join('');
   renderAuditRows(D.auditLog||[]);
   renderTrust();
 }
