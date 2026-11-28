@@ -306,13 +306,15 @@
       return Promise.all([listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true), listCloudModels(true)]).then(function (r) {
         var mode = currentMode();
         var listing = mode === 'cloud' ? r[4] : mode === 'zen' ? r[1] : mode === 'groq' ? r[2] : mode === 'openrouter' ? r[3] : r[0];
-        var ids = (listing.models || []).map(function (x) { return x.id; });
+        var rankedModels = sortModelsOverall ? sortModelsOverall(listing.models || [], mode) : (listing.models || []);
+        var rankedFreeModels = sortModelsOverall ? sortModelsOverall(listing.free || [], mode) : (listing.free || []);
+        var ids = rankedModels.map(function (x) { return typeof x === 'string' ? x : x.id; });
         return jsonResponse({
           connected: listing.connected,
           baseUrl: listing.base || 'browser',
           error: listing.error,
-          models: listing.models,
-          freeModels: listing.free,
+          models: rankedModels,
+          freeModels: rankedFreeModels,
           providers: {
             cloud: { connected: r[4].connected, freeModels: r[4].free.length, error: r[4].error, defaultProvider: r[4].defaultProvider },
             local: { connected: r[0].connected, freeModels: r[0].free.length },

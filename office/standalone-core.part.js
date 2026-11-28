@@ -1380,16 +1380,59 @@
   function labKey(provider, model, role) {
     return usageKey(provider, model) + '::' + String(role || '');
   }
-  function qualifiedModelForRole(role, availableIds) {
+  function benchmarkForModel(role, model, provider) {
     if (!settings.useBenchmarks) return null;
     var best = null;
     Object.keys(state.modelBenchmarks || {}).forEach(function (k) {
       var x = state.modelBenchmarks[k];
-      if (!x || x.role !== role || !x.passed) return;
-      if (availableIds && availableIds.length && availableIds.indexOf(x.model) === -1) return;
+      if (!x || x.role !== role || x.model !== model || !x.passed || x.mode !== 'live') return;
+      if (provider && x.provider) {
+        var aliases = provider === 'zen' || provider === 'opencode-zen' ? ['zen', 'opencode-zen'] : [provider];
+        if (aliases.indexOf(String(x.provider).toLowerCase()) < 0) return;
+      }
       if (!best || num(x.score, 0) > num(best.score, 0)) best = x;
     });
-    return best ? best.model : null;
+    return best;
+  }
+  function qualifiedModelForRole(role, availableIds, provider) {
+    var ranked = sortModelsForRole(availableIds, role, provider);
+    for (var i = 0; i < ranked.length; i++) {
+      if (benchmarkForModel(role, ranked[i], provider)) return ranked[i];
+    }
+    return null;
+  }
+  /* Provider-wide catalog order uses the mean of passing live role
+     benchmarks. Models without evidence remain after tested models. */
+  function sortModelsOverall(models, provider) {
+    var list = (models || []).slice(), scored = [], untested = [];
+    list.forEach(function (model, index) {
+      var id = typeof model === 'string' ? model : model && model.id;
+      var aliases = provider === 'zen' || provider === 'opencode-zen' ? ['zen', 'opencode-zen'] : [provider];
+      var scores = [];
+      Object.keys(state.modelBenchmarks || {}).forEach(function (key) {
+        var b = state.modelBenchmarks[key];
+        if (!b || String(b.model) !== String(id) || !b.passed || b.mode !== 'live') return;
+        if (provider && b.provider && aliases.indexOf(String(b.provider).toLowerCase()) < 0) return;
+        if (isFinite(Number(b.score))) scores.push(Number(b.score));
+      });
+      if (scores.length) scored.push({ model: model, score: scores.reduce(function (a, x) { return a + x; }, 0) / scores.length, index: index });
+      else untested.push({ model: model, index: index });
+    });
+    scored.sort(function (a, b) { return b.score - a.score || a.index - b.index; });
+    return scored.map(function (x) { return x.model; }).concat(untested.map(function (x) { return x.model; }));
+  }
+  /* Benchmark evidence orders models only within the same provider and role.
+     Untested models remain in the provider's live catalog order and are never
+     presented as proven stronger. */
+  function sortModelsForRole(availableIds, role, provider) {
+    var ids = liveIds(availableIds), scored = [], untested = [];
+    ids.forEach(function (id, index) {
+      var rec = benchmarkForModel(role, id, provider);
+      if (rec) scored.push({ id: id, score: num(rec.score, 0), order: index });
+      else untested.push({ id: id, order: index });
+    });
+    scored.sort(function (a, b) { return b.score - a.score || a.order - b.order; });
+    return scored.map(function (x) { return x.id; }).concat(untested.map(function (x) { return x.id; }));
   }
   /* Live-only model routing. Every ID must come from a live /models response,
      the owner's explicit selection, or a benchmark they actually ran. */
@@ -1397,14 +1440,14 @@
     return (availableIds || []).filter(function (id) { return Boolean(id) && id !== 'auto' && id !== 'demo'; });
   }
   function pickModel(agentId, availableIds, explicit, provider) {
-    var avail = liveIds(availableIds);
+    var avail = sortModelsForRole(availableIds, agentId, provider);
     if (explicit && explicit !== 'auto' && avail.indexOf(explicit) !== -1) return explicit;
-    var qualified = qualifiedModelForRole(agentId, avail);
+    var qualified = qualifiedModelForRole(agentId, avail, provider);
     if (qualified && avail.indexOf(qualified) !== -1) return qualified;
     return avail[0] || '';
   }
   function fallbackChain(agentId, availableIds, first, provider) {
-    var avail = liveIds(availableIds);
+    var avail = sortModelsForRole(availableIds, agentId, provider);
     var chain = [];
     if (first && avail.indexOf(first) !== -1) chain.push(first);
     avail.forEach(function (id) { if (chain.indexOf(id) === -1) chain.push(id); });
