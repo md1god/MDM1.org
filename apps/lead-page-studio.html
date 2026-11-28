@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>أداة إدارة العملاء وإعداد صفحات الهبوط وتوليد رسائل المبيعات | MDM1</title>
+<meta name="description" content="ابدأ بإدخال بيانات العملاء المحتملين يدوياً أو عبر CSV، احصل على تقييم سريع لحالة كل موقع، صمم صفحات هبوط بواجهة مرئية، وولد رسائل مبيعات جاهزة لتعديلها دون الحاجة لخادم أو حسابات.">
+<link rel="canonical" href="https://mdm1.org/apps/lead-page-studio.html">
+<meta property="og:title" content="أداة إدارة العملاء وإعداد صفحات الهبوط وتوليد رسائل المبيعات">
+<meta property="og:description" content="ابدأ بإدخال بيانات العملاء المحتملين يدوياً أو عبر CSV، احصل على تقييم سريع لحالة كل موقع، صمم صفحات هبوط بواجهة مرئية، وولد رسائل مبيعات جاهزة لتعديلها دون الحاجة لخادم أو حسابات.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/lead-page-studio.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app .card {
+  margin: var(--gold-dim) 0;
+  padding: var(--gold-dim);
+  background: var(--dark);
+  border: 1px solid var(--gold);
+  border-radius: 4px;
+}
+.app .row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gold-dim);
+  margin-top: var(--gold-dim);
+}
+.app .out {
+  background: var(--light);
+  color: var(--dark);
+  padding: var(--gold-dim);
+  border-radius: 4px;
+  min-height: 2rem;
+}
+.app .button {
+  background: var(--gold);
+  color: var(--dark);
+}
+.app .button.sec {
+  background: var(--gold-dim);
+}
+.app textarea, .app input, .app select {
+  width: 100%;
+  max-width: 100%;
+  background: var(--light);
+  color: var(--dark);
+  border: 1px solid var(--gold);
+  border-radius: 4px;
+  padding: var(--gold-dim);
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "إدارة فرص العملاء وإنشاء صفحات هبوط مخصصة في جلسة واحدة", "url": "https://mdm1.org/apps/lead-page-studio.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف يمكنني إدخال بيانات العملاء بسرعة؟", "acceptedAnswer": {"@type": "Answer", "text": "يمكنك إما كتابة البيانات يدويًا في المربع النصي أو نسخ جدول CSV كامل ولصقه ثم الضغط على زر \"تحليل البيانات\"."}}, {"@type": "Question", "name": "هل يمكنني حفظ العمل وإستئنافه لاحقًا؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، استخدم زر \"تصدير JSON\" لحفظ كل البيانات في ملف، وعند الحاجة استورد الملف باستخدام زر \"استيراد JSON\"."}}, {"@type": "Question", "name": "كيف يتم تحديد أولوية المتابعة لكل نشاط؟", "acceptedAnswer": {"@type": "Answer", "text": "يتم اعتبار وجود موقع ويب صالح إشارة إلى أولوية منخفضة، بينما عدم وجود موقع يرفع الأولوية لتكون أولاً في قائمة المتابعة."}}, {"@type": "Question", "name": "هل يمكن تعديل النص المولد للرسالة؟", "acceptedAnswer": {"@type": "Answer", "text": "النص يُعرض في صندوق الرسالة ويمكنك تعديل المحتوى يدويًا قبل نسخه أو إرساله."}}]}]}</script>
+<meta name="google-adsense-account" content="ca-pub-8270783733461099">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8270783733461099" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">إدارة فرص العملاء وإنشاء صفحات هبوط مخصصة في جلسة واحدة</h1>
+  <p class="page-sub">ابدأ بإدخال بيانات العملاء المحتملين يدوياً أو عبر CSV، احصل على تقييم سريع لحالة كل موقع، صمم صفحات هبوط بواجهة مرئية، وولد رسائل مبيعات جاهزة لتعديلها دون الحاجة لخادم أو حسابات.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app">
+  <p>الإجابة السريعة هي: يمكنك إدارة العملاء المحتملين وتوليد رسائل مبيعات وإنشاء صفحات هبوط بسهولة من خلال نافذة واحدة. يتيح لك هذا التطبيق إدخال بيانات الأنشطة التجارية يدوياً أو لصق جدول CSV، ثم يحصل على تقييم فوري لحالة كل موقع ويحدد أولويات المتابعة. بعد ذلك يمكنك إنشاء نموذج صفحة هبوط مرئية مع معاينة فورية لكل عميل، وتوليد نص رسالة مبيعات مخصص بناءً على نقاط ضعف كل نشاط. كل ذلك يتم داخل المتصفح دون الحاجة إلى خادم أو حسابات، مع إمكانية تصدير أو استيراد البيانات بصيغة JSON.</p>
+
+  <div class="card">
+    <h2>إدخال بيانات العملاء</h2>
+    <div class="row">
+      <label for="csvInput">الصق جدول CSV أو أدخل البيانات يدويًا</label>
+    </div>
+    <textarea id="csvInput" class="input" rows="5" placeholder="اسم النشاط, موقع الويب, الفئة, الملاحظات"></textarea>
+    <div class="row">
+      <button id="analyzeBtn" class="button">تحليل البيانات</button>
+      <button id="exportBtn" class="button sec">تصدير JSON</button>
+      <input type="file" id="importInput" class="input" accept=".json" style="display:none;">
+      <button id="importBtn" class="button sec">استيراد JSON</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>نتائج التحليل</h2>
+    <div id="resultBox" class="out"></div>
+  </div>
+
+  <div class="card">
+    <h2>إنشاء صفحة هبوط</h2>
+    <div class="row">
+      <label for="landingTitleInput">عنوان الصفحة</label>
+      <input id="landingTitleInput" class="input" type="text" placeholder="عنوان جذاب">
+    </div>
+    <div class="row">
+      <label for="landingDescInput">وصف مختصر</label>
+      <textarea id="landingDescInput" class="input" rows="3" placeholder="نص الوصف"></textarea>
+    </div>
+    <div class="row">
+      <button id="previewBtn" class="button">معاينة</button>
+    </div>
+    <div id="previewBox" class="out" style="border:1px solid var(--gold); padding:0.5rem; margin-top:0.5rem;"></div>
+  </div>
+
+  <div class="card">
+    <h2>إنشاء رسالة مبيعات</h2>
+    <div class="row">
+      <button id="generateMsgBtn" class="button">إنشاء رسالة</button>
+    </div>
+    <textarea id="messageOutput" class="out" rows="5" readonly></textarea>
+  </div>
+
+  <div class="card">
+    <h2>لوحة مسار المبيعات</h2>
+    <div class="row">
+      <label for="pipelineSelect">المرحلة الحالية</label>
+      <select id="pipelineSelect" class="select">
+        <option value="contacted">تم التواصل</option>
+        <option value="proposal">عرض مقترح</option>
+        <option value="negotiation">تفاوض</option>
+        <option value="closed">إغلاق</option>
+      </select>
+      <button id="updatePipelineBtn" class="button sec">تحديث</button>
+    </div>
+    <div id="pipelineBox" class="out"></div>
+  </div>
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف يمكنني إدخال بيانات العملاء بسرعة؟</h3><p>يمكنك إما كتابة البيانات يدويًا في المربع النصي أو نسخ جدول CSV كامل ولصقه ثم الضغط على زر &quot;تحليل البيانات&quot;.</p><h3>هل يمكنني حفظ العمل وإستئنافه لاحقًا؟</h3><p>نعم، استخدم زر &quot;تصدير JSON&quot; لحفظ كل البيانات في ملف، وعند الحاجة استورد الملف باستخدام زر &quot;استيراد JSON&quot;.</p><h3>كيف يتم تحديد أولوية المتابعة لكل نشاط؟</h3><p>يتم اعتبار وجود موقع ويب صالح إشارة إلى أولوية منخفضة، بينما عدم وجود موقع يرفع الأولوية لتكون أولاً في قائمة المتابعة.</p><h3>هل يمكن تعديل النص المولد للرسالة؟</h3><p>النص يُعرض في صندوق الرسالة ويمكنك تعديل المحتوى يدويًا قبل نسخه أو إرساله.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="pipeline-contact-kanban.html" style="color:var(--gold-bright);font-weight:700">لوحة إدارة العملاء والصفقات داخل المتصفح</a><span style="opacity:.75"> — نظّم جهات الاتصال والعملاء المحتملين والصفقات في لوحة كانبان تعمل بالصفحة، مع بحث فوري وملاحظات وسجل تفاعلات…</span></li><li style="margin:.5rem 0"><a href="reply-intent-workbench.html" style="color:var(--gold-bright);font-weight:700">أداة تقييم نية الشراء وتوليد ردود مبيعات ذكية</a><span style="opacity:.75"> — أداة داخل المتصفح تقوم بترتيب المنشورات حسب الأحدث، تقييم نية الشراء عبر عوامل متعددة، وتوليد مسودات ردود…</span></li><li style="margin:.5rem 0"><a href="leave-balance-tracker.html" style="color:var(--gold-bright);font-weight:700">إدارة الإجازات والعطلات والغيابات</a><span style="opacity:.75"> — تطبيق محلي لإدارة طلبات الإجازات ورصيدها وأيام المرض وساعات العمل الإضافي وعرضها في تقويم مع إمكانية تصدير…</span></li><li style="margin:.5rem 0"><a href="lien-waiver-tracker.html" style="color:var(--gold-bright);font-weight:700">أداة تتبع نماذج إعفاء الرهن</a><span style="opacity:.75"> — أداة لتسجيل المشاريع والعملاء والمدفوعات وإنشاء نماذج إعفاء جزئي أو كلي مع حفظ محلي وإمكانية الطباعة مباشرة…</span></li><li style="margin:.5rem 0"><a href="local-campaign-planner.html" style="color:var(--gold-bright);font-weight:700">أداة منشورات موحدة لعدة منصات</a><span style="opacity:.75"> — أداة شاملة لتأليف منشورات متعددة المنصات مع معاينة وأحصائيات وجدول حملات محليًا في المتصفح دون خوادم أو…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-11-28 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+(() => {
+  const csvInput = document.getElementById('csvInput');
+  const analyzeBtn = document.getElementById('analyzeBtn');
+  const resultBox = document.getElementById('resultBox');
+  const exportBtn = document.getElementById('exportBtn');
+  const importBtn = document.getElementById('importBtn');
+  const importInput = document.getElementById('importInput');
+
+  const landingTitleInput = document.getElementById('landingTitleInput');
+  const landingDescInput = document.getElementById('landingDescInput');
+  const previewBtn = document.getElementById('previewBtn');
+  const previewBox = document.getElementById('previewBox');
+
+  const generateMsgBtn = document.getElementById('generateMsgBtn');
+  const messageOutput = document.getElementById('messageOutput');
+
+  const pipelineSelect = document.getElementById('pipelineSelect');
+  const updatePipelineBtn = document.getElementById('updatePipelineBtn');
+  const pipelineBox = document.getElementById('pipelineBox');
+
+  function parseCSV(text) {
+    const lines = text.trim().split('\n').filter(l => l);
+    const data = lines.map(line => line.split(',').map(v => v.trim()));
+    return data;
+  }
+
+  function createResultCard(row) {
+    const [name = '', website = '', category = '', notes = ''] = row;
+    const card = document.createElement('div');
+    card.className = 'card';
+    const title = document.createElement('h3');
+    title.textContent = name || 'نشاط غير مسمى';
+    const status = document.createElement('p');
+    const hasSite = website && website.startsWith('http');
+    status.textContent = hasSite ? 'حالة الموقع: موجود' : 'حالة الموقع: غير موجود';
+    const priority = document.createElement('span');
+    priority.className = 'badge';
+    priority.textContent = hasSite ? 'أولوية منخفضة' : 'أولوية عالية';
+    card.appendChild(title);
+    card.appendChild(status);
+    card.appendChild(priority);
+    return card;
+  }
+
+  analyzeBtn.addEventListener('click', () => {
+    resultBox.innerHTML = '';
+    const data = parseCSV(csvInput.value);
+    data.forEach(row => {
+      const card = createResultCard(row);
+      resultBox.appendChild(card);
+    });
+  });
+
+  exportBtn.addEventListener('click', () => {
+    const data = {
+      csv: csvInput.value,
+      landing: {
+        title: landingTitleInput.value,
+        desc: landingDescInput.value
+      },
+      pipeline: pipelineSelect.value
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'lead_data.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  importBtn.addEventListener('click', () => importInput.click());
+
+  importInput.addEventListener('change', () => {
+    const file = importInput.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const data = JSON.parse(e.target.result);
+        csvInput.value = data.csv || '';
+        landingTitleInput.value = data.landing?.title || '';
+        landingDescInput.value = data.landing?.desc || '';
+        pipelineSelect.value = data.pipeline || 'contacted';
+        previewBox.innerHTML = '';
+        resultBox.innerHTML = '';
+      } catch {}
+    };
+    reader.readAsText(file);
+  });
+
+  previewBtn.addEventListener('click', () => {
+    const title = landingTitleInput.value.trim();
+    const desc = landingDescInput.value.trim();
+    previewBox.innerHTML = `<h3>${title || 'عنوان الصفحة'}</h3><p>${desc || 'وصف مختصر للصفحة'}</p>`;
+  });
+
+  generateMsgBtn.addEventListener('click', () => {
+    const rows = parseCSV(csvInput.value);
+    const first = rows[0] || [];
+    const name = first[0] || 'العميل';
+    const website = first[1] || '';
+    const msg = `مرحبًا ${name}، لاحظنا أن موقعكم ${website ? 'متاح' : 'غير متاح'} وقد نحتاج إلى تحسينات. نحن نعرض حلولًا مخصصة لتعزيز حضوركم على الإنترنت. هل ترغب في مناقشة التفاصيل؟`;
+    messageOutput.value = msg;
+  });
+
+  updatePipelineBtn.addEventListener('click', () => {
+    const stage = pipelineSelect.options[pipelineSelect.selectedIndex].text;
+    pipelineBox.textContent = `المرحلة الحالية: ${stage}`;
+  });
+})();
+</script>
+</body>
+</html>
