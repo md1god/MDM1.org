@@ -52,6 +52,7 @@ jobs:
             'office/standalone-domain.part.js',
             'office/standalone-api.part.js',
             'office/standalone-autopilot.part.js',
+            'office/standalone-promo.part.js',
             'office/standalone-ui.part.js'
           ];
           const source = parts.map((file) => fs.readFileSync(file, 'utf8')).join('\n');
