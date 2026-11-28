@@ -199,6 +199,24 @@
    "detail": "The core requires server-side job aggregation, user accounts, LLM matching, ATS integrations, resume data processing, and paid plans, so it cannot run as a client-side page.",
    "date": "2026-11-27",
    "title": "مِرقاة — خطة مشروع كاملة"
+  },
+  "669": {
+   "status": "skipped",
+   "detail": "The plan's core requires accounts, subscription payments, persistent personal financial data, OCR, cross-device sync, and PDF export — none can run as a client-side page without a server, external lib",
+   "date": "2026-11-28",
+   "title": "ميزان — خطة مشروع كاملة"
+  },
+  "771": {
+   "status": "skipped",
+   "detail": "النواة تطبيق سطح مكتب أصلي لتسجيل الشاشة وترميز الفيديو وحزمة تثبيت وتحديثات تلقائية، لا يمكن تشغيلها كصفحة جانب عميل؛ الخطة تعتمد أيضًا على دفعات اشتراك.",
+   "date": "2026-11-28",
+   "title": "سَجِيل — خطة مشروع كاملة"
+  },
+  "277": {
+   "status": "skipped",
+   "detail": "The plan's core requires a server (zero-knowledge sync via WebSocket + S3), user accounts, and a payment system (Stripe/Moyasar/Paymob with paid tiers), none of which can run as a client-side page.",
+   "date": "2026-11-28",
+   "title": "حَصْن — خطة مشروع كاملة"
   }
  },
  "failed": {
@@ -213,15 +231,16 @@
   "782": 1,
   "153": 3,
   "654": 1,
-  "516": 2,
-  "659": 2,
+  "516": 3,
+  "659": 3,
   "669": 2,
   "771": 1,
   "277": 1,
-  "315": 1,
-  "319": 1,
-  "396": 1,
-  "398": 1
+  "315": 2,
+  "319": 2,
+  "396": 2,
+  "398": 2,
+  "820": 1
  },
  "demand": {
   "99": 40,
@@ -923,6 +942,14 @@
   "815": 35,
   "816": 30,
   "817": 50,
-  "818": 70
+  "818": 70,
+  "820": 85,
+  "821": 18,
+  "822": 12,
+  "823": 72,
+  "824": 18,
+  "826": 45,
+  "827": 38,
+  "828": 20
  }
 }
