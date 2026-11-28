@@ -316,7 +316,7 @@
       if (!title || title.length < 3) return;
       try {
         var u = new URL(href, 'https://html.duckduckgo.com/');
-        if (u.hostname.indexOf('duckduckgo.com') !== -1 && u.searchParams.has('uddg')) href = u.searchParams.get('uddg');
+        if ((u.hostname === 'duckduckgo.com' || u.hostname.endsWith('.duckduckgo.com')) && u.searchParams.has('uddg')) href = u.searchParams.get('uddg');
         var parsed = new URL(href);
         if (!/^https?:$/.test(parsed.protocol) || /duckduckgo\.com|google\.com\/search|bing\.com\/search/i.test(parsed.hostname)) return;
         parsed.hash = ''; href = parsed.href;
