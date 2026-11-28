@@ -1386,7 +1386,7 @@
     Object.keys(state.modelBenchmarks || {}).forEach(function (k) {
       var x = state.modelBenchmarks[k];
       if (!x || x.role !== role || x.model !== model || !x.passed || x.mode !== 'live') return;
-      if (provider && x.provider && x.provider !== provider) return;
+      if (provider && x.provider) {\n        var aliases = provider === 'zen' || provider === 'opencode-zen' ? ['zen', 'opencode-zen'] : [provider];\n        if (aliases.indexOf(String(x.provider).toLowerCase()) < 0) return;\n      }
       if (!best || num(x.score, 0) > num(best.score, 0)) best = x;
     });
     return best;
