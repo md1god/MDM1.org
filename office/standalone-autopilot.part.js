@@ -181,7 +181,7 @@
   }
 
   function apInventoryExport(scan) {
-    var candidates = scan.records || [], allUrls = scan.allUrls || Object.keys(scan.queued || {});
+    var candidates = scan.records || [], allUrls = Object.keys(scan.queued || {});
     var lines = ['# جرد الموقع بالكامل', '', 'الموقع: ' + scan.site, 'مصدر الحصر: ' + scan.source,
       'صفحات جرى فحصها بنجاح: ' + (scan.pageCount || 0), 'إجمالي روابط الموقع المكتشفة: ' + allUrls.length,
       'صفحات/مشروعات مرشحة للتحليل: ' + candidates.length,
@@ -202,6 +202,7 @@
     var a = apState(), scan = a.scan;
     var candidates = apInventoryExport(scan);
     scan.complete = true;
+    scan.inventoryCount = allUrls.length;
     scan.completedAt = nowIso();
     scan.candidateCount = candidates.length;
     a.projects = candidates.map(function (p) {
@@ -216,7 +217,7 @@
     apLog('اكتمل حصر الموقع: ' + (scan.pageCount || 0) + ' صفحة، ' + candidates.length + ' مرشحاً للتحليل.', 'ok');
     /* Keep the URL inventory and candidate summaries, but release duplicate
        crawler maps to stay within browser storage quotas. */
-    scan.queue = []; scan.queued = {}; scan.visited = {}; scan.allUrls = [];
+    scan.queue = []; scan.queued = {};
     saveNow();
   }
 
@@ -261,7 +262,7 @@
         }
         (page.links || []).forEach(function (link) {
           var next = APEngine.normalizeUrl ? APEngine.normalizeUrl(link.href, origin) : '';
-          if (!next || !APEngine.isPageUrl(next, origin) || scan.queued[next] || scan.visited[next] || scan.queue.length >= 50000) return;
+          if (!next || !APEngine.isPageUrl(next, origin) || scan.queued[next] || scan.queue.length >= 50000) return;
           scan.queued[next] = true;
           scan.queue.push(next);
           
