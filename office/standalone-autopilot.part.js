@@ -620,7 +620,7 @@
         apBusy ? '⚙️ تعمل الآن على خطوة...' : a.enabled ? '🟢 تعمل — الخطوة التالية خلال ' + Math.max(0, Math.round(((a.nextAt || 0) - Date.now()) / 1000)) + ' ث' : '⚪ متوقفة';
     }
     var stats = box.querySelector('#apStats');
-    if (stats) stats.innerHTML = '<span>🌐 صفحات ممسوحة: ' + (a.scan ? (a.scan.scanned || 0) + '/' + (a.scan.allUrls || a.scan.queue || []).length : 0) + '</span><span>📚 مرشحات: ' + (a.scan && a.scan.candidateCount || a.projects.length) + '</span><span>✅ محلَّلة: ' + Object.keys(a.everAnalyzed || {}).length + '</span><span>👥 عملاء محتملون: ' + (a.leads || 0) + '</span><span>📣 حملات بانتظارك: ' + (a.campaigns || 0) + '</span><span>🔁 دورات: ' + (a.cycle || 0) + '</span>';
+    if (stats) stats.innerHTML = '<span>🌐 صفحات ممسوحة: ' + (a.scan ? (a.scan.scanned || 0) + '/' + (a.scan.inventoryCount || (a.scan.queue || []).length) : 0) + '</span><span>📚 مرشحات: ' + (a.scan && a.scan.candidateCount || a.projects.length) + '</span><span>✅ محلَّلة: ' + Object.keys(a.everAnalyzed || {}).length + '</span><span>👥 عملاء محتملون: ' + (a.leads || 0) + '</span><span>📣 حملات بانتظارك: ' + (a.campaigns || 0) + '</span><span>🔁 دورات: ' + (a.cycle || 0) + '</span>';
     var log = box.querySelector('#apLog');
     if (log) log.innerHTML = a.log.slice(0, 25).map(function (x) { return '<div class="ap-line ' + esc(x.k) + '"><small>' + esc(String(x.t).slice(11, 19)) + '</small> ' + esc(x.m) + '</div>'; }).join('') || '<div class="ap-line">لم تبدأ بعد.</div>';
     var tgl = box.querySelector('#apToggle');
