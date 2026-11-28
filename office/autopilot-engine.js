@@ -12,7 +12,7 @@
       var u = new URL(String(value || ''), String(base || ''));
       var b = new URL(String(base || ''));
       if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
-      if (u.hostname.toLowerCase() !== b.hostname.toLowerCase()) return '';
+      if (u.origin.toLowerCase() !== b.origin.toLowerCase()) return '';
       u.hash = '';
       u.search = '';
       if (!u.pathname) u.pathname = '/';
