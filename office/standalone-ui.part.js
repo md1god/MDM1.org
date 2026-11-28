@@ -625,7 +625,7 @@
       }).catch(function (e) { status('فشل الرفع: ' + e.message, 'err'); });
     };
     function renderOutbox() {
-      q('ocOutbox').innerHTML = state.telegramOutbox.map(function (x) { return '<div>' + esc(String(x.text).slice(0, 160)) + '</div>'; }).join('') || '<div>لا رسائل بعد.</div>';
+      q('ocOutbox').innerHTML = state.telegramOutbox.map(function (x) { return '<div><strong>مسودة — لم تُرسل</strong><br>' + esc(String(x.text).slice(0, 160)) + '</div>'; }).join('') || '<div>لا رسائل بعد.</div>';
     }
     renderOutbox();
     renderAuthStatus();
