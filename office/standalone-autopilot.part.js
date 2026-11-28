@@ -224,7 +224,15 @@
   function apContinueDiscovery() {
     var a = apState(), scan = a.scan;
     if (!scan || scan.complete) return Promise.resolve();
-    var origin = apSiteOrigin(scan.site), batchSize = 12, startAt = num(scan.cursor, 0);
+    var origin = apSiteOrigin(scan.site), batchSize = 20, startAt = num(scan.cursor, 0);
+    if (!scan.localeFiltered) {
+      /* Scans started by older versions queued thousands of translated copies: drop them once. */
+      var before = scan.queue.length, keep = scan.queue.slice(0, startAt).concat(scan.queue.slice(startAt).filter(function (u) {
+        try { return !APEngine.isLocaleCopy(new URL(u).pathname); } catch (e) { return true; }
+      }));
+      scan.queue = keep; scan.localeFiltered = true;
+      if (before !== keep.length) apLog('استبعدت ' + (before - keep.length) + ' صفحة مترجمة مكررة من المسح؛ المتبقي ' + (keep.length - startAt) + ' فقط.', 'ok');
+    }
     if (startAt >= scan.queue.length) {
       if (scan.failed.length && scan.retryPass < 1) {
         scan.queue = scan.failed.slice(); scan.cursor = 0; scan.failed = []; scan.retryPass++;
