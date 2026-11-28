@@ -441,6 +441,15 @@
    "date": "2026-11-27",
    "source": "Show HN: I wrote an entire Vim manual over 4 years",
    "source_url": "https://news.ycombinator.com/item?id=50655868"
+  },
+  {
+   "slug": "bounce-odds-calculator",
+   "title": "حاسبة احتمالات ارتداد الكرة: سعر عادل وتوقع ربح",
+   "h1": "حاسبة احتمالات ارتداد الكرة",
+   "description": "احسب احتمال وصول كرة مرتدة إلى هدفك، وقارن العدل والربح المتوقع قبل اللعب. أداة سريعة تعمل داخل متصفحك بلا اتصال أو تسجيل.",
+   "date": "2026-11-28",
+   "source": "Show HN: bouncemarket – a live prediction market game for a bouncing ball",
+   "source_url": "https://news.ycombinator.com/item?id=50667726"
   }
  ],
  "seen": [
@@ -542,6 +551,7 @@
   "hn:50599762",
   "hn:50638503",
   "evergreen:inheritance-calculator",
-  "hn:50655868"
+  "hn:50655868",
+  "hn:50667726"
  ]
 }
