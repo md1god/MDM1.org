@@ -735,7 +735,7 @@ function icsEscape(s) {
 
 function exportIcs() {
   const events = state.schedule.map((r) => {
-    const dt = r.when.replace(/[-:]/g, '').replace('T', 'T') + '00';
+    const dt = r.when.replace(/[-:]/g, '') + '00';
     return 'BEGIN:VEVENT\nUID:' + r.id + '@studio\nDTSTART:' + dt + '\nSUMMARY:' + icsEscape(r.caption) + '\nDESCRIPTION:' + icsEscape(r.platform + ' - ' + r.status) + '\nEND:VEVENT';
   }).join('\n');
   const ics = 'BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//Studio//EN\n' + events + '\nEND:VCALENDAR';
