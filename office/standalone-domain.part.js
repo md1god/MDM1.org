@@ -464,10 +464,11 @@
     return secureRelay('message', payload);
   }
   function telegramNotify(text) {
-    state.telegramOutbox.unshift({ id: uuid(), text: text, createdAt: nowIso(), sent: false });
+    /* Queue an internal draft only. External messages are sent solely from
+       the explicit Send button after the CEO reviews the text and destination. */
+    state.telegramOutbox.unshift({ id: uuid(), text: String(text || '').slice(0, 4000), createdAt: nowIso(), sent: false, requiresManualSend: true });
     state.telegramOutbox = state.telegramOutbox.slice(0, 30);
     saveState();
-    if (settings.relayUrl) relaySend(text, 'telegram', settings.telegramChatId, '').catch(function () { /* queued above */ });
   }
   function telegramShareLink(text) {
     var bot = (settings.telegramBot || '').replace(/^@/, '');
