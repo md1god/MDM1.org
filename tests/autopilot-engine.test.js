@@ -6,7 +6,8 @@ const engine = require('../office/autopilot-engine');
 test('site crawl accepts all same-origin pages, strips fragments and rejects external/assets', () => {
   assert.equal(engine.normalizeUrl('/apps/tool.html#demo', 'https://mdm1.org/'), 'https://mdm1.org/apps/tool.html');
   assert.equal(engine.isPageUrl('https://mdm1.org/pages/25.html', 'https://mdm1.org/'), true);
-  assert.equal(engine.isPageUrl('https://evil.example/pages/25.html', 'https://mdm1.org/'), false);\n  assert.equal(engine.isPageUrl('https://mdm1.org:8443/pages/25.html', 'https://mdm1.org/'), false);
+  assert.equal(engine.isPageUrl('https://evil.example/pages/25.html', 'https://mdm1.org/'), false);
+  assert.equal(engine.isPageUrl('https://mdm1.org:8443/pages/25.html', 'https://mdm1.org/'), false);
   assert.equal(engine.isPageUrl('https://mdm1.org/image.webp', 'https://mdm1.org/'), false);
 });
 
