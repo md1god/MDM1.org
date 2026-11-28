@@ -33,6 +33,15 @@ test('models with passing role benchmarks are sorted strongest to weakest; unkno
   assert.deepEqual(engine.sortModels([{id:'alpha'},{id:'unknown'},{id:'zeta'}],benchmarks,'opencode-zen','web-research-team').map(x=>x.id),['zeta','alpha','unknown']);
 });
 
+test('model ranking only promotes passed benchmarks for the requested provider and role', () => {
+  const benchmarks = {
+    best:{provider:'zen',model:'best',role:'coder',score:94,passed:true},
+    wrongRole:{provider:'zen',model:'wrong-role',role:'writer',score:99,passed:true},
+    wrongProvider:{provider:'groq',model:'wrong-provider',role:'coder',score:98,passed:true}
+  };
+  assert.deepEqual(engine.sortModels([{id:'wrong-role'},{id:'best'},{id:'untested'}],benchmarks,'zen','coder').map(x=>x.id),['best','untested','wrong-role']);
+});
+
 test('prospects are not created from generic search pages or results without a contact method', () => {
   assert.equal(engine.validProspect({name:'Acme Studio',url:'https://acme.example/',email:'sales@acme.example'}),true);
   assert.equal(engine.validProspect({name:'Acme Studio',url:'https://acme.example/'}),false);
