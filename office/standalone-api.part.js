@@ -21,7 +21,9 @@
     var task = findTask(id);
     if (!task) return null;
     var allowed = ['done', 'needs_review', 'failed'];
-    if (allowed.indexOf(status) === -1) status = 'done';
+    /* Never convert an unknown state into success: callers must explicitly
+       provide a valid terminal state before a task can be marked complete. */
+    if (allowed.indexOf(status) === -1) status = 'failed';
     if (['done', 'needs_review', 'failed'].indexOf(task.status) !== -1 && status !== 'failed') return task;
     task.status = status;
     task.completedAt = nowIso();
