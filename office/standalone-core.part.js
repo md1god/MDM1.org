@@ -1380,16 +1380,36 @@
   function labKey(provider, model, role) {
     return usageKey(provider, model) + '::' + String(role || '');
   }
-  function qualifiedModelForRole(role, availableIds) {
+  function benchmarkForModel(role, model, provider) {
     if (!settings.useBenchmarks) return null;
     var best = null;
     Object.keys(state.modelBenchmarks || {}).forEach(function (k) {
       var x = state.modelBenchmarks[k];
-      if (!x || x.role !== role || !x.passed) return;
-      if (availableIds && availableIds.length && availableIds.indexOf(x.model) === -1) return;
+      if (!x || x.role !== role || x.model !== model || !x.passed || x.mode !== 'live') return;
+      if (provider && x.provider && x.provider !== provider) return;
       if (!best || num(x.score, 0) > num(best.score, 0)) best = x;
     });
-    return best ? best.model : null;
+    return best;
+  }
+  function qualifiedModelForRole(role, availableIds, provider) {
+    var ranked = sortModelsForRole(availableIds, role, provider);
+    for (var i = 0; i < ranked.length; i++) {
+      if (benchmarkForModel(role, ranked[i], provider)) return ranked[i];
+    }
+    return null;
+  }
+  /* Benchmark evidence orders models only within the same provider and role.
+     Untested models remain in the provider's live catalog order and are never
+     presented as proven stronger. */
+  function sortModelsForRole(availableIds, role, provider) {
+    var ids = liveIds(availableIds), scored = [], untested = [];
+    ids.forEach(function (id, index) {
+      var rec = benchmarkForModel(role, id, provider);
+      if (rec) scored.push({ id: id, score: num(rec.score, 0), order: index });
+      else untested.push({ id: id, order: index });
+    });
+    scored.sort(function (a, b) { return b.score - a.score || a.order - b.order; });
+    return scored.map(function (x) { return x.id; }).concat(untested.map(function (x) { return x.id; }));
   }
   /* Live-only model routing. Every ID must come from a live /models response,
      the owner's explicit selection, or a benchmark they actually ran. */
