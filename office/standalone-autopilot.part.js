@@ -181,7 +181,7 @@
   }
 
   function apInventoryExport(scan) {
-    var candidates = scan.records || [], allUrls = scan.allUrls || [];
+    var candidates = scan.records || [], allUrls = scan.allUrls || Object.keys(scan.queued || {});
     var lines = ['# جرد الموقع بالكامل', '', 'الموقع: ' + scan.site, 'مصدر الحصر: ' + scan.source,
       'صفحات جرى فحصها بنجاح: ' + (scan.pageCount || 0), 'إجمالي روابط الموقع المكتشفة: ' + allUrls.length,
       'صفحات/مشروعات مرشحة للتحليل: ' + candidates.length,
@@ -216,7 +216,7 @@
     apLog('اكتمل حصر الموقع: ' + (scan.pageCount || 0) + ' صفحة، ' + candidates.length + ' مرشحاً للتحليل.', 'ok');
     /* Keep the URL inventory and candidate summaries, but release duplicate
        crawler maps to stay within browser storage quotas. */
-    scan.queue = []; scan.queued = {}; scan.visited = {};
+    scan.queue = []; scan.queued = {}; scan.visited = {}; scan.allUrls = [];
     saveNow();
   }
 
@@ -246,8 +246,7 @@
       results.forEach(function (result) {
         if (!result.page) { scan.failed.push(result.url); return; }
         var page = result.page, normalized = APEngine.normalizeUrl ? APEngine.normalizeUrl(page.url, origin) : page.url;
-        if (!normalized || scan.visited[normalized]) return;
-        scan.visited[normalized] = true;
+        if (!normalized) return;
         scan.pageCount = (scan.pageCount || 0) + 1;
         var candidateMeta = {
           url: normalized, title: String(page.title || normalized).slice(0, 180),
@@ -265,12 +264,12 @@
           if (!next || !APEngine.isPageUrl(next, origin) || scan.queued[next] || scan.visited[next] || scan.queue.length >= 50000) return;
           scan.queued[next] = true;
           scan.queue.push(next);
-          scan.allUrls.push(next);
+          
         });
       });
       scan.cursor = endAt;
       scan.inFlight = null;
-      scan.scanned = Object.keys(scan.visited).length;
+      scan.scanned = scan.pageCount || scan.cursor;
       saveNow();
       if (scan.cursor >= scan.queue.length) {
         if (scan.failed.length && scan.retryPass < 1) {
@@ -297,7 +296,7 @@
         if (!n || queued[n]) return false;
         queued[n] = true; return true;
       });
-      a.scan = { site: site, source: inventory.source, queue: queue, allUrls: queue.slice(), cursor: 0, queued: queued, visited: {},
+      a.scan = { site: site, source: inventory.source, queue: queue, cursor: 0, queued: queued,
         records: [], failed: [], retryPass: 0, scanned: 0, pageCount: 0, complete: false, startedAt: nowIso(), inFlight: null };
       a.projects = [];
       a.projectAssessments = a.projectAssessments || {};
