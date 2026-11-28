@@ -278,8 +278,8 @@
   function currentMode() {
     var mode = settings.mode === 'supabase' || settings.mode === 'cloud' ? 'demo' : settings.mode;
     if (mode !== 'auto') return mode;
-    /* Owner keys are never used. Order: browser-local WebGPU/quick, then the
-       user's own Zen / Groq / OpenRouter keys on this device only. */
+    /* Automatic routing follows the requested provider priority. Local WebGPU
+       remains selectable explicitly, but never jumps ahead of Zen/Groq/Router. */
     var order = ['zen', 'groq', 'openrouter'];
     var i, mode;
     for (i = 0; i < order.length; i++) {
