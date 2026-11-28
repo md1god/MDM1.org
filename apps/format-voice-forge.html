@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>أداة تحليل المنشورات العامة ومقارنة التفاعل | MDM1</title>
+<meta name="description" content="احصل على تحليل فوري لمنشوراتك من CSV أو JSON، قارن معدل التفاعل بمتوسطك، شاهد رسومًا توضيحية، واستخرج إيقاع الكتابة لتوليد مسودة قابلة للمراجعة قبل النسخ أو التحميل.">
+<link rel="canonical" href="https://mdm1.org/apps/format-voice-forge.html">
+<meta property="og:title" content="أداة تحليل المنشورات العامة ومقارنة التفاعل">
+<meta property="og:description" content="احصل على تحليل فوري لمنشوراتك من CSV أو JSON، قارن معدل التفاعل بمتوسطك، شاهد رسومًا توضيحية، واستخرج إيقاع الكتابة لتوليد مسودة قابلة للمراجعة قبل النسخ أو التحميل.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/format-voice-forge.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app {  
+  margin: 1rem 0;  
+  display: flex;  
+  flex-direction: column;  
+  gap: 1rem;  
+}  
+.app .row {  
+  display: flex;  
+  align-items: center;  
+  gap: 0.5rem;  
+}  
+.app label {  
+  min-width: 120px;  
+  color: var(--light);  
+}  
+.app textarea, .app input[type="file"] {  
+  flex: 1;  
+  background: var(--dark);  
+  color: var(--light);  
+  border: 1px solid var(--gold-dim);  
+  padding: 0.4rem;  
+}  
+.app button {  
+  min-width: 120px;  
+}  
+#chartCanvas {  
+  background: var(--dark);  
+  border: 1px solid var(--gold);  
+}  
+#ideaList {  
+  list-style: none;  
+  padding: 0;  
+  margin: 0;  
+}  
+#ideaList li {  
+  background: var(--gold-dim);  
+  margin: 0.3rem 0;  
+  padding: 0.4rem;  
+  border-radius: 4px;  
+  color: var(--dark);  
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "تحليل أداء منشوراتك وإعداد مسودة للنشر", "url": "https://mdm1.org/apps/format-voice-forge.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل يتم رفع ملفي إلى خادم خارجي؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، جميع التحليل يتم في الذاكرة داخل المتصفح ولا يُرسل أي بيانات خارجياً."}}, {"@type": "Question", "name": "ما هي صيغ الملفات المدعومة؟", "acceptedAnswer": {"@type": "Answer", "text": "يدعم رفع ملفات CSV وJSON أو اللصق المباشر للنصوص بنفس الصيغ."}}, {"@type": "Question", "name": "كيف يمكنني تعديل المسودة قبل النشر؟", "acceptedAnswer": {"@type": "Answer", "text": "بعد الاعتماد، يمكنك تعديل النص داخل صندوق المسودة يدوياً ثم نسخه أو تنزيله."}}, {"@type": "Question", "name": "هل هناك حد لحجم البيانات التي يمكن تحليلها؟", "acceptedAnswer": {"@type": "Answer", "text": "يقتصر التحليل على ما يمكن للمتصفح التعامل معه في الذاكرة؛ عادةً ملفات بحجم عدة ميغابايت تعمل بسلاسة."}}, {"@type": "Question", "name": "هل أحتاج لإنشاء حساب لاستخدام الأداة؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، الأداة متاحة للجميع دون الحاجة لتسجيل أو تسجيل دخول."}}]}]}</script>
+<meta name="google-adsense-account" content="ca-pub-8270783733461099">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8270783733461099" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">تحليل أداء منشوراتك وإعداد مسودة للنشر</h1>
+  <p class="page-sub">احصل على تحليل فوري لمنشوراتك من CSV أو JSON، قارن معدل التفاعل بمتوسطك، شاهد رسومًا توضيحية، واستخرج إيقاع الكتابة لتوليد مسودة قابلة للمراجعة قبل النسخ أو التحميل.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><p>الإجابة السريعة: الأداة تقوم بتحليل منشوراتك مباشرة في المتصفح دون رفع أي بيانات إلى الخادم، وتظهر لك مقارنة واضحة بين معدل التفاعل لكل منشور ومتوسطك الشخصي، مع رسوم توضيحية واقتراحات تحسين. بعد ذلك تُستخرج عباراتك المتكررة لتوليد مسودة أولية يمكن تعديلها يدوياً قبل النسخ أو التحميل. هذه العملية بالكامل تتم داخل الذاكرة، ما يضمن الخصوصية والسرعة.</p>  
+
+<div class="app">  
+  <div class="row">  
+    <label for="fileInput">رفع ملف CSV أو JSON</label>  
+    <input type="file" id="fileInput" accept=".csv,.json">  
+  </div>  
+
+  <div class="row">  
+    <label for="pasteArea">أو الصق البيانات هنا</label>  
+    <textarea id="pasteArea" rows="4" placeholder="الصق محتوى CSV أو JSON هنا"></textarea>  
+  </div>  
+
+  <div class="row">  
+    <button class="button" id="analyzeBtn">تحليل البيانات</button>  
+  </div>  
+
+  <div class="card">  
+    <h3>مقارنة التفاعل</h3>  
+    <canvas id="chartCanvas" width="400" height="200" class="out"></canvas>  
+  </div>  
+
+  <div class="card">  
+    <h3>الأفكار المقترحة</h3>  
+    <ul id="ideaList"></ul>  
+  </div>  
+
+  <div class="card">  
+    <h3>مسودة للنشر</h3>  
+    <textarea id="draftBox" rows="6" class="out"></textarea>  
+    <div class="row">  
+      <button class="button.sec" id="approveBtn">اعتماد المسودة</button>  
+      <button class="button" id="copyBtn">نسخ النص</button>  
+      <button class="button" id="downloadBtn">تنزيل كملف</button>  
+    </div>  
+  </div>  
+
+  <div class="card">  
+    <h3>النتائج</h3>  
+    <div id="resultBox" class="out"></div>  
+  </div>  
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>هل يتم رفع ملفي إلى خادم خارجي؟</h3><p>لا، جميع التحليل يتم في الذاكرة داخل المتصفح ولا يُرسل أي بيانات خارجياً.</p><h3>ما هي صيغ الملفات المدعومة؟</h3><p>يدعم رفع ملفات CSV وJSON أو اللصق المباشر للنصوص بنفس الصيغ.</p><h3>كيف يمكنني تعديل المسودة قبل النشر؟</h3><p>بعد الاعتماد، يمكنك تعديل النص داخل صندوق المسودة يدوياً ثم نسخه أو تنزيله.</p><h3>هل هناك حد لحجم البيانات التي يمكن تحليلها؟</h3><p>يقتصر التحليل على ما يمكن للمتصفح التعامل معه في الذاكرة؛ عادةً ملفات بحجم عدة ميغابايت تعمل بسلاسة.</p><h3>هل أحتاج لإنشاء حساب لاستخدام الأداة؟</h3><p>لا، الأداة متاحة للجميع دون الحاجة لتسجيل أو تسجيل دخول.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="gridweaver-planner.html" style="color:var(--gold-bright);font-weight:700">أداة تصميم أنظمة الطاقة متعددة القطاعات ومقارنة التكلفة</a><span style="opacity:.75"> — صمم أنظمة طاقة متعددة القطاعات على خريطة عقد، وازن العرض والطلب، وقارن التكلفة والانبعاثات والموثوقية، واحفظ…</span></li><li style="margin:.5rem 0"><a href="traffic-integrity-scanner.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل بيانات الزوار واكتشاف البوتات وتحديد الإنفاق المهدور</a><span style="opacity:.75"> — اكتشف الزيارات المشبوهة، البوتات، العملاء المكررين، وحساب الإنفاق المهدور، واحصل على قائمة إصلاحات مرتبة…</span></li><li style="margin:.5rem 0"><a href="ai-answer-mention-tracker.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل ذكر العلامة التجارية</a><span style="opacity:.75"> — أداة لتحليل نصوص إجابات الذكاء الاصطناعي لرصد ذكر العلامة التجارية وروابطها ومقارنتها بالمنافسين عبر…</span></li><li style="margin:.5rem 0"><a href="ai-citation-lens.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل ظهور العلامة التجارية في إجابات الذكاء الاصطناعي</a><span style="opacity:.75"> — حلّل ذكر علامتك التجارية في إجابات المساعدات الذكية، قارن مع المنافسين، واكشف التضارب بين الزيارات العضوية…</span></li><li style="margin:.5rem 0"><a href="ai-citation-radar.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل الذكاء الاصطناعي لاستخراج العلامات التجارية والاستشهادات</a><span style="opacity:.75"> — أداة تعمل داخل المتصفح لتتبع ذكر العلامات التجارية في ردود ChatGPT وPerplexity وClaude وGemini وGoogle AI…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-11-28 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+const fileInput = document.getElementById('fileInput');  
+const pasteArea = document.getElementById('pasteArea');  
+const analyzeBtn = document.getElementById('analyzeBtn');  
+const chartCanvas = document.getElementById('chartCanvas');  
+const ideaList = document.getElementById('ideaList');  
+const draftBox = document.getElementById('draftBox');  
+const approveBtn = document.getElementById('approveBtn');  
+const copyBtn = document.getElementById('copyBtn');  
+const downloadBtn = document.getElementById('downloadBtn');  
+const resultBox = document.getElementById('resultBox');  
+
+let postsData = [];  
+
+function parseCSV(text) {  
+  const lines = text.trim().split('\n');  
+  const headers = lines.shift().split(',').map(h => h.trim());  
+  return lines.map(line => {  
+    const values = line.split(',');  
+    const obj = {};  
+    headers.forEach((h, i) => { obj[h] = values[i] ? values[i].trim() : ''; });  
+    return obj;  
+  });  
+}  
+
+function parseJSON(text) {  
+  try {  
+    const arr = JSON.parse(text);  
+    return Array.isArray(arr) ? arr : [];  
+  } catch (e) { return []; }  
+}  
+
+function computeStats(data) {  
+  const total = data.reduce((sum, p) => sum + (Number(p.engagement) || 0), 0);  
+  const avg = data.length ? total / data.length : 0;  
+  return { avg, total };  
+}  
+
+function generateChart(data, avg) {  
+  const ctx = chartCanvas.getContext('2d');  
+  ctx.clearRect(0, 0, chartCanvas.width, chartCanvas.height);  
+  const barWidth = 30;  
+  const gap = 15;  
+  const maxVal = Math.max(...data.map(p => Number(p.engagement) || 0), avg);  
+  data.forEach((p, i) => {  
+    const val = Number(p.engagement) || 0;  
+    const height = (val / maxVal) * (chartCanvas.height - 40);  
+    const x = i * (barWidth + gap) + 40;  
+    ctx.fillStyle = varGet('--gold');  
+    ctx.fillRect(x, chartCanvas.height - height - 20, barWidth, height);  
+    ctx.fillStyle = varGet('--light');  
+    ctx.fillText(p.format || '—', x, chartCanvas.height - 5);  
+  });  
+  // average line  
+  const avgY = chartCanvas.height - (avg / maxVal) * (chartCanvas.height - 40) - 20;  
+  ctx.strokeStyle = varGet('--gold-bright');  
+  ctx.beginPath();  
+  ctx.moveTo(35, avgY);  
+  ctx.lineTo(chartCanvas.width - 5, avgY);  
+  ctx.stroke();  
+}  
+
+function varGet(name) {  
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();  
+}  
+
+function extractRepeatedPhrases(text) {  
+  const words = text.split(/\\s+/).filter(w => w.length > 2);  
+  const freq = {};  
+  words.forEach(w => { freq[w] = (freq[w] || 0) + 1; });  
+  return Object.entries(freq)  
+    .filter(([_, c]) => c > 1)  
+    .map(([w]) => w)  
+    .slice(0, 5);  
+}  
+
+function generateDraft(repeated) {  
+  if (repeated.length === 0) return '';  
+  return repeated.map(p => `استخدام "${p}" بشكل متكرر قد يجذب الانتباه.`).join('\\n');  
+}  
+
+function renderIdeas(data, avg) {  
+  ideaList.innerHTML = '';  
+  const winning = data.filter(p => (Number(p.engagement) || 0) > avg);  
+  winning.slice(0, 5).forEach(p => {  
+    const li = document.createElement('li');  
+    li.textContent = `صيغة "${p.format}" مع طول ${p.length} نجحت في زيادة التفاعل.`;  
+    ideaList.appendChild(li);  
+  });  
+}  
+
+function handleAnalyze() {  
+  resultBox.textContent = '';  
+  const file = fileInput.files[0];  
+  const txt = pasteArea.value.trim();  
+  if (file) {  
+    const reader = new FileReader();  
+    reader.onload = e => {  
+      processData(e.target.result, file.name.endsWith('.json') ? 'json' : 'csv');  
+    };  
+    reader.readAsText(file);  
+  } else if (txt) {  
+    const type = txt.startsWith('[') ? 'json' : 'csv';  
+    processData(txt, type);  
+  } else {  
+    resultBox.textContent = 'يرجى رفع ملف أو لصق بيانات للمتابعة.';  
+  }  
+}  
+
+function processData(text, type) {  
+  postsData = type === 'json' ? parseJSON(text) : parseCSV(text);  
+  if (!postsData.length) {  
+    resultBox.textContent = 'لم يتم العثور على بيانات صالحة.';  
+    return;  
+  }  
+  const { avg } = computeStats(postsData);  
+  generateChart(postsData, avg);  
+  renderIdeas(postsData, avg);  
+  const allTexts = postsData.map(p => p.content || '').join(' ');  
+  const repeats = extractRepeatedPhrases(allTexts);  
+  draftBox.value = generateDraft(repeats);  
+  resultBox.textContent = `متوسط التفاعل: ${avg.toFixed(2)}`;  
+}  
+
+analyzeBtn.addEventListener('click', handleAnalyze);  
+
+approveBtn.addEventListener('click', () => {  
+  if (draftBox.value.trim()) {  
+    alert('تمت الموافقة على المسودة. يمكنك الآن النسخ أو التحميل.');  
+    copyBtn.disabled = false;  
+    downloadBtn.disabled = false;  
+  } else {  
+    alert('المسودة فارغة، لا يمكن الاعتماد.');  
+  }  
+});  
+
+copyBtn.addEventListener('click', () => {  
+  draftBox.select();  
+  document.execCommand('copy');  
+  alert('تم نسخ النص إلى الحافظة.');  
+});  
+
+downloadBtn.addEventListener('click', () => {  
+  const blob = new Blob([draftBox.value], { type: 'text/plain' });  
+  const url = URL.createObjectURL(blob);  
+  const a = document.createElement('a');  
+  a.href = url;  
+  a.download = 'draft.txt';  
+  a.click();  
+  URL.revokeObjectURL(url);  
+});
+</script>
+</body>
+</html>
