@@ -26,7 +26,13 @@
     if (/\.(?:avif|bmp|gif|jpe?g|png|webp|svg|ico|css|js|mjs|map|json|xml|zip|rar|7z|pdf|mp[34]|webm|woff2?|ttf|eot)$/i.test(u.pathname)) return false;
     if (/\/(?:api|login|signin|signup|logout|privacy|terms|cookies|policy|account|admin|office|portal)(?:\/|$)/i.test(u.pathname)) return false;
     if (/[?#]/.test(href)) return false;
+    /* Translated copies (/en/, /es/, /intl/...) duplicate the Arabic pages and are never
+       analysed; crawling them multiplied the scan from ~1.5k to 16k pages. */
+    if (isLocaleCopy(u.pathname)) return false;
     return true;
+  }
+  function isLocaleCopy(pathname) {
+    return /^\/(?:en|es|fr|de|pt|id|tr|hi|ru|zh|intl)(?:\/|$)/i.test(String(pathname || ''));
   }
   function isProjectPage(page) {
     if (!page || !page.url) return false;
@@ -126,6 +132,7 @@
   return {
     normalizeUrl: normalizeUrl,
     isPageUrl: isPageUrl,
+    isLocaleCopy: isLocaleCopy,
     isProjectPage: isProjectPage,
     clamp: clamp,
     profitabilityScore: profitabilityScore,
