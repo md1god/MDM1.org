@@ -233,7 +233,11 @@
   previewBtn.addEventListener('click', () => {
     const title = landingTitleInput.value.trim();
     const desc = landingDescInput.value.trim();
-    previewBox.innerHTML = `<h3>${title || 'عنوان الصفحة'}</h3><p>${desc || 'وصف مختصر للصفحة'}</p>`;
+    const heading = document.createElement('h3');
+    heading.textContent = title || 'عنوان الصفحة';
+    const paragraph = document.createElement('p');
+    paragraph.textContent = desc || 'وصف مختصر للصفحة';
+    previewBox.replaceChildren(heading, paragraph);
   });
 
   generateMsgBtn.addEventListener('click', () => {
