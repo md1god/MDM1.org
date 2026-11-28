@@ -1440,14 +1440,14 @@
     return (availableIds || []).filter(function (id) { return Boolean(id) && id !== 'auto' && id !== 'demo'; });
   }
   function pickModel(agentId, availableIds, explicit, provider) {
-    var avail = liveIds(availableIds);
+    var avail = sortModelsForRole(availableIds, agentId, provider);
     if (explicit && explicit !== 'auto' && avail.indexOf(explicit) !== -1) return explicit;
-    var qualified = qualifiedModelForRole(agentId, avail);
+    var qualified = qualifiedModelForRole(agentId, avail, provider);
     if (qualified && avail.indexOf(qualified) !== -1) return qualified;
     return avail[0] || '';
   }
   function fallbackChain(agentId, availableIds, first, provider) {
-    var avail = liveIds(availableIds);
+    var avail = sortModelsForRole(availableIds, agentId, provider);
     var chain = [];
     if (first && avail.indexOf(first) !== -1) chain.push(first);
     avail.forEach(function (id) { if (chain.indexOf(id) === -1) chain.push(id); });
