@@ -690,7 +690,7 @@
      state.secretVault; the PBKDF2-150k passphrase is never stored. After a
      reload the owner unlocks the vault in memory. Only an explicit disconnect
      deletes a key — opening a panel, testing, or reloading never does.       */
-  var SECRET_FIELDS = ['zenKey', 'groqKey', 'openrouterKey', 'relaySecret', 'syncSecret'];
+  var SECRET_FIELDS = ['zenKey', 'groqKey', 'openrouterKey', 'relaySecret', 'syncSecret', 'discordWebhook'];
   var runtimeVault = { key: null, data: {} };
   var pendingVaultMigration = false;
   SECRET_FIELDS.forEach(function (field) {
