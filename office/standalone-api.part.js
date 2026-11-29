@@ -814,12 +814,12 @@
       hrWorkloadCheck();
       logAudit('task_assigned', 'ceo', 'Assigned "' + task.title + '" to ' + ag.id);
       saveState();
-      /* A queued task is not completed by a background heartbeat.
-         The old mark_done enqueue let the deterministic runner falsely mark
-         model work complete without executing it. Keep model work local until
-         an owner-key, task-aware worker exists; never enqueue a success marker. */
-      startTaskRunner();
-      return Promise.resolve(jsonResponse({ task: task }, 201));
+      /* Route to the dedicated AI queue when encrypted cross-device sync is
+         configured. Otherwise fall back to the local runner, visibly marked
+         as local-only; never enqueue a deterministic success marker. */
+      return Promise.resolve(enqueueCloudAITask(task)).then(function () {
+        return jsonResponse({ task: task }, 201);
+      });
     }
 
     m = path.match(/^\/api\/tasks\/([^/]+)\/complete$/);
@@ -953,7 +953,10 @@
       state.teamChat.push({ id: uuid(), senderId: 'executive-assistant', senderName: 'نظام القرارات (المكتب)', senderAvatar: b.decision === 'approved' ? '✅' : '❌', role: 'assistant', text: 'قرار المدير حول "' + item.title + '": ' + item.executionResult, timestamp: nowIso() });
       logAudit('approval_' + b.decision, 'ui', b.decision.toUpperCase() + ': ' + item.title + (b.override === true ? ' (override=true)' : '') + ' — redTeam: ' + guard.redTeam, { id: item.id, decisionId: guard.id, risk: item.risk, override: b.override === true, qualityStatus: guard.qualityStatus, undoId: undoRecord ? undoRecord.id : null });
       saveState();
-      if (shouldStartTaskRunner && typeof startTaskRunner === 'function') startTaskRunner();
+      if (shouldStartTaskRunner && typeof startTaskRunner === 'function') {
+        if (preparedTask) enqueueCloudAITask(preparedTask);
+        else startTaskRunner();
+      }
       return Promise.resolve(jsonResponse({ approval: item, undo: undoRecord ? { id: undoRecord.id, expiresAt: undoRecord.expiresAt } : null }));
     }
 
@@ -1230,7 +1233,9 @@
       (pb.steps || []).forEach(function (step) {
         var ag2 = getAgent(step.agentId);
         if (!ag2) return;
-        state.tasks.unshift({ id: 'tsk-' + uuid().slice(0, 8), agentId: ag2.id, title: prefix + step.taskTitle, description: step.taskDesc || '', status: 'queued', createdAt: nowIso(), playbookId: pb.id });
+        var playbookTask = { id: 'tsk-' + uuid().slice(0, 8), agentId: ag2.id, title: prefix + step.taskTitle, description: step.taskDesc || '', status: 'queued', createdAt: nowIso(), playbookId: pb.id };
+        state.tasks.unshift(playbookTask);
+        enqueueCloudAITask(playbookTask);
         state.liveBubbles[ag2.id] = 'SOP: ' + String(step.taskTitle).slice(0, 28);
         recomputeStatus(ag2.id);
         awardPoints(ag2.id, 10, 'تنفيذ قالب: ' + pb.title);
@@ -1267,6 +1272,21 @@
       } catch (e) { /* fall through */ }
       return nativeFetch(input, init);
     };
+  }
+
+  /* Cloud queue reconciliation: runs on startup and while the Office tab is visible.
+     GitHub Actions continues processing while this browser is closed. */
+  var officeQueuePollTimer = null;
+  function pollOfficeCloudQueue() {
+    if (document.visibilityState !== 'visible' || !syncConfigured()) return;
+    processDurableQueue();
+  }
+  if (typeof document !== 'undefined') {
+    window.setTimeout(pollOfficeCloudQueue, 12000);
+    officeQueuePollTimer = window.setInterval(pollOfficeCloudQueue, 60000);
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') pollOfficeCloudQueue();
+    });
   }
 
   /* ── unlock gate ──────────────────────────────────────────────────────── */
