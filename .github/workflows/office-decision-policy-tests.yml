@@ -18,6 +18,9 @@ on:
       - 'supabase/migrations/008_office_ai_task_worker.sql'
       - 'supabase/functions/office-relay/index.ts'
       - '.github/workflows/office-decision-policy-tests.yml'
+      - '.github/workflows/office-ai-task-worker.yml'
+      - 'tests/test_office_ai_worker.py'
+      - 'scripts/office_ai_worker.py'
   pull_request:
     paths:
       - 'office/decision-policy.js'
@@ -44,6 +47,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Test owner-scoped Office AI worker
+        run: python3 -m unittest discover -s tests -p 'test_office_ai_worker.py' -v
+
       - name: Test office decision and conversation policies
         run: node --test tests/decision-policy.test.js tests/conversation-intelligence.test.js tests/autopilot-engine.test.js tests/office-ai-queue-policy.test.js
       - name: Compile combined office runtime
