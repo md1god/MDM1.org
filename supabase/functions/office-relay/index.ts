@@ -688,27 +688,47 @@ async function handleQueueRun(send: Send, supplied: string) {
   return send({ ok: true, action: 'queue_run', ...counts, results });
 }
 
-/* ── owner-scoped AI task queue for the GitHub Actions worker ──────────────
-   Provider keys never enter Supabase. Only GitHub Actions holds and uses them.
-   The shared queue secret plus the fixed owner UUID prevent cross-user claims. */
-function validQueueSecret(req: Request): boolean {
-  return secretEquals(req.headers.get('x-office-queue-secret') || '', env('OFFICE_QUEUE_SECRET'));
+/* ── authenticated AI task queue + owner-scoped GitHub worker ────────────
+   Provider keys are used only inside the owner's GitHub Actions runner.
+   The browser can enqueue/list only its own rows; the worker can claim/finish
+   only the configured owner UUID and only with OFFICE_QUEUE_SECRET. */
+async function handleAiTaskAdd(send: Send, body: any, user: AuthUser) {
+  const taskRef = String(body.taskRef || '').slice(0, 80);
+  const agentId = String(body.agentId || '').slice(0, 80);
+  const title = String(body.title || '').trim().slice(0, 180);
+  const description = String(body.description || '').trim().slice(0, 6000);
+  if (!taskRef || !agentId || !title) return send({ ok: false, error: 'taskRef, agentId and title are required' }, 400);
+  const res = await db('/office_ai_task_queue', {
+    method: 'POST', prefer: 'return=representation',
+    body: { user_id: user.id, task_ref: taskRef, agent_id: agentId, title, description, status: 'pending', attempts: 0 }
+  });
+  if (!res.ok) return send({ ok: false, error: 'AI task enqueue failed', detail: (await res.text()).slice(0, 250) }, 502);
+  const row = (await res.json())[0] || {};
+  return send({ ok: true, id: row.id, taskRef, status: row.status || 'pending', createdAt: row.created_at });
 }
 
-async function handleQueueAiClaim(send: Send, body: any) {
-  if (!validQueueSecretBody(body)) return send({ ok: false, error: 'invalid queue secret' }, 401);
+async function handleAiTaskList(send: Send, user: AuthUser) {
+  const rows = await dbRows(
+    '/office_ai_task_queue?user_id=eq.' + encodeURIComponent(user.id) +
+    '&select=id,task_ref,agent_id,title,status,attempts,result,created_at,updated_at' +
+    '&order=created_at.desc&limit=100'
+  );
+  return send({ ok: true, tasks: rows });
+}
+
+async function handleQueueAiClaim(send: Send, body: any, supplied: string) {
+  if (!secretEquals(supplied, env('OFFICE_QUEUE_SECRET'))) return send({ ok: false, error: 'invalid queue secret' }, 401);
   const ownerId = String(body.ownerId || '');
   if (!UUID_RE.test(ownerId)) return send({ ok: false, error: 'valid ownerId required' }, 400);
-  const b = await backend();
-  if (!b) return send({ ok: false, error: 'relay backend not configured' }, 503);
-  const limit = Math.max(1, Math.min(Number(body.limit) || 3, 5));
-  const out = await rpc('office_ai_task_claim', { p_user_id: ownerId, p_limit: limit });
+  const out = await rpc('office_ai_task_claim', {
+    p_user_id: ownerId, p_limit: Math.max(1, Math.min(Number(body.limit) || 3, 5))
+  });
   if (!out.ok || !Array.isArray(out.data)) return send({ ok: false, error: 'AI queue claim failed', detail: out.error }, 502);
   return send({ ok: true, action: 'queue_ai_claim', tasks: out.data });
 }
 
-async function handleQueueAiFinish(send: Send, body: any) {
-  if (!validQueueSecretBody(body)) return send({ ok: false, error: 'invalid queue secret' }, 401);
+async function handleQueueAiFinish(send: Send, body: any, supplied: string) {
+  if (!secretEquals(supplied, env('OFFICE_QUEUE_SECRET'))) return send({ ok: false, error: 'invalid queue secret' }, 401);
   const id = String(body.id || ''), ownerId = String(body.ownerId || '');
   const status = String(body.status || '');
   if (!UUID_RE.test(id) || !UUID_RE.test(ownerId)) return send({ ok: false, error: 'valid task id and ownerId required' }, 400);
@@ -720,10 +740,6 @@ async function handleQueueAiFinish(send: Send, body: any) {
   if (!out.ok) return send({ ok: false, error: 'AI queue finish failed', detail: out.error }, 502);
   if (out.data !== true) return send({ ok: false, error: 'task not found, not owned, or not running' }, 404);
   return send({ ok: true, action: 'queue_ai_finish', id, status });
-}
-
-function validQueueSecretBody(body: any): boolean {
-  return secretEquals(String(body.queueSecret || ''), env('OFFICE_QUEUE_SECRET'));
 }
 
 /* ── legacy outbound message (unchanged API) ─────────────────────────────── */
@@ -860,14 +876,10 @@ Deno.serve(async (req) => {
 
     if (action === 'queue_ai_claim' || action === 'queue_ai_finish') {
       if (!backend()) return send({ ok: false, error: 'relay backend not configured' }, 503);
-      // Only the scheduled worker sends this header; no provider API key is accepted by the relay.
       const supplied = req.headers.get('x-office-queue-secret') || '';
-      if (!secretEquals(supplied, env('OFFICE_QUEUE_SECRET'))) return send({ ok: false, error: 'invalid queue secret' }, 401);
-      // Strip caller-provided secret fields before the helper validates the owner and payload.
-      const safeBody = { ...body, queueSecret: env('OFFICE_QUEUE_SECRET') };
       return action === 'queue_ai_claim'
-        ? await handleQueueAiClaim(send, safeBody)
-        : await handleQueueAiFinish(send, safeBody);
+        ? await handleQueueAiClaim(send, body, supplied)
+        : await handleQueueAiFinish(send, body, supplied);
     }
 
     if (action === 'message') {
@@ -903,6 +915,8 @@ Deno.serve(async (req) => {
       case 'queue_add': return await handleQueueAdd(send, body, user);
       case 'queue_list': return await handleQueueList(send, user);
       case 'queue_complete': return await handleQueueComplete(send, body, user);
+      case 'queue_ai_add': return await handleAiTaskAdd(send, body, user);
+      case 'queue_ai_list': return await handleAiTaskList(send, user);
       default: return send({ ok: false, error: 'unknown action' }, 400);
     }
   } catch {
