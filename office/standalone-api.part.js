@@ -330,7 +330,9 @@
     if (method === 'GET' && path === '/api/bootstrap') {
       return buildBootstrap().then(function (d) { return jsonResponse(d); });
     }
-    if (method === 'GET' && path === '/api/monitor/check') {\n      return runOfficeMonitor().then(function (r) { return jsonResponse(r); }).catch(function (e) { return jsonResponse({ error: e.message || 'Monitor failed' }, 500); });\n    }\n    if (method === 'GET' && path === '/api/selftest') {
+    if (method === 'GET' && path === '/api/monitor/check') {
+      return runOfficeMonitor().then(function (r) { return jsonResponse(r); }).catch(function (e) { return jsonResponse({ error: e.message || 'Monitor failed' }, 500); });
+    }\n    if (method === 'GET' && path === '/api/selftest') {
       return runSelfTests().then(function (r) { saveState(); return jsonResponse(r); });
     }
     if (method === 'GET' && path === '/api/trust') {
