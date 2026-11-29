@@ -115,3 +115,52 @@ test('research-agent tasks execute live search and retain source URLs in their d
   assert.match(run, /researchMeta\.sources/);
   assert.match(run, /writeExport\(filename, exportText\)/);
 });
+
+
+test('accountant runs a deterministic read-only P&L tool from the real ledger', () => {
+  const start = api.indexOf('function executeFinancialReportTask(');
+  const end = api.indexOf('function executeTaskLocally(', start);
+  assert.ok(start >= 0 && end > start, 'deterministic accounting tool exists');
+  const toolSource = api.slice(start, end);
+  assert.match(toolSource, /state\.financialLedger/);
+  assert.match(toolSource, /state\.usageStats\.totalCostUsd/);
+  assert.match(toolSource, /لا يثبت أن إيرادات الشركة أو مصروفاتها الفعلية تساوي صفرًا/);
+  assert.match(toolSource, /صافي الفرق ليس بالضرورة صافي ربح محاسبي معتمد/);
+
+  const makeTool = new Function('state', 'nowIso', 'writeExport', 'completeTask', 'uuid', 'saveState',
+    toolSource + '; return executeFinancialReportTask;');
+  const state = {
+    financialLedger: [
+      { id: 'r1', type: 'revenue', title: 'عميل', amountUsd: 100, date: '2026-11-01' },
+      { id: 'e1', type: 'expense', title: 'استضافة', amountUsd: 25, date: '2026-11-02' },
+      { id: 'bad', type: 'expense', title: 'قيد غير صالح', amountUsd: -10, date: '2026-11-03' }
+    ],
+    usageStats: { totalCostUsd: 3.5 },
+    teamChat: []
+  };
+  const originalLedger = structuredClone(state.financialLedger);
+  let exported = null, saved = false, completed = null;
+  const tool = makeTool(state, () => '2026-11-29T12:00:00Z',
+    (name, content) => { exported = { name, content }; },
+    (...args) => { completed = args; return args; },
+    () => 'fixed-id',
+    () => { saved = true; }
+  );
+  const result = tool(
+    { id: 'task-1', title: 'إعداد تقرير مالي', description: 'احسب الأرباح والخسائر' },
+    { id: 'accountant', name: 'المحاسب', avatar: '💰', allowedTools: ['generate_pnl_report'] }
+  );
+  assert.ok(result, 'tool should execute for an authorized finance task');
+  assert.equal(result[2].evidence.revenueUsd, 100);
+  assert.equal(result[2].evidence.expensesUsd, 25);
+  assert.equal(result[2].evidence.modelCostUsd, 3.5);
+  assert.equal(result[2].evidence.netDifferenceUsd, 71.5);
+  assert.equal(result[2].evidence.invalidEntries, 1);
+  assert.match(exported.content, /الإيرادات المسجلة: \$100\.00/);
+  assert.match(exported.content, /المصروفات المسجلة: \$25\.00/);
+  assert.deepEqual(state.financialLedger, originalLedger, 'accounting report must not mutate source ledger');
+  assert.equal(saved, true);
+  assert.ok(completed, 'task should be completed with deterministic evidence');
+  assert.equal(tool({ id: 'task-2', title: 'بحث عام' }, { allowedTools: ['generate_pnl_report'] }), null,
+    'finance tool must not run on unrelated tasks');
+});
