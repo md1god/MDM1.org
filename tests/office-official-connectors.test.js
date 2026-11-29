@@ -35,3 +35,9 @@ test('Instagram requires a public HTTPS image URL and two-step publish flow',()=
 test('WhatsApp is not represented as a public-posting provider',()=>{
   assert.doesNotMatch(connectors,/provider in \('facebook','instagram','telegram','whatsapp'\)/);
 });
+
+test('official connectors fail closed unless the configured owner UID matches',()=>{
+  assert.match(connectors,/OFFICE_CONNECTOR_OWNER_USER_ID/);
+  assert.match(connectors,/if \(!isConnectorOwner\(user\.id\)\)/);
+  assert.match(connectors,/isConnectorOwner\(String\(userId\)\)/);
+});
