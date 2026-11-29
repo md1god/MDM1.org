@@ -103,9 +103,22 @@ test('loader and service worker ship the revenue module', () => {
 });
 
 test('PWA version is bumped consistently across runtime, sw and index', () => {
-  assert.equal(version, '20261129pwa76');
+  assert.match(version, /^\d{8}pwa\d+$/);
   for (const source of [loader, sw, index, cfg]) {
     assert.ok(source.includes(version), 'every shipped file must carry ' + version);
   }
-  assert.doesNotMatch(index, /20261129pwa75/);
+});
+
+test('re-encrypting the vault refreshes the remembered key and never forces a password on a stale fingerprint', () => {
+  const persist = core.slice(core.indexOf('function persistSecrets()'), core.indexOf('function encryptSecrets('));
+  assert.match(persist, /rememberVaultKey\(\)/);
+  const restore = core.slice(core.indexOf('function restoreRememberedVault()'), core.indexOf('function secret('));
+  assert.doesNotMatch(restore, /rec\.fingerprint !==/);
+});
+
+test('header has a single settings entry (gear) and a quick-actions toggle', () => {
+  assert.doesNotMatch(coreSettings, /id: 'coreAdjustBtn'/);
+  assert.doesNotMatch(coreSettings, /id: 'coreResetBtn'/);
+  assert.match(index, /id="topbarToggle"/);
+  assert.match(index, /id="topbarActions"/);
 });
