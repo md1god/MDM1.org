@@ -32,7 +32,10 @@
       send_message:   { effect: 'external', enabled: true, auto: false, maxPerHour: 10, allowedChannels: ['telegram'] },
       publish:        { effect: 'external', enabled: true, auto: false, allowedTargets: [] },
       update_price:   { effect: 'write', enabled: false, auto: false, maxChangePct: 15, minPrice: 0.01 },
-      transfer_funds: { effect: 'money', enabled: false, auto: false, maxAmountUsd: 0, dailyCapUsd: 0 }
+      transfer_funds: { effect: 'money', enabled: false, auto: false, maxAmountUsd: 0, dailyCapUsd: 0 },
+      /* Phase 3: the model only ever sees a handle; release needs presence +
+         origin binding, both verified in deterministic WebCrypto-side code. */
+      need_credential: { effect: 'credential', enabled: true, auto: false, maxPerHour: 5 }
     }
   };
   var engineChainQueue = Promise.resolve();
@@ -378,6 +381,13 @@
       if (allow.length && allow.indexOf(String(intent.target || '')) < 0) return deny('TARGET_NOT_ALLOWED', 'وجهة النشر ليست في القائمة البيضاء.');
       if (!String(intent.text || '').trim()) return deny('TEXT_REQUIRED', 'محتوى النشر مطلوب.');
     }
+    if (intent.kind === 'need_credential') {
+      if (!/^cred:[a-z]+:[A-Za-z0-9_-]{1,60}$/.test(String(intent.handle || ''))) return deny('INVALID_HANDLE', 'مقبض الاعتماد مطلوب بصيغة cred:<channel>:<name>.');
+      if (!String(intent.reason || '').trim()) return deny('REASON_REQUIRED', 'يجب بيان سبب طلب كلمة السر.');
+      if (intent.presenceConfirmed !== true) return deny('PRESENCE_REQUIRED', 'يلزم تأكيد حضور المستخدم (Passkey/بصمة/PIN) قبل إطلاق أي اعتماد.');
+      if (!/^https:\/\/(?:www\.)?mdm1\.org$/.test(String(intent.origin || ''))) return deny('ORIGIN_NOT_ALLOWED', 'الأصل غير موثوق — يُرفض أي موقع مشابه أو Punycode.');
+      if (ctx.recentSameKind >= Number(kp.maxPerHour || 0)) return deny('KIND_RATE_LIMIT', 'تجاوز حد طلبات الاعتماد في الساعة.');
+    }
     /* Trust is assigned by the broker, never read from the request. */
     if (kp.effect === 'read' && kp.auto === true) return { verdict: 'allow_auto', code: 'READ_ONLY', reasons: ['قراءة فقط — لا أثر خارجي.'] };
     return { verdict: 'needs_approval', code: 'WRITE_NEEDS_APPROVAL', reasons: ['إجراء له أثر (' + kp.effect + ') — يتطلب موافقة صريحة وقدرة لمرة واحدة.'] };
@@ -391,6 +401,8 @@
       id: 'int-' + uuid().slice(0, 8), agentId: tagValue(b.agentId, 'unknown', 60), kind: tagValue(b.kind, '', 40),
       amountUsd: b.amountUsd, currentPrice: b.currentPrice, newPrice: b.newPrice,
       target: tagValue(b.target, '', 160), channel: tagValue(b.channel, '', 30), text: String(b.text == null ? '' : b.text).slice(0, 1200),
+      handle: tagValue(b.handle, '', 80), reason: String(b.reason == null ? '' : b.reason).slice(0, 300),
+      presenceConfirmed: b.presenceConfirmed === true, origin: tagValue(b.origin || (typeof location !== 'undefined' ? location.origin : ''), '', 120),
       projectId: tagValue(b.projectId, '', 60), trust: channel === 'ceo_form' ? 'DIRECT_USER' : 'UNTRUSTED_AGENT',
       createdAt: nowIso(), status: 'evaluating', verdict: null, reasons: [], capabilityId: null, result: null
     };
@@ -449,8 +461,20 @@
     },
     send_message: function (i) {
       return Promise.resolve(telegramNotify(String(i.text).slice(0, 900))).then(function () { return { ok: true, summary: 'أُرسلت عبر قناة الإشعارات.' }; });
+    },
+    need_credential: function (i) {
+      var gate = typeof window !== 'undefined' && window.MDM1VaultGate;
+      var check = gate && typeof gate.verifyRelease === 'function' ? gate.verifyRelease(i) : { ok: false, code: 'VAULT_GATE_UNAVAILABLE' };
+      if (!check.ok) return Promise.resolve({ ok: false, code: check.code });
+      /* No secret is read or returned here. The extension/connector performs
+         the actual fill using the handle inside its own origin. */
+      engineChain('credential_released', { id: i.id, handle: check.handle });
+      return Promise.resolve({ ok: true, summary: 'تم تحرير المقبض ' + check.handle + ' — لا قيمة سرية في السجل.', handle: check.handle });
     }
   };
+  if (typeof window !== 'undefined') {
+    window.MDM1EnginePolicy = { evaluate: enginePolicyEvaluate, defaultPolicy: function () { return clone(ENGINE_DEFAULT_POLICY); } };
+  }
   function engineExecute(intentId) {
     var e = engineState(), intent = engineFindIntent(intentId);
     if (!intent) return Promise.resolve({ ok: false, code: 'NOT_FOUND' });
