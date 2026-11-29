@@ -415,14 +415,14 @@
     return { verdict: 'needs_approval', code: 'WRITE_NEEDS_APPROVAL', reasons: ['إجراء له أثر (' + kp.effect + ') — يتطلب موافقة صريحة وقدرة لمرة واحدة.'] };
   }
   function engineIntentFingerprint(i) {
-    return engineCanon({ kind: i.kind, agentId: i.agentId, amountUsd: i.amountUsd == null ? null : Number(i.amountUsd), target: i.target || '', channel: i.channel || '', handle: i.handle || '', text: i.text || '', newPrice: i.newPrice == null ? null : Number(i.newPrice), projectId: i.projectId || '' });
+    return engineCanon({ kind: i.kind, agentId: i.agentId, amountUsd: i.amountUsd == null ? null : Number(i.amountUsd), target: i.target || '', channel: i.channel || '', handle: i.handle || '', text: i.text || '', imageUrl: i.imageUrl || '', newPrice: i.newPrice == null ? null : Number(i.newPrice), projectId: i.projectId || '' });
   }
   function engineSubmitIntent(b, channel) {
     var e = engineState(), now = Date.now();
     var intent = {
       id: 'int-' + uuid().slice(0, 8), agentId: tagValue(b.agentId, 'unknown', 60), kind: tagValue(b.kind, '', 40),
       amountUsd: b.amountUsd, currentPrice: b.currentPrice, newPrice: b.newPrice,
-      target: tagValue(b.target, '', 160), channel: tagValue(b.channel, '', 30), text: String(b.text == null ? '' : b.text).slice(0, 1200),
+      target: tagValue(b.target, '', 160), channel: tagValue(b.channel, '', 30), text: String(b.text == null ? '' : b.text).slice(0, 5000), imageUrl: String(b.imageUrl == null ? '' : b.imageUrl).slice(0, 2000),
       handle: tagValue(b.handle, '', 80), previewConfirmed: b.previewConfirmed === true,
       reason: String(b.reason == null ? '' : b.reason).slice(0, 300),
       presenceConfirmed: b.presenceConfirmed === true, origin: tagValue(b.origin || (typeof location !== 'undefined' ? location.origin : ''), '', 120),
@@ -502,16 +502,30 @@
   /* Handles travel through the broker; credentials stay in the Edge secrets. */
   function engineConnectorSend(intent) {
     var handle = String(intent.handle || '');
+    var provider = intent.kind === 'publish_facebook' ? 'facebook' :
+      intent.kind === 'publish_instagram' ? 'instagram' :
+      intent.kind === 'send_telegram' ? 'telegram' : '';
+    var accountId = String(intent.target || '').trim();
+    if (!provider) return Promise.resolve({ ok: false, code: 'UNSUPPORTED_PUBLISH_PROVIDER', error: 'هذا الإجراء ليس موصل نشر عام مدعوماً.' });
+    if (!accountId) return Promise.resolve({ ok: false, code: 'ACCOUNT_REQUIRED', error: 'اختر الحساب المرتبط قبل النشر.' });
+    if (typeof window === 'undefined' || typeof window.confirm !== 'function' ||
+        !window.confirm('تأكيد النشر النهائي؟\\nالقناة: ' + provider + '\\nالحساب: ' + accountId + '\\n\\n' + String(intent.text || '').slice(0, 900))) {
+      return Promise.resolve({ ok: false, code: 'USER_CANCELLED', error: 'ألغى المستخدم النشر.' });
+    }
     return relayApi('connector_send', {
-      kind: intent.kind, handle: handle, target: String(intent.target || ''),
-      text: String(intent.text || '').slice(0, 1200), intentId: intent.id
+      provider: provider, accountId: accountId,
+      text: String(intent.text || '').slice(0, 5000),
+      imageUrl: String(intent.imageUrl || ''), approved: true, intentId: intent.id
     }).then(function (res) {
+      if (!res || res.ok !== true || res.published !== true) {
+        throw new Error(String(res && res.error || 'لم يؤكد مزود النشر نجاح العملية.'));
+      }
       var e = engineState(), day = engineTodayKey();
       if (!e.connectorUsage[day]) e.connectorUsage[day] = {};
-      e.connectorUsage[day][handle] = Number(e.connectorUsage[day][handle] || 0) + 1;
-      engineChain('connector_sent', { id: intent.id, kind: intent.kind, handle: handle });
+      e.connectorUsage[day][handle || provider] = Number(e.connectorUsage[day][handle || provider] || 0) + 1;
+      engineChain('connector_sent', { id: intent.id, kind: intent.kind, handle: handle, provider: provider, accountId: accountId });
       saveState();
-      return { ok: true, summary: 'تم عبر الموصل الرسمي (' + handle + ').', remote: res && res.status || 'sent' };
+      return { ok: true, summary: 'أكد مزود ' + provider + ' نشر المحتوى.', remote: res.providerResult || null };
     });
   }
   if (typeof window !== 'undefined') {
