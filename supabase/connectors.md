@@ -2,7 +2,7 @@
 
 ## Supported publishing destinations
 
-- **Facebook Pages:** Meta OAuth; publishes Page feed text posts.
+- **Facebook Pages:** Meta OAuth; publishes Page feed text posts and optional image posts from public HTTPS URLs.
 - **Instagram Professional accounts:** imported only when returned by a managed Facebook Page; publishes feed image + caption. A public HTTPS image URL is required.
 - **Telegram channels/groups:** the configured Telegram bot must be an administrator in the destination; publishes text messages through the Bot API.
 - **WhatsApp:** intentionally remains a messaging channel, not a public-post destination.
