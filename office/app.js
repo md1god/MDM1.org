@@ -7,6 +7,7 @@ let selectedAgentId = null;
 let assistantSession = null;
 let auditSearchTimer = null;
 let staffQuery = '';
+let staffSearchReady = false;
 let lastPendingApprovalIds = null;
 let deepParamsHandled = false;
 const BASE_TITLE = document.title;
@@ -34,6 +35,13 @@ async function bootstrap(){
   if(!selectedAgentId&&D.agents.length)selectedAgentId=D.agents[0].id;
   notifyNewApprovals(prevIds);
   renderGlobal();renderActiveTab(activeTab());
+  if(!staffSearchReady){
+    staffSearchReady=true;
+    clearAutofilledStaffSearch();
+    /* Chrome can restore an old form value a tick after the first render.
+       Clear it too, unless the owner has already focused the field to type. */
+    setTimeout(clearAutofilledStaffSearch,0);
+  }
   handleDeepParams();
   try{const s=await api('/api/assistant/session');if(s.session){assistantSession=s.session;if(activeTab()==='chat')renderAssistantChat();}}catch(e){}
 }
@@ -211,6 +219,16 @@ function renderStats(){
   document.getElementById('pendingCountBadge').textContent=pendingCount;
   document.getElementById('memoCountBadge').textContent=(D.state.internalMemos||[]).filter(m=>m.read!==true).length;
   const mobBadge=document.getElementById('mobileApprovalBadge');if(mobBadge){mobBadge.textContent=pendingCount;mobBadge.style.display=pendingCount?'':'none';}
+}
+
+/* The browser (or a password manager) can refill #staffSearchInput with an old
+   snapshot label while no one is typing. That value is not a search request —
+   it made all five rooms show "no matching employees" even though the roster
+   was loaded. Ignore unfocused input events and clear restored values at boot. */
+function clearAutofilledStaffSearch(){
+  const input=document.getElementById('staffSearchInput');
+  if(!input||!staffSearchReady||document.activeElement===input)return;
+  if(input.value||staffQuery){input.value='';staffQuery='';renderOfficeRooms()}
 }
 
 function renderOfficeRooms(){
@@ -764,7 +782,13 @@ document.querySelectorAll('.nav-item').forEach(b=>b.addEventListener('click',()=
   if('Notification' in window&&Notification.permission==='default'){try{Notification.requestPermission()}catch(e){}}
   switchTab(b.dataset.tab);if(b.dataset.tab==='memos')markAllMemosRead();
 }));
-document.getElementById('staffSearchInput')?.addEventListener('input',e=>{staffQuery=e.target.value||'';renderOfficeRooms()});
+document.getElementById('staffSearchInput')?.addEventListener('input',e=>{
+  const input=e.currentTarget;
+  if(document.activeElement!==input){clearAutofilledStaffSearch();return}
+  staffQuery=input.value||'';renderOfficeRooms();
+});
+/* Back/forward cache can restore the whole form without firing input. */
+window.addEventListener('pageshow',e=>{if(e.persisted)clearAutofilledStaffSearch()});
 document.getElementById('officeRooms')?.addEventListener('click',e=>{const card=e.target.closest?.('[data-agent-id]');if(card)openAgentChat(card.dataset.agentId)});
 const TAB_HOTKEYS={'1':'office','2':'chat','3':'approvals','4':'votes','5':'crm','6':'kpi','7':'memos','8':'pnl','9':'scheduler','0':'org','q':'knowledge','w':'sandbox','e':'audit','r':'integrations','t':'simulator','y':'playbooks','u':'snapshots','i':'incident'};
 document.addEventListener('keydown',e=>{
