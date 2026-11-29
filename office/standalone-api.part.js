@@ -692,7 +692,35 @@
     });
   }
 
+  /* Cloud AI worker is text-only: tasks that require browser-owned data or live web tools
+     must stay on the local runner rather than being answered from an incomplete snapshot. */
+  function taskRequiresLocalExecution(task) {
+    if (!task) return false;
+    var ag = getAgent(task.agentId);
+    var allowed = ag && Array.isArray(ag.allowedTools) ? ag.allowedTools : [];
+    var text = String(task.title || '') + ' ' + String(task.description || '');
+    function can(tool, pattern) {
+      return allowed.indexOf(tool) !== -1 && pattern.test(text);
+    }
+    /* The cloud worker cannot call the browser's live-search adapter. */
+    if (allowed.indexOf('market_research') !== -1) return true;
+    return can('generate_pnl_report', /مالي|مالية|الأرباح|الربح|الخسائر|الإيرادات|المصروفات|دفتر القيود|p&l|profit|loss|financial/i)
+      || can('analyze_financials', /مالي|مالية|الأرباح|الربح|الخسائر|الإيرادات|المصروفات|دفتر القيود|p&l|profit|loss|financial/i)
+      || can('manage_daily_brief', /متابعة المهام|حالة المهام|تقرير تنفيذي|ملخص تنفيذي|النشرة الصباحية|ملخص اليوم|daily brief|task status|executive brief|track tasks/i)
+      || can('read_agent_profiles', /ضغط العمل|عبء العمل|توزيع العمل|حالة الموظفين|تقرير الموظفين|تقرير الموارد البشرية|تحليل الموارد البشرية|workload|staffing report|human resources report|hr report|employee report/i)
+      || can('propose_new_hire', /ضغط العمل|عبء العمل|توزيع العمل|حالة الموظفين|تقرير الموظفين|تقرير الموارد البشرية|تحليل الموارد البشرية|workload|staffing report|human resources report|hr report|employee report/i)
+      || can('secret_scan', /فحص الأسرار|كشف المفاتيح|فحص تسرب المفاتيح|فحص تسرب الأسرار|فحص أمني للأسرار|secret scan|scan secrets|credential scan|exposed keys/i)
+      || can('code_audit', /تدقيق الكود|فحص الكود|مراجعة الكود|تحليل الكود|مراجعة ملفات الكود|code audit|static code|static analysis/i)
+      || can('draft_ad_copy', /متابعة تسويقية للعميل|رسالة متابعة للعميل|رسالة متابعة تسويقية|عرض بيعي للعميل|مسودة تواصل للعميل|customer marketing follow.?up|customer outreach draft|sales follow.?up/i);
+  }
+
   function enqueueCloudAITask(task) {
+    if (taskRequiresLocalExecution(task)) {
+      task.executionMode = 'local';
+      saveState();
+      startTaskRunner();
+      return Promise.resolve({ queued: false, reason: 'local_tool_or_live_search_required' });
+    }
     if (!task) return Promise.resolve({ queued: false });
     if (task.executionMode === 'cloud' && task.cloudQueueId) {
       return Promise.resolve({ queued: true, id: task.cloudQueueId, deduplicated: true });
