@@ -83,14 +83,14 @@ export async function handleMetaOAuthCallback(req: Request): Promise<Response> {
   const appId=env("META_APP_ID"), appSecret=env("META_APP_SECRET"), redirect=env("OFFICE_META_REDIRECT_URI");
   if (!appId||!appSecret||!redirect) return fail("Meta OAuth secrets or redirect URI are not configured");
   const tokenUrl=new URL("https://graph.facebook.com/"+graphVersion()+"/oauth/access_token");
-  tokenUrl.searchParams.set("client_id",appId); tokenUrl.searchParams.set("client_secret",appSecret);
-  tokenUrl.searchParams.set("redirect_uri",redirect); tokenUrl.searchParams.set("code",code);
-  const tokenRes=await fetch(tokenUrl); const tokenBody=await tokenRes.json().catch(()=>({}));
+  const tokenParams=new URLSearchParams({client_id:appId,client_secret:appSecret,redirect_uri:redirect,code});
+  const tokenRes=await fetch(tokenUrl,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:tokenParams});
+  const tokenBody=await tokenRes.json().catch(()=>({}));
   if (!tokenRes.ok || !tokenBody.access_token) return fail("Meta token exchange failed");
   const longUrl=new URL("https://graph.facebook.com/"+graphVersion()+"/oauth/access_token");
-  longUrl.searchParams.set("grant_type","fb_exchange_token"); longUrl.searchParams.set("client_id",appId);
-  longUrl.searchParams.set("client_secret",appSecret); longUrl.searchParams.set("fb_exchange_token",String(tokenBody.access_token));
-  const longRes=await fetch(longUrl); const longBody=await longRes.json().catch(()=>({}));
+  const longParams=new URLSearchParams({grant_type:"fb_exchange_token",client_id:appId,client_secret:appSecret,fb_exchange_token:String(tokenBody.access_token)});
+  const longRes=await fetch(longUrl,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:longParams});
+  const longBody=await longRes.json().catch(()=>({}));
   if (!longRes.ok || !longBody.access_token) return fail("Meta long-lived token exchange failed");
   try {
     const saved=await storeMetaAccounts({id:String(userId),email:""},String(longBody.access_token));
