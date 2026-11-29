@@ -62,6 +62,16 @@ function fixture() {
 }
 
 const STRIP = /<script src="(?:https:\/\/mdm1\.org\/js\/lang\.js|office-config\.js|office-auth\.js|pwa\.js|standalone\.js)[^"]*"><\/script>/g;
+async function openOfficeTab(page, mobile) {
+  if (mobile) {
+    await page.click('#mobileBottomNav [data-mbn-more]');
+    await page.waitForSelector('#mobileMoreGrid [data-mbn-tab="office"]', { timeout: 10000 });
+    await page.click('#mobileMoreGrid [data-mbn-tab="office"]');
+  } else {
+    await openOfficeTab(page, w <= 900);
+  }
+}
+
 function mockedIndex(html, data, autofillValue) {
   /* Optionally emulate Chrome restoring an old form value after boot: the
      input event has no user focus, exactly like the reported bug. */
@@ -199,8 +209,7 @@ function mockedIndex(html, data, autofillValue) {
     const csOk = Object.keys(cz).filter((k) => cz[k] !== true && k !== 'topOrder');
     if (csOk.length || cz.topOrder !== 'quickRevenueBtn,openTaskModalBtn') fail(label + ': customisation checks failed: ' + JSON.stringify(cz)); else ok('settings: assistant applies, themes, pin/hide, reset, revenue button');
     await page.reload();
-    await page.waitForSelector('.nav-item[data-tab="office"]', { timeout: 10000 });
-    await page.evaluate(() => window.switchTab('office'));
+    await openOfficeTab(page, w <= 900);
     await page.waitForSelector('.desk-card', { timeout: 10000 }); await page.waitForTimeout(300);
     const cz2 = await page.evaluate(() => {
       const out = {}; const q = (s) => document.querySelector(s);
