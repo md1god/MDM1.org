@@ -29,7 +29,7 @@
     if (['done', 'needs_review', 'failed'].indexOf(task.status) !== -1) return task;
     task.status = status;
     task.completedAt = nowIso();
-    task.result = String(result || '').slice(0, 2000);
+    task.result = String(result || '').slice(0, 12000);
     task.meta = meta || task.meta || null;
     var led = task.ledgerId && typeof findLedgerEntry === 'function' ? findLedgerEntry(task.ledgerId) : null;
     if (led) {
@@ -91,7 +91,7 @@
     taskRunnerBusy = true;
     window.setTimeout(function pump() {
       var next = (state.tasks || []).find(function (t) {
-        return t.status === 'queued' && t.executionMode !== 'cloud' && t.executionMode !== 'cloud_pending';
+        return t.status === 'queued' && ['cloud', 'cloud_pending', 'approval_pending'].indexOf(t.executionMode) === -1;
       });
       if (!next) { taskRunnerBusy = false; return; }
       executeTaskLocally(next).then(function () { window.setTimeout(pump, 250); }, function () { window.setTimeout(pump, 1000); });
@@ -807,16 +807,22 @@
       var ag = getAgent(b.agentId);
       if (!ag || !b.title) return Promise.resolve(jsonResponse({ error: 'agentId and title required' }, 400));
       var task = { id: 'tsk-' + uuid().slice(0, 8), agentId: ag.id, title: String(b.title).trim(), description: String(b.description || '').trim(), status: 'queued', createdAt: nowIso() };
+      if (b.requiresApproval) task.executionMode = 'approval_pending';
       state.tasks.unshift(task);
-      state.liveBubbles[ag.id] = 'أعمل على: ' + task.title.slice(0, 30);
-      if (b.requiresApproval) addApproval({ agentId: ag.id, agentName: ag.name, title: 'اعتماد مهمة: ' + task.title, details: task.description || 'مهمة مسندة.', risk: 'medium', actionType: 'task_execution', payload: { taskId: task.id } });
+      state.liveBubbles[ag.id] = b.requiresApproval ? 'في انتظار موافقة المدير' : 'أعمل على: ' + task.title.slice(0, 30);
+      if (b.requiresApproval) addApproval({
+        agentId: ag.id, agentName: ag.name, title: 'اعتماد مهمة: ' + task.title,
+        details: task.description || 'مهمة مسندة.', risk: 'medium',
+        actionType: 'task_execution', payload: { taskId: task.id }
+      });
       recomputeStatus(ag.id);
       hrWorkloadCheck();
-      logAudit('task_assigned', 'ceo', 'Assigned "' + task.title + '" to ' + ag.id);
+      logAudit('task_assigned', 'ceo', 'Assigned "' + task.title + '" to ' + ag.id + (b.requiresApproval ? ' (approval required)' : ''));
       saveState();
-      /* Route to the dedicated AI queue when encrypted cross-device sync is
-         configured. Otherwise fall back to the local runner, visibly marked
-         as local-only; never enqueue a deterministic success marker. */
+      /* Do not let an approval-required task enter any worker queue before
+         the CEO accepts it. Other tasks use the owner-scoped cloud queue when
+         sync is configured; otherwise they visibly fall back to local execution. */
+      if (b.requiresApproval) return Promise.resolve(jsonResponse({ task: task, approvalRequired: true }, 201));
       return Promise.resolve(enqueueCloudAITask(task)).then(function () {
         return jsonResponse({ task: task }, 201);
       });
@@ -868,7 +874,7 @@
       var approvalLedger = item.payload && item.payload.ledgerId ? findLedgerEntry(item.payload.ledgerId) : null;
       /* Keep a short-lived local rollback point before any state mutation. */
       var undoRecord = b.decision === 'approved' ? captureApprovalUndo(item, b.decision, approvalLedger) : null;
-      var preparedTask = null, linkedApprovalItems = [];
+      var preparedTask = null, approvalTask = null, linkedApprovalItems = [];
       if (b.decision === 'approved' && ['request_execution', 'assistant_plan'].indexOf(item.actionType) !== -1) {
         var prepared = window.MDM1DecisionPolicy.prepareApprovedTask(item, approvalLedger, 'tsk-' + uuid().slice(0, 8), nowIso());
         if (!prepared.ok) return Promise.resolve(jsonResponse({
@@ -892,6 +898,16 @@
           });
           recomputeStatus(preparedTask.agentId);
           execResult = '✅ تمت الموافقة الصريحة وإنشاء مهمة في قائمة التنفيذ: ' + preparedTask.title;
+          shouldStartTaskRunner = true;
+        } else if (item.actionType === 'task_execution' && item.payload && item.payload.taskId) {
+          approvalTask = findTask(item.payload.taskId);
+          if (!approvalTask || ['done', 'needs_review', 'failed'].indexOf(approvalTask.status) !== -1) {
+            item.status = 'pending';
+            item.resolvedAt = null;
+            return Promise.resolve(jsonResponse({ error: 'المهمة غير موجودة أو حُسمت بالفعل؛ لم تُنفذ.', code: 'TASK_NOT_AVAILABLE' }, 409));
+          }
+          approvalTask.executionApprovedAt = nowIso();
+          execResult = '✅ تمت الموافقة على المهمة؛ أُرسلت إلى محرك الموظفين لتنفيذها.';
           shouldStartTaskRunner = true;
         } else if (item.actionType === 'hire_agent' && item.payload) {
           var newId = safeAgentId(item.payload.id);
@@ -919,11 +935,18 @@
           execResult = '✅ تم اعتماد قرار المشروع وبدء التنفيذ.';
         }
         item.executionResult = execResult;
-        state.liveBubbles[item.agentId] = 'تم تنفيذ: ' + item.title.slice(0, 28) + '...';
-        awardPoints(item.agentId, 25, 'اعتماد وتنفيذ: ' + item.title.slice(0, 30));
+        state.liveBubbles[item.agentId] = (preparedTask || approvalTask) ? 'اعتمد المدير المهمة؛ بانتظار التنفيذ' : 'تم تنفيذ: ' + item.title.slice(0, 28) + '...';
+        if (!preparedTask && !approvalTask) awardPoints(item.agentId, 25, 'اعتماد وتنفيذ: ' + item.title.slice(0, 30));
         telegramNotify('✅ *تم الاعتماد*\n' + item.title + '\n' + execResult);
       } else {
         item.executionResult = '❌ تم رفض الطلب من قبل المدير التنفيذي.';
+        if (item.actionType === 'task_execution' && item.payload && item.payload.taskId) {
+          var rejectedTask = findTask(item.payload.taskId);
+          if (rejectedTask && ['done', 'needs_review', 'failed'].indexOf(rejectedTask.status) === -1) {
+            completeTask(rejectedTask.id, 'failed', 'رفض المدير المهمة؛ لم تُرسل للتنفيذ.', { source: 'approval' });
+            rejectedTask.executionMode = 'approval_rejected';
+          }
+        }
         state.liveBubbles[item.agentId] = 'تم رفض الطلب';
         if (approvalLedger) {
           window.MDM1DecisionPolicy.linkedLedgerItems(item, approvalLedger).forEach(function (entry) {
@@ -955,6 +978,7 @@
       saveState();
       if (shouldStartTaskRunner && typeof startTaskRunner === 'function') {
         if (preparedTask) enqueueCloudAITask(preparedTask);
+        else if (approvalTask) enqueueCloudAITask(approvalTask);
         else startTaskRunner();
       }
       return Promise.resolve(jsonResponse({ approval: item, undo: undoRecord ? { id: undoRecord.id, expiresAt: undoRecord.expiresAt } : null }));
