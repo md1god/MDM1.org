@@ -100,6 +100,10 @@ function mockedIndex(html, data, autofillValue) {
     page.on('dialog', (d) => d.dismiss());
     await page.route('**/office/index.html*', (route) => route.fulfill({ contentType: 'text/html; charset=utf-8', body: mockedIndex(html, data) }));
     await page.goto(base + '/office/index.html');
+    /* The default landing page is the Today command center. Open the visual
+       office explicitly before asserting its employee desks. */
+    await page.waitForSelector('.nav-item[data-tab="office"]', { timeout: 10000 });
+    await page.evaluate(() => window.switchTab('office'));
     const rendered = await page.waitForSelector('.desk-card', { timeout: 10000 }).then(() => true).catch(() => false);
     if (!rendered) { fail(label + ': office floor did not render' + (errs.length ? ' (' + errs[0] + ')' : '')); await page.close(); continue; }
     await page.waitForTimeout(300);
@@ -245,6 +249,8 @@ function mockedIndex(html, data, autofillValue) {
     page.on('pageerror', (e) => errs.push(e.message));
     await page.route('**/office/index.html*', (route) => route.fulfill({ contentType: 'text/html; charset=utf-8', body: mockedIndex(html, data, 'MD1office') }));
     await page.goto(base + '/office/index.html');
+    await page.waitForSelector('.nav-item[data-tab="office"]', { timeout: 10000 });
+    await page.evaluate(() => window.switchTab('office'));
     await page.waitForSelector('.office-room', { timeout: 10000 });
     await page.waitForTimeout(400); // let the simulated post-boot autofill land
     const restored = await page.evaluate(() => ({
