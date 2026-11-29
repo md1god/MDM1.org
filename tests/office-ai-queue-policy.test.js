@@ -151,11 +151,11 @@ test('accountant runs a deterministic read-only P&L tool from the real ledger', 
     { id: 'accountant', name: 'المحاسب', avatar: '💰', allowedTools: ['generate_pnl_report'] }
   );
   assert.ok(result, 'tool should execute for an authorized finance task');
-  assert.equal(result[2].evidence.revenueUsd, 100);
-  assert.equal(result[2].evidence.expensesUsd, 25);
-  assert.equal(result[2].evidence.modelCostUsd, 3.5);
-  assert.equal(result[2].evidence.netDifferenceUsd, 71.5);
-  assert.equal(result[2].evidence.invalidEntries, 1);
+  assert.equal(result[3].evidence.revenueUsd, 100);
+  assert.equal(result[3].evidence.expensesUsd, 25);
+  assert.equal(result[3].evidence.modelCostUsd, 3.5);
+  assert.equal(result[3].evidence.netDifferenceUsd, 71.5);
+  assert.equal(result[3].evidence.invalidEntries, 1);
   assert.match(exported.content, /الإيرادات المسجلة: \$100\.00/);
   assert.match(exported.content, /المصروفات المسجلة: \$25\.00/);
   assert.deepEqual(state.financialLedger, originalLedger, 'accounting report must not mutate source ledger');
