@@ -446,7 +446,7 @@ test('marketing follow-up uses one CRM customer and creates an approval without 
   assert.equal(approval.actionType, 'publish_marketing');
   assert.equal(approval.payload.customerId, 'cust-a1b2c3d4');
   assert.match(approval.details, /مرحباً سارة/);
-  assert.match(prompt, /قيمة العقد المسجلة بالدولار: 800/);
+  assert.doesNotMatch(prompt, /قيمة العقد|المدفوع المسجل|800/);
   assert.match(prompt, /لا تخترع مزايا أو أسعاراً أو خصومات/);
   assert.match(exported.content, /لم يتم إرسال أو نشر الرسالة/);
   assert.equal(usage, 1);
