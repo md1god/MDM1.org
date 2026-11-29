@@ -330,6 +330,87 @@
       });
   }
 
+  /* Bounded, read-only static scan of code files explicitly saved in the Office sandbox. */
+  function executeCodeAuditTask(task, ag) {
+    var allowed = ag && Array.isArray(ag.allowedTools) ? ag.allowedTools : [];
+    if (allowed.indexOf("code_audit") < 0) return null;
+    var taskText = String(task && task.title || "") + " " + String(task && task.description || "");
+    if (!/تدقيق الكود|فحص الكود|مراجعة الكود|تحليل الكود|مراجعة ملفات الكود|code audit|static code|static analysis/i.test(taskText)) return null;
+    var files = Array.isArray(state.sandboxFiles) ? state.sandboxFiles : [];
+    var codeExt = /\.(?:js|mjs|cjs|ts|tsx|jsx|html|css|py|json|sql|sh|ps1)$/i;
+    var candidates = files.filter(function (x) { return x && codeExt.test(String(x.filename || "")) && typeof x.content === "string"; }).slice(0, 30);
+    var skipped = Math.max(0, files.length - candidates.length);
+    var rules = [
+      { id: "embedded-credential", re: /(?:gsk_|sk-or-|gh[pousr]_|xox[baprs]-)[A-Za-z0-9_-]{12,}/i, severity: "critical", label: "نمط مفتاح أو رمز مضمّن محتمل" },
+      { id: "dynamic-eval", re: /\beval\s*\(/i, severity: "high", label: "تنفيذ نص ديناميكي عبر eval" },
+      { id: "dynamic-function", re: /\bnew\s+Function\s*\(/i, severity: "high", label: "إنشاء دالة من نص ديناميكي" },
+      { id: "html-injection-sink", re: /\.innerHTML\s*=/i, severity: "medium", label: "إسناد مباشر إلى innerHTML" },
+      { id: "html-insertion", re: /\.insertAdjacentHTML\s*\(/i, severity: "medium", label: "إدراج HTML كنص" },
+      { id: "document-write", re: /\bdocument\.write\s*\(/i, severity: "medium", label: "استخدام document.write" }
+    ];
+    var findings = [], scanned = [], truncatedFiles = 0;
+    candidates.forEach(function (file) {
+      var filename = String(file.filename || "unknown").replace(/[^A-Za-z0-9._/-]/g, "_").slice(0, 140);
+      var content = String(file.content || "");
+      if (content.length > 200000) { content = content.slice(0, 200000); truncatedFiles++; }
+      scanned.push(filename);
+      content.split(/\r?\n/).forEach(function (line, index) {
+        if (findings.length >= 200) return;
+        rules.forEach(function (rule) {
+          if (findings.length >= 200 || !rule.re.test(line)) return;
+          findings.push({ file: filename, line: index + 1, rule: rule.id, label: rule.label, severity: rule.severity });
+        });
+      });
+    });
+    var counts = { critical: 0, high: 0, medium: 0, low: 0 };
+    findings.forEach(function (x) { counts[x.severity]++; });
+    var lines = [
+      "# تقرير تدقيق ثابت لملفات الكود",
+      "",
+      "- وقت الفحص: " + nowIso(),
+      "- الملفات التي فُحصت: " + scanned.length,
+      "- ملفات لم تدخل الفحص بسبب النوع أو الحد الأقصى: " + skipped,
+      "- ملفات قُص محتواها عند حد 200 ألف حرف: " + truncatedFiles,
+      "- النتائج: " + findings.length,
+      "- حرجة: " + counts.critical + "؛ عالية: " + counts.high + "؛ متوسطة: " + counts.medium,
+      "",
+      "## النتائج (الموقع فقط؛ لا تُنسخ أسطر الكود أو الأسرار)"
+    ];
+    if (!scanned.length) lines.push("لا توجد ملفات كود مناسبة في مساحة Office sandbox. أضف ملفات المصدر أولاً ثم أعد التدقيق.");
+    else if (!findings.length) lines.push("لم تُرصد الأنماط المحددة في الملفات التي فُحصت. هذا ليس إثباتاً لخلو الكود من جميع الثغرات.");
+    findings.forEach(function (x) {
+      lines.push("- " + x.severity + " | " + x.label + " | " + x.file + ":" + x.line);
+    });
+    lines.push("", "## حدود الفحص",
+      "- هذا فحص أنماط ثابتة محدود للملفات الموجودة داخل Office sandbox فقط.",
+      "- النتائج إشارات تستلزم مراجعة؛ قد توجد نتائج إيجابية كاذبة أو ثغرات لا تغطيها القواعد.",
+      "- لا يفحص مستودعات GitHub أو القرص المحلي أو الخادم أو التبعيات الخارجية.",
+      "- لم يُنفّذ أي كود، ولم تُعدّل أي ملفات أو تُطبّق إصلاحات تلقائية.");
+    var filename = "code-audit-" + String(task.id || "task").replace(/[^a-zA-Z0-9_-]/g, "_") + ".md";
+    writeExport(filename, lines.join("\n"));
+    task.toolEvidence = {
+      tool: "code_audit",
+      source: "state.sandboxFiles",
+      filesScanned: scanned.length,
+      filesSkipped: skipped,
+      truncatedFiles: truncatedFiles,
+      findingCount: findings.length,
+      severityCounts: counts,
+      findings: findings.map(function (x) { return { file: x.file, line: x.line, rule: x.rule, severity: x.severity }; }),
+      report: filename,
+      computedAt: nowIso()
+    };
+    saveState();
+    var status = scanned.length ? "done" : "needs_review";
+    return completeTask(task.id, status, scanned.length
+      ? "اكتمل التدقيق الثابت لعدد " + scanned.length + " ملف. النتائج: " + findings.length +
+        "؛ حرجة " + counts.critical + "؛ عالية " + counts.high + "؛ متوسطة " + counts.medium +
+        ". لم يُنفذ الكود ولم تُعدّل الملفات."
+      : "لم يبدأ تدقيق الكود لعدم وجود ملفات مصدر مناسبة في Office sandbox. أضف الملفات ثم أعد المحاولة.", {
+        tool: "code_audit", evidence: task.toolEvidence, export: filename, provider: "deterministic-local"
+      });
+  }
+
   function executeTaskLocally(task) {
     if (!task || ['done', 'needs_review', 'failed'].indexOf(task.status) !== -1) return Promise.resolve(null);
     var ag = getAgent(task.agentId);
@@ -354,6 +435,8 @@
     if (hrResult) return Promise.resolve(hrResult);
     var securityResult = executeSecurityScanTask(task, ag);
     if (securityResult) return Promise.resolve(securityResult);
+    var codeAuditResult = executeCodeAuditTask(task, ag);
+    if (codeAuditResult) return Promise.resolve(codeAuditResult);
     var prompt = 'نفّذ المهمة المسندة إليك وأخرج نتيجة قابلة للمراجعة.\n\nالعنوان: ' + task.title + '\nالتفاصيل: ' + (task.description || 'لا توجد تفاصيل إضافية.');
     var canSearch = ag && Array.isArray(ag.allowedTools) && ag.allowedTools.indexOf('market_research') !== -1;
     var hasResearchEvidence = /مصادر البحث المتاحة|نتائج البحث الحي/.test(String(task.description || ''));

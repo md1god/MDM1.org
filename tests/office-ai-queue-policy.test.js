@@ -330,3 +330,73 @@ test('security agent runs the real secret-scan adapter and never exports secret 
   assert.equal(tool({ id: 'sec-3', title: 'مراجعة عامة' }, { allowedTools: ['secret_scan'] }, scanFn), null,
     'tool must not hijack unrelated security work');
 });
+
+
+test('developer code audit scans only sandbox source and exports redacted location-only findings', () => {
+  const start = api.indexOf('function executeCodeAuditTask(');
+  const end = api.indexOf('function executeTaskLocally(', start);
+  assert.ok(start >= 0 && end > start, 'static code audit tool exists');
+  const toolSource = api.slice(start, end);
+  assert.match(toolSource, /state\.sandboxFiles/);
+  assert.match(toolSource, /dynamic-eval/);
+  assert.match(toolSource, /embedded-credential/);
+  assert.match(toolSource, /لا تُنسخ أسطر الكود أو الأسرار/);
+  assert.match(toolSource, /لا يُنفّذ أي كود|لم يُنفّذ أي كود/);
+
+  const makeTool = new Function('state', 'nowIso', 'writeExport', 'completeTask', 'uuid', 'saveState',
+    toolSource + '; return executeCodeAuditTask;');
+  const secret = 'gsk_SECRET_MATERIAL_MUST_NOT_LEAK_123456';
+  const state = { sandboxFiles: [
+    { filename: 'src/index.js', content: "const token = '" + secret + "';\neval(input);\nnode.innerHTML = input;\nnode.insertAdjacentHTML('beforeend', data);\ndocument.write('x');" },
+    { filename: 'README.md', content: 'eval(input) should not be scanned in a markdown file' }
+  ] };
+  const original = structuredClone(state.sandboxFiles);
+  let exported = null, completed = null, saved = false;
+  const tool = makeTool(state, () => '2026-11-29T12:00:00Z',
+    (name, content) => { exported = { name, content }; },
+    (...args) => { completed = args; return args; },
+    () => 'fixed-id',
+    () => { saved = true; }
+  );
+  const result = tool(
+    { id: 'dev-1', title: 'تدقيق الكود', description: 'افحص ملفات المصدر بحثاً عن مخاطر أمنية' },
+    { id: 'auditors-experts-devs', name: 'فريق التطوير', allowedTools: ['code_audit'] }
+  );
+  assert.ok(result, 'authorized code audit should execute');
+  assert.equal(result[3].evidence.filesScanned, 1);
+  assert.equal(result[3].evidence.filesSkipped, 1);
+  assert.equal(result[3].evidence.findingCount, 5);
+  assert.equal(result[3].evidence.severityCounts.critical, 1);
+  assert.equal(result[3].evidence.severityCounts.high, 1);
+  assert.equal(result[3].evidence.severityCounts.medium, 3);
+  assert.match(exported.content, /src\/index\.js:2/);
+  assert.doesNotMatch(exported.content, /gsk_SECRET_MATERIAL/);
+  assert.doesNotMatch(exported.content, /eval\(input\)/);
+  assert.deepEqual(state.sandboxFiles, original, 'static audit must not mutate source files');
+  assert.equal(saved, true);
+  assert.ok(completed, 'task should complete with evidence');
+  assert.equal(tool({ id: 'dev-2', title: 'تدقيق الكود' }, { allowedTools: [] }), null,
+    'code audit must enforce the employee permission');
+  assert.equal(tool({ id: 'dev-3', title: 'إصلاح واجهة التسويق' }, { allowedTools: ['code_audit'] }), null,
+    'code audit must not hijack unrelated developer tasks');
+});
+
+test('developer code audit does not claim success when no sandbox code files exist', () => {
+  const start = api.indexOf('function executeCodeAuditTask(');
+  const end = api.indexOf('function executeTaskLocally(', start);
+  const toolSource = api.slice(start, end);
+  const makeTool = new Function('state', 'nowIso', 'writeExport', 'completeTask', 'uuid', 'saveState',
+    toolSource + '; return executeCodeAuditTask;');
+  let exported = '';
+  const tool = makeTool({ sandboxFiles: [{ filename: 'notes.txt', content: 'not a source file' }] },
+    () => '2026-11-29T12:00:00Z', (n, c) => { exported = c; },
+    (...args) => args, () => 'id', () => {}
+  );
+  const result = tool(
+    { id: 'dev-empty', title: 'تدقيق الكود', description: 'static analysis' },
+    { allowedTools: ['code_audit'] }
+  );
+  assert.equal(result[1], 'needs_review');
+  assert.equal(result[3].evidence.filesScanned, 0);
+  assert.match(exported, /لا توجد ملفات كود مناسبة/);
+});
