@@ -6,7 +6,7 @@ type Send = (data: unknown, status?: number) => Response;
 const env = (k: string) => (Deno.env.get(k) || "").trim();
 const apiBase = () => env("SUPABASE_URL").replace(/\/+$/, "");
 const serviceKey = () => env("SUPABASE_SERVICE_ROLE_KEY");
-const graphVersion = () => env("META_GRAPH_API_VERSION") || "v23.0";
+const graphVersion = () => env("META_GRAPH_API_VERSION") || "v27.0";
 
 async function db(path: string, method = "GET", body?: unknown, prefer?: string) {
   const base = apiBase(), key = serviceKey();
