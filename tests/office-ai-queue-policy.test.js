@@ -310,7 +310,8 @@ test('security agent runs the real secret-scan adapter and never exports secret 
   );
   const result = tool(
     { id: 'sec-1', title: 'فحص الأسرار والمفاتيح', description: 'ابحث عن تسرب المفاتيح' },
-    { id: 'sec-scout', name: 'باحث الأسرار', allowedTools: ['secret_scan', 'redact'] }
+    { id: 'sec-scout', name: 'باحث الأسرار', allowedTools: ['secret_scan', 'redact'] },
+    scanFn
   );
   assert.ok(result, 'authorized secret scan should execute');
   assert.equal(scans, 1);
