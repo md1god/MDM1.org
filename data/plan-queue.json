@@ -217,6 +217,13 @@
    "detail": "The plan's core requires a server (zero-knowledge sync via WebSocket + S3), user accounts, and a payment system (Stripe/Moyasar/Paymob with paid tiers), none of which can run as a client-side page.",
    "date": "2026-11-28",
    "title": "حَصْن — خطة مشروع كاملة"
+  },
+  "315": {
+   "status": "built",
+   "detail": "",
+   "date": "2026-11-29",
+   "title": "SetVault — خطة مشروع كاملة",
+   "slug": "setvault-workout-logger"
   }
  },
  "failed": {
@@ -237,10 +244,15 @@
   "771": 1,
   "277": 1,
   "315": 2,
-  "319": 2,
-  "396": 2,
-  "398": 2,
-  "820": 1
+  "319": 3,
+  "396": 3,
+  "398": 3,
+  "820": 2,
+  "405": 1,
+  "487": 1,
+  "686": 1,
+  "694": 1,
+  "788": 1
  },
  "demand": {
   "99": 40,
@@ -950,6 +962,13 @@
   "824": 18,
   "826": 45,
   "827": 38,
-  "828": 20
+  "828": 20,
+  "829": 52,
+  "830": 74,
+  "831": 58,
+  "832": 24,
+  "833": 16,
+  "834": 28,
+  "835": 68
  }
 }
