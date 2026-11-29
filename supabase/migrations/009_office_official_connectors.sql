@@ -41,3 +41,21 @@ end;
 $$;
 revoke all on function public.office_connector_oauth_consume(text) from public, anon, authenticated;
 grant execute on function public.office_connector_oauth_consume(text) to service_role;
+
+-- Server-side idempotency/audit ledger. Campaign bodies are never stored here.
+create table if not exists public.office_connector_publications (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  intent_id text not null,
+  provider text not null check (provider in ('facebook','instagram','telegram')),
+  account_id text not null,
+  content_hash text not null,
+  status text not null default 'pending' check (status in ('pending','published','failed')),
+  provider_result jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
+  completed_at timestamptz,
+  unique(user_id,intent_id)
+);
+alter table public.office_connector_publications enable row level security;
+revoke all on public.office_connector_publications from anon, authenticated;
+grant all on public.office_connector_publications to service_role;
