@@ -70,6 +70,10 @@
     /* Rollback window for local effects of an approved action. */
     undoWindowMinutes: 30,
     vaultEnabled: false,
+    /* Remember the unlocked vault on THIS device. The AES key is created with
+       extractable=false and is stored as a CryptoKey in IndexedDB, so no raw
+       key bytes ever appear in localStorage or in exported state. */
+    vaultRemember: CFG.vault ? CFG.vault.rememberDevice !== false : true,
     telegramBot: (CFG.telegram && CFG.telegram.botUsername) || '',
     telegramChatId: '',
     relayUrl: (CFG.messaging && CFG.messaging.relayUrl) || (CFG.telegram && CFG.telegram.relayUrl) || '',
@@ -731,6 +735,73 @@
     }
   });
   saveSettings();
+
+  /* ── trusted-device vault recall (no passphrase on every reload) ──────────
+     The PBKDF2 key is non-extractable. IndexedDB can clone the CryptoKey object
+     itself, so the browser can reuse it after a reload without storing the
+     passphrase or raw key material. A fingerprint ties the saved key to the
+     exact ciphertext envelope; any change invalidates it. */
+  var VAULT_DB = (CFG.storageKey || 'mdm1_office_v2') + '_vault';
+  var VAULT_STORE = 'device_key';
+  var VAULT_REC = 'this-device';
+  function vaultDb() {
+    return new Promise(function (resolve, reject) {
+      if (typeof indexedDB === 'undefined') { reject(new Error('IndexedDB غير متاح')); return; }
+      var req = indexedDB.open(VAULT_DB, 1);
+      req.onupgradeneeded = function () {
+        if (!req.result.objectStoreNames.contains(VAULT_STORE)) req.result.createObjectStore(VAULT_STORE);
+      };
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error || new Error('تعذر فتح IndexedDB')); };
+    });
+  }
+  function vaultDbRun(mode, work) {
+    return vaultDb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction(VAULT_STORE, mode);
+        var req = work(tx.objectStore(VAULT_STORE));
+        req.onsuccess = function () { resolve(req.result); };
+        req.onerror = function () { reject(req.error || new Error('فشل IndexedDB')); };
+        tx.oncomplete = function () { try { db.close(); } catch (e) {} };
+      });
+    });
+  }
+  function vaultFingerprint(v) {
+    return v ? [v.algorithm || '', v.salt || '', v.iv || '', v.data || ''].join('|') : '';
+  }
+  function rememberVaultKey() {
+    if (!settings.vaultRemember || !runtimeVault.key || !state.secretVault) return Promise.resolve(false);
+    var record = { id: VAULT_REC, key: runtimeVault.key, fingerprint: vaultFingerprint(state.secretVault), at: Date.now() };
+    return vaultDbRun('readwrite', function (store) { return store.put(record); })
+      .then(function () { return true; })
+      .catch(function () { return false; });
+  }
+  function forgetVaultKey() {
+    return vaultDbRun('readwrite', function (store) { return store.delete(VAULT_REC); })
+      .catch(function () { return false; });
+  }
+  function restoreRememberedVault() {
+    if (!settings.vaultRemember || !state.secretVault || !state.secretVault.data || runtimeVault.key) return Promise.resolve(false);
+    return vaultDbRun('readonly', function (store) { return store.get(VAULT_REC); })
+      .then(function (rec) {
+        if (!rec || !rec.key || rec.fingerprint !== vaultFingerprint(state.secretVault)) {
+          if (rec) forgetVaultKey();
+          return false;
+        }
+        return crypto.subtle.decrypt(
+          { name: 'AES-GCM', iv: b64urlToBytes(state.secretVault.iv) },
+          rec.key, b64urlToBytes(state.secretVault.data)
+        ).then(function (buf) {
+          var data = safeJson(new TextDecoder().decode(buf), null);
+          if (!data || typeof data !== 'object') throw new Error('vault payload invalid');
+          runtimeVault = { key: rec.key, data: data, lastUse: Date.now() };
+          pendingVaultMigration = false;
+          dispatchVaultChange();
+          return true;
+        });
+      }).catch(function () { return false; });
+  }
+
   function secret(field) { return (runtimeVault.data && runtimeVault.data[field]) || ''; }
   function hasAnySecret() {
     return SECRET_FIELDS.some(function (f) { return Boolean(secret(f)); });
@@ -745,9 +816,12 @@
   function vaultTouch() {
     runtimeVault.lastUse = Date.now();
     if (vaultTimer && typeof window !== 'undefined') window.clearTimeout(vaultTimer);
-    if (runtimeVault.key && typeof window !== 'undefined') {
+    /* A remembered device stays unlocked across reloads and idle periods by
+       request; the inactivity timer only applies when recall is turned off. */
+    if (runtimeVault.key && !settings.vaultRemember && typeof window !== 'undefined') {
       vaultTimer = window.setTimeout(function () {
         runtimeVault.key = null; runtimeVault.data = {}; runtimeVault.lastUse = 0;
+        forgetVaultKey();
         dispatchVaultChange();
       }, VAULT_AUTOLOCK_MS);
     }
@@ -756,6 +830,7 @@
     runtimeVault = { key: null, data: {}, lastUse: 0 };
     state.secretVault = null; settings.vaultEnabled = false;
     if (vaultTimer && typeof window !== 'undefined') window.clearTimeout(vaultTimer);
+    forgetVaultKey();
     saveSettings(); saveState(); dispatchVaultChange();
     logAudit('vault_wiped', 'owner', 'Vault wiped by emergency control', {});
   }
@@ -843,7 +918,7 @@
           settings.vaultEnabled = true;
           saveSettings(); saveState(); dispatchVaultChange();
           logAudit('vault_encrypted', 'sec-scout', 'Encrypted ' + fields.length + ' secret fields locally', { fields: fields });
-          return { ok: true, fields: fields };
+          return rememberVaultKey().then(function () { return { ok: true, fields: fields }; });
         });
     }).catch(function (e) { return { ok: false, error: e.message }; });
   }
@@ -871,8 +946,9 @@
           vaultTouch();
           logAudit('vault_unlocked', 'sec-scout', 'Secret vault unlocked in memory', {});
           dispatchVaultChange();
-          if (persistMerged && Object.keys(merged).length) return persistSecrets().then(function () { return { ok: true, fields: Object.keys(merged) }; });
-          return { ok: true, fields: Object.keys(merged) };
+          var remember = function (r) { return rememberVaultKey().then(function () { return r; }); };
+          if (persistMerged && Object.keys(merged).length) return persistSecrets().then(remember);
+          return remember({ ok: true, fields: Object.keys(merged) });
         });
     }).catch(function (e) { return { ok: false, error: e.message || 'كلمة المرور غير صحيحة.' }; });
   }
@@ -891,12 +967,23 @@
     }
     providerCache[provider] = null; providerCache[provider + 'At'] = 0;
     providerChatHealth[provider] = null;
+    if (field === null || !SECRET_FIELDS.some(function (f) { return Boolean(secret(f)); })) forgetVaultKey();
     return persistSecrets().then(function (r) { return { ok: true, fields: r.fields || [], removed: Boolean(r.removed) }; });
   }
   function lockVault() {
     runtimeVault = { key: null, data: {} };
+    if (vaultTimer && typeof window !== 'undefined') window.clearTimeout(vaultTimer);
+    forgetVaultKey();
     dispatchVaultChange();
     return { ok: true };
+  }
+  function setVaultRemember(enabled) {
+    settings.vaultRemember = enabled !== false;
+    saveSettings();
+    if (!settings.vaultRemember) forgetVaultKey();
+    else rememberVaultKey();
+    dispatchVaultChange();
+    return { ok: true, remember: settings.vaultRemember };
   }
   function vaultStatus() {
     return {
@@ -906,6 +993,7 @@
       needsUnlock: Boolean(state.secretVault && !runtimeVault.key),
       pendingMigration: pendingVaultMigration || (hasAnySecret() && !state.secretVault),
       hasKeys: hasAnySecret(),
+      remember: Boolean(settings.vaultRemember),
       algorithm: state.secretVault ? state.secretVault.algorithm : null,
       fields: state.secretVault ? (state.secretVault.fields || []) : []
     };

@@ -162,7 +162,7 @@
       '<h1>' + (creating ? 'أنشئ خزنة مفاتيحك' : 'الخزنة مقفلة') + '</h1>' +
       '<p class="office-lock-sub">' + (creating
         ? 'وجدنا مفاتيح تحتاج حماية. اختر كلمة مرور للخزنة — لا تُحفظ ولا تُرسل لأي خادم. ستحتاجها بعد كل إعادة تحميل.'
-        : 'مفاتيحك محفوظة مشفّرة على هذا الجهاز. أدخل كلمة مرور الخزنة لفتحها في ذاكرة هذه الجلسة.') + '</p>' +
+        : (settings.vaultRemember ? 'تعذّر استعادة الخزنة تلقائياً على هذا الجهاز. أدخل كلمة المرور مرة واحدة وستُتذكر بعدها.' : 'مفاتيحك محفوظة مشفّرة على هذا الجهاز. أدخل كلمة مرور الخزنة لفتحها في ذاكرة هذه الجلسة.')) + '</p>' +
       '<label>كلمة مرور الخزنة</label><input id="officeVaultPass" type="password" placeholder="كلمة مرور الخزنة..." autocomplete="current-password" />' +
       (creating ? '<label>تأكيد كلمة المرور</label><input id="officeVaultPass2" type="password" placeholder="أعد كتابتها..." autocomplete="new-password" />' : '') +
       '<button id="officeVaultBtn" class="office-btn primary">' + (creating ? '🔒 إنشاء الخزنة وحفظ المفاتيح' : '🔓 فتح الخزنة') + '</button>' +
@@ -213,6 +213,14 @@
       '<h2>🔌 الاتصال بالنماذج وبوت تيليجرام</h2>' +
       (CFG.brandImage ? '<div class="office-brand-card"><img src="' + esc(CFG.brandImage) + '" alt="MD1&#117;sd Company" /><div><strong>Core CEO — MD1&#117;sd Company</strong><span>صفحة خاصة لا تظهر في قائمة الموقع. كل البيانات والمفاتيح تبقى في متصفحك.</span></div></div>' : '') +
       '<p>مفاتيحك أنت فقط هي التي تُستخدم، وتُحفظ في خزنة مشفّرة تبقى بعد إعادة التحميل ولا تُحذف إلا عند «الفصل». النموذج المحلي يعمل داخل متصفحك عبر WebGPU مثل مساعد MDM1 في /assistant/. كل النماذج المعروضة تأتي من القائمة الحية للمزود — اختر ما تريد.</p>' +
+      '<hr /><h3>👤 ربط الحساب السريع</h3>' +
+      '<p>اربط هويتك بحساب Google، ثم امسح رمز QR بتطبيق المصادقة لتفعيل الحماية الثنائية. لا تُدخل أي كلمة سر مشتركة، ولا تُرسل رموزك إلى أي خادم.</p>' +
+      '<div id="ocQuickAuthStatus" class="office-status">جارٍ قراءة حالة الحساب...</div>' +
+      '<div class="office-actions"><button class="office-btn primary" id="ocQuickGoogle" type="button">🔵 ربط الحساب عبر Google</button><button class="office-btn" id="ocQuickTotp" type="button">📱 رمز QR للمصادقة</button><button class="office-btn" id="ocQuickAuthOpen" type="button">👤 لوحة الحساب</button></div>' +
+      '<div id="ocQuickQr" class="office-status quota" style="display:none;text-align:center;"></div>' +
+      '<div class="office-grid2"><div><label>رمز التطبيق (6 أرقام)</label><input id="ocQuickTotpCode" dir="ltr" inputmode="numeric" maxlength="6" placeholder="000000" /></div>' +
+      '<div><label>تذكّر الخزنة على هذا الجهاز</label><select id="ocVaultRemember"><option value="true">نعم — بلا كلمة سر بعد التحديث</option><option value="false">لا — اطلب كلمة المرور كل جلسة</option></select></div></div>' +
+      '<div class="office-actions"><button class="office-btn" id="ocQuickTotpVerify" type="button">✅ تأكيد الرمز وتفعيل المصادقة</button></div>' +
       '<div class="office-grid2">' +
       '<div><label>المزود</label><select id="ocMode"><option value="auto">تلقائي (مفاتيحك أنت فقط)</option><option value="local">محلي — WebGPU داخل المتصفح</option><option value="zen">OpenCode Zen (مفتاحك أنت)</option><option value="groq">Groq (مفتاحك أنت)</option><option value="openrouter">OpenRouter (مفتاحك أنت)</option><option value="demo">بدون نموذج حي</option></select></div>' +
       '<div><label>تفضيل النماذج المجانية</label><select id="ocFree"><option value="true">نعم — مجاني حيث عُرف</option><option value="false">اعرض كل النماذج المتاحة</option></select></div>' +
@@ -259,7 +267,7 @@
       '<div id="ocLabOut" class="office-status quota">لم تُجرَّب أي نماذج بعد.</div>' +
       '<label style="margin-top:16px;">🛡️ باحث الأسرار ومهندس التطوير الآلي</label>' +
       '<p>يفحص الباحث الإعدادات والتخزين المحلي بحثاً عن مفاتيح مكشوفة ويعرضها مُعمّاة، ثم يشفّرها في خزنة AES-256-GCM بكلمة مرور تُدخلها أنت ولا تُحفظ. مهندس التطوير الآلي يقترح إصلاحات آمنة للإعدادات فقط.</p>' +
-      '<label>كلمة مرور الخزنة (للتشفير أو فتح القفل بعد إعادة التحميل)</label><input id="ocVaultPass" type="password" placeholder="كلمة مرور الخزنة..." />' +
+      '<label>كلمة مرور الخزنة (للتشفير، أو الفتح عند تعطيل «التذكّر على هذا الجهاز»)</label><input id="ocVaultPass" type="password" placeholder="كلمة مرور الخزنة..." />' +
       '<div class="office-actions"><button class="office-btn" id="ocSecScan">🕵️ فحص المفاتيح</button><button class="office-btn" id="ocSecEncrypt">🔒 إنشاء/تحديث الخزنة</button><button class="office-btn" id="ocSecUnlock">🔓 فتح الخزنة</button><button class="office-btn" id="ocSecLock">🔒 قفل الخزنة في الذاكرة</button><button class="office-btn" id="ocSecDisconnectAll">🗑️ فصل كل المفاتيح</button><button class="office-btn" id="ocDevUpdate">🧑‍💻 تحديث تلقائي آمن</button></div>' +
       '<div id="ocSecOut" class="office-status quota">🛡️ لم يُجرَ فحص أمني بعد.</div>' +
       '<label style="margin-top:16px;">توزيع الأدوار على النماذج</label>' +
@@ -298,6 +306,73 @@
     document.body.appendChild(modal);
 
     var q = function (id) { return modal.querySelector('#' + id); };
+
+    /* ── quick Google / QR account linking ───────────────────────────────── */
+    function quickAuthStatus(message, cls) {
+      var el = q('ocQuickAuthStatus');
+      if (el) { el.textContent = message; el.className = 'office-status ' + (cls || ''); }
+    }
+    function renderQuickAuth() {
+      var A = window.MDM1Auth;
+      if (!A || typeof A.status !== 'function') { quickAuthStatus('وحدة الحساب غير محمّلة في هذه الصفحة.', 'err'); return; }
+      var s;
+      try { s = A.status(); } catch (e) { quickAuthStatus('تعذر قراءة حالة الحساب: ' + e.message, 'err'); return; }
+      if (s.googleReady) {
+        quickAuthStatus('✅ Google مرتبط — ' + s.email + (s.verifiedFactors ? ' · حماية ثنائية مفعّلة' : ' · أضف رمز QR لتفعيل الحماية الثنائية'), 'ok');
+      } else if (s.signedIn) {
+        quickAuthStatus('⚠️ الحساب الحالي (' + s.provider + ') غير مسموح — سجّل الدخول بحساب Google.', 'err');
+      } else {
+        quickAuthStatus('🔒 لا يوجد حساب مرتبط — اضغط «ربط الحساب عبر Google».', '');
+      }
+    }
+    if (window.MDM1Auth && typeof window.MDM1Auth.onChange === 'function') window.MDM1Auth.onChange(renderQuickAuth);
+    renderQuickAuth();
+    if (q('ocQuickGoogle')) q('ocQuickGoogle').onclick = function () {
+      var A = window.MDM1Auth;
+      if (!A || typeof A.signInWithGoogle !== 'function') { quickAuthStatus('وحدة الحساب غير محمّلة.', 'err'); return; }
+      var s = A.status();
+      if (s && s.googleReady) { quickAuthStatus('✅ Google مرتبط بالفعل — ' + s.email, 'ok'); return; }
+      quickAuthStatus('جارٍ التحويل إلى Google...');
+      Promise.resolve(A.signInWithGoogle()).catch(function (e) { quickAuthStatus('تعذر فتح Google: ' + e.message, 'err'); });
+    };
+    if (q('ocQuickTotp')) q('ocQuickTotp').onclick = function () {
+      var A = window.MDM1Auth;
+      if (!A || typeof A.enrollTotp !== 'function') { quickAuthStatus('وحدة الحساب غير محمّلة.', 'err'); return; }
+      if (!A.status().googleReady) { quickAuthStatus('اربط Google أولاً قبل تفعيل QR.', 'err'); return; }
+      quickAuthStatus('جارٍ إنشاء رمز QR...');
+      Promise.resolve(A.enrollTotp()).then(function (r) {
+        if (!r || !r.qrCode) throw new Error('لم يُرجع Supabase رمز QR.');
+        var box = q('ocQuickQr');
+        box.style.display = 'block';
+        box.innerHTML = '<img src="data:image/svg+xml;utf-8,' + encodeURIComponent(r.qrCode) + '" alt="QR" style="width:168px;height:168px;background:#fff;border-radius:10px;padding:6px;box-sizing:border-box;" />' +
+          '<div>امسح الرمز بتطبيق المصادقة (Google Authenticator / Authy)، ثم أدخل الرمز أدناه.</div>';
+        quickAuthStatus('رمز QR جاهز — أكّد بالرمز المكوّن من 6 أرقام.', 'ok');
+      }).catch(function (e) { quickAuthStatus('تعذر إنشاء QR: ' + e.message, 'err'); });
+    };
+    if (q('ocQuickTotpVerify')) q('ocQuickTotpVerify').onclick = function () {
+      var A = window.MDM1Auth, code = (q('ocQuickTotpCode').value || '').trim();
+      if (!A || typeof A.verifyTotp !== 'function') { quickAuthStatus('وحدة الحساب غير محمّلة.', 'err'); return; }
+      if (!/^\d{6}$/.test(code)) { quickAuthStatus('أدخل رمزاً مكوّناً من 6 أرقام.', 'err'); return; }
+      quickAuthStatus('جارٍ التحقق...');
+      Promise.resolve(A.verifyTotp(code)).then(function () {
+        q('ocQuickQr').style.display = 'none';
+        renderQuickAuth();
+        quickAuthStatus('✅ تم تفعيل المصادقة الثنائية.', 'ok');
+      }).catch(function (e) { quickAuthStatus('فشل التحقق: ' + e.message, 'err'); });
+    };
+    if (q('ocQuickAuthOpen')) q('ocQuickAuthOpen').onclick = function () {
+      if (window.MDM1Auth && typeof window.MDM1Auth.openPanel === 'function') window.MDM1Auth.openPanel();
+      else quickAuthStatus('وحدة الحساب غير محمّلة.', 'err');
+    };
+    if (q('ocVaultRemember')) {
+      q('ocVaultRemember').value = String(vaultStatus().remember !== false);
+      q('ocVaultRemember').onchange = function () {
+        var on = this.value === 'true';
+        setVaultRemember(on);
+        showToast(on ? 'ستُتذكر الخزنة على هذا الجهاز.' : 'ستُطلب كلمة المرور عند كل جلسة.');
+      };
+    }
+
     function connectorStatus(message, cls) {
       var el = q('ocPublishStatus'); if (el) { el.textContent = message; el.className = 'office-status quota ' + (cls || ''); }
     }
@@ -919,6 +994,7 @@
     autoUnlockForGoogle();
     loadCompanyData()
       .then(waitUnlock)
+      .then(function () { return restoreRememberedVault(); })
       .then(function () { buildVaultGate(); return waitVaultUnlock(); })
       .then(waitGoogleIdentity)
       .then(function () {
@@ -990,6 +1066,10 @@
     lockVault: lockVault,
     disconnectProvider: disconnectProvider,
     disconnectAll: function () { return disconnectProvider('all'); },
+    setVaultRemember: setVaultRemember,
+    rememberVaultKey: rememberVaultKey,
+    forgetVaultKey: forgetVaultKey,
+    restoreRememberedVault: restoreRememberedVault,
     waitVaultUnlock: waitVaultUnlock,
     showVaultGate: showVaultGate,
     get modelCatalog() { return { local: providerCache.local && providerCache.local.models, zen: providerCache.zen && providerCache.zen.models, groq: providerCache.groq && providerCache.groq.models, openrouter: providerCache.openrouter && providerCache.openrouter.models }; },
