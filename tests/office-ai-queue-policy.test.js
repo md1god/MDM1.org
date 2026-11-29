@@ -273,3 +273,59 @@ test('HR workload tool reports roster and queue evidence without creating staff'
   assert.equal(tool({ id: 't8', title: 'تقرير عبء العمل' }, { allowedTools: [] }, roster), null,
     'tool must honor employee permissions');
 });
+
+
+test('security agent runs the real secret-scan adapter and never exports secret hints', () => {
+  const start = api.indexOf('function executeSecurityScanTask(');
+  const end = api.indexOf('function executeTaskLocally(', start);
+  assert.ok(start >= 0 && end > start, 'secret scan task adapter exists');
+  const toolSource = api.slice(start, end);
+  assert.match(toolSource, /secret_scan/);
+  assert.match(toolSource, /securityScan\(\)/);
+  assert.match(toolSource, /دون قيم المفاتيح أو أجزاء منها/);
+  assert.match(toolSource, /لا تُعرض قيم الأسرار/);
+
+  const makeTool = new Function('state', 'nowIso', 'writeExport', 'completeTask', 'uuid', 'saveState', 'scanFn',
+    toolSource + '; return executeSecurityScanTask;');
+  const secret = 'gsk_SUPER_SECRET_DO_NOT_EXPORT_123456';
+  const state = {};
+  let exported = null, completed = null, saved = false, scans = 0;
+  const scanFn = () => {
+    scans++;
+    return {
+      scannedAt: '2026-11-29T12:00:00Z',
+      findings: [
+        { where: 'localStorage', kind: 'Groq key', severity: 'high', hint: secret, count: 1 },
+        { where: 'public config', kind: 'Telegram token', severity: 'medium', hint: secret, count: 2 }
+      ],
+      vault: { exists: true, locked: true, unlocked: false }
+    };
+  };
+  const tool = makeTool(state, () => '2026-11-29T12:00:00Z',
+    (name, content) => { exported = { name, content }; },
+    (...args) => { completed = args; return args; },
+    () => 'fixed-id',
+    () => { saved = true; },
+    scanFn
+  );
+  const result = tool(
+    { id: 'sec-1', title: 'فحص الأسرار والمفاتيح', description: 'ابحث عن تسرب المفاتيح' },
+    { id: 'sec-scout', name: 'باحث الأسرار', allowedTools: ['secret_scan', 'redact'] }
+  );
+  assert.ok(result, 'authorized secret scan should execute');
+  assert.equal(scans, 1);
+  assert.equal(result[3].evidence.findingCount, 2);
+  assert.equal(result[3].evidence.severityCounts.high, 1);
+  assert.equal(result[3].evidence.severityCounts.medium, 2);
+  assert.equal(result[3].evidence.vault.locked, true);
+  assert.ok(exported, 'security report should be exported');
+  assert.doesNotMatch(exported.content, /gsk_SUPER_SECRET/);
+  assert.doesNotMatch(exported.content, /DO_NOT_EXPORT/);
+  assert.doesNotMatch(exported.content, /hint/);
+  assert.equal(saved, true);
+  assert.ok(completed, 'security task should be completed');
+  assert.equal(tool({ id: 'sec-2', title: 'فحص الأسرار' }, { allowedTools: [] }, scanFn), null,
+    'tool must enforce the secret_scan permission');
+  assert.equal(tool({ id: 'sec-3', title: 'مراجعة عامة' }, { allowedTools: ['secret_scan'] }, scanFn), null,
+    'tool must not hijack unrelated security work');
+});
