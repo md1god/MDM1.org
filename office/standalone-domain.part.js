@@ -1049,7 +1049,9 @@
     var researchLine = (research || []).map(function (r) { return r.task + ' (' + r.engine + ')'; }).slice(0, 3).join('؛ ');
     var researchEvidence = (research || []).slice(0, 4).map(function (r) {
       var sources = (r.results || []).slice(0, 4).map(function (x, i) {
-        return (i + 1) + '. ' + String(x.title || 'مصدر بلا عنوان') + '\\nURL: ' + String(x.url || '') + '\\nمقتطف: ' + String(x.snippet || '').slice(0, 240);
+        var url = String(x.url || '');
+        var safeUrl = /^https?:\/\//i.test(url) ? url : '';
+        return (i + 1) + '. ' + String(x.title || 'مصدر بلا عنوان') + '\\nURL: ' + safeUrl + '\\nمقتطف: ' + String(x.snippet || '').slice(0, 240);
       }).join('\\n');
       return 'المهمة: ' + String(r.task || '') + '\\nمحرك البحث: ' + String(r.engine || 'unavailable') +
         '\\nالحالة: ' + String(r.note || '') + (sources ? '\\nالمصادر:\\n' + sources : '\\nلا توجد مصادر مسترجعة.');
