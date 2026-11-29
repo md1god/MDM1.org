@@ -7,7 +7,7 @@
 window.OFFICE_CONFIG = {
   officeName: 'Core CEO',
   /* Local brand image copied into office/ (public, no secrets). */
-  brandImage: 'app-logo.webp?v=20261129pwa58',
+  brandImage: 'app-logo.webp?v=20261129pwa60',
 
   /* Private page gate. The passphrase itself is never stored — only its hash. */
   requireUnlock: true,
