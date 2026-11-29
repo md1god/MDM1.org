@@ -789,10 +789,9 @@
     if (!settings.vaultRemember || !state.secretVault || !state.secretVault.data || runtimeVault.key) return Promise.resolve(false);
     return vaultDbRun('readonly', function (store) { return store.get(VAULT_REC); })
       .then(function (rec) {
-        if (!rec || !rec.key || rec.fingerprint !== vaultFingerprint(state.secretVault)) {
-          if (rec) forgetVaultKey();
-          return false;
-        }
+        /* No fingerprint gate: AES-GCM authenticates the envelope, so a stale or
+           wrong key simply fails to decrypt (handled below) instead of forcing a prompt. */
+        if (!rec || !rec.key) return false;
         return crypto.subtle.decrypt(
           { name: 'AES-GCM', iv: b64urlToBytes(state.secretVault.iv) },
           rec.key, b64urlToBytes(state.secretVault.data)
@@ -803,7 +802,7 @@
           pendingVaultMigration = false;
           dispatchVaultChange();
           return true;
-        });
+        }, function () { forgetVaultKey(); return false; /* key no longer matches this vault */ });
       }).catch(function () { return false; });
   }
 
@@ -900,7 +899,9 @@
         state.secretVault.algorithm = 'AES-256-GCM/PBKDF2-150k';
         settings.vaultEnabled = true;
         saveSettings(); saveState(); dispatchVaultChange();
-        return { ok: true, fields: fields };
+        /* The envelope changed (new iv/data): refresh the remembered device key
+           so the next reload still opens the vault without a password. */
+        return rememberVaultKey().then(function () { return { ok: true, fields: fields }; });
       }).catch(function (e) { return { ok: false, error: e.message }; });
   }
   function encryptSecrets(passphrase) {

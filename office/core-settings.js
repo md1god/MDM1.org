@@ -434,10 +434,21 @@
   }
 
   function inject() {
-    var prim = document.querySelector('.topbar-primary');
-    if (prim && !document.getElementById('coreAdjustBtn')) {
-      prim.appendChild(el('button', { type: 'button', id: 'coreAdjustBtn', class: 'btn btn-secondary', title: 'تخصيص الألوان والأزرار والأقسام', text: '⚙️ Adjust settings', onclick: function () { openSettings(); } }));
-      prim.appendChild(el('button', { type: 'button', id: 'coreResetBtn', class: 'btn btn-secondary', title: 'إعادة الإعدادات الافتراضية', text: '↩️ Reset settings', onclick: doReset }));
+    /* One settings entry only (the gear next to the logo). "Reset settings" lives
+       inside the settings window footer, so no duplicate buttons in the header. */
+    var tgl = document.getElementById('topbarToggle'), acts = document.getElementById('topbarActions');
+    if (tgl && acts && !tgl.dataset.bound) {
+      tgl.dataset.bound = '1';
+      tgl.addEventListener('click', function () {
+        var open = acts.classList.toggle('open');
+        tgl.setAttribute('aria-expanded', open ? 'true' : 'false');
+        tgl.textContent = open ? '⚡ إخفاء الإجراءات ▴' : '⚡ الإجراءات السريعة ▾';
+      });
+      acts.addEventListener('click', function (e) {
+        if (e.target.closest && e.target.closest('button') && window.matchMedia('(max-width:900px)').matches) {
+          acts.classList.remove('open'); tgl.setAttribute('aria-expanded', 'false'); tgl.textContent = '⚡ الإجراءات السريعة ▾';
+        }
+      });
     }
     var brand = document.querySelector('.brand');
     if (brand && !document.getElementById('coreGearBtn')) brand.appendChild(el('button', { type: 'button', id: 'coreGearBtn', class: 'core-gear', 'aria-label': 'Adjust settings', title: 'Adjust settings', text: '⚙️', onclick: function () { openSettings(); } }));
