@@ -13,11 +13,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="MD1&#117;sd Company" />
-  <link rel="manifest" href="manifest.webmanifest?v=20261129pwa52" />
-  <link rel="icon" type="image/webp" href="icon-192.webp?v=20261129pwa52" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261129pwa52" />
-  <link rel="preload" as="image" href="office-background.webp?v=20261129pwa52" />
-  <link rel="stylesheet" href="styles.css?v=20261129pwa52" />
+  <link rel="manifest" href="manifest.webmanifest?v=20261129pwa53" />
+  <link rel="icon" type="image/webp" href="icon-192.webp?v=20261129pwa53" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261129pwa53" />
+  <link rel="preload" as="image" href="office-background.webp?v=20261129pwa53" />
+  <link rel="stylesheet" href="styles.css?v=20261129pwa53" />
   <!-- Private page: the deploy checker sees this path, but the script is intentionally NOT loaded. -->
   <!-- /js/mdm1-auth-button.js -->
 </head>
@@ -26,7 +26,7 @@
     <header class="topbar">
       <div class="topbar-main">
         <div class="brand">
-          <img class="brand-logo" src="app-logo.webp?v=20261129pwa52" alt="MD1&#117;sd Company" />
+          <img class="brand-logo" src="app-logo.webp?v=20261129pwa53" alt="MD1&#117;sd Company" />
           <div>
             <h1>MD1&#117;sd Company</h1>
             <span class="subtitle">AI Virtual Office — الشركة الذكية ذاتية التوسع والذاكرة</span>
@@ -52,7 +52,7 @@
           <button type="button" class="quick-btn quick-whatsapp" id="quickWhatsappBtn">🟢 واتساب</button>
           <button type="button" class="quick-btn quick-telegram" id="quickTelegramBtn">✈️ تليجرام</button>
           <button type="button" class="quick-btn quick-assistant" id="smartAssistantBtn">🧠 المساعد الذكي</button>
-          <button type="button" class="quick-btn quick-health" id="quickHealthBtn">🩺 فحص الصحة</button>
+          <button type="button" class="quick-btn quick-health" id="quickHealthBtn">🛡️ مراقب المكتب</button>
           <button type="button" class="quick-btn quick-install install-app-btn" id="installAppBtn">⬇️ تحميل التطبيق</button>
         </div>
         <button class="btn btn-danger" id="killSwitchTopBtn" onclick="triggerKillSwitchQuick()">🚨 زر الطوارئ</button>
@@ -423,7 +423,7 @@
 
   <div id="decisionModal" class="modal hidden"><div class="modal-card"><h3>🔍 أعد شرح هذا القرار</h3><div id="decisionExplain" style="font-size:12px;white-space:pre-wrap;line-height:1.8;max-height:50vh;overflow:auto;color:var(--text);"></div><div class="modal-actions"><button type="button" class="btn btn-secondary" onclick="document.getElementById('decisionModal').classList.add('hidden')">إغلاق</button></div></div></div>
 
-  <div id="healthModal" class="modal hidden"><div class="modal-card"><h3>🩺 فحص صحة المكتب</h3><p id="healthResult" style="font-size:12px;white-space:pre-wrap;line-height:1.8;color:var(--muted);">جارٍ الفحص...</p><div id="selfTestResult" style="font-size:12px;white-space:pre-wrap;line-height:1.7;max-height:38vh;overflow:auto;display:none;"></div><div id="redteamResult" style="font-size:12px;white-space:pre-wrap;line-height:1.7;max-height:20vh;overflow:auto;display:none;margin-top:8px;"></div><div class="modal-actions"><button type="button" class="btn btn-primary" id="runSelftestBtn">🧪 اختبارات ذهبية</button><button type="button" class="btn btn-secondary" id="runRedteamBtn">🛡️ تدريب الفريق الأحمر</button><button type="button" class="btn btn-secondary" id="closeHealthModalBtn">إغلاق</button></div></div></div>
+  <div id="healthModal" class="modal hidden"><div class="modal-card"><h3>🛡️ مراقب المكتب الذكي</h3><p id="monitorStatus" style="font-size:12px;color:var(--muted);">المراقب يعمل تلقائيًا عند فتح المكتب، ثم كل 5 دقائق أثناء الاستخدام.</p><div id="officeMonitorResult" style="font-size:12px;line-height:1.8;max-height:48vh;overflow:auto;">بانتظار أول فحص...</div><div id="healthResult" style="display:none;"></div><div id="selfTestResult" style="font-size:12px;white-space:pre-wrap;line-height:1.7;max-height:38vh;overflow:auto;display:none;"></div><div id="redteamResult" style="font-size:12px;white-space:pre-wrap;line-height:1.7;max-height:20vh;overflow:auto;display:none;margin-top:8px;"></div><div class="modal-actions"><button type="button" class="btn btn-primary" id="runMonitorBtn">🔄 افحص الآن</button><button type="button" class="btn btn-secondary" id="runSelftestBtn">🧪 اختبارات ذهبية</button><button type="button" class="btn btn-secondary" id="runRedteamBtn">🛡️ تدريب الفريق الأحمر</button><button type="button" class="btn btn-secondary" id="closeHealthModalBtn">إغلاق</button></div></div></div>
 
   <!-- Mobile-only bottom navigation: five real destinations, no duplicate menu. -->
   <nav id="mobileBottomNav" class="mobile-bottom-nav" aria-label="تنقل سريع">
@@ -450,12 +450,12 @@
   <!-- /js/global.js /js/music-resume.js /js/mdm1-3d.js /js/mdm1-auth-button.js -->
   <div id="account-panel" hidden></div>
   <!-- Main-site language switcher (same globe button as mdm1.org). -->
-  <script src="https://mdm1.org/js/lang.js?v=20261129pwa52"></script>
+  <script src="https://mdm1.org/js/lang.js?v=20261129pwa53"></script>
   <!-- pwa.js registers the service worker and builds downloadable packages; standalone.js loads the split runtime parts and installs the /api/* shim before app.js boots. -->
-  <script src="office-config.js?v=20261129pwa52"></script>
-  <script src="office-auth.js?v=20261129pwa52"></script>
-  <script src="pwa.js?v=20261129pwa52"></script>
-  <script src="standalone.js?v=20261129pwa52"></script>
+  <script src="office-config.js?v=20261129pwa53"></script>
+  <script src="office-auth.js?v=20261129pwa53"></script>
+  <script src="pwa.js?v=20261129pwa53"></script>
+  <script src="standalone.js?v=20261129pwa53"></script>
   <script>
     // Wait for the runtime parts, then for boot() to finish the private gate.
     // MDM1OfficeReady only means the parts loaded; MDM1Office.ready means the
@@ -464,7 +464,7 @@
       return (window.MDM1Office && window.MDM1Office.ready) || Promise.resolve();
     }).then(function () {
       var s = document.createElement('script');
-      s.src = 'app.js?v=20261129pwa52';
+      s.src = 'app.js?v=20261129pwa53';
       document.body.appendChild(s);
     }).catch(function (error) {
       console.error('MDM1 Office could not start:', error);

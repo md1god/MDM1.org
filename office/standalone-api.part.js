@@ -257,6 +257,45 @@
     });
   }
 
+  /* ── in-app monitor: deterministic runtime + task integrity checks ──
+     Read-only apart from the self-test audit entry. It never repairs business data. */
+  function runOfficeMonitor() {
+    var checks = [];
+    function add(name, ok, detail, severity) {
+      checks.push({ name: name, ok: ok === true, detail: String(detail || ''), severity: severity || 'error' });
+    }
+    var tasks = Array.isArray(state.tasks) ? state.tasks : [];
+    var ids = {};
+    var terminal = ['done', 'needs_review', 'failed'];
+    var valid = ['queued', 'working'].concat(terminal);
+    var duplicateIds = 0, invalidStates = 0, staleWorking = 0, doneWithoutEvidence = 0;
+    tasks.forEach(function (t) {
+      if (!t || !t.id) { invalidStates++; return; }
+      if (ids[t.id]) duplicateIds++;
+      ids[t.id] = true;
+      if (valid.indexOf(t.status) === -1) invalidStates++;
+      if (t.status === 'working') {
+        var started = Date.parse(t.startedAt || t.createdAt || '');
+        if (isFinite(started) && Date.now() - started > 30 * 60 * 1000) staleWorking++;
+      }
+      if (t.status === 'done' && !String(t.result || '').trim()) doneWithoutEvidence++;
+    });
+    add('معرّفات المهام غير مكررة', duplicateIds === 0, duplicateIds ? duplicateIds + ' معرّف مكرر' : 'لا توجد معرفات مكررة');
+    add('حالات المهام معروفة', invalidStates === 0, invalidStates ? invalidStates + ' مهمة بلا معرّف أو بحالة غير معروفة' : 'كل الحالات صالحة');
+    add('لا توجد مهام عالقة لأكثر من 30 دقيقة', staleWorking === 0, staleWorking ? staleWorking + ' مهمة تحتاج مراجعة' : 'لا توجد مهام عمل قديمة', 'warning');
+    add('كل مهمة منجزة لها نتيجة مسجلة', doneWithoutEvidence === 0, doneWithoutEvidence ? doneWithoutEvidence + ' مهمة done بلا نتيجة' : 'كل المهام المنجزة تحمل نتيجة');
+    var approvals = Array.isArray(state.approvals) ? state.approvals : [];
+    var badApprovals = approvals.filter(function (a) { return !a || !a.id || ['pending', 'approved', 'rejected', 'executed', 'expired', 'cancelled', 'frozen'].indexOf(a.status) === -1; }).length;
+    add('سلامة سجلات الموافقات', badApprovals === 0, badApprovals ? badApprovals + ' سجل موافقة غير سليم' : 'سجلات الموافقات سليمة');
+    return runSelfTests().then(function (self) {
+      add('الاختبارات الداخلية', self.ok, self.passed + '/' + self.total + ' ناجحة' + (self.failed ? '، ' + self.failed + ' فاشلة' : ''));
+      var failed = checks.filter(function (x) { return !x.ok && x.severity === 'error'; }).length;
+      var warnings = checks.filter(function (x) { return !x.ok && x.severity === 'warning'; }).length;
+      return { ok: failed === 0 && warnings === 0, status: failed ? 'error' : (warnings ? 'warning' : 'healthy'),
+        checkedAt: nowIso(), taskCount: tasks.length, failed: failed, warnings: warnings, checks: checks };
+    });
+  }
+
   function handleApi(method, path, body) {
     /* Real lock: a value in localStorage or the Console cannot unlock the
        office. Only a successful passphrase check sets the in-memory flag. */
@@ -292,6 +331,9 @@
 
     if (method === 'GET' && path === '/api/bootstrap') {
       return buildBootstrap().then(function (d) { return jsonResponse(d); });
+    }
+    if (method === 'GET' && path === '/api/monitor/check') {
+      return runOfficeMonitor().then(function (r) { return jsonResponse(r); }).catch(function (e) { return jsonResponse({ error: e.message || 'Monitor failed' }, 500); });
     }
     if (method === 'GET' && path === '/api/selftest') {
       return runSelfTests().then(function (r) { saveState(); return jsonResponse(r); });
