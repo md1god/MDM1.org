@@ -262,6 +262,74 @@
       });
   }
 
+  /* Run the existing local secret scanner; export metadata only, never secret values or hints. */
+  function executeSecurityScanTask(task, ag, scanFn) {
+    var allowed = ag && Array.isArray(ag.allowedTools) ? ag.allowedTools : [];
+    if (allowed.indexOf("secret_scan") < 0) return null;
+    var taskText = String(task && task.title || "") + " " + String(task && task.description || "");
+    if (!/فحص الأسرار|كشف المفاتيح|فحص تسرب المفاتيح|فحص تسرب الأسرار|فحص أمني للأسرار|secret scan|scan secrets|credential scan|exposed keys/i.test(taskText)) return null;
+    var scanner = typeof scanFn === "function" ? scanFn : (typeof securityScan === "function" ? securityScan : null);
+    if (!scanner) return completeTask(task.id, "needs_review", "أداة فحص الأسرار غير متاحة في هذه الجلسة.");
+    var scan;
+    try {
+      scan = scanner();
+    } catch (error) {
+      return completeTask(task.id, "failed", "تعذّر تشغيل فحص الأسرار: " + String(error && error.message || error).slice(0, 180));
+    }
+    var findings = Array.isArray(scan && scan.findings) ? scan.findings : [];
+    var safeFindings = findings.map(function (item) {
+      return {
+        where: String(item && item.where || "مصدر غير محدد").slice(0, 100),
+        kind: String(item && item.kind || "نمط غير معروف").slice(0, 100),
+        severity: ["high", "medium", "low"].indexOf(String(item && item.severity)) >= 0 ? String(item.severity) : "unknown",
+        count: Math.max(1, Math.min(999, Number(item && item.count) || 1))
+      };
+    });
+    var counts = { high: 0, medium: 0, low: 0, unknown: 0 };
+    safeFindings.forEach(function (x) { counts[x.severity] += x.count; });
+    var vault = scan && scan.vault || {};
+    var lines = [
+      "# تقرير فحص تسرب الأسرار",
+      "",
+      "- وقت الفحص: " + String(scan && scan.scannedAt || nowIso()),
+      "- عدد النتائج المحتملة: " + safeFindings.length,
+      "- أنماط عالية الخطورة: " + counts.high,
+      "- أنماط متوسطة الخطورة: " + counts.medium,
+      "- أنماط منخفضة الخطورة: " + counts.low,
+      "- نتائج بتصنيف غير معروف: " + counts.unknown,
+      "- حالة الخزنة: " + (vault.exists ? "موجودة" : "غير موجودة") +
+        (vault.locked ? "؛ مقفلة" : (vault.unlocked ? "؛ مفتوحة" : "")),
+      "",
+      "## النتائج (دون قيم المفاتيح أو أجزاء منها)"
+    ];
+    if (!safeFindings.length) lines.push("لم يعثر الفحص على الأنماط المحددة في المصادر التي يغطيها. هذا لا يثبت خلو بقية الأنظمة من الأسرار.");
+    safeFindings.forEach(function (x) {
+      lines.push("- " + x.severity + " | " + x.kind + " | المصدر: " + x.where + " | مرات الرصد: " + x.count);
+    });
+    lines.push("", "## نطاق الفحص وحدوده",
+      "- يفحص هذا المسار إعدادات Office العامة والتخزين المحلي والنسخ/الصادرات التي يغطيها ماسح المتصفح.",
+      "- لا يفحص أسرار GitHub أو Supabase أو ملفات الخادم أو مزودي الخدمة خارج هذا المتصفح.",
+      "- لم تُضمّن أي قيمة سرية أو تلميح يكشف آخر أحرف المفتاح في هذا التقرير.",
+      "- النتيجة المحتملة تحتاج مراجعة بشرية؛ لم تُحذف مفاتيح أو تُغيّر إعدادات.");
+    var filename = "security-secret-scan-" + String(task.id || "task").replace(/[^a-zA-Z0-9_-]/g, "_") + ".md";
+    writeExport(filename, lines.join("\n"));
+    task.toolEvidence = {
+      tool: "secret_scan",
+      source: "browser securityScan()",
+      findingCount: safeFindings.length,
+      severityCounts: counts,
+      vault: { exists: Boolean(vault.exists), locked: Boolean(vault.locked), unlocked: Boolean(vault.unlocked) },
+      scannedAt: String(scan && scan.scannedAt || nowIso()),
+      report: filename
+    };
+    saveState();
+    return completeTask(task.id, "done", "اكتمل فحص أنماط تسرب الأسرار ضمن نطاق المتصفح. عدد النتائج المحتملة: " +
+      safeFindings.length + "؛ العالية: " + counts.high + "؛ المتوسطة: " + counts.medium +
+      ". لم تُعرض قيم الأسرار ولم تُحذف أو تُعدّل أي مفاتيح.", {
+        tool: "secret_scan", evidence: task.toolEvidence, export: filename, provider: "deterministic-local"
+      });
+  }
+
   function executeTaskLocally(task) {
     if (!task || ['done', 'needs_review', 'failed'].indexOf(task.status) !== -1) return Promise.resolve(null);
     var ag = getAgent(task.agentId);
@@ -284,6 +352,8 @@
     if (executiveResult) return Promise.resolve(executiveResult);
     var hrResult = executeHRWorkloadReportTask(task, ag, typeof allAgents === 'function' ? allAgents() : []);
     if (hrResult) return Promise.resolve(hrResult);
+    var securityResult = executeSecurityScanTask(task, ag);
+    if (securityResult) return Promise.resolve(securityResult);
     var prompt = 'نفّذ المهمة المسندة إليك وأخرج نتيجة قابلة للمراجعة.\n\nالعنوان: ' + task.title + '\nالتفاصيل: ' + (task.description || 'لا توجد تفاصيل إضافية.');
     var canSearch = ag && Array.isArray(ag.allowedTools) && ag.allowedTools.indexOf('market_research') !== -1;
     var hasResearchEvidence = /مصادر البحث المتاحة|نتائج البحث الحي/.test(String(task.description || ''));
