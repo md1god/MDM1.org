@@ -7,6 +7,9 @@ const env = (k: string) => (Deno.env.get(k) || "").trim();
 const apiBase = () => env("SUPABASE_URL").replace(/\/+$/, "");
 const serviceKey = () => env("SUPABASE_SERVICE_ROLE_KEY");
 const graphVersion = () => env("META_GRAPH_API_VERSION") || "v27.0";
+// First rollout is company-owner-only. Missing allowlist fails closed.
+const connectorOwnerId = () => env("OFFICE_CONNECTOR_OWNER_USER_ID");
+const isConnectorOwner = (userId: string) => !!connectorOwnerId() && userId === connectorOwnerId();
 
 async function db(path: string, method = "GET", body?: unknown, prefer?: string) {
   const base = apiBase(), key = serviceKey();
