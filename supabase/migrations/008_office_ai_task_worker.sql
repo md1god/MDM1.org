@@ -26,15 +26,12 @@ create index if not exists office_ai_task_owner_idx
 
 alter table public.office_ai_task_queue enable row level security;
 revoke all on public.office_ai_task_queue from anon;
-grant select, insert on public.office_ai_task_queue to authenticated;
+grant select on public.office_ai_task_queue to authenticated;
 grant all on public.office_ai_task_queue to service_role;
-revoke update, delete on public.office_ai_task_queue from authenticated;
+revoke insert, update, delete on public.office_ai_task_queue from authenticated;
 drop policy if exists office_ai_task_select_own on public.office_ai_task_queue;
 create policy office_ai_task_select_own on public.office_ai_task_queue
   for select to authenticated using (auth.uid() = user_id);
-drop policy if exists office_ai_task_insert_own on public.office_ai_task_queue;
-create policy office_ai_task_insert_own on public.office_ai_task_queue
-  for insert to authenticated with check (auth.uid() = user_id);
 -- No client UPDATE/DELETE policy: only service_role RPCs claim and finish jobs.
 
 create or replace function public.office_ai_task_claim(p_user_id uuid, p_limit int default 5)
