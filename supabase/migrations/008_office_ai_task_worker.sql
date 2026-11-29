@@ -25,6 +25,8 @@ create index if not exists office_ai_task_owner_idx
   on public.office_ai_task_queue (user_id, created_at desc);
 
 alter table public.office_ai_task_queue enable row level security;
+grant select, insert on public.office_ai_task_queue to authenticated;
+revoke update, delete on public.office_ai_task_queue from anon, authenticated;
 drop policy if exists office_ai_task_select_own on public.office_ai_task_queue;
 create policy office_ai_task_select_own on public.office_ai_task_queue
   for select to authenticated using (auth.uid() = user_id);
