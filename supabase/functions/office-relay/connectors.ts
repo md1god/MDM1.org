@@ -161,6 +161,8 @@ export async function handleConnectorAction(action: string, body: any, user: Con
     if (!accountId||!text||text.length>5000) return send({ok:false,error:"accountId and campaign text (1-5000 chars) are required"},400);
     if (provider==="telegram" && text.length>4096) return send({ok:false,error:"Telegram message exceeds 4096 characters"},400);
     if (provider==="instagram" && text.length>2200) return send({ok:false,error:"Instagram caption exceeds 2200 characters"},400);
+    const requestedImage=String(body.imageUrl||"");
+    if (requestedImage && !/^https:\/\//i.test(requestedImage)) return send({ok:false,error:"campaign image URL must use HTTPS"},400);
     const found=await db("/office_connected_accounts?user_id=eq."+encodeURIComponent(user.id)+"&provider=eq."+provider+"&account_id=eq."+encodeURIComponent(accountId)+"&status=eq.connected&select=account_id,encrypted_token,metadata&limit=1");
     const accounts=await found.json().catch(()=>[]);
     if (!found.ok||!Array.isArray(accounts)||!accounts[0]) return send({ok:false,error:"connected account not found for this user"},404);
@@ -206,10 +208,12 @@ export async function handleConnectorAction(action: string, body: any, user: Con
       result={messageId:data.result?.message_id||null};
     } else {
       if (provider==="facebook") {
-        const res=await graph(encodeURIComponent(accountId)+"/feed",token,"POST",{message:text});
+        const edge=requestedImage ? "photos" : "feed";
+        const payload=requestedImage ? {url:requestedImage,caption:text,published:true} : {message:text};
+        const res=await graph(encodeURIComponent(accountId)+"/"+edge,token,"POST",payload);
         const data=await res.json().catch(()=>({}));
         if (!res.ok||!data.id) { await markFailed("Facebook Page publish failed"); return send({ok:false,error:"Facebook Page publish failed",providerStatus:res.status,details:data.error?.message||null},502); }
-        result={postId:data.id};
+        result={postId:data.id,media:requestedImage?"photo":"text"};
       } else {
         const media=await graph(encodeURIComponent(accountId)+"/media",token,"POST",{image_url:imageUrl,caption:text});
         const mediaData=await media.json().catch(()=>({}));
