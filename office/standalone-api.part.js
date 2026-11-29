@@ -24,7 +24,9 @@
     /* Never convert an unknown state into success: callers must explicitly
        provide a valid terminal state before a task can be marked complete. */
     if (allowed.indexOf(status) === -1) status = 'failed';
-    if (['done', 'needs_review', 'failed'].indexOf(task.status) !== -1 && status !== 'failed') return task;
+    /* Terminal states are immutable. A late timeout/rejection must not rewrite
+       a completed result or turn a review decision into a failure. */
+    if (['done', 'needs_review', 'failed'].indexOf(task.status) !== -1) return task;
     task.status = status;
     task.completedAt = nowIso();
     task.result = String(result || '').slice(0, 2000);
