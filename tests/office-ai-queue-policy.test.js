@@ -221,8 +221,8 @@ test('HR workload tool reports roster and queue evidence without creating staff'
   const end = api.indexOf('function executeTaskLocally(', start);
   assert.ok(start >= 0 && end > start, 'deterministic HR workload tool exists');
   const toolSource = api.slice(start, end);
-  assert.match(toolSource, /state\\.tasks/);
-  assert.match(toolSource, /company roster \\+ state\\.tasks/);
+  assert.match(toolSource, /state\.tasks/);
+  assert.match(toolSource, /company roster \+ state\.tasks/);
   assert.match(toolSource, /لا يثبت وحده الحاجة إلى تعيين موظف/);
   assert.match(toolSource, /لا ينشئ التقرير موظفين/);
 
