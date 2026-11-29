@@ -153,6 +153,12 @@
         var t = row && findTask(row.task_ref);
         if (!t || ['queued', 'working'].indexOf(t.status) === -1) return;
         var result = row.result || {};
+        if (row.status === 'pending' && t.status === 'working') {
+          t.status = 'queued';
+          t.executionMode = 'cloud';
+          t.retryScheduledAt = row.updated_at || nowIso();
+          saveState();
+        }
         if (row.status === 'running' && t.status === 'queued') {
           t.status = 'working';
           t.startedAt = row.updated_at || nowIso();
