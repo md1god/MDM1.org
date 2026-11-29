@@ -117,6 +117,43 @@ function renderGlobal(){
   const input=document.getElementById('staffSearchInput');if(input&&input.value!==staffQuery)input.value=staffQuery;
 }
 
+async function renderCloudMonitor(){
+  const summary=document.getElementById('cloudMonitorSummary');
+  const list=document.getElementById('cloudMonitorTasks');
+  if(!summary||!list)return;
+  summary.innerHTML='<div style="color:var(--muted);font-size:12px">جارٍ جلب حالة العامل السحابي...</div>';
+  try{
+    const m=await window.MDM1Office.cloudMonitor();
+    const run=m.lastRun||{};
+    const c=m.counts||{};
+    const eventLabel=run.event==='schedule'?'تشغيل تلقائي':(run.event==='workflow_dispatch'?'تشغيل يدوي':(run.event||'—'));
+    const runLabel=run.status==='completed'?(run.conclusion==='success'?'✅ ناجح':(run.conclusion==='failure'?'❌ فاشل':'⚠️ '+esc(run.conclusion||'غير معروف'))):(run.status==='in_progress'?'⏳ قيد التشغيل':'—');
+    const why=run.failureReason?`<div style="margin-top:8px;color:#ff9b9b;font-size:12px">سبب الفشل: ${esc(run.failureReason)}</div>`:'';
+    summary.innerHTML=`<div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))">
+      <div><small style="color:var(--muted)">حالة العامل</small><div style="font-weight:700">${runLabel}</div></div>
+      <div><small style="color:var(--muted)">آخر تشغيل</small><div>${esc(eventLabel)} · ${esc(run.createdAt?new Date(run.createdAt).toLocaleString('ar'):'—')}</div></div>
+      <div><small style="color:var(--muted)">المهام</small><div>منتظرة ${esc(c.pending||0)} · منفذة ${esc(c.done||0)} · فاشلة ${esc(c.failed||0)}</div></div>
+      <div><small style="color:var(--muted)">آخر مزامنة</small><div>${esc(m.lastSyncAt?new Date(m.lastSyncAt).toLocaleString('ar'):'—')}</div></div>
+      <div style="grid-column:1/-1"><small style="color:var(--muted)">المزود والنموذج</small><div>${esc(m.providerLabel||'لا توجد نتيجة بعد')}</div></div>
+    </div>${why}`;
+    const tasks=Array.isArray(m.tasks)?m.tasks:[];
+    list.innerHTML=tasks.length?tasks.slice(0,30).map(t=>{
+      const r=t.result||{};
+      const status=t.status==='done'?(r.taskStatus==='needs_review'?'يحتاج مراجعة':'منفذة'):(t.status==='pending'?'منتظرة':(t.status==='failed'||t.status==='error'?'فاشلة':esc(t.status)));
+      const reason=r.error||r.note||'';
+      return `<div class="approval-item" style="display:block;padding:10px;margin-bottom:8px">
+        <div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap"><strong>${esc(t.title||t.taskRef||t.id)}</strong><span>${status}</span></div>
+        <div style="font-size:12px;color:var(--muted);margin-top:4px">${esc(r.provider||'—')} / ${esc(r.model||'—')} · محاولات ${esc(t.attempts||0)} · ${esc(t.created_at?new Date(t.created_at).toLocaleString('ar'):'—')}</div>
+        ${reason?`<div style="font-size:12px;color:#ff9b9b;margin-top:4px">${esc(reason)}</div>`:''}
+      </div>`;
+    }).join(''):'<div style="color:var(--muted);font-size:12px">لا توجد مهام في طابور العامل لهذا الحساب.</div>';
+  }catch(e){
+    summary.innerHTML=`<div style="color:#ff9b9b;font-size:12px">تعذّر جلب حالة العامل: ${esc(e&&e.message||e)}</div>`;
+    list.innerHTML='';
+  }
+}
+document.getElementById('refreshCloudMonitorBtn')?.addEventListener('click',renderCloudMonitor);
+
 const TAB_RENDERERS={
   office:[renderToday,renderOfficeRooms,renderTasks,renderWorkingTeam],
   chat:[renderChatAgentsList,renderDirectChat,renderTeamChat,renderAssistantChat,renderRequestLedger],
@@ -124,7 +161,7 @@ const TAB_RENDERERS={
   votes:[renderVotes],crm:[renderCRM],kpi:[renderKPI,renderAgentBenchmarks,renderDecisionLog],memos:[renderMemos],
   pnl:[renderPnL],scheduler:[renderSchedules],knowledge:[renderKnowledge],sandbox:[renderSandbox],
   org:[renderOrgChart],audit:[renderAuditCost],integrations:[renderIntegrations],simulator:[renderSimulations],
-  playbooks:[renderPlaybooks],snapshots:[renderSnapshots],incident:[renderIncidents],assistant:[renderAssistantChat]
+  playbooks:[renderPlaybooks],snapshots:[renderSnapshots],incident:[renderIncidents],assistant:[renderAssistantChat],cloud:[renderCloudMonitor]
 };
 function renderActiveTab(t){(TAB_RENDERERS[t]||[]).forEach(fn=>{try{fn()}catch(e){console.warn('render '+t,e)}})}
 

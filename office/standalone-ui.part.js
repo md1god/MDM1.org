@@ -773,6 +773,70 @@
     }, 60000);
   }
 
+  /* Read-only cloud worker monitor. Uses only the owner's relay JWT and the
+     public GitHub Actions API. No provider keys, worker secret, or encrypted
+     state blob is ever returned to the UI. */
+  function cloudMonitor() {
+    var tasksPromise = (typeof queueAiList === 'function')
+      ? queueAiList()
+      : Promise.resolve({ ok: false, error: 'قائمة المهام غير متاحة في هذا الإصدار.' });
+    tasksPromise = tasksPromise.catch(function (e) { return { ok: false, error: (e && e.message) || String(e) }; });
+    var statePromise = (typeof secureRelay === 'function')
+      ? secureRelay('state_get', {})
+      : Promise.resolve({ ok: false });
+    statePromise = statePromise.catch(function (e) { return { ok: false, error: (e && e.message) || String(e) }; });
+    var runsPromise = (window.fetch
+      ? window.fetch('https://api.github.com/repos/md1god/MD-automation/actions/workflows/office-ai-task-worker.yml/runs?per_page=5', { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } })
+      : Promise.reject(new Error('fetch unavailable')))
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('GitHub HTTP ' + r.status)); })
+      .then(function (j) { return { ok: true, runs: Array.isArray(j && j.workflow_runs) ? j.workflow_runs : [] }; })
+      .catch(function (e) { return { ok: false, error: (e && e.message) || String(e), runs: [] }; });
+    return Promise.all([tasksPromise, statePromise, runsPromise]).then(function (all) {
+      var taskReply = all[0] || {}, stateReply = all[1] || {}, runReply = all[2] || {};
+      var rows = Array.isArray(taskReply.tasks) ? taskReply.tasks : [];
+      var counts = { pending: 0, done: 0, failed: 0 };
+      rows.forEach(function (t) {
+        var s = String(t && t.status || '');
+        if (/^(done|complete|completed)$/i.test(s)) counts.done++;
+        else if (/(fail|error)/i.test(s)) counts.failed++;
+        else counts.pending++;
+      });
+      var latestWithModel = null;
+      rows.some(function (t) { if (t && t.result && (t.result.provider || t.result.model)) { latestWithModel = t; return true; } return false; });
+      var providerMap = { zen: 'OpenCode Zen', 'opencode-zen': 'OpenCode Zen', groq: 'Groq', openrouter: 'OpenRouter', local: 'محلي', demo: 'بدون نموذج' };
+      var p = latestWithModel && latestWithModel.result ? String(latestWithModel.result.provider || '') : '';
+      var providerLabel = latestWithModel
+        ? ((providerMap[p] || p || '—') + ' / ' + String((latestWithModel.result && latestWithModel.result.model) || '—'))
+        : '';
+      var failed = rows.filter(function (t) { return t && /(fail|error)/i.test(String(t.status || '')) || (t && t.result && t.result.error); })[0];
+      var firstRun = (runReply.runs || [])[0] || null;
+      var lastRun = firstRun ? {
+        id: firstRun.id,
+        event: firstRun.event,
+        status: firstRun.status,
+        conclusion: firstRun.conclusion,
+        createdAt: firstRun.created_at,
+        htmlUrl: firstRun.html_url,
+        failureReason: firstRun.conclusion === 'failure'
+          ? (failed && failed.result && failed.result.error ? String(failed.result.error) : 'فشل تشغيل العامل؛ راجع سجل التشغيل على GitHub.')
+          : ''
+      } : { failureReason: runReply.error || '' };
+      return {
+        ok: true,
+        tasks: rows,
+        counts: counts,
+        lastRun: lastRun,
+        lastSyncAt: stateReply.updated_at || null,
+        providerLabel: providerLabel,
+        errors: {
+          tasks: taskReply.error || '',
+          state: stateReply.error || '',
+          runs: runReply.error || ''
+        }
+      };
+    });
+  }
+
   function boot() {
     injectStyles();
     watchAuth();
@@ -817,6 +881,9 @@
     downloadSnapshot: downloadSnapshot,
     importSnapshot: importSnapshot,
     healthCheck: healthCheck,
+    cloudMonitor: cloudMonitor,
+    queueAiAdd: queueAiAdd,
+    queueAiList: queueAiList,
     runSelfTests: runSelfTests,
     /* Local Arabic memory — stored in this browser only, with explicit forget. */
     localMemory: {
