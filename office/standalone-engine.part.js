@@ -563,6 +563,12 @@
     var run = ENGINE_EXECUTORS[intent.kind];
     if (!run) { intent.status = 'failed'; intent.result = { ok: false, code: 'NO_EXECUTOR' }; saveState(); return Promise.resolve(intent.result); }
     return run(intent).then(function (res) {
+      if (res && res.ok === false) {
+        intent.status = 'failed'; intent.result = res; intent.executedAt = nowIso();
+        engineChain('intent_failed', { id: intent.id, code: res.code || 'EXECUTOR_REJECTED' });
+        saveState();
+        return res;
+      }
       intent.status = 'executed'; intent.result = res; intent.executedAt = nowIso();
       engineChain('intent_executed', { id: intent.id, kind: intent.kind, result: res });
       logAudit('intent_executed', intent.agentId, intent.kind + ' ' + (intent.amountUsd || ''), { id: intent.id });
