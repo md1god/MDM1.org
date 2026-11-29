@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>أداة لإنشاء وإدارة سوق متعدد البائعين داخل المتصفح | MDM1</title>
+<meta name="description" content="أداة متكاملة داخل المتصفح تسمح لك بإنشاء سوق متعدد البائعين افتراضياً، إضافة منتجات، تعيين بائعين، ضبط نسب العمولة، محاكاة الطلبات والدفع، وتصدير الإعدادات كملف JSON لاستخدامها لاحقاً.">
+<link rel="canonical" href="https://mdm1.org/apps/multi-vendor-planner.html">
+<meta property="og:title" content="أداة لإنشاء وإدارة سوق متعدد البائعين داخل المتصفح">
+<meta property="og:description" content="أداة متكاملة داخل المتصفح تسمح لك بإنشاء سوق متعدد البائعين افتراضياً، إضافة منتجات، تعيين بائعين، ضبط نسب العمولة، محاكاة الطلبات والدفع، وتصدير الإعدادات كملف JSON لاستخدامها لاحقاً.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/multi-vendor-planner.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 1rem;
+  direction: rtl;
+}
+.app .card {
+  background: var(--dark);
+  border: 1px solid var(--gold-dim);
+  border-radius: 0.5rem;
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+.app .row {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+.app .row label {
+  flex: 0 0 120px;
+  margin-left: 0.5rem;
+}
+.app .row .input,
+.app .row .select {
+  flex: 1;
+}
+.app .out {
+  background: var(--dark);
+  color: var(--light);
+  padding: 0.5rem;
+  border-radius: 0.3rem;
+}
+.app .out.big {
+  font-size: 1.5rem;
+  text-align: center;
+}
+.app .badge {
+  background: var(--gold);
+  color: var(--dark);
+}
+.app button {
+  margin-top: 0.5rem;
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "MVP", "url": "https://mdm1.org/apps/multi-vendor-planner.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل يمكنني حفظ البيانات بين الجلسات؟", "acceptedAnswer": {"@type": "Answer", "text": "لا تحتاج إلى تخزين محلي؛ يمكنك تصدير الإعدادات كملف JSON وإعادة استيراده عند الحاجة."}}, {"@type": "Question", "name": "هل تدعم العملات الأخرى غير الدولار؟", "acceptedAnswer": {"@type": "Answer", "text": "الأداة تتعامل مع القيم الرقمية فقط؛ يمكنك كتابة أي رمز عملة في اسم المنتج أو السعر حسب رغبتك."}}, {"@type": "Question", "name": "هل يمكن تعديل المنتج أو البائع بعد إضافته؟", "acceptedAnswer": {"@type": "Answer", "text": "في الإصدار الحالي لا يتوفر تعديل مباشر؛ يمكنك حذف وإعادة إضافة العنصر مع القيم الجديدة."}}]}]}</script>
+<meta name="google-adsense-account" content="ca-pub-8270783733461099">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8270783733461099" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">MVP</h1>
+  <p class="page-sub">أداة متكاملة داخل المتصفح تسمح لك بإنشاء سوق متعدد البائعين افتراضياً، إضافة منتجات، تعيين بائعين، ضبط نسب العمولة، محاكاة الطلبات والدفع، وتصدير الإعدادات كملف JSON لاستخدامها لاحقاً.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app" dir="rtl">
+  <p>
+    هذه الأداة تتيح لك إنشاء وإدارة سوق متعدد البائعين افتراضياً بالكامل داخل المتصفح دون الحاجة إلى أي خادم أو قاعدة بيانات خارجية. يمكنك بسهولة إضافة البائعين والمنتجات، تحديد نسب العمولة لكل بائع، محاكاة طلبات الشراء والدفع لتقييم الأداء، ثم تصدير كل الإعدادات إلى ملف JSON لتطبيقها لاحقاً على منصة حقيقية. كل ما تحتاجه هو متصفح يدعم الجافاسكريبت، وستحصل على تجربة سريعة وآمنة تماماً.
+  </p>
+
+  <div class="card">
+    <h2>إضافة بائع</h2>
+    <div class="row">
+      <label for="sellerName">اسم البائع</label>
+      <input id="sellerName" class="input" type="text" placeholder="مثال: متجر أ">
+    </div>
+    <button id="addSellerBtn" class="button">إضافة البائع</button>
+    <ul id="sellerList" class="out"></ul>
+  </div>
+
+  <div class="card">
+    <h2>إضافة منتج</h2>
+    <div class="row">
+      <label for="productName">اسم المنتج</label>
+      <input id="productName" class="input" type="text" placeholder="مثال: هاتف ذكي">
+    </div>
+    <div class="row">
+      <label for="productPrice">السعر</label>
+      <input id="productPrice" class="input" type="number" min="0" step="0.01" placeholder="مثال: 199.99">
+    </div>
+    <div class="row">
+      <label for="productSellerSelect">البائع</label>
+      <select id="productSellerSelect" class="select"></select>
+    </div>
+    <button id="addProductBtn" class="button">إضافة المنتج</button>
+
+    <table class="out">
+      <thead>
+        <tr><th>المنتج</th><th>السعر</th><th>البائع</th></tr>
+      </thead>
+      <tbody id="productTableBody"></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>تحديد نسبة العمولة</h2>
+    <div class="row">
+      <label for="commissionSellerSelect">البائع</label>
+      <select id="commissionSellerSelect" class="select"></select>
+    </div>
+    <div class="row">
+      <label for="commissionRate">النسبة (%)</label>
+      <input id="commissionRate" class="input" type="number" min="0" max="100" step="0.1">
+    </div>
+    <button id="setCommissionBtn" class="button">حفظ العمولة</button>
+  </div>
+
+  <div class="card">
+    <h2>محاكاة طلب</h2>
+    <div class="row">
+      <label for="orderProductSelect">المنتج</label>
+      <select id="orderProductSelect" class="select"></select>
+    </div>
+    <div class="row">
+      <label for="orderQuantity">الكمية</label>
+      <input id="orderQuantity" class="input" type="number" min="1" value="1">
+    </div>
+    <button id="simulateBtn" class="button">محاكاة الطلب</button>
+    <div id="orderResult" class="out big badge"></div>
+  </div>
+
+  <div class="card">
+    <h2>تصدير / استيراد الإعدادات</h2>
+    <button id="exportBtn" class="button">تصدير JSON</button>
+    <input id="importFile" class="input" type="file" accept=".json">
+    <button id="importBtn" class="button sec">استيراد JSON</button>
+    <pre id="jsonOutput" class="out"></pre>
+  </div>
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>هل يمكنني حفظ البيانات بين الجلسات؟</h3><p>لا تحتاج إلى تخزين محلي؛ يمكنك تصدير الإعدادات كملف JSON وإعادة استيراده عند الحاجة.</p><h3>هل تدعم العملات الأخرى غير الدولار؟</h3><p>الأداة تتعامل مع القيم الرقمية فقط؛ يمكنك كتابة أي رمز عملة في اسم المنتج أو السعر حسب رغبتك.</p><h3>هل يمكن تعديل المنتج أو البائع بعد إضافته؟</h3><p>في الإصدار الحالي لا يتوفر تعديل مباشر؛ يمكنك حذف وإعادة إضافة العنصر مع القيم الجديدة.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="offline-map-style-studio.html" style="color:var(--gold-bright);font-weight:700">أداة تصميم خرائط مخصصة من GeoJSON وOSM داخل المتصفح</a><span style="opacity:.75"> — صمم خرائط مخصصة داخل متصفحك من ملفات GeoJSON وOSM XML المحلية، مع سحب وتكبير وتخصيص ألوان الطرق والمياه…</span></li><li style="margin:.5rem 0"><a href="noise-focus-mixer.html" style="color:var(--gold-bright);font-weight:700">أصوات مهدئة للتركيز ومؤقت بومودورو وقائمة مهام داخل المتصفح</a><span style="opacity:.75"> — أنشئ أصواتاً مهدئة للتركيز مثل المطر والأمواج والرعد دون إنترنت، مع مؤقت بومودورو وخلاط أصوات وقائمة مهام…</span></li><li style="margin:.5rem 0"><a href="offline-courseware-quiz-studio.html" style="color:var(--gold-bright);font-weight:700">استوديو بناء المقررات والاختبارات: تطبيق ويب داخل المتصفح</a><span style="opacity:.75"> — تطبيق في المتصفح لبناء مقررات واختبارات: محتوى بسيط، أسئلة اختيار وبرمجية بتنفيذ معزول وتصحيح آلي، درجات…</span></li><li style="margin:.5rem 0"><a href="offline-password-vault.html" style="color:var(--gold-bright);font-weight:700">خزنة كلمات مرور مشفّرة محلياً داخل المتصفح</a><span style="opacity:.75"> — خزنة كلمات مرور تعمل داخل متصفحك بتشفير AES-GCM ومفتاح رئيسي واحد، مع حفظ محلي آمن، بحث فوري، مولّد كلمات…</span></li><li style="margin:.5rem 0"><a href="pipeline-contact-kanban.html" style="color:var(--gold-bright);font-weight:700">لوحة إدارة العملاء والصفقات داخل المتصفح</a><span style="opacity:.75"> — نظّم جهات الاتصال والعملاء المحتملين والصفقات في لوحة كانبان تعمل بالصفحة، مع بحث فوري وملاحظات وسجل تفاعلات…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-11-29 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+(() => {
+  const sellers = [];
+  const products = [];
+
+  // Utility to refresh selects and lists
+  function refreshSellerSelects() {
+    const sellerSelects = document.querySelectorAll('#productSellerSelect, #commissionSellerSelect');
+    sellerSelects.forEach(sel => {
+      sel.innerHTML = '';
+      sellers.forEach((s, idx) => {
+        const opt = document.createElement('option');
+        opt.value = idx;
+        opt.textContent = s.name;
+        sel.appendChild(opt);
+      });
+    });
+    // also update seller list display
+    const list = document.getElementById('sellerList');
+    list.innerHTML = '';
+    sellers.forEach(s => {
+      const li = document.createElement('li');
+      li.textContent = `${s.name} (عمولة: ${s.commission ?? 0}%)`;
+      list.appendChild(li);
+    });
+  }
+
+  function refreshProductSelect() {
+    const sel = document.getElementById('orderProductSelect');
+    sel.innerHTML = '';
+    products.forEach((p, idx) => {
+      const opt = document.createElement('option');
+      opt.value = idx;
+      opt.textContent = `${p.name} - ${p.price} (${sellers[p.sellerIdx].name})`;
+      sel.appendChild(opt);
+    });
+  }
+
+  function refreshProductTable() {
+    const tbody = document.getElementById('productTableBody');
+    tbody.innerHTML = '';
+    products.forEach(p => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${p.name}</td><td>${p.price}</td><td>${sellers[p.sellerIdx].name}</td>`;
+      tbody.appendChild(tr);
+    });
+  }
+
+  // Add seller
+  document.getElementById('addSellerBtn').addEventListener('click', () => {
+    const name = document.getElementById('sellerName').value.trim();
+    if (name) {
+      sellers.push({ name, commission: 0 });
+      document.getElementById('sellerName').value = '';
+      refreshSellerSelects();
+    }
+  });
+
+  // Add product
+  document.getElementById('addProductBtn').addEventListener('click', () => {
+    const name = document.getElementById('productName').value.trim();
+    const price = parseFloat(document.getElementById('productPrice').value);
+    const sellerIdx = parseInt(document.getElementById('productSellerSelect').value);
+    if (name && !isNaN(price) && !isNaN(sellerIdx)) {
+      products.push({ name, price, sellerIdx });
+      document.getElementById('productName').value = '';
+      document.getElementById('productPrice').value = '';
+      refreshProductTable();
+      refreshProductSelect();
+    }
+  });
+
+  // Set commission
+  document.getElementById('setCommissionBtn').addEventListener('click', () => {
+    const sellerIdx = parseInt(document.getElementById('commissionSellerSelect').value);
+    const rate = parseFloat(document.getElementById('commissionRate').value);
+    if (!isNaN(sellerIdx) && !isNaN(rate)) {
+      sellers[sellerIdx].commission = rate;
+      document.getElementById('commissionRate').value = '';
+      refreshSellerSelects();
+    }
+  });
+
+  // Simulate order
+  document.getElementById('simulateBtn').addEventListener('click', () => {
+    const prodIdx = parseInt(document.getElementById('orderProductSelect').value);
+    const qty = parseInt(document.getElementById('orderQuantity').value);
+    if (!isNaN(prodIdx) && !isNaN(qty) && qty > 0) {
+      const product = products[prodIdx];
+      const seller = sellers[product.sellerIdx];
+      const subtotal = product.price * qty;
+      const commission = (seller.commission / 100) * subtotal;
+      const total = subtotal + commission;
+      const resultDiv = document.getElementById('orderResult');
+      resultDiv.textContent = `الإجمالي: ${total.toFixed(2)} (العمولة: ${commission.toFixed(2)})`;
+    }
+  });
+
+  // Export JSON
+  document.getElementById('exportBtn').addEventListener('click', () => {
+    const data = { sellers, products };
+    const json = JSON.stringify(data, null, 2);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'market-config.json';
+    a.click();
+    URL.revokeObjectURL(url);
+    document.getElementById('jsonOutput').textContent = json;
+  });
+
+  // Import JSON
+  document.getElementById('importBtn').addEventListener('click', () => {
+    const fileInput = document.getElementById('importFile');
+    const file = fileInput.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const data = JSON.parse(e.target.result);
+        if (Array.isArray(data.sellers) && Array.isArray(data.products)) {
+          sellers.length = 0;
+          products.length = 0;
+          data.sellers.forEach(s => sellers.push(s));
+          data.products.forEach(p => products.push(p));
+          refreshSellerSelects();
+          refreshProductTable();
+          refreshProductSelect();
+          document.getElementById('jsonOutput').textContent = e.target.result;
+        }
+      } catch (err) {
+        alert('ملف JSON غير صالح');
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  // Initial render (empty state)
+  refreshSellerSelects();
+  refreshProductSelect();
+  refreshProductTable();
+})();
+</script>
+</body>
+</html>
