@@ -259,6 +259,15 @@ def _relay(action: str, payload: dict[str, Any]) -> dict[str, Any]:
     return response
 
 
+def _is_transient_failure(error: Any) -> bool:
+    message = str(error or "")
+    return bool(re.search(
+        r"HTTP (?:429|5\d\d)|TimeoutError|timed out|URLError|Temporary failure|"
+        r"ConnectionReset|RemoteDisconnected|connection refused|network is unreachable",
+        message, re.I
+    ))
+
+
 def run_worker() -> int:
     owner_id = os.environ.get("OFFICE_AI_OWNER_USER_ID", "").strip()
     secret = os.environ.get("OFFICE_AI_WORKER_SECRET", "").strip()
@@ -298,12 +307,15 @@ def run_worker() -> int:
             "note": "Text-only cloud draft; no external tool or side effect was executed.",
         }
     except Exception as exc:
-        finish_status = "failed"
+        attempts = int(task.get("attempts") or 1)
+        retry = attempts < 3 and _is_transient_failure(exc)
+        finish_status = "pending" if retry else "failed"
         result = {
             "taskStatus": "failed",
             "error": _redact(exc, 850),
             "completedAt": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
-            "note": "No provider returned a usable answer; no success was recorded.",
+            "note": ("Transient provider/network failure; task returned to pending for a bounded retry."
+                     if retry else "No provider returned a usable answer; no success was recorded."),
         }
 
     _relay("queue_ai_finish", {
