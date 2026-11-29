@@ -16,7 +16,8 @@
 //   OFFICE_PUBLISHABLE_KEY, SUPABASE_ANON_KEY or SUPABASE_PUBLISHABLE_KEYS —
 //     pinned public keys (the dashboard reserves the SUPABASE_ prefix for
 //     custom secrets, so OFFICE_PUBLISHABLE_KEY is the configurable one),
-//   OFFICE_QUEUE_SECRET            — required for scheduled queue runners,
+//   OFFICE_QUEUE_SECRET            — required for deterministic queue runner,
+//   OFFICE_AI_WORKER_SECRET        — dedicated secret for AI queue worker,
 //   OFFICE_AI_OWNER_USER_ID         — UUID allowed to use the AI worker,
 //   OFFICE_OTP_SALT                — server salt for SHA-256(code + salt),
 //   GROQ_DAILY_LIMIT (default 200), OPENROUTER_DAILY_LIMIT (default 200),
@@ -742,7 +743,7 @@ async function handleAiTaskList(send: Send, user: AuthUser) {
 }
 
 async function handleQueueAiClaim(send: Send, body: any, supplied: string) {
-  if (!secretEquals(supplied, env('OFFICE_QUEUE_SECRET'))) return send({ ok: false, error: 'invalid queue secret' }, 401);
+  if (!secretEquals(supplied, env('OFFICE_AI_WORKER_SECRET'))) return send({ ok: false, error: 'invalid AI worker secret' }, 401);
   const ownerId = String(body.ownerId || '');
   const configuredOwner = env('OFFICE_AI_OWNER_USER_ID');
   if (!UUID_RE.test(ownerId) || !configuredOwner || ownerId !== configuredOwner) {
