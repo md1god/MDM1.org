@@ -59,3 +59,64 @@ create table if not exists public.office_connector_publications (
 alter table public.office_connector_publications enable row level security;
 revoke all on public.office_connector_publications from anon, authenticated;
 grant all on public.office_connector_publications to service_role;
+
+-- Atomic per-user/per-account reservation: serializes concurrent publishes and
+-- prevents replay of an intent or bypass of the daily cap with parallel calls.
+create or replace function public.office_connector_publish_reserve(
+  p_user_id uuid,
+  p_intent_id text,
+  p_provider text,
+  p_account_id text,
+  p_content_hash text,
+  p_daily_limit integer
+) returns table(reserved boolean, error text, publication_id uuid)
+language plpgsql
+security definer
+set search_path=public
+as $$
+declare
+  v_count integer;
+  v_id uuid;
+begin
+  if p_user_id is null or p_intent_id is null or length(p_intent_id) < 3
+     or p_provider not in ('facebook','instagram','telegram')
+     or p_account_id is null or p_content_hash is null
+     or p_daily_limit < 1 or p_daily_limit > 100 then
+    raise exception 'invalid connector publish reservation';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtextextended(
+    p_user_id::text || ':' || p_provider || ':' || p_account_id, 0
+  ));
+
+  if exists (
+    select 1 from public.office_connector_publications p
+     where p.user_id=p_user_id and p.intent_id=p_intent_id
+  ) then
+    reserved := false; error := 'duplicate_intent'; publication_id := null;
+    return next; return;
+  end if;
+
+  select count(*)::integer into v_count
+    from public.office_connector_publications p
+   where p.user_id=p_user_id and p.provider=p_provider
+     and p.account_id=p_account_id
+     and p.created_at >= now() - interval '24 hours';
+
+  if v_count >= p_daily_limit then
+    reserved := false; error := 'daily_limit'; publication_id := null;
+    return next; return;
+  end if;
+
+  insert into public.office_connector_publications
+    (user_id,intent_id,provider,account_id,content_hash,status)
+  values
+    (p_user_id,p_intent_id,p_provider,p_account_id,p_content_hash,'pending')
+  returning id into v_id;
+
+  reserved := true; error := null; publication_id := v_id;
+  return next;
+end;
+$$;
+revoke all on function public.office_connector_publish_reserve(uuid,text,text,text,text,integer) from public, anon, authenticated;
+grant execute on function public.office_connector_publish_reserve(uuid,text,text,text,text,integer) to service_role;
