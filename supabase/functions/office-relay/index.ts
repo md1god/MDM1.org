@@ -727,13 +727,36 @@ async function handleQueueAiClaim(send: Send, body: any, supplied: string) {
   return send({ ok: true, action: 'queue_ai_claim', tasks: out.data });
 }
 
+function sanitizeAiTaskResult(input: any) {
+  const source = input && typeof input === 'object' && !Array.isArray(input) ? input : {};
+  const redact = (value: string) => value
+    .replace(/\\bsk-[A-Za-z0-9_-]{12,}/g, '[REDACTED_KEY]')
+    .replace(/\\bgsk_[A-Za-z0-9_-]{12,}/g, '[REDACTED_KEY]')
+    .replace(/\\bgh[pousr]_[A-Za-z0-9]{20,}/g, '[REDACTED_KEY]')
+    .replace(/Bearer\\s+[A-Za-z0-9._~-]{16,}/gi, 'Bearer [REDACTED]');
+  const text = redact(String(source.text || '').slice(0, 12000));
+  const error = redact(String(source.error || '').slice(0, 900));
+  return {
+    taskStatus: source.taskStatus === 'needs_review' && text ? 'needs_review' : 'failed',
+    provider: String(source.provider || '').slice(0, 60),
+    model: String(source.model || '').slice(0, 160),
+    text,
+    error,
+    completedAt: String(source.completedAt || '').slice(0, 50),
+    note: redact(String(source.note || '').slice(0, 500))
+  };
+}
+
 async function handleQueueAiFinish(send: Send, body: any, supplied: string) {
   if (!secretEquals(supplied, env('OFFICE_QUEUE_SECRET'))) return send({ ok: false, error: 'invalid queue secret' }, 401);
   const id = String(body.id || ''), ownerId = String(body.ownerId || '');
   const status = String(body.status || '');
   if (!UUID_RE.test(id) || !UUID_RE.test(ownerId)) return send({ ok: false, error: 'valid task id and ownerId required' }, 400);
   if (!['done', 'failed'].includes(status)) return send({ ok: false, error: 'status must be done or failed' }, 400);
-  const safe = sanitizeSummary(body.result || {}) || {};
+  const safe = sanitizeAiTaskResult(body.result || {});
+  if (status === 'done' && safe.taskStatus !== 'needs_review') {
+    return send({ ok: false, error: 'successful AI result must contain reviewable text' }, 400);
+  }
   const out = await rpc('office_ai_task_finish', {
     p_id: id, p_user_id: ownerId, p_status: status, p_result: safe
   });
