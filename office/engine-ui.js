@@ -40,6 +40,9 @@
               <div><label>المبلغ (USD)</label><input type="number" id="engIntAmount" min="0" step="0.01" /></div>
               <div><label>الوجهة / المشروع</label><input type="text" id="engIntTarget" placeholder="اختياري" /></div>
               <div style="grid-column:span 3;"><label>النص / السبب</label><input type="text" id="engIntText" placeholder="مثال: اشتراك أداة تحليل" /></div>
+              <div><label>مقبض الحساب (بلا أسرار)</label><input type="text" id="engIntHandle" placeholder="cred:telegram:main" /></div>
+              <div><label>قناة الموصل</label><select id="engIntChannel"><option value="">—</option><option value="telegram">telegram</option><option value="whatsapp">whatsapp</option><option value="facebook">facebook</option><option value="instagram">instagram</option></select></div>
+              <div><label class="office-check"><input id="engIntPreview" type="checkbox" /> أكّدت معاينة المسودة</label></div>
               <div style="display:flex;align-items:flex-end;"><button type="button" class="btn btn-primary" style="width:100%" onclick="engUiSubmitIntent()">📨 قدّم الإجراء للوسيط</button></div>
             </div>
             <div style="margin:10px 0;"><button type="button" class="btn btn-secondary" onclick="engUiEditPolicy()">⚙️ حدود الإنفاق</button> <button type="button" class="btn btn-secondary" onclick="engUiVerify()">🔗 تحقق من سلسلة القرارات</button></div>
@@ -78,7 +81,8 @@ let ENG=null;
 const ENG_ST={planned:'مخطَّط',active:'قيد التنفيذ',delivered:'سُلِّم',accepted:'مقبول',rejected:'مرفوض',cancelled:'ملغى'};
 const ENG_Q={delivered_on_time:'التسليم في الموعد',accepted:'قبول التسليم',profitable:'الربحية',within_budget:'ضمن الميزانية',first_pass_quality:'جودة من أول مرة'};
 const ENG_INT={denied:'🚫 مرفوض',pending_approval:'⏳ بانتظار موافقتك',approved:'✔️ معتمد',executed:'✅ نُفِّذ',rejected:'❌ رفضتَه',failed:'⚠️ فشل',expired:'⌛ انتهت القدرة'};
-const ENG_KIND={read_report:'قراءة تقرير',spend:'إنفاق',send_message:'إرسال رسالة',publish:'نشر',update_price:'تعديل سعر',transfer_funds:'تحويل أموال'};
+const ENG_KIND={read_report:'قراءة تقرير',spend:'إنفاق',send_message:'إرسال رسالة',publish:'نشر',update_price:'تعديل سعر',transfer_funds:'تحويل أموال',send_telegram:'إرسال تليجرام (رسمي)',send_whatsapp:'إرسال واتساب (رسمي)',publish_facebook:'نشر فيسبوك (رسمي)',publish_instagram:'نشر إنستغرام (رسمي)'};
+const ENG_CHANNEL={telegram:'telegram',whatsapp:'whatsapp',facebook:'facebook',instagram:'instagram'};
 function engUiMsg(t,bad){const el=document.getElementById('engMsg');if(el){el.textContent=t||'';el.style.color=bad?'#ff6b6b':'var(--cyan)'}}
 async function engUiCall(path,body){try{return await api(path,{method:'POST',body:JSON.stringify(body||{})})}catch(e){engUiMsg(e.message,true);return null}}
 async function renderEngine(){
@@ -164,7 +168,7 @@ async function engUiCreateForecast(){
   if(r){engUiMsg('قُفلت التوقعات.');renderEngine()}
 }
 async function engUiSubmitIntent(){
-  const body={kind:document.getElementById('engIntKind').value,agentId:document.getElementById('engIntAgent').value,amountUsd:document.getElementById('engIntAmount').value,target:document.getElementById('engIntTarget').value,text:document.getElementById('engIntText').value,projectId:document.getElementById('engIntTarget').value};
+  const body={kind:document.getElementById('engIntKind').value,agentId:document.getElementById('engIntAgent').value,amountUsd:document.getElementById('engIntAmount').value,target:document.getElementById('engIntTarget').value,text:document.getElementById('engIntText').value,projectId:document.getElementById('engIntTarget').value,handle:document.getElementById('engIntHandle')?.value||'',channel:document.getElementById('engIntChannel')?.value||'',previewConfirmed:!!document.getElementById('engIntPreview')?.checked};
   if(body.amountUsd==='')delete body.amountUsd;
   const r=await engUiCall('/api/engine/intents/ceo',body);
   if(r){const i=r.intent;engUiMsg(i.verdict==='deny'?'🚫 رفضه الوسيط: '+(i.reasons||[]).join(' '):i.verdict==='needs_approval'?'⏳ بانتظار موافقتك في تبويب الموافقات.':'✅ '+(i.status));bootstrap();renderEngine()}

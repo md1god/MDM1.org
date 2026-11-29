@@ -220,7 +220,7 @@
       '<div id="ocBrowserBox" class="office-browser-box">' +
       '<div class="office-grid2"><div><label>ملف النموذج المحلي</label><select id="ocBrowserProfile"><option value="auto">تلقائي حسب الجهاز واللغة</option><option value="quick">الوضع السريع الآمن</option><option value="multilingual">Qwen متعدد اللغات · خفيف</option><option value="balanced">Qwen3 · متوازن</option><option value="coding">Qwen Coder · برمجة</option></select></div>' +
       '<div><label class="office-check"><input id="ocBrowserAutoLoad" type="checkbox" checked /> حمّل النموذج المحلي عند الحاجة</label></div></div>' +
-      '<div class="office-actions"><button class="office-btn" id="ocBrowserLoad" type="button">🧠 تحميل النموذج المحلي</button></div>' +
+      '<div class="office-actions"><button class="office-btn" id="ocBrowserLoad" type="button">🧠 تحميل النموذج المحلي</button> <button class="office-btn" id="ocBrowserForce" type="button" title="يتجاوز تحذير الجهاز الضعيف فقط؛ لا يتجاوز منع غياب WebGPU">⚠️ جرّب على أي حال (جهاز ضعيف)</button></div>' +
       '<div id="ocBrowserStatus" class="office-status">لم يُحمّل النموذج المحلي بعد.</div>' +
       '<progress id="ocBrowserProgress" max="100" value="0" class="office-progress"></progress>' +
       '</div>' +
@@ -290,6 +290,7 @@
     q('ocFree').value = String(settings.freeOnly);
     q('ocBrowserProfile').value = settings.browserProfile || 'auto';
     q('ocBrowserAutoLoad').checked = settings.browserAutoLoad !== false;
+    q('ocBrowserForce').textContent = settings.browserForceLocal ? '✅ تجاوز الجهاز الضعيف مفعّل' : '⚠️ جرّب على أي حال (جهاز ضعيف)';
     function maskKey(id, field) {
       var el = q(id), s = secret(field);
       el.value = '';
@@ -541,6 +542,14 @@
         disconnectProvider(p).then(function () { secOut(vaultSecLine()); maskKey(p === 'zen' ? 'ocZenKey' : p === 'groq' ? 'ocGroqKey' : 'ocOrKey', p + 'Key'); });
       };
     });
+    q('ocBrowserForce').onclick = function () {
+      settings.browserForceLocal = !settings.browserForceLocal;
+      saveSettings();
+      q('ocBrowserForce').textContent = settings.browserForceLocal ? '✅ تجاوز الجهاز الضعيف مفعّل' : '⚠️ جرّب على أي حال (جهاز ضعيف)';
+      q('ocBrowserStatus').textContent = settings.browserForceLocal
+        ? 'تم تجاوز تحذير الجهاز الضعيف. إن لم يكن WebGPU متاحاً فسيبقى الوضع السريع هو المخرج الوحيد.'
+        : 'تم إلغاء تجاوز الجهاز الضعيف.';
+    };
     q('ocBrowserLoad').onclick = function () {
       var btn = q('ocBrowserLoad'), bar = q('ocBrowserProgress'), st = q('ocBrowserStatus');
       btn.disabled = true; st.textContent = 'جارٍ تحميل النموذج المحلي...';

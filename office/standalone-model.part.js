@@ -22,36 +22,98 @@
      no server are involved, and no model is invented by us — the IDs below
      are the approved profiles from the owner's own assistant site. */
   var WEBLLM_MODULE_URL = (CFG.webllm && CFG.webllm.moduleUrl) || 'https://esm.run/@mlc-ai/web-llm';
+  /* The q4f32 alternates are real IDs verified against prebuiltAppConfig on
+     2026-11-29 (173 models). They are used only when shader-f16 is absent. */
   var BROWSER_PROFILES = {
-    auto: { label: 'تلقائي حسب الجهاز واللغة', model: null },
-    quick: { label: 'الوضع السريع الآمن', model: null },
-    multilingual: { label: 'Qwen متعدد اللغات · خفيف', model: 'Qwen2.5-0.5B-Instruct-q4f16_1-MLC' },
-    balanced: { label: 'Qwen3 متعدد اللغات · متوازن', model: 'Qwen3-1.7B-q4f16_1-MLC' },
-    coding: { label: 'Qwen Coder · برمجة', model: 'Qwen2.5-Coder-0.5B-Instruct-q4f16_1-MLC' }
+    auto: { label: 'تلقائي حسب الجهاز واللغة', model: null, alt: null },
+    quick: { label: 'الوضع السريع الآمن', model: null, alt: null },
+    multilingual: { label: 'Qwen متعدد اللغات · خفيف', model: 'Qwen2.5-0.5B-Instruct-q4f16_1-MLC', alt: 'Qwen2.5-0.5B-Instruct-q4f32_1-MLC' },
+    balanced: { label: 'Qwen3 متعدد اللغات · متوازن', model: 'Qwen3-1.7B-q4f16_1-MLC', alt: 'Qwen3-1.7B-q4f32_1-MLC' },
+    coding: { label: 'Qwen Coder · برمجة', model: 'Qwen2.5-Coder-0.5B-Instruct-q4f16_1-MLC', alt: 'Qwen2.5-Coder-0.5B-Instruct-q4f32_1-MLC' }
   };
   var WEBLLM = { module: null, engine: null, modelId: null, loading: null };
+  var LOCAL_CHAR_BUDGET = 5600; /* ~1500 tokens including the transcript */
+  var WEBGPU = { checked: false, checking: null, adapter: null, available: false, hasF16: false, error: null };
   var CONSTRAINED_DEVICE = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)
     || (navigator.deviceMemory && navigator.deviceMemory <= 4)
     || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
-  /* Phase 0 diagnostics bridge: read-only facts for the connection panel so
-     the panel does not have to duplicate the model IDs or the gate. No secret,
-     no state mutation, and no engine creation happens through this bridge. */
+
+  /* Hard block (no WebGPU at all) is different from a weak-device warning.
+     Only the latter can be overridden by the user's «جرّب على أي حال». */
+  function localBlockReason() {
+    try {
+      if (location.protocol === 'file:') return 'أنت تفتح التطبيق من file:// — WebGPU والتخزين الدائم قد لا يعملان. افتح https://mdm1.org/office/ بدلاً من ذلك.';
+      if (window.isSecureContext === false) return 'السياق غير آمن — افتح https://mdm1.org/office/ ليصبح WebGPU وWebCrypto متاحين.';
+      if (!navigator.gpu) return 'هذا المتصفح لا يدعم WebGPU — استخدم متصفحاً حديثاً على سطح مكتب، أو ابقَ في الوضع السريع الآمن.';
+      if (/\bwv\b|WebView/i.test(navigator.userAgent)) return 'أنت داخل WebView — افتح https://mdm1.org/office/ في متصفح كامل.';
+      if (window.self !== window.top) return 'الصفحة داخل iframe — افتح https://mdm1.org/office/ في تبويب مستقل.';
+    } catch (e) { return 'تعذّر فحص بيئة WebGPU — افتح https://mdm1.org/office/ في متصفح حديث.'; }
+    return null;
+  }
+  function requestAdapterCached() {
+    if (WEBGPU.checked) return Promise.resolve(WEBGPU.adapter);
+    if (WEBGPU.checking) return WEBGPU.checking;
+    WEBGPU.checking = Promise.resolve().then(function () {
+      return navigator.gpu && navigator.gpu.requestAdapter();
+    }).then(function (adapter) {
+      WEBGPU.adapter = adapter || null;
+      WEBGPU.available = Boolean(adapter);
+      var features = adapter && adapter.features ? Array.from(adapter.features) : [];
+      WEBGPU.hasF16 = features.indexOf('shader-f16') !== -1;
+      WEBGPU.checked = true; WEBGPU.checking = null;
+      return WEBGPU.adapter;
+    }).catch(function (e) {
+      WEBGPU.error = e && e.message || String(e);
+      WEBGPU.checked = true; WEBGPU.checking = null;
+      return null;
+    });
+    return WEBGPU.checking;
+  }
+  function requestPersistentStorage() {
+    try {
+      if (navigator.storage && navigator.storage.persist) {
+        return Promise.resolve(navigator.storage.persist()).catch(function () { return false; });
+      }
+    } catch (e) {}
+    return Promise.resolve(false);
+  }
+  function stripKnowledgeBlock(text) {
+    var s = String(text || '');
+    s = s.replace(/=== قاعدة معرفة الشركة[\s\S]*?(?=\n=== (?:الدور|المهارات|الصلاحيات) ===|$)/g, '');
+    s = s.replace(/=== ذاكرة محادثات ذات صلة ===[\s\S]*?(?=\n=== (?:الدور|المهارات|الصلاحيات) ===|$)/g, '');
+    s = s.replace(/=== سياق إضافي[^\n]*===[\s\S]*?(?=\n=== |$)/g, '');
+    return s.replace(/\n{3,}/g, '\n\n');
+  }
+  function compactLocalPrompt(systemPrompt, messages, budget) {
+    var limit = budget || LOCAL_CHAR_BUDGET;
+    var sys = stripKnowledgeBlock(systemPrompt).slice(0, 1400);
+    var kept = [];
+    var arr = messages || [];
+    for (var i = arr.length - 1; i >= 0; i--) {
+      var m = arr[i] || {};
+      kept.unshift((m.role === 'assistant' ? 'المساعد' : 'المدير') + ': ' + String(m.text || '').slice(0, 900));
+      if (sys.length + kept.join('\n').length > limit && kept.length > 1) { kept.shift(); break; }
+    }
+    return sys + '\n\n' + kept.join('\n') + '\nالمساعد:';
+  }
+  function isContextSizeError(e) {
+    var s = String((e && e.name) || '') + ' ' + String((e && e.message) || e || '');
+    return /context.?window|context.?length|ContextWindowSizeExceeded|too long|exceed/i.test(s);
+  }
+  function resolveLocalModel(profile, list, hasF16) {
+    var ids = (list || []).map(function (x) { return x && x.model_id; }).filter(Boolean);
+    var primary = profile && profile.model;
+    var alt = profile && profile.alt;
+    if (!hasF16 && alt && ids.indexOf(alt) !== -1) return alt;
+    if (primary && ids.indexOf(primary) !== -1) return primary;
+    if (alt && ids.indexOf(alt) !== -1) return alt;
+    return primary || null;
+  }
   if (typeof window !== 'undefined') {
-    window.MDM1WebllmDiagBridge = window.MDM1WebllmDiagBridge || {};
-    window.MDM1WebllmDiagBridge.snapshot = function () {
-      return {
-        moduleUrl: WEBLLM_MODULE_URL,
-        profiles: Object.keys(BROWSER_PROFILES).map(function (k) {
-          return { key: k, model: BROWSER_PROFILES[k].model || null };
-        }),
-        constraints: {
-          mobileUA: /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent),
-          lowMemory: Boolean(navigator.deviceMemory && navigator.deviceMemory <= 4),
-          lowCores: Boolean(navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4),
-          active: Boolean(CONSTRAINED_DEVICE)
-        },
-        engine: { loaded: Boolean(WEBLLM.engine), modelId: WEBLLM.modelId || null }
-      };
+    window.MDM1LocalModelUtils = {
+      stripKnowledgeBlock: stripKnowledgeBlock, compactLocalPrompt: compactLocalPrompt,
+      isContextSizeError: isContextSizeError, resolveLocalModel: resolveLocalModel,
+      localBlockReason: localBlockReason
     };
   }
   function detectLanguage(text) {
@@ -65,7 +127,8 @@
     return 'en';
   }
   function profileFor(lang) {
-    if (CONSTRAINED_DEVICE || !navigator.gpu) return 'quick';
+    if (localBlockReason()) return 'quick';
+    if (CONSTRAINED_DEVICE && !settings.browserForceLocal) return 'quick';
     if (settings.browserProfile && settings.browserProfile !== 'auto') return settings.browserProfile;
     return (navigator.deviceMemory >= 8 && navigator.hardwareConcurrency >= 8) ? 'balanced' : 'multilingual';
   }
@@ -79,24 +142,36 @@
   }
   function listLocalModels(force) {
     if (!force && providerCache.local && Date.now() - providerCache.localAt < 30000) return Promise.resolve(providerCache.local);
-    var out = { connected: false, models: [], free: [], quick: true, webgpu: Boolean(navigator.gpu), base: WEBLLM_MODULE_URL, error: null };
-    if (CONSTRAINED_DEVICE || !navigator.gpu) {
-      out.error = 'الجهاز يستخدم الوضع السريع الآمن — النموذج المحلي يحتاج WebGPU.';
+    var out = { connected: false, models: [], free: [], quick: true, webgpu: Boolean(navigator.gpu), base: WEBLLM_MODULE_URL, error: null, warning: null };
+    var blocked = localBlockReason();
+    if (blocked) {
+      out.error = blocked;
       providerCache.local = out; providerCache.localAt = Date.now();
       return Promise.resolve(out);
     }
-    return loadWebLLMModule().then(function (mod) {
-      var list = (mod.prebuiltAppConfig && mod.prebuiltAppConfig.model_list) || [];
-      var ids = Object.keys(BROWSER_PROFILES).map(function (k) { return BROWSER_PROFILES[k].model; }).filter(Boolean);
-      var models = ids.filter(function (id) {
-        return list.some(function (x) { return x && x.model_id === id; });
-      }).map(function (id) { return { id: id, name: id }; });
-      out.connected = true;
-      out.models = models;
-      out.free = models.map(function (m) { return m.id; });
-      out.quick = profileFor('ar') === 'quick';
-      providerCache.local = out; providerCache.localAt = Date.now();
-      return out;
+    if (CONSTRAINED_DEVICE && !settings.browserForceLocal) {
+      out.warning = 'الجهاز مصنّف ضعيفاً (ذاكرة أو أنوية أو UA جوال). يمكنك المتابعة بزر «جرّب على أي حال».';
+    }
+    return requestAdapterCached().then(function (adapter) {
+      if (!adapter) throw new Error('لا يوجد محوّل WebGPU متاح على هذا الجهاز — استخدم جهازاً بمعالج رسومي يدعم WebGPU أو ابقَ في الوضع السريع.');
+      return loadWebLLMModule().then(function (mod) {
+        var list = (mod.prebuiltAppConfig && mod.prebuiltAppConfig.model_list) || [];
+        var ids = [];
+        Object.keys(BROWSER_PROFILES).forEach(function (k) {
+          var p = BROWSER_PROFILES[k];
+          [p.model, p.alt].forEach(function (id) { if (id && ids.indexOf(id) === -1) ids.push(id); });
+        });
+        var models = ids.filter(function (id) {
+          return list.some(function (x) { return x && x.model_id === id; });
+        }).map(function (id) { return { id: id, name: id }; });
+        out.connected = true;
+        out.models = models;
+        out.free = models.map(function (m) { return m.id; });
+        out.quick = profileFor('ar') === 'quick';
+        out.shaderF16 = WEBGPU.hasF16;
+        providerCache.local = out; providerCache.localAt = Date.now();
+        return out;
+      });
     }).catch(function (e) {
       out.error = e.message || 'تعذر تحميل محرك النموذج المحلي.';
       providerCache.local = out; providerCache.localAt = Date.now();
@@ -104,24 +179,34 @@
     });
   }
   function ensureBrowserEngine(progressCb, lang) {
-    var modelId = browserProfileModel(lang || 'ar');
-    if (!modelId) return Promise.resolve({ ok: false, quick: true, error: 'الوضع السريع الآمن — لا يوجد نموذج محلي على هذا الجهاز.' });
-    if (WEBLLM.engine && WEBLLM.modelId === modelId) return Promise.resolve({ ok: true, modelId: modelId, engine: WEBLLM.engine });
+    var blocked = localBlockReason();
+    if (blocked) return Promise.resolve({ ok: false, quick: true, error: blocked });
+    if (CONSTRAINED_DEVICE && !settings.browserForceLocal) {
+      return Promise.resolve({ ok: false, quick: true, error: 'الجهاز مصنّف ضعيفاً — اضغط «جرّب على أي حال» في 🔌 الاتصال للمتابعة.' });
+    }
+    var profile = BROWSER_PROFILES[profileFor(lang || 'ar')] || BROWSER_PROFILES.multilingual;
+    if (!profile || !profile.model) return Promise.resolve({ ok: false, quick: true, error: 'الوضع السريع الآمن — لا يوجد نموذج محلي على هذا الجهاز.' });
+    if (WEBLLM.engine && WEBLLM.modelId === profile.model) return Promise.resolve({ ok: true, modelId: WEBLLM.modelId, engine: WEBLLM.engine });
     if (WEBLLM.loading) return WEBLLM.loading;
-    WEBLLM.loading = loadWebLLMModule().then(function (mod) {
-      var list = (mod.prebuiltAppConfig && mod.prebuiltAppConfig.model_list) || [];
-      if (!list.some(function (x) { return x && x.model_id === modelId; })) throw new Error('النموذج غير متاح في قائمة WebLLM.');
-      var cb = typeof progressCb === 'function' ? function (info) {
-        progressCb({ progress: Number(info && info.progress) || 0, text: (info && info.text) || 'تحميل النموذج…' });
-      } : undefined;
-      if (WEBLLM.engine && typeof WEBLLM.engine.reload === 'function') return WEBLLM.engine.reload(modelId).then(function () { return WEBLLM.engine; });
-      return mod.CreateMLCEngine(modelId, cb ? { initProgressCallback: cb } : undefined);
-    }).then(function (engine) {
-      WEBLLM.engine = engine; WEBLLM.modelId = modelId; WEBLLM.loading = null;
-      return { ok: true, modelId: modelId, engine: engine };
+    WEBLLM.loading = requestAdapterCached().then(function (adapter) {
+      if (!adapter) throw new Error('لا يوجد محوّل WebGPU متاح على هذا الجهاز — استخدم جهازاً بمعالج رسومي يدعم WebGPU أو ابقَ في الوضع السريع.');
+      return loadWebLLMModule().then(function (mod) {
+        var list = (mod.prebuiltAppConfig && mod.prebuiltAppConfig.model_list) || [];
+        var modelId = resolveLocalModel(profile, list, WEBGPU.hasF16);
+        if (!modelId || !list.some(function (x) { return x && x.model_id === modelId; })) throw new Error('النموذج غير متاح في قائمة WebLLM.');
+        var cb = typeof progressCb === 'function' ? function (info) {
+          progressCb({ progress: Number(info && info.progress) || 0, text: (info && info.text) || 'تحميل النموذج…' });
+        } : undefined;
+        requestPersistentStorage();
+        if (WEBLLM.engine && typeof WEBLLM.engine.reload === 'function') return WEBLLM.engine.reload(modelId).then(function () { return { engine: WEBLLM.engine, modelId: modelId }; });
+        return mod.CreateMLCEngine(modelId, cb ? { initProgressCallback: cb } : undefined).then(function (engine) { return { engine: engine, modelId: modelId }; });
+      });
+    }).then(function (r) {
+      WEBLLM.engine = r.engine; WEBLLM.modelId = r.modelId; WEBLLM.loading = null;
+      return { ok: true, modelId: r.modelId, engine: r.engine };
     }).catch(function (e) {
       WEBLLM.loading = null; WEBLLM.engine = null; WEBLLM.modelId = null;
-      return { ok: false, quick: true, error: e.message };
+      return { ok: false, quick: true, error: e && e.message || String(e) };
     });
     return WEBLLM.loading;
   }
@@ -134,27 +219,62 @@
       usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0, costUsd: 0 }
     };
   }
+  function streamCompletion(req) {
+    return new Promise(function (resolve, reject) {
+      var text = '', got = false, timer = null;
+      function clear() { if (timer) { clearTimeout(timer); timer = null; } }
+      timer = setTimeout(function () {
+        clear();
+        try { if (req && req.cancel) req.cancel(); } catch (_) {}
+        reject(new Error('لم يصل أول توكن من النموذج المحلي خلال 20 ثانية — أعد المحاولة أو استخدم الوضع السريع.'));
+      }, 20000);
+      Promise.resolve(req).then(function (stream) {
+        if (!stream || typeof stream[Symbol.asyncIterator] !== 'function') { clear(); resolve(stream); return; }
+        var it = stream[Symbol.asyncIterator]();
+        function next() {
+          it.next().then(function (r) {
+            if (r.done) { clear(); resolve(text); return; }
+            var ch = r.value && r.value.choices && r.value.choices[0];
+            var piece = ch && ch.delta && ch.delta.content;
+            if (piece) { if (!got) { got = true; clear(); } text += String(piece); }
+            next();
+          }).catch(function (e) { clear(); reject(e); });
+        }
+        next();
+      }).catch(function (e) { clear(); reject(e); });
+    });
+  }
+  function extractCompletionText(res) {
+    if (typeof res === 'string') return res;
+    var ch = res && res.choices && res.choices[0];
+    return (ch && ch.message && ch.message.content) || '';
+  }
   function generateLocal(opts, systemPrompt, messages, listing) {
-    var lang = detectLanguage((messages.length ? messages[messages.length - 1].text : '') || '');
-    var modelId = browserProfileModel(lang);
-    if (!modelId || CONSTRAINED_DEVICE || !navigator.gpu || (!WEBLLM.engine && settings.browserAutoLoad === false)) {
-      return Promise.resolve(quickLocalReply(getAgent(opts.agentId), listing && listing.error));
+    var blocked = localBlockReason();
+    if (blocked) return Promise.resolve(quickLocalReply(getAgent(opts.agentId), blocked));
+    if (CONSTRAINED_DEVICE && !settings.browserForceLocal) {
+      return Promise.resolve(quickLocalReply(getAgent(opts.agentId), 'جهاز مصنّف ضعيفاً — افتح 🔌 الاتصال واضغط «جرّب على أي حال» لتحميل النموذج المحلي.'));
     }
+    var lang = detectLanguage((messages.length ? messages[messages.length - 1].text : '') || '');
     return ensureBrowserEngine(null, lang).then(function (r) {
       if (!r.ok || !r.engine) return quickLocalReply(getAgent(opts.agentId), r.error || (listing && listing.error));
-      var lastUser = messages.length ? messages[messages.length - 1].text : '';
-      var req = r.engine.chat.completions.create({
-        messages: [{ role: 'system', content: systemPrompt }].concat(messages.map(function (m) {
-          return { role: m.role === 'assistant' ? 'assistant' : 'user', content: m.text };
-        })),
-        temperature: 0.2,
-        max_tokens: 300
-      });
-      return Promise.race([
-        req,
-        new Promise(function (_, reject) { setTimeout(function () { reject(new Error('انتهت مهلة النموذج المحلي.')); }, 20000); })
-      ]).then(function (res) {
-        var text = res && res.choices && res.choices[0] && res.choices[0].message && res.choices[0].message.content;
+      var history = (messages || []).slice(0, -1);
+      var lastUser = messages.length ? String(messages[messages.length - 1].text || '') : '';
+      function attempt(budget) {
+        var compact = compactLocalPrompt(systemPrompt, history, budget);
+        var req = r.engine.chat.completions.create({
+          messages: [{ role: 'system', content: compact }, { role: 'user', content: lastUser.slice(0, 600) }],
+          temperature: 0.2,
+          max_tokens: 300,
+          stream: true
+        });
+        return streamCompletion(req).then(extractCompletionText);
+      }
+      return attempt(LOCAL_CHAR_BUDGET).catch(function (e) {
+        try { r.engine.interruptGenerate && r.engine.interruptGenerate(); } catch (_) {}
+        if (!isContextSizeError(e)) throw e;
+        return attempt(Math.round(LOCAL_CHAR_BUDGET / 2));
+      }).then(function (text) {
         if (!text) return quickLocalReply(getAgent(opts.agentId), 'رد فارغ من النموذج المحلي.');
         var out = { text: String(text), mode: 'live', provider: 'browser-webllm', model: r.modelId,
           usage: estimateUsage(systemPrompt, messages, String(text), modelById(listing, r.modelId)) };
