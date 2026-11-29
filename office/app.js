@@ -213,7 +213,7 @@ function renderToday(){
 }
 
 async function completeTaskUI(id,status){
-  try{await api(`/api/tasks/${encodeURIComponent(id)}/complete`,{method:'POST',body:JSON.stringify({status,result:status==='done'?'تم الإنجاز بواسطة المدير التنفيذي.':'سُجّل كعمل غير مكتمل.'})});await bootstrap();}
+  try{await api(`/api/tasks/${encodeURIComponent(id)}/complete`,{method:'POST',body:JSON.stringify({status,result:status==='done'?'تم الإنجاز بواسطة المدير التنفيذي.':'سُجّل كعمل غير مكتمل.'})});await bootstrap().then(()=>initOfficeMonitor()).catch(e=>console.warn('office monitor init',e));}
   catch(e){alert('❌ '+e.message)}
 }
 
@@ -757,14 +757,57 @@ document.getElementById('mobileMoreSheet')?.addEventListener('click',e=>{
   if(e.target.id==='mobileMoreSheet')e.currentTarget.classList.add('hidden');
 });
 
-document.getElementById('quickHealthBtn').onclick=async()=>{
-  const b=document.getElementById('quickHealthBtn'), box=document.getElementById('healthResult');
-  b.disabled=true;b.textContent='⏳ جارٍ الفحص...';document.getElementById('healthModal').classList.remove('hidden');box.textContent='جارٍ الفحص...';
+let officeMonitorBusy=false, officeMonitorTimer=null, officeMonitorLastAt=0;
+function renderOfficeMonitor(report){
+  const box=document.getElementById('officeMonitorResult'); if(!box)return;
+  const checks=report.checks||[];
+  const tone=report.status==='healthy'?'var(--green)':(report.status==='warning'?'var(--yellow)':'var(--red)');
+  box.innerHTML='<div style="font-weight:800;color:'+tone+';margin-bottom:8px;">'+(report.status==='healthy'?'✅ المكتب سليم':report.status==='warning'?'⚠️ توجد أمور تحتاج مراجعة':'❌ اكتُشفت أخطاء')+'</div>'+
+    '<div style="font-size:11px;color:var(--muted);margin-bottom:8px;">آخر فحص: '+esc(report.checkedAt||'—')+' • المهام: '+Number(report.taskCount||0)+' • أخطاء: '+Number(report.failed||0)+' • تحذيرات: '+Number(report.warnings||0)+'</div>'+
+    '<ul style="margin:0;padding-inline-start:18px;">'+checks.map(x=>'<li style="margin:5px 0;">'+(x.ok?'✅':(x.severity==='warning'?'⚠️':'❌'))+' <strong>'+esc(x.name)+'</strong>'+(x.detail?' — '+esc(x.detail):'')+'</li>').join('')+'</ul>';
+}
+async function runOfficeMonitor(silent){
+  if(officeMonitorBusy)return;
+  officeMonitorBusy=true;
+  const btn=document.getElementById('runMonitorBtn'), status=document.getElementById('monitorStatus');
+  if(btn){btn.disabled=true;btn.textContent='⏳ يفحص المكتب...';}
+  if(status)status.textContent='جارٍ فحص سلامة التطبيق والمهام...';
   try{
-    const r=await api('/api/health/check',{method:'POST'});
-    box.textContent=r.report||JSON.stringify(r,null,2);
-  }catch(e){box.textContent='❌ '+e.message}
-  finally{b.disabled=false;b.textContent='🩺 فحص الصحة'}
+    const report=await api('/api/monitor/check');
+    officeMonitorLastAt=Date.now();
+    localStorage.setItem('mdm1_office_monitor_last',JSON.stringify(report));
+    renderOfficeMonitor(report);
+    const quick=document.getElementById('quickHealthBtn');
+    if(quick){quick.textContent=report.status==='healthy'?'🛡️ المراقب: سليم':report.status==='warning'?'⚠️ المراقب: تنبيه':'❌ المراقب: مشكلة';}
+    if(status)status.textContent='الفحص الدوري يعمل كل 5 دقائق أثناء فتح المكتب.';
+    if(!silent&&report.status!=='healthy')document.getElementById('healthModal').classList.remove('hidden');
+  }catch(e){
+    const box=document.getElementById('officeMonitorResult');
+    if(box)box.textContent='تعذر تشغيل المراقب: '+e.message;
+    if(status)status.textContent='تعذر الفحص؛ سيحاول المراقب مجددًا.';
+  }finally{
+    officeMonitorBusy=false;
+    if(btn){btn.disabled=false;btn.textContent='🔄 افحص الآن';}
+  }
+}
+function initOfficeMonitor(){
+  if(officeMonitorTimer)return;
+  try{
+    const saved=JSON.parse(localStorage.getItem('mdm1_office_monitor_last')||'null');
+    if(saved)renderOfficeMonitor(saved);
+  }catch(e){}
+  window.setTimeout(()=>runOfficeMonitor(true),12000);
+  officeMonitorTimer=window.setInterval(()=>{
+    if(document.visibilityState==='visible')runOfficeMonitor(true);
+  },5*60*1000);
+  document.addEventListener('visibilitychange',()=>{
+    if(document.visibilityState==='visible'&&Date.now()-officeMonitorLastAt>5*60*1000)runOfficeMonitor(true);
+  });
+}
+document.getElementById('runMonitorBtn').onclick=()=>runOfficeMonitor(false);
+document.getElementById('quickHealthBtn').onclick=()=>{
+  document.getElementById('healthModal').classList.remove('hidden');
+  runOfficeMonitor(false);
 };
 document.getElementById('closeHealthModalBtn').onclick=()=>document.getElementById('healthModal').classList.add('hidden');
 document.getElementById('runSelftestBtn').onclick=async()=>{
