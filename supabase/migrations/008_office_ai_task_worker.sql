@@ -76,7 +76,7 @@ set search_path = public
 as $$
 declare v_done boolean := false;
 begin
-  if p_status not in ('done', 'failed') then raise exception 'invalid AI queue status'; end if;
+  if p_status not in ('done', 'failed', 'pending') then raise exception 'invalid AI queue status'; end if;
   update public.office_ai_task_queue q
      set status = p_status, result = coalesce(p_result, '{}'::jsonb), updated_at = now()
    where q.id = p_id and q.user_id = p_user_id and q.status = 'running'
