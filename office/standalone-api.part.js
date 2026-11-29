@@ -761,9 +761,10 @@
       hrWorkloadCheck();
       logAudit('task_assigned', 'ceo', 'Assigned "' + task.title + '" to ' + ag.id);
       saveState();
-      /* Durable queue: GitHub Actions keeps deterministic work moving while the
-         page is closed. Model work still requires the user's own device key. */
-      queueAdd({ taskId: task.id, agentId: ag.id, title: task.title, action: 'mark_done' }, 'task', null).catch(function () { return null; });
+      /* A queued task is not completed by a background heartbeat.
+         The old mark_done enqueue let the deterministic runner falsely mark
+         model work complete without executing it. Keep model work local until
+         an owner-key, task-aware worker exists; never enqueue a success marker. */
       startTaskRunner();
       return Promise.resolve(jsonResponse({ task: task }, 201));
     }
