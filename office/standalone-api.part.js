@@ -90,7 +90,9 @@
     if (taskRunnerBusy || state.emergencyMode) return;
     taskRunnerBusy = true;
     window.setTimeout(function pump() {
-      var next = (state.tasks || []).find(function (t) { return t.status === 'queued'; });
+      var next = (state.tasks || []).find(function (t) {
+        return t.status === 'queued' && t.executionMode !== 'cloud' && t.executionMode !== 'cloud_pending';
+      });
       if (!next) { taskRunnerBusy = false; return; }
       executeTaskLocally(next).then(function () { window.setTimeout(pump, 250); }, function () { window.setTimeout(pump, 1000); });
     }, 200);
@@ -123,20 +125,71 @@
   }
   function processDurableQueue() {
     if (!syncConfigured()) return Promise.resolve({ skipped: true });
-    return queueList().then(function (j) {
-      var rows = (j && j.tasks) || [];
+    return Promise.all([queueList(), queueAiList()]).then(function (all) {
+      var rows = (all[0] && all[0].tasks) || [];
+      var aiRows = (all[1] && all[1].tasks) || [];
       var jobs = [];
       rows.forEach(function (row) {
         var p = row && row.payload;
         if (!p || p.action !== 'mark_done' || !p.taskId || row.status !== 'done') return;
         var t = findTask(p.taskId);
         if (t && ['queued', 'working'].indexOf(t.status) !== -1) {
-          jobs.push(Promise.resolve(completeTask(t.id, 'done', '✅ أُنجز بواسطة طابور المهام الدائم (GitHub Actions).', { queueId: row.id })));
+          jobs.push(Promise.resolve(completeTask(t.id, 'done', '✅ أُنجز بواسطة طابور المهام الثابت.', { queueId: row.id })));
         }
         jobs.push(queueComplete(row.id, { ok: true, syncedToOffice: true }).catch(function () { return null; }));
       });
-      return Promise.all(jobs).then(function () { return { processed: jobs.length }; });
-    }).catch(function () { return { processed: 0 }; });
+      aiRows.forEach(function (row) {
+        var t = row && findTask(row.task_ref);
+        if (!t || ['queued', 'working'].indexOf(t.status) === -1) return;
+        var result = row.result || {};
+        if (row.status === 'done' && result.taskStatus === 'needs_review' && String(result.text || '').trim()) {
+          completeTask(t.id, 'needs_review', result.text, {
+            source: 'github-actions', queueId: row.id, provider: result.provider || null,
+            model: result.model || null, completedAt: result.completedAt || row.updated_at || null
+          });
+        } else if (row.status === 'failed') {
+          completeTask(t.id, 'failed', String(result.error || 'تعذر تنفيذ المهمة على الخادم.'), {
+            source: 'github-actions', queueId: row.id
+          });
+        }
+      });
+      return Promise.all(jobs).then(function () {
+        return { processed: jobs.length, aiRows: aiRows.length };
+      });
+    }).catch(function (e) {
+      console.warn('Durable queue sync failed:', e && e.message || e);
+      return { processed: 0, error: 'queue_sync_failed' };
+    });
+  }
+
+  function enqueueCloudAITask(task) {
+    if (!task) return Promise.resolve({ queued: false });
+    if (!syncConfigured() || typeof queueAiAdd !== 'function') {
+      task.executionMode = 'local';
+      saveState();
+      startTaskRunner();
+      return Promise.resolve({ queued: false, reason: 'cloud_sync_not_configured' });
+    }
+    task.executionMode = 'cloud_pending';
+    saveState();
+    return queueAiAdd({
+      taskRef: task.id, agentId: task.agentId, title: task.title,
+      description: task.description || ''
+    }).then(function (r) {
+      if (!r || !r.id || !r.ok) throw new Error((r && r.error) || 'cloud queue refused task');
+      task.executionMode = 'cloud';
+      task.cloudQueueId = r.id;
+      task.cloudQueuedAt = nowIso();
+      delete task.cloudQueueError;
+      saveState();
+      return { queued: true, id: r.id };
+    }).catch(function (e) {
+      task.executionMode = 'local';
+      task.cloudQueueError = String(e && e.message || e).slice(0, 180);
+      saveState();
+      startTaskRunner();
+      return { queued: false, reason: 'cloud_enqueue_failed' };
+    });
   }
 
   /* ── golden self-tests ─────────────────────────────────────────────────
