@@ -145,8 +145,20 @@
           risk: 'low', actionType: 'publish_marketing', _skipQuality: true });
         shiftLog('فريق البحث', 'دراسة فرصة جديدة (أُعدّت في الخلفية): ' + it.title);
       });
-      s.seen = s.seen.slice(-80);
-      if (fresh.length) { saveState(); appNotify('📊 دراسة فرصة جاهزة', fresh[fresh.length - 1].title, 'study'); }
+      return fetch('../data/site-steward.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (sd) {
+        var it = sd && sd.items && sd.items[sd.items.length - 1];
+        if (it && it.id && s.seen.indexOf('steward-' + it.id) === -1 && (it.findings || []).length) {
+          s.seen.push('steward-' + it.id);
+          var lines = it.findings.map(function (f) { return '• ' + f.kind + ' (' + f.count + '): ' + (f.examples || []).slice(0, 2).join('، '); }).join('\n');
+          var plan = (it.plan || []).map(function (p, i) { return (i + 1) + '. ' + p.title + ' — ' + p.why + ' (' + p.how + ')'; }).join('\n');
+          addApproval({ agentId: 'web-research-team', agentName: 'مدير الموقع', title: 'تقرير مدير الموقع: ' + it.pages_with_issues + ' صفحة تحتاج تحسين من ' + it.pages_checked,
+            details: lines + (plan ? '\n\nخطة الإصلاح:\n' + plan : ''), risk: 'low', actionType: 'publish_marketing', _skipQuality: true });
+          shiftLog('مدير الموقع', 'تقرير فحص جديد: ' + it.pages_with_issues + ' صفحة بها ملاحظات من ' + it.pages_checked);
+          fresh.push({ title: 'تقرير مدير الموقع' });
+        }
+        s.seen = s.seen.slice(-80);
+        if (fresh.length) { saveState(); appNotify('📊 جديد من الخلفية', fresh[fresh.length - 1].title, 'study'); }
+      });
     }).catch(function () { /* optional */ });
   }
   function shiftTick() {
@@ -172,8 +184,8 @@
       if (age > limitHours * 3600000) return { state: 'stale', label: 'نتيجة قديمة — ' + shiftAgo(data.updated) };
       return { state: 'fresh', label: 'آخر نتيجة ' + shiftAgo(data.updated) };
     }
-    return Promise.all([get('../data/office-shift.json'), get('../data/daily-promo.json')]).then(function (r) {
-      var st = r[0], pr = r[1];
+    return Promise.all([get('../data/office-shift.json'), get('../data/daily-promo.json'), get('../data/site-steward.json')]).then(function (r) {
+      var st = r[0], pr = r[1], sw = r[2], sl = sw && sw.items ? sw.items[sw.items.length - 1] : null;
       var n1 = st && Array.isArray(st.items) ? st.items.length : 0;
       var n2 = pr && Array.isArray(pr.items) ? pr.items.length : 0;
       var sf = freshness(st, 12), pf = freshness(pr, 48);
@@ -183,6 +195,7 @@
       }
       return row('🔬 دراسات الفرص — مجدولة كل 6 ساعات', sf.state, n1 ? n1 + ' دراسة؛ ' + sf.label : sf.label) +
         row('📝 محتوى الترويج المُجهّز — ليس إثبات نشر', pf.state, n2 ? n2 + ' حزمة؛ ' + pf.label : pf.label) +
+        row('🛠️ مدير الموقع — فحص يومي', freshness(sw, 48).state, sl ? sl.pages_checked + ' صفحة فُحصت، ' + sl.pages_with_issues + ' بها ملاحظات؛ ' + freshness(sw, 48).label : 'لم يصدر تقرير بعد') +
         '<small>هذه تواريخ ونتائج منشورة في ملفات الموقع، وليست اتصالاً مباشراً بحالة تشغيل GitHub Actions. علامة الحداثة تعني أن ملف النتيجة حديث فقط، ولا تثبت نجاح كل خطوة أو وصول منشور للجمهور. راجع <a href="https://github.com/md1god/MDM1.org/actions" target="_blank" rel="noopener">سجل تشغيل GitHub Actions</a>. المحاسبة ومتابعة العملاء المحلية لا تستمر بعد إغلاق التطبيق حاليًا.</small>';
     });
   }
