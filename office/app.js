@@ -27,7 +27,7 @@ const escAttr=esc;
 /* Safe inside a double-quoted HTML attribute whose value also contains a
    single-quoted JavaScript string. HTML-escape first, then JS-escape. */
 function jsAttr(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/\r|\n/g,' ')}
-const activeTab=()=>document.querySelector('.nav-item.active')?.dataset.tab||'office';
+const activeTab=()=>document.querySelector('.nav-item.active')?.dataset.tab||'today';
 
 async function bootstrap(){
   const prevIds=lastPendingApprovalIds||new Set((D.state.approvals||[]).filter(a=>a.status==='pending').map(a=>a.id));
@@ -163,6 +163,7 @@ async function renderCloudMonitor(){
 document.getElementById('refreshCloudMonitorBtn')?.addEventListener('click',renderCloudMonitor);
 
 const TAB_RENDERERS={
+  today:[renderTodayHome],
   office:[renderToday,renderOfficeRooms,renderTasks,renderWorkingTeam],
   chat:[renderChatAgentsList,renderDirectChat,renderTeamChat,renderAssistantChat,renderRequestLedger],
   approvals:[renderApprovals,renderHighRiskApprovals],
@@ -270,6 +271,60 @@ function renderToday(){
     <div class="today-card"><span>🔌 المزود الحي</span><strong style="font-size:13px;">${esc(provider)}</strong><small>الحالة من الاتصال الفعلي لا قيمة افتراضية</small></div>`;
 }
 
+
+/* ── Today: the one home screen (4 things only) ─────────────────────────── */
+const TODAY_CLOUD={at:0,shift:null,steward:null,loading:false};
+const SITE_KIND_LABEL={'title-too-long':'عناوين صفحات أطول من اللازم','h1-count':'صفحات فيها أكثر من عنوان رئيسي','img-without-alt':'صور بلا نص بديل','failed-workflows-24h':'تشغيلات آلية فشلت خلال 24 ساعة'};
+function todayLoadCloud(){
+  if(TODAY_CLOUD.loading||Date.now()-TODAY_CLOUD.at<5*60000)return;
+  TODAY_CLOUD.loading=true;
+  const get=u=>fetch(u+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
+  Promise.all([get('../data/office-shift.json'),get('../data/site-steward.json')]).then(([a,b])=>{
+    TODAY_CLOUD.shift=a;TODAY_CLOUD.steward=b;TODAY_CLOUD.at=Date.now();TODAY_CLOUD.loading=false;
+    if(activeTab()==='today')renderTodayHome(true);
+  }).catch(()=>{TODAY_CLOUD.loading=false;});
+}
+function todaySafeUrl(u){return /^https:\/\/(www\.)?mdm1\.org\//.test(String(u||''))?String(u):'';}
+function todayTime(t){try{return new Date(t).toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'});}catch(e){return '';}}
+function renderTodayHome(fromCloud){
+  const el=document.getElementById('todayHome'); if(!el)return;
+  if(!fromCloud)todayLoadCloud();
+  const st=D.state||{}, now=Date.now(), day=24*3600*1000;
+  /* 1 — decisions waiting for you */
+  const pend=(st.approvals||[]).filter(a=>a.status==='pending').slice(0,6);
+  const pendTotal=(st.approvals||[]).filter(a=>a.status==='pending').length;
+  const p1=pend.length?pend.map(i=>{
+    const high=i.risk==='high';
+    return `<div class="th-item"><div class="th-title">${esc(i.title)}</div><div class="th-meta">${esc(i.agentName||'')}</div>
+      <details><summary>التفاصيل</summary><p class="th-body">${esc(String(i.details||'').slice(0,1500))}</p></details>
+      <div class="th-actions">${high?`<button class="btn btn-secondary" onclick="switchTab('approvals')">مراجعة (خطورة عالية)</button>`:`<button class="btn btn-approve" onclick="decideApproval('${jsAttr(i.id)}','approved')">✓ موافق</button><button class="btn btn-reject" onclick="decideApproval('${jsAttr(i.id)}','rejected')">✕ ارفض</button>`}</div></div>`;
+  }).join('')+(pendTotal>pend.length?`<button class="btn btn-secondary" onclick="switchTab('approvals')">كل الموافقات (${pendTotal})</button>`:''):'<div class="th-empty">لا شيء ينتظر قرارك الآن ✅</div>';
+  /* 2 — what employees did in the last 24h */
+  const rows=[];
+  ((st.shifts&&st.shifts.log)||[]).forEach(l=>{const t=Date.parse(l.t);if(t&&now-t<day)rows.push({t,a:l.a,m:l.m});});
+  (st.tasks||[]).filter(t=>t.status==='done'&&t.completedAt&&now-Date.parse(t.completedAt)<day).forEach(t=>{const a=(D.agents||[]).find(x=>x.id===t.agentId);rows.push({t:Date.parse(t.completedAt),a:a?a.name:t.agentId,m:'أنجز: '+t.title});});
+  rows.sort((x,y)=>y.t-x.t);
+  const p2=rows.length?`<ul class="th-list">${rows.slice(0,8).map(r=>`<li><small>${esc(todayTime(r.t))}</small> <strong>${esc(r.a||'')}</strong> — ${esc(r.m||'')}</li>`).join('')}</ul>`:'<div class="th-empty">لا نشاط مسجّل في آخر 24 ساعة. شغل الخلفية يصلك هنا عند أول فتح بعد كل دورة.</div>';
+  /* 3 — site problems (daily health check) */
+  const sItems=(TODAY_CLOUD.steward&&TODAY_CLOUD.steward.items)||[], sIt=sItems[sItems.length-1];
+  let p3='<div class="th-empty">لم يصل تقرير الفحص اليومي بعد.</div>';
+  if(sIt){
+    const f=(sIt.findings||[]);
+    p3=`<div class="th-meta">فُحصت ${esc(sIt.pages_checked)} صفحة — ${esc(sIt.pages_with_issues)} فيها ملاحظات</div>`+(f.length?`<ul class="th-list">${f.map(x=>`<li><strong>${esc(x.count)}</strong> ${esc(SITE_KIND_LABEL[x.kind]||x.kind)}</li>`).join('')}</ul>`:'<div class="th-empty">لا مشاكل ✅</div>');
+  }
+  /* 4 — what to sell: the best (latest) researched opportunity */
+  const studies=(TODAY_CLOUD.shift&&TODAY_CLOUD.shift.items)||[], b=studies[studies.length-1];
+  const link=b?todaySafeUrl(b.url):'';
+  const p4=b?`<div class="th-title">${esc(b.title)}</div>
+    <div class="th-body">👥 <strong>لمن:</strong> ${esc(b.buyers)}</div><div class="th-body">📦 <strong>ماذا نبيع:</strong> ${esc(b.package)}</div>
+    <div class="th-body">💲 <strong>التسعير:</strong> ${esc(b.price_note)}</div><div class="th-body">⚠️ <strong>المخاطر:</strong> ${esc(b.risks)}</div>
+    <div class="th-body">🚀 <strong>أول خطوة:</strong> ${esc(b.first_step)}</div>${link?`<a class="btn btn-secondary" href="${escAttr(link)}" target="_blank" rel="noopener">افتح صفحة المنتج</a>`:''}
+    <div class="th-meta">دراسة للمساعدة في القرار وليست وعداً بالربح — الطلب الفعلي يُتحقق منه.</div>`:'<div class="th-empty">لم تصل دراسة فرصة بعد — يجهّزها فريق البحث كل 6 ساعات.</div>';
+  const card=(icon,title,count,body)=>`<section class="th-card"><h3>${icon} ${title}${count?` <span class="count-badge">${count}</span>`:''}</h3>${body}</section>`;
+  el.innerHTML=card('⏳','موافقات تنتظرك',pendTotal,p1)+card('🤖','ماذا أنجز الموظفون (آخر 24 ساعة)',rows.length||'',p2)+card('🛠️','مشاكل الموقع',sIt?sIt.pages_with_issues:'',p3)+card('💰','ماذا نبيع',0,p4);
+}
+
+window.addEventListener('mdm1-office-data',()=>{try{bootstrap();}catch(e){}});
 async function completeTaskUI(id,status){
   try{await api(`/api/tasks/${encodeURIComponent(id)}/complete`,{method:'POST',body:JSON.stringify({status,result:status==='done'?'تم الإنجاز بواسطة المدير التنفيذي.':'سُجّل كعمل غير مكتمل.'})});await bootstrap().then(()=>initOfficeMonitor()).catch(e=>console.warn('office monitor init',e));}
   catch(e){alert('❌ '+e.message)}
@@ -663,7 +718,7 @@ function switchTab(t){
 }
 function buildMobileMore(){
   const grid=document.getElementById('mobileMoreGrid');if(!grid)return;
-  const main=new Set(['office','chat','approvals','pnl']);
+  const main=new Set(['today','chat','approvals']);
   grid.innerHTML=[...document.querySelectorAll('.sidebar .nav-item')].filter(b=>!main.has(b.dataset.tab)).map(b=>{
     const icon=b.querySelector('.nav-icon')?.textContent||'•';
     const label=[...b.querySelectorAll('span')].find(s=>!s.classList.contains('nav-icon')&&!s.classList.contains('count-badge'))?.textContent||b.dataset.tab;
@@ -773,7 +828,7 @@ async function assistantCancel(){
   catch(e){alert('❌ '+e.message)}
 }
 async function assistantExecute(){
-  try{const r=await api('/api/assistant/execute',{method:'POST',body:JSON.stringify({sessionId:assistantSession.id})});assistantSession=r.session;renderAssistantChat();await bootstrap();switchTab('office');}
+  try{const r=await api('/api/assistant/execute',{method:'POST',body:JSON.stringify({sessionId:assistantSession.id})});assistantSession=r.session;renderAssistantChat();await bootstrap();switchTab('today');}
   catch(e){alert('❌ '+e.message)}
 }
 

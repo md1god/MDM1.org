@@ -177,7 +177,7 @@
           fresh.push({ title: 'تقرير مدير الموقع' });
         }
         s.seen = s.seen.slice(-80);
-        if (fresh.length) { saveState(); appNotify('📊 جديد من الخلفية', fresh[fresh.length - 1].title, 'study'); }
+        if (fresh.length) { saveState(); appNotify('📊 جديد من الخلفية', fresh[fresh.length - 1].title, 'study'); try { window.dispatchEvent(new Event('mdm1-office-data')); } catch (e) {} }
       });
     }).catch(function () { /* optional */ });
   }

@@ -178,7 +178,7 @@ function mockedIndex(html, data, autofillValue) {
     // Customisation: Adjust/Reset settings, assistant-applied settings, custom section + task button, work sections
     const cz = await page.evaluate(async () => {
       const out = {}; const CS = window.CoreSettings; const q = (s) => document.querySelector(s);
-      out.buttons = !!q('#coreGearBtn') && !!q('#topbarToggle') && !!q('#topbarActions') && !q('#coreAdjustBtn') && !q('#coreResetBtn');
+      out.buttons = !!q('#coreGearBtn') && !!q('#tab-today') && !!q('#topbarActions') && !q('#coreAdjustBtn') && !q('#coreResetBtn');
       out.revenue = !!q('#quickRevenueBtn') && /ماكينة الإيرادات/.test(q('#quickRevenueBtn').textContent || '');
       out.topOrder = [...document.querySelectorAll('.topbar-primary > button')].map((b) => b.id).slice(0, 2).join(',');
       const r = CS.interpret('أنا مسوق، اخفي التصويت والهيكل، وأريد ثيم فاتح وخط أكبر ومضغوط');

@@ -13,12 +13,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="MD1&#117;sd Company" />
-  <link rel="manifest" href="manifest.webmanifest?v=20261129pwa80" />
-  <link rel="icon" type="image/webp" href="icon-192.webp?v=20261129pwa80" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261129pwa80" />
-  <link rel="preload" as="image" href="office-background.webp?v=20261129pwa80" />
-  <link rel="stylesheet" href="styles.css?v=20261129pwa80">
-  <link rel="stylesheet" href="core-extras.css?v=20261129pwa80" />
+  <link rel="manifest" href="manifest.webmanifest?v=20261129pwa82" />
+  <link rel="icon" type="image/webp" href="icon-192.webp?v=20261129pwa82" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261129pwa82" />
+  <link rel="preload" as="image" href="office-background.webp?v=20261129pwa82" />
+  <link rel="stylesheet" href="styles.css?v=20261129pwa82">
+  <link rel="stylesheet" href="core-extras.css?v=20261129pwa82" />
   <!-- Private page: the deploy checker sees this path, but the script is intentionally NOT loaded. -->
   <!-- /js/mdm1-auth-button.js -->
 </head>
@@ -27,7 +27,7 @@
     <header class="topbar">
       <div class="topbar-main">
         <div class="brand">
-          <img class="brand-logo" src="app-logo.webp?v=20261129pwa80" alt="MD1&#117;sd Company" />
+          <img class="brand-logo" src="app-logo.webp?v=20261129pwa82" alt="MD1&#117;sd Company" />
           <div>
             <h1>MD1&#117;sd Company</h1>
             <span class="subtitle">AI Virtual Office — الشركة الذكية ذاتية التوسع والذاكرة</span>
@@ -42,30 +42,6 @@
           <div id="complianceBadge" class="provider-badge" title="حالة الامتثال وتأكيد الحساب">🔐 جارٍ الفحص</div>
         </div>
       </div>
-      <button type="button" class="btn btn-secondary topbar-toggle" id="topbarToggle" aria-expanded="false" aria-controls="topbarActions">⚡ الإجراءات السريعة ▾</button>
-      <div class="topbar-actions" id="topbarActions">
-        <div class="topbar-primary" aria-label="الإجراءات الأساسية">
-          <button class="btn btn-primary" id="quickRevenueBtn" title="تجربة مبيعات + تشغيل المكتب وكل الموظفين">💰 ماكينة الإيرادات</button>
-          <button class="btn btn-primary" id="openTaskModalBtn">+ إسناد مهمة</button>
-          <button class="btn btn-cyan" id="openWorkflowModalBtn">🚀 مسار مشروع تلقائي</button>
-          <button class="btn btn-secondary" id="openHireModalBtn">+ تعيين (HR)</button>
-          <button class="btn btn-secondary" id="dailyBriefBtn">☀️ النشرة الصباحية</button>
-        </div>
-        <div class="quick-actions" id="officeQuickActions" aria-label="إجراءات سريعة">
-          <button type="button" class="quick-btn quick-assistant" id="smartAssistantBtn">🧠 المساعد الذكي</button>
-          <button type="button" class="quick-btn quick-auto" id="autopilotBtn">🤖 أتمتة العمل</button>
-          <button type="button" class="quick-btn quick-api" id="quickApiBtn">🔑 إضافة API</button>
-          <button type="button" class="quick-btn quick-health" id="quickHealthBtn">🛡️ مراقب Core CEO</button>
-          <button type="button" class="quick-btn quick-start" id="quickStartBtn">🚀 ابدأ هنا</button>
-          <button type="button" class="quick-btn quick-auto" id="promoBtn">📣 النشر اليومي</button>
-          <button type="button" class="quick-btn quick-auto" id="shiftBtn">🕘 دوام الموظفين</button>
-          <button type="button" class="quick-btn quick-google" id="quickGoogleBtn">👤 جوجل</button>
-          <button type="button" class="quick-btn quick-telegram" id="quickTelegramBtn">✈️ تليجرام</button>
-          <button type="button" class="quick-btn quick-whatsapp" id="quickWhatsappBtn">🟢 واتساب</button>
-          <button type="button" class="quick-btn quick-install install-app-btn" id="installAppBtn">⬇️ تحميل التطبيق</button>
-        </div>
-        <button class="btn btn-danger" id="killSwitchTopBtn" onclick="triggerKillSwitchQuick()">🚨 زر الطوارئ</button>
-      </div>
     </header>
     <div id="emergencyBanner" class="emergency-banner hidden">
       <span>🚨 <strong>وضع الطوارئ وإدارة الأزمات نشط!</strong> تم تجميد جميع الـ Webhooks والمهام المجدولة والحملات التسويقية المعلقة.</span>
@@ -78,9 +54,11 @@
       <aside class="sidebar">
         <nav class="nav-list" aria-label="أقسام المكتب">
           <div class="nav-group-title">الرئيسية</div>
-          <button class="nav-item active" data-tab="office"><span class="nav-icon">🖥️</span><span>المكتب المرئي</span></button>
+          <button class="nav-item active" data-tab="today"><span class="nav-icon">🗓️</span><span>اليوم</span></button>
+          <button class="nav-item" data-tab="office"><span class="nav-icon">🖥️</span><span>المكتب المرئي</span></button>
           <button class="nav-item" data-tab="approvals"><span class="nav-icon">⏳</span><span>بانتظار الموافقة</span><span id="pendingCountBadge" class="count-badge">0</span></button>
           <button class="nav-item" data-tab="chat"><span class="nav-icon">💬</span><span>المحادثات والصوت</span></button>
+          <button class="nav-item" data-tab="tools"><span class="nav-icon">⚙️</span><span>الأدوات والإعدادات</span></button>
           <button class="nav-item" data-tab="notifications"><span class="nav-icon">🔔</span><span>مركز الإشعارات</span><span id="notifCountBadge" class="count-badge hidden">0</span></button>
           <button class="nav-item" data-tab="memos"><span class="nav-icon">📨</span><span>البريد الداخلي</span><span id="memoCountBadge" class="count-badge memo-badge">0</span></button>
           <div class="nav-group-title">العمل والعملاء</div>
@@ -117,8 +95,42 @@
       </aside>
 
       <main class="content-area">
+        <!-- TODAY (default screen) -->
+        <section id="tab-today" class="tab-panel active">
+          <div class="panel-header"><div><h2>🗓️ اليوم</h2><p>أربعة أشياء فقط: قراراتك، شغل الموظفين، مشاكل الموقع، وفرصة البيع.</p></div></div>
+          <div id="todayHome" class="today-home"></div>
+        </section>
+
+        <!-- TOOLS (moved out of the header: one calm screen, tools live here) -->
+        <section id="tab-tools" class="tab-panel">
+          <div class="panel-header"><div><h2>⚙️ الأدوات والإعدادات</h2><p>كل الأزرار والربط والمفاتيح هنا فقط — الشاشة الرئيسية للقرارات.</p></div></div>
+      <div class="topbar-actions" id="topbarActions">
+            <div class="topbar-primary" aria-label="الإجراءات الأساسية">
+              <button class="btn btn-primary" id="quickRevenueBtn" title="تجربة مبيعات + تشغيل المكتب وكل الموظفين">💰 ماكينة الإيرادات</button>
+              <button class="btn btn-primary" id="openTaskModalBtn">+ إسناد مهمة</button>
+              <button class="btn btn-cyan" id="openWorkflowModalBtn">🚀 مسار مشروع تلقائي</button>
+              <button class="btn btn-secondary" id="openHireModalBtn">+ تعيين (HR)</button>
+              <button class="btn btn-secondary" id="dailyBriefBtn">☀️ النشرة الصباحية</button>
+            </div>
+            <div class="quick-actions" id="officeQuickActions" aria-label="إجراءات سريعة">
+              <button type="button" class="quick-btn quick-assistant" id="smartAssistantBtn">🧠 المساعد الذكي</button>
+              <button type="button" class="quick-btn quick-auto" id="autopilotBtn">🤖 أتمتة العمل</button>
+              <button type="button" class="quick-btn quick-api" id="quickApiBtn">🔑 إضافة API</button>
+              <button type="button" class="quick-btn quick-health" id="quickHealthBtn">🛡️ مراقب Core CEO</button>
+              <button type="button" class="quick-btn quick-start" id="quickStartBtn">🚀 ابدأ هنا</button>
+              <button type="button" class="quick-btn quick-auto" id="promoBtn">📣 النشر اليومي</button>
+              <button type="button" class="quick-btn quick-auto" id="shiftBtn">🕘 دوام الموظفين</button>
+              <button type="button" class="quick-btn quick-google" id="quickGoogleBtn">👤 جوجل</button>
+              <button type="button" class="quick-btn quick-telegram" id="quickTelegramBtn">✈️ تليجرام</button>
+              <button type="button" class="quick-btn quick-whatsapp" id="quickWhatsappBtn">🟢 واتساب</button>
+              <button type="button" class="quick-btn quick-install install-app-btn" id="installAppBtn">⬇️ تحميل التطبيق</button>
+            </div>
+            <button class="btn btn-danger" id="killSwitchTopBtn" onclick="triggerKillSwitchQuick()">🚨 زر الطوارئ</button>
+          </div>
+        </section>
+
         <!-- OFFICE -->
-        <section id="tab-office" class="tab-panel active">
+        <section id="tab-office" class="tab-panel">
           <div class="panel-header">
             <div><h2>MD1&#117;sd Company</h2><p>غرف حقيقية، فقاعات حوار حية، ذاكرة RAG، ورتب الموظفين</p></div>
             <div class="office-filter"><input id="staffSearchInput" type="search" placeholder="🔎 بحث بالاسم أو القسم أو الرقم" aria-label="بحث في الموظفين" autocomplete="off" /><div class="legend"><span><i class="dot available"></i> متاح</span><span><i class="dot working"></i> يعمل</span><span><i class="dot waiting_approval"></i> ينتظر</span></div></div>
@@ -441,10 +453,9 @@
 
   <!-- Mobile-only bottom navigation: five real destinations, no duplicate menu. -->
   <nav id="mobileBottomNav" class="mobile-bottom-nav" aria-label="تنقل سريع">
-    <button type="button" class="mbn-item active" data-mbn-tab="office"><span class="mbn-icon">🖥️</span><span>المكتب</span></button>
-    <button type="button" class="mbn-item" data-mbn-tab="chat"><span class="mbn-icon">💬</span><span>المحادثة</span></button>
+    <button type="button" class="mbn-item active" data-mbn-tab="today"><span class="mbn-icon">🗓️</span><span>اليوم</span></button>
     <button type="button" class="mbn-item" data-mbn-tab="approvals"><span class="mbn-icon">⏳</span><span>الموافقات</span><span id="mobileApprovalBadge" class="count-badge">0</span></button>
-    <button type="button" class="mbn-item" data-mbn-tab="pnl"><span class="mbn-icon">📊</span><span>المال</span></button>
+    <button type="button" class="mbn-item" data-mbn-tab="chat"><span class="mbn-icon">💬</span><span>المحادثة</span></button>
     <button type="button" class="mbn-item" data-mbn-more="1"><span class="mbn-icon">☰</span><span>المزيد</span></button>
   </nav>
   <div id="mobileMoreSheet" class="mobile-more-sheet hidden" role="dialog" aria-modal="true" aria-label="كل الأقسام">
@@ -464,13 +475,13 @@
   <!-- /js/global.js /js/music-resume.js /js/mdm1-3d.js /js/mdm1-auth-button.js -->
   <div id="account-panel" hidden></div>
   <!-- Main-site language switcher (same globe button as mdm1.org). -->
-  <script src="https://mdm1.org/js/lang.js?v=20261129pwa80"></script>
+  <script src="https://mdm1.org/js/lang.js?v=20261129pwa82"></script>
   <!-- pwa.js registers the service worker and builds downloadable packages; standalone.js loads the split runtime parts and installs the /api/* shim before app.js boots. -->
-  <script src="office-config.js?v=20261129pwa80"></script>
-  <script src="office-auth.js?v=20261129pwa80"></script>
-  <script src="pwa.js?v=20261129pwa80"></script>
-  <script src="core-settings.js?v=20261129pwa80"></script>
-  <script src="standalone.js?v=20261129pwa80"></script>
+  <script src="office-config.js?v=20261129pwa82"></script>
+  <script src="office-auth.js?v=20261129pwa82"></script>
+  <script src="pwa.js?v=20261129pwa82"></script>
+  <script src="core-settings.js?v=20261129pwa82"></script>
+  <script src="standalone.js?v=20261129pwa82"></script>
   <script>
     // Wait for the runtime parts, then for boot() to finish the private gate.
     // MDM1OfficeReady only means the parts loaded; MDM1Office.ready means the
@@ -479,8 +490,8 @@
       return (window.MDM1Office && window.MDM1Office.ready) || Promise.resolve();
     }).then(function () {
       var s = document.createElement('script');
-      s.src = 'app.js?v=20261129pwa80';
-      s.onload = function () { var m = document.createElement('script'); m.src = 'core-modules.js?v=20261129pwa80'; document.body.appendChild(m); };
+      s.src = 'app.js?v=20261129pwa82';
+      s.onload = function () { var m = document.createElement('script'); m.src = 'core-modules.js?v=20261129pwa82'; document.body.appendChild(m); };
       document.body.appendChild(s);
     }).catch(function (error) {
       console.error('MDM1 Office could not start:', error);
