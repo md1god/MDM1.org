@@ -15,7 +15,7 @@ The Relay lists accounts per authenticated Google user. Tokens are encrypted at 
 - `META_APP_ID`, `META_APP_SECRET`.
 - `OFFICE_META_REDIRECT_URI`: exact callback URL:
   `https://<project-ref>.supabase.co/functions/v1/office-relay/oauth/meta/callback`
-- `META_GRAPH_API_VERSION`: optional, pinned Graph API version (default in code: `v23.0`).
+- `META_GRAPH_API_VERSION`: optional, pinned Graph API version (default in code: `v27.0`).
 - `OFFICE_APP_URL`: optional post-OAuth return URL (default `https://mdm1.org/office/`).
 - `TELEGRAM_BOT_TOKEN` and `OFFICE_TELEGRAM_BOT_USER_ID` (numeric Telegram bot user ID).
 
