@@ -1,0 +1,30 @@
+name: Office relay typecheck
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/functions/office-relay/**'
+      - 'supabase/migrations/**'
+      - '.github/workflows/office-relay-typecheck.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/functions/office-relay/**'
+      - 'supabase/migrations/**'
+      - '.github/workflows/office-relay-typecheck.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  typecheck:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Supabase Edge Function
+        run: deno check supabase/functions/office-relay/index.ts
