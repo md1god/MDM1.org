@@ -7,11 +7,12 @@
    published synchronously so app.js never boots before the runtime exists. */
 (function () {
   'use strict';
-  var VERSION = '20261129pwa60';
+  var VERSION = '20261129pwa72';
   var PARTS = [
     './decision-policy.js',
     './conversation-intelligence.js',
     './autopilot-engine.js',
+    './vault-gate.js',
     './standalone-core.part.js',
     './standalone-model.part.js',
     './standalone-domain.part.js',
@@ -41,12 +42,23 @@
     } catch (error) { console.warn('engine ui not loaded', error); }
   }
 
+  /* Phase 4: experimental browser-agents tab, injected like engine-ui.js. */
+  function loadBrowserAgentsUi() {
+    try {
+      var el = document.createElement('script');
+      el.src = './browser-agents.js?v=' + VERSION;
+      el.defer = true;
+      document.head.appendChild(el);
+    } catch (error) { console.warn('browser agents ui not loaded', error); }
+  }
+
   function loadPart(index, source) {
     if (index >= PARTS.length) {
       try {
         (0, eval)(source);
         resolveReady(window.MDM1Office);
         loadEngineUi();
+        loadBrowserAgentsUi();
       } catch (error) { fail(error); }
       return;
     }

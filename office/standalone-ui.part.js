@@ -220,7 +220,7 @@
       '<div id="ocBrowserBox" class="office-browser-box">' +
       '<div class="office-grid2"><div><label>ملف النموذج المحلي</label><select id="ocBrowserProfile"><option value="auto">تلقائي حسب الجهاز واللغة</option><option value="quick">الوضع السريع الآمن</option><option value="multilingual">Qwen متعدد اللغات · خفيف</option><option value="balanced">Qwen3 · متوازن</option><option value="coding">Qwen Coder · برمجة</option></select></div>' +
       '<div><label class="office-check"><input id="ocBrowserAutoLoad" type="checkbox" checked /> حمّل النموذج المحلي عند الحاجة</label></div></div>' +
-      '<div class="office-actions"><button class="office-btn" id="ocBrowserLoad" type="button">🧠 تحميل النموذج المحلي</button></div>' +
+      '<div class="office-actions"><button class="office-btn" id="ocBrowserLoad" type="button">🧠 تحميل النموذج المحلي</button> <button class="office-btn" id="ocBrowserForce" type="button" title="يتجاوز تحذير الجهاز الضعيف فقط؛ لا يتجاوز منع غياب WebGPU">⚠️ جرّب على أي حال (جهاز ضعيف)</button></div>' +
       '<div id="ocBrowserStatus" class="office-status">لم يُحمّل النموذج المحلي بعد.</div>' +
       '<progress id="ocBrowserProgress" max="100" value="0" class="office-progress"></progress>' +
       '</div>' +
@@ -281,15 +281,82 @@
       '<label>نص الرسالة</label><textarea id="ocMsgText" rows="3" placeholder="اكتب رسالتك هنا..."></textarea>' +
       '<div class="office-actions"><button class="office-btn" id="ocOpenAuth">👤 تسجيل الدخول / الحساب</button><button class="office-btn primary" id="ocSendMsg">📤 إرسال</button></div>' +
       '<div id="ocMsgOut" class="office-status quota">لا توجد رسائل مرسلة بعد.</div>' +
+      '<hr /><h3>🔗 حسابات النشر الرسمية</h3>' +
+      '<p>اربط صفحاتك من Meta OAuth، أو قناة/مجموعة Telegram التي يملك البوت صلاحية النشر فيها. لا تُدخل رموز الوصول هنا.</p>' +
+      '<div class="office-actions"><button class="office-btn primary" id="ocMetaConnect" type="button">ربط Facebook وInstagram عبر Meta</button><button class="office-btn" id="ocAccountsRefresh" type="button">تحديث الحسابات</button></div>' +
+      '<label>معرّف قناة/مجموعة Telegram</label><input id="ocTelegramChatId" dir="ltr" placeholder="-1001234567890" />' +
+      '<button class="office-btn" id="ocTelegramLink" type="button">تحقق واربط قناة Telegram</button>' +
+      '<div id="ocConnectedAccounts" class="office-status quota">لم تُحمّل الحسابات بعد.</div>' +
+      '<h3>📣 نشر حملة معتمدة</h3>' +
+      '<div class="office-grid2"><div><label>القناة</label><select id="ocPublishProvider"><option value="facebook">Facebook Page</option><option value="instagram">Instagram Professional</option><option value="telegram">Telegram</option></select></div>' +
+      '<div><label>الحساب المرتبط</label><select id="ocPublishAccount"><option value="">اربط حساباً أولاً</option></select></div></div>' +
+      '<label>نص الحملة</label><textarea id="ocPublishText" rows="4" maxlength="5000" placeholder="النص الذي ستنشره..."></textarea>' +
+      '<label>رابط صورة HTTPS (مطلوب لـ Instagram)</label><input id="ocPublishImage" dir="ltr" placeholder="https://example.com/campaign.jpg" />' +
+      '<button class="office-btn primary" id="ocPublishNow" type="button">مراجعة ثم نشر</button>' +
+      '<div id="ocPublishStatus" class="office-status quota">لن يتم النشر دون مراجعتك وموافقتك النهائية.</div>' +
       '</div>';
     document.body.appendChild(modal);
 
     var q = function (id) { return modal.querySelector('#' + id); };
+    function connectorStatus(message, cls) {
+      var el = q('ocPublishStatus'); if (el) { el.textContent = message; el.className = 'office-status quota ' + (cls || ''); }
+    }
+    function refreshConnectorAccounts() {
+      if (!window.MDM1Auth || typeof window.MDM1Auth.relay !== 'function') {
+        connectorStatus('وحدة تسجيل الدخول غير متاحة.', 'err'); return Promise.resolve([]);
+      }
+      connectorStatus('جارٍ تحميل الحسابات المرتبطة...');
+      return window.MDM1Auth.relay('connector_accounts', {}).then(function (r) {
+        var accounts = Array.isArray(r.accounts) ? r.accounts : [];
+        var provider = q('ocPublishProvider').value;
+        var matching = accounts.filter(function (a) { return a.provider === provider && a.status === 'connected'; });
+        q('ocPublishAccount').innerHTML = '<option value="">اختر حساباً...</option>' + matching.map(function (a) {
+          return '<option value="' + escAttr(a.account_id) + '">' + esc(a.account_name) + ' · ' + esc(a.account_id) + '</option>';
+        }).join('');
+        q('ocConnectedAccounts').textContent = accounts.length ? accounts.map(function (a) {
+          return a.provider + ' — ' + a.account_name + ' (' + a.account_id + ')';
+        }).join('\\n') : 'لا توجد حسابات مرتبطة بعد.';
+        connectorStatus('تم تحميل ' + accounts.length + ' حساب(ات).', 'ok');
+        return accounts;
+      }).catch(function (e) { connectorStatus('تعذر تحميل الحسابات: ' + e.message, 'err'); return []; });
+    }
+    if (q('ocMetaConnect')) q('ocMetaConnect').onclick = function () {
+      connectorStatus('جارٍ بدء ربط Meta...');
+      window.MDM1Auth.relay('connector_oauth_start', {}).then(function (r) {
+        if (!r.authorizeUrl) throw new Error('لم يُرجع Relay رابط OAuth.');
+        window.location.assign(r.authorizeUrl);
+      }).catch(function (e) { connectorStatus('فشل بدء ربط Meta: ' + e.message, 'err'); });
+    };
+    if (q('ocTelegramLink')) q('ocTelegramLink').onclick = function () {
+      var chatId = q('ocTelegramChatId').value.trim();
+      connectorStatus('جارٍ التحقق من صلاحيات البوت في Telegram...');
+      window.MDM1Auth.relay('connector_telegram_link', { chatId: chatId }).then(function (r) {
+        connectorStatus('تم ربط ' + r.name + ' بنجاح.', 'ok'); return refreshConnectorAccounts();
+      }).catch(function (e) { connectorStatus('فشل ربط Telegram: ' + e.message, 'err'); });
+    };
+    if (q('ocAccountsRefresh')) q('ocAccountsRefresh').onclick = refreshConnectorAccounts;
+    if (q('ocPublishProvider')) q('ocPublishProvider').onchange = refreshConnectorAccounts;
+    refreshConnectorAccounts();
+    if (q('ocPublishNow')) q('ocPublishNow').onclick = function () {
+      var provider = q('ocPublishProvider').value, accountId = q('ocPublishAccount').value;
+      var text = q('ocPublishText').value.trim(), imageUrl = q('ocPublishImage').value.trim();
+      if (!accountId || !text) { connectorStatus('اختر حساباً وأدخل نص الحملة أولاً.', 'err'); return; }
+      if (provider === 'instagram' && imageUrl.slice(0, 8).toLowerCase() !== 'https://') {
+        connectorStatus('Instagram يتطلب رابط صورة عامّاً يبدأ بـ HTTPS.', 'err'); return;
+      }
+      if (!window.confirm('راجع تفاصيل النشر النهائي\\nالقناة: ' + provider + '\\nالحساب: ' + accountId + '\\n\\n' + text + (imageUrl ? '\\n\\nالصورة: ' + imageUrl : '') + '\\n\\nهل توافق على النشر الآن؟')) return;
+      connectorStatus('جارٍ إرسال طلب النشر...');
+      window.MDM1Auth.relay('connector_send', { provider: provider, accountId: accountId, text: text, imageUrl: imageUrl, approved: true, intentId: 'ui-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2) }).then(function (r) {
+        if (!r.published) throw new Error('لم يؤكد المزود النشر.');
+        connectorStatus('تم النشر وأكّد المزود العملية. المعرّف: ' + JSON.stringify(r.providerResult || {}), 'ok');
+      }).catch(function (e) { connectorStatus('فشل النشر: ' + e.message, 'err'); });
+    };
     if (settings.mode === 'cloud' || settings.mode === 'supabase') settings.mode = 'auto';
     q('ocMode').value = settings.mode;
     q('ocFree').value = String(settings.freeOnly);
     q('ocBrowserProfile').value = settings.browserProfile || 'auto';
     q('ocBrowserAutoLoad').checked = settings.browserAutoLoad !== false;
+    q('ocBrowserForce').textContent = settings.browserForceLocal ? '✅ تجاوز الجهاز الضعيف مفعّل' : '⚠️ جرّب على أي حال (جهاز ضعيف)';
     function maskKey(id, field) {
       var el = q(id), s = secret(field);
       el.value = '';
@@ -541,6 +608,14 @@
         disconnectProvider(p).then(function () { secOut(vaultSecLine()); maskKey(p === 'zen' ? 'ocZenKey' : p === 'groq' ? 'ocGroqKey' : 'ocOrKey', p + 'Key'); });
       };
     });
+    q('ocBrowserForce').onclick = function () {
+      settings.browserForceLocal = !settings.browserForceLocal;
+      saveSettings();
+      q('ocBrowserForce').textContent = settings.browserForceLocal ? '✅ تجاوز الجهاز الضعيف مفعّل' : '⚠️ جرّب على أي حال (جهاز ضعيف)';
+      q('ocBrowserStatus').textContent = settings.browserForceLocal
+        ? 'تم تجاوز تحذير الجهاز الضعيف. إن لم يكن WebGPU متاحاً فسيبقى الوضع السريع هو المخرج الوحيد.'
+        : 'تم إلغاء تجاوز الجهاز الضعيف.';
+    };
     q('ocBrowserLoad').onclick = function () {
       var btn = q('ocBrowserLoad'), bar = q('ocBrowserProgress'), st = q('ocBrowserStatus');
       btn.disabled = true; st.textContent = 'جارٍ تحميل النموذج المحلي...';
@@ -773,6 +848,70 @@
     }, 60000);
   }
 
+  /* Read-only cloud worker monitor. Uses only the owner's relay JWT and the
+     public GitHub Actions API. No provider keys, worker secret, or encrypted
+     state blob is ever returned to the UI. */
+  function cloudMonitor() {
+    var tasksPromise = (typeof queueAiList === 'function')
+      ? queueAiList()
+      : Promise.resolve({ ok: false, error: 'قائمة المهام غير متاحة في هذا الإصدار.' });
+    tasksPromise = tasksPromise.catch(function (e) { return { ok: false, error: (e && e.message) || String(e) }; });
+    var statePromise = (typeof secureRelay === 'function')
+      ? secureRelay('state_get', {})
+      : Promise.resolve({ ok: false });
+    statePromise = statePromise.catch(function (e) { return { ok: false, error: (e && e.message) || String(e) }; });
+    var runsPromise = (window.fetch
+      ? window.fetch('https://api.github.com/repos/md1god/MD-automation/actions/workflows/office-ai-task-worker.yml/runs?per_page=5', { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } })
+      : Promise.reject(new Error('fetch unavailable')))
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('GitHub HTTP ' + r.status)); })
+      .then(function (j) { return { ok: true, runs: Array.isArray(j && j.workflow_runs) ? j.workflow_runs : [] }; })
+      .catch(function (e) { return { ok: false, error: (e && e.message) || String(e), runs: [] }; });
+    return Promise.all([tasksPromise, statePromise, runsPromise]).then(function (all) {
+      var taskReply = all[0] || {}, stateReply = all[1] || {}, runReply = all[2] || {};
+      var rows = Array.isArray(taskReply.tasks) ? taskReply.tasks : [];
+      var counts = { pending: 0, done: 0, failed: 0 };
+      rows.forEach(function (t) {
+        var s = String(t && t.status || '');
+        if (/^(done|complete|completed)$/i.test(s)) counts.done++;
+        else if (/(fail|error)/i.test(s)) counts.failed++;
+        else counts.pending++;
+      });
+      var latestWithModel = null;
+      rows.some(function (t) { if (t && t.result && (t.result.provider || t.result.model)) { latestWithModel = t; return true; } return false; });
+      var providerMap = { zen: 'OpenCode Zen', 'opencode-zen': 'OpenCode Zen', groq: 'Groq', openrouter: 'OpenRouter', local: 'محلي', demo: 'بدون نموذج' };
+      var p = latestWithModel && latestWithModel.result ? String(latestWithModel.result.provider || '') : '';
+      var providerLabel = latestWithModel
+        ? ((providerMap[p] || p || '—') + ' / ' + String((latestWithModel.result && latestWithModel.result.model) || '—'))
+        : '';
+      var failed = rows.filter(function (t) { return t && /(fail|error)/i.test(String(t.status || '')) || (t && t.result && t.result.error); })[0];
+      var firstRun = (runReply.runs || [])[0] || null;
+      var lastRun = firstRun ? {
+        id: firstRun.id,
+        event: firstRun.event,
+        status: firstRun.status,
+        conclusion: firstRun.conclusion,
+        createdAt: firstRun.created_at,
+        htmlUrl: firstRun.html_url,
+        failureReason: firstRun.conclusion === 'failure'
+          ? (failed && failed.result && failed.result.error ? String(failed.result.error) : 'فشل تشغيل العامل؛ راجع سجل التشغيل على GitHub.')
+          : ''
+      } : { failureReason: runReply.error || '' };
+      return {
+        ok: true,
+        tasks: rows,
+        counts: counts,
+        lastRun: lastRun,
+        lastSyncAt: stateReply.updated_at || null,
+        providerLabel: providerLabel,
+        errors: {
+          tasks: taskReply.error || '',
+          state: stateReply.error || '',
+          runs: runReply.error || ''
+        }
+      };
+    });
+  }
+
   function boot() {
     injectStyles();
     watchAuth();
@@ -817,6 +956,9 @@
     downloadSnapshot: downloadSnapshot,
     importSnapshot: importSnapshot,
     healthCheck: healthCheck,
+    cloudMonitor: cloudMonitor,
+    queueAiAdd: queueAiAdd,
+    queueAiList: queueAiList,
     runSelfTests: runSelfTests,
     /* Local Arabic memory — stored in this browser only, with explicit forget. */
     localMemory: {

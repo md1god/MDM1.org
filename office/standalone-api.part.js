@@ -29,7 +29,7 @@
     if (['done', 'needs_review', 'failed'].indexOf(task.status) !== -1) return task;
     task.status = status;
     task.completedAt = nowIso();
-    task.result = String(result || '').slice(0, 2000);
+    task.result = String(result || '').slice(0, 12000);
     task.meta = meta || task.meta || null;
     var led = task.ledgerId && typeof findLedgerEntry === 'function' ? findLedgerEntry(task.ledgerId) : null;
     if (led) {
@@ -90,7 +90,9 @@
     if (taskRunnerBusy || state.emergencyMode) return;
     taskRunnerBusy = true;
     window.setTimeout(function pump() {
-      var next = (state.tasks || []).find(function (t) { return t.status === 'queued'; });
+      var next = (state.tasks || []).find(function (t) {
+        return t.status === 'queued' && ['cloud', 'cloud_pending', 'approval_pending'].indexOf(t.executionMode) === -1;
+      });
       if (!next) { taskRunnerBusy = false; return; }
       executeTaskLocally(next).then(function () { window.setTimeout(pump, 250); }, function () { window.setTimeout(pump, 1000); });
     }, 200);
@@ -123,20 +125,100 @@
   }
   function processDurableQueue() {
     if (!syncConfigured()) return Promise.resolve({ skipped: true });
-    return queueList().then(function (j) {
-      var rows = (j && j.tasks) || [];
+    return Promise.all([
+      queueList().catch(function (e) {
+        console.warn('Office deterministic queue read failed:', e && e.message || e);
+        return { tasks: [] };
+      }),
+      queueAiList().catch(function (e) {
+        /* The AI endpoints may not yet be deployed; do not block the legacy
+           deterministic queue while the owner activates the new relay. */
+        console.warn('Office AI queue read unavailable:', e && e.message || e);
+        return null;
+      })
+    ]).then(function (all) {
+      var rows = (all[0] && all[0].tasks) || [];
+      var aiRows = (all[1] && all[1].tasks) || [];
       var jobs = [];
       rows.forEach(function (row) {
         var p = row && row.payload;
         if (!p || p.action !== 'mark_done' || !p.taskId || row.status !== 'done') return;
         var t = findTask(p.taskId);
         if (t && ['queued', 'working'].indexOf(t.status) !== -1) {
-          jobs.push(Promise.resolve(completeTask(t.id, 'done', '✅ أُنجز بواسطة طابور المهام الدائم (GitHub Actions).', { queueId: row.id })));
+          jobs.push(Promise.resolve(completeTask(t.id, 'done', '✅ أُنجز بواسطة طابور المهام الثابت.', { queueId: row.id })));
         }
         jobs.push(queueComplete(row.id, { ok: true, syncedToOffice: true }).catch(function () { return null; }));
       });
-      return Promise.all(jobs).then(function () { return { processed: jobs.length }; });
-    }).catch(function () { return { processed: 0 }; });
+      aiRows.forEach(function (row) {
+        var t = row && findTask(row.task_ref);
+        if (!t || ['queued', 'working'].indexOf(t.status) === -1) return;
+        var result = row.result || {};
+        if (row.status === 'pending' && t.status === 'working') {
+          t.status = 'queued';
+          t.executionMode = 'cloud';
+          t.retryScheduledAt = row.updated_at || nowIso();
+          saveState();
+        }
+        if (row.status === 'running' && t.status === 'queued') {
+          t.status = 'working';
+          t.startedAt = row.updated_at || nowIso();
+          t.executionMode = 'cloud';
+          saveState();
+        }
+        if (row.status === 'done' && result.taskStatus === 'needs_review' && String(result.text || '').trim()) {
+          completeTask(t.id, 'needs_review', result.text, {
+            source: 'github-actions', queueId: row.id, provider: result.provider || null,
+            model: result.model || null, completedAt: result.completedAt || row.updated_at || null
+          });
+        } else if (row.status === 'failed') {
+          completeTask(t.id, 'failed', String(result.error || 'تعذر تنفيذ المهمة على الخادم.'), {
+            source: 'github-actions', queueId: row.id
+          });
+        }
+      });
+      return Promise.all(jobs).then(function () {
+        return { processed: jobs.length, aiRows: aiRows.length };
+      });
+    }).catch(function (e) {
+      console.warn('Durable queue sync failed:', e && e.message || e);
+      return { processed: 0, error: 'queue_sync_failed' };
+    });
+  }
+
+  function enqueueCloudAITask(task) {
+    if (!task) return Promise.resolve({ queued: false });
+    if (task.executionMode === 'cloud' && task.cloudQueueId) {
+      return Promise.resolve({ queued: true, id: task.cloudQueueId, deduplicated: true });
+    }
+    if (task.executionMode === 'approval_pending' || task.executionMode === 'approval_rejected') {
+      return Promise.resolve({ queued: false, reason: 'approval_required' });
+    }
+    if (!syncConfigured() || typeof queueAiAdd !== 'function') {
+      task.executionMode = 'local';
+      saveState();
+      startTaskRunner();
+      return Promise.resolve({ queued: false, reason: 'cloud_sync_not_configured' });
+    }
+    task.executionMode = 'cloud_pending';
+    saveState();
+    return queueAiAdd({
+      taskRef: task.id, agentId: task.agentId, title: task.title,
+      description: task.description || ''
+    }).then(function (r) {
+      if (!r || !r.id || !r.ok) throw new Error((r && r.error) || 'cloud queue refused task');
+      task.executionMode = 'cloud';
+      task.cloudQueueId = r.id;
+      task.cloudQueuedAt = nowIso();
+      delete task.cloudQueueError;
+      saveState();
+      return { queued: true, id: r.id };
+    }).catch(function (e) {
+      task.executionMode = 'local';
+      task.cloudQueueError = String(e && e.message || e).slice(0, 180);
+      saveState();
+      startTaskRunner();
+      return { queued: false, reason: 'cloud_enqueue_failed' };
+    });
   }
 
   /* ── golden self-tests ─────────────────────────────────────────────────
@@ -754,19 +836,25 @@
       var ag = getAgent(b.agentId);
       if (!ag || !b.title) return Promise.resolve(jsonResponse({ error: 'agentId and title required' }, 400));
       var task = { id: 'tsk-' + uuid().slice(0, 8), agentId: ag.id, title: String(b.title).trim(), description: String(b.description || '').trim(), status: 'queued', createdAt: nowIso() };
+      if (b.requiresApproval) task.executionMode = 'approval_pending';
       state.tasks.unshift(task);
-      state.liveBubbles[ag.id] = 'أعمل على: ' + task.title.slice(0, 30);
-      if (b.requiresApproval) addApproval({ agentId: ag.id, agentName: ag.name, title: 'اعتماد مهمة: ' + task.title, details: task.description || 'مهمة مسندة.', risk: 'medium', actionType: 'task_execution', payload: { taskId: task.id } });
+      state.liveBubbles[ag.id] = b.requiresApproval ? 'في انتظار موافقة المدير' : 'أعمل على: ' + task.title.slice(0, 30);
+      if (b.requiresApproval) addApproval({
+        agentId: ag.id, agentName: ag.name, title: 'اعتماد مهمة: ' + task.title,
+        details: task.description || 'مهمة مسندة.', risk: 'medium',
+        actionType: 'task_execution', payload: { taskId: task.id }
+      });
       recomputeStatus(ag.id);
       hrWorkloadCheck();
-      logAudit('task_assigned', 'ceo', 'Assigned "' + task.title + '" to ' + ag.id);
+      logAudit('task_assigned', 'ceo', 'Assigned "' + task.title + '" to ' + ag.id + (b.requiresApproval ? ' (approval required)' : ''));
       saveState();
-      /* A queued task is not completed by a background heartbeat.
-         The old mark_done enqueue let the deterministic runner falsely mark
-         model work complete without executing it. Keep model work local until
-         an owner-key, task-aware worker exists; never enqueue a success marker. */
-      startTaskRunner();
-      return Promise.resolve(jsonResponse({ task: task }, 201));
+      /* Do not let an approval-required task enter any worker queue before
+         the CEO accepts it. Other tasks use the owner-scoped cloud queue when
+         sync is configured; otherwise they visibly fall back to local execution. */
+      if (b.requiresApproval) return Promise.resolve(jsonResponse({ task: task, approvalRequired: true }, 201));
+      return Promise.resolve(enqueueCloudAITask(task)).then(function () {
+        return jsonResponse({ task: task }, 201);
+      });
     }
 
     m = path.match(/^\/api\/tasks\/([^/]+)\/complete$/);
@@ -815,7 +903,7 @@
       var approvalLedger = item.payload && item.payload.ledgerId ? findLedgerEntry(item.payload.ledgerId) : null;
       /* Keep a short-lived local rollback point before any state mutation. */
       var undoRecord = b.decision === 'approved' ? captureApprovalUndo(item, b.decision, approvalLedger) : null;
-      var preparedTask = null, linkedApprovalItems = [];
+      var preparedTask = null, approvalTask = null, linkedApprovalItems = [];
       if (b.decision === 'approved' && ['request_execution', 'assistant_plan'].indexOf(item.actionType) !== -1) {
         var prepared = window.MDM1DecisionPolicy.prepareApprovedTask(item, approvalLedger, 'tsk-' + uuid().slice(0, 8), nowIso());
         if (!prepared.ok) return Promise.resolve(jsonResponse({
@@ -839,6 +927,16 @@
           });
           recomputeStatus(preparedTask.agentId);
           execResult = '✅ تمت الموافقة الصريحة وإنشاء مهمة في قائمة التنفيذ: ' + preparedTask.title;
+          shouldStartTaskRunner = true;
+        } else if (item.actionType === 'task_execution' && item.payload && item.payload.taskId) {
+          approvalTask = findTask(item.payload.taskId);
+          if (!approvalTask || ['done', 'needs_review', 'failed'].indexOf(approvalTask.status) !== -1) {
+            item.status = 'pending';
+            item.resolvedAt = null;
+            return Promise.resolve(jsonResponse({ error: 'المهمة غير موجودة أو حُسمت بالفعل؛ لم تُنفذ.', code: 'TASK_NOT_AVAILABLE' }, 409));
+          }
+          approvalTask.executionApprovedAt = nowIso();
+          execResult = '✅ تمت الموافقة على المهمة؛ أُرسلت إلى محرك الموظفين لتنفيذها.';
           shouldStartTaskRunner = true;
         } else if (item.actionType === 'hire_agent' && item.payload) {
           var newId = safeAgentId(item.payload.id);
@@ -866,11 +964,18 @@
           execResult = '✅ تم اعتماد قرار المشروع وبدء التنفيذ.';
         }
         item.executionResult = execResult;
-        state.liveBubbles[item.agentId] = 'تم تنفيذ: ' + item.title.slice(0, 28) + '...';
-        awardPoints(item.agentId, 25, 'اعتماد وتنفيذ: ' + item.title.slice(0, 30));
+        state.liveBubbles[item.agentId] = (preparedTask || approvalTask) ? 'اعتمد المدير المهمة؛ بانتظار التنفيذ' : 'تم تنفيذ: ' + item.title.slice(0, 28) + '...';
+        if (!preparedTask && !approvalTask) awardPoints(item.agentId, 25, 'اعتماد وتنفيذ: ' + item.title.slice(0, 30));
         telegramNotify('✅ *تم الاعتماد*\n' + item.title + '\n' + execResult);
       } else {
         item.executionResult = '❌ تم رفض الطلب من قبل المدير التنفيذي.';
+        if (item.actionType === 'task_execution' && item.payload && item.payload.taskId) {
+          var rejectedTask = findTask(item.payload.taskId);
+          if (rejectedTask && ['done', 'needs_review', 'failed'].indexOf(rejectedTask.status) === -1) {
+            completeTask(rejectedTask.id, 'failed', 'رفض المدير المهمة؛ لم تُرسل للتنفيذ.', { source: 'approval' });
+            rejectedTask.executionMode = 'approval_rejected';
+          }
+        }
         state.liveBubbles[item.agentId] = 'تم رفض الطلب';
         if (approvalLedger) {
           window.MDM1DecisionPolicy.linkedLedgerItems(item, approvalLedger).forEach(function (entry) {
@@ -900,7 +1005,11 @@
       state.teamChat.push({ id: uuid(), senderId: 'executive-assistant', senderName: 'نظام القرارات (المكتب)', senderAvatar: b.decision === 'approved' ? '✅' : '❌', role: 'assistant', text: 'قرار المدير حول "' + item.title + '": ' + item.executionResult, timestamp: nowIso() });
       logAudit('approval_' + b.decision, 'ui', b.decision.toUpperCase() + ': ' + item.title + (b.override === true ? ' (override=true)' : '') + ' — redTeam: ' + guard.redTeam, { id: item.id, decisionId: guard.id, risk: item.risk, override: b.override === true, qualityStatus: guard.qualityStatus, undoId: undoRecord ? undoRecord.id : null });
       saveState();
-      if (shouldStartTaskRunner && typeof startTaskRunner === 'function') startTaskRunner();
+      if (shouldStartTaskRunner && typeof startTaskRunner === 'function') {
+        if (preparedTask) enqueueCloudAITask(preparedTask);
+        else if (approvalTask) enqueueCloudAITask(approvalTask);
+        else startTaskRunner();
+      }
       return Promise.resolve(jsonResponse({ approval: item, undo: undoRecord ? { id: undoRecord.id, expiresAt: undoRecord.expiresAt } : null }));
     }
 
@@ -1109,6 +1218,9 @@
 
     if (method === 'POST' && path === '/api/incident/trigger') {
       state.emergencyMode = true;
+      /* Emergency closes every browser-agent session and wipes the vault. */
+      if (typeof window !== 'undefined' && window.MDM1VaultGate && typeof window.MDM1VaultGate.wipe === 'function') window.MDM1VaultGate.wipe();
+      else { runtimeVault = { key: null, data: {}, lastUse: 0 }; state.secretVault = null; }
       state.schedules.forEach(function (s) { if (s.prevEnabled === undefined) s.prevEnabled = s.enabled; s.enabled = false; s.lastStatus = 'frozen'; });
       state.webhooks.forEach(function (w) { w.prevStatus = w.status; w.status = 'frozen'; });
       var frozen = 0;
@@ -1177,7 +1289,9 @@
       (pb.steps || []).forEach(function (step) {
         var ag2 = getAgent(step.agentId);
         if (!ag2) return;
-        state.tasks.unshift({ id: 'tsk-' + uuid().slice(0, 8), agentId: ag2.id, title: prefix + step.taskTitle, description: step.taskDesc || '', status: 'queued', createdAt: nowIso(), playbookId: pb.id });
+        var playbookTask = { id: 'tsk-' + uuid().slice(0, 8), agentId: ag2.id, title: prefix + step.taskTitle, description: step.taskDesc || '', status: 'queued', createdAt: nowIso(), playbookId: pb.id };
+        state.tasks.unshift(playbookTask);
+        enqueueCloudAITask(playbookTask);
         state.liveBubbles[ag2.id] = 'SOP: ' + String(step.taskTitle).slice(0, 28);
         recomputeStatus(ag2.id);
         awardPoints(ag2.id, 10, 'تنفيذ قالب: ' + pb.title);
@@ -1214,6 +1328,21 @@
       } catch (e) { /* fall through */ }
       return nativeFetch(input, init);
     };
+  }
+
+  /* Cloud queue reconciliation: runs on startup and while the Office tab is visible.
+     GitHub Actions continues processing while this browser is closed. */
+  var officeQueuePollTimer = null;
+  function pollOfficeCloudQueue() {
+    if (document.visibilityState !== 'visible' || !syncConfigured()) return;
+    processDurableQueue();
+  }
+  if (typeof document !== 'undefined') {
+    window.setTimeout(pollOfficeCloudQueue, 12000);
+    officeQueuePollTimer = window.setInterval(pollOfficeCloudQueue, 60000);
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') pollOfficeCloudQueue();
+    });
   }
 
   /* ── unlock gate ──────────────────────────────────────────────────────── */

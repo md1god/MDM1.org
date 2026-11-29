@@ -651,9 +651,16 @@
       });
     }
     return secureRelay('state_get', {}).then(function (j) {
-      settings.syncVersion = num(j.version, 0); saveSettings();
+      var previousVersion = num(settings.syncVersion, 0);
+      var remoteVersion = num(j.version, 0);
+      if (remoteVersion <= previousVersion) {
+        return { configured: true, applied: false, version: previousVersion };
+      }
+      settings.syncVersion = remoteVersion; saveSettings();
       if (!j.blob) return { configured: true, applied: false, version: settings.syncVersion };
-      return applyRemoteBlob(j, 'sync_pull').then(function () { return { configured: true, applied: true, version: settings.syncVersion }; });
+      return applyRemoteBlob(j, 'sync_pull').then(function () {
+        return { configured: true, applied: true, version: settings.syncVersion };
+      });
     });
   }
   function syncPush() {
@@ -674,6 +681,8 @@
   }
   function queueList() { return secureRelay('queue_list', {}); }
   function queueComplete(id, result) { return secureRelay('queue_complete', { id: id, result: result || {} }); }
+  function queueAiAdd(task) { return secureRelay('queue_ai_add', task || {}); }
+  function queueAiList() { return secureRelay('queue_ai_list', {}); }
 
   var syncTimer = null;
   function scheduleSync() {
@@ -683,6 +692,27 @@
       syncTimer = null;
       syncPush().catch(function (e) { console.warn('Office sync failed:', e.message); });
     }, 1500);
+  }
+
+  /* Cross-device sync polling. The server stores only the encrypted state blob.
+     Poll while this page is visible; when all devices are closed, GitHub workers
+     continue their own scheduled jobs independently. */
+  var cloudPullTimer = null, cloudPullBusy = false;
+  function pollCloudSync() {
+    if (cloudPullBusy || !syncConfigured() || (typeof navigator !== 'undefined' && navigator.onLine === false)) return;
+    if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+    cloudPullBusy = true;
+    syncPull().catch(function (e) {
+      console.warn('Office cloud pull failed:', e && e.message || e);
+    }).then(function () { cloudPullBusy = false; });
+  }
+  if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+    window.setTimeout(pollCloudSync, 12000);
+    cloudPullTimer = window.setInterval(pollCloudSync, 30000);
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') pollCloudSync();
+    });
+    window.addEventListener('online', pollCloudSync);
   }
 
   /* ── encrypted secret vault (browser-only, persistent) ───────────────────
@@ -706,6 +736,57 @@
     return SECRET_FIELDS.some(function (f) { return Boolean(secret(f)); });
   }
   function vaultLocked() { return Boolean(state.secretVault && !runtimeVault.key); }
+
+  /* ── vault hardening: auto-lock, emergency wipe, encrypted export,
+        origin-bound credential release with lookalike detection (Phase 3) ── */
+  var VAULT_AUTOLOCK_MS = 15 * 60 * 1000;
+  var vaultTimer = null;
+  var VAULT_ALLOWED_ORIGINS = ['https://mdm1.org', 'https://www.mdm1.org'];
+  function vaultTouch() {
+    runtimeVault.lastUse = Date.now();
+    if (vaultTimer && typeof window !== 'undefined') window.clearTimeout(vaultTimer);
+    if (runtimeVault.key && typeof window !== 'undefined') {
+      vaultTimer = window.setTimeout(function () {
+        runtimeVault.key = null; runtimeVault.data = {}; runtimeVault.lastUse = 0;
+        dispatchVaultChange();
+      }, VAULT_AUTOLOCK_MS);
+    }
+  }
+  function vaultWipe() {
+    runtimeVault = { key: null, data: {}, lastUse: 0 };
+    state.secretVault = null; settings.vaultEnabled = false;
+    if (vaultTimer && typeof window !== 'undefined') window.clearTimeout(vaultTimer);
+    saveSettings(); saveState(); dispatchVaultChange();
+    logAudit('vault_wiped', 'owner', 'Vault wiped by emergency control', {});
+  }
+  function exportVaultEncrypted() {
+    if (!state.secretVault || !state.secretVault.data) return null;
+    /* Only the ciphertext envelope is exportable — never the plaintext map. */
+    return JSON.stringify({
+      version: 1, algorithm: 'AES-256-GCM/PBKDF2-150k', salt: state.secretVault.salt,
+      iv: state.secretVault.iv, data: state.secretVault.data, fields: state.secretVault.fields || [],
+      at: state.secretVault.at || null
+    });
+  }
+  /* A release requires: policy allow (checked by the broker), explicit user
+     presence, and an exact origin match. Punycode/confusable hosts never pass. */
+  function vaultVerifyRelease(intent) {
+    var input = Object.assign({}, intent || {});
+    if (!input.origin) input.origin = typeof location !== 'undefined' ? location.origin : '';
+    var pure = typeof window !== 'undefined' && window.MDM1VaultGatePure;
+    var check = pure && typeof pure.verifyRelease === 'function'
+      ? pure.verifyRelease(input)
+      : { ok: false, code: 'VAULT_GATE_UNAVAILABLE' };
+    if (check.ok && runtimeVault.key) vaultTouch();
+    /* The value itself is never returned: the caller receives the handle only. */
+    return check;
+  }
+  if (typeof window !== 'undefined') {
+    window.MDM1VaultGate = {
+      verifyRelease: vaultVerifyRelease, wipe: vaultWipe,
+      exportEncrypted: exportVaultEncrypted, autoLockMs: VAULT_AUTOLOCK_MS
+    };
+  }
   function vaultKey(passphrase, saltB64) {
     return crypto.subtle.importKey('raw', new TextEncoder().encode(String(passphrase || '')), 'PBKDF2', false, ['deriveKey'])
       .then(function (base) {
@@ -771,6 +852,7 @@
     if (!v || SECRET_FIELDS.indexOf(field) === -1) return false;
     if (secret(field) === v) return false;
     runtimeVault.data[field] = v;
+    vaultTouch();
     return true;
   }
   function unlockVault(passphrase, persistMerged) {
@@ -786,6 +868,7 @@
           Object.keys(data).forEach(function (f) { if (SECRET_FIELDS.indexOf(f) !== -1) merged[f] = data[f]; });
           runtimeVault = { key: key, data: merged };
           pendingVaultMigration = false;
+          vaultTouch();
           logAudit('vault_unlocked', 'sec-scout', 'Secret vault unlocked in memory', {});
           dispatchVaultChange();
           if (persistMerged && Object.keys(merged).length) return persistSecrets().then(function () { return { ok: true, fields: Object.keys(merged) }; });

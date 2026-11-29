@@ -40,6 +40,9 @@
               <div><label>المبلغ (USD)</label><input type="number" id="engIntAmount" min="0" step="0.01" /></div>
               <div><label>الوجهة / المشروع</label><input type="text" id="engIntTarget" placeholder="اختياري" /></div>
               <div style="grid-column:span 3;"><label>النص / السبب</label><input type="text" id="engIntText" placeholder="مثال: اشتراك أداة تحليل" /></div>
+              <div><label>مقبض الحساب (بلا أسرار)</label><input type="text" id="engIntHandle" placeholder="cred:telegram:main" /></div>
+              <div><label>قناة الموصل</label><select id="engIntChannel"><option value="">—</option><option value="telegram">telegram</option><option value="whatsapp">whatsapp</option><option value="facebook">facebook</option><option value="instagram">instagram</option></select></div>
+              <div><label class="office-check"><input id="engIntPreview" type="checkbox" /> أكّدت معاينة المسودة</label></div>
               <div style="display:flex;align-items:flex-end;"><button type="button" class="btn btn-primary" style="width:100%" onclick="engUiSubmitIntent()">📨 قدّم الإجراء للوسيط</button></div>
             </div>
             <div style="margin:10px 0;"><button type="button" class="btn btn-secondary" onclick="engUiEditPolicy()">⚙️ حدود الإنفاق</button> <button type="button" class="btn btn-secondary" onclick="engUiVerify()">🔗 تحقق من سلسلة القرارات</button></div>
@@ -78,7 +81,8 @@ let ENG=null;
 const ENG_ST={planned:'مخطَّط',active:'قيد التنفيذ',delivered:'سُلِّم',accepted:'مقبول',rejected:'مرفوض',cancelled:'ملغى'};
 const ENG_Q={delivered_on_time:'التسليم في الموعد',accepted:'قبول التسليم',profitable:'الربحية',within_budget:'ضمن الميزانية',first_pass_quality:'جودة من أول مرة'};
 const ENG_INT={denied:'🚫 مرفوض',pending_approval:'⏳ بانتظار موافقتك',approved:'✔️ معتمد',executed:'✅ نُفِّذ',rejected:'❌ رفضتَه',failed:'⚠️ فشل',expired:'⌛ انتهت القدرة'};
-const ENG_KIND={read_report:'قراءة تقرير',spend:'إنفاق',send_message:'إرسال رسالة',publish:'نشر',update_price:'تعديل سعر',transfer_funds:'تحويل أموال'};
+const ENG_KIND={read_report:'قراءة تقرير',spend:'إنفاق',send_message:'إرسال رسالة',publish:'نشر',update_price:'تعديل سعر',transfer_funds:'تحويل أموال',send_telegram:'إرسال تليجرام (رسمي)',send_whatsapp:'إرسال واتساب (رسمي)',publish_facebook:'نشر فيسبوك (رسمي)',publish_instagram:'نشر إنستغرام (رسمي)'};
+const ENG_CHANNEL={telegram:'telegram',whatsapp:'whatsapp',facebook:'facebook',instagram:'instagram'};
 function engUiMsg(t,bad){const el=document.getElementById('engMsg');if(el){el.textContent=t||'';el.style.color=bad?'#ff6b6b':'var(--cyan)'}}
 async function engUiCall(path,body){try{return await api(path,{method:'POST',body:JSON.stringify(body||{})})}catch(e){engUiMsg(e.message,true);return null}}
 async function renderEngine(){
@@ -99,8 +103,8 @@ function engRenderProjects(){
     const open=['planned','active','delivered'].includes(p.status);
     return `<div class="approval-card"><div style="flex:1">
       <strong>${esc(p.title)}</strong> <span style="font-size:11px;color:var(--cyan)">${esc(ENG_ST[p.status]||p.status)}</span>
-      <div style="font-size:11px;color:var(--muted);margin-top:4px">ميزانية $${esc(p.budgetUsd)} • تكلفة $${esc(m.costUsd)} • إيراد $${esc(m.revenueUsd)} • ربح $${esc(m.profitUsd)}${p.dueAt?' • الموعد '+esc(String(p.dueAt).slice(0,16).replace('T',' ')):''}</div>
-      <div style="font-size:11px;color:var(--muted)">مهام: ${esc(t.done)} منجزة / ${esc(t.open)} مفتوحة / ${esc(t.failed)} فاشلة${m.onTime===null||m.onTime===undefined?'':(m.onTime?' • ✔️ في الموعد':' • ⏰ متأخر')}</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:4px">ميزانية $${esc(String(p.budgetUsd))} • تكلفة $${esc(String(m.costUsd))} • إيراد $${esc(String(m.revenueUsd))} • ربح $${esc(String(m.profitUsd))}${p.dueAt?' • الموعد '+esc(String(p.dueAt).slice(0,16).replace('T',' ')):''}</div>
+      <div style="font-size:11px;color:var(--muted)">مهام: ${esc(String(t.done))} منجزة / ${esc(String(t.open))} مفتوحة / ${esc(String(t.failed))} فاشلة${m.onTime===null||m.onTime===undefined?'':(m.onTime?' • ✔️ في الموعد':' • ⏰ متأخر')}</div>
       <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">${acts.map(a=>`<button type="button" class="btn btn-secondary" onclick="engUiStatus('${jsAttr(p.id)}','${a[0]}')">${a[1]}</button>`).join('')}${p.status==='active'||p.status==='planned'?`<button type="button" class="btn btn-secondary" onclick="engUiAddTask('${jsAttr(p.id)}')">➕ مهمة</button>`:''}</div>
     </div></div>`}).join(''):'<div style="font-size:12px;color:var(--muted)">لا توجد مشاريع بعد.</div>';
   const sel=document.getElementById('engFcProject');
@@ -119,7 +123,7 @@ function engRenderForecasts(){
     const sk=(f.skipped||[]).length?`<div style="font-size:11px;color:#ffb86b">تعذّر: ${f.skipped.map(s=>esc(nm(s.agentId))+' ('+esc(s.reason)+')').join('، ')}</div>`:'';
     return `<div class="approval-card" style="display:block"><strong>${esc(title(f.projectId))}</strong> <span style="font-size:11px;color:var(--muted)">${f.status==='open'?'مفتوح':f.status==='resolved'?'محسوم':'ملغى'} • قفل ${esc(String(f.lockedAt||'').slice(0,16).replace('T',' '))} • ${esc(String(f.lockHash||'').slice(0,12))}…</div>${cons}${rows}${sk}</div>`}).join(''):'<div style="font-size:12px;color:var(--muted)">لا توجد توقعات بعد.</div>';
   const lb=document.getElementById('engLeaderboard');
-  if(lb)lb.innerHTML=(ENG.leaderboard||[]).length?`<table style="width:100%;font-size:12px"><tr style="color:var(--muted)"><td>الموظف</td><td>السؤال</td><td>عدد</td><td>Brier</td><td>الوزن</td></tr>${ENG.leaderboard.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(ENG_Q[r.question]||r.question)}</td><td>${esc(r.n)}</td><td>${esc(r.meanBrier)}</td><td>${esc(r.weight)}</td></tr>`).join('')}</table><div style="font-size:11px;color:var(--muted);margin-top:4px">Brier أقل = أدق. 0.25 يعني كمن يجيب 50% دائماً. الوزن يتأثر بالسجل ويتقلّص نحو 1 عند قلة العينات.</div>`:'<div style="color:var(--muted)">تظهر الدقة بعد حسم أول مشروع له توقعات.</div>';
+  if(lb)lb.innerHTML=(ENG.leaderboard||[]).length?`<table style="width:100%;font-size:12px"><tr style="color:var(--muted)"><td>الموظف</td><td>السؤال</td><td>عدد</td><td>Brier</td><td>الوزن</td></tr>${ENG.leaderboard.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(ENG_Q[r.question]||r.question)}</td><td>${esc(String(r.n))}</td><td>${esc(String(r.meanBrier))}</td><td>${esc(String(r.weight))}</td></tr>`).join('')}</table><div style="font-size:11px;color:var(--muted);margin-top:4px">Brier أقل = أدق. 0.25 يعني كمن يجيب 50% دائماً. الوزن يتأثر بالسجل ويتقلّص نحو 1 عند قلة العينات.</div>`:'<div style="color:var(--muted)">تظهر الدقة بعد حسم أول مشروع له توقعات.</div>';
 }
 function engRenderBroker(){
   const pol=ENG.policy||{kinds:{}};
@@ -129,12 +133,12 @@ function engRenderBroker(){
   if(a&&!a.dataset.ready&&D.agents){a.dataset.ready='1';a.innerHTML=D.agents.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}
   const sp=pol.kinds.spend||{};
   const pe=document.getElementById('engPolicy');
-  if(pe)pe.innerHTML=`الرفض هو الافتراضي. الإنفاق: حد الإجراء $${esc(sp.maxAmountUsd)} • السقف اليومي $${esc(sp.dailyCapUsd)} • المنفَّق اليوم $${esc(ENG.spentToday)} • كل إجراء له أثر يحتاج موافقتك وقدرة تُستهلك مرة واحدة.`;
+  if(pe)pe.innerHTML=`الرفض هو الافتراضي. الإنفاق: حد الإجراء $${esc(String(sp.maxAmountUsd))} • السقف اليومي $${esc(String(sp.dailyCapUsd))} • المنفَّق اليوم $${esc(String(ENG.spentToday))} • كل إجراء له أثر يحتاج موافقتك وقدرة تُستهلك مرة واحدة.`;
   const il=document.getElementById('engIntents');
   if(il)il.innerHTML=(ENG.intents||[]).length?ENG.intents.map(i=>`<div class="approval-card"><div style="flex:1"><strong>${esc(ENG_KIND[i.kind]||i.kind)}</strong> ${i.amountUsd?'$'+esc(i.amountUsd):''} <span style="font-size:11px">${esc(ENG_INT[i.status]||i.status)}</span><div style="font-size:11px;color:var(--muted)">${esc(i.text||i.target||'')}</div><div style="font-size:11px;color:${i.verdict==='deny'?'#ff6b6b':'var(--muted)'}">${esc((i.reasons||[]).join(' '))} ${i.code?'['+esc(i.code)+']':''} • المصدر: ${esc(i.trust)}</div></div></div>`).join(''):'<div style="font-size:12px;color:var(--muted)">لا توجد إجراءات مقدّمة.</div>';
   const c=ENG.chain||{};
   const ce=document.getElementById('engChain');
-  if(ce)ce.innerHTML=`${c.ok?'✅ السلسلة سليمة':'❌ السلسلة مكسورة عند #'+esc(c.brokenAt)} • ${esc(c.length)} حدث (آخر رقم ${esc(c.seq)}) • الرأس: ${esc(String(c.head||'').slice(0,24))}…`;
+  if(ce)ce.innerHTML=`${c.ok?'✅ السلسلة سليمة':'❌ السلسلة مكسورة عند #'+esc(c.brokenAt)} • ${esc(String(c.length))} حدث (آخر رقم ${esc(String(c.seq))}) • الرأس: ${esc(String(c.head||'').slice(0,24))}…`;
 }
 async function engUiCreateProject(){
   const title=document.getElementById('engPrjTitle').value.trim();if(!title)return engUiMsg('اكتب اسم المشروع.',true);
@@ -164,7 +168,7 @@ async function engUiCreateForecast(){
   if(r){engUiMsg('قُفلت التوقعات.');renderEngine()}
 }
 async function engUiSubmitIntent(){
-  const body={kind:document.getElementById('engIntKind').value,agentId:document.getElementById('engIntAgent').value,amountUsd:document.getElementById('engIntAmount').value,target:document.getElementById('engIntTarget').value,text:document.getElementById('engIntText').value,projectId:document.getElementById('engIntTarget').value};
+  const body={kind:document.getElementById('engIntKind').value,agentId:document.getElementById('engIntAgent').value,amountUsd:document.getElementById('engIntAmount').value,target:document.getElementById('engIntTarget').value,text:document.getElementById('engIntText').value,projectId:document.getElementById('engIntTarget').value,handle:document.getElementById('engIntHandle')?.value||'',channel:document.getElementById('engIntChannel')?.value||'',previewConfirmed:!!document.getElementById('engIntPreview')?.checked};
   if(body.amountUsd==='')delete body.amountUsd;
   const r=await engUiCall('/api/engine/intents/ceo',body);
   if(r){const i=r.intent;engUiMsg(i.verdict==='deny'?'🚫 رفضه الوسيط: '+(i.reasons||[]).join(' '):i.verdict==='needs_approval'?'⏳ بانتظار موافقتك في تبويب الموافقات.':'✅ '+(i.status));bootstrap();renderEngine()}

@@ -5,9 +5,9 @@
    private key live ONLY in GitHub Actions secrets / the bot runner.
    ========================================================================== */
 window.OFFICE_CONFIG = {
-  officeName: 'Core CEO',
+  officeName: 'MD1\u0075sd Company',
   /* Local brand image copied into office/ (public, no secrets). */
-  brandImage: 'app-logo.webp?v=20261129pwa60',
+  brandImage: 'app-logo.webp?v=20261129pwa72',
 
   /* Private page gate. The passphrase itself is never stored — only its hash. */
   requireUnlock: true,
@@ -72,6 +72,14 @@ window.OFFICE_CONFIG = {
   telegram: {
     botUsername: '',
     relayUrl: ''
+  },
+
+  /* Official connectors (Phase 2). Only public channel names and handles are
+     stored here; tokens remain in Supabase Edge Function secrets. */
+  connectors: {
+    channels: ['telegram', 'whatsapp', 'facebook', 'instagram'],
+    handles: [],
+    note: 'الموصلات الرسمية فقط؛ الرموز أسرار خادمية لا تصل المتصفح أو النموذج.'
   },
 
   storageKey: 'mdm1_office_v2'

@@ -1,3 +1,4 @@
+import { handleConnectorAction, handleMetaOAuthCallback } from "./connectors.ts";
 // ============================================================================
 // Supabase Edge Function: office-relay (pwa21 hard-security batch)
 // ----------------------------------------------------------------------------
@@ -16,7 +17,9 @@
 //   OFFICE_PUBLISHABLE_KEY, SUPABASE_ANON_KEY or SUPABASE_PUBLISHABLE_KEYS —
 //     pinned public keys (the dashboard reserves the SUPABASE_ prefix for
 //     custom secrets, so OFFICE_PUBLISHABLE_KEY is the configurable one),
-//   OFFICE_QUEUE_SECRET            — required for `queue_run` (Actions runner),
+//   OFFICE_QUEUE_SECRET            — required for deterministic queue runner,
+//   OFFICE_AI_WORKER_SECRET        — dedicated secret for AI queue worker,
+//   OFFICE_AI_OWNER_USER_ID         — UUID allowed to use the AI worker,
 //   OFFICE_OTP_SALT                — server salt for SHA-256(code + salt),
 //   GROQ_DAILY_LIMIT (default 200), OPENROUTER_DAILY_LIMIT (default 200),
 //   TELEGRAM_BOT_TOKEN, OFFICE_TELEGRAM_CHAT_ID (optional),
@@ -61,7 +64,7 @@ function cors(req: Request) {
   return {
     'Access-Control-Allow-Origin': allowed ? origin : 'https://mdm1.org',
     'Access-Control-Allow-Headers':
-      'authorization, apikey, x-client-info, content-type, x-office-queue-secret',
+      'authorization, apikey, x-client-info, content-type, x-office-queue-secret, x-office-ai-worker-secret',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     Vary: 'Origin'
   };
@@ -688,6 +691,113 @@ async function handleQueueRun(send: Send, supplied: string) {
   return send({ ok: true, action: 'queue_run', ...counts, results });
 }
 
+/* ── authenticated AI task queue + owner-scoped GitHub worker ────────────
+   Provider keys are used only inside the owner's GitHub Actions runner.
+   The browser can enqueue/list only its own rows; the worker can claim/finish
+   only the configured owner UUID and only with OFFICE_AI_WORKER_SECRET. */
+async function handleAiTaskAdd(send: Send, body: any, user: AuthUser) {
+  const taskRef = String(body.taskRef || '').slice(0, 80);
+  const agentId = String(body.agentId || '').slice(0, 80);
+  const title = String(body.title || '').trim().slice(0, 180);
+  const description = String(body.description || '').trim().slice(0, 6000);
+  if (!taskRef || !agentId || !title) return send({ ok: false, error: 'taskRef, agentId and title are required' }, 400);
+  const existing = await dbRows(
+    '/office_ai_task_queue?user_id=eq.' + encodeURIComponent(user.id) +
+    '&task_ref=eq.' + encodeURIComponent(taskRef) +
+    '&select=id,task_ref,status,created_at&limit=1'
+  );
+  if (existing.length) {
+    const row = existing[0];
+    return send({ ok: true, id: row.id, taskRef, status: row.status || 'pending', createdAt: row.created_at, deduplicated: true });
+  }
+  const res = await db('/office_ai_task_queue', {
+    method: 'POST', prefer: 'return=representation',
+    body: { user_id: user.id, task_ref: taskRef, agent_id: agentId, title, description, status: 'pending', attempts: 0 }
+  });
+  if (!res.ok) {
+    // A second device may have inserted the same task between the lookup and
+    // insert. Treat the unique constraint as an idempotent success.
+    if (res.status === 409) {
+      const raced = await dbRows(
+        '/office_ai_task_queue?user_id=eq.' + encodeURIComponent(user.id) +
+        '&task_ref=eq.' + encodeURIComponent(taskRef) +
+        '&select=id,task_ref,status,created_at&limit=1'
+      );
+      if (raced.length) {
+        const row = raced[0];
+        return send({ ok: true, id: row.id, taskRef, status: row.status || 'pending', createdAt: row.created_at, deduplicated: true });
+      }
+    }
+    return send({ ok: false, error: 'AI task enqueue failed', detail: (await res.text()).slice(0, 250) }, 502);
+  }
+  const row = (await res.json())[0] || {};
+  return send({ ok: true, id: row.id, taskRef, status: row.status || 'pending', createdAt: row.created_at, deduplicated: false });
+}
+
+async function handleAiTaskList(send: Send, user: AuthUser) {
+  const rows = await dbRows(
+    '/office_ai_task_queue?user_id=eq.' + encodeURIComponent(user.id) +
+    '&select=id,task_ref,agent_id,title,status,attempts,result,created_at,updated_at' +
+    '&order=created_at.desc&limit=100'
+  );
+  return send({ ok: true, tasks: rows });
+}
+
+async function handleQueueAiClaim(send: Send, body: any, supplied: string) {
+  if (!secretEquals(supplied, env('OFFICE_AI_WORKER_SECRET'))) return send({ ok: false, error: 'invalid AI worker secret' }, 401);
+  const ownerId = String(body.ownerId || '');
+  const configuredOwner = env('OFFICE_AI_OWNER_USER_ID');
+  if (!UUID_RE.test(ownerId) || !configuredOwner || ownerId !== configuredOwner) {
+    return send({ ok: false, error: 'owner id is not authorized for this worker' }, 403);
+  }
+  const out = await rpc('office_ai_task_claim', {
+    p_user_id: ownerId, p_limit: Math.max(1, Math.min(Number(body.limit) || 3, 5))
+  });
+  if (!out.ok || !Array.isArray(out.data)) return send({ ok: false, error: 'AI queue claim failed', detail: out.error }, 502);
+  return send({ ok: true, action: 'queue_ai_claim', tasks: out.data });
+}
+
+function sanitizeAiTaskResult(input: any) {
+  const source = input && typeof input === 'object' && !Array.isArray(input) ? input : {};
+  const redact = (value: string) => value
+    .replace(/\bsk-[A-Za-z0-9_-]{12,}/g, '[REDACTED_KEY]')
+    .replace(/\bgsk_[A-Za-z0-9_-]{12,}/g, '[REDACTED_KEY]')
+    .replace(/\bgh[pousr]_[A-Za-z0-9]{20,}/g, '[REDACTED_KEY]')
+    .replace(/Bearer\s+[A-Za-z0-9._~-]{16,}/gi, 'Bearer [REDACTED]');
+  const text = redact(String(source.text || '').slice(0, 12000));
+  const error = redact(String(source.error || '').slice(0, 900));
+  return {
+    taskStatus: source.taskStatus === 'needs_review' && text ? 'needs_review' : 'failed',
+    provider: String(source.provider || '').slice(0, 60),
+    model: String(source.model || '').slice(0, 160),
+    text,
+    error,
+    completedAt: String(source.completedAt || '').slice(0, 50),
+    note: redact(String(source.note || '').slice(0, 500))
+  };
+}
+
+async function handleQueueAiFinish(send: Send, body: any, supplied: string) {
+  if (!secretEquals(supplied, env('OFFICE_AI_WORKER_SECRET'))) return send({ ok: false, error: 'invalid AI worker secret' }, 401);
+  const id = String(body.id || ''), ownerId = String(body.ownerId || '');
+  const status = String(body.status || '');
+  const configuredOwner = env('OFFICE_AI_OWNER_USER_ID');
+  if (!UUID_RE.test(id) || !UUID_RE.test(ownerId) || !configuredOwner || ownerId !== configuredOwner) {
+    return send({ ok: false, error: 'task id or owner is not authorized' }, 403);
+  }
+  if (!['done', 'failed', 'pending'].includes(status)) return send({ ok: false, error: 'status must be done, failed, or pending' }, 400);
+  const safe = sanitizeAiTaskResult(body.result || {});
+  if (status === 'done' && safe.taskStatus !== 'needs_review') {
+    return send({ ok: false, error: 'successful AI result must contain reviewable text' }, 400);
+  }
+  const out = await rpc('office_ai_task_finish', {
+    p_id: id, p_user_id: ownerId, p_status: status, p_result: safe
+  });
+  if (!out.ok) return send({ ok: false, error: 'AI queue finish failed', detail: out.error }, 502);
+  if (out.data !== true) return send({ ok: false, error: 'task not found, not owned, or not running' }, 404);
+  return send({ ok: true, action: 'queue_ai_finish', id, status });
+}
+
 /* ── legacy outbound message (unchanged API) ─────────────────────────────── */
 
 async function handleLegacyMessage(send: Send, body: any, req: Request) {
@@ -793,6 +903,8 @@ function modelsPayload() {
 Deno.serve(async (req) => {
   const send: Send = (data, status = 200) => json(req, data, status);
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors(req) });
+  const requestPath = new URL(req.url).pathname;
+  if (req.method === 'GET' && requestPath.endsWith('/oauth/meta/callback')) return await handleMetaOAuthCallback(req);
   if (req.method !== 'POST') return send({ error: 'POST required' }, 405);
 
   let body: any;
@@ -818,6 +930,14 @@ Deno.serve(async (req) => {
       const queueSecret = req.headers.get('x-office-queue-secret') || '';
       if (!backend()) return send({ ok: false, error: 'relay backend not configured' }, 503);
       return await handleQueueRun(send, queueSecret);
+    }
+
+    if (action === 'queue_ai_claim' || action === 'queue_ai_finish') {
+      if (!backend()) return send({ ok: false, error: 'relay backend not configured' }, 503);
+      const supplied = req.headers.get('x-office-ai-worker-secret') || '';
+      return action === 'queue_ai_claim'
+        ? await handleQueueAiClaim(send, body, supplied)
+        : await handleQueueAiFinish(send, body, supplied);
     }
 
     if (action === 'message') {
@@ -853,6 +973,13 @@ Deno.serve(async (req) => {
       case 'queue_add': return await handleQueueAdd(send, body, user);
       case 'queue_list': return await handleQueueList(send, user);
       case 'queue_complete': return await handleQueueComplete(send, body, user);
+      case 'queue_ai_add': return await handleAiTaskAdd(send, body, user);
+      case 'queue_ai_list': return await handleAiTaskList(send, user);
+      case 'connector_oauth_start':
+      case 'connector_accounts':
+      case 'connector_telegram_link':
+      case 'connector_send':
+        return await handleConnectorAction(action, body, user, send);
       default: return send({ ok: false, error: 'unknown action' }, 400);
     }
   } catch {

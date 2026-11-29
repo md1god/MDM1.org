@@ -1,15 +1,15 @@
 {
-  "name": "نار وجليد",
-  "bgDark": "#0a0f1e",
-  "bgCard": "#141c33",
-  "pink": "#ff3860",
-  "cyan": "#3ec6ff",
-  "yellow": "#ffb703",
-  "purple": "#5c6bc0",
-  "green": "#00e5a0",
-  "radius": "12px",
-  "font": "'Tajawal', system-ui, sans-serif",
-  "periodIndex": 22,
+  "name": "ليمون وأسود",
+  "bgDark": "#0d0d0d",
+  "bgCard": "#1c1c1c",
+  "pink": "#ff1f6d",
+  "cyan": "#00ffd0",
+  "yellow": "#e8ff00",
+  "purple": "#7c3aed",
+  "green": "#a3ff12",
+  "radius": "4px",
+  "font": "'Cairo', system-ui, sans-serif",
+  "periodIndex": 23,
   "periodDays": 14,
-  "updatedAt": "2026-11-15T10:25:59.209Z"
+  "updatedAt": "2026-11-29T11:33:17.783Z"
 }
