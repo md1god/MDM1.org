@@ -960,6 +960,8 @@
           execResult = '✅ تم تحديث مهارات ' + (target ? target.name : safeAgentId(item.payload.targetAgentId)) + '.';
         } else if (item.actionType === 'publish_marketing') {
           execResult = '✅ تم اعتماد المحتوى التسويقي — أرسله إلى قناة النشر أو تيليجرام.';
+        } else if (item.actionType === 'research_report') {
+          execResult = '✅ تم الاطلاع على التقرير — لا ينفّذ شيئاً تلقائياً؛ القرار والتنفيذ بيدك.';
         } else if (item.actionType === 'project_decision') {
           execResult = '✅ تم اعتماد قرار المشروع وبدء التنفيذ.';
         }

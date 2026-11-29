@@ -162,7 +162,7 @@
         s.seen.push(it.id);
         addApproval({ agentId: 'web-research-team', agentName: 'فريق البحث', title: 'دراسة فرصة جاهزة: ' + it.title,
           details: '👥 المشترون: ' + it.buyers + '\n\n📦 الباقة: ' + it.package + '\n\n💲 التسعير: ' + it.price_note + '\n\n⚠️ المخاطر: ' + it.risks + '\n\n🚀 أول خطوة: ' + it.first_step + '\n\n' + it.url,
-          risk: 'low', actionType: 'publish_marketing', _skipQuality: true });
+          risk: 'low', actionType: 'research_report', _skipQuality: true });
         shiftLog('فريق البحث', 'دراسة فرصة جديدة (أُعدّت في الخلفية): ' + it.title);
       });
       return fetch('../data/site-steward.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (sd) {
@@ -172,7 +172,7 @@
           var lines = it.findings.map(function (f) { return '• ' + f.kind + ' (' + f.count + '): ' + (f.examples || []).slice(0, 2).join('، '); }).join('\n');
           var plan = (it.plan || []).map(function (p, i) { return (i + 1) + '. ' + p.title + ' — ' + p.why + ' (' + p.how + ')'; }).join('\n');
           addApproval({ agentId: 'web-research-team', agentName: 'مدير الموقع', title: 'تقرير مدير الموقع: ' + it.pages_with_issues + ' صفحة تحتاج تحسين من ' + it.pages_checked,
-            details: lines + (plan ? '\n\nخطة الإصلاح:\n' + plan : ''), risk: 'low', actionType: 'publish_marketing', _skipQuality: true });
+            details: lines + (plan ? '\n\nخطة الإصلاح:\n' + plan : ''), risk: 'low', actionType: 'research_report', _skipQuality: true });
           shiftLog('مدير الموقع', 'تقرير فحص جديد: ' + it.pages_with_issues + ' صفحة بها ملاحظات من ' + it.pages_checked);
           fresh.push({ title: 'تقرير مدير الموقع' });
         }

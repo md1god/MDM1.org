@@ -122,3 +122,10 @@ test('header has a single settings entry (gear) and a quick-actions toggle', () 
   assert.match(index, /id="topbarToggle"/);
   assert.match(index, /id="topbarActions"/);
 });
+
+test('cloud studies and site reports are readable reports, not blocked external publishing', () => {
+  const sh = fs.readFileSync('office/standalone-shift.part.js', 'utf8');
+  assert.match(sh, /دراسة فرصة جاهزة[\s\S]{0,700}actionType: 'research_report'/);
+  assert.match(sh, /تقرير مدير الموقع[\s\S]{0,500}actionType: 'research_report'/);
+  assert.match(fs.readFileSync('office/standalone-api.part.js', 'utf8'), /actionType === 'research_report'/);
+});
