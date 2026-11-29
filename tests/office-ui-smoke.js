@@ -68,7 +68,8 @@ async function openOfficeTab(page, mobile) {
     await page.waitForSelector('#mobileMoreGrid [data-mbn-tab="office"]', { timeout: 10000 });
     await page.click('#mobileMoreGrid [data-mbn-tab="office"]');
   } else {
-    await openOfficeTab(page, w <= 900);
+    await page.waitForSelector('.nav-item[data-tab="office"]', { timeout: 10000 });
+    await page.evaluate(() => window.switchTab('office'));
   }
 }
 
@@ -112,8 +113,7 @@ function mockedIndex(html, data, autofillValue) {
     await page.goto(base + '/office/index.html');
     /* The default landing page is the Today command center. Open the visual
        office explicitly before asserting its employee desks. */
-    await page.waitForSelector('.nav-item[data-tab="office"]', { timeout: 10000 });
-    await page.evaluate(() => window.switchTab('office'));
+    await openOfficeTab(page, w <= 900);
     const rendered = await page.waitForSelector('.desk-card', { timeout: 10000 }).then(() => true).catch(() => false);
     if (!rendered) { fail(label + ': office floor did not render' + (errs.length ? ' (' + errs[0] + ')' : '')); await page.close(); continue; }
     await page.waitForTimeout(300);
