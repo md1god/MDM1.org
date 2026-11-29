@@ -16,7 +16,8 @@
 //   OFFICE_PUBLISHABLE_KEY, SUPABASE_ANON_KEY or SUPABASE_PUBLISHABLE_KEYS —
 //     pinned public keys (the dashboard reserves the SUPABASE_ prefix for
 //     custom secrets, so OFFICE_PUBLISHABLE_KEY is the configurable one),
-//   OFFICE_QUEUE_SECRET            — required for scheduled queue runners,\n//   OFFICE_AI_OWNER_USER_ID         — UUID allowed to use the AI worker,
+//   OFFICE_QUEUE_SECRET            — required for scheduled queue runners,
+//   OFFICE_AI_OWNER_USER_ID         — UUID allowed to use the AI worker,
 //   OFFICE_OTP_SALT                — server salt for SHA-256(code + salt),
 //   GROQ_DAILY_LIMIT (default 200), OPENROUTER_DAILY_LIMIT (default 200),
 //   TELEGRAM_BOT_TOKEN, OFFICE_TELEGRAM_CHAT_ID (optional),
