@@ -174,7 +174,7 @@
     var allowed = ag && Array.isArray(ag.allowedTools) ? ag.allowedTools : [];
     if (allowed.indexOf("read_agent_profiles") < 0 && allowed.indexOf("propose_new_hire") < 0) return null;
     var taskText = String(task && task.title || "") + " " + String(task && task.description || "");
-    if (!/الموارد البشرية|ضغط العمل|عبء العمل|توزيع العمل|حالة الموظفين|تقرير الموظفين|احتياج موظفين|توظيف|موظفين|workload|staffing|human resources|hr report|employee report/i.test(taskText)) return null;
+    if (!/ضغط العمل|عبء العمل|توزيع العمل|حالة الموظفين|تقرير الموظفين|تقرير الموارد البشرية|تحليل الموارد البشرية|workload|staffing report|human resources report|hr report|employee report/i.test(taskText)) return null;
     var staff = Array.isArray(roster) ? roster : [];
     var work = Array.isArray(state.tasks) ? state.tasks : [];
     var rows = staff.map(function (person) {
