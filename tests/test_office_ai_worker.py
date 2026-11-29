@@ -9,11 +9,11 @@ class OfficeAiWorkerTests(unittest.TestCase):
             "data": [
                 {"id": "zen-free-a", "type": "chat", "cost": {"input": 0, "output": 0}},
                 {"id": "zen-paid", "type": "chat", "cost": {"input": 0.1, "output": 0.2}},
-                {"id": "zen-free-b", "type": "chat"},
+                {"id": "zen-b-free", "type": "chat"},
                 {"id": "zen-image", "type": "image", "cost": {"input": 0, "output": 0}},
             ]
         }
-        self.assertEqual(worker._select_models("zen", models), ["zen-free-a", "zen-free-b"])
+        self.assertEqual(worker._select_models("zen", models), ["zen-free-a", "zen-b-free"])
 
     def test_groq_selects_only_current_free_plan_chat_models(self):
         models = {"data": [
