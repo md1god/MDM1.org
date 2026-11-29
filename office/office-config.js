@@ -5,9 +5,9 @@
    private key live ONLY in GitHub Actions secrets / the bot runner.
    ========================================================================== */
 window.OFFICE_CONFIG = {
-  officeName: 'Core CEO',
+  officeName: 'MD1\u0075sd Company',
   /* Local brand image copied into office/ (public, no secrets). */
-  brandImage: 'app-logo.webp?v=20261129pwa58',
+  brandImage: 'app-logo.webp?v=20261129pwa64',
 
   /* Private page gate. The passphrase itself is never stored — only its hash. */
   requireUnlock: true,
