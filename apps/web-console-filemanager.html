@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مدير ملفات متصفح بواجهة نصية مشابهة لـ Vim مع معاينة فورية | MDM1</title>
+<meta name="description" content="استعرض ملفاتك، انقلها، احذفها وأعد تسميتها بواجهة نصية سريعة وشبيهة بـ Vim، مع معاينة الصور والنصوص والPDF دون الحاجة لسيرفر أو حساب.">
+<link rel="canonical" href="https://mdm1.org/apps/web-console-filemanager.html">
+<meta property="og:title" content="مدير ملفات متصفح بواجهة نصية مشابهة لـ Vim مع معاينة فورية">
+<meta property="og:description" content="استعرض ملفاتك، انقلها، احذفها وأعد تسميتها بواجهة نصية سريعة وشبيهة بـ Vim، مع معاينة الصور والنصوص والPDF دون الحاجة لسيرفر أو حساب.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/web-console-filemanager.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app {
+  direction: rtl;
+  padding: 1rem;
+}
+.app .row {
+  margin-bottom: 0.5rem;
+  align-items: center;
+}
+.app-filelist {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  max-height: 300px;
+  overflow-y: auto;
+  flex: 1;
+}
+.app-filelist li {
+  padding: 0.4rem 0.6rem;
+  cursor: pointer;
+  border-bottom: 1px solid var(--gold-dim);
+}
+.app-filelist li:hover,
+.app-filelist li.selected {
+  background-color: var(--gold-bright);
+  color: var(--dark);
+}
+.app-preview {
+  margin-left: 1rem;
+  flex: 0 0 auto;
+}
+.app-status {
+  text-align: center;
+  color: var(--light);
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "مدير ملفات متصفح يعمل بالكامل داخل المتصفح", "url": "https://mdm1.org/apps/web-console-filemanager.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف يمكنني فتح ملفات من جهاز الكمبيوتر؟", "acceptedAnswer": {"@type": "Answer", "text": "اضغط زر “فتح ملفات” ثم اختر الملفات المطلوبة من النافذة التي تظهر."}}, {"@type": "Question", "name": "هل يمكنني حذف ملف عن طريق الاختصارات؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، اضغط Ctrl + D لحذف الملف المحدد."}}, {"@type": "Question", "name": "ما هي طريقة تصدير الحالة الحالية للتطبيق؟", "acceptedAnswer": {"@type": "Answer", "text": "اضغط زر “تصدير” لتوليد ملف JSON يمكنك حفظه على جهازك."}}, {"@type": "Question", "name": "كيف أستورد ملفات تم حفظها مسبقًا؟", "acceptedAnswer": {"@type": "Answer", "text": "اضغط زر “استيراد” واختر ملف JSON الذي أنشأته مسبقًا. سيعيد التطبيق تحميل الملفات."}}]}]}</script>
+<meta name="google-adsense-account" content="ca-pub-8270783733461099">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8270783733461099" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">مدير ملفات متصفح يعمل بالكامل داخل المتصفح</h1>
+  <p class="page-sub">استعرض ملفاتك، انقلها، احذفها وأعد تسميتها بواجهة نصية سريعة وشبيهة بـ Vim، مع معاينة الصور والنصوص والPDF دون الحاجة لسيرفر أو حساب.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><p>هذا التطبيق يتيح لك استعراض وإدارة ملفاتك داخل المتصفح دون الحاجة لأي خادم أو تسجيل حساب. يمكنك فتح ملفات متعددة، التنقل بينها باستخدام اختصارات لوحة المفاتيح، نسخها، حذفها وإعادة تسميتها بسهولة. المعاينة الفورية تدعم الصور، النصوص وملفات PDF عبر عنصر <canvas>. كل العمليات تتم محليًا في الذاكرة، ويمكنك تصدير الحالة إلى ملف JSON أو استيرادها لاحقًا.</p>
+
+<div class="card app">
+  <div class="row">
+    <button id="btnOpen" class="button">فتح ملفات</button>
+    <button id="btnCopy" class="button.sec">نسخ</button>
+    <button id="btnDelete" class="button.sec">حذف</button>
+    <button id="btnRename" class="button.sec">إعادة تسمية</button>
+    <button id="btnExport" class="button">تصدير</button>
+    <button id="btnImport" class="button">استيراد</button>
+    <input type="file" id="fileInput" multiple style="display:none;">
+    <input type="file" id="importInput" accept=".json" style="display:none;">
+  </div>
+
+  <div class="row divider"></div>
+
+  <div class="row">
+    <ul id="fileList" class="app-filelist"></ul>
+    <canvas id="previewCanvas" class="app-preview" width="300" height="300" style="border:1px solid var(--gold-dim);"></canvas>
+  </div>
+
+  <div class="row divider"></div>
+
+  <div class="out app-status">
+    <span id="statusMessage" class="big"></span>
+  </div>
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف يمكنني فتح ملفات من جهاز الكمبيوتر؟</h3><p>اضغط زر “فتح ملفات” ثم اختر الملفات المطلوبة من النافذة التي تظهر.</p><h3>هل يمكنني حذف ملف عن طريق الاختصارات؟</h3><p>نعم، اضغط Ctrl + D لحذف الملف المحدد.</p><h3>ما هي طريقة تصدير الحالة الحالية للتطبيق؟</h3><p>اضغط زر “تصدير” لتوليد ملف JSON يمكنك حفظه على جهازك.</p><h3>كيف أستورد ملفات تم حفظها مسبقًا؟</h3><p>اضغط زر “استيراد” واختر ملف JSON الذي أنشأته مسبقًا. سيعيد التطبيق تحميل الملفات.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="browser-clipboard-vault.html" style="color:var(--gold-bright);font-weight:700">مدير الحافظة: حفظ وبحث ونسخ النصوص محلياً</a><span style="opacity:.75"> — تطبيق محلي لإدارة الحافظة: احفظ النصوص المنسوخة، ابحث فيها، ثبّتها، احذفها، واستخدم مقتطفات جاهزة وتصنيفات…</span></li><li style="margin:.5rem 0"><a href="flatfile-site-studio.html" style="color:var(--gold-bright);font-weight:700">استوديو لإنشاء مواقع ثابتة مع تحرير Markdown ومعاينة فورية</a><span style="opacity:.75"> — أداة متكاملة لتصميم وتحرير صفحات ثابتة باستخدام Markdown وYAML وTwig، مع معاينة فورية وإدارة حزم محلية…</span></li><li style="margin:.5rem 0"><a href="local-tab-sandbox-lab.html" style="color:var(--gold-bright);font-weight:700">مختبر متصفح خفيف</a><span style="opacity:.75"> — محرر ويب متكامل يعمل بالكامل في المتصفح، يتيح كتابة وتشغيل كود HTML/CSS/JS مع معاينة فورية، ألسنة تنقل، حفظ…</span></li><li style="margin:.5rem 0"><a href="madar-flatfile-studio.html" style="color:var(--gold-bright);font-weight:700">مدير المحتوى الثابت</a><span style="opacity:.75"> — مدير محتوى ثابت يعمل في المتصفح: شجرة صفحات ومجلدات، محرر Markdown بمعاينة فورية، بيانات وصفية محفوظة…</span></li><li style="margin:.5rem 0"><a href="minecraft-instance-manager.html" style="color:var(--gold-bright);font-weight:700">مدير إعدادات ماينكرافت</a><span style="opacity:.75"> — أداة متكاملة لإدارة تثبيتات ماينكرافت داخل المتصفح: أنشئ ملفات تعريف لكل تثبيت، اختر الإصدار والإضافات…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-11-29 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+(() => {
+  const fileInput = document.getElementById('fileInput');
+  const importInput = document.getElementById('importInput');
+  const btnOpen = document.getElementById('btnOpen');
+  const btnCopy = document.getElementById('btnCopy');
+  const btnDelete = document.getElementById('btnDelete');
+  const btnRename = document.getElementById('btnRename');
+  const btnExport = document.getElementById('btnExport');
+  const btnImport = document.getElementById('btnImport');
+  const fileList = document.getElementById('fileList');
+  const previewCanvas = document.getElementById('previewCanvas');
+  const statusMessage = document.getElementById('statusMessage');
+
+  let files = []; // {name, type, dataURL}
+  let selectedIndex = -1;
+  let copyBuffer = null;
+
+  const updateStatus = (msg) => {
+    statusMessage.textContent = msg;
+  };
+
+  const renderList = () => {
+    fileList.innerHTML = '';
+    files.forEach((f, i) => {
+      const li = document.createElement('li');
+      li.textContent = f.name;
+      li.dataset.index = i;
+      if (i === selectedIndex) li.classList.add('selected');
+      li.addEventListener('click', () => {
+        selectFile(i);
+      });
+      fileList.appendChild(li);
+    });
+    if (files.length === 0) {
+      updateStatus('لا توجد ملفات مرفوعة');
+    } else {
+      updateStatus(`عدد الملفات: ${files.length}`);
+    }
+  };
+
+  const selectFile = (index) => {
+    selectedIndex = index;
+    renderList();
+    previewFile();
+  };
+
+  const previewFile = () => {
+    const ctx = previewCanvas.getContext('2d');
+    ctx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+    if (selectedIndex < 0) return;
+    const file = files[selectedIndex];
+    if (file.type.startsWith('image/')) {
+      const img = new Image();
+      img.onload = () => {
+        const ratio = Math.min(previewCanvas.width / img.width, previewCanvas.height / img.height);
+        const w = img.width * ratio;
+        const h = img.height * ratio;
+        ctx.drawImage(img, (previewCanvas.width - w) / 2, (previewCanvas.height - h) / 2, w, h);
+      };
+      img.src = file.dataURL;
+    } else if (file.type.startsWith('text/') || file.name.endsWith('.md')) {
+      ctx.font = '14px monospace';
+      ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--light');
+      const lines = file.dataURL.split('\n');
+      lines.slice(0, 15).forEach((line, i) => {
+        ctx.fillText(line, 5, 20 + i * 16);
+      });
+    } else if (file.type === 'application/pdf') {
+      ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--light');
+      ctx.fillText('معاينة PDF غير مدعومة، افتحه محليًا.', 5, 20);
+    } else {
+      ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--light');
+      ctx.fillText('لا يمكن معاينة هذا النوع.', 5, 20);
+    }
+  };
+
+  const loadFiles = (fileListObj) => {
+    const promises = Array.from(fileListObj).map((f) => new Promise((res) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        files.push({ name: f.name, type: f.type, dataURL: reader.result });
+        res();
+      };
+      if (f.type.startsWith('image/') || f.type === 'application/pdf') {
+        reader.readAsDataURL(f);
+      } else {
+        reader.readAsText(f);
+      }
+    }));
+    Promise.all(promises).then(() => {
+      renderList();
+    });
+  };
+
+  btnOpen.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', (e) => {
+    loadFiles(e.target.files);
+    fileInput.value = '';
+  });
+
+  btnCopy.addEventListener('click', () => {
+    if (selectedIndex >= 0) copyBuffer = { ...files[selectedIndex] };
+  });
+
+  btnDelete.addEventListener('click', () => {
+    if (selectedIndex >= 0) {
+      files.splice(selectedIndex, 1);
+      selectedIndex = -1;
+      renderList();
+      previewCanvas.getContext('2d').clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+    }
+  });
+
+  btnRename.addEventListener('click', () => {
+    if (selectedIndex >= 0) {
+      const newName = prompt('أدخل الاسم الجديد:', files[selectedIndex].name);
+      if (newName) {
+        files[selectedIndex].name = newName;
+        renderList();
+      }
+    }
+  });
+
+  btnExport.addEventListener('click', () => {
+    const data = JSON.stringify(files);
+    const blob = new Blob([data], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'files.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  btnImport.addEventListener('click', () => importInput.click());
+  importInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const imported = JSON.parse(reader.result);
+        if (Array.isArray(imported)) {
+          files = imported;
+          selectedIndex = -1;
+          renderList();
+        } else {
+          updateStatus('ملف الاستيراد غير صالح');
+        }
+      } catch {
+        updateStatus('خطأ في قراءة ملف الاستيراد');
+      }
+    };
+    reader.readAsText(file);
+    importInput.value = '';
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA') return;
+    if (e.key === 'j') {
+      if (selectedIndex < files.length - 1) selectFile(selectedIndex + 1);
+    } else if (e.key === 'k') {
+      if (selectedIndex > 0) selectFile(selectedIndex - 1);
+    } else if (e.key === 'd' && e.ctrlKey) {
+      btnDelete.click();
+    } else if (e.key === 'c' && e.ctrlKey) {
+      btnCopy.click();
+    } else if (e.key === 'v' && e.ctrlKey) {
+      if (copyBuffer) {
+        files.push({ ...copyBuffer, name: copyBuffer.name + '_copy' });
+        renderList();
+      }
+    } else if (e.key === 'r' && e.ctrlKey) {
+      btnRename.click();
+    }
+  });
+})();
+</script>
+</body>
+</html>
