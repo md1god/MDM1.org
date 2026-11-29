@@ -62,12 +62,17 @@ function fixture() {
 }
 
 const STRIP = /<script src="(?:https:\/\/mdm1\.org\/js\/lang\.js|office-config\.js|office-auth\.js|pwa\.js|standalone\.js)[^"]*"><\/script>/g;
-function mockedIndex(html, data) {
+function mockedIndex(html, data, autofillValue) {
+  /* Optionally emulate Chrome restoring an old form value after boot: the
+     input event has no user focus, exactly like the reported bug. */
+  const autofill = autofillValue
+    ? 'setTimeout(function(){var i=document.getElementById("staffSearchInput");if(i){i.value=' + JSON.stringify(String(autofillValue)) + ';i.dispatchEvent(new Event("input",{bubbles:true}));}},150);'
+    : '';
   const stub = '<script>(function(){var D=' + JSON.stringify(data).replace(/</g, '\\u003c') + ';' +
     'window.fetch=function(u){var s=String(u);var body=s.indexOf("/api/bootstrap")>=0?D:{};' +
     'return Promise.resolve({ok:true,status:200,json:function(){return Promise.resolve(body)},text:function(){return Promise.resolve("")}})};' +
     'window.MDM1OfficeReady=Promise.resolve();window.MDM1Office={ready:Promise.resolve(),showToast:function(){},openConnectionPanel:function(){}};' +
-    'window.__csp=[];document.addEventListener("securitypolicyviolation",function(e){window.__csp.push(e.violatedDirective+" "+e.blockedURI)});})();</script>';
+    'window.__csp=[];document.addEventListener("securitypolicyviolation",function(e){window.__csp.push(e.violatedDirective+" "+e.blockedURI)});' + autofill + '})();</script>';
   return html.replace(STRIP, '').replace('<body>', '<body>' + stub);
 }
 
@@ -97,6 +102,15 @@ function mockedIndex(html, data) {
     if (!rendered) { fail(label + ': office floor did not render' + (errs.length ? ' (' + errs[0] + ')' : '')); await page.close(); continue; }
     await page.waitForTimeout(300);
     ok('office floor rendered');
+
+    // Every department room must show real employees on a clean load
+    const initialRooms = await page.evaluate(() => Array.from(document.querySelectorAll('.office-room')).map((r) => ({
+      title: r.querySelector('.room-title')?.textContent || '',
+      desks: r.querySelectorAll('.desk-card').length,
+      empty: /لا يوجد موظفون/.test(r.textContent)
+    })));
+    if (initialRooms.length !== 5 || initialRooms.some((r) => r.desks < 1 || r.empty)) fail(label + ': five rooms did not show employees (' + JSON.stringify(initialRooms) + ')');
+    else ok('five department rooms show employees');
 
     // XSS payloads must stay inert text
     const xss = await page.evaluate(() => ({ pwn: window.__pwn || 0, injected: !!document.querySelector('.office-rooms img[src="x"], .office-rooms b[onmouseover], .office-rooms script, #tasksGrid img[src="x"]') }));
@@ -162,7 +176,7 @@ function mockedIndex(html, data) {
     // Customisation: Adjust/Reset settings, assistant-applied settings, custom section + task button, work sections
     const cz = await page.evaluate(async () => {
       const out = {}; const CS = window.CoreSettings; const q = (s) => document.querySelector(s);
-      out.buttons = !!q('#coreGearBtn') && !!q('#topbarToggle');
+      out.buttons = !!q('#coreAdjustBtn') && !!q('#coreResetBtn');
       out.revenue = !!q('#quickRevenueBtn') && /ماكينة الإيرادات/.test(q('#quickRevenueBtn').textContent || '');
       out.topOrder = [...document.querySelectorAll('.topbar-primary > button')].map((b) => b.id).slice(0, 2).join(',');
       const r = CS.interpret('أنا مسوق، اخفي التصويت والهيكل، وأريد ثيم فاتح وخط أكبر ومضغوط');
@@ -217,6 +231,54 @@ function mockedIndex(html, data) {
     const csp = await page.evaluate(() => window.__csp || []);
     if (csp.length) fail(label + ': CSP violations: ' + csp.join('; ')); else ok('no CSP violations');
     if (errs.length) fail(label + ': JS errors: ' + errs.slice(0, 3).join(' | '));
+    await page.close();
+  }
+
+  // Regression: a browser-restored/autofilled search value must never empty
+  // the five rooms, while genuine searches must still filter honestly.
+  console.log('staff search autofill regression');
+  {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    const errs = [];
+    page.on('pageerror', (e) => errs.push(e.message));
+    await page.route('**/office/index.html*', (route) => route.fulfill({ contentType: 'text/html; charset=utf-8', body: mockedIndex(html, data, 'MD1office') }));
+    await page.goto(base + '/office/index.html');
+    await page.waitForSelector('.desk-card', { timeout: 10000 });
+    await page.waitForTimeout(400); // let the simulated post-boot autofill land
+    const restored = await page.evaluate(() => ({
+      value: document.getElementById('staffSearchInput').value,
+      query: typeof staffQuery !== 'undefined' ? staffQuery : null,
+      rooms: Array.from(document.querySelectorAll('.office-room')).map((r) => ({
+        title: r.querySelector('.room-title')?.textContent || '',
+        desks: r.querySelectorAll('.desk-card').length,
+        empty: /لا يوجد موظفون/.test(r.textContent)
+      }))
+    }));
+    if (restored.value !== '' || restored.query !== '') fail('autofilled staff search was not cleared (' + JSON.stringify(restored) + ')');
+    else ok('autofilled staff search is ignored');
+    if (restored.rooms.length !== 5 || restored.rooms.some((r) => r.desks < 1 || r.empty)) fail('five rooms did not show employees after autofill (' + JSON.stringify(restored.rooms) + ')');
+    else ok('all five rooms show employees after autofill');
+
+    await page.fill('#staffSearchInput', 'zzzz-no-such-agent');
+    await page.waitForTimeout(120);
+    const none = await page.evaluate(() => ({
+      desks: document.querySelectorAll('.desk-card').length,
+      emptyRooms: Array.from(document.querySelectorAll('.office-room')).filter((r) => /لا يوجد موظفون/.test(r.textContent)).length
+    }));
+    if (none.desks !== 0 || none.emptyRooms !== 5) fail('no-match message is not limited to real zero-result rooms (' + JSON.stringify(none) + ')');
+    else ok('no-match message appears only for a real zero-result query');
+
+    await page.fill('#staffSearchInput', 'المحاسبة');
+    await page.waitForTimeout(120);
+    const valid = await page.evaluate(() => ({
+      desks: document.querySelectorAll('.desk-card').length,
+      ids: Array.from(document.querySelectorAll('.desk-card')).map((d) => d.dataset.agentId),
+      emptyRooms: Array.from(document.querySelectorAll('.office-room')).filter((r) => /لا يوجد موظفون/.test(r.textContent)).length
+    }));
+    if (!valid.ids.includes('accountant') || valid.emptyRooms !== 4) fail('valid staff search did not show the matching employee (' + JSON.stringify(valid) + ')');
+    else ok('valid staff search shows the matching employee and no-match only in empty rooms');
+
+    if (errs.length) fail('autofill regression JS errors: ' + errs.slice(0, 3).join(' | '));
     await page.close();
   }
 
