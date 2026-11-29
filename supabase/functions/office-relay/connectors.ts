@@ -86,8 +86,13 @@ export async function handleMetaOAuthCallback(req: Request): Promise<Response> {
   tokenUrl.searchParams.set("redirect_uri",redirect); tokenUrl.searchParams.set("code",code);
   const tokenRes=await fetch(tokenUrl); const tokenBody=await tokenRes.json().catch(()=>({}));
   if (!tokenRes.ok || !tokenBody.access_token) return fail("Meta token exchange failed");
+  const longUrl=new URL("https://graph.facebook.com/"+graphVersion()+"/oauth/access_token");
+  longUrl.searchParams.set("grant_type","fb_exchange_token"); longUrl.searchParams.set("client_id",appId);
+  longUrl.searchParams.set("client_secret",appSecret); longUrl.searchParams.set("fb_exchange_token",String(tokenBody.access_token));
+  const longRes=await fetch(longUrl); const longBody=await longRes.json().catch(()=>({}));
+  if (!longRes.ok || !longBody.access_token) return fail("Meta long-lived token exchange failed");
   try {
-    const saved=await storeMetaAccounts({id:String(userId),email:""},String(tokenBody.access_token));
+    const saved=await storeMetaAccounts({id:String(userId),email:""},String(longBody.access_token));
     const target=env("OFFICE_APP_URL")||"https://mdm1.org/office/";
     return Response.redirect(target+"?connector=meta&connected="+encodeURIComponent(String(saved.length)),303);
   } catch (e) { return fail((e as Error).message||"account import failed"); }
@@ -144,6 +149,13 @@ export async function handleConnectorAction(action: string, body: any, user: Con
     const accounts=await found.json().catch(()=>[]);
     if (!found.ok||!Array.isArray(accounts)||!accounts[0]) return send({ok:false,error:"connected account not found for this user"},404);
     const account=accounts[0];
+    const intentId=String(body.intentId||"").slice(0,100);
+    if (!intentId) return send({ok:false,error:"intentId is required for one-time publish protection"},400);
+    const contentHash=await sha256(provider+"\\n"+accountId+"\\n"+text+"\\n"+String(body.imageUrl||""));
+    const audit=await db("/office_connector_publications","POST",{
+      user_id:user.id,intent_id:intentId,provider,account_id:accountId,content_hash:contentHash,status:"pending"
+    },"return=representation");
+    if (!audit.ok) return send({ok:false,error:audit.status===409?"this approved intent was already submitted":"could not reserve one-time publication",status:audit.status},audit.status===409?409:502);
     let result:any={};
     if (provider==="telegram") {
       const bot=env("TELEGRAM_BOT_TOKEN");
@@ -171,7 +183,11 @@ export async function handleConnectorAction(action: string, body: any, user: Con
         result={mediaId:publishData.id};
       }
     }
-    return send({ok:true,published:true,provider,accountId,providerResult:result,completedAt:new Date().toISOString()});
+    const completedAt=new Date().toISOString();
+    await db("/office_connector_publications?user_id=eq."+encodeURIComponent(user.id)+"&intent_id=eq."+encodeURIComponent(intentId),"PATCH",{
+      status:"published",provider_result:result,completed_at:completedAt
+    });
+    return send({ok:true,published:true,provider,accountId,providerResult:result,completedAt});
   }
   return send({ok:false,error:"unknown connector action"},400);
 }
