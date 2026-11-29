@@ -198,7 +198,10 @@ function mockedIndex(html, data, autofillValue) {
     });
     const csOk = Object.keys(cz).filter((k) => cz[k] !== true && k !== 'topOrder');
     if (csOk.length || cz.topOrder !== 'quickRevenueBtn,openTaskModalBtn') fail(label + ': customisation checks failed: ' + JSON.stringify(cz)); else ok('settings: assistant applies, themes, pin/hide, reset, revenue button');
-    await page.reload(); await page.waitForSelector('.desk-card', { timeout: 10000 }); await page.waitForTimeout(300);
+    await page.reload();
+    await page.waitForSelector('.nav-item[data-tab="office"]', { timeout: 10000 });
+    await page.evaluate(() => window.switchTab('office'));
+    await page.waitForSelector('.desk-card', { timeout: 10000 }); await page.waitForTimeout(300);
     const cz2 = await page.evaluate(() => {
       const out = {}; const q = (s) => document.querySelector(s);
       const nav = q('.nav-item[data-tab="cs-abc1"]'); out.section = !!nav && !!document.getElementById('tab-cs-abc1') && !q('#tab-cs-abc1 b') && nav.textContent.indexOf('<b>') >= 0;
