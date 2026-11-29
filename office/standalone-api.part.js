@@ -142,6 +142,12 @@
         var t = row && findTask(row.task_ref);
         if (!t || ['queued', 'working'].indexOf(t.status) === -1) return;
         var result = row.result || {};
+        if (row.status === 'running' && t.status === 'queued') {
+          t.status = 'working';
+          t.startedAt = row.updated_at || nowIso();
+          t.executionMode = 'cloud';
+          saveState();
+        }
         if (row.status === 'done' && result.taskStatus === 'needs_review' && String(result.text || '').trim()) {
           completeTask(t.id, 'needs_review', result.text, {
             source: 'github-actions', queueId: row.id, provider: result.provider || null,
