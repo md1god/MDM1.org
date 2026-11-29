@@ -115,8 +115,13 @@ def _select_models(provider: str, payload: Any, limit: int = 2) -> list[str]:
         }
         selected = [m for m in models if str(m.get("id", "")) in free_plan_ids]
     elif provider == "openrouter":
+        def text_output(model: dict[str, Any]) -> bool:
+            architecture = model.get("architecture") or {}
+            modalities = architecture.get("output_modalities")
+            return not modalities or modalities == ["text"]
         selected = [m for m in models
                     if _catalogue_is_free(m, "openrouter")
+                    and text_output(m)
                     and not re.search(r"guard|embed|moderation|batch", str(m.get("id", "")), re.I)]
         selected.sort(key=lambda model: int(model.get("context_length") or 0), reverse=True)
     return [str(model["id"]) for model in selected[:max(1, limit)]]
