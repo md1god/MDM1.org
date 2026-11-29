@@ -52,7 +52,7 @@
           <button type="button" class="quick-btn quick-whatsapp" id="quickWhatsappBtn">🟢 واتساب</button>
           <button type="button" class="quick-btn quick-telegram" id="quickTelegramBtn">✈️ تليجرام</button>
           <button type="button" class="quick-btn quick-assistant" id="smartAssistantBtn">🧠 المساعد الذكي</button>
-          <button type="button" class="quick-btn quick-health" id="quickHealthBtn">🩺 فحص الصحة</button>
+          <button type="button" class="quick-btn quick-health" id="quickHealthBtn">🛡️ مراقب المكتب</button>
           <button type="button" class="quick-btn quick-install install-app-btn" id="installAppBtn">⬇️ تحميل التطبيق</button>
         </div>
         <button class="btn btn-danger" id="killSwitchTopBtn" onclick="triggerKillSwitchQuick()">🚨 زر الطوارئ</button>
@@ -423,7 +423,7 @@
 
   <div id="decisionModal" class="modal hidden"><div class="modal-card"><h3>🔍 أعد شرح هذا القرار</h3><div id="decisionExplain" style="font-size:12px;white-space:pre-wrap;line-height:1.8;max-height:50vh;overflow:auto;color:var(--text);"></div><div class="modal-actions"><button type="button" class="btn btn-secondary" onclick="document.getElementById('decisionModal').classList.add('hidden')">إغلاق</button></div></div></div>
 
-  <div id="healthModal" class="modal hidden"><div class="modal-card"><h3>🩺 فحص صحة المكتب</h3><p id="healthResult" style="font-size:12px;white-space:pre-wrap;line-height:1.8;color:var(--muted);">جارٍ الفحص...</p><div id="selfTestResult" style="font-size:12px;white-space:pre-wrap;line-height:1.7;max-height:38vh;overflow:auto;display:none;"></div><div id="redteamResult" style="font-size:12px;white-space:pre-wrap;line-height:1.7;max-height:20vh;overflow:auto;display:none;margin-top:8px;"></div><div class="modal-actions"><button type="button" class="btn btn-primary" id="runSelftestBtn">🧪 اختبارات ذهبية</button><button type="button" class="btn btn-secondary" id="runRedteamBtn">🛡️ تدريب الفريق الأحمر</button><button type="button" class="btn btn-secondary" id="closeHealthModalBtn">إغلاق</button></div></div></div>
+  <div id="healthModal" class="modal hidden"><div class="modal-card"><h3>🛡️ مراقب المكتب الذكي</h3><p id="monitorStatus" style="font-size:12px;color:var(--muted);">المراقب يعمل تلقائيًا عند فتح المكتب، ثم كل 5 دقائق أثناء الاستخدام.</p><div id="officeMonitorResult" style="font-size:12px;line-height:1.8;max-height:48vh;overflow:auto;">بانتظار أول فحص...</div><div id="healthResult" style="display:none;"></div><div id="selfTestResult" style="font-size:12px;white-space:pre-wrap;line-height:1.7;max-height:38vh;overflow:auto;display:none;"></div><div id="redteamResult" style="font-size:12px;white-space:pre-wrap;line-height:1.7;max-height:20vh;overflow:auto;display:none;margin-top:8px;"></div><div class="modal-actions"><button type="button" class="btn btn-primary" id="runMonitorBtn">🔄 افحص الآن</button><button type="button" class="btn btn-secondary" id="runSelftestBtn">🧪 اختبارات ذهبية</button><button type="button" class="btn btn-secondary" id="runRedteamBtn">🛡️ تدريب الفريق الأحمر</button><button type="button" class="btn btn-secondary" id="closeHealthModalBtn">إغلاق</button></div></div></div>
 
   <!-- Mobile-only bottom navigation: five real destinations, no duplicate menu. -->
   <nav id="mobileBottomNav" class="mobile-bottom-nav" aria-label="تنقل سريع">
