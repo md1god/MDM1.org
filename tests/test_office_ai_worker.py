@@ -17,10 +17,16 @@ class OfficeAiWorkerTests(unittest.TestCase):
 
     def test_groq_excludes_non_chat_modalities(self):
         models = {"data": [
-            {"id": "llama-chat"}, {"id": "whisper-large"}, {"id": "tts-model"},
-            {"id": "playai-tts"}, {"id": "guard-model"}, {"id": "embed-small"},
+            {"id": "openai/gpt-oss-120b"},
+            {"id": "openai/gpt-oss-20b"},
+            {"id": "qwen/qwen3.8-27b"},
+            {"id": "llama-3.3-70b-versatile"},
+            {"id": "openai/gpt-oss-safeguard-20b"},
+            {"id": "whisper-large-v3"},
         ]}
-        self.assertEqual(worker._select_models("groq", models), ["llama-chat"])
+        self.assertEqual(worker._select_models("groq", models), [
+            "openai/gpt-oss-120b", "openai/gpt-oss-20b"
+        ])
 
     def test_openrouter_requires_zero_price_and_text_output(self):
         models = {"data": [
