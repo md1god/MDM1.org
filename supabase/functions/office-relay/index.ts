@@ -63,7 +63,7 @@ function cors(req: Request) {
   return {
     'Access-Control-Allow-Origin': allowed ? origin : 'https://mdm1.org',
     'Access-Control-Allow-Headers':
-      'authorization, apikey, x-client-info, content-type, x-office-queue-secret',
+      'authorization, apikey, x-client-info, content-type, x-office-queue-secret, x-office-ai-worker-secret',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     Vary: 'Origin'
   };
@@ -931,7 +931,7 @@ Deno.serve(async (req) => {
 
     if (action === 'queue_ai_claim' || action === 'queue_ai_finish') {
       if (!backend()) return send({ ok: false, error: 'relay backend not configured' }, 503);
-      const supplied = req.headers.get('x-office-queue-secret') || '';
+      const supplied = req.headers.get('x-office-ai-worker-secret') || '';
       return action === 'queue_ai_claim'
         ? await handleQueueAiClaim(send, body, supplied)
         : await handleQueueAiFinish(send, body, supplied);
