@@ -90,7 +90,8 @@
           live: String(search.engine || '') !== 'knowledge' && String(search.engine || '') !== 'unavailable' && results.length > 0,
           note: String(search.note || ''),
           sources: results.map(function (x) {
-            return { title: String(x.title || ''), url: String(x.url || ''), snippet: String(x.snippet || '').slice(0, 240) };
+            var url = String(x.url || '');
+            return { title: String(x.title || ''), url: /^https?:\/\//i.test(url) ? url : '', snippet: String(x.snippet || '').slice(0, 240) };
           })
         };
         prompt += '\n\n=== نتائج أداة البحث الفعلية ===\n';
