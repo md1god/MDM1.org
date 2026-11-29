@@ -283,7 +283,7 @@
     add('لا توجد مهام عالقة لأكثر من 30 دقيقة', staleWorking === 0, staleWorking ? staleWorking + ' مهمة تحتاج مراجعة' : 'لا توجد مهام عمل قديمة', 'warning');
     add('كل مهمة منجزة لها نتيجة مسجلة', doneWithoutEvidence === 0, doneWithoutEvidence ? doneWithoutEvidence + ' مهمة done بلا نتيجة' : 'كل المهام المنجزة تحمل نتيجة');
     var approvals = Array.isArray(state.approvals) ? state.approvals : [];
-    var badApprovals = approvals.filter(function (a) { return !a || !a.id || ['pending', 'approved', 'rejected', 'executed', 'expired', 'cancelled'].indexOf(a.status) === -1; }).length;
+    var badApprovals = approvals.filter(function (a) { return !a || !a.id || ['pending', 'approved', 'rejected', 'executed', 'expired', 'cancelled', 'frozen'].indexOf(a.status) === -1; }).length;
     add('سلامة سجلات الموافقات', badApprovals === 0, badApprovals ? badApprovals + ' سجل موافقة غير سليم' : 'سجلات الموافقات سليمة');
     return runSelfTests().then(function (self) {
       add('الاختبارات الداخلية', self.ok, self.passed + '/' + self.total + ' ناجحة' + (self.failed ? '، ' + self.failed + ' فاشلة' : ''));
