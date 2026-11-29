@@ -201,6 +201,27 @@ create table if not exists public.office_identities (
 comment on table public.office_identities is
   'Normalized E.164 channel targets linked to a verified Google user.';
 
+-- Dedicated AI task queue; only the authenticated owner can read/insert their rows.
+create table if not exists public.office_ai_task_queue (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  task_ref text not null,
+  agent_id text not null,
+  title text not null,
+  description text not null default '',
+  status text not null default 'pending' check (status in ('pending', 'running', 'done', 'failed')),
+  run_after timestamptz not null default now(),
+  attempts int not null default 0,
+  result jsonb,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (user_id, task_ref)
+);
+create index if not exists office_ai_task_due_idx
+  on public.office_ai_task_queue (status, run_after) where status = 'pending';
+create index if not exists office_ai_task_owner_idx
+  on public.office_ai_task_queue (user_id, created_at desc);
+
 -- Deterministic, no-model task queue run by the scheduled Actions workflow.
 -- ar: قائمة مهام بلا نماذج ذكاء اصطناعي؛ ينفّذها الـ Actions كل 5 دقائق.
 create table if not exists public.office_task_queue (
@@ -229,6 +250,9 @@ alter table public.office_quota_daily enable row level security;
 alter table public.office_otp_codes enable row level security;
 alter table public.office_identities enable row level security;
 alter table public.office_task_queue enable row level security;
+alter table public.office_ai_task_queue enable row level security;
+revoke all on public.office_ai_task_queue from anon, authenticated;
+grant all on public.office_ai_task_queue to service_role;
 
 -- office_otp_codes intentionally has NO policies (not even for authenticated).
 -- ar: لا توجد أي سياسة عامة لرموز OTP — الـ service_role فقط.
@@ -261,6 +285,8 @@ drop policy if exists "office_identity_update_own" on public.office_identities;
 create policy "office_identity_update_own" on public.office_identities
   for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
+drop policy if exists office_ai_task_select_own on public.office_ai_task_queue;
+drop policy if exists office_ai_task_insert_own on public.office_ai_task_queue;
 drop policy if exists "office_task_select_own" on public.office_task_queue;
 create policy "office_task_select_own" on public.office_task_queue
   for select to authenticated using (auth.uid() = user_id);
@@ -537,8 +563,9 @@ begin
   with picked as (
     select q.id
       from public.office_task_queue q
-     where (q.status = 'pending' and q.run_after <= now())
-        or (q.status = 'running' and q.updated_at < now() - interval '15 minutes')
+     where q.kind <> 'ai_task'
+       and ((q.status = 'pending' and q.run_after <= now())
+        or (q.status = 'running' and q.updated_at < now() - interval '15 minutes'))
      order by q.run_after, q.created_at
      limit greatest(1, least(coalesce(p_limit, 25), 100))
        for update skip locked
@@ -581,6 +608,53 @@ begin
 end;
 $$;
 
+-- Owner-scoped AI task RPCs. The deterministic queue above never claims these rows.
+create or replace function public.office_ai_task_claim(p_user_id uuid, p_limit int default 5)
+returns table (
+  id uuid, user_id uuid, task_ref text, agent_id text,
+  title text, description text, attempts int
+)
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if p_user_id is null then raise exception 'owner user id required'; end if;
+  return query
+  with picked as (
+    select q.id from public.office_ai_task_queue q
+     where q.user_id = p_user_id
+       and ((q.status = 'pending' and q.run_after <= now())
+         or (q.status = 'running' and q.updated_at < now() - interval '15 minutes'))
+     order by q.run_after, q.created_at
+     limit greatest(1, least(coalesce(p_limit, 5), 10))
+       for update skip locked
+  )
+  update public.office_ai_task_queue q
+     set status = 'running', attempts = q.attempts + 1, updated_at = now()
+    from picked where q.id = picked.id
+  returning q.id, q.user_id, q.task_ref, q.agent_id, q.title, q.description, q.attempts;
+end;
+$$;
+
+create or replace function public.office_ai_task_finish(
+  p_id uuid, p_user_id uuid, p_status text, p_result jsonb
+) returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare v_done boolean := false;
+begin
+  if p_status not in ('done', 'failed', 'pending') then raise exception 'invalid AI queue status'; end if;
+  update public.office_ai_task_queue q
+     set status = p_status, result = coalesce(p_result, '{}'::jsonb), updated_at = now()
+   where q.id = p_id and q.user_id = p_user_id and q.status = 'running'
+   returning true into v_done;
+  return coalesce(v_done, false);
+end;
+$$;
+
 -- These RPCs are service_role-only. Browser code must never execute them.
 -- ar: هذه الدوال للـ service_role فقط؛ لا يمكن للمتصفح استدعاءها.
 revoke all on function public.office_sync_write(text, text, bigint) from public, anon, authenticated;
@@ -591,6 +665,8 @@ revoke all on function public.office_quota_release(uuid, text, numeric) from pub
 revoke all on function public.office_otp_consume(text, text, text, text, int) from public, anon, authenticated;
 revoke all on function public.office_task_claim(int) from public, anon, authenticated;
 revoke all on function public.office_task_finish(uuid, uuid, text, jsonb) from public, anon, authenticated;
+revoke all on function public.office_ai_task_claim(uuid, int) from public, anon, authenticated;
+revoke all on function public.office_ai_task_finish(uuid, uuid, text, jsonb) from public, anon, authenticated;
 
 grant execute on function public.office_sync_write(text, text, bigint) to service_role;
 grant execute on function public.office_trim() to service_role;
@@ -600,3 +676,5 @@ grant execute on function public.office_quota_release(uuid, text, numeric) to se
 grant execute on function public.office_otp_consume(text, text, text, text, int) to service_role;
 grant execute on function public.office_task_claim(int) to service_role;
 grant execute on function public.office_task_finish(uuid, uuid, text, jsonb) to service_role;
+grant execute on function public.office_ai_task_claim(uuid, int) to service_role;
+grant execute on function public.office_ai_task_finish(uuid, uuid, text, jsonb) to service_role;
