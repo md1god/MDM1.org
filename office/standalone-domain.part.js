@@ -1201,6 +1201,7 @@
     var ledger = findLedgerEntry(s.ledgerId);
     var queuedCount = 0, approvalCount = 0, blockedCount = 0;
     var blockedList = [];
+    var queuedTasks = [];
     (s.plan || []).forEach(function (p) {
       var itemIds = Array.isArray(p.ledgerItemIds) ? p.ledgerItemIds.slice() : [];
       var actionText = String(p.taskTitle || '') + ' ' + String(p.details || '') + ' ' + String(p.reason || '');
@@ -1253,6 +1254,7 @@
         intentId: s.intent ? s.intent.id : null, policy: policyCheck
       };
       state.tasks.unshift(task);
+      queuedTasks.push(task);
       state.liveBubbles[p.agentId] = 'خطة المساعد: ' + String(p.taskTitle).slice(0, 34);
       recomputeStatus(p.agentId);
       awardPoints(p.agentId, 8, 'إدراج مهمة منخفضة/متوسطة المخاطر من المساعد الذكي');
@@ -1280,7 +1282,16 @@
     assistantSession = s;
     logAudit('assistant_plan_queued', 'ceo', 'Queued ' + queuedCount + ' assistant task(s); approval required for ' + approvalCount, { sessionId: s.id });
     saveState();
-    if (queuedCount && typeof startTaskRunner === 'function') startTaskRunner();
+    /* Assistant-created work must use the same durable queue as manually assigned
+       tasks. enqueueCloudAITask falls back to the local runner when cloud sync is
+       unavailable, so this preserves offline/local execution without bypassing
+       the configured owner-scoped worker. */
+    if (queuedTasks.length && typeof enqueueCloudAITask === 'function') {
+      Promise.all(queuedTasks.map(function (task) { return enqueueCloudAITask(task); }))
+        .catch(function (e) { console.warn('Assistant task queue routing failed:', e && e.message || e); });
+    } else if (queuedCount && typeof startTaskRunner === 'function') {
+      startTaskRunner();
+    }
     return Promise.resolve(clone(s));
   }
 

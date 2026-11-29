@@ -4,6 +4,8 @@ const assert = require('node:assert/strict');
 
 const migration = fs.readFileSync('supabase/migrations/008_office_ai_task_worker.sql', 'utf8');
 const relay = fs.readFileSync('supabase/functions/office-relay/index.ts', 'utf8');
+const assistant = fs.readFileSync('office/standalone-domain.part.js', 'utf8');
+const api = fs.readFileSync('office/standalone-api.part.js', 'utf8');
 
 test('AI queue is a separate RLS-protected table with no direct client access', () => {
   assert.match(migration, /create table if not exists public\.office_ai_task_queue/i);
@@ -51,4 +53,30 @@ test('AI worker endpoints require their own secret and the configured owner UUID
 
 test('Supabase relay never reads provider API keys', () => {
   assert.doesNotMatch(relay, /env\(['"](?:OPENCODE_API_KEY|GROQ_API_KEY|OPENROUTER_API_KEY)['"]\)/);
+});
+
+
+test('assistant-created tasks use the durable cloud queue and retain local fallback', () => {
+  const start = assistant.indexOf('function executeAssistant(');
+  const end = assistant.indexOf('/* ── snapshots', start);
+  assert.ok(start >= 0 && end > start, 'assistant executor exists');
+  const fn = assistant.slice(start, end);
+  assert.match(fn, /var queuedTasks = \[\]/);
+  assert.match(fn, /queuedTasks\.push\(task\)/);
+  assert.match(fn, /queuedTasks\.map\(function \(task\) \{ return enqueueCloudAITask\(task\); \}\)/);
+  assert.match(api, /function enqueueCloudAITask\(task\)/);
+  const queue = api.slice(api.indexOf('function enqueueCloudAITask(task)'), api.indexOf('/* ── golden self-tests', api.indexOf('function enqueueCloudAITask(task)')));
+  assert.match(queue, /queueAiAdd\(/);
+  assert.match(queue, /task\.executionMode = 'local'/);
+  assert.match(queue, /startTaskRunner\(\)/);
+});
+
+test('the shipped company roster contains agents assigned to every non-legal office room', () => {
+  const data = JSON.parse(fs.readFileSync('office/data.json', 'utf8'));
+  const app = fs.readFileSync('office/app.js', 'utf8');
+  assert.ok(Array.isArray(data.agents) && data.agents.length >= 8, 'company roster must not be empty');
+  for (const zone of ['executive', 'hr-training', 'finance-security', 'marketing', 'research-lab', 'engineering-audit']) {
+    assert.ok(data.agents.some((agent) => agent.zone === zone), 'missing configured agent zone: ' + zone);
+  }
+  assert.match(app, /D\.agents\.filter\(a=>room\.zones\.includes\(a\.zone\)&&hit\(a\)\)/);
 });
