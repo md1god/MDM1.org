@@ -411,6 +411,114 @@
       });
   }
 
+  /* Generate a CRM-grounded marketing follow-up and place it in the existing approval queue. */
+  function executeCustomerMarketingTask(task, ag, runtime) {
+    runtime = runtime || {};
+    var allowed = ag && Array.isArray(ag.allowedTools) ? ag.allowedTools : [];
+    if (allowed.indexOf("draft_ad_copy") < 0) return null;
+    var taskText = String(task && task.title || "") + " " + String(task && task.description || "");
+    if (!/متابعة تسويقية للعميل|رسالة متابعة للعميل|رسالة متابعة تسويقية|عرض بيعي للعميل|مسودة تواصل للعميل|customer marketing follow.?up|customer outreach draft|sales follow.?up/i.test(taskText)) return null;
+
+    var customers = Array.isArray(state.customers) ? state.customers : [];
+    var explicitId = String(task && task.customerId || "").trim();
+    var idMatch = explicitId || ((taskText.match(/\bcust-[a-z0-9]{8}\b/i) || [])[0] || "");
+    var candidates = idMatch
+      ? customers.filter(function (x) { return String(x.id || "") === idMatch; })
+      : customers.filter(function (x) {
+          var name = String(x && x.name || "").trim().toLowerCase();
+          return name.length >= 2 && taskText.toLowerCase().indexOf(name) !== -1;
+        });
+    if (candidates.length !== 1) {
+      var note = candidates.length > 1
+        ? "تطابق الطلب مع أكثر من عميل؛ حدّد معرّف العميل أو اسمه بدقة."
+        : (idMatch ? "العميل المحدد غير موجود في سجل CRM." : "حدّد اسم العميل أو معرّفه من سجل CRM قبل كتابة المتابعة.");
+      return completeTask(task.id, "needs_review", note, {
+        tool: "draft_ad_copy", customerMatches: candidates.length,
+        knownCustomers: customers.slice(0, 30).map(function (x) { return { id: String(x.id || ""), name: String(x.name || "") }; })
+      });
+    }
+
+    var customer = candidates[0];
+    var facts = {
+      customerName: String(customer.name || ""),
+      contactName: String(customer.contactName || ""),
+      projectTitle: String(customer.projectTitle || ""),
+      stage: String(customer.stage || ""),
+      totalValueUsd: Number(customer.totalValueUsd || 0),
+      paidUsd: Number(customer.paidUsd || 0),
+      notes: String(customer.notes || "").slice(0, 500)
+    };
+    var prompt = [
+      "اكتب مسودة رسالة متابعة تسويقية عربية قصيرة للعميل الموجود في سجل CRM.",
+      "استخدم الحقائق أدناه فقط. لا تخترع مزايا أو أسعاراً أو خصومات أو مواعيد أو نتائج أو وعود تسليم.",
+      "إذا لم تتوفر تفاصيل كافية عن المنتج، اسأل سؤالاً محايداً بدلاً من اختلاقها.",
+      "لا ترسل الرسالة ولا تدّعِ إرسالها. أخرج نص المسودة فقط.",
+      "",
+      "اسم العميل: " + facts.customerName,
+      "جهة الاتصال المسجلة: " + (facts.contactName || "غير مسجلة"),
+      "المشروع المسجل: " + (facts.projectTitle || "غير محدد"),
+      "مرحلة العميل: " + (facts.stage || "غير مسجلة"),
+      "قيمة العقد المسجلة بالدولار: " + (facts.totalValueUsd > 0 ? facts.totalValueUsd : "غير مسجلة"),
+      "المدفوع المسجل بالدولار: " + (facts.paidUsd >= 0 ? facts.paidUsd : "غير مسجل"),
+      "ملاحظات CRM: " + (facts.notes || "لا توجد ملاحظات")
+    ].join("\n");
+
+    var generate = runtime.aiGenerate || aiGenerate;
+    var extract = runtime.extractProposals || extractProposals;
+    var record = runtime.recordUsage || recordUsage;
+    var createApproval = runtime.addApproval || addApproval;
+    var award = runtime.awardPoints || awardPoints;
+    var save = runtime.saveState || saveState;
+    var exportFile = runtime.writeExport || writeExport;
+
+    return generate({ agentId: ag.id, messages: [{ role: "user", text: prompt }] }).then(function (response) {
+      if (record) record(ag.id, response && response.usage);
+      if (!response || response.mode !== "live" || !String(response.text || "").trim()) {
+        return completeTask(task.id, "needs_review", "لم يتوفر رد تسويقي حي؛ لم تُنشأ مسودة أو موافقة.", {
+          tool: "draft_ad_copy", customerId: customer.id, provider: response && response.provider, mode: response && response.mode
+        });
+      }
+      var parsed = extract(String(response.text || ""));
+      var draft = String(parsed && parsed.cleanText || response.text || "").trim();
+      if (!draft) return completeTask(task.id, "needs_review", "الرد الحي لم يحتوِ على مسودة قابلة للمراجعة.", {
+        tool: "draft_ad_copy", customerId: customer.id
+      });
+      var approval = createApproval({
+        agentId: ag.id,
+        agentName: ag.name || "مسؤول التسويق",
+        title: "مراجعة مسودة متابعة العميل: " + facts.customerName,
+        details: draft,
+        risk: "low",
+        actionType: "publish_marketing",
+        payload: { customerId: customer.id, source: "task_worker", draftOnly: true }
+      });
+      var filename = "customer-marketing-" + String(task.id || "task").replace(/[^A-Za-z0-9_-]/g, "_") + ".md";
+      exportFile(filename, [
+        "# مسودة متابعة تسويقية",
+        "",
+        "- العميل: " + facts.customerName,
+        "- المشروع: " + facts.projectTitle,
+        "- المرحلة: " + facts.stage,
+        "- الموافقة: " + String(approval && approval.id || "أُضيفت إلى قائمة الموافقات"),
+        "",
+        draft,
+        "",
+        "لم يتم إرسال أو نشر الرسالة. يلزم اعتماد المدير ومتابعة الإرسال يدوياً."
+      ].join("\n"));
+      if (award) award(ag.id, 10, "إعداد مسودة متابعة للعميل " + facts.customerName);
+      if (save) save();
+      return completeTask(task.id, "needs_review", "تم إعداد مسودة للعميل " + facts.customerName +
+        " وإضافتها إلى قائمة الموافقات. لم تُرسل أو تُنشر.", {
+          tool: "draft_ad_copy", customerId: customer.id, approvalId: approval && approval.id,
+          provider: response.provider, model: response.model, export: filename
+        });
+    }).catch(function (error) {
+      return completeTask(task.id, "failed", "تعذر إعداد مسودة المتابعة: " + String(error && error.message || error).slice(0, 180), {
+        tool: "draft_ad_copy", customerId: customer.id
+      });
+    });
+  }
+
   function executeTaskLocally(task) {
     if (!task || ['done', 'needs_review', 'failed'].indexOf(task.status) !== -1) return Promise.resolve(null);
     var ag = getAgent(task.agentId);
@@ -437,6 +545,8 @@
     if (securityResult) return Promise.resolve(securityResult);
     var codeAuditResult = executeCodeAuditTask(task, ag);
     if (codeAuditResult) return Promise.resolve(codeAuditResult);
+    var marketingResult = executeCustomerMarketingTask(task, ag);
+    if (marketingResult) return Promise.resolve(marketingResult);
     var prompt = 'نفّذ المهمة المسندة إليك وأخرج نتيجة قابلة للمراجعة.\n\nالعنوان: ' + task.title + '\nالتفاصيل: ' + (task.description || 'لا توجد تفاصيل إضافية.');
     var canSearch = ag && Array.isArray(ag.allowedTools) && ag.allowedTools.indexOf('market_research') !== -1;
     var hasResearchEvidence = /مصادر البحث المتاحة|نتائج البحث الحي/.test(String(task.description || ''));
