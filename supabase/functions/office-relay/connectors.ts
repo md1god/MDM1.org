@@ -151,29 +151,36 @@ export async function handleConnectorAction(action: string, body: any, user: Con
     const account=accounts[0];
     const intentId=String(body.intentId||"").slice(0,100);
     if (!intentId) return send({ok:false,error:"intentId is required for one-time publish protection"},400);
-    const contentHash=await sha256(provider+"\\n"+accountId+"\\n"+text+"\\n"+String(body.imageUrl||""));
+    const imageUrl=String(body.imageUrl||"");
+    let bot="";
+    let token="";
+    if (provider==="telegram") {
+      bot=env("TELEGRAM_BOT_TOKEN");
+      if (!bot) return send({ok:false,error:"Telegram bot is not configured"},503);
+    } else {
+      token=await decryptToken(String(account.encrypted_token||""));
+      if (provider==="instagram" && !/^https:\/\//i.test(imageUrl)) {
+        return send({ok:false,error:"Instagram publishing requires a public HTTPS imageUrl"},400);
+      }
+    }
+    const contentHash=await sha256(provider+"\\n"+accountId+"\\n"+text+"\\n"+imageUrl);
     const audit=await db("/office_connector_publications","POST",{
       user_id:user.id,intent_id:intentId,provider,account_id:accountId,content_hash:contentHash,status:"pending"
     },"return=representation");
     if (!audit.ok) return send({ok:false,error:audit.status===409?"this approved intent was already submitted":"could not reserve one-time publication",status:audit.status},audit.status===409?409:502);
     let result:any={};
     if (provider==="telegram") {
-      const bot=env("TELEGRAM_BOT_TOKEN");
-      if (!bot) return send({ok:false,error:"Telegram bot is not configured"},503);
       const res=await fetch("https://api.telegram.org/bot"+bot+"/sendMessage",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:accountId,text,disable_web_page_preview:true})});
       const data=await res.json().catch(()=>({}));
       if (!res.ok||!data.ok) return send({ok:false,error:"Telegram publish failed",providerStatus:res.status},502);
       result={messageId:data.result?.message_id||null};
     } else {
-      const token=await decryptToken(String(account.encrypted_token||""));
       if (provider==="facebook") {
         const res=await graph(encodeURIComponent(accountId)+"/feed",token,"POST",{message:text});
         const data=await res.json().catch(()=>({}));
         if (!res.ok||!data.id) return send({ok:false,error:"Facebook Page publish failed",providerStatus:res.status,details:data.error?.message||null},502);
         result={postId:data.id};
       } else {
-        const imageUrl=String(body.imageUrl||"");
-        if (!/^https:\/\//i.test(imageUrl)) return send({ok:false,error:"Instagram publishing requires a public HTTPS imageUrl"},400);
         const media=await graph(encodeURIComponent(accountId)+"/media",token,"POST",{image_url:imageUrl,caption:text});
         const mediaData=await media.json().catch(()=>({}));
         if (!media.ok||!mediaData.id) return send({ok:false,error:"Instagram media container creation failed",providerStatus:media.status},502);
