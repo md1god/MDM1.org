@@ -80,3 +80,16 @@ test('the shipped company roster contains agents assigned to every non-legal off
   }
   assert.match(app, /D\.agents\.filter\(a=>room\.zones\.includes\(a\.zone\)&&hit\(a\)\)/);
 });
+
+
+test('one CEO confirmation starts internal execution; external approvals remain separate', () => {
+  const start = app.indexOf('async function assistantConfirm()');
+  const end = app.indexOf('async function assistantCancel()', start);
+  assert.ok(start >= 0 && end > start, 'assistant confirmation handler exists');
+  const fn = app.slice(start, end);
+  assert.match(fn, /api\('\/api\/assistant\/confirm'/);
+  assert.match(fn, /if\(assistantSession\.status==='awaiting_execution'\) return assistantExecute\(\)/);
+  assert.match(app, /assistantConfirm\(\)">✅ فهمت صح — ابدأ التنفيذ/);
+  assert.match(app, /assistantExecute\(\)">↻ أعد محاولة التنفيذ/);
+  assert.match(assistant, /actionType: 'assistant_plan'/);
+});
