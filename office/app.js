@@ -696,14 +696,14 @@ function renderAssistantChat(){
     html+=`<div class="msg assistant"><div class="msg-meta">🚫 ما لم أفهمه${s.status!=='awaiting_confirmation'?' (قبل التأكيد)':''}</div>${assistantList(s.unresolved||led.unresolved,'لا يوجد — الطلب كان واضحاً.')}</div>`;
   }
   if(s.status==='awaiting_confirmation'){
-    html+=`<div class="msg assistant"><div class="msg-meta">❓ أسئلة توضيحية قبل التنفيذ</div>${assistantList(s.questions,'لا توجد أسئلة — الطلب واضح بما يكفي.')}<div class="msg-actions"><button class="btn btn-approve" onclick="assistantConfirm()">✅ فهمت صح — أكمل البحث والتوزيع</button><button class="btn btn-secondary" onclick="assistantCancel()">✕ ألغِ الجلسة</button></div></div>`;
+    html+=`<div class="msg assistant"><div class="msg-meta">❓ أسئلة توضيحية قبل التنفيذ</div>${assistantList(s.questions,'لا توجد أسئلة — الطلب واضح بما يكفي.')}<div class="msg-actions"><button class="btn btn-approve" onclick="assistantConfirm()">✅ فهمت صح — ابدأ التنفيذ</button><button class="btn btn-secondary" onclick="assistantCancel()">✕ ألغِ الجلسة</button></div></div>`;
   }
   if((s.research||[]).length){
     html+=`<div class="msg assistant research"><div class="msg-meta">🔎 بحث في المهام الصعبة</div>`+s.research.map(r=>`<div style="margin-bottom:6px;"><strong>${esc(r.task||'')}</strong> — محرك: ${esc(r.engine||'unavailable')}${r.note?` • ${esc(r.note)}`:''}<ul>${(r.results||[]).map(x=>`<li><a href="${/^https?:\/\//i.test(x.url||'')?escAttr(x.url):'#'}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">${esc(x.title)}</a></li>`).join('')}</ul>${(r.solutions||[]).length?`<div><strong>مسارات الحل المقترحة:</strong>${assistantList(r.solutions,'—')}</div>`:''}</div>`).join('')+`</div>`;
   }
   if((s.plan||[]).length){
     html+=`<div class="msg assistant plan"><div class="msg-meta">👥 توزيع الأدوار المقترح</div><ul>${s.plan.map(p=>`<li><strong>${esc(p.avatar||'🤖')} ${esc(p.agentName)}</strong> — ${esc(p.taskTitle)} <small style="color:var(--muted)">(${esc(p.reason||'')})</small></li>`).join('')}</ul>`+
-      (s.status==='awaiting_execution'?`<div class="msg-actions"><button class="btn btn-primary" onclick="assistantExecute()">🚀 اعتمد الخطة وأنفّذ المهام</button><button class="btn btn-secondary" onclick="assistantCancel()">✕ ألغِ</button></div>`:'')+`</div>`;
+      (s.status==='awaiting_execution'?`<div class="msg-actions"><button class="btn btn-primary" onclick="assistantExecute()">↻ أعد محاولة التنفيذ</button><button class="btn btn-secondary" onclick="assistantCancel()">✕ ألغِ</button></div>`:'')+`</div>`;
   }
   if((s.blocked||[]).length){
     html+=`<div class="msg assistant blocked-card"><div class="msg-meta">🚫 منعها النظام برمجياً — لم تصل للموافقة ولا للتنفيذ</div><ul>${s.blocked.map(b=>`<li><strong>${esc(b.agentName||b.agentId)}</strong> — ${esc(b.task||'')}<br><small style="color:var(--red)">${esc(b.reason||b.code||'')}</small></li>`).join('')}</ul><small style="color:var(--muted)">لتجاوز المنع عدّل الطلب أو صلاحيات الموظف صراحةً؛ لا يمكن لنص النموذج تجاوز هذه القاعدة.</small></div>`;
@@ -739,8 +739,15 @@ async function assistantSend(message){
   }catch(e){alert('❌ '+e.message)}
 }
 async function assistantConfirm(){
-  try{const r=await api('/api/assistant/confirm',{method:'POST',body:JSON.stringify({sessionId:assistantSession.id,confirmed:true})});assistantSession=r.session;renderAssistantChat();await bootstrap();}
-  catch(e){alert('❌ '+e.message)}
+  try{
+    const r=await api('/api/assistant/confirm',{method:'POST',body:JSON.stringify({sessionId:assistantSession.id,confirmed:true})});
+    assistantSession=r.session;
+    /* One CEO confirmation is enough for internal planning and task dispatch.
+       High-risk or external actions still go to the separate approvals queue. */
+    if(assistantSession.status==='awaiting_execution') return assistantExecute();
+    renderAssistantChat();
+    await bootstrap();
+  }catch(e){alert('❌ '+e.message)}
 }
 async function assistantCancel(){
   if(!assistantSession)return;
