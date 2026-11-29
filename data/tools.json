@@ -459,6 +459,15 @@
    "date": "2026-11-29",
    "source": null,
    "source_url": null
+  },
+  {
+   "slug": "airport-time-planner",
+   "title": "مخطط وقت المطار: هل تصل إلى بوابتك في الوقت المناسب؟",
+   "h1": "مخطط وقت المطار",
+   "description": "خطط وقت وصولك إلى المطار بدقة: حدّد موعد الرحلة، ووقت الوصول، والانتظار الأمني، والمشي إلى البوابة، ثم اعرف أفضل توقيت وأحدث موعد آمن.",
+   "date": "2026-11-29",
+   "source": "Show HN: I made a tiny live replica of SFO",
+   "source_url": "https://news.ycombinator.com/item?id=50681616"
   }
  ],
  "seen": [
@@ -561,6 +570,7 @@
   "hn:50638503",
   "evergreen:inheritance-calculator",
   "hn:50655868",
-  "hn:50667726"
+  "hn:50667726",
+  "hn:50681616"
  ]
 }
