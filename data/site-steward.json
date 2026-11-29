@@ -1,0 +1,69 @@
+{
+ "updated": "2026-11-29T09:57:52+00:00",
+ "items": [
+  {
+   "id": "20261129",
+   "at": "2026-11-29T09:57:52+00:00",
+   "pages_checked": 362,
+   "pages_with_issues": 31,
+   "findings": [
+    {
+     "kind": "failed-workflows-24h",
+     "count": 1,
+     "examples": [
+      "Office decision policy tests"
+     ]
+    },
+    {
+     "kind": "title-too-long",
+     "count": 15,
+     "examples": [
+      "https://mdm1.org/apps/browser-clip-studio.html",
+      "https://mdm1.org/apps/offline-invoice-crm.html",
+      "https://mdm1.org/apps/smart-shopping-list.html"
+     ]
+    },
+    {
+     "kind": "h1-count",
+     "count": 14,
+     "examples": [
+      "https://mdm1.org/apps/offline-invoice-crm.html",
+      "https://mdm1.org/apps/private-newsletter-vault.html",
+      "https://mdm1.org/apps/canvas-sign-local.html"
+     ]
+    },
+    {
+     "kind": "img-without-alt",
+     "count": 5,
+     "examples": [
+      "https://mdm1.org/apps/aqar-site-builder.html",
+      "https://mdm1.org/apps/miqass-local-clipper.html",
+      "https://mdm1.org/apps/landing-page-taste-check.html"
+     ]
+    }
+   ],
+   "plan": [
+    {
+     "title": "إصلاح فشل اختبار Office decision policy tests خلال 24 ساعة",
+     "why": "الفشل يعني احتمال وجود خلل في منطق القرار قبل النشر، مما قد يظهر للزوار كسلوك غير صحيح أو يعطّل التحديثات",
+     "how": "فحص سجلات الـ workflow، إعادة تشغيل الاختبار بعد إصلاح السبب الجذري، ومنع الدمج حتى يمرّ."
+    },
+    {
+     "title": "توحيد عدد عناوين H1 إلى واحد في الصفحات الـ14",
+     "why": "تعدد H1 يربك محركات البحث ويضعف إشارات بنية الصفحة، ويجعل قراءة العنوان لقارئات الشاشة أقل وضوحاً",
+     "how": "إبقاء H1 واحد يصف محتوى الصفحة وتحويل البقاي إلى H2 أو فقرات عادية."
+    },
+    {
+     "title": "تقصير عناوين الصفحات الـ15 المتجاوزة الطول المسموح",
+     "why": "العناوين الطويلة تُقتطع في نتائج البحث وتقلّل من وضوح الرسالة ونسبة النقر",
+     "how": "صياغة title بين 50 و60 حرفاً يبدأ باسم الأداة ويوضح الفائدة، مع إبقاء التفاصيل في الوصف."
+    },
+    {
+     "title": "إضافة نص بديل للصور غير المزوّدة بـ alt في الصفحات الـ5",
+     "why": "الصور بلا بديل تُهمّش في نتائج صور google وتحرم مستخدمي قارئات الشاشة من السياق",
+     "how": "إضافة alt يصف وظيفة الصورة بدقة، و ternaries فارغة للصور الزخرفية فقط."
+    }
+   ]
+  }
+ ]
+}
