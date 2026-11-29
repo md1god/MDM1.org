@@ -49,6 +49,13 @@ class OfficeAiWorkerTests(unittest.TestCase):
         self.assertIn("دور محاسبي", system)
         self.assertIn("استخدم البيانات المتاحة فقط", user)
 
+    def test_transient_errors_are_retried_but_auth_errors_are_not(self):
+        self.assertTrue(worker._is_transient_failure("HTTP 429: rate limit"))
+        self.assertTrue(worker._is_transient_failure("HTTP 503: unavailable"))
+        self.assertTrue(worker._is_transient_failure("TimeoutError: timed out"))
+        self.assertFalse(worker._is_transient_failure("HTTP 401: invalid API key"))
+        self.assertFalse(worker._is_transient_failure("no eligible free/chat models"))
+
     def test_extracts_text_from_openai_compatible_content(self):
         self.assertEqual(worker._extract_text({"choices": [{"message": {"content": "تم"}}]}), "تم")
         self.assertEqual(worker._extract_text({"choices": [{"message": {"content": [
