@@ -157,6 +157,22 @@
     shiftRunOne();
   }
 
+  function shiftAgo(iso) {
+    var t = Date.parse(iso); if (!isFinite(t)) return 'غير معروف';
+    var m = Math.max(0, Math.round((Date.now() - t) / 60000));
+    return m < 60 ? 'قبل ' + m + ' دقيقة' : m < 1440 ? 'قبل ' + Math.round(m / 60) + ' ساعة' : 'قبل ' + Math.round(m / 1440) + ' يوم';
+  }
+  function shiftCloudStatus() {
+    function get(u) { return fetch(u + '?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
+    return Promise.all([get('../data/office-shift.json'), get('../data/daily-promo.json')]).then(function (r) {
+      var st = r[0], pr = r[1];
+      var n1 = st && st.items ? st.items.length : 0, n2 = pr && pr.items ? pr.items.length : 0;
+      function row(name, ok, txt) { return '<div class="promo-lead"><span>' + name + '<small>' + esc(txt) + '</small></span><span>' + (ok ? '✅' : '⏳') + '</span></div>'; }
+      return row('🔬 دراسات الفرص (كل 6 ساعات)', n1 > 0, n1 ? n1 + ' دراسة، آخرها ' + shiftAgo(st.updated) : 'لم تُنتج دراسة بعد') +
+        row('📣 حزمة النشر اليومية', n2 > 0, n2 ? n2 + ' حزمة، آخرها ' + shiftAgo(pr.updated) : 'لم تُجهَّز حزمة بعد') +
+        '<small>هذه الأعمال تجري على خوادم GitHub باستخدام مفاتيحك هناك، وتظهر هنا تلقائياً. المحاسبة ومتابعة العملاء تعمل أثناء فتح التطبيق لأن بياناتها مشفّرة عندك.</small>';
+    });
+  }
   function openShift() {
     var old = document.getElementById('shiftModal'); if (old) old.remove();
     var m = document.createElement('div'); m.id = 'shiftModal'; m.className = 'office-modal';
@@ -171,6 +187,7 @@
         '<div class="promo-box"><div class="promo-head"><strong>🔔 إشعارات الجهاز</strong></div><small>' +
         (perm === 'granted' ? 'مفعّلة: ستصلك إشعارات بما أُنجز وبما يحتاج موافقتك.' : perm === 'denied' ? 'محظورة من المتصفح؛ فعّلها من إعدادات الموقع.' : perm === 'unsupported' ? 'غير مدعومة في هذا المتصفح.' : 'غير مفعّلة بعد.') + '</small>' +
         (perm === 'default' ? '<div class="ap-actions"><button type="button" class="btn btn-primary" id="shNotify">🔔 فعّل الإشعارات</button></div>' : '') + '</div>' +
+        '<div class="promo-box"><div class="promo-head"><strong>☁️ الشغل على الخوادم (يعمل والتطبيق مقفول)</strong></div><div id="shCloud"><small>جارٍ الفحص...</small></div></div>' +
         '<div class="promo-box"><div class="promo-head"><strong>📋 المهام اليومية (' + s.llm + '/' + SHIFT_LLM_CAP + ' طلبات نموذج اليوم)</strong></div>' +
         DUTIES.map(function (d) { var ag = shiftAgent(d.agent); return '<div class="promo-lead"><span>' + esc(ag.avatar || '') + ' ' + esc(ag.name) + '<small>' + esc(d.id) + '</small></span><span>' + (s.done[d.id] === s.day ? '✅' : '⏳') + '</span></div>'; }).join('') + '</div>' +
         '<div class="promo-box"><div class="promo-head"><strong>🧾 آخر ما نفّذوه</strong></div>' +
@@ -179,6 +196,7 @@
       m.querySelector('#shClose').onclick = function () { m.remove(); };
       m.querySelector('#shToggle').onclick = function () { s.enabled = !s.enabled; saveNow(); draw(); };
       m.querySelector('#shNow').onclick = function () { if (!shiftBusy) shiftRunOne().then(draw); };
+      shiftCloudStatus().then(function (rows) { var el = m.querySelector('#shCloud'); if (el) el.innerHTML = rows; });
       var nb = m.querySelector('#shNotify'); if (nb) nb.onclick = function () { askNotifyPermission().then(draw); };
     })();
   }
