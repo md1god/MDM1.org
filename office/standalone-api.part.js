@@ -111,6 +111,64 @@
     });
   }
 
+  /* Read-only executive task brief; never sends mail or external notifications. */
+  function executeExecutiveBriefTask(task, ag) {
+    var allowed = ag && Array.isArray(ag.allowedTools) ? ag.allowedTools : [];
+    if (allowed.indexOf("manage_daily_brief") < 0 && allowed.indexOf("track_tasks") < 0) return null;
+    var intent = String(task && task.title || "") + " " + String(task && task.description || "");
+    if (!/متابعة المهام|حالة المهام|تقرير تنفيذي|ملخص تنفيذي|النشرة الصباحية|ملخص اليوم|daily brief|task status|executive brief|track tasks/i.test(intent)) return null;
+    var tasks = Array.isArray(state.tasks) ? state.tasks.slice() : [];
+    var approvals = Array.isArray(state.approvals) ? state.approvals.filter(function (x) { return x.status === "pending"; }) : [];
+    var memos = Array.isArray(state.internalMemos) ? state.internalMemos : [];
+    var counts = { queued: 0, working: 0, done: 0, failed: 0, needs_review: 0, other: 0 };
+    tasks.forEach(function (x) { if (Object.prototype.hasOwnProperty.call(counts, x.status)) counts[x.status]++; else counts.other++; });
+    var recent = tasks.slice().sort(function (a, b) {
+      return String(b.createdAt || "").localeCompare(String(a.createdAt || ""));
+    }).slice(0, 20);
+    var lines = [
+      "# الموجز التنفيذي — متابعة العمل الداخلي", "",
+      "- وقت الاستخراج: " + nowIso(),
+      "- إجمالي المهام المسجلة: " + tasks.length,
+      "- في الطابور: " + counts.queued,
+      "- قيد التنفيذ: " + counts.working,
+      "- مكتملة: " + counts.done,
+      "- فاشلة: " + counts.failed,
+      "- تحتاج مراجعة: " + counts.needs_review,
+      "- حالات أخرى: " + counts.other,
+      "- موافقات معلقة: " + approvals.length,
+      "- رسائل داخلية غير مقروءة: " + memos.filter(function (x) { return x.read !== true; }).length,
+      "", "## أحدث المهام"
+    ];
+    if (!recent.length) lines.push("لا توجد مهام مسجلة بعد.");
+    recent.forEach(function (x) {
+      var worker = typeof getAgent === "function" ? getAgent(x.agentId) : null;
+      lines.push("- [" + String(x.status || "غير محدد") + "] " + String(x.title || "مهمة بلا عنوان").slice(0, 160) +
+        " — " + String(worker && worker.name || x.agentId || "غير مسند") +
+        (x.updatedAt ? " — آخر تحديث: " + String(x.updatedAt) : ""));
+    });
+    lines.push("", "## الموافقات التي تحتاج قرار المدير");
+    if (!approvals.length) lines.push("لا توجد موافقات معلقة.");
+    approvals.slice(0, 20).forEach(function (x) {
+      lines.push("- " + String(x.title || x.actionType || "طلب موافقة") + " — " + String(x.agentName || x.agentId || "غير محدد") +
+        (x.risk ? " — مستوى المخاطر: " + String(x.risk) : ""));
+    });
+    lines.push("", "## حدود التنفيذ", "- هذا موجز داخلي من حالة Office المحفوظة وقت الاستخراج.", "- لم يتم إرسال بريد أو تيليجرام أو أي إشعار خارجي.");
+    var filename = "executive-brief-" + String(task.id || "task").replace(/[^a-zA-Z0-9_-]/g, "_") + ".md";
+    writeExport(filename, lines.join("\n"));
+    task.toolEvidence = { tool: "manage_daily_brief", source: "state.tasks + state.approvals + state.internalMemos",
+      taskCounts: counts, totalTasks: tasks.length, pendingApprovals: approvals.length,
+      unreadMemos: memos.filter(function (x) { return x.read !== true; }).length,
+      report: filename, computedAt: nowIso() };
+    state.teamChat.push({ id: uuid(), senderId: task.agentId, senderName: ag.name, senderAvatar: ag.avatar || "📋",
+      role: "assistant", text: "تم إعداد موجز تنفيذي داخلي من بيانات المكتب: " + tasks.length + " مهمة، " +
+      approvals.length + " موافقة معلقة، و" + task.toolEvidence.unreadMemos + " رسالة غير مقروءة. لم يُرسل أي شيء للخارج.",
+      timestamp: nowIso() });
+    saveState();
+    return completeTask(task.id, "done", "تم إعداد الموجز التنفيذي الداخلي من بيانات Office المحفوظة.", {
+      tool: "manage_daily_brief", evidence: task.toolEvidence, export: filename, provider: "deterministic-local"
+    });
+  }
+
   function executeTaskLocally(task) {
     if (!task || ['done', 'needs_review', 'failed'].indexOf(task.status) !== -1) return Promise.resolve(null);
     var ag = getAgent(task.agentId);
@@ -129,6 +187,8 @@
     saveState();
     var financialResult = executeFinancialReportTask(task, ag);
     if (financialResult) return Promise.resolve(financialResult);
+    var executiveResult = executeExecutiveBriefTask(task, ag);
+    if (executiveResult) return Promise.resolve(executiveResult);
     var prompt = 'نفّذ المهمة المسندة إليك وأخرج نتيجة قابلة للمراجعة.\n\nالعنوان: ' + task.title + '\nالتفاصيل: ' + (task.description || 'لا توجد تفاصيل إضافية.');
     var canSearch = ag && Array.isArray(ag.allowedTools) && ag.allowedTools.indexOf('market_research') !== -1;
     var hasResearchEvidence = /مصادر البحث المتاحة|نتائج البحث الحي/.test(String(task.description || ''));
