@@ -251,8 +251,10 @@ alter table public.office_otp_codes enable row level security;
 alter table public.office_identities enable row level security;
 alter table public.office_task_queue enable row level security;
 alter table public.office_ai_task_queue enable row level security;
+revoke all on public.office_ai_task_queue from anon;
 grant select, insert on public.office_ai_task_queue to authenticated;
-revoke update, delete on public.office_ai_task_queue from anon, authenticated;
+grant all on public.office_ai_task_queue to service_role;
+revoke update, delete on public.office_ai_task_queue from authenticated;
 
 -- office_otp_codes intentionally has NO policies (not even for authenticated).
 -- ar: لا توجد أي سياسة عامة لرموز OTP — الـ service_role فقط.
