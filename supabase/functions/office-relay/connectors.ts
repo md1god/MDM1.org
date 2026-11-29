@@ -98,6 +98,7 @@ export async function handleMetaOAuthCallback(req: Request): Promise<Response> {
   const rows=await claim.json().catch(()=>[]);
   const userId=Array.isArray(rows)?rows[0]?.user_id:null;
   if (!userId) return fail("OAuth state expired or already used");
+  if (!isConnectorOwner(String(userId))) return fail("This Office account is not authorized to link publishing accounts");
   const appId=env("META_APP_ID"), appSecret=env("META_APP_SECRET"), redirect=env("OFFICE_META_REDIRECT_URI");
   if (!appId||!appSecret||!redirect) return fail("Meta OAuth secrets or redirect URI are not configured");
   const tokenUrl=new URL("https://graph.facebook.com/"+graphVersion()+"/oauth/access_token");
@@ -115,6 +116,7 @@ export async function handleMetaOAuthCallback(req: Request): Promise<Response> {
   } catch (e) { return fail((e as Error).message||"account import failed"); }
 }
 export async function handleConnectorAction(action: string, body: any, user: ConnectorUser, send: Send) {
+  if (!isConnectorOwner(user.id)) return send({ok:false,error:"Official publishing connectors are restricted to the configured Office owner"},403);
   if (action==="connector_oauth_start") {
     const appId=env("META_APP_ID"), redirect=env("OFFICE_META_REDIRECT_URI");
     if (!appId||!redirect) return send({ok:false,error:"Meta OAuth is not configured on the Relay"},503);
