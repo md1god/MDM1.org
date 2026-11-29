@@ -57,6 +57,60 @@
     saveState();
     return task;
   }
+  /* Deterministic, read-only accounting tool. */
+  function executeFinancialReportTask(task, ag) {
+    var allowed = ag && Array.isArray(ag.allowedTools) ? ag.allowedTools : [];
+    var text = String(task && task.title || "") + " " + String(task && task.description || "");
+    if (!/مالي|مالية|الأرباح|الربح|الخسائر|الإيرادات|المصروفات|دفتر القيود|p&l|profit|loss|financial/i.test(text)) return null;
+    if (allowed.indexOf("generate_pnl_report") < 0 && allowed.indexOf("analyze_financials") < 0) return null;
+    var rows = Array.isArray(state.financialLedger) ? state.financialLedger : [];
+    var valid = [], invalid = 0;
+    rows.forEach(function (x) {
+      var n = Number(x && x.amountUsd), type = String(x && x.type || "");
+      if (!x || (type !== "revenue" && type !== "expense") || !isFinite(n) || n < 0) { invalid++; return; }
+      valid.push({ type: type, title: String(x.title || "قيد بلا عنوان").slice(0, 120), amount: n,
+        date: /^\d{4}-\d{2}-\d{2}$/.test(String(x.date || "")) ? String(x.date) : "تاريخ غير مسجل",
+        project: String(x.project || ""), notes: String(x.notes || "").slice(0, 160) });
+    });
+    var revenue = valid.filter(function (x) { return x.type === "revenue"; }).reduce(function (s, x) { return s + x.amount; }, 0);
+    var expenses = valid.filter(function (x) { return x.type === "expense"; }).reduce(function (s, x) { return s + x.amount; }, 0);
+    var modelCost = Number(state.usageStats && state.usageStats.totalCostUsd || 0);
+    if (!isFinite(modelCost) || modelCost < 0) modelCost = 0;
+    var net = revenue - expenses - modelCost;
+    var money = function (n) { return "$" + Number(n).toFixed(2); };
+    var dates = valid.map(function (x) { return x.date; }).filter(function (x) { return /^\d{4}-\d{2}-\d{2}$/.test(x); }).sort();
+    var lines = [
+      "# تقرير مالي محسوب من دفتر قيود Office", "",
+      "- وقت الاستخراج: " + nowIso(),
+      "- الفترة: " + (dates.length ? dates[0] + " إلى " + dates[dates.length - 1] : "لا توجد تواريخ قيود صالحة"),
+      "- القيود الصالحة: " + valid.length,
+      "- القيود المستبعدة: " + invalid,
+      "- الإيرادات المسجلة: " + money(revenue),
+      "- المصروفات المسجلة: " + money(expenses),
+      "- تكلفة النماذج المسجلة: " + money(modelCost),
+      "- صافي الفرق الحسابي: " + money(net), "", "## القيود المصدرية"
+    ];
+    if (!valid.length) lines.push("لا توجد قيود مالية صالحة. هذا لا يثبت أن الإيرادات أو المصروفات الفعلية تساوي صفرًا.");
+    valid.slice().sort(function (a, b) { return b.date.localeCompare(a.date); }).slice(0, 100).forEach(function (x) {
+      lines.push("- " + x.date + " | " + x.type + " | " + x.title + " | " + money(x.amount) + (x.project ? " | " + x.project : "") + (x.notes ? " | " + x.notes : ""));
+    });
+    lines.push("", "## حدود التقرير", "- يعتمد فقط على دفتر Office وتكلفة النماذج المسجلة.", "- لا يتضمن مطابقة بنكية أو تدقيق فواتير أو تحققًا ضريبيًا.", "- صافي الفرق ليس صافي ربح محاسبيًا معتمدًا.");
+    var filename = "financial-report-" + String(task.id || "task").replace(/[^a-zA-Z0-9_-]/g, "_") + ".md";
+    writeExport(filename, lines.join("\n"));
+    task.toolEvidence = { tool: "generate_pnl_report", source: "financialLedger + usageStats.totalCostUsd",
+      entries: valid.length, invalidEntries: invalid, revenueUsd: Number(revenue.toFixed(2)),
+      expensesUsd: Number(expenses.toFixed(2)), modelCostUsd: Number(modelCost.toFixed(2)),
+      netDifferenceUsd: Number(net.toFixed(2)), report: filename, computedAt: nowIso() };
+    state.teamChat.push({ id: uuid(), senderId: task.agentId, senderName: ag.name, senderAvatar: ag.avatar || "💰",
+      role: "assistant", text: "تم حساب التقرير من القيود المسجلة فقط. الإيرادات: " + money(revenue) +
+      "؛ المصروفات: " + money(expenses) + "؛ تكلفة النماذج: " + money(modelCost) +
+      "؛ صافي الفرق: " + money(net) + ". لم تُعدّل القيود.", timestamp: nowIso() });
+    saveState();
+    return completeTask(task.id, "done", "تقرير مالي محسوب من البيانات المسجلة فقط. صافي الفرق " + money(net) + "؛ راجع حدود التقرير.", {
+      tool: "generate_pnl_report", evidence: task.toolEvidence, export: filename, provider: "deterministic-local"
+    });
+  }
+
   function executeTaskLocally(task) {
     if (!task || ['done', 'needs_review', 'failed'].indexOf(task.status) !== -1) return Promise.resolve(null);
     var ag = getAgent(task.agentId);
@@ -73,6 +127,8 @@
       taskLedger.updatedAt = nowIso();
     }
     saveState();
+    var financialResult = executeFinancialReportTask(task, ag);
+    if (financialResult) return Promise.resolve(financialResult);
     var prompt = 'نفّذ المهمة المسندة إليك وأخرج نتيجة قابلة للمراجعة.\n\nالعنوان: ' + task.title + '\nالتفاصيل: ' + (task.description || 'لا توجد تفاصيل إضافية.');
     var canSearch = ag && Array.isArray(ag.allowedTools) && ag.allowedTools.indexOf('market_research') !== -1;
     var hasResearchEvidence = /مصادر البحث المتاحة|نتائج البحث الحي/.test(String(task.description || ''));
