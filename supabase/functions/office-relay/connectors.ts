@@ -146,6 +146,8 @@ export async function handleConnectorAction(action: string, body: any, user: Con
     if (!approved) return send({ok:false,error:"explicit publish approval is required"},403);
     if (!["facebook","instagram","telegram"].includes(provider)) return send({ok:false,error:"unsupported publishing provider"},400);
     if (!accountId||!text||text.length>5000) return send({ok:false,error:"accountId and campaign text (1-5000 chars) are required"},400);
+    if (provider==="telegram" && text.length>4096) return send({ok:false,error:"Telegram message exceeds 4096 characters"},400);
+    if (provider==="instagram" && text.length>2200) return send({ok:false,error:"Instagram caption exceeds 2200 characters"},400);
     const found=await db("/office_connected_accounts?user_id=eq."+encodeURIComponent(user.id)+"&provider=eq."+provider+"&account_id=eq."+encodeURIComponent(accountId)+"&status=eq.connected&select=account_id,encrypted_token,metadata&limit=1");
     const accounts=await found.json().catch(()=>[]);
     if (!found.ok||!Array.isArray(accounts)||!accounts[0]) return send({ok:false,error:"connected account not found for this user"},404);
