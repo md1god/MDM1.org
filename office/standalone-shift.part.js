@@ -164,13 +164,26 @@
   }
   function shiftCloudStatus() {
     function get(u) { return fetch(u + '?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
+    function freshness(data, limitHours) {
+      var t = data && Date.parse(data.updated);
+      if (!isFinite(t)) return { state: 'missing', label: 'لا توجد نتيجة منشورة' };
+      var age = Date.now() - t;
+      if (age < -5 * 60000) return { state: 'clock', label: 'تاريخ النتيجة غير صالح' };
+      if (age > limitHours * 3600000) return { state: 'stale', label: 'نتيجة قديمة — ' + shiftAgo(data.updated) };
+      return { state: 'fresh', label: 'آخر نتيجة ' + shiftAgo(data.updated) };
+    }
     return Promise.all([get('../data/office-shift.json'), get('../data/daily-promo.json')]).then(function (r) {
       var st = r[0], pr = r[1];
-      var n1 = st && st.items ? st.items.length : 0, n2 = pr && pr.items ? pr.items.length : 0;
-      function row(name, ok, txt) { return '<div class="promo-lead"><span>' + name + '<small>' + esc(txt) + '</small></span><span>' + (ok ? '✅' : '⏳') + '</span></div>'; }
-      return row('🔬 دراسات الفرص (كل 6 ساعات)', n1 > 0, n1 ? n1 + ' دراسة، آخرها ' + shiftAgo(st.updated) : 'لم تُنتج دراسة بعد') +
-        row('📣 حزمة النشر اليومية', n2 > 0, n2 ? n2 + ' حزمة، آخرها ' + shiftAgo(pr.updated) : 'لم تُجهَّز حزمة بعد') +
-        '<small>هذه الأعمال تجري على خوادم GitHub باستخدام مفاتيحك هناك، وتظهر هنا تلقائياً. المحاسبة ومتابعة العملاء تعمل أثناء فتح التطبيق لأن بياناتها مشفّرة عندك.</small>';
+      var n1 = st && Array.isArray(st.items) ? st.items.length : 0;
+      var n2 = pr && Array.isArray(pr.items) ? pr.items.length : 0;
+      var sf = freshness(st, 12), pf = freshness(pr, 48);
+      function row(name, status, txt) {
+        var mark = status === 'fresh' ? '✅' : status === 'stale' || status === 'clock' ? '⚠️' : '⏳';
+        return '<div class="promo-lead"><span>' + name + '<small>' + esc(txt) + '</small></span><span>' + mark + '</span></div>';
+      }
+      return row('🔬 دراسات الفرص — مجدولة كل 6 ساعات', sf.state, n1 ? n1 + ' دراسة؛ ' + sf.label : sf.label) +
+        row('📝 محتوى الترويج المُجهّز — ليس إثبات نشر', pf.state, n2 ? n2 + ' حزمة؛ ' + pf.label : pf.label) +
+        '<small>هذه تواريخ ونتائج منشورة في ملفات الموقع، وليست اتصالاً مباشراً بحالة تشغيل GitHub Actions. علامة الحداثة تعني أن ملف النتيجة حديث فقط، ولا تثبت نجاح كل خطوة أو وصول منشور للجمهور. راجع <a href="https://github.com/md1god/MDM1.org/actions" target="_blank" rel="noopener">سجل تشغيل GitHub Actions</a>. المحاسبة ومتابعة العملاء المحلية لا تستمر بعد إغلاق التطبيق حاليًا.</small>';
     });
   }
   function openShift() {
