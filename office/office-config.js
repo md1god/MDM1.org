@@ -74,5 +74,13 @@ window.OFFICE_CONFIG = {
     relayUrl: ''
   },
 
+  /* Official connectors (Phase 2). Only public channel names and handles are
+     stored here; tokens remain in Supabase Edge Function secrets. */
+  connectors: {
+    channels: ['telegram', 'whatsapp', 'facebook', 'instagram'],
+    handles: [],
+    note: 'الموصلات الرسمية فقط؛ الرموز أسرار خادمية لا تصل المتصفح أو النموذج.'
+  },
+
   storageKey: 'mdm1_office_v2'
 };
