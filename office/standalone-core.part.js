@@ -653,10 +653,11 @@
     return secureRelay('state_get', {}).then(function (j) {
       var previousVersion = num(settings.syncVersion, 0);
       var remoteVersion = num(j.version, 0);
-      settings.syncVersion = remoteVersion; saveSettings();
-      if (!j.blob || remoteVersion <= previousVersion) {
-        return { configured: true, applied: false, version: settings.syncVersion };
+      if (remoteVersion <= previousVersion) {
+        return { configured: true, applied: false, version: previousVersion };
       }
+      settings.syncVersion = remoteVersion; saveSettings();
+      if (!j.blob) return { configured: true, applied: false, version: settings.syncVersion };
       return applyRemoteBlob(j, 'sync_pull').then(function () {
         return { configured: true, applied: true, version: settings.syncVersion };
       });
