@@ -107,27 +107,47 @@
       return shiftAsk('executive-assistant', 'تقرير مسائي موجز (4 أسطر) بالحقائق فقط: موافقات معلّقة ' + pend + '، عملاء ' + (state.customers || []).length + '، صفحات حُلّلت ' + Object.keys(ap.analyzed || {}).length + '، إيرادات $' + n.rev.toFixed(2) + ' مصروفات $' + n.exp.toFixed(2) + '. اقترح أهم خطوة واحدة للغد.');
     } }
   ];
-  function shiftRunOne() {
-    var s = shiftState(), day = s.day, hour = new Date().getHours(), pick = null;
-    DUTIES.some(function (d) {
-      if (s.done[d.id] === day) return false;
-      if (d.hour && hour < d.hour) return false;
-      if (d.llm && !shiftModelOk()) return false;
-      pick = d; return true;
-    });
-    if (!pick) return Promise.resolve();
+  var shiftBatch = false;
+  function shiftExecute(d) {
+    var s = shiftState(), ag = shiftAgent(d.agent);
     shiftBusy = true;
-    var ag = shiftAgent(pick.agent);
-    return Promise.resolve().then(function () { return pick.run(); }).then(function (msg) {
-      s.done[pick.id] = day;
+    return Promise.resolve().then(function () { return d.run(); }).then(function (msg) {
+      s.done[d.id] = s.day;
       shiftLog(ag.name, msg);
       state.teamChat.push({ id: uuid(), senderId: ag.id, senderName: ag.name + ' (دوام تلقائي)', senderAvatar: ag.avatar || '🤖', role: 'assistant', text: msg, at: nowIso() });
       saveState();
-      appNotify('✅ ' + ag.name, msg, 'duty-' + pick.id);
+      appNotify('✅ ' + ag.name, msg, 'duty-' + d.id);
       if (typeof telegramNotify === 'function' && state.settings && state.settings.telegramChatId) telegramNotify('✅ *' + ag.name + '*\n' + msg);
     }).catch(function (e) {
       shiftLog(ag.name, 'تعذّر تنفيذ المهمة الآن وسأعيد المحاولة لاحقاً.');
     }).then(function () { shiftBusy = false; });
+  }
+  function shiftRunOne(force) {
+    var s = shiftState(), day = s.day, hour = new Date().getHours(), pick = null;
+    DUTIES.some(function (d) {
+      if (!force && s.done[d.id] === day) return false;
+      if (!force && d.hour && hour < d.hour) return false;
+      if (d.llm && !shiftModelOk()) return false;
+      pick = d; return true;
+    });
+    if (!pick) return Promise.resolve();
+    return shiftExecute(pick);
+  }
+  /* Manual whole-office runs must not be interleaved with the automatic tick. */
+  function shiftRunAll(force) {
+    if (shiftBusy) return Promise.resolve({ ran: [], busy: true });
+    shiftBatch = true;
+    var results = [], chain = Promise.resolve();
+    DUTIES.forEach(function (d) {
+      chain = chain.then(function () {
+        var s = shiftState();
+        if (!force && s.done[d.id] === s.day) { results.push({ id: d.id, status: 'already' }); return; }
+        if (!force && d.hour && new Date().getHours() < d.hour) { results.push({ id: d.id, status: 'scheduled' }); return; }
+        if (d.llm && !shiftModelOk()) { results.push({ id: d.id, status: 'waiting-model' }); return; }
+        return shiftExecute(d).then(function () { results.push({ id: d.id, status: 'done' }); });
+      });
+    });
+    return chain.then(function () { shiftBatch = false; return { ran: results }; }, function (e) { shiftBatch = false; throw e; });
   }
   /* Studies written by the background workflow (office-shift.yml) while the app was closed. */
   var shiftCloudAt = 0;
@@ -164,7 +184,7 @@
   function shiftTick() {
     shiftCloudSync();
     var s = shiftState();
-    if (!s.enabled || shiftBusy || state.emergencyMode) return;
+    if (!s.enabled || shiftBusy || shiftBatch || state.emergencyMode) return;
     if (typeof isUnlocked === 'function' && !isUnlocked()) return;
     shiftRunOne();
   }

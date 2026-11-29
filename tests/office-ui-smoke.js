@@ -163,6 +163,7 @@ function mockedIndex(html, data) {
     const cz = await page.evaluate(async () => {
       const out = {}; const CS = window.CoreSettings; const q = (s) => document.querySelector(s);
       out.buttons = !!q('#coreAdjustBtn') && !!q('#coreResetBtn');
+      out.revenue = !!q('#quickRevenueBtn') && /ماكينة الإيرادات/.test(q('#quickRevenueBtn').textContent || '');
       out.topOrder = [...document.querySelectorAll('.topbar-primary > button')].map((b) => b.id).slice(0, 2).join(',');
       const r = CS.interpret('أنا مسوق، اخفي التصويت والهيكل، وأريد ثيم فاتح وخط أكبر ومضغوط');
       CS.apply(r.patch);
@@ -176,7 +177,7 @@ function mockedIndex(html, data) {
       return out;
     });
     const csOk = Object.keys(cz).filter((k) => cz[k] !== true && k !== 'topOrder');
-    if (csOk.length || cz.topOrder !== 'openTaskModalBtn,openWorkflowModalBtn') fail(label + ': customisation checks failed: ' + JSON.stringify(cz)); else ok('settings: assistant applies, themes, pin/hide, reset');
+    if (csOk.length || cz.topOrder !== 'quickRevenueBtn,openTaskModalBtn') fail(label + ': customisation checks failed: ' + JSON.stringify(cz)); else ok('settings: assistant applies, themes, pin/hide, reset, revenue button');
     await page.reload(); await page.waitForSelector('.desk-card', { timeout: 10000 }); await page.waitForTimeout(300);
     const cz2 = await page.evaluate(() => {
       const out = {}; const q = (s) => document.querySelector(s);

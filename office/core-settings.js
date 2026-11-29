@@ -108,8 +108,16 @@
   function topButtons(box) { return Array.prototype.filter.call(box.children, function (el) { return el.id && el.tagName === 'BUTTON' && !el.dataset.coreCustom; }); }
   function applyTop() {
     var hidden = arr(S.hiddenTop);
+    /* The revenue button is a new primary action. Existing saved orders must not
+       push an unknown id to the far end, so promote it once without resetting
+       the CEO's own arrangement. */
+    var topOrder = arr(S.orderTop);
+    if (topOrder.length && topOrder.indexOf('quickRevenueBtn') === -1) {
+      topOrder.unshift('quickRevenueBtn');
+      S.orderTop = topOrder; save();
+    }
     topContainers().forEach(function (box) {
-      sortBy(topButtons(box), arr(S.orderTop), function (el) { return el.id; }).forEach(function (el) { box.appendChild(el); });
+      sortBy(topButtons(box), topOrder, function (el) { return el.id; }).forEach(function (el) { box.appendChild(el); });
       topButtons(box).forEach(function (el) { el.classList.toggle('hidden', !SAFE_TOP[el.id] && hidden.indexOf(el.id) >= 0); });
     });
     var qa = document.getElementById('officeQuickActions');

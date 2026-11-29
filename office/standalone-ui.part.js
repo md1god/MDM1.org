@@ -1010,6 +1010,7 @@
         injectTopbarButton();
         bindQuickButtons();
         autopilotInit();
+        revenueInit();
         updateQuotaBadge();
         startBackgroundLoops();
         resolveReady();
@@ -1074,6 +1075,12 @@
     showVaultGate: showVaultGate,
     get modelCatalog() { return { local: providerCache.local && providerCache.local.models, zen: providerCache.zen && providerCache.zen.models, groq: providerCache.groq && providerCache.groq.models, openrouter: providerCache.openrouter && providerCache.openrouter.models }; },
     autopilot: { start: apStart, stop: apStop, cycle: apCycle, status: apState, openPanel: openAutopilot, startHere: openStartHere, readPages: urlsContextFor },
+    revenue: {
+      run: runRevenueMachine,
+      status: function () { return clone(revenueState()); },
+      facts: revenueFacts,
+      openPanel: openRevenuePanel
+    },
     telegramSecretLink: telegramSecretLink,
     telegramShareLink: telegramShareLink,
     relaySend: relaySend,
