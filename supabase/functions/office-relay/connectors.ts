@@ -40,8 +40,14 @@ async function sha256(value: string) {
   return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,"0")).join("");
 }
 function randomState() { const b=crypto.getRandomValues(new Uint8Array(32)); return btoa(String.fromCharCode(...b)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,""); }
-function graph(path: string, token: string, method="GET", body?: Record<string,unknown>) {
+async function graph(path: string, token: string, method="GET", body?: Record<string,unknown>) {
   const url = new URL("https://graph.facebook.com/"+graphVersion()+"/"+path);
+  const appSecret=env("META_APP_SECRET");
+  if (!appSecret) throw new Error("Meta app secret is not configured");
+  const hmacKey=await crypto.subtle.importKey("raw",new TextEncoder().encode(appSecret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+  const proofBytes=await crypto.subtle.sign("HMAC",hmacKey,new TextEncoder().encode(token));
+  const proof=Array.from(new Uint8Array(proofBytes)).map(x=>x.toString(16).padStart(2,"0")).join("");
+  url.searchParams.set("appsecret_proof",proof);
   const headers: Record<string,string> = { Authorization:"Bearer "+token };
   if (method==="POST") headers["Content-Type"]="application/json";
   return fetch(url,{method,headers,body:body?JSON.stringify(body):undefined});
@@ -83,14 +89,12 @@ export async function handleMetaOAuthCallback(req: Request): Promise<Response> {
   const appId=env("META_APP_ID"), appSecret=env("META_APP_SECRET"), redirect=env("OFFICE_META_REDIRECT_URI");
   if (!appId||!appSecret||!redirect) return fail("Meta OAuth secrets or redirect URI are not configured");
   const tokenUrl=new URL("https://graph.facebook.com/"+graphVersion()+"/oauth/access_token");
-  const tokenParams=new URLSearchParams({client_id:appId,client_secret:appSecret,redirect_uri:redirect,code});
-  const tokenRes=await fetch(tokenUrl,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:tokenParams});
-  const tokenBody=await tokenRes.json().catch(()=>({}));
+  for (const [key,value] of Object.entries({client_id:appId,client_secret:appSecret,redirect_uri:redirect,code})) tokenUrl.searchParams.set(key,value);
+  const tokenRes=await fetch(tokenUrl); const tokenBody=await tokenRes.json().catch(()=>({}));
   if (!tokenRes.ok || !tokenBody.access_token) return fail("Meta token exchange failed");
   const longUrl=new URL("https://graph.facebook.com/"+graphVersion()+"/oauth/access_token");
-  const longParams=new URLSearchParams({grant_type:"fb_exchange_token",client_id:appId,client_secret:appSecret,fb_exchange_token:String(tokenBody.access_token)});
-  const longRes=await fetch(longUrl,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:longParams});
-  const longBody=await longRes.json().catch(()=>({}));
+  for (const [key,value] of Object.entries({grant_type:"fb_exchange_token",client_id:appId,client_secret:appSecret,fb_exchange_token:String(tokenBody.access_token)})) longUrl.searchParams.set(key,value);
+  const longRes=await fetch(longUrl); const longBody=await longRes.json().catch(()=>({}));
   if (!longRes.ok || !longBody.access_token) return fail("Meta long-lived token exchange failed");
   try {
     const saved=await storeMetaAccounts({id:String(userId),email:""},String(longBody.access_token));
