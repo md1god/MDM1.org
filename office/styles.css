@@ -22,7 +22,7 @@
 }
 *{box-sizing:border-box;margin:0;padding:0}
 /* Softened Designer.png is layered under the UI; dark overlays keep text readable. */
-body{font-family:'Cairo',system-ui,sans-serif;background-color:var(--bg);background-image:linear-gradient(135deg,rgba(7,6,5,.88),rgba(7,6,5,.94)),radial-gradient(circle at top right,rgba(201,168,76,.10) 0%,transparent 55%),url('office-background.webp?v=20261128pwa50');background-position:center,top right,center;background-size:cover,cover,cover;background-repeat:no-repeat,no-repeat,no-repeat;background-attachment:fixed,fixed,fixed;color:var(--text);min-height:100vh}
+body{font-family:'Cairo',system-ui,sans-serif;background-color:var(--bg);background-image:linear-gradient(135deg,rgba(7,6,5,.88),rgba(7,6,5,.94)),radial-gradient(circle at top right,rgba(201,168,76,.10) 0%,transparent 55%),url('office-background.webp?v=20261129pwa51');background-position:center,top right,center;background-size:cover,cover,cover;background-repeat:no-repeat,no-repeat,no-repeat;background-attachment:fixed,fixed,fixed;color:var(--text);min-height:100vh}
 .hidden{display:none!important}.app-shell{display:flex;flex-direction:column;height:100vh}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{overflow-x:hidden}
@@ -288,7 +288,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;bor
 .audit-hit mark{background:rgba(201,168,76,.28);color:var(--gold-bright);border-radius:3px;padding:0 2px}
 
 /* MDM1 Office runtime UI — moved out of standalone.js (pwa21) */
-#officeLock{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;background-color:#050403;background-image:linear-gradient(rgba(5,4,3,.86),rgba(5,4,3,.94)),url('office-background.webp?v=20261128pwa50');background-position:center,center;background-size:cover,cover;background-repeat:no-repeat,no-repeat;background-attachment:fixed,fixed}
+#officeLock{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;background-color:#050403;background-image:linear-gradient(rgba(5,4,3,.86),rgba(5,4,3,.94)),url('office-background.webp?v=20261129pwa51');background-position:center,center;background-size:cover,cover;background-repeat:no-repeat,no-repeat;background-attachment:fixed,fixed}
 .office-lock-card{width:min(440px,100%);background:rgba(17,15,11,.97);border:1px solid rgba(201,168,76,.45);border-radius:20px;padding:28px;box-shadow:0 30px 80px rgba(0,0,0,.65);color:#f2e6c8;font-family:Cairo,system-ui,sans-serif;text-align:right}
 .office-lock-logo{font-size:44px;text-align:center;margin-bottom:6px}
 .office-brand-logo{display:block;width:min(120px,32vw);max-height:96px;object-fit:contain;margin:0 auto 10px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
@@ -449,3 +449,9 @@ button.today-card:hover{transform:translateY(-2px);border-color:rgba(198,168,76,
 .promo-box textarea{width:100%;box-sizing:border-box;background:#0b0b0e;color:#e8ecf5;border:1px solid #2a2a33;border-radius:8px;padding:8px;font:inherit;font-size:12.5px}
 .promo-lead{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #222632}
 .promo-lead small{display:block;color:#8e97a8;font-size:11px}
+
+/* Floating language button: keep it floating but above the mobile bottom navigation. */
+@media (max-width:900px){
+  #mdm1-lang-btn{bottom:calc(86px + env(safe-area-inset-bottom)) !important;left:14px !important}
+  #mdm1-lang-panel{bottom:calc(86px + env(safe-area-inset-bottom)) !important;left:68px !important}
+}

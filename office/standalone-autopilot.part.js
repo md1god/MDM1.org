@@ -34,6 +34,7 @@
     var a = apState();
     a.log.unshift({ t: nowIso(), m: String(msg).slice(0, 320), k: kind || 'info' });
     a.log = a.log.slice(0, 60);
+    if ((kind === 'ok' || kind === 'warn') && typeof appNotify === 'function') appNotify(kind === 'ok' ? '🤖 الأتمتة' : '⚠️ الأتمتة تحتاجك', msg, 'ap-' + kind);
     saveState();
     apRender();
   }
@@ -727,6 +728,7 @@
     var b1 = document.getElementById('quickStartBtn'); if (b1) b1.onclick = openStartHere;
     var b2 = document.getElementById('autopilotBtn'); if (b2) b2.onclick = openAutopilot;
     if (typeof promoInit === 'function') promoInit();
+    if (typeof shiftInit === 'function') shiftInit();
     if (apTimer) return;
     window.addEventListener('pagehide', function () { try { saveNow(); } catch (_) {} });
     window.addEventListener('beforeunload', function () { try { saveNow(); } catch (_) {} });

@@ -3,7 +3,7 @@
   'use strict';
   var deferredPrompt = null;
   var installed = false;
-  var VERSION = '20261128pwa50';
+  var VERSION = '20261129pwa51';
   var MANIFEST_URL = '../downloads/packages.json?v=' + VERSION;
   var manifestCache = null;
   var standalone = !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
@@ -12,9 +12,38 @@
     return location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
   }
 
+  /* Automatic updates: a new service worker taking over reloads the app once;
+     a long-open app also checks the published VERSION file every 15 minutes. */
+  var hadController = Boolean('serviceWorker' in navigator && navigator.serviceWorker.controller);
+  var reloadingForUpdate = false;
+  function busyTyping() {
+    var el = document.activeElement;
+    return Boolean(el && /^(?:INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && String(el.value || '').length > 0) ||
+      Boolean(document.querySelector('.office-modal textarea:not([readonly])') && document.activeElement && document.activeElement.tagName === 'TEXTAREA');
+  }
+  function reloadForUpdate(tries) {
+    if (reloadingForUpdate) return;
+    if (busyTyping() && (tries || 0) < 30) { window.setTimeout(function () { reloadForUpdate((tries || 0) + 1); }, 10000); return; }
+    reloadingForUpdate = true;
+    toast('🔄 يوجد تحديث جديد — جارٍ تطبيقه الآن...', 2500);
+    window.setTimeout(function () { location.reload(); }, 1800);
+  }
+  function checkRemoteVersion() {
+    if (!navigator.onLine) return;
+    fetch('./VERSION?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (txt) {
+      var remote = String(txt || '').trim();
+      if (!/^20\d{6}pwa\d+[a-z0-9]*$/.test(remote) || remote === VERSION) return;
+      navigator.serviceWorker.register('./sw.js?v=' + remote, { scope: './' }).then(function (reg) { if (reg && reg.update) reg.update(); })
+        .catch(function () { reloadForUpdate(0); });
+    }).catch(function () { /* offline: try again later */ });
+  }
   if ('serviceWorker' in navigator && secureContext()) {
+    navigator.serviceWorker.addEventListener('controllerchange', function () { if (hadController) reloadForUpdate(0); });
     window.addEventListener('load', function () {
       navigator.serviceWorker.register('./sw.js?v=' + VERSION, { scope: './' }).catch(function () { /* offline still works via cache if already installed */ });
+      window.setInterval(checkRemoteVersion, 15 * 60 * 1000);
+      document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') checkRemoteVersion(); });
+      window.setTimeout(checkRemoteVersion, 20000);
     });
   }
 

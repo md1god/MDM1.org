@@ -1,0 +1,168 @@
+  /* ==========================================================================
+     Employee shifts ("دوام الموظفين") + device notifications
+     --------------------------------------------------------------------------
+     While the app is open each employee runs duties in their own specialty,
+     without waiting for the owner: the accountant summarises the real ledger,
+     marketing drafts follow-ups for due leads (as approvals, never sent), the
+     marketing lead reminds about today's un-posted promo pack, the executive
+     assistant writes an evening report. Duties that use a model are capped per
+     day and run one at a time; nothing leaves the company without approval.
+     Notifications use the device's own Notification API (no Telegram needed).
+     ========================================================================== */
+  var SHIFT_LLM_CAP = 14;
+  var shiftBusy = false;
+  function shiftState() {
+    if (!state.shifts || typeof state.shifts !== 'object') state.shifts = {};
+    var s = state.shifts;
+    if (typeof s.enabled !== 'boolean') s.enabled = true;
+    if (!s.done || typeof s.done !== 'object') s.done = {};
+    if (!Array.isArray(s.log)) s.log = [];
+    if (!s.day || s.day !== new Date().toISOString().slice(0, 10)) { s.day = new Date().toISOString().slice(0, 10); s.llm = 0; }
+    s.failUntil = s.failUntil || 0;
+    return s;
+  }
+  function shiftLog(agent, msg) {
+    var s = shiftState();
+    s.log.unshift({ t: nowIso(), a: agent, m: String(msg).slice(0, 260) });
+    s.log = s.log.slice(0, 40);
+    saveState();
+  }
+
+  /* ── device notifications ─────────────────────────────────────────── */
+  var notifyLast = {};
+  function notifyOn() {
+    try { return typeof Notification !== 'undefined' && Notification.permission === 'granted' && state.settings && state.settings.deviceNotify !== false; } catch (e) { return false; }
+  }
+  function appNotify(title, body, tag) {
+    if (!notifyOn()) return;
+    var key = tag || title, now = Date.now();
+    if (notifyLast[key] && now - notifyLast[key] < 60000) return;
+    notifyLast[key] = now;
+    var opts = { body: String(body || '').slice(0, 180), tag: key, icon: './icons/icon-192.png', badge: './icons/icon-192.png', dir: 'rtl', lang: 'ar' };
+    try {
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
+        navigator.serviceWorker.getRegistration().then(function (reg) {
+          if (reg && reg.showNotification) reg.showNotification(title, opts); else new Notification(title, opts);
+        }).catch(function () { try { new Notification(title, opts); } catch (e) { /* optional */ } });
+      } else new Notification(title, opts);
+    } catch (e) { /* optional */ }
+  }
+  function askNotifyPermission() {
+    if (typeof Notification === 'undefined') { if (window.MDM1PWA) MDM1PWA.toast('جهازك/متصفحك لا يدعم الإشعارات.'); return Promise.resolve(false); }
+    return Notification.requestPermission().then(function (p) {
+      if (p === 'granted') { state.settings.deviceNotify = true; saveNow(); appNotify('✅ الإشعارات تعمل', 'سأخبرك بما أنجزه الموظفون وبما يحتاج موافقتك.', 'test'); }
+      else if (window.MDM1PWA) MDM1PWA.toast('لم تُمنح صلاحية الإشعارات؛ فعّلها من إعدادات المتصفح للموقع.');
+      return p === 'granted';
+    });
+  }
+
+  /* ── duties ───────────────────────────────────────────────────────── */
+  function shiftAgent(id) { return getAgent(id) || { id: id, name: id }; }
+  function shiftModelOk() { return typeof apModelReady === 'function' && apModelReady() && shiftState().llm < SHIFT_LLM_CAP && Date.now() >= shiftState().failUntil; }
+  function shiftAsk(agentId, prompt) {
+    var s = shiftState(); s.llm++; saveState();
+    return aiGenerate({ agentId: agentId, _urlDone: true, messages: [{ role: 'user', text: prompt }] }).then(function (r) {
+      recordUsage(agentId, r.usage);
+      if (r.mode !== 'live' || !r.text) { s.failUntil = Date.now() + 30 * 60000; throw new Error('model unavailable'); }
+      return r.text;
+    });
+  }
+  function ledgerNumbers() {
+    var rev = 0, exp = 0, month = new Date().toISOString().slice(0, 7), mr = 0, me = 0;
+    (state.financialLedger || []).forEach(function (e) {
+      var v = Number(e.amountUsd) || 0, m = String(e.date || '').slice(0, 7) === month;
+      if (e.type === 'expense') { exp += v; if (m) me += v; } else { rev += v; if (m) mr += v; }
+    });
+    return { rev: rev, exp: exp, mr: mr, me: me, n: (state.financialLedger || []).length };
+  }
+  var DUTIES = [
+    { id: 'accountant-daily', agent: 'accountant', every: 'day', llm: true, run: function () {
+      var n = ledgerNumbers();
+      if (!n.n) { return Promise.resolve('لا قيود مالية بعد؛ لن أخترع أرقاماً. سجّل أول إيراد أو مصروف حقيقي في «المالية».'); }
+      return shiftAsk('accountant', 'ملخص مالي يومي قصير (4 أسطر كحد أقصى) من هذه الأرقام الحقيقية فقط دون أي تخمين: إجمالي الإيرادات $' + n.rev.toFixed(2) + '، إجمالي المصروفات $' + n.exp.toFixed(2) + '، صافي $' + (n.rev - n.exp).toFixed(2) + '، هذا الشهر: إيراد $' + n.mr.toFixed(2) + ' ومصروف $' + n.me.toFixed(2) + '. نبّه إن كانت المصروفات أكبر من الإيرادات.');
+    } },
+    { id: 'leads-followup', agent: 'marketing-lead', every: 'day', llm: true, run: function () {
+      var due = promoDueLeads().slice(0, 2);
+      if (!due.length) return Promise.resolve('لا متابعات مستحقة اليوم.');
+      var chain = Promise.resolve(), made = 0;
+      due.forEach(function (c) {
+        chain = chain.then(function () {
+          return shiftAsk('marketing-lead', 'اكتب رسالة متابعة قصيرة ومهذبة بالعربية (3 أسطر) لعميل محتمل اسمه «' + c.name + '». معلومات حقيقية عنه: ' + String(c.notes || c.projectTitle || 'لا تفاصيل').slice(0, 300) + '. لا تذكر أسعاراً أو وعوداً غير موجودة.').then(function (t) {
+            addApproval({ agentId: 'marketing-lead', agentName: 'مسؤول التسويق', title: 'رسالة متابعة جاهزة: ' + c.name, details: t, risk: 'medium', actionType: 'publish_marketing', _skipQuality: true });
+            c.followUpAt = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10); made++;
+          });
+        });
+      });
+      return chain.then(function () { return 'جهّزت ' + made + ' رسالة متابعة في «الموافقات» (لا يُرسل شيء قبل اعتمادك).'; });
+    } },
+    { id: 'promo-reminder', agent: 'marketing-lead', every: 'day', llm: false, run: function () {
+      var day = new Date().toISOString().slice(0, 10), ps = promoState(), posted = Object.keys(ps.done).some(function (k) { return k.indexOf(day) === 0; });
+      if (posted) return Promise.resolve('نُشر اليوم بالفعل ✅');
+      appNotify('📣 حزمة نشر اليوم جاهزة', 'افتح «النشر اليومي» وانشر بضغطة واحدة على كل المنصات.', 'promo');
+      return Promise.resolve('ذكّرتك بنشر حزمة اليوم.');
+    } },
+    { id: 'evening-report', agent: 'executive-assistant', every: 'day', llm: true, hour: 18, run: function () {
+      var ap = state.autopilot || {}, pend = (state.approvals || []).filter(function (x) { return x.status === 'pending'; }).length;
+      var n = ledgerNumbers();
+      return shiftAsk('executive-assistant', 'تقرير مسائي موجز (4 أسطر) بالحقائق فقط: موافقات معلّقة ' + pend + '، عملاء ' + (state.customers || []).length + '، صفحات حُلّلت ' + Object.keys(ap.analyzed || {}).length + '، إيرادات $' + n.rev.toFixed(2) + ' مصروفات $' + n.exp.toFixed(2) + '. اقترح أهم خطوة واحدة للغد.');
+    } }
+  ];
+  function shiftRunOne() {
+    var s = shiftState(), day = s.day, hour = new Date().getHours(), pick = null;
+    DUTIES.some(function (d) {
+      if (s.done[d.id] === day) return false;
+      if (d.hour && hour < d.hour) return false;
+      if (d.llm && !shiftModelOk()) return false;
+      pick = d; return true;
+    });
+    if (!pick) return Promise.resolve();
+    shiftBusy = true;
+    var ag = shiftAgent(pick.agent);
+    return Promise.resolve().then(function () { return pick.run(); }).then(function (msg) {
+      s.done[pick.id] = day;
+      shiftLog(ag.name, msg);
+      state.teamChat.push({ id: uuid(), senderId: ag.id, senderName: ag.name + ' (دوام تلقائي)', senderAvatar: ag.avatar || '🤖', role: 'assistant', text: msg, at: nowIso() });
+      saveState();
+      appNotify('✅ ' + ag.name, msg, 'duty-' + pick.id);
+      if (typeof telegramNotify === 'function' && state.settings && state.settings.telegramChatId) telegramNotify('✅ *' + ag.name + '*\n' + msg);
+    }).catch(function (e) {
+      shiftLog(ag.name, 'تعذّر تنفيذ المهمة الآن وسأعيد المحاولة لاحقاً.');
+    }).then(function () { shiftBusy = false; });
+  }
+  function shiftTick() {
+    var s = shiftState();
+    if (!s.enabled || shiftBusy || state.emergencyMode) return;
+    if (typeof isUnlocked === 'function' && !isUnlocked()) return;
+    shiftRunOne();
+  }
+
+  function openShift() {
+    var old = document.getElementById('shiftModal'); if (old) old.remove();
+    var m = document.createElement('div'); m.id = 'shiftModal'; m.className = 'office-modal';
+    document.body.appendChild(m);
+    m.addEventListener('click', function (e) { if (e.target === m) m.remove(); });
+    (function draw() {
+      var s = shiftState(), perm = (typeof Notification !== 'undefined') ? Notification.permission : 'unsupported';
+      m.innerHTML = '<div class="office-modal-card"><h2>🕘 دوام الموظفين</h2>' +
+        '<p>كل موظف يؤدي مهامه اليومية في تخصصه وحده طالما التطبيق مفتوح، دون انتظار طلبك. لا يُرسَل شيء خارج الشركة قبل موافقتك.</p>' +
+        '<div class="ap-actions"><button type="button" class="btn ' + (s.enabled ? 'btn-secondary' : 'btn-primary') + '" id="shToggle">' + (s.enabled ? '⏸ إيقاف الدوام' : '▶️ تشغيل الدوام') + '</button>' +
+        '<button type="button" class="btn btn-primary" id="shNow">⚡ نفّذ مهمة الآن</button></div>' +
+        '<div class="promo-box"><div class="promo-head"><strong>🔔 إشعارات الجهاز</strong></div><small>' +
+        (perm === 'granted' ? 'مفعّلة: ستصلك إشعارات بما أُنجز وبما يحتاج موافقتك.' : perm === 'denied' ? 'محظورة من المتصفح؛ فعّلها من إعدادات الموقع.' : perm === 'unsupported' ? 'غير مدعومة في هذا المتصفح.' : 'غير مفعّلة بعد.') + '</small>' +
+        (perm === 'default' ? '<div class="ap-actions"><button type="button" class="btn btn-primary" id="shNotify">🔔 فعّل الإشعارات</button></div>' : '') + '</div>' +
+        '<div class="promo-box"><div class="promo-head"><strong>📋 المهام اليومية (' + s.llm + '/' + SHIFT_LLM_CAP + ' طلبات نموذج اليوم)</strong></div>' +
+        DUTIES.map(function (d) { var ag = shiftAgent(d.agent); return '<div class="promo-lead"><span>' + esc(ag.avatar || '') + ' ' + esc(ag.name) + '<small>' + esc(d.id) + '</small></span><span>' + (s.done[d.id] === s.day ? '✅' : '⏳') + '</span></div>'; }).join('') + '</div>' +
+        '<div class="promo-box"><div class="promo-head"><strong>🧾 آخر ما نفّذوه</strong></div>' +
+        (s.log.length ? s.log.slice(0, 10).map(function (l) { return '<div class="promo-lead"><span>' + esc(l.a) + '<small>' + esc(l.m) + '</small></span></div>'; }).join('') : '<small>لم تُنفَّذ مهام بعد. تحتاج مفتاح نموذج مفعّلاً لمهام الذكاء.</small>') + '</div>' +
+        '<div class="ap-actions"><button type="button" class="btn btn-primary" id="shClose">إغلاق</button></div></div>';
+      m.querySelector('#shClose').onclick = function () { m.remove(); };
+      m.querySelector('#shToggle').onclick = function () { s.enabled = !s.enabled; saveNow(); draw(); };
+      m.querySelector('#shNow').onclick = function () { if (!shiftBusy) shiftRunOne().then(draw); };
+      var nb = m.querySelector('#shNotify'); if (nb) nb.onclick = function () { askNotifyPermission().then(draw); };
+    })();
+  }
+  function shiftInit() {
+    var b = document.getElementById('shiftBtn'); if (b) b.onclick = openShift;
+    window.setInterval(shiftTick, 20000);
+    window.setTimeout(shiftTick, 8000);
+  }

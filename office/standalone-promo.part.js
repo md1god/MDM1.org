@@ -19,6 +19,19 @@
     { id: 'telegram', name: 'تليجرام', icon: '✈️' },
     { id: 'whatsapp', name: 'واتساب', icon: '🟢' }
   ];
+  var PROMO_MORE = [
+    { id: 'youtube', name: 'يوتيوب (Shorts/فيديو)', icon: '▶️' },
+    { id: 'discord', name: 'ديسكورد (Webhook)', icon: '🎮' },
+    { id: 'hackernews', name: 'Hacker News', icon: '🟧' },
+    { id: 'reddit', name: 'ريديت', icon: '👽' },
+    { id: 'bluesky', name: 'Bluesky', icon: '🦋' },
+    { id: 'threads', name: 'Threads', icon: '🧵' },
+    { id: 'mastodon', name: 'Mastodon', icon: '🐘' },
+    { id: 'devto', name: 'DEV.to', icon: '👩‍💻' },
+    { id: 'pinterest', name: 'Pinterest', icon: '📌' },
+    { id: 'tumblr', name: 'Tumblr', icon: '📝' },
+    { id: 'email', name: 'بريد إلكتروني', icon: '✉️' }
+  ];
 
   function promoState() {
     if (!state.promo || typeof state.promo !== 'object') state.promo = { done: {} };
@@ -32,6 +45,11 @@
       return String(t.caption || '') + '\n' + (t.hashtags || []).join(' ') + '\n' + (item.url || '') + (t.script ? '\n\n🎬 سكربت الفيديو:\n' + t.script : '');
     }
     if (id === 'whatsapp') return String(p.telegram || p.facebook || '');
+    if (id === 'bluesky' || id === 'threads' || id === 'mastodon' || id === 'discord') return String(p.x || p.telegram || '');
+    if (id === 'hackernews') return String(item.title || '');
+    if (id === 'reddit') return String(item.title || '') + '\n\n' + String(item.description || '');
+    if (id === 'devto' || id === 'pinterest' || id === 'tumblr' || id === 'email') return String(p.linkedin || p.facebook || '');
+    if (id === 'youtube') { var yt = p.tiktok || {}; return 'العنوان: ' + String(item.title || '').slice(0, 95) + '\n\nالوصف:\n' + String(yt.caption || item.description || '') + '\n' + (item.url || '') + '\n\nالوسوم: ' + (yt.hashtags || []).join(' ') + (yt.script ? '\n\n🎬 سكربت الفيديو:\n' + yt.script : ''); }
     return String(p[id] || '');
   }
   function promoShareUrl(item, id, text) {
@@ -41,9 +59,31 @@
     if (id === 'facebook') return 'https://www.facebook.com/sharer/sharer.php?u=' + e(item.url || '');
     if (id === 'telegram') return 'https://t.me/share/url?url=' + e(item.url || '') + '&text=' + e(String(item.posts.telegram || '').replace(item.url || '', '').trim());
     if (id === 'whatsapp') return 'https://wa.me/?text=' + e(text);
+    var u = item.url || '', t0 = String(item.title || '');
+    if (id === 'bluesky') return 'https://bsky.app/intent/compose?text=' + e(text);
+    if (id === 'threads') return 'https://www.threads.net/intent/post?text=' + e(text);
+    if (id === 'mastodon') return 'https://toot.kytta.dev/?text=' + e(text);
+    if (id === 'hackernews') return 'https://news.ycombinator.com/submitlink?u=' + e(u) + '&t=' + e(t0);
+    if (id === 'reddit') return 'https://www.reddit.com/submit?url=' + e(u) + '&title=' + e(t0);
+    if (id === 'devto') return 'https://dev.to/new?prefill=' + e('---\ntitle: ' + t0 + '\npublished: false\n---\n\n' + text);
+    if (id === 'pinterest') return 'https://www.pinterest.com/pin/create/button/?url=' + e(u) + '&description=' + e(t0);
+    if (id === 'tumblr') return 'https://www.tumblr.com/widgets/share/tool?canonicalUrl=' + e(u) + '&caption=' + e(text);
+    if (id === 'email') return 'mailto:?subject=' + e(t0) + '&body=' + e(text);
+    if (id === 'youtube') return 'https://studio.youtube.com/';
     if (id === 'tiktok') return 'https://www.tiktok.com/upload';
     if (id === 'instagram') return 'https://www.instagram.com/';
     return '';
+  }
+  function promoDiscord(item, text) {
+    var hook = secret('discordWebhook');
+    if (!hook) {
+      var v = window.prompt('الصق رابط Webhook لقناة ديسكورد (إعدادات القناة ← التكاملات ← Webhooks). يُحفظ مشفّراً في خزنتك فقط:');
+      if (!v) return Promise.resolve(false);
+      if (!/^https:\/\/(?:[a-z]+\.)?discord(?:app)?\.com\/api\/webhooks\//i.test(v.trim())) { if (window.MDM1PWA) MDM1PWA.toast('الرابط ليس Webhook ديسكورد صحيحاً.'); return Promise.resolve(false); }
+      if (!setSecret('discordWebhook', v)) { if (window.MDM1PWA) MDM1PWA.toast('افتح الخزنة أولاً ثم أعد المحاولة.'); return Promise.resolve(false); }
+      persistSecrets(); hook = v.trim();
+    }
+    return fetch(hook, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: (text + '\n' + (item.url || '')).slice(0, 1900) }) }).then(function (r) { return r.ok || r.status === 204; }, function () { return false; });
   }
   function promoCopy(text) {
     try {
@@ -83,6 +123,15 @@
     });
   }
 
+  function promoBoxes(item, day, ps, list) {
+    return list.map(function (pl) {
+      var text = promoText(item, pl.id), key = day + '|' + pl.id;
+      return '<div class="promo-box" data-p="' + pl.id + '"><div class="promo-head"><strong>' + pl.icon + ' ' + esc(pl.name) + '</strong>' + (ps.done[key] ? '<span class="promo-ok">✅ تم النشر</span>' : '') + '</div>' +
+        '<textarea readonly rows="4">' + esc(text) + '</textarea>' +
+        '<div class="ap-actions"><button type="button" class="btn btn-primary" data-act="share">📤 انشر</button><button type="button" class="btn btn-secondary" data-act="copy">📋 نسخ</button><button type="button" class="btn btn-secondary" data-act="done">✅ تم</button></div></div>';
+    }).join('');
+  }
+
   function renderPromo(m, items, idx) {
     var card = m.querySelector('.office-modal-card');
     if (!items.length) { card.innerHTML = '<h2>📣 النشر اليومي</h2><p>لا توجد حزم بعد.</p>'; return; }
@@ -92,12 +141,8 @@
       '<p><strong>' + esc(item.title) + '</strong> — <a href="' + esc(item.url) + '" target="_blank" rel="noopener">' + esc(item.url) + '</a><br><small>' + esc(day) + ' • ' + (item.source === 'ai' ? 'مولَّد بنموذج ذكاء اصطناعي' : 'قالب جاهز من وصف الصفحة') + ' • 🔥 أيام متتالية: ' + promoStreak() +
       (tg.owner === 'sent' ? ' • وصلتك نسخة على تليجرام' : '') + (tg.channel === 'sent' ? ' • نُشر على القناة' : '') + '</small></p>' +
       (list.length > 1 ? '<select id="promoDay">' + list.map(function (x, i) { return '<option value="' + i + '"' + (i === idx ? ' selected' : '') + '>' + esc(x.date + ' — ' + x.title) + '</option>'; }).join('') + '</select>' : '') +
-      PROMO_PLATFORMS.map(function (pl) {
-        var text = promoText(item, pl.id), key = day + '|' + pl.id;
-        return '<div class="promo-box" data-p="' + pl.id + '"><div class="promo-head"><strong>' + pl.icon + ' ' + esc(pl.name) + '</strong>' + (ps.done[key] ? '<span class="promo-ok">✅ تم النشر</span>' : '') + '</div>' +
-          '<textarea readonly rows="4">' + esc(text) + '</textarea>' +
-          '<div class="ap-actions"><button type="button" class="btn btn-primary" data-act="share">📤 انشر</button><button type="button" class="btn btn-secondary" data-act="copy">📋 نسخ</button><button type="button" class="btn btn-secondary" data-act="done">✅ تم</button></div></div>';
-      }).join('') +
+      promoBoxes(item, day, ps, PROMO_PLATFORMS) +
+      '<details class="promo-more"><summary><strong>➕ منصات أخرى (يوتيوب، Hacker News، ديسكورد، ريديت…)</strong></summary>' + promoBoxes(item, day, ps, PROMO_MORE) + '</details>' +
       '<div class="promo-box"><div class="promo-head"><strong>💼 عرض الخدمة وللتواصل</strong></div><textarea readonly rows="3">' + esc(item.offer + '\n\n' + item.outreach) + '</textarea>' +
       '<div class="ap-actions"><button type="button" class="btn btn-secondary" id="promoApproval">📥 أضِفه للموافقات</button></div></div>';
     var due = promoDueLeads();
@@ -110,8 +155,9 @@
     Array.prototype.forEach.call(card.querySelectorAll('.promo-box[data-p]'), function (box) {
       var id = box.getAttribute('data-p'), text = promoText(item, id), key = day + '|' + id;
       box.querySelector('[data-act="share"]').onclick = function () {
+        if (id === 'discord') { promoDiscord(item, text).then(function (ok) { if (ok) { ps.done[key] = nowIso(); saveState(); renderPromo(m, items, idx); } if (window.MDM1PWA) MDM1PWA.toast(ok ? 'نُشر على ديسكورد ✅' : 'تعذّر النشر على ديسكورد'); }); return; }
         promoCopy(text).then(function () {
-          if (id !== 'x' && id !== 'whatsapp' && id !== 'telegram' && id !== 'linkedin' && navigator.share) {
+          if (['tiktok', 'instagram'].indexOf(id) !== -1 && navigator.share) {
             return navigator.share({ title: item.title, text: text, url: item.url }).catch(function () { window.open(promoShareUrl(item, id, text), '_blank', 'noopener'); });
           }
           window.open(promoShareUrl(item, id, text), '_blank', 'noopener');
