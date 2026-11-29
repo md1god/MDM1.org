@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>حاسبة مقاسات وتخطيط أنماط الحياكة | MDM1</title>
+<meta name="description" content="احسب عدد الغرز والصفوف، أنشئ تعليمات الزيادات والنقصان وخطوط الخياطة، واعرض مخططًا شبكيًا مع صفحات طباعة قابلة للحفظ كملف PDF محليًا.">
+<link rel="canonical" href="https://mdm1.org/apps/gaugegrid-pattern-studio.html">
+<meta property="og:title" content="حاسبة مقاسات وتخطيط أنماط الحياكة">
+<meta property="og:description" content="احسب عدد الغرز والصفوف، أنشئ تعليمات الزيادات والنقصان وخطوط الخياطة، واعرض مخططًا شبكيًا مع صفحات طباعة قابلة للحفظ كملف PDF محليًا.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/gaugegrid-pattern-studio.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app { display: grid; gap: 16px; }
+.app .card { padding: 16px; }
+.app h2, .app h3 { margin: 0 0 12px; color: var(--gold-bright); }
+.app p { margin: 0 0 12px; line-height: 1.8; }
+.app .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 12px; }
+.app .row > div { flex: 1 1 180px; min-width: 160px; }
+.app label { display: block; margin-bottom: 6px; }
+.app input, .app select, .app textarea { width: 100%; box-sizing: border-box; }
+.app .out { padding: 12px; border: 1px solid var(--gold-dim); border-radius: 8px; background: rgba(255,255,255,0.02); flex: 1 1 160px; }
+.app .big { font-size: 2rem; color: var(--gold-bright); font-weight: 700; line-height: 1.2; }
+.app .badge { display: inline-block; padding: 4px 10px; border: 1px solid var(--gold-dim); border-radius: 999px; color: var(--light); }
+.app .divider { height: 1px; background: var(--gold-dim); margin: 12px 0; opacity: 0.5; }
+.app #importFile { display: none; }
+.app #chartCanvas { width: 100%; max-width: 100%; height: auto; border: 1px solid var(--gold-dim); border-radius: 8px; background: #111; display: block; }
+.app #chart-legend { gap: 8px; margin-top: 10px; }
+.app #statusMsg { margin: 0; }
+.app .app-print-pages { display: grid; gap: 12px; margin-top: 12px; }
+.app .print-page { border: 1px dashed var(--gold-dim); padding: 12px; border-radius: 8px; background: #fff; color: #111; min-height: 180px; }
+.app .print-page h4 { margin: 0 0 8px; color: #111; }
+.app .print-page table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.app .print-page th, .app .print-page td { border: 1px solid #999; padding: 6px; text-align: right; }
+.app .print-page .mini-canvas { width: 100%; height: auto; border: 1px solid #999; background: #fff; }
+@media print {
+  body * { visibility: hidden; }
+  .app .app-print-pages, .app .app-print-pages * { visibility: visible; }
+  .app .app-print-pages { position: absolute; left: 0; top: 0; width: 100%; }
+  .app .print-page { break-after: page; page-break-after: always; border: 1px solid #999; margin: 0 0 10mm 0; }
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "حاسبة مقاسات وتخطيط أنماط الحياكة", "url": "https://mdm1.org/apps/gaugegrid-pattern-studio.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل تحفظ الأداة بياناتي تلقائيًا؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، لا تستخدم الأداة أي تخزين في المتصفح. يمكنك حفظ مشروعك يدويًا بتصدير ملف JSON واستيراده عند الحاجة."}}, {"@type": "Question", "name": "هل يمكنني طباعة القطع على أكثر من صفحة؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، تنشئ الأداة صفحات طباعة متجاورة حسب حجم A4 أو Letter، ويمكنك حفظها كملف PDF من نافذة الطباعة."}}, {"@type": "Question", "name": "ماذا أفعل إذا كانت عينة الكثافة مختلفة عن القيم المدخلة؟", "acceptedAnswer": {"@type": "Answer", "text": "حدّث عدد الغرز والصفوف لكل 10 سم بناءً على عينتك الفعلية، ثم أعد الحساب للحصول على تعليمات دقيقة."}}, {"@type": "Question", "name": "هل تعمل الأداة على الهاتف؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، الواجهة متجاوبة وتعمل داخل المتصفح على الهاتف والحاسوب مع نفس وظائف الحساب والطباعة والتصدير."}}]}]}</script>
+<meta name="google-adsense-account" content="ca-pub-8270783733461099">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8270783733461099" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">حاسبة مقاسات وتخطيط أنماط الحياكة</h1>
+  <p class="page-sub">احسب عدد الغرز والصفوف، أنشئ تعليمات الزيادات والنقصان وخطوط الخياطة، واعرض مخططًا شبكيًا مع صفحات طباعة قابلة للحفظ كملف PDF محليًا.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app">
+  <p id="intro">أدخل كثافة الغرز والصفوف وقياسات الجسم وهامش الراحة لتحصل فورًا على عدد الغرز والصفوف لكل قطعة مع تعليمات الزيادات والنقصان وخطوط الخياطة ومخطط شبكي قابل للطباعة. تعمل الأداة بالكامل داخل المتصفح دون خادم أو حساب أو اتصال بالشبكة، ويمكنك تصدير مشروعك كملف JSON واستيراده لاحقًا، كما يمكنك طباعة القطع على صفحات بحجم A4 أو Letter وحفظها كملف PDF من نافذة الطباعة في جهازك.</p>
+
+  <div class="card" id="controls-card">
+    <h2 id="inputs-title">بيانات الكثافة والقياسات</h2>
+    <div class="row">
+      <div>
+        <label for="stitches10">عدد الغرز لكل 10 سم</label>
+        <input id="stitches10" type="number" min="1" max="200" step="0.5" value="22" inputmode="decimal">
+      </div>
+      <div>
+        <label for="rows10">عدد الصفوف لكل 10 سم</label>
+        <input id="rows10" type="number" min="1" max="200" step="0.5" value="30" inputmode="decimal">
+      </div>
+      <div>
+        <label for="ease">هامش الراحة (سم)</label>
+        <input id="ease" type="number" min="0" max="30" step="0.5" value="4" inputmode="decimal">
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label for="pieceType">نوع القطعة</label>
+        <select id="pieceType">
+          <option value="sweater">كنزة (أمام/خلف)</option>
+          <option value="sleeve">كم</option>
+          <option value="scarf">وشاح</option>
+          <option value="custom">مخصص</option>
+        </select>
+      </div>
+      <div>
+        <label for="pageSize">حجم صفحة الطباعة</label>
+        <select id="pageSize">
+          <option value="a4">A4</option>
+          <option value="letter">Letter</option>
+        </select>
+      </div>
+      <div>
+        <label for="unitLabel">وحدة العرض على المخطط</label>
+        <select id="unitLabel">
+          <option value="cm">سم</option>
+          <option value="inch">بوصة</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+    <h3 id="measure-title">قياسات الجسم (سم)</h3>
+    <div class="row">
+      <div>
+        <label for="bodyWidth">عرض الجسم</label>
+        <input id="bodyWidth" type="number" min="10" max="200" step="0.5" value="50" inputmode="decimal">
+      </div>
+      <div>
+        <label for="bodyLength">طول الجسم</label>
+        <input id="bodyLength" type="number" min="10" max="200" step="0.5" value="65" inputmode="decimal">
+      </div>
+      <div>
+        <label for="shoulderWidth">عرض الكتف</label>
+        <input id="shoulderWidth" type="number" min="5" max="100" step="0.5" value="38" inputmode="decimal">
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label for="armWidth">عرض الذراع العلوي</label>
+        <input id="armWidth" type="number" min="5" max="80" step="0.5" value="32" inputmode="decimal">
+      </div>
+      <div>
+        <label for="cuffWidth">عرض المعصم</label>
+        <input id="cuffWidth" type="number" min="5" max="60" step="0.5" value="20" inputmode="decimal">
+      </div>
+      <div>
+        <label for="sleeveLength">طول الكم</label>
+        <input id="sleeveLength" type="number" min="10" max="120" step="0.5" value="58" inputmode="decimal">
+      </div>
+    </div>
+
+    <div class="row" id="action-row">
+      <button id="calcBtn" type="button">احسب المخطط</button>
+      <button id="resetBtn" type="button" class="sec">إعادة تعيين</button>
+      <button id="exportBtn" type="button" class="sec">تصدير JSON</button>
+      <button id="importBtn" type="button" class="sec">استيراد JSON</button>
+      <input id="importFile" type="file" accept=".json,application/json">
+    </div>
+    <p id="statusMsg" class="badge" aria-live="polite">جاهز للحساب</p>
+  </div>
+
+  <div class="card" id="results-card">
+    <h2 id="results-title">النتائج والتعليمات</h2>
+    <div class="row">
+      <div class="out" id="out-stitches">
+        <span class="label">غرز العرض</span>
+        <div class="big" id="resStitches">0</div>
+      </div>
+      <div class="out" id="out-rows">
+        <span class="label">صفوف الطول</span>
+        <div class="big" id="resRows">0</div>
+      </div>
+      <div class="out" id="out-cast">
+        <span class="label">غرز البداية</span>
+        <div class="big" id="resCast">0</div>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div id="instructions" class="out">
+      <p><strong>تعليمات الزيادات والنقصان</strong></p>
+      <ul id="instructionList"><li>أدخل القياسات ثم اضغط «احسب المخطط».</li></ul>
+    </div>
+    <div class="out" id="seamsBox">
+      <p><strong>خطوط الخياطة</strong></p>
+      <ul id="seamList"><li>ستظهر خطوط الخياطة المقترحة هنا بعد الحساب.</li></ul>
+    </div>
+  </div>
+
+  <div class="card" id="swatch-card">
+    <h2 id="swatch-title">مربع اختبار الكثافة</h2>
+    <p id="swatch-desc">قارن عينة 10×10 سم مع المربع المرجعي أدناه. اضبط الكثافة إذا اختلفت العينة.</p>
+    <div class="row">
+      <div>
+        <label for="swatchCm">حجم مربع الاختبار (سم)</label>
+        <input id="swatchCm" type="number" min="5" max="20" step="1" value="10" inputmode="numeric">
+      </div>
+      <div class="out">
+        <span class="label">الغرز المتوقعة في المربع</span>
+        <div class="big" id="swatchStitches">22</div>
+      </div>
+      <div class="out">
+        <span class="label">الصفوف المتوقعة في المربع</span>
+        <div class="big" id="swatchRows">30</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="chart-card">
+    <h2 id="chart-title">المخطط الشبكي للقطعة</h2>
+    <p id="chart-desc">يعرض المخطط شكل القطعة بنسبة تقريبية مع شبكة تساعدك على تتبع الغرز والصفوف وخطوط الخياطة.</p>
+    <canvas id="chartCanvas" width="900" height="560" role="img" aria-label="مخطط شبكي للقطعة"></canvas>
+    <div class="row" id="chart-legend">
+      <span class="badge">حدود القطعة</span>
+      <span class="badge">خط الخياطة</span>
+      <span class="badge">شبكة 10 سم</span>
+    </div>
+  </div>
+
+  <div class="card" id="print-card">
+    <h2 id="print-title">صفحات الطباعة</h2>
+    <p id="print-desc">أنشئ صفحات متجاورة بحجم A4 أو Letter. استخدم زر الطباعة ثم اختر «حفظ كملف PDF» من نافذة الطباعة للحصول على ملف PDF محلي.</p>
+    <div class="row">
+      <button id="buildPagesBtn" type="button">إنشاء صفحات الطباعة</button>
+      <button id="printBtn" type="button" class="sec">طباعة أو حفظ PDF</button>
+    </div>
+    <div id="printPages" class="app-print-pages"></div>
+  </div>
+
+  <section id="faq" class="card">
+    <h2>الأسئلة الشائعة</h2>
+    <details>
+      <summary>كيف أحسب كثافة الغرز والصفوف؟</summary>
+      <p>احكِ عينة مربعة، قس 10 سم في الوسط، واحسب عدد الغرز أفقيًا والصفوف عموديًا ثم أدخل القيم في الحقول المخصصة.</p>
+    </details>
+    <details>
+      <summary>هل يمكن استخدام الأداة بدون اتصال؟</summary>
+      <p>نعم، جميع الحسابات والرسم والطباعة تتم داخل المتصفح ولا تحتاج إلى خادم أو اتصال بالشبكة.</p>
+    </details>
+    <details>
+      <summary>كيف أحفظ المشروع وأستعيده؟</summary>
+      <p>استخدم زر تصدير JSON لحفظ ملف على جهازك، ثم استخدم زر استيراد JSON لإعادة تحميل نفس القياسات والإعدادات.</p>
+    </details>
+    <details>
+      <summary>كيف أحصل على ملف PDF؟</summary>
+      <p>بعد إنشاء صفحات الطباعة اضغط زر الطباعة، ثم اختر خيار الحفظ كملف PDF من نافذة طباعة المتصفح.</p>
+    </details>
+  </section>
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>هل تحفظ الأداة بياناتي تلقائيًا؟</h3><p>لا، لا تستخدم الأداة أي تخزين في المتصفح. يمكنك حفظ مشروعك يدويًا بتصدير ملف JSON واستيراده عند الحاجة.</p><h3>هل يمكنني طباعة القطع على أكثر من صفحة؟</h3><p>نعم، تنشئ الأداة صفحات طباعة متجاورة حسب حجم A4 أو Letter، ويمكنك حفظها كملف PDF من نافذة الطباعة.</p><h3>ماذا أفعل إذا كانت عينة الكثافة مختلفة عن القيم المدخلة؟</h3><p>حدّث عدد الغرز والصفوف لكل 10 سم بناءً على عينتك الفعلية، ثم أعد الحساب للحصول على تعليمات دقيقة.</p><h3>هل تعمل الأداة على الهاتف؟</h3><p>نعم، الواجهة متجاوبة وتعمل داخل المتصفح على الهاتف والحاسوب مع نفس وظائف الحساب والطباعة والتصدير.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="private-calorie-diary.html" style="color:var(--gold-bright);font-weight:700">حاسبة السعرات والماكروز ودفتر الطعام اليومي في المتصفح</a><span style="opacity:.75"> — سجّل طعامك وشرابك مقابل هدف يومي من السعرات والماكروز يُحسب من طولك ووزنك وعمرك ونشاطك، مع قاعدة أطعمة…</span></li><li style="margin:.5rem 0"><a href="recipe-meal-planner.html" style="color:var(--gold-bright);font-weight:700">مدير الوصفات وتخطيط الوجبات الأسبوعية وقوائم التسوّق</a><span style="opacity:.75"> — نظّم وصفاتك بالوسوم والبحث، خطّط وجبات الأسبوع في تقويم، وابنِ قوائم تسوّق تلقائية من الوصفات أو الخطة، مع…</span></li><li style="margin:.5rem 0"><a href="arabic-scientific-calculator.html" style="color:var(--gold-bright);font-weight:700">آلة حاسبة علمية: مصفوفات ومعادلات ورسم بياني</a><span style="opacity:.75"> — آلة حاسبة علمية دون إنترنت: مثلثات ولوغاريتمات وجذور، مصفوفات، معادلات خطية وتربيعية بالخطوات، رسم بياني…</span></li><li style="margin:.5rem 0"><a href="calorie-macro-calculator.html" style="color:var(--gold-bright);font-weight:700">حاسبة السعرات والماكروز</a><span style="opacity:.75"> — احسب السعرات الحرارية والبروتين والكربوهيدرات والدهون لأي وجبة فورًا، مع إضافة أطعمة مخصصة وتتبع المجموع…</span></li><li style="margin:.5rem 0"><a href="darbi-workout-pace-calculator.html" style="color:var(--gold-bright);font-weight:700">حاسبة وتيرة الجري والمشي والدراجة</a><span style="opacity:.75"> — أدخل المسافة والزمن والوزن والارتفاع فتحصل فورًا على وتيرتك وسرعتك والسعرات التقديرية وشرائح زمنية واضحة لكل…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-11-29 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+(function () {
+  var ids = ["stitches10","rows10","ease","pieceType","pageSize","unitLabel","bodyWidth","bodyLength","shoulderWidth","armWidth","cuffWidth","sleeveLength","calcBtn","resetBtn","exportBtn","importBtn","importFile","statusMsg","resStitches","resRows","resCast","instructionList","seamList","swatchCm","swatchStitches","swatchRows","chartCanvas","buildPagesBtn","printBtn","printPages"];
+  var el = {};
+  for (var i = 0; i < ids.length; i++) { el[ids[i]] = document.getElementById(ids[i]); }
+
+  var defaults = { stitches10:22, rows10:30, ease:4, pieceType:"sweater", pageSize:"a4", unitLabel:"cm", bodyWidth:50, bodyLength:65, shoulderWidth:38, armWidth:32, cuffWidth:20, sleeveLength:58, swatchCm:10 };
+  var state = { last: null };
+
+  function num(id) {
+    var v = parseFloat(el[id].value);
+    return isFinite(v) ? v : 0;
+  }
+  function clamp(v, min, max) { return Math.min(max, Math.max(min, v)); }
+  function round(v) { return Math.round(v); }
+  function fmt(v) { return (Math.round(v * 100) / 100).toString(); }
+
+  function setStatus(msg, err) {
+    el.statusMsg.textContent = msg;
+    el.statusMsg.style.color = err ? "#ffb4b4" : "";
+  }
+
+  function getInputs() {
+    return {
+      stitches10: clamp(num("stitches10"), 1, 200),
+      rows10: clamp(num("rows10"), 1, 200),
+      ease: clamp(num("ease"), 0, 30),
+      pieceType: el.pieceType.value,
+      pageSize: el.pageSize.value,
+      unitLabel: el.unitLabel.value,
+      bodyWidth: clamp(num("bodyWidth"), 10, 200),
+      bodyLength: clamp(num("bodyLength"), 10, 200),
+      shoulderWidth: clamp(num("shoulderWidth"), 5, 100),
+      armWidth: clamp(num("armWidth"), 5, 80),
+      cuffWidth: clamp(num("cuffWidth"), 5, 60),
+      sleeveLength: clamp(num("sleeveLength"), 10, 120),
+      swatchCm: clamp(num("swatchCm"), 5, 20)
+    };
+  }
+
+  function validate(inp) {
+    if (inp.stitches10 <= 0 || inp.rows10 <= 0) return "أدخل كثافة غرز وصفوف صحيحة.";
+    if (inp.pieceType === "sleeve" && inp.cuffWidth > inp.armWidth) return "عرض المعصم يجب ألا يكون أكبر من عرض الذراع.";
+    if (inp.pieceType === "sweater" && inp.shoulderWidth > inp.bodyWidth + inp.ease) return "عرض الكتف أكبر من عرض الجسم مع الراحة.";
+    return "";
+  }
+
+  function compute(inp) {
+    var stPerCm = inp.stitches10 / 10;
+    var rowPerCm = inp.rows10 / 10;
+    var widthCm = inp.bodyWidth + inp.ease;
+    var lengthCm = inp.bodyLength;
+    var castCm = widthCm;
+    var shape = "جسم";
+
+    if (inp.pieceType === "sleeve") {
+      widthCm = inp.armWidth + Math.max(0, inp.ease / 2);
+      lengthCm = inp.sleeveLength;
+      castCm = inp.cuffWidth + Math.max(0, inp.ease / 4);
+      shape = "كم";
+    } else if (inp.pieceType === "scarf") {
+      widthCm = inp.bodyWidth;
+      lengthCm = inp.bodyLength;
+      castCm = inp.bodyWidth;
+      shape = "وشاح";
+    } else if (inp.pieceType === "custom") {
+      shape = "قطعة مخصصة";
+    }
+
+    var stitches = Math.max(1, round(widthCm * stPerCm));
+    var rows = Math.max(1, round(lengthCm * rowPerCm));
+    var cast = Math.max(1, round(castCm * stPerCm));
+    var shoulderSt = Math.max(1, round(Math.min(inp.shoulderWidth, widthCm) * stPerCm));
+    var neckSt = Math.max(0, stitches - shoulderSt);
+    var swatchSt = round(inp.swatchCm * stPerCm);
+    var swatchRows = round(inp.swatchCm * rowPerCm);
+
+    var instructions = [];
+    var seams = [];
+    instructions.push("ابدأ بـ " + cast + " غرزة للبدء في قطعة " + shape + ".");
+    instructions.push("اعمل حتى تصل إلى " + rows + " صفًا بإجمالي طول " + fmt(lengthCm) + " سم تقريبًا.");
+    if (inp.pieceType === "sleeve") {
+      var incTotal = Math.max(0, stitches - cast);
+      var steps = Math.max(1, Math.floor(rows / Math.max(8, round(rowPerCm * 4))));
+      var perStep = steps > 0 ? Math.floor(incTotal / steps) : 0;
+      var rem = incTotal - perStep * steps;
+      instructions.push("وزّع الزيادات: أضف " + incTotal + " غرزة إجمالًا خلال " + steps + " مرحلة.");
+      instructions.push("نفّذ زيادة " + perStep + " غرزة كل مرحلة، وأضف " + rem + " غرزة إضافية في المراحل الأولى عند الحاجة.");
+      seams.push("خط خياطة الكم: اخيط الحافة الطويلة من المعصم حتى الإبط مع محاذاة الصفوف.");
+      seams.push("اترك فتحة الإبط مفتوحة بحسب تصميم الكنزة.");
+    } else if (inp.pieceType === "sweater") {
+      var neckRows = Math.max(2, round(4 * rowPerCm));
+      instructions.push("شكّل الكتف بعرض " + shoulderSt + " غرزة واترك " + neckSt + " غرزة للفتحة الأمامية أو الرقبة حسب التصميم.");
+      instructions.push("ابدأ تشكيل الرقبة قبل النهاية بحوالي " + neckRows + " صفوف مع نقصان تدريجي.");
+      seams.push("خياطة الكتف: وصّل الحافة العلوية الأمامية بالخلفية.");
+      seams.push("خياطة الجنب: اخيط الجانبين من الأسفل حتى فتحة الإبط.");
+    } else if (inp.pieceType === "scarf") {
+      instructions.push("حافظ على نفس عدد الغرز طوال العمل للحصول على حواف مستقيمة.");
+      seams.push("لا توجد خطوط خياطة إلزامية؛ يمكنك إضافة هدب أو حافة زخرفية.");
+    } else {
+      var edgeAdj = Math.max(0, stitches - cast);
+      instructions.push("عدّل العرض بإضافة أو طرح " + edgeAdj + " غرزة بعد البداية للوصول إلى العرض المطلوب.");
+      seams.push("حدد خطوط الخياطة وفق موضع القطعة ضمن المشروع النهائي.");
+    }
+    instructions.push("تحقق من مربع اختبار الكثافة: " + inp.swatchCm + " سم يجب أن يساوي " + swatchSt + " غرزة و" + swatchRows + " صفًا.");
+
+    return {
+      inp: inp, stPerCm: stPerCm, rowPerCm: rowPerCm, widthCm: widthCm, lengthCm: lengthCm,
+      stitches: stitches, rows: rows, cast: cast, shoulderSt: shoulderSt, neckSt: neckSt,
+      swatchSt: swatchSt, swatchRows: swatchRows, instructions: instructions, seams: seams, shape: shape
+    };
+  }
+
+  function renderList(node, items) {
+    while (node.firstChild) { node.removeChild(node.firstChild); }
+    for (var i = 0; i < items.length; i++) {
+      var li = document.createElement("li");
+      li.textContent = items[i];
+      node.appendChild(li);
+    }
+  }
+
+  function drawChart(data) {
+    var canvas = el.chartCanvas;
+    var ctx = canvas.getContext("2d");
+    var w = canvas.width;
+    var h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#141414";
+    ctx.fillRect(0, 0, w, h);
+
+    var pad = 40;
+    var gridCm = 10;
+    var maxWcm = Math.max(data.widthCm, 20);
+    var maxHcm = Math.max(data.lengthCm, 20);
+    var scale = Math.min((w - pad * 2) / maxWcm, (h - pad * 2) / maxHcm);
+    var pieceW = data.widthCm * scale;
+    var pieceH = data.lengthCm * scale;
+    var x0 = (w - pieceW) / 2;
+    var y0 = (h - pieceH) / 2;
+
+    ctx.strokeStyle = "rgba(212,175,55,0.18)";
+    ctx.lineWidth = 1;
+    for (var gx = 0; gx <= maxWcm; gx += gridCm) {
+      var x = pad + gx * scale;
+      if (x <= w - pad) { ctx.beginPath(); ctx.moveTo(x, pad); ctx.lineTo(x, h - pad); ctx.stroke(); }
+    }
+    for (var gy = 0; gy <= maxHcm; gy += gridCm) {
+      var y = pad + gy * scale;
+      if (y <= h - pad) { ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(w - pad, y); ctx.stroke(); }
+    }
+
+    ctx.fillStyle = "rgba(212,175,55,0.08)";
+    ctx.strokeStyle = "rgba(212,175,55,0.95)";
+    ctx.lineWidth = 3;
+    ctx.fillRect(x0, y0, pieceW, pieceH);
+    ctx.strokeRect(x0, y0, pieceW, pieceH);
+
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 6]);
+    ctx.beginPath();
+    ctx.moveTo(x0, y0 + pieceH * 0.15);
+    ctx.lineTo(x0 + pieceW, y0 + pieceH * 0.15);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x0 + pieceW * 0.5, y0);
+    ctx.lineTo(x0 + pieceW * 0.5, y0 + pieceH);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = "#f5f5f5";
+    ctx.font = "16px sans-serif";
+    ctx.fillText(data.shape, x0 + 10, y0 + 24);
+    ctx.fillText(fmt(data.widthCm) + " سم × " + fmt(data.lengthCm) + " سم", x0 + 10, y0 + pieceH - 12);
+    ctx.fillStyle = "rgba(212,175,55,0.95)";
+    ctx.fillText("شبكة 10 سم", pad, 24);
+  }
+
+  function drawMini(canvas, data) {
+    var ctx = canvas.getContext("2d");
+    var w = canvas.width;
+    var h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, w, h);
+    var pad = 20;
+    var scale = Math.min((w - pad * 2) / Math.max(data.widthCm, 1), (h - pad * 2) / Math.max(data.lengthCm, 1));
+    var pw = data.widthCm * scale;
+    var ph = data.lengthCm * scale;
+    var x0 = (w - pw) / 2;
+    var y0 = (h - ph) / 2;
+    ctx.strokeStyle = "#999";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(pad, pad, w - pad * 2, h - pad * 2);
+    ctx.fillStyle = "#f3e7b3";
+    ctx.strokeStyle = "#333";
+    ctx.fillRect(x0, y0, pw, ph);
+    ctx.strokeRect(x0, y0, pw, ph);
+    ctx.fillStyle = "#111";
+    ctx.font = "14px sans-serif";
+    ctx.fillText(data.shape, x0 + 6, y0 + 18);
+  }
+
+  function render(data) {
+    el.resStitches.textContent = String(data.stitches);
+    el.resRows.textContent = String(data.rows);
+    el.resCast.textContent = String(data.cast);
+    el.swatchStitches.textContent = String(data.swatchSt);
+    el.swatchRows.textContent = String(data.swatchRows);
+    renderList(el.instructionList, data.instructions);
+    renderList(el.seamList, data.seams);
+    drawChart(data);
+    state.last = data;
+  }
+
+  function calculate() {
+    var inp = getInputs();
+    var err = validate(inp);
+    if (err) { setStatus(err, true); return; }
+    var data = compute(inp);
+    render(data);
+    setStatus("تم الحساب بنجاح. يمكنك إنشاء صفحات الطباعة أو تصدير المشروع.", false);
+  }
+
+  function resetAll() {
+    var keys = Object.keys(defaults);
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      if (el[k]) { el[k].value = String(defaults[k]); }
+    }
+    el.pieceType.value = defaults.pieceType;
+    el.pageSize.value = defaults.pageSize;
+    el.unitLabel.value = defaults.unitLabel;
+    while (el.printPages.firstChild) { el.printPages.removeChild(el.printPages.firstChild); }
+    state.last = null;
+    el.resStitches.textContent = "0";
+    el.resRows.textContent = "0";
+    el.resCast.textContent = "0";
+    el.swatchStitches.textContent = "22";
+    el.swatchRows.textContent = "30";
+    renderList(el.instructionList, ["أدخل القياسات ثم اضغط «احسب المخطط»."]);
+    renderList(el.seamList, ["ستظهر خطوط الخياطة المقترحة هنا بعد الحساب."]);
+    var ctx = el.chartCanvas.getContext("2d");
+    ctx.clearRect(0, 0, el.chartCanvas.width, el.chartCanvas.height);
+    ctx.fillStyle = "#141414";
+    ctx.fillRect(0, 0, el.chartCanvas.width, el.chartCanvas.height);
+    setStatus("تمت إعادة التعيين.", false);
+  }
+
+  function buildPrintPages() {
+    if (!state.last) { calculate(); }
+    if (!state.last) { return; }
+    var data = state.last;
+    while (el.printPages.firstChild) { el.printPages.removeChild(el.printPages.firstChild); }
+    var sizeLabel = data.inp.pageSize === "letter" ? "Letter" : "A4";
+    var pages = [
+      { title: "صفحة 1: ملخص القياسات", type: "summary" },
+      { title: "صفحة 2: تعليمات الزيادات والنقصان", type: "instructions" },
+      { title: "صفحة 3: مخطط القطعة وخطوط الخياطة", type: "chart" }
+    ];
+    for (var i = 0; i < pages.length; i++) {
+      var page = document.createElement("section");
+      page.className = "print-page";
+      var h4 = document.createElement("h4");
+      h4.textContent = pages[i].title + " (" + sizeLabel + ")";
+      page.appendChild(h4);
+      if (pages[i].type === "summary") {
+        var table = document.createElement("table");
+        var tbody = document.createElement("tbody");
+        var rows = [
+          ["نوع القطعة", data.shape],
+          ["الكثافة", data.inp.stitches10 + " غرزة / " + data.inp.rows10 + " صف لكل 10 سم"],
+          ["العرض النهائي", fmt(data.widthCm) + " سم"],
+          ["الطول النهائي", fmt(data.lengthCm) + " سم"],
+          ["غرز البداية", String(data.cast)],
+          ["إجمالي الغرز", String(data.stitches)],
+          ["إجمالي الصفوف", String(data.rows)]
+        ];
+        for (var r = 0; r < rows.length; r++) {
+          var tr = document.createElement("tr");
+          var th = document.createElement("th");
+          th.textContent = rows[r][0];
+          var td = document.createElement("td");
+          td.textContent = rows[r][1];
+          tr.appendChild(th);
+          tr.appendChild(td);
+          tbody.appendChild(tr);
+        }
+        table.appendChild(tbody);
+        page.appendChild(table);
+      } else if (pages[i].type === "instructions") {
+        var ul = document.createElement("ul");
+        for (var j = 0; j < data.instructions.length; j++) {
+          var li = document.createElement("li");
+          li.textContent = data.instructions[j];
+          ul.appendChild(li);
+        }
+        page.appendChild(ul);
+      } else {
+        var p = document.createElement("p");
+        p.textContent = "خطوط الخياطة المقترحة:";
+        page.appendChild(p);
+        var ul2 = document.createElement("ul");
+        for (var k = 0; k < data.seams.length; k++) {
+          var li2 = document.createElement("li");
+          li2.textContent = data.seams[k];
+          ul2.appendChild(li2);
+        }
+        page.appendChild(ul2);
+        var mini = document.createElement("canvas");
+        mini.className = "mini-canvas";
+        mini.width = 800;
+        mini.height = 420;
+        drawMini(mini, data);
+        page.appendChild(mini);
+      }
+      el.printPages.appendChild(page);
+    }
+    setStatus("تم إنشاء " + pages.length + " صفحات للطباعة بحجم " + sizeLabel + ".", false);
+  }
+
+  function downloadJson() {
+    var inp = getInputs();
+    var payload = { version: 1, type: "knitting-planner", inputs: inp };
+    var text = JSON.stringify(payload, null, 2);
+    var blob = new Blob([text], { type: "application/json" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "knitting-plan.json";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    setStatus("تم تصدير ملف JSON.", false);
+  }
+
+  function applyImported(obj) {
+    if (!obj || typeof obj !== "object") return "ملف JSON غير صالح.";
+    var inp = obj.inputs && typeof obj.inputs === "object" ? obj.inputs : obj;
+    var keys = Object.keys(defaults);
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      if (inp[k] === undefined || inp[k] === null) continue;
+      if (el[k]) { el[k].value = String(inp[k]); }
+    }
+    if (inp.pieceType) el.pieceType.value = String(inp.pieceType);
+    if (inp.pageSize) el.pageSize.value = String(inp.pageSize);
+    if (inp.unitLabel) el.unitLabel.value = String(inp.unitLabel);
+    calculate();
+    setStatus("تم استيراد البيانات بنجاح.", false);
+    return "";
+  }
+
+  function importJson(file) {
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function (ev) {
+      try {
+        var obj = JSON.parse(String(ev.target.result || ""));
+        var err = applyImported(obj);
+        if (err) setStatus(err, true);
+      } catch (e) {
+        setStatus("تعذر قراءة ملف JSON.", true);
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  el.calcBtn.addEventListener("click", calculate);
+  el.resetBtn.addEventListener("click", resetAll);
+  el.exportBtn.addEventListener("click", downloadJson);
+  el.importBtn.addEventListener("click", function () { el.importFile.click(); });
+  el.importFile.addEventListener("change", function (e) {
+    var file = e.target.files && e.target.files[0];
+    importJson(file);
+    e.target.value = "";
+  });
+  el.buildPagesBtn.addEventListener("click", buildPrintPages);
+  el.printBtn.addEventListener("click", function () {
+    if (!el.printPages.firstChild) { buildPrintPages(); }
+    window.print();
+  });
+  el.swatchCm.addEventListener("input", function () {
+    if (state.last) { calculate(); }
+    else {
+      var inp = getInputs();
+      el.swatchStitches.textContent = String(round(inp.swatchCm * inp.stitches10 / 10));
+      el.swatchRows.textContent = String(round(inp.swatchCm * inp.rows10 / 10));
+    }
+  });
+
+  resetAll();
+  calculate();
+})();
+</script>
+</body>
+</html>
