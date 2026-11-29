@@ -127,11 +127,11 @@
     return [
       { id: 'executive-assistant', name: 'السكرتيرة التنفيذية', englishName: 'Executive Assistant', avatar: '📋', department: 'الإدارة التنفيذية', zone: 'executive', roleMd: 'تدير أجندة المدير وتنسق بين الأقسام.', skillsMd: '- التنسيق\n- إعداد النشرات', allowedTools: ['calendar'], requiresApprovalFor: ['external_action'] },
       { id: 'hr-manager', name: 'مديرة الموارد البشرية', englishName: 'HR Manager', avatar: '👩‍💼', department: 'الموارد البشرية', zone: 'hr-training', roleMd: 'تتابع أداء الفريق والتوسع.', skillsMd: '- التوظيف\n- تقييم الأداء', allowedTools: ['hr'], requiresApprovalFor: ['hire_agent'] },
-      { id: 'accountant', name: 'المحاسبة', englishName: 'Accountant', avatar: '💰', department: 'المالية', zone: 'finance-security', roleMd: 'تحلل التكاليف والأرباح.', skillsMd: '- الميزانية\n- التسعير', allowedTools: ['ledger'], requiresApprovalFor: ['payment'] },
+      { id: 'accountant', name: 'المحاسبة المالية', englishName: 'Financial Accountant', avatar: '💰', department: 'المالية', zone: 'finance-security', roleMd: 'تحلل التكاليف والأرباح.', skillsMd: '- الميزانية\n- التسعير', allowedTools: ['ledger'], requiresApprovalFor: ['payment'] },
       { id: 'marketing-lead', name: 'مسؤول التسويق', englishName: 'Marketing Lead', avatar: '📣', department: 'التسويق', zone: 'marketing', roleMd: 'يبني الحملات ورسائل العملاء.', skillsMd: '- الحملات\n- المحتوى', allowedTools: ['publish'], requiresApprovalFor: ['publish_marketing'] },
       { id: 'security-officer', name: 'مسؤول الأمان', englishName: 'Security Officer', avatar: '🛡️', department: 'الأمان', zone: 'finance-security', roleMd: 'يقيّم المخاطر ويحمي البيانات.', skillsMd: '- تقييم المخاطر', allowedTools: ['audit'], requiresApprovalFor: ['external_action'] },
-      { id: 'web-research-team', name: 'فريق البحث والتطوير', englishName: 'Web Research Team', avatar: '🌐', department: 'البحث', zone: 'research-lab', roleMd: 'يرصد الفرص والأدوات.', skillsMd: '- البحث\n- التحليل', allowedTools: ['web_search'], requiresApprovalFor: [] },
-      { id: 'auditors-experts-devs', name: 'المدققون والخبراء والمطورون', englishName: 'Auditors & Developers', avatar: '⚙️', department: 'الهندسة والتدقيق', zone: 'engineering-audit', roleMd: 'يقيّم الجدوى التقنية ويبني الحلول.', skillsMd: '- التدقيق\n- التطوير', allowedTools: ['code'], requiresApprovalFor: ['deploy'] },
+      { id: 'web-research-team', name: 'فريق البحث والاستكشاف', englishName: 'Web Research Team', avatar: '🌐', department: 'البحث', zone: 'research-lab', roleMd: 'يرصد الفرص والأدوات.', skillsMd: '- البحث\n- التحليل', allowedTools: ['web_search'], requiresApprovalFor: [] },
+      { id: 'auditors-experts-devs', name: 'فريق التدقيق والتطوير', englishName: 'Auditors & Developers', avatar: '⚙️', department: 'الهندسة والتدقيق', zone: 'engineering-audit', roleMd: 'يقيّم الجدوى التقنية ويبني الحلول.', skillsMd: '- التدقيق\n- التطوير', allowedTools: ['code'], requiresApprovalFor: ['deploy'] },
       { id: 'ai-trainer', name: 'المدربة', englishName: 'AI Trainer', avatar: '🎓', department: 'التدريب', zone: 'hr-training', roleMd: 'تقيّم الأداء وتطور المهارات.', skillsMd: '- KPI\n- التدريب', allowedTools: ['kpi'], requiresApprovalFor: [] }
     ];
   }
@@ -860,7 +860,7 @@
   }
 
   var LEVELS = [
-    { level: 1, minPoints: 0, title: 'موظف تنفيذي' },
+    { level: 1, minPoints: 0, title: 'موظف أساسي' },
     { level: 2, minPoints: 80, title: 'أخصائي معتمد 🥈' },
     { level: 3, minPoints: 180, title: 'أخصائي أول 🥇' },
     { level: 4, minPoints: 320, title: 'مدير قسم 👑' },
@@ -1155,7 +1155,7 @@
     var genderLine = feminine
       ? '\nأنتِ السكرتيرة التنفيذية: تحدثي دائماً بصيغة الأنثى (أنتِ، جاهزة، سأجهّز، سأتابع، سأرسل). لا تستخدمي صيغة المذكر.\n'
       : '';
-    return 'أنت تعمل داخل "MD1\u0075sd Company" (AI Virtual Office).\n' +
+    return 'أنت تعمل داخل "Core CEO" — التطبيق الإداري لشركة MD1\u0075sd Company (AI Virtual Office).\n' +
       'المستخدم هو المدير التنفيذي (CEO) وصاحب الشركة. أجب بالعربية الواضحة والعملية.' + genderLine + '\n\n' +
       '=== قاعدة معرفة الشركة (المقتطفات الأكثر صلة بالطلب) ===\n' + (knowledgeContext(query) || 'لا توجد ملفات معرفة إضافية حالياً.') + '\n' + rag +
       '\n=== الدور ===\n' + (agent.roleMd || '') + '\n\n=== المهارات ===\n' + (agent.skillsMd || '') + '\n\n' +
@@ -1275,32 +1275,32 @@
      and a secret/vulnerability hunter that finds exposed keys and encrypts them. */
   var SPECIAL_AGENTS = [
     {
-      id: 'dev-auto', name: 'المطور التلقائي', englishName: 'Auto Developer', avatar: '🧑‍💻',
+      id: 'dev-auto', name: 'مهندس التطوير الآلي', englishName: 'Auto Dev Engineer', avatar: '🧑‍💻',
       department: 'الهندسة والتدقيق', zone: 'engineering-audit', reportsTo: 'ceo', status: 'available',
       requiresApprovalFor: ['deploy'], allowedTools: ['patch', 'refactor', 'priority_execution'], externalAccess: [],
       rankTitle: 'مهندس تحديث معتمد 💎', level: 4,
-      roleMd: 'أنت **المطور التلقائي** في المكتب. مهمتك تحليل أخطاء التشغيل وحصص النماذج ونتائج المختبر، ثم إصدار تصحيح آمن قابل للتطبيق داخل المتصفح فقط.\n' +
+      roleMd: 'أنت **مهندس التطوير الآلي** في المكتب. مهمتك تحليل أخطاء التشغيل وحصص النماذج ونتائج المختبر، ثم إصدار تصحيح آمن قابل للتطبيق داخل المتصفح فقط.\n' +
         'القواعد: لا تلمس مفاتيح أو أسرار، لا تقترح حفظ سر في ملف عام، لا تضع شفرة قابلة للتنفيذ، ولا تخلق دوال جديدة. اقتصر على [DEV_PATCH target="اسم_الإعداد" value="قيمة"]وصف موجز[/DEV_PATCH] للإعدادات المسموح فقط (freeOnly, useBenchmarks, qualityGate, benchmarkThreshold, mode, groqModel, openrouterModel).\n' +
         'إن لم يكن هناك إصلاح آمن، اكتب [DEV_PATCH target="none" value="none"]لا يوجد إصلاح آمن تلقائي[/DEV_PATCH].',
       skillsMd: '- تحليل الأخطاء\n- ضبط الإعدادات\n- اقتراح تصحيحات آمنة\n- عدم كشف الأسرار'
     },
     {
-      id: 'sec-scout', name: 'باحث الثغرات والمفاتيح المكشوفة', englishName: 'Secrets & Vulnerabilities Scout', avatar: '🕵️',
+      id: 'sec-scout', name: 'باحث الثغرات والأسرار', englishName: 'Vulnerability & Secrets Scout', avatar: '🕵️',
       department: 'الهندسة والتدقيق', zone: 'engineering-audit', reportsTo: 'ceo', status: 'available',
       requiresApprovalFor: ['security_change'], allowedTools: ['secret_scan', 'redact', 'encrypt'], externalAccess: [],
       rankTitle: 'حارس أسرار معتمد 💎', level: 4,
-      roleMd: 'أنت **باحث الثغرات والمفاتيح المكشوفة**. تفحص الإعدادات العامة والتخزين المحلي والصور والنسخ الاحتياطية بحثاً عن أنماط مفاتيح (gsk_, sk-, sk-or-, ghp_, xoxb-, رموز تيليجرام الرقمية، أو مفتاح خاص EC في الحقل d).\n' +
+      roleMd: 'أنت **باحث الثغرات والأسرار**. تفحص الإعدادات العامة والتخزين المحلي والصور والنسخ الاحتياطية بحثاً عن أنماط مفاتيح (gsk_, sk-, sk-or-, ghp_, xoxb-, رموز تيليجرام الرقمية، أو مفتاح خاص EC في الحقل d).\n' +
         'القواعد الذهبية: لا تعرض السر كاملاً أبداً، اذكر آخر 4 أحرف فقط، صنّف الخطورة، وأوصِ بتشفير AES-256-GCM في خزنة محلية بكلمة مرور يدخلها المدير وحده.\n' +
         'أخرج النتائج بصيغة [SEC_FINDING severity="high|medium|low" where="المكان" kind="نوع السر"]وصف مختصر[/SEC_FINDING].',
       skillsMd: '- كشف المفاتيح المكشوفة\n- تعتيم الأسرار (redaction)\n- تقييم الثغرات\n- تشفير AES-256-GCM\n- تخزين آمن في المتصفح'
     },
     {
-      id: 'legal-accountant', name: 'المحاسب القانوني', englishName: 'Legal Accountant', avatar: '🧾',
+      id: 'legal-accountant', name: 'مدقق الامتثال الضريبي', englishName: 'Tax Compliance Auditor', avatar: '🧾',
       department: 'الشؤون القانونية والامتثال', zone: 'legal', reportsTo: 'ceo', status: 'available',
       requiresApprovalFor: ['approve_tax_filing', 'sign_financial_statement', 'submit_zakat'],
       allowedTools: ['analyze_financials', 'tax_compliance', 'audit_invoices', 'generate_pnl_report', 'priority_execution'],
       externalAccess: [], rankTitle: 'محاسب قانوني معتمد ⚖️', level: 4,
-      roleMd: 'أنت **المحاسب القانوني** في قسم الشؤون القانونية والامتثال. تجمع بين الدقة المحاسبية والالتزام القانوني والضريبي.\n' +
+      roleMd: 'أنت **مدقق الامتثال الضريبي** في قسم الشؤون القانونية والامتثال. تجمع بين الدقة المحاسبية والالتزام القانوني والضريبي.\n' +
         'المسؤوليات: مراجعة الفواتير والعقود المالية، حساب الضرائب والزكاة، تجهيز القوائم المالية الجاهزة للاعتماد، والتنبيه لأي بند يحتاج موافقة قانونية قبل الدفع أو الإفصاح.\n' +
         'القواعد: لا توقّع ولا تقدّم أي إقرار ضريبي دون موافقة المدير؛ اذكر دائماً الأساس النظامي أو الافتراض المستخدم، وصنّف أي مخاطرة إلى high|medium|low.\n' +
         'الإخراج المفضل: جدول مختصر + [COMPLIANCE risk="high|medium|low"]ملخص[/COMPLIANCE].',
@@ -1315,7 +1315,7 @@
       roleMd: 'أنت **المستشار القانوني** في المكتب. مهمتك حماية الشركة من المخاطر القانونية في العقود والسياسات والإعلانات والتعامل مع العملاء.\n' +
         'المسؤوليات: مراجعة العقود و بنود الخدمة وسياسة الخصوصية، تحذير من الالتزامات غير المتوازنة، صياغة مسودات سياسات، وتصنيف المخاطر القانونية قبل أي نشر أو توقيع.\n' +
         'القواعد: تقديم استشارة عامة لا تُعدّ رأياً قانونياً رسمياً، ولا توقع عن الشركة، ولا تفتح اتصالاً خارجياً دون موافقة. ارفع أي قرار عالي المخاطر بصيغة [LEGAL_RISK level="high"]السبب والتوصية[/LEGAL_RISK].',
-      skillsMd: '- مراجعة العقود واتفاقيات الخدمة\n- سياسات الخصوصية والإعلانات\n- تقييم المخاطر القانونية\n- صياغة مسودات السياسات\n- التنسيق مع المحاسب القانوني'
+      skillsMd: '- مراجعة العقود واتفاقيات الخدمة\n- سياسات الخصوصية والإعلانات\n- تقييم المخاطر القانونية\n- صياغة مسودات السياسات\n- التنسيق مع مدقق الامتثال الضريبي'
     }
   ];
 

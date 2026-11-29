@@ -851,7 +851,7 @@
               id: newId, name: safeName, englishName: newId, avatar: safeAvatar, department: safeDept,
               zone: 'engineering-audit', reportsTo: 'hr-manager', status: 'available',
               requiresApprovalFor: ['external_action'], allowedTools: ['general_analysis'], externalAccess: [],
-              rankTitle: 'موظف تنفيذي', level: 1, roleMd: safeRole, skillsMd: '- تنفيذ المهام المسندة'
+              rankTitle: 'موظف أساسي', level: 1, roleMd: safeRole, skillsMd: '- تنفيذ المهام المسندة'
             });
             execResult = '✅ تم تعيين **' + safeName + '** وإضافته إلى الهيكل التنظيمي.';
           }
@@ -961,7 +961,7 @@
         id: safeId, name: b.name, englishName: b.englishName || safeId, avatar: b.avatar || '🤖', department: b.department || 'فريق جديد',
         zone: b.zone || 'engineering-audit', reportsTo: b.reportsTo || 'hr-manager', status: 'available',
         requiresApprovalFor: b.requiresApprovalFor || ['external_action'], allowedTools: ['general_analysis'], externalAccess: [],
-        rankTitle: 'موظف تنفيذي', level: 1, roleMd: b.roleDescription || 'موظف ذكاء اصطناعي متخصص.', skillsMd: b.skillsList || '- تنفيذ المهام المسندة'
+        rankTitle: 'موظف أساسي', level: 1, roleMd: b.roleDescription || 'موظف ذكاء اصطناعي متخصص.', skillsMd: b.skillsList || '- تنفيذ المهام المسندة'
       };
       state.customAgents.push(na);
       ensureProfile(safeId);
