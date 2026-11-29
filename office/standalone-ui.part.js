@@ -281,10 +281,75 @@
       '<label>نص الرسالة</label><textarea id="ocMsgText" rows="3" placeholder="اكتب رسالتك هنا..."></textarea>' +
       '<div class="office-actions"><button class="office-btn" id="ocOpenAuth">👤 تسجيل الدخول / الحساب</button><button class="office-btn primary" id="ocSendMsg">📤 إرسال</button></div>' +
       '<div id="ocMsgOut" class="office-status quota">لا توجد رسائل مرسلة بعد.</div>' +
+      '<hr /><h3>🔗 حسابات النشر الرسمية</h3>' +
+      '<p>اربط صفحاتك من Meta OAuth، أو قناة/مجموعة Telegram التي يملك البوت صلاحية النشر فيها. لا تُدخل رموز الوصول هنا.</p>' +
+      '<div class="office-actions"><button class="office-btn primary" id="ocMetaConnect" type="button">ربط Facebook وInstagram عبر Meta</button><button class="office-btn" id="ocAccountsRefresh" type="button">تحديث الحسابات</button></div>' +
+      '<label>معرّف قناة/مجموعة Telegram</label><input id="ocTelegramChatId" dir="ltr" placeholder="-1001234567890" />' +
+      '<button class="office-btn" id="ocTelegramLink" type="button">تحقق واربط قناة Telegram</button>' +
+      '<div id="ocConnectedAccounts" class="office-status quota">لم تُحمّل الحسابات بعد.</div>' +
+      '<h3>📣 نشر حملة معتمدة</h3>' +
+      '<div class="office-grid2"><div><label>القناة</label><select id="ocPublishProvider"><option value="facebook">Facebook Page</option><option value="instagram">Instagram Professional</option><option value="telegram">Telegram</option></select></div>' +
+      '<div><label>الحساب المرتبط</label><select id="ocPublishAccount"><option value="">اربط حساباً أولاً</option></select></div></div>' +
+      '<label>نص الحملة</label><textarea id="ocPublishText" rows="4" maxlength="5000" placeholder="النص الذي ستنشره..."></textarea>' +
+      '<label>رابط صورة HTTPS (مطلوب لـ Instagram)</label><input id="ocPublishImage" dir="ltr" placeholder="https://example.com/campaign.jpg" />' +
+      '<button class="office-btn primary" id="ocPublishNow" type="button">مراجعة ثم نشر</button>' +
+      '<div id="ocPublishStatus" class="office-status quota">لن يتم النشر دون مراجعتك وموافقتك النهائية.</div>' +
       '</div>';
     document.body.appendChild(modal);
 
     var q = function (id) { return modal.querySelector('#' + id); };
+    function connectorStatus(message, cls) {
+      var el = q('ocPublishStatus'); if (el) { el.textContent = message; el.className = 'office-status quota ' + (cls || ''); }
+    }
+    function refreshConnectorAccounts() {
+      if (!window.MDM1Auth || typeof window.MDM1Auth.relay !== 'function') {
+        connectorStatus('وحدة تسجيل الدخول غير متاحة.', 'err'); return Promise.resolve([]);
+      }
+      connectorStatus('جارٍ تحميل الحسابات المرتبطة...');
+      return window.MDM1Auth.relay('connector_accounts', {}).then(function (r) {
+        var accounts = Array.isArray(r.accounts) ? r.accounts : [];
+        var provider = q('ocPublishProvider').value;
+        var matching = accounts.filter(function (a) { return a.provider === provider && a.status === 'connected'; });
+        q('ocPublishAccount').innerHTML = '<option value="">اختر حساباً...</option>' + matching.map(function (a) {
+          return '<option value="' + escAttr(a.account_id) + '">' + esc(a.account_name) + ' · ' + esc(a.account_id) + '</option>';
+        }).join('');
+        q('ocConnectedAccounts').textContent = accounts.length ? accounts.map(function (a) {
+          return a.provider + ' — ' + a.account_name + ' (' + a.account_id + ')';
+        }).join('\\n') : 'لا توجد حسابات مرتبطة بعد.';
+        connectorStatus('تم تحميل ' + accounts.length + ' حساب(ات).', 'ok');
+        return accounts;
+      }).catch(function (e) { connectorStatus('تعذر تحميل الحسابات: ' + e.message, 'err'); return []; });
+    }
+    if (q('ocMetaConnect')) q('ocMetaConnect').onclick = function () {
+      connectorStatus('جارٍ بدء ربط Meta...');
+      window.MDM1Auth.relay('connector_oauth_start', {}).then(function (r) {
+        if (!r.authorizeUrl) throw new Error('لم يُرجع Relay رابط OAuth.');
+        window.location.assign(r.authorizeUrl);
+      }).catch(function (e) { connectorStatus('فشل بدء ربط Meta: ' + e.message, 'err'); });
+    };
+    if (q('ocTelegramLink')) q('ocTelegramLink').onclick = function () {
+      var chatId = q('ocTelegramChatId').value.trim();
+      connectorStatus('جارٍ التحقق من صلاحيات البوت في Telegram...');
+      window.MDM1Auth.relay('connector_telegram_link', { chatId: chatId }).then(function (r) {
+        connectorStatus('تم ربط ' + r.name + ' بنجاح.', 'ok'); return refreshConnectorAccounts();
+      }).catch(function (e) { connectorStatus('فشل ربط Telegram: ' + e.message, 'err'); });
+    };
+    if (q('ocAccountsRefresh')) q('ocAccountsRefresh').onclick = refreshConnectorAccounts;
+    if (q('ocPublishProvider')) q('ocPublishProvider').onchange = refreshConnectorAccounts;
+    if (q('ocPublishNow')) q('ocPublishNow').onclick = function () {
+      var provider = q('ocPublishProvider').value, accountId = q('ocPublishAccount').value;
+      var text = q('ocPublishText').value.trim(), imageUrl = q('ocPublishImage').value.trim();
+      if (!accountId || !text) { connectorStatus('اختر حساباً وأدخل نص الحملة أولاً.', 'err'); return; }
+      if (provider === 'instagram' && !/^https:\\/\\//i.test(imageUrl)) {
+        connectorStatus('Instagram يتطلب رابط صورة عامّاً يبدأ بـ HTTPS.', 'err'); return;
+      }
+      if (!window.confirm('راجع تفاصيل النشر النهائي\\nالقناة: ' + provider + '\\nالحساب: ' + accountId + '\\n\\n' + text + (imageUrl ? '\\n\\nالصورة: ' + imageUrl : '') + '\\n\\nهل توافق على النشر الآن؟')) return;
+      connectorStatus('جارٍ إرسال طلب النشر...');
+      window.MDM1Auth.relay('connector_send', { provider: provider, accountId: accountId, text: text, imageUrl: imageUrl, approved: true }).then(function (r) {
+        if (!r.published) throw new Error('لم يؤكد المزود النشر.');
+        connectorStatus('تم النشر وأكّد المزود العملية. المعرّف: ' + JSON.stringify(r.providerResult || {}), 'ok');
+      }).catch(function (e) { connectorStatus('فشل النشر: ' + e.message, 'err'); });
+    };
     if (settings.mode === 'cloud' || settings.mode === 'supabase') settings.mode = 'auto';
     q('ocMode').value = settings.mode;
     q('ocFree').value = String(settings.freeOnly);
