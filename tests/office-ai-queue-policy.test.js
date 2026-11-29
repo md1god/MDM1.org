@@ -124,8 +124,8 @@ test('accountant runs a deterministic read-only P&L tool from the real ledger', 
   const toolSource = api.slice(start, end);
   assert.match(toolSource, /state\.financialLedger/);
   assert.match(toolSource, /state\.usageStats\.totalCostUsd/);
-  assert.match(toolSource, /لا يثبت أن إيرادات الشركة أو مصروفاتها الفعلية تساوي صفرًا/);
-  assert.match(toolSource, /صافي الفرق ليس بالضرورة صافي ربح محاسبي معتمد/);
+  assert.match(toolSource, /لا يثبت أن الإيرادات أو المصروفات الفعلية تساوي صفرًا/);
+  assert.match(toolSource, /صافي الفرق ليس صافي ربح محاسبيًا معتمدًا/);
 
   const makeTool = new Function('state', 'nowIso', 'writeExport', 'completeTask', 'uuid', 'saveState',
     toolSource + '; return executeFinancialReportTask;');
@@ -163,4 +163,54 @@ test('accountant runs a deterministic read-only P&L tool from the real ledger', 
   assert.ok(completed, 'task should be completed with deterministic evidence');
   assert.equal(tool({ id: 'task-2', title: 'بحث عام' }, { allowedTools: ['generate_pnl_report'] }), null,
     'finance tool must not run on unrelated tasks');
+});
+
+
+test('executive assistant creates an evidence-based internal brief without external sending', () => {
+  const start = api.indexOf('function executeExecutiveBriefTask(');
+  const end = api.indexOf('function executeTaskLocally(', start);
+  assert.ok(start >= 0 && end > start, 'executive brief tool exists');
+  const toolSource = api.slice(start, end);
+  assert.match(toolSource, /state\.tasks/);
+  assert.match(toolSource, /state\.approvals/);
+  assert.match(toolSource, /state\.internalMemos/);
+  assert.match(toolSource, /لم يتم إرسال بريد أو تيليجرام أو أي إشعار خارجي/);
+
+  const makeTool = new Function('state', 'nowIso', 'writeExport', 'completeTask', 'uuid', 'saveState', 'getAgent',
+    toolSource + '; return executeExecutiveBriefTask;');
+  const state = {
+    tasks: [
+      { id: 't1', agentId: 'accountant', title: 'تقرير مالي', status: 'done', createdAt: '2026-11-28' },
+      { id: 't2', agentId: 'web-research-team', title: 'بحث سوق', status: 'queued', createdAt: '2026-11-29' },
+      { id: 't3', agentId: 'marketing-lead', title: 'حملة', status: 'working', createdAt: '2026-11-29' }
+    ],
+    approvals: [{ id: 'a1', status: 'pending', title: 'اعتماد نشر', risk: 'high' }],
+    internalMemos: [{ id: 'm1', read: false }, { id: 'm2', read: true }],
+    teamChat: []
+  };
+  let exported = null, completed = null, saved = false;
+  const tool = makeTool(state, () => '2026-11-29T12:00:00Z',
+    (name, content) => { exported = { name, content }; },
+    (...args) => { completed = args; return args; },
+    () => 'brief-id',
+    () => { saved = true; },
+    (id) => ({ name: id, avatar: '🤖' })
+  );
+  const result = tool(
+    { id: 'brief-1', title: 'النشرة الصباحية التنفيذية', description: 'متابعة المهام والموافقات' },
+    { id: 'executive-assistant', name: 'السكرتيرة التنفيذية', avatar: '📋', allowedTools: ['manage_daily_brief', 'track_tasks'] }
+  );
+  assert.ok(result, 'authorized daily brief should execute');
+  assert.equal(result[3].evidence.totalTasks, 3);
+  assert.equal(result[3].evidence.taskCounts.done, 1);
+  assert.equal(result[3].evidence.taskCounts.queued, 1);
+  assert.equal(result[3].evidence.taskCounts.working, 1);
+  assert.equal(result[3].evidence.pendingApprovals, 1);
+  assert.equal(result[3].evidence.unreadMemos, 1);
+  assert.match(exported.content, /اعتماد نشر/);
+  assert.match(exported.content, /لم يتم إرسال بريد أو تيليجرام/);
+  assert.equal(saved, true);
+  assert.ok(completed, 'brief task should be completed');
+  assert.equal(tool({ id: 't4', title: 'بحث عام' }, { allowedTools: ['manage_daily_brief'] }), null,
+    'brief tool must not hijack unrelated tasks');
 });
