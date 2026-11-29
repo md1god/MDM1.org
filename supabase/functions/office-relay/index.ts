@@ -1,3 +1,4 @@
+import { handleConnectorAction, handleMetaOAuthCallback } from "./connectors.ts";
 // ============================================================================
 // Supabase Edge Function: office-relay (pwa21 hard-security batch)
 // ----------------------------------------------------------------------------
@@ -902,6 +903,8 @@ function modelsPayload() {
 Deno.serve(async (req) => {
   const send: Send = (data, status = 200) => json(req, data, status);
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors(req) });
+  const requestPath = new URL(req.url).pathname;
+  if (req.method === 'GET' && requestPath.endsWith('/oauth/meta/callback')) return await handleMetaOAuthCallback(req);
   if (req.method !== 'POST') return send({ error: 'POST required' }, 405);
 
   let body: any;
@@ -972,6 +975,11 @@ Deno.serve(async (req) => {
       case 'queue_complete': return await handleQueueComplete(send, body, user);
       case 'queue_ai_add': return await handleAiTaskAdd(send, body, user);
       case 'queue_ai_list': return await handleAiTaskList(send, user);
+      case 'connector_oauth_start':
+      case 'connector_accounts':
+      case 'connector_telegram_link':
+      case 'connector_send':
+        return await handleConnectorAction(action, body, user, send);
       default: return send({ ok: false, error: 'unknown action' }, 400);
     }
   } catch {
