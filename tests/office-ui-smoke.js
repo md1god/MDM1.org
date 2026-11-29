@@ -66,7 +66,9 @@ function mockedIndex(html, data, autofillValue) {
   /* Optionally emulate Chrome restoring an old form value after boot: the
      input event has no user focus, exactly like the reported bug. */
   const autofill = autofillValue
-    ? 'setTimeout(function(){var i=document.getElementById("staffSearchInput");if(i){i.value=' + JSON.stringify(String(autofillValue)) + ';i.dispatchEvent(new Event("input",{bubbles:true}));}},150);'
+    ? 'var n=0,t=setInterval(function(){n++;var i=document.getElementById("staffSearchInput");' +
+      'if(i&&document.querySelector(".desk-card")){clearInterval(t);i.value=' + JSON.stringify(String(autofillValue)) +
+      ';i.dispatchEvent(new Event("input",{bubbles:true}));}else if(n>100)clearInterval(t);},10);'
     : '';
   const stub = '<script>(function(){var D=' + JSON.stringify(data).replace(/</g, '\\u003c') + ';' +
     'window.fetch=function(u){var s=String(u);var body=s.indexOf("/api/bootstrap")>=0?D:{};' +
@@ -243,7 +245,7 @@ function mockedIndex(html, data, autofillValue) {
     page.on('pageerror', (e) => errs.push(e.message));
     await page.route('**/office/index.html*', (route) => route.fulfill({ contentType: 'text/html; charset=utf-8', body: mockedIndex(html, data, 'MD1office') }));
     await page.goto(base + '/office/index.html');
-    await page.waitForSelector('.desk-card', { timeout: 10000 });
+    await page.waitForSelector('.office-room', { timeout: 10000 });
     await page.waitForTimeout(400); // let the simulated post-boot autofill land
     const restored = await page.evaluate(() => ({
       value: document.getElementById('staffSearchInput').value,
