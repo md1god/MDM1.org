@@ -20,7 +20,7 @@ test('publishing requires explicit approval and a user-owned account',()=>{
   assert.match(connectors,/user_id=eq\./);
   assert.match(connectors,/status=eq\.connected/);
 });
-test('Instagram requires a public HTTPS image URL and two-step publish flow',()=>{
+test('atomic SQL reservation enforces per-account limits and intent replay protection',()=>{\n  assert.match(migration,/pg_advisory_xact_lock/);\n  assert.match(migration,/daily_limit/);\n  assert.match(connectors,/office_connector_publish_reserve/);\n});\ntest('Instagram requires a public HTTPS image URL and two-step publish flow',()=>{
   assert.match(connectors,/Instagram publishing requires a public HTTPS imageUrl/);
   assert.match(connectors,/media_publish/);
 });
