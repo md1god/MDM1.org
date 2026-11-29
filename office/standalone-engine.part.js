@@ -37,7 +37,8 @@
       publish_instagram:{effect: 'external', enabled: true, auto: false, maxPerHour: 5, allowedChannels: ['instagram'], allowedTargets: [], dailyCapPerAccount: 10, quietHours: { start: 22, end: 7 }, contactAllowlist: [] },
       publish:        { effect: 'external', enabled: true, auto: false, allowedTargets: [] },
       update_price:   { effect: 'write', enabled: false, auto: false, maxChangePct: 15, minPrice: 0.01 },
-      transfer_funds: { effect: 'money', enabled: false, auto: false, maxAmountUsd: 0, dailyCapUsd: 0 }
+      transfer_funds: { effect: 'money', enabled: false, auto: false, maxAmountUsd: 0, dailyCapUsd: 0 },
+      need_credential: { effect: 'credential', enabled: true, auto: false, maxPerHour: 5 }
     }
   };
   var engineChainQueue = Promise.resolve();
@@ -402,6 +403,13 @@
         if (inQuiet) return deny('QUIET_HOURS', 'ساعات الهدوء مفعّلة — لا إرسال ولا نشر الآن.');
       }
     }
+    if (intent.kind === 'need_credential') {
+      if (!/^cred:[a-z]+:[A-Za-z0-9_-]{1,60}$/.test(String(intent.handle || ''))) return deny('INVALID_HANDLE', 'مقبض الاعتماد مطلوب بصيغة cred:<channel>:<name>.');
+      if (!String(intent.reason || '').trim()) return deny('REASON_REQUIRED', 'يجب بيان سبب طلب كلمة السر.');
+      if (intent.presenceConfirmed !== true) return deny('PRESENCE_REQUIRED', 'يلزم تأكيد حضور المستخدم قبل إطلاق أي اعتماد.');
+      if (!/^https:\/\/(?:www\.)?mdm1\.org$/.test(String(intent.origin || ''))) return deny('ORIGIN_NOT_ALLOWED', 'الأصل غير موثوق — يُرفض أي موقع مشابه أو Punycode.');
+      if (ctx.recentSameKind >= Number(kp.maxPerHour || 0)) return deny('KIND_RATE_LIMIT', 'تجاوز حد طلبات الاعتماد في الساعة.');
+    }
     /* Trust is assigned by the broker, never read from the request. */
     if (kp.effect === 'read' && kp.auto === true) return { verdict: 'allow_auto', code: 'READ_ONLY', reasons: ['قراءة فقط — لا أثر خارجي.'] };
     return { verdict: 'needs_approval', code: 'WRITE_NEEDS_APPROVAL', reasons: ['إجراء له أثر (' + kp.effect + ') — يتطلب موافقة صريحة وقدرة لمرة واحدة.'] };
@@ -416,6 +424,8 @@
       amountUsd: b.amountUsd, currentPrice: b.currentPrice, newPrice: b.newPrice,
       target: tagValue(b.target, '', 160), channel: tagValue(b.channel, '', 30), text: String(b.text == null ? '' : b.text).slice(0, 1200),
       handle: tagValue(b.handle, '', 80), previewConfirmed: b.previewConfirmed === true,
+      reason: String(b.reason == null ? '' : b.reason).slice(0, 300),
+      presenceConfirmed: b.presenceConfirmed === true, origin: tagValue(b.origin || (typeof location !== 'undefined' ? location.origin : ''), '', 120),
       projectId: tagValue(b.projectId, '', 60), trust: channel === 'ceo_form' ? 'DIRECT_USER' : 'UNTRUSTED_AGENT',
       createdAt: nowIso(), status: 'evaluating', verdict: null, reasons: [], capabilityId: null, result: null
     };
@@ -480,7 +490,14 @@
     send_telegram: function (i) { return engineConnectorSend(i); },
     send_whatsapp: function (i) { return engineConnectorSend(i); },
     publish_facebook: function (i) { return engineConnectorSend(i); },
-    publish_instagram: function (i) { return engineConnectorSend(i); }
+    publish_instagram: function (i) { return engineConnectorSend(i); },
+    need_credential: function (i) {
+      var gate = typeof window !== 'undefined' && window.MDM1VaultGate;
+      var check = gate && typeof gate.verifyRelease === 'function' ? gate.verifyRelease(i) : { ok: false, code: 'VAULT_GATE_UNAVAILABLE' };
+      if (!check.ok) return Promise.resolve({ ok: false, code: check.code });
+      engineChain('credential_released', { id: i.id, handle: check.handle });
+      return Promise.resolve({ ok: true, summary: 'تم تحرير المقبض ' + check.handle + ' — لا قيمة سرية في السجل.', handle: check.handle });
+    }
   };
   /* Handles travel through the broker; credentials stay in the Edge secrets. */
   function engineConnectorSend(intent) {
