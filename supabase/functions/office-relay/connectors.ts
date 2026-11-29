@@ -42,8 +42,9 @@ async function sha256(value: string) {
 function randomState() { const b=crypto.getRandomValues(new Uint8Array(32)); return btoa(String.fromCharCode(...b)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,""); }
 function graph(path: string, token: string, method="GET", body?: Record<string,unknown>) {
   const url = new URL("https://graph.facebook.com/"+graphVersion()+"/"+path);
-  if (method==="GET") url.searchParams.set("access_token",token);
-  return fetch(url,{method,headers:method==="POST"?{Authorization:"Bearer "+token,"Content-Type":"application/json"}:undefined,body:body?JSON.stringify(body):undefined});
+  const headers: Record<string,string> = { Authorization:"Bearer "+token };
+  if (method==="POST") headers["Content-Type"]="application/json";
+  return fetch(url,{method,headers,body:body?JSON.stringify(body):undefined});
 }
 async function storeMetaAccounts(user: ConnectorUser, accessToken: string) {
   const pagesRes=await graph("me/accounts?fields=id,name,access_token,instagram_business_account{id,username}",accessToken);
@@ -168,25 +169,40 @@ export async function handleConnectorAction(action: string, body: any, user: Con
       user_id:user.id,intent_id:intentId,provider,account_id:accountId,content_hash:contentHash,status:"pending"
     },"return=representation");
     if (!audit.ok) return send({ok:false,error:audit.status===409?"this approved intent was already submitted":"could not reserve one-time publication",status:audit.status},audit.status===409?409:502);
+    const markFailed=async (reason:string) => {
+      await db("/office_connector_publications?user_id=eq."+encodeURIComponent(user.id)+"&intent_id=eq."+encodeURIComponent(intentId),"PATCH",{
+        status:"failed",provider_result:{error:String(reason).slice(0,240)},completed_at:new Date().toISOString()
+      });
+    };
     let result:any={};
     if (provider==="telegram") {
       const res=await fetch("https://api.telegram.org/bot"+bot+"/sendMessage",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:accountId,text,disable_web_page_preview:true})});
       const data=await res.json().catch(()=>({}));
-      if (!res.ok||!data.ok) return send({ok:false,error:"Telegram publish failed",providerStatus:res.status},502);
+      if (!res.ok||!data.ok) { await markFailed("Telegram publish failed"); return send({ok:false,error:"Telegram publish failed",providerStatus:res.status},502); }
       result={messageId:data.result?.message_id||null};
     } else {
       if (provider==="facebook") {
         const res=await graph(encodeURIComponent(accountId)+"/feed",token,"POST",{message:text});
         const data=await res.json().catch(()=>({}));
-        if (!res.ok||!data.id) return send({ok:false,error:"Facebook Page publish failed",providerStatus:res.status,details:data.error?.message||null},502);
+        if (!res.ok||!data.id) { await markFailed("Facebook Page publish failed"); return send({ok:false,error:"Facebook Page publish failed",providerStatus:res.status,details:data.error?.message||null},502); }
         result={postId:data.id};
       } else {
         const media=await graph(encodeURIComponent(accountId)+"/media",token,"POST",{image_url:imageUrl,caption:text});
         const mediaData=await media.json().catch(()=>({}));
-        if (!media.ok||!mediaData.id) return send({ok:false,error:"Instagram media container creation failed",providerStatus:media.status},502);
+        if (!media.ok||!mediaData.id) { await markFailed("Instagram media container creation failed"); return send({ok:false,error:"Instagram media container creation failed",providerStatus:media.status},502); }
+        let ready=false;
+        for (let attempt=0;attempt<8;attempt++) {
+          const statusRes=await graph(encodeURIComponent(String(mediaData.id))+"?fields=status_code",token);
+          const statusBody=await statusRes.json().catch(()=>({}));
+          const statusCode=String(statusBody.status_code||"");
+          if (statusCode==="FINISHED") { ready=true; break; }
+          if (statusCode==="ERROR" || statusCode==="EXPIRED") break;
+          await new Promise(resolve=>setTimeout(resolve,1500));
+        }
+        if (!ready) { await markFailed("Instagram media container was not ready"); return send({ok:false,error:"Instagram media processing did not finish; check the account before retrying"},502); }
         const publish=await graph(encodeURIComponent(accountId)+"/media_publish",token,"POST",{creation_id:mediaData.id});
         const publishData=await publish.json().catch(()=>({}));
-        if (!publish.ok||!publishData.id) return send({ok:false,error:"Instagram publish failed",providerStatus:publish.status},502);
+        if (!publish.ok||!publishData.id) { await markFailed("Instagram publish failed"); return send({ok:false,error:"Instagram publish failed",providerStatus:publish.status},502); }
         result={mediaId:publishData.id};
       }
     }
