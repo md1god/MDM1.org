@@ -400,3 +400,81 @@ test('developer code audit does not claim success when no sandbox code files exi
   assert.equal(result[3].evidence.filesScanned, 0);
   assert.match(exported, /لا توجد ملفات كود مناسبة/);
 });
+
+
+test('marketing follow-up uses one CRM customer and creates an approval without sending', async () => {
+  const start = api.indexOf('function executeCustomerMarketingTask(');
+  const end = api.indexOf('function executeTaskLocally(', start);
+  assert.ok(start >= 0 && end > start, 'CRM marketing task adapter exists');
+  const toolSource = api.slice(start, end);
+  assert.match(toolSource, /state\.customers/);
+  assert.match(toolSource, /actionType: "publish_marketing"/);
+  assert.match(toolSource, /لم يتم إرسال أو نشر الرسالة/);
+  assert.match(toolSource, /لا تخترع مزايا أو أسعاراً أو خصومات/);
+
+  const makeTool = new Function('state', 'nowIso', 'writeExport', 'completeTask', 'uuid', 'saveState',
+    toolSource + '; return executeCustomerMarketingTask;');
+  const state = { customers: [{
+    id: 'cust-a1b2c3d4', name: 'سارة علي', contactName: 'سارة',
+    projectTitle: 'موقع شركة', stage: 'قيد التفاوض', totalValueUsd: 800, paidUsd: 100,
+    notes: 'تريد مراجعة العرض الأولي'
+  }] };
+  const originalCustomer = structuredClone(state.customers[0]);
+  let approval = null, exported = null, prompt = '', completed = null, usage = 0, points = 0, saved = false;
+  const runtime = {
+    aiGenerate: async (args) => { prompt = args.messages[0].text; return { mode: 'live', provider: 'Groq', model: 'test-model', text: 'مرحباً سارة، نتابع معك بخصوص موقع الشركة. هل يناسبك استكمال مناقشة العرض؟', usage: { totalTokens: 80 } }; },
+    extractProposals: (text) => ({ cleanText: text }),
+    recordUsage: () => { usage++; },
+    addApproval: (item) => { approval = item; return { id: 'apr-123' }; },
+    awardPoints: () => { points++; },
+    saveState: () => { saved = true; },
+    writeExport: (name, content) => { exported = { name, content }; }
+  };
+  const tool = makeTool(state, () => '2026-11-29T12:00:00Z',
+    runtime.writeExport,
+    (...args) => { completed = args; return args; },
+    () => 'fixed-id',
+    runtime.saveState
+  );
+  const result = await tool(
+    { id: 'mkt-1', title: 'رسالة متابعة تسويقية للعميل سارة علي', description: 'جهز رسالة متابعة للعميل' },
+    { id: 'marketing-lead', name: 'مسؤول التسويق', allowedTools: ['draft_ad_copy'] },
+    runtime
+  );
+  assert.equal(result[1], 'needs_review', 'draft waits for executive review');
+  assert.equal(result[3].approvalId, 'apr-123');
+  assert.equal(approval.actionType, 'publish_marketing');
+  assert.equal(approval.payload.customerId, 'cust-a1b2c3d4');
+  assert.match(approval.details, /مرحباً سارة/);
+  assert.match(prompt, /قيمة العقد المسجلة بالدولار: 800/);
+  assert.match(prompt, /لا تخترع مزايا أو أسعاراً أو خصومات/);
+  assert.match(exported.content, /لم يتم إرسال أو نشر الرسالة/);
+  assert.equal(usage, 1);
+  assert.equal(points, 1);
+  assert.equal(saved, true);
+  assert.deepEqual(state.customers[0], originalCustomer, 'marketing draft must not mutate CRM');
+  assert.ok(completed, 'marketing task should return with approval evidence');
+});
+
+test('marketing tool refuses to guess a customer or bypass its permissions', async () => {
+  const start = api.indexOf('function executeCustomerMarketingTask(');
+  const end = api.indexOf('function executeTaskLocally(', start);
+  const toolSource = api.slice(start, end);
+  const makeTool = new Function('state', 'nowIso', 'writeExport', 'completeTask', 'uuid', 'saveState',
+    toolSource + '; return executeCustomerMarketingTask;');
+  let generationCalls = 0;
+  const runtime = { aiGenerate: async () => { generationCalls++; return { mode: 'live', text: 'draft' }; } };
+  const tool = makeTool({ customers: [
+    { id: 'cust-11111111', name: 'سارة' },
+    { id: 'cust-22222222', name: 'سارة' }
+  ] }, () => 'now', () => {}, (...args) => args, () => 'x', () => {});
+  const ambiguous = await tool(
+    { id: 'mkt-2', title: 'رسالة متابعة تسويقية للعميل سارة' },
+    { allowedTools: ['draft_ad_copy'] },
+    runtime
+  );
+  assert.equal(ambiguous[1], 'needs_review');
+  assert.equal(generationCalls, 0, 'ambiguous customer must not trigger model generation');
+  assert.equal(await tool({ title: 'رسالة متابعة تسويقية للعميل سارة' }, { allowedTools: [] }, runtime), null,
+    'marketing tool must enforce employee permissions');
+});
