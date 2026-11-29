@@ -94,3 +94,24 @@ test('one CEO confirmation starts internal execution; external approvals remain 
   assert.match(appSource, /assistantExecute\(\)">↻ أعد محاولة التنفيذ/);
   assert.match(assistant, /actionType: 'assistant_plan'/);
 });
+
+
+test('research-agent tasks execute live search and retain source URLs in their deliverable', () => {
+  const planStart = assistant.indexOf('function distributeRoles(');
+  const planEnd = assistant.indexOf('function createAssistantSession(', planStart);
+  assert.ok(planStart >= 0 && planEnd > planStart, 'role distributor exists');
+  const plan = assistant.slice(planStart, planEnd);
+  assert.match(plan, /researchEvidence/);
+  assert.match(plan, /مصادر البحث المتاحة/);
+  assert.match(plan, /r\.results/);
+
+  const runStart = api.indexOf('function executeTaskLocally(');
+  const runEnd = api.indexOf('function startTaskRunner(', runStart);
+  assert.ok(runStart >= 0 && runEnd > runStart, 'local task executor exists');
+  const run = api.slice(runStart, runEnd);
+  assert.match(run, /allowedTools\.indexOf\('market_research'\)/);
+  assert.match(run, /webSearch\(/);
+  assert.match(run, /لا تدّعِ أنك بحثت ولا تختلق روابط أو مصادر/);
+  assert.match(run, /researchMeta\.sources/);
+  assert.match(run, /writeExport\(filename, exportText\)/);
+});
