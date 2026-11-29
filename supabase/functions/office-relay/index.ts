@@ -693,7 +693,7 @@ async function handleQueueRun(send: Send, supplied: string) {
 /* ── authenticated AI task queue + owner-scoped GitHub worker ────────────
    Provider keys are used only inside the owner's GitHub Actions runner.
    The browser can enqueue/list only its own rows; the worker can claim/finish
-   only the configured owner UUID and only with OFFICE_QUEUE_SECRET. */
+   only the configured owner UUID and only with OFFICE_AI_WORKER_SECRET. */
 async function handleAiTaskAdd(send: Send, body: any, user: AuthUser) {
   const taskRef = String(body.taskRef || '').slice(0, 80);
   const agentId = String(body.agentId || '').slice(0, 80);
@@ -777,7 +777,7 @@ function sanitizeAiTaskResult(input: any) {
 }
 
 async function handleQueueAiFinish(send: Send, body: any, supplied: string) {
-  if (!secretEquals(supplied, env('OFFICE_QUEUE_SECRET'))) return send({ ok: false, error: 'invalid queue secret' }, 401);
+  if (!secretEquals(supplied, env('OFFICE_AI_WORKER_SECRET'))) return send({ ok: false, error: 'invalid AI worker secret' }, 401);
   const id = String(body.id || ''), ownerId = String(body.ownerId || '');
   const status = String(body.status || '');
   const configuredOwner = env('OFFICE_AI_OWNER_USER_ID');
