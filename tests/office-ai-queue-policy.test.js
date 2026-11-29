@@ -6,6 +6,7 @@ const migration = fs.readFileSync('supabase/migrations/008_office_ai_task_worker
 const relay = fs.readFileSync('supabase/functions/office-relay/index.ts', 'utf8');
 const assistant = fs.readFileSync('office/standalone-domain.part.js', 'utf8');
 const api = fs.readFileSync('office/standalone-api.part.js', 'utf8');
+const appSource = fs.readFileSync('office/app.js', 'utf8');
 
 test('AI queue is a separate RLS-protected table with no direct client access', () => {
   assert.match(migration, /create table if not exists public\.office_ai_task_queue/i);
@@ -83,13 +84,13 @@ test('the shipped company roster contains agents assigned to every non-legal off
 
 
 test('one CEO confirmation starts internal execution; external approvals remain separate', () => {
-  const start = app.indexOf('async function assistantConfirm()');
-  const end = app.indexOf('async function assistantCancel()', start);
+  const start = appSource.indexOf('async function assistantConfirm()');
+  const end = appSource.indexOf('async function assistantCancel()', start);
   assert.ok(start >= 0 && end > start, 'assistant confirmation handler exists');
-  const fn = app.slice(start, end);
+  const fn = appSource.slice(start, end);
   assert.match(fn, /api\('\/api\/assistant\/confirm'/);
   assert.match(fn, /if\(assistantSession\.status==='awaiting_execution'\) return assistantExecute\(\)/);
-  assert.match(app, /assistantConfirm\(\)">✅ فهمت صح — ابدأ التنفيذ/);
-  assert.match(app, /assistantExecute\(\)">↻ أعد محاولة التنفيذ/);
+  assert.match(appSource, /assistantConfirm\(\)">✅ فهمت صح — ابدأ التنفيذ/);
+  assert.match(appSource, /assistantExecute\(\)">↻ أعد محاولة التنفيذ/);
   assert.match(assistant, /actionType: 'assistant_plan'/);
 });
