@@ -674,6 +674,8 @@
   }
   function queueList() { return secureRelay('queue_list', {}); }
   function queueComplete(id, result) { return secureRelay('queue_complete', { id: id, result: result || {} }); }
+  function queueAiAdd(task) { return secureRelay('queue_ai_add', task || {}); }
+  function queueAiList() { return secureRelay('queue_ai_list', {}); }
 
   var syncTimer = null;
   function scheduleSync() {
