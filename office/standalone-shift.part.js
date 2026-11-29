@@ -129,7 +129,28 @@
       shiftLog(ag.name, 'تعذّر تنفيذ المهمة الآن وسأعيد المحاولة لاحقاً.');
     }).then(function () { shiftBusy = false; });
   }
+  /* Studies written by the background workflow (office-shift.yml) while the app was closed. */
+  var shiftCloudAt = 0;
+  function shiftCloudSync() {
+    var s = shiftState();
+    if (Date.now() - shiftCloudAt < 10 * 60000) return Promise.resolve();
+    shiftCloudAt = Date.now();
+    if (!Array.isArray(s.seen)) s.seen = [];
+    return fetch('../data/office-shift.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      var fresh = ((d && d.items) || []).filter(function (it) { return it && it.id && s.seen.indexOf(it.id) === -1; }).slice(-3);
+      fresh.forEach(function (it) {
+        s.seen.push(it.id);
+        addApproval({ agentId: 'web-research-team', agentName: 'فريق البحث', title: 'دراسة فرصة جاهزة: ' + it.title,
+          details: '👥 المشترون: ' + it.buyers + '\n\n📦 الباقة: ' + it.package + '\n\n💲 التسعير: ' + it.price_note + '\n\n⚠️ المخاطر: ' + it.risks + '\n\n🚀 أول خطوة: ' + it.first_step + '\n\n' + it.url,
+          risk: 'low', actionType: 'publish_marketing', _skipQuality: true });
+        shiftLog('فريق البحث', 'دراسة فرصة جديدة (أُعدّت في الخلفية): ' + it.title);
+      });
+      s.seen = s.seen.slice(-80);
+      if (fresh.length) { saveState(); appNotify('📊 دراسة فرصة جاهزة', fresh[fresh.length - 1].title, 'study'); }
+    }).catch(function () { /* optional */ });
+  }
   function shiftTick() {
+    shiftCloudSync();
     var s = shiftState();
     if (!s.enabled || shiftBusy || state.emergencyMode) return;
     if (typeof isUnlocked === 'function' && !isUnlocked()) return;
