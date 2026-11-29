@@ -5,6 +5,7 @@ on:
     paths:
       - 'supabase/functions/office-relay/**'
       - 'supabase/migrations/**'
+      - 'tests/office-official-connectors.test.js'
       - '.github/workflows/office-relay-typecheck.yml'
   push:
     branches: [main]
