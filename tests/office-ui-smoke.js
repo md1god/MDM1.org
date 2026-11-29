@@ -62,6 +62,17 @@ function fixture() {
 }
 
 const STRIP = /<script src="(?:https:\/\/mdm1\.org\/js\/lang\.js|office-config\.js|office-auth\.js|pwa\.js|standalone\.js)[^"]*"><\/script>/g;
+async function openOfficeTab(page, mobile) {
+  if (mobile) {
+    await page.click('#mobileBottomNav [data-mbn-more]');
+    await page.waitForSelector('#mobileMoreGrid [data-mbn-tab="office"]', { timeout: 10000 });
+    await page.click('#mobileMoreGrid [data-mbn-tab="office"]');
+  } else {
+    await page.waitForSelector('.nav-item[data-tab="office"]', { timeout: 10000 });
+    await page.evaluate(() => window.switchTab('office'));
+  }
+}
+
 function mockedIndex(html, data, autofillValue) {
   /* Optionally emulate Chrome restoring an old form value after boot: the
      input event has no user focus, exactly like the reported bug. */
@@ -102,8 +113,7 @@ function mockedIndex(html, data, autofillValue) {
     await page.goto(base + '/office/index.html');
     /* The default landing page is the Today command center. Open the visual
        office explicitly before asserting its employee desks. */
-    await page.waitForSelector('.nav-item[data-tab="office"]', { timeout: 10000 });
-    await page.evaluate(() => window.switchTab('office'));
+    await openOfficeTab(page, w <= 900);
     const rendered = await page.waitForSelector('.desk-card', { timeout: 10000 }).then(() => true).catch(() => false);
     if (!rendered) { fail(label + ': office floor did not render' + (errs.length ? ' (' + errs[0] + ')' : '')); await page.close(); continue; }
     await page.waitForTimeout(300);
@@ -198,7 +208,9 @@ function mockedIndex(html, data, autofillValue) {
     });
     const csOk = Object.keys(cz).filter((k) => cz[k] !== true && k !== 'topOrder');
     if (csOk.length || cz.topOrder !== 'quickRevenueBtn,openTaskModalBtn') fail(label + ': customisation checks failed: ' + JSON.stringify(cz)); else ok('settings: assistant applies, themes, pin/hide, reset, revenue button');
-    await page.reload(); await page.waitForSelector('.desk-card', { timeout: 10000 }); await page.waitForTimeout(300);
+    await page.reload();
+    await openOfficeTab(page, w <= 900);
+    await page.waitForSelector('.desk-card', { timeout: 10000 }); await page.waitForTimeout(300);
     const cz2 = await page.evaluate(() => {
       const out = {}; const q = (s) => document.querySelector(s);
       const nav = q('.nav-item[data-tab="cs-abc1"]'); out.section = !!nav && !!document.getElementById('tab-cs-abc1') && !q('#tab-cs-abc1 b') && nav.textContent.indexOf('<b>') >= 0;

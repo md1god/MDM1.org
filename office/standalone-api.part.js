@@ -111,6 +111,157 @@
     });
   }
 
+  /* Read-only executive task brief; never sends mail or external notifications. */
+  function executeExecutiveBriefTask(task, ag) {
+    var allowed = ag && Array.isArray(ag.allowedTools) ? ag.allowedTools : [];
+    if (allowed.indexOf("manage_daily_brief") < 0 && allowed.indexOf("track_tasks") < 0) return null;
+    var intent = String(task && task.title || "") + " " + String(task && task.description || "");
+    if (!/متابعة المهام|حالة المهام|تقرير تنفيذي|ملخص تنفيذي|النشرة الصباحية|ملخص اليوم|daily brief|task status|executive brief|track tasks/i.test(intent)) return null;
+    var tasks = Array.isArray(state.tasks) ? state.tasks.slice() : [];
+    var approvals = Array.isArray(state.approvals) ? state.approvals.filter(function (x) { return x.status === "pending"; }) : [];
+    var memos = Array.isArray(state.internalMemos) ? state.internalMemos : [];
+    var counts = { queued: 0, working: 0, done: 0, failed: 0, needs_review: 0, other: 0 };
+    tasks.forEach(function (x) { if (Object.prototype.hasOwnProperty.call(counts, x.status)) counts[x.status]++; else counts.other++; });
+    var recent = tasks.slice().sort(function (a, b) {
+      return String(b.createdAt || "").localeCompare(String(a.createdAt || ""));
+    }).slice(0, 20);
+    var lines = [
+      "# الموجز التنفيذي — متابعة العمل الداخلي", "",
+      "- وقت الاستخراج: " + nowIso(),
+      "- إجمالي المهام المسجلة: " + tasks.length,
+      "- في الطابور: " + counts.queued,
+      "- قيد التنفيذ: " + counts.working,
+      "- مكتملة: " + counts.done,
+      "- فاشلة: " + counts.failed,
+      "- تحتاج مراجعة: " + counts.needs_review,
+      "- حالات أخرى: " + counts.other,
+      "- موافقات معلقة: " + approvals.length,
+      "- رسائل داخلية غير مقروءة: " + memos.filter(function (x) { return x.read !== true; }).length,
+      "", "## أحدث المهام"
+    ];
+    if (!recent.length) lines.push("لا توجد مهام مسجلة بعد.");
+    recent.forEach(function (x) {
+      var worker = typeof getAgent === "function" ? getAgent(x.agentId) : null;
+      lines.push("- [" + String(x.status || "غير محدد") + "] " + String(x.title || "مهمة بلا عنوان").slice(0, 160) +
+        " — " + String(worker && worker.name || x.agentId || "غير مسند") +
+        (x.updatedAt ? " — آخر تحديث: " + String(x.updatedAt) : ""));
+    });
+    lines.push("", "## الموافقات التي تحتاج قرار المدير");
+    if (!approvals.length) lines.push("لا توجد موافقات معلقة.");
+    approvals.slice(0, 20).forEach(function (x) {
+      lines.push("- " + String(x.title || x.actionType || "طلب موافقة") + " — " + String(x.agentName || x.agentId || "غير محدد") +
+        (x.risk ? " — مستوى المخاطر: " + String(x.risk) : ""));
+    });
+    lines.push("", "## حدود التنفيذ", "- هذا موجز داخلي من حالة Office المحفوظة وقت الاستخراج.", "- لم يتم إرسال بريد أو تيليجرام أو أي إشعار خارجي.");
+    var filename = "executive-brief-" + String(task.id || "task").replace(/[^a-zA-Z0-9_-]/g, "_") + ".md";
+    writeExport(filename, lines.join("\n"));
+    task.toolEvidence = { tool: "manage_daily_brief", source: "state.tasks + state.approvals + state.internalMemos",
+      taskCounts: counts, totalTasks: tasks.length, pendingApprovals: approvals.length,
+      unreadMemos: memos.filter(function (x) { return x.read !== true; }).length,
+      report: filename, computedAt: nowIso() };
+    state.teamChat.push({ id: uuid(), senderId: task.agentId, senderName: ag.name, senderAvatar: ag.avatar || "📋",
+      role: "assistant", text: "تم إعداد موجز تنفيذي داخلي من بيانات المكتب: " + tasks.length + " مهمة، " +
+      approvals.length + " موافقة معلقة، و" + task.toolEvidence.unreadMemos + " رسالة غير مقروءة. لم يُرسل أي شيء للخارج.",
+      timestamp: nowIso() });
+    saveState();
+    return completeTask(task.id, "done", "تم إعداد الموجز التنفيذي الداخلي من بيانات Office المحفوظة.", {
+      tool: "manage_daily_brief", evidence: task.toolEvidence, export: filename, provider: "deterministic-local"
+    });
+  }
+
+  /* Read-only HR workload analysis from the actual employee roster and task queue. */
+  function executeHRWorkloadReportTask(task, ag, roster) {
+    var allowed = ag && Array.isArray(ag.allowedTools) ? ag.allowedTools : [];
+    if (allowed.indexOf("read_agent_profiles") < 0 && allowed.indexOf("propose_new_hire") < 0) return null;
+    var taskText = String(task && task.title || "") + " " + String(task && task.description || "");
+    if (!/ضغط العمل|عبء العمل|توزيع العمل|حالة الموظفين|تقرير الموظفين|تقرير الموارد البشرية|تحليل الموارد البشرية|workload|staffing report|human resources report|hr report|employee report/i.test(taskText)) return null;
+    var staff = Array.isArray(roster) ? roster : [];
+    var work = Array.isArray(state.tasks) ? state.tasks : [];
+    var rows = staff.map(function (person) {
+      var mine = work.filter(function (item) { return item.agentId === person.id; });
+      var counts = { queued: 0, working: 0, done: 0, failed: 0, needs_review: 0, other: 0 };
+      mine.forEach(function (item) {
+        if (Object.prototype.hasOwnProperty.call(counts, item.status)) counts[item.status]++;
+        else counts.other++;
+      });
+      var pending = counts.queued + counts.working;
+      return {
+        id: String(person.id || ""),
+        name: String(person.name || person.id || "موظف بلا اسم"),
+        department: String(person.department || person.zone || "غير محدد"),
+        total: mine.length,
+        counts: counts,
+        pending: pending,
+        pressureFlag: counts.queued >= 3 || counts.working >= 2
+      };
+    });
+    var known = {};
+    staff.forEach(function (x) { known[String(x.id)] = true; });
+    var orphanTasks = work.filter(function (x) { return !known[String(x.agentId || "")]; });
+    var totals = work.reduce(function (sum, item) {
+      if (Object.prototype.hasOwnProperty.call(sum, item.status)) sum[item.status]++;
+      else sum.other++;
+      return sum;
+    }, { queued: 0, working: 0, done: 0, failed: 0, needs_review: 0, other: 0 });
+    rows.sort(function (a, b) { return b.pending - a.pending || b.total - a.total || a.name.localeCompare(b.name); });
+    var pressure = rows.filter(function (x) { return x.pressureFlag; });
+    var lines = [
+      "# تقرير عبء العمل والموارد البشرية",
+      "",
+      "- وقت الاستخراج: " + nowIso(),
+      "- عدد الموظفين في السجل: " + staff.length,
+      "- إجمالي المهام المسجلة: " + work.length,
+      "- المهام بالطابور: " + totals.queued,
+      "- المهام قيد التنفيذ: " + totals.working,
+      "- المهام المكتملة: " + totals.done,
+      "- المهام الفاشلة: " + totals.failed,
+      "- المهام التي تحتاج مراجعة: " + totals.needs_review,
+      "- المهام بحالة أخرى: " + totals.other,
+      "- مهام بلا موظف مطابق: " + orphanTasks.length,
+      "",
+      "## عبء العمل حسب الموظف"
+    ];
+    if (!rows.length) lines.push("لا توجد بيانات موظفين في سجل الشركة.");
+    rows.forEach(function (x) {
+      lines.push("- " + x.name + " (" + x.department + ") — إجمالي " + x.total +
+        "؛ بالطابور " + x.counts.queued + "؛ قيد التنفيذ " + x.counts.working +
+        "؛ مكتملة " + x.counts.done + "؛ فاشلة " + x.counts.failed +
+        "؛ تحتاج مراجعة " + x.counts.needs_review +
+        (x.pressureFlag ? " — إشارة تراكم أولية" : ""));
+    });
+    lines.push("", "## ما يحتاج مراجعة بشرية");
+    if (!pressure.length) lines.push("لا توجد إشارة تراكم واضحة وفق المؤشر الأولي المحدد في هذا التقرير.");
+    pressure.forEach(function (x) {
+      lines.push("- راجع توزيع المهام لدى " + x.name + ": " + x.counts.queued + " بالطابور و" + x.counts.working + " قيد التنفيذ.");
+    });
+    if (orphanTasks.length) {
+      lines.push("", "## مهام بلا موظف معروف");
+      orphanTasks.slice(0, 30).forEach(function (x) { lines.push("- " + String(x.title || "مهمة بلا عنوان") + " — المعرّف: " + String(x.agentId || "فارغ")); });
+    }
+    lines.push("", "## حدود التقرير",
+      "- هذا قياس لحظي لحالات المهام المسجلة، وليس قياساً لساعات العمل أو الإنتاجية.",
+      "- مؤشر التراكم الأولي يضع علامة عند 3 مهام بالطابور أو مهمتين قيد التنفيذ للموظف؛ لا يثبت وحده الحاجة إلى تعيين موظف.",
+      "- لا ينشئ التقرير موظفين ولا يغير توزيع المهام أو ملفات العاملين.");
+    var filename = "hr-workload-" + String(task.id || "task").replace(/[^a-zA-Z0-9_-]/g, "_") + ".md";
+    writeExport(filename, lines.join("\n"));
+    task.toolEvidence = {
+      tool: "read_agent_profiles",
+      source: "company roster + state.tasks",
+      staffCount: staff.length,
+      taskCounts: totals,
+      pressureFlags: pressure.map(function (x) { return { agentId: x.id, name: x.name, queued: x.counts.queued, working: x.counts.working }; }),
+      orphanTasks: orphanTasks.length,
+      report: filename,
+      computedAt: nowIso()
+    };
+    saveState();
+    return completeTask(task.id, "done", "تم إعداد تقرير عبء العمل من سجل الموظفين وقائمة المهام. عدد الموظفين: " +
+      staff.length + "؛ المهام: " + work.length + "؛ إشارات التراكم الأولية: " + pressure.length +
+      ". لم يتم إنشاء موظفين أو تغيير توزيع المهام.", {
+        tool: "read_agent_profiles", evidence: task.toolEvidence, export: filename, provider: "deterministic-local"
+      });
+  }
+
   function executeTaskLocally(task) {
     if (!task || ['done', 'needs_review', 'failed'].indexOf(task.status) !== -1) return Promise.resolve(null);
     var ag = getAgent(task.agentId);
@@ -129,6 +280,10 @@
     saveState();
     var financialResult = executeFinancialReportTask(task, ag);
     if (financialResult) return Promise.resolve(financialResult);
+    var executiveResult = executeExecutiveBriefTask(task, ag);
+    if (executiveResult) return Promise.resolve(executiveResult);
+    var hrResult = executeHRWorkloadReportTask(task, ag, typeof allAgents === 'function' ? allAgents() : []);
+    if (hrResult) return Promise.resolve(hrResult);
     var prompt = 'نفّذ المهمة المسندة إليك وأخرج نتيجة قابلة للمراجعة.\n\nالعنوان: ' + task.title + '\nالتفاصيل: ' + (task.description || 'لا توجد تفاصيل إضافية.');
     var canSearch = ag && Array.isArray(ag.allowedTools) && ag.allowedTools.indexOf('market_research') !== -1;
     var hasResearchEvidence = /مصادر البحث المتاحة|نتائج البحث الحي/.test(String(task.description || ''));
