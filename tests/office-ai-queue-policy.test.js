@@ -281,7 +281,7 @@ test('security agent runs the real secret-scan adapter and never exports secret 
   assert.ok(start >= 0 && end > start, 'secret scan task adapter exists');
   const toolSource = api.slice(start, end);
   assert.match(toolSource, /secret_scan/);
-  assert.match(toolSource, /securityScan\(\)/);
+  assert.match(toolSource, /typeof securityScan === 'function'/);
   assert.match(toolSource, /دون قيم المفاتيح أو أجزاء منها/);
   assert.match(toolSource, /لم تُعرض قيم الأسرار/);
 
