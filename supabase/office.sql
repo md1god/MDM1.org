@@ -252,9 +252,9 @@ alter table public.office_identities enable row level security;
 alter table public.office_task_queue enable row level security;
 alter table public.office_ai_task_queue enable row level security;
 revoke all on public.office_ai_task_queue from anon;
-grant select, insert on public.office_ai_task_queue to authenticated;
+grant select on public.office_ai_task_queue to authenticated;
 grant all on public.office_ai_task_queue to service_role;
-revoke update, delete on public.office_ai_task_queue from authenticated;
+revoke insert, update, delete on public.office_ai_task_queue from authenticated;
 
 -- office_otp_codes intentionally has NO policies (not even for authenticated).
 -- ar: لا توجد أي سياسة عامة لرموز OTP — الـ service_role فقط.
@@ -290,9 +290,6 @@ create policy "office_identity_update_own" on public.office_identities
 drop policy if exists office_ai_task_select_own on public.office_ai_task_queue;
 create policy office_ai_task_select_own on public.office_ai_task_queue
   for select to authenticated using (auth.uid() = user_id);
-drop policy if exists office_ai_task_insert_own on public.office_ai_task_queue;
-create policy office_ai_task_insert_own on public.office_ai_task_queue
-  for insert to authenticated with check (auth.uid() = user_id);
 drop policy if exists "office_task_select_own" on public.office_task_queue;
 create policy "office_task_select_own" on public.office_task_queue
   for select to authenticated using (auth.uid() = user_id);
