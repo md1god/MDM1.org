@@ -53,26 +53,35 @@ async function graph(path: string, token: string, method="GET", body?: Record<st
   return fetch(url,{method,headers,body:body?JSON.stringify(body):undefined});
 }
 async function storeMetaAccounts(user: ConnectorUser, accessToken: string) {
-  const pagesRes=await graph("me/accounts?fields=id,name,access_token,instagram_business_account{id,username}",accessToken);
-  const pagesBody=await pagesRes.json().catch(()=>({}));
-  if (!pagesRes.ok || !Array.isArray(pagesBody.data)) throw new Error("Meta did not return managed Pages; check granted permissions");
-  const saved=[];
-  for (const page of pagesBody.data) {
-    if (!page?.id || !page?.access_token) continue;
-    const encrypted=await encryptToken(String(page.access_token));
-    const row={user_id:user.id,provider:"facebook",account_id:String(page.id),account_name:String(page.name||"Facebook Page"),encrypted_token:encrypted,metadata:{page_id:String(page.id)},status:"connected",updated_at:new Date().toISOString()};
-    const r=await db("/office_connected_accounts?on_conflict=user_id,provider,account_id","POST",row,"resolution=merge-duplicates,return=representation");
-    if (!r.ok) throw new Error("could not save Facebook Page connector");
-    saved.push({provider:"facebook",accountId:String(page.id),name:String(page.name||"Facebook Page")});
-    const ig=page.instagram_business_account;
-    if (ig?.id) {
-      const ir=await db("/office_connected_accounts?on_conflict=user_id,provider,account_id","POST",{
-        user_id:user.id,provider:"instagram",account_id:String(ig.id),account_name:String(ig.username||"Instagram professional account"),
-        encrypted_token:encrypted,metadata:{page_id:String(page.id),instagram_user_id:String(ig.id)},status:"connected",updated_at:new Date().toISOString()
-      },"resolution=merge-duplicates,return=representation");
-      if (!ir.ok) throw new Error("could not save Instagram connector");
-      saved.push({provider:"instagram",accountId:String(ig.id),name:String(ig.username||"Instagram")});
+  const saved:any[]=[];
+  let after="";
+  for (let pageIndex=0;pageIndex<20;pageIndex++) {
+    const query="me/accounts?limit=100&fields=id,name,access_token,instagram_business_account{id,username}"+
+      (after ? "&after="+encodeURIComponent(after) : "");
+    const pagesRes=await graph(query,accessToken);
+    const pagesBody=await pagesRes.json().catch(()=>({}));
+    if (!pagesRes.ok || !Array.isArray(pagesBody.data)) {
+      throw new Error("Meta did not return managed Pages; check granted permissions");
     }
+    for (const page of pagesBody.data) {
+      if (!page?.id || !page?.access_token) continue;
+      const encrypted=await encryptToken(String(page.access_token));
+      const row={user_id:user.id,provider:"facebook",account_id:String(page.id),account_name:String(page.name||"Facebook Page"),encrypted_token:encrypted,metadata:{page_id:String(page.id)},status:"connected",updated_at:new Date().toISOString()};
+      const r=await db("/office_connected_accounts?on_conflict=user_id,provider,account_id","POST",row,"resolution=merge-duplicates,return=representation");
+      if (!r.ok) throw new Error("could not save Facebook Page connector");
+      saved.push({provider:"facebook",accountId:String(page.id),name:String(page.name||"Facebook Page")});
+      const ig=page.instagram_business_account;
+      if (ig?.id) {
+        const ir=await db("/office_connected_accounts?on_conflict=user_id,provider,account_id","POST",{
+          user_id:user.id,provider:"instagram",account_id:String(ig.id),account_name:String(ig.username||"Instagram professional account"),
+          encrypted_token:encrypted,metadata:{page_id:String(page.id),instagram_user_id:String(ig.id)},status:"connected",updated_at:new Date().toISOString()
+        },"resolution=merge-duplicates,return=representation");
+        if (!ir.ok) throw new Error("could not save Instagram connector");
+        saved.push({provider:"instagram",accountId:String(ig.id),name:String(ig.username||"Instagram")});
+      }
+    }
+    after=String(pagesBody.paging?.cursors?.after||"");
+    if (!pagesBody.paging?.next || !after) break;
   }
   return saved;
 }
