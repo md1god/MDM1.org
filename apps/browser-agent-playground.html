@@ -39,7 +39,7 @@
 .app-address{font-family:monospace;overflow:auto}
 .app-status-ok{color:var(--gold-bright)}
 .app-muted{opacity:.75}</style>
-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "محاكاة مختبر وكلاء التصفح", "url": "https://mdm1.org/apps/browser-agent-playground.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل تعمل الأداة من دون اتصال؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، كل المحاكاة وسجلات DOM والأحداث تُنشأ داخل المتصفح دون أي طلب شبكة."}}, {"@type": "Question", "name": "ماذا أفعل إذا كانت المهمة فارغة؟", "acceptedAnswer": {"@type": "Answer", "text": "ستظهر رسالة خطأ في صندوق الحالة وسجل DOM، ولن يبدأ أي عقل حتى إدخال مهمة."}}, {"@type": "Question", "name": "كيف تتم المقارنة بين العقول؟", "acceptedAnswer": {"@type": "Answer", "text": "تُعرض خطوات كل عقل وأخطاؤه وزمنه وحالته في جدول مقارنة بعد اكتمال التشغيل."}}, {"@type": "Question", "name": "هل يمكن إعادة تشغيل جلسة سابقة؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، زر إعادة تشغيل الجلسة يعيد عرض الأحداث المسجلة خطوة بخطوة."}}, {"@type": "Question", "name": "كيف أصدّر السجل؟", "acceptedAnswer": {"@type": "Answer", "text": "زر تصدير السجل يضع JSON كاملاً في صندوق التصدير، ويمكن نسخه."}}]}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "BAP", "url": "https://mdm1.org/apps/browser-agent-playground.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل تعمل الأداة من دون اتصال؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، كل المحاكاة وسجلات DOM والأحداث تُنشأ داخل المتصفح دون أي طلب شبكة."}}, {"@type": "Question", "name": "ماذا أفعل إذا كانت المهمة فارغة؟", "acceptedAnswer": {"@type": "Answer", "text": "ستظهر رسالة خطأ في صندوق الحالة وسجل DOM، ولن يبدأ أي عقل حتى إدخال مهمة."}}, {"@type": "Question", "name": "كيف تتم المقارنة بين العقول؟", "acceptedAnswer": {"@type": "Answer", "text": "تُعرض خطوات كل عقل وأخطاؤه وزمنه وحالته في جدول مقارنة بعد اكتمال التشغيل."}}, {"@type": "Question", "name": "هل يمكن إعادة تشغيل جلسة سابقة؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، زر إعادة تشغيل الجلسة يعيد عرض الأحداث المسجلة خطوة بخطوة."}}, {"@type": "Question", "name": "كيف أصدّر السجل؟", "acceptedAnswer": {"@type": "Answer", "text": "زر تصدير السجل يضع JSON كاملاً في صندوق التصدير، ويمكن نسخه."}}]}]}</script>
 <meta name="google-adsense-account" content="ca-pub-8270783733461099">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8270783733461099" crossorigin="anonymous"></script>
 </head>
@@ -51,7 +51,8 @@
 </nav>
 <header class="page-hero reveal">
   <div class="page-label">MDM1 · تطبيقات مجانية</div>
-  <h1 class="page-title">محاكاة مختبر وكلاء التصفح</h1>
+  <h1 class="page-title">BAP</h1>
+<p class="name-sub" style="margin:-4px 0 14px;opacity:.85;font-size:1.05rem">محاكاة مختبر وكلاء التصفح</p>
   <p class="page-sub">أداة في المتصفح لمحاكاة وكلاء التصفح: أدخل مهمة، شاهد صفحة محاكاة وسجل DOM، قارن عقول متعددة، وأعد تشغيل الجلسة وصدّر السجل.</p>
 </header>
 <main class="page-content">

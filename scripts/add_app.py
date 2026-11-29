@@ -183,7 +183,7 @@ APP_CSS = """.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;bo
 def write_index(data):
     cards = "".join(f'<div class="card"><span class="card-icon">🧩</span><div class="card-title"><a href="{x["slug"]}.html" class="glow-gold">{E(x["h1"])}</a>{M.badge(x["slug"])}</div><div class="card-text">{E(x["description"])}</div></div>' for x in M.ordered(data["apps"]))
     T.wr("apps/index.html", T.shell("تطبيقات مجانية تعمل في متصفحك", "تطبيقات ويب مجانية تعمل داخل متصفحك بدون تسجيل: محررات ومنظمات وأدوات إنتاجية.",
-         f"{SITE}/apps/", "تطبيقات مجانية", "MDM1 · التطبيقات", f'<div class="card-grid">{cards}</div>', foot=f" · {len(data['apps'])} تطبيق", back=BACK))
+         f"{SITE}/apps/", "تطبيقات مجانية", "MDM1 · التطبيقات", f'<p><a href="../directory/" class="glow-gold">🔎 فهرس قابل للبحث بكل التطبيقات والأدوات</a></p><div class="card-grid">{cards}</div>', foot=f" · {len(data['apps'])} تطبيق", back=BACK))
 
 
 def main():

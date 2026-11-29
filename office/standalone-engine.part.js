@@ -30,9 +30,15 @@
       read_report:    { effect: 'read', enabled: true, auto: true },
       spend:          { effect: 'money', enabled: true, auto: false, maxAmountUsd: 50, dailyCapUsd: 25 },
       send_message:   { effect: 'external', enabled: true, auto: false, maxPerHour: 10, allowedChannels: ['telegram'] },
+      /* Official connectors only. The broker sees handles, never tokens. */
+      send_telegram:   { effect: 'external', enabled: true, auto: false, maxPerHour: 10, allowedChannels: ['telegram'], dailyCapPerAccount: 20, quietHours: null, contactAllowlist: [] },
+      send_whatsapp:   { effect: 'external', enabled: true, auto: false, maxPerHour: 10, allowedChannels: ['whatsapp'], dailyCapPerAccount: 20, quietHours: { start: 22, end: 7 }, contactAllowlist: [] },
+      publish_facebook:{ effect: 'external', enabled: true, auto: false, maxPerHour: 5, allowedChannels: ['facebook'], allowedTargets: [], dailyCapPerAccount: 10, quietHours: { start: 22, end: 7 }, contactAllowlist: [] },
+      publish_instagram:{effect: 'external', enabled: true, auto: false, maxPerHour: 5, allowedChannels: ['instagram'], allowedTargets: [], dailyCapPerAccount: 10, quietHours: { start: 22, end: 7 }, contactAllowlist: [] },
       publish:        { effect: 'external', enabled: true, auto: false, allowedTargets: [] },
       update_price:   { effect: 'write', enabled: false, auto: false, maxChangePct: 15, minPrice: 0.01 },
-      transfer_funds: { effect: 'money', enabled: false, auto: false, maxAmountUsd: 0, dailyCapUsd: 0 }
+      transfer_funds: { effect: 'money', enabled: false, auto: false, maxAmountUsd: 0, dailyCapUsd: 0 },
+      need_credential: { effect: 'credential', enabled: true, auto: false, maxPerHour: 5 }
     }
   };
   var engineChainQueue = Promise.resolve();
@@ -41,7 +47,7 @@
     if (!state.engine || typeof state.engine !== 'object') state.engine = {};
     var e = state.engine;
     ['projects', 'forecasts', 'intents', 'capabilities', 'chain'].forEach(function (k) { if (!Array.isArray(e[k])) e[k] = []; });
-    ['reputation', 'spent'].forEach(function (k) { if (!e[k] || typeof e[k] !== 'object') e[k] = {}; });
+    ['reputation', 'spent', 'connectorUsage'].forEach(function (k) { if (!e[k] || typeof e[k] !== 'object') e[k] = {}; });
     if (!e.policy || typeof e.policy !== 'object' || !e.policy.kinds) e.policy = clone(ENGINE_DEFAULT_POLICY);
     if (typeof e.chainHead !== 'string') e.chainHead = ENGINE_ZERO;
     if (typeof e.chainBase !== 'string') e.chainBase = ENGINE_ZERO;
@@ -378,12 +384,38 @@
       if (allow.length && allow.indexOf(String(intent.target || '')) < 0) return deny('TARGET_NOT_ALLOWED', 'وجهة النشر ليست في القائمة البيضاء.');
       if (!String(intent.text || '').trim()) return deny('TEXT_REQUIRED', 'محتوى النشر مطلوب.');
     }
+    /* Official connector kinds: same-origin-safe, handle-only, user-approved. */
+    if (/^(send_telegram|send_whatsapp|publish_facebook|publish_instagram)$/.test(intent.kind)) {
+      if (!/^cred:[a-z]+:[A-Za-z0-9_-]{1,60}$/.test(String(intent.handle || ''))) return deny('INVALID_HANDLE', 'مقبض الحساب مطلوب بصيغة cred:<channel>:<name> — لا تُرسل أسرار أو معرّفات حقيقية.');
+      if ((kp.allowedChannels || []).indexOf(String(intent.channel || '')) < 0) return deny('CHANNEL_NOT_ALLOWED', 'قناة الموصل الرسمي غير مسموحة.');
+      if (!String(intent.text || '').trim()) return deny('TEXT_REQUIRED', 'نص المسودة مطلوب.');
+      if (intent.previewConfirmed !== true) return deny('DRAFT_PREVIEW_REQUIRED', 'يجب تأكيد معاينة المسودة قبل الإرسال أو النشر.');
+      var allowContacts = kp.contactAllowlist || [];
+      if (allowContacts.length && allowContacts.indexOf(String(intent.target || '')) < 0) return deny('CONTACT_NOT_ALLOWED', 'الجهة أو الصفحة ليست في قائمة السماح.');
+      if (/^(publish_facebook|publish_instagram)$/.test(intent.kind)) {
+        var tallow = kp.allowedTargets || [];
+        if (tallow.length && tallow.indexOf(String(intent.target || '')) < 0) return deny('TARGET_NOT_ALLOWED', 'وجهة النشر ليست في القائمة البيضاء.');
+      }
+      if (ctx.connectorSentToday >= Number(kp.dailyCapPerAccount || 0)) return deny('CONNECTOR_DAILY_CAP', 'انتهت الحصة اليومية لهذا الحساب.');
+      var q = kp.quietHours;
+      if (q && typeof ctx.hour === 'number') {
+        var inQuiet = q.start > q.end ? (ctx.hour >= q.start || ctx.hour < q.end) : (ctx.hour >= q.start && ctx.hour < q.end);
+        if (inQuiet) return deny('QUIET_HOURS', 'ساعات الهدوء مفعّلة — لا إرسال ولا نشر الآن.');
+      }
+    }
+    if (intent.kind === 'need_credential') {
+      if (!/^cred:[a-z]+:[A-Za-z0-9_-]{1,60}$/.test(String(intent.handle || ''))) return deny('INVALID_HANDLE', 'مقبض الاعتماد مطلوب بصيغة cred:<channel>:<name>.');
+      if (!String(intent.reason || '').trim()) return deny('REASON_REQUIRED', 'يجب بيان سبب طلب كلمة السر.');
+      if (intent.presenceConfirmed !== true) return deny('PRESENCE_REQUIRED', 'يلزم تأكيد حضور المستخدم قبل إطلاق أي اعتماد.');
+      if (!/^https:\/\/(?:www\.)?mdm1\.org$/.test(String(intent.origin || ''))) return deny('ORIGIN_NOT_ALLOWED', 'الأصل غير موثوق — يُرفض أي موقع مشابه أو Punycode.');
+      if (ctx.recentSameKind >= Number(kp.maxPerHour || 0)) return deny('KIND_RATE_LIMIT', 'تجاوز حد طلبات الاعتماد في الساعة.');
+    }
     /* Trust is assigned by the broker, never read from the request. */
     if (kp.effect === 'read' && kp.auto === true) return { verdict: 'allow_auto', code: 'READ_ONLY', reasons: ['قراءة فقط — لا أثر خارجي.'] };
     return { verdict: 'needs_approval', code: 'WRITE_NEEDS_APPROVAL', reasons: ['إجراء له أثر (' + kp.effect + ') — يتطلب موافقة صريحة وقدرة لمرة واحدة.'] };
   }
   function engineIntentFingerprint(i) {
-    return engineCanon({ kind: i.kind, agentId: i.agentId, amountUsd: i.amountUsd == null ? null : Number(i.amountUsd), target: i.target || '', channel: i.channel || '', text: i.text || '', newPrice: i.newPrice == null ? null : Number(i.newPrice), projectId: i.projectId || '' });
+    return engineCanon({ kind: i.kind, agentId: i.agentId, amountUsd: i.amountUsd == null ? null : Number(i.amountUsd), target: i.target || '', channel: i.channel || '', handle: i.handle || '', text: i.text || '', newPrice: i.newPrice == null ? null : Number(i.newPrice), projectId: i.projectId || '' });
   }
   function engineSubmitIntent(b, channel) {
     var e = engineState(), now = Date.now();
@@ -391,6 +423,9 @@
       id: 'int-' + uuid().slice(0, 8), agentId: tagValue(b.agentId, 'unknown', 60), kind: tagValue(b.kind, '', 40),
       amountUsd: b.amountUsd, currentPrice: b.currentPrice, newPrice: b.newPrice,
       target: tagValue(b.target, '', 160), channel: tagValue(b.channel, '', 30), text: String(b.text == null ? '' : b.text).slice(0, 1200),
+      handle: tagValue(b.handle, '', 80), previewConfirmed: b.previewConfirmed === true,
+      reason: String(b.reason == null ? '' : b.reason).slice(0, 300),
+      presenceConfirmed: b.presenceConfirmed === true, origin: tagValue(b.origin || (typeof location !== 'undefined' ? location.origin : ''), '', 120),
       projectId: tagValue(b.projectId, '', 60), trust: channel === 'ceo_form' ? 'DIRECT_USER' : 'UNTRUSTED_AGENT',
       createdAt: nowIso(), status: 'evaluating', verdict: null, reasons: [], capabilityId: null, result: null
     };
@@ -402,7 +437,9 @@
       policy: e.policy, emergency: Boolean(state.emergencyMode),
       recentCount: recent.length, recentSameKind: recent.filter(function (x) { return x.kind === intent.kind; }).length,
       duplicate: e.intents.some(function (x) { return x.fingerprint === fp && ['denied', 'rejected', 'expired', 'failed'].indexOf(x.status) < 0 && now - Date.parse(x.createdAt) < winMs; }),
-      spentToday: Number(e.spent[engineTodayKey()] || 0)
+      spentToday: Number(e.spent[engineTodayKey()] || 0),
+      connectorSentToday: Number((e.connectorUsage[engineTodayKey()] || {})[String(intent.handle || '')] || 0),
+      hour: new Date().getHours()
     };
     var d = enginePolicyEvaluate(intent, ctx);
     intent.verdict = d.verdict; intent.code = d.code; intent.reasons = d.reasons;
@@ -449,8 +486,41 @@
     },
     send_message: function (i) {
       return Promise.resolve(telegramNotify(String(i.text).slice(0, 900))).then(function () { return { ok: true, summary: 'أُرسلت عبر قناة الإشعارات.' }; });
+    },
+    send_telegram: function (i) { return engineConnectorSend(i); },
+    send_whatsapp: function (i) { return engineConnectorSend(i); },
+    publish_facebook: function (i) { return engineConnectorSend(i); },
+    publish_instagram: function (i) { return engineConnectorSend(i); },
+    need_credential: function (i) {
+      var gate = typeof window !== 'undefined' && window.MDM1VaultGate;
+      var check = gate && typeof gate.verifyRelease === 'function' ? gate.verifyRelease(i) : { ok: false, code: 'VAULT_GATE_UNAVAILABLE' };
+      if (!check.ok) return Promise.resolve({ ok: false, code: check.code });
+      engineChain('credential_released', { id: i.id, handle: check.handle });
+      return Promise.resolve({ ok: true, summary: 'تم تحرير المقبض ' + check.handle + ' — لا قيمة سرية في السجل.', handle: check.handle });
     }
   };
+  /* Handles travel through the broker; credentials stay in the Edge secrets. */
+  function engineConnectorSend(intent) {
+    var handle = String(intent.handle || '');
+    return relayApi('connector_send', {
+      kind: intent.kind, handle: handle, target: String(intent.target || ''),
+      text: String(intent.text || '').slice(0, 1200), intentId: intent.id
+    }).then(function (res) {
+      var e = engineState(), day = engineTodayKey();
+      if (!e.connectorUsage[day]) e.connectorUsage[day] = {};
+      e.connectorUsage[day][handle] = Number(e.connectorUsage[day][handle] || 0) + 1;
+      engineChain('connector_sent', { id: intent.id, kind: intent.kind, handle: handle });
+      saveState();
+      return { ok: true, summary: 'تم عبر الموصل الرسمي (' + handle + ').', remote: res && res.status || 'sent' };
+    });
+  }
+  if (typeof window !== 'undefined') {
+    window.MDM1EnginePolicy = {
+      evaluate: enginePolicyEvaluate,
+      defaultPolicy: function () { return clone(ENGINE_DEFAULT_POLICY); },
+      fingerprint: engineIntentFingerprint
+    };
+  }
   function engineExecute(intentId) {
     var e = engineState(), intent = engineFindIntent(intentId);
     if (!intent) return Promise.resolve({ ok: false, code: 'NOT_FOUND' });
@@ -464,7 +534,12 @@
       cap.used = true;                                  /* one-shot: consumed before any effect */
     }
     /* Re-check the policy at execution time: limits or the kill switch may have changed. */
-    var recheck = enginePolicyEvaluate(intent, { policy: e.policy, emergency: Boolean(state.emergencyMode), recentCount: 0, recentSameKind: 0, duplicate: false, spentToday: Number(e.spent[engineTodayKey()] || 0) });
+    var recheck = enginePolicyEvaluate(intent, {
+      policy: e.policy, emergency: Boolean(state.emergencyMode), recentCount: 0, recentSameKind: 0,
+      duplicate: false, spentToday: Number(e.spent[engineTodayKey()] || 0),
+      connectorSentToday: Number((e.connectorUsage[engineTodayKey()] || {})[String(intent.handle || '')] || 0),
+      hour: new Date().getHours()
+    });
     if (recheck.verdict === 'deny') {
       intent.status = 'denied'; intent.code = recheck.code; intent.reasons = recheck.reasons;
       engineChain('intent_blocked_at_execution', { id: intent.id, code: recheck.code });

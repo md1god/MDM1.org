@@ -1218,6 +1218,9 @@
 
     if (method === 'POST' && path === '/api/incident/trigger') {
       state.emergencyMode = true;
+      /* Emergency closes every browser-agent session and wipes the vault. */
+      if (typeof window !== 'undefined' && window.MDM1VaultGate && typeof window.MDM1VaultGate.wipe === 'function') window.MDM1VaultGate.wipe();
+      else { runtimeVault = { key: null, data: {}, lastUse: 0 }; state.secretVault = null; }
       state.schedules.forEach(function (s) { if (s.prevEnabled === undefined) s.prevEnabled = s.enabled; s.enabled = false; s.lastStatus = 'frozen'; });
       state.webhooks.forEach(function (w) { w.prevStatus = w.status; w.status = 'frozen'; });
       var frozen = 0;
