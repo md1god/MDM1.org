@@ -27,7 +27,7 @@ test('QR content is rendered as an image, never as a pasted secret', () => {
 
 test('vault key is remembered as a CryptoKey in IndexedDB, never as plaintext', () => {
   assert.match(core, /indexedDB\.open\(VAULT_DB, 1\)/);
-  assert.match(core, /store\.put\(record\)/);
+  assert.match(core, /store\.put\(record, VAULT_REC\)/);
   assert.match(core, /key: runtimeVault\.key/);
   assert.match(core, /vaultFingerprint\(state\.secretVault\)/);
   assert.doesNotMatch(core, /writeLS\([^)]*runtimeVault\.key/);
@@ -39,6 +39,13 @@ test('remembered vault restores before the lock gate is built', () => {
   const restore = ui.indexOf('return restoreRememberedVault()');
   const gate = ui.indexOf('buildVaultGate()', restore);
   assert.ok(restore > 0 && gate > restore, 'restore must precede buildVaultGate');
+});
+
+test('IndexedDB write resolves only after the transaction commits', () => {
+  const run = core.slice(core.indexOf('function vaultDbRun('), core.indexOf('function vaultFingerprint('));
+  assert.match(run, /tx\.oncomplete = function \(\) \{[\s\S]*resolve\(result\)/);
+  assert.match(run, /tx\.onabort = function \(\)/);
+  assert.doesNotMatch(run, /req\.onsuccess = function \(\) \{ resolve\(req\.result\) \}/);
 });
 
 test('explicit lock, wipe and all-key disconnect clear the remembered key', () => {
@@ -63,9 +70,9 @@ test('UI exposes a device-recall switch and the runtime exports the helpers', ()
 });
 
 test('PWA version is bumped consistently across runtime, sw and index', () => {
-  assert.equal(version, '20261129pwa73');
+  assert.equal(version, '20261129pwa74');
   for (const source of [loader, sw, index, cfg]) {
     assert.ok(source.includes(version), 'every shipped file must carry ' + version);
   }
-  assert.doesNotMatch(index, /20261129pwa72/);
+  assert.doesNotMatch(index, /20261129pwa73/);
 });
