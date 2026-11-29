@@ -336,6 +336,7 @@
     };
     if (q('ocAccountsRefresh')) q('ocAccountsRefresh').onclick = refreshConnectorAccounts;
     if (q('ocPublishProvider')) q('ocPublishProvider').onchange = refreshConnectorAccounts;
+    refreshConnectorAccounts();
     if (q('ocPublishNow')) q('ocPublishNow').onclick = function () {
       var provider = q('ocPublishProvider').value, accountId = q('ocPublishAccount').value;
       var text = q('ocPublishText').value.trim(), imageUrl = q('ocPublishImage').value.trim();
