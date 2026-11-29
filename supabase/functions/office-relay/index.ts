@@ -699,13 +699,37 @@ async function handleAiTaskAdd(send: Send, body: any, user: AuthUser) {
   const title = String(body.title || '').trim().slice(0, 180);
   const description = String(body.description || '').trim().slice(0, 6000);
   if (!taskRef || !agentId || !title) return send({ ok: false, error: 'taskRef, agentId and title are required' }, 400);
+  const existing = await dbRows(
+    '/office_ai_task_queue?user_id=eq.' + encodeURIComponent(user.id) +
+    '&task_ref=eq.' + encodeURIComponent(taskRef) +
+    '&select=id,task_ref,status,created_at&limit=1'
+  );
+  if (existing.length) {
+    const row = existing[0];
+    return send({ ok: true, id: row.id, taskRef, status: row.status || 'pending', createdAt: row.created_at, deduplicated: true });
+  }
   const res = await db('/office_ai_task_queue', {
     method: 'POST', prefer: 'return=representation',
     body: { user_id: user.id, task_ref: taskRef, agent_id: agentId, title, description, status: 'pending', attempts: 0 }
   });
-  if (!res.ok) return send({ ok: false, error: 'AI task enqueue failed', detail: (await res.text()).slice(0, 250) }, 502);
+  if (!res.ok) {
+    // A second device may have inserted the same task between the lookup and
+    // insert. Treat the unique constraint as an idempotent success.
+    if (res.status === 409) {
+      const raced = await dbRows(
+        '/office_ai_task_queue?user_id=eq.' + encodeURIComponent(user.id) +
+        '&task_ref=eq.' + encodeURIComponent(taskRef) +
+        '&select=id,task_ref,status,created_at&limit=1'
+      );
+      if (raced.length) {
+        const row = raced[0];
+        return send({ ok: true, id: row.id, taskRef, status: row.status || 'pending', createdAt: row.created_at, deduplicated: true });
+      }
+    }
+    return send({ ok: false, error: 'AI task enqueue failed', detail: (await res.text()).slice(0, 250) }, 502);
+  }
   const row = (await res.json())[0] || {};
-  return send({ ok: true, id: row.id, taskRef, status: row.status || 'pending', createdAt: row.created_at });
+  return send({ ok: true, id: row.id, taskRef, status: row.status || 'pending', createdAt: row.created_at, deduplicated: false });
 }
 
 async function handleAiTaskList(send: Send, user: AuthUser) {
