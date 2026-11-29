@@ -159,6 +159,60 @@ function mockedIndex(html, data) {
       if (!toggle) fail(label + ': approval sound toggle missing'); else ok('approval sound toggle present');
     }
 
+    // Customisation: Adjust/Reset settings, assistant-applied settings, custom section + task button, work sections
+    const cz = await page.evaluate(async () => {
+      const out = {}; const CS = window.CoreSettings; const q = (s) => document.querySelector(s);
+      out.buttons = !!q('#coreAdjustBtn') && !!q('#coreResetBtn');
+      out.topOrder = [...document.querySelectorAll('.topbar-primary > button')].map((b) => b.id).slice(0, 2).join(',');
+      const r = CS.interpret('أنا مسوق، اخفي التصويت والهيكل، وأريد ثيم فاتح وخط أكبر ومضغوط');
+      CS.apply(r.patch);
+      out.hidden = q('.nav-item[data-tab="votes"]').classList.contains('hidden') && q('.nav-item[data-tab="org"]').classList.contains('hidden');
+      out.pinned = !!q('.nav-list .pin-title') && q('.nav-list .pin-title').nextElementSibling.dataset.tab === 'projects';
+      out.theme = document.documentElement.classList.contains('ui-invert') && document.documentElement.classList.contains('ui-compact') && getComputedStyle(document.documentElement).getPropertyValue('--ui-zoom').trim() === '1.2';
+      CS.reset(); CS.applyAll();
+      out.reset = !q('.nav-item[data-tab="votes"]').classList.contains('hidden') && !q('.nav-list .pin-title') && !document.documentElement.classList.contains('ui-invert') && !document.documentElement.style.getPropertyValue('--bg');
+      // custom section + custom task button
+      const st = CS.get(); localStorage.setItem('office.ui.v1', JSON.stringify(Object.assign(st, { sections: [{ id: 'abc1', name: 'حجوزات <b>x</b>', icon: '📅' }], customButtons: [{ id: 'c1', label: 'منشور اليوم', icon: '✍️', type: 'task', target: '', prompt: 'اكتب منشورًا' }, { id: 'c2', label: 'bad', icon: '', type: 'url', target: 'javascript:alert(1)' }] })));
+      return out;
+    });
+    const csOk = Object.keys(cz).filter((k) => cz[k] !== true && k !== 'topOrder');
+    if (csOk.length || cz.topOrder !== 'openTaskModalBtn,openWorkflowModalBtn') fail(label + ': customisation checks failed: ' + JSON.stringify(cz)); else ok('settings: assistant applies, themes, pin/hide, reset');
+    await page.reload(); await page.waitForSelector('.desk-card', { timeout: 10000 }); await page.waitForTimeout(300);
+    const cz2 = await page.evaluate(() => {
+      const out = {}; const q = (s) => document.querySelector(s);
+      const nav = q('.nav-item[data-tab="cs-abc1"]'); out.section = !!nav && !!document.getElementById('tab-cs-abc1') && !q('#tab-cs-abc1 b') && nav.textContent.indexOf('<b>') >= 0;
+      nav.click(); out.active = document.getElementById('tab-cs-abc1').classList.contains('active');
+      const b = [...document.querySelectorAll('.quick-custom')]; out.btns = b.length === 2;
+      b[0].click(); out.prefill = !document.getElementById('taskModal').classList.contains('hidden') && document.getElementById('taskTitleInput').value === 'منشور اليوم' && document.getElementById('taskDescInput').value === 'اكتب منشورًا';
+      document.getElementById('taskModal').classList.add('hidden');
+      const opened = []; const wo = window.open; window.open = (u) => opened.push(u); b[1].click(); window.open = wo; out.noJsUrl = opened.length === 0;
+      return out;
+    });
+    const c2 = Object.keys(cz2).filter((k) => cz2[k] !== true);
+    if (c2.length) fail(label + ': custom section/buttons failed: ' + c2.join(',')); else ok('custom section + task button work, bad URL ignored');
+    const wk = await page.evaluate(async () => {
+      const out = {}; const wait = (ms) => new Promise((r) => setTimeout(r, ms)); const q = (s, r) => (r || document).querySelector(s);
+      window.switchTab('projects'); await wait(80);
+      const p = q('#tab-projects'); const ins = p.querySelectorAll('.cs-add input');
+      ins[0].value = 'تصميم لوجو'; ins[1].value = 'شركة <i>س</i>'; ins[2].value = '500'; ins[3].value = '2020-01-01';
+      p.querySelector('.cs-add .btn-primary').click(); await wait(50);
+      out.proj = p.querySelectorAll('.cm-item').length === 1 && !p.querySelector('i') && !!p.querySelector('.cm-item.late');
+      [...p.querySelectorAll('.cm-btns .btn-secondary')][0].click(); await wait(50);
+      out.moved = p.querySelectorAll('.cm-col')[1].querySelectorAll('.cm-item').length === 1;
+      window.switchTab('support'); await wait(80);
+      const sp = q('#tab-support'); const si = sp.querySelectorAll('.cs-add input'); si[0].value = 'سارة'; si[1].value = 'استفسار'; sp.querySelector('.cs-add textarea').value = 'كم السعر؟'; sp.querySelector('.cs-add select').value = 'high';
+      sp.querySelector('.cs-add .btn-primary').click(); await wait(50);
+      out.ticket = sp.querySelectorAll('.cm-item').length === 1;
+      window.switchTab('notifications'); await wait(80);
+      out.notif = document.querySelectorAll('#tab-notifications .cm-notif').length >= 2;
+      window.switchTab('changelog'); await wait(80);
+      out.log = document.querySelectorAll('#tab-changelog .cm-notif').length >= 1;
+      return out;
+    });
+    const wkBad = Object.keys(wk).filter((k) => wk[k] !== true);
+    if (wkBad.length) fail(label + ': work sections failed: ' + wkBad.join(',')); else ok('orders, support, notifications, change log work');
+    await page.evaluate(() => { try { localStorage.clear(); } catch (e) {} });
+
     const csp = await page.evaluate(() => window.__csp || []);
     if (csp.length) fail(label + ': CSP violations: ' + csp.join('; ')); else ok('no CSP violations');
     if (errs.length) fail(label + ': JS errors: ' + errs.slice(0, 3).join(' | '));
