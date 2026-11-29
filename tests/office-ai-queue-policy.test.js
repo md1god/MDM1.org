@@ -214,3 +214,62 @@ test('executive assistant creates an evidence-based internal brief without exter
   assert.equal(tool({ id: 't4', title: 'بحث عام' }, { allowedTools: ['manage_daily_brief'] }), null,
     'brief tool must not hijack unrelated tasks');
 });
+
+
+test('HR workload tool reports roster and queue evidence without creating staff', () => {
+  const start = api.indexOf('function executeHRWorkloadReportTask(');
+  const end = api.indexOf('function executeTaskLocally(', start);
+  assert.ok(start >= 0 && end > start, 'deterministic HR workload tool exists');
+  const toolSource = api.slice(start, end);
+  assert.match(toolSource, /state\\.tasks/);
+  assert.match(toolSource, /company roster \\+ state\\.tasks/);
+  assert.match(toolSource, /لا يثبت وحده الحاجة إلى تعيين موظف/);
+  assert.match(toolSource, /لا ينشئ التقرير موظفين/);
+
+  const makeTool = new Function('state', 'nowIso', 'writeExport', 'completeTask', 'uuid', 'saveState', 'roster',
+    toolSource + '; return executeHRWorkloadReportTask;');
+  const state = {
+    tasks: [
+      { id: 't1', agentId: 'hr-manager', title: 'مهمة 1', status: 'queued' },
+      { id: 't2', agentId: 'hr-manager', title: 'مهمة 2', status: 'queued' },
+      { id: 't3', agentId: 'hr-manager', title: 'مهمة 3', status: 'queued' },
+      { id: 't4', agentId: 'accountant', title: 'مهمة 4', status: 'working' },
+      { id: 't5', agentId: 'accountant', title: 'مهمة 5', status: 'working' },
+      { id: 't6', agentId: 'unknown-agent', title: 'مهمة يتيمة', status: 'failed' }
+    ]
+  };
+  const roster = [
+    { id: 'hr-manager', name: 'الموارد البشرية', department: 'HR' },
+    { id: 'accountant', name: 'المحاسب', department: 'Finance' }
+  ];
+  const originalTasks = structuredClone(state.tasks);
+  let exported = null, completed = null, saved = false;
+  const tool = makeTool(state, () => '2026-11-29T12:00:00Z',
+    (name, content) => { exported = { name, content }; },
+    (...args) => { completed = args; return args; },
+    () => 'fixed-id',
+    () => { saved = true; },
+    roster
+  );
+  const result = tool(
+    { id: 'hr-1', title: 'تقرير عبء العمل للموظفين', description: 'حلل ضغط العمل وتوزيع المهام' },
+    { id: 'hr-manager', name: 'مديرة الموارد البشرية', allowedTools: ['read_agent_profiles', 'propose_new_hire'] },
+    roster
+  );
+  assert.ok(result, 'authorized HR report should execute');
+  assert.equal(result[3].evidence.staffCount, 2);
+  assert.equal(result[3].evidence.taskCounts.queued, 3);
+  assert.equal(result[3].evidence.taskCounts.working, 2);
+  assert.equal(result[3].evidence.orphanTasks, 1);
+  assert.equal(result[3].evidence.pressureFlags.length, 2);
+  assert.match(exported.content, /مهمة يتيمة/);
+  assert.match(exported.content, /لا يثبت وحده الحاجة إلى تعيين موظف/);
+  assert.deepEqual(state.tasks, originalTasks, 'HR analysis must not mutate tasks');
+  assert.deepEqual(roster.map((x) => x.id), ['hr-manager', 'accountant'], 'HR analysis must not create staff');
+  assert.equal(saved, true);
+  assert.ok(completed, 'HR task should be completed with evidence');
+  assert.equal(tool({ id: 't7', title: 'بحث عام' }, { allowedTools: ['read_agent_profiles'] }, roster), null,
+    'HR tool must not hijack unrelated tasks');
+  assert.equal(tool({ id: 't8', title: 'تقرير عبء العمل' }, { allowedTools: [] }, roster), null,
+    'tool must honor employee permissions');
+});
