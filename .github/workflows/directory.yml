@@ -1,0 +1,30 @@
+name: Rebuild directory
+on:
+  push:
+    branches: [main]
+    paths: ['data/apps.json', 'data/tools.json', 'scripts/build_directory.py']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: directory
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: python3 scripts/build_directory.py
+      - name: Commit and deploy
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git add directory apps/index.html tools/index.html sitemap.xml
+          if git diff --cached --quiet; then echo "up to date"; exit 0; fi
+          git config user.name "MD1 Bot"; git config user.email "action@github.com"
+          git commit -m "Rebuild directory"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          gh workflow run deploy.yml
