@@ -275,7 +275,7 @@
           var st=r.result.transaction("keys","readwrite").objectStore("keys"),g=st.get("aes");
           g.onsuccess=function(){
             if(g.result){certKey=g.result;ok(certKey);return;}
-            crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]).then(function(k){st.put(k,"aes");certKey=k;ok(k);},no);
+            crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]).then(function(k){certKey=k;try{r.result.transaction("keys","readwrite").objectStore("keys").put(k,"aes");}catch(e){}ok(k);},no);
           };
           g.onerror=function(){no(g.error);};
         };
