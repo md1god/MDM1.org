@@ -42,7 +42,7 @@ Apply `supabase/migrations/009_office_official_connectors.sql`, then deploy the 
 
 ## Approval and safety
 
-Each publishing request requires the authenticated user's final confirmation and an `approved: true` flag. The Relay enforces account ownership, supported provider types, content limits, and a unique `intentId` per attempt. A server-side audit row stores the content hash and provider result, not the campaign body or access token. Reusing an intent ID is rejected. Failed/ambiguous provider outcomes must be checked in the destination before creating a new intent, to avoid duplicate posts.
+Each publishing request requires the authenticated user's final confirmation and an `approved: true` flag. The Relay enforces account ownership, supported provider types, content limits, and a unique `intentId` per attempt. An atomic database reservation enforces a rolling 24-hour cap of 10 posts per Facebook/Instagram account and 20 Telegram messages per linked destination. A server-side audit row stores the content hash and provider result, not the campaign body or access token. Reusing an intent ID is rejected. Failed/ambiguous provider outcomes must be checked in the destination before creating a new intent, to avoid duplicate posts.
 
 ## Scope limits
 
