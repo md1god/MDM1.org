@@ -171,10 +171,19 @@ export async function handleConnectorAction(action: string, body: any, user: Con
       }
     }
     const contentHash=await sha256(provider+"\\n"+accountId+"\\n"+text+"\\n"+imageUrl);
-    const audit=await db("/office_connector_publications","POST",{
-      user_id:user.id,intent_id:intentId,provider,account_id:accountId,content_hash:contentHash,status:"pending"
-    },"return=representation");
-    if (!audit.ok) return send({ok:false,error:audit.status===409?"this approved intent was already submitted":"could not reserve one-time publication",status:audit.status},audit.status===409?409:502);
+    const dailyLimit=provider==="telegram"?20:10;
+    const reserve=await db("/rpc/office_connector_publish_reserve","POST",{
+      p_user_id:user.id,p_intent_id:intentId,p_provider:provider,p_account_id:accountId,
+      p_content_hash:contentHash,p_daily_limit:dailyLimit
+    });
+    const reservation=await reserve.json().catch(()=>[]);
+    if (!reserve.ok || !Array.isArray(reservation) || !reservation[0]) {
+      return send({ok:false,error:"could not reserve one-time publication"},502);
+    }
+    if (!reservation[0].reserved) {
+      const duplicate=reservation[0].error==="duplicate_intent";
+      return send({ok:false,error:duplicate?"this approved intent was already submitted":"daily publishing limit reached",code:reservation[0].error},duplicate?409:429);
+    }
     const markFailed=async (reason:string) => {
       await db("/office_connector_publications?user_id=eq."+encodeURIComponent(user.id)+"&intent_id=eq."+encodeURIComponent(intentId),"PATCH",{
         status:"failed",provider_result:{error:String(reason).slice(0,240)},completed_at:new Date().toISOString()
