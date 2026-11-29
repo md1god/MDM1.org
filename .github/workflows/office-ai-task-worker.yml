@@ -1,0 +1,43 @@
+name: MDM1 Office — AI task worker
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mdm1-office-ai-task-worker
+  cancel-in-progress: false
+
+jobs:
+  run-ai-queue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Test the owner-scoped worker
+        run: python3 -m unittest discover -s tests -p 'test_office_ai_worker.py' -v
+
+      - name: Claim and execute one AI task
+        env:
+          OFFICE_RELAY_URL: ${{ vars.OFFICE_RELAY_URL || secrets.OFFICE_RELAY_URL || 'https://fksjltytevcmpjxzamhp.supabase.co/functions/v1/office-relay' }}
+          OFFICE_AI_OWNER_USER_ID: ${{ secrets.OFFICE_AI_OWNER_USER_ID }}
+          OFFICE_AI_WORKER_SECRET: ${{ secrets.OFFICE_AI_WORKER_SECRET }}
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY || secrets.OPENCODE }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY || secrets.GROQ }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY || secrets.OPENROUTER }}
+        run: |
+          set -euo pipefail
+          if [ -z "${OFFICE_AI_OWNER_USER_ID:-}" ] || [ -z "${OFFICE_AI_WORKER_SECRET:-}" ]; then
+            echo "::error::Configure OFFICE_AI_OWNER_USER_ID and OFFICE_AI_WORKER_SECRET in GitHub Actions secrets."
+            exit 1
+          fi
+          if [ -z "${OPENCODE_API_KEY:-}" ] && [ -z "${GROQ_API_KEY:-}" ] && [ -z "${OPENROUTER_API_KEY:-}" ]; then
+            echo "::notice::No model provider key is configured. No AI task was claimed."
+            exit 0
+          fi
+          python3 scripts/office_ai_worker.py

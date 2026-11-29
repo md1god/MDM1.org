@@ -478,3 +478,28 @@ test('marketing tool refuses to guess a customer or bypass its permissions', asy
   assert.equal(await tool({ title: 'رسالة متابعة تسويقية للعميل سارة' }, { allowedTools: [] }, runtime), null,
     'marketing tool must enforce employee permissions');
 });
+
+
+test('live research and browser-data tools stay on the local runner, not the text-only cloud worker', () => {
+  const start = api.indexOf('function taskRequiresLocalExecution(');
+  const end = api.indexOf('function enqueueCloudAITask(', start);
+  assert.ok(start >= 0 && end > start, 'cloud worker routing guard exists');
+  const route = new Function('getAgent', api.slice(start, end) + '; return taskRequiresLocalExecution;');
+  const profiles = {
+    researcher: { allowedTools: ['market_research'] },
+    accountant: { allowedTools: ['generate_pnl_report'] },
+    hr: { allowedTools: ['read_agent_profiles'] },
+    security: { allowedTools: ['secret_scan'] },
+    developer: { allowedTools: ['code_audit'] },
+    marketing: { allowedTools: ['draft_ad_copy'] },
+    general: { allowedTools: [] }
+  };
+  const check = route((id) => profiles[id]);
+  assert.equal(check({ agentId: 'researcher', title: 'بحث سوق ومنافسين' }), true);
+  assert.equal(check({ agentId: 'accountant', title: 'تقرير الأرباح المالية' }), true);
+  assert.equal(check({ agentId: 'hr', title: 'تقرير عبء العمل' }), true);
+  assert.equal(check({ agentId: 'security', title: 'فحص الأسرار والمفاتيح' }), true);
+  assert.equal(check({ agentId: 'developer', title: 'تدقيق الكود' }), true);
+  assert.equal(check({ agentId: 'marketing', title: 'رسالة متابعة تسويقية للعميل سارة' }), true);
+  assert.equal(check({ agentId: 'general', title: 'تلخيص ملاحظة داخلية' }), false);
+});
