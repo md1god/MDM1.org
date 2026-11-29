@@ -784,7 +784,7 @@ async function handleQueueAiFinish(send: Send, body: any, supplied: string) {
   if (!UUID_RE.test(id) || !UUID_RE.test(ownerId) || !configuredOwner || ownerId !== configuredOwner) {
     return send({ ok: false, error: 'task id or owner is not authorized' }, 403);
   }
-  if (!['done', 'failed'].includes(status)) return send({ ok: false, error: 'status must be done or failed' }, 400);
+  if (!['done', 'failed', 'pending'].includes(status)) return send({ ok: false, error: 'status must be done, failed, or pending' }, 400);
   const safe = sanitizeAiTaskResult(body.result || {});
   if (status === 'done' && safe.taskStatus !== 'needs_review') {
     return send({ ok: false, error: 'successful AI result must contain reviewable text' }, 400);
