@@ -2,22 +2,22 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://mdm1.org https://esm.run https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' https: wss: http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://mdm1.org https://esm.run https://cdn.jsdelivr.net https://translate.google.com https://translate.googleapis.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://www.gstatic.com https://translate.googleapis.com; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' https: wss: http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MD1&#117;sd Company | AI Virtual Office</title>
+  <title>Core CEO | MD1&#117;sd Company</title>
   <link rel="preload" href="fonts/cairo-arabic-600-normal.woff2" as="font" type="font/woff2" crossorigin />
   <meta name="robots" content="noindex, nofollow, noarchive" />
   <meta property="og:image" content="https://mdm1.org/images/og-card.jpg" />
-  <meta name="description" content="MDM1 AI Virtual Office — private workspace" />
+  <meta name="description" content="Core CEO — MD1&#117;sd Company AI Virtual Office (private workspace)" />
   <meta name="theme-color" content="#070605" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="MD1&#117;sd Company" />
-  <link rel="manifest" href="manifest.webmanifest?v=20261129pwa57" />
-  <link rel="icon" type="image/webp" href="icon-192.webp?v=20261129pwa57" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261129pwa57" />
-  <link rel="preload" as="image" href="office-background.webp?v=20261129pwa57" />
-  <link rel="stylesheet" href="styles.css?v=20261129pwa57" />
+  <link rel="manifest" href="manifest.webmanifest?v=20261129pwa58" />
+  <link rel="icon" type="image/webp" href="icon-192.webp?v=20261129pwa58" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261129pwa58" />
+  <link rel="preload" as="image" href="office-background.webp?v=20261129pwa58" />
+  <link rel="stylesheet" href="styles.css?v=20261129pwa58" />
   <!-- Private page: the deploy checker sees this path, but the script is intentionally NOT loaded. -->
   <!-- /js/mdm1-auth-button.js -->
 </head>
@@ -26,10 +26,10 @@
     <header class="topbar">
       <div class="topbar-main">
         <div class="brand">
-          <img class="brand-logo" src="app-logo.webp?v=20261129pwa57" alt="MD1&#117;sd Company" />
+          <img class="brand-logo" src="app-logo.webp?v=20261129pwa58" alt="MD1&#117;sd Company" />
           <div>
-            <h1>MD1&#117;sd Company</h1>
-            <span class="subtitle">AI Virtual Office — الشركة الذكية ذاتية التوسع والذاكرة</span>
+            <h1>Core CEO</h1>
+            <span class="subtitle">MD1&#117;sd Company · AI Virtual Office — الشركة الذكية ذاتية التوسع والذاكرة</span>
           </div>
         </div>
         <div class="status-badges" aria-label="حالة النظام">
@@ -52,7 +52,7 @@
           <button type="button" class="quick-btn quick-whatsapp" id="quickWhatsappBtn">🟢 واتساب</button>
           <button type="button" class="quick-btn quick-telegram" id="quickTelegramBtn">✈️ تليجرام</button>
           <button type="button" class="quick-btn quick-assistant" id="smartAssistantBtn">🧠 المساعد الذكي</button>
-          <button type="button" class="quick-btn quick-health" id="quickHealthBtn">🛡️ مراقب المكتب</button>
+          <button type="button" class="quick-btn quick-health" id="quickHealthBtn">🛡️ مراقب Core CEO</button>
           <button type="button" class="quick-btn quick-install install-app-btn" id="installAppBtn">⬇️ تحميل التطبيق</button>
         </div>
         <button class="btn btn-danger" id="killSwitchTopBtn" onclick="triggerKillSwitchQuick()">🚨 زر الطوارئ</button>
@@ -71,7 +71,7 @@
 
     <div class="main-layout">
       <aside class="sidebar">
-        <nav class="nav-list" aria-label="أقسام المكتب">
+        <nav class="nav-list" aria-label="أقسام Core CEO">
           <div class="nav-group-title">الرئيسية</div>
           <button class="nav-item active" data-tab="office"><span class="nav-icon">🖥️</span><span>المكتب المرئي</span></button>
           <button class="nav-item" data-tab="chat"><span class="nav-icon">💬</span><span>المحادثات والصوت</span></button>
@@ -374,7 +374,7 @@
           <div class="card-box" style="margin-bottom:16px;">
             <form id="snapshotForm" class="sim-form-grid">
               <div><label>تسمية النسخة</label><input type="text" id="snapLabel" placeholder="قبل إطلاق الحملة الكبرى" required /></div>
-              <div><label>كلمة مرور التشفير (اتركها فارغة لاستخدام كلمة المكتب)</label><input type="password" id="snapPass" placeholder="نفس كلمة المكتب أو كلمة أقوى..." /></div>
+              <div><label>كلمة مرور التشفير (اتركها فارغة لاستخدام كلمة Core CEO)</label><input type="password" id="snapPass" placeholder="نفس كلمة المكتب أو كلمة أقوى..." /></div>
               <div style="display:flex;align-items:flex-end;"><button type="submit" class="btn btn-primary" style="width:100%">💾 إنشاء نسخة مشفرة الآن</button></div>
             </form>
           </div>
@@ -423,11 +423,11 @@
 
   <div id="decisionModal" class="modal hidden"><div class="modal-card"><h3>🔍 أعد شرح هذا القرار</h3><div id="decisionExplain" style="font-size:12px;white-space:pre-wrap;line-height:1.8;max-height:50vh;overflow:auto;color:var(--text);"></div><div class="modal-actions"><button type="button" class="btn btn-secondary" onclick="document.getElementById('decisionModal').classList.add('hidden')">إغلاق</button></div></div></div>
 
-  <div id="healthModal" class="modal hidden"><div class="modal-card"><h3>🛡️ مراقب المكتب الذكي</h3><p id="monitorStatus" style="font-size:12px;color:var(--muted);">المراقب يعمل تلقائيًا عند فتح المكتب، ثم كل 5 دقائق أثناء الاستخدام.</p><div id="officeMonitorResult" style="font-size:12px;line-height:1.8;max-height:48vh;overflow:auto;">بانتظار أول فحص...</div><div id="healthResult" style="display:none;"></div><div id="selfTestResult" style="font-size:12px;white-space:pre-wrap;line-height:1.7;max-height:38vh;overflow:auto;display:none;"></div><div id="redteamResult" style="font-size:12px;white-space:pre-wrap;line-height:1.7;max-height:20vh;overflow:auto;display:none;margin-top:8px;"></div><div class="modal-actions"><button type="button" class="btn btn-primary" id="runMonitorBtn">🔄 افحص الآن</button><button type="button" class="btn btn-secondary" id="runSelftestBtn">🧪 اختبارات ذهبية</button><button type="button" class="btn btn-secondary" id="runRedteamBtn">🛡️ تدريب الفريق الأحمر</button><button type="button" class="btn btn-secondary" id="closeHealthModalBtn">إغلاق</button></div></div></div>
+  <div id="healthModal" class="modal hidden"><div class="modal-card"><h3>🛡️ مراقب Core CEO الذكي</h3><p id="monitorStatus" style="font-size:12px;color:var(--muted);">المراقب يعمل تلقائيًا عند فتح المكتب، ثم كل 5 دقائق أثناء الاستخدام.</p><div id="officeMonitorResult" style="font-size:12px;line-height:1.8;max-height:48vh;overflow:auto;">بانتظار أول فحص...</div><div id="healthResult" style="display:none;"></div><div id="selfTestResult" style="font-size:12px;white-space:pre-wrap;line-height:1.7;max-height:38vh;overflow:auto;display:none;"></div><div id="redteamResult" style="font-size:12px;white-space:pre-wrap;line-height:1.7;max-height:20vh;overflow:auto;display:none;margin-top:8px;"></div><div class="modal-actions"><button type="button" class="btn btn-primary" id="runMonitorBtn">🔄 افحص الآن</button><button type="button" class="btn btn-secondary" id="runSelftestBtn">🧪 اختبارات ذهبية</button><button type="button" class="btn btn-secondary" id="runRedteamBtn">🛡️ تدريب الفريق الأحمر</button><button type="button" class="btn btn-secondary" id="closeHealthModalBtn">إغلاق</button></div></div></div>
 
   <!-- Mobile-only bottom navigation: five real destinations, no duplicate menu. -->
   <nav id="mobileBottomNav" class="mobile-bottom-nav" aria-label="تنقل سريع">
-    <button type="button" class="mbn-item active" data-mbn-tab="office"><span class="mbn-icon">🖥️</span><span>المكتب</span></button>
+    <button type="button" class="mbn-item active" data-mbn-tab="office"><span class="mbn-icon">🖥️</span><span>Core CEO</span></button>
     <button type="button" class="mbn-item" data-mbn-tab="chat"><span class="mbn-icon">💬</span><span>المحادثة</span></button>
     <button type="button" class="mbn-item" data-mbn-tab="approvals"><span class="mbn-icon">⏳</span><span>الموافقات</span><span id="mobileApprovalBadge" class="count-badge">0</span></button>
     <button type="button" class="mbn-item" data-mbn-tab="pnl"><span class="mbn-icon">📊</span><span>المال</span></button>
@@ -450,12 +450,12 @@
   <!-- /js/global.js /js/music-resume.js /js/mdm1-3d.js /js/mdm1-auth-button.js -->
   <div id="account-panel" hidden></div>
   <!-- Main-site language switcher (same globe button as mdm1.org). -->
-  <script src="https://mdm1.org/js/lang.js?v=20261129pwa57"></script>
+  <script src="https://mdm1.org/js/lang.js?v=20261129pwa58"></script>
   <!-- pwa.js registers the service worker and builds downloadable packages; standalone.js loads the split runtime parts and installs the /api/* shim before app.js boots. -->
-  <script src="office-config.js?v=20261129pwa57"></script>
-  <script src="office-auth.js?v=20261129pwa57"></script>
-  <script src="pwa.js?v=20261129pwa57"></script>
-  <script src="standalone.js?v=20261129pwa57"></script>
+  <script src="office-config.js?v=20261129pwa58"></script>
+  <script src="office-auth.js?v=20261129pwa58"></script>
+  <script src="pwa.js?v=20261129pwa58"></script>
+  <script src="standalone.js?v=20261129pwa58"></script>
   <script>
     // Wait for the runtime parts, then for boot() to finish the private gate.
     // MDM1OfficeReady only means the parts loaded; MDM1Office.ready means the
@@ -464,7 +464,7 @@
       return (window.MDM1Office && window.MDM1Office.ready) || Promise.resolve();
     }).then(function () {
       var s = document.createElement('script');
-      s.src = 'app.js?v=20261129pwa57';
+      s.src = 'app.js?v=20261129pwa58';
       document.body.appendChild(s);
     }).catch(function (error) {
       console.error('MDM1 Office could not start:', error);

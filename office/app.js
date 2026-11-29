@@ -130,15 +130,18 @@ function renderActiveTab(t){(TAB_RENDERERS[t]||[]).forEach(fn=>{try{fn()}catch(e
 
 function renderAll(){renderGlobal();Object.keys(TAB_RENDERERS).forEach(renderActiveTab)}
 
+const PROVIDER_NAMES={zen:'OpenCode Zen','opencode-zen':'OpenCode Zen',local:'محلي','opencode-local':'محلي',groq:'Groq',openrouter:'OpenRouter',cloud:'سحابي',demo:'بدون نموذج'};
+function rankLabel(t){return (!t||t==='موظف تنفيذي')?'موظف أساسي':t}
+function providerName(p){const k=String(p||'').toLowerCase();return PROVIDER_NAMES[k]||(k?k.charAt(0).toUpperCase()+k.slice(1):'نموذج');}
 function renderTopBadges(){
   const c=D.providerConfig||{}, st=D.providerStatus||{}, b=document.getElementById('providerBadge');
   const vault=st.vault||{}, locked=Boolean(vault.needsUnlock||vault.locked);
   const quick=Boolean(st.local&&st.local.quick)&&(!st.hasKey||c.provider==='local');
   const live=Boolean(st.hasKey||c.hasKey)&&!locked&&!quick;
   b.className='provider-badge '+(locked||quick?'offline':live?'live':'offline');
-  b.textContent=locked?'🔒 الخزنة مقفلة — افتحها':quick?'🟡 سريع (بدون نموذج محلي)':live?`🟢 ${String(c.provider||st.provider||'model').toUpperCase()} (${c.model||st.model||'auto'})`:'🔴 غير متصل — أضف API';
+  b.textContent=locked?'🔒 الخزنة مقفلة — افتحها':quick?'🟡 سريع (بدون نموذج محلي)':live?`🟢 ${providerName(c.provider||st.provider)} · ${c.model||st.model||'تلقائي'}`:'🔴 غير متصل — أضف API';
   b.title=locked?'الخزنة مقفلة — مفاتيحك محفوظة مشفّرة.':quick?'الوضع السريع الآمن يعمل محلياً دون خادم.':live
-    ? `المزود: ${c.provider||st.provider||'-'}\nالنموذج: ${c.model||st.model||'-'}\nاضغط لفتح إعدادات الاتصال.`
+    ? `المزود: ${providerName(c.provider||st.provider)}\nالنموذج: ${c.model||st.model||'-'}\nاضغط لفتح إعدادات الاتصال.`
     : (st.lastError||'لا يوجد اتصال حي بنموذج. اضغط لفتح 🔑 إضافة API.');
   b.onclick=()=>{if(locked&&window.MDM1Office&&window.MDM1Office.showVaultGate)window.MDM1Office.showVaultGate();else window.MDM1Office&&window.MDM1Office.openConnectionPanel&&window.MDM1Office.openConnectionPanel({focus:'api'});};
   const vb=document.getElementById('vaultBadge');
@@ -182,8 +185,8 @@ function renderOfficeRooms(){
   document.getElementById('officeRooms').innerHTML=ROOMS.map(room=>{
     const ag=D.agents.filter(a=>room.zones.includes(a.zone)&&hit(a));
     return `<div class="office-room"><div class="room-title">${esc(room.title)}</div><div class="room-desks">${ag.map(a=>{
-      const g=a.gamification||{points:0,rankTitle:'موظف تنفيذي'};
-      return `<div class="desk-card" data-agent-id="${escAttr(a.id)}"><div class="desk-top"><div class="desk-avatar">${esc(a.avatar)}</div><span class="status-pill"><i class="dot ${escAttr(a.status)}"></i> ${esc(SL[a.status]||a.status)}</span></div><strong style="font-size:13px">${esc(a.name)}</strong><div style="font-size:11px;color:var(--cyan)">${esc(a.department||'')}</div><div class="rank-badge">🏆 ${esc(g.rankTitle)} (${esc(g.points)}ن) • 🧠 ${esc(a.memoryCount||0)}</div>${a.bubble?`<div class="speech-bubble">💬 ${esc(a.bubble)}</div>`:''}</div>`;
+      const g=a.gamification||{points:0,rankTitle:'موظف أساسي'};
+      return `<div class="desk-card" data-agent-id="${escAttr(a.id)}"><div class="desk-top"><div class="desk-avatar">${esc(a.avatar)}</div><span class="status-pill"><i class="dot ${escAttr(a.status)}"></i> ${esc(SL[a.status]||a.status)}</span></div><strong style="font-size:13px">${esc(a.name)}</strong><div style="font-size:11px;color:var(--cyan)">${esc(a.department||'')}</div><div class="rank-badge">🏆 ${esc(rankLabel(g.rankTitle))} (${esc(g.points)}ن) • 🧠 ${esc(a.memoryCount||0)}</div>${a.bubble?`<div class="speech-bubble">💬 ${esc(a.bubble)}</div>`:''}</div>`;
     }).join('')||'<div class="approval-card">لا يوجد موظفون مطابقون للبحث.</div>'}</div></div>`;
   }).join('');
 }
@@ -251,13 +254,13 @@ function renderChatAgentsList(){document.getElementById('chatAgentsList').innerH
 
 function renderDirectChat(){
   const a=D.agents.find(x=>x.id===selectedAgentId);if(!a)return;
-  const g=a.gamification||{points:0,level:1,rankTitle:'موظف تنفيذي'};
-  document.getElementById('directChatHeader').innerHTML=`${esc(a.avatar)} ${esc(a.name)} <small style="color:var(--muted);font-weight:400">(${esc(a.department)} | 🏆 ${esc(g.rankTitle)} • 🧠 ${esc(a.memoryCount||0)} ذكرى)</small>`;
+  const g=a.gamification||{points:0,level:1,rankTitle:'موظف أساسي'};
+  document.getElementById('directChatHeader').innerHTML=`${esc(a.avatar)} ${esc(a.name)} <small style="color:var(--muted);font-weight:400">(${esc(a.department)} | 🏆 ${esc(rankLabel(g.rankTitle))} • 🧠 ${esc(a.memoryCount||0)} ذكرى)</small>`;
   const h=D.state.directChats[a.id]||[], el=document.getElementById('directChatMessages');
   const fem=a.id==='executive-assistant';
   el.innerHTML=h.length===0?`<div class="msg assistant"><div class="msg-meta">${esc(a.name)}</div>مرحباً سيادة المدير! أنا ${esc(a.name)}، ${fem?'جاهزة':'جاهز'} لتلقي توجيهاتك.</div>`:h.map(m=>`<div class="msg ${escAttr(m.role)}"><div class="msg-meta">${m.role==='user'?'أنت (CEO)':esc(a.name)}${m.ragUsed?` • 🧠 استرجاع ${m.ragUsed} ذكرى`:''}${m.mode&&m.mode!=='live'?` • ⚠️ ${esc(SL[m.mode]||'رد غير حي')}`:''}</div>${esc(m.text)}</div>`).join('');
   el.scrollTop=el.scrollHeight;
-  document.getElementById('agentInspector').innerHTML=`<h4>ملف الموظف (${esc(a.id)})</h4><div class="inspector-block"><strong>الرتبة والنقاط (Gamification)</strong>المستوى: ${esc(g.level)} — ${esc(g.rankTitle)}\nالنقاط: ${esc(g.points)}\nالذاكرة المتجهة: ${esc(a.memoryCount||0)} ذكرى</div><div class="inspector-block"><strong>الصلاحيات</strong>الأدوات: ${esc((a.allowedTools||[]).join(', ')||'-')}\nموافقة: ${esc((a.requiresApprovalFor||[]).join(', ')||'-')}</div><div class="inspector-block"><strong>الدور</strong>${esc(a.roleMd.slice(0,320))}...</div><div class="inspector-block"><strong>المهارات</strong>${esc(a.skillsMd.slice(0,280))}...</div>`;
+  document.getElementById('agentInspector').innerHTML=`<h4>ملف الموظف (${esc(a.id)})</h4><div class="inspector-block"><strong>الرتبة والنقاط (Gamification)</strong>المستوى: ${esc(g.level)} — ${esc(rankLabel(g.rankTitle))}\nالنقاط: ${esc(g.points)}\nالذاكرة المتجهة: ${esc(a.memoryCount||0)} ذكرى</div><div class="inspector-block"><strong>الصلاحيات</strong>الأدوات: ${esc((a.allowedTools||[]).join(', ')||'-')}\nموافقة: ${esc((a.requiresApprovalFor||[]).join(', ')||'-')}</div><div class="inspector-block"><strong>الدور</strong>${esc(a.roleMd.slice(0,320))}...</div><div class="inspector-block"><strong>المهارات</strong>${esc(a.skillsMd.slice(0,280))}...</div>`;
 }
 
 function renderTeamChat(){
@@ -356,8 +359,8 @@ async function sendCustomerMarketing(id){
 function renderKPI(){
   const sorted=[...D.agents].sort((a,b)=>(b.gamification?.points||0)-(a.gamification?.points||0));
   document.getElementById('leaderboardGrid').innerHTML=sorted.map((a,i)=>{
-    const g=a.gamification||{points:0,level:1,rankTitle:'موظف تنفيذي',badges:[]};
-    return `<div class="task-card"><strong>#${i+1} ${esc(a.avatar)} ${esc(a.name)}</strong><div class="rank-badge">المستوى ${esc(g.level)}: ${esc(g.rankTitle)}</div><div style="margin-top:5px;font-size:13px;color:var(--cyan)">⭐ ${esc(g.points)} نقطة</div><small>${(g.badges||[]).slice(-2).map(esc).join(' • ')}</small></div>`;
+    const g=a.gamification||{points:0,level:1,rankTitle:'موظف أساسي',badges:[]};
+    return `<div class="task-card"><strong>#${i+1} ${esc(a.avatar)} ${esc(a.name)}</strong><div class="rank-badge">المستوى ${esc(g.level)}: ${esc(rankLabel(g.rankTitle))}</div><div style="margin-top:5px;font-size:13px;color:var(--cyan)">⭐ ${esc(g.points)} نقطة</div><small>${(g.badges||[]).slice(-2).map(esc).join(' • ')}</small></div>`;
   }).join('');
   const l=D.state.kpiReviews||[];
   document.getElementById('kpiList').innerHTML=l.map(r=>`<div class="approval-card"><div><div style="font-size:11px;color:var(--cyan);">📈 ${esc(r.reviewerName)} • ${esc(r.timestamp?.slice(0,10)||'')}</div><p style="font-size:13px;white-space:pre-wrap;margin-top:5px;">${esc(r.report)}</p></div></div>`).join('')||'<div class="approval-card">لم يتم تشغيل تقييم المدربة بعد. اضغط "تشغيل تقييم المدربة الآن" لتوزيع النقاط والترقيات.</div>';
@@ -500,7 +503,7 @@ function renderSandbox(){
   document.getElementById('sandboxFilesList').innerHTML=(D.sandboxFiles||[]).map(f=>`<div class="inspector-block"><strong>📝 ${esc(f.filename)} (${f.size} bytes)</strong>${esc(f.content.slice(0,300))}</div>`).join('')||'<div class="inspector-block">لا توجد ملفات تجريبية بعد.</div>';
 }
 
-function renderOrgChart(){document.getElementById('orgChartContainer').innerHTML=`<div class="org-ceo">👑 المدير التنفيذي (CEO - أنت)</div><div class="org-grid">${D.agents.map(a=>`<div class="org-node"><div style="font-size:20px;margin-bottom:4px;">${esc(a.avatar)}</div><strong>${esc(a.name)}</strong><div style="font-size:11px;color:var(--cyan);">${esc(a.department)}</div><div class="rank-badge">${esc(a.gamification?.rankTitle||'موظف تنفيذي')}</div></div>`).join('')}</div>`}
+function renderOrgChart(){document.getElementById('orgChartContainer').innerHTML=`<div class="org-ceo">👑 المدير التنفيذي (CEO - أنت)</div><div class="org-grid">${D.agents.map(a=>`<div class="org-node"><div style="font-size:20px;margin-bottom:4px;">${esc(a.avatar)}</div><strong>${esc(a.name)}</strong><div style="font-size:11px;color:var(--cyan);">${esc(a.department)}</div><div class="rank-badge">${esc(rankLabel(a.gamification?.rankTitle)||'موظف أساسي')}</div></div>`).join('')}</div>`}
 
 function renderAuditCost(){
   const ba=(D.state.usageStats&&D.state.usageStats.byAgent)||{};

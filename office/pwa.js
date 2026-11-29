@@ -3,7 +3,7 @@
   'use strict';
   var deferredPrompt = null;
   var installed = false;
-  var VERSION = '20261129pwa57';
+  var VERSION = '20261129pwa58';
   var MANIFEST_URL = '../downloads/packages.json?v=' + VERSION;
   var manifestCache = null;
   var standalone = !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
@@ -182,8 +182,8 @@
     modal.id = 'pwaInstallModal';
     modal.className = 'pwa-install-modal';
     modal.innerHTML =
-      '<div class="pwa-install-card" role="dialog" aria-modal="true" aria-label="تنزيل تطبيق MD1usd Office">' +
-      '<h2>⬇️ تنزيل تطبيق MD1&#117;sd Office</h2>' +
+      '<div class="pwa-install-card" role="dialog" aria-modal="true" aria-label="تنزيل تطبيق Core CEO">' +
+      '<h2>⬇️ تنزيل تطبيق Core CEO</h2>' +
       '<p>اختر حزمة نظامك؛ سيبدأ الحفظ مباشرة على جهازك. تم التحقق من بصمة SHA-256 قبل الحفظ، ثم تفتح الحزمة لتثبيت التطبيق كأي برنامج مثبّت.</p>' +
       '<div class="pwa-download-actions">' +
       '<button type="button" class="office-btn primary" id="pwaDownloadWindows">💻 تحميل حزمة ويندوز .zip' + (detected === 'windows' ? ' — موصى به' : '') + '</button>' +
