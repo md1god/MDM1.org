@@ -7,11 +7,12 @@
    published synchronously so app.js never boots before the runtime exists. */
 (function () {
   'use strict';
-  var VERSION = '20261129pwa70';
+  var VERSION = '20261129pwa68';
   var PARTS = [
     './decision-policy.js',
     './conversation-intelligence.js',
     './autopilot-engine.js',
+    './vault-gate.js',
     './standalone-core.part.js',
     './standalone-model.part.js',
     './standalone-domain.part.js',
@@ -41,17 +42,6 @@
     } catch (error) { console.warn('engine ui not loaded', error); }
   }
 
-  /* Phase 0: local-model evidence panel inside the 🔌 الاتصال modal.
-     Same injection pattern as engine-ui.js, no index.html edit needed. */
-  function loadDiagnosticsUi() {
-    try {
-      var el = document.createElement('script');
-      el.src = './webllm-diagnostics.js?v=' + VERSION;
-      el.defer = true;
-      document.head.appendChild(el);
-    } catch (error) { console.warn('webllm diagnostics not loaded', error); }
-  }
-
   /* Phase 4: experimental browser-agents tab, injected like engine-ui.js. */
   function loadBrowserAgentsUi() {
     try {
@@ -69,7 +59,6 @@
         resolveReady(window.MDM1Office);
         loadEngineUi();
         loadBrowserAgentsUi();
-        loadDiagnosticsUi();
       } catch (error) { fail(error); }
       return;
     }
