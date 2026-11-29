@@ -733,10 +733,10 @@ async function handleQueueAiClaim(send: Send, body: any, supplied: string) {
 function sanitizeAiTaskResult(input: any) {
   const source = input && typeof input === 'object' && !Array.isArray(input) ? input : {};
   const redact = (value: string) => value
-    .replace(/\\bsk-[A-Za-z0-9_-]{12,}/g, '[REDACTED_KEY]')
-    .replace(/\\bgsk_[A-Za-z0-9_-]{12,}/g, '[REDACTED_KEY]')
-    .replace(/\\bgh[pousr]_[A-Za-z0-9]{20,}/g, '[REDACTED_KEY]')
-    .replace(/Bearer\\s+[A-Za-z0-9._~-]{16,}/gi, 'Bearer [REDACTED]');
+    .replace(/\bsk-[A-Za-z0-9_-]{12,}/g, '[REDACTED_KEY]')
+    .replace(/\bgsk_[A-Za-z0-9_-]{12,}/g, '[REDACTED_KEY]')
+    .replace(/\bgh[pousr]_[A-Za-z0-9]{20,}/g, '[REDACTED_KEY]')
+    .replace(/Bearer\s+[A-Za-z0-9._~-]{16,}/gi, 'Bearer [REDACTED]');
   const text = redact(String(source.text || '').slice(0, 12000));
   const error = redact(String(source.error || '').slice(0, 900));
   return {
