@@ -1,0 +1,71 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+
+const core = fs.readFileSync('office/standalone-core.part.js', 'utf8');
+const ui = fs.readFileSync('office/standalone-ui.part.js', 'utf8');
+const cfg = fs.readFileSync('office/office-config.js', 'utf8');
+const version = fs.readFileSync('office/VERSION', 'utf8').trim();
+const loader = fs.readFileSync('office/standalone.js', 'utf8');
+const sw = fs.readFileSync('office/sw.js', 'utf8');
+const index = fs.readFileSync('office/index.html', 'utf8');
+
+test('quick account linking exposes Google sign-in and a TOTP QR flow', () => {
+  assert.match(ui, /id="ocQuickGoogle"/);
+  assert.match(ui, /id="ocQuickTotp"/);
+  assert.match(ui, /id="ocQuickTotpVerify"/);
+  assert.match(ui, /A\.enrollTotp\(\)/);
+  assert.match(ui, /A\.verifyTotp\(code\)/);
+  assert.match(ui, /MDM1Auth\.onChange\(renderQuickAuth\)/);
+  assert.match(ui, /id="ocQuickAuthStatus"/);
+});
+
+test('QR content is rendered as an image, never as a pasted secret', () => {
+  assert.match(ui, /data:image\/svg\+xml;utf-8,\s*' \+ encodeURIComponent\(r\.qrCode\)/);
+  assert.doesNotMatch(ui, /ocQuickQr[^;]*\.value\s*=/);
+});
+
+test('vault key is remembered as a CryptoKey in IndexedDB, never as plaintext', () => {
+  assert.match(core, /indexedDB\.open\(VAULT_DB, 1\)/);
+  assert.match(core, /store\.put\(record\)/);
+  assert.match(core, /key: runtimeVault\.key/);
+  assert.match(core, /vaultFingerprint\(state\.secretVault\)/);
+  assert.doesNotMatch(core, /writeLS\([^)]*runtimeVault\.key/);
+  assert.doesNotMatch(core, /localStorage\.setItem\([^)]*passphrase/);
+});
+
+test('remembered vault restores before the lock gate is built', () => {
+  assert.match(ui, /\.then\(function \(\) \{ return restoreRememberedVault\(\); \}\)/);
+  const restore = ui.indexOf('return restoreRememberedVault()');
+  const gate = ui.indexOf('buildVaultGate()', restore);
+  assert.ok(restore > 0 && gate > restore, 'restore must precede buildVaultGate');
+});
+
+test('explicit lock, wipe and all-key disconnect clear the remembered key', () => {
+  const lock = core.slice(core.indexOf('function lockVault()'), core.indexOf('function setVaultRemember'));
+  assert.match(lock, /forgetVaultKey\(\)/);
+  const wipe = core.slice(core.indexOf('function vaultWipe()'), core.indexOf('function exportVaultEncrypted'));
+  assert.match(wipe, /forgetVaultKey\(\)/);
+  assert.match(core, /setVaultRemember\(enabled\)/);
+  assert.match(core, /vaultRemember: CFG\.vault \? CFG\.vault\.rememberDevice !== false : true/);
+});
+
+test('inactivity auto-lock only applies when device recall is disabled', () => {
+  assert.match(core, /runtimeVault\.key && !settings\.vaultRemember && typeof window !== 'undefined'/);
+});
+
+test('UI exposes a device-recall switch and the runtime exports the helpers', () => {
+  assert.match(ui, /id="ocVaultRemember"/);
+  assert.match(ui, /setVaultRemember\(on\)/);
+  for (const name of ['setVaultRemember', 'rememberVaultKey', 'forgetVaultKey', 'restoreRememberedVault']) {
+    assert.match(ui, new RegExp(name + ': ' + name));
+  }
+});
+
+test('PWA version is bumped consistently across runtime, sw and index', () => {
+  assert.equal(version, '20261129pwa73');
+  for (const source of [loader, sw, index, cfg]) {
+    assert.ok(source.includes(version), 'every shipped file must carry ' + version);
+  }
+  assert.doesNotMatch(index, /20261129pwa72/);
+});
