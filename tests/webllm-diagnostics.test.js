@@ -92,6 +92,13 @@ test('the copied report contains the required evidence and no secret fixture', (
   assert.ok(report.includes('[redacted]'));
 });
 
+test('public WebLLM model IDs survive scrubbing while secrets do not', () => {
+  const id = 'Qwen2.5-0.5B-Instruct-q4f32_1-MLC';
+  const out = diag.scrub(id + ' | sk_test_1234567890abcdef1234567890');
+  assert.ok(out.includes(id), 'model ID must remain visible in the copied report');
+  assert.equal(out.includes('sk_test_1234567890abcdef1234567890'), false);
+});
+
 test('collectSync reports the live environment without inventing adapter data', () => {
   const env = {
     window: { isSecureContext: true, matchMedia: () => ({ matches: false }), self: {}, top: {} },
