@@ -9,6 +9,9 @@ const version = fs.readFileSync('office/VERSION', 'utf8').trim();
 const loader = fs.readFileSync('office/standalone.js', 'utf8');
 const sw = fs.readFileSync('office/sw.js', 'utf8');
 const index = fs.readFileSync('office/index.html', 'utf8');
+const revenue = fs.readFileSync('office/standalone-revenue.part.js', 'utf8');
+const shift = fs.readFileSync('office/standalone-shift.part.js', 'utf8');
+const coreSettings = fs.readFileSync('office/core-settings.js', 'utf8');
 
 test('quick account linking exposes Google sign-in and a TOTP QR flow', () => {
   assert.match(ui, /id="ocQuickGoogle"/);
@@ -69,10 +72,35 @@ test('UI exposes a device-recall switch and the runtime exports the helpers', ()
   }
 });
 
+test('revenue machine is a visible primary button and survives saved button order', () => {
+  assert.match(index, /id="quickRevenueBtn"/);
+  assert.match(index, /💰 ماكينة الإيرادات/);
+  assert.match(coreSettings, /topOrder\.unshift\('quickRevenueBtn'\)/);
+  assert.match(ui, /revenueInit\(\)/);
+  assert.match(ui, /revenue: \{[\s\S]*run: runRevenueMachine/);
+});
+
+test('revenue machine runs autopilot, every employee duty and a gated sales experiment', () => {
+  assert.match(revenue, /function runRevenueMachine\(\)/);
+  assert.match(revenue, /apStart\(RM_GOAL\)/);
+  assert.match(revenue, /shiftRunAll\(true\)/);
+  assert.match(revenue, /buildRevenueExperiment\(\)/);
+  assert.match(revenue, /actionType: 'publish_marketing'/);
+  assert.match(revenue, /لا يُنشر ولا يُرسل شيء تلقائياً/);
+  assert.match(shift, /function shiftRunAll\(force\)/);
+  assert.match(shift, /shiftBatch/);
+  assert.doesNotMatch(revenue, /publish\(/);
+});
+
+test('loader and service worker ship the revenue module', () => {
+  assert.match(loader, /'\.\/standalone-revenue\.part\.js'/);
+  assert.match(sw, /'\.\/standalone-revenue\.part\.js\?v=' \+ VERSION/);
+});
+
 test('PWA version is bumped consistently across runtime, sw and index', () => {
-  assert.equal(version, '20261129pwa74');
+  assert.equal(version, '20261129pwa75');
   for (const source of [loader, sw, index, cfg]) {
     assert.ok(source.includes(version), 'every shipped file must carry ' + version);
   }
-  assert.doesNotMatch(index, /20261129pwa73/);
+  assert.doesNotMatch(index, /20261129pwa74/);
 });
