@@ -1,0 +1,177 @@
+// Official campaign connectors for MDM1 Office.
+// Meta OAuth is user-scoped; Telegram targets are accepted only when the bot is an administrator.
+// Tokens are encrypted at rest and never returned to the browser.
+type ConnectorUser = { id: string; email: string };
+type Send = (data: unknown, status?: number) => Response;
+const env = (k: string) => (Deno.env.get(k) || "").trim();
+const apiBase = () => env("SUPABASE_URL").replace(/\/+$/, "");
+const serviceKey = () => env("SUPABASE_SERVICE_ROLE_KEY");
+const graphVersion = () => env("META_GRAPH_API_VERSION") || "v23.0";
+
+async function db(path: string, method = "GET", body?: unknown, prefer?: string) {
+  const base = apiBase(), key = serviceKey();
+  if (!base || !key) throw new Error("connector database unavailable");
+  const headers: Record<string,string> = { apikey:key, Authorization:"Bearer "+key, "Content-Type":"application/json" };
+  if (prefer) headers.Prefer = prefer;
+  return fetch(base+"/rest/v1"+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body)});
+}
+async function encryptToken(token: string): Promise<string> {
+  const raw = env("OFFICE_CONNECTOR_ENCRYPTION_KEY");
+  if (!raw) throw new Error("OFFICE_CONNECTOR_ENCRYPTION_KEY is not configured");
+  const bytes = Uint8Array.from(atob(raw), c=>c.charCodeAt(0));
+  if (bytes.length !== 32) throw new Error("connector encryption key must be base64-encoded 32 bytes");
+  const key = await crypto.subtle.importKey("raw",bytes,{name:"AES-GCM"},false,["encrypt"]);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const cipher = await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(token));
+  const out = new Uint8Array(iv.length+cipher.byteLength); out.set(iv); out.set(new Uint8Array(cipher),iv.length);
+  return btoa(String.fromCharCode(...out));
+}
+async function decryptToken(value: string): Promise<string> {
+  const raw = env("OFFICE_CONNECTOR_ENCRYPTION_KEY");
+  if (!raw) throw new Error("connector encryption key is not configured");
+  const bytes = Uint8Array.from(atob(raw), c=>c.charCodeAt(0));
+  const key = await crypto.subtle.importKey("raw",bytes,{name:"AES-GCM"},false,["decrypt"]);
+  const packed = Uint8Array.from(atob(value), c=>c.charCodeAt(0));
+  const plain = await crypto.subtle.decrypt({name:"AES-GCM",iv:packed.slice(0,12)},key,packed.slice(12));
+  return new TextDecoder().decode(plain);
+}
+async function sha256(value: string) {
+  const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,"0")).join("");
+}
+function randomState() { const b=crypto.getRandomValues(new Uint8Array(32)); return btoa(String.fromCharCode(...b)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,""); }
+function graph(path: string, token: string, method="GET", body?: Record<string,unknown>) {
+  const url = new URL("https://graph.facebook.com/"+graphVersion()+"/"+path);
+  if (method==="GET") url.searchParams.set("access_token",token);
+  return fetch(url,{method,headers:method==="POST"?{Authorization:"Bearer "+token,"Content-Type":"application/json"}:undefined,body:body?JSON.stringify(body):undefined});
+}
+async function storeMetaAccounts(user: ConnectorUser, accessToken: string) {
+  const pagesRes=await graph("me/accounts?fields=id,name,access_token,instagram_business_account{id,username}",accessToken);
+  const pagesBody=await pagesRes.json().catch(()=>({}));
+  if (!pagesRes.ok || !Array.isArray(pagesBody.data)) throw new Error("Meta did not return managed Pages; check granted permissions");
+  const saved=[];
+  for (const page of pagesBody.data) {
+    if (!page?.id || !page?.access_token) continue;
+    const encrypted=await encryptToken(String(page.access_token));
+    const row={user_id:user.id,provider:"facebook",account_id:String(page.id),account_name:String(page.name||"Facebook Page"),encrypted_token:encrypted,metadata:{page_id:String(page.id)},status:"connected",updated_at:new Date().toISOString()};
+    const r=await db("/office_connected_accounts?on_conflict=user_id,provider,account_id","POST",row,"resolution=merge-duplicates,return=representation");
+    if (!r.ok) throw new Error("could not save Facebook Page connector");
+    saved.push({provider:"facebook",accountId:String(page.id),name:String(page.name||"Facebook Page")});
+    const ig=page.instagram_business_account;
+    if (ig?.id) {
+      const ir=await db("/office_connected_accounts?on_conflict=user_id,provider,account_id","POST",{
+        user_id:user.id,provider:"instagram",account_id:String(ig.id),account_name:String(ig.username||"Instagram professional account"),
+        encrypted_token:encrypted,metadata:{page_id:String(page.id),instagram_user_id:String(ig.id)},status:"connected",updated_at:new Date().toISOString()
+      },"resolution=merge-duplicates,return=representation");
+      if (!ir.ok) throw new Error("could not save Instagram connector");
+      saved.push({provider:"instagram",accountId:String(ig.id),name:String(ig.username||"Instagram")});
+    }
+  }
+  return saved;
+}
+export async function handleMetaOAuthCallback(req: Request): Promise<Response> {
+  const url=new URL(req.url), code=url.searchParams.get("code")||"", state=url.searchParams.get("state")||"";
+  const fail=(msg:string)=>new Response("<!doctype html><meta charset=utf-8><title>MDM1 connector</title><p>تعذر ربط حساب Meta: "+msg.replace(/[<>]/g,"")+"</p>",{status:400,headers:{"content-type":"text/html; charset=utf-8"}});
+  if (!code || !state) return fail("OAuth response is incomplete");
+  const stateHash=await sha256(state);
+  const claim=await db("/rpc/office_connector_oauth_consume","POST",{p_state_hash:stateHash});
+  if (!claim.ok) return fail("OAuth state validation failed");
+  const rows=await claim.json().catch(()=>[]);
+  const userId=Array.isArray(rows)?rows[0]?.user_id:null;
+  if (!userId) return fail("OAuth state expired or already used");
+  const appId=env("META_APP_ID"), appSecret=env("META_APP_SECRET"), redirect=env("OFFICE_META_REDIRECT_URI");
+  if (!appId||!appSecret||!redirect) return fail("Meta OAuth secrets or redirect URI are not configured");
+  const tokenUrl=new URL("https://graph.facebook.com/"+graphVersion()+"/oauth/access_token");
+  tokenUrl.searchParams.set("client_id",appId); tokenUrl.searchParams.set("client_secret",appSecret);
+  tokenUrl.searchParams.set("redirect_uri",redirect); tokenUrl.searchParams.set("code",code);
+  const tokenRes=await fetch(tokenUrl); const tokenBody=await tokenRes.json().catch(()=>({}));
+  if (!tokenRes.ok || !tokenBody.access_token) return fail("Meta token exchange failed");
+  try {
+    const saved=await storeMetaAccounts({id:String(userId),email:""},String(tokenBody.access_token));
+    const target=env("OFFICE_APP_URL")||"https://mdm1.org/office/";
+    return Response.redirect(target+"?connector=meta&connected="+encodeURIComponent(String(saved.length)),303);
+  } catch (e) { return fail((e as Error).message||"account import failed"); }
+}
+export async function handleConnectorAction(action: string, body: any, user: ConnectorUser, send: Send) {
+  if (action==="connector_oauth_start") {
+    const appId=env("META_APP_ID"), redirect=env("OFFICE_META_REDIRECT_URI");
+    if (!appId||!redirect) return send({ok:false,error:"Meta OAuth is not configured on the Relay"},503);
+    const state=randomState(), expires=new Date(Date.now()+10*60_000).toISOString();
+    const saved=await db("/office_connector_oauth_states","POST",{state_hash:await sha256(state),user_id:user.id,expires_at:expires,used:false},"return=minimal");
+    if (!saved.ok) return send({ok:false,error:"could not create OAuth state"},502);
+    const u=new URL("https://www.facebook.com/"+graphVersion()+"/dialog/oauth");
+    u.searchParams.set("client_id",appId); u.searchParams.set("redirect_uri",redirect);
+    u.searchParams.set("state",state);
+    u.searchParams.set("scope","pages_show_list,pages_read_engagement,pages_manage_posts,instagram_basic,instagram_content_publish");
+    u.searchParams.set("response_type","code");
+    return send({ok:true,provider:"meta",authorizeUrl:u.toString(),expiresAt:expires});
+  }
+  if (action==="connector_accounts") {
+    const r=await db("/office_connected_accounts?user_id=eq."+encodeURIComponent(user.id)+"&select=provider,account_id,account_name,status,updated_at&order=provider,account_name");
+    if (!r.ok) return send({ok:false,error:"could not list connected accounts"},502);
+    return send({ok:true,accounts:await r.json()});
+  }
+  if (action==="connector_telegram_link") {
+    const chatId=String(body.chatId||"").trim();
+    if (!/^-?\d{5,20}$/.test(chatId)) return send({ok:false,error:"A valid Telegram channel/group chat ID is required"},400);
+    const bot=env("TELEGRAM_BOT_TOKEN");
+    if (!bot) return send({ok:false,error:"Telegram bot is not configured on the Relay"},503);
+    const check=await fetch("https://api.telegram.org/bot"+bot+"/getChatMember?chat_id="+encodeURIComponent(chatId)+"&user_id="+encodeURIComponent(String(body.botUserId||"")));
+    const checkBody=await check.json().catch(()=>({}));
+    if (!check.ok || !checkBody.ok || !["administrator","creator"].includes(String(checkBody.result?.status))) {
+      return send({ok:false,error:"The configured bot must be an administrator in this channel/group"},400);
+    }
+    const chat=await fetch("https://api.telegram.org/bot"+bot+"/getChat?chat_id="+encodeURIComponent(chatId));
+    const chatBody=await chat.json().catch(()=>({}));
+    if (!chat.ok||!chatBody.ok) return send({ok:false,error:"Telegram could not verify this destination"},400);
+    const name=String(chatBody.result?.title||chatBody.result?.username||chatId).slice(0,160);
+    const saved=await db("/office_connected_accounts?on_conflict=user_id,provider,account_id","POST",{
+      user_id:user.id,provider:"telegram",account_id:chatId,account_name:name,encrypted_token:"",metadata:{chat_type:chatBody.result?.type||"unknown"},status:"connected",updated_at:new Date().toISOString()
+    },"resolution=merge-duplicates,return=representation");
+    if (!saved.ok) return send({ok:false,error:"could not save Telegram destination"},502);
+    return send({ok:true,provider:"telegram",accountId:chatId,name});
+  }
+  if (action==="connector_send") {
+    const provider=String(body.provider||"").toLowerCase();
+    const accountId=String(body.accountId||"").trim();
+    const text=String(body.text||"").trim();
+    const target=String(body.target||"").trim();
+    const approved=body.approved===true;
+    if (!approved) return send({ok:false,error:"explicit publish approval is required"},403);
+    if (!["facebook","instagram","telegram"].includes(provider)) return send({ok:false,error:"unsupported publishing provider"},400);
+    if (!accountId||!text||text.length>5000) return send({ok:false,error:"accountId and campaign text (1-5000 chars) are required"},400);
+    const found=await db("/office_connected_accounts?user_id=eq."+encodeURIComponent(user.id)+"&provider=eq."+provider+"&account_id=eq."+encodeURIComponent(accountId)+"&status=eq.connected&select=account_id,encrypted_token,metadata&limit=1");
+    const accounts=await found.json().catch(()=>[]);
+    if (!found.ok||!Array.isArray(accounts)||!accounts[0]) return send({ok:false,error:"connected account not found for this user"},404);
+    const account=accounts[0];
+    let result:any={};
+    if (provider==="telegram") {
+      const bot=env("TELEGRAM_BOT_TOKEN");
+      if (!bot) return send({ok:false,error:"Telegram bot is not configured"},503);
+      const res=await fetch("https://api.telegram.org/bot"+bot+"/sendMessage",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:accountId,text,disable_web_page_preview:true})});
+      const data=await res.json().catch(()=>({}));
+      if (!res.ok||!data.ok) return send({ok:false,error:"Telegram publish failed",providerStatus:res.status},502);
+      result={messageId:data.result?.message_id||null};
+    } else {
+      const token=await decryptToken(String(account.encrypted_token||""));
+      if (provider==="facebook") {
+        const res=await graph(encodeURIComponent(accountId)+"/feed",token,"POST",{message:text});
+        const data=await res.json().catch(()=>({}));
+        if (!res.ok||!data.id) return send({ok:false,error:"Facebook Page publish failed",providerStatus:res.status,details:data.error?.message||null},502);
+        result={postId:data.id};
+      } else {
+        const imageUrl=String(body.imageUrl||"");
+        if (!/^https:\/\//i.test(imageUrl)) return send({ok:false,error:"Instagram publishing requires a public HTTPS imageUrl"},400);
+        const media=await graph(encodeURIComponent(accountId)+"/media",token,"POST",{image_url:imageUrl,caption:text});
+        const mediaData=await media.json().catch(()=>({}));
+        if (!media.ok||!mediaData.id) return send({ok:false,error:"Instagram media container creation failed",providerStatus:media.status},502);
+        const publish=await graph(encodeURIComponent(accountId)+"/media_publish",token,"POST",{creation_id:mediaData.id});
+        const publishData=await publish.json().catch(()=>({}));
+        if (!publish.ok||!publishData.id) return send({ok:false,error:"Instagram publish failed",providerStatus:publish.status},502);
+        result={mediaId:publishData.id};
+      }
+    }
+    return send({ok:true,published:true,provider,accountId,providerResult:result,completedAt:new Date().toISOString()});
+  }
+  return send({ok:false,error:"unknown connector action"},400);
+}
