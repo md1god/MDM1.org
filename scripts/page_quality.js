@@ -30,4 +30,14 @@ function findBodyProblems(body) {
   const v = String(body ?? '');
   return LEAK.filter(r => r.test(v)).map(r => `النص: يحتوي نص تفكير مسرّب (${r})`);
 }
-module.exports = { findProblems, findBodyProblems };
+// Auto-repair for the one problem that is safe to fix mechanically: an odd number of straight double quotes
+// (a truncated or half-quoted name). The unmatched, last quote is dropped; everything else still goes through the gate.
+function repairQuotes(value) {
+  const v = String(value ?? '');
+  const idx = [];
+  for (let i = 0; i < v.length; i++) if (v[i] === '"') idx.push(i);
+  if (idx.length % 2 === 0) return { text: v, fixed: false };
+  const at = idx[idx.length - 1];
+  return { text: (v.slice(0, at) + v.slice(at + 1)).replace(/\s{2,}/g, ' ').trim(), fixed: true };
+}
+module.exports = { findProblems, findBodyProblems, repairQuotes };
