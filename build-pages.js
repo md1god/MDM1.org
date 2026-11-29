@@ -2,7 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 const { seoHead, richTitle, writeSitemapPages, ensureRobotsSitemap } = require('./scripts/seo-meta');
-const { findProblems, findBodyProblems } = require('./scripts/page_quality');
+const { findProblems, findBodyProblems, repairQuotes } = require('./scripts/page_quality');
 
 // صفحات معزولة عمدًا (انظر data/excluded-pages.json): تبقى خارج الفهرس والـ sitemap
 const excludedSlugs = new Set(
@@ -310,9 +310,15 @@ if (scoutId) {
     process.exit(0);
   }
 }
-const title = customTitle || randomFrom(data.contentWords.titles);
-const description = customDescription || randomFrom(data.contentWords.descriptions);
+let title = customTitle || randomFrom(data.contentWords.titles);
+let description = customDescription || randomFrom(data.contentWords.descriptions);
 const quote = suppliedBody ? 'خطة أصلية مبنية على احتياج حقيقي وتُراجع قبل التنفيذ.' : 'خطة أولية قابلة للتجربة والمراجعة قبل التنفيذ الكامل.';
+
+// إصلاح تلقائي لعلامات الاقتباس غير المتوازنة (اسم مقطوع) بدل رفض الصفحة؛ باقي المشاكل ما زالت ترفض
+for (const [label, get, set] of [['العنوان', () => title, (v) => { title = v; }], ['الوصف', () => description, (v) => { description = v; }]]) {
+  const r = repairQuotes(get());
+  if (r.fixed) { set(r.text); console.log(`🔧 أُصلحت علامة اقتباس غير متوازنة في ${label}`); }
+}
 
 // بوابة الجودة: لا نشر لعنوان أو وصف فارغ أو فيه نص تفكير مسرّب أو نص بديل
 const qualityProblems = findProblems({ title, description });
