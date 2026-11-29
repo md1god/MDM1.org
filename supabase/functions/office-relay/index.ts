@@ -16,7 +16,7 @@
 //   OFFICE_PUBLISHABLE_KEY, SUPABASE_ANON_KEY or SUPABASE_PUBLISHABLE_KEYS —
 //     pinned public keys (the dashboard reserves the SUPABASE_ prefix for
 //     custom secrets, so OFFICE_PUBLISHABLE_KEY is the configurable one),
-//   OFFICE_QUEUE_SECRET            — required for `queue_run` (Actions runner),
+//   OFFICE_QUEUE_SECRET            — required for scheduled queue runners,\n//   OFFICE_AI_OWNER_USER_ID         — UUID allowed to use the AI worker,
 //   OFFICE_OTP_SALT                — server salt for SHA-256(code + salt),
 //   GROQ_DAILY_LIMIT (default 200), OPENROUTER_DAILY_LIMIT (default 200),
 //   TELEGRAM_BOT_TOKEN, OFFICE_TELEGRAM_CHAT_ID (optional),
@@ -719,7 +719,10 @@ async function handleAiTaskList(send: Send, user: AuthUser) {
 async function handleQueueAiClaim(send: Send, body: any, supplied: string) {
   if (!secretEquals(supplied, env('OFFICE_QUEUE_SECRET'))) return send({ ok: false, error: 'invalid queue secret' }, 401);
   const ownerId = String(body.ownerId || '');
-  if (!UUID_RE.test(ownerId)) return send({ ok: false, error: 'valid ownerId required' }, 400);
+  const configuredOwner = env('OFFICE_AI_OWNER_USER_ID');
+  if (!UUID_RE.test(ownerId) || !configuredOwner || ownerId !== configuredOwner) {
+    return send({ ok: false, error: 'owner id is not authorized for this worker' }, 403);
+  }
   const out = await rpc('office_ai_task_claim', {
     p_user_id: ownerId, p_limit: Math.max(1, Math.min(Number(body.limit) || 3, 5))
   });
@@ -751,7 +754,10 @@ async function handleQueueAiFinish(send: Send, body: any, supplied: string) {
   if (!secretEquals(supplied, env('OFFICE_QUEUE_SECRET'))) return send({ ok: false, error: 'invalid queue secret' }, 401);
   const id = String(body.id || ''), ownerId = String(body.ownerId || '');
   const status = String(body.status || '');
-  if (!UUID_RE.test(id) || !UUID_RE.test(ownerId)) return send({ ok: false, error: 'valid task id and ownerId required' }, 400);
+  const configuredOwner = env('OFFICE_AI_OWNER_USER_ID');
+  if (!UUID_RE.test(id) || !UUID_RE.test(ownerId) || !configuredOwner || ownerId !== configuredOwner) {
+    return send({ ok: false, error: 'task id or owner is not authorized' }, 403);
+  }
   if (!['done', 'failed'].includes(status)) return send({ ok: false, error: 'status must be done or failed' }, 400);
   const safe = sanitizeAiTaskResult(body.result || {});
   if (status === 'done' && safe.taskStatus !== 'needs_review') {
