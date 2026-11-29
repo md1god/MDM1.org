@@ -99,8 +99,8 @@ function engRenderProjects(){
     const open=['planned','active','delivered'].includes(p.status);
     return `<div class="approval-card"><div style="flex:1">
       <strong>${esc(p.title)}</strong> <span style="font-size:11px;color:var(--cyan)">${esc(ENG_ST[p.status]||p.status)}</span>
-      <div style="font-size:11px;color:var(--muted);margin-top:4px">ميزانية $${esc(p.budgetUsd)} • تكلفة $${esc(m.costUsd)} • إيراد $${esc(m.revenueUsd)} • ربح $${esc(m.profitUsd)}${p.dueAt?' • الموعد '+esc(String(p.dueAt).slice(0,16).replace('T',' ')):''}</div>
-      <div style="font-size:11px;color:var(--muted)">مهام: ${esc(t.done)} منجزة / ${esc(t.open)} مفتوحة / ${esc(t.failed)} فاشلة${m.onTime===null||m.onTime===undefined?'':(m.onTime?' • ✔️ في الموعد':' • ⏰ متأخر')}</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:4px">ميزانية $${esc(String(p.budgetUsd))} • تكلفة $${esc(String(m.costUsd))} • إيراد $${esc(String(m.revenueUsd))} • ربح $${esc(String(m.profitUsd))}${p.dueAt?' • الموعد '+esc(String(p.dueAt).slice(0,16).replace('T',' ')):''}</div>
+      <div style="font-size:11px;color:var(--muted)">مهام: ${esc(String(t.done))} منجزة / ${esc(String(t.open))} مفتوحة / ${esc(String(t.failed))} فاشلة${m.onTime===null||m.onTime===undefined?'':(m.onTime?' • ✔️ في الموعد':' • ⏰ متأخر')}</div>
       <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">${acts.map(a=>`<button type="button" class="btn btn-secondary" onclick="engUiStatus('${jsAttr(p.id)}','${a[0]}')">${a[1]}</button>`).join('')}${p.status==='active'||p.status==='planned'?`<button type="button" class="btn btn-secondary" onclick="engUiAddTask('${jsAttr(p.id)}')">➕ مهمة</button>`:''}</div>
     </div></div>`}).join(''):'<div style="font-size:12px;color:var(--muted)">لا توجد مشاريع بعد.</div>';
   const sel=document.getElementById('engFcProject');
@@ -119,7 +119,7 @@ function engRenderForecasts(){
     const sk=(f.skipped||[]).length?`<div style="font-size:11px;color:#ffb86b">تعذّر: ${f.skipped.map(s=>esc(nm(s.agentId))+' ('+esc(s.reason)+')').join('، ')}</div>`:'';
     return `<div class="approval-card" style="display:block"><strong>${esc(title(f.projectId))}</strong> <span style="font-size:11px;color:var(--muted)">${f.status==='open'?'مفتوح':f.status==='resolved'?'محسوم':'ملغى'} • قفل ${esc(String(f.lockedAt||'').slice(0,16).replace('T',' '))} • ${esc(String(f.lockHash||'').slice(0,12))}…</div>${cons}${rows}${sk}</div>`}).join(''):'<div style="font-size:12px;color:var(--muted)">لا توجد توقعات بعد.</div>';
   const lb=document.getElementById('engLeaderboard');
-  if(lb)lb.innerHTML=(ENG.leaderboard||[]).length?`<table style="width:100%;font-size:12px"><tr style="color:var(--muted)"><td>الموظف</td><td>السؤال</td><td>عدد</td><td>Brier</td><td>الوزن</td></tr>${ENG.leaderboard.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(ENG_Q[r.question]||r.question)}</td><td>${esc(r.n)}</td><td>${esc(r.meanBrier)}</td><td>${esc(r.weight)}</td></tr>`).join('')}</table><div style="font-size:11px;color:var(--muted);margin-top:4px">Brier أقل = أدق. 0.25 يعني كمن يجيب 50% دائماً. الوزن يتأثر بالسجل ويتقلّص نحو 1 عند قلة العينات.</div>`:'<div style="color:var(--muted)">تظهر الدقة بعد حسم أول مشروع له توقعات.</div>';
+  if(lb)lb.innerHTML=(ENG.leaderboard||[]).length?`<table style="width:100%;font-size:12px"><tr style="color:var(--muted)"><td>الموظف</td><td>السؤال</td><td>عدد</td><td>Brier</td><td>الوزن</td></tr>${ENG.leaderboard.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(ENG_Q[r.question]||r.question)}</td><td>${esc(String(r.n))}</td><td>${esc(String(r.meanBrier))}</td><td>${esc(String(r.weight))}</td></tr>`).join('')}</table><div style="font-size:11px;color:var(--muted);margin-top:4px">Brier أقل = أدق. 0.25 يعني كمن يجيب 50% دائماً. الوزن يتأثر بالسجل ويتقلّص نحو 1 عند قلة العينات.</div>`:'<div style="color:var(--muted)">تظهر الدقة بعد حسم أول مشروع له توقعات.</div>';
 }
 function engRenderBroker(){
   const pol=ENG.policy||{kinds:{}};
@@ -129,12 +129,12 @@ function engRenderBroker(){
   if(a&&!a.dataset.ready&&D.agents){a.dataset.ready='1';a.innerHTML=D.agents.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}
   const sp=pol.kinds.spend||{};
   const pe=document.getElementById('engPolicy');
-  if(pe)pe.innerHTML=`الرفض هو الافتراضي. الإنفاق: حد الإجراء $${esc(sp.maxAmountUsd)} • السقف اليومي $${esc(sp.dailyCapUsd)} • المنفَّق اليوم $${esc(ENG.spentToday)} • كل إجراء له أثر يحتاج موافقتك وقدرة تُستهلك مرة واحدة.`;
+  if(pe)pe.innerHTML=`الرفض هو الافتراضي. الإنفاق: حد الإجراء $${esc(String(sp.maxAmountUsd))} • السقف اليومي $${esc(String(sp.dailyCapUsd))} • المنفَّق اليوم $${esc(String(ENG.spentToday))} • كل إجراء له أثر يحتاج موافقتك وقدرة تُستهلك مرة واحدة.`;
   const il=document.getElementById('engIntents');
   if(il)il.innerHTML=(ENG.intents||[]).length?ENG.intents.map(i=>`<div class="approval-card"><div style="flex:1"><strong>${esc(ENG_KIND[i.kind]||i.kind)}</strong> ${i.amountUsd?'$'+esc(i.amountUsd):''} <span style="font-size:11px">${esc(ENG_INT[i.status]||i.status)}</span><div style="font-size:11px;color:var(--muted)">${esc(i.text||i.target||'')}</div><div style="font-size:11px;color:${i.verdict==='deny'?'#ff6b6b':'var(--muted)'}">${esc((i.reasons||[]).join(' '))} ${i.code?'['+esc(i.code)+']':''} • المصدر: ${esc(i.trust)}</div></div></div>`).join(''):'<div style="font-size:12px;color:var(--muted)">لا توجد إجراءات مقدّمة.</div>';
   const c=ENG.chain||{};
   const ce=document.getElementById('engChain');
-  if(ce)ce.innerHTML=`${c.ok?'✅ السلسلة سليمة':'❌ السلسلة مكسورة عند #'+esc(c.brokenAt)} • ${esc(c.length)} حدث (آخر رقم ${esc(c.seq)}) • الرأس: ${esc(String(c.head||'').slice(0,24))}…`;
+  if(ce)ce.innerHTML=`${c.ok?'✅ السلسلة سليمة':'❌ السلسلة مكسورة عند #'+esc(c.brokenAt)} • ${esc(String(c.length))} حدث (آخر رقم ${esc(String(c.seq))}) • الرأس: ${esc(String(c.head||'').slice(0,24))}…`;
 }
 async function engUiCreateProject(){
   const title=document.getElementById('engPrjTitle').value.trim();if(!title)return engUiMsg('اكتب اسم المشروع.',true);
