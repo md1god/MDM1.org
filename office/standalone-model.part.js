@@ -33,6 +33,27 @@
   var CONSTRAINED_DEVICE = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)
     || (navigator.deviceMemory && navigator.deviceMemory <= 4)
     || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
+  /* Phase 0 diagnostics bridge: read-only facts for the connection panel so
+     the panel does not have to duplicate the model IDs or the gate. No secret,
+     no state mutation, and no engine creation happens through this bridge. */
+  if (typeof window !== 'undefined') {
+    window.MDM1WebllmDiagBridge = window.MDM1WebllmDiagBridge || {};
+    window.MDM1WebllmDiagBridge.snapshot = function () {
+      return {
+        moduleUrl: WEBLLM_MODULE_URL,
+        profiles: Object.keys(BROWSER_PROFILES).map(function (k) {
+          return { key: k, model: BROWSER_PROFILES[k].model || null };
+        }),
+        constraints: {
+          mobileUA: /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent),
+          lowMemory: Boolean(navigator.deviceMemory && navigator.deviceMemory <= 4),
+          lowCores: Boolean(navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4),
+          active: Boolean(CONSTRAINED_DEVICE)
+        },
+        engine: { loaded: Boolean(WEBLLM.engine), modelId: WEBLLM.modelId || null }
+      };
+    };
+  }
   function detectLanguage(text) {
     var v = String(text || '');
     if (/\p{Script=Arabic}/u.test(v)) return 'ar';
