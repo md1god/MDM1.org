@@ -116,11 +116,11 @@ test('re-encrypting the vault refreshes the remembered key and never forces a pa
   assert.doesNotMatch(restore, /rec\.fingerprint !==/);
 });
 
-test('header has a single settings entry (gear) and a quick-actions toggle', () => {
+test('header has a single settings entry (gear); actions live in the tools tab; Today is the home', () => {
   assert.doesNotMatch(coreSettings, /id: 'coreAdjustBtn'/);
   assert.doesNotMatch(coreSettings, /id: 'coreResetBtn'/);
-  assert.match(index, /id="topbarToggle"/);
-  assert.match(index, /id="topbarActions"/);
+  assert.match(index, /id="tab-today"/);
+  assert.match(index, /id="tab-tools"/);
 });
 
 test('cloud studies and site reports are readable reports, not blocked external publishing', () => {

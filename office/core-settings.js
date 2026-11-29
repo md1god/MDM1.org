@@ -22,7 +22,7 @@
     snapshots: 'النسخ الاحتياطي', incident: 'إدارة الأزمات', audit: 'سجل التدقيق', changelog: 'سجل التغييرات'
   };
   var ROLES = {
-    ceo: { name: 'مدير / مؤسس', pinned: ['approvals', 'chat', 'kpi', 'pnl'], hiddenNav: [], hiddenTop: [], landing: 'office' },
+    ceo: { name: 'مدير / مؤسس', pinned: ['approvals', 'chat', 'kpi', 'pnl'], hiddenNav: [], hiddenTop: [], landing: 'today' },
     marketing: { name: 'تسويق ومبيعات', pinned: ['projects', 'crm', 'notifications', 'kpi'], hiddenNav: ['sandbox', 'incident'], hiddenTop: [], landing: 'projects' },
     dev: { name: 'مطوّر', pinned: ['sandbox', 'integrations', 'audit', 'changelog'], hiddenNav: ['crm', 'votes', 'simulator', 'projects'], hiddenTop: ['promoBtn', 'shiftBtn'], landing: 'sandbox' },
     finance: { name: 'مالية وحسابات', pinned: ['pnl', 'projects', 'simulator', 'approvals'], hiddenNav: ['sandbox', 'playbooks'], hiddenTop: [], landing: 'pnl' },
@@ -436,20 +436,6 @@
   function inject() {
     /* One settings entry only (the gear next to the logo). "Reset settings" lives
        inside the settings window footer, so no duplicate buttons in the header. */
-    var tgl = document.getElementById('topbarToggle'), acts = document.getElementById('topbarActions');
-    if (tgl && acts && !tgl.dataset.bound) {
-      tgl.dataset.bound = '1';
-      tgl.addEventListener('click', function () {
-        var open = acts.classList.toggle('open');
-        tgl.setAttribute('aria-expanded', open ? 'true' : 'false');
-        tgl.textContent = open ? '⚡ إخفاء الإجراءات ▴' : '⚡ الإجراءات السريعة ▾';
-      });
-      acts.addEventListener('click', function (e) {
-        if (e.target.closest && e.target.closest('button') && window.matchMedia('(max-width:900px)').matches) {
-          acts.classList.remove('open'); tgl.setAttribute('aria-expanded', 'false'); tgl.textContent = '⚡ الإجراءات السريعة ▾';
-        }
-      });
-    }
     var brand = document.querySelector('.brand');
     if (brand && !document.getElementById('coreGearBtn')) brand.appendChild(el('button', { type: 'button', id: 'coreGearBtn', class: 'core-gear', 'aria-label': 'Adjust settings', title: 'Adjust settings', text: '⚙️', onclick: function () { openSettings(); } }));
     applyAll();

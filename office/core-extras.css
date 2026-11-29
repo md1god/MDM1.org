@@ -62,14 +62,19 @@ button.cm-notif{cursor:pointer}.cm-notif small{color:var(--muted);font-size:11px
 @media (max-width:1100px){.cm-board{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:720px){.cm-board{grid-template-columns:minmax(0,1fr)}.cm-stats{grid-template-columns:1fr}.cs-row{flex-wrap:wrap}.core-toast{bottom:96px}}
 
-/* Header layout: the quick actions live behind one toggle on phones, as a wrapped
-   2-column grid (no hidden horizontal scrolling), and are always visible on desktop. */
-.topbar-toggle{display:none}
-@media (max-width:900px){
-  .topbar-toggle{display:block;width:100%;text-align:center;padding:10px 12px;font-weight:700}
-  .topbar .topbar-actions{display:none;overflow:visible;flex-wrap:wrap}
-  .topbar .topbar-actions.open{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .topbar .topbar-actions.open .topbar-primary,.topbar .topbar-actions.open .quick-actions{display:contents}
-  .topbar .topbar-actions.open .btn,.topbar .topbar-actions.open .quick-btn{width:100%;white-space:normal;text-align:center;flex:none;min-height:44px}
-  #killSwitchTopBtn{grid-column:1 / -1}
-}
+/* Today home + tools panel */
+.today-home{display:grid;gap:12px;grid-template-columns:1fr}
+@media (min-width:900px){.today-home{grid-template-columns:1fr 1fr}}
+.th-card{border:1px solid rgba(201,168,76,.3);border-radius:14px;background:rgba(10,9,7,.78);padding:14px 16px}
+.th-card h3{margin:0 0 10px;font-size:1.05rem}
+.th-item{border-top:1px solid rgba(201,168,76,.18);padding:10px 0}.th-item:first-of-type{border-top:0;padding-top:0}
+.th-title{font-weight:700;margin-bottom:3px;line-height:1.5}.th-meta{opacity:.7;font-size:.82rem;margin:2px 0 6px}
+.th-body{font-size:.9rem;line-height:1.7;opacity:.92;white-space:pre-wrap}
+.th-card details summary{cursor:pointer;opacity:.8;font-size:.85rem}
+.th-actions{display:flex;gap:8px;margin-top:8px}.th-actions .btn{flex:1;min-height:44px}
+.th-list{margin:0;padding-inline-start:18px;line-height:1.9;font-size:.92rem}
+.th-empty{opacity:.7;padding:6px 0}
+.th-card .btn{margin-top:8px}
+#tab-tools .topbar-actions{display:flex!important;flex-direction:column;align-items:stretch;gap:12px;overflow:visible}
+#tab-tools .topbar-primary,#tab-tools .quick-actions{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;border:0;padding:0;flex:none}
+#tab-tools .btn,#tab-tools .quick-btn{width:100%;min-height:44px;white-space:normal;text-align:center}
