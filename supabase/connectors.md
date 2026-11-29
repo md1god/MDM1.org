@@ -7,10 +7,11 @@
 - **Telegram channels/groups:** the configured Telegram bot must be an administrator in the destination; publishes text messages through the Bot API.
 - **WhatsApp:** intentionally remains a messaging channel, not a public-post destination.
 
-The Relay lists accounts per authenticated Google user. Tokens are encrypted at rest with AES-256-GCM. The encryption key and provider credentials remain in Supabase Edge Function secrets. Browser clients receive account labels and IDs only.
+The initial rollout is restricted server-side to the single configured Office owner UID; it is not open to every signed-in user. The Relay lists accounts for that owner only. Tokens are encrypted at rest with AES-256-GCM. The encryption key and provider credentials remain in Supabase Edge Function secrets. Browser clients receive account labels and IDs only.
 
 ## Required Supabase Edge Function secrets
 
+- `OFFICE_CONNECTOR_OWNER_USER_ID`: the exact Supabase Auth UID of the single authorized MDM1 Office owner (first rollout is owner-only; missing or mismatched values deny every connector action).
 - `OFFICE_CONNECTOR_ENCRYPTION_KEY`: base64 encoding of exactly 32 cryptographically random bytes.
 - `META_APP_ID`, `META_APP_SECRET`.
 - `OFFICE_META_REDIRECT_URI`: exact callback URL:
@@ -27,7 +28,7 @@ Never put these values in `office-config.js`, browser storage, GitHub source, or
 2. Add the exact Relay callback URL above to the Valid OAuth Redirect URIs.
 3. Request the least privileges needed for the intended Pages and Instagram publishing workflow: `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `instagram_basic`, `instagram_content_publish`.
 4. Complete Meta app review / business verification and grant the app the required permissions before production use.
-5. The signed-in Google user must be the MDM1 Office owner of the connector record and must authorize the Meta account in the OAuth window.
+5. The signed-in Google user must match `OFFICE_CONNECTOR_OWNER_USER_ID` and must authorize the Meta account in the OAuth window. Do not remove this allowlist until multi-tenant ownership and billing controls are implemented and reviewed.
 
 ## Telegram setup
 
