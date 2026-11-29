@@ -164,6 +164,12 @@
 
   function enqueueCloudAITask(task) {
     if (!task) return Promise.resolve({ queued: false });
+    if (task.executionMode === 'cloud' && task.cloudQueueId) {
+      return Promise.resolve({ queued: true, id: task.cloudQueueId, deduplicated: true });
+    }
+    if (task.executionMode === 'approval_pending' || task.executionMode === 'approval_rejected') {
+      return Promise.resolve({ queued: false, reason: 'approval_required' });
+    }
     if (!syncConfigured() || typeof queueAiAdd !== 'function') {
       task.executionMode = 'local';
       saveState();
