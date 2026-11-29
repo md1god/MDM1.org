@@ -78,6 +78,11 @@ test('revenue machine is a visible primary button and survives saved button orde
   assert.match(coreSettings, /topOrder\.unshift\('quickRevenueBtn'\)/);
   assert.match(ui, /revenueInit\(\)/);
   assert.match(ui, /revenue: \{[\s\S]*run: runRevenueMachine/);
+  const boot = ui.slice(ui.indexOf('function boot()'), ui.indexOf('// Expose a few helpers'));
+  const bind = boot.indexOf('revenueInit();');
+  const gate = boot.indexOf('waitVaultUnlock()', bind);
+  assert.ok(bind > 0 && gate > bind, 'revenue button must bind before the vault gate');
+  assert.match(revenue, /function rmReject\(msg\)/);
 });
 
 test('revenue machine runs autopilot, every employee duty and a gated sales experiment', () => {
@@ -98,9 +103,9 @@ test('loader and service worker ship the revenue module', () => {
 });
 
 test('PWA version is bumped consistently across runtime, sw and index', () => {
-  assert.equal(version, '20261129pwa75');
+  assert.equal(version, '20261129pwa76');
   for (const source of [loader, sw, index, cfg]) {
     assert.ok(source.includes(version), 'every shipped file must carry ' + version);
   }
-  assert.doesNotMatch(index, /20261129pwa74/);
+  assert.doesNotMatch(index, /20261129pwa75/);
 });
