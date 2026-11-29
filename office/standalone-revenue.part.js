@@ -98,12 +98,16 @@
     logAudit('revenue_experiment_created', 'ceo', 'Built sales experiment from real office records', { id: r.experiment.id, approvalId: apr.id });
     return r.experiment;
   }
+  function rmReject(msg) {
+    if (typeof showToast === 'function') showToast(msg, 'err');
+    return Promise.resolve({ ok: false, error: msg });
+  }
   function runRevenueMachine() {
     var r = revenueState();
-    if (rmBusy) return Promise.resolve({ ok: false, error: 'ماكينة الإيرادات تعمل بالفعل.' });
-    if (state.emergencyMode) return Promise.resolve({ ok: false, error: 'وضع الطوارئ مفعّل؛ شغّل الماكينة بعد الاستعادة.' });
+    if (rmBusy) return rmReject('ماكينة الإيرادات تعمل بالفعل.');
+    if (state.emergencyMode) return rmReject('وضع الطوارئ مفعّل؛ شغّل الماكينة بعد الاستعادة.');
     if (typeof isUnlocked === 'function' && !isUnlocked()) {
-      return Promise.resolve({ ok: false, error: 'افتح الخزنة أولاً ثم شغّل ماكينة الإيرادات.' });
+      return rmReject('🔐 افتح الخزنة أولاً ثم شغّل ماكينة الإيرادات.');
     }
     rmBusy = true;
     r.enabled = true;

@@ -992,6 +992,9 @@
     watchAuth();
     buildLockScreen();
     autoUnlockForGoogle();
+    /* Bind this before the vault gate: even while locked, the revenue button
+       must open its status panel and explain what is needed, not look dead. */
+    revenueInit();
     loadCompanyData()
       .then(waitUnlock)
       .then(function () { return restoreRememberedVault(); })
@@ -1010,7 +1013,6 @@
         injectTopbarButton();
         bindQuickButtons();
         autopilotInit();
-        revenueInit();
         updateQuotaBadge();
         startBackgroundLoops();
         resolveReady();
