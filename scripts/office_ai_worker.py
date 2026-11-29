@@ -105,12 +105,15 @@ def _select_models(provider: str, payload: Any, limit: int = 2) -> list[str]:
                     if (not m.get("type") or m.get("type") == "chat")
                     and _catalogue_is_free(m, "zen")]
     elif provider == "groq":
-        # Groq's /models catalogue does not publish per-model prices. The
-        # account owner supplies this key explicitly; match the app's existing
-        # free-tier chat-model policy and exclude non-chat modalities.
-        selected = [m for m in models
-                    if not re.search(r"whisper|tts|playai|orpheus|guard|safeguard|embed|moderation",
-                                     str(m.get("id", "")), re.I)]
+        # /models does not expose a free/paid flag. Intersect the live catalogue
+        # with the exact model IDs currently listed in Groq's Free Plan table;
+        # never try Developer/Enterprise models from the catalogue.
+        free_plan_ids = {
+            "openai/gpt-oss-120b",
+            "openai/gpt-oss-20b",
+            "qwen/qwen3.8-27b",
+        }
+        selected = [m for m in models if str(m.get("id", "")) in free_plan_ids]
     elif provider == "openrouter":
         selected = [m for m in models
                     if _catalogue_is_free(m, "openrouter")
