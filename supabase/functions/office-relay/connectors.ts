@@ -116,7 +116,7 @@ export async function handleConnectorAction(action: string, body: any, user: Con
     if (!/^-?\d{5,20}$/.test(chatId)) return send({ok:false,error:"A valid Telegram channel/group chat ID is required"},400);
     const bot=env("TELEGRAM_BOT_TOKEN");
     if (!bot) return send({ok:false,error:"Telegram bot is not configured on the Relay"},503);
-    const check=await fetch("https://api.telegram.org/bot"+bot+"/getChatMember?chat_id="+encodeURIComponent(chatId)+"&user_id="+encodeURIComponent(String(body.botUserId||"")));
+    const check=await fetch("https://api.telegram.org/bot"+bot+"/getChatMember?chat_id="+encodeURIComponent(chatId)+"&user_id="+encodeURIComponent(env("OFFICE_TELEGRAM_BOT_USER_ID")));
     const checkBody=await check.json().catch(()=>({}));
     if (!check.ok || !checkBody.ok || !["administrator","creator"].includes(String(checkBody.result?.status))) {
       return send({ok:false,error:"The configured bot must be an administrator in this channel/group"},400);
