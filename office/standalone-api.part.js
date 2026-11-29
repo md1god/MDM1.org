@@ -125,7 +125,18 @@
   }
   function processDurableQueue() {
     if (!syncConfigured()) return Promise.resolve({ skipped: true });
-    return Promise.all([queueList(), queueAiList()]).then(function (all) {
+    return Promise.all([
+      queueList().catch(function (e) {
+        console.warn('Office deterministic queue read failed:', e && e.message || e);
+        return { tasks: [] };
+      }),
+      queueAiList().catch(function (e) {
+        /* The AI endpoints may not yet be deployed; do not block the legacy
+           deterministic queue while the owner activates the new relay. */
+        console.warn('Office AI queue read unavailable:', e && e.message || e);
+        return null;
+      })
+    ]).then(function (all) {
       var rows = (all[0] && all[0].tasks) || [];
       var aiRows = (all[1] && all[1].tasks) || [];
       var jobs = [];
