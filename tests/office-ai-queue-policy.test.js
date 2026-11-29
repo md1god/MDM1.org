@@ -283,7 +283,7 @@ test('security agent runs the real secret-scan adapter and never exports secret 
   assert.match(toolSource, /secret_scan/);
   assert.match(toolSource, /securityScan\(\)/);
   assert.match(toolSource, /دون قيم المفاتيح أو أجزاء منها/);
-  assert.match(toolSource, /لا تُعرض قيم الأسرار/);
+  assert.match(toolSource, /لم تُعرض قيم الأسرار/);
 
   const makeTool = new Function('state', 'nowIso', 'writeExport', 'completeTask', 'uuid', 'saveState', 'scanFn',
     toolSource + '; return executeSecurityScanTask;');
