@@ -15,11 +15,18 @@
   /* Remove anything that could identify a person or carry a credential. */
   function scrub(value) {
     var s = String(value == null ? '' : value);
+    /* Model IDs are public evidence, not secrets: protect them before the
+       opaque-token rule so -MLC names survive in the copied report. */
+    var models = [];
+    s = s.replace(/[A-Za-z0-9][A-Za-z0-9._-]*-MLC(?:-1k)?/g, function (m) {
+      models.push(m); return '\u0000M' + (models.length - 1) + '\u0000';
+    });
     s = s.replace(/[?&#][^\s]*/g, ' ')
       .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[email]')
       .replace(/\b(?:Bearer|api[_-]?key|token|secret|password|passphrase)\s*[:=]?\s+([A-Za-z0-9_\-./+=]{12,})/gi, '[redacted]')
       .replace(/\b[0-9a-f]{16,}\b/gi, '[hex]')
-      .replace(/\b[A-Za-z0-9_-]{24,}\b/g, '[opaque]');
+      .replace(/\b[A-Za-z0-9_-]{24,}\b/g, '[opaque]')
+      .replace(/\u0000M(\d+)\u0000/g, function (_, i) { return models[Number(i)] || '[opaque]'; });
     return s.replace(/\s+/g, ' ').trim().slice(0, MAX_TEXT);
   }
 
@@ -179,6 +186,10 @@
     if (sync.constraints && sync.constraints.webviewUA) out.push('يبدو أنك داخل WebView — استخدم متصفحاً كاملاً على https://mdm1.org/office/.');
     if (sync.constraints && sync.constraints.active && !sync.webgpu) out.push('بوابة الجهاز الضعيف فعلت الوضع السريع قياساً على UA/الذاكرة/الأنوية؛ راجع الأسباب منفردةً أدناه قبل تعديلها.');
     if (adapter && adapter.ok && !adapter.shaderF16) out.push('غياب shader-f16: نماذج q4f16 قد تفشل. لا تستخدم معرّف q4f32 إلا إن وجدته فعلاً في prebuiltAppConfig.');
+    if (adapter && !adapter.ok && !adapter.skipped && adapter.error && /NoAdapter/i.test(String(adapter.error.name))) {
+      out.push('navigator.gpu موجود لكن requestAdapter أعاد null: لا يوجد محوّل WebGPU متاح على هذا الجهاز (قد يكون عرضاً برمجياً أو بيئة افتراضية). استخدم جهازاً بمعالج رسومي يدعم WebGPU، أو ابقَ في الوضع السريع.');
+    }
+    if (sync.constraints && sync.constraints.lowCores) out.push('hardwareConcurrency <= 4 يفعّل بوابة الجهاز الضعيف في الكود الحالي؛ راجعها بعد التأكد من توفر WebGPU.');
     if (imported && !imported.ok && imported.error) out.push('فشل استيراد وحدة WebLLM: ' + imported.error.name + ' — ' + imported.error.message);
     return out;
   }
