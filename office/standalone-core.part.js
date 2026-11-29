@@ -760,9 +760,13 @@
       return new Promise(function (resolve, reject) {
         var tx = db.transaction(VAULT_STORE, mode);
         var req = work(tx.objectStore(VAULT_STORE));
-        req.onsuccess = function () { resolve(req.result); };
+        var result;
+        req.onsuccess = function () { result = req.result; };
         req.onerror = function () { reject(req.error || new Error('فشل IndexedDB')); };
-        tx.oncomplete = function () { try { db.close(); } catch (e) {} };
+        /* Resolve only after commit: a remembered key must survive an immediate
+           reload, so never report success while the transaction is still open. */
+        tx.oncomplete = function () { try { db.close(); } catch (e) {} resolve(result); };
+        tx.onabort = function () { try { db.close(); } catch (e) {} reject(tx.error || new Error('أُلغيت معاملة IndexedDB')); };
       });
     });
   }
@@ -772,7 +776,8 @@
   function rememberVaultKey() {
     if (!settings.vaultRemember || !runtimeVault.key || !state.secretVault) return Promise.resolve(false);
     var record = { id: VAULT_REC, key: runtimeVault.key, fingerprint: vaultFingerprint(state.secretVault), at: Date.now() };
-    return vaultDbRun('readwrite', function (store) { return store.put(record); })
+    /* The store uses out-of-line keys; the key must be passed explicitly. */
+    return vaultDbRun('readwrite', function (store) { return store.put(record, VAULT_REC); })
       .then(function () { return true; })
       .catch(function () { return false; });
   }
