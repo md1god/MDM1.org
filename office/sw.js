@@ -12,7 +12,7 @@
     './office-auth.js?v=' + VERSION, './standalone.js?v=' + VERSION, './decision-policy.js?v=' + VERSION, './conversation-intelligence.js?v=' + VERSION, './autopilot-engine.js?v=' + VERSION, './vault-gate.js?v=' + VERSION, './standalone-core.part.js?v=' + VERSION,
     './standalone-model.part.js?v=' + VERSION, './standalone-domain.part.js?v=' + VERSION,
     './standalone-api.part.js?v=' + VERSION, './standalone-autopilot.part.js?v=' + VERSION, './standalone-promo.part.js?v=' + VERSION, './standalone-shift.part.js?v=' + VERSION,
-    './standalone-engine.part.js?v=' + VERSION, './engine-ui.js?v=' + VERSION, './standalone-ui.part.js?v=' + VERSION,
+    './standalone-engine.part.js?v=' + VERSION, './engine-ui.js?v=' + VERSION, './browser-agents.js?v=' + VERSION, './standalone-ui.part.js?v=' + VERSION,
     './pwa.js?v=' + VERSION, './manifest.webmanifest?v=' + VERSION,
     './data.json?v=' + VERSION, './app-logo.webp?v=' + VERSION, './icon-192.webp?v=' + VERSION, './icon-512.webp?v=' + VERSION,
     './office-background.webp?v=' + VERSION, './apple-touch-icon.png?v=' + VERSION
