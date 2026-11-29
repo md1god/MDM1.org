@@ -1,6 +1,13 @@
 name: MDM1 Office — AI task worker
 
 on:
+  # Run once when this worker implementation changes so missing secrets or
+  # relay configuration fail visibly instead of waiting for a cron tick.
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/office-ai-task-worker.yml'
+      - 'scripts/office_ai_worker.py'
   schedule:
     - cron: '*/5 * * * *'
   workflow_dispatch:
