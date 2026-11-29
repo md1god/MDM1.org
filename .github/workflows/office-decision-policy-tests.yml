@@ -13,6 +13,10 @@ on:
       - 'tests/decision-policy.test.js'
       - 'tests/conversation-intelligence.test.js'
       - 'tests/autopilot-engine.test.js'
+      - 'tests/office-ai-queue-policy.test.js'
+      - 'supabase/office.sql'
+      - 'supabase/migrations/008_office_ai_task_worker.sql'
+      - 'supabase/functions/office-relay/index.ts'
       - '.github/workflows/office-decision-policy-tests.yml'
   pull_request:
     paths:
@@ -27,6 +31,10 @@ on:
       - 'tests/decision-policy.test.js'
       - 'tests/conversation-intelligence.test.js'
       - 'tests/autopilot-engine.test.js'
+      - 'tests/office-ai-queue-policy.test.js'
+      - 'supabase/office.sql'
+      - 'supabase/migrations/008_office_ai_task_worker.sql'
+      - 'supabase/functions/office-relay/index.ts'
       - '.github/workflows/office-decision-policy-tests.yml'
 jobs:
   office-policy:
@@ -37,7 +45,7 @@ jobs:
         with:
           node-version: 24
       - name: Test office decision and conversation policies
-        run: node --test tests/decision-policy.test.js tests/conversation-intelligence.test.js tests/autopilot-engine.test.js
+        run: node --test tests/decision-policy.test.js tests/conversation-intelligence.test.js tests/autopilot-engine.test.js tests/office-ai-queue-policy.test.js
       - name: Compile combined office runtime
         run: |
           node - <<'NODE'

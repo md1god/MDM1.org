@@ -651,9 +651,16 @@
       });
     }
     return secureRelay('state_get', {}).then(function (j) {
-      settings.syncVersion = num(j.version, 0); saveSettings();
+      var previousVersion = num(settings.syncVersion, 0);
+      var remoteVersion = num(j.version, 0);
+      if (remoteVersion <= previousVersion) {
+        return { configured: true, applied: false, version: previousVersion };
+      }
+      settings.syncVersion = remoteVersion; saveSettings();
       if (!j.blob) return { configured: true, applied: false, version: settings.syncVersion };
-      return applyRemoteBlob(j, 'sync_pull').then(function () { return { configured: true, applied: true, version: settings.syncVersion }; });
+      return applyRemoteBlob(j, 'sync_pull').then(function () {
+        return { configured: true, applied: true, version: settings.syncVersion };
+      });
     });
   }
   function syncPush() {
@@ -674,6 +681,8 @@
   }
   function queueList() { return secureRelay('queue_list', {}); }
   function queueComplete(id, result) { return secureRelay('queue_complete', { id: id, result: result || {} }); }
+  function queueAiAdd(task) { return secureRelay('queue_ai_add', task || {}); }
+  function queueAiList() { return secureRelay('queue_ai_list', {}); }
 
   var syncTimer = null;
   function scheduleSync() {
@@ -683,6 +692,27 @@
       syncTimer = null;
       syncPush().catch(function (e) { console.warn('Office sync failed:', e.message); });
     }, 1500);
+  }
+
+  /* Cross-device sync polling. The server stores only the encrypted state blob.
+     Poll while this page is visible; when all devices are closed, GitHub workers
+     continue their own scheduled jobs independently. */
+  var cloudPullTimer = null, cloudPullBusy = false;
+  function pollCloudSync() {
+    if (cloudPullBusy || !syncConfigured() || (typeof navigator !== 'undefined' && navigator.onLine === false)) return;
+    if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+    cloudPullBusy = true;
+    syncPull().catch(function (e) {
+      console.warn('Office cloud pull failed:', e && e.message || e);
+    }).then(function () { cloudPullBusy = false; });
+  }
+  if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+    window.setTimeout(pollCloudSync, 12000);
+    cloudPullTimer = window.setInterval(pollCloudSync, 30000);
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') pollCloudSync();
+    });
+    window.addEventListener('online', pollCloudSync);
   }
 
   /* ── encrypted secret vault (browser-only, persistent) ───────────────────

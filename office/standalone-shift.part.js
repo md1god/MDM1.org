@@ -184,8 +184,15 @@
       if (age > limitHours * 3600000) return { state: 'stale', label: 'نتيجة قديمة — ' + shiftAgo(data.updated) };
       return { state: 'fresh', label: 'آخر نتيجة ' + shiftAgo(data.updated) };
     }
-    return Promise.all([get('../data/office-shift.json'), get('../data/daily-promo.json'), get('../data/site-steward.json')]).then(function (r) {
-      var st = r[0], pr = r[1], sw = r[2], sl = sw && sw.items ? sw.items[sw.items.length - 1] : null;
+    var aiQueuePromise = (typeof syncConfigured === 'function' && syncConfigured() && typeof queueAiList === 'function')
+      ? queueAiList().catch(function () { return null; })
+      : Promise.resolve(null);
+    return Promise.all([
+      get('../data/office-shift.json'), get('../data/daily-promo.json'),
+      get('../data/site-steward.json'), aiQueuePromise
+    ]).then(function (r) {
+      var st = r[0], pr = r[1], sw = r[2], ai = r[3];
+      var sl = sw && sw.items ? sw.items[sw.items.length - 1] : null;
       var n1 = st && Array.isArray(st.items) ? st.items.length : 0;
       var n2 = pr && Array.isArray(pr.items) ? pr.items.length : 0;
       var sf = freshness(st, 12), pf = freshness(pr, 48);
@@ -193,10 +200,21 @@
         var mark = status === 'fresh' ? '✅' : status === 'stale' || status === 'clock' ? '⚠️' : '⏳';
         return '<div class="promo-lead"><span>' + name + '<small>' + esc(txt) + '</small></span><span>' + mark + '</span></div>';
       }
+      var queueRows = ai && Array.isArray(ai.tasks) ? ai.tasks : null;
+      var qPending = queueRows ? queueRows.filter(function (x) { return x.status === 'pending'; }).length : 0;
+      var qRunning = queueRows ? queueRows.filter(function (x) { return x.status === 'running'; }).length : 0;
+      var qReview = queueRows ? queueRows.filter(function (x) { return x.status === 'done'; }).length : 0;
+      var qFailed = queueRows ? queueRows.filter(function (x) { return x.status === 'failed'; }).length : 0;
+      var qLatest = queueRows && queueRows.length ? queueRows[0] : null;
+      var qText = queueRows
+        ? 'قيد الانتظار ' + qPending + '، قيد التنفيذ ' + qRunning + '، نتائج للمراجعة ' + qReview + '، فاشلة ' + qFailed +
+          (qLatest ? '؛ آخر مهمة: ' + String(qLatest.title || qLatest.task_ref || '').slice(0, 70) : '')
+        : 'اربط حساب Google وفعّل المزامنة المشفرة لمتابعة طابور المهام السحابية.';
       return row('🔬 دراسات الفرص — مجدولة كل 6 ساعات', sf.state, n1 ? n1 + ' دراسة؛ ' + sf.label : sf.label) +
         row('📝 محتوى الترويج المُجهّز — ليس إثبات نشر', pf.state, n2 ? n2 + ' حزمة؛ ' + pf.label : pf.label) +
         row('🛠️ مدير الموقع — فحص يومي', freshness(sw, 48).state, sl ? sl.pages_checked + ' صفحة فُحصت، ' + sl.pages_with_issues + ' بها ملاحظات؛ ' + freshness(sw, 48).label : 'لم يصدر تقرير بعد') +
-        '<small>هذه تواريخ ونتائج منشورة في ملفات الموقع، وليست اتصالاً مباشراً بحالة تشغيل GitHub Actions. علامة الحداثة تعني أن ملف النتيجة حديث فقط، ولا تثبت نجاح كل خطوة أو وصول منشور للجمهور. راجع <a href="https://github.com/md1god/MDM1.org/actions" target="_blank" rel="noopener">سجل تشغيل GitHub Actions</a>. المحاسبة ومتابعة العملاء المحلية لا تستمر بعد إغلاق التطبيق حاليًا.</small>';
+        row('🤖 مهام الذكاء الاصطناعي بالخادم', queueRows ? (qFailed ? 'stale' : (qPending || qRunning ? 'fresh' : 'missing')) : 'missing', qText) +
+        '<small>تقرير المهام الذكية يُقرأ من الطابور الخاص بحسابك. النتائج المكتملة مسودات للمراجعة وليست إثبات نشر. بقية تواريخ الدراسات والترويج مأخوذة من ملفات منشورة ولا تثبت وحدها نجاح كل خطوة أو وصول منشور للجمهور. راجع <a href="https://github.com/md1god/MDM1.org/actions" target="_blank" rel="noopener">سجل تشغيل GitHub Actions</a>. المحاسبة ومتابعة العملاء المحلية لا تستمر بعد إغلاق التطبيق حتى نقل بياناتها بأمان إلى مهام سحابية.</small>';
     });
   }
   function openShift() {
