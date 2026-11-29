@@ -341,7 +341,7 @@
       var provider = q('ocPublishProvider').value, accountId = q('ocPublishAccount').value;
       var text = q('ocPublishText').value.trim(), imageUrl = q('ocPublishImage').value.trim();
       if (!accountId || !text) { connectorStatus('اختر حساباً وأدخل نص الحملة أولاً.', 'err'); return; }
-      if (provider === 'instagram' && !/^https:\\/\\//i.test(imageUrl)) {
+      if (provider === 'instagram' && imageUrl.slice(0, 8).toLowerCase() !== 'https://') {
         connectorStatus('Instagram يتطلب رابط صورة عامّاً يبدأ بـ HTTPS.', 'err'); return;
       }
       if (!window.confirm('راجع تفاصيل النشر النهائي\\nالقناة: ' + provider + '\\nالحساب: ' + accountId + '\\n\\n' + text + (imageUrl ? '\\n\\nالصورة: ' + imageUrl : '') + '\\n\\nهل توافق على النشر الآن؟')) return;
