@@ -444,8 +444,6 @@
       contactName: String(customer.contactName || ""),
       projectTitle: String(customer.projectTitle || ""),
       stage: String(customer.stage || ""),
-      totalValueUsd: Number(customer.totalValueUsd || 0),
-      paidUsd: Number(customer.paidUsd || 0),
       notes: String(customer.notes || "").slice(0, 500)
     };
     var prompt = [
@@ -458,8 +456,6 @@
       "جهة الاتصال المسجلة: " + (facts.contactName || "غير مسجلة"),
       "المشروع المسجل: " + (facts.projectTitle || "غير محدد"),
       "مرحلة العميل: " + (facts.stage || "غير مسجلة"),
-      "قيمة العقد المسجلة بالدولار: " + (facts.totalValueUsd > 0 ? facts.totalValueUsd : "غير مسجلة"),
-      "المدفوع المسجل بالدولار: " + (facts.paidUsd >= 0 ? facts.paidUsd : "غير مسجل"),
       "ملاحظات CRM: " + (facts.notes || "لا توجد ملاحظات")
     ].join("\n");
 
