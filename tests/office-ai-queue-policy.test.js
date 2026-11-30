@@ -644,7 +644,7 @@ test('cloud monitor distinguishes cron schedules from push and manual workflow r
   const end = uiRuntime.indexOf('function boot()', start);
   assert.ok(start >= 0 && end > start, 'cloud monitor function exists');
   const monitor = uiRuntime.slice(start, end);
-  assert.match(monitor, /office-ai-task-worker-scheduled\.yml\/runs\?per_page=100/);
+  assert.match(monitor, /office-ai-worker-background\.yml\/runs\?per_page=100/);
   assert.match(monitor, /run\.event === 'schedule'/);
   assert.match(monitor, /lastScheduledRun/);
   assert.match(monitor, /scheduleRunsScanned/);
