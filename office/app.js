@@ -175,6 +175,7 @@ async function renderCloudMonitor(){
 document.getElementById('refreshCloudMonitorBtn')?.addEventListener('click',renderCloudMonitor);
 
 const TAB_RENDERERS={
+  tools:[renderPermissions],
   today:[renderTodayHome],
   office:[renderToday,renderOfficeRooms,renderTasks,renderWorkingTeam],
   chat:[renderChatAgentsList,renderDirectChat,renderTeamChat,renderAssistantChat,renderRequestLedger],
@@ -298,6 +299,15 @@ function todayLoadCloud(){
 }
 function todaySafeUrl(u){return /^https:\/\/(www\.)?mdm1\.org\//.test(String(u||''))?String(u):'';}
 function todayTime(t){try{return new Date(t).toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'});}catch(e){return '';}}
+function renderPermissions(){
+  const el=document.getElementById('permissionsView'); if(!el)return;
+  const ag=(D&&D.agents)||[];
+  if(!ag.length){el.textContent='لا موظفين بعد.';return;}
+  el.innerHTML='<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.85rem"><thead><tr><th style="text-align:start">الموظف</th><th style="text-align:start">الأدوات المسموحة</th><th style="text-align:start">يحتاج موافقتك قبل</th><th style="text-align:start">ربط خارجي</th></tr></thead><tbody>'+
+    ag.map(a=>{const ext=(a.externalAccess||[]).map(x=>typeof x==='string'?x:(x.name||x.id||x.service||'')).filter(Boolean);
+      return `<tr style="border-top:1px solid var(--border,#333)"><td>${esc(a.avatar||'')} ${esc(a.name||a.id)}</td><td>${esc((a.allowedTools||[]).join('، ')||'—')}</td><td>${esc((a.requiresApprovalFor||[]).join('، ')||'—')}</td><td>${esc(ext.join('، ')||'لا يوجد')}</td></tr>`;}).join('')+
+    '</tbody></table></div><small style="color:var(--muted)">أي إجراء حساس (دفع، نشر، تعيين، عقد…) لا يُنفَّذ قبل موافقتك في «الموافقات».</small>';
+}
 function renderTodayHome(fromCloud){
   const el=document.getElementById('todayHome'); if(!el)return;
   if(!fromCloud)todayLoadCloud();

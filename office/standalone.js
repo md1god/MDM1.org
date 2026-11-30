@@ -7,7 +7,7 @@
    published synchronously so app.js never boots before the runtime exists. */
 (function () {
   'use strict';
-  var VERSION = '20261130pwa104';
+  var VERSION = '20261130pwa105';
   var PARTS = [
     './decision-policy.js',
     './conversation-intelligence.js',
