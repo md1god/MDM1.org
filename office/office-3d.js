@@ -193,6 +193,8 @@
     var task=tasks.filter(function(x){return x.agentId===a.id;}).sort(function(x,y){return String(y.createdAt||'').localeCompare(String(x.createdAt||''));})[0];var d=document.createElement('p');d.textContent=task?'آخر مهمة: '+String(task.title||'')+' — '+String(task.status||''):'لا توجد مهام مسجلة لهذا الموظف.';p.appendChild(t);p.appendChild(role);p.appendChild(b);p.appendChild(d);
   }
   function select(id){selectedId=id;inspector();Object.keys(labels).forEach(function(k){labels[k].classList.toggle('selected',k===id);});}
-  if(!init())return;refresh();timer=setInterval(function(){refresh();checkVisibility();},1800);checkVisibility();
+  refresh();
   window.MDM1Office3D={status:function(){return {ready:ready&&!lost,webgl:!!gl,employees:agents.length,rooms:rooms.length,activeTasks:tasks.filter(function(t){return t.status==='queued'||t.status==='working';}).length};},refresh:refresh,select:select,reset:function(){yaw=-.72;pitch=.72;radius=25;},dispose:function(){stop();if(timer)clearInterval(timer);if(gl&&buffer)gl.deleteBuffer(buffer);ready=false;}};
+  if(!init())return;
+  timer=setInterval(function(){refresh();checkVisibility();},1800);checkVisibility();
 })();
