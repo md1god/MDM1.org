@@ -99,6 +99,18 @@ test('new department leads and specialists have explicit approval boundaries', (
 });
 
 
+test('offline company-data fallback still populates every office room', () => {
+  const core = fs.readFileSync('office/standalone-core.part.js', 'utf8');
+  const start = core.indexOf('function fallbackAgents()');
+  const end = core.indexOf('/* ── company state', start);
+  assert.ok(start >= 0 && end > start, 'fallback roster exists');
+  const fallback = core.slice(start, end);
+  for (const id of ['general-manager', 'content-creator', 'sales-customer-success', 'legal-advisor']) {
+    assert.ok(fallback.includes("id: '" + id + "'"), 'fallback roster missing ' + id);
+  }
+  assert.ok(fallback.includes("zone: 'sales-support'") && fallback.includes("zone: 'legal'"));
+});
+
 test('scheduled morning brief is owned by the GM and grounded in department evidence', () => {
   const domain = fs.readFileSync('office/standalone-domain.part.js', 'utf8');
   const start = domain.indexOf('function runDailyBrief()');
