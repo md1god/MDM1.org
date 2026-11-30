@@ -607,3 +607,18 @@ test('official connector documentation distinguishes applied migrations from Edg
   assert.match(docs, /green workflow with the deploy step skipped is \*\*not\*\* evidence/);
   assert.match(docs, /stable `OFFICE_CONNECTOR_ENCRYPTION_KEY`/);
 });
+
+test('cloud monitor distinguishes cron schedules from push and manual workflow runs', () => {
+  const uiRuntime = fs.readFileSync('office/standalone-ui.part.js', 'utf8');
+  const start = uiRuntime.indexOf('function cloudMonitor()');
+  const end = uiRuntime.indexOf('function boot()', start);
+  assert.ok(start >= 0 && end > start, 'cloud monitor function exists');
+  const monitor = uiRuntime.slice(start, end);
+  assert.match(monitor, /office-ai-task-worker-scheduled\.yml\/runs\?per_page=100/);
+  assert.match(monitor, /run\.event === 'schedule'/);
+  assert.match(monitor, /lastScheduledRun/);
+  assert.match(monitor, /scheduleRunsScanned/);
+  const app = fs.readFileSync('office/app.js', 'utf8');
+  assert.match(app, /آخر تشغيل مجدول تلقائيًا/);
+  assert.match(app, /لم يظهر حدث schedule ضمن آخر/);
+});
