@@ -143,7 +143,11 @@
     sel.addEventListener("change", function () {
       if (forcing) return;
       var v = sel.value;
-      if (own[v]) { if (translating()) { cookie(""); location.reload(); } return; }   // page script renders its own copy
+      if (own[v]) {
+        // Static translated copies are navigated by the page's inline language handler.
+        // Reloading here cancels that navigation and traps visitors on the old language.
+        return;
+      }
       set(v); cookie(v); location.reload();
     });
     var urlSel = Object.keys(own).some(function (k) { return /[\/.]/.test(k); });   // select whose values are page URLs (static translated copies)
