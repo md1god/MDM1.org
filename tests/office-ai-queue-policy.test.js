@@ -565,3 +565,13 @@ test('Supabase office migrations are applied and verified by the default migrati
   assert.match(workflow, /supabase\/migrations\/\*\*/);
   assert.match(workflow, /scripts\/apply_supabase_migrations\.py/);
 });
+
+test('office-relay deployment pins its own project and preserves function-level authentication', () => {
+  const config = fs.readFileSync('supabase/config.toml', 'utf8');
+  const workflow = fs.readFileSync('.github/workflows/deploy-office-relay.yml', 'utf8');
+  assert.match(config, /\[functions\.office-relay\][\s\S]*verify_jwt = false/);
+  assert.match(workflow, /SUPABASE_ACCESS_TOKEN/);
+  assert.match(workflow, /supabase functions deploy office-relay --project-ref/);
+  assert.doesNotMatch(workflow, /supabase functions deploy --prune/);
+  assert.match(workflow, /SUPABASE_PUBLISHABLE_KEY/);
+});
