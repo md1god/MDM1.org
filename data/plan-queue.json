@@ -224,6 +224,49 @@
    "date": "2026-11-29",
    "title": "SetVault — خطة مشروع كاملة",
    "slug": "setvault-workout-logger"
+  },
+  "487": {
+   "status": "skipped",
+   "detail": "The plan requires user accounts, server-side/cloud GPU computation, payments, and public link sharing, none of which can run in a client-only page.",
+   "date": "2026-11-30",
+   "title": "وميض — خطة مشروع كاملة"
+  },
+  "686": {
+   "status": "skipped",
+   "detail": "The core requires payments/subscriptions, user accounts, cloud sync/server, a mobile site-blocker (native OS APIs), and ADHD coaching (medical-adjacent); none can run as a single client-side page with",
+   "date": "2026-11-30",
+   "title": "DeepPulse — خطة مشروع كاملة"
+  },
+  "694": {
+   "status": "skipped",
+   "detail": "يحتاج المشروع إلى حسابات مستخدمين، ودفعات اشتراك، وخادم للمزامنة وتخزين الوصفات، ما لا يمكن تنفيذه كصفحة جهة عميل واحدة بدون شبكة.",
+   "date": "2026-11-30",
+   "title": "شهية — خطة مشروع كاملة"
+  },
+  "788": {
+   "status": "skipped",
+   "detail": "The plan's core requires server sync, user accounts, subscriptions/payments, medical symptom tracking, and personal data about others (family/nurse-managed files), which cannot run as a single client-",
+   "date": "2026-11-30",
+   "title": "مِدَار — خطة مشروع كاملة"
+  },
+  "104": {
+   "status": "skipped",
+   "detail": "The plan's core requires a server (self-hosted deployment), user accounts (email/password login), and sharing projects/task data between users on the same server, so it cannot run as a client-side pag",
+   "date": "2026-11-30",
+   "title": "«وَتَد — خطة مشروع كاملة"
+  },
+  "526": {
+   "status": "skipped",
+   "detail": "The core requires server-side handwriting OCR and voice AI, student/parent accounts with usage limits, payments, and personal data of minors; it cannot run as a client-side page with no network calls,",
+   "date": "2026-11-30",
+   "title": "رَقيم — خطة مشروع كاملة"
+  },
+  "830": {
+   "status": "built",
+   "detail": "",
+   "date": "2026-11-30",
+   "title": "سِجل — خطة مشروع كاملة",
+   "slug": "sijil-chat-archive"
   }
  },
  "failed": {
@@ -247,12 +290,13 @@
   "319": 3,
   "396": 3,
   "398": 3,
-  "820": 2,
-  "405": 1,
+  "820": 3,
+  "405": 2,
   "487": 1,
   "686": 1,
   "694": 1,
-  "788": 1
+  "788": 1,
+  "103": 1
  },
  "demand": {
   "99": 40,
@@ -969,6 +1013,15 @@
   "832": 24,
   "833": 16,
   "834": 28,
-  "835": 68
+  "835": 68,
+  "837": 42,
+  "838": 52,
+  "839": 68,
+  "840": 48,
+  "841": 46,
+  "842": 55,
+  "843": 32,
+  "844": 50,
+  "845": 48
  }
 }
