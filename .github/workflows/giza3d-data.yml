@@ -25,7 +25,7 @@ jobs:
           python3 -m venv /tmp/venv
           /tmp/venv/bin/pip install --quiet pillow numpy shapely overturemaps
       - name: Restore Overpass tile cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: /tmp/overpass-cache
           key: overpass-giza-${{ github.run_id }}
@@ -58,7 +58,7 @@ jobs:
           find giza3d/data -type f | wc -l
       - name: Save Overpass tile cache
         if: always()
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: /tmp/overpass-cache
           key: overpass-giza-${{ github.run_id }}
