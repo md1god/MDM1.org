@@ -166,7 +166,7 @@ function generatePageHTML(pageNumber, title, description, quote, customBody = ''
   // السيو: صفحات Scout (لها نص كامل) تُفهرس بوصف وcanonical وJSON-LD؛ الصفحات الرقيقة (حكمة اليوم فقط) noindex
   const seoHtml = seoHead({
     title, description, urlPath: `/pages/${pageNumber}.html`,
-    isoDate: new Date().toISOString(), noindex: !customBody
+    isoDate: new Date().toISOString(), noindex: true
   }).trimStart();
   const template = `<!DOCTYPE html>
 <html lang="ar" dir="rtl">
