@@ -1,6 +1,12 @@
 name: Weekly Supabase Security Verification
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/**'
+      - 'scripts/apply_supabase_migrations.py'
+      - '.github/workflows/supabase-security-weekly.yml'
   schedule:
     # Monday 07:00 UTC / 09:00 Africa/Cairo during standard time.
     - cron: '0 7 * * 1'
