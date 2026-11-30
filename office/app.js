@@ -816,7 +816,8 @@ function renderAssistantChat(){
   if((s.blocked||[]).length){
     html+=`<div class="msg assistant blocked-card"><div class="msg-meta">🚫 منعها النظام برمجياً — لم تصل للموافقة ولا للتنفيذ</div><ul>${s.blocked.map(b=>`<li><strong>${esc(b.agentName||b.agentId)}</strong> — ${esc(b.task||'')}<br><small style="color:var(--red)">${esc(b.reason||b.code||'')}</small></li>`).join('')}</ul><small style="color:var(--muted)">لتجاوز المنع عدّل الطلب أو صلاحيات الموظف صراحةً؛ لا يمكن لنص النموذج تجاوز هذه القاعدة.</small></div>`;
   }
-  if(s.status==='queued')html+=`<div class="msg assistant"><div class="msg-meta">⏳ تم إدراج المهام — التنفيذ لم يكتمل بعد</div>${esc(s.result||'أُرسلت المهام للطابور. ستظهر النتائج عند حفظها ومراجعتها.')}</div>`;\n  if(s.status==='done')html+=`<div class="msg assistant"><div class="msg-meta">✅ النتيجة</div>${esc(s.result||'اكتمل التنفيذ وتم حفظ النتيجة.')}</div>`;
+  if(s.status==='queued')html+=`<div class="msg assistant"><div class="msg-meta">⏳ تم إدراج المهام — التنفيذ لم يكتمل بعد</div>${esc(s.result||'أُرسلت المهام للطابور. ستظهر النتائج عند حفظها ومراجعتها.')}</div>`;
+  if(s.status==='done')html+=`<div class="msg assistant"><div class="msg-meta">✅ النتيجة</div>${esc(s.result||'اكتمل التنفيذ وتم حفظ النتيجة.')}</div>`;
   if(s.status==='cancelled')html+=`<div class="msg assistant"><div class="msg-meta">تم الإلغاء</div>ألغيت الجلسة. اكتب طلباً جديداً متى شئت.</div>`;
   box.innerHTML=html; box.scrollTop=box.scrollHeight;
   if(send)send.textContent=s.status==='awaiting_confirmation'?'أضف تعديلاً':'افهم الطلب';
