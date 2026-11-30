@@ -47,12 +47,13 @@ jobs:
         with:
           version: latest
 
-      - name: Deploy the Office Relay
+      - name: Configure the owner allowlist and deploy the Office Relay
         if: steps.auth.outputs.ready == 'true'
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF || secrets.SUPABASE_PROJECT_REF }}
           OFFICE_RELAY_URL: ${{ vars.OFFICE_RELAY_URL || secrets.OFFICE_RELAY_URL || 'https://fksjltytevcmpjxzamhp.supabase.co/functions/v1/office-relay' }}
+          OFFICE_AI_OWNER_USER_ID: ${{ secrets.OFFICE_AI_OWNER_USER_ID }}
         shell: bash
         run: |
           set -euo pipefail
@@ -73,8 +74,20 @@ jobs:
             echo "::error::SUPABASE_PROJECT_REF is missing or invalid."
             exit 1
           fi
+          if ! [[ "${OFFICE_AI_OWNER_USER_ID:-}" =~ ^[0-9a-fA-F-]{36}$ ]]; then
+            echo "::error::OFFICE_AI_OWNER_USER_ID is missing or invalid; refusing to deploy an owner-locked connector without its allowlist."
+            exit 1
+          fi
+          # Keep the Edge Function owner allowlist aligned with the exact
+          # Google-authenticated owner already authorized for the AI worker.
+          secret_file="$(mktemp)"
+          trap 'rm -f "$secret_file"' EXIT
+          printf 'OFFICE_CONNECTOR_OWNER_USER_ID=%s\n' "$OFFICE_AI_OWNER_USER_ID" > "$secret_file"
+          supabase secrets set --project-ref "$project_ref" --env-file "$secret_file" --yes
+          echo "Office connector owner allowlist synchronized without exposing its value."
+
           echo "Deploying only the office-relay Edge Function."
-          supabase functions deploy office-relay --project-ref "$project_ref" --yes
+          supabase functions deploy office-relay --project-ref "$project_ref" --no-verify-jwt --yes
           echo "office-relay deployment command completed." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Smoke-test Relay public-key gate
