@@ -25,6 +25,9 @@ BOOT = """<script id="mdm1-default-english">
     try { localStorage.setItem(KEY, 'en'); } catch(e){}
     var path = location.pathname;
     if (path === '/en/' || path.indexOf('/en/') === 0) return;
+    var LANGS = __LANGS__;
+    var first = path.split('/').filter(Boolean)[0] || '';
+    if (LANGS.indexOf(first) >= 0) return;
     if (document.getElementById('i18n-data')) return;
     var target = __EN_MAP__[path];
     if (target) { location.replace(target); return; }
@@ -73,6 +76,14 @@ def build_map(root: Path) -> dict:
     return mapping
 
 
+def language_codes() -> list[str]:
+    site = Path(__file__).resolve().parent.parent / 'i18n' / 'site.json'
+    try:
+        return sorted(json.loads(site.read_text(encoding='utf-8'))['langs'].keys())
+    except Exception:
+        return ['en', 'es', 'pt', 'id', 'tr', 'fr', 'de', 'hi', 'ru', 'he', 'nl', 'it', 'pl', 'uk', 'ro', 'el', 'cs', 'sv', 'hu', 'bg', 'sr', 'hr', 'da', 'fi', 'no', 'sk', 'ca', 'lt', 'fa', 'ur', 'bn', 'ta', 'te', 'mr', 'gu', 'pa', 'ne', 'zh', 'zh-tw', 'ja', 'ko', 'vi', 'th', 'ms', 'fil', 'sw', 'am', 'ha', 'af', 'az']
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--root', default='_site')
@@ -82,7 +93,10 @@ def main() -> None:
     if not root.is_dir():
         raise SystemExit('root not found: ' + str(root))
     mapping = build_map(root)
-    boot = BOOT.replace('__EN_MAP__', json.dumps(mapping, ensure_ascii=False, separators=(',', ':')))
+    langs = language_codes()
+    boot = (BOOT
+            .replace('__EN_MAP__', json.dumps(mapping, ensure_ascii=False, separators=(',', ':')))
+            .replace('__LANGS__', json.dumps(langs, ensure_ascii=False, separators=(',', ':'))))
     tagged = changed = 0
     for p in sorted(root.rglob('*.html')):
         rel = p.relative_to(root).as_posix()
