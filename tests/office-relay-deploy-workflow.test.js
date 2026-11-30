@@ -36,6 +36,9 @@ test('missing Supabase access token fails the deployment instead of producing a 
 test('connector secrets are synchronized without printing secret values', () => {
   for (const name of [
     'OFFICE_AI_OWNER_USER_ID',
+    'OFFICE_AI_WORKER_SECRET',
+    'OFFICE_QUEUE_SECRET',
+    'OFFICE_PUBLISHABLE_KEY',
     'OFFICE_CONNECTOR_ENCRYPTION_KEY',
     'META_APP_ID',
     'META_APP_SECRET',
@@ -55,4 +58,12 @@ test('connector secrets are synchronized without printing secret values', () => 
     workflow,
     /echo[^\n]*\$(?:SUPABASE_DB_URL|META_APP_SECRET|TELEGRAM_BOT_TOKEN|OFFICE_CONNECTOR_ENCRYPTION_KEY)/
   );
+});
+
+test('Relay deployment synchronizes both protected queue secrets and fails closed when either is missing', () => {
+  assert.match(workflow, /OFFICE_AI_WORKER_SECRET: \${{ secrets\.OFFICE_AI_WORKER_SECRET }}/);
+  assert.match(workflow, /OFFICE_QUEUE_SECRET: \${{ secrets\.OFFICE_QUEUE_SECRET }}/);
+  assert.match(workflow, /OFFICE_AI_WORKER_SECRET and OFFICE_QUEUE_SECRET are required/);
+  assert.match(workflow, /for name in OFFICE_AI_OWNER_USER_ID OFFICE_AI_WORKER_SECRET OFFICE_QUEUE_SECRET OFFICE_PUBLISHABLE_KEY/);
+  assert.match(workflow, /OFFICE_PUBLISHABLE_KEY: \${{ vars\.OFFICE_PUBLISHABLE_KEY/);
 });
