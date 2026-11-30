@@ -21,7 +21,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from html.parser import HTMLParser
-import xml.etree.ElementTree as ET
+import html
 from pathlib import Path
 from typing import Any
 
@@ -274,9 +274,14 @@ def _read_sitemap_locations(url: str) -> list[str]:
         raw = response.read(MAX_SOURCE_BYTES + 1)
         if len(raw) > MAX_SOURCE_BYTES:
             raise ValueError("Sitemap exceeded the retrieval limit.")
-    root = ET.fromstring(raw)
-    return [str(node.text or "").strip() for node in root.iter()
-            if node.tag.rsplit("}", 1)[-1].lower() == "loc" and str(node.text or "").strip()]
+    return _parse_sitemap_locations(raw)
+
+
+def _parse_sitemap_locations(raw: bytes) -> list[str]:
+    """Extract loc text without invoking an XML parser on untrusted remote input."""
+    decoded = raw.decode("utf-8", "replace")
+    values = re.findall(r"<loc\\b[^>]*>\\s*(.*?)\\s*</loc\\s*>", decoded, flags=re.I | re.S)
+    return [html.unescape(value).strip() for value in values if html.unescape(value).strip()]
 
 
 def _sitemap_page_urls(seed_url: str, limit: int = MAX_SOURCE_URLS) -> list[str]:
