@@ -280,7 +280,7 @@ def _read_sitemap_locations(url: str) -> list[str]:
 def _parse_sitemap_locations(raw: bytes) -> list[str]:
     """Extract loc text without invoking an XML parser on untrusted remote input."""
     decoded = raw.decode("utf-8", "replace")
-    values = re.findall(r"<loc\\b[^>]*>\\s*(.*?)\\s*</loc\\s*>", decoded, flags=re.I | re.S)
+    values = re.findall(r"<loc\b[^>]*>\s*(.*?)\s*</loc\s*>", decoded, flags=re.I | re.S)
     return [html.unescape(value).strip() for value in values if html.unescape(value).strip()]
 
 
