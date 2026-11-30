@@ -139,9 +139,11 @@ async function renderCloudMonitor(){
     const c=m.counts||{};
     const eventLabel=run.event==='schedule'?'تشغيل تلقائي':(run.event==='workflow_dispatch'?'تشغيل يدوي':(run.event||'—'));
     const runLabel=run.status==='completed'?(run.conclusion==='success'?'✅ ناجح':(run.conclusion==='failure'?'❌ فاشل':'⚠️ '+esc(run.conclusion||'غير معروف'))):(run.status==='in_progress'?'⏳ قيد التشغيل':'—');
-    const scheduledLabel=scheduled
-      ? (scheduled.status==='completed'?(scheduled.conclusion==='success'?'✅ ناجح':(scheduled.conclusion==='failure'?'❌ فاشل':'⚠️ '+esc(scheduled.conclusion||'غير معروف'))):(scheduled.status==='in_progress'?'⏳ قيد التنفيذ':esc(scheduled.status||'—')))
-      : 'لم يظهر حدث schedule ضمن آخر '+esc(m.scheduleRunsScanned||0)+' تشغيل';
+    const scheduledLabel=(m.errors&&m.errors.runs)
+      ? 'تعذر قراءة سجل GitHub: '+esc(m.errors.runs)
+      : (scheduled
+        ? (scheduled.status==='completed'?(scheduled.conclusion==='success'?'✅ ناجح':(scheduled.conclusion==='failure'?'❌ فاشل':'⚠️ '+esc(scheduled.conclusion||'غير معروف'))):(scheduled.status==='in_progress'?'⏳ قيد التنفيذ':esc(scheduled.status||'—')))
+        : 'لم يظهر حدث schedule ضمن آخر '+esc(m.scheduleRunsScanned||0)+' تشغيل');
     const scheduledAt=scheduled&&scheduled.createdAt?new Date(scheduled.createdAt).toLocaleString('ar'):'';
     const why=run.failureReason?`<div style="margin-top:8px;color:#ff9b9b;font-size:12px">سبب الفشل: ${esc(run.failureReason)}</div>`:'';
     summary.innerHTML=`<div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))">
