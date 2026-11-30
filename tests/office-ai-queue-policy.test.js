@@ -77,10 +77,10 @@ test('assistant preserves the CEO request in every queued worker task and never 
   const start = assistant.indexOf('function executeAssistant(');
   const end = assistant.indexOf('/* ── snapshots', start);
   const fn = assistant.slice(start, end);
-  assert.match(fn, /طلب المدير الأصلي \\(السياق الكامل\\)/);
-  assert.match(fn, /String\\(s\\.original \\|\\| ''\\)\\.slice\\(0, 5000\\)/);
-  assert.match(fn, /s\\.status = 'queued'/);
-  assert.match(fn, /ledger\\.executed = false/);
+  assert.match(fn, /طلب المدير الأصلي \(السياق الكامل\)/);
+  assert.match(fn, /String\(s\.original \|\| ''\)\.slice\(0, 5000\)/);
+  assert.match(fn, /s\.status = 'queued'/);
+  assert.match(fn, /ledger\.executed = false/);
   assert.match(fn, /ليس دليلاً على اكتمال العمل/);
   assert.match(appSource, /تم إدراج المهام — التنفيذ لم يكتمل بعد/);
 });
