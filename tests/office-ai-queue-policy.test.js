@@ -664,3 +664,19 @@ test('cloud queue diagnostics are exposed without exposing provider credentials'
   assert.match(ui, /route: classifyTaskRoute/);
   assert.doesNotMatch(ui, /OPENCODE_API_KEY|GROQ_API_KEY|OPENROUTER_API_KEY/);
 });
+
+test('informational identity questions are answered directly, not treated as incomplete tasks', () => {
+  assert.match(assistant, /function directAssistantAnswer\(raw\)/);
+  assert.match(assistant, /سؤال معلوماتي واضح؛ تمت الإجابة مباشرة/);
+  assert.match(assistant, /status: 'answered'/);
+  assert.match(assistant, /لا توجد مهمة تنفيذية/);
+  assert.match(assistant, /لا أملك فهماً حياً مؤكداً في هذه المحاولة/);
+  assert.match(appSource, /if\(s\.answer\)/);
+  assert.match(appSource, /💬 إجابة مباشرة/);
+  assert.doesNotMatch(assistant.slice(assistant.indexOf('function fallbackUnderstanding'), assistant.indexOf('function understandRequest')), /benchmark مجاني/);
+});
+test('identity question classification does not create an unresolved ledger item', () => {
+  assert.match(assistant, /var informational = \/\(\?:من/);
+  assert.match(assistant, /informational \? 'سؤال معلوماتي/);
+  assert.match(assistant, /directLedger\.unresolved = \[\]/);
+});
