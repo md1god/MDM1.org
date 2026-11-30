@@ -602,7 +602,7 @@
       var headers = {
         'content-type': 'application/json',
         apikey: String((CFG.auth && CFG.auth.publishableKey) || (CFG.messaging && CFG.messaging.anonKey) || ''),
-        authorization: 'Bearer ' + token
+        'x-office-jwt': 'Bearer ' + token
       };
       // No owner/shared secret is ever sent by users; the Google JWT is the only
       // credential for protected actions on this device.

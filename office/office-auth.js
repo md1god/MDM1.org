@@ -134,7 +134,7 @@
         apikey: String(AUTH.publishableKey || (CFG.messaging && CFG.messaging.anonKey) || ''),
         'content-type': 'application/json'
       };
-      if (token) headers.Authorization = 'Bearer ' + token;
+      if (token) headers['x-office-jwt'] = 'Bearer ' + token;
       if (opts.queueSecret) headers['x-office-queue-secret'] = String(opts.queueSecret);
       return nativeFetch(url, {
         method: 'POST',
