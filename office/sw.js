@@ -3,12 +3,12 @@
    are never cached and are always fetched from the network. */
 (function () {
   'use strict';
-  var VERSION = '20261130pwa98';
+  var VERSION = '20261130pwa99';
   var CACHE = 'mdm1-office-pwa-' + VERSION;
   /* Versioned URLs match index.html, so a deploy can never serve a cached old
      fragment next to a fresh index (and vice versa). */
   var CORE = [
-    './?v=' + VERSION, './index.html?v=' + VERSION, './styles.css?v=' + VERSION, './app.js?v=' + VERSION, './office-3d.js?v=20261130-3d1', './office-config.js?v=' + VERSION,
+    './?v=' + VERSION, './index.html?v=' + VERSION, './styles.css?v=' + VERSION, './app.js?v=' + VERSION, './office-3d.js?v=' + VERSION, './office-config.js?v=' + VERSION,
     './office-auth.js?v=' + VERSION, './standalone.js?v=' + VERSION, './decision-policy.js?v=' + VERSION, './conversation-intelligence.js?v=' + VERSION, './autopilot-engine.js?v=' + VERSION, './vault-gate.js?v=' + VERSION, './standalone-core.part.js?v=' + VERSION,
     './standalone-model.part.js?v=' + VERSION, './standalone-domain.part.js?v=' + VERSION,
     './standalone-api.part.js?v=' + VERSION, './standalone-autopilot.part.js?v=' + VERSION, './standalone-promo.part.js?v=' + VERSION, './standalone-shift.part.js?v=' + VERSION,
