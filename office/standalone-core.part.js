@@ -638,7 +638,20 @@
       /* Never overwrite local work silently: keep a one-click rollback copy. */
       var backup = backupLocalState(reason || 'cloud');
       var currentVault = state.secretVault;
+      /* A queued cloud task can be created moments before the remote snapshot
+         arrives. Never let an older snapshot silently delete it: the durable
+         queue is the source of truth for its result and the 60s queue processor
+         will import that result into the local task. Keep terminal cloud tasks
+         too so the manager's reviewable result survives a conflict. */
+      var localCloudTasks = (state.tasks || []).filter(function (t) {
+        return t && (t.cloudQueueId || t.executionMode === 'cloud') &&
+          ['queued', 'working', 'needs_review', 'failed'].indexOf(t.status) !== -1;
+      });
       state = mergeState(plain);
+      state.tasks = Array.isArray(state.tasks) ? state.tasks.slice() : [];
+      localCloudTasks.forEach(function (t) {
+        if (!state.tasks.some(function (x) { return x && x.id === t.id; })) state.tasks.push(t);
+      });
       state.secretVault = currentVault; // remote sync never overwrites local keys
       settings.syncVersion = num(j.version, 0);
       saveSettings(); saveNow();
