@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-29T09:57:52+00:00",
+ "updated": "2026-11-30T20:29:31+00:00",
  "items": [
   {
    "id": "20261129",
@@ -62,6 +62,77 @@
      "title": "إضافة نص بديل للصور غير المزوّدة بـ alt في الصفحات الـ5",
      "why": "الصور بلا بديل تُهمّش في نتائج صور google وتحرم مستخدمي قارئات الشاشة من السياق",
      "how": "إضافة alt يصف وظيفة الصورة بدقة، و ternaries فارغة للصور الزخرفية فقط."
+    }
+   ]
+  },
+  {
+   "id": "20261130",
+   "at": "2026-11-30T20:29:31+00:00",
+   "pages_checked": 372,
+   "pages_with_issues": 32,
+   "findings": [
+    {
+     "kind": "failed-workflows-24h",
+     "count": 4,
+     "examples": [
+      "Deploy Office Supabase Relay",
+      "GitHub Repository Monitor",
+      "MDM1 Office — AI task worker"
+     ]
+    },
+    {
+     "kind": "title-too-long",
+     "count": 16,
+     "examples": [
+      "https://mdm1.org/apps/browser-clip-studio.html",
+      "https://mdm1.org/apps/offline-invoice-crm.html",
+      "https://mdm1.org/apps/smart-shopping-list.html"
+     ]
+    },
+    {
+     "kind": "h1-count",
+     "count": 14,
+     "examples": [
+      "https://mdm1.org/apps/offline-invoice-crm.html",
+      "https://mdm1.org/apps/private-newsletter-vault.html",
+      "https://mdm1.org/apps/canvas-sign-local.html"
+     ]
+    },
+    {
+     "kind": "img-without-alt",
+     "count": 5,
+     "examples": [
+      "https://mdm1.org/apps/aqar-site-builder.html",
+      "https://mdm1.org/apps/miqass-local-clipper.html",
+      "https://mdm1.org/apps/landing-page-taste-check.html"
+     ]
+    }
+   ],
+   "plan": [
+    {
+     "title": "إصلاح سير العمل الفاشل (4 workflows)",
+     "why": "فشل النشر والمهام يوقف تحديث المحتوى ويؤثر على توفر الموقع وثقة الزوار ومحركات البحث",
+     "how": "افتح سجلات التشغيل لكل workflow من الأمثلة، أصلح سبب الفشل (مفتاح/صلاحية/خطوة نشر)، ثم أعد التشغيل وتحقق من اللون الأخضر"
+    },
+    {
+     "title": "تقصير عناوين الصفحات الطويلة (16 صفحة)",
+     "why": "العناوين الطويلة تُقتطع في نتائج البحث فتنخفض نسبة النقر وتضعف وضوح الصفحة للزائر",
+     "how": "اجعل كل title بين 50 و60 حرفاً مع الكلمة المفتاحية في البداية عبر تعديل وسم <title> في الصفحات المذكورة"
+    },
+    {
+     "title": "تصحيح عدد عناوين H1 (14 صفحة)",
+     "why": "تعدد أو غياب H1 يُشوّش البنية الدلالية ويُضعف فهم محركات البحث لموضوع الصفحة",
+     "how": "اجعله H1 واحداً فقط لكل صفحة وحوّل البقية إلى H2/H3 بما يحافظ على التسلسل الهرمي"
+    },
+    {
+     "title": "إضافة نص بديل للصور (5 صفحات)",
+     "why": "alt يضمن وصول ذوي الإعاقة ويُفهرس محتوى الصور ويحسّن ظهورها في البحث",
+     "how": "أضف سمة alt وصفية موجزة لكل <img> في الصفحات المذكورة دون حشو كلمات مفتاحية"
+    },
+    {
+     "title": "إعادة الفحص والتحقق بعد الإصلاح",
+     "why": "يضمن عدم تكرار المشكلات ويؤكد أثر التعديلات على 372 صفحة قبل الإغلاق",
+     "how": "أعد تشغيل أداة الفحص وتحقق من صفر حالات في كل نوع ثم راقب النتائج أسبوعياً"
     }
    ]
   }
