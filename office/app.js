@@ -746,7 +746,7 @@ function buildMobileMore(){
     const icon=b.querySelector('.nav-icon')?.textContent||'•';
     const label=[...b.querySelectorAll('span')].find(s=>!s.classList.contains('nav-icon')&&!s.classList.contains('count-badge'))?.textContent||b.dataset.tab;
     return `<button type="button" data-mbn-tab="${escAttr(b.dataset.tab)}"><span style="font-size:16px">${esc(icon)}</span><span>${esc(label)}</span></button>`;
-  }).join('')+`<button type="button" data-core-settings="1"><span style="font-size:16px">⚙️</span><span>الإعدادات</span></button>`;
+  }).join('')+`<button type="button" id="coreGearBtn" class="core-gear" data-core-settings="1" aria-label="الإعدادات"><span style="font-size:16px">⚙️</span><span>الإعدادات</span></button>`;
 }
 function switchChatMode(m){
   document.querySelectorAll('.mode-btn').forEach(b=>b.classList.toggle('active',b.dataset.chatmode===m));
