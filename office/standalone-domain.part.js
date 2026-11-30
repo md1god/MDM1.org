@@ -1072,7 +1072,7 @@
     }
 
     var text = [u.goal, u.scope, u.deliverables, (u.keywords || []).join(' ')].join(' ').toLowerCase();
-    add('executive-assistant', 'تنسيق عام ومتابعة التنفيذ', 'low', 'إعداد جدول متابعة وتلخيص الحالة للمدير.');
+    add('general-manager', 'الإدارة التشغيلية وتنسيق تنفيذ طلب المدير', 'low', 'إعداد خطة متابعة، توزيع المسؤوليات، وجمع نتائج الأقسام للمدير التنفيذي.');
     if (/قانون|عقد|امتثال|خصوصيه|ضرائب/.test(text)) {
       add('legal-advisor', 'مراجعة العقود والامتثال', riskFlag ? 'high' : 'medium', 'مراجعة البنود القانونية وسياسة الخصوصية.');
       add('legal-accountant', 'الأثر الضريبي والمحاسبي', 'medium', 'مراجعة الضرائب والفواتير وتصنيف الإيرادات.');
@@ -1097,7 +1097,7 @@
 
     /* Keep the working team small and explainable. QA trios review approvals
        rather than appearing as extra "working" employees on every request. */
-    var priority = ['executive-assistant'];
+    var priority = ['general-manager'];
     if (/تقني|تطبيق|موقع|منصه|منصة|api|ساندبوكس|كود|saas/.test(text)) priority.push('auditors-experts-devs');
     if (/بحث|سوق|منافس|فرص/.test(text) || researchLine) priority.push('web-research-team');
     if (/مالي|محاسب|فاتوره|تكلفه|ربح|ميزانيه/.test(text)) priority.push('accountant');
@@ -1278,7 +1278,7 @@
     });
     var teamNames = (s.plan || []).map(function (p) { return p.agentName + ' (' + p.taskTitle + ')'; }).join('؛ ');
     state.teamChat.push({
-      id: uuid(), senderId: 'executive-assistant', senderName: 'السكرتيرة التنفيذية (المساعد الذكي 🧠)', senderAvatar: '🧠',
+      id: uuid(), senderId: 'general-manager', senderName: 'المدير العام (المساعد الذكي 🧠)', senderAvatar: '🧭',
       role: 'assistant',
       text: 'تم اعتماد الخطة بعد تأكيد الفهم. أُدرجت ' + queuedCount + ' مهمة في قائمة التنفيذ، وأُحيلت ' + approvalCount + ' مهمة عالية الخطورة إلى الموافقة قبل إنشاء المهام.' + (blockedCount ? '\n🚫 منع النظام برمجياً ' + blockedCount + ' مهمة تخالف عقد النية أو صلاحيات الموظف.' : '') + '\nالفريق المقترح: ' + teamNames + (s.research.length ? '\nتم استخدام بحث حي في ' + s.research.length + ' مهمة.' : ''),
       timestamp: nowIso()
