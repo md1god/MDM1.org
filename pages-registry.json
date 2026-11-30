@@ -13319,5 +13319,12 @@
       "hi",
       "ru"
     ]
+  },
+  {
+    "number": "أداة",
+    "slug": "../tools/email-header-analyzer",
+    "title": "EHA",
+    "date": "2026-11-30T07:00:00.000Z",
+    "kind": "tool"
   }
 ]

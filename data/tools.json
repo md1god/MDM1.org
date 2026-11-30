@@ -477,6 +477,15 @@
    "date": "2026-11-30",
    "source": null,
    "source_url": null
+  },
+  {
+   "slug": "email-header-analyzer",
+   "title": "محلل ترويسات البريد: مسار المرور وSPF وDKIM وDMARC",
+   "h1": "EHA",
+   "description": "افحص ترويسات البريد محلياً: مسار المرور، نتائج SPF وDKIM وDMARC، التأخيرات، تعارض النطاقات، ومؤشرات الانتحال في ملخص واضح.",
+   "date": "2026-11-30",
+   "source": null,
+   "source_url": null
   }
  ],
  "seen": [
