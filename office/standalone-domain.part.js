@@ -650,17 +650,32 @@
       if (x && queries.indexOf(x) === -1) queries.push(x);
     });
     if (!queries.length) queries = [q];
-    var i = 0;
+    /* Business research must use actual search results, not Wikipedia article
+       matches. The autopilot's DDG HTML/Jina reader is the shared live adapter. */
+    var sharedSearch = window.MDM1OfficeSearch && window.MDM1OfficeSearch.search;
+    var searcher = typeof sharedSearch === 'function' ? sharedSearch : ddgSearch;
+    var collected = [], seen = {}, i = 0, engine = 'DuckDuckGo';
     function next() {
-      if (i >= queries.length) return Promise.resolve({ engine: 'knowledge', results: [], suggestions: localSolutions(q) });
-      var query = queries[i++];
-      var latin = /^[a-z0-9\s-]+$/i.test(query);
-      return wikiSearch(latin ? 'en' : 'ar', query).then(function (r) {
-        return r.results.length ? r : wikiSearch(latin ? 'ar' : 'en', englishSearchQuery(query) || query);
-      }).then(function (r) {
-        return r.results.length ? r : ddgSearch(query);
-      }).then(function (r) {
-        return r.results.length ? r : next();
+      if (i >= Math.min(queries.length, 2)) {
+        return Promise.resolve(collected.length
+          ? { engine: engine, results: collected.slice(0, 5) }
+          : { engine: 'knowledge', results: [], suggestions: localSolutions(q) });
+      }
+      var searchQuery = queries[i++];
+      return Promise.resolve(searcher(searchQuery)).then(function (result) {
+        var rows = result && Array.isArray(result.results) ? result.results : [];
+        if (result && result.engine) engine = String(result.engine);
+        rows.forEach(function (row) {
+          var url = String(row.url || '');
+          if (!/^https?:\/\//i.test(url) || seen[url]) return;
+          seen[url] = true;
+          collected.push({
+            title: String(row.title || '').slice(0, 140),
+            url: url,
+            snippet: String(row.snippet || '').slice(0, 260)
+          });
+        });
+        return next();
       }).catch(function () { return next(); });
     }
     return next();
