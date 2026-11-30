@@ -400,6 +400,15 @@ button.today-card:hover{transform:translateY(-2px);border-color:rgba(198,168,76,
 .sh-step>div{flex:1}.sh-step small{display:block;color:#9aa3b2;font-size:11.5px;margin-top:2px}
 .sh-step.done{opacity:.6}.sh-step.next{border-color:#c9a84c;background:#17140a}
 
+html,body{overscroll-behavior-y:none}
+.content-area,.chat-messages,.assistant-chat-container{overscroll-behavior-y:contain}
+.assistant-history{border:1px solid var(--border);border-radius:12px;padding:10px;margin-bottom:12px;background:rgba(0,0,0,.18)}
+.assistant-history-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.assistant-history-list{display:flex;gap:7px;overflow-x:auto;padding-bottom:4px}
+.assistant-history-item{min-width:150px;max-width:220px;display:flex;flex-direction:column;gap:4px;text-align:start;padding:8px;border:1px solid var(--border);border-radius:9px;background:transparent;color:var(--text);font:inherit;cursor:pointer}
+.assistant-history-item.active{border-color:var(--gold,#c9a84c);background:rgba(201,168,76,.12)}
+.assistant-history-item span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.assistant-history-item small{color:var(--muted);font-size:10px}
 /* ── mobile bottom navigation (only ≤900px) ───────────────────────────── */
 .mobile-bottom-nav,.mobile-more-sheet{display:none}
 @media (max-width:900px){
