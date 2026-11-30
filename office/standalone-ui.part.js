@@ -936,7 +936,7 @@
       : Promise.resolve({ ok: false });
     statePromise = statePromise.catch(function (e) { return { ok: false, error: (e && e.message) || String(e) }; });
     var runsPromise = (window.fetch
-      ? window.fetch('https://api.github.com/repos/md1god/MD-automation/actions/workflows/office-ai-task-worker.yml/runs?per_page=5', { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } })
+      ? window.fetch('https://api.github.com/repos/md1god/MDM1.org/actions/workflows/office-ai-task-worker.yml/runs?per_page=5', { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } })
       : Promise.reject(new Error('fetch unavailable')))
       .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('GitHub HTTP ' + r.status)); })
       .then(function (j) { return { ok: true, runs: Array.isArray(j && j.workflow_runs) ? j.workflow_runs : [] }; })
