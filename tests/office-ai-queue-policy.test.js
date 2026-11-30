@@ -85,6 +85,21 @@ test('assistant preserves the CEO request in every queued worker task and never 
   assert.match(appSource, /تم إدراج المهام — التنفيذ لم يكتمل بعد/);
 });
 
+
+test('business research uses the live DuckDuckGo/Jina adapter before any encyclopedia fallback', () => {
+  const domain = fs.readFileSync('office/standalone-domain.part.js', 'utf8');
+  const autopilot = fs.readFileSync('office/standalone-autopilot.part.js', 'utf8');
+  const start = domain.indexOf('function webSearch(query)');
+  const end = domain.indexOf('/* ── request ledger', start);
+  assert.ok(start >= 0 && end > start, 'planner search adapter exists');
+  const search = domain.slice(start, end);
+  assert.match(search, /window\.MDM1OfficeSearch/);
+  assert.match(search, /var searcher = typeof sharedSearch === 'function' \? sharedSearch : ddgSearch/);
+  assert.doesNotMatch(search, /wikiSearch\(/);
+  assert.match(autopilot, /window\.MDM1OfficeSearch\.search = function/);
+  assert.match(autopilot, /apSearchResults\(query\)/);
+});
+
 test('the shipped company roster covers every virtual office department', () => {
   const data = JSON.parse(fs.readFileSync('office/data.json', 'utf8'));
   const app = fs.readFileSync('office/app.js', 'utf8');
