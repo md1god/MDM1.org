@@ -114,8 +114,7 @@
       var h = document.documentElement.className || "";
       if (/translated-(ltr|rtl)/.test(h)) return;
       var c = document.querySelector("select.goog-te-combo");
-      if (c) { kick(target); note("أداة الترجمة تحمّلت لكن لم تطبّق اللغة. جرّب إعادة فتح الصفحة."); }
-      else note("أداة الترجمة لم تبدأ (محجوبة أو بطيئة).");
+      if (c) kick(target);   // retry silently; no on-screen notice
     }, 12000);
   }
   function note(msg) {                           // small dismissible notice, never blocks the page
