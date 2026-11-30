@@ -297,5 +297,17 @@ class OfficeAiWorkerTests(unittest.TestCase):
         sitemap.assert_not_called()
 
 
+    def test_sitemap_loc_extraction_does_not_expand_external_entities(self):
+        payload = (
+            b'<!DOCTYPE urlset [<!ENTITY xxe SYSTEM "file:///etc/passwd">]>'
+            b'<urlset><url><loc>https://mdm1.org/apps/a.html</loc></url>'
+            b'<url><loc>&xxe;</loc></url></urlset>'
+        )
+        self.assertEqual(worker._parse_sitemap_locations(payload), [
+            "https://mdm1.org/apps/a.html", "&xxe;"
+        ])
+
+
+
 if __name__ == "__main__":
     unittest.main()
