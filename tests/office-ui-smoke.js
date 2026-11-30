@@ -394,7 +394,7 @@ function mockedIndex(html, data, autofillValue) {
       mode: document.querySelector('.mode-btn.active')?.dataset.chatmode,
       request: call && call.body && call.body.message || '',
       starts: window.__apiCalls.filter(c => c.url.indexOf('/api/assistant/start') >= 0).length,
-      executions: window.__apiCalls.filter(c => /\\/api\\/assistant\\/(execute|confirm)/.test(c.url)).length,
+      executions: window.__apiCalls.filter(c => c.url.indexOf('/api/assistant/execute') >= 0 || c.url.indexOf('/api/assistant/confirm') >= 0).length,
       storedTasks: typeof D !== 'undefined' ? D.state.tasks.length : -1
     };
   });
