@@ -3,7 +3,7 @@
   'use strict';
   var deferredPrompt = null;
   var installed = false;
-  var VERSION = '20261130pwa107';
+  var VERSION = '20261130pwa108';
   var MANIFEST_URL = '../downloads/packages.json?v=' + VERSION;
   var manifestCache = null;
   var standalone = !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;

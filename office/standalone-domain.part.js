@@ -1716,7 +1716,9 @@
       /* A public model listing (OpenRouter works without a key) is NOT the
          same as a usable chat connection. Require credentials before showing
          agents as connected; otherwise the bulbs lie about live replies. */
-      var connected = mode === 'demo' ? false : (listing.connected && providerConfigured(mode));
+      var keyed = mode !== 'demo' && providerConfigured(mode);
+      var connected = keyed;
+      var degraded = keyed && mode !== 'local' && (!listing.connected || !chatUsable(mode));
       var lastLive = settings.lastProviderMode === mode && settings.lastModel && allIds.indexOf(settings.lastModel) !== -1
         ? settings.lastModel : '';
       var modelLabel = lastLive || settings.modelOverrides['*'] || free[0] || (allIds.length ? allIds[0] : '—');
@@ -1734,6 +1736,7 @@
         providerConfig: { provider: mode, model: modelLabel, hasKey: connected, baseUrl: mode === 'cloud' ? settings.relayUrl : (local.base || 'browser') },
         providerStatus: {
           provider: mode,
+          degraded: degraded,
           model: modelLabel,
           hasKey: connected,
           cloud: { connected: cloud.connected, baseUrl: settings.relayUrl, error: cloud.error, freeModels: cloud.free.length, defaultProvider: cloud.defaultProvider, providers: cloud.providers },

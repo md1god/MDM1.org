@@ -430,6 +430,10 @@
     for (i = 0; i < order.length; i++) {
       if (providerConfigured(order[i]) && chatUsable(order[i])) return order[i];
     }
+    /* A key exists but chat recently failed: keep that provider (degraded) rather than pretending no key. */
+    for (i = 0; i < order.length; i++) {
+      if (providerConfigured(order[i])) return order[i];
+    }
     return 'demo';
   }
 

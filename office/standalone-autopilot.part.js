@@ -588,7 +588,16 @@
     });
   }
 
+  /* Employees start on their own once a real model key exists; only an explicit Stop prevents it. */
+  function apAutoStart() {
+    var a = apState();
+    if (a.enabled || a.userStopped || state.emergencyMode) return;
+    if (typeof isUnlocked === 'function' && !isUnlocked()) return;
+    if (!apModelReady()) return;
+    apStart(a.goal || '', true);
+  }
   function apTick() {
+    apAutoStart();
     var a = apState();
     if (!a.enabled || apBusy || state.emergencyMode) return;
     if (typeof isUnlocked === 'function' && !isUnlocked()) return;
@@ -601,8 +610,9 @@
       }
     } catch (e) { /* optional */ }
   }
-  function apStart(goal) {
+  function apStart(goal, auto) {
     var a = apState();
+    if (!auto) a.userStopped = false;
     a.goal = String(goal || a.goal || '').trim();
     if (a.scan && a.scan.site !== apSite()) { a.scan = null; a.projects = []; }
     a.enabled = true; a.nextAt = 0; a.startedAt = a.startedAt || nowIso(); saveNow();
@@ -613,7 +623,7 @@
   }
   function apStop() {
     var a = apState();
-    a.enabled = false; saveNow();
+    a.enabled = false; a.userStopped = true; saveNow();
     apLog('تم إيقاف الأتمتة. ستستأنف من آخر نقطة محفوظة عند فتح المكتب مجدداً.', 'info');
   }
 
