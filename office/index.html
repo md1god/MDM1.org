@@ -500,7 +500,7 @@
     }).then(function () {
       var s = document.createElement('script');
       s.src = 'app.js?v=20261130pwa98';
-      s.onload = function () { var m = document.createElement('script'); m.src = 'core-modules.js?v=20261130pwa98'; document.body.appendChild(m); };
+      s.onload = function () { var m = document.createElement('script'); m.src = 'core-modules.js?v=20261130pwa98'; document.body.appendChild(m); var scene = document.createElement('script'); scene.src = 'office-3d.js?v=20261130-3d1'; document.body.appendChild(scene); };
       document.body.appendChild(s);
     }).catch(function (error) {
       console.error('MDM1 Office could not start:', error);
