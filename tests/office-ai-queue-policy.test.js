@@ -579,13 +579,18 @@ test('office-relay deployment pins its own project and preserves function-level 
   assert.match(workflow, /SUPABASE_PUBLISHABLE_KEY/);
 });
 
-test('scheduled Office workers use staggered off-hour-boundary cron slots and keep manual recovery', () => {
-  const aiWorker = fs.readFileSync('.github/workflows/office-ai-task-worker.yml', 'utf8');
+test('the AI worker has a dedicated owner-edited schedule and one manual fallback', () => {
+  const scheduled = fs.readFileSync('.github/workflows/office-ai-task-worker-scheduled.yml', 'utf8');
+  const manual = fs.readFileSync('.github/workflows/office-ai-task-worker.yml', 'utf8');
   const deterministic = fs.readFileSync('.github/workflows/office-task-queue.yml', 'utf8');
-  assert.match(aiWorker, /cron: '2-59\/5 \* \* \* \*'/);
+  assert.match(scheduled, /cron: '2,7,12,17,22,27,32,37,42,47,52,57 \* \* \* \*'/);
   assert.match(deterministic, /cron: '4-59\/5 \* \* \* \*'/);
-  assert.match(aiWorker, /workflow_dispatch:/);
-  assert.match(deterministic, /workflow_dispatch:/);
+  assert.match(scheduled, /workflow_dispatch:/);
+  assert.match(manual, /workflow_dispatch:/);
+  assert.doesNotMatch(manual, /schedule:/);
+  assert.equal((scheduled.match(/cron:/g) || []).length, 1, 'AI worker must have exactly one scheduled trigger');
+  assert.match(scheduled, /group: mdm1-office-ai-task-worker/);
+  assert.match(manual, /group: mdm1-office-ai-task-worker/);
 });
 
 test('official connector documentation distinguishes applied migrations from Edge Function deployment', () => {
