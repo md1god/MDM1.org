@@ -96,7 +96,7 @@ test('new department leads and specialists have explicit approval boundaries', (
   assert.ok(byId['legal-advisor'].requiresApprovalFor.includes('sign_contract'));
   assert.ok(byId['sales-customer-success'].requiresApprovalFor.includes('send_customer_message'));
   assert.ok(byId['content-creator'].requiresApprovalFor.includes('publish_social_post'));
-});;
+});
 
 
 test('one CEO confirmation starts internal execution; external approvals remain separate', () => {
