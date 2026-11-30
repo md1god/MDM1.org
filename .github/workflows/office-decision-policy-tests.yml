@@ -19,6 +19,7 @@ on:
       - 'supabase/functions/office-relay/index.ts'
       - '.github/workflows/office-decision-policy-tests.yml'
       - '.github/workflows/office-ai-task-worker.yml'
+      - '.github/workflows/office-ai-task-worker-scheduled.yml'
       - 'tests/test_office_ai_worker.py'
       - 'scripts/office_ai_worker.py'
   pull_request:
@@ -40,6 +41,7 @@ on:
       - 'supabase/functions/office-relay/index.ts'
       - '.github/workflows/office-decision-policy-tests.yml'
       - '.github/workflows/office-ai-task-worker.yml'
+      - '.github/workflows/office-ai-task-worker-scheduled.yml'
       - 'tests/test_office_ai_worker.py'
       - 'scripts/office_ai_worker.py'
 jobs:
