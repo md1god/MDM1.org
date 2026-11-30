@@ -554,3 +554,14 @@ test('the General Manager owns the default company-wide assistant plan', () => {
   assert.match(assistant, /var priority = \['general-manager'\]/);
   assert.match(assistant, /senderId: 'general-manager', senderName: 'المدير العام/);
 });
+
+test('Supabase office migrations are applied and verified by the default migration runner', () => {
+  const runner = fs.readFileSync('scripts/apply_supabase_migrations.py', 'utf8');
+  const workflow = fs.readFileSync('.github/workflows/supabase-security-weekly.yml', 'utf8');
+  assert.match(runner, /008_office_ai_task_worker\.sql/);
+  assert.match(runner, /009_office_official_connectors\.sql/);
+  assert.match(runner, /office_client_privileges/);
+  assert.match(runner, /office_security_definer_functions/);
+  assert.match(workflow, /supabase\/migrations\/\*\*/);
+  assert.match(workflow, /scripts\/apply_supabase_migrations\.py/);
+});
