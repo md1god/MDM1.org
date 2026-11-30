@@ -253,5 +253,43 @@ class OfficeAiWorkerTests(unittest.TestCase):
             fetch.assert_not_called()
 
 
+    def test_full_site_scan_expands_only_same_site_sitemap_pages(self):
+        from unittest.mock import patch
+
+        task = {
+            "title": "افحص الموقع بالكامل",
+            "description": "افحص موقع https://mdm1.org بالكامل",
+        }
+        sitemap_pages = [
+            "https://mdm1.org/apps/tool-a.html",
+            "https://mdm1.org/apps/tool-b.html",
+            "https://evil.example/steal.html",
+        ]
+        fetched = []
+        def fake_fetch(url):
+            fetched.append(url)
+            return {"url": url, "title": "MDM1 page", "text": "محتوى الصفحة"}
+
+        with patch.object(worker, "_read_sitemap_locations", return_value=sitemap_pages), \
+             patch.object(worker, "_fetch_public_page", side_effect=fake_fetch):
+            sources = worker.fetch_task_sources(task)
+
+        self.assertTrue(worker._is_full_site_scan(task))
+        self.assertIn("https://mdm1.org/apps/tool-a.html", fetched)
+        self.assertIn("https://mdm1.org/apps/tool-b.html", fetched)
+        self.assertNotIn("https://evil.example/steal.html", fetched)
+        self.assertLessEqual(len(sources), worker.MAX_SOURCE_URLS)
+
+    def test_non_full_site_request_does_not_trigger_sitemap_crawl(self):
+        from unittest.mock import patch
+        task = {"title": "افتح صفحة واحدة", "description": "https://mdm1.org/apps/tool-a.html"}
+        with patch.object(worker, "_read_sitemap_locations") as sitemap, \
+             patch.object(worker, "_fetch_public_page", return_value={
+                 "url": "https://mdm1.org/apps/tool-a.html", "title": "Tool", "text": "Page"
+             }):
+            worker.fetch_task_sources(task)
+        sitemap.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()
