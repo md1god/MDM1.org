@@ -270,7 +270,12 @@ class OfficeAiWorkerTests(unittest.TestCase):
             fetched.append(url)
             return {"url": url, "title": "MDM1 page", "text": "محتوى الصفحة"}
 
-        with patch.object(worker, "_read_sitemap_locations", return_value=sitemap_pages), \
+        def fake_validate(url):
+            from urllib.parse import urlsplit
+            return urlsplit(url), "93.184.216.34"
+
+        with patch.object(worker, "_validated_destination", side_effect=fake_validate), \
+             patch.object(worker, "_read_sitemap_locations", return_value=sitemap_pages), \
              patch.object(worker, "_fetch_public_page", side_effect=fake_fetch):
             sources = worker.fetch_task_sources(task)
 
@@ -279,6 +284,7 @@ class OfficeAiWorkerTests(unittest.TestCase):
         self.assertIn("https://mdm1.org/apps/tool-b.html", fetched)
         self.assertNotIn("https://evil.example/steal.html", fetched)
         self.assertLessEqual(len(sources), worker.MAX_SOURCE_URLS)
+        self.assertTrue(any("حدود تغطية فحص الموقع" in s["title"] for s in sources))
 
     def test_non_full_site_request_does_not_trigger_sitemap_crawl(self):
         from unittest.mock import patch
