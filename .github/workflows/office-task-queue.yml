@@ -4,7 +4,8 @@ name: MDM1 Office — Task queue runner
 #ar: ينفّذ المهام الثابتة (بدون نماذج) كل 5 دقائق عبر سر الـ queue فقط.
 on:
   schedule:
-    - cron: '*/5 * * * *'
+    # Run deterministic queue slightly after the AI worker slot, away from hour boundaries.
+    - cron: '4-59/5 * * * *'
   workflow_dispatch:
 
 permissions:
