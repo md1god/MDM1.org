@@ -65,11 +65,11 @@ jobs:
           python3 scripts/apply_supabase_migrations.py --apply
           echo "Database migrations 005, 006, 008 and 009 were applied or already recorded; RLS and Office privileges were verified." >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Install Supabase CLI
+      - name: Install Supabase CLI (pinned stable v2; avoid GitHub release API rate limits)
         if: steps.auth.outputs.ready == 'true'
-        uses: supabase/setup-cli@3c2f5e2ae34c34e428e8e206e2c4d21fa2d20fbf # v2.1.1
+        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
-          version: latest
+          version: v2.stable
 
       - name: Configure the owner allowlist and deploy the Office Relay
         if: steps.auth.outputs.ready == 'true'
