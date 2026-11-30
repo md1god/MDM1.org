@@ -98,7 +98,7 @@ class OfficeAiWorkerTests(unittest.TestCase):
                 result = worker.run_worker()
 
         self.assertEqual(result, 0)
-        self.assertEqual(len(claims), 4)  # three rows, then one empty-queue check
+        self.assertEqual(len(claims), 3)  # the worker stops exactly at its three-task cap
         self.assertEqual(len(finished), 3)
         self.assertTrue(all(row["status"] == "done" for row in finished))
         self.assertTrue(all(row["result"]["taskStatus"] == "needs_review" for row in finished))
