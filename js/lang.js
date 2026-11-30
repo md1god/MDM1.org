@@ -42,6 +42,8 @@
   ];
   var SOURCE = "ar";
   var KEY = "mdm1_lang";
+  var OFFICE = location.pathname === '/office' || location.pathname.indexOf('/office/') === 0;
+  var OFFICE_CHOICE = 'mdm1_office_lang_choice';
   var ALIAS = { he: "iw", nb: "no", nn: "no", fil: "tl", jv: "jw", "zh-hk": "zh-TW", "zh-tw": "zh-TW", "zh-hant": "zh-TW" };
 
   function get() { try { return localStorage.getItem(KEY) || ""; } catch (e) { return ""; } }
@@ -189,7 +191,7 @@
     var en = document.createElement("small"); en.textContent = l[2] === l[1] ? "" : l[2];
     b.appendChild(name); b.appendChild(en);
     if ((cur || SOURCE) === l[0]) b.setAttribute("aria-current", "true");
-    b.onclick = function () { var v = l[0] === SOURCE ? "" : l[0]; set(v); cookie(v); location.reload(); };
+    b.onclick = function () { var v = l[0] === SOURCE ? "" : l[0]; if (OFFICE) { try { localStorage.setItem(OFFICE_CHOICE, v || SOURCE); } catch (e) {} } set(v); cookie(v); location.reload(); };
     list.appendChild(b); items.push([b, (l[1] + " " + l[2] + " " + l[0]).toLowerCase()]);
   });
   function applyFilter() {
@@ -212,7 +214,7 @@
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") toggle(false); });
   document.body.appendChild(btn); document.body.appendChild(panel);
 
-  if (!cur) {                                   // first visit: follow the device language once (never forced afterwards)
+  if (!cur && (!OFFICE || localStorage.getItem(OFFICE_CHOICE))) {  // first visit: follow the device language once (never forced afterwards)
     try {
       if (!localStorage.getItem(KEY + "_seen")) {
         localStorage.setItem(KEY + "_seen", "1");
@@ -221,5 +223,5 @@
       }
     } catch (e) {}
   }
-  if (cur) { cookie(cur); load(); }
+  if (cur && (!OFFICE || localStorage.getItem(OFFICE_CHOICE))) { cookie(cur); load(); }
 })();
