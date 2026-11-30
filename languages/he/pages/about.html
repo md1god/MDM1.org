@@ -80,6 +80,11 @@
 <nav class="i18n-langs" aria-label="Languages"><a href="/pages/about.html" hreflang="ar" lang="ar">AR</a><a href="/en/pages/about.html" hreflang="en" lang="en">English</a><a href="/he/pages/about.html" hreflang="he" lang="he">עברית</a><a href="/nl/pages/about.html" hreflang="nl" lang="nl">Nederlands</a></nav>
 <footer class="page-footer">✦ MDM1 ✦</footer>
 <script src="/js/global.js" defer></script>
-<script>document.getElementById('lang-select').addEventListener('change',function(){var u=new URL(this.value,location.href);if(u.origin===location.origin)location.href=u.href})</script>
+<script>
+document.getElementById('lang-select').addEventListener('change',function(){
+  try{var p=new URL(this.value,location.href).pathname;var m=p.match(/^/([a-z-]+)//);localStorage.setItem('mdm1_lang',m?m[1]:'ar')}catch(e){}
+  var u=new URL(this.value,location.href);if(u.origin===location.origin)location.href=u.href
+});
+</script>
 </body>
 </html>
