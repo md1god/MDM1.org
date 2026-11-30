@@ -1,0 +1,103 @@
+name: Deploy Office Supabase Relay
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/functions/office-relay/**'
+      - 'supabase/config.toml'
+      - '.github/workflows/deploy-office-relay.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: office-supabase-relay-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy-office-relay:
+    name: Deploy only office-relay
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Check deployment access
+        id: auth
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        shell: bash
+        run: |
+          if [ -z "${SUPABASE_ACCESS_TOKEN:-}" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::SUPABASE_ACCESS_TOKEN is missing; office-relay deployment was skipped."
+            echo "Relay deployment skipped: configure the SUPABASE_ACCESS_TOKEN Actions secret." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install Supabase CLI
+        if: steps.auth.outputs.ready == 'true'
+        uses: supabase/setup-cli@3c2f5e2ae34c34e428e8e206e2c4d21fa2d20fbf # v2.1.1
+        with:
+          version: latest
+
+      - name: Deploy the Office Relay
+        if: steps.auth.outputs.ready == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF || secrets.SUPABASE_PROJECT_REF }}
+          OFFICE_RELAY_URL: ${{ vars.OFFICE_RELAY_URL || secrets.OFFICE_RELAY_URL || 'https://fksjltytevcmpjxzamhp.supabase.co/functions/v1/office-relay' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          project_ref="${SUPABASE_PROJECT_REF:-}"
+          if [ -z "$project_ref" ]; then
+            project_ref="$(python3 - "$OFFICE_RELAY_URL" <<'PY'
+          import sys
+          from urllib.parse import urlsplit
+          host = (urlsplit(sys.argv[1]).hostname or "").lower()
+          suffix = ".supabase.co"
+          if not host.endswith(suffix):
+              raise SystemExit("OFFICE_RELAY_URL is not a Supabase project URL")
+          print(host[:-len(suffix)])
+          PY
+          )"
+          fi
+          if ! [[ "$project_ref" =~ ^[a-z0-9]{20}$ ]]; then
+            echo "::error::SUPABASE_PROJECT_REF is missing or invalid."
+            exit 1
+          fi
+          echo "Deploying only the office-relay Edge Function."
+          supabase functions deploy office-relay --project-ref "$project_ref" --yes
+          echo "office-relay deployment command completed." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Smoke-test Relay public-key gate
+        if: steps.auth.outputs.ready == 'true'
+        env:
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY || secrets.SUPABASE_PUBLISHABLE_KEY || secrets.SUPABASE_ANON_KEY }}
+          OFFICE_RELAY_URL: ${{ vars.OFFICE_RELAY_URL || secrets.OFFICE_RELAY_URL || 'https://fksjltytevcmpjxzamhp.supabase.co/functions/v1/office-relay' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_PUBLISHABLE_KEY:-}" ]; then
+            echo "::warning::No publishable key is available for the post-deploy smoke test; deployment itself completed."
+            echo "Post-deploy request smoke test skipped (no SUPABASE_PUBLISHABLE_KEY Actions variable/secret)." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          response="$(mktemp)"
+          status="$(curl -sS -o "$response" -w '%{http_code}' \
+            -X POST "$OFFICE_RELAY_URL" \
+            -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
+            -H 'Content-Type: application/json' \
+            --data '{"action":"models"}')"
+          if [ "$status" != "200" ] || ! jq -e '.ok == true and .action == "models"' "$response" >/dev/null; then
+            echo "::error::office-relay smoke test failed (HTTP $status)."
+            exit 1
+          fi
+          echo "office-relay public-key route smoke test passed." >> "$GITHUB_STEP_SUMMARY"
