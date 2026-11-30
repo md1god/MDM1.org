@@ -170,7 +170,12 @@ ${o.main}
 ${langNav(o.alts)}
 <footer class="page-footer">${o.footer}</footer>
 <script src="/js/global.js" defer></script>
-<script>document.getElementById('lang-select').addEventListener('change',function(){var u=new URL(this.value,location.href);if(u.origin===location.origin)location.href=u.href})</script>
+<script>
+document.getElementById('lang-select').addEventListener('change',function(){
+  try{var p=new URL(this.value,location.href).pathname;var m=p.match(/^\/([a-z-]+)\//);localStorage.setItem('mdm1_lang',m?m[1]:'ar')}catch(e){}
+  var u=new URL(this.value,location.href);if(u.origin===location.origin)location.href=u.href
+});
+</script>
 </body>
 </html>
 `;
