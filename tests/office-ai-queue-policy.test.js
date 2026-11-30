@@ -571,7 +571,10 @@ test('office-relay deployment pins its own project and preserves function-level 
   const workflow = fs.readFileSync('.github/workflows/deploy-office-relay.yml', 'utf8');
   assert.match(config, /\[functions\.office-relay\][\s\S]*verify_jwt = false/);
   assert.match(workflow, /SUPABASE_ACCESS_TOKEN/);
-  assert.match(workflow, /supabase functions deploy office-relay --project-ref/);
+  assert.match(workflow, /supabase secrets set --project-ref .*--env-file .*--yes/);
+  assert.match(workflow, /OFFICE_CONNECTOR_OWNER_USER_ID=%s/);
+  assert.match(workflow, /OFFICE_AI_OWNER_USER_ID/);
+  assert.match(workflow, /supabase functions deploy office-relay --project-ref .*--no-verify-jwt/);
   assert.doesNotMatch(workflow, /supabase functions deploy --prune/);
   assert.match(workflow, /SUPABASE_PUBLISHABLE_KEY/);
 });
