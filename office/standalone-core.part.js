@@ -656,6 +656,12 @@
       var remote = tasks[index];
       var localFinal = terminal.indexOf(local.status) !== -1;
       var remoteFinal = terminal.indexOf(remote.status) !== -1;
+      /* Keep the entire local terminal record over a stale nonterminal snapshot. */
+      if (localFinal && !remoteFinal) {
+        tasks[index] = Object.assign({}, local);
+        keptLocal++;
+        return;
+      }
       var merged = Object.assign({}, remote);
       if (local.cloudQueueId && !merged.cloudQueueId) {
         merged.cloudQueueId = local.cloudQueueId;
@@ -663,15 +669,6 @@
       }
       if (local.cloudQueuedAt && !merged.cloudQueuedAt) merged.cloudQueuedAt = local.cloudQueuedAt;
       if (local.executionMode && (!merged.executionMode || merged.executionMode === 'local')) merged.executionMode = local.executionMode;
-
-      if (localFinal && !remoteFinal) {
-        tasks[index] = Object.assign({}, local, {
-          cloudQueueId: merged.cloudQueueId || local.cloudQueueId || null,
-          cloudQueuedAt: merged.cloudQueuedAt || local.cloudQueuedAt || null
-        });
-        keptLocal++;
-        return;
-      }
       if (localFinal && remoteFinal) {
         var localTime = Date.parse(local.completedAt || '') || 0;
         var remoteTime = Date.parse(remote.completedAt || '') || 0;
