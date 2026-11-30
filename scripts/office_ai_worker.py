@@ -16,6 +16,7 @@ import re
 import socket
 import ssl
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -501,6 +502,23 @@ def _is_transient_failure(error: Any) -> bool:
     ))
 
 
+def _claim_with_retry(owner_id: str, delays: tuple[int, ...] = (5, 15)) -> dict[str, Any]:
+    """Retry only transient queue-claim failures with a small bounded backoff."""
+    for delay in delays:
+        try:
+            return _relay("queue_ai_claim", {"ownerId": owner_id, "limit": 1})
+        except Exception as exc:  # noqa: BLE001 - classify provider/network failures below
+            if not _is_transient_failure(exc):
+                raise
+            print(
+                "::warning::Office queue claim failed transiently ("
+                + _redact(exc, 160) + "); retrying in " + str(delay) + "s."
+            )
+            time.sleep(delay)
+    # One final bounded attempt; authentication and validation errors still fail immediately.
+    return _relay("queue_ai_claim", {"ownerId": owner_id, "limit": 1})
+
+
 MAX_TASKS_PER_RUN = 3
 
 
@@ -531,7 +549,7 @@ def run_worker(max_tasks: int = MAX_TASKS_PER_RUN) -> int:
     failed_count = 0
 
     while claimed_count < batch_limit:
-        claim = _relay("queue_ai_claim", {"ownerId": owner_id, "limit": 1})
+        claim = _claim_with_retry(owner_id)
         tasks = claim.get("tasks") or []
         if not tasks:
             if claimed_count == 0:
