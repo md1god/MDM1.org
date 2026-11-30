@@ -74,7 +74,16 @@
       gl.deleteShader(vs);gl.deleteShader(fs);loc.p=gl.getAttribLocation(program,'aPosition');loc.n=gl.getAttribLocation(program,'aNormal');loc.mvp=gl.getUniformLocation(program,'uMvp');loc.model=gl.getUniformLocation(program,'uModel');loc.color=gl.getUniformLocation(program,'uColor');
       buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,vertices(),gl.STATIC_DRAW);gl.useProgram(program);gl.enableVertexAttribArray(loc.p);gl.enableVertexAttribArray(loc.n);
       gl.vertexAttribPointer(loc.p,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(loc.n,3,gl.FLOAT,false,24,12);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);gl.clearColor(.025,.022,.018,1);ready=true;return true;
-    }catch(e){var msg=document.getElementById('office3dFallbackMessage');msg.hidden=false;msg.textContent='تعذّر تشغيل WebGL: '+String(e.message||e)+' — استخدم قائمة الموظفين أدناه.';return false;}
+    }catch(e){
+      var msg=document.getElementById('office3dFallbackMessage');
+      var names=document.getElementById('office3dNameplates');
+      var roomTags=document.getElementById('office3dRoomLabels');
+      if(names)names.hidden=true;
+      if(roomTags)roomTags.hidden=true;
+      root.classList.add('is-webgl-fallback');
+      if(msg){msg.hidden=false;msg.textContent='تعذّر تشغيل WebGL: '+String(e.message||e)+' — استخدم قائمة الموظفين أدناه.';}
+      return false;
+    }
   }
   function mul(out,a,b){var r=new Float32Array(16);for(var c=0;c<4;c++)for(var row=0;row<4;row++)r[c*4+row]=a[row]*b[c*4]+a[4+row]*b[c*4+1]+a[8+row]*b[c*4+2]+a[12+row]*b[c*4+3];out.set(r);}
   function persp(out,fovy,aspect,near,far){var f=1/Math.tan(fovy/2),nf=1/(near-far);out.fill(0);out[0]=f/aspect;out[5]=f;out[10]=(far+near)*nf;out[11]=-1;out[14]=2*far*near*nf;}
