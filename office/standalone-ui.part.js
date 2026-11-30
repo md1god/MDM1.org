@@ -936,7 +936,7 @@
       : Promise.resolve({ ok: false });
     statePromise = statePromise.catch(function (e) { return { ok: false, error: (e && e.message) || String(e) }; });
     var runsPromise = (window.fetch
-      ? window.fetch('https://api.github.com/repos/md1god/MDM1.org/actions/workflows/office-ai-task-worker-scheduled.yml/runs?per_page=5', { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } })
+      ? window.fetch('https://api.github.com/repos/md1god/MDM1.org/actions/workflows/office-ai-task-worker-scheduled.yml/runs?per_page=100', { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } })
       : Promise.reject(new Error('fetch unavailable')))
       .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('GitHub HTTP ' + r.status)); })
       .then(function (j) { return { ok: true, runs: Array.isArray(j && j.workflow_runs) ? j.workflow_runs : [] }; })
@@ -959,7 +959,9 @@
         ? ((providerMap[p] || p || '—') + ' / ' + String((latestWithModel.result && latestWithModel.result.model) || '—'))
         : '';
       var failed = rows.filter(function (t) { return t && /(fail|error)/i.test(String(t.status || '')) || (t && t.result && t.result.error); })[0];
-      var firstRun = (runReply.runs || [])[0] || null;
+      var workflowRuns = Array.isArray(runReply.runs) ? runReply.runs : [];
+      var firstRun = workflowRuns[0] || null;
+      var firstScheduledRun = workflowRuns.find(function (run) { return run && run.event === 'schedule'; }) || null;
       var lastRun = firstRun ? {
         id: firstRun.id,
         event: firstRun.event,
@@ -971,11 +973,20 @@
           ? (failed && failed.result && failed.result.error ? String(failed.result.error) : 'فشل تشغيل العامل؛ راجع سجل التشغيل على GitHub.')
           : ''
       } : { failureReason: runReply.error || '' };
+      var lastScheduledRun = firstScheduledRun ? {
+        id: firstScheduledRun.id,
+        status: firstScheduledRun.status,
+        conclusion: firstScheduledRun.conclusion,
+        createdAt: firstScheduledRun.created_at,
+        htmlUrl: firstScheduledRun.html_url
+      } : null;
       return {
         ok: true,
         tasks: rows,
         counts: counts,
         lastRun: lastRun,
+        lastScheduledRun: lastScheduledRun,
+        scheduleRunsScanned: workflowRuns.length,
         lastSyncAt: stateReply.updated_at || null,
         providerLabel: providerLabel,
         errors: {
