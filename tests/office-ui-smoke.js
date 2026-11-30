@@ -321,6 +321,40 @@ function mockedIndex(html, data, autofillValue) {
     await page.close();
   }
 
+
+  // Graceful degradation: simulate a browser/device with no WebGL support.
+  const fallbackPage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const fallbackErrors = [];
+  fallbackPage.on('pageerror', (e) => fallbackErrors.push(e.message));
+  await fallbackPage.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
+      if (kind === 'webgl' || kind === 'experimental-webgl') return null;
+      return original.call(this, kind, ...args);
+    };
+  });
+  await fallbackPage.route('**/office/index.html*', (route) => route.fulfill({ contentType: 'text/html; charset=utf-8', body: mockedIndex(html, data) }));
+  await fallbackPage.goto(base + '/office/index.html');
+  await fallbackPage.waitForSelector('.nav-item[data-tab="office"]', { timeout: 10000 });
+  await fallbackPage.evaluate(() => window.switchTab('office'));
+  const fallbackReady = await fallbackPage.waitForFunction(() =>
+    !!window.MDM1Office3D && document.getElementById('office3dFallbackMessage') &&
+    !document.getElementById('office3dFallbackMessage').hidden, { timeout: 10000 }
+  ).then(() => true).catch(() => false);
+  const fallbackState = await fallbackPage.evaluate(() => ({
+    status: window.MDM1Office3D ? window.MDM1Office3D.status() : null,
+    noticeVisible: !!document.getElementById('office3dFallbackMessage') && !document.getElementById('office3dFallbackMessage').hidden,
+    nameplatesHidden: !!document.getElementById('office3dNameplates')?.hidden,
+    roomLabelsHidden: !!document.getElementById('office3dRoomLabels')?.hidden,
+    staffListVisible: !!document.querySelector('.office-list-fallback .office-room')
+  }));
+  if (!fallbackReady || !fallbackState.status || fallbackState.status.webgl || !fallbackState.noticeVisible ||
+      !fallbackState.nameplatesHidden || !fallbackState.roomLabelsHidden || !fallbackState.staffListVisible) {
+    fail('WebGL fallback did not degrade cleanly (' + JSON.stringify(fallbackState) + ')');
+  } else ok('no-WebGL fallback hides scene labels and keeps the six-room staff list available');
+  if (fallbackErrors.length) fail('no-WebGL fallback JS errors: ' + fallbackErrors.slice(0, 3).join(' | '));
+  await fallbackPage.close();
+
   await browser.close();
   srv.close();
   if (failures.length) { console.error('\n' + failures.length + ' check(s) failed.'); process.exit(1); }
