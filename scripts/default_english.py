@@ -24,10 +24,7 @@ BOOT = """<script id="mdm1-default-english">
     if (saved && saved !== 'en') return;
     var path = location.pathname;
     if (path === '/office' || path.indexOf('/office/') === 0) {
-      if (!localStorage.getItem('mdm1_office_lang_choice')) {
-        document.cookie = 'googtrans=;path=/;expires=Thu, 01 Jan 1970 00:00:00 GMT';
-        document.cookie = 'googtrans=;path=/;domain=' + location.hostname + ';expires=Thu, 01 Jan 1970 00:00:00 GMT';
-      }
+      // The office app opens in English; js/lang.js handles its Arabic toggle and cookie.
       return;
     }
     try { localStorage.setItem(KEY, 'en'); } catch(e){}
