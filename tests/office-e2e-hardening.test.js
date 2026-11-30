@@ -348,10 +348,14 @@ test('department runners produce reviewable local evidence without live business
 
   await t.test('live-research intent uses the browser search adapter and records sources', async () => {
     const fetchImpl = (url, init, ResponseClass) => {
-      if (/wikipedia\.org\/w\/api\.php/.test(String(url))) {
-        return Promise.resolve(new ResponseClass(JSON.stringify({
-          query: { pages: { '1': { title: 'مصدر اختبار', extract: 'نص اختبار عام لاختبار الماسح.' } } }
-        }), { status: 200 }));
+      if (/r\.jina\.ai\/http:\/\/html\.duckduckgo\.com/.test(String(url))) {
+        return Promise.resolve(new ResponseClass(
+          '[مصدر اختبار](https://example.com/market-report)\n\nنتيجة بحث حقيقية للاختبار وليست مقالة موسوعية.',
+          { status: 200 }
+        ));
+      }
+      if (/html\.duckduckgo\.com/.test(String(url))) {
+        return Promise.reject(new Error('force the documented Jina reader fallback in this DOM-free test'));
       }
       return Promise.reject(new Error('unexpected network call: ' + String(url).slice(0, 80)));
     };
@@ -360,9 +364,9 @@ test('department runners produce reviewable local evidence without live business
       agentId: 'web-research-team', title: 'دراسة السوق والمنافسين', description: 'ابحث عن مصادر عامة'
     });
     assert.equal(task.researchMeta.live, true);
-    assert.match(task.researchMeta.engine, /^Wikipedia/);
+    assert.match(task.researchMeta.engine, /DuckDuckGo HTML\/Jina/);
     assert.equal(task.researchMeta.sources.length, 1);
-    assert.match(task.researchMeta.sources[0].url, /wikipedia\.org/);
+    assert.match(task.researchMeta.sources[0].url, /example\.com\/market-report/);
     assert.equal(task.status, 'needs_review', 'no model key means no live answer may be invented');
   });
 

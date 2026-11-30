@@ -733,6 +733,21 @@
     });
   }
 
+  /* Shared live-search adapter for the task planner. Uses real DuckDuckGo
+     result pages with the Jina reader fallback; never substitutes Wikipedia. */
+  window.MDM1OfficeSearch = window.MDM1OfficeSearch || {};
+  window.MDM1OfficeSearch.search = function (query) {
+    var q = String(query || '').trim();
+    if (!q) return Promise.resolve({ engine: 'none', results: [] });
+    var reader = 'https://r.jina.ai/http://html.duckduckgo.com/html/?q=' + encodeURIComponent(q);
+    return fetchTextWithTimeout(reader, 25000, { Accept: 'text/plain' }).then(function (text) {
+      var rows = APEngine.parseMarkdownSearchResults ? APEngine.parseMarkdownSearchResults(text, q) : [];
+      return { engine: rows.length ? 'DuckDuckGo HTML/Jina' : 'unavailable', results: rows };
+    }).catch(function () {
+      return { engine: 'unavailable', results: [] };
+    });
+  };
+
   function autopilotInit() {
     var a = apState();
     var b1 = document.getElementById('quickStartBtn'); if (b1) b1.onclick = openStartHere;

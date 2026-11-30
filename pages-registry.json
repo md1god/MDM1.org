@@ -13391,5 +13391,12 @@
     "title": "حاسبة قيمة الذهب حسب الوزن والعيار",
     "date": "2026-11-30T07:00:00.000Z",
     "kind": "tool"
+  },
+  {
+    "number": "أداة",
+    "slug": "../tools/url-tracking-cleaner",
+    "title": "Url Tracking",
+    "date": "2026-11-30T07:00:00.000Z",
+    "kind": "tool"
   }
 ]
