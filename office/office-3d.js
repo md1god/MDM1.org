@@ -12,6 +12,8 @@
     '.office3d-shell{margin:14px 0 18px;border:1px solid rgba(201,168,76,.34);border-radius:16px;overflow:hidden;background:linear-gradient(145deg,rgba(19,16,11,.98),rgba(7,7,7,.98));box-shadow:0 18px 42px rgba(0,0,0,.34)}',
     '.office3d-header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--border);flex-wrap:wrap}.office3d-header h3{font-size:15px;color:var(--gold-bright);margin:0 0 2px}.office3d-header p{font-size:11px;color:var(--muted);margin:0}',
     '.office3d-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#office3dSummary{font-size:11px;color:var(--light);line-height:1.7}',
+    '.office3d-idle-prompt{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;background:rgba(46,34,13,.42);border-bottom:1px solid rgba(201,168,76,.28)}.office3d-idle-prompt[hidden]{display:none!important}.office3d-idle-prompt strong{display:block;color:var(--gold-bright);font-size:12px}.office3d-idle-prompt p{margin:3px 0 0;color:var(--muted);font-size:11px;line-height:1.7}',
+    '@media(max-width:760px){.office3d-idle-prompt{align-items:stretch;flex-direction:column}}',
     '.office3d-viewport{height:clamp(390px,58vh,620px);min-height:360px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 25%,rgba(126,93,38,.15),rgba(7,6,5,.98) 74%);isolation:isolate}',
     '#office3dCanvas{display:block;width:100%;height:100%;touch-action:none;outline:none;cursor:grab}#office3dCanvas:active{cursor:grabbing}',
     '.office3d-room-labels,.office3d-nameplates{position:absolute;inset:0;pointer-events:none;overflow:hidden}',
@@ -30,7 +32,7 @@
 
   var shell=document.createElement('section');
   shell.id='office3dShell';shell.className='office3d-shell';shell.setAttribute('aria-label','المكتب ثلاثي الأبعاد');
-  shell.innerHTML='<div class="office3d-header"><div><h3>🏢 المكتب ثلاثي الأبعاد</h3><p>اسحب لتدوير المشهد · عجلة الفأرة للتقريب · اضغط اسم الموظف لعرض عمله</p></div><div class="office3d-actions"><span id="office3dSummary" role="status">جارٍ تحميل المشهد والموظفين...</span><button type="button" class="btn btn-secondary" id="office3dReset">إعادة ضبط الكاميرا</button></div></div><div class="office3d-viewport"><canvas id="office3dCanvas" tabindex="0" aria-label="مشهد ثلاثي الأبعاد لمكاتب وأقسام الشركة"></canvas><div id="office3dRoomLabels" class="office3d-room-labels" aria-hidden="true"></div><div id="office3dNameplates" class="office3d-nameplates" aria-label="الموظفون في المشهد"></div><div id="office3dInspector" class="office3d-inspector is-empty" aria-live="polite">اضغط على اسم أي موظف في المشهد لعرض عمله.</div><div id="office3dFallbackMessage" class="office3d-fallback-message" hidden></div></div><div class="office3d-legend"><span><i class="office3d-dot is-available"></i> متاح</span><span><i class="office3d-dot is-working"></i> يعمل</span><span><i class="office3d-dot is-waiting"></i> ينتظر موافقة</span><span><i class="office3d-dot is-offline"></i> غير متصل</span></div></section>';
+  shell.innerHTML='<div class="office3d-header"><div><h3>🏢 المكتب ثلاثي الأبعاد</h3><p>اسحب لتدوير المشهد · عجلة الفأرة للتقريب · اضغط اسم الموظف لعرض عمله</p></div><div class="office3d-actions"><span id="office3dSummary" role="status">جارٍ تحميل المشهد والموظفين...</span><button type="button" class="btn btn-secondary" id="office3dReset">إعادة ضبط الكاميرا</button></div></div><div id="office3dIdlePrompt" class="office3d-idle-prompt" hidden><div><strong>الفريق جاهز، لكن لا توجد مهام مفتوحة.</strong><p>اطلب من المدير العام تجهيز خطة تشغيل وتوزيع أولويات على الأقسام. ستراجع الخطة قبل إنشاء المهام.</p></div><button type="button" class="btn btn-primary" id="office3dStartWork">اطلب خطة التشغيل الأولى</button></div><div class="office3d-viewport"><canvas id="office3dCanvas" tabindex="0" aria-label="مشهد ثلاثي الأبعاد لمكاتب وأقسام الشركة"></canvas><div id="office3dRoomLabels" class="office3d-room-labels" aria-hidden="true"></div><div id="office3dNameplates" class="office3d-nameplates" aria-label="الموظفون في المشهد"></div><div id="office3dInspector" class="office3d-inspector is-empty" aria-live="polite">اضغط على اسم أي موظف في المشهد لعرض عمله.</div><div id="office3dFallbackMessage" class="office3d-fallback-message" hidden></div></div><div class="office3d-legend"><span><i class="office3d-dot is-available"></i> متاح</span><span><i class="office3d-dot is-working"></i> يعمل</span><span><i class="office3d-dot is-waiting"></i> ينتظر موافقة</span><span><i class="office3d-dot is-offline"></i> غير متصل</span></div></section>';
   anchor.parentNode.insertBefore(shell,anchor);
   var details=document.createElement('details');
   details.className='office-list-fallback';details.open=true;
@@ -176,6 +178,19 @@
   canvas.addEventListener('keydown',function(e){if(e.key==='ArrowLeft')yaw-=.12;else if(e.key==='ArrowRight')yaw+=.12;else if(e.key==='ArrowUp')pitch=Math.min(1.27,pitch+.08);else if(e.key==='ArrowDown')pitch=Math.max(.18,pitch-.08);else if(e.key==='+'||e.key==='=')radius=Math.max(13,radius-1.5);else if(e.key==='-')radius=Math.min(39,radius+1.5);else return;e.preventDefault();});
   canvas.addEventListener('webglcontextlost',function(e){e.preventDefault();lost=true;stop();var m=document.getElementById('office3dFallbackMessage');m.hidden=false;m.textContent='فُقد اتصال الرسوميات مؤقتاً. أعد تحميل الصفحة لإعادة تشغيل المشهد.';});
   var reset=document.getElementById('office3dReset');if(reset)reset.onclick=function(){yaw=-.72;pitch=.72;radius=25;};
+  function startManagerPlan(){
+    if(typeof window.switchTab==='function')window.switchTab('chat');
+    var mode=document.querySelector('.mode-btn[data-chatmode="assistant"]');
+    if(mode)mode.click();
+    else if(typeof window.switchChatMode==='function')window.switchChatMode('assistant');
+    var input=document.getElementById('assistantChatInput');
+    if(input){
+      input.value='يا مدير عام، راجع ما هو متاح لك فعلاً من معلومات وطلبات ومهام الشركة، ثم جهّز خطة تشغيل لليوم بأهم ثلاث أولويات قابلة للتنفيذ، ووزّع المهام على الموظفين المناسبين. اذكر ما ينقصك من بيانات، وافصل ما يحتاج موافقتي. لا تنشر أو تراسل أو تنفق أو تنفّذ أي إجراء خارجي. اعرض الخطة أولاً للمراجعة.';
+      input.dispatchEvent(new Event('input',{bubbles:true}));
+      input.focus();
+    }
+  }
+  var start=document.getElementById('office3dStartWork');if(start)start.addEventListener('click',startManagerPlan);
   if(typeof ResizeObserver==='function')new ResizeObserver(function(){if(ready)draw(performance.now());}).observe(canvas);else window.addEventListener('resize',function(){if(ready)draw(performance.now());});
   var tab=document.getElementById('tab-office');if(tab&&typeof MutationObserver==='function')new MutationObserver(checkVisibility).observe(tab,{attributes:true,attributeFilter:['class']});
   document.addEventListener('visibilitychange',checkVisibility);window.addEventListener('mdm1-office-data',function(){lastSnapshot='';refresh();});
@@ -191,6 +206,10 @@
     var counts={available:0,working:0,waiting_approval:0,offline:0};agents.forEach(function(a){if(counts[a.status]!==undefined)counts[a.status]++;});
     var busy=tasks.filter(function(t){return t.status==='queued'||t.status==='working';}).length,review=tasks.filter(function(t){return t.status==='needs_review';}).length;
     document.getElementById('office3dSummary').textContent='موظفون: '+agents.length+' • مهام نشطة: '+busy+' • للمراجعة: '+review+' • متاح: '+counts.available+' • يعمل: '+counts.working+' • ينتظر: '+counts.waiting_approval;
+    var pendingApprovals=Array.isArray(s.state.approvals)&&s.state.approvals.some(function(a){return a&&a.status==='pending';});
+    var openWork=tasks.some(function(task){return ['queued','working','needs_review','failed'].indexOf(task.status)!==-1;});
+    var idlePrompt=document.getElementById('office3dIdlePrompt');
+    if(idlePrompt)idlePrompt.hidden=!!(openWork||pendingApprovals);
     inspector();
   }
   function taskFor(id){return tasks.find(function(t){return t.agentId===id&&(t.status==='queued'||t.status==='working');});}
