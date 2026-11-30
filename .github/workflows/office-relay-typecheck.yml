@@ -7,12 +7,18 @@ on:
       - 'supabase/migrations/**'
       - 'tests/office-official-connectors.test.js'
       - '.github/workflows/office-relay-typecheck.yml'
+      - '.github/workflows/deploy-office-relay.yml'
+      - 'tests/office-relay-deploy-workflow.test.js'
+      - '.github/workflows/deploy-office-relay.yml'
+      - 'tests/office-relay-deploy-workflow.test.js'
   push:
     branches: [main]
     paths:
       - 'supabase/functions/office-relay/**'
       - 'supabase/migrations/**'
       - '.github/workflows/office-relay-typecheck.yml'
+      - '.github/workflows/deploy-office-relay.yml'
+      - 'tests/office-relay-deploy-workflow.test.js'
 
 permissions:
   contents: read
@@ -31,3 +37,5 @@ jobs:
         run: deno check supabase/functions/office-relay/index.ts
       - name: Test official connector security and routing
         run: node --test tests/office-official-connectors.test.js
+      - name: Test Office Relay deployment prerequisites
+        run: node --test tests/office-relay-deploy-workflow.test.js
