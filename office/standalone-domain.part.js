@@ -1491,19 +1491,58 @@
 
   /* ── schedules ────────────────────────────────────────────────────────── */
   function runDailyBrief() {
-    var ea = getAgent('executive-assistant');
-    if (!ea) return Promise.resolve('');
-    var pending = state.approvals.filter(function (a) { return a.status === 'pending'; }).length;
-    var tasks = state.tasks.slice(0, 5).map(function (t) { return '- ' + t.title + ' (' + t.status + ')'; }).join('\n');
-    return aiGenerate({
-      agentId: ea.id,
-      messages: [{ role: 'user', text: 'أعدّي النشرة الصباحية التنفيذية:\n- الموافقات المعلقة: ' + pending + '\n- المهام:\n' + tasks + '\n- العملاء: ' + state.customers.length + '\n- التوكنز: ' + state.usageStats.totalTokens }]
-    }).then(function (r) {
-      recordUsage(ea.id, r.usage);
-      state.teamChat.push({ id: uuid(), senderId: ea.id, senderName: 'السكرتيرة التنفيذية (النشرة الصباحية ☀️)', senderAvatar: '☀️', role: 'assistant', text: r.text, timestamp: nowIso() });
-      state.liveBubbles[ea.id] = 'أصدرت النشرة الصباحية ☀️';
-      telegramNotify('☀️ *النشرة الصباحية التنفيذية*\n\n' + String(r.text).slice(0, 1200));
-      logAudit('daily_brief', 'scheduler', 'Morning brief sent');
+    /* The GM owns the company-wide briefing. Keep the executive assistant as
+       a compatibility fallback for older company profiles. */
+    var gm = getAgent('general-manager') || getAgent('executive-assistant');
+    if (!gm) return Promise.resolve('');
+    var tasks = Array.isArray(state.tasks) ? state.tasks : [];
+    var approvals = Array.isArray(state.approvals) ? state.approvals : [];
+    var agents = allAgents();
+    var statuses = { queued: 0, working: 0, done: 0, needs_review: 0, failed: 0 };
+    tasks.forEach(function (t) { if (statuses.hasOwnProperty(t.status)) statuses[t.status]++; });
+    var departments = {};
+    agents.forEach(function (a) {
+      var key = String(a.department || 'غير مصنف');
+      if (!departments[key]) departments[key] = { agents: 0, active: 0, review: 0, failed: 0 };
+      departments[key].agents++;
+    });
+    tasks.forEach(function (t) {
+      var a = agents.find(function (x) { return x.id === t.agentId; });
+      var key = String(a && a.department || 'غير مصنف');
+      if (!departments[key]) departments[key] = { agents: 0, active: 0, review: 0, failed: 0 };
+      if (t.status === 'queued' || t.status === 'working') departments[key].active++;
+      if (t.status === 'needs_review') departments[key].review++;
+      if (t.status === 'failed') departments[key].failed++;
+    });
+    var departmentLines = Object.keys(departments).sort().map(function (name) {
+      var x = departments[name];
+      return '- ' + name + ': ' + x.agents + ' موظف، ' + x.active + ' مهام نشطة، ' + x.review + ' للمراجعة، ' + x.failed + ' فاشلة';
+    }).join('\\n');
+    var taskLines = tasks.slice(0, 8).map(function (t) {
+      return '- ' + t.title + ' | ' + t.status + ' | ' + (getAgent(t.agentId) || {}).name || t.agentId;
+    }).join('\\n') || 'لا توجد مهام مسجلة.';
+    var approvalLines = approvals.filter(function (a) { return a.status === 'pending'; }).slice(0, 8).map(function (a) {
+      return '- ' + a.title + ' (' + (a.risk || 'غير محدد') + ')';
+    }).join('\\n') || 'لا توجد موافقات معلقة.';
+    var customerCount = Array.isArray(state.customers) ? state.customers.length : 0;
+    var ledger = Array.isArray(state.financialLedger) ? state.financialLedger : [];
+    var financeNote = ledger.length
+      ? 'عدد القيود المالية المسجلة: ' + ledger.length + ' (راجع القيود الأصلية قبل استنتاج الربح).'
+      : 'لا توجد قيود مالية مسجلة؛ لا تستنتج أن الإيرادات أو المصروفات تساوي صفرًا.';
+    var prompt = 'أعد تقرير المدير العام الصباحي اعتمادًا حصريًا على الحقائق التالية. لا تخترع أرقامًا أو أسبابًا أو إنجازات، واذكر بوضوح ما لا تتوفر عنه بيانات. افصل المنجز عن المتأخر وعن الذي يحتاج مراجعة، ثم اعرض أهم 3 أولويات والقرارات المطلوبة من المدير التنفيذي. لا تعتمد أو تنفذ أي إجراء خارجي.\\n' +
+      '- إجمالي الموظفين: ' + agents.length + '\\n' +
+      '- المهام: queued=' + statuses.queued + ', working=' + statuses.working + ', done=' + statuses.done + ', needs_review=' + statuses.needs_review + ', failed=' + statuses.failed + '\\n' +
+      '- توزيع الأقسام:\\n' + departmentLines + '\\n' +
+      '- أحدث المهام:\\n' + taskLines + '\\n' +
+      '- الموافقات المعلقة (' + approvals.filter(function (a) { return a.status === 'pending'; }).length + '):\\n' + approvalLines + '\\n' +
+      '- عدد العملاء في CRM: ' + customerCount + '\\n' +
+      '- البيانات المالية: ' + financeNote;
+    return aiGenerate({ agentId: gm.id, messages: [{ role: 'user', text: prompt }] }).then(function (r) {
+      recordUsage(gm.id, r.usage);
+      state.teamChat.push({ id: uuid(), senderId: gm.id, senderName: 'المدير العام (التقرير الصباحي ☀️)', senderAvatar: gm.avatar || '🧭', role: 'assistant', text: r.text, timestamp: nowIso() });
+      state.liveBubbles[gm.id] = 'أعد التقرير التنفيذي الصباحي ☀️';
+      telegramNotify('☀️ *تقرير المدير العام الصباحي*\\n\\n' + String(r.text).slice(0, 1200));
+      logAudit('daily_brief', gm.id, 'General manager morning brief generated');
       saveState();
       return r.text;
     });
