@@ -130,6 +130,9 @@ function mockedIndex(html, data, autofillValue) {
     if (!rendered) { fail(label + ': office floor did not render' + (errs.length ? ' (' + errs[0] + ')' : '')); await page.close(); continue; }
     await page.waitForTimeout(300);
     ok('office employee list rendered');
+    const idleHidden = await page.evaluate(() => document.getElementById('office3dIdlePrompt')?.hidden);
+    if (!idleHidden) fail(label + ': idle-work prompt appears despite open tasks in the fixture');
+    else ok('idle-work prompt stays hidden while real tasks are open');
     const scene = await page.waitForFunction(() => !!window.MDM1Office3D && !!document.getElementById('office3dCanvas'), { timeout: 10000 }).then(() => true).catch(() => false);
     if (!scene) fail(label + ': 3D office viewer did not load');
     else {
@@ -354,6 +357,44 @@ function mockedIndex(html, data, autofillValue) {
   } else ok('no-WebGL fallback hides scene labels and keeps the six-room staff list available');
   if (fallbackErrors.length) fail('no-WebGL fallback JS errors: ' + fallbackErrors.slice(0, 3).join(' | '));
   await fallbackPage.close();
+
+  // Empty company task state: one guided entry point should prepare a plan
+  // for the General Manager without sending it or creating tasks automatically.
+  const idlePage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const idleErrors = [];
+  idlePage.on('pageerror', (e) => idleErrors.push(e.message));
+  const idleData = JSON.parse(JSON.stringify(data));
+  idleData.state.tasks = [];
+  idleData.state.approvals = [];
+  await idlePage.route('**/office/index.html*', (route) => route.fulfill({ contentType: 'text/html; charset=utf-8', body: mockedIndex(html, idleData) }));
+  await idlePage.goto(base + '/office/index.html');
+  await idlePage.waitForSelector('.nav-item[data-tab="office"]', { timeout: 10000 });
+  await idlePage.evaluate(() => window.switchTab('office'));
+  await idlePage.waitForFunction(() => {
+    const p = document.getElementById('office3dIdlePrompt');
+    return !!p && !p.hidden && !!document.getElementById('office3dStartWork');
+  }, { timeout: 10000 });
+  const beforeStart = await idlePage.evaluate(() => ({
+    visible: !document.getElementById('office3dIdlePrompt').hidden,
+    taskCount: document.querySelectorAll('#tasksGrid .task-card').length,
+    approvals: document.querySelectorAll('#approvalsList .approval-card').length
+  }));
+  if (!beforeStart.visible || beforeStart.taskCount !== 1) {
+    fail('idle-work prompt should be visible without auto-creating tasks (' + JSON.stringify(beforeStart) + ')');
+  } else ok('idle-work prompt offers one explicit start action and creates no work by itself');
+  await idlePage.click('#office3dStartWork');
+  const preparedPlan = await idlePage.evaluate(() => ({
+    tab: document.querySelector('.nav-item.active')?.dataset.tab,
+    mode: document.querySelector('.mode-btn.active')?.dataset.chatmode,
+    prompt: document.getElementById('assistantChatInput')?.value || '',
+    submitted: document.querySelectorAll('#assistantChatMessages .msg.user').length
+  }));
+  if (preparedPlan.tab !== 'chat' || preparedPlan.mode !== 'assistant' ||
+      !/يا مدير عام/.test(preparedPlan.prompt) || preparedPlan.submitted !== 0) {
+    fail('start action did not prepare an unsent General Manager plan (' + JSON.stringify(preparedPlan) + ')');
+  } else ok('start action opens the GM assistant with a safe, unsent work-plan request');
+  if (idleErrors.length) fail('idle-work prompt JS errors: ' + idleErrors.slice(0, 3).join(' | '));
+  await idlePage.close();
 
   await browser.close();
   srv.close();
