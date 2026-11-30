@@ -49,18 +49,26 @@ The migration workflow runs when migration files or the migration runner change.
 
 ### Deploy the Relay Edge Function
 
-The repository workflow `.github/workflows/deploy-office-relay.yml` deploys only `office-relay`; it does not deploy or prune unrelated functions. To let it deploy:
+The repository workflow `.github/workflows/deploy-office-relay.yml` deploys only `office-relay`; it does not deploy or prune unrelated functions. It applies and verifies migrations `005`, `006`, `008`, and `009` before deploying the Edge Function.
 
-1. Add the Supabase Management access token as the GitHub Actions repository secret `SUPABASE_ACCESS_TOKEN`. This is **not** the database connection string `SUPABASE_DB_URL`.
-2. Keep `OFFICE_AI_OWNER_USER_ID` configured in GitHub Actions. The deploy workflow copies that exact owner UID into Supabase as `OFFICE_CONNECTOR_OWNER_USER_ID` without printing it.
-3. Optionally configure `SUPABASE_PROJECT_REF`; otherwise the workflow derives it from `OFFICE_RELAY_URL`.
-4. Run **Deploy Office Supabase Relay** from GitHub Actions, or let a change to the Relay/config workflow trigger it. The workflow deploys with gateway JWT verification disabled because the function itself performs route-specific user-JWT, worker-secret, and OAuth-state authentication. It performs a public-key smoke test when `SUPABASE_PUBLISHABLE_KEY` is configured.
+Configure these GitHub Actions repository secrets:
 
-If `SUPABASE_ACCESS_TOKEN` is absent, the workflow deliberately skips deployment and reports that prerequisite; a green workflow with the deploy step skipped is **not** evidence that the function was deployed.
+1. `SUPABASE_ACCESS_TOKEN` — Supabase Management access token used by the Supabase CLI. This is **not** the database connection string.
+2. `SUPABASE_DB_URL` — the project's direct PostgreSQL connection URL. The migration runner needs it to apply and verify the schema. Keep it private.
+3. `OFFICE_AI_OWNER_USER_ID` — the exact UID of the Google-authenticated Office owner. The deploy workflow copies this value into Supabase as `OFFICE_CONNECTOR_OWNER_USER_ID` without printing it.
+
+Optional GitHub Actions variables/secrets:
+- `SUPABASE_PROJECT_REF`; otherwise the workflow derives it from `OFFICE_RELAY_URL`.
+- `SUPABASE_PUBLISHABLE_KEY` (or `SUPABASE_ANON_KEY`) for the post-deploy public-route smoke test.
+- `OFFICE_RELAY_URL` only when using a non-default Relay URL.
+
+Then run **Deploy Office Supabase Relay** from GitHub Actions, or let a change to the Relay/config/migration workflow trigger it. The workflow deploys with gateway JWT verification disabled because the function itself performs route-specific user-JWT, worker-secret, owner-allowlist, and OAuth-state authentication.
+
+The two deployment prerequisites are checked in order. If `SUPABASE_ACCESS_TOKEN` is missing, the workflow **fails before connecting to PostgreSQL**. If `SUPABASE_DB_URL` is missing, it **fails before applying any migration**. Neither failure is a successful deployment. After adding both secrets, rerun the workflow and verify its migration, deploy, and smoke-test steps.
 
 ### Provider credentials
 
-The deployment workflow does not create Meta or Telegram credentials. Set the required provider secrets in the Supabase Edge Function settings before enabling a destination. Keep one stable `OFFICE_CONNECTOR_ENCRYPTION_KEY`; replacing it after tokens have been stored makes those tokens undecryptable. Verify the deployed callback URL and test first with a private test Page/channel.
+The deployment workflow can synchronize non-empty connector secrets from GitHub Actions into Supabase. They can also be managed directly in Supabase Edge Function settings. The supported names are `OFFICE_CONNECTOR_ENCRYPTION_KEY`, `META_APP_ID`, `META_APP_SECRET`, `OFFICE_META_REDIRECT_URI`, optional `META_GRAPH_API_VERSION`, `TELEGRAM_BOT_TOKEN`, `OFFICE_TELEGRAM_BOT_USER_ID`, and optional `OFFICE_APP_URL`. Meta and Telegram credentials are optional until their corresponding provider is configured; the encryption key is required before storing OAuth tokens. Keep one stable `OFFICE_CONNECTOR_ENCRYPTION_KEY` (base64 for exactly 32 random bytes); replacing it after tokens have been stored makes those tokens undecryptable. Verify the deployed callback URL and test first with a private test Page/channel. Never put provider secrets in browser config, frontend code, or chat.
 
 ## Approval and safety
 
