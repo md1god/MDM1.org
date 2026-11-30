@@ -761,12 +761,12 @@
   function syncPull(opts) {
     if (!syncConfigured()) return Promise.resolve({ configured: false });
     if (opts && opts.keepMine) {
-      return secureRelay('state_get', {}).then(function (j) {
+      return secureRelay('state_get', { since: Number.MAX_SAFE_INTEGER }).then(function (j) {
         settings.syncVersion = num(j.version, 0); saveSettings();
         return { configured: true, applied: false, keptLocal: true, version: settings.syncVersion };
       });
     }
-    return secureRelay('state_get', {}).then(function (j) {
+    return secureRelay('state_get', { since: num(settings.syncVersion, 0) }).then(function (j) {
       var previousVersion = num(settings.syncVersion, 0);
       var remoteVersion = num(j.version, 0);
       if (remoteVersion <= previousVersion) {

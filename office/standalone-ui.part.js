@@ -932,7 +932,7 @@
       : Promise.resolve({ ok: false, error: 'قائمة المهام غير متاحة في هذا الإصدار.' });
     tasksPromise = tasksPromise.catch(function (e) { return { ok: false, error: (e && e.message) || String(e) }; });
     var statePromise = (typeof secureRelay === 'function')
-      ? secureRelay('state_get', {})
+      ? secureRelay('state_get', { since: Number.MAX_SAFE_INTEGER })
       : Promise.resolve({ ok: false });
     statePromise = statePromise.catch(function (e) { return { ok: false, error: (e && e.message) || String(e) }; });
     var runsPromise = (window.fetch
