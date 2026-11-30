@@ -21,6 +21,10 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_MIGRATIONS = [
     ROOT / "supabase/migrations/005_ideas_privacy_hardening.sql",
     ROOT / "supabase/migrations/006_ads_reports_hardening.sql",
+    # Office queue and official connector schema are production prerequisites
+    # for the cloud worker and the owner-authorized publishing relay.
+    ROOT / "supabase/migrations/008_office_ai_task_worker.sql",
+    ROOT / "supabase/migrations/009_office_official_connectors.sql",
 ]
 
 VERIFY_SQL = r"""
@@ -43,7 +47,27 @@ select json_build_object(
     select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
     where n.nspname='public' and p.proname='report_ad'
       and pg_get_functiondef(p.oid) ilike '%update public.ads set status%'
-  )
+  ),
+  'office_rls', coalesce((select json_object_agg(c.relname, c.relrowsecurity)
+    from pg_class c join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname='public' and c.relname in (
+      'office_ai_task_queue','office_connector_oauth_states',
+      'office_connected_accounts','office_connector_publications'
+    )), '{}'::json),
+  'office_client_privileges', coalesce((select json_agg(json_build_object(
+      'table', table_name, 'grantee', grantee, 'privilege', privilege_type
+    ) order by table_name, grantee, privilege_type)
+    from information_schema.role_table_grants
+    where table_schema='public'
+      and table_name in ('office_ai_task_queue','office_connector_oauth_states',
+        'office_connected_accounts','office_connector_publications')
+      and grantee in ('anon','authenticated')
+      and privilege_type in ('SELECT','INSERT','UPDATE','DELETE','REFERENCES','TRIGGER')), '[]'::json),
+  'office_security_definer_functions', coalesce((select json_agg(p.proname order by p.proname)
+    from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname='public' and p.prosecdef
+      and p.proname in ('office_ai_task_claim','office_ai_task_finish',
+        'office_connector_oauth_consume','office_connector_publish_reserve')), '[]'::json)
 );
 """
 
@@ -79,6 +103,33 @@ def verify(db_url: str) -> dict:
         problems.append("ما زالت صلاحية SELECT مباشرة موجودة على جداول داخلية")
     if data.get("report_ad_has_auto_hide"):
         problems.append("report_ad ما زالت تحتوي على إخفاء تلقائي للإعلان")
+
+    office_rls = data.get("office_rls") or {}
+    office_tables = [
+        "office_ai_task_queue",
+        "office_connector_oauth_states",
+        "office_connected_accounts",
+        "office_connector_publications",
+    ]
+    for name in office_tables:
+        if office_rls.get(name) is not True:
+            problems.append(f"RLS غير مفعّل أو جدول Office غير موجود: {name}")
+
+    if data.get("office_client_privileges"):
+        problems.append("توجد صلاحيات مباشرة لـ anon/authenticated على جداول Office الحساسة")
+
+    office_functions = set(data.get("office_security_definer_functions") or [])
+    required_office_functions = {
+        "office_ai_task_claim",
+        "office_ai_task_finish",
+        "office_connector_oauth_consume",
+        "office_connector_publish_reserve",
+    }
+    missing_office_functions = sorted(required_office_functions - office_functions)
+    if missing_office_functions:
+        problems.append("دوال Office الآمنة غير موجودة أو ليست SECURITY DEFINER: " +
+                        ", ".join(missing_office_functions))
+
     data["verification"] = "PASS" if not problems else "FAIL"
     data["problems"] = problems
     return data
