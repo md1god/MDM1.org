@@ -297,7 +297,7 @@ def _sitemap_page_urls(seed_url: str, limit: int = MAX_SOURCE_URLS) -> list[str]
             if (target.hostname or "").lower() != host or target.scheme.lower() != "https":
                 continue
             path = target.path or "/"
-            if not path.startswith("/") or path.startswith("//") or "\\\\" in path:
+            if not path.startswith("/") or path.startswith("//") or chr(92) in path:
                 continue
             lowered = path.lower()
             if lowered.endswith((".xml", ".xml.gz")):
