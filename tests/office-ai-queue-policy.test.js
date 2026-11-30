@@ -105,11 +105,11 @@ test('scheduled morning brief is owned by the GM and grounded in department evid
   const end = domain.indexOf('function runWeeklyResearch()', start);
   assert.ok(start >= 0 && end > start, 'daily GM brief exists');
   const fn = domain.slice(start, end);
-  assert.match(fn, /getAgent\\('general-manager'\\)/);
-  assert.match(fn, /allAgents\\(\\)/);
-  assert.match(fn, /state\\.tasks/);
-  assert.match(fn, /state\\.approvals/);
-  assert.match(fn, /state\\.financialLedger/);
+  assert.match(fn, /getAgent\('general-manager'\)/);
+  assert.match(fn, /allAgents\(\)/);
+  assert.match(fn, /state\.tasks/);
+  assert.match(fn, /state\.approvals/);
+  assert.match(fn, /state\.financialLedger/);
   assert.match(fn, /لا تخترع أرقامًا أو أسبابًا أو إنجازات/);
   const core = fs.readFileSync('office/standalone-core.part.js', 'utf8');
   assert.match(core, /daily-morning-brief[^\\n]+agentId: 'general-manager'/);
