@@ -720,5 +720,5 @@ test('assistant has a real multi-turn conversational path separate from task pla
   assert.match(appSource, /s\.chatMode===true/);
 });
 test('assistant sends normal conversation turns to chat, but keeps explicit requests in planner', () => {
-  assert.match(appSource, /turn\.kind==='request'\? '\/api\/assistant\/start':'\/api\/assistant\/chat'/);
+  assert.match(appSource, /turn\.kind==='request'\?'\/api\/assistant\/start':'\/api\/assistant\/chat'/);
 });
