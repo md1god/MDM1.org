@@ -56,6 +56,94 @@ class OfficeAiWorkerTests(unittest.TestCase):
         self.assertFalse(worker._is_transient_failure("HTTP 401: invalid API key"))
         self.assertFalse(worker._is_transient_failure("no eligible free/chat models"))
 
+
+
+    def test_worker_processes_up_to_three_tasks_in_one_run(self):
+        import os
+        from unittest.mock import patch
+
+        claims = []
+        finished = []
+
+        def fake_relay(action, payload):
+            if action == "queue_ai_claim":
+                claims.append(payload)
+                index = len(claims)
+                if index <= 3:
+                    return {"tasks": [{
+                        "id": "queue-" + str(index),
+                        "task_ref": "task-" + str(index),
+                        "agent_id": "content-creator",
+                        "title": "مسودة " + str(index),
+                        "description": "اكتب مسودة داخلية",
+                        "attempts": 1,
+                    }]}
+                return {"tasks": []}
+            if action == "queue_ai_finish":
+                finished.append(payload)
+                return {"ok": True}
+            raise AssertionError("unexpected relay action: " + action)
+
+        env = {
+            "OFFICE_AI_OWNER_USER_ID": "owner-test",
+            "OFFICE_AI_WORKER_SECRET": "worker-test",
+            "OPENCODE_API_KEY": "zen-test",
+            "GROQ_API_KEY": "",
+            "OPENROUTER_API_KEY": "",
+        }
+        with patch.dict(os.environ, env, clear=True):
+            with patch.object(worker, "_relay", side_effect=fake_relay), \
+                 patch.object(worker, "load_agent_profiles", return_value={}), \
+                 patch.object(worker, "generate_answer", return_value=("مسودة قابلة للمراجعة", "zen", "demo-free")):
+                result = worker.run_worker()
+
+        self.assertEqual(result, 0)
+        self.assertEqual(len(claims), 4)  # three rows, then one empty-queue check
+        self.assertEqual(len(finished), 3)
+        self.assertTrue(all(row["status"] == "done" for row in finished))
+        self.assertTrue(all(row["result"]["taskStatus"] == "needs_review" for row in finished))
+
+    def test_worker_stops_batch_after_transient_failure(self):
+        import os
+        from unittest.mock import patch
+
+        claims = []
+        finished = []
+
+        def fake_relay(action, payload):
+            if action == "queue_ai_claim":
+                claims.append(payload)
+                return {"tasks": [{
+                    "id": "queue-retry",
+                    "task_ref": "task-retry",
+                    "agent_id": "content-creator",
+                    "title": "مسودة مؤجلة",
+                    "description": "اكتب مسودة داخلية",
+                    "attempts": 1,
+                }]}
+            if action == "queue_ai_finish":
+                finished.append(payload)
+                return {"ok": True}
+            raise AssertionError("unexpected relay action: " + action)
+
+        env = {
+            "OFFICE_AI_OWNER_USER_ID": "owner-test",
+            "OFFICE_AI_WORKER_SECRET": "worker-test",
+            "OPENCODE_API_KEY": "zen-test",
+            "GROQ_API_KEY": "",
+            "OPENROUTER_API_KEY": "",
+        }
+        with patch.dict(os.environ, env, clear=True):
+            with patch.object(worker, "_relay", side_effect=fake_relay), \
+                 patch.object(worker, "load_agent_profiles", return_value={}), \
+                 patch.object(worker, "generate_answer", side_effect=TimeoutError("timed out")):
+                result = worker.run_worker()
+
+        self.assertEqual(result, 0)
+        self.assertEqual(len(claims), 1)
+        self.assertEqual(len(finished), 1)
+        self.assertEqual(finished[0]["status"], "pending")
+
     def test_extracts_text_from_openai_compatible_content(self):
         self.assertEqual(worker._extract_text({"choices": [{"message": {"content": "تم"}}]}), "تم")
         self.assertEqual(worker._extract_text({"choices": [{"message": {"content": [
