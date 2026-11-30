@@ -606,7 +606,11 @@ test('official connector documentation distinguishes applied migrations from Edg
   assert.match(docs, /009_office_official_connectors\.sql/);
   assert.match(docs, /SUPABASE_ACCESS_TOKEN/);
   assert.match(docs, /OFFICE_AI_OWNER_USER_ID/);
-  assert.match(docs, /green workflow with the deploy step skipped is \*\*not\*\* evidence/);
+  assert.match(docs, /SUPABASE_DB_URL/);
+  assert.match(docs, /fails before connecting to PostgreSQL/);
+  assert.match(docs, /fails before applying any migration/);
+  assert.match(docs, /Neither failure is a successful deployment/);
+  assert.match(docs, /GitHub Actions into Supabase/);
   assert.match(docs, /stable `OFFICE_CONNECTOR_ENCRYPTION_KEY`/);
 });
 
