@@ -495,6 +495,15 @@
    "date": "2026-11-30",
    "source": null,
    "source_url": null
+  },
+  {
+   "slug": "url-tracking-cleaner",
+   "title": "أداة حذف معلمات التتبع من الروابط بسرعة وسهولة",
+   "h1": "Url Tracking",
+   "description": "أدخل مجموعة روابط في الحقل أدناه لإزالة معلمات التتبع مثل utm وfbclid وgclid، ثم احصل على نسخة نظيفة جاهزة للنسخ دون الحاجة لفتح أي رابط.",
+   "date": "2026-11-30",
+   "source": null,
+   "source_url": null
   }
  ],
  "seen": [
