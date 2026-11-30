@@ -1,0 +1,9 @@
+project_id = "fksjltytevcmpjxzamhp"
+
+# The Relay performs its own layered authentication:
+# - signed-in user JWT for user-facing account actions,
+# - dedicated worker secrets for scheduled queue actions,
+# - one-time OAuth state for the Meta callback.
+# Keep gateway JWT verification disabled so those routes can reach the function.
+[functions.office-relay]
+verify_jwt = false
