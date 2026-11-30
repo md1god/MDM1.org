@@ -1,0 +1,76 @@
+name: MDM1 Office — AI worker owner check
+
+on:
+  workflow_dispatch:
+    inputs:
+      intentId:
+        description: 'Unique diagnostic intent id (no external side effects)'
+        required: true
+        default: 'owner-check-20261130'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mdm1-office-worker-owner-check
+  cancel-in-progress: false
+
+jobs:
+  check-wrong-owner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify a wrong owner id is rejected using the configured worker secret
+        env:
+          OFFICE_RELAY_URL: ${{ vars.OFFICE_RELAY_URL || secrets.OFFICE_RELAY_URL || 'https://fksjltytevcmpjxzamhp.supabase.co/functions/v1/office-relay' }}
+          OFFICE_AI_WORKER_SECRET: ${{ secrets.OFFICE_AI_WORKER_SECRET }}
+          INTENT_ID: ${{ github.event.inputs.intentId }}
+          OFFICE_PUBLISHABLE_KEY: sb_publishable_fFnLwsu5bB3w-WRSsYoPWw_M3iLhDS-
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import urllib.error
+          import urllib.request
+
+          intent = os.environ.get('INTENT_ID', '')
+          secret = os.environ.get('OFFICE_AI_WORKER_SECRET', '').strip()
+          if not intent or not secret:
+              raise SystemExit('intent id or worker secret missing')
+
+          body = json.dumps({
+              'action': 'queue_ai_claim',
+              'ownerId': '00000000-0000-4000-8000-000000000000',
+              'limit': 1,
+          }).encode('utf-8')
+          request = urllib.request.Request(
+              os.environ['OFFICE_RELAY_URL'],
+              data=body,
+              method='POST',
+              headers={
+                  'content-type': 'application/json',
+                  'apikey': os.environ['OFFICE_PUBLISHABLE_KEY'],
+                  'x-office-ai-worker-secret': secret,
+                  'user-agent': 'mdm1-office-owner-check/1.0',
+              },
+          )
+          try:
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  status = response.status
+                  payload = json.loads(response.read().decode('utf-8'))
+          except urllib.error.HTTPError as exc:
+              status = exc.code
+              try:
+                  payload = json.loads(exc.read().decode('utf-8'))
+              except Exception:
+                  payload = {}
+
+          error = str(payload.get('error') or '')
+          print('intentId:', intent)
+          print('http status:', status)
+          print('relay error:', error)
+          print('secret printed: no')
+          if status != 403 or 'not authorized' not in error:
+              raise SystemExit('owner check did not return the expected 403 rejection')
+          print('owner check passed')
+          PY
