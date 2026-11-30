@@ -111,7 +111,7 @@
 <script src="/js/global.js" defer></script>
 <script>
 document.getElementById('lang-select').addEventListener('change',function(){
-  try{var p=new URL(this.value,location.href).pathname;var seg=p.split('/').filter(Boolean);localStorage.setItem('mdm1_lang',seg[0]&&/^[a-z-]+$/.test(seg[0])?seg[0]:'ar')}catch(e){}
+  try{var p=new URL(this.value,location.href).pathname;var seg=p.split('/').filter(Boolean);var l=seg[0]&&/^[a-z-]+$/.test(seg[0])?seg[0]:'ar';localStorage.setItem('mdm1_lang',l);sessionStorage.setItem('mdm1_manual_lang','1')}catch(e){}
   var u=new URL(this.value,location.href);if(u.origin===location.origin)location.href=u.href
 });
 </script>
