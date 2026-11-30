@@ -579,18 +579,23 @@ test('office-relay deployment pins its own project and preserves function-level 
   assert.match(workflow, /SUPABASE_PUBLISHABLE_KEY/);
 });
 
-test('the AI worker has a dedicated owner-edited schedule and one manual fallback', () => {
-  const scheduled = fs.readFileSync('.github/workflows/office-ai-task-worker-scheduled.yml', 'utf8');
-  const manual = fs.readFileSync('.github/workflows/office-ai-task-worker.yml', 'utf8');
-  const deterministic = fs.readFileSync('.github/workflows/office-task-queue.yml', 'utf8');
-  assert.match(scheduled, /cron: '2,7,12,17,22,27,32,37,42,47,52,57 \* \* \* \*'/);
-  assert.match(deterministic, /cron: '4-59\/5 \* \* \* \*'/);
-  assert.match(scheduled, /workflow_dispatch:/);
-  assert.match(manual, /workflow_dispatch:/);
-  assert.doesNotMatch(manual, /schedule:/);
-  assert.equal((scheduled.match(/cron:/g) || []).length, 1, 'AI worker must have exactly one scheduled trigger');
-  assert.match(scheduled, /group: mdm1-office-ai-task-worker/);
-  assert.match(manual, /group: mdm1-office-ai-task-worker/);
+test('AI and deterministic queue workers each have one owner-edited schedule and a manual fallback', () => {
+  const aiScheduled = fs.readFileSync('.github/workflows/office-ai-task-worker-scheduled.yml', 'utf8');
+  const aiManual = fs.readFileSync('.github/workflows/office-ai-task-worker.yml', 'utf8');
+  const queueScheduled = fs.readFileSync('.github/workflows/office-task-queue-scheduled.yml', 'utf8');
+  const queueManual = fs.readFileSync('.github/workflows/office-task-queue.yml', 'utf8');
+  assert.match(aiScheduled, /cron: '2,7,12,17,22,27,32,37,42,47,52,57 \* \* \* \*'/);
+  assert.match(queueScheduled, /cron: '4,9,14,19,24,29,34,39,44,49,54,59 \* \* \* \*'/);
+  for (const workflow of [aiScheduled, aiManual, queueScheduled, queueManual]) {
+    assert.match(workflow, /workflow_dispatch:/);
+  }
+  for (const workflow of [aiManual, queueManual]) assert.doesNotMatch(workflow, /schedule:/);
+  assert.equal((aiScheduled.match(/cron:/g) || []).length, 1, 'AI worker must have exactly one scheduled trigger');
+  assert.equal((queueScheduled.match(/cron:/g) || []).length, 1, 'deterministic queue must have exactly one scheduled trigger');
+  assert.match(aiScheduled, /group: mdm1-office-ai-task-worker/);
+  assert.match(aiManual, /group: mdm1-office-ai-task-worker/);
+  assert.match(queueScheduled, /group: mdm1-office-task-queue/);
+  assert.match(queueManual, /group: mdm1-office-task-queue/);
 });
 
 test('official connector documentation distinguishes applied migrations from Edge Function deployment', () => {
