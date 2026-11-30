@@ -771,6 +771,13 @@ function renderAssistantChat(){
     return;
   }
   const s=assistantSession, u=s.understanding||{};
+  if(s.chatMode===true && Array.isArray(s.messages)){
+    const transcript=s.messages.map(m=>`<div class="msg ${m.role==='user'?'user':'assistant'}"><div class="msg-meta">${m.role==='user'?'أنت (CEO)':'المساعد الذكي'}${m.mode&&m.mode!=='live'? ' • '+esc(SL[m.mode]||m.mode):''}</div><div style="white-space:pre-wrap;line-height:1.9">${esc(m.text||'')}</div></div>`).join('');
+    box.innerHTML=historyHtml+transcript;
+    if(send)send.textContent='إرسال';
+    box.scrollTop=box.scrollHeight;
+    return;
+  }
   let html=historyHtml+`<div class="msg user"><div class="msg-meta">أنت (CEO)</div>${esc(s.original||'')}</div>`;
   html+=`<div class="msg assistant understanding"><div class="msg-meta">${s.answer?'💬 إجابة مباشرة':'🧠 ما فهمته — '+(s.mode==='live'?'فهم حي':'فهم محلي')} • ثقة ${Number(s.confidence||0)}%</div>`+
     `<strong>الهدف:</strong> ${esc(u.goal||'—')}\n<strong>النطاق:</strong> ${esc(u.scope||'—')}\n<strong>المخرجات:</strong> ${esc(u.deliverables||'—')}`+
@@ -830,7 +837,12 @@ function renderRequestLedger(){
 
 async function assistantSend(message){
   try{
-    const route=assistantSession&&(assistantSession.status==='awaiting_confirmation'||assistantSession.status==='awaiting_execution')?'/api/assistant/confirm':'/api/assistant/start';
+    const waiting=assistantSession&&(assistantSession.status==='awaiting_confirmation'||assistantSession.status==='awaiting_execution');
+    const intelligence=window.MDM1ConversationIntelligence||{};
+    const turn=typeof intelligence.classifyTurn==='function'
+      ? intelligence.classifyTurn(message,assistantSession&&assistantSession.chatMode?assistantSession.messages||[]:[])
+      : {kind:'request'};
+    const route=waiting?'/api/assistant/confirm':(turn.kind==='request'?'/api/assistant/start':'/api/assistant/chat');
     const body=route.indexOf('confirm')!==-1?{sessionId:assistantSession.id,confirmed:false,answer:message}:{message:message};
     const r=await api(route,{method:'POST',body:JSON.stringify(body)});
     assistantSession=r.session; renderAssistantChat(); await bootstrap();

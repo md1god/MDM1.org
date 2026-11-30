@@ -704,3 +704,21 @@ test('identity question classification does not create an unresolved ledger item
   assert.match(assistant, /informational \? 'سؤال معلوماتي/);
   assert.match(assistant, /directLedger\.unresolved = \[\]/);
 });
+
+test('assistant has a real multi-turn conversational path separate from task planning', () => {
+  const start = assistant.indexOf('function chatAssistant(message)');
+  const end = assistant.indexOf('function createAssistantSession(message)', start);
+  assert.ok(start >= 0 && end > start, 'assistant chat handler exists');
+  const chat = assistant.slice(start, end);
+  assert.match(chat, /classifyTurn/);
+  assert.match(chat, /aiGenerate\(/);
+  assert.match(chat, /messages: s\.messages\.slice\(-12\)/);
+  assert.match(chat, /لا تنشئ مهاماً ولا تنفذ أدوات/);
+  assert.doesNotMatch(chat, /executeLedgerEntry|processProposals|executeAssistant/);
+  assert.match(api, /path === '\/api\/assistant\/chat'/);
+  assert.match(appSource, /\/api\/assistant\/chat/);
+  assert.match(appSource, /s\.chatMode===true/);
+});
+test('assistant sends normal conversation turns to chat, but keeps explicit requests in planner', () => {
+  assert.match(appSource, /turn\.kind==='request'\?'\/api\/assistant\/start':'\/api\/assistant\/chat'/);
+});

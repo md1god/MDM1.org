@@ -1132,6 +1132,79 @@
     return null;
   }
 
+  function chatAssistant(message) {
+    var raw = String(message || '').trim();
+    if (!raw) return Promise.reject(new Error('اكتب رسالتك أولاً'));
+    var intelligence = window.MDM1ConversationIntelligence || {};
+    var s = assistantSession;
+    if (!s || s.chatMode !== true || ['cancelled', 'completed'].indexOf(s.status) !== -1 || s.intent) {
+      s = {
+        id: 'asst-' + uuid().slice(0, 8), original: raw, normalized: normalizeDialect(raw).normalized,
+        chatMode: true, messages: [], status: 'chatting', mode: 'pending',
+        createdAt: nowIso(), updatedAt: nowIso(), answer: '', confidence: null,
+        understanding: { goal: 'محادثة مباشرة', scope: 'إجابة عن الأسئلة ومتابعة السياق', deliverables: 'رد حواري مباشر' }
+      };
+      assistantSession = s;
+    }
+    if (!Array.isArray(s.messages)) s.messages = [];
+    var history = s.messages.slice(-12);
+    var turn = typeof intelligence.classifyTurn === 'function'
+      ? intelligence.classifyTurn(raw, history)
+      : { kind: 'conversation', shouldQueue: false, note: '' };
+    if (turn.kind === 'request') return createAssistantSession(raw);
+    var memories = retrieveMemories('executive-assistant', raw, 4);
+    s.messages.push({ role: 'user', text: raw, timestamp: nowIso() });
+    var extra = [
+      'أنت المساعد التنفيذي الحواري داخل مكتب MD1usd. أجب عن سؤال المدير مباشرة وبالعربية المصرية الواضحة عند ملاءمتها.',
+      'اقرأ سجل الرسائل كاملاً وحافظ على سياق المحادثة. لا تعِد عرض قالب فهم الطلب أو قائمة أسئلة عامة أو خطة تنفيذ تلقائية.',
+      'لا تخترع أسماء مشاريع أو أسعاراً أو أرقاماً أو نتائج أو عمليات تمت. إذا كانت المعلومة غير متاحة فقل ذلك بوضوح وحدد ما يلزم للتحقق.',
+      'هذه قناة محادثة فقط: لا تنشئ مهاماً ولا تنفذ أدوات ولا تنشر ولا ترسل رسائل ولا تنفق أموالاً. الطلب التنفيذي الصريح يُحوّل لمسار التخطيط المنفصل.',
+      'نوع الرسالة: ' + String(turn.kind || 'conversation') + (turn.note ? '\nسياق المتابعة: ' + turn.note : ''),
+      typeof intelligence.buildTurnContext === 'function' ? intelligence.buildTurnContext(turn) : ''
+    ].filter(Boolean).join('\n');
+    var researchPromise = typeof intelligence.shouldResearchSite === 'function' && intelligence.shouldResearchSite(raw)
+      && typeof intelligence.fetchMdm1SiteResearch === 'function'
+      ? intelligence.fetchMdm1SiteResearch().catch(function (e) {
+          return { context: 'تعذر جلب بيانات الموقع الآن: ' + String(e && e.message || e), data: null };
+        })
+      : Promise.resolve(null);
+    return researchPromise.then(function (siteResearch) {
+      if (siteResearch && siteResearch.context) {
+        extra += '\n\nبيانات صفحات الموقع المسترجعة لهذه المحادثة:\n' + siteResearch.context
+          + '\nاستخدم فقط المنتجات والروابط الظاهرة في البيانات، وميّز بين المنشور وقيد البناء.';
+      }
+      return aiGenerate({
+        agentId: 'executive-assistant',
+        messages: s.messages.slice(-12),
+        memories: memories,
+        extraContext: extra
+      }).then(function (r) {
+        var answer = String(r.text || '').trim();
+        if (!answer) throw new Error('لم يُرجع مزود النموذج إجابة نصية');
+        s.messages.push({ role: 'assistant', text: answer, mode: r.mode, model: r.model, timestamp: nowIso() });
+        s.answer = answer;
+        s.mode = r.mode || 'unknown';
+        s.model = r.model || null;
+        s.status = 'chatting';
+        s.updatedAt = nowIso();
+        s.siteResearch = siteResearch ? {
+          fetched: !!(siteResearch.data && siteResearch.data.listingStatus === 'fetched'),
+          candidates: siteResearch.data && siteResearch.data.candidates ? siteResearch.data.candidates.length : 0,
+          fetchedAt: siteResearch.data && siteResearch.data.fetchedAt || null
+        } : null;
+        recordUsage('executive-assistant', r.usage);
+        logAudit('assistant_chat', 'ceo', 'Assistant conversation turn (' + s.mode + ')', { sessionId: s.id, model: s.model, turnKind: turn.kind });
+        saveState();
+        return clone(s);
+      });
+    }).catch(function (e) {
+      s.messages.pop();
+      s.updatedAt = nowIso();
+      saveState();
+      throw e;
+    });
+  }
+
   function createAssistantSession(message) {
     var raw = String(message || '').trim();
     if (!raw) return Promise.reject(new Error('اكتب طلباً أولاً'));
