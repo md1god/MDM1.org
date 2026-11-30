@@ -57,6 +57,15 @@ Configure these GitHub Actions repository secrets:
 2. `SUPABASE_DB_URL` — the project's direct PostgreSQL connection URL. The migration runner needs it to apply and verify the schema. Keep it private.
 3. `OFFICE_AI_OWNER_USER_ID` — the exact UID of the Google-authenticated Office owner. The deploy workflow copies this value into Supabase as `OFFICE_CONNECTOR_OWNER_USER_ID` without printing it.
 
+### Where to create the two deployment secrets
+
+- [Create a Supabase Personal Access Token](https://supabase.com/dashboard/account/tokens). Scope it to **only** the project `fksjltytevcmpjxzamhp`, set an expiry, and grant the minimum project-scoped permissions needed by this workflow: **Project settings (read only)**, **Edge Functions (read and write)**, and **Edge function secrets (read and write)**. Do not choose an account-wide legacy/full-access token. Supabase displays the token only when it is created; store it directly in GitHub and do not paste it into Office, source files, or chat. See the [Supabase PAT permission guide](https://supabase.com/docs/guides/platform/personal-access-tokens).
+- [Open this repository's GitHub Actions secrets](https://github.com/md1god/MDM1.org/settings/secrets/actions). Under **New repository secret**, create the exact names above. GitHub's [repository-secret instructions](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets) show the same process.
+- `SUPABASE_DB_URL` is the PostgreSQL connection string from the Supabase project's database connection settings. It is separate from the PAT and must not be sent to the frontend. The migration workflow uses it for `psql`; the PAT authenticates the Supabase CLI for Edge Function deployment and secret synchronization.
+- `OFFICE_AI_OWNER_USER_ID` is already used by the AI worker. Keep its value identical to the Office owner UID; the deploy job synchronizes it to the Relay allowlist.
+
+After saving the secrets, open [Deploy Office Supabase Relay](https://github.com/md1god/MDM1.org/actions/workflows/deploy-office-relay.yml) and choose **Run workflow**. A successful run must show all of these steps as successful: migration/RLS verification, owner allowlist and provider-secret synchronization, Edge Function deployment, and the public-route smoke test (when `SUPABASE_PUBLISHABLE_KEY` is configured). A green run that skipped deployment steps is not evidence that the Relay is live.
+
 Optional GitHub Actions variables/secrets:
 - `SUPABASE_PROJECT_REF`; otherwise the workflow derives it from `OFFICE_RELAY_URL`.
 - `SUPABASE_PUBLISHABLE_KEY` (or `SUPABASE_ANON_KEY`) for the post-deploy public-route smoke test.
