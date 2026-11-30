@@ -129,7 +129,14 @@ function mockedIndex(html, data, autofillValue) {
     const rendered = await page.waitForSelector('.desk-card', { timeout: 10000 }).then(() => true).catch(() => false);
     if (!rendered) { fail(label + ': office floor did not render' + (errs.length ? ' (' + errs[0] + ')' : '')); await page.close(); continue; }
     await page.waitForTimeout(300);
-    ok('office floor rendered');
+    ok('office employee list rendered');
+    const scene = await page.waitForFunction(() => !!window.MDM1Office3D && !!document.getElementById('office3dCanvas'), { timeout: 10000 }).then(() => true).catch(() => false);
+    if (!scene) fail(label + ': 3D office viewer did not load');
+    else {
+      const info = await page.evaluate(() => ({ canvas: !!document.querySelector('#office3dShell canvas'), names: document.querySelectorAll('#office3dNameplates button').length, controls: !!document.getElementById('office3dReset'), api: window.MDM1Office3D.status() }));
+      if (!info.canvas || !info.controls || info.names < 1) fail(label + ': 3D scene shell is incomplete (' + JSON.stringify(info) + ')');
+      else ok('3D office shell and employee controls loaded (' + info.api.employees + ' employees; WebGL=' + info.api.webgl + ')');
+    }
 
     // Every department room must show real employees on a clean load
     const initialRooms = await page.evaluate(() => Array.from(document.querySelectorAll('.office-room')).map((r) => ({
