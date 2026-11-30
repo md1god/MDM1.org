@@ -274,17 +274,19 @@ def _sitemap_page_urls(seed_url: str, limit: int = MAX_SOURCE_URLS) -> list[str]
     """Return a bounded list of same-host page URLs from sitemap.xml/sitemap indexes."""
     parts, _ = _validated_destination(seed_url)
     host = (parts.hostname or "").lower()
-    sitemap = urllib.parse.urlunsplit((parts.scheme, parts.netloc, "/sitemap.xml", "", ""))
-    pending = [sitemap]
+    # Keep the request origin constant. Sitemap-controlled values are reduced
+    # to same-host paths only; they never become arbitrary request destinations.
+    pending = ["/sitemap.xml"]
     seen_sitemaps: set[str] = set()
     pages: list[str] = []
     while pending and len(seen_sitemaps) < MAX_SITEMAP_INDEXES and len(pages) < limit:
-        current = pending.pop(0)
-        if current in seen_sitemaps:
+        current_path = pending.pop(0)
+        if current_path in seen_sitemaps:
             continue
-        seen_sitemaps.add(current)
+        seen_sitemaps.add(current_path)
+        current_url = "https://" + host + current_path
         try:
-            locations = _read_sitemap_locations(current)
+            locations = _read_sitemap_locations(current_url)
         except Exception:
             continue
         for location in locations:
@@ -294,13 +296,15 @@ def _sitemap_page_urls(seed_url: str, limit: int = MAX_SOURCE_URLS) -> list[str]
                 continue
             if (target.hostname or "").lower() != host or target.scheme.lower() != "https":
                 continue
-            clean = urllib.parse.urlunsplit((target.scheme, target.netloc, target.path or "/", "", ""))
-            path = target.path.lower()
-            if path.endswith((".xml", ".xml.gz")):
-                if clean not in seen_sitemaps and len(pending) < MAX_SITEMAP_INDEXES:
-                    pending.append(clean)
-            elif clean not in pages:
-                pages.append(clean)
+            path = target.path or "/"
+            if not path.startswith("/") or path.startswith("//") or "\\\\" in path:
+                continue
+            lowered = path.lower()
+            if lowered.endswith((".xml", ".xml.gz")):
+                if path not in seen_sitemaps and len(pending) < MAX_SITEMAP_INDEXES:
+                    pending.append(path)
+            elif path not in pages:
+                pages.append(path)
                 if len(pages) >= limit:
                     break
     return pages[:limit]
@@ -326,7 +330,7 @@ def fetch_task_sources(task: dict[str, Any]) -> list[dict[str, str]]:
         for seed in list(urls):
             try:
                 if (urllib.parse.urlsplit(seed).hostname or "").lower() == "mdm1.org":
-                    urls.extend(_sitemap_page_urls(seed, limit=MAX_SOURCE_URLS - 2))
+                    urls.extend("https://mdm1.org" + path for path in _sitemap_page_urls(seed, limit=MAX_SOURCE_URLS - 2))
                     break
             except Exception:
                 pass
