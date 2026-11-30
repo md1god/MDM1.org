@@ -64,6 +64,7 @@ RE_AD_LOADER = re.compile(r'[ \t]*<script\b[^>]*src=["\']https://pagead2\.google
 RE_AD_SLOT = re.compile(r'<ins\b[^>]*\bclass="[^"]*adsbygoogle[^"]*"[^>]*>.*?</ins>', re.S | re.I)
 RE_AD_PUSH = re.compile(r'<script\b[^>]*>\s*\(adsbygoogle\s*=\s*window\.adsbygoogle\s*\|\|\s*\[\]\)\.push\(\{[^}]*\}\);?\s*</script[^>]*>', re.S | re.I)
 RE_ROBOTS = re.compile(r'<meta\s+name=["\']robots["\'][^>]*>', re.I)
+RE_ADSENSE_META = re.compile(r'[ \t]*<meta\s+name=["\']google-adsense-account["\'][^>]*>[ \t]*\n?', re.I)
 RE_LANG = re.compile(r'<html[^>]*\blang=["\']([A-Za-z-]+)["\']', re.I)
 
 
@@ -122,14 +123,17 @@ def process(path: Path, root: Path, write: bool, stats: Counter, noindex_urls: s
         reason = "not-allowlisted"
     new = html
     has_ads = bool(RE_AD_LOADER.search(html) or "adsbygoogle" in html)
+    thin = words < MIN_INDEX_WORDS and rel not in ALWAYS_INDEX and not rel.endswith("index.html")
+    thin = thin or translated or (noindex_generated and bool(GENERATED_RE.match(rel)))
     if reason and has_ads:
         new = RE_AD_PUSH.sub("", RE_AD_SLOT.sub("", RE_AD_LOADER.sub("", new)))
         stats[f"ads_removed:{reason}"] += 1
     elif not reason and has_ads:
         stats["ads_kept"] += 1
-    # Only (non-translated) thin pages are noindexed; translated pages keep hreflang indexing but never carry ads.
-    thin = words < MIN_INDEX_WORDS and rel not in ALWAYS_INDEX and not rel.endswith("index.html") and not translated
-    thin = thin or (noindex_generated and bool(GENERATED_RE.match(rel)))
+    if (reason or thin) and RE_ADSENSE_META.search(new):
+        new = RE_ADSENSE_META.sub("", new)
+        stats["adsense_meta_removed"] += 1
+    # Thin, machine-translated and generated pages are noindexed; they stay reachable but leave the index.
     if thin and not re.search(r'noindex', new, re.I):
         tag = '<meta name="robots" content="noindex,follow">'
         if RE_ROBOTS.search(new):
