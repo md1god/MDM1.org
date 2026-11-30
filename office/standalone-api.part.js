@@ -795,25 +795,57 @@
      must stay on the local runner rather than being answered from an incomplete snapshot. */
   /* Cloud text drafting is allowed for any agent. Keep browser-owned
      company records and live-search work on the local runner. */
-  var LIVE_SEARCH_INTENT = /بحث\s+(?:حي|حالي|حديث)|دراسة السوق|تحليل السوق|أبحاث السوق|بحث عن المنافسين|تحليل المنافسين|مصادر(?: حديثة| خارجية| للبحث)?|استطلاع|رأي العملاء|trend research|market research|competitor research|live search|current sources|industry report|web research/i;
+  /* Cloud text drafting is allowed for any agent. Company records, browser
+     tools and internal operations stay on the local runner when their intent
+     requires those records/tools; the role alone never forces all drafts local. */
+  var LIVE_SEARCH_INTENT = /بحث\s+(?:حي|حالي|حديث|على الويب)|دراسة السوق|تحليل السوق|أبحاث السوق|بحث عن المنافسين|تحليل المنافسين|مقارنة المنافسين|معلومات عن المنافس|أسعار السوق الحالية|الأسعار الحالية|تسعير المنافسين|مصادر(?: حديثة| خارجية| للبحث)?|استطلاع|رأي العملاء|اتجاهات السوق|مستجدات السوق|trend research|market research|competitor research|competitor analysis|live search|current sources|industry report|web research|market trends|market prices|vendor comparison/i;
+  var OPPORTUNITY_RESEARCH_INTENT = /فرص(?:ة|اً|ات)?\s+(?:السوق|الربح|تجارية|منتج|مشروع)|اكتشاف الفرص|تقييم الفرص|منتج جديد|white.?label|resell|saas scouting|business opportunity/i;
+
   function classifyTaskRoute(task, agent) {
     if (!task) return 'cloud';
     if (task.requiresLocalExecution === true) return 'local';
     var ag = agent || getAgent(task.agentId);
     var allowed = ag && Array.isArray(ag.allowedTools) ? ag.allowedTools : [];
     var text = String(task.title || '') + ' ' + String(task.description || '');
-    function can(tool, pattern) { return allowed.indexOf(tool) !== -1 && pattern.test(text); }
+    function can(tool, pattern) {
+      return allowed.indexOf(tool) !== -1 && pattern.test(text);
+    }
+
     if (allowed.indexOf('market_research') !== -1 && LIVE_SEARCH_INTENT.test(text)) return 'local';
+    if (can('opportunity_brief', OPPORTUNITY_RESEARCH_INTENT)) return 'local';
+
     var local = can('generate_pnl_report', /مالي|مالية|الأرباح|الربح|الخسائر|الإيرادات|المصروفات|دفتر القيود|p&l|profit|loss|financial/i)
       || can('analyze_financials', /مالي|مالية|الأرباح|الربح|الخسائر|الإيرادات|المصروفات|دفتر القيود|p&l|profit|loss|financial/i)
+      || can('audit_invoices', /فاتورة|فواتير|فاتوره|الفواتير|مراجعة الفواتير|تدقيق الفواتير|مطابقة الفواتير|invoice|invoices|receipt audit|vendor bill/i)
       || can('manage_daily_brief', /متابعة المهام|حالة المهام|تقرير تنفيذي|ملخص تنفيذي|النشرة الصباحية|ملخص اليوم|daily brief|task status|executive brief|track tasks/i)
-      || can('read_agent_profiles', /ضغط العمل|عبء العمل|توزيع العمل|حالة الموظفين|تقرير الموظفين|تقرير الموارد البشرية|تحليل الموارد البشرية|workload|staffing report|human resources report|hr report|employee report/i)
-      || can('propose_new_hire', /ضغط العمل|عبء العمل|توزيع العمل|حالة الموظفين|تقرير الموظفين|تقرير الموارد البشرية|تحليل الموارد البشرية|workload|staffing report|human resources report|hr report|employee report/i)
+      || can('track_tasks', /متابعة المهام|حالة المهام|تقرير المهام|توزيع المهام|task status|track tasks|task assignment|مهام اليوم/i)
+      || can('summarize_threads', /تلخيص المحادثات|ملخص المحادثات|المحادثات الداخلية|رسائل الفريق|الرسائل الداخلية|مذكرات داخلية|team chat|internal thread|summarize threads|conversation history/i)
+      || can('read_agent_profiles', /ضغط العمل|عبء العمل|توزيع العمل|حالة الموظفين|بيانات الموظفين|ملفات الموظفين|تقرير الموظفين|تقرير الموارد البشرية|تحليل الموارد البشرية|workload|staffing report|human resources report|hr report|employee report|staff profiles/i)
+      || can('propose_new_hire', /ضغط العمل|عبء العمل|توزيع العمل|حالة الموظفين|احتياج التوظيف|تعيين موظف|توظيف|استحداث وظيفة|workload|staffing report|human resources report|hr report|employee report|new hire|recruitment/i)
+      || can('propose_hr_expansion', /توسعة الموارد البشرية|توسيع الفريق|زيادة الموظفين|احتياج فريق|استحداث وظائف|hr expansion|team expansion|staffing expansion/i)
+      || can('propose_skill_update', /تحديث المهارات|مهارات الموظف|تقييم المهارات|خطة تدريب|training plan|skill update|employee skills/i)
+      || can('evaluate_outputs', /تقييم المخرجات|تقييم الأداء|نتائج التدريب|تقييم النموذج|quality evaluation|model evaluation|training evaluation|evaluate outputs/i)
       || can('secret_scan', /فحص الأسرار|كشف المفاتيح|فحص تسرب المفاتيح|فحص تسرب الأسرار|فحص أمني للأسرار|secret scan|scan secrets|credential scan|exposed keys/i)
+      || can('audit_permissions', /مراجعة الصلاحيات|تدقيق الصلاحيات|صلاحيات الموظفين|الأدوار والصلاحيات|permission audit|audit permissions|role permissions|access review/i)
+      || can('review_webhook_security', /أمان webhook|مراجعة webhook|أمن الربط|فحص التكامل|webhook security|review webhook|integration security/i)
+      || can('flag_risk', /تقييم مخاطر|رصد المخاطر|تسجيل خطر|risk assessment|flag risk|security risk/i)
       || can('code_audit', /تدقيق الكود|فحص الكود|مراجعة الكود|تحليل الكود|مراجعة ملفات الكود|code audit|static code|static analysis/i)
-      || can('draft_ad_copy', /متابعة تسويقية للعميل|رسالة متابعة للعميل|رسالة متابعة تسويقية|عرض بيعي للعميل|مسودة تواصل للعميل|customer marketing follow.?up|customer outreach draft|sales follow.?up/i);
+      || can('architecture_review', /مراجعة المعمارية|التصميم المعماري|بنية النظام|مراجعة البنية|architecture review|system architecture|technical architecture/i)
+      || can('phase_bug_triage', /فرز العيوب|تحليل الأخطاء|تتبع العيوب|bug triage|bug report|issue triage|phase bug/i)
+      || can('priority_execution', /تغيير الأولوية|ترتيب الأولويات|رفع أولوية|خفض أولوية|priority update|priority execution|prioritize tasks/i)
+      || can('plan_campaign', /خطة حملة|تخطيط حملة|الحملة التسويقية|ميزانية الحملة|استهداف الحملة|campaign plan|plan campaign|campaign budget|campaign targeting/i)
+      || can('prepare_social_schedule', /تقويم المحتوى|جدول النشر|مواعيد المنشورات|خطة النشر|social schedule|content calendar|publish calendar|schedule posts/i)
+      || can('draft_ad_copy', /متابعة تسويقية للعميل|رسالة متابعة للعميل|رسالة متابعة تسويقية|عرض بيعي للعميل|مسودة تواصل للعميل|customer marketing follow.?up|customer outreach draft|sales follow.?up|crm customer/i);
+
+    /* Legal review of an actual contract is local because source documents
+       and company terms are browser-owned; generic legal drafting may be cloud. */
+    if (allowed.indexOf('market_research') !== -1 &&
+        /مراجعة عقد|تحليل عقد|بنود العقد|عقد الشركة|اتفاقية الشركة|contract review|legal due diligence|company agreement/i.test(text)) {
+      local = true;
+    }
     return local ? 'local' : 'cloud';
   }
+
   function taskRequiresLocalExecution(task) {
     return classifyTaskRoute(task, getAgent(task && task.agentId)) === 'local';
   }
