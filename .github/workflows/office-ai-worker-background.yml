@@ -9,7 +9,7 @@ on:
       - '.github/workflows/office-ai-worker-background.yml'
       - 'scripts/office_ai_worker.py'
   schedule:
-    - cron: '3,8,13,18,23,28,33,38,43,48,53,58 * * * *'
+    - cron: '2,7,12,17,22,27,32,37,42,47,52,57 * * * *'
   workflow_dispatch:
 
 permissions:
