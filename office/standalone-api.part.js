@@ -830,7 +830,7 @@
       || can('review_webhook_security', /أمان webhook|مراجعة webhook|أمن الربط|فحص التكامل|webhook security|review webhook|integration security/i)
       || can('flag_risk', /تقييم مخاطر|رصد المخاطر|تسجيل خطر|risk assessment|flag risk|security risk/i)
       || can('code_audit', /تدقيق الكود|فحص الكود|مراجعة الكود|تحليل الكود|مراجعة ملفات الكود|فرز العيوب|فرز عيوب|عيوب الإصدار|أخطاء الإصدار|تحليل الأخطاء|تتبع العيوب|bug triage|bug report|issue triage|code audit|static code|static analysis/i)
-      || can('architecture_review', /مراجعة المعمارية|التصميم المعماري|بنية النظام|مراجعة البنية|architecture review|system architecture|technical architecture/i)
+      || can('architecture_review', /مراجعة المعمارية|مراجعة معمارية|التصميم المعماري|بنية النظام|مراجعة البنية|architecture review|system architecture|technical architecture/i)
       || can('priority_execution', /تغيير الأولوية|ترتيب الأولويات|رفع أولوية|خفض أولوية|priority update|priority execution|prioritize tasks/i)
       || can('plan_campaign', /خطة حملة|تخطيط حملة|الحملة التسويقية|ميزانية الحملة|استهداف الحملة|campaign plan|plan campaign|campaign budget|campaign targeting/i)
       || can('prepare_social_schedule', /تقويم المحتوى|جدول النشر|مواعيد المنشورات|خطة النشر|social schedule|content calendar|publish calendar|schedule posts/i)
