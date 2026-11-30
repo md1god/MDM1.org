@@ -97,13 +97,18 @@
       }, 300);
     }
     var existing = document.querySelector('script[src*="translate_a/element.js"]');
-    if (!existing) {
+    if (existing && window.google && window.google.translate) {
+      kick(target);
+    } else {
+      if (existing) try { existing.remove(); } catch (e) {}
+      window.googleTranslateElementInit = function () {
+        try { new google.translate.TranslateElement({ pageLanguage: SOURCE, autoDisplay: false }, "mdm1-gt"); } catch (e) {}
+        kick(target);
+      };
       var s = document.createElement("script");
       s.src = "https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit";
       s.onerror = function () { note("تعذّر تحميل أداة ترجمة Google (الشبكة أو الإضافة تمنعها)."); };
       document.head.appendChild(s);
-    } else {
-      kick(target);
     }
     setTimeout(function () {
       var h = document.documentElement.className || "";
