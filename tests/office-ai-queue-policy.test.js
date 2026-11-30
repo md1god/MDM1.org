@@ -651,6 +651,7 @@ test('cloud monitor distinguishes cron schedules from push and manual workflow r
   const app = fs.readFileSync('office/app.js', 'utf8');
   assert.match(app, /آخر تشغيل مجدول تلقائيًا/);
   assert.match(app, /لم يظهر حدث schedule ضمن آخر/);
+  assert.match(app, /m\.errors&&m\.errors\.runs/);
 });
 
 
