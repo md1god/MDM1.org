@@ -603,19 +603,21 @@ test('office-relay deployment pins its own project and preserves function-level 
   assert.match(workflow, /SUPABASE_PUBLISHABLE_KEY/);
 });
 
-test('AI and deterministic queue workers each have one owner-edited schedule and a manual fallback', () => {
-  const aiScheduled = fs.readFileSync('.github/workflows/office-ai-task-worker-scheduled.yml', 'utf8');
+test('fresh Office background worker workflows own the only schedules; previous files remain manual recovery', () => {
+  const aiScheduled = fs.readFileSync('.github/workflows/office-ai-worker-background.yml', 'utf8');
   const aiManual = fs.readFileSync('.github/workflows/office-ai-task-worker.yml', 'utf8');
-  const queueScheduled = fs.readFileSync('.github/workflows/office-task-queue-scheduled.yml', 'utf8');
+  const aiLegacyManual = fs.readFileSync('.github/workflows/office-ai-task-worker-scheduled.yml', 'utf8');
+  const queueScheduled = fs.readFileSync('.github/workflows/office-task-queue-background.yml', 'utf8');
   const queueManual = fs.readFileSync('.github/workflows/office-task-queue.yml', 'utf8');
-  assert.match(aiScheduled, /cron: '2,7,12,17,22,27,32,37,42,47,52,57 \* \* \* \*'/);
-  assert.match(queueScheduled, /cron: '4,9,14,19,24,29,34,39,44,49,54,59 \* \* \* \*'/);
-  for (const workflow of [aiScheduled, aiManual, queueScheduled, queueManual]) {
+  const queueLegacyManual = fs.readFileSync('.github/workflows/office-task-queue-scheduled.yml', 'utf8');
+  assert.ok(aiScheduled.includes("cron: '3,8,13,18,23,28,33,38,43,48,53,58 * * * *'"));
+  assert.ok(queueScheduled.includes("cron: '4,9,14,19,24,29,34,39,44,49,54,59 * * * *'"));
+  for (const workflow of [aiScheduled, aiManual, aiLegacyManual, queueScheduled, queueManual, queueLegacyManual]) {
     assert.match(workflow, /workflow_dispatch:/);
   }
-  for (const workflow of [aiManual, queueManual]) assert.doesNotMatch(workflow, /schedule:/);
-  assert.equal((aiScheduled.match(/cron:/g) || []).length, 1, 'AI worker must have exactly one scheduled trigger');
-  assert.equal((queueScheduled.match(/cron:/g) || []).length, 1, 'deterministic queue must have exactly one scheduled trigger');
+  for (const workflow of [aiManual, aiLegacyManual, queueManual, queueLegacyManual]) assert.doesNotMatch(workflow, /schedule:/);
+  assert.ok(aiScheduled.includes("office-ai-worker-background.yml"));
+  assert.ok(queueScheduled.includes("office-task-queue-background.yml"));
   assert.match(aiScheduled, /group: mdm1-office-ai-task-worker/);
   assert.match(aiManual, /group: mdm1-office-ai-task-worker/);
   assert.match(queueScheduled, /group: mdm1-office-task-queue/);

@@ -1,16 +1,6 @@
-name: MDM1 Office — AI task worker
+name: MDM1 Office — AI task worker (manual recovery)
 
 on:
-  # Dedicated scheduler: keep the cron file separate from dependency-bot edits
-  # to the manual fallback workflow. Last cron editor becomes the schedule actor.
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/office-ai-task-worker-scheduled.yml'
-      - 'scripts/office_ai_worker.py'
-  schedule:
-    # Five-minute cadence, offset from the hour boundary and staggered from the deterministic queue.
-    - cron: '2,7,12,17,22,27,32,37,42,47,52,57 * * * *'
   workflow_dispatch:
 
 permissions:

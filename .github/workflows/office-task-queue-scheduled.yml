@@ -1,14 +1,6 @@
-name: MDM1 Office — Task queue runner
+name: MDM1 Office — Task queue runner (manual recovery)
 
-# Dedicated scheduled worker for deterministic queue operations.
-# Keep cron separate from the manual fallback and stagger it after AI drafting.
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/office-task-queue-scheduled.yml'
-  schedule:
-    - cron: '4,9,14,19,24,29,34,39,44,49,54,59 * * * *'
   workflow_dispatch:
 
 permissions:
