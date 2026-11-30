@@ -70,38 +70,47 @@
     return "";
   }
   function load(want) {
-    if (window.__mdm1Translate) return; window.__mdm1Translate = true;
+    var target = want || get();
+    if (!target || target === SOURCE) return;
+    if (window.__mdm1TranslateTarget === target && window.__mdm1Translate) { kick(target); return; }
+    window.__mdm1Translate = true;
+    window.__mdm1TranslateTarget = target;
     window.googleTranslateElementInit = function () {
-      new google.translate.TranslateElement({ pageLanguage: SOURCE, autoDisplay: false }, "mdm1-gt");
-      kick();
+      try { new google.translate.TranslateElement({ pageLanguage: SOURCE, autoDisplay: false }, "mdm1-gt"); } catch (e) {}
+      kick(target);
     };
-    /* The cookie alone is not always honoured (the widget loaded but stayed in Arabic). Drive the widget's own
-       language <select> directly, exactly as if the user had picked the language in it. */
-    function kick() {
-      var target = want || get(), tries = 0;
-      if (!target || target === SOURCE) return;
+    function apply(c, code) {
+      c.value = code;
+      c.dispatchEvent(new Event("change", { bubbles: true }));
+      try { c.dispatchEvent(new Event("input", { bubbles: true })); } catch (e) {}
+    }
+    function kick(tgt) {
+      var code = ALIAS[String(tgt).toLowerCase()] || tgt, tries = 0;
       var t = setInterval(function () {
         var c = document.querySelector("select.goog-te-combo");
-        if (++tries > 50) { clearInterval(t); return; }
+        if (++tries > 80) { clearInterval(t); return; }
         if (!c || !c.options || c.options.length < 2) return;
-        clearInterval(t);
-        var code = ALIAS[target.toLowerCase()] || target;
         var has = Array.prototype.some.call(c.options, function (o) { return o.value === code; });
-        if (!has) { note("اللغة المختارة غير متاحة في أداة الترجمة."); return; }
-        if (c.value !== code) { c.value = code; c.dispatchEvent(new Event("change", { bubbles: true })); }
+        if (!has) { clearInterval(t); note("اللغة المختارة غير متاحة في أداة الترجمة."); return; }
+        if (!/translated-(ltr|rtl)/.test(document.documentElement.className || "")) apply(c, code);
+        else clearInterval(t);
       }, 300);
     }
-    var s = document.createElement("script");
-    s.src = "https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit";
-    s.onerror = function () { note("تعذّر تحميل أداة ترجمة Google (الشبكة أو الإضافة تمنعها)."); };
-    document.head.appendChild(s);
-    // Diagnostics: say which step failed instead of silently staying in the source language.
+    var existing = document.querySelector('script[src*="translate_a/element.js"]');
+    if (!existing) {
+      var s = document.createElement("script");
+      s.src = "https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit";
+      s.onerror = function () { note("تعذّر تحميل أداة ترجمة Google (الشبكة أو الإضافة تمنعها)."); };
+      document.head.appendChild(s);
+    } else {
+      kick(target);
+    }
     setTimeout(function () {
       var h = document.documentElement.className || "";
       if (/translated-(ltr|rtl)/.test(h)) return;
-      note(window.google && window.google.translate
-        ? "أداة الترجمة تحمّلت لكن لم تطبّق اللغة. جرّب إعادة فتح الصفحة."
-        : "أداة الترجمة لم تبدأ (محجوبة أو بطيئة).");
+      var c = document.querySelector("select.goog-te-combo");
+      if (c) { kick(target); note("أداة الترجمة تحمّلت لكن لم تطبّق اللغة. جرّب إعادة فتح الصفحة."); }
+      else note("أداة الترجمة لم تبدأ (محجوبة أو بطيئة).");
     }, 12000);
   }
   function note(msg) {                           // small dismissible notice, never blocks the page
