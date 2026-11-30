@@ -221,6 +221,8 @@ test('routing follows task intent, not merely the assigned research agent', () =
   assert.equal(O.tasks.route({ agentId: 'web-research-team', title: 'دراسة السوق والمنافسين' }), 'local');
   assert.equal(O.tasks.route({ agentId: 'accountant', title: 'تقرير مالي من دفتر القيود' }), 'local');
   assert.equal(O.tasks.route({ agentId: 'security-officer', title: 'فحص الأسرار والمفاتيح' }), 'local');
+  assert.equal(O.tasks.route({ agentId: 'auditors-experts-devs', title: 'تدقيق الكود' }), 'local');
+  assert.equal(O.tasks.route({ agentId: 'auditors-experts-devs', title: 'فرز عيوب الإصدار' }), 'local');
   assert.equal(O.tasks.route({ agentId: 'general-manager', title: 'لخص ملاحظة داخلية' }), 'cloud');
   assert.equal(O.tasks.route({ id: 'test-override', title: 'نص عادي', requiresLocalExecution: true }), 'local');
 });
