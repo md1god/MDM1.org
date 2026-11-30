@@ -208,6 +208,8 @@
       snapshots: [],
       telegramOutbox: [],
       requestLedger: [],
+      assistantSessions: [],
+      assistantSession: null,
       /* Short-lived, local-only undo records for approved actions. */
       approvalUndo: [],
       /* Imported Arabic SOP packs shared as signed JSON files. */
@@ -223,7 +225,19 @@
   }
 
   var saveTimer = null;
+  function persistAssistantHistory() {
+    if (typeof assistantSession === 'undefined') return;
+    if (assistantSession) {
+      state.assistantSession = clone(assistantSession);
+      state.assistantSessions = Array.isArray(state.assistantSessions) ? state.assistantSessions : [];
+      var at = state.assistantSessions.findIndex(function (x) { return x && x.id === assistantSession.id; });
+      if (at >= 0) state.assistantSessions[at] = clone(assistantSession);
+      else state.assistantSessions.unshift(clone(assistantSession));
+      state.assistantSessions = state.assistantSessions.slice(0, 50);
+    } else state.assistantSession = null;
+  }
   function saveState() {
+    persistAssistantHistory();
     if (saveTimer) clearTimeout(saveTimer);
     saveTimer = setTimeout(function () {
       saveTimer = null;
@@ -231,7 +245,7 @@
       scheduleSync();
     }, 120);
   }
-  function saveNow() { writeLS(LS_STATE, state); }
+  function saveNow() { persistAssistantHistory(); writeLS(LS_STATE, state); }
 
   /* ── quota / cost telemetry (per model) ──────────────────────────────── */
   function usageKey(provider, model) { return String(provider || '?') + '::' + String(model || '?'); }
