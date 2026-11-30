@@ -27,7 +27,10 @@ BOOT = """<script id="mdm1-default-english">
     if (path === '/en/' || path.indexOf('/en/') === 0) return;
     var LANGS = __LANGS__;
     var first = path.split('/').filter(Boolean)[0] || '';
-    if (LANGS.indexOf(first) >= 0) return;
+    if (LANGS.indexOf(first) >= 0) {
+      try { localStorage.setItem(KEY, first); } catch(e){}
+      return;
+    }
     if (document.getElementById('i18n-data')) return;
     var target = __EN_MAP__[path];
     if (target) { location.replace(target); return; }
