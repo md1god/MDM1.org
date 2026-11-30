@@ -715,7 +715,8 @@
       var stripLead = /^(?:و\s*|ثم\s+|بس\s+|لكن\s+|أو\s+|او\s+|فـ\s+|ف\s+)/u;
       var rawPart = String(part).replace(stripLead, '').trim();
       var nd = normalizeDialect(rawPart).normalized.trim();
-      var actionable = REQUEST_ACTION_RX.test(nd) || REQUEST_OUTPUT_RX.test(nd);
+      var informational = /(?:من\s+(?:أنت|انت)|مين\s+انت|(?:ما|ماذا)\s+(?:هي\s+)?وظيف(?:تك|تي)|عرفني\s+بنفسك|ما\s+دورك)/iu.test(nd);
+      var actionable = !informational && (REQUEST_ACTION_RX.test(nd) || REQUEST_OUTPUT_RX.test(nd));
       var context = /^(?:يا|أيها|ايها)\s+/u.test(nd);
       var intelligence = window.MDM1ConversationIntelligence || {};
       var semanticConstraint = typeof intelligence.isContextualConstraint === 'function' && intelligence.isContextualConstraint(nd);
@@ -727,14 +728,15 @@
       items.push({
         id: 'ri-' + uuid().slice(0, 6),
         text: String(text).slice(0, 240),
-        status: actionable || clarification ? 'understood' : 'unclear',
-        reason: clarification ? 'توضيح/سياق — لا يحتاج مهمة منفصلة.' : (actionable ? '' : 'لم أحدد فعلاً أو مخرجاً واضحاً في هذا الجزء.'),
+        status: actionable || clarification || informational ? 'understood' : 'unclear',
+        reason: informational ? 'سؤال معلوماتي — يُجاب عنه مباشرة ولا يتحول إلى مهمة.' : (clarification ? 'توضيح/سياق — لا يحتاج مهمة منفصلة.' : (actionable ? '' : 'لم أحدد فعلاً أو مخرجاً واضحاً في هذا الجزء.')),
         agentId: routeRequestAgent(nd),
         risk: REQUEST_HIGH_RX.test(riskText) ? 'high' : (/مال|ميزانيه|ميزانية|تكلفه|تكلفة|سعر|ربح|فاتوره|فاتورة/.test(riskText) ? 'medium' : 'low'),
         taskId: null,
         approvalId: null,
-        result: clarification ? (context ? 'سياق مفهوم — لا يُنفَّذ كأمر منفصل' : 'توضيح مفهوم — لا يُنفَّذ كأمر منفصل') : null,
-        clarification: clarification === true
+        result: informational ? 'سؤال معلوماتي — لا تُنشأ له مهمة تنفيذية' : (clarification ? (context ? 'سياق مفهوم — لا يُنفَّذ كأمر منفصل' : 'توضيح مفهوم — لا يُنفَّذ كأمر منفصل') : null),
+        clarification: clarification === true,
+        informational: informational === true
       });
     });
     var money = original.match(/(?:\$|usd|دولار|جنيه|ريال)\s*([0-9]+(?:[.,][0-9]+)?)/iu);
@@ -957,12 +959,8 @@
       constraints: constraints,
       risks: risks,
       ambiguities: ambiguities,
-      suggestions: [
-        'أقترح benchmark مجاني لكل نموذج قبل تعيينه على الدور.',
-        'أقترح تمرير كل مقترح عبر حلقة الجودة (مراقب ← مدقق ← مصحح).',
-        'أقترح عرض خطة الأدوار عليك قبل إنشاء أي مهمة.'
-      ],
-      judgment: ambiguities.length ? 'الطلب مفهوم جزئياً؛ الأسئلة أعلاه ترفع دقة التنفيذ.' : 'الطلب واضح بما يكفي للانتقال لمرحلة البحث والتوزيع.',
+      suggestions: [],
+      judgment: 'هذا تقدير محلي احتياطي مبني على كلمات الطلب؛ لا أملك فهماً حياً مؤكداً في هذه المحاولة.',
       keywords: words(lower).slice(0, 18)
     };
   }
@@ -1123,9 +1121,38 @@
     });
   }
 
+  function directAssistantAnswer(raw) {
+    var q = normalizeDialect(raw).normalized.replace(/[؟?!،,.]/gu, ' ').replace(/\s+/gu, ' ').trim();
+    if (/(?:من\s+(?:أنت|انت)|مين\s+انت|(?:ما|ماذا)\s+(?:هي\s+)?وظيف(?:تك|تي)|عرفني\s+بنفسك|ما\s+دورك)/iu.test(q)) {
+      return { answer: 'أنا المساعد التنفيذي الذكي داخل مكتب MD1usd الافتراضي. دوري أن أفهم طلبك وسياقه، وأحوّله إلى خطوات واضحة، وأحدد الموظفين المناسبين، وأطلب توضيحاً فقط عندما توجد معلومة أساسية ناقصة. أستطيع إعداد مسودات وخطط وتحليلات، واستخدام البحث والأدوات المتاحة فعلياً، ثم متابعة المهام والنتائج داخل المكتب.\n\nأنا لا أملك صلاحية مستقلة لإنفاق المال أو النشر أو مراسلة العملاء أو توقيع العقود أو تغيير الصلاحيات. هذه الإجراءات تتطلب موافقتك، وبعضها لا يعمل ما لم يكن موصله مفعّلاً ومختبراً. ولا أدّعي أن مهمة نُفذت لمجرد أنني اقترحتها أو أنشأت لها خطة.\n\nباختصار: أنا منسّق ومساعد تنفيذي للفريق، ولست موظفاً بشرياً ولا نظاماً يعمل بلا حدود أو موافقات.', scope: 'تعريف المساعد التنفيذي وحدود صلاحياته', deliverables: 'إجابة مباشرة عن الهوية والوظيفة', confidence: 98 };
+    }
+    if (/(?:ماذا\s+تستطيع|ايه\s+اللي\s+تقدر|ما\s+الذي\s+تستطيع|قدراتك|إمكانياتك|امكانياتك)/iu.test(q)) {
+      return { answer: 'أستطيع فهم الطلبات، تلخيص المطلوب، تحديد النواقص، إعداد الخطط والمسودات والتحليلات، توزيع العمل على موظفي المكتب بعد موافقتك، ومتابعة حالة المهام. أستخدم البحث أو الموصلات فقط عندما تكون متاحة ومتصلة فعلاً. لا أستطيع تنفيذ إجراء خارجي أو مالي من دون موافقتك، ولا أعتبر الخطة أو المسودة تنفيذاً.', scope: 'شرح القدرات الفعلية وحدودها', deliverables: 'قائمة مختصرة بما أستطيع وما لا أستطيع فعله', confidence: 96 };
+    }
+    return null;
+  }
+
   function createAssistantSession(message) {
     var raw = String(message || '').trim();
     if (!raw) return Promise.reject(new Error('اكتب طلباً أولاً'));
+    var direct = directAssistantAnswer(raw);
+    if (direct) {
+      var directLedger = recordRequestLedger('assistant', raw, { agentName: 'المساعد الذكي' });
+      directLedger.unresolved = [];
+      directLedger.items.forEach(function (item) { item.status = 'understood'; item.reason = 'سؤال معلوماتي — تمت الإجابة مباشرة ولا توجد مهمة تنفيذية.'; item.result = 'تمت الإجابة مباشرة.'; });
+      directLedger.updatedAt = nowIso(); directLedger.mode = 'direct';
+      var directSession = {
+        id: 'asst-' + uuid().slice(0, 8), original: raw, normalized: normalizeDialect(raw).normalized,
+        understanding: { goal: raw, scope: direct.scope, deliverables: direct.deliverables, constraints: [], risks: [], ambiguities: [], suggestions: [], judgment: 'سؤال معلوماتي واضح؛ تمت الإجابة مباشرة.' },
+        answer: direct.answer, confidence: direct.confidence, mode: 'direct', status: 'answered',
+        ledgerId: directLedger.id, items: directLedger.items, unresolved: [], questions: [], research: [], plan: [], result: '',
+        createdAt: nowIso(), updatedAt: nowIso()
+      };
+      assistantSession = directSession;
+      logAudit('assistant_direct_answer', 'ceo', 'Answered informational question directly: ' + raw.slice(0, 80), { sessionId: directSession.id });
+      saveState();
+      return Promise.resolve(clone(directSession));
+    }
     return understandRequest(raw).then(function (res) {
       var u = res.understanding;
       var ledger = recordRequestLedger('assistant', raw, { agentName: 'المساعد الذكي' });
