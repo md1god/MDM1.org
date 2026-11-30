@@ -78,3 +78,15 @@ button.cm-notif{cursor:pointer}.cm-notif small{color:var(--muted);font-size:11px
 #tab-tools .topbar-actions{display:flex!important;flex-direction:column;align-items:stretch;gap:12px;overflow:visible}
 #tab-tools .topbar-primary,#tab-tools .quick-actions{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;border:0;padding:0;flex:none}
 #tab-tools .btn,#tab-tools .quick-btn{width:100%;min-height:44px;white-space:normal;text-align:center}
+
+/* Google Translate tooltip / "rate this translation" balloon — never show */
+.goog-tooltip,.goog-tooltip:hover,.goog-te-balloon-frame,#goog-gt-tt,.goog-te-balloon,.goog-text-highlight{display:none!important;visibility:hidden!important;box-shadow:none!important;background:transparent!important}
+body{top:0!important}
+.goog-te-banner-frame,.skiptranslate>iframe{display:none!important}
+/* header must never clip the logo */
+.topbar,.topbar-main,.brand{max-width:100%;min-width:0}
+.brand{overflow:visible;flex-wrap:nowrap;gap:8px}
+.brand *{min-width:0}
+.status-badges{flex-wrap:wrap;min-width:0}
+/* close button */
+.core-x{position:absolute;top:8px;left:8px;width:34px;height:34px;border-radius:50%;border:1px solid var(--border,#444);background:var(--surface-2,#222);color:inherit;font-size:16px;cursor:pointer;z-index:5}

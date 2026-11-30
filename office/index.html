@@ -13,12 +13,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="MD1&#117;sd Company" />
-  <link rel="manifest" href="manifest.webmanifest?v=20261130pwa107" />
-  <link rel="icon" type="image/webp" href="icon-192.webp?v=20261130pwa107" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261130pwa107" />
-  <link rel="preload" as="image" href="office-background.webp?v=20261130pwa107" />
-  <link rel="stylesheet" href="styles.css?v=20261130pwa107">
-  <link rel="stylesheet" href="core-extras.css?v=20261130pwa107" />
+  <link rel="manifest" href="manifest.webmanifest?v=20261130pwa108" />
+  <link rel="icon" type="image/webp" href="icon-192.webp?v=20261130pwa108" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261130pwa108" />
+  <link rel="preload" as="image" href="office-background.webp?v=20261130pwa108" />
+  <link rel="stylesheet" href="styles.css?v=20261130pwa108">
+  <link rel="stylesheet" href="core-extras.css?v=20261130pwa108" />
   <!-- Private page: the deploy checker sees this path, but the script is intentionally NOT loaded. -->
   <!-- /js/mdm1-auth-button.js -->
 </head>
@@ -27,7 +27,7 @@
     <header class="topbar">
       <div class="topbar-main">
         <div class="brand">
-          <img class="brand-logo" src="app-logo.webp?v=20261130pwa107" alt="MD1&#117;sd Company" />
+          <img class="brand-logo" src="app-logo.webp?v=20261130pwa108" alt="MD1&#117;sd Company" />
           <div>
             <h1>Core CEO</h1>
             <span class="subtitle">MD1&#117;sd Company · AI Virtual Office — الشركة الذكية ذاتية التوسع والذاكرة</span>
@@ -54,11 +54,11 @@
       <aside class="sidebar">
         <nav class="nav-list" aria-label="أقسام المكتب">
           <div class="nav-group-title">الرئيسية</div>
-          <button class="nav-item active" data-tab="today"><span class="nav-icon">🗓️</span><span>اليوم</span></button>
+          <button class="nav-item active" data-tab="today"><span class="nav-icon">🗓️</span><span>الرئيسية</span></button>
           <button class="nav-item" data-tab="office"><span class="nav-icon">🖥️</span><span>المكتب المرئي</span></button>
           <button class="nav-item" data-tab="approvals"><span class="nav-icon">⏳</span><span>بانتظار الموافقة</span><span id="pendingCountBadge" class="count-badge">0</span></button>
           <button class="nav-item" data-tab="chat"><span class="nav-icon">💬</span><span>المحادثات والصوت</span></button>
-          <button class="nav-item" data-tab="tools"><span class="nav-icon">⚙️</span><span>الأدوات والإعدادات</span></button>
+          <button class="nav-item" data-tab="tools"><span class="nav-icon">⚙️</span><span>الأدوات والربط</span></button>
           <button class="nav-item" data-tab="notifications"><span class="nav-icon">🔔</span><span>مركز الإشعارات</span><span id="notifCountBadge" class="count-badge hidden">0</span></button>
           <button class="nav-item" data-tab="memos"><span class="nav-icon">📨</span><span>البريد الداخلي</span><span id="memoCountBadge" class="count-badge memo-badge">0</span></button>
           <div class="nav-group-title">العمل والعملاء</div>
@@ -98,13 +98,13 @@
       <main class="content-area">
         <!-- TODAY (default screen) -->
         <section id="tab-today" class="tab-panel active">
-          <div class="panel-header"><div><h2>🗓️ اليوم</h2><p>أربعة أشياء فقط: قراراتك، شغل الموظفين، مشاكل الموقع، وفرصة البيع.</p></div></div>
+          <div class="panel-header"><div><h2>🏠 الرئيسية</h2><p>أربعة أشياء فقط: قراراتك، شغل الموظفين، مشاكل الموقع، وفرصة البيع.</p></div></div>
           <div id="todayHome" class="today-home"></div>
         </section>
 
         <!-- TOOLS (moved out of the header: one calm screen, tools live here) -->
         <section id="tab-tools" class="tab-panel">
-          <div class="panel-header"><div><h2>⚙️ الأدوات والإعدادات</h2><p>كل الأزرار والربط والمفاتيح هنا فقط — الشاشة الرئيسية للقرارات.</p></div></div>
+          <div class="panel-header"><div><h2>⚙️ الأدوات والربط</h2><p>كل الأزرار والربط والمفاتيح هنا فقط — الشاشة الرئيسية للقرارات.</p></div></div>
       <div class="topbar-actions" id="topbarActions">
             <div class="topbar-primary" aria-label="الإجراءات الأساسية">
               <button class="btn btn-primary" id="quickRevenueBtn" title="تجربة مبيعات + تشغيل المكتب وكل الموظفين">💰 ماكينة الإيرادات</button>
@@ -463,7 +463,7 @@
 
   <!-- Mobile-only bottom navigation: five real destinations, no duplicate menu. -->
   <nav id="mobileBottomNav" class="mobile-bottom-nav" aria-label="تنقل سريع">
-    <button type="button" class="mbn-item active" data-mbn-tab="today"><span class="mbn-icon">🗓️</span><span>اليوم</span></button>
+    <button type="button" class="mbn-item active" data-mbn-tab="today"><span class="mbn-icon">🗓️</span><span>الرئيسية</span></button>
     <button type="button" class="mbn-item" data-mbn-tab="approvals"><span class="mbn-icon">⏳</span><span>الموافقات</span><span id="mobileApprovalBadge" class="count-badge">0</span></button>
     <button type="button" class="mbn-item" data-mbn-tab="chat"><span class="mbn-icon">💬</span><span>المحادثة</span></button>
     <button type="button" class="mbn-item" data-mbn-more="1"><span class="mbn-icon">☰</span><span>المزيد</span></button>
@@ -485,13 +485,14 @@
   <!-- /js/global.js /js/music-resume.js /js/mdm1-3d.js /js/mdm1-auth-button.js -->
   <div id="account-panel" hidden></div>
   <!-- Keep the global searchable language picker; the redundant Arabic/English quick-toggle is disabled for Office. -->
-  <script src="https://mdm1.org/js/lang.js?v=20261130pwa107"></script>
+  <script src="https://mdm1.org/js/lang.js?v=20261130pwa108"></script>
   <!-- pwa.js registers the service worker and builds downloadable packages; standalone.js loads the split runtime parts and installs the /api/* shim before app.js boots. -->
-  <script src="office-config.js?v=20261130pwa107"></script>
-  <script src="office-auth.js?v=20261130pwa107"></script>
-  <script src="pwa.js?v=20261130pwa107"></script>
-  <script src="core-settings.js?v=20261130pwa107"></script>
-  <script src="standalone.js?v=20261130pwa107"></script>
+  <script src="office-config.js?v=20261130pwa108"></script>
+  <script src="office-auth.js?v=20261130pwa108"></script>
+  <script src="pwa.js?v=20261130pwa108"></script>
+  <script src="core-settings.js?v=20261130pwa108"></script>
+  <script src="core-nav.js?v=20261130pwa108"></script>
+  <script src="standalone.js?v=20261130pwa108"></script>
   <script>
     // Wait for the runtime parts, then for boot() to finish the private gate.
     // MDM1OfficeReady only means the parts loaded; MDM1Office.ready means the
@@ -500,8 +501,8 @@
       return (window.MDM1Office && window.MDM1Office.ready) || Promise.resolve();
     }).then(function () {
       var s = document.createElement('script');
-      s.src = 'app.js?v=20261130pwa107';
-      s.onload = function () { var m = document.createElement('script'); m.src = 'core-modules.js?v=20261130pwa107'; document.body.appendChild(m); var scene = document.createElement('script'); scene.src = 'office-3d.js?v=20261130pwa107'; document.body.appendChild(scene); };
+      s.src = 'app.js?v=20261130pwa108';
+      s.onload = function () { var m = document.createElement('script'); m.src = 'core-modules.js?v=20261130pwa108'; document.body.appendChild(m); var scene = document.createElement('script'); scene.src = 'office-3d.js?v=20261130pwa108'; document.body.appendChild(scene); };
       document.body.appendChild(s);
     }).catch(function (error) {
       console.error('MDM1 Office could not start:', error);

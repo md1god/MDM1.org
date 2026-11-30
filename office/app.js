@@ -199,9 +199,9 @@ function renderTopBadges(){
   const c=D.providerConfig||{}, st=D.providerStatus||{}, b=document.getElementById('providerBadge');
   const vault=st.vault||{}, locked=Boolean(vault.needsUnlock||vault.locked);
   const quick=Boolean(st.local&&st.local.quick)&&(!st.hasKey||c.provider==='local');
-  const live=Boolean(st.hasKey||c.hasKey)&&!locked&&!quick;
-  b.className='provider-badge '+(locked||quick?'offline':live?'live':'offline');
-  b.textContent=locked?'🔒 الخزنة مقفلة — افتحها':quick?'🟡 سريع (بدون نموذج محلي)':live?`🟢 ${providerName(c.provider||st.provider)} · ${c.model||st.model||'تلقائي'}`:'🔴 غير متصل — أضف API';
+  const live=Boolean(st.hasKey||c.hasKey)&&!locked&&!quick, degraded=live&&Boolean(st.degraded);
+  b.className='provider-badge '+(locked||quick?'offline':degraded?'warn':live?'live':'offline');
+  b.textContent=locked?'🔒 الخزنة مقفلة — افتحها':quick?'🟡 سريع (بدون نموذج محلي)':degraded?`🟠 ${providerName(c.provider||st.provider)} · يعيد المحاولة`:live?`🟢 ${providerName(c.provider||st.provider)} · ${c.model||st.model||'تلقائي'}`:'🔴 غير متصل — أضف API';
   b.title=locked?'الخزنة مقفلة — مفاتيحك محفوظة مشفّرة.':quick?'الوضع السريع الآمن يعمل محلياً دون خادم.':live
     ? `المزود: ${providerName(c.provider||st.provider)}\nالنموذج: ${c.model||st.model||'-'}\nاضغط لفتح إعدادات الاتصال.`
     : (st.lastError||'لا يوجد اتصال حي بنموذج. اضغط لفتح 🔑 إضافة API.');
@@ -324,12 +324,13 @@ function renderTodayHome(fromCloud){
       <details><summary>التفاصيل</summary><p class="th-body">${esc(String(i.details||'').slice(0,1500))}</p></details>
       <div class="th-actions">${high?`<button class="btn btn-secondary" onclick="switchTab('approvals')">مراجعة (خطورة عالية)</button>`:`<button class="btn btn-approve" onclick="decideApproval('${jsAttr(i.id)}','approved')">✓ موافق</button><button class="btn btn-reject" onclick="decideApproval('${jsAttr(i.id)}','rejected')">✕ ارفض</button>`}</div></div>`;
   }).join('')+(pendTotal>pend.length?`<button class="btn btn-secondary" onclick="switchTab('approvals')">كل الموافقات (${pendTotal})</button>`:''):'<div class="th-empty">لا شيء ينتظر قرارك الآن ✅</div>';
-  /* 2 — what employees did in the last 24h */
-  const rows=[];
-  ((st.shifts&&st.shifts.log)||[]).forEach(l=>{const t=Date.parse(l.t);if(t&&now-t<day)rows.push({t,a:l.a,m:l.m});});
-  (st.tasks||[]).filter(t=>t.status==='done'&&t.completedAt&&now-Date.parse(t.completedAt)<day).forEach(t=>{const a=(D.agents||[]).find(x=>x.id===t.agentId);rows.push({t:Date.parse(t.completedAt),a:a?a.name:t.agentId,m:'أنجز: '+t.title});});
+  /* 2 — latest employee activity (no days, no clock times; repeated messages collapse) */
+  const rows=[], seenMsg={};
+  ((st.shifts&&st.shifts.log)||[]).forEach(l=>{const t=Date.parse(l.t)||0;rows.push({t,a:l.a,m:l.m});});
+  (st.tasks||[]).filter(t=>t.status==='done').forEach(t=>{const a=(D.agents||[]).find(x=>x.id===t.agentId);rows.push({t:Date.parse(t.completedAt)||0,a:a?a.name:t.agentId,m:'أنجز: '+t.title});});
   rows.sort((x,y)=>y.t-x.t);
-  const p2=rows.length?`<ul class="th-list">${rows.slice(0,8).map(r=>`<li><small>${esc(todayTime(r.t))}</small> <strong>${esc(r.a||'')}</strong> — ${esc(r.m||'')}</li>`).join('')}</ul>`:'<div class="th-empty">لا نشاط مسجّل في آخر 24 ساعة. شغل الخلفية يصلك هنا عند أول فتح بعد كل دورة.</div>';
+  const uniq=rows.filter(r=>{const k=(r.a||'')+'|'+(r.m||'');if(seenMsg[k])return false;seenMsg[k]=1;return !/تعذّر تنفيذ المهمة/.test(r.m||'');});
+  const p2=uniq.length?`<ul class="th-list">${uniq.slice(0,6).map(r=>`<li><strong>${esc(r.a||'')}</strong> — ${esc(r.m||'')}</li>`).join('')}</ul>`:'<div class="th-empty">الموظفون يبدأون العمل تلقائياً — سيظهر هنا ما أنجزوه.</div>';
   /* 3 — site problems (daily health check) */
   const sItems=(TODAY_CLOUD.steward&&TODAY_CLOUD.steward.items)||[], sIt=sItems[sItems.length-1];
   let p3='<div class="th-empty">لم يصل تقرير الفحص اليومي بعد.</div>';
@@ -346,7 +347,7 @@ function renderTodayHome(fromCloud){
     <div class="th-body">🚀 <strong>أول خطوة:</strong> ${esc(b.first_step)}</div>${link?`<a class="btn btn-secondary" href="${escAttr(link)}" target="_blank" rel="noopener">افتح صفحة المنتج</a>`:''}
     <div class="th-meta">دراسة للمساعدة في القرار وليست وعداً بالربح — الطلب الفعلي يُتحقق منه.</div>`:'<div class="th-empty">لم تصل دراسة فرصة بعد — يجهّزها فريق البحث كل 6 ساعات.</div>';
   const card=(icon,title,count,body)=>`<section class="th-card"><h3>${icon} ${title}${count?` <span class="count-badge">${count}</span>`:''}</h3>${body}</section>`;
-  el.innerHTML=card('⏳','موافقات تنتظرك',pendTotal,p1)+card('🤖','ماذا أنجز الموظفون (آخر 24 ساعة)',rows.length||'',p2)+card('🛠️','مشاكل الموقع',sIt?sIt.pages_with_issues:'',p3)+card('💰','ماذا نبيع',0,p4);
+  el.innerHTML=card('⏳','موافقات تنتظرك',pendTotal,p1)+card('🤖','آخر ما أنجزه الموظفون',uniq.length||'',p2)+card('🛠️','مشاكل الموقع',sIt?sIt.pages_with_issues:'',p3)+card('💰','ماذا نبيع',0,p4);
 }
 
 window.addEventListener('mdm1-office-data',()=>{try{bootstrap();}catch(e){}});
@@ -748,7 +749,7 @@ function buildMobileMore(){
     const icon=b.querySelector('.nav-icon')?.textContent||'•';
     const label=[...b.querySelectorAll('span')].find(s=>!s.classList.contains('nav-icon')&&!s.classList.contains('count-badge'))?.textContent||b.dataset.tab;
     return `<button type="button" data-mbn-tab="${escAttr(b.dataset.tab)}"><span style="font-size:16px">${esc(icon)}</span><span>${esc(label)}</span></button>`;
-  }).join('')+`<button type="button" id="coreGearBtn" class="core-gear" data-core-settings="1" aria-label="الإعدادات"><span style="font-size:16px">⚙️</span><span>الإعدادات</span></button>`;
+  }).join('')+`<button type="button" id="coreGearBtn" class="core-gear" data-core-settings="1" aria-label="الإعدادات"><span style="font-size:16px">🎨</span><span>المظهر والتخصيص</span></button>`;
 }
 function switchChatMode(m){
   document.querySelectorAll('.mode-btn').forEach(b=>b.classList.toggle('active',b.dataset.chatmode===m));
