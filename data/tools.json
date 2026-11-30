@@ -486,6 +486,15 @@
    "date": "2026-11-30",
    "source": null,
    "source_url": null
+  },
+  {
+   "slug": "gold-price-calculator",
+   "title": "حاسبة قيمة الذهب حسب الوزن والعيار",
+   "h1": "حاسبة قيمة الذهب حسب الوزن والعيار",
+   "description": "احسب قيمة الذهب حسب الوزن والعيار (24/22/21/18) وسعر جرام ذهب 24 والمصنعية بدقة وبدون أي اتصال بالإنترنت أو خوادم، مع إمكانية إعادة التعيين.",
+   "date": "2026-11-30",
+   "source": null,
+   "source_url": null
   }
  ],
  "seen": [
@@ -589,6 +598,8 @@
   "evergreen:inheritance-calculator",
   "hn:50655868",
   "hn:50667726",
-  "hn:50681616"
+  "hn:50681616",
+  "gh:pingdotgg/t3code",
+  "evergreen:gold-price-calculator"
  ]
 }
