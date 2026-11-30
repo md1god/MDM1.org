@@ -2,7 +2,7 @@ name: Rebuild directory
 on:
   push:
     branches: [main]
-    paths: ['data/apps.json', 'data/tools.json', 'scripts/build_directory.py']
+    paths: ['data/apps.json', 'data/tools.json', 'pages-registry.json', 'scripts/build_directory.py']
   workflow_dispatch:
 permissions:
   contents: write

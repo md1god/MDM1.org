@@ -9,7 +9,7 @@ class DirectoryTests(unittest.TestCase):
     def test_every_item_listed_once_with_description(self):
         B.build()
         t = (ROOT / "directory" / "index.html").read_text(encoding="utf-8")
-        n = len(B.rows())
+        n = len(B.rows()) + len(B.plans())
         self.assertEqual(t.count('class="dir-item"'), n)
         for _, _, r in B.rows()[:50]:
             self.assertIn(f'/{r["slug"]}.html">', t)
