@@ -72,15 +72,31 @@ test('assistant-created tasks use the durable cloud queue and retain local fallb
   assert.match(queue, /startTaskRunner\(\)/);
 });
 
-test('the shipped company roster contains agents assigned to every non-legal office room', () => {
+test('the shipped company roster covers every virtual office department', () => {
   const data = JSON.parse(fs.readFileSync('office/data.json', 'utf8'));
   const app = fs.readFileSync('office/app.js', 'utf8');
   assert.ok(Array.isArray(data.agents) && data.agents.length >= 8, 'company roster must not be empty');
-  for (const zone of ['executive', 'hr-training', 'finance-security', 'marketing', 'research-lab', 'engineering-audit']) {
+  for (const zone of ['executive', 'hr-training', 'finance-security', 'marketing', 'sales-support', 'research-lab', 'engineering-audit', 'legal']) {
     assert.ok(data.agents.some((agent) => agent.zone === zone), 'missing configured agent zone: ' + zone);
   }
   assert.match(app, /D\.agents\.filter\(a=>room\.zones\.includes\(a\.zone\)&&hit\(a\)\)/);
 });
+
+
+test('new department leads and specialists have explicit approval boundaries', () => {
+  const data = JSON.parse(fs.readFileSync('office/data.json', 'utf8'));
+  const byId = Object.fromEntries(data.agents.map((agent) => [agent.id, agent]));
+  for (const id of ['general-manager', 'content-creator', 'sales-customer-success', 'legal-advisor']) {
+    assert.ok(byId[id], 'missing required specialist: ' + id);
+    assert.ok(Array.isArray(byId[id].requiresApprovalFor) && byId[id].requiresApprovalFor.length > 0, id + ' must declare restricted actions');
+  }
+  assert.equal(byId['general-manager'].reportsTo, 'ceo');
+  assert.equal(byId['content-creator'].reportsTo, 'marketing-lead');
+  assert.equal(byId['sales-customer-success'].reportsTo, 'general-manager');
+  assert.ok(byId['legal-advisor'].requiresApprovalFor.includes('sign_contract'));
+  assert.ok(byId['sales-customer-success'].requiresApprovalFor.includes('send_customer_message'));
+  assert.ok(byId['content-creator'].requiresApprovalFor.includes('publish_social_post'));
+});;
 
 
 test('one CEO confirmation starts internal execution; external approvals remain separate', () => {
