@@ -72,16 +72,60 @@ test('assistant-created tasks use the durable cloud queue and retain local fallb
   assert.match(queue, /startTaskRunner\(\)/);
 });
 
-test('the shipped company roster contains agents assigned to every non-legal office room', () => {
+test('the shipped company roster covers every virtual office department', () => {
   const data = JSON.parse(fs.readFileSync('office/data.json', 'utf8'));
   const app = fs.readFileSync('office/app.js', 'utf8');
   assert.ok(Array.isArray(data.agents) && data.agents.length >= 8, 'company roster must not be empty');
-  for (const zone of ['executive', 'hr-training', 'finance-security', 'marketing', 'research-lab', 'engineering-audit']) {
+  for (const zone of ['executive', 'hr-training', 'finance-security', 'marketing', 'sales-support', 'research-lab', 'engineering-audit', 'legal']) {
     assert.ok(data.agents.some((agent) => agent.zone === zone), 'missing configured agent zone: ' + zone);
   }
   assert.match(app, /D\.agents\.filter\(a=>room\.zones\.includes\(a\.zone\)&&hit\(a\)\)/);
 });
 
+
+test('new department leads and specialists have explicit approval boundaries', () => {
+  const data = JSON.parse(fs.readFileSync('office/data.json', 'utf8'));
+  const byId = Object.fromEntries(data.agents.map((agent) => [agent.id, agent]));
+  for (const id of ['general-manager', 'content-creator', 'sales-customer-success', 'legal-advisor']) {
+    assert.ok(byId[id], 'missing required specialist: ' + id);
+    assert.ok(Array.isArray(byId[id].requiresApprovalFor) && byId[id].requiresApprovalFor.length > 0, id + ' must declare restricted actions');
+  }
+  assert.equal(byId['general-manager'].reportsTo, 'ceo');
+  assert.equal(byId['content-creator'].reportsTo, 'marketing-lead');
+  assert.equal(byId['sales-customer-success'].reportsTo, 'general-manager');
+  assert.ok(byId['legal-advisor'].requiresApprovalFor.includes('sign_contract'));
+  assert.ok(byId['sales-customer-success'].requiresApprovalFor.includes('send_customer_message'));
+  assert.ok(byId['content-creator'].requiresApprovalFor.includes('publish_social_post'));
+});
+
+
+test('offline company-data fallback still populates every office room', () => {
+  const core = fs.readFileSync('office/standalone-core.part.js', 'utf8');
+  const start = core.indexOf('function fallbackAgents()');
+  const end = core.indexOf('/* ── company state', start);
+  assert.ok(start >= 0 && end > start, 'fallback roster exists');
+  const fallback = core.slice(start, end);
+  for (const id of ['general-manager', 'content-creator', 'sales-customer-success', 'legal-advisor']) {
+    assert.ok(fallback.includes("id: '" + id + "'"), 'fallback roster missing ' + id);
+  }
+  assert.ok(fallback.includes("zone: 'sales-support'") && fallback.includes("zone: 'legal'"));
+});
+
+test('scheduled morning brief is owned by the GM and grounded in department evidence', () => {
+  const domain = fs.readFileSync('office/standalone-domain.part.js', 'utf8');
+  const start = domain.indexOf('function runDailyBrief()');
+  const end = domain.indexOf('function runWeeklyResearch()', start);
+  assert.ok(start >= 0 && end > start, 'daily GM brief exists');
+  const fn = domain.slice(start, end);
+  assert.match(fn, /getAgent\('general-manager'\)/);
+  assert.match(fn, /allAgents\(\)/);
+  assert.match(fn, /state\.tasks/);
+  assert.match(fn, /state\.approvals/);
+  assert.match(fn, /state\.financialLedger/);
+  assert.match(fn, /لا تخترع أرقامًا أو أسبابًا أو إنجازات/);
+  const core = fs.readFileSync('office/standalone-core.part.js', 'utf8');
+  assert.ok(core.includes("daily-morning-brief") && core.includes("agentId: 'general-manager'"), 'default schedule must be assigned to the GM');
+});
 
 test('one CEO confirmation starts internal execution; external approvals remain separate', () => {
   const start = appSource.indexOf('async function assistantConfirm()');

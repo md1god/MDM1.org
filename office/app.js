@@ -15,11 +15,12 @@ const SL = { available:'متاح', working:'يعمل', waiting_approval:'ينت�
 const ROOMS = [
   { id:'exec-hr', title:'👑 الإدارة التنفيذية والموارد البشرية', zones:['executive','hr-training'] },
   { id:'fin-sec', title:'💰 قسم المالية والأمان', zones:['finance-security'] },
-  { id:'mkt', title:'📣 ركن التسويق والنمو', zones:['marketing'] },
+  { id:'mkt', title:'📣 التسويق والمحتوى والإبداع', zones:['marketing'] },
+  { id:'sales-support', title:'🤝 المبيعات وخدمة العملاء', zones:['sales-support'] },
   { id:'res-eng', title:'🌐 مختبر البحث والخبراء والمطورين', zones:['research-lab','engineering-audit'] },
   { id:'legal', title:'⚖️ الشؤون القانونية والامتثال', zones:['legal'] }
 ];
-const VP = { 'hr-manager':{pitch:1.15,rate:1}, 'ai-trainer':{pitch:1.1,rate:1.05}, 'executive-assistant':{pitch:1.2,rate:1.08}, 'accountant':{pitch:1.05,rate:.96}, 'marketing-lead':{pitch:.95,rate:1.08}, 'security-officer':{pitch:.8,rate:.94}, 'web-research-team':{pitch:1,rate:1.05}, 'auditors-experts-devs':{pitch:.88,rate:1}, 'legal-accountant':{pitch:1,rate:.95}, 'legal-advisor':{pitch:.9,rate:1} };
+const VP = { 'general-manager':{pitch:1.16,rate:1.02}, 'content-creator':{pitch:1.05,rate:1.08}, 'sales-customer-success':{pitch:1.08,rate:1.04}, 'hr-manager':{pitch:1.15,rate:1}, 'ai-trainer':{pitch:1.1,rate:1.05}, 'executive-assistant':{pitch:1.2,rate:1.08}, 'accountant':{pitch:1.05,rate:.96}, 'marketing-lead':{pitch:.95,rate:1.08}, 'security-officer':{pitch:.8,rate:.94}, 'web-research-team':{pitch:1,rate:1.05}, 'auditors-experts-devs':{pitch:.88,rate:1}, 'legal-accountant':{pitch:1,rate:.95}, 'legal-advisor':{pitch:.9,rate:1} };
 
 async function api(u,o={}){const r=await fetch(u,{headers:{'Content-Type':'application/json'},...o});const d=await r.json();if(!r.ok)throw new Error(d.error||'Request failed');return d}
 function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
@@ -965,7 +966,7 @@ document.getElementById('auditSearchInput').addEventListener('input',e=>{
 
 document.getElementById('directChatForm').addEventListener('submit',async e=>{e.preventDefault();const inp=document.getElementById('directChatInput'),btn=document.getElementById('directSendBtn'),t=inp.value.trim();if(!t||!selectedAgentId)return;inp.value='';btn.disabled=true;btn.textContent='...';try{const r=await api('/api/chat/direct',{method:'POST',body:JSON.stringify({agentId:selectedAgentId,message:t})});await bootstrap();if(r.reply?.mode&&r.reply.mode!=='live'&&r.warning){window.MDM1Office?.showToast?.('⚠️ '+String(r.warning).slice(0,180),'err');}if(r.reply?.text)speakText(r.reply.text,selectedAgentId);}catch(e){alert(e.message)}finally{btn.disabled=false;btn.textContent='إرسال'}});
 document.getElementById('teamChatForm').addEventListener('submit',async e=>{e.preventDefault();const inp=document.getElementById('teamChatInput'),btn=document.getElementById('teamSendBtn'),t=inp.value.trim();if(!t)return;const att=Array.from(document.querySelectorAll('.attendee-check:checked')).map(el=>el.value);inp.value='';btn.disabled=true;btn.textContent='جاري الاجتماع...';try{await api('/api/chat/team',{method:'POST',body:JSON.stringify({message:t,attendeeIds:att})});await bootstrap();}catch(e){alert(e.message)}finally{btn.disabled=false;btn.textContent='إرسال للفريق'}});
-document.getElementById('dailyBriefBtn').onclick=async()=>{const b=document.getElementById('dailyBriefBtn');b.disabled=true;b.textContent='⏳...';try{const r=await api('/api/workflows/daily-brief',{method:'POST'});await bootstrap();switchTab('chat');switchChatMode('team');if(r.brief)speakText(r.brief,'executive-assistant');}finally{b.disabled=false;b.textContent='☀️ النشرة الصباحية'}};
+document.getElementById('dailyBriefBtn').onclick=async()=>{const b=document.getElementById('dailyBriefBtn');b.disabled=true;b.textContent='⏳...';try{const r=await api('/api/workflows/daily-brief',{method:'POST'});await bootstrap();switchTab('chat');switchChatMode('team');if(r.brief)speakText(r.brief,'general-manager');}finally{b.disabled=false;b.textContent='☀️ النشرة الصباحية'}};
 
 document.getElementById('voteForm').addEventListener('submit',async e=>{
   e.preventDefault();const btn=document.getElementById('runVoteBtn');btn.disabled=true;btn.textContent='⏳ جاري التصويت...';
