@@ -209,7 +209,7 @@ class _VisibleHTML(HTMLParser):
         return re.sub(r"[ \t]+\n", "\n", re.sub(r"\n{3,}", "\n\n", " ".join(self.parts))).strip()
 
 
-def _fetch_public_page(url: str) -> dict[str, str]:
+def _fetch_public_page(url: str, allow_xml: bool = False, max_chars: int = MAX_SOURCE_CHARS) -> dict[str, str]:
     parts, _ = _validated_destination(url)
     opener = urllib.request.build_opener(
         urllib.request.ProxyHandler({}),
@@ -229,8 +229,11 @@ def _fetch_public_page(url: str) -> dict[str, str]:
     try:
         with opener.open(request, timeout=12) as response:
             content_type = response.headers.get_content_type().lower()
-            if content_type not in ("text/html", "text/plain"):
-                raise ValueError("The URL did not return HTML or plain text.")
+            allowed_types = ("text/html", "text/plain")
+            if allow_xml:
+                allowed_types += ("application/xml", "text/xml", "application/octet-stream")
+            if content_type not in allowed_types:
+                raise ValueError("The URL did not return an allowed public text page.")
             charset = response.headers.get_content_charset() or "utf-8"
             raw = response.read(MAX_SOURCE_BYTES + 1)
             if len(raw) > MAX_SOURCE_BYTES:
@@ -248,33 +251,16 @@ def _fetch_public_page(url: str) -> dict[str, str]:
             return {
                 "url": urllib.parse.urlunsplit((parts.scheme, parts.netloc, parts.path or "/", parts.query, "")),
                 "title": urllib.parse.urlsplit(response.geturl()).hostname or parts.hostname or "",
-                "text": text[:MAX_SOURCE_CHARS],
+                "text": text[:max(1, min(MAX_SOURCE_BYTES, int(max_chars)))],
             }
     except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
         raise RuntimeError(_redact(exc, 220)) from None
 
 
 def _read_sitemap_locations(url: str) -> list[str]:
-    """Read one public XML sitemap through the same DNS-pinned SSRF-safe transport."""
-    parts, _ = _validated_destination(url)
-    opener = urllib.request.build_opener(
-        urllib.request.ProxyHandler({}),
-        _SafeRedirectHandler(),
-        _PinnedHTTPHandler(),
-        _PinnedHTTPSHandler(),
-    )
-    request = urllib.request.Request(
-        url, headers={"User-Agent": "MDM1-Office-Research/1.0 (+https://mdm1.org)",
-                      "Accept": "application/xml,text/xml,*/*"}, method="GET"
-    )
-    with opener.open(request, timeout=12) as response:
-        content_type = response.headers.get_content_type().lower()
-        if content_type not in ("application/xml", "text/xml", "application/octet-stream"):
-            raise ValueError("Sitemap did not return XML.")
-        raw = response.read(MAX_SOURCE_BYTES + 1)
-        if len(raw) > MAX_SOURCE_BYTES:
-            raise ValueError("Sitemap exceeded the retrieval limit.")
-    return _parse_sitemap_locations(raw)
+    """Read one public XML sitemap through the existing DNS-pinned page fetcher."""
+    source = _fetch_public_page(url, allow_xml=True, max_chars=MAX_SOURCE_BYTES)
+    return _parse_sitemap_locations(str(source.get("text") or "").encode("utf-8"))
 
 
 def _parse_sitemap_locations(raw: bytes) -> list[str]:
