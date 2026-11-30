@@ -22,8 +22,15 @@ BOOT = """<script id="mdm1-default-english">
     var saved = null;
     try { saved = localStorage.getItem(KEY); } catch(e){}
     if (saved && saved !== 'en') return;
-    try { localStorage.setItem(KEY, 'en'); } catch(e){}
     var path = location.pathname;
+    if (path === '/office' || path.indexOf('/office/') === 0) {
+      if (!localStorage.getItem('mdm1_office_lang_choice')) {
+        document.cookie = 'googtrans=;path=/;expires=Thu, 01 Jan 1970 00:00:00 GMT';
+        document.cookie = 'googtrans=;path=/;domain=' + location.hostname + ';expires=Thu, 01 Jan 1970 00:00:00 GMT';
+      }
+      return;
+    }
+    try { localStorage.setItem(KEY, 'en'); } catch(e){}
     if (path === '/en/' || path.indexOf('/en/') === 0) return;
     var LANGS = __LANGS__;
     var first = path.split('/').filter(Boolean)[0] || '';
