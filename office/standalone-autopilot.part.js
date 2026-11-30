@@ -733,6 +733,15 @@
     });
   }
 
+  /* Shared live-search adapter for the task planner. Uses real DuckDuckGo
+     result pages with the Jina reader fallback; never substitutes Wikipedia. */
+  window.MDM1OfficeSearch = window.MDM1OfficeSearch || {};
+  window.MDM1OfficeSearch.search = function (query) {
+    return apSearchResults(query).then(function (rows) {
+      return { engine: rows.length ? 'DuckDuckGo HTML/Jina' : 'unavailable', results: rows };
+    });
+  };
+
   function autopilotInit() {
     var a = apState();
     var b1 = document.getElementById('quickStartBtn'); if (b1) b1.onclick = openStartHere;
