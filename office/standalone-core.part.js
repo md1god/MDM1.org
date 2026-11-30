@@ -636,6 +636,35 @@
     logAudit('sync_conflict_rollback', 'ceo', 'Restored local state saved before cloud conflict (' + (backup.reason || 'sync') + ')');
     return { ok: true, at: backup.at };
   }
+  /* Merge freshly pulled tasks with the local cloud tasks that must survive.
+     Rules: a terminal local result beats a stale queued/working snapshot; a
+     newer terminal result beats an older one; a durable queue id is never lost.
+     Pure and synchronous so it can be regression-tested without crypto. */
+  function mergeCloudTaskSnapshots(localTasks, remoteTasks) {
+    var tasks = Array.isArray(remoteTasks) ? remoteTasks.slice() : [];
+    var terminal = ['done', 'needs_review', 'failed'];
+    var keptLocal = 0, updated = 0, adopted = 0;
+    (Array.isArray(localTasks) ? localTasks : []).forEach(function (t) {
+      if (!t) return;
+      var idx = -1;
+      for (var i = 0; i < tasks.length; i++) { if (tasks[i] && tasks[i].id === t.id) { idx = i; break; } }
+      if (idx === -1) { tasks.push(t); keptLocal++; return; }
+      var merged = tasks[idx];
+      var localFinal = terminal.indexOf(t.status) !== -1;
+      var remoteFinal = terminal.indexOf(merged.status) !== -1;
+      if (localFinal && !remoteFinal) { tasks[idx] = t; keptLocal++; return; }
+      if (!merged.cloudQueueId && t.cloudQueueId) { merged.cloudQueueId = t.cloudQueueId; adopted++; }
+      if (!merged.cloudQueuedAt && t.cloudQueuedAt) merged.cloudQueuedAt = t.cloudQueuedAt;
+      if (localFinal && remoteFinal) {
+        var lt = Date.parse(t.completedAt || '') || 0;
+        var rt = Date.parse(merged.completedAt || '') || 0;
+        if (lt > rt || (lt === rt && String(t.result || '').length > String(merged.result || '').length)) {
+          tasks[idx] = t; updated++;
+        }
+      }
+    });
+    return { tasks: tasks, keptLocal: keptLocal, updated: updated, adopted: adopted };
+  }
   function applyRemoteBlob(j, reason) {
     return decryptState(j.blob).then(function (plain) {
       if (!plain || typeof plain !== 'object' || !plain.meta) throw new Error('النسخة البعيدة غير صالحة أو أن سر المزامنة مختلف.');
@@ -653,9 +682,8 @@
       });
       state = mergeState(plain);
       state.tasks = Array.isArray(state.tasks) ? state.tasks.slice() : [];
-      localCloudTasks.forEach(function (t) {
-        if (!state.tasks.some(function (x) { return x && x.id === t.id; })) state.tasks.push(t);
-      });
+      var cloudMerge = mergeCloudTaskSnapshots(localCloudTasks, state.tasks);
+      state.tasks = cloudMerge.tasks;
       state.secretVault = currentVault; // remote sync never overwrites local keys
       settings.syncVersion = num(j.version, 0);
       saveSettings(); saveNow();

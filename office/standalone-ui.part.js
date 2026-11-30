@@ -944,13 +944,9 @@
     return Promise.all([tasksPromise, statePromise, runsPromise]).then(function (all) {
       var taskReply = all[0] || {}, stateReply = all[1] || {}, runReply = all[2] || {};
       var rows = Array.isArray(taskReply.tasks) ? taskReply.tasks : [];
-      var counts = { pending: 0, done: 0, failed: 0 };
-      rows.forEach(function (t) {
-        var s = String(t && t.status || '');
-        if (/^(done|complete|completed)$/i.test(s)) counts.done++;
-        else if (/(fail|error)/i.test(s)) counts.failed++;
-        else counts.pending++;
-      });
+      var counts = (typeof summarizeAiQueueRows === 'function')
+        ? summarizeAiQueueRows(rows)
+        : { pending: 0, running: 0, needs_review: 0, done: 0, failed: 0, total: rows.length };
       var latestWithModel = null;
       rows.some(function (t) { if (t && t.result && (t.result.provider || t.result.model)) { latestWithModel = t; return true; } return false; });
       var providerMap = { zen: 'OpenCode Zen', 'opencode-zen': 'OpenCode Zen', groq: 'Groq', openrouter: 'OpenRouter', local: 'محلي', demo: 'بدون نموذج' };
@@ -1112,6 +1108,19 @@
     queueList: queueList,
     queueComplete: queueComplete,
     processDurableQueue: processDurableQueue,
+    queueDiagnostics: {
+      summarize: summarizeAiQueueRows,
+      apply: applyAiQueueRows,
+      recoverPending: recoverCloudPendingTasks
+    },
+    syncDiagnostics: {
+      mergeCloudTasks: mergeCloudTaskSnapshots
+    },
+    tasks: {
+      find: findTask,
+      route: classifyTaskRoute,
+      runLocal: function (id) { var t = findTask(id); return t ? executeTaskLocally(t) : Promise.resolve(null); }
+    },
     runDueSchedules: runDueSchedules,
     completeTask: completeTask,
     quotaRelease: quotaRelease,

@@ -147,18 +147,21 @@ async function renderCloudMonitor(){
       <div><small style="color:var(--muted)">حالة العامل</small><div style="font-weight:700">${runLabel}</div></div>
       <div><small style="color:var(--muted)">آخر تشغيل عمومًا</small><div>${esc(eventLabel)} · \${esc(run.createdAt?new Date(run.createdAt).toLocaleString('ar'):'—')}</div></div>
       <div><small style="color:var(--muted)">آخر تشغيل مجدول تلقائيًا</small><div style="font-weight:700">${scheduledLabel}</div><div style="font-size:11px;color:var(--muted)">${esc(scheduledAt)}</div></div>
-      <div><small style="color:var(--muted)">المهام</small><div>منتظرة ${esc(c.pending||0)} · منفذة ${esc(c.done||0)} · فاشلة ${esc(c.failed||0)}</div></div>
+      <div><small style="color:var(--muted)">المهام</small><div>منتظرة ${esc(c.pending||0)} · قيد التنفيذ ${esc(c.running||0)} · بانتظار مراجعة المدير ${esc(c.needs_review||0)} · معتمدة ${esc(c.done||0)} · فاشلة ${esc(c.failed||0)}</div><small style="color:var(--muted);font-size:11px">انتهاء العامل لا يعني الاعتماد: نتيجة بحالة needs_review تبقى بانتظار قرارك.</small></div>
       <div><small style="color:var(--muted)">آخر مزامنة</small><div>${esc(m.lastSyncAt?new Date(m.lastSyncAt).toLocaleString('ar'):'—')}</div></div>
       <div style="grid-column:1/-1"><small style="color:var(--muted)">المزود والنموذج</small><div>${esc(m.providerLabel||'لا توجد نتيجة بعد')}</div></div>
     </div>${why}`;
     const tasks=Array.isArray(m.tasks)?m.tasks:[];
     list.innerHTML=tasks.length?tasks.slice(0,30).map(t=>{
       const r=t.result||{};
-      const status=t.status==='done'?(r.taskStatus==='needs_review'?'يحتاج مراجعة':'منفذة'):(t.status==='pending'?'منتظرة':(t.status==='failed'||t.status==='error'?'فاشلة':esc(t.status)));
+      const q=String(t.status||''),ts=String(r.taskStatus||'');
+      const status=(ts==='failed'||/fail|error/i.test(q))?'فاشلة':(/^(done|complete|completed)$/i.test(q)?(ts==='needs_review'?'بانتظار مراجعة المدير':'معتمدة/منفذة'):(/^(running|working|claimed)$/i.test(q)?'قيد التنفيذ':'منتظرة'));
       const reason=r.error||r.note||'';
+      const when=t.completed_at||r.completedAt||t.created_at;
       return `<div class="approval-item" style="display:block;padding:10px;margin-bottom:8px">
         <div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap"><strong>${esc(t.title||t.taskRef||t.id)}</strong><span>${status}</span></div>
-        <div style="font-size:12px;color:var(--muted);margin-top:4px">${esc(r.provider||'—')} / ${esc(r.model||'—')} · محاولات ${esc(t.attempts||0)} · ${esc(t.created_at?new Date(t.created_at).toLocaleString('ar'):'—')}</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:4px">${esc(r.provider||'—')} / ${esc(r.model||'—')} · محاولات ${esc(t.attempts||0)} · ${esc(when?new Date(when).toLocaleString('ar'):'—')}</div>
+        ${r.completedAt?`<div style="font-size:11px;color:var(--muted);margin-top:2px">أنجزها العامل: ${esc(new Date(r.completedAt).toLocaleString('ar'))}</div>`:''}
         ${reason?`<div style="font-size:12px;color:#ff9b9b;margin-top:4px">${esc(reason)}</div>`:''}
       </div>`;
     }).join(''):'<div style="color:var(--muted);font-size:12px">لا توجد مهام في طابور العامل لهذا الحساب.</div>';
