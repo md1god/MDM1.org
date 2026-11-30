@@ -78,7 +78,7 @@ jobs:
                   updated = run.get("updated_at") or run.get("created_at")
                   if updated and age_minutes(updated) <= 1440 and run.get("status") == "completed" and run.get("conclusion") in ("failure", "timed_out", "action_required", "startup_failure"):
                       failed.append(run)
-              report.append(f"## GitHub Actions\\n- فُحصت أحدث {len(runs)} عملية تشغيل، مع اعتماد أحدث نتيجة لكل Workflow وفرع.")
+              report.append(f"## GitHub Actions\n- فُحصت أحدث {len(runs)} عملية تشغيل، مع اعتماد أحدث نتيجة لكل Workflow وفرع.")
               for r in failed[:12]:
                   problems.append(f"Workflow فشل في أحدث تشغيل: {r.get('name')} | الفرع: {r.get('head_branch')} | {r.get('html_url')}")
               for r in stuck[:12]:
