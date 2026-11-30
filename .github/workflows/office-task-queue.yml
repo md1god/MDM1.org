@@ -1,11 +1,8 @@
-name: MDM1 Office — Task queue runner
+name: MDM1 Office — Task queue runner (manual fallback)
 
 #Runs deterministic,no-model tasks every 5 minutes.
 #ar: ينفّذ المهام الثابتة (بدون نماذج) كل 5 دقائق عبر سر الـ queue فقط.
 on:
-  schedule:
-    # Run deterministic queue slightly after the AI worker slot, away from hour boundaries.
-    - cron: '4-59/5 * * * *'
   workflow_dispatch:
 
 permissions:
