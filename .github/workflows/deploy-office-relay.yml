@@ -78,6 +78,9 @@ jobs:
           SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF || secrets.SUPABASE_PROJECT_REF }}
           OFFICE_RELAY_URL: ${{ vars.OFFICE_RELAY_URL || secrets.OFFICE_RELAY_URL || 'https://fksjltytevcmpjxzamhp.supabase.co/functions/v1/office-relay' }}
           OFFICE_AI_OWNER_USER_ID: ${{ secrets.OFFICE_AI_OWNER_USER_ID }}
+          OFFICE_AI_WORKER_SECRET: ${{ secrets.OFFICE_AI_WORKER_SECRET }}
+          OFFICE_QUEUE_SECRET: ${{ secrets.OFFICE_QUEUE_SECRET }}
+          OFFICE_PUBLISHABLE_KEY: ${{ vars.OFFICE_PUBLISHABLE_KEY || secrets.OFFICE_PUBLISHABLE_KEY || vars.SUPABASE_PUBLISHABLE_KEY || secrets.SUPABASE_PUBLISHABLE_KEY || secrets.SUPABASE_ANON_KEY }}
           OFFICE_CONNECTOR_ENCRYPTION_KEY: ${{ secrets.OFFICE_CONNECTOR_ENCRYPTION_KEY }}
           META_APP_ID: ${{ secrets.META_APP_ID }}
           META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
@@ -108,6 +111,10 @@ jobs:
           fi
           if ! [[ "${OFFICE_AI_OWNER_USER_ID:-}" =~ ^[0-9a-fA-F-]{36}$ ]]; then
             echo "::error::OFFICE_AI_OWNER_USER_ID is missing or invalid; refusing to deploy an owner-locked connector without its allowlist."
+            exit 1
+          fi
+          if [ -z "${OFFICE_AI_WORKER_SECRET:-}" ] || [ -z "${OFFICE_QUEUE_SECRET:-}" ]; then
+            echo "::error::OFFICE_AI_WORKER_SECRET and OFFICE_QUEUE_SECRET are required to activate the two protected Office queue routes."
             exit 1
           fi
           # Keep the Edge Function owner allowlist aligned with the exact
@@ -146,7 +153,7 @@ jobs:
           trap 'rm -f "$secret_file"' EXIT
           printf 'OFFICE_CONNECTOR_OWNER_USER_ID=%s\n' "$OFFICE_AI_OWNER_USER_ID" > "$secret_file"
           configured="OFFICE_CONNECTOR_OWNER_USER_ID"
-          for name in OFFICE_CONNECTOR_ENCRYPTION_KEY META_APP_ID META_APP_SECRET OFFICE_META_REDIRECT_URI META_GRAPH_API_VERSION TELEGRAM_BOT_TOKEN OFFICE_TELEGRAM_BOT_USER_ID OFFICE_APP_URL; do
+          for name in OFFICE_AI_OWNER_USER_ID OFFICE_AI_WORKER_SECRET OFFICE_QUEUE_SECRET OFFICE_PUBLISHABLE_KEY OFFICE_CONNECTOR_ENCRYPTION_KEY META_APP_ID META_APP_SECRET OFFICE_META_REDIRECT_URI META_GRAPH_API_VERSION TELEGRAM_BOT_TOKEN OFFICE_TELEGRAM_BOT_USER_ID OFFICE_APP_URL; do
             value="$(printenv "$name" || true)"
             if [ -n "$value" ]; then
               printf '%s=%s\n' "$name" "$value" >> "$secret_file"
