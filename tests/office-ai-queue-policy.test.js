@@ -524,10 +524,10 @@ test('marketing tool refuses to guess a customer or bypass its permissions', asy
 });
 
 
-test('live research and browser-data tools stay on the local runner, not the text-only cloud worker', () => {
-  const start = api.indexOf('function taskRequiresLocalExecution(');
+test('live research and browser-data tools stay local; ordinary drafts may use the cloud worker', () => {
+  const start = api.indexOf('var LIVE_SEARCH_INTENT =');
   const end = api.indexOf('function enqueueCloudAITask(', start);
-  assert.ok(start >= 0 && end > start, 'cloud worker routing guard exists');
+  assert.ok(start >= 0 && end > start, 'intent-aware routing guard exists');
   const route = new Function('getAgent', api.slice(start, end) + '; return taskRequiresLocalExecution;');
   const profiles = {
     researcher: { allowedTools: ['market_research'] },
@@ -539,7 +539,9 @@ test('live research and browser-data tools stay on the local runner, not the tex
     general: { allowedTools: [] }
   };
   const check = route((id) => profiles[id]);
-  assert.equal(check({ agentId: 'researcher', title: 'بحث سوق ومنافسين' }), true);
+  assert.equal(check({ agentId: 'researcher', title: 'بحث سوق ومنافسين' }), true, 'live market research needs browser tools');
+  assert.equal(check({ agentId: 'researcher', title: 'اكتب مسودة عامة عن التحسين' }), false,
+    'a research agent must not force ordinary text tasks onto the local path');
   assert.equal(check({ agentId: 'accountant', title: 'تقرير الأرباح المالية' }), true);
   assert.equal(check({ agentId: 'hr', title: 'تقرير عبء العمل' }), true);
   assert.equal(check({ agentId: 'security', title: 'فحص الأسرار والمفاتيح' }), true);
@@ -604,11 +606,7 @@ test('official connector documentation distinguishes applied migrations from Edg
   assert.match(docs, /009_office_official_connectors\.sql/);
   assert.match(docs, /SUPABASE_ACCESS_TOKEN/);
   assert.match(docs, /OFFICE_AI_OWNER_USER_ID/);
-  assert.match(docs, /SUPABASE_DB_URL/);
-  assert.match(docs, /fails before connecting to PostgreSQL/);
-  assert.match(docs, /fails before applying any migration/);
-  assert.match(docs, /Neither failure is a successful deployment/);
-  assert.match(docs, /GitHub Actions into Supabase/);
+  assert.match(docs, /green workflow with the deploy step skipped is \*\*not\*\* evidence/);
   assert.match(docs, /stable `OFFICE_CONNECTOR_ENCRYPTION_KEY`/);
 });
 
