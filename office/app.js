@@ -145,7 +145,7 @@ async function renderCloudMonitor(){
     const why=run.failureReason?`<div style="margin-top:8px;color:#ff9b9b;font-size:12px">سبب الفشل: ${esc(run.failureReason)}</div>`:'';
     summary.innerHTML=`<div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))">
       <div><small style="color:var(--muted)">حالة العامل</small><div style="font-weight:700">${runLabel}</div></div>
-      <div><small style="color:var(--muted)">آخر تشغيل عمومًا</small><div>${esc(eventLabel)} · \${esc(run.createdAt?new Date(run.createdAt).toLocaleString('ar'):'—')}</div></div>
+      <div><small style="color:var(--muted)">آخر تشغيل عمومًا</small><div>${esc(eventLabel)} · ${esc(run.createdAt?new Date(run.createdAt).toLocaleString('ar'):'—')}</div></div>
       <div><small style="color:var(--muted)">آخر تشغيل مجدول تلقائيًا</small><div style="font-weight:700">${scheduledLabel}</div><div style="font-size:11px;color:var(--muted)">${esc(scheduledAt)}</div></div>
       <div><small style="color:var(--muted)">المهام</small><div>منتظرة ${esc(c.pending||0)} · قيد التنفيذ ${esc(c.running||0)} · بانتظار مراجعة المدير ${esc(c.needs_review||0)} · معتمدة/منفذة ${esc(c.done||0)} · فاشلة ${esc(c.failed||0)}</div><small style="color:var(--muted);font-size:11px">انتهاء العامل لا يعني الاعتماد: المسودة بحالة needs_review تنتظر قرارك.</small></div>
       <div><small style="color:var(--muted)">آخر مزامنة</small><div>${esc(m.lastSyncAt?new Date(m.lastSyncAt).toLocaleString('ar'):'—')}</div></div>
