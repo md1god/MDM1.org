@@ -1358,7 +1358,7 @@
       }
       var task = {
         id: 'tsk-' + uuid().slice(0, 8), agentId: p.agentId, title: p.taskTitle,
-        description: p.details + '\n\nالسبب: ' + p.reason, status: 'queued',
+        description: p.details + '\n\nالسبب: ' + p.reason + '\n\nطلب المدير الأصلي (السياق الكامل):\n' + String(s.original || '').slice(0, 5000), status: 'queued',
         createdAt: nowIso(), ledgerId: s.ledgerId, ledgerItemIds: itemIds,
         intentId: s.intent ? s.intent.id : null, policy: policyCheck
       };
@@ -1383,11 +1383,11 @@
       text: 'تم اعتماد الخطة بعد تأكيد الفهم. أُدرجت ' + queuedCount + ' مهمة في قائمة التنفيذ، وأُحيلت ' + approvalCount + ' مهمة عالية الخطورة إلى الموافقة قبل إنشاء المهام.' + (blockedCount ? '\n🚫 منع النظام برمجياً ' + blockedCount + ' مهمة تخالف عقد النية أو صلاحيات الموظف.' : '') + '\nالفريق المقترح: ' + teamNames + (s.research.length ? '\nتم استخدام بحث حي في ' + s.research.length + ' مهمة.' : ''),
       timestamp: nowIso()
     });
-    s.status = 'done';
+    s.status = 'queued';
     s.blocked = blockedList;
-    s.result = '✅ أُدرجت ' + queuedCount + ' مهمة في قائمة التنفيذ، وتنتظر ' + approvalCount + ' موافقة قبل إنشاء أي مهمة عالية الخطورة.' + (blockedCount ? ' 🚫 ومنع النظام ' + blockedCount + ' مهمة تخالف عقد النية أو صلاحيات الموظف.' : '');
+    s.result = '⏳ أُدرجت ' + queuedCount + ' مهمة في قائمة التنفيذ، وتنتظر ' + approvalCount + ' موافقة قبل إنشاء المهام عالية الخطورة. هذا تأكيد إدراج فقط، وليس دليلاً على اكتمال العمل أو حفظ النتائج.' + (blockedCount ? ' 🚫 ومنع النظام ' + blockedCount + ' مهمة تخالف عقد النية أو صلاحيات الموظف.' : '');
     s.updatedAt = nowIso();
-    if (ledger) { ledger.executed = true; ledger.executionSummary = s.result; ledger.updatedAt = nowIso(); }
+    if (ledger) { ledger.executed = false; ledger.executionSummary = 'أُنشئت المهام وأُرسلت للطابور؛ لم يثبت اكتمال أي مخرج بعد.'; ledger.updatedAt = nowIso(); }
     assistantSession = s;
     logAudit('assistant_plan_queued', 'ceo', 'Queued ' + queuedCount + ' assistant task(s); approval required for ' + approvalCount, { sessionId: s.id });
     saveState();
