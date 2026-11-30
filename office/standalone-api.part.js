@@ -1182,7 +1182,17 @@
     }
 
     if (method === 'GET' && path === '/api/assistant/session') {
-      return Promise.resolve(jsonResponse({ session: assistantSession ? clone(assistantSession) : null }));
+      return Promise.resolve(jsonResponse({ session: assistantSession ? clone(assistantSession) : null, sessions: (state.assistantSessions || []).map(clone) }));
+    }
+    if (method === 'POST' && path === '/api/assistant/open') {
+      var savedSession = (state.assistantSessions || []).find(function (x) { return x && x.id === b.sessionId; });
+      if (!savedSession) return Promise.resolve(jsonResponse({ error: 'المحادثة السابقة غير موجودة' }, 404));
+      assistantSession = clone(savedSession); state.assistantSession = clone(savedSession); saveState();
+      return Promise.resolve(jsonResponse({ session: clone(assistantSession) }));
+    }
+    if (method === 'POST' && path === '/api/assistant/new') {
+      assistantSession = null; state.assistantSession = null; saveState();
+      return Promise.resolve(jsonResponse({ session: null }));
     }
     if (method === 'POST' && path === '/api/assistant/start') {
       return createAssistantSession(b.message).then(function (s) { return jsonResponse({ session: s }); }).catch(function (e) { return jsonResponse({ error: e.message }, 400); });

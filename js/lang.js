@@ -234,20 +234,8 @@
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") toggle(false); });
   document.body.appendChild(btn); document.body.appendChild(panel);
 
-  if (OFFICE) {
-    var tog = document.createElement("button"); tog.id = "mdm1-office-lang-toggle"; tog.type = "button";
-    tog.setAttribute("aria-label", cur ? "Switch to Arabic" : "Switch to English");
-    tog.textContent = cur ? "العربية" : "English";
-    tog.translate = false;
-    tog.style.cssText = "position:fixed;bottom:1.5rem;left:5.2rem;z-index:999;padding:0 .9rem;height:48px;border-radius:24px;border:1px solid rgba(201,168,76,.5);background:rgba(0,0,0,.75);color:#c9a84c;font:600 .9rem system-ui,sans-serif;cursor:pointer";
-    tog.onclick = function () {
-      var toSource = !!cur;
-      var v = toSource ? "" : OFFICE_DEFAULT;
-      try { localStorage.setItem(OFFICE_CHOICE, toSource ? SOURCE : OFFICE_DEFAULT); } catch (e) {}
-      set(v); cookie(v); location.reload();
-    };
-    document.body.appendChild(tog);
-  }
+  /* Office uses the global searchable language picker only. The duplicate
+     fixed Arabic/English toggle is intentionally not mounted here. */
 
   if (OFFICE && !officeChoice) {
     // One reload lets the translation cookie take effect on a fresh office visit.

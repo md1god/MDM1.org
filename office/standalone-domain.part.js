@@ -876,7 +876,7 @@
 
 
   /* ── advanced smart assistant (dialect → understanding → roles) ───────── */
-  var assistantSession = null;
+  var assistantSession = state.assistantSession ? clone(state.assistantSession) : null;
 
   /* \b is ASCII-only; Arabic words need Unicode letter/number boundaries. */
   function arabicWordRx(words) {

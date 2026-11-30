@@ -5,6 +5,7 @@ let D = {
 };
 let selectedAgentId = null;
 let assistantSession = null;
+let assistantSessions = [];
 let auditSearchTimer = null;
 let staffQuery = '';
 let staffSearchReady = false;
@@ -44,7 +45,7 @@ async function bootstrap(){
     setTimeout(clearAutofilledStaffSearch,0);
   }
   handleDeepParams();
-  try{const s=await api('/api/assistant/session');if(s.session){assistantSession=s.session;if(activeTab()==='chat')renderAssistantChat();}}catch(e){}
+  try{const s=await api('/api/assistant/session');assistantSessions=Array.isArray(s.sessions)?s.sessions:[];if(s.session)assistantSession=s.session;if(activeTab()==='chat')renderAssistantChat();}catch(e){}
 }
 /* The runtime reports when a provider's real chat health changes (e.g. Zen
    lists models but CORS blocks generation). Refresh the badge/status from the
@@ -745,7 +746,7 @@ function buildMobileMore(){
     const icon=b.querySelector('.nav-icon')?.textContent||'•';
     const label=[...b.querySelectorAll('span')].find(s=>!s.classList.contains('nav-icon')&&!s.classList.contains('count-badge'))?.textContent||b.dataset.tab;
     return `<button type="button" data-mbn-tab="${escAttr(b.dataset.tab)}"><span style="font-size:16px">${esc(icon)}</span><span>${esc(label)}</span></button>`;
-  }).join('');
+  }).join('')+`<button type="button" id="coreGearBtn" class="core-gear" data-core-settings="1" aria-label="الإعدادات"><span style="font-size:16px">⚙️</span><span>الإعدادات</span></button>`;
 }
 function switchChatMode(m){
   document.querySelectorAll('.mode-btn').forEach(b=>b.classList.toggle('active',b.dataset.chatmode===m));
@@ -763,19 +764,20 @@ function assistantList(items,empty){
 function renderAssistantChat(){
   const box=document.getElementById('assistantChatMessages'); if(!box)return;
   const send=document.getElementById('assistantSendBtn');
+  const historyHtml=`<div class="assistant-history"><div class="assistant-history-head"><strong>المحادثات السابقة</strong><button type="button" class="btn btn-secondary" id="assistantNewChatBtn">＋ محادثة جديدة</button></div><div class="assistant-history-list">${assistantSessions.slice(0,30).map(x=>`<button type="button" class="assistant-history-item ${assistantSession&&assistantSession.id===x.id?'active':''}" data-assistant-session="${escAttr(x.id)}"><span>${esc(x.original||'محادثة')}</span><small>${esc((x.updatedAt||x.createdAt||'').slice(0,16).replace('T',' '))} · ${esc(x.status||'')}</small></button>`).join('')||'<span class="muted">ستظهر محادثاتك هنا بعد أول استخدام.</span>'}</div></div>`;
   if(!assistantSession){
-    box.innerHTML='<div class="msg assistant"><div class="msg-meta">المساعد الذكي</div>اكتب طلبك بأي لهجة (مصرية، خليجية، شامية، مغربية أو فصحى). سأعرض ما فهمته أولاً، وأسأل عن النواقص، وأبحث في المهام الصعبة، ثم أوزّع الأدوار بعد موافقتك.</div>';
+    box.innerHTML=historyHtml+'<div class="msg assistant"><div class="msg-meta">المساعد الذكي</div>اكتب سؤالك أو طلبك مباشرة. سأجيب عن الأسئلة العادية، ولن أحوّل الكلام إلى مهمة إلا عندما تطلب إجراءً واضحاً.</div>';
     if(send)send.textContent='افهم الطلب';
     return;
   }
   const s=assistantSession, u=s.understanding||{};
-  let html=`<div class="msg user"><div class="msg-meta">أنت (CEO)</div>${esc(s.original||'')}</div>`;
+  let html=historyHtml+`<div class="msg user"><div class="msg-meta">أنت (CEO)</div>${esc(s.original||'')}</div>`;
   html+=`<div class="msg assistant understanding"><div class="msg-meta">${s.answer?'💬 إجابة مباشرة':'🧠 ما فهمته — '+(s.mode==='live'?'فهم حي':'فهم محلي')} • ثقة ${Number(s.confidence||0)}%</div>`+
     `<strong>الهدف:</strong> ${esc(u.goal||'—')}\n<strong>النطاق:</strong> ${esc(u.scope||'—')}\n<strong>المخرجات:</strong> ${esc(u.deliverables||'—')}`+
     `\n<strong>القيود:</strong>${assistantList(u.constraints,'لا توجد قيود صريحة')}`+
     `\n<strong>المخاطر:</strong>${assistantList(u.risks,'لم تُذكر مخاطر')}`+
     `\n<strong>ما اقترحه:</strong>${assistantList(u.suggestions,'لا توجد مقترحات إضافية')}</div>`;
-  if(s.answer){ html+=`<div class="msg assistant"><div class="msg-meta">الرد</div><div style="white-space:pre-wrap;line-height:1.9">\${esc(s.answer)}</div></div>`; }
+  if(s.answer){ html+=`<div class="msg assistant"><div class="msg-meta">الرد</div><div style="white-space:pre-wrap;line-height:1.9">${esc(s.answer)}</div></div>`; }
   if(s.intent){
     const it=s.intent, acts=k=>({payment:'الدفع',publish:'النشر الخارجي',hire:'التعيين',deploy:'النشر التقني',contract:'العقود',data:'البيانات والصلاحيات'})[k]||k;
     html+=`<div class="msg assistant intent-card"><div class="msg-meta">📜 عقد النية الملزم — يُفحص قبل كل مهمة</div>`+
@@ -890,6 +892,11 @@ document.getElementById('sopImportFile')?.addEventListener('change',async e=>{
   }catch(err){st.textContent='❌ '+err.message;}
   e.target.value='';
 });
+document.getElementById('assistantChatMessages')?.addEventListener('click',async e=>{
+  const item=e.target.closest('[data-assistant-session]');
+  if(item){try{const r=await api('/api/assistant/open',{method:'POST',body:JSON.stringify({sessionId:item.dataset.assistantSession})});assistantSession=r.session;renderAssistantChat();}catch(err){alert('تعذر فتح المحادثة: '+err.message)}return;}
+  if(e.target.closest('#assistantNewChatBtn')){try{await api('/api/assistant/new',{method:'POST',body:JSON.stringify({})});assistantSession=null;renderAssistantChat();document.getElementById('assistantChatInput')?.focus();}catch(err){alert(err.message)}}
+});
 document.getElementById('assistantChatForm').addEventListener('submit',async e=>{e.preventDefault();const inp=document.getElementById('assistantChatInput'),btn=document.getElementById('assistantSendBtn'),t=inp.value.trim();if(!t)return;inp.value='';btn.disabled=true;btn.textContent='⏳...';try{await assistantSend(t);}finally{btn.disabled=false;renderAssistantChat();}});
 document.getElementById('smartAssistantBtn').onclick=()=>{switchTab('chat');switchChatMode('assistant');document.getElementById('assistantChatInput').focus();};
 buildMobileMore();
@@ -899,6 +906,8 @@ document.getElementById('mobileBottomNav')?.addEventListener('click',e=>{
   if(b.dataset.mbnTab)switchTab(b.dataset.mbnTab);
 });
 document.getElementById('mobileMoreGrid')?.addEventListener('click',e=>{
+  const settings=e.target.closest('[data-core-settings]');
+  if(settings){window.CoreSettings?.open?.();return;}
   const b=e.target.closest('[data-mbn-tab]');if(!b)return;switchTab(b.dataset.mbnTab);
 });
 document.getElementById('mobileMoreClose')?.addEventListener('click',()=>document.getElementById('mobileMoreSheet').classList.add('hidden'));

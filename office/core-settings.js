@@ -434,10 +434,8 @@
   }
 
   function inject() {
-    /* One settings entry only (the gear next to the logo). "Reset settings" lives
-       inside the settings window footer, so no duplicate buttons in the header. */
-    var brand = document.querySelector('.brand');
-    if (brand && !document.getElementById('coreGearBtn')) brand.appendChild(el('button', { type: 'button', id: 'coreGearBtn', class: 'core-gear', 'aria-label': 'Adjust settings', title: 'Adjust settings', text: '⚙️', onclick: function () { openSettings(); } }));
+    /* Settings are opened from the mobile More sheet; the desktop Tools tab
+       remains the normal navigation entry. No gear is injected beside the logo. */
     applyAll();
   }
   applyTheme();
