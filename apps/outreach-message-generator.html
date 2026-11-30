@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مولد رسائل مخصصة للينكدإن والبريد الإلكتروني – تحميل CSV أو إدخال يدوي | MDM1</title>
+<meta name="description" content="أداة متكاملة لإنشاء مسودات رسائل شخصية للينكدإن والبريد الإلكتروني من ملفات CSV أو إدخال يدوي، مع قوالب جاهزة وتعديل سريع قبل الإرسال.">
+<link rel="canonical" href="https://mdm1.org/apps/outreach-message-generator.html">
+<meta property="og:title" content="مولد رسائل مخصصة للينكدإن والبريد الإلكتروني – تحميل CSV أو إدخال يدوي">
+<meta property="og:description" content="أداة متكاملة لإنشاء مسودات رسائل شخصية للينكدإن والبريد الإلكتروني من ملفات CSV أو إدخال يدوي، مع قوالب جاهزة وتعديل سريع قبل الإرسال.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/outreach-message-generator.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app .card {
+  padding: 1rem;
+  background: var(--dark);
+  color: var(--light);
+  border-radius: 0.5rem;
+  margin-top: 1rem;
+}
+.app .row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-bottom: 0.8rem;
+}
+.app .label {
+  font-weight: bold;
+  color: var(--gold);
+}
+.app .input,
+.app .select,
+.app .out {
+  background: var(--dark);
+  color: var(--light);
+  border: 1px solid var(--gold-dim);
+  border-radius: 0.3rem;
+  padding: 0.4rem;
+}
+.app .button,
+.app .button.sec {
+  min-width: 8rem;
+}
+.app .out {
+  resize: vertical;
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "OMG", "url": "https://mdm1.org/apps/outreach-message-generator.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل يمكنني تعديل النص بعد توليده؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، يتم عرض المسودة في صندوق النتائج ويمكنك تعديلها يدوياً قبل النسخ أو الإرسال."}}, {"@type": "Question", "name": "ما هو تنسيق ملف CSV المطلوب؟", "acceptedAnswer": {"@type": "Answer", "text": "كل سطر يجب أن يحتوي على ثلاثة حقول مفصولة بفواصل: الاسم، البريد الإلكتروني، اسم الشركة (مثال: علي,ali@example.com,شركة ألف)."}}, {"@type": "Question", "name": "هل تدعم اللغة الإنجليزية أيضاً؟", "acceptedAnswer": {"@type": "Answer", "text": "بالتأكيد، القوالب والنصوص يمكن استبدالها بأي لغة حسب حاجتك؛ الأداة تتعامل مع النص كبيانات فقط."}}, {"@type": "Question", "name": "كيف يمكنني حفظ الإعدادات لاستخدامها لاحقاً؟", "acceptedAnswer": {"@type": "Answer", "text": "استخدم زر “تصدير JSON” لحفظ البيانات والقالب المختار، ثم استورد الملف لاحقاً عبر زر “استيراد JSON”."}}]}]}</script>
+<meta name="google-adsense-account" content="ca-pub-8270783733461099">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8270783733461099" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">OMG</h1>
+  <p class="page-sub">أداة متكاملة لإنشاء مسودات رسائل شخصية للينكدإن والبريد الإلكتروني من ملفات CSV أو إدخال يدوي، مع قوالب جاهزة وتعديل سريع قبل الإرسال.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><p>يمكنك إنشاء مسودات رسائل شخصية للينكدإن والبريد الإلكتروني بسهولة عبر تحميل ملف CSV أو إدخال البيانات يدوياً. تُساعدك هذه الأداة في تحويل قوائم الأسماء والوظائف إلى رسائل موجهة تعكس نية الشراء وتظهر اهتمامك الفعلي بالمتلقي، مع إمكانية اختيار قالب رسالة جاهز أو تعديل النص قبل النسخ والإرسال. كل ما تحتاجه هو تحميل ملف يحتوي على البيانات أو كتابة البيانات يدوياً، ثم اختيار القالب المناسب، وستظهر لك المسودة في صندوق النتائج لتعديلها أو نسخها مباشرة.</p>
+
+<div class="app card">
+  <div class="row">
+    <label for="csvFile" class="label">ملف CSV</label>
+    <input type="file" id="csvFile" class="input" accept=".csv">
+  </div>
+
+  <div class="row">
+    <label for="manualData" class="label">بيانات يدوية (سطر لكل سجل، القيم مفصولة بفواصل)</label>
+    <textarea id="manualData" class="input" rows="4" placeholder="الاسم,البريد,الشركة"></textarea>
+  </div>
+
+  <div class="row">
+    <label for="templateSelect" class="label">قالب الرسالة</label>
+    <select id="templateSelect" class="select">
+      <option value="linkedin">لينكدإن – طلب اتصال</option>
+      <option value="email">البريد – عرض منتجات</option>
+    </select>
+  </div>
+
+  <div class="row">
+    <button id="generateBtn" class="button">توليد المسودات</button>
+    <button id="copyBtn" class="button sec">نسخ النتائج</button>
+    <button id="exportBtn" class="button sec">تصدير JSON</button>
+    <button id="importBtn" class="button sec">استيراد JSON</button>
+    <input type="file" id="jsonFile" class="input" accept=".json" style="display:none;">
+  </div>
+
+  <div class="row">
+    <label class="label">النتائج</label>
+    <textarea id="resultBox" class="out" rows="10" readonly placeholder="ستظهر المسودات هنا..."></textarea>
+  </div>
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>هل يمكنني تعديل النص بعد توليده؟</h3><p>نعم، يتم عرض المسودة في صندوق النتائج ويمكنك تعديلها يدوياً قبل النسخ أو الإرسال.</p><h3>ما هو تنسيق ملف CSV المطلوب؟</h3><p>كل سطر يجب أن يحتوي على ثلاثة حقول مفصولة بفواصل: الاسم، البريد الإلكتروني، اسم الشركة (مثال: علي,ali@example.com,شركة ألف).</p><h3>هل تدعم اللغة الإنجليزية أيضاً؟</h3><p>بالتأكيد، القوالب والنصوص يمكن استبدالها بأي لغة حسب حاجتك؛ الأداة تتعامل مع النص كبيانات فقط.</p><h3>كيف يمكنني حفظ الإعدادات لاستخدامها لاحقاً؟</h3><p>استخدم زر “تصدير JSON” لحفظ البيانات والقالب المختار، ثم استورد الملف لاحقاً عبر زر “استيراد JSON”.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="local-sdr-pipeline-agent.html" style="color:var(--gold-bright);font-weight:700">منصة مبيعات محلية: رسائل مخصصة ومواعيد وصفقات دون إنترنت</a><span style="opacity:.75"> — منصة داخل المتصفح لإدارة العملاء المحتملين، توليد رسائل مخصصة دون إنترنت، محاكاة الردود، حجز الاجتماعات…</span></li><li style="margin:.5rem 0"><a href="canvas-noise-forge.html" style="color:var(--gold-bright);font-weight:700">مولد تدرجات وقوام ضوضاء متحركة</a><span style="opacity:.75"> — أنشئ تدرجات لونية، وقوام ضوضاء مولد، وخلفيات متحركة داخل المتصفح مع تصدير PNG وكود CSS جاهز للتطبيق التجاري…</span></li><li style="margin:.5rem 0"><a href="contact-signal-lens.html" style="color:var(--gold-bright);font-weight:700">أداة فحص قوائم الهواتف والبريد وعناوين IP مباشرة في المتصفح</a><span style="opacity:.75"> — حمّل ملف CSV أو الصق البيانات لتصنيف أرقام الهواتف، عناوين البريد، وعناوين IP. يحدد الخصوصية، الحجز، الأنماط…</span></li><li style="margin:.5rem 0"><a href="dish-blurb-maker.html" style="color:var(--gold-bright);font-weight:700">مولد أوصاف أطباق القائمة الذكي</a><span style="opacity:.75"> — أنشئ أوصاف جذابة لأطباقك من اسم الطبق ومكوناته باستخدام قوالب جاهزة وبنك كلمات، مع إمكانية النسخ والحفظ…</span></li><li style="margin:.5rem 0"><a href="hybrid-race-compass.html" style="color:var(--gold-bright);font-weight:700">استكشف سباقات هجينة واحصل على خطة تدريب مخصصة</a><span style="opacity:.75"> — استكشف سباقاتك بحسب الدولة والتاريخ ونوع المشاركة، أدخل سباقاً يدوياً، احصل على نسبة مئوية للنتيجة وخطة…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-11-30 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+(() => {
+  const csvFile = document.getElementById('csvFile');
+  const manualData = document.getElementById('manualData');
+  const templateSelect = document.getElementById('templateSelect');
+  const generateBtn = document.getElementById('generateBtn');
+  const copyBtn = document.getElementById('copyBtn');
+  const exportBtn = document.getElementById('exportBtn');
+  const importBtn = document.getElementById('importBtn');
+  const jsonFile = document.getElementById('jsonFile');
+  const resultBox = document.getElementById('resultBox');
+
+  const templates = {
+    linkedin: (data) => `مرحباً ${data.name}، رأيت ملفك على لينكدإن وأعجبت بخبرتك في ${data.company}. أود التواصل لمناقشة فرص التعاون المحتملة.`,
+    email: (data) => `عزيزي ${data.name}، نحن نقدم حلولاً مميزة لشركة ${data.company} قد تساعدكم في تحسين الأداء. هل يمكننا تحديد مكالمة قصيرة للشرح؟`
+  };
+
+  function parseCSV(text) {
+    const lines = text.trim().split('\n');
+    return lines.map(l => {
+      const [name, email, company] = l.split(',').map(s => s.trim());
+      return { name, email, company };
+    });
+  }
+
+  function getData() {
+    if (csvFile.files.length) {
+      const file = csvFile.files[0];
+      return new Promise((res, rej) => {
+        const reader = new FileReader();
+        reader.onload = () => res(parseCSV(reader.result));
+        reader.onerror = () => rej('فشل قراءة ملف CSV');
+        reader.readAsText(file);
+      });
+    } else if (manualData.value.trim()) {
+      return Promise.resolve(parseCSV(manualData.value));
+    } else {
+      return Promise.resolve([]);
+    }
+  }
+
+  generateBtn.addEventListener('click', async () => {
+    const data = await getData();
+    if (!data.length) {
+      resultBox.value = 'لم يتم العثور على بيانات. يرجى تحميل ملف CSV أو إدخال بيانات يدوياً.';
+      return;
+    }
+    const tmpl = templates[templateSelect.value];
+    const messages = data.map(tmpl).join('\n\n---\n\n');
+    resultBox.value = messages;
+  });
+
+  copyBtn.addEventListener('click', () => {
+    resultBox.select();
+    document.execCommand('copy');
+  });
+
+  exportBtn.addEventListener('click', () => {
+    const data = {
+      records: manualData.value,
+      selectedTemplate: templateSelect.value
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'messages.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  importBtn.addEventListener('click', () => {
+    jsonFile.click();
+  });
+
+  jsonFile.addEventListener('change', () => {
+    if (!jsonFile.files.length) return;
+    const file = jsonFile.files[0];
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(reader.result);
+        manualData.value = obj.records || '';
+        if (obj.selectedTemplate) templateSelect.value = obj.selectedTemplate;
+      } catch (e) {
+        alert('ملف JSON غير صالح');
+      }
+    };
+    reader.readAsText(file);
+  });
+})();
+</script>
+</body>
+</html>

@@ -330,3 +330,176 @@ test('security agent runs the real secret-scan adapter and never exports secret 
   assert.equal(tool({ id: 'sec-3', title: 'مراجعة عامة' }, { allowedTools: ['secret_scan'] }, scanFn), null,
     'tool must not hijack unrelated security work');
 });
+
+
+test('developer code audit scans only sandbox source and exports redacted location-only findings', () => {
+  const start = api.indexOf('function executeCodeAuditTask(');
+  const end = api.indexOf('function executeTaskLocally(', start);
+  assert.ok(start >= 0 && end > start, 'static code audit tool exists');
+  const toolSource = api.slice(start, end);
+  assert.match(toolSource, /state\.sandboxFiles/);
+  assert.match(toolSource, /dynamic-eval/);
+  assert.match(toolSource, /embedded-credential/);
+  assert.match(toolSource, /لا تُنسخ أسطر الكود أو الأسرار/);
+  assert.match(toolSource, /لا يُنفّذ أي كود|لم يُنفّذ أي كود/);
+
+  const makeTool = new Function('state', 'nowIso', 'writeExport', 'completeTask', 'uuid', 'saveState',
+    toolSource + '; return executeCodeAuditTask;');
+  const secret = 'gsk_SECRET_MATERIAL_MUST_NOT_LEAK_123456';
+  const state = { sandboxFiles: [
+    { filename: 'src/index.js', content: "const token = '" + secret + "';\neval(input);\nnode.innerHTML = input;\nnode.insertAdjacentHTML('beforeend', data);\ndocument.write('x');" },
+    { filename: 'README.md', content: 'eval(input) should not be scanned in a markdown file' }
+  ] };
+  const original = structuredClone(state.sandboxFiles);
+  let exported = null, completed = null, saved = false;
+  const tool = makeTool(state, () => '2026-11-29T12:00:00Z',
+    (name, content) => { exported = { name, content }; },
+    (...args) => { completed = args; return args; },
+    () => 'fixed-id',
+    () => { saved = true; }
+  );
+  const result = tool(
+    { id: 'dev-1', title: 'تدقيق الكود', description: 'افحص ملفات المصدر بحثاً عن مخاطر أمنية' },
+    { id: 'auditors-experts-devs', name: 'فريق التطوير', allowedTools: ['code_audit'] }
+  );
+  assert.ok(result, 'authorized code audit should execute');
+  assert.equal(result[3].evidence.filesScanned, 1);
+  assert.equal(result[3].evidence.filesSkipped, 1);
+  assert.equal(result[3].evidence.findingCount, 5);
+  assert.equal(result[3].evidence.severityCounts.critical, 1);
+  assert.equal(result[3].evidence.severityCounts.high, 1);
+  assert.equal(result[3].evidence.severityCounts.medium, 3);
+  assert.match(exported.content, /src\/index\.js:2/);
+  assert.doesNotMatch(exported.content, /gsk_SECRET_MATERIAL/);
+  assert.doesNotMatch(exported.content, /eval\(input\)/);
+  assert.deepEqual(state.sandboxFiles, original, 'static audit must not mutate source files');
+  assert.equal(saved, true);
+  assert.ok(completed, 'task should complete with evidence');
+  assert.equal(tool({ id: 'dev-2', title: 'تدقيق الكود' }, { allowedTools: [] }), null,
+    'code audit must enforce the employee permission');
+  assert.equal(tool({ id: 'dev-3', title: 'إصلاح واجهة التسويق' }, { allowedTools: ['code_audit'] }), null,
+    'code audit must not hijack unrelated developer tasks');
+});
+
+test('developer code audit does not claim success when no sandbox code files exist', () => {
+  const start = api.indexOf('function executeCodeAuditTask(');
+  const end = api.indexOf('function executeTaskLocally(', start);
+  const toolSource = api.slice(start, end);
+  const makeTool = new Function('state', 'nowIso', 'writeExport', 'completeTask', 'uuid', 'saveState',
+    toolSource + '; return executeCodeAuditTask;');
+  let exported = '';
+  const tool = makeTool({ sandboxFiles: [{ filename: 'notes.txt', content: 'not a source file' }] },
+    () => '2026-11-29T12:00:00Z', (n, c) => { exported = c; },
+    (...args) => args, () => 'id', () => {}
+  );
+  const result = tool(
+    { id: 'dev-empty', title: 'تدقيق الكود', description: 'static analysis' },
+    { allowedTools: ['code_audit'] }
+  );
+  assert.equal(result[1], 'needs_review');
+  assert.equal(result[3].evidence.filesScanned, 0);
+  assert.match(exported, /لا توجد ملفات كود مناسبة/);
+});
+
+
+test('marketing follow-up uses one CRM customer and creates an approval without sending', async () => {
+  const start = api.indexOf('function executeCustomerMarketingTask(');
+  const end = api.indexOf('function executeTaskLocally(', start);
+  assert.ok(start >= 0 && end > start, 'CRM marketing task adapter exists');
+  const toolSource = api.slice(start, end);
+  assert.match(toolSource, /state\.customers/);
+  assert.match(toolSource, /actionType: "publish_marketing"/);
+  assert.match(toolSource, /لم يتم إرسال أو نشر الرسالة/);
+  assert.match(toolSource, /لا تخترع مزايا أو أسعاراً أو خصومات/);
+
+  const makeTool = new Function('state', 'nowIso', 'writeExport', 'completeTask', 'uuid', 'saveState',
+    toolSource + '; return executeCustomerMarketingTask;');
+  const state = { customers: [{
+    id: 'cust-a1b2c3d4', name: 'سارة علي', contactName: 'سارة',
+    projectTitle: 'موقع شركة', stage: 'قيد التفاوض', totalValueUsd: 800, paidUsd: 100,
+    notes: 'تريد مراجعة العرض الأولي'
+  }] };
+  const originalCustomer = structuredClone(state.customers[0]);
+  let approval = null, exported = null, prompt = '', completed = null, usage = 0, points = 0, saved = false;
+  const runtime = {
+    aiGenerate: async (args) => { prompt = args.messages[0].text; return { mode: 'live', provider: 'Groq', model: 'test-model', text: 'مرحباً سارة، نتابع معك بخصوص موقع الشركة. هل يناسبك استكمال مناقشة العرض؟', usage: { totalTokens: 80 } }; },
+    extractProposals: (text) => ({ cleanText: text }),
+    recordUsage: () => { usage++; },
+    addApproval: (item) => { approval = item; return { id: 'apr-123' }; },
+    awardPoints: () => { points++; },
+    saveState: () => { saved = true; },
+    writeExport: (name, content) => { exported = { name, content }; }
+  };
+  const tool = makeTool(state, () => '2026-11-29T12:00:00Z',
+    runtime.writeExport,
+    (...args) => { completed = args; return args; },
+    () => 'fixed-id',
+    runtime.saveState
+  );
+  const result = await tool(
+    { id: 'mkt-1', title: 'رسالة متابعة تسويقية للعميل سارة علي', description: 'جهز رسالة متابعة للعميل' },
+    { id: 'marketing-lead', name: 'مسؤول التسويق', allowedTools: ['draft_ad_copy'] },
+    runtime
+  );
+  assert.equal(result[1], 'needs_review', 'draft waits for executive review');
+  assert.equal(result[3].approvalId, 'apr-123');
+  assert.equal(approval.actionType, 'publish_marketing');
+  assert.equal(approval.payload.customerId, 'cust-a1b2c3d4');
+  assert.match(approval.details, /مرحباً سارة/);
+  assert.doesNotMatch(prompt, /قيمة العقد|المدفوع المسجل|800/);
+  assert.match(prompt, /لا تخترع مزايا أو أسعاراً أو خصومات/);
+  assert.match(exported.content, /لم يتم إرسال أو نشر الرسالة/);
+  assert.equal(usage, 1);
+  assert.equal(points, 1);
+  assert.equal(saved, true);
+  assert.deepEqual(state.customers[0], originalCustomer, 'marketing draft must not mutate CRM');
+  assert.ok(completed, 'marketing task should return with approval evidence');
+});
+
+test('marketing tool refuses to guess a customer or bypass its permissions', async () => {
+  const start = api.indexOf('function executeCustomerMarketingTask(');
+  const end = api.indexOf('function executeTaskLocally(', start);
+  const toolSource = api.slice(start, end);
+  const makeTool = new Function('state', 'nowIso', 'writeExport', 'completeTask', 'uuid', 'saveState',
+    toolSource + '; return executeCustomerMarketingTask;');
+  let generationCalls = 0;
+  const runtime = { aiGenerate: async () => { generationCalls++; return { mode: 'live', text: 'draft' }; } };
+  const tool = makeTool({ customers: [
+    { id: 'cust-11111111', name: 'سارة' },
+    { id: 'cust-22222222', name: 'سارة' }
+  ] }, () => 'now', () => {}, (...args) => args, () => 'x', () => {});
+  const ambiguous = await tool(
+    { id: 'mkt-2', title: 'رسالة متابعة تسويقية للعميل سارة' },
+    { allowedTools: ['draft_ad_copy'] },
+    runtime
+  );
+  assert.equal(ambiguous[1], 'needs_review');
+  assert.equal(generationCalls, 0, 'ambiguous customer must not trigger model generation');
+  assert.equal(await tool({ title: 'رسالة متابعة تسويقية للعميل سارة' }, { allowedTools: [] }, runtime), null,
+    'marketing tool must enforce employee permissions');
+});
+
+
+test('live research and browser-data tools stay on the local runner, not the text-only cloud worker', () => {
+  const start = api.indexOf('function taskRequiresLocalExecution(');
+  const end = api.indexOf('function enqueueCloudAITask(', start);
+  assert.ok(start >= 0 && end > start, 'cloud worker routing guard exists');
+  const route = new Function('getAgent', api.slice(start, end) + '; return taskRequiresLocalExecution;');
+  const profiles = {
+    researcher: { allowedTools: ['market_research'] },
+    accountant: { allowedTools: ['generate_pnl_report'] },
+    hr: { allowedTools: ['read_agent_profiles'] },
+    security: { allowedTools: ['secret_scan'] },
+    developer: { allowedTools: ['code_audit'] },
+    marketing: { allowedTools: ['draft_ad_copy'] },
+    general: { allowedTools: [] }
+  };
+  const check = route((id) => profiles[id]);
+  assert.equal(check({ agentId: 'researcher', title: 'بحث سوق ومنافسين' }), true);
+  assert.equal(check({ agentId: 'accountant', title: 'تقرير الأرباح المالية' }), true);
+  assert.equal(check({ agentId: 'hr', title: 'تقرير عبء العمل' }), true);
+  assert.equal(check({ agentId: 'security', title: 'فحص الأسرار والمفاتيح' }), true);
+  assert.equal(check({ agentId: 'developer', title: 'تدقيق الكود' }), true);
+  assert.equal(check({ agentId: 'marketing', title: 'رسالة متابعة تسويقية للعميل سارة' }), true);
+  assert.equal(check({ agentId: 'general', title: 'تلخيص ملاحظة داخلية' }), false);
+});

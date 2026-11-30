@@ -13245,5 +13245,79 @@
     "langs": [
       "ar"
     ]
+  },
+  {
+    "number": 839,
+    "slug": "839",
+    "title": "LitGuard — خطة مشروع كاملة",
+    "date": "2026-11-29T23:49:29.170Z",
+    "scoutId": "79e0af9620",
+    "langs": [
+      "ar"
+    ]
+  },
+  {
+    "number": "أداة",
+    "slug": "../tools/image-text-extractor",
+    "title": "ITE",
+    "date": "2026-11-30T07:00:00.000Z",
+    "kind": "tool"
+  },
+  {
+    "number": 840,
+    "slug": "840",
+    "title": "Tresor — خطة مشروع كاملة",
+    "date": "2026-11-30T00:57:59.291Z",
+    "scoutId": "05f763a395",
+    "langs": [
+      "ar",
+      "en",
+      "es",
+      "pt",
+      "id",
+      "tr",
+      "fr",
+      "de",
+      "hi",
+      "ru"
+    ]
+  },
+  {
+    "number": 841,
+    "slug": "841",
+    "title": "سِياق — خطة مشروع كاملة",
+    "date": "2026-11-30T01:12:05.448Z",
+    "scoutId": "f7e7d4945d",
+    "langs": [
+      "ar",
+      "en",
+      "es",
+      "pt",
+      "id",
+      "tr",
+      "fr",
+      "de",
+      "hi",
+      "ru"
+    ]
+  },
+  {
+    "number": 842,
+    "slug": "842",
+    "title": "لَمْعَة — خطة مشروع كاملة",
+    "date": "2026-11-30T01:23:57.710Z",
+    "scoutId": "f049b9fb05",
+    "langs": [
+      "ar",
+      "en",
+      "es",
+      "pt",
+      "id",
+      "tr",
+      "fr",
+      "de",
+      "hi",
+      "ru"
+    ]
   }
 ]

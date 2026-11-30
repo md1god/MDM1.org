@@ -330,6 +330,191 @@
       });
   }
 
+  /* Bounded, read-only static scan of code files explicitly saved in the Office sandbox. */
+  function executeCodeAuditTask(task, ag) {
+    var allowed = ag && Array.isArray(ag.allowedTools) ? ag.allowedTools : [];
+    if (allowed.indexOf("code_audit") < 0) return null;
+    var taskText = String(task && task.title || "") + " " + String(task && task.description || "");
+    if (!/تدقيق الكود|فحص الكود|مراجعة الكود|تحليل الكود|مراجعة ملفات الكود|code audit|static code|static analysis/i.test(taskText)) return null;
+    var files = Array.isArray(state.sandboxFiles) ? state.sandboxFiles : [];
+    var codeExt = /\.(?:js|mjs|cjs|ts|tsx|jsx|html|css|py|json|sql|sh|ps1)$/i;
+    var candidates = files.filter(function (x) { return x && codeExt.test(String(x.filename || "")) && typeof x.content === "string"; }).slice(0, 30);
+    var skipped = Math.max(0, files.length - candidates.length);
+    var rules = [
+      { id: "embedded-credential", re: /(?:gsk_|sk-or-|gh[pousr]_|xox[baprs]-)[A-Za-z0-9_-]{12,}/i, severity: "critical", label: "نمط مفتاح أو رمز مضمّن محتمل" },
+      { id: "dynamic-eval", re: /\beval\s*\(/i, severity: "high", label: "تنفيذ نص ديناميكي عبر eval" },
+      { id: "dynamic-function", re: /\bnew\s+Function\s*\(/i, severity: "high", label: "إنشاء دالة من نص ديناميكي" },
+      { id: "html-injection-sink", re: /\.innerHTML\s*=/i, severity: "medium", label: "إسناد مباشر إلى innerHTML" },
+      { id: "html-insertion", re: /\.insertAdjacentHTML\s*\(/i, severity: "medium", label: "إدراج HTML كنص" },
+      { id: "document-write", re: /\bdocument\.write\s*\(/i, severity: "medium", label: "استخدام document.write" }
+    ];
+    var findings = [], scanned = [], truncatedFiles = 0;
+    candidates.forEach(function (file) {
+      var filename = String(file.filename || "unknown").replace(/[^A-Za-z0-9._/-]/g, "_").slice(0, 140);
+      var content = String(file.content || "");
+      if (content.length > 200000) { content = content.slice(0, 200000); truncatedFiles++; }
+      scanned.push(filename);
+      content.split(/\r?\n/).forEach(function (line, index) {
+        if (findings.length >= 200) return;
+        rules.forEach(function (rule) {
+          if (findings.length >= 200 || !rule.re.test(line)) return;
+          findings.push({ file: filename, line: index + 1, rule: rule.id, label: rule.label, severity: rule.severity });
+        });
+      });
+    });
+    var counts = { critical: 0, high: 0, medium: 0, low: 0 };
+    findings.forEach(function (x) { counts[x.severity]++; });
+    var lines = [
+      "# تقرير تدقيق ثابت لملفات الكود",
+      "",
+      "- وقت الفحص: " + nowIso(),
+      "- الملفات التي فُحصت: " + scanned.length,
+      "- ملفات لم تدخل الفحص بسبب النوع أو الحد الأقصى: " + skipped,
+      "- ملفات قُص محتواها عند حد 200 ألف حرف: " + truncatedFiles,
+      "- النتائج: " + findings.length,
+      "- حرجة: " + counts.critical + "؛ عالية: " + counts.high + "؛ متوسطة: " + counts.medium,
+      "",
+      "## النتائج (الموقع فقط؛ لا تُنسخ أسطر الكود أو الأسرار)"
+    ];
+    if (!scanned.length) lines.push("لا توجد ملفات كود مناسبة في مساحة Office sandbox. أضف ملفات المصدر أولاً ثم أعد التدقيق.");
+    else if (!findings.length) lines.push("لم تُرصد الأنماط المحددة في الملفات التي فُحصت. هذا ليس إثباتاً لخلو الكود من جميع الثغرات.");
+    findings.forEach(function (x) {
+      lines.push("- " + x.severity + " | " + x.label + " | " + x.file + ":" + x.line);
+    });
+    lines.push("", "## حدود الفحص",
+      "- هذا فحص أنماط ثابتة محدود للملفات الموجودة داخل Office sandbox فقط.",
+      "- النتائج إشارات تستلزم مراجعة؛ قد توجد نتائج إيجابية كاذبة أو ثغرات لا تغطيها القواعد.",
+      "- لا يفحص مستودعات GitHub أو القرص المحلي أو الخادم أو التبعيات الخارجية.",
+      "- لم يُنفّذ أي كود، ولم تُعدّل أي ملفات أو تُطبّق إصلاحات تلقائية.");
+    var filename = "code-audit-" + String(task.id || "task").replace(/[^a-zA-Z0-9_-]/g, "_") + ".md";
+    writeExport(filename, lines.join("\n"));
+    task.toolEvidence = {
+      tool: "code_audit",
+      source: "state.sandboxFiles",
+      filesScanned: scanned.length,
+      filesSkipped: skipped,
+      truncatedFiles: truncatedFiles,
+      findingCount: findings.length,
+      severityCounts: counts,
+      findings: findings.map(function (x) { return { file: x.file, line: x.line, rule: x.rule, severity: x.severity }; }),
+      report: filename,
+      computedAt: nowIso()
+    };
+    saveState();
+    var status = scanned.length ? "done" : "needs_review";
+    return completeTask(task.id, status, scanned.length
+      ? "اكتمل التدقيق الثابت لعدد " + scanned.length + " ملف. النتائج: " + findings.length +
+        "؛ حرجة " + counts.critical + "؛ عالية " + counts.high + "؛ متوسطة " + counts.medium +
+        ". لم يُنفذ الكود ولم تُعدّل الملفات."
+      : "لم يبدأ تدقيق الكود لعدم وجود ملفات مصدر مناسبة في Office sandbox. أضف الملفات ثم أعد المحاولة.", {
+        tool: "code_audit", evidence: task.toolEvidence, export: filename, provider: "deterministic-local"
+      });
+  }
+
+  /* Generate a CRM-grounded marketing follow-up and place it in the existing approval queue. */
+  function executeCustomerMarketingTask(task, ag, runtime) {
+    runtime = runtime || {};
+    var allowed = ag && Array.isArray(ag.allowedTools) ? ag.allowedTools : [];
+    if (allowed.indexOf("draft_ad_copy") < 0) return null;
+    var taskText = String(task && task.title || "") + " " + String(task && task.description || "");
+    if (!/متابعة تسويقية للعميل|رسالة متابعة للعميل|رسالة متابعة تسويقية|عرض بيعي للعميل|مسودة تواصل للعميل|customer marketing follow.?up|customer outreach draft|sales follow.?up/i.test(taskText)) return null;
+
+    var customers = Array.isArray(state.customers) ? state.customers : [];
+    var explicitId = String(task && task.customerId || "").trim();
+    var idMatch = explicitId || ((taskText.match(/\bcust-[a-z0-9]{8}\b/i) || [])[0] || "");
+    var candidates = idMatch
+      ? customers.filter(function (x) { return String(x.id || "") === idMatch; })
+      : customers.filter(function (x) {
+          var name = String(x && x.name || "").trim().toLowerCase();
+          return name.length >= 2 && taskText.toLowerCase().indexOf(name) !== -1;
+        });
+    if (candidates.length !== 1) {
+      var note = candidates.length > 1
+        ? "تطابق الطلب مع أكثر من عميل؛ حدّد معرّف العميل أو اسمه بدقة."
+        : (idMatch ? "العميل المحدد غير موجود في سجل CRM." : "حدّد اسم العميل أو معرّفه من سجل CRM قبل كتابة المتابعة.");
+      return completeTask(task.id, "needs_review", note, {
+        tool: "draft_ad_copy", customerMatches: candidates.length,
+        knownCustomers: customers.slice(0, 30).map(function (x) { return { id: String(x.id || ""), name: String(x.name || "") }; })
+      });
+    }
+
+    var customer = candidates[0];
+    var facts = {
+      customerName: String(customer.name || ""),
+      contactName: String(customer.contactName || ""),
+      projectTitle: String(customer.projectTitle || ""),
+      stage: String(customer.stage || ""),
+      notes: String(customer.notes || "").slice(0, 500)
+    };
+    var prompt = [
+      "اكتب مسودة رسالة متابعة تسويقية عربية قصيرة للعميل الموجود في سجل CRM.",
+      "استخدم الحقائق أدناه فقط. لا تخترع مزايا أو أسعاراً أو خصومات أو مواعيد أو نتائج أو وعود تسليم.",
+      "إذا لم تتوفر تفاصيل كافية عن المنتج، اسأل سؤالاً محايداً بدلاً من اختلاقها.",
+      "لا ترسل الرسالة ولا تدّعِ إرسالها. أخرج نص المسودة فقط.",
+      "",
+      "اسم العميل: " + facts.customerName,
+      "جهة الاتصال المسجلة: " + (facts.contactName || "غير مسجلة"),
+      "المشروع المسجل: " + (facts.projectTitle || "غير محدد"),
+      "مرحلة العميل: " + (facts.stage || "غير مسجلة"),
+      "ملاحظات CRM: " + (facts.notes || "لا توجد ملاحظات")
+    ].join("\n");
+
+    var generate = runtime.aiGenerate || aiGenerate;
+    var extract = runtime.extractProposals || extractProposals;
+    var record = runtime.recordUsage || recordUsage;
+    var createApproval = runtime.addApproval || addApproval;
+    var award = runtime.awardPoints || awardPoints;
+    var save = runtime.saveState || saveState;
+    var exportFile = runtime.writeExport || writeExport;
+
+    return generate({ agentId: ag.id, messages: [{ role: "user", text: prompt }] }).then(function (response) {
+      if (record) record(ag.id, response && response.usage);
+      if (!response || response.mode !== "live" || !String(response.text || "").trim()) {
+        return completeTask(task.id, "needs_review", "لم يتوفر رد تسويقي حي؛ لم تُنشأ مسودة أو موافقة.", {
+          tool: "draft_ad_copy", customerId: customer.id, provider: response && response.provider, mode: response && response.mode
+        });
+      }
+      var parsed = extract(String(response.text || ""));
+      var draft = String(parsed && parsed.cleanText || response.text || "").trim();
+      if (!draft) return completeTask(task.id, "needs_review", "الرد الحي لم يحتوِ على مسودة قابلة للمراجعة.", {
+        tool: "draft_ad_copy", customerId: customer.id
+      });
+      var approval = createApproval({
+        agentId: ag.id,
+        agentName: ag.name || "مسؤول التسويق",
+        title: "مراجعة مسودة متابعة العميل: " + facts.customerName,
+        details: draft,
+        risk: "low",
+        actionType: "publish_marketing",
+        payload: { customerId: customer.id, source: "task_worker", draftOnly: true }
+      });
+      var filename = "customer-marketing-" + String(task.id || "task").replace(/[^A-Za-z0-9_-]/g, "_") + ".md";
+      exportFile(filename, [
+        "# مسودة متابعة تسويقية",
+        "",
+        "- العميل: " + facts.customerName,
+        "- المشروع: " + facts.projectTitle,
+        "- المرحلة: " + facts.stage,
+        "- الموافقة: " + String(approval && approval.id || "أُضيفت إلى قائمة الموافقات"),
+        "",
+        draft,
+        "",
+        "لم يتم إرسال أو نشر الرسالة. يلزم اعتماد المدير ومتابعة الإرسال يدوياً."
+      ].join("\n"));
+      if (award) award(ag.id, 10, "إعداد مسودة متابعة للعميل " + facts.customerName);
+      if (save) save();
+      return completeTask(task.id, "needs_review", "تم إعداد مسودة للعميل " + facts.customerName +
+        " وإضافتها إلى قائمة الموافقات. لم تُرسل أو تُنشر.", {
+          tool: "draft_ad_copy", customerId: customer.id, approvalId: approval && approval.id,
+          provider: response.provider, model: response.model, export: filename
+        });
+    }).catch(function (error) {
+      return completeTask(task.id, "failed", "تعذر إعداد مسودة المتابعة: " + String(error && error.message || error).slice(0, 180), {
+        tool: "draft_ad_copy", customerId: customer.id
+      });
+    });
+  }
+
   function executeTaskLocally(task) {
     if (!task || ['done', 'needs_review', 'failed'].indexOf(task.status) !== -1) return Promise.resolve(null);
     var ag = getAgent(task.agentId);
@@ -354,6 +539,10 @@
     if (hrResult) return Promise.resolve(hrResult);
     var securityResult = executeSecurityScanTask(task, ag);
     if (securityResult) return Promise.resolve(securityResult);
+    var codeAuditResult = executeCodeAuditTask(task, ag);
+    if (codeAuditResult) return Promise.resolve(codeAuditResult);
+    var marketingResult = executeCustomerMarketingTask(task, ag);
+    if (marketingResult) return Promise.resolve(marketingResult);
     var prompt = 'نفّذ المهمة المسندة إليك وأخرج نتيجة قابلة للمراجعة.\n\nالعنوان: ' + task.title + '\nالتفاصيل: ' + (task.description || 'لا توجد تفاصيل إضافية.');
     var canSearch = ag && Array.isArray(ag.allowedTools) && ag.allowedTools.indexOf('market_research') !== -1;
     var hasResearchEvidence = /مصادر البحث المتاحة|نتائج البحث الحي/.test(String(task.description || ''));
@@ -503,6 +692,28 @@
     });
   }
 
+  /* Cloud AI worker is text-only: tasks that require browser-owned data or live web tools
+     must stay on the local runner rather than being answered from an incomplete snapshot. */
+  function taskRequiresLocalExecution(task) {
+    if (!task) return false;
+    var ag = getAgent(task.agentId);
+    var allowed = ag && Array.isArray(ag.allowedTools) ? ag.allowedTools : [];
+    var text = String(task.title || '') + ' ' + String(task.description || '');
+    function can(tool, pattern) {
+      return allowed.indexOf(tool) !== -1 && pattern.test(text);
+    }
+    /* The cloud worker cannot call the browser's live-search adapter. */
+    if (allowed.indexOf('market_research') !== -1) return true;
+    return can('generate_pnl_report', /مالي|مالية|الأرباح|الربح|الخسائر|الإيرادات|المصروفات|دفتر القيود|p&l|profit|loss|financial/i)
+      || can('analyze_financials', /مالي|مالية|الأرباح|الربح|الخسائر|الإيرادات|المصروفات|دفتر القيود|p&l|profit|loss|financial/i)
+      || can('manage_daily_brief', /متابعة المهام|حالة المهام|تقرير تنفيذي|ملخص تنفيذي|النشرة الصباحية|ملخص اليوم|daily brief|task status|executive brief|track tasks/i)
+      || can('read_agent_profiles', /ضغط العمل|عبء العمل|توزيع العمل|حالة الموظفين|تقرير الموظفين|تقرير الموارد البشرية|تحليل الموارد البشرية|workload|staffing report|human resources report|hr report|employee report/i)
+      || can('propose_new_hire', /ضغط العمل|عبء العمل|توزيع العمل|حالة الموظفين|تقرير الموظفين|تقرير الموارد البشرية|تحليل الموارد البشرية|workload|staffing report|human resources report|hr report|employee report/i)
+      || can('secret_scan', /فحص الأسرار|كشف المفاتيح|فحص تسرب المفاتيح|فحص تسرب الأسرار|فحص أمني للأسرار|secret scan|scan secrets|credential scan|exposed keys/i)
+      || can('code_audit', /تدقيق الكود|فحص الكود|مراجعة الكود|تحليل الكود|مراجعة ملفات الكود|code audit|static code|static analysis/i)
+      || can('draft_ad_copy', /متابعة تسويقية للعميل|رسالة متابعة للعميل|رسالة متابعة تسويقية|عرض بيعي للعميل|مسودة تواصل للعميل|customer marketing follow.?up|customer outreach draft|sales follow.?up/i);
+  }
+
   function enqueueCloudAITask(task) {
     if (!task) return Promise.resolve({ queued: false });
     if (task.executionMode === 'cloud' && task.cloudQueueId) {
@@ -510,6 +721,12 @@
     }
     if (task.executionMode === 'approval_pending' || task.executionMode === 'approval_rejected') {
       return Promise.resolve({ queued: false, reason: 'approval_required' });
+    }
+    if (taskRequiresLocalExecution(task)) {
+      task.executionMode = 'local';
+      saveState();
+      startTaskRunner();
+      return Promise.resolve({ queued: false, reason: 'local_tool_or_live_search_required' });
     }
     if (!syncConfigured() || typeof queueAiAdd !== 'function') {
       task.executionMode = 'local';
