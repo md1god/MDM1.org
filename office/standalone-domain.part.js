@@ -650,17 +650,32 @@
       if (x && queries.indexOf(x) === -1) queries.push(x);
     });
     if (!queries.length) queries = [q];
-    var i = 0;
+    /* Business research must use actual search results, not Wikipedia article
+       matches. The autopilot's DDG HTML/Jina reader is the shared live adapter. */
+    var sharedSearch = window.MDM1OfficeSearch && window.MDM1OfficeSearch.search;
+    var searcher = typeof sharedSearch === 'function' ? sharedSearch : ddgSearch;
+    var collected = [], seen = {}, i = 0, engine = 'DuckDuckGo';
     function next() {
-      if (i >= queries.length) return Promise.resolve({ engine: 'knowledge', results: [], suggestions: localSolutions(q) });
-      var query = queries[i++];
-      var latin = /^[a-z0-9\s-]+$/i.test(query);
-      return wikiSearch(latin ? 'en' : 'ar', query).then(function (r) {
-        return r.results.length ? r : wikiSearch(latin ? 'ar' : 'en', englishSearchQuery(query) || query);
-      }).then(function (r) {
-        return r.results.length ? r : ddgSearch(query);
-      }).then(function (r) {
-        return r.results.length ? r : next();
+      if (i >= Math.min(queries.length, 2)) {
+        return Promise.resolve(collected.length
+          ? { engine: engine, results: collected.slice(0, 5) }
+          : { engine: 'knowledge', results: [], suggestions: localSolutions(q) });
+      }
+      var searchQuery = queries[i++];
+      return Promise.resolve(searcher(searchQuery)).then(function (result) {
+        var rows = result && Array.isArray(result.results) ? result.results : [];
+        if (result && result.engine) engine = String(result.engine);
+        rows.forEach(function (row) {
+          var url = String(row.url || '');
+          if (!/^https?:\/\//i.test(url) || seen[url]) return;
+          seen[url] = true;
+          collected.push({
+            title: String(row.title || '').slice(0, 140),
+            url: url,
+            snippet: String(row.snippet || '').slice(0, 260)
+          });
+        });
+        return next();
       }).catch(function () { return next(); });
     }
     return next();
@@ -1358,7 +1373,7 @@
       }
       var task = {
         id: 'tsk-' + uuid().slice(0, 8), agentId: p.agentId, title: p.taskTitle,
-        description: p.details + '\n\nالسبب: ' + p.reason, status: 'queued',
+        description: p.details + '\n\nالسبب: ' + p.reason + '\n\nطلب المدير الأصلي (السياق الكامل):\n' + String(s.original || '').slice(0, 5000), status: 'queued',
         createdAt: nowIso(), ledgerId: s.ledgerId, ledgerItemIds: itemIds,
         intentId: s.intent ? s.intent.id : null, policy: policyCheck
       };
@@ -1383,11 +1398,11 @@
       text: 'تم اعتماد الخطة بعد تأكيد الفهم. أُدرجت ' + queuedCount + ' مهمة في قائمة التنفيذ، وأُحيلت ' + approvalCount + ' مهمة عالية الخطورة إلى الموافقة قبل إنشاء المهام.' + (blockedCount ? '\n🚫 منع النظام برمجياً ' + blockedCount + ' مهمة تخالف عقد النية أو صلاحيات الموظف.' : '') + '\nالفريق المقترح: ' + teamNames + (s.research.length ? '\nتم استخدام بحث حي في ' + s.research.length + ' مهمة.' : ''),
       timestamp: nowIso()
     });
-    s.status = 'done';
+    s.status = 'queued';
     s.blocked = blockedList;
-    s.result = '✅ أُدرجت ' + queuedCount + ' مهمة في قائمة التنفيذ، وتنتظر ' + approvalCount + ' موافقة قبل إنشاء أي مهمة عالية الخطورة.' + (blockedCount ? ' 🚫 ومنع النظام ' + blockedCount + ' مهمة تخالف عقد النية أو صلاحيات الموظف.' : '');
+    s.result = '⏳ أُدرجت ' + queuedCount + ' مهمة في قائمة التنفيذ، وتنتظر ' + approvalCount + ' موافقة قبل إنشاء المهام عالية الخطورة. هذا تأكيد إدراج فقط، وليس دليلاً على اكتمال العمل أو حفظ النتائج.' + (blockedCount ? ' 🚫 ومنع النظام ' + blockedCount + ' مهمة تخالف عقد النية أو صلاحيات الموظف.' : '');
     s.updatedAt = nowIso();
-    if (ledger) { ledger.executed = true; ledger.executionSummary = s.result; ledger.updatedAt = nowIso(); }
+    if (ledger) { ledger.executed = false; ledger.executionSummary = 'أُنشئت المهام وأُرسلت للطابور؛ لم يثبت اكتمال أي مخرج بعد.'; ledger.updatedAt = nowIso(); }
     assistantSession = s;
     logAudit('assistant_plan_queued', 'ceo', 'Queued ' + queuedCount + ' assistant task(s); approval required for ' + approvalCount, { sessionId: s.id });
     saveState();
