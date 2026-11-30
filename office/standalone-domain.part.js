@@ -1517,31 +1517,32 @@
     var departmentLines = Object.keys(departments).sort().map(function (name) {
       var x = departments[name];
       return '- ' + name + ': ' + x.agents + ' موظف، ' + x.active + ' مهام نشطة، ' + x.review + ' للمراجعة، ' + x.failed + ' فاشلة';
-    }).join('\\n');
+    }).join('\n');
     var taskLines = tasks.slice(0, 8).map(function (t) {
-      return '- ' + t.title + ' | ' + t.status + ' | ' + (getAgent(t.agentId) || {}).name || t.agentId;
-    }).join('\\n') || 'لا توجد مهام مسجلة.';
+      var taskAgent = getAgent(t.agentId);
+      return '- ' + t.title + ' | ' + t.status + ' | ' + (taskAgent ? taskAgent.name : (t.agentId || 'غير محدد'));
+    }).join('\n') || 'لا توجد مهام مسجلة.';
     var approvalLines = approvals.filter(function (a) { return a.status === 'pending'; }).slice(0, 8).map(function (a) {
       return '- ' + a.title + ' (' + (a.risk || 'غير محدد') + ')';
-    }).join('\\n') || 'لا توجد موافقات معلقة.';
+    }).join('\n') || 'لا توجد موافقات معلقة.';
     var customerCount = Array.isArray(state.customers) ? state.customers.length : 0;
     var ledger = Array.isArray(state.financialLedger) ? state.financialLedger : [];
     var financeNote = ledger.length
       ? 'عدد القيود المالية المسجلة: ' + ledger.length + ' (راجع القيود الأصلية قبل استنتاج الربح).'
       : 'لا توجد قيود مالية مسجلة؛ لا تستنتج أن الإيرادات أو المصروفات تساوي صفرًا.';
-    var prompt = 'أعد تقرير المدير العام الصباحي اعتمادًا حصريًا على الحقائق التالية. لا تخترع أرقامًا أو أسبابًا أو إنجازات، واذكر بوضوح ما لا تتوفر عنه بيانات. افصل المنجز عن المتأخر وعن الذي يحتاج مراجعة، ثم اعرض أهم 3 أولويات والقرارات المطلوبة من المدير التنفيذي. لا تعتمد أو تنفذ أي إجراء خارجي.\\n' +
-      '- إجمالي الموظفين: ' + agents.length + '\\n' +
-      '- المهام: queued=' + statuses.queued + ', working=' + statuses.working + ', done=' + statuses.done + ', needs_review=' + statuses.needs_review + ', failed=' + statuses.failed + '\\n' +
-      '- توزيع الأقسام:\\n' + departmentLines + '\\n' +
-      '- أحدث المهام:\\n' + taskLines + '\\n' +
-      '- الموافقات المعلقة (' + approvals.filter(function (a) { return a.status === 'pending'; }).length + '):\\n' + approvalLines + '\\n' +
-      '- عدد العملاء في CRM: ' + customerCount + '\\n' +
+    var prompt = 'أعد تقرير المدير العام الصباحي اعتمادًا حصريًا على الحقائق التالية. لا تخترع أرقامًا أو أسبابًا أو إنجازات، واذكر بوضوح ما لا تتوفر عنه بيانات. افصل المنجز عن المتأخر وعن الذي يحتاج مراجعة، ثم اعرض أهم 3 أولويات والقرارات المطلوبة من المدير التنفيذي. لا تعتمد أو تنفذ أي إجراء خارجي.\n' +
+      '- إجمالي الموظفين: ' + agents.length + '\n' +
+      '- المهام: queued=' + statuses.queued + ', working=' + statuses.working + ', done=' + statuses.done + ', needs_review=' + statuses.needs_review + ', failed=' + statuses.failed + '\n' +
+      '- توزيع الأقسام:\n' + departmentLines + '\n' +
+      '- أحدث المهام:\n' + taskLines + '\n' +
+      '- الموافقات المعلقة (' + approvals.filter(function (a) { return a.status === 'pending'; }).length + '):\n' + approvalLines + '\n' +
+      '- عدد العملاء في CRM: ' + customerCount + '\n' +
       '- البيانات المالية: ' + financeNote;
     return aiGenerate({ agentId: gm.id, messages: [{ role: 'user', text: prompt }] }).then(function (r) {
       recordUsage(gm.id, r.usage);
       state.teamChat.push({ id: uuid(), senderId: gm.id, senderName: 'المدير العام (التقرير الصباحي ☀️)', senderAvatar: gm.avatar || '🧭', role: 'assistant', text: r.text, timestamp: nowIso() });
       state.liveBubbles[gm.id] = 'أعد التقرير التنفيذي الصباحي ☀️';
-      telegramNotify('☀️ *تقرير المدير العام الصباحي*\\n\\n' + String(r.text).slice(0, 1200));
+      telegramNotify('☀️ *تقرير المدير العام الصباحي*\n\n' + String(r.text).slice(0, 1200));
       logAudit('daily_brief', gm.id, 'General manager morning brief generated');
       saveState();
       return r.text;
