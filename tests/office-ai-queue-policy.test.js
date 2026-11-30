@@ -524,30 +524,51 @@ test('marketing tool refuses to guess a customer or bypass its permissions', asy
 });
 
 
-test('live research and browser-data tools stay local; ordinary drafts may use the cloud worker', () => {
+test('browser-backed employee data and operations stay local while generic drafts can use cloud', () => {
   const start = api.indexOf('var LIVE_SEARCH_INTENT =');
   const end = api.indexOf('function enqueueCloudAITask(', start);
   assert.ok(start >= 0 && end > start, 'intent-aware routing guard exists');
   const route = new Function('getAgent', api.slice(start, end) + '; return taskRequiresLocalExecution;');
   const profiles = {
-    researcher: { allowedTools: ['market_research'] },
-    accountant: { allowedTools: ['generate_pnl_report'] },
-    hr: { allowedTools: ['read_agent_profiles'] },
-    security: { allowedTools: ['secret_scan'] },
-    developer: { allowedTools: ['code_audit'] },
-    marketing: { allowedTools: ['draft_ad_copy'] },
+    researcher: { allowedTools: ['market_research', 'opportunity_brief'] },
+    accountant: { allowedTools: ['generate_pnl_report', 'audit_invoices'] },
+    hr: { allowedTools: ['read_agent_profiles', 'propose_skill_update'] },
+    security: { allowedTools: ['secret_scan', 'audit_permissions', 'review_webhook_security'] },
+    developer: { allowedTools: ['code_audit', 'architecture_review', 'phase_bug_triage'] },
+    marketing: { allowedTools: ['draft_ad_copy', 'plan_campaign', 'prepare_social_schedule'] },
+    executive: { allowedTools: ['manage_daily_brief', 'track_tasks', 'summarize_threads'] },
     general: { allowedTools: [] }
   };
   const check = route((id) => profiles[id]);
-  assert.equal(check({ agentId: 'researcher', title: 'دراسة السوق والمنافسين' }), true, 'live market research needs browser tools');
+
+  // Live search, customer records, finance, HR, security, source-code and internal records.
+  for (const [agent, title] of [
+    ['researcher', 'دراسة السوق والمنافسين'],
+    ['researcher', 'أسعار السوق الحالية'],
+    ['researcher', 'تقييم فرصة منتج جديد'],
+    ['accountant', 'تدقيق فواتير الموردين'],
+    ['accountant', 'تقرير الأرباح المالية من دفتر القيود'],
+    ['hr', 'تقرير عبء العمل وملفات الموظفين'],
+    ['hr', 'تحديث مهارات الموظف وخطة التدريب'],
+    ['security', 'فحص الأسرار والمفاتيح'],
+    ['security', 'مراجعة صلاحيات الموظفين'],
+    ['security', 'مراجعة أمان Webhook'],
+    ['developer', 'مراجعة معمارية النظام'],
+    ['developer', 'فرز عيوب الإصدار الحالي'],
+    ['marketing', 'خطة الحملة التسويقية والميزانية'],
+    ['marketing', 'إعداد تقويم وجدول النشر'],
+    ['marketing', 'رسالة متابعة تسويقية للعميل سارة'],
+    ['executive', 'تلخيص المحادثات الداخلية ورسائل الفريق'],
+    ['executive', 'تقرير متابعة المهام وحالة الموظفين']
+  ]) assert.equal(check({ agentId: agent, title }), true, agent + ' / ' + title + ' must stay local');
+
   assert.equal(check({ agentId: 'researcher', title: 'اكتب مسودة عامة عن تحسين تجربة المنتج' }), false,
     'a research agent may draft ordinary text in the cloud');
-  assert.equal(check({ agentId: 'accountant', title: 'تقرير الأرباح المالية من دفتر القيود' }), true);
-  assert.equal(check({ agentId: 'hr', title: 'تقرير عبء العمل' }), true);
-  assert.equal(check({ agentId: 'security', title: 'فحص الأسرار والمفاتيح' }), true);
-  assert.equal(check({ agentId: 'developer', title: 'تدقيق الكود' }), true);
-  assert.equal(check({ agentId: 'marketing', title: 'رسالة متابعة تسويقية للعميل سارة' }), true);
+  assert.equal(check({ agentId: 'marketing', title: 'اكتب ثلاثة عناوين إعلانية عامة' }), false,
+    'generic marketing copy may use the cloud');
   assert.equal(check({ agentId: 'general', title: 'تلخيص ملاحظة داخلية' }), false);
+  assert.equal(check({ id: 'explicit-local', title: 'نص عادي', requiresLocalExecution: true }), true,
+    'an explicit local-only requirement always wins');
 });
 
 
