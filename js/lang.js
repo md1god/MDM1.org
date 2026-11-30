@@ -140,6 +140,10 @@
   var panel = document.createElement("div"); panel.id = "mdm1-lang-panel"; panel.setAttribute("translate", "no");
   var q = document.createElement("input"); q.id = "mdm1-lang-q"; q.type = "search"; q.placeholder = "Search language…";
   q.setAttribute("aria-label", "Search language"); q.autocomplete = "off";
+  /* Browsers (Chrome autofill / password managers) may inject a saved value such as a URL into this box and hide the
+     whole list. Make it a plain unnamed text field, ignore any value that did not come from typing, and clear it on open. */
+  q.type = "text"; q.name = "mdm1-lang-filter-" + Math.random().toString(36).slice(2, 7); q.setAttribute("autocapitalize", "off");
+  q.setAttribute("autocorrect", "off"); q.setAttribute("spellcheck", "false"); q.setAttribute("data-lpignore", "true"); q.setAttribute("data-1p-ignore", "true");
   var list = document.createElement("div"); list.id = "mdm1-lang-list";
   var items = [];
   LANGS.forEach(function (l) {
@@ -151,14 +155,20 @@
     b.onclick = function () { var v = l[0] === SOURCE ? "" : l[0]; set(v); cookie(v); location.reload(); };
     list.appendChild(b); items.push([b, (l[1] + " " + l[2] + " " + l[0]).toLowerCase()]);
   });
-  q.addEventListener("input", function () {
+  function applyFilter() {
     var t = q.value.trim().toLowerCase();
     items.forEach(function (it) { it[0].style.display = !t || it[1].indexOf(t) >= 0 ? "" : "none"; });
+  }
+  q.addEventListener("focus", function () { if (q.value && !q.dataset.typed) { q.value = ""; applyFilter(); } });
+  q.addEventListener("keydown", function () { q.dataset.typed = "1"; });
+  q.addEventListener("input", function (e) {
+    if (!e.inputType) { q.value = ""; }          // autofill / programmatic fill: not something the user typed
+    applyFilter();
   });
   panel.appendChild(q); panel.appendChild(list);
   function toggle(open) {
     panel.classList[open ? "add" : "remove"]("open"); btn.setAttribute("aria-expanded", open ? "true" : "false");
-    if (open) q.focus();
+    if (open) { q.value = ""; applyFilter(); q.readOnly = true; setTimeout(function () { q.readOnly = false; }, 350); }
   }
   btn.onclick = function (e) { e.stopPropagation(); toggle(!panel.classList.contains("open")); };
   document.addEventListener("click", function (e) { if (!panel.contains(e.target)) toggle(false); });
