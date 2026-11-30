@@ -39,7 +39,28 @@ Never put these values in `office-config.js`, browser storage, GitHub source, or
 
 ## Database and deployment
 
-Apply `supabase/migrations/009_office_official_connectors.sql`, then deploy the updated `office-relay` Edge Function. Do not enable the UI in production until both steps succeed and the secrets are present. Verify the deployed callback URL and test first with a private test Page/channel.
+### Database migrations
+
+The Office migration runner includes both:
+- `008_office_ai_task_worker.sql` — durable AI task queue and owner-scoped claim/finish RPCs.
+- `009_office_official_connectors.sql` — OAuth state, connected accounts, publication ledger, and atomic publish reservation.
+
+The migration workflow runs when migration files or the migration runner change. Its verification checks that RLS is enabled on the four queue/connector tables, that `anon` and `authenticated` have no direct table privileges, and that the required `SECURITY DEFINER` RPCs exist. A green verification is database evidence only; it does not prove that the Edge Function source has been deployed.
+
+### Deploy the Relay Edge Function
+
+The repository workflow `.github/workflows/deploy-office-relay.yml` deploys only `office-relay`; it does not deploy or prune unrelated functions. To let it deploy:
+
+1. Add the Supabase Management access token as the GitHub Actions repository secret `SUPABASE_ACCESS_TOKEN`. This is **not** the database connection string `SUPABASE_DB_URL`.
+2. Keep `OFFICE_AI_OWNER_USER_ID` configured in GitHub Actions. The deploy workflow copies that exact owner UID into Supabase as `OFFICE_CONNECTOR_OWNER_USER_ID` without printing it.
+3. Optionally configure `SUPABASE_PROJECT_REF`; otherwise the workflow derives it from `OFFICE_RELAY_URL`.
+4. Run **Deploy Office Supabase Relay** from GitHub Actions, or let a change to the Relay/config workflow trigger it. The workflow deploys with gateway JWT verification disabled because the function itself performs route-specific user-JWT, worker-secret, and OAuth-state authentication. It performs a public-key smoke test when `SUPABASE_PUBLISHABLE_KEY` is configured.
+
+If `SUPABASE_ACCESS_TOKEN` is absent, the workflow deliberately skips deployment and reports that prerequisite; a green workflow with the deploy step skipped is **not** evidence that the function was deployed.
+
+### Provider credentials
+
+The deployment workflow does not create Meta or Telegram credentials. Set the required provider secrets in the Supabase Edge Function settings before enabling a destination. Keep one stable `OFFICE_CONNECTOR_ENCRYPTION_KEY`; replacing it after tokens have been stored makes those tokens undecryptable. Verify the deployed callback URL and test first with a private test Page/channel.
 
 ## Approval and safety
 
