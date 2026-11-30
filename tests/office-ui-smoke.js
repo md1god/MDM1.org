@@ -137,7 +137,7 @@ function mockedIndex(html, data, autofillValue) {
       desks: r.querySelectorAll('.desk-card').length,
       empty: /لا يوجد موظفون/.test(r.textContent)
     })));
-    if (initialRooms.length !== 5 || initialRooms.some((r) => r.desks < 1 || r.empty)) fail(label + ': five rooms did not show employees (' + JSON.stringify(initialRooms) + ')');
+    if (initialRooms.length !== 6 || initialRooms.some((r) => r.desks < 1 || r.empty)) fail(label + ': six rooms did not show employees (' + JSON.stringify(initialRooms) + ')');
     else ok('five department rooms show employees');
 
     // XSS payloads must stay inert text
@@ -265,7 +265,7 @@ function mockedIndex(html, data, autofillValue) {
   }
 
   // Regression: a browser-restored/autofilled search value must never empty
-  // the five rooms, while genuine searches must still filter honestly.
+  // the six rooms, while genuine searches must still filter honestly.
   console.log('staff search autofill regression');
   {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -288,8 +288,8 @@ function mockedIndex(html, data, autofillValue) {
     }));
     if (restored.value !== '' || restored.query !== '') fail('autofilled staff search was not cleared (' + JSON.stringify(restored) + ')');
     else ok('autofilled staff search is ignored');
-    if (restored.rooms.length !== 5 || restored.rooms.some((r) => r.desks < 1 || r.empty)) fail('five rooms did not show employees after autofill (' + JSON.stringify(restored.rooms) + ')');
-    else ok('all five rooms show employees after autofill');
+    if (restored.rooms.length !== 6 || restored.rooms.some((r) => r.desks < 1 || r.empty)) fail('six rooms did not show employees after autofill (' + JSON.stringify(restored.rooms) + ')');
+    else ok('all six rooms show employees after autofill');
 
     await page.fill('#staffSearchInput', 'zzzz-no-such-agent');
     await page.waitForTimeout(120);
@@ -297,7 +297,7 @@ function mockedIndex(html, data, autofillValue) {
       desks: document.querySelectorAll('.desk-card').length,
       emptyRooms: Array.from(document.querySelectorAll('.office-room')).filter((r) => /لا يوجد موظفون/.test(r.textContent)).length
     }));
-    if (none.desks !== 0 || none.emptyRooms !== 5) fail('no-match message is not limited to real zero-result rooms (' + JSON.stringify(none) + ')');
+    if (none.desks !== 0 || none.emptyRooms !== 6) fail('no-match message is not limited to real zero-result rooms (' + JSON.stringify(none) + ')');
     else ok('no-match message appears only for a real zero-result query');
 
     await page.fill('#staffSearchInput', 'المحاسبة');
@@ -307,7 +307,7 @@ function mockedIndex(html, data, autofillValue) {
       ids: Array.from(document.querySelectorAll('.desk-card')).map((d) => d.dataset.agentId),
       emptyRooms: Array.from(document.querySelectorAll('.office-room')).filter((r) => /لا يوجد موظفون/.test(r.textContent)).length
     }));
-    if (!valid.ids.includes('accountant') || valid.emptyRooms !== 4) fail('valid staff search did not show the matching employee (' + JSON.stringify(valid) + ')');
+    if (!valid.ids.includes('accountant') || valid.emptyRooms !== 5) fail('valid staff search did not show the matching employee (' + JSON.stringify(valid) + ')');
     else ok('valid staff search shows the matching employee and no-match only in empty rooms');
 
     if (errs.length) fail('autofill regression JS errors: ' + errs.slice(0, 3).join(' | '));
