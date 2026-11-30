@@ -199,10 +199,16 @@ test('cloud_pending tasks are reconciled with the durable queue or safely releas
   assert.equal(unavailable, 0, 'a failed queue read must not trigger a duplicate local run');
   assert.equal(released.executionMode, 'cloud_pending');
 
+  let localStarts = 0;
   const recovered = O.queueDiagnostics.recoverPending([
     { id: 'q-recover-1', task_ref: adopted.id, created_at: '2026-11-30T09:00:00.000Z' }
-  ], true);
+  ], true, {
+    getTasks: () => [adopted, released],
+    saveState: () => {},
+    startLocal: () => { localStarts++; }
+  });
   assert.equal(recovered, 2);
+  assert.equal(localStarts, 1, 'only the verified-absent task is released to the local runner');
   assert.equal(adopted.executionMode, 'cloud');
   assert.equal(adopted.cloudQueueId, 'q-recover-1');
   assert.equal(released.executionMode, 'local');
