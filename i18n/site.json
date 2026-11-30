@@ -4,9 +4,9 @@
     "en": {
       "name": "English",
       "locale": "en_US",
-      "title": "MDM1.org — the MDM1 world, games and community",
-      "description": "MDM1.org: the official platform of the MDM1 project — news, community, games, the whitepaper and the roadmap.",
-      "intro": "MDM1.org is the official platform of the MDM1 project. Here you will find official information, the whitepaper, the community, games and the roadmap.",
+      "title": "MDM1.org — the MDM1 world and community",
+      "description": "MDM1.org: the official platform of the MDM1 project — news, community, the whitepaper and the roadmap.",
+      "intro": "MDM1.org is the official platform of the MDM1 project. Here you will find official information, the whitepaper, the community and the roadmap.",
       "notice": "",
       "linksTitle": "Project pages",
       "plansTitle": "Project plans",
@@ -1056,4 +1056,4 @@
       }
     }
   }
-}
+      }
