@@ -578,3 +578,12 @@ test('office-relay deployment pins its own project and preserves function-level 
   assert.doesNotMatch(workflow, /supabase functions deploy --prune/);
   assert.match(workflow, /SUPABASE_PUBLISHABLE_KEY/);
 });
+
+test('scheduled Office workers use staggered off-hour-boundary cron slots and keep manual recovery', () => {
+  const aiWorker = fs.readFileSync('.github/workflows/office-ai-task-worker.yml', 'utf8');
+  const deterministic = fs.readFileSync('.github/workflows/office-task-queue.yml', 'utf8');
+  assert.match(aiWorker, /cron: '2-59\/5 \* \* \* \*'/);
+  assert.match(deterministic, /cron: '4-59\/5 \* \* \* \*'/);
+  assert.match(aiWorker, /workflow_dispatch:/);
+  assert.match(deterministic, /workflow_dispatch:/);
+});
