@@ -309,5 +309,20 @@ class OfficeAiWorkerTests(unittest.TestCase):
 
 
 
+    def test_sitemap_fetch_uses_the_existing_pinned_public_page_fetcher(self):
+        from unittest.mock import patch
+        with patch.object(worker, "_fetch_public_page", return_value={
+            "url": "https://mdm1.org/sitemap.xml",
+            "title": "mdm1.org",
+            "text": "<urlset><url><loc>https://mdm1.org/apps/a.html</loc></url></urlset>",
+        }) as fetch:
+            urls = worker._read_sitemap_locations("https://mdm1.org/sitemap.xml")
+        fetch.assert_called_once_with(
+            "https://mdm1.org/sitemap.xml", allow_xml=True, max_chars=worker.MAX_SOURCE_BYTES
+        )
+        self.assertEqual(urls, ["https://mdm1.org/apps/a.html"])
+
+
+
 if __name__ == "__main__":
     unittest.main()
