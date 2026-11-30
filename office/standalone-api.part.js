@@ -1196,6 +1196,9 @@
     if (method === 'POST' && path === '/api/assistant/start') {
       return createAssistantSession(b.message).then(function (s) { return jsonResponse({ session: s }); }).catch(function (e) { return jsonResponse({ error: e.message }, 400); });
     }
+    if (method === 'POST' && path === '/api/assistant/chat') {
+      return chatAssistant(b.message).then(function (s) { return jsonResponse({ session: s }); }).catch(function (e) { return jsonResponse({ error: e.message }, 400); });
+    }
     if (method === 'POST' && path === '/api/assistant/confirm') {
       if (!b.sessionId) return Promise.resolve(jsonResponse({ error: 'sessionId required' }, 400));
       return confirmAssistant(b.sessionId, b.confirmed === true, b.answer).then(function (s) { return jsonResponse({ session: s }); }).catch(function (e) { return jsonResponse({ error: e.message }, 400); });
