@@ -770,11 +770,12 @@ function renderAssistantChat(){
   }
   const s=assistantSession, u=s.understanding||{};
   let html=`<div class="msg user"><div class="msg-meta">أنت (CEO)</div>${esc(s.original||'')}</div>`;
-  html+=`<div class="msg assistant understanding"><div class="msg-meta">🧠 ما فهمته — ${esc(s.mode==='live'?'فهم حي':'فهم محلي')} • ثقة ${Number(s.confidence||0)}%</div>`+
+  html+=`<div class="msg assistant understanding"><div class="msg-meta">${s.answer?'💬 إجابة مباشرة':'🧠 ما فهمته — '+(s.mode==='live'?'فهم حي':'فهم محلي')} • ثقة ${Number(s.confidence||0)}%</div>`+
     `<strong>الهدف:</strong> ${esc(u.goal||'—')}\n<strong>النطاق:</strong> ${esc(u.scope||'—')}\n<strong>المخرجات:</strong> ${esc(u.deliverables||'—')}`+
     `\n<strong>القيود:</strong>${assistantList(u.constraints,'لا توجد قيود صريحة')}`+
     `\n<strong>المخاطر:</strong>${assistantList(u.risks,'لم تُذكر مخاطر')}`+
     `\n<strong>ما اقترحه:</strong>${assistantList(u.suggestions,'لا توجد مقترحات إضافية')}</div>`;
+  if(s.answer){ html+=`<div class="msg assistant"><div class="msg-meta">الرد</div><div style="white-space:pre-wrap;line-height:1.9">\${esc(s.answer)}</div></div>`; }
   if(s.intent){
     const it=s.intent, acts=k=>({payment:'الدفع',publish:'النشر الخارجي',hire:'التعيين',deploy:'النشر التقني',contract:'العقود',data:'البيانات والصلاحيات'})[k]||k;
     html+=`<div class="msg assistant intent-card"><div class="msg-meta">📜 عقد النية الملزم — يُفحص قبل كل مهمة</div>`+
