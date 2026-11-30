@@ -224,7 +224,7 @@ test('routing follows actual employee tool permissions and task intent', () => {
     ['accountant', 'تقرير مالي من دفتر القيود', 'local'],
     ['accountant', 'تدقيق فواتير الموردين', 'local'],
     ['hr-manager', 'تقرير عبء العمل وملفات الموظفين', 'local'],
-    ['hr-manager', 'خطة تدريب وتحديث مهارات الموظف', 'local'],
+    ['ai-trainer', 'خطة تدريب وتحديث مهارات الموظف', 'local'],
     ['security-officer', 'فحص الأسرار والمفاتيح', 'local'],
     ['security-officer', 'مراجعة صلاحيات الموظفين', 'local'],
     ['security-officer', 'مراجعة أمان Webhook', 'local'],
