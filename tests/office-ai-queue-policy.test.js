@@ -611,7 +611,7 @@ test('fresh Office background worker workflows own the only schedules; previous 
   const queueManual = fs.readFileSync('.github/workflows/office-task-queue.yml', 'utf8');
   const queueLegacyManual = fs.readFileSync('.github/workflows/office-task-queue-scheduled.yml', 'utf8');
   assert.match(aiScheduled, /cron: '3,8,13,18,23,28,33,38,43,48,53,58 \\* \\* \\* \\*'/);
-  assert.match(queueScheduled, /cron: '4,9,14,19,24,29,34,39,44,49,54,59 \\* \* \\* \\*'/);
+  assert.match(queueScheduled, /cron: '4,9,14,19,24,29,34,39,44,49,54,59 \\* \\* \\* \\*'/);
   for (const workflow of [aiScheduled, aiManual, aiLegacyManual, queueScheduled, queueManual, queueLegacyManual]) {
     assert.match(workflow, /workflow_dispatch:/);
   }
