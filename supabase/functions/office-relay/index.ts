@@ -64,7 +64,7 @@ function cors(req: Request) {
   return {
     'Access-Control-Allow-Origin': allowed ? origin : 'https://mdm1.org',
     'Access-Control-Allow-Headers':
-      'authorization, apikey, x-client-info, content-type, x-office-queue-secret, x-office-ai-worker-secret',
+      'authorization, apikey, x-client-info, content-type, x-office-queue-secret, x-office-ai-worker-secret, x-office-jwt',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     Vary: 'Origin'
   };
@@ -151,7 +151,7 @@ async function verifyGoogleJwt(
   req: Request,
   apikey: string
 ): Promise<{ ok: true; user: AuthUser } | { ok: false; status: number; error: string }> {
-  const match = /^Bearer\s+(.+)$/i.exec(req.headers.get('authorization') || '');
+  const match = /^Bearer\s+(.+)$/i.exec(req.headers.get('x-office-jwt') || req.headers.get('authorization') || '');
   if (!match) return { ok: false, status: 401, error: 'missing bearer token' };
   const supabaseUrl = env('SUPABASE_URL').replace(/\/+$/, '');
   if (!supabaseUrl) return { ok: false, status: 503, error: 'relay backend not configured' };
