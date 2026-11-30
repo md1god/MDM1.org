@@ -102,6 +102,14 @@ function mockedIndex(html, data, autofillValue) {
   const ok = (m) => console.log('  ✓ ' + m);
 
   if (!/Content-Security-Policy/.test(html)) fail('office/index.html has no Content-Security-Policy meta');
+  // Guards against stale overwrites by the deploy pipeline: brand name + language widget must stay allowed by the CSP
+  for (const f of ['index.html', 'portal.html']) {
+    const src = fs.readFileSync(path.join(ROOT, 'office', f), 'utf8');
+    if (!/script-src[^;]*https:\/\/translate\.google\.com/.test(src) || !/script-src[^;]*https:\/\/translate\.googleapis\.com/.test(src)) fail('office/' + f + ': CSP blocks Google Translate (language button would reset to Arabic)');
+  }
+  if (!/<title>Core CEO/.test(html)) fail('office/index.html: <title> must start with "Core CEO"');
+  if (!/Core CEO/.test(fs.readFileSync(path.join(ROOT, 'office', 'manifest.webmanifest'), 'utf8'))) fail('office/manifest.webmanifest: name must be Core CEO');
+
 
   for (const [label, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]]) {
     console.log(label + ' ' + w + 'x' + h);
