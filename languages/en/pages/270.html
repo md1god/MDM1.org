@@ -118,7 +118,7 @@ BODY translation:
 <script src="/js/global.js" defer></script>
 <script>
 document.getElementById('lang-select').addEventListener('change',function(){
-  try{var p=new URL(this.value,location.href).pathname;var m=p.match(/^/([a-z-]+)//);localStorage.setItem('mdm1_lang',m?m[1]:'ar')}catch(e){}
+  try{var p=new URL(this.value,location.href).pathname;var seg=p.split('/').filter(Boolean);localStorage.setItem('mdm1_lang',seg[0]&&/^[a-z-]+$/.test(seg[0])?seg[0]:'ar')}catch(e){}
   var u=new URL(this.value,location.href);if(u.origin===location.origin)location.href=u.href
 });
 </script>
