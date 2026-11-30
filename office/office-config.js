@@ -7,10 +7,12 @@
 window.OFFICE_CONFIG = {
   officeName: 'Core CEO',
   /* Local brand image copied into office/ (public, no secrets). */
-  brandImage: 'app-logo.webp?v=20261130pwa93',
+  brandImage: 'app-logo.webp?v=20261130pwa94',
 
   /* Private page gate. The passphrase itself is never stored — only its hash. */
-  requireUnlock: true,
+  /* No office password/PIN screen: data stays in this browser (and the encrypted key vault),
+     Google sign-in is optional and only used for sync. */
+  requireUnlock: false,
   passphraseSalt: 'mdm1-office-v1',
   passphraseHash: '7c5834f40beea2e6f5ac436904499a9d1e9d65431fe0cb0e4e229c3941c1d9f9',
 

@@ -73,7 +73,23 @@
     };
     var s = document.createElement("script");
     s.src = "https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit";
+    s.onerror = function () { note("تعذّر تحميل أداة ترجمة Google (الشبكة أو الإضافة تمنعها)."); };
     document.head.appendChild(s);
+    // Diagnostics: say which step failed instead of silently staying in the source language.
+    setTimeout(function () {
+      var h = document.documentElement.className || "";
+      if (/translated-(ltr|rtl)/.test(h)) return;
+      note(window.google && window.google.translate
+        ? "أداة الترجمة تحمّلت لكن لم تطبّق اللغة. جرّب إعادة فتح الصفحة."
+        : "أداة الترجمة لم تبدأ (محجوبة أو بطيئة).");
+    }, 12000);
+  }
+  function note(msg) {                           // small dismissible notice, never blocks the page
+    if (document.getElementById("mdm1-lang-note")) return;
+    var n = document.createElement("div"); n.id = "mdm1-lang-note"; n.setAttribute("translate", "no");
+    n.style.cssText = "position:fixed;left:14px;right:14px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:1001;background:#1a1408;color:#e8d5a3;border:1px solid rgba(201,168,76,.5);border-radius:10px;padding:.6rem .8rem;font:14px/1.5 system-ui,sans-serif;direction:rtl;text-align:center";
+    n.textContent = msg + " (اضغط للإغلاق)"; n.onclick = function () { n.remove(); };
+    document.body.appendChild(n);
   }
   function mount() {                            // hidden host element the widget needs
     if (document.getElementById("mdm1-gt")) return;
