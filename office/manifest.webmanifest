@@ -1,7 +1,7 @@
 {
   "id": "/office/",
-  "name": "MD1\u0075sd Company — AI Virtual Office",
-  "short_name": "MD1\u0075sd Office",
+  "name": "Core CEO — MD1\u0075sd Company",
+  "short_name": "Core CEO",
   "description": "مكتب خاص بالذكاء الاصطناعي — يعمل في المتصفح، بدون خادم، وكل المفاتيح تبقى على جهازك.",
   "start_url": "./index.html?utm_source=pwa&utm_medium=install",
   "scope": "./",

@@ -5,7 +5,7 @@
    private key live ONLY in GitHub Actions secrets / the bot runner.
    ========================================================================== */
 window.OFFICE_CONFIG = {
-  officeName: 'MD1\u0075sd Company',
+  officeName: 'Core CEO',
   /* Local brand image copied into office/ (public, no secrets). */
   brandImage: 'app-logo.webp?v=20261129pwa86',
 
