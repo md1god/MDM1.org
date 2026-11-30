@@ -936,7 +936,7 @@
       : Promise.resolve({ ok: false });
     statePromise = statePromise.catch(function (e) { return { ok: false, error: (e && e.message) || String(e) }; });
     var runsPromise = (window.fetch
-      ? window.fetch('https://api.github.com/repos/md1god/MDM1.org/actions/workflows/office-ai-task-worker-scheduled.yml/runs?per_page=5', { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } })
+      ? window.fetch('https://api.github.com/repos/md1god/MDM1.org/actions/workflows/office-ai-task-worker.yml/runs?per_page=5', { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } })
       : Promise.reject(new Error('fetch unavailable')))
       .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('GitHub HTTP ' + r.status)); })
       .then(function (j) { return { ok: true, runs: Array.isArray(j && j.workflow_runs) ? j.workflow_runs : [] }; })
@@ -944,13 +944,9 @@
     return Promise.all([tasksPromise, statePromise, runsPromise]).then(function (all) {
       var taskReply = all[0] || {}, stateReply = all[1] || {}, runReply = all[2] || {};
       var rows = Array.isArray(taskReply.tasks) ? taskReply.tasks : [];
-      var counts = { pending: 0, done: 0, failed: 0 };
-      rows.forEach(function (t) {
-        var s = String(t && t.status || '');
-        if (/^(done|complete|completed)$/i.test(s)) counts.done++;
-        else if (/(fail|error)/i.test(s)) counts.failed++;
-        else counts.pending++;
-      });
+      var counts = (typeof summarizeAiQueueRows === 'function')
+        ? summarizeAiQueueRows(rows)
+        : { pending: 0, running: 0, needs_review: 0, done: 0, failed: 0, total: rows.length };
       var latestWithModel = null;
       rows.some(function (t) { if (t && t.result && (t.result.provider || t.result.model)) { latestWithModel = t; return true; } return false; });
       var providerMap = { zen: 'OpenCode Zen', 'opencode-zen': 'OpenCode Zen', groq: 'Groq', openrouter: 'OpenRouter', local: 'محلي', demo: 'بدون نموذج' };
@@ -1101,6 +1097,19 @@
     queueList: queueList,
     queueComplete: queueComplete,
     processDurableQueue: processDurableQueue,
+    queueDiagnostics: {
+      summarize: summarizeAiQueueRows,
+      apply: applyAiQueueRows,
+      recoverPending: recoverCloudPendingTasks
+    },
+    syncDiagnostics: {
+      mergeCloudTasks: mergeCloudTaskSnapshots
+    },
+    tasks: {
+      find: findTask,
+      route: classifyTaskRoute,
+      runLocal: function (id) { var t = findTask(id); return t ? executeTaskLocally(t) : Promise.resolve(null); }
+    },
     runDueSchedules: runDueSchedules,
     completeTask: completeTask,
     quotaRelease: quotaRelease,
