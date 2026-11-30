@@ -72,6 +72,34 @@ test('assistant-created tasks use the durable cloud queue and retain local fallb
   assert.match(queue, /startTaskRunner\(\)/);
 });
 
+
+test('assistant preserves the CEO request in every queued worker task and never marks dispatch as completed work', () => {
+  const start = assistant.indexOf('function executeAssistant(');
+  const end = assistant.indexOf('/* ── snapshots', start);
+  const fn = assistant.slice(start, end);
+  assert.match(fn, /طلب المدير الأصلي \(السياق الكامل\)/);
+  assert.match(fn, /String\(s\.original \|\| ''\)\.slice\(0, 5000\)/);
+  assert.match(fn, /s\.status = 'queued'/);
+  assert.match(fn, /ledger\.executed = false/);
+  assert.match(fn, /ليس دليلاً على اكتمال العمل/);
+  assert.match(appSource, /تم إدراج المهام — التنفيذ لم يكتمل بعد/);
+});
+
+
+test('business research uses the live DuckDuckGo/Jina adapter before any encyclopedia fallback', () => {
+  const domain = fs.readFileSync('office/standalone-domain.part.js', 'utf8');
+  const autopilot = fs.readFileSync('office/standalone-autopilot.part.js', 'utf8');
+  const start = domain.indexOf('function webSearch(query)');
+  const end = domain.indexOf('/* ── request ledger', start);
+  assert.ok(start >= 0 && end > start, 'planner search adapter exists');
+  const search = domain.slice(start, end);
+  assert.match(search, /window\.MDM1OfficeSearch/);
+  assert.match(search, /var searcher = typeof sharedSearch === 'function' \? sharedSearch : ddgSearch/);
+  assert.doesNotMatch(search, /wikiSearch\(/);
+  assert.match(autopilot, /window\.MDM1OfficeSearch\.search = function/);
+  assert.match(autopilot, /apSearchResults\(query\)/);
+});
+
 test('the shipped company roster covers every virtual office department', () => {
   const data = JSON.parse(fs.readFileSync('office/data.json', 'utf8'));
   const app = fs.readFileSync('office/app.js', 'utf8');
