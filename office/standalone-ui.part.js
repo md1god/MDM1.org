@@ -936,7 +936,7 @@
       : Promise.resolve({ ok: false });
     statePromise = statePromise.catch(function (e) { return { ok: false, error: (e && e.message) || String(e) }; });
     var runsPromise = (window.fetch
-      ? window.fetch('https://api.github.com/repos/md1god/MDM1.org/actions/workflows/office-ai-task-worker-scheduled.yml/runs?per_page=100', { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } })
+      ? window.fetch('https://api.github.com/repos/md1god/MDM1.org/actions/workflows/office-ai-worker-background.yml/runs?per_page=100', { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } })
       : Promise.reject(new Error('fetch unavailable')))
       .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('GitHub HTTP ' + r.status)); })
       .then(function (j) { return { ok: true, runs: Array.isArray(j && j.workflow_runs) ? j.workflow_runs : [] }; })
@@ -944,11 +944,15 @@
     return Promise.all([tasksPromise, statePromise, runsPromise]).then(function (all) {
       var taskReply = all[0] || {}, stateReply = all[1] || {}, runReply = all[2] || {};
       var rows = Array.isArray(taskReply.tasks) ? taskReply.tasks : [];
-      var counts = { pending: 0, done: 0, failed: 0 };
+      var counts = { pending: 0, running: 0, needs_review: 0, done: 0, failed: 0 };
       rows.forEach(function (t) {
-        var s = String(t && t.status || '');
-        if (/^(done|complete|completed)$/i.test(s)) counts.done++;
-        else if (/(fail|error)/i.test(s)) counts.failed++;
+        var queueStatus = String(t && t.status || '').toLowerCase();
+        var taskStatus = String(t && t.result && t.result.taskStatus || '').toLowerCase();
+        if (taskStatus === 'failed' || /fail|error/.test(queueStatus)) counts.failed++;
+        else if (/^(done|complete|completed)$/.test(queueStatus)) {
+          if (taskStatus === 'needs_review' && String(t && t.result && t.result.text || '').trim()) counts.needs_review++;
+          else counts.done++;
+        } else if (/^(running|working|claimed|in_progress)$/.test(queueStatus)) counts.running++;
         else counts.pending++;
       });
       var latestWithModel = null;
