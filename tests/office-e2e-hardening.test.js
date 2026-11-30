@@ -348,14 +348,14 @@ test('department runners produce reviewable local evidence without live business
 
   await t.test('live-research intent uses the browser search adapter and records sources', async () => {
     const fetchImpl = (url, init, ResponseClass) => {
-      if (/html\.duckduckgo\.com/.test(String(url))) {
-        return Promise.reject(new Error('force the documented Jina reader fallback in this DOM-free test'));
-      }
       if (/r\.jina\.ai\/http:\/\/html\.duckduckgo\.com/.test(String(url))) {
         return Promise.resolve(new ResponseClass(
           '[مصدر اختبار](https://example.com/market-report)\n\nنتيجة بحث حقيقية للاختبار وليست مقالة موسوعية.',
           { status: 200 }
         ));
+      }
+      if (/html\.duckduckgo\.com/.test(String(url))) {
+        return Promise.reject(new Error('force the documented Jina reader fallback in this DOM-free test'));
       }
       return Promise.reject(new Error('unexpected network call: ' + String(url).slice(0, 80)));
     };
