@@ -40,7 +40,7 @@
   anchor.parentNode.insertBefore(details,anchor);details.appendChild(summary);details.appendChild(anchor);
 
   var canvas=document.getElementById('office3dCanvas'),gl=null,program=null,buffer=null,raf=0,timer=0,ready=false,lost=false,lastFrame=0,lastSnapshot='';
-  var yaw=-.72,pitch=.72,radius=25,dragging=false,lastX=0,lastY=0,selectedId='',agents=[],tasks=[],roomAgents=[],labels={},roomLabels={};
+  var yaw=-.72,pitch=.72,radius=25,dragging=false,lastX=0,lastY=0,selectedId='',agents=[],tasks=[],roomAgents=[],labels={},roomLabels={},framesRendered=0;
   var vp=new Float32Array(16),projection=new Float32Array(16),view=new Float32Array(16),model=new Float32Array(16),mvp=new Float32Array(16),loc={};
   var reducedMotion=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   var rooms=[
@@ -162,7 +162,7 @@
     roomAgents.forEach(function(g){drawRoom(g,now);});
     cube(0,.02,0,1.2,.1,17.2,[.13,.12,.10]);cube(0,.02,0,25.7,.1,.6,[.13,.12,.10]);
     cube(0,.55,-8.9,7.5,1,.28,[.16,.13,.095]);cube(-3.6,1.15,-8.72,.18,.22,.08,[.78,.58,.22]);cube(0,1.15,-8.72,.18,.22,.08,[.78,.58,.22]);cube(3.6,1.15,-8.72,.18,.22,.08,[.78,.58,.22]);
-    labelsPosition();
+    labelsPosition();framesRendered++;
   }
   function stop(){if(raf){cancelAnimationFrame(raf);raf=0;}}
   function start(){
@@ -222,7 +222,7 @@
   }
   function select(id){selectedId=id;inspector();Object.keys(labels).forEach(function(k){labels[k].classList.toggle('selected',k===id);});}
   refresh();
-  window.MDM1Office3D={status:function(){return {ready:ready&&!lost,webgl:!!gl,employees:agents.length,rooms:rooms.length,activeTasks:tasks.filter(function(t){return t.status==='queued'||t.status==='working';}).length};},refresh:refresh,select:select,reset:function(){yaw=-.72;pitch=.72;radius=25;},dispose:function(){stop();if(timer)clearInterval(timer);if(gl&&buffer)gl.deleteBuffer(buffer);ready=false;}};
+  window.MDM1Office3D={status:function(){return {ready:ready&&!lost,webgl:!!gl,framesRendered:framesRendered,employees:agents.length,rooms:rooms.length,activeTasks:tasks.filter(function(t){return t.status==='queued'||t.status==='working';}).length};},refresh:refresh,select:select,reset:function(){yaw=-.72;pitch=.72;radius=25;},dispose:function(){stop();if(timer)clearInterval(timer);if(gl&&buffer)gl.deleteBuffer(buffer);ready=false;}};
   if(!init())return;
   timer=setInterval(function(){refresh();checkVisibility();},1800);checkVisibility();
 })();
