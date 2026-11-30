@@ -376,10 +376,10 @@ function mockedIndex(html, data, autofillValue) {
   }, { timeout: 10000 });
   const beforeStart = await idlePage.evaluate(() => ({
     visible: !document.getElementById('office3dIdlePrompt').hidden,
-    taskCount: document.querySelectorAll('#tasksGrid .task-card').length,
-    approvals: document.querySelectorAll('#approvalsList .approval-card').length
+    activeTasks: window.MDM1Office3D.status().activeTasks,
+    storedTasks: typeof D !== 'undefined' ? D.state.tasks.length : -1
   }));
-  if (!beforeStart.visible || beforeStart.taskCount !== 1) {
+  if (!beforeStart.visible || beforeStart.activeTasks !== 0 || beforeStart.storedTasks !== 0) {
     fail('idle-work prompt should be visible without auto-creating tasks (' + JSON.stringify(beforeStart) + ')');
   } else ok('idle-work prompt offers one explicit start action and creates no work by itself');
   await idlePage.click('#office3dStartWork');
