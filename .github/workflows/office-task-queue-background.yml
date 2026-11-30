@@ -8,7 +8,7 @@ on:
     paths:
       - '.github/workflows/office-task-queue-background.yml'
   schedule:
-    - cron: '4,9,14,19,24,29,34,39,44,49,54,59 * * * *'
+    - cron: '3,8,13,18,23,28,33,38,43,48,53,58 * * * *'
   workflow_dispatch:
 
 permissions:
