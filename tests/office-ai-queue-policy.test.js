@@ -524,10 +524,10 @@ test('marketing tool refuses to guess a customer or bypass its permissions', asy
 });
 
 
-test('live research and browser-data tools stay on the local runner, not the text-only cloud worker', () => {
-  const start = api.indexOf('function taskRequiresLocalExecution(');
+test('live research and browser-data tools stay local; ordinary drafts may use the cloud worker', () => {
+  const start = api.indexOf('var LIVE_SEARCH_INTENT =');
   const end = api.indexOf('function enqueueCloudAITask(', start);
-  assert.ok(start >= 0 && end > start, 'cloud worker routing guard exists');
+  assert.ok(start >= 0 && end > start, 'intent-aware routing guard exists');
   const route = new Function('getAgent', api.slice(start, end) + '; return taskRequiresLocalExecution;');
   const profiles = {
     researcher: { allowedTools: ['market_research'] },
@@ -539,8 +539,10 @@ test('live research and browser-data tools stay on the local runner, not the tex
     general: { allowedTools: [] }
   };
   const check = route((id) => profiles[id]);
-  assert.equal(check({ agentId: 'researcher', title: 'بحث سوق ومنافسين' }), true);
-  assert.equal(check({ agentId: 'accountant', title: 'تقرير الأرباح المالية' }), true);
+  assert.equal(check({ agentId: 'researcher', title: 'دراسة السوق والمنافسين' }), true, 'live market research needs browser tools');
+  assert.equal(check({ agentId: 'researcher', title: 'اكتب مسودة عامة عن تحسين تجربة المنتج' }), false,
+    'a research agent may draft ordinary text in the cloud');
+  assert.equal(check({ agentId: 'accountant', title: 'تقرير الأرباح المالية من دفتر القيود' }), true);
   assert.equal(check({ agentId: 'hr', title: 'تقرير عبء العمل' }), true);
   assert.equal(check({ agentId: 'security', title: 'فحص الأسرار والمفاتيح' }), true);
   assert.equal(check({ agentId: 'developer', title: 'تدقيق الكود' }), true);
@@ -625,4 +627,40 @@ test('cloud monitor distinguishes cron schedules from push and manual workflow r
   const app = fs.readFileSync('office/app.js', 'utf8');
   assert.match(app, /آخر تشغيل مجدول تلقائيًا/);
   assert.match(app, /لم يظهر حدث schedule ضمن آخر/);
+});
+
+
+test('AI queue result import is idempotent and never regresses a manager review result', () => {
+  const start = api.indexOf('function applyAiQueueRows(');
+  const end = api.indexOf('function recoverCloudPendingTasks(', start);
+  assert.ok(start >= 0 && end > start, 'AI result importer exists');
+  assert.match(api.slice(start, end), /result\.taskStatus === 'needs_review'/);
+  assert.match(api.slice(start, end), /complete\(t\.id, 'needs_review'/);
+  assert.match(api.slice(start, end), /complete\(t\.id, 'failed'/);
+  assert.match(api.slice(start, end), /row\.status === 'pending' \|\| row\.status === 'running'/);
+  assert.match(api, /recoverCloudPendingTasks\(aiRows, aiReply\.available\)/);
+  assert.match(api, /if \(queueAvailable !== true\) return 0/);
+});
+
+test('remote task snapshots preserve terminal local results and durable queue IDs', () => {
+  const core = fs.readFileSync('office/standalone-core.part.js', 'utf8');
+  const start = core.indexOf('function mergeCloudTaskSnapshots(');
+  const end = core.indexOf('function applyRemoteBlob(', start);
+  assert.ok(start >= 0 && end > start, 'task snapshot merge helper exists');
+  const fn = core.slice(start, end);
+  assert.match(fn, /localFinal && !remoteFinal/);
+  assert.match(fn, /cloudQueueId/);
+  assert.match(core, /var mergedTasks = mergeCloudTaskSnapshots\(localTasks, state\.tasks\)/);
+});
+
+test('cloud queue diagnostics are exposed without exposing provider credentials', () => {
+  const ui = fs.readFileSync('office/standalone-ui.part.js', 'utf8');
+  assert.match(ui, /queueDiagnostics:\s*\{/);
+  assert.match(ui, /summarize: summarizeAiQueueRows/);
+  assert.match(ui, /apply: applyAiQueueRows/);
+  assert.match(ui, /recoverPending: recoverCloudPendingTasks/);
+  assert.match(ui, /syncDiagnostics:\s*\{/);
+  assert.match(ui, /mergeCloudTasks: mergeCloudTaskSnapshots/);
+  assert.match(ui, /route: classifyTaskRoute/);
+  assert.doesNotMatch(ui, /OPENCODE_API_KEY|GROQ_API_KEY|OPENROUTER_API_KEY/);
 });

@@ -636,33 +636,77 @@
     logAudit('sync_conflict_rollback', 'ceo', 'Restored local state saved before cloud conflict (' + (backup.reason || 'sync') + ')');
     return { ok: true, at: backup.at };
   }
+  /* Merge a remote task snapshot without allowing stale queued/running rows to
+     erase a local result or durable queue ID. The helper is pure for regression tests. */
+  function mergeCloudTaskSnapshots(localTasks, remoteTasks) {
+    var tasks = Array.isArray(remoteTasks) ? remoteTasks.map(function (t) { return t && Object.assign({}, t); }) : [];
+    var terminal = ['done', 'needs_review', 'failed'];
+    var keptLocal = 0, updated = 0, adopted = 0;
+    (Array.isArray(localTasks) ? localTasks : []).forEach(function (local) {
+      if (!local || !local.id) return;
+      var index = -1;
+      for (var i = 0; i < tasks.length; i++) {
+        if (tasks[i] && tasks[i].id === local.id) { index = i; break; }
+      }
+      if (index < 0) {
+        tasks.push(local);
+        keptLocal++;
+        return;
+      }
+      var remote = tasks[index];
+      var localFinal = terminal.indexOf(local.status) !== -1;
+      var remoteFinal = terminal.indexOf(remote.status) !== -1;
+      /* Keep the entire local terminal record over a stale nonterminal snapshot. */
+      if (localFinal && !remoteFinal) {
+        tasks[index] = Object.assign({}, local);
+        keptLocal++;
+        return;
+      }
+      var merged = Object.assign({}, remote);
+      if (local.cloudQueueId && !merged.cloudQueueId) {
+        merged.cloudQueueId = local.cloudQueueId;
+        adopted++;
+      }
+      if (local.cloudQueuedAt && !merged.cloudQueuedAt) merged.cloudQueuedAt = local.cloudQueuedAt;
+      if (local.executionMode && (!merged.executionMode || merged.executionMode === 'local')) merged.executionMode = local.executionMode;
+      if (localFinal && remoteFinal) {
+        var localTime = Date.parse(local.completedAt || '') || 0;
+        var remoteTime = Date.parse(remote.completedAt || '') || 0;
+        if (localTime > remoteTime ||
+            (localTime === remoteTime && String(local.result || '').length > String(remote.result || '').length)) {
+          tasks[index] = Object.assign({}, local, {
+            cloudQueueId: merged.cloudQueueId || local.cloudQueueId || null,
+            cloudQueuedAt: merged.cloudQueuedAt || local.cloudQueuedAt || null
+          });
+          updated++;
+          return;
+        }
+      }
+      tasks[index] = merged;
+    });
+    return { tasks: tasks, keptLocal: keptLocal, updated: updated, adopted: adopted };
+  }
+
   function applyRemoteBlob(j, reason) {
     return decryptState(j.blob).then(function (plain) {
       if (!plain || typeof plain !== 'object' || !plain.meta) throw new Error('النسخة البعيدة غير صالحة أو أن سر المزامنة مختلف.');
       /* Never overwrite local work silently: keep a one-click rollback copy. */
       var backup = backupLocalState(reason || 'cloud');
       var currentVault = state.secretVault;
-      /* A queued cloud task can be created moments before the remote snapshot
-         arrives. Never let an older snapshot silently delete it: the durable
-         queue is the source of truth for its result and the 60s queue processor
-         will import that result into the local task. Keep terminal cloud tasks
-         too so the manager's reviewable result survives a conflict. */
-      var localCloudTasks = (state.tasks || []).filter(function (t) {
-        return t && (t.cloudQueueId || ['cloud', 'cloud_pending'].indexOf(t.executionMode) !== -1) &&
-          ['queued', 'working', 'needs_review', 'failed'].indexOf(t.status) !== -1;
-      });
+      var localTasks = Array.isArray(state.tasks) ? state.tasks.slice() : [];
       state = mergeState(plain);
-      state.tasks = Array.isArray(state.tasks) ? state.tasks.slice() : [];
-      localCloudTasks.forEach(function (t) {
-        if (!state.tasks.some(function (x) { return x && x.id === t.id; })) state.tasks.push(t);
-      });
+      var mergedTasks = mergeCloudTaskSnapshots(localTasks, state.tasks);
+      state.tasks = mergedTasks.tasks;
       state.secretVault = currentVault; // remote sync never overwrites local keys
       settings.syncVersion = num(j.version, 0);
       saveSettings(); saveNow();
-      logAudit('sync_conflict_applied', 'ceo', 'Cloud state applied; local backup kept at ' + backup.at);
+      logAudit('sync_conflict_applied', 'ceo', 'Cloud state applied; local backup kept at ' + backup.at +
+        '; task snapshot keptLocal=' + mergedTasks.keptLocal + ', updated=' + mergedTasks.updated +
+        ', adoptedQueueIds=' + mergedTasks.adopted);
       return true;
     });
   }
+
   function syncPull(opts) {
     if (!syncConfigured()) return Promise.resolve({ configured: false });
     if (opts && opts.keepMine) {

@@ -630,61 +630,159 @@
     if (ran.length) saveState();
     return Promise.all(ran).then(function () { if (ran.length) saveState(); return { ran: ran.length }; });
   }
+  /* Keep cloud worker queue semantics explicit: a completed worker draft is
+     still waiting for the CEO, not an approved execution. */
+  function summarizeAiQueueRows(rows) {
+    var counts = { pending: 0, running: 0, needs_review: 0, done: 0, failed: 0, total: 0 };
+    (Array.isArray(rows) ? rows : []).forEach(function (row) {
+      if (!row) return;
+      counts.total++;
+      var queueStatus = String(row.status || '').toLowerCase();
+      var taskStatus = String(row.result && row.result.taskStatus || '').toLowerCase();
+      if (taskStatus === 'failed' || /fail|error/.test(queueStatus)) counts.failed++;
+      else if (/^(done|complete|completed)$/.test(queueStatus)) {
+        if (taskStatus === 'needs_review') counts.needs_review++;
+        else counts.done++;
+      } else if (/^(running|working|claimed|in_progress)$/.test(queueStatus)) counts.running++;
+      else counts.pending++;
+    });
+    return counts;
+  }
+
+  /* Import each durable result once. Terminal local states are immutable:
+     duplicate polling or a delayed failure must never replace an existing draft. */
+  function applyAiQueueRows(rows, hooks) {
+    hooks = hooks || {};
+    var find = typeof hooks.findTask === 'function' ? hooks.findTask : findTask;
+    var complete = typeof hooks.completeTask === 'function' ? hooks.completeTask : completeTask;
+    var save = typeof hooks.saveState === 'function' ? hooks.saveState : saveState;
+    var changed = 0;
+    (Array.isArray(rows) ? rows : []).forEach(function (row) {
+      if (!row || !row.task_ref) return;
+      var t = find(row.task_ref);
+      if (!t || ['queued', 'working'].indexOf(t.status) === -1) return;
+      var result = row.result || {};
+      if (row.status === 'pending' || row.status === 'running') {
+        var target = row.status === 'running' ? 'working' : 'queued';
+        var needsSave = t.status !== target || t.executionMode !== 'cloud' ||
+          (row.id && t.cloudQueueId !== row.id);
+        t.status = target;
+        t.executionMode = 'cloud';
+        if (row.id) t.cloudQueueId = row.id;
+        if (row.status === 'running') t.startedAt = row.updated_at || t.startedAt || nowIso();
+        else t.retryScheduledAt = row.updated_at || t.retryScheduledAt || nowIso();
+        if (needsSave) { save(); changed++; }
+        return;
+      }
+      if (row.status === 'done') {
+        if (result.taskStatus === 'needs_review' && String(result.text || '').trim()) {
+          complete(t.id, 'needs_review', result.text, {
+            source: 'github-actions', queueId: row.id || null,
+            provider: result.provider || null, model: result.model || null,
+            completedAt: result.completedAt || row.updated_at || null
+          });
+        } else {
+          complete(t.id, 'failed',
+            String(result.error || result.note || 'اكتمل العامل دون إرجاع مسودة قابلة للمراجعة.'),
+            { source: 'github-actions', queueId: row.id || null, reason: 'invalid_cloud_result' });
+        }
+        changed++;
+        return;
+      }
+      if (row.status === 'failed') {
+        complete(t.id, 'failed', String(result.error || 'تعذر تنفيذ المهمة على الخادم.'), {
+          source: 'github-actions', queueId: row.id || null
+        });
+        changed++;
+      }
+    });
+    return changed;
+  }
+
+  /* Reconcile a cloud enqueue interrupted by a closed tab. Do not release a
+     task locally unless the queue read itself succeeded: an unavailable Relay
+     is not evidence that the task is absent from the durable queue. */
+  function recoverCloudPendingTasks(aiRows, queueAvailable, hooks) {
+    if (queueAvailable !== true) return 0;
+    hooks = hooks || {};
+    var tasks = typeof hooks.getTasks === 'function' ? hooks.getTasks() : state.tasks;
+    var save = typeof hooks.saveState === 'function' ? hooks.saveState : saveState;
+    var startLocal = typeof hooks.startLocal === 'function' ? hooks.startLocal : startTaskRunner;
+    var byRef = {};
+    (Array.isArray(aiRows) ? aiRows : []).forEach(function (row) {
+      if (row && row.task_ref) byRef[row.task_ref] = row;
+    });
+    var recovered = 0, releasedLocal = false, now = Date.now();
+    (Array.isArray(tasks) ? tasks : []).forEach(function (t) {
+      if (!t || t.executionMode !== 'cloud_pending' || t.cloudQueueId) return;
+      if (['queued', 'working'].indexOf(t.status) === -1) return;
+      var row = byRef[t.id];
+      if (row && row.id) {
+        t.executionMode = 'cloud';
+        t.cloudQueueId = row.id;
+        t.cloudQueuedAt = row.created_at || t.cloudQueuedAt || nowIso();
+        delete t.cloudQueueError;
+        recovered++;
+        return;
+      }
+      var stamp = Date.parse(t.updatedAt || t.createdAt || '') || 0;
+      /* Unknown timestamps are not safe grounds for starting duplicate work. */
+      if (!stamp || now - stamp < 120000) return;
+      t.executionMode = 'local';
+      t.cloudQueueError = 'cloud_enqueue_incomplete';
+      recovered++;
+      releasedLocal = true;
+    });
+    if (recovered) save();
+    if (releasedLocal) startLocal();
+    return recovered;
+  }
+
   function processDurableQueue() {
     if (!syncConfigured()) return Promise.resolve({ skipped: true });
     return Promise.all([
-      queueList().catch(function (e) {
-        console.warn('Office deterministic queue read failed:', e && e.message || e);
-        return { tasks: [] };
-      }),
-      queueAiList().catch(function (e) {
-        /* The AI endpoints may not yet be deployed; do not block the legacy
-           deterministic queue while the owner activates the new relay. */
-        console.warn('Office AI queue read unavailable:', e && e.message || e);
-        return null;
-      })
+      queueList().then(function (reply) { return { available: !!(reply && reply.ok === true && Array.isArray(reply.tasks)), reply: reply || {} }; })
+        .catch(function (e) {
+          console.warn('Office deterministic queue read failed:', e && e.message || e);
+          return { available: false, reply: null };
+        }),
+      queueAiList().then(function (reply) { return { available: !!(reply && reply.ok === true && Array.isArray(reply.tasks)), reply: reply || {} }; })
+        .catch(function (e) {
+          console.warn('Office AI queue read unavailable:', e && e.message || e);
+          return { available: false, reply: null };
+        })
     ]).then(function (all) {
-      var rows = (all[0] && all[0].tasks) || [];
-      var aiRows = (all[1] && all[1].tasks) || [];
-      var jobs = [];
+      var deterministicReply = all[0], aiReply = all[1];
+      var rows = deterministicReply.available ? deterministicReply.reply.tasks : [];
+      var aiRows = aiReply.available ? aiReply.reply.tasks : [];
+      var jobs = [], deterministic = 0;
+
       rows.forEach(function (row) {
         var p = row && row.payload;
         if (!p || p.action !== 'mark_done' || !p.taskId || row.status !== 'done') return;
         var t = findTask(p.taskId);
         if (t && ['queued', 'working'].indexOf(t.status) !== -1) {
-          jobs.push(Promise.resolve(completeTask(t.id, 'done', '✅ أُنجز بواسطة طابور المهام الثابت.', { queueId: row.id })));
+          jobs.push(Promise.resolve().then(function () {
+            var done = completeTask(t.id, 'done', '✅ أُنجز بواسطة طابور المهام الثابت.', { queueId: row.id });
+            if (done && done.status === 'done') deterministic++;
+          }));
         }
         jobs.push(queueComplete(row.id, { ok: true, syncedToOffice: true }).catch(function () { return null; }));
       });
-      aiRows.forEach(function (row) {
-        var t = row && findTask(row.task_ref);
-        if (!t || ['queued', 'working'].indexOf(t.status) === -1) return;
-        var result = row.result || {};
-        if (row.status === 'pending' && t.status === 'working') {
-          t.status = 'queued';
-          t.executionMode = 'cloud';
-          t.retryScheduledAt = row.updated_at || nowIso();
-          saveState();
-        }
-        if (row.status === 'running' && t.status === 'queued') {
-          t.status = 'working';
-          t.startedAt = row.updated_at || nowIso();
-          t.executionMode = 'cloud';
-          saveState();
-        }
-        if (row.status === 'done' && result.taskStatus === 'needs_review' && String(result.text || '').trim()) {
-          completeTask(t.id, 'needs_review', result.text, {
-            source: 'github-actions', queueId: row.id, provider: result.provider || null,
-            model: result.model || null, completedAt: result.completedAt || row.updated_at || null
-          });
-        } else if (row.status === 'failed') {
-          completeTask(t.id, 'failed', String(result.error || 'تعذر تنفيذ المهمة على الخادم.'), {
-            source: 'github-actions', queueId: row.id
-          });
-        }
-      });
+
+      /* A failed AI queue read must not be interpreted as an empty queue. */
+      var aiImported = aiReply.available ? applyAiQueueRows(aiRows) : 0;
+      var recovered = recoverCloudPendingTasks(aiRows, aiReply.available);
       return Promise.all(jobs).then(function () {
-        return { processed: jobs.length, aiRows: aiRows.length };
+        return {
+          processed: deterministic + aiImported,
+          deterministic: deterministic,
+          aiImported: aiImported,
+          aiRows: aiRows.length,
+          aiQueueAvailable: aiReply.available,
+          deterministicQueueAvailable: deterministicReply.available,
+          recovered: recovered
+        };
       });
     }).catch(function (e) {
       console.warn('Durable queue sync failed:', e && e.message || e);
@@ -692,19 +790,21 @@
     });
   }
 
+
   /* Cloud AI worker is text-only: tasks that require browser-owned data or live web tools
      must stay on the local runner rather than being answered from an incomplete snapshot. */
-  function taskRequiresLocalExecution(task) {
-    if (!task) return false;
-    var ag = getAgent(task.agentId);
+  /* Cloud text drafting is allowed for any agent. Keep browser-owned
+     company records and live-search work on the local runner. */
+  var LIVE_SEARCH_INTENT = /بحث\s+(?:حي|حالي|حديث)|دراسة السوق|تحليل السوق|أبحاث السوق|بحث عن المنافسين|تحليل المنافسين|مصادر(?: حديثة| خارجية| للبحث)?|استطلاع|رأي العملاء|trend research|market research|competitor research|live search|current sources|industry report|web research/i;
+  function classifyTaskRoute(task, agent) {
+    if (!task) return 'cloud';
+    if (task.requiresLocalExecution === true) return 'local';
+    var ag = agent || getAgent(task.agentId);
     var allowed = ag && Array.isArray(ag.allowedTools) ? ag.allowedTools : [];
     var text = String(task.title || '') + ' ' + String(task.description || '');
-    function can(tool, pattern) {
-      return allowed.indexOf(tool) !== -1 && pattern.test(text);
-    }
-    /* The cloud worker cannot call the browser's live-search adapter. */
-    if (allowed.indexOf('market_research') !== -1) return true;
-    return can('generate_pnl_report', /مالي|مالية|الأرباح|الربح|الخسائر|الإيرادات|المصروفات|دفتر القيود|p&l|profit|loss|financial/i)
+    function can(tool, pattern) { return allowed.indexOf(tool) !== -1 && pattern.test(text); }
+    if (allowed.indexOf('market_research') !== -1 && LIVE_SEARCH_INTENT.test(text)) return 'local';
+    var local = can('generate_pnl_report', /مالي|مالية|الأرباح|الربح|الخسائر|الإيرادات|المصروفات|دفتر القيود|p&l|profit|loss|financial/i)
       || can('analyze_financials', /مالي|مالية|الأرباح|الربح|الخسائر|الإيرادات|المصروفات|دفتر القيود|p&l|profit|loss|financial/i)
       || can('manage_daily_brief', /متابعة المهام|حالة المهام|تقرير تنفيذي|ملخص تنفيذي|النشرة الصباحية|ملخص اليوم|daily brief|task status|executive brief|track tasks/i)
       || can('read_agent_profiles', /ضغط العمل|عبء العمل|توزيع العمل|حالة الموظفين|تقرير الموظفين|تقرير الموارد البشرية|تحليل الموارد البشرية|workload|staffing report|human resources report|hr report|employee report/i)
@@ -712,6 +812,10 @@
       || can('secret_scan', /فحص الأسرار|كشف المفاتيح|فحص تسرب المفاتيح|فحص تسرب الأسرار|فحص أمني للأسرار|secret scan|scan secrets|credential scan|exposed keys/i)
       || can('code_audit', /تدقيق الكود|فحص الكود|مراجعة الكود|تحليل الكود|مراجعة ملفات الكود|code audit|static code|static analysis/i)
       || can('draft_ad_copy', /متابعة تسويقية للعميل|رسالة متابعة للعميل|رسالة متابعة تسويقية|عرض بيعي للعميل|مسودة تواصل للعميل|customer marketing follow.?up|customer outreach draft|sales follow.?up/i);
+    return local ? 'local' : 'cloud';
+  }
+  function taskRequiresLocalExecution(task) {
+    return classifyTaskRoute(task, getAgent(task && task.agentId)) === 'local';
   }
 
   function enqueueCloudAITask(task) {

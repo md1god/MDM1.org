@@ -1112,6 +1112,20 @@
     queueList: queueList,
     queueComplete: queueComplete,
     processDurableQueue: processDurableQueue,
+    /* Deterministic diagnostics: no network and no model calls. */
+    queueDiagnostics: {
+      summarize: summarizeAiQueueRows,
+      apply: applyAiQueueRows,
+      recoverPending: recoverCloudPendingTasks
+    },
+    syncDiagnostics: {
+      mergeCloudTasks: mergeCloudTaskSnapshots
+    },
+    tasks: {
+      find: findTask,
+      route: classifyTaskRoute,
+      runLocal: function (id) { var task = findTask(id); return task ? executeTaskLocally(task) : Promise.resolve(null); }
+    },
     runDueSchedules: runDueSchedules,
     completeTask: completeTask,
     quotaRelease: quotaRelease,
