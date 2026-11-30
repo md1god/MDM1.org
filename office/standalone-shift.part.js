@@ -105,6 +105,11 @@
       var ap = state.autopilot || {}, pend = (state.approvals || []).filter(function (x) { return x.status === 'pending'; }).length;
       var n = ledgerNumbers();
       return shiftAsk('executive-assistant', 'تقرير مسائي موجز (4 أسطر) بالحقائق فقط: موافقات معلّقة ' + pend + '، عملاء ' + (state.customers || []).length + '، صفحات حُلّلت ' + Object.keys(ap.analyzed || {}).length + '، إيرادات $' + n.rev.toFixed(2) + ' مصروفات $' + n.exp.toFixed(2) + '. اقترح أهم خطوة واحدة للغد.');
+    } },
+    { id: 'gm-digest', agent: 'general-manager', every: 'day', llm: true, hour: 9, run: function () {
+      var pend = (state.approvals || []).filter(function (x) { return x.status === 'pending'; }).length;
+      var n = ledgerNumbers();
+      return shiftAsk('general-manager', 'ملخص المدير العام (4 أسطر) يجمع الأقسام بالحقائق فقط: موافقات معلّقة ' + pend + '، عملاء ' + (state.customers || []).length + '، إيرادات $' + n.rev.toFixed(2) + ' مصروفات $' + n.exp.toFixed(2) + '. اذكر أهم قرار يحتاج المدير اليوم.');
     } }
   ];
   var shiftBatch = false;
