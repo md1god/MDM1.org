@@ -6,6 +6,8 @@ on:
     paths:
       - 'supabase/functions/office-relay/**'
       - 'supabase/config.toml'
+      - 'supabase/migrations/**'
+      - 'scripts/apply_supabase_migrations.py'
       - '.github/workflows/deploy-office-relay.yml'
   workflow_dispatch:
 
@@ -41,6 +43,28 @@ jobs:
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Install PostgreSQL client
+        if: steps.auth.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y postgresql-client
+
+      - name: Apply and verify Supabase hardening and Office migrations
+        if: steps.auth.outputs.ready == 'true'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "::error::SUPABASE_DB_URL is required before deploying the Office Relay."
+            echo "No migration was applied. Add the Supabase direct database connection URL as the SUPABASE_DB_URL Actions secret." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          python3 scripts/apply_supabase_migrations.py --apply
+          echo "Database migrations 005, 006, 008 and 009 were applied or already recorded; RLS and Office privileges were verified." >> "$GITHUB_STEP_SUMMARY"
+
       - name: Install Supabase CLI
         if: steps.auth.outputs.ready == 'true'
         uses: supabase/setup-cli@3c2f5e2ae34c34e428e8e206e2c4d21fa2d20fbf # v2.1.1
@@ -54,6 +78,14 @@ jobs:
           SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF || secrets.SUPABASE_PROJECT_REF }}
           OFFICE_RELAY_URL: ${{ vars.OFFICE_RELAY_URL || secrets.OFFICE_RELAY_URL || 'https://fksjltytevcmpjxzamhp.supabase.co/functions/v1/office-relay' }}
           OFFICE_AI_OWNER_USER_ID: ${{ secrets.OFFICE_AI_OWNER_USER_ID }}
+          OFFICE_CONNECTOR_ENCRYPTION_KEY: ${{ secrets.OFFICE_CONNECTOR_ENCRYPTION_KEY }}
+          META_APP_ID: ${{ secrets.META_APP_ID }}
+          META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
+          OFFICE_META_REDIRECT_URI: ${{ secrets.OFFICE_META_REDIRECT_URI }}
+          META_GRAPH_API_VERSION: ${{ secrets.META_GRAPH_API_VERSION }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          OFFICE_TELEGRAM_BOT_USER_ID: ${{ secrets.OFFICE_TELEGRAM_BOT_USER_ID }}
+          OFFICE_APP_URL: ${{ vars.OFFICE_APP_URL || 'https://mdm1.org/office/' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -80,11 +112,50 @@ jobs:
           fi
           # Keep the Edge Function owner allowlist aligned with the exact
           # Google-authenticated owner already authorized for the AI worker.
+          # Validate optional publishing credentials as complete, usable sets.
+          if [ -n "$OFFICE_CONNECTOR_ENCRYPTION_KEY" ]; then
+            python3 - <<'PY'
+          import base64, os
+          value = os.environ["OFFICE_CONNECTOR_ENCRYPTION_KEY"]
+          try:
+              decoded = base64.b64decode(value, validate=True)
+          except Exception:
+              raise SystemExit("OFFICE_CONNECTOR_ENCRYPTION_KEY must be valid base64")
+          if len(decoded) != 32:
+              raise SystemExit("OFFICE_CONNECTOR_ENCRYPTION_KEY must decode to exactly 32 bytes")
+          PY
+          fi
+          if [ -n "$META_APP_ID$META_APP_SECRET$OFFICE_META_REDIRECT_URI" ]; then
+            if [ -z "$META_APP_ID" ] || [ -z "$META_APP_SECRET" ] || [ -z "$OFFICE_META_REDIRECT_URI" ] || [ -z "$OFFICE_CONNECTOR_ENCRYPTION_KEY" ]; then
+              echo "::error::Meta OAuth requires META_APP_ID, META_APP_SECRET, OFFICE_META_REDIRECT_URI and OFFICE_CONNECTOR_ENCRYPTION_KEY together."
+              exit 1
+            fi
+            relay_root="$(printf '%s' "$OFFICE_RELAY_URL" | sed 's:/*$::')"
+            expected_redirect="$relay_root/oauth/meta/callback"
+            if [ "$OFFICE_META_REDIRECT_URI" != "$expected_redirect" ]; then
+              echo "::error::OFFICE_META_REDIRECT_URI must be the Relay callback URL: $expected_redirect"
+              exit 1
+            fi
+          fi
+          if [ -n "$TELEGRAM_BOT_TOKEN$OFFICE_TELEGRAM_BOT_USER_ID" ] && { [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$OFFICE_TELEGRAM_BOT_USER_ID" ]; }; then
+            echo "::error::Telegram setup requires both TELEGRAM_BOT_TOKEN and OFFICE_TELEGRAM_BOT_USER_ID."
+            exit 1
+          fi
+
           secret_file="$(mktemp)"
           trap 'rm -f "$secret_file"' EXIT
           printf 'OFFICE_CONNECTOR_OWNER_USER_ID=%s\n' "$OFFICE_AI_OWNER_USER_ID" > "$secret_file"
+          configured="OFFICE_CONNECTOR_OWNER_USER_ID"
+          for name in OFFICE_CONNECTOR_ENCRYPTION_KEY META_APP_ID META_APP_SECRET OFFICE_META_REDIRECT_URI META_GRAPH_API_VERSION TELEGRAM_BOT_TOKEN OFFICE_TELEGRAM_BOT_USER_ID OFFICE_APP_URL; do
+            value="$(printenv "$name" || true)"
+            if [ -n "$value" ]; then
+              printf '%s=%s\n' "$name" "$value" >> "$secret_file"
+              configured="$configured $name"
+            fi
+          done
           supabase secrets set --project-ref "$project_ref" --env-file "$secret_file" --yes
-          echo "Office connector owner allowlist synchronized without exposing its value."
+          echo "Office Relay secrets synchronized (names only):$configured"
+          echo "The optional Meta and Telegram connectors are enabled only when their complete secret sets are configured." >> "$GITHUB_STEP_SUMMARY"
 
           echo "Deploying only the office-relay Edge Function."
           supabase functions deploy office-relay --project-ref "$project_ref" --no-verify-jwt --yes
