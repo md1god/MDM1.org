@@ -190,7 +190,7 @@
       input.focus();
     }
   }
-  var start=document.getElementById('office3dStartWork');if(start)start.addEventListener('click',startManagerPlan);
+  var startWorkButton=document.getElementById('office3dStartWork');if(startWorkButton)startWorkButton.addEventListener('click',startManagerPlan);
   if(typeof ResizeObserver==='function')new ResizeObserver(function(){if(ready)draw(performance.now());}).observe(canvas);else window.addEventListener('resize',function(){if(ready)draw(performance.now());});
   var tab=document.getElementById('tab-office');if(tab&&typeof MutationObserver==='function')new MutationObserver(checkVisibility).observe(tab,{attributes:true,attributeFilter:['class']});
   document.addEventListener('visibilitychange',checkVisibility);window.addEventListener('mdm1-office-data',function(){lastSnapshot='';refresh();});
