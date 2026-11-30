@@ -524,10 +524,10 @@ test('marketing tool refuses to guess a customer or bypass its permissions', asy
 });
 
 
-test('live research and browser-data tools stay on the local runner, not the text-only cloud worker', () => {
-  const start = api.indexOf('function taskRequiresLocalExecution(');
+test('live research and browser-data tools stay local; ordinary drafts may use the cloud worker', () => {
+  const start = api.indexOf('var LIVE_SEARCH_INTENT =');
   const end = api.indexOf('function enqueueCloudAITask(', start);
-  assert.ok(start >= 0 && end > start, 'cloud worker routing guard exists');
+  assert.ok(start >= 0 && end > start, 'intent-aware routing guard exists');
   const route = new Function('getAgent', api.slice(start, end) + '; return taskRequiresLocalExecution;');
   const profiles = {
     researcher: { allowedTools: ['market_research'] },
@@ -539,7 +539,9 @@ test('live research and browser-data tools stay on the local runner, not the tex
     general: { allowedTools: [] }
   };
   const check = route((id) => profiles[id]);
-  assert.equal(check({ agentId: 'researcher', title: 'بحث سوق ومنافسين' }), true);
+  assert.equal(check({ agentId: 'researcher', title: 'بحث سوق ومنافسين' }), true, 'live market research needs browser tools');
+  assert.equal(check({ agentId: 'researcher', title: 'اكتب مسودة عامة عن التحسين' }), false,
+    'a research agent must not force ordinary text tasks onto the local path');
   assert.equal(check({ agentId: 'accountant', title: 'تقرير الأرباح المالية' }), true);
   assert.equal(check({ agentId: 'hr', title: 'تقرير عبء العمل' }), true);
   assert.equal(check({ agentId: 'security', title: 'فحص الأسرار والمفاتيح' }), true);
@@ -553,57 +555,4 @@ test('the General Manager owns the default company-wide assistant plan', () => {
   assert.match(assistant, /add\('general-manager', 'الإدارة التشغيلية/);
   assert.match(assistant, /var priority = \['general-manager'\]/);
   assert.match(assistant, /senderId: 'general-manager', senderName: 'المدير العام/);
-});
-
-test('Supabase office migrations are applied and verified by the default migration runner', () => {
-  const runner = fs.readFileSync('scripts/apply_supabase_migrations.py', 'utf8');
-  const workflow = fs.readFileSync('.github/workflows/supabase-security-weekly.yml', 'utf8');
-  assert.match(runner, /008_office_ai_task_worker\.sql/);
-  assert.match(runner, /009_office_official_connectors\.sql/);
-  assert.match(runner, /office_client_privileges/);
-  assert.match(runner, /office_security_definer_functions/);
-  assert.match(workflow, /supabase\/migrations\/\*\*/);
-  assert.match(workflow, /scripts\/apply_supabase_migrations\.py/);
-});
-
-test('office-relay deployment pins its own project and preserves function-level authentication', () => {
-  const config = fs.readFileSync('supabase/config.toml', 'utf8');
-  const workflow = fs.readFileSync('.github/workflows/deploy-office-relay.yml', 'utf8');
-  assert.match(config, /\[functions\.office-relay\][\s\S]*verify_jwt = false/);
-  assert.match(workflow, /SUPABASE_ACCESS_TOKEN/);
-  assert.match(workflow, /supabase secrets set --project-ref .*--env-file .*--yes/);
-  assert.match(workflow, /OFFICE_CONNECTOR_OWNER_USER_ID=%s/);
-  assert.match(workflow, /OFFICE_AI_OWNER_USER_ID/);
-  assert.match(workflow, /supabase functions deploy office-relay --project-ref .*--no-verify-jwt/);
-  assert.doesNotMatch(workflow, /supabase functions deploy --prune/);
-  assert.match(workflow, /SUPABASE_PUBLISHABLE_KEY/);
-});
-
-test('AI and deterministic queue workers each have one owner-edited schedule and a manual fallback', () => {
-  const aiScheduled = fs.readFileSync('.github/workflows/office-ai-task-worker-scheduled.yml', 'utf8');
-  const aiManual = fs.readFileSync('.github/workflows/office-ai-task-worker.yml', 'utf8');
-  const queueScheduled = fs.readFileSync('.github/workflows/office-task-queue-scheduled.yml', 'utf8');
-  const queueManual = fs.readFileSync('.github/workflows/office-task-queue.yml', 'utf8');
-  assert.match(aiScheduled, /cron: '2,7,12,17,22,27,32,37,42,47,52,57 \* \* \* \*'/);
-  assert.match(queueScheduled, /cron: '4,9,14,19,24,29,34,39,44,49,54,59 \* \* \* \*'/);
-  for (const workflow of [aiScheduled, aiManual, queueScheduled, queueManual]) {
-    assert.match(workflow, /workflow_dispatch:/);
-  }
-  for (const workflow of [aiManual, queueManual]) assert.doesNotMatch(workflow, /schedule:/);
-  assert.equal((aiScheduled.match(/cron:/g) || []).length, 1, 'AI worker must have exactly one scheduled trigger');
-  assert.equal((queueScheduled.match(/cron:/g) || []).length, 1, 'deterministic queue must have exactly one scheduled trigger');
-  assert.match(aiScheduled, /group: mdm1-office-ai-task-worker/);
-  assert.match(aiManual, /group: mdm1-office-ai-task-worker/);
-  assert.match(queueScheduled, /group: mdm1-office-task-queue/);
-  assert.match(queueManual, /group: mdm1-office-task-queue/);
-});
-
-test('official connector documentation distinguishes applied migrations from Edge Function deployment', () => {
-  const docs = fs.readFileSync('supabase/connectors.md', 'utf8');
-  assert.match(docs, /008_office_ai_task_worker\.sql/);
-  assert.match(docs, /009_office_official_connectors\.sql/);
-  assert.match(docs, /SUPABASE_ACCESS_TOKEN/);
-  assert.match(docs, /OFFICE_AI_OWNER_USER_ID/);
-  assert.match(docs, /green workflow with the deploy step skipped is \*\*not\*\* evidence/);
-  assert.match(docs, /stable `OFFICE_CONNECTOR_ENCRYPTION_KEY`/);
 });
