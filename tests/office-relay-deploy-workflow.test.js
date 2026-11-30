@@ -23,6 +23,16 @@ test('database migrations are applied and verified before the Relay is deployed'
   assert.ok(deployCommand > migrationStep, 'Relay deployment must follow database migration verification');
 });
 
+test('missing Supabase access token fails the deployment instead of producing a green skipped job', () => {
+  const checkStart = workflow.indexOf('name: Check deployment access');
+  const checkEnd = workflow.indexOf('name: Install PostgreSQL client', checkStart);
+  const check = workflow.slice(checkStart, checkEnd);
+  assert.ok(check.includes('SUPABASE_ACCESS_TOKEN is missing'));
+  assert.match(check, /::error::/);
+  assert.match(check, /exit 1/);
+  assert.doesNotMatch(check, /ready=false|::warning::.*deployment was skipped/);
+});
+
 test('connector secrets are synchronized without printing secret values', () => {
   for (const name of [
     'OFFICE_AI_OWNER_USER_ID',
