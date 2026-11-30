@@ -184,11 +184,20 @@
     if(mode)mode.click();
     else if(typeof window.switchChatMode==='function')window.switchChatMode('assistant');
     var input=document.getElementById('assistantChatInput');
-    if(input){
-      input.value='يا مدير عام، راجع ما هو متاح لك فعلاً من معلومات وطلبات ومهام الشركة، ثم جهّز خطة تشغيل لليوم بأهم ثلاث أولويات قابلة للتنفيذ، ووزّع المهام على الموظفين المناسبين. اذكر ما ينقصك من بيانات، وافصل ما يحتاج موافقتي. لا تنشر أو تراسل أو تنفق أو تنفّذ أي إجراء خارجي. اعرض الخطة أولاً للمراجعة.';
-      input.dispatchEvent(new Event('input',{bubbles:true}));
-      input.focus();
+    if(!input)return;
+    input.value='يا مدير عام، راجع ما هو متاح لك فعلاً من معلومات وطلبات ومهام الشركة، ثم جهّز خطة تشغيل لليوم بأهم ثلاث أولويات قابلة للتنفيذ، ووزّع المهام على الموظفين المناسبين. اذكر ما ينقصك من بيانات، وافصل ما يحتاج موافقتي. لا تنشر أو تراسل أو تنفق أو تنفّذ أي إجراء خارجي. اعرض الخطة أولاً للمراجعة.';
+    input.dispatchEvent(new Event('input',{bubbles:true}));
+    input.focus();
+    /* Do not overwrite an earlier GM plan awaiting the CEO's decision. */
+    var activeSession = typeof assistantSession !== 'undefined' ? assistantSession : null;
+    if(activeSession && (activeSession.status==='awaiting_confirmation' || activeSession.status==='awaiting_execution')){
+      return;
     }
+    /* The button explicitly asks the GM for a plan. Send that request now;
+       creating tasks still requires the separate CEO confirmation in chat. */
+    var form=document.getElementById('assistantChatForm');
+    if(form && typeof form.requestSubmit==='function')form.requestSubmit();
+    else if(typeof assistantSend==='function')assistantSend(input.value);
   }
   var startWorkButton=document.getElementById('office3dStartWork');if(startWorkButton)startWorkButton.addEventListener('click',startManagerPlan);
   if(typeof ResizeObserver==='function')new ResizeObserver(function(){if(ready)draw(performance.now());}).observe(canvas);else window.addEventListener('resize',function(){if(ready)draw(performance.now());});

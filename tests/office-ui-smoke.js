@@ -82,7 +82,10 @@ function mockedIndex(html, data, autofillValue) {
       ';i.dispatchEvent(new Event("input",{bubbles:true}));}else if(n>100)clearInterval(t);},10);'
     : '';
   const stub = '<script>(function(){var D=' + JSON.stringify(data).replace(/</g, '\\u003c') + ';' +
-    'window.fetch=function(u){var s=String(u);var body=s.indexOf("/api/bootstrap")>=0?D:{};' +
+    'window.__apiCalls=[];' +
+    'window.fetch=function(u,o){var s=String(u),opts=o||{},body=s.indexOf("/api/bootstrap")>=0?D:{};' +
+    'var sent=null;try{sent=opts.body?JSON.parse(opts.body):null}catch(e){};' +
+    'window.__apiCalls.push({url:s,method:opts.method||"GET",body:sent});' +
     'return Promise.resolve({ok:true,status:200,json:function(){return Promise.resolve(body)},text:function(){return Promise.resolve("")}})};' +
     'window.MDM1OfficeReady=Promise.resolve();window.MDM1Office={ready:Promise.resolve(),showToast:function(){},openConnectionPanel:function(){}};' +
     'window.__csp=[];document.addEventListener("securitypolicyviolation",function(e){window.__csp.push(e.violatedDirective+" "+e.blockedURI)});' + autofill + '})();</script>';
@@ -383,16 +386,23 @@ function mockedIndex(html, data, autofillValue) {
     fail('idle-work prompt should be visible without auto-creating tasks (' + JSON.stringify(beforeStart) + ')');
   } else ok('idle-work prompt offers one explicit start action and creates no work by itself');
   await idlePage.click('#office3dStartWork');
-  const preparedPlan = await idlePage.evaluate(() => ({
-    tab: document.querySelector('.nav-item.active')?.dataset.tab,
-    mode: document.querySelector('.mode-btn.active')?.dataset.chatmode,
-    prompt: document.getElementById('assistantChatInput')?.value || '',
-    submitted: document.querySelectorAll('#assistantChatMessages .msg.user').length
-  }));
+  await idlePage.waitForFunction(() => window.__apiCalls.some(c => c.url.indexOf('/api/assistant/start') >= 0), { timeout: 5000 }).catch(() => {});
+  const preparedPlan = await idlePage.evaluate(() => {
+    const call = window.__apiCalls.find(c => c.url.indexOf('/api/assistant/start') >= 0);
+    return {
+      tab: document.querySelector('.nav-item.active')?.dataset.tab,
+      mode: document.querySelector('.mode-btn.active')?.dataset.chatmode,
+      request: call && call.body && call.body.message || '',
+      starts: window.__apiCalls.filter(c => c.url.indexOf('/api/assistant/start') >= 0).length,
+      executions: window.__apiCalls.filter(c => c.url.indexOf('/api/assistant/execute') >= 0 || c.url.indexOf('/api/assistant/confirm') >= 0).length,
+      storedTasks: typeof D !== 'undefined' ? D.state.tasks.length : -1
+    };
+  });
   if (preparedPlan.tab !== 'chat' || preparedPlan.mode !== 'assistant' ||
-      !/يا مدير عام/.test(preparedPlan.prompt) || preparedPlan.submitted !== 0) {
-    fail('start action did not prepare an unsent General Manager plan (' + JSON.stringify(preparedPlan) + ')');
-  } else ok('start action opens the GM assistant with a safe, unsent work-plan request');
+      !/يا مدير عام/.test(preparedPlan.request) || preparedPlan.starts !== 1 ||
+      preparedPlan.executions !== 0 || preparedPlan.storedTasks !== 0) {
+    fail('start action did not submit exactly one safe GM planning request (' + JSON.stringify(preparedPlan) + ')');
+  } else ok('start button submits the GM planning request; no tasks or execution actions are created');
   if (idleErrors.length) fail('idle-work prompt JS errors: ' + idleErrors.slice(0, 3).join(' | '));
   await idlePage.close();
 
