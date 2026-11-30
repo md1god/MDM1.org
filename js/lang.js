@@ -44,6 +44,7 @@
   var KEY = "mdm1_lang";
   var OFFICE = location.pathname === '/office' || location.pathname.indexOf('/office/') === 0;
   var OFFICE_CHOICE = 'mdm1_office_lang_choice';
+  var OFFICE_DEFAULT = 'en';
   var ALIAS = { he: "iw", nb: "no", nn: "no", fil: "tl", jv: "jw", "zh-hk": "zh-TW", "zh-tw": "zh-TW", "zh-hant": "zh-TW" };
 
   function get() { try { return localStorage.getItem(KEY) || ""; } catch (e) { return ""; } }
@@ -68,7 +69,7 @@
     }
     return "";
   }
-  function load() {
+  function load(want) {
     if (window.__mdm1Translate) return; window.__mdm1Translate = true;
     window.googleTranslateElementInit = function () {
       new google.translate.TranslateElement({ pageLanguage: SOURCE, autoDisplay: false }, "mdm1-gt");
@@ -77,14 +78,14 @@
     /* The cookie alone is not always honoured (the widget loaded but stayed in Arabic). Drive the widget's own
        language <select> directly, exactly as if the user had picked the language in it. */
     function kick() {
-      var want = get(), tries = 0;
-      if (!want) return;
+      var target = want || get(), tries = 0;
+      if (!target || target === SOURCE) return;
       var t = setInterval(function () {
         var c = document.querySelector("select.goog-te-combo");
         if (++tries > 50) { clearInterval(t); return; }
         if (!c || !c.options || c.options.length < 2) return;
         clearInterval(t);
-        var code = ALIAS[want.toLowerCase()] || want;
+        var code = ALIAS[target.toLowerCase()] || target;
         var has = Array.prototype.some.call(c.options, function (o) { return o.value === code; });
         if (!has) { note("اللغة المختارة غير متاحة في أداة الترجمة."); return; }
         if (c.value !== code) { c.value = code; c.dispatchEvent(new Event("change", { bubbles: true })); }
@@ -129,6 +130,11 @@
 
   var sel = document.getElementById("lang-select");
   var cur = get();
+  var officeChoice = '';
+  if (OFFICE) {
+    try { officeChoice = localStorage.getItem(OFFICE_CHOICE) || ''; } catch (e) {}
+    cur = officeChoice ? (officeChoice === SOURCE ? '' : officeChoice) : OFFICE_DEFAULT;
+  }
 
   if (sel) {
     /* ---- page with its own translated copy: keep it, add every other language to the same select ---- */
@@ -214,14 +220,41 @@
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") toggle(false); });
   document.body.appendChild(btn); document.body.appendChild(panel);
 
-  if (!cur && (!OFFICE || localStorage.getItem(OFFICE_CHOICE))) {  // first visit: follow the device language once (never forced afterwards)
+  if (OFFICE) {
+    var tog = document.createElement("button"); tog.id = "mdm1-office-lang-toggle"; tog.type = "button";
+    tog.setAttribute("aria-label", cur ? "Switch to Arabic" : "Switch to English");
+    tog.textContent = cur ? "العربية" : "English";
+    tog.translate = false;
+    tog.style.cssText = "position:fixed;bottom:1.5rem;left:5.2rem;z-index:999;padding:0 .9rem;height:48px;border-radius:24px;border:1px solid rgba(201,168,76,.5);background:rgba(0,0,0,.75);color:#c9a84c;font:600 .9rem system-ui,sans-serif;cursor:pointer";
+    tog.onclick = function () {
+      var toSource = !!cur;
+      var v = toSource ? "" : OFFICE_DEFAULT;
+      try { localStorage.setItem(OFFICE_CHOICE, toSource ? SOURCE : OFFICE_DEFAULT); } catch (e) {}
+      set(v); cookie(v); location.reload();
+    };
+    document.body.appendChild(tog);
+  }
+
+  if (OFFICE && !officeChoice) {
+    // One reload lets the translation cookie take effect on a fresh office visit.
+    var flag = "mdm1_office_en_default_reloaded";
     try {
-      if (!localStorage.getItem(KEY + "_seen")) {
-        localStorage.setItem(KEY + "_seen", "1");
-        var dev = fromDevice();
-        if (dev && dev !== SOURCE) { set(dev); cookie(dev); location.reload(); return; }
+      if (!sessionStorage.getItem(flag)) {
+        sessionStorage.setItem(flag, "1");
+        cookie(OFFICE_DEFAULT); location.reload(); return;
       }
     } catch (e) {}
+    load(OFFICE_DEFAULT);
+  } else {
+    if (!cur && !OFFICE) {  // first visit on the public site: follow the device language once
+      try {
+        if (!localStorage.getItem(KEY + "_seen")) {
+          localStorage.setItem(KEY + "_seen", "1");
+          var dev = fromDevice();
+          if (dev && dev !== SOURCE) { set(dev); cookie(dev); location.reload(); return; }
+        }
+      } catch (e) {}
+    }
+    if (cur) { cookie(cur); load(); }
   }
-  if (cur && (!OFFICE || localStorage.getItem(OFFICE_CHOICE))) { cookie(cur); load(); }
 })();
