@@ -636,6 +636,43 @@
       });
     });
   }
+  /* ── model keys follow the Google account ────────────────────────────────
+     Keys are saved to the signed-in account (via the relay) whenever they change
+     and restored on any device that lacks them, so they are entered only once. */
+  var ACCOUNT_KEY_FIELDS = ['zenKey', 'groqKey', 'openrouterKey'];
+  var accountKeysPushTimer = null;
+  function googleReadyNow() {
+    var A = window.MDM1Auth;
+    return Boolean(A && typeof A.status === 'function' && A.status().googleReady);
+  }
+  function accountKeysPush() {
+    if (!googleReadyNow()) return Promise.resolve(false);
+    var keys = {};
+    ACCOUNT_KEY_FIELDS.forEach(function (f) { if (secret(f)) keys[f] = secret(f); });
+    if (!Object.keys(keys).length) return Promise.resolve(false);
+    return secureRelay('keys_put', { keys: keys }).then(function () { return true; }).catch(function (e) {
+      console.warn('Account key backup failed:', e.message); return false;
+    });
+  }
+  function accountKeysPushSoon() {
+    if (accountKeysPushTimer) clearTimeout(accountKeysPushTimer);
+    accountKeysPushTimer = setTimeout(accountKeysPush, 1500);
+  }
+  function accountKeysPull() {
+    if (!googleReadyNow()) return Promise.resolve(false);
+    return secureRelay('keys_get', {}).then(function (j) {
+      var added = [];
+      ACCOUNT_KEY_FIELDS.forEach(function (f) {
+        if (j.keys && j.keys[f] && !secret(f)) { runtimeVault.data[f] = String(j.keys[f]); added.push(f); }
+      });
+      if (!added.length) return false;
+      providerCache.zen = null; providerCache.groq = null; providerCache.openrouter = null;
+      if (runtimeVault.key && state.secretVault) persistSecrets();
+      dispatchVaultChange();
+      return true;
+    }).catch(function (e) { console.warn('Account key restore failed:', e.message); return false; });
+  }
+
   function backupLocalState(reason) {
     var backup = { at: nowIso(), reason: reason || 'sync', state: syncableState() };
     writeLS(LS_SYNC_BACKUP, backup);
@@ -1009,6 +1046,7 @@
     if (secret(field) === v) return false;
     runtimeVault.data[field] = v;
     vaultTouch();
+    if (ACCOUNT_KEY_FIELDS.indexOf(field) !== -1) accountKeysPushSoon();
     return true;
   }
   function unlockVault(passphrase, persistMerged) {

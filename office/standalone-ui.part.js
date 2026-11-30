@@ -1007,6 +1007,18 @@
     watchAuth();
     buildLockScreen();
     autoUnlockForGoogle();
+    /* Keys follow the Google account: restore missing ones, back up local ones. */
+    (function () {
+      var A = window.MDM1Auth, done = false;
+      function sync() {
+        if (done || !googleReadyNow()) return;
+        done = true;
+        accountKeysPull().then(function () { return accountKeysPush(); });
+      }
+      if (A && typeof A.onChange === 'function') A.onChange(sync);
+      if (A && A.ready && typeof A.ready.then === 'function') A.ready.then(sync);
+      sync();
+    })();
     /* Bind this before the vault gate: even while locked, the revenue button
        must open its status panel and explain what is needed, not look dead. */
     revenueInit();

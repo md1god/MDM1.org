@@ -249,6 +249,35 @@ async function handleStateGet(send: Send, user: AuthUser) {
   });
 }
 
+const KEY_FIELDS = ['zenKey', 'groqKey', 'openrouterKey'];
+
+async function handleKeysGet(send: Send, user: AuthUser) {
+  const rows = await dbRows(`/office_user_keys?user_id=eq.${encodeURIComponent(user.id)}&select=keys&limit=1`);
+  const stored = (rows[0] && rows[0].keys) || {};
+  const keys: Record<string, string> = {};
+  for (const f of KEY_FIELDS) if (typeof stored[f] === 'string' && stored[f]) keys[f] = stored[f];
+  return send({ ok: true, keys });
+}
+
+async function handleKeysPut(send: Send, body: any, user: AuthUser) {
+  const incoming = (body && typeof body.keys === 'object' && body.keys) || {};
+  const keys: Record<string, string> = {};
+  for (const f of KEY_FIELDS) {
+    const v = incoming[f];
+    if (typeof v === 'string' && v.trim() && v.length <= 500) keys[f] = v.trim();
+  }
+  // Merge with what is stored so a device that only knows one key never erases the others.
+  const rows = await dbRows(`/office_user_keys?user_id=eq.${encodeURIComponent(user.id)}&select=keys&limit=1`);
+  const merged = Object.assign({}, (rows[0] && rows[0].keys) || {}, keys);
+  const res = await db('/office_user_keys?on_conflict=user_id', {
+    method: 'POST',
+    prefer: 'resolution=merge-duplicates,return=minimal',
+    body: { user_id: user.id, keys: merged, updated_at: new Date().toISOString() }
+  });
+  if (!res.ok) return send({ ok: false, error: 'keys write failed' }, 502);
+  return send({ ok: true, fields: Object.keys(merged) });
+}
+
 async function handleStatePut(send: Send, body: any, user: AuthUser) {
   const blob = String(body.blob ?? '');
   const expected = Number(body.expected);
@@ -964,6 +993,8 @@ Deno.serve(async (req) => {
     switch (action) {
       case 'state_get': return await handleStateGet(send, user);
       case 'state_put': return await handleStatePut(send, body, user);
+      case 'keys_get': return await handleKeysGet(send, user);
+      case 'keys_put': return await handleKeysPut(send, body, user);
       case 'portal_create': return await handlePortalCreate(send, body, user);
       case 'quota_reserve': return await handleQuotaReserve(send, body, user);
       case 'quota_release': return await handleQuotaRelease(send, body, user);
