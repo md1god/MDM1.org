@@ -215,15 +215,34 @@ test('cloud_pending tasks are reconciled with the durable queue or safely releas
   assert.equal(released.cloudQueueError, 'cloud_enqueue_incomplete');
 });
 
-test('routing follows task intent, not merely the assigned research agent', () => {
+test('real company tasks route to local execution when they require browser-owned data', () => {
   const O = loadOffice();
-  assert.equal(O.tasks.route({ agentId: 'web-research-team', title: 'اكتب مسودة عامة للتحسين' }), 'cloud');
-  assert.equal(O.tasks.route({ agentId: 'web-research-team', title: 'دراسة السوق والمنافسين' }), 'local');
-  assert.equal(O.tasks.route({ agentId: 'accountant', title: 'تقرير مالي من دفتر القيود' }), 'local');
-  assert.equal(O.tasks.route({ agentId: 'security-officer', title: 'فحص الأسرار والمفاتيح' }), 'local');
-  assert.equal(O.tasks.route({ agentId: 'auditors-experts-devs', title: 'تدقيق الكود' }), 'local');
-  assert.equal(O.tasks.route({ agentId: 'auditors-experts-devs', title: 'فرز عيوب الإصدار' }), 'local');
-  assert.equal(O.tasks.route({ agentId: 'general-manager', title: 'لخص ملاحظة داخلية' }), 'cloud');
+  const cases = [
+    ['web-research-team', 'اكتب مسودة عامة للتحسين', 'cloud'],
+    ['web-research-team', 'دراسة السوق والمنافسين', 'local'],
+    ['web-research-team', 'تقييم فرصة منتج جديد', 'local'],
+    ['accountant', 'تقرير مالي من دفتر القيود', 'local'],
+    ['accountant', 'تدقيق فواتير الموردين', 'local'],
+    ['hr-manager', 'تقرير عبء العمل وملفات الموظفين', 'local'],
+    ['ai-trainer', 'خطة تدريب وتحديث مهارات الموظف', 'local'],
+    ['security-officer', 'فحص الأسرار والمفاتيح', 'local'],
+    ['security-officer', 'مراجعة صلاحيات الموظفين', 'local'],
+    ['security-officer', 'مراجعة أمان Webhook', 'local'],
+    ['auditors-experts-devs', 'مراجعة معمارية النظام', 'local'],
+    ['auditors-experts-devs', 'فرز عيوب الإصدار', 'local'],
+    ['marketing-lead', 'خطة الحملة التسويقية والميزانية', 'local'],
+    ['marketing-lead', 'تقويم وجدول النشر', 'local'],
+    ['marketing-lead', 'اكتب ثلاثة عناوين إعلانية عامة', 'cloud'],
+    ['sales-customer-success', 'رسالة متابعة تسويقية للعميل سارة', 'local'],
+    ['general-manager', 'تقرير متابعة المهام وحالة الموظفين', 'local'],
+    ['general-manager', 'تلخيص المحادثات الداخلية', 'local'],
+    ['general-manager', 'لخص ملاحظة عامة بلا بيانات', 'cloud'],
+    ['legal-advisor', 'مراجعة عقد الشركة وبنوده', 'local'],
+    ['legal-advisor', 'اكتب مسودة إخلاء مسؤولية عامة', 'cloud']
+  ];
+  for (const [agentId, title, expected] of cases) {
+    assert.equal(O.tasks.route({ agentId, title }), expected, agentId + ': ' + title);
+  }
   assert.equal(O.tasks.route({ id: 'test-override', title: 'نص عادي', requiresLocalExecution: true }), 'local');
 });
 
