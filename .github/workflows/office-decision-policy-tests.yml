@@ -20,6 +20,8 @@ on:
       - '.github/workflows/office-decision-policy-tests.yml'
       - '.github/workflows/office-ai-task-worker.yml'
       - '.github/workflows/office-ai-task-worker-scheduled.yml'
+      - '.github/workflows/office-task-queue-scheduled.yml'
+      - '.github/workflows/office-scheduler-self-heal.yml'
       - 'tests/test_office_ai_worker.py'
       - 'scripts/office_ai_worker.py'
   pull_request:
@@ -42,6 +44,8 @@ on:
       - '.github/workflows/office-decision-policy-tests.yml'
       - '.github/workflows/office-ai-task-worker.yml'
       - '.github/workflows/office-ai-task-worker-scheduled.yml'
+      - '.github/workflows/office-task-queue-scheduled.yml'
+      - '.github/workflows/office-scheduler-self-heal.yml'
       - 'tests/test_office_ai_worker.py'
       - 'scripts/office_ai_worker.py'
 jobs:
