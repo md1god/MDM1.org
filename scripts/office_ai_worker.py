@@ -31,6 +31,7 @@ GROQ_BASE = os.environ.get("GROQ_BASE_URL", "https://api.groq.com/openai/v1").rs
 OPENROUTER_BASE = os.environ.get("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1").rstrip("/")
 MAX_RESPONSE_CHARS = 12000
 MAX_SOURCE_URLS = 20
+MAX_EXPLICIT_URLS = 3
 MAX_SOURCE_BYTES = 160_000
 MAX_SOURCE_CHARS = 1_800
 MAX_SITEMAP_INDEXES = 6
@@ -99,7 +100,7 @@ def _extract_task_urls(task: dict[str, Any]) -> list[str]:
             continue
         if url not in found:
             found.append(url)
-        if len(found) >= MAX_SOURCE_URLS:
+        if len(found) >= MAX_EXPLICIT_URLS:
             break
     return found
 
