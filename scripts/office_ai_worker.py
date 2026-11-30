@@ -326,11 +326,16 @@ def _is_full_site_scan(task: dict[str, Any]) -> bool:
 def fetch_task_sources(task: dict[str, Any]) -> list[dict[str, str]]:
     """Fetch explicit public URLs; expand explicit full-site requests via a bounded same-host sitemap crawl."""
     urls = _extract_task_urls(task)
-    if _is_full_site_scan(task):
+    full_scan = _is_full_site_scan(task)
+    if full_scan:
+        combined = str(task.get("title") or "") + " " + str(task.get("description") or "")
+        if re.search(r"\\bmdm1\\.org\\b", combined, re.I) and not any("mdm1.org" in u for u in urls):
+            urls.insert(0, "https://mdm1.org/")
         for seed in list(urls):
             try:
                 if (urllib.parse.urlsplit(seed).hostname or "").lower() == "mdm1.org":
-                    urls.extend(_sitemap_page_urls(seed, limit=MAX_SOURCE_URLS))
+                    urls.extend(_sitemap_page_urls(seed, limit=MAX_SOURCE_URLS - 2))
+                    break
             except Exception:
                 pass
     unique_urls: list[str] = []
@@ -349,11 +354,12 @@ def fetch_task_sources(task: dict[str, Any]) -> list[dict[str, str]]:
                 "title": "تعذّر جلب المصدر",
                 "text": "لم يُستخدم هذا الرابط: " + _redact(exc, 180),
             })
-    if _is_full_site_scan(task) and not any("mdm1.org" in s.get("url", "") for s in sources):
+    if full_scan:
+        page_count = max(0, len([s for s in sources if (urllib.parse.urlsplit(s.get("url", "")).hostname or "").lower() == "mdm1.org"]))
         sources.append({
             "url": "https://mdm1.org/sitemap.xml",
-            "title": "تعذر الوصول إلى فهرس الموقع",
-            "text": "لم تتوفر صفحات مفهرسة من خريطة الموقع؛ لا يجوز وصف الفحص بأنه شامل.",
+            "title": "حدود تغطية فحص الموقع",
+            "text": "استُخدمت عينة محدودة من صفحات الموقع (" + str(max(0, page_count - 1)) + " صفحة من خريطة الموقع كحد أقصى في هذه الجولة). هذا ليس فحصاً شاملاً لكل صفحات الموقع؛ اذكر هذا القيد صراحةً ولا تدّعِ تغطية الصفحات التي لم تُجلب.",
         })
     return sources
 
