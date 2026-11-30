@@ -99,6 +99,22 @@ test('new department leads and specialists have explicit approval boundaries', (
 });
 
 
+test('scheduled morning brief is owned by the GM and grounded in department evidence', () => {
+  const domain = fs.readFileSync('office/standalone-domain.part.js', 'utf8');
+  const start = domain.indexOf('function runDailyBrief()');
+  const end = domain.indexOf('function runWeeklyResearch()', start);
+  assert.ok(start >= 0 && end > start, 'daily GM brief exists');
+  const fn = domain.slice(start, end);
+  assert.match(fn, /getAgent\\('general-manager'\\)/);
+  assert.match(fn, /allAgents\\(\\)/);
+  assert.match(fn, /state\\.tasks/);
+  assert.match(fn, /state\\.approvals/);
+  assert.match(fn, /state\\.financialLedger/);
+  assert.match(fn, /لا تخترع أرقامًا أو أسبابًا أو إنجازات/);
+  const core = fs.readFileSync('office/standalone-core.part.js', 'utf8');
+  assert.match(core, /daily-morning-brief[^\\n]+agentId: 'general-manager'/);
+});
+
 test('one CEO confirmation starts internal execution; external approvals remain separate', () => {
   const start = appSource.indexOf('async function assistantConfirm()');
   const end = appSource.indexOf('async function assistantCancel()', start);
