@@ -644,7 +644,7 @@
          will import that result into the local task. Keep terminal cloud tasks
          too so the manager's reviewable result survives a conflict. */
       var localCloudTasks = (state.tasks || []).filter(function (t) {
-        return t && (t.cloudQueueId || t.executionMode === 'cloud') &&
+        return t && (t.cloudQueueId || ['cloud', 'cloud_pending'].indexOf(t.executionMode) !== -1) &&
           ['queued', 'working', 'needs_review', 'failed'].indexOf(t.status) !== -1;
       });
       state = mergeState(plain);
