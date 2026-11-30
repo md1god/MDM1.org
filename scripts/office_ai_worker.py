@@ -10,6 +10,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import os
+import time
 import re
 import sys
 import urllib.error
@@ -273,6 +274,20 @@ def _is_transient_failure(error: Any) -> bool:
     ))
 
 
+def _claim_with_retry(owner_id: str, delays: tuple[int, ...] = (5, 15)) -> dict[str, Any]:
+    """Claim is read-mostly and the relay leases tasks, so a timed-out claim can be retried a bounded number of
+    times; non-transient errors (bad secret, rejected request) are raised immediately."""
+    for delay in delays:
+        try:
+            return _relay("queue_ai_claim", {"ownerId": owner_id, "limit": 1})
+        except Exception as exc:  # noqa: BLE001 - classified below
+            if not _is_transient_failure(exc):
+                raise
+            print(f"::warning::Queue claim failed transiently ({_redact(exc, 120)}); retrying in {delay}s.")
+            time.sleep(delay)
+    return _relay("queue_ai_claim", {"ownerId": owner_id, "limit": 1})
+
+
 def run_worker() -> int:
     owner_id = os.environ.get("OFFICE_AI_OWNER_USER_ID", "").strip()
     secret = os.environ.get("OFFICE_AI_WORKER_SECRET", "").strip()
@@ -284,7 +299,7 @@ def run_worker() -> int:
         print("::notice::No provider key is configured; no tasks were claimed.")
         return 0
 
-    claim = _relay("queue_ai_claim", {"ownerId": owner_id, "limit": 1})
+    claim = _claim_with_retry(owner_id)
     tasks = claim.get("tasks") or []
     if not tasks:
         print("::notice::Office AI queue is empty.")
