@@ -468,6 +468,15 @@
    "date": "2026-11-29",
    "source": "Show HN: I made a tiny live replica of SFO",
    "source_url": "https://news.ycombinator.com/item?id=50681616"
+  },
+  {
+   "slug": "image-text-extractor",
+   "title": "استخراج النص من الصور داخل المتصفح",
+   "h1": "ITE",
+   "description": "أداة محلية لاستخراج النص من الصور داخل المتصفح دون رفعها، مع اختيار لغة القراءة وعرض درجة الثقة وتحرير النتيجة ونسخها أو تنزيلها كملف نصي.",
+   "date": "2026-11-30",
+   "source": null,
+   "source_url": null
   }
  ],
  "seen": [
