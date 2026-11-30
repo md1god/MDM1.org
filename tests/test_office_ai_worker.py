@@ -144,6 +144,31 @@ class OfficeAiWorkerTests(unittest.TestCase):
         self.assertEqual(len(finished), 1)
         self.assertEqual(finished[0]["status"], "pending")
 
+
+    def test_claim_retries_transient_timeouts_but_not_auth_errors(self):
+        from unittest import mock
+
+        calls = {"n": 0}
+
+        def flaky(action, payload):
+            calls["n"] += 1
+            if calls["n"] < 3:
+                raise RuntimeError("TimeoutError: The read operation timed out")
+            return {"ok": True, "tasks": []}
+
+        with mock.patch.object(worker, "_relay", side_effect=flaky), \
+                mock.patch.object(worker.time, "sleep") as sleep:
+            self.assertEqual(worker._claim_with_retry("owner"), {"ok": True, "tasks": []})
+        self.assertEqual(calls["n"], 3)
+        self.assertEqual([call.args[0] for call in sleep.call_args_list], [5, 15])
+
+        with mock.patch.object(worker, "_relay", side_effect=RuntimeError("invalid worker secret")) as relay, \
+                mock.patch.object(worker.time, "sleep") as sleep:
+            with self.assertRaises(RuntimeError):
+                worker._claim_with_retry("owner")
+        self.assertEqual(relay.call_count, 1)
+        sleep.assert_not_called()
+
     def test_extracts_text_from_openai_compatible_content(self):
         self.assertEqual(worker._extract_text({"choices": [{"message": {"content": "تم"}}]}), "تم")
         self.assertEqual(worker._extract_text({"choices": [{"message": {"content": [
