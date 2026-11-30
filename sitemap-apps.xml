@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://mdm1.org/apps/</loc><lastmod>2026-11-29</lastmod></url>
+  <url><loc>https://mdm1.org/apps/</loc><lastmod>2026-11-30</lastmod></url>
   <url><loc>https://mdm1.org/apps/arabic-ai-text-lens.html</loc><lastmod>2026-10-11</lastmod></url>
   <url><loc>https://mdm1.org/apps/local-shop-cart.html</loc><lastmod>2026-10-11</lastmod></url>
   <url><loc>https://mdm1.org/apps/offline-shop-pos.html</loc><lastmod>2026-10-11</lastmod></url>
@@ -316,4 +316,5 @@
   <url><loc>https://mdm1.org/apps/source-first-citation-lab.html</loc><lastmod>2026-11-29</lastmod></url>
   <url><loc>https://mdm1.org/apps/multi-vendor-planner.html</loc><lastmod>2026-11-29</lastmod></url>
   <url><loc>https://mdm1.org/apps/setvault-workout-logger.html</loc><lastmod>2026-11-29</lastmod></url>
+  <url><loc>https://mdm1.org/apps/outreach-message-generator.html</loc><lastmod>2026-11-30</lastmod></url>
 </urlset>
