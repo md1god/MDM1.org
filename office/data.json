@@ -169,6 +169,7 @@
         "audit_permissions",
         "review_webhook_security",
         "flag_risk",
+        "secret_scan",
         "priority_execution"
       ],
       "externalAccess": [],
