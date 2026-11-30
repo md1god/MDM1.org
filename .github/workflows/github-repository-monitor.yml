@@ -143,24 +143,34 @@ jobs:
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
               f.write(body + "\n")
 
+          alert_persisted = not problems
           try:
               issues = api_call(f"/repos/{repo}/issues?state=open&per_page=100")
               current = next((i for i in issues if i.get("title") == title and "pull_request" not in i), None)
               if problems:
                   if current:
                       api_call(f"/repos/{repo}/issues/{current['number']}", "PATCH", {"body": body})
+                      alert_persisted = True
                       print(f"Updated monitor issue #{current['number']}")
                   else:
                       created = api_call(f"/repos/{repo}/issues", "POST", {"title": title, "body": body})
+                      alert_persisted = bool(created.get("number"))
                       print(f"Created monitor issue #{created.get('number')}")
               elif current:
                   api_call(f"/repos/{repo}/issues/{current['number']}", "PATCH", {"body": body + "\n\n✅ عاد الفحص سليمًا؛ أُغلق التنبيه تلقائيًا.", "state": "closed", "state_reason": "completed"})
+                  alert_persisted = True
                   print(f"Closed recovered issue #{current['number']}")
           except Exception as e:
               print("تعذر تحديث تنبيه GitHub Issues: " + str(e))
               problems.append("تعذر تحديث تنبيه GitHub Issues: " + str(e))
+              alert_persisted = False
 
           print(body)
-          if problems:
+          if problems and not alert_persisted:
+              print("::error::Monitor could not persist its health alert.")
               sys.exit(1)
+          if problems:
+              print("::warning::Repository issues were recorded in the monitor issue; monitoring run itself completed successfully.")
+          else:
+              print("Repository health checks completed successfully.")
           PY
