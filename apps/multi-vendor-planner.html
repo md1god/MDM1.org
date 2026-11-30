@@ -201,7 +201,15 @@
     tbody.innerHTML = '';
     products.forEach(p => {
       const tr = document.createElement('tr');
-      tr.innerHTML = `<td>${p.name}</td><td>${p.price}</td><td>${sellers[p.sellerIdx].name}</td>`;
+      const nameCell = document.createElement('td');
+      nameCell.textContent = p.name;
+      const priceCell = document.createElement('td');
+      priceCell.textContent = p.price;
+      const sellerCell = document.createElement('td');
+      sellerCell.textContent = sellers[p.sellerIdx].name;
+      tr.appendChild(nameCell);
+      tr.appendChild(priceCell);
+      tr.appendChild(sellerCell);
       tbody.appendChild(tr);
     });
   }

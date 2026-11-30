@@ -84,7 +84,12 @@
       var id = String(document.getElementById('baExtId').value || '').trim();
       var status = document.getElementById('baPairStatus');
       if (!/^[a-p]{32}$/.test(id)) { status.textContent = 'أدخل معرّف إضافة صالحاً (32 حرفاً).'; return; }
-      var code = Array.from(crypto.getRandomValues(new Uint8Array(6))).map(function (n) { return String(n % 10); }).join('');
+      var code = '';
+      var byte = new Uint8Array(1);
+      while (code.length < 6) {
+        crypto.getRandomValues(byte);
+        if (byte[0] < 250) code += String(Math.floor(byte[0] / 25));
+      }
       if (!window.chrome || !chrome.runtime || !chrome.runtime.sendMessage) { status.textContent = 'الاقتران يتطلب إضافة MV3 مثبّتة على Chrome/Edge لسطح المكتب.'; return; }
       chrome.runtime.sendMessage(id, { type: 'pair', code: code, exp: Date.now() + 60000 }, function (res) {
         status.textContent = res && res.ok ? '✅ تم الاقتران.' : '❌ فشل الاقتران: ' + ((res && res.code) || 'unknown');
