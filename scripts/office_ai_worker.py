@@ -329,7 +329,7 @@ def fetch_task_sources(task: dict[str, Any]) -> list[dict[str, str]]:
     full_scan = _is_full_site_scan(task)
     if full_scan:
         combined = str(task.get("title") or "") + " " + str(task.get("description") or "")
-        if re.search(r"\\bmdm1\\.org\\b", combined, re.I) and not any("mdm1.org" in u for u in urls):
+        if re.search(r"\bmdm1\.org\b", combined, re.I) and not any("mdm1.org" in u for u in urls):
             urls.insert(0, "https://mdm1.org/")
         for seed in list(urls):
             try:
