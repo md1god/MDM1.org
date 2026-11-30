@@ -236,7 +236,18 @@ function generateOtp(): string {
 
 /* ── 1/2. per-user encrypted state ───────────────────────────────────────── */
 
-async function handleStateGet(send: Send, user: AuthUser) {
+async function handleStateGet(send: Send, body: any, user: AuthUser) {
+  // Egress guard: the encrypted state blob is several MB. Read only version
+  // metadata first and return the blob only when the caller is behind.
+  const since = Number(body && body.since);
+  const meta = await dbRows(
+    `/office_user_state?user_id=eq.${encodeURIComponent(user.id)}&select=version,updated_at&limit=1`
+  );
+  const m = meta[0] || null;
+  const version = m ? Number(m.version || 0) : 0;
+  if (!m || (Number.isFinite(since) && version <= since)) {
+    return send({ ok: true, blob: '', version, updated_at: m ? (m.updated_at || null) : null, unchanged: Boolean(m) });
+  }
   const rows = await dbRows(
     `/office_user_state?user_id=eq.${encodeURIComponent(user.id)}&select=blob,version,updated_at&limit=1`
   );
@@ -295,7 +306,8 @@ async function handleStatePut(send: Send, body: any, user: AuthUser) {
     ok: true,
     version: Number(row.version),
     conflict: Boolean(row.conflict),
-    blob: String(row.blob || '')
+    // Only echo the (multi-MB) blob back when the client actually needs it.
+    blob: row.conflict ? String(row.blob || '') : ''
   });
 }
 
@@ -991,7 +1003,7 @@ Deno.serve(async (req) => {
     const user = auth.user;
 
     switch (action) {
-      case 'state_get': return await handleStateGet(send, user);
+      case 'state_get': return await handleStateGet(send, body, user);
       case 'state_put': return await handleStatePut(send, body, user);
       case 'keys_get': return await handleKeysGet(send, user);
       case 'keys_put': return await handleKeysPut(send, body, user);
