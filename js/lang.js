@@ -70,7 +70,24 @@
     if (window.__mdm1Translate) return; window.__mdm1Translate = true;
     window.googleTranslateElementInit = function () {
       new google.translate.TranslateElement({ pageLanguage: SOURCE, autoDisplay: false }, "mdm1-gt");
+      kick();
     };
+    /* The cookie alone is not always honoured (the widget loaded but stayed in Arabic). Drive the widget's own
+       language <select> directly, exactly as if the user had picked the language in it. */
+    function kick() {
+      var want = get(), tries = 0;
+      if (!want) return;
+      var t = setInterval(function () {
+        var c = document.querySelector("select.goog-te-combo");
+        if (++tries > 50) { clearInterval(t); return; }
+        if (!c || !c.options || c.options.length < 2) return;
+        clearInterval(t);
+        var code = ALIAS[want.toLowerCase()] || want;
+        var has = Array.prototype.some.call(c.options, function (o) { return o.value === code; });
+        if (!has) { note("اللغة المختارة غير متاحة في أداة الترجمة."); return; }
+        if (c.value !== code) { c.value = code; c.dispatchEvent(new Event("change", { bubbles: true })); }
+      }, 300);
+    }
     var s = document.createElement("script");
     s.src = "https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit";
     s.onerror = function () { note("تعذّر تحميل أداة ترجمة Google (الشبكة أو الإضافة تمنعها)."); };
