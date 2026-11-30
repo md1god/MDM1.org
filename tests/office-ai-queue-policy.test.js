@@ -587,3 +587,13 @@ test('scheduled Office workers use staggered off-hour-boundary cron slots and ke
   assert.match(aiWorker, /workflow_dispatch:/);
   assert.match(deterministic, /workflow_dispatch:/);
 });
+
+test('official connector documentation distinguishes applied migrations from Edge Function deployment', () => {
+  const docs = fs.readFileSync('supabase/connectors.md', 'utf8');
+  assert.match(docs, /008_office_ai_task_worker\.sql/);
+  assert.match(docs, /009_office_official_connectors\.sql/);
+  assert.match(docs, /SUPABASE_ACCESS_TOKEN/);
+  assert.match(docs, /OFFICE_AI_OWNER_USER_ID/);
+  assert.match(docs, /green workflow with the deploy step skipped is \*\*not\*\* evidence/);
+  assert.match(docs, /stable `OFFICE_CONNECTOR_ENCRYPTION_KEY`/);
+});
