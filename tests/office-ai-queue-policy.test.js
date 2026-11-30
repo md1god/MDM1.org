@@ -547,3 +547,10 @@ test('live research and browser-data tools stay on the local runner, not the tex
   assert.equal(check({ agentId: 'marketing', title: 'رسالة متابعة تسويقية للعميل سارة' }), true);
   assert.equal(check({ agentId: 'general', title: 'تلخيص ملاحظة داخلية' }), false);
 });
+
+
+test('the General Manager owns the default company-wide assistant plan', () => {
+  assert.match(assistant, /add\('general-manager', 'الإدارة التشغيلية/);
+  assert.match(assistant, /var priority = \['general-manager'\]/);
+  assert.match(assistant, /senderId: 'general-manager', senderName: 'المدير العام/);
+});
