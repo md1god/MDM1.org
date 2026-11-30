@@ -22,6 +22,7 @@ BOOT = """<script id="mdm1-default-english">
     var saved = null;
     try { saved = localStorage.getItem(KEY); } catch(e){}
     if (saved && saved !== 'en') return;
+    if (sessionStorage.getItem('mdm1_manual_lang')) return;
     try { localStorage.setItem(KEY, 'en'); } catch(e){}
     var path = location.pathname;
     if (path === '/en/' || path.indexOf('/en/') === 0) return;
