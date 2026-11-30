@@ -133,7 +133,7 @@ function mockedIndex(html, data, autofillValue) {
     const idleHidden = await page.evaluate(() => document.getElementById('office3dIdlePrompt')?.hidden);
     if (!idleHidden) fail(label + ': idle-work prompt appears despite open tasks in the fixture');
     else ok('idle-work prompt stays hidden while real tasks are open');
-    const scene = await page.waitForFunction(() => !!window.MDM1Office3D && !!document.getElementById('office3dCanvas'), { timeout: 10000 }).then(() => true).catch(() => false);
+    const scene = await page.waitForFunction(() => !!window.MDM1Office3D && !!document.getElementById('office3dCanvas') && window.MDM1Office3D.status().framesRendered > 0, { timeout: 10000 }).then(() => true).catch(() => false);
     if (!scene) fail(label + ': 3D office viewer did not load');
     else {
       const info = await page.evaluate(() => ({ canvas: !!document.querySelector('#office3dShell canvas'), names: document.querySelectorAll('#office3dNameplates button').length, controls: !!document.getElementById('office3dReset'), api: window.MDM1Office3D.status() }));
@@ -148,7 +148,7 @@ function mockedIndex(html, data, autofillValue) {
       empty: /لا يوجد موظفون/.test(r.textContent)
     })));
     if (initialRooms.length !== 6 || initialRooms.some((r) => r.desks < 1 || r.empty)) fail(label + ': six rooms did not show employees (' + JSON.stringify(initialRooms) + ')');
-    else ok('five department rooms show employees');
+    else ok('six department rooms show employees');
 
     // XSS payloads must stay inert text
     const xss = await page.evaluate(() => ({ pwn: window.__pwn || 0, injected: !!document.querySelector('.office-rooms img[src="x"], .office-rooms b[onmouseover], .office-rooms script, #tasksGrid img[src="x"]') }));
