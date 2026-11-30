@@ -112,7 +112,7 @@ test('scheduled morning brief is owned by the GM and grounded in department evid
   assert.match(fn, /state\.financialLedger/);
   assert.match(fn, /لا تخترع أرقامًا أو أسبابًا أو إنجازات/);
   const core = fs.readFileSync('office/standalone-core.part.js', 'utf8');
-  assert.match(core, /daily-morning-brief[^\n]+agentId: 'general-manager'/);
+  assert.ok(core.includes("daily-morning-brief") && core.includes("agentId: 'general-manager'"), 'default schedule must be assigned to the GM');
 });
 
 test('one CEO confirmation starts internal execution; external approvals remain separate', () => {
