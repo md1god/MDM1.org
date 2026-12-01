@@ -11,7 +11,11 @@
     'daily-morning-brief': function () { return runDailyBrief(); },
     'weekly-saas-research': function () { return runWeeklyResearch(); },
     'weekly-trainer-kpi': function () { return runWeeklyKpi(); },
-    'daily-hr-workload': function () { hrWorkloadCheck(); saveState(); return Promise.resolve(); }
+    'daily-hr-workload': function () { hrWorkloadCheck(); saveState(); return Promise.resolve(); },
+    'daily-revenue-machine': function () {
+      if (typeof runRevenueMachine !== 'function') return Promise.reject(new Error('Revenue machine is unavailable'));
+      return runRevenueMachine();
+    }
   };
 
   function findTask(id) {
@@ -611,6 +615,14 @@
   }
   function runDueSchedules() {
     if (state.emergencyMode) return Promise.resolve({ skipped: true, reason: 'emergency' });
+    /* Existing browser state predates the revenue machine schedule. Migrate it
+       locally once, without changing any other schedules. The run is due on
+       the first successful Office boot each day; external publishing remains
+       behind the existing approval gate. */
+    if (!(state.schedules || []).some(function (s) { return s.id === 'daily-revenue-machine'; })) {
+      state.schedules.push({ id: 'daily-revenue-machine', name: 'ماكينة الإيرادات — تشغيل الموظفين وتجهيز فرص البيع', agentId: 'general-manager', frequency: 'daily', targetHour: 0, enabled: true, lastRunAt: null, lastStatus: 'جاهز' });
+      saveState();
+    }
     var d = new Date(), hour = d.getHours(), ran = [];
     (state.schedules || []).forEach(function (s) {
       if (!s.enabled || hour < num(s.targetHour, 0)) return;
