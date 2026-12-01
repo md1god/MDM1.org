@@ -57,10 +57,13 @@
   }
   function set(v) { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch (e) {} }
   function cookie(v) {
-    var host = location.hostname, val = v ? "/" + SOURCE + "/" + v : "";
+    var host = location.hostname, root = host.replace(/^www\\./i, ""), val = v ? "/" + SOURCE + "/" + v : "";
     var exp = v ? "" : ";expires=Thu, 01 Jan 1970 00:00:00 GMT";
-    document.cookie = "googtrans=" + val + ";path=/" + exp;
-    document.cookie = "googtrans=" + val + ";path=/;domain=" + host + exp;
+    // Clear/set every common scope: stale Google Translate cookies at the
+    // www and apex-domain levels can otherwise override the user's choice.
+    ["", ";domain=" + host, ";domain=." + root, ";domain=" + root].forEach(function (scope) {
+      document.cookie = "googtrans=" + val + ";path=/" + scope + exp + ";SameSite=Lax";
+    });
   }
   function translating() { return /(?:^|;\s*)googtrans=\/[^;]+/.test(document.cookie || ""); }
   function find(code) {
@@ -222,18 +225,19 @@
       var lang = l[0], v = lang === SOURCE ? "" : lang;
       if (OFFICE) { try { localStorage.setItem(OFFICE_CHOICE, v || SOURCE); } catch (e) {} }
       set(v); choose(v); cookie(v);
-      // If the visitor is on a generated /en/... (or /fr/...) copy,
-      // return to the source URL when Arabic is explicitly selected.
       if (!OFFICE && lang === SOURCE) {
+        // Explicit Arabic must win over the deployment-time English redirect
+        // and any stale Google Translate cookie. Carry a one-navigation
+        // language override even when the source path has no /ar/ prefix.
         var parts = location.pathname.split("/").filter(Boolean);
-        if (parts.length && LANGS.some(function (item) { return item[0] === parts[0]; })) {
-          parts.shift();
-          var sourcePath = "/" + parts.join("/");
-          if (sourcePath !== location.pathname) {
-            location.assign(sourcePath + location.search + location.hash);
-            return;
-          }
-        }
+        if (parts.length && LANGS.some(function (item) { return item[0] === parts[0]; })) parts.shift();
+        var sourcePath = "/" + (parts.length ? parts.join("/") + (location.pathname.endsWith("/") ? "/" : "") : "");
+        var target = new URL(sourcePath, location.origin);
+        target.search = location.search;
+        target.hash = location.hash;
+        target.searchParams.set("lang", "ar");
+        location.assign(target.href);
+        return;
       }
       location.reload();
     };
