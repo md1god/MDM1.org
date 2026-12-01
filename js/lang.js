@@ -46,14 +46,17 @@
   var OFFICE_CHOICE = 'mdm1_office_lang_choice';
   var OFFICE_DEFAULT = 'en';
   var ALIAS = { he: "iw", nb: "no", nn: "no", fil: "tl", jv: "jw", "zh-hk": "zh-TW", "zh-tw": "zh-TW", "zh-hant": "zh-TW" };
-  var PAGE_LANG = (function () {
-    var l = (document.documentElement.getAttribute("lang") || SOURCE).toLowerCase();
-    return ALIAS[l] || l.split("-")[0] || SOURCE;
-  })();
+  function norm(code) {
+    var c = String(code || "").toLowerCase();
+    if (ALIAS[c]) return ALIAS[c];
+    var hit = find(c);
+    return hit ? hit[0] : c;
+  }
+  var PAGE_LANG = norm(document.documentElement.getAttribute("lang") || SOURCE);
 
   function cookieTarget() {                      // language the leftover Google cookie translates into
     var m = (document.cookie || "").match(/(?:^|;\s*)googtrans=\/([^\/;]*)\/([^;]*)/);
-    return m ? (ALIAS[String(m[2]).toLowerCase()] || String(m[2]).toLowerCase().split("-")[0]) : "";
+    return m ? norm(m[2]) : "";
   }
   function clearCookie() {
     var host = location.hostname, end = ";expires=Thu, 01 Jan 1970 00:00:00 GMT";
@@ -178,6 +181,11 @@
     } catch (e) {}
   }
   var wantsTranslation = !!explicit && explicit !== SOURCE && explicit !== PAGE_LANG;
+  if (wantsTranslation && cookieTarget() !== explicit) {
+    // The cookie points at the wrong language (or none): make it match the visitor's choice.
+    cookie(explicit);
+    if (/translated-(ltr|rtl)/.test(document.documentElement.className || "")) { location.reload(); return; }
+  }
   if (!wantsTranslation && cookieTarget()) {
     clearCookie();
     if (/translated-(ltr|rtl)/.test(document.documentElement.className || "")) {
