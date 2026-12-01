@@ -40,7 +40,10 @@
     ["tk", "Türkmençe", "Turkmen"], ["ug", "ئۇيغۇرچە", "Uyghur"], ["uz", "Oʻzbekcha", "Uzbek"], ["cy", "Cymraeg", "Welsh"],
     ["xh", "isiXhosa", "Xhosa"], ["yi", "ייִדיש", "Yiddish"], ["yo", "Yorùbá", "Yoruba"], ["zu", "isiZulu", "Zulu"]
   ];
-  var SOURCE = "ar";
+  // English is the source language on generated /en/ copies and the English-first apps.
+  // Arabic remains the source language on the original, non-/en/ site pages.
+  var pathParts = location.pathname.split("/").filter(Boolean);
+  var SOURCE = (pathParts[0] === "en" || /(^|\/)(world|office)(\/|$)/.test(location.pathname)) ? "en" : "ar";
   var KEY = "mdm1_lang";
   var OFFICE = location.pathname === '/office' || location.pathname.indexOf('/office/') === 0;
   var OFFICE_CHOICE = 'mdm1_office_lang_choice';
@@ -59,7 +62,7 @@
   }
   function set(v) { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch (e) {} }
   function cookie(v) {
-    var host = location.hostname, root = host.replace(/^www\./i, ""), val = v ? "/" + SOURCE + "/" + v : "";
+    var host = location.hostname, root = host.replace(/^www\./i, ""), val = (v && v !== SOURCE) ? "/" + SOURCE + "/" + v : "";
     var exp = v ? "" : ";expires=Thu, 01 Jan 1970 00:00:00 GMT";
     // Clear/set every common scope: stale Google Translate cookies at the
     // www and apex-domain levels can otherwise override the user's choice.
@@ -227,7 +230,7 @@
       var lang = l[0], v = lang === SOURCE ? "" : lang;
       if (OFFICE) { try { localStorage.setItem(OFFICE_CHOICE, v || SOURCE); } catch (e) {} }
       set(v); choose(v); cookie(v);
-      if (!OFFICE && lang === SOURCE) {
+      if (!OFFICE && SOURCE === "ar" && lang === SOURCE) {
         // Explicit Arabic must win over the deployment-time English redirect
         // and any stale Google Translate cookie. Carry a one-navigation
         // language override even when the source path has no /ar/ prefix.
@@ -268,26 +271,19 @@
   /* Office uses the global searchable language picker only. The duplicate
      fixed Arabic/English toggle is intentionally not mounted here. */
 
+  // English-first apps already render English natively. Do not force a
+  // Google Translate reload on startup; only translate after an explicit choice.
   if (OFFICE && !officeChoice) {
-    // One reload lets the translation cookie take effect on a fresh office visit.
-    var flag = "mdm1_office_en_default_reloaded";
+    try { localStorage.setItem(OFFICE_CHOICE, SOURCE); } catch (e) {}
+  }
+  if (!cur && !OFFICE && SOURCE === "ar") {  // first visit on the original Arabic site: follow device language once
     try {
-      if (!sessionStorage.getItem(flag)) {
-        sessionStorage.setItem(flag, "1");
-        cookie(OFFICE_DEFAULT); location.reload(); return;
+      if (!localStorage.getItem(KEY + "_seen")) {
+        localStorage.setItem(KEY + "_seen", "1");
+        var dev = fromDevice();
+        if (dev && dev !== SOURCE) { set(dev); cookie(dev); location.reload(); return; }
       }
     } catch (e) {}
-    load(OFFICE_DEFAULT);
-  } else {
-    if (!cur && !OFFICE) {  // first visit on the public site: follow the device language once
-      try {
-        if (!localStorage.getItem(KEY + "_seen")) {
-          localStorage.setItem(KEY + "_seen", "1");
-          var dev = fromDevice();
-          if (dev && dev !== SOURCE) { set(dev); cookie(dev); location.reload(); return; }
-        }
-      } catch (e) {}
-    }
-    if (cur) { cookie(cur); load(); }
   }
+  if (cur && cur !== SOURCE) { cookie(cur); load(); }
 })();
