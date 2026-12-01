@@ -2,10 +2,10 @@
    Third-party sites (opened inside the app viewer) are never intercepted or cached. */
 (function () {
   'use strict';
-  var VERSION = '20261201sourceen1';
+  var VERSION = '20261201logo2';
   var CACHE = 'mdm1-world-' + VERSION;
   var SHELL = ['/world/', '/world/index.html', '/world/pwa.js', '/world/manifest.webmanifest',
-    '/world/icon-192.png', '/world/icon-512.png', '/world/logo.svg', '/world/core-code-gold.svg', '/world/apple-touch-icon.png', '/css/global.css'];
+    '/world/icon-192.png', '/world/icon-512.png', '/world/logo.svg', '/world/core-code-gold.png', '/world/apple-touch-icon.png', '/css/global.css'];
 
   self.addEventListener('install', function (event) {
     event.waitUntil(caches.open(CACHE).then(function (cache) {
