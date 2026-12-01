@@ -1,21 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Core Code">
   <defs>
-    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#111b35"/><stop offset="1" stop-color="#050812"/></linearGradient>
-    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0bd"/><stop offset=".48" stop-color="#e8b84f"/><stop offset="1" stop-color="#9a6420"/></linearGradient>
-    <linearGradient id="ice" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7df2ff"/><stop offset="1" stop-color="#3974ff"/></linearGradient>
-    <radialGradient id="halo"><stop stop-color="#eab84d" stop-opacity=".28"/><stop offset="1" stop-color="#eab84d" stop-opacity="0"/></radialGradient>
+    <radialGradient id="bg" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#1d1810"/><stop offset="0.6" stop-color="#0d0c08"/><stop offset="1" stop-color="#070705"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6e1a0"/><stop offset="0.55" stop-color="#d4aa4d"/><stop offset="1" stop-color="#a77a2b"/></linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#f0d58d" stop-opacity=".55"/><stop offset="1" stop-color="#f0d58d" stop-opacity="0"/></radialGradient>
   </defs>
   <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-  <circle cx="256" cy="232" r="210" fill="url(#halo)"/>
-  <circle cx="256" cy="220" r="151" fill="none" stroke="url(#gold)" stroke-width="5" opacity=".85"/>
-  <ellipse cx="256" cy="220" rx="68" ry="151" fill="none" stroke="#e7c56f" stroke-width="3" opacity=".45"/>
-  <path d="M111 220h290M128 166h256M128 274h256" stroke="#e7c56f" stroke-width="2" opacity=".35" fill="none"/>
-  <path d="M137 133c70 42 168 42 238 0M137 307c70-42 168-42 238 0" stroke="#e7c56f" stroke-width="2" opacity=".35" fill="none"/>
-  <ellipse cx="256" cy="220" rx="181" ry="64" transform="rotate(-27 256 220)" fill="none" stroke="url(#ice)" stroke-width="7"/>
-  <path d="M193 161 137 220l56 59M319 161l56 59-56 59" fill="none" stroke="url(#gold)" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="m256 173 47 47-47 47-47-47z" fill="url(#gold)" stroke="#fff0bd" stroke-width="3"/>
-  <path d="m256 197 23 23-23 23-23-23z" fill="#07101d"/>
-  <circle cx="256" cy="220" r="7" fill="#8ff4ff"/>
-  <path d="M115 375h282" stroke="url(#gold)" stroke-width="4" stroke-linecap="round"/>
-  <text x="256" y="426" fill="#fff0bd" font-family="Arial,sans-serif" font-size="48" font-weight="800" letter-spacing="3" text-anchor="middle">CORE CODE</text>
+  <circle cx="256" cy="256" r="150" fill="url(#glow)"/>
+  <circle cx="256" cy="256" r="188" fill="none" stroke="url(#gold)" stroke-width="12" stroke-linecap="round" stroke-dasharray="470 40 470 40" transform="rotate(-62 256 256)"/>
+  <circle cx="256" cy="256" r="160" fill="none" stroke="#caa54b" stroke-opacity=".22" stroke-width="2"/>
+  <path d="M190 190 L128 256 L190 322" fill="none" stroke="url(#gold)" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M322 190 L384 256 L322 322" fill="none" stroke="url(#gold)" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M256 206 L306 256 L256 306 L206 256 Z" fill="url(#gold)"/>
+  <path d="M256 232 L280 256 L256 280 L232 256 Z" fill="#0b0a07"/>
+  <circle cx="256" cy="256" r="7" fill="#f6e1a0"/>
 </svg>

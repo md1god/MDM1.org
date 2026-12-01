@@ -40,11 +40,7 @@
     ["tk", "Türkmençe", "Turkmen"], ["ug", "ئۇيغۇرچە", "Uyghur"], ["uz", "Oʻzbekcha", "Uzbek"], ["cy", "Cymraeg", "Welsh"],
     ["xh", "isiXhosa", "Xhosa"], ["yi", "ייִדיש", "Yiddish"], ["yo", "Yorùbá", "Yoruba"], ["zu", "isiZulu", "Zulu"]
   ];
-  // English is the source language on generated /en/ copies and the English-first Core Code app.
-  // Office is Arabic-source (its HTML and UI are Arabic); English is offered there via translation.
-  // Original non-/en/ public site pages also remain Arabic-source.
-  var pathParts = location.pathname.split("/").filter(Boolean);
-  var SOURCE = (pathParts[0] === "en" || /(^|\/)world(\/|$)/.test(location.pathname)) ? "en" : "ar";
+  var SOURCE = "ar";
   var KEY = "mdm1_lang";
   var OFFICE = location.pathname === '/office' || location.pathname.indexOf('/office/') === 0;
   var OFFICE_CHOICE = 'mdm1_office_lang_choice';
@@ -52,24 +48,15 @@
   var ALIAS = { he: "iw", nb: "no", nn: "no", fil: "tl", jv: "jw", "zh-hk": "zh-TW", "zh-tw": "zh-TW", "zh-hant": "zh-TW" };
 
   function get() { try { var v = localStorage.getItem(KEY) || ""; return v === SOURCE ? "" : v; } catch (e) { return ""; } }
-  function choose(v) {                          // explicit choices must survive the English-default boot script
-    try {
-      localStorage.setItem(KEY, v || SOURCE);
-      localStorage.setItem(KEY + "_seen", "1");
-      var root = location.hostname.replace(/^www\./i, "");
-      document.cookie = "mdm1_lang_manual=1;path=/;max-age=31536000;SameSite=Lax";
-      document.cookie = "mdm1_lang_manual=1;path=/;domain=." + root + ";max-age=31536000;SameSite=Lax";
-    } catch (e) {}
+  function choose(v) {                          // an explicit user choice, Arabic (the source) included, so the English default never overrides it
+    try { localStorage.setItem(KEY, v || SOURCE); localStorage.setItem(KEY + "_seen", "1"); } catch (e) {}
   }
   function set(v) { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch (e) {} }
   function cookie(v) {
-    var host = location.hostname, root = host.replace(/^www\./i, ""), val = (v && v !== SOURCE) ? "/" + SOURCE + "/" + v : "";
+    var host = location.hostname, val = v ? "/" + SOURCE + "/" + v : "";
     var exp = v ? "" : ";expires=Thu, 01 Jan 1970 00:00:00 GMT";
-    // Clear/set every common scope: stale Google Translate cookies at the
-    // www and apex-domain levels can otherwise override the user's choice.
-    ["", ";domain=" + host, ";domain=." + root, ";domain=" + root].forEach(function (scope) {
-      document.cookie = "googtrans=" + val + ";path=/" + scope + exp + ";SameSite=Lax";
-    });
+    document.cookie = "googtrans=" + val + ";path=/" + exp;
+    document.cookie = "googtrans=" + val + ";path=/;domain=" + host + exp;
   }
   function translating() { return /(?:^|;\s*)googtrans=\/[^;]+/.test(document.cookie || ""); }
   function find(code) {
@@ -227,26 +214,7 @@
     var en = document.createElement("small"); en.textContent = l[2] === l[1] ? "" : l[2];
     b.appendChild(name); b.appendChild(en);
     if ((cur || SOURCE) === l[0]) b.setAttribute("aria-current", "true");
-    b.onclick = function () {
-      var lang = l[0], v = lang === SOURCE ? "" : lang;
-      if (OFFICE) { try { localStorage.setItem(OFFICE_CHOICE, v || SOURCE); } catch (e) {} }
-      set(v); choose(v); cookie(v);
-      if (!OFFICE && SOURCE === "ar" && lang === SOURCE) {
-        // Explicit Arabic must win over the deployment-time English redirect
-        // and any stale Google Translate cookie. Carry a one-navigation
-        // language override even when the source path has no /ar/ prefix.
-        var parts = location.pathname.split("/").filter(Boolean);
-        if (parts.length && LANGS.some(function (item) { return item[0] === parts[0]; })) parts.shift();
-        var sourcePath = "/" + (parts.length ? parts.join("/") + (location.pathname.endsWith("/") ? "/" : "") : "");
-        var target = new URL(sourcePath, location.origin);
-        target.search = location.search;
-        target.hash = location.hash;
-        target.searchParams.set("lang", "ar");
-        location.assign(target.href);
-        return;
-      }
-      location.reload();
-    };
+    b.onclick = function () { var v = l[0] === SOURCE ? "" : l[0]; if (OFFICE) { try { localStorage.setItem(OFFICE_CHOICE, v || SOURCE); } catch (e) {} } set(v); choose(v); cookie(v); location.reload(); };
     list.appendChild(b); items.push([b, (l[1] + " " + l[2] + " " + l[0]).toLowerCase()]);
   });
   function applyFilter() {
@@ -272,22 +240,26 @@
   /* Office uses the global searchable language picker only. The duplicate
      fixed Arabic/English toggle is intentionally not mounted here. */
 
-  // English-first apps already render English natively. Do not force a
-  // Google Translate reload on startup; only translate after an explicit choice.
   if (OFFICE && !officeChoice) {
-    try { localStorage.setItem(OFFICE_CHOICE, SOURCE); } catch (e) {}
-  }
-  // Remove legacy Arabic-source Google Translate cookies on English-native app
-  // pages; otherwise an old /ar/en cookie can keep fighting the new source.
-  if (SOURCE === "en" && (!cur || cur === SOURCE)) cookie(SOURCE);
-  if (!cur && !OFFICE && SOURCE === "ar") {  // first visit on the original Arabic site: follow device language once
+    // One reload lets the translation cookie take effect on a fresh office visit.
+    var flag = "mdm1_office_en_default_reloaded";
     try {
-      if (!localStorage.getItem(KEY + "_seen")) {
-        localStorage.setItem(KEY + "_seen", "1");
-        var dev = fromDevice();
-        if (dev && dev !== SOURCE) { set(dev); cookie(dev); location.reload(); return; }
+      if (!sessionStorage.getItem(flag)) {
+        sessionStorage.setItem(flag, "1");
+        cookie(OFFICE_DEFAULT); location.reload(); return;
       }
     } catch (e) {}
+    load(OFFICE_DEFAULT);
+  } else {
+    if (!cur && !OFFICE) {  // first visit on the public site: follow the device language once
+      try {
+        if (!localStorage.getItem(KEY + "_seen")) {
+          localStorage.setItem(KEY + "_seen", "1");
+          var dev = fromDevice();
+          if (dev && dev !== SOURCE) { set(dev); cookie(dev); location.reload(); return; }
+        }
+      } catch (e) {}
+    }
+    if (cur) { cookie(cur); load(); }
   }
-  if (cur && cur !== SOURCE) { cookie(cur); load(); }
 })();
