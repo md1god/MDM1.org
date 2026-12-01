@@ -46,17 +46,38 @@
   var OFFICE_CHOICE = 'mdm1_office_lang_choice';
   var OFFICE_DEFAULT = 'en';
   var ALIAS = { he: "iw", nb: "no", nn: "no", fil: "tl", jv: "jw", "zh-hk": "zh-TW", "zh-tw": "zh-TW", "zh-hant": "zh-TW" };
+  var PAGE_LANG = (function () {
+    var l = (document.documentElement.getAttribute("lang") || SOURCE).toLowerCase();
+    return ALIAS[l] || l.split("-")[0] || SOURCE;
+  })();
 
-  function get() { try { var v = localStorage.getItem(KEY) || ""; return v === SOURCE ? "" : v; } catch (e) { return ""; } }
+  function cookieTarget() {                      // language the leftover Google cookie translates into
+    var m = (document.cookie || "").match(/(?:^|;\s*)googtrans=\/([^\/;]*)\/([^;]*)/);
+    return m ? (ALIAS[String(m[2]).toLowerCase()] || String(m[2]).toLowerCase().split("-")[0]) : "";
+  }
+  function clearCookie() {
+    var host = location.hostname, end = ";expires=Thu, 01 Jan 1970 00:00:00 GMT";
+    document.cookie = "googtrans=;path=/" + end;
+    document.cookie = "googtrans=;path=/;domain=" + host + end;
+    document.cookie = "googtrans=;path=/;domain=." + host + end;
+  }
+  function seenChoice() { try { return localStorage.getItem(KEY + "_seen") === "1"; } catch (e) { return false; } }
+  function get() {                               // only an explicit visitor choice counts; ignore auto-set values
+    try {
+      if (!seenChoice()) return "";
+      var v = localStorage.getItem(KEY) || "";
+      return v === SOURCE ? "" : v;
+    } catch (e) { return ""; }
+  }
   function choose(v) {                          // an explicit user choice, Arabic (the source) included, so the English default never overrides it
     try { localStorage.setItem(KEY, v || SOURCE); localStorage.setItem(KEY + "_seen", "1"); } catch (e) {}
   }
   function set(v) { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch (e) {} }
   function cookie(v) {
-    var host = location.hostname, val = v ? "/" + SOURCE + "/" + v : "";
-    var exp = v ? "" : ";expires=Thu, 01 Jan 1970 00:00:00 GMT";
-    document.cookie = "googtrans=" + val + ";path=/" + exp;
-    document.cookie = "googtrans=" + val + ";path=/;domain=" + host + exp;
+    if (!v) { clearCookie(); return; }
+    var host = location.hostname, val = "/" + SOURCE + "/" + v;
+    document.cookie = "googtrans=" + val + ";path=/";
+    document.cookie = "googtrans=" + val + ";path=/;domain=" + host;
   }
   function translating() { return /(?:^|;\s*)googtrans=\/[^;]+/.test(document.cookie || ""); }
   function find(code) {
@@ -74,7 +95,8 @@
   }
   function load(want) {
     var target = want || get();
-    if (!target || target === SOURCE) return;
+    if (!target) return;
+    if (target === SOURCE || target === PAGE_LANG) { clearCookie(); return; }
     if (window.__mdm1TranslateTarget === target && window.__mdm1Translate) { kick(target); return; }
     window.__mdm1Translate = true;
     window.__mdm1TranslateTarget = target;
@@ -144,6 +166,34 @@
     "#mdm1-lang-list button:hover,#mdm1-lang-list button[aria-current=true]{background:rgba(201,168,76,.14)}";
   document.head.appendChild(css);
 
+  /* Google Translate leaves a `googtrans` cookie behind (and previous deploys force-set it to
+     English). If it translates the page into the language the page is already written in, the
+     Arabic copy gets machine-translated into itself and turns into nonsense ("com.international",
+     "هاف", "البيل"...). Clear it unless the visitor explicitly picked a language on this site. */
+  var explicit = get();
+  if (OFFICE) {
+    try {
+      var oc0 = localStorage.getItem(OFFICE_CHOICE) || "";
+      explicit = oc0 ? (oc0 === SOURCE ? "" : oc0) : OFFICE_DEFAULT;
+    } catch (e) {}
+  }
+  var wantsTranslation = !!explicit && explicit !== SOURCE && explicit !== PAGE_LANG;
+  if (!wantsTranslation && cookieTarget()) {
+    clearCookie();
+    if (/translated-(ltr|rtl)/.test(document.documentElement.className || "")) {
+      try {
+        if (!sessionStorage.getItem("mdm1_untranslated")) {
+          sessionStorage.setItem("mdm1_untranslated", "1");
+          location.reload();
+          return;
+        }
+      } catch (e) {
+        location.reload();
+        return;
+      }
+    }
+  }
+
   var sel = document.getElementById("lang-select");
   var cur = get();
   var officeChoice = '';
@@ -184,13 +234,7 @@
       forcing = true; sel.value = SOURCE; sel.dispatchEvent(new Event("change")); forcing = false;
       set(cur); cookie(cur); sel.value = cur; load();
     } else if (!cur) {
-      try {
-        if (!localStorage.getItem(KEY + "_seen")) {
-          localStorage.setItem(KEY + "_seen", "1");
-          var d = fromDevice();
-          if (d && d !== SOURCE && !own[d]) { set(d); cookie(d); location.reload(); }
-        }
-      } catch (e) {}
+      // Never auto-translate on a first visit: the site is already written in its source language.
     }
     return;
   }
@@ -250,16 +294,8 @@
       }
     } catch (e) {}
     load(OFFICE_DEFAULT);
-  } else {
-    if (!cur && !OFFICE) {  // first visit on the public site: follow the device language once
-      try {
-        if (!localStorage.getItem(KEY + "_seen")) {
-          localStorage.setItem(KEY + "_seen", "1");
-          var dev = fromDevice();
-          if (dev && dev !== SOURCE) { set(dev); cookie(dev); location.reload(); return; }
-        }
-      } catch (e) {}
-    }
-    if (cur) { cookie(cur); load(); }
+  } else if (cur) {
+    // Translate only after an explicit visitor choice; never turn Arabic into a machine copy of itself.
+    cookie(cur); load();
   }
 })();
