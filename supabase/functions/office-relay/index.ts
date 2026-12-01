@@ -236,7 +236,18 @@ function generateOtp(): string {
 
 /* ── 1/2. per-user encrypted state ───────────────────────────────────────── */
 
-async function handleStateGet(send: Send, user: AuthUser) {
+async function handleStateGet(send: Send, body: any, user: AuthUser) {
+  // Egress guard: the encrypted state blob is several MB. Read only version
+  // metadata first and return the blob only when the caller is behind.
+  const since = Number(body && body.since);
+  const meta = await dbRows(
+    `/office_user_state?user_id=eq.${encodeURIComponent(user.id)}&select=version,updated_at&limit=1`
+  );
+  const m = meta[0] || null;
+  const version = m ? Number(m.version || 0) : 0;
+  if (!m || (Number.isFinite(since) && version <= since)) {
+    return send({ ok: true, blob: '', version, updated_at: m ? (m.updated_at || null) : null, unchanged: Boolean(m) });
+  }
   const rows = await dbRows(
     `/office_user_state?user_id=eq.${encodeURIComponent(user.id)}&select=blob,version,updated_at&limit=1`
   );
@@ -247,6 +258,35 @@ async function handleStateGet(send: Send, user: AuthUser) {
     version: row ? Number(row.version || 0) : 0,
     updated_at: row ? (row.updated_at || null) : null
   });
+}
+
+const KEY_FIELDS = ['zenKey', 'groqKey', 'openrouterKey'];
+
+async function handleKeysGet(send: Send, user: AuthUser) {
+  const rows = await dbRows(`/office_user_keys?user_id=eq.${encodeURIComponent(user.id)}&select=keys&limit=1`);
+  const stored = (rows[0] && rows[0].keys) || {};
+  const keys: Record<string, string> = {};
+  for (const f of KEY_FIELDS) if (typeof stored[f] === 'string' && stored[f]) keys[f] = stored[f];
+  return send({ ok: true, keys });
+}
+
+async function handleKeysPut(send: Send, body: any, user: AuthUser) {
+  const incoming = (body && typeof body.keys === 'object' && body.keys) || {};
+  const keys: Record<string, string> = {};
+  for (const f of KEY_FIELDS) {
+    const v = incoming[f];
+    if (typeof v === 'string' && v.trim() && v.length <= 500) keys[f] = v.trim();
+  }
+  // Merge with what is stored so a device that only knows one key never erases the others.
+  const rows = await dbRows(`/office_user_keys?user_id=eq.${encodeURIComponent(user.id)}&select=keys&limit=1`);
+  const merged = Object.assign({}, (rows[0] && rows[0].keys) || {}, keys);
+  const res = await db('/office_user_keys?on_conflict=user_id', {
+    method: 'POST',
+    prefer: 'resolution=merge-duplicates,return=minimal',
+    body: { user_id: user.id, keys: merged, updated_at: new Date().toISOString() }
+  });
+  if (!res.ok) return send({ ok: false, error: 'keys write failed' }, 502);
+  return send({ ok: true, fields: Object.keys(merged) });
 }
 
 async function handleStatePut(send: Send, body: any, user: AuthUser) {
@@ -266,7 +306,8 @@ async function handleStatePut(send: Send, body: any, user: AuthUser) {
     ok: true,
     version: Number(row.version),
     conflict: Boolean(row.conflict),
-    blob: String(row.blob || '')
+    // Only echo the (multi-MB) blob back when the client actually needs it.
+    blob: row.conflict ? String(row.blob || '') : ''
   });
 }
 
@@ -901,7 +942,23 @@ function modelsPayload() {
 
 // ── router ──────────────────────────────────────────────────────────────────
 Deno.serve(async (req) => {
-  const send: Send = (data, status = 200) => json(req, data, status);
+  // Size-only telemetry for the state-sync actions (never logs blob contents, keys or tokens).
+  let metricAction = '';
+  const metricReqBytes = Number(req.headers.get('content-length') || 0);
+  const send: Send = (data, status = 200) => {
+    if (metricAction === 'state_get' || metricAction === 'state_put') {
+      try {
+        const d = (data && typeof data === 'object' ? data : {}) as Record<string, unknown>;
+        const blobBytes = typeof d.blob === 'string' ? d.blob.length : 0;
+        console.log(JSON.stringify({
+          evt: 'office_sync_metrics', action: metricAction, status,
+          req_bytes: metricReqBytes, resp_blob_bytes: blobBytes, blob_sent: blobBytes > 0,
+          conflict: Boolean(d.conflict), unchanged: Boolean(d.unchanged), version: Number(d.version || 0)
+        }));
+      } catch (_) { /* telemetry must never affect the response */ }
+    }
+    return json(req, data, status);
+  };
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors(req) });
   const requestPath = new URL(req.url).pathname;
   if (req.method === 'GET' && requestPath.endsWith('/oauth/meta/callback')) return await handleMetaOAuthCallback(req);
@@ -913,6 +970,7 @@ Deno.serve(async (req) => {
     return send({ error: 'invalid json body' }, 400);
   }
   const action = String(body.action || 'message');
+  metricAction = action;
 
   try {
     if (action === 'chat') {
@@ -962,8 +1020,10 @@ Deno.serve(async (req) => {
     const user = auth.user;
 
     switch (action) {
-      case 'state_get': return await handleStateGet(send, user);
+      case 'state_get': return await handleStateGet(send, body, user);
       case 'state_put': return await handleStatePut(send, body, user);
+      case 'keys_get': return await handleKeysGet(send, user);
+      case 'keys_put': return await handleKeysPut(send, body, user);
       case 'portal_create': return await handlePortalCreate(send, body, user);
       case 'quota_reserve': return await handleQuotaReserve(send, body, user);
       case 'quota_release': return await handleQuotaRelease(send, body, user);

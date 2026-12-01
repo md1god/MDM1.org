@@ -25,6 +25,8 @@ DEFAULT_MIGRATIONS = [
     # for the cloud worker and the owner-authorized publishing relay.
     ROOT / "supabase/migrations/008_office_ai_task_worker.sql",
     ROOT / "supabase/migrations/009_office_official_connectors.sql",
+    ROOT / "supabase/migrations/010_office_user_keys.sql",
+    ROOT / "supabase/migrations/011_office_state_write_slim_return.sql",
 ]
 
 VERIFY_SQL = r"""

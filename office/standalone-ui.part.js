@@ -767,7 +767,7 @@
     q('ocSyncPush').onclick = function () {
       readForm();
       status('جارٍ رفع الحالة المشفّرة...', '');
-      syncPush().then(function (r) {
+      syncPush({ force: true }).then(function (r) {
         if (!r.configured) return status('المزامنة غير مهيّأة. أدخل URL والسر ثم فعّلها.', 'err');
         status(r.conflict ? '⚠️ تعارض: سُحبت النسخة الأحدث؛ احتفظت بنسخة محلية للتراجع.' : '✅ تم رفع الحالة (إصدار ' + r.version + ').', r.conflict ? '' : 'ok');
         if (r.conflict) showSyncRollback();
@@ -932,7 +932,7 @@
       : Promise.resolve({ ok: false, error: 'قائمة المهام غير متاحة في هذا الإصدار.' });
     tasksPromise = tasksPromise.catch(function (e) { return { ok: false, error: (e && e.message) || String(e) }; });
     var statePromise = (typeof secureRelay === 'function')
-      ? secureRelay('state_get', {})
+      ? secureRelay('state_get', { since: Number.MAX_SAFE_INTEGER })
       : Promise.resolve({ ok: false });
     statePromise = statePromise.catch(function (e) { return { ok: false, error: (e && e.message) || String(e) }; });
     var runsPromise = (window.fetch
@@ -1007,6 +1007,18 @@
     watchAuth();
     buildLockScreen();
     autoUnlockForGoogle();
+    /* Keys follow the Google account: restore missing ones, back up local ones. */
+    (function () {
+      var A = window.MDM1Auth, done = false;
+      function sync() {
+        if (done || !googleReadyNow()) return;
+        done = true;
+        accountKeysPull().then(function () { return accountKeysPush(); });
+      }
+      if (A && typeof A.onChange === 'function') A.onChange(sync);
+      if (A && A.ready && typeof A.ready.then === 'function') A.ready.then(sync);
+      sync();
+    })();
     /* Bind this before the vault gate: even while locked, the revenue button
        must open its status panel and explain what is needed, not look dead. */
     revenueInit();
@@ -1111,6 +1123,7 @@
     },
     syncPull: syncPull,
     syncPush: syncPush,
+    syncStats: function () { return JSON.parse(JSON.stringify(syncStats)); },
     restoreSyncBackup: restoreSyncBackup,
     queueAdd: queueAdd,
     queueList: queueList,

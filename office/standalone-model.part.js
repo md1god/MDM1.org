@@ -300,7 +300,7 @@
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
     }).then(function (j) {
-      var models = (j.data || []).filter(function (m) { return !m.type || m.type === 'chat'; });
+      var models = (j.data || []).filter(function (m) { return (!m.type || m.type === 'chat') && !/^big-pickle$/i.test(String(m.id || '')); });
       var free = models.filter(isFreeModel).map(function (m) { return m.id; });
       var out = { connected: true, models: models, free: free, error: null };
       providerCache.zen = out; providerCache.zenAt = Date.now();

@@ -615,6 +615,24 @@
     var A = window.MDM1Auth;
     return Boolean(secret('syncSecret') && A && typeof A.status === 'function' && A.status().googleReady);
   }
+  /* Size-only sync telemetry (no contents). Exposed as MDM1Office.syncStats(). */
+  var syncStats = { calls: 0, upBytes: 0, downBytes: 0, bigDownloads: 0, polls: 0, pollsUnchanged: 0,
+                    pushes: 0, pushesSkippedUnchanged: 0, conflicts: 0 };
+  var lastSyncedFingerprint = null;
+  /* The audit log is a local trail: every pull appends a 'sync_conflict_applied' entry. If that alone
+     counted as a change, two open devices would push -> pull -> log -> push forever (each hop is the
+     whole multi-MB state). So the change fingerprint ignores the audit trail; the trail still rides
+     along with the next real change. */
+  function syncFingerprint() {
+    var copy = syncableState();
+    delete copy.auditLog; delete copy.auditChainHead;
+    return fingerprint(JSON.stringify(copy));
+  }
+  function fingerprint(str) {
+    var h = 2166136261 >>> 0;
+    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return str.length + ':' + h;
+  }
   function secureRelay(action, payload) {
     return googleIdentity().then(function (token) {
       var headers = {
@@ -624,18 +642,61 @@
       };
       // No owner/shared secret is ever sent by users; the Google JWT is the only
       // credential for protected actions on this device.
+      var bodyText = JSON.stringify(Object.assign({ action: action }, payload || {}));
+      if (action === 'state_get' || action === 'state_put') { syncStats.calls++; syncStats.upBytes += bodyText.length; }
       return nativeFetch(settings.relayUrl, {
         method: 'POST', headers: headers, cache: 'no-store',
-        body: JSON.stringify(Object.assign({ action: action }, payload || {}))
+        body: bodyText
       });
     }).then(function (r) {
       return r.text().then(function (raw) {
+        if (action === 'state_get' || action === 'state_put') {
+          syncStats.downBytes += raw.length;
+          if (raw.length > 100000) syncStats.bigDownloads++;
+        }
         var j = safeJson(raw, {});
         if (!r.ok) throw new Error(j.error || j.message || ('HTTP ' + r.status));
         return j;
       });
     });
   }
+  /* ── model keys follow the Google account ────────────────────────────────
+     Keys are saved to the signed-in account (via the relay) whenever they change
+     and restored on any device that lacks them, so they are entered only once. */
+  var ACCOUNT_KEY_FIELDS = ['zenKey', 'groqKey', 'openrouterKey'];
+  var accountKeysPushTimer = null;
+  function googleReadyNow() {
+    var A = window.MDM1Auth;
+    return Boolean(A && typeof A.status === 'function' && A.status().googleReady);
+  }
+  function accountKeysPush() {
+    if (!googleReadyNow()) return Promise.resolve(false);
+    var keys = {};
+    ACCOUNT_KEY_FIELDS.forEach(function (f) { if (secret(f)) keys[f] = secret(f); });
+    if (!Object.keys(keys).length) return Promise.resolve(false);
+    return secureRelay('keys_put', { keys: keys }).then(function () { return true; }).catch(function (e) {
+      console.warn('Account key backup failed:', e.message); return false;
+    });
+  }
+  function accountKeysPushSoon() {
+    if (accountKeysPushTimer) clearTimeout(accountKeysPushTimer);
+    accountKeysPushTimer = setTimeout(accountKeysPush, 1500);
+  }
+  function accountKeysPull() {
+    if (!googleReadyNow()) return Promise.resolve(false);
+    return secureRelay('keys_get', {}).then(function (j) {
+      var added = [];
+      ACCOUNT_KEY_FIELDS.forEach(function (f) {
+        if (j.keys && j.keys[f] && !secret(f)) { runtimeVault.data[f] = String(j.keys[f]); added.push(f); }
+      });
+      if (!added.length) return false;
+      providerCache.zen = null; providerCache.groq = null; providerCache.openrouter = null;
+      if (runtimeVault.key && state.secretVault) persistSecrets();
+      dispatchVaultChange();
+      return true;
+    }).catch(function (e) { console.warn('Account key restore failed:', e.message); return false; });
+  }
+
   function backupLocalState(reason) {
     var backup = { at: nowIso(), reason: reason || 'sync', state: syncableState() };
     writeLS(LS_SYNC_BACKUP, backup);
@@ -714,6 +775,9 @@
       state.secretVault = currentVault; // remote sync never overwrites local keys
       settings.syncVersion = num(j.version, 0);
       saveSettings(); saveNow();
+      /* If nothing local was merged on top of the remote copy, local == remote: do not echo it back. */
+      lastSyncedFingerprint = (mergedTasks.keptLocal === 0 && mergedTasks.updated === 0 && mergedTasks.adopted === 0)
+        ? syncFingerprint() : null;
       logAudit('sync_conflict_applied', 'ceo', 'Cloud state applied; local backup kept at ' + backup.at +
         '; task snapshot keptLocal=' + mergedTasks.keptLocal + ', updated=' + mergedTasks.updated +
         ', adoptedQueueIds=' + mergedTasks.adopted);
@@ -724,15 +788,17 @@
   function syncPull(opts) {
     if (!syncConfigured()) return Promise.resolve({ configured: false });
     if (opts && opts.keepMine) {
-      return secureRelay('state_get', {}).then(function (j) {
+      return secureRelay('state_get', { since: Number.MAX_SAFE_INTEGER }).then(function (j) {
         settings.syncVersion = num(j.version, 0); saveSettings();
         return { configured: true, applied: false, keptLocal: true, version: settings.syncVersion };
       });
     }
-    return secureRelay('state_get', {}).then(function (j) {
+    return secureRelay('state_get', { since: num(settings.syncVersion, 0) }).then(function (j) {
       var previousVersion = num(settings.syncVersion, 0);
       var remoteVersion = num(j.version, 0);
+      syncStats.polls++;
       if (remoteVersion <= previousVersion) {
+        syncStats.pollsUnchanged++;
         return { configured: true, applied: false, version: previousVersion };
       }
       settings.syncVersion = remoteVersion; saveSettings();
@@ -742,15 +808,26 @@
       });
     });
   }
-  function syncPush() {
+  function syncPush(opts) {
     if (!syncConfigured()) return Promise.resolve({ configured: false });
-    return encryptState(syncableState()).then(function (blob) {
+    var plain = syncableState();
+    var fp = syncFingerprint();
+    /* Identical to what the server already has: sending 5 MB again only burns bandwidth and
+       bumps the version, which makes every other device re-download it. */
+    if (!(opts && opts.force) && fp === lastSyncedFingerprint) {
+      syncStats.pushesSkippedUnchanged++;
+      return Promise.resolve({ ok: true, conflict: false, skipped: true, version: settings.syncVersion });
+    }
+    return encryptState(plain).then(function (blob) {
+      syncStats.pushes++;
       return secureRelay('state_put', { blob: blob, expected: num(settings.syncVersion, 0) })
         .then(function (j) {
           if (j.conflict && j.blob) {
+            syncStats.conflicts++;
             return applyRemoteBlob(j, 'sync_push_conflict').then(function () { return { ok: true, conflict: true, applied: true, version: settings.syncVersion, rollbackAvailable: true }; });
           }
           if (isFinite(j.version)) { settings.syncVersion = num(j.version, 0); saveSettings(); }
+          lastSyncedFingerprint = fp;
           return { ok: true, conflict: false, version: settings.syncVersion };
         });
     });
@@ -1009,6 +1086,7 @@
     if (secret(field) === v) return false;
     runtimeVault.data[field] = v;
     vaultTouch();
+    if (ACCOUNT_KEY_FIELDS.indexOf(field) !== -1) accountKeysPushSoon();
     return true;
   }
   function unlockVault(passphrase, persistMerged) {
