@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>بوابة الإنترنت العالمية | MDM1</title>
+  <meta name="description" content="بوابة MDM1 الموحدة للوصول إلى خدمات البحث والذكاء الاصطناعي والفيديو والتواصل والتعليم والأدوات من واجهة واحدة.">
+  <meta name="robots" content="index,follow">
+  <link rel="canonical" href="https://mdm1.org/world/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="بوابة الإنترنت العالمية | MDM1">
+  <meta property="og:description" content="ابدأ من مكان واحد واكتشف خدمات الإنترنت في واجهة موحدة.">
+  <meta property="og:url" content="https://mdm1.org/world/">
+  <link rel="stylesheet" href="/css/global.css">
+  <style>
+    :root{--w-gold:#e8c56c;--w-line:rgba(232,197,108,.2);--w-panel:rgba(255,255,255,.045)}
+    body.world-page{margin:0;background:#080907;color:#f5f0e5;font-family:inherit;min-height:100vh}
+    .world-shell{max-width:1180px;margin:auto;padding:24px 18px 90px}
+    .world-top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:12px 0 26px}
+    .world-brand{font-weight:900;letter-spacing:1px;color:var(--w-gold);text-decoration:none;font-size:1.1rem}
+    .world-links{display:flex;gap:14px;flex-wrap:wrap}.world-links a{color:#d8cba8;text-decoration:none;font-size:.9rem}
+    .world-hero{border:1px solid var(--w-line);border-radius:24px;padding:clamp(24px,5vw,54px);background:radial-gradient(ellipse at 15% 0%,rgba(202,165,75,.16),transparent 55%),linear-gradient(135deg,#17150f,#0d0d0b 70%);text-align:center}
+    .world-kicker{color:var(--w-gold);font-size:.78rem;letter-spacing:2px;font-weight:800}
+    .world-hero h1{font-size:clamp(2rem,5vw,3.6rem);line-height:1.2;margin:14px 0;color:#fff}
+    .world-hero p{max-width:760px;margin:0 auto;color:#d0c9b9;line-height:1.9}
+    .world-search{display:flex;gap:8px;max-width:720px;margin:28px auto 0}
+    .world-search input{flex:1;min-width:0;background:#090a08;color:white;border:1px solid rgba(232,197,108,.4);border-radius:12px;padding:15px 16px;font:inherit}
+    .world-search button,.world-btn{border:0;border-radius:12px;padding:13px 20px;background:linear-gradient(135deg,#f0d58d,#b78b35);color:#171208;font:inherit;font-weight:900;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+    .world-note{font-size:.82rem!important;color:#aaa18d!important;margin-top:14px!important}
+    .world-section{margin-top:34px}.world-section h2{font-size:1.35rem;color:var(--w-gold);margin:0 0 14px}
+    .world-filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+    .world-filter{border:1px solid var(--w-line);background:#12120f;color:#e8dfc9;padding:8px 14px;border-radius:999px;cursor:pointer;font:inherit}
+    .world-filter[aria-pressed=true]{background:rgba(232,197,108,.17);border-color:var(--w-gold);color:#ffe6a8}
+    .world-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:12px}
+    .world-card{border:1px solid var(--w-line);background:var(--w-panel);border-radius:16px;padding:17px;display:flex;flex-direction:column;gap:9px;min-height:150px}
+    .world-card-top{display:flex;align-items:center;gap:10px}.world-icon{width:42px;height:42px;border-radius:12px;background:rgba(232,197,108,.1);display:grid;place-items:center;font-size:1.35rem}
+    .world-card h3{font-size:1rem;margin:0;color:#fff}.world-card p{font-size:.82rem;line-height:1.65;color:#bcb5a5;margin:0;flex:1}
+    .world-meta{font-size:.72rem;color:#cbb77e}.world-card button{width:100%;border:1px solid rgba(232,197,108,.38);background:transparent;color:#f0d58d;border-radius:9px;padding:9px;cursor:pointer;font:inherit;font-weight:700}
+    .world-card button:hover{background:rgba(232,197,108,.1)}
+    .world-viewer{display:none;border:1px solid var(--w-line);border-radius:18px;overflow:hidden;background:#111;margin-top:20px}
+    .world-viewer.active{display:block}.world-viewer-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 15px;background:#17150f;flex-wrap:wrap}
+    .world-viewer-head strong{color:var(--w-gold)}.world-viewer-actions{display:flex;gap:8px;flex-wrap:wrap}
+    .world-viewer-actions a,.world-viewer-actions button{border:1px solid var(--w-line);border-radius:8px;padding:7px 11px;color:#f0d58d;background:transparent;text-decoration:none;font:inherit;cursor:pointer}
+    .world-frame-wrap{height:min(76vh,760px);min-height:420px;background:#fff}
+    .world-frame{width:100%;height:100%;border:0;background:#fff}
+    .world-frame-help{padding:10px 15px;background:#17150f;color:#c9c1b0;font-size:.8rem;line-height:1.7}
+    .world-principles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+    .world-principle{border:1px solid var(--w-line);border-radius:14px;padding:16px;background:var(--w-panel)}
+    .world-principle strong{display:block;color:var(--w-gold);margin-bottom:6px}.world-principle p{font-size:.84rem;line-height:1.7;color:#bcb5a5;margin:0}
+    .world-empty{display:none;padding:22px;text-align:center;color:#bcb5a5;border:1px dashed var(--w-line);border-radius:14px}
+    @media(max-width:600px){.world-shell{padding-inline:12px}.world-search{flex-direction:column}.world-search button{width:100%}.world-frame-wrap{height:68vh;min-height:360px}.world-links{gap:9px}}
+  </style>
+</head>
+<body class="world-page">
+  <main class="world-shell">
+    <header class="world-top">
+      <a class="world-brand" href="/">◈ MDM1.ORG</a>
+      <nav class="world-links" aria-label="التنقل"><a href="/">الرئيسية</a><a href="/discover/">اكتشف</a><a href="/apps/">التطبيقات</a><a href="/tools/">الأدوات</a></nav>
+    </header>
+
+    <section class="world-hero">
+      <div class="world-kicker">MDM1 · ONE GATEWAY TO THE WEB</div>
+      <h1>الإنترنت يبدأ من هنا</h1>
+      <p>بوابة واحدة للوصول إلى خدمات البحث والذكاء الاصطناعي والفيديو والتواصل والتعليم والأدوات. اختر الخدمة وافتحها من مساحة موحدة، وارجع إلى دليلك دون التنقل بين عشرات التطبيقات.</p>
+      <form class="world-search" id="world-search-form" role="search">
+        <input id="world-search" type="search" placeholder="ابحث عن خدمة أو فئة..." autocomplete="off" aria-label="ابحث عن خدمة">
+        <button type="submit">ابحث في البوابة</button>
+      </form>
+      <p class="world-note">حساب MDM1 هو حسابك داخل منصتنا. لا نطلب منك تسليم كلمات مرور خدمات أخرى لنا.</p>
+    </section>
+
+    <section class="world-section" aria-labelledby="world-services-title">
+      <h2 id="world-services-title">بوابات الخدمات</h2>
+      <div class="world-filters" id="world-filters" aria-label="تصفية الخدمات">
+        <button class="world-filter" data-category="all" aria-pressed="true">الكل</button>
+        <button class="world-filter" data-category="search" aria-pressed="false">البحث</button>
+        <button class="world-filter" data-category="ai" aria-pressed="false">الذكاء الاصطناعي</button>
+        <button class="world-filter" data-category="video" aria-pressed="false">الفيديو</button>
+        <button class="world-filter" data-category="social" aria-pressed="false">التواصل</button>
+        <button class="world-filter" data-category="learn" aria-pressed="false">التعليم</button>
+        <button class="world-filter" data-category="work" aria-pressed="false">العمل والأدوات</button>
+      </div>
+      <div class="world-grid" id="world-grid"></div>
+      <div class="world-empty" id="world-empty">لا توجد خدمة مطابقة. جرّب كلمة بحث أخرى.</div>
+    </section>
+
+    <section class="world-viewer" id="world-viewer" aria-label="عارض الخدمة">
+      <div class="world-viewer-head">
+        <strong id="world-current-name">الخدمة المحددة</strong>
+        <div class="world-viewer-actions">
+          <a id="world-open-external" href="#" target="_blank" rel="noopener noreferrer">فتح في نافذة مستقلة</a>
+          <button id="world-close" type="button">إغلاق</button>
+        </div>
+      </div>
+      <div class="world-frame-wrap"><iframe class="world-frame" id="world-frame" title="عارض خدمات الإنترنت" referrerpolicy="no-referrer" allow="clipboard-read; clipboard-write; fullscreen; autoplay; encrypted-media; picture-in-picture"></iframe></div>
+      <div class="world-frame-help">إذا رفض الموقع الظهور داخل الإطار، فهذا بسبب سياسة الحماية التي يحددها مالك الخدمة. استخدم «فتح في نافذة مستقلة». لا تدخل كلمة مرورك في أي نافذة غير تابعة للخدمة الأصلية.</div>
+    </section>
+
+    <section class="world-section">
+      <h2>قواعد المنصة</h2>
+      <div class="world-principles">
+        <article class="world-principle"><strong>هوية MDM1 واحدة</strong><p>حسابك داخل MDM1 هو نقطة الهوية والمفضلات وسجل استخدام خدمات المنصة. لا نخزن كلمات مرور المواقع الخارجية.</p></article>
+        <article class="world-principle"><strong>طريقة فتح مناسبة لكل خدمة</strong><p>نحاول العرض المدمج عندما تسمح الخدمة، ونوفر فتحًا مباشرًا عندما تمنع سياسات الموقع التضمين.</p></article>
+        <article class="world-principle"><strong>لا أرباح وهمية</strong><p>لن يظهر رصيد قابل للسحب قبل تحصيل إيراد حقيقي والتحقق من وجود حق واضح في توزيعه.</p></article>
+      </div>
+    </section>
+  </main>
+  <script>
+    (function(){
+      'use strict';
+      var services = [
+        {id:'google',name:'Google',icon:'🔎',category:'search',url:'https://www.google.com/',desc:'محرك بحث عام للويب والصور والأخبار.'},
+        {id:'bing',name:'Bing',icon:'🧭',category:'search',url:'https://www.bing.com/',desc:'بحث الويب والصور وخدمات Microsoft.'},
+        {id:'duckduckgo',name:'DuckDuckGo',icon:'🦆',category:'search',url:'https://duckduckgo.com/',desc:'محرك بحث يركز على الخصوصية.'},
+        {id:'brave-search',name:'Brave Search',icon:'🦁',category:'search',url:'https://search.brave.com/',desc:'بحث مستقل مع إعدادات خصوصية.'},
+        {id:'chatgpt',name:'ChatGPT',icon:'✳️',category:'ai',url:'https://chatgpt.com/',desc:'مساعد ذكاء اصطناعي للمحادثة والكتابة والبحث.'},
+        {id:'claude',name:'Claude',icon:'🟠',category:'ai',url:'https://claude.ai/',desc:'مساعد ذكاء اصطناعي للكتابة والتحليل.'},
+        {id:'gemini',name:'Gemini',icon:'💠',category:'ai',url:'https://gemini.google.com/',desc:'مساعد Google للذكاء الاصطناعي.'},
+        {id:'perplexity',name:'Perplexity',icon:'🔍',category:'ai',url:'https://www.perplexity.ai/',desc:'إجابات بحثية مدعومة بمصادر.'},
+        {id:'huggingface',name:'Hugging Face',icon:'🤗',category:'ai',url:'https://huggingface.co/',desc:'نماذج الذكاء الاصطناعي ومجتمعها وأدواتها.'},
+        {id:'youtube',name:'YouTube',icon:'▶️',category:'video',url:'https://www.youtube.com/',desc:'فيديو ومحتوى وقنوات.'},
+        {id:'tiktok',name:'TikTok',icon:'🎵',category:'video',url:'https://www.tiktok.com/',desc:'مقاطع فيديو قصيرة واكتشاف المحتوى.'},
+        {id:'vimeo',name:'Vimeo',icon:'🎬',category:'video',url:'https://vimeo.com/',desc:'استضافة ومشاهدة الفيديو.'},
+        {id:'facebook',name:'Facebook',icon:'f',category:'social',url:'https://www.facebook.com/',desc:'مجتمعات وصفحات ومنشورات.'},
+        {id:'instagram',name:'Instagram',icon:'📷',category:'social',url:'https://www.instagram.com/',desc:'صور ومقاطع ورسائل.'},
+        {id:'x',name:'X',icon:'𝕏',category:'social',url:'https://x.com/',desc:'منشورات ومحادثات وأخبار مباشرة.'},
+        {id:'reddit',name:'Reddit',icon:'👽',category:'social',url:'https://www.reddit.com/',desc:'مجتمعات ونقاشات حسب الاهتمامات.'},
+        {id:'wikipedia',name:'Wikipedia',icon:'📚',category:'learn',url:'https://www.wikipedia.org/',desc:'موسوعة معرفية مفتوحة.'},
+        {id:'khan',name:'Khan Academy',icon:'🎓',category:'learn',url:'https://www.khanacademy.org/',desc:'دروس وتمارين تعليمية مجانية.'},
+        {id:'coursera',name:'Coursera',icon:'🧑‍🎓',category:'learn',url:'https://www.coursera.org/',desc:'دورات وبرامج تعليمية؛ بعض المحتوى مدفوع.'},
+        {id:'github',name:'GitHub',icon:'🐙',category:'work',url:'https://github.com/',desc:'استضافة الأكواد والتعاون البرمجي.'},
+        {id:'canva',name:'Canva',icon:'🎨',category:'work',url:'https://www.canva.com/',desc:'تصميمات ومحتوى بصري.'},
+        {id:'figma',name:'Figma',icon:'🧩',category:'work',url:'https://www.figma.com/',desc:'تصميم واجهات وتجارب رقمية.'},
+        {id:'notion',name:'Notion',icon:'▤',category:'work',url:'https://www.notion.so/',desc:'مساحات عمل وملاحظات وتنظيم.'}
+      ];
+      var grid=document.getElementById('world-grid'), search=document.getElementById('world-search'), empty=document.getElementById('world-empty');
+      var active='all', current=null;
+      function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+      function render(){
+        var q=search.value.trim().toLowerCase();
+        var rows=services.filter(function(s){return (active==='all'||s.category===active)&&(!q||(s.name+' '+s.desc+' '+s.category).toLowerCase().indexOf(q)>=0);});
+        grid.innerHTML=rows.map(function(s){return '<article class="world-card"><div class="world-card-top"><span class="world-icon">'+esc(s.icon)+'</span><h3>'+esc(s.name)+'</h3></div><p>'+esc(s.desc)+'</p><span class="world-meta">وصول عبر بوابة MDM1</span><button type="button" data-open-service="'+esc(s.id)+'">فتح الخدمة</button></article>';}).join('');
+        empty.style.display=rows.length?'none':'block';
+      }
+      function openService(id){
+        var s=services.find(function(x){return x.id===id;}); if(!s)return;
+        current=s; document.getElementById('world-current-name').textContent=s.name;
+        document.getElementById('world-open-external').href=s.url;
+        document.getElementById('world-frame').src=s.url;
+        document.getElementById('world-viewer').classList.add('active');
+        document.getElementById('world-viewer').scrollIntoView({behavior:'smooth',block:'start'});
+      }
+      grid.addEventListener('click',function(e){var b=e.target.closest('[data-open-service]');if(b)openService(b.getAttribute('data-open-service'));});
+      document.getElementById('world-filters').addEventListener('click',function(e){
+        var b=e.target.closest('[data-category]');if(!b)return;
+        active=b.getAttribute('data-category');
+        document.querySelectorAll('.world-filter').forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});
+        render();
+      });
+      document.getElementById('world-search-form').addEventListener('submit',function(e){e.preventDefault();render();});
+      search.addEventListener('input',render);
+      document.getElementById('world-close').addEventListener('click',function(){
+        document.getElementById('world-viewer').classList.remove('active');
+        document.getElementById('world-frame').src='about:blank'; current=null;
+      });
+      render();
+    })();
+  </script>
+</body>
+</html>
