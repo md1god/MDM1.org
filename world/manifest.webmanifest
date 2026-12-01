@@ -1,8 +1,8 @@
 {
   "id": "/world/",
-  "name": "بوابة الإنترنت العالمية — MDM1",
-  "short_name": "بوابة MDM1",
-  "description": "بوابة واحدة لخدمات الذكاء الاصطناعي والمراسلة والأخبار والخرائط والعمل والتعليم، تفتح كلها داخل التطبيق.",
+  "name": "Core Code — بوابة الإنترنت العالمية",
+  "short_name": "Core Code",
+  "description": "Core Code: بوابة موحدة لخدمات الإنترنت والتطبيقات العالمية.",
   "start_url": "/world/?utm_source=pwa",
   "scope": "/world/",
   "display": "standalone",
