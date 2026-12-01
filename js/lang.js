@@ -40,10 +40,11 @@
     ["tk", "Türkmençe", "Turkmen"], ["ug", "ئۇيغۇرچە", "Uyghur"], ["uz", "Oʻzbekcha", "Uzbek"], ["cy", "Cymraeg", "Welsh"],
     ["xh", "isiXhosa", "Xhosa"], ["yi", "ייִדיש", "Yiddish"], ["yo", "Yorùbá", "Yoruba"], ["zu", "isiZulu", "Zulu"]
   ];
-  // English is the source language on generated /en/ copies and the English-first apps.
-  // Arabic remains the source language on the original, non-/en/ site pages.
+  // English is the source language on generated /en/ copies and the English-first Core Code app.
+  // Office is Arabic-source (its HTML and UI are Arabic); English is offered there via translation.
+  // Original non-/en/ public site pages also remain Arabic-source.
   var pathParts = location.pathname.split("/").filter(Boolean);
-  var SOURCE = (pathParts[0] === "en" || /(^|\/)(world|office)(\/|$)/.test(location.pathname)) ? "en" : "ar";
+  var SOURCE = (pathParts[0] === "en" || /(^|\/)world(\/|$)/.test(location.pathname)) ? "en" : "ar";
   var KEY = "mdm1_lang";
   var OFFICE = location.pathname === '/office' || location.pathname.indexOf('/office/') === 0;
   var OFFICE_CHOICE = 'mdm1_office_lang_choice';
