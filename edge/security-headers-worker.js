@@ -1,0 +1,39 @@
+/* MDM1.org security headers edge worker
+ * Deploy this file as a Cloudflare Worker (or equivalent response proxy) and
+ * route mdm1.org/* to it. GitHub Pages cannot activate response headers from
+ * repository files alone.
+ */
+const SECURITY_HEADERS = {
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains; preload',
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'SAMEORIGIN',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+  'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
+  // Deliberately broad enough for the current static site and its HTTPS AI/media providers.
+  // Tighten script/connect/frame sources after a CSP report-only observation period.
+  'Content-Security-Policy': [
+    "default-src 'self' https:",
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https:",
+    "style-src 'self' 'unsafe-inline' https:",
+    "img-src 'self' data: blob: https:",
+    "font-src 'self' data: https:",
+    "media-src 'self' data: blob: https:",
+    "connect-src 'self' https: wss:",
+    "frame-src 'self' https:",
+    "worker-src 'self' blob:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self' https:"
+  ].join('; ')
+};
+
+export default {
+  async fetch(request) {
+    const upstream = await fetch(request);
+    const headers = new Headers(upstream.headers);
+    Object.entries(SECURITY_HEADERS).forEach(([name, value]) => headers.set(name, value));
+    headers.delete('Server');
+    return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers });
+  }
+};

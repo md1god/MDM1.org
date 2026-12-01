@@ -1,0 +1,36 @@
+name: MDM1 Office — Security headers auditor
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: mdm1-office-security-audit
+  cancel-in-progress: true
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Run the security-officer header audit
+        run: python3 scripts/security_headers_audit.py https://mdm1.org/ --json | tee security-headers.json
+      - name: Upload audit evidence
+        uses: actions/upload-artifact@v6
+        with:
+          name: mdm1-security-headers-${{ github.run_id }}
+          path: security-headers.json
+          retention-days: 30
+      - name: Explain missing headers without hiding the result
+        run: |
+          python3 - <<'PY'
+          import json
+          d=json.load(open('security-headers.json', encoding='utf-8'))
+          if d.get('missing'):
+              print('::warning::Security headers missing/review: ' + ', '.join(d['missing']))
+              print('The site is currently served by GitHub Pages; activate edge/security-headers-worker.js on a response proxy to enforce them.')
+          else:
+              print('All required security headers are present.')
+          PY

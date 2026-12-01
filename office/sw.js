@@ -3,7 +3,7 @@
    are never cached and are always fetched from the network. */
 (function () {
   'use strict';
-  var VERSION = '20261201pwa114';
+  var VERSION = '20261201pwa115';
   var CACHE = 'mdm1-office-pwa-' + VERSION;
   /* Versioned URLs match index.html, so a deploy can never serve a cached old
      fragment next to a fresh index (and vice versa). */
@@ -13,7 +13,7 @@
     './standalone-model.part.js?v=' + VERSION, './standalone-domain.part.js?v=' + VERSION,
     './standalone-api.part.js?v=' + VERSION, './standalone-autopilot.part.js?v=' + VERSION, './standalone-promo.part.js?v=' + VERSION, './standalone-shift.part.js?v=' + VERSION,
     './standalone-revenue.part.js?v=' + VERSION,
-    './standalone-engine.part.js?v=' + VERSION, './engine-ui.js?v=' + VERSION, './browser-agents.js?v=' + VERSION, './standalone-ui.part.js?v=' + VERSION,
+    './standalone-engine.part.js?v=' + VERSION, './engine-ui.js?v=' + VERSION, './browser-agents.js?v=' + VERSION, './standalone-ui.part.js?v=' + VERSION, './security-auditor.js?v=' + VERSION,
     './core-settings.js?v=' + VERSION, './core-nav.js?v=' + VERSION, './core-modules.js?v=' + VERSION, './core-extras.css?v=' + VERSION, './pwa.js?v=' + VERSION, './manifest.webmanifest?v=' + VERSION,
     './data.json?v=' + VERSION, './app-logo.webp?v=' + VERSION, './icon-192.webp?v=' + VERSION, './icon-512.webp?v=' + VERSION,
     './office-background.webp?v=' + VERSION, './apple-touch-icon.png?v=' + VERSION
