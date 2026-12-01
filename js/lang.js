@@ -276,6 +276,9 @@
   if (OFFICE && !officeChoice) {
     try { localStorage.setItem(OFFICE_CHOICE, SOURCE); } catch (e) {}
   }
+  // Remove legacy Arabic-source Google Translate cookies on English-native app
+  // pages; otherwise an old /ar/en cookie can keep fighting the new source.
+  if (SOURCE === "en" && (!cur || cur === SOURCE)) cookie(SOURCE);
   if (!cur && !OFFICE && SOURCE === "ar") {  // first visit on the original Arabic site: follow device language once
     try {
       if (!localStorage.getItem(KEY + "_seen")) {
