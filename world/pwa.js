@@ -49,11 +49,11 @@
     } else if (kind === 'android') {
       steps = '<ol><li>افتح قائمة المتصفح <strong>⋮</strong> في Chrome.</li><li>اختر <strong>تثبيت التطبيق</strong> أو <strong>إضافة إلى الشاشة الرئيسية</strong>.</li><li>أكّد التثبيت.</li></ol>';
     } else {
-      steps = '<ol><li>في شريط العنوان اضغط أيقونة <strong>التثبيت ⊕</strong>.</li><li>أو من قائمة المتصفح اختر <strong>تثبيت بوابة MDM1</strong>.</li></ol>';
+      steps = '<ol><li>في شريط العنوان اضغط أيقونة <strong>التثبيت ⊕</strong>.</li><li>أو من قائمة المتصفح اختر <strong>تثبيت Core Code</strong>.</li></ol>';
     }
     var modal = document.createElement('div');
     modal.id = 'worldInstallModal'; modal.className = 'world-modal';
-    modal.innerHTML = '<div class="world-modal-card" role="dialog" aria-modal="true" aria-label="تحميل التطبيق"><h2>⬇️ تحميل بوابة MDM1</h2>' + steps +
+    modal.innerHTML = '<div class="world-modal-card" role="dialog" aria-modal="true" aria-label="تحميل التطبيق"><h2>⬇️ تحميل Core Code</h2>' + steps +
       '<p class="world-note" style="margin:8px 0 0">التطبيق مجاني ويعمل بملء الشاشة، وكل الروابط تفتح داخله.</p>' +
       '<button type="button" class="world-btn" id="worldInstallClose" style="width:100%;margin-top:14px">إغلاق</button></div>';
     document.body.appendChild(modal);
