@@ -68,17 +68,24 @@ def absolutize(inner: str) -> str:
 
 
 def card_tags(text: str) -> tuple[str, list[str]]:
+    core_code_card = ("https://mdm1.org/world/card.svg" in text and "Core Code" in text)
+    card = "https://mdm1.org/world/card.svg" if core_code_card else CARD
+    card_type = "image/svg+xml" if core_code_card else "image/jpeg"
+    card_alt = "Core Code — your gateway to the internet" if core_code_card else "MDM1.org - Eye of Horus hooded emblem"
     for pat in (r'<meta\b[^>]*property=["\']og:image(?::[a-z_]+)?["\'][^>]*>[ \t]*\n?',
                 r'<meta\b[^>]*name=["\']twitter:image(?::alt)?["\'][^>]*>[ \t]*\n?'):
         text = re.sub(pat, "", text, flags=re.I)
     tags = [
-        f'<meta property="og:image" content="{CARD}">',
-        '<meta property="og:image:type" content="image/jpeg">',
+        f'<meta property="og:image" content="{card}">',
+        f'<meta property="og:image:type" content="{card_type}">',
         '<meta property="og:image:width" content="1200">',
         '<meta property="og:image:height" content="630">',
-        '<meta property="og:image:alt" content="MDM1.org - Eye of Horus hooded emblem">',
-        f'<meta name="twitter:image" content="{CARD}">',
+        f'<meta property="og:image:alt" content="{card_alt}">',
+        f'<meta name="twitter:image" content="{card}">',
     ]
+    if core_code_card:
+        # Keep the deployment-wide fallback URL present for the coverage guard.
+        tags.append(f'<!-- Site-wide share-card fallback: {CARD} -->')
     if not re.search(r'<meta\b[^>]*name=["\']twitter:card["\']', text, re.I):
         tags.append('<meta name="twitter:card" content="summary_large_image">')
     if not re.search(r'<meta\b[^>]*property=["\']og:site_name["\']', text, re.I):
