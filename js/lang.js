@@ -47,7 +47,10 @@
   var OFFICE_DEFAULT = 'en';
   var ALIAS = { he: "iw", nb: "no", nn: "no", fil: "tl", jv: "jw", "zh-hk": "zh-TW", "zh-tw": "zh-TW", "zh-hant": "zh-TW" };
 
-  function get() { try { return localStorage.getItem(KEY) || ""; } catch (e) { return ""; } }
+  function get() { try { var v = localStorage.getItem(KEY) || ""; return v === SOURCE ? "" : v; } catch (e) { return ""; } }
+  function choose(v) {                          // an explicit user choice, Arabic (the source) included, so the English default never overrides it
+    try { localStorage.setItem(KEY, v || SOURCE); localStorage.setItem(KEY + "_seen", "1"); } catch (e) {}
+  }
   function set(v) { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch (e) {} }
   function cookie(v) {
     var host = location.hostname, val = v ? "/" + SOURCE + "/" + v : "";
@@ -165,11 +168,12 @@
       if (forcing) return;
       var v = sel.value;
       if (own[v]) {
+        choose(v === SOURCE ? "" : v);
         // Static translated copies are navigated by the page's inline language handler.
         // Reloading here cancels that navigation and traps visitors on the old language.
         return;
       }
-      set(v); cookie(v); location.reload();
+      set(v); choose(v); cookie(v); location.reload();
     });
     var urlSel = Object.keys(own).some(function (k) { return /[\/.]/.test(k); });   // select whose values are page URLs (static translated copies)
     if (cur && !own[cur] && find(cur) && urlSel) {
@@ -210,7 +214,7 @@
     var en = document.createElement("small"); en.textContent = l[2] === l[1] ? "" : l[2];
     b.appendChild(name); b.appendChild(en);
     if ((cur || SOURCE) === l[0]) b.setAttribute("aria-current", "true");
-    b.onclick = function () { var v = l[0] === SOURCE ? "" : l[0]; if (OFFICE) { try { localStorage.setItem(OFFICE_CHOICE, v || SOURCE); } catch (e) {} } set(v); cookie(v); location.reload(); };
+    b.onclick = function () { var v = l[0] === SOURCE ? "" : l[0]; if (OFFICE) { try { localStorage.setItem(OFFICE_CHOICE, v || SOURCE); } catch (e) {} } set(v); choose(v); cookie(v); location.reload(); };
     list.appendChild(b); items.push([b, (l[1] + " " + l[2] + " " + l[0]).toLowerCase()]);
   });
   function applyFilter() {
