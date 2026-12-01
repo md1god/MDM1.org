@@ -13,6 +13,7 @@
   "dir": "rtl",
   "categories": ["utilities", "productivity"],
   "icons": [
+    { "src": "/world/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
     { "src": "/world/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "/world/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "/world/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
