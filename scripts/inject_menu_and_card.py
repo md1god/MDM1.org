@@ -129,10 +129,10 @@ def transform(text: str, menu: dict[str, str], v3d: tuple[str, str] | None = Non
     # Always refresh the shared picker URL; stale cached JS kept the old
     # Arabic-source behavior after the site's English-default migration.
     text = re.sub(r'(<script\b[^>]*src=["\'][^"\']*?/js/lang\.js)(?:\?[^"\']*)?(["\'][^>]*>)',
-                  r'\1?v=20261201sourceen1\2', text, flags=re.I)
-    if not re.search(r'<script\b[^>]*src=["\'][^"\']*?/js/lang\.js\?v=20261201sourceen1["\']', text, re.I):
+                  r'\1?v=20261201officear1\2', text, flags=re.I)
+    if not re.search(r'<script\b[^>]*src=["\'][^"\']*?/js/lang\.js\?v=20261201officear1["\']', text, re.I):
         pos = list(re.finditer(r"</\s*body\s*>", text, re.I))[-1].start()
-        text = text[:pos] + '<script src="/js/lang.js?v=20261201sourceen1" defer></script>\n' + text[pos:]
+        text = text[:pos] + '<script src="/js/lang.js?v=20261201officear1" defer></script>\n' + text[pos:]
     if "js/music-resume.js" not in text:      # same song + position when moving between pages
         pos = list(re.finditer(r"</\s*body\s*>", text, re.I))[-1].start()
         text = text[:pos] + '<script src="/js/music-resume.js"></script>\n' + text[pos:]
