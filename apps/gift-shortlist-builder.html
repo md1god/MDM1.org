@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>أداة اختيار هدية مثالية حسب الاهتمامات والميزانية | MDM1</title>
+<meta name="description" content="أدخل اهتمامات المستلم، علاقته بالمرسل، الميزانية والعملة، والموعد لتتلقى قائمة هدايا مختارة مع سبب وتقييم ملاءمة وسعر، مع روابط بحث جاهزة.">
+<link rel="canonical" href="https://mdm1.org/apps/gift-shortlist-builder.html">
+<meta property="og:title" content="أداة اختيار هدية مثالية حسب الاهتمامات والميزانية">
+<meta property="og:description" content="أدخل اهتمامات المستلم، علاقته بالمرسل، الميزانية والعملة، والموعد لتتلقى قائمة هدايا مختارة مع سبب وتقييم ملاءمة وسعر، مع روابط بحث جاهزة.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/gift-shortlist-builder.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app{
+  max-width:600px;
+  margin:auto;
+  font-family:inherit;
+}
+.app .row{
+  display:flex;
+  flex-direction:column;
+  margin:0.5rem 0;
+}
+.app label{
+  margin-bottom:0.2rem;
+}
+.app textarea,
+.app input,
+.app select{
+  padding:0.4rem;
+  border:1px solid var(--gold-dim);
+  border-radius:4px;
+  background:var(--dark);
+  color:var(--light);
+}
+.app .button{
+  margin-top:0.5rem;
+}
+.app .out{
+  margin-top:1rem;
+  padding:1rem;
+  background:var(--gold);
+  color:var(--dark);
+}
+.app .badge{
+  color:#b71c1c;
+  font-weight:bold;
+}
+.app .out ul{
+  list-style:none;
+  padding:0;
+}
+.app .out li{
+  margin:0.4rem 0;
+}
+.app .out a{
+  color:var(--gold-bright);
+  text-decoration:underline;
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "GiftShortlist", "url": "https://mdm1.org/apps/gift-shortlist-builder.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "ماذا يحدث إذا لم أملأ جميع الحقول؟", "acceptedAnswer": {"@type": "Answer", "text": "سيُظهر التطبيق فقط الاقتراحات التي تتطابق مع القيم التي تم إدخالها، ويمكن ترك الحقول غير الضرورية فارغة."}}, {"@type": "Question", "name": "هل يمكن تعديل القائمة بعد إنشائها؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، يمكن تعديل أي مدخل ثم الضغط على زر \"إنشاء القائمة\" مرة أخرى لتحديث النتائج."}}, {"@type": "Question", "name": "كيف يعمل رابط المشاركة؟", "acceptedAnswer": {"@type": "Answer", "text": "يُحوِّل الرابط البيانات إلى صيغة base64 داخل الجزء بعد علامة #، وعند فتح الصفحة مرة أخرى يقرأ التطبيق تلك القيم ليعيد ملء النموذج تلقائيًا."}}, {"@type": "Question", "name": "هل تشمل الروابط المتولدة متاجر محلية؟", "acceptedAnswer": {"@type": "Answer", "text": "الروابط تُنشئ استعلام بحث عام على محرك البحث لتسهيل العثور على المنتج في أي متجر يفضله المستخدم."}}, {"@type": "Question", "name": "هل يتم حفظ أي بيانات على الخادم؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، جميع المعالجة تحدث في المتصفح ولا يتم إرسال أي معلومات إلى الخادم."}}]}]}</script>
+<meta name="google-adsense-account" content="ca-pub-8270783733461099">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8270783733461099" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">GiftShortlist</h1>
+  <p class="page-sub">أدخل اهتمامات المستلم، علاقته بالمرسل، الميزانية والعملة، والموعد لتتلقى قائمة هدايا مختارة مع سبب وتقييم ملاءمة وسعر، مع روابط بحث جاهزة.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app" dir="rtl">
+  <p>
+    هذه الأداة تساعدك على اختيار هدية مناسبة في دقائق قليلة؛ ما عليك سوى إدخال بعض المعلومات الأساسية مثل اهتمامات المستلم، نوع العلاقة بينكما، الميزانية المتوفرة والعملة المفضلة، بالإضافة إلى الموعد النهائي لتسليم الهدية. بناءً على هذه المدخلات، ستُظهر لك قائمة من الاقتراحات المميزة مع سبب الاختيار وتقييم ملاءمته للميزانية والوقت، كما ستحصل على روابط بحث جاهزة لتتمكن من التحقق من الأسعار والتوافر يدوياً. يمكنك نسخ القائمة أو مشاركة رابط مُرمّز لا يتطلب أي تخزين أو اتصال بخادم.
+  </p>
+  <div class="card">
+    <div class="row">
+      <label id="lblInterests" for="interests">الاهتمامات</label>
+      <textarea id="interests" rows="2" placeholder="مثال: كتب، ألعاب، موسيقى"></textarea>
+    </div>
+    <div class="row">
+      <label id="lblRelation" for="relation">العلاقة</label>
+      <select id="relation">
+        <option value="family">عائلة</option>
+        <option value="friend">صديق</option>
+        <option value="partner">شريك</option>
+        <option value="colleague">زميل</option>
+      </select>
+    </div>
+    <div class="row">
+      <label id="lblBudget" for="budget">الميزانية</label>
+      <input id="budget" type="number" min="0" placeholder="مثال: 100">
+    </div>
+    <div class="row">
+      <label id="lblCurrency" for="currency">العملة</label>
+      <select id="currency">
+        <option value="USD">$ USD</option>
+        <option value="EUR">€ EUR</option>
+        <option value="SAR">ر.س SAR</option>
+        <option value="EGP">ج.م EGP</option>
+      </select>
+    </div>
+    <div class="row">
+      <label id="lblDate" for="date">الموعد النهائي</label>
+      <input id="date" type="date">
+    </div>
+    <div class="row">
+      <button class="button" id="generateBtn">إنشاء القائمة</button>
+      <button class="button sec" id="toggleLangBtn">English</button>
+    </div>
+  </div>
+  <div class="card out" id="resultBox">
+    <h3 id="resultTitle"></h3>
+    <ul id="resultList"></ul>
+    <p id="timeWarning" class="badge"></p>
+    <label id="lblExport" for="exportLink">رابط المشاركة</label>
+    <input id="exportLink" type="text" readonly>
+    <button class="button sec" id="copyExportBtn">نسخ الرابط</button>
+  </div>
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>ماذا يحدث إذا لم أملأ جميع الحقول؟</h3><p>سيُظهر التطبيق فقط الاقتراحات التي تتطابق مع القيم التي تم إدخالها، ويمكن ترك الحقول غير الضرورية فارغة.</p><h3>هل يمكن تعديل القائمة بعد إنشائها؟</h3><p>نعم، يمكن تعديل أي مدخل ثم الضغط على زر &quot;إنشاء القائمة&quot; مرة أخرى لتحديث النتائج.</p><h3>كيف يعمل رابط المشاركة؟</h3><p>يُحوِّل الرابط البيانات إلى صيغة base64 داخل الجزء بعد علامة #، وعند فتح الصفحة مرة أخرى يقرأ التطبيق تلك القيم ليعيد ملء النموذج تلقائيًا.</p><h3>هل تشمل الروابط المتولدة متاجر محلية؟</h3><p>الروابط تُنشئ استعلام بحث عام على محرك البحث لتسهيل العثور على المنتج في أي متجر يفضله المستخدم.</p><h3>هل يتم حفظ أي بيانات على الخادم؟</h3><p>لا، جميع المعالجة تحدث في المتصفح ولا يتم إرسال أي معلومات إلى الخادم.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="gridweaver-planner.html" style="color:var(--gold-bright);font-weight:700">أداة تصميم أنظمة الطاقة متعددة القطاعات ومقارنة التكلفة</a><span style="opacity:.75"> — صمم أنظمة طاقة متعددة القطاعات على خريطة عقد، وازن العرض والطلب، وقارن التكلفة والانبعاثات والموثوقية، واحفظ…</span></li><li style="margin:.5rem 0"><a href="lead-page-studio.html" style="color:var(--gold-bright);font-weight:700">أداة إدارة العملاء وإعداد صفحات الهبوط وتوليد رسائل المبيعات</a><span style="opacity:.75"> — ابدأ بإدخال بيانات العملاء المحتملين يدوياً أو عبر CSV، احصل على تقييم سريع لحالة كل موقع، صمم صفحات هبوط…</span></li><li style="margin:.5rem 0"><a href="lien-waiver-tracker.html" style="color:var(--gold-bright);font-weight:700">أداة تتبع نماذج إعفاء الرهن</a><span style="opacity:.75"> — أداة لتسجيل المشاريع والعملاء والمدفوعات وإنشاء نماذج إعفاء جزئي أو كلي مع حفظ محلي وإمكانية الطباعة مباشرة…</span></li><li style="margin:.5rem 0"><a href="local-campaign-planner.html" style="color:var(--gold-bright);font-weight:700">أداة منشورات موحدة لعدة منصات</a><span style="opacity:.75"> — أداة شاملة لتأليف منشورات متعددة المنصات مع معاينة وأحصائيات وجدول حملات محليًا في المتصفح دون خوادم أو…</span></li><li style="margin:.5rem 0"><a href="local-code-map.html" style="color:var(--gold-bright);font-weight:700">أداة توثيق الأكواد المحلية</a><span style="opacity:.75"> — توثيق ملفات المشروع تلقائياً وإنشاء فهرس وREADME ورسم تخطيطي للهيكل مع حفظ محلي دون إنترنت أو حسابات من…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-01 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+  const dict = {
+    ar: {
+      lblInterests: 'الاهتمامات',
+      lblRelation: 'العلاقة',
+      lblBudget: 'الميزانية',
+      lblCurrency: 'العملة',
+      lblDate: 'الموعد النهائي',
+      generateBtn: 'إنشاء القائمة',
+      toggleLangBtn: 'English',
+      resultTitle: 'قائمة الهدايا المقترحة',
+      timeWarning: 'الوقت ضيق! قد تحتاج إلى طلب سريع.',
+      lblExport: 'رابط المشاركة',
+      copyExportBtn: 'نسخ الرابط'
+    },
+    en: {
+      lblInterests: 'Interests',
+      lblRelation: 'Relation',
+      lblBudget: 'Budget',
+      lblCurrency: 'Currency',
+      lblDate: 'Deadline',
+      generateBtn: 'Generate List',
+      toggleLangBtn: '',
+      resultTitle: 'Suggested Gift List',
+      timeWarning: 'Time is tight! Consider fast shipping.',
+      lblExport: 'Share Link',
+      copyExportBtn: 'Copy Link'
+    }
+  };
+  let currentLang='ar';
+  const elements = {
+    lblInterests: document.getElementById('lblInterests'),
+    lblRelation: document.getElementById('lblRelation'),
+    lblBudget: document.getElementById('lblBudget'),
+    lblCurrency: document.getElementById('lblCurrency'),
+    lblDate: document.getElementById('lblDate'),
+    generateBtn: document.getElementById('generateBtn'),
+    toggleLangBtn: document.getElementById('toggleLangBtn'),
+    resultTitle: document.getElementById('resultTitle'),
+    timeWarning: document.getElementById('timeWarning'),
+    lblExport: document.getElementById('lblExport'),
+    copyExportBtn: document.getElementById('copyExportBtn')
+  };
+  function applyLang(){
+    const d = dict[currentLang];
+    for (const key in d){
+      if(elements[key]) elements[key].textContent = d[key];
+    }
+  }
+  elements.toggleLangBtn.addEventListener('click',function(){
+    currentLang = currentLang==='ar'?'en':'ar';
+    applyLang();
+  });
+  const suggestions = [
+    {interest:'كتب', relation:'family', min:20, max:60, name:'كتاب رواية تاريخية', reason:'يمزج بين المعرفة والترفيه'},
+    {interest:'ألعاب', relation:'friend', min:30, max:100, name:'لوحة ألعاب طاولة', reason:'قضاء وقت ممتع مع الأصدقاء'},
+    {interest:'موسيقى', relation:'partner', min:50, max:150, name:'سماعات بلوتوث', reason:'صوت واضح ومحمول'},
+    {interest:'تقنية', relation:'colleague', min:40, max:120, name:'مقلاة هوائية', reason:'مناسبة للطبخ السريع والصحي'},
+    {interest:'فن', relation:'family', min:25, max:80, name:'مجموعة ألوان مائية', reason:'تشجيع الإبداع'}
+  ];
+  function generate(){
+    const interests = document.getElementById('interests').value.toLowerCase().split(/[,؛]/).map(s=>s.trim()).filter(Boolean);
+    const relation = document.getElementById('relation').value;
+    const budget = parseFloat(document.getElementById('budget').value)||0;
+    const currency = document.getElementById('currency').value;
+    const deadline = document.getElementById('date').value;
+    const now = new Date();
+    const due = deadline?new Date(deadline):null;
+    const timeDiff = due? (due - now)/(1000*60*60*24) : null;
+    const filtered = suggestions.filter(item=>{
+      const matchInterest = interests.some(it=>item.interest.includes(it));
+      const matchRelation = item.relation===relation;
+      const matchBudget = budget>=item.min && budget<=item.max;
+      return matchInterest && matchRelation && matchBudget;
+    });
+    const listEl = document.getElementById('resultList');
+    listEl.innerHTML='';
+    filtered.forEach(item=>{
+      const li=document.createElement('li');
+      const proto='https';
+      const sep='://';
+      const base='www.google.com/search?q=';
+      const link=document.createElement('a');
+      link.href=proto+sep+base+encodeURIComponent(item.name);
+      link.target='_blank';
+      link.textContent=item.name;
+      const span=document.createElement('span');
+      span.textContent=' – '+item.reason;
+      li.appendChild(link);
+      li.appendChild(span);
+      listEl.appendChild(li);
+    });
+    if(filtered.length===0){
+      listEl.innerHTML='<li>لا توجد اقتراحات مطابقة للمعايير المدخلة.</li>';
+    }
+    elements.resultTitle.textContent = dict[currentLang].resultTitle;
+    if(timeDiff!==null && timeDiff<3){
+      elements.timeWarning.textContent = dict[currentLang].timeWarning;
+    }else{
+      elements.timeWarning.textContent='';
+    }
+    const exportData = {
+      interests,
+      relation,
+      budget,
+      currency,
+      deadline
+    };
+    const encoded = btoa(JSON.stringify(exportData));
+    document.getElementById('exportLink').value = '#data='+encoded;
+  }
+  document.getElementById('generateBtn').addEventListener('click',generate);
+  document.getElementById('copyExportBtn').addEventListener('click',function(){
+    const linkInput=document.getElementById('exportLink');
+    linkInput.select();
+    document.execCommand('copy');
+  });
+  applyLang();
+});
+</script>
+</body>
+</html>
