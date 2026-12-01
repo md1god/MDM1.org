@@ -1,0 +1,21 @@
+{
+  "id": "/world/",
+  "name": "بوابة الإنترنت العالمية — MDM1",
+  "short_name": "بوابة MDM1",
+  "description": "بوابة واحدة لخدمات الذكاء الاصطناعي والمراسلة والأخبار والخرائط والعمل والتعليم، تفتح كلها داخل التطبيق.",
+  "start_url": "/world/?utm_source=pwa",
+  "scope": "/world/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#080907",
+  "theme_color": "#080907",
+  "lang": "ar",
+  "dir": "rtl",
+  "categories": ["utilities", "productivity"],
+  "icons": [
+    { "src": "/world/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/world/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/world/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/world/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
