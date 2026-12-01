@@ -28,15 +28,19 @@
     .world-search button,.world-btn{border:0;border-radius:12px;padding:13px 20px;background:linear-gradient(135deg,#f0d58d,#b78b35);color:#171208;font:inherit;font-weight:900;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
     .world-note{font-size:.82rem!important;color:#aaa18d!important;margin-top:14px!important}
     .world-section{margin-top:34px}.world-section h2{font-size:1.35rem;color:var(--w-gold);margin:0 0 14px}
-    .world-filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
-    .world-filter{border:1px solid var(--w-line);background:#12120f;color:#e8dfc9;padding:8px 14px;border-radius:999px;cursor:pointer;font:inherit}
-    .world-filter[aria-pressed=true]{background:rgba(232,197,108,.17);border-color:var(--w-gold);color:#ffe6a8}
-    .world-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:12px}
-    .world-card{border:1px solid var(--w-line);background:var(--w-panel);border-radius:16px;padding:17px;display:flex;flex-direction:column;gap:9px;min-height:150px}
-    .world-card-top{display:flex;align-items:center;gap:10px}.world-icon{width:42px;height:42px;border-radius:12px;background:rgba(232,197,108,.1);display:grid;place-items:center;font-size:1.35rem}
-    .world-card h3{font-size:1rem;margin:0;color:#fff}.world-card p{font-size:.82rem;line-height:1.65;color:#bcb5a5;margin:0;flex:1}
-    .world-meta{font-size:.72rem;color:#cbb77e}.world-card button{width:100%;border:1px solid rgba(232,197,108,.38);background:transparent;color:#f0d58d;border-radius:9px;padding:9px;cursor:pointer;font:inherit;font-weight:700}
-    .world-card button:hover{background:rgba(232,197,108,.1)}
+    .world-category-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .world-category{border:1px solid var(--w-line);background:var(--w-panel);border-radius:15px;overflow:hidden;min-width:0}
+    .world-category-toggle{width:100%;min-height:76px;padding:14px;background:transparent;border:0;color:#fff;display:flex;align-items:center;gap:12px;text-align:right;font:inherit;cursor:pointer}
+    .world-category-toggle:hover,.world-category.open .world-category-toggle{background:rgba(232,197,108,.09)}
+    .world-category-icon{width:42px;height:42px;flex:0 0 42px;border-radius:12px;background:rgba(232,197,108,.12);display:grid;place-items:center;font-size:1.3rem}
+    .world-category-label{flex:1;min-width:0;font-weight:850}.world-category-count{display:block;color:#bcb5a5;font-size:.72rem;font-weight:400;margin-top:4px}
+    .world-category-chevron{color:var(--w-gold);transition:transform .2s}.world-category.open .world-category-chevron{transform:rotate(180deg)}
+    .world-service-list{display:none;padding:0 12px 12px;gap:7px}.world-category.open .world-service-list{display:grid}
+    .world-service-link{display:flex;align-items:center;gap:9px;width:100%;padding:10px;border:1px solid rgba(232,197,108,.18);border-radius:10px;background:#11110e;color:#eee4cf;text-align:right;font:inherit;cursor:pointer}
+    .world-service-link:hover{border-color:var(--w-gold);background:rgba(232,197,108,.08)}
+    .world-service-link small{margin-right:auto;color:#b9a36b;font-size:.7rem}
+    .world-empty{padding:20px;text-align:center;color:#bcb5a5}
+    @media(max-width:420px){.world-category-grid{gap:8px}.world-category-toggle{padding:10px 8px;gap:8px;min-height:70px}.world-category-icon{width:34px;height:34px;flex-basis:34px;font-size:1.05rem}.world-category-label{font-size:.86rem}}
     .world-viewer{display:none;border:1px solid var(--w-line);border-radius:18px;overflow:hidden;background:#111;margin-top:20px}
     .world-viewer.active{display:block}.world-viewer-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 15px;background:#17150f;flex-wrap:wrap}
     .world-viewer-head strong{color:var(--w-gold)}.world-viewer-actions{display:flex;gap:8px;flex-wrap:wrap}
@@ -71,17 +75,9 @@
 
     <section class="world-section" aria-labelledby="world-services-title">
       <h2 id="world-services-title">بوابات الخدمات</h2>
-      <div class="world-filters" id="world-filters" aria-label="تصفية الخدمات">
-        <button class="world-filter" data-category="all" aria-pressed="true">الكل</button>
-        <button class="world-filter" data-category="search" aria-pressed="false">البحث</button>
-        <button class="world-filter" data-category="ai" aria-pressed="false">الذكاء الاصطناعي</button>
-        <button class="world-filter" data-category="video" aria-pressed="false">الفيديو</button>
-        <button class="world-filter" data-category="social" aria-pressed="false">التواصل</button>
-        <button class="world-filter" data-category="learn" aria-pressed="false">التعليم</button>
-        <button class="world-filter" data-category="work" aria-pressed="false">العمل والأدوات</button>
-      </div>
-      <div class="world-grid" id="world-grid"></div>
-      <div class="world-empty" id="world-empty">لا توجد خدمة مطابقة. جرّب كلمة بحث أخرى.</div>
+      <p class="world-note" style="text-align:right;margin:0 0 14px!important">اضغط على القسم لعرض روابط خدماته، ثم اختر الخدمة التي تريدها.</p>
+      <div class="world-category-grid" id="world-categories" aria-label="أقسام الخدمات"></div>
+
     </section>
 
     <section class="world-viewer" id="world-viewer" aria-label="عارض الخدمة">
@@ -106,65 +102,49 @@
     </section>
   </main>
   <script>
-    (function(){
-      'use strict';
-      var services = [
-        {id:'google',name:'Google',icon:'🔎',category:'search',url:'https://www.google.com/',desc:'محرك بحث عام للويب والصور والأخبار.'},
-        {id:'bing',name:'Bing',icon:'🧭',category:'search',url:'https://www.bing.com/',desc:'بحث الويب والصور وخدمات Microsoft.'},
-        {id:'duckduckgo',name:'DuckDuckGo',icon:'🦆',category:'search',url:'https://duckduckgo.com/',desc:'محرك بحث يركز على الخصوصية.'},
-        {id:'brave-search',name:'Brave Search',icon:'🦁',category:'search',url:'https://search.brave.com/',desc:'بحث مستقل مع إعدادات خصوصية.'},
-        {id:'chatgpt',name:'ChatGPT',icon:'✳️',category:'ai',url:'https://chatgpt.com/',desc:'مساعد ذكاء اصطناعي للمحادثة والكتابة والبحث.'},
-        {id:'claude',name:'Claude',icon:'🟠',category:'ai',url:'https://claude.ai/',desc:'مساعد ذكاء اصطناعي للكتابة والتحليل.'},
-        {id:'gemini',name:'Gemini',icon:'💠',category:'ai',url:'https://gemini.google.com/',desc:'مساعد Google للذكاء الاصطناعي.'},
-        {id:'perplexity',name:'Perplexity',icon:'🔍',category:'ai',url:'https://www.perplexity.ai/',desc:'إجابات بحثية مدعومة بمصادر.'},
-        {id:'huggingface',name:'Hugging Face',icon:'🤗',category:'ai',url:'https://huggingface.co/',desc:'نماذج الذكاء الاصطناعي ومجتمعها وأدواتها.'},
-        {id:'youtube',name:'YouTube',icon:'▶️',category:'video',url:'https://www.youtube.com/',desc:'فيديو ومحتوى وقنوات.'},
-        {id:'tiktok',name:'TikTok',icon:'🎵',category:'video',url:'https://www.tiktok.com/',desc:'مقاطع فيديو قصيرة واكتشاف المحتوى.'},
-        {id:'vimeo',name:'Vimeo',icon:'🎬',category:'video',url:'https://vimeo.com/',desc:'استضافة ومشاهدة الفيديو.'},
-        {id:'facebook',name:'Facebook',icon:'f',category:'social',url:'https://www.facebook.com/',desc:'مجتمعات وصفحات ومنشورات.'},
-        {id:'instagram',name:'Instagram',icon:'📷',category:'social',url:'https://www.instagram.com/',desc:'صور ومقاطع ورسائل.'},
-        {id:'x',name:'X',icon:'𝕏',category:'social',url:'https://x.com/',desc:'منشورات ومحادثات وأخبار مباشرة.'},
-        {id:'reddit',name:'Reddit',icon:'👽',category:'social',url:'https://www.reddit.com/',desc:'مجتمعات ونقاشات حسب الاهتمامات.'},
-        {id:'wikipedia',name:'Wikipedia',icon:'📚',category:'learn',url:'https://www.wikipedia.org/',desc:'موسوعة معرفية مفتوحة.'},
-        {id:'khan',name:'Khan Academy',icon:'🎓',category:'learn',url:'https://www.khanacademy.org/',desc:'دروس وتمارين تعليمية مجانية.'},
-        {id:'coursera',name:'Coursera',icon:'🧑‍🎓',category:'learn',url:'https://www.coursera.org/',desc:'دورات وبرامج تعليمية؛ بعض المحتوى مدفوع.'},
-        {id:'github',name:'GitHub',icon:'🐙',category:'work',url:'https://github.com/',desc:'استضافة الأكواد والتعاون البرمجي.'},
-        {id:'canva',name:'Canva',icon:'🎨',category:'work',url:'https://www.canva.com/',desc:'تصميمات ومحتوى بصري.'},
-        {id:'figma',name:'Figma',icon:'🧩',category:'work',url:'https://www.figma.com/',desc:'تصميم واجهات وتجارب رقمية.'},
-        {id:'notion',name:'Notion',icon:'▤',category:'work',url:'https://www.notion.so/',desc:'مساحات عمل وملاحظات وتنظيم.'}
-      ];
-      var grid=document.getElementById('world-grid'), search=document.getElementById('world-search'), empty=document.getElementById('world-empty');
-      var active='all', current=null;
-      function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-      function render(){
-        var q=search.value.trim().toLowerCase();
-        var rows=services.filter(function(s){return (active==='all'||s.category===active)&&(!q||(s.name+' '+s.desc+' '+s.category).toLowerCase().indexOf(q)>=0);});
-        grid.innerHTML=rows.map(function(s){return '<article class="world-card"><div class="world-card-top"><span class="world-icon">'+esc(s.icon)+'</span><h3>'+esc(s.name)+'</h3></div><p>'+esc(s.desc)+'</p><span class="world-meta">وصول عبر بوابة MDM1</span><button type="button" data-open-service="'+esc(s.id)+'">فتح الخدمة</button></article>';}).join('');
-        empty.style.display=rows.length?'none':'block';
-      }
-      function openService(id){
-        var s=services.find(function(x){return x.id===id;}); if(!s)return;
-        current=s; document.getElementById('world-current-name').textContent=s.name;
-        document.getElementById('world-open-external').href=s.url;
-        document.getElementById('world-frame').src=s.url;
-        document.getElementById('world-viewer').classList.add('active');
-        document.getElementById('world-viewer').scrollIntoView({behavior:'smooth',block:'start'});
-      }
-      grid.addEventListener('click',function(e){var b=e.target.closest('[data-open-service]');if(b)openService(b.getAttribute('data-open-service'));});
-      document.getElementById('world-filters').addEventListener('click',function(e){
-        var b=e.target.closest('[data-category]');if(!b)return;
-        active=b.getAttribute('data-category');
-        document.querySelectorAll('.world-filter').forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});
-        render();
-      });
-      document.getElementById('world-search-form').addEventListener('submit',function(e){e.preventDefault();render();});
-      search.addEventListener('input',render);
-      document.getElementById('world-close').addEventListener('click',function(){
-        document.getElementById('world-viewer').classList.remove('active');
-        document.getElementById('world-frame').src='about:blank'; current=null;
-      });
-      render();
-    })();
-  </script>
+(function(){
+'use strict';
+var cats=[
+['ai','الذكاء الاصطناعي','✳️'],['social','وسائل التواصل','💬'],['news','الأخبار','📰'],
+['search','البحث','🔎'],['video','الفيديو','▶️'],['learn','التعليم والمعرفة','🎓'],
+['work','العمل والأدوات','🧰'],['shopping','التسوق','🛍️'],['games','الألعاب والترفيه','🎮']];
+var items=[
+['ChatGPT','✳️','ai','https://chatgpt.com/'],['Claude','🟠','ai','https://claude.ai/'],['Gemini','💠','ai','https://gemini.google.com/'],['Perplexity','🔍','ai','https://www.perplexity.ai/'],['Hugging Face','🤗','ai','https://huggingface.co/'],
+['Facebook','f','social','https://www.facebook.com/'],['Instagram','📷','social','https://www.instagram.com/'],['X','𝕏','social','https://x.com/'],['TikTok','🎵','social','https://www.tiktok.com/'],['Reddit','👽','social','https://www.reddit.com/'],
+['BBC News','🌐','news','https://www.bbc.com/news/'],['الجزيرة','📡','news','https://www.aljazeera.net/'],['Reuters','🗞️','news','https://www.reuters.com/'],['Google News','📰','news','https://news.google.com/'],
+['Google','🔎','search','https://www.google.com/'],['Bing','🧭','search','https://www.bing.com/'],['DuckDuckGo','🦆','search','https://duckduckgo.com/'],['Brave Search','🦁','search','https://search.brave.com/'],
+['YouTube','▶️','video','https://www.youtube.com/'],['Vimeo','🎬','video','https://vimeo.com/'],
+['Wikipedia','📚','learn','https://www.wikipedia.org/'],['Khan Academy','🎓','learn','https://www.khanacademy.org/'],['Coursera','🧑‍🎓','learn','https://www.coursera.org/'],
+['GitHub','🐙','work','https://github.com/'],['Canva','🎨','work','https://www.canva.com/'],['Figma','🧩','work','https://www.figma.com/'],['Notion','▤','work','https://www.notion.so/'],
+['Amazon','📦','shopping','https://www.amazon.com/'],['Noon','🛒','shopping','https://www.noon.com/'],['eBay','🏷️','shopping','https://www.ebay.com/'],
+['Steam','🎮','games','https://store.steampowered.com/'],['Epic Games','🕹️','games','https://store.epicgames.com/'],['itch.io','👾','games','https://itch.io/']];
+var root=document.getElementById('world-categories'),search=document.getElementById('world-search'),viewer=document.getElementById('world-viewer');
+function esc(v){return String(v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function render(){
+var term=search.value.trim().toLowerCase(),html='';
+cats.forEach(function(c){
+var list=items.filter(function(i){return i[2]===c[0]&&(!term||(i[0]+' '+c[1]).toLowerCase().includes(term));});
+if(term&&!list.length&&!c[1].toLowerCase().includes(term))return;
+if(!term)list=items.filter(function(i){return i[2]===c[0];});
+html+='<section class="world-category"><button class="world-category-toggle" type="button" aria-expanded="false"><span class="world-category-icon">'+c[2]+'</span><span class="world-category-label">'+esc(c[1])+'<span class="world-category-count">'+list.length+' خدمة</span></span><span class="world-category-chevron">⌄</span></button><div class="world-service-list">';
+list.forEach(function(i){html+='<button class="world-service-link" type="button" data-url="'+esc(i[3])+'" data-name="'+esc(i[0])+'"><span>'+i[1]+'</span><span>'+esc(i[0])+'</span><small>فتح ↗</small></button>';});
+html+='</div></section>';
+});
+root.innerHTML=html||'<div class="world-empty">لا توجد نتائج مطابقة.</div>';
+}
+root.addEventListener('click',function(e){
+var link=e.target.closest('[data-url]');
+if(link){var url=link.getAttribute('data-url'),name=link.getAttribute('data-name');document.getElementById('world-current-name').textContent=name;document.getElementById('world-open-external').href=url;document.getElementById('world-frame').src=url;viewer.classList.add('active');viewer.scrollIntoView({behavior:'smooth',block:'start'});return;}
+var btn=e.target.closest('.world-category-toggle');if(!btn)return;
+var section=btn.closest('.world-category'),open=section.classList.contains('open');
+root.querySelectorAll('.world-category').forEach(function(el){el.classList.remove('open');el.querySelector('button').setAttribute('aria-expanded','false');});
+if(!open){section.classList.add('open');btn.setAttribute('aria-expanded','true');}
+});
+document.getElementById('world-search-form').addEventListener('submit',function(e){e.preventDefault();render();});
+search.addEventListener('input',render);
+document.getElementById('world-close').addEventListener('click',function(){viewer.classList.remove('active');document.getElementById('world-frame').src='about:blank';});
+render();
+})();
+</script>
 </body>
 </html>
