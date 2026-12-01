@@ -48,8 +48,12 @@
   var ALIAS = { he: "iw", nb: "no", nn: "no", fil: "tl", jv: "jw", "zh-hk": "zh-TW", "zh-tw": "zh-TW", "zh-hant": "zh-TW" };
 
   function get() { try { var v = localStorage.getItem(KEY) || ""; return v === SOURCE ? "" : v; } catch (e) { return ""; } }
-  function choose(v) {                          // an explicit user choice, Arabic (the source) included, so the English default never overrides it
-    try { localStorage.setItem(KEY, v || SOURCE); localStorage.setItem(KEY + "_seen", "1"); } catch (e) {}
+  function choose(v) {                          // explicit choices must survive the English-default boot script
+    try {
+      localStorage.setItem(KEY, v || SOURCE);
+      localStorage.setItem(KEY + "_seen", "1");
+      document.cookie = "mdm1_lang_manual=1;path=/;max-age=31536000;SameSite=Lax";
+    } catch (e) {}
   }
   function set(v) { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch (e) {} }
   function cookie(v) {
@@ -214,7 +218,25 @@
     var en = document.createElement("small"); en.textContent = l[2] === l[1] ? "" : l[2];
     b.appendChild(name); b.appendChild(en);
     if ((cur || SOURCE) === l[0]) b.setAttribute("aria-current", "true");
-    b.onclick = function () { var v = l[0] === SOURCE ? "" : l[0]; if (OFFICE) { try { localStorage.setItem(OFFICE_CHOICE, v || SOURCE); } catch (e) {} } set(v); choose(v); cookie(v); location.reload(); };
+    b.onclick = function () {
+      var lang = l[0], v = lang === SOURCE ? "" : lang;
+      if (OFFICE) { try { localStorage.setItem(OFFICE_CHOICE, v || SOURCE); } catch (e) {} }
+      set(v); choose(v); cookie(v);
+      // If the visitor is on a generated /en/... (or /fr/...) copy,
+      // return to the source URL when Arabic is explicitly selected.
+      if (!OFFICE && lang === SOURCE) {
+        var parts = location.pathname.split("/").filter(Boolean);
+        if (parts.length && LANGS.some(function (item) { return item[0] === parts[0]; })) {
+          parts.shift();
+          var sourcePath = "/" + parts.join("/");
+          if (sourcePath !== location.pathname) {
+            location.assign(sourcePath + location.search + location.hash);
+            return;
+          }
+        }
+      }
+      location.reload();
+    };
     list.appendChild(b); items.push([b, (l[1] + " " + l[2] + " " + l[0]).toLowerCase()]);
   });
   function applyFilter() {

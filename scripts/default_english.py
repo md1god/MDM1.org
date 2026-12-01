@@ -19,9 +19,13 @@ BOOT = """<script id="mdm1-default-english">
     var KEY = 'mdm1_lang';
     if (/(bot|crawl|spider|slurp|bingpreview)/i.test(navigator.userAgent || '')) return;
     if (new URLSearchParams(location.search).has('lang')) return;
-    var saved = null;
-    try { saved = localStorage.getItem(KEY); } catch(e){}
-    if (saved && saved !== 'en') return;
+    var saved = null, seen = false;
+    try {
+      saved = localStorage.getItem(KEY);
+      seen = localStorage.getItem(KEY + '_seen') === '1';
+    } catch(e){}
+    var manuallyChosen = /(?:^|;\\s*)mdm1_lang_manual=1(?:;|$)/.test(document.cookie || '');
+    if (manuallyChosen || seen || (saved && saved !== 'en')) return;
     var path = location.pathname;
     if (path === '/office' || path.indexOf('/office/') === 0) {
       // The office app opens in English; js/lang.js handles its Arabic toggle and cookie.

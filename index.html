@@ -147,29 +147,6 @@
     100% { transform: translateY(-10vh) scale(1.5); opacity: 0; }
   }
 
-  /* ── INTRO ── */
-  #intro {
-    position: fixed; inset: 0; z-index: 100;
-    background: black;
-    display: flex; align-items: center; justify-content: center;
-    flex-direction: column;
-    animation: introFade 1s ease 4.5s forwards;
-  }
-  @keyframes introFade { to { opacity: 0; pointer-events: none; } }
-  .intro-eye { font-size: 5rem; animation: pulse 1s ease-in-out infinite, introShow .8s ease .3s both; }
-  @keyframes introShow { from { opacity:0; transform:scale(.5); } to { opacity:1; transform:scale(1); } }
-  .intro-title {
-    font-family: 'Cinzel', serif;
-    font-size: clamp(1.8rem, 6vw, 3.5rem);
-    color: var(--gold);
-    text-shadow: 0 0 40px var(--gold);
-    letter-spacing: 6px;
-    animation: introShow .8s ease 1s both;
-    text-align: center;
-    padding: 0 1rem;
-  }
-  .intro-sub { font-size: 1rem; color: #888; letter-spacing: 3px; margin-top: .5rem; animation: introShow .8s ease 1.8s both; }
-
   /* ── CHAPTERS ── */
   .chapter {
     position: relative;
@@ -455,12 +432,6 @@
 <button id="music-btn" title="تشغيل / إيقاف الموسيقى" style="display:none;">🔇</button>
 
 <div id="particles"></div>
-
-<div id="intro">
-  <div class="intro-eye anim-float"> 👁️ </div>
-  <div class="intro-title"> MD </div>
-  <div class="intro-sub"> صراع الأزل لم يزل </div>
-</div>
 
 <!-- ════════════════════════════════
      CHAPTER 0 — PROLOGUE
