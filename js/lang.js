@@ -57,7 +57,7 @@
   }
   function set(v) { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch (e) {} }
   function cookie(v) {
-    var host = location.hostname, root = host.replace(/^www\\./i, ""), val = v ? "/" + SOURCE + "/" + v : "";
+    var host = location.hostname, root = host.replace(/^www\./i, ""), val = v ? "/" + SOURCE + "/" + v : "";
     var exp = v ? "" : ";expires=Thu, 01 Jan 1970 00:00:00 GMT";
     // Clear/set every common scope: stale Google Translate cookies at the
     // www and apex-domain levels can otherwise override the user's choice.
