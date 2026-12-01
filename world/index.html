@@ -2,7 +2,15 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080907">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="بوابة MDM1">
+  <link rel="manifest" href="/world/manifest.webmanifest">
+  <link rel="icon" type="image/png" href="/world/icon-192.png">
+  <link rel="apple-touch-icon" href="/world/apple-touch-icon.png">
   <title>بوابة الإنترنت العالمية | MDM1</title>
   <meta name="description" content="بوابة MDM1 الموحدة للوصول إلى خدمات البحث والذكاء الاصطناعي والفيديو والتواصل والتعليم والأدوات من واجهة واحدة.">
   <meta name="robots" content="index,follow">
@@ -60,12 +68,42 @@
     .world-form-actions{display:flex;gap:8px;align-items:center}.world-cancel,.world-link-action{border:1px solid var(--w-line);border-radius:9px;padding:9px 12px;background:transparent;color:#e8c56c;cursor:pointer;font:inherit}
     .world-service-tools{display:flex;gap:6px;margin-right:auto}.world-service-tools button{font-size:.72rem;padding:4px 7px;border:1px solid var(--w-line);border-radius:7px;background:transparent;color:#e8c56c;cursor:pointer}
     @media(max-width:600px){.world-shell{padding-inline:12px}.world-search{flex-direction:column}.world-search button{width:100%}.world-frame-wrap{height:68vh;min-height:360px}.world-links{gap:9px}}
+
+    /* ── app mode: phone layout, in-app viewer, install ─────────────────── */
+    html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+    html.world-viewing,html.world-viewing body{overflow:hidden}
+    body.world-page{overflow-x:hidden;-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
+    .world-shell{padding-top:max(24px,env(safe-area-inset-top));padding-bottom:calc(60px + env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+    .world-search input,.world-add-form input,.world-add-form select{font-size:16px}
+    .world-btn,.world-search button,.world-category-toggle,.world-service-link,.world-links a{min-height:44px}
+    .world-links a{display:inline-flex;align-items:center}
+    .install-app-btn[hidden]{display:none!important}
+    .world-install-btn{font-size:.9rem;padding:10px 16px;min-height:44px}
+    .world-service-list{max-height:none}
+    .world-viewer.active{position:fixed;inset:0;z-index:1000;margin:0;border:0;border-radius:0;display:flex;flex-direction:column;height:100vh;height:100dvh;background:#0b0b09}
+    .world-viewer-head{flex:0 0 auto;gap:8px;flex-wrap:nowrap;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left))}
+    .world-viewer-head strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.95rem}
+    .world-viewer-actions{flex:0 0 auto;flex-wrap:nowrap;gap:6px;overflow-x:auto;max-width:62%;scrollbar-width:none}
+    .world-viewer-actions::-webkit-scrollbar{display:none}
+    .world-viewer-actions button,.world-viewer-head>button{min-height:40px;white-space:nowrap;font-size:.82rem;padding:6px 12px;border:1px solid var(--w-line);border-radius:8px;background:transparent;color:#f0d58d;font-family:inherit;cursor:pointer}
+    .world-viewer-head>button{flex:0 0 auto;background:rgba(232,197,108,.12)}
+    .world-viewer.active .world-frame-wrap{flex:1 1 auto;height:auto;min-height:0}
+    .world-viewer.active .world-frame-help{flex:0 0 auto;padding:7px 12px calc(7px + env(safe-area-inset-bottom));font-size:.74rem;line-height:1.6}
+    .world-toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:100000;max-width:min(92vw,420px);background:#17150f;color:#f5f0e5;border:1px solid var(--w-line);border-radius:12px;padding:12px 16px;font-size:.88rem;line-height:1.7;text-align:center}
+    .world-modal{position:fixed;inset:0;z-index:100001;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.7)}
+    .world-modal-card{width:min(460px,100%);max-height:88vh;overflow:auto;background:#12100c;border:1px solid var(--w-line);border-radius:16px;padding:20px;color:#f5f0e5}
+    .world-modal-card h2{margin:0 0 10px;font-size:1.15rem;color:var(--w-gold)}
+    .world-modal-card p,.world-modal-card li{font-size:.9rem;line-height:1.9}.world-modal-card ol{padding-inline-start:20px;margin:10px 0}
+    .world-modal-card code{background:rgba(255,255,255,.08);padding:1px 6px;border-radius:5px;direction:ltr;unicode-bidi:embed}
+    @media(max-width:360px){.world-category-grid{grid-template-columns:1fr}}
+    @media(max-width:600px){.world-top{padding:6px 0 18px}.world-brand{font-size:1rem}.world-hero{border-radius:18px;padding:22px 14px}.world-hero h1{font-size:1.8rem}.world-section h2{font-size:1.2rem}.world-user-tools{align-items:stretch}.world-user-tools .world-btn{width:100%}.world-add-form{grid-template-columns:1fr}.world-form-actions{flex-wrap:wrap}.world-viewer-head{flex-wrap:wrap;row-gap:6px}.world-viewer-actions{order:3;flex:1 1 100%;max-width:100%}}
   </style>
 </head>
 <body class="world-page">
   <main class="world-shell">
     <header class="world-top">
       <a class="world-brand" href="/">◈ MDM1.ORG</a>
+      <button type="button" class="world-btn world-install-btn install-app-btn" id="installAppBtn" hidden>⬇️ تحميل التطبيق</button>
       <nav class="world-links" aria-label="التنقل"><a href="/">الرئيسية</a><a href="/discover/">اكتشف</a><a href="/apps/">التطبيقات</a><a href="/tools/">الأدوات</a></nav>
     </header>
 
@@ -90,14 +128,17 @@
 
     <section class="world-viewer" id="world-viewer" aria-label="عارض الخدمة">
       <div class="world-viewer-head">
+        <button id="world-close" type="button" aria-label="رجوع إلى البوابة">→ رجوع</button>
         <strong id="world-current-name">الخدمة المحددة</strong>
         <div class="world-viewer-actions">
-          <a id="world-play-link" href="#" target="_blank" rel="noopener noreferrer">Google Play</a><a id="world-appstore-link" href="#" target="_blank" rel="noopener noreferrer">App Store</a><a id="world-open-external" href="#" target="_blank" rel="noopener noreferrer">الموقع الرسمي</a>
-          <button id="world-close" type="button">إغلاق</button>
+          <button id="world-reload" type="button" aria-label="تحديث الصفحة">🔄</button>
+          <button id="world-fullscreen" type="button">⛶ ملء الشاشة</button>
+          <button id="world-play-link" type="button" data-url="">Google Play</button>
+          <button id="world-appstore-link" type="button" data-url="">App Store</button>
         </div>
       </div>
       <div class="world-frame-wrap"><iframe class="world-frame" id="world-frame" title="عارض خدمات الإنترنت" referrerpolicy="no-referrer" allow="clipboard-read; clipboard-write; fullscreen; autoplay; encrypted-media; picture-in-picture"></iframe></div>
-      <div class="world-frame-help">روابط المتاجر تفتح نتائج البحث عن التطبيق باسمه؛ تأكد من اسم الناشر الرسمي قبل التثبيت، خصوصًا للتطبيقات الحكومية والمالية. بعض المواقع لا تسمح بالعرض داخل الإطار، ويمكنك استخدام الموقع الرسمي أو متجر التطبيقات.</div>
+      <div class="world-frame-help">كل الروابط تفتح هنا داخل التطبيق. إذا ظهرت صفحة فارغة فالموقع يمنع العرض المدمج؛ اضغط «ملء الشاشة» لفتحه في نفس نافذة التطبيق، وزر الرجوع في هاتفك يعيدك للبوابة.</div>
     </section>
 
     <section class="world-section">
@@ -137,7 +178,15 @@ var apps=[
 ['ESPN','🏟️','sports','https://www.espn.com/','أخبار ونتائج'],['SofaScore','📊','sports','https://www.sofascore.com/','نتائج مباشرة'],['Flashscore','⚡','sports','https://www.flashscore.com/','نتائج مباشرة'],['FIFA','⚽','sports','https://www.fifa.com/','اتحادات وبطولات'],['NBA','🏀','sports','https://www.nba.com/','دوريات'],['Strava','🚴','sports','https://www.strava.com/','رياضة مجتمعية'],
 ['LinkedIn Jobs','💼','jobs','https://www.linkedin.com/jobs/','وظائف'],['Indeed','🔎','jobs','https://www.indeed.com/','وظائف'],['Glassdoor','🏢','jobs','https://www.glassdoor.com/','وظائف وشركات'],['Upwork','🧑‍💻','jobs','https://www.upwork.com/','عمل حر'],['Fiverr','🛠️','jobs','https://www.fiverr.com/','عمل حر'],['Freelancer','🌍','jobs','https://www.freelancer.com/','عمل حر'],
 ['Figma','🖌️','design','https://www.figma.com/','واجهات وتجربة مستخدم'],['Dribbble','🏀','design','https://dribbble.com/','إلهام بصري'],['Behance','🎨','design','https://www.behance.net/','معارض أعمال'],['Unsplash','📷','design','https://unsplash.com/','صور'],['Pexels','📸','design','https://www.pexels.com/','صور وفيديو'],['GIMP','🖼️','design','https://www.gimp.org/','تحرير الصور']];
-var root=document.getElementById('world-categories'),search=document.getElementById('world-search'),viewer=document.getElementById('world-viewer');
+var root=document.getElementById('world-categories'),search=document.getElementById('world-search'),viewer=document.getElementById('world-viewer'),frame=document.getElementById('world-frame'),currentUrl='';
+function hostOf(u){try{return new URL(u).hostname.replace(/^www\./,'');}catch(e){return '';}}
+function storeUrls(name){var q=encodeURIComponent(name||'');var v=verifiedStores[name];return {play:v?v.play:'https://play.google.com/store/search?q='+q+'&c=apps',apple:v?v.apple:'https://apps.apple.com/eg/search?term='+q};}
+/* Everything opens inside the app: an in-app viewer, or the same window. Nothing uses a new tab/window. */
+function openInApp(url,name){url=safeUrl(url);if(!url)return;var wasOpen=viewer.classList.contains('active');currentUrl=url;document.getElementById('world-current-name').textContent=name||hostOf(url);var st=storeUrls(name||'');document.getElementById('world-play-link').setAttribute('data-url',st.play);document.getElementById('world-appstore-link').setAttribute('data-url',st.apple);frame.src=url;viewer.classList.add('active');document.documentElement.classList.add('world-viewing');try{if(wasOpen)history.replaceState({worldViewer:1},'');else history.pushState({worldViewer:1},'');}catch(e){}}
+function closeViewer(fromPop){viewer.classList.remove('active');document.documentElement.classList.remove('world-viewing');frame.src='about:blank';currentUrl='';if(!fromPop){try{if(history.state&&history.state.worldViewer)history.back();}catch(e){}}}
+window.addEventListener('popstate',function(){if(viewer.classList.contains('active'))closeViewer(true);});
+document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;var h=a.getAttribute('href')||'';if(!h||h.charAt(0)==='#'||/^(javascript|mailto|tel):/i.test(h))return;var u;try{u=new URL(a.href,location.href);}catch(x){return;}if(!/^https?:$/.test(u.protocol))return;if(u.origin!==location.origin){e.preventDefault();openInApp(u.href,(a.textContent||'').trim());return;}if(a.target&&a.target!=='_self'){e.preventDefault();location.assign(u.href);}},true);
+window.open=function(u){if(u){try{var x=new URL(u,location.href);if(x.origin===location.origin)location.assign(x.href);else openInApp(x.href,'');}catch(e){}}return null;};
 var customKey='mdm1_world_custom_links_v1',customLinks=[];try{customLinks=JSON.parse(localStorage.getItem(customKey)||'[]');if(!Array.isArray(customLinks))customLinks=[];}catch(e){customLinks=[];}
 var addForm=document.getElementById('world-add-form'),editingId=null;
 var categorySelect=document.getElementById('world-link-category');cats.forEach(function(cat){var op=document.createElement('option');op.value=cat[0];op.textContent=cat[1];categorySelect.appendChild(op);});
@@ -158,9 +207,14 @@ function legacyRenderDisabled(){var q=search.value.trim().toLowerCase(),html='';
 root.addEventListener('click',function(e){var card=e.target.closest('[data-category]');if(!card||!root.contains(card))return;e.preventDefault();activeCategory=card.getAttribute('data-category');activeSubcategory='الكل';root.hidden=true;var page=document.getElementById('world-category-page');page.hidden=false;renderCategoryPage();page.scrollIntoView({behavior:'smooth',block:'start'});});
 document.getElementById('world-back').addEventListener('click',showCategories);
 document.getElementById('world-subcategories').addEventListener('click',function(e){var b=e.target.closest('[data-subcategory]');if(!b)return;activeSubcategory=b.getAttribute('data-subcategory');renderCategoryPage();});
-document.getElementById('world-page-services').addEventListener('click',function(e){var edit=e.target.closest('[data-edit]');if(edit){var found=customLinks.find(function(x){return x.id===edit.getAttribute('data-edit');});if(found)showForm(found);return;}var del=e.target.closest('[data-delete]');if(del){customLinks=customLinks.filter(function(x){return x.id!==del.getAttribute('data-delete');});saveCustom();renderCategoryPage();return;}var item=e.target.closest('[data-url]');if(item){var url=safeUrl(item.getAttribute('data-url')),name=item.getAttribute('data-name'),query=encodeURIComponent(name);if(!url)return;document.getElementById('world-current-name').textContent=name;document.getElementById('world-open-external').href=url;var store=verifiedStores[name];document.getElementById('world-play-link').href=store?store.play:'https://play.google.com/store/search?q='+query+'&c=apps';document.getElementById('world-appstore-link').href=store?store.apple:'https://apps.apple.com/eg/search?term='+query;document.getElementById('world-frame').src=url;viewer.classList.add('active');viewer.scrollIntoView({behavior:'smooth',block:'start'});}});
-document.getElementById('world-add-toggle').addEventListener('click',function(){if(addForm.hidden)showForm(null);else{addForm.hidden=true;resetForm();}});document.getElementById('world-add-cancel').addEventListener('click',function(){addForm.hidden=true;resetForm();});addForm.addEventListener('submit',function(e){e.preventDefault();var name=document.getElementById('world-link-name').value.trim(),url=document.getElementById('world-link-url').value.trim(),category=categorySelect.value;if(!name||!validWebUrl(url)){document.getElementById('world-form-status').textContent='أدخل اسمًا ورابط HTTP أو HTTPS صحيحًا.';return;}if(editingId){var target=customLinks.find(function(x){return x.id===editingId;});if(target){target.name=name;target.url=url;target.category=category;}}else{customLinks.push({id:'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:name,url:url,category:category});}if(saveCustom()){addForm.hidden=true;resetForm();render();}});document.getElementById('world-search-form').addEventListener('submit',function(e){e.preventDefault();render();});search.addEventListener('input',function(){if(activeCategory)renderCategoryPage();else renderCategories();});document.getElementById('world-close').addEventListener('click',function(){viewer.classList.remove('active');document.getElementById('world-frame').src='about:blank';});renderCategories();
+document.getElementById('world-page-services').addEventListener('click',function(e){var edit=e.target.closest('[data-edit]');if(edit){var found=customLinks.find(function(x){return x.id===edit.getAttribute('data-edit');});if(found)showForm(found);return;}var del=e.target.closest('[data-delete]');if(del){customLinks=customLinks.filter(function(x){return x.id!==del.getAttribute('data-delete');});saveCustom();renderCategoryPage();return;}var item=e.target.closest('[data-url]');if(item){openInApp(item.getAttribute('data-url'),item.getAttribute('data-name'));return;}});
+document.getElementById('world-add-toggle').addEventListener('click',function(){if(addForm.hidden)showForm(null);else{addForm.hidden=true;resetForm();}});document.getElementById('world-add-cancel').addEventListener('click',function(){addForm.hidden=true;resetForm();});addForm.addEventListener('submit',function(e){e.preventDefault();var name=document.getElementById('world-link-name').value.trim(),url=document.getElementById('world-link-url').value.trim(),category=categorySelect.value;if(!name||!validWebUrl(url)){document.getElementById('world-form-status').textContent='أدخل اسمًا ورابط HTTP أو HTTPS صحيحًا.';return;}if(editingId){var target=customLinks.find(function(x){return x.id===editingId;});if(target){target.name=name;target.url=url;target.category=category;}}else{customLinks.push({id:'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:name,url:url,category:category});}if(saveCustom()){addForm.hidden=true;resetForm();render();}});document.getElementById('world-search-form').addEventListener('submit',function(e){e.preventDefault();render();});search.addEventListener('input',function(){if(activeCategory)renderCategoryPage();else renderCategories();});document.getElementById('world-close').addEventListener('click',function(){closeViewer(false);});
+document.getElementById('world-reload').addEventListener('click',function(){if(currentUrl)frame.src=currentUrl;});
+document.getElementById('world-fullscreen').addEventListener('click',function(){if(currentUrl)location.assign(currentUrl);});
+['world-play-link','world-appstore-link'].forEach(function(id){document.getElementById(id).addEventListener('click',function(){var u=this.getAttribute('data-url');if(u)openInApp(u,document.getElementById('world-current-name').textContent);});});
+renderCategories();
 })();
 </script>
+  <script src="/world/pwa.js" defer></script>
 </body>
 </html>
