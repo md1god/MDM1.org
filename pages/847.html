@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SolarWatch — خطة مشروع كاملة - MDM1</title>
+  <meta name="robots" content="noindex,follow">
+  <meta property="og:image" content="https://mdm1.org/images/og-card.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:image" content="https://mdm1.org/images/og-card.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="stylesheet" href="../css/global.css">
+  <link rel="stylesheet" href="../css/pages.css">
+  <style>
+    .page-quote { margin: 0 0 1.5rem; padding: .8rem 1rem; border-inline-start: 3px solid rgba(201,168,76,.6);
+      background: rgba(201,168,76,.05); font-style: italic; opacity: .9; }
+    .lang-picker { display: inline-flex; align-items: center; gap: .4rem; margin-inline-start: auto; }
+    .lang-picker select { background: rgba(0,0,0,.35); color: inherit; border: 1px solid rgba(201,168,76,.45);
+      border-radius: 8px; padding: .3rem .5rem; font: inherit; cursor: pointer; }
+    .scout-plan p { line-height: 1.9; margin: 0 0 .9rem; }
+  </style>
+<meta name="google-adsense-account" content="ca-pub-8270783733461099">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8270783733461099" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="particles"></div>
+
+  <nav class="navbar">
+    <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+    
+    <a href="https://mdm1.org/pages/index.html" class="nav-back" id="pg-back">كل الصفحات</a>
+  </nav>
+
+  <header class="page-hero reveal">
+    <div class="page-label" id="pg-label">MDM1 · صفحة يومية</div>
+    <h1 class="page-title" id="pg-title">SolarWatch — خطة مشروع كاملة</h1>
+    <p class="page-sub" id="pg-sub">راقب طاقة شمسك بدقة، بسهولة، وبلا تكلفة أولية.</p>
+  </header>
+
+  <main class="page-content">
+    <blockquote class="page-quote reveal" id="pg-quote">خطة أصلية مبنية على احتياج حقيقي وتُراجع قبل التنفيذ.</blockquote>
+    <section class="page-content reveal scout-plan" id="pg-body"><p>خطة تنفيذ كاملة لمشروع رقمي جديد: الفكرة والجمهور والمنتج والنموذج الربحي وخطة الانتشار والمخاطر. المشروع قيد البناء ولم يُطلق بعد.</p>
+<p>1) الجمهور المستهدف</p>
+<p>1. ملاك المنازل الذكية: أصحاب المنازل الذين يستخدمون Home Assistant ويرغبون في مراقبة أداء الأنظمة الشمسية (ألواح، عاكسات، بطاريات) بواجهة موحدة.</p>
+<p>2. المقومات الصغيرة والمتوسطة: شركات تركيب الألواح الشمسية التي تحتاج إلى حل سهل التوزيع على عدد كبير من العملاء دون تكلفة ترخيص مرتفعة.</p>
+<p>3. المهندسون والهواة: مستخدمو Raspberry Pi أو ESP32 الذين يفضلون البرمجة المفتوحة ويحتاجون إلى أدوات تحليل بيانات طاقة دقيقة.</p>
+<p>4. المؤسسات التعليمية: كليات الهندسة والطاقة التي تدرّس أنظمة الطاقة المتجددة وتحتاج إلى بيئة تجريبية مجانية للطلاب.</p>
+<p>5. المستثمرون في الطاقة الخضراء: الذين يرغبون في تتبع عائد الاستثمار (ROI) للأنظمة الشمسية عبر تقارير دورية.</p>
+<p>2) نقاط التميز (لماذا نختار منتجنا)</p>
+<p>1. نموذج مجاني للبدء – لا توجد رسوم ترخيص أو حدّ للاتصالات الأولية؛ يكتفي المستخدم بإنشاء حساب بريد إلكتروني.</p>
+<p>2. تكامل مباشر مع Home Assistant عبر MQTT &amp; REST – لا حاجة بإضافات معقدة؛ يُضاف مكوّن “SolarWatch” بضغطة زر.</p>
+<p>3. معالجة بيانات على الطرف المحلي – يستخدم Edge Computing على جهاز المستخدم (Raspberry Pi) لتقليل الاعتماد على السحابة وتحسين الخصوصية.</p>
+<p>4. لوحات تحكم قابلة للتخصيص – يمكن للمستخدم سحب وإفلات بطاقات (charts, gauges) لتصميم واجهة حسب احتياجاته.</p>
+<p>5. دعم متعدد للأنواع – يشتمل على تعريفات جاهزة لأكثر من 30 نوعًا من العواكس (inverters) مع إمكانية إضافة تعريفات جديدة عبر ملفات YAML.</p>
+<p>3) نطاق النسخة الأولى (8 مهام كحد أقصى)</p>
+<p>1. تطوير عميل جمع البيانات (Python) يتواصل مع عاكسات Solarman عبر بروتوكول Modbus TCP/RTU.</p>
+<p>2. إنشاء خادم MQTT محلي يرسل القيم (الطاقة الحالية، إجمالي الإنتاج، درجة الحرارة) إلى Home Assistant.</p>
+<p>3. كتابة مكوّن Home Assistant (integration) يقرأ من MQTT ويعرض كائنات sensor/binarysensor.</p>
+<p>4. تصميم لوحة تحكم أولية باستخدام Lovelace مع رسوم بيانية زمنية (daily, weekly, monthly).</p>
+<p>5. إضافة آلية تنبيه عبر notifications (Telegram, Pushbullet) عند انخفاض الإنتاج عن عتبة محددة.</p>
+<p>6. إتاحة واجهة ويب خفيفة لعرض سجل البيانات (SQLite) وتصدير CSV للتحاليل الخارجية.</p>
+<p>7. توثيق شامل باللغتين مع أمثلة إعداد خطوة‑بخطوة.</p>
+<p>8. إطلاق مستودع مفتوح على GitHub مع CI / CD للـ tests وإصدار حزمة pip للـ install السهل.</p>
+<p>4) التسعير ونموذج الربح</p>
+<p>1. النموذج الأساسي – Free‑Starter: جميع الوظائف الأساسية مجانية، مع حدّ تخزين 30 يومًا في قاعدة SQLite المحلية.</p>
+<p>2. الخطة المتوسّطة – Pro Monthly (5 USD/شهر): تخزين سحابي غير محدود (AWS S3)، تقارير PDF تلقائية، دعم فني عبر Discord.</p>
+<p>3. الخطة المؤسسية – Enterprise (حسب حجم الاستخدام): دمج API مخصص، SLA 99.9 %، تدريب ميداني.</p>
+<p>4. المنتجات الإضافية: بيع أطر عمل جاهزة (Docker images, Home Assistant add‑ons) بملف واحد لتقليل وقت الإعداد.</p>
+<p>5. الإيرادات الثانوية: رعاية من مزودي أجهزة الطاقة الشمسية (إعلانات غير تجارية داخل الوثائق) وشراكات مع شركات الطاقة الخضراء.</p>
+<p>5) خطة الانتشار العالمية بقنوات مجانية</p>
+<p>1. المجتمعات التقنية – نشر مقالات تفصيلية على Reddit (r/homeassistant, r/solar), منتديات Arduino, و Hackster.io.</p>
+<p>2. قنوات اليوتيوب – إنتاج سلسلة فيديوهات “من الصفر إلى تشغيل” (3‑5 دقائق) مع ترجمة لغتين.</p>
+<p>3. المؤتمرات المفتوحة – تقديم عرض قصير في Meet‑ups محلية للطاقة المتجددة وIoT عبر Zoom/Google Meet.</p>
+<p>4. المدونات المتخصصة – كتابة تدوينات SEO‑مُحسّنة على Medium وDev.to حول فوائد مراقبة الطاقة الشمسية.</p>
+<p>5. المستندات المفتوحة – توفير دليل مستخدم PDF مجاني يُمكن تنزيله من GitHub Pages مع نموذج سؤال‑ وجواب.</p>
+<p>6. التعاون مع الجامعات – تقديم ورشة عمل مجانية في أقسام الهندسة لتجربة المشروع كجزء من المقررات العملية.</p>
+<p>6) المخاطر (قانونية وتقنية)</p>
+<p>1. قانونيًا – خطر انتهاك براءات اختراع لبعض بروتوكولات التواصل مع عاكسات محددة؛ سيتطلب فحص IP قبل إضافة تعريفات جديدة.</p>
+<p>2. قانونيًا – جمع بيانات الطاقة قد يخضع لتشريعات حماية الخصوصية (GDPR، CCPA); يجب تضمين سياسة خصوصية واضحة وخيارات حذف البيانات.</p>
+<p>3. تقنيًا – تنوع عواكس Solarman قد يؤدي إلى أخطاء اتصال؛ سنعتمد على آلية fallback وإشعارات الأخطاء للمستخدم.</p>
+<p>4. تقنيًا – الاعتماد على MQTT قد يواجه مشاكل في الشبكات المنزلية ذات جدار ناري؛ سيتم توفير توثيق لتفعيل بروتوكول TLS.</p>
+<p>5. تقنيًا – تخزين محلي قد يستهلك مساحة الـ SD Card على Raspberry Pi؛ سنوفر إعداد دورية لحذف السجلات القديمة تلقائيًا.</p>
+<p>6. تقنيًا – تحديثات Home Assistant قد تكسر التوافق؛ سنبقي نسخة مستقرة من integration في فرع “stable” مع اختبارات CI تلقائية.</p>
+<p>7) الاسم المقترح والجملة التسويقية</p>
+<p>الاسم المقترح: SolarWatch</p>
+<p>الجملة التسويقية: راقب طاقة شمسك بدقة، بسهولة، وبلا تكلفة أولية.</p></section>
+  </main>
+  <footer class="page-footer">
+    ✦ MDM1 · <span id="pg-footer-label">صفحة</span> #847 · الثلاثاء، ١ ديسمبر ٢٠٢٦ ✦
+  </footer>
+
+  <script src="../js/global.js"></script>
+  
+</body>
+</html>
