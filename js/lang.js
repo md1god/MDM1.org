@@ -52,7 +52,9 @@
     try {
       localStorage.setItem(KEY, v || SOURCE);
       localStorage.setItem(KEY + "_seen", "1");
+      var root = location.hostname.replace(/^www\./i, "");
       document.cookie = "mdm1_lang_manual=1;path=/;max-age=31536000;SameSite=Lax";
+      document.cookie = "mdm1_lang_manual=1;path=/;domain=." + root + ";max-age=31536000;SameSite=Lax";
     } catch (e) {}
   }
   function set(v) { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch (e) {} }
