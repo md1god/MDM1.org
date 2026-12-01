@@ -13408,5 +13408,24 @@
     "langs": [
       "ar"
     ]
+  },
+  {
+    "number": 848,
+    "slug": "848",
+    "title": "IngredientScan — خطة مشروع كاملة",
+    "date": "2026-12-01T00:51:06.595Z",
+    "scoutId": "50535fb050",
+    "langs": [
+      "ar",
+      "en",
+      "es",
+      "pt",
+      "id",
+      "tr",
+      "fr",
+      "de",
+      "hi",
+      "ru"
+    ]
   }
 ]
