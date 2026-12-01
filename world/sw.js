@@ -1,8 +1,8 @@
-/* MDM1 World gateway — minimal offline shell. Only same-origin, public, static files are cached.
+/* Core Code World gateway — minimal offline shell. Only same-origin, public, static files are cached.
    Third-party sites (opened inside the app viewer) are never intercepted or cached. */
 (function () {
   'use strict';
-  var VERSION = '20261201world1';
+  var VERSION = '20261201corecode1';
   var CACHE = 'mdm1-world-' + VERSION;
   var SHELL = ['/world/', '/world/index.html', '/world/pwa.js', '/world/manifest.webmanifest',
     '/world/icon-192.png', '/world/icon-512.png', '/world/apple-touch-icon.png', '/css/global.css'];
