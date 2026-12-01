@@ -737,14 +737,8 @@
      result pages with the Jina reader fallback; never substitutes Wikipedia. */
   window.MDM1OfficeSearch = window.MDM1OfficeSearch || {};
   window.MDM1OfficeSearch.search = function (query) {
-    var q = String(query || '').trim();
-    if (!q) return Promise.resolve({ engine: 'none', results: [] });
-    var reader = 'https://r.jina.ai/http://html.duckduckgo.com/html/?q=' + encodeURIComponent(q);
-    return fetchTextWithTimeout(reader, 25000, { Accept: 'text/plain' }).then(function (text) {
-      var rows = APEngine.parseMarkdownSearchResults ? APEngine.parseMarkdownSearchResults(text, q) : [];
+    return apSearchResults(query).then(function (rows) {
       return { engine: rows.length ? 'DuckDuckGo HTML/Jina' : 'unavailable', results: rows };
-    }).catch(function () {
-      return { engine: 'unavailable', results: [] };
     });
   };
 
