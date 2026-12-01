@@ -103,47 +103,19 @@
   </main>
   <script>
 (function(){
-'use strict';
-var cats=[
-['ai','الذكاء الاصطناعي','✳️'],['social','وسائل التواصل','💬'],['news','الأخبار','📰'],
-['search','البحث','🔎'],['video','الفيديو','▶️'],['learn','التعليم والمعرفة','🎓'],
-['work','العمل والأدوات','🧰'],['shopping','التسوق','🛍️'],['games','الألعاب والترفيه','🎮']];
+var cats=[['ai','الذكاء الاصطناعي','✳️'],['social','وسائل التواصل','💬'],['news','الأخبار','📰'],['search','البحث','🔎'],['video','الفيديو','▶️'],['learn','التعليم والمعرفة','🎓'],['work','العمل والأدوات','🧰'],['shopping','التسوق','🛍️'],['games','الألعاب والترفيه','🎮']];
 var items=[
 ['ChatGPT','✳️','ai','https://chatgpt.com/'],['Claude','🟠','ai','https://claude.ai/'],['Gemini','💠','ai','https://gemini.google.com/'],['Perplexity','🔍','ai','https://www.perplexity.ai/'],['Hugging Face','🤗','ai','https://huggingface.co/'],
 ['Facebook','f','social','https://www.facebook.com/'],['Instagram','📷','social','https://www.instagram.com/'],['X','𝕏','social','https://x.com/'],['TikTok','🎵','social','https://www.tiktok.com/'],['Reddit','👽','social','https://www.reddit.com/'],
 ['BBC News','🌐','news','https://www.bbc.com/news/'],['الجزيرة','📡','news','https://www.aljazeera.net/'],['Reuters','🗞️','news','https://www.reuters.com/'],['Google News','📰','news','https://news.google.com/'],
 ['Google','🔎','search','https://www.google.com/'],['Bing','🧭','search','https://www.bing.com/'],['DuckDuckGo','🦆','search','https://duckduckgo.com/'],['Brave Search','🦁','search','https://search.brave.com/'],
-['YouTube','▶️','video','https://www.youtube.com/'],['Vimeo','🎬','video','https://vimeo.com/'],
-['Wikipedia','📚','learn','https://www.wikipedia.org/'],['Khan Academy','🎓','learn','https://www.khanacademy.org/'],['Coursera','🧑‍🎓','learn','https://www.coursera.org/'],
-['GitHub','🐙','work','https://github.com/'],['Canva','🎨','work','https://www.canva.com/'],['Figma','🧩','work','https://www.figma.com/'],['Notion','▤','work','https://www.notion.so/'],
-['Amazon','📦','shopping','https://www.amazon.com/'],['Noon','🛒','shopping','https://www.noon.com/'],['eBay','🏷️','shopping','https://www.ebay.com/'],
-['Steam','🎮','games','https://store.steampowered.com/'],['Epic Games','🕹️','games','https://store.epicgames.com/'],['itch.io','👾','games','https://itch.io/']];
+['YouTube','▶️','video','https://www.youtube.com/'],['Vimeo','🎬','video','https://vimeo.com/'],['Wikipedia','📚','learn','https://www.wikipedia.org/'],['Khan Academy','🎓','learn','https://www.khanacademy.org/'],['Coursera','🧑‍🎓','learn','https://www.coursera.org/'],
+['GitHub','🐙','work','https://github.com/'],['Canva','🎨','work','https://www.canva.com/'],['Figma','🧩','work','https://www.figma.com/'],['Notion','▤','work','https://www.notion.so/'],['Amazon','📦','shopping','https://www.amazon.com/'],['Noon','🛒','shopping','https://www.noon.com/'],['eBay','🏷️','shopping','https://www.ebay.com/'],['Steam','🎮','games','https://store.steampowered.com/'],['Epic Games','🕹️','games','https://store.epicgames.com/'],['itch.io','👾','games','https://itch.io/']];
 var root=document.getElementById('world-categories'),search=document.getElementById('world-search'),viewer=document.getElementById('world-viewer');
 function esc(v){return String(v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function render(){
-var term=search.value.trim().toLowerCase(),html='';
-cats.forEach(function(c){
-var list=items.filter(function(i){return i[2]===c[0]&&(!term||(i[0]+' '+c[1]).toLowerCase().includes(term));});
-if(term&&!list.length&&!c[1].toLowerCase().includes(term))return;
-if(!term)list=items.filter(function(i){return i[2]===c[0];});
-html+='<section class="world-category"><button class="world-category-toggle" type="button" aria-expanded="false"><span class="world-category-icon">'+c[2]+'</span><span class="world-category-label">'+esc(c[1])+'<span class="world-category-count">'+list.length+' خدمة</span></span><span class="world-category-chevron">⌄</span></button><div class="world-service-list">';
-list.forEach(function(i){html+='<button class="world-service-link" type="button" data-url="'+esc(i[3])+'" data-name="'+esc(i[0])+'"><span>'+i[1]+'</span><span>'+esc(i[0])+'</span><small>فتح ↗</small></button>';});
-html+='</div></section>';
-});
-root.innerHTML=html||'<div class="world-empty">لا توجد نتائج مطابقة.</div>';
-}
-root.addEventListener('click',function(e){
-var link=e.target.closest('[data-url]');
-if(link){var url=link.getAttribute('data-url'),name=link.getAttribute('data-name');document.getElementById('world-current-name').textContent=name;document.getElementById('world-open-external').href=url;document.getElementById('world-frame').src=url;viewer.classList.add('active');viewer.scrollIntoView({behavior:'smooth',block:'start'});return;}
-var btn=e.target.closest('.world-category-toggle');if(!btn)return;
-var section=btn.closest('.world-category'),open=section.classList.contains('open');
-root.querySelectorAll('.world-category').forEach(function(el){el.classList.remove('open');el.querySelector('button').setAttribute('aria-expanded','false');});
-if(!open){section.classList.add('open');btn.setAttribute('aria-expanded','true');}
-});
-document.getElementById('world-search-form').addEventListener('submit',function(e){e.preventDefault();render();});
-search.addEventListener('input',render);
-document.getElementById('world-close').addEventListener('click',function(){viewer.classList.remove('active');document.getElementById('world-frame').src='about:blank';});
-render();
+function render(){var q=search.value.trim().toLowerCase(),html='';cats.forEach(function(cat){var list=items.filter(function(i){return i[2]===cat[0]&&(!q||(i[0]+' '+cat[1]).toLowerCase().indexOf(q)>-1);});if(q&&!list.length&&cat[1].toLowerCase().indexOf(q)<0)return;if(!q)list=items.filter(function(i){return i[2]===cat[0];});html+='<section class="world-category"><button class="world-category-toggle" type="button" aria-expanded="false"><span class="world-category-icon">'+cat[2]+'</span><span class="world-category-label">'+esc(cat[1])+'<span class="world-category-count">'+list.length+' خدمة</span></span><span class="world-category-chevron">⌄</span></button><div class="world-service-list">';list.forEach(function(i){html+='<button class="world-service-link" type="button" data-url="'+esc(i[3])+'" data-name="'+esc(i[0])+'"><span>'+i[1]+'</span><span>'+esc(i[0])+'</span><small>فتح ↗</small></button>';});html+='</div></section>';});root.innerHTML=html||'<div class="world-empty">لا توجد نتائج مطابقة.</div>';}
+root.addEventListener('click',function(e){var link=e.target.closest('[data-url]');if(link){var url=link.getAttribute('data-url'),name=link.getAttribute('data-name');document.getElementById('world-current-name').textContent=name;document.getElementById('world-open-external').href=url;document.getElementById('world-frame').src=url;viewer.classList.add('active');viewer.scrollIntoView({behavior:'smooth',block:'start'});return;}var btn=e.target.closest('.world-category-toggle');if(!btn)return;var sec=btn.closest('.world-category'),was=sec.classList.contains('open');root.querySelectorAll('.world-category').forEach(function(x){x.classList.remove('open');x.querySelector('button').setAttribute('aria-expanded','false');});if(!was){sec.classList.add('open');btn.setAttribute('aria-expanded','true');}});
+document.getElementById('world-search-form').addEventListener('submit',function(e){e.preventDefault();render();});search.addEventListener('input',render);document.getElementById('world-close').addEventListener('click',function(){viewer.classList.remove('active');document.getElementById('world-frame').src='about:blank';});render();
 })();
 </script>
 </body>
