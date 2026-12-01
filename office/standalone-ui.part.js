@@ -767,7 +767,7 @@
     q('ocSyncPush').onclick = function () {
       readForm();
       status('جارٍ رفع الحالة المشفّرة...', '');
-      syncPush().then(function (r) {
+      syncPush({ force: true }).then(function (r) {
         if (!r.configured) return status('المزامنة غير مهيّأة. أدخل URL والسر ثم فعّلها.', 'err');
         status(r.conflict ? '⚠️ تعارض: سُحبت النسخة الأحدث؛ احتفظت بنسخة محلية للتراجع.' : '✅ تم رفع الحالة (إصدار ' + r.version + ').', r.conflict ? '' : 'ok');
         if (r.conflict) showSyncRollback();
@@ -1123,6 +1123,7 @@
     },
     syncPull: syncPull,
     syncPush: syncPush,
+    syncStats: function () { return JSON.parse(JSON.stringify(syncStats)); },
     restoreSyncBackup: restoreSyncBackup,
     queueAdd: queueAdd,
     queueList: queueList,
