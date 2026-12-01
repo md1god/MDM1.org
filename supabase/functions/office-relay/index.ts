@@ -942,7 +942,23 @@ function modelsPayload() {
 
 // ── router ──────────────────────────────────────────────────────────────────
 Deno.serve(async (req) => {
-  const send: Send = (data, status = 200) => json(req, data, status);
+  // Size-only telemetry for the state-sync actions (never logs blob contents, keys or tokens).
+  let metricAction = '';
+  const metricReqBytes = Number(req.headers.get('content-length') || 0);
+  const send: Send = (data, status = 200) => {
+    if (metricAction === 'state_get' || metricAction === 'state_put') {
+      try {
+        const d = (data && typeof data === 'object' ? data : {}) as Record<string, unknown>;
+        const blobBytes = typeof d.blob === 'string' ? d.blob.length : 0;
+        console.log(JSON.stringify({
+          evt: 'office_sync_metrics', action: metricAction, status,
+          req_bytes: metricReqBytes, resp_blob_bytes: blobBytes, blob_sent: blobBytes > 0,
+          conflict: Boolean(d.conflict), unchanged: Boolean(d.unchanged), version: Number(d.version || 0)
+        }));
+      } catch (_) { /* telemetry must never affect the response */ }
+    }
+    return json(req, data, status);
+  };
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors(req) });
   const requestPath = new URL(req.url).pathname;
   if (req.method === 'GET' && requestPath.endsWith('/oauth/meta/callback')) return await handleMetaOAuthCallback(req);
@@ -954,6 +970,7 @@ Deno.serve(async (req) => {
     return send({ error: 'invalid json body' }, 400);
   }
   const action = String(body.action || 'message');
+  metricAction = action;
 
   try {
     if (action === 'chat') {
