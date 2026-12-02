@@ -229,7 +229,33 @@
     }).join('');
     modal.innerHTML =
       '<div class="office-modal-card">' +
-      '<h2>🔌 الاتصال بالنماذج وبوت تيليجرام</h2>' +
+      '<h2>🔌 مركز الموصلات والحسابات</h2>' +
+      '<p>اختر الخدمة لبدء الربط. الحالة توضّح ما يعمل داخل Office فعلياً؛ الروابط الخارجية تفتح صفحات الخدمة الرسمية ولا تعني أن الحساب أصبح متصلاً.</p>' +
+      '<div class="office-connector-hub" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0;">' +
+      '<a class="office-status quota" href="https://accounts.google.com/" target="_blank" rel="noopener" style="text-decoration:none;"><strong>🔵 Google</strong><br>مسار تسجيل الدخول موجود · اختيار الحساب متاح</a>' +
+      '<a class="office-status quota" href="https://developers.facebook.com/apps/" target="_blank" rel="noopener" style="text-decoration:none;"><strong>📘 Facebook وInstagram</strong><br>مسار Meta OAuth موجود · يحتاج إعداد التطبيق والصلاحيات</a>' +
+      '<a class="office-status quota" href="https://t.me/BotFather" target="_blank" rel="noopener" style="text-decoration:none;"><strong>✈️ Telegram</strong><br>ربط بوت/قناة موجود · يحتاج إعداد البوت ومعرّف القناة</a>' +
+      '<a class="office-status quota" href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener" style="text-decoration:none;"><strong>🐙 GitHub</strong><br>يتطلب توصيل مسار API داخل Office؛ لا يوجد OAuth مكتمل هنا</a>' +
+      '<a class="office-status quota" href="https://www.canva.com/developers/" target="_blank" rel="noopener" style="text-decoration:none;"><strong>🎨 Canva</strong><br>يتطلب OAuth وتطبيق مطوّر؛ غير متصل حالياً</a>' +
+      '<a class="office-status quota" href="https://www.notion.so/my-integrations" target="_blank" rel="noopener" style="text-decoration:none;"><strong>📝 Notion</strong><br>يتطلب تكامل Notion وصلاحية لمساحة العمل</a>' +
+      '<a class="office-status quota" href="https://supabase.com/dashboard/project/_/settings/api" target="_blank" rel="noopener" style="text-decoration:none;"><strong>⚡ Supabase</strong><br>Relay والمزامنة مدعومان بإعدادات المشروع؛ ليس ربط حساب تلقائياً</a>' +
+      '<a class="office-status quota" href="https://www.shopify.com/partners" target="_blank" rel="noopener" style="text-decoration:none;"><strong>🛍️ Shopify</strong><br>يتطلب تطبيق Shopify OAuth وصلاحيات المتجر</a>' +
+      '<a class="office-status quota" href="https://developers.google.com/calendar/api" target="_blank" rel="noopener" style="text-decoration:none;"><strong>📅 Google Calendar</strong><br>الكتالوج موجود؛ صلاحيات API والتشغيل تحتاج إكمال</a>' +
+      '<a class="office-status quota" href="https://developers.google.com/gmail/api" target="_blank" rel="noopener" style="text-decoration:none;"><strong>✉️ Gmail</strong><br>الكتالوج موجود؛ صلاحيات API والتشغيل تحتاج إكمال</a>' +
+      '<a class="office-status quota" href="https://developers.google.com/sheets/api" target="_blank" rel="noopener" style="text-decoration:none;"><strong>📊 Google Sheets</strong><br>الكتالوج موجود؛ صلاحيات API والتشغيل تحتاج إكمال</a>' +
+      '<a class="office-status quota" href="https://developers.tiktok.com/" target="_blank" rel="noopener" style="text-decoration:none;"><strong>🎵 TikTok</strong><br>غير موصول · يتطلب تطبيق OAuth ومراجعة صلاحيات</a>' +
+      '<a class="office-status quota" href="https://developers.facebook.com/docs/whatsapp/" target="_blank" rel="noopener" style="text-decoration:none;"><strong>💬 WhatsApp Business</strong><br>إرسال محدود عبر Relay؛ استقبال/إدارة الحساب يتطلب Meta Cloud API</a>' +
+      '<a class="office-status quota" href="https://developers.google.com/youtube/v3" target="_blank" rel="noopener" style="text-decoration:none;"><strong>▶️ YouTube</strong><br>غير موصول · يتطلب Google OAuth بنطاقات YouTube</a>' +
+      '<a class="office-status quota" href="https://learn.microsoft.com/graph/" target="_blank" rel="noopener" style="text-decoration:none;"><strong>🟦 Outlook وSharePoint</strong><br>غير موصولين · يتطلب Microsoft Graph OAuth</a>' +
+      '<a class="office-status quota" href="https://api.slack.com/apps" target="_blank" rel="noopener" style="text-decoration:none;"><strong>💼 Slack</strong><br>غير موصول · يتطلب Slack OAuth وتطبيقاً</a>' +
+      '<a class="office-status quota" href="https://developers.dropbox.com/" target="_blank" rel="noopener" style="text-decoration:none;"><strong>📦 Dropbox</strong><br>غير موصول · يتطلب Dropbox OAuth</a>' +
+      '<a class="office-status quota" href="https://vercel.com/account/tokens" target="_blank" rel="noopener" style="text-decoration:none;"><strong>▲ Vercel</strong><br>يتطلب Token آمن وموصل API</a>' +
+      '<a class="office-status quota" href="https://firecrawl.dev/" target="_blank" rel="noopener" style="text-decoration:none;"><strong>🔥 Firecrawl</strong><br>يتطلب API key وموصل استخراج ويب</a>' +
+      '<a class="office-status quota" href="https://windsurf.com/" target="_blank" rel="noopener" style="text-decoration:none;"><strong>🌬️ Windsurf</strong><br>لا يوجد موصل حساب جاهز حالياً</a>' +
+      '<a class="office-status quota" href="https://metricool.com/" target="_blank" rel="noopener" style="text-decoration:none;"><strong>📈 Metricool</strong><br>لا يوجد موصل حساب جاهز حالياً</a>' +
+      '<a class="office-status quota" href="https://tinyfish.ai/" target="_blank" rel="noopener" style="text-decoration:none;"><strong>🐟 TinyFish</strong><br>يتطلب تكامل API مستقل</a>' +
+      '<a class="office-status quota" href="https://www.remote-desktop-commander.com/" target="_blank" rel="noopener" style="text-decoration:none;"><strong>🖥️ Remote Desktop Commander</strong><br>خدمة منفصلة؛ لا تستورد جلسات الهاتف تلقائياً</a>' +
+      '</div>' +      '<h2>🔌 الاتصال بالنماذج وبوت تيليجرام</h2>' +
       (CFG.brandImage ? '<div class="office-brand-card"><img src="' + esc(CFG.brandImage) + '" alt="MD1&#117;sd Company" /><div><strong>Core CEO — MD1&#117;sd Company</strong><span>صفحة خاصة لا تظهر في قائمة الموقع. كل البيانات والمفاتيح تبقى في متصفحك.</span></div></div>' : '') +
       '<p>مفاتيحك أنت فقط هي التي تُستخدم، وتُحفظ في خزنة مشفّرة تبقى بعد إعادة التحميل ولا تُحذف إلا عند «الفصل». النموذج المحلي يعمل داخل متصفحك عبر WebGPU مثل مساعد MDM1 في /assistant/. قد تكون قائمة النماذج عامة؛ اختبار الاتصال يتحقق من المفتاح ولا يرسل طلب توليد.</p>' +
       '<hr /><h3>👤 ربط الحساب السريع</h3>' +
