@@ -64,13 +64,18 @@
   }
 
   /* ---------- buttons + navigation ---------- */
-  var NAV_ORIG = null, NAV_CONTAINER = null;
+  var NAV_ORIG = null, NAV_CONTAINER = null, PRIMARY_CONTAINER = null, PRIMARY_ITEMS = {};
   function navInit() {
     if (NAV_ORIG) return;
     var nav = document.querySelector('.nav-list'); if (!nav) return;
     // The compact workspace keeps the original, configurable navigation in a
     // collapsible drawer while primary shortcut buttons live in a separate row.
     NAV_CONTAINER = nav.querySelector('.office-advanced-nav-content') || nav;
+    PRIMARY_CONTAINER = nav.querySelector('.office-primary-nav');
+    PRIMARY_ITEMS = {};
+    if (PRIMARY_CONTAINER) Array.prototype.forEach.call(PRIMARY_CONTAINER.querySelectorAll('.office-primary-nav-item'), function (el) {
+      if (el.dataset.tab) PRIMARY_ITEMS[el.dataset.tab] = el;
+    });
     NAV_ORIG = []; var cur = null;
     Array.prototype.forEach.call(NAV_CONTAINER.children, function (el) {
       if (el.classList.contains('nav-group-title')) { cur = { title: el, items: [] }; NAV_ORIG.push(cur); }
@@ -91,6 +96,7 @@
     var nav = document.querySelector('.nav-list'), container = NAV_CONTAINER || nav;
     var hidden = arr(S.hiddenNav), pinned = arr(S.pinned).filter(function (t) { return hidden.indexOf(t) < 0; });
     var all = {}; NAV_ORIG.forEach(function (g) { g.items.forEach(function (el) { all[el.dataset.tab] = el; }); });
+    Object.keys(PRIMARY_ITEMS).forEach(function (t) { if (!all[t]) all[t] = PRIMARY_ITEMS[t]; });
     Array.prototype.forEach.call(container.querySelectorAll('.nav-group-title.pin-title'), function (el) { el.remove(); });
     var frag = [];
     if (pinned.length) {
@@ -105,10 +111,13 @@
     });
     frag.forEach(function (el) { container.appendChild(el); });
     Object.keys(all).forEach(function (t) {
-      var isHidden = hidden.indexOf(t) >= 0, isPinned = pinned.indexOf(t) >= 0;
+      var isHidden = hidden.indexOf(t) >= 0;
       all[t].classList.toggle('hidden', isHidden);
-      var shortcut = nav.querySelector('.office-primary-nav-item[data-tab="' + t + '"]');
-      if (shortcut) shortcut.classList.toggle('hidden', isHidden || isPinned);
+    });
+    Object.keys(PRIMARY_ITEMS).forEach(function (t) {
+      var item = PRIMARY_ITEMS[t], isPinned = pinned.indexOf(t) >= 0;
+      if (!isPinned && PRIMARY_CONTAINER) PRIMARY_CONTAINER.appendChild(item);
+      item.classList.toggle('hidden', hidden.indexOf(t) >= 0);
     });
   }
   function topContainers() {
