@@ -199,10 +199,14 @@ function renderTopBadges(){
   const c=D.providerConfig||{}, st=D.providerStatus||{}, b=document.getElementById('providerBadge');
   const vault=st.vault||{}, locked=Boolean(vault.needsUnlock||vault.locked);
   const quick=Boolean(st.local&&st.local.quick)&&(!st.hasKey||c.provider==='local');
-  const live=Boolean(st.hasKey||c.hasKey)&&!locked&&!quick, degraded=live&&Boolean(st.degraded);
+  const configured=Boolean(st.configured||c.configured||st.hasKey||c.hasKey);
+  const live=Boolean(st.hasLiveResponse||c.hasLiveResponse)&&!locked&&!quick;
+  const degraded=configured&&!live;
   b.className='provider-badge '+(locked||quick?'offline':degraded?'warn':live?'live':'offline');
-  b.textContent=locked?'🔒 الخزنة مقفلة — افتحها':quick?'🟡 سريع (بدون نموذج محلي)':degraded?`🟠 ${providerName(c.provider||st.provider)} · يعيد المحاولة`:live?`🟢 ${providerName(c.provider||st.provider)} · ${c.model||st.model||'تلقائي'}`:'🔴 غير متصل — أضف API';
-  b.title=locked?'الخزنة مقفلة — مفاتيحك محفوظة مشفّرة.':quick?'الوضع السريع الآمن يعمل محلياً دون خادم.':live
+  b.textContent=locked?'🔒 الخزنة مقفلة — افتحها':quick?'🟡 سريع (بدون نموذج محلي)':degraded?`🟠 ${providerName(c.provider||st.provider)} · مفتاح محفوظ، لم تُختبر استجابة حية`:live?`🟢 ${providerName(c.provider||st.provider)} · ${c.model||st.model||'تلقائي'}`:'🔴 غير متصل — أضف API';
+  b.title=locked?'الخزنة مقفلة — مفاتيحك محفوظة مشفّرة.':quick?'الوضع السريع الآمن يعمل محلياً دون خادم.':degraded
+    ? `المزود: ${providerName(c.provider||st.provider)}\nيوجد إعداد أو مفتاح، لكن لم تُسجّل استجابة ناجحة بعد. افتح 🔌 الاتصال واستخدم «اختبار الاتصال»، ثم أرسل سؤالاً قصيراً للتحقق.`
+    : live
     ? `المزود: ${providerName(c.provider||st.provider)}\nالنموذج: ${c.model||st.model||'-'}\nاضغط لفتح إعدادات الاتصال.`
     : (st.lastError||'لا يوجد اتصال حي بنموذج. اضغط لفتح 🔑 إضافة API.');
   b.onclick=()=>{if(locked&&window.MDM1Office&&window.MDM1Office.showVaultGate)window.MDM1Office.showVaultGate();else window.MDM1Office&&window.MDM1Office.openConnectionPanel&&window.MDM1Office.openConnectionPanel({focus:'api'});};
@@ -219,7 +223,10 @@ function renderProviderNotice(live, st, locked){
   const el=document.getElementById('providerNotice'); if(!el)return;
   if(live||locked){if(locked){el.classList.remove('hidden');el.innerHTML='<span>🔐 مفاتيحك محفوظة في خزنة مشفّرة وهي مقفلة الآن. افتح الخزنة لتفعيل المزودين.</span><button type="button" class="btn btn-primary" id="noticeVaultBtn">🔓 فتح الخزنة</button>';const vb=document.getElementById('noticeVaultBtn');if(vb)vb.onclick=()=>window.MDM1Office&&window.MDM1Office.showVaultGate&&window.MDM1Office.showVaultGate();}else{el.classList.add('hidden');el.innerHTML='';}return;}
   el.classList.remove('hidden');
-  el.innerHTML='<span>⚠️ لا يوجد اتصال حي بنموذج، فلن ترد الموظفات بذكاء. حالة الموظفين تظهر «غير متصل» إلى أن تُدخل مفتاحك أنت (Zen / Groq / OpenRouter) أو تشغّل النموذج المحلي WebGPU. مفاتيحك أنت فقط هي التي تُستخدم.</span><button type="button" class="btn btn-primary" id="noticeApiBtn">🔑 إضافة مفتاحي الآن</button>';
+  const configured=Boolean((st&&st.configured)||(st&&st.hasKey));
+  el.innerHTML=configured
+    ? '<span>⚠️ يوجد إعداد لمزود، لكن لم تُسجّل استجابة حية ناجحة بعد. اختبر الاتصال ثم أرسل سؤالاً قصيراً؛ لن تُعرض إجابة fallback كنموذج حقيقي.</span><button type="button" class="btn btn-primary" id="noticeApiBtn">🔌 فحص الاتصال</button>'
+    : '<span>⚠️ لا يوجد اتصال حي بنموذج، فلن ترد الموظفات بذكاء. أضف مفتاحك أنت (Zen / Groq / OpenRouter) أو شغّل النموذج المحلي WebGPU. مفاتيحك أنت فقط هي التي تُستخدم.</span><button type="button" class="btn btn-primary" id="noticeApiBtn">🔑 إضافة مفتاحي الآن</button>';
   const btn=document.getElementById('noticeApiBtn');
   if(btn)btn.onclick=()=>window.MDM1Office&&window.MDM1Office.openConnectionPanel&&window.MDM1Office.openConnectionPanel({focus:'api'});
 }

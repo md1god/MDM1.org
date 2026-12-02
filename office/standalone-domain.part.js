@@ -1728,14 +1728,18 @@
       var free = listing.free || [];
       var allIds = (listing.models || []).map(function (m) { return m.id; });
       assignments = roleAssignments(allIds, mode === 'cloud' ? 'cloud' : mode === 'groq' ? 'groq' : mode === 'openrouter' ? 'openrouter' : mode);
-      /* A public model listing (OpenRouter works without a key) is NOT the
-         same as a usable chat connection. Require credentials before showing
-         agents as connected; otherwise the bulbs lie about live replies. */
-      var keyed = mode !== 'demo' && providerConfigured(mode);
-      var connected = keyed;
-      var degraded = keyed && mode !== 'local' && (!listing.connected || !chatUsable(mode));
+      /* A key or a successful /models request is not proof that chat works.
+         Only a recorded successful completion may make the office advertise a
+         live model. This prevents the UI from calling demo/fallback replies
+         "connected" when a provider key is expired, blocked by CORS, or has no
+         usable free model. */
+      var configured = mode !== 'demo' && providerConfigured(mode);
       var lastLive = settings.lastProviderMode === mode && settings.lastModel && allIds.indexOf(settings.lastModel) !== -1
         ? settings.lastModel : '';
+      var localLive = mode === 'local' && Boolean(WEBLLM && WEBLLM.engine && WEBLLM.modelId);
+      var providerLive = mode !== 'demo' && (mode === 'local' ? localLive : Boolean(lastLive && listing.connected && chatUsable(mode)));
+      var connected = providerLive;
+      var degraded = configured && !connected;
       var modelLabel = lastLive || settings.modelOverrides['*'] || free[0] || (allIds.length ? allIds[0] : '—');
       var agents = allAgents().map(function (a) {
         var g = ensureProfile(a.id);
@@ -1748,12 +1752,14 @@
         });
       });
       return {
-        providerConfig: { provider: mode, model: modelLabel, hasKey: connected, baseUrl: mode === 'cloud' ? settings.relayUrl : (local.base || 'browser') },
+        providerConfig: { provider: mode, model: modelLabel, hasKey: connected, configured: configured, hasLiveResponse: connected, baseUrl: mode === 'cloud' ? settings.relayUrl : (local.base || 'browser') },
         providerStatus: {
           provider: mode,
           degraded: degraded,
           model: modelLabel,
           hasKey: connected,
+          configured: configured,
+          hasLiveResponse: connected,
           cloud: { connected: cloud.connected, baseUrl: settings.relayUrl, error: cloud.error, freeModels: cloud.free.length, defaultProvider: cloud.defaultProvider, providers: cloud.providers },
           local: { connected: local.connected, quick: Boolean(local.quick), webgpu: Boolean(local.webgpu), profile: settings.browserProfile, error: local.error, modelCount: local.models.length },
           zen: { connected: zen.connected, error: zen.error, modelCount: zen.models.length },
