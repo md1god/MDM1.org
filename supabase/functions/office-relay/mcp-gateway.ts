@@ -195,7 +195,37 @@ export async function handleMcpAction(action: string, body: any, user: McpUser, 
   if (!isConnectorOwner(user.id)) {
     return send({ ok: false, error: "MCP gateway is restricted to the configured Office owner" }, 403);
   }
-  if (!allowedServers().length) {
+  const servers = allowedServers();
+  if (action === "mcp_servers_list") {
+    // Report a server as connected only after a real initialize + tools/list round trip.
+    // Never return URLs, token environment names, or credentials to the browser.
+    const results = await Promise.all(servers.map(async (item) => {
+      try {
+        const result = await mcpRpc(item, "tools/list", {});
+        const tools = Array.isArray((result as any)?.tools) ? (result as any).tools : [];
+        return {
+          name: item.name,
+          status: "connected",
+          toolCount: tools.length,
+          tools: tools.map((tool: any) => ({
+            name: String(tool?.name || "").slice(0, 120),
+            description: String(tool?.description || "").slice(0, 300),
+            readOnly: toolIsReadOnly(tool),
+          })).slice(0, 100),
+        };
+      } catch (e) {
+        return {
+          name: item.name,
+          status: "error",
+          toolCount: 0,
+          tools: [],
+          error: redact(String((e as Error)?.message || e)).slice(0, 180),
+        };
+      }
+    }));
+    return send({ ok: true, configured: servers.length > 0, servers: results });
+  }
+  if (!servers.length) {
     // Fail closed: no allow-listed https MCP server configured → nothing runs.
     return send({ ok: false, error: "MCP gateway is not configured: no allow-listed https MCP server", code: "MCP_NO_ALLOWLIST" }, 503);
   }
