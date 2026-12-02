@@ -232,7 +232,7 @@
       '<h2>🔌 مركز الموصلات والحسابات</h2>' +
       '<p>اختر الخدمة لبدء الربط. الحالة توضّح ما يعمل داخل Office فعلياً؛ الروابط الخارجية تفتح صفحات الخدمة الرسمية ولا تعني أن الحساب أصبح متصلاً.</p>' +
       '<section class="office-status quota" style="margin:12px 0;padding:12px;">' +
-      '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;"><strong>🔗 حساباتك المرتبطة فعلياً</strong><button class="office-btn tiny" id="ocHubRefresh" type="button">تحديث الحسابات</button></div>' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;"><strong>🔗 حساباتك المرتبطة فعلياً</strong><div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="office-btn tiny" id="ocHubGoogle" type="button">ربط Google</button><button class="office-btn tiny" id="ocHubRefresh" type="button">تحديث الحسابات</button></div></div>' +
       '<div id="ocHubAccounts" style="white-space:pre-wrap;margin-top:8px;">جارٍ التحقق من الحسابات المرتبطة...</div>' +
       '</section>' +
       '<div class="office-connector-hub" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0;">' +
@@ -461,7 +461,12 @@
         }).join('\\n') : 'لا توجد حسابات مرتبطة بعد.';
         connectorStatus('تم تحميل ' + accounts.length + ' حساب(ات).', 'ok');
         return accounts;
-      }).catch(function (e) { connectorStatus('تعذر تحميل الحسابات: ' + e.message, 'err'); return []; });
+      }).catch(function (e) {
+        connectorStatus('تعذر تحميل الحسابات: ' + e.message, 'err');
+        var failedHub = q('ocHubAccounts');
+        if (failedHub) failedHub.textContent = 'تعذر تحميل الحسابات المرتبطة: ' + e.message;
+        return [];
+      });
     }
     if (q('ocMetaConnect')) q('ocMetaConnect').onclick = function () {
       connectorStatus('جارٍ بدء ربط Meta...');
@@ -476,6 +481,26 @@
       window.MDM1Auth.relay('connector_telegram_link', { chatId: chatId }).then(function (r) {
         connectorStatus('تم ربط ' + r.name + ' بنجاح.', 'ok'); return refreshConnectorAccounts();
       }).catch(function (e) { connectorStatus('فشل ربط Telegram: ' + e.message, 'err'); });
+    };
+    if (q('ocHubGoogle')) q('ocHubGoogle').onclick = function () {
+      var A = window.MDM1Auth;
+      if (!A || typeof A.signInWithGoogle !== 'function') {
+        var hub = q('ocHubAccounts');
+        if (hub) hub.textContent = 'تسجيل Google غير متاح: وحدة المصادقة غير محمّلة.';
+        return;
+      }
+      var status = A.status && A.status();
+      if (status && status.googleReady) {
+        var hub = q('ocHubAccounts');
+        if (hub) hub.textContent = 'Google مرتبط بالفعل: ' + status.email + '\\nيتم الآن تحديث قائمة الحسابات الأخرى...';
+        refreshConnectorAccounts();
+        return;
+      }
+      var hub = q('ocHubAccounts');
+      if (hub) hub.textContent = 'جارٍ فتح Google لاختيار الحساب وتسجيل الدخول...';
+      Promise.resolve(A.signInWithGoogle()).catch(function (e) {
+        if (hub) hub.textContent = 'تعذر بدء تسجيل Google: ' + e.message;
+      });
     };
     if (q('ocAccountsRefresh')) q('ocAccountsRefresh').onclick = refreshConnectorAccounts;
     if (q('ocHubRefresh')) q('ocHubRefresh').onclick = function () {
