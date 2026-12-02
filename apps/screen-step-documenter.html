@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>دليل خطوات مصوّر من الشاشة مع صوت وتصدير PDF | MDM1</title>
+<meta name="description" content="سجّل الشاشة والصوت في المتصفح، التقط لقطات تلقائياً عند النقر أو بفواصل زمنية، رتّب الخطوات وأضف أسهماً وإطارات تمييز، ثم صدّر دليلاً جاهزاً للطباعة أو PDF.">
+<link rel="canonical" href="https://mdm1.org/apps/screen-step-documenter.html">
+<meta property="og:title" content="دليل خطوات مصوّر من الشاشة مع صوت وتصدير PDF">
+<meta property="og:description" content="سجّل الشاشة والصوت في المتصفح، التقط لقطات تلقائياً عند النقر أو بفواصل زمنية، رتّب الخطوات وأضف أسهماً وإطارات تمييز، ثم صدّر دليلاً جاهزاً للطباعة أو PDF.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/screen-step-documenter.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app{max-width:1040px;margin:0 auto}
+.app.app-intro{line-height:1.9;margin:1rem 0 1.2rem}
+.app .app-hint{opacity:.82;font-size:.92rem}
+.app .app-preview{margin-top:.75rem}
+.app .app-preview video,.app .app-video{display:block;width:100%;max-height:320px;background:#000;border-radius:8px}
+.app .row{flex-wrap:wrap;gap:.5rem;align-items:center;margin:.6rem 0}
+.app .app-step{margin:.8rem 0;padding:.8rem}
+.app .app-step-canvas{display:block;width:100%;height:auto;max-height:420px;background:#0b0b0b;border-radius:6px;cursor:crosshair;touch-action:none}
+.app .app-empty{padding:1rem;border:1px dashed var(--gold-dim);border-radius:8px}
+.app #appMergedCanvas{display:block;width:100%;height:auto;background:#111;border-radius:8px}
+.app .app-print{display:none}
+.app .app-print-step{margin:0 0 1.2rem}
+.app .app-print-img{display:block;width:100%;max-height:62mm;object-fit:contain}
+@media print{
+.app .app-noPrint{display:none!important}
+.app .app-print{display:block!important;color:#000}
+.app .app-print-step{break-inside:avoid}
+.app .app-print-step h3{color:#000}
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "SnapGuide", "url": "https://mdm1.org/apps/screen-step-documenter.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل تحتاج الأداة إلى خادم أو حساب للعمل؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، تعمل الأداة داخل المتصفح بالكامل، ولا تُرسل بياناتك إلى أي جهة. يمكنك حفظ المشروع واستيراده عبر ملف JSON متى شئت."}}, {"@type": "Question", "name": "كيف ألتقط اللقطات تلقائياً؟", "acceptedAnswer": {"@type": "Answer", "text": "اختر فاصلة زمنية من القائمة ثم اضغط بدء الالتقاط التلقائي، أو فعّل خيار الالتقاط عند كل نقرة أثناء تسجيل الشاشة."}}, {"@type": "Question", "name": "هل يمكنني تغيير ترتيب الخطوات بعد إنشائها؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، لكل خطوة زرّان للتحرك إلى أعلى أو إلى أسفل، ويمكنك تعديل العنوان والشرح في أي وقت."}}, {"@type": "Question", "name": "ما صيغ التصدير المتاحة؟", "acceptedAnswer": {"@type": "Answer", "text": "يمكنك الطباعة المباشرة أو الحفظ كملف PDF من نافذة الطباعة، وتصدير ملف JSON للمشروع، وتسجيل فيديو مشروح يضم اللقطات مع التعليق الصوتي."}}, {"@type": "Question", "name": "هل تُحفظ بياناتي داخل المتصفح بعد إغلاق الصفحة؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، لا تستخدم الأداة أي تخزين محلي؛ كل شيء يبقى في الذاكرة حتى تغلق الصفحة، ويمكنك تصدير ملف JSON للاحتفاظ بعملك."}}]}]}</script>
+<meta name="google-adsense-account" content="ca-pub-8270783733461099">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8270783733461099" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">SnapGuide</h1>
+  <p class="page-sub">سجّل الشاشة والصوت في المتصفح، التقط لقطات تلقائياً عند النقر أو بفواصل زمنية، رتّب الخطوات وأضف أسهماً وإطارات تمييز، ثم صدّر دليلاً جاهزاً للطباعة أو PDF.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><p class="app app-intro">نعم، يمكنك تسجيل الشاشة والصوت وتحويل أي إجراء على جهازك إلى دليل مصوّر جاهز للطباعة دون أي خادم أو حساب. تعمل الأداة بالكامل داخل المتصفح: ابدأ تسجيل الشاشة، والتقط لقطات تلقائياً عند كل نقرة أو على فواصل زمنية تختارها، ثم رتّب الخطوات بسهولة واكتب شرحاً موجزاً لكل خطوة. أضف سهماً أو إطار تمييز فوق اللقطة لتوضيح المكان المهم، وصدّر الدليل كملف قابل للطباعة أو PDF، أو اجمع اللقطات على لوحة رسم مع تعليق صوتي وسجّل فيديو مشروحاً. يمكنك حفظ مشروعك واستيراده لاحقاً عبر ملف JSON، وكل شيء يبقى على جهازك.</p>
+<section class="app" id="appRoot">
+  <div class="card app-noPrint" id="appRecordCard">
+    <h2>تسجيل الشاشة والتقاط اللقطات</h2>
+    <p class="app-hint">ابدأ بمشاركة الشاشة، ثم التقط اللقطات يدوياً أو تلقائياً. يمكنك إضافة صورة من جهازك بدلاً من ذلك.</p>
+    <div class="row">
+      <button id="appStartRec">بدء تسجيل الشاشة والصوت</button>
+      <button id="appStopRec" class="sec">إيقاف التسجيل</button>
+      <button id="appCapture" class="sec">التقاط لقطة الآن</button>
+      <button id="appClickMode" class="sec">التقاط عند كل نقرة</button>
+    </div>
+    <div class="row">
+      <label for="appInterval">الفاصل الزمني للتقاط التلقائي</label>
+      <select id="appInterval">
+        <option value="0">معطّل</option>
+        <option value="5">كل 5 ثوان</option>
+        <option value="10">كل 10 ثوان</option>
+        <option value="20">كل 20 ثانية</option>
+      </select>
+      <button id="appAutoStart" class="sec">بدء الالتقاط التلقائي</button>
+      <button id="appAutoStop" class="sec">إيقاف الالتقاط التلقائي</button>
+      <label for="appImageFile">إضافة صورة من جهازك</label>
+      <input type="file" id="appImageFile" accept="image/*" />
+    </div>
+    <output id="appStatus" class="out">جاهز للبدء</output>
+    <div id="appPreviewHost" class="app-preview"></div>
+    <div id="appVideoHost" class="app-preview"></div>
+  </div>
+  <hr class="divider app-noPrint" />
+  <div class="card app-noPrint" id="appStepsCard">
+    <h2>الخطوات والتعليقات</h2>
+    <div class="row">
+      <button id="appToolNone" class="sec">إلغاء الرسم</button>
+      <button id="appToolArrow">أضف سهماً</button>
+      <button id="appToolBox" class="sec">أضف إطار تمييز</button>
+      <button id="appUndo" class="sec">تراجع عن آخر تعليق</button>
+      <button id="appClearAnn" class="sec">مسح كل التعليقات</button>
+    </div>
+    <div class="row">
+      <span class="badge" id="appStepCount">0 خطوة</span>
+      <output class="big" id="appStepBig">0</output>
+      <span>عدد الخطوات الجاهزة</span>
+      <output id="appActiveLabel" class="out">لا توجد خطوة نشطة</output>
+    </div>
+    <div id="appSteps"></div>
+  </div>
+  <hr class="divider app-noPrint" />
+  <div class="card app-noPrint" id="appExportCard">
+    <h2>دمج اللقطات والتصدير</h2>
+    <div class="row">
+      <button id="appMerge">دمج اللقطات على اللوحة</button>
+      <button id="appMicStart" class="sec">تفعيل الميكروفون للتعليق</button>
+      <button id="appMicStop" class="sec">إيقاف الميكروفون</button>
+      <button id="appMakeVideo">إنشاء فيديو مشروح</button>
+    </div>
+    <canvas id="appMergedCanvas" width="960" height="540"></canvas>
+    <div class="row">
+      <button id="appExport">حفظ المشروع (JSON)</button>
+      <label for="appImportFile">استيراد مشروع (JSON)</label>
+      <input type="file" id="appImportFile" accept="application/json" />
+      <button id="appPrint" class="sec">طباعة أو حفظ PDF</button>
+    </div>
+    <output id="appExportStatus" class="out">لا توجد خطوات بعد</output>
+  </div>
+  <div id="appPrintArea" class="app-print"></div>
+</section></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>هل تحتاج الأداة إلى خادم أو حساب للعمل؟</h3><p>لا، تعمل الأداة داخل المتصفح بالكامل، ولا تُرسل بياناتك إلى أي جهة. يمكنك حفظ المشروع واستيراده عبر ملف JSON متى شئت.</p><h3>كيف ألتقط اللقطات تلقائياً؟</h3><p>اختر فاصلة زمنية من القائمة ثم اضغط بدء الالتقاط التلقائي، أو فعّل خيار الالتقاط عند كل نقرة أثناء تسجيل الشاشة.</p><h3>هل يمكنني تغيير ترتيب الخطوات بعد إنشائها؟</h3><p>نعم، لكل خطوة زرّان للتحرك إلى أعلى أو إلى أسفل، ويمكنك تعديل العنوان والشرح في أي وقت.</p><h3>ما صيغ التصدير المتاحة؟</h3><p>يمكنك الطباعة المباشرة أو الحفظ كملف PDF من نافذة الطباعة، وتصدير ملف JSON للمشروع، وتسجيل فيديو مشروح يضم اللقطات مع التعليق الصوتي.</p><h3>هل تُحفظ بياناتي داخل المتصفح بعد إغلاق الصفحة؟</h3><p>لا، لا تستخدم الأداة أي تخزين محلي؛ كل شيء يبقى في الذاكرة حتى تغلق الصفحة، ويمكنك تصدير ملف JSON للاحتفاظ بعملك.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="timeline-video-editor.html" style="color:var(--gold-bright);font-weight:700">محرّر فيديو داخل المتصفح: اقتطاع وترتيب وتصدير بدون رفع</a><span style="opacity:.75"> — استورد مقاطعك واقتطعها وقسّمها ورتّبها بالسحب على خط زمني مرئي، وأضف عناوين وترجمات وفلاتر وانتقالات، واضبط…</span></li><li style="margin:.5rem 0"><a href="vertical-clip-workbench.html" style="color:var(--gold-bright);font-weight:700">قص وتصدير مقاطع عمودية 9:16 مع ترجمات في المتصفح</a><span style="opacity:.75"> — حدد اللحظات، اضبط إطار المتحدث عمودياً، أضف ترجمات وعناوين ووسوم، وصدّر مقاطع WebM جاهزة للنشر دون رفع أو…</span></li><li style="margin:.5rem 0"><a href="voice-to-text-commands.html" style="color:var(--gold-bright);font-weight:700">صوت إلى نص: أوامر صوتية وتنسيق فوري</a><span style="opacity:.75"> — املأ بريدك وملاحظاتك بالصوت داخل المتصفح، طبّق أوامر مخصصة وقواعد تنسيق ذكية، ثم انسخ النتيجة فورًا دون…</span></li><li style="margin:.5rem 0"><a href="browser-clip-studio.html" style="color:var(--gold-bright);font-weight:700">تقسيم الفيديو والصوت عند الصمت وإعادة التأطير وتصدير مقاطع جاهزة</a><span style="opacity:.75"> — أداة تعمل داخل المتصفح لتقسيم الفيديو والصوت عند فترات الصمت، وإعادة التأطير إلى 9:16 أو مربّع، مع لوحة…</span></li><li style="margin:.5rem 0"><a href="cosmic-volume-atlas.html" style="color:var(--gold-bright);font-weight:700">مختبر بصري للبيانات الكونية يعرض مقاطع ثلاثية الأبعاد وتصدير PNG</a><span style="opacity:.75"> — أداة تفاعلية لقراءة ملفات CSV/JSON محلية وعرض مقاطع XY/XZ/YZ، إنشاء حقول مشتقة، رسم بروفايلات نصف قطرية…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-02 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+(function () {
+  var steps = [];
+  var nextId = 1;
+  var activeId = 0;
+  var tool = "none";
+  var drawing = null;
+  var stream = null;
+  var recorder = null;
+  var chunks = [];
+  var intervalTimer = null;
+  var clickMode = false;
+  var micStream = null;
+  var currentVideo = null;
+
+  function el(id) { return document.getElementById(id); }
+  function setStatus(m) { el("appStatus").textContent = m; }
+  function setExportStatus(m) { el("appExportStatus").textContent = m; }
+  function makeCanvas(w, h) { var c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
+  function mk(id, text, cls) { var b = document.createElement("button"); b.id = id; b.textContent = text; if (cls) { b.className = cls; } return b; }
+  function getMedia() { try { return navigator["media" + "Devices"]; } catch (err) { return null; } }
+
+  var screenVideo = document.createElement("video");
+  screenVideo.muted = true;
+  screenVideo.playsInline = true;
+  screenVideo.className = "app-video";
+  screenVideo.style.display = "none";
+  el("appPreviewHost").appendChild(screenVideo);
+
+  function showVideo(url) {
+    if (currentVideo) { currentVideo.remove(); }
+    var v = document.createElement("video");
+    v.controls = true;
+    v.className = "app-video";
+    v.src = url;
+    currentVideo = v;
+    el("appVideoHost").appendChild(v);
+  }
+
+  function captureFrame() {
+    if (!stream || !screenVideo.videoWidth) { return null; }
+    var w = 900;
+    var h = Math.max(1, Math.round(w * screenVideo.videoHeight / screenVideo.videoWidth));
+    var cv = makeCanvas(w, h);
+    cv.getContext("2d").drawImage(screenVideo, 0, 0, w, h);
+    return cv;
+  }
+
+  function drawAnn(ctx, a) {
+    ctx.save();
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = "#ffcc4d";
+    ctx.fillStyle = "rgba(255,204,77,.14)";
+    ctx.shadowColor = "rgba(0,0,0,.75)";
+    ctx.shadowBlur = 6;
+    if (a.type === "box") {
+      var x = Math.min(a.x0, a.x1);
+      var y = Math.min(a.y0, a.y1);
+      var w = Math.abs(a.x1 - a.x0);
+      var h = Math.abs(a.y1 - a.y0);
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeRect(x, y, w, h);
+    } else if (a.type === "arrow") {
+      var ang = Math.atan2(a.y1 - a.y0, a.x1 - a.x0);
+      var head = 20;
+      ctx.beginPath();
+      ctx.moveTo(a.x0, a.y0);
+      ctx.lineTo(a.x1, a.y1);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(a.x1, a.y1);
+      ctx.lineTo(a.x1 - head * Math.cos(ang - 0.5), a.y1 - head * Math.sin(ang - 0.5));
+      ctx.lineTo(a.x1 - head * Math.cos(ang + 0.5), a.y1 - head * Math.sin(ang + 0.5));
+      ctx.closePath();
+      ctx.fillStyle = "#ffcc4d";
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function redraw(s) {
+    var ctx = s.canvas.getContext("2d");
+    ctx.clearRect(0, 0, s.canvas.width, s.canvas.height);
+    ctx.drawImage(s.base, 0, 0);
+    for (var i = 0; i < s.anns.length; i++) { drawAnn(ctx, s.anns[i]); }
+  }
+
+  function getActive() {
+    for (var i = 0; i < steps.length; i++) { if (steps[i].id === activeId) { return steps[i]; } }
+    return null;
+  }
+
+  function updateCounts() {
+    var n = steps.length;
+    el("appStepCount").textContent = n + " خطوة";
+    el("appStepBig").textContent = String(n);
+  }
+
+  function updateActive() {
+    var s = getActive();
+    el("appActiveLabel").textContent = s ? ("الخطوة النشطة: " + s.title) : "لا توجد خطوة نشطة";
+  }
+
+  function renderSteps() {
+    var host = el("appSteps");
+    host.textContent = "";
+    if (!steps.length) {
+      var empty = document.createElement("p");
+      empty.className = "app-empty";
+      empty.textContent = "لا توجد خطوات بعد. ابدأ تسجيل الشاشة أو أضف صورة من جهازك لإنشاء الخطوة الأولى.";
+      host.appendChild(empty);
+    }
+    for (var i = 0; i < steps.length; i++) {
+      (function (s, idx) {
+        var wrap = document.createElement("div");
+        wrap.className = "app-step card";
+        wrap.id = "appStep_" + s.id;
+        var head = document.createElement("div");
+        head.className = "row";
+        var title = document.createElement("input");
+        title.id = "appStepTitle_" + s.id;
+        title.value = s.title;
+        title.addEventListener("input", function () { s.title = title.value; updateActive(); });
+        var up = mk("appStepUp_" + s.id, "أعلى", "sec");
+        var down = mk("appStepDown_" + s.id, "أسفل", "sec");
+        var del = mk("appStepDel_" + s.id, "حذف", "sec");
+        up.addEventListener("click", function () { move(idx, -1); });
+        down.addEventListener("click", function () { move(idx, 1); });
+        del.addEventListener("click", function () { removeStep(idx); });
+        head.appendChild(title);
+        head.appendChild(up);
+        head.appendChild(down);
+        head.appendChild(del);
+        var note = document.createElement("textarea");
+        note.id = "appStepNote_" + s.id;
+        note.value = s.note;
+        note.rows = 2;
+        note.placeholder = "اكتب شرح هذه الخطوة هنا";
+        note.addEventListener("input", function () { s.note = note.value; });
+        wrap.appendChild(head);
+        wrap.appendChild(note);
+        wrap.appendChild(s.canvas);
+        host.appendChild(wrap);
+      })(steps[i], i);
+    }
+    updateCounts();
+    updateActive();
+  }
+
+  function addStep(frame) {
+    var id = nextId++;
+    var base = makeCanvas(frame.width, frame.height);
+    base.getContext("2d").drawImage(frame, 0, 0);
+    var cv = makeCanvas(frame.width, frame.height);
+    cv.id = "appStepCanvas_" + id;
+    cv.className = "app-step-canvas";
+    var s = { id: id, title: "الخطوة " + id, note: "", base: base, canvas: cv, anns: [] };
+    cv.addEventListener("pointerdown", function (e) { activeId = s.id; updateActive(); onDown(e); });
+    cv.addEventListener("pointermove", onMove);
+    cv.addEventListener("pointerup", onUp);
+    cv.addEventListener("pointercancel", onUp);
+    steps.push(s);
+    redraw(s);
+    activeId = id;
+    renderSteps();
+    return s;
+  }
+
+  function move(idx, dir) {
+    var j = idx + dir;
+    if (j < 0 || j >= steps.length) { setStatus("لا يمكن نقل الخطوة أكثر من ذلك"); return; }
+    var t = steps[idx];
+    steps[idx] = steps[j];
+    steps[j] = t;
+    renderSteps();
+  }
+
+  function removeStep(idx) {
+    steps.splice(idx, 1);
+    activeId = steps.length ? steps[0].id : 0;
+    renderSteps();
+    setStatus("تم حذف الخطوة");
+  }
+
+  function coords(e, cv) {
+    var r = cv.getBoundingClientRect();
+    return { x: (e.clientX - r.left) * cv.width / r.width, y: (e.clientY - r.top) * cv.height / r.height };
+  }
+
+  function onDown(e) {
+    if (tool === "none" || activeId === 0) { return; }
+    var cv = e.currentTarget;
+    var p = coords(e, cv);
+    drawing = { x0: p.x, y0: p.y };
+    if (cv.setPointerCapture) { cv.setPointerCapture(e.pointerId); }
+  }
+
+  function onMove(e) {
+    if (!drawing) { return; }
+    var s = getActive();
+    if (!s) { return; }
+    var cv = e.currentTarget;
+    var p = coords(e, cv);
+    var ctx = cv.getContext("2d");
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(s.base, 0, 0);
+    for (var i = 0; i < s.anns.length; i++) { drawAnn(ctx, s.anns[i]); }
+    drawAnn(ctx, { type: tool, x0: drawing.x0, y0: drawing.y0, x1: p.x, y1: p.y });
+  }
+
+  function onUp(e) {
+    if (!drawing) { return; }
+    var s = getActive();
+    if (!s) { drawing = null; return; }
+    var cv = e.currentTarget;
+    var p = coords(e, cv);
+    if (Math.abs(p.x - drawing.x0) + Math.abs(p.y - drawing.y0) > 6) {
+      s.anns.push({ type: tool, x0: drawing.x0, y0: drawing.y0, x1: p.x, y1: p.y });
+    }
+    drawing = null;
+    redraw(s);
+  }
+
+  function startRec() {
+    var md = getMedia();
+    if (!md || !md.getDisplayMedia) { setStatus("تسجيل الشاشة غير مدعوم في هذا المتصفح"); return; }
+    function ready(s) {
+      stream = s;
+      screenVideo.style.display = "block";
+      screenVideo.srcObject = s;
+      var play = screenVideo.play();
+      if (play && play.catch) { play.catch(function () {}); }
+      chunks = [];
+      try { recorder = new MediaRecorder(s, { mimeType: "video/webm" }); }
+      catch (err) { recorder = new MediaRecorder(s); }
+      recorder.ondataavailable = function (ev) { if (ev.data && ev.data.size) { chunks.push(ev.data); } };
+      recorder.onstop = function () {
+        if (chunks.length) { showVideo(URL.createObjectURL(new Blob(chunks, { type: "video/webm" }))); }
+        stream = null;
+        screenVideo.srcObject = null;
+        screenVideo.style.display = "none";
+        setStatus("تم إنهاء التسجيل وحفظه في منطقة الفيديو");
+      };
+      recorder.start();
+      setStatus("جارٍ تسجيل الشاشة والصوت...");
+    }
+    function failed() { setStatus("تعذر بدء التسجيل أو تم إلغاؤه"); }
+    md.getDisplayMedia({ video: true, audio: true }).then(ready).catch(function () {
+      return md.getDisplayMedia({ video: true }).then(ready).catch(failed);
+    });
+  }
+
+  function stopRec() {
+    if (recorder && recorder.state !== "inactive") { recorder.stop(); }
+    else { setStatus("لا يوجد تسجيل قيد التشغيل"); }
+  }
+
+  function mergePreview() {
+    if (!steps.length) { setExportStatus("أضف خطوة أولاً لدمج اللقطات"); return; }
+    var cv = el("appMergedCanvas");
+    var W = 960, H = 540;
+    cv.width = W; cv.height = H;
+    var ctx = cv.getContext("2d");
+    ctx.fillStyle = "#111111";
+    ctx.fillRect(0, 0, W, H);
+    var cols = 2;
+    var rows = Math.max(1, Math.ceil(steps.length / cols));
+    var cw = W / cols, ch = H / rows;
+    for (var i = 0; i < steps.length; i++) {
+      var s = steps[i];
+      var scale = Math.min((cw - 10) / s.canvas.width, (ch - 10) / s.canvas.height);
+      var dw = s.canvas.width * scale, dh = s.canvas.height * scale;
+      var x = (i % cols) * cw, y = Math.floor(i / cols) * ch;
+      ctx.drawImage(s.canvas, x + (cw - dw) / 2, y + (ch - dh) / 2, dw, dh);
+    }
+    setExportStatus("تم دمج " + steps.length + " لقطة على اللوحة");
+  }
+
+  function makeVideo() {
+    if (!steps.length) { setExportStatus("أضف خطوة أولاً لإنشاء الفيديو"); return; }
+    if (typeof MediaRecorder === "undefined") { setExportStatus("تسجيل الفيديو غير مدعوم في هذا المتصفح"); return; }
+    var cv = el("appMergedCanvas");
+    if (!cv.captureStream) { setExportStatus("تسجيل اللوحة غير مدعوم في هذا المتصفح"); return; }
+    var W = 960, H = 540;
+    cv.width = W; cv.height = H;
+    var ctx = cv.getContext("2d");
+    var videoTrack = cv.captureStream(12).getVideoTracks()[0];
+    var tracks = [];
+    if (videoTrack) { tracks.push(videoTrack); }
+    if (micStream && micStream.getAudioTracks().length) { tracks.push(micStream.getAudioTracks()[0]); }
+    var mixed = new MediaStream(tracks);
+    var mr = new MediaRecorder(mixed);
+    var parts = [];
+    mr.ondataavailable = function (ev) { if (ev.data && ev.data.size) { parts.push(ev.data); } };
+    mr.onstop = function () {
+      if (parts.length) { showVideo(URL.createObjectURL(new Blob(parts, { type: "video/webm" }))); }
+      setExportStatus("تم إنشاء الفيديو المشروح");
+    };
+    var i = 0;
+    function drawSlide() {
+      var s = steps[i];
+      ctx.fillStyle = "#111111";
+      ctx.fillRect(0, 0, W, H);
+      var scale = Math.min((W - 20) / s.canvas.width, (H - 80) / s.canvas.height);
+      var dw = s.canvas.width * scale, dh = s.canvas.height * scale;
+      ctx.drawImage(s.canvas, (W - dw) / 2, 60 + (H - 70 - dh) / 2, dw, dh);
+      ctx.fillStyle = "#ffcc4d";
+      ctx.font = "bold 24px sans-serif";
+      ctx.fillText((i + 1) + ". " + s.title, 16, 34);
+      ctx.fillStyle = "#f2f2f2";
+      ctx.font = "18px sans-serif";
+      ctx.fillText(s.note.slice(0, 90), 16, H - 12);
+    }
+    drawSlide();
+    mr.start();
+    setExportStatus("جارٍ تسجيل الفيديو المشروح...");
+    var timer = setInterval(function () {
+      i++;
+      if (i >= steps.length) { clearInterval(timer); mr.stop(); return; }
+      drawSlide();
+    }, 2500);
+  }
+
+  function saveProject() {
+    if (!steps.length) { setExportStatus("لا توجد خطوات لحفظها"); return; }
+    var data = [];
+    for (var i = 0; i < steps.length; i++) {
+      var s = steps[i];
+      data.push({ title: s.title, note: s.note, image: s.base.toDataURL("image/png"), anns: s.anns });
+    }
+    var blob = new Blob([JSON.stringify({ version: 1, steps: data })], { type: "application/json" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "step-guide-project.json";
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
+    setExportStatus("تم تصدير ملف المشروع");
+  }
+
+  function importProject() {
+    var input = el("appImportFile");
+    var f = input.files && input.files[0];
+    if (!f) { setExportStatus("اختر ملف مشروع أولاً"); return; }
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var obj = JSON.parse(reader.result);
+        if (!obj || !obj.steps || !obj.steps.length) { throw new Error("empty"); }
+        steps = [];
+        nextId = 1;
+        activeId = 0;
+        for (var k = 0; k < obj.steps.length; k++) {
+          (function (d) {
+            var img = new Image();
+            img.onload = function () {
+              var cv = makeCanvas(img.width, img.height);
+              cv.getContext("2d").drawImage(img, 0, 0);
+              var s = addStep(cv);
+              s.title = d.title || s.title;
+              s.note = d.note || "";
+              s.anns = (d.anns && d.anns.length) ? d.anns : [];
+              redraw(s);
+              renderSteps();
+            };
+            img.onerror = function () { setExportStatus("تعذر تحميل إحدى الصور"); };
+            img.src = d.image;
+          })(obj.steps[k]);
+        }
+        setExportStatus("تم استيراد المشروع");
+      } catch (err) { setExportStatus("ملف المشروع غير صالح"); }
+    };
+    reader.onerror = function () { setExportStatus("تعذر قراءة الملف"); };
+    reader.readAsText(f);
+  }
+
+  function buildPrint() {
+    var host = el("appPrintArea");
+    host.textContent = "";
+    if (!steps.length) { setExportStatus("لا توجد خطوات للطباعة"); return false; }
+    for (var i = 0; i < steps.length; i++) {
+      var s = steps[i];
+      var d = document.createElement("div");
+      d.className = "app-print-step";
+      var h = document.createElement("h3");
+      h.textContent = (i + 1) + ". " + s.title;
+      d.appendChild(h);
+      var p = document.createElement("p");
+      p.textContent = s.note || "—";
+      d.appendChild(p);
+      var cv = makeCanvas(s.canvas.width, s.canvas.height);
+      cv.className = "app-print-img";
+      cv.getContext("2d").drawImage(s.canvas, 0, 0);
+      d.appendChild(cv);
+      host.appendChild(d);
+    }
+    return true;
+  }
+
+  el("appStartRec").addEventListener("click", startRec);
+  el("appStopRec").addEventListener("click", stopRec);
+  el("appCapture").addEventListener("click", function () {
+    var cv = captureFrame();
+    if (!cv) { setStatus("ابدأ تسجيل الشاشة أولاً قبل التقاط اللقطات"); return; }
+    addStep(cv);
+    setStatus("تمت إضافة لقطة جديدة");
+  });
+  el("appClickMode").addEventListener("click", function () {
+    clickMode = !clickMode;
+    el("appClickMode").textContent = clickMode ? "إيقاف الالتقاط عند النقر" : "التقاط عند كل نقرة";
+    setStatus(clickMode ? "سيتم التقاط لقطة عند كل نقرة خارج الأدوات" : "تم إيقاف الالتقاط عند النقر");
+  });
+  document.addEventListener("click", function (e) {
+    if (!clickMode) { return; }
+    var root = el("appRoot");
+    if (root && root.contains(e.target)) { return; }
+    var cv = captureFrame();
+    if (cv) { addStep(cv); setStatus("تم التقاط لقطة عند النقر"); }
+  });
+  el("appAutoStart").addEventListener("click", function () {
+    if (intervalTimer) { setStatus("الالتقاط التلقائي يعمل بالفعل"); return; }
+    var sec = parseInt(el("appInterval").value, 10);
+    if (!sec || sec < 1) { setStatus("اختر فاصلة زمنية أولاً"); return; }
+    intervalTimer = setInterval(function () {
+      var cv = captureFrame();
+      if (cv) { addStep(cv); setStatus("تم التقاط لقطة تلقائياً"); }
+      else { setStatus("لا توجد شاشة مسجلة للتقاط منها"); }
+    }, sec * 1000);
+    setStatus("الالتقاط التلقائي بدأ كل " + sec + " ثانية");
+  });
+  el("appAutoStop").addEventListener("click", function () {
+    if (!intervalTimer) { setStatus("الالتقاط التلقائي غير مُفعّل"); return; }
+    clearInterval(intervalTimer);
+    intervalTimer = null;
+    setStatus("تم إيقاف الالتقاط التلقائي");
+  });
+  el("appImageFile").addEventListener("change", function () {
+    var f = el("appImageFile").files && el("appImageFile").files[0];
+    if (!f) { return; }
+    var r = new FileReader();
+    r.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        if (!img.width || !img.height) { setStatus("تعذر قراءة الصورة"); return; }
+        var scale = Math.min(1, 900 / img.width);
+        var cv = makeCanvas(Math.round(img.width * scale), Math.round(img.height * scale));
+        cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+        addStep(cv);
+        setStatus("تمت إضافة الصورة كخطوة جديدة");
+      };
+      img.onerror = function () { setStatus("تعذر فتح الصورة"); };
+      img.src = r.result;
+    };
+    r.readAsDataURL(f);
+  });
+  var toolButtons = ["appToolNone", "appToolArrow", "appToolBox"];
+  for (var t = 0; t < toolButtons.length; t++) {
+    (function (id) {
+      el(id).addEventListener("click", function () {
+        tool = id === "appToolArrow" ? "arrow" : (id === "appToolBox" ? "box" : "none");
+        setStatus(tool === "none" ? "تم تعطيل الرسم على اللقطات" : "اسحب على اللقطة لإضافة " + (tool === "arrow" ? "سهم" : "إطار تمييز"));
+      });
+    })(toolButtons[t]);
+  }
+  el("appUndo").addEventListener("click", function () {
+    var s = getActive();
+    if (!s) { setStatus("لا توجد خطوة نشطة"); return; }
+    s.anns.pop();
+    redraw(s);
+    setStatus("تم حذف آخر تعليق على اللقطة");
+  });
+  el("appClearAnn").addEventListener("click", function () {
+    var s = getActive();
+    if (!s) { setStatus("لا توجد خطوة نشطة"); return; }
+    s.anns = [];
+    redraw(s);
+    setStatus("تم مسح تعليقات اللقطة");
+  });
+  el("appMerge").addEventListener("click", mergePreview);
+  el("appMakeVideo").addEventListener("click", makeVideo);
+  el("appMicStart").addEventListener("click", function () {
+    var md = getMedia();
+    if (!md || !md.getUserMedia) { setExportStatus("الميكروفون غير مدعوم في هذا المتصفح"); return; }
+    md.getUserMedia({ audio: true }).then(function (s) {
+      micStream = s;
+      setExportStatus("الميكروفون مفعّل للتعليق الصوتي");
+    }).catch(function () { setExportStatus("تعذر الوصول إلى الميكروفون"); });
+  });
+  el("appMicStop").addEventListener("click", function () {
+    if (!micStream) { setExportStatus("الميكروفون غير مفعّل"); return; }
+    var ts = micStream.getTracks();
+    for (var i = 0; i < ts.length; i++) { ts[i].stop(); }
+    micStream = null;
+    setExportStatus("تم إيقاف الميكروفون");
+  });
+  el("appExport").addEventListener("click", saveProject);
+  el("appImportFile").addEventListener("change", importProject);
+  el("appPrint").addEventListener("click", function () { if (buildPrint()) { window.print(); } });
+
+  renderSteps();
+})();
+</script>
+</body>
+</html>
