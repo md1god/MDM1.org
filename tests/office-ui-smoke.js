@@ -68,6 +68,12 @@ async function openOfficeTab(page, mobile) {
     await page.waitForSelector('#mobileMoreGrid [data-mbn-tab="office"]', { timeout: 10000 });
     await page.click('#mobileMoreGrid [data-mbn-tab="office"]');
   } else {
+    // The simplified navigation keeps legacy tabs inside a collapsed details drawer.
+    const advanced = page.locator('.office-advanced-nav');
+    if (await advanced.count()) {
+      const isOpen = await advanced.evaluate((el) => el.open);
+      if (!isOpen) await advanced.locator('summary').click();
+    }
     await page.waitForSelector('.nav-item[data-tab="office"]', { timeout: 10000 });
     await page.evaluate(() => window.switchTab('office'));
   }
@@ -316,8 +322,7 @@ function mockedIndex(html, data, autofillValue) {
     page.on('pageerror', (e) => errs.push(e.message));
     await page.route('**/office/index.html*', (route) => route.fulfill({ contentType: 'text/html; charset=utf-8', body: mockedIndex(html, data, 'MD1office') }));
     await page.goto(base + '/office/index.html');
-    await page.waitForSelector('.nav-item[data-tab="office"]', { timeout: 10000 });
-    await page.evaluate(() => window.switchTab('office'));
+    await openOfficeTab(page, false);
     await page.waitForSelector('.office-room', { timeout: 10000 });
     await page.waitForTimeout(400); // let the simulated post-boot autofill land
     const restored = await page.evaluate(() => ({
@@ -371,8 +376,7 @@ function mockedIndex(html, data, autofillValue) {
   });
   await fallbackPage.route('**/office/index.html*', (route) => route.fulfill({ contentType: 'text/html; charset=utf-8', body: mockedIndex(html, data) }));
   await fallbackPage.goto(base + '/office/index.html');
-  await fallbackPage.waitForSelector('.nav-item[data-tab="office"]', { timeout: 10000 });
-  await fallbackPage.evaluate(() => window.switchTab('office'));
+  await openOfficeTab(fallbackPage, false);
   const fallbackReady = await fallbackPage.waitForFunction(() =>
     !!window.MDM1Office3D && document.getElementById('office3dFallbackMessage') &&
     !document.getElementById('office3dFallbackMessage').hidden, { timeout: 10000 }
@@ -401,8 +405,7 @@ function mockedIndex(html, data, autofillValue) {
   idleData.state.approvals = [];
   await idlePage.route('**/office/index.html*', (route) => route.fulfill({ contentType: 'text/html; charset=utf-8', body: mockedIndex(html, idleData) }));
   await idlePage.goto(base + '/office/index.html');
-  await idlePage.waitForSelector('.nav-item[data-tab="office"]', { timeout: 10000 });
-  await idlePage.evaluate(() => window.switchTab('office'));
+  await openOfficeTab(idlePage, false);
   await idlePage.waitForFunction(() => {
     const p = document.getElementById('office3dIdlePrompt');
     return !!p && !p.hidden && !!document.getElementById('office3dStartWork');

@@ -1111,6 +1111,7 @@ Deno.serve(async (req) => {
       /* MCP gateway: allow-listed https servers only; read-only by default;
          any write/send tool call requires explicit per-call approval; tokens in
          Edge Function secrets only; outputs are untrusted data. */
+      case 'mcp_servers_list':
       case 'mcp_tools_list':
       case 'mcp_tool_call':
       case 'mcp_write_tool_call':
