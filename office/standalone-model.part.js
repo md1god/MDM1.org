@@ -524,10 +524,10 @@
        configured live provider in order before showing a labeled fallback. */
     if (!opts.forceProvider && settings.mode === 'auto') {
       var order = ['zen', 'groq', 'openrouter'];
-      var autoChain = order.filter(function (m) {
-        return providerConfigured(m) && chatUsable(m) && providerCache[m] && providerCache[m].connected;
-      });
-      if (!autoChain.length) autoChain = order.filter(function (m) { return providerConfigured(m) && chatUsable(m); });
+      /* Always include every configured provider in priority order. A cached
+         successful /models response is not a prerequisite for attempting chat:
+         an uncached provider must get its own model-list request during fallback. */
+      var autoChain = order.filter(function (m) { return providerConfigured(m) && chatUsable(m); });
       if (autoChain.length > 1) {
         function tryAuto(i, errors) {
           if (i >= autoChain.length) return Promise.resolve(fallback(errors.join('\n')));
