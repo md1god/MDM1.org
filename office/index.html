@@ -13,12 +13,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="MD1&#117;sd Company" />
-  <link rel="manifest" href="manifest.webmanifest?v=20261202pwa123" />
-  <link rel="icon" type="image/webp" href="icon-192.webp?v=20261202pwa123" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261202pwa123" />
-  <link rel="preload" as="image" href="office-background.webp?v=20261202pwa123" />
-  <link rel="stylesheet" href="styles.css?v=20261202pwa123">
-  <link rel="stylesheet" href="core-extras.css?v=20261202pwa123" />
+  <link rel="manifest" href="manifest.webmanifest?v=20261202pwa124" />
+  <link rel="icon" type="image/webp" href="icon-192.webp?v=20261202pwa124" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261202pwa124" />
+  <link rel="preload" as="image" href="office-background.webp?v=20261202pwa124" />
+  <link rel="stylesheet" href="styles.css?v=20261202pwa124">
+  <link rel="stylesheet" href="core-extras.css?v=20261202pwa124" />
   <!-- Private page: the deploy checker sees this path, but the script is intentionally NOT loaded. -->
   <!-- /js/mdm1-auth-button.js -->
 </head>
@@ -34,7 +34,7 @@
     <header class="topbar">
       <div class="topbar-main">
         <div class="brand">
-          <img class="brand-logo" src="app-logo.webp?v=20261202pwa123" alt="MD1&#117;sd Company" />
+          <img class="brand-logo" src="app-logo.webp?v=20261202pwa124" alt="MD1&#117;sd Company" />
           <div>
             <h1>Core CEO</h1>
             <span class="subtitle">MD1&#117;sd Company · AI Virtual Office — الشركة الذكية ذاتية التوسع والذاكرة</span>
@@ -494,14 +494,14 @@
   <!-- /js/global.js /js/music-resume.js /js/mdm1-3d.js /js/mdm1-auth-button.js -->
   <div id="account-panel" hidden></div>
   <!-- Keep the global searchable language picker; the redundant Arabic/English quick-toggle is disabled for Office. -->
-  <script src="https://mdm1.org/js/lang.js?v=20261202pwa123"></script>
+  <script src="https://mdm1.org/js/lang.js?v=20261202pwa124"></script>
   <!-- pwa.js registers the service worker and builds downloadable packages; standalone.js loads the split runtime parts and installs the /api/* shim before app.js boots. -->
-  <script src="office-config.js?v=20261202pwa123"></script>
-  <script src="office-auth.js?v=20261202pwa123"></script>
-  <script src="pwa.js?v=20261202pwa123"></script>
-  <script src="core-settings.js?v=20261202pwa123"></script>
-  <script src="core-nav.js?v=20261202pwa123"></script>
-  <script src="standalone.js?v=20261202pwa123"></script>
+  <script src="office-config.js?v=20261202pwa124"></script>
+  <script src="office-auth.js?v=20261202pwa124"></script>
+  <script src="pwa.js?v=20261202pwa124"></script>
+  <script src="core-settings.js?v=20261202pwa124"></script>
+  <script src="core-nav.js?v=20261202pwa124"></script>
+  <script src="standalone.js?v=20261202pwa124"></script>
   <script>
     // Wait for the runtime parts, then for boot() to finish the private gate.
     // MDM1OfficeReady only means the parts loaded; MDM1Office.ready means the
@@ -510,11 +510,11 @@
       return (window.MDM1Office && window.MDM1Office.ready) || Promise.resolve();
     }).then(function () {
       var s = document.createElement('script');
-      s.src = 'app.js?v=20261202pwa123';
-      s.onload = function () { var m = document.createElement('script'); m.src = 'core-modules.js?v=20261202pwa123'; document.body.appendChild(m); var scene = document.createElement('script'); scene.src = 'office-3d.js?v=20261202pwa123'; document.body.appendChild(scene); };
+      s.src = 'app.js?v=20261202pwa124';
+      s.onload = function () { var m = document.createElement('script'); m.src = 'core-modules.js?v=20261202pwa124'; document.body.appendChild(m); var scene = document.createElement('script'); scene.src = 'office-3d.js?v=20261202pwa124'; document.body.appendChild(scene); };
       document.body.appendChild(s);
       var auditor = document.createElement('script');
-      auditor.src = 'security-auditor.js?v=20261202pwa123';
+      auditor.src = 'security-auditor.js?v=20261202pwa124';
       document.body.appendChild(auditor);
     }).catch(function (error) {
       console.error('MDM1 Office could not start:', error);

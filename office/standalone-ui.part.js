@@ -1099,6 +1099,8 @@
       mirror: memoryMirror
     },
     sanitizeContext: sanitizeContextText,
+    redactSecrets: redactSecrets,
+    outboundTaskText: outboundTaskText,
     redTeamDrill: redTeamDrill,
     /* Short-lived local undo and signed SOP packs */
     approvalUndo: {
