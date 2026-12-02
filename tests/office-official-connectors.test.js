@@ -54,3 +54,12 @@ test('MCP outbound requests reject redirects and IPv6 URL literals',()=>{
   assert.match(mcp,/redirect: "error"/);
   assert.match(mcp,/host\.startsWith\("\["\) \|\| host\.includes\(":"\)/);
 });
+
+test('MCP server directory is owner-only and verifies live tools/list before reporting connected',()=>{
+  assert.match(mcp,/action === "mcp_servers_list"/);
+  assert.match(mcp,/if \(!isConnectorOwner\(user\.id\)\)/);
+  assert.match(mcp,/mcpRpc\(item, "tools\/list", \{\}\)/);
+  assert.match(mcp,/status: "connected"/);
+  assert.match(mcp,/status: "error"/);
+  assert.doesNotMatch(mcp,/tokenEnv:\s*item\.tokenEnv/);
+});
