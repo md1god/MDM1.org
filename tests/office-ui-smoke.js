@@ -68,6 +68,12 @@ async function openOfficeTab(page, mobile) {
     await page.waitForSelector('#mobileMoreGrid [data-mbn-tab="office"]', { timeout: 10000 });
     await page.click('#mobileMoreGrid [data-mbn-tab="office"]');
   } else {
+    // The simplified navigation keeps legacy tabs inside a collapsed details drawer.
+    const advanced = page.locator('.office-advanced-nav');
+    if (await advanced.count()) {
+      const isOpen = await advanced.evaluate((el) => el.open);
+      if (!isOpen) await advanced.locator('summary').click();
+    }
     await page.waitForSelector('.nav-item[data-tab="office"]', { timeout: 10000 });
     await page.evaluate(() => window.switchTab('office'));
   }
