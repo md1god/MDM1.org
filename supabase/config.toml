@@ -7,3 +7,7 @@ project_id = "fksjltytevcmpjxzamhp"
 # Keep gateway JWT verification disabled so those routes can reach the function.
 [functions.office-relay]
 verify_jwt = false
+
+# office-worker authenticates with a database-held token (see migration 012).
+[functions.office-worker]
+verify_jwt = false
