@@ -55,6 +55,16 @@
   }
   function buildRevenueExperiment() {
     var r = revenueState(), f = revenueFacts(), day = f.day;
+    /* One sales experiment per calendar day. The previous guard only reused
+       a pending approval, so approving/rejecting it and pressing the button
+       again created a second experiment on the same day. */
+    if (r.experiment && r.experiment.day === day && r.experiment.approvalId) {
+      var existing = (state.approvals || []).find(function (a) { return a && a.id === r.experiment.approvalId; });
+      if (existing) {
+        r.experiment.approvalStatus = existing.status;
+        return r.experiment;
+      }
+    }
     if (r.experiment && r.experiment.day === day && (state.approvals || []).some(function (a) {
       return a && a.id === r.experiment.approvalId && a.status === 'pending';
     })) return r.experiment;

@@ -10,6 +10,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: mdm1-content-rotate-theme
+  cancel-in-progress: false
+
 jobs:
   rotate-theme:
     runs-on: ubuntu-26.04

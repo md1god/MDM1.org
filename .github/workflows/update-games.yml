@@ -8,6 +8,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: mdm1-games-catalog
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-26.04

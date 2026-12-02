@@ -285,11 +285,15 @@ function renderToday(){
   const ledger=st.financialLedger||[], cost=Number((st.usageStats||{}).totalCostUsd||0);
   const revenue=ledger.filter(e=>e.type==='revenue').reduce((s,e)=>s+Number(e.amountUsd||0),0);
   const expense=ledger.filter(e=>e.type==='expense').reduce((s,e)=>s+Number(e.amountUsd||0),0);
+  const customers=st.customers||[], prospects=customers.filter(c=>c.stage==='عميل محتمل').length;
+  const negotiating=customers.filter(c=>c.stage==='قيد التفاوض').length;
+  const approved=approvals.filter(a=>a.status==='approved'&&(a.actionType==='publish_marketing'||a.actionType==='send_message')).length;
   const provider=(document.getElementById('providerBadge')?.textContent||'غير معروف').trim();
   el.innerHTML=`<div class="today-card"><span>🗓️ اليوم</span><strong>${esc(new Date().toLocaleDateString('ar'))}</strong><small>لوحة تشغيل واحدة لكل الأقسام</small></div>
     <button type="button" class="today-card" onclick="switchTab('approvals')"><span>⏳ موافقات</span><strong>${pending}</strong><small>${pending?'تحتاج قرارك':'لا يوجد معلّق'}</small></button>
     <button type="button" class="today-card" onclick="switchTab('memos')"><span>📨 بريد غير مقروء</span><strong>${unread}</strong><small>${unread?'افتح البريد الداخلي':'كل الرسائل مقروءة'}</small></button>
     <button type="button" class="today-card" onclick="switchTab('chat')"><span>🚀 المهام</span><strong>${working+queued}</strong><small>${queued} بالطابور • ${working} قيد التنفيذ • ${done} منجز</small></button>
+    <button type="button" class="today-card revenue-funnel-card" onclick="switchTab('crm')"><span>🎯 قمع المبيعات</span><strong>${prospects+negotiating} فرصة</strong><small>${prospects} محتمل • ${negotiating} تفاوض • ${approved} معتمد • $${revenue.toFixed(2)} محصّل فعلياً</small></button>
     <div class="today-card"><span>📊 صافي الأعمال</span><strong>$${(revenue-expense-cost).toFixed(2)}</strong><small>إيراد ${revenue.toFixed(0)} − مصروف ${expense.toFixed(0)} − APIs ${cost.toFixed(2)}</small></div>
     <div class="today-card"><span>🔌 المزود الحي</span><strong style="font-size:13px;">${esc(provider)}</strong><small>الحالة من الاتصال الفعلي لا قيمة افتراضية</small></div>`;
 }

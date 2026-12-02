@@ -1131,6 +1131,7 @@
       run: runRevenueMachine,
       status: function () { return clone(revenueState()); },
       facts: revenueFacts,
+      buildExperiment: buildRevenueExperiment,
       openPanel: openRevenuePanel
     },
     telegramSecretLink: telegramSecretLink,

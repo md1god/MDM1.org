@@ -22,7 +22,7 @@
 }
 *{box-sizing:border-box;margin:0;padding:0}
 /* Softened Designer.png is layered under the UI; dark overlays keep text readable. */
-body{font-family:'Cairo',system-ui,sans-serif;background-color:var(--bg);background-image:linear-gradient(135deg,rgba(7,6,5,.88),rgba(7,6,5,.94)),radial-gradient(circle at top right,rgba(201,168,76,.10) 0%,transparent 55%),url('office-background.webp?v=20261202pwa125');background-position:center,top right,center;background-size:cover,cover,cover;background-repeat:no-repeat,no-repeat,no-repeat;background-attachment:fixed,fixed,fixed;color:var(--text);min-height:100vh}
+body{font-family:'Cairo',system-ui,sans-serif;background-color:var(--bg);background-image:linear-gradient(135deg,rgba(7,6,5,.88),rgba(7,6,5,.94)),radial-gradient(circle at top right,rgba(201,168,76,.10) 0%,transparent 55%),url('office-background.webp?v=20261202pwa122');background-position:center,top right,center;background-size:cover,cover,cover;background-repeat:no-repeat,no-repeat,no-repeat;background-attachment:fixed,fixed,fixed;color:var(--text);min-height:100vh}
 .hidden{display:none!important}.app-shell{display:flex;flex-direction:column;height:100vh}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{overflow-x:hidden}
@@ -288,7 +288,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;bor
 .audit-hit mark{background:rgba(201,168,76,.28);color:var(--gold-bright);border-radius:3px;padding:0 2px}
 
 /* MDM1 Office runtime UI — moved out of standalone.js (pwa21) */
-#officeLock{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;background-color:#050403;background-image:linear-gradient(rgba(5,4,3,.86),rgba(5,4,3,.94)),url('office-background.webp?v=20261202pwa125');background-position:center,center;background-size:cover,cover;background-repeat:no-repeat,no-repeat;background-attachment:fixed,fixed}
+#officeLock{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;background-color:#050403;background-image:linear-gradient(rgba(5,4,3,.86),rgba(5,4,3,.94)),url('office-background.webp?v=20261202pwa122');background-position:center,center;background-size:cover,cover;background-repeat:no-repeat,no-repeat;background-attachment:fixed,fixed}
 .office-lock-card{width:min(440px,100%);background:rgba(17,15,11,.97);border:1px solid rgba(201,168,76,.45);border-radius:20px;padding:28px;box-shadow:0 30px 80px rgba(0,0,0,.65);color:#f2e6c8;font-family:Cairo,system-ui,sans-serif;text-align:right}
 .office-lock-logo{font-size:44px;text-align:center;margin-bottom:6px}
 .office-brand-logo{display:block;width:min(120px,32vw);max-height:96px;object-fit:contain;margin:0 auto 10px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
@@ -370,9 +370,13 @@ button.today-card:hover{transform:translateY(-2px);border-color:rgba(198,168,76,
   .provider-notice{margin:8px 12px 0}
 }
 @media (max-width:720px){
-  .topbar-actions{flex-wrap:nowrap;overflow-x:auto;padding-bottom:3px}
+  .topbar{position:sticky;top:0;z-index:60}
+  .topbar-actions{flex-wrap:nowrap;overflow-x:auto;padding-bottom:3px;scroll-snap-type:x proximity}
   .topbar-actions>*,.quick-btn{flex:none}
-  .quick-actions{flex-wrap:nowrap;flex:none}
+  .topbar-primary{display:flex;flex-wrap:nowrap;overflow-x:auto;max-width:100%;padding-bottom:2px;scroll-snap-type:x proximity}
+  .topbar-primary>*{scroll-snap-align:start}
+  #quickRevenueBtn,#smartAssistantBtn{box-shadow:0 0 0 1px rgba(201,168,76,.3),0 4px 16px rgba(0,0,0,.28)}
+  .quick-actions{flex-wrap:nowrap;flex:none;overflow:visible}
   .subtitle{display:none}
   .ledger-cols{grid-template-columns:1fr}
   .chat-container{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);height:clamp(480px,calc(100vh - 260px),860px);height:clamp(480px,calc(100dvh - 260px),860px)}
@@ -381,6 +385,10 @@ button.today-card:hover{transform:translateY(-2px);border-color:rgba(198,168,76,
   .approval-card{flex-direction:column;align-items:stretch}
   .msg{max-width:94%}
   .panel-header h2{font-size:17px}
+  .today-command-center{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .today-card{min-width:0;padding:10px;font-size:11px}
+  .today-card strong{font-size:16px;overflow-wrap:anywhere}
+  .today-card small{font-size:10px;line-height:1.55}
 }
 
 @media (prefers-reduced-motion:reduce){
@@ -463,59 +471,4 @@ html,body{overscroll-behavior-y:none}
 @media (max-width:900px){
   #mdm1-lang-btn{bottom:calc(86px + env(safe-area-inset-bottom)) !important;left:14px !important}
   #mdm1-lang-panel{bottom:calc(86px + env(safe-area-inset-bottom)) !important;left:68px !important}
-}
-
-/* Simple employee-friendly navigation: searchable menus, clear groups, comfortable targets. */
-.nav-filter{padding:8px 10px;margin-bottom:8px}
-.nav-filter input{width:100%;box-sizing:border-box;min-height:44px;padding:8px 10px;border-radius:12px;border:1px solid var(--border,#2a2a33);background:rgba(255,255,255,.04);color:var(--text,#f2e6c8);font:inherit;font-size:13px}
-.nav-filter input::placeholder{color:var(--muted,#9aa0a6)}
-.nav-list{overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain;max-height:calc(100vh - 190px)}
-.nav-list .nav-item{min-height:44px;display:flex;align-items:center;gap:8px;width:100%;text-align:start}
-.nav-list .nav-item.hidden,.nav-list .nav-group-title.hidden{display:none!important}
-.nav-group-title{position:sticky;top:0;z-index:1;backdrop-filter:blur(6px);background:rgba(7,6,5,.88)}
-.topbar-actions{display:flex;flex-direction:column;gap:10px;width:100%}
-.topbar-actions .topbar-primary,.topbar-actions .quick-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-start}
-.topbar-actions .topbar-primary{padding-bottom:8px;border-bottom:1px solid var(--border,#2a2a33)}
-.topbar-actions .quick-actions{max-height:none;overflow:visible;padding-bottom:2px}
-.btn,.quick-btn,.nav-item,.mode-btn{min-height:44px}
-.btn{white-space:normal;overflow-wrap:anywhere}
-.quick-btn{white-space:normal}
-.btn:focus-visible,.quick-btn:focus-visible,.nav-item:focus-visible,.mode-btn:focus-visible,.nav-filter input:focus-visible{outline:3px solid var(--gold,#c9a84c);outline-offset:2px}
-@media (max-width:900px){
-  .nav-filter{padding:8px;margin-bottom:6px}
-  .nav-list{max-height:none;overflow:visible}
-  .topbar-actions .topbar-primary,.topbar-actions .quick-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));width:100%}
-  .topbar-actions .topbar-primary .btn,.topbar-actions .quick-actions .quick-btn,.topbar-actions .btn{width:100%;justify-content:center;text-align:center}
-  .btn,.quick-btn,.nav-item,.mode-btn{min-height:48px}
-}
-@media (max-width:480px){
-  .topbar-actions .topbar-primary,.topbar-actions .quick-actions{grid-template-columns:1fr 1fr}
-}
-
-/* First, always-visible one-click entry point on desktop and mobile. */
-.one-click-all{
-  order:-999;
-  flex:0 0 auto;
-  align-self:stretch;
-  box-sizing:border-box;
-  width:auto;
-  min-height:52px;
-  margin:8px 10px;
-  padding:10px 14px;
-  position:sticky;
-  top:0;
-  z-index:10000;
-  border:1px solid rgba(201,168,76,.75);
-  border-radius:14px;
-  background:linear-gradient(135deg,#c9a84c,#8a6f2a);
-  color:#0b0a08;
-  box-shadow:0 10px 28px rgba(0,0,0,.35);
-  font-weight:800;
-  line-height:1.25;
-  white-space:normal;
-}
-.one-click-all:focus-visible{outline:3px solid #fff;outline-offset:3px}
-.one-click-all:disabled{opacity:.65;cursor:wait}
-@media (max-width:900px){
-  .one-click-all{width:calc(100% - 16px);margin:8px;min-height:56px;padding:12px;font-size:15px}
 }
