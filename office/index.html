@@ -358,6 +358,19 @@
           <div class="panel-header"><div><h2>مركز الربط الموحد</h2><p>اربط حساب Google ومفاتيح النماذج والدفع والموصلات من شاشة واحدة. لا تُحفظ أسرار Stripe في المتصفح.</p></div><button class="btn btn-primary" id="openOfficeV2StartBtn">🚀 معالج البدء</button></div>
           <div id="integrationsStatus" class="webhooks-grid" style="margin-bottom:16px;"></div>
           <div id="officeV2Connections" class="webhooks-grid" style="margin-bottom:16px;"></div>
+          <section class="card-box" id="officeProviderDirectory" style="margin-bottom:16px;">
+            <div class="panel-header"><div><h3>🧠 موفرو الذكاء الاصطناعي والنماذج</h3><p>اختر مزوداً مدعوماً لإضافة مفتاحه واختيار نماذجه. الروابط الأخرى تفتح صفحة إصدار المفتاح فقط؛ لا نعرضها كاتصال فعّال قبل بناء واختبار موصلها.</p></div><button type="button" class="btn btn-primary" id="officeOpenProviderSettings">إعداد النماذج</button></div>
+            <div class="office-provider-directory">
+              <article><strong>⚡ OpenCode Zen</strong><span class="provider-state supported">مدعوم داخل التطبيق</span><a href="https://opencode.ai/zen" target="_blank" rel="noopener noreferrer">الحصول على مفتاح</a></article>
+              <article><strong>🚀 Groq</strong><span class="provider-state supported">مدعوم داخل التطبيق</span><a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">الحصول على مفتاح</a></article>
+              <article><strong>🔀 OpenRouter</strong><span class="provider-state supported">مدعوم داخل التطبيق</span><a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer">الحصول على مفتاح</a></article>
+              <article><strong>🧠 النموذج المحلي</strong><span class="provider-state supported">WebGPU حسب قدرة الجهاز</span><span>لا يحتاج مفتاحاً</span></article>
+              <article><strong>OpenAI</strong><span class="provider-state planned">صفحة المفتاح فقط حالياً</span><a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer">الحصول على مفتاح</a></article>
+              <article><strong>Anthropic Claude</strong><span class="provider-state planned">صفحة المفتاح فقط حالياً</span><a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener noreferrer">الحصول على مفتاح</a></article>
+              <article><strong>Google Gemini</strong><span class="provider-state planned">صفحة المفتاح فقط حالياً</span><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">الحصول على مفتاح</a></article>
+              <article><strong>Hugging Face</strong><span class="provider-state planned">صفحة المفتاح فقط حالياً</span><a href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener noreferrer">الحصول على مفتاح</a></article>
+            </div>
+          </section>
           <div class="card-box" style="margin-bottom:16px"><h3>سجل معاملات PageFoundry</h3><p style="font-size:12px;color:var(--muted)">يعرض معاملات حسابك التي سجّلها Stripe webhook فقط. العودة من صفحة الدفع وحدها لا تثبت نجاح الدفع.</p><div id="officeV2Transactions">سجّل الدخول بحساب Google لقراءة السجل.</div></div>
           <div class="card-box" style="margin-bottom:16px;">
             <h3>🌐 اختبار البحث الحي على الويب</h3>
@@ -497,6 +510,14 @@
   <!-- /js/global.js /js/music-resume.js /js/mdm1-3d.js /js/mdm1-auth-button.js -->
   <div id="account-panel" hidden></div>
   <!-- Keep the global searchable language picker; the redundant Arabic/English quick-toggle is disabled for Office. -->
+  <style>
+    .office-provider-directory{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+    .office-provider-directory article{display:flex;flex-direction:column;gap:8px;padding:13px;border:1px solid var(--border);border-radius:11px;background:rgba(255,255,255,.025);min-width:0}
+    .office-provider-directory article strong{font-size:14px}
+    .office-provider-directory article a{font-size:12px;color:var(--cyan);text-decoration:underline}
+    .provider-state{font-size:11px;line-height:1.5}.provider-state.supported{color:#36b982}.provider-state.planned{color:var(--muted)}
+    @media(max-width:600px){.office-provider-directory{grid-template-columns:repeat(2,minmax(0,1fr))}.office-provider-directory article{padding:10px}}
+  </style>
   <script>
     /* Simplified workspace navigation: three primary destinations; the rest stays available in one drawer. */
     (function () {
