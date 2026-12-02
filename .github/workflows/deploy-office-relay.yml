@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'supabase/functions/office-relay/**'
+      - 'supabase/functions/office-worker/**'
       - 'supabase/config.toml'
       - 'supabase/migrations/**'
       - 'scripts/apply_supabase_migrations.py'
@@ -167,6 +168,8 @@ jobs:
           echo "Deploying only the office-relay Edge Function."
           supabase functions deploy office-relay --project-ref "$project_ref" --no-verify-jwt --yes
           echo "office-relay deployment command completed." >> "$GITHUB_STEP_SUMMARY"
+          supabase functions deploy office-worker --project-ref "$project_ref" --no-verify-jwt --yes
+          echo "office-worker deployment command completed." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Smoke-test Relay public-key gate
         if: steps.auth.outputs.ready == 'true'

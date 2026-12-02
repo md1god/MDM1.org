@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - 'supabase/functions/office-relay/**'
+      - 'supabase/functions/office-worker/**'
+      - 'tests/office-worker.test.ts'
       - 'supabase/migrations/**'
       - 'tests/office-official-connectors.test.js'
       - '.github/workflows/office-relay-typecheck.yml'
@@ -15,6 +17,8 @@ on:
     branches: [main]
     paths:
       - 'supabase/functions/office-relay/**'
+      - 'supabase/functions/office-worker/**'
+      - 'tests/office-worker.test.ts'
       - 'supabase/migrations/**'
       - '.github/workflows/office-relay-typecheck.yml'
       - '.github/workflows/deploy-office-relay.yml'
@@ -34,7 +38,9 @@ jobs:
         with:
           deno-version: v2.x
       - name: Type-check Supabase Edge Function
-        run: deno check supabase/functions/office-relay/index.ts
+        run: deno check supabase/functions/office-relay/index.ts supabase/functions/office-worker/index.ts
+      - name: Test always-on Office worker (fake database and providers)
+        run: deno test --allow-env tests/office-worker.test.ts
       - name: Test official connector security and routing
         run: node --test tests/office-official-connectors.test.js
       - name: Test Office Relay deployment prerequisites

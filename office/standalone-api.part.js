@@ -695,6 +695,27 @@
     var changed = 0;
     (Array.isArray(rows) ? rows : []).forEach(function (row) {
       if (!row || !row.task_ref) return;
+      /* Standing duties are created by the always-on server worker (office-worker),
+         not by this browser: import each finished draft once, as a task awaiting review. */
+      if (/^srv-/.test(String(row.task_ref))) {
+        var seen = state.importedServerDuties = Array.isArray(state.importedServerDuties) ? state.importedServerDuties : [];
+        var dutyResult = row.result || {};
+        var dutyAgent = getAgent(row.agent_id);
+        if (row.status === 'done' && dutyAgent && seen.indexOf(row.task_ref) === -1 &&
+            dutyResult.taskStatus === 'needs_review' && String(dutyResult.text || '').trim()) {
+          seen.push(row.task_ref);
+          if (seen.length > 400) seen.splice(0, seen.length - 400);
+          state.tasks.unshift({ id: row.task_ref, agentId: dutyAgent.id, title: String(row.title || 'الدورة الدورية').slice(0, 180),
+            description: '', status: 'queued', createdAt: row.created_at || nowIso(), source: 'server-duty',
+            executionMode: 'cloud', cloudQueueId: row.id || null });
+          complete(row.task_ref, 'needs_review', String(dutyResult.text).slice(0, 3500), {
+            source: 'office-worker', queueId: row.id || null, provider: dutyResult.provider || null,
+            model: dutyResult.model || null, completedAt: dutyResult.completedAt || row.updated_at || null
+          });
+          changed++;
+        }
+        return;
+      }
       var t = find(row.task_ref);
       if (!t || ['queued', 'working'].indexOf(t.status) === -1) return;
       var result = row.result || {};
