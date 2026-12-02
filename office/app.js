@@ -890,6 +890,21 @@ document.getElementById('staffSearchInput')?.addEventListener('input',e=>{
   if(document.activeElement!==input){clearAutofilledStaffSearch();return}
   staffQuery=input.value||'';renderOfficeRooms();
 });
+document.getElementById('navFilter')?.addEventListener('input',e=>{
+  const q=String(e.currentTarget.value||'').trim().toLowerCase();
+  document.querySelectorAll('.nav-list .nav-item').forEach(b=>{
+    const text=(b.textContent+' '+(b.dataset.tab||'')+' '+(b.getAttribute('title')||'')).toLowerCase();
+    b.classList.toggle('hidden',!!q&&!text.includes(q));
+  });
+  document.querySelectorAll('.nav-list .nav-group-title').forEach(g=>{
+    let any=false;let sib=g.nextElementSibling;
+    while(sib&&!sib.classList.contains('nav-group-title')){
+      if(sib.classList.contains('nav-item')&&!sib.classList.contains('hidden'))any=true;
+      sib=sib.nextElementSibling;
+    }
+    g.classList.toggle('hidden',!!q&&!any&&!g.textContent.toLowerCase().includes(q));
+  });
+});
 /* Back/forward cache can restore the whole form without firing input. */
 window.addEventListener('pageshow',e=>{if(e.persisted)clearAutofilledStaffSearch()});
 document.getElementById('officeRooms')?.addEventListener('click',e=>{const card=e.target.closest?.('[data-agent-id]');if(card)openAgentChat(card.dataset.agentId)});

@@ -519,6 +519,71 @@
   ]
  },
  "toolsCatalog": {
+  "acceptance_criteria": {
+   "description": "صياغة معايير قبول واضحة وقابلة للاختبار لمتطلب أو مهمة",
+   "requiresConnector": null,
+   "writesExternally": false
+  },
+  "bottleneck_analysis": {
+   "description": "تحليل الاختناقات في مسار العمل من البيانات المتاحة",
+   "requiresConnector": null,
+   "writesExternally": false
+  },
+  "cohort_analysis": {
+   "description": "تحليل مجموعات/اتجاهات من البيانات المتاحة دون اختراع أرقام",
+   "requiresConnector": null,
+   "writesExternally": false
+  },
+  "data_quality_check": {
+   "description": "فحص جودة البيانات: قيم مفقودة، تكرارات، شذوذ، تعريفات متعارضة",
+   "requiresConnector": null,
+   "writesExternally": false
+  },
+  "draft_product_requirements": {
+   "description": "صياغة متطلبات منتج ونطاق عمل وخارج النطاق",
+   "requiresConnector": null,
+   "writesExternally": false
+  },
+  "draft_sop": {
+   "description": "كتابة إجراء تشغيل قياسي (SOP) وقائمة تحقق",
+   "requiresConnector": null,
+   "writesExternally": false
+  },
+  "draft_user_story": {
+   "description": "صياغة قصة مستخدم قابلة للاختبار",
+   "requiresConnector": null,
+   "writesExternally": false
+  },
+  "knowledge_base_search": {
+   "description": "البحث في قاعدة المعرفة المحلية/المسموحة وتلخيص السياق",
+   "requiresConnector": null,
+   "writesExternally": false
+  },
+  "kpi_dashboard": {
+   "description": "بناء لوحة مؤشرات واضحة مع مصدر كل رقم",
+   "requiresConnector": null,
+   "writesExternally": false
+  },
+  "process_map": {
+   "description": "رسم مسار العمل والمسؤولين والمدخلات والمخرجات",
+   "requiresConnector": null,
+   "writesExternally": false
+  },
+  "product_roadmap": {
+   "description": "ترتيب أولويات المنتج وخارطة طريق قابلة للمراجعة",
+   "requiresConnector": null,
+   "writesExternally": false
+  },
+  "sla_tracker": {
+   "description": "تتبع SLA ومؤشرات جودة الدعم",
+   "requiresConnector": null,
+   "writesExternally": false
+  },
+  "support_triage": {
+   "description": "فرز طلبات الدعم حسب الإلحاح والأثر",
+   "requiresConnector": null,
+   "writesExternally": false
+  },
   "contract_review_checklist": {
    "description": "قائمة تحقق لمراجعة العقود",
    "requiresConnector": null,

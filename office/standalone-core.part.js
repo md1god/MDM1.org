@@ -206,7 +206,11 @@
       { id: 'general-manager', name: 'المدير العام', englishName: 'General Manager', avatar: '🧭', department: 'الإدارة التنفيذية', zone: 'executive', reportsTo: 'ceo', roleMd: 'يجمع تقارير الأقسام ويرتب الأولويات ولا ينفذ إجراءات حساسة دون موافقة المدير.', skillsMd: '- التقارير التنفيذية\n- تنسيق المهام', allowedTools: ['manage_daily_brief', 'track_tasks'], requiresApprovalFor: ['allocate_budget', 'approve_contract', 'send_external_email'] },
       { id: 'content-creator', name: 'أخصائي المحتوى والإبداع', englishName: 'Content & Creative Specialist', avatar: '🎨', department: 'المحتوى والإبداع', zone: 'marketing', reportsTo: 'marketing-lead', roleMd: 'يعد مسودات المحتوى ونصوص الفيديو وموجزات التصميم والمونتاج ولا ينشر دون موافقة.', skillsMd: '- كتابة المحتوى\n- موجزات التصميم', allowedTools: ['draft_ad_copy', 'prepare_social_schedule'], requiresApprovalFor: ['publish_social_post', 'launch_paid_campaign'] },
       { id: 'sales-customer-success', name: 'مسؤول المبيعات وخدمة العملاء', englishName: 'Sales & Customer Success', avatar: '🤝', department: 'المبيعات وخدمة العملاء', zone: 'sales-support', reportsTo: 'general-manager', roleMd: 'يتابع فرص البيع ويعد مسودات متابعة العملاء دون إرسال أو خصم أو التزام تعاقدي.', skillsMd: '- تأهيل العملاء\n- مسودات المتابعة', allowedTools: ['market_research', 'draft_ad_copy', 'track_tasks'], requiresApprovalFor: ['send_customer_message', 'send_external_email', 'offer_discount'] },
-      { id: 'legal-advisor', name: 'المستشار القانوني والامتثال', englishName: 'Legal & Compliance Advisor', avatar: '⚖️', department: 'الشؤون القانونية والامتثال', zone: 'legal', reportsTo: 'ceo', roleMd: 'يراجع المستندات مبدئيًا ويرصد المخاطر؛ لا يعتمد العقود ولا يقدم رأيًا قانونيًا نهائيًا.', skillsMd: '- مراجعة العقود\n- رصد المخاطر', allowedTools: ['market_research'], requiresApprovalFor: ['sign_contract', 'send_legal_notice', 'file_legal_document'] }
+      { id: 'legal-advisor', name: 'المستشار القانوني والامتثال', englishName: 'Legal & Compliance Advisor', avatar: '⚖️', department: 'الشؤون القانونية والامتثال', zone: 'legal', reportsTo: 'ceo', roleMd: 'يراجع المستندات مبدئيًا ويرصد المخاطر؛ لا يعتمد العقود ولا يقدم رأيًا قانونيًا نهائيًا.', skillsMd: '- مراجعة العقود\n- رصد المخاطر', allowedTools: ['market_research'], requiresApprovalFor: ['sign_contract', 'send_legal_notice', 'file_legal_document'] },
+      { id: 'operations-manager', name: 'مدير العمليات', englishName: 'Operations Manager', avatar: '⚙️', department: 'العمليات والتنفيذ', zone: 'executive', reportsTo: 'general-manager', roleMd: 'يحول الطلبات إلى عمليات واضحة، SOP، ومؤشرات تنفيذ.', skillsMd: '- SOP\n- مسارات العمل\n- تتبع التنفيذ', allowedTools: ['track_tasks', 'manage_daily_brief', 'draft_sop', 'process_map', 'bottleneck_analysis'], requiresApprovalFor: ['external_action', 'deploy', 'allocate_budget'] },
+      { id: 'product-manager', name: 'مدير المنتج', englishName: 'Product Manager', avatar: '🧭', department: 'المنتج والتخطيط', zone: 'executive', reportsTo: 'general-manager', roleMd: 'يحول الهدف إلى متطلبات، قصص مستخدم، معايير قبول، وخارطة طريق.', skillsMd: '- متطلبات المنتج\n- قصص المستخدم\n- معايير القبول', allowedTools: ['market_research', 'track_tasks', 'draft_product_requirements', 'draft_user_story', 'acceptance_criteria', 'product_roadmap'], requiresApprovalFor: ['external_action', 'deploy', 'publish_marketing'] },
+      { id: 'data-analyst', name: 'محلل البيانات', englishName: 'Data Analyst', avatar: '📊', department: 'البيانات والتحليل', zone: 'research-lab', reportsTo: 'general-manager', roleMd: 'يفحص جودة البيانات ويبني مؤشرات واضحة دون اختراع أرقام.', skillsMd: '- جودة البيانات\n- KPI\n- تحليل مقارنات', allowedTools: ['read_spreadsheet', 'export_report_csv', 'track_tasks', 'data_quality_check', 'kpi_dashboard', 'cohort_analysis'], requiresApprovalFor: ['external_action', 'write_spreadsheet'] },
+      { id: 'customer-support-lead', name: 'قائد دعم العملاء', englishName: 'Customer Support Lead', avatar: '🎧', department: 'دعم العملاء', zone: 'sales-support', reportsTo: 'sales-customer-success', roleMd: 'يفرز الطلبات، يتابع SLA، ويعد مسودات ردود دون إرسال.', skillsMd: '- فرز الطلبات\n- SLA\n- مسودات ردود', allowedTools: ['draft_reply', 'summarize_inbox', 'track_tasks', 'read_crm_sheet', 'support_triage', 'sla_tracker', 'knowledge_base_search'], requiresApprovalFor: ['send_customer_message', 'send_external_email', 'offer_discount'] }
     ];
   }
 
@@ -2070,7 +2074,15 @@
     review_pull_request: 'research', scan_repo_for_secrets: 'audit',
     review_connector_request: 'audit', contract_review_checklist: 'research',
     skills_gap_report: 'kpi', score_agent_output: 'quality',
-    propose_patch_via_pr: 'deploy'
+    propose_patch_via_pr: 'deploy',
+    /* approval-gated browser/MCP requests; connectors still require setup */
+    request_browser_session: 'external_action', request_mcp_tool_call: 'external_action',
+    /* safe local analysis / drafting tools for the expanded office roster */
+    draft_sop: 'research', process_map: 'research', bottleneck_analysis: 'research',
+    draft_product_requirements: 'research', draft_user_story: 'research',
+    acceptance_criteria: 'quality', product_roadmap: 'kpi',
+    data_quality_check: 'quality', kpi_dashboard: 'kpi', cohort_analysis: 'research',
+    support_triage: 'quality', sla_tracker: 'kpi', knowledge_base_search: 'research'
   };
   var ACTION_CAPABILITY = {
     payment: 'payment', approve_payment: 'payment',
