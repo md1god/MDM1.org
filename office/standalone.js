@@ -1,13 +1,11 @@
 /* MDM1 AI Office — runtime loader (pwa21)
    ----------------------------------------------------------------------------
-   The browser runtime is maintained as nine source parts instead of one 270KB
-   file. They are concatenated in order and evaluated as one program so all
-   existing closures and state stay intact. The injected CSS now lives in
-   styles.css; no stylesheet is generated from JavaScript. The ready promise is
-   published synchronously so app.js never boots before the runtime exists. */
+   The browser runtime is maintained as source parts instead of one large file.
+   Parts are concatenated and evaluated in order so existing closures stay intact.
+*/
 (function () {
   'use strict';
-  var VERSION = '20261202pwa127';
+  var VERSION = '20261202pwa128';
   var PARTS = [
     './decision-policy.js',
     './conversation-intelligence.js',
@@ -22,7 +20,8 @@
     './standalone-shift.part.js',
     './standalone-revenue.part.js',
     './standalone-engine.part.js',
-    './standalone-ui.part.js'
+    './standalone-ui.part.js',
+    './resilience.js'
   ];
   var resolveReady, rejectReady;
   var ready = new Promise(function (resolve, reject) { resolveReady = resolve; rejectReady = reject; });
@@ -43,7 +42,6 @@
     } catch (error) { console.warn('engine ui not loaded', error); }
   }
 
-  /* Phase 4: experimental browser-agents tab, injected like engine-ui.js. */
   function loadBrowserAgentsUi() {
     try {
       var el = document.createElement('script');
