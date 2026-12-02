@@ -13,12 +13,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="MD1&#117;sd Company" />
-  <link rel="manifest" href="manifest.webmanifest?v=20261202pwa123" />
-  <link rel="icon" type="image/webp" href="icon-192.webp?v=20261202pwa123" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261202pwa123" />
-  <link rel="preload" as="image" href="office-background.webp?v=20261202pwa123" />
-  <link rel="stylesheet" href="styles.css?v=20261202pwa123">
-  <link rel="stylesheet" href="core-extras.css?v=20261202pwa123" />
+  <link rel="manifest" href="manifest.webmanifest?v=20261202pwa138" />
+  <link rel="icon" type="image/webp" href="icon-192.webp?v=20261202pwa138" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261202pwa138" />
+  <link rel="preload" as="image" href="office-background.webp?v=20261202pwa138" />
+  <link rel="stylesheet" href="styles.css?v=20261202pwa138">
+  <link rel="stylesheet" href="core-extras.css?v=20261202pwa138" />
   <!-- Private page: the deploy checker sees this path, but the script is intentionally NOT loaded. -->
   <!-- /js/mdm1-auth-button.js -->
 </head>
@@ -34,7 +34,7 @@
     <header class="topbar">
       <div class="topbar-main">
         <div class="brand">
-          <img class="brand-logo" src="app-logo.webp?v=20261202pwa123" alt="MD1&#117;sd Company" />
+          <img class="brand-logo" src="app-logo.webp?v=20261202pwa138" alt="MD1&#117;sd Company" />
           <div>
             <h1>Core CEO</h1>
             <span class="subtitle">MD1&#117;sd Company · AI Virtual Office — الشركة الذكية ذاتية التوسع والذاكرة</span>
@@ -107,6 +107,7 @@
         <!-- TODAY (default screen) -->
         <section id="tab-today" class="tab-panel active">
           <div class="panel-header"><div><h2>🏠 الرئيسية</h2><p>أربعة أشياء فقط: قراراتك، شغل الموظفين، مشاكل الموقع، وفرصة البيع.</p></div></div>
+          <div id="officeV2Onboarding" class="card-box" style="margin-bottom:14px;border:1px solid var(--cyan);display:none"></div>
           <div id="todayHome" class="today-home"></div>
         </section>
 
@@ -354,8 +355,23 @@
 
         <!-- INTEGRATIONS -->
         <section id="tab-integrations" class="tab-panel">
-          <div class="panel-header"><div><h2>التكاملات الخارجية والبحث على الويب</h2></div></div>
+          <div class="panel-header"><div><h2>مركز الربط الموحد</h2><p>اربط حساب Google ومفاتيح النماذج والدفع والموصلات من شاشة واحدة. لا تُحفظ أسرار Stripe في المتصفح.</p></div><button class="btn btn-primary" id="openOfficeV2StartBtn">🚀 معالج البدء</button></div>
           <div id="integrationsStatus" class="webhooks-grid" style="margin-bottom:16px;"></div>
+          <div id="officeV2Connections" class="webhooks-grid" style="margin-bottom:16px;"></div>
+          <section class="card-box" id="officeProviderDirectory" style="margin-bottom:16px;">
+            <div class="panel-header"><div><h3>🧠 موفرو الذكاء الاصطناعي والنماذج</h3><p>اختر مزوداً مدعوماً لإضافة مفتاحه واختيار نماذجه. الروابط الأخرى تفتح صفحة إصدار المفتاح فقط؛ لا نعرضها كاتصال فعّال قبل بناء واختبار موصلها.</p></div><button type="button" class="btn btn-primary" id="officeOpenProviderSettings">إعداد النماذج</button></div>
+            <div class="office-provider-directory">
+              <article><strong>⚡ OpenCode Zen</strong><span class="provider-state supported">مدعوم داخل التطبيق</span><a href="https://opencode.ai/zen" target="_blank" rel="noopener noreferrer">الحصول على مفتاح</a></article>
+              <article><strong>🚀 Groq</strong><span class="provider-state supported">مدعوم داخل التطبيق</span><a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">الحصول على مفتاح</a></article>
+              <article><strong>🔀 OpenRouter</strong><span class="provider-state supported">مدعوم داخل التطبيق</span><a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer">الحصول على مفتاح</a></article>
+              <article><strong>🧠 النموذج المحلي</strong><span class="provider-state supported">WebGPU حسب قدرة الجهاز</span><span>لا يحتاج مفتاحاً</span></article>
+              <article><strong>OpenAI</strong><span class="provider-state planned">صفحة المفتاح فقط حالياً</span><a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer">الحصول على مفتاح</a></article>
+              <article><strong>Anthropic Claude</strong><span class="provider-state planned">صفحة المفتاح فقط حالياً</span><a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener noreferrer">الحصول على مفتاح</a></article>
+              <article><strong>Google Gemini</strong><span class="provider-state planned">صفحة المفتاح فقط حالياً</span><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">الحصول على مفتاح</a></article>
+              <article><strong>Hugging Face</strong><span class="provider-state planned">صفحة المفتاح فقط حالياً</span><a href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener noreferrer">الحصول على مفتاح</a></article>
+            </div>
+          </section>
+          <div class="card-box" style="margin-bottom:16px"><h3>سجل معاملات PageFoundry</h3><p style="font-size:12px;color:var(--muted)">يعرض معاملات حسابك التي سجّلها Stripe webhook فقط. العودة من صفحة الدفع وحدها لا تثبت نجاح الدفع.</p><div id="officeV2Transactions">سجّل الدخول بحساب Google لقراءة السجل.</div></div>
           <div class="card-box" style="margin-bottom:16px;">
             <h3>🌐 اختبار البحث الحي على الويب</h3>
             <form id="webSearchTestForm" class="chat-input-bar" style="border:none;padding:10px 0 0;"><input type="text" id="webSearchQueryInput" placeholder="AI SaaS tools 2026..." /><button type="submit" class="btn btn-primary">بحث</button></form>
@@ -494,14 +510,72 @@
   <!-- /js/global.js /js/music-resume.js /js/mdm1-3d.js /js/mdm1-auth-button.js -->
   <div id="account-panel" hidden></div>
   <!-- Keep the global searchable language picker; the redundant Arabic/English quick-toggle is disabled for Office. -->
-  <script src="https://mdm1.org/js/lang.js?v=20261202pwa123"></script>
+  <style>
+    .office-provider-directory{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+    .office-provider-directory article{display:flex;flex-direction:column;gap:8px;padding:13px;border:1px solid var(--border);border-radius:11px;background:rgba(255,255,255,.025);min-width:0}
+    .office-provider-directory article strong{font-size:14px}
+    .office-provider-directory article a{font-size:12px;color:var(--cyan);text-decoration:underline}
+    .provider-state{font-size:11px;line-height:1.5}.provider-state.supported{color:#36b982}.provider-state.planned{color:var(--muted)}
+    @media(max-width:600px){.office-provider-directory{grid-template-columns:repeat(2,minmax(0,1fr))}.office-provider-directory article{padding:10px}}
+  </style>
+  <script>
+    /* Simplified workspace navigation: three primary destinations; the rest stays available in one drawer. */
+    (function () {
+      var nav = document.querySelector('.nav-list');
+      if (!nav || nav.dataset.simpleNav === '1') return;
+      var defs = [
+        { tab: 'integrations', icon: '🔌', label: 'الموصلات' },
+        { tab: 'tools', icon: '🧰', label: 'الأدوات والمهارات' },
+        { tab: 'projects', icon: '📋', label: 'المهام والمشاريع' }
+      ];
+      var primary = document.createElement('div');
+      primary.className = 'office-primary-nav';
+      primary.setAttribute('aria-label', 'الأقسام الرئيسية');
+      defs.forEach(function (item) {
+        var old = nav.querySelector('.nav-item[data-tab="' + item.tab + '"]');
+        if (old) old.remove();
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'nav-item office-primary-nav-item';
+        button.dataset.tab = item.tab;
+        button.innerHTML = '<span class="nav-icon">' + item.icon + '</span><span>' + item.label + '</span>';
+        primary.appendChild(button);
+      });
+      var advanced = document.createElement('details');
+      advanced.className = 'office-advanced-nav';
+      var summary = document.createElement('summary');
+      summary.textContent = 'باقي أقسام المكتب';
+      advanced.appendChild(summary);
+      var contents = document.createElement('div');
+      contents.className = 'office-advanced-nav-content';
+      while (nav.firstChild) contents.appendChild(nav.firstChild);
+      advanced.appendChild(contents);
+      nav.appendChild(primary);
+      nav.appendChild(advanced);
+      nav.dataset.simpleNav = '1';
+      var style = document.createElement('style');
+      style.textContent = '.office-primary-nav{display:grid;gap:7px;padding:8px 0 12px;border-bottom:1px solid var(--border);margin-bottom:8px}.office-primary-nav-item{width:100%;min-height:43px;border:1px solid rgba(201,168,76,.32);background:linear-gradient(110deg,rgba(201,168,76,.13),rgba(255,255,255,.025));border-radius:10px;font-size:13px;font-weight:800}.office-primary-nav-item:hover,.office-primary-nav-item.active{border-color:var(--gold-bright);background:rgba(201,168,76,.2)}.office-advanced-nav{margin:4px 0 12px;border:1px solid var(--border);border-radius:10px;background:rgba(255,255,255,.025)}.office-advanced-nav>summary{cursor:pointer;list-style:none;padding:11px 12px;font-size:12px;font-weight:800;color:var(--muted)}.office-advanced-nav>summary::-webkit-details-marker{display:none}.office-advanced-nav>summary:after{content:"＋";float:left;color:var(--gold)}.office-advanced-nav[open]>summary:after{content:"－"}.office-advanced-nav-content{padding:0 5px 8px}.office-advanced-nav-content .nav-group-title{margin-top:8px}';
+      var providerSetup = document.getElementById('officeOpenProviderSettings');
+      if (providerSetup) providerSetup.addEventListener('click', function () {
+        if (window.MDM1Office && typeof window.MDM1Office.openConnectionPanel === 'function') {
+          window.MDM1Office.openConnectionPanel({ focus: 'api' });
+        } else {
+          var quick = document.getElementById('quickApiBtn');
+          if (quick) quick.click();
+          else window.alert('إعدادات النماذج لم تكتمل في هذه الجلسة. أعد تحميل المكتب وحاول مرة أخرى.');
+        }
+      });
+      document.head.appendChild(style);
+    })();
+  </script>
+  <script src="https://mdm1.org/js/lang.js?v=20261202pwa138"></script>
   <!-- pwa.js registers the service worker and builds downloadable packages; standalone.js loads the split runtime parts and installs the /api/* shim before app.js boots. -->
-  <script src="office-config.js?v=20261202pwa123"></script>
-  <script src="office-auth.js?v=20261202pwa123"></script>
-  <script src="pwa.js?v=20261202pwa123"></script>
-  <script src="core-settings.js?v=20261202pwa123"></script>
-  <script src="core-nav.js?v=20261202pwa123"></script>
-  <script src="standalone.js?v=20261202pwa123"></script>
+  <script src="office-config.js?v=20261202pwa138"></script>
+  <script src="office-auth.js?v=20261202pwa138"></script>
+  <script src="pwa.js?v=20261202pwa138"></script>
+  <script src="core-settings.js?v=20261202pwa138"></script>
+  <script src="core-nav.js?v=20261202pwa138"></script>
+  <script src="standalone.js?v=20261202pwa138"></script>
   <script>
     // Wait for the runtime parts, then for boot() to finish the private gate.
     // MDM1OfficeReady only means the parts loaded; MDM1Office.ready means the
@@ -510,11 +584,11 @@
       return (window.MDM1Office && window.MDM1Office.ready) || Promise.resolve();
     }).then(function () {
       var s = document.createElement('script');
-      s.src = 'app.js?v=20261202pwa123';
-      s.onload = function () { var m = document.createElement('script'); m.src = 'core-modules.js?v=20261202pwa123'; document.body.appendChild(m); var scene = document.createElement('script'); scene.src = 'office-3d.js?v=20261202pwa123'; document.body.appendChild(scene); };
+      s.src = 'app.js?v=20261202pwa138';
+      s.onload = function () { var m = document.createElement('script'); m.src = 'core-modules.js?v=20261202pwa138'; document.body.appendChild(m); var scene = document.createElement('script'); scene.src = 'office-3d.js?v=20261202pwa138'; document.body.appendChild(scene); var v2 = document.createElement('script'); v2.src = 'workspace-v2.js?v=20261202pwa138'; document.body.appendChild(v2); };
       document.body.appendChild(s);
       var auditor = document.createElement('script');
-      auditor.src = 'security-auditor.js?v=20261202pwa123';
+      auditor.src = 'security-auditor.js?v=20261202pwa138';
       document.body.appendChild(auditor);
     }).catch(function (error) {
       console.error('MDM1 Office could not start:', error);

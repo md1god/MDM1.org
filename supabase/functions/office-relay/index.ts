@@ -1,4 +1,6 @@
 import { handleConnectorAction, handleMetaOAuthCallback } from "./connectors.ts";
+import { handleMcpAction } from "./mcp-gateway.ts";
+import { checkoutParams, stripeEnv, stripeRequest, stripeSignatureValid } from "./stripe.ts";
 // ============================================================================
 // Supabase Edge Function: office-relay (pwa21 hard-security batch)
 // ----------------------------------------------------------------------------
@@ -25,6 +27,12 @@ import { handleConnectorAction, handleMetaOAuthCallback } from "./connectors.ts"
 //   TELEGRAM_BOT_TOKEN, OFFICE_TELEGRAM_CHAT_ID (optional),
 //   WHATSAPP_ACCESS_TOKEN, WHATSAPP_PHONE_NUMBER_ID, WHATSAPP_API_VERSION,
 //   OFFICE_WHATSAPP_TO (optional default recipient)
+//   OFFICE_MCP_ALLOWLIST (JSON array of allowed MCP servers {name,url,tokenEnv}),
+//   OFFICE_MCP_TOKEN_* (per-server MCP token secrets, server-side only),
+//   OFFICE_CONNECTOR_OWNER_USER_ID (only this user may use MCP gateway / publishing)
+// MCP gateway (mcp_tools_list / mcp_tool_call / mcp_write_tool_call): https-only
+// allow-list, read-only by default, any write/send requires per-call approval,
+// outputs treated as untrusted data, nothing activated by default.
 // ============================================================================
 
 const USER_KEYS_MESSAGE = 'User-provided keys only; connect your own key in the browser.';
@@ -940,6 +948,63 @@ function modelsPayload() {
   };
 }
 
+function pageFoundryProduct() {
+  return { id: 'pagefoundry', name: 'PageFoundry', priceId: stripeEnv('STRIPE_PAGEFOUNDRY_PRICE_ID'), currency: stripeEnv('STRIPE_CURRENCY') || 'usd' };
+}
+
+async function handleStripeCheckout(send: Send, body: any, user: AuthUser) {
+  const product = pageFoundryProduct();
+  if (!product.priceId || !stripeEnv('STRIPE_SECRET_KEY')) return send({ ok: false, error: 'Stripe checkout is not configured yet', setupRequired: true }, 503);
+  const origin = /^https:\/\/(www\.)?mdm1\.org$/.test(String(body.origin || '')) ? String(body.origin) : 'https://mdm1.org';
+  const orderId = `pf-${user.id.slice(0, 8)}-${crypto.randomUUID()}`;
+  const params = checkoutParams({
+    priceId: product.priceId, userId: user.id, email: user.email, productId: product.id, orderId,
+    successUrl: `${origin}/apps/madar-flatfile-studio.html?checkout=return&session_id={CHECKOUT_SESSION_ID}`,
+    cancelUrl: `${origin}/apps/madar-flatfile-studio.html?checkout=cancelled`
+  });
+  const session = await stripeRequest('checkout/sessions', params);
+  const res = await db('/office_stripe_transactions', {
+    method: 'POST', prefer: 'return=minimal', body: {
+      user_id: user.id, product_id: product.id, order_id: orderId, status: 'checkout_created',
+      currency: product.currency, stripe_checkout_session_id: session.id, customer_email: user.email,
+      metadata: { source: 'pagefoundry_offer' }
+    }
+  });
+  if (!res.ok) return send({ ok: false, error: 'transaction ledger write failed' }, 502);
+  return send({ ok: true, checkoutUrl: session.url, sessionId: session.id, orderId, product: product.id });
+}
+
+async function handleStripeTransactions(send: Send, user: AuthUser) {
+  const rows = await dbRows(`/office_stripe_transactions?user_id=eq.${encodeURIComponent(user.id)}&select=id,product_id,order_id,status,currency,amount_total,stripe_checkout_session_id,customer_email,paid_at,created_at,updated_at&order=created_at.desc&limit=100`);
+  return send({ ok: true, transactions: rows });
+}
+
+async function handleStripeWebhook(req: Request, send: Send) {
+  const payload = await req.text();
+  const signature = req.headers.get('stripe-signature') || '';
+  if (!await stripeSignatureValid(payload, signature, stripeEnv('STRIPE_WEBHOOK_SECRET'))) return send({ ok: false, error: 'invalid Stripe signature' }, 400);
+  let event: any;
+  try { event = JSON.parse(payload); } catch (_) { return send({ ok: false, error: 'invalid webhook payload' }, 400); }
+  const accepted = new Set(['checkout.session.completed','checkout.session.async_payment_succeeded','checkout.session.async_payment_failed','payment_intent.succeeded','payment_intent.payment_failed']);
+  if (!accepted.has(String(event.type || ''))) return send({ ok: true, ignored: true });
+  const obj = event?.data?.object || {};
+  const metadata = obj.metadata || {};
+  const status = event.type.endsWith('payment_failed') || event.type.endsWith('async_payment_failed') ? 'failed' : (obj.payment_status === 'paid' || event.type.includes('succeeded') ? 'paid' : 'processing');
+  const sessionId = String(obj.object === 'checkout.session' ? obj.id : obj.metadata?.checkout_session_id || '');
+  if (!sessionId) return send({ ok: true, ignored: true, reason: 'no checkout session' });
+  const out = await rpc('office_stripe_record_event', {
+    p_event_id: String(event.id || ''), p_event_type: String(event.type || ''), p_session_id: sessionId,
+    p_payment_intent_id: String(obj.payment_intent || ''), p_customer_id: String(obj.customer || ''),
+    p_user_id: UUID_RE.test(String(metadata.user_id || '')) ? metadata.user_id : null,
+    p_product_id: String(metadata.product_id || 'pagefoundry'), p_order_id: String(metadata.order_id || sessionId),
+    p_status: status, p_currency: String(obj.currency || 'usd'), p_amount_total: Number.isInteger(obj.amount_total) ? obj.amount_total : null,
+    p_customer_email: String(obj.customer_details?.email || obj.customer_email || ''), p_paid_at: status === 'paid' ? new Date().toISOString() : null,
+    p_metadata: { event_type: event.type, payment_status: obj.payment_status || null }
+  });
+  if (!out.ok) return send({ ok: false, error: 'webhook ledger write failed' }, 502);
+  return send({ ok: true, recorded: true, status });
+}
+
 // ── router ──────────────────────────────────────────────────────────────────
 Deno.serve(async (req) => {
   // Size-only telemetry for the state-sync actions (never logs blob contents, keys or tokens).
@@ -962,6 +1027,7 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors(req) });
   const requestPath = new URL(req.url).pathname;
   if (req.method === 'GET' && requestPath.endsWith('/oauth/meta/callback')) return await handleMetaOAuthCallback(req);
+  if (req.method === 'POST' && requestPath.endsWith('/stripe/webhook')) return await handleStripeWebhook(req, send);
   if (req.method !== 'POST') return send({ error: 'POST required' }, 405);
 
   let body: any;
@@ -1027,6 +1093,8 @@ Deno.serve(async (req) => {
       case 'portal_create': return await handlePortalCreate(send, body, user);
       case 'quota_reserve': return await handleQuotaReserve(send, body, user);
       case 'quota_release': return await handleQuotaRelease(send, body, user);
+      case 'stripe_checkout': return await handleStripeCheckout(send, body, user);
+      case 'stripe_transactions': return await handleStripeTransactions(send, user);
       case 'otp_send': return await handleOtpSend(send, body, user);
       case 'otp_verify': return await handleOtpVerify(send, body, user);
       case 'identity_get': return await handleIdentityGet(send, user);
@@ -1040,6 +1108,13 @@ Deno.serve(async (req) => {
       case 'connector_telegram_link':
       case 'connector_send':
         return await handleConnectorAction(action, body, user, send);
+      /* MCP gateway: allow-listed https servers only; read-only by default;
+         any write/send tool call requires explicit per-call approval; tokens in
+         Edge Function secrets only; outputs are untrusted data. */
+      case 'mcp_tools_list':
+      case 'mcp_tool_call':
+      case 'mcp_write_tool_call':
+        return await handleMcpAction(action, body, user, send);
       default: return send({ ok: false, error: 'unknown action' }, 400);
     }
   } catch {

@@ -5,7 +5,7 @@
 [![Deploy](https://github.com/md1god/MDM1.org/actions/workflows/deploy.yml/badge.svg)](https://github.com/md1god/MDM1.org/actions/workflows/deploy.yml)
 [![Static site](https://img.shields.io/badge/site-static%20HTML%2FCSS%2FJS-555?style=flat-square)](https://mdm1.org/)
 
-**العربية** · [English](#english)
+**** · [English](#english)
 
 ---
 

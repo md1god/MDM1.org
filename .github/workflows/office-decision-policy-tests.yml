@@ -9,6 +9,7 @@ on:
       - 'office/standalone.js'
       - 'office/index.html'
       - 'office/pwa.js'
+      - 'office/VERSION'
       - 'office/sw.js'
       - 'tests/decision-policy.test.js'
       - 'tests/conversation-intelligence.test.js'
@@ -33,6 +34,7 @@ on:
       - 'office/standalone.js'
       - 'office/index.html'
       - 'office/pwa.js'
+      - 'office/VERSION'
       - 'office/sw.js'
       - 'tests/decision-policy.test.js'
       - 'tests/conversation-intelligence.test.js'
@@ -94,11 +96,13 @@ jobs:
           const sw = fs.readFileSync('office/sw.js', 'utf8');
           const pwa = fs.readFileSync('office/pwa.js', 'utf8');
           const index = fs.readFileSync('office/index.html', 'utf8');
+          const remoteVersion = fs.readFileSync('office/VERSION', 'utf8').trim();
           const version = (sw.match(/var VERSION = '([^']+)'/) || [])[1];
           if (!version) throw new Error('Service worker version not found');
           if (!sw.includes("var VERSION = '" + version + "'")) throw new Error('Service worker version mismatch');
           if (!pwa.includes("var VERSION = '" + version + "'")) throw new Error('PWA loader version mismatch');
           if (!index.includes(version)) throw new Error('Index cache version mismatch');
+          if (remoteVersion !== version) throw new Error('Remote VERSION file mismatch');
           if (!sw.includes("'./decision-policy.js?v=' + VERSION")) throw new Error('Decision policy is missing from offline precache');
           if (!sw.includes("'./conversation-intelligence.js?v=' + VERSION")) throw new Error('Conversation intelligence is missing from offline precache');
           if (!sw.includes("'./autopilot-engine.js?v=' + VERSION")) throw new Error('Autopilot engine is missing from offline precache');

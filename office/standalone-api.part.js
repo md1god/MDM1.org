@@ -571,7 +571,7 @@
     if (codeAuditResult) return Promise.resolve(codeAuditResult);
     var marketingResult = executeCustomerMarketingTask(task, ag);
     if (marketingResult) return Promise.resolve(marketingResult);
-    var prompt = 'نفّذ المهمة المسندة إليك وأخرج نتيجة قابلة للمراجعة.\n\nالعنوان: ' + task.title + '\nالتفاصيل: ' + (task.description || 'لا توجد تفاصيل إضافية.');
+    var prompt = 'نفّذ المهمة المسندة إليك وأخرج نتيجة قابلة للمراجعة.\n\nالعنوان: ' + redactSecrets(task.title) + '\nالتفاصيل: ' + (outboundTaskText(task.agentId, task.description) || 'لا توجد تفاصيل إضافية.');
     var canSearch = ag && Array.isArray(ag.allowedTools) && ag.allowedTools.indexOf('market_research') !== -1;
     var hasResearchEvidence = /مصادر البحث المتاحة|نتائج البحث الحي/.test(String(task.description || ''));
     var researchMeta = null;
@@ -929,8 +929,8 @@
     task.executionMode = 'cloud_pending';
     saveState();
     return queueAiAdd({
-      taskRef: task.id, agentId: task.agentId, title: task.title,
-      description: task.description || ''
+      taskRef: task.id, agentId: task.agentId, title: redactSecrets(task.title),
+      description: outboundTaskText(task.agentId, task.description)
     }).then(function (r) {
       if (!r || !r.id || !r.ok) throw new Error((r && r.error) || 'cloud queue refused task');
       task.executionMode = 'cloud';

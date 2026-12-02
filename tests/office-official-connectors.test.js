@@ -41,3 +41,16 @@ test('official connectors fail closed unless the configured owner UID matches',(
   assert.match(connectors,/if \(!isConnectorOwner\(user\.id\)\)/);
   assert.match(connectors,/isConnectorOwner\(String\(userId\)\)/);
 });
+
+const mcp = fs.readFileSync('supabase/functions/office-relay/mcp-gateway.ts','utf8');
+test('MCP gateway initializes Streamable HTTP sessions and uses negotiated protocol version',()=>{
+  assert.match(mcp,/method: "initialize"/);
+  assert.match(mcp,/notifications\/initialized/);
+  assert.match(mcp,/MCP-Protocol-Version/);
+  assert.match(mcp,/initResult\.protocolVersion/);
+  assert.match(mcp,/Mcp-Session-Id/);
+});
+test('MCP outbound requests reject redirects and IPv6 URL literals',()=>{
+  assert.match(mcp,/redirect: "error"/);
+  assert.match(mcp,/host\.startsWith\("\["\) \|\| host\.includes\(":"\)/);
+});

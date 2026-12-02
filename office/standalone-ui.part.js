@@ -229,6 +229,48 @@
     }).join('');
     modal.innerHTML =
       '<div class="office-modal-card">' +
+      '<h2>🔌 مركز الموصلات والحسابات</h2>' +
+      '<p>اختر الخدمة لبدء الربط. الحالة توضّح ما يعمل داخل Office فعلياً؛ الروابط الخارجية تفتح صفحات الخدمة الرسمية ولا تعني أن الحساب أصبح متصلاً.</p>' +
+      '<section class="office-status quota" style="margin:12px 0;padding:12px;">' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;"><strong>🔗 حساباتك المرتبطة فعلياً</strong><div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="office-btn tiny" id="ocHubGoogle" type="button">ربط Google</button><button class="office-btn tiny" id="ocHubMeta" type="button">ربط Facebook / Instagram</button><button class="office-btn tiny" id="ocHubTelegram" type="button">إعداد Telegram</button><button class="office-btn tiny" id="ocHubRefresh" type="button">تحديث الحسابات</button></div></div>' +
+      '<div id="ocHubAccounts" style="white-space:pre-wrap;margin-top:8px;">جارٍ التحقق من الحسابات المرتبطة...</div>' +
+      '</section>' +
+      '<div class="office-connector-hub" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0;">' +
+      '<a class="office-status quota" href="https://accounts.google.com/" target="_blank" rel="noopener" style="text-decoration:none;"><strong>🔵 Google</strong><br>مسار تسجيل الدخول موجود · اختيار الحساب متاح</a>' +
+      '<a class="office-status quota" href="https://developers.facebook.com/apps/" target="_blank" rel="noopener" style="text-decoration:none;"><strong>📘 Facebook وInstagram</strong><br>مسار Meta OAuth موجود · يحتاج إعداد التطبيق والصلاحيات</a>' +
+      '<a class="office-status quota" href="https://t.me/BotFather" target="_blank" rel="noopener" style="text-decoration:none;"><strong>✈️ Telegram</strong><br>ربط بوت/قناة موجود · يحتاج إعداد البوت ومعرّف القناة</a>' +
+      '<a class="office-status quota" href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener" style="text-decoration:none;"><strong>🐙 GitHub</strong><br>يتطلب توصيل مسار API داخل Office؛ لا يوجد OAuth مكتمل هنا</a>' +
+      '<a class="office-status quota" href="https://www.canva.com/developers/" target="_blank" rel="noopener" style="text-decoration:none;"><strong>🎨 Canva</strong><br>يتطلب OAuth وتطبيق مطوّر؛ غير متصل حالياً</a>' +
+      '<a class="office-status quota" href="https://www.notion.so/my-integrations" target="_blank" rel="noopener" style="text-decoration:none;"><strong>📝 Notion</strong><br>يتطلب تكامل Notion وصلاحية لمساحة العمل</a>' +
+      '<a class="office-status quota" href="https://supabase.com/dashboard/project/_/settings/api" target="_blank" rel="noopener" style="text-decoration:none;"><strong>⚡ Supabase</strong><br>Relay والمزامنة مدعومان بإعدادات المشروع؛ ليس ربط حساب تلقائياً</a>' +
+      '<a class="office-status quota" href="https://www.shopify.com/partners" target="_blank" rel="noopener" style="text-decoration:none;"><strong>🛍️ Shopify</strong><br>يتطلب تطبيق Shopify OAuth وصلاحيات المتجر</a>' +
+      '<a class="office-status quota" href="https://developers.google.com/calendar/api" target="_blank" rel="noopener" style="text-decoration:none;"><strong>📅 Google Calendar</strong><br>الكتالوج موجود؛ صلاحيات API والتشغيل تحتاج إكمال</a>' +
+      '<a class="office-status quota" href="https://developers.google.com/gmail/api" target="_blank" rel="noopener" style="text-decoration:none;"><strong>✉️ Gmail</strong><br>الكتالوج موجود؛ صلاحيات API والتشغيل تحتاج إكمال</a>' +
+      '<a class="office-status quota" href="https://developers.google.com/sheets/api" target="_blank" rel="noopener" style="text-decoration:none;"><strong>📊 Google Sheets</strong><br>الكتالوج موجود؛ صلاحيات API والتشغيل تحتاج إكمال</a>' +
+      '<a class="office-status quota" href="https://developers.tiktok.com/" target="_blank" rel="noopener" style="text-decoration:none;"><strong>🎵 TikTok</strong><br>غير موصول · يتطلب تطبيق OAuth ومراجعة صلاحيات</a>' +
+      '<a class="office-status quota" href="https://developers.facebook.com/docs/whatsapp/" target="_blank" rel="noopener" style="text-decoration:none;"><strong>💬 WhatsApp Business</strong><br>إرسال محدود عبر Relay؛ استقبال/إدارة الحساب يتطلب Meta Cloud API</a>' +
+      '<a class="office-status quota" href="https://developers.google.com/youtube/v3" target="_blank" rel="noopener" style="text-decoration:none;"><strong>▶️ YouTube</strong><br>غير موصول · يتطلب Google OAuth بنطاقات YouTube</a>' +
+      '<a class="office-status quota" href="https://learn.microsoft.com/graph/" target="_blank" rel="noopener" style="text-decoration:none;"><strong>🟦 Outlook وSharePoint</strong><br>غير موصولين · يتطلب Microsoft Graph OAuth</a>' +
+      '<a class="office-status quota" href="https://api.slack.com/apps" target="_blank" rel="noopener" style="text-decoration:none;"><strong>💼 Slack</strong><br>غير موصول · يتطلب Slack OAuth وتطبيقاً</a>' +
+      '<a class="office-status quota" href="https://developers.dropbox.com/" target="_blank" rel="noopener" style="text-decoration:none;"><strong>📦 Dropbox</strong><br>غير موصول · يتطلب Dropbox OAuth</a>' +
+      '<a class="office-status quota" href="https://vercel.com/account/tokens" target="_blank" rel="noopener" style="text-decoration:none;"><strong>▲ Vercel</strong><br>يتطلب Token آمن وموصل API</a>' +
+      '<a class="office-status quota" href="https://firecrawl.dev/" target="_blank" rel="noopener" style="text-decoration:none;"><strong>🔥 Firecrawl</strong><br>يتطلب API key وموصل استخراج ويب</a>' +
+      '<a class="office-status quota" href="https://windsurf.com/" target="_blank" rel="noopener" style="text-decoration:none;"><strong>🌬️ Windsurf</strong><br>لا يوجد موصل حساب جاهز حالياً</a>' +
+      '<a class="office-status quota" href="https://metricool.com/" target="_blank" rel="noopener" style="text-decoration:none;"><strong>📈 Metricool</strong><br>لا يوجد موصل حساب جاهز حالياً</a>' +
+      '<a class="office-status quota" href="https://tinyfish.ai/" target="_blank" rel="noopener" style="text-decoration:none;"><strong>🐟 TinyFish</strong><br>يتطلب تكامل API مستقل</a>' +
+      '<a class="office-status quota" href="https://www.remote-desktop-commander.com/" target="_blank" rel="noopener" style="text-decoration:none;"><strong>🖥️ Remote Desktop Commander</strong><br>خدمة منفصلة؛ لا تستورد جلسات الهاتف تلقائياً</a>' +
+      '</div>' +
+      '<h3>🤖 مزودو النماذج ومفاتيح API</h3>' +
+      '<div class="office-connector-hub" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:10px 0 18px;">' +
+      '<a class="office-status quota" href="https://opencode.ai/zen" target="_blank" rel="noopener" style="text-decoration:none;"><strong>OpenCode Zen</strong><br>مدعوم في مسار النماذج الحالي · الأولوية الأولى</a>' +
+      '<a class="office-status quota" href="https://console.groq.com/keys" target="_blank" rel="noopener" style="text-decoration:none;"><strong>Groq</strong><br>مدعوم في مسار النماذج الحالي · الأولوية الثانية</a>' +
+      '<a class="office-status quota" href="https://openrouter.ai/keys" target="_blank" rel="noopener" style="text-decoration:none;"><strong>OpenRouter</strong><br>مدعوم في مسار النماذج الحالي · الأولوية الثالثة</a>' +
+      '<a class="office-status quota" href="https://platform.openai.com/api-keys" target="_blank" rel="noopener" style="text-decoration:none;"><strong>OpenAI</strong><br>صفحة إنشاء المفتاح فقط؛ غير موصول بمحرك Office حالياً</a>' +
+      '<a class="office-status quota" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener" style="text-decoration:none;"><strong>Anthropic Claude</strong><br>صفحة إنشاء المفتاح فقط؛ غير موصول بمحرك Office حالياً</a>' +
+      '<a class="office-status quota" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" style="text-decoration:none;"><strong>Google Gemini</strong><br>صفحة إنشاء المفتاح فقط؛ غير موصول بمحرك Office حالياً</a>' +
+      '<a class="office-status quota" href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener" style="text-decoration:none;"><strong>Hugging Face</strong><br>صفحة إنشاء Token فقط؛ غير موصول بمحرك Office حالياً</a>' +
+      '<div class="office-status quota"><strong>النموذج المحلي WebGPU</strong><br>مدعوم داخل المتصفح إذا كان الجهاز والمتصفح يدعمان WebGPU والذاكرة كافية.</div>' +
+      '</div>' +
       '<h2>🔌 الاتصال بالنماذج وبوت تيليجرام</h2>' +
       (CFG.brandImage ? '<div class="office-brand-card"><img src="' + esc(CFG.brandImage) + '" alt="MD1&#117;sd Company" /><div><strong>Core CEO — MD1&#117;sd Company</strong><span>صفحة خاصة لا تظهر في قائمة الموقع. كل البيانات والمفاتيح تبقى في متصفحك.</span></div></div>' : '') +
       '<p>مفاتيحك أنت فقط هي التي تُستخدم، وتُحفظ في خزنة مشفّرة تبقى بعد إعادة التحميل ولا تُحذف إلا عند «الفصل». النموذج المحلي يعمل داخل متصفحك عبر WebGPU مثل مساعد MDM1 في /assistant/. قد تكون قائمة النماذج عامة؛ اختبار الاتصال يتحقق من المفتاح ولا يرسل طلب توليد.</p>' +
@@ -273,7 +315,7 @@
       '<div><label>سر المزامنة (يُحفظ في متصفحك فقط)</label><input id="ocSyncSecret" type="password" /></div>' +
       '</div>' +
       '<label>تفعيل المزامنة السحابية</label><select id="ocSyncEnabled"><option value="false">معطّلة — هذا الجهاز فقط</option><option value="true">مفعّلة — تشفير AES-256-GCM قبل الإرسال</option></select>' +
-      '<div id="ocStatus" class="office-status">اختبار الاتصال يقرأ القائمة ويتحقق من المفتاح؛ لا يرسل طلب توليد.</div>' +
+      '<div id="ocStatus" class="office-status">هذا الفحص يقرأ كتالوج النماذج فقط؛ لا يثبت أن النموذج قادر على الرد. استخدم «اختبار الكفاءة» في مختبر النماذج لطلب رد فعلي.</div>' +
       '<div id="ocQuota" class="office-status quota">📊 لم تُسجّل طلبات بعد.</div>' +
       '<label style="margin-top:16px;">🧪 مختبر النماذج — اختبار وتدريب قبل التعيين</label>' +
       '<p>اختبر النموذج على مهمة الدور، ثم درّبه بـ 3 تمارين ضبط توجيه (prompt calibration). النماذج التي تجتاز الاختبار فقط هي التي تُعيَّن تلقائياً. هذا لا يغيّر أوزان النموذج، بل يضبط طريقة توجيهه.</p>' +
@@ -291,7 +333,7 @@
       '<div id="ocSecOut" class="office-status quota">🛡️ لم يُجرَ فحص أمني بعد.</div>' +
       '<label style="margin-top:16px;">توزيع الأدوار على النماذج</label>' +
       '<div id="ocModels">' + agentOptions + '</div>' +
-      '<div class="office-actions"><button class="office-btn primary" id="ocSave">حفظ وإعادة الاتصال</button><button class="office-btn" id="ocTest">اختبار الاتصال</button><button class="office-btn" id="ocSyncPull">☁️ سحب الحالة</button><button class="office-btn" id="ocSyncPush">⬆️ رفع الحالة</button><button class="office-btn" id="ocClose">إغلاق</button></div>' +
+      '<div class="office-actions"><button class="office-btn primary" id="ocSave">حفظ وإعادة الاتصال</button><button class="office-btn" id="ocTest">فحص المفتاح والنماذج</button><button class="office-btn" id="ocSyncPull">☁️ سحب الحالة</button><button class="office-btn" id="ocSyncPush">⬆️ رفع الحالة</button><button class="office-btn" id="ocClose">إغلاق</button></div>' +
       '<label style="margin-top:18px;">🔐 رابط السر عبر تيليجرام</label>' +
       '<p>أنشئ رمزاً وأرسله للبوت. سيرد البوت برمز موقّع يفتح الصفحة لمدة 6 ساعات كحد أقصى ويرتبط بمحادثتك.</p>' +
       '<div class="office-token-box"><input id="ocSecretLink" type="text" readonly placeholder="اضغط إنشاء" /><button class="office-btn" id="ocMakeSecret">إنشاء</button><button class="office-btn" id="ocCopySecret">نسخ</button></div>' +
@@ -397,11 +439,18 @@
     }
     function refreshConnectorAccounts() {
       if (!window.MDM1Auth || typeof window.MDM1Auth.relay !== 'function') {
-        connectorStatus('وحدة تسجيل الدخول غير متاحة.', 'err'); return Promise.resolve([]);
+        connectorStatus('وحدة تسجيل الدخول غير متاحة.', 'err');
+        var unavailableHub = q('ocHubAccounts');
+        if (unavailableHub) unavailableHub.textContent = 'تعذر قراءة الحسابات: خدمة المصادقة غير متاحة في هذه الجلسة.';
+        return Promise.resolve([]);
       }
       connectorStatus('جارٍ تحميل الحسابات المرتبطة...');
       return window.MDM1Auth.relay('connector_accounts', {}).then(function (r) {
         var accounts = Array.isArray(r.accounts) ? r.accounts : [];
+        var hub = q('ocHubAccounts');
+        if (hub) hub.textContent = accounts.length
+          ? accounts.map(function (a) { return '● ' + String(a.provider || 'خدمة') + ' — ' + String(a.account_name || a.account_id || 'حساب') + ' [' + String(a.status || 'unknown') + ']'; }).join('\\n')
+          : 'لا توجد حسابات خارجية مرتبطة حتى الآن. اربط خدمة مدعومة من أزرارها أدناه.';
         var provider = q('ocPublishProvider').value;
         var matching = accounts.filter(function (a) { return a.provider === provider && a.status === 'connected'; });
         q('ocPublishAccount').innerHTML = '<option value="">اختر حساباً...</option>' + matching.map(function (a) {
@@ -412,7 +461,12 @@
         }).join('\\n') : 'لا توجد حسابات مرتبطة بعد.';
         connectorStatus('تم تحميل ' + accounts.length + ' حساب(ات).', 'ok');
         return accounts;
-      }).catch(function (e) { connectorStatus('تعذر تحميل الحسابات: ' + e.message, 'err'); return []; });
+      }).catch(function (e) {
+        connectorStatus('تعذر تحميل الحسابات: ' + e.message, 'err');
+        var failedHub = q('ocHubAccounts');
+        if (failedHub) failedHub.textContent = 'تعذر تحميل الحسابات المرتبطة: ' + e.message;
+        return [];
+      });
     }
     if (q('ocMetaConnect')) q('ocMetaConnect').onclick = function () {
       connectorStatus('جارٍ بدء ربط Meta...');
@@ -428,7 +482,44 @@
         connectorStatus('تم ربط ' + r.name + ' بنجاح.', 'ok'); return refreshConnectorAccounts();
       }).catch(function (e) { connectorStatus('فشل ربط Telegram: ' + e.message, 'err'); });
     };
+    if (q('ocHubMeta')) q('ocHubMeta').onclick = function () {
+      if (q('ocMetaConnect')) q('ocMetaConnect').click();
+      else connectorStatus('زر ربط Meta غير متاح في هذه النسخة.', 'err');
+    };
+    if (q('ocHubTelegram')) q('ocHubTelegram').onclick = function () {
+      var field = q('ocTelegramChatId');
+      if (field) {
+        field.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        field.focus();
+        connectorStatus('أدخل معرّف القناة أو المجموعة بعد إضافة بوت Office إليها كمسؤول، ثم اضغط «تحقق واربط قناة Telegram».');
+      }
+    };
+    if (q('ocHubGoogle')) q('ocHubGoogle').onclick = function () {
+      var A = window.MDM1Auth;
+      if (!A || typeof A.signInWithGoogle !== 'function') {
+        var hub = q('ocHubAccounts');
+        if (hub) hub.textContent = 'تسجيل Google غير متاح: وحدة المصادقة غير محمّلة.';
+        return;
+      }
+      var status = A.status && A.status();
+      if (status && status.googleReady) {
+        var hub = q('ocHubAccounts');
+        if (hub) hub.textContent = 'Google مرتبط بالفعل: ' + status.email + '\\nيتم الآن تحديث قائمة الحسابات الأخرى...';
+        refreshConnectorAccounts();
+        return;
+      }
+      var hub = q('ocHubAccounts');
+      if (hub) hub.textContent = 'جارٍ فتح Google لاختيار الحساب وتسجيل الدخول...';
+      Promise.resolve(A.signInWithGoogle()).catch(function (e) {
+        if (hub) hub.textContent = 'تعذر بدء تسجيل Google: ' + e.message;
+      });
+    };
     if (q('ocAccountsRefresh')) q('ocAccountsRefresh').onclick = refreshConnectorAccounts;
+    if (q('ocHubRefresh')) q('ocHubRefresh').onclick = function () {
+      var hub = q('ocHubAccounts');
+      if (hub) hub.textContent = 'جارٍ تحديث الحسابات المرتبطة...';
+      refreshConnectorAccounts();
+    };
     if (q('ocPublishProvider')) q('ocPublishProvider').onchange = refreshConnectorAccounts;
     refreshConnectorAccounts();
     if (q('ocPublishNow')) q('ocPublishNow').onclick = function () {
@@ -504,6 +595,7 @@
       });
     }
 
+    var pendingSecretWrite = Promise.resolve({ ok: true });
     function readForm() {
       settings.mode = q('ocMode').value;
       settings.freeOnly = q('ocFree').value === 'true';
@@ -538,8 +630,14 @@
       saveSettings();
       providerCache.cloud = null; providerCache.local = null; providerCache.zen = null;
       providerCache.groq = null; providerCache.openrouter = null;
-      if (changed && runtimeVault.key) persistSecrets();
-      else if (changed && !runtimeVault.key) showVaultGate();
+      if (changed && runtimeVault.key) {
+        pendingSecretWrite = persistSecrets();
+      } else if (changed && !runtimeVault.key) {
+        showVaultGate();
+        pendingSecretWrite = waitVaultUnlock().then(function () { return persistSecrets(); });
+      } else {
+        pendingSecretWrite = Promise.resolve({ ok: true });
+      }
       return changed;
     }
 
@@ -575,10 +673,15 @@
       q('ocQuota').textContent = (lines.length ? lines.join('\n') : '📊 لم تُسجّل طلبات بعد.') + syncLine;
     }
 
-    function test(opts) {
+    async function test(opts) {
       /* Event handlers pass the click event; only skip form reads when the
          panel is first opened (fields may still be vault-locked/empty). */
       if (!(opts && opts.read === false)) readForm();
+      var saved = await pendingSecretWrite;
+      if (!saved || saved.ok !== true) {
+        status('لم يُحفظ المفتاح في الخزنة المشفّرة: ' + ((saved && saved.error) || 'تعذر إتمام الحفظ.'), 'err');
+        return;
+      }
       renderQuota();
       status('جارٍ فحص الاتصال...', '');
       var keyCheckPromise = secret('openrouterKey')
@@ -723,7 +826,17 @@
       });
     };
 
-    q('ocSave').onclick = function () { readForm(); modal.remove(); bootstrap(); };
+    q('ocSave').onclick = async function () {
+      readForm();
+      var saved = await pendingSecretWrite;
+      if (!saved || saved.ok !== true) {
+        status('لم يتم حفظ الإعدادات: ' + ((saved && saved.error) || 'تعذر حفظ الخزنة.'), 'err');
+        return;
+      }
+      if (typeof showToast === 'function') showToast('✅ تم حفظ الإعدادات والمفاتيح المشفّرة.', 'ok');
+      modal.remove();
+      bootstrap();
+    };
     q('ocTest').onclick = test;
     q('ocClose').onclick = function () { modal.remove(); };
     q('ocMakeSecret').onclick = function () {
@@ -1099,6 +1212,8 @@
       mirror: memoryMirror
     },
     sanitizeContext: sanitizeContextText,
+    redactSecrets: redactSecrets,
+    outboundTaskText: outboundTaskText,
     redTeamDrill: redTeamDrill,
     /* Short-lived local undo and signed SOP packs */
     approvalUndo: {
