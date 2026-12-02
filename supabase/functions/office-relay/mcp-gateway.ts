@@ -52,6 +52,8 @@ function isAllowedHttpsUrl(url: string): boolean {
   if (u.protocol !== "https:") return false;
   if (u.username || u.password) return false; // no embedded credentials
   const host = u.hostname.toLowerCase();
+  // Reject IPv6 literals entirely: loopback, link-local and ULA forms are easy SSRF bypasses.
+  if (host.startsWith("[") || host.includes(":")) return false;
   if (host === "localhost" || host === "127.0.0.1" || host === "::1" || host === "0.0.0.0") return false;
   if (/^\d+\.\d+\.\d+\.\d+$/.test(host)) {
     // block obvious private/loopback ranges
@@ -158,6 +160,7 @@ async function mcpRpc(server: McpServer, method: string, params: Record<string, 
   if (!initResult || typeof initResult.protocolVersion !== "string") {
     throw new Error("MCP initialize response was invalid");
   }
+  headers["MCP-Protocol-Version"] = initResult.protocolVersion;
   await post({ jsonrpc: "2.0", method: "notifications/initialized" }, init.sessionId);
 
   const response = await post({
