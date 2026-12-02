@@ -64,12 +64,15 @@
   }
 
   /* ---------- buttons + navigation ---------- */
-  var NAV_ORIG = null;
+  var NAV_ORIG = null, NAV_CONTAINER = null;
   function navInit() {
     if (NAV_ORIG) return;
     var nav = document.querySelector('.nav-list'); if (!nav) return;
+    // The compact workspace keeps the original, configurable navigation in a
+    // collapsible drawer while primary shortcut buttons live in a separate row.
+    NAV_CONTAINER = nav.querySelector('.office-advanced-nav-content') || nav;
     NAV_ORIG = []; var cur = null;
-    Array.prototype.forEach.call(nav.children, function (el) {
+    Array.prototype.forEach.call(NAV_CONTAINER.children, function (el) {
       if (el.classList.contains('nav-group-title')) { cur = { title: el, items: [] }; NAV_ORIG.push(cur); }
       else if (el.classList.contains('nav-item') && cur) cur.items.push(el);
     });
@@ -85,9 +88,10 @@
   }
   function applyNav() {
     navInit(); if (!NAV_ORIG) return;
-    var nav = document.querySelector('.nav-list'), hidden = arr(S.hiddenNav), pinned = arr(S.pinned).filter(function (t) { return hidden.indexOf(t) < 0; });
+    var nav = document.querySelector('.nav-list'), container = NAV_CONTAINER || nav;
+    var hidden = arr(S.hiddenNav), pinned = arr(S.pinned).filter(function (t) { return hidden.indexOf(t) < 0; });
     var all = {}; NAV_ORIG.forEach(function (g) { g.items.forEach(function (el) { all[el.dataset.tab] = el; }); });
-    Array.prototype.forEach.call(nav.querySelectorAll('.nav-group-title.pin-title'), function (el) { el.remove(); });
+    Array.prototype.forEach.call(container.querySelectorAll('.nav-group-title.pin-title'), function (el) { el.remove(); });
     var frag = [];
     if (pinned.length) {
       var pt = document.createElement('div'); pt.className = 'nav-group-title pin-title'; pt.textContent = '⭐ المفضلة'; frag.push(pt);
@@ -99,8 +103,13 @@
       g.title.classList.toggle('hidden', !visible.length);
       frag.push(g.title); items.forEach(function (el) { frag.push(el); });
     });
-    frag.forEach(function (el) { nav.appendChild(el); });
-    Object.keys(all).forEach(function (t) { all[t].classList.toggle('hidden', hidden.indexOf(t) >= 0); });
+    frag.forEach(function (el) { container.appendChild(el); });
+    Object.keys(all).forEach(function (t) {
+      var isHidden = hidden.indexOf(t) >= 0, isPinned = pinned.indexOf(t) >= 0;
+      all[t].classList.toggle('hidden', isHidden);
+      var shortcut = nav.querySelector('.office-primary-nav-item[data-tab="' + t + '"]');
+      if (shortcut) shortcut.classList.toggle('hidden', isHidden || isPinned);
+    });
   }
   function topContainers() {
     return [document.querySelector('.topbar-primary'), document.getElementById('officeQuickActions')].filter(Boolean);
