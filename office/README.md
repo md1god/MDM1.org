@@ -54,3 +54,10 @@ node --test tests/decision-policy.test.js tests/conversation-intelligence.test.j
 - **أقسامي**: أنشئ أقسامًا خاصة بك (قائمة بنود + «نفّذ بالفريق») واحذفها وقتما تشاء.
 - أقسام جاهزة: الطلبات والمشاريع، الدعم والطلبات الواردة، مركز الإشعارات، سجل التغييرات.
 - كل ذلك محفوظ في المتصفح فقط (`office.ui.v1` و`office.mod.*`) ويمكن تصديره/استيراده من تبويب «نسخ واستيراد». الملفات: `core-settings.js`، `core-modules.js`، `core-extras.css`.
+
+## الموصلات والأدوات والمهام (connectors.json)
+- `office/connectors.json`: كتالوج الموصلات (Google Sheets/Calendar/Gmail وGitHub وTelegram) وصلاحيات كل موظف وأدواته ومهاراته ومهامه. كل الموصلات حالتها `needs_setup`: معرّفة لكن **غير موصولة** فعلياً.
+- الدمج: `data.json` يحتوي الآن الأدوات الجديدة في `allowedTools`، والمهارات في `skillsMd`، وروابط الموصلات في `externalAccess` (مثل `google-sheets:read`)، والمهام كقوالب في تبويب القوالب (الروتين اليومي/الأسبوعي/الشهري/عند الطلب).
+- الأدوات الجديدة مصنّفة في `TOOL_CAPABILITY` (ملف `standalone-core.part.js`) كقراءة/مسودات فقط؛ الإرسال والنشر والكتابة تبقى محجوبة أو بموافقتك. لا أسرار في الملف: التوكنات في الخزنة أو أسرار Edge Functions.
+- لتفعيل موصل فعلياً يلزم كود في `office-relay` وشاشة ربط؛ لم يُنفَّذ بعد.
+

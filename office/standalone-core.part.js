@@ -1994,7 +1994,17 @@
     evaluate_outputs: 'quality', quality_review: 'quality', correction: 'quality',
     calendar: 'external_action', schedule_external_meeting: 'external_action',
     send_external_email: 'external_action', enable_new_webhook: 'external_action',
-    audit: 'audit'
+    audit: 'audit',
+    /* connectors catalog (office/connectors.json): read/draft tools only, no
+       sensitive capability. Sending, publishing and writing stay unmapped or
+       gated above; propose_patch_via_pr is deploy-gated (branch + PR only). */
+    read_spreadsheet: 'research', read_crm_sheet: 'research', read_content_calendar_sheet: 'research',
+    export_report_csv: 'research', read_calendar: 'research', summarize_inbox: 'research',
+    draft_email: 'research', draft_reply: 'research', read_repo: 'research',
+    review_pull_request: 'research', scan_repo_for_secrets: 'audit',
+    review_connector_request: 'audit', contract_review_checklist: 'research',
+    skills_gap_report: 'kpi', score_agent_output: 'quality',
+    propose_patch_via_pr: 'deploy'
   };
   var ACTION_CAPABILITY = {
     payment: 'payment', approve_payment: 'payment',
