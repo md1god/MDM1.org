@@ -1,4 +1,5 @@
 import { handleConnectorAction, handleMetaOAuthCallback } from "./connectors.ts";
+import { handleMcpAction } from "./mcp-gateway.ts";
 // ============================================================================
 // Supabase Edge Function: office-relay (pwa21 hard-security batch)
 // ----------------------------------------------------------------------------
@@ -25,6 +26,12 @@ import { handleConnectorAction, handleMetaOAuthCallback } from "./connectors.ts"
 //   TELEGRAM_BOT_TOKEN, OFFICE_TELEGRAM_CHAT_ID (optional),
 //   WHATSAPP_ACCESS_TOKEN, WHATSAPP_PHONE_NUMBER_ID, WHATSAPP_API_VERSION,
 //   OFFICE_WHATSAPP_TO (optional default recipient)
+//   OFFICE_MCP_ALLOWLIST (JSON array of allowed MCP servers {name,url,tokenEnv}),
+//   OFFICE_MCP_TOKEN_* (per-server MCP token secrets, server-side only),
+//   OFFICE_CONNECTOR_OWNER_USER_ID (only this user may use MCP gateway / publishing)
+// MCP gateway (mcp_tools_list / mcp_tool_call / mcp_write_tool_call): https-only
+// allow-list, read-only by default, any write/send requires per-call approval,
+// outputs treated as untrusted data, nothing activated by default.
 // ============================================================================
 
 const USER_KEYS_MESSAGE = 'User-provided keys only; connect your own key in the browser.';
@@ -1040,6 +1047,13 @@ Deno.serve(async (req) => {
       case 'connector_telegram_link':
       case 'connector_send':
         return await handleConnectorAction(action, body, user, send);
+      /* MCP gateway: allow-listed https servers only; read-only by default;
+         any write/send tool call requires explicit per-call approval; tokens in
+         Edge Function secrets only; outputs are untrusted data. */
+      case 'mcp_tools_list':
+      case 'mcp_tool_call':
+      case 'mcp_write_tool_call':
+        return await handleMcpAction(action, body, user, send);
       default: return send({ ok: false, error: 'unknown action' }, 400);
     }
   } catch {

@@ -2111,7 +2111,9 @@
     draft_product_requirements: 'research', draft_user_story: 'research',
     acceptance_criteria: 'quality', product_roadmap: 'kpi',
     data_quality_check: 'quality', kpi_dashboard: 'kpi', cohort_analysis: 'research',
-    support_triage: 'quality', sla_tracker: 'kpi', knowledge_base_search: 'research'
+    support_triage: 'quality', sla_tracker: 'kpi', knowledge_base_search: 'research',
+    /* write/send MCP tool calls are always approval-required, never automatic */
+    mcp_write_tool_call: 'external_action'
   };
   var ACTION_CAPABILITY = {
     payment: 'payment', approve_payment: 'payment',
