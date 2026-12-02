@@ -255,7 +255,19 @@
       '<a class="office-status quota" href="https://metricool.com/" target="_blank" rel="noopener" style="text-decoration:none;"><strong>📈 Metricool</strong><br>لا يوجد موصل حساب جاهز حالياً</a>' +
       '<a class="office-status quota" href="https://tinyfish.ai/" target="_blank" rel="noopener" style="text-decoration:none;"><strong>🐟 TinyFish</strong><br>يتطلب تكامل API مستقل</a>' +
       '<a class="office-status quota" href="https://www.remote-desktop-commander.com/" target="_blank" rel="noopener" style="text-decoration:none;"><strong>🖥️ Remote Desktop Commander</strong><br>خدمة منفصلة؛ لا تستورد جلسات الهاتف تلقائياً</a>' +
-      '</div>' +      '<h2>🔌 الاتصال بالنماذج وبوت تيليجرام</h2>' +
+      '</div>' +
+      '<h3>🤖 مزودو النماذج ومفاتيح API</h3>' +
+      '<div class="office-connector-hub" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:10px 0 18px;">' +
+      '<a class="office-status quota" href="https://opencode.ai/zen" target="_blank" rel="noopener" style="text-decoration:none;"><strong>OpenCode Zen</strong><br>مدعوم في مسار النماذج الحالي · الأولوية الأولى</a>' +
+      '<a class="office-status quota" href="https://console.groq.com/keys" target="_blank" rel="noopener" style="text-decoration:none;"><strong>Groq</strong><br>مدعوم في مسار النماذج الحالي · الأولوية الثانية</a>' +
+      '<a class="office-status quota" href="https://openrouter.ai/keys" target="_blank" rel="noopener" style="text-decoration:none;"><strong>OpenRouter</strong><br>مدعوم في مسار النماذج الحالي · الأولوية الثالثة</a>' +
+      '<a class="office-status quota" href="https://platform.openai.com/api-keys" target="_blank" rel="noopener" style="text-decoration:none;"><strong>OpenAI</strong><br>صفحة إنشاء المفتاح فقط؛ غير موصول بمحرك Office حالياً</a>' +
+      '<a class="office-status quota" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener" style="text-decoration:none;"><strong>Anthropic Claude</strong><br>صفحة إنشاء المفتاح فقط؛ غير موصول بمحرك Office حالياً</a>' +
+      '<a class="office-status quota" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" style="text-decoration:none;"><strong>Google Gemini</strong><br>صفحة إنشاء المفتاح فقط؛ غير موصول بمحرك Office حالياً</a>' +
+      '<a class="office-status quota" href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener" style="text-decoration:none;"><strong>Hugging Face</strong><br>صفحة إنشاء Token فقط؛ غير موصول بمحرك Office حالياً</a>' +
+      '<div class="office-status quota"><strong>النموذج المحلي WebGPU</strong><br>مدعوم داخل المتصفح إذا كان الجهاز والمتصفح يدعمان WebGPU والذاكرة كافية.</div>' +
+      '</div>' +
+      '<h2>🔌 الاتصال بالنماذج وبوت تيليجرام</h2>' +
       (CFG.brandImage ? '<div class="office-brand-card"><img src="' + esc(CFG.brandImage) + '" alt="MD1&#117;sd Company" /><div><strong>Core CEO — MD1&#117;sd Company</strong><span>صفحة خاصة لا تظهر في قائمة الموقع. كل البيانات والمفاتيح تبقى في متصفحك.</span></div></div>' : '') +
       '<p>مفاتيحك أنت فقط هي التي تُستخدم، وتُحفظ في خزنة مشفّرة تبقى بعد إعادة التحميل ولا تُحذف إلا عند «الفصل». النموذج المحلي يعمل داخل متصفحك عبر WebGPU مثل مساعد MDM1 في /assistant/. قد تكون قائمة النماذج عامة؛ اختبار الاتصال يتحقق من المفتاح ولا يرسل طلب توليد.</p>' +
       '<hr /><h3>👤 ربط الحساب السريع</h3>' +
