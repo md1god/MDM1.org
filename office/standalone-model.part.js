@@ -360,6 +360,27 @@
         providerCache.openrouter = out; providerCache.openrouterAt = Date.now();
         return out;
       });
+    }
+
+  function verifyOpenRouterKey(keyOverride) {
+    var apiKey = typeof keyOverride === 'string' ? keyOverride : secret('openrouterKey');
+    if (!apiKey) return Promise.resolve({ status: 'missing', httpStatus: null });
+    var base = String(settings.openrouterBase || '').replace(/\/+$/, '');
+    if (!/^https:\/\//i.test(base)) return Promise.resolve({ status: 'insecure_endpoint', httpStatus: null });
+    if (!nativeFetch) return Promise.resolve({ status: 'unavailable', httpStatus: null });
+    return Promise.resolve().then(function () {
+      return nativeFetch(base + '/key', {
+        method: 'GET',
+        headers: { authorization: 'Bearer ' + apiKey, accept: 'application/json' },
+        cache: 'no-store'
+      });
+    }).then(function (response) {
+      if (response.status === 401 || response.status === 403) return { status: 'rejected', httpStatus: response.status };
+      if (response.ok) return { status: 'accepted', httpStatus: response.status };
+      return { status: 'unavailable', httpStatus: response.status };
+    }).catch(function () {
+      return { status: 'unavailable', httpStatus: null };
+    });
   }
 
   function relayApi(action, payload) {
