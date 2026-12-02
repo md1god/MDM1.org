@@ -80,7 +80,8 @@ function titleOf(html, slug) {
 function descOf(html) {
   const m = html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']*)["']/i);
   let d = m ? m[1].replace(/&amp;/g, '&').replace(/&#?\w+;/g, ' ').replace(/\s+/g, ' ').trim() : '';
-  return d.length > 90 ? d.slice(0, 87) + '…' : d;
+  /* Shorter than the 1200px card can hold so the description line never clips. */
+  return d.length > 64 ? d.slice(0, 61) + '…' : d;
 }
 
 function wrap(text, max) { /* 2-line wrap for card titles */
@@ -109,12 +110,18 @@ function cardSvg(slug, title, desc, cat, accent, glyph) {
   const h = hash(slug) % 40 - 20;
   const a = shade(accent, h), b = shade(accent, h - 70);
   const lines = wrap(title, 24);
-  const rtl = /[\u0600-\u06FF]/.test(title);
-  const anchor = rtl ? 'end' : 'start';
-  const x = rtl ? 1104 : 96;
-  const tl = lines.map((l, i) => `<text x="${x}" y="${300 + i * 78}" font-size="68" font-weight="800" fill="#fff" text-anchor="start" direction="${rtl ? 'rtl' : 'ltr'}" font-family="${FONT}">${esc(l)}</text>`).join('\n');
+  /* Per-element RTL: app titles are often Latin while the Arabic description is
+     RTL (and vice-versa). `direction` + `text-anchor` + edge `x` must match each
+     string's own script or Arabic/English clips at the card edge. */
+  const ARABIC = /[\u0600-\u06FF]/;
+  const titleRtl = ARABIC.test(title), descRtl = ARABIC.test(desc);
+  const margin = 96, W = 1200;
+  const tAnchor = titleRtl ? 'end' : 'start', tX = titleRtl ? W - margin : margin, tDir = titleRtl ? 'rtl' : 'ltr';
+  const dAnchor = descRtl ? 'end' : 'start', dX = descRtl ? W - margin : margin, dDir = descRtl ? 'rtl' : 'ltr';
+  const tl = lines.map((l, i) => `<text x="${titleRtl ? W / 2 : margin}" y="${300 + i * 78}" font-size="68" font-weight="800" fill="#fff" text-anchor="${titleRtl ? 'middle' : 'start'}" direction="${tDir}" textLength="${W - 2 * margin}" lengthAdjust="spacingAndGlyphs" font-family="${FONT}">${esc(l)}</text>`).join('\n');
   const dy = 300 + lines.length * 78 + 12;
-  const dl = desc ? `<text x="${x}" y="${dy}" font-size="30" fill="#e9dfc8" fill-opacity=".85" text-anchor="start" direction="${rtl ? 'rtl' : 'ltr'}" font-family="${FONT}">${esc(desc)}</text>` : '';
+  const dl = desc ? `<text x="${descRtl ? W / 2 : margin}" y="${dy}" font-size="26" fill="#e9dfc8" fill-opacity=".85" text-anchor="${descRtl ? 'middle' : 'start'}" direction="${dDir}" textLength="${W - 2 * margin}" lengthAdjust="spacingAndGlyphs" font-family="${FONT}">${esc(desc)}</text>` : '';
+  const rtl = titleRtl || descRtl;
   const logoX = rtl ? 96 : 1200 - 96 - 220;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="${esc(title)}">
 <defs>
@@ -127,7 +134,7 @@ function cardSvg(slug, title, desc, cat, accent, glyph) {
 <g transform="translate(${logoX} 96)"><rect width="220" height="220" rx="52" fill="url(#g)"/><rect x="3" y="3" width="214" height="214" rx="49" fill="none" stroke="#e8c15a" stroke-opacity=".6" stroke-width="3"/><g transform="translate(30 30) scale(1.6)">${glyph}</g></g>
 ${tl}
 ${dl}
-<text x="${x}" y="560" font-size="26" font-weight="700" fill="#e8c15a" text-anchor="${anchor}" font-family="${FONT}" letter-spacing="2">MDM1.ORG  ·  ${esc(cat.toUpperCase())}</text>
+<text x="${margin}" y="560" font-size="26" font-weight="700" fill="#e8c15a" text-anchor="start" direction="ltr" font-family="${FONT}" letter-spacing="2">MDM1.ORG  ·  ${esc(cat.toUpperCase())}</text>
 </svg>
 `;
 }
