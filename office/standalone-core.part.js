@@ -127,6 +127,72 @@
     return dataReady;
   }
 
+  /* ── connectors catalog (office/connectors.json) ───────────────────────
+     Loaded with the same pattern as the company data. The catalog is public
+     metadata (ids, scopes, risk, tasks) and never contains a secret; tokens
+     live in the browser vault or Supabase Edge Function secrets only. */
+  var CONNECTORS = null;
+  var connectorsReady = null;
+  function loadConnectorsCatalog() {
+    if (connectorsReady) return connectorsReady;
+    connectorsReady = (nativeFetch ? nativeFetch('connectors.json', { cache: 'no-store' }) : Promise.reject(new Error('no fetch')))
+      .then(function (r) { if (!r.ok) throw new Error('connectors.json HTTP ' + r.status); return r.json(); })
+      .then(function (j) {
+        CONNECTORS = {
+          version: j.version || 2,
+          note: j.note || '',
+          principles: Array.isArray(j.principles) ? j.principles : [],
+          connectors: Array.isArray(j.connectors) ? j.connectors : [],
+          agentGrants: (j && j.agentGrants) || {},
+          approvalRules: j.approvalRules || {},
+          toolsCatalog: j.toolsCatalog || {}
+        };
+        return CONNECTORS;
+      })
+      .catch(function (e) {
+        console.warn('Connectors catalog could not be loaded:', e.message);
+        CONNECTORS = { version: 0, note: '', principles: [], connectors: [], agentGrants: {}, approvalRules: {}, toolsCatalog: {} };
+        return CONNECTORS;
+      });
+    return connectorsReady;
+  }
+  function getConnectorsCatalog() { return CONNECTORS; }
+  function getAgentConnectorGrant(agentId) {
+    var cat = CONNECTORS;
+    var grants = (cat && cat.agentGrants) || {};
+    var g = grants[agentId];
+    if (!g) return null;
+    var connectors = {};
+    Object.keys(g.connectors || {}).forEach(function (cid) { connectors[cid] = g.connectors[cid]; });
+    return {
+      agentId: agentId,
+      connectors: connectors,
+      addTools: Array.isArray(g.addTools) ? g.addTools : [],
+      addSkills: Array.isArray(g.addSkills) ? g.addSkills : [],
+      addTasks: Array.isArray(g.addTasks) ? g.addTasks : []
+    };
+  }
+  function listConnectorTaskDefs(agentId) {
+    var cat = getConnectorsCatalog();
+    var grants = (cat && cat.agentGrants) || {};
+    var out = [];
+    Object.keys(grants).forEach(function (aid) {
+      if (agentId && aid !== agentId) return;
+      var g = grants[aid];
+      ((g && g.addTasks) || []).forEach(function (t) {
+        if (!t || !t.title) return;
+        out.push({
+          agentId: aid,
+          title: String(t.title || ''),
+          desc: String(t.desc || ''),
+          schedule: String(t.schedule || 'on_demand'),
+          requiresApproval: t.requiresApproval === true
+        });
+      });
+    });
+    return out;
+  }
+
   function fallbackAgents() {
     return [
       { id: 'executive-assistant', name: 'السكرتيرة التنفيذية', englishName: 'Executive Assistant', avatar: '📋', department: 'الإدارة التنفيذية', zone: 'executive', roleMd: 'تدير أجندة المدير وتنسق بين الأقسام.', skillsMd: '- التنسيق\n- إعداد النشرات', allowedTools: ['calendar'], requiresApprovalFor: ['external_action'] },

@@ -7,7 +7,7 @@
    published synchronously so app.js never boots before the runtime exists. */
 (function () {
   'use strict';
-  var VERSION = '20261202pwa122';
+  var VERSION = '20261202pwa123';
   var PARTS = [
     './decision-policy.js',
     './conversation-intelligence.js',
@@ -53,27 +53,31 @@
     } catch (error) { console.warn('browser agents ui not loaded', error); }
   }
 
-  function loadPart(index, source) {
-    if (index >= PARTS.length) {
-      try {
-        (0, eval)(source);
-        resolveReady(window.MDM1Office);
-        loadEngineUi();
-        loadBrowserAgentsUi();
-      } catch (error) { fail(error); }
-      return;
-    }
+  /* The office runtime is maintained as source parts that are concatenated in
+     order and evaluated as ONE program (single IIFE + shared closures), exactly
+     as the header note describes. Evaluating each part in isolation broke the
+     runtime because the state/helpers live in one function scope. */
+  function loadEngine() {
     if (!loaderFetch) { fail(new Error('fetch is unavailable in this browser.')); return; }
-    loaderFetch(PARTS[index] + '?v=' + VERSION, { cache: 'no-store' })
-      .then(function (response) {
-        if (!response.ok) throw new Error(PARTS[index] + ' HTTP ' + response.status);
-        return response.text();
-      })
-      .then(function (text) {
-        loadPart(index + 1, source + '\n' + text + '\n//# sourceURL=' + PARTS[index] + '\n');
-      })
-      .catch(fail);
+    var sources = new Array(PARTS.length);
+    var chain = Promise.resolve();
+    PARTS.forEach(function (p, i) {
+      chain = chain.then(function () {
+        return loaderFetch(p + '?v=' + VERSION, { cache: 'no-store' })
+          .then(function (response) {
+            if (!response.ok) throw new Error(p + ' HTTP ' + response.status);
+            return response.text();
+          })
+          .then(function (text) { sources[i] = text; });
+      });
+    });
+    return chain.then(function () { return sources.join('\n'); }).then(function (source) {
+      (0, eval)(source + '\n//# sourceURL=' + 'office-standalone.js?v=' + VERSION);
+      resolveReady(window.MDM1Office);
+      loadEngineUi();
+      loadBrowserAgentsUi();
+    });
   }
 
-  loadPart(0, '');
+  loadEngine();
 })();

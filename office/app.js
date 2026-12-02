@@ -1084,7 +1084,14 @@ function renderSimulations(){
 }
 
 function renderPlaybooks(){
-  document.getElementById('playbooksGrid').innerHTML=(D.playbooks||[]).map(pb=>`
+  document.getElementById('playbooksGrid').innerHTML=`
+    <div class="webhook-card">
+      <div style="font-size:22px;margin-bottom:4px;">⚡</div>
+      <strong>تشغيل كل مهام الموصلات الآن</strong>
+      <p style="font-size:12px;color:var(--muted);margin:6px 0;">الروتين اليومي والأسبوعي والشهرية والمهام الجاهزة ضمن كتالوج الموصلات (قراءة ومسودات فقط). المهام التي تتطلب موافقة تُرحَّل تلقائياً إلى قائمة موافقات المدير.</p>
+      <button class="btn btn-primary" id="runConnectorTasksBtn" onclick="runAllConnectorTasks()">▶️ تشغيل مهام الموصلات</button>
+    </div>
+  `+ (D.playbooks||[]).map(pb=>`
     <div class="webhook-card">
       <div style="font-size:22px;margin-bottom:4px;">${esc(pb.icon||'📖')}</div>
       <strong>${esc(pb.title)}</strong>
@@ -1094,6 +1101,15 @@ function renderPlaybooks(){
     </div>
   `).join('');
   renderSop();
+}
+
+async function runAllConnectorTasks(){
+  try{
+    const r=await api('/api/workflows/run-connector-tasks',{method:'POST',body:JSON.stringify({})});
+    const run=r.run||{};
+    window.MDM1Office?.showToast?.(`⚡ تم تشغيل مهام الموصلات: ${run.enqueued||0} مهمة جاهزة للتنفيذ، ${run.approvalRequired||0} بانتظار موافقتك`, run.failed?'err':'ok');
+    await bootstrap();switchTab('tasks');
+  }catch(e){alert('❌ '+e.message)}
 }
 
 function sopNodeHtml(nodes,nodeId,seen){

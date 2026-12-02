@@ -61,6 +61,30 @@
     saveState();
     return task;
   }
+
+  /* Single assignment path for every task in the office: manual UI tasks and
+     connector-derived routine tasks. Approval-required tasks stay parked in the
+     approvals queue (executionMode=approval_pending) and are only released when
+     the CEO decides; no external action can bypass this. */
+  function assignTask(agentId, title, description, requiresApproval, source) {
+    var ag = getAgent(agentId);
+    if (!ag || !title) return null;
+    var task = { id: 'tsk-' + uuid().slice(0, 8), agentId: ag.id, title: String(title).trim(), description: String(description || '').trim(), status: 'queued', createdAt: nowIso(), source: source || 'manual' };
+    if (requiresApproval) task.executionMode = 'approval_pending';
+    state.tasks.unshift(task);
+    state.liveBubbles[ag.id] = requiresApproval ? 'في انتظار موافقة المدير على: ' + task.title.slice(0, 30) : 'أعمل على: ' + task.title.slice(0, 30);
+    if (requiresApproval) addApproval({
+      agentId: ag.id, agentName: ag.name, title: 'اعتماد مهمة: ' + task.title,
+      details: task.description || 'مهمة مسندة.', risk: 'medium',
+      actionType: 'task_execution', payload: { taskId: task.id }
+    });
+    recomputeStatus(ag.id);
+    hrWorkloadCheck();
+    logAudit('task_assigned', 'ceo', 'Assigned "' + task.title + '" to ' + ag.id + (requiresApproval ? ' (approval required)' : '') + (source ? ' — ' + source : ''));
+    saveState();
+    if (requiresApproval) return Promise.resolve({ task: task, approvalRequired: true });
+    return Promise.resolve(enqueueCloudAITask(task)).then(function () { return { task: task }; });
+  }
   /* Deterministic, read-only accounting tool. */
   function executeFinancialReportTask(task, ag) {
     var allowed = ag && Array.isArray(ag.allowedTools) ? ag.allowedTools : [];
@@ -1528,27 +1552,12 @@
     }
 
     if (method === 'POST' && path === '/api/tasks') {
-      var ag = getAgent(b.agentId);
-      if (!ag || !b.title) return Promise.resolve(jsonResponse({ error: 'agentId and title required' }, 400));
-      var task = { id: 'tsk-' + uuid().slice(0, 8), agentId: ag.id, title: String(b.title).trim(), description: String(b.description || '').trim(), status: 'queued', createdAt: nowIso() };
-      if (b.requiresApproval) task.executionMode = 'approval_pending';
-      state.tasks.unshift(task);
-      state.liveBubbles[ag.id] = b.requiresApproval ? 'في انتظار موافقة المدير' : 'أعمل على: ' + task.title.slice(0, 30);
-      if (b.requiresApproval) addApproval({
-        agentId: ag.id, agentName: ag.name, title: 'اعتماد مهمة: ' + task.title,
-        details: task.description || 'مهمة مسندة.', risk: 'medium',
-        actionType: 'task_execution', payload: { taskId: task.id }
-      });
-      recomputeStatus(ag.id);
-      hrWorkloadCheck();
-      logAudit('task_assigned', 'ceo', 'Assigned "' + task.title + '" to ' + ag.id + (b.requiresApproval ? ' (approval required)' : ''));
-      saveState();
-      /* Do not let an approval-required task enter any worker queue before
-         the CEO accepts it. Other tasks use the owner-scoped cloud queue when
-         sync is configured; otherwise they visibly fall back to local execution. */
-      if (b.requiresApproval) return Promise.resolve(jsonResponse({ task: task, approvalRequired: true }, 201));
-      return Promise.resolve(enqueueCloudAITask(task)).then(function () {
-        return jsonResponse({ task: task }, 201);
+      /* Single assignment path (manual UI tasks and connector routine tasks
+         share it) so approval gating can never drift between callers. */
+      return assignTask(b.agentId, b.title, b.description, b.requiresApproval === true, 'manual-ui').then(function (assigned) {
+        if (!assigned) return Promise.resolve(jsonResponse({ error: 'agentId and title required' }, 400));
+        if (assigned.approvalRequired) return Promise.resolve(jsonResponse({ task: assigned.task, approvalRequired: true }, 201));
+        return Promise.resolve(jsonResponse({ task: assigned.task }, 201));
       });
     }
 
@@ -1557,6 +1566,71 @@
       var wantedStatus = ['done', 'failed', 'needs_review'].indexOf(b.status) >= 0 ? b.status : 'done';
       var finished = completeTask(m[1], wantedStatus, b.result || (wantedStatus === 'done' ? 'تم الإنجاز بواسطة المدير.' : ''), b.meta || null);
       return Promise.resolve(finished ? jsonResponse({ task: finished }) : jsonResponse({ error: 'Task not found' }, 404));
+    }
+
+    /* Read-only surface of the public connectors catalog (office/connectors.json):
+       connector metadata, per-agent grants, tools catalog and ready task templates.
+       No secret ever leaves this endpoint. */
+    if (method === 'GET' && path === '/api/connectors') {
+      return loadConnectorsCatalog().then(function (cat) {
+        return jsonResponse({
+          ok: true,
+          version: (cat && cat.version) || 0,
+          note: (cat && cat.note) || '',
+          principles: (cat && cat.principles) || [],
+          connectors: (cat && cat.connectors) || [],
+          agentGrants: (cat && cat.agentGrants) || {},
+          approvalRules: (cat && cat.approvalRules) || {},
+          toolsCatalog: (cat && cat.toolsCatalog) || {},
+          agentIds: Object.keys(((cat && cat.agentGrants) || {}))
+        });
+      }).catch(function (e) { return Promise.resolve(jsonResponse({ error: 'تعذّر تحميل كتالوج الموصلات: ' + (e && e.message || e) }, 500)); });
+    }
+
+    /* Run every connector-derived ready task (office routine tasks: daily /
+       weekly / monthly / on-demand briefs) through the shared assignment path.
+       Approval-required tasks are parked in the approvals queue (executionMode =
+       approval_pending) exactly like a manual task with the CEO-approval checkbox;
+       the task runner never picks them up before the CEO decides. */
+    if (method === 'POST' && path === '/api/workflows/run-connector-tasks') {
+      return loadConnectorsCatalog().then(function (cat) {
+        var grants = ((cat && cat.agentGrants) || {});
+        var defs = [];
+        Object.keys(grants).forEach(function (aid) {
+          var g = grants[aid];
+          ((g && g.addTasks) || []).forEach(function (t) {
+            if (!t || !t.title) return;
+            defs.push({
+              agentId: aid,
+              title: String(t.title || ''),
+              desc: String(t.desc || ''),
+              schedule: String(t.schedule || 'on_demand'),
+              requiresApproval: t.requiresApproval === true
+            });
+          });
+        });
+        var runs = defs.map(function (d) {
+          return assignTask(d.agentId, d.title, d.desc, d.requiresApproval, 'connectors-task').then(function (res) {
+            return {
+              agentId: d.agentId,
+              title: d.title,
+              schedule: d.schedule,
+              requiresApproval: d.requiresApproval,
+              ok: !!res,
+              approvalRequired: !!(res && res.approvalRequired)
+            };
+          });
+        });
+        return Promise.all(runs).then(function (list) {
+          var approvalRequired = list.filter(function (x) { return x.approvalRequired; }).length;
+          var enqueued = list.filter(function (x) { return !x.approvalRequired; }).length;
+          var failed = list.filter(function (x) { return !x.ok; }).length;
+          return jsonResponse({
+            ok: true,
+            run: { total: list.length, enqueued: enqueued, approvalRequired: approvalRequired, failed: failed, tasks: list }
+          });
+        });
+      }).catch(function (e) { return Promise.resolve(jsonResponse({ error: 'فشل تشغيل مهام الموصلات: ' + (e && e.message || e) }, 500)); });
     }
 
     if (method === 'POST' && path === '/api/scheduler/run-due') {
@@ -1987,7 +2061,15 @@
         var ag2 = getAgent(step.agentId);
         if (!ag2) return;
         var playbookTask = { id: 'tsk-' + uuid().slice(0, 8), agentId: ag2.id, title: prefix + step.taskTitle, description: step.taskDesc || '', status: 'queued', createdAt: nowIso(), playbookId: pb.id };
+        if (step.approval === true) playbookTask.executionMode = 'approval_pending';
         state.tasks.unshift(playbookTask);
+        if (step.approval === true) {
+          addApproval({
+            agentId: ag2.id, agentName: ag2.name, title: 'اعتماد مهمة: ' + playbookTask.title,
+            details: 'مهمة مسندة ضمن قالب «' + pb.title + '». ' + (playbookTask.description || ''), risk: 'medium',
+            actionType: 'task_execution', payload: { taskId: playbookTask.id, playbookId: pb.id }
+          });
+        }
         enqueueCloudAITask(playbookTask);
         state.liveBubbles[ag2.id] = 'SOP: ' + String(step.taskTitle).slice(0, 28);
         recomputeStatus(ag2.id);
