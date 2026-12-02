@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-30T20:29:31+00:00",
+ "updated": "2026-12-02T04:56:53+00:00",
  "items": [
   {
    "id": "20261129",
@@ -133,6 +133,58 @@
      "title": "إعادة الفحص والتحقق بعد الإصلاح",
      "why": "يضمن عدم تكرار المشكلات ويؤكد أثر التعديلات على 372 صفحة قبل الإغلاق",
      "how": "أعد تشغيل أداة الفحص وتحقق من صفر حالات في كل نوع ثم راقب النتائج أسبوعياً"
+    }
+   ]
+  },
+  {
+   "id": "20261202",
+   "at": "2026-12-02T04:56:53+00:00",
+   "pages_checked": 375,
+   "pages_with_issues": 32,
+   "findings": [
+    {
+     "kind": "title-too-long",
+     "count": 16,
+     "examples": [
+      "https://mdm1.org/apps/browser-clip-studio.html",
+      "https://mdm1.org/apps/offline-invoice-crm.html",
+      "https://mdm1.org/apps/smart-shopping-list.html"
+     ]
+    },
+    {
+     "kind": "h1-count",
+     "count": 14,
+     "examples": [
+      "https://mdm1.org/apps/offline-invoice-crm.html",
+      "https://mdm1.org/apps/private-newsletter-vault.html",
+      "https://mdm1.org/apps/canvas-sign-local.html"
+     ]
+    },
+    {
+     "kind": "img-without-alt",
+     "count": 5,
+     "examples": [
+      "https://mdm1.org/apps/aqar-site-builder.html",
+      "https://mdm1.org/apps/miqass-local-clipper.html",
+      "https://mdm1.org/apps/landing-page-taste-check.html"
+     ]
+    }
+   ],
+   "plan": [
+    {
+     "title": "تصحيح عناوين الصفحات الطويلة (16 صفحة)",
+     "why": "العناوين الطويلة تُقتطع في نتائج البحث وتُضعف وضوح النقر وجاذبية الظهور لمحركات البحث والزوار.",
+     "how": "راجع كل عنوان واختصره إلى وصف فريد ومباشر ضمن الطول المعتاد مع الحفاظ على الكلمة المفتاحية."
+    },
+    {
+     "title": "ضبط عدد عناوين H1 في الصفحات المتأثرة (14 صفحة)",
+     "why": "تعدد أو غياب H1 يربك فهم بنية الصفحة لمحركات البحث ويضعف تجربة القراءة والتنقل للزوار.",
+     "how": "اجعل H1 واحداً واضحاً لكل صفحة وحوّل العناوين الأخرى إلى H2/H3 حسب التسلسل المنطقي."
+    },
+    {
+     "title": "إضافة نص بديل للصور الناقصة (5 صفحات)",
+     "why": "النص البديل يضمن وصولاً أفضل لذوي الإعاقة ويسمح لمحركات البحث بفهم محتوى الصور.",
+     "how": "أضف alt وصفياً ودقيقاً لكل صورة ناقصة، واجعل النص فارغاً فقط للصور الزخرفية."
     }
    ]
   }
