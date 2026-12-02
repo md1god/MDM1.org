@@ -1,4 +1,5 @@
 import unittest
+from unittest import mock
 
 from scripts import office_ai_worker as worker
 
@@ -175,6 +176,25 @@ class OfficeAiWorkerTests(unittest.TestCase):
             {"type": "text", "text": "أول"}, {"type": "text", "text": "ثان"}
         ]}}]}), "أول\nثان")
         self.assertEqual(worker._extract_text({}), "")
+
+    def test_claim_retries_transient_timeouts_but_not_auth_errors(self):
+        calls = {"n": 0}
+
+        def flaky(action, payload):
+            calls["n"] += 1
+            if calls["n"] < 3:
+                raise RuntimeError("TimeoutError: The read operation timed out")
+            return {"ok": True, "tasks": []}
+
+        with mock.patch.object(worker, "_relay", side_effect=flaky), mock.patch.object(worker.time, "sleep"):
+            self.assertEqual(worker._claim_with_retry("owner"), {"ok": True, "tasks": []})
+        self.assertEqual(calls["n"], 3)
+
+        with mock.patch.object(worker, "_relay", side_effect=RuntimeError("invalid worker secret")) as r, \
+                mock.patch.object(worker.time, "sleep"):
+            with self.assertRaises(RuntimeError):
+                worker._claim_with_retry("owner")
+        self.assertEqual(r.call_count, 1)
 
 
     def test_task_urls_are_explicit_capped_and_secret_query_parameters_are_skipped(self):
