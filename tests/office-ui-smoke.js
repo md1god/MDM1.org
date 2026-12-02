@@ -74,8 +74,7 @@ async function openOfficeTab(page, mobile) {
       const isOpen = await advanced.evaluate((el) => el.open);
       if (!isOpen) await advanced.locator('summary').click();
     }
-    await page.waitForSelector('.nav-item[data-tab="office"]', { timeout: 10000 });
-    await page.evaluate(() => window.switchTab('office'));
+    await openOfficeTab(page, false);
   }
 }
 
