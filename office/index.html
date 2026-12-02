@@ -555,6 +555,16 @@
       nav.dataset.simpleNav = '1';
       var style = document.createElement('style');
       style.textContent = '.office-primary-nav{display:grid;gap:7px;padding:8px 0 12px;border-bottom:1px solid var(--border);margin-bottom:8px}.office-primary-nav-item{width:100%;min-height:43px;border:1px solid rgba(201,168,76,.32);background:linear-gradient(110deg,rgba(201,168,76,.13),rgba(255,255,255,.025));border-radius:10px;font-size:13px;font-weight:800}.office-primary-nav-item:hover,.office-primary-nav-item.active{border-color:var(--gold-bright);background:rgba(201,168,76,.2)}.office-advanced-nav{margin:4px 0 12px;border:1px solid var(--border);border-radius:10px;background:rgba(255,255,255,.025)}.office-advanced-nav>summary{cursor:pointer;list-style:none;padding:11px 12px;font-size:12px;font-weight:800;color:var(--muted)}.office-advanced-nav>summary::-webkit-details-marker{display:none}.office-advanced-nav>summary:after{content:"＋";float:left;color:var(--gold)}.office-advanced-nav[open]>summary:after{content:"－"}.office-advanced-nav-content{padding:0 5px 8px}.office-advanced-nav-content .nav-group-title{margin-top:8px}';
+      var providerSetup = document.getElementById('officeOpenProviderSettings');
+      if (providerSetup) providerSetup.addEventListener('click', function () {
+        if (window.MDM1Office && typeof window.MDM1Office.openConnectionPanel === 'function') {
+          window.MDM1Office.openConnectionPanel({ focus: 'api' });
+        } else {
+          var quick = document.getElementById('quickApiBtn');
+          if (quick) quick.click();
+          else window.alert('إعدادات النماذج لم تكتمل في هذه الجلسة. أعد تحميل المكتب وحاول مرة أخرى.');
+        }
+      });
       document.head.appendChild(style);
     })();
   </script>
