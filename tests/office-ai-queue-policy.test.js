@@ -765,14 +765,14 @@ test('cloud monitor follows the active background worker and exposes review stat
 
 test('Office scheduler self-heal can enable only the two named cron workflows', () => {
   const workflow = fs.readFileSync('.github/workflows/office-scheduler-self-heal.yml', 'utf8');
-  assert.match(workflow, /workflow_run:[\\s\\S]*Office decision policy tests/);
+  assert.match(workflow, /workflow_run:\s*\n?\s*workflows:[\s\S]*Office decision policy tests/);
   assert.match(workflow, /actions: write/);
-  assert.match(workflow, /select\\(\\.path == .*office-ai-task-worker-scheduled\\.yml/);
-  assert.match(workflow, /select\\(\\.path == .*office-task-queue-scheduled\\.yml/);
-  assert.match(workflow, /actions\\/workflows\\/\\$\\{id\\}\\/enable/);
-  assert.match(workflow, /after !== 'active'/);
-  assert.equal((workflow.match(/ensure_active \\"/g) || []).length, 0);
-  assert.match(workflow, /ensure_active \\"\\.github\\/workflows\\/office-ai-task-worker-scheduled\\.yml\\"/);
-  assert.match(workflow, /ensure_active \\"\\.github\\/workflows\\/office-task-queue-scheduled\\.yml\\"/);
+  assert.ok(workflow.includes('select(.path =='), 'scheduler self-heal filters workflows by exact path');
+  assert.ok(workflow.includes('.github/workflows/office-ai-task-worker-scheduled.yml'));
+  assert.ok(workflow.includes('.github/workflows/office-task-queue-scheduled.yml'));
+  assert.ok(workflow.includes('actions/workflows/${id}/enable'));
+  assert.ok(workflow.includes('"$after" != "active"'));
+  assert.ok(workflow.includes('ensure_active ".github/workflows/office-ai-task-worker-scheduled.yml"'));
+  assert.ok(workflow.includes('ensure_active ".github/workflows/office-task-queue-scheduled.yml"'));
   assert.doesNotMatch(workflow, /--prune|secrets set|functions deploy/);
 });
