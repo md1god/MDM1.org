@@ -231,6 +231,10 @@
       '<div class="office-modal-card">' +
       '<h2>🔌 مركز الموصلات والحسابات</h2>' +
       '<p>اختر الخدمة لبدء الربط. الحالة توضّح ما يعمل داخل Office فعلياً؛ الروابط الخارجية تفتح صفحات الخدمة الرسمية ولا تعني أن الحساب أصبح متصلاً.</p>' +
+      '<section class="office-status quota" style="margin:12px 0;padding:12px;">' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;"><strong>🔗 حساباتك المرتبطة فعلياً</strong><button class="office-btn tiny" id="ocHubRefresh" type="button">تحديث الحسابات</button></div>' +
+      '<div id="ocHubAccounts" style="white-space:pre-wrap;margin-top:8px;">جارٍ التحقق من الحسابات المرتبطة...</div>' +
+      '</section>' +
       '<div class="office-connector-hub" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0;">' +
       '<a class="office-status quota" href="https://accounts.google.com/" target="_blank" rel="noopener" style="text-decoration:none;"><strong>🔵 Google</strong><br>مسار تسجيل الدخول موجود · اختيار الحساب متاح</a>' +
       '<a class="office-status quota" href="https://developers.facebook.com/apps/" target="_blank" rel="noopener" style="text-decoration:none;"><strong>📘 Facebook وInstagram</strong><br>مسار Meta OAuth موجود · يحتاج إعداد التطبيق والصلاحيات</a>' +
@@ -440,6 +444,10 @@
       connectorStatus('جارٍ تحميل الحسابات المرتبطة...');
       return window.MDM1Auth.relay('connector_accounts', {}).then(function (r) {
         var accounts = Array.isArray(r.accounts) ? r.accounts : [];
+        var hub = q('ocHubAccounts');
+        if (hub) hub.textContent = accounts.length
+          ? accounts.map(function (a) { return '● ' + String(a.provider || 'خدمة') + ' — ' + String(a.account_name || a.account_id || 'حساب') + ' [' + String(a.status || 'unknown') + ']'; }).join('\\n')
+          : 'لا توجد حسابات خارجية مرتبطة حتى الآن. اربط خدمة مدعومة من أزرارها أدناه.';
         var provider = q('ocPublishProvider').value;
         var matching = accounts.filter(function (a) { return a.provider === provider && a.status === 'connected'; });
         q('ocPublishAccount').innerHTML = '<option value="">اختر حساباً...</option>' + matching.map(function (a) {
@@ -467,6 +475,11 @@
       }).catch(function (e) { connectorStatus('فشل ربط Telegram: ' + e.message, 'err'); });
     };
     if (q('ocAccountsRefresh')) q('ocAccountsRefresh').onclick = refreshConnectorAccounts;
+    if (q('ocHubRefresh')) q('ocHubRefresh').onclick = function () {
+      var hub = q('ocHubAccounts');
+      if (hub) hub.textContent = 'جارٍ تحديث الحسابات المرتبطة...';
+      refreshConnectorAccounts();
+    };
     if (q('ocPublishProvider')) q('ocPublishProvider').onchange = refreshConnectorAccounts;
     refreshConnectorAccounts();
     if (q('ocPublishNow')) q('ocPublishNow').onclick = function () {
