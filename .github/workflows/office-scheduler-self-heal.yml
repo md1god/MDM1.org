@@ -1,0 +1,70 @@
+name: MDM1 Office — scheduled worker recovery
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/office-ai-task-worker-scheduled.yml'
+      - '.github/workflows/office-task-queue-scheduled.yml'
+      - '.github/workflows/office-scheduler-self-heal.yml'
+  workflow_run:
+    workflows:
+      - 'Office decision policy tests'
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mdm1-office-scheduler-recovery
+  cancel-in-progress: false
+
+jobs:
+  ensure-office-schedules:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Re-enable only the two Office scheduled workflows if disabled
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="${GITHUB_REPOSITORY}"
+
+          ensure_active() {
+            local path="$1"
+            local id state after
+
+            id="$(gh api --paginate "repos/${repo}/actions/workflows" \
+              --jq '.workflows[] | select(.path == "'"$path"'") | .id' | head -n 1)"
+            if ! [[ "$id" =~ ^[0-9]+$ ]]; then
+              echo "::error::Could not find the exact Office workflow path: $path"
+              exit 1
+            fi
+
+            state="$(gh api "repos/${repo}/actions/workflows/${id}" --jq '.state')"
+            echo "::notice::$path current state: $state"
+
+            if [ "$state" != "active" ]; then
+              gh api --method PUT "repos/${repo}/actions/workflows/${id}/enable" >/dev/null
+              echo "::notice::Requested re-enable for $path"
+            fi
+
+            after="$(gh api "repos/${repo}/actions/workflows/${id}" --jq '.state')"
+            echo "::notice::$path verified state: $after"
+            if [ "$after" != "active" ]; then
+              echo "::error::Office scheduled workflow is still not active: $path"
+              exit 1
+            fi
+          }
+
+          ensure_active ".github/workflows/office-ai-task-worker-scheduled.yml"
+          ensure_active ".github/workflows/office-task-queue-scheduled.yml"
+          echo "Both Office scheduled workflow definitions are active." >> "$GITHUB_STEP_SUMMARY"
