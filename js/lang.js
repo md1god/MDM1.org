@@ -72,6 +72,14 @@
       return v === SOURCE ? "" : v;
     } catch (e) { return ""; }
   }
+  function officeLanguageChoice() {             // prefer an explicit site-wide choice before the Office default
+    try {
+      var office = localStorage.getItem(OFFICE_CHOICE) || "";
+      if (office) return office;
+      if (seenChoice()) return localStorage.getItem(KEY) || SOURCE;
+    } catch (e) {}
+    return OFFICE_DEFAULT;
+  }
   function choose(v) {                          // persist one authoritative choice for the whole site and Office
     var choice = v || SOURCE;
     try {
@@ -181,8 +189,8 @@
   var explicit = get();
   if (OFFICE) {
     try {
-      var oc0 = localStorage.getItem(OFFICE_CHOICE) || "";
-      explicit = oc0 ? (oc0 === SOURCE ? "" : oc0) : OFFICE_DEFAULT;
+      var oc0 = officeLanguageChoice();
+      explicit = oc0 === SOURCE ? "" : oc0;
     } catch (e) {}
   }
   var officeArabicLocked = false;
@@ -227,8 +235,8 @@
   var cur = get();
   var officeChoice = '';
   if (OFFICE) {
-    try { officeChoice = localStorage.getItem(OFFICE_CHOICE) || ''; } catch (e) {}
-    cur = officeChoice ? (officeChoice === SOURCE ? '' : officeChoice) : OFFICE_DEFAULT;
+    officeChoice = officeLanguageChoice();
+    cur = officeChoice === SOURCE ? '' : officeChoice;
   }
 
   if (sel) {
