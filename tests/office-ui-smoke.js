@@ -118,7 +118,7 @@ function mockedIndex(html, data, autofillValue) {
   if (!/Core CEO/.test(fs.readFileSync(path.join(ROOT, 'office', 'manifest.webmanifest'), 'utf8'))) fail('office/manifest.webmanifest: name must be Core CEO');
 
 
-  for (const [label, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]]) {
+  for (const [label, w, h] of [['desktop', 1440, 900], ['tablet', 768, 1024], ['phone', 390, 844]]) {
     console.log(label + ' ' + w + 'x' + h);
     const page = await browser.newPage({ viewport: { width: w, height: h } });
     const errs = [];
@@ -133,6 +133,36 @@ function mockedIndex(html, data, autofillValue) {
     if (!rendered) { fail(label + ': office floor did not render' + (errs.length ? ' (' + errs[0] + ')' : '')); await page.close(); continue; }
     await page.waitForTimeout(300);
     ok('office employee list rendered');
+    await page.evaluate(() => window.switchTab('today'));
+    await page.waitForSelector('#workspaceCommandForm');
+    const workspaceA11y = await page.evaluate(() => ({
+      inputLabel: document.getElementById('workspaceCommandInput')?.getAttribute('aria-label'),
+      quickButtons: [...document.querySelectorAll('.workspace-quick')].map((b) => ({
+        type: b.type, name: (b.innerText || '').trim(), tabIndex: b.tabIndex
+      })),
+      reducedRule: matchMedia('(prefers-reduced-motion: reduce)').matches
+    }));
+    if (workspaceA11y.inputLabel !== 'طلب مساحة العمل' || workspaceA11y.quickButtons.length !== 6 ||
+        workspaceA11y.quickButtons.some((b) => b.type !== 'button' || !b.name || b.tabIndex < 0)) {
+      fail(label + ': workspace controls are not keyboard-accessible (' + JSON.stringify(workspaceA11y) + ')');
+    } else ok('workspace controls have accessible names and safe button types');
+    const actionTrace = await page.evaluate(() => {
+      const before = window.__apiCalls.length;
+      document.querySelector('[data-workspace-prompt]')?.click();
+      document.querySelector('[data-workspace-modal="taskModal"]')?.click();
+      document.querySelector('[data-workspace-modal="workflowModal"]')?.click();
+      const result = { before, after: window.__apiCalls.length, activeTab: document.querySelector('.nav-item.active')?.dataset.tab };
+      document.querySelectorAll('.modal').forEach((m) => m.classList.add('hidden'));
+      return result;
+    });
+    if (actionTrace.after !== actionTrace.before || !['chat', 'today'].includes(actionTrace.activeTab)) {
+      fail(label + ': workspace shortcuts triggered an unexpected API call or navigation (' + JSON.stringify(actionTrace) + ')');
+    } else ok('workspace shortcuts remain local and do not bypass execution or approvals');
+    await page.evaluate(() => window.switchTab('office'));
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const reduced = await page.evaluate(() => ({ transition: getComputedStyle(document.querySelector('.workspace-quick')).transitionDuration }));
+    if (reduced.transition !== '0s') fail(label + ': reduced-motion mode did not disable workspace animation (' + reduced.transition + ')');
+    else ok('reduced-motion mode disables workspace animation');
     const idleHidden = await page.evaluate(() => document.getElementById('office3dIdlePrompt')?.hidden);
     if (!idleHidden) fail(label + ': idle-work prompt appears despite open tasks in the fixture');
     else ok('idle-work prompt stays hidden while real tasks are open');
