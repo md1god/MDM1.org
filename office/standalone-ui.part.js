@@ -1044,6 +1044,7 @@
     revenueInit();
     loadCompanyData()
       .then(waitUnlock)
+      .then(function () { return loadConnectorsCatalog(); })
       .then(function () { return restoreRememberedVault(); })
       .then(function () { buildVaultGate(); return waitVaultUnlock(); })
       .then(waitGoogleIdentity)
@@ -1164,6 +1165,13 @@
       find: findTask,
       route: classifyTaskRoute,
       runLocal: function (id) { var task = findTask(id); return task ? executeTaskLocally(task) : Promise.resolve(null); }
+    },
+    connectors: {
+      catalog: getConnectorsCatalog,
+      load: loadConnectorsCatalog,
+      taskDefs: listConnectorTaskDefs,
+      grant: getAgentConnectorGrant,
+      agents: function () { return Object.keys((getConnectorsCatalog() || {}).agentGrants || {}); }
     },
     runDueSchedules: runDueSchedules,
     completeTask: completeTask,
