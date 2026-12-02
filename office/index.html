@@ -358,6 +358,10 @@
           <div class="panel-header"><div><h2>مركز الربط الموحد</h2><p>اربط حساب Google ومفاتيح النماذج والدفع والموصلات من شاشة واحدة. لا تُحفظ أسرار Stripe في المتصفح.</p></div><button class="btn btn-primary" id="openOfficeV2StartBtn">🚀 معالج البدء</button></div>
           <div id="integrationsStatus" class="webhooks-grid" style="margin-bottom:16px;"></div>
           <div id="officeV2Connections" class="webhooks-grid" style="margin-bottom:16px;"></div>
+          <section class="card-box" id="officeMcpDirectory" style="margin-bottom:16px;">
+            <div class="panel-header"><div><h3>🔗 خوادم MCP وأدواتها</h3><p>تظهر حالة الاتصال بعد نجاح تهيئة MCP وقراءة قائمة الأدوات فعلياً. بيانات الدخول لا تغادر الخادم.</p></div><button type="button" class="btn btn-secondary" id="officeMcpRefresh">تحديث الحالة</button></div>
+            <div id="officeMcpServers" aria-live="polite">جارٍ فحص خوادم MCP...</div>
+          </section>
           <section class="card-box" id="officeProviderDirectory" style="margin-bottom:16px;">
             <div class="panel-header"><div><h3>🧠 موفرو الذكاء الاصطناعي والنماذج</h3><p>اختر مزوداً مدعوماً لإضافة مفتاحه واختيار نماذجه. الروابط الأخرى تفتح صفحة إصدار المفتاح فقط؛ لا نعرضها كاتصال فعّال قبل بناء واختبار موصلها.</p></div><button type="button" class="btn btn-primary" id="officeOpenProviderSettings">إعداد النماذج</button></div>
             <div class="office-provider-directory">
