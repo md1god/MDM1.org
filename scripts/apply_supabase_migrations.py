@@ -28,6 +28,7 @@ DEFAULT_MIGRATIONS = [
     ROOT / "supabase/migrations/010_office_user_keys.sql",
     ROOT / "supabase/migrations/011_office_state_write_slim_return.sql",
     ROOT / "supabase/migrations/012_office_server_worker.sql",
+    ROOT / "supabase/migrations/013_office_state_write_slim_select.sql",
 ]
 
 VERIFY_SQL = r"""

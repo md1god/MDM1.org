@@ -5,7 +5,7 @@
 */
 (function () {
   'use strict';
-  var VERSION = '20261202pwa143';
+  var VERSION = '20261202pwa144';
   var PARTS = [
     './decision-policy.js',
     './conversation-intelligence.js',

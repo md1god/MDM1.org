@@ -1263,6 +1263,7 @@
     syncPull: syncPull,
     syncPush: syncPush,
     syncStats: function () { return JSON.parse(JSON.stringify(syncStats)); },
+    syncableState: syncableState,
     restoreSyncBackup: restoreSyncBackup,
     queueAdd: queueAdd,
     queueList: queueList,

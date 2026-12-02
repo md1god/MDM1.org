@@ -630,12 +630,21 @@
     }).then(function (buf) { return safeJson(new TextDecoder().decode(buf), null); })
       .catch(function () { return null; });
   }
+  /* Device-local, regenerable, or transient sections that are kept in full on
+     this device but are NOT transported in the cloud sync blob (smaller sync).
+     NOTHING is removed locally; `auditLog`, `localMemories`, `sandboxFiles`,
+     `exportContents`, `approvalUndo` are preserved locally and any old snapshot
+     that still contains these keys restores them. `applyRemoteBlob` keeps the
+     local copy when the remote omits them, so no user data is lost and
+     old/new versions stay compatible. */
+  var SYNC_LOCAL_ONLY = ['approvalUndo', 'exports', 'telegramOutbox'];
   function syncableState() {
     var copy = clone(state);
     delete copy.secretVault;
     Object.keys(copy).forEach(function (k) {
       if (/key|secret|password|token/i.test(k) && k !== 'telegramOutbox') delete copy[k];
     });
+    SYNC_LOCAL_ONLY.forEach(function (k) { delete copy[k]; });
     return copy;
   }
   function mergeState(saved) {
@@ -840,7 +849,14 @@
       var backup = backupLocalState(reason || 'cloud');
       var currentVault = state.secretVault;
       var localTasks = Array.isArray(state.tasks) ? state.tasks.slice() : [];
+      /* Preserve device-local keys (SYNC_LOCAL_ONLY + any key an old remote
+         snapshot has but this cloud no longer transports): keep the local copy
+         when `plain` doesn't carry it. No user data is lost. */
+      var localKeep = {};
+      var preserveKeys = (typeof SYNC_LOCAL_ONLY !== 'undefined' ? SYNC_LOCAL_ONLY : []).concat(['auditLog', 'localMemories', 'sandboxFiles', 'exportContents', 'approvalUndo']);
+      preserveKeys.forEach(function (k) { if (!(k in plain) && state && k in state) localKeep[k] = clone(state[k]); });
       state = mergeState(plain);
+      preserveKeys.forEach(function (k) { if (k in localKeep && !(k in plain)) state[k] = localKeep[k]; });
       var mergedTasks = mergeCloudTaskSnapshots(localTasks, state.tasks);
       state.tasks = mergedTasks.tasks;
       state.secretVault = currentVault; // remote sync never overwrites local keys
