@@ -232,7 +232,7 @@
       '<h2>🔌 مركز الموصلات والحسابات</h2>' +
       '<p>اختر الخدمة لبدء الربط. الحالة توضّح ما يعمل داخل Office فعلياً؛ الروابط الخارجية تفتح صفحات الخدمة الرسمية ولا تعني أن الحساب أصبح متصلاً.</p>' +
       '<section class="office-status quota" style="margin:12px 0;padding:12px;">' +
-      '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;"><strong>🔗 حساباتك المرتبطة فعلياً</strong><div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="office-btn tiny" id="ocHubGoogle" type="button">ربط Google</button><button class="office-btn tiny" id="ocHubRefresh" type="button">تحديث الحسابات</button></div></div>' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;"><strong>🔗 حساباتك المرتبطة فعلياً</strong><div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="office-btn tiny" id="ocHubGoogle" type="button">ربط Google</button><button class="office-btn tiny" id="ocHubMeta" type="button">ربط Facebook / Instagram</button><button class="office-btn tiny" id="ocHubTelegram" type="button">إعداد Telegram</button><button class="office-btn tiny" id="ocHubRefresh" type="button">تحديث الحسابات</button></div></div>' +
       '<div id="ocHubAccounts" style="white-space:pre-wrap;margin-top:8px;">جارٍ التحقق من الحسابات المرتبطة...</div>' +
       '</section>' +
       '<div class="office-connector-hub" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0;">' +
@@ -481,6 +481,18 @@
       window.MDM1Auth.relay('connector_telegram_link', { chatId: chatId }).then(function (r) {
         connectorStatus('تم ربط ' + r.name + ' بنجاح.', 'ok'); return refreshConnectorAccounts();
       }).catch(function (e) { connectorStatus('فشل ربط Telegram: ' + e.message, 'err'); });
+    };
+    if (q('ocHubMeta')) q('ocHubMeta').onclick = function () {
+      if (q('ocMetaConnect')) q('ocMetaConnect').click();
+      else connectorStatus('زر ربط Meta غير متاح في هذه النسخة.', 'err');
+    };
+    if (q('ocHubTelegram')) q('ocHubTelegram').onclick = function () {
+      var field = q('ocTelegramChatId');
+      if (field) {
+        field.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        field.focus();
+        connectorStatus('أدخل معرّف القناة أو المجموعة بعد إضافة بوت Office إليها كمسؤول، ثم اضغط «تحقق واربط قناة Telegram».');
+      }
     };
     if (q('ocHubGoogle')) q('ocHubGoogle').onclick = function () {
       var A = window.MDM1Auth;
