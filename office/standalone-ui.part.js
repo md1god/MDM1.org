@@ -197,6 +197,25 @@
   /* ── connection panel ─────────────────────────────────────────────────── */
   function injectStyles() { /* runtime CSS lives in styles.css (pwa21) */ }
 
+  function providerConnectionLabel(mode, catalogAvailable, keyCheck, health) {
+    var recent = health && Date.now() - Number(health.at || 0) < 15 * 60 * 1000;
+    if (mode === 'openrouter' && keyCheck && keyCheck.status === 'rejected') return '🔴 OpenRouter رفض المفتاح (HTTP ' + keyCheck.httpStatus + ').';
+    if (recent && health.ok === false) return '🔴 آخر طلب توليد حي فشل؛ القائمة وحدها لا تثبت نجاحاً.';
+    if (recent && health.ok === true) return '✅ سُجّل رد حي ناجح خلال آخر 15 دقيقة.';
+    if (mode === 'openrouter' && keyCheck && keyCheck.status === 'accepted' && !catalogAvailable) return '🔐 المفتاح مقبول، لكن تعذر تحميل الكتالوج؛ الرد الحي غير مختبر.';
+    if (!catalogAvailable) return '🔴 تعذر تحميل قائمة نماذج هذا المزود.';
+    if (mode === 'openrouter') {
+      if (keyCheck && keyCheck.status === 'accepted') return '🔐 مفتاح OpenRouter مقبول؛ لم يرسل هذا الفحص طلب توليد.';
+      if (keyCheck && keyCheck.status === 'missing') return '🟡 كتالوج OpenRouter عام؛ لا يوجد مفتاح محفوظ.';
+      if (keyCheck && keyCheck.status === 'insecure_endpoint') return '🔴 عنوان OpenRouter غير آمن؛ يلزم HTTPS.';
+      return '⚠️ كتالوج OpenRouter ظاهر؛ تعذر إثبات صلاحية المفتاح أو الرد الحي.';
+    }
+    if (mode === 'local') return '🟡 النموذج المحلي متاح؛ لم يُختبر رد حي في هذا الفحص.';
+    return providerConfigured(mode)
+      ? '🟡 المفتاح قُبل لتعداد النماذج؛ الرد الحي غير مختبر.'
+      : '🟡 القائمة متاحة؛ صلاحية المفتاح والرد الحي غير مثبتين.';
+  }
+
   function openConnectionPanel(options) {
     if (document.getElementById('officeConnModal')) {
       applyConnectionFocus(options);
@@ -212,7 +231,7 @@
       '<div class="office-modal-card">' +
       '<h2>🔌 الاتصال بالنماذج وبوت تيليجرام</h2>' +
       (CFG.brandImage ? '<div class="office-brand-card"><img src="' + esc(CFG.brandImage) + '" alt="MD1&#117;sd Company" /><div><strong>Core CEO — MD1&#117;sd Company</strong><span>صفحة خاصة لا تظهر في قائمة الموقع. كل البيانات والمفاتيح تبقى في متصفحك.</span></div></div>' : '') +
-      '<p>مفاتيحك أنت فقط هي التي تُستخدم، وتُحفظ في خزنة مشفّرة تبقى بعد إعادة التحميل ولا تُحذف إلا عند «الفصل». النموذج المحلي يعمل داخل متصفحك عبر WebGPU مثل مساعد MDM1 في /assistant/. كل النماذج المعروضة تأتي من القائمة الحية للمزود — اختر ما تريد.</p>' +
+      '<p>مفاتيحك أنت فقط هي التي تُستخدم، وتُحفظ في خزنة مشفّرة تبقى بعد إعادة التحميل ولا تُحذف إلا عند «الفصل». النموذج المحلي يعمل داخل متصفحك عبر WebGPU مثل مساعد MDM1 في /assistant/. قد تكون قائمة النماذج عامة؛ اختبار الاتصال يتحقق من المفتاح ولا يرسل طلب توليد.</p>' +
       '<hr /><h3>👤 ربط الحساب السريع</h3>' +
       '<p>اربط هويتك بحساب Google، ثم امسح رمز QR بتطبيق المصادقة لتفعيل الحماية الثنائية. لا تُدخل أي كلمة سر مشتركة، ولا تُرسل رموزك إلى أي خادم.</p>' +
       '<div id="ocQuickAuthStatus" class="office-status">جارٍ قراءة حالة الحساب...</div>' +
@@ -254,7 +273,7 @@
       '<div><label>سر المزامنة (يُحفظ في متصفحك فقط)</label><input id="ocSyncSecret" type="password" /></div>' +
       '</div>' +
       '<label>تفعيل المزامنة السحابية</label><select id="ocSyncEnabled"><option value="false">معطّلة — هذا الجهاز فقط</option><option value="true">مفعّلة — تشفير AES-256-GCM قبل الإرسال</option></select>' +
-      '<div id="ocStatus" class="office-status">اضغط "اختبار الاتصال" لمعرفة النماذج المتاحة.</div>' +
+      '<div id="ocStatus" class="office-status">اختبار الاتصال يقرأ القائمة ويتحقق من المفتاح؛ لا يرسل طلب توليد.</div>' +
       '<div id="ocQuota" class="office-status quota">📊 لم تُسجّل طلبات بعد.</div>' +
       '<label style="margin-top:16px;">🧪 مختبر النماذج — اختبار وتدريب قبل التعيين</label>' +
       '<p>اختبر النموذج على مهمة الدور، ثم درّبه بـ 3 تمارين ضبط توجيه (prompt calibration). النماذج التي تجتاز الاختبار فقط هي التي تُعيَّن تلقائياً. هذا لا يغيّر أوزان النموذج، بل يضبط طريقة توجيهه.</p>' +
@@ -556,36 +575,37 @@
       q('ocQuota').textContent = (lines.length ? lines.join('\n') : '📊 لم تُسجّل طلبات بعد.') + syncLine;
     }
 
-    function chatStateLabel(mode, connected) {
-      var h = providerChatHealth[mode];
-      if (!connected) return 'غير متصل';
-      if (h && h.ok === false && Date.now() - h.at < 15 * 60 * 1000) return 'متصل للقائمة فقط — التنفيذ محجوب';
-      return 'متصل';
-    }
     function test(opts) {
       /* Event handlers pass the click event; only skip form reads when the
          panel is first opened (fields may still be vault-locked/empty). */
       if (!(opts && opts.read === false)) readForm();
       renderQuota();
       status('جارٍ فحص الاتصال...', '');
-      Promise.all([listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true), listCloudModels(true)]).then(function (r) {
+      var keyCheckPromise = secret('openrouterKey')
+        ? verifyOpenRouterKey()
+        : Promise.resolve({ status: 'missing', httpStatus: null });
+      Promise.all([listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true), listCloudModels(true), keyCheckPromise]).then(function (r) {
         var mode = currentMode();
         var listing = mode === 'cloud' ? r[4] : mode === 'zen' ? r[1] : mode === 'groq' ? r[2] : mode === 'openrouter' ? r[3] : r[0];
-        if (mode === 'demo') { status('وضع بدون نموذج: الواجهة تعمل بدون نموذج.', 'ok'); fillModels([], []); return; }
-        var localLabel = r[0].quick ? 'وضع سريع آمن' : chatStateLabel('local', r[0].connected);
+        if (mode === 'demo') { status('وضع بدون نموذج: الواجهة تعمل بدون نموذج.', ''); fillModels([], []); return; }
+        var localLabel = r[0].quick ? 'وضع سريع آمن — بلا نموذج أو رد حي' : providerConnectionLabel('local', r[0].connected, null, providerChatHealth.local);
         var providerLine = 'Cloud: معطّل (مفاتيحك أنت فقط)' +
           ' · محلي WebGPU: ' + localLabel +
-          ' · Zen: ' + chatStateLabel('zen', r[1].connected) +
-          ' · Groq: ' + chatStateLabel('groq', r[2].connected) + (r[2].connected ? ' (' + r[2].models.length + ' نموذج)' : '') +
-          ' · OpenRouter: ' + chatStateLabel('openrouter', r[3].connected) + (r[3].connected ? ' (' + r[3].models.length + ' نموذج)' : '');
+          ' · Zen: ' + providerConnectionLabel('zen', r[1].connected, null, providerChatHealth.zen) +
+          ' · Groq: ' + providerConnectionLabel('groq', r[2].connected, null, providerChatHealth.groq) + (r[2].connected ? ' (' + r[2].models.length + ' نموذج)' : '') +
+          ' · OpenRouter: ' + providerConnectionLabel('openrouter', r[3].connected, r[5], providerChatHealth.openrouter) + (r[3].connected ? ' (' + r[3].models.length + ' نموذج)' : '');
         var vaultLine = vaultStatus().needsUnlock ? '\n🔐 الخزنة مقفلة — افتحها لتفعيل المفاتيح.' : '';
         if (!listing.connected && !(mode === 'local' && r[0].quick)) {
-          status('غير متصل بالمزود المختار: ' + (listing.error || 'تحقق من المفتاح.') + '\n' + providerLine + vaultLine, 'err'); fillModels([], []); return;
+          status('تعذر الوصول إلى كتالوج المزود المختار: ' + (listing.error || 'تحقق من إعداد المزود.') + '\n' + providerLine + vaultLine, 'err'); fillModels([], []); return;
         }
         var free = listing.free || [];
-        status((mode === 'local' && r[0].quick ? '🟡 الوضع السريع الآمن — بلا نموذج محلي على هذا الجهاز.' : '✅ متصل — ' + listing.models.length + ' نموذج، منها ' + free.length + ' مجاني.') + '\n' +
-          (free.length ? 'المجاني: ' + free.slice(0, 8).join(', ') + (free.length > 8 ? '…' : '') : 'لا توجد أسعار منشورة — جميع النماذج المعروضة حية.') +
-          '\n' + providerLine + vaultLine + '\nالعنوان الفعّال: ' + (listing.base || ''), mode === 'local' && r[0].quick ? '' : 'ok');
+        var health = providerChatHealth[mode];
+        var primaryState = mode === 'local' && r[0].quick ? localLabel : providerConnectionLabel(mode, listing.connected, mode === 'openrouter' ? r[5] : null, health);
+        var healthRecent = health && Date.now() - Number(health.at || 0) < 15 * 60 * 1000;
+        var statusClass = mode === 'openrouter' && r[5].status === 'rejected' || healthRecent && health.ok === false ? 'err' : healthRecent && health.ok === true ? 'ok' : '';
+        status(primaryState + '\n📚 الكتالوج: ' + listing.models.length + ' نموذج، منها ' + free.length + ' مجاني.' +
+          '\n' + (free.length ? 'المجاني: ' + free.slice(0, 8).join(', ') + (free.length > 8 ? '…' : '') : 'لا توجد أسعار منشورة؛ القائمة من كتالوج المزود.') +
+          '\n' + providerLine + vaultLine + '\nلم يرسل اختبار الاتصال طلب توليد. العنوان: ' + (listing.base || ''), statusClass);
         fillModels(listing.models, free);
       }).then(renderQuota);
     }
@@ -1056,6 +1076,8 @@
     aiGenerate: aiGenerate,
     showToast: showToast,
     openConnectionPanel: openConnectionPanel,
+    connectionStatusLabel: providerConnectionLabel,
+    connectionDiagnostics: { verifyOpenRouterKey: verifyOpenRouterKey },
     openMessaging: openMessaging,
     createSnapshot: createSnapshot,
     restoreSnapshot: restoreSnapshot,

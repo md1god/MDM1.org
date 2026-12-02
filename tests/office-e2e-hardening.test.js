@@ -380,3 +380,70 @@ test('department runners produce reviewable local evidence without live business
     assert.match(task.result, /غير حي/);
   });
 });
+
+test('OpenRouter credential check uses read-only GET /key and never reads the response body', async () => {
+  let responseMode = '401';
+  let bodyReads = 0;
+  const calls = [];
+  const O = loadOffice({
+    fetchImpl: (url, init) => {
+      calls.push({ url: String(url), init: init || {} });
+      if (responseMode === 'network') return Promise.reject(new Error('network unavailable'));
+      if (responseMode === '200') {
+        return Promise.resolve({
+          status: 200,
+          ok: true,
+          text() { bodyReads++; throw new Error('body must not be read'); },
+          json() { bodyReads++; throw new Error('body must not be read'); }
+        });
+      }
+      return Promise.resolve({
+        status: 401,
+        ok: false,
+        text() { bodyReads++; throw new Error('body must not be read'); },
+        json() { bodyReads++; throw new Error('body must not be read'); }
+      });
+    }
+  });
+  const verify = O.connectionDiagnostics.verifyOpenRouterKey;
+
+  const missing = await verify('');
+  assert.equal(missing.status, 'missing');
+  assert.equal(calls.length, 0, 'missing credentials must not make a request');
+  const secureBase = O.settings.openrouterBase;
+  O.settings.openrouterBase = 'http://openrouter.invalid/api/v1';
+  const insecure = await verify('fixture-key-not-real');
+  assert.equal(insecure.status, 'insecure_endpoint');
+  assert.equal(calls.length, 0, 'non-HTTPS endpoints must not receive the key');
+  O.settings.openrouterBase = secureBase;
+
+  const rejected = await verify('fixture-key-not-real');
+  assert.equal(rejected.status, 'rejected');
+  assert.equal(rejected.httpStatus, 401);
+  responseMode = '200';
+  const accepted = await verify('fixture-key-not-real');
+  assert.equal(accepted.status, 'accepted');
+  assert.equal(accepted.httpStatus, 200);
+  responseMode = 'network';
+  const unavailable = await verify('fixture-key-not-real');
+  assert.equal(unavailable.status, 'unavailable');
+  assert.equal(bodyReads, 0, 'the helper must not inspect usage or other response data');
+  assert.equal(calls.length, 3);
+  for (const call of calls) {
+    assert.match(call.url, /\/key$/);
+    assert.doesNotMatch(call.url, /chat\/completions/);
+    assert.equal(call.init.method, 'GET');
+    assert.equal(call.init.headers.authorization, 'Bearer fixture-key-not-real');
+    assert.equal(call.init.body, undefined);
+    assert.equal(call.init.cache, 'no-store');
+  }
+
+  const acceptedLabel = O.connectionStatusLabel('openrouter', true, accepted, null);
+  assert.match(acceptedLabel, /مفتاح OpenRouter مقبول/);
+  assert.match(acceptedLabel, /لم يرسل.*طلب توليد/);
+  assert.doesNotMatch(acceptedLabel, /متصل|fixture-key-not-real/);
+  assert.match(O.connectionStatusLabel('openrouter', true, { status: 'missing' }, null), /كتالوج OpenRouter عام/);
+  assert.match(O.connectionStatusLabel('openrouter', true, rejected, null), /رفض المفتاح/);
+  assert.match(O.connectionStatusLabel('openrouter', true, null, { ok: true, at: Date.now() }), /رد حي ناجح/);
+  assert.match(O.connectionStatusLabel('openrouter', true, null, { ok: false, at: Date.now() }), /طلب توليد حي فشل/);
+});
