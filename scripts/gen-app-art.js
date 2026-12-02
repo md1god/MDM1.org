@@ -71,7 +71,9 @@ function titleOf(html, slug) {
   const h1 = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
   const t = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
   let s = (h1 && h1[1]) || (t && t[1]) || slug.replace(/-/g, ' ');
-  s = s.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#?\w+;/g, ' ').replace(/\s+/g, ' ').trim();
+  let prev;
+  do { prev = s; s = s.replace(/<[^>]+>/g, ''); } while (s !== prev);
+  s = s.replace(/[<>]/g, '').replace(/&amp;/g, '&').replace(/&#?\w+;/g, ' ').replace(/\s+/g, ' ').trim();
   s = s.split(/\s[|–—·-]\s(?=MD1|MDM1|mdm1)/i)[0]; /* drop " | MD1usd" style suffix */
   s = s.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '').trim();
   return s.length > 60 ? s.slice(0, 57) + '…' : (s || slug);
