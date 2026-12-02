@@ -45,6 +45,7 @@ async function bootstrap(){
     setTimeout(clearAutofilledStaffSearch,0);
   }
   handleDeepParams();
+  renderOfficeV2();
   try{const s=await api('/api/assistant/session');assistantSessions=Array.isArray(s.sessions)?s.sessions:[];if(s.session)assistantSession=s.session;if(activeTab()==='chat')renderAssistantChat();}catch(e){}
 }
 /* The runtime reports when a provider's real chat health changes (e.g. Zen
@@ -52,6 +53,25 @@ async function bootstrap(){
    new truth without reloading the whole app. */
 window.addEventListener('mdm1-provider-change',()=>{bootstrap().catch(e=>console.warn('provider refresh',e))});
 window.addEventListener('mdm1-vault-change',()=>{bootstrap().catch(e=>console.warn('vault refresh',e))});
+
+function officeRelay(action,payload){
+  if(!window.MDM1Auth||typeof window.MDM1Auth.relay!=='function')return Promise.reject(new Error('اربط حساب Google أولاً.'));
+  return window.MDM1Auth.relay(action,payload||{});
+}
+function officeV2Status(){try{return window.MDM1Auth&&typeof window.MDM1Auth.status==='function'?window.MDM1Auth.status():{};}catch(e){return {};}}
+function renderOfficeV2(){
+  const s=officeV2Status(),onboarding=document.getElementById('officeV2Onboarding'),cards=document.getElementById('officeV2Connections');if(!onboarding||!cards)return;
+  const google=Boolean(s.googleReady),vault=Boolean(window.MDM1Office&&window.MDM1Office.vault&&window.MDM1Office.vault.status&&window.MDM1Office.vault.status().exists);onboarding.style.display='block';
+  onboarding.innerHTML=`<h3>🚀 ابدأ هنا — Office Workspace v2</h3><p style="font-size:12px;color:var(--muted)">خطوة واحدة في كل مرة. لا ننفّذ نشرًا أو شراءً تلقائيًا، ولا نعتبر عرضًا أو عودة من Stripe دخلاً.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" id="officeV2GoogleBtn">${google?'✅ Google مرتبط':'🔵 ربط حساب Google'}</button><button class="btn btn-secondary" id="officeV2ConnectBtn">🔌 فتح مركز الربط</button><button class="btn btn-secondary" id="officeV2ProductBtn">🛒 فتح عرض PageFoundry</button></div><div style="font-size:12px;margin-top:8px;color:var(--muted)">${google?'الخطوة التالية: خزنة المفاتيح ثم Stripe من مركز الربط.':'ابدأ بحساب Google؛ هوية الحساب مطلوبة للمزامنة وسجل المعاملات.'}</div>`;
+  cards.innerHTML=[['Google Workspace',google?'متصل — هوية Google موثقة':'غير متصل','زر الربط يفتح حسابات Google المتاحة في متصفحك.'],['خزنة مزودي النماذج',vault?'منشأة محلياً':'تحتاج إعداداً','المفاتيح تبقى في الخزنة ولا تُكتب في ملفات الموقع.'],['Stripe / PageFoundry','يحتاج إعداد server-side','اضبط الأسرار في Supabase ولا تضعها في static files.'],['الموصلات الرسمية','موافقة قبل الإرسال','Meta وTelegram وموصلات MCP تبقى gated.']].map(x=>`<div class="webhook-card"><strong>${esc(x[0])}</strong><div style="margin:5px 0;color:var(--cyan)">${esc(x[1])}</div><small style="color:var(--muted)">${esc(x[2])}</small></div>`).join('');
+  const g=document.getElementById('officeV2GoogleBtn');if(g)g.onclick=()=>{if(!google&&window.MDM1Auth?.signInWithGoogle)window.MDM1Auth.signInWithGoogle();};
+  const c=document.getElementById('officeV2ConnectBtn');if(c)c.onclick=()=>{switchTab('integrations');window.MDM1Office?.openConnectionPanel?.();};
+  const p=document.getElementById('officeV2ProductBtn');if(p)p.onclick=()=>{window.location.href='../apps/madar-flatfile-studio.html';};
+  const open=document.getElementById('openOfficeV2StartBtn');if(open)open.onclick=()=>{switchTab('today');document.getElementById('officeV2Onboarding')?.scrollIntoView({behavior:'smooth'});};
+  const ledger=document.getElementById('officeV2Transactions');if(ledger&&google){ledger.textContent='جارٍ تحميل السجل…';officeRelay('stripe_transactions').then(r=>{const rows=r.transactions||[];ledger.innerHTML=rows.length?rows.map(t=>`<div class="approval-card"><strong>${esc(t.product_id)}</strong><span>${esc(t.status)} · ${esc(t.currency||'usd')} ${t.amount_total==null?'':(Number(t.amount_total)/100).toFixed(2)}</span><small>${esc(t.created_at||'')}</small></div>`).join(''):'لا توجد معاملات مسجلة بعد.';}).catch(e=>{ledger.textContent='تعذر تحميل سجل المعاملات: '+e.message;});}
+  const q=new URLSearchParams(location.search);if(q.get('start')==='checkout'&&!window.__officeV2CheckoutStarted){window.__officeV2CheckoutStarted=true;setTimeout(startPageFoundryCheckout,400);}
+}
+async function startPageFoundryCheckout(){try{if(!officeV2Status().googleReady){if(!window.MDM1Auth?.signInWithGoogle)throw new Error('اربط حساب Google من معالج البدء أولاً.');await window.MDM1Auth.signInWithGoogle();return;}const r=await officeRelay('stripe_checkout',{origin:location.origin});if(!r.checkoutUrl)throw new Error('لم يتم إنشاء جلسة Stripe.');location.href=r.checkoutUrl;}catch(e){alert('تعذر بدء الدفع: '+e.message+'\n\nيجب ضبط Stripe في Supabase أولاً إذا ظهر أن الإعداد غير مكتمل.');}}
 
 /* ── Optional approval beep (toggle in the sidebar, remembered per browser) ── */
 function lsGet(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}}
