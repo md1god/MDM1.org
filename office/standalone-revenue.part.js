@@ -207,4 +207,6 @@
   function revenueInit() {
     var b = document.getElementById('quickRevenueBtn');
     if (b) b.onclick = function () { openRevenuePanel(); runRevenueMachine(); };
+    var one = document.getElementById('oneClickEverythingBtn');
+    if (one) one.onclick = function () { openRevenuePanel(); runRevenueMachine(); };
   }
