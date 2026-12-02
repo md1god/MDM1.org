@@ -504,6 +504,7 @@
       });
     }
 
+    var pendingSecretWrite = Promise.resolve({ ok: true });
     function readForm() {
       settings.mode = q('ocMode').value;
       settings.freeOnly = q('ocFree').value === 'true';
@@ -538,8 +539,14 @@
       saveSettings();
       providerCache.cloud = null; providerCache.local = null; providerCache.zen = null;
       providerCache.groq = null; providerCache.openrouter = null;
-      if (changed && runtimeVault.key) persistSecrets();
-      else if (changed && !runtimeVault.key) showVaultGate();
+      if (changed && runtimeVault.key) {
+        pendingSecretWrite = persistSecrets();
+      } else if (changed && !runtimeVault.key) {
+        showVaultGate();
+        pendingSecretWrite = waitVaultUnlock().then(function () { return persistSecrets(); });
+      } else {
+        pendingSecretWrite = Promise.resolve({ ok: true });
+      }
       return changed;
     }
 
@@ -575,10 +582,15 @@
       q('ocQuota').textContent = (lines.length ? lines.join('\n') : '📊 لم تُسجّل طلبات بعد.') + syncLine;
     }
 
-    function test(opts) {
+    async function test(opts) {
       /* Event handlers pass the click event; only skip form reads when the
          panel is first opened (fields may still be vault-locked/empty). */
       if (!(opts && opts.read === false)) readForm();
+      var saved = await pendingSecretWrite;
+      if (!saved || saved.ok !== true) {
+        status('لم يُحفظ المفتاح في الخزنة المشفّرة: ' + ((saved && saved.error) || 'تعذر إتمام الحفظ.'), 'err');
+        return;
+      }
       renderQuota();
       status('جارٍ فحص الاتصال...', '');
       var keyCheckPromise = secret('openrouterKey')
@@ -723,7 +735,17 @@
       });
     };
 
-    q('ocSave').onclick = function () { readForm(); modal.remove(); bootstrap(); };
+    q('ocSave').onclick = async function () {
+      readForm();
+      var saved = await pendingSecretWrite;
+      if (!saved || saved.ok !== true) {
+        status('لم يتم حفظ الإعدادات: ' + ((saved && saved.error) || 'تعذر حفظ الخزنة.'), 'err');
+        return;
+      }
+      if (typeof showToast === 'function') showToast('✅ تم حفظ الإعدادات والمفاتيح المشفّرة.', 'ok');
+      modal.remove();
+      bootstrap();
+    };
     q('ocTest').onclick = test;
     q('ocClose').onclick = function () { modal.remove(); };
     q('ocMakeSecret').onclick = function () {
