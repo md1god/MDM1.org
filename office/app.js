@@ -789,6 +789,38 @@ async function renderIntegrations(){
     <div class="webhook-card"><strong>📣 التسويق</strong><div style="font-size:12px;color:var(--muted);margin:4px 0;">${o.marketing?'🟢 مهيأ':'🟡 غير مهيأ'}</div><button class="btn btn-secondary" onclick="testWebhook('marketing')">اختبار</button></div>
   `;
   document.getElementById('webhooksGrid').innerHTML=(D.state.webhooks||[]).map(w=>`<div class="webhook-card"><strong>${esc(w.name)}</strong><code>${esc(w.method)} ${esc(w.endpoint)}</code><div style="font-size:12px;color:var(--muted);">أمان: ${w.securityReviewed?'🛡️ معتمد':'⏳ بانتظار المراجعة'} • الحالة: <strong>${esc(w.status)}</strong></div></div>`).join('');
+  renderMcpDirectory();
+}
+async function renderMcpDirectory(){
+  const box=document.getElementById('officeMcpServers');
+  const refresh=document.getElementById('officeMcpRefresh');
+  if(!box)return;
+  if(refresh)refresh.onclick=renderMcpDirectory;
+  const auth=window.MDM1Auth;
+  if(!auth||typeof auth.relay!=='function'||!auth.status||!auth.status().googleReady){
+    box.textContent='سجّل الدخول بحساب Office المصرّح له لعرض خوادم MCP.';
+    return;
+  }
+  box.textContent='جارٍ التحقق من الخوادم وقراءة الأدوات...';
+  if(refresh)refresh.disabled=true;
+  try{
+    const r=await auth.relay('mcp_servers_list',{});
+    if(!r||r.ok!==true)throw new Error(r&&r.error||'تعذر قراءة حالة خوادم MCP');
+    const servers=Array.isArray(r.servers)?r.servers:[];
+    if(!servers.length){
+      box.innerHTML='<div class="webhook-card"><strong>لا توجد خوادم MCP مهيأة</strong><p style="font-size:12px;color:var(--muted);margin:6px 0 0;">تُضاف الخوادم من إعدادات Supabase Edge Function Secrets عبر OFFICE_MCP_ALLOWLIST، وتوضع رموز الدخول في أسرار منفصلة OFFICE_MCP_TOKEN_*. لا تدخل الرموز في هذه الصفحة أو في المتصفح.</p></div>';
+      return;
+    }
+    box.innerHTML=servers.map(s=>{
+      const connected=s.status==='connected';
+      const tools=Array.isArray(s.tools)?s.tools:[];
+      return `<div class="webhook-card" style="margin-bottom:8px;"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;"><strong>${esc(s.name)}</strong><span style="color:${connected?'var(--success, #16a34a)':'var(--danger, #dc2626)'}">${connected?'🟢 متصل — تم التحقق':'🔴 تعذر الاتصال'}</span></div><div style="font-size:12px;color:var(--muted);margin:6px 0;">${connected?'عدد الأدوات: '+Number(s.toolCount||0):esc(s.error||'فشل فحص MCP')}</div>${connected&&tools.length?'<ul style="margin:6px 0;padding-inline-start:22px;">'+tools.map(t=>'<li><strong>'+esc(t.name)+'</strong> — '+(t.readOnly?'قراءة فقط':'يتطلب موافقة قبل التنفيذ')+(t.description?' <span style="color:var(--muted)">'+esc(t.description)+'</span>':'')+'</li>').join('')+'</ul>':''}</div>`;
+    }).join('');
+  }catch(e){
+    box.textContent='تعذر فحص خوادم MCP: '+String(e&&e.message||e);
+  }finally{
+    if(refresh)refresh.disabled=false;
+  }
 }
 async function testWebhook(t){const r=await api('/api/webhooks/test',{method:'POST',body:JSON.stringify({target:t})});alert(r.dispatched?`✅ تم (${r.status})`:`⚠️ ${r.reason}`)}
 
