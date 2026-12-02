@@ -1,78 +1,147 @@
-# MDM1.org — Global digital discovery and local AI assistant
+# MDM1.org — بوابة اكتشاف رقمية عالمية ومكتب ذكاء اصطناعي
 
 [![Live site](https://img.shields.io/badge/live-mdm1.org-f0c060?style=flat-square)](https://mdm1.org/)
 [![Assistant](https://img.shields.io/badge/try-Local%20AI%20Assistant-8b6cff?style=flat-square)](https://mdm1.org/assistant/)
-[![GitHub Pages](https://github.com/md1god/MDM1.org/actions/workflows/deploy.yml/badge.svg)](https://github.com/md1god/MDM1.org/actions/workflows/deploy.yml)
+[![Deploy](https://github.com/md1god/MDM1.org/actions/workflows/deploy.yml/badge.svg)](https://github.com/md1god/MDM1.org/actions/workflows/deploy.yml)
 [![Static site](https://img.shields.io/badge/site-static%20HTML%2FCSS%2FJS-555?style=flat-square)](https://mdm1.org/)
 
-MDM1.org is a multilingual discovery platform for software, apps, tools, games and buildable project ideas. Its free personal assistant runs a fast catalog mode in the browser and can optionally load a small local language model through WebGPU. The assistant also generates starter code for HTML/CSS, JavaScript, Python and SQL without a paid server.
+**العربية** · [English](#english)
 
-[Open the assistant](https://mdm1.org/assistant/) · [Explore Discovery](https://mdm1.org/discover/) · [Browse the catalog](https://mdm1.org/catalog/) · [Read the launch kit](docs/PRODUCT-HUNT-LAUNCH.md)
+---
 
-## لماذا يهم المشروع؟ | Why it matters
+## نظرة عامة
 
-العثور على الأداة المناسبة لا ينبغي أن يبدأ بقائمة إعلانات طويلة. MDM1 يحول الهدف الذي يكتبه الزائر إلى اقتراحات عملية وروابط مباشرة وخطوة أولى واضحة. The project is designed for people who want to discover, compare and start using useful digital resources with less friction.
+MDM1.org منصة متعددة اللغات (50 لغة) لاكتشاف البرمجيات والتطبيقات والأدوات والألعاب وأفكار المشاريع، مبنية بالكامل كموقع ثابت (HTML/CSS/JS) ومنشورة عبر GitHub Pages على النطاق `mdm1.org`. بجانب الموقع يوجد تطبيقان:
 
-## Highlights
+| المكوّن | الوصف | الرابط |
+|---|---|---|
+| **المساعد الشخصي** | يعمل داخل المتصفح بدون حساب أو خادم مدفوع، ويمكنه تحميل نموذج محلي صغير عبر WebGPU عند موافقة الزائر | [/assistant/](https://mdm1.org/assistant/) |
+| **المكتب (Office)** | مكتب ذكاء اصطناعي: موظفون ومهام ومحادثات، يعمل كتطبيق ويب/PWA وتتم مزامنة حالته المشفّرة مع حساب Google عبر Supabase | [/office/](https://mdm1.org/office/) |
+| **العالم (World)** | بوابة روابط تفتح كل شيء داخل التطبيق (WebView)، قابلة للتثبيت كتطبيق | [/world/](https://mdm1.org/world/) |
+| **الاكتشاف والفهرس** | أدوات وتطبيقات ومشاريع وفئات وصفحات مولَّدة | [/discover/](https://mdm1.org/discover/) · [/catalog/](https://mdm1.org/catalog/) |
+| **الخرائط ثلاثية الأبعاد** | الجيزة ومكة (`giza3d`, `mecca3d`) | [/giza3d/](https://mdm1.org/giza3d/) · [/mecca3d/](https://mdm1.org/mecca3d/) |
 
-- **Browser-first personal assistant:** catalog recommendations work without account or paid API.
-- **Optional Local AI:** WebLLM loads `Qwen2.5-0.5B-Instruct-q4f16_1-MLC` on compatible WebGPU browsers; the first download is opt-in and cached by the browser.
-- **Code Lab:** generate editable starter files for HTML/CSS, JavaScript, Python and SQL, then copy or download them.
-- **Global discovery:** static, indexable pages, multilingual routes, sitemaps, `hreflang` and IndexNow workflows.
-- **Open contribution path:** add tools, apps, project plans, translations, accessibility improvements and bug reports.
+## هيكل المستودع
 
-## Try it in 60 seconds
+لا تُنقل المجلدات الرئيسية: كل مجلد هو مسار عام على الموقع (`/office/`, `/world/` …) وتحمل محركات البحث والتطبيقات المثبّتة روابطها. التفاصيل الكاملة في [docs/REPO-STRUCTURE.md](docs/REPO-STRUCTURE.md).
 
-1. Open [mdm1.org/assistant](https://mdm1.org/assistant/).
-2. Describe a goal such as “I need a free privacy tool” or “build a landing page for a task app”.
-3. Use the catalog recommendations or open **Code Lab** to generate a starter file.
-4. If your browser supports WebGPU, choose **تشغيل النموذج المحلي / Run local model** for more flexible private answers.
+```
+/
+├── index.html, hub.html, games.html, …   الصفحات الرئيسية (ويجب أن تبقى في الجذر)
+├── CNAME, robots.txt, ads.txt, sitemap*  ملفات النطاق وSEO والتحقق (يجب أن تبقى في الجذر)
+│
+├── office/        تطبيق المكتب (واجهة + محرك + PWA) — انظر office/README.md
+├── world/         بوابة World (PWA + عارض داخلي للروابط)
+├── assistant/     المساعد الشخصي المحلي
+├── discover/ catalog/ categories/ directory/ projects/ learn/ guides/   أقسام المحتوى
+├── apps/ tools/   صفحات التطبيقات والأدوات
+├── pages/         صفحات مشاريع مولَّدة تلقائيًا (build-pages.js)
+├── languages/     نسخ مترجمة (50 لغة) — مولَّدة، لا تُعدَّل يدويًا
+├── giza3d/ mecca3d/ mecca/ spatial/       الخرائط والمشاهد ثلاثية الأبعاد
+├── extension-mv3/ إضافة متصفح (Manifest V3)
+│
+├── css/ js/ images/ audio/   الأصول المشتركة
+├── data/ i18n/ i18n-tools/   بيانات وقواميس ترجمة
+│
+├── supabase/      مخطط قاعدة البيانات والهجرات ودوال Edge (office-relay, telegram-webhook) — لا يُنشر
+├── scripts/       سكربتات البناء وSEO والأتمتة — لا تُنشر
+├── tests/         اختبارات (Office، المزامنة، الإضافة، الصفحات)
+├── edge/          Worker لرؤوس الأمان
+├── archive/       صفحات قديمة محفوظة للمرجع — لا تُنشر
+└── docs/          التوثيق — لا يُنشر
+```
 
-## Local development
+## التشغيل محليًا
 
-This is a static HTML/CSS/JavaScript site. No build step is required for the assistant page:
+لا توجد خطوة بناء لمعظم الصفحات:
 
 ```bash
 git clone https://github.com/md1god/MDM1.org.git
 cd MDM1.org
 python3 -m http.server 4174
-# open http://127.0.0.1:4174/assistant/
+# افتح http://127.0.0.1:4174/
 ```
 
-The optional local model is loaded from the official WebLLM CDN only after the visitor clicks the model button. Do not add API keys or private credentials to this repository.
+لمعاينة النسخة مع القائمة والطبقة ثلاثية الأبعاد كما تُنشر:
 
-## Interactive 3D layer
+```bash
+cp -r . /tmp/mdm1-preview && python3 scripts/inject_menu_and_card.py --root /tmp/mdm1-preview --write
+cd /tmp/mdm1-preview && python3 -m http.server 4174
+```
 
-Every page gets a WebGL layer at deploy time (`scripts/inject_menu_and_card.py` adds `/css/mdm1-3d.css` and `/js/mdm1-3d.js`; source files stay untouched):
+## الاختبارات
 
-- **Ambient scene:** a 3D golden galaxy and a spinning MDM1 mark that follow the pointer / device tilt and travel with the scroll.
-- **Gateways:** on the home page of every language, an orbit of planets built from the page's own links. Drag to rotate, click a planet to enter. A plain link list is always rendered below it.
-- **Cards and reveal:** 3D tilt on hover and 3D scroll reveal.
-- **Safety:** a `3D` toggle button (remembered), plus automatic fallbacks for reduced-motion, data-saver, low-memory devices, no WebGL, and the local-LLM assistant page.
+```bash
+node tests/decision-policy.test.js
+node tests/conversation-intelligence.test.js
+node tests/autopilot-engine.test.js
+node tests/office-sync-egress.test.js     # مزامنة Office: حجم الطلبات، التزامن بين جلستين، منع الحلقات
+python3 tests/apply_names_test.py
+```
 
-The bundle (`js/mdm1-3d.js`, three.js included) is committed so CI stays a plain static publish. To change it, edit `scripts/3d/mdm1-3d.src.js` and run `cd scripts/3d && npm install && npm run build`. To preview locally with the layer, copy the repo to a scratch folder, run `python3 scripts/inject_menu_and_card.py --root <copy> --write`, then serve that copy.
+## النشر
 
-## Contributing
+**مسار نشر واحد فقط:** `.github/workflows/deploy.yml`. يفحص الجودة، يولّد صفحات الألعاب، يحقن القائمة وبطاقة المشاركة وطبقة الـ3D، ثم ينشر نسخة نظيفة (بدون `scripts/` و`supabase/` و`archive/` و`docs/`). أي workflow آخر يغيّر المحتوى يلتزم بـ `main` ثم يستدعي `deploy.yml` — لا تضف `deploy-pages` إلى غيره.
 
-See [docs/REPO-STRUCTURE.md](docs/REPO-STRUCTURE.md) for the folder layout and how publishing works, and [CONTRIBUTING.md](CONTRIBUTING.md) for the quickest ways to improve the catalog, assistant, translations and accessibility. For a launch-oriented overview, see [the global growth playbook](docs/GLOBAL-GROWTH-PLAYBOOK.md).
+نشر دوال Supabase (`office-relay`) له workflow مستقل: `deploy-office-relay.yml`، ويطبّق الهجرات المذكورة في `scripts/apply_supabase_migrations.py` (أي هجرة جديدة يجب إضافتها هناك).
 
-## Main routes
+## سياسة الحجم والوسائط
 
-| Area | URL |
-|---|---|
-| Home | https://mdm1.org/ |
-| Personal assistant | https://mdm1.org/assistant/ |
-| Discovery portal | https://mdm1.org/discover/ |
-| Tools | https://mdm1.org/tools/ |
-| Apps | https://mdm1.org/apps/ |
-| Projects and catalog | https://mdm1.org/catalog/ |
-| Platform | https://mdm1.org/hub.html |
-| White paper | https://mdm1.org/whitepaper.html |
+حافظ على خفة المستودع والمنشور (الـ artifact الكبير يتسبب بانتهاء مهلة Pages):
 
-##
+- **الصوت** (`audio/`): MP3 للسرد بمعدل 128 kbps، وOpus للموسيقى بمعدل 64 kbps. لا تضف ملفات أعلى من ذلك.
+- **الصور** (`images/`): PNG/JPEG محسّنة، والصور العريضة بحد أقصى 1920px عرضًا. فضّل WebP للصور الجديدة. لا تضف صورًا أكبر من ~2 ميجابايت دون حاجة.
+- لا ترفع ملفات ثنائية جديدة كبيرة؛ حزم التنزيل مقسّمة في `downloads/`.
+- لا تضع مفاتيح API أو أسرارًا أو بيانات مستخدمين في المستودع. مفاتيح المستخدم تُحفظ مشفّرة مرتبطة بحسابه.
 
-MDM1.org بوابة عالمية لاكتشاف البرمجيات والتطبيقات والأدوات والألعاب والمشاريع. تحتوي على مساعد شخصي مجاني يعمل داخل المتصفح، ووضع ذكاء اصطناعي محلي اختياري عبر WebGPU، ومختبر لتوليد أكواد HTML وJavaScript وPython وSQL. نرحب بإضافات الأدوات، الترجمات، تحسينات سهولة الاستخدام، والإبلاغ عن الأخطاء.
+## المساهمة
 
-## Credits and transparency
+انظر [CONTRIBUTING.md](CONTRIBUTING.md) و[docs/REPO-STRUCTURE.md](docs/REPO-STRUCTURE.md). نرحب بإضافات الأدوات والترجمات وتحسينات إتاحة الاستخدام وتقارير الأخطاء. للثغرات الأمنية: [SECURITY.md](SECURITY.md).
 
-The browser-local model integration uses [WebLLM](https://github.com/mlc-ai/web-llm). The model is downloaded only when the visitor opts in. MDM1 does not promise that any third-party listing, search ranking or generated code is perfect; verify important outputs before production use.
+## الشفافية
+
+يعتمد النموذج المحلي على [WebLLM](https://github.com/mlc-ai/web-llm) ولا يُحمَّل إلا بموافقة الزائر. لا تضمن MDM1 كمال أي قائمة طرف ثالث أو ترتيب بحث أو كود مولَّد؛ تحقق من المخرجات المهمة قبل استخدامها في الإنتاج.
+
+---
+
+## English
+
+MDM1.org is a multilingual (50 languages) discovery platform for software, apps, tools, games and project ideas — a static HTML/CSS/JS site published with GitHub Pages at `mdm1.org`. It ships with:
+
+- **Personal assistant** (`/assistant/`): runs in the browser with no account or paid server; optionally loads a small local model over WebGPU (opt-in).
+- **Office** (`/office/`): an AI office (employees, tasks, chats) delivered as a PWA. Its state is encrypted client-side and synced to the user's Google account through Supabase (`supabase/functions/office-relay`). See [office/README.md](office/README.md).
+- **World** (`/world/`): an installable portal that opens every link inside an in-app viewer.
+- **Discovery, catalog, 3D maps** (`giza3d`, `mecca3d`) and a Manifest V3 browser extension (`extension-mv3`).
+
+### Layout
+
+Top-level folders map one-to-one to public URLs (`/office/`, `/world/`, …), so they are intentionally not moved. Root files such as `CNAME`, `robots.txt`, `ads.txt`, sitemaps and verification keys must stay at the root. `languages/` is generated (do not hand-edit), `scripts/`, `supabase/`, `archive/` and `docs/` are not published. Full details: [docs/REPO-STRUCTURE.md](docs/REPO-STRUCTURE.md).
+
+### Run locally
+
+```bash
+git clone https://github.com/md1god/MDM1.org.git && cd MDM1.org
+python3 -m http.server 4174     # http://127.0.0.1:4174/
+```
+
+### Test
+
+```bash
+node tests/decision-policy.test.js
+node tests/conversation-intelligence.test.js
+node tests/autopilot-engine.test.js
+node tests/office-sync-egress.test.js
+python3 tests/apply_names_test.py
+```
+
+### Publish
+
+Only `.github/workflows/deploy.yml` publishes the site; other workflows commit to `main` and dispatch it. Do not add `deploy-pages` elsewhere. The Office relay is deployed by `deploy-office-relay.yml`; new migrations must be added to `scripts/apply_supabase_migrations.py`.
+
+### Size policy
+
+Audio: MP3 narration ≤128 kbps, Opus music ≤64 kbps. Images: optimized PNG/JPEG, ≤1920 px wide, prefer WebP for new images, avoid files over ~2 MB. Never commit secrets, API keys or user data.
+
+### Credits
+
+Local-model support uses [WebLLM](https://github.com/mlc-ai/web-llm). Verify important generated output before production use.
