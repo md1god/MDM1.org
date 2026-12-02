@@ -184,7 +184,21 @@ function buildPrompt(task: Json, agent: { name: string; role: string; skills: st
   return { system, user };
 }
 
-async function answer(keys: Json, system: string, user: string): Promise<{ text: string; provider: string; model: string }> {
+/* Keyless last resort (anonymous, free, no account): used ONLY for server-created
+   standing duties, whose prompt holds just the public site brief. Tasks written by the
+   user in Office may contain business data and are never sent to it. */
+async function keylessAnswer(system: string, user: string): Promise<{ text: string; provider: string; model: string }> {
+  const res = await fetch('https://text.pollinations.ai/openai', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(70000),
+    body: JSON.stringify({ model: 'openai', max_tokens: 1800, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] })
+  });
+  if (!res.ok) throw new Error('pollinations HTTP ' + res.status + ' ' + redact(await res.text(), 160));
+  const text = extractText(await res.json());
+  if (!text) throw new Error('pollinations: empty answer');
+  return { text: redact(text, MAX_TEXT), provider: 'pollinations', model: 'openai' };
+}
+
+async function answer(keys: Json, system: string, user: string, allowKeyless = false): Promise<{ text: string; provider: string; model: string }> {
   const order: [string, string][] = [
     ['zen', String(keys.zenKey || '').trim()],
     ['groq', String(keys.groqKey || '').trim()],
@@ -205,12 +219,15 @@ async function answer(keys: Json, system: string, user: string): Promise<{ text:
             messages: [{ role: 'system', content: system }, { role: 'user', content: user }]
           })
         });
-        if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + redact(await res.text(), 120));
+        if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + redact(await res.text(), 260));
         const text = extractText(await res.json());
         if (!text) throw new Error('empty answer');
         return { text: redact(text, MAX_TEXT), provider, model };
       } catch (e) { errors.push(provider + '/' + model + ': ' + redact((e as Error).message, 140)); }
     }
+  }
+  if (allowKeyless) {
+    try { return await keylessAnswer(system, user); } catch (e) { errors.push(redact((e as Error).message, 200)); }
   }
   throw new Error(errors.slice(-5).join(' | ') || 'لم تُضبط مفاتيح مزودات النماذج.');
 }
@@ -262,7 +279,7 @@ async function processUser(userId: string, keys: Json, cfg: Json): Promise<Json>
     const agent = agents.find((a) => a.id === task.agent_id);
     const { system, user } = buildPrompt(task, agent);
     try {
-      const r = await answer(keys, system, user);
+      const r = await answer(keys, system, user, String(task.task_ref || '').startsWith('srv-'));
       const fin = await rpc('office_ai_task_finish', {
         p_id: task.id, p_user_id: userId, p_status: 'done',
         p_result: { taskStatus: 'needs_review', provider: r.provider, model: r.model, text: r.text, error: '', completedAt: new Date().toISOString(), note: 'office-worker (server)' }

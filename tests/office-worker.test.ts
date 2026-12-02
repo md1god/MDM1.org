@@ -30,6 +30,7 @@ globalThis.fetch = (async (input: any, init: any = {}) => {
     if (providerMode === 'fail') return new Response('boom sk-AAAAAAAAAAAAAAAAAA', { status: 500 });
     return J({ choices: [{ message: { content: 'مسودة النتيجة' } }] });
   }
+  if (url.startsWith('https://text.pollinations.ai/openai')) { calls.push('keyless'); return J({ choices: [{ message: { content: 'مسودة بدون مفتاح' } }] }); }
   if (!url.startsWith(URL_ + '/rest/v1')) throw new Error('unexpected fetch ' + url);
   const p = url.slice((URL_ + '/rest/v1').length);
   if (p.startsWith('/office_worker_config')) return J(db.config);
@@ -111,4 +112,20 @@ Deno.test('disabled switch and users without keys do nothing', async () => {
   assertEquals((await tick()).body.skipped, 'disabled');
   db.config[0].enabled = true; db.keys[0].keys = {};
   assertEquals((await tick()).body.users, 0);
+});
+
+Deno.test('keyless fallback serves server duties only, never user tasks', async () => {
+  db.config[0].duties_per_day = 5; db.keys[0].keys = { zenKey: 'zen-secret-key-abcdef' }; providerMode = 'fail';
+  db.state[0].last_duty_at = new Date(Date.now() - 999 * 60_000).toISOString();
+  db.queue.push({ id: 'u1', task_ref: 'tsk-user', agent_id: 'a1', title: 'user', description: 'private data', status: 'pending', attempts: 0, run_after: new Date(0).toISOString() });
+  // first tick claims the user task (older) -> must NOT use keyless
+  const before = calls.filter((c) => c === 'keyless').length;
+  await tick();
+  assertEquals(calls.filter((c) => c === 'keyless').length, before);
+  assertEquals(db.queue.find((q) => q.id === 'u1')!.status, 'pending');
+  // a server duty -> keyless answers it
+  const duty = { id: 'd1', task_ref: 'srv-x', agent_id: 'a2', title: 'duty', description: 'brief', status: 'pending', attempts: 0, run_after: new Date(0).toISOString() };
+  db.queue = [duty];
+  await tick();
+  assertEquals(duty.status, 'done'); assertEquals((duty as any).result.provider, 'pollinations');
 });
