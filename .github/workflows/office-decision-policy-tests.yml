@@ -50,6 +50,8 @@ on:
       - '.github/workflows/office-scheduler-self-heal.yml'
       - 'tests/test_office_ai_worker.py'
       - 'scripts/office_ai_worker.py'
+permissions:
+  contents: read
 jobs:
   office-policy:
     runs-on: ubuntu-latest
