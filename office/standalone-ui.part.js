@@ -439,7 +439,10 @@
     }
     function refreshConnectorAccounts() {
       if (!window.MDM1Auth || typeof window.MDM1Auth.relay !== 'function') {
-        connectorStatus('وحدة تسجيل الدخول غير متاحة.', 'err'); return Promise.resolve([]);
+        connectorStatus('وحدة تسجيل الدخول غير متاحة.', 'err');
+        var unavailableHub = q('ocHubAccounts');
+        if (unavailableHub) unavailableHub.textContent = 'تعذر قراءة الحسابات: خدمة المصادقة غير متاحة في هذه الجلسة.';
+        return Promise.resolve([]);
       }
       connectorStatus('جارٍ تحميل الحسابات المرتبطة...');
       return window.MDM1Auth.relay('connector_accounts', {}).then(function (r) {
