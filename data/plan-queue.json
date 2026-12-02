@@ -267,6 +267,19 @@
    "date": "2026-11-30",
    "title": "سِجل — خطة مشروع كاملة",
    "slug": "sijil-chat-archive"
+  },
+  "850": {
+   "status": "built",
+   "detail": "",
+   "date": "2026-12-02",
+   "title": "PicLode — خطة مشروع كاملة",
+   "slug": "piclode-license-guide"
+  },
+  "405": {
+   "status": "skipped",
+   "detail": "The core depends on LLM-based plan generation (server/API), payments/subscriptions, and personal data storage — none can run client-side only; network calls and localStorage are forbidden.",
+   "date": "2026-12-02",
+   "title": "مَيْدَان — خطة مشروع كاملة"
   }
  },
  "failed": {
@@ -296,7 +309,14 @@
   "686": 1,
   "694": 1,
   "788": 1,
-  "103": 1
+  "103": 2,
+  "849": 1,
+  "109": 1,
+  "161": 1,
+  "181": 1,
+  "218": 1,
+  "383": 1,
+  "424": 1
  },
  "demand": {
   "99": 40,
@@ -1022,6 +1042,11 @@
   "842": 55,
   "843": 32,
   "844": 50,
-  "845": 48
+  "845": 48,
+  "847": 22,
+  "848": 25,
+  "849": 78,
+  "850": 80,
+  "851": 28
  }
 }
