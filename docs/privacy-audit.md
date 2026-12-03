@@ -36,18 +36,19 @@
 - المراحل الخاصة بالترجمة الاختيارية العامة ومنع الترجمة في Office، ومعرّف البلاغ المؤقت، ومنظف HTML/HTM وReferrer أصبحت موجودة بالفعل في لقطة `main` الحالية التي بُني عليها PR #352.
 - PR #352 — **مفتوح، غير مدمج**: إزالة Google services من CSP للصفحات الخاصة، تضييق CSP بوابة العميل، تقييد صور Office والإطارات، تحديث سياسة أذونات Worker، وإضافة موافقة قابلة للسحب قبل صور وألعاب GameMonetize.
 
-## نتائج الاختبارات الآلية على PR #352
+## نتائج الاختبارات الآلية على PR #352 — 3 ديسمبر 2026
 
-**نجاح**
+**نجاح جميع الفحوصات**
 
 - `node scripts/office-version.js check` — نجاح.
-- `python3 -m unittest discover -s tests -p 'test_adsense_build_scrub.py' -v` — نجاح.
+- `python3 -m unittest discover -s tests -p 'test_adsense_build_scrub.py' -v` — 9 اختبارات ناجحة، تشمل AdSense وشبكات إعلانية متعددة وiframes وpixels وpreconnect وinline scripts.
+- `python3 tests/test_privacy_full_tree.py` — نجاح على نسخة معزولة من المستودع بالكامل: فحص 6,592 صفحة HTML/HTM، إزالة 0 عنصر تتبع/إعلان متبقٍ، إضافة سياسة Referrer إلى 6,592 صفحة، واجتياز فحص JS/MJS/CJS/CSS/JSON/Webmanifest/XML/SVG/Map.
 - `node tests/office-ui-smoke.js` — نجاح.
 - `node tests/games-privacy-smoke.js` — نجاح: لا طلبات خارجية قبل الموافقة، والنطاقات المسموحة فقط بعد الموافقة، وسحب الموافقة يمنع الطلبات اللاحقة.
 - `node --test tests/security-headers.test.js` — 3 اختبارات ناجحة.
 - Office decision-policy workflow — نجاح.
 
-هذه الاختبارات آلية على نسخة PR، ولا تعني أن الموقع الحي تغيّر؛ PR #352 لم يُدمج بعد، ولم يحدث Deploy أو فحص Network على النطاق الحي.
+هذه اختبارات آلية على نسخة PR، ولا تعني أن الموقع الحي تغيّر؛ PR #352 لم يُدمج بعد، ولم يحدث Deploy أو فحص Network على النطاق الحي.
 
 ## قيود لم تُحل بعد
 
