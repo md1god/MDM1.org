@@ -3,7 +3,7 @@
 */
 (function () {
   'use strict';
-  var VERSION = '20261202pwa129';
+  var VERSION = '20261203pwa130';
   var CACHE = 'mdm1-office-pwa-' + VERSION;
   var CORE = [
     './?v=' + VERSION, './index.html?v=' + VERSION, './styles.css?v=' + VERSION,

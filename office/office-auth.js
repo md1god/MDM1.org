@@ -309,6 +309,7 @@
     return challengeOf(verifier).then(function (challenge) {
       var params = new URLSearchParams({
         provider: 'google',
+        prompt: 'select_account',
         redirect_to: redirectTo(),
         code_challenge: challenge,
         code_challenge_method: 's256',

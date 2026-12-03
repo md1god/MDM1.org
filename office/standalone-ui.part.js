@@ -824,6 +824,93 @@
     }, 60);
   }
 
+  /* ── Connect Center: one simple screen instead of a dense form ───────────
+     Google account chooser, paste-any-key with auto-detect, and the honest
+     state of every other account. Advanced settings stay one click away. */
+  function openConnectCenter() {
+    if (document.getElementById('officeConnectCenter')) return;
+    var modal = document.createElement('div');
+    modal.id = 'officeConnectCenter';
+    modal.className = 'office-modal';
+    var keyRows = KEY_PROVIDERS.map(function (p) {
+      var on = p.field && secret(p.field);
+      return '<div class="office-model-row"><span>' + esc(p.label) + (p.field ? '' : ' <small>(قريباً)</small>') + '</span>' +
+        '<span>' + (on ? '✅ متصل' : (p.field ? '⚪ غير متصل' : '')) + '</span>' +
+        '<a class="office-btn tiny" target="_blank" rel="noopener noreferrer" href="' + escAttr(p.keyUrl) + '">🔑 احصل على مفتاح</a></div>';
+    }).join('');
+    modal.innerHTML =
+      '<div class="office-modal-card">' +
+      '<h2>🔌 مركز الربط</h2>' +
+      '<p>ثلاث خطوات بسيطة. كل مفاتيحك تُحفظ مشفّرة على جهازك فقط.</p>' +
+      '<hr /><h3>1) حساب Google</h3>' +
+      '<div id="ccGoogleStatus" class="office-status">جارٍ قراءة الحالة...</div>' +
+      '<div class="office-actions"><button class="office-btn primary" id="ccGoogleBtn" type="button">🔵 اختر حساب Google</button></div>' +
+      '<hr /><h3>2) مفتاح الذكاء الاصطناعي</h3>' +
+      '<p>اضغط «احصل على مفتاح» عند أي مزوّد، انسخ المفتاح، ثم ألصقه هنا. سأتعرّف على نوعه تلقائياً.</p>' +
+      '<div class="office-grid2"><div><input id="ccKeyInput" type="password" dir="ltr" autocomplete="off" placeholder="ألصق المفتاح هنا" /></div>' +
+      '<div><button class="office-btn primary" id="ccKeySave" type="button">💾 حفظ المفتاح</button></div></div>' +
+      '<div id="ccKeyStatus" class="office-status" style="display:none"></div>' +
+      '<div id="ccKeyChoice" class="office-actions" style="display:none"></div>' +
+      keyRows +
+      '<hr /><h3>3) مراسلة وحسابات أخرى</h3>' +
+      '<div class="office-actions"><button class="office-btn" id="ccTelegram" type="button">✈️ تليجرام</button><button class="office-btn" id="ccWhatsapp" type="button">🟢 واتساب</button></div>' +
+      '<div class="office-status">فيسبوك وتيك توك ويوتيوب ولينكدإن وكانفا وغيرها: تطبيق ويب لا يستطيع قراءة حساباتك المفتوحة على موبايلك، والربط الحقيقي يتم بموافقتك على صفحة المنصة نفسها بعد تسجيل تطبيق الربط لدى كل منصة. لسه مش متفعّل، وهنضيفها واحدة واحدة حسب أولويتك.</div>' +
+      '<div class="office-actions"><button class="office-btn" id="ccAdvanced" type="button">⚙️ إعدادات متقدمة</button><button class="office-btn" id="ccClose" type="button">إغلاق</button></div>' +
+      '</div>';
+    document.body.appendChild(modal);
+    function q(id) { return modal.querySelector('#' + id); }
+    function say(text, cls) {
+      var el = q('ccKeyStatus'); el.style.display = ''; el.textContent = text; el.className = 'office-status ' + (cls || '');
+    }
+    function renderGoogle() {
+      var st = window.MDM1Auth && typeof window.MDM1Auth.status === 'function' ? window.MDM1Auth.status() : null;
+      var el = q('ccGoogleStatus');
+      if (!st || !st.configured) { el.textContent = 'تسجيل الدخول غير مفعّل في هذا النشر.'; q('ccGoogleBtn').disabled = true; return; }
+      el.textContent = st.signedIn ? '✅ مرتبط بالحساب: ' + st.email : 'غير مرتبط بعد. اضغط وستظهر لك حساباتك لتختار منها.';
+      q('ccGoogleBtn').textContent = st.signedIn ? '🔁 تبديل الحساب' : '🔵 اختر حساب Google';
+    }
+    function store(field, label, value) {
+      var changed = setSecret(field, value);
+      providerCache.cloud = null; providerCache.groq = null; providerCache.openrouter = null; providerCache.zen = null;
+      q('ccKeyInput').value = '';
+      q('ccKeyChoice').style.display = 'none';
+      if (!changed) { say('هذا المفتاح محفوظ بالفعل لـ ' + label + '.', 'ok'); return; }
+      if (runtimeVault.key) {
+        persistSecrets();
+        say('✅ تم حفظ مفتاح ' + label + '.', 'ok');
+        showToast('تم ربط ' + label, 'ok');
+      } else {
+        showVaultGate();
+        say('أدخل كلمة مرور الخزنة لإتمام حفظ مفتاح ' + label + '.', '');
+      }
+    }
+    q('ccGoogleBtn').onclick = function () {
+      if (!window.MDM1Auth) { showToast('وحدة الحساب غير محمّلة.', 'err'); return; }
+      Promise.resolve(window.MDM1Auth.signInWithGoogle()).catch(function (e) { showToast('تعذر فتح Google: ' + e.message, 'err'); });
+    };
+    q('ccKeySave').onclick = function () {
+      var v = q('ccKeyInput').value.trim();
+      var choice = q('ccKeyChoice'); choice.style.display = 'none'; choice.innerHTML = '';
+      if (!v) { say('ألصق المفتاح أولاً.', 'err'); return; }
+      var d = detectKeyProvider(v);
+      if (d && d.supported) { store(d.field, d.label, v); return; }
+      if (d) { say('تعرّفت على مفتاح ' + d.label + '، لكنه غير مدعوم للاستخدام داخل المكتب حالياً. لم أحفظه.', 'err'); return; }
+      say('لم أتعرّف على نوع المفتاح. اختر المزوّد الذي نسخته منه:', '');
+      choice.style.display = '';
+      KEY_PROVIDERS.filter(function (p) { return p.field; }).forEach(function (p) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'office-btn'; b.textContent = p.label;
+        b.onclick = function () { store(p.field, p.label, v); };
+        choice.appendChild(b);
+      });
+    };
+    q('ccTelegram').onclick = function () { modal.remove(); openMessaging('telegram'); };
+    q('ccWhatsapp').onclick = function () { modal.remove(); openMessaging('whatsapp'); };
+    q('ccAdvanced').onclick = function () { modal.remove(); openConnectionPanel({ focus: 'api' }); };
+    q('ccClose').onclick = function () { modal.remove(); };
+    renderGoogle();
+  }
+
   function openMessaging(channel) {
     var st = window.MDM1Auth && typeof window.MDM1Auth.status === 'function' ? window.MDM1Auth.status() : null;
     if (st && !st.messagingReady) {
@@ -836,7 +923,7 @@
 
   function bindQuickButtons() {
     var api = document.getElementById('quickApiBtn');
-    if (api) api.onclick = function () { openConnectionPanel({ focus: 'api' }); };
+    if (api) api.onclick = openConnectCenter;
     var google = document.getElementById('quickGoogleBtn');
     if (google) google.onclick = function () {
       if (!window.MDM1Auth) { showToast('وحدة الحساب غير محمّلة في هذه الصفحة.', 'err'); return; }
@@ -859,7 +946,7 @@
     btn.id = 'officeConnBtn';
     btn.className = 'btn btn-secondary';
     btn.textContent = '🔌 الاتصال';
-    btn.onclick = openConnectionPanel;
+    btn.onclick = openConnectCenter;
     actions.insertBefore(btn, actions.firstChild);
   }
 
@@ -1077,6 +1164,8 @@
     aiGenerate: aiGenerate,
     showToast: showToast,
     openConnectionPanel: openConnectionPanel,
+    openConnectCenter: openConnectCenter,
+    detectKeyProvider: detectKeyProvider,
     connectionStatusLabel: providerConnectionLabel,
     connectionDiagnostics: { verifyOpenRouterKey: verifyOpenRouterKey },
     openMessaging: openMessaging,
