@@ -122,25 +122,54 @@
   }
   function shiftExecute(d) {
     var s = shiftState(), ag = shiftAgent(d.agent);
+    var task = {
+      id: 'shf-' + uuid().slice(0, 10),
+      agentId: ag.id,
+      title: 'دوام تلقائي: ' + String(d.title || d.id).slice(0, 100),
+      description: 'مهمة دورية ضمن اختصاص ' + String(ag.name || ag.id) + '.',
+      status: 'working',
+      source: 'employee-shift',
+      dutyId: d.id,
+      createdAt: nowIso(),
+      startedAt: nowIso()
+    };
+    state.tasks = Array.isArray(state.tasks) ? state.tasks : [];
+    state.tasks.unshift(task);
+    if (state.tasks.length > 500) state.tasks.length = 500;
+    state.liveBubbles = state.liveBubbles || {};
+    state.liveBubbles[ag.id] = 'أعمل على: ' + task.title.slice(0, 34);
+    if (typeof recomputeStatus === 'function') recomputeStatus(ag.id);
+    saveState();
     shiftBusy = true;
     return Promise.resolve().then(function () { return d.run(); }).then(function (msg) {
       s.done[d.id] = s.day;
+      if (typeof completeTask === 'function') {
+        completeTask(task.id, 'done', msg, { source: 'employee-shift', dutyId: d.id, completedAt: nowIso() });
+      } else {
+        task.status = 'done'; task.result = String(msg || '').slice(0, 12000); task.completedAt = nowIso();
+        state.liveBubbles[ag.id] = '✅ أنجزت: ' + task.title.slice(0, 26);
+      }
       shiftLog(ag.name, msg);
       state.teamChat.push({ id: uuid(), senderId: ag.id, senderName: ag.name + ' (دوام تلقائي)', senderAvatar: ag.avatar || '🤖', role: 'assistant', text: msg, at: nowIso() });
       saveState();
       appNotify('✅ ' + ag.name, msg, 'duty-' + d.id);
       if (typeof telegramNotify === 'function' && state.settings && state.settings.telegramChatId) telegramNotify('✅ *' + ag.name + '*\\n' + msg);
-      return { id: d.id, agentId: ag.id, status: 'done', message: String(msg || '') };
+      return { id: d.id, taskId: task.id, agentId: ag.id, status: 'done', message: String(msg || '') };
     }).catch(function (e) {
       var detail = shiftErrorText(e);
       if (d.llm) s.failUntil = Date.now() + 30 * 60000;
       var message = '⚠️ فشلت المهمة ولم تُسجّل كإنجاز. ' + detail + ' — ستتم إعادة المحاولة بعد فحص اتصال النموذج.';
+      if (typeof completeTask === 'function') {
+        completeTask(task.id, 'failed', message, { source: 'employee-shift', dutyId: d.id, error: detail });
+      } else {
+        task.status = 'failed'; task.result = message; task.completedAt = nowIso();
+        state.liveBubbles[ag.id] = '⚠️ تعذّر تنفيذ المهمة';
+      }
       shiftLog(ag.name, message);
-      state.liveBubbles[ag.id] = '⚠️ تعذّر تنفيذ المهمة';
       state.teamChat.push({ id: uuid(), senderId: ag.id, senderName: ag.name + ' (تعذّر التنفيذ)', senderAvatar: ag.avatar || '⚠️', role: 'assistant', text: message, at: nowIso() });
       saveState();
       appNotify('⚠️ تعذّر عمل ' + ag.name, message, 'duty-failed-' + d.id);
-      return { id: d.id, agentId: ag.id, status: 'failed', error: detail };
+      return { id: d.id, taskId: task.id, agentId: ag.id, status: 'failed', error: detail };
     }).then(function (result) {
       shiftBusy = false;
       return result;
