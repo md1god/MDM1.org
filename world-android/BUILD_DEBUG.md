@@ -57,6 +57,33 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 No API keys, tokens, passwords, Device Owner keys, or Orbot secrets are written. `adb shell dpm set-device-owner ...` and Kiosk provisioning are manual OS steps, not in the build script.
 
+## ADB smoke test + remove Device Owner after testing
+
+Prepared scripts `world-android/test-apk-adb.ps1` and `world-android/test-apk-adb.sh`. They do **not** install anything if `adb` or a device/emulator is missing, do not use `adb root`, `adb remount`, `adb shell pm clear`, `adb shell rm`, `adb shell dpm set-device-owner`, `adb reboot`, `adb uninstall`, `adb push`, system files, browser data, or accounts, and do not use `--force`.
+
+```powershell
+adb devices
+.\world-android\test-apk-adb.ps1 -ApkPath .\app-debug.apk
+.\world-android\test-apk-adb.ps1 -ApkPath .\app-debug.apk -RemoveDeviceOwner
+```
+
+```sh
+adb devices
+./world-android/test-apk-adb.sh --apk app-debug.apk
+./world-android/test-apk-adb.sh --apk app-debug.apk --remove-device-owner
+```
+
+The test resolves `adb`, checks a `device` state, `adb install -r app-debug.apk`, `adb logcat -c`, `adb shell am start -n org.mdm1.world/.WorldActivity`, `adb logcat -d -v time AndroidRuntime:E WorldActivity:* *:E`, fails on `FATAL EXCEPTION` / `E AndroidRuntime` / `ANR in org.mdm1.world`. No browser, no `adb shell am` external intent, no `startActivity` outside app, no `dpm` setting by script. `-SkipInstall`/`--skip-install`, `-LogcatSeconds`/`--logcat-seconds`, `-RemoveDeviceOwner`/`--remove-device-owner`.
+
+**Remove Device Owner after testing** (not `adb shell pm clear`, not removing Orbot, not disabling Orbot proxy, not `adb shell am force-stop`, not `adb uninstall`, not `--force`):
+
+```sh
+adb shell dpm clear-device-owner-app org.mdm1.world
+adb shell dpm remove-active-admin org.mdm1.world/.WorldDeviceAdminReceiver
+```
+
+`-RemoveDeviceOwner` / `--remove-device-owner` runs those after smoke. Depending on Android version, `clear-device-owner-app` may remove active admin; `remove-active-admin` output must be checked. Device Owner was provisioned manually; cleanup is manual. Re-enable only on a clean test device. No API keys/secrets.
+
 ## Practical smoke test after installing `app-debug.apk`
 
 CI `assembleDebug` proves build only; not runtime. On a real device/emulator:
