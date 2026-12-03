@@ -26,6 +26,8 @@ class PrivacyPolicyRegressionTests(unittest.TestCase):
         source = self.read("games.html")
         self.assertIn("mdm1_external_game_consent", source)
         self.assertIn("window.confirm(", source)
+        self.assertNotIn("gamemonetize.com/feed.php", source)
+        self.assertNotIn("fetchFeedPages", source)
         self.assertIn('referrerpolicy="no-referrer"', source)
 
     def test_account_sync_is_not_started_at_page_load(self):
