@@ -64,7 +64,7 @@ jobs:
             exit 1
           fi
           python3 scripts/apply_supabase_migrations.py --apply
-          echo "Database migrations 005, 006, 008 and 009 were applied or already recorded; RLS and Office privileges were verified." >> "$GITHUB_STEP_SUMMARY"
+          echo "Database migrations 005, 006, 008, 009, 012 and 013 were applied or already recorded; RLS and Office privileges were verified." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Install Supabase CLI (pinned stable v2; avoid GitHub release API rate limits)
         if: steps.auth.outputs.ready == 'true'
@@ -82,7 +82,12 @@ jobs:
           OFFICE_AI_WORKER_SECRET: ${{ secrets.OFFICE_AI_WORKER_SECRET }}
           OFFICE_QUEUE_SECRET: ${{ secrets.OFFICE_QUEUE_SECRET }}
           OFFICE_PUBLISHABLE_KEY: ${{ vars.OFFICE_PUBLISHABLE_KEY || secrets.OFFICE_PUBLISHABLE_KEY || vars.SUPABASE_PUBLISHABLE_KEY || secrets.SUPABASE_PUBLISHABLE_KEY || secrets.SUPABASE_ANON_KEY }}
+          OFFICE_APPROVAL_SIGNING_SECRET: ${{ secrets.OFFICE_APPROVAL_SIGNING_SECRET }}
           OFFICE_CONNECTOR_ENCRYPTION_KEY: ${{ secrets.OFFICE_CONNECTOR_ENCRYPTION_KEY }}
+          OFFICE_CONNECTOR_ENCRYPTION_KEY_V1: ${{ secrets.OFFICE_CONNECTOR_ENCRYPTION_KEY_V1 }}
+          OFFICE_CONNECTOR_ENCRYPTION_KEY_V2: ${{ secrets.OFFICE_CONNECTOR_ENCRYPTION_KEY_V2 }}
+          OFFICE_CONNECTOR_ENCRYPTION_KEY_V3: ${{ secrets.OFFICE_CONNECTOR_ENCRYPTION_KEY_V3 }}
+          OFFICE_CONNECTOR_ENCRYPTION_KEY_CURRENT_VERSION: ${{ secrets.OFFICE_CONNECTOR_ENCRYPTION_KEY_CURRENT_VERSION || '1' }}
           META_APP_ID: ${{ secrets.META_APP_ID }}
           META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
           OFFICE_META_REDIRECT_URI: ${{ secrets.OFFICE_META_REDIRECT_URI }}
@@ -120,22 +125,41 @@ jobs:
           fi
           # Keep the Edge Function owner allowlist aligned with the exact
           # Google-authenticated owner already authorized for the AI worker.
-          # Validate optional publishing credentials as complete, usable sets.
-          if [ -n "$OFFICE_CONNECTOR_ENCRYPTION_KEY" ]; then
-            python3 - <<'PY'
+          # Validate every supplied versioned key without printing its value.
+          if ! [[ "$OFFICE_CONNECTOR_ENCRYPTION_KEY_CURRENT_VERSION" =~ ^[1-9][0-9]?$ ]]; then
+            echo "::error::OFFICE_CONNECTOR_ENCRYPTION_KEY_CURRENT_VERSION must be an integer from 1 to 99."
+            exit 1
+          fi
+          python3 - <<'PY'
           import base64, os
-          value = os.environ["OFFICE_CONNECTOR_ENCRYPTION_KEY"]
-          try:
-              decoded = base64.b64decode(value, validate=True)
-          except Exception:
-              raise SystemExit("OFFICE_CONNECTOR_ENCRYPTION_KEY must be valid base64")
-          if len(decoded) != 32:
-              raise SystemExit("OFFICE_CONNECTOR_ENCRYPTION_KEY must decode to exactly 32 bytes")
+          names = ["OFFICE_CONNECTOR_ENCRYPTION_KEY", "OFFICE_CONNECTOR_ENCRYPTION_KEY_V1", "OFFICE_CONNECTOR_ENCRYPTION_KEY_V2", "OFFICE_CONNECTOR_ENCRYPTION_KEY_V3"]
+          for name in names:
+              value = os.environ.get(name, "")
+              if not value:
+                  continue
+              try:
+                  decoded = base64.b64decode(value, validate=True)
+              except Exception:
+                  raise SystemExit(f"{name} must be valid base64")
+              if len(decoded) != 32:
+                  raise SystemExit(f"{name} must decode to exactly 32 bytes")
           PY
+          if [ -n "$META_APP_ID$META_APP_SECRET$OFFICE_META_REDIRECT_URI$TELEGRAM_BOT_TOKEN$OFFICE_TELEGRAM_BOT_USER_ID" ]; then
+            if [ -z "$OFFICE_APPROVAL_SIGNING_SECRET" ]; then
+              echo "::error::OFFICE_APPROVAL_SIGNING_SECRET is required when publishing connectors are configured."
+              exit 1
+            fi
+            active_key_var="OFFICE_CONNECTOR_ENCRYPTION_KEY_V${OFFICE_CONNECTOR_ENCRYPTION_KEY_CURRENT_VERSION}"
+            active_key="${!active_key_var:-}"
+            if [ "$OFFICE_CONNECTOR_ENCRYPTION_KEY_CURRENT_VERSION" = "1" ] && [ -z "$active_key" ]; then active_key="$OFFICE_CONNECTOR_ENCRYPTION_KEY"; fi
+            if [ -z "$active_key" ]; then
+              echo "::error::The active versioned connector encryption key is missing."
+              exit 1
+            fi
           fi
           if [ -n "$META_APP_ID$META_APP_SECRET$OFFICE_META_REDIRECT_URI" ]; then
-            if [ -z "$META_APP_ID" ] || [ -z "$META_APP_SECRET" ] || [ -z "$OFFICE_META_REDIRECT_URI" ] || [ -z "$OFFICE_CONNECTOR_ENCRYPTION_KEY" ]; then
-              echo "::error::Meta OAuth requires META_APP_ID, META_APP_SECRET, OFFICE_META_REDIRECT_URI and OFFICE_CONNECTOR_ENCRYPTION_KEY together."
+            if [ -z "$META_APP_ID" ] || [ -z "$META_APP_SECRET" ] || [ -z "$OFFICE_META_REDIRECT_URI" ]; then
+              echo "::error::Meta OAuth requires META_APP_ID, META_APP_SECRET and OFFICE_META_REDIRECT_URI together."
               exit 1
             fi
             relay_root="$(printf '%s' "$OFFICE_RELAY_URL" | sed 's:/*$::')"
@@ -154,7 +178,7 @@ jobs:
           trap 'rm -f "$secret_file"' EXIT
           printf 'OFFICE_CONNECTOR_OWNER_USER_ID=%s\n' "$OFFICE_AI_OWNER_USER_ID" > "$secret_file"
           configured="OFFICE_CONNECTOR_OWNER_USER_ID"
-          for name in OFFICE_AI_OWNER_USER_ID OFFICE_AI_WORKER_SECRET OFFICE_QUEUE_SECRET OFFICE_PUBLISHABLE_KEY OFFICE_CONNECTOR_ENCRYPTION_KEY META_APP_ID META_APP_SECRET OFFICE_META_REDIRECT_URI META_GRAPH_API_VERSION TELEGRAM_BOT_TOKEN OFFICE_TELEGRAM_BOT_USER_ID OFFICE_APP_URL; do
+          for name in OFFICE_AI_OWNER_USER_ID OFFICE_AI_WORKER_SECRET OFFICE_QUEUE_SECRET OFFICE_PUBLISHABLE_KEY OFFICE_APPROVAL_SIGNING_SECRET OFFICE_CONNECTOR_ENCRYPTION_KEY OFFICE_CONNECTOR_ENCRYPTION_KEY_V1 OFFICE_CONNECTOR_ENCRYPTION_KEY_V2 OFFICE_CONNECTOR_ENCRYPTION_KEY_V3 OFFICE_CONNECTOR_ENCRYPTION_KEY_CURRENT_VERSION META_APP_ID META_APP_SECRET OFFICE_META_REDIRECT_URI META_GRAPH_API_VERSION TELEGRAM_BOT_TOKEN OFFICE_TELEGRAM_BOT_USER_ID OFFICE_APP_URL; do
             value="$(printenv "$name" || true)"
             if [ -n "$value" ]; then
               printf '%s=%s\n' "$name" "$value" >> "$secret_file"
