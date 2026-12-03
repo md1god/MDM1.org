@@ -301,9 +301,8 @@ class WorldActivity : ComponentActivity() {
         }
     }
 
-    override fun onKeyEvent(event: KeyEvent): Boolean {
-        if (event.action != KeyEvent.ACTION_DOWN) return super.onKeyEvent(event)
-        return when (event.keyCode) {
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        return when (keyCode) {
             KeyEvent.KEYCODE_BACK,
             KeyEvent.KEYCODE_HOME,
             KeyEvent.KEYCODE_APP_SWITCH,
@@ -311,7 +310,7 @@ class WorldActivity : ComponentActivity() {
             KeyEvent.KEYCODE_ESCAPE,
             KeyEvent.KEYCODE_SEARCH,
             KeyEvent.KEYCODE_ALL_APPS -> true
-            else -> super.onKeyEvent(event)
+            else -> super.onKeyDown(keyCode, event)
         }
     }
 

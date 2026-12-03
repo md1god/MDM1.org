@@ -45,10 +45,8 @@ jobs:
       - name: Set up Android SDK 35 + Build Tools 35.0.0
         uses: android-actions/setup-android@v3
         with:
-          sdk-platforms: platforms;android-35
-          build-tools: build-tools;35.0.0
-          packages: platform-tools
-          cache: "true"
+          packages: platforms;android-35 build-tools;35.0.0 platform-tools
+          accept-android-sdk-licenses: true
 
       - name: Build unsigned debug APK
         shell: bash

@@ -8,6 +8,8 @@ android {
     compileSdk = 35
     buildToolsVersion = "35.0.0"
 
+    buildFeatures { buildConfig = true }
+
     defaultConfig {
         applicationId = "org.mdm1.world"
         minSdk = 26

@@ -30,7 +30,7 @@ cd world-android
 
 Workflow `.github/workflows/build-world-android.yml` (`Build MDM1 World Android`):
 - triggers `workflow_dispatch`, `push`, `pull_request` with `paths: world-android/**`, `.github/workflows/build-world-android.yml`.
-- `actions/checkout@v4`, `actions/setup-java@v4` JDK **17** temurin, `gradle/actions/setup-gradle@v4` Gradle **8.7**, `android-actions/setup-android@v3` Android SDK **35** + `platforms;android-35`, `build-tools;35.0.0`, `platform-tools`, `app buildToolsVersion=35.0.0`.
+- `actions/checkout@v4`, `actions/setup-java@v4` JDK **17** temurin, `gradle/actions/setup-gradle@v4` Gradle **8.7**, `android-actions/setup-android@v3` Android SDK **35** + `platforms;android-35`, `build-tools;35.0.0`, `platform-tools`, `accept-android-sdk-licenses`, `packages`, `app buildToolsVersion=35.0.0`.
 - `permissions: contents: read`, no `pull_request_target`, no secrets.
 - `./world-android/build-debug.sh`.
 - `actions/upload-artifact@v4`, artifact `mdm1-world-android-debug-apk`, path `world-android/app/build/outputs/apk/debug/app-debug.apk`, `if-no-files-found: error`, `retention-days: 14`, `overwrite: false`, `if: success()`.

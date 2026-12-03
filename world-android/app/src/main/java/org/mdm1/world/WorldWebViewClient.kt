@@ -131,7 +131,7 @@ class WorldWebViewClient(
         private const val WORLD_HOST = "mdm1.org"
         private val CONTROL_CHARS = Regex("[\\u0000-\\u001F\\u007F]")
 
-        private const val NATIVE_FALLBACK_JAVASCRIPT = """
+        private val NATIVE_FALLBACK_JAVASCRIPT = """
             (function(){
               var frame=document.getElementById('world-frame');
               var help=document.getElementById('world-frame-help');
