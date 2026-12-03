@@ -37,6 +37,11 @@ SAFE_REFERRER_POLICIES = {
     'strict-origin-when-cross-origin', 'origin', 'origin-when-cross-origin',
 }
 REFERRER_TAG = '<meta name="referrer" content="strict-origin-when-cross-origin">'
+TRACKER_ELEMENT_ATTRS = {
+    'img': ('src',), 'iframe': ('src',), 'source': ('src',), 'track': ('src',),
+    'video': ('src', 'poster'), 'audio': ('src',), 'link': ('href',),
+    'object': ('data',), 'embed': ('src',),
+}
 VOID_TAGS = {
     'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input',
     'link', 'meta', 'param', 'source', 'track', 'wbr',
@@ -97,8 +102,12 @@ class _PrivacyHTMLParser(HTMLParser):
                     self.parts.append(raw)
                 return
 
-        if tag == 'img' and TRACKER_URL.search(values.get('src', '')):
+        tracker_attrs = TRACKER_ELEMENT_ATTRS.get(tag, ())
+        if tracker_attrs and any(TRACKER_URL.search(values.get(attr, '')) for attr in tracker_attrs):
             self.removed += 1
+            if tag not in VOID_TAGS:
+                self.skip_tag = tag
+                self.skip_depth = 1
             return
 
         if tag == 'ins' and 'adsbygoogle' in values.get('class', '').lower().split():
@@ -127,7 +136,7 @@ class _PrivacyHTMLParser(HTMLParser):
 
         if tag == 'script' and self.script_start is not None:
             body = ''.join(self.script_parts)
-            if TRACKER_URL.search(self.script_src) or INLINE_TRACKER.search(body):
+            if TRACKER_URL.search(self.script_src) or TRACKER_URL.search(body) or INLINE_TRACKER.search(body):
                 self.removed += 1
             else:
                 self.parts.extend((self.script_start, body, '</script>'))
