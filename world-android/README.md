@@ -13,7 +13,7 @@
 ## ما لم يُكسر في PWA الحالية
 
 - `/world/pwa.js` غير معدّل. `navigator.serviceWorker.register('/world/sw.js', {scope:'/world/'})` يبقى؛ الفشل اختياري `.catch`.
-- `/world/sw.js` نفس المسار `/world/sw.js`, scope `/world/`, `SHELL` نفسه؛ `VERSION` في ملف الويب `20261203worldapps3`، ليس في Android.
+- `/world/sw.js` نفس المسار `/world/sw.js`, scope `/world/`, `SHELL` نفسه؛ `VERSION` في ملف الويب `20261203worldapps4`، ليس في Android.
 - `#installAppBtn` / `.install-app-btn` يبقى بالمعرّف نفسه. `beforeinstallprompt` لا يظهر في WebView المخصص؛ `pwa.js` `inWebView` يعرض تعليمات، و`#installAppBtn` يبقى مربوطاً. في Kiosk المخصص لا يعني تثبيت PWA من Chrome.
 - `world/manifest.webmanifest`: `lang=ar`, `dir=rtl`, `id=/world/`, `start_url=/world/?utm_source=pwa`, `scope=/world/`, `display=standalone`. `<html lang="ar" dir="rtl">` متطابق.
 - `WorldWebViewClient` WORLD mode يبقي Main WebView على `https://mdm1.org/world/`, ويسمح `iframe` لتطبيقات `/world` (بلا `allow-popups`, بلا `allow-top-navigation`, بلا `allow-same-origin` على `#world-frame`)؛ الحجب يطبق على الطلبات.
