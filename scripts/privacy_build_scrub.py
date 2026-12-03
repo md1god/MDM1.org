@@ -47,7 +47,9 @@ TRACKER_INLINE = re.compile(
 ADS_META = re.compile(r'<meta\s+name=["\']google-adsense-account["\'][^>]*>\s*', re.I)
 ADS_SLOT = re.compile(r'<ins\b[^>]*class=["\'][^"\']*adsbygoogle[^"\']*["\'][^>]*>.*?</ins\s*>', re.I | re.S)
 ADS_PUSH = re.compile(r'<script\b[^>]*>\s*\(adsbygoogle\s*=.*?</script\s*>', re.I | re.S)
-REFERRER_META = re.compile(r'<meta\s+name=["\']referrer["\']', re.I)
+REFERRER_META_TAG = re.compile(r'<meta\s+name=["\']referrer["\'][^>]*>', re.I)
+REFERRER_CONTENT = re.compile(r'content=["\']([^"\']+)["\']', re.I)
+SAFE_REFERRER_POLICIES = {'no-referrer', 'same-origin', 'strict-origin', 'strict-origin-when-cross-origin', 'origin', 'origin-when-cross-origin'}
 REFERRER_TAG = '<meta name="referrer" content="strict-origin-when-cross-origin">'
 TRACKER_URL = re.compile(r'https?://' + HOST_PATTERN, re.I)
 
@@ -64,7 +66,14 @@ def scrub_html(source: str) -> tuple[str, int, bool]:
         cleaned, count = pattern.subn('', cleaned)
         removed += count
     added_referrer = False
-    if not REFERRER_META.search(cleaned):
+    existing = REFERRER_META_TAG.search(cleaned)
+    if existing:
+        content = REFERRER_CONTENT.search(existing.group(0))
+        policy = content.group(1).strip().lower() if content else ''
+        if policy not in SAFE_REFERRER_POLICIES:
+            cleaned = cleaned[:existing.start()] + REFERRER_TAG + cleaned[existing.end():]
+            added_referrer = True
+    else:
         cleaned, count = re.subn(r'</head\s*>', REFERRER_TAG + '\n</head>', cleaned, count=1, flags=re.I)
         added_referrer = count == 1
     return cleaned, removed, added_referrer
