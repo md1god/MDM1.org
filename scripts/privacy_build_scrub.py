@@ -129,8 +129,16 @@ class _PrivacyHTMLParser(HTMLParser):
                 return
 
         if tag in {'iframe', 'img', 'source', 'audio', 'video', 'link', 'embed', 'object'}:
-            target = values.get('src') or values.get('href') or values.get('data', '')
-            if TRACKER_URL.search(target):
+            # Check both immediate and lazy-loading attributes. Several page
+            # components assign data-src/data-lazy-src to src after JS runs;
+            # checking src alone would let a tracker load after hydration.
+            network_attrs = (
+                'src', 'href', 'data', 'poster', 'srcset', 'imagesrcset',
+                'data-src', 'data-href', 'data-lazy-src', 'data-original',
+                'data-url', 'background', 'style', 'xlink:href',
+            )
+            targets = (values.get(name, '') for name in network_attrs)
+            if any(TRACKER_URL.search(target) for target in targets):
                 self.removed += 1
                 if tag not in VOID_TAGS:
                     self.skip_tag = tag
