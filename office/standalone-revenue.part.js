@@ -144,6 +144,14 @@
       return typeof shiftRunAll === 'function' ? shiftRunAll(true) : Promise.resolve({ ran: [] });
     });
     return chain.then(function (res) {
+      if (res && res.busy) {
+        r.lastRunAt = nowIso();
+        r.needs = 'busy';
+        saveNow();
+        revenueLog('لم تبدأ دورة موظفين جديدة لأن هناك مهمة دوام جارية بالفعل. لم تُسجّل هذه المحاولة كإنجاز؛ أعد التشغيل بعد انتهاء المهمة الحالية.', 'warn');
+        if (typeof showToast === 'function') showToast('هناك موظف ينفّذ مهمة حالياً. لم تُحتسب هذه المحاولة كنجاح؛ أعد التشغيل بعد انتهائه.', 'warn');
+        return { ok: false, started: true, busy: true, experiment: exp, duties: [] };
+      }
       var rows = res && Array.isArray(res.ran) ? res.ran : [];
       var done = rows.filter(function (x) { return x.status === 'done'; }).length;
       var failed = rows.filter(function (x) { return x.status === 'failed'; }).length;
