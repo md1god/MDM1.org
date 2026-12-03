@@ -1160,8 +1160,8 @@
   }
 
   /* ── boot ─────────────────────────────────────────────────────────────── */
-  var resolveReady;
-  var readyPromise = new Promise(function (resolve) { resolveReady = resolve; });
+  var resolveReady, rejectReady;
+  var readyPromise = new Promise(function (resolve, reject) { resolveReady = resolve; rejectReady = reject; });
   function waitGoogleIdentity() {
     return new Promise(function (resolve) {
       var A = window.MDM1Auth;
@@ -1292,8 +1292,24 @@
     revenueInit();
     loadCompanyData()
       .then(waitUnlock)
-      .then(function () { return loadConnectorsCatalog(); })
-      .then(function () { return restoreRememberedVault(); })
+      /* The connector catalogue is optional metadata. A missing/offline JSON
+         file must not prevent the local office and its buttons from starting. */
+      .then(function () {
+        return loadConnectorsCatalog().catch(function (error) {
+          console.warn('Office connector catalogue unavailable; continuing in local mode:', error);
+          showToast('⚠️ تعذر تحميل قائمة الموصلات؛ سيعمل المكتب المحلي ويمكن إعادة المحاولة من قسم التكاملات.', 'err');
+          return null;
+        });
+      })
+      /* A failed remembered-key restore must fall back to the normal unlock
+         screen; never clear or overwrite the encrypted vault on this path. */
+      .then(function () {
+        return restoreRememberedVault().catch(function (error) {
+          console.warn('Remembered vault restore failed; manual unlock is available:', error);
+          showToast('🔐 تعذر فتح الخزنة المحفوظة تلقائياً. افتحها بكلمة المرور المعتادة.', 'err');
+          return false;
+        });
+      })
       .then(function () { buildVaultGate(); return waitVaultUnlock(); })
       .then(waitGoogleIdentity)
       .then(function () {
@@ -1312,6 +1328,23 @@
         updateQuotaBadge();
         startBackgroundLoops();
         resolveReady();
+      }).catch(function (error) {
+        var message = String(error && error.message || error || 'سبب غير معروف');
+        console.error('MDM1 Office initialization failed:', error);
+        var badge = document.getElementById('providerBadge');
+        if (badge) { badge.textContent = '⚠️ تعذر إكمال التشغيل'; badge.className = 'provider-badge warn'; badge.title = message; }
+        var panel = document.createElement('section');
+        panel.id = 'officeStartupFailure';
+        panel.setAttribute('role', 'alert');
+        panel.style.cssText = 'position:fixed;z-index:100000;inset:12px 12px auto 12px;max-height:55vh;overflow:auto;padding:16px;border:1px solid #d69e36;border-radius:12px;background:#17130b;color:#fff;box-shadow:0 8px 32px #000a;direction:rtl;font:14px/1.8 sans-serif';
+        panel.textContent = 'تعذر إكمال تهيئة المكتب. لم يتم تجاوز قفل الخزنة أو حذف أي بيانات. السبب: ' + message;
+        var retry = document.createElement('button');
+        retry.type = 'button'; retry.textContent = 'إعادة المحاولة';
+        retry.style.cssText = 'display:block;margin-top:10px;padding:9px 16px;border-radius:8px;border:0;background:#c9a84c;color:#17130b;font-weight:700';
+        retry.onclick = function () { location.reload(); };
+        panel.appendChild(retry);
+        document.body.appendChild(panel);
+        rejectReady(error instanceof Error ? error : new Error(message));
       });
   }
 
