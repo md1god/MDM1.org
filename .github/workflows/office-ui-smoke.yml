@@ -11,6 +11,8 @@ on:
       - 'tests/office-ui-smoke.js'
       - 'scripts/office-version.js'
       - 'scripts/privacy_build_scrub.py'
+      - 'scripts/inject_menu_and_card.py'
+      - 'tests/test_page_injector.py'
       - 'tests/test_privacy_build_scrub.py'
       - '.github/workflows/deploy.yml'
       - '.github/workflows/office-ui-smoke.yml'
@@ -34,8 +36,10 @@ jobs:
           node-version: 24
       - name: Cache version is consistent
         run: node scripts/office-version.js check
-      - name: Privacy build scrubber unit tests
-        run: python3 -m unittest discover -s tests -p 'test_privacy_build_scrub.py' -v
+      - name: Privacy and page-injector unit tests
+        run: |
+          python3 -m unittest discover -s tests -p 'test_privacy_build_scrub.py' -v
+          python3 -m unittest discover -s tests -p 'test_page_injector.py' -v
       - name: Install Chromium
         run: |
           npm install --no-save --no-audit --no-fund playwright@1.49.1
