@@ -57,8 +57,6 @@ def page(title, desc, canon, body, ld=None, extra_head=""):
 .gm .grid img{{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;display:block}}
 .gm .tags a{{display:inline-block;margin:.2rem;padding:.15rem .6rem;border:1px solid var(--gold-dim,#8b6914);border-radius:20px;font-size:.8rem;color:var(--gold,#c9a84c);text-decoration:none}}</style>
 {ldj}{extra_head}
-<meta name="google-adsense-account" content="ca-pub-8270783733461099">
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8270783733461099" crossorigin="anonymous"></script>
 </head>
 <body>
 <nav class="navbar">
