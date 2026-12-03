@@ -163,7 +163,7 @@ class _PrivacyHTMLParser(HTMLParser):
 
         if tag == 'script' and self.script_start is not None:
             body = ''.join(self.script_parts)
-            if TRACKER_URL.search(self.script_src) or INLINE_TRACKER.search(body):
+            if TRACKER_URL.search(self.script_src) or TRACKER_URL.search(body) or INLINE_TRACKER.search(body):
                 self.removed += 1
             else:
                 self.parts.extend((self.script_start, body, '</script>'))
