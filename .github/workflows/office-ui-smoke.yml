@@ -12,6 +12,7 @@ on:
       - 'scripts/office-version.js'
       - 'scripts/privacy_build_scrub.py'
       - 'tests/test_privacy_build_scrub.py'
+      - 'tests/test_adsense_build_scrub.py'
       - '.github/workflows/deploy.yml'
       - '.github/workflows/office-ui-smoke.yml'
   workflow_dispatch:
@@ -36,6 +37,8 @@ jobs:
         run: node scripts/office-version.js check
       - name: Privacy build scrubber unit tests
         run: python3 -m unittest discover -s tests -p 'test_privacy_build_scrub.py' -v
+      - name: Ad scrubber regression tests
+        run: python3 -m unittest discover -s tests -p 'test_adsense_build_scrub.py' -v
       - name: Install Chromium
         run: |
           npm install --no-save --no-audit --no-fund playwright@1.49.1
