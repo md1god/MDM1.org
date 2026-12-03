@@ -5,6 +5,9 @@
 (function () {
   'use strict';
   var VERSION = '20261203pwa148';
+  /* Bump this diagnostic suffix independently of the coordinated PWA version. */
+  var CACHE_BUST = 'bootfix1';
+  var failed = false;
   var PARTS = [
     './decision-policy.js', './conversation-intelligence.js', './autopilot-engine.js', './vault-gate.js',
     './standalone-core.part.js', './standalone-model.part.js', './standalone-domain.part.js', './standalone-api.part.js',
@@ -20,7 +23,8 @@
   function appendLocalScript(src, onload, onerror) {
     try {
       var el = document.createElement('script');
-      el.src = src;
+      var separator = src.indexOf('?') === -1 ? '?' : '&';
+      el.src = src + separator + 'fix=' + CACHE_BUST;
       el.defer = true;
       el.async = false; /* preserve insertion order */
       if (onload) el.onload = onload;
@@ -30,17 +34,28 @@
   }
   function loadEngineUi() { appendLocalScript('./engine-ui.js?v=' + VERSION); }
   function loadBrowserAgentsUi() { appendLocalScript('./browser-agents.js?v=' + VERSION); }
-  function fail(error) { console.error('MDM1 Office runtime could not load:', error); rejectReady(error); }
+  function fail(error) {
+    if (failed) return;
+    failed = true;
+    var detail = error && (error.message || error.type) ? (error.message || error.type) : String(error || 'Unknown startup error');
+    console.error('MDM1 Office runtime could not load:', error);
+    rejectReady(new Error(detail));
+  }
 
   /* Organized safe module loading: ordered same-origin scripts, no eval. */
   var index = 0;
   function next() {
     if (index >= PARTS.length) {
-      try { resolveReady(window.MDM1Office); loadEngineUi(); loadBrowserAgentsUi(); }
+      try {
+        if (!window.MDM1Office || !window.MDM1Office.ready) throw new Error('لم يتم إنشاء محرك المكتب بعد تحميل ملفات التشغيل.');
+        resolveReady(window.MDM1Office); loadEngineUi(); loadBrowserAgentsUi();
+      }
       catch (error) { fail(error); }
       return;
     }
-    appendLocalScript(PARTS[index] + '?v=' + VERSION, function () { index++; next(); }, fail);
+    var current = PARTS[index];
+    var timer = window.setTimeout(function () { fail(new Error('انتهت مهلة تحميل الملف: ' + current)); }, 20000);
+    appendLocalScript(current + '?v=' + VERSION, function () { window.clearTimeout(timer); index++; next(); }, function (error) { window.clearTimeout(timer); fail(new Error('تعذر تحميل الملف: ' + current)); });
   }
   next();
 })();
