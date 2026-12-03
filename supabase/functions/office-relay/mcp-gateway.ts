@@ -52,6 +52,8 @@ function isAllowedHttpsUrl(url: string): boolean {
   if (u.protocol !== "https:") return false;
   if (u.username || u.password) return false; // no embedded credentials
   const host = u.hostname.toLowerCase();
+  // Reject IPv6 literals entirely: loopback, link-local and ULA forms are easy SSRF bypasses.
+  if (host.startsWith("[") || host.includes(":")) return false;
   if (host === "localhost" || host === "127.0.0.1" || host === "::1" || host === "0.0.0.0") return false;
   if (/^\d+\.\d+\.\d+\.\d+$/.test(host)) {
     // block obvious private/loopback ranges
@@ -115,25 +117,61 @@ async function mcpRpc(server: McpServer, method: string, params: Record<string, 
   const headers: Record<string, string> = {
     "content-type": "application/json",
     accept: "application/json, text/event-stream",
+    "MCP-Protocol-Version": "2025-03-26",
   };
   if (server.tokenEnv) {
     const token = env(server.tokenEnv);
     if (!token) throw new Error("MCP server token secret not configured: " + server.tokenEnv);
     headers["authorization"] = "Bearer " + token;
   }
-  const res = await fetch(server.url, {
-    method: "POST",
-    headers,
-    body: JSON.stringify({ jsonrpc: "2.0", id: crypto.randomUUID(), method, params }),
+
+  // Streamable HTTP servers require initialization before tools/list or tools/call.
+  // Keep the negotiated session scoped to one operation; never persist session IDs.
+  const post = async (message: Record<string, unknown>, sessionId = "") => {
+    const requestHeaders = sessionId ? { ...headers, "Mcp-Session-Id": sessionId } : headers;
+    const res = await fetch(server.url, {
+      method: "POST",
+      redirect: "error",
+      headers: requestHeaders,
+      body: JSON.stringify(message),
+    });
+    const raw = await res.text();
+    if (!res.ok && res.status !== 202) throw new Error("MCP server HTTP " + res.status);
+    const returnedSession = res.headers.get("Mcp-Session-Id") || sessionId;
+    if (res.status === 202 || !raw.trim()) return { body: null, sessionId: returnedSession };
+    const body = parseRpcBody(raw, res.headers.get("content-type") || "");
+    if (body && typeof body === "object" && "error" in (body as any) && (body as any).error) {
+      throw new Error("MCP error: " + redact(JSON.stringify((body as any).error)).slice(0, 200));
+    }
+    return { body, sessionId: returnedSession };
+  };
+
+  const init = await post({
+    jsonrpc: "2.0",
+    id: crypto.randomUUID(),
+    method: "initialize",
+    params: {
+      protocolVersion: "2025-03-26",
+      capabilities: {},
+      clientInfo: { name: "MDM1 Office", version: "1.0.0" },
+    },
   });
-  const text = await res.text();
-  if (!res.ok) throw new Error("MCP server HTTP " + res.status);
-  const body = parseRpcBody(text, res.headers.get("content-type") || "");
-  if (body && typeof body === "object" && "error" in (body as any) && (body as any).error) {
-    throw new Error("MCP error: " + redact(JSON.stringify((body as any).error)).slice(0, 200));
+  const initResult = (init.body as any)?.result;
+  if (!initResult || typeof initResult.protocolVersion !== "string") {
+    throw new Error("MCP initialize response was invalid");
   }
+  headers["MCP-Protocol-Version"] = initResult.protocolVersion;
+  await post({ jsonrpc: "2.0", method: "notifications/initialized" }, init.sessionId);
+
+  const response = await post({
+    jsonrpc: "2.0",
+    id: crypto.randomUUID(),
+    method,
+    params,
+  }, init.sessionId);
+  const body = response.body;
   if (body && typeof body === "object" && "result" in (body as any)) return (body as any).result;
-  return body;
+  throw new Error("MCP server returned no JSON-RPC result");
 }
 
 function parseRpcBody(text: string, contentType: string): unknown {
@@ -157,7 +195,37 @@ export async function handleMcpAction(action: string, body: any, user: McpUser, 
   if (!isConnectorOwner(user.id)) {
     return send({ ok: false, error: "MCP gateway is restricted to the configured Office owner" }, 403);
   }
-  if (!allowedServers().length) {
+  const servers = allowedServers();
+  if (action === "mcp_servers_list") {
+    // Report a server as connected only after a real initialize + tools/list round trip.
+    // Never return URLs, token environment names, or credentials to the browser.
+    const results = await Promise.all(servers.map(async (item) => {
+      try {
+        const result = await mcpRpc(item, "tools/list", {});
+        const tools = Array.isArray((result as any)?.tools) ? (result as any).tools : [];
+        return {
+          name: item.name,
+          status: "connected",
+          toolCount: tools.length,
+          tools: tools.map((tool: any) => ({
+            name: String(tool?.name || "").slice(0, 120),
+            description: String(tool?.description || "").slice(0, 300),
+            readOnly: toolIsReadOnly(tool),
+          })).slice(0, 100),
+        };
+      } catch (e) {
+        return {
+          name: item.name,
+          status: "error",
+          toolCount: 0,
+          tools: [],
+          error: redact(String((e as Error)?.message || e)).slice(0, 180),
+        };
+      }
+    }));
+    return send({ ok: true, configured: servers.length > 0, servers: results });
+  }
+  if (!servers.length) {
     // Fail closed: no allow-listed https MCP server configured → nothing runs.
     return send({ ok: false, error: "MCP gateway is not configured: no allow-listed https MCP server", code: "MCP_NO_ALLOWLIST" }, 503);
   }

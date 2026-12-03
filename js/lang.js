@@ -72,8 +72,21 @@
       return v === SOURCE ? "" : v;
     } catch (e) { return ""; }
   }
-  function choose(v) {                          // an explicit user choice, Arabic (the source) included, so the English default never overrides it
-    try { localStorage.setItem(KEY, v || SOURCE); localStorage.setItem(KEY + "_seen", "1"); } catch (e) {}
+  function officeLanguageChoice() {             // prefer an explicit site-wide choice before the Office default
+    try {
+      var office = localStorage.getItem(OFFICE_CHOICE) || "";
+      if (office) return office;
+      if (seenChoice()) return localStorage.getItem(KEY) || SOURCE;
+    } catch (e) {}
+    return OFFICE_DEFAULT;
+  }
+  function choose(v) {                          // persist one authoritative choice for the whole site and Office
+    var choice = v || SOURCE;
+    try {
+      localStorage.setItem(KEY, choice);
+      localStorage.setItem(KEY + "_seen", "1");
+      if (OFFICE) localStorage.setItem(OFFICE_CHOICE, choice);
+    } catch (e) {}
   }
   function set(v) { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch (e) {} }
   function cookie(v) {
@@ -176,11 +189,27 @@
   var explicit = get();
   if (OFFICE) {
     try {
-      var oc0 = localStorage.getItem(OFFICE_CHOICE) || "";
-      explicit = oc0 ? (oc0 === SOURCE ? "" : oc0) : OFFICE_DEFAULT;
+      var oc0 = officeLanguageChoice();
+      explicit = oc0 === SOURCE ? "" : oc0;
     } catch (e) {}
   }
-  var wantsTranslation = !!explicit && explicit !== SOURCE && explicit !== PAGE_LANG;
+  var officeArabicLocked = false;
+  if (OFFICE) {
+    try { officeArabicLocked = localStorage.getItem(OFFICE_CHOICE) === SOURCE; } catch (e) {}
+  }
+  if (officeArabicLocked) {
+    document.documentElement.setAttribute("translate", "no");
+    if (document.body) document.body.setAttribute("translate", "no");
+    clearCookie();
+    if (/translated-(ltr|rtl)/.test(document.documentElement.className || "")) {
+      location.reload();
+      return;
+    }
+  } else if (OFFICE && document.documentElement.getAttribute("translate") === "no") {
+    document.documentElement.removeAttribute("translate");
+    if (document.body) document.body.removeAttribute("translate");
+  }
+  var wantsTranslation = !officeArabicLocked && !!explicit && explicit !== SOURCE && explicit !== PAGE_LANG;
   if (wantsTranslation && cookieTarget() !== explicit) {
     // The cookie points at the wrong language (or none): make it match the visitor's choice.
     cookie(explicit);
@@ -206,8 +235,8 @@
   var cur = get();
   var officeChoice = '';
   if (OFFICE) {
-    try { officeChoice = localStorage.getItem(OFFICE_CHOICE) || ''; } catch (e) {}
-    cur = officeChoice ? (officeChoice === SOURCE ? '' : officeChoice) : OFFICE_DEFAULT;
+    officeChoice = officeLanguageChoice();
+    cur = officeChoice === SOURCE ? '' : officeChoice;
   }
 
   if (sel) {
@@ -266,7 +295,23 @@
     var en = document.createElement("small"); en.textContent = l[2] === l[1] ? "" : l[2];
     b.appendChild(name); b.appendChild(en);
     if ((cur || SOURCE) === l[0]) b.setAttribute("aria-current", "true");
-    b.onclick = function () { var v = l[0] === SOURCE ? "" : l[0]; if (OFFICE) { try { localStorage.setItem(OFFICE_CHOICE, v || SOURCE); } catch (e) {} } set(v); choose(v); cookie(v); location.reload(); };
+    b.onclick = function () {
+      var v = l[0] === SOURCE ? "" : l[0];
+      set(v);
+      choose(v);
+      if (OFFICE && l[0] === SOURCE) {
+        document.documentElement.setAttribute("translate", "no");
+        if (document.body) document.body.setAttribute("translate", "no");
+        clearCookie();
+      } else {
+        if (OFFICE) {
+          document.documentElement.removeAttribute("translate");
+          if (document.body) document.body.removeAttribute("translate");
+        }
+        cookie(v);
+      }
+      location.reload();
+    };
     list.appendChild(b); items.push([b, (l[1] + " " + l[2] + " " + l[0]).toLowerCase()]);
   });
   function applyFilter() {

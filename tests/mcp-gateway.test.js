@@ -17,8 +17,14 @@ test('MCP gateway is wired into office-relay', () => {
 test('MCP servers are allow-listed and https-only, failing closed', () => {
   assert.match(src, /OFFICE_MCP_ALLOWLIST/);
   assert.match(src, /u\.protocol !== "https:"/);
-  assert.match(src, /if \(!allowedServers\(\)\.length\)/);
+  // Fail closed: the allow-list is read once into `servers`, and an empty list stops every
+  // non-listing action before any server is contacted.
+  assert.match(src, /const servers = allowedServers\(\);/);
+  assert.match(src, /if \(!servers\.length\) \{[\s\S]{0,160}return send\(\{ ok: false[\s\S]{0,200}MCP_NO_ALLOWLIST/);
   assert.match(src, /MCP_SERVER_NOT_ALLOWED/);
+  assert.match(src, /findServer\(serverName\)/);
+  // Redirects and IPv6 literals are rejected (SSRF hardening).
+  assert.match(src, /redirect: "error"/);
 });
 
 test('read-only by default; write/send requires explicit per-call approval', () => {

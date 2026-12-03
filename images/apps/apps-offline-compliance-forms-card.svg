@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="ComplyForm">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b0a08"/><stop offset="1" stop-color="#043a00"/></linearGradient>
+<linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#94ca44"/><stop offset="1" stop-color="#4e8400"/></linearGradient>
+</defs>
+<rect width="1200" height="630" fill="url(#bg)"/>
+<circle cx="1040" cy="-40" r="320" fill="#9ad04a" fill-opacity=".10"/>
+<rect x="32" y="32" width="1136" height="566" rx="36" fill="none" stroke="#e8c15a" stroke-opacity=".35" stroke-width="3"/>
+<g transform="translate(96 96)"><rect width="220" height="220" rx="52" fill="url(#g)"/><rect x="3" y="3" width="214" height="214" rx="49" fill="none" stroke="#e8c15a" stroke-opacity=".6" stroke-width="3"/><g transform="translate(30 30) scale(1.6)"><rect x="24" y="44" width="52" height="38" rx="8" fill="none" stroke="#fff" stroke-width="7"/><path d="M34 44V34a16 16 0 0132 0v10" fill="none" stroke="#fff" stroke-width="7"/><circle cx="50" cy="63" r="5" fill="#fff"/></g></g>
+<text x="96" y="300" font-size="68" font-weight="800" fill="#fff" text-anchor="start" direction="ltr" textLength="1008" lengthAdjust="spacingAndGlyphs" font-family="Cairo, 'Noto Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif">ComplyForm</text>
+<text x="600" y="390" font-size="26" fill="#e9dfc8" fill-opacity=".85" text-anchor="middle" direction="rtl" textLength="1008" lengthAdjust="spacingAndGlyphs" font-family="Cairo, 'Noto Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif">صمم نماذج مخصصة لقطاعات خاضعة للرقابة، وأنشئ قوائم تحقق للامت…</text>
+<text x="96" y="560" font-size="26" font-weight="700" fill="#e8c15a" text-anchor="start" direction="ltr" font-family="Cairo, 'Noto Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" letter-spacing="2">MDM1.ORG  ·  SECURE</text>
+</svg>

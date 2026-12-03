@@ -1,0 +1,2270 @@
+{
+  "apps/accessibility-checker.html": {
+    "logo": "/images/apps/apps-accessibility-checker-logo.svg",
+    "card": "/images/apps/apps-accessibility-checker-card.svg",
+    "title": "AccessAudit",
+    "category": "general"
+  },
+  "apps/ad-waste-audit.html": {
+    "logo": "/images/apps/apps-ad-waste-audit-logo.svg",
+    "card": "/images/apps/apps-ad-waste-audit-card.svg",
+    "title": "WasteLens",
+    "category": "analytics"
+  },
+  "apps/addkit-studio.html": {
+    "logo": "/images/apps/apps-addkit-studio-logo.svg",
+    "card": "/images/apps/apps-addkit-studio-card.svg",
+    "title": "AddonKit",
+    "category": "general"
+  },
+  "apps/agent-loop-studio.html": {
+    "logo": "/images/apps/apps-agent-loop-studio-logo.svg",
+    "card": "/images/apps/apps-agent-loop-studio-card.svg",
+    "title": "LoopForge",
+    "category": "ai"
+  },
+  "apps/agent-pricing-lab.html": {
+    "logo": "/images/apps/apps-agent-pricing-lab-logo.svg",
+    "card": "/images/apps/apps-agent-pricing-lab-card.svg",
+    "title": "PriceMatrix",
+    "category": "finance"
+  },
+  "apps/agent-ready-audit.html": {
+    "logo": "/images/apps/apps-agent-ready-audit-logo.svg",
+    "card": "/images/apps/apps-agent-ready-audit-card.svg",
+    "title": "ReadinessProbe",
+    "category": "ai"
+  },
+  "apps/agent-relay-desk.html": {
+    "logo": "/images/apps/apps-agent-relay-desk-logo.svg",
+    "card": "/images/apps/apps-agent-relay-desk-card.svg",
+    "title": "AgentGate",
+    "category": "ai"
+  },
+  "apps/agent-scenario-simulator.html": {
+    "logo": "/images/apps/apps-agent-scenario-simulator-logo.svg",
+    "card": "/images/apps/apps-agent-scenario-simulator-card.svg",
+    "title": "SwarmAudit",
+    "category": "ai"
+  },
+  "apps/agent-swarm.html": {
+    "logo": "/images/apps/apps-agent-swarm-logo.svg",
+    "card": "/images/apps/apps-agent-swarm-card.svg",
+    "title": "SwarmTrace",
+    "category": "ai"
+  },
+  "apps/agent-workflow-studio.html": {
+    "logo": "/images/apps/apps-agent-workflow-studio-logo.svg",
+    "card": "/images/apps/apps-agent-workflow-studio-card.svg",
+    "title": "TraceLoop",
+    "category": "ai"
+  },
+  "apps/ai-answer-mention-tracker.html": {
+    "logo": "/images/apps/apps-ai-answer-mention-tracker-logo.svg",
+    "card": "/images/apps/apps-ai-answer-mention-tracker-card.svg",
+    "title": "BrandPulseAI",
+    "category": "ai"
+  },
+  "apps/ai-answer-visibility-tracker.html": {
+    "logo": "/images/apps/apps-ai-answer-visibility-tracker-logo.svg",
+    "card": "/images/apps/apps-ai-answer-visibility-tracker-card.svg",
+    "title": "AnswerSignal",
+    "category": "ai"
+  },
+  "apps/ai-citation-compass.html": {
+    "logo": "/images/apps/apps-ai-citation-compass-logo.svg",
+    "card": "/images/apps/apps-ai-citation-compass-card.svg",
+    "title": "CiteCompass",
+    "category": "ai"
+  },
+  "apps/ai-citation-lens.html": {
+    "logo": "/images/apps/apps-ai-citation-lens-logo.svg",
+    "card": "/images/apps/apps-ai-citation-lens-card.svg",
+    "title": "BrandEcho",
+    "category": "ai"
+  },
+  "apps/ai-citation-radar.html": {
+    "logo": "/images/apps/apps-ai-citation-radar-logo.svg",
+    "card": "/images/apps/apps-ai-citation-radar-card.svg",
+    "title": "MentionRadar",
+    "category": "ai"
+  },
+  "apps/ai-social-publisher.html": {
+    "logo": "/images/apps/apps-ai-social-publisher-logo.svg",
+    "card": "/images/apps/apps-ai-social-publisher-card.svg",
+    "title": "DraftCast",
+    "category": "ai"
+  },
+  "apps/ai-spend-guard-local.html": {
+    "logo": "/images/apps/apps-ai-spend-guard-local-logo.svg",
+    "card": "/images/apps/apps-ai-spend-guard-local-card.svg",
+    "title": "SpendCap",
+    "category": "finance"
+  },
+  "apps/applicant-signal-checker.html": {
+    "logo": "/images/apps/apps-applicant-signal-checker-logo.svg",
+    "card": "/images/apps/apps-applicant-signal-checker-card.svg",
+    "title": "HireSignal",
+    "category": "analytics"
+  },
+  "apps/aqar-site-builder.html": {
+    "logo": "/images/apps/apps-aqar-site-builder-logo.svg",
+    "card": "/images/apps/apps-aqar-site-builder-card.svg",
+    "title": "EstateIndex",
+    "category": "dev"
+  },
+  "apps/arabic-ai-text-lens.html": {
+    "logo": "/images/apps/apps-arabic-ai-text-lens-logo.svg",
+    "card": "/images/apps/apps-arabic-ai-text-lens-card.svg",
+    "title": "TextAuthLens",
+    "category": "ai"
+  },
+  "apps/arabic-daily-planner.html": {
+    "logo": "/images/apps/apps-arabic-daily-planner-logo.svg",
+    "card": "/images/apps/apps-arabic-daily-planner-card.svg",
+    "title": "DayMark",
+    "category": "docs"
+  },
+  "apps/arabic-rtl-ui-builder.html": {
+    "logo": "/images/apps/apps-arabic-rtl-ui-builder-logo.svg",
+    "card": "/images/apps/apps-arabic-rtl-ui-builder-card.svg",
+    "title": "BiDiCanvas",
+    "category": "dev"
+  },
+  "apps/arabic-scientific-calculator.html": {
+    "logo": "/images/apps/apps-arabic-scientific-calculator-logo.svg",
+    "card": "/images/apps/apps-arabic-scientific-calculator-card.svg",
+    "title": "MathTrace",
+    "category": "general"
+  },
+  "apps/arabic-text-authenticity-lab.html": {
+    "logo": "/images/apps/apps-arabic-text-authenticity-lab-logo.svg",
+    "card": "/images/apps/apps-arabic-text-authenticity-lab-card.svg",
+    "title": "AuthProofLab",
+    "category": "docs"
+  },
+  "apps/asset-ledger.html": {
+    "logo": "/images/apps/apps-asset-ledger-logo.svg",
+    "card": "/images/apps/apps-asset-ledger-card.svg",
+    "title": "AssetLedger",
+    "category": "finance"
+  },
+  "apps/atlas-canvas-studio.html": {
+    "logo": "/images/apps/apps-atlas-canvas-studio-logo.svg",
+    "card": "/images/apps/apps-atlas-canvas-studio-card.svg",
+    "title": "GeoScene",
+    "category": "media"
+  },
+  "apps/bank-statement-converter.html": {
+    "logo": "/images/apps/apps-bank-statement-converter-logo.svg",
+    "card": "/images/apps/apps-bank-statement-converter-card.svg",
+    "title": "StatementSift",
+    "category": "finance"
+  },
+  "apps/bashar-text-humanizer.html": {
+    "logo": "/images/apps/apps-bashar-text-humanizer-logo.svg",
+    "card": "/images/apps/apps-bashar-text-humanizer-card.svg",
+    "title": "HumanizeText",
+    "category": "docs"
+  },
+  "apps/benefit-wallet-helper.html": {
+    "logo": "/images/apps/apps-benefit-wallet-helper-logo.svg",
+    "card": "/images/apps/apps-benefit-wallet-helper-card.svg",
+    "title": "PerkPocket",
+    "category": "finance"
+  },
+  "apps/bilingual-reading-companion.html": {
+    "logo": "/images/apps/apps-bilingual-reading-companion-logo.svg",
+    "card": "/images/apps/apps-bilingual-reading-companion-card.svg",
+    "title": "DualRead",
+    "category": "docs"
+  },
+  "apps/bill-ledger-studio.html": {
+    "logo": "/images/apps/apps-bill-ledger-studio-logo.svg",
+    "card": "/images/apps/apps-bill-ledger-studio-card.svg",
+    "title": "BillHarbor",
+    "category": "finance"
+  },
+  "apps/breath-rhythm-studio.html": {
+    "logo": "/images/apps/apps-breath-rhythm-studio-logo.svg",
+    "card": "/images/apps/apps-breath-rhythm-studio-card.svg",
+    "title": "BreathPace",
+    "category": "audio"
+  },
+  "apps/browser-agent-playground.html": {
+    "logo": "/images/apps/apps-browser-agent-playground-logo.svg",
+    "card": "/images/apps/apps-browser-agent-playground-card.svg",
+    "title": "Agent Playground",
+    "category": "ai"
+  },
+  "apps/browser-camera-studio.html": {
+    "logo": "/images/apps/apps-browser-camera-studio-logo.svg",
+    "card": "/images/apps/apps-browser-camera-studio-card.svg",
+    "title": "CamDeck",
+    "category": "media"
+  },
+  "apps/browser-clip-studio.html": {
+    "logo": "/images/apps/apps-browser-clip-studio-logo.svg",
+    "card": "/images/apps/apps-browser-clip-studio-card.svg",
+    "title": "SilenceCut",
+    "category": "media"
+  },
+  "apps/browser-clipboard-vault.html": {
+    "logo": "/images/apps/apps-browser-clipboard-vault-logo.svg",
+    "card": "/images/apps/apps-browser-clipboard-vault-card.svg",
+    "title": "ClipVault",
+    "category": "secure"
+  },
+  "apps/browser-image-codec-lab.html": {
+    "logo": "/images/apps/apps-browser-image-codec-lab-logo.svg",
+    "card": "/images/apps/apps-browser-image-codec-lab-card.svg",
+    "title": "CodecLab",
+    "category": "media"
+  },
+  "apps/browser-inventory-erp.html": {
+    "logo": "/images/apps/apps-browser-inventory-erp-logo.svg",
+    "card": "/images/apps/apps-browser-inventory-erp-card.svg",
+    "title": "StockNest",
+    "category": "finance"
+  },
+  "apps/browser-meeting-notes.html": {
+    "logo": "/images/apps/apps-browser-meeting-notes-logo.svg",
+    "card": "/images/apps/apps-browser-meeting-notes-card.svg",
+    "title": "Meeting Notes",
+    "category": "docs"
+  },
+  "apps/cachelens-graphql-inspector.html": {
+    "logo": "/images/apps/apps-cachelens-graphql-inspector-logo.svg",
+    "card": "/images/apps/apps-cachelens-graphql-inspector-card.svg",
+    "title": "GraphProbe",
+    "category": "dev"
+  },
+  "apps/call-meter.html": {
+    "logo": "/images/apps/apps-call-meter-logo.svg",
+    "card": "/images/apps/apps-call-meter-card.svg",
+    "title": "CallTally",
+    "category": "audio"
+  },
+  "apps/callcraft-studio.html": {
+    "logo": "/images/apps/apps-callcraft-studio-logo.svg",
+    "card": "/images/apps/apps-callcraft-studio-card.svg",
+    "title": "CallCraft",
+    "category": "audio"
+  },
+  "apps/calm-sound-mixer.html": {
+    "logo": "/images/apps/apps-calm-sound-mixer-logo.svg",
+    "card": "/images/apps/apps-calm-sound-mixer-card.svg",
+    "title": "CalmBlend",
+    "category": "audio"
+  },
+  "apps/calorie-macro-calculator.html": {
+    "logo": "/images/apps/apps-calorie-macro-calculator-logo.svg",
+    "card": "/images/apps/apps-calorie-macro-calculator-card.svg",
+    "title": "MacroPlate",
+    "category": "health"
+  },
+  "apps/canvas-noise-forge.html": {
+    "logo": "/images/apps/apps-canvas-noise-forge-logo.svg",
+    "card": "/images/apps/apps-canvas-noise-forge-card.svg",
+    "title": "NoisePalette",
+    "category": "audio"
+  },
+  "apps/canvas-sign-local.html": {
+    "logo": "/images/apps/apps-canvas-sign-local-logo.svg",
+    "card": "/images/apps/apps-canvas-sign-local-card.svg",
+    "title": "InkSign",
+    "category": "media"
+  },
+  "apps/card-collector-assistant.html": {
+    "logo": "/images/apps/apps-card-collector-assistant-logo.svg",
+    "card": "/images/apps/apps-card-collector-assistant-card.svg",
+    "title": "CardWorth",
+    "category": "general"
+  },
+  "apps/card-folio-tracker.html": {
+    "logo": "/images/apps/apps-card-folio-tracker-logo.svg",
+    "card": "/images/apps/apps-card-folio-tracker-card.svg",
+    "title": "CardTracker",
+    "category": "analytics"
+  },
+  "apps/cart-compass.html": {
+    "logo": "/images/apps/apps-cart-compass-logo.svg",
+    "card": "/images/apps/apps-cart-compass-card.svg",
+    "title": "CartCompass",
+    "category": "finance"
+  },
+  "apps/challenge-wake-alarm-clock.html": {
+    "logo": "/images/apps/apps-challenge-wake-alarm-clock-logo.svg",
+    "card": "/images/apps/apps-challenge-wake-alarm-clock-card.svg",
+    "title": "QuestAlarm",
+    "category": "secure"
+  },
+  "apps/claim-appeal-letter-builder.html": {
+    "logo": "/images/apps/apps-claim-appeal-letter-builder-logo.svg",
+    "card": "/images/apps/apps-claim-appeal-letter-builder-card.svg",
+    "title": "ClaimAppeal",
+    "category": "dev"
+  },
+  "apps/claim-compass.html": {
+    "logo": "/images/apps/apps-claim-compass-logo.svg",
+    "card": "/images/apps/apps-claim-compass-card.svg",
+    "title": "ClaimRadar",
+    "category": "analytics"
+  },
+  "apps/clinic-record-local.html": {
+    "logo": "/images/apps/apps-clinic-record-local-logo.svg",
+    "card": "/images/apps/apps-clinic-record-local-card.svg",
+    "title": "MediChart",
+    "category": "health"
+  },
+  "apps/clipboard-history-view.html": {
+    "logo": "/images/apps/apps-clipboard-history-view-logo.svg",
+    "card": "/images/apps/apps-clipboard-history-view-card.svg",
+    "title": "ClipHistory",
+    "category": "media"
+  },
+  "apps/comic-bubble-rewriter.html": {
+    "logo": "/images/apps/apps-comic-bubble-rewriter-logo.svg",
+    "card": "/images/apps/apps-comic-bubble-rewriter-card.svg",
+    "title": "BubbleEdit",
+    "category": "media"
+  },
+  "apps/consulting-offer-forge.html": {
+    "logo": "/images/apps/apps-consulting-offer-forge-logo.svg",
+    "card": "/images/apps/apps-consulting-offer-forge-card.svg",
+    "title": "ConsultForge",
+    "category": "social"
+  },
+  "apps/contact-signal-lens.html": {
+    "logo": "/images/apps/apps-contact-signal-lens-logo.svg",
+    "card": "/images/apps/apps-contact-signal-lens-card.svg",
+    "title": "ContactSignal",
+    "category": "analytics"
+  },
+  "apps/content-pulse-planner.html": {
+    "logo": "/images/apps/apps-content-pulse-planner-logo.svg",
+    "card": "/images/apps/apps-content-pulse-planner-card.svg",
+    "title": "PostTempo",
+    "category": "analytics"
+  },
+  "apps/coop-bike-dispatch.html": {
+    "logo": "/images/apps/apps-coop-bike-dispatch-logo.svg",
+    "card": "/images/apps/apps-coop-bike-dispatch-card.svg",
+    "title": "BikeDispatch",
+    "category": "general"
+  },
+  "apps/cosmic-data-ledger.html": {
+    "logo": "/images/apps/apps-cosmic-data-ledger-logo.svg",
+    "card": "/images/apps/apps-cosmic-data-ledger-card.svg",
+    "title": "CosmicLedger",
+    "category": "finance"
+  },
+  "apps/cosmic-volume-atlas.html": {
+    "logo": "/images/apps/apps-cosmic-volume-atlas-logo.svg",
+    "card": "/images/apps/apps-cosmic-volume-atlas-card.svg",
+    "title": "VolumeAtlas",
+    "category": "analytics"
+  },
+  "apps/cradle-day-tracker.html": {
+    "logo": "/images/apps/apps-cradle-day-tracker-logo.svg",
+    "card": "/images/apps/apps-cradle-day-tracker-card.svg",
+    "title": "CradleLog",
+    "category": "analytics"
+  },
+  "apps/cross-channel-composer.html": {
+    "logo": "/images/apps/apps-cross-channel-composer-logo.svg",
+    "card": "/images/apps/apps-cross-channel-composer-card.svg",
+    "title": "PostRelay",
+    "category": "general"
+  },
+  "apps/darbi-workout-pace-calculator.html": {
+    "logo": "/images/apps/apps-darbi-workout-pace-calculator-logo.svg",
+    "card": "/images/apps/apps-darbi-workout-pace-calculator-card.svg",
+    "title": "PaceSplit",
+    "category": "health"
+  },
+  "apps/darkroom-density-lab.html": {
+    "logo": "/images/apps/apps-darkroom-density-lab-logo.svg",
+    "card": "/images/apps/apps-darkroom-density-lab-card.svg",
+    "title": "DensityLab",
+    "category": "media"
+  },
+  "apps/data-exposure-pricing-lab.html": {
+    "logo": "/images/apps/apps-data-exposure-pricing-lab-logo.svg",
+    "card": "/images/apps/apps-data-exposure-pricing-lab-card.svg",
+    "title": "DataLease",
+    "category": "finance"
+  },
+  "apps/daylight-rhythm-tuner.html": {
+    "logo": "/images/apps/apps-daylight-rhythm-tuner-logo.svg",
+    "card": "/images/apps/apps-daylight-rhythm-tuner-card.svg",
+    "title": "SunTuner",
+    "category": "general"
+  },
+  "apps/deal-orbit-board.html": {
+    "logo": "/images/apps/apps-deal-orbit-board-logo.svg",
+    "card": "/images/apps/apps-deal-orbit-board-card.svg",
+    "title": "DealOrbit",
+    "category": "finance"
+  },
+  "apps/deploy-sandbox.html": {
+    "logo": "/images/apps/apps-deploy-sandbox-logo.svg",
+    "card": "/images/apps/apps-deploy-sandbox-card.svg",
+    "title": "DeployDock",
+    "category": "dev"
+  },
+  "apps/diagram-sketch-editor.html": {
+    "logo": "/images/apps/apps-diagram-sketch-editor-logo.svg",
+    "card": "/images/apps/apps-diagram-sketch-editor-card.svg",
+    "title": "InkDiagram",
+    "category": "media"
+  },
+  "apps/dialog-atlas.html": {
+    "logo": "/images/apps/apps-dialog-atlas-logo.svg",
+    "card": "/images/apps/apps-dialog-atlas-card.svg",
+    "title": "ChatAtlas",
+    "category": "analytics"
+  },
+  "apps/diff-risk-compass.html": {
+    "logo": "/images/apps/apps-diff-risk-compass-logo.svg",
+    "card": "/images/apps/apps-diff-risk-compass-card.svg",
+    "title": "DiffRisk",
+    "category": "analytics"
+  },
+  "apps/dish-blurb-maker.html": {
+    "logo": "/images/apps/apps-dish-blurb-maker-logo.svg",
+    "card": "/images/apps/apps-dish-blurb-maker-card.svg",
+    "title": "MenuMingle",
+    "category": "general"
+  },
+  "apps/dose-rhythm-planner.html": {
+    "logo": "/images/apps/apps-dose-rhythm-planner-logo.svg",
+    "card": "/images/apps/apps-dose-rhythm-planner-card.svg",
+    "title": "DoseRhythm",
+    "category": "health"
+  },
+  "apps/drag-form-studio.html": {
+    "logo": "/images/apps/apps-drag-form-studio-logo.svg",
+    "card": "/images/apps/apps-drag-form-studio-card.svg",
+    "title": "FormDragger",
+    "category": "docs"
+  },
+  "apps/drought-index-studio.html": {
+    "logo": "/images/apps/apps-drought-index-studio-logo.svg",
+    "card": "/images/apps/apps-drought-index-studio-card.svg",
+    "title": "DroughtLens",
+    "category": "analytics"
+  },
+  "apps/dual-voice-canvas.html": {
+    "logo": "/images/apps/apps-dual-voice-canvas-logo.svg",
+    "card": "/images/apps/apps-dual-voice-canvas-card.svg",
+    "title": "SubtitleDock",
+    "category": "audio"
+  },
+  "apps/dynamic-form-studio.html": {
+    "logo": "/images/apps/apps-dynamic-form-studio-logo.svg",
+    "card": "/images/apps/apps-dynamic-form-studio-card.svg",
+    "title": "SchemaDeck",
+    "category": "docs"
+  },
+  "apps/e-ink-comic-optimizer.html": {
+    "logo": "/images/apps/apps-e-ink-comic-optimizer-logo.svg",
+    "card": "/images/apps/apps-e-ink-comic-optimizer-card.svg",
+    "title": "ComicInk",
+    "category": "media"
+  },
+  "apps/error-watch-dashboard.html": {
+    "logo": "/images/apps/apps-error-watch-dashboard-logo.svg",
+    "card": "/images/apps/apps-error-watch-dashboard-card.svg",
+    "title": "ErrorScope",
+    "category": "analytics"
+  },
+  "apps/event-lens-local.html": {
+    "logo": "/images/apps/apps-event-lens-local-logo.svg",
+    "card": "/images/apps/apps-event-lens-local-card.svg",
+    "title": "EventLens",
+    "category": "analytics"
+  },
+  "apps/family-recipe-vault.html": {
+    "logo": "/images/apps/apps-family-recipe-vault-logo.svg",
+    "card": "/images/apps/apps-family-recipe-vault-card.svg",
+    "title": "RecipeCache",
+    "category": "secure"
+  },
+  "apps/farm-impact-analyzer.html": {
+    "logo": "/images/apps/apps-farm-impact-analyzer-logo.svg",
+    "card": "/images/apps/apps-farm-impact-analyzer-card.svg",
+    "title": "FarmImpact",
+    "category": "travel"
+  },
+  "apps/fast-search-launcher.html": {
+    "logo": "/images/apps/apps-fast-search-launcher-logo.svg",
+    "card": "/images/apps/apps-fast-search-launcher-card.svg",
+    "title": "QuickLaunch",
+    "category": "social"
+  },
+  "apps/feedback-studio.html": {
+    "logo": "/images/apps/apps-feedback-studio-logo.svg",
+    "card": "/images/apps/apps-feedback-studio-card.svg",
+    "title": "QuickPoll",
+    "category": "docs"
+  },
+  "apps/field-insight-planner.html": {
+    "logo": "/images/apps/apps-field-insight-planner-logo.svg",
+    "card": "/images/apps/apps-field-insight-planner-card.svg",
+    "title": "FieldPlot",
+    "category": "analytics"
+  },
+  "apps/fit-log.html": {
+    "logo": "/images/apps/apps-fit-log-logo.svg",
+    "card": "/images/apps/apps-fit-log-card.svg",
+    "title": "FitLedger",
+    "category": "health"
+  },
+  "apps/flash-memory-cards.html": {
+    "logo": "/images/apps/apps-flash-memory-cards-logo.svg",
+    "card": "/images/apps/apps-flash-memory-cards-card.svg",
+    "title": "RecallDeck",
+    "category": "docs"
+  },
+  "apps/flatfile-site-studio.html": {
+    "logo": "/images/apps/apps-flatfile-site-studio-logo.svg",
+    "card": "/images/apps/apps-flatfile-site-studio-card.svg",
+    "title": "PageLoom",
+    "category": "general"
+  },
+  "apps/flight-compare-workbench.html": {
+    "logo": "/images/apps/apps-flight-compare-workbench-logo.svg",
+    "card": "/images/apps/apps-flight-compare-workbench-card.svg",
+    "title": "FareFlight",
+    "category": "general"
+  },
+  "apps/fluid-flow-visualizer.html": {
+    "logo": "/images/apps/apps-fluid-flow-visualizer-logo.svg",
+    "card": "/images/apps/apps-fluid-flow-visualizer-card.svg",
+    "title": "FlowViz",
+    "category": "ai"
+  },
+  "apps/form-field-mapper.html": {
+    "logo": "/images/apps/apps-form-field-mapper-logo.svg",
+    "card": "/images/apps/apps-form-field-mapper-card.svg",
+    "title": "FormMapper",
+    "category": "docs"
+  },
+  "apps/format-voice-forge.html": {
+    "logo": "/images/apps/apps-format-voice-forge-logo.svg",
+    "card": "/images/apps/apps-format-voice-forge-card.svg",
+    "title": "VoiceRhythm",
+    "category": "audio"
+  },
+  "apps/free-spreadsheet-grid.html": {
+    "logo": "/images/apps/apps-free-spreadsheet-grid-logo.svg",
+    "card": "/images/apps/apps-free-spreadsheet-grid-card.svg",
+    "title": "SheetSpark",
+    "category": "general"
+  },
+  "apps/frost-remote-planner.html": {
+    "logo": "/images/apps/apps-frost-remote-planner-logo.svg",
+    "card": "/images/apps/apps-frost-remote-planner-card.svg",
+    "title": "CoolCtrl",
+    "category": "docs"
+  },
+  "apps/game-strategy-lab.html": {
+    "logo": "/images/apps/apps-game-strategy-lab-logo.svg",
+    "card": "/images/apps/apps-game-strategy-lab-card.svg",
+    "title": "GameSage",
+    "category": "general"
+  },
+  "apps/garden-local-tracker.html": {
+    "logo": "/images/apps/apps-garden-local-tracker-logo.svg",
+    "card": "/images/apps/apps-garden-local-tracker-card.svg",
+    "title": "CropKeeper",
+    "category": "analytics"
+  },
+  "apps/garment-overlay-studio.html": {
+    "logo": "/images/apps/apps-garment-overlay-studio-logo.svg",
+    "card": "/images/apps/apps-garment-overlay-studio-card.svg",
+    "title": "OutfitLayer",
+    "category": "media"
+  },
+  "apps/gaugegrid-pattern-studio.html": {
+    "logo": "/images/apps/apps-gaugegrid-pattern-studio-logo.svg",
+    "card": "/images/apps/apps-gaugegrid-pattern-studio-card.svg",
+    "title": "KnitGrid",
+    "category": "general"
+  },
+  "apps/gift-shortlist-builder.html": {
+    "logo": "/images/apps/apps-gift-shortlist-builder-logo.svg",
+    "card": "/images/apps/apps-gift-shortlist-builder-card.svg",
+    "title": "GiftShortlist",
+    "category": "dev"
+  },
+  "apps/gitops-pipeline-forge.html": {
+    "logo": "/images/apps/apps-gitops-pipeline-forge-logo.svg",
+    "card": "/images/apps/apps-gitops-pipeline-forge-card.svg",
+    "title": "PipelineForge",
+    "category": "ai"
+  },
+  "apps/glow-routine-lab.html": {
+    "logo": "/images/apps/apps-glow-routine-lab-logo.svg",
+    "card": "/images/apps/apps-glow-routine-lab-card.svg",
+    "title": "GlowRoutine",
+    "category": "health"
+  },
+  "apps/glow-scan-routine.html": {
+    "logo": "/images/apps/apps-glow-scan-routine-logo.svg",
+    "card": "/images/apps/apps-glow-scan-routine-card.svg",
+    "title": "GlowScan",
+    "category": "health"
+  },
+  "apps/glp1-shot-pill-companion.html": {
+    "logo": "/images/apps/apps-glp1-shot-pill-companion-logo.svg",
+    "card": "/images/apps/apps-glp1-shot-pill-companion-card.svg",
+    "title": "DoseDial",
+    "category": "health"
+  },
+  "apps/gridweaver-planner.html": {
+    "logo": "/images/apps/apps-gridweaver-planner-logo.svg",
+    "card": "/images/apps/apps-gridweaver-planner-card.svg",
+    "title": "GridWeaver",
+    "category": "docs"
+  },
+  "apps/guided-tax-filing-companion.html": {
+    "logo": "/images/apps/apps-guided-tax-filing-companion-logo.svg",
+    "card": "/images/apps/apps-guided-tax-filing-companion-card.svg",
+    "title": "TaxPilot",
+    "category": "finance"
+  },
+  "apps/hadikat-al-mukammimat.html": {
+    "logo": "/images/apps/apps-hadikat-al-mukammimat-logo.svg",
+    "card": "/images/apps/apps-hadikat-al-mukammimat-card.svg",
+    "title": "TileBloom",
+    "category": "general"
+  },
+  "apps/hafiz-baeath.html": {
+    "logo": "/images/apps/apps-hafiz-baeath-logo.svg",
+    "card": "/images/apps/apps-hafiz-baeath-card.svg",
+    "title": "CarbonTrace",
+    "category": "general"
+  },
+  "apps/hazard-signals-studio.html": {
+    "logo": "/images/apps/apps-hazard-signals-studio-logo.svg",
+    "card": "/images/apps/apps-hazard-signals-studio-card.svg",
+    "title": "HazardSignal",
+    "category": "analytics"
+  },
+  "apps/hisabat-mahali-erp.html": {
+    "logo": "/images/apps/apps-hisabat-mahali-erp-logo.svg",
+    "card": "/images/apps/apps-hisabat-mahali-erp-card.svg",
+    "title": "InvoiceNest",
+    "category": "finance"
+  },
+  "apps/hook-blueprint-kit.html": {
+    "logo": "/images/apps/apps-hook-blueprint-kit-logo.svg",
+    "card": "/images/apps/apps-hook-blueprint-kit-card.svg",
+    "title": "HookBlueprint",
+    "category": "social"
+  },
+  "apps/hybrid-race-compass.html": {
+    "logo": "/images/apps/apps-hybrid-race-compass-logo.svg",
+    "card": "/images/apps/apps-hybrid-race-compass-card.svg",
+    "title": "RaceCompass",
+    "category": "analytics"
+  },
+  "apps/image-format-converter.html": {
+    "logo": "/images/apps/apps-image-format-converter-logo.svg",
+    "card": "/images/apps/apps-image-format-converter-card.svg",
+    "title": "FormatSwap",
+    "category": "media"
+  },
+  "apps/industrial-tag-studio.html": {
+    "logo": "/images/apps/apps-industrial-tag-studio-logo.svg",
+    "card": "/images/apps/apps-industrial-tag-studio-card.svg",
+    "title": "ModbusTag",
+    "category": "general"
+  },
+  "apps/ink-overlay-preview.html": {
+    "logo": "/images/apps/apps-ink-overlay-preview-logo.svg",
+    "card": "/images/apps/apps-ink-overlay-preview-card.svg",
+    "title": "TattooCanvas",
+    "category": "media"
+  },
+  "apps/ink-stencil-studio.html": {
+    "logo": "/images/apps/apps-ink-stencil-studio-logo.svg",
+    "card": "/images/apps/apps-ink-stencil-studio-card.svg",
+    "title": "InkStencil",
+    "category": "media"
+  },
+  "apps/invite-page-studio.html": {
+    "logo": "/images/apps/apps-invite-page-studio-logo.svg",
+    "card": "/images/apps/apps-invite-page-studio-card.svg",
+    "title": "GuestFolio",
+    "category": "social"
+  },
+  "apps/job-application-studio.html": {
+    "logo": "/images/apps/apps-job-application-studio-logo.svg",
+    "card": "/images/apps/apps-job-application-studio-card.svg",
+    "title": "ApplyTracker",
+    "category": "general"
+  },
+  "apps/k8s-visual-sandbox.html": {
+    "logo": "/images/apps/apps-k8s-visual-sandbox-logo.svg",
+    "card": "/images/apps/apps-k8s-visual-sandbox-card.svg",
+    "title": "KubeCanvas",
+    "category": "dev"
+  },
+  "apps/kana-quest-arena.html": {
+    "logo": "/images/apps/apps-kana-quest-arena-logo.svg",
+    "card": "/images/apps/apps-kana-quest-arena-card.svg",
+    "title": "KanaQuest",
+    "category": "general"
+  },
+  "apps/keyboard-nav-trainer.html": {
+    "logo": "/images/apps/apps-keyboard-nav-trainer-logo.svg",
+    "card": "/images/apps/apps-keyboard-nav-trainer-card.svg",
+    "title": "KeyDrill",
+    "category": "general"
+  },
+  "apps/khafeef-image-compressor.html": {
+    "logo": "/images/apps/apps-khafeef-image-compressor-logo.svg",
+    "card": "/images/apps/apps-khafeef-image-compressor-card.svg",
+    "title": "ImageSlim",
+    "category": "media"
+  },
+  "apps/khatwa-study-desk.html": {
+    "logo": "/images/apps/apps-khatwa-study-desk-logo.svg",
+    "card": "/images/apps/apps-khatwa-study-desk-card.svg",
+    "title": "SolveSnap",
+    "category": "docs"
+  },
+  "apps/landing-page-taste-check.html": {
+    "logo": "/images/apps/apps-landing-page-taste-check-logo.svg",
+    "card": "/images/apps/apps-landing-page-taste-check-card.svg",
+    "title": "PagePalate",
+    "category": "social"
+  },
+  "apps/layerloom-paint-studio.html": {
+    "logo": "/images/apps/apps-layerloom-paint-studio-logo.svg",
+    "card": "/images/apps/apps-layerloom-paint-studio-card.svg",
+    "title": "PixelLoom",
+    "category": "media"
+  },
+  "apps/lead-page-studio.html": {
+    "logo": "/images/apps/apps-lead-page-studio-logo.svg",
+    "card": "/images/apps/apps-lead-page-studio-card.svg",
+    "title": "LeadCraft",
+    "category": "social"
+  },
+  "apps/lead-qualifier-form.html": {
+    "logo": "/images/apps/apps-lead-qualifier-form-logo.svg",
+    "card": "/images/apps/apps-lead-qualifier-form-card.svg",
+    "title": "LeadQualify",
+    "category": "docs"
+  },
+  "apps/leave-balance-tracker.html": {
+    "logo": "/images/apps/apps-leave-balance-tracker-logo.svg",
+    "card": "/images/apps/apps-leave-balance-tracker-card.svg",
+    "title": "LeaveLedger",
+    "category": "analytics"
+  },
+  "apps/lesson-forge.html": {
+    "logo": "/images/apps/apps-lesson-forge-logo.svg",
+    "card": "/images/apps/apps-lesson-forge-card.svg",
+    "title": "LessonLoop",
+    "category": "docs"
+  },
+  "apps/lien-waiver-tracker.html": {
+    "logo": "/images/apps/apps-lien-waiver-tracker-logo.svg",
+    "card": "/images/apps/apps-lien-waiver-tracker-card.svg",
+    "title": "WaiverTrack",
+    "category": "analytics"
+  },
+  "apps/listing-copy-composer.html": {
+    "logo": "/images/apps/apps-listing-copy-composer-logo.svg",
+    "card": "/images/apps/apps-listing-copy-composer-card.svg",
+    "title": "ListingPilot",
+    "category": "social"
+  },
+  "apps/local-anime-library-tracker.html": {
+    "logo": "/images/apps/apps-local-anime-library-tracker-logo.svg",
+    "card": "/images/apps/apps-local-anime-library-tracker-card.svg",
+    "title": "AniShelf",
+    "category": "analytics"
+  },
+  "apps/local-campaign-planner.html": {
+    "logo": "/images/apps/apps-local-campaign-planner-logo.svg",
+    "card": "/images/apps/apps-local-campaign-planner-card.svg",
+    "title": "BroadcastBoard",
+    "category": "docs"
+  },
+  "apps/local-client-pipeline.html": {
+    "logo": "/images/apps/apps-local-client-pipeline-logo.svg",
+    "card": "/images/apps/apps-local-client-pipeline-card.svg",
+    "title": "ClientFlow",
+    "category": "ai"
+  },
+  "apps/local-code-map.html": {
+    "logo": "/images/apps/apps-local-code-map-logo.svg",
+    "card": "/images/apps/apps-local-code-map-card.svg",
+    "title": "CodeMap",
+    "category": "dev"
+  },
+  "apps/local-code-security-scanner.html": {
+    "logo": "/images/apps/apps-local-code-security-scanner-logo.svg",
+    "card": "/images/apps/apps-local-code-security-scanner-card.svg",
+    "title": "CodeSieve",
+    "category": "secure"
+  },
+  "apps/local-config-auditor.html": {
+    "logo": "/images/apps/apps-local-config-auditor-logo.svg",
+    "card": "/images/apps/apps-local-config-auditor-card.svg",
+    "title": "ConfigAudit",
+    "category": "dev"
+  },
+  "apps/local-content-studio.html": {
+    "logo": "/images/apps/apps-local-content-studio-logo.svg",
+    "card": "/images/apps/apps-local-content-studio-card.svg",
+    "title": "ContentCraft",
+    "category": "social"
+  },
+  "apps/local-data-backup.html": {
+    "logo": "/images/apps/apps-local-data-backup-logo.svg",
+    "card": "/images/apps/apps-local-data-backup-card.svg",
+    "title": "BackupBox",
+    "category": "secure"
+  },
+  "apps/local-dataset-studio.html": {
+    "logo": "/images/apps/apps-local-dataset-studio-logo.svg",
+    "card": "/images/apps/apps-local-dataset-studio-card.svg",
+    "title": "DataTidy",
+    "category": "general"
+  },
+  "apps/local-faceless-video-planner.html": {
+    "logo": "/images/apps/apps-local-faceless-video-planner-logo.svg",
+    "card": "/images/apps/apps-local-faceless-video-planner-card.svg",
+    "title": "FacelessFlow",
+    "category": "media"
+  },
+  "apps/local-growth-studio.html": {
+    "logo": "/images/apps/apps-local-growth-studio-logo.svg",
+    "card": "/images/apps/apps-local-growth-studio-card.svg",
+    "title": "LocalBloom",
+    "category": "social"
+  },
+  "apps/local-inbox-triage.html": {
+    "logo": "/images/apps/apps-local-inbox-triage-logo.svg",
+    "card": "/images/apps/apps-local-inbox-triage-card.svg",
+    "title": "InboxTriage",
+    "category": "general"
+  },
+  "apps/local-knowledge-vault.html": {
+    "logo": "/images/apps/apps-local-knowledge-vault-logo.svg",
+    "card": "/images/apps/apps-local-knowledge-vault-card.svg",
+    "title": "NoteVault",
+    "category": "secure"
+  },
+  "apps/local-meeting-notes.html": {
+    "logo": "/images/apps/apps-local-meeting-notes-logo.svg",
+    "card": "/images/apps/apps-local-meeting-notes-card.svg",
+    "title": "VoiceMinutes",
+    "category": "docs"
+  },
+  "apps/local-metrics-archive.html": {
+    "logo": "/images/apps/apps-local-metrics-archive-logo.svg",
+    "card": "/images/apps/apps-local-metrics-archive-card.svg",
+    "title": "StatVault",
+    "category": "analytics"
+  },
+  "apps/local-photo-library.html": {
+    "logo": "/images/apps/apps-local-photo-library-logo.svg",
+    "card": "/images/apps/apps-local-photo-library-card.svg",
+    "title": "PhotoCrate",
+    "category": "media"
+  },
+  "apps/local-photo-shelf.html": {
+    "logo": "/images/apps/apps-local-photo-shelf-logo.svg",
+    "card": "/images/apps/apps-local-photo-shelf-card.svg",
+    "title": "PhotoShelf",
+    "category": "media"
+  },
+  "apps/local-produce-marketplace.html": {
+    "logo": "/images/apps/apps-local-produce-marketplace-logo.svg",
+    "card": "/images/apps/apps-local-produce-marketplace-card.svg",
+    "title": "FarmBasket",
+    "category": "general"
+  },
+  "apps/local-sdr-pipeline-agent.html": {
+    "logo": "/images/apps/apps-local-sdr-pipeline-agent-logo.svg",
+    "card": "/images/apps/apps-local-sdr-pipeline-agent-card.svg",
+    "title": "LeadForge",
+    "category": "ai"
+  },
+  "apps/local-semantic-analytics.html": {
+    "logo": "/images/apps/apps-local-semantic-analytics-logo.svg",
+    "card": "/images/apps/apps-local-semantic-analytics-card.svg",
+    "title": "SemanticStudio",
+    "category": "analytics"
+  },
+  "apps/local-shop-cart.html": {
+    "logo": "/images/apps/apps-local-shop-cart-logo.svg",
+    "card": "/images/apps/apps-local-shop-cart-card.svg",
+    "title": "ShopStack",
+    "category": "finance"
+  },
+  "apps/local-tab-sandbox-lab.html": {
+    "logo": "/images/apps/apps-local-tab-sandbox-lab-logo.svg",
+    "card": "/images/apps/apps-local-tab-sandbox-lab-card.svg",
+    "title": "CodeNest",
+    "category": "dev"
+  },
+  "apps/local-unified-workspace.html": {
+    "logo": "/images/apps/apps-local-unified-workspace-logo.svg",
+    "card": "/images/apps/apps-local-unified-workspace-card.svg",
+    "title": "UnityPad",
+    "category": "health"
+  },
+  "apps/lot-profit-lens.html": {
+    "logo": "/images/apps/apps-lot-profit-lens-logo.svg",
+    "card": "/images/apps/apps-lot-profit-lens-card.svg",
+    "title": "ProfitLens",
+    "category": "finance"
+  },
+  "apps/madar-flatfile-studio.html": {
+    "logo": "/images/apps/apps-madar-flatfile-studio-logo.svg",
+    "card": "/images/apps/apps-madar-flatfile-studio-card.svg",
+    "title": "PageFoundry",
+    "category": "general"
+  },
+  "apps/majlis-caption-lantern.html": {
+    "logo": "/images/apps/apps-majlis-caption-lantern-logo.svg",
+    "card": "/images/apps/apps-majlis-caption-lantern-card.svg",
+    "title": "CaptionLantern",
+    "category": "audio"
+  },
+  "apps/maram-spaced-review.html": {
+    "logo": "/images/apps/apps-maram-spaced-review-logo.svg",
+    "card": "/images/apps/apps-maram-spaced-review-card.svg",
+    "title": "RecallRhythm",
+    "category": "health"
+  },
+  "apps/mcp-discovery-souk.html": {
+    "logo": "/images/apps/apps-mcp-discovery-souk-logo.svg",
+    "card": "/images/apps/apps-mcp-discovery-souk-card.svg",
+    "title": "McpScout",
+    "category": "ai"
+  },
+  "apps/meal-grid-market.html": {
+    "logo": "/images/apps/apps-meal-grid-market-logo.svg",
+    "card": "/images/apps/apps-meal-grid-market-card.svg",
+    "title": "MealCart",
+    "category": "general"
+  },
+  "apps/meeting-actions-crm.html": {
+    "logo": "/images/apps/apps-meeting-actions-crm-logo.svg",
+    "card": "/images/apps/apps-meeting-actions-crm-card.svg",
+    "title": "MeetingFlow",
+    "category": "docs"
+  },
+  "apps/meeting-notes-organizer.html": {
+    "logo": "/images/apps/apps-meeting-notes-organizer-logo.svg",
+    "card": "/images/apps/apps-meeting-notes-organizer-card.svg",
+    "title": "MeetingScribe",
+    "category": "docs"
+  },
+  "apps/midad-notes-editor.html": {
+    "logo": "/images/apps/apps-midad-notes-editor-logo.svg",
+    "card": "/images/apps/apps-midad-notes-editor-card.svg",
+    "title": "NoteMint",
+    "category": "docs"
+  },
+  "apps/minecraft-instance-manager.html": {
+    "logo": "/images/apps/apps-minecraft-instance-manager-logo.svg",
+    "card": "/images/apps/apps-minecraft-instance-manager-card.svg",
+    "title": "MineProfile",
+    "category": "general"
+  },
+  "apps/minecraft-launcher-config-manager.html": {
+    "logo": "/images/apps/apps-minecraft-launcher-config-manager-logo.svg",
+    "card": "/images/apps/apps-minecraft-launcher-config-manager-card.svg",
+    "title": "MineTune",
+    "category": "dev"
+  },
+  "apps/mini-factory-erp.html": {
+    "logo": "/images/apps/apps-mini-factory-erp-logo.svg",
+    "card": "/images/apps/apps-mini-factory-erp-card.svg",
+    "title": "MicroFactory",
+    "category": "finance"
+  },
+  "apps/miqass-local-clipper.html": {
+    "logo": "/images/apps/apps-miqass-local-clipper-logo.svg",
+    "card": "/images/apps/apps-miqass-local-clipper-card.svg",
+    "title": "ReelScribe",
+    "category": "media"
+  },
+  "apps/misdaq-candidate-check.html": {
+    "logo": "/images/apps/apps-misdaq-candidate-check-logo.svg",
+    "card": "/images/apps/apps-misdaq-candidate-check-card.svg",
+    "title": "ResumeRadar",
+    "category": "general"
+  },
+  "apps/missed-call-tracker.html": {
+    "logo": "/images/apps/apps-missed-call-tracker-logo.svg",
+    "card": "/images/apps/apps-missed-call-tracker-card.svg",
+    "title": "CallLogix",
+    "category": "audio"
+  },
+  "apps/mizan-offline-ledger.html": {
+    "logo": "/images/apps/apps-mizan-offline-ledger-logo.svg",
+    "card": "/images/apps/apps-mizan-offline-ledger-card.svg",
+    "title": "SpendTrail",
+    "category": "finance"
+  },
+  "apps/mizan-studio-image-editor.html": {
+    "logo": "/images/apps/apps-mizan-studio-image-editor-logo.svg",
+    "card": "/images/apps/apps-mizan-studio-image-editor-card.svg",
+    "title": "PixelKeep",
+    "category": "finance"
+  },
+  "apps/model-route-sandbox.html": {
+    "logo": "/images/apps/apps-model-route-sandbox-logo.svg",
+    "card": "/images/apps/apps-model-route-sandbox-card.svg",
+    "title": "ModelRouter",
+    "category": "ai"
+  },
+  "apps/molecular-canvas-lab.html": {
+    "logo": "/images/apps/apps-molecular-canvas-lab-logo.svg",
+    "card": "/images/apps/apps-molecular-canvas-lab-card.svg",
+    "title": "MolSketch",
+    "category": "media"
+  },
+  "apps/molecule-canvas-studio.html": {
+    "logo": "/images/apps/apps-molecule-canvas-studio-logo.svg",
+    "card": "/images/apps/apps-molecule-canvas-studio-card.svg",
+    "title": "MoleculeCanvas",
+    "category": "media"
+  },
+  "apps/multi-vendor-planner.html": {
+    "logo": "/images/apps/apps-multi-vendor-planner-logo.svg",
+    "card": "/images/apps/apps-multi-vendor-planner-card.svg",
+    "title": "MarketSim",
+    "category": "docs"
+  },
+  "apps/murasim-alsuhul.html": {
+    "logo": "/images/apps/apps-murasim-alsuhul-logo.svg",
+    "card": "/images/apps/apps-murasim-alsuhul-card.svg",
+    "title": "FlowMock",
+    "category": "general"
+  },
+  "apps/music-score-maker.html": {
+    "logo": "/images/apps/apps-music-score-maker-logo.svg",
+    "card": "/images/apps/apps-music-score-maker-card.svg",
+    "title": "ScoreLoom",
+    "category": "audio"
+  },
+  "apps/nabd-flashcards.html": {
+    "logo": "/images/apps/apps-nabd-flashcards-logo.svg",
+    "card": "/images/apps/apps-nabd-flashcards-card.svg",
+    "title": "MarkCards",
+    "category": "docs"
+  },
+  "apps/namaa-baby-day-log.html": {
+    "logo": "/images/apps/apps-namaa-baby-day-log-logo.svg",
+    "card": "/images/apps/apps-namaa-baby-day-log-card.svg",
+    "title": "TinyTally",
+    "category": "health"
+  },
+  "apps/nashat-parametric-cad.html": {
+    "logo": "/images/apps/apps-nashat-parametric-cad-logo.svg",
+    "card": "/images/apps/apps-nashat-parametric-cad-card.svg",
+    "title": "ParamCAD",
+    "category": "media"
+  },
+  "apps/nazam-schematic-checker.html": {
+    "logo": "/images/apps/apps-nazam-schematic-checker-logo.svg",
+    "card": "/images/apps/apps-nazam-schematic-checker-card.svg",
+    "title": "CircuitSentry",
+    "category": "dev"
+  },
+  "apps/needs-signal-lab.html": {
+    "logo": "/images/apps/apps-needs-signal-lab-logo.svg",
+    "card": "/images/apps/apps-needs-signal-lab-card.svg",
+    "title": "NeedSignal",
+    "category": "analytics"
+  },
+  "apps/negative-film-to-positive-converter.html": {
+    "logo": "/images/apps/apps-negative-film-to-positive-converter-logo.svg",
+    "card": "/images/apps/apps-negative-film-to-positive-converter-card.svg",
+    "title": "FilmFlip",
+    "category": "media"
+  },
+  "apps/nine-by-nine-number-puzzle.html": {
+    "logo": "/images/apps/apps-nine-by-nine-number-puzzle-logo.svg",
+    "card": "/images/apps/apps-nine-by-nine-number-puzzle-card.svg",
+    "title": "NineGrid",
+    "category": "general"
+  },
+  "apps/noise-focus-mixer.html": {
+    "logo": "/images/apps/apps-noise-focus-mixer-logo.svg",
+    "card": "/images/apps/apps-noise-focus-mixer-card.svg",
+    "title": "HushTide",
+    "category": "audio"
+  },
+  "apps/nutq-dictation-cleaner.html": {
+    "logo": "/images/apps/apps-nutq-dictation-cleaner-logo.svg",
+    "card": "/images/apps/apps-nutq-dictation-cleaner-card.svg",
+    "title": "DictSweep",
+    "category": "audio"
+  },
+  "apps/offline-bilingual-word-dictionary.html": {
+    "logo": "/images/apps/apps-offline-bilingual-word-dictionary-logo.svg",
+    "card": "/images/apps/apps-offline-bilingual-word-dictionary-card.svg",
+    "title": "WordPair",
+    "category": "docs"
+  },
+  "apps/offline-business-workbench.html": {
+    "logo": "/images/apps/apps-offline-business-workbench-logo.svg",
+    "card": "/images/apps/apps-offline-business-workbench-card.svg",
+    "title": "OpsWorkbench",
+    "category": "general"
+  },
+  "apps/offline-clinic-notebook.html": {
+    "logo": "/images/apps/apps-offline-clinic-notebook-logo.svg",
+    "card": "/images/apps/apps-offline-clinic-notebook-card.svg",
+    "title": "ClinicPad",
+    "category": "health"
+  },
+  "apps/offline-clinic-suite.html": {
+    "logo": "/images/apps/apps-offline-clinic-suite-logo.svg",
+    "card": "/images/apps/apps-offline-clinic-suite-card.svg",
+    "title": "ClinicStation",
+    "category": "health"
+  },
+  "apps/offline-code-playground.html": {
+    "logo": "/images/apps/apps-offline-code-playground-logo.svg",
+    "card": "/images/apps/apps-offline-code-playground-card.svg",
+    "title": "CodeBunker",
+    "category": "dev"
+  },
+  "apps/offline-compliance-forms.html": {
+    "logo": "/images/apps/apps-offline-compliance-forms-logo.svg",
+    "card": "/images/apps/apps-offline-compliance-forms-card.svg",
+    "title": "ComplyForm",
+    "category": "secure"
+  },
+  "apps/offline-courseware-quiz-studio.html": {
+    "logo": "/images/apps/apps-offline-courseware-quiz-studio-logo.svg",
+    "card": "/images/apps/apps-offline-courseware-quiz-studio-card.svg",
+    "title": "QuizForge",
+    "category": "docs"
+  },
+  "apps/offline-feed-reader.html": {
+    "logo": "/images/apps/apps-offline-feed-reader-logo.svg",
+    "card": "/images/apps/apps-offline-feed-reader-card.svg",
+    "title": "FeedNest",
+    "category": "docs"
+  },
+  "apps/offline-flow-desk.html": {
+    "logo": "/images/apps/apps-offline-flow-desk-logo.svg",
+    "card": "/images/apps/apps-offline-flow-desk-card.svg",
+    "title": "FlowDesk",
+    "category": "ai"
+  },
+  "apps/offline-hr-desk.html": {
+    "logo": "/images/apps/apps-offline-hr-desk-logo.svg",
+    "card": "/images/apps/apps-offline-hr-desk-card.svg",
+    "title": "PeopleDesk",
+    "category": "general"
+  },
+  "apps/offline-invoice-crm.html": {
+    "logo": "/images/apps/apps-offline-invoice-crm-logo.svg",
+    "card": "/images/apps/apps-offline-invoice-crm-card.svg",
+    "title": "InvoiceLedger",
+    "category": "finance"
+  },
+  "apps/offline-map-studio.html": {
+    "logo": "/images/apps/apps-offline-map-studio-logo.svg",
+    "card": "/images/apps/apps-offline-map-studio-card.svg",
+    "title": "MapLoom",
+    "category": "travel"
+  },
+  "apps/offline-map-style-studio.html": {
+    "logo": "/images/apps/apps-offline-map-style-studio-logo.svg",
+    "card": "/images/apps/apps-offline-map-style-studio-card.svg",
+    "title": "MapPalette",
+    "category": "travel"
+  },
+  "apps/offline-newsletter-guide.html": {
+    "logo": "/images/apps/apps-offline-newsletter-guide-logo.svg",
+    "card": "/images/apps/apps-offline-newsletter-guide-card.svg",
+    "title": "LetterScout",
+    "category": "docs"
+  },
+  "apps/offline-pass-generator.html": {
+    "logo": "/images/apps/apps-offline-pass-generator-logo.svg",
+    "card": "/images/apps/apps-offline-pass-generator-card.svg",
+    "title": "PassForge",
+    "category": "secure"
+  },
+  "apps/offline-password-vault.html": {
+    "logo": "/images/apps/apps-offline-password-vault-logo.svg",
+    "card": "/images/apps/apps-offline-password-vault-card.svg",
+    "title": "PassVault",
+    "category": "secure"
+  },
+  "apps/offline-secure-workspace.html": {
+    "logo": "/images/apps/apps-offline-secure-workspace-logo.svg",
+    "card": "/images/apps/apps-offline-secure-workspace-card.svg",
+    "title": "SecureDesk",
+    "category": "secure"
+  },
+  "apps/offline-shop-pos.html": {
+    "logo": "/images/apps/apps-offline-shop-pos-logo.svg",
+    "card": "/images/apps/apps-offline-shop-pos-card.svg",
+    "title": "CashierDesk",
+    "category": "finance"
+  },
+  "apps/offline-store-catalog.html": {
+    "logo": "/images/apps/apps-offline-store-catalog-logo.svg",
+    "card": "/images/apps/apps-offline-store-catalog-card.svg",
+    "title": "ShelfStack",
+    "category": "finance"
+  },
+  "apps/offline-store-manager.html": {
+    "logo": "/images/apps/apps-offline-store-manager-logo.svg",
+    "card": "/images/apps/apps-offline-store-manager-card.svg",
+    "title": "StorePilot",
+    "category": "finance"
+  },
+  "apps/order-moment-pulse.html": {
+    "logo": "/images/apps/apps-order-moment-pulse-logo.svg",
+    "card": "/images/apps/apps-order-moment-pulse-card.svg",
+    "title": "OrderPulse",
+    "category": "analytics"
+  },
+  "apps/outreach-message-generator.html": {
+    "logo": "/images/apps/apps-outreach-message-generator-logo.svg",
+    "card": "/images/apps/apps-outreach-message-generator-card.svg",
+    "title": "OutreachDraft",
+    "category": "social"
+  },
+  "apps/page-traffic-lens.html": {
+    "logo": "/images/apps/apps-page-traffic-lens-logo.svg",
+    "card": "/images/apps/apps-page-traffic-lens-card.svg",
+    "title": "TrafficLens",
+    "category": "analytics"
+  },
+  "apps/parametric-3d-studio.html": {
+    "logo": "/images/apps/apps-parametric-3d-studio-logo.svg",
+    "card": "/images/apps/apps-parametric-3d-studio-card.svg",
+    "title": "ParamShape",
+    "category": "media"
+  },
+  "apps/pdf-bank-to-csv.html": {
+    "logo": "/images/apps/apps-pdf-bank-to-csv-logo.svg",
+    "card": "/images/apps/apps-pdf-bank-to-csv-card.svg",
+    "title": "BankParse",
+    "category": "finance"
+  },
+  "apps/personal-link-hoard.html": {
+    "logo": "/images/apps/apps-personal-link-hoard-logo.svg",
+    "card": "/images/apps/apps-personal-link-hoard-card.svg",
+    "title": "LinkHoard",
+    "category": "media"
+  },
+  "apps/personal-news-desk.html": {
+    "logo": "/images/apps/apps-personal-news-desk-logo.svg",
+    "card": "/images/apps/apps-personal-news-desk-card.svg",
+    "title": "NewsDesk",
+    "category": "docs"
+  },
+  "apps/pet-health-journal.html": {
+    "logo": "/images/apps/apps-pet-health-journal-logo.svg",
+    "card": "/images/apps/apps-pet-health-journal-card.svg",
+    "title": "PetChart",
+    "category": "health"
+  },
+  "apps/petri-evolution-lab.html": {
+    "logo": "/images/apps/apps-petri-evolution-lab-logo.svg",
+    "card": "/images/apps/apps-petri-evolution-lab-card.svg",
+    "title": "PetriEvo",
+    "category": "health"
+  },
+  "apps/photo-editor-pro.html": {
+    "logo": "/images/apps/apps-photo-editor-pro-logo.svg",
+    "card": "/images/apps/apps-photo-editor-pro-card.svg",
+    "title": "PixelCraft",
+    "category": "media"
+  },
+  "apps/photo-forge-studio.html": {
+    "logo": "/images/apps/apps-photo-forge-studio-logo.svg",
+    "card": "/images/apps/apps-photo-forge-studio-card.svg",
+    "title": "PhotoForge",
+    "category": "media"
+  },
+  "apps/photo-shelf.html": {
+    "logo": "/images/apps/apps-photo-shelf-logo.svg",
+    "card": "/images/apps/apps-photo-shelf-card.svg",
+    "title": "PhotoNook",
+    "category": "media"
+  },
+  "apps/photo-upload-prep.html": {
+    "logo": "/images/apps/apps-photo-upload-prep-logo.svg",
+    "card": "/images/apps/apps-photo-upload-prep-card.svg",
+    "title": "PhotoPrep",
+    "category": "media"
+  },
+  "apps/piclode-license-guide.html": {
+    "logo": "/images/apps/apps-piclode-license-guide-logo.svg",
+    "card": "/images/apps/apps-piclode-license-guide-card.svg",
+    "title": "LicenseLens",
+    "category": "general"
+  },
+  "apps/pinyin-learning-composer.html": {
+    "logo": "/images/apps/apps-pinyin-learning-composer-logo.svg",
+    "card": "/images/apps/apps-pinyin-learning-composer-card.svg",
+    "title": "PinYinCraft",
+    "category": "docs"
+  },
+  "apps/pipeline-canvas-simulator.html": {
+    "logo": "/images/apps/apps-pipeline-canvas-simulator-logo.svg",
+    "card": "/images/apps/apps-pipeline-canvas-simulator-card.svg",
+    "title": "PipeCanvas",
+    "category": "ai"
+  },
+  "apps/pipeline-contact-kanban.html": {
+    "logo": "/images/apps/apps-pipeline-contact-kanban-logo.svg",
+    "card": "/images/apps/apps-pipeline-contact-kanban-card.svg",
+    "title": "LeadLane",
+    "category": "ai"
+  },
+  "apps/pipette-protocol-studio.html": {
+    "logo": "/images/apps/apps-pipette-protocol-studio-logo.svg",
+    "card": "/images/apps/apps-pipette-protocol-studio-card.svg",
+    "title": "PipetteLab",
+    "category": "health"
+  },
+  "apps/pitch-data-lab.html": {
+    "logo": "/images/apps/apps-pitch-data-lab-logo.svg",
+    "card": "/images/apps/apps-pitch-data-lab-card.svg",
+    "title": "PitchScope",
+    "category": "general"
+  },
+  "apps/pixel-layers-editor.html": {
+    "logo": "/images/apps/apps-pixel-layers-editor-logo.svg",
+    "card": "/images/apps/apps-pixel-layers-editor-card.svg",
+    "title": "LayerCanvas",
+    "category": "media"
+  },
+  "apps/play-session-studio.html": {
+    "logo": "/images/apps/apps-play-session-studio-logo.svg",
+    "card": "/images/apps/apps-play-session-studio-card.svg",
+    "title": "PlayProfile",
+    "category": "general"
+  },
+  "apps/pocket-ledger.html": {
+    "logo": "/images/apps/apps-pocket-ledger-logo.svg",
+    "card": "/images/apps/apps-pocket-ledger-card.svg",
+    "title": "SpendPocket",
+    "category": "finance"
+  },
+  "apps/pocket-microfinance-ledger.html": {
+    "logo": "/images/apps/apps-pocket-microfinance-ledger-logo.svg",
+    "card": "/images/apps/apps-pocket-microfinance-ledger-card.svg",
+    "title": "LoanLedger",
+    "category": "finance"
+  },
+  "apps/polished-dictation-desk.html": {
+    "logo": "/images/apps/apps-polished-dictation-desk-logo.svg",
+    "card": "/images/apps/apps-polished-dictation-desk-card.svg",
+    "title": "DictaPolish",
+    "category": "audio"
+  },
+  "apps/post-lift-lens.html": {
+    "logo": "/images/apps/apps-post-lift-lens-logo.svg",
+    "card": "/images/apps/apps-post-lift-lens-card.svg",
+    "title": "PostBoost",
+    "category": "analytics"
+  },
+  "apps/preorder-surge-planner.html": {
+    "logo": "/images/apps/apps-preorder-surge-planner-logo.svg",
+    "card": "/images/apps/apps-preorder-surge-planner-card.svg",
+    "title": "PreorderPeak",
+    "category": "docs"
+  },
+  "apps/privacy-pulse-analytics.html": {
+    "logo": "/images/apps/apps-privacy-pulse-analytics-logo.svg",
+    "card": "/images/apps/apps-privacy-pulse-analytics-card.svg",
+    "title": "PrivacyTally",
+    "category": "secure"
+  },
+  "apps/private-calorie-diary.html": {
+    "logo": "/images/apps/apps-private-calorie-diary-logo.svg",
+    "card": "/images/apps/apps-private-calorie-diary-card.svg",
+    "title": "MacroCove",
+    "category": "health"
+  },
+  "apps/private-newsletter-vault.html": {
+    "logo": "/images/apps/apps-private-newsletter-vault-logo.svg",
+    "card": "/images/apps/apps-private-newsletter-vault-card.svg",
+    "title": "NewsletterLock",
+    "category": "secure"
+  },
+  "apps/private-watch-journal.html": {
+    "logo": "/images/apps/apps-private-watch-journal-logo.svg",
+    "card": "/images/apps/apps-private-watch-journal-card.svg",
+    "title": "FlickLog",
+    "category": "health"
+  },
+  "apps/project-lifecycle-board.html": {
+    "logo": "/images/apps/apps-project-lifecycle-board-logo.svg",
+    "card": "/images/apps/apps-project-lifecycle-board-card.svg",
+    "title": "ProjectPath",
+    "category": "general"
+  },
+  "apps/prompt-citation-atlas.html": {
+    "logo": "/images/apps/apps-prompt-citation-atlas-logo.svg",
+    "card": "/images/apps/apps-prompt-citation-atlas-card.svg",
+    "title": "CiteAtlas",
+    "category": "ai"
+  },
+  "apps/prompt-structurer.html": {
+    "logo": "/images/apps/apps-prompt-structurer-logo.svg",
+    "card": "/images/apps/apps-prompt-structurer-card.svg",
+    "title": "PromptFrame",
+    "category": "ai"
+  },
+  "apps/prop-deal-analyzer.html": {
+    "logo": "/images/apps/apps-prop-deal-analyzer-logo.svg",
+    "card": "/images/apps/apps-prop-deal-analyzer-card.svg",
+    "title": "DealGauge",
+    "category": "finance"
+  },
+  "apps/pulse-home-iot-console.html": {
+    "logo": "/images/apps/apps-pulse-home-iot-console-logo.svg",
+    "card": "/images/apps/apps-pulse-home-iot-console-card.svg",
+    "title": "HomeSignal",
+    "category": "dev"
+  },
+  "apps/quiet-reader-view.html": {
+    "logo": "/images/apps/apps-quiet-reader-view-logo.svg",
+    "card": "/images/apps/apps-quiet-reader-view-card.svg",
+    "title": "QuietRead",
+    "category": "docs"
+  },
+  "apps/raf-al-akhbar.html": {
+    "logo": "/images/apps/apps-raf-al-akhbar-logo.svg",
+    "card": "/images/apps/apps-raf-al-akhbar-card.svg",
+    "title": "ArticleAtlas",
+    "category": "general"
+  },
+  "apps/raqim-infinite-sketch-notes.html": {
+    "logo": "/images/apps/apps-raqim-infinite-sketch-notes-logo.svg",
+    "card": "/images/apps/apps-raqim-infinite-sketch-notes-card.svg",
+    "title": "InfiniteInk",
+    "category": "media"
+  },
+  "apps/raw-dev-browser-studio.html": {
+    "logo": "/images/apps/apps-raw-dev-browser-studio-logo.svg",
+    "card": "/images/apps/apps-raw-dev-browser-studio-card.svg",
+    "title": "PixelTune",
+    "category": "dev"
+  },
+  "apps/recipe-meal-planner.html": {
+    "logo": "/images/apps/apps-recipe-meal-planner-logo.svg",
+    "card": "/images/apps/apps-recipe-meal-planner-card.svg",
+    "title": "RecipeRota",
+    "category": "docs"
+  },
+  "apps/relations-ledger.html": {
+    "logo": "/images/apps/apps-relations-ledger-logo.svg",
+    "card": "/images/apps/apps-relations-ledger-card.svg",
+    "title": "KinLedger",
+    "category": "finance"
+  },
+  "apps/remote-desk-toolkit.html": {
+    "logo": "/images/apps/apps-remote-desk-toolkit-logo.svg",
+    "card": "/images/apps/apps-remote-desk-toolkit-card.svg",
+    "title": "SessionForge",
+    "category": "general"
+  },
+  "apps/reply-intent-workbench.html": {
+    "logo": "/images/apps/apps-reply-intent-workbench-logo.svg",
+    "card": "/images/apps/apps-reply-intent-workbench-card.svg",
+    "title": "ReplyIntent",
+    "category": "ai"
+  },
+  "apps/resale-listing-studio.html": {
+    "logo": "/images/apps/apps-resale-listing-studio-logo.svg",
+    "card": "/images/apps/apps-resale-listing-studio-card.svg",
+    "title": "ResaleDesk",
+    "category": "social"
+  },
+  "apps/restock-ledger-desk.html": {
+    "logo": "/images/apps/apps-restock-ledger-desk-logo.svg",
+    "card": "/images/apps/apps-restock-ledger-desk-card.svg",
+    "title": "RestockDesk",
+    "category": "finance"
+  },
+  "apps/resume-matcher-creator.html": {
+    "logo": "/images/apps/apps-resume-matcher-creator-logo.svg",
+    "card": "/images/apps/apps-resume-matcher-creator-card.svg",
+    "title": "RoleTailor",
+    "category": "docs"
+  },
+  "apps/retro-audio-deck.html": {
+    "logo": "/images/apps/apps-retro-audio-deck-logo.svg",
+    "card": "/images/apps/apps-retro-audio-deck-card.svg",
+    "title": "RetroDeck",
+    "category": "audio"
+  },
+  "apps/reversible-photo-editor.html": {
+    "logo": "/images/apps/apps-reversible-photo-editor-logo.svg",
+    "card": "/images/apps/apps-reversible-photo-editor-card.svg",
+    "title": "PhotoLayers",
+    "category": "media"
+  },
+  "apps/rihla-travel-map.html": {
+    "logo": "/images/apps/apps-rihla-travel-map-logo.svg",
+    "card": "/images/apps/apps-rihla-travel-map-card.svg",
+    "title": "TripMap",
+    "category": "travel"
+  },
+  "apps/role-play-trading-lab.html": {
+    "logo": "/images/apps/apps-role-play-trading-lab-logo.svg",
+    "card": "/images/apps/apps-role-play-trading-lab-card.svg",
+    "title": "TradeDebate",
+    "category": "finance"
+  },
+  "apps/room-restyle-canvas.html": {
+    "logo": "/images/apps/apps-room-restyle-canvas-logo.svg",
+    "card": "/images/apps/apps-room-restyle-canvas-card.svg",
+    "title": "SpaceRepaint",
+    "category": "media"
+  },
+  "apps/saas-launch-studio.html": {
+    "logo": "/images/apps/apps-saas-launch-studio-logo.svg",
+    "card": "/images/apps/apps-saas-launch-studio-card.svg",
+    "title": "PlanCraft",
+    "category": "social"
+  },
+  "apps/sada-pdf-audit.html": {
+    "logo": "/images/apps/apps-sada-pdf-audit-logo.svg",
+    "card": "/images/apps/apps-sada-pdf-audit-card.svg",
+    "title": "PdfAccessFix",
+    "category": "analytics"
+  },
+  "apps/safi-search-sieve.html": {
+    "logo": "/images/apps/apps-safi-search-sieve-logo.svg",
+    "card": "/images/apps/apps-safi-search-sieve-card.svg",
+    "title": "ResultRefine",
+    "category": "general"
+  },
+  "apps/sakina-breathing-session.html": {
+    "logo": "/images/apps/apps-sakina-breathing-session-logo.svg",
+    "card": "/images/apps/apps-sakina-breathing-session-card.svg",
+    "title": "CalmCadence",
+    "category": "audio"
+  },
+  "apps/sama-chart.html": {
+    "logo": "/images/apps/apps-sama-chart-logo.svg",
+    "card": "/images/apps/apps-sama-chart-card.svg",
+    "title": "CelestMap",
+    "category": "analytics"
+  },
+  "apps/sanad-content-autopilot.html": {
+    "logo": "/images/apps/apps-sanad-content-autopilot-logo.svg",
+    "card": "/images/apps/apps-sanad-content-autopilot-card.svg",
+    "title": "BrandPilot",
+    "category": "ai"
+  },
+  "apps/sawt-roleplay.html": {
+    "logo": "/images/apps/apps-sawt-roleplay-logo.svg",
+    "card": "/images/apps/apps-sawt-roleplay-card.svg",
+    "title": "RoleSpeak",
+    "category": "audio"
+  },
+  "apps/saytara-mahalli.html": {
+    "logo": "/images/apps/apps-saytara-mahalli-logo.svg",
+    "card": "/images/apps/apps-saytara-mahalli-card.svg",
+    "title": "SpyScrub",
+    "category": "general"
+  },
+  "apps/scene-weaver-studio.html": {
+    "logo": "/images/apps/apps-scene-weaver-studio-logo.svg",
+    "card": "/images/apps/apps-scene-weaver-studio-card.svg",
+    "title": "SceneWeaver",
+    "category": "media"
+  },
+  "apps/screen-step-documenter.html": {
+    "logo": "/images/apps/apps-screen-step-documenter-logo.svg",
+    "card": "/images/apps/apps-screen-step-documenter-card.svg",
+    "title": "SnapGuide",
+    "category": "docs"
+  },
+  "apps/sealed-room-file.html": {
+    "logo": "/images/apps/apps-sealed-room-file-logo.svg",
+    "card": "/images/apps/apps-sealed-room-file-card.svg",
+    "title": "RoomSeal",
+    "category": "secure"
+  },
+  "apps/sentence-burst-analyzer.html": {
+    "logo": "/images/apps/apps-sentence-burst-analyzer-logo.svg",
+    "card": "/images/apps/apps-sentence-burst-analyzer-card.svg",
+    "title": "BurstScanner",
+    "category": "general"
+  },
+  "apps/seo-atlas-local.html": {
+    "logo": "/images/apps/apps-seo-atlas-local-logo.svg",
+    "card": "/images/apps/apps-seo-atlas-local-card.svg",
+    "title": "SeoAtlas",
+    "category": "analytics"
+  },
+  "apps/seo-lab-local-workbench.html": {
+    "logo": "/images/apps/apps-seo-lab-local-workbench-logo.svg",
+    "card": "/images/apps/apps-seo-lab-local-workbench-card.svg",
+    "title": "SeoBench",
+    "category": "analytics"
+  },
+  "apps/session-forum-workspace.html": {
+    "logo": "/images/apps/apps-session-forum-workspace-logo.svg",
+    "card": "/images/apps/apps-session-forum-workspace-card.svg",
+    "title": "ThreadHub",
+    "category": "health"
+  },
+  "apps/setvault-workout-logger.html": {
+    "logo": "/images/apps/apps-setvault-workout-logger-logo.svg",
+    "card": "/images/apps/apps-setvault-workout-logger-card.svg",
+    "title": "Setvault Workout",
+    "category": "secure"
+  },
+  "apps/shelf-momentum-lab.html": {
+    "logo": "/images/apps/apps-shelf-momentum-lab-logo.svg",
+    "card": "/images/apps/apps-shelf-momentum-lab-card.svg",
+    "title": "ShelfRadar",
+    "category": "general"
+  },
+  "apps/shelf-signal-inspector.html": {
+    "logo": "/images/apps/apps-shelf-signal-inspector-logo.svg",
+    "card": "/images/apps/apps-shelf-signal-inspector-card.svg",
+    "title": "Shelf",
+    "category": "dev"
+  },
+  "apps/sijil-chat-archive.html": {
+    "logo": "/images/apps/apps-sijil-chat-archive-logo.svg",
+    "card": "/images/apps/apps-sijil-chat-archive-card.svg",
+    "title": "ChatRecall",
+    "category": "general"
+  },
+  "apps/skyweave-drone-lab.html": {
+    "logo": "/images/apps/apps-skyweave-drone-lab-logo.svg",
+    "card": "/images/apps/apps-skyweave-drone-lab-card.svg",
+    "title": "DroneWeave",
+    "category": "travel"
+  },
+  "apps/sleep-diary-coach.html": {
+    "logo": "/images/apps/apps-sleep-diary-coach-logo.svg",
+    "card": "/images/apps/apps-sleep-diary-coach-card.svg",
+    "title": "SleepLedger",
+    "category": "health"
+  },
+  "apps/slide-pattern-studio.html": {
+    "logo": "/images/apps/apps-slide-pattern-studio-logo.svg",
+    "card": "/images/apps/apps-slide-pattern-studio-card.svg",
+    "title": "ReelPattern",
+    "category": "media"
+  },
+  "apps/smart-heating-planner.html": {
+    "logo": "/images/apps/apps-smart-heating-planner-logo.svg",
+    "card": "/images/apps/apps-smart-heating-planner-card.svg",
+    "title": "HeatPlanner",
+    "category": "docs"
+  },
+  "apps/smart-office-suite.html": {
+    "logo": "/images/apps/apps-smart-office-suite-logo.svg",
+    "card": "/images/apps/apps-smart-office-suite-card.svg",
+    "title": "DeskHarbor",
+    "category": "general"
+  },
+  "apps/smart-shopping-list.html": {
+    "logo": "/images/apps/apps-smart-shopping-list-logo.svg",
+    "card": "/images/apps/apps-smart-shopping-list-card.svg",
+    "title": "BudgetBasket",
+    "category": "finance"
+  },
+  "apps/solo-fitness-journal.html": {
+    "logo": "/images/apps/apps-solo-fitness-journal-logo.svg",
+    "card": "/images/apps/apps-solo-fitness-journal-card.svg",
+    "title": "LiftLog",
+    "category": "health"
+  },
+  "apps/source-first-citation-lab.html": {
+    "logo": "/images/apps/apps-source-first-citation-lab-logo.svg",
+    "card": "/images/apps/apps-source-first-citation-lab-card.svg",
+    "title": "SourceFirst",
+    "category": "analytics"
+  },
+  "apps/spaced-repetition-phrase-review.html": {
+    "logo": "/images/apps/apps-spaced-repetition-phrase-review-logo.svg",
+    "card": "/images/apps/apps-spaced-repetition-phrase-review-card.svg",
+    "title": "PhraseLoop",
+    "category": "health"
+  },
+  "apps/spec-runner-studio.html": {
+    "logo": "/images/apps/apps-spec-runner-studio-logo.svg",
+    "card": "/images/apps/apps-spec-runner-studio-card.svg",
+    "title": "SpecProof",
+    "category": "dev"
+  },
+  "apps/starway-explorer.html": {
+    "logo": "/images/apps/apps-starway-explorer-logo.svg",
+    "card": "/images/apps/apps-starway-explorer-card.svg",
+    "title": "StarPath",
+    "category": "travel"
+  },
+  "apps/subscription-billing-simulator.html": {
+    "logo": "/images/apps/apps-subscription-billing-simulator-logo.svg",
+    "card": "/images/apps/apps-subscription-billing-simulator-card.svg",
+    "title": "SubCycle",
+    "category": "finance"
+  },
+  "apps/subtitle-study-player.html": {
+    "logo": "/images/apps/apps-subtitle-study-player-logo.svg",
+    "card": "/images/apps/apps-subtitle-study-player-card.svg",
+    "title": "SubLingo",
+    "category": "audio"
+  },
+  "apps/swift-key-command-desk.html": {
+    "logo": "/images/apps/apps-swift-key-command-desk-logo.svg",
+    "card": "/images/apps/apps-swift-key-command-desk-card.svg",
+    "title": "KeyPalette",
+    "category": "general"
+  },
+  "apps/symbolic-math-studio.html": {
+    "logo": "/images/apps/apps-symbolic-math-studio-logo.svg",
+    "card": "/images/apps/apps-symbolic-math-studio-card.svg",
+    "title": "MathSketcher",
+    "category": "general"
+  },
+  "apps/systems-simulations-lab.html": {
+    "logo": "/images/apps/apps-systems-simulations-lab-logo.svg",
+    "card": "/images/apps/apps-systems-simulations-lab-card.svg",
+    "title": "SimBench",
+    "category": "general"
+  },
+  "apps/tariff-origin-compass.html": {
+    "logo": "/images/apps/apps-tariff-origin-compass-logo.svg",
+    "card": "/images/apps/apps-tariff-origin-compass-card.svg",
+    "title": "TariffCompass",
+    "category": "finance"
+  },
+  "apps/tech-clue-archive.html": {
+    "logo": "/images/apps/apps-tech-clue-archive-logo.svg",
+    "card": "/images/apps/apps-tech-clue-archive-card.svg",
+    "title": "TechClueVault",
+    "category": "general"
+  },
+  "apps/tender-lens-studio.html": {
+    "logo": "/images/apps/apps-tender-lens-studio-logo.svg",
+    "card": "/images/apps/apps-tender-lens-studio-card.svg",
+    "title": "TenderLens",
+    "category": "analytics"
+  },
+  "apps/text-to-flashcards.html": {
+    "logo": "/images/apps/apps-text-to-flashcards-logo.svg",
+    "card": "/images/apps/apps-text-to-flashcards-card.svg",
+    "title": "TextCards",
+    "category": "docs"
+  },
+  "apps/timeline-video-editor.html": {
+    "logo": "/images/apps/apps-timeline-video-editor-logo.svg",
+    "card": "/images/apps/apps-timeline-video-editor-card.svg",
+    "title": "VideoTrack",
+    "category": "media"
+  },
+  "apps/traffic-integrity-scanner.html": {
+    "logo": "/images/apps/apps-traffic-integrity-scanner-logo.svg",
+    "card": "/images/apps/apps-traffic-integrity-scanner-card.svg",
+    "title": "FraudSift",
+    "category": "analytics"
+  },
+  "apps/tv-launcher-mockup.html": {
+    "logo": "/images/apps/apps-tv-launcher-mockup-logo.svg",
+    "card": "/images/apps/apps-tv-launcher-mockup-card.svg",
+    "title": "ScreenShelf",
+    "category": "dev"
+  },
+  "apps/typed-lisp-canvas.html": {
+    "logo": "/images/apps/apps-typed-lisp-canvas-logo.svg",
+    "card": "/images/apps/apps-typed-lisp-canvas-card.svg",
+    "title": "TypedLisp",
+    "category": "media"
+  },
+  "apps/usage-invoice-forge.html": {
+    "logo": "/images/apps/apps-usage-invoice-forge-logo.svg",
+    "card": "/images/apps/apps-usage-invoice-forge-card.svg",
+    "title": "UsageInvoice",
+    "category": "finance"
+  },
+  "apps/user-flow-mapper.html": {
+    "logo": "/images/apps/apps-user-flow-mapper-logo.svg",
+    "card": "/images/apps/apps-user-flow-mapper-card.svg",
+    "title": "PathSketch",
+    "category": "ai"
+  },
+  "apps/vertical-clip-forge.html": {
+    "logo": "/images/apps/apps-vertical-clip-forge-logo.svg",
+    "card": "/images/apps/apps-vertical-clip-forge-card.svg",
+    "title": "ClipPeak",
+    "category": "media"
+  },
+  "apps/vertical-clip-reframe-studio.html": {
+    "logo": "/images/apps/apps-vertical-clip-reframe-studio-logo.svg",
+    "card": "/images/apps/apps-vertical-clip-reframe-studio-card.svg",
+    "title": "ClipReframe",
+    "category": "media"
+  },
+  "apps/vertical-clip-workbench.html": {
+    "logo": "/images/apps/apps-vertical-clip-workbench-logo.svg",
+    "card": "/images/apps/apps-vertical-clip-workbench-card.svg",
+    "title": "VertiClip",
+    "category": "media"
+  },
+  "apps/vertical-finance-os.html": {
+    "logo": "/images/apps/apps-vertical-finance-os-logo.svg",
+    "card": "/images/apps/apps-vertical-finance-os-card.svg",
+    "title": "FinCore",
+    "category": "finance"
+  },
+  "apps/virtual-bricks-builder.html": {
+    "logo": "/images/apps/apps-virtual-bricks-builder-logo.svg",
+    "card": "/images/apps/apps-virtual-bricks-builder-card.svg",
+    "title": "BrickStack",
+    "category": "dev"
+  },
+  "apps/virtual-city-billboards.html": {
+    "logo": "/images/apps/apps-virtual-city-billboards-logo.svg",
+    "card": "/images/apps/apps-virtual-city-billboards-card.svg",
+    "title": "BillboardCity",
+    "category": "finance"
+  },
+  "apps/virtual-retro-workbench.html": {
+    "logo": "/images/apps/apps-virtual-retro-workbench-logo.svg",
+    "card": "/images/apps/apps-virtual-retro-workbench-card.svg",
+    "title": "RetroDesk",
+    "category": "general"
+  },
+  "apps/vocal-free-studio.html": {
+    "logo": "/images/apps/apps-vocal-free-studio-logo.svg",
+    "card": "/images/apps/apps-vocal-free-studio-card.svg",
+    "title": "VocalStrip",
+    "category": "audio"
+  },
+  "apps/voice-agent-studio.html": {
+    "logo": "/images/apps/apps-voice-agent-studio-logo.svg",
+    "card": "/images/apps/apps-voice-agent-studio-card.svg",
+    "title": "TalkAgent",
+    "category": "audio"
+  },
+  "apps/voice-call-receptionist-sim.html": {
+    "logo": "/images/apps/apps-voice-call-receptionist-sim-logo.svg",
+    "card": "/images/apps/apps-voice-call-receptionist-sim-card.svg",
+    "title": "ReplyDesk",
+    "category": "audio"
+  },
+  "apps/voice-feed-studio.html": {
+    "logo": "/images/apps/apps-voice-feed-studio-logo.svg",
+    "card": "/images/apps/apps-voice-feed-studio-card.svg",
+    "title": "VoicePost",
+    "category": "audio"
+  },
+  "apps/voice-snippet-studio.html": {
+    "logo": "/images/apps/apps-voice-snippet-studio-logo.svg",
+    "card": "/images/apps/apps-voice-snippet-studio-card.svg",
+    "title": "VoiceSnip",
+    "category": "audio"
+  },
+  "apps/voice-to-text-commands.html": {
+    "logo": "/images/apps/apps-voice-to-text-commands-logo.svg",
+    "card": "/images/apps/apps-voice-to-text-commands-card.svg",
+    "title": "VoiceFormat",
+    "category": "audio"
+  },
+  "apps/watt-harbor.html": {
+    "logo": "/images/apps/apps-watt-harbor-logo.svg",
+    "card": "/images/apps/apps-watt-harbor-card.svg",
+    "title": "EnergyTally",
+    "category": "travel"
+  },
+  "apps/watt-shift-planner.html": {
+    "logo": "/images/apps/apps-watt-shift-planner-logo.svg",
+    "card": "/images/apps/apps-watt-shift-planner-card.svg",
+    "title": "WattWindow",
+    "category": "docs"
+  },
+  "apps/wave-slice-mix.html": {
+    "logo": "/images/apps/apps-wave-slice-mix-logo.svg",
+    "card": "/images/apps/apps-wave-slice-mix-card.svg",
+    "title": "AudioMosaic",
+    "category": "audio"
+  },
+  "apps/web-console-filemanager.html": {
+    "logo": "/images/apps/apps-web-console-filemanager-logo.svg",
+    "card": "/images/apps/apps-web-console-filemanager-card.svg",
+    "title": "FileConsole",
+    "category": "dev"
+  },
+  "apps/wise-nudge.html": {
+    "logo": "/images/apps/apps-wise-nudge-logo.svg",
+    "card": "/images/apps/apps-wise-nudge-card.svg",
+    "title": "PromptMate",
+    "category": "general"
+  },
+  "apps/workflow-weaver.html": {
+    "logo": "/images/apps/apps-workflow-weaver-logo.svg",
+    "card": "/images/apps/apps-workflow-weaver-card.svg",
+    "title": "TaskChain",
+    "category": "ai"
+  },
+  "apps/zone-signal-atlas.html": {
+    "logo": "/images/apps/apps-zone-signal-atlas-logo.svg",
+    "card": "/images/apps/apps-zone-signal-atlas-card.svg",
+    "title": "ZoneSignal",
+    "category": "analytics"
+  },
+  "tools/age-calculator.html": {
+    "logo": "/images/apps/tools-age-calculator-logo.svg",
+    "card": "/images/apps/tools-age-calculator-card.svg",
+    "title": "AgeGauge",
+    "category": "general"
+  },
+  "tools/airport-time-planner.html": {
+    "logo": "/images/apps/tools-airport-time-planner-logo.svg",
+    "card": "/images/apps/tools-airport-time-planner-card.svg",
+    "title": "GateReady",
+    "category": "docs"
+  },
+  "tools/arabic-english-digits-converter.html": {
+    "logo": "/images/apps/tools-arabic-english-digits-converter-logo.svg",
+    "card": "/images/apps/tools-arabic-english-digits-converter-card.svg",
+    "title": "DigitSwap",
+    "category": "dev"
+  },
+  "tools/arabic-text-counter.html": {
+    "logo": "/images/apps/tools-arabic-text-counter-logo.svg",
+    "card": "/images/apps/tools-arabic-text-counter-card.svg",
+    "title": "TextTally",
+    "category": "docs"
+  },
+  "tools/audio-to-midi-notes.html": {
+    "logo": "/images/apps/tools-audio-to-midi-notes-logo.svg",
+    "card": "/images/apps/tools-audio-to-midi-notes-card.svg",
+    "title": "WaveToMidi",
+    "category": "audio"
+  },
+  "tools/batch-file-renamer.html": {
+    "logo": "/images/apps/tools-batch-file-renamer-logo.svg",
+    "card": "/images/apps/tools-batch-file-renamer-card.svg",
+    "title": "BatchRename",
+    "category": "general"
+  },
+  "tools/bmi-calculator.html": {
+    "logo": "/images/apps/tools-bmi-calculator-logo.svg",
+    "card": "/images/apps/tools-bmi-calculator-card.svg",
+    "title": "BodyMetric",
+    "category": "general"
+  },
+  "tools/bounce-odds-calculator.html": {
+    "logo": "/images/apps/tools-bounce-odds-calculator-logo.svg",
+    "card": "/images/apps/tools-bounce-odds-calculator-card.svg",
+    "title": "BounceOdds",
+    "category": "general"
+  },
+  "tools/color-converter-contrast.html": {
+    "logo": "/images/apps/tools-color-converter-contrast-logo.svg",
+    "card": "/images/apps/tools-color-converter-contrast-card.svg",
+    "title": "HueContrast",
+    "category": "general"
+  },
+  "tools/compound-interest-calculator.html": {
+    "logo": "/images/apps/tools-compound-interest-calculator-logo.svg",
+    "card": "/images/apps/tools-compound-interest-calculator-card.svg",
+    "title": "CompoundGrow",
+    "category": "general"
+  },
+  "tools/cooking-measure-converter.html": {
+    "logo": "/images/apps/tools-cooking-measure-converter-logo.svg",
+    "card": "/images/apps/tools-cooking-measure-converter-card.svg",
+    "title": "RecipeScale",
+    "category": "general"
+  },
+  "tools/css-gradient-lab.html": {
+    "logo": "/images/apps/tools-css-gradient-lab-logo.svg",
+    "card": "/images/apps/tools-css-gradient-lab-card.svg",
+    "title": "GradientLab",
+    "category": "dev"
+  },
+  "tools/currency-profit-margin-calculator.html": {
+    "logo": "/images/apps/tools-currency-profit-margin-calculator-logo.svg",
+    "card": "/images/apps/tools-currency-profit-margin-calculator-card.svg",
+    "title": "MarginMint",
+    "category": "finance"
+  },
+  "tools/date-difference-calculator.html": {
+    "logo": "/images/apps/tools-date-difference-calculator-logo.svg",
+    "card": "/images/apps/tools-date-difference-calculator-card.svg",
+    "title": "DateDelta",
+    "category": "general"
+  },
+  "tools/discount-calculator.html": {
+    "logo": "/images/apps/tools-discount-calculator-logo.svg",
+    "card": "/images/apps/tools-discount-calculator-card.svg",
+    "title": "SaleSlicer",
+    "category": "general"
+  },
+  "tools/electricity-cost-calculator.html": {
+    "logo": "/images/apps/tools-electricity-cost-calculator-logo.svg",
+    "card": "/images/apps/tools-electricity-cost-calculator-card.svg",
+    "title": "WattCost",
+    "category": "travel"
+  },
+  "tools/email-header-analyzer.html": {
+    "logo": "/images/apps/tools-email-header-analyzer-logo.svg",
+    "card": "/images/apps/tools-email-header-analyzer-card.svg",
+    "title": "MailTrace",
+    "category": "general"
+  },
+  "tools/end-of-service-calculator.html": {
+    "logo": "/images/apps/tools-end-of-service-calculator-logo.svg",
+    "card": "/images/apps/tools-end-of-service-calculator-card.svg",
+    "title": "GratuityCalc",
+    "category": "general"
+  },
+  "tools/gold-price-calculator.html": {
+    "logo": "/images/apps/tools-gold-price-calculator-logo.svg",
+    "card": "/images/apps/tools-gold-price-calculator-card.svg",
+    "title": "GoldValue",
+    "category": "finance"
+  },
+  "tools/gold-value-calculator.html": {
+    "logo": "/images/apps/tools-gold-value-calculator-logo.svg",
+    "card": "/images/apps/tools-gold-value-calculator-card.svg",
+    "title": "GoldGauge",
+    "category": "general"
+  },
+  "tools/gpa-calculator.html": {
+    "logo": "/images/apps/tools-gpa-calculator-logo.svg",
+    "card": "/images/apps/tools-gpa-calculator-card.svg",
+    "title": "GpaGauge",
+    "category": "general"
+  },
+  "tools/hijri-gregorian-converter.html": {
+    "logo": "/images/apps/tools-hijri-gregorian-converter-logo.svg",
+    "card": "/images/apps/tools-hijri-gregorian-converter-card.svg",
+    "title": "CalendarFlip",
+    "category": "general"
+  },
+  "tools/image-text-extractor.html": {
+    "logo": "/images/apps/tools-image-text-extractor-logo.svg",
+    "card": "/images/apps/tools-image-text-extractor-card.svg",
+    "title": "TextLift",
+    "category": "media"
+  },
+  "tools/isometric-city-studio.html": {
+    "logo": "/images/apps/tools-isometric-city-studio-logo.svg",
+    "card": "/images/apps/tools-isometric-city-studio-card.svg",
+    "title": "IsoCity",
+    "category": "analytics"
+  },
+  "tools/json-check-formatter.html": {
+    "logo": "/images/apps/tools-json-check-formatter-logo.svg",
+    "card": "/images/apps/tools-json-check-formatter-card.svg",
+    "title": "JsonStrict",
+    "category": "docs"
+  },
+  "tools/loan-installment-calculator.html": {
+    "logo": "/images/apps/tools-loan-installment-calculator-logo.svg",
+    "card": "/images/apps/tools-loan-installment-calculator-card.svg",
+    "title": "LoanTally",
+    "category": "ai"
+  },
+  "tools/net-salary-calculator.html": {
+    "logo": "/images/apps/tools-net-salary-calculator-logo.svg",
+    "card": "/images/apps/tools-net-salary-calculator-card.svg",
+    "title": "NetPayLens",
+    "category": "general"
+  },
+  "tools/number-to-arabic-words.html": {
+    "logo": "/images/apps/tools-number-to-arabic-words-logo.svg",
+    "card": "/images/apps/tools-number-to-arabic-words-card.svg",
+    "title": "NumSpeller",
+    "category": "docs"
+  },
+  "tools/password-generator.html": {
+    "logo": "/images/apps/tools-password-generator-logo.svg",
+    "card": "/images/apps/tools-password-generator-card.svg",
+    "title": "Password Generator",
+    "category": "secure"
+  },
+  "tools/pattern-match-lens.html": {
+    "logo": "/images/apps/tools-pattern-match-lens-logo.svg",
+    "card": "/images/apps/tools-pattern-match-lens-card.svg",
+    "title": "RegexLens",
+    "category": "analytics"
+  },
+  "tools/percentage-calculator.html": {
+    "logo": "/images/apps/tools-percentage-calculator-logo.svg",
+    "card": "/images/apps/tools-percentage-calculator-card.svg",
+    "title": "PercentPilot",
+    "category": "general"
+  },
+  "tools/pregnancy-due-date-calculator.html": {
+    "logo": "/images/apps/tools-pregnancy-due-date-calculator-logo.svg",
+    "card": "/images/apps/tools-pregnancy-due-date-calculator-card.svg",
+    "title": "DueNest",
+    "category": "general"
+  },
+  "tools/profit-margin-calculator.html": {
+    "logo": "/images/apps/tools-profit-margin-calculator-logo.svg",
+    "card": "/images/apps/tools-profit-margin-calculator-card.svg",
+    "title": "MarginMap",
+    "category": "finance"
+  },
+  "tools/random-name-picker.html": {
+    "logo": "/images/apps/tools-random-name-picker-logo.svg",
+    "card": "/images/apps/tools-random-name-picker-card.svg",
+    "title": "NameDraw",
+    "category": "general"
+  },
+  "tools/rent-vs-buy-calculator.html": {
+    "logo": "/images/apps/tools-rent-vs-buy-calculator-logo.svg",
+    "card": "/images/apps/tools-rent-vs-buy-calculator-card.svg",
+    "title": "RentMortgage",
+    "category": "general"
+  },
+  "tools/roman-numeral-converter.html": {
+    "logo": "/images/apps/tools-roman-numeral-converter-logo.svg",
+    "card": "/images/apps/tools-roman-numeral-converter-card.svg",
+    "title": "RomanSwap",
+    "category": "general"
+  },
+  "tools/savings-goal-planner.html": {
+    "logo": "/images/apps/tools-savings-goal-planner-logo.svg",
+    "card": "/images/apps/tools-savings-goal-planner-card.svg",
+    "title": "GoalSaver",
+    "category": "docs"
+  },
+  "tools/scene-plan-builder.html": {
+    "logo": "/images/apps/tools-scene-plan-builder-logo.svg",
+    "card": "/images/apps/tools-scene-plan-builder-card.svg",
+    "title": "SceneDeck",
+    "category": "media"
+  },
+  "tools/speed-distance-time-calculator.html": {
+    "logo": "/images/apps/tools-speed-distance-time-calculator-logo.svg",
+    "card": "/images/apps/tools-speed-distance-time-calculator-card.svg",
+    "title": "SpeedSolve",
+    "category": "general"
+  },
+  "tools/split-bill-calculator.html": {
+    "logo": "/images/apps/tools-split-bill-calculator-logo.svg",
+    "card": "/images/apps/tools-split-bill-calculator-card.svg",
+    "title": "SplitLedger",
+    "category": "finance"
+  },
+  "tools/study-time-planner.html": {
+    "logo": "/images/apps/tools-study-time-planner-logo.svg",
+    "card": "/images/apps/tools-study-time-planner-card.svg",
+    "title": "StudyPace",
+    "category": "docs"
+  },
+  "tools/subagent-mission-simulator.html": {
+    "logo": "/images/apps/tools-subagent-mission-simulator-logo.svg",
+    "card": "/images/apps/tools-subagent-mission-simulator-card.svg",
+    "title": "MissionDrill",
+    "category": "ai"
+  },
+  "tools/taqseem-taraka.html": {
+    "logo": "/images/apps/tools-taqseem-taraka-logo.svg",
+    "card": "/images/apps/tools-taqseem-taraka-card.svg",
+    "title": "EstateSplit",
+    "category": "general"
+  },
+  "tools/text-diff-checker.html": {
+    "logo": "/images/apps/tools-text-diff-checker-logo.svg",
+    "card": "/images/apps/tools-text-diff-checker-card.svg",
+    "title": "DiffDeck",
+    "category": "docs"
+  },
+  "tools/tiles-paint-calculator.html": {
+    "logo": "/images/apps/tools-tiles-paint-calculator-logo.svg",
+    "card": "/images/apps/tools-tiles-paint-calculator-card.svg",
+    "title": "TileCoat",
+    "category": "media"
+  },
+  "tools/timezone-meeting-planner.html": {
+    "logo": "/images/apps/tools-timezone-meeting-planner-logo.svg",
+    "card": "/images/apps/tools-timezone-meeting-planner-card.svg",
+    "title": "TimeBridge",
+    "category": "docs"
+  },
+  "tools/trip-fuel-cost-calculator.html": {
+    "logo": "/images/apps/tools-trip-fuel-cost-calculator-logo.svg",
+    "card": "/images/apps/tools-trip-fuel-cost-calculator-card.svg",
+    "title": "FuelFare",
+    "category": "general"
+  },
+  "tools/typing-speed-test-arabic.html": {
+    "logo": "/images/apps/tools-typing-speed-test-arabic-logo.svg",
+    "card": "/images/apps/tools-typing-speed-test-arabic-card.svg",
+    "title": "KeySprint",
+    "category": "general"
+  },
+  "tools/unit-converter-all.html": {
+    "logo": "/images/apps/tools-unit-converter-all-logo.svg",
+    "card": "/images/apps/tools-unit-converter-all-card.svg",
+    "title": "UnitMorph",
+    "category": "general"
+  },
+  "tools/unit-converter-arabic.html": {
+    "logo": "/images/apps/tools-unit-converter-arabic-logo.svg",
+    "card": "/images/apps/tools-unit-converter-arabic-card.svg",
+    "title": "UnitBridge",
+    "category": "general"
+  },
+  "tools/url-tracking-cleaner.html": {
+    "logo": "/images/apps/tools-url-tracking-cleaner-logo.svg",
+    "card": "/images/apps/tools-url-tracking-cleaner-card.svg",
+    "title": "Url Tracking",
+    "category": "general"
+  },
+  "tools/vat-calculator.html": {
+    "logo": "/images/apps/tools-vat-calculator-logo.svg",
+    "card": "/images/apps/tools-vat-calculator-card.svg",
+    "title": "VatSplit",
+    "category": "general"
+  },
+  "tools/vim-command-finder.html": {
+    "logo": "/images/apps/tools-vim-command-finder-logo.svg",
+    "card": "/images/apps/tools-vim-command-finder-card.svg",
+    "title": "VimLookup",
+    "category": "general"
+  },
+  "tools/water-intake-calculator.html": {
+    "logo": "/images/apps/tools-water-intake-calculator-logo.svg",
+    "card": "/images/apps/tools-water-intake-calculator-card.svg",
+    "title": "HydrateGauge",
+    "category": "general"
+  },
+  "tools/work-hours-calculator.html": {
+    "logo": "/images/apps/tools-work-hours-calculator-logo.svg",
+    "card": "/images/apps/tools-work-hours-calculator-card.svg",
+    "title": "ShiftTally",
+    "category": "general"
+  },
+  "tools/zip-extract-browser.html": {
+    "logo": "/images/apps/tools-zip-extract-browser-logo.svg",
+    "card": "/images/apps/tools-zip-extract-browser-card.svg",
+    "title": "ZipUnpack",
+    "category": "general"
+  }
+}

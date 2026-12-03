@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="KeySprint">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b0a08"/><stop offset="1" stop-color="#330c00"/></linearGradient>
+<linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cba44d"/><stop offset="1" stop-color="#855e07"/></linearGradient>
+</defs>
+<rect width="1200" height="630" fill="url(#bg)"/>
+<circle cx="1040" cy="-40" r="320" fill="#c9a24b" fill-opacity=".10"/>
+<rect x="32" y="32" width="1136" height="566" rx="36" fill="none" stroke="#e8c15a" stroke-opacity=".35" stroke-width="3"/>
+<g transform="translate(96 96)"><rect width="220" height="220" rx="52" fill="url(#g)"/><rect x="3" y="3" width="214" height="214" rx="49" fill="none" stroke="#e8c15a" stroke-opacity=".6" stroke-width="3"/><g transform="translate(30 30) scale(1.6)"><path d="M50 14l32 18v36L50 86 18 68V32z" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round"/><circle cx="50" cy="50" r="9" fill="#fff"/></g></g>
+<text x="96" y="300" font-size="68" font-weight="800" fill="#fff" text-anchor="start" direction="ltr" textLength="1008" lengthAdjust="spacingAndGlyphs" font-family="Cairo, 'Noto Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif">KeySprint</text>
+<text x="600" y="390" font-size="26" fill="#e9dfc8" fill-opacity=".85" text-anchor="middle" direction="rtl" textLength="1008" lengthAdjust="spacingAndGlyphs" font-family="Cairo, 'Noto Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif">اختبر سرعة كتابتك خلال دقيقة واحدة مع نص عشوائي قصير، ونتيجة …</text>
+<text x="96" y="560" font-size="26" font-weight="700" fill="#e8c15a" text-anchor="start" direction="ltr" font-family="Cairo, 'Noto Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" letter-spacing="2">MDM1.ORG  ·  GENERAL</text>
+</svg>

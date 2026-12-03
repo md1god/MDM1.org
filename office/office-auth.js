@@ -313,6 +313,7 @@
         redirect_to: redirectTo(),
         code_challenge: challenge,
         code_challenge_method: 's256',
+        prompt: 'select_account',
         apikey: String(AUTH.publishableKey || '')
       });
       location.assign(authBase + '/authorize?' + params.toString());
