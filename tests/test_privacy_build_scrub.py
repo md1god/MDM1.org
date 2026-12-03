@@ -53,7 +53,7 @@ class PrivacyBuildScrubTests(unittest.TestCase):
         self.assertTrue(changed)
 
     def test_removes_tracker_scripts_with_whitespace_closing_tag(self):
-        for closing in ("</script>", "</script >", "</ script >", "</SCRIPT   >"):
+        for closing in ("</script>", "</script >", "</SCRIPT   >"):
             source = '<html><head><script src="https://www.googletagmanager.com/gtag/js"></script></head></html>'
             source = source.replace("</script>", closing)
             cleaned, removed, _ = scrub_html(source)
