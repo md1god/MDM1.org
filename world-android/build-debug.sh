@@ -17,6 +17,7 @@ grep -q 'id("org.jetbrains.kotlin.android")' build.gradle.kts
 grep -q 'namespace = "org.mdm1.world"' app/build.gradle.kts
 grep -q 'applicationId = "org.mdm1.world"' app/build.gradle.kts
 grep -q 'compileSdk = 35' app/build.gradle.kts
+grep -q 'buildToolsVersion = "35.0.0"' app/build.gradle.kts
 grep -q 'minSdk = 26' app/build.gradle.kts
 grep -q 'targetSdk = 35' app/build.gradle.kts
 grep -q 'androidx.webkit:webkit' app/build.gradle.kts
@@ -80,7 +81,7 @@ if [[ -z "${ANDROID_HOME:-}" && -z "${ANDROID_SDK_ROOT:-}" ]]; then
         echo "Using local.properties sdk.dir"
     else
         echo "ANDROID_HOME/ANDROID_SDK_ROOT not set and no local.properties" >&2
-        echo "Install Android SDK 35 + Build Tools, then: export ANDROID_HOME=/path/to/sdk" >&2
+        echo "Install Android SDK 35 + Build Tools 35.0.0, then: export ANDROID_HOME=/path/to/sdk" >&2
         exit 1
     fi
 fi

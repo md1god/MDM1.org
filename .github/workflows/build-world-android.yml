@@ -42,11 +42,11 @@ jobs:
           gradle-version: "8.7"
           cache-read-only: false
 
-      - name: Set up Android SDK 35 + Build Tools
+      - name: Set up Android SDK 35 + Build Tools 35.0.0
         uses: android-actions/setup-android@v3
         with:
           sdk-platforms: platforms;android-35
-          build-tools: build-tools;34.0.0;build-tools;35.0.0
+          build-tools: build-tools;35.0.0
           packages: platform-tools
           cache: "true"
 
