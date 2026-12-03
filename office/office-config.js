@@ -30,7 +30,7 @@ window.OFFICE_CONFIG = {
 
   /* Browser-local model (the same WebGPU assistant already used on mdm1.org).
      No local service, bridge, or password is needed — weights run in the tab. */
-  webllm: { moduleUrl: 'https://esm.run/@mlc-ai/web-llm' },
+  webllm: { moduleUrl: 'https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm/+esm' },
 
   /* Optional Supabase state sync. Endpoint and secret are entered by the user
      in the connection panel; nothing is hardcoded here. */
