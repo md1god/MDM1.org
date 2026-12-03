@@ -46,6 +46,12 @@ class PrivacyBuildScrubTests(unittest.TestCase):
             (root / 'ignore.txt').write_text('no', encoding='utf-8')
             self.assertEqual({p.name for p in iter_html_files(root)}, {'lower.html', 'upper.HTML', 'legacy.htm'})
 
+    def test_replaces_unsafe_referrer_policy(self):
+        source = '<html><head><meta name="referrer" content="unsafe-url"></head></html>'
+        cleaned, removed, changed = scrub_html(source)
+        self.assertIn('content="strict-origin-when-cross-origin"', cleaned)
+        self.assertTrue(changed)
+
     def test_does_not_duplicate_referrer_policy(self):
         source = '<html><head><meta name="referrer" content="no-referrer"></head></html>'
         cleaned, removed, added = scrub_html(source)
