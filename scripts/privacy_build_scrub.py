@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Remove ad/tracker markup and apply a conservative referrer policy to deploy HTML."""
+"""Remove advertising/tracker markup and enforce a conservative referrer policy in the deploy artifact."""
 from __future__ import annotations
+
 import argparse
 import re
+from html.parser import HTMLParser
 from pathlib import Path
 
 TRACKER_HOSTS = (
@@ -23,60 +25,183 @@ TRACKER_HOSTS = (
     r'(?:[a-z0-9-]+\.)*static\.ads-twitter\.com',
 )
 HOST_PATTERN = r'(?:' + '|'.join(TRACKER_HOSTS) + r')'
-TRACKER_SCRIPT = re.compile(
-    r'<script\b(?=[^>]*https?://' + HOST_PATTERN + r')[^>]*>\s*</\s*script\s*>',
-    re.I | re.S,
-)
-TRACKER_PIXEL = re.compile(
-    r'<img\b(?=[^>]*https?://' + r'(?:' + r'|'.join((
-        r'(?:[a-z0-9-]+\.)*doubleclick\.net',
-        r'(?:[a-z0-9-]+\.)*google-analytics\.com',
-        r'(?:[a-z0-9-]+\.)*facebook\.com/tr',
-        r'(?:[a-z0-9-]+\.)*clarity\.ms',
-    )) + r'))[^>]*>',
-    re.I | re.S,
-)
-TRACKER_INLINE = re.compile(
-    r'<script\b[^>]*>(?:(?!</\s*script\s*>).)*(?:'
-    r'\bgtag\s*\(|\bfbq\s*\(|\bclarity\s*\(|\bhj\s*\(|'
-    r'\bmixpanel\.init\s*\(|\bamplitude\.init\s*\(|'
-    r'\bplausible\s*\(|\bposthog\.init\s*\(|\bheap\.load\s*\('
-    r')(?:(?!</\s*script\s*>).)*</\s*script\s*>',
-    re.I | re.S,
-)
-ADS_META = re.compile(r'<meta\s+name=["\']google-adsense-account["\'][^>]*>\s*', re.I)
-ADS_SLOT = re.compile(r'<ins\b[^>]*class=["\'][^"\']*adsbygoogle[^"\']*["\'][^>]*>.*?</\s*ins\s*>', re.I | re.S)
-ADS_PUSH = re.compile(r'<script\b[^>]*>\s*\(adsbygoogle\s*=.*?</\s*script\s*>', re.I | re.S)
-REFERRER_META_TAG = re.compile(r'<meta\s+name=["\']referrer["\'][^>]*>', re.I)
-REFERRER_CONTENT = re.compile(r'content=["\']([^"\']+)["\']', re.I)
-SAFE_REFERRER_POLICIES = {'no-referrer', 'same-origin', 'strict-origin', 'strict-origin-when-cross-origin', 'origin', 'origin-when-cross-origin'}
-REFERRER_TAG = '<meta name="referrer" content="strict-origin-when-cross-origin">'
 TRACKER_URL = re.compile(r'https?://' + HOST_PATTERN, re.I)
+INLINE_TRACKER = re.compile(
+    r'\b(?:adsbygoogle\s*=|gtag\s*\(|fbq\s*\(|clarity\s*\(|hj\s*\(|'
+    r'mixpanel\.init\s*\(|amplitude\.init\s*\(|plausible\s*\(|'
+    r'posthog\.init\s*\(|heap\.load\s*\()',
+    re.I,
+)
+SAFE_REFERRER_POLICIES = {
+    'no-referrer', 'same-origin', 'strict-origin',
+    'strict-origin-when-cross-origin', 'origin', 'origin-when-cross-origin',
+}
+REFERRER_TAG = '<meta name="referrer" content="strict-origin-when-cross-origin">'
+VOID_TAGS = {
+    'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input',
+    'link', 'meta', 'param', 'source', 'track', 'wbr',
+}
+
 
 def find_tracker_urls(source: str) -> list[str]:
     return sorted(set(match.group(0) for match in TRACKER_URL.finditer(source)))
 
-def iter_html_files(root: Path):
-    return (path for path in root.rglob('*') if path.is_file() and path.suffix.lower() in {'.html', '.htm'})
+
+class _PrivacyHTMLParser(HTMLParser):
+    """HTML-aware scrubber: remove selected elements without regex-parsing HTML."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=False)
+        self.parts: list[str] = []
+        self.removed = 0
+        self.referrer_seen = False
+        self.referrer_added = False
+        self.skip_tag: str | None = None
+        self.skip_depth = 0
+        self.script_start: str | None = None
+        self.script_src = ''
+        self.script_parts: list[str] = []
+
+    @staticmethod
+    def _attrs(attrs):
+        return {str(key).lower(): (value or '') for key, value in attrs}
+
+    def handle_starttag(self, tag, attrs):
+        tag = tag.lower()
+        raw = self.get_starttag_text() or f'<{tag}>'
+        values = self._attrs(attrs)
+
+        if self.skip_tag:
+            if tag == self.skip_tag:
+                self.skip_depth += 1
+            return
+
+        if tag == 'script':
+            self.script_start = raw
+            self.script_src = values.get('src', '')
+            self.script_parts = []
+            return
+
+        if tag == 'meta':
+            name = values.get('name', '').strip().lower()
+            if name == 'google-adsense-account':
+                self.removed += 1
+                return
+            if name == 'referrer':
+                self.referrer_seen = True
+                policy = values.get('content', '').strip().lower()
+                if policy not in SAFE_REFERRER_POLICIES:
+                    self.parts.append(REFERRER_TAG)
+                    self.referrer_added = True
+                else:
+                    self.parts.append(raw)
+                return
+
+        if tag == 'img' and TRACKER_URL.search(values.get('src', '')):
+            self.removed += 1
+            return
+
+        if tag == 'ins' and 'adsbygoogle' in values.get('class', '').lower().split():
+            self.skip_tag = 'ins'
+            self.skip_depth = 1
+            self.removed += 1
+            return
+
+        self.parts.append(raw)
+
+    def handle_startendtag(self, tag, attrs):
+        tag = tag.lower()
+        self.handle_starttag(tag, attrs)
+        if tag not in VOID_TAGS:
+            self.handle_endtag(tag)
+
+    def handle_endtag(self, tag):
+        tag = tag.lower()
+        if self.skip_tag:
+            if tag == self.skip_tag:
+                self.skip_depth -= 1
+                if self.skip_depth <= 0:
+                    self.skip_tag = None
+                    self.skip_depth = 0
+            return
+
+        if tag == 'script' and self.script_start is not None:
+            body = ''.join(self.script_parts)
+            if TRACKER_URL.search(self.script_src) or INLINE_TRACKER.search(body):
+                self.removed += 1
+            else:
+                self.parts.extend((self.script_start, body, '</script>'))
+            self.script_start = None
+            self.script_src = ''
+            self.script_parts = []
+            return
+
+        if tag == 'head' and not self.referrer_seen:
+            self.parts.append(REFERRER_TAG)
+            self.referrer_seen = True
+            self.referrer_added = True
+
+        self.parts.append(f'</{tag}>')
+
+    def handle_data(self, data):
+        if self.skip_tag:
+            return
+        if self.script_start is not None:
+            self.script_parts.append(data)
+        else:
+            self.parts.append(data)
+
+    def handle_entityref(self, name):
+        value = f'&{name};'
+        if self.skip_tag:
+            return
+        if self.script_start is not None:
+            self.script_parts.append(value)
+        else:
+            self.parts.append(value)
+
+    def handle_charref(self, name):
+        value = f'&#{name};'
+        if self.skip_tag:
+            return
+        if self.script_start is not None:
+            self.script_parts.append(value)
+        else:
+            self.parts.append(value)
+
+    def handle_comment(self, data):
+        if not self.skip_tag and self.script_start is None:
+            self.parts.append(f'<!--{data}-->')
+
+    def handle_decl(self, decl):
+        if not self.skip_tag and self.script_start is None:
+            self.parts.append(f'<!{decl}>')
+
+    def handle_pi(self, data):
+        if not self.skip_tag and self.script_start is None:
+            self.parts.append(f'<?{data}>')
+
+    def unknown_decl(self, data):
+        if not self.skip_tag and self.script_start is None:
+            self.parts.append(f'<![{data}]>')
+
 
 def scrub_html(source: str) -> tuple[str, int, bool]:
-    cleaned = source
-    removed = 0
-    for pattern in (TRACKER_SCRIPT, TRACKER_PIXEL, TRACKER_INLINE, ADS_META, ADS_SLOT, ADS_PUSH):
-        cleaned, count = pattern.subn('', cleaned)
-        removed += count
-    added_referrer = False
-    existing = REFERRER_META_TAG.search(cleaned)
-    if existing:
-        content = REFERRER_CONTENT.search(existing.group(0))
-        policy = content.group(1).strip().lower() if content else ''
-        if policy not in SAFE_REFERRER_POLICIES:
-            cleaned = cleaned[:existing.start()] + REFERRER_TAG + cleaned[existing.end():]
-            added_referrer = True
-    else:
-        cleaned, count = re.subn(r'</head\s*>', REFERRER_TAG + '\n</head>', cleaned, count=1, flags=re.I)
-        added_referrer = count == 1
-    return cleaned, removed, added_referrer
+    parser = _PrivacyHTMLParser()
+    parser.feed(source)
+    parser.close()
+    # Preserve an unfinished script rather than silently dropping page content.
+    if parser.script_start is not None:
+        parser.parts.extend((parser.script_start, ''.join(parser.script_parts)))
+    return ''.join(parser.parts), parser.removed, parser.referrer_added
+
+
+def iter_html_files(root: Path):
+    return (
+        path for path in root.rglob('*')
+        if path.is_file() and path.suffix.lower() in {'.html', '.htm'}
+    )
+
 
 def main() -> int:
     parser = argparse.ArgumentParser()
@@ -84,6 +209,7 @@ def main() -> int:
     root = parser.parse_args().root
     if not root.is_dir():
         raise SystemExit(f'HTML root does not exist: {root}')
+
     changed = removed = referrer_added = 0
     for path in iter_html_files(root):
         source = path.read_text(encoding='utf-8', errors='replace')
@@ -93,6 +219,7 @@ def main() -> int:
         if cleaned != source:
             path.write_text(cleaned, encoding='utf-8')
             changed += 1
+
     residuals = []
     for suffix in ('.js', '.mjs', '.cjs', '.css', '.json', '.webmanifest', '.xml'):
         for path in root.rglob('*' + suffix):
@@ -100,9 +227,14 @@ def main() -> int:
             if find_tracker_urls(source):
                 residuals.append(path.relative_to(root).as_posix())
     if residuals:
-        raise SystemExit('Known tracker URLs remain in executable assets: ' + ', '.join(residuals[:30]))
-    print(f'Privacy scrub: changed {changed} HTML files; removed {removed} tracker/ad elements; added {referrer_added} referrer policies; executable asset audit passed.')
+        raise SystemExit('Known tracker URLs remain in executable/config assets: ' + ', '.join(residuals[:30]))
+
+    print(
+        f'Privacy scrub: changed {changed} HTML files; removed {removed} ad/tracker elements; '
+        f'added {referrer_added} referrer policies; executable/config asset audit passed.'
+    )
     return 0
+
 
 if __name__ == '__main__':
     raise SystemExit(main())
