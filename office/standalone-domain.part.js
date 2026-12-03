@@ -100,7 +100,7 @@
   function isChatModelId(id) {
     var s = String(id || '').toLowerCase();
     if (!s) return false;
-    return !/(whisper|guard|embed|tts|moderation|rerank|clip|vision-only)/.test(s);
+    return isTalkModelId(s) && !/(clip|vision-only)/.test(s);
   }
   /* Prefer a reviewer from a different provider family than the writer. When
      only one live family exists we keep that family and say so in the report. */

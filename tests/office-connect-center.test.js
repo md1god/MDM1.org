@@ -47,3 +47,27 @@ test('connect center is wired and Google always offers the account chooser', () 
   assert.match(ui, /btn\.onclick = openConnectCenter;/);
   assert.match(auth, /provider: 'google',\s*prompt: 'select_account'/);
 });
+
+const domain = fs.readFileSync('office/standalone-domain.part.js', 'utf8');
+const ms = core.indexOf('var NON_CHAT_MODEL_RX');
+const me = core.indexOf('function pickModel');
+assert.ok(ms > 0 && me > ms, 'model filter block found');
+const mctx = {};
+vm.runInNewContext(core.slice(ms, me) + ';this.live=liveIds;this.talk=isTalkModelId;', mctx);
+
+test('speech/TTS/guard models are never picked for chat roles', () => {
+  const ids = ['canopylabs/orpheus-v1-english', 'whisper-large-v3', 'playai-tts', 'llama-guard-4', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b'];
+  assert.deepEqual(Array.from(mctx.live(ids)), ['openai/gpt-oss-20b', 'qwen/qwen3.8-27b']);
+  assert.equal(mctx.talk('canopylabs/orpheus-v1-english'), false);
+});
+
+test('the older isChatModelId delegates to the shared filter instead of shadowing it', () => {
+  assert.match(domain, /function isChatModelId\(id\)[\s\S]{0,200}isTalkModelId\(s\)/);
+  assert.equal((core.match(/function isChatModelId/g) || []).length, 0);
+});
+
+test('connect center shows proven state and can test saved keys', () => {
+  assert.match(ui, /id="ccTest"/);
+  assert.match(ui, /providerChatHealth\[p\.id\]/);
+  assert.match(ui, /var pool = ids\.filter\(isTalkModelId\)/);
+});
