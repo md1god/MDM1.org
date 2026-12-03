@@ -693,6 +693,7 @@ body.game-open {
     <button id="refreshBtn" class="btn-refresh" title="تحديث الألعاب">
       <span>🔄</span><span>تحديث</span>
     </button>
+    <button id="manageGamePrivacy" class="btn-refresh" type="button">خصوصية الألعاب</button>
     <button id="langToggle" class="btn-lang">
       <span id="langFlag">🇪🇬</span>
       <span id="langButtonText">اللغة</span>
@@ -879,6 +880,7 @@ body.game-open {
   const micBtn = document.getElementById("micBtn");
   const tickerTrack = document.getElementById("tickerTrack");
   const refreshBtn = document.getElementById("refreshBtn");
+  const manageGamePrivacyBtn = document.getElementById("manageGamePrivacy");
   const pinnedRow = document.getElementById("pinnedRow");
   const pinnedScroll = document.getElementById("pinnedScroll");
   const thirdPartyConsent = document.getElementById("thirdPartyGamesConsent");
@@ -910,7 +912,9 @@ body.game-open {
     thirdPartyGamesAllowed = true;
     try { localStorage.setItem(THIRD_PARTY_CONSENT_KEY, "yes"); } catch (e) {}
     updateThirdPartyConsentCopy();
-    hydrateThirdPartyImages();
+    applyFilters();
+    renderTicker();
+    renderPinnedRow();
   }
   function requireThirdPartyGames() {
     if (thirdPartyGamesAllowed) return true;
