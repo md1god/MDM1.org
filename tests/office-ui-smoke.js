@@ -492,9 +492,10 @@ function mockedIndex(html, data, autofillValue) {
     else ok('Home shows no day window');
     const connectionUi = read('office/standalone-ui.part.js');
     const quickStore = connectionUi.split('function store(field, label, value)')[1]?.split("q('ccGoogleBtn').onclick")[0] || '';
-    if (!/return write\.then\(function \(\) \{ return persistSecrets\(\); \}\)/.test(quickStore) ||
+    if (!/return write\.then\(function \(result\)/.test(quickStore) ||
+        !/return persistSecrets\(\)/.test(quickStore) ||
         !/result\.ok !== true/.test(quickStore) ||
-        /if \(runtimeVault\.key\)\s*\{\s*persistSecrets\(\);\s*say\('✅ تم حفظ مفتاح/.test(quickStore)) {
+        /(?:^|[;{}])\s*persistSecrets\(\);\s*say\('✅ تم حفظ مفتاح/.test(quickStore)) {
       fail('Quick connection center must await encrypted vault commit before showing API-key success');
     } else ok('API-key save success is shown only after encrypted vault commit');
   }
