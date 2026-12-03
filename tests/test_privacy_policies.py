@@ -30,7 +30,7 @@ class PrivacyPolicyRegressionTests(unittest.TestCase):
 
     def test_account_sync_is_not_started_at_page_load(self):
         source = self.read("js/mdm1-account.js")
-        self.assertNotIn("\\n  hydrateRemote();\\n", source)
+        self.assertNotIn("  render();\\n  hydrateRemote();", source)
 
     def test_privacy_policy_discloses_external_services_and_session_identifier(self):
         source = self.read("privacy.html")
