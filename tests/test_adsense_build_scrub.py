@@ -31,6 +31,18 @@ class AdMarkupScrubberTests(unittest.TestCase):
         self.assertNotIn('criteo.com', cleaned)
         self.assertIn('Keep page content', cleaned)
 
+    def test_removes_tracker_iframe_and_preconnect(self):
+        source = '''<html><head>
+<link rel="preconnect" href="https://www.criteo.com">
+</head><body>
+<iframe src="https://www.taboola.com/ad-frame"><p>ad frame</p></iframe>
+<p>Keep page content</p></body></html>'''
+        cleaned = clean(source)
+        self.assertNotIn('criteo.com', cleaned)
+        self.assertNotIn('taboola.com', cleaned)
+        self.assertNotIn('ad frame', cleaned)
+        self.assertIn('Keep page content', cleaned)
+
     def test_removes_inline_ad_push_with_whitespace_closing_tag(self):
         source = '<html><head><script>(adsbygoogle = window.adsbygoogle || []).push({});</script ></head></html>'
         self.assertNotIn("adsbygoogle", clean(source).lower())
