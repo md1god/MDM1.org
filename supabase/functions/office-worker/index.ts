@@ -198,11 +198,13 @@ async function keylessAnswer(system: string, user: string): Promise<{ text: stri
   return { text: redact(text, MAX_TEXT), provider: 'pollinations', model: 'openai' };
 }
 
-async function answer(keys: Json, system: string, user: string, allowKeyless = false): Promise<{ text: string; provider: string; model: string }> {
+async function answer(keys: Json, system: string, user: string, allowKeyless = false): Promise<{ text: string; provider: string; model: string; fallbackWhy?: string }> {
   const order: [string, string][] = [
-    ['zen', String(keys.zenKey || '').trim()],
+    // Zen's free models answer 429 FreeUsageLimitError to any caller outside the OpenCode app,
+    // so it goes last on the server.
     ['groq', String(keys.groqKey || '').trim()],
-    ['openrouter', String(keys.openrouterKey || '').trim()]
+    ['openrouter', String(keys.openrouterKey || '').trim()],
+    ['zen', String(keys.zenKey || '').trim()]
   ];
   const errors: string[] = [];
   for (const [provider, key] of order) {
@@ -222,12 +224,12 @@ async function answer(keys: Json, system: string, user: string, allowKeyless = f
         if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + redact(await res.text(), 260));
         const text = extractText(await res.json());
         if (!text) throw new Error('empty answer');
-        return { text: redact(text, MAX_TEXT), provider, model };
+        return { text: redact(text, MAX_TEXT), provider, model, fallbackWhy: errors.join(' | ').slice(0, 500) };
       } catch (e) { errors.push(provider + '/' + model + ': ' + redact((e as Error).message, 140)); }
     }
   }
   if (allowKeyless) {
-    try { return await keylessAnswer(system, user); } catch (e) { errors.push(redact((e as Error).message, 200)); }
+    try { const k = await keylessAnswer(system, user); return { ...k, fallbackWhy: errors.join(' | ').slice(0, 500) }; } catch (e) { errors.push(redact((e as Error).message, 200)); }
   }
   throw new Error(errors.slice(-5).join(' | ') || 'لم تُضبط مفاتيح مزودات النماذج.');
 }
@@ -282,7 +284,7 @@ async function processUser(userId: string, keys: Json, cfg: Json): Promise<Json>
       const r = await answer(keys, system, user, String(task.task_ref || '').startsWith('srv-'));
       const fin = await rpc('office_ai_task_finish', {
         p_id: task.id, p_user_id: userId, p_status: 'done',
-        p_result: { taskStatus: 'needs_review', provider: r.provider, model: r.model, text: r.text, error: '', completedAt: new Date().toISOString(), note: 'office-worker (server)' }
+        p_result: { taskStatus: 'needs_review', provider: r.provider, model: r.model, text: r.text, error: '', completedAt: new Date().toISOString(), note: 'office-worker (server)' + (r.fallbackWhy ? ' — fallback: ' + r.fallbackWhy : '') }
       });
       if (fin.ok && fin.data === true) out.done++;
     } catch (e) {
