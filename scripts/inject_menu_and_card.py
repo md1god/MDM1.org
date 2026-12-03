@@ -115,7 +115,10 @@ def transform(text: str, menu: dict[str, str], page_path: str = '') -> str:
     if not re.search(r'<script\b[^>]*src=["\'][^"\']*?/js/lang\.js\?v=20261201fixtranslate["\']', text, re.I):
         pos = list(re.finditer(r"</\s*body\s*>", text, re.I))[-1].start()
         text = text[:pos] + '<script src="/js/lang.js?v=20261201fixtranslate" defer></script>\n' + text[pos:]
-    if "js/music-resume.js" not in text and HAS_MUSIC.search(text):\n        pos = list(re.finditer(r"</\\s*body\\s*>", text, re.I))[-1].start()\n        text = text[:pos] + '<script src="/js/music-resume.js" defer></script>\\n' + text[pos:]\n    head_pos = list(re.finditer(r"</\s*head\s*>", text, re.I))[0].start()
+    if "js/music-resume.js" not in text and HAS_MUSIC.search(text):
+        pos = list(re.finditer(r"</\s*body\s*>", text, re.I))[-1].start()
+        text = text[:pos] + '<script src="/js/music-resume.js" defer></script>\n' + text[pos:]
+    head_pos = list(re.finditer(r"</\s*head\s*>", text, re.I))[0].start()
     return text[:head_pos] + "\n    " + "\n    ".join(head_add) + "\n" + text[head_pos:]
 
 
@@ -141,7 +144,8 @@ def main() -> int:
         carded += 1
         if args.write and new != original:
             p.write_text(new, encoding="utf-8")
-    print(f"{\'written\' if args.write else \'dry-run\'}: {len(pages)} pages, menu added to {added}, share card on {carded}; music limited to index.html and hub.html; global auth and 3D bundles not injected")
+    mode = "written" if args.write else "dry-run"
+    print(f"{mode}: {len(pages)} pages, menu added to {added}, share card on {carded}; music limited to index.html and hub.html; global auth and 3D bundles not injected")
     return 0
 
 
