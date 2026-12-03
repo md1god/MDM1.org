@@ -1545,7 +1545,7 @@
     unlockVault: unlockVault,
     vaultStatus: vaultStatus,
     autoDeveloperUpdate: autoDeveloperUpdate,
-    reset: function () { localStorage.removeItem(LS_STATE); location.reload(); }
+    reset: function () { localStorage.removeItem(LS_STATE); localStorage.removeItem(LS_VAULT); location.reload(); }
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
