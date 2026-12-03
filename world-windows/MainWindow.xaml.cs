@@ -19,7 +19,6 @@ public partial class MainWindow : Window
     private CoreWebView2? _core;
     private readonly AdBlocker _adBlocker = new();
     private bool _nativeDirect;
-    private bool _closing;
 
     public MainWindow()
     {
@@ -34,7 +33,6 @@ public partial class MainWindow : Window
         {
             await webView.EnsureCoreWebView2Async(null);
             _core = webView.CoreWebView2;
-            _core.Settings.IsJavaScriptEnabled = true;              // `/world/pwa.js`, `/world/sw.js`, PWA.
             _core.Settings.AreDefaultScriptDialogsEnabled = true;
             _core.Settings.IsWebMessageEnabled = false;             // no `window.chrome.webview.postMessage`; host object is minimal.
             _core.Settings.IsGeneralAutofillEnabled = false;         // no autofill collection.
@@ -154,7 +152,6 @@ public partial class MainWindow : Window
 
     private void Core_ServerCertificateErrorDetected(object? sender, CoreWebView2ServerCertificateErrorDetectedEventArgs e)
     {
-        e.Cancel = true;
         e.Action = CoreWebView2ServerCertificateErrorAction.Cancel; // no `proceed`, no `Cancel=false`, no `start process`.
         ShowError("SSL certificate error; page blocked. No `proceed`, no `Cancel=false`, no `start process`, no `Closing`.");
     }
