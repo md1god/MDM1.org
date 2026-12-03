@@ -179,6 +179,7 @@
     });
   }
   function shiftRunOne(force) {
+    if (shiftBusy || shiftBatch) return Promise.resolve({ status: 'busy' });
     var s = shiftState(), day = s.day, hour = new Date().getHours(), pick = null;
     DUTIES.some(function (d) {
       if (!force && s.done[d.id] === day) return false;
@@ -191,7 +192,7 @@
   }
   /* Manual whole-office runs must not be interleaved with the automatic tick. */
   function shiftRunAll(force) {
-    if (shiftBusy) return Promise.resolve({ ran: [], busy: true });
+    if (shiftBusy || shiftBatch) return Promise.resolve({ ran: [], busy: true });
     shiftBatch = true;
     var results = [], chain = Promise.resolve();
     DUTIES.forEach(function (d) {
