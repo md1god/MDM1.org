@@ -37,7 +37,7 @@ test('no script reads plugins, userAgentData or the unmasked WebGL renderer', ()
 });
 
 test('ad report id is per-tab and the legacy persistent id is removed', () => {
-  const src = fs.readFileSync(path.join(ROOT, 'js', 'ads.js'), 'utf8');
+  const src = fs.readFileSync(path.join(ROOT, 'js', 'market.js'), 'utf8');
   assert.match(src, /sessionStorage\.getItem\('mdm1_cid'\)/);
   assert.match(src, /sessionStorage\.setItem\('mdm1_cid'/);
   assert.match(src, /localStorage\.removeItem\('mdm1_cid'\)/);
