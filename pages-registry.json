@@ -13523,5 +13523,12 @@
     "slug": "855",
     "title": "DollarPeg",
     "date": "2026-12-03T08:05:36.305Z"
+  },
+  {
+    "number": "أداة",
+    "slug": "../tools/api-contract-diff-checker",
+    "title": "SpecCompare",
+    "date": "2026-12-03T07:00:00.000Z",
+    "kind": "tool"
   }
 ]
