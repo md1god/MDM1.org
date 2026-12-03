@@ -14,6 +14,10 @@ on:
       - 'tests/test_adsense_build_scrub.py'
       - 'scripts/inject_menu_and_card.py'
       - 'tests/test_page_injector.py'
+      - 'tests/test_privacy_policies.py'
+      - 'js/ads.js'
+      - 'edge/security-headers-worker.js'
+      - 'privacy.html'
       - '.github/workflows/deploy.yml'
       - '.github/workflows/office-ui-smoke.yml'
   workflow_dispatch:
@@ -40,6 +44,7 @@ jobs:
         run: |
           python3 -m unittest discover -s tests -p 'test_adsense_build_scrub.py' -v
           python3 -m unittest discover -s tests -p 'test_page_injector.py' -v
+          python3 -m unittest discover -s tests -p 'test_privacy_policies.py' -v
       - name: Install Chromium
         run: |
           npm install --no-save --no-audit --no-fund playwright@1.49.1
