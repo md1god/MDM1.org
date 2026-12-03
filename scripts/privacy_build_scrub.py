@@ -24,7 +24,7 @@ TRACKER_HOSTS = (
 )
 HOST_PATTERN = r'(?:' + '|'.join(TRACKER_HOSTS) + r')'
 TRACKER_SCRIPT = re.compile(
-    r'<script\b(?=[^>]*https?://' + HOST_PATTERN + r')[^>]*>\s*</script\s*>',
+    r'<script\b(?=[^>]*https?://' + HOST_PATTERN + r')[^>]*>\s*</\s*script\s*>',
     re.I | re.S,
 )
 TRACKER_PIXEL = re.compile(
@@ -37,16 +37,16 @@ TRACKER_PIXEL = re.compile(
     re.I | re.S,
 )
 TRACKER_INLINE = re.compile(
-    r'<script\b[^>]*>(?:(?!</script\s*>).)*(?:'
+    r'<script\b[^>]*>(?:(?!</\s*script\s*>).)*(?:'
     r'\bgtag\s*\(|\bfbq\s*\(|\bclarity\s*\(|\bhj\s*\(|'
     r'\bmixpanel\.init\s*\(|\bamplitude\.init\s*\(|'
     r'\bplausible\s*\(|\bposthog\.init\s*\(|\bheap\.load\s*\('
-    r')(?:(?!</script\s*>).)*</script\s*>',
+    r')(?:(?!</\s*script\s*>).)*</\s*script\s*>',
     re.I | re.S,
 )
 ADS_META = re.compile(r'<meta\s+name=["\']google-adsense-account["\'][^>]*>\s*', re.I)
-ADS_SLOT = re.compile(r'<ins\b[^>]*class=["\'][^"\']*adsbygoogle[^"\']*["\'][^>]*>.*?</ins\s*>', re.I | re.S)
-ADS_PUSH = re.compile(r'<script\b[^>]*>\s*\(adsbygoogle\s*=.*?</script\s*>', re.I | re.S)
+ADS_SLOT = re.compile(r'<ins\b[^>]*class=["\'][^"\']*adsbygoogle[^"\']*["\'][^>]*>.*?</\s*ins\s*>', re.I | re.S)
+ADS_PUSH = re.compile(r'<script\b[^>]*>\s*\(adsbygoogle\s*=.*?</\s*script\s*>', re.I | re.S)
 REFERRER_META_TAG = re.compile(r'<meta\s+name=["\']referrer["\'][^>]*>', re.I)
 REFERRER_CONTENT = re.compile(r'content=["\']([^"\']+)["\']', re.I)
 SAFE_REFERRER_POLICIES = {'no-referrer', 'same-origin', 'strict-origin', 'strict-origin-when-cross-origin', 'origin', 'origin-when-cross-origin'}
@@ -94,7 +94,7 @@ def main() -> int:
             path.write_text(cleaned, encoding='utf-8')
             changed += 1
     residuals = []
-    for suffix in ('.js', '.mjs', '.cjs', '.css', '.json', '.webmanifest'):
+    for suffix in ('.js', '.mjs', '.cjs', '.css', '.json', '.webmanifest', '.xml'):
         for path in root.rglob('*' + suffix):
             source = path.read_text(encoding='utf-8', errors='replace')
             if find_tracker_urls(source):
