@@ -7,10 +7,12 @@ const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'office', 'index.html'), 'utf8');
 const js = fs.readFileSync(path.join(root, 'office', 'workspace-v2.js'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'office', 'core-extras.css'), 'utf8');
+const version = fs.readFileSync(path.join(root, 'office', 'VERSION'), 'utf8').trim();
 
 test('Office v2 is loaded with a cache-busted runtime asset', () => {
-  assert.match(html, /workspace-v2\.js\?v=20261202pwa131/);
-  assert.equal(fs.readFileSync(path.join(root, 'office', 'VERSION'), 'utf8').trim(), '20261202pwa131');
+  assert.match(html, new RegExp('workspace-v2\\.js\\?v=' + version));
+  assert.match(html, new RegExp('workspace-v2\\.js\\?v=' + version));
+  assert.match(fs.readFileSync(path.join(root, 'office', 'sw.js'), 'utf8'), new RegExp("var VERSION = '" + version + "'"));
 });
 
 test('guided setup uses the existing auth, vault and connector catalog', () => {
