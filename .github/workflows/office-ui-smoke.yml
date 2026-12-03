@@ -9,6 +9,8 @@ on:
     paths:
       - 'office/**'
       - 'tests/office-ui-smoke.js'
+      - 'scripts/build-office-standalone.js'
+      - '.github/workflows/deploy.yml'
       - 'scripts/office-version.js'
       - 'scripts/privacy_build_scrub.py'
       - 'tests/test_adsense_build_scrub.py'
@@ -39,6 +41,10 @@ jobs:
           node-version: 24
       - name: Cache version is consistent
         run: node scripts/office-version.js check
+      - name: Build and syntax-check Office runtime bundle
+        run: |
+          node scripts/build-office-standalone.js
+          node --check office/standalone-bundle.js
       - name: Advertising scrubber regression tests
         run: python3 -m unittest discover -s tests -p 'test_adsense_build_scrub.py' -v
       - name: Full repository privacy audit
