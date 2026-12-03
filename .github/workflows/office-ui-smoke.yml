@@ -12,6 +12,10 @@ on:
       - 'scripts/office-version.js'
       - 'scripts/privacy_build_scrub.py'
       - 'tests/test_adsense_build_scrub.py'
+      - 'tests/games-privacy-smoke.js'
+      - 'games.html'
+      - 'privacy.html'
+      - 'edge/security-headers-worker.js'
       - '.github/workflows/office-ui-smoke.yml'
   workflow_dispatch:
 
@@ -41,3 +45,5 @@ jobs:
           npx playwright install --with-deps chromium
       - name: UI smoke test
         run: node tests/office-ui-smoke.js
+      - name: Games privacy consent smoke test
+        run: node tests/games-privacy-smoke.js
