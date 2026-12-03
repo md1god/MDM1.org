@@ -13,7 +13,7 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
-const GT = 'translate.' + 'google.com';
+const GT = 'translate\\.' + 'google\\.com';
 
 test('lang.js needs a stored consent flag before it creates the widget script', () => {
   const src = read('js/lang.js');
@@ -56,6 +56,6 @@ test('the consent dialog names Google and what it receives', () => {
 test('portal and office pages do not load the language widget', () => {
   for (const f of ['office/index.html', 'office/portal.html']) {
     const html = read(f);
-    assert.doesNotMatch(html, new RegExp(GT.replace(/\./g, '\\.') + '/translate_a'), f + ' loads the widget');
+    assert.doesNotMatch(html, new RegExp(GT + '/translate_a'), f + ' loads the widget');
   }
 });
