@@ -1,7 +1,7 @@
 // Community contributions: street-name suggestions, notes and photos (moderated; see supabase/migrations/007).
 import { norm } from './util.js';
 
-const LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+const LIB = '/js/vendor/supabase.js';
 const BUCKET = 'mecca-photos';
 let sbP = null;
 

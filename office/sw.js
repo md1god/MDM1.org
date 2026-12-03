@@ -3,7 +3,7 @@
 */
 (function () {
   'use strict';
-  var VERSION = '20261203pwa144';
+  var VERSION = '20261203pwa145';
   var CACHE = 'mdm1-office-pwa-' + VERSION;
   var CORE = [
     './?v=' + VERSION, './index.html?v=' + VERSION, './styles.css?v=' + VERSION,
@@ -24,7 +24,11 @@
     './manifest.webmanifest?v=' + VERSION, './portal.html?v=' + VERSION,
     './data.json?v=' + VERSION, './app-logo.webp?v=' + VERSION,
     './icon-192.webp?v=' + VERSION, './icon-512.webp?v=' + VERSION,
-    './office-background.webp?v=' + VERSION, './apple-touch-icon.png?v=' + VERSION
+    './office-background.webp?v=' + VERSION, './apple-touch-icon.png?v=' + VERSION,
+    // Portal uses the site-wide self-hosted font sheet; cache it and the Cairo faces it needs.
+    '../css/fonts.css?v=' + VERSION,
+    '../fonts/cairo-arabic-400-normal.woff2', '../fonts/cairo-arabic-600-normal.woff2',
+    '../fonts/cairo-arabic-700-normal.woff2', '../fonts/cairo-arabic-800-normal.woff2'
   ];
   var STATIC = /\.(?:css|js|json|webmanifest|png|webp|jfif|jpe?g|svg|html)$/i;
 

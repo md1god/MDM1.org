@@ -249,10 +249,7 @@
   }
 
   /* ---- backend ---- */
-  var CDNS = [
-    "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2",
-    "https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"
-  ];
+  var CDNS = ["/js/vendor/supabase.js"];   // self-hosted: no third-party CDN sees visitors
   function loadScript(src) {
     return new Promise(function (res) {
       var s = document.createElement("script"); s.src = src; s.async = false;
