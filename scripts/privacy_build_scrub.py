@@ -6,12 +6,12 @@ import re
 from pathlib import Path
 
 AD_SCRIPT = re.compile(
-    r'<script\\b(?=[^>]*https?://(?:pagead2\\.googlesyndication\\.com|googleads\\.g\\.doubleclick\\.net|tpc\\.googlesyndication\\.com))[^>]*>\\s*</script\\s*>',
+    r'<script\b(?=[^>]*https?://(?:pagead2\.googlesyndication\.com|googleads\.g\.doubleclick\.net|tpc\.googlesyndication\.com))[^>]*>\s*</script\s*>',
     re.I | re.S,
 )
-AD_META = re.compile(r'<meta\\s+name=["\\']google-adsense-account["\\'][^>]*>\\s*', re.I)
-AD_SLOT = re.compile(r'<ins\\b[^>]*class=["\\'][^"\\']*adsbygoogle[^"\\']*["\\'][^>]*>.*?</ins\\s*>', re.I | re.S)
-AD_PUSH = re.compile(r'<script\\b[^>]*>\\s*\\(adsbygoogle\\s*=.*?</script\\s*>', re.I | re.S)
+AD_META = re.compile(r'<meta\s+name=["\']google-adsense-account["\'][^>]*>\s*', re.I)
+AD_SLOT = re.compile(r'<ins\b[^>]*class=["\'][^"\']*adsbygoogle[^"\']*["\'][^>]*>.*?</ins\s*>', re.I | re.S)
+AD_PUSH = re.compile(r'<script\b[^>]*>\s*\(adsbygoogle\s*=.*?</script\s*>', re.I | re.S)
 
 def main() -> int:
     parser = argparse.ArgumentParser()
