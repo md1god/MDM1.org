@@ -889,7 +889,8 @@ body.game-open {
   const thirdPartyConsentText = document.getElementById("thirdPartyConsentText");
   const manageGamePrivacyBtn = document.getElementById("manageGamePrivacy");
   const THIRD_PARTY_CONSENT_KEY = "mdm1_games_external_consent_v1";
-  let thirdPartyGamesAllowed = localStorage.getItem(THIRD_PARTY_CONSENT_KEY) === "yes";
+  let thirdPartyGamesAllowed = false;
+  try { thirdPartyGamesAllowed = localStorage.getItem(THIRD_PARTY_CONSENT_KEY) === "yes"; } catch (e) {}
   function updateThirdPartyConsentCopy() {
     const copy = {
       ar: ["حماية الخصوصية: محتوى ألعاب من جهة خارجية","صور الألعاب وتشغيل الألعاب الخارجية لا يبدأان قبل موافقتك. عند الموافقة، قد يستقبل GameMonetize عنوان IP وبيانات الاتصال، وقد تحتوي اللعبة على إعلانات أو تقنيات قياس خاصة بمشغّلها.","موافقة وتحميل صور وتشغيل ألعاب خارجية","الاستمرار دون محتوى خارجي","خصوصية الألعاب"],
