@@ -121,6 +121,11 @@ function mockedIndex(html, data, autofillValue) {
       fail('office/' + f + ': private-page CSP must block Google Translate and Google Fonts');
     }
   }
+  const officeCsp = fs.readFileSync(path.join(ROOT, 'office', 'index.html'), 'utf8');
+  const portalCsp = fs.readFileSync(path.join(ROOT, 'office', 'portal.html'), 'utf8');
+  if (!/img-src 'self' data: blob:;/.test(officeCsp)) fail('office/index.html: remote images must be blocked in private Office CSP');
+  if (!/frame-src 'none';/.test(officeCsp) || !/frame-src 'none';/.test(portalCsp)) fail('private Office pages must block third-party frames');
+  if (!/connect-src 'self' https:\/\/fksjltytevcmpjxzamhp\.supabase\.co;/.test(portalCsp)) fail('office/portal.html: connect-src must be limited to the required Supabase relay');
   const langSource = fs.readFileSync(path.join(ROOT, 'js', 'lang.js'), 'utf8');
   if (!langSource.includes('if (OFFICE)')) fail('js/lang.js: private Office translation guard is missing');
   if (!langSource.includes('if (!consented()) { clearCookie(); return; }')) fail('js/lang.js: public translation must require explicit consent');
