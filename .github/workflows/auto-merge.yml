@@ -63,6 +63,15 @@ jobs:
               try:
                   gh("-X", "PUT", f"repos/{repo}/pulls/{n}/merge", "-f", "merge_method=squash", "-f", f"sha={full['head']['sha']}")
                   branch = full["head"]["ref"]
+                  base_branch = full["base"]["ref"]
+                  # Re-point stacked child PRs before deleting their base branch.
+                  for child in gh(f"repos/{repo}/pulls?state=open&per_page=100"):
+                      if child["number"] == n or child.get("base", {}).get("ref") != branch:
+                          continue
+                      if child.get("head", {}).get("repo", {}).get("full_name") != repo:
+                          continue
+                      gh("-X", "PATCH", f"repos/{repo}/pulls/{child['number']}", "-f", f"base={base_branch}")
+                      print(f"#{child['number']} base updated: {branch} -> {base_branch}")
                   deleted = gh("-X", "DELETE", f"repos/{repo}/git/refs/heads/{branch}", check=False)
                   if deleted is not None:
                       print(f"#{n} merged and source branch deleted: {branch}")
