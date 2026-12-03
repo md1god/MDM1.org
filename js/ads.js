@@ -9,8 +9,6 @@ const CAT = { services:'خدمات وصيانة', jobs:'وظائف', food:'أك�
 const TYPE = { offer:'أعرض', request:'أطلب' };
 const $ = (id) => document.getElementById(id);
 let sb = null;
-// Remove the legacy cross-session identifier immediately, without waiting for a report action.
-try { localStorage.removeItem('mdm1_cid'); } catch (e) {}
 
 function configured() {
   return ADS_SUPABASE_URL.indexOf('http') === 0 && ADS_SUPABASE_ANON_KEY.length > 40 && window.supabase;
@@ -24,14 +22,14 @@ function secureRandomId() {
   } catch (e) { return Date.now().toString(36); }
 }
 function clientId() {
+  /* Per-tab random id, used only to rate-limit duplicate abuse reports.
+     It is never written to localStorage and dies with the tab, so it cannot
+     follow a visitor across visits. Older builds stored a permanent
+     `mdm1_cid`; drop it if it is still on the device. */
   try {
-    // Retire the old cross-session identifier; report deduplication is session-scoped.
     localStorage.removeItem('mdm1_cid');
-    let v = sessionStorage.getItem('mdm1_report_sid');
-    if (!v) {
-      v = (crypto.randomUUID ? crypto.randomUUID() : secureRandomId());
-      sessionStorage.setItem('mdm1_report_sid', v);
-    }
+    let v = sessionStorage.getItem('mdm1_cid');
+    if (!v) { v = (crypto.randomUUID ? crypto.randomUUID() : secureRandomId()); sessionStorage.setItem('mdm1_cid', v); }
     return v;
   } catch (e) { return 'anon-' + secureRandomId().slice(0, 10); }
 }
