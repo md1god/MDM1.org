@@ -78,7 +78,7 @@
       if (office) return office;
       if (seenChoice()) return localStorage.getItem(KEY) || SOURCE;
     } catch (e) {}
-    return OFFICE_DEFAULT;
+    return SOURCE;
   }
   function choose(v) {                          // persist one authoritative choice for the whole site and Office
     var choice = v || SOURCE;
@@ -90,7 +90,7 @@
   }
   function set(v) { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch (e) {} }
   function cookie(v) {
-    if (!v) { clearCookie(); return; }
+    if (OFFICE || !v) { clearCookie(); return; }
     var host = location.hostname, val = "/" + SOURCE + "/" + v;
     document.cookie = "googtrans=" + val + ";path=/";
     document.cookie = "googtrans=" + val + ";path=/;domain=" + host;
@@ -110,6 +110,11 @@
     return "";
   }
   function load(want) {
+    if (OFFICE) {
+      clearCookie();
+      note("الترجمة الخارجية معطّلة داخل مساحة العمل الخاصة لحماية بياناتك.");
+      return;
+    }
     var target = want || get();
     if (!target) return;
     if (target === SOURCE || target === PAGE_LANG) { clearCookie(); return; }
