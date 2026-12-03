@@ -103,8 +103,13 @@ class _PrivacyHTMLParser(HTMLParser):
             return
 
         if tag == 'script':
-            self.script_start = raw
             self.script_src = values.get('src', '')
+            if TRACKER_URL.search(self.script_src):
+                self.skip_tag = 'script'
+                self.skip_depth = 1
+                self.removed += 1
+                return
+            self.script_start = raw
             self.script_parts = []
             return
 
@@ -123,9 +128,14 @@ class _PrivacyHTMLParser(HTMLParser):
                     self.parts.append(raw)
                 return
 
-        if tag == 'img' and TRACKER_URL.search(values.get('src', '')):
-            self.removed += 1
-            return
+        if tag in {'iframe', 'img', 'source', 'audio', 'video', 'link', 'embed', 'object'}:
+            target = values.get('src') or values.get('href') or values.get('data', '')
+            if TRACKER_URL.search(target):
+                self.removed += 1
+                if tag not in VOID_TAGS:
+                    self.skip_tag = tag
+                    self.skip_depth = 1
+                return
 
         if tag == 'ins' and 'adsbygoogle' in values.get('class', '').lower().split():
             self.skip_tag = 'ins'
