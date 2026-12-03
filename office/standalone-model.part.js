@@ -15,6 +15,25 @@
     var h = providerChatHealth[provider];
     return !(h && h.ok === false && Date.now() - h.at < 15 * 60 * 1000);
   }
+  /* A browser-level failure ("Failed to fetch") on a chat POST means the provider
+     refused or could not be reached from this page (typically a CORS-less error reply
+     such as Zen's free-limit 429). Every other model of that provider will fail the
+     same way, so the chain stops instead of burning through dozens of models. */
+  function isNetworkError(e) {
+    return Boolean(e) && (e.name === 'TypeError' || /failed to fetch|networkerror|load failed/i.test(String(e.message || e)));
+  }
+  function networkFailureText(provider) {
+    return provider === 'zen'
+      ? 'Zen رفض الطلب من المتصفح (Failed to fetch). نماذج Zen المجانية تعمل داخل تطبيق OpenCode نفسه فقط؛ استخدم Groq.'
+      : 'تعذّر إتمام الطلب من المتصفح (Failed to fetch) — المزود رفضه أو الشبكة تمنعه.';
+  }
+  /* Providers that proved they can chat go first; unknown next; recently failed are skipped. */
+  function autoProviderOrder() {
+    var base = ['zen', 'groq', 'openrouter'];
+    var proven = base.filter(function (m) { var h = providerChatHealth[m]; return h && h.ok === true && Date.now() - h.at < 6 * 3600 * 1000; });
+    var rest = base.filter(function (m) { return proven.indexOf(m) === -1; });
+    return proven.concat(rest);
+  }
   /* ── browser-local WebGPU model (same engine as /assistant/) ─────────────
      The old local HTTP bridge and its service password are gone. On capable
      desktops the WebLLM engine runs a small Qwen model inside this tab; on
@@ -290,6 +309,41 @@
     });
   }
 
+  /* One tiny real generation so «فحص الاتصال» tells the truth: a key that lists models
+     can still be unable to chat (Zen free limit / CORS, invalid key, no quota). */
+  function liveProbe(provider, listing) {
+    var cfg = {
+      zen: { url: settings.zenBase, key: secret('zenKey'), label: 'Zen' },
+      groq: { url: settings.groqBase, key: secret('groqKey'), label: 'Groq' },
+      openrouter: { url: settings.openrouterBase, key: secret('openrouterKey'), label: 'OpenRouter' }
+    }[provider];
+    if (!cfg || !cfg.key) return Promise.resolve({ provider: provider, skipped: true });
+    if (!listing || !listing.connected) return Promise.resolve({ provider: provider, ok: false, text: cfg.label + ': تعذّر تحميل الكتالوج' + (listing && listing.error ? ' (' + listing.error + ')' : '') });
+    var pool = (listing.free && listing.free.length ? listing.free : (listing.models || []).map(function (m) { return m.id; }));
+    var model = provider === 'groq' && settings.groqModel && pool.indexOf(settings.groqModel) !== -1 ? settings.groqModel
+      : provider === 'groq' && pool.indexOf('openai/gpt-oss-20b') !== -1 ? 'openai/gpt-oss-20b' : pool[0];
+    if (!model) return Promise.resolve({ provider: provider, ok: false, text: cfg.label + ': لا يوجد نموذج مجاني للاختبار' });
+    var headers = { 'content-type': 'application/json', authorization: 'Bearer ' + cfg.key };
+    if (provider === 'openrouter') { headers['HTTP-Referer'] = location.origin; headers['X-Title'] = 'MDM1 AI Office'; }
+    return nativeFetch(String(cfg.url).replace(/\/$/, '') + '/chat/completions', {
+      method: 'POST', headers: headers,
+      body: JSON.stringify({ model: model, max_tokens: 64, messages: [{ role: 'user', content: 'قل: جاهز' }] })
+    }).then(function (r) {
+      return r.text().then(function (raw) {
+        var j = safeJson(raw, {});
+        if (r.ok && j.choices) { markChatHealth(provider, true, null); return { provider: provider, ok: true, text: '✅ ' + cfg.label + ' رد فعلياً (' + model + ')' }; }
+        var msg = (j.error && j.error.message) || j.message || raw.slice(0, 160) || ('HTTP ' + r.status);
+        var why = r.status === 401 || r.status === 403 ? 'المفتاح مرفوض'
+          : r.status === 429 ? 'تجاوزت الحد المجاني/المعدل' : r.status === 402 ? 'يلزم رصيد' : 'HTTP ' + r.status;
+        markChatHealth(provider, false, 'HTTP ' + r.status + ' ' + msg);
+        return { provider: provider, ok: false, text: '❌ ' + cfg.label + ': ' + why + ' — ' + String(msg).slice(0, 140) };
+      });
+    }).catch(function (e) {
+      markChatHealth(provider, false, e.message);
+      return { provider: provider, ok: false, text: '❌ ' + cfg.label + ': ' + (isNetworkError(e) ? networkFailureText(provider) : e.message) };
+    });
+  }
+
   function listZenModels(force) {
     if (!secret('zenKey')) return Promise.resolve({ connected: false, models: [], free: [], error: 'أدخل مفتاح OpenCode Zen.' });
     if (!force && providerCache.zen && Date.now() - providerCache.zenAt < 30000) return Promise.resolve(providerCache.zen);
@@ -442,7 +496,7 @@
     if (mode !== 'auto') return mode;
     /* Automatic routing follows the requested provider priority. Local WebGPU
        remains selectable explicitly, but never jumps ahead of Zen/Groq/Router. */
-    var order = ['zen', 'groq', 'openrouter'];
+    var order = autoProviderOrder();
     var i, mode;
     for (i = 0; i < order.length; i++) {
       mode = order[i];
@@ -523,7 +577,7 @@
        cannot execute a chat call from this origin (e.g. Zen/CORS). Try every
        configured live provider in order before showing a labeled fallback. */
     if (!opts.forceProvider && settings.mode === 'auto') {
-      var order = ['zen', 'groq', 'openrouter'];
+      var order = autoProviderOrder();
       /* Always include every configured provider in priority order. A cached
          successful /models response is not a prerequisite for attempting chat:
          an uncached provider must get its own model-list request during fallback. */
@@ -571,6 +625,11 @@
             if (!r.ok) {
               var msg = (j.error && j.error.message) || j.message || raw.slice(0, 200) || ('HTTP ' + r.status);
               errors.push(id + ': ' + msg);
+              if (r.status === 401 || r.status === 403) {
+                /* A rejected key fails every model: stop and let auto mode move to the next provider. */
+                markChatHealth(provider, false, 'HTTP ' + r.status + ' ' + msg);
+                return fallback('المفتاح مرفوض (HTTP ' + r.status + '): ' + msg);
+              }
               if (r.status === 429 || /rate limit|free usage limit/i.test(msg)) {
                 markRateLimit(provider, id, retryMsFrom(r, j), msg);
               } else if (r.status === 402 || /insufficient balance|insufficient_quota/i.test(msg)) {
@@ -592,6 +651,7 @@
           errors.push(id + ': ' + e.message);
           markModelError(provider, id, e.message);
           markChatHealth(provider, false, e.message);
+          if (isNetworkError(e)) return fallback(networkFailureText(provider));
           return attempt(i + 1);
         });
       }
@@ -695,6 +755,14 @@
                 errors.push(id + ': ' + msg);
                 if (r.status === 429 || /free usage limit|rate limit/i.test(msg)) markRateLimit('opencode-zen', id, retryMsFrom(r, j), msg);
                 else markModelError('opencode-zen', id, msg);
+                if (r.status === 401 || r.status === 403) {
+                  markChatHealth('zen', false, 'HTTP ' + r.status + ' ' + msg);
+                  return fallback('مفتاح Zen مرفوض (HTTP ' + r.status + '): ' + msg);
+                }
+                if (/free usage limit/i.test(msg)) {
+                  markChatHealth('zen', false, msg);
+                  return fallback('Zen: ' + msg);
+                }
                 return attempt(i + 1);
               }
               var text = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
@@ -708,6 +776,7 @@
             errors.push(id + ': ' + e.message);
             markModelError('opencode-zen', id, e.message);
             markChatHealth('zen', false, e.message);
+            if (isNetworkError(e)) return fallback(networkFailureText('zen'));
             return attempt(i + 1);
           });
         }
