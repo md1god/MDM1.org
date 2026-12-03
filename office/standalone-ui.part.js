@@ -1011,15 +1011,29 @@
       providerCache.cloud = null; providerCache.groq = null; providerCache.openrouter = null; providerCache.zen = null;
       q('ccKeyInput').value = '';
       q('ccKeyChoice').style.display = 'none';
-      if (!changed) { say('هذا المفتاح محفوظ بالفعل لـ ' + label + '.', 'ok'); return; }
-      if (runtimeVault.key) {
-        persistSecrets();
-        say('✅ تم حفظ مفتاح ' + label + '.', 'ok');
-        showToast('تم ربط ' + label, 'ok');
-      } else {
-        showVaultGate();
-        say('أدخل كلمة مرور الخزنة لإتمام حفظ مفتاح ' + label + '.', '');
+      if (!changed) {
+        say('هذا المفتاح محفوظ بالفعل لـ ' + label + '.', 'ok');
+        return Promise.resolve({ ok: true, unchanged: true });
       }
+      /* Never report a key as saved until the encrypted vault write has committed. */
+      say('⏳ جارٍ حفظ المفتاح مشفّراً...', '');
+      var write = runtimeVault.key
+        ? Promise.resolve()
+        : (showVaultGate(), waitVaultUnlock());
+      return write.then(function () { return persistSecrets(); }).then(function (result) {
+        if (!result || result.ok !== true) {
+          var message = result && result.error ? result.error : 'تعذر إتمام حفظ الخزنة.';
+          say('❌ لم يتم حفظ مفتاح ' + label + ': ' + message, 'err');
+          return { ok: false, error: message };
+        }
+        say('✅ تم حفظ مفتاح ' + label + ' داخل الخزنة المشفّرة.', 'ok');
+        showToast('تم حفظ مفتاح ' + label + ' بأمان.', 'ok');
+        return result;
+      }).catch(function (error) {
+        var message = String(error && error.message || error || 'خطأ غير معروف');
+        say('❌ فشل حفظ مفتاح ' + label + ': ' + message, 'err');
+        return { ok: false, error: message };
+      });
     }
     q('ccGoogleBtn').onclick = function () {
       if (!window.MDM1Auth) { showToast('وحدة الحساب غير محمّلة.', 'err'); return; }
