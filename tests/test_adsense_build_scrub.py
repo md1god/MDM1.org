@@ -55,6 +55,19 @@ fetch("https://www.taboola.com/track/event");
         source = '<html><head><script>(adsbygoogle = window.adsbygoogle || []).push({});</script ></head></html>'
         self.assertNotIn("adsbygoogle", clean(source).lower())
 
+    def test_removes_tracker_urls_from_lazy_loading_and_resource_attributes(self):
+        source = '''<html><head>
+<img data-src="https://pixel.criteo.com/lazy.gif" alt="tracking pixel">
+<iframe data-lazy-src="https://www.taboola.com/lazy-frame"><p>tracker frame</p></iframe>
+<link rel="preload" as="image" imagesrcset="https://www.googletagmanager.com/pixel.png 1x">
+<div style="background-image:url(https://www.hotjar.com/track.gif)">Keep page content</div>
+</head><body><p>Visible content remains</p></body></html>'''
+        cleaned = clean(source)
+        for host in ('criteo.com', 'taboola.com', 'googletagmanager.com', 'hotjar.com'):
+            self.assertNotIn(host, cleaned)
+        self.assertIn('Visible content remains', cleaned)
+        self.assertIn('Keep page content', cleaned)
+
     def test_keeps_first_party_and_user_selected_translation(self):
         source = '<html><head><script src="/app.js"></script><script src="https://translate.google.com/translate_a/element.js"></script></head><body>ok</body></html>'
         cleaned = clean(source)
