@@ -625,6 +625,8 @@
   var defaultSettings = {
     mode: 'auto',                    // auto | local(WebGPU) | zen | groq | openrouter | demo
     browserProfile: 'auto',          // auto | quick | multilingual | balanced | coding
+    cpuModel: '',                    // '' = by device | qwen | smol (used without WebGPU)
+    cpuReadyModel: '',               // set after a successful CPU model download
     browserAutoLoad: true,
     zenKey: '',
     zenBase: (CFG.zen && CFG.zen.baseUrl) || 'https://opencode.ai/zen/v1',
@@ -2683,7 +2685,7 @@
   }
 
   var ACTION_TO_INTENT = {
-    payment: 'payment', publish_marketing: 'publish', launch_paid_campaign: 'publish',
+    payment: 'payment', payment_link_create: 'payment', publish_marketing: 'publish', launch_paid_campaign: 'publish',
     hire_agent: 'hire', update_skills: 'hire', deploy: 'deploy',
     sign_contract: 'contract', external_legal_submission: 'contract', security_change: 'data'
   };
@@ -2765,7 +2767,7 @@
     mcp_write_tool_call: 'external_action'
   };
   var ACTION_CAPABILITY = {
-    payment: 'payment', approve_payment: 'payment',
+    payment: 'payment', approve_payment: 'payment', payment_link_create: 'payment',
     publish_marketing: 'publish', launch_paid_campaign: 'publish', publish_social_post: 'publish',
     hire_agent: 'hire', hire_new_agent: 'hire', update_skills: 'hire',
     deploy: 'deploy', deploy_production_code: 'deploy',
@@ -2817,6 +2819,223 @@ function toCsv(rows){rows=rows||[];return rows.map(function(r){return (r||[]).ma
 function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+toCsv(rows)],{type:"text/csv;charset=utf-8"});var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=String(filename||"export.csv");document.body.appendChild(a);a.click();a.remove();setTimeout(function(){try{URL.revokeObjectURL(a.href);}catch(e){}},5000);return true;}catch(e){console.warn("CSV export failed",e);return false;}}
 
 
+/* ---- standalone-cpu.part.js ---- */
+  /* ── browser-local CPU model (ONNX Runtime Web / WASM) ───────────────────
+     Fallback for devices without WebGPU. The weights are downloaded only after
+     the owner presses «تحميل النموذج المحلي» once; later sessions load them
+     from the browser cache. Inference runs in a Web Worker. */
+  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261203pwa149';
+  var CPU_MODELS = {
+    qwen: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', name: 'Qwen2.5-0.5B-Instruct', dtype: 'q8', bytes: 520e6, minMemory: 4, label: 'Qwen2.5 0.5B · عربي (~520MB)' },
+    smol: { id: 'HuggingFaceTB/SmolLM2-135M-Instruct', name: 'SmolLM2-135M-Instruct', dtype: 'q8', bytes: 142e6, minMemory: 2, label: 'SmolLM2 135M · إنجليزي فقط (~140MB)' }
+  };
+  var CPU = { worker: null, key: null, loading: null, loadingKey: null, jobs: {}, seq: 0, status: 'idle', progress: 0, text: '', listeners: [] };
+
+  function cpuEngineSupported() {
+    if (typeof Worker === 'undefined' || typeof WebAssembly === 'undefined') return 'هذا المتصفح لا يدعم Web Worker أو WebAssembly.';
+    if (typeof location !== 'undefined' && location.protocol === 'file:') return 'افتح https://mdm1.org/office/ — المحرك لا يعمل من file://.';
+    return null;
+  }
+  function cpuIsIOS() {
+    return /iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  }
+  /* Pick a model that fits the device. deviceMemory exists only in Chromium and
+     is capped at 8; when unknown, phones get the small model. */
+  function cpuPickModel() {
+    var memory = Number(navigator.deviceMemory) || 0;
+    var phone = cpuIsIOS() || /Android|Mobile/i.test(navigator.userAgent);
+    var choice = settings.cpuModel && CPU_MODELS[settings.cpuModel] ? settings.cpuModel : '';
+    var key = choice || ((memory ? memory >= 4 : !phone) && !cpuIsIOS() ? 'qwen' : 'smol');
+    var spec = CPU_MODELS[key];
+    if (memory && memory < spec.minMemory) {
+      return { key: key, error: 'ذاكرة الجهاز (' + memory + 'GB) أقل من المطلوب لـ ' + spec.name + ' (' + spec.minMemory + 'GB). لم أبدأ التحميل.' };
+    }
+    if (key === 'qwen' && cpuIsIOS() && !settings.browserForceLocal) {
+      return { key: key, error: 'Safari على iPhone/iPad قد يُغلق الصفحة مع نموذج بهذا الحجم. اختر SmolLM2 أو فعّل «جرّب على أي حال».' };
+    }
+    return { key: key, error: null };
+  }
+  function cpuCheckStorage(spec) {
+    if (!navigator.storage || !navigator.storage.estimate) return Promise.resolve(null);
+    return navigator.storage.estimate().then(function (e) {
+      var free = (e.quota || 0) - (e.usage || 0);
+      return e.quota && free < spec.bytes * 1.2
+        ? 'مساحة التخزين المتاحة للمتصفح (' + Math.round(free / 1e6) + 'MB) لا تكفي لتنزيل ' + Math.round(spec.bytes / 1e6) + 'MB.' : null;
+    }).catch(function () { return null; });
+  }
+  function cpuErrorText(message) {
+    var m = String(message || '');
+    if (/out of memory|memory|allocation|bad_alloc|RangeError|Aborted\(/i.test(m)) return 'الذاكرة غير كافية لتشغيل النموذج. أغلق تبويبات أخرى أو اختر النموذج الأصغر. (' + m.slice(0, 120) + ')';
+    if (/fetch|network|HTTP|load failed|import/i.test(m)) return 'فشل تنزيل المحرك أو النموذج. تحقق من الإنترنت ثم أعد المحاولة. (' + m.slice(0, 120) + ')';
+    if (/quota/i.test(m)) return 'امتلأت مساحة تخزين المتصفح. (' + m.slice(0, 120) + ')';
+    return 'خطأ في محرك CPU: ' + m.slice(0, 200);
+  }
+  function cpuSetStatus(status, text, progress) {
+    CPU.status = status; CPU.text = text || '';
+    if (progress != null) CPU.progress = progress;
+    cpuRenderChip();
+    CPU.listeners.forEach(function (fn) { try { fn({ status: status, text: CPU.text, progress: CPU.progress }); } catch (e) {} });
+  }
+  /* Floating chip so download / generation progress is visible from the chat. */
+  function cpuRenderChip() {
+    if (typeof document === 'undefined' || !document.body) return;
+    var chip = document.getElementById('mdm1CpuStatus');
+    var busy = CPU.status === 'loading' || CPU.status === 'generating' || CPU.status === 'error';
+    if (!chip) {
+      if (!busy) return;
+      chip = document.createElement('div');
+      chip.id = 'mdm1CpuStatus';
+      chip.setAttribute('role', 'status');
+      chip.dir = 'rtl';
+      chip.style.cssText = 'position:fixed;z-index:99999;bottom:84px;inset-inline-start:12px;max-width:min(360px,calc(100vw - 24px));padding:10px 12px;border:1px solid #c9a84c;border-radius:12px;background:#17130b;color:#fff;font:13px/1.7 sans-serif';
+      var line = document.createElement('div');
+      var stop = document.createElement('button');
+      stop.type = 'button';
+      stop.style.cssText = 'margin-top:6px;padding:5px 12px;border:0;border-radius:8px;background:#c9a84c;color:#17130b;font-weight:700';
+      stop.onclick = function () {
+        if (CPU.status === 'generating' && CPU.worker) CPU.worker.postMessage({ type: 'stop' });
+        else if (CPU.status === 'loading') cpuUnload('أُلغي التحميل.');
+        else chip.remove();
+      };
+      chip.appendChild(line); chip.appendChild(stop);
+      document.body.appendChild(chip);
+    }
+    if (!busy) { chip.remove(); return; }
+    chip.firstChild.textContent = '🖥️ محرك CPU (WASM) — ' + CPU.text;
+    chip.lastChild.textContent = CPU.status === 'generating' ? 'إيقاف التوليد' : CPU.status === 'loading' ? 'إلغاء' : 'إغلاق';
+  }
+  function cpuUnload(reason) {
+    if (CPU.worker) CPU.worker.terminate(); /* releases the whole WASM heap */
+    var jobs = CPU.jobs;
+    CPU.worker = null; CPU.key = null; CPU.loading = null; CPU.loadingKey = null; CPU.jobs = {};
+    Object.keys(jobs).forEach(function (id) { jobs[id].reject(new Error(reason || 'تم تفريغ النموذج من الذاكرة.')); });
+    cpuSetStatus('idle', '', 0);
+  }
+  function cpuDeleteCache() {
+    cpuUnload();
+    settings.cpuReadyModel = ''; saveSettings();
+    if (typeof caches === 'undefined') return Promise.resolve(0);
+    return caches.open('transformers-cache').then(function (cache) {
+      return cache.keys().then(function (keys) {
+        var ours = keys.filter(function (req) {
+          return Object.keys(CPU_MODELS).some(function (k) { return req.url.indexOf(CPU_MODELS[k].id) !== -1; });
+        });
+        return Promise.all(ours.map(function (req) { return cache.delete(req); })).then(function () { return ours.length; });
+      });
+    });
+  }
+  /* One request to the worker. The watchdog is idle-based: any message resets it. */
+  function cpuCall(message, onEvent, idleMs) {
+    return new Promise(function (resolve, reject) {
+      if (!CPU.worker) {
+        CPU.worker = new Worker(CPU_WORKER_URL, { type: 'module' });
+        CPU.worker.onmessage = function (event) {
+          var job = CPU.jobs[event.data && event.data.id];
+          if (job) job.handle(event.data);
+        };
+        CPU.worker.onerror = function (e) { cpuUnload('load failed: ' + ((e && e.message) || 'worker crashed')); };
+      }
+      var id = ++CPU.seq, timer = null;
+      function done() { clearTimeout(timer); delete CPU.jobs[id]; }
+      function arm() { clearTimeout(timer); timer = setTimeout(function () { cpuUnload('توقف المحرك عن الاستجابة (انتهت المهلة).'); }, idleMs); }
+      CPU.jobs[id] = {
+        reject: function (e) { done(); reject(e); },
+        handle: function (data) {
+          arm();
+          if (data.type === 'done') { done(); resolve(data.result); }
+          else if (data.type === 'error') { done(); reject(new Error(data.error)); }
+          else if (onEvent) onEvent(data);
+        }
+      };
+      arm();
+      CPU.worker.postMessage(Object.assign({ id: id }, message));
+    });
+  }
+  function cpuEnsureEngine(progressCb) {
+    var unsupported = cpuEngineSupported();
+    if (unsupported) return Promise.resolve({ ok: false, quick: true, error: unsupported });
+    var picked = cpuPickModel();
+    if (picked.error) return Promise.resolve({ ok: false, quick: true, error: picked.error });
+    var key = picked.key, spec = CPU_MODELS[key];
+    if (CPU.key === key && !CPU.loading) return Promise.resolve({ ok: true, modelId: spec.name, engine: 'cpu-wasm' });
+    if (CPU.loading && CPU.loadingKey === key) return CPU.loading;
+    if (CPU.worker) cpuUnload();
+    CPU.loadingKey = key;
+    function report(text, fraction) {
+      cpuSetStatus('loading', text, fraction);
+      if (typeof progressCb === 'function') progressCb({ progress: fraction, text: text });
+    }
+    report('تجهيز ' + spec.name + '…', 0);
+    var cached = settings.cpuReadyModel === key;
+    var loading = (cached ? Promise.resolve(null) : cpuCheckStorage(spec)).then(function (storageError) {
+      if (storageError) throw new Error(storageError);
+      if (typeof requestPersistentStorage === 'function') requestPersistentStorage();
+      return cpuCall({ type: 'load', model: spec.id, dtype: spec.dtype, bytes: spec.bytes }, function (data) {
+        if (data.type !== 'progress') return;
+        var fraction = Math.min(1, data.loaded / data.total);
+        report((cached ? 'تحميل من ذاكرة المتصفح ' : 'تنزيل ' + spec.name + ' ') + Math.round(fraction * 100) + '% (' + Math.round(data.loaded / 1e6) + ' / ' + Math.round(data.total / 1e6) + 'MB)', fraction);
+      }, 300000);
+    }).then(function () {
+      CPU.key = key; CPU.loading = null;
+      settings.cpuReadyModel = key; saveSettings();
+      cpuSetStatus('ready', 'جاهز: ' + spec.name, 1);
+      try { window.dispatchEvent(new Event('mdm1-provider-change')); } catch (e) {}
+      return { ok: true, modelId: spec.name, engine: 'cpu-wasm' };
+    }).catch(function (e) {
+      if (CPU.loadingKey !== key) return { ok: false, quick: true, error: e.message };
+      var text = cpuErrorText(e.message);
+      cpuUnload();
+      cpuSetStatus('error', text, 0);
+      return { ok: false, quick: true, error: text };
+    });
+    CPU.loading = loading;
+    return loading;
+  }
+  /* Small models drown in the office's long system prompt: send a short role
+     line plus the last few turns using the model's own chat template. */
+  function cpuMessages(agent, messages) {
+    var last = messages.length ? String(messages[messages.length - 1].text || '') : '';
+    var arabic = /[؀-ۿ]/.test(last);
+    var system = arabic
+      ? 'أنت ' + String(agent.name || 'مساعد') + '، مساعد في مكتب شركة. أجب بالعربية بإجابة قصيرة ومباشرة. إن لم تعرف فقل لا أعرف.'
+      : 'You are ' + String(agent.englishName || 'an assistant') + ', an office assistant. Answer briefly and directly. Say you do not know when unsure.';
+    var turns = messages.slice(-5).map(function (m) {
+      return { role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.text || '').slice(0, 700) };
+    });
+    while (turns.length && turns[0].role !== 'user') turns.shift();
+    return [{ role: 'system', content: system }].concat(turns);
+  }
+  var cpuQueue = Promise.resolve();
+  function cpuGenerate(agent, messages) {
+    var run = cpuQueue.then(function () {
+      return cpuEnsureEngine(null).then(function (r) {
+        if (!r.ok) return r;
+        cpuSetStatus('generating', 'يكتب الرد على المعالج، قد يستغرق دقيقة…', 1);
+        return cpuCall({ type: 'generate', messages: cpuMessages(agent, messages), maxTokens: 128 }, function (data) {
+          if (data.type === 'token') cpuSetStatus('generating', '(' + data.tokens + ') ' + String(data.text).slice(-160), 1);
+        }, 240000).then(function (out) {
+          cpuSetStatus('ready', 'جاهز', 1);
+          return { ok: true, modelId: r.modelId, text: out.text, inputTokens: out.inputTokens, outputTokens: out.outputTokens };
+        }).catch(function (e) {
+          var text = cpuErrorText(e.message);
+          cpuUnload();
+          cpuSetStatus('error', text, 0);
+          return { ok: false, quick: true, error: text };
+        });
+      });
+    });
+    cpuQueue = run.catch(function () {});
+    return run;
+  }
+  if (typeof window !== 'undefined') {
+    window.MDM1CpuEngine = {
+      models: CPU_MODELS, pickModel: cpuPickModel, ensure: cpuEnsureEngine, generate: cpuGenerate,
+      unload: cpuUnload, deleteCache: cpuDeleteCache,
+      state: function () { return { status: CPU.status, model: CPU.key, progress: CPU.progress, text: CPU.text }; }
+    };
+  }
+
+
 /* ---- standalone-model.part.js ---- */
   var providerCache = { cloud: null, cloudAt: 0, local: null, localAt: 0, zen: null, zenAt: 0, groq: null, groqAt: 0, openrouter: null, openrouterAt: 0 };
   /* A provider can list models successfully yet be unable to execute a chat
@@ -2860,7 +3079,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
      phones or without WebGPU we use a clearly labeled quick mode. No key and
      no server are involved, and no model is invented by us — the IDs below
      are the approved profiles from the owner's own assistant site. */
-  var WEBLLM_MODULE_URL = (CFG.webllm && CFG.webllm.moduleUrl) || 'https://esm.run/@mlc-ai/web-llm';
+  var WEBLLM_MODULE_URL = (CFG.webllm && CFG.webllm.moduleUrl) || 'https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm/+esm';
   /* The q4f32 alternates are real IDs verified against prebuiltAppConfig on
      2026-11-29 (173 models). They are used only when shader-f16 is absent. */
   var BROWSER_PROFILES = {
@@ -2979,7 +3198,26 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
     var p = profileFor(lang || 'ar');
     return BROWSER_PROFILES[p] ? BROWSER_PROFILES[p].model : null;
   }
+  /* WebGPU decides the engine: WebLLM with an adapter, ONNX Runtime/WASM without. */
+  function useCpuEngine() {
+    if (typeof cpuEnsureEngine !== 'function' || settings.browserProfile === 'quick') return Promise.resolve(false);
+    if (!navigator.gpu) return Promise.resolve(true);
+    return requestAdapterCached().then(function (adapter) { return !adapter; });
+  }
+  function cpuListing() {
+    var picked = cpuPickModel();
+    var spec = CPU_MODELS[picked.key];
+    var error = cpuEngineSupported() || picked.error;
+    var ready = !error && (CPU.key === picked.key || settings.cpuReadyModel === picked.key);
+    var models = ready ? [{ id: spec.name, name: spec.name }] : [];
+    return { connected: !error, models: models, free: models.map(function (x) { return x.id; }), quick: !ready,
+      webgpu: false, engine: 'cpu-wasm', base: 'ONNX Runtime Web (WASM)', error: error,
+      warning: ready ? null : 'لم يُنزَّل نموذج CPU بعد — اضغط «تحميل النموذج المحلي».' };
+  }
   function listLocalModels(force) {
+    return useCpuEngine().then(function (cpu) { return cpu ? cpuListing() : listWebllmModels(force); });
+  }
+  function listWebllmModels(force) {
     if (!force && providerCache.local && Date.now() - providerCache.localAt < 30000) return Promise.resolve(providerCache.local);
     var out = { connected: false, models: [], free: [], quick: true, webgpu: Boolean(navigator.gpu), base: WEBLLM_MODULE_URL, error: null, warning: null };
     var blocked = localBlockReason();
@@ -3018,6 +3256,11 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
     });
   }
   function ensureBrowserEngine(progressCb, lang) {
+    return useCpuEngine().then(function (cpu) {
+      return cpu ? cpuEnsureEngine(progressCb) : ensureWebllmEngine(progressCb, lang);
+    });
+  }
+  function ensureWebllmEngine(progressCb, lang) {
     var blocked = localBlockReason();
     if (blocked) return Promise.resolve({ ok: false, quick: true, error: blocked });
     if (CONSTRAINED_DEVICE && !settings.browserForceLocal) {
@@ -3053,7 +3296,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
     return {
       text: '⚡ **الوضع السريع الآمن** — يعمل محلياً داخل متصفحك دون خادم أو مفتاح. ' +
         (warning ? String(warning) + '\n\n' : '') +
-        'لتفعيل النموذج اللغوي المحلي الكامل، افتح 🔌 الاتصال واضغط «تحميل النموذج المحلي» على جهاز يدعم WebGPU.',
+        'لتفعيل النموذج اللغوي المحلي، افتح 🔌 الاتصال واضغط «تحميل النموذج المحلي» (WebGPU إن وُجد، وإلا محرك CPU).',
       mode: 'fallback', provider: 'browser-quick', model: 'quick', warning: warning || 'quick_mode',
       usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0, costUsd: 0 }
     };
@@ -3088,7 +3331,33 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
     var ch = res && res.choices && res.choices[0];
     return (ch && ch.message && ch.message.content) || '';
   }
+  function generateCpu(opts, systemPrompt, messages) {
+    var agent = getAgent(opts.agentId) || { name: opts.agentId };
+    var picked = cpuPickModel();
+    if (picked.error) return Promise.resolve(quickLocalReply(agent, picked.error));
+    /* Never start a hundreds-of-MB download from a chat message. */
+    if (CPU.key !== picked.key && !CPU.loading && settings.cpuReadyModel !== picked.key) {
+      return Promise.resolve(quickLocalReply(agent, 'لا يوجد WebGPU. افتح 🔌 الاتصال واضغط «تحميل النموذج المحلي» لتنزيل ' +
+        CPU_MODELS[picked.key].name + ' (~' + Math.round(CPU_MODELS[picked.key].bytes / 1e6) + 'MB) وتشغيله على المعالج.'));
+    }
+    return cpuGenerate(agent, messages || []).then(function (r) {
+      if (!r.ok || !r.text) {
+        markChatHealth('local', false, r.error || 'empty reply');
+        return quickLocalReply(agent, r.error || 'رد فارغ من النموذج المحلي.');
+      }
+      var out = { text: r.text, mode: 'live', provider: 'browser-cpu', model: r.modelId,
+        usage: { inputTokens: r.inputTokens, outputTokens: r.outputTokens, totalTokens: r.inputTokens + r.outputTokens, costUsd: 0 } };
+      markChatHealth('local', true, null);
+      markUsage('browser-cpu', r.modelId, out.usage);
+      return out;
+    });
+  }
   function generateLocal(opts, systemPrompt, messages, listing) {
+    return useCpuEngine().then(function (cpu) {
+      return cpu ? generateCpu(opts, systemPrompt, messages) : generateWebllm(opts, systemPrompt, messages, listing);
+    });
+  }
+  function generateWebllm(opts, systemPrompt, messages, listing) {
     var blocked = localBlockReason();
     if (blocked) return Promise.resolve(quickLocalReply(getAgent(opts.agentId), blocked));
     if (CONSTRAINED_DEVICE && !settings.browserForceLocal) {
@@ -3329,6 +3598,8 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
     for (i = 0; i < order.length; i++) {
       if (providerConfigured(order[i])) return order[i];
     }
+    /* No keys at all: use the CPU model the owner already downloaded. */
+    if (!navigator.gpu && settings.cpuReadyModel) return 'local';
     return 'demo';
   }
 
@@ -5439,11 +5710,11 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
       var configured = mode !== 'demo' && providerConfigured(mode);
       var lastLive = settings.lastProviderMode === mode && settings.lastModel && allIds.indexOf(settings.lastModel) !== -1
         ? settings.lastModel : '';
-      var localLive = mode === 'local' && Boolean(WEBLLM && WEBLLM.engine && WEBLLM.modelId);
+      var localLive = mode === 'local' && Boolean((WEBLLM && WEBLLM.engine && WEBLLM.modelId) || (typeof CPU !== 'undefined' && CPU.key));
       var providerLive = mode !== 'demo' && (mode === 'local' ? localLive : Boolean(lastLive && listing.connected && chatUsable(mode)));
       var connected = providerLive;
       var degraded = configured && !connected;
-      var modelLabel = lastLive || settings.modelOverrides['*'] || free[0] || (allIds.length ? allIds[0] : '—');
+      var modelLabel = (localLive && typeof CPU !== 'undefined' && CPU.key ? CPU_MODELS[CPU.key].name : '') || lastLive || settings.modelOverrides['*'] || free[0] || (allIds.length ? allIds[0] : '—');
       var agents = allAgents().map(function (a) {
         var g = ensureProfile(a.id);
         return Object.assign({}, a, {
@@ -7034,20 +7305,52 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
       });
     }
 
+    m = path.match(/^\/api\/customers\/([^/]+)\/payment-link$/);
+    if (method === 'POST' && m) {
+      var linkCustomer = state.customers.find(function (x) { return x.id === m[1]; });
+      if (!linkCustomer) return Promise.resolve(jsonResponse({ error: 'العميل غير موجود' }, 404));
+      var linkAmount = num(b.amountUsd, num(linkCustomer.totalValueUsd, 0) - num(linkCustomer.paidUsd, 0));
+      if (linkAmount <= 0) return Promise.resolve(jsonResponse({ error: 'لا توجد قيمة مستحقة لإنشاء رابط دفع.' }, 400));
+      var linkCurrency = String(b.currency || 'usd').toLowerCase();
+      var existingLinkApproval = (state.approvals || []).find(function (x) {
+        return x && ['pending', 'approved'].indexOf(x.status) !== -1 && x.actionType === 'payment_link_create' &&
+          x.payload && x.payload.customerId === linkCustomer.id && Number(x.payload.amountUsd) === Number(linkAmount) &&
+          String(x.payload.currency || 'usd').toLowerCase() === linkCurrency;
+      });
+      if (existingLinkApproval) return Promise.resolve(jsonResponse({ approval: existingLinkApproval, deduplicated: true }, 200));
+      var linkApproval = addApproval({
+        agentId: 'accountant', agentName: 'المحاسبة المالية', title: 'إنشاء رابط دفع للعميل: ' + linkCustomer.name,
+        details: 'سيُنشأ رابط Checkout غير محصّل بقيمة $' + linkAmount.toFixed(2) + '. لا يُسجّل الإيراد ولا يُحدّث CRM إلا بعد webhook دفع موثوق من Stripe.',
+        risk: 'high', actionType: 'payment_link_create',
+        payload: { customerId: linkCustomer.id, amountUsd: linkAmount, currency: linkCurrency, description: linkCustomer.projectTitle }
+      });
+      saveState();
+      return Promise.resolve(jsonResponse({ approval: linkApproval }, 201));
+    }
+    if (method === 'GET' && path === '/api/payments/events') {
+      return secureRelay('payment_events_get', {}).then(function (reply) {
+        var events = Array.isArray(reply.events) ? reply.events : [];
+        state.paymentEventIds = Array.isArray(state.paymentEventIds) ? state.paymentEventIds : [];
+        var applied = 0;
+        events.forEach(function (ev) {
+          if (!ev || !ev.id || state.paymentEventIds.indexOf(ev.id) !== -1) return;
+          var c = state.customers.find(function (x) { return x.id === ev.customerId; });
+          var amount = Number(ev.amountCents || 0) / 100;
+          if (!c || !(amount > 0)) return;
+          c.paidUsd = Number((num(c.paidUsd, 0) + amount).toFixed(2));
+          c.stage = c.paidUsd >= num(c.totalValueUsd, 0) && num(c.totalValueUsd, 0) > 0 ? 'مكتمل' : 'مدفوع جزئياً';
+          state.financialLedger.push({ id: 'fin-pay-' + ev.id, type: 'revenue', title: 'دفعة Stripe مؤكدة: ' + c.name + ' (' + c.projectTitle + ')', amountUsd: amount, date: String(ev.receivedAt || nowIso()).slice(0, 10), notes: 'مسجلة من webhook Stripe المؤكد — event ' + ev.id });
+          state.paymentEventIds.push(ev.id); applied++;
+          logAudit('stripe_payment_verified', 'accountant', 'Verified Stripe payment for ' + c.name, { eventId: ev.id, amountUsd: amount });
+        });
+        state.paymentEventIds = state.paymentEventIds.slice(-500); saveState();
+        return jsonResponse({ events: events.length, applied: applied });
+      }).catch(function (e) { return jsonResponse({ error: 'تعذرت مزامنة دفعات Stripe الموثوقة: ' + e.message }, 502); });
+    }
+
     m = path.match(/^\/api\/customers\/([^/]+)\/payment$/);
     if (method === 'POST' && m) {
-      var amt = num(b.amountUsd, 0);
-      if (amt <= 0) return Promise.resolve(jsonResponse({ error: 'المبلغ يجب أن يكون أكبر من صفر' }, 400));
-      var c = state.customers.find(function (x) { return x.id === m[1]; });
-      if (!c) return Promise.resolve(jsonResponse({ error: 'العميل غير موجود' }, 404));
-      c.paidUsd = Number((c.paidUsd + amt).toFixed(2));
-      if (c.paidUsd >= c.totalValueUsd && c.totalValueUsd > 0) c.stage = 'مكتمل';
-      else if (c.stage === 'عميل محتمل' || c.stage === 'قيد التفاوض') c.stage = 'نشط';
-      state.financialLedger.push({ id: 'fin-' + uuid().slice(0, 8), type: 'revenue', title: 'دفعة عميل: ' + c.name + ' (' + c.projectTitle + ')', amountUsd: amt, date: nowIso().slice(0, 10), notes: b.notes || 'مسجلة عبر نظام CRM' });
-      awardPoints('accountant', 15, 'تحصيل دفعة من ' + c.name);
-      logAudit('crm_payment_recorded', 'accountant', 'Recorded $' + amt + ' from ' + c.name);
-      saveState();
-      return Promise.resolve(jsonResponse({ customer: c }));
+      return Promise.resolve(jsonResponse({ error: 'تسجيل الدفعات اليدوي معطل. استخدم رابط Checkout وانتظر webhook Stripe الموثوق.', code: 'PAYMENT_REQUIRES_VERIFIED_WEBHOOK' }, 409));
     }
 
     m = path.match(/^\/api\/customers\/([^/]+)\/marketing$/);
@@ -7239,6 +7542,21 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
           return Promise.resolve(jsonResponse({ ok: false, error: item.executionResult, code: blockCode, approval: item }, 409));
         }
       }
+      var paymentLinkPromise = Promise.resolve(null);
+      if (b.decision === 'approved' && item.actionType === 'payment_link_create') {
+        var paymentPayload = item.payload || {};
+        var paymentCustomer = state.customers.find(function (x) { return x.id === paymentPayload.customerId; });
+        var paymentAmount = num(paymentPayload.amountUsd, 0);
+        var paymentCurrency = String(paymentPayload.currency || 'usd').toLowerCase();
+        if (!paymentCustomer || !(paymentAmount > 0) || !/^[a-z]{3}$/.test(paymentCurrency)) {
+          return Promise.resolve(jsonResponse({ error: 'بيانات رابط الدفع غير صالحة أو العميل غير موجود.', code: 'PAYMENT_LINK_PAYLOAD_INVALID' }, 409));
+        }
+        paymentLinkPromise = secureRelay('payment_link_create', {
+          customerId: paymentCustomer.id, amountUsd: paymentAmount, currency: paymentCurrency,
+          description: String(paymentPayload.description || paymentCustomer.projectTitle || 'MDM1 service').slice(0, 120)
+        });
+      }
+      return paymentLinkPromise.then(function (paymentReply) {
       var approvalLedger = item.payload && item.payload.ledgerId ? findLedgerEntry(item.payload.ledgerId) : null;
       /* Keep a short-lived local rollback point before any state mutation. */
       var undoRecord = b.decision === 'approved' ? captureApprovalUndo(item, b.decision, approvalLedger) : null;
@@ -7304,6 +7622,17 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
         } else if (item.actionType === 'project_decision') {
           execResult = '✅ تم اعتماد قرار المشروع وبدء التنفيذ.';
         }
+        if (item.actionType === 'payment_link_create' && paymentReply) {
+          var paidCustomer = state.customers.find(function (x) { return x.id === item.payload.customerId; });
+          if (paidCustomer) {
+            paidCustomer.checkoutUrl = String(paymentReply.checkoutUrl || '');
+            paidCustomer.checkoutSessionId = String(paymentReply.checkoutSessionId || '');
+            paidCustomer.checkoutCreatedAt = nowIso();
+          }
+          item.checkoutUrl = String(paymentReply.checkoutUrl || '');
+          item.checkoutSessionId = String(paymentReply.checkoutSessionId || '');
+          execResult = '✅ تم إنشاء رابط Checkout فقط — لم يُسجّل إيراد. افتح الرابط أو انسخه للعميل، وسيسجّل الدفع بعد webhook Stripe موثوق.';
+        }
         item.executionResult = execResult;
         state.liveBubbles[item.agentId] = (preparedTask || approvalTask) ? 'اعتمد المدير المهمة؛ بانتظار التنفيذ' : 'تم تنفيذ: ' + item.title.slice(0, 28) + '...';
         if (!preparedTask && !approvalTask) awardPoints(item.agentId, 25, 'اعتماد وتنفيذ: ' + item.title.slice(0, 30));
@@ -7351,7 +7680,10 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
         else if (approvalTask) enqueueCloudAITask(approvalTask);
         else startTaskRunner();
       }
-      return Promise.resolve(jsonResponse({ approval: item, undo: undoRecord ? { id: undoRecord.id, expiresAt: undoRecord.expiresAt } : null }));
+      return Promise.resolve(jsonResponse({ approval: item, checkoutUrl: item.checkoutUrl || null, undo: undoRecord ? { id: undoRecord.id, expiresAt: undoRecord.expiresAt } : null }));
+      }).catch(function (e) {
+        return jsonResponse({ error: 'تعذر إنشاء رابط Checkout عبر Relay الآمن: ' + String(e && e.message || e), code: 'PAYMENT_LINK_RELAY_FAILED' }, 502);
+      });
     }
 
     m = path.match(/^\/api\/approvals\/([^/]+)\/undo$/);
@@ -8240,15 +8572,24 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
   function apModelReady() {
     var m = currentMode();
     if (m === 'demo') return false;
-    if (m === 'local') { var l = providerCache.local; return Boolean(l && l.connected && !l.quick); }
-    return providerConfigured(m);
+    if (m === 'local') { var l = providerCache.local; return Boolean(l && l.connected && !l.quick && l.engine !== 'cpu-wasm'); } /* CPU is too slow for unattended work */
+    /* A key and a model catalogue are not proof that chat generation works.
+       Once a provider has failed a real chat probe, pause duties instead of
+       repeatedly pretending that the employee can work. Auto mode can still
+       choose another configured provider whose chat health is usable. */
+    return providerConfigured(m) && (typeof chatUsable !== 'function' || chatUsable(m));
   }
   function apCycle() {
     var a = apState();
     if (apBusy) return Promise.resolve();
     if (!apModelReady()) {
-      if (a.needs !== 'key') apLog('أحتاج مفتاح نموذج ذكاء اصطناعي من حسابك لأكمل. أضفه من «إضافة API» وسأكمل تلقائياً.', 'warn');
-      a.needs = 'key'; a.nextAt = Date.now() + 30000; saveState(); apRender();
+      var selected = currentMode();
+      var hasKey = selected !== 'demo' && selected !== 'local' && providerConfigured(selected);
+      var need = hasKey ? 'provider' : 'key';
+      if (a.needs !== need) apLog(hasKey
+        ? 'المفتاح موجود، لكن اختبار المحادثة الفعلي للمزود فشل. عرض النماذج وحده لا يكفي؛ اختر مزوداً ينجح في «فحص الاتصال» أو أعد المحاولة لاحقاً.'
+        : 'أحتاج مفتاح نموذج ذكاء اصطناعي صالحاً من حسابك لأكمل. أضفه من «إضافة API».', 'warn');
+      a.needs = need; a.nextAt = Date.now() + 30000; saveState(); apRender();
       return Promise.resolve();
     }
     a.needs = '';
@@ -8765,21 +9106,73 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
     } }
   ];
   var shiftBatch = false;
+  function shiftErrorText(error) {
+    var message = String(error && (error.message || error) || 'unknown error');
+    return message
+      .replace(/Bearer\s+[^\s]+/gi, 'Bearer [محجوب]')
+      .replace(/(?:sk-or-|sk-|gsk_|gh[pousr]_)[A-Za-z0-9_-]{8,}/gi, '[مفتاح محجوب]')
+      .replace(/[\r\n]+/g, ' ').slice(0, 180);
+  }
   function shiftExecute(d) {
     var s = shiftState(), ag = shiftAgent(d.agent);
+    var task = {
+      id: 'shf-' + uuid().slice(0, 10),
+      agentId: ag.id,
+      title: 'دوام تلقائي: ' + String(d.title || d.id).slice(0, 100),
+      description: 'مهمة دورية ضمن اختصاص ' + String(ag.name || ag.id) + '.',
+      status: 'working',
+      source: 'employee-shift',
+      dutyId: d.id,
+      createdAt: nowIso(),
+      startedAt: nowIso()
+    };
+    state.tasks = Array.isArray(state.tasks) ? state.tasks : [];
+    state.tasks.unshift(task);
+    if (state.tasks.length > 500) state.tasks.length = 500;
+    state.liveBubbles = state.liveBubbles || {};
+    state.liveBubbles[ag.id] = 'أعمل على: ' + task.title.slice(0, 34);
+    if (typeof recomputeStatus === 'function') recomputeStatus(ag.id);
+    saveState();
     shiftBusy = true;
     return Promise.resolve().then(function () { return d.run(); }).then(function (msg) {
       s.done[d.id] = s.day;
+      if (typeof completeTask === 'function') {
+        completeTask(task.id, 'done', msg, { source: 'employee-shift', dutyId: d.id, completedAt: nowIso() });
+      } else {
+        task.status = 'done'; task.result = String(msg || '').slice(0, 12000); task.completedAt = nowIso();
+        state.liveBubbles[ag.id] = '✅ أنجزت: ' + task.title.slice(0, 26);
+      }
       shiftLog(ag.name, msg);
       state.teamChat.push({ id: uuid(), senderId: ag.id, senderName: ag.name + ' (دوام تلقائي)', senderAvatar: ag.avatar || '🤖', role: 'assistant', text: msg, at: nowIso() });
       saveState();
       appNotify('✅ ' + ag.name, msg, 'duty-' + d.id);
-      if (typeof telegramNotify === 'function' && state.settings && state.settings.telegramChatId) telegramNotify('✅ *' + ag.name + '*\n' + msg);
+      if (typeof telegramNotify === 'function' && state.settings && state.settings.telegramChatId) telegramNotify('✅ *' + ag.name + '*\\n' + msg);
+      return { id: d.id, taskId: task.id, agentId: ag.id, status: 'done', message: String(msg || '') };
     }).catch(function (e) {
-      shiftLog(ag.name, 'تعذّر تنفيذ المهمة الآن وسأعيد المحاولة لاحقاً.');
-    }).then(function () { shiftBusy = false; });
+      var detail = shiftErrorText(e);
+      if (d.llm) s.failUntil = Date.now() + 30 * 60000;
+      var message = '⚠️ فشلت المهمة ولم تُسجّل كإنجاز. ' + detail + ' — ستتم إعادة المحاولة بعد فحص اتصال النموذج.';
+      if (typeof completeTask === 'function') {
+        completeTask(task.id, 'failed', message, { source: 'employee-shift', dutyId: d.id, error: detail });
+      } else {
+        task.status = 'failed'; task.result = message; task.completedAt = nowIso();
+        state.liveBubbles[ag.id] = '⚠️ تعذّر تنفيذ المهمة';
+      }
+      shiftLog(ag.name, message);
+      state.teamChat.push({ id: uuid(), senderId: ag.id, senderName: ag.name + ' (تعذّر التنفيذ)', senderAvatar: ag.avatar || '⚠️', role: 'assistant', text: message, at: nowIso() });
+      saveState();
+      appNotify('⚠️ تعذّر عمل ' + ag.name, message, 'duty-failed-' + d.id);
+      return { id: d.id, taskId: task.id, agentId: ag.id, status: 'failed', error: detail };
+    }).then(function (result) {
+      shiftBusy = false;
+      return result;
+    }, function (e) {
+      shiftBusy = false;
+      throw e;
+    });
   }
   function shiftRunOne(force) {
+    if (shiftBusy || shiftBatch) return Promise.resolve({ status: 'busy' });
     var s = shiftState(), day = s.day, hour = new Date().getHours(), pick = null;
     DUTIES.some(function (d) {
       if (!force && s.done[d.id] === day) return false;
@@ -8792,7 +9185,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
   }
   /* Manual whole-office runs must not be interleaved with the automatic tick. */
   function shiftRunAll(force) {
-    if (shiftBusy) return Promise.resolve({ ran: [], busy: true });
+    if (shiftBusy || shiftBatch) return Promise.resolve({ ran: [], busy: true });
     shiftBatch = true;
     var results = [], chain = Promise.resolve();
     DUTIES.forEach(function (d) {
@@ -8801,7 +9194,11 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
         if (!force && s.done[d.id] === s.day) { results.push({ id: d.id, status: 'already' }); return; }
         if (!force && d.hour && new Date().getHours() < d.hour) { results.push({ id: d.id, status: 'scheduled' }); return; }
         if (d.llm && !shiftModelOk()) { results.push({ id: d.id, status: 'waiting-model' }); return; }
-        return shiftExecute(d).then(function () { results.push({ id: d.id, status: 'done' }); });
+        return shiftExecute(d).then(function (result) {
+          results.push(result && result.status === 'done'
+            ? { id: d.id, status: 'done' }
+            : { id: d.id, status: 'failed', error: result && result.error || 'execution failed' });
+        });
       });
     });
     return chain.then(function () { shiftBatch = false; return { ran: results }; }, function (e) { shiftBatch = false; throw e; });
@@ -9000,6 +9397,13 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
       return a && a.id === r.experiment.approvalId && a.status === 'pending';
     })) return r.experiment;
 
+    var hasRealInputs = f.analyzedPages > 0 || f.prospects > 0 || f.customers > 0 || f.dueFollowUps > 0 || f.ledgerEntries > 0;
+    if (!hasRealInputs) {
+      r.experiment = null;
+      r.needs = 'data';
+      revenueLog('لم تُنشأ موافقة تسويقية: لا توجد بعد بيانات فعلية (صفحات محللة أو عملاء محتملون أو سجلات CRM أو قيود مالية). لن نصنع تجربة شكلية.', 'warn');
+      return null;
+    }
     var lines = [
       '🎯 تجربة مبيعات حقيقية — ' + day,
       '',
@@ -9075,17 +9479,34 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
       return typeof shiftRunAll === 'function' ? shiftRunAll(true) : Promise.resolve({ ran: [] });
     });
     return chain.then(function (res) {
+      if (res && res.busy) {
+        r.lastRunAt = nowIso();
+        r.needs = 'busy';
+        saveNow();
+        revenueLog('لم تبدأ دورة موظفين جديدة لأن هناك مهمة دوام جارية بالفعل. لم تُسجّل هذه المحاولة كإنجاز؛ أعد التشغيل بعد انتهاء المهمة الحالية.', 'warn');
+        if (typeof showToast === 'function') showToast('هناك موظف ينفّذ مهمة حالياً. لم تُحتسب هذه المحاولة كنجاح؛ أعد التشغيل بعد انتهائه.', 'warn');
+        return { ok: false, started: true, busy: true, experiment: exp, duties: [] };
+      }
       var rows = res && Array.isArray(res.ran) ? res.ran : [];
       var done = rows.filter(function (x) { return x.status === 'done'; }).length;
+      var failed = rows.filter(function (x) { return x.status === 'failed'; }).length;
       var waiting = rows.filter(function (x) { return x.status === 'waiting-model'; }).length;
+      var skipped = rows.filter(function (x) { return x.status === 'already' || x.status === 'scheduled'; }).length;
       r.lastRunAt = nowIso();
-      if (waiting && typeof apModelReady === 'function' && !apModelReady()) r.needs = 'key';
+      if (waiting && typeof apModelReady === 'function' && !apModelReady()) r.needs = 'provider';
+      else if (failed) r.needs = 'provider';
+      else if (!done) r.needs = waiting ? 'provider' : 'work';
+      else if (!exp) r.needs = 'data';
       saveNow();
-      revenueLog('الموظفون: نُفّذت ' + done + ' مهمة الآن' + (waiting ? '؛ ' + waiting + ' تنتظر مفتاح نموذج.' : '.') + ' الأتمتة تعمل في الخلفية.', waiting ? 'warn' : 'ok');
-      revenueLog('تجربة المبيعات ' + exp.id + ' جاهزة في «الموافقات». لا إرسال قبل اعتمادك.', 'ok');
-      if (typeof showToast === 'function') showToast('تم تشغيل المكتب وماكينة الإيرادات ✅ راجع «الموافقات».', 'ok');
-      if (typeof shGoTab === 'function') shGoTab('approvals');
-      return { ok: true, experiment: exp, duties: rows };
+      var clean = done > 0 && failed === 0 && waiting === 0 && Boolean(exp);
+      revenueLog('نتيجة تشغيل الموظفين: نجاح ' + done + '، فشل ' + failed + '، انتظار نموذج ' + waiting + '، تخطّي ' + skipped + '. لا يُحتسب أي فشل أو تخطٍ كإنجاز.', clean ? 'ok' : 'warn');
+      if (exp) revenueLog('تجربة المبيعات ' + exp.id + ' جاهزة في «الموافقات». لا إرسال قبل اعتمادك.', 'ok');
+      else revenueLog('لم تُنشأ موافقة تسويقية لعدم وجود مدخلات فعلية كافية. أضف بيانات حقيقية ثم أعد التشغيل.', 'warn');
+      if (typeof showToast === 'function') showToast(!clean
+        ? 'لم يكتمل إنتاج فعلي. راجع سجل الدوام وحالة مزود النموذج والبيانات المطلوبة.'
+        : 'اكتملت مهام فعلية. راجع النتائج والموافقات قبل أي نشر.', clean ? 'ok' : 'warn');
+      if (typeof shGoTab === 'function') shGoTab(exp ? 'approvals' : 'shifts');
+      return { ok: clean, started: true, counts: { done: done, failed: failed, waiting: waiting, skipped: skipped }, experiment: exp, duties: rows };
     }).catch(function (e) {
       revenueLog('تعذّر إكمال التشغيل: ' + ((e && e.message) || String(e)), 'warn');
       return { ok: false, error: (e && e.message) || String(e) };
@@ -9668,10 +10089,15 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
         !window.confirm('تأكيد النشر النهائي؟\\nالقناة: ' + provider + '\\nالحساب: ' + accountId + '\\n\\n' + String(intent.text || '').slice(0, 900))) {
       return Promise.resolve({ ok: false, code: 'USER_CANCELLED', error: 'ألغى المستخدم النشر.' });
     }
-    return relayApi('connector_send', {
+    var publishPayload = {
       provider: provider, accountId: accountId,
       text: String(intent.text || '').slice(0, 5000),
       imageUrl: String(intent.imageUrl || ''), approved: true, intentId: intent.id
+    };
+    return relayApi('connector_issue_approval_receipt', publishPayload).then(function (approval) {
+      if (!approval || !approval.approvalReceipt) throw new Error('لم يصدر Relay إيصال موافقة صالحاً.');
+      publishPayload.approvalReceipt = approval.approvalReceipt;
+      return relayApi('connector_send', publishPayload);
     }).then(function (res) {
       if (!res || res.ok !== true || res.published !== true) {
         throw new Error(String(res && res.error || 'لم يؤكد مزود النشر نجاح العملية.'));
@@ -10149,12 +10575,15 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
       '<div><label>تذكّر الخزنة على هذا الجهاز</label><select id="ocVaultRemember"><option value="true">نعم — بلا كلمة سر بعد التحديث</option><option value="false">لا — اطلب كلمة المرور كل جلسة</option></select></div></div>' +
       '<div class="office-actions"><button class="office-btn" id="ocQuickTotpVerify" type="button">✅ تأكيد الرمز وتفعيل المصادقة</button></div>' +
       '<div class="office-grid2">' +
-      '<div><label>المزود</label><select id="ocMode"><option value="auto">تلقائي (مفاتيحك أنت فقط)</option><option value="local">محلي — WebGPU داخل المتصفح</option><option value="zen">OpenCode Zen (مفتاحك أنت)</option><option value="groq">Groq (مفتاحك أنت)</option><option value="openrouter">OpenRouter (مفتاحك أنت)</option><option value="demo">بدون نموذج حي</option></select></div>' +
+      '<div><label>المزود</label><select id="ocMode"><option value="auto">تلقائي (مفاتيحك أنت فقط)</option><option value="local">محلي — داخل المتصفح (WebGPU أو CPU)</option><option value="zen">OpenCode Zen (مفتاحك أنت)</option><option value="groq">Groq (مفتاحك أنت)</option><option value="openrouter">OpenRouter (مفتاحك أنت)</option><option value="demo">بدون نموذج حي</option></select></div>' +
       '<div><label>تفضيل النماذج المجانية</label><select id="ocFree"><option value="true">نعم — مجاني حيث عُرف</option><option value="false">اعرض كل النماذج المتاحة</option></select></div>' +
       '</div>' +
       '<div id="ocBrowserBox" class="office-browser-box">' +
       '<div class="office-grid2"><div><label>ملف النموذج المحلي</label><select id="ocBrowserProfile"><option value="auto">تلقائي حسب الجهاز واللغة</option><option value="quick">الوضع السريع الآمن</option><option value="multilingual">Qwen متعدد اللغات · خفيف</option><option value="balanced">Qwen3 · متوازن</option><option value="coding">Qwen Coder · برمجة</option></select></div>' +
       '<div><label class="office-check"><input id="ocBrowserAutoLoad" type="checkbox" checked /> حمّل النموذج المحلي عند الحاجة</label></div></div>' +
+      '<div id="ocEngineName" class="office-status">جارٍ تحديد المحرك…</div>' +
+      '<div id="ocCpuBox" style="display:none"><label>نموذج المعالج (CPU)</label><select id="ocCpuModel"><option value="">تلقائي حسب ذاكرة الجهاز</option><option value="qwen">Qwen2.5 0.5B · عربي (~520MB)</option><option value="smol">SmolLM2 135M · إنجليزي فقط (~140MB)</option></select>' +
+      '<div class="office-actions"><button class="office-btn" id="ocCpuUnload" type="button">⏏️ تفريغ من الذاكرة</button> <button class="office-btn" id="ocCpuDelete" type="button">🗑️ حذف النموذج المنزّل</button></div></div>' +
       '<div class="office-actions"><button class="office-btn" id="ocBrowserLoad" type="button">🧠 تحميل النموذج المحلي</button> <button class="office-btn" id="ocBrowserForce" type="button" title="يتجاوز تحذير الجهاز الضعيف فقط؛ لا يتجاوز منع غياب WebGPU">⚠️ جرّب على أي حال (جهاز ضعيف)</button></div>' +
       '<div id="ocBrowserStatus" class="office-status">لم يُحمّل النموذج المحلي بعد.</div>' +
       '<progress id="ocBrowserProgress" max="100" value="0" class="office-progress"></progress>' +
@@ -10396,8 +10825,13 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
         connectorStatus('Instagram يتطلب رابط صورة عامّاً يبدأ بـ HTTPS.', 'err'); return;
       }
       if (!window.confirm('راجع تفاصيل النشر النهائي\\nالقناة: ' + provider + '\\nالحساب: ' + accountId + '\\n\\n' + text + (imageUrl ? '\\n\\nالصورة: ' + imageUrl : '') + '\\n\\nهل توافق على النشر الآن؟')) return;
-      connectorStatus('جارٍ إرسال طلب النشر...');
-      window.MDM1Auth.relay('connector_send', { provider: provider, accountId: accountId, text: text, imageUrl: imageUrl, approved: true, intentId: 'ui-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2) }).then(function (r) {
+      connectorStatus('جارٍ إصدار إيصال الموافقة الموقّع...');
+      var intentId = 'ui-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+      window.MDM1Auth.relay('connector_issue_approval_receipt', { provider: provider, accountId: accountId, text: text, imageUrl: imageUrl, approved: true, intentId: intentId }).then(function (approval) {
+        if (!approval.approvalReceipt) throw new Error('لم يصدر Relay إيصال موافقة صالحاً.');
+        connectorStatus('جارٍ إرسال طلب النشر بعد التحقق من الإيصال...');
+        return window.MDM1Auth.relay('connector_send', { provider: provider, accountId: accountId, text: text, imageUrl: imageUrl, approved: true, approvalReceipt: approval.approvalReceipt, intentId: intentId });
+      }).then(function (r) {
         if (!r.published) throw new Error('لم يؤكد المزود النشر.');
         connectorStatus('تم النشر وأكّد المزود العملية. المعرّف: ' + JSON.stringify(r.providerResult || {}), 'ok');
       }).catch(function (e) { connectorStatus('فشل النشر: ' + e.message, 'err'); });
@@ -10677,6 +11111,27 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
         disconnectProvider(p).then(function () { secOut(vaultSecLine()); maskKey(p === 'zen' ? 'ocZenKey' : p === 'groq' ? 'ocGroqKey' : 'ocOrKey', p + 'Key'); });
       };
     });
+    function showEngine() {
+      useCpuEngine().then(function (cpu) {
+        if (!q('ocEngineName')) return;
+        q('ocCpuBox').style.display = cpu ? '' : 'none';
+        if (!cpu) {
+          q('ocEngineName').textContent = settings.browserProfile === 'quick' ? 'المحرك: الوضع السريع (بدون نموذج)' : 'المحرك: WebLLM على WebGPU';
+          return;
+        }
+        var picked = cpuPickModel(), s = window.MDM1CpuEngine.state();
+        q('ocEngineName').textContent = 'المحرك: CPU — ONNX Runtime Web (WASM) · ' + CPU_MODELS[picked.key].name +
+          (picked.error ? ' · ' + picked.error : s.model ? ' · محمّل في الذاكرة' : settings.cpuReadyModel === picked.key ? ' · منزّل' : ' · غير منزّل بعد');
+      });
+    }
+    q('ocCpuModel').value = settings.cpuModel || '';
+    q('ocCpuModel').onchange = function () { settings.cpuModel = q('ocCpuModel').value; saveSettings(); cpuUnload(); showEngine(); };
+    q('ocCpuUnload').onclick = function () { cpuUnload(); q('ocBrowserStatus').textContent = 'تم تفريغ النموذج من الذاكرة.'; q('ocBrowserProgress').value = 0; showEngine(); };
+    q('ocCpuDelete').onclick = function () {
+      cpuDeleteCache().then(function (n) { q('ocBrowserStatus').textContent = 'حُذف ' + n + ' ملف من ذاكرة المتصفح.'; showEngine(); })
+        .catch(function (e) { q('ocBrowserStatus').textContent = 'تعذر الحذف: ' + e.message; });
+    };
+    showEngine();
     q('ocBrowserForce').onclick = function () {
       settings.browserForceLocal = !settings.browserForceLocal;
       saveSettings();
@@ -10684,6 +11139,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
       q('ocBrowserStatus').textContent = settings.browserForceLocal
         ? 'تم تجاوز تحذير الجهاز الضعيف. إن لم يكن WebGPU متاحاً فسيبقى الوضع السريع هو المخرج الوحيد.'
         : 'تم إلغاء تجاوز الجهاز الضعيف.';
+      showEngine();
     };
     q('ocBrowserLoad').onclick = function () {
       var btn = q('ocBrowserLoad'), bar = q('ocBrowserProgress'), st = q('ocBrowserStatus');
@@ -10694,6 +11150,8 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
       }, detectLanguage(q('ocMsgText') ? q('ocMsgText').value : 'مرحباً')).then(function (r) {
         btn.disabled = false;
         st.textContent = r.ok ? '✅ النموذج المحلي جاهز: ' + r.modelId : '⚠️ ' + (r.error || 'الوضع السريع الآمن');
+        showEngine();
+        if (r.ok) bootstrap();
       });
     };
 
@@ -10866,17 +11324,46 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
     function store(field, label, value) {
       var changed = setSecret(field, value);
       providerCache.cloud = null; providerCache.groq = null; providerCache.openrouter = null; providerCache.zen = null;
+      /* A newly saved/replaced key must not inherit a previous provider failure
+         cooldown. Force a fresh model list and real chat probe after vault commit. */
+      var providerId = field === 'groqKey' ? 'groq' : field === 'openrouterKey' ? 'openrouter' : field === 'zenKey' ? 'zen' : '';
+      if (providerId && typeof providerChatHealth === 'object') delete providerChatHealth[providerId];
       q('ccKeyInput').value = '';
       q('ccKeyChoice').style.display = 'none';
-      if (!changed) { say('هذا المفتاح محفوظ بالفعل لـ ' + label + '.', 'ok'); return; }
-      if (runtimeVault.key) {
-        persistSecrets();
-        say('✅ تم حفظ مفتاح ' + label + '.', 'ok');
-        showToast('تم ربط ' + label, 'ok');
-      } else {
-        showVaultGate();
-        say('أدخل كلمة مرور الخزنة لإتمام حفظ مفتاح ' + label + '.', '');
-      }
+      /* Re-test even an unchanged key: the user may be retrying after a
+         temporary provider outage. Persist only when the secret actually changed. */
+      if (changed) say('⏳ جارٍ حفظ المفتاح مشفّراً...', '');
+      else say('المفتاح محفوظ بالفعل؛ جارٍ تحديث الكتالوج وإعادة اختبار التوليد...', '');
+      var write = !changed ? Promise.resolve({ ok: true, unchanged: true }) : (runtimeVault.key
+        ? Promise.resolve()
+        : (showVaultGate(), waitVaultUnlock())).then(function () { return persistSecrets(); });
+      return write.then(function (result) {
+        if (!result || result.ok !== true) {
+          var message = result && result.error ? result.error : 'تعذر إتمام حفظ الخزنة.';
+          say('❌ لم يتم حفظ مفتاح ' + label + ': ' + message, 'err');
+          return { ok: false, error: message };
+        }
+        say('⏳ تم حفظ مفتاح ' + label + '. جارٍ تحديث كتالوج النماذج واختبار التوليد الفعلي...', '');
+        showToast('تم حفظ مفتاح ' + label + ' بأمان؛ جارٍ اختبار عمله.', 'ok');
+        var listFn = providerId === 'groq' ? listGroqModels : providerId === 'openrouter' ? listOpenRouterModels : providerId === 'zen' ? listZenModels : null;
+        if (!listFn) {
+          say('✅ تم حفظ مفتاح ' + label + ' داخل الخزنة المشفّرة.', 'ok');
+          return result;
+        }
+        return listFn(true).then(function (listing) {
+          return liveProbe(providerId, listing).then(function (probe) {
+            var count = listing && listing.models ? listing.models.length : 0;
+            var freeCount = listing && listing.free ? listing.free.length : 0;
+            if (probe.ok) say('✅ ' + label + ': تم الحفظ، وتحديث الكتالوج (' + count + ' نموذج، ' + freeCount + ' مجاني)، ونجح اختبار توليد رد فعلي. ' + probe.text, 'ok');
+            else say('⚠️ تم حفظ المفتاح، لكن التوليد لم يثبت. الكتالوج: ' + count + ' نموذج. ' + (probe.text || listing.error || 'تعذّر الاختبار.'), 'err');
+            return { ok: true, listing: listing, probe: probe };
+          });
+        });
+      }).catch(function (error) {
+        var message = String(error && error.message || error || 'خطأ غير معروف');
+        say('❌ فشل حفظ مفتاح ' + label + ': ' + message, 'err');
+        return { ok: false, error: message };
+      });
     }
     q('ccGoogleBtn').onclick = function () {
       if (!window.MDM1Auth) { showToast('وحدة الحساب غير محمّلة.', 'err'); return; }
@@ -11017,8 +11504,8 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
   }
 
   /* ── boot ─────────────────────────────────────────────────────────────── */
-  var resolveReady;
-  var readyPromise = new Promise(function (resolve) { resolveReady = resolve; });
+  var resolveReady, rejectReady;
+  var readyPromise = new Promise(function (resolve, reject) { resolveReady = resolve; rejectReady = reject; });
   function waitGoogleIdentity() {
     return new Promise(function (resolve) {
       var A = window.MDM1Auth;
@@ -11149,8 +11636,24 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
     revenueInit();
     loadCompanyData()
       .then(waitUnlock)
-      .then(function () { return loadConnectorsCatalog(); })
-      .then(function () { return restoreRememberedVault(); })
+      /* The connector catalogue is optional metadata. A missing/offline JSON
+         file must not prevent the local office and its buttons from starting. */
+      .then(function () {
+        return loadConnectorsCatalog().catch(function (error) {
+          console.warn('Office connector catalogue unavailable; continuing in local mode:', error);
+          showToast('⚠️ تعذر تحميل قائمة الموصلات؛ سيعمل المكتب المحلي ويمكن إعادة المحاولة من قسم التكاملات.', 'err');
+          return null;
+        });
+      })
+      /* A failed remembered-key restore must fall back to the normal unlock
+         screen; never clear or overwrite the encrypted vault on this path. */
+      .then(function () {
+        return restoreRememberedVault().catch(function (error) {
+          console.warn('Remembered vault restore failed; manual unlock is available:', error);
+          showToast('🔐 تعذر فتح الخزنة المحفوظة تلقائياً. افتحها بكلمة المرور المعتادة.', 'err');
+          return false;
+        });
+      })
       .then(function () { buildVaultGate(); return waitVaultUnlock(); })
       .then(waitGoogleIdentity)
       .then(function () {
@@ -11169,6 +11672,23 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
         updateQuotaBadge();
         startBackgroundLoops();
         resolveReady();
+      }).catch(function (error) {
+        var message = String(error && error.message || error || 'سبب غير معروف');
+        console.error('MDM1 Office initialization failed:', error);
+        var badge = document.getElementById('providerBadge');
+        if (badge) { badge.textContent = '⚠️ تعذر إكمال التشغيل'; badge.className = 'provider-badge warn'; badge.title = message; }
+        var panel = document.createElement('section');
+        panel.id = 'officeStartupFailure';
+        panel.setAttribute('role', 'alert');
+        panel.style.cssText = 'position:fixed;z-index:100000;inset:12px 12px auto 12px;max-height:55vh;overflow:auto;padding:16px;border:1px solid #d69e36;border-radius:12px;background:#17130b;color:#fff;box-shadow:0 8px 32px #000a;direction:rtl;font:14px/1.8 sans-serif';
+        panel.textContent = 'تعذر إكمال تهيئة المكتب. لم يتم تجاوز قفل الخزنة أو حذف أي بيانات. السبب: ' + message;
+        var retry = document.createElement('button');
+        retry.type = 'button'; retry.textContent = 'إعادة المحاولة';
+        retry.style.cssText = 'display:block;margin-top:10px;padding:9px 16px;border-radius:8px;border:0;background:#c9a84c;color:#17130b;font-weight:700';
+        retry.onclick = function () { location.reload(); };
+        panel.appendChild(retry);
+        document.body.appendChild(panel);
+        rejectReady(error instanceof Error ? error : new Error(message));
       });
   }
 

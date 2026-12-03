@@ -1,0 +1,31 @@
+name: Office CPU engine E2E
+
+# Manual only: downloads the real models and generates replies in Chromium without WebGPU.
+# huggingface.co currently answers this automated browser with HTTP 405, so the run does
+# not pass yet and must not gate pull requests.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [qwen, smol]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node scripts/build-office-standalone.js
+      - run: |
+          npm install --no-save --no-audit --no-fund playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - run: node tests/office-cpu-engine.e2e.js
+        env:
+          MODEL: ${{ matrix.model }}

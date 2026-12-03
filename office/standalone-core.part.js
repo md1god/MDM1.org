@@ -63,6 +63,8 @@
   var defaultSettings = {
     mode: 'auto',                    // auto | local(WebGPU) | zen | groq | openrouter | demo
     browserProfile: 'auto',          // auto | quick | multilingual | balanced | coding
+    cpuModel: '',                    // '' = by device | qwen | smol (used without WebGPU)
+    cpuReadyModel: '',               // set after a successful CPU model download
     browserAutoLoad: true,
     zenKey: '',
     zenBase: (CFG.zen && CFG.zen.baseUrl) || 'https://opencode.ai/zen/v1',

@@ -1736,11 +1736,11 @@
       var configured = mode !== 'demo' && providerConfigured(mode);
       var lastLive = settings.lastProviderMode === mode && settings.lastModel && allIds.indexOf(settings.lastModel) !== -1
         ? settings.lastModel : '';
-      var localLive = mode === 'local' && Boolean(WEBLLM && WEBLLM.engine && WEBLLM.modelId);
+      var localLive = mode === 'local' && Boolean((WEBLLM && WEBLLM.engine && WEBLLM.modelId) || (typeof CPU !== 'undefined' && CPU.key));
       var providerLive = mode !== 'demo' && (mode === 'local' ? localLive : Boolean(lastLive && listing.connected && chatUsable(mode)));
       var connected = providerLive;
       var degraded = configured && !connected;
-      var modelLabel = lastLive || settings.modelOverrides['*'] || free[0] || (allIds.length ? allIds[0] : '—');
+      var modelLabel = (localLive && typeof CPU !== 'undefined' && CPU.key ? CPU_MODELS[CPU.key].name : '') || lastLive || settings.modelOverrides['*'] || free[0] || (allIds.length ? allIds[0] : '—');
       var agents = allAgents().map(function (a) {
         var g = ensureProfile(a.id);
         return Object.assign({}, a, {

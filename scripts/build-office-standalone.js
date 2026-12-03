@@ -5,7 +5,7 @@ const path = require('path');
 const root = path.join(__dirname, '..');
 const parts = [
   'decision-policy.js', 'conversation-intelligence.js', 'autopilot-engine.js', 'vault-gate.js',
-  'standalone-core.part.js', 'standalone-model.part.js', 'standalone-domain.part.js', 'standalone-api.part.js',
+  'standalone-core.part.js', 'standalone-cpu.part.js', 'standalone-model.part.js', 'standalone-domain.part.js', 'standalone-api.part.js',
   'standalone-autopilot.part.js', 'standalone-promo.part.js', 'standalone-shift.part.js', 'standalone-revenue.part.js',
   'standalone-engine.part.js', 'standalone-ui.part.js', 'resilience.js'
 ];

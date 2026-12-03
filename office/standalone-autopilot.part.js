@@ -540,7 +540,7 @@
   function apModelReady() {
     var m = currentMode();
     if (m === 'demo') return false;
-    if (m === 'local') { var l = providerCache.local; return Boolean(l && l.connected && !l.quick); }
+    if (m === 'local') { var l = providerCache.local; return Boolean(l && l.connected && !l.quick && l.engine !== 'cpu-wasm'); } /* CPU is too slow for unattended work */
     /* A key and a model catalogue are not proof that chat generation works.
        Once a provider has failed a real chat probe, pause duties instead of
        repeatedly pretending that the employee can work. Auto mode can still

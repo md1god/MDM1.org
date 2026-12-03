@@ -159,7 +159,26 @@
     var p = profileFor(lang || 'ar');
     return BROWSER_PROFILES[p] ? BROWSER_PROFILES[p].model : null;
   }
+  /* WebGPU decides the engine: WebLLM with an adapter, ONNX Runtime/WASM without. */
+  function useCpuEngine() {
+    if (typeof cpuEnsureEngine !== 'function' || settings.browserProfile === 'quick') return Promise.resolve(false);
+    if (!navigator.gpu) return Promise.resolve(true);
+    return requestAdapterCached().then(function (adapter) { return !adapter; });
+  }
+  function cpuListing() {
+    var picked = cpuPickModel();
+    var spec = CPU_MODELS[picked.key];
+    var error = cpuEngineSupported() || picked.error;
+    var ready = !error && (CPU.key === picked.key || settings.cpuReadyModel === picked.key);
+    var models = ready ? [{ id: spec.name, name: spec.name }] : [];
+    return { connected: !error, models: models, free: models.map(function (x) { return x.id; }), quick: !ready,
+      webgpu: false, engine: 'cpu-wasm', base: 'ONNX Runtime Web (WASM)', error: error,
+      warning: ready ? null : 'لم يُنزَّل نموذج CPU بعد — اضغط «تحميل النموذج المحلي».' };
+  }
   function listLocalModels(force) {
+    return useCpuEngine().then(function (cpu) { return cpu ? cpuListing() : listWebllmModels(force); });
+  }
+  function listWebllmModels(force) {
     if (!force && providerCache.local && Date.now() - providerCache.localAt < 30000) return Promise.resolve(providerCache.local);
     var out = { connected: false, models: [], free: [], quick: true, webgpu: Boolean(navigator.gpu), base: WEBLLM_MODULE_URL, error: null, warning: null };
     var blocked = localBlockReason();
@@ -198,6 +217,11 @@
     });
   }
   function ensureBrowserEngine(progressCb, lang) {
+    return useCpuEngine().then(function (cpu) {
+      return cpu ? cpuEnsureEngine(progressCb) : ensureWebllmEngine(progressCb, lang);
+    });
+  }
+  function ensureWebllmEngine(progressCb, lang) {
     var blocked = localBlockReason();
     if (blocked) return Promise.resolve({ ok: false, quick: true, error: blocked });
     if (CONSTRAINED_DEVICE && !settings.browserForceLocal) {
@@ -233,7 +257,7 @@
     return {
       text: '⚡ **الوضع السريع الآمن** — يعمل محلياً داخل متصفحك دون خادم أو مفتاح. ' +
         (warning ? String(warning) + '\n\n' : '') +
-        'لتفعيل النموذج اللغوي المحلي الكامل، افتح 🔌 الاتصال واضغط «تحميل النموذج المحلي» على جهاز يدعم WebGPU.',
+        'لتفعيل النموذج اللغوي المحلي، افتح 🔌 الاتصال واضغط «تحميل النموذج المحلي» (WebGPU إن وُجد، وإلا محرك CPU).',
       mode: 'fallback', provider: 'browser-quick', model: 'quick', warning: warning || 'quick_mode',
       usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0, costUsd: 0 }
     };
@@ -268,7 +292,33 @@
     var ch = res && res.choices && res.choices[0];
     return (ch && ch.message && ch.message.content) || '';
   }
+  function generateCpu(opts, systemPrompt, messages) {
+    var agent = getAgent(opts.agentId) || { name: opts.agentId };
+    var picked = cpuPickModel();
+    if (picked.error) return Promise.resolve(quickLocalReply(agent, picked.error));
+    /* Never start a hundreds-of-MB download from a chat message. */
+    if (CPU.key !== picked.key && !CPU.loading && settings.cpuReadyModel !== picked.key) {
+      return Promise.resolve(quickLocalReply(agent, 'لا يوجد WebGPU. افتح 🔌 الاتصال واضغط «تحميل النموذج المحلي» لتنزيل ' +
+        CPU_MODELS[picked.key].name + ' (~' + Math.round(CPU_MODELS[picked.key].bytes / 1e6) + 'MB) وتشغيله على المعالج.'));
+    }
+    return cpuGenerate(agent, messages || []).then(function (r) {
+      if (!r.ok || !r.text) {
+        markChatHealth('local', false, r.error || 'empty reply');
+        return quickLocalReply(agent, r.error || 'رد فارغ من النموذج المحلي.');
+      }
+      var out = { text: r.text, mode: 'live', provider: 'browser-cpu', model: r.modelId,
+        usage: { inputTokens: r.inputTokens, outputTokens: r.outputTokens, totalTokens: r.inputTokens + r.outputTokens, costUsd: 0 } };
+      markChatHealth('local', true, null);
+      markUsage('browser-cpu', r.modelId, out.usage);
+      return out;
+    });
+  }
   function generateLocal(opts, systemPrompt, messages, listing) {
+    return useCpuEngine().then(function (cpu) {
+      return cpu ? generateCpu(opts, systemPrompt, messages) : generateWebllm(opts, systemPrompt, messages, listing);
+    });
+  }
+  function generateWebllm(opts, systemPrompt, messages, listing) {
     var blocked = localBlockReason();
     if (blocked) return Promise.resolve(quickLocalReply(getAgent(opts.agentId), blocked));
     if (CONSTRAINED_DEVICE && !settings.browserForceLocal) {
@@ -509,6 +559,8 @@
     for (i = 0; i < order.length; i++) {
       if (providerConfigured(order[i])) return order[i];
     }
+    /* No keys at all: use the CPU model the owner already downloaded. */
+    if (!navigator.gpu && settings.cpuReadyModel) return 'local';
     return 'demo';
   }
 

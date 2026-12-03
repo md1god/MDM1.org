@@ -73,3 +73,9 @@ node --test tests/decision-policy.test.js tests/conversation-intelligence.test.j
 - **CRM is local-first.** Customers are saved locally first; remote portal_create is optional best-effort; no mandatory Google.
 - **Storage.** IndexedDB (schema versioning + migration), navigator.storage.estimate, quota-error handling, backups. localStorage for small settings + clear caps. Real UTF-8 BOM CSV export (downloadCsv/toCsv, RFC4180 + formula-injection guard). @media print. memoryRestore saves immediately.
 - **Cross-links.** Secure same-origin /office/ <-> /world/ links (target=_blank rel=noopener noreferrer), isolated; world noindex.
+
+## المحرك المحلي (WebGPU أو CPU)
+- مع WebGPU: يعمل WebLLM كما هو. بدونه: ONNX Runtime Web (WASM) عبر Transformers.js داخل Web Worker (`standalone-cpu.part.js` و`cpu-engine-worker.js`).
+- نماذج CPU: `Qwen2.5-0.5B-Instruct` (q8، ~520MB، عربي) و`SmolLM2-135M-Instruct` (q8، ~140MB، إنجليزي فقط). الاختيار حسب ذاكرة الجهاز أو يدوياً من 🔌 الاتصال.
+- التنزيل لا يبدأ إلا بزر «تحميل النموذج المحلي». المحرك يعمل بخيط واحد على GitHub Pages (لا توجد رؤوس COOP/COEP) فالرد بطيء، وجودة النماذج الصغيرة محدودة.
+- اختبار النموذج الحقيقي (`.github/workflows/office-cpu-engine.yml`) يدوي ولم ينجح بعد: Hugging Face يرد 405 على متصفح الاختبار الآلي. التوليد الحقيقي يحتاج تأكيداً من جهاز فعلي.
