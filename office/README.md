@@ -78,4 +78,4 @@ node --test tests/decision-policy.test.js tests/conversation-intelligence.test.j
 - مع WebGPU: يعمل WebLLM كما هو. بدونه: ONNX Runtime Web (WASM) عبر Transformers.js داخل Web Worker (`standalone-cpu.part.js` و`cpu-engine-worker.js`).
 - نماذج CPU: `Qwen2.5-0.5B-Instruct` (q8، ~520MB، عربي) و`SmolLM2-135M-Instruct` (q8، ~140MB، إنجليزي فقط). الاختيار حسب ذاكرة الجهاز أو يدوياً من 🔌 الاتصال.
 - التنزيل لا يبدأ إلا بزر «تحميل النموذج المحلي». المحرك يعمل بخيط واحد على GitHub Pages (لا توجد رؤوس COOP/COEP) فالرد بطيء، وجودة النماذج الصغيرة محدودة.
-- الاختبار الحقيقي: `.github/workflows/office-cpu-engine.yml`.
+- اختبار النموذج الحقيقي (`.github/workflows/office-cpu-engine.yml`) يدوي ولم ينجح بعد: Hugging Face يرد 405 على متصفح الاختبار الآلي. التوليد الحقيقي يحتاج تأكيداً من جهاز فعلي.

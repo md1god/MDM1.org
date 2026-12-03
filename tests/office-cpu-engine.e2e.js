@@ -25,7 +25,6 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.
   }).listen(0, '127.0.0.1');
   const browser = await chromium.launch();
   const page = await (await browser.newContext({ serviceWorkers: 'block' })).newPage();
-  page.context().on('response', (r) => { if (/huggingface|hf\.co/.test(r.url())) console.log('net', r.request().method(), r.status(), r.url().slice(0, 140), JSON.stringify(r.request().headers()).slice(0, 300)); });
   page.on('console', (m) => { if (m.type() === 'error') console.log('console:', m.text().slice(0, 300)); });
   await page.addInitScript((model) => {
     Object.defineProperty(Navigator.prototype, 'gpu', { get: () => undefined });
