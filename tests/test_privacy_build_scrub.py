@@ -52,6 +52,14 @@ class PrivacyBuildScrubTests(unittest.TestCase):
         self.assertIn('content="strict-origin-when-cross-origin"', cleaned)
         self.assertTrue(changed)
 
+    def test_removes_tracker_scripts_with_whitespace_closing_tag(self):
+        for closing in ("</script>", "</script >", "</ script >", "</SCRIPT   >"):
+            source = '<html><head><script src="https://www.googletagmanager.com/gtag/js"></script></head></html>'
+            source = source.replace("</script>", closing)
+            cleaned, removed, _ = scrub_html(source)
+            self.assertNotIn("googletagmanager", cleaned.lower())
+            self.assertGreaterEqual(removed, 1)
+
     def test_does_not_duplicate_referrer_policy(self):
         source = '<html><head><meta name="referrer" content="no-referrer"></head></html>'
         cleaned, removed, added = scrub_html(source)
