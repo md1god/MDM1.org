@@ -18,4 +18,4 @@ Separate Windows **WPF + Microsoft.Web.WebView2** shell. `/world/` untouched. `w
 
 ## Build
 
-Windows 10 17763+ + .NET 8 SDK + `Microsoft Edge WebView2 Evergreen Runtime`. `scripts/build.ps1`, `scripts/build.bat`, `dotnet restore`, `dotnet build -c Debug`, output `world-windows/bin/Debug/net8.0-windows10.0.17763.0/MDM1WorldWindows.exe`. No `dotnet publish`/`MSIX`/`sign`; no system install; `CreationProperties` null; no `WebView2` runtime download. No `world-windows` runtime test in this session.
+Windows 10 17763+ + .NET 8 SDK + `Microsoft Edge WebView2 Evergreen Runtime`. `scripts/build.ps1`, `scripts/build.bat`, `dotnet restore`, `dotnet build -c Debug`, output `world-windows/bin/Debug/net8.0-windows10.0.17763.0/MDM1WorldWindows.exe`. Build scripts resolve `world-windows/WorldWindows.csproj` (NOT `world-windows/world-windows/...`); `scripts/build.ps1` + `scripts/build.bat`; `FrameNavigationStarting` blocks untrusted subframe `http`. No `dotnet publish`/`MSIX`/`sign`; no system install; `CreationProperties` null; no `WebView2` runtime download. No `world-windows` runtime test in this session.

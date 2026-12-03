@@ -10,8 +10,7 @@ const css = fs.readFileSync(path.join(root, 'office', 'core-extras.css'), 'utf8'
 const version = fs.readFileSync(path.join(root, 'office', 'VERSION'), 'utf8').trim();
 
 test('Office v2 is loaded with a cache-busted runtime asset', () => {
-  assert.match(html, new RegExp('workspace-v2\\.js\\?v=' + version));
-  assert.match(html, new RegExp('workspace-v2\\.js\\?v=' + version));
+  assert.match(html, new RegExp('workspace-v2\\.js\\?v=' + version + '(?:$|[^0-9A-Za-z])'));
   assert.match(fs.readFileSync(path.join(root, 'office', 'sw.js'), 'utf8'), new RegExp("var VERSION = '" + version + "'"));
 });
 

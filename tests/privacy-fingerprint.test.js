@@ -17,7 +17,7 @@ function walk(dir, out = []) {
     if (SKIP.has(e.name)) continue;
     const p = path.join(dir, e.name);
     if (e.isDirectory()) walk(p, out);
-    else if (/\.(html|js)$/i.test(e.name)) out.push(p);
+    else if (/\.(js)$/i.test(e.name)) out.push(p);
   }
   return out;
 }

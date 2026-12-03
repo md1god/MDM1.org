@@ -24,11 +24,15 @@ const ROOMS = [
 const VP = { 'general-manager':{pitch:1.16,rate:1.02}, 'content-creator':{pitch:1.05,rate:1.08}, 'sales-customer-success':{pitch:1.08,rate:1.04}, 'hr-manager':{pitch:1.15,rate:1}, 'ai-trainer':{pitch:1.1,rate:1.05}, 'executive-assistant':{pitch:1.2,rate:1.08}, 'accountant':{pitch:1.05,rate:.96}, 'marketing-lead':{pitch:.95,rate:1.08}, 'security-officer':{pitch:.8,rate:.94}, 'web-research-team':{pitch:1,rate:1.05}, 'auditors-experts-devs':{pitch:.88,rate:1}, 'legal-accountant':{pitch:1,rate:.95}, 'legal-advisor':{pitch:.9,rate:1} };
 
 async function api(u,o={}){const r=await fetch(u,{headers:{'Content-Type':'application/json'},...o});const d=await r.json();if(!r.ok)throw new Error(d.error||'Request failed');return d}
-function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
+/* Unified safe-escaping helpers (office/office-sanitize.js). Local fallbacks keep
+   app.js working standalone; both escape the same set of characters. */
+function esc(s){if(window.MDM1Sanitize&&window.MDM1Sanitize.esc)return window.MDM1Sanitize.esc(s);return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
 const escAttr=esc;
 /* Safe inside a double-quoted HTML attribute whose value also contains a
    single-quoted JavaScript string. HTML-escape first, then JS-escape. */
-function jsAttr(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/\r|\n/g,' ')}
+function jsAttr(s){if(window.MDM1Sanitize&&window.MDM1Sanitize.jsAttr)return window.MDM1Sanitize.jsAttr(s);return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/\r|\n/g,' ')}
+function safeUrl(u){if(window.MDM1Sanitize&&window.MDM1Sanitize.safeUrl)return window.MDM1Sanitize.safeUrl(u);return /^https:\/\//i.test(String(u||''))||/^http:\/\/(?:[^@\s]+\.)?onion(?:[:\/]|$)/i.test(String(u||''))?String(u||''):''}
+function sanitizeHtml(h){if(window.MDM1Sanitize&&window.MDM1Sanitize.sanitizeHtml)return window.MDM1Sanitize.sanitizeHtml(h);return esc(h)}
 const activeTab=()=>document.querySelector('.nav-item.active')?.dataset.tab||'today';
 
 async function bootstrap(){

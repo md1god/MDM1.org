@@ -3,13 +3,14 @@
 */
 (function () {
   'use strict';
-  var VERSION = '20261203pwa146';
+  var VERSION = '20261203pwa147';
   var CACHE = 'mdm1-office-pwa-' + VERSION;
   var CORE = [
     './?v=' + VERSION, './index.html?v=' + VERSION, './styles.css?v=' + VERSION,
     './app.js?v=' + VERSION, './office-3d.js?v=' + VERSION,
     './office-config.js?v=' + VERSION, './office-auth.js?v=' + VERSION,
-    './standalone.js?v=' + VERSION, './resilience.js?v=' + VERSION,
+    './standalone.js?v=' + VERSION, './standalone-bundle.js?v=' + VERSION,
+    './office-sanitize.js?v=' + VERSION, './resilience.js?v=' + VERSION,
     './decision-policy.js?v=' + VERSION, './conversation-intelligence.js?v=' + VERSION,
     './autopilot-engine.js?v=' + VERSION, './vault-gate.js?v=' + VERSION,
     './standalone-core.part.js?v=' + VERSION, './standalone-model.part.js?v=' + VERSION,

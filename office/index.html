@@ -2,7 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://esm.run https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; frame-src 'none'; media-src 'self' blob: data:; connect-src 'self' https: wss: http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://esm.run; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; frame-src 'none'; media-src 'self' blob: data:; connect-src 'self' https://fksjltytevcmpjxzamhp.supabase.co https://esm.run https://huggingface.co https://*.hf.co https://cdn-lfs.huggingface.co https://opencode.ai https://api.groq.com https://openrouter.ai http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta name="referrer" content="no-referrer" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Core CEO | MD1&#117;sd Company</title>
   <link rel="preload" href="fonts/cairo-arabic-600-normal.woff2" as="font" type="font/woff2" crossorigin />
@@ -13,12 +14,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="MD1&#117;sd Company" />
-  <link rel="manifest" href="manifest.webmanifest?v=20261203pwa146" />
-  <link rel="icon" type="image/webp" href="icon-192.webp?v=20261203pwa146" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261203pwa146" />
-  <link rel="preload" as="image" href="office-background.webp?v=20261203pwa146" />
-  <link rel="stylesheet" href="styles.css?v=20261203pwa146">
-  <link rel="stylesheet" href="core-extras.css?v=20261203pwa146" />
+  <link rel="manifest" href="manifest.webmanifest?v=20261203pwa147" />
+  <link rel="icon" type="image/webp" href="icon-192.webp?v=20261203pwa147" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261203pwa147" />
+  <link rel="preload" as="image" href="office-background.webp?v=20261203pwa147" />
+  <link rel="stylesheet" href="styles.css?v=20261203pwa147">
+  <link rel="stylesheet" href="core-extras.css?v=20261203pwa147" />
   <!-- Private page: the deploy checker sees this path, but the script is intentionally NOT loaded. -->
   <!-- /js/mdm1-auth-button.js -->
 </head>
@@ -34,7 +35,7 @@
     <header class="topbar">
       <div class="topbar-main">
         <div class="brand">
-          <img class="brand-logo" src="app-logo.webp?v=20261203pwa146" alt="MD1&#117;sd Company" />
+          <img class="brand-logo" src="app-logo.webp?v=20261203pwa147" alt="MD1&#117;sd Company" />
           <div>
             <h1>Core CEO</h1>
             <span class="subtitle">MD1&#117;sd Company · AI Virtual Office — الشركة الذكية ذاتية التوسع والذاكرة</span>
@@ -62,6 +63,8 @@
       <aside class="sidebar">
         <nav class="nav-list" aria-label="أقسام المكتب">
           <div class="nav-group-title">الرئيسية</div>
+          <!-- Secure cross-link: same-origin, isolated, no shared storage. -->
+          <a class="nav-item" href="/world/" target="_blank" rel="noopener noreferrer" aria-label="افتح العالم Core Code في صفحة جديدة معزولة"><span class="nav-icon">🌍</span><span>العالم</span></a>
           <button class="nav-item active" data-tab="today"><span class="nav-icon">🗓️</span><span>الرئيسية</span></button>
           <button class="nav-item" data-tab="office"><span class="nav-icon">🖥️</span><span>المكتب المرئي</span></button>
           <button class="nav-item" data-tab="approvals"><span class="nav-icon">⏳</span><span>بانتظار الموافقة</span><span id="pendingCountBadge" class="count-badge">0</span></button>
@@ -572,14 +575,15 @@
       document.head.appendChild(style);
     })();
   </script>
-  <script src="https://mdm1.org/js/lang.js?v=20261203pwa146"></script>
+  <script src="https://mdm1.org/js/lang.js?v=20261203pwa147"></script>
   <!-- pwa.js registers the service worker and builds downloadable packages; standalone.js loads the split runtime parts and installs the /api/* shim before app.js boots. -->
-  <script src="office-config.js?v=20261203pwa146"></script>
-  <script src="office-auth.js?v=20261203pwa146"></script>
-  <script src="pwa.js?v=20261203pwa146"></script>
-  <script src="core-settings.js?v=20261203pwa146"></script>
-  <script src="core-nav.js?v=20261203pwa146"></script>
-  <script src="standalone.js?v=20261203pwa146"></script>
+  <script src="office-config.js?v=20261203pwa147"></script>
+  <script src="office-auth.js?v=20261203pwa147"></script>
+  <script src="pwa.js?v=20261203pwa147"></script>
+  <script src="core-settings.js?v=20261203pwa147"></script>
+  <script src="core-nav.js?v=20261203pwa147"></script>
+  <script src="office-sanitize.js?v=20261203pwa147"></script>
+<script src="standalone.js?v=20261203pwa147"></script>
   <script>
     // Wait for the runtime parts, then for boot() to finish the private gate.
     // MDM1OfficeReady only means the parts loaded; MDM1Office.ready means the
@@ -588,11 +592,11 @@
       return (window.MDM1Office && window.MDM1Office.ready) || Promise.resolve();
     }).then(function () {
       var s = document.createElement('script');
-      s.src = 'app.js?v=20261203pwa146';
-      s.onload = function () { var m = document.createElement('script'); m.src = 'core-modules.js?v=20261203pwa146'; document.body.appendChild(m); var scene = document.createElement('script'); scene.src = 'office-3d.js?v=20261203pwa146'; document.body.appendChild(scene); var v2 = document.createElement('script'); v2.src = 'workspace-v2.js?v=20261203pwa146'; document.body.appendChild(v2); };
+      s.src = 'app.js?v=20261203pwa147';
+      s.onload = function () { var m = document.createElement('script'); m.src = 'core-modules.js?v=20261203pwa147'; document.body.appendChild(m); var scene = document.createElement('script'); scene.src = 'office-3d.js?v=20261203pwa147'; document.body.appendChild(scene); var v2 = document.createElement('script'); v2.src = 'workspace-v2.js?v=20261203pwa147'; document.body.appendChild(v2); };
       document.body.appendChild(s);
       var auditor = document.createElement('script');
-      auditor.src = 'security-auditor.js?v=20261203pwa146';
+      auditor.src = 'security-auditor.js?v=20261203pwa147';
       document.body.appendChild(auditor);
     }).catch(function (error) {
       console.error('MDM1 Office could not start:', error);

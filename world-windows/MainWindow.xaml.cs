@@ -60,7 +60,9 @@ public partial class MainWindow : Window
                     e.Uri.StartsWith("data:", StringComparison.OrdinalIgnoreCase) ||
                     e.Uri.StartsWith("file:", StringComparison.OrdinalIgnoreCase) ||
                     e.Uri.StartsWith("vbscript:", StringComparison.OrdinalIgnoreCase) ||
-                    e.Uri.StartsWith("ms-", StringComparison.OrdinalIgnoreCase))
+                    e.Uri.StartsWith("ms-", StringComparison.OrdinalIgnoreCase) ||
+                    /* block untrusted subframe cleartext http; only trusted https subframes */
+                    e.Uri.StartsWith("http:", StringComparison.OrdinalIgnoreCase))
                 {
                     e.Cancel = true;
                 }

@@ -8,24 +8,25 @@ const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'X-DNS-Prefetch-Control': 'off',
   'X-Frame-Options': 'SAMEORIGIN',
-  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Referrer-Policy': 'no-referrer',
   'Permissions-Policy': 'camera=(self), microphone=(self), geolocation=(self), payment=(), usb=()',
   'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
-  // Deliberately broad enough for the current static site and its HTTPS AI/media providers.
-  // Tighten script/connect/frame sources after a CSP report-only observation period.
+  /* Strict static-site CSP: no unsafe-eval, no wss, no https: scheme wildcard.
+     connect-src is restricted to same-origin plus the known public backends;
+     self-hosters adding other providers must widen connect-src deliberately. */
   'Content-Security-Policy': [
-    "default-src 'self' https:",
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https:",
-    "style-src 'self' 'unsafe-inline' https:",
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline'",
+    "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
-    "font-src 'self' data: https:",
+    "font-src 'self' data:",
     "media-src 'self' data: blob: https:",
-    "connect-src 'self' https: wss:",
-    "frame-src 'self' https:",
+    "connect-src 'self' https://fksjltytevcmpjxzamhp.supabase.co https://opencode.ai https://api.groq.com https://openrouter.ai https://esm.run https://huggingface.co https://*.hf.co",
+    "frame-src 'self'",
     "worker-src 'self' blob:",
     "object-src 'none'",
     "base-uri 'self'",
-    "form-action 'self' https:"
+    "form-action 'self'"
   ].join('; ')
 };
 

@@ -61,3 +61,15 @@ node --test tests/decision-policy.test.js tests/conversation-intelligence.test.j
 - الأدوات الجديدة مصنّفة في `TOOL_CAPABILITY` (ملف `standalone-core.part.js`) كقراءة/مسودات فقط؛ الإرسال والنشر والكتابة تبقى محجوبة أو بموافقتك. لا أسرار في الملف: التوكنات في الخزنة أو أسرار Edge Functions.
 - لتفعيل موصل فعلياً يلزم كود في `office-relay` وشاشة ربط؛ لم يُنفَّذ بعد.
 
+
+
+## Security & privacy hardening
+
+- **No eval.** standalone.js no longer uses (0,eval); it loads ordered same-origin classic scripts (PARTS), with a pre-generated standalone-bundle.js cached offline. CSP removes unsafe-eval + wasm-unsafe-eval. (Optional in-browser WebLLM uses WASM and is disabled under strict CSP; it is off by default and never sends data anywhere except user-chosen model hosts.)
+- **CSP.** /office/ + portal.html: default-src self, no wss, no https: wildcard, restricted connect-src, frame-src none, object-src none, base-uri self, form-action self, no-referrer, no unsafe-eval. edge/security-headers-worker.js mirrors + Referrer-Policy no-referrer. NOTE: unsafe-inline remains for scripts/styles pending a Trusted-Types pass; user-configured extra provider/sync hosts require widening connect-src.
+- **Safe DOM.** Unified esc, escAttr, jsAttr, safeUrl, sanitizeHtml in office-sanitize.js; prefer textContent/createElement; reduce innerHTML; no javascript:/data: URLs; no raw secret fields.
+- **localMemory is OPT-IN** (localMemory, default false): no model inclusion + no sync inclusion by default. Local memories live in browser IndexedDB only.
+- **keys_put/keys_get** account key backup is OPTIONAL + disabled by default (keysSyncEnabled). Vault key is non-extractable (PBKDF2 -> AES-GCM, extractable=false, non-extractable CryptoKey in IndexedDB); no passphrase/raw key stored. requireUnlock supported (timed in-memory unlock; nothing persisted). No raw secret fields in reports.
+- **CRM is local-first.** Customers are saved locally first; remote portal_create is optional best-effort; no mandatory Google.
+- **Storage.** IndexedDB (schema versioning + migration), navigator.storage.estimate, quota-error handling, backups. localStorage for small settings + clear caps. Real UTF-8 BOM CSV export (downloadCsv/toCsv, RFC4180 + formula-injection guard). @media print. memoryRestore saves immediately.
+- **Cross-links.** Secure same-origin /office/ <-> /world/ links (target=_blank rel=noopener noreferrer), isolated; world noindex.

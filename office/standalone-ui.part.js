@@ -57,10 +57,12 @@
   /* A stored timestamp is editable from DevTools, so it is not a lock.
      The unlocked state lives only in this page's memory and is cleared on
      reload. Every /api/* call is gated on it (see standalone-api.part.js). */
-  var unlockedInMemory = false;
+  /* Practical requireUnlock: a timed in-memory unlock (never persisted), with
+     automatic re-lock. Only effective when CFG.requireUnlock is true. */
+  var unlockedUntil = 0;
   function isUnlocked() {
     if (!CFG.requireUnlock) return true;
-    return unlockedInMemory;
+    return Date.now() < unlockedUntil;
   }
   var unlockWaiters = [];
   function waitUnlock() {
@@ -68,10 +70,12 @@
     return new Promise(function (resolve) { unlockWaiters.push(resolve); });
   }
   function unlockFor(hours) {
-    unlockedInMemory = true;
+    var h = Math.max(0, Number(hours) || 0);
+    unlockedUntil = Date.now() + (h > 0 ? h * 3600000 : 3600000);
     var waiters = unlockWaiters.splice(0);
     waiters.forEach(function (resolve) { resolve(); });
   }
+  function lockNow() { unlockedUntil = 0; }
 
   /* A verified Google session IS the unlock. The lock itself lives only in this
      page's memory (a full-page redirect to Google resets it), so after coming
@@ -1330,6 +1334,10 @@
     restoreSnapshot: restoreSnapshot,
     downloadSnapshot: downloadSnapshot,
     importSnapshot: importSnapshot,
+    /* Real UTF-8 BOM CSV export + storage quota estimate. */
+    downloadCsv: downloadCsv,
+    toCsv: toCsv,
+    storageEstimate: storageEstimate,
     healthCheck: healthCheck,
     cloudMonitor: cloudMonitor,
     queueAiAdd: queueAiAdd,
@@ -1337,12 +1345,16 @@
     runSelfTests: runSelfTests,
     /* Local Arabic memory — stored in this browser only, with explicit forget. */
     localMemory: {
+      /* Opt-in: no model/sync inclusion unless enabled. */
+      enabled: function () { return Boolean(state.localMemory); },
+      setEnabled: function (on) { state.localMemory = Boolean(on); saveState(); return state.localMemory; },
       list: function () { return activeLocalMemories().map(function (m) { return clone(m); }); },
       add: addLocalMemory,
       forget: forgetLocalMemory,
       clear: clearLocalMemories,
       restore: memoryRestore,
-      mirror: memoryMirror
+      mirror: memoryMirror,
+      storageEstimate: storageEstimate
     },
     sanitizeContext: sanitizeContextText,
     redactSecrets: redactSecrets,

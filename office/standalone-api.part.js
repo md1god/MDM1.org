@@ -1470,18 +1470,24 @@
         name: String(b.name).trim().slice(0, 80), projectTitle: String(b.projectTitle || 'مشروع جديد').trim().slice(0, 120),
         stage: b.stage || 'عميل محتمل', totalValueUsd: num(b.totalValueUsd, 0), paidUsd: 0, tasks: []
       };
-      return secureRelay('portal_create', { token: portalToken, summary: summary, ttlHours: 72 }).then(function () {
-        var cust = {
-          id: 'cust-' + uuid().slice(0, 8), portalToken: portalToken, name: String(b.name).trim(), contactName: String(b.contactName || '').trim(),
-          email: String(b.email || '').trim(), phone: String(b.phone || '').trim(), stage: b.stage || 'عميل محتمل', projectTitle: String(b.projectTitle || 'مشروع جديد').trim(),
-          totalValueUsd: num(b.totalValueUsd, 0), paidUsd: 0, assignedTo: b.assignedTo || 'marketing-lead', notes: String(b.notes || '').trim(), createdAt: nowIso().slice(0, 10)
-        };
-        state.customers.unshift(cust);
-        logAudit('crm_customer_added', 'ceo', 'Added customer ' + cust.name, { portalCreated: true });
+      /* CRM is LOCAL-FIRST: create the customer locally immediately. The remote
+         portal link (portal_create) is OPTIONAL best-effort and never required;
+         no Google/relay is mandatory. */
+      var cust = {
+        id: 'cust-' + uuid().slice(0, 8), portalToken: portalToken, name: String(b.name).trim(), contactName: String(b.contactName || '').trim(),
+        email: String(b.email || '').trim(), phone: String(b.phone || '').trim(), stage: b.stage || 'عميل محتمل', projectTitle: String(b.projectTitle || 'مشروع جديد').trim(),
+        totalValueUsd: num(b.totalValueUsd, 0), paidUsd: 0, assignedTo: b.assignedTo || 'marketing-lead', notes: String(b.notes || '').trim(), createdAt: nowIso().slice(0, 10)
+      };
+      state.customers.unshift(cust);
+      logAudit('crm_customer_added', 'ceo', 'Added customer ' + cust.name, { portalCreated: false });
+      saveState();
+      return Promise.resolve().then(function () { return secureRelay('portal_create', { token: portalToken, summary: summary, ttlHours: 72 }); }).then(function () {
+        logAudit('crm_portal_created', 'ceo', 'Optional portal link created for ' + cust.name, { id: cust.id });
         saveState();
-        return jsonResponse({ customer: cust }, 201);
-      }).catch(function (e) {
-        return jsonResponse({ error: 'تعذّر إنشاء رابط البوابة في Supabase: ' + e.message }, 502);
+        return jsonResponse({ customer: cust, portalCreated: true }, 201);
+      }).catch(function () {
+        /* optional; local CRM already saved */
+        return jsonResponse({ customer: cust, portalCreated: false }, 201);
       });
     }
 

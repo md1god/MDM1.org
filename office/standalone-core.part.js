@@ -42,9 +42,21 @@
   function readLS(key, fallback) {
     try { var v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch (e) { return fallback; }
   }
+  /* localStorage is for small settings only; hard cap + quota handling. */
+  var LS_MAX_BYTES = 262144; /* 256 KiB per key */
   function writeLS(key, value) {
-    try { localStorage.setItem(key, JSON.stringify(value)); return true; }
-    catch (e) { console.warn('localStorage full or blocked', e); return false; }
+    try {
+      var raw = JSON.stringify(value);
+      if (raw.length > LS_MAX_BYTES) { console.warn('localStorage value too large for ' + key + ' (' + raw.length + ' bytes); refused'); return false; }
+      localStorage.setItem(key, raw); return true;
+    }
+    catch (e) {
+      var quota = e && (e.name === 'QuotaExceededError' || e.code === 22 || /quota/i.test(String(e.message || e)));
+      console.warn('localStorage ' + (quota ? 'quota exceeded' : 'blocked') + ' for ' + key, e);
+      /* On quota, drop this key rather than corrupt others; caller can persist to IndexedDB. */
+      try { if (quota) localStorage.removeItem(key); } catch (e2) {}
+      return false;
+    }
   }
 
   /* ── settings (connection, models, telegram) ──────────────────────────── */
@@ -269,6 +281,11 @@
       /* Local Arabic memory: source + expiry + explicit "forget this" control.
          Mirrored to IndexedDB so it survives reloads without any server/key. */
       localMemories: [],
+      /* Local Arabic memory is OPT-IN: nothing is sent to a model provider or
+         sync target unless localMemory is explicitly enabled. */
+      localMemory: false,
+      /* Optional key backup (keys_put/keys_get). Disabled by default. */
+      keysSyncEnabled: false,
       auditLog: [],
       auditChainHead: '0',
       exports: [],
@@ -633,6 +650,8 @@
   function syncableState() {
     var copy = clone(state);
     delete copy.secretVault;
+    /* Local memory is OPT-IN for sync too: never push memories unless enabled. */
+    if (!copy.localMemory) delete copy.localMemories;
     Object.keys(copy).forEach(function (k) {
       if (/key|secret|password|token/i.test(k) && k !== 'telegramOutbox') delete copy[k];
     });
@@ -741,6 +760,8 @@
     return Boolean(A && typeof A.status === 'function' && A.status().googleReady);
   }
   function accountKeysPush() {
+    /* keys_put/keys_get account key backup is OPTIONAL and disabled by default. */
+    if (!state.keysSyncEnabled) return Promise.resolve(false);
     if (!googleReadyNow()) return Promise.resolve(false);
     var keys = {};
     ACCOUNT_KEY_FIELDS.forEach(function (f) { if (secret(f)) keys[f] = secret(f); });
@@ -754,6 +775,8 @@
     accountKeysPushTimer = setTimeout(accountKeysPush, 1500);
   }
   function accountKeysPull() {
+    /* keys_put/keys_get account key backup is OPTIONAL and disabled by default. */
+    if (!state.keysSyncEnabled) return Promise.resolve(false);
     if (!googleReadyNow()) return Promise.resolve(false);
     return secureRelay('keys_get', {}).then(function (j) {
       var added = [];
@@ -1472,17 +1495,51 @@
   /* ── local Arabic memory: IndexedDB mirror + source + "forget this" ──── */
   var MEMORY_DB = 'mdm1-office-memory';
   var MEMORY_STORE = 'memories';
+  /* IndexedDB schema versioning + migration. Bump when the shape changes. */
+  var MEMORY_DB_VERSION = 2;
+  var MEMORY_SCHEMA_VERSION = 2;
   function memoryDb() {
     return new Promise(function (resolve, reject) {
       if (!window.indexedDB) { reject(new Error('IndexedDB unavailable')); return; }
-      var req = indexedDB.open(MEMORY_DB, 1);
-      req.onupgradeneeded = function () {
+      var req = indexedDB.open(MEMORY_DB, MEMORY_DB_VERSION);
+      req.onupgradeneeded = function (ev) {
         var db = req.result;
-        if (!db.objectStoreNames.contains(MEMORY_STORE)) db.createObjectStore(MEMORY_STORE, { keyPath: 'id' });
+        var oldVersion = (ev && ev.oldVersion) || 0;
+        /* v1 -> v2 migration: keep existing rows, ensure store + index, tag schema. */
+        if (!db.objectStoreNames.contains(MEMORY_STORE)) {
+          db.createObjectStore(MEMORY_STORE, { keyPath: 'id' });
+        } else {
+          try {
+            var tx = req.transaction;
+            var store = tx.objectStore(MEMORY_STORE);
+            if (!store.indexNames.contains('createdAt')) store.createIndex('createdAt', 'createdAt', { unique: false });
+            if (oldVersion < 2) {
+              var cur = store.openCursor();
+              cur.onsuccess = function () {
+                var c = cur.result;
+                if (!c) return;
+                var row = c.value || {};
+                if (row.schemaVersion !== MEMORY_SCHEMA_VERSION) { row.schemaVersion = MEMORY_SCHEMA_VERSION; c.update(row); }
+                c.continue();
+              };
+            }
+          } catch (e) { /* migration best-effort */ }
+        }
       };
       req.onsuccess = function () { resolve(req.result); };
       req.onerror = function () { reject(req.error || new Error('IndexedDB open failed')); };
     });
+  }
+  /* Real storage quota estimate where supported; never throws. */
+  function storageEstimate() {
+    try {
+      if (navigator.storage && navigator.storage.estimate) {
+        return navigator.storage.estimate().then(function (e) {
+          return { usage: e.usage || 0, quota: e.quota || 0, available: Math.max(0, (e.quota || 0) - (e.usage || 0)) };
+        }).catch(function () { return null; });
+      }
+    } catch (e) {}
+    return Promise.resolve(null);
   }
   function memoryMirror() {
     if (!window.indexedDB) return Promise.resolve(false);
@@ -1510,6 +1567,8 @@
           (state.localMemories || []).forEach(function (m) { have[m.id] = 1; });
           var added = 0;
           rows.forEach(function (m) { if (m && m.id && !have[m.id]) { state.localMemories.push(m); added++; } });
+          /* Fix: persist restored memories immediately. */
+          if (added) { try { saveState(); } catch (e) {} }
           resolve(added);
         };
         tx.onerror = function () { resolve(0); };
@@ -1564,9 +1623,10 @@
       var content = state.knowledgeOverrides[k.filename] != null ? state.knowledgeOverrides[k.filename] : k.content;
       return { filename: k.filename, content: String(content || '') };
     });
-    /* Local memories participate in the same Arabic token ranking. Expired
-       ones are excluded here and can be removed with "forget this". */
-    activeLocalMemories().forEach(function (m) {
+    /* Local memories participate in the same Arabic token ranking ONLY when
+       localMemory is opted in. Expired ones are excluded and can be removed
+       with "forget this". No memory is sent to a provider unless opted in. */
+    if (!state.localMemory) { /* opt-in required */ } else activeLocalMemories().forEach(function (m) {
       files.push({ filename: '🧠 ذاكرة محلية — ' + (m.source || 'مصدر غير محدد'), content: m.text });
     });
     if (!files.length) return '';
@@ -2188,3 +2248,8 @@
   }
 
   /* ── provider layer ───────────────────────────────────────────────────── */
+
+/* Real CSV export: UTF-8 BOM + RFC4180 quoting + formula-injection guard. */
+function csvCell(v){var s=(v==null?"":String(v));if(/^[=+\-@\t\r]/.test(s))s="'"+s;if(/[",\r\n]/.test(s))s="\""+s.replace(/"/g,"\"\"")+"\"";return s;}
+function toCsv(rows){rows=rows||[];return rows.map(function(r){return (r||[]).map(csvCell).join(",");}).join("\r\n");}
+function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+toCsv(rows)],{type:"text/csv;charset=utf-8"});var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=String(filename||"export.csv");document.body.appendChild(a);a.click();a.remove();setTimeout(function(){try{URL.revokeObjectURL(a.href);}catch(e){}},5000);return true;}catch(e){console.warn("CSV export failed",e);return false;}}

@@ -108,3 +108,8 @@ adb shell dpm set-device-owner org.mdm1.world/.WorldDeviceAdminReceiver
 10. **No `world/` changes.** Nothing to check in `/world`.
 
 No API keys, tokens, passwords, Device Owner keys, or Orbot secrets are written. `adb shell dpm set-device-owner ...` and Kiosk provisioning are manual OS steps, not in the build script.
+
+
+## Native WebView hardening
+
+safeNativeUrl allows only https + .onion over Orbot; rejects http, javascript, data, file, content, intent, ms-*, userinfo, private/loopback hosts, control chars; no startActivity, no ACTION_VIEW, no external browser, no handler.proceed. allowContentAccess=false, allowFileAccess=false, allowFileAccessFromFileURLs=false, allowUniversalAccessFromFileURLs=false, mixedContentMode=MIXED_CONTENT_NEVER_ALLOW, safeBrowsingEnabled, setSupportMultipleWindows=false. network-security-config base cleartext false; only .onion cleartext inside Tor; official .onion preserved. No pm clear, no adb root, no uninstall, no remount, no Device Owner by default; optional test-device Device Owner removed via dpm clear-device-owner-app / remove-active-admin / -RemoveDeviceOwner / --remove-device-owner. worldapps4 unchanged.

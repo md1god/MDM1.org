@@ -79,7 +79,7 @@ class WorldActivity : ComponentActivity() {
             allowFileAccess = false
             allowFileAccessFromFileURLs = false
             allowUniversalAccessFromFileURLs = false
-            allowContentAccess = true
+            allowContentAccess = false
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             safeBrowsingEnabled = true
             cacheMode = WebSettings.LOAD_DEFAULT

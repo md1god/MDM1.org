@@ -10,7 +10,7 @@ test('security worker sets baseline transport and content headers', () => {
   assert.match(worker, /'Strict-Transport-Security': 'max-age=31536000; includeSubDomains; preload'/);
   assert.match(worker, /'X-Content-Type-Options': 'nosniff'/);
   assert.match(worker, /'X-DNS-Prefetch-Control': 'off'/);
-  assert.match(worker, /'Referrer-Policy': 'strict-origin-when-cross-origin'/);
+  assert.match(worker, /'Referrer-Policy': 'no-referrer'/);
   assert.match(worker, /'Cross-Origin-Opener-Policy': 'same-origin-allow-popups'/);
 });
 
