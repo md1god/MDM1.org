@@ -127,8 +127,7 @@ function mockedIndex(html, data, autofillValue) {
   if (!/frame-src 'none';/.test(officeCsp) || !/frame-src 'none';/.test(portalCsp)) fail('private Office pages must block third-party frames');
   if (!/connect-src 'self' https:\/\/fksjltytevcmpjxzamhp\.supabase\.co;/.test(portalCsp)) fail('office/portal.html: connect-src must be limited to the required Supabase relay');
   const langSource = fs.readFileSync(path.join(ROOT, 'js', 'lang.js'), 'utf8');
-  if (!langSource.includes('if (OFFICE)')) fail('js/lang.js: private Office translation guard is missing');
-  if (!langSource.includes('if (!consented()) { clearCookie(); return; }')) fail('js/lang.js: public translation must require explicit consent');
+  if (/translate_a|translate\.google/.test(langSource)) fail('js/lang.js: machine translation was removed and must not return');
   if (!/<title>Core CEO/.test(html)) fail('office/index.html: <title> must start with "Core CEO"');
   if (!/Core CEO/.test(fs.readFileSync(path.join(ROOT, 'office', 'manifest.webmanifest'), 'utf8'))) fail('office/manifest.webmanifest: name must be Core CEO');
 
@@ -452,8 +451,6 @@ function mockedIndex(html, data, autofillValue) {
     const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
     if (!/core-nav\.js/.test(read('office/index.html')) || !/core-nav\.js/.test(read('office/sw.js'))) fail('core-nav.js (back button / close) is not loaded and cached');
     else ok('back-button/close layer is loaded and cached');
-    if (!/goog-tooltip/.test(read('office/core-extras.css')) || !/goog-tooltip/.test(read('js/lang.js'))) fail('Google Translate balloon is not hidden');
-    else ok('Google Translate balloon is hidden');
     if (!/providerConfigured\(order\[i\]\)\) return order\[i\]/.test(read('office/standalone-model.part.js'))) fail('currentMode lost the configured-key fallback');
     else ok('a configured key never falls back to the add-API state');
     if (/آخر 24 ساعة/.test(read('office/app.js').split('function renderTodayHome')[1].split('window.addEventListener')[0])) fail('Home still shows a 24-hour window');
