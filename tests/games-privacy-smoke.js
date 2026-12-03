@@ -57,7 +57,7 @@ function startServer() {
     await page.waitForFunction(() => {
       try { return new URL(document.getElementById('gameFrame').src).hostname === 'html5.gamemonetize.co'; }
       catch { return false; }
-    }, {timeout:10000});
+    }, undefined, {timeout:10000});
     assert.ok(external.some(url => url.hostname === 'html5.gamemonetize.co'), 'game iframe must use the allowlisted provider host');
 
     await page.locator('#btnClose').click();
