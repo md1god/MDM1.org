@@ -541,14 +541,23 @@
     var m = currentMode();
     if (m === 'demo') return false;
     if (m === 'local') { var l = providerCache.local; return Boolean(l && l.connected && !l.quick); }
-    return providerConfigured(m);
+    /* A key and a model catalogue are not proof that chat generation works.
+       Once a provider has failed a real chat probe, pause duties instead of
+       repeatedly pretending that the employee can work. Auto mode can still
+       choose another configured provider whose chat health is usable. */
+    return providerConfigured(m) && (typeof chatUsable !== 'function' || chatUsable(m));
   }
   function apCycle() {
     var a = apState();
     if (apBusy) return Promise.resolve();
     if (!apModelReady()) {
-      if (a.needs !== 'key') apLog('أحتاج مفتاح نموذج ذكاء اصطناعي من حسابك لأكمل. أضفه من «إضافة API» وسأكمل تلقائياً.', 'warn');
-      a.needs = 'key'; a.nextAt = Date.now() + 30000; saveState(); apRender();
+      var selected = currentMode();
+      var hasKey = selected !== 'demo' && selected !== 'local' && providerConfigured(selected);
+      var need = hasKey ? 'provider' : 'key';
+      if (a.needs !== need) apLog(hasKey
+        ? 'المفتاح موجود، لكن اختبار المحادثة الفعلي للمزود فشل. عرض النماذج وحده لا يكفي؛ اختر مزوداً ينجح في «فحص الاتصال» أو أعد المحاولة لاحقاً.'
+        : 'أحتاج مفتاح نموذج ذكاء اصطناعي صالحاً من حسابك لأكمل. أضفه من «إضافة API».', 'warn');
+      a.needs = need; a.nextAt = Date.now() + 30000; saveState(); apRender();
       return Promise.resolve();
     }
     a.needs = '';
