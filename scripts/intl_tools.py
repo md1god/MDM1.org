@@ -229,8 +229,6 @@ def render(kind, slug, lang, page, tr, avail, date):
 <link rel="stylesheet" href="/css/global.css">
 <link rel="stylesheet" href="/css/pages.css">
 <style>{style}</style>
-<meta name="google-adsense-account" content="ca-pub-8270783733461099">
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8270783733461099" crossorigin="anonymous"></script>
 </head>
 <body>
 {SKIP_MARK}

@@ -126,8 +126,8 @@ jobs:
             rm -rf _site/languages
           fi
           
-      - name: 🛡️ AdSense readiness guard (deployed copy only)
-        run: python3 scripts/adsense_guard.py --root _site --write
+      - name: 🧹 Remove advertising code from every published HTML page
+        run: python3 scripts/privacy_build_scrub.py --root _site
 
       - name: 🧹 Remove currency references from published copy
         run: python3 scripts/strip_currency_terms.py --root _site --write

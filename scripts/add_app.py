@@ -17,8 +17,7 @@ import app_meta as M      # importance order + Pro badge
 SITE = T.SITE
 E = T.E
 D = T.D
-ADS = ('<meta name="google-adsense-account" content="ca-pub-8270783733461099">\n'
-       '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8270783733461099" crossorigin="anonymous"></script>\n')
+ADS = ''  # MDM1 does not publish third-party advertising.
 BACK = (f"{SITE}/apps/", "كل التطبيقات")
 
 
