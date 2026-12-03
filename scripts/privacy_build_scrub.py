@@ -82,7 +82,7 @@ def main() -> int:
             path.write_text(cleaned, encoding='utf-8')
             changed += 1
     residuals = []
-    for suffix in ('.js', '.css'):
+    for suffix in ('.js', '.mjs', '.cjs', '.css'):
         for path in root.rglob('*' + suffix):
             source = path.read_text(encoding='utf-8', errors='replace')
             if find_tracker_urls(source):
