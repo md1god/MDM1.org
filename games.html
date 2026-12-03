@@ -928,6 +928,7 @@ body.game-open {
   keepGamesPrivateBtn.addEventListener("click", () => {
     thirdPartyGamesAllowed = false;
     try { localStorage.removeItem(THIRD_PARTY_CONSENT_KEY); } catch (e) {}
+    if (currentGame) closeGame();
     updateThirdPartyConsentCopy();
     applyFilters();
     renderTicker();
@@ -1146,7 +1147,7 @@ body.game-open {
     if (!value) return null;
     try {
       const host = new URL(value).hostname.toLowerCase();
-      return host === "html5.gamemonetize.co" || host === "gamemonetize.com" ? value : null;
+      return host === "html5.gamemonetize.co" ? value : null;
     } catch (e) { return null; }
   };
   const safeGameThumb = u => {
