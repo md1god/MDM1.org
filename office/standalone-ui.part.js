@@ -287,12 +287,15 @@
       '<div><label>تذكّر الخزنة على هذا الجهاز</label><select id="ocVaultRemember"><option value="true">نعم — بلا كلمة سر بعد التحديث</option><option value="false">لا — اطلب كلمة المرور كل جلسة</option></select></div></div>' +
       '<div class="office-actions"><button class="office-btn" id="ocQuickTotpVerify" type="button">✅ تأكيد الرمز وتفعيل المصادقة</button></div>' +
       '<div class="office-grid2">' +
-      '<div><label>المزود</label><select id="ocMode"><option value="auto">تلقائي (مفاتيحك أنت فقط)</option><option value="local">محلي — WebGPU داخل المتصفح</option><option value="zen">OpenCode Zen (مفتاحك أنت)</option><option value="groq">Groq (مفتاحك أنت)</option><option value="openrouter">OpenRouter (مفتاحك أنت)</option><option value="demo">بدون نموذج حي</option></select></div>' +
+      '<div><label>المزود</label><select id="ocMode"><option value="auto">تلقائي (مفاتيحك أنت فقط)</option><option value="local">محلي — داخل المتصفح (WebGPU أو CPU)</option><option value="zen">OpenCode Zen (مفتاحك أنت)</option><option value="groq">Groq (مفتاحك أنت)</option><option value="openrouter">OpenRouter (مفتاحك أنت)</option><option value="demo">بدون نموذج حي</option></select></div>' +
       '<div><label>تفضيل النماذج المجانية</label><select id="ocFree"><option value="true">نعم — مجاني حيث عُرف</option><option value="false">اعرض كل النماذج المتاحة</option></select></div>' +
       '</div>' +
       '<div id="ocBrowserBox" class="office-browser-box">' +
       '<div class="office-grid2"><div><label>ملف النموذج المحلي</label><select id="ocBrowserProfile"><option value="auto">تلقائي حسب الجهاز واللغة</option><option value="quick">الوضع السريع الآمن</option><option value="multilingual">Qwen متعدد اللغات · خفيف</option><option value="balanced">Qwen3 · متوازن</option><option value="coding">Qwen Coder · برمجة</option></select></div>' +
       '<div><label class="office-check"><input id="ocBrowserAutoLoad" type="checkbox" checked /> حمّل النموذج المحلي عند الحاجة</label></div></div>' +
+      '<div id="ocEngineName" class="office-status">جارٍ تحديد المحرك…</div>' +
+      '<div id="ocCpuBox" style="display:none"><label>نموذج المعالج (CPU)</label><select id="ocCpuModel"><option value="">تلقائي حسب ذاكرة الجهاز</option><option value="qwen">Qwen2.5 0.5B · عربي (~520MB)</option><option value="smol">SmolLM2 135M · إنجليزي فقط (~140MB)</option></select>' +
+      '<div class="office-actions"><button class="office-btn" id="ocCpuUnload" type="button">⏏️ تفريغ من الذاكرة</button> <button class="office-btn" id="ocCpuDelete" type="button">🗑️ حذف النموذج المنزّل</button></div></div>' +
       '<div class="office-actions"><button class="office-btn" id="ocBrowserLoad" type="button">🧠 تحميل النموذج المحلي</button> <button class="office-btn" id="ocBrowserForce" type="button" title="يتجاوز تحذير الجهاز الضعيف فقط؛ لا يتجاوز منع غياب WebGPU">⚠️ جرّب على أي حال (جهاز ضعيف)</button></div>' +
       '<div id="ocBrowserStatus" class="office-status">لم يُحمّل النموذج المحلي بعد.</div>' +
       '<progress id="ocBrowserProgress" max="100" value="0" class="office-progress"></progress>' +
@@ -820,6 +823,27 @@
         disconnectProvider(p).then(function () { secOut(vaultSecLine()); maskKey(p === 'zen' ? 'ocZenKey' : p === 'groq' ? 'ocGroqKey' : 'ocOrKey', p + 'Key'); });
       };
     });
+    function showEngine() {
+      useCpuEngine().then(function (cpu) {
+        if (!q('ocEngineName')) return;
+        q('ocCpuBox').style.display = cpu ? '' : 'none';
+        if (!cpu) {
+          q('ocEngineName').textContent = settings.browserProfile === 'quick' ? 'المحرك: الوضع السريع (بدون نموذج)' : 'المحرك: WebLLM على WebGPU';
+          return;
+        }
+        var picked = cpuPickModel(), s = window.MDM1CpuEngine.state();
+        q('ocEngineName').textContent = 'المحرك: CPU — ONNX Runtime Web (WASM) · ' + CPU_MODELS[picked.key].name +
+          (picked.error ? ' · ' + picked.error : s.model ? ' · محمّل في الذاكرة' : settings.cpuReadyModel === picked.key ? ' · منزّل' : ' · غير منزّل بعد');
+      });
+    }
+    q('ocCpuModel').value = settings.cpuModel || '';
+    q('ocCpuModel').onchange = function () { settings.cpuModel = q('ocCpuModel').value; saveSettings(); cpuUnload(); showEngine(); };
+    q('ocCpuUnload').onclick = function () { cpuUnload(); q('ocBrowserStatus').textContent = 'تم تفريغ النموذج من الذاكرة.'; q('ocBrowserProgress').value = 0; showEngine(); };
+    q('ocCpuDelete').onclick = function () {
+      cpuDeleteCache().then(function (n) { q('ocBrowserStatus').textContent = 'حُذف ' + n + ' ملف من ذاكرة المتصفح.'; showEngine(); })
+        .catch(function (e) { q('ocBrowserStatus').textContent = 'تعذر الحذف: ' + e.message; });
+    };
+    showEngine();
     q('ocBrowserForce').onclick = function () {
       settings.browserForceLocal = !settings.browserForceLocal;
       saveSettings();
@@ -827,6 +851,7 @@
       q('ocBrowserStatus').textContent = settings.browserForceLocal
         ? 'تم تجاوز تحذير الجهاز الضعيف. إن لم يكن WebGPU متاحاً فسيبقى الوضع السريع هو المخرج الوحيد.'
         : 'تم إلغاء تجاوز الجهاز الضعيف.';
+      showEngine();
     };
     q('ocBrowserLoad').onclick = function () {
       var btn = q('ocBrowserLoad'), bar = q('ocBrowserProgress'), st = q('ocBrowserStatus');
@@ -837,6 +862,8 @@
       }, detectLanguage(q('ocMsgText') ? q('ocMsgText').value : 'مرحباً')).then(function (r) {
         btn.disabled = false;
         st.textContent = r.ok ? '✅ النموذج المحلي جاهز: ' + r.modelId : '⚠️ ' + (r.error || 'الوضع السريع الآمن');
+        showEngine();
+        if (r.ok) bootstrap();
       });
     };
 
