@@ -17,8 +17,7 @@ import app_meta as M      # importance order + Pro badge
 SITE = T.SITE
 E = T.E
 D = T.D
-# No advertising or tracking scripts are injected into generated pages.
-ADS = ''
+ADS = ''  # MDM1 does not publish third-party advertising.
 BACK = (f"{SITE}/apps/", "كل التطبيقات")
 
 
