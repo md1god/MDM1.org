@@ -38,7 +38,7 @@
 
 ## نتائج الاختبارات الآلية على PR #352
 
-<badge>نجاح</badge>
+**نجاح**
 
 - `node scripts/office-version.js check` — نجاح.
 - `python3 -m unittest discover -s tests -p 'test_adsense_build_scrub.py' -v` — نجاح.
