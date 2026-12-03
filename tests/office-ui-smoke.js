@@ -455,6 +455,13 @@ function mockedIndex(html, data, autofillValue) {
     else ok('a configured key never falls back to the add-API state');
     if (/آخر 24 ساعة/.test(read('office/app.js').split('function renderTodayHome')[1].split('window.addEventListener')[0])) fail('Home still shows a 24-hour window');
     else ok('Home shows no day window');
+    const connectionUi = read('office/standalone-ui.part.js');
+    const quickStore = connectionUi.split('function store(field, label, value)')[1]?.split("q('ccGoogleBtn').onclick")[0] || '';
+    if (!/return write\.then\(function \(\) \{ return persistSecrets\(\); \}\)/.test(quickStore) ||
+        !/result\.ok !== true/.test(quickStore) ||
+        /if \(runtimeVault\.key\)\s*\{\s*persistSecrets\(\);\s*say\('✅ تم حفظ مفتاح/.test(quickStore)) {
+      fail('Quick connection center must await encrypted vault commit before showing API-key success');
+    } else ok('API-key save success is shown only after encrypted vault commit');
   }
   await browser.close();
   srv.close();
