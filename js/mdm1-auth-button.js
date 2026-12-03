@@ -1,6 +1,6 @@
-/* MDM1 - site-wide sign-in button.
-   Injected into every page at deploy time by scripts/inject_menu_and_card.py, so old pages and any page generated in
-   the future get it automatically.
+/* MDM1 - optional legacy sign-in widget.
+   This file is retained for compatibility but is no longer injected into every page.
+   Dedicated account/community pages own their sign-in UI; do not load this globally.
 
    - A round floating button like the site's other floating buttons: drag it anywhere, the spot is remembered.
    - A standard sign-in dialog: Continue with Google / Microsoft / email (link + 6-digit code).
