@@ -1,4 +1,6 @@
 import unittest
+import tempfile
+from pathlib import Path
 from scripts.privacy_build_scrub import scrub_html
 
 class PrivacyBuildScrubTests(unittest.TestCase):
@@ -33,6 +35,16 @@ class PrivacyBuildScrubTests(unittest.TestCase):
         from scripts.privacy_build_scrub import find_tracker_urls
         self.assertTrue(find_tracker_urls("const endpoint = 'https://www.googletagmanager.com/gtag/js';"))
         self.assertEqual(find_tracker_urls("const translation = 'https://translate.google.com/translate_a/element.js';"), [])
+
+    def test_html_discovery_is_case_insensitive_and_includes_htm(self):
+        from scripts.privacy_build_scrub import iter_html_files
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'lower.html').write_text('<html></html>', encoding='utf-8')
+            (root / 'upper.HTML').write_text('<html></html>', encoding='utf-8')
+            (root / 'legacy.htm').write_text('<html></html>', encoding='utf-8')
+            (root / 'ignore.txt').write_text('no', encoding='utf-8')
+            self.assertEqual({p.name for p in iter_html_files(root)}, {'lower.html', 'upper.HTML', 'legacy.htm'})
 
     def test_does_not_duplicate_referrer_policy(self):
         source = '<html><head><meta name="referrer" content="no-referrer"></head></html>'
