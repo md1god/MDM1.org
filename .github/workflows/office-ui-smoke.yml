@@ -37,3 +37,5 @@ jobs:
           npx playwright install --with-deps chromium
       - name: UI smoke test
         run: node tests/office-ui-smoke.js
+      - name: Games privacy consent smoke test
+        run: node tests/games-privacy-smoke.js
