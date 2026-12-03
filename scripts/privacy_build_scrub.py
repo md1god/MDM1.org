@@ -49,6 +49,10 @@ ADS_SLOT = re.compile(r'<ins\b[^>]*class=["\'][^"\']*adsbygoogle[^"\']*["\'][^>]
 ADS_PUSH = re.compile(r'<script\b[^>]*>\s*\(adsbygoogle\s*=.*?</script\s*>', re.I | re.S)
 REFERRER_META = re.compile(r'<meta\s+name=["\']referrer["\']', re.I)
 REFERRER_TAG = '<meta name="referrer" content="strict-origin-when-cross-origin">'
+TRACKER_URL = re.compile(r'https?://' + HOST_PATTERN, re.I)
+
+def find_tracker_urls(source: str) -> list[str]:
+    return sorted(set(match.group(0) for match in TRACKER_URL.finditer(source)))
 
 def scrub_html(source: str) -> tuple[str, int, bool]:
     cleaned = source
@@ -77,7 +81,15 @@ def main() -> int:
         if cleaned != source:
             path.write_text(cleaned, encoding='utf-8')
             changed += 1
-    print(f'Privacy scrub: changed {changed} HTML files; removed {removed} tracker/ad elements; added {referrer_added} referrer policies.')
+    residuals = []
+    for suffix in ('.js', '.css'):
+        for path in root.rglob('*' + suffix):
+            source = path.read_text(encoding='utf-8', errors='replace')
+            if find_tracker_urls(source):
+                residuals.append(path.relative_to(root).as_posix())
+    if residuals:
+        raise SystemExit('Known tracker URLs remain in executable assets: ' + ', '.join(residuals[:30]))
+    print(f'Privacy scrub: changed {changed} HTML files; removed {removed} tracker/ad elements; added {referrer_added} referrer policies; executable asset audit passed.')
     return 0
 
 if __name__ == '__main__':
