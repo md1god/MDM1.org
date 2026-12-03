@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-02T04:56:53+00:00",
+ "updated": "2026-12-03T09:24:04+00:00",
  "items": [
   {
    "id": "20261129",
@@ -185,6 +185,70 @@
      "title": "إضافة نص بديل للصور الناقصة (5 صفحات)",
      "why": "النص البديل يضمن وصولاً أفضل لذوي الإعاقة ويسمح لمحركات البحث بفهم محتوى الصور.",
      "how": "أضف alt وصفياً ودقيقاً لكل صورة ناقصة، واجعل النص فارغاً فقط للصور الزخرفية."
+    }
+   ]
+  },
+  {
+   "id": "20261203",
+   "at": "2026-12-03T09:24:04+00:00",
+   "pages_checked": 378,
+   "pages_with_issues": 32,
+   "findings": [
+    {
+     "kind": "failed-workflows-24h",
+     "count": 1,
+     "examples": [
+      "Office decision policy tests"
+     ]
+    },
+    {
+     "kind": "title-too-long",
+     "count": 16,
+     "examples": [
+      "https://mdm1.org/apps/browser-clip-studio.html",
+      "https://mdm1.org/apps/offline-invoice-crm.html",
+      "https://mdm1.org/apps/smart-shopping-list.html"
+     ]
+    },
+    {
+     "kind": "h1-count",
+     "count": 14,
+     "examples": [
+      "https://mdm1.org/apps/offline-invoice-crm.html",
+      "https://mdm1.org/apps/private-newsletter-vault.html",
+      "https://mdm1.org/apps/canvas-sign-local.html"
+     ]
+    },
+    {
+     "kind": "img-without-alt",
+     "count": 5,
+     "examples": [
+      "https://mdm1.org/apps/aqar-site-builder.html",
+      "https://mdm1.org/apps/miqass-local-clipper.html",
+      "https://mdm1.org/apps/landing-page-taste-check.html"
+     ]
+    }
+   ],
+   "plan": [
+    {
+     "title": "إصلاح الـ workflow الفاشل: Office decision policy tests",
+     "why": "الفشل في CI يعطّل النشر ويُضعف الثقة في جاهزية الموقع للزوار والمحركات.",
+     "how": "افحص سجل التشغيل، أصلح الاختبار الفاشل أو التهيئة، ثم أعد التشغيل وتأكد من نجاحه قبل أي نشر."
+    },
+    {
+     "title": "تقصير 16 عنوان صفحة (title) طويلاً",
+     "why": "العناوين المقطوعة في نتائج البحث تقلل الوضوح ونسبة النقر، خصوصاً في صفحات التطبيقات.",
+     "how": "أعد كتابة كل <title> ليكون نحو 60 حرفاً أو أقل مع الكلمة الأساسية أولاً واسم الموقع في النهاية."
+    },
+    {
+     "title": "توحيد عدد H1 في 14 صفحة",
+     "why": "تعدد أو غياب H1 يربك التسلسل الدلالي للمحتوى ويصعب على محركات البحث فهم موضوع الصفحة.",
+     "how": "اجعل لكل صفحة H1 واحداً يطابق موضوعها الرئيسي، وحوّل العناوين الإضافية إلى H2/H3."
+    },
+    {
+     "title": "إضافة alt لـ 5 صور",
+     "why": "الصور بلا نص بديل تُقصي مستخدمي قارئات الشاشة وتفقد فرص الظهور في بحث الصور.",
+     "how": "أضف alt وصفياً ومختصراً لكل صورة محتوى، واستخدم alt=\"\" للصور الزخرفية فقط."
     }
    ]
   }
