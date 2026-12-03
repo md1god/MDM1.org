@@ -1292,8 +1292,24 @@
     revenueInit();
     loadCompanyData()
       .then(waitUnlock)
-      .then(function () { return loadConnectorsCatalog(); })
-      .then(function () { return restoreRememberedVault(); })
+      /* The connector catalogue is optional metadata. A missing/offline JSON
+         file must not prevent the local office and its buttons from starting. */
+      .then(function () {
+        return loadConnectorsCatalog().catch(function (error) {
+          console.warn('Office connector catalogue unavailable; continuing in local mode:', error);
+          showToast('⚠️ تعذر تحميل قائمة الموصلات؛ سيعمل المكتب المحلي ويمكن إعادة المحاولة من قسم التكاملات.', 'err');
+          return null;
+        });
+      })
+      /* A failed remembered-key restore must fall back to the normal unlock
+         screen; never clear or overwrite the encrypted vault on this path. */
+      .then(function () {
+        return restoreRememberedVault().catch(function (error) {
+          console.warn('Remembered vault restore failed; manual unlock is available:', error);
+          showToast('🔐 تعذر فتح الخزنة المحفوظة تلقائياً. افتحها بكلمة المرور المعتادة.', 'err');
+          return false;
+        });
+      })
       .then(function () { buildVaultGate(); return waitVaultUnlock(); })
       .then(waitGoogleIdentity)
       .then(function () {
