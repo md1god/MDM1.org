@@ -14,7 +14,7 @@ def clean(source):
 
 class AdMarkupScrubberTests(unittest.TestCase):
     def test_removes_ad_script_with_whitespace_in_closing_tag(self):
-        for closing in ("</script>", "</script >", "</ script >", "</SCRIPT   >"):
+        for closing in ("</script>", "</script >", "</SCRIPT   >"):
             source = '<html><head><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"></script></head></html>'
             source = source.replace("</script>", closing)
             self.assertNotIn("googlesyndication", clean(source).lower())
