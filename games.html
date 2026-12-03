@@ -1417,6 +1417,14 @@ body.game-open {
 
   let wasMusicPlayingBeforeGame = false;
 
+  // Games are served by an outside publisher that may show its own ads and trackers: ask first.
+  function allowThirdPartyGames() {
+    try { if (localStorage.getItem("mdm1_games_consent") === "1") return true; } catch (e) {}
+    const ok = window.confirm("هذه اللعبة يقدمها ناشر خارجي قد يعرض إعلانات ويستخدم أدوات تتبع خاصة به. هل تريد تشغيلها؟\n\nThis game comes from an outside publisher that may show ads and use its own trackers. Play it?");
+    if (ok) { try { localStorage.setItem("mdm1_games_consent", "1"); } catch (e) {} }
+    return ok;
+  }
+
   function openGame(game) {
     if (!game || !game.url) return;
     currentGame = game;
@@ -1439,6 +1447,7 @@ body.game-open {
 
     const s = safeUrl(game.url);
     if (!s) return;
+    if (!allowThirdPartyGames()) { closeGame(); return; }
     gameFrame.src = s;
 
     if (window.matchMedia("(max-width: 700px)").matches) {

@@ -105,6 +105,7 @@ def main() -> int:
                 f"العب {title} مجانًا أونلاين بدون تحميل - لعبة {cat}.")[:300]
         body = f'''<h1>{E(title)} <small style="font-size:.5em;opacity:.8">— العب مجانًا / Play free</small></h1>
 <div class="frame" id="fr"><button class="play" id="pl" style="background-image:linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,.45)),url('{E(g["thumb"])}')" aria-label="Play {E(title)}"><span>▶ Play · ابدأ اللعب</span></button></div>
+<p style="font-size:.8rem;opacity:.75;margin-top:.5rem">اللعبة من ناشر خارجي قد يعرض إعلاناته ويستخدم أدوات تتبع بعد الضغط على «ابدأ اللعب». · This game comes from an outside publisher that may show ads and use trackers once you press Play.</p>
 <p style="margin-top:1rem">{E(title)} is a free online {E(cat.lower())} game that runs in your browser on desktop and mobile - no download or sign-up needed.
 لعبة <b>{E(cat)}</b> مجانية تعمل مباشرة من المتصفح على الكمبيوتر والجوال دون تحميل أو تسجيل.</p>
 <div class="tags">{''.join(f'<a href="/games/category-{slugify(cat)}-1.html">{E(t)}</a>' for t in tags)}</div>

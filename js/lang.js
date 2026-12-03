@@ -109,9 +109,20 @@
     }
     return "";
   }
+  /* Privacy: Google Translate is a third party (it sees the visitor's IP and the page text),
+     so nothing is loaded from Google until the visitor explicitly agrees. */
+  var CONSENT = "mdm1_translate_consent";
+  function consented() { try { return localStorage.getItem(CONSENT) === "1"; } catch (e) { return false; } }
+  function askConsent() {
+    if (consented()) return true;
+    var ok = window.confirm("الترجمة الآلية تتم عبر خدمة Google، وستصل إليها بيانات اتصالك ونص الصفحة. هل توافق؟\n\nMachine translation uses Google, which will receive your connection data and the page text. Continue?");
+    if (ok) { try { localStorage.setItem(CONSENT, "1"); } catch (e) { ok = false; } }
+    return ok;
+  }
   function load(want) {
     var target = want || get();
     if (!target) return;
+    if (!consented()) { clearCookie(); return; }
     if (target === SOURCE || target === PAGE_LANG) { clearCookie(); return; }
     if (window.__mdm1TranslateTarget === target && window.__mdm1Translate) { kick(target); return; }
     window.__mdm1Translate = true;
@@ -260,6 +271,7 @@
         // Reloading here cancels that navigation and traps visitors on the old language.
         return;
       }
+      if (!askConsent()) { sel.value = cur || SOURCE; return; }
       set(v); choose(v); cookie(v); location.reload();
     });
     var urlSel = Object.keys(own).some(function (k) { return /[\/.]/.test(k); });   // select whose values are page URLs (static translated copies)
@@ -297,6 +309,7 @@
     if ((cur || SOURCE) === l[0]) b.setAttribute("aria-current", "true");
     b.onclick = function () {
       var v = l[0] === SOURCE ? "" : l[0];
+      if (v && v !== PAGE_LANG && !askConsent()) return;
       set(v);
       choose(v);
       if (OFFICE && l[0] === SOURCE) {
@@ -337,7 +350,7 @@
   /* Office uses the global searchable language picker only. The duplicate
      fixed Arabic/English toggle is intentionally not mounted here. */
 
-  if (OFFICE && !officeChoice) {
+  if (OFFICE && !officeChoice && consented()) {
     // One reload lets the translation cookie take effect on a fresh office visit.
     var flag = "mdm1_office_en_default_reloaded";
     try {
