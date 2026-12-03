@@ -80,13 +80,15 @@
     box.setAttribute("aria-modal", "true");
     box.style.cssText = "position:fixed;inset:auto 12px 12px 12px;z-index:1002;max-width:560px;margin:0 auto;background:#151109;color:#f0dfb8;border:1px solid rgba(201,168,76,.65);border-radius:14px;padding:16px 18px;box-shadow:0 18px 50px rgba(0,0,0,.6);font:14px/1.75 system-ui,sans-serif;direction:rtl;text-align:start";
     box.innerHTML = '<strong style="display:block;margin-bottom:6px;color:#f5d070">الترجمة عبر Google</strong>' +
-      '<p style="margin:0 0 10px">لترجمة الصفحة إلى <b>' + name + '</b> ستُحمَّل خدمة Google Translate، وسيصل إلى Google <b>نص هذه الصفحة وعنوان IP ومعلومات المتصفح</b>. لا نحمّل أي شيء من Google قبل موافقتك.</p>' +
+      '<p style="margin:0 0 10px">لترجمة الصفحة إلى <b id="mdm1-translate-name"></b> ستُحمَّل خدمة Google Translate، وسيصل إلى Google <b>نص هذه الصفحة وعنوان IP ومعلومات المتصفح</b>. لا نحمّل أي شيء من Google قبل موافقتك.</p>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
       '<button type="button" id="mdm1-translate-yes" style="border:0;border-radius:9px;padding:9px 14px;background:#c9a84c;color:#181206;font:inherit;font-weight:700;cursor:pointer">موافق، ترجم الصفحة</button>' +
       '<button type="button" id="mdm1-translate-no" style="border:1px solid rgba(201,168,76,.5);border-radius:9px;padding:9px 14px;background:transparent;color:#f0dfb8;font:inherit;cursor:pointer">إلغاء</button>' +
       '<a href="/privacy.html" style="align-self:center;color:#c9a84c;font-size:12px">سياسة الخصوصية</a>' +
       '</div>';
     document.body.appendChild(box);
+    var targetName = document.getElementById("mdm1-translate-name");
+    if (targetName) targetName.textContent = name;
     var yes = document.getElementById("mdm1-translate-yes");
     var no = document.getElementById("mdm1-translate-no");
     if (yes) yes.onclick = function () { grantConsent(); box.remove(); accept(); };

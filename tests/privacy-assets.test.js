@@ -16,8 +16,8 @@ const SKIP = new Set(['.git', 'node_modules', 'fonts']);
 const EXTS = new Set(['.html', '.js', '.css']);
 const AD = 'pagead2' + '.googlesyndication';
 const ADSENSE_META = 'google-adsense' + '-account';
-const GOOGLE_FONTS = 'fonts.' + 'googleapis.com';
-const JSDELIVR = 'cdn.' + 'jsdelivr.net';
+const GOOGLE_FONTS = 'fonts\\.' + 'googleapis\\.com';
+const JSDELIVR = 'cdn\\.' + 'jsdelivr\\.net';
 
 function walk(dir, out = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -42,7 +42,7 @@ test('no AdSense loader or account meta is shipped in HTML', () => {
 test('fonts are self-hosted and no Google Fonts stylesheet is linked', () => {
   const bad = files.filter((f) => {
     const text = fs.readFileSync(f, 'utf8');
-    return new RegExp(`<link[^>]+${GOOGLE_FONTS.replace(/\./g, '\\.')}`).test(text);
+    return new RegExp(`<link[^>]+${GOOGLE_FONTS}`).test(text);
   });
   assert.deepEqual(bad.map((f) => path.relative(ROOT, f)), []);
   assert.ok(fs.existsSync(path.join(ROOT, 'css', 'fonts.css')));
@@ -63,8 +63,8 @@ test('Supabase, ethers and WalletConnect are local vendor files', () => {
 
 test('no remaining third-party font or general-purpose CDN script tags', () => {
   const bad = [];
-  const fontLink = new RegExp(`<link[^>]+${GOOGLE_FONTS.replace(/\./g, '\\.')}`, 'i');
-  const cdnScript = new RegExp(`<script[^>]+src=["'][^"']*${JSDELIVR.replace(/\./g, '\\.')}`, 'i');
+  const fontLink = new RegExp(`<link[^>]+${GOOGLE_FONTS}`, 'i');
+  const cdnScript = new RegExp(`<script[^>]+src=["'][^"']*${JSDELIVR}`, 'i');
   for (const f of files) {
     const text = fs.readFileSync(f, 'utf8');
     if (fontLink.test(text)) bad.push(path.relative(ROOT, f) + ' (Google Fonts link)');
