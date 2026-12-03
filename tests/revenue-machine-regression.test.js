@@ -52,3 +52,11 @@ test('autopilot does not treat a configured but chat-failing key as a ready mode
   assert.match(src, /providerConfigured\(m\) && \(typeof chatUsable !== 'function' \|\| chatUsable\(m\)\)/);
   assert.match(src, /اختبار المحادثة الفعلي للمزود فشل/);
 });
+
+test('employee shift and revenue machine do not report a busy run as success', () => {
+  const shift = fs.readFileSync(path.join(office, 'standalone-shift.part.js'), 'utf8');
+  const revenue = fs.readFileSync(path.join(office, 'standalone-revenue.part.js'), 'utf8');
+  assert.match(shift, /if \(shiftBusy \|\| shiftBatch\) return Promise\.resolve\(\{ status: 'busy' \}\)/);
+  assert.match(shift, /if \(shiftBusy \|\| shiftBatch\) return Promise\.resolve\(\{ ran: \[\], busy: true \}\)/);
+  assert.match(revenue, /if \(res && res\.busy\)[\s\S]*busy: true[\s\S]*ok: false/);
+});
