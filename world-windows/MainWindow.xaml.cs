@@ -56,7 +56,17 @@ public partial class MainWindow : Window
             _core.NewWindowRequested += Core_NewWindowRequested;
             _core.WindowCloseRequested += Core_WindowCloseRequested;
             _core.NavigationStarting += Core_NavigationStarting;
-            _core.FrameNavigationStarting += Core_FrameNavigationStarting;
+            _core.FrameNavigationStarting += (_, e) =>
+            {
+                if (e.Uri.StartsWith("javascript:", StringComparison.OrdinalIgnoreCase) ||
+                    e.Uri.StartsWith("data:", StringComparison.OrdinalIgnoreCase) ||
+                    e.Uri.StartsWith("file:", StringComparison.OrdinalIgnoreCase) ||
+                    e.Uri.StartsWith("vbscript:", StringComparison.OrdinalIgnoreCase) ||
+                    e.Uri.StartsWith("ms-", StringComparison.OrdinalIgnoreCase))
+                {
+                    e.Cancel = true;
+                }
+            };
             _core.NavigationCompleted += Core_NavigationCompleted;
             _core.DOMContentLoaded += Core_DOMContentLoaded;
             _core.ProcessFailed += Core_ProcessFailed;
@@ -120,19 +130,6 @@ public partial class MainWindow : Window
         if (uri == "about:blank") return;
         e.Cancel = true;
         ShowError("Blocked main-frame navigation. Main WebView stays on " + WorldStartUrl + "; use sandboxed iframe or `MDM1AndroidShell.openNative`. No `javascript/data/file/http/local`. No `ACTION_VIEW`, no `start process`, no `Closing`.");
-    }
-
-    private void Core_FrameNavigationStarting(object? sender, CoreWebView2FrameNavigationStartingEventArgs e)
-    {
-        if (IsOnionUri(e.Uri) && !e.IsUserInitiated) { /* do not `proceed` SSL; no `Cancel=false`; `network` separate. */ }
-        if (e.Uri.StartsWith("javascript:", StringComparison.OrdinalIgnoreCase) ||
-            e.Uri.StartsWith("data:", StringComparison.OrdinalIgnoreCase) ||
-            e.Uri.StartsWith("file:", StringComparison.OrdinalIgnoreCase) ||
-            e.Uri.StartsWith("vbscript:", StringComparison.OrdinalIgnoreCase) ||
-            e.Uri.StartsWith("ms-", StringComparison.OrdinalIgnoreCase))
-        {
-            e.Cancel = true;
-        }
     }
 
     private void Core_NavigationCompleted(object? sender, CoreWebView2NavigationCompletedEventArgs e)
