@@ -50,7 +50,7 @@ jobs:
               if not closed_prs:
                   break
               for closed in closed_prs:
-                  if not closed.get("merged_at") or closed.get("head", {}).get("repo", {}).get("full_name") != repo:
+                  if closed.get("state") != "closed" or closed.get("head", {}).get("repo", {}).get("full_name") != repo:
                       continue
                   branch = closed.get("head", {}).get("ref", "")
                   base_branch = closed.get("base", {}).get("ref", "")
@@ -59,14 +59,21 @@ jobs:
                   if any(p.get("head", {}).get("ref") == branch for p in open_prs):
                       print(f"cleanup skipped: {branch} is still the head of an open PR")
                       continue
+                  children = [
+                      child for child in open_prs
+                      if child.get("base", {}).get("ref") == branch
+                      and child.get("head", {}).get("repo", {}).get("full_name") == repo
+                  ]
+                  if not closed.get("merged_at") and children:
+                      print(f"cleanup deferred: closed unmerged branch {branch} still has open dependent PRs")
+                      continue
                   ref = gh(f"repos/{repo}/git/ref/heads/{branch}", check=False)
                   if not ref or ref.get("object", {}).get("sha") != closed.get("head", {}).get("sha"):
                       continue
-                  for child in open_prs:
-                      if child.get("base", {}).get("ref") != branch or child.get("head", {}).get("repo", {}).get("full_name") != repo:
-                          continue
-                      gh("-X", "PATCH", f"repos/{repo}/pulls/{child['number']}", "-f", f"base={base_branch}")
-                      print(f"#{child['number']} base updated: {branch} -> {base_branch}")
+                  if closed.get("merged_at"):
+                      for child in children:
+                          gh("-X", "PATCH", f"repos/{repo}/pulls/{child['number']}", "-f", f"base={base_branch}")
+                          print(f"#{child['number']} base updated: {branch} -> {base_branch}")
                   deleted = gh("-X", "DELETE", f"repos/{repo}/git/refs/heads/{branch}", check=False)
                   if deleted is not None:
                       print(f"merged branch cleaned: {branch}")
