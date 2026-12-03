@@ -606,17 +606,21 @@
   }
   /* localStorage is for small settings only; hard cap + quota handling. */
   var LS_MAX_BYTES = 262144; /* 256 KiB per key */
+  /* The office state is far larger than a setting; a 256 KiB cap silently
+     stopped every save (including the key vault) once it grew past that. */
+  var LS_STATE_MAX_BYTES = 4194304;
   function writeLS(key, value) {
     try {
       var raw = JSON.stringify(value);
-      if (raw.length > LS_MAX_BYTES) { console.warn('localStorage value too large for ' + key + ' (' + raw.length + ' bytes); refused'); return false; }
+      if (raw.length > (key === LS_STATE ? LS_STATE_MAX_BYTES : LS_MAX_BYTES)) { console.warn('localStorage value too large for ' + key + ' (' + raw.length + ' bytes); refused'); return false; }
       localStorage.setItem(key, raw); return true;
     }
     catch (e) {
       var quota = e && (e.name === 'QuotaExceededError' || e.code === 22 || /quota/i.test(String(e.message || e)));
       console.warn('localStorage ' + (quota ? 'quota exceeded' : 'blocked') + ' for ' + key, e);
-      /* On quota, drop this key rather than corrupt others; caller can persist to IndexedDB. */
-      try { if (quota) localStorage.removeItem(key); } catch (e2) {}
+      /* On quota, drop this key rather than corrupt others; caller can persist to IndexedDB.
+         Never drop the office state: the last good copy is better than none. */
+      try { if (quota && key !== LS_STATE) localStorage.removeItem(key); } catch (e2) {}
       return false;
     }
   }
@@ -871,6 +875,19 @@
   }
 
   var state = loadState();
+
+  /* The encrypted vault envelope has its own small key, so saved API keys never
+     depend on the size of the rest of the office state. */
+  var LS_VAULT = (CFG.storageKey || 'mdm1_office_v2') + '_secret_vault';
+  function saveVault() {
+    if (state.secretVault && state.secretVault.data) writeLS(LS_VAULT, state.secretVault);
+    else { try { localStorage.removeItem(LS_VAULT); } catch (e) {} }
+  }
+  (function () {
+    var stored = readLS(LS_VAULT, null);
+    if (stored && stored.data) state.secretVault = stored;
+    else if (state.secretVault) saveVault(); /* migrate an existing vault */
+  })();
 
   function loadState() {
     return mergeState(readLS(LS_STATE, null));
@@ -1364,7 +1381,9 @@
     var backup = readLS(LS_SYNC_BACKUP, null);
     if (!backup || !backup.state) return { ok: false, error: 'لا توجد نسخة محلية للتراجع بعد.' };
     backupLocalState('pre-restore');
+    var currentVault = state.secretVault;
     state = mergeState(backup.state);
+    state.secretVault = currentVault;
     saveNow();
     logAudit('sync_conflict_rollback', 'ceo', 'Restored local state saved before cloud conflict (' + (backup.reason || 'sync') + ')');
     return { ok: true, at: backup.at };
@@ -1642,7 +1661,7 @@
   }
   function vaultWipe() {
     runtimeVault = { key: null, data: {}, lastUse: 0 };
-    state.secretVault = null; settings.vaultEnabled = false;
+    state.secretVault = null; settings.vaultEnabled = false; saveVault();
     if (vaultTimer && typeof window !== 'undefined') window.clearTimeout(vaultTimer);
     forgetVaultKey();
     saveSettings(); saveState(); dispatchVaultChange();
@@ -1694,7 +1713,7 @@
     SECRET_FIELDS.forEach(function (f) { if (secret(f)) { payload[f] = secret(f); fields.push(f); } });
     if (!fields.length) {
       state.secretVault = null; settings.vaultEnabled = false;
-      saveSettings(); saveState(); dispatchVaultChange();
+      saveVault(); saveSettings(); saveState(); dispatchVaultChange();
       return Promise.resolve({ ok: true, fields: [], removed: true });
     }
     var iv = crypto.getRandomValues(new Uint8Array(12));
@@ -1708,7 +1727,7 @@
         state.secretVault.at = nowIso();
         state.secretVault.algorithm = 'AES-256-GCM/PBKDF2-150k';
         settings.vaultEnabled = true;
-        saveSettings(); saveState(); dispatchVaultChange();
+        saveVault(); saveSettings(); saveState(); dispatchVaultChange();
         /* The envelope changed (new iv/data): refresh the remembered device key
            so the next reload still opens the vault without a password. */
         return rememberVaultKey().then(function () { return { ok: true, fields: fields }; });
@@ -1732,7 +1751,7 @@
           runtimeVault.key = key;
           pendingVaultMigration = false;
           settings.vaultEnabled = true;
-          saveSettings(); saveState(); dispatchVaultChange();
+          saveVault(); saveSettings(); saveState(); dispatchVaultChange();
           logAudit('vault_encrypted', 'sec-scout', 'Encrypted ' + fields.length + ' secret fields locally', { fields: fields });
           return rememberVaultKey().then(function () { return { ok: true, fields: fields }; });
         });
@@ -2824,7 +2843,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
      Fallback for devices without WebGPU. The weights are downloaded only after
      the owner presses «تحميل النموذج المحلي» once; later sessions load them
      from the browser cache. Inference runs in a Web Worker. */
-  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261203pwa149';
+  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261203pwa150';
   var CPU_MODELS = {
     qwen: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', name: 'Qwen2.5-0.5B-Instruct', dtype: 'q8', bytes: 520e6, minMemory: 4, label: 'Qwen2.5 0.5B · عربي (~520MB)' },
     smol: { id: 'HuggingFaceTB/SmolLM2-135M-Instruct', name: 'SmolLM2-135M-Instruct', dtype: 'q8', bytes: 142e6, minMemory: 2, label: 'SmolLM2 135M · إنجليزي فقط (~140MB)' }
@@ -11833,7 +11852,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
     unlockVault: unlockVault,
     vaultStatus: vaultStatus,
     autoDeveloperUpdate: autoDeveloperUpdate,
-    reset: function () { localStorage.removeItem(LS_STATE); location.reload(); }
+    reset: function () { localStorage.removeItem(LS_STATE); localStorage.removeItem(LS_VAULT); location.reload(); }
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
