@@ -29,6 +29,7 @@ test('Stripe webhook verifies signature, paid status, and event idempotency', ()
   assert.match(relay, /stripe_event_id=eq\./);
   assert.match(relay, /duplicate: true/);
   assert.match(relay, /office_payment_events/);
+  assert.match(relay, /stripe\/webhook.*stripe-webhook/);
 });
 
 test('payment migration is service-role-only and unique per Stripe event', () => {

@@ -1058,7 +1058,7 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors(req) });
   const requestPath = new URL(req.url).pathname;
   if (req.method === 'GET' && requestPath.endsWith('/oauth/meta/callback')) return await handleMetaOAuthCallback(req);
-  if (req.method === 'POST' && requestPath.endsWith('/stripe/webhook')) return await handleStripeWebhook(req, send);
+  if (req.method === 'POST' && (requestPath.endsWith('/stripe/webhook') || requestPath.endsWith('/stripe-webhook'))) return await handleStripeWebhook(req, send);
   if (req.method !== 'POST') return send({ error: 'POST required' }, 405);
 
   let body: any;
