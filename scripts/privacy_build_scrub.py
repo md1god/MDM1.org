@@ -128,6 +128,16 @@ class _PrivacyHTMLParser(HTMLParser):
                     self.parts.append(raw)
                 return
 
+        # Inline CSS can fetch remote tracking pixels from any element.
+        # Strip only the unsafe style attribute so visible page content survives.
+        if TRACKER_URL.search(values.get('style', '')):
+            raw = re.sub(
+                r'\\sstyle\\s*=\\s*(?:"[^"]*"|\\'[^\\']*\\'|[^\\s>]+)',
+                '',
+                raw,
+                flags=re.I,
+            )
+
         if tag in {'iframe', 'img', 'source', 'audio', 'video', 'link', 'embed', 'object'}:
             # Check both immediate and lazy-loading attributes. Several page
             # components assign data-src/data-lazy-src to src after JS runs;
