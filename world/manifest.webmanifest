@@ -9,8 +9,8 @@
   "orientation": "portrait-primary",
   "background_color": "#080907",
   "theme_color": "#080907",
-  "lang": "en",
-  "dir": "ltr",
+  "lang": "ar",
+  "dir": "rtl",
   "categories": ["utilities", "productivity"],
   "icons": [
     { "src": "/world/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },

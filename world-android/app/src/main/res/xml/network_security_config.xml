@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    HTTPS-only everywhere. The ONLY cleartext exception is the .onion TLD:
+    Tor onion services are HTTP inside the Tor circuit. `usesCleartextTraffic=false`
+    and base-config `cleartextTrafficPermitted="false"` remain for every other domain.
+    `includeSubdomains="true"` on `onion` matches `foo.onion`, `a.b.onion`, etc.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">onion</domain>
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </domain-config>
+</network-security-config>
