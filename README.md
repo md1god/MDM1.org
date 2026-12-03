@@ -28,7 +28,7 @@ MDM1.org منصة متعددة اللغات (50 لغة) لاكتشاف البر�
 ```
 /
 ├── index.html, hub.html, games.html, …   الصفحات الرئيسية (ويجب أن تبقى في الجذر)
-├── CNAME, robots.txt, ads.txt, sitemap*  ملفات النطاق وSEO والتحقق (يجب أن تبقى في الجذر)
+├── CNAME, robots.txt, sitemap*  ملفات النطاق وSEO والتحقق (يجب أن تبقى في الجذر)
 │
 ├── office/        تطبيق المكتب (واجهة + محرك + PWA) — انظر office/README.md
 ├── world/         بوابة World (PWA + عارض داخلي للروابط)
