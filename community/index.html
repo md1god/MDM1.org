@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>المجتمعات والمنتديات | MDM1</title>
+<meta name="description" content="مجتمعات عامة وخاصة ونقاشات حرة مع إعدادات خصوصية واضحة.">
+<link rel="stylesheet" href="../css/global.css"><link rel="stylesheet" href="../css/pages.css">
+<meta name="referrer" content="no-referrer">
+<style>
+.community-app{max-width:1100px;margin:auto;padding:24px 16px;color:var(--light,#eee);direction:rtl}
+.community-app h1,.community-app h2,.community-app h3{color:var(--gold-bright,#e8c96a)}
+.community-app .muted{opacity:.75}.community-app .panel{border:1px solid var(--gold-dim,#806b35);border-radius:14px;padding:16px;margin:14px 0;background:rgba(0,0,0,.22)}
+.community-app input,.community-app textarea,.community-app select{width:100%;padding:11px;border-radius:8px;border:1px solid var(--gold-dim,#806b35);background:#151515;color:inherit;font:inherit;margin:5px 0 12px}
+.community-app textarea{min-height:100px;resize:vertical}
+.community-app button{padding:10px 15px;border:1px solid var(--gold-dim,#806b35);border-radius:9px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#111;font:inherit;font-weight:700;cursor:pointer;margin:4px}
+.community-app button.secondary{background:transparent;color:inherit}
+.community-app button:disabled{opacity:.45;cursor:not-allowed}
+.community-app .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.community-app .topic{border-bottom:1px solid rgba(201,168,76,.25);padding:12px 0}
+.community-app .notice{padding:12px;border-radius:8px;background:rgba(201,168,76,.08);margin:10px 0}
+.community-app .status{min-height:24px;color:var(--gold-bright,#e8c96a)}
+.community-app .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.community-app .row>*{flex:1 1 180px}
+.community-app .pill{font-size:.8rem;border:1px solid #88743d;border-radius:30px;padding:3px 9px}
+.community-app .body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8}
+</style>
+</head>
+<body>
+<main class="community-app">
+<header><h1>المجتمعات والمنتديات</h1><p class="muted">مساحات للنقاش وتبادل المعرفة. اختر اسمًا مستعارًا، أنشئ مجتمعك، وشارك دون تحويل الاختلاف في الرأي إلى مخالفة.</p></header>
+<div id="auth" class="panel"><h2>الحساب</h2><p class="muted">يلزم تسجيل الدخول للنشر وإنشاء المجتمعات. تصفح المجتمعات العامة متاح دون تسجيل.</p><div id="authState">جارٍ التحقق من الجلسة…</div><div id="authForm" hidden><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="email" placeholder="you@example.com"><button id="sendLink">إرسال رابط الدخول</button></div><button id="logout" class="secondary" hidden>تسجيل الخروج</button></div>
+<div class="panel"><h2>اكتشف المجتمعات</h2><div class="row"><input id="search" placeholder="ابحث عن مجتمع أو موضوع"><select id="visibility"><option value="public">المجتمعات العامة</option><option value="all">كل ما يمكنني الوصول إليه</option></select></div><div id="communityList" class="grid"><p class="muted">جارٍ التحميل…</p></div></div>
+<div class="panel"><h2>إنشاء مجتمع</h2><p class="muted">يمكنك إنشاء مجتمع عام أو غير مدرج أو خاص. مالك المجتمع يدير إعداداته ومشرفيه.</p><form id="createCommunity"><label>اسم المجتمع</label><input id="newTitle" maxlength="80" required placeholder="مثال: نقاشات التقنية"><label>رابط المجتمع (بالإنجليزية)</label><input id="newSlug" maxlength="49" pattern="[a-z0-9][a-z0-9-]{2,48}" required placeholder="tech-talk"><label>الوصف</label><textarea id="newDescription" maxlength="1200" placeholder="ما موضوع المجتمع؟"></textarea><label>الخصوصية</label><select id="newVisibility"><option value="public">عام — يظهر للجميع</option><option value="unlisted">غير مدرج — بالرابط</option><option value="private">خاص — للأعضاء فقط</option></select><button type="submit">إنشاء المجتمع</button></form></div>
+<section id="communityView" class="panel" hidden><div class="row"><div><h2 id="viewTitle"></h2><p id="viewDescription" class="muted"></p></div><button id="backToList" class="secondary">العودة للقائمة</button></div><div id="communityActions" class="row"></div><div id="newTopicBox" hidden><h3>موضوع جديد</h3><form id="createTopic"><label>العنوان</label><input id="topicTitle" maxlength="180" required><label>المحتوى</label><textarea id="topicBody" maxlength="20000" required></textarea><button>نشر الموضوع</button></form></div><div id="topics"></div></section>
+<div class="panel"><h2>الخصوصية وحدود الحماية</h2><div class="notice">لا تعرض المنصة عنوان IP للأعضاء ولا تستخدم أدوات إعلانات أو تحليلات خارجية في هذه الصفحة. اتصال المتصفح بالخادم ما زال يمر عبر مزود الاستضافة وقاعدة البيانات؛ لذلك لا نصف الخدمة بأنها VPN ولا ندّعي إخفاء IP عن مزود البنية التحتية.</div><p class="muted">لا يُحذف الرأي لمجرد كونه مخالفًا أو ناقدًا. يمكن الإبلاغ عن تهديدات محددة أو احتيال أو نشر بيانات شخصية أو محتوى غير قانوني، ويُراجع البلاغ بشريًا وفق قواعد معلنة. لا يوجد نظام يضمن «حرية مطلقة» مع إعفاء المنصة من مسؤوليات السلامة والقانون.</p></div>
+<p id="status" class="status" role="status" aria-live="polite"></p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="../js/supabase-client.js"></script>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id), say=t=>$('status').textContent=t;
+let client=null,user=null,current=null,communities=[];
+function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function init(){client=window.supabase;if(!client||!client.auth){$('authState').textContent='خدمة الحساب غير متاحة حاليًا.';$('authForm').hidden=false;loadCommunities();return;}client.auth.getSession().then(({data})=>setUser(data.session?.user||null));client.auth.onAuthStateChange((_e,s)=>setUser(s?.user||null));loadCommunities();}
+function setUser(u){user=u;$('authState').textContent=u?'تم تسجيل الدخول. يمكنك النشر وإنشاء المجتمعات.':'أنت تتصفح كزائر.';$('authForm').hidden=!!u;$('logout').hidden=!u;$('createCommunity').querySelector('button').disabled=!u;if(current)renderActions();}
+$('sendLink').onclick=async()=>{const email=$('email').value.trim();if(!email)return say('أدخل بريدًا إلكترونيًا صحيحًا.');const {error}=await client.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});say(error?error.message:'تم إرسال رابط الدخول إلى بريدك.');};
+$('logout').onclick=async()=>{const {error}=await client.auth.signOut();say(error?error.message:'تم تسجيل الخروج.');};
+async function loadCommunities(){if(!client){$('communityList').innerHTML='<p>تعذر الاتصال بقاعدة البيانات.</p>';return;}let q=client.from('communities').select('id,slug,title,description,visibility,created_at').order('created_at',{ascending:false}).limit(100);if($('visibility').value==='public')q=q.eq('visibility','public');const {data,error}=await q;if(error){$('communityList').innerHTML='<p>تعذر تحميل المجتمعات. '+escapeHtml(error.message)+'</p>';return;}communities=data||[];renderCommunities();}
+function renderCommunities(){const term=$('search').value.trim().toLowerCase();const rows=communities.filter(c=>(c.title+' '+c.description+' '+c.slug).toLowerCase().includes(term));$('communityList').innerHTML=rows.length?rows.map(c=>'<article class="panel"><span class="pill">'+(c.visibility==='public'?'عام':c.visibility==='private'?'خاص':'غير مدرج')+'</span><h3>'+escapeHtml(c.title)+'</h3><p class="muted">'+escapeHtml(c.description)+'</p><button data-open="'+c.id+'">فتح المجتمع</button></article>').join(''):'<p class="muted">لا توجد مجتمعات مطابقة.</p>';}
+$('search').oninput=renderCommunities;$('visibility').onchange=loadCommunities;
+$('communityList').onclick=e=>{const b=e.target.closest('[data-open]');if(b)openCommunity(b.dataset.open);};
+$('createCommunity').onsubmit=async e=>{e.preventDefault();if(!user)return say('سجّل الدخول أولًا.');const payload={title:$('newTitle').value.trim(),slug:$('newSlug').value.trim().toLowerCase(),description:$('newDescription').value.trim(),visibility:$('newVisibility').value,owner_id:user.id};const {data,error}=await client.from('communities').insert(payload).select('id').single();if(error)return say('تعذر إنشاء المجتمع: '+error.message);say('تم إنشاء المجتمع.');e.target.reset();await loadCommunities();openCommunity(data.id);};
+async function openCommunity(id){const {data:c,error}=await client.from('communities').select('*').eq('id',id).single();if(error)return say(error.message);current=c;$('communityView').hidden=false;$('viewTitle').textContent=c.title;$('viewDescription').textContent=c.description;$('communityView').scrollIntoView({behavior:'smooth',block:'start'});renderActions();await loadTopics();}
+$('backToList').onclick=()=>{$('communityView').hidden=true;current=null;};
+async function renderActions(){if(!current)return;const {data:membership}=user?await client.from('community_members').select('role').eq('community_id',current.id).eq('user_id',user.id).maybeSingle():{data:null};const member=!!membership||current.owner_id===user?.id;$('newTopicBox').hidden=!member;$('communityActions').innerHTML=(member?'<span class="pill">عضو'+(membership?.role==='owner'?' — مالك':membership?.role==='moderator'?' — مشرف':'')+'</span>':'')+(user&&!member&&current.visibility!=='private'?'<button id="joinCommunity">انضمام</button>':'')+(!user?'<span class="muted">سجّل الدخول للمشاركة.</span>':'');const join=$('joinCommunity');if(join)join.onclick=async()=>{const {error}=await client.from('community_members').insert({community_id:current.id,user_id:user.id,role:'member'});say(error?error.message:'انضممت إلى المجتمع.');renderActions();};}
+async function loadTopics(){const {data,error}=await client.from('community_topics').select('id,title,body,author_id,is_pinned,is_locked,created_at').eq('community_id',current.id).eq('status','visible').order('is_pinned',{ascending:false}).order('created_at',{ascending:false}).limit(50);if(error){$('topics').textContent=error.message;return;}$('topics').innerHTML=(data||[]).map(t=>'<article class="topic"><div class="row"><h3>'+escapeHtml(t.title)+'</h3>'+(t.is_pinned?'<span class="pill">مثبت</span>':'')+(t.is_locked?'<span class="pill">مغلق</span>':'')+'</div><div class="body">'+escapeHtml(t.body)+'</div><p class="muted">'+new Date(t.created_at).toLocaleString()+'</p><button class="secondary" data-topic="'+t.id+'">التعليقات والردود</button></article>').join('')||'<p class="muted">لا توجد موضوعات بعد. ابدأ النقاش.</p>';}
+$('createTopic').onsubmit=async e=>{e.preventDefault();if(!user||!current)return;const {error}=await client.from('community_topics').insert({community_id:current.id,author_id:user.id,title:$('topicTitle').value.trim(),body:$('topicBody').value.trim()});if(error)return say(error.message);e.target.reset();say('نُشر الموضوع.');loadTopics();};
+$('topics').onclick=async e=>{const b=e.target.closest('[data-topic]');if(b)showReplies(b.dataset.topic);};
+async function showReplies(topicId){const {data:topic}=await client.from('community_topics').select('is_locked').eq('id',topicId).single();const {data,error}=await client.from('community_replies').select('id,parent_id,body,author_id,created_at').eq('topic_id',topicId).eq('status','visible').order('created_at').limit(100);if(error)return say(error.message);const root=document.createElement('div');root.className='panel';root.innerHTML='<h3>الردود</h3>'+((data||[]).map(r=>'<div class="topic" style="margin-right:'+(r.parent_id?'20px':'0')+'"><div class="body">'+escapeHtml(r.body)+'</div><p class="muted">'+new Date(r.created_at).toLocaleString()+'</p><button class="secondary" data-reply="'+r.id+'">رد على هذا التعليق</button></div>').join('')||'<p>لا توجد ردود بعد.</p>')+(!topic?.is_locked&&user?'<form id="replyForm"><input type="hidden" id="replyParent"><textarea id="replyBody" maxlength="10000" required placeholder="اكتب ردك"></textarea><button>إرسال الرد</button></form>':'<p class="muted">الردود مغلقة أو يلزم تسجيل الدخول.</p>');$('topics').prepend(root);root.querySelectorAll('[data-reply]').forEach(btn=>btn.onclick=()=>{root.querySelector('#replyParent').value=btn.dataset.reply;root.querySelector('#replyBody').focus();});const form=root.querySelector('#replyForm');if(form)form.onsubmit=async ev=>{ev.preventDefault();const {error}=await client.from('community_replies').insert({topic_id:topicId,parent_id:root.querySelector('#replyParent').value||null,author_id:user.id,body:root.querySelector('#replyBody').value.trim()});if(error)return say(error.message);say('تم إرسال الرد.');root.remove();showReplies(topicId);};}
+init();
+})();
+</script>
+</body></html>
