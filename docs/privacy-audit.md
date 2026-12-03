@@ -8,7 +8,7 @@
 
 تم تعداد شجرة GitHub كاملة عند لقطة الفحص: 9,194 ملفاً، منها 6,593 صفحة HTML/HTM و126 ملف JavaScript و15 ملف CSS. أُحصيت بقية الملفات أيضاً، لكن هذا التدقيق النصي الأولي لم ينزّل محتوى كل ملف منفرداً. **لم يتم تنزيل أو فحص محتوى كل هذه الملفات محلياً.** استُخدم GitHub Code Search للبحث عن أسماء نطاقات وبصمات شائعة، وفُحصت الملفات الأساسية ذات الصلة يدوياً عبر GitHub.
 
-لذلك هذا **تدقيق بنيوي موجّه، وليس ادعاءً بأن كل ملف قد روجع يدوياً**. مسار النشر المقترح يمرّر كل ملفات HTML/HTM عبر HTMLParser لإزالة عناصر الإعلانات والتتبع المعروفة، ثم يفحص JS/MJS/CJS/CSS/JSON/Webmanifest/XML ويوقف النشر إذا وجد نطاق تتبع معروفاً. هذا الفحص لا يمنع كل نطاق مجهول أو محتوى داخل iframe خارجي. لا يوجد اختبار Network حي أو قياس Core Web Vitals حتى الآن.
+لذلك هذا **تدقيق بنيوي موجّه، وليس ادعاءً بأن كل ملف قد روجع يدوياً**. مسار النشر يمرّر كل ملفات HTML/HTM عبر HTMLParser لإزالة عناصر الإعلانات والتتبع المعروفة من scripts وiframes وpixels وpreconnects وروابط inline، ثم يفحص JS/MJS/CJS/CSS/JSON/Webmanifest/XML ويوقف النشر إذا وجد نطاقاً معروفاً. تشمل القائمة الحالية Google Ad Services/Tag Services وDoubleClick وAdSense وXandr/Adnxs وCriteo وTaboola وOutbrain وAmazon Ads وAdRoll وRubicon وPubMatic وOpenX وSmartAdServer وMedia.net وSovrn وCasale وBidSwitch وQuantserve وScorecardResearch وAdform وAppLovin وInMobi وغيرها من نطاقات التحليلات المعروفة. هذا الفحص لا يمنع كل نطاق مجهول أو محتوى داخل iframe خارجي. لا يوجد اختبار Network حي أو قياس Core Web Vitals حتى الآن.
 
 ## ما تأكد وجوده في الكود
 
