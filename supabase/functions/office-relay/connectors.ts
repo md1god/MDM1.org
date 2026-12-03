@@ -52,7 +52,8 @@ async function encryptToken(token: string): Promise<string> {
   let bytes: Uint8Array;
   try { bytes = Uint8Array.from(atob(raw), c=>c.charCodeAt(0)); } catch (_) { throw new Error("connector encryption key must be base64-encoded 32 bytes"); }
   if (bytes.length !== 32) throw new Error("connector encryption key must be base64-encoded 32 bytes");
-  const key = await crypto.subtle.importKey("raw",bytes,{name:"AES-GCM"},false,["encrypt"]);
+  const keyBytes = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+  const key = await crypto.subtle.importKey("raw",keyBytes,{name:"AES-GCM"},false,["encrypt"]);
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const cipher = await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(token));
   const out = new Uint8Array(iv.length+cipher.byteLength); out.set(iv); out.set(new Uint8Array(cipher),iv.length);
@@ -66,7 +67,8 @@ async function decryptToken(value: string, storedVersion = 1): Promise<string> {
   let bytes: Uint8Array;
   try { bytes = Uint8Array.from(atob(raw), c=>c.charCodeAt(0)); } catch (_) { throw new Error("connector encryption key must be base64-encoded 32 bytes"); }
   if (bytes.length !== 32) throw new Error("connector encryption key must be base64-encoded 32 bytes");
-  const key = await crypto.subtle.importKey("raw",bytes,{name:"AES-GCM"},false,["decrypt"]);
+  const keyBytes = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+  const key = await crypto.subtle.importKey("raw",keyBytes,{name:"AES-GCM"},false,["decrypt"]);
   const packed = Uint8Array.from(atob(packedValue), c=>c.charCodeAt(0));
   const plain = await crypto.subtle.decrypt({name:"AES-GCM",iv:packed.slice(0,12)},key,packed.slice(12));
   return new TextDecoder().decode(plain);
@@ -242,7 +244,6 @@ export async function handleConnectorAction(action: string, body: any, user: Con
         return send({ok:false,error:"Instagram publishing requires a public HTTPS imageUrl"},400);
       }
     }
-    const contentHash=await sha256(provider+"\n"+accountId+"\n"+text+"\n"+imageUrl);
     const dailyLimit=provider==="telegram"?20:10;
     const reserve=await db("/rpc/office_connector_publish_reserve","POST",{
       p_user_id:user.id,p_intent_id:intentId,p_provider:provider,p_account_id:accountId,
