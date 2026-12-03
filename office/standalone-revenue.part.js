@@ -69,6 +69,13 @@
       return a && a.id === r.experiment.approvalId && a.status === 'pending';
     })) return r.experiment;
 
+    var hasRealInputs = f.analyzedPages > 0 || f.prospects > 0 || f.customers > 0 || f.dueFollowUps > 0 || f.ledgerEntries > 0;
+    if (!hasRealInputs) {
+      r.experiment = null;
+      r.needs = 'data';
+      revenueLog('لم تُنشأ موافقة تسويقية: لا توجد بعد بيانات فعلية (صفحات محللة أو عملاء محتملون أو سجلات CRM أو قيود مالية). لن نصنع تجربة شكلية.', 'warn');
+      return null;
+    }
     var lines = [
       '🎯 تجربة مبيعات حقيقية — ' + day,
       '',
@@ -156,17 +163,22 @@
       var done = rows.filter(function (x) { return x.status === 'done'; }).length;
       var failed = rows.filter(function (x) { return x.status === 'failed'; }).length;
       var waiting = rows.filter(function (x) { return x.status === 'waiting-model'; }).length;
+      var skipped = rows.filter(function (x) { return x.status === 'already' || x.status === 'scheduled'; }).length;
       r.lastRunAt = nowIso();
       if (waiting && typeof apModelReady === 'function' && !apModelReady()) r.needs = 'provider';
       else if (failed) r.needs = 'provider';
+      else if (!done) r.needs = waiting ? 'provider' : 'work';
+      else if (!exp) r.needs = 'data';
       saveNow();
-      revenueLog('نتيجة تشغيل الموظفين: نجاح ' + done + '، فشل ' + failed + '، انتظار نموذج ' + waiting + '. لا يُحتسب أي فشل كإنجاز.', failed || waiting ? 'warn' : 'ok');
-      revenueLog('تجربة المبيعات ' + exp.id + ' جاهزة في «الموافقات». لا إرسال قبل اعتمادك.', 'ok');
-      if (typeof showToast === 'function') showToast(failed || waiting
-        ? 'بدأت الماكينة، لكن بعض الموظفين لم ينجزوا مهامهم. افتح سجل الدوام لمعرفة السبب.'
-        : 'اكتمل تشغيل مهام الموظفين. راجع «الموافقات».', failed || waiting ? 'warn' : 'ok');
-      if (typeof shGoTab === 'function') shGoTab('approvals');
-      return { ok: failed === 0 && waiting === 0, started: true, counts: { done: done, failed: failed, waiting: waiting }, experiment: exp, duties: rows };
+      var clean = done > 0 && failed === 0 && waiting === 0 && Boolean(exp);
+      revenueLog('نتيجة تشغيل الموظفين: نجاح ' + done + '، فشل ' + failed + '، انتظار نموذج ' + waiting + '، تخطّي ' + skipped + '. لا يُحتسب أي فشل أو تخطٍ كإنجاز.', clean ? 'ok' : 'warn');
+      if (exp) revenueLog('تجربة المبيعات ' + exp.id + ' جاهزة في «الموافقات». لا إرسال قبل اعتمادك.', 'ok');
+      else revenueLog('لم تُنشأ موافقة تسويقية لعدم وجود مدخلات فعلية كافية. أضف بيانات حقيقية ثم أعد التشغيل.', 'warn');
+      if (typeof showToast === 'function') showToast(!clean
+        ? 'لم يكتمل إنتاج فعلي. راجع سجل الدوام وحالة مزود النموذج والبيانات المطلوبة.'
+        : 'اكتملت مهام فعلية. راجع النتائج والموافقات قبل أي نشر.', clean ? 'ok' : 'warn');
+      if (typeof shGoTab === 'function') shGoTab(exp ? 'approvals' : 'shifts');
+      return { ok: clean, started: true, counts: { done: done, failed: failed, waiting: waiting, skipped: skipped }, experiment: exp, duties: rows };
     }).catch(function (e) {
       revenueLog('تعذّر إكمال التشغيل: ' + ((e && e.message) || String(e)), 'warn');
       return { ok: false, error: (e && e.message) || String(e) };
