@@ -9,11 +9,13 @@ echo "== MDM1 World Android: verify Gradle structure =="
 test -f settings.gradle.kts
 test -f build.gradle.kts
 test -f app/build.gradle.kts
+test -f gradle.properties
 test -f app/src/main/AndroidManifest.xml
 test -f app/src/main/res/xml/network_security_config.xml
 test -f app/src/main/res/xml/device_admin.xml
 grep -q 'id("com.android.application")' build.gradle.kts
 grep -q 'id("org.jetbrains.kotlin.android")' build.gradle.kts
+grep -q '^android.useAndroidX=true$' gradle.properties
 grep -q 'namespace = "org.mdm1.world"' app/build.gradle.kts
 grep -q 'applicationId = "org.mdm1.world"' app/build.gradle.kts
 grep -q 'compileSdk = 35' app/build.gradle.kts

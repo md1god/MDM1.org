@@ -15,6 +15,7 @@ foreach ($p in @(
   "settings.gradle.kts",
   "build.gradle.kts",
   "app/build.gradle.kts",
+  "gradle.properties",
   "app/src/main/AndroidManifest.xml",
   "app/src/main/res/xml/network_security_config.xml",
   "app/src/main/res/xml/device_admin.xml"
@@ -23,6 +24,7 @@ foreach ($p in @(
 }
 Assert-Contains "build.gradle.kts" 'id\("com.android.application"\)'
 Assert-Contains "build.gradle.kts" 'id\("org.jetbrains.kotlin.android"\)'
+Assert-Contains "gradle.properties" '(?m)^android\.useAndroidX=true$'
 Assert-Contains "app/build.gradle.kts" 'namespace = "org\.mdm1\.world"'
 Assert-Contains "app/build.gradle.kts" 'applicationId = "org\.mdm1\.world"'
 Assert-Contains "app/build.gradle.kts" 'compileSdk = 35'

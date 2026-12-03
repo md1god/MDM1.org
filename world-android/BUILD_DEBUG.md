@@ -39,8 +39,8 @@ Workflow `.github/workflows/build-world-android.yml` (`Build MDM1 World Android`
 
 ## What `build-debug.sh` / `build-debug.ps1` verifies
 
-1. `settings.gradle.kts`, root `build.gradle.kts`, `app/build.gradle.kts`, `app/src/main/AndroidManifest.xml` exist.
-2. Android plugin `com.android.application` + `org.jetbrains.kotlin.android`; `namespace=org.mdm1.world`; `applicationId=org.mdm1.world`; `compileSdk=35`; `buildToolsVersion=35.0.0`; `minSdk=26`; `targetSdk=35`; `androidx.webkit`.
+1. `settings.gradle.kts`, root `build.gradle.kts`, `app/build.gradle.kts`, `gradle.properties`, `app/src/main/AndroidManifest.xml` exist.
+2. Android plugin `com.android.application` **8.6.1** + `org.jetbrains.kotlin.android`; `namespace=org.mdm1.world`; `applicationId=org.mdm1.world`; `compileSdk=35`; `buildToolsVersion=35.0.0`; `minSdk=26`; `targetSdk=35`; `androidx.webkit`; `world-android/gradle.properties` `android.useAndroidX=true`, `android.enableJetifier=false`.
 3. `android:networkSecurityConfig="@xml/network_security_config"`; `android:usesCleartextTraffic="false"`; `network_security_config.xml` `base-config cleartextTrafficPermitted="false"`; `.onion` `domain-config`; `device_admin.xml`.
 4. Every XML under `world-android` (except `build/`, `.gradle/`) is well-formed XML. This is syntax validation, not Android schema/lint.
 5. `java`, `gradle`, Android SDK env/`local.properties`.
