@@ -111,15 +111,24 @@ function mockedIndex(html, data, autofillValue) {
   const ok = (m) => console.log('  ✓ ' + m);
 
   if (!/Content-Security-Policy/.test(html)) fail('office/index.html has no Content-Security-Policy meta');
-  // Guards against stale overwrites by the deploy pipeline: brand name + language widget must stay allowed by the CSP
+  // Private Office pages must never permit Google Translate to receive workspace/client content.
   for (const f of ['index.html', 'portal.html']) {
     const src = fs.readFileSync(path.join(ROOT, 'office', f), 'utf8');
-    if (!/script-src[^;]*https:\/\/translate\.google\.com/.test(src) || !/script-src[^;]*https:\/\/translate\.googleapis\.com/.test(src)) fail('office/' + f + ': CSP blocks Google Translate (language button would reset to Arabic)');
+    if (/script-src[^;]*https:\/\/translate\.google\.com/.test(src) ||
+        /script-src[^;]*https:\/\/translate\.googleapis\.com/.test(src) ||
+        /frame-src[^;]*https:\/\/translate\.google\.com/.test(src) ||
+        /fonts\.googleapis\.com|fonts\.gstatic\.com/.test(src)) {
+      fail('office/' + f + ': private-page CSP must block Google Translate and Google Fonts');
+    }
   }
-  for (const f of ['index.html', 'portal.html']) {
-    const src = fs.readFileSync(path.join(ROOT, 'office', f), 'utf8');
-    if (!/frame-src[^;]*https:\/\/translate\.google\.com/.test(src)) fail('office/' + f + ': CSP frame-src must allow translate.google.com (the translate widget frames it; without it the language button reloads without translating)');
-  }
+  const officeCsp = fs.readFileSync(path.join(ROOT, 'office', 'index.html'), 'utf8');
+  const portalCsp = fs.readFileSync(path.join(ROOT, 'office', 'portal.html'), 'utf8');
+  if (!/img-src 'self' data: blob:;/.test(officeCsp)) fail('office/index.html: remote images must be blocked in private Office CSP');
+  if (!/frame-src 'none';/.test(officeCsp) || !/frame-src 'none';/.test(portalCsp)) fail('private Office pages must block third-party frames');
+  if (!/connect-src 'self' https:\/\/fksjltytevcmpjxzamhp\.supabase\.co;/.test(portalCsp)) fail('office/portal.html: connect-src must be limited to the required Supabase relay');
+  const langSource = fs.readFileSync(path.join(ROOT, 'js', 'lang.js'), 'utf8');
+  if (!langSource.includes('if (OFFICE)')) fail('js/lang.js: private Office translation guard is missing');
+  if (!langSource.includes('if (!consented()) { clearCookie(); return; }')) fail('js/lang.js: public translation must require explicit consent');
   if (!/<title>Core CEO/.test(html)) fail('office/index.html: <title> must start with "Core CEO"');
   if (!/Core CEO/.test(fs.readFileSync(path.join(ROOT, 'office', 'manifest.webmanifest'), 'utf8'))) fail('office/manifest.webmanifest: name must be Core CEO');
 

@@ -665,6 +665,12 @@ body.game-open {
   width: 100% !important;
   height: 100% !important;
 }
+.third-party-consent{max-width:980px;margin:1rem auto;padding:1rem 1.2rem;border:1px solid rgba(0,212,255,.35);border-radius:14px;background:rgba(0,212,255,.07);line-height:1.8}
+.third-party-consent strong{display:block;margin-bottom:.35rem;color:var(--accent-cyan)}
+.third-party-consent p{margin:.25rem 0 .75rem;color:var(--text-sub);font-size:.9rem}
+.third-party-consent-actions{display:flex;gap:.6rem;flex-wrap:wrap}
+.third-party-consent button{border:1px solid rgba(255,255,255,.2);border-radius:9px;padding:.55rem .9rem;background:var(--accent-cyan);color:#071018;font-weight:800;cursor:pointer}
+.third-party-consent button.secondary{background:transparent;color:var(--text-bright)}
 </style>
 </head>
 <body>
@@ -687,6 +693,7 @@ body.game-open {
     <button id="refreshBtn" class="btn-refresh" title="تحديث الألعاب">
       <span>🔄</span><span>تحديث</span>
     </button>
+    <button id="manageGamePrivacy" class="btn-refresh" type="button">خصوصية الألعاب</button>
     <button id="langToggle" class="btn-lang">
       <span id="langFlag">🇪🇬</span>
       <span id="langButtonText">اللغة</span>
@@ -775,6 +782,14 @@ body.game-open {
       <button class="chip-btn" data-category="kids">🧸 <span data-i18n="cat_kids">أطفال</span></button>
     </nav>
 
+    <section id="thirdPartyGamesConsent" class="third-party-consent" aria-live="polite">
+      <strong id="thirdPartyConsentTitle">حماية الخصوصية: محتوى ألعاب من جهة خارجية</strong>
+      <p id="thirdPartyConsentText">كتالوج الألعاب المحفوظ محلياً لا يحتاج اتصالاً بمزود الألعاب. صور الألعاب وتشغيل الألعاب الخارجية لا يبدأان قبل موافقتك. عند الموافقة، قد يستقبل GameMonetize عنوان IP وبيانات الاتصال، وقد تعرض اللعبة نفسها محتوى أو تقنيات خاصة بمزودها.</p>
+      <div class="third-party-consent-actions">
+        <button type="button" id="allowThirdPartyGames">موافقة وتحميل صور وتشغيل ألعاب خارجية</button>
+        <button type="button" class="secondary" id="keepGamesPrivate">الاستمرار دون محتوى خارجي</button>
+      </div>
+    </section>
     <div id="portalLoader" class="portal-loader">
       <div class="spinner"></div>
       <div data-i18n="games_loading">جاري تحميل مكتبة الألعاب...</div>
@@ -867,6 +882,57 @@ body.game-open {
   const refreshBtn = document.getElementById("refreshBtn");
   const pinnedRow = document.getElementById("pinnedRow");
   const pinnedScroll = document.getElementById("pinnedScroll");
+  const thirdPartyConsent = document.getElementById("thirdPartyGamesConsent");
+  const allowThirdPartyGamesBtn = document.getElementById("allowThirdPartyGames");
+  const keepGamesPrivateBtn = document.getElementById("keepGamesPrivate");
+  const thirdPartyConsentTitle = document.getElementById("thirdPartyConsentTitle");
+  const thirdPartyConsentText = document.getElementById("thirdPartyConsentText");
+  const manageGamePrivacyBtn = document.getElementById("manageGamePrivacy");
+  const THIRD_PARTY_CONSENT_KEY = "mdm1_games_external_consent_v1";
+  let thirdPartyGamesAllowed = false;
+  try { thirdPartyGamesAllowed = localStorage.getItem(THIRD_PARTY_CONSENT_KEY) === "yes"; } catch (e) {}
+  function updateThirdPartyConsentCopy() {
+    const copy = {
+      ar: ["حماية الخصوصية: محتوى ألعاب من جهة خارجية","صور الألعاب وتشغيل الألعاب الخارجية لا يبدأان قبل موافقتك. عند الموافقة، قد يستقبل GameMonetize عنوان IP وبيانات الاتصال، وقد تحتوي اللعبة على إعلانات أو تقنيات قياس خاصة بمشغّلها.","موافقة وتحميل صور وتشغيل ألعاب خارجية","الاستمرار دون محتوى خارجي","خصوصية الألعاب"],
+      en: ["Privacy choice: third-party game content","External game thumbnails and games stay blocked until you opt in. If you allow them, GameMonetize may receive your IP address and connection data, and an embedded game may contain ads or tracking technologies controlled by its operator.","Allow external game content","Continue without external content","Game privacy"],
+      fr: ["Confidentialité : contenu de jeux tiers","Les miniatures et les jeux externes restent bloqués jusqu'à votre accord. Si vous les autorisez, GameMonetize peut recevoir votre adresse IP et des données de connexion ; le jeu intégré peut contenir des publicités ou des technologies de suivi propres à son opérateur.","Autoriser le contenu externe","Continuer sans contenu externe","Confidentialité des jeux"]
+    }[currentLang] || ["Privacy choice: third-party game content","External game thumbnails and games stay blocked until you opt in. If you allow them, GameMonetize may receive your IP address and connection data, and an embedded game may contain ads or tracking technologies controlled by its operator.","Allow external game content","Continue without external content","Game privacy"];
+    thirdPartyConsentTitle.textContent = copy[0];
+    thirdPartyConsentText.textContent = copy[1];
+    allowThirdPartyGamesBtn.textContent = copy[2];
+    keepGamesPrivateBtn.textContent = copy[3];
+    manageGamePrivacyBtn.textContent = copy[4];
+    thirdPartyConsent.hidden = thirdPartyGamesAllowed;
+  }
+  function grantThirdPartyGames() {
+    thirdPartyGamesAllowed = true;
+    try { localStorage.setItem(THIRD_PARTY_CONSENT_KEY, "yes"); } catch (e) {}
+    updateThirdPartyConsentCopy();
+    applyFilters();
+    renderTicker();
+    renderPinnedRow();
+  }
+  function requireThirdPartyGames() {
+    if (thirdPartyGamesAllowed) return true;
+    thirdPartyConsent.hidden = false;
+    thirdPartyConsent.scrollIntoView({behavior:"smooth",block:"center"});
+    return false;
+  }
+  allowThirdPartyGamesBtn.addEventListener("click", grantThirdPartyGames);
+  keepGamesPrivateBtn.addEventListener("click", () => {
+    thirdPartyGamesAllowed = false;
+    try { localStorage.removeItem(THIRD_PARTY_CONSENT_KEY); } catch (e) {}
+    if (currentGame) closeGame();
+    updateThirdPartyConsentCopy();
+    applyFilters();
+    renderTicker();
+    renderPinnedRow();
+  });
+  manageGamePrivacyBtn.addEventListener("click", () => {
+    thirdPartyConsent.hidden = false;
+    thirdPartyConsent.scrollIntoView({behavior:"smooth",block:"center"});
+  });
+
 
   const LOW_POWER_MODE = Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) || Boolean(navigator.connection && navigator.connection.saveData) || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory && navigator.deviceMemory <= 4);
   if (LOW_POWER_MODE) document.body.classList.add("low-power");
@@ -984,6 +1050,7 @@ body.game-open {
     });
 
     updateStats();
+    updateThirdPartyConsentCopy();
     if (ALL_GAMES.length) {
       applyFilters();
       renderTicker();
@@ -1069,9 +1136,21 @@ body.game-open {
 
   // Third-party feed data: only https URLs may reach the iframe / <img>.
   const safeUrl = u => { try { const x = new URL(u); return x.protocol === 'https:' ? x.href : null } catch { return null } };
+  const safeGameUrl = u => {
+    const value = safeUrl(u);
+    if (!value) return null;
+    try { return new URL(value).hostname.toLowerCase() === "html5.gamemonetize.co" ? value : null; }
+    catch (e) { return null; }
+  };
+  const safeGameThumb = u => {
+    const value = safeUrl(u);
+    if (!value) return null;
+    try { return new URL(value).hostname.toLowerCase() === "img.gamemonetize.com" ? value : null; }
+    catch (e) { return null; }
+  };
 
   function normalizeFeedItem(raw) {
-    if (!raw || !raw.url || !safeUrl(raw.url)) return null;
+    if (!raw || !raw.url || !safeGameUrl(raw.url)) return null;
     const title = raw.title || raw.name || "Game";
     const category = raw.category || "";
     const tags = raw.tags || "";
@@ -1084,8 +1163,8 @@ body.game-open {
     return {
       id: raw.id || raw.url,
       title: title,
-      thumb: safeUrl(raw.thumb || raw.thumb_1 || raw.thumb_2 || "") || "",
-      url: safeUrl(raw.url) || "",
+      thumb: safeGameThumb(raw.thumb || raw.thumb_1 || raw.thumb_2 || "") || "",
+      url: safeGameUrl(raw.url) || "",
       category: category,
       tags: tags,
       _cat: cat,
@@ -1178,6 +1257,7 @@ body.game-open {
   }
 
   async function initialLoad() {
+    updateThirdPartyConsentCopy();
     portalLoader.style.display = "block";
     gamesGrid.innerHTML = "";
 
@@ -1185,11 +1265,7 @@ body.game-open {
     await loadFamousGames();
 
     if (!loadedLocal && !ALL_GAMES.length) {
-      try {
-        await fetchFeedPages(FEED_PAGES_ON_LOAD);
-      } catch (e) {
-        console.error("Initial feed load failed", e);
-      }
+      gamesCount.textContent = t("no_results", "الكتالوج المحلي غير متاح. يمكنك اختيار تحميل ألعاب خارجية.");
     }
 
     portalLoader.style.display = "none";
@@ -1227,7 +1303,10 @@ body.game-open {
     }
   }
 
-  fetchMoreBtn.addEventListener("click", fetchMoreFromSource);
+  fetchMoreBtn.addEventListener("click", () => {
+    if (!requireThirdPartyGames()) return;
+    fetchMoreFromSource();
+  });
 
   function renderPinnedRow() {
     const famous = ALL_GAMES.filter(g => g._famous);
@@ -1310,7 +1389,9 @@ body.game-open {
     const title = escapeHTML(game.title || "Game");
     const cat = escapeHTML(categoryLabel(game._cat));
     const thumb = game.thumb
-      ? `<img src="${escapeHTML(game.thumb)}" alt="${title}" loading="lazy" decoding="async" width="512" height="384" onerror="this.style.display='none'">`
+      ? (thirdPartyGamesAllowed
+        ? `<img src="${escapeHTML(game.thumb)}" alt="${title}" loading="lazy" decoding="async" width="512" height="384" onerror="this.style.display='none'">`
+        : `<div class="third-party-thumb-placeholder" aria-label="صورة خارجية محجوبة حتى الموافقة" style="display:flex;align-items:center;justify-content:center;height:100%;color:#fff;font-size:2rem;">🎮</div>`)
       : `<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#fff;font-size:2rem;">🎮</div>`;
 
     let badge = "";
@@ -1418,7 +1499,7 @@ body.game-open {
   let wasMusicPlayingBeforeGame = false;
 
   function openGame(game) {
-    if (!game || !game.url) return;
+    if (!game || !game.url || !requireThirdPartyGames()) return;
     currentGame = game;
     playTitle.textContent = game.title || t("play_default_title");
     stageLoader.classList.remove("hidden");
@@ -1437,7 +1518,7 @@ body.game-open {
       bgMusic.pause();
     }
 
-    const s = safeUrl(game.url);
+    const s = safeGameUrl(game.url);
     if (!s) return;
     gameFrame.src = s;
 
@@ -1473,7 +1554,7 @@ body.game-open {
     if (!currentGame) return;
     stageLoader.classList.remove("hidden");
     gameFrame.src = "about:blank";
-    const s = safeUrl(currentGame.url);
+    const s = safeGameUrl(currentGame.url);
     if (!s) return;
     setTimeout(() => { gameFrame.src = s; }, 60);
   });

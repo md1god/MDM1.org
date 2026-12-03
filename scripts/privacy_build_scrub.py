@@ -23,6 +23,32 @@ TRACKER_HOSTS = (
     r'(?:[a-z0-9-]+\.)*analytics\.tiktok\.com',
     r'(?:[a-z0-9-]+\.)*snap\.licdn\.com',
     r'(?:[a-z0-9-]+\.)*static\.ads-twitter\.com',
+    r'(?:[a-z0-9-]+\.)*googleadservices\.com',
+    r'(?:[a-z0-9-]+\.)*googletagservices\.com',
+    r'(?:[a-z0-9-]+\.)*adservice\.google\.com',
+    r'(?:[a-z0-9-]+\.)*adnxs\.com',
+    r'(?:[a-z0-9-]+\.)*adsrvr\.org',
+    r'(?:[a-z0-9-]+\.)*criteo\.com',
+    r'(?:[a-z0-9-]+\.)*taboola\.com',
+    r'(?:[a-z0-9-]+\.)*outbrain\.com',
+    r'(?:[a-z0-9-]+\.)*amazon-adsystem\.com',
+    r'(?:[a-z0-9-]+\.)*adroll\.com',
+    r'(?:[a-z0-9-]+\.)*rubiconproject\.com',
+    r'(?:[a-z0-9-]+\.)*pubmatic\.com',
+    r'(?:[a-z0-9-]+\.)*openx\.net',
+    r'(?:[a-z0-9-]+\.)*smartadserver\.com',
+    r'(?:[a-z0-9-]+\.)*media\.net',
+    r'(?:[a-z0-9-]+\.)*sovrn\.com',
+    r'(?:[a-z0-9-]+\.)*lijit\.com',
+    r'(?:[a-z0-9-]+\.)*casalemedia\.com',
+    r'(?:[a-z0-9-]+\.)*bidswitch\.net',
+    r'(?:[a-z0-9-]+\.)*quantserve\.com',
+    r'(?:[a-z0-9-]+\.)*scorecardresearch\.com',
+    r'(?:[a-z0-9-]+\.)*adform\.net',
+    r'(?:[a-z0-9-]+\.)*applovin\.com',
+    r'(?:[a-z0-9-]+\.)*inmobi\.com',
+    r'(?:[a-z0-9-]+\.)*advertising\.com',
+    r'(?:[a-z0-9-]+\.)*yieldmo\.com',
 )
 HOST_PATTERN = r'(?:' + '|'.join(TRACKER_HOSTS) + r')'
 TRACKER_URL = re.compile(r'https?://' + HOST_PATTERN, re.I)
@@ -77,8 +103,13 @@ class _PrivacyHTMLParser(HTMLParser):
             return
 
         if tag == 'script':
-            self.script_start = raw
             self.script_src = values.get('src', '')
+            if TRACKER_URL.search(self.script_src):
+                self.skip_tag = 'script'
+                self.skip_depth = 1
+                self.removed += 1
+                return
+            self.script_start = raw
             self.script_parts = []
             return
 
@@ -97,9 +128,14 @@ class _PrivacyHTMLParser(HTMLParser):
                     self.parts.append(raw)
                 return
 
-        if tag == 'img' and TRACKER_URL.search(values.get('src', '')):
-            self.removed += 1
-            return
+        if tag in {'iframe', 'img', 'source', 'audio', 'video', 'link', 'embed', 'object'}:
+            target = values.get('src') or values.get('href') or values.get('data', '')
+            if TRACKER_URL.search(target):
+                self.removed += 1
+                if tag not in VOID_TAGS:
+                    self.skip_tag = tag
+                    self.skip_depth = 1
+                return
 
         if tag == 'ins' and 'adsbygoogle' in values.get('class', '').lower().split():
             self.skip_tag = 'ins'
@@ -127,7 +163,7 @@ class _PrivacyHTMLParser(HTMLParser):
 
         if tag == 'script' and self.script_start is not None:
             body = ''.join(self.script_parts)
-            if TRACKER_URL.search(self.script_src) or INLINE_TRACKER.search(body):
+            if TRACKER_URL.search(self.script_src) or TRACKER_URL.search(body) or INLINE_TRACKER.search(body):
                 self.removed += 1
             else:
                 self.parts.extend((self.script_start, body, '</script>'))
@@ -221,7 +257,7 @@ def main() -> int:
             changed += 1
 
     residuals = []
-    for suffix in ('.js', '.mjs', '.cjs', '.css', '.json', '.webmanifest', '.xml'):
+    for suffix in ('.js', '.mjs', '.cjs', '.css', '.json', '.webmanifest', '.xml', '.svg', '.map'):
         for path in root.rglob('*' + suffix):
             source = path.read_text(encoding='utf-8', errors='replace')
             if find_tracker_urls(source):
