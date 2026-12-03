@@ -3,7 +3,7 @@
 
 12,000 games live in data/games.json but only in one JavaScript catalog, so search engines see none of them.
 Each game gets /games/<id>-<slug>.html with a bilingual title/description, a click-to-play embed (the game's own
-publisher embed URL), related games, JSON-LD and the site's AdSense tag. Files are generated in CI right before the
+publisher embed URL), related games and JSON-LD. Files are generated in CI right before the
 Pages artifact is uploaded and are NOT committed (keeps the repository small).
 
 Run:  python3 scripts/build_game_pages.py

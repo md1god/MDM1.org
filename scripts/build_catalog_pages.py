@@ -35,7 +35,8 @@ TOOLS = [r for r in RECS if r["type"] == "tool"]
 PLANS = [r for r in RECS if r["type"] == "project_plan" and not r.get("excluded")]
 BYSLUG = {r["slug"]: r for r in APPS}
 
-ADSENSE = '<meta name="google-adsense-account" content="ca-pub-8270783733461099">'
+# No advertising or tracking scripts are injected into generated pages.
+ADSENSE = ''
 
 
 def head(title: str, desc: str, path: str, noindex: bool = False, jsonld: str = "") -> str:
