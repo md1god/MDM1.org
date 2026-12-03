@@ -13530,5 +13530,18 @@
     "title": "SpecCompare",
     "date": "2026-12-03T07:00:00.000Z",
     "kind": "tool"
+  },
+  {
+    "number": 856,
+    "slug": "856",
+    "title": "LawPull — خطة مشروع كاملة",
+    "date": "2026-12-03T18:43:48.212Z",
+    "scoutId": "5d964b56c7",
+    "langs": [
+      "ar",
+      "en",
+      "es",
+      "pt"
+    ]
   }
 ]
