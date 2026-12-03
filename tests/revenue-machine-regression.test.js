@@ -44,7 +44,7 @@ test('revenue machine reports failed and waiting duties separately', () => {
   const src = fs.readFileSync(path.join(office, 'standalone-revenue.part.js'), 'utf8');
   assert.match(src, /var failed = rows\.filter\(function \(x\) \{ return x\.status === 'failed'; \}\)\.length/);
   assert.match(src, /نجاح ' \+ done \+ '، فشل ' \+ failed \+ '، انتظار نموذج ' \+ waiting/);
-  assert.match(src, /ok: failed === 0 && waiting === 0/);
+  assert.match(src, /var clean = done > 0 && failed === 0 && waiting === 0 && Boolean\(exp\)/);
 });
 
 test('autopilot does not treat a configured but chat-failing key as a ready model', () => {
@@ -59,4 +59,22 @@ test('employee shift and revenue machine do not report a busy run as success', (
   assert.match(shift, /if \(shiftBusy \|\| shiftBatch\) return Promise\.resolve\(\{ status: 'busy' \}\)/);
   assert.match(shift, /if \(shiftBusy \|\| shiftBatch\) return Promise\.resolve\(\{ ran: \[\], busy: true \}\)/);
   assert.match(revenue, /if \(res && res\.busy\)[\s\S]*busy: true[\s\S]*ok: false/);
+});
+
+test('saving a provider key refreshes its catalogue and runs a real generation probe', () => {
+  const src = fs.readFileSync(path.join(office, 'standalone-ui.part.js'), 'utf8');
+  assert.match(src, /providerId = field === 'groqKey'[\s\S]*field === 'openrouterKey'[\s\S]*field === 'zenKey'/);
+  assert.match(src, /delete providerChatHealth\[providerId\]/);
+  assert.match(src, /listFn\(true\)/);
+  assert.match(src, /liveProbe\(providerId, listing\)/);
+  assert.match(src, /نجح اختبار توليد رد فعلي/);
+  assert.match(src, /التوليد لم يثبت/);
+});
+
+test('revenue machine does not create an approval without real business inputs', () => {
+  const src = fs.readFileSync(path.join(office, 'standalone-revenue.part.js'), 'utf8');
+  assert.match(src, /var hasRealInputs = f\.analyzedPages > 0 \|\| f\.prospects > 0 \|\| f\.customers > 0 \|\| f\.dueFollowUps > 0 \|\| f\.ledgerEntries > 0/);
+  assert.match(src, /if \(!hasRealInputs\)[\s\S]*r\.experiment = null[\s\S]*return null/);
+  assert.match(src, /var clean = done > 0 && failed === 0 && waiting === 0 && Boolean\(exp\)/);
+  assert.match(src, /var skipped = rows\.filter/);
 });
