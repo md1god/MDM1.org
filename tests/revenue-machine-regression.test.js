@@ -29,8 +29,13 @@ test('employee duty failures are returned as failed, never swallowed as success'
   const start = src.indexOf('function shiftExecute(d)');
   const end = src.indexOf('function shiftRunOne(force)', start);
   const execute = src.slice(start, end);
+  assert.match(execute, /status:\s*'working'/);
+  assert.match(execute, /source:\s*'employee-shift'/);
+  assert.match(execute, /state\.liveBubbles\[ag\.id\] = 'أعمل على:/);
+  assert.match(execute, /completeTask\(task\.id, 'done'/);
+  assert.match(execute, /completeTask\(task\.id, 'failed'/);
   assert.match(execute, /status:\s*'failed'/);
-  assert.match(execute, /return \{ id: d\.id, agentId: ag\.id, status: 'done'/);
+  assert.match(execute, /return \{ id: d\.id, taskId: task\.id, agentId: ag\.id, status: 'done'/);
   assert.match(execute, /return \{ id: d\.id, agentId: ag\.id, status: 'failed'/);
   assert.match(src, /result && result\.status === 'done'[\s\S]*status: 'failed'/);
 });
