@@ -784,7 +784,6 @@ body.game-open {
 
     <div class="load-more-wrap">
       <button id="loadMoreBtn" class="btn-load-more" data-i18n="load_more">عرض المزيد ✨</button>
-      <button id="fetchMoreBtn" class="btn-load-more secondary" data-i18n="fetch_more">جلب ألعاب جديدة من المصدر 🌐</button>
     </div>
 
   
@@ -817,7 +816,6 @@ body.game-open {
 (function () {
   "use strict";
 
-  const FEED_BASE = "https://gamemonetize.com/feed.php?format=0";
   const LOCAL_CACHE_URL = "data/games.json";
   const FAMOUS_CACHE_URL = "data/famous_games.json";
   const I18N_BASE = "i18n/";
@@ -827,8 +825,6 @@ body.game-open {
     || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
   const BATCH_SIZE = IS_MOBILE ? 12 : 40;
-  const FEED_PAGES_ON_LOAD = IS_MOBILE ? 5 : 20;
-  const FEED_PAGES_PER_FETCH_MORE = IS_MOBILE ? 3 : 10;
   const NEW_GAME_WINDOW_DAYS = 30;
 
   const FAMOUS_KEYWORDS = [
@@ -847,7 +843,6 @@ body.game-open {
   const gamesCount = document.getElementById("gamesCount");
   const portalLoader = document.getElementById("portalLoader");
   const loadMoreBtn = document.getElementById("loadMoreBtn");
-  const fetchMoreBtn = document.getElementById("fetchMoreBtn");
   const playOverlay = document.getElementById("playOverlay");
   const gameFrame = document.getElementById("gameFrame");
   const playTitle = document.getElementById("playTitle");
@@ -880,7 +875,6 @@ body.game-open {
   let isMuted = false;
   let I18N = {};
   let currentLang = localStorage.getItem("mdm1_lang") || "ar";
-  let nextFeedPage = 1;
   let isFetchingMore = false;
   let savedScrollY = 0;
 
@@ -972,7 +966,6 @@ body.game-open {
     gamesSearch.placeholder = t("search_placeholder");
     micBtn.title = t("voice_search_title");
     loadMoreBtn.textContent = t("load_more");
-    fetchMoreBtn.textContent = t("fetch_more");
     playTitle.textContent = currentGame ? (currentGame.title || t("play_default_title")) : t("play_default_title");
     btnReload.textContent = t("btn_reload");
     btnFullscreen.textContent = t("btn_fullscreen");
@@ -1100,15 +1093,6 @@ body.game-open {
     };
   }
 
-  async function fetchFeedPage(page) {
-    const url = FEED_BASE + "&page=" + page;
-    const res = await fetch(url, { cache: "no-store" });
-    if (!res.ok) throw new Error("feed http " + res.status);
-    const data = await res.json();
-    if (!Array.isArray(data)) return [];
-    return data.map(normalizeFeedItem).filter(Boolean);
-  }
-
   function mergeGames(newGames) {
     const seen = new Set(ALL_GAMES.map(g => g.id));
     let added = 0;
@@ -1127,23 +1111,6 @@ body.game-open {
     return added;
   }
 
-  async function fetchFeedPages(pageCount) {
-    let totalAdded = 0;
-    for (let i = 0; i < pageCount; i++) {
-      const page = nextFeedPage;
-      try {
-        const items = await fetchFeedPage(page);
-        if (!items.length) break;
-        totalAdded += mergeGames(items);
-        nextFeedPage++;
-      } catch (err) {
-        console.error("Feed fetch failed on page", page, err);
-        break;
-      }
-    }
-    return totalAdded;
-  }
-
   async function loadLocalGames() {
     try {
       const res = await fetch(LOCAL_CACHE_URL, { cache: "no-store" });
@@ -1155,7 +1122,7 @@ body.game-open {
       ALL_GAMES = normalized;
       return true;
     } catch (err) {
-      console.warn("Local games file not available, falling back to feed.", err);
+      console.warn("Local games catalogue is unavailable.", err);
       return false;
     }
   }
@@ -1181,16 +1148,8 @@ body.game-open {
     portalLoader.style.display = "block";
     gamesGrid.innerHTML = "";
 
-    const loadedLocal = await loadLocalGames();
+    await loadLocalGames();
     await loadFamousGames();
-
-    if (!loadedLocal && !ALL_GAMES.length) {
-      try {
-        await fetchFeedPages(FEED_PAGES_ON_LOAD);
-      } catch (e) {
-        console.error("Initial feed load failed", e);
-      }
-    }
 
     portalLoader.style.display = "none";
 
@@ -1206,28 +1165,8 @@ body.game-open {
 
   refreshBtn.addEventListener("click", () => {
     ALL_GAMES = [];
-    nextFeedPage = 1;
     initialLoad();
   });
-
-  async function fetchMoreFromSource() {
-    if (isFetchingMore) return;
-    isFetchingMore = true;
-    fetchMoreBtn.textContent = "⏳ ...";
-    try {
-      await fetchFeedPages(FEED_PAGES_PER_FETCH_MORE);
-      applyFilters();
-      renderTicker();
-      renderPinnedRow();
-    } catch (e) {
-      console.error("fetchMoreFromSource failed", e);
-    } finally {
-      isFetchingMore = false;
-      fetchMoreBtn.textContent = t("fetch_more");
-    }
-  }
-
-  fetchMoreBtn.addEventListener("click", fetchMoreFromSource);
 
   function renderPinnedRow() {
     const famous = ALL_GAMES.filter(g => g._famous);
