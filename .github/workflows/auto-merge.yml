@@ -62,7 +62,13 @@ jobs:
                   print(f"#{n} skipped: checks not all green ({len(runs)} runs)"); continue
               try:
                   gh("-X", "PUT", f"repos/{repo}/pulls/{n}/merge", "-f", "merge_method=squash", "-f", f"sha={full['head']['sha']}")
-                  print(f"#{n} merged: {title}"); merged += 1
+                  branch = full["head"]["ref"]
+                  deleted = gh("-X", "DELETE", f"repos/{repo}/git/refs/heads/{branch}", check=False)
+                  if deleted is not None:
+                      print(f"#{n} merged and source branch deleted: {branch}")
+                  else:
+                      print(f"#{n} merged; source branch deletion failed: {branch}")
+                  merged += 1
               except Exception as e:  # noqa: BLE001
                   print(f"#{n} merge refused: {e}")
               time.sleep(3)
