@@ -52,6 +52,19 @@ jobs:
           print(f'Logo card verified on {len(list(root.rglob("*.html")))} HTML files')
           PY
 
+      - name: 🧩 Build the Office runtime as one classic script
+        run: |
+          node scripts/build-office-standalone.js
+          node --check office/standalone-bundle.js
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const bundle = fs.readFileSync('office/standalone-bundle.js', 'utf8');
+          for (const marker of ['window.MDM1Office =', 'function boot()', 'function openConnectCenter']) {
+            if (!bundle.includes(marker)) throw new Error('Office bundle is missing required runtime marker: ' + marker);
+          }
+          console.log('Office runtime bundle built and syntax-checked: ' + bundle.length + ' bytes');
+          NODE
+
       - name: 🧹 Build a clean static artifact
         run: |
           rm -rf _site
