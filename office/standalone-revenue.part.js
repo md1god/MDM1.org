@@ -146,15 +146,19 @@
     return chain.then(function (res) {
       var rows = res && Array.isArray(res.ran) ? res.ran : [];
       var done = rows.filter(function (x) { return x.status === 'done'; }).length;
+      var failed = rows.filter(function (x) { return x.status === 'failed'; }).length;
       var waiting = rows.filter(function (x) { return x.status === 'waiting-model'; }).length;
       r.lastRunAt = nowIso();
-      if (waiting && typeof apModelReady === 'function' && !apModelReady()) r.needs = 'key';
+      if (waiting && typeof apModelReady === 'function' && !apModelReady()) r.needs = 'provider';
+      else if (failed) r.needs = 'provider';
       saveNow();
-      revenueLog('الموظفون: نُفّذت ' + done + ' مهمة الآن' + (waiting ? '؛ ' + waiting + ' تنتظر مفتاح نموذج.' : '.') + ' الأتمتة تعمل في الخلفية.', waiting ? 'warn' : 'ok');
+      revenueLog('نتيجة تشغيل الموظفين: نجاح ' + done + '، فشل ' + failed + '، انتظار نموذج ' + waiting + '. لا يُحتسب أي فشل كإنجاز.', failed || waiting ? 'warn' : 'ok');
       revenueLog('تجربة المبيعات ' + exp.id + ' جاهزة في «الموافقات». لا إرسال قبل اعتمادك.', 'ok');
-      if (typeof showToast === 'function') showToast('تم تشغيل المكتب وماكينة الإيرادات ✅ راجع «الموافقات».', 'ok');
+      if (typeof showToast === 'function') showToast(failed || waiting
+        ? 'بدأت الماكينة، لكن بعض الموظفين لم ينجزوا مهامهم. افتح سجل الدوام لمعرفة السبب.'
+        : 'اكتمل تشغيل مهام الموظفين. راجع «الموافقات».', failed || waiting ? 'warn' : 'ok');
       if (typeof shGoTab === 'function') shGoTab('approvals');
-      return { ok: true, experiment: exp, duties: rows };
+      return { ok: failed === 0 && waiting === 0, started: true, counts: { done: done, failed: failed, waiting: waiting }, experiment: exp, duties: rows };
     }).catch(function (e) {
       revenueLog('تعذّر إكمال التشغيل: ' + ((e && e.message) || String(e)), 'warn');
       return { ok: false, error: (e && e.message) || String(e) };

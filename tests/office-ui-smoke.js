@@ -117,7 +117,7 @@ function mockedIndex(html, data, autofillValue) {
   const runtimeResponses = [];
   runtimePage.on('pageerror', (e) => runtimeErrors.push(e.message));
   runtimePage.on('response', (r) => {
-    if (/standalone-(?:bundle|core\\.part|model\\.part|api\\.part|ui\\.part)\\.js/.test(r.url())) {
+    if (/standalone-(?:bundle|core\.part|model\.part|api\.part|ui\.part)\.js/.test(r.url())) {
       runtimeResponses.push({ url: r.url(), status: r.status() });
     }
   });
@@ -131,8 +131,8 @@ function mockedIndex(html, data, autofillValue) {
     resources: performance.getEntriesByType('resource').map(x => x.name),
     startupError: document.getElementById('officeStartupFailure')?.textContent || null
   }));
-  const bundleLoaded = runtimeInfo.resources.some(x => /standalone-bundle\\.js/.test(x));
-  const fragmentsLoadedSeparately = runtimeInfo.resources.some(x => /standalone-(?:core|model|api|ui)\\.part\\.js/.test(x));
+  const bundleLoaded = runtimeInfo.resources.some(x => /standalone-bundle\.js/.test(x));
+  const fragmentsLoadedSeparately = runtimeInfo.resources.some(x => /standalone-(?:core|model|api|ui)\.part\.js/.test(x));
   if (!runtimeCreated) fail('real runtime loader did not create window.MDM1Office' +
     (runtimeInfo.startupError ? ': ' + runtimeInfo.startupError : '') +
     (runtimeErrors.length ? ' (' + runtimeErrors[0] + ')' : ''));
