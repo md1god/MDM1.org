@@ -132,7 +132,7 @@ class _PrivacyHTMLParser(HTMLParser):
         # Strip only the unsafe style attribute so visible page content survives.
         if TRACKER_URL.search(values.get('style', '')):
             raw = re.sub(
-                r'\\sstyle\\s*=\\s*(?:"[^"]*"|\\'[^\\']*\\'|[^\\s>]+)',
+                r"""\sstyle\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)""",
                 '',
                 raw,
                 flags=re.I,
