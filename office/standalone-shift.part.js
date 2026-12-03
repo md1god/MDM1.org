@@ -113,6 +113,13 @@
     } }
   ];
   var shiftBatch = false;
+  function shiftErrorText(error) {
+    var message = String(error && (error.message || error) || 'unknown error');
+    return message
+      .replace(/Bearer\\s+[^\\s]+/gi, 'Bearer [محجوب]')
+      .replace(/(?:sk-or-|sk-|gsk_|gh[pousr]_)[A-Za-z0-9_-]{8,}/gi, '[مفتاح محجوب]')
+      .replace(/[\\r\\n]+/g, ' ').slice(0, 180);
+  }
   function shiftExecute(d) {
     var s = shiftState(), ag = shiftAgent(d.agent);
     shiftBusy = true;
@@ -122,10 +129,25 @@
       state.teamChat.push({ id: uuid(), senderId: ag.id, senderName: ag.name + ' (دوام تلقائي)', senderAvatar: ag.avatar || '🤖', role: 'assistant', text: msg, at: nowIso() });
       saveState();
       appNotify('✅ ' + ag.name, msg, 'duty-' + d.id);
-      if (typeof telegramNotify === 'function' && state.settings && state.settings.telegramChatId) telegramNotify('✅ *' + ag.name + '*\n' + msg);
+      if (typeof telegramNotify === 'function' && state.settings && state.settings.telegramChatId) telegramNotify('✅ *' + ag.name + '*\\n' + msg);
+      return { id: d.id, agentId: ag.id, status: 'done', message: String(msg || '') };
     }).catch(function (e) {
-      shiftLog(ag.name, 'تعذّر تنفيذ المهمة الآن وسأعيد المحاولة لاحقاً.');
-    }).then(function () { shiftBusy = false; });
+      var detail = shiftErrorText(e);
+      if (d.llm) s.failUntil = Date.now() + 30 * 60000;
+      var message = '⚠️ فشلت المهمة ولم تُسجّل كإنجاز. ' + detail + ' — ستتم إعادة المحاولة بعد فحص اتصال النموذج.';
+      shiftLog(ag.name, message);
+      state.liveBubbles[ag.id] = '⚠️ تعذّر تنفيذ المهمة';
+      state.teamChat.push({ id: uuid(), senderId: ag.id, senderName: ag.name + ' (تعذّر التنفيذ)', senderAvatar: ag.avatar || '⚠️', role: 'assistant', text: message, at: nowIso() });
+      saveState();
+      appNotify('⚠️ تعذّر عمل ' + ag.name, message, 'duty-failed-' + d.id);
+      return { id: d.id, agentId: ag.id, status: 'failed', error: detail };
+    }).then(function (result) {
+      shiftBusy = false;
+      return result;
+    }, function (e) {
+      shiftBusy = false;
+      throw e;
+    });
   }
   function shiftRunOne(force) {
     var s = shiftState(), day = s.day, hour = new Date().getHours(), pick = null;
@@ -149,7 +171,11 @@
         if (!force && s.done[d.id] === s.day) { results.push({ id: d.id, status: 'already' }); return; }
         if (!force && d.hour && new Date().getHours() < d.hour) { results.push({ id: d.id, status: 'scheduled' }); return; }
         if (d.llm && !shiftModelOk()) { results.push({ id: d.id, status: 'waiting-model' }); return; }
-        return shiftExecute(d).then(function () { results.push({ id: d.id, status: 'done' }); });
+        return shiftExecute(d).then(function (result) {
+          results.push(result && result.status === 'done'
+            ? { id: d.id, status: 'done' }
+            : { id: d.id, status: 'failed', error: result && result.error || 'execution failed' });
+        });
       });
     });
     return chain.then(function () { shiftBatch = false; return { ran: results }; }, function (e) { shiftBatch = false; throw e; });
