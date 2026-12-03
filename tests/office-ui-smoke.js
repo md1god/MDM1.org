@@ -111,14 +111,21 @@ function mockedIndex(html, data, autofillValue) {
   const ok = (m) => console.log('  ✓ ' + m);
 
   if (!/Content-Security-Policy/.test(html)) fail('office/index.html has no Content-Security-Policy meta');
-  // Guards against stale overwrites by the deploy pipeline: brand name + language widget must stay allowed by the CSP
+  // Private Office pages must never send workspace/client content to Google Translate.
   for (const f of ['index.html', 'portal.html']) {
     const src = fs.readFileSync(path.join(ROOT, 'office', f), 'utf8');
-    if (!/script-src[^;]*https:\/\/translate\.google\.com/.test(src) || !/script-src[^;]*https:\/\/translate\.googleapis\.com/.test(src)) fail('office/' + f + ': CSP blocks Google Translate (language button would reset to Arabic)');
+    if (/script-src[^;]*https:\/\/translate\.google\.com/.test(src) ||
+        /script-src[^;]*https:\/\/translate\.googleapis\.com/.test(src) ||
+        /frame-src[^;]*https:\/\/translate\.google\.com/.test(src)) {
+      fail('office/' + f + ': private-page CSP must block Google Translate');
+    }
   }
-  for (const f of ['index.html', 'portal.html']) {
-    const src = fs.readFileSync(path.join(ROOT, 'office', f), 'utf8');
-    if (!/frame-src[^;]*https:\/\/translate\.google\.com/.test(src)) fail('office/' + f + ': CSP frame-src must allow translate.google.com (the translate widget frames it; without it the language button reloads without translating)');
+  const langSource = fs.readFileSync(path.join(ROOT, 'js', 'lang.js'), 'utf8');
+  if (!langSource.includes('الترجمة الخارجية معطّلة داخل مساحة العمل الخاصة لحماية بياناتك.')) {
+    fail('js/lang.js: private Office translation guard is missing');
+  }
+  if (!langSource.includes('if (OFFICE || !v) { clearCookie(); return; }')) {
+    fail('js/lang.js: private Office must not create a Google Translate cookie');
   }
   if (!/<title>Core CEO/.test(html)) fail('office/index.html: <title> must start with "Core CEO"');
   if (!/Core CEO/.test(fs.readFileSync(path.join(ROOT, 'office', 'manifest.webmanifest'), 'utf8'))) fail('office/manifest.webmanifest: name must be Core CEO');
