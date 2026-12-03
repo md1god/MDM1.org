@@ -31,6 +31,10 @@ jobs:
       - run: |
           npm install --no-save --no-audit --no-fund playwright@1.49.1
           npx playwright install --with-deps chromium
+      - run: |
+          for m in GET HEAD; do
+            echo "== $m"; curl -s -o /dev/null -D - -X $m $([ $m = HEAD ] && echo -I) -H 'Origin: https://mdm1.org' https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct/resolve/main/config.json | head -20
+          done
       - run: node tests/office-cpu-engine.e2e.js
         env:
           MODEL: ${{ matrix.model }}
