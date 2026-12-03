@@ -29,6 +29,11 @@ class PrivacyBuildScrubTests(unittest.TestCase):
         self.assertEqual(removed, 0)
         self.assertTrue(added)
 
+    def test_detects_tracker_urls_in_executable_assets(self):
+        from scripts.privacy_build_scrub import find_tracker_urls
+        self.assertTrue(find_tracker_urls("const endpoint = 'https://www.googletagmanager.com/gtag/js';"))
+        self.assertEqual(find_tracker_urls("const translation = 'https://translate.google.com/translate_a/element.js';"), [])
+
     def test_does_not_duplicate_referrer_policy(self):
         source = '<html><head><meta name="referrer" content="no-referrer"></head></html>'
         cleaned, removed, added = scrub_html(source)
