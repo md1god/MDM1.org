@@ -126,7 +126,10 @@ jobs:
             rm -rf _site/languages
           fi
           
-      - name: 🧹 Remove advertising code from every published HTML page
+      - name: 🧪 Verify privacy scrubber
+        run: python3 -m unittest discover -s tests -p "test_privacy_build_scrub.py"
+
+      - name: 🧹 Remove ad and tracking code from every published HTML page
         run: python3 scripts/privacy_build_scrub.py --root _site
 
       - name: 🧹 Remove currency references from published copy
