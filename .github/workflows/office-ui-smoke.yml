@@ -14,6 +14,7 @@ on:
       - 'scripts/inject_menu_and_card.py'
       - 'tests/test_page_injector.py'
       - 'tests/test_privacy_build_scrub.py'
+      - 'tests/test_adsense_build_scrub.py'
       - '.github/workflows/deploy.yml'
       - '.github/workflows/office-ui-smoke.yml'
   workflow_dispatch:
@@ -39,6 +40,7 @@ jobs:
       - name: Privacy and page-injector unit tests
         run: |
           python3 -m unittest discover -s tests -p 'test_privacy_build_scrub.py' -v
+          python3 -m unittest discover -s tests -p 'test_adsense_build_scrub.py' -v
           python3 -m unittest discover -s tests -p 'test_page_injector.py' -v
       - name: Install Chromium
         run: |
