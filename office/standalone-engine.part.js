@@ -512,10 +512,15 @@
         !window.confirm('تأكيد النشر النهائي؟\\nالقناة: ' + provider + '\\nالحساب: ' + accountId + '\\n\\n' + String(intent.text || '').slice(0, 900))) {
       return Promise.resolve({ ok: false, code: 'USER_CANCELLED', error: 'ألغى المستخدم النشر.' });
     }
-    return relayApi('connector_send', {
+    var publishPayload = {
       provider: provider, accountId: accountId,
       text: String(intent.text || '').slice(0, 5000),
       imageUrl: String(intent.imageUrl || ''), approved: true, intentId: intent.id
+    };
+    return relayApi('connector_issue_approval_receipt', publishPayload).then(function (approval) {
+      if (!approval || !approval.approvalReceipt) throw new Error('لم يصدر Relay إيصال موافقة صالحاً.');
+      publishPayload.approvalReceipt = approval.approvalReceipt;
+      return relayApi('connector_send', publishPayload);
     }).then(function (res) {
       if (!res || res.ok !== true || res.published !== true) {
         throw new Error(String(res && res.error || 'لم يؤكد مزود النشر نجاح العملية.'));

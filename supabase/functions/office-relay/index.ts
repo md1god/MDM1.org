@@ -1106,6 +1106,7 @@ Deno.serve(async (req) => {
       case 'connector_oauth_start':
       case 'connector_accounts':
       case 'connector_telegram_link':
+      case 'connector_issue_approval_receipt':
       case 'connector_send':
         return await handleConnectorAction(action, body, user, send);
       /* MCP gateway: allow-listed https servers only; read-only by default;

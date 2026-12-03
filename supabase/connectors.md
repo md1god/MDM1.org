@@ -12,7 +12,11 @@ The initial rollout is restricted server-side to the single configured Office ow
 ## Required Supabase Edge Function secrets
 
 - `OFFICE_CONNECTOR_OWNER_USER_ID`: the exact Supabase Auth UID of the single authorized MDM1 Office owner (first rollout is owner-only; missing or mismatched values deny every connector action).
-- `OFFICE_CONNECTOR_ENCRYPTION_KEY`: base64 encoding of exactly 32 cryptographically random bytes.
+- `OFFICE_APPROVAL_SIGNING_SECRET`: a long random secret used only by the Relay to sign short-lived publish approvals.
+- `OFFICE_CONNECTOR_ENCRYPTION_KEY_V1`: base64 encoding of exactly 32 cryptographically random bytes for version 1.
+- `OFFICE_CONNECTOR_ENCRYPTION_KEY_V<N>`: the next versioned 32-byte key, provisioned before rotation.
+- `OFFICE_CONNECTOR_ENCRYPTION_KEY_CURRENT_VERSION`: integer key version used for new writes; keep it at `1` until the next key is deployed and verified.
+- `OFFICE_CONNECTOR_ENCRYPTION_KEY`: legacy version-1 fallback only; keep one stable `OFFICE_CONNECTOR_ENCRYPTION_KEY` while migrating legacy rows, and do not use it for new deployments.
 - `META_APP_ID`, `META_APP_SECRET`.
 - `OFFICE_META_REDIRECT_URI`: exact callback URL:
   `https://<project-ref>.supabase.co/functions/v1/office-relay/oauth/meta/callback`
@@ -44,8 +48,9 @@ Never put these values in `office-config.js`, browser storage, GitHub source, or
 The Office migration runner includes both:
 - `008_office_ai_task_worker.sql` — durable AI task queue and owner-scoped claim/finish RPCs.
 - `009_office_official_connectors.sql` — OAuth state, connected accounts, publication ledger, and atomic publish reservation.
+- `013_office_connector_key_rotation.sql` — versioned encryption metadata and service-role-only rotation audit.
 
-The migration workflow runs when migration files or the migration runner change. Its verification checks that RLS is enabled on the four queue/connector tables, that `anon` and `authenticated` have no direct table privileges, and that the required `SECURITY DEFINER` RPCs exist. A green verification is database evidence only; it does not prove that the Edge Function source has been deployed.
+The migration workflow runs when migration files or the migration runner change. Its verification checks that RLS is enabled on the queue/connector tables, including the key-rotation audit table, that `anon` and `authenticated` have no direct table privileges, and that the required `SECURITY DEFINER` RPCs exist. A green verification is database evidence only; it does not prove that the Edge Function source has been deployed.
 
 ### Deploy the Relay Edge Function
 
@@ -77,11 +82,11 @@ The two deployment prerequisites are checked in order. If `SUPABASE_ACCESS_TOKEN
 
 ### Provider credentials
 
-The deployment workflow can synchronize non-empty connector secrets from GitHub Actions into Supabase. They can also be managed directly in Supabase Edge Function settings. The supported names are `OFFICE_CONNECTOR_ENCRYPTION_KEY`, `META_APP_ID`, `META_APP_SECRET`, `OFFICE_META_REDIRECT_URI`, optional `META_GRAPH_API_VERSION`, `TELEGRAM_BOT_TOKEN`, `OFFICE_TELEGRAM_BOT_USER_ID`, and optional `OFFICE_APP_URL`. Meta and Telegram credentials are optional until their corresponding provider is configured; the encryption key is required before storing OAuth tokens. Keep one stable `OFFICE_CONNECTOR_ENCRYPTION_KEY` (base64 for exactly 32 random bytes); replacing it after tokens have been stored makes those tokens undecryptable. Verify the deployed callback URL and test first with a private test Page/channel. Never put provider secrets in browser config, frontend code, or chat.
+The deployment workflow can synchronize non-empty connector secrets from GitHub Actions into Supabase. They can also be managed directly in Supabase Edge Function settings. The supported names are `OFFICE_APPROVAL_SIGNING_SECRET`, `OFFICE_CONNECTOR_ENCRYPTION_KEY_V1`, `OFFICE_CONNECTOR_ENCRYPTION_KEY_V<N>`, `OFFICE_CONNECTOR_ENCRYPTION_KEY_CURRENT_VERSION`, the legacy `OFFICE_CONNECTOR_ENCRYPTION_KEY`, `META_APP_ID`, `META_APP_SECRET`, `OFFICE_META_REDIRECT_URI`, optional `META_GRAPH_API_VERSION`, `TELEGRAM_BOT_TOKEN`, `OFFICE_TELEGRAM_BOT_USER_ID`, and optional `OFFICE_APP_URL`. Meta and Telegram credentials are optional until their corresponding provider is configured; the active encryption key and approval signing secret are required for production publishing. For rotation, add the new versioned key first, deploy it, then change `OFFICE_CONNECTOR_ENCRYPTION_KEY_CURRENT_VERSION`; successful publishing decrypts old envelopes and re-encrypts them with the current version. Never overwrite an old key until all account rows have been migrated and a rollback window has passed. Verify the deployed callback URL and test first with a private test Page/channel. Never put provider secrets in browser config, frontend code, or chat.
 
 ## Approval and safety
 
-Each publishing request requires the authenticated user's final confirmation and an `approved: true` flag. The Relay enforces account ownership, supported provider types, content limits, and a unique `intentId` per attempt. An atomic database reservation enforces a rolling 24-hour cap of 10 posts per Facebook/Instagram account and 20 Telegram messages per linked destination. A server-side audit row stores the content hash and provider result, not the campaign body or access token. Reusing an intent ID is rejected. Failed/ambiguous provider outcomes must be checked in the destination before creating a new intent, to avoid duplicate posts.
+Each publishing request requires the authenticated user's final confirmation and an `approved: true` flag. The browser then requests a short-lived HMAC `approval_receipt`; the Relay binds it to the authenticated user, provider, account, intent, and content hash, and rejects direct or altered sends. `approved: true` alone is insufficient. The Relay enforces account ownership, supported provider types, content limits, and a unique `intentId` per attempt. An atomic database reservation enforces a rolling 24-hour cap of 10 posts per Facebook/Instagram account and 20 Telegram messages per linked destination. A server-side audit row stores the content hash and provider result, not the campaign body or access token. Reusing an intent ID is rejected. Failed/ambiguous provider outcomes must be checked in the destination before creating a new intent, to avoid duplicate posts.
 
 ## Scope limits
 

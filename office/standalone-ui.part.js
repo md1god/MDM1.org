@@ -530,8 +530,13 @@
         connectorStatus('Instagram يتطلب رابط صورة عامّاً يبدأ بـ HTTPS.', 'err'); return;
       }
       if (!window.confirm('راجع تفاصيل النشر النهائي\\nالقناة: ' + provider + '\\nالحساب: ' + accountId + '\\n\\n' + text + (imageUrl ? '\\n\\nالصورة: ' + imageUrl : '') + '\\n\\nهل توافق على النشر الآن؟')) return;
-      connectorStatus('جارٍ إرسال طلب النشر...');
-      window.MDM1Auth.relay('connector_send', { provider: provider, accountId: accountId, text: text, imageUrl: imageUrl, approved: true, intentId: 'ui-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2) }).then(function (r) {
+      connectorStatus('جارٍ إصدار إيصال الموافقة الموقّع...');
+      var intentId = 'ui-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+      window.MDM1Auth.relay('connector_issue_approval_receipt', { provider: provider, accountId: accountId, text: text, imageUrl: imageUrl, approved: true, intentId: intentId }).then(function (approval) {
+        if (!approval.approvalReceipt) throw new Error('لم يصدر Relay إيصال موافقة صالحاً.');
+        connectorStatus('جارٍ إرسال طلب النشر بعد التحقق من الإيصال...');
+        return window.MDM1Auth.relay('connector_send', { provider: provider, accountId: accountId, text: text, imageUrl: imageUrl, approved: true, approvalReceipt: approval.approvalReceipt, intentId: intentId });
+      }).then(function (r) {
         if (!r.published) throw new Error('لم يؤكد المزود النشر.');
         connectorStatus('تم النشر وأكّد المزود العملية. المعرّف: ' + JSON.stringify(r.providerResult || {}), 'ok');
       }).catch(function (e) { connectorStatus('فشل النشر: ' + e.message, 'err'); });

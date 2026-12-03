@@ -10,6 +10,33 @@ const graphVersion = () => env("META_GRAPH_API_VERSION") || "v27.0";
 // First rollout is company-owner-only. Missing allowlist fails closed.
 const connectorOwnerId = () => env("OFFICE_CONNECTOR_OWNER_USER_ID");
 const isConnectorOwner = (userId: string) => !!connectorOwnerId() && userId === connectorOwnerId();
+const approvalTtlSeconds = 300;
+const currentKeyVersion = () => { const value=Number(env("OFFICE_CONNECTOR_ENCRYPTION_KEY_CURRENT_VERSION") || 1); return Number.isInteger(value) && value>=1 && value<=99 ? value : 1; };
+const keyForVersion = (version: number) => env(version === 1 ? "OFFICE_CONNECTOR_ENCRYPTION_KEY_V1" : `OFFICE_CONNECTOR_ENCRYPTION_KEY_V${version}`) || (version === 1 ? env("OFFICE_CONNECTOR_ENCRYPTION_KEY") : "");
+function b64url(bytes: Uint8Array) { return btoa(String.fromCharCode(...bytes)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,""); }
+function fromB64url(value: string) { const raw=value.replace(/-/g,"+").replace(/_/g,"/"); return Uint8Array.from(atob(raw+"=".repeat((4-raw.length%4)%4)),c=>c.charCodeAt(0)); }
+async function hmac(value: string, secret: string) {
+  const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign","verify"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(value)));
+}
+async function signedApprovalReceipt(userId: string, provider: string, accountId: string, intentId: string, contentHash: string) {
+  const secret=env("OFFICE_APPROVAL_SIGNING_SECRET");
+  if (!secret) throw new Error("OFFICE_APPROVAL_SIGNING_SECRET is not configured");
+  const payload={v:1,sub:userId,provider,accountId,intentId,contentHash,exp:Math.floor(Date.now()/1000)+approvalTtlSeconds};
+  const encoded=b64url(new TextEncoder().encode(JSON.stringify(payload)));
+  return `v1.${encoded}.${b64url(await hmac(`v1.${encoded}`,secret))}`;
+}
+async function verifyApprovalReceipt(receipt: string, userId: string, provider: string, accountId: string, intentId: string, contentHash: string) {
+  const parts=String(receipt||"").split(".");
+  if (parts.length!==3 || parts[0]!=="v1") return false;
+  const secret=env("OFFICE_APPROVAL_SIGNING_SECRET");
+  if (!secret) return false;
+  let payload:any;
+  try { payload=JSON.parse(new TextDecoder().decode(fromB64url(parts[1]))); } catch (_) { return false; }
+  if (payload?.v!==1 || payload.sub!==userId || payload.provider!==provider || payload.accountId!==accountId || payload.intentId!==intentId || payload.contentHash!==contentHash || Number(payload.exp||0)<Math.floor(Date.now()/1000)) return false;
+  const expected=await hmac(`${parts[0]}.${parts[1]}`,secret), actual=fromB64url(parts[2]);
+  return expected.length===actual.length && expected.every((value,index)=>value===actual[index]);
+}
 
 async function db(path: string, method = "GET", body?: unknown, prefer?: string) {
   const base = apiBase(), key = serviceKey();
@@ -19,22 +46,28 @@ async function db(path: string, method = "GET", body?: unknown, prefer?: string)
   return fetch(base+"/rest/v1"+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body)});
 }
 async function encryptToken(token: string): Promise<string> {
-  const raw = env("OFFICE_CONNECTOR_ENCRYPTION_KEY");
-  if (!raw) throw new Error("OFFICE_CONNECTOR_ENCRYPTION_KEY is not configured");
-  const bytes = Uint8Array.from(atob(raw), c=>c.charCodeAt(0));
+  const version = currentKeyVersion();
+  const raw = keyForVersion(version);
+  if (!raw) throw new Error(`OFFICE_CONNECTOR_ENCRYPTION_KEY_V${version} is not configured`);
+  let bytes: Uint8Array;
+  try { bytes = Uint8Array.from(atob(raw), c=>c.charCodeAt(0)); } catch (_) { throw new Error("connector encryption key must be base64-encoded 32 bytes"); }
   if (bytes.length !== 32) throw new Error("connector encryption key must be base64-encoded 32 bytes");
   const key = await crypto.subtle.importKey("raw",bytes,{name:"AES-GCM"},false,["encrypt"]);
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const cipher = await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(token));
   const out = new Uint8Array(iv.length+cipher.byteLength); out.set(iv); out.set(new Uint8Array(cipher),iv.length);
-  return btoa(String.fromCharCode(...out));
+  return JSON.stringify({v:version,c:btoa(String.fromCharCode(...out))});
 }
-async function decryptToken(value: string): Promise<string> {
-  const raw = env("OFFICE_CONNECTOR_ENCRYPTION_KEY");
-  if (!raw) throw new Error("connector encryption key is not configured");
-  const bytes = Uint8Array.from(atob(raw), c=>c.charCodeAt(0));
+async function decryptToken(value: string, storedVersion = 1): Promise<string> {
+  let packedValue=value;
+  try { const envelope=JSON.parse(value); if (envelope?.v && envelope?.c) { storedVersion=Number(envelope.v); packedValue=String(envelope.c); } } catch (_) { /* legacy raw ciphertext uses version 1 */ }
+  const raw = keyForVersion(storedVersion);
+  if (!raw) throw new Error(`OFFICE_CONNECTOR_ENCRYPTION_KEY_V${storedVersion} is not configured`);
+  let bytes: Uint8Array;
+  try { bytes = Uint8Array.from(atob(raw), c=>c.charCodeAt(0)); } catch (_) { throw new Error("connector encryption key must be base64-encoded 32 bytes"); }
+  if (bytes.length !== 32) throw new Error("connector encryption key must be base64-encoded 32 bytes");
   const key = await crypto.subtle.importKey("raw",bytes,{name:"AES-GCM"},false,["decrypt"]);
-  const packed = Uint8Array.from(atob(value), c=>c.charCodeAt(0));
+  const packed = Uint8Array.from(atob(packedValue), c=>c.charCodeAt(0));
   const plain = await crypto.subtle.decrypt({name:"AES-GCM",iv:packed.slice(0,12)},key,packed.slice(12));
   return new TextDecoder().decode(plain);
 }
@@ -69,7 +102,7 @@ async function storeMetaAccounts(user: ConnectorUser, accessToken: string) {
     for (const page of pagesBody.data) {
       if (!page?.id || !page?.access_token) continue;
       const encrypted=await encryptToken(String(page.access_token));
-      const row={user_id:user.id,provider:"facebook",account_id:String(page.id),account_name:String(page.name||"Facebook Page"),encrypted_token:encrypted,metadata:{page_id:String(page.id)},status:"connected",updated_at:new Date().toISOString()};
+      const row={user_id:user.id,provider:"facebook",account_id:String(page.id),account_name:String(page.name||"Facebook Page"),encrypted_token:encrypted,metadata:{page_id:String(page.id)},encryption_key_version:currentKeyVersion(),status:"connected",updated_at:new Date().toISOString()};
       const r=await db("/office_connected_accounts?on_conflict=user_id,provider,account_id","POST",row,"resolution=merge-duplicates,return=representation");
       if (!r.ok) throw new Error("could not save Facebook Page connector");
       saved.push({provider:"facebook",accountId:String(page.id),name:String(page.name||"Facebook Page")});
@@ -77,7 +110,7 @@ async function storeMetaAccounts(user: ConnectorUser, accessToken: string) {
       if (ig?.id) {
         const ir=await db("/office_connected_accounts?on_conflict=user_id,provider,account_id","POST",{
           user_id:user.id,provider:"instagram",account_id:String(ig.id),account_name:String(ig.username||"Instagram professional account"),
-          encrypted_token:encrypted,metadata:{page_id:String(page.id),instagram_user_id:String(ig.id)},status:"connected",updated_at:new Date().toISOString()
+          encrypted_token:encrypted,metadata:{page_id:String(page.id),instagram_user_id:String(ig.id)},encryption_key_version:currentKeyVersion(),status:"connected",updated_at:new Date().toISOString()
         },"resolution=merge-duplicates,return=representation");
         if (!ir.ok) throw new Error("could not save Instagram connector");
         saved.push({provider:"instagram",accountId:String(ig.id),name:String(ig.username||"Instagram")});
@@ -150,10 +183,25 @@ export async function handleConnectorAction(action: string, body: any, user: Con
     if (!chat.ok||!chatBody.ok) return send({ok:false,error:"Telegram could not verify this destination"},400);
     const name=String(chatBody.result?.title||chatBody.result?.username||chatId).slice(0,160);
     const saved=await db("/office_connected_accounts?on_conflict=user_id,provider,account_id","POST",{
-      user_id:user.id,provider:"telegram",account_id:chatId,account_name:name,encrypted_token:"",metadata:{chat_type:chatBody.result?.type||"unknown"},status:"connected",updated_at:new Date().toISOString()
+      user_id:user.id,provider:"telegram",account_id:chatId,account_name:name,encrypted_token:"",encryption_key_version:currentKeyVersion(),metadata:{chat_type:chatBody.result?.type||"unknown"},status:"connected",updated_at:new Date().toISOString()
     },"resolution=merge-duplicates,return=representation");
     if (!saved.ok) return send({ok:false,error:"could not save Telegram destination"},502);
     return send({ok:true,provider:"telegram",accountId:chatId,name});
+  }
+  if (action==="connector_issue_approval_receipt") {
+    const provider=String(body.provider||"").toLowerCase(), accountId=String(body.accountId||"").trim();
+    const text=String(body.text||"").trim(), imageUrl=String(body.imageUrl||"");
+    const intentId=String(body.intentId||"").trim();
+    if (body.approved!==true) return send({ok:false,error:"explicit publish approval is required"},403);
+    if (!["facebook","instagram","telegram"].includes(provider) || !accountId || !text || text.length>5000 || !intentId || intentId.length>100) return send({ok:false,error:"invalid approval payload"},400);
+    if (provider==="telegram" && text.length>4096) return send({ok:false,error:"Telegram message exceeds 4096 characters"},400);
+    if (provider==="instagram" && (text.length>2200 || !/^https:\/\//i.test(imageUrl))) return send({ok:false,error:"Instagram requires a caption and public HTTPS image"},400);
+    if (imageUrl && !/^https:\/\//i.test(imageUrl)) return send({ok:false,error:"campaign image URL must use HTTPS"},400);
+    const found=await db("/office_connected_accounts?user_id=eq."+encodeURIComponent(user.id)+"&provider=eq."+provider+"&account_id=eq."+encodeURIComponent(accountId)+"&status=eq.connected&select=account_id&limit=1");
+    const rows=await found.json().catch(()=>[]);
+    if (!found.ok || !Array.isArray(rows) || !rows[0]) return send({ok:false,error:"connected account not found for this user"},404);
+    const contentHash=await sha256(provider+"\n"+accountId+"\n"+text+"\n"+imageUrl);
+    return send({ok:true,approvalReceipt:await signedApprovalReceipt(user.id,provider,accountId,intentId,contentHash),expiresIn:approvalTtlSeconds});
   }
   if (action==="connector_send") {
     const provider=String(body.provider||"").toLowerCase();
@@ -168,25 +216,33 @@ export async function handleConnectorAction(action: string, body: any, user: Con
     if (provider==="instagram" && text.length>2200) return send({ok:false,error:"Instagram caption exceeds 2200 characters"},400);
     const requestedImage=String(body.imageUrl||"");
     if (requestedImage && !/^https:\/\//i.test(requestedImage)) return send({ok:false,error:"campaign image URL must use HTTPS"},400);
-    const found=await db("/office_connected_accounts?user_id=eq."+encodeURIComponent(user.id)+"&provider=eq."+provider+"&account_id=eq."+encodeURIComponent(accountId)+"&status=eq.connected&select=account_id,encrypted_token,metadata&limit=1");
+    const approvalReceipt=String(body.approvalReceipt||"");
+    if (!approvalReceipt) return send({ok:false,error:"signed approval receipt is required"},403);
+    const found=await db("/office_connected_accounts?user_id=eq."+encodeURIComponent(user.id)+"&provider=eq."+provider+"&account_id=eq."+encodeURIComponent(accountId)+"&status=eq.connected&select=account_id,encrypted_token,encryption_key_version,metadata&limit=1");
     const accounts=await found.json().catch(()=>[]);
     if (!found.ok||!Array.isArray(accounts)||!accounts[0]) return send({ok:false,error:"connected account not found for this user"},404);
     const account=accounts[0];
     const intentId=String(body.intentId||"").slice(0,100);
     if (!intentId) return send({ok:false,error:"intentId is required for one-time publish protection"},400);
     const imageUrl=String(body.imageUrl||"");
+    const contentHash=await sha256(provider+"\n"+accountId+"\n"+text+"\n"+imageUrl);
+    if (!await verifyApprovalReceipt(approvalReceipt,user.id,provider,accountId,intentId,contentHash)) return send({ok:false,error:"invalid or expired signed approval receipt"},403);
     let bot="";
     let token="";
     if (provider==="telegram") {
       bot=env("TELEGRAM_BOT_TOKEN");
       if (!bot) return send({ok:false,error:"Telegram bot is not configured"},503);
     } else {
-      token=await decryptToken(String(account.encrypted_token||""));
+      token=await decryptToken(String(account.encrypted_token||""),Number(account.encryption_key_version||1));
+      if (Number(account.encryption_key_version||1)!==currentKeyVersion()) {
+        const rotated=await encryptToken(token);
+        await db("/office_connected_accounts?user_id=eq."+encodeURIComponent(user.id)+"&provider=eq."+provider+"&account_id=eq."+encodeURIComponent(accountId),"PATCH",{encrypted_token:rotated,encryption_key_version:currentKeyVersion(),updated_at:new Date().toISOString()});
+      }
       if (provider==="instagram" && !/^https:\/\//i.test(imageUrl)) {
         return send({ok:false,error:"Instagram publishing requires a public HTTPS imageUrl"},400);
       }
     }
-    const contentHash=await sha256(provider+"\\n"+accountId+"\\n"+text+"\\n"+imageUrl);
+    const contentHash=await sha256(provider+"\n"+accountId+"\n"+text+"\n"+imageUrl);
     const dailyLimit=provider==="telegram"?20:10;
     const reserve=await db("/rpc/office_connector_publish_reserve","POST",{
       p_user_id:user.id,p_intent_id:intentId,p_provider:provider,p_account_id:accountId,

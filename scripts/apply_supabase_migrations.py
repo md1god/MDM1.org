@@ -28,6 +28,7 @@ DEFAULT_MIGRATIONS = [
     ROOT / "supabase/migrations/010_office_user_keys.sql",
     ROOT / "supabase/migrations/011_office_state_write_slim_return.sql",
     ROOT / "supabase/migrations/012_office_server_worker.sql",
+    ROOT / "supabase/migrations/013_office_connector_key_rotation.sql",
 ]
 
 VERIFY_SQL = r"""
@@ -55,7 +56,8 @@ select json_build_object(
     from pg_class c join pg_namespace n on n.oid=c.relnamespace
     where n.nspname='public' and c.relname in (
       'office_ai_task_queue','office_connector_oauth_states',
-      'office_connected_accounts','office_connector_publications'
+      'office_connected_accounts','office_connector_publications',
+      'office_connector_key_rotations'
     )), '{}'::json),
   'office_client_privileges', coalesce((select json_agg(json_build_object(
       'table', table_name, 'grantee', grantee, 'privilege', privilege_type
@@ -63,7 +65,8 @@ select json_build_object(
     from information_schema.role_table_grants
     where table_schema='public'
       and table_name in ('office_ai_task_queue','office_connector_oauth_states',
-        'office_connected_accounts','office_connector_publications')
+        'office_connected_accounts','office_connector_publications',
+        'office_connector_key_rotations')
       and grantee in ('anon','authenticated')
       and privilege_type in ('SELECT','INSERT','UPDATE','DELETE','REFERENCES','TRIGGER')), '[]'::json),
   'office_security_definer_functions', coalesce((select json_agg(p.proname order by p.proname)
@@ -113,6 +116,7 @@ def verify(db_url: str) -> dict:
         "office_connector_oauth_states",
         "office_connected_accounts",
         "office_connector_publications",
+        "office_connector_key_rotations",
     ]
     for name in office_tables:
         if office_rls.get(name) is not True:
