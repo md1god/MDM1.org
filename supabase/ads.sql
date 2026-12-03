@@ -1,4 +1,4 @@
--- صفحة الإعلانات المجانية (pages/ads.html)
+-- صفحة المتجر (pages/ads.html) — بعد هذا الملف شغّل أيضاً supabase/migrations/021_marketplace.sql
 -- شغّل هذا الملف كاملاً مرة واحدة من Supabase: SQL Editor > New query > Run
 -- مهم: في الموقع نستخدم مفتاح anon فقط. لا تضع مفتاح service_role في أي ملف أو في الريبو أبداً.
 
