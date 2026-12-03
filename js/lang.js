@@ -44,7 +44,7 @@
   var KEY = "mdm1_lang";
   var OFFICE = location.pathname === '/office' || location.pathname.indexOf('/office/') === 0;
   var OFFICE_CHOICE = 'mdm1_office_lang_choice';
-  var OFFICE_DEFAULT = 'en';
+  var OFFICE_DEFAULT = 'ar';   // private workspace stays in its source language (no Google Translate)
   var ALIAS = { he: "iw", nb: "no", nn: "no", fil: "tl", jv: "jw", "zh-hk": "zh-TW", "zh-tw": "zh-TW", "zh-hant": "zh-TW" };
   function norm(code) {
     var c = String(code || "").toLowerCase();
@@ -63,6 +63,39 @@
     document.cookie = "googtrans=;path=/" + end;
     document.cookie = "googtrans=;path=/;domain=" + host + end;
     document.cookie = "googtrans=;path=/;domain=." + host + end;
+  }
+
+  /* Google Translate is a third party: it receives the visitor's IP, user agent and the text of
+     the page. Nothing is loaded from Google until the visitor presses the consent button. */
+  var CONSENT = "mdm1_translate_consent";
+  function consented() { try { return localStorage.getItem(CONSENT) === "1"; } catch (e) { return false; } }
+  function grantConsent() { try { localStorage.setItem(CONSENT, "1"); } catch (e) {} }
+  function showConsent(target, accept) {
+    if (document.getElementById("mdm1-translate-consent")) return;
+    var hit = find(target), name = hit ? (hit[1] + " — " + hit[2]) : target;
+    var box = document.createElement("div");
+    box.id = "mdm1-translate-consent";
+    box.setAttribute("translate", "no");
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    box.style.cssText = "position:fixed;inset:auto 12px 12px 12px;z-index:1002;max-width:560px;margin:0 auto;background:#151109;color:#f0dfb8;border:1px solid rgba(201,168,76,.65);border-radius:14px;padding:16px 18px;box-shadow:0 18px 50px rgba(0,0,0,.6);font:14px/1.75 system-ui,sans-serif;direction:rtl;text-align:start";
+    box.innerHTML = '<strong style="display:block;margin-bottom:6px;color:#f5d070">الترجمة عبر Google</strong>' +
+      '<p style="margin:0 0 10px">لترجمة الصفحة إلى <b>' + name + '</b> ستُحمَّل خدمة Google Translate، وسيصل إلى Google <b>نص هذه الصفحة وعنوان IP ومعلومات المتصفح</b>. لا نحمّل أي شيء من Google قبل موافقتك.</p>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+      '<button type="button" id="mdm1-translate-yes" style="border:0;border-radius:9px;padding:9px 14px;background:#c9a84c;color:#181206;font:inherit;font-weight:700;cursor:pointer">موافق، ترجم الصفحة</button>' +
+      '<button type="button" id="mdm1-translate-no" style="border:1px solid rgba(201,168,76,.5);border-radius:9px;padding:9px 14px;background:transparent;color:#f0dfb8;font:inherit;cursor:pointer">إلغاء</button>' +
+      '<a href="/privacy.html" style="align-self:center;color:#c9a84c;font-size:12px">سياسة الخصوصية</a>' +
+      '</div>';
+    document.body.appendChild(box);
+    var yes = document.getElementById("mdm1-translate-yes");
+    var no = document.getElementById("mdm1-translate-no");
+    if (yes) yes.onclick = function () { grantConsent(); box.remove(); accept(); };
+    if (no) no.onclick = function () { box.remove(); };
+    if (yes) yes.focus();
+  }
+  function requestTranslation(target, accept) {
+    if (consented()) { accept(); return; }
+    showConsent(target, accept);
   }
   function seenChoice() { try { return localStorage.getItem(KEY + "_seen") === "1"; } catch (e) { return false; } }
   function get() {                               // only an explicit visitor choice counts; ignore auto-set values
@@ -110,6 +143,12 @@
     return "";
   }
   function load(want) {
+    if (OFFICE) {                       // private workspace: never send page text to Google
+      clearCookie();
+      note("الترجمة الخارجية معطّلة داخل مساحة العمل الخاصة لحماية بياناتك.");
+      return;
+    }
+    if (!consented()) { clearCookie(); return; }
     var target = want || get();
     if (!target) return;
     if (target === SOURCE || target === PAGE_LANG) { clearCookie(); return; }
@@ -209,13 +248,14 @@
     document.documentElement.removeAttribute("translate");
     if (document.body) document.body.removeAttribute("translate");
   }
-  var wantsTranslation = !officeArabicLocked && !!explicit && explicit !== SOURCE && explicit !== PAGE_LANG;
+  if (OFFICE || !consented()) explicit = "";
+  var wantsTranslation = !OFFICE && !officeArabicLocked && !!explicit && explicit !== SOURCE && explicit !== PAGE_LANG;
   if (wantsTranslation && cookieTarget() !== explicit) {
     // The cookie points at the wrong language (or none): make it match the visitor's choice.
     cookie(explicit);
     if (/translated-(ltr|rtl)/.test(document.documentElement.className || "")) { location.reload(); return; }
   }
-  if (!wantsTranslation && cookieTarget()) {
+  if ((!wantsTranslation || !consented()) && cookieTarget()) {
     clearCookie();
     if (/translated-(ltr|rtl)/.test(document.documentElement.className || "")) {
       try {
@@ -260,16 +300,24 @@
         // Reloading here cancels that navigation and traps visitors on the old language.
         return;
       }
-      set(v); choose(v); cookie(v); location.reload();
+      if (OFFICE) {
+        note("الترجمة الخارجية معطّلة داخل مساحة العمل الخاصة لحماية بياناتك.");
+        sel.value = cur || SOURCE;
+        return;
+      }
+      if (!v || v === SOURCE) { set(""); choose(""); cookie(""); location.reload(); return; }
+      var previous = cur || SOURCE;
+      requestTranslation(v, function () { set(v); choose(v); cookie(v); location.reload(); });
+      if (!consented()) sel.value = previous;   // cancelled: keep the page in its current language
     });
     var urlSel = Object.keys(own).some(function (k) { return /[\/.]/.test(k); });   // select whose values are page URLs (static translated copies)
     if (cur && !own[cur] && find(cur) && urlSel) {
       // static translated copy: never dispatch "change" (its inline handler would navigate to an empty URL = reload loop)
-      set(cur); cookie(cur); load();
+      set(cur); load();
     } else if (cur && !own[cur] && find(cur)) {
       // render the source-language copy first so the widget translates from the right text
       forcing = true; sel.value = SOURCE; sel.dispatchEvent(new Event("change")); forcing = false;
-      set(cur); cookie(cur); sel.value = cur; load();
+      set(cur); sel.value = cur; load();
     } else if (!cur) {
       // Never auto-translate on a first visit: the site is already written in its source language.
     }
@@ -297,20 +345,13 @@
     if ((cur || SOURCE) === l[0]) b.setAttribute("aria-current", "true");
     b.onclick = function () {
       var v = l[0] === SOURCE ? "" : l[0];
-      set(v);
-      choose(v);
-      if (OFFICE && l[0] === SOURCE) {
-        document.documentElement.setAttribute("translate", "no");
-        if (document.body) document.body.setAttribute("translate", "no");
-        clearCookie();
-      } else {
-        if (OFFICE) {
-          document.documentElement.removeAttribute("translate");
-          if (document.body) document.body.removeAttribute("translate");
-        }
-        cookie(v);
+      if (OFFICE) {
+        if (!v) { set(""); choose(""); clearCookie(); location.reload(); return; }
+        note("الترجمة الخارجية معطّلة داخل مساحة العمل الخاصة لحماية بياناتك.");
+        return;
       }
-      location.reload();
+      if (!v) { set(""); choose(""); clearCookie(); location.reload(); return; }
+      requestTranslation(v, function () { set(v); choose(v); cookie(v); location.reload(); });
     };
     list.appendChild(b); items.push([b, (l[1] + " " + l[2] + " " + l[0]).toLowerCase()]);
   });
@@ -337,18 +378,8 @@
   /* Office uses the global searchable language picker only. The duplicate
      fixed Arabic/English toggle is intentionally not mounted here. */
 
-  if (OFFICE && !officeChoice) {
-    // One reload lets the translation cookie take effect on a fresh office visit.
-    var flag = "mdm1_office_en_default_reloaded";
-    try {
-      if (!sessionStorage.getItem(flag)) {
-        sessionStorage.setItem(flag, "1");
-        cookie(OFFICE_DEFAULT); location.reload(); return;
-      }
-    } catch (e) {}
-    load(OFFICE_DEFAULT);
-  } else if (cur) {
-    // Translate only after an explicit visitor choice; never turn Arabic into a machine copy of itself.
+  if (!OFFICE && cur && consented()) {
+    // Translate only after the visitor explicitly agreed on this device; never auto-load Google.
     cookie(cur); load();
   }
 })();
