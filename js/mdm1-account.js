@@ -19,7 +19,18 @@
       el.title = active ? 'إزالة من المفضلة' : 'حفظ في المفضلة';
     });
   };
-  const open = () => { const panel = $('#account-panel'); if (panel) { panel.hidden = false; $('#account-email')?.focus(); } };
+  let authListenerBound = false;
+  const open = () => {
+    const panel = $('#account-panel');
+    if (panel) { panel.hidden = false; $('#account-email')?.focus(); }
+    // Only contact Supabase when the visitor explicitly opens the account panel.
+    hydrateRemote();
+    const sb = remote();
+    if (sb && !authListenerBound) {
+      sb.auth.onAuthStateChange(() => hydrateRemote());
+      authListenerBound = true;
+    }
+  };
   const close = () => { const panel = $('#account-panel'); if (panel) panel.hidden = true; };
   const hydrateRemote = async () => {
     const sb = remote(); if (!sb) return;
@@ -102,11 +113,9 @@
   });
   window.MDM1Account = { state, open, close, toggleFavorite, render };
   render();
-  hydrateRemote();
   if (window.mdm1AuthError) {
     const m = String(window.mdm1AuthError.message || '');
     open();
     notify(/expired|invalid/i.test(m) ? 'انتهى رابط الدخول أو استُخدم من قبل؛ اطلب رابطاً جديداً أو أدخل الكود من الإيميل' : 'تعذر إكمال تسجيل الدخول؛ حاول مرة أخرى');
   }
-  if (remote()) remote().auth.onAuthStateChange(() => hydrateRemote());
 })();
