@@ -54,6 +54,9 @@ TRACKER_URL = re.compile(r'https?://' + HOST_PATTERN, re.I)
 def find_tracker_urls(source: str) -> list[str]:
     return sorted(set(match.group(0) for match in TRACKER_URL.finditer(source)))
 
+def iter_html_files(root: Path):
+    return (path for path in root.rglob('*') if path.is_file() and path.suffix.lower() in {'.html', '.htm'})
+
 def scrub_html(source: str) -> tuple[str, int, bool]:
     cleaned = source
     removed = 0
@@ -73,7 +76,7 @@ def main() -> int:
     if not root.is_dir():
         raise SystemExit(f'HTML root does not exist: {root}')
     changed = removed = referrer_added = 0
-    for path in root.rglob('*.html'):
+    for path in iter_html_files(root):
         source = path.read_text(encoding='utf-8', errors='replace')
         cleaned, removed_count, added = scrub_html(source)
         removed += removed_count
