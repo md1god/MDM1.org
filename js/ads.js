@@ -9,6 +9,8 @@ const CAT = { services:'خدمات وصيانة', jobs:'وظائف', food:'أك�
 const TYPE = { offer:'أعرض', request:'أطلب' };
 const $ = (id) => document.getElementById(id);
 let sb = null;
+// Remove the legacy cross-session identifier immediately, without waiting for a report action.
+try { localStorage.removeItem('mdm1_cid'); } catch (e) {}
 
 function configured() {
   return ADS_SUPABASE_URL.indexOf('http') === 0 && ADS_SUPABASE_ANON_KEY.length > 40 && window.supabase;
@@ -23,8 +25,13 @@ function secureRandomId() {
 }
 function clientId() {
   try {
-    let v = localStorage.getItem('mdm1_cid');
-    if (!v) { v = (crypto.randomUUID ? crypto.randomUUID() : secureRandomId()); localStorage.setItem('mdm1_cid', v); }
+    // Retire the old cross-session identifier; report deduplication is session-scoped.
+    localStorage.removeItem('mdm1_cid');
+    let v = sessionStorage.getItem('mdm1_report_sid');
+    if (!v) {
+      v = (crypto.randomUUID ? crypto.randomUUID() : secureRandomId());
+      sessionStorage.setItem('mdm1_report_sid', v);
+    }
     return v;
   } catch (e) { return 'anon-' + secureRandomId().slice(0, 10); }
 }
