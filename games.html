@@ -808,7 +808,7 @@ body.game-open {
       <div class="spinner"></div>
       <span data-i18n="opening_game">جاري فتح اللعبة...</span>
     </div>
-    <iframe id="gameFrame" src="about:blank" sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-pointer-lock" allow="fullscreen; autoplay; gamepad; pointer-lock" title="Game Canvas" allowfullscreen></iframe>
+    <iframe id="gameFrame" src="about:blank" sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-pointer-lock" allow="fullscreen; autoplay; gamepad; pointer-lock" referrerpolicy="no-referrer" title="Game Canvas" allowfullscreen></iframe>
   </div>
 </div>
 
@@ -1253,7 +1253,7 @@ body.game-open {
     const title = escapeHTML(game.title || "Game");
     const cat = escapeHTML(categoryLabel(game._cat));
     const thumb = game.thumb
-      ? `<img src="${escapeHTML(game.thumb)}" alt="${title}" loading="lazy" decoding="async" width="512" height="384" onerror="this.style.display='none'">`
+      ? `<img src="${escapeHTML(game.thumb)}" alt="${title}" loading="lazy" decoding="async" referrerpolicy="no-referrer" width="512" height="384" onerror="this.style.display='none'">`
       : `<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#fff;font-size:2rem;">🎮</div>`;
 
     let badge = "";
