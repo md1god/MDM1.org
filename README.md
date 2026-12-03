@@ -28,7 +28,7 @@ MDM1.org منصة متعددة اللغات (50 لغة) لاكتشاف البر�
 ```
 /
 ├── index.html, hub.html, games.html, …   الصفحات الرئيسية (ويجب أن تبقى في الجذر)
-├── CNAME, robots.txt, ads.txt, sitemap*  ملفات النطاق وSEO والتحقق (يجب أن تبقى في الجذر)
+├── CNAME, robots.txt, sitemap*  ملفات النطاق وSEO والتحقق (يجب أن تبقى في الجذر)
 │
 ├── office/        تطبيق المكتب (واجهة + محرك + PWA) — انظر office/README.md
 ├── world/         بوابة World (PWA + عارض داخلي للروابط)
@@ -115,7 +115,7 @@ MDM1.org is a multilingual (50 languages) discovery platform for software, apps,
 
 ### Layout
 
-Top-level folders map one-to-one to public URLs (`/office/`, `/world/`, …), so they are intentionally not moved. Root files such as `CNAME`, `robots.txt`, `ads.txt`, sitemaps and verification keys must stay at the root. `languages/` is generated (do not hand-edit), `scripts/`, `supabase/`, `archive/` and `docs/` are not published. Full details: [docs/REPO-STRUCTURE.md](docs/REPO-STRUCTURE.md).
+Top-level folders map one-to-one to public URLs (`/office/`, `/world/`, …), so they are intentionally not moved. Root files such as `CNAME`, `robots.txt`, sitemaps and verification keys must stay at the root. `languages/` is generated (do not hand-edit), `scripts/`, `supabase/`, `archive/` and `docs/` are not published. Full details: [docs/REPO-STRUCTURE.md](docs/REPO-STRUCTURE.md).
 
 ### Run locally
 
