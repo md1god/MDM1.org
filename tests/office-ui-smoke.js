@@ -111,7 +111,7 @@ function mockedIndex(html, data, autofillValue) {
   const ok = (m) => console.log('  ✓ ' + m);
 
   if (!/Content-Security-Policy/.test(html)) fail('office/index.html has no Content-Security-Policy meta');
-  // Private Office pages must never send workspace/client content to Google Translate.
+  // Private Office and client portal must never send workspace/client content to Google Translate.
   for (const f of ['index.html', 'portal.html']) {
     const src = fs.readFileSync(path.join(ROOT, 'office', f), 'utf8');
     if (/script-src[^;]*https:\/\/translate\.google\.com/.test(src) ||
@@ -121,11 +121,11 @@ function mockedIndex(html, data, autofillValue) {
     }
   }
   const langSource = fs.readFileSync(path.join(ROOT, 'js', 'lang.js'), 'utf8');
-  if (!langSource.includes('الترجمة الخارجية معطّلة داخل مساحة العمل الخاصة لحماية بياناتك.')) {
+  if (!langSource.includes('private workspace: never send page text to Google')) {
     fail('js/lang.js: private Office translation guard is missing');
   }
-  if (!langSource.includes('if (OFFICE || !v) { clearCookie(); return; }')) {
-    fail('js/lang.js: private Office must not create a Google Translate cookie');
+  if (!langSource.includes('if (!consented()) { clearCookie(); return; }')) {
+    fail('js/lang.js: Google Translate consent gate is missing');
   }
   if (!/<title>Core CEO/.test(html)) fail('office/index.html: <title> must start with "Core CEO"');
   if (!/Core CEO/.test(fs.readFileSync(path.join(ROOT, 'office', 'manifest.webmanifest'), 'utf8'))) fail('office/manifest.webmanifest: name must be Core CEO');
