@@ -8,7 +8,33 @@ const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'SAMEORIGIN',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
-  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+  // Device features are allowed only where the site actually uses them:
+  // camera + microphone (camera/dictation apps), geolocation (maps), display-capture
+  // (screen recorder), fullscreen (games/viewers), clipboard-write (copy buttons),
+  // screen-wake-lock (navigation/office sessions). Everything else is switched off.
+  'Permissions-Policy': [
+    'camera=(self)',
+    'microphone=(self)',
+    'geolocation=(self)',
+    'display-capture=(self)',
+    'fullscreen=(self)',
+    'clipboard-write=(self)',
+    'screen-wake-lock=(self)',
+    'payment=()',
+    'usb=()',
+    'midi=()',
+    'serial=()',
+    'hid=()',
+    'bluetooth=()',
+    'idle-detection=()',
+    'accelerometer=()',
+    'gyroscope=()',
+    'magnetometer=()',
+    'ambient-light-sensor=()',
+    'battery=()',
+    'encrypted-media=()',
+    'interest-cohort=()'
+  ].join(', '),
   'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
   // Deliberately broad enough for the current static site and its HTTPS AI/media providers.
   // Tighten script/connect/frame sources after a CSP report-only observation period.
@@ -24,7 +50,7 @@ const SECURITY_HEADERS = {
     "worker-src 'self' blob:",
     "object-src 'none'",
     "base-uri 'self'",
-    "form-action 'self' https:"
+    "form-action 'self'"
   ].join('; ')
 };
 

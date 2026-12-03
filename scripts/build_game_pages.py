@@ -37,6 +37,7 @@ def page(title, desc, canon, body, ld=None, extra_head=""):
 <html lang="en" dir="ltr">
 <head>
 <meta charset="UTF-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{E(title)} | MDM1 Games</title>
 <meta name="description" content="{E(desc)}">

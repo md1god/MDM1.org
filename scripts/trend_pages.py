@@ -23,6 +23,7 @@ def shell(title, desc, canon, h1, label, main, script="", ld=None, foot="", extr
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{E(title)} | MDM1</title>
 <meta name="description" content="{E(desc)}">

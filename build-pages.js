@@ -172,6 +172,7 @@ function generatePageHTML(pageNumber, title, description, quote, customBody = ''
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${escapeHtml(richTitle(title))}</title>
   ${seoHtml}

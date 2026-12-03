@@ -45,6 +45,7 @@ def head(title: str, desc: str, path: str, noindex: bool = False, jsonld: str = 
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 {robots}<title>{E(title)}</title>
 <meta name="description" content="{E(desc)}">
