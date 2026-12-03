@@ -23,6 +23,11 @@ test('database migrations are applied and verified before the Relay is deployed'
   assert.ok(deployCommand > migrationStep, 'Relay deployment must follow database migration verification');
 });
 
+test('the default migration runner includes the Office payment schema', () => {
+  const runner = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'apply_supabase_migrations.py'), 'utf8');
+  assert.match(runner, /012_office_payments\.sql/);
+});
+
 test('missing Supabase access token fails the deployment instead of producing a green skipped job', () => {
   const checkStart = workflow.indexOf('name: Check deployment access');
   const checkEnd = workflow.indexOf('name: Install PostgreSQL client', checkStart);

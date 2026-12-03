@@ -4,7 +4,7 @@
    shipped as a cached offline fallback artifact; it is never injected as text. */
 (function () {
   'use strict';
-  var VERSION = '20261203pwa147';
+  var VERSION = '20261203pwa148';
   var PARTS = [
     './decision-policy.js', './conversation-intelligence.js', './autopilot-engine.js', './vault-gate.js',
     './standalone-core.part.js', './standalone-model.part.js', './standalone-domain.part.js', './standalone-api.part.js',

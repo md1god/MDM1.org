@@ -38,6 +38,8 @@ const activeTab=()=>document.querySelector('.nav-item.active')?.dataset.tab||'to
 async function bootstrap(){
   const prevIds=lastPendingApprovalIds||new Set((D.state.approvals||[]).filter(a=>a.status==='pending').map(a=>a.id));
   D=await api('/api/bootstrap');
+  try{await api('/api/payments/events');}catch(e){/* Stripe sync needs Google auth and a deployed relay; never block Office startup. */}
+  if((D.state.paymentEventIds||[]).length) D=await api('/api/bootstrap');
   if(!selectedAgentId&&D.agents.length)selectedAgentId=D.agents[0].id;
   notifyNewApprovals(prevIds);
   renderGlobal();renderActiveTab(activeTab());
@@ -486,19 +488,23 @@ function undoControl(i){
 const APPROVAL_STATUS_LABEL={approved:'✅ معتمد ومنفّذ',rejected:'❌ مرفوض',blocked:'🚫 محجوب برمجياً',undone:'↩️ تم التراجع'};
 function renderApprovals(){
   const c=document.getElementById('approvalsList'), l=(D.state.approvals||[]).filter(i=>i.risk!=='high');
-  c.innerHTML=l.map(i=>`<div class="approval-card ${escAttr(i.status)}"><div style="flex:1"><div style="font-size:11px;color:var(--cyan);margin-bottom:3px;">الموظف: <strong>${esc(i.agentName)}</strong> • الخطورة: <strong>${esc(i.risk)}</strong> • الإجراء: <strong>${esc(i.actionType)}</strong></div><h4>${esc(i.title)}</h4><p style="font-size:12px;color:var(--muted);margin-top:3px;white-space:pre-wrap;">${esc(i.details)}</p>${i.securityNote?`<div style="font-size:11px;color:#fcd34d;margin-top:4px;">${esc(i.securityNote)}</div>`:''}${i.executionResult?`<div style="font-size:12px;color:#6ee7b7;margin-top:5px;">${esc(i.executionResult)}</div>`:''}</div><div class="approval-actions">${i.status==='pending'?`<button class="btn btn-approve" onclick="decideApproval('${jsAttr(i.id)}','approved')">✓ موافقة</button><button class="btn btn-reject" onclick="decideApproval('${jsAttr(i.id)}','rejected')">✕ رفض</button>`:`<span>${esc(APPROVAL_STATUS_LABEL[i.status]||i.status)}</span>${undoControl(i)}`}</div></div>`).join('')||'<div class="approval-card">لا توجد طلبات متوسطة/منخفضة الخطورة حالياً.</div>';
+  c.innerHTML=l.map(i=>`<div class="approval-card ${escAttr(i.status)}"><div style="flex:1"><div style="font-size:11px;color:var(--cyan);margin-bottom:3px;">الموظف: <strong>${esc(i.agentName)}</strong> • الخطورة: <strong>${esc(i.risk)}</strong> • الإجراء: <strong>${esc(i.actionType)}</strong></div><h4>${esc(i.title)}</h4><p style="font-size:12px;color:var(--muted);margin-top:3px;white-space:pre-wrap;">${esc(i.details)}</p>${i.securityNote?`<div style="font-size:11px;color:#fcd34d;margin-top:4px;">${esc(i.securityNote)}</div>`:''}${i.executionResult?`<div style="font-size:12px;color:#6ee7b7;margin-top:5px;">${esc(i.executionResult)}</div>`:''}${i.checkoutUrl?`<div class="checkout-link-box"><a class="btn btn-cyan" href="${escAttr(i.checkoutUrl)}" target="_blank" rel="noopener">فتح Checkout</a><button class="btn btn-secondary" onclick="copyCheckoutUrl('${jsAttr(i.checkoutUrl)}')">نسخ الرابط</button></div>`:''}</div><div class="approval-actions">${i.status==='pending'?`<button class="btn btn-approve" onclick="decideApproval('${jsAttr(i.id)}','approved')">✓ موافقة</button><button class="btn btn-reject" onclick="decideApproval('${jsAttr(i.id)}','rejected')">✕ رفض</button>`:`<span>${esc(APPROVAL_STATUS_LABEL[i.status]||i.status)}</span>${undoControl(i)}`}</div></div>`).join('')||'<div class="approval-card">لا توجد طلبات متوسطة/منخفضة الخطورة حالياً.</div>';
 }
 
 function renderHighRiskApprovals(){
   const c=document.getElementById('highRiskApprovalsList'); if(!c)return;
   const l=(D.state.approvals||[]).filter(i=>i.risk==='high');
-  c.innerHTML=l.map(i=>`<div class="approval-card high-risk-card ${escAttr(i.status)}"><div style="flex:1"><div style="font-size:11px;color:#fca5a5;margin-bottom:3px;">🛡️ عالي الخطورة • ${esc(i.agentName)} • ${esc(i.actionType)} • ${i.quality&&i.quality.status?`حكم الجودة: ${esc(i.quality.status)}`:'بانتظار حلقة الجودة'}</div><h4>${esc(i.title)}</h4><p style="font-size:12px;color:var(--muted);margin-top:3px;white-space:pre-wrap;">${esc(i.details)}</p>${i.securityNote?`<div style="font-size:11px;color:#fcd34d;margin-top:4px;">${esc(i.securityNote)}</div>`:''}${i.executionResult?`<div style="font-size:12px;color:#6ee7b7;margin-top:5px;">${esc(i.executionResult)}</div>`:''}</div><div class="approval-actions">${i.status==='pending'?`<button class="btn btn-approve" onclick="decideApproval('${jsAttr(i.id)}','approved',true)">⚠️ موافقة صريحة مع تجاوز</button><button class="btn btn-reject" onclick="decideApproval('${jsAttr(i.id)}','rejected')">✕ رفض</button>`:`<span>${esc(APPROVAL_STATUS_LABEL[i.status]||i.status)}</span>${undoControl(i)}`}</div></div>`).join('')||'<div class="approval-card">لا توجد مقترحات عالية الخطورة حالياً.</div>';
+  c.innerHTML=l.map(i=>`<div class="approval-card high-risk-card ${escAttr(i.status)}"><div style="flex:1"><div style="font-size:11px;color:#fca5a5;margin-bottom:3px;">🛡️ عالي الخطورة • ${esc(i.agentName)} • ${esc(i.actionType)} • ${i.quality&&i.quality.status?`حكم الجودة: ${esc(i.quality.status)}`:'بانتظار حلقة الجودة'}</div><h4>${esc(i.title)}</h4><p style="font-size:12px;color:var(--muted);margin-top:3px;white-space:pre-wrap;">${esc(i.details)}</p>${i.securityNote?`<div style="font-size:11px;color:#fcd34d;margin-top:4px;">${esc(i.securityNote)}</div>`:''}${i.executionResult?`<div style="font-size:12px;color:#6ee7b7;margin-top:5px;">${esc(i.executionResult)}</div>`:''}${i.checkoutUrl?`<div class="checkout-link-box"><a class="btn btn-cyan" href="${escAttr(i.checkoutUrl)}" target="_blank" rel="noopener">فتح Checkout</a><button class="btn btn-secondary" onclick="copyCheckoutUrl('${jsAttr(i.checkoutUrl)}')">نسخ الرابط</button></div>`:''}</div><div class="approval-actions">${i.status==='pending'?`<button class="btn btn-approve" onclick="decideApproval('${jsAttr(i.id)}','approved',true)">⚠️ موافقة صريحة مع تجاوز</button><button class="btn btn-reject" onclick="decideApproval('${jsAttr(i.id)}','rejected')">✕ رفض</button>`:`<span>${esc(APPROVAL_STATUS_LABEL[i.status]||i.status)}</span>${undoControl(i)}`}</div></div>`).join('')||'<div class="approval-card">لا توجد مقترحات عالية الخطورة حالياً.</div>';
 }
 
 async function decideApproval(id,d,override){
   const body={decision:d}; if(override===true)body.override=true;
   try{await api(`/api/approvals/${id}/decide`,{method:'POST',body:JSON.stringify(body)});await bootstrap();}
   catch(e){alert('❌ '+e.message)}
+}
+async function copyCheckoutUrl(url){
+  try{await navigator.clipboard.writeText(url);window.MDM1Office?.showToast?.('تم نسخ رابط Checkout','ok');}
+  catch(_){window.prompt('انسخ رابط Checkout:',url)}
 }
 async function undoApproval(id){
   if(!confirm('هل تريد التراجع عن الآثار المحلية لهذا القرار؟ لن يُلغى سجل التدقيق، ولن تُلغى أي آثار خارجية حقيقية.'))return;
@@ -546,18 +552,19 @@ function renderCRM(){
       </div>
       <div class="approval-actions">
         <a class="btn btn-cyan" style="text-decoration:none" href="portal.html?t=${encodeURIComponent(c.portalToken||'')}" target="_blank" rel="noopener">🔗 بوابة العميل</a>
-        <button class="btn btn-approve" onclick="recordCustomerPayment('${jsAttr(c.id)}')">💵 دفعة مالية</button>
+        <button class="btn btn-approve" onclick="createCustomerPaymentLink('${jsAttr(c.id)}')">🔗 رابط دفع (موافقة)</button>
+        ${c.checkoutUrl?`<a class="btn btn-cyan" style="text-decoration:none" href="${escAttr(c.checkoutUrl)}" target="_blank" rel="noopener">فتح Checkout</a><button class="btn btn-secondary" onclick="copyCheckoutUrl('${jsAttr(c.checkoutUrl)}')">نسخ الرابط</button>`:''}
         <button class="btn btn-secondary" onclick="sendCustomerMarketing('${jsAttr(c.id)}')">📣 متابعة تسويقية</button>
       </div>
     </div>
   `).join('')||'<div class="approval-card">لا يوجد عملاء بعد.</div>';
 }
-async function recordCustomerPayment(id){
-  const amt=prompt('أدخل قيمة الدفعة المستلمة بالدولار ($):','100');
-  if(!amt||isNaN(amt)||Number(amt)<=0)return;
-  await api(`/api/customers/${id}/payment`,{method:'POST',body:JSON.stringify({amountUsd:Number(amt)})});
-  alert('✅ تم تسجيل الدفعة وتحديث لوحة الأرباح والخسائر والمحاسبة!');
-  await bootstrap();
+async function createCustomerPaymentLink(id){
+  try{
+    await api(`/api/customers/${id}/payment-link`,{method:'POST',body:JSON.stringify({})});
+    alert('✅ أُضيف طلب إنشاء رابط Checkout إلى الموافقات. لن يُسجّل الإيراد قبل دفع العميل وتحقق Stripe.');
+    await bootstrap();switchTab('approvals');
+  }catch(e){alert('❌ '+e.message)}
 }
 async function sendCustomerMarketing(id){
   await api(`/api/customers/${id}/marketing`,{method:'POST'});

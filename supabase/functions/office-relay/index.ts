@@ -952,6 +952,24 @@ function pageFoundryProduct() {
   return { id: 'pagefoundry', name: 'PageFoundry', priceId: stripeEnv('STRIPE_PAGEFOUNDRY_PRICE_ID'), currency: stripeEnv('STRIPE_CURRENCY') || 'usd' };
 }
 
+async function handlePaymentLink(send: Send, body: any, user: AuthUser) {
+  const customerId = String(body.customerId || '').trim();
+  const amountCents = Math.round(Number(body.amountUsd || 0) * 100);
+  const currency = String(body.currency || 'usd').toLowerCase();
+  if (!customerId || !Number.isInteger(amountCents) || amountCents <= 0 || amountCents > 100000000 || !/^[a-z]{3}$/.test(currency)) return send({ ok: false, error: 'invalid payment link payload' }, 400);
+  const params: Record<string, string> = { mode: 'payment', 'line_items[0][quantity]': '1', 'line_items[0][price_data][currency]': currency, 'line_items[0][price_data][unit_amount]': String(amountCents), 'line_items[0][price_data][product_data][name]': String(body.description || `MDM1 service for ${customerId}`).slice(0, 120), client_reference_id: customerId, 'metadata[customer_id]': customerId, 'metadata[owner_user_id]': user.id, success_url: 'https://mdm1.org/office/?payment=success', cancel_url: 'https://mdm1.org/office/?payment=cancelled' };
+  const session = await stripeRequest('checkout/sessions', params);
+  const row = { owner_user_id: user.id, customer_id: customerId, amount_cents: amountCents, currency, checkout_session_id: String(session.id || ''), checkout_url: String(session.url || ''), status: 'open' };
+  if (!row.checkout_session_id || !row.checkout_url) throw new Error('Stripe did not return a checkout URL');
+  const saved = await db('/office_payment_links', { method: 'POST', body: row, prefer: 'return=representation' });
+  if (!saved.ok) throw new Error('payment link could not be recorded');
+  return send({ ok: true, checkoutUrl: row.checkout_url, checkoutSessionId: row.checkout_session_id, amountCents });
+}
+async function handlePaymentEvents(send: Send, user: AuthUser) {
+  const rows = await dbRows(`/office_payment_events?owner_user_id=eq.${encodeURIComponent(user.id)}&status=eq.paid&select=id,stripe_event_id,checkout_session_id,customer_id,amount_cents,currency,received_at&order=received_at.asc&limit=500`);
+  return send({ ok: true, events: rows.map((x) => ({ id: String(x.stripe_event_id), checkoutSessionId: String(x.checkout_session_id), customerId: String(x.customer_id), amountCents: Number(x.amount_cents), currency: String(x.currency), receivedAt: x.received_at })) });
+}
+
 async function handleStripeCheckout(send: Send, body: any, user: AuthUser) {
   const product = pageFoundryProduct();
   if (!product.priceId || !stripeEnv('STRIPE_SECRET_KEY')) return send({ ok: false, error: 'Stripe checkout is not configured yet', setupRequired: true }, 503);
@@ -985,6 +1003,19 @@ async function handleStripeWebhook(req: Request, send: Send) {
   if (!await stripeSignatureValid(payload, signature, stripeEnv('STRIPE_WEBHOOK_SECRET'))) return send({ ok: false, error: 'invalid Stripe signature' }, 400);
   let event: any;
   try { event = JSON.parse(payload); } catch (_) { return send({ ok: false, error: 'invalid webhook payload' }, 400); }
+  const customSession = event?.data?.object || {};
+  const customMeta = customSession.metadata || {};
+  if (String(event.type || '') === 'checkout.session.completed' && customSession.payment_status === 'paid' && customMeta.customer_id && UUID_RE.test(String(customMeta.owner_user_id || ''))) {
+    const ownerId = String(customMeta.owner_user_id), eventId = String(event.id || '');
+    const prior = await dbRows(`/office_payment_events?stripe_event_id=eq.${encodeURIComponent(eventId)}&select=id&limit=1`);
+    if (prior.length) return send({ ok: true, duplicate: true });
+    const amountCents = Number(customSession.amount_total || 0);
+    if (!Number.isInteger(amountCents) || amountCents <= 0) return send({ ok: false, error: 'payment metadata incomplete' }, 400);
+    const saved = await db('/office_payment_events', { method: 'POST', body: { owner_user_id: ownerId, stripe_event_id: eventId, checkout_session_id: String(customSession.id || ''), customer_id: String(customMeta.customer_id), amount_cents: amountCents, currency: String(customSession.currency || 'usd'), status: 'paid' }, prefer: 'return=minimal' });
+    if (!saved.ok) return send({ ok: false, error: 'payment event was not recorded' }, 500);
+    await db(`/office_payment_links?checkout_session_id=eq.${encodeURIComponent(String(customSession.id || ''))}&owner_user_id=eq.${encodeURIComponent(ownerId)}`, { method: 'PATCH', body: { status: 'paid', paid_at: new Date().toISOString() }, prefer: 'return=minimal' });
+    return send({ ok: true, recorded: true });
+  }
   const accepted = new Set(['checkout.session.completed','checkout.session.async_payment_succeeded','checkout.session.async_payment_failed','payment_intent.succeeded','payment_intent.payment_failed']);
   if (!accepted.has(String(event.type || ''))) return send({ ok: true, ignored: true });
   const obj = event?.data?.object || {};
@@ -1094,6 +1125,8 @@ Deno.serve(async (req) => {
       case 'quota_reserve': return await handleQuotaReserve(send, body, user);
       case 'quota_release': return await handleQuotaRelease(send, body, user);
       case 'stripe_checkout': return await handleStripeCheckout(send, body, user);
+      case 'payment_link_create': return await handlePaymentLink(send, body, user);
+      case 'payment_events_get': return await handlePaymentEvents(send, user);
       case 'stripe_transactions': return await handleStripeTransactions(send, user);
       case 'otp_send': return await handleOtpSend(send, body, user);
       case 'otp_verify': return await handleOtpVerify(send, body, user);

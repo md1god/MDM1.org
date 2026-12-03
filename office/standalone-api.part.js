@@ -1491,20 +1491,52 @@
       });
     }
 
+    m = path.match(/^\/api\/customers\/([^/]+)\/payment-link$/);
+    if (method === 'POST' && m) {
+      var linkCustomer = state.customers.find(function (x) { return x.id === m[1]; });
+      if (!linkCustomer) return Promise.resolve(jsonResponse({ error: 'العميل غير موجود' }, 404));
+      var linkAmount = num(b.amountUsd, num(linkCustomer.totalValueUsd, 0) - num(linkCustomer.paidUsd, 0));
+      if (linkAmount <= 0) return Promise.resolve(jsonResponse({ error: 'لا توجد قيمة مستحقة لإنشاء رابط دفع.' }, 400));
+      var linkCurrency = String(b.currency || 'usd').toLowerCase();
+      var existingLinkApproval = (state.approvals || []).find(function (x) {
+        return x && ['pending', 'approved'].indexOf(x.status) !== -1 && x.actionType === 'payment_link_create' &&
+          x.payload && x.payload.customerId === linkCustomer.id && Number(x.payload.amountUsd) === Number(linkAmount) &&
+          String(x.payload.currency || 'usd').toLowerCase() === linkCurrency;
+      });
+      if (existingLinkApproval) return Promise.resolve(jsonResponse({ approval: existingLinkApproval, deduplicated: true }, 200));
+      var linkApproval = addApproval({
+        agentId: 'accountant', agentName: 'المحاسبة المالية', title: 'إنشاء رابط دفع للعميل: ' + linkCustomer.name,
+        details: 'سيُنشأ رابط Checkout غير محصّل بقيمة $' + linkAmount.toFixed(2) + '. لا يُسجّل الإيراد ولا يُحدّث CRM إلا بعد webhook دفع موثوق من Stripe.',
+        risk: 'high', actionType: 'payment_link_create',
+        payload: { customerId: linkCustomer.id, amountUsd: linkAmount, currency: linkCurrency, description: linkCustomer.projectTitle }
+      });
+      saveState();
+      return Promise.resolve(jsonResponse({ approval: linkApproval }, 201));
+    }
+    if (method === 'GET' && path === '/api/payments/events') {
+      return secureRelay('payment_events_get', {}).then(function (reply) {
+        var events = Array.isArray(reply.events) ? reply.events : [];
+        state.paymentEventIds = Array.isArray(state.paymentEventIds) ? state.paymentEventIds : [];
+        var applied = 0;
+        events.forEach(function (ev) {
+          if (!ev || !ev.id || state.paymentEventIds.indexOf(ev.id) !== -1) return;
+          var c = state.customers.find(function (x) { return x.id === ev.customerId; });
+          var amount = Number(ev.amountCents || 0) / 100;
+          if (!c || !(amount > 0)) return;
+          c.paidUsd = Number((num(c.paidUsd, 0) + amount).toFixed(2));
+          c.stage = c.paidUsd >= num(c.totalValueUsd, 0) && num(c.totalValueUsd, 0) > 0 ? 'مكتمل' : 'مدفوع جزئياً';
+          state.financialLedger.push({ id: 'fin-pay-' + ev.id, type: 'revenue', title: 'دفعة Stripe مؤكدة: ' + c.name + ' (' + c.projectTitle + ')', amountUsd: amount, date: String(ev.receivedAt || nowIso()).slice(0, 10), notes: 'مسجلة من webhook Stripe المؤكد — event ' + ev.id });
+          state.paymentEventIds.push(ev.id); applied++;
+          logAudit('stripe_payment_verified', 'accountant', 'Verified Stripe payment for ' + c.name, { eventId: ev.id, amountUsd: amount });
+        });
+        state.paymentEventIds = state.paymentEventIds.slice(-500); saveState();
+        return jsonResponse({ events: events.length, applied: applied });
+      }).catch(function (e) { return jsonResponse({ error: 'تعذرت مزامنة دفعات Stripe الموثوقة: ' + e.message }, 502); });
+    }
+
     m = path.match(/^\/api\/customers\/([^/]+)\/payment$/);
     if (method === 'POST' && m) {
-      var amt = num(b.amountUsd, 0);
-      if (amt <= 0) return Promise.resolve(jsonResponse({ error: 'المبلغ يجب أن يكون أكبر من صفر' }, 400));
-      var c = state.customers.find(function (x) { return x.id === m[1]; });
-      if (!c) return Promise.resolve(jsonResponse({ error: 'العميل غير موجود' }, 404));
-      c.paidUsd = Number((c.paidUsd + amt).toFixed(2));
-      if (c.paidUsd >= c.totalValueUsd && c.totalValueUsd > 0) c.stage = 'مكتمل';
-      else if (c.stage === 'عميل محتمل' || c.stage === 'قيد التفاوض') c.stage = 'نشط';
-      state.financialLedger.push({ id: 'fin-' + uuid().slice(0, 8), type: 'revenue', title: 'دفعة عميل: ' + c.name + ' (' + c.projectTitle + ')', amountUsd: amt, date: nowIso().slice(0, 10), notes: b.notes || 'مسجلة عبر نظام CRM' });
-      awardPoints('accountant', 15, 'تحصيل دفعة من ' + c.name);
-      logAudit('crm_payment_recorded', 'accountant', 'Recorded $' + amt + ' from ' + c.name);
-      saveState();
-      return Promise.resolve(jsonResponse({ customer: c }));
+      return Promise.resolve(jsonResponse({ error: 'تسجيل الدفعات اليدوي معطل. استخدم رابط Checkout وانتظر webhook Stripe الموثوق.', code: 'PAYMENT_REQUIRES_VERIFIED_WEBHOOK' }, 409));
     }
 
     m = path.match(/^\/api\/customers\/([^/]+)\/marketing$/);
@@ -1696,6 +1728,21 @@
           return Promise.resolve(jsonResponse({ ok: false, error: item.executionResult, code: blockCode, approval: item }, 409));
         }
       }
+      var paymentLinkPromise = Promise.resolve(null);
+      if (b.decision === 'approved' && item.actionType === 'payment_link_create') {
+        var paymentPayload = item.payload || {};
+        var paymentCustomer = state.customers.find(function (x) { return x.id === paymentPayload.customerId; });
+        var paymentAmount = num(paymentPayload.amountUsd, 0);
+        var paymentCurrency = String(paymentPayload.currency || 'usd').toLowerCase();
+        if (!paymentCustomer || !(paymentAmount > 0) || !/^[a-z]{3}$/.test(paymentCurrency)) {
+          return Promise.resolve(jsonResponse({ error: 'بيانات رابط الدفع غير صالحة أو العميل غير موجود.', code: 'PAYMENT_LINK_PAYLOAD_INVALID' }, 409));
+        }
+        paymentLinkPromise = secureRelay('payment_link_create', {
+          customerId: paymentCustomer.id, amountUsd: paymentAmount, currency: paymentCurrency,
+          description: String(paymentPayload.description || paymentCustomer.projectTitle || 'MDM1 service').slice(0, 120)
+        });
+      }
+      return paymentLinkPromise.then(function (paymentReply) {
       var approvalLedger = item.payload && item.payload.ledgerId ? findLedgerEntry(item.payload.ledgerId) : null;
       /* Keep a short-lived local rollback point before any state mutation. */
       var undoRecord = b.decision === 'approved' ? captureApprovalUndo(item, b.decision, approvalLedger) : null;
@@ -1761,6 +1808,17 @@
         } else if (item.actionType === 'project_decision') {
           execResult = '✅ تم اعتماد قرار المشروع وبدء التنفيذ.';
         }
+        if (item.actionType === 'payment_link_create' && paymentReply) {
+          var paidCustomer = state.customers.find(function (x) { return x.id === item.payload.customerId; });
+          if (paidCustomer) {
+            paidCustomer.checkoutUrl = String(paymentReply.checkoutUrl || '');
+            paidCustomer.checkoutSessionId = String(paymentReply.checkoutSessionId || '');
+            paidCustomer.checkoutCreatedAt = nowIso();
+          }
+          item.checkoutUrl = String(paymentReply.checkoutUrl || '');
+          item.checkoutSessionId = String(paymentReply.checkoutSessionId || '');
+          execResult = '✅ تم إنشاء رابط Checkout فقط — لم يُسجّل إيراد. افتح الرابط أو انسخه للعميل، وسيسجّل الدفع بعد webhook Stripe موثوق.';
+        }
         item.executionResult = execResult;
         state.liveBubbles[item.agentId] = (preparedTask || approvalTask) ? 'اعتمد المدير المهمة؛ بانتظار التنفيذ' : 'تم تنفيذ: ' + item.title.slice(0, 28) + '...';
         if (!preparedTask && !approvalTask) awardPoints(item.agentId, 25, 'اعتماد وتنفيذ: ' + item.title.slice(0, 30));
@@ -1808,7 +1866,10 @@
         else if (approvalTask) enqueueCloudAITask(approvalTask);
         else startTaskRunner();
       }
-      return Promise.resolve(jsonResponse({ approval: item, undo: undoRecord ? { id: undoRecord.id, expiresAt: undoRecord.expiresAt } : null }));
+      return Promise.resolve(jsonResponse({ approval: item, checkoutUrl: item.checkoutUrl || null, undo: undoRecord ? { id: undoRecord.id, expiresAt: undoRecord.expiresAt } : null }));
+      }).catch(function (e) {
+        return jsonResponse({ error: 'تعذر إنشاء رابط Checkout عبر Relay الآمن: ' + String(e && e.message || e), code: 'PAYMENT_LINK_RELAY_FAILED' }, 502);
+      });
     }
 
     m = path.match(/^\/api\/approvals\/([^/]+)\/undo$/);

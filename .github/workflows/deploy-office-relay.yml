@@ -95,6 +95,8 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           OFFICE_TELEGRAM_BOT_USER_ID: ${{ secrets.OFFICE_TELEGRAM_BOT_USER_ID }}
           OFFICE_APP_URL: ${{ vars.OFFICE_APP_URL || 'https://mdm1.org/office/' }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
         shell: bash
         run: |
           set -euo pipefail
@@ -121,6 +123,10 @@ jobs:
           fi
           if [ -z "${OFFICE_AI_WORKER_SECRET:-}" ] || [ -z "${OFFICE_QUEUE_SECRET:-}" ]; then
             echo "::error::OFFICE_AI_WORKER_SECRET and OFFICE_QUEUE_SECRET are required to activate the two protected Office queue routes."
+            exit 1
+          fi
+          if [ -n "${STRIPE_SECRET_KEY:-}${STRIPE_WEBHOOK_SECRET:-}" ] && { [ -z "${STRIPE_SECRET_KEY:-}" ] || [ -z "${STRIPE_WEBHOOK_SECRET:-}" ]; }; then
+            echo "::error::Stripe setup is partial. Configure both STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET, or leave both unset."
             exit 1
           fi
           # Keep the Edge Function owner allowlist aligned with the exact
@@ -178,7 +184,7 @@ jobs:
           trap 'rm -f "$secret_file"' EXIT
           printf 'OFFICE_CONNECTOR_OWNER_USER_ID=%s\n' "$OFFICE_AI_OWNER_USER_ID" > "$secret_file"
           configured="OFFICE_CONNECTOR_OWNER_USER_ID"
-          for name in OFFICE_AI_OWNER_USER_ID OFFICE_AI_WORKER_SECRET OFFICE_QUEUE_SECRET OFFICE_PUBLISHABLE_KEY OFFICE_APPROVAL_SIGNING_SECRET OFFICE_CONNECTOR_ENCRYPTION_KEY OFFICE_CONNECTOR_ENCRYPTION_KEY_V1 OFFICE_CONNECTOR_ENCRYPTION_KEY_V2 OFFICE_CONNECTOR_ENCRYPTION_KEY_V3 OFFICE_CONNECTOR_ENCRYPTION_KEY_CURRENT_VERSION META_APP_ID META_APP_SECRET OFFICE_META_REDIRECT_URI META_GRAPH_API_VERSION TELEGRAM_BOT_TOKEN OFFICE_TELEGRAM_BOT_USER_ID OFFICE_APP_URL; do
+          for name in OFFICE_AI_OWNER_USER_ID OFFICE_AI_WORKER_SECRET OFFICE_QUEUE_SECRET OFFICE_PUBLISHABLE_KEY OFFICE_APPROVAL_SIGNING_SECRET OFFICE_CONNECTOR_ENCRYPTION_KEY OFFICE_CONNECTOR_ENCRYPTION_KEY_V1 OFFICE_CONNECTOR_ENCRYPTION_KEY_V2 OFFICE_CONNECTOR_ENCRYPTION_KEY_V3 OFFICE_CONNECTOR_ENCRYPTION_KEY_CURRENT_VERSION META_APP_ID META_APP_SECRET OFFICE_META_REDIRECT_URI META_GRAPH_API_VERSION TELEGRAM_BOT_TOKEN OFFICE_TELEGRAM_BOT_USER_ID OFFICE_APP_URL STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET; do
             value="$(printenv "$name" || true)"
             if [ -n "$value" ]; then
               printf '%s=%s\n' "$name" "$value" >> "$secret_file"
@@ -187,6 +193,11 @@ jobs:
           done
           supabase secrets set --project-ref "$project_ref" --env-file "$secret_file" --yes
           echo "Office Relay secrets synchronized (names only):$configured"
+          if [ -n "${STRIPE_SECRET_KEY:-}" ]; then
+            echo "Stripe Checkout/webhook enabled at ${OFFICE_RELAY_URL%/}/stripe-webhook" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Stripe Checkout/webhook remains disabled: configure STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET Actions secrets." >> "$GITHUB_STEP_SUMMARY"
+          fi
           echo "The optional Meta and Telegram connectors are enabled only when their complete secret sets are configured." >> "$GITHUB_STEP_SUMMARY"
 
           echo "Deploying only the office-relay Edge Function."

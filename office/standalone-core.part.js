@@ -2121,7 +2121,7 @@
   }
 
   var ACTION_TO_INTENT = {
-    payment: 'payment', publish_marketing: 'publish', launch_paid_campaign: 'publish',
+    payment: 'payment', payment_link_create: 'payment', publish_marketing: 'publish', launch_paid_campaign: 'publish',
     hire_agent: 'hire', update_skills: 'hire', deploy: 'deploy',
     sign_contract: 'contract', external_legal_submission: 'contract', security_change: 'data'
   };
@@ -2203,7 +2203,7 @@
     mcp_write_tool_call: 'external_action'
   };
   var ACTION_CAPABILITY = {
-    payment: 'payment', approve_payment: 'payment',
+    payment: 'payment', approve_payment: 'payment', payment_link_create: 'payment',
     publish_marketing: 'publish', launch_paid_campaign: 'publish', publish_social_post: 'publish',
     hire_agent: 'hire', hire_new_agent: 'hire', update_skills: 'hire',
     deploy: 'deploy', deploy_production_code: 'deploy',
