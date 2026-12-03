@@ -22,6 +22,16 @@ class PrivacyPolicyRegressionTests(unittest.TestCase):
         self.assertIn("'X-DNS-Prefetch-Control': 'off'", source)
         self.assertIn("'Referrer-Policy': 'strict-origin-when-cross-origin'", source)
 
+    def test_game_content_requires_explicit_session_consent_and_no_referrer(self):
+        source = self.read("games.html")
+        self.assertIn("mdm1_external_game_consent", source)
+        self.assertIn("window.confirm(", source)
+        self.assertIn('referrerpolicy="no-referrer"', source)
+
+    def test_account_sync_is_not_started_at_page_load(self):
+        source = self.read("js/mdm1-account.js")
+        self.assertNotIn("\\n  hydrateRemote();\\n", source)
+
     def test_privacy_policy_discloses_external_services_and_session_identifier(self):
         source = self.read("privacy.html")
         self.assertIn("معرّف عشوائي مؤقت للجلسة فقط", source)
