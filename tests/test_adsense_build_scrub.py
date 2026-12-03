@@ -31,6 +31,14 @@ class AdMarkupScrubberTests(unittest.TestCase):
         self.assertNotIn('criteo.com', cleaned)
         self.assertIn('Keep page content', cleaned)
 
+    def test_removes_inline_script_with_ad_network_endpoint(self):
+        source = '''<html><head><script>
+fetch("https://www.taboola.com/track/event");
+</script></head><body><p>Keep page content</p></body></html>'''
+        cleaned = clean(source)
+        self.assertNotIn('taboola.com', cleaned)
+        self.assertIn('Keep page content', cleaned)
+
     def test_removes_tracker_iframe_and_preconnect(self):
         source = '''<html><head>
 <link rel="preconnect" href="https://www.criteo.com">
