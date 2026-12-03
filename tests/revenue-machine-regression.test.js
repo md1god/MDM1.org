@@ -36,7 +36,7 @@ test('employee duty failures are returned as failed, never swallowed as success'
   assert.match(execute, /completeTask\(task\.id, 'failed'/);
   assert.match(execute, /status:\s*'failed'/);
   assert.match(execute, /return \{ id: d\.id, taskId: task\.id, agentId: ag\.id, status: 'done'/);
-  assert.match(execute, /return \\{ id: d\\.id, taskId: task\\.id, agentId: ag\\.id, status: 'failed'/);
+  assert.match(execute, /return \{ id: d\.id, taskId: task\.id, agentId: ag\.id, status: 'failed'/);
   assert.match(src, /result && result\.status === 'done'[\s\S]*status: 'failed'/);
 });
 
