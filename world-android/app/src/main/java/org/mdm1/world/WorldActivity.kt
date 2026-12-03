@@ -1,5 +1,6 @@
 package org.mdm1.world
 
+import android.app.AlertDialog
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
@@ -7,16 +8,24 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
+import android.view.View
 import android.view.WindowManager
 import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
+import android.widget.Button
+import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 
 class WorldActivity : ComponentActivity() {
     private lateinit var webView: WebView
     private lateinit var adBlocker: AdBlocker
+    private lateinit var orbotToggle: Button
+    private lateinit var pageErrorView: TextView
+
+    private var orbotEnabled: Boolean = false
+    private var orbotBusy: Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -25,7 +34,15 @@ class WorldActivity : ComponentActivity() {
 
         adBlocker = AdBlocker(applicationContext)
         webView = findViewById(R.id.world_web_view)
+        orbotToggle = findViewById(R.id.world_orbot_toggle)
+        pageErrorView = findViewById(R.id.world_error_view)
         configureWebView(webView)
+
+        orbotToggle.setOnClickListener {
+            if (orbotBusy) return@setOnClickListener
+            if (orbotEnabled) disableOrbotProxy() else enableOrbotProxy()
+        }
+        orbotToggle.visibility = View.VISIBLE
 
         onBackPressedDispatcher.addCallback(
             this,
@@ -64,9 +81,83 @@ class WorldActivity : ComponentActivity() {
             setSupportZoom(true)
         }
 
-        webView.webViewClient = WorldWebViewClient(adBlocker)
+        webView.webViewClient = WorldWebViewClient(
+            adBlocker = adBlocker,
+            onOnionNavigation = { url -> runOnUiThread { handleOnionNavigation(url) } },
+            onPageError = { message -> runOnUiThread { if (message == null) hidePageError() else showPageError(message) } }
+        )
         webView.webChromeClient = WebChromeClient()   /* default: no new windows */
         webView.isLongClickable = true
+    }
+
+    /* Optional Orbot: no proxy until user presses native `world_orbot_toggle`. */
+    private fun enableOrbotProxy() {
+        orbotBusy = true
+        orbotToggle.isEnabled = false
+        orbotToggle.text = "Orbot..."
+        OrbotProxy.enableOrbotProxy { success, message ->
+            runOnUiThread {
+                orbotBusy = false
+                orbotToggle.isEnabled = true
+                if (success) {
+                    orbotEnabled = true
+                    orbotToggle.text = "Orbot ON"
+                    hidePageError()
+                } else {
+                    orbotEnabled = false
+                    orbotToggle.text = "Orbot / Tor"
+                    showPageError("Orbot / Tor not enabled: " + (message ?: "unknown") + ". Install/start Orbot (SOCKS5 127.0.0.1:9050). App not closed.")
+                }
+            }
+        }
+    }
+
+    private fun disableOrbotProxy() {
+        orbotBusy = true
+        orbotToggle.isEnabled = false
+        OrbotProxy.clearOrbotProxy {
+            runOnUiThread {
+                orbotBusy = false
+                orbotToggle.isEnabled = true
+                orbotEnabled = false
+                orbotToggle.text = "Orbot / Tor"
+            }
+        }
+    }
+
+    private fun handleOnionNavigation(url: String) {
+        OrbotProxy.isSocksReachableAsync { reachable ->
+            runOnUiThread {
+                if (!reachable) showOrbotPrompt(url)
+            }
+        }
+    }
+
+    private fun showOrbotPrompt(url: String) {
+        try {
+            AlertDialog.Builder(this)
+                .setTitle("Tor / Orbot required")
+                .setMessage(
+                    "هذا رابط .onion ولا يبدو أن Orbot يعمل على 127.0.0.1:9050.\n\n" +
+                        url + "\n\nثبّت Orbot وشغّله، ثم اضغط «Orbot / Tor». لن تُغادر التطبيق."
+                )
+                .setPositiveButton("OK", null)
+                .setNegativeButton("Cancel", null)
+                .setCancelable(true)
+                .show()
+        } catch (_: Throwable) {
+            showPageError("`.onion` requires Orbot SOCKS5 127.0.0.1:9050. App not closed.")
+        }
+    }
+
+    private fun showPageError(message: String) {
+        pageErrorView.text = message
+        pageErrorView.visibility = View.VISIBLE
+    }
+
+    private fun hidePageError() {
+        pageErrorView.visibility = View.GONE
+        pageErrorView.text = ""
     }
 
     override fun onResume() {

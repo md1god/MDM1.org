@@ -9,18 +9,39 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import java.io.ByteArrayInputStream
 
-class WorldWebViewClient(private val adBlocker: AdBlocker) : WebViewClient() {
+class WorldWebViewClient(
+    private val adBlocker: AdBlocker,
+    private val onOnionNavigation: (String) -> Unit = {},
+    private val onPageError: (String?) -> Unit = {}
+) : WebViewClient() {
 
     override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
         return if (adBlocker.shouldBlock(request.url.toString())) adBlocker.emptyResponse() else super.shouldInterceptRequest(view, request)
     }
 
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-        val url = request.url.toString()
+        val uri = request.url
+        val url = uri.toString()
+
+        /* `.onion` inside sandboxed iframes or main frames: notify, never silently fall back to clearnet.
+           network-security-config allows cleartext ONLY for `.onion`; no `handler.proceed`, no external app. */
+        if (OrbotProxy.isOnionUrl(uri)) {
+            try { onOnionNavigation(url) } catch (_: Throwable) { }
+        }
+
         if (!request.isForMainFrame) return false       /* iframes in /world intentionally load apps; ads still blocked */
         if (url == "about:blank") return false
-        if (isAllowedWorldUrl(request.url)) return false
+        if (isAllowedWorldUrl(uri)) return false
+        onPageError("Blocked main-frame navigation. Main WebView stays on https://mdm1.org/world/; use sandboxed iframes. App not closed.")
         return true                                     /* main WebView stays on https://mdm1.org/world/ */
+    }
+
+    override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
+        super.onPageStarted(view, url, favicon)
+        onPageError(null)
+        if (OrbotProxy.isOnionUrl(Uri.parse(url))) {
+            try { onOnionNavigation(url) } catch (_: Throwable) { }
+        }
     }
 
     override fun onPageFinished(view: WebView, url: String) {
@@ -29,8 +50,27 @@ class WorldWebViewClient(private val adBlocker: AdBlocker) : WebViewClient() {
     }
 
     override fun onReceivedSslError(view: WebView, handler: android.webkit.SslErrorHandler, error: android.net.http.SslError) {
-        handler.cancel()
+        handler.cancel()                                /* never `proceed()`, never leave app, never startActivity */
+        onPageError("SSL error; page blocked. " + safeMessage(error.toString()))
     }
+
+    override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
+        super.onReceivedError(view, request, error)
+        if (!request.isForMainFrame) return             /* iframe errors should not kick user out */
+        view.stopLoading()
+        onPageError(
+            "Network error " + error.errorCode + ": " + safeMessage(error.description?.toString()) +
+                " for " + safeMessage(request.url.toString())
+        )
+    }
+
+    override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, errorResponse: WebResourceResponse) {
+        super.onReceivedHttpError(view, request, errorResponse)
+        if (!request.isForMainFrame) return
+        onPageError("HTTP " + errorResponse.statusCode + ": " + safeMessage(errorResponse.reasonPhrase) + " for " + safeMessage(request.url.toString()))
+    }
+
+    private fun safeMessage(value: String?): String = value.orEmpty().replace('\n', ' ').replace('\r', ' ').take(240)
 
     private fun isAllowedWorldUrl(uri: Uri): Boolean {
         if (uri.scheme != "https") return false

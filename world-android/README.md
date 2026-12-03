@@ -4,7 +4,7 @@
 
 - `javaScriptEnabled = true`
 - `domStorageEnabled = true` (و`databaseEnabled = true`) لـ`localStorage`, `/world/pwa.js`, `/world/sw.js`, `mdm1_world_custom_links_v1`, ومفاتيح `mdm1_*`
-- `mixedContentMode = MIXED_CONTENT_NEVER_ALLOW`, `allowFileAccess=false`, `allowUniversalAccessFromFileURLs=false`, `networkSecurityConfig` بدون cleartext, `usesCleartextTraffic=false`
+- `mixedContentMode = MIXED_CONTENT_NEVER_ALLOW`, `allowFileAccess=false`, `allowUniversalAccessFromFileURLs=false`, `networkSecurityConfig` `base-config cleartextTrafficPermitted=false`, `.onion`-only `domain-config cleartextTrafficPermitted=true`, `usesCleartextTraffic=false`. **Optional Orbot** `ProxyController` `socks5://127.0.0.1:9050`, `androidx.webkit`, native `world_orbot_toggle`, no clearnet fallback.
 - User-Agent Android WebView الحقيقي + `wv` + `MDM1WorldAndroid/1.0`; `/world/pwa.js` يرصد `wv` في `inWebView`
 - **حجب إعلانات**: `WorldWebViewClient.shouldInterceptRequest` يعيد `WebResourceResponse` فارغاً لـ`AdBlocker`, و`adblock_hosts.txt`, وCSS/JS `hideAdsJavascript` لعناصر `.adsbygoogle`, `[data-ad-slot]`, `.advertisement`, etc.; `setSupportMultipleWindows=false`; `world/sw.js` لا يلمس طرفاً ثالثاً
 - **Kiosk / Lock Task**: `startLockTask()`، `LOCK_TASK_FEATURE_NONE` عندما يكون التطبيق Device Owner، `singleInstance`, `taskAffinity=""`, `BACK/HOME/APP_SWITCH/MENU/ESCAPE/SEARCH` محجوبة، لا `finish()`, لا `stopLockTask()`. `android.intent.category.HOME` اختياري لاستبدال اللانشر. التطبيق **لا** يمنع `POWER`, `VOLUME`, `RECENTS` على مستوى OS إلا عبر إدارة الجهاز.
@@ -13,26 +13,36 @@
 ## ما لم يُكسر في PWA الحالية
 
 - `/world/pwa.js` غير معدّل. `navigator.serviceWorker.register('/world/sw.js', {scope:'/world/'})` يبقى؛ الفشل اختياري `.catch`.
-- `/world/sw.js` نفس المسار `/world/sw.js`, scope `/world/`, `SHELL` نفسه؛ `VERSION` رُفع إلى `20261203worldapps2` في ملف الويب، ليس في Android.
+- `/world/sw.js` نفس المسار `/world/sw.js`, scope `/world/`, `SHELL` نفسه؛ `VERSION` في ملف الويب `20261203worldapps3`، ليس في Android.
 - `#installAppBtn` / `.install-app-btn` يبقى بالمعرّف نفسه. `beforeinstallprompt` لا يظهر في WebView المخصص؛ `pwa.js` `inWebView` يعرض تعليمات، و`#installAppBtn` يبقى مربوطاً. في Kiosk المخصص لا يعني تثبيت PWA من Chrome.
 - `world/manifest.webmanifest`: `lang=ar`, `dir=rtl`, `id=/world/`, `start_url=/world/?utm_source=pwa`, `scope=/world/`, `display=standalone`. `<html lang="ar" dir="rtl">` متطابق.
 - `WorldWebViewClient` يبقي Main WebView على `https://mdm1.org/world/`, ويسمح `iframe` لتطبيقات `/world` (بلا `allow-popups`, بلا `allow-top-navigation`, بلا `allow-same-origin` على `#world-frame`)؛ الحجب يطبق على الطلبات.
 
 ## البناء
 
-لا يوجد `gradlew`. تحتاج Android SDK + Java 17 + Gradle + Kotlin Android plugin. هذا هيكل، لم يُشغّل `gradle assembleDebug` هنا ولم تُختبر على جهاز/محاكي. مثال:
+لا يوجد `gradlew`. تحتاج Android SDK + Java 17 + Gradle + Kotlin Android plugin. هذا هيكل، لم يُشغّل `gradle :app:assembleDebug` هنا ولم تُختبر على جهاز/محاكي. راجع `BUILD_DEBUG.md`.
 
 ```sh
 cd world-android
-gradle assembleDebug
+chmod +x build-debug.sh
+./build-debug.sh          # أو Windows: .\build-debug.ps1
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
+
+مباشرة:
+
+```sh
+cd world-android
+gradle --no-daemon :app:assembleDebug
+```
+
+السكربت يتحقق XML + Gradle + `network_security_config` + toolchain ثم `:app:assembleDebug`.
 
 لا تُدخل أسراراً في الملفات. `adblock_hosts.txt` نطاقات عامة.
 
 ## ضبط يدوي على مستوى نظام التشغيل / الجهاز
 
-1. **Android SDK/JDK**: ثبّت Android SDK 35, Build Tools, Java 17, Gradle; `ANDROID_HOME`, `JAVA_HOME`; وجهة `org.mdm1.world`. لا `gradlew`.
+1. **Android SDK/JDK**: ثبّت Android SDK 35, Build Tools, Java 17, Gradle; `ANDROID_HOME`, `JAVA_HOME`; وجهة `org.mdm1.world`. لا `gradlew`. `./build-debug.sh`.
 2. **WebView runtime**: تحديث Android System WebView (Chrome WebView)؛ DOM Storage وService Worker يعتمدان على نسخة WebView؛ لا `setWebContentsDebuggingEnabled` في release. `networkSecurityConfig` يتطلب `@xml/network_security_config`.
 3. **الأذونات**: `INTERNET`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK`, `REQUEST_LOCK_TASK`. الكاميرا/الميكروفون/الموقع غير مضافة في Manifest ولا `CAMERA`/`RECORD_AUDIO`/`ACCESS_FINE_LOCATION`. `#world-frame` `allow` لا يمنح أذونات OS؛ `WebChromeClient` لا يمنح. لو أضفت ميزة لاحقاً، أضف Manifest permission + runtime request + `onPermissionRequest`.
 4. **Kiosk**: لضمان منع الخروج بلا إذن حقيقي، اجعل التطبيق **Device Owner** على جهاز نظيف: `adb shell dpm set-device-owner org.mdm1.world/.WorldDeviceAdminReceiver`; لا يعمل إذا كانت هناك حسابات/مستخدمون؛ أو استخدم **Android Enterprise / Knox / Provisioning** / **Assigned Access**. `startLockTask()` وحده يطلب **Screen Pinning** يدوياً أو يتجاهل. `LOCK_TASK_FEATURE_NONE`. قفل الإقلاع، منع `factory reset`, `safe boot`, `add user`, `uninstall`, `mount physical media`, `system error dialogs` يتم كـ`UserRestrictions`/`DevicePolicyManager` مستوى الجهاز وليس من WebView. `POWER`/`VOLUME`/`RECENTS` قد تتطلب أجهزة/OS.
@@ -45,4 +55,4 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 ## ملاحظة لـ`world/index.html`
 
-`#world-frame` `sandbox` لا يحتوي `allow-popups`, `allow-top-navigation`, `allow-same-origin`; `allow` فقط `clipboard-read; clipboard-write; fullscreen; autoplay; encrypted-media; picture-in-picture`. العارض المضمّن لا يزال يحمل موقعاً خارجياً؛ الحماية لا تضمن عدم وجود تتبع داخل الموقع المضمّن. `safeUrl`/`validWebUrl` يسمح HTTPS غير محلي، وHTTP **فقط** لروابط `.onion`، ولا `javascript:`, `data:`, `blob:`, `file:`, `mailto:`, `tel:`, `localhost`, private IP, userinfo, `.local`/`.internal`, و`customLinks` يُطهّر من `localStorage`. روابط `.onion` تتطلب Tor Browser أو Orbot + proxy ولا تُفتح عبر متصفح عادي. هذا Android shell يبقى `networkSecurityConfig cleartextTrafficPermitted=false` ولا يضبط proxy لـTor؛ لا يضمن `.onion` داخل Android WebView. 
+`#world-frame` `sandbox` لا يحتوي `allow-popups`, `allow-top-navigation`, `allow-same-origin`; `allow` فقط `clipboard-read; clipboard-write; fullscreen; autoplay; encrypted-media; picture-in-picture`. العارض المضمّن لا يزال يحمل موقعاً خارجياً؛ الحماية لا تضمن عدم وجود تتبع داخل الموقع المضمّن. `safeUrl`/`validWebUrl` يسمح HTTPS غير محلي، وHTTP **فقط** لروابط `.onion`، ولا `javascript:`, `data:`, `blob:`, `file:`, `mailto:`, `tel:`, `localhost`, private IP, userinfo, `.local`/`.internal`, و`customLinks` يُطهّر من `localStorage`. روابط `.onion` تتطلب Tor Browser أو Orbot + proxy ولا تُفتح عبر متصفح عادي. هذا Android shell `networkSecurityConfig` `cleartextTrafficPermitted=false` لكل شيء إلا `.onion`, **optional** `OrbotProxy` `ProxyController.setProxyOverride(socks5://127.0.0.1:9050)`, `native world_orbot_toggle`, `OrbotPackage org.torproject.android`, `.onion` alert + `onReceivedError`/`onReceivedSslError`; لا يضمن `.onion` داخل Android WebView بدون Orbot يعمل.
