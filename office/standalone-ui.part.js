@@ -574,7 +574,7 @@
     }
     function fillModels(models, free) {
       var ids = (models || []).map(function (m) { return m.id; });
-      var pool = ids;
+      var pool = ids.filter(isTalkModelId);
       var g = liveOptions(providerCache.groq, settings.groqModel);
       var o = liveOptions(providerCache.openrouter, settings.openrouterModel);
       if (q('ocGroqModel')) q('ocGroqModel').innerHTML = g.html;
@@ -950,11 +950,20 @@
     var modal = document.createElement('div');
     modal.id = 'officeConnectCenter';
     modal.className = 'office-modal';
+    /* «Saved» is not «working»: show what the last real chat call proved. */
+    function keyState(p) {
+      if (!p.field) return '';
+      if (!secret(p.field)) return '⚪ غير متصل';
+      var h = providerChatHealth[p.id];
+      if (h && h.ok === true) return '✅ يعمل';
+      if (h && h.ok === false) return '❌ لا يعمل';
+      return '🟡 محفوظ — لم يُختبر';
+    }
     var keyRows = KEY_PROVIDERS.map(function (p) {
-      var on = p.field && secret(p.field);
       return '<div class="office-model-row"><span>' + esc(p.label) + (p.field ? '' : ' <small>(قريباً)</small>') + '</span>' +
-        '<span>' + (on ? '✅ متصل' : (p.field ? '⚪ غير متصل' : '')) + '</span>' +
-        '<a class="office-btn tiny" target="_blank" rel="noopener noreferrer" href="' + escAttr(p.keyUrl) + '">🔑 احصل على مفتاح</a></div>';
+        '<span id="ccState-' + p.id + '">' + keyState(p) + '</span>' +
+        '<a class="office-btn tiny" target="_blank" rel="noopener noreferrer" href="' + escAttr(p.keyUrl) + '">🔑 احصل على مفتاح</a></div>' +
+        '<div class="office-status" id="ccWhy-' + p.id + '" style="display:none"></div>';
     }).join('');
     modal.innerHTML =
       '<div class="office-modal-card">' +
@@ -969,6 +978,7 @@
       '<div><button class="office-btn primary" id="ccKeySave" type="button">💾 حفظ المفتاح</button></div></div>' +
       '<div id="ccKeyStatus" class="office-status" style="display:none"></div>' +
       '<div id="ccKeyChoice" class="office-actions" style="display:none"></div>' +
+      '<div class="office-actions"><button class="office-btn" id="ccTest" type="button">🧪 اختبر المفاتيح المحفوظة</button></div>' +
       keyRows +
       '<hr /><h3>3) مراسلة وحسابات أخرى</h3>' +
       '<div class="office-actions"><button class="office-btn" id="ccTelegram" type="button">✈️ تليجرام</button><button class="office-btn" id="ccWhatsapp" type="button">🟢 واتساب</button></div>' +
@@ -1021,6 +1031,30 @@
         b.onclick = function () { store(p.field, p.label, v); };
         choice.appendChild(b);
       });
+    };
+    function explain(p, r) {
+      if (r.ok) return 'رد فعلياً. هذا المفتاح سليم.';
+      var t = String(r.text || '');
+      if (p.id === 'zen' && /Failed to fetch|المتصفح/i.test(t)) return 'المفتاح قد يكون سليماً، لكن Zen لا يقبل الاتصال من صفحات الويب (قيد من Zen نفسه). استخدم Groq.';
+      if (/المفتاح مرفوض|401|403|User not found|invalid/i.test(t)) return 'المزود رفض المفتاح، فهو غير صالح أو محذوف أو من حساب آخر. أنشئ مفتاحاً جديداً بزر «احصل على مفتاح» وألصقه هنا.';
+      if (/429|الحد/.test(t)) return 'تجاوزت الحد المجاني مؤقتاً. جرّب لاحقاً.';
+      return t.replace(/^[^:]*:\s*/, '').slice(0, 160);
+    }
+    q('ccTest').onclick = function () {
+      var btn = q('ccTest'); btn.disabled = true; btn.textContent = '⏳ جارٍ الاختبار...';
+      var jobs = [['zen', listZenModels], ['groq', listGroqModels], ['openrouter', listOpenRouterModels]].filter(function (j) {
+        return secret(j[0] + 'Key');
+      });
+      if (!jobs.length) { btn.disabled = false; btn.textContent = '🧪 اختبر المفاتيح المحفوظة'; say('لا توجد مفاتيح محفوظة لاختبارها.', 'err'); return; }
+      Promise.all(jobs.map(function (j) {
+        var p = KEY_PROVIDERS.filter(function (k) { return k.id === j[0]; })[0];
+        return Promise.resolve(j[1](true)).then(function (listing) { return liveProbe(j[0], listing); }).then(function (r) {
+          q('ccState-' + p.id).textContent = r.ok ? '✅ يعمل' : '❌ لا يعمل';
+          var why = q('ccWhy-' + p.id); why.style.display = ''; why.textContent = (r.ok ? '✅ ' : '❌ ') + explain(p, r);
+        }).catch(function (e) {
+          var why = q('ccWhy-' + p.id); why.style.display = ''; why.textContent = '❌ ' + e.message;
+        });
+      })).then(function () { btn.disabled = false; btn.textContent = '🧪 اختبر المفاتيح المحفوظة'; });
     };
     q('ccTelegram').onclick = function () { modal.remove(); openMessaging('telegram'); };
     q('ccWhatsapp').onclick = function () { modal.remove(); openMessaging('whatsapp'); };

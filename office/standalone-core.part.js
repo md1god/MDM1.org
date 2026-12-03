@@ -1936,8 +1936,12 @@
   }
   /* Live-only model routing. Every ID must come from a live /models response,
      the owner's explicit selection, or a benchmark they actually ran. */
+  /* Speech, TTS, guard and embedding models can never answer a chat turn
+     (e.g. Groq lists canopylabs/orpheus-v1-english, a TTS model). */
+  var NON_CHAT_MODEL_RX = /whisper|tts|playai|orpheus|guard|safeguard|embed|moderation|rerank/i;
+  function isTalkModelId(id) { return !NON_CHAT_MODEL_RX.test(String(id || '')); }
   function liveIds(availableIds) {
-    return (availableIds || []).filter(function (id) { return Boolean(id) && id !== 'auto' && id !== 'demo'; });
+    return (availableIds || []).filter(function (id) { return Boolean(id) && id !== 'auto' && id !== 'demo' && isTalkModelId(id); });
   }
   function pickModel(agentId, availableIds, explicit, provider) {
     var avail = sortModelsForRole(availableIds, agentId, provider);
