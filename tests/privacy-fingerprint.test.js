@@ -27,7 +27,7 @@ const rel = (f) => path.relative(ROOT, f).replace(/\\/g, '/');
 test('no script reads plugins, userAgentData or the unmasked WebGL renderer', () => {
   const hits = [];
   for (const f of files) {
-    if (rel(f).startsWith('docs/') || rel(f).startsWith('tests/')) continue;
+    if (rel(f).startsWith('docs/') || rel(f).startsWith('tests/') || rel(f) === 'privacy.html') continue; // policy page *names* these APIs to say they are never read
     const src = fs.readFileSync(f, 'utf8');
     for (const token of ['navigator.plugins', 'userAgentData', 'WEBGL_debug_renderer_info', 'UNMASKED_RENDERER_WEBGL']) {
       if (src.includes(token)) hits.push(rel(f) + ' -> ' + token);
