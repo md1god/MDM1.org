@@ -55,7 +55,7 @@ gradle --no-daemon :app:assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-No API keys, tokens, passwords, Device Owner keys, or Orbot secrets are written. `adb shell dpm set-device-owner ...` and Kiosk provisioning are manual OS steps, not in the build script.
+No API keys, tokens, passwords, Device Owner keys, or Orbot secrets are written. `adb shell dpm set-device-owner ...` and Kiosk provisioning are manual OS steps, not in the build script. Latest `main` `Build MDM1 World Android`: run `47084307332`, `mdm1-world-android-debug-apk`, `app-debug.apk`, `https://github.com/md1god/MDM1.org/actions/runs/47084307332`, `archive_download_url=https://api.github.com/repos/md1god/MDM1.org/actions/artifacts/15707333244/zip`.
 
 ## ADB smoke test + remove Device Owner after testing
 
