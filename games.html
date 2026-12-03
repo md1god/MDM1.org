@@ -1362,6 +1362,13 @@ body.game-open {
 
   function openGame(game) {
     if (!game || !game.url) return;
+    let externalGameConsent = false;
+    try { externalGameConsent = sessionStorage.getItem("mdm1_external_game_consent") === "1"; } catch (e) {}
+    if (!externalGameConsent) {
+      const accepted = window.confirm("هذه اللعبة تُحمّل من ناشر خارجي. قد يتلقى الناشر عنوان IP وبيانات الاتصال، وقد يحتوي محتوى اللعبة على إعلانات أو تقنيات تتبع خاصة به. لن تُحمّل اللعبة قبل موافقتك. هل تريد المتابعة؟");
+      if (!accepted) return;
+      try { sessionStorage.setItem("mdm1_external_game_consent", "1"); } catch (e) {}
+    }
     currentGame = game;
     playTitle.textContent = game.title || t("play_default_title");
     stageLoader.classList.remove("hidden");
