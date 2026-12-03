@@ -1,13 +1,14 @@
 doubleclick.net
 googlesyndication.com
 googleadservices.com
+analytics.tiktok.com
+ads.tiktok.com
+ads-api.tiktok.com
 google-analytics.com
 googletagmanager.com
 adservice.google.com
 ads.google.com
 pagead2.googlesyndication.com
-www.googletagservices.com
-googletagservices.com
 connect.facebook.net
 facebook.net
 pixel.facebook.com

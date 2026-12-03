@@ -1,42 +1,116 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/world_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#080907"
-    android:fitsSystemWindows="true">
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
 
-    <WebView
-        android:id="@+id/world_web_view"
+    <!-- Native kiosk toolbar. No external browser; no startActivity(ACTION_VIEW); no finish. -->
+    <HorizontalScrollView
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:focusable="true"
-        android:focusableInTouchMode="true" />
+        android:layout_height="56dp"
+        android:background="#17150F"
+        android:fillViewport="true"
+        android:scrollbars="none">
 
-    <TextView
-        android:id="@+id/world_error_view"
+        <LinearLayout
+            android:id="@+id/world_toolbar"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp">
+
+            <Button
+                android:id="@+id/world_home_button"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:backgroundTint="#241D0D"
+                android:contentDescription="العودة للرئيسية mdm1.org/world/"
+                android:minWidth="0dp"
+                android:padding="8dp"
+                android:text="الرئيسية"
+                android:textColor="#E8D5A3"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/world_back_button"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:backgroundTint="#241D0D"
+                android:contentDescription="رجوع للخلف"
+                android:minWidth="0dp"
+                android:padding="8dp"
+                android:text="رجوع"
+                android:textColor="#E8D5A3"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/world_reload_button"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:backgroundTint="#241D0D"
+                android:contentDescription="تحديث"
+                android:minWidth="0dp"
+                android:padding="8dp"
+                android:text="تحديث"
+                android:textColor="#E8D5A3"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/world_orbot_toggle"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:backgroundTint="#241D0D"
+                android:contentDescription="Orbot / Tor"
+                android:minWidth="0dp"
+                android:padding="8dp"
+                android:text="Orbot / Tor"
+                android:textColor="#E8D5A3"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
+            <Button
+                android:id="@+id/world_native_direct"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:backgroundTint="#241D0D"
+                android:contentDescription="فتح مباشر WebView للمواقع التي ترفض iframe"
+                android:minWidth="0dp"
+                android:padding="8dp"
+                android:text="WebView مباشر"
+                android:textColor="#E8D5A3"
+                android:textSize="12sp"
+                android:visibility="gone" />
+        </LinearLayout>
+    </HorizontalScrollView>
+
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_gravity="top"
-        android:background="#CC241D0D"
-        android:maxLines="5"
-        android:padding="12dp"
-        android:scrollbars="vertical"
-        android:textColor="#FFE8D5A3"
-        android:textSize="13sp"
-        android:visibility="gone" />
+        android:layout_height="0dp"
+        android:layout_weight="1">
 
-    <Button
-        android:id="@+id/world_orbot_toggle"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|end"
-        android:layout_margin="10dp"
-        android:backgroundTint="#241D0D"
-        android:minHeight="48dp"
-        android:padding="10dp"
-        android:text="Orbot / Tor"
-        android:textColor="#E8D5A3"
-        android:textSize="12sp"
-        android:visibility="gone" />
-</FrameLayout>
+        <WebView
+            android:id="@+id/world_web_view"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:focusable="true"
+            android:focusableInTouchMode="true" />
+
+        <TextView
+            android:id="@+id/world_error_view"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top"
+            android:background="#CC241D0D"
+            android:maxLines="5"
+            android:padding="12dp"
+            android:scrollbars="vertical"
+            android:textColor="#FFE8D5A3"
+            android:textSize="13sp"
+            android:visibility="gone" />
+    </FrameLayout>
+</LinearLayout>
