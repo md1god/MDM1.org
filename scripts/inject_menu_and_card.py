@@ -1,18 +1,8 @@
 #!/usr/bin/env python3
-"""Deploy-time shell for every MDM1 page. Source files in the repository are never modified.
-
-1. The floating menu button (CSS + button + link list + script) is copied *verbatim* from index.html
-   and added to every page that does not already have its own `#mdm1m-btn`.
-   The only change is that relative links in the list become root-absolute so they work from any folder.
-2. The sign-in button script (js/mdm1-auth-button.js) is added to every page, so pages generated later get it too.
-3. The Horus share card (images/og-card.jpg, 1200x630) is set as og:image / twitter:image on every page.
-
-Run in CI right before the Pages artifact is uploaded:  python3 scripts/inject_menu_and_card.py --write
-"""
+"""Deploy-time page shell with lightweight shared navigation and social cards.\n\nGlobal auth and 3D bundles are not injected site-wide. Dedicated community/account\npages own their auth UI; 3D scenes stay inside dedicated experiences. Background\nmusic is limited to index.html and hub.html so ordinary pages remain lightweight.\n"""
 from __future__ import annotations
 
 import argparse
-import hashlib
 import posixpath
 import re
 import sys
@@ -36,14 +26,6 @@ MUSIC_CSS = ("<style>#music-btn{position:fixed;bottom:5.5rem;left:1.5rem;z-index
 MUSIC_HTML = ('<audio id="bg-music" loop preload="none"><source src="' + DEFAULT_TRACK + '" type="audio/mpeg"></audio>\n'
               '<button id="music-btn" title="تشغيل / إيقاف الموسيقى" style="display:none">🔇</button>\n')
 GENERIC_NAV_RULE = re.compile(r'(^|[};,\s>])nav\s*[{,]')
-HAS_3D = re.compile(r'js/mdm1-3d\.js', re.I)
-HAS_AUTH = re.compile(r'js/mdm1-auth-button\.js', re.I)
-
-
-def asset_version(root: Path, rel: str) -> str:
-    """Short content hash so browsers never keep a stale copy of the 3D layer."""
-    f = root / rel
-    return hashlib.sha1(f.read_bytes()).hexdigest()[:8] if f.is_file() else "0"
 
 
 def extract_homepage_menu(root: Path) -> dict[str, str]:
@@ -93,7 +75,7 @@ def card_tags(text: str) -> tuple[str, list[str]]:
     return text, tags
 
 
-def transform(text: str, menu: dict[str, str], v3d: tuple[str, str] | None = None, auth_v: str | None = None) -> str:
+def transform(text: str, menu: dict[str, str], page_path: str = '') -> str:
     # A bare, never-closed <nav> right before another <nav> swallows the whole page (and a fixed button with it).
     if len(re.findall(r"<nav\b", text, re.I)) > len(re.findall(r"</nav>", text, re.I)):
         text = re.sub(r"<nav>\s*(?=<nav\b)", "", text, count=1, flags=re.I)
@@ -120,7 +102,7 @@ def transform(text: str, menu: dict[str, str], v3d: tuple[str, str] | None = Non
         role = ' role="navigation"' if tag == "div" else ""
         block = (menu["button"] + "\n" + f'<{tag} id="mdm1m-panel"{role}>' + absolutize(menu["panel_inner"]) + f"</{tag}>\n" + menu["script"] + "\n")
         text = text[:body_pos] + block + text[body_pos:]
-    add_music = not HAS_MUSIC.search(text)
+    add_music = page_path in {'index.html', 'hub.html'} and not HAS_MUSIC.search(text)
     if add_music:   # موسيقى الخلفية كباقي الموقع (global.js يتولى التشغيل والاختيار المحفوظ)
         pos = list(re.finditer(r"</\s*body\s*>", text, re.I))[-1].start()
         extra = MUSIC_HTML + ('' if HAS_GLOBAL_JS.search(text) else '<script src="/js/global.js"></script>\n')
@@ -133,17 +115,7 @@ def transform(text: str, menu: dict[str, str], v3d: tuple[str, str] | None = Non
     if not re.search(r'<script\b[^>]*src=["\'][^"\']*?/js/lang\.js\?v=20261201fixtranslate["\']', text, re.I):
         pos = list(re.finditer(r"</\s*body\s*>", text, re.I))[-1].start()
         text = text[:pos] + '<script src="/js/lang.js?v=20261201fixtranslate" defer></script>\n' + text[pos:]
-    if "js/music-resume.js" not in text:      # same song + position when moving between pages
-        pos = list(re.finditer(r"</\s*body\s*>", text, re.I))[-1].start()
-        text = text[:pos] + '<script src="/js/music-resume.js"></script>\n' + text[pos:]
-    if auth_v and not HAS_AUTH.search(text):   # site-wide sign-in button (Google / Microsoft / email code); skips pages with their own account panel at runtime
-        pos = list(re.finditer(r"</\s*body\s*>", text, re.I))[-1].start()
-        text = text[:pos] + f'<script src="/js/mdm1-auth-button.js?v={auth_v}" defer></script>\n' + text[pos:]
-    if v3d and not HAS_3D.search(text):   # interactive 3D layer: ambient galaxy, gateways, card tilt (see scripts/3d/)
-        pos = list(re.finditer(r"</\s*body\s*>", text, re.I))[-1].start()
-        text = text[:pos] + f'<script type="module" src="/js/mdm1-3d.js?v={v3d[0]}"></script>\n' + text[pos:]
-        head_add.append(f'<link rel="stylesheet" href="/css/mdm1-3d.css?v={v3d[1]}">')
-    head_pos = list(re.finditer(r"</\s*head\s*>", text, re.I))[0].start()
+    if "js/music-resume.js" not in text and HAS_MUSIC.search(text):\n        pos = list(re.finditer(r"</\\s*body\\s*>", text, re.I))[-1].start()\n        text = text[:pos] + '<script src="/js/music-resume.js" defer></script>\\n' + text[pos:]\n    head_pos = list(re.finditer(r"</\s*head\s*>", text, re.I))[0].start()
     return text[:head_pos] + "\n    " + "\n    ".join(head_add) + "\n" + text[head_pos:]
 
 
@@ -156,16 +128,12 @@ def main() -> int:
     if not (root / "images/og-card.jpg").is_file():
         raise SystemExit("images/og-card.jpg is missing")
     menu = extract_homepage_menu(root)
-    v3d = None
-    if (root / "js/mdm1-3d.js").is_file() and (root / "css/mdm1-3d.css").is_file():
-        v3d = (asset_version(root, "js/mdm1-3d.js"), asset_version(root, "css/mdm1-3d.css"))
-    auth_v = asset_version(root, "js/mdm1-auth-button.js") if (root / "js/mdm1-auth-button.js").is_file() else None
     pages = sorted(p for p in root.rglob("*.html") if ".git" not in p.parts and "node_modules" not in p.parts)
     added = carded = 0
     for p in pages:
         original = p.read_text(encoding="utf-8")
         try:
-            new = transform(original, menu, v3d, auth_v)
+            new = transform(original, menu, p.relative_to(root).as_posix())
         except ValueError as exc:
             print(f"skip {p.relative_to(root)}: {exc}", file=sys.stderr)
             continue
@@ -173,7 +141,7 @@ def main() -> int:
         carded += 1
         if args.write and new != original:
             p.write_text(new, encoding="utf-8")
-    print(f"{'written' if args.write else 'dry-run'}: {len(pages)} pages, menu added to {added}, share card on {carded}, 3D layer {'on' if v3d else 'skipped (bundle missing)'}, sign-in button {'on' if auth_v else 'skipped (script missing)'}")
+    print(f"{\'written\' if args.write else \'dry-run\'}: {len(pages)} pages, menu added to {added}, share card on {carded}; music limited to index.html and hub.html; global auth and 3D bundles not injected")
     return 0
 
 
