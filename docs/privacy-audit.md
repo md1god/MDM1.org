@@ -45,6 +45,15 @@
 - PR #346 يقصر camera وmicrophone وgeolocation على نفس الأصل، ويعطل payment وUSB، ويضيف `X-DNS-Prefetch-Control: off`.
 - ملف `edge/security-headers-worker.js` هو Cloudflare Worker. لا يوجد في المستودع إعداد Route/Deploy يثبت أنه مربوط بـ `mdm1.org/*`؛ تعديل الملف وحده لا يفعّل الترويسات على GitHub Pages. يلزم تفعيل المسار في لوحة Cloudflare والتحقق من رؤوس HTTP الحية.
 
+## تحقق النشر الحالي في main
+
+آخر لقطة `main` التي جرى التحقق منها: `ecf1514e39cfbca1ebaf967a1e476a81c429e5d3`. اكتمل GitHub Pages build/deploy بنجاح في التشغيل `47051589597`.
+
+أخرجت خطوة منظف الخصوصية في سجل البناء:
+`Privacy scrub: changed 16688 HTML files; removed 0 ad/tracker elements; added 16688 referrer policies; executable/config asset audit passed.`
+
+هذا يثبت أن نسخة البناء تلك اجتازت فحص النطاقات المعروفة وأضيفت سياسة الإحالة إلى صفحاتها، لكنه لا يثبت غياب كل تتبع داخل خدمات الطرف الثالث أو أن صفحات الموقع لم تُجرِ اتصالات وظيفية. كما أن `main` في هذه اللقطة ما زال يتحقق من وجود زر الدخول العام ويحقنه؛ PR #348 يزيل هذا التحميل العام ويؤجل اتصال الحساب إلى تفاعل المستخدم.
+
 ## طلبات التغيير الحالية
 
 - PR #344: حظر Google Translate في Office وبوابة العميل. اختبارات Office UI وDecision Policy نجحت.
