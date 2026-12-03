@@ -52,19 +52,21 @@ jobs:
           print(f'Logo card verified on {len(list(root.rglob("*.html")))} HTML files')
           PY
 
-      - name: 🔐 Verify sign-in button coverage
+      - name: 🛡️ Verify no global sign-in widget is injected
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          missing = []
+          import re
+          pattern = re.compile(r'<script\b[^>]*src=["\'][^"\']*mdm1-auth-button\.js', re.I)
+          loaded = []
           for page in Path('.').rglob('*.html'):
               if '.git' in page.parts or 'archive' in page.parts or 'node_modules' in page.parts:
                   continue
-              if 'js/mdm1-auth-button.js' not in page.read_text(encoding='utf-8') and 'id="account-panel"' not in page.read_text(encoding='utf-8'):
-                  missing.append(str(page))
-          if missing:
-              raise SystemExit('sign-in button missing from: ' + ', '.join(missing[:20]))
-          print('Sign-in button verified on every page')
+              if pattern.search(page.read_text(encoding='utf-8')):
+                  loaded.append(str(page))
+          if loaded:
+              raise SystemExit('Unused global auth widget still loaded: ' + ', '.join(loaded[:20]))
+          print('No global auth widget is loaded; account flows stay on their dedicated pages.')
           PY
 
       - name: 🧹 Build a clean static artifact

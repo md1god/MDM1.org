@@ -1,6 +1,6 @@
-/* MDM1 - site-wide sign-in button.
-   Injected into every page at deploy time by scripts/inject_menu_and_card.py, so old pages and any page generated in
-   the future get it automatically.
+/* MDM1 - optional legacy sign-in widget.
+   This file is retained for compatibility but is no longer injected into every page.
+   Dedicated account/community pages own their sign-in UI; do not load this globally.
 
    - A round floating button like the site's other floating buttons: drag it anywhere, the spot is remembered.
    - A standard sign-in dialog: Continue with Google / Microsoft / email (link + 6-digit code).
@@ -249,10 +249,7 @@
   }
 
   /* ---- backend ---- */
-  var CDNS = [
-    "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2",
-    "https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"
-  ];
+  var CDNS = ["/js/vendor/supabase.js"];   // self-hosted: no third-party CDN sees visitors
   function loadScript(src) {
     return new Promise(function (res) {
       var s = document.createElement("script"); s.src = src; s.async = false;
