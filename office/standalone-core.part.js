@@ -1168,9 +1168,11 @@
         .then(function (buf) {
           var data = safeJson(new TextDecoder().decode(buf), null);
           if (!data || typeof data !== 'object') throw new Error('فشل فك التشفير — كلمة المرور غير صحيحة.');
+          /* Stored keys first, then anything typed while the vault was locked:
+             a key the user just entered must win over the old stored one. */
           var merged = {};
-          SECRET_FIELDS.forEach(function (f) { if (secret(f)) merged[f] = secret(f); });
           Object.keys(data).forEach(function (f) { if (SECRET_FIELDS.indexOf(f) !== -1) merged[f] = data[f]; });
+          SECRET_FIELDS.forEach(function (f) { if (secret(f)) merged[f] = secret(f); });
           runtimeVault = { key: key, data: merged };
           pendingVaultMigration = false;
           vaultTouch();
@@ -1425,6 +1427,27 @@
       });
     });
     return text.replace(SECRET_ASSIGN_RX, function (m, key, sep) { return key + sep + '[REDACTED:secret]'; });
+  }
+  /* Connect Center: recognise a pasted API key by its prefix so the user never
+     has to know which box it belongs to. Only providers the runtime can use
+     today carry a field; others are named so the UI can say so honestly. */
+  var KEY_PROVIDERS = [
+    { id: 'groq', label: 'Groq', field: 'groqKey', rx: /^gsk_[A-Za-z0-9]{20,}$/, keyUrl: 'https://console.groq.com/keys' },
+    { id: 'openrouter', label: 'OpenRouter', field: 'openrouterKey', rx: /^sk-or-[A-Za-z0-9_-]{16,}$/, keyUrl: 'https://openrouter.ai/keys' },
+    { id: 'zen', label: 'OpenCode Zen', field: 'zenKey', rx: null, keyUrl: 'https://opencode.ai/auth' },
+    { id: 'huggingface', label: 'Hugging Face', field: null, rx: /^hf_[A-Za-z0-9]{20,}$/, keyUrl: 'https://huggingface.co/settings/tokens' },
+    { id: 'anthropic', label: 'Anthropic', field: null, rx: /^sk-ant-[A-Za-z0-9_-]{16,}$/, keyUrl: 'https://console.anthropic.com/settings/keys' },
+    { id: 'gemini', label: 'Google Gemini', field: null, rx: /^AIza[0-9A-Za-z_-]{35}$/, keyUrl: 'https://aistudio.google.com/apikey' },
+    { id: 'openai', label: 'OpenAI', field: null, rx: /^sk-(?:proj-)?[A-Za-z0-9_-]{20,}$/, keyUrl: 'https://platform.openai.com/api-keys' }
+  ];
+  function detectKeyProvider(value) {
+    var v = String(value == null ? '' : value).trim();
+    if (!v || /\s/.test(v) || v.length < 20) return null;
+    for (var i = 0; i < KEY_PROVIDERS.length; i++) {
+      var p = KEY_PROVIDERS[i];
+      if (p.rx && p.rx.test(v)) return { id: p.id, label: p.label, field: p.field, supported: Boolean(p.field) };
+    }
+    return null;
   }
   function isReaAgentId(id) { return /^rea-/.test(String(id || '')); }
   function outboundTaskText(agentId, text) {
