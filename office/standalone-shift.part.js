@@ -116,9 +116,9 @@
   function shiftErrorText(error) {
     var message = String(error && (error.message || error) || 'unknown error');
     return message
-      .replace(/Bearer\\s+[^\\s]+/gi, 'Bearer [محجوب]')
+      .replace(/Bearer\s+[^\s]+/gi, 'Bearer [محجوب]')
       .replace(/(?:sk-or-|sk-|gsk_|gh[pousr]_)[A-Za-z0-9_-]{8,}/gi, '[مفتاح محجوب]')
-      .replace(/[\\r\\n]+/g, ' ').slice(0, 180);
+      .replace(/[\r\n]+/g, ' ').slice(0, 180);
   }
   function shiftExecute(d) {
     var s = shiftState(), ag = shiftAgent(d.agent);
