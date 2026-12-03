@@ -22,9 +22,14 @@ function secureRandomId() {
   } catch (e) { return Date.now().toString(36); }
 }
 function clientId() {
+  /* Per-tab random id, used only to rate-limit duplicate abuse reports.
+     It is never written to localStorage and dies with the tab, so it cannot
+     follow a visitor across visits. Older builds stored a permanent
+     `mdm1_cid`; drop it if it is still on the device. */
   try {
-    let v = localStorage.getItem('mdm1_cid');
-    if (!v) { v = (crypto.randomUUID ? crypto.randomUUID() : secureRandomId()); localStorage.setItem('mdm1_cid', v); }
+    localStorage.removeItem('mdm1_cid');
+    let v = sessionStorage.getItem('mdm1_cid');
+    if (!v) { v = (crypto.randomUUID ? crypto.randomUUID() : secureRandomId()); sessionStorage.setItem('mdm1_cid', v); }
     return v;
   } catch (e) { return 'anon-' + secureRandomId().slice(0, 10); }
 }
