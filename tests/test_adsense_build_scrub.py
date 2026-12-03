@@ -39,6 +39,25 @@ class AdMarkupScrubberTests(unittest.TestCase):
         self.assertTrue(scrub.find_tracker_urls("const x = 'https://www.googletagmanager.com/gtag/js';"))
         self.assertEqual(scrub.find_tracker_urls("const x = 'https://translate.google.com/translate_a/element.js';"), [])
 
+    def test_removes_known_tracker_iframes_and_external_resource_tags(self):
+        source = (
+            '<html><head><link rel="preconnect" href="https://www.googletagmanager.com">'
+            '</head><body><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-X"></iframe>'
+            '<img src="https://www.google-analytics.com/pixel"><p>keep</p></body></html>'
+        )
+        cleaned = clean(source)
+        self.assertNotIn('googletagmanager.com', cleaned)
+        self.assertNotIn('google-analytics.com', cleaned)
+        self.assertIn('<p>keep</p>', cleaned)
+
+    def test_removes_inline_script_with_known_tracker_endpoint(self):
+        source = '<html><head><script>fetch("https://www.google-analytics.com/collect");</script></head></html>'
+        self.assertNotIn('google-analytics.com', clean(source))
+
+    def test_keeps_functional_non_tracker_iframe(self):
+        source = '<html><body><iframe src="https://games.example.org/play"></iframe></body></html>'
+        self.assertIn('games.example.org', clean(source))
+
     def test_removes_ad_meta_and_slots(self):
         source = '<html><head><meta name="google-adsense-account" content="x"><ins class="adsbygoogle">ad</ins ></head></html>'
         self.assertNotIn("google-adsense-account", clean(source))
