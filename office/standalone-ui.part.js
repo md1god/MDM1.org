@@ -1009,6 +1009,10 @@
     function store(field, label, value) {
       var changed = setSecret(field, value);
       providerCache.cloud = null; providerCache.groq = null; providerCache.openrouter = null; providerCache.zen = null;
+      /* A newly saved/replaced key must not inherit a previous provider failure
+         cooldown. Force a fresh model list and real chat probe after vault commit. */
+      var providerId = field === 'groqKey' ? 'groq' : field === 'openrouterKey' ? 'openrouter' : field === 'zenKey' ? 'zen' : '';
+      if (providerId && typeof providerChatHealth === 'object') delete providerChatHealth[providerId];
       q('ccKeyInput').value = '';
       q('ccKeyChoice').style.display = 'none';
       if (!changed) {
@@ -1026,9 +1030,22 @@
           say('❌ لم يتم حفظ مفتاح ' + label + ': ' + message, 'err');
           return { ok: false, error: message };
         }
-        say('✅ تم حفظ مفتاح ' + label + ' داخل الخزنة المشفّرة.', 'ok');
-        showToast('تم حفظ مفتاح ' + label + ' بأمان.', 'ok');
-        return result;
+        say('⏳ تم حفظ مفتاح ' + label + '. جارٍ تحديث كتالوج النماذج واختبار التوليد الفعلي...', '');
+        showToast('تم حفظ مفتاح ' + label + ' بأمان؛ جارٍ اختبار عمله.', 'ok');
+        var listFn = providerId === 'groq' ? listGroqModels : providerId === 'openrouter' ? listOpenRouterModels : providerId === 'zen' ? listZenModels : null;
+        if (!listFn) {
+          say('✅ تم حفظ مفتاح ' + label + ' داخل الخزنة المشفّرة.', 'ok');
+          return result;
+        }
+        return listFn(true).then(function (listing) {
+          return liveProbe(providerId, listing).then(function (probe) {
+            var count = listing && listing.models ? listing.models.length : 0;
+            var freeCount = listing && listing.free ? listing.free.length : 0;
+            if (probe.ok) say('✅ ' + label + ': تم الحفظ، وتحديث الكتالوج (' + count + ' نموذج، ' + freeCount + ' مجاني)، ونجح اختبار توليد رد فعلي. ' + probe.text, 'ok');
+            else say('⚠️ تم حفظ المفتاح، لكن التوليد لم يثبت. الكتالوج: ' + count + ' نموذج. ' + (probe.text || listing.error || 'تعذّر الاختبار.'), 'err');
+            return { ok: true, listing: listing, probe: probe };
+          });
+        });
       }).catch(function (error) {
         var message = String(error && error.message || error || 'خطأ غير معروف');
         say('❌ فشل حفظ مفتاح ' + label + ': ' + message, 'err');
