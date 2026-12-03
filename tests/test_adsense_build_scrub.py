@@ -23,6 +23,22 @@ class AdMarkupScrubberTests(unittest.TestCase):
         source = '<html><head><script>(adsbygoogle = window.adsbygoogle || []).push({});</script ></head></html>'
         self.assertNotIn("adsbygoogle", clean(source).lower())
 
+    def test_keeps_first_party_and_user_selected_translation(self):
+        source = '<html><head><script src="/app.js"></script><script src="https://translate.google.com/translate_a/element.js"></script></head><body>ok</body></html>'
+        cleaned = clean(source)
+        self.assertIn('/app.js', cleaned)
+        self.assertIn('translate.google.com', cleaned)
+
+    def test_enforces_safe_referrer_policy(self):
+        source = '<html><head><meta name="referrer" content="unsafe-url"></head><body>ok</body></html>'
+        cleaned = clean(source)
+        self.assertIn('content="strict-origin-when-cross-origin"', cleaned)
+        self.assertNotIn('unsafe-url', cleaned)
+
+    def test_detects_tracker_urls_in_assets(self):
+        self.assertTrue(scrub.find_tracker_urls("const x = 'https://www.googletagmanager.com/gtag/js';"))
+        self.assertEqual(scrub.find_tracker_urls("const x = 'https://translate.google.com/translate_a/element.js';"), [])
+
     def test_removes_ad_meta_and_slots(self):
         source = '<html><head><meta name="google-adsense-account" content="x"><ins class="adsbygoogle">ad</ins ></head></html>'
         self.assertNotIn("google-adsense-account", clean(source))
