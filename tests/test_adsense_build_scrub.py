@@ -19,6 +19,18 @@ class AdMarkupScrubberTests(unittest.TestCase):
             source = source.replace("</script>", closing)
             self.assertNotIn("googlesyndication", clean(source).lower())
 
+    def test_removes_common_ad_network_script_and_pixel(self):
+        source = '''<html><head>
+<script async src="https://www.googletagservices.com/tag/js/gpt.js"></script>
+<script src="https://static.taboola.com/libtrc/site.js"></script>
+<img src="https://pixel.criteo.com/track.gif" alt="">
+</head><body><p>Keep page content</p></body></html>'''
+        cleaned = clean(source)
+        self.assertNotIn('googletagservices.com', cleaned)
+        self.assertNotIn('taboola.com', cleaned)
+        self.assertNotIn('criteo.com', cleaned)
+        self.assertIn('Keep page content', cleaned)
+
     def test_removes_inline_ad_push_with_whitespace_closing_tag(self):
         source = '<html><head><script>(adsbygoogle = window.adsbygoogle || []).push({});</script ></head></html>'
         self.assertNotIn("adsbygoogle", clean(source).lower())
