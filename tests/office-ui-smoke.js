@@ -110,6 +110,41 @@ function mockedIndex(html, data, autofillValue) {
   const fail = (m) => { failures.push(m); console.error('  ✗ ' + m); };
   const ok = (m) => console.log('  ✓ ' + m);
 
+  /* Exercise the real runtime loader before the UI-only tests stub it out. */
+  console.log('real standalone runtime loader');
+  const runtimePage = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const runtimeErrors = [];
+  const runtimeResponses = [];
+  runtimePage.on('pageerror', (e) => runtimeErrors.push(e.message));
+  runtimePage.on('response', (r) => {
+    if (/standalone-(?:bundle|core\\.part|model\\.part|api\\.part|ui\\.part)\\.js/.test(r.url())) {
+      runtimeResponses.push({ url: r.url(), status: r.status() });
+    }
+  });
+  await runtimePage.goto(base + '/office/index.html');
+  const runtimeCreated = await runtimePage.waitForFunction(() =>
+    !!window.MDM1Office && !!window.MDM1Office.ready &&
+    !!window.MDM1OfficeReady && typeof window.MDM1Office.openConnectionPanel === 'function',
+    { timeout: 20000 }
+  ).then(() => true).catch(() => false);
+  const runtimeInfo = await runtimePage.evaluate(() => ({
+    resources: performance.getEntriesByType('resource').map(x => x.name),
+    startupError: document.getElementById('officeStartupFailure')?.textContent || null
+  }));
+  const bundleLoaded = runtimeInfo.resources.some(x => /standalone-bundle\\.js/.test(x));
+  const fragmentsLoadedSeparately = runtimeInfo.resources.some(x => /standalone-(?:core|model|api|ui)\\.part\\.js/.test(x));
+  if (!runtimeCreated) fail('real runtime loader did not create window.MDM1Office' +
+    (runtimeInfo.startupError ? ': ' + runtimeInfo.startupError : '') +
+    (runtimeErrors.length ? ' (' + runtimeErrors[0] + ')' : ''));
+  else ok('real runtime loader created window.MDM1Office');
+  if (!bundleLoaded) fail('real runtime did not request standalone-bundle.js');
+  else ok('real runtime loaded standalone-bundle.js');
+  if (fragmentsLoadedSeparately) fail('runtime fragments were loaded as separate script files');
+  else ok('runtime fragments were not loaded separately');
+  if (runtimeErrors.length) fail('real runtime emitted browser errors: ' + runtimeErrors.slice(0, 3).join(' | '));
+  if (runtimeResponses.some(x => x.status >= 400)) fail('standalone runtime resource returned HTTP error: ' + JSON.stringify(runtimeResponses));
+  await runtimePage.close();
+
   if (!/Content-Security-Policy/.test(html)) fail('office/index.html has no Content-Security-Policy meta');
   // Private Office pages must never permit Google Translate to receive workspace/client content.
   for (const f of ['index.html', 'portal.html']) {
