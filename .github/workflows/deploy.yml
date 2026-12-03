@@ -57,7 +57,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import re
-          pattern = re.compile(r'<script\\b[^>]*src=["\\'][^"\\']*mdm1-auth-button\\.js', re.I)
+          pattern = re.compile(r'<script\b[^>]*src=["\'][^"\']*mdm1-auth-button\.js', re.I)
           loaded = []
           for page in Path('.').rglob('*.html'):
               if '.git' in page.parts or 'archive' in page.parts or 'node_modules' in page.parts:
