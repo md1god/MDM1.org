@@ -1,0 +1,55 @@
+name: Build MDM1 World Windows
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'world-windows/**'
+      - '.github/workflows/build-world-windows.yml'
+  pull_request:
+    paths:
+      - 'world-windows/**'
+      - '.github/workflows/build-world-windows.yml'
+
+# No `pull_request_target`, no secrets, no system install, no `dpm`, no `adb`, no `start`, no `AssignedAccess` changes.
+permissions:
+  contents: read
+
+concurrency:
+  group: build-world-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  assemble-windows:
+    name: Build MDM1WorldWindows.exe
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore world-windows
+        shell: pwsh
+        working-directory: world-windows
+        run: dotnet restore WorldWindows.csproj
+
+      - name: Build Release world-windows
+        shell: pwsh
+        working-directory: world-windows
+        run: dotnet build WorldWindows.csproj -c Release --no-restore
+
+      - name: Upload MDM1WorldWindows.exe artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mdm1-world-windows-app
+          path: world-windows/bin/Release/net8.0-windows10.0.17763.0/**
+          if-no-files-found: error
+          retention-days: 14
+          overwrite: false

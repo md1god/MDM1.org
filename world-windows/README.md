@@ -10,6 +10,12 @@ Separate Windows **WPF + Microsoft.Web.WebView2** shell. `/world/` untouched. `w
 - **Windows kiosk is OS-level**: app cancels `Closing` and no new windows, but cannot enforce `AssignedAccess`, `Kiosk`, `AppLocker`, `Windows MDM`, `GPO`, `AppContainer`, `Alt+F4`, `Win+...`, `Task Manager`, `logoff`, `shutdown`, `Ctrl+Alt+Del`, no `requireAdministrator`. No `start process`. See `KIOSK_WINDOWS.md`.
 - `adb` scripts are Android `world-android`, not `world-windows`. **Device Owner removal** `world-android/BUILD_DEBUG.md`, `test-apk-adb.* -RemoveDeviceOwner`. `adb shell dpm clear-device-owner-app org.mdm1.world`, `adb shell dpm remove-active-admin org.mdm1.world/.WorldDeviceAdminReceiver`. no `adb shell pm clear`, no `adb shell am force-stop`, no `adb uninstall`, no `adb root`, no `adb remount`, no `--force`, no `adb shell dpm set-device-owner`. no `POWER`.
 
+## GitHub Actions: download ready `MDM1WorldWindows.exe`
+
+`.github/workflows/build-world-windows.yml` `Build MDM1 World Windows`: `workflow_dispatch`, `push`, `pull_request` `world-windows/**`, `.github/workflows/build-world-windows.yml`; `windows-latest`, `actions/checkout@v4`, `actions/setup-dotnet@v4` `8.0.x`, `dotnet restore`, `dotnet build -c Release`, `actions/upload-artifact@v4`, `contents: read`, no `pull_request_target`, no secrets, no system. Artifact **`mdm1-world-windows-app`**, `world-windows/bin/Release/net8.0-windows10.0.17763.0`, `MDM1WorldWindows.exe`.
+
+**Download**: Actions → Build MDM1 World Windows → `workflow_dispatch` **Run workflow** or `push`/`pull_request` → successful → **Artifacts** → `mdm1-world-windows-app` → download → `MDM1WorldWindows.exe`. Windows 10 17763+ + Microsoft Edge WebView2 Evergreen Runtime. No `AssignedAccess` auto, no `Kiosk` auto, no `start`, no `adb`, no `dpm`, no `requireAdministrator`. Local build below. See `KIOSK_WINDOWS.md` `Assigned Access`.
+
 ## Build
 
 Windows 10 17763+ + .NET 8 SDK + `Microsoft Edge WebView2 Evergreen Runtime`. `scripts/build.ps1`, `scripts/build.bat`, `dotnet restore`, `dotnet build -c Debug`, output `world-windows/bin/Debug/net8.0-windows10.0.17763.0/MDM1WorldWindows.exe`. No `dotnet publish`/`MSIX`/`sign`; no system install; `CreationProperties` null; no `WebView2` runtime download. No `world-windows` runtime test in this session.
