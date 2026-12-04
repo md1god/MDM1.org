@@ -17,7 +17,7 @@
     var pollMs = opts.pollMs != null ? opts.pollMs : 3000;
     var canWatch = typeof fsx.changes === 'function' || opts.forceWatch === true;
     var mode = opts.mode || (canWatch ? 'watch+poll' : 'periodic-rescan+manual');
-    var active = false, syncing = false, pending = false, seq = 0, timer = null, interval = null;
+    var active = false, syncing = false, pending = false, seq = 0, timer = null, interval = null, current = null;
     var state = { active: false, mode: mode, status: 'stopped', lastError: null, lastSyncAt: null, since: 0, projectId: projectId, rel: rel, syncing: false };
 
     function set(s, e) { state.status = s; state.syncing = syncing; if (e !== undefined) state.lastError = e; if (opts.onState) try { opts.onState(getState()); } catch (x) {} }
@@ -26,13 +26,13 @@
 
     async function scanNow(reason) {
       if (!active) return null;
-      if (syncing) { pending = true; return null; }                  // no overlapping syncs for same project
-      syncing = true; set('syncing');
+      if (syncing && current) { try { await current; } catch (e) {} }                     // wait for in-flight; NO overlap
+      syncing = true; set('syncing'); current = null;
       var result = null;
-      try { result = await kb.scanFolder(fsx, projectId, rel); state.lastSyncAt = new Date().toISOString(); set(result && result.ok ? 'ok' : 'partial', result && result.ok ? null : (result && (result.failed[0] || result.errors[0]) ? (result.failed[0] || result.errors[0]).message : null)); }
-      catch (e) { set('error', e.message || String(e)); /* never wipe data */ }
+      try { current = kb.scanFolder(fsx, projectId, rel); result = await current; state.lastSyncAt = new Date().toISOString(); set(result && result.ok ? 'ok' : 'partial', result && result.ok ? null : (result && (result.failed[0] || result.errors[0]) ? (result.failed[0] || result.errors[0]).message : null)); }
+      catch (e) { set('error', e.message || String(e)); }
       syncing = false;
-      if (pending) { pending = false; schedule(0); }                 // collapse queued changes
+      if (pending) { pending = false; schedule(0); }
       if (opts.onSync) try { opts.onSync(result, reason); } catch (e) {}
       return result;
     }
@@ -52,7 +52,7 @@
       return api;
     }
     function stop() { active = false; state.active = false; clearTimeout(timer); clearInterval(interval); timer = null; interval = null; syncing = false; pending = false; set('stopped', null); return api; }
-    function syncNow() { return scanNow('manual'); }
+    async function syncNow() { if (syncing && current) { try { await current; } catch (e) {} } return scanNow('manual'); }
     function getState() { return JSON.parse(JSON.stringify(state)); }
 
     var api = { start: start, stop: stop, syncNow: syncNow, getState: getState, mode: mode, projectId: projectId, rel: rel };

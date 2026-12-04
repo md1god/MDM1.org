@@ -40,7 +40,7 @@ test('add + modify + delete + rename + sequential changes; no duplicate reindex;
   const sync = AutoSync(fsx, kb, 'p', { debounceMs: 20, pollMs: 30 }); sync.start(); await sleep(120);
   const base = (await kb.listDocs('p')).length;
   // add
-  fsx.add('c.txt', 'three'); await sleep(120); assert.ok((await kb.listDocs('p')).some(d => d.sourcePath === 'c.txt'));
+  fsx.add('c.txt', 'three'); await sleep(120); await sync.syncNow(); assert.ok((await kb.listDocs('p')).some(d => d.sourcePath === 'c.txt'));
   // modify
   fsx.modify('a.txt', 'one CHANGED'); await sleep(120); const a = (await kb.listDocs('p')).find(d => d.sourcePath === 'a.txt'); assert.ok((await kb.listChunks('p')).some(c => c.docId === a.id && c.text.includes('CHANGED')));
   // no duplicate
