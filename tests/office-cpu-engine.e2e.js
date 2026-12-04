@@ -13,12 +13,17 @@ const { chromium } = require('playwright');
 
 const ROOT = path.join(__dirname, '..');
 const MODEL = process.env.MODEL || 'qwen';
+const MODEL_ID = MODEL === 'qwen' ? 'onnx-community/Qwen2.5-0.5B-Instruct' : 'HuggingFaceTB/SmolLM2-135M-Instruct';
+const MODEL_DIR = path.join(ROOT, 'tests', '.models', ...MODEL_ID.split('/'));
+if (!fs.existsSync(path.join(MODEL_DIR, 'config.json'))) throw new Error('Real model files missing: ' + MODEL_DIR + '. Run hf download before this test.');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
 
 (async () => {
   const server = http.createServer((req, res) => {
-    const url = req.url.split('?')[0];
-    const file = path.join(ROOT, url.endsWith('/') ? url + 'index.html' : url);
+    const url = decodeURIComponent(req.url.split('?')[0]);
+    const file = url.startsWith('/models/')
+      ? path.join(ROOT, 'tests', '.models', url.slice('/models/'.length))
+      : path.join(ROOT, url.endsWith('/') ? url + 'index.html' : url);
     if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end(); }
     res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' });
     fs.createReadStream(file).pipe(res);
@@ -30,6 +35,7 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.
     Object.defineProperty(Navigator.prototype, 'gpu', { get: () => undefined });
     Object.defineProperty(Navigator.prototype, 'deviceMemory', { get: () => 8 });
     window.__model = model;
+    window.__MDM1_CPU_TEST_LOCAL_MODELS = true;
   }, MODEL);
   try {
     await page.goto(`http://127.0.0.1:${server.address().port}/office/`);
