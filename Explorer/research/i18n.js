@@ -9,7 +9,7 @@
 
   var STRINGS = {
     ar: {
-      appName: 'المفسّر', appNameEn: 'Al-Mufassir', tagline: 'منصة بحث علمي وقرآني مستقلة ومحلية',
+      appName: 'مستكشف', appNameEn: 'Explorer', tagline: 'استكشف عجائب القرآن الكريم وافهم آياته بمصادر موثّقة',
       home: 'الرئيسية', projects: 'المشاريع', researchSpace: 'مساحة البحث', sources: 'المصادر والمكتبة', team: 'فريق الباحثين', tasks: 'المهام', reports: 'التقارير', connectors: 'الموصلات والأدوات', settings: 'الإعدادات',
       createProject: 'إنشاء مشروع', openProject: 'فتح مشروع', newProject: 'مشروع بحثي جديد', projectName: 'اسم المشروع', goal: 'هدف المشروع', description: 'الوصف',
       recentProjects: 'المشاريع الأخيرة', noProjects: 'لا توجد مشاريع بعد. أنشئ مشروعاً للبدء.', tasksStatus: 'حالة المهام', recentReports: 'آخر التقارير', sourcesAdded: 'المصادر المضافة', indexingStatus: 'حالة فهرسة المكتبة', modelStatus: 'حالة النماذج والاتصالات',
@@ -21,7 +21,7 @@
       browserLimits: 'المتصفح لا يصل لكل ملفات الجهاز تلقائياً؛ اختر مجلداً صراحةً. للربط الكامل والتحقق من الروابط الرمزية استخدم الجسر المحلي الآمن.',
       quranNote: 'النص القرآني الأصلي لا يُعدّل أو يُطبّع صامتاً؛ اختر الملف المرجعي للمشروع. أي اختلاف بين نسختين يُظهر.',
       noFabrication: 'لا يُختلق مصدر أو مؤلف أو اقتباس أو رقم صفحة أو درجة حديث. إن لم يوجد دليل يُقال ذلك.',
-      notReligiousAuthority: 'المفسّر أداة مساعدة للبحث والتحليل والتوثيق؛ لا يمنح سلطة دينية ولا يصدر فتاوى.',
+      notReligiousAuthority: 'مستكشف أداة مساعدة للبحث والتحليل والتوثيق؛ لا يمنح سلطة دينية ولا يصدر فتاوى.',
       confirm: 'تأكيد', cancel: 'إلغاء', delete: 'حذف', archive: 'أرشفة', confirmDelete: 'هل أنت متأكد من الحذف؟ لا يمكن التراجع.', confirmDeleteFile: 'حذف هذا الملف؟', confirmOverwrite: 'الملف موجود؛ الاستبدال؟',
       working: 'جارٍ العمل...', done: 'تم', failed: 'فشل', indexed: 'مفهرس', pending: 'قيد الانتظار',
       modelProvider: 'مزوّد النموذج', testConnection: 'اختبار الاتصال', noProvider: 'لا مزوّد مضبوط — الوضع المحلي المستخرج يعمل دون نموذج.', externalConsent: 'أوافق على إرسال مقتطفات من مصادري إلى هذا المزوّد الخارجي.',
@@ -31,7 +31,7 @@
       openLegacy: 'فتح النسخة القديمة (أدوات متقدمة)', legacyNote: 'أدوات متقدمة إضافية محفوظة وغير تجارية.'
     },
     en: {
-      appName: 'Al-Mufassir', appNameEn: 'المفسّر', tagline: 'An independent, local-first scientific & Quranic research platform',
+      appName: 'Explorer', appNameEn: 'مستكشف', tagline: 'Explore the wonders of the Quran through documented research and reflection',
       home: 'Home', projects: 'Projects', researchSpace: 'Research space', sources: 'Sources & library', team: 'Research team', tasks: 'Tasks', reports: 'Reports', connectors: 'Connectors & tools', settings: 'Settings',
       createProject: 'Create project', openProject: 'Open project', newProject: 'New research project', projectName: 'Project name', goal: 'Project goal', description: 'Description',
       recentProjects: 'Recent projects', noProjects: 'No projects yet. Create one to start.', tasksStatus: 'Task status', recentReports: 'Recent reports', sourcesAdded: 'Sources added', indexingStatus: 'Library indexing status', modelStatus: 'Models & connections',
@@ -43,7 +43,7 @@
       browserLimits: 'The browser cannot access all files automatically; choose a folder explicitly. For full linking & symlink checks use the secure local bridge.',
       quranNote: 'Original Quran text is never silently altered or normalized; choose the project reference file. Differences between copies are shown.',
       noFabrication: 'No source, author, quote, page number, or hadith grade is ever invented. If no evidence exists, it says so.',
-      notReligiousAuthority: 'Al-Mufassir is a research, analysis & documentation aid; it grants no religious authority and issues no rulings.',
+      notReligiousAuthority: 'Explorer is a research, analysis & documentation aid; it grants no religious authority and issues no rulings.',
       confirm: 'Confirm', cancel: 'Cancel', delete: 'Delete', archive: 'Archive', confirmDelete: 'Are you sure? This cannot be undone.', confirmDeleteFile: 'Delete this file?', confirmOverwrite: 'File exists; overwrite?',
       working: 'Working...', done: 'Done', failed: 'Failed', indexed: 'indexed', pending: 'pending',
       modelProvider: 'Model provider', testConnection: 'Test connection', noProvider: 'No provider configured — local extractive mode works without a model.', externalConsent: 'I consent to sending snippets from my sources to this external provider.',

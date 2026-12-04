@@ -81,7 +81,7 @@
     ];
     app().innerHTML =
       '<header class="mf-topbar"><div class="mf-brand">' +
-      '<span class="mf-logo" aria-hidden="true">📖</span><div><h1>' + esc(t('appName')) + ' <small>' + esc(t('appNameEn')) + '</small></h1><p class="mf-tagline">' + esc(t('tagline')) + '</p></div></div>' +
+      '<img class="mf-logo" src="icon-explorer-192.webp" alt="" width="52" height="52" /><div><h1>' + esc(t('appName')) + ' <small>' + esc(t('appNameEn')) + '</small></h1><p class="mf-tagline">' + esc(t('tagline')) + '</p></div></div>' +
       '<div class="mf-top-actions">' +
       (state.project ? '<span class="mf-current">' + esc(state.project.name) + '</span>' : '') +
       '<button class="mf-btn mf-install-btn install-app-btn" id="installAppBtn" type="button" title="تثبيت التطبيق على هذا الجهاز">⬇️ تثبيت التطبيق</button>' +

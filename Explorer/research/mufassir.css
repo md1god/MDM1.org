@@ -17,7 +17,7 @@ label{display:block;margin:.5rem 0;color:var(--muted);font-size:.92rem;}
 /* topbar */
 .mf-topbar{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.8rem 1.2rem;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:10;}
 .mf-brand{display:flex;gap:.8rem;align-items:center;}
-.mf-logo{font-size:1.8rem;}
+.mf-logo{width:52px;height:52px;object-fit:cover;border-radius:13px;box-shadow:0 2px 12px rgba(0,0,0,.22);flex:0 0 auto;}
 .mf-brand h1{margin:0;font-size:1.3rem;}
 .mf-brand h1 small{color:var(--muted);font-size:.8rem;font-weight:400;}
 .mf-tagline{margin:0;color:var(--muted);font-size:.82rem;}

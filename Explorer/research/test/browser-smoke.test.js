@@ -26,7 +26,7 @@ test('browser smoke: loads, no errors, RTL, language persist, project, mobile+de
       const pageErrors = []; page.on('pageerror', e => pageErrors.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/referrer-policy/i.test(m.text())) pageErrors.push(m.text()); });
       await page.goto(base + '/', { waitUntil: 'networkidle' }); await page.waitForSelector('.mf-nav');
       assert.ok((await page.getAttribute('html', 'dir')) === 'rtl'); assert.ok((await page.getAttribute('html', 'lang')) === 'ar');
-      assert.ok(/المفسّر/.test(await page.textContent('.mf-brand h1')));
+      assert.ok(/مستكشف/.test(await page.textContent('.mf-brand h1')));
       // language toggle + persistence + no auto revert
       await page.click('#langToggle'); await page.waitForTimeout(150);
       assert.equal(await page.getAttribute('html', 'lang'), 'en'); assert.equal(await page.getAttribute('html', 'dir'), 'ltr');
@@ -48,7 +48,7 @@ test('browser smoke: loads, no errors, RTL, language persist, project, mobile+de
     const cacheNames = await page.evaluate(async () => await caches.keys()); assert.ok(cacheNames.some(k => k.indexOf('mufassir-pwa-') === 0), 'app-specific cache ' + cacheNames.join(','));
     // offline still works (local features)
     await ctx.setOffline(true); await page.reload({ waitUntil: 'domcontentloaded' }); await page.waitForSelector('.mf-nav', { timeout: 15000 });
-    assert.ok(/المفسّر/.test(await page.textContent('.mf-brand h1')) || /Al-Mufassir/.test(await page.textContent('.mf-brand h1')));
+    assert.ok(/مستكشف/.test(await page.textContent('.mf-brand h1')) || /Explorer/.test(await page.textContent('.mf-brand h1')));
     await ctx.close();
   } finally { try { await browser.close(); } catch (e) {} bridge.kill(); try { fs.rmSync(researchRoot, { recursive: true, force: true }); } catch (e) {} }
 });

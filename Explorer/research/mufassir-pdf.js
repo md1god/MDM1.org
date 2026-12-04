@@ -52,7 +52,7 @@
     var font = fontkit.create(ttfBytes);
     var upem = font.unitsPerEm || 1000;
 
-    var title = options.title || 'المفسّر — تقرير بحثي';
+    var title = options.title || 'مستكشف — تقرير بحثي';
     var pageW = 595.28, pageH = 841.89, margin = 56, contentW = pageW - margin * 2;
     var fontSize = options.fontSize || 12;
 

@@ -1,8 +1,8 @@
 {
-  "name": "al-mufassir",
+  "name": "explorer",
   "version": "1.0.0",
   "private": true,
-  "description": "المفسّر Al-Mufassir — independent local-first scientific & Quranic research platform (PWA).",
+  "description": "مستكشف Explorer — منصة بحثية لاستكشاف عجائب القرآن الكريم وفهم آياته (PWA).",
   "type": "commonjs",
   "scripts": {
     "test": "node --test --test-force-exit --test-timeout=20000 research/test/*.test.js",

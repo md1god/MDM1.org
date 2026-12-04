@@ -45,7 +45,7 @@
 
   async function docxFromMarkdown(md, meta) {
     meta = meta || {}; var JSZip = getJSZip(); var zip = new JSZip();
-    var title = meta.title || 'المفسّر — تقرير بحثي';
+    var title = meta.title || 'مستكشف — تقرير بحثي';
     var body = (meta.rawBody ? escXml(md) : mdToDocxBody(md));
     var documentXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>' +
@@ -58,8 +58,8 @@
     zip.file('word/document.xml', documentXml);
     zip.file('word/styles.xml', STYLES);
     zip.file('word/_rels/document.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>');
-    zip.file('docProps/core.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>' + escXml(title) + '</dc:title><dc:creator>المفسّر Al-Mufassir</dc:creator><dc:language>ar</dc:language></cp:coreProperties>');
-    zip.file('docProps/app.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>المفسّر Al-Mufassir</Application></Properties>');
+    zip.file('docProps/core.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata-core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>' + escXml(title) + '</dc:title><dc:creator>مستكشف Explorer</dc:creator><dc:language>ar</dc:language></cp:coreProperties>');
+    zip.file('docProps/app.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>مستكشف Explorer</Application></Properties>');
     return zip.generateAsync({ type: 'uint8array', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
   }
 

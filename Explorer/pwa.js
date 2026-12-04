@@ -1,8 +1,8 @@
-/* المفسّر Al-Mufassir — PWA. App-specific identity, correct scope, offline, update on new version.
+/* مستكشف Explorer — PWA. App-specific identity, correct scope, offline, update on new version.
    No shared caches/keys with other apps. No secrets. */
 (function () {
   'use strict';
-  var VERSION = '20261204pwa156';
+  var VERSION = '20261204pwa157';
   var deferredPrompt = null, installed = false;
   var standalone = !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 
@@ -28,7 +28,7 @@
   }
 
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferredPrompt = e; updateButtons(); });
-  window.addEventListener('appinstalled', function () { deferredPrompt = null; installed = true; updateButtons(); toast('تم تثبيت المفسّر.'); });
+  window.addEventListener('appinstalled', function () { deferredPrompt = null; installed = true; updateButtons(); toast('تم تثبيت مستكشف.'); });
 
   function toast(text, ms) { var old = document.querySelector('.mf-toast'); if (old) old.remove(); var b = document.createElement('div'); b.className = 'mf-toast'; b.setAttribute('role', 'status'); b.textContent = text; document.body.appendChild(b); window.setTimeout(function () { if (b.parentNode) b.remove(); }, ms || 5000); }
 
@@ -36,11 +36,11 @@
     Array.prototype.forEach.call(document.querySelectorAll('.install-app-btn'), function (btn) {
       var label = (standalone || installed) ? '✅ التطبيق مثبّت' : '⬇️ تثبيت التطبيق';
       if (btn.textContent !== label) btn.textContent = label; btn.disabled = standalone || installed;
-      btn.title = (standalone || installed) ? 'يعمل المفسّر كتطبيق مستقل على هذا الجهاز' : 'تثبيت المفسّر كتطبيق على هذا الجهاز';
+      btn.title = (standalone || installed) ? 'يعمل مستكشف كتطبيق مستقل على هذا الجهاز' : 'تثبيت مستكشف كتطبيق على هذا الجهاز';
     });
   }
   function install() {
-    if (standalone || installed) { toast('المفسّر مثبّت بالفعل.'); return Promise.resolve({ ok: true }); }
+    if (standalone || installed) { toast('مستكشف مثبّت بالفعل.'); return Promise.resolve({ ok: true }); }
     if (deferredPrompt && typeof deferredPrompt.prompt === 'function') { deferredPrompt.prompt(); return Promise.resolve(deferredPrompt.userChoice).then(function (c) { deferredPrompt = null; if (c && c.outcome === 'accepted') installed = true; updateButtons(); }).catch(function () {}); }
     showInstallHelp(); return Promise.resolve({ ok: false });
   }
@@ -48,9 +48,9 @@
     var existing = document.getElementById('mufassirInstallHelp'); if (existing) existing.remove();
     var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     var android = /android/i.test(navigator.userAgent);
-    var steps = ios ? '<li>اضغط زر المشاركة في Safari.</li><li>اختر «إضافة إلى الشاشة الرئيسية» ثم اضغط «إضافة».</li>' : android ? '<li>افتح قائمة ⋮ في Chrome.</li><li>اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية» واتبع التعليمات.</li>' : '<li>افتح قائمة المتصفح (⋮ أو ⋯).</li><li>اختر «تثبيت المفسّر» أو «تثبيت الصفحة كتطبيق».</li>';
+    var steps = ios ? '<li>اضغط زر المشاركة في Safari.</li><li>اختر «إضافة إلى الشاشة الرئيسية» ثم اضغط «إضافة».</li>' : android ? '<li>افتح قائمة ⋮ في Chrome.</li><li>اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية» واتبع التعليمات.</li>' : '<li>افتح قائمة المتصفح (⋮ أو ⋯).</li><li>اختر «تثبيت مستكشف» أو «تثبيت الصفحة كتطبيق».</li>';
     var modal = document.createElement('div'); modal.id = 'mufassirInstallHelp'; modal.className = 'mf-install-help';
-    modal.innerHTML = '<section class="mf-install-help-card" role="dialog" aria-modal="true" aria-labelledby="mfInstallTitle"><h2 id="mfInstallTitle">تثبيت المفسّر على جهازك</h2><p>يُثبّت كتطبيق ويب (PWA) من المتصفح، ويعمل دون اتصال بعد أول زيارة. لا يلزم تنزيل ملف APK أو EXE.</p><ol>' + steps + '</ol><div class="mf-row-actions"><button class="mf-btn primary" id="mfInstallClose" type="button">حسناً</button></div></section>';
+    modal.innerHTML = '<section class="mf-install-help-card" role="dialog" aria-modal="true" aria-labelledby="mfInstallTitle"><h2 id="mfInstallTitle">تثبيت مستكشف على جهازك</h2><p>يُثبّت كتطبيق ويب (PWA) من المتصفح، ويعمل دون اتصال بعد أول زيارة. لا يلزم تنزيل ملف APK أو EXE.</p><ol>' + steps + '</ol><div class="mf-row-actions"><button class="mf-btn primary" id="mfInstallClose" type="button">حسناً</button></div></section>';
     document.body.appendChild(modal); var close = function(){ modal.remove(); }; modal.querySelector('#mfInstallClose').addEventListener('click', close); modal.addEventListener('click', function(e){ if(e.target === modal) close(); });
   }
   function bind() { updateButtons(); }

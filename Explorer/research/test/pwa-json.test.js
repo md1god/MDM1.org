@@ -9,10 +9,10 @@ test('all JSON + webmanifest valid', () => {
   for (const f of files) { JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8')); }
 });
 
-test('PWA manifest: المفسّر identity, scope, icons exist, research categories', () => {
+test('PWA manifest: مستكشف identity, scope, icons exist, research categories', () => {
   const m = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.webmanifest'), 'utf8'));
-  assert.ok(/المفسّر/.test(m.name)); assert.ok(/Al-Mufassir/.test(m.name));
-  assert.ok(/المفسّر/.test(m.short_name)); assert.equal(m.scope, './'); assert.equal(m.id, './'); assert.equal(m.lang, 'ar'); assert.equal(m.dir, 'rtl');
+  assert.ok(/مستكشف/.test(m.name)); assert.ok(/Explorer/.test(m.name));
+  assert.ok(/مستكشف/.test(m.short_name)); assert.equal(m.name_localized.ar, 'مستكشف Explorer'); assert.equal(m.name_localized.en, 'Explorer'); assert.equal(m.scope, './'); assert.equal(m.id, './'); assert.equal(m.lang, 'ar'); assert.equal(m.dir, 'rtl');
   assert.ok(m.start_url); assert.ok(m.display); assert.ok(!/Core CEO|MD1usd|business/.test(m.name + m.description));
   for (const icon of m.icons) { assert.ok(fs.existsSync(path.join(ROOT, icon.src.replace(/^\.\//, '').split('?')[0])), icon.src); }
 });
@@ -39,12 +39,13 @@ test('pwa.js registers sw with correct scope + no shared storage + secure contex
   assert.ok(p.includes("closest('.install-app-btn')")); assert.ok(p.includes('new MutationObserver'));
 });
 
-test('index.html: المفسّر identity, rtl arabic default, CSP, no external CDN core, no secrets', () => {
+test('index.html: مستكشف identity, rtl arabic default, CSP, no external CDN core, no secrets', () => {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  assert.ok(html.includes('lang="ar"') && html.includes('dir="rtl"')); assert.ok(/المفسّر/.test(html)); assert.ok(/Al-Mufassir/.test(html));
+  assert.ok(html.includes('lang="ar"') && html.includes('dir="rtl"')); assert.ok(/مستكشف/.test(html)); assert.ok(/Explorer/.test(html));
   assert.ok(!/Core CEO/.test(html)); assert.ok(!/MD1usd Company/.test(html)); assert.ok(html.includes('Content-Security-Policy'));
   assert.ok(html.includes('rel="manifest"')); assert.ok(!/api[_-]?key\s*=\s*["'][A-Za-z0-9]{12,}/i.test(html));
   assert.ok(html.includes('manifest.webmanifest'));
+  assert.ok(html.includes('https://mdm1.org/explorer/explorer-card.jpg')); assert.ok(fs.existsSync(path.join(ROOT, 'explorer-card.jpg')));
 });
 
 test('research app has no business-only sections', () => {

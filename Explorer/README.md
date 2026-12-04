@@ -1,11 +1,11 @@
-# المفسّر Al-Mufassir
+# مستكشف Explorer
 
 **منصة بحث علمي وقرآني مستقلة ومحلية (Local-first).** ليست أداة أعمال أو إدارة شركات.
 
-- الاسم العربي: **المفسّر** · الاسم الإنجليزي: **Al-Mufassir**
+- الاسم العربي: **مستكشف** · الاسم الإنجليزي: **Explorer**
 - الواجهة العربية افتراضية مع دعم الإنجليزية وتبديل اللغة (بدون رجوع تلقائي). RTL.
 - لا تتبع، لا إعلانات، لا جمع بيانات غير ضروري، **لا أسرار في المستودع**، لا إرسال محتوى المشاريع لأطراف خارجية دون موافقة.
-- لا سلطة دينية ولا إصدار فتاوى. المفسّر أداة مساعدة للبحث والتحليل والتوثيق.
+- لا سلطة دينية ولا إصدار فتاوى. مستكشف أداة مساعدة للبحث والتحليل والتوثيق.
 - **لا يُختلق مصدر أو مؤلف أو اقتباس أو رقم صفحة أو درجة حديث.** النص القرآني الأصلي لا يُعدّل/يُطبّع صامتاً؛ أي اختلاف بين نسختين يُظهر.
 
 ## الميزات المنفّذة فعلياً (مُختبرة)
@@ -59,13 +59,13 @@
 - بدون تتبع/إعلانات. فصل بيانات المشروع والمستخدم. **لا أسرار في المستودع/الواجهة/السجلات.** المفاتيح مشفّرة. CSP. `no-referrer`. حماية من XSS (`office-sanitize`, textContent). تصدير/حذف بيانات المشروع. 
 
 **PWA** (`manifest.webmanifest`, `sw.js`, `pwa.js`, `VERSION`, `fonts/Cairo-Arabic.*`)
-- هوية المفسّر. **scope صحيح** `./`, `start_url`, `id`. أيقونات موجودة (+maskable). `lang ar/dir rtl`. `standalone`. **Service Worker**: cache **خاص بالتطبيق** `mufassir-pwa-`, **versioned**, **يحذف القديم**, **تحديث عند إصدار جديد** (`VERSION`), **لا يكشف الإصدار القديم**, **لا يخزّن API/أسرار**, same-origin فقط, **عمل دون اتصال**, **لا فقدان بيانات** (IndexedDB/localStorage غير ملموسة). **تثبيت** `beforeinstallprompt`. اختبار Chromium desktop+mobile + offline مُؤكد. 
-- `VERSION=20261204pwa153`. النسخة الثابتة؛ لا build ضروري. 
+- هوية مستكشف Explorer. **scope صحيح** `./`, `start_url`, `id`. أيقونات مخصصة (+maskable) وبطاقة مشاركة اجتماعية. `lang ar/dir rtl`. `standalone`. **Service Worker**: cache **خاص بالتطبيق** `mufassir-pwa-`, **versioned**, **يحذف القديم**, **تحديث عند إصدار جديد** (`VERSION`), **لا يكشف الإصدار القديم**, **لا يخزّن API/أسرار**, same-origin فقط, **عمل دون اتصال**, **لا فقدان بيانات** (IndexedDB/localStorage غير ملموسة). **تثبيت** `beforeinstallprompt`. اختبار Chromium desktop+mobile + offline مُؤكد.
+- `VERSION=20261204pwa157`. النسخة الثابتة؛ لا build ضروري.
 
 ## الاختبارات الإلزامية (فعلية)
 
 ```
-cd المفسر
+cd Explorer
 node scripts-check.js                 # صحة JS + JSON + الأصول + الإصدار + فحص أسرار أولي
 npm.cmd run check                     # scripts-check\nnpm.cmd test                          # node --test --test-force-exit (98 اختباراً)\nnpm.cmd run test:all                  # check + build + tests\nnpm.cmd run build                     # build.js
 # مع متصفح (اختياري، يُتخطى إن غاب):
