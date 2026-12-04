@@ -117,6 +117,12 @@ jobs:
           # Pages' "syncing_files" step times out on very large artifacts, so report the size on every run.
           echo "Artifact size: $(du -sh _site | cut -f1) in $(find _site -type f | wc -l) files"
           
+      - name: 🔡 Publish Explorer source at lowercase /explorer
+        run: |
+          mkdir -p _site/explorer
+          cp -a _site/Explorer/. _site/explorer/
+          rm -rf _site/Explorer
+
       - name: 🗂️ Flatten languages/ back to /{lang}/ (public URLs never change)
         run: |
           if [ -d _site/languages ]; then

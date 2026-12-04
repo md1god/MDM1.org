@@ -15,7 +15,7 @@ const crypto = require('crypto');
 const safepath = require(path.join(__dirname, '..', 'research', 'safepath.js'));
 
 const IS_WIN = process.platform === 'win32';
-const APP_ROOT = path.resolve(__dirname, '..');           // المفسر/
+const APP_ROOT = path.resolve(__dirname, '..');           // Explorer/
 const MAX_READ = 64 * 1024 * 1024;                        // 64 MB read cap
 const MAX_WRITE = 64 * 1024 * 1024;
 
