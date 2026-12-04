@@ -42,8 +42,11 @@ args.roots.forEach((p, i) => {
   if (!fs.existsSync(abs) || !fs.statSync(abs).isDirectory()) { console.error('مجلد غير موجود: ' + abs); process.exit(2); }
   const real = fs.realpathSync(abs);
   const id = 'root' + i;
-  roots[id] = { path: abs, name: path.basename(abs) || abs, real: real, readonly: args.readonly, log: [] };
+  roots[id] = { path: abs, name: path.basename(abs) || abs, real: real, readonly: args.readonly, log: [], changes: [] };
 });
+
+// file watching (best-effort; clients still re-scan for correctness)
+for (const id of Object.keys(roots)) { try { let seq = 0; fs.watch(roots[id].real, { recursive: true }, (event, name) => { try { roots[id].changes.push({ seq: ++seq, event, name: name ? name.toString() : null, t: new Date().toISOString() }); if (roots[id].changes.length > 1000) roots[id].changes.shift(); } catch (e) {} }); } catch (e) {} }
 
 function normCase(p) { return IS_WIN ? p.toLowerCase() : p; }
 function inside(rootReal, target) { return safepath.isInside(normCase(rootReal), normCase(target), path.sep, IS_WIN); }
@@ -188,6 +191,7 @@ const server = http.createServer(async (req, res) => {
         logOp(root, 'delete', { path: rel }); sendJson(res, 200, { ok: true, path: rel }); return;
       }
 
+      if (api === 'changes' && req.method === 'GET') { const root = roots[url.searchParams.get('root')]; const since = Number(url.searchParams.get('since') || 0); const ch = root ? root.changes.filter(c => c.seq > since) : []; sendJson(res, 200, { changes: ch, seq: root ? root.changes.length : 0 }); return; }
       if (api === 'operations' && req.method === 'GET') { const root = roots[url.searchParams.get('root')]; sendJson(res, 200, { operations: root ? root.log.slice() : [] }); return; }
 
       sendJson(res, 404, { error: 'unknown api', code: 'NOT_FOUND' }); return;

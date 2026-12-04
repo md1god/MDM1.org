@@ -8,7 +8,8 @@
     "test": "node --test research/test/*.test.js",
     "check": "node scripts-check.js",
     "test:all": "node scripts-check.js && node --test research/test/*.test.js",
-    "bridge": "node bridge/mufassir-bridge.js"
+    "bridge": "node bridge/mufassir-bridge.js",
+    "build": "node build.js"
   },
   "license": "SEE LICENSE IN repository"
 }

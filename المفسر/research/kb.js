@@ -102,12 +102,12 @@
 
   KB.prototype.keywordSearch = async function (projectId, query, k, filter) {
     var chunks = await this._corpus(projectId, filter);
-    var qTokens = util.tokenize(query); if (!qTokens.length) return [];
+    var qTokens = util.tokenize(query).map(stem); if (!qTokens.length) return [];
     var N = chunks.length || 1;
-    // document frequency
-    var df = {}; chunks.forEach(function (c) { var seen = {}; util.tokenize(c.text).forEach(function (t) { if (!seen[t]) { seen[t] = 1; df[t] = (df[t] || 0) + 1; } }); });
+    // document frequency (Arabic-aware stems)
+    var df = {}; chunks.forEach(function (c) { var seen = {}; util.tokenize(c.text).map(stem).forEach(function (t) { if (!seen[t]) { seen[t] = 1; df[t] = (df[t] || 0) + 1; } }); });
     var scored = chunks.map(function (c) {
-      var tokens = util.tokenize(c.text); var tf = {}; tokens.forEach(function (t) { tf[t] = (tf[t] || 0) + 1; }); var len = tokens.length || 1;
+      var tokens = util.tokenize(c.text).map(stem); var tf = {}; tokens.forEach(function (t) { tf[t] = (tf[t] || 0) + 1; }); var len = tokens.length || 1;
       var score = 0;
       qTokens.forEach(function (qt) {
         var f = tf[qt] || 0; if (!f) { // partial match on stems
@@ -147,6 +147,7 @@
     return this.hybridSearch(projectId, query, k, filter);
   };
 
+  function stem(t) { return Embed && Embed.lightStem ? Embed.lightStem(t) : t; }
   function toCitation(chunk, score, mode) {
     return {
       chunkId: chunk.id, docId: chunk.docId, projectId: chunk.projectId,
@@ -158,6 +159,26 @@
   function snippet(t, n) { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > (n || 320) ? t.slice(0, n || 320) + '…' : t; }
   function simpleHash(s) { var h = 0x811c9dc5; s = String(s); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h + ((h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24))) >>> 0; } return h.toString(16); }
   function bufferToLatin1(buf) { var b = buf instanceof Uint8Array ? buf : new Uint8Array(buf); var s = ''; for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return s; }
+
+  /* Incremental folder sync via a ScopedFS: reindex changed/added, remove deleted, skip unchanged + symlinks. */
+  KB.prototype.scanFolder = async function (fsx, projectId, rel) {
+    rel = rel || ''; var seen = {}; var changed = 0; var removed = 0; var self = this;
+    var before = await this.listDocs(projectId);
+    async function walk(dir) {
+      var entries; try { entries = await fsx.list(dir); } catch (e) { return; }
+      for (var i = 0; i < entries.length; i++) {
+        var e = entries[i]; if (e.symlink) continue; if (e.kind === 'directory') { await walk(e.path); continue; }
+        var name = e.name; if (!INDEXABLE[extOfName(name)]) continue; var sourcePath = e.path; seen[sourcePath] = 1;
+        try { var bytes = await fsx.readBytes(sourcePath); var r = await self.indexDocument(projectId, { name: name, bytes: bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), sourceKey: sourcePath, path: sourcePath }); if (r.status !== 'unchanged') changed++; } catch (err) {}
+        await util.yieldToUI();
+      }
+    }
+    await walk(rel);
+    for (var d = 0; d < before.length; d++) { var doc = before[d]; if (doc.sourcePath && inScope(doc.sourcePath, rel) && !seen[doc.sourcePath]) { await this.removeDocument(projectId, doc.id); removed++; } }
+    return { changed: changed, removed: removed, total: (await this.listDocs(projectId)).length };
+  };
+  function inScope(p, rel) { if (!rel) return true; var base = rel.replace(/\/+$/, ''); return p === base || p.indexOf(base + '/') === 0; }
+  function extOfName(n) { var m = String(n).toLowerCase().match(/\.([a-z0-9]+)$/); return m ? m[1] : ''; }
 
   KB.INDEXABLE = INDEXABLE;
   return { KB: KB, INDEXABLE: INDEXABLE };
