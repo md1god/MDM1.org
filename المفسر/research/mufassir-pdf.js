@@ -9,7 +9,7 @@
 }(typeof self !== 'undefined' ? self : this, function (root) {
   'use strict';
 
-  function getFontkit() { if (root.fontkit) return root.fontkit; if (typeof require === 'function') return require('@pdf-lib/fontkit'); throw new Error('fontkit غير محمّل'); }
+  async function getFontkit() { if (root.fontkit && root.fontkit.create) return root.fontkit; if (typeof require === 'function') { try { return require('@pdf-lib/fontkit'); } catch (e) {} try { return require('../vendor/fontkit.umd.js'); } catch (e) {} } if (typeof document !== 'undefined') { var src = (root.MUFASSIR_VENDOR || 'vendor') + '/fontkit.umd.js'; await new Promise(function (res, rej) { var el = document.createElement('script'); el.src = src; el.setAttribute('data-fontkit', '1'); el.onload = function () { res(); }; el.onerror = function () { rej(new Error('تعذر تحميل fontkit')); }; document.head.appendChild(el); }); if (root.fontkit) return root.fontkit; } throw new Error('fontkit غير محمّل'); }
 
   /* ---------- PDF assembly ---------- */
   function PdfDoc() { this.objects = []; }
@@ -46,7 +46,7 @@
 
   /* ---------- main ---------- */
   async function pdfFromMarkdown(md, options) {
-    options = options || {}; var fontkit = options.fontkit || getFontkit(); var ttf = options.fontTtf;
+    options = options || {}; var fontkit = options.fontkit || await getFontkit(); var ttf = options.fontTtf;
     if (!ttf) throw new Error('يلزم تمرير بايتات خط TTF (Cairo) للتضمين');
     var ttfBytes = ttf instanceof Uint8Array ? ttf : new Uint8Array(ttf);
     var font = fontkit.create(ttfBytes);
