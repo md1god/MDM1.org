@@ -411,7 +411,7 @@
           text: '❌ ' + cfg.label + ': فشلت نماذج الاختبار المحدودة؛ لم يتم فصل المزود كله. ' + summary });
       }
       var model = candidates[index];
-      return nativeFetch(String(cfg.url).replace(/\\/$/, '') + '/chat/completions', {
+      return nativeFetch(String(cfg.url).replace(/\/$/, '') + '/chat/completions', {
         method: 'POST', headers: headers,
         body: JSON.stringify({ model: model, max_tokens: 64, messages: [{ role: 'user', content: 'قل: جاهز' }] })
       }).then(function (r) {
