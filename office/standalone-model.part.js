@@ -375,7 +375,7 @@
     });
   }
 
-  /* Probe several candidate models. A single exhausted model (429/402) must not
+  /* One tiny real generation probe tries several candidate models. A single exhausted model (429/402) must not
      mark the whole provider offline; only auth or browser-level failures are provider-wide. */
   function liveProbe(provider, listing) {
     var cfg = {
