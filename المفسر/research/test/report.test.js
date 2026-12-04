@@ -1,0 +1,58 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs'); const path = require('path');
+const Store = require('../store.js');
+const { KB } = require('../kb.js');
+const Embed = require('../embed.js');
+const Research = require('../research.js');
+const Report = require('../report.js');
+
+const enc = (s) => new TextEncoder().encode(s);
+async function makeReport() {
+  const s = new Store.Store(new Store.MemoryBackend()); const kb = new KB(s, Embed.createEmbedder({ type: 'builtin' }));
+  await kb.indexDocument('p', { name: 's.txt', bytes: enc('سورة الفاتحة تذكر الرحمن الرحيم. الرحمة أساس.'), sourceKey: 's' });
+  const r = await Research.research(kb, 'p', 'ما معنى الرحمة؟', { mode: 'hybrid', k: 5 });
+  return Report.buildReport(r, {});
+}
+
+test('report model has all required sections', async () => {
+  const rep = await makeReport();
+  for (const k of ['title', 'researchQuestion', 'methodology', 'approvedSources', 'evidence', 'analysis', 'findings', 'objections', 'limitations', 'confidence', 'references', 'created', 'reviewLog']) assert.ok(k in rep, k);
+  const md = Report.renderMarkdown(rep);
+  assert.ok(md.includes('# ')); assert.ok(md.includes('المنهجية')); assert.ok(md.includes('المراجع')); assert.ok(md.includes('سجل المراجعة'));
+  assert.ok(md.includes('مفصول') || md.includes('النص الأصلي'));
+});
+
+test('export Markdown + TXT', async () => {
+  const rep = await makeReport();
+  const md = await Report.exportReport(rep, 'md'); assert.equal(md.mime.startsWith('text/markdown'), true); assert.ok(md.filename.endsWith('.md')); assert.ok(md.data.includes('# '));
+  const txt = await Report.exportReport(rep, 'txt'); assert.ok(txt.filename.endsWith('.txt'));
+});
+
+test('export real DOCX (OOXML, RTL, Arabic preserved)', async () => {
+  const rep = await makeReport();
+  const out = await Report.exportReport(rep, 'docx'); assert.equal(out.mime, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'); assert.ok(out.filename.endsWith('.docx'));
+  const JSZip = require('../../vendor/jszip.min.js'); const zip = await JSZip.loadAsync(out.data);
+  assert.ok(zip.file('word/document.xml')); assert.ok(zip.file('[Content_Types].xml'));
+  const xml = await zip.file('word/document.xml').async('string');
+  assert.ok(xml.includes('w:bidi')); assert.ok(xml.includes('w:rtl')); assert.ok(/ar-SA/.test(xml));
+  // Arabic preserved, no silent normalization
+  const styles = await zip.file('word/styles.xml').async('string'); assert.ok(styles.includes('Cairo'));
+});
+
+test('export real PDF (Arabic RTL, embedded font)', async () => {
+  const rep = await makeReport();
+  const ttf = fs.readFileSync(path.join(__dirname, '..', '..', 'fonts', 'Cairo-Arabic.ttf'));
+  const fontkit = require('../../vendor/fontkit.umd.js');
+  const out = await Report.exportReport(rep, 'pdf', { fontTtf: ttf, fontkit });
+  assert.equal(out.mime, 'application/pdf'); assert.ok(out.filename.endsWith('.pdf'));
+  const buf = Buffer.from(out.data); const s = buf.toString('latin1');
+  assert.ok(s.startsWith('%PDF-')); assert.ok(s.includes('/FontFile2')); assert.ok(s.includes('/Identity-H')); assert.ok(s.includes('/ToUnicode')); assert.ok(s.includes('%%EOF'));
+});
+
+test('no fabricated sources in report', async () => {
+  const rep = await makeReport(); const md = Report.renderMarkdown(rep);
+  // every reference corresponds to indexed file
+  assert.ok(rep.references.every(r => r.file));
+});

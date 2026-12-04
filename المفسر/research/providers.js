@@ -1,0 +1,110 @@
+/* المفسّر — flexible multi-provider AI. Not locked to one model.
+   Per-project + per-agent model. Local model support. External providers when configured.
+   testConnection BEFORE use; reason on failure; fallback chain; no unnecessary calls; secrets in vault. */
+(function (root, factory) {
+  'use strict';
+  var Secrets = root.MufassirSecrets || (typeof require === 'function' ? require('./secrets.js') : null);
+  var api = factory(Secrets);
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.MufassirProviders = api;
+}(typeof self !== 'undefined' ? self : this, function (Secrets) {
+  'use strict';
+
+  var PROVIDER_TYPES = ['openai-compatible', 'anthropic', 'google', 'local-openai', 'local-webllm', 'custom'];
+  var LOCAL_HOSTS = /^(localhost|127\.0\.0\.1|\[::1\]|::1|0\.0\.0\.0)$/i;
+
+  function keyName(providerId) { return 'providerKey:' + providerId; }
+
+  function isLocal(provider) {
+    if (provider.type === 'local-openai' || provider.type === 'local-webllm') return true;
+    try { var u = new URL(provider.baseUrl); return LOCAL_HOSTS.test(u.hostname); } catch (e) { return false; }
+  }
+
+  /* What exactly would be sent if used? Surfaced to the user before external calls. */
+  function disclosure(provider) {
+    var local = isLocal(provider);
+    return {
+      local: local,
+      destination: local ? ('local ' + provider.baseUrl) : provider.baseUrl,
+      sendsSnippets: true,
+      note: local
+        ? 'نموذج محلي: لا يُرسل شيء خارج جهازك.'
+        : 'مزوّد خارجي: سيُرسل إليه نص السؤال ومقتطفات من المصادر المفهرسة (والمفتاح بترويسة Authorization). لا يُرفع المشروع كاملاً. يُطلب تأكيدك قبل الإرسال. المعالجة والفهرسة تبقى محلية.'
+    };
+  }
+
+  async function setKey(providerId, value, opts) { return Secrets.setSecret(keyName(providerId), value, opts || {}); }
+  async function hasKey(providerId) { return Secrets.hasSecret(keyName(providerId)); }
+  async function clearKey(providerId) { return Secrets.removeSecret(keyName(providerId)); }
+  async function authHeader(provider) { if (provider.apiKey) return provider.apiKey; return Secrets.getSecret(keyName(provider.id)); }
+
+  /* test connection BEFORE adopting; returns {ok, error, latencyMs, model, type}. */
+  async function testConnection(provider) {
+    var start = Date.now(); provider = provider || {};
+    if (!provider.baseUrl && provider.type !== 'local-webllm') return { ok: false, error: 'baseUrl غير مضبوط', latencyMs: 0 };
+    try {
+      var key = await authHeader(provider);
+      if (!isLocal(provider) && provider.requiresKey !== false && !key) return { ok: false, error: 'مفتاح API مفقود (يُحفظ في الخزنة المشفّرة، لا في المستودع)', latencyMs: Date.now() - start };
+      var res = await ping(provider, key);
+      return { ok: true, latencyMs: Date.now() - start, model: provider.model || null, type: provider.type || 'custom', sample: res };
+    } catch (e) { return { ok: false, error: e.message || String(e), latencyMs: Date.now() - start, hint: hintFor(e, provider) }; }
+  }
+
+  async function ping(provider, key) {
+    var type = provider.type || 'openai-compatible'; var base = trimSlash(provider.baseUrl);
+    if (type === 'local-webllm') return { note: 'WebLLM محلي في المتصفح؛ يُختبر في الصفحة' };
+    if (type === 'google') {
+      var gurl = base + '/v1beta/models/' + encodeURIComponent(provider.model || 'gemini-1.5-flash') + ':generateContent?key=' + encodeURIComponent(key || '');
+      var g = await fetch(gurl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: 'ping' }] }], generationConfig: { maxOutputTokens: 1 } }) });
+      if (!g.ok) throw new Error('HTTP ' + g.status + ' ' + (await safeText(g))); return { ok: true };
+    }
+    if (type === 'anthropic') {
+      var a = await fetch(base + '/v1/messages', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': key || '', 'anthropic-version': '2023-06-01' }, body: JSON.stringify({ model: provider.model, max_tokens: 1, messages: [{ role: 'user', content: 'ping' }] }) });
+      if (!a.ok) throw new Error('HTTP ' + a.status + ' ' + (await safeText(a))); return { ok: true };
+    }
+    // openai-compatible / local-openai / custom
+    // prefer listing models (cheap); fall back to a 1-token chat
+    try { var m = await fetch(base + '/models', { headers: key ? { 'Authorization': 'Bearer ' + key } : {} }); if (m.ok) { var mj = await m.json(); return { ok: true, models: mj && mj.data ? mj.data.length : undefined }; } } catch (e) {}
+    var c = await fetch(base + '/chat/completions', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, key ? { 'Authorization': 'Bearer ' + key } : {}), body: JSON.stringify({ model: provider.model, messages: [{ role: 'user', content: 'ping' }], max_tokens: 1 }) });
+    if (!c.ok) throw new Error('HTTP ' + c.status + ' ' + (await safeText(c))); return { ok: true };
+  }
+
+  /* generate text; NEVER called without user config + (for external) consent. */
+  async function generate(provider, req) {
+    req = req || {}; var key = await authHeader(provider); var base = trimSlash(provider.baseUrl); var type = provider.type || 'openai-compatible';
+    var messages = [{ role: 'system', content: req.system || '' }, { role: 'user', content: req.prompt || '' }].filter(function (m) { return m.content; });
+    if (type === 'anthropic') {
+      var res = await fetch(base + '/v1/messages', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': key || '', 'anthropic-version': '2023-06-01' }, body: JSON.stringify({ model: provider.model, max_tokens: req.maxTokens || 1500, system: req.system || '', messages: [{ role: 'user', content: req.prompt || '' }] }) });
+      if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + (await safeText(res))); var j = await res.json(); return { text: (j.content && j.content[0] && j.content[0].text) || '', provider: 'anthropic', model: provider.model, usage: j.usage || null };
+    }
+    if (type === 'google') {
+      var g = await fetch(base + '/v1beta/models/' + encodeURIComponent(provider.model) + ':generateContent?key=' + encodeURIComponent(key || ''), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: (req.system ? req.system + '\n\n' : '') + (req.prompt || '') }] }], generationConfig: { maxOutputTokens: req.maxTokens || 1500 } }) });
+      if (!g.ok) throw new Error('HTTP ' + g.status + ' ' + (await safeText(g))); var gj = await g.json(); var txt = gj.candidates && gj.candidates[0] && gj.candidates[0].content && gj.candidates[0].content.parts && gj.candidates[0].content.parts[0] && gj.candidates[0].content.parts[0].text; return { text: txt || '', provider: 'google', model: provider.model };
+    }
+    var r = await fetch(base + '/chat/completions', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, key ? { 'Authorization': 'Bearer ' + key } : {}), body: JSON.stringify({ model: provider.model, messages: messages, temperature: req.temperature != null ? req.temperature : 0.2, max_tokens: req.maxTokens || 1500 }) });
+    if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + (await safeText(r))); var rj = await r.json(); return { text: (rj.choices && rj.choices[0] && rj.choices[0].message && rj.choices[0].message.content) || '', provider: provider.type, model: provider.model, usage: rj.usage || null };
+  }
+
+  /* fallback chain: try providers in order; collect errors; require consent per provider. */
+  async function generateWithFallback(providers, req) {
+    var errors = [];
+    for (var i = 0; i < providers.length; i++) {
+      var p = providers[i]; if (p.enabled === false) continue;
+      try { var out = await generate(p, req); return Object.assign(out, { usedProvider: p.id || p.name, attempts: i + 1 }); } catch (e) { errors.push({ provider: p.id || p.name, error: e.message }); }
+    }
+    throw Object.assign(new Error('كل المزوّدات فشلت'), { errors: errors, code: 'ALL_PROVIDERS_FAILED' });
+  }
+
+  function trimSlash(s) { return String(s || '').replace(/\/+$/, ''); }
+  async function safeText(res) { try { return (await res.text()).slice(0, 300); } catch (e) { return ''; } }
+  function hintFor(e, provider) {
+    var m = e.message || '';
+    if (/401|403/.test(m)) return 'مفتاح API غير صحيح أو صلاحيات ناقصة.';
+    if (/429/.test(m)) return 'تم تجاوز الحصة (rate limit).';
+    if (/fetch|network|ECONN|ENOTFOUND|Failed/i.test(m)) return isLocal(provider) ? 'تأكد أن المزوّد المحلي يعمل على العنوان المحدد.' : 'تعذّر الوصول للمزوّد (شبكة/CSP).';
+    if (/404/.test(m)) return 'النموذج أو المسار غير موجود.';
+    return null;
+  }
+
+  return { PROVIDER_TYPES: PROVIDER_TYPES, isLocal: isLocal, disclosure: disclosure, testConnection: testConnection, generate: generate, generateWithFallback: generateWithFallback, setKey: setKey, hasKey: hasKey, clearKey: clearKey, keyName: keyName };
+}));

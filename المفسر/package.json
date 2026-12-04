@@ -1,0 +1,14 @@
+{
+  "name": "al-mufassir",
+  "version": "1.0.0",
+  "private": true,
+  "description": "المفسّر Al-Mufassir — independent local-first scientific & Quranic research platform (PWA).",
+  "type": "commonjs",
+  "scripts": {
+    "test": "node --test research/test/*.test.js",
+    "check": "node scripts-check.js",
+    "test:all": "node scripts-check.js && node --test research/test/*.test.js",
+    "bridge": "node bridge/mufassir-bridge.js"
+  },
+  "license": "SEE LICENSE IN repository"
+}

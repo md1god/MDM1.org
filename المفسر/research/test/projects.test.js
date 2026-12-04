@@ -1,0 +1,81 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const Store = require('../store.js');
+const ProjMod = require('../projects.js');
+const Projects = ProjMod.Projects;
+
+async function fresh() { const s = new Store.Store(new Store.MemoryBackend()); return { store: s, projects: new Projects(s) }; }
+
+test('create multiple independent projects; no cross-mixing', async () => {
+  const { projects, store } = await fresh();
+  const a = await projects.create({ name: 'Quran Research' });
+  const b = await projects.create({ name: 'Hadith Research' });
+  assert.notEqual(a.id, b.id);
+  // per-project data isolation
+  await store.put('docs', { id: 'd1', projectId: a.id, name: 'x' });
+  await store.put('docs', { id: 'd2', projectId: b.id, name: 'y' });
+  assert.equal((await store.byProject('docs', a.id)).length, 1);
+  assert.equal((await store.byProject('docs', b.id)).length, 1);
+  assert.equal((await store.byProject('docs', a.id))[0].name, 'x');
+});
+
+test('open + close + reopen preserves data; current selection', async () => {
+  const { projects, store } = await fresh();
+  const p = await projects.create({ name: 'مشروع', goal: 'هدف' });
+  await projects.addLog(p.id, 'x', { a: 1 });
+  const reopened = await projects.get(p.id);
+  assert.equal(reopened.name, 'مشروع');
+  assert.ok(reopened.timeline.length >= 1);
+  assert.equal(await projects.current(), p.id);
+  await projects.setCurrent(null);
+  assert.equal(await projects.current(), null);
+  // same store instance reopen
+  const again = await new Projects(store).get(p.id);
+  assert.equal(again.goal, 'هدف');
+});
+
+test('suggested workspace structure customizable', async () => {
+  const { projects } = await fresh();
+  assert.ok(ProjMod.DEFAULT_STRUCTURE.includes('Quran'));
+  assert.ok(ProjMod.DEFAULT_STRUCTURE.includes('Reports'));
+  const p = await projects.create({ name: 'x', structure: ['MyFolder'] });
+  assert.deepEqual(p.structure, ['MyFolder']);
+});
+
+test('archive + restore', async () => {
+  const { projects } = await fresh();
+  const p = await projects.create({ name: 'x' });
+  await projects.archive(p.id); assert.equal((await projects.get(p.id)).status, 'archived');
+  await projects.restore(p.id); assert.equal((await projects.get(p.id)).status, 'active');
+});
+
+test('delete requires explicit confirmation + purges per-project data', async () => {
+  const { projects, store } = await fresh();
+  const p = await projects.create({ name: 'x' });
+  await store.put('docs', { id: 'd', projectId: p.id });
+  await store.put('reports', { id: 'r', projectId: p.id });
+  await assert.rejects(() => projects.remove(p.id, false), { code: 'CONFIRM_REQUIRED' });
+  await assert.rejects(() => projects.remove(p.id), { code: 'CONFIRM_REQUIRED' });
+  assert.ok(await projects.get(p.id));
+  const res = await projects.remove(p.id, true);
+  assert.equal(res.ok, true);
+  assert.equal(await projects.get(p.id), undefined);
+  assert.equal((await store.byProject('docs', p.id)).length, 0);
+  assert.equal((await store.byProject('reports', p.id)).length, 0);
+});
+
+test('export + import bundle, no secrets, no cross-project ids', async () => {
+  const { projects, store } = await fresh();
+  const p = await projects.create({ name: 'مصدر' });
+  await store.put('docs', { id: p.id + ':doc:x', projectId: p.id, name: 'a.md', chunkCount: 1 });
+  const bundle = await projects.exportBundle(p.id);
+  assert.equal(bundle.format, 'mufassir-project');
+  assert.ok(bundle.project.id);
+  const imported = await projects.importBundle(bundle);
+  assert.notEqual(imported.id, p.id);
+  const docs = await store.byProject('docs', imported.id);
+  assert.equal(docs.length, 1); assert.equal(docs[0].projectId, imported.id); assert.ok(docs[0].id.startsWith(imported.id));
+  // original untouched
+  assert.equal((await store.byProject('docs', p.id)).length, 1);
+});

@@ -1,0 +1,377 @@
+/* المفسّر Al-Mufassir — research platform UI controller. Arabic default + English. No business features. */
+(function () {
+  'use strict';
+  var U = window.MufassirUtil, I = window.MufassirI18n, S = window.MufassirSanitize || { esc: function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); } };
+  var esc = S.esc;
+  var Projects = window.MufassirProjects, KB = window.MufassirKB, Research = window.MufassirResearch, Team = window.MufassirTeam, Tasks = window.MufassirTasks, FS = window.MufassirFS, Providers = window.MufassirProviders, Connectors = window.MufassirConnectors, Report = window.MufassirReport, Embed = window.MufassirEmbed, Secrets = window.MufassirSecrets, SafePath = window.MufassirSafePath;
+
+  var state = { store: null, projects: null, kb: null, tasks: null, team: null, connectors: null, project: null, fs: null, section: 'home', embedderType: 'builtin', lastResearch: null, provider: null };
+
+  function t(k) { return I.t(k); }
+  function app() { return document.getElementById('app'); }
+  function toast(msg, kind) { var el = document.createElement('div'); el.className = 'mf-toast ' + (kind || ''); el.textContent = msg; document.body.appendChild(el); setTimeout(function () { el.remove(); }, 4000); }
+
+  async function boot() {
+    I.apply();
+    var MufassirStore = window.MufassirStore;
+    state.store = await MufassirStore.open();
+    state.projects = new Projects.Projects(state.store);
+    state.tasks = new Tasks.Tasks(state.store);
+    state.team = new Team.Team(state.store, state.tasks);
+    state.kb = new KB.KB(state.store, Embed.createEmbedder({ type: 'builtin' }), { concurrency: 2 });
+    state.connectors = await Connectors.Connectors.load(function (u) { return fetch(new URL(u, document.baseURI).href); });
+    // load Cairo TTF once for PDF export
+    try { var r = await fetch(new URL('fonts/Cairo-Arabic.ttf', document.baseURI).href); if (r.ok) window.MufassirFontTtf = new Uint8Array(await r.arrayBuffer()); } catch (e) {}
+    window.MUFASSIR_VENDOR = new URL('vendor', document.baseURI).href;
+    var curId = await state.projects.current();
+    if (curId) state.project = await state.projects.get(curId);
+    render();
+    // restore saved provider (no key in UI)
+    try { var pp = await state.store.get('kv', 'mufassir.provider'); if (pp && pp.value) state.provider = pp.value; } catch (e) {}
+  }
+
+  /* ---------------- render shell ---------------- */
+  function render() {
+    I.apply();
+    var sections = [
+      { id: 'home', icon: '🏠', label: t('home') },
+      { id: 'projects', icon: '🗂️', label: t('projects') },
+      { id: 'research', icon: '🔬', label: t('researchSpace') },
+      { id: 'sources', icon: '📚', label: t('sources') },
+      { id: 'team', icon: '🧑‍🔬', label: t('team') },
+      { id: 'tasks', icon: '🗓️', label: t('tasks') },
+      { id: 'reports', icon: '📄', label: t('reports') },
+      { id: 'connectors', icon: '🔌', label: t('connectors') },
+      { id: 'settings', icon: '⚙️', label: t('settings') }
+    ];
+    app().innerHTML =
+      '<header class="mf-topbar"><div class="mf-brand">' +
+      '<span class="mf-logo" aria-hidden="true">📖</span><div><h1>' + esc(t('appName')) + ' <small>' + esc(t('appNameEn')) + '</small></h1><p class="mf-tagline">' + esc(t('tagline')) + '</p></div></div>' +
+      '<div class="mf-top-actions">' +
+      (state.project ? '<span class="mf-current">' + esc(state.project.name) + '</span>' : '') +
+      '<button class="mf-btn" id="langToggle" title="' + esc(t('language')) + '">' + (I.getLang() === 'ar' ? 'EN' : 'عربي') + '</button>' +
+      '</div></header>' +
+      '<div class="mf-layout"><nav class="mf-nav" aria-label="' + esc(t('home')) + '">' +
+      sections.map(function (s) { return '<button class="mf-nav-item' + (state.section === s.id ? ' active' : '') + '" data-section="' + s.id + '"><span aria-hidden="true">' + s.icon + '</span><span>' + esc(s.label) + '</span></button>'; }).join('') +
+      '</nav><main class="mf-content" id="content"></main></div>' +
+      '<footer class="mf-footer"><span>' + esc(t('offlineNote')) + '</span><span>' + esc(t('notReligiousAuthority')) + '</span></footer>';
+    document.getElementById('langToggle').addEventListener('click', function () { I.toggle(); render(); });
+    Array.prototype.forEach.call(document.querySelectorAll('.mf-nav-item'), function (b) { b.addEventListener('click', function () { state.section = b.getAttribute('data-section'); render(); }); });
+    renderSection();
+  }
+
+  function needProject(content) { content.innerHTML = '<div class="mf-empty"><p>' + esc(t('noProjects')) + '</p><button class="mf-btn primary" id="goCreate">' + esc(t('createProject')) + '</button></div>'; var b = document.getElementById('goCreate'); if (b) b.addEventListener('click', function () { state.section = 'projects'; render(); }); return false; }
+
+  async function renderSection() {
+    var content = document.getElementById('content');
+    if (!content) return;
+    var sec = state.section;
+    if (sec === 'home') return renderHome(content);
+    if (sec === 'projects') return renderProjects(content);
+    if (sec === 'connectors') return renderConnectors(content);
+    if (sec === 'settings') return renderSettings(content);
+    // per-project sections
+    if (!state.project) return needProject(content);
+    if (sec === 'research') return renderResearch(content);
+    if (sec === 'sources') return renderSources(content);
+    if (sec === 'team') return renderTeam(content);
+    if (sec === 'tasks') return renderTasks(content);
+    if (sec === 'reports') return renderReports(content);
+    return renderHome(content);
+  }
+
+  /* ---------------- HOME ---------------- */
+  async function renderHome(content) {
+    var projects = await state.projects.list();
+    var tasksAll = state.project ? await state.tasks.list(state.project.id) : [];
+    var docsAll = state.project ? await state.kb.listDocs(state.project.id) : [];
+    var reportsAll = state.project ? await state.store.byProject('reports', state.project.id) : [];
+    var counts = { queued: 0, running: 0, succeeded: 0, failed: 0 };
+    tasksAll.forEach(function (x) { counts[x.status] = (counts[x.status] || 0) + 1; });
+    var chunks = state.project ? (await state.kb.listChunks(state.project.id)).length : 0;
+    var provider = state.provider;
+    var provStatus = provider ? esc(provider.type + ' · ' + (provider.model || '—')) : esc(t('noProvider'));
+    content.innerHTML =
+      '<div class="mf-hero"><h2>' + esc(t('appName')) + '</h2><p>' + esc(t('tagline')) + '</p>' +
+      '<p class="mf-note">' + esc(t('noFabrication')) + '</p></div>' +
+      '<div class="mf-grid">' +
+      card(t('recentProjects'), projects.length ? projects.slice(0, 8).map(function (p) { return '<button class="mf-list-item" data-open="' + esc(p.id) + '"><strong>' + esc(p.name) + '</strong><small>' + esc(p.status === 'archived' ? t('archive') : '') + ' ' + esc(p.updated) + '</small></button>'; }).join('') : '<p class="mf-muted">' + esc(t('noProjects')) + '</p>', '<button class="mf-btn primary" id="createBtn">' + esc(t('createProject')) + '</button>') +
+      card(t('tasksStatus'), '<ul class="mf-stats"><li>' + esc(t('pending')) + ': ' + counts.queued + '</li><li>' + esc(t('working')) + ': ' + counts.running + '</li><li>' + esc(t('done')) + ': ' + counts.succeeded + '</li><li>' + esc(t('failed')) + ': ' + counts.failed + '</li></ul>') +
+      card(t('recentReports'), reportsAll.slice(0, 5).map(function (r) { return '<div class="mf-list-item">' + esc(r.title) + '</div>'; }).join('') || '<p class="mf-muted">—</p>') +
+      card(t('sourcesAdded'), '<p class="mf-big">' + docsAll.length + '</p>') +
+      card(t('indexingStatus'), '<p>' + esc(t('indexed')) + ': ' + chunks + ' ' + esc('مقطع') + '</p><p class="mf-muted">' + esc(t('embedderNote')) + '</p>') +
+      card(t('modelStatus'), '<p>' + provStatus + '</p><p class="mf-muted">' + esc(t('offlineNote')) + '</p>') +
+      '</div>';
+    var cb = document.getElementById('createBtn'); if (cb) cb.addEventListener('click', function () { state.section = 'projects'; render(); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-open]'), function (b) { b.addEventListener('click', async function () { state.project = await state.projects.get(b.getAttribute('data-open')); await state.projects.setCurrent(state.project.id); state.section = 'research'; render(); }); });
+  }
+  function card(title, body, extra) { return '<section class="mf-card"><h3>' + esc(title) + '</h3><div class="mf-card-body">' + body + '</div>' + (extra ? '<div class="mf-card-foot">' + extra + '</div>' : '') + '</section>'; }
+
+  /* ---------------- PROJECTS ---------------- */
+  async function renderProjects(content) {
+    var projects = await state.projects.list();
+    content.innerHTML =
+      '<h2>' + esc(t('projects')) + '</h2>' +
+      '<form class="mf-form" id="createForm"><h3>' + esc(t('newProject')) + '</h3>' +
+      '<label>' + esc(t('projectName')) + '<input id="pName" required /></label>' +
+      '<label>' + esc(t('goal')) + '<input id="pGoal" /></label>' +
+      '<label>' + esc(t('description')) + '<textarea id="pDesc" rows="3"></textarea></label>' +
+      '<label class="mf-check"><input type="checkbox" id="pStructure" checked /> ' + esc(t('workspaceStructure')) + ': ' + esc((window.MufassirProjects.DEFAULT_STRUCTURE || []).join('، ')) + '</label>' +
+      '<button class="mf-btn primary" type="submit">' + esc(t('createProject')) + '</button></form>' +
+      '<h3>' + esc(t('recentProjects')) + '</h3><div class="mf-projects">' +
+      (projects.length ? projects.map(projectRow).join('') : '<p class="mf-muted">' + esc(t('noProjects')) + '</p>') + '</div>';
+    document.getElementById('createForm').addEventListener('submit', async function (e) {
+      e.preventDefault(); var name = document.getElementById('pName').value.trim(); if (!name) return;
+      var structureOn = document.getElementById('pStructure').checked;
+      var project = await state.projects.create({ name: name, goal: document.getElementById('pGoal').value, description: document.getElementById('pDesc').value, structure: structureOn ? undefined : [] });
+      await state.team.ensureSeed(project.id);
+      state.project = project; state.section = 'research'; render();
+    });
+    bindProjectActions();
+  }
+  function projectRow(p) {
+    return '<div class="mf-project-row"><div><strong>' + esc(p.name) + '</strong><small>' + esc(p.goal || p.description || '') + '</small><small class="mf-muted">' + esc(p.status) + ' · ' + esc(p.workspace.type) + '</small></div>' +
+      '<div class="mf-row-actions"><button class="mf-btn" data-open="' + esc(p.id) + '">' + esc(t('openProject')) + '</button>' +
+      '<button class="mf-btn" data-archive="' + esc(p.id) + '">' + esc(t('archive')) + '</button>' +
+      '<button class="mf-btn danger" data-delete="' + esc(p.id) + '">' + esc(t('delete')) + '</button></div></div>';
+  }
+  function bindProjectActions() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-open]'), function (b) { b.addEventListener('click', async function () { state.project = await state.projects.get(b.getAttribute('data-open')); await state.projects.setCurrent(state.project.id); state.section = 'research'; render(); }); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-archive]'), function (b) { b.addEventListener('click', async function () { await state.projects.archive(b.getAttribute('data-archive')); render(); }); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-delete]'), function (b) { b.addEventListener('click', async function () { if (!window.confirm(t('confirmDelete'))) return; await state.projects.remove(b.getAttribute('data-delete'), true); if (state.project && state.project.id === b.getAttribute('data-delete')) state.project = null; render(); }); });
+  }
+
+  /* ---------------- RESEARCH SPACE ---------------- */
+  async function renderResearch(content) {
+    var convos = await state.store.byProject('conversations', state.project.id);
+    content.innerHTML =
+      '<h2>' + esc(t('researchSpace')) + '</h2><p class="mf-muted">' + esc(state.project.name) + ' · ' + esc(t('conversationsSaved')) + '</p>' +
+      '<form class="mf-ask" id="askForm"><textarea id="q" rows="3" placeholder="' + esc(t('askQuestion')) + '"></textarea>' +
+      '<div class="mf-ask-row"><select id="mode"><option value="hybrid">' + esc(t('hybrid')) + '</option><option value="keyword">' + esc(t('keyword')) + '</option><option value="semantic">' + esc(t('semantic')) + '</option></select>' +
+      '<button class="mf-btn primary" type="submit" id="askBtn">' + esc(t('search')) + '</button>' +
+      '<button class="mf-btn" type="button" id="teamBtn">' + esc(t('runTeam')) + '</button></div></form>' +
+      '<div id="researchOut"></div>' +
+      '<h3>' + esc(t('conversationsSaved')) + '</h3><div class="mf-convos">' + convos.slice(-10).reverse().map(function (c) { return '<div class="mf-convo"><strong>' + esc(c.question) + '</strong><small>' + esc(c.created) + ' · ' + esc(c.verified ? t('verified') : t('notVerified')) + '</small></div>'; }).join('') + '</div>';
+    document.getElementById('askForm').addEventListener('submit', async function (e) { e.preventDefault(); await runResearch(false); });
+    document.getElementById('teamBtn').addEventListener('click', async function () { await runResearch(true); });
+  }
+
+  async function runResearch(useTeam) {
+    var q = document.getElementById('q').value.trim(); if (!q) return; var mode = document.getElementById('mode').value;
+    var out = document.getElementById('researchOut'); out.innerHTML = '<p class="mf-working">' + esc(t('working')) + '</p>';
+    try {
+      var generate = buildGenerate();
+      var result, reviewer = null, subtasks = [];
+      if (useTeam) { var r = await state.team.runResearch(state.project.id, q, { kb: state.kb, k: 8, generate: generate }); result = r.draft; reviewer = r.reviewer; subtasks = r.subtasks; }
+      else { result = await Research.research(state.kb, state.project.id, q, { mode: mode, k: 8, generate: generate }); }
+      state.lastResearch = result;
+      // save conversation per project
+      await state.store.put('conversations', { id: U.uuid(), projectId: state.project.id, question: q, created: U.now(), verified: result.verified, resultId: result.id });
+      await state.projects.addLog(state.project.id, 'research.run', { question: q, verified: result.verified, team: useTeam });
+      out.innerHTML = renderResearchResult(result, reviewer, subtasks);
+      bindReportButtons(result);
+    } catch (e) { out.innerHTML = '<p class="mf-error">' + esc(t('failed')) + ': ' + esc(e.message) + '</p>'; }
+  }
+
+  function renderResearchResult(r, reviewer, subtasks) {
+    var cats = {}; (r.claims || []).forEach(function (c) { (cats[c.category] = cats[c.category] || []).push(c); });
+    var catHtml = Object.keys(cats).map(function (cat) { return '<div class="mf-cat"><h4>' + esc(cat) + '</h4><ul>' + cats[cat].map(function (c) { return '<li>' + esc(c.text) + ' ' + cites(c.citations) + '</li>'; }).join('') + '</ul></div>'; }).join('');
+    return '<section class="mf-result">' +
+      '<div class="mf-result-head"><span class="mf-badge ' + (r.verified ? 'ok' : 'warn') + '">' + esc(r.verified ? t('verified') : t('notVerified')) + '</span>' +
+      '<span>' + esc(t('confidence')) + ': ' + (r.confidence != null ? Math.round(r.confidence * 100) + '%' : '—') + '</span>' +
+      (reviewer ? '<span>مراجع مستقل: ' + esc(reviewer) + '</span>' : '') + '</div>' +
+      '<h3>' + esc(t('findings')) + '</h3><div class="mf-findings">' + esc(r.finalAnswer || r.answerDraft || '').replace(/\n/g, '<br>') + '</div>' +
+      (catHtml ? '<h3>' + esc('الفئات (لا تُخلط)') + '</h3>' + catHtml : '') +
+      (r.modelAnalysis ? '<div class="mf-model-analysis"><h4>' + esc('تحليل النموذج (مفصول عن النص الأصلي)') + '</h4><p>' + esc(r.modelAnalysis.text) + '</p></div>' : '') +
+      (r.missing && r.missing.length ? '<h4>' + esc('معلومات ناقصة') + '</h4><ul>' + r.missing.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul>' : '') +
+      (r.conflicts && r.conflicts.length ? '<h4>' + esc('اعتراضات/اختلافات محتملة') + '</h4><ul>' + r.conflicts.map(function (c) { return '<li>' + esc(c.note || c.claim) + '</li>'; }).join('') + '</ul>' : '') +
+      '<h4>' + esc(t('sources')) + '</h4><ul class="mf-cites">' + (r.evidence || []).slice(0, 12).map(function (e) { return '<li>' + citeLine(e) + '</li>'; }).join('') + '</ul>' +
+      '<div class="mf-report-actions"><button class="mf-btn primary" id="genReport">' + esc(t('generateReport')) + '</button></div>' +
+      '</section>';
+  }
+  function cites(citations) { if (!citations || !citations.length) return ''; return '<span class="mf-citelist">[' + citations.map(function (c) { return esc((c.file || 'مصدر') + (c.page != null ? ' ص' + c.page : (c.section ? ' ' + c.section : ''))); }).join('؛ ') + ']</span>'; }
+  function citeLine(e) { return '<strong>' + esc(e.file || 'مصدر') + '</strong>' + (e.page != null ? ' — ' + esc(t('page')) + ' ' + e.page : '') + (e.section ? ' — ' + esc(t('section')) + ' ' + esc(e.section) : '') + '<small>' + esc(e.snippet || '') + '</small>'; }
+  function bindReportButtons(result) { var b = document.getElementById('genReport'); if (b) b.addEventListener('click', async function () { await generateReportFrom(result); }); }
+
+  /* ---------------- SOURCES ---------------- */
+  async function renderSources(content) {
+    var docs = await state.kb.listDocs(state.project.id);
+    var canPick = FS.HandleFS.supported();
+    content.innerHTML =
+      '<h2>' + esc(t('sources')) + '</h2>' +
+      '<p class="mf-note">' + esc(t('noFabrication')) + '</p><p class="mf-note">' + esc(t('quranNote')) + '</p>' +
+      '<div class="mf-card"><h3>' + esc(t('addSource')) + '</h3>' +
+      '<div class="mf-row-actions"><label class="mf-btn">' + esc(t('addSource')) + '<input type="file" id="fileInput" multiple hidden /></label>' +
+      '<label class="mf-btn">' + esc(t('linkFolder')) + ' (webkitdirectory)<input type="file" id="dirInput" webkitdirectory hidden /></label>' +
+      (canPick ? '<button class="mf-btn primary" id="pickFolder">' + esc(t('linkFolder')) + '</button>' : '') +
+      '</div><p class="mf-muted">' + esc(t('browserLimits')) + '</p>' +
+      '<details class="mf-details"><summary>' + esc(t('secureBridge')) + '</summary>' +
+      '<form id="bridgeForm" class="mf-form"><label>Bridge URL<input id="bUrl" value="http://127.0.0.1:8787" /></label><label>Token<input id="bToken" /></label><label>Root id<input id="bRoot" value="root0" /></label><button class="mf-btn" type="submit">' + esc('اتصال') + '</button></form></details></div>' +
+      '<div id="fsBrowser"></div><div id="indexProgress"></div>' +
+      '<h3>' + esc(t('sourcesAdded')) + ' (' + docs.length + ')</h3><div class="mf-sources">' +
+      docs.map(function (d) { return '<div class="mf-source"><div><strong>' + esc(d.name) + '</strong><small>' + esc(d.format) + ' · ' + d.chunkCount + ' ' + esc('مقطع') + ' · ' + esc(d.status) + (d.quran ? ' · ⭐ قرآن' : '') + '</small>' + (d.error ? '<small class="mf-error">' + esc(d.error) + '</small>' : '') + '</div><div class="mf-row-actions">' + (d.quran ? '' : '<button class="mf-btn" data-quran="' + esc(d.id) + '">' + esc(t('chooseQuranFile')) + '</button>') + '<button class="mf-btn danger" data-remove-doc="' + esc(d.id) + '">' + esc(t('delete')) + '</button></div></div>'; }).join('') + '</div>' +
+      '<div class="mf-card"><h3>' + esc(t('searchKb')) + '</h3><form id="kbSearch"><input id="kbQ" placeholder="' + esc(t('searchKb')) + '" /><select id="kbMode"><option value="hybrid">' + esc(t('hybrid')) + '</option><option value="keyword">' + esc(t('keyword')) + '</option><option value="semantic">' + esc(t('semantic')) + '</option></select><button class="mf-btn" type="submit">' + esc(t('search')) + '</button></form><div id="kbResults"></div><p class="mf-muted">' + esc(t('embedderNote')) + '</p></div>';
+
+    // file input (fallback upload)
+    document.getElementById('fileInput').addEventListener('change', async function (e) { await ingestFiles(Array.prototype.slice.call(e.target.files)); });
+    document.getElementById('dirInput').addEventListener('change', async function (e) { await ingestFiles(Array.prototype.slice.call(e.target.files)); });
+    if (canPick) document.getElementById('pickFolder').addEventListener('click', async function () {
+      try { state.fs = await FS.HandleFS.pick({ mode: 'readwrite' }); var ok = await state.fs.ensurePermission('readwrite'); if (!ok) { toast(t('failed'), 'err'); return; } await state.projects.update(state.project.id, { workspace: { type: 'local', localPath: state.fs.name } }); await browse(''); toast(t('done')); } catch (e) { if (e.name !== 'AbortError') toast(e.message, 'err'); }
+    });
+    var bf = document.getElementById('bridgeForm'); bf.addEventListener('submit', async function (e) { e.preventDefault(); try { var B = FS.BridgeFS; var base = document.getElementById('bUrl').value; var token = document.getElementById('bToken').value; var rootId = document.getElementById('bRoot').value; state.fs = new B(base, token, rootId); var r = await state.fs.list(''); await state.projects.update(state.project.id, { workspace: { type: 'local', bridgeRoot: rootId } }); document.getElementById('fsBrowser').innerHTML = renderFsList(r, ''); bindFs(); toast(t('done')); } catch (e) { toast(e.message, 'err'); } });
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-remove-doc]'), function (b) { b.addEventListener('click', async function () { if (!window.confirm(t('confirmDeleteFile'))) return; await state.kb.removeDocument(state.project.id, b.getAttribute('data-remove-doc')); render(); }); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-quran]'), function (b) { b.addEventListener('click', async function () { await state.projects.update(state.project.id, { quranReference: { file: b.getAttribute('data-quran') } }); toast(t('done')); render(); }); });
+    document.getElementById('kbSearch').addEventListener('submit', async function (e) { e.preventDefault(); var q = document.getElementById('kbQ').value; var mode = document.getElementById('kbMode').value; var hits = await state.kb.search(state.project.id, q, { mode: mode, k: 8 }); document.getElementById('kbResults').innerHTML = hits.map(function (h) { return '<div class="mf-hit"><strong>' + esc(h.file) + '</strong>' + (h.page != null ? ' ص' + h.page : '') + (h.section ? ' · ' + esc(h.section) : '') + '<p>' + esc(h.snippet) + '</p></div>'; }).join('') || '<p class="mf-muted">—</p>'; });
+
+    if (state.fs) await browse('');
+  }
+
+  async function browse(rel) {
+    var box = document.getElementById('fsBrowser'); if (!box || !state.fs) return;
+    try { var entries = await state.fs.list(rel); box.innerHTML = '<h4>' + esc(rel || '/') + '</h4>' + renderFsList(entries, rel); bindFs(); } catch (e) { box.innerHTML = '<p class="mf-error">' + esc(e.message) + '</p>'; }
+  }
+  function renderFsList(entries, rel) {
+    return '<ul class="mf-fs">' + (rel ? '<li><button class="mf-btn" data-up="' + esc(parentRel(rel)) + '">⬆ ..</button></li>' : '') +
+      entries.map(function (e) { return '<li class="mf-fs-' + e.kind + '">' + (e.kind === 'directory' ? '<button class="mf-link" data-dir="' + esc(e.path) + '">📁 ' + esc(e.name) + '</button>' : '<span>📄 ' + esc(e.name) + '</span>') + (e.kind !== 'directory' ? ' <button class="mf-btn" data-file="' + esc(e.path) + '">' + esc(t('index')) + '</button>' : ' <button class="mf-btn" data-dirindex="' + esc(e.path) + '">' + esc(t('index')) + '</button>') + (e.symlink ? ' <span class="mf-warn">symlink</span>' : '') + '</li>'; }).join('') + '</ul>' +
+      '<button class="mf-btn primary" id="indexAll">' + esc(t('index')) + ' (' + esc(rel || '/') + ')</button>';
+  }
+  function bindFs() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-dir]'), function (b) { b.addEventListener('click', function () { browse(b.getAttribute('data-dir')); }); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-up]'), function (b) { b.addEventListener('click', function () { browse(b.getAttribute('data-up')); }); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-file]'), function (b) { b.addEventListener('click', async function () { await indexOneFromFs(b.getAttribute('data-file')); }); });
+    var ia = document.getElementById('indexAll'); if (ia) ia.addEventListener('click', async function () { await indexFolder(''); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-dirindex]'), function (b) { b.addEventListener('click', async function () { await indexFolder(b.getAttribute('data-dirindex')); }); });
+  }
+  function parentRel(rel) { var i = String(rel).lastIndexOf('/'); return i < 0 ? '' : rel.slice(0, i); }
+
+  async function ingestFiles(files) {
+    var prog = document.getElementById('indexProgress');
+    for (var i = 0; i < files.length; i++) { var f = files[i]; var bytes = new Uint8Array(await f.arrayBuffer()); var rel = f.webkitRelativePath || f.name; try { await state.kb.indexDocument(state.project.id, { name: rel, bytes: bytes, sourceKey: rel, mtime: f.lastModified }, { onProgress: function (p) { if (prog) prog.textContent = p.done + '/' + p.total; } }); } catch (e) {} await state.kb.store; }
+    await state.projects.addLog(state.project.id, 'sources.index', { count: files.length }); render();
+  }
+
+  async function indexOneFromFs(rel) { try { var bytes = await state.fs.readBytes(rel); await state.kb.indexDocument(state.project.id, { name: baseName(rel), bytes: bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), sourceKey: rel, path: rel }); toast(t('done')); render(); } catch (e) { toast(e.message, 'err'); } }
+
+  async function indexFolder(rel) { await scanIndex(rel); render(); }
+  async function scanIndex(rel) {
+    var prog = document.getElementById('indexProgress'); var count = 0; var seen = {};
+    async function walk(dir) {
+      var entries; try { entries = await state.fs.list(dir); } catch (e) { return; }
+      for (var i = 0; i < entries.length; i++) { var e = entries[i]; if (e.symlink) continue; if (e.kind === 'directory') { await walk(e.path); continue; } var name = e.name; if (!KB.INDEXABLE[extOf(name)]) continue; try { var bytes = await state.fs.readBytes(e.path); seen[e.path] = 1; var r = await state.kb.indexDocument(state.project.id, { name: name, bytes: bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), sourceKey: e.path, path: e.path }, { onProgress: function () {} }); if (r.status !== 'unchanged') count++; } catch (err) {} if (prog) prog.textContent = t('working') + ' ' + count; await U.yieldToUI(); }
+    }
+    await walk(rel || '');
+    // incremental: remove docs under this folder no longer present
+    var docs = await state.kb.listDocs(state.project.id); for (var d = 0; d < docs.length; d++) { var doc = docs[d]; if (doc.sourcePath && doc.sourcePath.indexOf((rel || '') + '/') === 0 && !seen[doc.sourcePath]) await state.kb.removeDocument(state.project.id, doc.id); }
+    await state.projects.addLog(state.project.id, 'sources.indexFolder', { folder: rel, changed: count });
+  }
+  function baseName(p) { var i = String(p).lastIndexOf('/'); return i < 0 ? p : p.slice(i + 1); }
+  function extOf(n) { var m = String(n).toLowerCase().match(/\.([a-z0-9]+)$/); return m ? m[1] : ''; }
+
+  /* ---------------- TEAM ---------------- */
+  async function renderTeam(content) {
+    var team = await state.team.ensureSeed(state.project.id);
+    var suggested = Team.SUGGESTED_ROLES;
+    content.innerHTML = '<h2>' + esc(t('team')) + '</h2><p class="mf-muted">' + esc('عدد ديناميكي؛ أضف/احذف/خصّص. لكل باحث: اسم، تخصص، مهارات، مهام مسموحة، مصادر، أدوات، صلاحيات، شكل مخرجات، تسليم.') + '</p>' +
+      '<div class="mf-team">' + team.map(function (a) { return '<div class="mf-agent"><div><strong>' + esc((a.icon || '🧑‍🔬') + ' ' + a.name) + '</strong><small>' + esc(a.specialty) + '</small><small class="mf-muted">' + esc((a.roleKey || '')) + (a.independent ? ' · مراجع مستقل' : '') + '</small><small>الأدوات: ' + esc((a.tools || []).join('، ')) + '</small><small>صلاحيات: قراءة=' + !!a.permissions.read + ' كتابة=' + !!a.permissions.write + ' إرسال خارجي=' + !!a.permissions.externalSend + '</small></div><button class="mf-btn danger" data-rm-agent="' + esc(a.id) + '">' + esc(t('delete')) + '</button></div>'; }).join('') + '</div>' +
+      '<form class="mf-form" id="addAgent"><h3>إضافة باحث</h3><label>الاسم<input id="aName" required /></label><label>التخصص<input id="aSpec" /></label><label>المهارات (فواصل)<input id="aSkills" /></label><label>المصادر المتاحة (فواصل)<input id="aSources" value="project-kb" /></label><label class="mf-check"><input type="checkbox" id="aIndep" /> مراجع مستقل</label><button class="mf-btn primary" type="submit">إضافة</button></form>' +
+      '<details class="mf-details"><summary>تخصصات مقترحة</summary><ul>' + suggested.map(function (s) { return '<li>' + esc(s.name) + ' — ' + esc(s.specialty) + '</li>'; }).join('') + '</ul></details>';
+    document.getElementById('addAgent').addEventListener('submit', async function (e) { e.preventDefault(); await state.team.add(state.project.id, { name: document.getElementById('aName').value, specialty: document.getElementById('aSpec').value, skills: split(document.getElementById('aSkills').value), accessibleSources: split(document.getElementById('aSources').value), independent: document.getElementById('aIndep').checked }); render(); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-rm-agent]'), function (b) { b.addEventListener('click', async function () { await state.team.remove(b.getAttribute('data-rm-agent')); render(); }); });
+  }
+  function split(s) { return String(s || '').split(/[,،]/).map(function (x) { return x.trim(); }).filter(Boolean); }
+
+  /* ---------------- TASKS ---------------- */
+  async function renderTasks(content) {
+    var tasks = await state.tasks.list(state.project.id);
+    content.innerHTML = '<h2>' + esc(t('tasks')) + '</h2><p class="mf-muted">' + esc('رقم، مشروع، وكيل، تاريخ، حالة فعلية، مدخلات، مخرجات، أخطاء، محاولات، نتيجة. المهام الفاشلة لا تتحول لنجاح وهمي.') + '</p>' +
+      '<div class="mf-tasks">' + (tasks.length ? tasks.slice().reverse().map(function (x) { return '<div class="mf-task mf-' + esc(x.status) + '"><div><strong>' + esc(x.title) + '</strong><small>' + esc(x.id) + '</small><small>الوكيل: ' + esc(x.agent || '—') + ' · ' + esc(x.created) + '</small>' + (x.error ? '<small class="mf-error">' + esc(x.error) + '</small>' : '') + '</div><span class="mf-badge">' + esc(x.status) + '</span><small>محاولات: ' + (x.attempts ? x.attempts.length : 0) + '</small></div>'; }).join('') : '<p class="mf-muted">—</p>') + '</div>';
+  }
+
+  /* ---------------- REPORTS ---------------- */
+  async function renderReports(content) {
+    var reports = await state.store.byProject('reports', state.project.id);
+    content.innerHTML = '<h2>' + esc(t('reports')) + '</h2>' +
+      (state.lastResearch ? '<button class="mf-btn primary" id="genReport2">' + esc(t('generateReport')) + '</button>' : '<p class="mf-muted">' + esc('شغّل بحثاً أولاً ثم أنشئ تقريراً.') + '</p>') +
+      '<h3>' + esc(t('recentReports')) + '</h3><div class="mf-reports">' + (reports.length ? reports.slice().reverse().map(function (r) { return '<div class="mf-report"><strong>' + esc(r.title) + '</strong><small>' + esc(r.created) + ' · ' + esc(r.verified ? t('verified') : t('notVerified')) + '</small>' + reportActions(r.id) + '</div>'; }).join('') : '<p class="mf-muted">—</p>') + '</div>';
+    var g = document.getElementById('genReport2'); if (g) g.addEventListener('click', async function () { await generateReportFrom(state.lastResearch); });
+    bindExports(reports);
+  }
+  function reportActions(id) { return '<div class="mf-row-actions">' + ['md', 'txt', 'pdf', 'docx'].map(function (f) { return '<button class="mf-btn" data-export="' + f + '" data-rid="' + esc(id) + '">' + esc(f.toUpperCase()) + '</button>'; }).join('') + (state.fs ? '<button class="mf-btn" data-savelocal="' + esc(id) + '">' + esc(t('saveLocal')) + '</button>' : '') + '</div>'; }
+  function bindExports(reports) {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-export]'), function (b) { b.addEventListener('click', async function () { var r = reports.filter(function (x) { return x.id === b.getAttribute('data-rid'); })[0]; if (!r) return; try { var out = await Report.exportReport(r, b.getAttribute('data-export'), { fontTtf: window.MufassirFontTtf }); download(out); } catch (e) { toast(e.message, 'err'); } }); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-savelocal]'), function (b) { b.addEventListener('click', async function () { var r = reports.filter(function (x) { return x.id === b.getAttribute('data-savelocal'); })[0]; if (!r || !state.fs) return; try { var res = await Report.saveLocal(state.fs, r, 'md', { fontTtf: window.MufassirFontTtf, confirm: true }); toast(t('done') + ' ' + res.savedPath); } catch (e) { toast(e.message, 'err'); } }); });
+  }
+
+  async function generateReportFrom(result) {
+    if (!result) { toast('—'); return; }
+    var report = Report.buildReport(result, {}); await state.store.put('reports', Object.assign({ id: report.id }, report, { projectId: state.project.id })); await state.projects.addLog(state.project.id, 'report.created', { id: report.id });
+    // also save markdown into project workspace Reports if local fs available
+    if (state.fs) { try { await Report.saveLocal(state.fs, report, 'md', { confirm: true }); } catch (e) {} }
+    state.section = 'reports'; render();
+  }
+
+  function download(out) { var blob = out.text ? new Blob([out.data], { type: out.mime }) : new Blob([out.data], { type: out.mime }); var url = URL.createObjectURL(blob); var a = document.createElement('a'); a.href = url; a.download = out.filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 60000); }
+
+  /* ---------------- CONNECTORS ---------------- */
+  async function renderConnectors(content) {
+    var list = state.connectors.list(); var tools = state.connectors.tools(); var principles = state.connectors.principles();
+    content.innerHTML = '<h2>' + esc(t('connectors')) + '</h2>' +
+      '<p class="mf-muted">' + esc('موصلات قابلة للتفعيل/التعطيل بشكل مستقل. كل أداة لها وصف وصلاحيات. لا إرسال/نشر/حذف/تعديل خارجي دون موافقتك.') + '</p>' +
+      '<ul class="mf-principles">' + principles.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>' +
+      '<div class="mf-connectors">' + list.map(function (c) { return '<div class="mf-connector"><div><strong>' + esc((c.icon || '🔌') + ' ' + c.name) + '</strong><small>' + esc(c.category || '') + ' · ' + esc(c.status) + ' · ' + esc(c.risk || '') + '</small></div><label class="mf-check"><input type="checkbox" data-conn="' + esc(c.id) + '"' + (c.enabled ? ' checked' : '') + ' /> ' + esc('مفعّل') + '</label></div>'; }).join('') + '</div>' +
+      (tools.length ? '<h3>' + esc('الأدوات') + '</h3><div class="mf-tools">' + tools.map(function (x) { return '<div class="mf-tool"><strong>' + esc(x.name || x.id) + '</strong><small>' + esc(x.description || '') + '</small><small class="mf-muted">' + esc((x.permissions || []).join('، ')) + '</small></div>'; }).join('') + '</div>' : '');
+    Array.prototype.forEach.call(document.querySelectorAll('[data-conn]'), function (b) { b.addEventListener('change', async function () { var id = b.getAttribute('data-conn'); state.connectors.setEnabled(id, b.checked, {}); await state.store.put('kv', { id: 'mufassir.connectors', value: state.connectors.exportState() }); }); });
+  }
+
+  /* ---------------- SETTINGS ---------------- */
+  async function renderSettings(content) {
+    var p = state.provider || {};
+    content.innerHTML = '<h2>' + esc(t('settings')) + '</h2>' +
+      '<div class="mf-card"><h3>' + esc(t('language')) + '</h3><button class="mf-btn" id="langToggle2">' + esc(I.getLang() === 'ar' ? t('english') : t('arabic')) + '</button><p class="mf-muted">' + esc('العربية افتراضية مع دعم الإنجليزية؛ التبديل لا يعود تلقائياً.') + '</p></div>' +
+      '<div class="mf-card"><h3>' + esc(t('modelProvider')) + '</h3>' +
+      '<form class="mf-form" id="providerForm">' +
+      '<label>النوع<select id="provType">' + Providers.PROVIDER_TYPES.map(function (x) { return '<option value="' + x + '"' + (p.type === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></label>' +
+      '<label>Base URL<input id="provBase" value="' + esc(p.baseUrl || '') + '" placeholder="https://api... أو http://127.0.0.1:11434/v1" /></label>' +
+      '<label>النموذج<input id="provModel" value="' + esc(p.model || '') + '" /></label>' +
+      '<label>مفتاح API (يُحفظ مشفّراً في الخزنة؛ لا يظهر ولا يُسجّل)<input id="provKey" type="password" autocomplete="off" placeholder="••••••••" /></label>' +
+      '<label class="mf-check"><input type="checkbox" id="provConsent"' + (p.consentSendData ? ' checked' : '') + ' /> ' + esc(t('externalConsent')) + '</label>' +
+      '<label class="mf-check"><input type="checkbox" id="provSession" /> مفتاح لهذه الجلسة فقط (لا يُحفظ)</label>' +
+      '<div class="mf-row-actions"><button class="mf-btn" type="button" id="testConn">' + esc(t('testConnection')) + '</button><button class="mf-btn primary" type="submit">' + esc(t('done')) + '</button></div><div id="provResult"></div></form>' +
+      '<p class="mf-muted">' + esc(t('noProvider')) + '</p><p class="mf-muted">' + esc(t('offlineNote')) + '</p></div>' +
+      '<div class="mf-card"><h3>' + esc(t('privacyNote')) + '</h3><p class="mf-muted">' + esc(t('browserLimits')) + '</p>' +
+      '<div class="mf-row-actions"><button class="mf-btn" id="exportProject">تصدير بيانات المشروع</button><button class="mf-btn" id="importProject">استيراد مشروع</button><input type="file" id="importFile" accept="application/json" hidden /></div></div>' +
+      '<div class="mf-card"><h3>' + esc(t('openLegacy')) + '</h3><a class="mf-btn" href="legacy-office.html">' + esc(t('openLegacy')) + '</a><p class="mf-muted">' + esc(t('legacyNote')) + '</p></div>';
+
+    document.getElementById('langToggle2').addEventListener('click', function () { I.toggle(); render(); });
+    var pf = document.getElementById('providerForm');
+    pf.addEventListener('submit', async function (e) { e.preventDefault(); await saveProvider(); toast(t('done')); });
+    document.getElementById('testConn').addEventListener('click', async function () { var prov = readProviderForm(); var key = document.getElementById('provKey').value; var res = await Providers.testConnection(Object.assign({}, prov, { apiKey: key || undefined })); document.getElementById('provResult').innerHTML = '<pre>' + esc(JSON.stringify(res, null, 2)) + '</pre>'; });
+    document.getElementById('exportProject').addEventListener('click', async function () { var bundle = await state.projects.exportBundle(state.project.id); download({ data: JSON.stringify(bundle, null, 2), mime: 'application/json', filename: 'mufassir-project-' + state.project.id + '.json', text: true }); });
+    document.getElementById('importProject').addEventListener('click', function () { document.getElementById('importFile').click(); });
+    document.getElementById('importFile').addEventListener('change', async function (e) { var f = e.target.files[0]; if (!f) return; try { var bundle = JSON.parse(await f.text()); var proj = await state.projects.importBundle(bundle); state.project = proj; render(); } catch (err) { toast(err.message, 'err'); } });
+  }
+
+  function readProviderForm() { return { id: 'prov-' + (state.project ? state.project.id : 'global'), type: document.getElementById('provType').value, baseUrl: document.getElementById('provBase').value, model: document.getElementById('provModel').value, consentSendData: document.getElementById('provConsent').checked, enabled: true }; }
+  async function saveProvider() {
+    var prov = readProviderForm(); var key = document.getElementById('provKey').value; var sessionOnly = document.getElementById('provSession').checked;
+    if (key) { await Providers.setKey(prov.id, key, { sessionOnly: sessionOnly }); }
+    state.provider = prov; await state.store.put('kv', { id: 'mufassir.provider', value: prov });
+    if (state.project) await state.projects.update(state.project.id, { settings: { provider: prov.type, model: prov.model, externalConsent: prov.consentSendData } });
+    document.getElementById('provKey').value = '';
+  }
+
+  /* Build generate() callback; ONLY for configured provider + consent. No silent external calls. */
+  function buildGenerate() {
+    var prov = state.provider; if (!prov || !prov.baseUrl) return null;
+    var isLocal = Providers.isLocal(prov); if (!isLocal && !prov.consentSendData) return null;   // require explicit consent for external
+    var prompt2 = function (ctx) {
+      var ev = (ctx.evidence || []).slice(0, 8).map(function (e, i) { return '[' + (i + 1) + '] ' + (e.file || '') + (e.page != null ? ' ص' + e.page : '') + ': ' + (e.snippet || e.text || ''); }).join('\n');
+      return { system: 'أنت مساعد بحث علمي. لا تختلق مصادر أو أرقام صفحات. اعتمد فقط على الأدلة المرفقة. افصل النص الأصلي عن التحليل. اذكر النقص. لا تصدر فتاوى.', prompt: 'السؤال: ' + ctx.question + '\n\nالأدلة:\n' + ev + '\n\nأجب بإجابة موثّقة موجزة، وافصل التحليل عن النص الأصلي، وبيّن النقص والاختلاف.' };
+    };
+    return async function (ctx) { var p = prompt2(ctx); var out = await Providers.generate(prov, { system: p.system, prompt: p.prompt, maxTokens: 1200 }); return { text: out.text, provider: out.provider, model: out.model }; };
+  }
+
+  /* start */
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();

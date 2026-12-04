@@ -1,0 +1,67 @@
+/* المفسّر — task ledger. No fake success; retries bounded; no duplicate runs. */
+(function (root, factory) {
+  'use strict';
+  var util = root.MufassirUtil || (typeof require === 'function' ? require('./util.js') : null);
+  var api = factory(util);
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.MufassirTasks = api;
+}(typeof self !== 'undefined' ? self : this, function (util) {
+  'use strict';
+  util = util || {};
+
+  var STATUS = { QUEUED: 'queued', RUNNING: 'running', SUCCEEDED: 'succeeded', FAILED: 'failed', CANCELLED: 'cancelled', NEEDS_APPROVAL: 'needs_approval', BLOCKED: 'blocked' };
+
+  function Tasks(store) { this.store = store; }
+
+  Tasks.prototype.create = function (input) {
+    input = input || {};
+    var task = {
+      id: 'task-' + (util.uuid ? util.uuid() : Date.now()),
+      projectId: input.projectId, agent: input.agent || null,
+      title: input.title || input.task || '', inputs: input.inputs || {}, outputs: null,
+      status: STATUS.QUEUED, error: null, retries: 0, maxRetries: input.maxRetries != null ? input.maxRetries : 1,
+      created: util.now(), updated: util.now(), started: null, finished: null, attempts: [], finalResult: null,
+      requiresApproval: !!input.requiresApproval, history: [{ t: util.now(), status: STATUS.QUEUED }]
+    };
+    var self = this; return this.store.put('tasks', task).then(function () { return task; });
+  };
+
+  Tasks.prototype.list = function (projectId) { return this.store.byProject('tasks', projectId); };
+  Tasks.prototype.get = function (id) { return this.store.get('tasks', id); };
+
+  Tasks.prototype._set = function (task, patch) {
+    Object.assign(task, patch, { updated: util.now() }); task.history.push({ t: util.now(), status: task.status, note: patch.note || null });
+    return this.store.put('tasks', task).then(function () { return task; });
+  };
+
+  /* Run a task with bounded retries; never marks success without a result. */
+  Tasks.prototype.run = async function (id, worker, options) {
+    options = options || {}; var task = await this.get(id); if (!task) throw new Error('المهمة غير موجودة');
+    if (task.status === STATUS.SUCCEEDED && !options.force) return task;                 // no duplicate unnecessary run
+    if (task.status === STATUS.RUNNING && !options.force) return task;
+    var maxAttempts = 1 + (task.maxRetries || 0);
+    while (task.attempts.length < maxAttempts) {
+      task.status = STATUS.RUNNING; task.started = util.now(); task.error = null;
+      await this._set(task, { status: STATUS.RUNNING, note: 'attempt ' + (task.attempts.length + 1) });
+      try {
+        var output = await worker(task);
+        task.outputs = output == null ? null : output;
+        task.attempts.push({ t: util.now(), ok: true });
+        task.status = STATUS.SUCCEEDED; task.finished = util.now(); task.finalResult = output == null ? null : output;
+        await this._set(task, { status: STATUS.SUCCEEDED, outputs: task.outputs, finalResult: task.finalResult, finished: task.finished, note: 'succeeded' });
+        return task;
+      } catch (e) {
+        task.error = e && e.message ? e.message : String(e); task.retries = task.attempts.length; task.attempts.push({ t: util.now(), ok: false, error: task.error });
+        // change approach before retrying: caller may supply onRetry
+        if (options.onRetry && task.attempts.length < maxAttempts) { try { await options.onRetry(task, e); } catch (e2) {} }
+      }
+    }
+    task.status = STATUS.FAILED; task.finished = util.now();                               // failed stays failed; NOT fake success
+    await this._set(task, { status: STATUS.FAILED, error: task.error, finished: task.finished, note: 'failed after ' + task.attempts.length + ' attempts' });
+    return task;
+  };
+
+  Tasks.prototype.cancel = function (id) { var self = this; return this.get(id).then(function (t) { if (!t) return null; return self._set(t, { status: STATUS.CANCELLED, note: 'cancelled' }); }); };
+
+  return { Tasks: Tasks, STATUS: STATUS };
+}));

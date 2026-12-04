@@ -1,0 +1,53 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs'); const path = require('path');
+const ROOT = path.join(__dirname, '..', '..');
+
+test('all JSON + webmanifest valid', () => {
+  const files = ['manifest.webmanifest', 'connectors.json', 'data.json', 'package.json'];
+  for (const f of files) { JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8')); }
+});
+
+test('PWA manifest: المفسّر identity, scope, icons exist, research categories', () => {
+  const m = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.webmanifest'), 'utf8'));
+  assert.ok(/المفسّر/.test(m.name)); assert.ok(/Al-Mufassir/.test(m.name));
+  assert.ok(/المفسّر/.test(m.short_name)); assert.equal(m.scope, './'); assert.equal(m.id, './'); assert.equal(m.lang, 'ar'); assert.equal(m.dir, 'rtl');
+  assert.ok(m.start_url); assert.ok(m.display); assert.ok(!/Core CEO|MD1usd|business/.test(m.name + m.description));
+  for (const icon of m.icons) { assert.ok(fs.existsSync(path.join(ROOT, icon.src.replace(/^\.\//, '').split('?')[0])), icon.src); }
+});
+
+test('service worker: app-specific cache, versioned, no API cache, cleanup old, offline, scope', () => {
+  const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  const version = fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8').trim();
+  assert.ok(sw.includes("var CACHE = 'mufassir-pwa-' + VERSION")); assert.ok(!sw.includes('mdm1-office-pwa-'));
+  assert.ok(sw.includes(version)); assert.ok(sw.includes('mufassir-pwa-'));            // app-specific prefix
+  assert.ok(/mufassir-pwa-/.test(sw) && sw.includes("k !== CACHE"));                    // delete old caches
+  assert.ok(sw.includes('req.method !== \'GET\'') || sw.includes("req.method !== 'GET'"));
+  assert.ok(sw.includes('/mufassir-api/') || sw.includes('/api/'));                     // don't cache API
+  assert.ok(sw.includes('url.origin !== self.location.origin'));                        // same-origin only
+  // offline fallback
+  assert.ok(sw.includes("caches.match('./index.html"));
+  // local data preserved
+  assert.ok(!/indexedDB\.deleteDatabase/.test(sw)); assert.ok(!/localStorage\.clear/.test(sw));
+});
+
+test('pwa.js registers sw with correct scope + no shared storage + secure context', () => {
+  const p = fs.readFileSync(path.join(ROOT, 'pwa.js'), 'utf8');
+  assert.ok(p.includes("scope: './'")); assert.ok(p.includes('secureContext')); assert.ok(p.toLowerCase().includes('mufassir')); assert.ok(!p.includes('mdm1-office-pwa'));
+});
+
+test('index.html: المفسّر identity, rtl arabic default, CSP, no external CDN core, no secrets', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  assert.ok(html.includes('lang="ar"') && html.includes('dir="rtl"')); assert.ok(/المفسّر/.test(html)); assert.ok(/Al-Mufassir/.test(html));
+  assert.ok(!/Core CEO/.test(html)); assert.ok(!/MD1usd Company/.test(html)); assert.ok(html.includes('Content-Security-Policy'));
+  assert.ok(html.includes('rel="manifest"')); assert.ok(!/api[_-]?key\s*=\s*["'][A-Za-z0-9]{12,}/i.test(html));
+  assert.ok(html.includes('manifest.webmanifest'));
+});
+
+test('research app has no business-only sections', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(ROOT, 'research', 'mufassir.js'), 'utf8');
+  const bad = ['CRM', 'العملاء', 'الأرباح والخسائر', 'ماكينة الإيرادات', 'التصويت الديمقراطي', 'P&L', 'CRM'];
+  for (const b of bad) { assert.ok(!html.includes(b), 'html:' + b); assert.ok(!app.includes(b), 'app:' + b); }
+});

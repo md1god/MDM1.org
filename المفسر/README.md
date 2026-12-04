@@ -1,81 +1,91 @@
-# MD1usd AI Office (`/office/`)
+# المفسّر Al-Mufassir
 
-مكتب الشركة الذكي: تطبيق ويب ثابت (PWA) بيشتغل في المتصفح. الملفات هنا بتتنشر زي ما هي على GitHub Pages.
+**منصة بحث علمي وقرآني مستقلة ومحلية (Local-first).** ليست أداة أعمال أو إدارة شركات.
 
-## ⚠️ الخصوصية: الصفحة دي مش "خاصة" فعلاً
-- بوابة الدخول (`office-auth.js` والخزنة) بتحمي **بيانات المتصفح** بس. **كل الملفات** (JS/CSS/`data.json`) عامة ومقروءة لأي حد، و`noindex` بيمنع محركات البحث بس، مش الزوّار.
-- **ممنوع** وضع أي سر في المستودع: مفاتيح API، توكنات، كلمات سر. المفاتيح بيدخلها المستخدم في المتصفح وتتخزن في الخزنة المشفّرة.
-- لو محتاج خصوصية حقيقية: حط `/office/` خلف Cloudflare Access أو تحقق على السيرفر (Supabase) قبل ما تتقدّم الملفات.
-- الصفحة عليها `Content-Security-Policy` (meta) بتمنع تحميل سكربتات/إطارات من أي موقع غير المسموح بهم. لو ضفت خدمة خارجية جديدة (مزوّد نماذج مثلاً)، شوف إنها بتتصل عبر `https:`، ولو بتحمّل سكربت من نطاق جديد ضيفه في `script-src` في `index.html`.
-- موظف الأمان `security-officer` يشغّل `security-auditor.js` عند فتح المكتب وكل 6 ساعات، ويفحص رؤوس HTTP للأصل ويعرض النتيجة في شارة الامتثال وتبويب سجل التدقيق. الفحص لا يقرأ أسراراً ولا يثبت وجود الرؤوس إلا من الاستجابة الفعلية.
-- GitHub Pages لا يفعّل رؤوس الاستجابة من ملفات المستودع؛ لتطبيقها فعلياً استخدم `edge/security-headers-worker.js` خلف Cloudflare Worker أو Proxy يدعم تعديل الاستجابة، ثم أعد الفحص.
+- الاسم العربي: **المفسّر** · الاسم الإنجليزي: **Al-Mufassir**
+- الواجهة العربية افتراضية مع دعم الإنجليزية وتبديل اللغة (بدون رجوع تلقائي). RTL.
+- لا تتبع، لا إعلانات، لا جمع بيانات غير ضروري، **لا أسرار في المستودع**، لا إرسال محتوى المشاريع لأطراف خارجية دون موافقة.
+- لا سلطة دينية ولا إصدار فتاوى. المفسّر أداة مساعدة للبحث والتحليل والتوثيق.
+- **لا يُختلق مصدر أو مؤلف أو اقتباس أو رقم صفحة أو درجة حديث.** النص القرآني الأصلي لا يُعدّل/يُطبّع صامتاً؛ أي اختلاف بين نسختين يُظهر.
 
-## ماكينة الإيرادات
-- `daily-revenue-machine` مفعّلة افتراضياً وتعمل مرة يومياً عند أول فتح ناجح للمكتب، ويمكن تشغيلها يدوياً من زر **ماكينة الإيرادات** أو تعطيلها من تبويب المُجدول.
-- المدير العام ينسّق الدورة، فريق البحث يحلل صفحات وفرصاً حقيقية، التسويق يجهّز مسودات المتابعة، المبيعات/الدعم يتابع CRM، المحاسبة تقرأ الدفتر، وموظف الأمان يراجع المخاطر.
-- ماكينة الإيرادات لا تنشر ولا ترسل ولا تنفذ تحصيلاً مالياً تلقائياً؛ كل إجراء خارجي يبقى في **الموافقات** ويحتاج قرار المدير الصريح.
-- غياب مفاتيح النموذج لا يختلق نتائج: تُسجّل المهام التي تحتاج مفتاحاً كحالة انتظار واضحة.
+## الميزات المنفّذة فعلياً (مُختبرة)
 
-## النسخ الاحتياطي
-بيانات المكتب (المهام، العملاء، الذاكرة…) **محفوظة في المتصفح**. لو اتمسحت بيانات الموقع تضيع.
-- تبويب **النسخ الاحتياطي** بيعمل نسخة مشفّرة (AES-256-GCM) تقدر تنزّلها وتستعيدها.
-- بيظهر تذكير أعلى الصفحة لو مفيش نسخة، أو آخر نسخة أقدم من **7 أيام** (وتقدر تأجّله 3 أيام).
-- جرّب الاستعادة على متصفح تاني مرة واحدة على الأقل عشان تتأكد إن النسخة سليمة.
+**إدارة مشاريع بحثية** (`research/projects.js`, `research/store.js`)
+- إنشاء/تسمية/هدف/وصف، مشاريع متعددة مستقلة، فتح/متابعة، تبديل بدون اختلاط بيانات.
+- لكل مشروع: محادثات، مهام، مصادر، نتائج، إعدادات، فهرس بحثي، سجل زمني. فصل بيانات كل مشروع (IndexedDB `mufassir` + `projectId`).
+- مساحة عمل مستقلة + **بنية افتراضية قابلة للتعديل لا تُفرض**: `Quran, Tafsir, Hadith, Linguistics, Grammar, History, Research-Papers, References, Research, Results, Reports, Conversations, Index, Logs`.
+- أرشفة/استعادة، **حذف بعد تأكيد** + تنظيف كامل لبيانات المشروع، تصدير/استيراد bundle، سجل زمني.
 
-## قبل ما تعدّل (لتفادي الكتابة فوق شغل غيرك)
-`office/` بيتعدّل من أكتر من مكان (نشرات `pwaNN`، أدوات، تعديلات يدوية). عشان ما تضيعش تعديلات:
-1. اعمل `git pull` قبل ما تبدأ.
-2. اشتغل في فرع واعمل Pull Request بدل الرفع المباشر على `main`.
-3. ما تستبدلش `styles.css` أو `index.html` بنسخة قديمة عندك.
+**ربط مجلدات محلية + صلاحيات آمنة** (`research/fsaccess.js`, `research/safepath.js`, `bridge/mufassir-bridge.js`)
+- واجهة **File System Access API** (`showDirectoryPicker`, وضع readwrite) مع `queryPermission`/`requestPermission` وإعادة الطلب؛ معالجة إلغاء المستخدم ورفض الصلاحية. بدائل: `<input type=file webkitdirectory>` للرفع، و`webkitRelativePath`.
+- **جسر ملفات محلي آمن** (Node، بدون تبعيات): `node bridge/mufassir-bridge.js --root D:\Quran-Research` (+`--readonly`, `--port`, عدة `--root`). يخدم التطبيق ويوفر API `/mufassir-api/*` مقيّد بالمجلدات المصرّحة. **توكن عشوائي لكل تشغيل** يُطبع مرة محلياً، CORS localhost فقط.
+- **الأمان**: منع Path Traversal (`..`, مطلق، drive, UNC, NUL, محارف تحكم، أسماء Windows محجوزة، محاولات مشفّرة)، **منع Symlink escape** (`lstat` على كل مكوّن + `realpath` داخل الجذر + `O_NOFOLLOW` + كتابة ذرّية temp+rename)، قراءة فقط اختياري، حجم محدود، لا قراءة/تعديل خارج المجلد المصرّح.
+- **تأكيد قبل حذف/استبدال**، إنشاء افتراضي دون استبدال، **سجل عمليات** `.mufassir/operations.log` (بدون محتوى أو أسرار)، منع حذف الجذر.
+- **قيود صادقة**: المتصفح لا يصل لكل ملفات الجهاز تلقائياً؛ يلزم اختيار صريح. API المتصفح لا يكشف `realpath`/symlink دائماً → للتحقق القاطع من الروابط الرمزية استخدم **الجسر المحلي**. سياق آمن (https/localhost) مطلوب.
 
-## رقم النسخة (cache busting)
-رقم النسخة (مثلاً `20261128pwa42`) متكرر في 8 ملفات. مصدره الوحيد هو `office/VERSION`:
-```bash
-node scripts/office-version.js check          # يتأكد إن كل الملفات متطابقة
-node scripts/office-version.js bump           # pwa42 -> pwa43 بتاريخ اليوم
-node scripts/office-version.js set 20261129pwa50
+**RAG + قاعدة معرفة محلية** (`research/extract.js`, `research/chunk.js`, `research/embed.js`, `research/kb.js`)
+- استخراج من **PDF, TXT, MD, DOCX, HTML, CSV, JSON**. حفظ اسم الملف + الموقع + **رقم الصفحة/القسم** عند توفره. الأصل محفوظ.
+- تقسيم مقاطع مناسبة (مع تداخل). **Embeddings محلية بدون تنزيل نموذج**: embedder مدمج حتمي (عربي + تطبيع + feature hashing + char n-grams + L2). مزوّدو embeddings محليون (127.0.0.1) أو خارجيون اختيارياً (بموافقة). 
+  - **صادق**: الـ embedder المدمج **لغوي لا عصبي**؛ البحث الدلالي العصبي يتطلب مزوّد embeddings.
+- **بحث نصي + دلالي + Hybrid** (RRF). **فهرسة تدريجية**: إعادة فهرسة المعدّل فقط، تخطي غير المتغير، حذف المقاطع عند حذف الملف، منع التكرار. **فصل فهارس المشاريع**. يعمل دون اتصال.
+- **مصادر لكل نتيجة**: ملف + صفحة/قسم + مقطع + فتح الأصل. **النص القرآني**: ملف مرجعي للمشروع، لا تعديل/تطبيع صامت، إظهار الاختلاف. 
+
+**فريق باحثين ديناميكي** (`research/team.js`, `research/tasks.js`)
+- **لا عدد ثابت**: إضافة/حذف/تخصيص. تخصصات مقترحة (14) ليست جامدة. لكل باحث: اسم، تخصص، مهارات، مهام مسموحة، مصادر، أدوات، **صلاحيات قراءة/كتابة/إرسال خارجي/حذف**، شكل مخرجات، تسليم، نموذج.
+- **مدير البحث** يقسّم، يوزّع، يجمع، يقارن، يرسل لـ**مراجع علمي مستقل**. 
+- **سجل مهام**: رقم، مشروع، وكيل، تاريخ، حالة فعلية، مدخلات، مخرجات، أخطاء، محاولات، نتيجة. **لا نجاح وهمي، لا تكرار غير ضروري، محاولات محدودة، الفاشل يبقى فاشلاً.**
+
+**محرك بحث علمي** (`research/research.js`)
+- مسار 13 خطوة: فهم + نطاق، نوع البحث، مراجعة مصادر، بحث KB، تحديد الأدلة + النقص، تقسيم مسائل، توزيع، جمع، مقارنة، **فحص استشهادات**، **مراجعة نقدية مستقلة**، نتيجة نهائية، **حفظ في المشروع**.
+- **فصل الفئات** (لا خلط): النص القرآني الأصلي / نص منقول من التفسير / حديث / تحليل لغوي / ادعاء تاريخي / رأي / فرضية / نتيجة / **تحليل النموذج منفصل**.
+- **نزاهة**: لا مصدر/صفحة/اقتباس/حديث مختلق؛ `verifyCitation` يطابق الاستشهاد بالمصدر الفعلي + الصفحة + النص؛ مستوى ثقة + قيود + نقص + اختلافات؛ **«تم التحقق» فقط بعد تنفيذ فحوص فعلياً**؛ إن لا دليل يُقال. وضع محلي مستخرج (offline) يعمل بدون نموذج.
+- المراجعة تفحص: صحة الاقتباسات، تطابق المرجع، أرقام الصفحات، النقل، رأي/نص، سلامة الاستدلال، تعميم غير مبرر، نتائج تتجاوز الأدلة، آراء مخالفة، سلامة القرآن. **فشل → إعادة للباحث**.
+
+**نماذج متعددة المزودين** (`research/providers.js`, `research/secrets.js`)
+- مزودون متعددون + أنواع: `openai-compatible, anthropic, google, local-openai, local-webllm, custom`. ليس مقفولاً على نموذج. **نموذج محلي** (WebLLM/Ollama/LM Studio 127.0.0.1). 
+- نموذج لكل مشروع + لكل مهمة/وكيل. **اختبار اتصال قبل الاعتماد + سبب الفشل + تلميح. سلسلة احتياطية.** لا طلبات غير ضرورية/متكررة. **لا استهلاك صامت.**
+- **المفاتيح**: لا في المستودع/الواجهة/السجلات؛ تخزين **مشفّر AES-256-GCM** في IndexedDB (مفتاح **غير قابل للاستخراج**) + **جلسة فقط**. **الخصوصية**: المعالجة والفهرسة محلية؛ المزوّد الخارجي يُعرض ما يُرسل + يتطلب موافقة صريحة (`consentSendData`). 
+
+**موصلات وأدوات** (`research/connectors.js`, `connectors.json` مُعاد استخدامه)
+- أقسام واضحة. موصلات **قابلة للتفعيل/التعطيل بشكل مستقل**. كل أداة وصف + صلاحيات. **لا إرسال/نشر/حذف/تعديل خارجي دون موافقة.** المحتوى من الموصلات بيانات غير موثوقة. `needs_setup` صادق (لا موصلات مفعّلة فعلياً بدون إعداد).
+- أقسام الواجهة: المشاريع، مساحة البحث، المصادر والمكتبة، فريق الباحثين، المهام، التقارير، الموصلات والأدوات، الإعدادات. **لا تسميات تجارية.**
+
+**تقارير وتصدير** (`research/report.js`, `research/mufassir-docx.js`, `research/mufassir-pdf.js`)
+- تقرير: عنوان، سؤال، منهجية، مصادر معتمدة، أدلة/نقول، تحليل، نتائج، اعتراضات، قيود، ثقة، مراجع، تاريخ، سجل مراجعة. 
+- تصدير **Markdown + TXT + DOCX + PDF حقيقي** (ليس زراً شكلياً)، **العربية + RTL**. **DOCX** OOXML مع `w:bidi/w:rtl` + خط Cairo + عناوين. **PDF** ملف حقيقي + **خط Cairo TTF مضمّن** + **تشكيل عربي صحيح (fontkit)** + `CIDFontType2/Identity-H` + `ToUnicode` + اتجاه RTL. حفظ في `Reports/` داخل المجلد المحلي + تنزيل في الويب.
+- **صادق**: استخراج النص من PDF عربي *مولّد* بـ pdf.js قد يعرض فواصل/ترتيب bidi بسيطاً؛ **العرض + النص المحفوظ** صحيح؛ النص الأصلي محفوظ. 
+
+**الخصوصية والأمان** 
+- بدون تتبع/إعلانات. فصل بيانات المشروع والمستخدم. **لا أسرار في المستودع/الواجهة/السجلات.** المفاتيح مشفّرة. CSP. `no-referrer`. حماية من XSS (`office-sanitize`, textContent). تصدير/حذف بيانات المشروع. 
+
+**PWA** (`manifest.webmanifest`, `sw.js`, `pwa.js`, `VERSION`, `fonts/Cairo-Arabic.*`)
+- هوية المفسّر. **scope صحيح** `./`, `start_url`, `id`. أيقونات موجودة (+maskable). `lang ar/dir rtl`. `standalone`. **Service Worker**: cache **خاص بالتطبيق** `mufassir-pwa-`, **versioned**, **يحذف القديم**, **تحديث عند إصدار جديد** (`VERSION`), **لا يكشف الإصدار القديم**, **لا يخزّن API/أسرار**, same-origin فقط, **عمل دون اتصال**, **لا فقدان بيانات** (IndexedDB/localStorage غير ملموسة). **تثبيت** `beforeinstallprompt`. اختبار Chromium desktop+mobile + offline مُؤكد. 
+- `VERSION=20261204pwa153`. النسخة الثابتة؛ لا build ضروري. 
+
+## الاختبارات الإلزامية (فعلية)
+
 ```
-غيّر الرقم عند أي تعديل على ملفات مخزّنة مؤقتاً (JS/CSS/HTML) عشان المتصفحات تسحب الجديد. الـ CI بيفشل لو الأرقام مش متطابقة.
-
-## الاختبارات
-```bash
-npm i --no-save playwright && npx playwright install chromium
-node tests/office-ui-smoke.js                 # الواجهة (Chromium بدون واجهة + API مُحاكى)
-node --test tests/decision-policy.test.js tests/conversation-intelligence.test.js
+cd المفسر
+node scripts-check.js                 # صحة JS + JSON + الأصول + الإصدار + فحص أسرار أولي
+npm.cmd test                          # node --test research/test/  (60+ اختباراً)
+# مع متصفح (اختياري، يُتخطى إن غاب):
+npx.cmd playwright install chromium
+NODE_PATH=<playwright-node_modules> node --test research/test/browser-smoke.test.js
 ```
-اختبار الواجهة (`.github/workflows/office-ui-smoke.yml` على كل PR يلمس `office/`) بيتأكد من: رسم الأرضية بدون إمالة أو تداخل، إن أسماء الموظفين الخبيثة تظهر كنص (بدون XSS)، فتح كل التبويبات بدون أخطاء أو overflow أفقي على سطح المكتب والموبايل، البحث، التذكير بالنسخ الاحتياطي، وعدم وجود انتهاكات للـ CSP. للحصول على لقطات: `SMOKE_SHOTS=./shots node tests/office-ui-smoke.js`.
 
-## اختصارات
-`Alt` + رقم/حرف يبدّل التبويب (راجع `TAB_HOTKEYS` في `app.js`). تنبيه الموافقات الجديدة: عنوان التبويب + إشعار + نغمة اختيارية (خانة في القائمة الجانبية).
+تغطي: صحة JSON، صحة JS، (build=لا يوجد؛ فحص syntax)، تحميل الواجهة بدون أخطاء، تبديل اللغة + ثبات، إنشاء/فتح/إغلاق مشروع، فصل المشاريع، إضافة/فهرسة مصادر، بحث نصي+دلالي+hybrid، صحة الاستشهادات، تحديث الفهرس بعد تعديل، حذف بعد حذف مصدر، قراءة/كتابة داخل مجلد مصرّح، **رفض خارج المجلد**، **رفض Path Traversal**، **رفض Symlink**، **تأكيد حذف/استبدال**، حفظ تقارير محلياً، DOCX/PDF عربي، **دون اتصال**، صلاحيات موصلات، **فشل نماذج/مهام**، سجل مهام، مراجعة مستقلة، **عدم اختلاق مصادر**، **سلامة القرآن**، جوال+سطح مكتب، **فحص أسرار**، روابط/أيقونات، **Service Worker/PWA بعد التحديث**. لا بيانات إنتاج. لا حذف بيانات مستخدم.
 
-## التخصيص والأقسام (Core CEO)
-- **⚙️ Adjust settings / ↩️ Reset settings** (أعلى الصفحة): ثيمات جاهزة وقابلة للتعديل، قوالب أدوار، حجم الخط والعرض المضغوط، ترتيب وإخفاء الأزرار وأقسام القائمة، تثبيت المفضلة، أزرار مخصصة (فتح قسم / مهمة جاهزة للفريق / رابط https)، وإخفاء موظفين.
-- صندوق «وصف استخدامك»: اكتب دورك وما تريده والمساعد يطبّق الإعدادات بنفسه (قواعد محلية بدون إنترنت) مع زر تراجع.
-- **أقسامي**: أنشئ أقسامًا خاصة بك (قائمة بنود + «نفّذ بالفريق») واحذفها وقتما تشاء.
-- أقسام جاهزة: الطلبات والمشاريع، الدعم والطلبات الواردة، مركز الإشعارات، سجل التغييرات.
-- كل ذلك محفوظ في المتصفح فقط (`office.ui.v1` و`office.mod.*`) ويمكن تصديره/استيراده من تبويب «نسخ واستيراد». الملفات: `core-settings.js`، `core-modules.js`، `core-extras.css`.
+## المتطلبات الخارجية
+- **تطبيق ويب ثابت**؛ أي خادم ثابت أو الجسر. سياق آمن (https أو localhost) لـ Service Worker + File System Access + WebCrypto.
+- **لا تبعيات بناء** للتطبيق. مكتبات مُعلَنة محلياً في `vendor/` (JSZip, pdf.js, @pdf-lib/fontkit) + خط Cairo (`fonts/Cairo-Arabic.ttf` + woff2). **لا CDN ضروري** للوظائف الأساسية.
+- **جسر ملفات محلي**: Node.js ≥ 18 (بدون تبعيات). `node bridge/mufassir-bridge.js --root <مجلد>`.
+- **ذكاء اصطناعي اختياري**: مفتاح/مزوّد خارجي أو نموذج محلي. **الوضع المحلي المستخرج يعمل بدون نموذج.**
+- اختبارات المتصفح الاختيارية: `playwright` + `npx playwright install chromium`. **لا مفاتيح في المستودع.**
+- النسخة القديمة (أدوات متقدمة غير تجارية، مُعاد تسميتها) في `legacy-office.html`. الوحدات القابلة لإعادة الاستخدام (`office-sanitize.js`, `office-auth.js`, `connectors.json`, `pwa.js`, `sw.js`, محرك نماذج standalone، خزنة مشفّرة...) محفوظة.
 
-## الموصلات والأدوات والمهام (connectors.json)
-- `office/connectors.json`: كتالوج الموصلات (Google Sheets/Calendar/Gmail وGitHub وTelegram) وصلاحيات كل موظف وأدواته ومهاراته ومهامه. كل الموصلات حالتها `needs_setup`: معرّفة لكن **غير موصولة** فعلياً.
-- الدمج: `data.json` يحتوي الآن الأدوات الجديدة في `allowedTools`، والمهارات في `skillsMd`، وروابط الموصلات في `externalAccess` (مثل `google-sheets:read`)، والمهام كقوالب في تبويب القوالب (الروتين اليومي/الأسبوعي/الشهري/عند الطلب).
-- الأدوات الجديدة مصنّفة في `TOOL_CAPABILITY` (ملف `standalone-core.part.js`) كقراءة/مسودات فقط؛ الإرسال والنشر والكتابة تبقى محجوبة أو بموافقتك. لا أسرار في الملف: التوكنات في الخزنة أو أسرار Edge Functions.
-- لتفعيل موصل فعلياً يلزم كود في `office-relay` وشاشة ربط؛ لم يُنفَّذ بعد.
-
-
-
-## Security & privacy hardening
-
-- **No eval.** standalone.js no longer uses (0,eval); it loads ordered same-origin classic scripts (PARTS), with a pre-generated standalone-bundle.js cached offline. CSP removes unsafe-eval + wasm-unsafe-eval. (Optional in-browser WebLLM uses WASM and is disabled under strict CSP; it is off by default and never sends data anywhere except user-chosen model hosts.)
-- **CSP.** /office/ + portal.html: default-src self, no wss, no https: wildcard, restricted connect-src, frame-src none, object-src none, base-uri self, form-action self, no-referrer, no unsafe-eval. edge/security-headers-worker.js mirrors + Referrer-Policy no-referrer. NOTE: unsafe-inline remains for scripts/styles pending a Trusted-Types pass; user-configured extra provider/sync hosts require widening connect-src.
-- **Safe DOM.** Unified esc, escAttr, jsAttr, safeUrl, sanitizeHtml in office-sanitize.js; prefer textContent/createElement; reduce innerHTML; no javascript:/data: URLs; no raw secret fields.
-- **localMemory is OPT-IN** (localMemory, default false): no model inclusion + no sync inclusion by default. Local memories live in browser IndexedDB only.
-- **keys_put/keys_get** account key backup is OPTIONAL + disabled by default (keysSyncEnabled). Vault key is non-extractable (PBKDF2 -> AES-GCM, extractable=false, non-extractable CryptoKey in IndexedDB); no passphrase/raw key stored. requireUnlock supported (timed in-memory unlock; nothing persisted). No raw secret fields in reports.
-- **CRM is local-first.** Customers are saved locally first; remote portal_create is optional best-effort; no mandatory Google.
-- **Storage.** IndexedDB (schema versioning + migration), navigator.storage.estimate, quota-error handling, backups. localStorage for small settings + clear caps. Real UTF-8 BOM CSV export (downloadCsv/toCsv, RFC4180 + formula-injection guard). @media print. memoryRestore saves immediately.
-- **Cross-links.** Secure same-origin /office/ <-> /world/ links (target=_blank rel=noopener noreferrer), isolated; world noindex.
-
-## المحرك المحلي (WebGPU أو CPU)
-- مع WebGPU: يعمل WebLLM كما هو. بدونه: ONNX Runtime Web (WASM) عبر Transformers.js داخل Web Worker (`standalone-cpu.part.js` و`cpu-engine-worker.js`).
-- نماذج CPU: `Qwen2.5-0.5B-Instruct` (q8، ~520MB،) و`SmolLM2-135M-Instruct` (q8، ~140MB، إنجليزي فقط). الاختيار حسب ذاكرة الجهاز أو يدوياً من 🔌 الاتصال.
-- التنزيل لا يبدأ إلا بزر «تحميل النموذج المحلي». المحرك يعمل بخيط واحد على GitHub Pages (لا توجد رؤوس COOP/COEP) فالرد بطيء، وجودة النماذج الصغيرة محدودة.
-- اختبار النموذج الحقيقي (`.github/workflows/office-cpu-engine.yml`) يدوي ولم ينجح بعد: Hugging Face يرد 405 على متصفح الاختبار الآلي. التوليد الحقيقي يحتاج تأكيداً من جهاز فعلي.
+## قيود صادقة
+- **PDF عربي**: توليد + عرض + خط مضمّن + تشكيل صحيح؛ **استخراج نص pdf.js من PDF عربي مولّد قد يعرض ترتيب bidi/فواصل بسيطة**. النص الأصلي محفوظ.
+- **التضمينات المحلية المدمجة لغوية لا عصبية**؛ الدلالي العصبي يحتاج مزوّداً.
+- **Symlink في المتصفح**: API المتصفح لا يتحقق من `realpath` كاملاً؛ **الجسر المحلي** يضمن التحقق القاطع. 
+- **CSP**: المزوّدون الخارجيون يحتاجون إضافة مضيفهم لـ `connect-src`. النسخة الثابتة على GitHub Pages لا تضبط رؤوس HTTP؛ للإنتاج استخدم proxy/Worker. 
+- **الموصلات الخارجية**: `needs_setup`؛ لا تُفعّل دون إعداد وموافقة؛ الإجراءات المؤثرة تحتاج موافقة.

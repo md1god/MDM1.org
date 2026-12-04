@@ -1,0 +1,129 @@
+/* المفسّر — research project management. Fully separated per-project data. */
+(function (root, factory) {
+  'use strict';
+  var api = factory(root.MufassirUtil || (typeof require === 'function' ? require('./util.js') : null));
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.MufassirProjects = api;
+}(typeof self !== 'undefined' ? self : this, function (util) {
+  'use strict';
+  util = util || { uuid: function () { return Math.random().toString(36).slice(2); }, now: function () { return new Date().toISOString(); } };
+
+  /* Suggested, customizable workspace structure (NOT forced on existing folders). */
+  var DEFAULT_STRUCTURE = ['Quran', 'Tafsir', 'Hadith', 'Linguistics', 'Grammar', 'History',
+    'Research-Papers', 'References', 'Research', 'Results', 'Reports', 'Conversations', 'Index', 'Logs'];
+
+  function Projects(store) { this.store = store; }
+  var KV_CURRENT = 'mufassir.currentProjectId';
+
+  Projects.prototype.create = function (input) {
+    input = input || {};
+    var t = util.now();
+    var project = {
+      id: util.uuid(),
+      name: String(input.name || '').trim() || 'مشروع بحثي جديد',
+      description: String(input.description || ''),
+      goal: String(input.goal || ''),
+      created: t, updated: t,
+      status: 'active',
+      workspace: {
+        type: input.workspaceType || (input.localPath ? 'local' : 'inapp'),
+        localPath: input.localPath || null,            // absolute path to granted folder (local mode)
+        bridgeRoot: input.bridgeRoot || null,          // id of granted root on the secure bridge
+        linkedFolders: Array.isArray(input.linkedFolders) ? input.linkedFolders.slice() : []
+      },
+      structure: Array.isArray(input.structure) ? input.structure.slice() : DEFAULT_STRUCTURE.slice(),
+      quranReference: { file: null, note: 'النص القرآني الأصلي محفوظ كما هو؛ أي اختلاف بين نسختين يُظهر ولا يُصلَح تلقائياً.' },
+      settings: Object.assign({ model: null, provider: null, language: 'ar', externalConsent: false, concurrency: 2 }, input.settings || {}),
+      stats: { sources: 0, indexedChunks: 0, tasks: 0, reports: 0 },
+      timeline: []
+    };
+    this._log(project, 'project.created', { name: project.name });
+    var self = this;
+    return this.store.put('projects', project).then(function () { return self.setCurrent(project.id).then(function () { return project; }); });
+  };
+
+  Projects.prototype.get = function (id) { return this.store.get('projects', id); };
+  Projects.prototype.list = function () { return this.store.all('projects').then(function (ps) { return ps.sort(function (a, b) { return String(b.updated).localeCompare(String(a.updated)); }); }); };
+  Projects.prototype.active = function () { return this.list().then(function (ps) { return ps.filter(function (p) { return p.status !== 'archived'; }); }); };
+  Projects.prototype.recent = function (n) { return this.list().then(function (ps) { return ps.slice(0, n || 8); }); };
+
+  Projects.prototype.update = function (id, patch) {
+    var self = this;
+    return this.get(id).then(function (p) {
+      if (!p) throw new Error('المشروع غير موجود');
+      var next = Object.assign({}, p, patch, { id: p.id, updated: util.now() });
+      if (patch.workspace) next.workspace = Object.assign({}, p.workspace, patch.workspace);
+      if (patch.settings) next.settings = Object.assign({}, p.settings, patch.settings);
+      return self.store.put('projects', next).then(function () { return next; });
+    });
+  };
+
+  Projects.prototype._log = function (project, type, data) {
+    project.timeline = project.timeline || [];
+    project.timeline.push({ t: util.now(), type: type, data: data || {} });
+    if (project.timeline.length > 500) project.timeline = project.timeline.slice(-500);
+  };
+
+  Projects.prototype.addLog = function (id, type, data) {
+    var self = this;
+    return this.get(id).then(function (p) { if (!p) return; self._log(p, type, data); p.updated = util.now(); return self.store.put('projects', p); });
+  };
+
+  /* setStatus / archive / restore */
+  Projects.prototype.archive = function (id) { return this.update(id, { status: 'archived' }).then(function (p) { return p; }); };
+  Projects.prototype.restore = function (id) { return this.update(id, { status: 'active' }); };
+
+  /* Delete requires explicit confirmation flag; purges all per-project data. */
+  Projects.prototype.remove = function (id, confirm) {
+    if (confirm !== true) return Promise.reject(Object.assign(new Error('الحذف يتطلب تأكيداً صريحاً'), { code: 'CONFIRM_REQUIRED' }));
+    var self = this;
+    return this.store.del('projects', id)
+      .then(function () { return self.store.purgeProject(id); })
+      .then(function () { return self.current().then(function (cur) { return cur === id ? self.setCurrent(null) : null; }); })
+      .then(function () { return { ok: true, id: id }; });
+  };
+
+  /* Current selection */
+  Projects.prototype.setCurrent = function (id) { return this.store.put('kv', { id: KV_CURRENT, value: id }); };
+  Projects.prototype.current = function () { return this.store.get('kv', KV_CURRENT).then(function (r) { return r ? r.value : null; }); };
+  Projects.prototype.currentProject = function () { var self = this; return this.current().then(function (id) { return id ? self.get(id) : null; }); };
+
+  /* Export full project bundle (for portability / backup). No secrets. */
+  Projects.prototype.exportBundle = function (id) {
+    var self = this; var stores = ['docs', 'chunks', 'tasks', 'reports', 'team', 'conversations', 'logs'];
+    return this.get(id).then(function (project) {
+      if (!project) throw new Error('المشروع غير موجود');
+      var bundle = { format: 'mufassir-project', version: 1, exported: util.now(), project: project, data: {} };
+      var chain = Promise.resolve();
+      stores.forEach(function (s) { chain = chain.then(function () { return self.store.byProject(s, id).then(function (rows) { bundle.data[s] = rows; }); }); });
+      return chain.then(function () { return bundle; });
+    });
+  };
+
+  /* Import a previously exported bundle into a NEW project id (no cross-project mixing). */
+  Projects.prototype.importBundle = function (bundle) {
+    var self = this;
+    if (!bundle || bundle.format !== 'mufassir-project') return Promise.reject(new Error('ملف مشروع غير صالح'));
+    var src = bundle.project || {};
+    return this.create({ name: (src.name || 'مشروع مستورد') + ' (مستورد)', description: src.description, goal: src.goal, structure: src.structure, workspaceType: 'inapp' }).then(function (project) {
+      var chain = Promise.resolve();
+      var data = bundle.data || {};
+      Object.keys(data).forEach(function (store) {
+        (data[store] || []).forEach(function (row) {
+          chain = chain.then(function () {
+            var copy = Object.assign({}, row, { projectId: project.id });
+            // remap ids to avoid collisions across projects
+            copy.id = project.id + ':' + String(row.id || util.uuid()).split(':').slice(1).join(':');
+            return self.store.put(store, copy);
+          });
+        });
+      });
+      return chain.then(function () { return project; });
+    });
+  };
+
+  /* Create suggested folders inside a linked root (never forces overwrite). */
+  function planWorkspace(structure) { return (structure || DEFAULT_STRUCTURE).slice(); }
+
+  return { Projects: Projects, DEFAULT_STRUCTURE: DEFAULT_STRUCTURE, planWorkspace: planWorkspace };
+}));
