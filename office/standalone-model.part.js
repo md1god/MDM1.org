@@ -2,7 +2,8 @@
   /* A provider can list models successfully yet be unable to execute a chat
      call from this origin (Zen/CORS). Track real chat health separately so the
      badge and auto fallback never advertise a provider that cannot generate. */
-  /* Persist last real provider health across reloads; this stores no credentials. */
+  /* Persist last real provider health across reloads; this stores no credentials.
+     A fresh page can now distinguish a known-good provider from a never-tested one. */
   var providerChatHealth = {};
   var savedProviderHealth = settings && settings.providerHealth && typeof settings.providerHealth === 'object' ? settings.providerHealth : {};
   Object.keys(savedProviderHealth).forEach(function (id) {
