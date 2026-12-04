@@ -8877,7 +8877,7 @@
   {
     "number": 575,
     "slug": "575",
-    "title": "نبرة  ·  Nabra — خطة مشروع كاملة",
+    "title": "VentureCanvas — خطة مشروع كاملة",
     "date": "2026-10-28T21:11:08.378Z",
     "scoutId": "b95ffa4a6c",
     "langs": [
@@ -10363,7 +10363,7 @@
   {
     "number": 667,
     "slug": "667",
-    "title": "نَسَق — خطة مشروع كاملة",
+    "title": "GridBlueprint — خطة مشروع كاملة",
     "date": "2026-11-05T12:04:57.667Z",
     "scoutId": "d9d5f76d89",
     "langs": [
@@ -10827,7 +10827,7 @@
   {
     "number": 699,
     "slug": "699",
-    "title": "أُلفة — خطة مشروع كاملة",
+    "title": "StaffNest — خطة مشروع كاملة",
     "date": "2026-11-09T13:05:21.618Z",
     "scoutId": "7ac5dd6fb6",
     "langs": [
@@ -11025,7 +11025,7 @@
   {
     "number": 712,
     "slug": "712",
-    "title": "أُفُق الترجمة — خطة مشروع كاملة",
+    "title": "PrayerLingo — خطة مشروع كاملة",
     "date": "2026-11-10T19:19:22.800Z",
     "scoutId": "a83da75c15",
     "langs": [
@@ -13527,7 +13527,7 @@
   {
     "number": "أداة",
     "slug": "../tools/api-contract-diff-checker",
-    "title": "SpecCompare",
+    "title": "Plan أداة8",
     "date": "2026-12-03T07:00:00.000Z",
     "kind": "tool"
   },
