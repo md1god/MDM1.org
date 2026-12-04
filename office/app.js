@@ -353,7 +353,11 @@ function renderTodayHome(fromCloud){
   if(!fromCloud)todayLoadCloud();
   const st=D.state||{}, now=Date.now(), day=24*3600*1000;
   const agentCount=(D.agents||[]).length;
-  const toolCount=31;
+  const toolCount=(function(){
+    const set=new Set();
+    (D.agents||[]).forEach(a=>(a.allowedTools||[]).forEach(t=>{ if(t) set.add(String(t)); }));
+    return set.size;
+  })();
   const skillCount=(D.agents||[]).reduce((n,a)=>n+(a.skillsMd?1:0),0);
   /* 1 — decisions waiting for you */
   const pend=(st.approvals||[]).filter(a=>a.status==='pending').slice(0,6);
