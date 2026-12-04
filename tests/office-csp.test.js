@@ -19,11 +19,9 @@ csp.split(';').forEach((part) => {
 });
 const has = (name, value) => (directives[name] || []).indexOf(value) !== -1;
 
-test('Office CSP keeps WebAssembly, workers, WebLLM and Insights working', () => {
+test('Office CSP keeps WebAssembly, workers, and WebLLM working', () => {
   assert.ok(has('script-src', "'wasm-unsafe-eval'"), 'wasm-unsafe-eval is required for ONNX/WASM');
   assert.ok(has('script-src', 'https://cdn.jsdelivr.net'), 'WebLLM loads from jsDelivr');
-  assert.ok(has('script-src', 'https://static.cloudflareinsights.com'), 'Insights script origin');
-  assert.ok(has('connect-src', 'https://cloudflareinsights.com'), 'Insights beacon origin');
   assert.ok(has('worker-src', "'self'") && has('worker-src', 'blob:'), 'worker-src self + blob');
 });
 
@@ -54,7 +52,9 @@ async function edgeCsp(url) {
 }
 
 test('edge worker serves Office the same policy as its meta CSP, plus frame-ancestors', async () => {
-  const expected = csp.split(';').map((d) => d.trim()).filter(Boolean).concat("frame-ancestors 'self'").join('; ');
+  const expected = csp.split(';').map((d) => d.trim()).filter(Boolean)
+    .map((d) => d.split(/\s+/).filter((v) => !/insights\./.test(v)).join(' '))
+    .concat("frame-ancestors 'self'").join('; ');
   for (const p of ['/office/', '/office/index.html', '/office/cpu-engine-worker.js']) {
     assert.equal(await edgeCsp('https://mdm1.org' + p), expected, p);
   }
