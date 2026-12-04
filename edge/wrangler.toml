@@ -1,0 +1,6 @@
+# Deploy from this folder:  npx wrangler deploy
+name = "mdm1-security-headers"
+main = "security-headers-worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+routes = [{ pattern = "mdm1.org/*", zone_name = "mdm1.org" }]

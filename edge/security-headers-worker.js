@@ -4,7 +4,6 @@
  * repository files alone.
  */
 const SECURITY_HEADERS = {
-  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains; preload',
   'X-Content-Type-Options': 'nosniff',
   'X-DNS-Prefetch-Control': 'off',
   'X-Frame-Options': 'SAMEORIGIN',
@@ -37,11 +36,17 @@ const OFFICE_CSP = [
 ].join('; ');
 const SITE_CSP = "frame-ancestors 'self'";
 
+/* HSTS belongs to the zone setting. Keep whatever the origin already sends;
+   only fill a gap, without includeSubDomains/preload (those are hard to undo
+   and need every subdomain checked first). */
+const HSTS_FALLBACK = 'max-age=15552000';
+
 export default {
   async fetch(request) {
     const upstream = await fetch(request);
     const headers = new Headers(upstream.headers);
     Object.entries(SECURITY_HEADERS).forEach(([name, value]) => headers.set(name, value));
+    if (!headers.has('Strict-Transport-Security')) headers.set('Strict-Transport-Security', HSTS_FALLBACK);
     const path = new URL(request.url).pathname;
     headers.set('Content-Security-Policy', path === '/office' || path.startsWith('/office/') ? OFFICE_CSP : SITE_CSP);
     headers.delete('Server');
