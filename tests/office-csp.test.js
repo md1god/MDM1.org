@@ -26,9 +26,10 @@ test('Office CSP keeps WebAssembly, workers, and WebLLM working', () => {
 });
 
 test('Office CSP keeps provider and local-model origins explicit', () => {
-  ['https://fksjltytevcmpjxzamhp.supabase.co', 'https://esm.run', 'https://huggingface.co',
-    'https://*.hf.co', 'https://cdn-lfs.huggingface.co', 'https://raw.githubusercontent.com',
-    'https://opencode.ai', 'https://api.groq.com', 'https://openrouter.ai']
+  ['https://fksjltytevcmpjxzamhp.supabase.co', 'https://esm.run', 'https://cdn.jsdelivr.net',
+    'https://huggingface.co', 'https://*.hf.co', 'https://cdn-lfs.huggingface.co',
+    'https://raw.githubusercontent.com', 'https://opencode.ai', 'https://api.groq.com',
+    'https://openrouter.ai']
     .forEach((origin) => assert.ok(has('connect-src', origin), 'connect-src missing ' + origin));
 });
 
@@ -60,6 +61,23 @@ test('edge worker serves Office the same policy as its meta CSP, plus frame-ance
   }
 });
 
-test('edge worker does not impose the Office policy on the rest of the site', async () => {
+test('edge worker serves an audited resource CSP to the homepage', async () => {
+  const home = await edgeCsp('https://mdm1.org/');
+  const dirs = {};
+  home.split(';').forEach((part) => {
+    const bits = part.trim().split(/\s+/);
+    if (bits[0]) dirs[bits[0]] = bits.slice(1);
+  });
+  assert.equal(await edgeCsp('https://mdm1.org/index.html'), home);
+  assert.ok((dirs['default-src'] || []).includes("'self'"));
+  assert.ok((dirs['script-src'] || []).includes("'self'"));
+  assert.ok(!(dirs['script-src'] || []).includes("'unsafe-eval'"));
+  assert.ok((dirs['object-src'] || []).includes("'none'"));
+  assert.ok((dirs['frame-ancestors'] || []).includes("'self'"));
+  assert.ok((dirs['connect-src'] || []).includes("'self'"));
+  assert.deepEqual(dirs['frame-src'], ["'none'"]);
+});
+
+test('edge worker keeps legacy frame-ancestors-only CSP for unaudited non-office pages', async () => {
   assert.equal(await edgeCsp('https://mdm1.org/games.html'), "frame-ancestors 'self'");
 });
