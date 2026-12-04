@@ -223,6 +223,9 @@
       ' · المدة: ' + esc(result.durationMs == null ? '—' : (result.durationMs + 'ms')) + '</p>' +
       '<div style="overflow:auto"><table style="width:100%;font-size:12px"><thead><tr><th>الرأس</th><th>الحالة</th><th>القيمة</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
       compare +
+      (result.lastGood ? '<p style="font-size:12px;color:var(--muted);margin:5px 0">آخر فحص ناجح (نتيجة محفوظة وليست حية) ' +
+        esc(new Date(result.lastGood.checkedAt).toLocaleString('ar')) + ' · ناقص: ' +
+        esc(result.lastGood.missing.length ? result.lastGood.missing.join(', ') : 'لا شيء') + '</p>' : '') +
       '<small style="color:var(--muted)">الموظف: security-officer · ' + (stale ? 'نتيجة محفوظة · ' : '') +
       'آخر فحص: ' + esc(new Date(result.checkedAt).toLocaleString('ar')) + '</small></div>';
   }
@@ -236,6 +239,14 @@
       primary.compare = summarize(rootResult);
     }
     primary.status = primary.status || 'review';
+    /* A failed check must not erase the last successful one. */
+    if (primary.status !== 'passed' && primary.status !== 'review') {
+      var before = readStored();
+      var good = before && (before.status === 'passed' || before.status === 'review') ? before : before && before.lastGood;
+      if (good && good.url === primary.url) {
+        primary.lastGood = { url: good.url, status: good.status, checkedAt: good.checkedAt, httpStatus: good.httpStatus, missing: good.missing || [] };
+      }
+    }
     writeStored(primary);
     badge(primary, false);
     render(primary, false);

@@ -141,3 +141,18 @@ test('run() audits /office/ and compares it with the site root separately', asyn
   assert.equal(result.compare.url, 'https://mdm1.org/');
   assert.deepEqual([...result.compare.missing], []);
 });
+
+test('an unreachable check keeps the last successful result, marked as saved', async () => {
+  let online = true;
+  const { api, store } = load(() => {
+    if (!online) throw new TypeError('Failed to fetch');
+    return response(200, FULL, '<html></html>');
+  });
+  const first = await api.run('test');
+  online = false;
+  await api.run('test');
+  const second = await api.run('test');
+  assert.equal(second.status, 'unreachable');
+  assert.equal(second.lastGood.checkedAt, first.checkedAt);
+  assert.equal(JSON.parse(store.get('office.securityHeaderAudit.v2')).lastGood.status, 'passed');
+});

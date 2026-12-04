@@ -38,7 +38,7 @@ test('vault key is remembered as a CryptoKey in IndexedDB, never as plaintext', 
 });
 
 test('remembered vault restores before the lock gate is built', () => {
-  assert.match(ui, /\.then\(function \(\) \{ return restoreRememberedVault\(\); \}\)/);
+  assert.match(ui, /\.then\(function \(\) \{\s*return restoreRememberedVault\(\)/);
   const restore = ui.indexOf('return restoreRememberedVault()');
   const gate = ui.indexOf('buildVaultGate()', restore);
   assert.ok(restore > 0 && gate > restore, 'restore must precede buildVaultGate');
@@ -98,7 +98,9 @@ test('revenue machine runs autopilot, every employee duty and a gated sales expe
 });
 
 test('loader and service worker ship the revenue module', () => {
-  assert.match(loader, /'\.\/standalone-revenue\.part\.js'/);
+  /* The loader ships one bundle; the part must be in the build list. */
+  assert.match(fs.readFileSync('scripts/build-office-standalone.js', 'utf8'), /'standalone-revenue\.part\.js'/);
+  assert.match(loader, /standalone-bundle\.js/);
   assert.match(sw, /'\.\/standalone-revenue\.part\.js\?v=' \+ VERSION/);
 });
 

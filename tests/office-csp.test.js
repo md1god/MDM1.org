@@ -44,3 +44,22 @@ test('Office CSP does not grant unsafe-eval or a blanket scheme/host wildcard', 
     });
   });
 });
+
+async function edgeCsp(url) {
+  const src = fs.readFileSync('edge/security-headers-worker.js', 'utf8').replace('export default', 'module.exports =');
+  const mod = { exports: null };
+  new Function('module', 'fetch', 'Headers', 'Response', 'URL', src)(mod, async () => new Response('ok'), Headers, Response, URL);
+  const res = await mod.exports.fetch({ url });
+  return res.headers.get('content-security-policy');
+}
+
+test('edge worker serves Office the same policy as its meta CSP, plus frame-ancestors', async () => {
+  const expected = csp.split(';').map((d) => d.trim()).filter(Boolean).concat("frame-ancestors 'self'").join('; ');
+  for (const p of ['/office/', '/office/index.html', '/office/cpu-engine-worker.js']) {
+    assert.equal(await edgeCsp('https://mdm1.org' + p), expected, p);
+  }
+});
+
+test('edge worker does not impose the Office policy on the rest of the site', async () => {
+  assert.equal(await edgeCsp('https://mdm1.org/games.html'), "frame-ancestors 'self'");
+});

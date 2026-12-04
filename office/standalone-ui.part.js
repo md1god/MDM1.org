@@ -1041,7 +1041,7 @@
       /* A newly saved/replaced key must not inherit a previous provider failure
          cooldown. Force a fresh model list and real chat probe after vault commit. */
       var providerId = field === 'groqKey' ? 'groq' : field === 'openrouterKey' ? 'openrouter' : field === 'zenKey' ? 'zen' : '';
-      if (providerId && typeof providerChatHealth === 'object') delete providerChatHealth[providerId];
+      if (providerId && typeof clearChatHealth === 'function') clearChatHealth(providerId);
       q('ccKeyInput').value = '';
       q('ccKeyChoice').style.display = 'none';
       /* Re-test even an unchanged key: the user may be retrying after a

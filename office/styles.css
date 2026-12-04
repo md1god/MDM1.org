@@ -343,7 +343,7 @@ button.today-card:hover{transform:translateY(-2px);border-color:rgba(198,168,76,
 .today-card>small{font-size:11px;color:#9aa3b2;line-height:1.5}
 
 /* Persistent encrypted vault + browser-local WebGPU model */
-.office-vault-gate{position:fixed;inset:0;z-index:12000;display:flex;align-items:center;justify-content:center;background:rgba(4,4,7,.94);backdrop-filter:blur(8px)}
+.office-vault-gate{position:fixed;inset:0;z-index:99992;display:flex;align-items:center;justify-content:center;background:rgba(4,4,7,.94);backdrop-filter:blur(8px)}
 .office-vault-gate .office-lock-card{max-width:420px;text-align:right}
 .office-browser-box{border:1px solid rgba(198,168,76,.22);border-radius:12px;padding:12px;margin:10px 0;background:rgba(12,12,17,.6)}
 .office-check{display:flex;align-items:center;gap:8px;font-size:12px;color:#d6d9e0;cursor:pointer}

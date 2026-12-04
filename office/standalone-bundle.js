@@ -1804,7 +1804,7 @@
       logAudit('provider_disconnected', 'owner', 'Provider disconnected', { provider: provider, field: field });
     }
     providerCache[provider] = null; providerCache[provider + 'At'] = 0;
-    providerChatHealth[provider] = null;
+    if (typeof clearChatHealth === 'function') clearChatHealth(field === null ? null : (field === 'zenKey' ? 'zen' : field === 'groqKey' ? 'groq' : field === 'openrouterKey' ? 'openrouter' : provider));
     if (field === null || !SECRET_FIELDS.some(function (f) { return Boolean(secret(f)); })) forgetVaultKey();
     return persistSecrets().then(function (r) { return { ok: true, fields: r.fields || [], removed: Boolean(r.removed) }; });
   }
@@ -3073,9 +3073,32 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
     }
   });
   var providerHealthDirty = false;
+  /* Provider error bodies can echo (part of) the key; never persist it. */
+  function redactHealthError(error) {
+    return String(error)
+      .replace(/\b(Bearer\s+)[^\s"',]+/gi, '$1[redacted]')
+      .replace(/\b(sk|gsk|sk-or|sk-or-v1)[-_][A-Za-z0-9*_\-]{6,}/g, '[redacted]')
+      .slice(0, 200);
+  }
+  /* 401 rejects the key itself. 403 is provider-wide unless the body says the
+     refusal is about one model (org/project model block, moderation). */
+  function isProviderWideAuthFailure(status, message) {
+    if (status === 401) return true;
+    if (status !== 403) return false;
+    return !/model_permission_blocked|model[^.]{0,80}(is blocked|not allowed|not permitted)|(access to|use) (the |this )?model|moderation|flagged/i.test(String(message || ''));
+  }
+  /* Forget a provider in memory AND on disk (key replaced or disconnected). */
+  function clearChatHealth(provider) {
+    var ids = provider ? [provider] : Object.keys(providerChatHealth).concat(Object.keys(settings.providerHealth || {}));
+    ids.forEach(function (id) {
+      delete providerChatHealth[id];
+      if (settings.providerHealth) delete settings.providerHealth[id];
+    });
+    if (typeof saveSettings === 'function') saveSettings();
+  }
   function markChatHealth(provider, ok, error, blocked) {
     if (!provider) return;
-    var next = { ok: Boolean(ok), error: error ? String(error).slice(0, 200) : null,
+    var next = { ok: Boolean(ok), error: error ? redactHealthError(error) : null,
       at: Date.now(), blocked: blocked === true };
     /* Always refresh `at`: a continuing success must stay "proven", and a
        continuing provider-wide failure must stay blocked for the full window. */
@@ -3483,10 +3506,17 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
             String(message.reasoning || '').trim() || (Array.isArray(message.tool_calls) && message.tool_calls.length)));
           if (r.ok && choice && hasReply) {
             markChatHealth(provider, true, null, false);
+            /* A real reply is the same proof a chat gives: without this the office
+               showed every employee offline right after a successful test. */
+            if (typeof currentMode === 'function' && currentMode() === provider) {
+              settings.lastProviderMode = provider;
+              settings.lastModel = model;
+              saveSettings();
+            }
             return { provider: provider, ok: true, text: '✅ ' + cfg.label + ' رد فعلياً (' + model + ')' };
           }
           var msg = (j.error && j.error.message) || j.message || raw.slice(0, 160) || ('HTTP ' + r.status);
-          if (r.status === 401 || r.status === 403) {
+          if (isProviderWideAuthFailure(r.status, raw)) {
             markChatHealth(provider, false, 'HTTP ' + r.status + ' ' + msg, true);
             return { provider: provider, ok: false, text: '❌ ' + cfg.label + ': المفتاح مرفوض — ' + String(msg).slice(0, 140) };
           }
@@ -3788,7 +3818,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
             if (!r.ok) {
               var msg = (j.error && j.error.message) || j.message || raw.slice(0, 200) || ('HTTP ' + r.status);
               errors.push(id + ': ' + msg);
-              if (r.status === 401 || r.status === 403) {
+              if (isProviderWideAuthFailure(r.status, raw)) {
                 /* A rejected key fails every model: stop and let auto mode move to the next provider. */
                 markChatHealth(provider, false, 'HTTP ' + r.status + ' ' + msg, true);
                 return fallback('المفتاح مرفوض (HTTP ' + r.status + '): ' + msg);
@@ -3918,7 +3948,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
                 errors.push(id + ': ' + msg);
                 if (r.status === 429 || /free usage limit|rate limit/i.test(msg)) markRateLimit('opencode-zen', id, retryMsFrom(r, j), msg);
                 else markModelError('opencode-zen', id, msg);
-                if (r.status === 401 || r.status === 403) {
+                if (isProviderWideAuthFailure(r.status, raw)) {
                   markChatHealth('zen', false, 'HTTP ' + r.status + ' ' + msg, true);
                   return fallback('مفتاح Zen مرفوض (HTTP ' + r.status + '): ' + msg);
                 }
@@ -11401,7 +11431,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
       /* A newly saved/replaced key must not inherit a previous provider failure
          cooldown. Force a fresh model list and real chat probe after vault commit. */
       var providerId = field === 'groqKey' ? 'groq' : field === 'openrouterKey' ? 'openrouter' : field === 'zenKey' ? 'zen' : '';
-      if (providerId && typeof providerChatHealth === 'object') delete providerChatHealth[providerId];
+      if (providerId && typeof clearChatHealth === 'function') clearChatHealth(providerId);
       q('ccKeyInput').value = '';
       q('ccKeyChoice').style.display = 'none';
       /* Re-test even an unchanged key: the user may be retrying after a
