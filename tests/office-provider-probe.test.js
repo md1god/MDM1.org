@@ -20,10 +20,11 @@ function sandbox(responses) {
     nativeFetch: (url) => {
       calls.push(url);
       const host = new URL(url).host;
-      const r = responses[host];
+      const r = responses[url] || responses[host];
       if (r === 'network') return Promise.reject(new TypeError('Failed to fetch'));
       return Promise.resolve({ ok: r.status === 200, status: r.status, text: () => Promise.resolve(JSON.stringify(r.body)) });
     },
+    saveSettings: () => {},
     JSON, Date, Promise, Boolean, String, Error, TypeError, Object, URL, console
   };
   vm.createContext(ctx);
@@ -40,7 +41,7 @@ const listing = (id) => ({ connected: true, free: [id], models: [{ id }] });
 test('Zen network refusal, Groq ok, OpenRouter 401: probe reports each truthfully', async () => {
   const { api } = sandbox({
     'opencode.ai': 'network',
-    'api.groq.com': { status: 200, body: { choices: [{ message: { content: '' } }] } },
+    'api.groq.com': { status: 200, body: { choices: [{ message: { content: 'جاهز' } }] } },
     'openrouter.ai': { status: 401, body: { error: { message: 'User not found.' } } }
   });
   const z = await api.liveProbe('zen', listing('m-free'));
@@ -61,10 +62,30 @@ test('reasoning model with empty content still counts as a live reply (HTTP 200 
   assert.equal((await api.liveProbe('groq', listing('openai/gpt-oss-20b'))).ok, true);
 });
 
-test('no key means skipped, catalogue failure is reported, and only one request is sent per probe', async () => {
+test('catalogue failure is reported without a chat request', async () => {
   const { api, calls } = sandbox({ 'api.groq.com': { status: 200, body: { choices: [] } } });
   const bad = await api.liveProbe('groq', { connected: false, error: 'HTTP 401' });
   assert.equal(bad.ok, false); assert.equal(calls.length, 0);
   await api.liveProbe('groq', listing('openai/gpt-oss-20b'));
   assert.equal(calls.length, 1);
+});
+
+test('model-specific quota failure tries another model and does not block the provider', async () => {
+  const first = 'https://api.groq.com/openai/v1/chat/completions';
+  const { api, calls } = sandbox({
+    [first]: { status: 429, body: { error: { message: 'rate limit reached' } } },
+    'api.groq.com': { status: 200, body: { choices: [{ message: { content: 'جاهز' } }] } }
+  });
+  const result = await api.liveProbe('groq', { connected: true, free: ['model-a', 'model-b'], models: [{ id: 'model-a' }, { id: 'model-b' }] });
+  assert.equal(result.ok, true);
+  assert.equal(calls.length, 2);
+  assert.equal(api.chatUsable('groq'), true);
+  assert.equal(api.health.groq.ok, true);
+});
+
+test('provider health is persisted and only provider-wide failures block routing', async () => {
+  const { api } = sandbox({ 'openrouter.ai': { status: 401, body: { error: { message: 'invalid key' } } } });
+  await api.liveProbe('openrouter', listing('x:free'));
+  assert.equal(api.health.openrouter.blocked, true);
+  assert.equal(api.chatUsable('openrouter'), false);
 });
