@@ -6,6 +6,14 @@ on:
       - 'office/conversation-intelligence.js'
       - 'office/autopilot-engine.js'
       - 'office/standalone-*.part.js'
+      - 'office/security-auditor.js'
+      - 'office/standalone-bundle.js'
+      - 'edge/security-headers-worker.js'
+      - 'tests/office-provider-health.test.js'
+      - 'tests/office-account-link-and-vault.test.js'
+      - 'tests/office-security-auditor.test.js'
+      - 'tests/office-csp.test.js'
+      - 'tests/security-headers.test.js'
       - 'office/standalone.js'
       - 'office/index.html'
       - 'office/pwa.js'
@@ -31,6 +39,14 @@ on:
       - 'office/conversation-intelligence.js'
       - 'office/autopilot-engine.js'
       - 'office/standalone-*.part.js'
+      - 'office/security-auditor.js'
+      - 'office/standalone-bundle.js'
+      - 'edge/security-headers-worker.js'
+      - 'tests/office-provider-health.test.js'
+      - 'tests/office-account-link-and-vault.test.js'
+      - 'tests/office-security-auditor.test.js'
+      - 'tests/office-csp.test.js'
+      - 'tests/security-headers.test.js'
       - 'office/standalone.js'
       - 'office/index.html'
       - 'office/pwa.js'
@@ -64,10 +80,16 @@ jobs:
         run: python3 -m unittest discover -s tests -p 'test_office_ai_worker.py' -v
 
       - name: Test office decision and conversation policies
-        run: node --test tests/decision-policy.test.js tests/conversation-intelligence.test.js tests/autopilot-engine.test.js tests/office-ai-queue-policy.test.js tests/office-provider-fallback.test.js tests/revenue-machine-regression.test.js
+        run: node --test tests/decision-policy.test.js tests/conversation-intelligence.test.js tests/autopilot-engine.test.js tests/office-ai-queue-policy.test.js tests/office-provider-fallback.test.js tests/office-provider-probe.test.js tests/office-security-auditor.test.js tests/office-csp.test.js tests/security-headers.test.js tests/revenue-machine-regression.test.js
 
       - name: Test Office end-to-end task and department safeguards
         run: node --test tests/office-e2e-hardening.test.js
+      - name: Test provider health, vault and account link
+        run: node --test tests/office-provider-health.test.js tests/office-account-link-and-vault.test.js tests/office-vault-persist.test.js
+
+      - name: Committed bundle matches its sources
+        run: node scripts/build-office-standalone.js && git diff --exit-code office/standalone-bundle.js
+
       - name: Compile combined office runtime
         run: |
           node - <<'NODE'

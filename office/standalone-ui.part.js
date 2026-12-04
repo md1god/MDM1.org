@@ -204,7 +204,8 @@
   function providerConnectionLabel(mode, catalogAvailable, keyCheck, health) {
     var recent = health && Date.now() - Number(health.at || 0) < 15 * 60 * 1000;
     if (mode === 'openrouter' && keyCheck && keyCheck.status === 'rejected') return '🔴 OpenRouter رفض المفتاح (HTTP ' + keyCheck.httpStatus + ').';
-    if (recent && health.ok === false) return '🔴 آخر طلب توليد حي فشل؛ القائمة وحدها لا تثبت نجاحاً.';
+    if (recent && health.ok === false && health.blocked === true) return '🔴 آخر طلب توليد حي فشل بسبب رفض المفتاح أو تعذر الوصول للمزود.';
+    if (recent && health.ok === false) return '⚠️ فشل نموذج الاختبار المحدد؛ لم يتم فصل بقية نماذج المزود.';
     if (recent && health.ok === true) return '✅ سُجّل رد حي ناجح خلال آخر 15 دقيقة.';
     if (mode === 'openrouter' && keyCheck && keyCheck.status === 'accepted' && !catalogAvailable) return '🔐 المفتاح مقبول، لكن تعذر تحميل الكتالوج؛ الرد الحي غير مختبر.';
     if (!catalogAvailable) return '🔴 تعذر تحميل قائمة نماذج هذا المزود.';
@@ -992,7 +993,8 @@
       if (!secret(p.field)) return '⚪ غير متصل';
       var h = providerChatHealth[p.id];
       if (h && h.ok === true) return '✅ يعمل';
-      if (h && h.ok === false) return '❌ لا يعمل';
+      if (h && h.ok === false && h.blocked === true) return '❌ تعذر الوصول للمزود';
+      if (h && h.ok === false) return '⚠️ فشل نموذج الاختبار؛ بقية النماذج متاحة';
       return '🟡 محفوظ — لم يُختبر';
     }
     var keyRows = KEY_PROVIDERS.map(function (p) {
@@ -1039,7 +1041,7 @@
       /* A newly saved/replaced key must not inherit a previous provider failure
          cooldown. Force a fresh model list and real chat probe after vault commit. */
       var providerId = field === 'groqKey' ? 'groq' : field === 'openrouterKey' ? 'openrouter' : field === 'zenKey' ? 'zen' : '';
-      if (providerId && typeof providerChatHealth === 'object') delete providerChatHealth[providerId];
+      if (providerId && typeof clearChatHealth === 'function') clearChatHealth(providerId);
       q('ccKeyInput').value = '';
       q('ccKeyChoice').style.display = 'none';
       /* Re-test even an unchanged key: the user may be retrying after a

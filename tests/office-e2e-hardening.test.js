@@ -445,5 +445,5 @@ test('OpenRouter credential check uses read-only GET /key and never reads the re
   assert.match(O.connectionStatusLabel('openrouter', true, { status: 'missing' }, null), /كتالوج OpenRouter عام/);
   assert.match(O.connectionStatusLabel('openrouter', true, rejected, null), /رفض المفتاح/);
   assert.match(O.connectionStatusLabel('openrouter', true, null, { ok: true, at: Date.now() }), /رد حي ناجح/);
-  assert.match(O.connectionStatusLabel('openrouter', true, null, { ok: false, at: Date.now() }), /طلب توليد حي فشل/);
+  assert.match(O.connectionStatusLabel('openrouter', true, null, { ok: false, at: Date.now() }), /فشل نموذج الاختبار المحدد/);
 });

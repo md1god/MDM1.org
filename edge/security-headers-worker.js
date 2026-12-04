@@ -10,31 +10,40 @@ const SECURITY_HEADERS = {
   'X-Frame-Options': 'SAMEORIGIN',
   'Referrer-Policy': 'no-referrer',
   'Permissions-Policy': 'camera=(self), microphone=(self), geolocation=(self), payment=(), usb=()',
-  'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
-  /* Strict static-site CSP: no unsafe-eval, no wss, no https: scheme wildcard.
-     connect-src is restricted to same-origin plus the known public backends;
-     self-hosters adding other providers must widen connect-src deliberately. */
-  'Content-Security-Policy': [
-    "default-src 'self'",
-    "script-src 'self' 'unsafe-inline'",
-    "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob: https:",
-    "font-src 'self' data:",
-    "media-src 'self' data: blob: https:",
-    "connect-src 'self' https://fksjltytevcmpjxzamhp.supabase.co https://opencode.ai https://api.groq.com https://openrouter.ai https://esm.run https://huggingface.co https://*.hf.co",
-    "frame-src 'self'",
-    "worker-src 'self' blob:",
-    "object-src 'none'",
-    "base-uri 'self'",
-    "form-action 'self'"
-  ].join('; ')
+  'Cross-Origin-Opener-Policy': 'same-origin-allow-popups'
 };
+
+/* Analytics hosts are left out on purpose (strict tracker blocking).
+   /office/ gets the same policy as its <meta> CSP (browsers enforce both, so a
+   narrower header would break WASM, Workers and WebLLM). It also covers worker
+   scripts, which take their CSP from their own response. tests/office-csp.test.js
+   keeps the two in step. Other pages load other origins, so they only get
+   clickjacking protection until each has an audited policy of its own. */
+const OFFICE_CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://esm.run https://cdn.jsdelivr.net",
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self' data:",
+  "img-src 'self' data: blob:",
+  "frame-src 'none'",
+  "media-src 'self' blob: data:",
+  "connect-src 'self' https://fksjltytevcmpjxzamhp.supabase.co https://esm.run https://huggingface.co https://*.hf.co https://cdn-lfs.huggingface.co https://raw.githubusercontent.com https://opencode.ai https://api.groq.com https://openrouter.ai http://localhost:* http://127.0.0.1:*",
+  "worker-src 'self' blob:",
+  "manifest-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'self'"
+].join('; ');
+const SITE_CSP = "frame-ancestors 'self'";
 
 export default {
   async fetch(request) {
     const upstream = await fetch(request);
     const headers = new Headers(upstream.headers);
     Object.entries(SECURITY_HEADERS).forEach(([name, value]) => headers.set(name, value));
+    const path = new URL(request.url).pathname;
+    headers.set('Content-Security-Policy', path === '/office' || path.startsWith('/office/') ? OFFICE_CSP : SITE_CSP);
     headers.delete('Server');
     return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers });
   }

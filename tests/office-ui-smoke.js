@@ -490,6 +490,12 @@ function mockedIndex(html, data, autofillValue) {
     else ok('a configured key never falls back to the add-API state');
     if (/آخر 24 ساعة/.test(read('office/app.js').split('function renderTodayHome')[1].split('window.addEventListener')[0])) fail('Home still shows a 24-hour window');
     else ok('Home shows no day window');
+    const appSrc = read('office/app.js');
+    if (/const toolCount\s*=\s*31\s*;/.test(appSrc)) fail('Today home still hardcodes toolCount=31');
+    else if (!/allowedTools\|\|\[\]\)\.forEach/.test(appSrc) || !/return set\.size/.test(appSrc)) fail('Today home tool count is not derived from allowedTools');
+    else ok('Today home derives the tool count from the real roster');
+    if (!/security-auditor\.js\?v=' \+ VERSION/.test(read('office/sw.js'))) fail('security-auditor.js is not in the service-worker precache');
+    else ok('security-auditor.js is cached for offline use');
     const connectionUi = read('office/standalone-ui.part.js');
     const quickStore = connectionUi.split('function store(field, label, value)')[1]?.split("q('ccGoogleBtn').onclick")[0] || '';
     if (!/return write\.then\(function \(result\)/.test(quickStore) ||

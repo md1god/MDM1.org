@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Run the security-officer header audit
-        run: python3 scripts/security_headers_audit.py https://mdm1.org/ --json | tee security-headers.json
+        run: python3 scripts/security_headers_audit.py https://mdm1.org/ https://mdm1.org/office/ --json | tee security-headers.json
       - name: Upload audit evidence
         uses: actions/upload-artifact@v6
         with:
@@ -28,9 +28,17 @@ jobs:
           python3 - <<'PY'
           import json
           d=json.load(open('security-headers.json', encoding='utf-8'))
-          if d.get('missing'):
-              print('::warning::Security headers missing/review: ' + ', '.join(d['missing']))
-              print('The site is currently served by GitHub Pages; activate edge/security-headers-worker.js on a response proxy to enforce them.')
-          else:
-              print('All required security headers are present.')
+          results=d.get('results',[d])
+          for r in results:
+              if not r.get('reachable'):
+                  print('::warning::Could not reach ' + r['url'] + ': ' + r.get('error','unknown'))
+              elif r.get('missing'):
+                  print('::warning::' + r['url'] + ' missing/review: ' + ', '.join(r['missing']))
+              elif not (200 <= r.get('status',0) < 300):
+                  print('::warning::' + r['url'] + ' returned HTTP ' + str(r.get('status')))
+              else:
+                  print(r['url'] + ': all required headers present.')
+          if len(results) > 1 and results[0].get('missing') != results[1].get('missing'):
+              print('::notice::Root and Office header sets differ; each URL is audited separately.')
+          print('GitHub Pages cannot activate response headers from repository files; edge/security-headers-worker.js must be deployed and routed to the audited host.')
           PY

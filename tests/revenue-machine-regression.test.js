@@ -64,7 +64,7 @@ test('employee shift and revenue machine do not report a busy run as success', (
 test('saving a provider key refreshes its catalogue and runs a real generation probe', () => {
   const src = fs.readFileSync(path.join(office, 'standalone-ui.part.js'), 'utf8');
   assert.match(src, /providerId = field === 'groqKey'[\s\S]*field === 'openrouterKey'[\s\S]*field === 'zenKey'/);
-  assert.match(src, /delete providerChatHealth\[providerId\]/);
+  assert.match(src, /clearChatHealth\(providerId\)/);
   assert.match(src, /listFn\(true\)/);
   assert.match(src, /liveProbe\(providerId, listing\)/);
   assert.match(src, /نجح اختبار توليد رد فعلي/);

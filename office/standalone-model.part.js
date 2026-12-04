@@ -2,18 +2,58 @@
   /* A provider can list models successfully yet be unable to execute a chat
      call from this origin (Zen/CORS). Track real chat health separately so the
      badge and auto fallback never advertise a provider that cannot generate. */
+  /* Persist last real provider health across reloads; this stores no credentials.
+     A fresh page can now distinguish a known-good provider from a never-tested one. */
   var providerChatHealth = {};
+  var savedProviderHealth = settings && settings.providerHealth && typeof settings.providerHealth === 'object' ? settings.providerHealth : {};
+  Object.keys(savedProviderHealth).forEach(function (id) {
+    var h = savedProviderHealth[id];
+    if (h && typeof h.at === 'number' && Date.now() - h.at < 6 * 60 * 60 * 1000) {
+      providerChatHealth[id] = { ok: h.ok === true, error: h.error ? String(h.error).slice(0, 200) : null,
+        at: h.at, blocked: h.blocked === true };
+    }
+  });
   var providerHealthDirty = false;
-  function markChatHealth(provider, ok, error) {
+  /* Provider error bodies can echo (part of) the key; never persist it. */
+  function redactHealthError(error) {
+    return String(error)
+      .replace(/\b(Bearer\s+)[^\s"',]+/gi, '$1[redacted]')
+      .replace(/\b(sk|gsk|sk-or|sk-or-v1)[-_][A-Za-z0-9*_\-]{6,}/g, '[redacted]')
+      .slice(0, 200);
+  }
+  /* 401 rejects the key itself. 403 is provider-wide unless the body says the
+     refusal is about one model (org/project model block, moderation). */
+  function isProviderWideAuthFailure(status, message) {
+    if (status === 401) return true;
+    if (status !== 403) return false;
+    return !/model_permission_blocked|model[^.]{0,80}(is blocked|not allowed|not permitted)|(access to|use) (the |this )?model|moderation|flagged/i.test(String(message || ''));
+  }
+  /* Forget a provider in memory AND on disk (key replaced or disconnected). */
+  function clearChatHealth(provider) {
+    var ids = provider ? [provider] : Object.keys(providerChatHealth).concat(Object.keys(settings.providerHealth || {}));
+    ids.forEach(function (id) {
+      delete providerChatHealth[id];
+      if (settings.providerHealth) delete settings.providerHealth[id];
+    });
+    if (typeof saveSettings === 'function') saveSettings();
+  }
+  function markChatHealth(provider, ok, error, blocked) {
     if (!provider) return;
-    var prev = providerChatHealth[provider];
-    if (prev && prev.ok === ok && (!error || prev.error === String(error).slice(0, 200))) return;
-    providerChatHealth[provider] = { ok: Boolean(ok), error: error ? String(error).slice(0, 200) : null, at: Date.now() };
+    var next = { ok: Boolean(ok), error: error ? redactHealthError(error) : null,
+      at: Date.now(), blocked: blocked === true };
+    /* Always refresh `at`: a continuing success must stay "proven", and a
+       continuing provider-wide failure must stay blocked for the full window. */
+    providerChatHealth[provider] = next;
+    settings.providerHealth = settings.providerHealth && typeof settings.providerHealth === 'object' ? settings.providerHealth : {};
+    settings.providerHealth[provider] = next;
     providerHealthDirty = true;
+    if (typeof saveSettings === 'function') saveSettings();
   }
   function chatUsable(provider) {
     var h = providerChatHealth[provider];
-    return !(h && h.ok === false && Date.now() - h.at < 15 * 60 * 1000);
+    /* Only provider-wide auth/network failures suppress routing. Model quota errors
+       must not disconnect every model belonging to this provider. */
+    return !(h && h.blocked === true && Date.now() - h.at < 15 * 60 * 1000);
   }
   /* A browser-level failure ("Failed to fetch") on a chat POST means the provider
      refused or could not be reached from this page (typically a CORS-less error reply
@@ -359,8 +399,8 @@
     });
   }
 
-  /* One tiny real generation so «فحص الاتصال» tells the truth: a key that lists models
-     can still be unable to chat (Zen free limit / CORS, invalid key, no quota). */
+  /* One tiny real generation probe tries several candidate models. A single exhausted model (429/402) must not
+     mark the whole provider offline; only auth or browser-level failures are provider-wide. */
   function liveProbe(provider, listing) {
     var cfg = {
       zen: { url: settings.zenBase, key: secret('zenKey'), label: 'Zen' },
@@ -368,30 +408,72 @@
       openrouter: { url: settings.openrouterBase, key: secret('openrouterKey'), label: 'OpenRouter' }
     }[provider];
     if (!cfg || !cfg.key) return Promise.resolve({ provider: provider, skipped: true });
-    if (!listing || !listing.connected) return Promise.resolve({ provider: provider, ok: false, text: cfg.label + ': تعذّر تحميل الكتالوج' + (listing && listing.error ? ' (' + listing.error + ')' : '') });
-    var pool = (listing.free && listing.free.length ? listing.free : (listing.models || []).map(function (m) { return m.id; }));
-    var model = provider === 'groq' && settings.groqModel && pool.indexOf(settings.groqModel) !== -1 ? settings.groqModel
-      : provider === 'groq' && pool.indexOf('openai/gpt-oss-20b') !== -1 ? 'openai/gpt-oss-20b' : pool[0];
-    if (!model) return Promise.resolve({ provider: provider, ok: false, text: cfg.label + ': لا يوجد نموذج مجاني للاختبار' });
+    if (!listing || !listing.connected) {
+      var catalogError = 'تعذّر تحميل الكتالوج' + (listing && listing.error ? ' (' + listing.error + ')' : '');
+      markChatHealth(provider, false, catalogError, false);
+      return Promise.resolve({ provider: provider, ok: false, text: cfg.label + ': ' + catalogError });
+    }
+    var pool = (listing.free && listing.free.length ? listing.free : (listing.models || []).map(function (m) { return m.id; }))
+      .filter(function (id, index, all) { return Boolean(id) && all.indexOf(id) === index; });
+    var candidates = [];
+    function addCandidate(id) { if (id && pool.indexOf(id) !== -1 && candidates.indexOf(id) === -1) candidates.push(id); }
+    if (provider === 'groq') { addCandidate(settings.groqModel); addCandidate('openai/gpt-oss-20b'); }
+    pool.slice(0, 5).forEach(addCandidate);
+    if (!candidates.length) {
+      var noModels = cfg.label + ': لا توجد نماذج متاحة للاختبار.';
+      markChatHealth(provider, false, noModels, false);
+      return Promise.resolve({ provider: provider, ok: false, text: '❌ ' + noModels });
+    }
     var headers = { 'content-type': 'application/json', authorization: 'Bearer ' + cfg.key };
     if (provider === 'openrouter') { headers['HTTP-Referer'] = location.origin; headers['X-Title'] = 'MDM1 AI Office'; }
-    return nativeFetch(String(cfg.url).replace(/\/$/, '') + '/chat/completions', {
-      method: 'POST', headers: headers,
-      body: JSON.stringify({ model: model, max_tokens: 64, messages: [{ role: 'user', content: 'قل: جاهز' }] })
-    }).then(function (r) {
-      return r.text().then(function (raw) {
-        var j = safeJson(raw, {});
-        if (r.ok && j.choices) { markChatHealth(provider, true, null); return { provider: provider, ok: true, text: '✅ ' + cfg.label + ' رد فعلياً (' + model + ')' }; }
-        var msg = (j.error && j.error.message) || j.message || raw.slice(0, 160) || ('HTTP ' + r.status);
-        var why = r.status === 401 || r.status === 403 ? 'المفتاح مرفوض'
-          : r.status === 429 ? 'تجاوزت الحد المجاني/المعدل' : r.status === 402 ? 'يلزم رصيد' : 'HTTP ' + r.status;
-        markChatHealth(provider, false, 'HTTP ' + r.status + ' ' + msg);
-        return { provider: provider, ok: false, text: '❌ ' + cfg.label + ': ' + why + ' — ' + String(msg).slice(0, 140) };
+    var errors = [];
+    function attempt(index) {
+      if (index >= candidates.length) {
+        var summary = errors.slice(-3).join(' | ') || 'لم ينتج أي نموذج ردًا صالحًا';
+        markChatHealth(provider, false, summary, false);
+        return Promise.resolve({ provider: provider, ok: false,
+          text: '❌ ' + cfg.label + ': فشلت نماذج الاختبار المحدودة؛ لم يتم فصل المزود كله. ' + summary });
+      }
+      var model = candidates[index];
+      return nativeFetch(String(cfg.url).replace(/\/$/, '') + '/chat/completions', {
+        method: 'POST', headers: headers,
+        body: JSON.stringify({ model: model, max_tokens: 64, messages: [{ role: 'user', content: 'قل: جاهز' }] })
+      }).then(function (r) {
+        return r.text().then(function (raw) {
+          var j = safeJson(raw, {});
+          var choice = Array.isArray(j.choices) && j.choices.length ? j.choices[0] : null;
+          var message = choice && choice.message;
+          var hasReply = Boolean(message && (String(message.content || '').trim() ||
+            String(message.reasoning || '').trim() || (Array.isArray(message.tool_calls) && message.tool_calls.length)));
+          if (r.ok && choice && hasReply) {
+            markChatHealth(provider, true, null, false);
+            /* A real reply is the same proof a chat gives: without this the office
+               showed every employee offline right after a successful test. */
+            if (typeof currentMode === 'function' && currentMode() === provider) {
+              settings.lastProviderMode = provider;
+              settings.lastModel = model;
+              saveSettings();
+            }
+            return { provider: provider, ok: true, text: '✅ ' + cfg.label + ' رد فعلياً (' + model + ')' };
+          }
+          var msg = (j.error && j.error.message) || j.message || raw.slice(0, 160) || ('HTTP ' + r.status);
+          if (isProviderWideAuthFailure(r.status, raw)) {
+            markChatHealth(provider, false, 'HTTP ' + r.status + ' ' + msg, true);
+            return { provider: provider, ok: false, text: '❌ ' + cfg.label + ': المفتاح مرفوض — ' + String(msg).slice(0, 140) };
+          }
+          errors.push(model + ': ' + (r.ok ? 'رد فارغ أو غير صالح' : 'HTTP ' + r.status + ' ' + msg));
+          return attempt(index + 1);
+        });
+      }).catch(function (e) {
+        if (isNetworkError(e)) {
+          markChatHealth(provider, false, e.message, true);
+          return { provider: provider, ok: false, text: '❌ ' + cfg.label + ': ' + networkFailureText(provider) };
+        }
+        errors.push(model + ': ' + (e.message || String(e)));
+        return attempt(index + 1);
       });
-    }).catch(function (e) {
-      markChatHealth(provider, false, e.message);
-      return { provider: provider, ok: false, text: '❌ ' + cfg.label + ': ' + (isNetworkError(e) ? networkFailureText(provider) : e.message) };
-    });
+    }
+    return attempt(0);
   }
 
   function listZenModels(force) {
@@ -677,9 +759,9 @@
             if (!r.ok) {
               var msg = (j.error && j.error.message) || j.message || raw.slice(0, 200) || ('HTTP ' + r.status);
               errors.push(id + ': ' + msg);
-              if (r.status === 401 || r.status === 403) {
+              if (isProviderWideAuthFailure(r.status, raw)) {
                 /* A rejected key fails every model: stop and let auto mode move to the next provider. */
-                markChatHealth(provider, false, 'HTTP ' + r.status + ' ' + msg);
+                markChatHealth(provider, false, 'HTTP ' + r.status + ' ' + msg, true);
                 return fallback('المفتاح مرفوض (HTTP ' + r.status + '): ' + msg);
               }
               if (r.status === 429 || /rate limit|free usage limit/i.test(msg)) {
@@ -702,7 +784,7 @@
         }).catch(function (e) {
           errors.push(id + ': ' + e.message);
           markModelError(provider, id, e.message);
-          markChatHealth(provider, false, e.message);
+          markChatHealth(provider, false, e.message, isNetworkError(e));
           if (isNetworkError(e)) return fallback(networkFailureText(provider));
           return attempt(i + 1);
         });
@@ -807,8 +889,8 @@
                 errors.push(id + ': ' + msg);
                 if (r.status === 429 || /free usage limit|rate limit/i.test(msg)) markRateLimit('opencode-zen', id, retryMsFrom(r, j), msg);
                 else markModelError('opencode-zen', id, msg);
-                if (r.status === 401 || r.status === 403) {
-                  markChatHealth('zen', false, 'HTTP ' + r.status + ' ' + msg);
+                if (isProviderWideAuthFailure(r.status, raw)) {
+                  markChatHealth('zen', false, 'HTTP ' + r.status + ' ' + msg, true);
                   return fallback('مفتاح Zen مرفوض (HTTP ' + r.status + '): ' + msg);
                 }
                 if (/free usage limit/i.test(msg)) {
@@ -827,7 +909,7 @@
           }).catch(function (e) {
             errors.push(id + ': ' + e.message);
             markModelError('opencode-zen', id, e.message);
-            markChatHealth('zen', false, e.message);
+            markChatHealth('zen', false, e.message, isNetworkError(e));
             if (isNetworkError(e)) return fallback(networkFailureText('zen'));
             return attempt(i + 1);
           });
