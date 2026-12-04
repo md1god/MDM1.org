@@ -2,7 +2,7 @@
    No shared caches/keys with other apps. No secrets. */
 (function () {
   'use strict';
-  var VERSION = '20261204pwa153';
+  var VERSION = '20261204pwa154';
   var deferredPrompt = null, installed = false;
   var standalone = !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 
@@ -34,18 +34,28 @@
 
   function updateButtons() {
     Array.prototype.forEach.call(document.querySelectorAll('.install-app-btn'), function (btn) {
-      var label = (standalone || installed) ? 'التطبيق مثبّت' : 'تثبيت المفسّر';
+      var label = (standalone || installed) ? '✅ التطبيق مثبّت' : '⬇️ تثبيت التطبيق';
       if (btn.textContent !== label) btn.textContent = label; btn.disabled = standalone || installed;
+      btn.title = (standalone || installed) ? 'يعمل المفسّر كتطبيق مستقل على هذا الجهاز' : 'تثبيت المفسّر كتطبيق على هذا الجهاز';
     });
   }
   function install() {
     if (standalone || installed) { toast('المفسّر مثبّت بالفعل.'); return Promise.resolve({ ok: true }); }
     if (deferredPrompt && typeof deferredPrompt.prompt === 'function') { deferredPrompt.prompt(); return Promise.resolve(deferredPrompt.userChoice).then(function (c) { deferredPrompt = null; if (c && c.outcome === 'accepted') installed = true; updateButtons(); }).catch(function () {}); }
-    toast('استخدم قائمة المتصفح (تثبيت/إضافة إلى الشاشة الرئيسية) لتثبيت المفسّر.', 8000); return Promise.resolve({ ok: false });
+    showInstallHelp(); return Promise.resolve({ ok: false });
+  }
+  function showInstallHelp() {
+    var existing = document.getElementById('mufassirInstallHelp'); if (existing) existing.remove();
+    var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var android = /android/i.test(navigator.userAgent);
+    var steps = ios ? '<li>اضغط زر المشاركة في Safari.</li><li>اختر «إضافة إلى الشاشة الرئيسية» ثم اضغط «إضافة».</li>' : android ? '<li>افتح قائمة ⋮ في Chrome.</li><li>اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية» واتبع التعليمات.</li>' : '<li>افتح قائمة المتصفح (⋮ أو ⋯).</li><li>اختر «تثبيت المفسّر» أو «تثبيت الصفحة كتطبيق».</li>';
+    var modal = document.createElement('div'); modal.id = 'mufassirInstallHelp'; modal.className = 'mf-install-help';
+    modal.innerHTML = '<section class="mf-install-help-card" role="dialog" aria-modal="true" aria-labelledby="mfInstallTitle"><h2 id="mfInstallTitle">تثبيت المفسّر على جهازك</h2><p>يُثبّت كتطبيق ويب (PWA) من المتصفح، ويعمل دون اتصال بعد أول زيارة. لا يلزم تنزيل ملف APK أو EXE.</p><ol>' + steps + '</ol><div class="mf-row-actions"><button class="mf-btn primary" id="mfInstallClose" type="button">حسناً</button></div></section>';
+    document.body.appendChild(modal); var close = function(){ modal.remove(); }; modal.querySelector('#mfInstallClose').addEventListener('click', close); modal.addEventListener('click', function(e){ if(e.target === modal) close(); });
   }
   function bind() { Array.prototype.forEach.call(document.querySelectorAll('.install-app-btn'), function (btn) { if (btn.getAttribute('data-pwa-bound') === '1') return; btn.setAttribute('data-pwa-bound', '1'); btn.addEventListener('click', install); }); updateButtons(); }
 
   window.MufassirPWA = { install: install, toast: toast, isStandalone: standalone, version: VERSION };
-  window.MDM1PWA = { install: install, toast: toast, isStandalone: standalone, version: VERSION, download: function () { return Promise.resolve({ ok: false }); }, showHelp: install };
+  window.MDM1PWA = { install: install, toast: toast, isStandalone: standalone, version: VERSION, download: function () { showInstallHelp(); return Promise.resolve({ ok: false }); }, showHelp: showInstallHelp };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind); else bind();
 })();

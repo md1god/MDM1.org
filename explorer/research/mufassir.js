@@ -5,16 +5,49 @@
   var esc = S.esc;
   var Projects = window.MufassirProjects, KB = window.MufassirKB, Research = window.MufassirResearch, Team = window.MufassirTeam, Tasks = window.MufassirTasks, FS = window.MufassirFS, AutoSync = window.MufassirAutoSync, Providers = window.MufassirProviders, Connectors = window.MufassirConnectors, Report = window.MufassirReport, Embed = window.MufassirEmbed, Secrets = window.MufassirSecrets, SafePath = window.MufassirSafePath, Handles = window.MufassirHandles;
 
-  var state = { store: null, projects: null, kb: null, tasks: null, team: null, connectors: null, project: null, fs: null, section: 'home', embedderType: 'builtin', lastResearch: null, provider: null };
+  var state = { store: null, projects: null, kb: null, tasks: null, team: null, connectors: null, cloudSync: null, project: null, fs: null, section: 'home', embedderType: 'builtin', lastResearch: null, provider: null };
 
   function t(k) { return I.t(k); }
   function app() { return document.getElementById('app'); }
   function toast(msg, kind) { var el = document.createElement('div'); el.className = 'mf-toast ' + (kind || ''); el.textContent = msg; document.body.appendChild(el); setTimeout(function () { el.remove(); }, 4000); }
 
+  function openCloudSyncPanel() {
+    var old = document.getElementById('mufassirCloudSyncPanel'); if (old) old.remove();
+    var s = state.cloudSync ? state.cloudSync.status() : { signedIn: false };
+    var modal = document.createElement('div'); modal.id = 'mufassirCloudSyncPanel'; modal.className = 'mf-install-help';
+    modal.innerHTML = '<section class="mf-install-help-card mf-cloud-card" role="dialog" aria-modal="true" aria-labelledby="mfCloudTitle">' +
+      '<h2 id="mfCloudTitle">☁️ مزامنة مشفّرة بين أجهزتك</h2>' +
+      '<p>تُشفّر بيانات المشاريع والوثائق والنتائج على جهازك قبل إرسالها. لا تُرسل مفاتيح النماذج أو مسارات مجلدات الكمبيوتر. سجّل الدخول بحساب Google نفسه على الهاتف والكمبيوتر.</p>' +
+      '<div class="mf-cloud-status" id="mfCloudStatus">' + (s.signedIn ? 'متصل بحساب Google: ' + esc(s.email || '') : 'لم تسجل الدخول بعد.') + '</div>' +
+      (s.signedIn ? '<label for="mfSyncPass">عبارة تشفير المزامنة (12 حرفاً على الأقل؛ استخدم العبارة نفسها على كل جهاز)</label><input id="mfSyncPass" type="password" autocomplete="new-password" minlength="12" placeholder="عبارة خاصة بك — لا تُرسل إلى الخادم" />' +
+       '<p class="mf-cloud-warning">احتفظ بعبارة التشفير: لا يمكن فك النسخة السحابية من دونها؛ إذا نسيتها فلن نستطيع استعادة بياناتك.</p>' +
+       '<div class="mf-row-actions"><button class="mf-btn primary" id="mfSyncStart" type="button">بدء المزامنة الآن</button><button class="mf-btn" id="mfSyncSignout" type="button">إيقاف وتسجيل الخروج</button></div>' :
+       '<div class="mf-row-actions"><button class="mf-btn primary" id="mfSyncGoogle" type="button">تسجيل الدخول عبر Google</button></div>') +
+      '<div class="mf-row-actions"><button class="mf-btn" id="mfSyncClose" type="button">إغلاق</button></div></section>';
+    document.body.appendChild(modal);
+    var close = function () { if (modal.parentNode) modal.remove(); };
+    modal.querySelector('#mfSyncClose').onclick = close;
+    modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
+    var google = modal.querySelector('#mfSyncGoogle');
+    if (google) google.onclick = function () { google.disabled = true; state.cloudSync.signIn().catch(function (e) { google.disabled = false; toast(e.message, 'err'); }); };
+    var start = modal.querySelector('#mfSyncStart');
+    if (start) start.onclick = async function () {
+      var input = modal.querySelector('#mfSyncPass'), pass = input.value;
+      if (pass.length < 12) { input.focus(); toast('عبارة التشفير يجب ألا تقل عن 12 حرفاً.', 'err'); return; }
+      start.disabled = true; start.textContent = 'جارٍ التشفير والمزامنة…';
+      try { var r = await state.cloudSync.enableAuto(pass); modal.querySelector('#mfCloudStatus').textContent = 'تمت المزامنة؛ ستُزامن التغييرات تلقائياً ما دامت الصفحة مفتوحة. (' + r.records + ' سجل)'; input.value = ''; }
+      catch (e) { modal.querySelector('#mfCloudStatus').textContent = 'لم تكتمل المزامنة: ' + e.message; }
+      finally { start.disabled = false; start.textContent = 'مزامنة الآن'; }
+    };
+    var signout = modal.querySelector('#mfSyncSignout');
+    if (signout) signout.onclick = async function () { state.cloudSync.disableAuto(); await state.cloudSync.signOut(); close(); toast('تم إيقاف المزامنة وتسجيل الخروج. لم تُحذف البيانات من هذا الجهاز.'); };
+  }
+
   async function boot() {
     I.apply();
     var MufassirStore = window.MufassirStore;
     state.store = await MufassirStore.open();
+    state.cloudSync = window.MufassirCloudSync.create(state.store, window.MDM1Auth, { onStatus: function (s) { var el = document.getElementById('mfCloudStatus'); if (el && s.error) el.textContent = 'تعذّر التزامن: ' + s.error; } });
     state.projects = new Projects.Projects(state.store);
     state.tasks = new Tasks.Tasks(state.store);
     state.team = new Team.Team(state.store, state.tasks);
@@ -26,6 +59,7 @@
     var curId = await state.projects.current();
     if (curId) state.project = await state.projects.get(curId);
     render();
+    if (window.MDM1Auth && window.MDM1Auth.ready) window.MDM1Auth.ready.then(function () { var el = document.getElementById('mfCloudStatus'); if (el) el.textContent = state.cloudSync.status().signedIn ? 'متصل بحساب Google: ' + state.cloudSync.status().email : 'لم تسجل الدخول بعد.'; }).catch(function () {});
     await restoreWorkspace();
     // restore saved provider (no key in UI)
     try { var pp = await state.store.get('kv', 'mufassir.provider'); if (pp && pp.value) state.provider = pp.value; } catch (e) {}
@@ -50,6 +84,8 @@
       '<span class="mf-logo" aria-hidden="true">📖</span><div><h1>' + esc(t('appName')) + ' <small>' + esc(t('appNameEn')) + '</small></h1><p class="mf-tagline">' + esc(t('tagline')) + '</p></div></div>' +
       '<div class="mf-top-actions">' +
       (state.project ? '<span class="mf-current">' + esc(state.project.name) + '</span>' : '') +
+      '<button class="mf-btn mf-install-btn install-app-btn" id="installAppBtn" type="button" title="تثبيت التطبيق على هذا الجهاز">⬇️ تثبيت التطبيق</button>' +
+      '<button class="mf-btn mf-sync-btn" id="cloudSyncBtn" type="button" title="مزامنة مشفّرة بين أجهزتك">☁️ مزامنة</button>' +
       '<button class="mf-btn" id="langToggle" title="' + esc(t('language')) + '">' + (I.getLang() === 'ar' ? 'EN' : 'عربي') + '</button>' +
       '</div></header>' +
       '<div class="mf-layout"><nav class="mf-nav" aria-label="' + esc(t('home')) + '">' +
@@ -57,9 +93,17 @@
       '</nav><main class="mf-content" id="content"></main></div>' +
       '<footer class="mf-footer"><span>' + esc(t('offlineNote')) + '</span><span>' + esc(t('notReligiousAuthority')) + '</span></footer>';
     document.getElementById('langToggle').addEventListener('click', function () { I.toggle(); render(); });
+    document.getElementById('cloudSyncBtn').addEventListener('click', openCloudSyncPanel);
     Array.prototype.forEach.call(document.querySelectorAll('.mf-nav-item'), function (b) { b.addEventListener('click', function () { state.section = b.getAttribute('data-section'); render(); }); });
-    renderSection();
+      renderSection();
   }
+
+  window.MufassirRefreshAfterSync = async function () {
+    if (!state.projects) return;
+    var id = await state.projects.current();
+    state.project = id ? await state.projects.get(id) : null;
+    render();
+  };
 
   function needProject(content) { content.innerHTML = '<div class="mf-empty"><p>' + esc(t('noProjects')) + '</p><button class="mf-btn primary" id="goCreate">' + esc(t('createProject')) + '</button></div>'; var b = document.getElementById('goCreate'); if (b) b.addEventListener('click', function () { state.section = 'projects'; render(); }); return false; }
 

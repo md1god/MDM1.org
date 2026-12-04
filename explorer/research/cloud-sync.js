@@ -1,0 +1,222 @@
+/* المفسّر — encrypted per-user cloud sync. Plaintext never leaves the browser.
+   Auth is Supabase Google OAuth; the user passphrase derives an AES-256-GCM key.
+   Server stores only ciphertext, IV, salt, opaque user id and a concurrency version. */
+(function (root, factory) {
+  'use strict';
+  var api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.MufassirCloudSync = api;
+}(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  var DATA_STORES = ['projects', 'docs', 'chunks', 'tasks', 'reports', 'team', 'conversations', 'logs'];
+  var META_STORE = 'sync_meta';
+  var AUTH_CONFIG = (typeof window !== 'undefined' && window.OFFICE_CONFIG && window.OFFICE_CONFIG.auth) || {};
+  var DB_URL = AUTH_CONFIG.supabaseUrl || '';
+  var PUBLIC_KEY = AUTH_CONFIG.publishableKey || '';
+  var FORMAT = 'mufassir-e2e-sync-v1';
+  var encoder = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
+  var decoder = typeof TextDecoder !== 'undefined' ? new TextDecoder() : null;
+
+  function b64(bytes) { var s = ''; for (var i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, Math.min(i + 0x8000, bytes.length))); return btoa(s); }
+  function unb64(text) { var s = atob(text), out = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) out[i] = s.charCodeAt(i); return out; }
+  function bytes(value) { return value instanceof Uint8Array ? value : new Uint8Array(value); }
+  function uuid() { return crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16))).map(function (x) { return x.toString(16).padStart(2, '0'); }).join(''); }
+  function cleanProject(row) {
+    var x = JSON.parse(JSON.stringify(row));
+    if (x.workspace) x.workspace = { type: 'inapp', localPath: null, bridgeRoot: null, linkedFolders: [] };
+    return x;
+  }
+  function maxStamp(a, b) { return Math.max(Number(a && a.updatedAt) || 0, Number(b && b.updatedAt) || 0); }
+  function keyFor(store, id) { return store + ':' + String(id); }
+
+  async function deriveKey(passphrase, salt) {
+    var material = await crypto.subtle.importKey('raw', encoder.encode(passphrase), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt, iterations: 310000, hash: 'SHA-256' }, material, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  }
+  async function maybeCompress(data) {
+    if (typeof CompressionStream === 'undefined') return { data: data, compressed: false };
+    try { var stream = new Blob([data]).stream().pipeThrough(new CompressionStream('gzip')); return { data: new Uint8Array(await new Response(stream).arrayBuffer()), compressed: true }; }
+    catch (e) { return { data: data, compressed: false }; }
+  }
+  async function maybeDecompress(data, compressed) {
+    if (!compressed) return data;
+    if (typeof DecompressionStream === 'undefined') throw new Error('هذا المتصفح لا يدعم فك ضغط المزامنة؛ حدّث المتصفح ثم حاول مجدداً.');
+    var stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+
+  function create(store, auth, options) {
+    options = options || {};
+    var version = null, saltText = null, key = null, timer = null, active = false, busy = false, silent = false;
+    var status = { enabled: false, signedIn: false, email: '', lastSyncAt: null, error: null };
+    var put0 = store.put.bind(store), del0 = store.del.bind(store), get0 = store.get.bind(store), all0 = store.all.bind(store), clear0 = store.clear.bind(store);
+    var onStatus = options.onStatus || function () {};
+    function report(patch) { status = Object.assign({}, status, patch); try { onStatus(Object.assign({}, status)); } catch (e) {} }
+    function notify() { if (active && !silent) { clearTimeout(timer); timer = setTimeout(function () { syncNow().catch(function (e) { report({ error: e.message }); }); }, 1800); } }
+
+    // Persist operation timestamps and tombstones locally; these enable safe merge/deletion across devices.
+    store.put = function (name, obj) {
+      return put0(name, obj).then(async function (out) {
+        if (name !== META_STORE && DATA_STORES.indexOf(name) >= 0) await put0(META_STORE, { id: keyFor(name, obj.id), store: name, recordId: String(obj.id), updatedAt: Date.now(), deleted: false });
+        notify(); return out;
+      });
+    };
+    store.del = function (name, id) {
+      return get0(name, id).then(async function (prev) {
+        await del0(name, id);
+        if (prev && name !== META_STORE && DATA_STORES.indexOf(name) >= 0) await put0(META_STORE, { id: keyFor(name, id), store: name, recordId: String(id), updatedAt: Date.now(), deleted: true });
+        notify();
+      });
+    };
+    store.clear = function (name) {
+      return all0(name).then(async function (rows) {
+        await clear0(name);
+        if (name !== META_STORE && DATA_STORES.indexOf(name) >= 0) for (var i = 0; i < rows.length; i++) await put0(META_STORE, { id: keyFor(name, rows[i].id), store: name, recordId: String(rows[i].id), updatedAt: Date.now() + i, deleted: true });
+        notify();
+      });
+    };
+
+    function token() {
+      if (!auth || !auth.getToken) return Promise.reject(new Error('خدمة تسجيل الدخول غير متاحة.'));
+      return auth.getToken();
+    }
+    function endpoint(path) { return DB_URL.replace(/\/+$/, '') + path; }
+    async function request(path, opts) {
+      var jwt = await token();
+      var headers = { apikey: PUBLIC_KEY, Authorization: 'Bearer ' + jwt, 'Content-Type': 'application/json' };
+      var res = await fetch(endpoint(path), Object.assign({ headers: headers, cache: 'no-store' }, opts || {}));
+      var text = await res.text(), data = null;
+      try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
+      if (!res.ok) { var err = new Error((data && (data.message || data.msg || data.error)) || String(text || ('HTTP ' + res.status))); err.status = res.status; throw err; }
+      return data;
+    }
+    async function fetchRemote() {
+      var who = auth.status();
+      var rows = await request('/rest/v1/mufassir_sync?select=ciphertext,iv,salt,version,updated_at&user_id=eq.' + encodeURIComponent(who.sub || who.userId));
+      return Array.isArray(rows) && rows.length ? rows[0] : null;
+    }
+    async function localSnapshot() {
+      var stores = {}, ops = await all0(META_STORE).catch(function () { return []; });
+      for (var i = 0; i < DATA_STORES.length; i++) {
+        var name = DATA_STORES[i], rows = await all0(name);
+        stores[name] = rows.map(function (row) {
+          // Never upload a granted local path, bridge endpoint, root id or native file handle.
+          var safe = row;
+          var op = ops.find(function (o) { return o.id === keyFor(name, row.id); });
+          var fallback = Date.parse(row.updated || row.created || 0) || 0;
+          return { id: String(row.id), updatedAt: Number(op && op.updatedAt) || fallback, value: safe };
+        });
+      }
+      var selected = await get0('kv', 'mufassir.currentProjectId');
+      return { format: FORMAT, version: 1, stores: stores, ops: ops.filter(function (o) { return DATA_STORES.indexOf(o.store) >= 0; }), currentProjectId: selected ? selected.value : null };
+    }
+    function merge(local, remote) {
+      local = local || { stores: {}, ops: [] }; remote = remote || { stores: {}, ops: [] };
+      var operations = new Map();
+      (local.ops || []).concat(remote.ops || []).forEach(function (op) {
+        if (!op || !op.store || !op.recordId || DATA_STORES.indexOf(op.store) < 0) return;
+        var k = keyFor(op.store, op.recordId), old = operations.get(k);
+        if (!old || maxStamp(old, op) <= Number(op.updatedAt || 0)) operations.set(k, op);
+      });
+      DATA_STORES.forEach(function (name) {
+        var items = new Map();
+        ((local.stores && local.stores[name]) || []).concat((remote.stores && remote.stores[name]) || []).forEach(function (rec) {
+          if (!rec || rec.id == null) return;
+          var k = keyFor(name, rec.id), op = operations.get(k);
+          if (op && op.deleted) return;
+          var old = items.get(String(rec.id));
+          if (!old || (Number(rec.updatedAt) || 0) > (Number(old.updatedAt) || 0)) items.set(String(rec.id), rec);
+        });
+        var deleted = [];
+        items.forEach(function (rec, id) { var op = operations.get(keyFor(name, id)); if (op && op.deleted && Number(op.updatedAt) >= Number(rec.updatedAt || 0)) deleted.push(id); });
+        deleted.forEach(function (id) { items.delete(id); });
+        if (!local.stores) local.stores = {};
+        local.stores[name] = Array.from(items.values());
+      });
+      local.ops = Array.from(operations.values());
+      if (!local.currentProjectId) local.currentProjectId = remote.currentProjectId || null;
+      return local;
+    }
+    async function seal(snapshot, passphrase, saltBytes) {
+      var payload = JSON.parse(JSON.stringify(snapshot));
+      (payload.stores && payload.stores.projects || []).forEach(function (record) { if (record && record.value) record.value = cleanProject(record.value); });
+      var text = encoder.encode(JSON.stringify(payload));
+      var packed = await maybeCompress(text), iv = crypto.getRandomValues(new Uint8Array(12));
+      var aes = await deriveKey(passphrase, saltBytes);
+      var cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv, additionalData: encoder.encode(FORMAT) }, aes, packed.data);
+      return { ciphertext: b64(new Uint8Array(cipher)), iv: b64(iv), salt: b64(saltBytes), compressed: packed.compressed };
+    }
+    async function openRemote(row, passphrase) {
+      var saltBytes = unb64(row.salt), aes = await deriveKey(passphrase, saltBytes);
+      var clear = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(row.iv), additionalData: encoder.encode(FORMAT) }, aes, unb64(row.ciphertext));
+      // Compression is encoded in the decrypted envelope header, so unwrap first by trying plain JSON.
+      var raw = bytes(clear), obj;
+      try { obj = JSON.parse(decoder.decode(raw)); }
+      catch (e) { raw = await maybeDecompress(raw, true); obj = JSON.parse(decoder.decode(raw)); }
+      if (!obj || obj.format !== FORMAT || obj.version !== 1) throw new Error('صيغة النسخة السحابية غير معروفة.');
+      return obj;
+    }
+    async function saveRemote(snapshot, passphrase, existing) {
+      var saltBytes = existing ? unb64(existing.salt) : crypto.getRandomValues(new Uint8Array(16));
+      var sealed = await seal(snapshot, passphrase, saltBytes);
+      var result = await request('/rest/v1/rpc/mufassir_sync_write', { method: 'POST', body: JSON.stringify({ p_ciphertext: sealed.ciphertext, p_iv: sealed.iv, p_salt: sealed.salt, p_expected_version: existing ? Number(existing.version) : null }) });
+      return Number(result);
+    }
+    async function applyMerged(snapshot) {
+      silent = true;
+      try {
+        for (var i = 0; i < DATA_STORES.length; i++) {
+          var name = DATA_STORES[i], records = (snapshot.stores && snapshot.stores[name]) || [];
+          var remoteIds = new Set(records.map(function (r) { return String(r.id); }));
+          var old = await all0(name);
+          for (var j = 0; j < old.length; j++) if (!remoteIds.has(String(old[j].id))) await del0(name, old[j].id);
+          for (var k = 0; k < records.length; k++) await put0(name, records[k].value);
+        }
+        await clear0(META_STORE);
+        for (var m = 0; m < (snapshot.ops || []).length; m++) await put0(META_STORE, snapshot.ops[m]);
+        if (snapshot.currentProjectId) await put0('kv', { id: 'mufassir.currentProjectId', value: snapshot.currentProjectId });
+      } finally { silent = false; }
+    }
+    async function syncNow(passphrase) {
+      if (busy) return { ok: false, busy: true };
+      var s = auth && auth.status ? auth.status() : {};
+      if (!s.googleReady) throw new Error('سجّل الدخول بحساب Google أولاً.');
+      if (passphrase) key = passphrase;
+      if (!key || String(key).length < 12) throw new Error('أدخل عبارة مزامنة من 12 حرفاً على الأقل، واستخدمها نفسها على جميع أجهزتك.');
+      busy = true; report({ signedIn: true, email: s.email || '', error: null });
+      try {
+        var remoteRow = await fetchRemote(), remoteData = null;
+        if (remoteRow) {
+          try { remoteData = await openRemote(remoteRow, key); }
+          catch (e) { if (e.name === 'OperationError') throw new Error('عبارة المزامنة غير صحيحة، أو تعذّر فك النسخة المشفّرة. لم يتم تغيير البيانات.'); throw e; }
+        }
+        var local = await localSnapshot();
+        var merged = merge(local, remoteData);
+        await applyMerged(merged);
+        try { version = await saveRemote(merged, key, remoteRow); }
+        catch (e) {
+          if (/SYNC_CONFLICT|40001/.test(e.message) && !options.conflictRetried) {
+            var latest = await fetchRemote();
+            if (!latest) throw e;
+            var latestData = await openRemote(latest, key);
+            merged = merge(await localSnapshot(), latestData);
+            await applyMerged(merged);
+            version = await saveRemote(merged, key, latest);
+          } else throw e;
+        }
+        saltText = remoteRow ? remoteRow.salt : null; active = true;
+        report({ enabled: true, signedIn: true, email: s.email || '', lastSyncAt: new Date().toISOString(), error: null });
+        if (typeof window !== 'undefined' && typeof window.MufassirRefreshAfterSync === 'function') await window.MufassirRefreshAfterSync();
+        return { ok: true, version: version, records: DATA_STORES.reduce(function (n, name) { return n + (merged.stores[name] || []).length; }, 0) };
+      } catch (e) { report({ error: e.message || String(e) }); throw e; }
+      finally { busy = false; }
+    }
+    function signIn() { if (!auth || !auth.signInWithGoogle) return Promise.reject(new Error('تسجيل الدخول غير متاح.')); return auth.signInWithGoogle(); }
+    function signOut() { active = false; key = null; clearTimeout(timer); return auth && auth.signOut ? auth.signOut() : Promise.resolve(); }
+    function getStatus() { var s = auth && auth.status ? auth.status() : {}; return Object.assign({}, status, { signedIn: !!s.googleReady, email: s.email || '', version: version }); }
+    if (auth && auth.onChange) auth.onChange(function (s) { report({ signedIn: !!s.googleReady, email: s.email || '', error: s.error || null }); if (!s.googleReady) { active = false; key = null; clearTimeout(timer); } });
+    if (typeof window !== 'undefined') window.addEventListener('online', function () { if (active) notify(); });
+    return { syncNow: syncNow, signIn: signIn, signOut: signOut, status: getStatus, merge: merge, enableAuto: function (passphrase) { key = passphrase; active = true; return syncNow(passphrase); }, disableAuto: function () { active = false; key = null; clearTimeout(timer); } };
+  }
+  return { create: create, deriveKey: deriveKey, DATA_STORES: DATA_STORES };
+}));

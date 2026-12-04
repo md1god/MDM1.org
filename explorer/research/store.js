@@ -10,8 +10,8 @@
   'use strict';
 
   var DB_NAME = 'mufassir';
-  var DB_VERSION = 1;
-  var STORES = ['projects', 'docs', 'chunks', 'tasks', 'reports', 'team', 'kv', 'conversations', 'logs'];
+  var DB_VERSION = 2;
+  var STORES = ['projects', 'docs', 'chunks', 'tasks', 'reports', 'team', 'kv', 'conversations', 'logs', 'sync_meta'];
 
   function MemoryBackend() {
     this.data = {};

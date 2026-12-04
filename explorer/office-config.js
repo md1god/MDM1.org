@@ -36,9 +36,9 @@ window.OFFICE_CONFIG = {
      identity layer for messaging/sync — the office passphrase is still
      required to open the page. */
   auth: {
-    enabled: false,
-    supabaseUrl: '',
-    publishableKey: '',
+    enabled: true,
+    supabaseUrl: 'https://fksjltytevcmpjxzamhp.supabase.co',
+    publishableKey: 'sb_publishable_fFnLwsu5bB3w-WRSsYoPWw_M3iLhDS-',
     redirectTo: ''
   },
 
@@ -79,5 +79,5 @@ window.OFFICE_CONFIG = {
     note: 'الموصلات الرسمية فقط؛ الرموز أسرار خادمية لا تصل المتصفح أو النموذج.'
   },
 
-  storageKey: 'mdm1_office_v2'
+  storageKey: 'mdm1_mufassir_v1'
 };
