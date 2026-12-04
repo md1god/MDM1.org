@@ -64,7 +64,7 @@ jobs:
         run: python3 -m unittest discover -s tests -p 'test_office_ai_worker.py' -v
 
       - name: Test office decision and conversation policies
-        run: node --test tests/decision-policy.test.js tests/conversation-intelligence.test.js tests/autopilot-engine.test.js tests/office-ai-queue-policy.test.js tests/office-provider-fallback.test.js tests/revenue-machine-regression.test.js
+        run: node --test tests/decision-policy.test.js tests/conversation-intelligence.test.js tests/autopilot-engine.test.js tests/office-ai-queue-policy.test.js tests/office-provider-fallback.test.js tests/office-provider-probe.test.js tests/revenue-machine-regression.test.js
 
       - name: Test Office end-to-end task and department safeguards
         run: node --test tests/office-e2e-hardening.test.js
