@@ -36,7 +36,7 @@ jobs:
       - name: 🧭 Add menu button and share card to every page (deployed copy only)
         run: python3 scripts/inject_menu_and_card.py --write
 
-      - name: 🔎 Verify logo card coverage
+      - name: 🔎 Verify share card coverage
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -45,11 +45,13 @@ jobs:
           for page in root.rglob('*.html'):
               if '.git' in page.parts or 'archive' in page.parts or 'node_modules' in page.parts:
                   continue
-              if 'https://mdm1.org/images/og-card.jpg' not in page.read_text(encoding='utf-8'):
+              import re
+              text = page.read_text(encoding='utf-8')
+              if not re.search(r'<meta\b[^>]*property=["\']og:image["\']', text, re.I):
                   missing.append(str(page))
           if missing:
               raise SystemExit('logo card missing from: ' + ', '.join(missing[:20]))
-          print(f'Logo card verified on {len(list(root.rglob("*.html")))} HTML files')
+          print(f'Share card verified on {len(list(root.rglob("*.html")))} HTML files')
           PY
 
       - name: 🧩 Build the Office runtime as one classic script

@@ -4,7 +4,8 @@
 1. The floating menu button (CSS + button + link list + script) is copied *verbatim* from index.html
    and added to every page that does not already have its own `#mdm1m-btn`.
    The only change is that relative links in the list become root-absolute so they work from any folder.
-2. The Horus share card (images/og-card.jpg, 1200x630) is set as og:image / twitter:image on every page.
+2. The Horus share card (images/og-card.jpg, 1200x630) is used as the default. Pages that already
+   declare an og:image keep their custom share card.
 
 Run in CI right before the Pages artifact is uploaded:  python3 scripts/inject_menu_and_card.py --write
 """
@@ -66,21 +67,40 @@ def absolutize(inner: str) -> str:
 
 
 def card_tags(text: str) -> tuple[str, list[str]]:
+    def meta_value(attr: str, value: str) -> str | None:
+        for tag in re.findall(r"<meta\b[^>]*>", text, flags=re.I):
+            if not re.search(r"\b" + re.escape(attr) + r"=[\"']" + re.escape(value) + r"[\"']", tag, re.I):
+                continue
+            content = re.search(r"\bcontent=[\"']([^\"']+)[\"']", tag, re.I)
+            if content:
+                return content.group(1)
+        return None
+
     core_code_card = ("https://mdm1.org/world/card.svg" in text and "Core Code" in text)
-    card = "https://mdm1.org/world/card.svg" if core_code_card else CARD
-    card_type = "image/svg+xml" if core_code_card else "image/jpeg"
-    card_alt = "Core Code — your gateway to the internet" if core_code_card else "MDM1.org - Eye of Horus hooded emblem"
+    declared_card = meta_value("property", "og:image")
+    card = "https://mdm1.org/world/card.svg" if core_code_card else (declared_card or CARD)
+    ext = card.split("?", 1)[0].rsplit(".", 1)[-1].lower()
+    inferred_type = {"svg": "image/svg+xml", "png": "image/png", "webp": "image/webp"}.get(ext, "image/jpeg")
+    card_type = "image/svg+xml" if core_code_card else (meta_value("property", "og:image:type") or inferred_type)
+    card_alt = ("Core Code — your gateway to the internet" if core_code_card else
+                meta_value("property", "og:image:alt") or meta_value("name", "twitter:image:alt") or
+                ("MDM1.org - Eye of Horus hooded emblem" if card == CARD else "Custom page share card"))
+    width = meta_value("property", "og:image:width") or ("1200" if card == CARD or core_code_card else None)
+    height = meta_value("property", "og:image:height") or ("630" if card == CARD or core_code_card else None)
     for pat in (r'<meta\b[^>]*property=["\']og:image(?::[a-z_]+)?["\'][^>]*>[ \t]*\n?',
                 r'<meta\b[^>]*name=["\']twitter:image(?::alt)?["\'][^>]*>[ \t]*\n?'):
         text = re.sub(pat, "", text, flags=re.I)
     tags = [
         f'<meta property="og:image" content="{card}">',
         f'<meta property="og:image:type" content="{card_type}">',
-        '<meta property="og:image:width" content="1200">',
-        '<meta property="og:image:height" content="630">',
         f'<meta property="og:image:alt" content="{card_alt}">',
         f'<meta name="twitter:image" content="{card}">',
+        f'<meta name="twitter:image:alt" content="{card_alt}">',
     ]
+    if width:
+        tags.append(f'<meta property="og:image:width" content="{width}">')
+    if height:
+        tags.append(f'<meta property="og:image:height" content="{height}">')
     if core_code_card:
         # Keep the deployment-wide fallback URL present for the coverage guard.
         tags.append(f'<!-- Site-wide share-card fallback: {CARD} -->')
