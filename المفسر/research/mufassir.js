@@ -282,6 +282,8 @@
   /* explicit reconnect (user gesture) re-requests permission; never broadens scope */
   async function reconnectFolder() {
     if (!state.project) return;
+    // secure bridge restore: re-establish with fresh/securely-stored token; no broad disk grant; data kept
+    if (state.pendingBridge && state.pendingBridge.baseUrl) { try { var token = Secrets ? await Secrets.getSecret('bridgeToken:' + state.project.id) : ''; var bfs = new FS.BridgeFS(state.pendingBridge.baseUrl, token || '', state.pendingBridge.rootId, { readonly: state.pendingBridge.readonly }); await bfs.list(''); state.fs = bfs; state.linked = true; state.pendingBridge = null; startAutoSync(); render(); return; } catch (e) { toast(t('failed') + ': ' + e.message, 'err'); return; } }
     if (state.pendingHandle) { var perm = await Handles.requestPermission(state.pendingHandle, 'readwrite'); if (Handles.isGranted(perm)) { state.fs = new FS.HandleFS(state.pendingHandle, {}); state.linked = true; await Handles.saveHandle(state.store, state.project.id, state.pendingHandle); state.pendingHandle = null; startAutoSync(); render(); return; } toast(t('failed') + ': ' + perm, 'err'); return; }
     // re-pick folder
     if (FS.HandleFS.supported()) { try { var hfs = await FS.HandleFS.pick({ mode: 'readwrite' }); if (await hfs.ensurePermission('readwrite')) { state.fs = hfs; state.linked = true; await Handles.saveHandle(state.store, state.project.id, hfs.handle); await state.projects.update(state.project.id, { workspace: { type: 'local', localPath: hfs.name } }); startAutoSync(); render(); } } catch (e) { if (e.name !== 'AbortError') toast(e.message, 'err'); } return; }
