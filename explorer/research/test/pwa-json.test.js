@@ -35,6 +35,7 @@ test('service worker: app-specific cache, versioned, no API cache, cleanup old, 
 test('pwa.js registers sw with correct scope + no shared storage + secure context', () => {
   const p = fs.readFileSync(path.join(ROOT, 'pwa.js'), 'utf8');
   assert.ok(p.includes("scope: './'")); assert.ok(p.includes('secureContext')); assert.ok(p.toLowerCase().includes('mufassir')); assert.ok(!p.includes('mdm1-office-pwa'));
+  assert.ok(p.includes("closest('.install-app-btn')")); assert.ok(p.includes('new MutationObserver'));
 });
 
 test('index.html: المفسّر identity, rtl arabic default, CSP, no external CDN core, no secrets', () => {

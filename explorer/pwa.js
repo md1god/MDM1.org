@@ -2,7 +2,7 @@
    No shared caches/keys with other apps. No secrets. */
 (function () {
   'use strict';
-  var VERSION = '20261204pwa154';
+  var VERSION = '20261204pwa155';
   var deferredPrompt = null, installed = false;
   var standalone = !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 
@@ -53,7 +53,25 @@
     modal.innerHTML = '<section class="mf-install-help-card" role="dialog" aria-modal="true" aria-labelledby="mfInstallTitle"><h2 id="mfInstallTitle">تثبيت المفسّر على جهازك</h2><p>يُثبّت كتطبيق ويب (PWA) من المتصفح، ويعمل دون اتصال بعد أول زيارة. لا يلزم تنزيل ملف APK أو EXE.</p><ol>' + steps + '</ol><div class="mf-row-actions"><button class="mf-btn primary" id="mfInstallClose" type="button">حسناً</button></div></section>';
     document.body.appendChild(modal); var close = function(){ modal.remove(); }; modal.querySelector('#mfInstallClose').addEventListener('click', close); modal.addEventListener('click', function(e){ if(e.target === modal) close(); });
   }
-  function bind() { Array.prototype.forEach.call(document.querySelectorAll('.install-app-btn'), function (btn) { if (btn.getAttribute('data-pwa-bound') === '1') return; btn.setAttribute('data-pwa-bound', '1'); btn.addEventListener('click', install); }); updateButtons(); }
+  function bind() { updateButtons(); }
+
+  // The app shell is rendered asynchronously after this script may have run.
+  // Delegate clicks and watch for late-created install buttons.
+  document.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('.install-app-btn') : null;
+    if (btn && !btn.disabled) install();
+  });
+  if (typeof MutationObserver !== 'undefined' && document.body) {
+    var observer = new MutationObserver(function (mutations) {
+      var addedButton = mutations.some(function (mutation) {
+        return Array.prototype.some.call(mutation.addedNodes, function (node) {
+          return node.nodeType === 1 && (node.matches('.install-app-btn') || node.querySelector('.install-app-btn'));
+        });
+      });
+      if (addedButton) updateButtons();
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
 
   window.MufassirPWA = { install: install, toast: toast, isStandalone: standalone, version: VERSION };
   window.MDM1PWA = { install: install, toast: toast, isStandalone: standalone, version: VERSION, download: function () { showInstallHelp(); return Promise.resolve({ ok: false }); }, showHelp: showInstallHelp };

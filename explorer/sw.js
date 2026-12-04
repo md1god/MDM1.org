@@ -1,7 +1,7 @@
 /* المفسّر Al-Mufassir — offline service worker. App-specific cache; no API/secret caching; versioned. */
 (function () {
   'use strict';
-  var VERSION = '20261204pwa154';
+  var VERSION = '20261204pwa155';
   var CACHE = 'mufassir-pwa-' + VERSION;          // app-specific, NOT shared with other apps
   var CORE = [
     './', './index.html', './legacy-office.html',
