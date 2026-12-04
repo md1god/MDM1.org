@@ -17,7 +17,15 @@ function errorText(e) {
 async function load(msg) {
   if (!lib) {
     lib = await import(LIB_URL);
-    lib.env.allowLocalModels = false;
+    const localModels = new URL(self.location.href).searchParams.get('localModels') === '1';
+    lib.env.allowLocalModels = localModels;
+    if (localModels) {
+      // CI serves the downloaded Hub snapshot locally; no remote fallback is allowed.
+      lib.env.localModelPath = '/models/';
+      lib.env.allowRemoteModels = false;
+    } else {
+      lib.env.allowRemoteModels = true;
+    }
     // GitHub Pages sends no COOP/COEP headers, so SharedArrayBuffer is unavailable.
     lib.env.backends.onnx.wasm.numThreads = self.crossOriginIsolated
       ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;

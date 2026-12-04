@@ -106,7 +106,8 @@
   function cpuCall(message, onEvent, idleMs) {
     return new Promise(function (resolve, reject) {
       if (!CPU.worker) {
-        CPU.worker = new Worker(CPU_WORKER_URL, { type: 'module' });
+        var workerUrl = (typeof window !== 'undefined' && window.__MDM1_CPU_TEST_LOCAL_MODELS) ? './cpu-engine-worker.js?localModels=1' : CPU_WORKER_URL;
+        CPU.worker = new Worker(workerUrl, { type: 'module' });
         CPU.worker.onmessage = function (event) {
           var job = CPU.jobs[event.data && event.data.id];
           if (job) job.handle(event.data);

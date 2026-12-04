@@ -1,10 +1,28 @@
 name: Office CPU engine E2E
 
-# Manual only: downloads the real models and generates replies in Chromium without WebGPU.
-# huggingface.co currently answers this automated browser with HTTP 405, so the run does
-# not pass yet and must not gate pull requests.
+# Download real model snapshots via the HF CLI, then serve them locally to Chromium.
+# Remote model loading is disabled in the worker during this test: a pass proves real
+# ONNX CPU inference, not a mocked reply or a network fallback.
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'office/standalone-cpu.part.js'
+      - 'office/cpu-engine-worker.js'
+      - 'office/standalone-model.part.js'
+      - 'office/standalone-api.part.js'
+      - 'tests/office-cpu-engine.e2e.js'
+      - 'scripts/build-office-standalone.js'
+      - '.github/workflows/office-cpu-engine.yml'
+  pull_request:
+    paths:
+      - 'office/standalone-cpu.part.js'
+      - 'office/cpu-engine-worker.js'
+      - 'office/standalone-model.part.js'
+      - 'office/standalone-api.part.js'
+      - 'tests/office-cpu-engine.e2e.js'
+      - 'scripts/build-office-standalone.js'
+      - '.github/workflows/office-cpu-engine.yml'
 
 permissions:
   contents: read
@@ -12,20 +30,38 @@ permissions:
 jobs:
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
         model: [qwen, smol]
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: tests/.models
+          key: office-cpu-model-${{ matrix.model }}-v1
+      - name: Download the real model snapshot
+        env:
+          MODEL: ${{ matrix.model }}
+        run: |
+          python -m pip install --disable-pip-version-check --quiet huggingface_hub
+          if [ "$MODEL" = "qwen" ]; then
+            hf download onnx-community/Qwen2.5-0.5B-Instruct --local-dir tests/.models/onnx-community/Qwen2.5-0.5B-Instruct
+          else
+            hf download HuggingFaceTB/SmolLM2-135M-Instruct --local-dir tests/.models/HuggingFaceTB/SmolLM2-135M-Instruct
+          fi
       - run: node scripts/build-office-standalone.js
       - run: |
           npm install --no-save --no-audit --no-fund playwright@1.49.1
           npx playwright install --with-deps chromium
-      - run: node tests/office-cpu-engine.e2e.js
+      - name: Run real CPU inference in Chromium
+        run: node tests/office-cpu-engine.e2e.js
         env:
           MODEL: ${{ matrix.model }}
