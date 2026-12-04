@@ -14,12 +14,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="MD1&#117;sd Company" />
-  <link rel="manifest" href="manifest.webmanifest?v=20261204pwa152" />
-  <link rel="icon" type="image/webp" href="icon-192.webp?v=20261204pwa152" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261204pwa152" />
-  <link rel="preload" as="image" href="office-background.webp?v=20261204pwa152" />
-  <link rel="stylesheet" href="styles.css?v=20261204pwa152">
-  <link rel="stylesheet" href="core-extras.css?v=20261204pwa152" />
+  <link rel="manifest" href="manifest.webmanifest?v=20261204pwa153" />
+  <link rel="icon" type="image/webp" href="icon-192.webp?v=20261204pwa153" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261204pwa153" />
+  <link rel="preload" as="image" href="office-background.webp?v=20261204pwa153" />
+  <link rel="stylesheet" href="styles.css?v=20261204pwa153">
+  <link rel="stylesheet" href="core-extras.css?v=20261204pwa153" />
   <!-- Private page: the deploy checker sees this path, but the script is intentionally NOT loaded. -->
   <!-- /js/mdm1-auth-button.js -->
 </head>
@@ -35,7 +35,7 @@
     <header class="topbar">
       <div class="topbar-main">
         <div class="brand">
-          <img class="brand-logo" src="app-logo.webp?v=20261204pwa152" alt="MD1&#117;sd Company" />
+          <img class="brand-logo" src="app-logo.webp?v=20261204pwa153" alt="MD1&#117;sd Company" />
           <div>
             <h1>Core CEO</h1>
             <span class="subtitle">MD1&#117;sd Company · AI Virtual Office — الشركة الذكية ذاتية التوسع والذاكرة</span>
@@ -299,6 +299,10 @@
           <div class="split-grid">
             <div class="card-box"><h3>📚 ملفات المعرفة (knowledge/)</h3><div id="knowledgeEditorList"></div></div>
             <div class="card-box"><h3>📁 المخرجات المصدّرة (exports/)</h3><div id="exportsList"></div></div>
+          </div>
+          <div class="card-box" style="margin-top:14px;">
+            <h3>📂 مشروع من جهازك (ملفات RAG)</h3>
+            <div id="localProjectPanel"></div>
           </div>
           <div class="card-box" style="margin-top:14px;">
             <h3>🧠 الذاكرة المحلية — «انسَ هذا»</h3>
@@ -575,15 +579,16 @@
       document.head.appendChild(style);
     })();
   </script>
-  <script src="https://mdm1.org/js/lang.js?v=20261204pwa152"></script>
+  <script src="https://mdm1.org/js/lang.js?v=20261204pwa153"></script>
   <!-- pwa.js registers the service worker and builds downloadable packages; standalone.js loads the split runtime parts and installs the /api/* shim before app.js boots. -->
-  <script src="office-config.js?v=20261204pwa152"></script>
-  <script src="office-auth.js?v=20261204pwa152"></script>
-  <script src="pwa.js?v=20261204pwa152"></script>
-  <script src="core-settings.js?v=20261204pwa152"></script>
-  <script src="core-nav.js?v=20261204pwa152"></script>
-  <script src="office-sanitize.js?v=20261204pwa152"></script>
-<script src="standalone.js?v=20261204pwa152&fix=runtimebundle1"></script>
+  <script src="office-config.js?v=20261204pwa153"></script>
+  <script src="office-auth.js?v=20261204pwa153"></script>
+  <script src="pwa.js?v=20261204pwa153"></script>
+  <script src="core-settings.js?v=20261204pwa153"></script>
+  <script src="core-nav.js?v=20261204pwa153"></script>
+  <script src="local-project.js?v=20261204pwa153"></script>
+  <script src="office-sanitize.js?v=20261204pwa153"></script>
+<script src="standalone.js?v=20261204pwa153&fix=runtimebundle1"></script>
   <script>
     // Wait for the runtime parts, then for boot() to finish the private gate.
     // MDM1OfficeReady only means the parts loaded; MDM1Office.ready means the
@@ -592,11 +597,11 @@
       return (window.MDM1Office && window.MDM1Office.ready) || Promise.resolve();
     }).then(function () {
       var s = document.createElement('script');
-      s.src = 'app.js?v=20261204pwa152';
-      s.onload = function () { var m = document.createElement('script'); m.src = 'core-modules.js?v=20261204pwa152'; document.body.appendChild(m); var scene = document.createElement('script'); scene.src = 'office-3d.js?v=20261204pwa152'; document.body.appendChild(scene); var v2 = document.createElement('script'); v2.src = 'workspace-v2.js?v=20261204pwa152'; document.body.appendChild(v2); };
+      s.src = 'app.js?v=20261204pwa153';
+      s.onload = function () { var m = document.createElement('script'); m.src = 'core-modules.js?v=20261204pwa153'; document.body.appendChild(m); var scene = document.createElement('script'); scene.src = 'office-3d.js?v=20261204pwa153'; document.body.appendChild(scene); var v2 = document.createElement('script'); v2.src = 'workspace-v2.js?v=20261204pwa153'; document.body.appendChild(v2); };
       document.body.appendChild(s);
       var auditor = document.createElement('script');
-      auditor.src = 'security-auditor.js?v=20261204pwa152';
+      auditor.src = 'security-auditor.js?v=20261204pwa153';
       document.body.appendChild(auditor);
     }).catch(function (error) {
       console.error('MDM1 Office could not start:', error);

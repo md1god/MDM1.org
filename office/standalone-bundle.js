@@ -2212,8 +2212,12 @@
     if (!state.localMemory) { /* opt-in required */ } else activeLocalMemories().forEach(function (m) {
       files.push({ filename: '🧠 ذاكرة محلية — ' + (m.source || 'مصدر غير محدد'), content: m.text });
     });
-    if (!files.length) return '';
     var q = arTokens(query || '');
+    /* Linked project folder (local-project.js): joins ranked search only, so an
+       empty query never dumps a whole project into a prompt. */
+    var companyCount = files.length;
+    if (q.length && window.MDM1LocalProject) files = files.concat(window.MDM1LocalProject.files());
+    if (!files.length) return '';
     if (!q.length) {
       return files.map(function (k) { return '### ' + sanitizeContextText(k.filename) + '\n' + sanitizeContextText(k.content); }).join('\n\n');
     }
@@ -2237,7 +2241,7 @@
     if (!best.length) {
       /* Nothing matched: send the two smallest files whole instead of all of
          them, so the model still sees company facts without a huge prompt. */
-      best = files.slice().sort(function (a, b) { return a.content.length - b.content.length; })
+      best = files.slice(0, companyCount).sort(function (a, b) { return a.content.length - b.content.length; })
         .slice(0, 2).map(function (f) { return { filename: f.filename, text: f.content, index: 0, score: 0 }; });
     }
     best.sort(function (a, b) { return a.filename === b.filename ? a.index - b.index : a.filename.localeCompare(b.filename); });
@@ -2843,7 +2847,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
      Fallback for devices without WebGPU. The weights are downloaded only after
      the owner presses «تحميل النموذج المحلي» once; later sessions load them
      from the browser cache. Inference runs in a Web Worker. */
-  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261204pwa152';
+  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261204pwa153';
   var CPU_MODELS = {
     qwen: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', name: 'Qwen2.5-0.5B-Instruct', dtype: 'q8', bytes: 520e6, minMemory: 4, label: 'Qwen2.5 0.5B · عربي (~520MB)' },
     smol: { id: 'HuggingFaceTB/SmolLM2-135M-Instruct', name: 'SmolLM2-135M-Instruct', dtype: 'q8', bytes: 142e6, minMemory: 2, label: 'SmolLM2 135M · إنجليزي فقط (~140MB)' }

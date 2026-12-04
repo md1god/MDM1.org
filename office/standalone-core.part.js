@@ -1650,8 +1650,12 @@
     if (!state.localMemory) { /* opt-in required */ } else activeLocalMemories().forEach(function (m) {
       files.push({ filename: '🧠 ذاكرة محلية — ' + (m.source || 'مصدر غير محدد'), content: m.text });
     });
-    if (!files.length) return '';
     var q = arTokens(query || '');
+    /* Linked project folder (local-project.js): joins ranked search only, so an
+       empty query never dumps a whole project into a prompt. */
+    var companyCount = files.length;
+    if (q.length && window.MDM1LocalProject) files = files.concat(window.MDM1LocalProject.files());
+    if (!files.length) return '';
     if (!q.length) {
       return files.map(function (k) { return '### ' + sanitizeContextText(k.filename) + '\n' + sanitizeContextText(k.content); }).join('\n\n');
     }
@@ -1675,7 +1679,7 @@
     if (!best.length) {
       /* Nothing matched: send the two smallest files whole instead of all of
          them, so the model still sees company facts without a huge prompt. */
-      best = files.slice().sort(function (a, b) { return a.content.length - b.content.length; })
+      best = files.slice(0, companyCount).sort(function (a, b) { return a.content.length - b.content.length; })
         .slice(0, 2).map(function (f) { return { filename: f.filename, text: f.content, index: 0, score: 0 }; });
     }
     best.sort(function (a, b) { return a.filename === b.filename ? a.index - b.index : a.filename.localeCompare(b.filename); });
