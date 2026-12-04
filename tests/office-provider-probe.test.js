@@ -20,7 +20,8 @@ function sandbox(responses) {
     nativeFetch: (url) => {
       calls.push(url);
       const host = new URL(url).host;
-      const r = responses[url] || responses[host];
+      const configured = responses[url] || responses[host];
+      const r = Array.isArray(configured) ? configured.shift() : configured;
       if (r === 'network') return Promise.reject(new TypeError('Failed to fetch'));
       return Promise.resolve({ ok: r.status === 200, status: r.status, text: () => Promise.resolve(JSON.stringify(r.body)) });
     },
@@ -71,10 +72,11 @@ test('catalogue failure is reported without a chat request', async () => {
 });
 
 test('model-specific quota failure tries another model and does not block the provider', async () => {
-  const first = 'https://api.groq.com/openai/v1/chat/completions';
   const { api, calls } = sandbox({
-    [first]: { status: 429, body: { error: { message: 'rate limit reached' } } },
-    'api.groq.com': { status: 200, body: { choices: [{ message: { content: 'جاهز' } }] } }
+    'api.groq.com': [
+      { status: 429, body: { error: { message: 'rate limit reached' } } },
+      { status: 200, body: { choices: [{ message: { content: 'جاهز' } }] } }
+    ]
   });
   const result = await api.liveProbe('groq', { connected: true, free: ['model-a', 'model-b'], models: [{ id: 'model-a' }, { id: 'model-b' }] });
   assert.equal(result.ok, true);
