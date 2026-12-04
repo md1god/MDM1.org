@@ -51,9 +51,11 @@
     return {
       type: type,
       dim: provider.dim || DIM,
-      /* honest capability label */
-      neural: type !== 'builtin',
-      async embed(text) {
+      /* HONEST label: builtin = deterministic LEXICAL feature-hashing, NOT neural. Provider-backed != proven neural. */
+      neural: false,                                   // never claim neural unless verified; builtin is lexical
+      kind: type === 'builtin' ? 'lexical-feature-hashing' : (type === 'local-endpoint' ? 'local-endpoint-provider' : 'remote-provider'),
+      name: provider.name || (type === 'builtin' ? 'mufassir-builtin-lexical' : (provider.model || type)),
+      version: provider.version || '1', async embed(text) {
         if (type === 'builtin') return builtinEmbed(text, provider.dim || DIM);
         if (type === 'local-endpoint') return remoteEmbed(provider, text);
         if (type === 'remote') { if (!provider.consent) throw new Error('إرسال مقتطفات لمزوّد خارجي يتطلب موافقة صريحة'); return remoteEmbed(provider, text); }

@@ -50,6 +50,7 @@
     } catch (e) { return { ok: false, error: e.message || String(e), latencyMs: Date.now() - start, hint: hintFor(e, provider) }; }
   }
 
+  async function fetchWithTimeout(url, init, ms) { var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null; var to = null; if (ctl) { to = setTimeout(function () { ctl.abort(); }, ms || 15000); init = Object.assign({}, init, { signal: ctl.signal }); } try { return await fetch(url, init); } finally { if (to) clearTimeout(to); } }
   async function ping(provider, key) {
     var type = provider.type || 'openai-compatible'; var base = trimSlash(provider.baseUrl);
     if (type === 'local-webllm') return { note: 'WebLLM محلي في المتصفح؛ يُختبر في الصفحة' };
@@ -62,15 +63,16 @@
       var a = await fetch(base + '/v1/messages', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': key || '', 'anthropic-version': '2023-06-01' }, body: JSON.stringify({ model: provider.model, max_tokens: 1, messages: [{ role: 'user', content: 'ping' }] }) });
       if (!a.ok) throw new Error('HTTP ' + a.status + ' ' + (await safeText(a))); return { ok: true };
     }
-    // openai-compatible / local-openai / custom
-    // prefer listing models (cheap); fall back to a 1-token chat
-    try { var m = await fetch(base + '/models', { headers: key ? { 'Authorization': 'Bearer ' + key } : {} }); if (m.ok) { var mj = await m.json(); return { ok: true, models: mj && mj.data ? mj.data.length : undefined }; } } catch (e) {}
-    var c = await fetch(base + '/chat/completions', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, key ? { 'Authorization': 'Bearer ' + key } : {}), body: JSON.stringify({ model: provider.model, messages: [{ role: 'user', content: 'ping' }], max_tokens: 1 }) });
-    if (!c.ok) throw new Error('HTTP ' + c.status + ' ' + (await safeText(c))); return { ok: true };
+    // openai-compatible / local-openai / custom: ALWAYS a real minimal request + verify a real response
+    var c = await fetchWithTimeout(base + '/chat/completions', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, key ? { 'Authorization': 'Bearer ' + key } : {}), body: JSON.stringify({ model: provider.model, messages: [{ role: 'user', content: 'ping' }], max_tokens: 1 }) }, provider.timeoutMs || 15000);
+    if (!c.ok) throw new Error('HTTP ' + c.status + ' ' + (await safeText(c)));
+    var cj = await c.json(); var okReply = !!(cj && cj.choices && cj.choices.length); if (!okReply) throw new Error('استجابة غير متوقعة من المزوّد (لا choices)');
+    return { ok: true, model: provider.model, receivedReply: true };
   }
 
   /* generate text; NEVER called without user config + (for external) consent. */
   async function generate(provider, req) {
+    if (!isLocal(provider) && !provider.consentSendData && !(req && req.allowExternal)) { var ce = new Error('إرسال بيانات المشروع إلى مزوّد خارجي يتطلب موافقة صريحة'); ce.code = 'CONSENT_REQUIRED'; throw ce; }
     req = req || {}; var key = await authHeader(provider); var base = trimSlash(provider.baseUrl); var type = provider.type || 'openai-compatible';
     var messages = [{ role: 'system', content: req.system || '' }, { role: 'user', content: req.prompt || '' }].filter(function (m) { return m.content; });
     if (type === 'anthropic') {

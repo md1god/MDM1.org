@@ -32,7 +32,7 @@
       created: util.now ? util.now() : new Date().toISOString(),
       reviewLog: [result.review],                                  // سجل المراجعة
       categoryNote: 'يُفصل بين النص الأصلي والنقل عن كتب التفسير والأحاديث والتحليل اللغوي والادعاءات التاريخية والفرضيات والنتائج والتحليل المُولَّد من النموذج.',
-      verified: !!result.verified, language: extra.language || 'ar', dir: 'rtl'
+      approved: !!(result.approved && result.verified), verified: !!result.verified, language: extra.language || 'ar', dir: 'rtl'
     };
   }
 

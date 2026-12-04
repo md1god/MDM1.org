@@ -39,7 +39,7 @@
     options = options || {}; var task = await this.get(id); if (!task) throw new Error('المهمة غير موجودة');
     if (task.status === STATUS.SUCCEEDED && !options.force) return task;                 // no duplicate unnecessary run
     if (task.status === STATUS.RUNNING && !options.force) return task;
-    var maxAttempts = 1 + (task.maxRetries || 0);
+    var maxAttempts = 1 + ((options.maxRetries != null ? options.maxRetries : task.maxRetries) || 0);
     while (task.attempts.length < maxAttempts) {
       task.status = STATUS.RUNNING; task.started = util.now(); task.error = null;
       await this._set(task, { status: STATUS.RUNNING, note: 'attempt ' + (task.attempts.length + 1) });

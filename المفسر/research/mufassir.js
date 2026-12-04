@@ -3,7 +3,7 @@
   'use strict';
   var U = window.MufassirUtil, I = window.MufassirI18n, S = window.MufassirSanitize || { esc: function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); } };
   var esc = S.esc;
-  var Projects = window.MufassirProjects, KB = window.MufassirKB, Research = window.MufassirResearch, Team = window.MufassirTeam, Tasks = window.MufassirTasks, FS = window.MufassirFS, Providers = window.MufassirProviders, Connectors = window.MufassirConnectors, Report = window.MufassirReport, Embed = window.MufassirEmbed, Secrets = window.MufassirSecrets, SafePath = window.MufassirSafePath;
+  var Projects = window.MufassirProjects, KB = window.MufassirKB, Research = window.MufassirResearch, Team = window.MufassirTeam, Tasks = window.MufassirTasks, FS = window.MufassirFS, AutoSync = window.MufassirAutoSync, Providers = window.MufassirProviders, Connectors = window.MufassirConnectors, Report = window.MufassirReport, Embed = window.MufassirEmbed, Secrets = window.MufassirSecrets, SafePath = window.MufassirSafePath, Handles = window.MufassirHandles;
 
   var state = { store: null, projects: null, kb: null, tasks: null, team: null, connectors: null, project: null, fs: null, section: 'home', embedderType: 'builtin', lastResearch: null, provider: null };
 
@@ -26,6 +26,7 @@
     var curId = await state.projects.current();
     if (curId) state.project = await state.projects.get(curId);
     render();
+    await restoreWorkspace();
     // restore saved provider (no key in UI)
     try { var pp = await state.store.get('kv', 'mufassir.provider'); if (pp && pp.value) state.provider = pp.value; } catch (e) {}
   }
@@ -103,7 +104,7 @@
       card(t('modelStatus'), '<p>' + provStatus + '</p><p class="mf-muted">' + esc(t('offlineNote')) + '</p>') +
       '</div>';
     var cb = document.getElementById('createBtn'); if (cb) cb.addEventListener('click', function () { state.section = 'projects'; render(); });
-    Array.prototype.forEach.call(document.querySelectorAll('[data-open]'), function (b) { b.addEventListener('click', async function () { state.project = await state.projects.get(b.getAttribute('data-open')); await state.projects.setCurrent(state.project.id); state.section = 'research'; render(); }); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-open]'), function (b) { b.addEventListener('click', async function () { state.project = await state.projects.get(b.getAttribute('data-open')); await state.projects.setCurrent(state.project.id); stopAutoSync(); state.section = 'research'; render(); }); });
   }
   function card(title, body, extra) { return '<section class="mf-card"><h3>' + esc(title) + '</h3><div class="mf-card-body">' + body + '</div>' + (extra ? '<div class="mf-card-foot">' + extra + '</div>' : '') + '</section>'; }
 
@@ -125,7 +126,7 @@
       var structureOn = document.getElementById('pStructure').checked;
       var project = await state.projects.create({ name: name, goal: document.getElementById('pGoal').value, description: document.getElementById('pDesc').value, structure: structureOn ? undefined : [] });
       await state.team.ensureSeed(project.id);
-      state.project = project; state.section = 'research'; render();
+      state.project = project; stopAutoSync(); state.section = 'research'; render();
     });
     bindProjectActions();
   }
@@ -136,9 +137,9 @@
       '<button class="mf-btn danger" data-delete="' + esc(p.id) + '">' + esc(t('delete')) + '</button></div></div>';
   }
   function bindProjectActions() {
-    Array.prototype.forEach.call(document.querySelectorAll('[data-open]'), function (b) { b.addEventListener('click', async function () { state.project = await state.projects.get(b.getAttribute('data-open')); await state.projects.setCurrent(state.project.id); state.section = 'research'; render(); }); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-open]'), function (b) { b.addEventListener('click', async function () { state.project = await state.projects.get(b.getAttribute('data-open')); await state.projects.setCurrent(state.project.id); stopAutoSync(); state.section = 'research'; render(); }); });
     Array.prototype.forEach.call(document.querySelectorAll('[data-archive]'), function (b) { b.addEventListener('click', async function () { await state.projects.archive(b.getAttribute('data-archive')); render(); }); });
-    Array.prototype.forEach.call(document.querySelectorAll('[data-delete]'), function (b) { b.addEventListener('click', async function () { if (!window.confirm(t('confirmDelete'))) return; await state.projects.remove(b.getAttribute('data-delete'), true); if (state.project && state.project.id === b.getAttribute('data-delete')) state.project = null; render(); }); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-delete]'), function (b) { b.addEventListener('click', async function () { if (!window.confirm(t('confirmDelete'))) return; await state.projects.remove(b.getAttribute('data-delete'), true); if (state.project && state.project.id === b.getAttribute('data-delete')) { stopAutoSync(); state.project = null; } render(); }); });
   }
 
   /* ---------------- RESEARCH SPACE ---------------- */
@@ -160,9 +161,9 @@
     var q = document.getElementById('q').value.trim(); if (!q) return; var mode = document.getElementById('mode').value;
     var out = document.getElementById('researchOut'); out.innerHTML = '<p class="mf-working">' + esc(t('working')) + '</p>';
     try {
-      var generate = buildGenerate();
+      var generate = buildGenerate(); var agentGenerate = buildAgentGenerate();
       var result, reviewer = null, subtasks = [];
-      if (useTeam) { var r = await state.team.runResearch(state.project.id, q, { kb: state.kb, k: 8, generate: generate }); result = r.draft; reviewer = r.reviewer; subtasks = r.subtasks; }
+      if (useTeam) { var r = await state.team.runResearch(state.project.id, q, { kb: state.kb, k: 8, generate: generate, researchGenerate: generate, agentGenerate: agentGenerate, projectProvider: state.provider, defaultProvider: state.provider }); result = r.draft; reviewer = r.reviewer; subtasks = r.subtasks; }
       else { result = await Research.research(state.kb, state.project.id, q, { mode: mode, k: 8, generate: generate }); }
       state.lastResearch = result;
       // save conversation per project
@@ -205,6 +206,7 @@
       '<label class="mf-btn">' + esc(t('linkFolder')) + ' (webkitdirectory)<input type="file" id="dirInput" webkitdirectory hidden /></label>' +
       (canPick ? '<button class="mf-btn primary" id="pickFolder">' + esc(t('linkFolder')) + '</button>' : '') +
       '</div><p class="mf-muted">' + esc(t('browserLimits')) + '</p>' +
+      '<div class="mf-sync-row"><button class="mf-btn" id="syncNow">' + esc('مزامنة الآن') + '</button><button class="mf-btn" id="reconnectFolder">' + esc('إعادة ربط المجلد') + '</button><button class="mf-btn" id="unlinkFolder">' + esc('إلغاء الربط') + '</button><span id="syncStatus" class="mf-muted"></span></div>' +
       '<details class="mf-details"><summary>' + esc(t('secureBridge')) + '</summary>' +
       '<form id="bridgeForm" class="mf-form"><label>Bridge URL<input id="bUrl" value="http://127.0.0.1:8787" /></label><label>Token<input id="bToken" /></label><label>Root id<input id="bRoot" value="root0" /></label><button class="mf-btn" type="submit">' + esc('اتصال') + '</button></form></details></div>' +
       '<div id="fsBrowser"></div><div id="indexProgress"></div>' +
@@ -216,31 +218,38 @@
     document.getElementById('fileInput').addEventListener('change', async function (e) { await ingestFiles(Array.prototype.slice.call(e.target.files)); });
     document.getElementById('dirInput').addEventListener('change', async function (e) { await ingestFiles(Array.prototype.slice.call(e.target.files)); });
     if (canPick) document.getElementById('pickFolder').addEventListener('click', async function () {
-      try { state.fs = await FS.HandleFS.pick({ mode: 'readwrite' }); var ok = await state.fs.ensurePermission('readwrite'); if (!ok) { toast(t('failed'), 'err'); return; } await state.projects.update(state.project.id, { workspace: { type: 'local', localPath: state.fs.name } }); await browse(''); toast(t('done')); } catch (e) { if (e.name !== 'AbortError') toast(e.message, 'err'); }
+      try { state.fs = await FS.HandleFS.pick({ mode: 'readwrite' }); var ok = await state.fs.ensurePermission('readwrite'); if (!ok) { toast(t('failed'), 'err'); return; } await state.projects.update(state.project.id, { workspace: { type: 'local', localPath: state.fs.name } }); if (Handles) await Handles.saveHandle(state.store, state.project.id, state.fs.handle); state.linked = true; await browse(''); toast(t('done')); startAutoSync(); } catch (e) { if (e.name !== 'AbortError') toast(e.message, 'err'); }
     });
-    var bf = document.getElementById('bridgeForm'); bf.addEventListener('submit', async function (e) { e.preventDefault(); try { var B = FS.BridgeFS; var base = document.getElementById('bUrl').value; var token = document.getElementById('bToken').value; var rootId = document.getElementById('bRoot').value; state.fs = new B(base, token, rootId); var r = await state.fs.list(''); await state.projects.update(state.project.id, { workspace: { type: 'local', bridgeRoot: rootId } }); document.getElementById('fsBrowser').innerHTML = renderFsList(r, ''); bindFs(); toast(t('done')); } catch (e) { toast(e.message, 'err'); } });
+    var bf = document.getElementById('bridgeForm'); bf.addEventListener('submit', async function (e) { e.preventDefault(); try { var B = FS.BridgeFS; var base = document.getElementById('bUrl').value; var token = document.getElementById('bToken').value; var rootId = document.getElementById('bRoot').value; state.fs = new B(base, token, rootId); var r = await state.fs.list(''); await state.projects.update(state.project.id, { workspace: { type: 'local', bridgeRoot: rootId } }); if (Handles) { await Handles.saveBridgeLink(state.store, state.project.id, { baseUrl: base, rootId: rootId, readonly: false }); if (Secrets) await Secrets.setSecret('bridgeToken:' + state.project.id, token, { sessionOnly: false }); } state.linked = true; document.getElementById('fsBrowser').innerHTML = renderFsList(r, ''); bindFs(); toast(t('done')); startAutoSync(); } catch (e) { toast(e.message, 'err'); } });
 
+    var sn = document.getElementById('syncNow'); if (sn) sn.addEventListener('click', manualSync);
+    var rf = document.getElementById('reconnectFolder'); if (rf) rf.addEventListener('click', reconnectFolder);
+    var uf = document.getElementById('unlinkFolder'); if (uf) uf.addEventListener('click', unlinkFolder);
     Array.prototype.forEach.call(document.querySelectorAll('[data-remove-doc]'), function (b) { b.addEventListener('click', async function () { if (!window.confirm(t('confirmDeleteFile'))) return; await state.kb.removeDocument(state.project.id, b.getAttribute('data-remove-doc')); render(); }); });
     Array.prototype.forEach.call(document.querySelectorAll('[data-quran]'), function (b) { b.addEventListener('click', async function () { await state.projects.update(state.project.id, { quranReference: { file: b.getAttribute('data-quran') } }); toast(t('done')); render(); }); });
     document.getElementById('kbSearch').addEventListener('submit', async function (e) { e.preventDefault(); var q = document.getElementById('kbQ').value; var mode = document.getElementById('kbMode').value; var hits = await state.kb.search(state.project.id, q, { mode: mode, k: 8 }); document.getElementById('kbResults').innerHTML = hits.map(function (h) { return '<div class="mf-hit"><strong>' + esc(h.file) + '</strong>' + (h.page != null ? ' ص' + h.page : '') + (h.section ? ' · ' + esc(h.section) : '') + '<p>' + esc(h.snippet) + '</p></div>'; }).join('') || '<p class="mf-muted">—</p>'; });
 
+    if (!state.fs) await restoreWorkspace();
     if (state.fs) await browse('');
   }
 
   async function browse(rel) {
     var box = document.getElementById('fsBrowser'); if (!box || !state.fs) return;
+    state.cwd = rel || '';
     try { var entries = await state.fs.list(rel); box.innerHTML = '<h4>' + esc(rel || '/') + '</h4>' + renderFsList(entries, rel); bindFs(); } catch (e) { box.innerHTML = '<p class="mf-error">' + esc(e.message) + '</p>'; }
   }
   function renderFsList(entries, rel) {
     return '<ul class="mf-fs">' + (rel ? '<li><button class="mf-btn" data-up="' + esc(parentRel(rel)) + '">⬆ ..</button></li>' : '') +
       entries.map(function (e) { return '<li class="mf-fs-' + e.kind + '">' + (e.kind === 'directory' ? '<button class="mf-link" data-dir="' + esc(e.path) + '">📁 ' + esc(e.name) + '</button>' : '<span>📄 ' + esc(e.name) + '</span>') + (e.kind !== 'directory' ? ' <button class="mf-btn" data-file="' + esc(e.path) + '">' + esc(t('index')) + '</button>' : ' <button class="mf-btn" data-dirindex="' + esc(e.path) + '">' + esc(t('index')) + '</button>') + (e.symlink ? ' <span class="mf-warn">symlink</span>' : '') + '</li>'; }).join('') + '</ul>' +
-      '<button class="mf-btn primary" id="indexAll">' + esc(t('index')) + ' (' + esc(rel || '/') + ')</button>';
+      '<div class="mf-index-actions"><button class="mf-btn primary" id="indexCurrent" title="' + esc('فهرسة المجلد الحالي فقط') + '">' + esc(t('index')) + ': ' + esc(rel || '/') + ' (' + esc('المجلد الحالي') + ')</button>' +
+      '<button class="mf-btn" id="indexWhole" title="' + esc('فهرسة المشروع بالكامل من الجذر') + '">' + esc(t('index')) + ': ' + esc('المشروع بالكامل') + '</button></div>';
   }
   function bindFs() {
     Array.prototype.forEach.call(document.querySelectorAll('[data-dir]'), function (b) { b.addEventListener('click', function () { browse(b.getAttribute('data-dir')); }); });
     Array.prototype.forEach.call(document.querySelectorAll('[data-up]'), function (b) { b.addEventListener('click', function () { browse(b.getAttribute('data-up')); }); });
     Array.prototype.forEach.call(document.querySelectorAll('[data-file]'), function (b) { b.addEventListener('click', async function () { await indexOneFromFs(b.getAttribute('data-file')); }); });
-    var ia = document.getElementById('indexAll'); if (ia) ia.addEventListener('click', async function () { await indexFolder(''); });
+    var ic = document.getElementById('indexCurrent'); if (ic) ic.addEventListener('click', async function () { await indexFolder(state.cwd || '', 'current'); });
+    var iw = document.getElementById('indexWhole'); if (iw) iw.addEventListener('click', async function () { await indexFolder('', 'whole'); });
     Array.prototype.forEach.call(document.querySelectorAll('[data-dirindex]'), function (b) { b.addEventListener('click', async function () { await indexFolder(b.getAttribute('data-dirindex')); }); });
   }
   function parentRel(rel) { var i = String(rel).lastIndexOf('/'); return i < 0 ? '' : rel.slice(0, i); }
@@ -253,18 +262,45 @@
 
   async function indexOneFromFs(rel) { try { var bytes = await state.fs.readBytes(rel); await state.kb.indexDocument(state.project.id, { name: baseName(rel), bytes: bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), sourceKey: rel, path: rel }); toast(t('done')); render(); } catch (e) { toast(e.message, 'err'); } }
 
-  async function indexFolder(rel) { await scanIndex(rel); render(); }
-  async function scanIndex(rel) {
-    var prog = document.getElementById('indexProgress'); var count = 0; var seen = {};
-    async function walk(dir) {
-      var entries; try { entries = await state.fs.list(dir); } catch (e) { return; }
-      for (var i = 0; i < entries.length; i++) { var e = entries[i]; if (e.symlink) continue; if (e.kind === 'directory') { await walk(e.path); continue; } var name = e.name; if (!KB.INDEXABLE[extOf(name)]) continue; try { var bytes = await state.fs.readBytes(e.path); seen[e.path] = 1; var r = await state.kb.indexDocument(state.project.id, { name: name, bytes: bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), sourceKey: e.path, path: e.path }, { onProgress: function () {} }); if (r.status !== 'unchanged') count++; } catch (err) {} if (prog) prog.textContent = t('working') + ' ' + count; await U.yieldToUI(); }
+  function startAutoSync() { if (!state.fs || !state.project || !AutoSync) return; stopAutoSync(); state.autoSync = AutoSync.create(state.fs, state.kb, state.project.id, { rel: '', onState: function () { updateSyncStatus(); }, onSync: function () { updateSyncStatus(); } }).start(); updateSyncStatus(); }
+  function stopAutoSync() { if (state.autoSync) { try { state.autoSync.stop(); } catch (e) {} state.autoSync = null; } updateSyncStatus(); }
+  function updateSyncStatus() { var el = document.getElementById('syncStatus'); if (!el) return; var s = state.autoSync ? state.autoSync.getState() : { status: 'stopped', mode: '' }; el.textContent = s.status === 'stopped' ? '' : (s.mode + ' · ' + s.status + (s.lastError ? ' · ' + s.lastError : '')); }
+  function manualSync() { if (state.autoSync) state.autoSync.syncNow(); else if (state.fs) scanIndex(''); }
+
+  /* Phase 3: restore a previously linked local folder (handle persisted in IndexedDB; permission re-checked; data kept). */
+  async function restoreWorkspace() {
+    if (!state.project || !Handles) return;
+    if (FS.HandleFS.supported()) {
+      var r = await Handles.ensureRestored(state.store, state.project.id, 'readwrite', false);
+      if (r && r.handle && Handles.isGranted(r.permission)) { state.fs = new FS.HandleFS(r.handle, {}); state.linked = true; return; }
+      state.linked = false; state.pendingHandle = r && r.handle ? r.handle : null; return;   // not shown connected
     }
-    await walk(rel || '');
-    // incremental: remove docs under this folder no longer present
-    var docs = await state.kb.listDocs(state.project.id); for (var d = 0; d < docs.length; d++) { var doc = docs[d]; if (doc.sourcePath && doc.sourcePath.indexOf((rel || '') + '/') === 0 && !seen[doc.sourcePath]) await state.kb.removeDocument(state.project.id, doc.id); }
-    await state.projects.addLog(state.project.id, 'sources.indexFolder', { folder: rel, changed: count });
+    // secure bridge restore (token entered fresh / from encrypted secrets; never a broad disk grant)
+    var link = await Handles.getBridgeLink(state.store, state.project.id);
+    if (link && link.baseUrl) { state.pendingBridge = link; }
   }
+  /* explicit reconnect (user gesture) re-requests permission; never broadens scope */
+  async function reconnectFolder() {
+    if (!state.project) return;
+    if (state.pendingHandle) { var perm = await Handles.requestPermission(state.pendingHandle, 'readwrite'); if (Handles.isGranted(perm)) { state.fs = new FS.HandleFS(state.pendingHandle, {}); state.linked = true; await Handles.saveHandle(state.store, state.project.id, state.pendingHandle); state.pendingHandle = null; startAutoSync(); render(); return; } toast(t('failed') + ': ' + perm, 'err'); return; }
+    // re-pick folder
+    if (FS.HandleFS.supported()) { try { var hfs = await FS.HandleFS.pick({ mode: 'readwrite' }); if (await hfs.ensurePermission('readwrite')) { state.fs = hfs; state.linked = true; await Handles.saveHandle(state.store, state.project.id, hfs.handle); await state.projects.update(state.project.id, { workspace: { type: 'local', localPath: hfs.name } }); startAutoSync(); render(); } } catch (e) { if (e.name !== 'AbortError') toast(e.message, 'err'); } return; }
+    toast(t('failed'), 'err');
+  }
+  async function unlinkFolder() { stopAutoSync(); if (state.project && Handles) { await Handles.clearHandle(state.store, state.project.id); await Handles.clearBridgeLink(state.store, state.project.id); } state.fs = null; state.linked = false; state.pendingHandle = null; render(); /* index + conversations + results kept */ }
+
+  /* FIX: single centralized, SAFE scan (no data loss on partial error). scanIndex delegates to KB.scanFolder. */
+  async function indexFolder(rel, scopeLabel) { var res = await scanIndex(rel); render(); return res; }
+  async function scanIndex(rel) {
+    var prog = document.getElementById('indexProgress'); var folder = (rel == null ? '' : rel);
+    if (!state.fs) { if (prog) prog.textContent = t('failed'); return { ok: false, error: 'no-fs' }; }
+    var result = await state.kb.scanFolder(state.fs, state.project.id, folder, { onProgress: function (p) { if (prog) prog.textContent = t('working') + ' ' + p.processed + ' (+' + p.changed + ', ~' + p.failed + ')'; } });
+    await state.projects.addLog(state.project.id, 'sources.indexFolder', { folder: folder, ok: result.ok, changed: result.changed, removed: result.removed, processed: result.processed, failed: result.failed.length, errors: result.errors.length });
+    if (prog) prog.innerHTML = scanSummary(result);
+    if (!result.ok && result.failed && result.failed.length) toast(t('failed') + ': ' + result.failed.length + ' — ' + esc(result.failed[0].message), 'err');
+    return result;
+  }
+  function scanSummary(r) { return esc('النطاق: ' + (r.rel || '/')) + ' · ' + esc('معالج') + ' ' + r.processed + ' · ' + esc('جديد/معدّل') + ' ' + r.changed + ' · ' + esc('بلا تغيير') + ' ' + r.unchanged + ' · ' + esc('متجاهَل') + ' ' + r.ignored + ' · ' + esc('فاشل') + ' ' + r.failed.length + ' · ' + esc('محذوف من الفهرس') + ' ' + r.removed + ' · ' + esc(r.ok ? 'نجح' : 'جزئي (لم يُحذف شيء)'); }
   function baseName(p) { var i = String(p).lastIndexOf('/'); return i < 0 ? p : p.slice(i + 1); }
   function extOf(n) { var m = String(n).toLowerCase().match(/\.([a-z0-9]+)$/); return m ? m[1] : ''; }
 
@@ -370,6 +406,15 @@
       return { system: 'أنت مساعد بحث علمي. لا تختلق مصادر أو أرقام صفحات. اعتمد فقط على الأدلة المرفقة. افصل النص الأصلي عن التحليل. اذكر النقص. لا تصدر فتاوى.', prompt: 'السؤال: ' + ctx.question + '\n\nالأدلة:\n' + ev + '\n\nأجب بإجابة موثّقة موجزة، وافصل التحليل عن النص الأصلي، وبيّن النقص والاختلاف.' };
     };
     return async function (ctx) { var p = prompt2(ctx); var out = await Providers.generate(prov, { system: p.system, prompt: p.prompt, maxTokens: 1200 }); return { text: out.text, provider: out.provider, model: out.model }; };
+  }
+  /* agent-style generate(cfg, req): per-agent provider/model; external requires consent; no full-file dump. */
+  function buildAgentGenerate() {
+    return async function (cfg, req) {
+      req = req || {}; var prov = (cfg && (cfg.baseUrl || cfg.type === 'local-webllm')) ? cfg : state.provider;
+      if (!prov || (!prov.baseUrl && prov.type !== 'local-webllm')) throw new Error('no-model');
+      var local = Providers.isLocal(prov); if (!local && !prov.consentSendData && !cfg.consentSendData) throw new Error('external-consent-required');
+      var out = await Providers.generate(prov, { system: req.system || '', prompt: req.prompt || '', maxTokens: req.maxTokens || 1200 }); return { text: out.text, provider: out.provider, model: out.model };
+    };
   }
 
   /* start */

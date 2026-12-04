@@ -17,7 +17,7 @@
 
   function KB(store, embedder, options) {
     this.store = store;
-    this.embedder = embedder || (Embed && Embed.createEmbedder({ type: 'builtin' }));
+    this.embedder = embedder || (Embed && Embed.createEmbedder({ type: 'builtin' })); this.embeddingModel = embeddingTag(this.embedder);
     this.options = options || {};
     this.concurrency = this.options.concurrency || 2;
   }
@@ -63,7 +63,7 @@
       if (options.shouldCancel && options.shouldCancel()) return { status: 'cancelled' };
       var slice = chunks.slice(i, i + BATCH);
       var vecs = await this.embedder.embedBatch(slice.map(function (c) { return c.text; }));
-      for (var j = 0; j < slice.length; j++) { slice[j].vector = vecs[j]; slice[j].id = docId + ':c' + (i + j); slice[j].chunkIndex = i + j; slice[j].original = slice[j].text; embedded.push(slice[j]); }
+      for (var j = 0; j < slice.length; j++) { slice[j].vector = vecs[j]; slice[j].id = docId + ':c' + (i + j); slice[j].embeddingModel = embeddingTag(this.embedder); slice[j].embeddingVersion = this.embedder.version || '1'; slice[j].chunkIndex = i + j; slice[j].original = slice[j].text; embedded.push(slice[j]); }
       if (options.onProgress) options.onProgress({ docId: docId, done: Math.min(i + BATCH, chunks.length), total: chunks.length });
       await util.yieldToUI();
     }
@@ -75,7 +75,7 @@
       sourcePath: input.path || null, contentHash: contentHash, mtime: input.mtime || null,
       bytes: input.bytes ? input.bytes.length : (rawForHash.length || 0),
       chunkCount: embedded.length, status: extracted.error ? 'partial' : 'indexed', error: extracted.error || null,
-      quran: quran, original: true, originalText: quran ? originalText : undefined,   // keep immutable original for Quran
+      embeddingModel: embeddingTag(this.embedder), quran: quran, original: true, originalText: quran ? originalText : undefined,   // keep immutable original for Quran
       pages: extracted.pages ? extracted.pages.length : (extracted.meta && extracted.meta.numPages) || null,
       sections: extracted.sections || [], updated: util.now()
     };
@@ -92,6 +92,24 @@
   KB.prototype.removeDocument = async function (projectId, docId) {
     await this._removeChunks(docId); await this.store.del('docs', docId); return { ok: true };
   };
+
+  /* switch embedder; reindex all docs if the embedding model changed (vectors no longer comparable). */
+  KB.prototype.setEmbedder = async function (embedder, projectId) {
+    var prev = this.embeddingModel; this.embedder = embedder; this.embeddingModel = embeddingTag(embedder);
+    if (prev && prev !== this.embeddingModel && projectId) { var r = await this.reindexAll(projectId); return { changed: true, previous: prev, current: this.embeddingModel, reindexed: r.reindexed }; }
+    return { changed: prev !== this.embeddingModel, previous: prev, current: this.embeddingModel };
+  };
+  KB.prototype.reindexAll = async function (projectId) {
+    var docs = await this.listDocs(projectId); var n = 0; var self = this;
+    for (var i = 0; i < docs.length; i++) { var d = docs[i]; if (!d.sourcePath) continue; /* sourcePath docs re-read by caller; here re-embed stored text */ }
+    // re-embed stored chunks from their preserved original text (no re-read needed)
+    var chunks = await this.listChunks(projectId); var byDoc = {};
+    chunks.forEach(function (c) { (byDoc[c.docId] = byDoc[c.docId] || []).push(c); });
+    var keys = Object.keys(byDoc);
+    for (var k = 0; k < keys.length; k++) { var list = byDoc[keys[k]]; var vecs = await self.embedder.embedBatch(list.map(function (c) { return c.original || c.text; })); for (var j = 0; j < list.length; j++) { list[j].vector = vecs[j]; list[j].embeddingModel = self.embeddingModel; list[j].embeddingVersion = self.embedder.version || '1'; await self.store.put('chunks', list[j]); } n++; }
+    return { reindexed: n };
+  };
+  KB.prototype.embedderInfo = function () { var e = this.embedder || {}; return { type: e.type || 'builtin', kind: e.kind || 'lexical', name: e.name || 'mufassir-builtin-lexical', version: e.version || '1', neural: !!e.neural, local: e.type === 'builtin' || e.type === 'local-endpoint', model: this.embeddingModel }; };
 
   /* ---- retrieval ---- */
   KB.prototype._corpus = async function (projectId, filter) {
@@ -147,6 +165,7 @@
     return this.hybridSearch(projectId, query, k, filter);
   };
 
+  function embeddingTag(e){ if(!e) return 'mufassir-builtin-lexical@1'; return (e.name||e.type||'embed') + '@' + (e.version||'1'); }
   function stem(t) { return Embed && Embed.lightStem ? Embed.lightStem(t) : t; }
   function toCitation(chunk, score, mode) {
     return {
@@ -160,25 +179,76 @@
   function simpleHash(s) { var h = 0x811c9dc5; s = String(s); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h + ((h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24))) >>> 0; } return h.toString(16); }
   function bufferToLatin1(buf) { var b = buf instanceof Uint8Array ? buf : new Uint8Array(buf); var s = ''; for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return s; }
 
-  /* Incremental folder sync via a ScopedFS: reindex changed/added, remove deleted, skip unchanged + symlinks. */
-  KB.prototype.scanFolder = async function (fsx, projectId, rel) {
-    rel = rel || ''; var seen = {}; var changed = 0; var removed = 0; var self = this;
-    var before = await this.listDocs(projectId);
+  /* SAFE incremental folder scan. Centralized. NEVER deletes on partial error.
+     - reindex changed/added only; skip unchanged; 
+     - remove a doc ONLY if scan fully succeeded AND parent dir listed OK AND file truly absent AND in scope;
+     - distinguish not-found / read-error / dir-error / permission-denied / bridge-down;
+     - root '' scope matches root files + all subdirs; subdir scope restricted;
+     - records scan result in project timeline. */
+  KB.prototype.scanFolder = async function (fsx, projectId, rel, options) {
+    options = options || {}; rel = normSlash(rel || '').replace(/\/+$/, '');
+    var self = this; var listed = {}, okDirs = {}, seen = {}; var changed = 0, unchanged = 0, removed = 0, ignored = 0, processed = 0;
+    var errors = [], failed = []; var scanComplete = true;
+    var before = (await this.listDocs(projectId)).filter(function (d) { return d.sourcePath && inScope(d.sourcePath, rel); });
+
     async function walk(dir) {
-      var entries; try { entries = await fsx.list(dir); } catch (e) { return; }
+      var entries;
+      try { entries = await fsx.list(dir); }
+      catch (e) { scanComplete = false; errors.push({ dir: dir, kind: classifyFsError(e, 'dir'), message: e.message || String(e) }); return; }
+      okDirs[normSlash(dir)] = 1;
       for (var i = 0; i < entries.length; i++) {
-        var e = entries[i]; if (e.symlink) continue; if (e.kind === 'directory') { await walk(e.path); continue; }
-        var name = e.name; if (!INDEXABLE[extOfName(name)]) continue; var sourcePath = e.path; seen[sourcePath] = 1;
-        try { var bytes = await fsx.readBytes(sourcePath); var r = await self.indexDocument(projectId, { name: name, bytes: bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), sourceKey: sourcePath, path: sourcePath }); if (r.status !== 'unchanged') changed++; } catch (err) {}
+        var e = entries[i]; if (e.symlink) { ignored++; continue; }
+        var sourcePath = normSlash(e.path);
+        if (e.kind === 'directory') { await walk(e.path); continue; }
+        // file
+        var name = e.name; var inScopeFile = inScope(sourcePath, rel);
+        if (!INDEXABLE[extOfName(name)]) { if (inScopeFile) ignored++; continue; }
+        if (!inScopeFile) continue;
+        listed[sourcePath] = 1; seen[sourcePath] = 1;                 // verified present in listing
+        try {
+          var bytes = await fsx.readBytes(e.path);
+          var r = await self.indexDocument(projectId, { name: name, bytes: bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), sourceKey: sourcePath, path: sourcePath });
+          processed++; if (r.status === 'unchanged') unchanged++; else changed++;
+        } catch (err) { scanComplete = false; failed.push({ path: sourcePath, kind: classifyFsError(err, 'read'), message: err.message || String(err) }); }
+        if (options.onProgress) try { options.onProgress({ processed: processed, changed: changed, failed: failed.length }); } catch (e) {}
         await util.yieldToUI();
       }
     }
-    await walk(rel);
-    for (var d = 0; d < before.length; d++) { var doc = before[d]; if (doc.sourcePath && inScope(doc.sourcePath, rel) && !seen[doc.sourcePath]) { await this.removeDocument(projectId, doc.id); removed++; } }
-    return { changed: changed, removed: removed, total: (await this.listDocs(projectId)).length };
+
+    try { await walk(rel); } catch (e) { scanComplete = false; errors.push({ dir: rel, kind: classifyFsError(e, 'dir'), message: e.message || String(e) }); }
+
+    // REMOVAL ONLY on a fully successful scan; parent dir listed; file truly absent; in scope; not read-failed.
+    if (scanComplete && errors.length === 0 && failed.length === 0) {
+      for (var d = 0; d < before.length; d++) {
+        var doc = before[d]; var sp = normSlash(doc.sourcePath);
+        if (listed[sp] || seen[sp]) continue;
+        var parent = parentOf(sp);
+        if (!okDirs[normSlash(parent)] && !okDirs[normSlash(rel)]) continue;   // parent not listed -> don't delete
+        await this.removeDocument(projectId, doc.id); removed++;
+      }
+    } else { /* keep previous index intact on any partial error */ }
+
+    var result = { ok: scanComplete && errors.length === 0 && failed.length === 0, changed: changed, unchanged: unchanged, removed: removed, processed: processed, ignored: ignored, failed: failed, errors: errors, total: (await this.listDocs(projectId)).length, rel: rel, scannedDirs: Object.keys(okDirs).length };
+    // record scan in project timeline
+    try { var proj = await this.store.get('projects', projectId); if (proj) { proj.timeline = proj.timeline || []; proj.timeline.push({ t: util.now(), type: 'scan.result', data: { rel: rel, ok: result.ok, changed: changed, unchanged: unchanged, removed: removed, processed: processed, ignored: ignored, failed: failed.length, errors: errors.length } }); if (proj.timeline.length > 500) proj.timeline = proj.timeline.slice(-500); proj.updated = util.now(); await this.store.put('projects', proj); } } catch (e) {}
+    if (options.onResult) try { options.onResult(result); } catch (e) {}
+    return result;
   };
-  function inScope(p, rel) { if (!rel) return true; var base = rel.replace(/\/+$/, ''); return p === base || p.indexOf(base + '/') === 0; }
+
+  /* classify FS errors: NOT_FOUND vs READ_ERROR vs DIR_ERROR vs PERMISSION_DENIED vs BRIDGE_DOWN */
+  function classifyFsError(e, phase) {
+    var msg = ((e && e.message) || String(e || '')).toLowerCase(); var code = (e && e.code) || '';
+    if (code === 'NOT_FOUND' || /not[ _-]?found|no such|enoent|\b404\b/.test(msg)) return 'not-found';
+    if (code === 'PERMISSION_DENIED' || /permission|denied|notallowed|not[ _-]?allowed|eacces|eperm|\b401\b|\b403\b|readonly|read-only/.test(msg)) return 'permission-denied';
+    if (/fetch failed|econnrefused|econnreset|network|offline|failed to fetch|socket|hang up|\b503\b|\b504\b|\b502\b|timeout|aborted|bridge/.test(msg) || code === 'BRIDGE_DOWN') return 'bridge-down';
+    if (phase === 'read' || code === 'READ_ERROR') return 'read-error';
+    return 'dir-error';
+  }
+  function normSlash(p) { return String(p == null ? '' : p).replace(/\\/g, '/'); }
+  function inScope(p, rel) { p = normSlash(p); rel = normSlash(rel || '').replace(/\/+$/, ''); if (!rel) return true; if (p === rel) return true; return p.indexOf(rel + '/') === 0; }
+  function parentOf(p) { p = normSlash(p); var i = p.lastIndexOf('/'); return i < 0 ? '' : p.slice(0, i); }
   function extOfName(n) { var m = String(n).toLowerCase().match(/\.([a-z0-9]+)$/); return m ? m[1] : ''; }
+  KB.classifyFsError = classifyFsError; KB.inScope = inScope;
 
   KB.INDEXABLE = INDEXABLE;
   return { KB: KB, INDEXABLE: INDEXABLE };

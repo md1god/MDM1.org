@@ -105,3 +105,13 @@ test('bridge root scoping: cannot escape granted root via mkdir/write', async ()
     r = await api(b.port, b.token, 'read?root=root999&path=x'); assert.ok(r.status >= 400);   // unknown root denied
   } finally { b.stop(); }
 });
+
+
+test('CORS/origin: external site cannot call bridge even with token', async () => {
+  const root = mktmp(); fs.writeFileSync(path.join(root, 'a.txt'), 'x', 'utf8');
+  const b = await startBridge(root); assert.ok(b.ok);
+  try {
+    const res = await fetch('http://127.0.0.1:' + b.port + '/mufassir-api/roots', { headers: { 'X-Mufassir-Token': b.token, 'Origin': 'http://evil.example.com' } });
+    assert.equal(res.status, 403); const d = await res.json(); assert.equal(d.code, 'ORIGIN_DENIED');
+  } finally { b.stop(); }
+});

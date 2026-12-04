@@ -165,6 +165,9 @@
     return this._req('/mufassir-api/write', { method: 'POST', body: JSON.stringify(body) });
   };
   BridgeFS.prototype.mkdir = function (rel) { if (this.readonly) return Promise.reject(readonly()); var safe = safepath.cleanRelativePath(rel || ''); return this._req('/mufassir-api/mkdir', { method: 'POST', body: JSON.stringify({ root: this.rootId, path: safe }) }); };
+  /* poll file-change notifications from the bridge. Returns {changes:[{seq,event,name,t}], seq}. */
+  BridgeFS.prototype.changes = function (since) { return this._req('/mufassir-api/changes?root=' + encodeURIComponent(this.rootId || '') + '&since=' + encodeURIComponent(since || 0)); };
+
   BridgeFS.prototype.remove = function (rel, options) { options = options || {}; if (this.readonly) return Promise.reject(readonly()); if (!options.confirm) return Promise.reject(Object.assign(new Error('الحذف يتطلب تأكيداً صريحاً'), { code: 'CONFIRM_REQUIRED' })); var safe = safepath.cleanRelativePath(rel || ''); return this._req('/mufassir-api/delete', { method: 'POST', body: JSON.stringify({ root: this.rootId, path: safe, confirm: true, recursive: !!options.recursive }) }); };
 
   /* helpers */

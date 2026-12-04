@@ -67,7 +67,7 @@
 ```
 cd المفسر
 node scripts-check.js                 # صحة JS + JSON + الأصول + الإصدار + فحص أسرار أولي
-npm.cmd test                          # node --test research/test/  (60+ اختباراً)
+npm.cmd run check                     # scripts-check\nnpm.cmd test                          # node --test --test-force-exit (98 اختباراً)\nnpm.cmd run test:all                  # check + build + tests\nnpm.cmd run build                     # build.js
 # مع متصفح (اختياري، يُتخطى إن غاب):
 npx.cmd playwright install chromium
 NODE_PATH=<playwright-node_modules> node --test research/test/browser-smoke.test.js

@@ -37,7 +37,7 @@ test('fallback chain: tries in order; collects errors; no silent success', async
   const origFetch = global.fetch;
   global.fetch = async (url, init) => { calls.push(url); if (String(url).includes('bad')) return { ok: false, status: 500, text: async () => 'err' }; return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: 'hi' } }] }), text: async () => '' }; };
   try {
-    const providers = [{ id: 'bad', type: 'openai-compatible', baseUrl: 'http://x/bad', model: 'm', requiresKey: false }, { id: 'good', type: 'openai-compatible', baseUrl: 'http://x/good', model: 'm', requiresKey: false }];
+    const providers = [{ id: 'bad', type: 'openai-compatible', baseUrl: 'http://x/bad', model: 'm', requiresKey: false, consentSendData: true }, { id: 'good', type: 'openai-compatible', baseUrl: 'http://x/good', model: 'm', requiresKey: false, consentSendData: true }];
     const out = await P.generateWithFallback(providers, { prompt: 'x' });
     assert.equal(out.text, 'hi'); assert.equal(out.usedProvider, 'good'); assert.ok(calls.length >= 1);
     // all fail

@@ -116,7 +116,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'OPTIONS') { cors(req, res); res.writeHead(204); res.end(); return; }
 
     if (url.pathname.startsWith('/mufassir-api/')) {
-      cors(req, res);
+      if (!cors(req, res)) { sendJson(res, 403, { error: 'Origin غير مسموح', code: 'ORIGIN_DENIED' }); return; }   // no external site can call the bridge
       if (!auth(req)) { sendJson(res, 401, { error: 'رمز غير صالح', code: 'UNAUTHORIZED' }); return; }
       const api = url.pathname.slice('/mufassir-api/'.length);
 

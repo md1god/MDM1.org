@@ -4,10 +4,11 @@
   'use strict';
   var util = root.MufassirUtil || (typeof require === 'function' ? require('./util.js') : null);
   var Research = root.MufassirResearch || (typeof require === 'function' ? require('./research.js') : null);
-  var api = factory(util, Research);
+  var Agents = root.MufassirAgents || (typeof require === 'function' ? require('./agents.js') : null);
+  var api = factory(util, Research, Agents);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.MufassirTeam = api;
-}(typeof self !== 'undefined' ? self : this, function (util, Research) {
+}(typeof self !== 'undefined' ? self : this, function (util, Research, Agents) {
   'use strict';
   util = util || {};
 
@@ -41,7 +42,9 @@
       tools: Array.isArray(input.tools) ? input.tools : ['kb.search', 'citation.verify'],                     // available tools
       permissions: Object.assign({ read: true, write: false, externalSend: false, externalPublish: false, delete: false }, input.permissions || {}),
       outputFormat: input.outputFormat || 'markdown-cited', handoff: input.handoff || 'manager',               // handoff mechanism
-      model: input.model || null, provider: input.provider || null, independent: !!input.independent, roleKey: input.roleKey || null,
+      model: input.model || null, provider: input.provider || null, independent: !!input.independent, roleKey: input.roleKey || null, enabled: input.enabled !== false,
+      instructions: input.instructions || (typeof Agents !== 'undefined' && Agents ? Agents.roleInstructions(input.roleKey, input.name) : ''),
+      status: 'idle', executionLog: [], maxRetries: input.maxRetries != null ? input.maxRetries : 1,
       created: util.now()
     };
   }
@@ -61,47 +64,68 @@
   Team.prototype.update = function (id, patch) { var self = this; return this.store.get('team', id).then(function (a) { if (!a) throw new Error('الباحث غير موجود'); return self.store.put('team', Object.assign({}, a, patch, { id: a.id })); }); };
   Team.prototype.ensureSeed = async function (projectId) { var existing = await this.list(projectId); if (existing.length) return existing; var seed = seedTeam(projectId); for (var i = 0; i < seed.length; i++) await this.store.put('team', seed[i]); return seed; };
 
-  /* Manager orchestration: split -> dispatch -> collect -> compare -> independent review. */
+  /* REAL manager orchestration (Phase 5):
+     1 analyze -> 2 split -> 3 pick specialties -> 4 dispatch -> 5 EACH agent executes its task (own instructions+model+sources+tools)
+     -> 6 save per-agent evidence+output -> 7 manager collects -> 8 conflicts+gaps -> 9 INDEPENDENT reviewer -> 10 approve or reject with reasons. */
   Team.prototype.runResearch = async function (projectId, question, ctx) {
-    ctx = ctx || {}; var kb = ctx.kb; var team = await this.ensureSeed(projectId);
+    ctx = ctx || {}; var kb = ctx.kb; var team = await this.ensureSeed(projectId); var self = this;
     var manager = team.filter(function (a) { return a.roleKey === 'manager'; })[0] || team[0];
     var reviewer = team.filter(function (a) { return a.independent; })[0] || makeAgent({ projectId: projectId, name: 'مراجع علمي مستقل', roleKey: 'reviewer', independent: true });
+    var projectProvider = ctx.projectProvider || ctx.defaultProvider || null;
+    var baseCtx = { kb: kb, projectId: projectId, mode: ctx.mode || 'hybrid', k: ctx.k || 6, generate: ctx.agentGenerate || null, projectProvider: projectProvider, defaultProvider: ctx.defaultProvider || projectProvider, defaultModel: ctx.defaultModel || null, maxTokens: ctx.maxTokens };
 
-    // 1) manager splits task into subtasks
+    // 1-3) manager analyzes + splits + picks specialties
     var subQuestions = Research.decompose(question);
-    var subtasks = [];
-    for (var i = 0; i < subQuestions.length; i++) {
-      var t = await this.tasks.create({ projectId: projectId, agent: pickAgent(team, subQuestions[i]).name, title: subQuestions[i], inputs: { question: subQuestions[i] } });
-      subtasks.push(t);
-    }
-    // manager task record
-    var managerTask = await this.tasks.create({ projectId: projectId, agent: manager.name, title: 'تنسيق: ' + question, inputs: { question: question, subtasks: subtasks.map(function (t) { return t.id; }) } });
+    var neededRoles = Array.from(new Set(subQuestions.map(function (q) { return pickAgent(team, q).roleKey; })));
+    var managerTask = await this.tasks.create({ projectId: projectId, agent: manager.name, title: 'تنسيق: ' + question, inputs: { question: question, neededRoles: neededRoles } });
 
-    // 2) dispatch researchers (retrieval), collect results
+    // build subtasks assigned to appropriate agents
+    var subtasks = [];
+    for (var i = 0; i < subQuestions.length; i++) { var ag = pickAgent(team, subQuestions[i]); var t = await this.tasks.create({ projectId: projectId, agent: ag.name, title: subQuestions[i], inputs: { question: subQuestions[i], roleKey: ag.roleKey } }); subtasks.push({ task: t, agent: ag }); }
+
+    // 4-6) dispatch + execute EACH agent; per-agent execution log; retry on failure; per-agent model
     var findings = [];
     for (var s = 0; s < subtasks.length; s++) {
-      var st = subtasks[s]; var agent = pickAgent(team, st.title);
-      var r = await this.tasks.run(st.id, async function () {
-        var hits = await kb.search(projectId, st.title, { mode: 'hybrid', k: ctx.k || 6 });
-        return { agent: agent.name, question: st.title, evidence: hits };
-      });
-      if (r.status === 'succeeded') findings.push(r.finalResult || r.outputs);
+      var st = subtasks[s].task; var agent = subtasks[s].agent;
+      var r = await this.tasks.run(st.id, async function () { var out = await Agents.executeAgent(agent, { id: st.id, projectId: projectId, question: st.title, title: st.title }, baseCtx); recordExecution(self, agent, st, out); if (out.status === 'failed') throw new Error(out.error || 'agent failed'); return out; }, { maxRetries: agent.maxRetries != null ? agent.maxRetries : 1, onRetry: function () {} });
+      if (r.status === 'succeeded') findings.push(r.finalResult || r.outputs);                                  // NOT fabricated
+      else findings.push({ agent: agent.name, roleKey: agent.roleKey, task: { id: st.id, question: st.title }, evidence: [], analysis: null, aiExecuted: false, error: r.error, status: 'failed' });
     }
 
-    // 3) manager collects + compares, builds draft
+    // 7-8) manager collects + compares + conflicts + gaps
     var evidence = dedupe(findings.reduce(function (a, b) { return a.concat(b && b.evidence ? b.evidence : []); }, []));
-    var draft = await Research.research(kb, projectId, question, { k: ctx.k || 10, mode: 'hybrid', maxRetries: 1, generate: ctx.generate });
-
-    // 4) independent review (not the same agent); verified only after checks
-    var reviewTask = await this.tasks.create({ projectId: projectId, agent: reviewer.name, title: 'مراجعة مستقلة', inputs: { draftId: draft.id }, maxRetries: 1 });
     var corpus = await kb.listChunks(projectId); var byId = {}; corpus.forEach(function (c) { byId[c.id] = c; });
-    await this.tasks.run(reviewTask.id, async function () { var rev = Research.criticalReview(draft, byId); draft.review = rev; draft.verified = rev.verified; return rev; });
+    var draft = await Research.research(kb, projectId, question, { k: ctx.k || 10, mode: 'hybrid', maxRetries: 1, generate: ctx.researchGenerate || ctx.generate || null });
+    // merge agent findings as model analysis (kept separate from original text)
+    var agentAnalyses = findings.filter(function (f) { return f.aiExecuted && f.analysis; }).map(function (f) { return { agent: f.agent, analysis: f.analysis, provider: f.provider, model: f.model }; });
+    draft.agentFindings = findings; draft.agentAnalyses = agentAnalyses;
+    draft.conflicts = (draft.conflicts || []).concat(detectConflicts(findings)); draft.missing = (draft.missing || []).concat(detectGaps(findings));
+    var anyAi = findings.some(function (f) { return f.aiExecuted; }); draft.aiExecuted = anyAi; draft.generatedBy = anyAi ? 'agents+offline' : 'offline-extractive';
 
-    await this.tasks.run(managerTask.id, async function () { return { compared: evidence.length, draftId: draft.id, reviewed: true, reviewer: reviewer.name }; });
+    // 9-10) INDEPENDENT reviewer (separate instructions + provider/model when possible; not just rewording)
+    var reviewerCfg = Agents.resolveModel(reviewer, baseCtx);
+    var reviewTask = await this.tasks.create({ projectId: projectId, agent: reviewer.name, title: 'مراجعة مستقلة', inputs: { draftId: draft.id, independent: true }, maxRetries: 1 });
+    var reviewOut = await this.tasks.run(reviewTask.id, async function () {
+      var rev = Research.criticalReview(draft, byId);                                   // real checks (citations, category, Quran, conflicts)
+      var reviewerAi = null; var reviewerAiExecuted = false;
+      if (reviewer.enabled !== false && reviewerCfg && ctx.generate && Agents.externalAllowed(reviewerCfg)) {
+        try { var ro = await ctx.generate(reviewerCfg, { system: reviewer.instructions, prompt: 'راجع نقدياً (لا تكتفِ بإعادة صياغة). المراجعة: ' + JSON.stringify({ claims: (draft.claims || []).slice(0, 8), missing: draft.missing, conflicts: draft.conflicts }).slice(0, 4000), maxTokens: 800 }); reviewerAi = ro && ro.text; reviewerAiExecuted = !!reviewerAi; }
+        catch (e) { /* reviewer AI optional; real checks still applied */ }
+      }
+      var approved = rev.passed;                                                        // approve ONLY after checks
+      draft.review = rev; draft.verified = rev.verified && approved; draft.approved = approved; draft.reviewerAi = reviewerAi; draft.reviewerAiExecuted = reviewerAiExecuted;
+      draft.approval = approved ? { approved: true } : { approved: false, reasons: (rev.issues || []).slice(0, 10), note: 'لا يُعتمد التقرير إلا بعد اجتياز المراجعة أو بيان السبب.' };
+      return rev;
+    });
 
-    return { draft: draft, findings: findings, subtasks: subtasks, reviewTaskId: reviewTask.id, managerTaskId: managerTask.id, reviewer: reviewer.name, teamSize: team.length };
+    await this.tasks.run(managerTask.id, async function () { return { compared: evidence.length, draftId: draft.id, findings: findings.length, aiExecuted: anyAi, reviewed: true, reviewer: reviewer.name, approved: draft.approved }; });
+
+    return { draft: draft, findings: findings, subtasks: subtasks.map(function (x) { return x.task; }), reviewTaskId: reviewTask.id, managerTaskId: managerTask.id, reviewer: reviewer.name, teamSize: team.length, neededRoles: neededRoles, aiExecuted: anyAi, approved: draft.approved };
   };
 
+  function recordExecution(team, agent, task, out) { try { var entry = { t: util.now(), taskId: task.id, question: task.title, aiExecuted: out.aiExecuted, provider: out.provider, model: out.model, error: out.error, status: out.status, evidenceCount: (out.evidence || []).length }; agent.executionLog = (agent.executionLog || []).concat([entry]).slice(-50); agent.status = out.status; team.store.put('team', agent); } catch (e) {} }
+  function detectConflicts(findings) { return findings.filter(function (f) { return /(خلاف|اختلف|يختلف|مخالف|لا |غير|ضد)/.test((f.analysis || '') + ' ' + (f.offline && f.offline.note ? f.offline.note : '')); }).map(function (f) { return { agent: f.agent, note: 'علامة اختلاف محتملة من ' + f.agent }; }); }
+  function detectGaps(findings) { var gaps = []; findings.forEach(function (f) { if (!f.evidence || !f.evidence.length) gaps.push(f.task && f.task.question ? f.task.question : (f.agent || 'مسألة')); if (f.error) gaps.push('فشل وكيل ' + f.agent + ': ' + f.error); }); return gaps; }
   function pickAgent(team, text) {
     var t = String(text || '').toLowerCase();
     function find(key) { return team.filter(function (a) { return a.roleKey === key; })[0]; }
