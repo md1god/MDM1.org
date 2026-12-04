@@ -1,0 +1,69 @@
+/* المفسّر — shared utilities (UMD, browser + Node). */
+(function (root, factory) {
+  'use strict';
+  var api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.MufassirUtil = api;
+}(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  function uuid() {
+    if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
+    var b = new Uint8Array(16);
+    (typeof crypto !== 'undefined' && crypto.getRandomValues ? crypto : { getRandomValues: function (a) { for (var i = 0; i < a.length; i++) a[i] = Math.floor(Math.random() * 256); return a; } }).getRandomValues(b);
+    b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+    var h = [].slice.call(b).map(function (x) { return (x < 16 ? '0' : '') + x.toString(16); }).join('');
+    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+  }
+
+  function now() { return new Date().toISOString(); }
+
+  function esc(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  /* Arabic + general text normalization for SEARCH ONLY (original preserved). */
+  function normalizeForSearch(text) {
+    var s = String(text == null ? '' : text);
+    s = s.normalize ? s.normalize('NFC') : s;
+    // strip Quranic marks, harakat, tatweel, superscript alef for matching copy
+    s = s.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\uFEFF]/g, '');
+    s = s.replace(/[\u0622\u0623\u0625\u0671\u0672\u0673\u0675]/g, '\u0627'); // alef variants -> alef
+    s = s.replace(/[\u0649\u06CC]/g, '\u064A'); // alef maqsura / farsi yeh -> yeh
+    s = s.replace(/\u0643/g, '\u0643'); // kaf stays
+    s = s.replace(/[\u0624]/g, '\u0648'); // waw hamza -> waw
+    s = s.replace(/[\u0626]/g, '\u064A'); // yeh hamza -> yeh
+    s = s.replace(/[\u0629]/g, '\u0647'); // teh marbuta -> heh
+    s = s.replace(/\u0647\u0640\u0627/g, '\u0647\u0627');
+    s = s.toLowerCase();
+    s = s.replace(/\s+/g, ' ').trim();
+    return s;
+  }
+
+  function tokenize(text) {
+    var n = normalizeForSearch(text);
+    if (!n) return [];
+    return n.split(/[^\p{L}\p{N}]+/u).filter(function (t) { return t.length > 0; });
+  }
+
+  /* Cheap async yield to keep UI responsive on large inputs. */
+  function yieldToUI() { return new Promise(function (r) { setTimeout(r, 0); }); }
+
+  function chunked(items, size) { var out = []; for (var i = 0; i < items.length; i += size) out.push(items.slice(i, i + size)); return out; }
+
+  async function sha256Hex(text) {
+    var data = typeof text === 'string' ? new TextEncoder().encode(text) : text;
+    if (typeof crypto !== 'undefined' && crypto.subtle) {
+      var buf = await crypto.subtle.digest('SHA-256', data);
+      return [].slice.call(new Uint8Array(buf)).map(function (x) { return (x < 16 ? '0' : '') + x.toString(16); }).join('');
+    }
+    // FNV-1a fallback (non-crypto) for environments without subtle
+    var h = 0x811c9dc5, s = typeof text === 'string' ? text : String.fromCharCode.apply(null, new Uint8Array(data));
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h + ((h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24))) >>> 0; }
+    return ('00000000' + h.toString(16)).slice(-8);
+  }
+
+  return { uuid: uuid, now: now, esc: esc, normalizeForSearch: normalizeForSearch, tokenize: tokenize, yieldToUI: yieldToUI, chunked: chunked, sha256Hex: sha256Hex };
+}));

@@ -1,0 +1,146 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const Store = require('../store.js');
+const { KB } = require('../kb.js');
+const Embed = require('../embed.js');
+const Research = require('../research.js');
+
+function freshKB() { const s = new Store.Store(new Store.MemoryBackend()); return { store: s, kb: new KB(s, Embed.createEmbedder({ type: 'builtin' }), { concurrency: 2 }) }; }
+const enc = (s) => new TextEncoder().encode(s);
+
+test('add source + index; keyword + semantic + hybrid retrieval with citations', async () => {
+  const { kb } = freshKB(); const pid = 'p1';
+  await kb.indexDocument(pid, { name: 'tafsir.md', bytes: enc('# التفسير\n\nقال المفسر في الرحمة أن الله يرحم عباده. سورة الفاتحة تذكر الرحمن الرحيم.'), sourceKey: 'tafsir.md' });
+  await kb.indexDocument(pid, { name: 'notes.txt', bytes: enc('ملاحظات عن النحو والصرف والكلمة والجملة.'), sourceKey: 'notes.txt' });
+  const docs = await kb.listDocs(pid); assert.equal(docs.length, 2);
+  for (const mode of ['keyword', 'semantic', 'hybrid']) {
+    const hits = await kb.search(pid, 'الرحمة', { mode, k: 5 });
+    assert.ok(hits.length >= 1, mode);
+    const top = hits[0]; assert.ok(top.file, mode); assert.ok('snippet' in top, mode); assert.ok('chunkId' in top, mode); assert.ok('score' in top, mode);
+  }
+  // semantic finds the Arabic concept doc
+  const sem = await kb.search(pid, 'الرحمة', { mode: 'semantic', k: 5 });
+  assert.ok(sem.some(h => h.file === 'tafsir.md'));
+});
+
+test('per-project isolation', async () => {
+  const { kb } = freshKB();
+  await kb.indexDocument('A', { name: 'a.txt', bytes: enc('محتوى المشروع أ'), sourceKey: 'a' });
+  await kb.indexDocument('B', { name: 'b.txt', bytes: enc('محتوى المشروع ب'), sourceKey: 'b' });
+  assert.equal((await kb.listChunks('A')).every(c => c.projectId === 'A'), true);
+  const hitsA = await kb.search('A', 'المشروع', { mode: 'keyword', k: 5 });
+  assert.ok(hitsA.every(h => h.projectId === 'A'));
+});
+
+test('incremental reindex: unchanged skipped; changed reindexed; no duplicates', async () => {
+  const { kb } = freshKB(); const pid = 'p';
+  const r1 = await kb.indexDocument(pid, { name: 'f.txt', bytes: enc('النص الأصلي'), sourceKey: 'f' });
+  assert.equal(r1.status, 'indexed');
+  const n1 = (await kb.listChunks(pid)).length;
+  const r2 = await kb.indexDocument(pid, { name: 'f.txt', bytes: enc('النص الأصلي'), sourceKey: 'f' });
+  assert.equal(r2.status, 'unchanged');
+  assert.equal((await kb.listChunks(pid)).length, n1);              // no duplicate indexing
+  const r3 = await kb.indexDocument(pid, { name: 'f.txt', bytes: enc('النص المعدّل بالكامل الآن'), sourceKey: 'f' });
+  assert.equal(r3.status, 'reindexed');
+  const chunks = await kb.listChunks(pid); assert.equal(chunks.length >= 1, true);
+  assert.ok(chunks.every(c => !c.text.includes('الأصلي')));          // old chunks removed
+});
+
+test('delete source removes its chunks', async () => {
+  const { kb } = freshKB(); const pid = 'p';
+  const r = await kb.indexDocument(pid, { name: 'x.txt', bytes: enc('كلمة فريدة خاصة جداً'), sourceKey: 'x' });
+  assert.ok((await kb.search(pid, 'فريدة', { mode: 'keyword' })).length >= 1);
+  await kb.removeDocument(pid, r.doc.id);
+  assert.equal((await kb.listChunks(pid)).length, 0);
+  assert.equal((await kb.search(pid, 'فريدة', { mode: 'keyword' })).length, 0);
+  assert.equal((await kb.listDocs(pid)).length, 0);
+});
+
+test('extract formats: MD TXT HTML CSV JSON DOCX', async () => {
+  const { kb } = freshKB(); const pid = 'p';
+  const files = [
+    ['a.md', '# عنوان\n\nنص **markdown**.'],
+    ['b.txt', 'نص عادي بسيط'],
+    ['c.html', '<html><body><h1>عنوان</h1><p>فقرة</p><script>bad()</script></body></html>'],
+    ['d.csv', 'name,city\nأحمد,القاهرة\nسارة,الرياض'],
+    ['e.json', JSON.stringify({ quran: 'الحمد لله', n: 1 })]
+  ];
+  for (const [name, content] of files) await kb.indexDocument(pid, { name, bytes: enc(content), sourceKey: name });
+  const docs = await kb.listDocs(pid); assert.equal(docs.length, 5);
+  const csvDoc = docs.find(d => d.name === 'd.csv'); assert.equal(csvDoc.format, 'csv');
+  const htmlHit = await kb.search(pid, 'فقرة', { mode: 'keyword', k: 3 }); assert.ok(htmlHit.length >= 1); assert.ok(!htmlHit[0].text.includes('<script>'));
+  // HTML script content not indexed
+  const scriptHit = await kb.search(pid, 'bad', { mode: 'keyword', k: 3 }); assert.equal(scriptHit.length, 0);
+});
+
+test('DOCX extraction', async () => {
+  const Docx = require('../mufassir-docx.js');
+  const bytes = await Docx.docxFromMarkdown('# عنوان\n\nالحمد لله رب العالمين', { title: 'اختبار' });
+  const { kb } = freshKB();
+  const r = await kb.indexDocument('p', { name: 'x.docx', bytes, sourceKey: 'x.docx' });
+  assert.equal(r.status, 'indexed'); assert.ok(r.doc.chunkCount >= 1);
+  const hits = await kb.search('p', 'الحمد', { mode: 'keyword', k: 3 }); assert.ok(hits.length >= 1);
+});
+
+test('PDF extraction (generated PDF round-trip)', async () => {
+  const Pdf = require('../mufassir-pdf.js');
+  const fontkit = require('../../vendor/fontkit.umd.js');
+  const fs = require('fs'); const ttf = fs.readFileSync(require('path').join(__dirname, '..', '..', 'fonts', 'Cairo-Arabic.ttf'));
+  const pdf = await Pdf.pdfFromMarkdown('# الحمد لله رب العالمين\n\nنص عربي للاختبار.', { title: 'اختبار', fontTtf: ttf, fontkit });
+  assert.equal(Buffer.from(pdf.slice(0, 5)).toString(), '%PDF-');
+  const { kb } = freshKB();
+  const r = await kb.indexDocument('p', { name: 'x.pdf', bytes: pdf, sourceKey: 'x.pdf' });
+  assert.equal(r.status, 'indexed'); assert.ok(r.doc.chunkCount >= 1);
+});
+
+test('Quran immutability: original preserved; differences shown; no silent normalize', async () => {
+  const { kb } = freshKB(); const pid = 'p';
+  const verse = 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';                  // with harakat
+  const r = await kb.indexDocument(pid, { name: 'Quran.txt', bytes: enc(verse), sourceKey: 'quran', quran: true });
+  assert.equal(r.doc.quran, true);
+  assert.equal(r.doc.originalText, verse);                                  // immutable original kept verbatim
+  const chunks = await kb.listChunks(pid);
+  assert.ok(chunks.every(c => c.original === c.text));                      // original snippet preserved
+  assert.ok(chunks[0].text.includes('اللَّهِ') || chunks[0].text === verse); // harakat not silently stripped
+  // a normalized variant differs -> not auto-fixed
+  const other = await kb.indexDocument(pid, { name: 'Quran-copy.txt', bytes: enc('بسم الله الرحمن الرحيم'), sourceKey: 'quran-copy' });
+  assert.notEqual(r.doc.originalText, other.doc.originalText);              // difference visible
+});
+
+test('no fabricated source/page/quote: verifyCitation rejects invented', () => {
+  const corpus = { 'c1': { id: 'c1', file: 'f.txt', page: 3, text: 'النص الأصلي هنا' } };
+  assert.equal(Research.verifyCitation({ chunkId: 'c1', file: 'f.txt', page: 3, snippet: 'النص الأصلي' }, corpus).ok, true);
+  assert.equal(Research.verifyCitation({ chunkId: 'NOPE', file: 'x', page: 1 }, corpus).ok, false);
+  assert.equal(Research.verifyCitation({ chunkId: 'c1', file: 'f.txt', page: 99 }, corpus).ok, false);     // invented page
+  assert.equal(Research.verifyCitation({ chunkId: 'c1', file: 'f.txt', snippet: 'اقتباس مخترع' }, corpus).ok, false); // invented quote
+  assert.equal(Research.verifyCitation({ file: 'x' }, corpus).ok, false);  // no source
+});
+
+test('category separation: Quran vs tafsir vs hadith vs hypothesis vs conclusion', () => {
+  const C = Research.CATEGORY;
+  assert.equal(Research.categorize('الحمد لله', 'Quran.txt'), C.QURAN_ORIGINAL);
+  assert.equal(Research.categorize('قال المفسر', 'Tafsir.txt'), C.TAFSIR_QUOTE);
+  assert.equal(Research.categorize('روى البخاري', 'Hadith.txt'), C.HADITH);
+  // distinct categories exist
+  for (const k of ['QURAN_ORIGINAL', 'TAFSIR_QUOTE', 'HADITH', 'LINGUISTIC', 'HISTORICAL_CLAIM', 'RESEARCH_HYPOTHESIS', 'RESULT_CONCLUSION', 'MODEL_ANALYSIS', 'SCHOLAR_OPINION']) assert.ok(C[k]);
+});
+
+test('offline research on empty kb: no fabrication, says no evidence, not verified', async () => {
+  const { kb } = freshKB();
+  const r = await Research.research(kb, 'p', 'سؤال بلا مصادر؟', { mode: 'hybrid' });
+  assert.equal(r.claims.length, 0); assert.ok(r.missing.length >= 1); assert.equal(r.verified, false); assert.equal(r.confidence, 0);
+  assert.ok(r.finalAnswer.includes('لم يُعثر') || r.finalAnswer.includes('لا'));
+});
+
+test('research workflow produces plan + citations + independent review + verified only after checks', async () => {
+  const { kb } = freshKB(); const pid = 'p';
+  await kb.indexDocument(pid, { name: 's.txt', bytes: enc('سورة الفاتحة تذكر الرحمن الرحيم. الرحمة أساس الدين.'), sourceKey: 's' });
+  const r = await Research.research(kb, pid, 'ما معنى الرحمة في المصادر؟', { mode: 'hybrid', k: 5 });
+  assert.ok(r.plan.length >= 1);
+  assert.ok(r.evidence.length >= 1);
+  assert.ok(r.review && Array.isArray(r.review.checksRun));
+  assert.ok(r.review.checksRun.includes('citation-integrity'));
+  // verified reflects actual checks; never blindly true
+  if (r.verified) assert.equal(r.review.passed, true);
+});

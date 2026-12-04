@@ -1,0 +1,111 @@
+/* المفسّر — research report model + export (MD / TXT / DOCX / PDF), Arabic RTL preserved. */
+(function (root, factory) {
+  'use strict';
+  var util = root.MufassirUtil || (typeof require === 'function' ? require('./util.js') : null);
+  var Docx = root.MufassirDocx || (typeof require === 'function' ? require('./mufassir-docx.js') : null);
+  var Pdf = root.MufassirPdf || (typeof require === 'function' ? require('./mufassir-pdf.js') : null);
+  var api = factory(util, Docx, Pdf, root);
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.MufassirReport = api;
+}(typeof self !== 'undefined' ? self : this, function (util, Docx, Pdf, root) {
+  'use strict';
+  util = util || {};
+
+  /* Build a full research report from a research result + extras. */
+  function buildReport(result, extra) {
+    extra = extra || {};
+    return {
+      id: (util.uuid ? util.uuid() : String(Date.now())), projectId: result.projectId,
+      title: extra.title || ('تقرير بحثي: ' + truncate(result.question, 80)),
+      question: result.question,                                   // سؤال البحث
+      researchQuestion: result.question,
+      methodology: extra.methodology || defaultMethodology(result),
+      approvedSources: extra.approvedSources || sourcesList(result),
+      evidence: result.evidence || [],                             // الأدلة والنقول
+      quotes: (result.claims || []).filter(function (c) { return c.verbatim; }).map(function (c) { return { text: c.verbatim, category: c.category, citation: (c.citations || [])[0] }; }),
+      analysis: extra.analysis || (result.modelAnalysis ? result.modelAnalysis.text : ''),  // التحليل
+      findings: result.finalAnswer || result.answerDraft || '',    // النتائج
+      objections: result.conflicts || [],                          // الاعتراضات
+      limitations: result.limitations || [],                       // القيود
+      confidence: result.confidence,                               // درجة الثقة
+      references: referencesList(result),                          // المراجع
+      created: util.now ? util.now() : new Date().toISOString(),
+      reviewLog: [result.review],                                  // سجل المراجعة
+      categoryNote: 'يُفصل بين النص الأصلي والنقل عن كتب التفسير والأحاديث والتحليل اللغوي والادعاءات التاريخية والفرضيات والنتائج والتحليل المُولَّد من النموذج.',
+      verified: !!result.verified, language: extra.language || 'ar', dir: 'rtl'
+    };
+  }
+
+  function defaultMethodology(result) {
+    return ['نطاق السؤال: ' + result.scope.question, 'نوع البحث: ' + result.type, 'وضع البحث: ' + result.mode,
+      'المصادر: المكتبة المحلية للمشروع (RAG) — لا إرسال لأطراف خارجية دون موافقة.',
+      'تقسيم السؤال إلى مسائل فرعية، جمع الأدلة، مقارنة الآراء، تحقق من الاستشهادات، مراجعة نقدية مستقلة.',
+      'لا يُختلق مصدر أو صفحة أو حديث أو درجة حديث. النص الأصلي محفوظ.'].join('\n');
+  }
+  function sourcesList(result) { var names = {}; (result.evidence || []).forEach(function (e) { names[e.file] = 1; }); return Object.keys(names); }
+  function referencesList(result) { var seen = {}; var refs = []; (result.evidence || []).forEach(function (e) { var k = e.file + '|' + (e.page || '') + '|' + (e.section || ''); if (seen[k]) return; seen[k] = 1; refs.push({ file: e.file, page: e.page != null ? e.page : null, section: e.section || null, location: e.location || null, snippet: e.snippet }); }); return refs; }
+  function truncate(s, n) { s = String(s || ''); return s.length > n ? s.slice(0, n) + '…' : s; }
+
+  function renderMarkdown(r) {
+    var L = [];
+    L.push('# ' + r.title); L.push('');
+    L.push('- **المشروع:** ' + (r.projectId || ''));
+    L.push('- **تاريخ الإعداد:** ' + r.created);
+    L.push('- **سؤال البحث:** ' + r.researchQuestion);
+    L.push('- **درجة الثقة:** ' + (r.confidence != null ? Math.round(r.confidence * 100) + '%' : 'غير محددة'));
+    L.push('- **حالة التحقق:** ' + (r.verified ? 'تم التحقق من الاستشهادات والمصادر فعلياً' : 'لم يكتمل التحقق'));
+    L.push(''); L.push('> ' + r.categoryNote); L.push('');
+    L.push('## المنهجية'); L.push(r.methodology); L.push('');
+    L.push('## المصادر المعتمدة'); (r.approvedSources.length ? r.approvedSources : ['—']).forEach(function (s) { L.push('- ' + s); }); L.push('');
+    L.push('## الأدلة والنقول');
+    (r.quotes.length ? r.quotes : [{ text: '—' }]).forEach(function (q) { L.push('> ' + String(q.text || '').replace(/\n/g, ' ')); if (q.citation) L.push('> — [' + cite(q.citation) + ']'); L.push(''); });
+    if (r.analysis) { L.push('## التحليل (مُولَّد من النموذج — مفصول عن النص الأصلي)'); L.push(r.analysis); L.push(''); }
+    L.push('## النتائج'); L.push(typeof r.findings === 'string' ? r.findings : renderFindings(r.findings)); L.push('');
+    L.push('## الاعتراضات والقيود');
+    if (!r.objections.length && !r.limitations.length) L.push('- —');
+    r.objections.forEach(function (o) { L.push('- ' + (o.note || o.claim || JSON.stringify(o))); });
+    r.limitations.forEach(function (x) { L.push('- ' + x); }); L.push('');
+    L.push('## المراجع');
+    (r.references.length ? r.references : [{ file: '—' }]).forEach(function (ref, i) { L.push((i + 1) + '. ' + cite(ref)); }); L.push('');
+    L.push('## سجل المراجعة');
+    r.reviewLog.forEach(function (rev) { if (!rev) return; L.push('- نجح: ' + rev.passed + ' | محاولات: ' + (rev.attempts || 1) + ' | فحوص: ' + (rev.checksRun || []).join('، ')); if (rev.issues && rev.issues.length) rev.issues.slice(0, 10).forEach(function (iss) { L.push('  - ' + iss.type + (iss.issues ? ': ' + iss.issues.join(',') : '')); }); });
+    return L.join('\n');
+  }
+  function renderFindings(f) { if (Array.isArray(f)) return f.map(function (x) { return '- ' + x; }).join('\n'); return String(f || ''); }
+  function cite(ref) { var loc = ref.page != null ? ('ص ' + ref.page) : (ref.section || ref.location || ''); return (ref.file || 'مصدر') + (loc ? ' — ' + loc : ''); }
+
+  function renderTxt(r) {
+    // plain text version of markdown, strip md markers
+    return renderMarkdown(r).replace(/[#>*_`]/g, '').replace(/\n{3,}/g, '\n\n');
+  }
+
+  /* Export. format: 'md'|'txt'|'docx'|'pdf'. Returns {blob-less Uint8Array/string, mime, filename}. */
+  async function exportReport(report, format, options) {
+    options = options || {}; var base = safeName(report.title) || 'mufassir-report'; var md = renderMarkdown(report);
+    if (format === 'md') return { data: md, mime: 'text/markdown; charset=utf-8', filename: base + '.md', text: true };
+    if (format === 'txt') return { data: renderTxt(report), mime: 'text/plain; charset=utf-8', filename: base + '.txt', text: true };
+    if (format === 'docx') { var docx = await Docx.docxFromMarkdown(md, { title: report.title }); return { data: docx, mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', filename: base + '.docx', text: false }; }
+    if (format === 'pdf') {
+      var fontTtf = options.fontTtf || (root.MufassirFontTtf || null);
+      if (!fontTtf) throw new Error('لتصدير PDF يلزم تحميل خط Cairo (fonts/Cairo-Arabic.ttf)');
+      var pdf = await Pdf.pdfFromMarkdown(md, { title: report.title, fontTtf: fontTtf, fontkit: options.fontkit });
+      return { data: pdf, mime: 'application/pdf', filename: base + '.pdf', text: false };
+    }
+    throw new Error('صيغة تصدير غير معروفة: ' + format);
+  }
+
+  /* Save into project workspace (Reports/) via a ScopedFS, download in web otherwise. */
+  async function saveLocal(fs, report, format, options) {
+    var out = await exportReport(report, format, options || {});
+    var bytes = out.text ? new TextEncoder().encode(out.data) : out.data;
+    var dir = (options && options.dir) || 'Reports';
+    try { await fs.mkdir(dir); } catch (e) {}
+    var path = dir + '/' + out.filename;
+    var res = await fs.writeBytes(path, bytes, { overwrite: !!(options && options.overwrite), confirm: !!(options && options.confirm) });
+    return Object.assign({}, out, { savedPath: path, result: res });
+  }
+
+  function safeName(s) { return String(s || '').replace(/[\/\\:*?"<>|\u0000-\u001f]/g, '').replace(/\s+/g, '-').slice(0, 80) || 'report'; }
+
+  return { buildReport: buildReport, renderMarkdown: renderMarkdown, renderTxt: renderTxt, exportReport: exportReport, saveLocal: saveLocal, safeName: safeName };
+}));

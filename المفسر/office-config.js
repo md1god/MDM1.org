@@ -5,7 +5,7 @@
    private key live ONLY in GitHub Actions secrets / the bot runner.
    ========================================================================== */
 window.OFFICE_CONFIG = {
-  officeName: 'Core CEO',
+  officeName: 'المفسّر Al-Mufassir',
   /* Local brand image copied into office/ (public, no secrets). */
   brandImage: 'app-logo.webp?v=20261204pwa152',
 
@@ -13,17 +13,12 @@ window.OFFICE_CONFIG = {
   /* No office password/PIN screen: data stays in this browser (and the encrypted key vault),
      Google sign-in is optional and only used for sync. */
   requireUnlock: false,
-  passphraseSalt: 'mdm1-office-v1',
-  passphraseHash: '7c5834f40beea2e6f5ac436904499a9d1e9d65431fe0cb0e4e229c3941c1d9f9',
+  passphraseSalt: 'mufassir',
+  passphraseHash: '',
 
   /* Public half of the key the Telegram bot signs secret tokens with.
      The private half (d) must stay in the bot secret store. */
-  publicKeyJwk: {
-    kty: 'EC',
-    crv: 'P-256',
-    x: 'a964y_u4EP3GQmGwd1yx45WYtVAYfDbIl2CbSG7brmg',
-    y: 'zr8aQFDHSgMQCQkcp6Ca5grJN3ktsXRJrUAImza_uNE'
-  },
+  publicKeyJwk: {},
   /* Rotated 2026-11-27. Tokens must be short-lived and carry a chat id. */
   tokenTtlHours: 6,
   maxTokenTtlHours: 6,
@@ -41,19 +36,19 @@ window.OFFICE_CONFIG = {
      identity layer for messaging/sync — the office passphrase is still
      required to open the page. */
   auth: {
-    enabled: true,
-    supabaseUrl: 'https://fksjltytevcmpjxzamhp.supabase.co',
-    publishableKey: 'sb_publishable_fFnLwsu5bB3w-WRSsYoPWw_M3iLhDS-',
+    enabled: false,
+    supabaseUrl: '',
+    publishableKey: '',
     redirectTo: ''
   },
 
   /* Optional outbound messaging through the Supabase Edge relay. Tokens stay
      in Edge Function secrets; only the public function URL is stored here. */
   messaging: {
-    relayUrl: 'https://fksjltytevcmpjxzamhp.supabase.co/functions/v1/office-relay',
+    relayUrl: '',
     /* Public anon JWT: required by the Supabase function gateway, not a secret.
        It only grants the anon role; model keys stay in Edge Function secrets. */
-    anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZrc2psdHl0ZXZjbXBqeHphbWhwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIxMTgxMTEsImV4cCI6MjA5NzY5NDExMX0.nSgcMvEI4fjtKArc-1y7DkX_04kvclg8LCm3PahsiII'
+    anonKey: ''
   },
 
   /* Provider endpoints. Keys are entered by the user and live only in the

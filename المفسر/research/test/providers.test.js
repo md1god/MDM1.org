@@ -1,0 +1,51 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const P = require('../providers.js');
+
+test('multiple providers + types; not locked to one model', () => {
+  assert.ok(P.PROVIDER_TYPES.length >= 3);
+  assert.ok(P.PROVIDER_TYPES.includes('openai-compatible')); assert.ok(P.PROVIDER_TYPES.includes('anthropic')); assert.ok(P.PROVIDER_TYPES.includes('local-openai')); assert.ok(P.PROVIDER_TYPES.includes('local-webllm'));
+});
+
+test('isLocal detects localhost + local types', () => {
+  assert.equal(P.isLocal({ type: 'openai-compatible', baseUrl: 'http://127.0.0.1:11434/v1' }), true);
+  assert.equal(P.isLocal({ type: 'local-openai', baseUrl: 'http://x' }), true);
+  assert.equal(P.isLocal({ type: 'openai-compatible', baseUrl: 'https://api.openai.com/v1' }), false);
+});
+
+test('disclosure: local vs external; external requires consent; explains what is sent', () => {
+  const local = P.disclosure({ type: 'local-openai', baseUrl: 'http://127.0.0.1:11434/v1' });
+  assert.equal(local.local, true); assert.ok(/لا يُرسل/.test(local.note));
+  const ext = P.disclosure({ type: 'openai-compatible', baseUrl: 'https://api.openai.com/v1' });
+  assert.equal(ext.local, false); assert.ok(/تأكيدك/.test(ext.note)); assert.ok(/مقتطفات/.test(ext.note));
+});
+
+test('testConnection returns honest failure reason (no fake success)', async () => {
+  // unreachable local endpoint
+  const r = await P.testConnection({ type: 'local-openai', baseUrl: 'http://127.0.0.1:1/v1', model: 'x', requiresKey: false });
+  assert.equal(r.ok, false); assert.ok(r.error); assert.ok(typeof r.latencyMs === 'number');
+  // missing baseUrl
+  const r2 = await P.testConnection({ type: 'openai-compatible' }); assert.equal(r2.ok, false); assert.ok(r2.error);
+  // external without key
+  const r3 = await P.testConnection({ type: 'openai-compatible', baseUrl: 'https://api.openai.com/v1', model: 'gpt' });
+  assert.equal(r3.ok, false); assert.ok(/مفتاح/.test(r3.error));
+});
+
+test('fallback chain: tries in order; collects errors; no silent success', async () => {
+  const calls = [];
+  const origFetch = global.fetch;
+  global.fetch = async (url, init) => { calls.push(url); if (String(url).includes('bad')) return { ok: false, status: 500, text: async () => 'err' }; return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: 'hi' } }] }), text: async () => '' }; };
+  try {
+    const providers = [{ id: 'bad', type: 'openai-compatible', baseUrl: 'http://x/bad', model: 'm', requiresKey: false }, { id: 'good', type: 'openai-compatible', baseUrl: 'http://x/good', model: 'm', requiresKey: false }];
+    const out = await P.generateWithFallback(providers, { prompt: 'x' });
+    assert.equal(out.text, 'hi'); assert.equal(out.usedProvider, 'good'); assert.ok(calls.length >= 1);
+    // all fail
+    global.fetch = async () => ({ ok: false, status: 500, text: async () => 'x' });
+    await assert.rejects(() => P.generateWithFallback(providers, { prompt: 'x' }), { code: 'ALL_PROVIDERS_FAILED' });
+  } finally { global.fetch = origFetch; }
+});
+
+test('key storage namespacing; never plaintext in repo (keyName only)', () => {
+  assert.equal(P.keyName('prov1'), 'providerKey:prov1');
+});
