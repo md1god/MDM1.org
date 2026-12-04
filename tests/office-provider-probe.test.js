@@ -37,6 +37,7 @@ function sandbox(responses) {
 const helperEnd = src.indexOf('autoProviderOrder');
 assert.ok(helperEnd > a);
 
+// Regression coverage for provider-wide health versus model-specific failures.
 const listing = (id) => ({ connected: true, free: [id], models: [{ id }] });
 
 test('Zen network refusal, Groq ok, OpenRouter 401: probe reports each truthfully', async () => {
