@@ -400,7 +400,7 @@ function renderTodayHome(fromCloud){
     <button type="button" class="workspace-quick" data-workspace-modal="workflowModal"><span>🚀</span><strong>شغّل مسار مشروع</strong><small>بحث ← تنفيذ ← مراجعة</small></button>
     <button type="button" class="workspace-quick" data-workspace-prompt="أنشئ خطة تسويق ومحتوى قابلة للتنفيذ لمنتجي، واجعل النشر الخارجي بانتظار موافقتي"><span>📣</span><strong>سوّق وانشر</strong><small>مسودات وموافقات قبل النشر</small></button>
     <button type="button" class="workspace-quick" data-workspace-connect="1"><span>🔌</span><strong>اربط خدمة</strong><small>حسابات، مزودون، أدوات</small></button>
-    <button type="button" class="workspace-quick" data-workspace-tab="tools"><span>🧩</span><strong>الأدوات والمهارات</strong><small>${agentCount} وكيل · ${toolCount} أداة · ${skillCount} دور معرف</small></button>
+    <button type="button" class="workspace-quick" data-workspace-tab="tools"><span>🧩</span><strong>الأدوات والمهارات</strong><small>${agentCount} وكيل · ${toolCount} صلاحية أدوات · ${skillCount} دور معرف</small></button>
   </section>`+card('⏳','موافقات تنتظرك',pendTotal,p1)+card('🤖','آخر ما أنجزه الموظفون',uniq.length||'',p2)+card('🛠️','مشاكل الموقع',sIt?sIt.pages_with_issues:'',p3)+card('💰','ماذا نبيع',0,p4);
   bindWorkspaceHome();
 }
