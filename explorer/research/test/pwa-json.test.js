@@ -26,6 +26,7 @@ test('service worker: app-specific cache, versioned, no API cache, cleanup old, 
   assert.ok(sw.includes('req.method !== \'GET\'') || sw.includes("req.method !== 'GET'"));
   assert.ok(sw.includes('/mufassir-api/') || sw.includes('/api/'));                     // don't cache API
   assert.ok(sw.includes('url.origin !== self.location.origin'));                        // same-origin only
+  assert.ok(sw.includes("fetch(new Request(req, { cache: 'reload' }))"));               // bypass stale HTTP cache
   // offline fallback
   assert.ok(sw.includes("caches.match('./index.html"));
   // local data preserved

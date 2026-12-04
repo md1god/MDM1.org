@@ -1,7 +1,7 @@
 /* المفسّر Al-Mufassir — offline service worker. App-specific cache; no API/secret caching; versioned. */
 (function () {
   'use strict';
-  var VERSION = '20261204pwa155';
+  var VERSION = '20261204pwa156';
   var CACHE = 'mufassir-pwa-' + VERSION;          // app-specific, NOT shared with other apps
   var CORE = [
     './', './index.html', './legacy-office.html',
@@ -33,7 +33,7 @@
     if (url.pathname.indexOf('/bridge/') !== -1) return;
     if (req.mode === 'navigate') { event.respondWith(fetch(req).then(function (res) { if (res && res.status === 200) { var c = res.clone(); caches.open(CACHE).then(function (cache) { cache.put(req, c); }); } return res; }).catch(function () { return caches.match(req, { ignoreSearch: true }).then(function (hit) { return hit || caches.match('./index.html?v=' + VERSION); }).then(function (f) { return f || Response.error(); }); })); return; }
     if (!STATIC.test(url.pathname)) return;
-    event.respondWith(caches.open(CACHE).then(function (cache) { return cache.match(req, { ignoreSearch: true }).then(function (hit) { var network = fetch(req).then(function (res) { if (res && res.status === 200) cache.put(req, res.clone()); return res; }).catch(function () { return hit || Response.error(); }); return network.catch(function () { return hit || Response.error(); }); }); }));
+    event.respondWith(caches.open(CACHE).then(function (cache) { return cache.match(req, { ignoreSearch: true }).then(function (hit) { var network = fetch(new Request(req, { cache: 'reload' })).then(function (res) { if (res && res.status === 200) cache.put(req, res.clone()); return res; }).catch(function () { return hit || Response.error(); }); return network.catch(function () { return hit || Response.error(); }); }); }));
   });
   // local data preserved across updates: IndexedDB/localStorage untouched by SW.
 })();
