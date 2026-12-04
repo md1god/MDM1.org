@@ -39,7 +39,8 @@ ALLOWED_TAGS = {"div", "span", "p", "h2", "h3", "h4", "ul", "ol", "li", "label",
 ALLOWED_ATTRS = {"id", "class", "type", "name", "value", "min", "max", "step", "placeholder", "rows", "cols", "for", "checked", "selected",
                  "disabled", "readonly", "required", "maxlength", "minlength", "width", "height", "role", "title", "dir", "lang", "style",
                  "tabindex", "open", "multiple", "accept", "autocomplete", "inputmode", "pattern", "size", "colspan", "rowspan", "scope",
-                 "href", "download", "rel", "low", "high", "optimum"}
+                 "href", "download", "rel", "low", "high", "optimum",
+                 "hidden", "label"}   # both inert: boolean visibility, and the caption <optgroup>/<option> require
 BAD_SCHEME = re.compile(r"^(javascript|vbscript|data|blob|file):", re.I)
 BAD_STYLE = re.compile(r"url\s*\(|expression\s*\(|@import|\\|behavior|-moz-binding|javascript:|<|/\*", re.I)
 
@@ -176,6 +177,7 @@ def page(a):
 APP_CSS = """.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
 .app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
 .app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
 .app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}"""
 
 
