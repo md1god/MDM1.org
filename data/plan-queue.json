@@ -292,6 +292,18 @@
    "detail": "Core requires server-side accounts/roles, payments/subscriptions, a REST API and CLI, personal secret/hash data, and compliance/legal advice — none can run as a single client-side page with no network",
    "date": "2026-12-03",
    "title": "PassAudit — خطة مشروع كاملة"
+  },
+  "849": {
+   "status": "skipped",
+   "detail": "The core requires server-side speech translation and processing, so it cannot run as a client-side page.",
+   "date": "2026-12-04",
+   "title": "LocalPlay — خطة مشروع كاملة"
+  },
+  "856": {
+   "status": "skipped",
+   "detail": "القطة تتطلب خادم SQLite، إرسال بريد SMTP، حسابات مستخدمين ومعالجة مدفوعات الاشتراكات، ولا يمكن تشغيلها صفحة عميل-جانبية وحدها",
+   "date": "2026-12-04",
+   "title": "LawPull — خطة مشروع كاملة"
   }
  },
  "failed": {
@@ -325,12 +337,14 @@
   "849": 2,
   "109": 1,
   "161": 1,
-  "181": 2,
-  "218": 2,
-  "383": 2,
-  "424": 2,
-  "609": 1,
-  "618": 1
+  "181": 3,
+  "218": 3,
+  "383": 3,
+  "424": 3,
+  "609": 2,
+  "618": 2,
+  "650": 1,
+  "707": 1
  },
  "demand": {
   "99": 40,
@@ -1063,6 +1077,8 @@
   "850": 80,
   "851": 28,
   "853": 45,
-  "854": 20
+  "854": 20,
+  "856": 76,
+  "857": 58
  }
 }
