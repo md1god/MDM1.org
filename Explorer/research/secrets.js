@@ -74,6 +74,7 @@
     },
     async getSecret(name) { if (Object.prototype.hasOwnProperty.call(session, name)) return session[name]; var db = await idb(); var rec = await wrap(tx(db, DATA, 'readonly').get(name)); if (!rec) return null; return await decryptString(rec); },
     async hasSecret(name) { if (Object.prototype.hasOwnProperty.call(session, name)) return true; var db = await idb(); return !!(await wrap(tx(db, DATA, 'readonly').get(name))); },
+    isSessionOnly(name) { return !!sessionOnly[name]; },
     async removeSecret(name) {
       // Session-only values are not in IndexedDB; remove them without opening it.
       if (Object.prototype.hasOwnProperty.call(sessionOnly, name)) { delete session[name]; delete sessionOnly[name]; return { ok: true, sessionOnly: true }; }
