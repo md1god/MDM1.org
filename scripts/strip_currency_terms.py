@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import argparse
 import re
+from concurrent.futures import ProcessPoolExecutor
+from functools import partial
 from pathlib import Path
 
 ROOT_DEFAULT = Path(__file__).resolve().parents[1]
@@ -68,14 +70,60 @@ CRYPTO_PAGE_REPLACEMENTS: list[tuple[re.Pattern[str], str]] = [
 TEXT_SUFFIXES = {'.html', '.js', '.json', '.xml', '.txt'}
 
 
+def required_literals(pattern: re.Pattern[str]) -> tuple[str, ...]:
+    """Literals of which at least one must be present for the pattern to match ('' means: always run).
+
+    A plain substring test is far cheaper than a case-insensitive regex scan, and most
+    files contain none of these words. Each top-level alternative contributes its longest
+    literal run; anything this simple reader cannot prove falls back to running the regex.
+    """
+    source = pattern.pattern
+    # Split on top-level "|" only.
+    parts, depth, current = [], 0, ''
+    for token in re.findall(r'\\.|\[(?:\\.|[^\]\\])*\]|.', source, re.S):
+        depth += (token == '(') - (token == ')')
+        if token == '|' and depth == 0:
+            parts.append(current)
+            current = ''
+        else:
+            current += token
+    parts.append(current)
+    literals = []
+    for part in parts:
+        part = part.replace(r'\b', ' ').replace(r'\.', '.')
+        # Drop groups, classes, escapes and optional characters: none of them is guaranteed text.
+        part = re.sub(r'\((?:[^()]|\([^()]*\))*\)\??|\[(?:\\.|[^\]\\])*\][*+?]?|\\.[*+?]?|.[*?]', ' ', part)
+        runs = [run.strip() for run in re.split(r'[ +^$()]', part)]
+        literals.append(max(runs, key=len, default='').casefold())
+    return tuple(literals)
+
+
+RULES = [(required_literals(p), p, r) for p, r in REPLACEMENTS]
+
+
 def clean(text: str, rel: str = '') -> str:
     text = DEAD_SCRIPT_RE.sub('', text)
-    for pattern, replacement in REPLACEMENTS:
-        text = pattern.sub(replacement, text)
+    folded = text.casefold()
+    for literals, pattern, replacement in RULES:
+        if not any(literal in folded for literal in literals):
+            continue
+        text, count = pattern.subn(replacement, text)
+        if count:
+            folded = text.casefold()
     if CRYPTO_PAGE_RE.search(rel.replace('\\', '/')):
         for pattern, replacement in CRYPTO_PAGE_REPLACEMENTS:
             text = pattern.sub(replacement, text)
     return text
+
+
+def process(path: Path, root: Path, write: bool) -> bool:
+    original = path.read_text(encoding='utf-8', errors='ignore')
+    updated = clean(original, str(path.relative_to(root)))
+    if updated == original:
+        return False
+    if write:
+        path.write_text(updated, encoding='utf-8')
+    return True
 
 
 def main() -> int:
@@ -84,16 +132,9 @@ def main() -> int:
     ap.add_argument('--write', action='store_true')
     args = ap.parse_args()
     root = args.root.resolve()
-    changed = 0
-    for path in sorted(root.rglob('*')):
-        if not path.is_file() or path.suffix.lower() not in TEXT_SUFFIXES:
-            continue
-        original = path.read_text(encoding='utf-8', errors='ignore')
-        updated = clean(original, str(path.relative_to(root)))
-        if updated != original:
-            changed += 1
-            if args.write:
-                path.write_text(updated, encoding='utf-8')
+    paths = [p for p in sorted(root.rglob('*')) if p.is_file() and p.suffix.lower() in TEXT_SUFFIXES]
+    with ProcessPoolExecutor() as pool:
+        changed = sum(pool.map(partial(process, root=root, write=args.write), paths, chunksize=64))
     print(f"{'written' if args.write else 'dry-run'}: {changed} published files cleaned of currency references")
     return 0
 
