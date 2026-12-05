@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const Research = require('../research.js');
 const Tasks = require('../tasks.js');
 const Agents = require('../agents.js');
+const KB = require('../kb.js');
 
 test('citation verifier accepts only a contiguous quotation from its source', () => {
   const source = { id: 'c1', file: 'tafsir.txt', text: 'قال الطبري في تفسير هذه الآية إن المعنى كذا.' };
@@ -50,4 +51,12 @@ test('agent without configured model reports not_executed', async () => {
   const result = await Agents.executeAgent(agent, { id: 't1', projectId: 'p1', question: 'سؤال' }, { kb: { search: async () => [] } });
   assert.equal(result.aiExecuted, false);
   assert.equal(result.status, 'not_executed');
+});
+
+test('Quran original files are excluded from generic KB chunking, while tafsir remains indexable', () => {
+  const kb = new KB.KB({ byProject: async () => [] });
+  assert.equal(kb.isQuranFile('The Quran.html'), true);
+  assert.equal(kb.isQuranFile('المصحف الشريف.html'), true);
+  assert.equal(kb.isQuranFile('Tafsir al-Quran volume 1.pdf'), false);
+  assert.equal(kb.isQuranFile('تفسير القرآن.pdf'), false);
 });
