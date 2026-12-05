@@ -208,7 +208,7 @@
   function bindProjectActions() {
     Array.prototype.forEach.call(document.querySelectorAll('[data-open]'), function (b) { b.addEventListener('click', async function () { state.project = await state.projects.get(b.getAttribute('data-open')); await state.projects.setCurrent(state.project.id); stopAutoSync(); state.section = 'research'; render(); }); });
     Array.prototype.forEach.call(document.querySelectorAll('[data-archive]'), function (b) { b.addEventListener('click', async function () { await state.projects.archive(b.getAttribute('data-archive')); render(); }); });
-    Array.prototype.forEach.call(document.querySelectorAll('[data-delete]'), function (b) { b.addEventListener('click', async function () { if (!window.confirm(t('confirmDelete'))) return; await state.projects.remove(b.getAttribute('data-delete'), true); if (state.project && state.project.id === b.getAttribute('data-delete')) { stopAutoSync(); state.project = null; } render(); }); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-delete]'), function (b) { b.addEventListener('click', async function () { if (!window.confirm(t('confirmDelete'))) return; try { await state.projects.remove(b.getAttribute('data-delete'), true); if (state.project && state.project.id === b.getAttribute('data-delete')) { stopAutoSync(); state.project = null; } render(); } catch (e) { toast(e && e.message ? e.message : 'تعذر حذف المشروع', 'err'); } }); });
   }
 
   /* ---------------- RESEARCH SPACE ---------------- */
