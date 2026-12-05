@@ -21,7 +21,7 @@ function create(options){
  }
  async function searchDorar(query,opts){
   opts=opts||{};var token=await secret('researchSource:dorar');if(!token)throw new Error('رمز الوصول إلى API الدرر غير مضبوط. اطلب الوصول الرسمي أولاً.');
-  var url='https://dorar.net/api/v1/hadith/search?q='+encodeURIComponent(clean(query,300))+'&limit='+Math.max(1,Math.min(20,opts.limit||8));
+  var url='https://dorar.net/api/v1/hadith/search?q='+encodeURIComponent(clean(query,300));
   var data=await request(url,{method:'GET',headers:{Authorization:'Bearer '+token,Accept:'application/json'}});
   var hits=Array.isArray(data.data)?data.data:(Array.isArray(data.results)?data.results:[]);
   return hits.map(function(x,i){
