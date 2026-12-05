@@ -39,7 +39,7 @@
       var endAyah = match[4] ? Number(match[4]) : startAyah;
       if (startSurah < 1 || startSurah > 114 || endSurah < startSurah || endSurah > 114) continue;
       for (var sn = startSurah; sn <= endSurah && refs.length < 300; sn++) {
-        var surah = corpus.surahs[sn - 1];
+        var surah = corpus.surahs.find(function (item) { return Number(item.number) === sn; });
         if (!surah) continue;
         var from = sn === startSurah ? startAyah : 1;
         var to = sn === endSurah ? endAyah : surah.ayahs.length;
@@ -245,10 +245,15 @@
     (scope.ayahs || []).forEach(function (x) { refs[x.surah_number + ':' + x.ayah_number] = true; });
     function validEvidence(ids) { return (ids || []).every(function (id) { return !!evidenceMap[id]; }); }
     function validRefs(items) { return (items || []).every(function (ref) { return !!refs[ref]; }); }
+    function validClaimLayers(keys) { return (keys || []).every(function (key) { return !!claimLayerKeys[key]; }); }
     function claimSupportsLayer(key, refItems, evidenceItems) {
-      var support = claimSupport[key]; if (!support) return false;
-      return (refItems || []).some(function (ref) { return !!support.refs[ref]; }) ||
-        (evidenceItems || []).some(function (id) { return !!support.evidence[id]; });
+      var found = (layers || []).filter(function (layer) { return layer.key === key; })[0];
+      if (!found) return false;
+      return (found.claims || []).some(function (claim) {
+        var refMatch = (refItems || []).some(function (ref) { return (claim.ayahRefs || []).some(function (r) { return r.surah_number + ':' + r.ayah_number === ref; }); });
+        var evidenceMatch = (evidenceItems || []).some(function (id) { return (claim.evidenceIds || []).indexOf(id) !== -1; });
+        return refMatch || evidenceMatch;
+      });
     }
     function claimSupportMatches(keys, refItems, evidenceItems) {
       return (keys || []).every(function (key) { return claimSupportsLayer(key, refItems, evidenceItems); });
