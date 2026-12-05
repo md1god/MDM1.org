@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "description": "قالب فارغ عمداً. لا تُنشأ أسئلة أو إجابات أو مراجع ذهبية آلياً. لا تدخل أي بطاقة في التقييم قبل اعتمادها بشرياً والتحقق من مصادرها.",
-  "dataset_metadata": {
-    "name": "",
-    "version": "",
+  "meta": {
+    "name": "مجموعة تقييم مستكشف Explorer",
+    "version": "v001",
+    "created": "",
     "prepared_by": "",
     "scientific_reviewer": "",
-    "created_at": "",
-    "quran_recitation": "",
+    "domain": "",
+    "quran_riwayah": "",
     "quran_text_source": "",
     "citation_policy": ""
   },
