@@ -80,7 +80,7 @@ def required_literals(pattern: re.Pattern[str]) -> tuple[str, ...]:
     source = pattern.pattern
     # Split on top-level "|" only.
     parts, depth, current = [], 0, ''
-    for token in re.findall(r'\\.|\[(?:\\.|[^\]])*\]|.', source, re.S):
+    for token in re.findall(r'\\.|\[(?:\\.|[^\]\\])*\]|.', source, re.S):
         depth += (token == '(') - (token == ')')
         if token == '|' and depth == 0:
             parts.append(current)
@@ -92,7 +92,7 @@ def required_literals(pattern: re.Pattern[str]) -> tuple[str, ...]:
     for part in parts:
         part = part.replace(r'\b', ' ').replace(r'\.', '.')
         # Drop groups, classes, escapes and optional characters: none of them is guaranteed text.
-        part = re.sub(r'\((?:[^()]|\([^()]*\))*\)\??|\[(?:\\.|[^\]])*\][*+?]?|\\.[*+?]?|.[*?]', ' ', part)
+        part = re.sub(r'\((?:[^()]|\([^()]*\))*\)\??|\[(?:\\.|[^\]\\])*\][*+?]?|\\.[*+?]?|.[*?]', ' ', part)
         runs = [run.strip() for run in re.split(r'[ +^$()]', part)]
         literals.append(max(runs, key=len, default='').casefold())
     return tuple(literals)
