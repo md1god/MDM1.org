@@ -48,14 +48,14 @@
       '<div class="mf-cloud-status" id="mfCloudStatus">' + (s.signedIn ? esc(t('cloudConnected')) + esc(s.email || '') : esc(t('cloudNotSignedIn'))) + '</div>' +
       (s.signedIn ? '<label for="mfSyncPass">' + esc(t('cloudPassLabel')) + '</label><input id="mfSyncPass" type="password" autocomplete="new-password" minlength="12" placeholder="' + esc(t('cloudPassPlaceholder')) + '" />' +
        '<p class="mf-cloud-warning">' + esc(t('cloudWarning')) + '</p>' +
-       '<div class="mf-row-actions"><button class="mf-btn primary" id="mfSyncStart" type="button">' + esc(t('cloudStart')) + '</button><button class="mf-btn" id="mfSyncSignout" type="button">' + esc(t('cloudSignOutBtn')) + '</button></div>' :
+       '<div class="mf-row-actions"><button class="mf-btn primary" id="mfSyncStart" type="button">' + esc(t('cloudStart')) + '</button><button class="mf-btn" id="mfPairStart" type="button">ربط هاتف عبر QR</button><button class="mf-btn" id="mfSyncSignout" type="button">' + esc(t('cloudSignOutBtn')) + '</button></div><div id="mfPairBox" class="mf-cloud-status" hidden></div>' :
        '<div class="mf-row-actions"><button class="mf-btn primary" id="mfSyncGoogle" type="button">' + esc(t('cloudSignInGoogle')) + '</button></div>') +
       '<div class="mf-row-actions"><button class="mf-btn" id="mfSyncClose" type="button">' + esc(t('close')) + '</button></div></section>';
     document.body.appendChild(modal);
     var onKeyDown = function (e) { if (e.key === 'Escape') { e.preventDefault(); close(); } };
     var close = function () {
       document.removeEventListener('keydown', onKeyDown);
-      if (modal.parentNode) modal.remove();
+      if (pairTimer) clearInterval(pairTimer);\n      if (modal.parentNode) modal.remove();
       if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus();
     };
     document.addEventListener('keydown', onKeyDown);
@@ -74,6 +74,55 @@
       catch (e) { modal.querySelector('#mfCloudStatus').textContent = t('cloudSyncIncomplete') + e.message; }
       finally { start.disabled = false; start.textContent = t('cloudSyncNow'); }
     };
+    var pairStart = modal.querySelector('#mfPairStart');
+    var pairTimer = null;
+    if (pairStart) pairStart.onclick = async function () {
+      pairStart.disabled = true;
+      var box = modal.querySelector('#mfPairBox'); box.hidden = false; box.textContent = 'جارٍ إنشاء رمز ربط آمن…';
+      try {
+        var pair = await state.cloudSync.createPairing();
+        var link = location.origin + location.pathname + '#pair=' + encodeURIComponent(pair.token);
+        box.innerHTML = '<p>امسح الرمز بالهاتف خلال 3 دقائق. يجب تسجيل الدخول مسبقاً بحساب Google نفسه.</p><div id="mfPairQr" style="display:flex;justify-content:center;background:#fff;padding:14px;border-radius:12px;width:max-content;margin:12px auto"></div><p id="mfPairState" aria-live="polite">بانتظار تأكيد الهاتف…</p><button class="mf-btn" id="mfPairCancel" type="button">إلغاء الرمز</button>';
+        if (!window.QRCode) throw new Error('مكتبة إنشاء QR المحلية غير محمّلة.');
+        new window.QRCode(box.querySelector('#mfPairQr'), { text: link, width: 220, height: 220, correctLevel: window.QRCode.CorrectLevel.M });
+        var stop = function () { if (pairTimer) { clearInterval(pairTimer); pairTimer = null; } };
+        box.querySelector('#mfPairCancel').onclick = function () { stop(); box.textContent = 'تم إلغاء جلسة الربط.'; pairStart.disabled = false; };
+        var deadline = Date.now() + 180000;
+        pairTimer = setInterval(async function () {
+          if (!modal.isConnected) { stop(); return; }
+          if (Date.now() >= deadline) { stop(); box.querySelector('#mfPairState').textContent = 'انتهت صلاحية الرمز. أنشئ رمزاً جديداً.'; pairStart.disabled = false; return; }
+          try {
+            var status = await state.cloudSync.pairingStatus(pair.token);
+            if (status && status.state === 'paired') { stop(); box.querySelector('#mfPairState').textContent = 'تم تأكيد ربط الهاتف. أدخل عبارة التشفير على الهاتف لبدء المزامنة.'; pairStart.disabled = false; }
+            else if (status && status.state === 'expired') { stop(); box.querySelector('#mfPairState').textContent = 'انتهت صلاحية الرمز.'; pairStart.disabled = false; }
+          } catch (e) { box.querySelector('#mfPairState').textContent = 'تعذّر التحقق من الربط: ' + e.message; }
+        }, 2500);
+      } catch (e) { box.textContent = 'تعذّر إنشاء QR: ' + e.message; pairStart.disabled = false; }
+    };
+    var pendingPair = null;
+    try {
+      var match = (location.hash || '').match(/(?:^#|&)pair=([A-Za-z0-9_-]{40,50})(?:&|$)/);
+      if (match) {
+        pendingPair = decodeURIComponent(match[1]);
+        if (window.sessionStorage) sessionStorage.setItem('mufassir.pendingPair', pendingPair);
+        history.replaceState(null, '', location.pathname + location.search);
+      } else if (window.sessionStorage) pendingPair = sessionStorage.getItem('mufassir.pendingPair');
+    } catch (e) {}
+    if (pendingPair && s.signedIn) {
+      var accept = document.createElement('button'); accept.type = 'button'; accept.className = 'mf-btn primary'; accept.textContent = 'تأكيد ربط هذا الهاتف';
+      modal.querySelector('.mf-cloud-card').insertBefore(accept, modal.querySelector('#mfSyncClose').parentNode);
+      accept.onclick = async function () {
+        accept.disabled = true;
+        try {
+          await state.cloudSync.consumePairing(pendingPair);
+          if (window.sessionStorage) sessionStorage.removeItem('mufassir.pendingPair');
+          accept.textContent = 'تم ربط الهاتف بنجاح';
+          var status = modal.querySelector('#mfCloudStatus'); if (status) status.textContent = 'تم التحقق من الرمز. أدخل عبارة التشفير نفسها ثم ابدأ المزامنة.';
+        } catch (e) { accept.disabled = false; accept.textContent = 'فشل الربط: ' + e.message; }
+      };
+    } else if (pendingPair && !s.signedIn) {
+      var note = document.createElement('p'); note.className = 'mf-cloud-warning'; note.textContent = 'سجّل الدخول أولاً بحساب Google نفسه على الكمبيوتر، ثم افتح المزامنة واضغط تأكيد الربط.'; modal.querySelector('.mf-cloud-card').insertBefore(note, modal.querySelector('#mfSyncClose').parentNode);
+    }
     var signout = modal.querySelector('#mfSyncSignout');
     if (signout) signout.onclick = async function () { state.cloudSync.disableAuto(); await state.cloudSync.signOut(); close(); toast(t('cloudSignedOutToast')); };
   }
