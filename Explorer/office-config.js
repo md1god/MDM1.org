@@ -51,6 +51,14 @@ window.OFFICE_CONFIG = {
     anonKey: ''
   },
 
+  /* Explorer secure relay — staging Edge Function. Publishable key is public;
+     provider API keys belong only in Supabase Edge Function secrets. */
+  explorerRelay: {
+    enabled: true,
+    url: 'https://jiehqdwohhxsmanxzvat.supabase.co/functions/v1/explorer-relay',
+    publishableKey: 'sb_publishable_tBPPHf2SP_CroOKguIVeyw_V0gmEERW'
+  },
+
   /* Provider endpoints. Keys are entered by the user and live only in the
      encrypted browser vault — never in localStorage plaintext or this file. */
   zen: { baseUrl: 'https://opencode.ai/zen/v1' },

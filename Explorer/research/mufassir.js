@@ -150,7 +150,7 @@
     state.team = new Team.Team(state.store, state.tasks);
     state.kb = new KB.KB(state.store, Embed.createEmbedder({ type: 'builtin' }), { concurrency: 2 });
     state.memory = new window.MufassirWorkspaceMemory.WorkspaceMemory(state.store, state.kb);
-    state.researchSources = window.MufassirResearchSources.create({ secrets: Secrets });
+    state.researchSources = window.MufassirResearchSources.create({ secrets: Secrets, relay: window.ExplorerRelay });
     var savedConnectors = await state.store.get('kv', 'mufassir.connectors');
     state.connectors = await Connectors.Connectors.load(function (u) { return fetch(new URL(u, document.baseURI).href); }, savedConnectors && savedConnectors.value);
     window.MUFASSIR_VENDOR = new URL('vendor', document.baseURI).href;

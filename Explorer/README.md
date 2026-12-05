@@ -167,3 +167,13 @@ NODE_PATH=<playwright-node_modules> node --test research/test/browser-smoke.test
 - الباحثون والمهام: `web-researcher` ← Tavily (جمع مصادر أولية وفحص استقلال المصادر)؛ `hadith` ← الدرر (بحث نصي وبيانات الراوي/المحدّث/الحكم المنقول)؛ `hadith-researcher` ← الدرر + Sunnah.com (التخريج ومقارنة الألفاظ والطرق)؛ `model-history` ← ذاكرة المشروع غير الإثباتية؛ `inference-auditor` ← فحص المقدمات والقواعد والاعتراضات.
 - لا يستدعي مربع اختيار البحث أي مصدر خارجي إذا كان الموصل المقابل غير مفعّل؛ تظهر رسالة تحذير وتبقى المهمة غير منفذة بدلاً من ادعاء نجاح.
 - حالة الاتصال (نجاح/فشل/وقت الاختبار/زمن الاستجابة/رسالة الخطأ) تحفظ دون حفظ المفتاح داخل كتالوج الموصلات.
+
+
+## وسيط Explorer الخادمي (staging)
+تم إنشاء ونشر Edge Function باسم `explorer-relay` على مشروع Supabase التجريبي `mdm1-explorer-staging`. يمرر هذا الوسيط الطلبات إلى Tavily والدرر وSunnah.com ومزودي النماذج من الخادم، ويحتفظ بمفاتيح API في Edge Function Secrets بدلاً من إرسالها من المتصفح.
+- يتطلب تسجيل الدخول بحساب Google عبر Supabase Auth الحالي، ثم يطابق البريد مع `EXPLORER_ALLOWED_EMAILS`.
+- `verify_jwt=false` لأن الوسيط يتحقق بنفسه من جلسة المشروع الإنتاجي عبر `/auth/v1/user`؛ لا يقبل أي مفتاح مشترك من المتصفح.
+- أسرار الخادم المطلوبة: `EXPLORER_ALLOWED_EMAILS`, `TAVILY_API_KEY`, `DORAR_API_TOKEN`, `SUNNAH_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GOOGLE_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `OPENCODE_ZEN_API_KEY`.
+- يجب إدخال الأسرار في [Supabase Edge Function Secrets](https://supabase.com/dashboard/project/jiehqdwohhxsmanxzvat/functions/secrets). لا تضعها في Git أو `office-config.js`.
+- إجراء `whoami` يعرض بريد الجلسة وحالة allowlist؛ ثم اختبر كل مصدر من الإعدادات. لا يعني نشر الوسيط أن أي مفتاح API قد تم ضبطه أو اختباره.
+- عند تفعيل relay، يستخدم Explorer مفاتيح الخادم للمزودين المدعومين. لا تُرسل مفاتيح الخادم إلى المتصفح. لا يدعم الوسيط حالياً مزوداً مخصصاً بعنوان URL عشوائي لتجنب SSRF.

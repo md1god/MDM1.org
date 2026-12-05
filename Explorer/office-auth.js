@@ -125,13 +125,13 @@
      this browser never sends or stores an owner model key. */
   function relay(action, payload, opts) {
     if (!nativeFetch) return Promise.reject(new Error('هذا المتصفح لا يدعم fetch.'));
-    var url = String((CFG.messaging && CFG.messaging.relayUrl) || '').replace(/\/+$/, '');
-    if (!url) return Promise.reject(new Error('Relay URL غير مهيّأ.'));
     opts = opts || {};
+    var url = String(opts.url || (CFG.messaging && CFG.messaging.relayUrl) || '').replace(/\/+$/, '');
+    if (!url) return Promise.reject(new Error('Relay URL غير مهيّأ.'));
     var tokenPromise = opts.publicAction ? Promise.resolve('') : ensureToken();
     return tokenPromise.then(function (token) {
       var headers = {
-        apikey: String(AUTH.publishableKey || (CFG.messaging && CFG.messaging.anonKey) || ''),
+        apikey: String(opts.apikey || AUTH.publishableKey || (CFG.messaging && CFG.messaging.anonKey) || ''),
         'content-type': 'application/json'
       };
       if (token) headers['x-office-jwt'] = 'Bearer ' + token;

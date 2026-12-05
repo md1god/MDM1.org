@@ -1,5 +1,5 @@
 /* Optional, user-configured external research sources. No hidden crawling or fabricated citations. */
-(function(root,factory){var api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.MufassirResearchSources=api;}(typeof self!=='undefined'?self:this,function(){
+(function(root,factory){var api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;else root.MufassirResearchSources=api;}(typeof self!=='undefined'?self:this,function(root){
 'use strict';
 function clean(x,n){return String(x==null?'':x).trim().slice(0,n||3000);}
 function safeUrl(raw,allowed){var u=new URL(raw);if(u.protocol!=='https:'||allowed.indexOf(u.hostname)<0)throw new Error('مصدر خارجي غير مسموح أو ليس HTTPS');return u;}
@@ -8,13 +8,13 @@ function textField(o,keys){for(var i=0;i<keys.length;i++)if(o&&typeof o[keys[i]]
 function sourceUrl(raw){try{var u=new URL(String(raw||''));if(u.protocol!=='https:'||u.username||u.password)return '';return u.href;}catch(e){return '';}}
 function sourceDomain(raw){try{return new URL(raw).hostname.toLowerCase();}catch(e){return '';}}
 function create(options){
- options=options||{};var secrets=options.secrets,fetcher=options.fetch||((typeof fetch==='function')?fetch:null);
+ options=options||{};var secrets=options.secrets,fetcher=options.fetch||((typeof fetch==='function')?fetch:null),relay=options.relay||root.ExplorerRelay;
+ function relayEnabled(){return !!(relay&&typeof relay.enabled==='function'&&relay.enabled());}
  async function secret(name){if(!secrets||!secrets.getSecret)throw new Error('خزنة المفاتيح غير متاحة');return secrets.getSecret(name);}
  async function request(url,init){if(!fetcher)throw new Error('fetch غير متاح');var res=await fetcher(url,init);var body=await res.text();var data;try{data=JSON.parse(body);}catch(e){data=null;}if(!res.ok)throw new Error('HTTP '+res.status+': '+clean(body,500));if(!data)throw new Error('استجابة المصدر ليست JSON صالحاً');return data;}
  async function searchWeb(query,opts){
-  opts=opts||{};var key=await secret('researchSource:tavily');if(!key)throw new Error('مفتاح Tavily غير مضبوط في الإعدادات.');
-  var body={query:clean(query,400),search_depth:opts.depth||'advanced',max_results:Math.max(1,Math.min(10,opts.maxResults||6)),include_answer:false,include_raw_content:true};
-  var data=await request('https://api.tavily.com/search',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify(body)});
+  opts=opts||{};var body={query:clean(query,400),search_depth:opts.depth||'advanced',max_results:Math.max(1,Math.min(10,opts.maxResults||6)),include_answer:false,include_raw_content:true};
+  var data;if(relayEnabled())data=await relay.call('search_web',{query:body.query,maxResults:body.max_results,depth:body.search_depth});else{var key=await secret('researchSource:tavily');if(!key)throw new Error('مفتاح Tavily غير مضبوط في الإعدادات.');data=await request('https://api.tavily.com/search',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify(body)});}
   var results=Array.isArray(data.results)?data.results:[];
   return results.map(function(x,i){var url=sourceUrl(x.url);if(!url)return null;return {id:'web:'+hash(url),chunkId:'web:'+hash(url),
     kind:'web-source',sourceType:'web',file:clean(x.title,300)||'Web result',title:clean(x.title,300),url:url,
@@ -22,9 +22,7 @@ function create(options){
     published:x.published_date||null,retrievedAt:new Date().toISOString(),verified:false,sourceStatus:'retrieved-not-verified'};}).filter(Boolean);
  }
  async function searchDorar(query,opts){
-  opts=opts||{};var token=await secret('researchSource:dorar');if(!token)throw new Error('رمز الوصول إلى API الدرر غير مضبوط. اطلب الوصول الرسمي أولاً.');
-  var url='https://dorar.net/api/v1/hadith/search?q='+encodeURIComponent(clean(query,200))+'&limit='+Math.max(1,Math.min(10,opts.limit||8));
-  var data=await request(url,{method:'GET',headers:{Authorization:'Bearer '+token,Accept:'application/json'}});
+  opts=opts||{};var data;if(relayEnabled())data=await relay.call('search_dorar',{query:clean(query,200),limit:Math.max(1,Math.min(10,opts.limit||8))});else{var token=await secret('researchSource:dorar');if(!token)throw new Error('رمز الوصول إلى API الدرر غير مضبوط. اطلب الوصول الرسمي أولاً.');var url='https://dorar.net/api/v1/hadith/search?q='+encodeURIComponent(clean(query,200))+'&limit='+Math.max(1,Math.min(10,opts.limit||8));data=await request(url,{method:'GET',headers:{Authorization:'Bearer '+token,Accept:'application/json'}});}
   var hits=Array.isArray(data.data)?data.data:(Array.isArray(data.results)?data.results:[]);
   return hits.map(function(x,i){
     var body=textField(x,['hadith','text','hadith_text','matn','body','ar_text']);
@@ -40,10 +38,8 @@ function create(options){
   });
  }
  async function fetchSunnahReference(reference){
-  var key=await secret('researchSource:sunnah');if(!key)throw new Error('مفتاح Sunnah.com API غير مضبوط.');
   var match=String(reference||'').trim().match(/^([a-z0-9-]+):([0-9]+)$/i);if(!match)throw new Error('صيغة المرجع يجب أن تكون collection:number مثل bukhari:1');
-  var url='https://api.sunnah.com/v1/hadiths/refs?refs='+encodeURIComponent(match[1]+':'+match[2]);
-  var data=await request(url,{method:'GET',headers:{'X-API-Key':key,Accept:'application/json'}});
+  var data;if(relayEnabled())data=await relay.call('fetch_sunnah',{reference:match[1]+':'+match[2]});else{var key=await secret('researchSource:sunnah');if(!key)throw new Error('مفتاح Sunnah.com API غير مضبوط.');var url='https://api.sunnah.com/v1/hadiths/refs?refs='+encodeURIComponent(match[1]+':'+match[2]);data=await request(url,{method:'GET',headers:{'X-API-Key':key,Accept:'application/json'}});}
   var rows=Array.isArray(data.data)?data.data:[];
   return rows.map(function(x){var lang=Array.isArray(x.hadith)?x.hadith.filter(function(h){return h.lang==='ar';})[0]||x.hadith[0]:null;
     return {id:'sunnah:'+clean(lang&&lang.urn||x.hadithNumber,80),chunkId:'sunnah:'+clean(lang&&lang.urn||x.hadithNumber,80),
@@ -57,6 +53,12 @@ function create(options){
  async function testConnection(name){
   var started=Date.now();
   try{
+   if(relayEnabled()){
+    var remote=await relay.call('test_source',{source:name});
+    if(!remote||remote.ok!==true)throw new Error(remote&&remote.error||'اختبار المصدر عبر الوسيط لم ينجح.');
+    return {source:name,ok:true,latencyMs:Number(remote.latencyMs)||Date.now()-started,resultCount:Number(remote.resultCount)||0,endpoint:'Supabase Edge Relay'};
+   }
+
    var data,endpoint;
    if(name==='tavily'){
     var key=await secret('researchSource:tavily');if(!key)throw new Error('مفتاح Tavily غير محفوظ في الخزنة.');
