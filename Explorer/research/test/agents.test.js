@@ -7,6 +7,20 @@ const { Tasks } = require('../tasks.js'); const { Team } = require('../team.js')
 function fresh() { const s = new Store.Store(new Store.MemoryBackend()); const tasks = new Tasks(s); const kb = new KB(s, Embed.createEmbedder({ type: 'builtin' })); return { store: s, tasks, kb, team: new Team(s, tasks) }; }
 const enc = s => new TextEncoder().encode(s);
 
+test('new research specialties have distinct and strict instructions', () => {
+  for (const role of ['web-researcher','hadith-researcher','model-history','inference-auditor']) assert.ok(Agents.roleInstructions(role,'x').length>40);
+  assert.match(Agents.roleInstructions('hadith-researcher','x'),/لا تختلق/);
+  assert.match(Agents.roleInstructions('inference-auditor','x'),/مقدمات/);
+});
+
+test('specialist source callback adds web and hadith evidence to the assigned researcher only', async () => {
+  const { kb } = fresh();
+  const seen=[];
+  const ctx={kb,projectId:'p',specialistResearch:async(agent)=>({evidence:[{file:agent.roleKey==='web-researcher'?'web':'hadith',snippet:'external'}]}),generate:async(cfg,req)=>{seen.push(req.prompt);return {text:'done',model:'m'};},defaultProvider:{type:'local-openai',baseUrl:'http://127.0.0.1:11434/v1',model:'m'}};
+  for (const role of ['web-researcher','hadith-researcher']) { const out=await Agents.executeAgent({name:role,roleKey:role,specialty:role,enabled:true}, {projectId:'p',question:'research'},ctx); assert.equal(out.evidence.length,1); }
+  assert.equal(seen.length,2);
+});
+
 test('every agent has own instructions; specialties are NOT just renames; not one shared instruction', () => {
   const roles = ['quran-text', 'tafsir', 'nahw-sarf', 'hadith', 'history', 'statistics', 'librarian', 'citation-checker', 'reviewer', 'manager'];
   const instrs = roles.map(r => Agents.roleInstructions(r, 'x'));
