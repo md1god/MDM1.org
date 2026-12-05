@@ -9,7 +9,7 @@
 }(typeof self!=='undefined'?self:this,function(){
   'use strict';
   var FILE='Memory/Explorer-research-memory-v1.jsonl';
-  var DOC='Explorer-Research-Memory.jsonl';
+  var DOC='Explorer-Memory-';
   var VALID_STATUS={candidate:1,unsubstantiated:1,plausible:1,challenged:1,rejected:1,unresolved:1,human_accepted:1,human_rejected:1};
   function clean(v,n){return String(v==null?'':v).trim().slice(0,n||3000);}
   function parseLines(text){
@@ -57,15 +57,21 @@
       .map(function(x){return x.memoryEntry;}).sort(function(a,b){return String(a.created).localeCompare(String(b.created));});
   };
   WorkspaceMemory.prototype._persistIndex=async function(projectId,entries){
-    if(!this.kb||!entries.length)return {indexed:false};
-    var text=entries.map(function(x){return JSON.stringify({
-      id:x.id,created:x.created,recordType:x.recordType,status:x.status,question:x.question,
-      text:x.text,claims:x.claims,disagreements:x.disagreements,nextTests:x.nextTests,
-      reviewerFindings:x.reviewerFindings,modelFamilies:x.modelFamilies,modelNotes:x.modelNotes,sourceSnapshots:x.sourceSnapshots,evidenceRefs:x.evidenceRefs,
-      note:x.note
-    });}).join('\n');
-    var result=await this.kb.indexDocument(projectId,{name:DOC,sourceKey:'__explorer_workspace_memory__/'+projectId+'.jsonl',text:text},{force:true,size:1000,overlap:120});
-    return {indexed:!!result.doc,docId:result.doc&&result.doc.id,status:result.status};
+    if(!this.kb||!entries.length)return {indexed:0};
+    var indexed=0,unchanged=0;
+    for(var i=0;i<entries.length;i++){
+      var entry=entries[i];
+      var name=DOC+encodeURIComponent(entry.id)+'.txt';
+      var content=JSON.stringify({
+        id:entry.id,created:entry.created,recordType:entry.recordType,status:entry.status,question:entry.question,
+        text:entry.text,claims:entry.claims,disagreements:entry.disagreements,nextTests:entry.nextTests,
+        reviewerFindings:entry.reviewerFindings,modelFamilies:entry.modelFamilies,modelNotes:entry.modelNotes,
+        sourceSnapshots:entry.sourceSnapshots,evidenceRefs:entry.evidenceRefs,note:entry.note
+      });
+      var result=await this.kb.indexDocument(projectId,{name:name,sourceKey:'__explorer_workspace_memory__/'+projectId+'/'+encodeURIComponent(entry.id)+'.txt',text:content},{size:1000,overlap:120});
+      if(result.status==='unchanged')unchanged++;else if(result.doc)indexed++;
+    }
+    return {indexed:indexed,unchanged:unchanged,total:entries.length};
   };
   WorkspaceMemory.prototype.syncToWorkspace=async function(projectId,fsx){
     if(!fsx) return {synced:false,reason:'workspace-not-linked'};
@@ -97,7 +103,7 @@
     if(!entries.length)return {hits:[],warning:null,count:0};
     await this._persistIndex(projectId,entries);
     var hits=[];
-    if(this.kb) hits=await this.kb.search(projectId,query,{mode:options.mode||'hybrid',k:options.k||8,filter:function(c){return c.file===DOC;}});
+    if(this.kb) hits=await this.kb.search(projectId,query,{mode:options.mode||'hybrid',k:options.k||8,filter:function(c){return String(c.file||'').indexOf(DOC)===0;}});
     return {hits:hits.map(function(h){return {memoryId:h.chunkId,source:h.file,snippet:h.snippet,text:h.text,score:h.score,kind:'prior-research-memory',isEvidence:false};}),
       count:entries.length,warning:syncWarning,note:'النتائج من أبحاث سابقة؛ ليست مصادر إثبات. يجب الرجوع إلى مصادرها الأصلية.'};
   };
