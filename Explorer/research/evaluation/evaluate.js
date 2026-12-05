@@ -39,7 +39,7 @@ function validateGolden(golden, options) {
       if (sourceIds.has(source.id)) errors.push('duplicate source id ' + source.id + ' for ' + label);
       sourceIds.add(source.id);
       if (requireApproved) {
-        if (source.verified !== true) errors.push('source is not verified for ' + label + ': ' + source.id);
+        if (source.verified_in_original !== true) errors.push('source is not verified in original for ' + label + ': ' + source.id);
         if (!String(source.title || '').trim()) errors.push('source title missing for ' + label + ': ' + source.id);
         if (!String(source.author || '').trim()) errors.push('source author missing for ' + label + ': ' + source.id);
         if (!String(source.edition || '').trim()) errors.push('source edition missing for ' + label + ': ' + source.id);
@@ -53,7 +53,7 @@ function validateGolden(golden, options) {
       if (item.review_status !== 'approved') errors.push('item is not approved for ' + label);
       if (!String(item.reviewer_name || '').trim()) errors.push('reviewer name missing for ' + label);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(String(item.review_date || ''))) errors.push('review_date must be YYYY-MM-DD for ' + label);
-      if (!item.entailment_review || !['yes', 'partial', 'no', 'disputed'].includes(item.entailment_review.judgment)) {
+      if (item.expectedRefusal !== true && (!item.entailment_review || !['entails', 'partial', 'not_entails'].includes(item.entailment_review.judgment))) {
         errors.push('completed semantic entailment review is required for ' + label);
       }
     }
