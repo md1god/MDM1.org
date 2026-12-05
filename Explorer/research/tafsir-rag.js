@@ -37,6 +37,28 @@
     return refs;
   }
 
+  function parseSearchHtml(html) {
+    var refs = [], source = String(html || '');
+    var anchorPattern = /<a\\b[^>]*href\\s*=\\s*["']([^"']+)["'][^>]*>/gi, match;
+    while ((match = anchorPattern.exec(source))) {
+      try {
+        var url = new URL(match[1], 'https://quranpedia.net');
+        var parts = url.pathname.split('/').filter(Boolean);
+        var surahIndex = parts.indexOf('surah');
+        var surah = surahIndex >= 0 ? Number(parts[parts.length - 1]) : 0;
+        var ayah = Number(url.searchParams.get('ayah_id') || url.searchParams.get('ayah'));
+        var tag = match[0];
+        var sm = tag.match(/data-surah=["'](\\d+)["']/i), am = tag.match(/data-ayah=["'](\\d+)["']/i);
+        if (sm) surah = Number(sm[1]);
+        if (am) ayah = Number(am[1]);
+        if (Number.isInteger(surah) && surah >= 1 && surah <= 114 && Number.isInteger(ayah) && ayah >= 1) {
+          refs.push({ surah_number: surah, ayah_number: ayah });
+        }
+      } catch (e) {}
+    }
+    return uniqueRefs(refs, 100);
+  }
+
   function uniqueRefs(refs, limit) {
     var seen = Object.create(null), out = [];
     (refs || []).forEach(function (ref) {
@@ -90,6 +112,15 @@
       }, []);
     }
 
+    async function searchBook(bookId, query) {
+      var id = Number(bookId), q = String(query || '').trim();
+      if (!Number.isInteger(id) || id < 1 || q.length < 2) return [];
+      var url = 'https://api.quranpedia.net/book/content-search/' + id + '?query=' + encodeURIComponent(q.slice(0, 180));
+      var response = await fetcher(url, { method: 'GET', headers: { Accept: 'text/html' } });
+      if (!response || !response.ok) throw new Error('Quranpedia book search HTTP ' + (response ? response.status : 'no-response'));
+      return parseSearchHtml(await response.text());
+    }
+
     async function listBooks(surahNumber) {
       var s = Number(surahNumber);
       if (!Number.isInteger(s) || s < 1 || s > 114) throw new Error('رقم السورة غير صالح.');
@@ -131,29 +162,42 @@
 
     async function retrieve(question, corpus, options2) {
       options2 = options2 || {};
-      var refs = [];
-      try { refs = refs.concat(await searchTopics(String(question || '').slice(0, 180))); }
-      catch (e) { if (options2.onWarning) options2.onWarning('تعذر البحث في موضوعات Quranpedia: ' + e.message); }
+      var topicRefs = [], lexicalRefs = [], bookSearchRefs = [], warnings = [];
+      try { topicRefs = await searchTopics(String(question || '').slice(0, 180)); }
+      catch (e) { warnings.push('تعذر البحث في موضوعات Quranpedia: ' + e.message); }
       if (corpus && options2.quranSearch && typeof options2.quranSearch === 'function') {
-        refs = refs.concat(options2.quranSearch(corpus, question, MAX_AYAHS));
+        lexicalRefs = options2.quranSearch(corpus, question, MAX_AYAHS);
       }
-      refs = uniqueRefs(refs, options2.maxAyahs || MAX_AYAHS);
-      if (!refs.length) return { refs: [], books: [], evidence: [], warnings: ['لم يُعثر على آيات مرتبطة بالسؤال في البحث النصي أو الموضوعي.'] };
 
+      var seed = uniqueRefs(topicRefs.concat(lexicalRefs), 1)[0] || { surah_number: 1 };
       var books = [];
       if (Array.isArray(options2.bookIds) && options2.bookIds.length) {
         var ids = options2.bookIds.map(Number).filter(function (id) { return Number.isInteger(id) && id > 0; }).slice(0, MAX_BOOKS);
-        var catalog = await listBooks(refs[0].surah_number);
+        var catalog = await listBooks(seed.surah_number);
         books = catalog.filter(function (book) { return ids.indexOf(Number(book.id)) !== -1; });
       } else {
-        books = pickDefaultBooks(await listBooks(refs[0].surah_number), options2.maxBooks || MAX_BOOKS);
+        books = pickDefaultBooks(await listBooks(seed.surah_number), options2.maxBooks || MAX_BOOKS);
       }
+
+      var searchConcurrency = Math.max(1, Math.min(3, Number(options2.concurrency) || 3));
+      for (var b = 0; b < books.length; b += searchConcurrency) {
+        var searchBatch = await Promise.all(books.slice(b, b + searchConcurrency).map(function (book) {
+          return searchBook(book.id, question).catch(function (error) {
+            warnings.push('بحث داخل ' + book.name + ': ' + error.message);
+            return [];
+          });
+        }));
+        searchBatch.forEach(function (items) { bookSearchRefs = bookSearchRefs.concat(items); });
+      }
+
+      var refs = uniqueRefs(bookSearchRefs.concat(topicRefs, lexicalRefs), options2.maxAyahs || MAX_AYAHS);
+      if (!refs.length) return { refs: [], books: books, evidence: [], warnings: warnings.concat(['لم يُعثر على آيات مرتبطة بالسؤال في البحث النصي أو الموضوعي أو داخل كتب التفسير.']), retrieval: 'ayah-grounded-live-api' };
 
       var jobs = [];
       refs.forEach(function (ref) {
         books.forEach(function (book) { jobs.push({ ref: ref, book: book }); });
       });
-      var evidence = [], warnings = [];
+      var evidence = [];
       var concurrency = Math.max(1, Math.min(4, Number(options2.concurrency) || 3));
       for (var i = 0; i < jobs.length; i += concurrency) {
         var batch = await Promise.all(jobs.slice(i, i + concurrency).map(function (job) {
@@ -164,11 +208,11 @@
         }));
         batch.forEach(function (items) { evidence = evidence.concat(items); });
       }
-      return { refs: refs, books: books, evidence: evidence, warnings: warnings, retrieval: 'ayah-grounded-live-api' };
+      return { refs: refs, books: books, evidence: evidence, warnings: warnings, retrieval: 'fulltext-plus-ayah-live-api' };
     }
 
-    return { listBooks: listBooks, searchTopics: searchTopics, getAyahTafsir: getAyahTafsir, retrieve: retrieve };
+    return { listBooks: listBooks, searchTopics: searchTopics, searchBook: searchBook, getAyahTafsir: getAyahTafsir, retrieve: retrieve };
   }
 
-  return { createClient: createClient, parseAyahRefs: parseAyahRefs, uniqueRefs: uniqueRefs, pickDefaultBooks: pickDefaultBooks };
+  return { createClient: createClient, parseAyahRefs: parseAyahRefs, parseSearchHtml: parseSearchHtml, uniqueRefs: uniqueRefs, pickDefaultBooks: pickDefaultBooks };
 }));
