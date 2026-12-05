@@ -6,11 +6,9 @@ const path = require('node:path');
 test('QR pairing RPCs explain when the database migration is missing', async () => {
   const oldWindow = global.window;
   const oldFetch = global.fetch;
-  const oldCrypto = global.crypto;
-  const oldBtoa = global.btoa;
   try {
-    global.crypto = global.crypto || require('node:crypto').webcrypto;
-    global.btoa = global.btoa || ((value) => Buffer.from(value, 'binary').toString('base64'));
+    assert.ok(global.crypto && global.crypto.subtle, 'WebCrypto is required by this Node runtime');
+    assert.equal(typeof global.btoa, 'function', 'btoa is required by this Node runtime');
     global.window = {
       OFFICE_CONFIG: { auth: { supabaseUrl: 'https://example.supabase.co', publishableKey: 'test-public-key' } },
       addEventListener() {}
@@ -45,8 +43,6 @@ test('QR pairing RPCs explain when the database migration is missing', async () 
   } finally {
     if (oldWindow === undefined) delete global.window; else global.window = oldWindow;
     if (oldFetch === undefined) delete global.fetch; else global.fetch = oldFetch;
-    if (oldCrypto === undefined) delete global.crypto; else global.crypto = oldCrypto;
-    if (oldBtoa === undefined) delete global.btoa; else global.btoa = oldBtoa;
     delete require.cache[require.resolve('../cloud-sync.js')];
   }
 });
