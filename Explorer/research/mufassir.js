@@ -66,7 +66,7 @@
     var initialFocus = modal.querySelector('#mfSyncPass, #mfSyncGoogle, #mfSyncClose');
     if (initialFocus) initialFocus.focus();
     var google = modal.querySelector('#mfSyncGoogle');
-    if (google) google.onclick = function () { google.disabled = true; state.cloudSync.signIn().catch(function (e) { google.disabled = false; toast(e.message, 'err'); }); };
+    if (google) google.onclick = function () { google.disabled = true; state.cloudSync.signIn().then(function () { close(); openCloudSyncPanel(); }).catch(function (e) { google.disabled = false; toast(e.message, 'err'); }); };
     var start = modal.querySelector('#mfSyncStart');
     if (start) start.onclick = async function () {
       var input = modal.querySelector('#mfSyncPass'), pass = input.value;
