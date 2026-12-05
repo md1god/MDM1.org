@@ -163,3 +163,8 @@ label{display:block;margin:.5rem 0;color:var(--muted);font-size:.92rem;}
 .mf-quran-ayah{display:flex;align-items:flex-start;gap:.65rem;margin:0;padding:.55rem .25rem;border-bottom:1px solid rgba(201,168,76,.12);font-family:"Amiri","Noto Naskh Arabic","Traditional Arabic",serif;font-size:1.2rem;line-height:2.1;}
 .mf-quran-number{flex:0 0 1.8rem;height:1.8rem;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--border);border-radius:50%;font:.75rem "Cairo",sans-serif;color:var(--accent);margin-top:.35rem;}
 @media(max-width:720px){.mf-quran-controls{grid-template-columns:1fr;}.mf-quran-controls button{width:100%;}.mf-quran-ayah{font-size:1.08rem;}}
+
+.mf-quran-citations{display:grid;gap:.55rem;margin:.6rem 0 1rem;}
+.mf-quran-citation{border:1px solid var(--border);border-radius:9px;padding:.65rem .8rem;background:var(--surface2);}
+.mf-quran-citation strong{color:var(--accent);}
+.mf-quran-citation p{margin:.35rem 0 0;font-family:"Amiri","Noto Naskh Arabic",serif;font-size:1.15rem;line-height:2;}
