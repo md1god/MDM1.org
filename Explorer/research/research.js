@@ -82,7 +82,7 @@
     if (citation.page != null && chunk.page != null && +citation.page !== +chunk.page) issues.push('page-mismatch');
     // strict quote-or-fail: the complete supplied quotation (minus a UI truncation mark)
     // must be an actual contiguous substring of the stored source. No token-overlap fallback.
-    var snip = String(citation.snippet || citation.quote || '').replace(/(?:…|\\.\\.\\.)$/, '').trim();
+    var snip = String(citation.snippet || citation.quote || '').replace(/(?:…|\.{3})$/, '').trim();
     if (!snip) issues.push('empty-quotation');
     else if (String(chunk.text || '').indexOf(snip) === -1) issues.push('quote-not-exact-in-source');
     // A Quran citation is a locator, never model-authored scripture text.
