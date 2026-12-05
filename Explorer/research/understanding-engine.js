@@ -213,9 +213,11 @@
       await Promise.all(workers);
     }
     var summary = { total: outputs.length, supported: 0, disputed: 0, insufficient: 0, not_applicable: 0 };
+    var modelRequested = options.modelLayers === true, modelAvailable = typeof options.generate === 'function';
     outputs.forEach(function (x) { summary[x.status] = (summary[x.status] || 0) + 1; });
     return { version: 1, question: question, created: new Date().toISOString(), scope: { type: scope.type, surah_number: scope.surah_number || null, surah_name: scope.surah_name || null, ayah_count: (scope.ayahs || []).length, note: scope.note },
       evidenceCount: (evidence || []).length, summary: summary, layers: outputs,
+      modelExecution: { requested: modelRequested, available: modelAvailable, status: !modelRequested ? 'not-requested' : (modelAvailable ? 'completed-or-failed-per-layer' : 'skipped-no-consented-provider') },
       policy: ['النص القرآني لا يُنشأ بواسطة النموذج.', 'التفسير المنقول والتحليل والفرضية والتدبر أنواع منفصلة.', 'التحقق البنيوي من المراجع لا يثبت صحة الاستنتاج.', 'لا تصويت بالأغلبية؛ كل نتيجة مرتبطة بأدلتها وحدودها.'] };
   }
   return { run: run, scopeFor: scopeFor, analyzeDeterministic: analyzeDeterministic, validateModelOutput: validateModelOutput, modelPrompt: modelPrompt };
