@@ -802,7 +802,7 @@
 
   /* ---------------- SETTINGS ---------------- */
   async function renderSettings(content) {
-    var p = state.provider || {};
+    var p = state.provider ? Providers.normalize(state.provider) : {};
     content.innerHTML = '<h2>' + esc(t('settings')) + '</h2>' +
       '<div class="mf-card"><h3>' + esc(t('language')) + '</h3><button class="mf-btn" id="langToggle2">' + esc(I.getLang() === 'ar' ? t('english') : t('arabic')) + '</button><p class="mf-muted">' + esc(t('langPersistNote')) + '</p></div>' +
       '<div class="mf-card"><h3>' + esc(t('modelProvider')) + '</h3>' +
@@ -862,7 +862,8 @@
     var prov = readProviderForm(); var key = document.getElementById('provKey').value.trim(); var sessionOnly = document.getElementById('provSession').checked;
     if (!prov.baseUrl || !prov.model) throw new Error(t('providerNeedsUrlModel'));
     var check = await Providers.testConnection(Object.assign({}, prov, key ? { apiKey: key } : {}));
-    if (!check.ok) { var detail = check.error || t('providerConnectionFailed'); if (check.hint) detail += ' — ' + check.hint; throw new Error(detail); }
+    /* 429 means the key was accepted but the quota is used up: keep it. */
+    if (!check.ok && !(check.status === 429 && prov.type !== 'opencode')) { var detail = check.error || t('providerConnectionFailed'); if (check.hint) detail += ' — ' + check.hint; throw new Error(detail); }
     if (key) await Providers.setKey(prov.id, key, { sessionOnly: sessionOnly });
     state.provider = prov; await state.store.put('kv', { id: 'mufassir.provider', value: prov });
     if (state.project) await state.projects.update(state.project.id, { settings: { provider: prov.type, model: prov.model, externalConsent: prov.consentSendData } });

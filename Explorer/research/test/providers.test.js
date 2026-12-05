@@ -87,7 +87,7 @@ test('Groq uses max_completion_tokens for connection checks and generation', asy
     const provider = { id: 'groq-test', type: 'groq', baseUrl: 'https://api.groq.com/openai/v1', model: 'openai/gpt-oss-20b', apiKey: 'Bearer test-key', consentSendData: true };
     const checked = await P.testConnection(provider);
     assert.equal(checked.ok, true);
-    assert.equal(bodies[0].max_completion_tokens, 1);
+    assert.equal(bodies[0].max_completion_tokens, 16);
     assert.equal(Object.prototype.hasOwnProperty.call(bodies[0], 'max_tokens'), false);
     assert.equal(headersSeen.Authorization, 'Bearer test-key');
     const generated = await P.generate(provider, { prompt: 'test', maxTokens: 7 });
@@ -197,4 +197,11 @@ test('external model catalog and connection test require consent before making a
     await assert.rejects(() => P.listModels(provider), { code: 'CONSENT_REQUIRED' });
     assert.equal(calls, 0);
   } finally { global.fetch = origFetch; }
+});
+
+test('retired model ids are replaced and pasted keys are cleaned', () => {
+  assert.equal(P.normalize({ type: 'groq', model: 'llama-3.1-8b-instant' }).model, 'openai/gpt-oss-20b');
+  assert.equal(P.normalize({ type: 'openrouter', model: 'deepseek/deepseek-r1:free' }).model, 'openrouter/free');
+  assert.equal(P.normalize({ type: 'custom', model: 'llama-3.1-8b-instant' }).model, 'llama-3.1-8b-instant');
+  assert.equal(P.normalize({ apiKey: '\u200f"gsk_abc\n123" ' }).apiKey, 'gsk_abc123');
 });

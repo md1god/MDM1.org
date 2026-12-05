@@ -13,17 +13,23 @@
   var PROVIDER_TYPES = ['opencode', 'openrouter', 'groq', 'openai-compatible', 'anthropic', 'google', 'local-openai', 'local-webllm', 'custom'];
   /* Ready-to-use provider entries. Model availability and free quotas are controlled by each provider. */
   var PROVIDER_PRESETS = [
-    { id: 'opencode', label: 'OpenCode — نماذج مجانية', type: 'opencode', baseUrl: 'https://opencode.ai/zen/v1', models: ['big-pickle'] },
-    { id: 'openrouter', label: 'OpenRouter — النماذج المجانية', type: 'openrouter', baseUrl: 'https://openrouter.ai/api/v1', models: ['deepseek/deepseek-r1:free', 'meta-llama/llama-3.3-8b-instruct:free', 'qwen/qwen3-4b:free'] },
-    { id: 'groq', label: 'Groq — الحصة المجانية', type: 'groq', baseUrl: 'https://api.groq.com/openai/v1', models: ['openai/gpt-oss-20b', 'llama-3.3-70b-versatile', 'llama-3.1-8b-instant'] }
+    { id: 'opencode', label: 'OpenCode — لا يقبل الاتصال من المتصفح حالياً', type: 'opencode', baseUrl: 'https://opencode.ai/zen/v1', models: ['big-pickle'] },
+    { id: 'openrouter', label: 'OpenRouter — النماذج المجانية', type: 'openrouter', baseUrl: 'https://openrouter.ai/api/v1', models: ['openrouter/free', 'google/gemma-4-31b-it:free', 'nvidia/nemotron-3-ultra-550b-a55b:free'] },
+    { id: 'groq', label: 'Groq — الحصة المجانية', type: 'groq', baseUrl: 'https://api.groq.com/openai/v1', models: ['openai/gpt-oss-20b', 'openai/gpt-oss-120b', 'qwen/qwen3.8-27b'] }
   ];
   var LOCAL_HOSTS = /^(localhost|127\.0\.0\.1|\[::1\]|::1|0\.0\.0\.0)$/i;
+
+  /* Model ids the provider no longer serves: a saved choice is moved to a current one. */
+  var RETIRED_MODELS = {
+    groq: { 'llama-3.3-70b-versatile': 'openai/gpt-oss-120b', 'llama-3.1-8b-instant': 'openai/gpt-oss-20b' },
+    openrouter: { 'deepseek/deepseek-r1:free': 'openrouter/free', 'meta-llama/llama-3.3-8b-instruct:free': 'openrouter/free', 'qwen/qwen3-4b:free': 'openrouter/free' }
+  };
 
   function keyName(providerId) { return 'providerKey:' + providerId; }
   function getPreset(id) { var p = PROVIDER_PRESETS.filter(function (x) { return x.id === id; })[0]; return p ? Object.assign({}, p, { models: p.models.slice() }) : null; }
   function providerId(presetId, projectId) { return 'provider:' + (presetId || 'custom') + ':' + (projectId || 'global'); }
-  function cleanKey(value) { return String(value || '').trim().replace(/^Bearer\s+/i, ''); }
-  function normalize(provider) { provider = Object.assign({}, provider || {}); provider.baseUrl = String(provider.baseUrl || '').trim().replace(/\/+$/, ''); provider.model = String(provider.model || '').trim(); if (provider.apiKey) provider.apiKey = cleanKey(provider.apiKey); return provider; }
+  function cleanKey(value) { return String(value || '').replace(/[\u200B-\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF]/g, '').trim().replace(/^["'`]+|["'`]+$/g, '').trim().replace(/^Bearer\s+/i, '').replace(/\s+/g, ''); }
+  function normalize(provider) { provider = Object.assign({}, provider || {}); provider.baseUrl = String(provider.baseUrl || '').trim().replace(/\/+$/, ''); provider.model = String(provider.model || '').trim(); var retired = RETIRED_MODELS[provider.type]; if (retired && Object.prototype.hasOwnProperty.call(retired, provider.model)) provider.model = retired[provider.model]; if (provider.apiKey) provider.apiKey = cleanKey(provider.apiKey); return provider; }
 
   function isLocal(provider) {
     // The research provider adapter has no bridge to the standalone WebLLM runtime; local-openai is local only when
@@ -107,7 +113,7 @@
       if (!isLocal(provider) && provider.requiresKey !== false && !key) return { ok: false, error: 'مفتاح API مفقود (يُحفظ في الخزنة المشفّرة، لا في المستودع)', latencyMs: Date.now() - start };
       var res = await ping(provider, key);
       return { ok: true, latencyMs: Date.now() - start, model: provider.model || null, type: provider.type || 'custom', sample: res };
-    } catch (e) { return { ok: false, error: e.message || String(e), latencyMs: Date.now() - start, hint: hintFor(e, provider) }; }
+    } catch (e) { var http = /^HTTP (\d{3})/.exec(e.message || ''); return { ok: false, status: http ? Number(http[1]) : null, error: e.message || String(e), latencyMs: Date.now() - start, hint: hintFor(e, provider) }; }
   }
 
   async function fetchWithTimeout(url, init, ms) { var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null; var to = null; if (ctl) { to = setTimeout(function () { ctl.abort(); }, ms || 15000); init = Object.assign({}, init, { signal: ctl.signal }); } try { return await fetch(url, init); } finally { if (to) clearTimeout(to); } }
@@ -125,7 +131,7 @@
       if (!a.ok) throw new Error('HTTP ' + a.status + ' ' + (await safeText(a))); return { ok: true };
     }
     // openai-compatible / local-openai / custom: ALWAYS a real minimal request + verify a real response
-    var pingBody = { model: provider.model, messages: [{ role: 'user', content: 'ping' }] }; pingBody[provider.type === 'groq' ? 'max_completion_tokens' : 'max_tokens'] = 1;
+    var pingBody = { model: provider.model, messages: [{ role: 'user', content: 'ping' }] }; pingBody[provider.type === 'groq' ? 'max_completion_tokens' : 'max_tokens'] = 16;
     var c = await fetchWithTimeout(base + '/chat/completions', { method: 'POST', headers: providerHeaders(provider, key), body: JSON.stringify(pingBody) }, timeoutMs);
     if (!c.ok) throw new Error('HTTP ' + c.status + ' ' + (await safeText(c)));
     var cj = await c.json(); var okReply = !!(cj && cj.choices && cj.choices.length); if (!okReply) throw new Error('استجابة غير متوقعة من المزوّد (لا choices)');
@@ -167,10 +173,13 @@
   async function safeText(res) { try { return (await res.text()).slice(0, 300); } catch (e) { return ''; } }
   function hintFor(e, provider) {
     var m = e.message || '';
-    if (/401|403/.test(m)) return 'مفتاح API غير صحيح أو صلاحيات ناقصة.';
-    if (/429/.test(m)) return 'تم تجاوز الحصة (rate limit).';
+    var opencode = provider.type === 'opencode';
+    if (opencode && /FreeUsageLimit|FreeTier/i.test(m)) return 'OpenCode يقصر النماذج المجانية على تطبيقه أو حدّد استخدامها. استخدم OpenRouter أو Groq.';
+    if (opencode && /fetch|network|Failed|^HTTP 404/i.test(m)) return 'المشكلة ليست في مفتاحك: خادم OpenCode لا يسمح بالاتصال المباشر من المتصفح (CORS). استخدم OpenRouter أو Groq.';
+    if (/^HTTP (401|403)/.test(m)) return 'المزوّد رفض الطلب: المفتاح غير صحيح أو صلاحياته ناقصة.';
+    if (/^HTTP 429/.test(m)) return 'تم تجاوز الحصة (rate limit). حاول لاحقاً.';
     if (/fetch|network|ECONN|ENOTFOUND|Failed/i.test(m)) return isLocal(provider) ? 'تأكد أن المزوّد المحلي يعمل على العنوان المحدد.' : 'تعذّر الوصول للمزوّد (شبكة/CSP).';
-    if (/404/.test(m)) return 'النموذج غير متاح أو مسار API غير صحيح. حدّث قائمة النماذج من المزوّد وتأكد من كتابة معرّف النموذج كما يعرضه.';
+    if (/^HTTP 404/.test(m)) return 'النموذج غير متاح أو مسار API غير صحيح. حدّث قائمة النماذج من المزوّد وتأكد من كتابة معرّف النموذج كما يعرضه.';
     if (/model.*(decommission|deprecated|not found|does not exist)/i.test(m)) return 'معرّف النموذج قديم أو غير متاح في حسابك؛ اختر نموذجاً نشطاً من قائمة المزوّد.';
     return null;
   }
