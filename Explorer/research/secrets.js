@@ -21,9 +21,24 @@
     var db = await idb();
     var existing = await wrap(tx(db, STORE, 'readonly').get(KEY_ID));
     if (existing) return existing;                            // non-extractable CryptoKey
-    var key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
-    await wrap(tx(db, STORE, 'readwrite').put(key, KEY_ID));  // extractable=false
-    return key;
+    // Generate outside the transaction (WebCrypto is async), then re-check inside
+    // a serialized readwrite transaction so two tabs cannot overwrite each other's key.
+    var candidate = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    return new Promise(function (resolve, reject) {
+      var transaction;
+      try { transaction = db.transaction(STORE, 'readwrite'); }
+      catch (e) { reject(e); return; }
+      var selected = null;
+      var request = transaction.objectStore(STORE).get(KEY_ID);
+      request.onsuccess = function () {
+        if (request.result) selected = request.result;
+        else { selected = candidate; transaction.objectStore(STORE).put(candidate, KEY_ID); }
+      };
+      request.onerror = function () { reject(request.error || new Error('تعذر قراءة مفتاح التشفير')); };
+      transaction.oncomplete = function () { resolve(selected); };
+      transaction.onerror = function () { reject(transaction.error || new Error('تعذر حفظ مفتاح التشفير')); };
+      transaction.onabort = function () { reject(transaction.error || new Error('أُلغيت معاملة مفتاح التشفير')); };
+    });
   }
 
   async function encryptString(plain) { var key = await getKey(); var iv = crypto.getRandomValues(new Uint8Array(12)); var data = new TextEncoder().encode(plain); var buf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, data); return { iv: b64(iv), ct: b64(new Uint8Array(buf)) }; }

@@ -91,6 +91,19 @@ test('Explorer UI: navigation, research controls, Quran entry, and mobile layout
     assert.equal(await page.getAttribute('html', 'lang'), 'en');
     assert.deepEqual(pageErrors, []);
 
+    // Two tabs creating their first persistent secrets concurrently must share one
+    // IndexedDB encryption key; otherwise one tab can make the other's secret unreadable.
+    const secondTab = await browserContext.newPage();
+    await secondTab.goto(base + '/', { waitUntil: 'networkidle' });
+    await Promise.all([
+      page.evaluate(() => window.MufassirSecrets.setSecret('ci.concurrent.secret.a', 'secret-a')),
+      secondTab.evaluate(() => window.MufassirSecrets.setSecret('ci.concurrent.secret.b', 'secret-b'))
+    ]);
+    assert.equal(await page.evaluate(() => window.MufassirSecrets.getSecret('ci.concurrent.secret.a')), 'secret-a');
+    assert.equal(await secondTab.evaluate(() => window.MufassirSecrets.getSecret('ci.concurrent.secret.b')), 'secret-b');
+    await page.evaluate(() => Promise.all([window.MufassirSecrets.removeSecret('ci.concurrent.secret.a'), window.MufassirSecrets.removeSecret('ci.concurrent.secret.b')]));
+    await secondTab.close();
+
     await browserContext.close();
 
     // Mobile navigation is horizontal, usable, and has no document overflow.
@@ -121,13 +134,51 @@ test('Explorer UI: provider connection failure and offline recovery remain expli
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     const page = await context.newPage();
     await page.goto(base + '/', { waitUntil: 'networkidle' });
+    // Simulate a provider configured before a project was created: its saved key ID
+    // must remain the one used after a project becomes active.
+    await page.evaluate(async () => {
+      const store = await window.MufassirStore.open();
+      await store.put('kv', { id: 'mufassir.provider', value: { id: 'provider:openrouter:global', presetId: 'openrouter', type: 'openrouter', baseUrl: 'https://openrouter.ai/api/v1', model: 'deepseek/deepseek-r1:free', consentSendData: true, enabled: true } });
+      await window.MufassirSecrets.setSecret('providerKey:provider:openrouter:global', 'ci-openrouter-key');
+    });
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.click('[data-section="projects"]');
+    await page.waitForSelector('#createForm');
+    await page.fill('#pName', 'Provider key namespace regression');
+    await page.click('#createForm button[type="submit"]');
+    await page.waitForSelector('#askForm');
 
-    // A local provider with a blocked endpoint must report failure, never fake success.
+    // Saved key lookup must use the provider's saved ID, not silently rebind to this project.
     await page.click('[data-section="settings"]');
     await page.waitForSelector('#testConn');
+    await page.waitForFunction(() => document.querySelector('#provPreset').value === 'openrouter');
+    let capturedAuthorization = '';
+    await page.route('https://openrouter.ai/api/v1/chat/completions', async (route) => {
+      capturedAuthorization = route.request().headers().authorization || '';
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ choices: [{ message: { content: 'ok' } }] }) });
+    });
+    await page.click('#testConn');
+    await page.waitForSelector('#provResult pre');
+    assert.match(await page.textContent('#provResult pre'), /"ok"\s*:\s*true/);
+    assert.equal(capturedAuthorization, 'Bearer ci-openrouter-key');
+    await page.route('https://openrouter.ai/api/v1/models', async (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [{ id: 'openrouter/active-one' }, { id: 'openrouter/active-two' }] }) }));
+    await page.click('#refreshModels');
+    await page.waitForFunction(() => document.querySelector('#provResult').textContent.includes('تم جلب'));
+    assert.equal(await page.inputValue('#provModel'), 'openrouter/active-one');
+    await page.waitForFunction(() => document.querySelector('#testConn').dataset.guardLock !== '1');
+
+    // Provider switching must not retain another provider's model ID.
+    await page.selectOption('#provPreset', 'groq');
+    assert.equal(await page.inputValue('#provModel'), 'openai/gpt-oss-20b');
     await page.selectOption('#provType', 'local-openai');
     await page.fill('#provBase', 'http://127.0.0.1:9/v1');
-    await page.fill('#provModel', 'offline-test-model');
+    await page.locator('#provModel').evaluate((select) => { const option = document.createElement('option'); option.value = 'offline-test-model'; option.textContent = option.value; select.appendChild(option); });
+    await page.selectOption('#provModel', 'offline-test-model');
+    assert.equal(await page.inputValue('#provType'), 'local-openai');
+    assert.equal(await page.inputValue('#provBase'), 'http://127.0.0.1:9/v1');
+    assert.equal(await page.inputValue('#provModel'), 'offline-test-model');
+    await page.waitForFunction(() => !document.querySelector('#testConn').disabled && document.querySelector('#testConn').dataset.guardLock !== '1');
+    await page.locator('#provResult').evaluate((el) => { el.textContent = ''; });
     await page.route('http://127.0.0.1:9/**', (route) => route.abort('failed'));
     await page.click('#testConn');
     await page.waitForSelector('#provResult pre');
@@ -136,6 +187,18 @@ test('Explorer UI: provider connection failure and offline recovery remain expli
     assert.match(providerResult, /error|فشل|Failed|fetch|شبكة|network/i);
     assert.equal(await page.locator('#testConn').isDisabled(), false);
 
+    const controlled = await page.evaluate(async () => {
+      if (!('serviceWorker' in navigator)) return false;
+      await navigator.serviceWorker.ready;
+      if (!navigator.serviceWorker.controller) {
+        await new Promise((resolve) => {
+          const timeout = setTimeout(resolve, 8000);
+          navigator.serviceWorker.addEventListener('controllerchange', () => { clearTimeout(timeout); resolve(); }, { once: true });
+        });
+      }
+      return !!navigator.serviceWorker.controller;
+    });
+    assert.equal(controlled, true, 'service worker must control the page before offline reload');
     // After a successful first load, the local shell remains usable when the network is offline.
     await context.setOffline(true);
     await page.reload({ waitUntil: 'domcontentloaded' });

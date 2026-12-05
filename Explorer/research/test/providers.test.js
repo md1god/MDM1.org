@@ -65,6 +65,53 @@ test('provider presets use current Groq default and OpenRouter metadata headers'
     assert.equal(seen.url, 'https://openrouter.ai/api/v1/models');
     assert.equal(seen.headers.Authorization, 'Bearer test-key');
     assert.equal(seen.headers['X-Title'], 'MDM1 Explorer');
+    assert.equal(seen.headers['X-OpenRouter-Title'], 'MDM1 Explorer');
     assert.ok(seen.headers['HTTP-Referer']);
+  } finally { global.fetch = origFetch; }
+});
+
+
+test('Groq uses max_completion_tokens for connection checks and generation', async () => {
+  assert.equal(P.normalize({ apiKey: 'Bearer pasted-key ' }).apiKey, 'pasted-key');
+  const origFetch = global.fetch;
+  const bodies = [];
+  let headersSeen;
+  global.fetch = async (url, init) => {
+    bodies.push(JSON.parse(init.body));
+    headersSeen = init.headers;
+    return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: 'ok' } }] }), text: async () => '' };
+  };
+  try {
+    const provider = { id: 'groq-test', type: 'groq', baseUrl: 'https://api.groq.com/openai/v1', model: 'openai/gpt-oss-20b', apiKey: 'Bearer test-key', consentSendData: true };
+    const checked = await P.testConnection(provider);
+    assert.equal(checked.ok, true);
+    assert.equal(bodies[0].max_completion_tokens, 1);
+    assert.equal(Object.prototype.hasOwnProperty.call(bodies[0], 'max_tokens'), false);
+    assert.equal(headersSeen.Authorization, 'Bearer test-key');
+    const generated = await P.generate(provider, { prompt: 'test', maxTokens: 7 });
+    assert.equal(generated.text, 'ok');
+    assert.equal(bodies[1].max_completion_tokens, 7);
+    assert.equal(Object.prototype.hasOwnProperty.call(bodies[1], 'max_tokens'), false);
+  } finally { global.fetch = origFetch; }
+});
+
+
+test('OpenCode Zen and Groq model catalogs use their provider endpoints and scoped API keys', async () => {
+  const origFetch = global.fetch;
+  const calls = [];
+  global.fetch = async (url, init) => {
+    calls.push({ url, headers: init.headers });
+    return { ok: true, status: 200, json: async () => ({ data: [{ id: 'big-pickle' }, { id: 'active-model' }] }) };
+  };
+  try {
+    assert.deepEqual(P.getPreset('opencode').models, ['big-pickle']);
+    const openCode = await P.listModels({ id: 'opencode-test', type: 'opencode', baseUrl: 'https://opencode.ai/zen/v1', apiKey: 'oc-key' });
+    const groq = await P.listModels({ id: 'groq-test', type: 'groq', baseUrl: 'https://api.groq.com/openai/v1', apiKey: 'groq-key' });
+    assert.deepEqual(openCode, ['big-pickle', 'active-model']);
+    assert.deepEqual(groq, ['big-pickle', 'active-model']);
+    assert.equal(calls[0].url, 'https://opencode.ai/zen/v1/models');
+    assert.equal(calls[0].headers.Authorization, 'Bearer oc-key');
+    assert.equal(calls[1].url, 'https://api.groq.com/openai/v1/models');
+    assert.equal(calls[1].headers.Authorization, 'Bearer groq-key');
   } finally { global.fetch = origFetch; }
 });
