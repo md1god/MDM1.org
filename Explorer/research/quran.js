@@ -171,6 +171,32 @@
     };
   }
 
+  // Resolve Quran references only after verifying the complete stored ayah with the
+  // same exact-match verifier used for quotations. Model output never supplies verse text.
+  function verifyReferences(corpus, references) {
+    var valid = [], rejected = [];
+    (Array.isArray(references) ? references : []).slice(0, 12).forEach(function (reference) {
+      var surahNumber = Number(reference && reference.surah_number);
+      var ayahNumber = Number(reference && reference.ayah_number);
+      var ayah = getAyah(corpus, surahNumber, ayahNumber);
+      if (!ayah) {
+        rejected.push({ reference: reference || null, status: 'invalid_reference' });
+        return;
+      }
+      var check = verifyQuote(corpus, surahNumber, ayahNumber, ayah.text);
+      if (!check.ok) {
+        rejected.push({ reference: reference, status: check.status });
+        return;
+      }
+      var surah = getSurah(corpus, surahNumber);
+      valid.push({
+        surah_number: surahNumber, surah_name: surah.name,
+        ayah_number: ayahNumber, text: ayah.text, verification: check.status
+      });
+    });
+    return { valid: valid, rejected: rejected };
+  }
+
   function getContext(corpus, surahNumber, ayahNumber, radius) {
     var surah = getSurah(corpus, surahNumber);
     if (!surah) return [];
@@ -205,6 +231,6 @@
   return {
     load: load, importHtml: importHtml, validateCorpus: validateCorpus,
     normalizeForSearch: normalize, getSurah: getSurah, getAyah: getAyah,
-    getContext: getContext, verifyQuote: verifyQuote, search: search
+    getContext: getContext, verifyQuote: verifyQuote, verifyReferences: verifyReferences, search: search
   };
 }));
