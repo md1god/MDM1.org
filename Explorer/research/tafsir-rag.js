@@ -69,7 +69,7 @@
   function createClient(options) {
     options = options || {};
     var base = String(options.baseUrl || DEFAULT_BASE).replace(/\/$/, '');
-    var fetcher = options.fetch || (typeof fetch === 'function' ? fetch.bind(root) : null);
+    var fetcher = options.fetch || (typeof fetch === 'function' ? fetch : null);
     if (!fetcher) throw new Error('fetch غير متاح؛ تعذر الاتصال بمصدر التفسير.');
 
     async function get(path) {
@@ -107,6 +107,12 @@
       return content.filter(function (part) { return part && typeof part.text === 'string' && part.text.trim(); }).map(function (part, index) {
         return {
           id: 'quranpedia:' + id + ':' + s + ':' + a + ':' + index,
+          chunkId: 'quranpedia:' + id + ':' + s + ':' + a + ':' + index,
+          file: 'تفسير ' + (meta.name || book.name || ('كتاب ' + id)),
+          section: s + ':' + a,
+          location: 'سورة ' + s + '، آية ' + a,
+          snippet: part.text.length > 320 ? part.text.slice(0, 320) + '…' : part.text,
+          score: 0.8,
           kind: 'tafsir', category: 'TAFSIR_QUOTE',
           source: 'Quranpedia',
           sourceUrl: 'https://quranpedia.net',
