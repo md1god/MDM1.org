@@ -67,7 +67,7 @@
     // ---- source restriction per agent ----
     var filter = sourceFilter(agent);
     var evidence = [];
-    if (kb) { try { evidence = await kb.search(projectId, task.question || task.title, { mode: ctx.mode || 'hybrid', k: ctx.k || 6, filter: function(c){ return c.file !== 'Explorer-Research-Memory.jsonl' && (!filter || filter(c)); } }); } catch (e) { evidence = []; } }
+    if (kb) { try { evidence = await kb.search(projectId, task.question || task.title, { mode: ctx.mode || 'hybrid', k: ctx.k || 6, filter: function(c){ return String(c.file||'').indexOf('Explorer-Memory-') !== 0 && (!filter || filter(c)); } }); } catch (e) { evidence = []; } }
     // verify evidence is within allowed sources
     evidence = evidence.filter(function (e) { return allowedSource(agent, e); });
 
