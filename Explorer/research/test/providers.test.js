@@ -8,9 +8,11 @@ test('multiple providers + types; not locked to one model', () => {
   assert.ok(P.PROVIDER_TYPES.includes('openai-compatible')); assert.ok(P.PROVIDER_TYPES.includes('anthropic')); assert.ok(P.PROVIDER_TYPES.includes('local-openai')); assert.ok(P.PROVIDER_TYPES.includes('local-webllm'));
 });
 
-test('isLocal detects localhost + local types', () => {
+test('isLocal trusts the endpoint host, not the local-openai label', () => {
   assert.equal(P.isLocal({ type: 'openai-compatible', baseUrl: 'http://127.0.0.1:11434/v1' }), true);
-  assert.equal(P.isLocal({ type: 'local-openai', baseUrl: 'http://x' }), true);
+  assert.equal(P.isLocal({ type: 'local-openai', baseUrl: 'http://localhost:11434/v1' }), true);
+  assert.equal(P.isLocal({ type: 'local-openai', baseUrl: 'http://x' }), false);
+  assert.equal(P.isLocal({ type: 'local-openai', baseUrl: 'https://api.openai.com/v1' }), false);
   assert.equal(P.isLocal({ type: 'openai-compatible', baseUrl: 'https://api.openai.com/v1' }), false);
 });
 
@@ -173,4 +175,12 @@ test('local WebLLM is not reported as ready until an actual browser engine exist
   assert.match(checked.error, /غير مدمج/);
   await assert.rejects(() => P.listModels(provider), /غير مدمج/);
   await assert.rejects(() => P.generate(provider, { prompt: 'test' }), /غير مدمج/);
+});
+
+test('remote endpoint cannot bypass external-data consent by selecting local-openai', async () => {
+  const provider = { id: 'remote-local-label', type: 'local-openai', baseUrl: 'https://api.example.com/v1', model: 'remote-model', consentSendData: false };
+  const disclosure = P.disclosure(provider);
+  assert.equal(disclosure.local, false);
+  assert.match(disclosure.note, /مزوّد خارجي/);
+  await assert.rejects(() => P.generate(provider, { prompt: 'private project text' }), { code: 'CONSENT_REQUIRED' });
 });
