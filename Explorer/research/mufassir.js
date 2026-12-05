@@ -725,7 +725,7 @@
       '<label>' + esc(t('providerPresetLabel')) + '<select id="provPreset"><option value="">' + esc(t('customProvider')) + '</option>' + Providers.PROVIDER_PRESETS.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.label) + '</option>'; }).join('') + '</select></label>' +
       '<label>' + esc(t('providerTypeLabel')) + '<select id="provType">' + Providers.PROVIDER_TYPES.map(function (x) { return '<option value="' + x + '"' + (p.type === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></label>' +
       '<label>' + esc(t('providerBaseUrlLabel')) + '<input id="provBase" value="' + esc(p.baseUrl || '') + '" placeholder="' + esc(t('providerBaseUrlPlaceholder')) + '" /></label>' +
-      '<label>' + esc(t('providerModelLabel')) + '<input id="provModel" list="provModels" value="' + esc(p.model || '') + '" /><datalist id="provModels"></datalist></label>' +
+      '<label>' + esc(t('providerModelLabel')) + '<select id="provModel"><option value="">' + esc(t('providerModelLabel')) + '</option></select></label>' + '<div class="mf-row-actions"><button class="mf-btn" type="button" id="refreshModels">تحديث النماذج المتاحة</button></div>' +
       '<label>' + esc(t('providerKeyLabel')) + '<input id="provKey" type="password" autocomplete="off" placeholder="••••••••" /></label>' +
       '<label class="mf-check"><input type="checkbox" id="provConsent"' + (p.consentSendData ? ' checked' : '') + ' /> ' + esc(t('externalConsent')) + '</label>' +
       '<label class="mf-check"><input type="checkbox" id="provSession" /> ' + esc(t('providerSessionOnly')) + '</label>' +
@@ -739,7 +739,10 @@
     var pf = document.getElementById('providerForm');
     pf.addEventListener('submit', async function (e) { e.preventDefault(); try { await saveProvider(); await refreshProviderHealth(state.provider); toast(t('providerSaved'), 'ok'); } catch (err) { toast(err.message || String(err), 'err'); } });
     var presetSelect = document.getElementById('provPreset');
-    function applyPreset(id) { var preset = Providers.getPreset(id); if (!preset) return; document.getElementById('provType').value = preset.type; document.getElementById('provBase').value = preset.baseUrl; var model = document.getElementById('provModel'); if (!model.value || Providers.PROVIDER_PRESETS.some(function (x) { return x.models.indexOf(model.value) !== -1; })) model.value = preset.models[0] || ''; document.getElementById('provModels').innerHTML = preset.models.map(function (x) { return '<option value="' + esc(x) + '"></option>'; }).join(''); refreshProviderHealth(readProviderForm()); }
+    function fillModelChoices(models, selected) { var model = document.getElementById('provModel'); if (!model) return; var all = (models || []).slice(); if (selected && all.indexOf(selected) < 0) all.unshift(selected); model.innerHTML = '<option value="">' + esc(t('providerModelLabel')) + '</option>' + all.map(function (x) { return '<option value="' + esc(x) + '">' + esc(x) + '</option>'; }).join(''); if (selected) model.value = selected; }
+    function applyPreset(id) { var preset = Providers.getPreset(id); if (!preset) return; document.getElementById('provType').value = preset.type; document.getElementById('provBase').value = preset.baseUrl; fillModelChoices(preset.models, p.model || preset.models[0] || ''); refreshProviderHealth(readProviderForm()); }
+    async function loadProviderModels() { var button = document.getElementById('refreshModels'); var prov = readProviderForm(); var key = document.getElementById('provKey').value.trim(); if (key) prov.apiKey = key; if (button) { button.disabled = true; button.textContent = 'جارٍ جلب النماذج…'; } try { var models = await Providers.listModels(prov); if (!models.length) throw new Error('المزوّد لم يُرجع قائمة نماذج قابلة للاختيار.'); fillModelChoices(models, document.getElementById('provModel').value || ''); document.getElementById('provResult').textContent = 'تم جلب ' + models.length + ' نموذجاً. اختر النموذج من القائمة.'; } catch (e) { document.getElementById('provResult').textContent = 'تعذّر جلب النماذج: ' + (e.message || e); } finally { if (button) { button.disabled = false; button.textContent = 'تحديث النماذج المتاحة'; } } }
+    document.getElementById('refreshModels').addEventListener('click', loadProviderModels);
     if (presetSelect) presetSelect.addEventListener('change', function () { applyPreset(presetSelect.value); });
     document.getElementById('testConn').addEventListener('click', async function () { var button = document.getElementById('testConn'); var prov = readProviderForm(); var key = document.getElementById('provKey').value.trim(); button.disabled = true; button.textContent = t('testingConnection'); try { var res = await Providers.testConnection(Object.assign({}, prov, { apiKey: key || undefined })); document.getElementById('provResult').innerHTML = '<pre>' + esc(JSON.stringify(res, null, 2)) + '</pre>'; await refreshProviderHealth(prov, res); } catch (e) { document.getElementById('provResult').innerHTML = '<pre>' + esc(JSON.stringify({ ok: false, error: e.message || String(e) }, null, 2)) + '</pre>'; } finally { button.disabled = false; button.textContent = t('testConnection'); } });
     ['provType', 'provBase', 'provModel', 'provConsent'].forEach(function (id) { var input = document.getElementById(id); if (input) input.addEventListener('input', function () { refreshProviderHealth(readProviderForm()); }); });
@@ -772,11 +775,9 @@
   async function saveProvider() {
     var prov = readProviderForm(); var key = document.getElementById('provKey').value.trim(); var sessionOnly = document.getElementById('provSession').checked;
     if (!prov.baseUrl || !prov.model) throw new Error(t('providerNeedsUrlModel'));
-    if (key) {
-      var check = await Providers.testConnection(Object.assign({}, prov, { apiKey: key }));
-      if (!check.ok) { var detail = check.error || t('providerConnectionFailed'); if (check.hint) detail += ' — ' + check.hint; throw new Error(detail); }
-      await Providers.setKey(prov.id, key, { sessionOnly: sessionOnly });
-    }
+    var check = await Providers.testConnection(Object.assign({}, prov, key ? { apiKey: key } : {}));
+    if (!check.ok) { var detail = check.error || t('providerConnectionFailed'); if (check.hint) detail += ' — ' + check.hint; throw new Error(detail); }
+    if (key) await Providers.setKey(prov.id, key, { sessionOnly: sessionOnly });
     state.provider = prov; await state.store.put('kv', { id: 'mufassir.provider', value: prov });
     if (state.project) await state.projects.update(state.project.id, { settings: { provider: prov.type, model: prov.model, externalConsent: prov.consentSendData } });
     document.getElementById('provKey').value = '';
