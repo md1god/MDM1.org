@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import re
+from concurrent.futures import ProcessPoolExecutor
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -257,6 +258,14 @@ def iter_html_files(root: Path):
     )
 
 
+def scrub_file(path: Path) -> tuple[bool, int, bool]:
+    source = path.read_text(encoding='utf-8', errors='replace')
+    cleaned, removed_count, added = scrub_html(source)
+    if cleaned != source:
+        path.write_text(cleaned, encoding='utf-8')
+    return cleaned != source, removed_count, added
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument('--root', type=Path, required=True)
@@ -265,14 +274,11 @@ def main() -> int:
         raise SystemExit(f'HTML root does not exist: {root}')
 
     changed = removed = referrer_added = 0
-    for path in iter_html_files(root):
-        source = path.read_text(encoding='utf-8', errors='replace')
-        cleaned, removed_count, added = scrub_html(source)
-        removed += removed_count
-        referrer_added += int(added)
-        if cleaned != source:
-            path.write_text(cleaned, encoding='utf-8')
-            changed += 1
+    with ProcessPoolExecutor() as pool:
+        for was_changed, removed_count, added in pool.map(scrub_file, iter_html_files(root), chunksize=64):
+            changed += int(was_changed)
+            removed += removed_count
+            referrer_added += int(added)
 
     residuals = []
     for suffix in ('.js', '.mjs', '.cjs', '.css', '.json', '.webmanifest', '.xml', '.svg', '.map'):
