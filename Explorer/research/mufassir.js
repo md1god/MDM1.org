@@ -44,7 +44,8 @@
   }
 
   async function boot() {
-    I.apply();
+    try {
+      I.apply();
     var MufassirStore = window.MufassirStore;
     state.store = await MufassirStore.open();
     state.cloudSync = window.MufassirCloudSync.create(state.store, window.MDM1Auth, { onStatus: function (s) { var el = document.getElementById('mfCloudStatus'); if (el && s.error) el.textContent = 'تعذّر التزامن: ' + s.error; } });
@@ -63,7 +64,15 @@
     if (window.MDM1Auth && window.MDM1Auth.ready) window.MDM1Auth.ready.then(function () { var el = document.getElementById('mfCloudStatus'); if (el) el.textContent = state.cloudSync.status().signedIn ? 'متصل بحساب Google: ' + state.cloudSync.status().email : 'لم تسجل الدخول بعد.'; }).catch(function () {});
     await restoreWorkspace();
     // restore saved provider (no key in UI)
-    try { var pp = await state.store.get('kv', 'mufassir.provider'); if (pp && pp.value) state.provider = pp.value; } catch (e) {}
+      try { var pp = await state.store.get('kv', 'mufassir.provider'); if (pp && pp.value) state.provider = pp.value; } catch (e) {}
+    } catch (error) {
+      var root = app();
+      if (!root) return;
+      root.innerHTML = '<section class="mf-boot-error" role="alert"><h1>تعذر تحميل مستكشف</h1><p>حدث خطأ أثناء تهيئة التخزين المحلي. أعد تحميل الصفحة، وإذا استمر الخطأ جرّب نافذة خاصة أو امسح بيانات الموقع.</p><button class="mf-btn primary" type="button" id="retryBoot">إعادة المحاولة</button></section>';
+      var retry = document.getElementById('retryBoot');
+      if (retry) retry.addEventListener('click', function () { window.location.reload(); });
+      console.error('Explorer boot failed', error);
+    }
   }
 
   /* ---------------- render shell ---------------- */
