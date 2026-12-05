@@ -27,11 +27,18 @@ test('real local folder: link -> index -> search -> modify reindex -> delete rem
     const pid = project.id;
 
     // index real folder contents via bridge
-    async function scan(dir) { const entries = await fsx.list(dir); for (const e of entries) { if (e.symlink) continue; if (e.kind === 'directory') { await scan(e.path); continue; } if (!KB.INDEXABLE[ext(e.name)]) continue; const bytes = await fsx.readBytes(e.path); await kb.indexDocument(pid, { name: e.name, bytes: bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), sourceKey: e.path, path: e.path }); } }
+    let quranImportResult = null;
+    async function scan(dir) { const entries = await fsx.list(dir); for (const e of entries) { if (e.symlink) continue; if (e.kind === 'directory') { await scan(e.path); continue; } if (!KB.INDEXABLE[ext(e.name)]) continue; const bytes = await fsx.readBytes(e.path); const result = await kb.indexDocument(pid, { name: e.name, bytes: bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), sourceKey: e.path, path: e.path }); if (e.name === 'quran.txt') quranImportResult = result; } }
     await scan('');
-    let docs = await kb.listDocs(pid); assert.ok(docs.length >= 2); assert.ok((await kb.listChunks(pid)).length >= 1);
-    // Quran original preserved
-    const q = docs.find(d => d.name === 'quran.txt'); assert.ok(q); assert.ok(q.quran); assert.ok((q.originalText || '').includes('اللَّهِ') || (await kb.listChunks(pid)).some(c => c.docId === q.id && c.original.includes('اللَّهِ')));
+    // Quran is handled by the dedicated Quran module; it is not added to the generic KB.
+    assert.equal(quranImportResult.status, 'requires-quran-import');
+    assert.equal(quranImportResult.doc, undefined);
+    let docs = await kb.listDocs(pid); assert.equal(docs.length, 1); assert.ok((await kb.listChunks(pid)).length >= 1);
+    assert.ok(docs.some(d => d.name === 'notes.md'));
+    assert.ok(!docs.some(d => d.name === 'quran.txt'));
+    assert.equal((await kb.listChunks(pid)).filter(c => c.file === 'quran.txt').length, 0);
+    const noteDoc = docs.find(d => d.name === 'notes.md'); assert.ok(noteDoc);
+    const noteDocId = noteDoc.id;
 
     // search
     const hits = await kb.search(pid, 'الرحمة', { mode: 'hybrid', k: 5 }); assert.ok(hits.length >= 1);
@@ -46,9 +53,7 @@ test('real local folder: link -> index -> search -> modify reindex -> delete rem
     assert.ok(fs.existsSync(savedFile), savedFile); assert.ok(fs.readFileSync(savedFile, 'utf8').includes('# '));
 
     // modify a source -> reindex changed only
-    const before = (await kb.listChunks(pid)).filter(c => c.docId !== q.id).length;
     fs.writeFileSync(path.join(root, 'Tafsir', 'notes.md'), '# تفسير\n\nالرحمة أساس الدين. والصبر أساس العزيمة.', 'utf8');
-    const noteDocId = docs.find(d => d.name === 'notes.md').id;
     await kb.indexDocument(pid, { name: 'notes.md', bytes: await fsx.readBytes('Tafsir/notes.md'), sourceKey: 'Tafsir/notes.md', path: 'Tafsir/notes.md' });
     const afterHits = await kb.search(pid, 'العزيمة', { mode: 'keyword', k: 5 }); assert.ok(afterHits.length >= 1);   // update reflected
 
