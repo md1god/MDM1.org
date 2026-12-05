@@ -6,10 +6,14 @@
   "type": "commonjs",
   "scripts": {
     "test": "node --test --test-force-exit --test-timeout=20000 research/test/*.test.js",
+    "test:ui": "node --test --test-force-exit --test-timeout=90000 research/test/browser-ui.test.js",
     "check": "node scripts-check.js",
     "test:all": "node scripts-check.js && node build.js && node --test --test-force-exit --test-timeout=20000 research/test/*.test.js",
     "bridge": "node bridge/mufassir-bridge.js",
     "build": "node build.js"
   },
-  "license": "SEE LICENSE IN repository"
+  "license": "SEE LICENSE IN repository",
+  "devDependencies": {
+    "playwright": "^1.65.2"
+  }
 }

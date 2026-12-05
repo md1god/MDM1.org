@@ -36,7 +36,14 @@
   async function setKey(providerId, value, opts) { return Secrets.setSecret(keyName(providerId), value, opts || {}); }
   async function hasKey(providerId) { return Secrets.hasSecret(keyName(providerId)); }
   async function clearKey(providerId) { return Secrets.removeSecret(keyName(providerId)); }
-  async function authHeader(provider) { if (provider.apiKey) return provider.apiKey; return Secrets.getSecret(keyName(provider.id)); }
+  async function authHeader(provider) {
+    if (provider.apiKey) return provider.apiKey;
+    // Local providers and test environments may legitimately have no vault.
+    // A missing IndexedDB must mean "no stored key", not "provider crashed";
+    // external providers are still rejected below when a key is required.
+    try { return await Secrets.getSecret(keyName(provider.id)); }
+    catch (e) { if (/IndexedDB غير متاح|IndexedDB unavailable/i.test(e && e.message || '')) return null; throw e; }
+  }
 
   /* test connection BEFORE adopting; returns {ok, error, latencyMs, model, type}. */
   async function testConnection(provider) {

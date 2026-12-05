@@ -1,0 +1,96 @@
+'use strict';
+/* Playwright UI regression tests for the Explorer research experience. */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { spawn } = require('node:child_process');
+
+const APP = path.join(__dirname, '..', '..');
+
+function canResolve(name) {
+  try { require.resolve(name); return true; } catch (error) { return false; }
+}
+
+async function startServer() {
+  const port = 25000 + Math.floor(Math.random() * 4000);
+  const server = spawn(process.execPath, [path.join(APP, 'bridge', 'mufassir-bridge.js'), '--root', APP, '--port', String(port)], {
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  let output = '';
+  await new Promise((resolve) => {
+    const done = () => resolve();
+    server.stdout.on('data', (chunk) => { output += chunk.toString(); if (/X-Mufassir-Token:/.test(output)) done(); });
+    server.stderr.on('data', (chunk) => { output += chunk.toString(); });
+    setTimeout(done, 8000);
+  });
+  return { server, base: `http://127.0.0.1:${port}` };
+}
+
+test('Explorer UI: navigation, research controls, Quran entry, and mobile layout', { timeout: 90000 }, async (t) => {
+  if (!canResolve('playwright')) { t.skip('playwright is not installed; run npm install and npx playwright install chromium'); return; }
+  let chromium;
+  try { chromium = require('playwright').chromium; } catch (error) { t.skip('Playwright could not be loaded: ' + error.message); return; }
+
+  let browser;
+  try { browser = await chromium.launch(); } catch (error) { t.skip('Chromium is not installed: ' + error.message); return; }
+  const { server, base } = await startServer();
+  try {
+    const pageErrors = [];
+    const browserContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const page = await browserContext.newPage();
+    page.on('pageerror', (error) => pageErrors.push(error.message));
+    page.on('console', (message) => { if (message.type() === 'error' && !/referrer-policy|Failed to load resource/i.test(message.text())) pageErrors.push(message.text()); });
+    page.on('response', (response) => { if (response.status() >= 400 && !/\/quran\/quran-corpus\.json\.gz\.b64$/.test(response.url())) pageErrors.push(`${response.status()} ${response.url()}`); });
+
+    await page.goto(base + '/', { waitUntil: 'networkidle' });
+    await page.waitForSelector('.mf-nav');
+    assert.equal(await page.getAttribute('html', 'dir'), 'rtl');
+    assert.equal(await page.getAttribute('html', 'lang'), 'ar');
+
+    await page.click('[data-section="projects"]');
+    await page.waitForSelector('#createForm');
+    await page.fill('#pName', 'اختبار Playwright');
+    await page.click('#createForm button[type="submit"]');
+    await page.waitForSelector('#askForm');
+
+    // Research controls: counter, clear, shortcut, and no accidental network submission.
+    await page.fill('#q', 'سؤال اختبار واجهة');
+    assert.match(await page.textContent('#researchCharCount'), /\d+ \/ 4000/);
+    await page.click('#clearResearchBtn');
+    assert.equal(await page.inputValue('#q'), '');
+    assert.equal(await page.textContent('#researchCharCount'), '0 / 4000');
+    await page.fill('#q', 'تشغيل بالاختصار');
+    await page.locator('#q').press('Control+Enter');
+    await page.waitForTimeout(150);
+    assert.ok(await page.locator('#researchOut').count() === 1);
+
+    // Quran entry remains available and clearly exposes the local-import state.
+    await page.click('[data-section="quran"]');
+    await page.waitForSelector('h2');
+    assert.match(await page.locator('h2').textContent(), /القرآن|المصحف الشريف|Quran/);
+    assert.equal(await page.locator('#quranImportFile').count(), 1);
+    assert.equal(await page.locator('#quranImportFile').getAttribute('type'), 'file');
+
+    // Language switch remains persistent and UI errors are absent.
+    await page.click('#langToggle');
+    assert.equal(await page.getAttribute('html', 'lang'), 'en');
+    await page.reload({ waitUntil: 'networkidle' });
+    assert.equal(await page.getAttribute('html', 'lang'), 'en');
+    assert.deepEqual(pageErrors, []);
+
+    await browserContext.close();
+
+    // Mobile navigation is horizontal, usable, and has no document overflow.
+    const mobileContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const mobile = await mobileContext.newPage();
+    await mobile.goto(base + '/', { waitUntil: 'networkidle' });
+    await mobile.waitForSelector('.mf-nav');
+    assert.equal(await mobile.locator('.mf-nav').evaluate((node) => getComputedStyle(node).overflowX), 'auto');
+    const overflow = await mobile.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    assert.ok(overflow <= 2, `unexpected horizontal overflow: ${overflow}`);
+    await mobileContext.close();
+  } finally {
+    try { await browser.close(); } catch (error) {}
+    server.kill();
+  }
+});

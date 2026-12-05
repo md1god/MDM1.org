@@ -10,6 +10,32 @@
   function t(k) { return I.t(k); }
   function app() { return document.getElementById('app'); }
   function toast(msg, kind) { var el = document.createElement('div'); el.className = 'mf-toast ' + (kind || ''); el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); el.textContent = msg; document.body.appendChild(el); setTimeout(function () { el.remove(); }, 4000); }
+  async function copyText(text, successMessage) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(String(text));
+      else { var area = document.createElement('textarea'); area.value = String(text); area.style.position = 'fixed'; area.style.opacity = '0'; document.body.appendChild(area); area.select(); document.execCommand('copy'); area.remove(); }
+      toast(successMessage || t('copied'), 'ok');
+    } catch (e) { toast(t('copyFailed'), 'err'); }
+  }
+
+  // Protect async actions from accidental double taps without changing their
+  // existing handlers. The short lock is deliberately released quickly so a
+  // failed action can always be retried and keyboard users are not trapped.
+  function installButtonGuard() {
+    if (window.__mufassirButtonGuard) return;
+    window.__mufassirButtonGuard = true;
+    document.addEventListener('click', function (event) {
+      var button = event.target && event.target.closest ? event.target.closest('button') : null;
+      if (!button || button.disabled || button.dataset.guardLock === '1') return;
+      if (button.type === 'submit' || button.dataset.noGuard === 'true') return;
+      button.dataset.guardLock = '1';
+      button.classList.add('mf-pressed');
+      window.setTimeout(function () {
+        button.dataset.guardLock = '0';
+        button.classList.remove('mf-pressed');
+      }, 650);
+    }, true);
+  }
 
   function openCloudSyncPanel() {
     var old = document.getElementById('mufassirCloudSyncPanel'); if (old) old.remove();
@@ -60,6 +86,7 @@
 
   async function boot() {
     try {
+      installButtonGuard();
       I.apply();
     var MufassirStore = window.MufassirStore;
     state.store = await MufassirStore.open();
@@ -216,14 +243,21 @@
     var convos = await state.store.byProject('conversations', state.project.id);
     content.innerHTML =
       '<h2>' + esc(t('researchSpace')) + '</h2><p class="mf-muted">' + esc(state.project.name) + ' · ' + esc(t('conversationsSaved')) + '</p>' +
-      '<form class="mf-ask" id="askForm"><textarea id="q" rows="3" placeholder="' + esc(t('askQuestion')) + '"></textarea>' +
-      '<div class="mf-ask-row"><select id="mode"><option value="hybrid">' + esc(t('hybrid')) + '</option><option value="keyword">' + esc(t('keyword')) + '</option><option value="semantic">' + esc(t('semantic')) + '</option></select>' +
+      '<form class="mf-ask" id="askForm"><textarea id="q" rows="3" maxlength="4000" placeholder="' + esc(t('askQuestion')) + '"></textarea>' +
+      '<div class="mf-research-meta"><span id="researchCharCount">0 / 4000</span><span>' + esc(t('researchShortcut')) + '</span></div>' +
+      '<div class="mf-ask-row"><select id="mode" aria-label="' + esc(t('searchMode')) + '"><option value="hybrid">' + esc(t('hybrid')) + '</option><option value="keyword">' + esc(t('keyword')) + '</option><option value="semantic">' + esc(t('semantic')) + '</option></select>' +
       '<button class="mf-btn primary" type="submit" id="askBtn">' + esc(t('search')) + '</button>' +
-      '<button class="mf-btn" type="button" id="teamBtn">' + esc(t('runTeam')) + '</button></div></form>' +
+      '<button class="mf-btn" type="button" id="teamBtn">' + esc(t('runTeam')) + '</button><button class="mf-btn" type="button" id="clearResearchBtn">' + esc(t('clear')) + '</button></div></form>' +
       '<div id="researchOut"></div>' +
-      '<h3>' + esc(t('conversationsSaved')) + '</h3><div class="mf-convos">' + convos.slice(-10).reverse().map(function (c) { return '<div class="mf-convo"><strong>' + esc(c.question) + '</strong><small>' + esc(c.created) + ' · ' + esc(c.verified ? t('verified') : t('notVerified')) + '</small></div>'; }).join('') + '</div>';
+      '<h3>' + esc(t('conversationsSaved')) + '</h3><div class="mf-convos">' + convos.slice(-10).reverse().map(function (c) { return '<button type="button" class="mf-convo" data-research-query="' + esc(c.question) + '"><strong>' + esc(c.question) + '</strong><small>' + esc(c.created) + ' · ' + esc(c.verified ? t('verified') : t('notVerified')) + '</small></button>'; }).join('') + '</div>';
+    var question = document.getElementById('q'), count = document.getElementById('researchCharCount');
+    var updateCount = function () { if (count) count.textContent = question.value.length + ' / 4000'; };
+    question.addEventListener('input', updateCount);
+    question.addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); document.getElementById('askForm').requestSubmit(); } });
     document.getElementById('askForm').addEventListener('submit', async function (e) { e.preventDefault(); await runResearch(false); });
     document.getElementById('teamBtn').addEventListener('click', async function () { await runResearch(true); });
+    document.getElementById('clearResearchBtn').addEventListener('click', function () { question.value = ''; updateCount(); document.getElementById('researchOut').innerHTML = ''; question.focus(); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-research-query]'), function (button) { button.addEventListener('click', function () { question.value = button.getAttribute('data-research-query') || ''; updateCount(); question.focus(); }); });
   }
 
   async function runResearch(useTeam) {
@@ -312,8 +346,8 @@
       '<p class="mf-muted">' + esc(t('quranProvenanceLabel')) + esc(corpus.source && corpus.source.provenance || t('quranProvenanceUnknown')) + '</p>' +
       '<div class="mf-quran-controls"><label>' + esc(t('quranSurahLabel')) + '<select id="quranSurah">' + options + '</select></label>' +
       '<label>' + esc(t('quranSearchLabel')) + '<input id="quranQuery" type="search" aria-label="' + esc(t('quranSearchLabel')) + '" placeholder="' + esc(t('quranSearchPlaceholder')) + '" /></label>' +
-      '<button class="mf-btn primary" id="quranSearch" type="button">' + esc(t('search')) + '</button></div>' +
-      '<div id="quranSearchResults" class="mf-quran-results" aria-live="polite"></div></div>' +
+      '<div class="mf-quran-search-actions"><button class="mf-btn primary" id="quranSearch" type="button">' + esc(t('search')) + '</button><button class="mf-btn" id="quranClearSearch" type="button">' + esc(t('clear')) + '</button></div></div>' +
+      '<div id="quranSearchSummary" class="mf-quran-search-summary" aria-live="polite"></div><div id="quranSearchResults" class="mf-quran-results" aria-live="polite"></div></div>' +
       '<div class="mf-card"><h3>' + esc(t('quranCloudTitle')) + '</h3>' +
       '<p class="mf-muted">' + esc(t('quranCloudDesc')) + '</p>' +
       '<label class="mf-btn mf-quran-import">' + esc(t('quranCloudChooseBtn')) + ' <input id="quranCloudFile" type="file" accept=".html,.htm,text/html" /></label>' +
@@ -371,9 +405,12 @@
       var html = '<section class="mf-card mf-quran-surah"><h3>' + esc(surah.name) + '</h3><p class="mf-muted">' + esc(t('quranSurahNumberPrefix')) + surah.number + ' · ' + surah.ayah_count + esc(t('quranAyahsCount')) + '</p>';
       if (surah.basmala_display && surah.basmala_text) html += '<p class="mf-quran-basmala">' + esc(surah.basmala_text) + '</p>';
       html += '<div class="mf-quran-ayah-list">' + surah.ayahs.map(function (ayah) {
-        return '<p class="mf-quran-ayah" id="quran-ayah-' + surah.number + '-' + ayah.number + '"><span class="mf-quran-number">' + ayah.number + '</span><span>' + esc(ayah.text) + '</span></p>';
+        return '<div class="mf-quran-ayah" id="quran-ayah-' + surah.number + '-' + ayah.number + '"><span class="mf-quran-number">' + ayah.number + '</span><span class="mf-quran-ayah-text">' + esc(ayah.text) + '</span><button type="button" class="mf-btn mf-quran-copy" data-copy-ayah="' + ayah.number + '" title="' + esc(t('copyAyah')) + '">⧉ ' + esc(t('copy')) + '</button></div>';
       }).join('') + '</div></section>';
       var view = document.getElementById('quranSurahView'); if (view) view.innerHTML = html;
+      if (view) Array.prototype.forEach.call(view.querySelectorAll('[data-copy-ayah]'), function (button) {
+        button.addEventListener('click', function () { var number = Number(button.getAttribute('data-copy-ayah')); var ayah = surah.ayahs.filter(function (x) { return x.number === number; })[0]; if (ayah) copyText(surah.name + ' — ' + t('ayahLabel') + ' ' + number + ': ' + ayah.text, t('ayahCopied')); });
+      });
       if (focusAyah) {
         var target = document.getElementById('quran-ayah-' + surah.number + '-' + focusAyah);
         if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -382,10 +419,13 @@
     function runSearch() {
       var query = document.getElementById('quranQuery').value.trim();
       var box = document.getElementById('quranSearchResults');
-      if (!query) { box.innerHTML = '<p class="mf-muted">' + esc(t('quranEnterQuery')) + '</p>'; return; }
+      var summary = document.getElementById('quranSearchSummary');
+      if (!query) { box.innerHTML = '<p class="mf-muted">' + esc(t('quranEnterQuery')) + '</p>'; if (summary) summary.textContent = ''; return; }
       var results = Quran.search(corpus, query, 40);
-      box.innerHTML = results.length ? '<h3>' + esc(t('searchResultsCount')) + ' (' + results.length + ')</h3>' + results.map(function (r) {
-        return '<button type="button" class="mf-quran-result" data-quran-surah="' + r.surah_number + '" data-quran-ayah="' + r.ayah_number + '"><strong>' + esc(r.surah_name) + ' · ' + esc(t('ayahLabel')) + ' ' + r.ayah_number + '</strong><span>' + esc(r.text) + '</span><small>' + esc(r.match_type === 'phrase' ? t('matchPhrase') : r.match_type === 'all_terms' ? t('matchAllTerms') : t('matchPartial')) + '</small></button>';
+      if (summary) summary.textContent = results.length ? t('searchResultsCount') + ': ' + results.length : t('quranNoMatches');
+      var mark = function (text) { var safe = esc(text); query.trim().split(/\s+/).filter(Boolean).slice(0, 8).forEach(function (term) { safe = safe.replace(new RegExp('(' + term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi'), '<mark>$1</mark>'); }); return safe; };
+      box.innerHTML = results.length ? results.map(function (r) {
+        return '<div class="mf-quran-result"><button type="button" class="mf-quran-result-main" data-quran-surah="' + r.surah_number + '" data-quran-ayah="' + r.ayah_number + '"><strong>' + esc(r.surah_name) + ' · ' + esc(t('ayahLabel')) + ' ' + r.ayah_number + '</strong><span>' + mark(r.text) + '</span><small>' + esc(r.match_type === 'phrase' ? t('matchPhrase') : r.match_type === 'all_terms' ? t('matchAllTerms') : t('matchPartial')) + '</small></button><button type="button" class="mf-btn mf-quran-copy" data-result-copy="' + r.surah_number + ':' + r.ayah_number + '">⧉ ' + esc(t('copy')) + '</button></div>';
       }).join('') : '<p class="mf-muted">' + esc(t('quranNoMatches')) + '</p>';
       Array.prototype.forEach.call(box.querySelectorAll('[data-quran-surah]'), function (button) {
         button.addEventListener('click', function () {
@@ -393,9 +433,11 @@
           document.getElementById('quranSurah').value = String(sn); showSurah(sn, an);
         });
       });
+      Array.prototype.forEach.call(box.querySelectorAll('[data-result-copy]'), function (button) { button.addEventListener('click', function () { var parts = button.getAttribute('data-result-copy').split(':'); var ayah = Quran.getAyah(corpus, Number(parts[0]), Number(parts[1])); var surah = Quran.getSurah(corpus, Number(parts[0])); if (ayah && surah) copyText(surah.name + ' — ' + t('ayahLabel') + ' ' + ayah.number + ': ' + ayah.text, t('ayahCopied')); }); });
     }
     document.getElementById('quranSurah').addEventListener('change', function () { showSurah(Number(this.value)); });
     document.getElementById('quranSearch').addEventListener('click', runSearch);
+    document.getElementById('quranClearSearch').addEventListener('click', function () { document.getElementById('quranQuery').value = ''; document.getElementById('quranSearchResults').innerHTML = ''; document.getElementById('quranSearchSummary').textContent = ''; document.getElementById('quranQuery').focus(); });
     document.getElementById('quranQuery').addEventListener('keydown', function (e) { if (e.key === 'Enter') runSearch(); });
     document.getElementById('quranReimport').addEventListener('click', function () { document.getElementById('quranReimportFile').click(); });
     document.getElementById('quranReimportFile').addEventListener('change', async function (e) {
