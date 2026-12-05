@@ -77,17 +77,19 @@
     };
     var pairStart = modal.querySelector('#mfPairStart');
     var pairTimer = null;
+    var activePairing = null;
     if (pairStart) pairStart.onclick = async function () {
       pairStart.disabled = true;
       var box = modal.querySelector('#mfPairBox'); box.hidden = false; box.textContent = 'جارٍ إنشاء رمز ربط آمن…';
       try {
         var pair = await state.cloudSync.createPairing();
+        activePairing = pair.token;
         var link = location.origin + location.pathname + '#pair=' + encodeURIComponent(pair.token);
         box.innerHTML = '<p>امسح الرمز بالهاتف خلال 3 دقائق. يجب تسجيل الدخول مسبقاً بحساب Google نفسه.</p><div id="mfPairQr" style="display:flex;justify-content:center;background:#fff;padding:14px;border-radius:12px;width:max-content;margin:12px auto"></div><p id="mfPairState" aria-live="polite">بانتظار تأكيد الهاتف…</p><button class="mf-btn" id="mfPairCancel" type="button">إلغاء الرمز</button>';
         if (!window.QRCode) throw new Error('مكتبة إنشاء QR المحلية غير محمّلة.');
         new window.QRCode(box.querySelector('#mfPairQr'), { text: link, width: 220, height: 220, correctLevel: window.QRCode.CorrectLevel.M });
         var stop = function () { if (pairTimer) { clearInterval(pairTimer); pairTimer = null; } };
-        box.querySelector('#mfPairCancel').onclick = function () { stop(); box.textContent = 'تم إلغاء جلسة الربط.'; pairStart.disabled = false; };
+        box.querySelector('#mfPairCancel').onclick = async function () { var cancel = box.querySelector('#mfPairCancel'); cancel.disabled = true; try { await state.cloudSync.cancelPairing(pair.token); stop(); activePairing = null; box.textContent = 'تم إلغاء رمز الربط على الخادم.'; pairStart.disabled = false; } catch (e) { cancel.disabled = false; box.querySelector('#mfPairState').textContent = 'تعذّر إلغاء الرمز على الخادم: ' + e.message; } };
         var deadline = Date.now() + 180000;
         pairTimer = setInterval(async function () {
           if (!modal.isConnected) { stop(); return; }
@@ -98,7 +100,7 @@
             else if (status && status.state === 'expired') { stop(); box.querySelector('#mfPairState').textContent = 'انتهت صلاحية الرمز.'; pairStart.disabled = false; }
           } catch (e) { box.querySelector('#mfPairState').textContent = 'تعذّر التحقق من الربط: ' + e.message; }
         }, 2500);
-      } catch (e) { box.textContent = 'تعذّر إنشاء QR: ' + e.message; pairStart.disabled = false; }
+      } catch (e) { if (activePairing) { try { await state.cloudSync.cancelPairing(activePairing); } catch (cancelError) {} activePairing = null; } box.textContent = 'تعذّر إنشاء QR: ' + e.message; pairStart.disabled = false; }
     };
     var pendingPair = null;
     try {
