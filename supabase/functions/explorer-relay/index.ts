@@ -3,8 +3,9 @@
 // verify_jwt=true: it validates the existing production Explorer session itself.
 const AUTH_URL = "https://fksjltytevcmpjxzamhp.supabase.co";
 const AUTH_PUBLISHABLE_KEY = "sb_publishable_fFnLwsu5bB3w-WRSsYoPWw_M3iLhDS-";
-const MAX_BODY = 32_000;
-const MAX_PROMPT = 20_000;
+const MAX_BODY = 64_000;
+const MAX_PROMPT = 40_000;
+const MAX_REQUESTS_PER_MINUTE = 180;
 const buckets = new Map<string, { start: number; count: number }>();
 
 const env = (name: string) => (Deno.env.get(name) || "").trim();
@@ -55,7 +56,7 @@ function rateLimit(userId: string) {
   const now = Date.now(), current = buckets.get(userId);
   if (!current || now - current.start >= 60_000) { buckets.set(userId, { start: now, count: 1 }); return; }
   current.count++;
-  if (current.count > 40) throw new RelayError(429, "تم تجاوز حد طلبات Explorer؛ انتظر دقيقة.");
+  if (current.count > MAX_REQUESTS_PER_MINUTE) throw new RelayError(429, "تم تجاوز حد طلبات Explorer (" + MAX_REQUESTS_PER_MINUTE + "/دقيقة)؛ انتظر دقيقة.");
 }
 async function readBody(req: Request) {
   const text = await req.text();
@@ -64,7 +65,7 @@ async function readBody(req: Request) {
 }
 async function upstream(url: string, init: RequestInit = {}) {
   let response: Response;
-  try { response = await fetch(url, { ...init, signal: AbortSignal.timeout(25_000) }); }
+  try { response = await fetch(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(25_000) }); }
   catch { throw new RelayError(502, "تعذر الوصول إلى واجهة المزود من الخادم."); }
   const text = await response.text();
   if (text.length > 4_000_000) throw new RelayError(502, "استجابة المزود تجاوزت الحد الآمن للحجم.");
@@ -118,8 +119,10 @@ async function modelRequest(providerInput: unknown, modelInput: unknown, systemI
   const name = providerName(providerInput), cfg = PROVIDERS[name], key = needSecret(cfg.secret);
   const model = String(modelInput || "").trim().slice(0, 200);
   if (!model) throw new RelayError(400, "معرّف النموذج مطلوب.");
-  const system = testOnly ? "Respond only with OK." : String(systemInput || "").slice(0, 8_000);
-  const prompt = testOnly ? "ping" : String(promptInput || "").slice(0, MAX_PROMPT);
+  const system = testOnly ? "Respond only with OK." : String(systemInput || "");
+  const prompt = testOnly ? "ping" : String(promptInput || "");
+  if (system.length > 8_000) throw new RelayError(413, "تعليمات النظام تجاوزت حد 8000 حرف؛ لم يتم اقتطاعها بصمت.");
+  if (prompt.length > MAX_PROMPT) throw new RelayError(413, "موجه البحث تجاوز حد " + MAX_PROMPT + " حرفاً؛ قسّم المهمة بدلاً من حذف الأدلة تلقائياً.");
   const maxTokens = testOnly ? 8 : Math.max(1, Math.min(4096, Number(maxTokensInput) || 1200));
   const started = Date.now();
   if (cfg.kind === "anthropic") {
