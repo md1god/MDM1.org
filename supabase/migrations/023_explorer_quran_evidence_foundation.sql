@@ -388,6 +388,111 @@ as $$
   limit greatest(1, least(coalesce(p_limit, 20), 100));
 $$;
 
+
+-- Atomic import entry point. Call only from a trusted Edge Function using service_role.
+-- The caller must hash the exact uploaded source bytes before invoking this function.
+create or replace function explorer_private.import_quran_corpus(
+  p_owner_id uuid,
+  p_source_file_name text,
+  p_source_sha256 text,
+  p_source_bytes bigint,
+  p_surahs jsonb,
+  p_script_label text default 'unspecified',
+  p_riwayah_label text default 'unverified'
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog, explorer_private, extensions
+as $
+declare
+  v_counts integer[] := array[7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
+  v_corpus_id uuid;
+  v_surah jsonb;
+  v_ayah jsonb;
+  v_surah_no integer;
+  v_ayah_no integer;
+  v_expected integer;
+  v_final jsonb;
+begin
+  if p_owner_id is null or p_source_file_name is null or length(btrim(p_source_file_name)) = 0
+     or p_source_sha256 !~ '^[0-9a-f]{64} No browser role
+-- receives schema usage, table privileges, or RPC execution rights.
+alter table explorer_private.quran_corpora enable row level security;
+alter table explorer_private.quran_surahs enable row level security;
+alter table explorer_private.quran_verses enable row level security;
+alter table explorer_private.source_documents enable row level security;
+alter table explorer_private.source_chunks enable row level security;
+alter table explorer_private.source_ayah_links enable row level security;
+
+revoke all on all tables in schema explorer_private from public, anon, authenticated;
+revoke all on all sequences in schema explorer_private from public, anon, authenticated;
+revoke all on all functions in schema explorer_private from public, anon, authenticated;
+grant all on all tables in schema explorer_private to service_role;
+grant all on all sequences in schema explorer_private to service_role;
+grant execute on all functions in schema explorer_private to service_role;
+
+commit;
+ or coalesce(p_source_bytes, 0) <= 0
+     or jsonb_typeof(p_surahs) <> 'array' or jsonb_array_length(p_surahs) <> 114 then
+    raise exception 'invalid_import_metadata';
+  end if;
+
+  insert into explorer_private.quran_corpora (
+    owner_id, source_file_name, source_sha256, source_bytes,
+    script_label, riwayah_label, status
+  ) values (
+    p_owner_id, p_source_file_name, p_source_sha256, p_source_bytes,
+    coalesce(nullif(p_script_label, ''), 'unspecified'),
+    coalesce(nullif(p_riwayah_label, ''), 'unverified'),
+    'draft'
+  ) returning id into v_corpus_id;
+
+  for v_surah in select value from jsonb_array_elements(p_surahs) loop
+    v_surah_no := (v_surah->>'number')::integer;
+    if v_surah_no < 1 or v_surah_no > 114 then
+      raise exception 'invalid_surah_number';
+    end if;
+    v_expected := v_counts[v_surah_no];
+    if v_surah_no <> (select count(*) + 1 from explorer_private.quran_surahs where corpus_id = v_corpus_id)
+       or (v_surah->>'ayah_count')::integer <> v_expected
+       or jsonb_typeof(v_surah->'ayahs') <> 'array'
+       or jsonb_array_length(v_surah->'ayahs') <> v_expected
+       or coalesce(v_surah->>'name', '') = '' then
+      raise exception 'invalid_surah_payload:%', v_surah_no;
+    end if;
+
+    insert into explorer_private.quran_surahs (
+      corpus_id, surah_no, surah_name, expected_ayah_count,
+      basmala_display, basmala_text
+    ) values (
+      v_corpus_id, v_surah_no, v_surah->>'name', v_expected,
+      coalesce((v_surah->>'basmala_display')::boolean, false),
+      nullif(v_surah->>'basmala_text', '')
+    );
+
+    for v_ayah in select value from jsonb_array_elements(v_surah->'ayahs') loop
+      v_ayah_no := (v_ayah->>'number')::integer;
+      if v_ayah_no < 1 or v_ayah_no > v_expected
+         or coalesce(v_ayah->>'text', '') = ''
+         or v_ayah_no <> (select count(*) + 1 from explorer_private.quran_verses where corpus_id = v_corpus_id and surah_no = v_surah_no) then
+        raise exception 'invalid_ayah_payload:%:%', v_surah_no, v_ayah_no;
+      end if;
+      insert into explorer_private.quran_verses(corpus_id, surah_no, ayah_no, text_original, text_search, text_sha256)
+      values (v_corpus_id, v_surah_no, v_ayah_no, v_ayah->>'text', '', repeat('0',64));
+    end loop;
+  end loop;
+
+  v_final := explorer_private.finalize_quran_corpus(v_corpus_id);
+  if coalesce((v_final->>'ok')::boolean, false) is not true then
+    raise exception 'quran_validation_failed:%', v_final;
+  end if;
+  return jsonb_build_object('ok', true, 'corpus_id', v_corpus_id, 'status', 'validated', 'validation', v_final->'report');
+exception when others then
+  raise;
+end;
+$;
+
 -- The backend Edge Function is the only intended access path. No browser role
 -- receives schema usage, table privileges, or RPC execution rights.
 alter table explorer_private.quran_corpora enable row level security;
