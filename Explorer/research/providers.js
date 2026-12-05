@@ -26,7 +26,9 @@
   function normalize(provider) { provider = Object.assign({}, provider || {}); provider.baseUrl = String(provider.baseUrl || '').trim().replace(/\/+$/, ''); provider.model = String(provider.model || '').trim(); if (provider.apiKey) provider.apiKey = cleanKey(provider.apiKey); return provider; }
 
   function isLocal(provider) {
-    if (provider.type === 'local-openai' || provider.type === 'local-webllm') return true;
+    // WebLLM is an in-browser placeholder only; local-openai is local only when
+    // its actual endpoint resolves to a loopback host, never by type label alone.
+    if (provider.type === 'local-webllm') return true;
     try { var u = new URL(provider.baseUrl); return LOCAL_HOSTS.test(u.hostname); } catch (e) { return false; }
   }
 
