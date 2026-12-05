@@ -15,7 +15,7 @@
   var PROVIDER_PRESETS = [
     { id: 'opencode', label: 'OpenCode — نماذج مجانية', type: 'opencode', baseUrl: 'https://opencode.ai/zen/v1', models: ['opencode/big-pickle'] },
     { id: 'openrouter', label: 'OpenRouter — النماذج المجانية', type: 'openrouter', baseUrl: 'https://openrouter.ai/api/v1', models: ['deepseek/deepseek-r1:free', 'meta-llama/llama-3.3-8b-instruct:free', 'qwen/qwen3-4b:free'] },
-    { id: 'groq', label: 'Groq — الحصة المجانية', type: 'groq', baseUrl: 'https://api.groq.com/openai/v1', models: ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant', 'qwen/qwen3-32b'] }
+    { id: 'groq', label: 'Groq — الحصة المجانية', type: 'groq', baseUrl: 'https://api.groq.com/openai/v1', models: ['openai/gpt-oss-20b', 'llama-3.3-70b-versatile', 'llama-3.1-8b-instant'] }
   ];
   var LOCAL_HOSTS = /^(localhost|127\.0\.0\.1|\[::1\]|::1|0\.0\.0\.0)$/i;
 
@@ -54,6 +54,28 @@
     catch (e) { if (/IndexedDB غير متاح|IndexedDB unavailable/i.test(e && e.message || '')) return null; throw e; }
   }
 
+  function providerHeaders(provider, key) {
+    var headers = { 'Content-Type': 'application/json' };
+    if (key) headers.Authorization = 'Bearer ' + key;
+    if (provider.type === 'openrouter') {
+      headers['HTTP-Referer'] = (typeof location !== 'undefined' && location.origin) || 'https://mdm1.org';
+      headers['X-Title'] = 'MDM1 Explorer';
+    }
+    return headers;
+  }
+
+  async function listModels(provider) {
+    provider = normalize(provider);
+    var key = await authHeader(provider);
+    if (!provider.baseUrl) throw new Error('baseUrl غير مضبوط');
+    var res = await fetchWithTimeout(trimSlash(provider.baseUrl) + '/models', {
+      method: 'GET', headers: providerHeaders(provider, key)
+    }, provider.timeoutMs || 15000);
+    if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + (await safeText(res)));
+    var data = await res.json();
+    return (data && Array.isArray(data.data) ? data.data : []).map(function (m) { return m && m.id; }).filter(Boolean);
+  }
+
   /* test connection BEFORE adopting; returns {ok, error, latencyMs, model, type}. */
   async function testConnection(provider) {
     var start = Date.now(); provider = normalize(provider);
@@ -81,7 +103,7 @@
       if (!a.ok) throw new Error('HTTP ' + a.status + ' ' + (await safeText(a))); return { ok: true };
     }
     // openai-compatible / local-openai / custom: ALWAYS a real minimal request + verify a real response
-    var c = await fetchWithTimeout(base + '/chat/completions', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, key ? { 'Authorization': 'Bearer ' + key } : {}), body: JSON.stringify({ model: provider.model, messages: [{ role: 'user', content: 'ping' }], max_tokens: 1 }) }, timeoutMs);
+    var c = await fetchWithTimeout(base + '/chat/completions', { method: 'POST', headers: providerHeaders(provider, key), body: JSON.stringify({ model: provider.model, messages: [{ role: 'user', content: 'ping' }], max_tokens: 1 }) }, timeoutMs);
     if (!c.ok) throw new Error('HTTP ' + c.status + ' ' + (await safeText(c)));
     var cj = await c.json(); var okReply = !!(cj && cj.choices && cj.choices.length); if (!okReply) throw new Error('استجابة غير متوقعة من المزوّد (لا choices)');
     return { ok: true, model: provider.model, receivedReply: true };
@@ -101,7 +123,7 @@
       var g = await fetchWithTimeout(base + '/v1beta/models/' + encodeURIComponent(provider.model) + ':generateContent', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, key ? { 'x-goog-api-key': key } : {}), body: JSON.stringify({ contents: [{ parts: [{ text: (req.system ? req.system + '\n\n' : '') + (req.prompt || '') }] }], generationConfig: { maxOutputTokens: req.maxTokens || 1500 } }) }, timeoutMs);
       if (!g.ok) throw new Error('HTTP ' + g.status + ' ' + (await safeText(g))); var gj = await g.json(); var txt = gj.candidates && gj.candidates[0] && gj.candidates[0].content && gj.candidates[0].content.parts && gj.candidates[0].content.parts[0] && gj.candidates[0].content.parts[0].text; return { text: txt || '', provider: 'google', model: provider.model };
     }
-    var r = await fetchWithTimeout(base + '/chat/completions', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, key ? { 'Authorization': 'Bearer ' + key } : {}), body: JSON.stringify({ model: provider.model, messages: messages, temperature: req.temperature != null ? req.temperature : 0.2, max_tokens: req.maxTokens || 1500 }) }, timeoutMs);
+    var r = await fetchWithTimeout(base + '/chat/completions', { method: 'POST', headers: providerHeaders(provider, key), body: JSON.stringify({ model: provider.model, messages: messages, temperature: req.temperature != null ? req.temperature : 0.2, max_tokens: req.maxTokens || 1500 }) }, timeoutMs);
     if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + (await safeText(r))); var rj = await r.json(); return { text: (rj.choices && rj.choices[0] && rj.choices[0].message && rj.choices[0].message.content) || '', provider: provider.type, model: provider.model, usage: rj.usage || null };
   }
 
@@ -122,9 +144,9 @@
     if (/401|403/.test(m)) return 'مفتاح API غير صحيح أو صلاحيات ناقصة.';
     if (/429/.test(m)) return 'تم تجاوز الحصة (rate limit).';
     if (/fetch|network|ECONN|ENOTFOUND|Failed/i.test(m)) return isLocal(provider) ? 'تأكد أن المزوّد المحلي يعمل على العنوان المحدد.' : 'تعذّر الوصول للمزوّد (شبكة/CSP).';
-    if (/404/.test(m)) return 'النموذج أو المسار غير موجود.';
+    if (/404/.test(m)) return 'النموذج غير متاح أو مسار API غير صحيح. حدّث قائمة النماذج من المزوّد وتأكد من كتابة معرّف النموذج كما يعرضه.';\n    if (/model.*(decommission|deprecated|not found|does not exist)/i.test(m)) return 'معرّف النموذج قديم أو غير متاح في حسابك؛ اختر نموذجاً نشطاً من قائمة المزوّد.';
     return null;
   }
 
-  return { PROVIDER_TYPES: PROVIDER_TYPES, PROVIDER_PRESETS: PROVIDER_PRESETS, getPreset: getPreset, providerId: providerId, normalize: normalize, isLocal: isLocal, disclosure: disclosure, testConnection: testConnection, generate: generate, generateWithFallback: generateWithFallback, setKey: setKey, hasKey: hasKey, clearKey: clearKey, keyName: keyName };
+  return { PROVIDER_TYPES: PROVIDER_TYPES, PROVIDER_PRESETS: PROVIDER_PRESETS, getPreset: getPreset, providerId: providerId, normalize: normalize, isLocal: isLocal, disclosure: disclosure, testConnection: testConnection, listModels: listModels, generate: generate, generateWithFallback: generateWithFallback, setKey: setKey, hasKey: hasKey, clearKey: clearKey, keyName: keyName };
 }));
