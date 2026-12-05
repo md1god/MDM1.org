@@ -19,7 +19,7 @@ as $$
   select translate(
     regexp_replace(p_text, '[ًٌٍَُِّْٰـ]', '', 'g'),
     'أإآٱىئؤ',
-    'اااااييو'
+    'ااااييو'
   );
 $$;
 
@@ -126,6 +126,72 @@ create index if not exists source_documents_owner_kind_idx
   on explorer_private.source_documents(owner_id, source_kind, trust_tier);
 create index if not exists source_chunks_source_idx
   on explorer_private.source_chunks(source_id, chunk_no);
+
+create or replace function explorer_private.derive_source_hashes()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, extensions
+as $$
+begin
+  if tg_table_name = 'source_documents' then
+    if new.snapshot_text is null then
+      new.snapshot_sha256 := null;
+    else
+      new.snapshot_sha256 := encode(extensions.digest(convert_to(new.snapshot_text, 'UTF8'), 'sha256'), 'hex');
+    end if;
+  elsif tg_table_name = 'source_chunks' then
+    new.chunk_sha256 := encode(extensions.digest(convert_to(new.chunk_text, 'UTF8'), 'sha256'), 'hex');
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists source_document_hash on explorer_private.source_documents;
+create trigger source_document_hash
+before insert or update of snapshot_text on explorer_private.source_documents
+for each row execute function explorer_private.derive_source_hashes();
+
+drop trigger if exists source_chunk_hash on explorer_private.source_chunks;
+create trigger source_chunk_hash
+before insert or update of chunk_text on explorer_private.source_chunks
+for each row execute function explorer_private.derive_source_hashes();
+
+create or replace function explorer_private.verify_source_quote(p_source_id uuid, p_quote text)
+returns jsonb
+language plpgsql
+stable
+set search_path = pg_catalog, explorer_private, extensions
+as $$
+declare
+  v_text text;
+  v_hash text;
+  v_status text;
+  v_actual_hash text;
+begin
+  select snapshot_text, snapshot_sha256, verification_status
+    into v_text, v_hash, v_status
+  from explorer_private.source_documents
+  where id = p_source_id;
+
+  if not found or v_text is null then
+    return jsonb_build_object('ok', false, 'status', 'snapshot_missing');
+  end if;
+  v_actual_hash := encode(extensions.digest(convert_to(v_text, 'UTF8'), 'sha256'), 'hex');
+  if v_hash is distinct from v_actual_hash then
+    return jsonb_build_object('ok', false, 'status', 'snapshot_hash_mismatch');
+  end if;
+  if p_quote is null or p_quote = '' then
+    return jsonb_build_object('ok', false, 'status', 'empty_quote');
+  end if;
+  return jsonb_build_object(
+    'ok', strpos(v_text, p_quote) > 0,
+    'status', case when strpos(v_text, p_quote) > 0 then 'exact_substring' else 'quote_rejected' end,
+    'snapshot_status', v_status,
+    'snapshot_sha256', v_actual_hash
+  );
+end;
+$$;
+
 create index if not exists source_ayah_links_ayah_idx
   on explorer_private.source_ayah_links(corpus_id, surah_no, ayah_no);
 
