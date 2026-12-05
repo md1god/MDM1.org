@@ -189,10 +189,10 @@
           var index = next++, layer = layers[index], current = outputs[index];
           if (current.status === 'not_applicable') continue;
           try {
-            var generated = await options.generate({ question: question, prompt: modelPrompt(layer, question, Object.assign({}, scope, { ayahs: modelAyahs }), evidence || []), system: 'التزم بالبينة المرفقة. أنت محلل طبقة واحدة، لا مرجع ديني ولا مصدر أدلة.', maxTokens: 900 });
-            var parsed = parseJson(generated && generated.text);
             var budget = 14000, used = 0, modelAyahs = []; (scope.ayahs || []).some(function (a) { var size = String(a.text || '').slice(0, 320).length + 16; if (used + size > budget) return true; used += size; modelAyahs.push(a); return false; });
             var modelScope = Object.assign({}, scope, { ayahs: modelAyahs });
+            var generated = await options.generate({ question: question, prompt: modelPrompt(layer, question, modelScope, evidence || []), system: 'التزم بالبينة المرفقة. أنت محلل طبقة واحدة، لا مرجع ديني ولا مصدر أدلة.', maxTokens: 900 });
+            var parsed = parseJson(generated && generated.text);
             var checked = validateModelOutput(parsed, layer, modelScope, map);
             if (modelAyahs.length < (scope.ayahs || []).length) current.limitations.push('سياق النموذج اقتصر على ' + modelAyahs.length + ' آية بسبب حد حجم الإدخال؛ لا يُعمم على بقية النطاق.');
             if (!checked.ok) { current.modelAnalysis = { status: 'invalid', reason: checked.reason }; current.limitations.push('لم تُقبل مخرجات النموذج لعدم مطابقتها لبنية الأدلة.'); continue; }
