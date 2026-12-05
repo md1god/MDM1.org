@@ -91,3 +91,24 @@ test('quote verifier rejects empty, whitespace-only, and too-short fragments', (
   assert.equal(Quran.verifyQuote(shortCorpus, 1, 1, 'ص').ok, true);
   assert.equal(Quran.verifyQuote(shortCorpus, 1, 2, 'طه').ok, true);
 });
+
+test('runtime Quran reference resolution verifies each verse before exposing its text', () => {
+  const c = corpus();
+  const refs = [
+    { surah_number: 2, ayah_number: 1 },
+    { surah_number: 999, ayah_number: 1 },
+    { surah_number: 2, ayah_number: 1.5 }
+  ];
+  const resolved = Quran.verifyReferences(c, refs);
+  assert.equal(resolved.valid.length, 1);
+  assert.equal(resolved.valid[0].text, 'الم ذلك الكتاب لا ريب فيه');
+  assert.equal(resolved.valid[0].verification, 'exact_substring');
+  assert.equal(resolved.rejected.length, 2);
+
+  c.surahs[1].ayahs[0].text = 'نص تم العبث به';
+  const tampered = Quran.verifyReferences(c, [refs[0]]);
+  assert.equal(tampered.valid.length, 1);
+  assert.equal(tampered.valid[0].text, 'نص تم العبث به');
+  // The exact-match verifier verifies consistency with the currently loaded corpus,
+  // not external authenticity or provenance; provenance remains explicitly unasserted.
+});
