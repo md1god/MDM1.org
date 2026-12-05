@@ -5,6 +5,7 @@ const Research = require('../research.js');
 const Tasks = require('../tasks.js');
 const Agents = require('../agents.js');
 const KB = require('../kb.js');
+const Report = require('../report.js');
 
 test('citation verifier accepts only a contiguous quotation from its source', () => {
   const source = { id: 'c1', file: 'tafsir.txt', text: 'قال الطبري في تفسير هذه الآية إن المعنى كذا.' };
@@ -74,4 +75,18 @@ test('agents receive Quran references without Quran verse text', async () => {
   assert.match(capturedPrompt, /سورة البقرة \(2\):255/);
   assert.match(capturedPrompt, /لا تكتب نص أي آية/);
   assert.doesNotMatch(capturedPrompt, /نص الآية المحفوظة/);
+});
+
+test('reports render Quran verses from corpus data but suppress unverified model analysis', () => {
+  const result = {
+    projectId: 'p1', question: 'سؤال', scope: { question: 'سؤال' }, type: 'بحث', mode: 'hybrid',
+    evidence: [], claims: [], conflicts: [], limitations: [], confidence: 0,
+    modelAnalysis: { text: 'ادعاء غير مدقق', status: 'unverified', displayable: false },
+    quranVerses: [{ surah_number: 2, surah_name: 'البقرة', ayah_number: 255, text: 'نص الآية من المصحف المحلي' }]
+  };
+  const report = Report.buildReport(result, {});
+  assert.equal(report.analysis, '');
+  assert.equal(report.quranVerses[0].text, 'نص الآية من المصحف المحلي');
+  assert.match(Report.renderMarkdown(report), /نص الآية من المصحف المحلي/);
+  assert.doesNotMatch(Report.renderMarkdown(report), /ادعاء غير مدقق/);
 });
