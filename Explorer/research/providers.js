@@ -59,6 +59,7 @@
     if (key) headers.Authorization = 'Bearer ' + key;
     if (provider.type === 'openrouter') {
       headers['HTTP-Referer'] = (typeof location !== 'undefined' && location.origin) || 'https://mdm1.org';
+      headers['X-OpenRouter-Title'] = 'MDM1 Explorer';
       headers['X-Title'] = 'MDM1 Explorer';
     }
     return headers;
