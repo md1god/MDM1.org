@@ -55,6 +55,16 @@ test('Explorer UI: navigation, research controls, Quran entry, and mobile layout
     await page.click('#createForm button[type="submit"]');
     await page.waitForSelector('#askForm');
 
+    // Starter researcher team and MDM1 dark-and-gold design tokens.
+    await page.click('[data-section="team"]');
+    await page.waitForSelector('.mf-team-count');
+    assert.equal(await page.locator('.mf-agent').count(), 13);
+    assert.match(await page.textContent('.mf-team-count'), /13/);
+    assert.equal(await page.locator(':root').evaluate((node) => getComputedStyle(node).getPropertyValue('--accent').trim()), '#c9a84c');
+    assert.equal(await page.locator(':root').evaluate((node) => getComputedStyle(node).getPropertyValue('--bg').trim()), '#050403');
+    await page.click('[data-section="research"]');
+    await page.waitForSelector('#askForm');
+
     // Research controls: counter, clear, shortcut, and no accidental network submission.
     await page.fill('#q', 'سؤال اختبار واجهة');
     assert.match(await page.textContent('#researchCharCount'), /\d+ \/ 4000/);

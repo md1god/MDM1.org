@@ -12,13 +12,48 @@ const enc = (s) => new TextEncoder().encode(s);
 
 test('dynamic team: no fixed count; add/remove/customize; full agent fields', async () => {
   const { team } = fresh(); const pid = 'p';
-  const seed = await team.ensureSeed(pid); assert.ok(seed.length >= 1);
+  const seed = await team.ensureSeed(pid); assert.equal(seed.length, 13);
+  for (const role of ['arabic-language', 'balagha', 'quran-topics', 'history', 'statistics']) assert.ok(seed.some(a => a.roleKey === role), role);
   const count = (await team.list(pid)).length;
   const a = await team.add(pid, { name: 'مخصص', specialty: 'x', skills: ['s'], allowedTasks: ['research'], accessibleSources: ['project-kb'], tools: ['kb.search'], permissions: { read: true, write: true }, outputFormat: 'md', handoff: 'manager', model: 'm', provider: 'p' });
   assert.equal((await team.list(pid)).length, count + 1);
   for (const f of ['name', 'specialty', 'skills', 'allowedTasks', 'accessibleSources', 'tools', 'permissions', 'outputFormat', 'handoff']) assert.ok(f in a, f);
   await team.remove(a.id); assert.equal((await team.list(pid)).length, count);
   assert.ok(SUGGESTED_ROLES.length >= 1); assert.ok(SUGGESTED_ROLES.some(r => r.key === 'reviewer'));
+});
+
+test('untouched legacy starter teams expand once; customized teams are left alone', async () => {
+  const legacyKeys = ['manager', 'quran-text', 'tafsir', 'nahw-sarf', 'hadith', 'librarian', 'citation-checker', 'reviewer'];
+  const { store, team } = fresh(); const pid = 'legacy';
+  for (const role of SUGGESTED_ROLES.filter(r => legacyKeys.includes(r.key))) {
+    await store.put('team', makeAgent(Object.assign({}, role, { projectId: pid, roleKey: role.key, independent: !!role.independent })));
+  }
+  assert.equal((await team.ensureSeed(pid)).length, 13);
+  assert.equal((await team.ensureSeed(pid)).length, 13);
+
+  const custom = fresh();
+  for (const role of SUGGESTED_ROLES.filter(r => legacyKeys.includes(r.key))) {
+    const input = Object.assign({}, role, { projectId: 'custom', roleKey: role.key, independent: !!role.independent });
+    if (role.key === 'tafsir') input.name = 'باحث مخصص';
+    await custom.store.put('team', makeAgent(input));
+  }
+  assert.equal((await custom.team.ensureSeed('custom')).length, 8);
+});
+
+test('expanded specialists receive matching research questions', async () => {
+  const { team, kb, tasks } = fresh();
+  const cases = [
+    ['ما البلاغة والبيان في النص؟', 'balagha'],
+    ['ما موضوعات النص ومقاصده؟', 'quran-topics'],
+    ['ما السياق التاريخي وأسباب النزول؟', 'history'],
+    ['ما النسبة الإحصائية وتكرار الآيات؟', 'statistics'],
+    ['ما المعنى اللغوي والمرادف المعجمي؟', 'arabic-language']
+  ];
+  for (const [question, roleKey] of cases) {
+    const result = await team.runResearch('routing', question, { kb });
+    const assigned = await Promise.all(result.subtasks.map(task => tasks.get(task.id)));
+    assert.ok(assigned.some(task => task.inputs.roleKey === roleKey), `${roleKey} should receive its matching topic`);
+  }
 });
 
 test('makeAgent safe defaults: no external write/send by default', () => {
