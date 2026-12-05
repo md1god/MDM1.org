@@ -29,5 +29,7 @@
     "research",
     "productivity"
   ],
-  "icons": []
+  "icons": [
+    { "src": "./explorer-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
 }
