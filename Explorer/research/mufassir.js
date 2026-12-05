@@ -56,6 +56,7 @@
     var close = function () {
       document.removeEventListener('keydown', onKeyDown);
       if (pairTimer) clearInterval(pairTimer);
+      if (activePairing && state.cloudSync && state.cloudSync.cancelPairing) { state.cloudSync.cancelPairing(activePairing).catch(function () {}); activePairing = null; }
       if (modal.parentNode) modal.remove();
       if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus();
     };
@@ -124,7 +125,7 @@
         } catch (e) { accept.disabled = false; accept.textContent = 'فشل الربط: ' + e.message; }
       };
     } else if (pendingPair && !s.signedIn) {
-      var note = document.createElement('p'); note.className = 'mf-cloud-warning'; note.textContent = 'سجّل الدخول أولاً بحساب Google نفسه على الكمبيوتر، ثم افتح المزامنة واضغط تأكيد الربط.'; modal.querySelector('.mf-cloud-card').insertBefore(note, modal.querySelector('#mfSyncClose').parentNode);
+      var note = document.createElement('p'); note.className = 'mf-cloud-warning'; note.textContent = 'سجّل الدخول أولاً على هذا الهاتف بحساب Google نفسه المستخدم على الكمبيوتر، ثم افتح المزامنة واضغط تأكيد الربط.'; modal.querySelector('.mf-cloud-card').insertBefore(note, modal.querySelector('#mfSyncClose').parentNode);
     }
     var signout = modal.querySelector('#mfSyncSignout');
     if (signout) signout.onclick = async function () { state.cloudSync.disableAuto(); await state.cloudSync.signOut(); close(); toast(t('cloudSignedOutToast')); };
