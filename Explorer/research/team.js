@@ -117,6 +117,7 @@
     // 7-8) manager collects + compares + conflicts + gaps
     var evidence = dedupe(findings.reduce(function (a, b) { return a.concat(b && b.evidence ? b.evidence : []); }, []));
     var corpus = await kb.listChunks(projectId); var byId = {}; corpus.forEach(function (c) { byId[c.id] = c; });
+    (ctx.externalEvidence || []).forEach(function (c) { if (c && c.chunkId) byId[c.chunkId] = c; });
     var draft = await Research.research(kb, projectId, question, { k: ctx.k || 10, mode: 'hybrid', maxRetries: 1, generate: ctx.researchGenerate || ctx.generate || null, quranReferences: ctx.quranReferences || [], externalEvidence: ctx.externalEvidence || [] });
     // merge agent findings as model analysis (kept separate from original text)
     var agentAnalyses = findings.filter(function (f) { return f.aiExecuted && f.analysis; }).map(function (f) { return { agent: f.agent, analysis: f.analysis, provider: f.provider, model: f.model }; });
