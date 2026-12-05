@@ -39,6 +39,14 @@ test('malformed workspace ledger is rejected rather than overwritten',()=>{
  assert.throws(()=>Memory.parseLines('{"id":"x","projectId":"p"}\nnot-json'),e=>e.code==='MEMORY_CORRUPT');
 });
 
+test('shared workspace ledger preserves entries belonging to other projects',async()=>{
+ const {store,kb}=setup(),memory=new Memory.WorkspaceMemory(store,kb);const files={};
+ const fsx={async mkdir(){},async list(){return files[Memory.FILE]? [{name:Memory.FILE.split('/')[1],kind:'file'}]:[];},async readText(){return files[Memory.FILE];},async writeText(p,v){files[p]=v;}};
+ await memory.recordRun('p1',{id:'one',question:'q1'},fsx);
+ await memory.recordRun('p2',{id:'two',question:'q2'},fsx);
+ const rows=Memory.parseLines(files[Memory.FILE]);assert.equal(rows.length,2);assert.deepEqual(rows.map(x=>x.projectId).sort(),['p1','p2']);
+});
+
 test('deductive audit distinguishes grounded derivation from proof',()=>{
  const indexes={refs:{'18:1':true},evidence:{e1:true}};
  const good=Audit.audit({kind:'deductive',premises:[{id:'P1',text:'مقدمة',ayahRefs:['18:1'],evidenceIds:[]}],
