@@ -49,11 +49,12 @@ declare
   v_final jsonb;
 begin
   if p_owner_id is null
+     or p_source_sha256 is null
+     or p_source_storage_path is null
      or p_source_file_name is null
      or length(btrim(p_source_file_name)) = 0
      or p_source_sha256 !~ '^[0-9a-f]{64}$'
      or coalesce(p_source_bytes, 0) <= 0
-     or p_source_storage_path is null
      or p_source_storage_path !~ ('^' || p_owner_id::text || '/[0-9a-f]{64}/[0-9a-f-]+[.]html$')
      or jsonb_typeof(p_surahs) <> 'array'
      or jsonb_array_length(p_surahs) <> 114 then
