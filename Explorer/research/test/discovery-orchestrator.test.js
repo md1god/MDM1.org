@@ -1,0 +1,52 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const Discovery = require('../discovery-orchestrator.js');
+
+const scope = { note: 'نطاق اختبار', ayahs: [{ surah_number: 18, ayah_number: 1, text: 'الحمد لله' }] };
+const evidence = [{ id: 'lex-1', kind: 'dictionary', text: 'دليل لغوي' }];
+function profile(id, family) { return { id, family, type: 'openai-compatible', baseUrl: 'https://example.invalid/v1', model: id, consentSendData: true, enabled: true }; }
+
+test('requires two distinct, explicitly consented model families', async () => {
+  const result = await Discovery.run('سؤال', scope, evidence, [profile('a1','family-a'), profile('a2','family-a')], async () => ({ text: '{}' }));
+  assert.equal(result.status, 'not_run');
+  assert.equal(result.availableFamilies.length, 1);
+});
+
+test('analysts receive no peer outputs and claims must cite supplied evidence', async () => {
+  const seen = [];
+  const profiles = [profile('a','family-a'), profile('b','family-b'), profile('c','family-c')];
+  const generate = async (p, req) => {
+    seen.push({ family: p.family, prompt: req.prompt });
+    if (req.prompt.includes('أنت محلل مستقل')) return { text: JSON.stringify({ summary:'ملاحظة', claims:[
+      { text:'دعوى مسندة', kind:'hypothesis', ayahRefs:['18:1'], evidenceIds:['lex-1'], rationale:'مقدمة قابلة للفحص' },
+      { text:'دعوى مختلقة', ayahRefs:['99:99'], evidenceIds:[] }
+    ]}) };
+    if (req.prompt.includes('أنت مدقق الأدلة')) return { text: JSON.stringify({ findings:[], gaps:[] }) };
+    if (req.prompt.includes('أنت المراجع المعارض')) return { text: JSON.stringify({ findings:[], gaps:[] }) };
+    return { text: JSON.stringify({ overview:'تركيب', claims:[], disagreements:[], next_tests:[], limitations:[] }) };
+  };
+  const result = await Discovery.run('سؤال', scope, evidence, profiles, generate);
+  assert.equal(result.analyses.length, 3);
+  assert.equal(result.analyses[0].claims.length, 1);
+  assert.equal(result.analyses[0].rejected.length, 1);
+  assert.ok(seen.filter(x => x.prompt.includes('أنت محلل مستقل')).every(x => !x.prompt.includes('A1-C1')));
+  assert.equal(result.verification.status, 'completed-not-proof');
+  assert.equal(result.adversarial.status, 'completed-attempted-falsification');
+  assert.equal(result.synthesis.status, 'completed-unverified');
+});
+
+test('rejects synthesis claims with invented claim IDs or unsupported references', async () => {
+  const profiles = [profile('a','family-a'), profile('b','family-b'), profile('c','family-c')];
+  const generate = async (p, req) => {
+    if (req.prompt.includes('أنت محلل مستقل')) return { text: JSON.stringify({ claims:[{ text:'claim', ayahRefs:['18:1'], evidenceIds:['lex-1'] }] }) };
+    if (req.prompt.includes('أنت مدقق الأدلة') || req.prompt.includes('أنت المراجع المعارض')) return { text: JSON.stringify({ findings:[], gaps:[] }) };
+    return { text: JSON.stringify({ overview:'x', claims:[{ text:'bad', sourceClaimIds:['fake'], ayahRefs:['18:1'], evidenceIds:['lex-1'] }], disagreements:[], next_tests:[], limitations:[] }) };
+  };
+  const result = await Discovery.run('سؤال', scope, evidence, profiles, generate);
+  assert.equal(result.synthesis.claims.length, 0);
+  assert.equal(result.synthesis.rejectedClaims, 1);
+});
+
+test('model family identity is explicit rather than inferred from model names', () => {
+  assert.equal(Discovery.familyOf(profile('x','Qwen family')), 'qwen family');
+});
