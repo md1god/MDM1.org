@@ -119,6 +119,35 @@ test('Explorer UI: navigation, research controls, Quran entry, and mobile layout
     assert.notEqual(beforeScroll, 0, 'team tab should require horizontal navigation at 320px');
     await teamTab.click();
     await tiny.waitForSelector('.mf-team-count');
+    const actionButtons = tiny.locator('.mf-top-actions button');
+    assert.equal(await actionButtons.count(), 3);
+    for (let index = 0; index < await actionButtons.count(); index++) {
+      const button = actionButtons.nth(index);
+      assert.ok((await button.getAttribute('aria-label') || '').trim(), `top action ${index} needs an accessible name`);
+      const targetSize = await button.evaluate((node) => {
+        const rect = node.getBoundingClientRect();
+        return Math.min(rect.width, rect.height);
+      });
+      assert.ok(targetSize >= 44, `top action ${index} target is smaller than 44px: ${targetSize}`);
+    }
+    assert.equal(await tiny.locator('.mf-action-label').first().evaluate((node) => getComputedStyle(node).display), 'none');
+    assert.ok(await tiny.locator('.mf-nav-hint').isVisible());
+    const hintDoesNotCoverNav = await tiny.locator('.mf-nav-hint').evaluate((hint) => {
+      const nav = hint.previousElementSibling;
+      return hint.getBoundingClientRect().top >= nav.getBoundingClientRect().bottom - 1;
+    });
+    assert.equal(hintDoesNotCoverNav, true, 'the swipe hint should sit below, not over, the navigation strip');
+    const tinyOverflow = await tiny.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    assert.ok(tinyOverflow <= 2, `unexpected horizontal overflow at 320px: ${tinyOverflow}`);
+
+    const firstAgent = tiny.locator('.mf-agent').first();
+    const firstAgentSummary = firstAgent.locator('summary');
+    assert.equal(await firstAgent.evaluate((node) => node.open), false, 'researcher details start collapsed');
+    await firstAgentSummary.focus();
+    assert.equal(await firstAgentSummary.evaluate((node) => document.activeElement === node), true, 'native summary should receive keyboard focus');
+    await firstAgentSummary.press('Enter');
+    assert.equal(await firstAgent.evaluate((node) => node.open), true, 'Enter should open researcher details');
+
     const afterScroll = await tiny.locator('.mf-nav').evaluate((node) => node.scrollLeft);
     assert.ok(Math.abs(afterScroll - beforeScroll) <= 1, `navigation scroll position changed: ${beforeScroll} -> ${afterScroll}`);
     const activeTabVisible = await tiny.locator('.mf-nav-item[aria-current="page"]').evaluate((button) => {
@@ -128,6 +157,9 @@ test('Explorer UI: navigation, research controls, Quran entry, and mobile layout
       return tab.left >= viewport.left - 1 && tab.right <= viewport.right + 1;
     });
     assert.equal(activeTabVisible, true, 'selected team tab should remain inside the visible navigation strip');
+    await tiny.click('#langToggle');
+    assert.equal((await tiny.locator('.mf-nav-hint').textContent()).trim(), 'Swipe horizontally to see more sections');
+    await tiny.click('#langToggle');
     await tinyContext.close();
   } finally {
     try { await browser.close(); } catch (error) {}
