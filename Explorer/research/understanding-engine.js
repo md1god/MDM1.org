@@ -1,0 +1,219 @@
+/* Explorer — evidence-grounded understanding engine.
+ * Runs deterministic corpus analysis for the 20 core lenses and optionally asks
+ * the configured model for per-lens hypotheses. Model output is never evidence.
+ */
+(function (root, factory) {
+  'use strict';
+  var Quran = root.MufassirQuran || (typeof require === 'function' ? require('./quran.js') : null);
+  var Registry = root.MufassirUnderstanding || (typeof require === 'function' ? require('./understanding-layers.js') : null);
+  var api = factory(Quran, Registry);
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.MufassirUnderstandingEngine = api;
+}(typeof self !== 'undefined' ? self : this, function (Quran, Registry) {
+  'use strict';
+  var STOP = /^(من|في|على|إلى|الى|عن|ما|ماذا|كيف|هل|هو|هي|هم|هن|هذا|هذه|ذلك|تلك|الذي|التي|ثم|قد|كان|كانت|إن|أن|لا|لم|لن|و|أو|ثم|the|and|for|with|from)$/;
+  var STATUS = ['supported', 'disputed', 'insufficient', 'not_applicable'];
+
+  function norm(s) {
+    return String(s || '').replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+      .replace(/[إأآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+      .replace(/[^\u0621-\u064A0-9a-zA-Z ]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+  function words(s) {
+    var seen = {};
+    return norm(s).split(' ').filter(function (w) {
+      if (w.length < 2 || STOP.test(w) || seen[w]) return false;
+      seen[w] = true; return true;
+    });
+  }
+  function unique(items, key) {
+    var seen = {};
+    return (items || []).filter(function (x) { var k = key(x); if (seen[k]) return false; seen[k] = true; return true; });
+  }
+  function scopeFor(question, corpus) {
+    if (!corpus || !Array.isArray(corpus.surahs)) return { type: 'none', ayahs: [], note: 'لم يتم تحميل المصحف المحلي.' };
+    var q = String(question || ''), match = q.match(/(?:سورة|surah)\s*(\d{1,3})/i), surah = null;
+    if (match) surah = corpus.surahs[Number(match[1]) - 1] || null;
+    if (!surah) {
+      var nq = norm(q);
+      surah = corpus.surahs.find(function (s) { return s.name && (nq.indexOf(norm(s.name)) !== -1); }) || null;
+    }
+    if (surah) return { type: 'surah', surah_number: surah.number, surah_name: surah.name, ayahs: surah.ayahs.map(function (a) { return { surah_number: surah.number, surah_name: surah.name, ayah_number: a.number, text: a.text }; }), note: 'نطاق سورة كاملة من المصحف المحلي: ' + surah.name };
+    var refs = Quran && Quran.search ? Quran.search(corpus, q, 40) : [];
+    return { type: refs.length ? 'retrieved_ayahs' : 'question', ayahs: refs.map(function (r) { return r; }), note: refs.length ? 'آيات استرجعت بالمطابقة اللفظية المحلية؛ ليست حصراً موضوعياً كاملاً.' : 'لم تُسترجع آيات مطابقة لفظياً؛ لا يُفترض غياب الموضوع من القرآن.' };
+  }
+  function evidenceIndex(evidence) {
+    var map = {};
+    (evidence || []).forEach(function (e, i) {
+      if (!e) return;
+      var id = e.chunkId || e.id || ('evidence-' + i);
+      map[id] = { id: id, type: e.kind || e.category || 'source', source: e.file || e.book || e.source || 'مصدر غير محدد',
+        text: String(e.text || e.snippet || ''), ref: e.section || (e.surah_number && e.ayah_number ? e.surah_number + ':' + e.ayah_number : null),
+        page: e.page == null ? null : e.page, author: e.author || null };
+    });
+    return map;
+  }
+  function baseLayer(layer, status, method, ayahs, evidenceIds, limitations) {
+    return { id: layer.id, key: layer.key, name: layer.ar, mode: layer.mode, status: status,
+      method: method, claims: [], counterevidence: [], ayahRefs: (ayahs || []).map(function (a) { return { surah_number: a.surah_number, ayah_number: a.ayah_number }; }),
+      evidenceIds: evidenceIds || [], limitations: limitations || [layer.rule], modelAnalysis: null };
+  }
+  function analyzeDeterministic(layer, scope, evidence, question) {
+    var ayahs = scope.ayahs || [], text = ayahs.map(function (a) { return a.text || ''; }).join(' ');
+    var ids = (evidence || []).map(function (e) { return e.chunkId || e.id; }).filter(Boolean);
+    var refs = ayahs.slice(0, 40);
+    var applicable = 'applicable', method = '', result;
+    if (layer.mode === 'modality') {
+      var needs = layer.key === 'auditory' ? /recitation|phonetics|qiraat/ : layer.key === 'visual_spatial' ? /visual_source|spatial_text/ : /recitation|manuscript|sensory_context/;
+      var has = (evidence || []).some(function (e) { return needs.test(String(e.kind || e.category || '')); });
+      result = baseLayer(layer, has ? 'insufficient' : 'not_applicable', 'يتطلب هذا المنظور مدخلاً حسياً موثقاً غير متوفر في هذه الجلسة.', refs, ids, has ? ['توجد مادة ذات صلة لكن يلزم محلل متخصص للمادة نفسها.'] : ['لم تُرفق مادة صوتية/بصرية/مكانية قابلة للفحص.']);
+      return result;
+    }
+    if (layer.key === 'literal') {
+      method = 'عرض الآيات الأصلية المسترجعة كما وردت في قاعدة المصحف؛ لا ينتج المحرك تفسيراً حرفياً من تلقاء نفسه.';
+      result = baseLayer(layer, ayahs.length ? 'supported' : 'insufficient', method, refs, ids, scope.type === 'surah' ? [] : [scope.note]);
+      result.claims = ayahs.slice(0, 40).map(function (a) { return { text: 'نص الآية ' + a.surah_number + ':' + a.ayah_number + ' محفوظ في المصحف المحلي.', kind: 'corpus_fact', ayahRefs: [{ surah_number: a.surah_number, ayah_number: a.ayah_number }], evidenceIds: [], confidence: 1 }; });
+      return result;
+    }
+    if (layer.key === 'linguistic') {
+      var terms = words(question).filter(function (w) { return w.length >= 3; });
+      result = baseLayer(layer, terms.length && ayahs.length ? 'insufficient' : 'insufficient', 'استخراج ألفاظ السؤال ومطابقتها نصياً فقط؛ لا تتوفر هنا قاعدة صرف/نحو/معجم موثقة.', refs, ids, ['المطابقة اللفظية ليست تحليلاً للجذر أو الإعراب أو الدلالة المعجمية.']);
+      result.candidates = terms.slice(0, 12); return result;
+    }
+    if (layer.key === 'analytical') {
+      var qs = String(question || '').split(/[؟?؛\n]+/).map(function (x) { return x.trim(); }).filter(Boolean);
+      result = baseLayer(layer, ayahs.length ? 'supported' : 'insufficient', 'تفكيك السؤال إلى وحدات ومطابقة نطاق النص المتاح.', refs, ids, ayahs.length ? [] : [scope.note]);
+      result.claims = qs.map(function (x) { return { text: 'مسألة تحليلية مطلوب فحصها: ' + x, kind: 'research_question', ayahRefs: [], evidenceIds: [], confidence: 1 }; });
+      return result;
+    }
+    if (layer.key === 'synthetic' || layer.key === 'intuitive') {
+      result = baseLayer(layer, 'insufficient', 'توليد فرضيات بحثية فقط؛ لا يمنح هذا المنظور الفرضية حجية تفسيرية.', refs, ids, ['لا تُعرض أي فرضية على أنها معنى قطعي أو تفسير منقول.']);
+      result.claims = [{ text: 'يمكن اقتراح فرضيات حول العلاقات والأنماط بعد جمع شواهد مؤيدة ومخالفة كافية.', kind: 'hypothesis', ayahRefs: [], evidenceIds: [], confidence: 0.2 }];
+      return result;
+    }
+    if (layer.key === 'systemic') {
+      var surahCounts = {};
+      ayahs.forEach(function (a) { surahCounts[a.surah_number] = (surahCounts[a.surah_number] || 0) + 1; });
+      result = baseLayer(layer, ayahs.length ? 'supported' : 'insufficient', 'تحديد نطاق الآيات وعددها وتوزعها؛ تحليل الروابط الدلالية يحتاج مراجعة موضوعية.', refs, ids, ['لا يستنتج المحرك وحدة موضوعية من مجرد التجاور أو التكرار.']);
+      result.scopeStats = { ayahCount: ayahs.length, surahDistribution: surahCounts, scopeType: scope.type };
+      return result;
+    }
+    if (layer.key === 'critical') {
+      var noMeta = (evidence || []).filter(function (e) { return !e.sourceUrl && !e.apiUrl && !e.file && !e.book; }).length;
+      result = baseLayer(layer, 'supported', 'فحص اكتمال بيانات المصدر ونوع الدليل، دون ادعاء حسم صحة المضمون.', refs, ids, []);
+      result.audit = { evidenceCount: (evidence || []).length, missingSourceMetadata: noMeta,
+        quranScopeType: scope.type, scopeNote: scope.note, warning: 'التحقق البنيوي لا يساوي حكماً بصحة الرواية أو التفسير.' };
+      return result;
+    }
+    if (layer.key === 'inductive_deductive') {
+      result = baseLayer(layer, ayahs.length ? 'insufficient' : 'insufficient', 'لا يطبق استقراء كلي أو استنباط حكم قبل تعريف الفرضية ومجتمع الشواهد والحالات المضادة.', refs, ids, ['النطاق الجزئي لا يكفي لتعميم قانون على القرآن كله.']);
+      result.sampleSize = ayahs.length; return result;
+    }
+    if (layer.key === 'metacognitive') {
+      result = baseLayer(layer, 'supported', 'تسجيل حدود النطاق ومصدر البيانات وما يلزم لتغيير النتيجة.', refs, ids, []);
+      result.reflection = { scope: scope.note, usedModel: false, knownLimits: ['الاسترجاع اللفظي قد يفوّت المرادفات والموضوعات غير المطابقة.', 'وجود تفسير مسترجع لا يثبت صحة كل قول فيه.', 'المخرجات التحليلية ليست بديلاً عن التحقيق العلمي.'] };
+      return result;
+    }
+    if (layer.key === 'procedural') {
+      return baseLayer(layer, 'not_applicable', 'لا يُستخرج إجراء أو حكم فقهي من دون أدلة فقهية وأصولية وسياق تنزيل.', refs, ids, ['لم تُحدد مسألة فقهية ولا مصادر أصولية كافية.']);
+    }
+    if (layer.key === 'quantitative') {
+      var counts = {}; ayahs.forEach(function (a) { counts[a.surah_number] = (counts[a.surah_number] || 0) + 1; });
+      result = baseLayer(layer, ayahs.length ? 'supported' : 'insufficient', 'إحصاء الآيات الموجودة في نطاق الاسترجاع فقط، دون ادعاء إحصاء موضوع أو جذر.', refs, ids, ['الأرقام تصف العينة المسترجعة فقط؛ لا تثبت إعجازاً عددياً أو دلالة مقصودة.']);
+      result.metrics = { retrievedAyahs: ayahs.length, surahCounts: counts }; return result;
+    }
+    if (layer.key === 'emotional' || layer.key === 'intrapersonal' || layer.key === 'spiritual') {
+      result = baseLayer(layer, ayahs.length ? 'supported' : 'insufficient', 'تدبر انعكاسي وأسئلة للتأمل، لا تقرير لمعنى ملزم أو تشخيص لحالة القارئ.', refs, ids, ['التأمل الشخصي منفصل عن التفسير المنقول والأحكام العقدية.']);
+      result.reflectionQuestions = ['ما القيمة أو السلوك الذي يدعو إليه النص في سياقه؟', 'ما الذي يحتاج القارئ إلى مراجعته في فهمه أو عمله؟'];
+      return result;
+    }
+    if (layer.key === 'social' || layer.key === 'cultural') {
+      return baseLayer(layer, 'insufficient', 'يتطلب سياقاً تاريخياً أو اجتماعياً موثقاً مرتبطاً بالآيات.', refs, ids, ['لم تُرفق مصادر تاريخية/اجتماعية أو أسباب نزول محققة كافية.']);
+    }
+    if (layer.key === 'symbolic') {
+      return baseLayer(layer, 'insufficient', 'لا يعتمد الرمز أو المجاز إلا بقرينة لغوية أو بلاغية أو نقل تفسيري محدد.', refs, ids, ['لا يجوز تحويل الاحتمال الرمزي إلى معنى مقصود بلا قرينة.']);
+    }
+    return baseLayer(layer, 'insufficient', 'لم يخصص لهذا المنظور محلل حتمي بعد.', refs, ids, ['يلزم تطوير محلل متخصص واختباره.']);
+  }
+  function parseJson(raw) {
+    var s = String(raw || '').trim().replace(/^\x60{3}(?:json)?\s*/i, '').replace(/\s*\x60{3}$/i, '');
+    var first = s.indexOf('{'), last = s.lastIndexOf('}');
+    if (first < 0 || last <= first) return null;
+    try { return JSON.parse(s.slice(first, last + 1)); } catch (e) { return null; }
+  }
+  function modelPrompt(layer, question, scope, evidence) {
+    var ev = (evidence || []).slice(0, 8).map(function (e) {
+      return { id: e.chunkId || e.id || null, kind: e.kind || e.category || 'unknown', source: e.file || e.book || e.source || null,
+        location: e.section || (e.surah_number && e.ayah_number ? e.surah_number + ':' + e.ayah_number : null),
+        text: String(e.text || e.snippet || '').slice(0, 1200) };
+    });
+    var ayahs = (scope.ayahs || []).slice(0, 36).map(function (a) { return { ref: a.surah_number + ':' + a.ayah_number, text: a.text }; });
+    return 'أنت منفّذ لطبقة تحليل واحدة في نظام بحث قرآني. الطبقة: ' + layer.ar + ' (' + layer.key + ').\n' +
+      'السؤال: ' + question + '\nالنطاق: ' + scope.note + '\nقاعدة الطبقة: ' + layer.rule + '\n' +
+      'آيات من المصحف المحلي (النص هنا مرجع مغلق، لا تقتبس آية خارج هذه القائمة): ' + JSON.stringify(ayahs) + '\n' +
+      'مصادر التفسير/الأدلة: ' + JSON.stringify(ev) + '\n' +
+      'أخرج JSON فقط بالشكل {"status":"supported|disputed|insufficient|not_applicable","claims":[{"text":"...","kind":"textual_observation|tafsir_report|reasoned_inference|hypothesis|reflection","ayahRefs":["2:255"],"evidenceIds":["id"],"confidence":0.0}],"counterevidence":[{"text":"...","ayahRefs":["..."],"evidenceIds":["..."]}],"limitations":["..."]}. ' +
+      'كل مرجع آية يجب أن يكون من القائمة المرفقة حرفياً، وكل evidenceId يجب أن يطابق معرفاً مرفقاً. لا تنشئ اقتباساً قرآنياً. لا تنسب رأياً لمفسر بلا مصدر. الفرضية ليست دليلاً. إذا لم يكف الدليل فأعد insufficient مع claims فارغة. لا تخلط التأمل بالتفسير أو الحكم.';
+  }
+  function validateModelOutput(parsed, layer, scope, evidenceMap) {
+    if (!parsed || STATUS.indexOf(parsed.status) === -1 || !Array.isArray(parsed.claims) || !Array.isArray(parsed.counterevidence)) return { ok: false, reason: 'invalid-structured-output' };
+    var allowedRefs = {};
+    (scope.ayahs || []).forEach(function (a) { allowedRefs[a.surah_number + ':' + a.ayah_number] = true; });
+    function validRef(ref) { return typeof ref === 'string' && !!allowedRefs[ref]; }
+    var claims = [], rejected = [];
+    parsed.claims.slice(0, 20).forEach(function (c) {
+      var refs = Array.isArray(c.ayahRefs) ? c.ayahRefs : [], ids = Array.isArray(c.evidenceIds) ? c.evidenceIds : [];
+      var badRefs = refs.filter(function (r) { return !validRef(r); });
+      var badIds = ids.filter(function (id) { return !evidenceMap[id]; });
+      if (badRefs.length || badIds.length || !String(c.text || '').trim()) { rejected.push({ reason: 'unsupported-reference-or-empty-claim', badRefs: badRefs, badIds: badIds }); return; }
+      claims.push({ text: String(c.text).slice(0, 1800), kind: String(c.kind || 'reasoned_inference'), ayahRefs: refs, evidenceIds: ids,
+        confidence: Math.max(0, Math.min(0.95, Number(c.confidence) || 0)) });
+    });
+    var counters = parsed.counterevidence.slice(0, 12).filter(function (c) {
+      return String(c.text || '').trim() && (c.ayahRefs || []).every(validRef) && (c.evidenceIds || []).every(function (id) { return !!evidenceMap[id]; });
+    }).map(function (c) { return { text: String(c.text).slice(0, 1200), ayahRefs: c.ayahRefs || [], evidenceIds: c.evidenceIds || [] }; });
+    return { ok: true, claims: claims, counterevidence: counters, rejected: rejected,
+      status: rejected.length || (!claims.length && parsed.status === 'supported') ? 'insufficient' : parsed.status,
+      limitations: (parsed.limitations || []).slice(0, 12).map(function (x) { return String(x).slice(0, 500); }) };
+  }
+  async function run(question, corpus, evidence, options) {
+    options = options || {};
+    var layers = Registry ? Registry.layers.slice() : [];
+    var scope = scopeFor(question, corpus);
+    var map = evidenceIndex(evidence);
+    var outputs = layers.map(function (layer) { return analyzeDeterministic(layer, scope, evidence || [], question); });
+    if (options.generate && options.modelLayers === true) {
+      var concurrency = Math.max(1, Math.min(3, Number(options.concurrency) || 2)), next = 0;
+      async function worker() {
+        while (next < layers.length) {
+          var index = next++, layer = layers[index], current = outputs[index];
+          if (current.status === 'not_applicable') continue;
+          try {
+            var generated = await options.generate({ question: question, prompt: modelPrompt(layer, question, scope, evidence || []), system: 'التزم بالبينة المرفقة. أنت محلل طبقة واحدة، لا مرجع ديني ولا مصدر أدلة.', maxTokens: 900 });
+            var parsed = parseJson(generated && generated.text);
+            var checked = validateModelOutput(parsed, layer, scope, map);
+            if (!checked.ok) { current.modelAnalysis = { status: 'invalid', reason: checked.reason }; current.limitations.push('لم تُقبل مخرجات النموذج لعدم مطابقتها لبنية الأدلة.'); continue; }
+            current.modelAnalysis = { status: 'validated-structure-not-truth', provider: generated.provider || null, model: generated.model || null,
+              claims: checked.claims, counterevidence: checked.counterevidence, rejectedClaims: checked.rejected };
+            current.claims = current.claims.concat(checked.claims);
+            current.counterevidence = checked.counterevidence;
+            current.limitations = current.limitations.concat(checked.limitations);
+            if (checked.status === 'disputed') current.status = 'disputed';
+            else if (checked.status === 'insufficient' && current.status === 'supported') current.status = 'insufficient';
+          } catch (error) {
+            current.modelAnalysis = { status: 'failed', reason: String(error && error.message || error) };
+            current.limitations.push('تعذر تنفيذ التحليل المولّد لهذه الطبقة.');
+          }
+        }
+      }
+      var workers = []; for (var w = 0; w < concurrency; w++) workers.push(worker());
+      await Promise.all(workers);
+    }
+    var summary = { total: outputs.length, supported: 0, disputed: 0, insufficient: 0, not_applicable: 0 };
+    outputs.forEach(function (x) { summary[x.status] = (summary[x.status] || 0) + 1; });
+    return { version: 1, question: question, created: new Date().toISOString(), scope: { type: scope.type, surah_number: scope.surah_number || null, surah_name: scope.surah_name || null, ayah_count: (scope.ayahs || []).length, note: scope.note },
+      evidenceCount: (evidence || []).length, summary: summary, layers: outputs,
+      policy: ['النص القرآني لا يُنشأ بواسطة النموذج.', 'التفسير المنقول والتحليل والفرضية والتدبر أنواع منفصلة.', 'التحقق البنيوي من المراجع لا يثبت صحة الاستنتاج.', 'لا تصويت بالأغلبية؛ كل نتيجة مرتبطة بأدلتها وحدودها.'] };
+  }
+  return { run: run, scopeFor: scopeFor, analyzeDeterministic: analyzeDeterministic, validateModelOutput: validateModelOutput, modelPrompt: modelPrompt };
+}));
