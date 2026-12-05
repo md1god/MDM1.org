@@ -71,7 +71,8 @@
       var refs = Array.isArray(f.ayahRefs) ? f.ayahRefs.map(String) : [];
       var ids = Array.isArray(f.evidenceIds) ? f.evidenceIds.map(String) : [];
       var claimIds = Array.isArray(f.claimIds) ? f.claimIds.map(String) : [];
-      if (!clean(f.text, 1400) || refs.some(function (x) { return !indexes.refs[x]; }) ||
+      if (!clean(f.text, 1400) || (!refs.length && !ids.length && !claimIds.length) ||
+          refs.some(function (x) { return !indexes.refs[x]; }) ||
           ids.some(function (x) { return !indexes.evidence[x]; }) ||
           claimIds.some(function (x) { return allowedClaimIds.indexOf(x) < 0; })) return;
       findings.push({ text: clean(f.text, 1400), claimIds: claimIds, ayahRefs: refs, evidenceIds: ids,
@@ -133,8 +134,8 @@
       } catch (error) { return { id: id, family: familyOf(profile), profileId: profile.id || null, status: 'failed', claims: [], rejected: [], error: clean(error && error.message || error, 500) }; }
     }));
     analyses = settled;
-    var claimIds = [];
-    analyses.forEach(function (a) { a.claims.forEach(function (c, i) { c.id = a.id + '-C' + (i + 1); claimIds.push(c.id); }); });
+    var claimIds = [], claimIndex = {};
+    analyses.forEach(function (a) { a.claims.forEach(function (c, i) { c.id = a.id + '-C' + (i + 1); claimIds.push(c.id); claimIndex[c.id] = c; }); });
     var claimsForReview = analyses.filter(function (a) { return a.claims.length; }).map(function (a) { return { analystId: a.id, family: a.family, claims: a.claims }; });
     
     var verification = { status: 'not_run', findings: [], gaps: ['لا توجد عائلة نموذج مستقلة متاحة لمدقق الأدلة.'] };
@@ -159,8 +160,11 @@
         if (parsedS && Array.isArray(parsedS.claims)) parsedS.claims.slice(0, 40).forEach(function (c) {
           var refs = Array.isArray(c.ayahRefs) ? c.ayahRefs.map(String) : [], ids = Array.isArray(c.evidenceIds) ? c.evidenceIds.map(String) : [];
           var sourceIds = Array.isArray(c.sourceClaimIds) ? c.sourceClaimIds.map(String) : [];
-          if (!clean(c.text, 1800) || !sourceIds.length || sourceIds.some(function (x) { return claimIds.indexOf(x) < 0; }) ||
-              refs.some(function (x) { return !indexes.refs[x]; }) || ids.some(function (x) { return !indexes.evidence[x]; }) ||
+          var sourceClaims = sourceIds.map(function (id) { return claimIndex[id]; }).filter(Boolean);
+          var sourceRefs = {}, sourceEvidence = {};
+          sourceClaims.forEach(function (claim) { (claim.ayahRefs || []).forEach(function (ref) { sourceRefs[ref] = true; }); (claim.evidenceIds || []).forEach(function (id) { sourceEvidence[id] = true; }); });
+          if (!clean(c.text, 1800) || !sourceIds.length || sourceIds.some(function (x) { return !claimIndex[x]; }) ||
+              refs.some(function (x) { return !indexes.refs[x] || !sourceRefs[x]; }) || ids.some(function (x) { return !indexes.evidence[x] || !sourceEvidence[x]; }) ||
               (!refs.length && !ids.length)) return;
           checkedS.push({ text: clean(c.text, 1800), sourceClaimIds: sourceIds, ayahRefs: refs, evidenceIds: ids,
             status: ['well_supported','plausible','disputed','unresolved','rejected'].indexOf(c.status) >= 0 ? c.status : 'unresolved', why: clean(c.why, 1200) });
