@@ -143,3 +143,25 @@ test('Anthropic and Google model catalogs use native endpoints and browser auth 
     assert.equal(calls[1].headers.Authorization, undefined);
   } finally { global.fetch = origFetch; }
 });
+
+test('Anthropic browser connection checks and generation include the required browser-access header', async () => {
+  const origFetch = global.fetch;
+  const calls = [];
+  global.fetch = async (url, init) => {
+    calls.push({ url, headers: init.headers, body: JSON.parse(init.body) });
+    return { ok: true, status: 200, json: async () => ({ content: [{ text: 'ok' }] }), text: async () => '' };
+  };
+  try {
+    const provider = { id: 'anthropic-browser-test', type: 'anthropic', baseUrl: 'https://api.anthropic.com', model: 'claude-sonnet-4-5', apiKey: 'anthropic-key', consentSendData: true };
+    assert.equal((await P.testConnection(provider)).ok, true);
+    const generated = await P.generate(provider, { prompt: 'test', maxTokens: 5 });
+    assert.equal(generated.text, 'ok');
+    assert.equal(calls.length, 2);
+    for (const call of calls) {
+      assert.equal(call.headers['x-api-key'], 'anthropic-key');
+      assert.equal(call.headers['anthropic-version'], '2023-06-01');
+      assert.equal(call.headers['anthropic-dangerous-direct-browser-access'], 'true');
+      assert.equal(call.headers.Authorization, undefined);
+    }
+  } finally { global.fetch = origFetch; }
+});
