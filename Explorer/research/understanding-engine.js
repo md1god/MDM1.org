@@ -57,7 +57,7 @@
     var q = String(question || ''), refs = explicitRefs(q, corpus);
     if (refs.length) return { type: 'explicit_refs', ayahs: refs, note: 'نطاق آيات محدد صراحةً في السؤال، ومراجع كل آية مطابقة للمصحف المحلي.' };
     var match = q.match(/(?:سورة|surah)\s*(\d{1,3})/i), surah = null;
-    if (match) surah = corpus.surahs[Number(match[1]) - 1] || null;
+    if (match) surah = corpus.surahs.find(function (item) { return Number(item.number) === Number(match[1]); }) || null;
     if (!surah) {
       var nq = norm(q);
       surah = corpus.surahs.find(function (s) { var name = norm(s.name); return s.name && (nq.indexOf('سوره ' + name) !== -1 || nq === name); }) || null;
