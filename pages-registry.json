@@ -13684,5 +13684,24 @@
     "slug": "865",
     "title": "SpreadStats",
     "date": "2026-12-05T15:53:37.392Z"
+  },
+  {
+    "number": 866,
+    "slug": "866",
+    "title": "ChatFluent — خطة مشروع كاملة",
+    "date": "2026-12-05T21:39:33.418Z",
+    "scoutId": "6274de5a17",
+    "langs": [
+      "ar",
+      "en",
+      "es",
+      "pt",
+      "id",
+      "tr",
+      "fr",
+      "de",
+      "hi",
+      "ru"
+    ]
   }
 ]
