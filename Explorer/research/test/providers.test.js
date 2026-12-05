@@ -115,3 +115,62 @@ test('OpenCode Zen and Groq model catalogs use their provider endpoints and scop
     assert.equal(calls[1].headers.Authorization, 'Bearer groq-key');
   } finally { global.fetch = origFetch; }
 });
+
+test('Anthropic and Google model catalogs use native endpoints and browser auth headers', async () => {
+  const origFetch = global.fetch;
+  const calls = [];
+  global.fetch = async (url, init) => {
+    calls.push({ url, headers: init.headers });
+    if (String(url).includes('generativelanguage.googleapis.com')) {
+      return { ok: true, status: 200, json: async () => ({ models: [
+        { name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] },
+        { name: 'models/text-embedding-004', supportedGenerationMethods: ['embedContent'] }
+      ] }) };
+    }
+    return { ok: true, status: 200, json: async () => ({ data: [{ id: 'claude-sonnet-4-5' }, { id: 'claude-haiku-4-5' }] }) };
+  };
+  try {
+    const anthropic = await P.listModels({ id: 'anthropic-test', type: 'anthropic', baseUrl: 'https://api.anthropic.com', apiKey: 'anth-key' });
+    const google = await P.listModels({ id: 'google-test', type: 'google', baseUrl: 'https://generativelanguage.googleapis.com', apiKey: 'google-key' });
+    assert.deepEqual(anthropic, ['claude-sonnet-4-5', 'claude-haiku-4-5']);
+    assert.deepEqual(google, ['gemini-2.5-flash']);
+    assert.equal(calls[0].url, 'https://api.anthropic.com/v1/models?limit=1000');
+    assert.equal(calls[0].headers['x-api-key'], 'anth-key');
+    assert.equal(calls[0].headers['anthropic-version'], '2023-06-01');
+    assert.equal(calls[0].headers['anthropic-dangerous-direct-browser-access'], 'true');
+    assert.equal(calls[1].url, 'https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000');
+    assert.equal(calls[1].headers['x-goog-api-key'], 'google-key');
+    assert.equal(calls[1].headers.Authorization, undefined);
+  } finally { global.fetch = origFetch; }
+});
+
+test('Anthropic browser connection checks and generation include the required browser-access header', async () => {
+  const origFetch = global.fetch;
+  const calls = [];
+  global.fetch = async (url, init) => {
+    calls.push({ url, headers: init.headers, body: JSON.parse(init.body) });
+    return { ok: true, status: 200, json: async () => ({ content: [{ text: 'ok' }] }), text: async () => '' };
+  };
+  try {
+    const provider = { id: 'anthropic-browser-test', type: 'anthropic', baseUrl: 'https://api.anthropic.com', model: 'claude-sonnet-4-5', apiKey: 'anth-key', consentSendData: true };
+    assert.equal((await P.testConnection(provider)).ok, true);
+    const generated = await P.generate(provider, { prompt: 'test', maxTokens: 5 });
+    assert.equal(generated.text, 'ok');
+    assert.equal(calls.length, 2);
+    for (const call of calls) {
+      assert.equal(call.headers['x-api-key'], 'anth-key');
+      assert.equal(call.headers['anthropic-version'], '2023-06-01');
+      assert.equal(call.headers['anthropic-dangerous-direct-browser-access'], 'true');
+      assert.equal(call.headers.Authorization, undefined);
+    }
+  } finally { global.fetch = origFetch; }
+});
+
+test('local WebLLM is not reported as ready until an actual browser engine exists', async () => {
+  const provider = { id: 'webllm-test', type: 'local-webllm', model: 'local-model', consentSendData: false };
+  const checked = await P.testConnection(provider);
+  assert.equal(checked.ok, false);
+  assert.match(checked.error, /غير مدمج/);
+  await assert.rejects(() => P.listModels(provider), /غير مدمج/);
+  await assert.rejects(() => P.generate(provider, { prompt: 'test' }), /غير مدمج/);
+});

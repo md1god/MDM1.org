@@ -39,7 +39,7 @@
       sendsSnippets: true,
       note: local
         ? 'نموذج محلي: لا يُرسل شيء خارج جهازك.'
-        : 'مزوّد خارجي: سيُرسل إليه نص السؤال ومقتطفات من المصادر المفهرسة (والمفتاح بترويسة Authorization). لا يُرفع المشروع كاملاً. يُطلب تأكيدك قبل الإرسال. المعالجة والفهرسة تبقى محلية.'
+        : 'مزوّد خارجي: سيُرسل إليه نص السؤال ومقتطفات من المصادر المفهرسة (ومفتاح API في ترويسة المصادقة الخاصة بالمزوّد). لا يُرفع المشروع كاملاً. يُطلب تأكيدك قبل الإرسال. المعالجة والفهرسة تبقى محلية.'
     };
   }
 
@@ -68,20 +68,36 @@
 
   async function listModels(provider) {
     provider = normalize(provider);
+    if (provider.type === 'local-webllm') throw new Error('محرك WebLLM داخل المتصفح غير مدمج في هذه النسخة. استخدم local-openai مع Ollama أو LM Studio، أو أضف محرك WebLLM قبل تفعيله.');
     var key = await authHeader(provider);
     if (!provider.baseUrl) throw new Error('baseUrl غير مضبوط');
-    var res = await fetchWithTimeout(trimSlash(provider.baseUrl) + '/models', {
-      method: 'GET', headers: providerHeaders(provider, key)
-    }, provider.timeoutMs || 15000);
+    var base = trimSlash(provider.baseUrl), url, headers;
+    if (provider.type === 'anthropic') {
+      url = base + '/v1/models?limit=1000';
+      headers = { 'x-api-key': key || '', 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' };
+    } else if (provider.type === 'google') {
+      url = base + '/v1beta/models?pageSize=1000';
+      headers = key ? { 'x-goog-api-key': key } : {};
+    } else {
+      url = base + '/models';
+      headers = providerHeaders(provider, key);
+    }
+    var res = await fetchWithTimeout(url, { method: 'GET', headers: headers }, provider.timeoutMs || 15000);
     if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + (await safeText(res)));
     var data = await res.json();
+    if (provider.type === 'google') {
+      return (data && Array.isArray(data.models) ? data.models : [])
+        .filter(function (m) { return !Array.isArray(m.supportedGenerationMethods) || m.supportedGenerationMethods.indexOf('generateContent') >= 0; })
+        .map(function (m) { return String(m && m.name || '').replace(/^models\//, ''); }).filter(Boolean);
+    }
     return (data && Array.isArray(data.data) ? data.data : []).map(function (m) { return m && m.id; }).filter(Boolean);
   }
 
   /* test connection BEFORE adopting; returns {ok, error, latencyMs, model, type}. */
   async function testConnection(provider) {
     var start = Date.now(); provider = normalize(provider);
-    if (!provider.baseUrl && provider.type !== 'local-webllm') return { ok: false, error: 'baseUrl غير مضبوط', latencyMs: 0 };
+    if (provider.type === 'local-webllm') return { ok: false, error: 'محرك WebLLM داخل المتصفح غير مدمج في هذه النسخة. استخدم local-openai مع Ollama أو LM Studio.', latencyMs: 0 };
+    if (!provider.baseUrl) return { ok: false, error: 'baseUrl غير مضبوط', latencyMs: 0 };
     try {
       var key = await authHeader(provider);
       if (!isLocal(provider) && provider.requiresKey !== false && !key) return { ok: false, error: 'مفتاح API مفقود (يُحفظ في الخزنة المشفّرة، لا في المستودع)', latencyMs: Date.now() - start };
@@ -93,7 +109,7 @@
   async function fetchWithTimeout(url, init, ms) { var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null; var to = null; if (ctl) { to = setTimeout(function () { ctl.abort(); }, ms || 15000); init = Object.assign({}, init, { signal: ctl.signal }); } try { return await fetch(url, init); } finally { if (to) clearTimeout(to); } }
   async function ping(provider, key) {
     var type = provider.type || 'openai-compatible'; var base = trimSlash(provider.baseUrl);
-    if (type === 'local-webllm') return { note: 'WebLLM محلي في المتصفح؛ يُختبر في الصفحة' };
+    if (type === 'local-webllm') throw new Error('محرك WebLLM داخل المتصفح غير مدمج في هذه النسخة.');
     var timeoutMs = provider.timeoutMs || 15000;
     if (type === 'google') {
       var gurl = base + '/v1beta/models/' + encodeURIComponent(provider.model || 'gemini-1.5-flash') + ':generateContent';
@@ -101,7 +117,7 @@
       if (!g.ok) throw new Error('HTTP ' + g.status + ' ' + (await safeText(g))); return { ok: true };
     }
     if (type === 'anthropic') {
-      var a = await fetchWithTimeout(base + '/v1/messages', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': key || '', 'anthropic-version': '2023-06-01' }, body: JSON.stringify({ model: provider.model, max_tokens: 1, messages: [{ role: 'user', content: 'ping' }] }) }, timeoutMs);
+      var a = await fetchWithTimeout(base + '/v1/messages', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': key || '', 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify({ model: provider.model, max_tokens: 1, messages: [{ role: 'user', content: 'ping' }] }) }, timeoutMs);
       if (!a.ok) throw new Error('HTTP ' + a.status + ' ' + (await safeText(a))); return { ok: true };
     }
     // openai-compatible / local-openai / custom: ALWAYS a real minimal request + verify a real response
@@ -115,11 +131,13 @@
   /* generate text; NEVER called without user config + (for external) consent. */
   async function generate(provider, req) {
     if (!isLocal(provider) && !provider.consentSendData && !(req && req.allowExternal)) { var ce = new Error('إرسال بيانات المشروع إلى مزوّد خارجي يتطلب موافقة صريحة'); ce.code = 'CONSENT_REQUIRED'; throw ce; }
-    req = req || {}; provider = normalize(provider); var key = await authHeader(provider); var base = trimSlash(provider.baseUrl); var type = provider.type || 'openai-compatible';
+    req = req || {}; provider = normalize(provider); var type = provider.type || 'openai-compatible';
+    if (type === 'local-webllm') throw new Error('محرك WebLLM داخل المتصفح غير مدمج في هذه النسخة. استخدم local-openai مع Ollama أو LM Studio.');
+    var key = await authHeader(provider); var base = trimSlash(provider.baseUrl);
     var messages = [{ role: 'system', content: req.system || '' }, { role: 'user', content: req.prompt || '' }].filter(function (m) { return m.content; });
     var timeoutMs = req.timeoutMs || provider.timeoutMs || 60000;
     if (type === 'anthropic') {
-      var res = await fetchWithTimeout(base + '/v1/messages', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': key || '', 'anthropic-version': '2023-06-01' }, body: JSON.stringify({ model: provider.model, max_tokens: req.maxTokens || 1500, system: req.system || '', messages: [{ role: 'user', content: req.prompt || '' }] }) }, timeoutMs);
+      var res = await fetchWithTimeout(base + '/v1/messages', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': key || '', 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify({ model: provider.model, max_tokens: req.maxTokens || 1500, system: req.system || '', messages: [{ role: 'user', content: req.prompt || '' }] }) }, timeoutMs);
       if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + (await safeText(res))); var j = await res.json(); return { text: (j.content && j.content[0] && j.content[0].text) || '', provider: 'anthropic', model: provider.model, usage: j.usage || null };
     }
     if (type === 'google') {
