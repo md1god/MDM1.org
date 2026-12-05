@@ -313,7 +313,7 @@
       '<h2>' + esc(t('researchSpace')) + '</h2><p class="mf-muted">' + esc(state.project.name) + ' · ' + esc(t('conversationsSaved')) + '</p>' +
       '<form class="mf-ask" id="askForm"><textarea id="q" rows="3" maxlength="4000" placeholder="' + esc(t('askQuestion')) + '"></textarea>' +
       '<div class="mf-research-meta"><span id="researchCharCount">0 / 4000</span><span>' + esc(t('researchShortcut')) + '</span></div>' +
-      '<label class="mf-note"><input type="checkbox" id="useQuranpedia"> تفعيل استرجاع كتب التفسير من Quranpedia (سيُرسل نص السؤال إلى api.quranpedia.net)</label><label class="mf-note"><input type="checkbox" id="runUnderstandingAI"> تشغيل التحليل المولّد لكل طبقة فهم (حتى 20 استدعاءً للنموذج؛ يتطلب موافقة إرسال البيانات للمزوّد الخارجي)</label>' +
+      '<label class="mf-note"><input type="checkbox" id="useQuranpedia"> تفعيل استرجاع كتب التفسير من Quranpedia (سيُرسل نص السؤال إلى api.quranpedia.net)</label><label class="mf-note"><input type="checkbox" id="runUnderstandingAI"> تشغيل التحليل المولّد لكل طبقة فهم (حتى 21 استدعاءً للنموذج؛ يتطلب موافقة إرسال البيانات للمزوّد الخارجي)</label>' +
       '<div class="mf-ask-row"><select id="mode" aria-label="' + esc(t('searchMode')) + '"><option value="hybrid">' + esc(t('hybrid')) + '</option><option value="keyword">' + esc(t('keyword')) + '</option><option value="semantic">' + esc(t('semantic')) + '</option></select>' +
       '<button class="mf-btn primary" type="submit" id="askBtn">' + esc(t('search')) + '</button>' +
       '<button class="mf-btn" type="button" id="teamBtn">' + esc(t('runTeam')) + '</button><button class="mf-btn" type="button" id="clearResearchBtn">' + esc(t('clear')) + '</button></div></form>' +
@@ -375,6 +375,13 @@
   function renderUnderstanding(result) {
     if (!result || !Array.isArray(result.layers)) return '';
     var labels = { supported: 'مدعوم ضمن حدود الفحص', disputed: 'محل خلاف', insufficient: 'الأدلة غير كافية', not_applicable: 'غير منطبق' };
+    var adjudication = result.adjudication || {};
+    var adjudicationHtml = '<section class="mf-cat"><h4>المراجعة التركيبية بين الطبقات</h4><p>' + esc(adjudication.note || adjudication.status || 'لم تُنفذ') + '</p>' +
+      ((adjudication.agreements || []).length ? '<strong>نقاط تقارب</strong><ul>' + adjudication.agreements.map(function (x) { return '<li>' + esc(x.statement) + ' <small>(' + esc((x.layerKeys || []).join('، ')) + ')</small></li>'; }).join('') + '</ul>' : '') +
+      ((adjudication.disagreements || []).length ? '<strong>مواضع اختلاف</strong><ul>' + adjudication.disagreements.map(function (x) { return '<li>' + esc(x.issue) + ' — ' + esc(x.why_unresolved || '') + '</li>'; }).join('') + '</ul>' : '') +
+      ((adjudication.synthesisClaims || []).length ? '<strong>تركيبات مقترحة غير معتمدة</strong><ul>' + adjudication.synthesisClaims.map(function (x) { return '<li>' + esc(x.text) + ' <small>(' + esc((x.layerKeys || []).join('، ')) + ')</small></li>'; }).join('') + '</ul>' : '') +
+      ((adjudication.gaps || []).length ? '<strong>فجوات</strong><ul>' + adjudication.gaps.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
+      ((adjudication.sharedReferenceMap || []).length ? '<details><summary>مراجع مشتركة بين الطبقات (ليست اتفاقاً دلالياً)</summary><ul>' + adjudication.sharedReferenceMap.map(function (x) { return '<li>' + esc(x.ayahRef) + ': ' + esc(x.layers.join('، ')) + '</li>'; }).join('') + '</ul></details>' : '') + '</section>';
     var cards = result.layers.map(function (layer) {
       var claims = (layer.claims || []).map(function (claim) {
         var refs = (claim.ayahRefs || []).map(function (r) { return r.surah_number + ':' + r.ayah_number; }).join('، ');
@@ -397,7 +404,7 @@
       esc(result.scope.note || '') + (result.modelExecution && result.modelExecution.status === 'skipped-no-consented-provider' ? ' · لم يُشغّل النموذج: لا يوجد مزوّد مهيأ ومصرّح له.' : '') + ' · ' + esc(result.summary.total) + ' طبقة: ' + esc(result.summary.supported) + ' مدعومة بنطاق الفحص، ' +
       esc(result.summary.disputed) + ' محل خلاف، ' + esc(result.summary.insufficient) + ' غير كافية، ' + esc(result.summary.not_applicable) + ' غير منطبقة.</p>' +
       '<p class="mf-note">الحالة «مدعوم» تصف وجود مادة قابلة للفحص أو نجاح فحص محدد، ولا تعني تصديقاً تفسيرياً أو شرعياً. تحليل النموذج فرضية/استدلال يحتاج مراجعة.</p>' +
-      cards + '<details><summary>ضوابط المحرك</summary><ul>' + (result.policy || []).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></details></section>';
+      cards + adjudicationHtml + '<details><summary>ضوابط المحرك</summary><ul>' + (result.policy || []).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></details></section>';
   }
 
   function renderResearchResult(r, reviewer, subtasks) {
