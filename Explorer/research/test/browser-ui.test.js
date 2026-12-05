@@ -80,6 +80,7 @@ test('Explorer UI: navigation, research controls, Quran entry, and mobile layout
     await page.click('[data-section="quran"]');
     await page.waitForSelector('h2');
     assert.match(await page.locator('h2').textContent(), /القرآن|المصحف الشريف|Quran/);
+    await page.waitForSelector('#quranImportFile');
     assert.equal(await page.locator('#quranImportFile').count(), 1);
     assert.equal(await page.locator('#quranImportFile').getAttribute('type'), 'file');
 
