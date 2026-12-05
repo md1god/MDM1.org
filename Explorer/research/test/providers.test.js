@@ -93,3 +93,23 @@ test('Groq uses max_completion_tokens for connection checks and generation', asy
     assert.equal(Object.prototype.hasOwnProperty.call(bodies[1], 'max_tokens'), false);
   } finally { global.fetch = origFetch; }
 });
+
+
+test('OpenCode Zen and Groq model catalogs use their provider endpoints and scoped API keys', async () => {
+  const origFetch = global.fetch;
+  const calls = [];
+  global.fetch = async (url, init) => {
+    calls.push({ url, headers: init.headers });
+    return { ok: true, status: 200, json: async () => ({ data: [{ id: 'big-pickle' }, { id: 'active-model' }] }) };
+  };
+  try {
+    const openCode = await P.listModels({ id: 'opencode-test', type: 'opencode', baseUrl: 'https://opencode.ai/zen/v1', apiKey: 'oc-key' });
+    const groq = await P.listModels({ id: 'groq-test', type: 'groq', baseUrl: 'https://api.groq.com/openai/v1', apiKey: 'groq-key' });
+    assert.deepEqual(openCode, ['big-pickle', 'active-model']);
+    assert.deepEqual(groq, ['big-pickle', 'active-model']);
+    assert.equal(calls[0].url, 'https://opencode.ai/zen/v1/models');
+    assert.equal(calls[0].headers.Authorization, 'Bearer oc-key');
+    assert.equal(calls[1].url, 'https://api.groq.com/openai/v1/models');
+    assert.equal(calls[1].headers.Authorization, 'Bearer groq-key');
+  } finally { global.fetch = origFetch; }
+});
