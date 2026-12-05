@@ -97,7 +97,7 @@
 
 **PWA** (`manifest.webmanifest`, `sw.js`, `pwa.js`, `VERSION`, `fonts/Cairo-Arabic.*`)
 - هوية مستكشف Explorer. **scope صحيح** `./`, `start_url`, `id`. أيقونات مخصصة (+maskable) وبطاقة مشاركة اجتماعية. `lang ar/dir rtl`. `standalone`. **Service Worker**: cache **خاص بالتطبيق** `mufassir-pwa-`, **versioned**, **يحذف القديم**, **تحديث عند إصدار جديد** (`VERSION`), **لا يكشف الإصدار القديم**, **لا يخزّن API/أسرار**, same-origin فقط, **عمل دون اتصال**, **لا فقدان بيانات** (IndexedDB/localStorage غير ملموسة). **تثبيت** `beforeinstallprompt`. اختبار Chromium desktop+mobile + offline مُؤكد.
-- `VERSION=20261204pwa157`. النسخة الثابتة؛ لا build ضروري.
+- `VERSION=20261205pwa170`. النسخة الثابتة؛ لا build ضروري.
 
 ## الاختبارات الإلزامية (فعلية)
 
