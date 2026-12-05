@@ -104,6 +104,21 @@ test('Explorer UI: navigation, research controls, Quran entry, and mobile layout
     await page.evaluate(() => Promise.all([window.MufassirSecrets.removeSecret('ci.concurrent.secret.a'), window.MufassirSecrets.removeSecret('ci.concurrent.secret.b')]));
     await secondTab.close();
 
+    // Replacing a persisted API key with a session-only key must not resurrect
+    // the previous persisted value after the browser session ends.
+    const sessionRotation = await page.evaluate(async () => {
+      const name = 'ci.session.rotation';
+      await window.MufassirSecrets.setSecret(name, 'persisted-value');
+      await window.MufassirSecrets.setSecret(name, 'temporary-value', { sessionOnly: true });
+      const duringSession = await window.MufassirSecrets.getSecret(name);
+      window.MufassirSecrets.clearSession();
+      const afterSession = await window.MufassirSecrets.getSecret(name);
+      await window.MufassirSecrets.removeSecret(name);
+      return { duringSession, afterSession };
+    });
+    assert.equal(sessionRotation.duringSession, 'temporary-value');
+    assert.equal(sessionRotation.afterSession, null);
+
     await browserContext.close();
 
     // Mobile navigation is horizontal, usable, and has no document overflow.
