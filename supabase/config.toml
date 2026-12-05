@@ -15,3 +15,9 @@ verify_jwt = false
 # Authenticated upload/import endpoint; platform JWT verification remains enabled.
 [functions.explorer-quran-import]
 verify_jwt = true
+
+# Scheduled orphan-reconciliation worker. The handler fail-closed checks the
+# service-role Bearer token or EXPLORER_RECONCILE_SECRET before doing any work;
+# it is never invoked by the import handler.
+[functions.explorer-quran-reconcile]
+verify_jwt = false

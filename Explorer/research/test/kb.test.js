@@ -5,6 +5,7 @@ const Store = require('../store.js');
 const { KB } = require('../kb.js');
 const Embed = require('../embed.js');
 const Research = require('../research.js');
+const Quran = require('../quran.js');
 
 function freshKB() { const s = new Store.Store(new Store.MemoryBackend()); return { store: s, kb: new KB(s, Embed.createEmbedder({ type: 'builtin' }), { concurrency: 2 }) }; }
 const enc = (s) => new TextEncoder().encode(s);
@@ -94,18 +95,28 @@ test('PDF extraction (generated PDF round-trip)', async () => {
   assert.equal(r.status, 'indexed'); assert.ok(r.doc.chunkCount >= 1);
 });
 
-test('Quran immutability: original preserved; differences shown; no silent normalize', async () => {
-  const { kb } = freshKB(); const pid = 'p';
+test('Quran immutability: original preserved; differences shown; no silent normalize', () => {
   const verse = 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';                  // with harakat
-  const r = await kb.indexDocument(pid, { name: 'Quran.txt', bytes: enc(verse), sourceKey: 'quran', quran: true });
-  assert.equal(r.doc.quran, true);
-  assert.equal(r.doc.originalText, verse);                                  // immutable original kept verbatim
-  const chunks = await kb.listChunks(pid);
-  assert.ok(chunks.every(c => c.original === c.text));                      // original snippet preserved
-  assert.ok(chunks[0].text.includes('اللَّهِ') || chunks[0].text === verse); // harakat not silently stripped
-  // a normalized variant differs -> not auto-fixed
-  const other = await kb.indexDocument(pid, { name: 'Quran-copy.txt', bytes: enc('بسم الله الرحمن الرحيم'), sourceKey: 'quran-copy' });
-  assert.notEqual(r.doc.originalText, other.doc.originalText);              // difference visible
+  const corpus = {
+    schema_version: 1,
+    source: { sha256: 'a'.repeat(64), size_bytes: verse.length },
+    surah_count: 1,
+    ayah_count: 1,
+    surahs: [{ number: 1, name: 'الفاتحة', ayah_count: 1, basmala_display: false, ayahs: [{ number: 1, text: verse }] }]
+  };
+  const before = JSON.parse(JSON.stringify(corpus));
+
+  // Search normalization is transient; stored and returned original text is not changed.
+  const hits = Quran.search(corpus, 'بسم الله الرحمن الرحيم', 10);
+  assert.equal(hits[0].text, verse);
+  assert.equal(Quran.getAyah(corpus, 1, 1).text, verse);
+  assert.ok(Quran.verifyQuote(corpus, 1, 1, verse).ok);
+
+  // A different/normalized string is not silently fixed or accepted as the original.
+  assert.equal(Quran.verifyQuote(corpus, 1, 1, 'بسم الله الرحمن الرحيم').ok, false);
+  assert.equal(Quran.verifyQuote(corpus, 1, 1, verse + 'م').ok, false);
+  assert.deepEqual(corpus, before);
+  assert.equal(Quran.validateCorpus(corpus).ok, false);                     // incomplete corpus is not claimed valid
 });
 
 test('no fabricated source/page/quote: verifyCitation rejects invented', () => {
@@ -115,6 +126,22 @@ test('no fabricated source/page/quote: verifyCitation rejects invented', () => {
   assert.equal(Research.verifyCitation({ chunkId: 'c1', file: 'f.txt', page: 99 }, corpus).ok, false);     // invented page
   assert.equal(Research.verifyCitation({ chunkId: 'c1', file: 'f.txt', snippet: 'اقتباس مخترع' }, corpus).ok, false); // invented quote
   assert.equal(Research.verifyCitation({ file: 'x' }, corpus).ok, false);  // no source
+});
+
+test('verifyCitation collapses whitespace for matching but rejects actual text changes and does not mutate source', () => {
+  const corpus = { 'c1': { id: 'c1', file: 'f.txt', page: 1, text: 'النص   الأصلي هنا' } };
+  const before = JSON.parse(JSON.stringify(corpus));
+  // normal spacing
+  assert.equal(Research.verifyCitation({ chunkId: 'c1', snippet: 'النص الأصلي' }, corpus).ok, true);
+  // repeated spaces in snippet or source are not meaningful for matching
+  assert.equal(Research.verifyCitation({ chunkId: 'c1', snippet: 'النص   الأصلي' }, corpus).ok, true);
+  assert.equal(Research.verifyCitation({ chunkId: 'c1', snippet: 'النص الأصلي' }, { c1: { id: 'c1', file: 'f.txt', text: 'النص   الأصلي' } }).ok, true);
+  // newline in snippet vs spaced source
+  assert.equal(Research.verifyCitation({ chunkId: 'c1', snippet: 'النص\nالأصلي' }, { c1: { id: 'c1', file: 'f.txt', text: 'النص الأصلي' } }).ok, true);
+  // actual difference still fails
+  assert.equal(Research.verifyCitation({ chunkId: 'c1', snippet: 'النص الآخر' }, corpus).ok, false);
+  // stored source not normalized in place
+  assert.deepEqual(corpus, before);
 });
 
 test('category separation: Quran vs tafsir vs hadith vs hypothesis vs conclusion', () => {
@@ -140,7 +167,11 @@ test('research workflow produces plan + citations + independent review + verifie
   assert.ok(r.plan.length >= 1);
   assert.ok(r.evidence.length >= 1);
   assert.ok(r.review && Array.isArray(r.review.checksRun));
-  assert.ok(r.review.checksRun.includes('citation-integrity'));
+  assert.equal(r.review.citationsVerified, true);
+  for (const check of ['exact-quotation', 'source-identity', 'category-separation', 'quran-reference-integrity', 'conflict-scan', 'evidence-coverage']) {
+    assert.ok(r.review.checksRun.includes(check), check);
+  }
   // verified reflects actual checks; never blindly true
+  assert.equal(r.verified, false);
   if (r.verified) assert.equal(r.review.passed, true);
 });

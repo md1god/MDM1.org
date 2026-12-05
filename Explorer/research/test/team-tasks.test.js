@@ -34,8 +34,17 @@ test('manager splits, dispatches, collects, compares, sends to INDEPENDENT revie
   assert.ok(r.managerTaskId); assert.ok(r.reviewTaskId);
   assert.ok(r.reviewer); assert.notEqual(r.reviewer, 'مدير البحث العلمي');
   assert.ok(r.draft.review); assert.ok(typeof r.draft.verified === 'boolean');
-  const reviewerTask = await team.tasks.get(r.reviewTaskId); assert.equal(reviewerTask.status, 'succeeded');
   assert.ok(r.teamSize >= 1);
+
+  // No independent model is configured here: deterministic review runs, AI review is honestly not executed.
+  const reviewerTask = await team.tasks.get(r.reviewTaskId);
+  assert.equal(reviewerTask.status, 'not_executed');
+  assert.equal(reviewerTask.finalResult.reason, 'لم يُضبط نموذج للمراجع');
+  assert.equal(r.draft.review.aiReview.status, 'not_executed');
+  assert.equal(r.draft.machineReviewPassed, false);
+  assert.equal(r.draft.approved, false);
+  assert.equal(r.draft.verified, false);
+  assert.equal(r.approved, false);
 });
 
 test('tasks: no fake success; failed stays failed; bounded retries; no duplicate; real outputs', async () => {
