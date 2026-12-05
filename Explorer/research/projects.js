@@ -110,8 +110,12 @@
         (data[store] || []).forEach(function (row) {
           chain = chain.then(function () {
             var copy = Object.assign({}, row, { projectId: project.id });
-            // remap ids to avoid collisions across projects
-            copy.id = project.id + ':' + String(row.id || util.uuid()).split(':').slice(1).join(':');
+            // Preserve the complete source id unless it is already namespaced by the source project.
+            // Splitting every id at ':' turns plain ids (doc1, doc2) into the same empty suffix.
+            var sourceId = String(row.id || util.uuid());
+            var sourcePrefix = src.id ? String(src.id) + ':' : '';
+            var suffix = sourcePrefix && sourceId.indexOf(sourcePrefix) === 0 ? sourceId.slice(sourcePrefix.length) : sourceId;
+            copy.id = project.id + ':' + suffix;
             return self.store.put(store, copy);
           });
         });

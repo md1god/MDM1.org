@@ -84,6 +84,32 @@ test('atomic purge removes project records and current selection', async () => {
   assert.equal(await projects.current(), null);
 });
 
+test('import preserves distinct plain ids and strips only the source project prefix', async () => {
+  const { projects, store } = await fresh();
+  const source = await projects.create({ name: 'source' });
+  const bundle = {
+    format: 'mufassir-project',
+    version: 1,
+    project: { id: source.id, name: 'source' },
+    data: {
+      docs: [
+        { id: 'doc1', projectId: source.id, name: 'one' },
+        { id: 'doc2', projectId: source.id, name: 'two' },
+        { id: source.id + ':nested:doc3', projectId: source.id, name: 'three' }
+      ]
+    }
+  };
+
+  const imported = await projects.importBundle(bundle);
+  const docs = await store.byProject('docs', imported.id);
+  assert.equal(docs.length, 3);
+  assert.deepEqual(docs.map(row => row.name).sort(), ['one', 'three', 'two']);
+  assert.equal(new Set(docs.map(row => row.id)).size, 3);
+  assert.ok(docs.some(row => row.id === imported.id + ':doc1'));
+  assert.ok(docs.some(row => row.id === imported.id + ':doc2'));
+  assert.ok(docs.some(row => row.id === imported.id + ':nested:doc3'));
+});
+
 test('export + import bundle, no secrets, no cross-project ids', async () => {
   const { projects, store } = await fresh();
   const p = await projects.create({ name: 'مصدر' });
