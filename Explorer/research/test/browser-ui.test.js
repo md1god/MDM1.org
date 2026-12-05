@@ -134,12 +134,34 @@ test('Explorer UI: provider connection failure and offline recovery remain expli
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     const page = await context.newPage();
     await page.goto(base + '/', { waitUntil: 'networkidle' });
+    // Simulate a provider configured before a project was created: its saved key ID
+    // must remain the one used after a project becomes active.
+    await page.evaluate(async () => {
+      const store = await window.MufassirStore.open();
+      await store.put('kv', { id: 'mufassir.provider', value: { id: 'provider:openrouter:global', presetId: 'openrouter', type: 'openrouter', baseUrl: 'https://openrouter.ai/api/v1', model: 'deepseek/deepseek-r1:free', consentSendData: true, enabled: true } });
+      await window.MufassirSecrets.setSecret('providerKey:provider:openrouter:global', 'ci-openrouter-key');
+    });
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.click('[data-section="projects"]');
+    await page.waitForSelector('#createForm');
+    await page.fill('#pName', 'Provider key namespace regression');
+    await page.click('#createForm button[type="submit"]');
+    await page.waitForSelector('#askForm');
 
-    // A local provider with a blocked endpoint must report failure, never fake success.
+    // Saved key lookup must use the provider's saved ID, not silently rebind to this project.
     await page.click('[data-section="settings"]');
     await page.waitForSelector('#testConn');
-    await page.selectOption('#provPreset', 'openrouter');
-    assert.equal(await page.inputValue('#provModel'), 'deepseek/deepseek-r1:free');
+    let capturedAuthorization = '';
+    await page.route('https://openrouter.ai/api/v1/chat/completions', async (route) => {
+      capturedAuthorization = route.request().headers().authorization || '';
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ choices: [{ message: { content: 'ok' } }] }) });
+    });
+    await page.click('#testConn');
+    await page.waitForSelector('#provResult pre');
+    assert.match(await page.textContent('#provResult pre'), /"ok"\s*:\s*true/);
+    assert.equal(capturedAuthorization, 'Bearer ci-openrouter-key');
+
+    // Provider switching must not retain another provider's model ID.
     await page.selectOption('#provPreset', 'groq');
     assert.equal(await page.inputValue('#provModel'), 'openai/gpt-oss-20b');
     await page.selectOption('#provType', 'local-openai');
