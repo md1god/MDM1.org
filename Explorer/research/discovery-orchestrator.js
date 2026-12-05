@@ -1,0 +1,180 @@
+/* Explorer — independent, multi-family discovery orchestration.
+ * Analysts receive the same source packet and never see one another's output.
+ * Review roles are routed across distinct declared model families where possible.
+ * Model output is a hypothesis/report, never evidence or a truth certificate.
+ */
+(function (root, factory) {
+  'use strict';
+  var api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.MufassirDiscovery = api;
+}(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  function clean(value, max) { return String(value == null ? '' : value).trim().slice(0, max || 1800); }
+  function unique(items, key) {
+    var seen = {};
+    return (items || []).filter(function (item) { var k = key(item); if (!k || seen[k]) return false; seen[k] = true; return true; });
+  }
+  function familyOf(profile) {
+    return clean(profile && profile.family, 100).toLowerCase();
+  }
+  function parseJson(raw) {
+    var value = clean(raw, 100000).replace(/^`{3}(?:json)?\s*/i, '').replace(/\s*`{3}$/i, '');
+    var start = value.indexOf('{'), end = value.lastIndexOf('}');
+    if (start < 0 || end <= start) return null;
+    try { return JSON.parse(value.slice(start, end + 1)); } catch (e) { return null; }
+  }
+  function sourcePacket(scope, evidence) {
+    return {
+      scope: clean(scope && scope.note, 1200),
+      ayahs: (scope && scope.ayahs || []).map(function (a) {
+        return { ref: a.surah_number + ':' + a.ayah_number, text: clean(a.text, 700) };
+      }),
+      evidence: (evidence || []).map(function (e, i) {
+        return { id: clean(e.chunkId || e.id || ('evidence-' + i), 160),
+          kind: clean(e.kind || e.category || 'unknown', 80),
+          source: clean(e.file || e.book || e.source || 'غير محدد', 240),
+          location: clean(e.section || (e.surah_number && e.ayah_number ? e.surah_number + ':' + e.ayah_number : ''), 120),
+          text: clean(e.text || e.snippet || '', 1800) };
+      })
+    };
+  }
+  function makeIndexes(packet) {
+    var refs = {}, evidence = {};
+    packet.ayahs.forEach(function (a) { refs[a.ref] = true; });
+    packet.evidence.forEach(function (e) { evidence[e.id] = true; });
+    return { refs: refs, evidence: evidence };
+  }
+  function validateClaims(items, indexes, maxItems) {
+    var accepted = [], rejected = [];
+    (Array.isArray(items) ? items : []).slice(0, maxItems || 30).forEach(function (claim) {
+      var refs = Array.isArray(claim.ayahRefs) ? claim.ayahRefs.map(String) : [];
+      var ids = Array.isArray(claim.evidenceIds) ? claim.evidenceIds.map(String) : [];
+      var badRefs = refs.filter(function (x) { return !indexes.refs[x]; });
+      var badIds = ids.filter(function (x) { return !indexes.evidence[x]; });
+      var text = clean(claim.text, 1800);
+      if (!text || badRefs.length || badIds.length || (!refs.length && !ids.length)) {
+        rejected.push({ text: text, reason: !text ? 'empty-claim' : (badRefs.length || badIds.length ? 'unsupported-reference' : 'no-grounding-reference'), badRefs: badRefs, badEvidenceIds: badIds });
+        return;
+      }
+      accepted.push({ text: text, kind: clean(claim.kind || 'hypothesis', 60),
+        ayahRefs: refs, evidenceIds: ids, confidence: Math.max(0, Math.min(0.95, Number(claim.confidence) || 0)),
+        rationale: clean(claim.rationale, 1600), premises: Array.isArray(claim.premises) ? claim.premises.slice(0, 8).map(function (x) { return clean(x, 500); }) : [] });
+    });
+    return { accepted: accepted, rejected: rejected };
+  }
+  function validateReview(parsed, indexes, allowedClaimIds) {
+    if (!parsed || !Array.isArray(parsed.findings) || !Array.isArray(parsed.gaps)) return { ok: false, reason: 'invalid-review-schema' };
+    var findings = [];
+    parsed.findings.slice(0, 40).forEach(function (f) {
+      var refs = Array.isArray(f.ayahRefs) ? f.ayahRefs.map(String) : [];
+      var ids = Array.isArray(f.evidenceIds) ? f.evidenceIds.map(String) : [];
+      var claimIds = Array.isArray(f.claimIds) ? f.claimIds.map(String) : [];
+      if (!clean(f.text, 1400) || refs.some(function (x) { return !indexes.refs[x]; }) ||
+          ids.some(function (x) { return !indexes.evidence[x]; }) ||
+          claimIds.some(function (x) { return allowedClaimIds.indexOf(x) < 0; })) return;
+      findings.push({ text: clean(f.text, 1400), claimIds: claimIds, ayahRefs: refs, evidenceIds: ids,
+        disposition: clean(f.disposition || 'unresolved', 40) });
+    });
+    return { ok: true, findings: findings, gaps: parsed.gaps.slice(0, 24).map(function (x) { return clean(x, 500); }) };
+  }
+  function analystPrompt(question, packet) {
+    return 'أنت محلل مستقل في مختبر اكتشاف. لا توجد نتيجة سابقة لتوافقها، ولا يُطلب منك تكرار تفسير مشهور. اقترح ما تراه من قراءات وعلاقات وفرضيات، حتى لو كانت جديدة، لكن ميّز الملاحظة عن الاستنتاج والفرضية. لا تعتبر أي مصدر تفسيراً للنص القرآني نفسه.\nالسؤال: ' + question +
+      '\nالمجال والأدلة الأصلية: ' + JSON.stringify(packet) +
+      '\nأخرج JSON فقط: {"summary":"...","claims":[{"text":"...","kind":"textual_observation|reasoned_inference|hypothesis|reported_tafsir","ayahRefs":["18:1"],"evidenceIds":["source-id"],"premises":["..."],"rationale":"...","confidence":0.0}],"unknowns":["..."]}. كل ادعاء يجب أن يرتبط بمرجع آية أو دليل موجود حرفياً في الحزمة. لا تخترع مرجعاً أو اقتباساً. لا تجعل الثقة دليلاً. اذكر المقدمات التي يمكن فحصها، لا سلسلة التفكير الداخلية.';
+  }
+  function reviewPrompt(role, question, packet, analyses, verified) {
+    var header = role === 'adversary'
+      ? 'أنت المراجع المعارض. مهمتك محاولة نقض الفرضيات، لا تأييدها. ابحث عن تناقضات، بدائل لغوية، انتقاء شواهد، قفزات استدلالية، أو دليل مضاد.'
+      : 'أنت مدقق الأدلة. لا تفسر بدلاً من الباحث؛ افحص وجود كل مرجع، ونوع المصدر، ومدى دعمه الفعلي للادعاء، وافصل سلامة المرجع عن صحة الاستنتاج.';
+    return header + '\nالسؤال: ' + question + '\nالحزمة الأصلية: ' + JSON.stringify(packet) +
+      '\nتحليلات مستقلة: ' + JSON.stringify(analyses) + (verified ? '\nتقرير مدقق الأدلة: ' + JSON.stringify(verified) : '') +
+      '\nأخرج JSON فقط: {"findings":[{"text":"...","claimIds":["A1"],"ayahRefs":["18:1"],"evidenceIds":["source-id"],"disposition":"supported|challenged|unverified|contradicted"}],"gaps":["..."]}. لا تضف مراجع غير موجودة، ولا تعتبر كلام محلل آخر مصدراً أولياً.';
+  }
+  function synthesisPrompt(question, packet, analyses, verification, adversarial) {
+    return 'أنت مركّب نهائي في مختبر اكتشاف. مهمتك تركيب صورة أمينة، لا فرض إجماع. لا تصوّت ولا تعتبر تكرار الادعاء دليلاً. اعرض الخلافات كما هي، ولا تصف أي ادعاء بأنه حقيقة مثبتة لمجرد موافقة النماذج.\nالسؤال: ' + question +
+      '\nالأدلة الأصلية: ' + JSON.stringify(packet) + '\nالتحليلات المستقلة: ' + JSON.stringify(analyses) +
+      '\nتدقيق الأدلة: ' + JSON.stringify(verification) + '\nمحاولة النقض: ' + JSON.stringify(adversarial) +
+      '\nأخرج JSON فقط: {"overview":"...","claims":[{"text":"...","sourceClaimIds":["A1"],"ayahRefs":["18:1"],"evidenceIds":["source-id"],"status":"well_supported|plausible|disputed|unresolved|rejected","why":"..."}],"disagreements":["..."],"next_tests":["..."],"limitations":["..."]}. كل claim يجب أن يرجع إلى ادعاء محلل فعلي واحد على الأقل ومراجع من الحزمة. لا تستخدم لفظ مثبت/قطعي إلا إذا كان الدليل الأولي نفسه ينهض به، ولا تحذف فرضية لمجرد أنها جديدة.';
+  }
+  async function call(generate, profile, prompt, system, maxTokens) {
+    var output = await generate(profile, { prompt: prompt, system: system, maxTokens: maxTokens || 1800, temperature: 0.25 });
+    return { text: clean(output && output.text, 100000), provider: output && output.provider || profile.type || null,
+      model: output && output.model || profile.model || null, family: familyOf(profile), profileId: profile.id || null };
+  }
+  async function run(question, scope, evidence, profiles, generate, options) {
+    options = options || {};
+    var packet = sourcePacket(scope, evidence), indexes = makeIndexes(packet);
+    var active = unique((profiles || []).filter(function (p) {
+      if (!p || p.enabled === false || !p.baseUrl || !p.model || !familyOf(p)) return false;
+      if (typeof options.isAllowed === 'function') return options.isAllowed(p);
+      return !!p.consentSendData || /^local/.test(p.type || '') || /localhost|127\.0\.0\.1|\[::1\]/i.test(p.baseUrl);
+    }), familyOf);
+    if (typeof generate !== 'function' || active.length < 2) {
+      return { status: 'not_run', reason: 'requires-two-distinct-consented-model-families', requiredFamilies: 2,
+        availableFamilies: active.map(familyOf), analyses: [], verification: null, adversarial: null, synthesis: null,
+        note: 'لم يُنفذ اكتشاف متعدد العائلات؛ لا يُستعاض عن تنوع العائلات بتكرار النموذج نفسه.' };
+    }
+    var analyses = [], sequence = 0;
+    var settled = await Promise.all(active.map(async function (profile) {
+      var id = 'A' + (++sequence);
+      try {
+        var out = await call(generate, profile, analystPrompt(question, packet), 'أنت باحث مستقل. لا ترى تحليلات النماذج الأخرى.', options.analystTokens || 2200);
+        var parsed = parseJson(out.text);
+        if (!parsed || !Array.isArray(parsed.claims)) return { id: id, family: familyOf(profile), profileId: profile.id || null, status: 'invalid-output', claims: [], rejected: [], error: 'invalid-analyst-schema' };
+        var checked = validateClaims(parsed.claims, indexes, 40);
+        return { id: id, family: familyOf(profile), profileId: profile.id || null, model: out.model, provider: out.provider,
+          status: checked.accepted.length ? 'hypotheses-collected' : 'no-grounded-claims', summary: clean(parsed.summary, 1800),
+          claims: checked.accepted, rejected: checked.rejected, unknowns: (parsed.unknowns || []).slice(0, 20).map(function (x) { return clean(x, 500); }) };
+      } catch (error) { return { id: id, family: familyOf(profile), profileId: profile.id || null, status: 'failed', claims: [], rejected: [], error: clean(error && error.message || error, 500) }; }
+    }));
+    analyses = settled;
+    var claimIds = [];
+    analyses.forEach(function (a) { a.claims.forEach(function (c, i) { c.id = a.id + '-C' + (i + 1); claimIds.push(c.id); }); });
+    var claimsForReview = analyses.filter(function (a) { return a.claims.length; }).map(function (a) { return { analystId: a.id, family: a.family, claims: a.claims }; });
+    var reviewerPool = active.filter(function (p) { return !analyses.some(function (a) { return a.family === familyOf(p); }); });
+    var verification = { status: 'not_run', findings: [], gaps: ['لا توجد عائلة نموذج مستقلة متاحة لمدقق الأدلة.'] };
+    var adversarial = { status: 'not_run', findings: [], gaps: ['لا توجد عائلة نموذج مستقلة متاحة لمحاولة النقض.'] };
+    var synthesis = { status: 'not_run', claims: [], disagreements: [], limitations: ['لا يوجد مركّب مستقل عن عائلات المحللين.'] };
+    if (reviewerPool.length && claimsForReview.length) {
+      try {
+        var vOut = await call(generate, reviewerPool[0], reviewPrompt('verifier', question, packet, claimsForReview), 'أنت مدقق مستقل؛ لا تتبنَّ استنتاج الباحث.', options.reviewTokens || 1800);
+        var vCheck = validateReview(parseJson(vOut.text), indexes, claimIds);
+        verification = vCheck.ok ? Object.assign({ status: 'completed-not-proof', family: familyOf(reviewerPool[0]), model: vOut.model }, vCheck) : { status: 'invalid', findings: [], gaps: [vCheck.reason] };
+      } catch (e) { verification = { status: 'failed', findings: [], gaps: [clean(e.message || e, 500)] }; }
+      var adversaryProfile = reviewerPool[1] || reviewerPool[0];
+      try {
+        var aOut = await call(generate, adversaryProfile, reviewPrompt('adversary', question, packet, claimsForReview, verification), 'أنت خصم علمي صارم؛ حاول إبطال كل فرضية.', options.reviewTokens || 1800);
+        var aCheck = validateReview(parseJson(aOut.text), indexes, claimIds);
+        adversarial = aCheck.ok ? Object.assign({ status: 'completed-attempted-falsification', family: familyOf(adversaryProfile), model: aOut.model }, aCheck) : { status: 'invalid', findings: [], gaps: [aCheck.reason] };
+      } catch (e) { adversarial = { status: 'failed', findings: [], gaps: [clean(e.message || e, 500)] }; }
+      var synthesizer = reviewerPool[2] || reviewerPool[0];
+      try {
+        var sOut = await call(generate, synthesizer, synthesisPrompt(question, packet, claimsForReview, verification, adversarial), 'أنت مركّب مستقل. لا تصوّت ولا تحوّل الاتفاق إلى إثبات.', options.synthesisTokens || 2000);
+        var parsedS = parseJson(sOut.text), checkedS = [];
+        if (parsedS && Array.isArray(parsedS.claims)) parsedS.claims.slice(0, 40).forEach(function (c) {
+          var refs = Array.isArray(c.ayahRefs) ? c.ayahRefs.map(String) : [], ids = Array.isArray(c.evidenceIds) ? c.evidenceIds.map(String) : [];
+          var sourceIds = Array.isArray(c.sourceClaimIds) ? c.sourceClaimIds.map(String) : [];
+          if (!clean(c.text, 1800) || !sourceIds.length || sourceIds.some(function (x) { return claimIds.indexOf(x) < 0; }) ||
+              refs.some(function (x) { return !indexes.refs[x]; }) || ids.some(function (x) { return !indexes.evidence[x]; }) ||
+              (!refs.length && !ids.length)) return;
+          checkedS.push({ text: clean(c.text, 1800), sourceClaimIds: sourceIds, ayahRefs: refs, evidenceIds: ids,
+            status: ['well_supported','plausible','disputed','unresolved','rejected'].indexOf(c.status) >= 0 ? c.status : 'unresolved', why: clean(c.why, 1200) });
+        });
+        synthesis = parsedS ? { status: 'completed-unverified', family: familyOf(synthesizer), model: sOut.model,
+          overview: clean(parsedS.overview, 3000), claims: checkedS,
+          rejectedClaims: parsedS.claims.length - checkedS.length,
+          disagreements: (parsedS.disagreements || []).slice(0, 30).map(function (x) { return clean(x, 700); }),
+          nextTests: (parsedS.next_tests || []).slice(0, 30).map(function (x) { return clean(x, 700); }),
+          limitations: (parsedS.limitations || []).slice(0, 30).map(function (x) { return clean(x, 700); }) } :
+          { status: 'invalid', claims: [], disagreements: [], limitations: ['مخرجات التركيب غير صالحة.'] };
+      } catch (e) { synthesis = { status: 'failed', claims: [], disagreements: [], limitations: [clean(e.message || e, 500)] }; }
+    }
+    return { status: 'completed-with-review-gaps', question: question, scope: packet.scope,
+      modelFamilies: active.map(function (p) { return { family: familyOf(p), model: p.model, type: p.type }; }),
+      analyses: analyses, verification: verification, adversarial: adversarial, synthesis: synthesis,
+      epistemicNote: 'مخرجات النماذج فرضيات وتقارير قابلة للمراجعة، لا أدلة أولية ولا إثباتاً للحقيقة. سلامة المراجع لا تعني أن الاستنتاج لازم عنها. لا يوجد تصويت بالأغلبية.' };
+  }
+  return { run: run, parseJson: parseJson, validateClaims: validateClaims, validateReview: validateReview, familyOf: familyOf, sourcePacket: sourcePacket };
+}));
