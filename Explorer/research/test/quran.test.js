@@ -62,3 +62,15 @@ test('rejects missing or invalid source checksum', () => {
   c.source.sha256 = null;
   assert.equal(Quran.validateCorpus(c).ok, false);
 });
+
+
+test('rejects per-surah count drift even when total remains 6236', () => {
+  const c = corpus();
+  c.surahs[0].ayahs.pop();
+  c.surahs[0].ayah_count--;
+  c.surahs[1].ayahs.push({ number: c.surahs[1].ayahs.length + 1, text: 'آية منقولة للاختبار' });
+  c.surahs[1].ayah_count++;
+  c.ayah_count = c.surahs.reduce((n, s) => n + s.ayah_count, 0);
+  assert.equal(c.ayah_count, 6236);
+  assert.equal(Quran.validateCorpus(c).ok, false);
+});
