@@ -68,6 +68,7 @@
 
   async function listModels(provider) {
     provider = normalize(provider);
+    if (provider.type === 'local-webllm') throw new Error('محرك WebLLM داخل المتصفح غير مدمج في هذه النسخة. استخدم local-openai مع Ollama أو LM Studio، أو أضف محرك WebLLM قبل تفعيله.');
     var key = await authHeader(provider);
     if (!provider.baseUrl) throw new Error('baseUrl غير مضبوط');
     var base = trimSlash(provider.baseUrl), url, headers;
@@ -95,7 +96,8 @@
   /* test connection BEFORE adopting; returns {ok, error, latencyMs, model, type}. */
   async function testConnection(provider) {
     var start = Date.now(); provider = normalize(provider);
-    if (!provider.baseUrl && provider.type !== 'local-webllm') return { ok: false, error: 'baseUrl غير مضبوط', latencyMs: 0 };
+    if (provider.type === 'local-webllm') return { ok: false, error: 'محرك WebLLM داخل المتصفح غير مدمج في هذه النسخة. استخدم local-openai مع Ollama أو LM Studio.', latencyMs: 0 };
+    if (!provider.baseUrl) return { ok: false, error: 'baseUrl غير مضبوط', latencyMs: 0 };
     try {
       var key = await authHeader(provider);
       if (!isLocal(provider) && provider.requiresKey !== false && !key) return { ok: false, error: 'مفتاح API مفقود (يُحفظ في الخزنة المشفّرة، لا في المستودع)', latencyMs: Date.now() - start };
@@ -107,7 +109,7 @@
   async function fetchWithTimeout(url, init, ms) { var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null; var to = null; if (ctl) { to = setTimeout(function () { ctl.abort(); }, ms || 15000); init = Object.assign({}, init, { signal: ctl.signal }); } try { return await fetch(url, init); } finally { if (to) clearTimeout(to); } }
   async function ping(provider, key) {
     var type = provider.type || 'openai-compatible'; var base = trimSlash(provider.baseUrl);
-    if (type === 'local-webllm') return { note: 'WebLLM محلي في المتصفح؛ يُختبر في الصفحة' };
+    if (type === 'local-webllm') throw new Error('محرك WebLLM داخل المتصفح غير مدمج في هذه النسخة.');
     var timeoutMs = provider.timeoutMs || 15000;
     if (type === 'google') {
       var gurl = base + '/v1beta/models/' + encodeURIComponent(provider.model || 'gemini-1.5-flash') + ':generateContent';
@@ -129,7 +131,9 @@
   /* generate text; NEVER called without user config + (for external) consent. */
   async function generate(provider, req) {
     if (!isLocal(provider) && !provider.consentSendData && !(req && req.allowExternal)) { var ce = new Error('إرسال بيانات المشروع إلى مزوّد خارجي يتطلب موافقة صريحة'); ce.code = 'CONSENT_REQUIRED'; throw ce; }
-    req = req || {}; provider = normalize(provider); var key = await authHeader(provider); var base = trimSlash(provider.baseUrl); var type = provider.type || 'openai-compatible';
+    req = req || {}; provider = normalize(provider); var type = provider.type || 'openai-compatible';
+    if (type === 'local-webllm') throw new Error('محرك WebLLM داخل المتصفح غير مدمج في هذه النسخة. استخدم local-openai مع Ollama أو LM Studio.');
+    var key = await authHeader(provider); var base = trimSlash(provider.baseUrl);
     var messages = [{ role: 'system', content: req.system || '' }, { role: 'user', content: req.prompt || '' }].filter(function (m) { return m.content; });
     var timeoutMs = req.timeoutMs || provider.timeoutMs || 60000;
     if (type === 'anthropic') {
