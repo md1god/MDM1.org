@@ -1,0 +1,35 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const Sources=require('../research-sources.js');
+
+function create(name,key,fetch){
+ const names={tavily:'researchSource:tavily',dorar:'researchSource:dorar',sunnah:'researchSource:sunnah'};
+ return Sources.create({fetch,secrets:{getSecret:async k=>k===names[name]?key:null}});
+}
+test('Tavily connection test performs a real Search API-shaped request and validates response',async()=>{
+ let seen;
+ const src=create('tavily','tvly-test',async(url,init)=>{seen={url,init};return {ok:true,status:200,text:async()=>JSON.stringify({results:[{url:'https://example.org'}]})};});
+ const result=await src.testConnection('tavily');
+ assert.equal(result.ok,true);assert.equal(seen.url,'https://api.tavily.com/search');assert.equal(seen.init.headers.Authorization,'Bearer tvly-test');
+});
+test('Dorar connection test uses the documented endpoint and Bearer token',async()=>{
+ let seen;
+ const src=create('dorar','dorar-test',async(url,init)=>{seen={url,init};return {ok:true,status:200,text:async()=>JSON.stringify({data:[]})};});
+ const result=await src.testConnection('dorar');
+ assert.equal(result.ok,true);assert.match(seen.url,/dorar\.net\/api\/v1\/hadith\/search\?q=/);assert.equal(seen.init.headers.Authorization,'Bearer dorar-test');
+});
+test('Sunnah.com connection test uses documented collections endpoint and X-API-Key',async()=>{
+ let seen;
+ const src=create('sunnah','sunnah-test',async(url,init)=>{seen={url,init};return {ok:true,status:200,text:async()=>JSON.stringify({data:[]})};});
+ const result=await src.testConnection('sunnah');
+ assert.equal(result.ok,true);assert.equal(seen.url,'https://api.sunnah.com/v1/collections?limit=1');assert.equal(seen.init.headers['X-API-Key'],'sunnah-test');
+});
+test('source connection test reports missing key and never fabricates success',async()=>{
+ const src=Sources.create({fetch:async()=>{throw new Error('must not call network');},secrets:{getSecret:async()=>null}});
+ const result=await src.testConnection('tavily');assert.equal(result.ok,false);assert.match(result.error,/غير محفوظ/);
+});
+test('testAllConnections returns independent outcomes and preserves failures',async()=>{
+ const src=Sources.create({fetch:async(url)=>({ok:url.includes('tavily'),status:url.includes('tavily')?200:403,text:async()=>url.includes('tavily')?JSON.stringify({results:[]}):'forbidden'}),secrets:{getSecret:async name=>name.endsWith('tavily')?'tvly-test':name.endsWith('dorar')?'dorar-test':'sunnah-test'}});
+ const report=await src.testAllConnections();assert.equal(report.ok,false);assert.equal(report.results.length,3);assert.equal(report.results.filter(x=>x.ok).length,1);
+});
