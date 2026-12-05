@@ -15,6 +15,25 @@
   function idb() { return new Promise(function (resolve, reject) { if (typeof indexedDB === 'undefined') { reject(new Error('IndexedDB غير متاح')); return; } var req = indexedDB.open(DB_NAME, 1); req.onupgradeneeded = function () { var db = req.result; if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE); if (!db.objectStoreNames.contains(DATA)) db.createObjectStore(DATA); }; req.onsuccess = function () { resolve(req.result); }; req.onerror = function () { reject(req.error); }; }); }
   function wrap(req) { return new Promise(function (res, rej) { req.onsuccess = function () { res(req.result); }; req.onerror = function () { rej(req.error); }; }); }
   function tx(db, store, mode) { return db.transaction(store, mode).objectStore(store); }
+  async function deletePersistedSecret(name) {
+    var db = await idb();
+    await new Promise(function (resolve, reject) {
+      var transaction;
+      try { transaction = db.transaction(DATA, 'readwrite'); }
+      catch (e) { reject(e); return; }
+      transaction.objectStore(DATA).delete(name);
+      transaction.oncomplete = function () { resolve(); };
+      transaction.onerror = function () { reject(transaction.error || new Error('تعذر حذف السر المحفوظ')); };
+      transaction.onabort = function () { reject(transaction.error || new Error('أُلغيت معاملة حذف السر المحفوظ')); };
+    });
+  }
+  async function storeSessionSecret(name, value) {
+    if (!name) throw new Error('اسم السر مطلوب');
+    try { await deletePersistedSecret(name); }
+    catch (e) { if (!/IndexedDB غير متاح|IndexedDB unavailable/i.test(e && e.message || '')) throw e; }
+    session[name] = String(value); sessionOnly[name] = true;
+    return { ok: true, sessionOnly: true };
+  }
 
   async function getKey() {
     if (typeof crypto === 'undefined' || !crypto.subtle) throw new Error('WebCrypto غير متاح');
@@ -50,7 +69,7 @@
     /* persist=false -> session only; persist=true -> encrypted at rest. Never returns value in lists. */
     async setSecret(name, value, opts) {
       opts = opts || {}; if (!name) throw new Error('اسم السر مطلوب');
-      if (opts.persist === false || opts.sessionOnly) { session[name] = String(value); sessionOnly[name] = true; return { ok: true, sessionOnly: true }; }
+      if (opts.persist === false || opts.sessionOnly) return storeSessionSecret(name, value);
       var enc = await encryptString(String(value)); var db = await idb(); await wrap(tx(db, DATA, 'readwrite').put(enc, name)); delete session[name]; delete sessionOnly[name]; return { ok: true, sessionOnly: false };
     },
     async getSecret(name) { if (Object.prototype.hasOwnProperty.call(session, name)) return session[name]; var db = await idb(); var rec = await wrap(tx(db, DATA, 'readonly').get(name)); if (!rec) return null; return await decryptString(rec); },
@@ -83,7 +102,7 @@
     },
     async listNames() { var names = Object.keys(session); try { var db = await idb(); var keys = await wrap(tx(db, DATA, 'readonly').getAllKeys()); keys.forEach(function (k) { if (names.indexOf(k) === -1) names.push(k); }); } catch (e) {} return names.sort(); },
     /* session-only secret (never persisted) */
-    setSession(name, value) { session[name] = String(value); sessionOnly[name] = true; return { ok: true }; },
+    async setSession(name, value) { return storeSessionSecret(name, value); },
     clearSession() { session = Object.create(null); sessionOnly = Object.create(null); return { ok: true }; }
   };
   return api;
