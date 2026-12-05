@@ -1,0 +1,22 @@
+name: tmp provider CORS check
+on:
+  push:
+    branches: [diag/provider-cors]
+permissions: {}
+jobs:
+  cors:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          O='Origin: https://mdm1.org'
+          pre(){ echo "== OPTIONS $1 [$2]"; curl -s -m 30 -D - -o /dev/null -X OPTIONS "$1" -H "$O" -H 'Access-Control-Request-Method: POST' -H "Access-Control-Request-Headers: $2" | grep -iE '^HTTP|access-control' || true; }
+          for u in https://opencode.ai/zen/v1 https://openrouter.ai/api/v1 https://api.groq.com/openai/v1; do
+            pre $u/chat/completions 'authorization,content-type'
+            pre $u/chat/completions 'authorization,content-type,http-referer,x-openrouter-title,x-title'
+            echo "== POST with invalid key $u"
+            curl -s -m 30 -i -X POST $u/chat/completions -H "$O" -H 'Authorization: Bearer invalid' -H 'Content-Type: application/json' -d '{"model":"big-pickle","messages":[{"role":"user","content":"ping"}]}' | grep -iE '^HTTP|access-control|error' | head -8 || true
+          done
+          echo "== zen models"; curl -s -m 30 https://opencode.ai/zen/v1/models | head -c 3000; echo
+          echo "== openrouter free"; curl -s -m 30 https://openrouter.ai/api/v1/models | jq -r '.data[].id' | grep -E 'free' | head -40
+          echo "== live explorer version"; curl -s -m 30 https://mdm1.org/explorer/VERSION; curl -s -m 30 https://mdm1.org/explorer/research/providers.js | grep -nE "opencode.ai|openrouter/free|gpt-oss" | head
