@@ -49,3 +49,25 @@ test('ignores malformed persisted connector state', async () => {
   const conn = await Connectors.load(async () => ({ ok: true, json: async () => ({ connectors: [] }) }), []);
   assert.deepEqual(conn.exportState(), {});
 });
+
+test('connector health is persisted independently from enabled state', () => {
+  const cat = load(); const id = 'tavily-web-search'; const conn = new Connectors(cat, {});
+  assert.equal(conn.list().find(c => c.id === id).health, null);
+  conn.setHealth(id, { ok: true, latencyMs: 42 });
+  assert.equal(conn.getHealth(id).ok, true);
+  assert.equal(conn.list().find(c => c.id === id).enabled, false);
+  assert.equal(conn.checkAction(id, 'read').allowed, false);
+  conn.setEnabled(id, true);
+  assert.equal(conn.checkAction(id, 'read').allowed, true);
+  conn.setHealth(id, { ok: false, error: 'CORS blocked' });
+  assert.equal(conn.getHealth(id).ok, false);
+});
+test('research connectors and tool assignments exist without enabling them', () => {
+  const cat = load();
+  for (const id of ['tavily-web-search','dorar-hadith','sunnah-reference','ai-model-providers']) {
+    const item = cat.connectors.find(c => c.id === id); assert.ok(item); assert.equal(item.status, 'needs_setup'); assert.equal(item.requiresConnectionTest, true);
+  }
+  assert.ok(cat.agentGrants['web-researcher'].addTasks.length);
+  assert.ok(cat.agentGrants['hadith-researcher'].addTasks.length);
+  assert.equal(cat.agentGrants['web-researcher'].connectors['tavily-web-search'],'read');
+});

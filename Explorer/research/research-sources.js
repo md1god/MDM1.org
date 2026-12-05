@@ -93,9 +93,10 @@ function create(options){
  }
  async function searchHadith(query,opts){
   opts=opts||{};var results=[],warnings=[];
-  try{results=results.concat(await searchDorar(query,opts));}catch(e){warnings.push('الدرر السنية: '+clean(e.message,350));}
+  if(opts.useDorar!==false){try{results=results.concat(await searchDorar(query,opts));}catch(e){warnings.push('الدرر السنية: '+clean(e.message,350));}}else{warnings.push('موصل الدرر السنية غير مفعّل؛ تم تجاوز البحث النصي.');}
   var refs=String(query||'').match(/\b(?:bukhari|muslim|abudawud|tirmidhi|nasai|ibnmajah):[0-9]+\b/ig)||[];
-  for(var i=0;i<refs.length;i++){try{results=results.concat(await fetchSunnahReference(refs[i]));}catch(e){warnings.push('Sunnah.com: '+clean(e.message,350));}}
+  if(refs.length&&opts.useSunnah===false)warnings.push('موصل Sunnah.com غير مفعّل؛ لم يُسترجع المرجع المحدد.');
+  if(opts.useSunnah!==false){for(var i=0;i<refs.length;i++){try{results=results.concat(await fetchSunnahReference(refs[i]));}catch(e){warnings.push('Sunnah.com: '+clean(e.message,350));}}}
   return {evidence:results,warnings:warnings};
  }
  return {searchWeb:searchWeb,searchDorar:searchDorar,fetchSunnahReference:fetchSunnahReference,searchHadith:searchHadith,testConnection:testConnection,testAllConnections:testAllConnections};

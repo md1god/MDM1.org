@@ -18,7 +18,7 @@
   };
 
   Connectors.prototype.list = function () {
-    return (this.catalog.connectors || []).map(function (c) { var s = this.state[c.id] || {}; return Object.assign({}, c, { enabled: !!s.enabled, permissionsGranted: s.permissionsGranted || {} }); }, this);
+    return (this.catalog.connectors || []).map(function (c) { var s = this.state[c.id] || {}; return Object.assign({}, c, { enabled: !!s.enabled, permissionsGranted: s.permissionsGranted || {}, health: s.health || null }); }, this);
   };
   Connectors.prototype.tools = function () { return this.catalog.toolsCatalog || []; };
   Connectors.prototype.principles = function () { return this.catalog.principles || []; };
@@ -26,6 +26,16 @@
 
   /* enable/disable independently; nothing auto-enables. */
   Connectors.prototype.setEnabled = function (id, enabled, permissionsGranted) { this.state[id] = Object.assign({}, this.state[id], { enabled: !!enabled, permissionsGranted: permissionsGranted || (this.state[id] && this.state[id].permissionsGranted) || {} }); return this.exportState(); };
+  Connectors.prototype.setHealth = function (id, result) {
+    if (!(this.catalog.connectors || []).some(function (c) { return c.id === id; })) throw new Error('موصل غير معروف');
+    result = result || {};
+    var health = { ok: result.ok === true, checkedAt: result.checkedAt || new Date().toISOString(),
+      latencyMs: Number.isFinite(Number(result.latencyMs)) ? Number(result.latencyMs) : null,
+      error: result.ok === true ? null : String(result.error || 'فشل اختبار الاتصال').slice(0, 500) };
+    this.state[id] = Object.assign({}, this.state[id], { health: health });
+    return this.exportState();
+  };
+  Connectors.prototype.getHealth = function (id) { var s = this.state[id] || {}; return s.health || null; };
   Connectors.prototype.exportState = function () { return JSON.parse(JSON.stringify(this.state)); };
 
   /* Is an action permitted? Mutating/external actions require approval. */
