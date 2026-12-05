@@ -74,3 +74,13 @@ test('rejects per-surah count drift even when total remains 6236', () => {
   assert.equal(c.ayah_count, 6236);
   assert.equal(Quran.validateCorpus(c).ok, false);
 });
+
+test('quote verifier rejects empty, whitespace-only, and too-short fragments', () => {
+  const c = corpus();
+  assert.equal(Quran.verifyQuote(c, 1, 1, '').status, 'empty_quote');
+  assert.equal(Quran.verifyQuote(c, 1, 1, '   ').status, 'empty_quote');
+  assert.equal(Quran.verifyQuote(c, 2, 1, 'الم').ok, true);
+  assert.equal(Quran.verifyQuote(c, 2, 1, 'ال').status, 'quote_too_short');
+  assert.equal(Quran.verifyQuote(c, 2, 1, 'م').status, 'quote_too_short');
+  assert.equal(Quran.verifyQuote(c, 2, 1, '   الم   ').ok, true);
+});
