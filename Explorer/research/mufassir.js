@@ -5,7 +5,7 @@
   var esc = S.esc;
   var Projects = window.MufassirProjects, KB = window.MufassirKB, Quran = window.MufassirQuran, Research = window.MufassirResearch, Team = window.MufassirTeam, Tasks = window.MufassirTasks, FS = window.MufassirFS, AutoSync = window.MufassirAutoSync, Providers = window.MufassirProviders, Connectors = window.MufassirConnectors, Report = window.MufassirReport, Embed = window.MufassirEmbed, Secrets = window.MufassirSecrets, SafePath = window.MufassirSafePath, Handles = window.MufassirHandles;
 
-  var state = { store: null, projects: null, kb: null, tasks: null, team: null, connectors: null, cloudSync: null, project: null, fs: null, section: 'home', embedderType: 'builtin', lastResearch: null, provider: null, quranCorpus: null, discoveryProfiles: [] };
+  var state = { store: null, projects: null, kb: null, tasks: null, team: null, connectors: null, cloudSync: null, project: null, fs: null, section: 'home', embedderType: 'builtin', lastResearch: null, provider: null, quranCorpus: null, discoveryProfiles: [], memory: null, researchSources: null };
 
   function t(k) { return I.t(k); }
   function app() { return document.getElementById('app'); }
@@ -149,6 +149,8 @@
     state.tasks = new Tasks.Tasks(state.store);
     state.team = new Team.Team(state.store, state.tasks);
     state.kb = new KB.KB(state.store, Embed.createEmbedder({ type: 'builtin' }), { concurrency: 2 });
+    state.memory = new window.MufassirWorkspaceMemory.WorkspaceMemory(state.store, state.kb);
+    state.researchSources = window.MufassirResearchSources.create({ secrets: Secrets });
     var savedConnectors = await state.store.get('kv', 'mufassir.connectors');
     state.connectors = await Connectors.Connectors.load(function (u) { return fetch(new URL(u, document.baseURI).href); }, savedConnectors && savedConnectors.value);
     window.MUFASSIR_VENDOR = new URL('vendor', document.baseURI).href;
@@ -314,7 +316,7 @@
       '<h2>' + esc(t('researchSpace')) + '</h2><p class="mf-muted">' + esc(state.project.name) + ' · ' + esc(t('conversationsSaved')) + '</p>' +
       '<form class="mf-ask" id="askForm"><textarea id="q" rows="3" maxlength="4000" placeholder="' + esc(t('askQuestion')) + '"></textarea>' +
       '<div class="mf-research-meta"><span id="researchCharCount">0 / 4000</span><span>' + esc(t('researchShortcut')) + '</span></div>' +
-      '<label class="mf-note"><input type="checkbox" id="useQuranpedia"> تفعيل استرجاع كتب التفسير من Quranpedia (سيُرسل نص السؤال إلى api.quranpedia.net)</label><label class="mf-note"><input type="checkbox" id="runUnderstandingAI"> تشغيل مختبر الاكتشاف متعدد العائلات (يتطلب حفظ عائلتين مختلفتين على الأقل في الإعدادات؛ لا تصويت بالأغلبية)</label>' +
+      '<label class="mf-note"><input type="checkbox" id="useQuranpedia"> تفعيل استرجاع كتب التفسير من Quranpedia (سيُرسل نص السؤال إلى api.quranpedia.net)</label><label class="mf-note"><input type="checkbox" id="useWorkspaceMemory" checked> الاستفادة من ذاكرة الأبحاث السابقة داخل مساحة العمل (لا تُعامل الذاكرة كدليل)</label><label class="mf-note"><input type="checkbox" id="useWebResearch"> تشغيل باحث الويب (يرسل عبارة البحث إلى Tavily باستخدام مفتاحك)</label><label class="mf-note"><input type="checkbox" id="useHadithResearch"> تشغيل باحث الحديث (الدرر السنية، وSunnah.com عند إدخال مرجع مجموعة ورقم)</label><label class="mf-note"><input type="checkbox" id="runUnderstandingAI"> تشغيل مختبر الاكتشاف متعدد العائلات (يتطلب حفظ عائلتين مختلفتين على الأقل في الإعدادات؛ لا تصويت بالأغلبية)</label>' +
       '<div class="mf-ask-row"><select id="mode" aria-label="' + esc(t('searchMode')) + '"><option value="hybrid">' + esc(t('hybrid')) + '</option><option value="keyword">' + esc(t('keyword')) + '</option><option value="semantic">' + esc(t('semantic')) + '</option></select>' +
       '<button class="mf-btn primary" type="submit" id="askBtn">' + esc(t('search')) + '</button>' +
       '<button class="mf-btn" type="button" id="teamBtn">' + esc(t('runTeam')) + '</button><button class="mf-btn" type="button" id="clearResearchBtn">' + esc(t('clear')) + '</button></div></form>' +
@@ -351,19 +353,32 @@
           quranReferences = quranReferences.concat(retrieved.refs || []);
         } catch (tafsirError) { tafsirWarnings.push('تعذر استرجاع كتب التفسير مباشرة: ' + (tafsirError.message || 'خطأ غير معروف')); }
       }
+      var memoryContext = [], memoryWarning = null;
+      var useMemory = document.getElementById('useWorkspaceMemory');
+      if (state.memory && (!useMemory || useMemory.checked)) { var mem = await state.memory.retrieve(state.project.id, q, { fs: state.fs, k: 8 }); memoryContext = mem.hits || []; memoryWarning = mem.warning || null; }
+      var specialistEvidence = [], specialistWarnings = [];
+      var useWeb = document.getElementById('useWebResearch'), useHadith = document.getElementById('useHadithResearch');
+      if (useWeb && useWeb.checked) { try { specialistEvidence = specialistEvidence.concat(await state.researchSources.searchWeb(q, { maxResults: 6 })); } catch (webError) { specialistWarnings.push('باحث الويب: ' + (webError.message || String(webError))); } }
+      if (useHadith && useHadith.checked) { try { var hadithResult = await state.researchSources.searchHadith(q, { limit: 8 }); specialistEvidence = specialistEvidence.concat(hadithResult.evidence || []); specialistWarnings = specialistWarnings.concat(hadithResult.warnings || []); } catch (hadithError) { specialistWarnings.push('باحث الحديث: ' + (hadithError.message || String(hadithError))); } }
+      var allExternalEvidence = tafsirEvidence.concat(specialistEvidence);
+      var specialistResearch = async function (agent) { var evidence = agent.roleKey === 'web-researcher' ? specialistEvidence.filter(function (x) { return x.sourceType === 'web'; }) : specialistEvidence.filter(function (x) { return x.sourceType === 'hadith'; }); return { evidence: evidence, warnings: specialistWarnings }; };
       var result, reviewer = null, subtasks = [];
-      if (useTeam) { var r = await state.team.runResearch(state.project.id, q, { kb: state.kb, k: 8, generate: generate, researchGenerate: generate, agentGenerate: agentGenerate, projectProvider: state.provider, defaultProvider: state.provider, quranReferences: quranReferences, externalEvidence: tafsirEvidence }); result = r.draft; reviewer = r.reviewer; subtasks = r.subtasks; }
-      else { result = await Research.research(state.kb, state.project.id, q, { mode: mode, k: 8, generate: generate, quranReferences: quranReferences, externalEvidence: tafsirEvidence }); }
+      if (useTeam) { var r = await state.team.runResearch(state.project.id, q, { kb: state.kb, k: 8, generate: generate, researchGenerate: generate, agentGenerate: agentGenerate, projectProvider: state.provider, defaultProvider: state.provider, quranReferences: quranReferences, externalEvidence: allExternalEvidence, memoryContext: memoryContext, specialistResearch: specialistResearch }); result = r.draft; reviewer = r.reviewer; subtasks = r.subtasks; }
+      else { result = await Research.research(state.kb, state.project.id, q, { mode: mode, k: 8, generate: generate, quranReferences: quranReferences, externalEvidence: allExternalEvidence }); }
       result.tafsirEvidence = tafsirEvidence;
       result.tafsirWarnings = tafsirWarnings;
+      result.specialistEvidence = specialistEvidence;
+      result.specialistWarnings = specialistWarnings;
+      result.memoryContext = memoryContext;
+      result.memoryWarning = memoryWarning;
       var layerAI = document.getElementById('runUnderstandingAI');
       if (window.MufassirUnderstandingEngine) result.understanding = await window.MufassirUnderstandingEngine.run(q, state.quranCorpus, (result.evidence || []).concat(tafsirEvidence), { generate: null, modelLayers: false });
       if (layerAI && layerAI.checked && window.MufassirDiscovery) {
         var discoveryScope = window.MufassirUnderstandingEngine.scopeFor(q, state.quranCorpus);
-        result.discovery = await window.MufassirDiscovery.run(q, discoveryScope, (result.evidence || []).concat(tafsirEvidence), state.discoveryProfiles, async function (profile, request) {
+        result.discovery = await window.MufassirDiscovery.run(q, discoveryScope, (result.evidence || []).concat(allExternalEvidence), state.discoveryProfiles, async function (profile, request) {
           if (!Providers.isLocal(profile) && !profile.consentSendData) throw new Error('موافقة إرسال البيانات غير مفعّلة لهذا المزوّد: ' + (profile.family || profile.model));
           return Providers.generate(profile, request);
-        });
+        }, { priorMemory: memoryContext });
       }
       if (result.understanding && ['surah', 'explicit_refs'].indexOf(result.understanding.scope.type) !== -1 && state.quranCorpus) {
         quranReferences = (result.understanding.scope.ayahRefs || []).map(function (ref) {
@@ -372,6 +387,7 @@
         });
       }
       result.quranReferences = quranReferences;
+      if (state.memory) { try { var memoryInput = result.discovery ? window.MufassirWorkspaceMemory.fromDiscovery(q, result.discovery, (result.evidence || []).concat(allExternalEvidence), U.uuid()) : { id: U.uuid(), recordType: 'research_run', question: q, text: String(result.finalAnswer || '').slice(0, 4000), claims: (result.claims || []).slice(0, 60).map(function (c,i) { return { id: c.id || ('claim-'+i), text: c.text, kind: c.category || 'research_claim', status: 'candidate', ayahRefs: (c.citations || []).map(function (x) { return x.surah_number && x.ayah_number ? x.surah_number+':'+x.ayah_number : null; }).filter(Boolean), evidenceIds: (c.citations || []).map(function (x) { return x.chunkId; }).filter(Boolean) }; }), evidenceRefs: (result.evidence || []).concat(allExternalEvidence).map(function (e) { return { id: e.chunkId || e.id, source: e.file || e.source || e.title, url: e.url || null, location: e.location || e.section || null }; }) }; memoryInput.text = memoryInput.text || String(result.finalAnswer || ''); var savedMemory = await state.memory.recordRun(state.project.id, memoryInput, state.fs); result.memoryStatus = { saved: true, workspaceSynced: !!(savedMemory.workspace && savedMemory.workspace.synced), path: savedMemory.workspace && savedMemory.workspace.path || null, total: (await state.memory.list(state.project.id)).length }; } catch (memoryError) { result.memoryStatus = { saved: false, error: memoryError.message || String(memoryError) }; } }
       result.quranVerses = quranReferences.map(function (ref) { var ayah = state.quranCorpus && Quran.getAyah(state.quranCorpus, ref.surah_number, ref.ayah_number); return ayah ? { surah_number: ref.surah_number, surah_name: ref.surah_name, ayah_number: ref.ayah_number, text: ayah.text } : null; }).filter(Boolean);
       state.lastResearch = result;
       // save conversation per project
@@ -387,7 +403,7 @@
     if (!result) return '';
     if (result.status === 'not_run') return '<section class="mf-understanding"><h3>الاكتشاف متعدد العائلات</h3><p class="mf-note">' + esc(result.note || result.reason) + '</p><p>العائلات المتاحة: ' + esc((result.availableFamilies || []).join('، ') || 'لا توجد عائلات محفوظة') + '</p></section>';
     var analyses = (result.analyses || []).map(function (a) {
-      var claims = (a.claims || []).map(function (c) { return '<li><strong>' + esc(c.kind) + ':</strong> ' + esc(c.text) + (c.ayahRefs.length ? '<small> · آيات: ' + esc(c.ayahRefs.join('، ')) + '</small>' : '') + (c.evidenceIds.length ? '<small> · أدلة: ' + esc(c.evidenceIds.join('، ')) + '</small>' : '') + (c.rationale ? '<small> · مسوّغ: ' + esc(c.rationale) + '</small>' : '') + '</li>'; }).join('');
+      var claims = (a.claims || []).map(function (c) { return '<li><strong>' + esc(c.kind) + ':</strong> ' + esc(c.text) + (c.ayahRefs.length ? '<small> · آيات: ' + esc(c.ayahRefs.join('، ')) + '</small>' : '') + (c.evidenceIds.length ? '<small> · أدلة: ' + esc(c.evidenceIds.join('، ')) + '</small>' : '') + (c.rationale ? '<small> · مسوّغ: ' + esc(c.rationale) + '</small>' : '') + (c.inferenceAudit ? '<small> · تدقيق الاستنباط: ' + esc(c.inferenceAudit.status) + ' — ' + esc(c.inferenceAudit.note || '') + '</small>' : '') + '</li>'; }).join('');
       return '<article class="mf-cat"><h4>باحث مستقل · ' + esc(a.family) + ' · ' + esc(a.model || a.status) + '</h4><p>' + esc(a.summary || a.error || '') + '</p>' + (claims ? '<ul>' + claims + '</ul>' : '') + (a.rejected && a.rejected.length ? '<small>ادعاءات مرفوضة بنيوياً: ' + a.rejected.length + '</small>' : '') + '</article>';
     }).join('');
     function reviewSection(label, review) {
@@ -403,6 +419,7 @@
       ((synthesis.nextTests || []).length ? '<strong>اختبارات تالية</strong><ul>' + synthesis.nextTests.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') + '</article>';
     return '<section class="mf-understanding"><h3>مختبر الاكتشاف متعدد العائلات</h3><p class="mf-note">' + esc(result.epistemicNote || '') + '</p><p class="mf-muted">العائلات: ' + esc((result.modelFamilies || []).map(function (x) { return x.family + ' (' + x.model + ')'; }).join(' · ')) + '</p>' +
       '<h4>التحليلات المستقلة (لم يرَ أي باحث نتائج الآخرين)</h4>' + analyses +
+      (result.memoryContext && result.memoryContext.length ? '<p class="mf-note">استُخدمت ' + result.memoryContext.length + ' مقاطع من ذاكرة الأبحاث السابقة كخلفية غير إثباتية فقط.</p>' : '') +
       reviewSection('مدقق الأدلة', result.verification) + reviewSection('محاولة النقض', result.adversarial) + finalHtml + '</section>';
   }
 
@@ -897,12 +914,14 @@
       '<label class="mf-check"><input type="checkbox" id="provSession" /> ' + esc(t('providerSessionOnly')) + '</label>' +
       '<div class="mf-row-actions"><button class="mf-btn" type="button" id="testConn">' + esc(t('testConnection')) + '</button><button class="mf-btn primary" type="submit">' + esc(t('saveProvider')) + '</button></div><div id="provResult"></div></form>' +
       '<div id="providerHealth" class="mf-provider-health" aria-live="polite"></div><div id="providerDisclosure" class="mf-provider-disclosure"></div>' +
+      '<div class="mf-card"><h3>مصادر البحث المتخصص</h3><p class="mf-muted">المفاتيح تحفظ في الخزنة المشفرة أو للجلسة فقط. لا تُرسل مفاتيحك إلى النماذج؛ تُستخدم فقط مع واجهة المصدر المقصود.</p><label>مفتاح Tavily للبحث في الويب <input id="researchTavilyKey" type="password" autocomplete="off" placeholder="tvly-…" /></label><label>رمز API الدرر السنية <input id="researchDorarKey" type="password" autocomplete="off" placeholder="Bearer token" /></label><label>مفتاح Sunnah.com API <input id="researchSunnahKey" type="password" autocomplete="off" /></label><label class="mf-check"><input type="checkbox" id="researchKeysSession" /> حفظ مفاتيح المصادر في الجلسة فقط</label><button class="mf-btn" type="button" id="saveResearchKeys">حفظ مفاتيح المصادر</button><p class="mf-muted"><a href="https://docs.tavily.com/documentation/api-reference/endpoint/search" target="_blank" rel="noopener noreferrer">توثيق Tavily</a> · <a href="https://dorar.net/api-services/hadith" target="_blank" rel="noopener noreferrer">طلب API الدرر السنية</a> · <a href="https://sunnah.com/developers" target="_blank" rel="noopener noreferrer">طلب مفتاح Sunnah.com</a></p><p class="mf-note">الدرر السنية وSunnah.com لا يقدمان وصولاً مفتوحاً بلا اعتماد/مفتاح. لم يتم جلب أي حديث تلقائياً دون إعداد المصدر.</p></div>' +
       '<div class="mf-row-actions"><button class="mf-btn" type="button" id="addDiscoveryProfile">إضافة المزوّد الحالي إلى مجموعة الاكتشاف</button></div><p class="mf-muted">نماذج الاكتشاف المحفوظة: <span id="discoveryProfilesList">' + esc((state.discoveryProfiles || []).map(function (x) { return x.family + ' · ' + x.model; }).join(' | ') || 'لا توجد عائلات بعد') + '</span></p>' +
       '<p class="mf-muted">' + esc(t('noProvider')) + '</p><p class="mf-muted">' + esc(t('offlineNote')) + '</p></div>' +
       '<div class="mf-card"><h3>' + esc(t('privacyNote')) + '</h3><p class="mf-muted">' + esc(t('browserLimits')) + '</p>' +
       '<div class="mf-row-actions"><button class="mf-btn" id="exportProject">' + esc(t('exportProject')) + '</button><button class="mf-btn" id="importProject">' + esc(t('importProject')) + '</button><input type="file" id="importFile" accept="application/json" hidden /></div></div>';
 
     document.getElementById('langToggle2').addEventListener('click', function () { I.toggle(); render(); });
+    document.getElementById('saveResearchKeys').addEventListener('click', async function () { var button=this;button.disabled=true;try{var sessionOnly=document.getElementById('researchKeysSession').checked;var values=[['researchSource:tavily','researchTavilyKey'],['researchSource:dorar','researchDorarKey'],['researchSource:sunnah','researchSunnahKey']];var saved=0;for(var i=0;i<values.length;i++){var value=document.getElementById(values[i][1]).value.trim();if(!value)continue;await Secrets.setSecret(values[i][0],value,{sessionOnly:sessionOnly});document.getElementById(values[i][1]).value='';saved++;}toast(saved?'تم حفظ '+saved+' مفتاح/رمز في الخزنة.':'لم تدخل مفاتيح جديدة.','ok');}catch(e){toast(e.message||String(e),'err');}finally{button.disabled=false;}});
     var pf = document.getElementById('providerForm');
     pf.addEventListener('submit', async function (e) { e.preventDefault(); try { await saveProvider(); await refreshProviderHealth(state.provider); toast(t('providerSaved'), 'ok'); } catch (err) { toast(err.message || String(err), 'err'); } });
     var presetSelect = document.getElementById('provPreset');
