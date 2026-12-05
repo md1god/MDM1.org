@@ -71,7 +71,11 @@ test('rejects model claims that invent source identifiers', () => {
 
 test('cross-layer adjudication requires independent layers and grounded references', () => {
   const scope = Engine.scopeFor('حلل سورة الكهف', corpus());
-  const layers = [{ key: 'literal' }, { key: 'analytical' }, { key: 'critical' }];
+  const layers = [
+    { key: 'literal', claims: [{ text: 'نص', ayahRefs: [{ surah_number: 18, ayah_number: 1 }] }] },
+    { key: 'analytical', claims: [{ text: 'تحليل', ayahRefs: [{ surah_number: 18, ayah_number: 1 }] }] },
+    { key: 'critical', claims: [{ text: 'مراجعة', ayahRefs: [{ surah_number: 18, ayah_number: 1 }] }] }
+  ];
   const evidenceMap = { source1: { id: 'source1' } };
   const checked = Engine.validateAdjudication({
     status: 'convergent',
