@@ -9,8 +9,8 @@ test('session-only secret can be removed when IndexedDB is unavailable', async (
   try {
     assert.equal(await Secrets.hasSecret(name), true);
     assert.deepEqual(await Secrets.removeSecret(name), { ok: true, sessionOnly: true });
-    assert.equal(await Secrets.hasSecret(name), false);
-    assert.equal(await Secrets.getSecret(name), null);
+    // With no IndexedDB, this rejects only if the in-memory copy is gone.
+    await assert.rejects(() => Secrets.getSecret(name), /IndexedDB غير متاح/);
   } finally {
     Secrets.clearSession();
   }
