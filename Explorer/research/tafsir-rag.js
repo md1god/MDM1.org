@@ -132,11 +132,11 @@
     async function retrieve(question, corpus, options2) {
       options2 = options2 || {};
       var refs = [];
+      try { refs = refs.concat(await searchTopics(String(question || '').slice(0, 180))); }
+      catch (e) { if (options2.onWarning) options2.onWarning('تعذر البحث في موضوعات Quranpedia: ' + e.message); }
       if (corpus && options2.quranSearch && typeof options2.quranSearch === 'function') {
         refs = refs.concat(options2.quranSearch(corpus, question, MAX_AYAHS));
       }
-      try { refs = refs.concat(await searchTopics(question)); }
-      catch (e) { if (options2.onWarning) options2.onWarning('تعذر البحث في موضوعات Quranpedia: ' + e.message); }
       refs = uniqueRefs(refs, options2.maxAyahs || MAX_AYAHS);
       if (!refs.length) return { refs: [], books: [], evidence: [], warnings: ['لم يُعثر على آيات مرتبطة بالسؤال في البحث النصي أو الموضوعي.'] };
 
