@@ -60,16 +60,21 @@ function rateLimit(userId: string) {
 async function readBody(req: Request) {
   const text = await req.text();
   if (text.length > MAX_BODY) throw new RelayError(413, "حجم الطلب أكبر من الحد المسموح.");
-  try { return text ? JSON.parse(text) : {}; } catch { throw new RelayError(400, "JSON غير صالح."); }
+  try { const value = text ? JSON.parse(text) : {}; if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('shape'); return value; } catch { throw new RelayError(400, "JSON غير صالح أو ليس كائناً."); }
 }
 async function upstream(url: string, init: RequestInit = {}) {
   let response: Response;
   try { response = await fetch(url, { ...init, signal: AbortSignal.timeout(25_000) }); }
   catch { throw new RelayError(502, "تعذر الوصول إلى واجهة المزود من الخادم."); }
   const text = await response.text();
+  if (text.length > 4_000_000) throw new RelayError(502, "استجابة المزود تجاوزت الحد الآمن للحجم.");
   let data: any = null;
   try { data = text ? JSON.parse(text) : {}; } catch { data = null; }
-  if (!response.ok) throw new RelayError(response.status === 429 ? 429 : 502, "رفض المزود الطلب (HTTP " + response.status + ").");
+  if (!response.ok) {
+    const status = response.status === 401 ? 401 : response.status === 403 ? 403 : response.status === 429 ? 429 : response.status >= 500 ? 502 : 400;
+    const reason = response.status === 401 ? "مفتاح API مرفوض أو منتهي" : response.status === 403 ? "الحساب أو التوكن لا يملك الصلاحية المطلوبة" : response.status === 429 ? "تجاوزت حصة الطلبات" : "رفض المزود الطلب";
+    throw new RelayError(status, reason + " (HTTP " + response.status + ").");
+  }
   if (!data || typeof data !== "object") throw new RelayError(502, "استجابة المزود ليست JSON صالحاً.");
   return data;
 }
