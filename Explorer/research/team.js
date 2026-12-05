@@ -50,10 +50,21 @@
   }
 
   function seedTeam(projectId) {
-    // a sensible minimal starting team — NOT a fixed number; user can add/remove
-    var keys = ['manager', 'quran-text', 'tafsir', 'nahw-sarf', 'hadith', 'librarian', 'citation-checker', 'reviewer'];
+    // Expanded specialist starter team — still dynamic; users can add/remove roles.
+    var keys = ['manager', 'quran-text', 'tafsir', 'arabic-language', 'nahw-sarf', 'balagha', 'quran-topics', 'hadith', 'history', 'statistics', 'librarian', 'citation-checker', 'reviewer'];
     return SUGGESTED_ROLES.filter(function (r) { return keys.indexOf(r.key) !== -1; }).map(function (r) {
       return makeAgent(Object.assign({}, r, { projectId: projectId, roleKey: r.key, independent: !!r.independent, name: r.name, nameEn: r.nameEn, specialty: r.specialty }));
+    });
+  }
+
+  var LEGACY_STARTER_KEYS = ['manager', 'quran-text', 'tafsir', 'nahw-sarf', 'hadith', 'librarian', 'citation-checker', 'reviewer'];
+  var STARTER_KEYS = ['manager', 'quran-text', 'tafsir', 'arabic-language', 'nahw-sarf', 'balagha', 'quran-topics', 'hadith', 'history', 'statistics', 'librarian', 'citation-checker', 'reviewer'];
+  function isUntouchedLegacyStarter(team) {
+    if (team.length !== LEGACY_STARTER_KEYS.length) return false;
+    return LEGACY_STARTER_KEYS.every(function (key) {
+      var agent = team.filter(function (a) { return a.roleKey === key; })[0];
+      var role = SUGGESTED_ROLES.filter(function (r) { return r.key === key; })[0];
+      return !!agent && !!role && agent.name === role.name && agent.specialty === role.specialty && !!agent.independent === !!role.independent;
     });
   }
 
@@ -62,7 +73,18 @@
   Team.prototype.add = function (projectId, input) { var a = makeAgent(Object.assign({}, input, { projectId: projectId })); var self = this; return this.store.put('team', a).then(function () { return a; }); };
   Team.prototype.remove = function (id) { return this.store.del('team', id); };
   Team.prototype.update = function (id, patch) { var self = this; return this.store.get('team', id).then(function (a) { if (!a) throw new Error('الباحث غير موجود'); return self.store.put('team', Object.assign({}, a, patch, { id: a.id })); }); };
-  Team.prototype.ensureSeed = async function (projectId) { var existing = await this.list(projectId); if (existing.length) return existing; var seed = seedTeam(projectId); for (var i = 0; i < seed.length; i++) await this.store.put('team', seed[i]); return seed; };
+  Team.prototype.ensureSeed = async function (projectId) {
+    var existing = await this.list(projectId);
+    if (!existing.length) { var seed = seedTeam(projectId); for (var i = 0; i < seed.length; i++) await this.store.put('team', seed[i]); return seed; }
+    if (!isUntouchedLegacyStarter(existing)) return existing;
+    var present = {}; existing.forEach(function (a) { present[a.roleKey] = true; });
+    var additions = SUGGESTED_ROLES.filter(function (r) { return STARTER_KEYS.indexOf(r.key) !== -1 && !present[r.key]; });
+    for (var j = 0; j < additions.length; j++) {
+      var role = additions[j];
+      await this.store.put('team', makeAgent(Object.assign({}, role, { projectId: projectId, roleKey: role.key, independent: !!role.independent, name: role.name, nameEn: role.nameEn, specialty: role.specialty })));
+    }
+    return this.list(projectId);
+  };
 
   /* REAL manager orchestration (Phase 5):
      1 analyze -> 2 split -> 3 pick specialties -> 4 dispatch -> 5 EACH agent executes its task (own instructions+model+sources+tools)
@@ -171,7 +193,12 @@
     var t = String(text || '').toLowerCase();
     function find(key) { return team.filter(function (a) { return a.roleKey === key; })[0]; }
     if (/(حديث|راوي|إسناد)/.test(t)) return find('hadith') || team[0];
-    if (/(نحو|صرف|لغة|معنى|لفظ)/.test(t)) return find('nahw-sarf') || find('arabic-language') || team[0];
+    if (/(إحصاء|احصاء|إحصائي|احصائي|عدد|نسبة|تكرار|كم|statistics|count)/.test(t)) return find('statistics') || team[0];
+    if (/(بلاغة|بيان|بديع|استعارة|كناية|مجاز)/.test(t)) return find('balagha') || team[0];
+    if (/(موضوع|محور|مقصد|موضوعات)/.test(t)) return find('quran-topics') || team[0];
+    if (/(تاريخ|سياق|نزول|سبب النزول|أسباب النزول)/.test(t)) return find('history') || team[0];
+    if (/(نحو|صرف|إعراب|اعراب)/.test(t)) return find('nahw-sarf') || team[0];
+    if (/(لغة|معجم|اشتقاق|مرادف|مضاد|معنى|لفظ)/.test(t)) return find('arabic-language') || team[0];
     if (/(تفسير|تأويل)/.test(t)) return find('tafsir') || team[0];
     if (/(مصدر|اقتباس|مرجع)/.test(t)) return find('librarian') || team[0];
     if (/(مخالف|رأي|فرضية|اختلاف)/.test(t)) return find('reviewer') || team[0];
