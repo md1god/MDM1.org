@@ -94,24 +94,37 @@
       var digest = await crypto.subtle.digest('SHA-256', encoder.encode(String(tokenValue)));
       return Array.from(new Uint8Array(digest)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
     }
+    async function pairingRequest(name, tokenHash) {
+      try {
+        return await request('/rest/v1/rpc/' + name, { method: 'POST', body: JSON.stringify({ p_token_hash: tokenHash }) });
+      } catch (e) {
+        var message = String(e && e.message || e);
+        if (/PGRST202|Could not find the function|schema cache/i.test(message)) {
+          var missing = new Error('ميزة QR غير مفعّلة في قاعدة Supabase المرتبطة. يلزم تطبيق الترحيل 023_mufassir_device_pairing.sql أولاً.');
+          missing.code = 'PAIRING_MIGRATION_REQUIRED';
+          throw missing;
+        }
+        throw e;
+      }
+    }
     async function createPairing() {
       var random = crypto.getRandomValues(new Uint8Array(32));
       var tokenValue = b64(random).split('+').join('-').split('/').join('_').replace(/=+$/g, '');
       var hash = await pairingHash(tokenValue);
-      var expiry = await request('/rest/v1/rpc/mufassir_pairing_create', { method: 'POST', body: JSON.stringify({ p_token_hash: hash }) });
+      var expiry = await pairingRequest('mufassir_pairing_create', hash);
       return { token: tokenValue, expiresAt: expiry };
     }
     async function consumePairing(tokenValue) {
       if (!tokenValue || !/^[A-Za-z0-9_-]{40,50}$/.test(tokenValue)) throw new Error('رمز الربط غير صالح.');
-      return request('/rest/v1/rpc/mufassir_pairing_consume', { method: 'POST', body: JSON.stringify({ p_token_hash: await pairingHash(tokenValue) }) });
+      return pairingRequest('mufassir_pairing_consume', await pairingHash(tokenValue));
     }
     async function pairingStatus(tokenValue) {
       if (!tokenValue || !/^[A-Za-z0-9_-]{40,50}$/.test(tokenValue)) throw new Error('رمز الربط غير صالح.');
-      return request('/rest/v1/rpc/mufassir_pairing_status', { method: 'POST', body: JSON.stringify({ p_token_hash: await pairingHash(tokenValue) }) });
+      return pairingRequest('mufassir_pairing_status', await pairingHash(tokenValue));
     }
     async function cancelPairing(tokenValue) {
       if (!tokenValue || !/^[A-Za-z0-9_-]{40,50}$/.test(tokenValue)) throw new Error('رمز الربط غير صالح.');
-      var cancelled = await request('/rest/v1/rpc/mufassir_pairing_cancel', { method: 'POST', body: JSON.stringify({ p_token_hash: await pairingHash(tokenValue) }) });
+      var cancelled = await pairingRequest('mufassir_pairing_cancel', await pairingHash(tokenValue));
       if (cancelled !== true) throw new Error('تعذر إلغاء الرمز؛ قد تكون الجلسة منتهية أو الحساب مختلفاً.');
       return true;
     }
