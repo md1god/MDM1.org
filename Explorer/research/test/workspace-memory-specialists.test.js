@@ -11,6 +11,11 @@ const Research=require('../research.js');
 const enc=s=>new TextEncoder().encode(s);
 function setup(){const store=new Store.Store(new Store.MemoryBackend());const kb=new KB(store,Embed.createEmbedder({type:'builtin'}));return {store,kb};}
 
+test('workspace memory preserves model-specific notes and prior source snapshots',()=>{
+ const entry=Memory.fromDiscovery('سؤال',{analyses:[{id:'A1',family:'Qwen',model:'qwen-1',summary:'تحليل مستقل',unknowns:['غير محسوم'],rejected:[{}],claims:[{id:'c1',text:'فرضية',ayahRefs:['18:1'],evidenceIds:['e1']}]}],modelFamilies:[{family:'Qwen',model:'qwen-1'}],synthesis:{overview:'تركيب',claims:[],disagreements:[],nextTests:[]}},[{id:'e1',kind:'hadith-record',sourceType:'hadith',file:'الدرر',url:'https://dorar.net/h/x',snippet:'نص الحديث',narrator:'راوٍ',grader:'ناقد',grade:'حسن',takhrij:'أخرجه فلان'}],'run-1');
+ const saved=Memory.normalizeEntry('p',entry);assert.equal(saved.modelNotes[0].family,'Qwen');assert.equal(saved.modelNotes[0].summary,'تحليل مستقل');assert.equal(saved.sourceSnapshots[0].grade,'حسن');assert.equal(saved.sourceSnapshots[0].url,'https://dorar.net/h/x');
+});
+
 test('workspace memory records are append-only project-scoped and retrievable through RAG',async()=>{
  const {store,kb}=setup(),memory=new Memory.WorkspaceMemory(store,kb);
  await memory.recordRun('p1',{id:'r1',question:'ما معنى الرحمة؟',text:'فرضية سابقة عن الرحمة',claims:[{id:'c1',text:'الرحمة مرتبطة بالرأفة',ayahRefs:['1:1'],evidenceIds:['q1']}]});
