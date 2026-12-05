@@ -27,7 +27,7 @@ begin
   if uid is null then
     raise exception 'AUTH_REQUIRED' using errcode = '42501';
   end if;
-  if p_token_hash !~ '^[0-9a-f]{64}$' then
+  if p_token_hash is null or p_token_hash !~ '^[0-9a-f]{64}$' then
     raise exception 'INVALID_PAIRING_TOKEN' using errcode = '22023';
   end if;
 
@@ -56,7 +56,7 @@ begin
   if uid is null then
     raise exception 'AUTH_REQUIRED' using errcode = '42501';
   end if;
-  if p_token_hash !~ '^[0-9a-f]{64}$' then
+  if p_token_hash is null or p_token_hash !~ '^[0-9a-f]{64}$' then
     raise exception 'INVALID_PAIRING_TOKEN' using errcode = '22023';
   end if;
 
@@ -91,7 +91,7 @@ begin
   if uid is null then
     raise exception 'AUTH_REQUIRED' using errcode = '42501';
   end if;
-  if p_token_hash !~ '^[0-9a-f]{64}$' then
+  if p_token_hash is null or p_token_hash !~ '^[0-9a-f]{64}$' then
     raise exception 'INVALID_PAIRING_TOKEN' using errcode = '22023';
   end if;
 
@@ -123,7 +123,7 @@ begin
   if uid is null then
     raise exception 'AUTH_REQUIRED' using errcode = '42501';
   end if;
-  if p_token_hash !~ '^[0-9a-f]{64}$' then
+  if p_token_hash is null or p_token_hash !~ '^[0-9a-f]{64}$' then
     raise exception 'INVALID_PAIRING_TOKEN' using errcode = '22023';
   end if;
 
