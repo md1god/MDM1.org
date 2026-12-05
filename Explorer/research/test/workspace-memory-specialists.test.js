@@ -7,6 +7,7 @@ const Embed=require('../embed.js');
 const Memory=require('../workspace-memory.js');
 const Audit=require('../inference-audit.js');
 const Sources=require('../research-sources.js');
+const Research=require('../research.js');
 const enc=s=>new TextEncoder().encode(s);
 function setup(){const store=new Store.Store(new Store.MemoryBackend());const kb=new KB(store,Embed.createEmbedder({type:'builtin'}));return {store,kb};}
 
@@ -59,6 +60,11 @@ test('inference audit rejects unsupported premises and invalid rules',()=>{
  const bad=Audit.audit({kind:'deductive',premises:[{id:'P1',text:'مقدمة بلا سند',ayahRefs:['99:99']}],
   steps:[{id:'S1',rule:'intuition',from:['P1'],conclusion:'نتيجة'}],conclusion:'نتيجة'},{refs:{},evidence:{}});
  assert.equal(bad.status,'insufficient-derivation');assert.equal(bad.premiseErrors.length,1);assert.equal(bad.stepErrors.length,1);
+});
+
+test('web and hadith evidence remain separate research categories',()=>{
+ assert.equal(Research.categorize('مقتطف','موقع بحث','web'),Research.CATEGORY.WEB_SOURCE);
+ assert.equal(Research.categorize('نص','Sunnah.com','hadith'),Research.CATEGORY.HADITH);
 });
 
 test('Tavily web results retain original URL and are never marked verified',async()=>{
