@@ -90,6 +90,25 @@
       if (!res.ok) { var err = new Error((data && (data.message || data.msg || data.error)) || String(text || ('HTTP ' + res.status))); err.status = res.status; throw err; }
       return data;
     }
+    async function pairingHash(tokenValue) {
+      var digest = await crypto.subtle.digest('SHA-256', encoder.encode(String(tokenValue)));
+      return Array.from(new Uint8Array(digest)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+    }
+    async function createPairing() {
+      var random = crypto.getRandomValues(new Uint8Array(32));
+      var tokenValue = b64(random).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/g, '');
+      var hash = await pairingHash(tokenValue);
+      var expiry = await request('/rest/v1/rpc/mufassir_pairing_create', { method: 'POST', body: JSON.stringify({ p_token_hash: hash }) });
+      return { token: tokenValue, expiresAt: expiry };
+    }
+    async function consumePairing(tokenValue) {
+      if (!tokenValue || !/^[A-Za-z0-9_-]{40,50}$/.test(tokenValue)) throw new Error('رمز الربط غير صالح.');
+      return request('/rest/v1/rpc/mufassir_pairing_consume', { method: 'POST', body: JSON.stringify({ p_token_hash: await pairingHash(tokenValue) }) });
+    }
+    async function pairingStatus(tokenValue) {
+      return request('/rest/v1/rpc/mufassir_pairing_status', { method: 'POST', body: JSON.stringify({ p_token_hash: await pairingHash(tokenValue) }) });
+    }
+
     async function fetchRemote() {
       var who = auth.status();
       var rows = await request('/rest/v1/mufassir_sync?select=ciphertext,iv,salt,version,updated_at&user_id=eq.' + encodeURIComponent(who.sub || who.userId));
@@ -216,7 +235,7 @@
     function getStatus() { var s = auth && auth.status ? auth.status() : {}; return Object.assign({}, status, { signedIn: !!s.googleReady, email: s.email || '', version: version }); }
     if (auth && auth.onChange) auth.onChange(function (s) { report({ signedIn: !!s.googleReady, email: s.email || '', error: s.error || null }); if (!s.googleReady) { active = false; key = null; clearTimeout(timer); } });
     if (typeof window !== 'undefined') window.addEventListener('online', function () { if (active) notify(); });
-    return { syncNow: syncNow, signIn: signIn, signOut: signOut, status: getStatus, merge: merge, enableAuto: function (passphrase) { key = passphrase; active = true; return syncNow(passphrase); }, disableAuto: function () { active = false; key = null; clearTimeout(timer); } };
+    return { syncNow: syncNow, signIn: signIn, signOut: signOut, status: getStatus, merge: merge, createPairing: createPairing, consumePairing: consumePairing, pairingStatus: pairingStatus, enableAuto: function (passphrase) { key = passphrase; active = true; return syncNow(passphrase); }, disableAuto: function () { active = false; key = null; clearTimeout(timer); } };
   }
   return { create: create, deriveKey: deriveKey, DATA_STORES: DATA_STORES };
 }));
