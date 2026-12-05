@@ -22,7 +22,8 @@
   function keyName(providerId) { return 'providerKey:' + providerId; }
   function getPreset(id) { var p = PROVIDER_PRESETS.filter(function (x) { return x.id === id; })[0]; return p ? Object.assign({}, p, { models: p.models.slice() }) : null; }
   function providerId(presetId, projectId) { return 'provider:' + (presetId || 'custom') + ':' + (projectId || 'global'); }
-  function normalize(provider) { provider = Object.assign({}, provider || {}); provider.baseUrl = String(provider.baseUrl || '').trim().replace(/\/+$/, ''); provider.model = String(provider.model || '').trim(); if (provider.apiKey) provider.apiKey = String(provider.apiKey).trim(); return provider; }
+  function cleanKey(value) { return String(value || '').trim().replace(/^Bearer\s+/i, ''); }
+  function normalize(provider) { provider = Object.assign({}, provider || {}); provider.baseUrl = String(provider.baseUrl || '').trim().replace(/\/+$/, ''); provider.model = String(provider.model || '').trim(); if (provider.apiKey) provider.apiKey = cleanKey(provider.apiKey); return provider; }
 
   function isLocal(provider) {
     if (provider.type === 'local-openai' || provider.type === 'local-webllm') return true;
@@ -42,7 +43,7 @@
     };
   }
 
-  async function setKey(providerId, value, opts) { return Secrets.setSecret(keyName(providerId), value, opts || {}); }
+  async function setKey(providerId, value, opts) { return Secrets.setSecret(keyName(providerId), cleanKey(value), opts || {}); }
   async function hasKey(providerId) { return Secrets.hasSecret(keyName(providerId)); }
   async function clearKey(providerId) { return Secrets.removeSecret(keyName(providerId)); }
   async function authHeader(provider) {
@@ -50,7 +51,7 @@
     // Local providers and test environments may legitimately have no vault.
     // A missing IndexedDB must mean "no stored key", not "provider crashed";
     // external providers are still rejected below when a key is required.
-    try { return await Secrets.getSecret(keyName(provider.id)); }
+    try { var stored = await Secrets.getSecret(keyName(provider.id)); return stored ? cleanKey(stored) : stored; }
     catch (e) { if (/IndexedDB غير متاح|IndexedDB unavailable/i.test(e && e.message || '')) return null; throw e; }
   }
 
