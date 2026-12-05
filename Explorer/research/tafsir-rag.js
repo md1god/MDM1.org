@@ -39,7 +39,7 @@
 
   function parseSearchHtml(html) {
     var refs = [], source = String(html || '');
-    var anchorPattern = /<a\\b[^>]*href\\s*=\\s*["']([^"']+)["'][^>]*>/gi, match;
+    var anchorPattern = /<a\b[^>]*href\s*=\s*["']([^"']+)["'][^>]*>/gi, match;
     while ((match = anchorPattern.exec(source))) {
       try {
         var url = new URL(match[1], 'https://quranpedia.net');
@@ -48,7 +48,7 @@
         var surah = surahIndex >= 0 ? Number(parts[parts.length - 1]) : 0;
         var ayah = Number(url.searchParams.get('ayah_id') || url.searchParams.get('ayah'));
         var tag = match[0];
-        var sm = tag.match(/data-surah=["'](\\d+)["']/i), am = tag.match(/data-ayah=["'](\\d+)["']/i);
+        var sm = tag.match(/data-surah=["'](\d+)["']/i), am = tag.match(/data-ayah=["'](\d+)["']/i);
         if (sm) surah = Number(sm[1]);
         if (am) ayah = Number(am[1]);
         if (Number.isInteger(surah) && surah >= 1 && surah <= 114 && Number.isInteger(ayah) && ayah >= 1) {
