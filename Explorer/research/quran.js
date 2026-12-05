@@ -143,7 +143,7 @@
     if (!ayah) return { ok: false, status: 'invalid_reference' };
     if (typeof quote !== 'string' || !quote.trim()) return { ok: false, status: 'empty_quote' };
     var candidate = quote.trim();
-    var arabicLetters = candidate.match(/[\\u0621-\\u064A\\u066E-\\u06D3\\u06FA-\\u06FC]/g) || [];
+    var arabicLetters = candidate.match(/[\u0621-\u064A\u066E-\u06D3\u06FA-\u06FC]/g) || [];
     if (arabicLetters.length < MIN_QUOTE_ARABIC_LETTERS) {
       return { ok: false, status: 'quote_too_short', minimum_arabic_letters: MIN_QUOTE_ARABIC_LETTERS };
     }
