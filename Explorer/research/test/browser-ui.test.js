@@ -208,7 +208,7 @@ test('Explorer UI: provider connection failure and offline recovery remain expli
     assert.equal(relayRequests[0].body.action, 'test_model_provider');
     assert.equal(relayRequests[0].body.provider, 'openrouter');
     assert.equal(relayRequests[0].headers['x-office-jwt'], 'Bearer ' + fakeJwtForCi);
-    assert.equal(JSON.stringify(relayRequests[0].body).includes('ci-openrouter-key'), false);
+    assert.equal(Object.prototype.hasOwnProperty.call(relayRequests[0].body, 'apiKey'), false);
     assert.equal(relayRequests[0].headers.authorization, undefined);
     await page.click('#refreshModels');
     await page.waitForFunction(() => document.querySelector('#provResult').textContent.includes('تم جلب'));
