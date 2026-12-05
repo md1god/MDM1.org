@@ -12,6 +12,14 @@ test('requires two distinct, explicitly consented model families', async () => {
   assert.equal(result.availableFamilies.length, 1);
 });
 
+test('same endpoint and model cannot be relabelled as two independent families', async () => {
+  const a = profile('a','family-a'), b = profile('b','family-b');
+  b.baseUrl = a.baseUrl; b.model = a.model;
+  const result = await Discovery.run('سؤال', scope, evidence, [a,b], async () => ({ text: '{}' }));
+  assert.equal(result.status, 'not_run');
+  assert.equal(result.availableFamilies.length, 1);
+});
+
 test('analysts receive no peer outputs and claims must cite supplied evidence', async () => {
   const seen = [];
   const profiles = [profile('a','family-a'), profile('b','family-b'), profile('c','family-c')];
