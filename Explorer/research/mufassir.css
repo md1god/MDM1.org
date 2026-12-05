@@ -18,7 +18,7 @@ label input,label select,label textarea{margin-top:.25rem;}
 /* topbar */
 .mf-topbar{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.75rem clamp(1rem,3vw,2rem);background:rgba(16,12,8,.94);border-bottom:1px solid var(--border);box-shadow:0 10px 28px rgba(0,0,0,.32);backdrop-filter:blur(16px);position:sticky;top:0;z-index:10;}
 .mf-brand{display:flex;gap:.8rem;align-items:center;min-width:0;}
-.mf-logo{width:52px;height:52px;object-fit:contain;border-radius:13px;box-shadow:0 2px 12px rgba(0,0,0,.22);flex:0 0 auto;}
+.mf-logo{width:52px;height:52px;object-fit:contain;border-radius:13px;box-shadow:0 2px 12px rgba(0,0,0,.22);flex:0 0 auto;}.mf-logo-mark{display:grid;place-items:center;background:linear-gradient(135deg,#c9a84c,#6f5318);color:#090806;font-size:30px;font-weight:800;line-height:1;}
 .mf-brand h1{margin:0;font-size:1.3rem;}
 .mf-brand h1 small{color:var(--muted);font-size:.8rem;font-weight:400;}
 .mf-tagline{margin:0;color:var(--muted);font-size:.82rem;}
