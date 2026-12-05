@@ -27,7 +27,7 @@
   function parseAyahRefs(value) {
     var refs = [];
     String(value || '').split(',').forEach(function (item) {
-      var m = item.trim().match(/^(\d{1,3}):(\d{1,3})(?:-(\d{1,3}):(\d{1,3}))?$/);
+      var m = item.trim().match(/^(\d{1,3}):(\d{1,3})(?:-(?:(\d{1,3}):)?(\d{1,3}))?$/);
       if (!m) return;
       var s1 = Number(m[1]), a1 = Number(m[2]);
       var s2 = m[3] ? Number(m[3]) : s1, a2 = m[4] ? Number(m[4]) : a1;
