@@ -10,13 +10,15 @@ jobs:
     steps:
       - run: |
           O='Origin: https://mdm1.org'
-          pre(){ echo "== OPTIONS $1 [$2]"; curl -s -m 30 -D - -o /dev/null -X OPTIONS "$1" -H "$O" -H 'Access-Control-Request-Method: POST' -H "Access-Control-Request-Headers: $2" | grep -iE '^HTTP|access-control' || true; }
-          for u in https://opencode.ai/zen/v1 https://openrouter.ai/api/v1 https://api.groq.com/openai/v1; do
-            pre $u/chat/completions 'authorization,content-type'
-            pre $u/chat/completions 'authorization,content-type,http-referer,x-openrouter-title,x-title'
-            echo "== POST with invalid key $u"
-            curl -s -m 30 -i -X POST $u/chat/completions -H "$O" -H 'Authorization: Bearer invalid' -H 'Content-Type: application/json' -d '{"model":"big-pickle","messages":[{"role":"user","content":"ping"}]}' | grep -iE '^HTTP|access-control|error' | head -8 || true
+          curl -s -m 30 https://opencode.ai/zen/v1/models > m.json
+          echo "== base urls"; jq -r '.data[]|select(.id|test("free|pickle"))|"\(.id) \(.recommended_api) \(.api[.recommended_api].base_url)"' m.json
+          for u in https://opencode.ai/inference/openai/v1/chat/completions https://opencode.ai/inference/openai/v1/models https://opencode.ai/inference/v1/chat/completions https://opencode.ai/zen/v1/models; do
+            echo "== OPTIONS $u"; curl -s -m 30 -D - -o /dev/null -X OPTIONS $u -H "$O" -H 'Access-Control-Request-Method: POST' -H 'Access-Control-Request-Headers: authorization,content-type' | grep -iE '^HTTP|access-control' || true
           done
-          echo "== zen models"; curl -s -m 30 https://opencode.ai/zen/v1/models | head -c 3000; echo
-          echo "== openrouter free"; curl -s -m 30 https://openrouter.ai/api/v1/models | jq -r '.data[].id' | grep -E 'free' | head -40
-          echo "== live explorer version"; curl -s -m 30 https://mdm1.org/explorer/VERSION; curl -s -m 30 https://mdm1.org/explorer/research/providers.js | grep -nE "opencode.ai|openrouter/free|gpt-oss" | head
+          for m in big-pickle mimo-v2.6-flash-free; do
+            for u in https://opencode.ai/inference/openai/v1/chat/completions https://opencode.ai/zen/v1/chat/completions; do
+              for auth in 'Bearer invalid' ''; do
+                echo "== POST $m $u auth=[${auth:+invalid}]"; curl -s -m 40 -i -X POST $u -H "$O" ${auth:+-H "Authorization: $auth"} -H 'Content-Type: application/json' -d "{\"model\":\"$m\",\"max_tokens\":16,\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}]}" | grep -iE '^HTTP|access-control|error|choices' | cut -c1-300 | head -6 || true
+              done
+            done
+          done
