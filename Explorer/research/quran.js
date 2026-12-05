@@ -135,11 +135,19 @@
     var surah = getSurah(corpus, surahNumber);
     return surah ? surah.ayahs[Number(ayahNumber) - 1] || null : null;
   }
+  // A one- or two-letter fragment is too weak to identify a Quran quotation safely.
+  // Keep verification literal: no normalization, diacritic stripping, or fuzzy matching.
+  var MIN_QUOTE_ARABIC_LETTERS = 3;
   function verifyQuote(corpus, surahNumber, ayahNumber, quote) {
     var ayah = getAyah(corpus, surahNumber, ayahNumber);
     if (!ayah) return { ok: false, status: 'invalid_reference' };
-    if (typeof quote !== 'string' || !quote.length) return { ok: false, status: 'empty_quote' };
-    var exact = ayah.text.indexOf(quote) !== -1;
+    if (typeof quote !== 'string' || !quote.trim()) return { ok: false, status: 'empty_quote' };
+    var candidate = quote.trim();
+    var arabicLetters = candidate.match(/[\\u0621-\\u064A\\u066E-\\u06D3\\u06FA-\\u06FC]/g) || [];
+    if (arabicLetters.length < MIN_QUOTE_ARABIC_LETTERS) {
+      return { ok: false, status: 'quote_too_short', minimum_arabic_letters: MIN_QUOTE_ARABIC_LETTERS };
+    }
+    var exact = ayah.text.indexOf(candidate) !== -1;
     return {
       ok: exact,
       status: exact ? 'exact_substring' : 'quote_rejected',
