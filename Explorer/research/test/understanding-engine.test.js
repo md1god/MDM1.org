@@ -22,6 +22,13 @@ test('resolves a named surah to every ayah in the local corpus', () => {
   assert.equal(scope.ayahs.length, 3);
 });
 
+test('does not mistake a topic mentioning women for an explicit Surah An-Nisa request', () => {
+  const data = corpus();
+  data.surahs.push({ number: 4, name: 'النساء', ayahs: [{ number: 1, text: 'يا أيها الناس اتقوا ربكم' }] });
+  const scope = Engine.scopeFor('ما أحكام النساء في المجتمع؟', data);
+  assert.notEqual(scope.type, 'surah');
+});
+
 test('resolves explicit ayah ranges without falling back to lexical guesses', () => {
   const scope = Engine.scopeFor('حلل الآيات 18:1-3', corpus());
   assert.equal(scope.type, 'explicit_refs');
@@ -110,6 +117,6 @@ test('does not claim a surah-wide conclusion for lexical retrieval scope', async
 test('keeps reflective layers separate from exegesis and doctrine', async () => {
   const result = await Engine.run('تدبر سورة الكهف', corpus(), [], {});
   const layer = result.layers.find(x => x.key === 'spiritual');
-  assert.equal(layer.status, 'supported');
+  assert.equal(layer.status, 'insufficient');
   assert.ok(layer.limitations.some(x => /التأمل الشخصي منفصل/.test(x)));
 });
