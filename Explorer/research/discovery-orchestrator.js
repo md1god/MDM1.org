@@ -117,7 +117,9 @@
         note: 'لم يُنفذ اكتشاف متعدد العائلات؛ لا يُستعاض عن تنوع العائلات بتكرار النموذج نفسه.' };
     }
     var analyses = [], sequence = 0;
-    var settled = await Promise.all(active.map(async function (profile) {
+    var analystProfiles = active.length >= 3 ? active.slice(0, Math.max(2, active.length - 2)) : active.slice();
+    var reviewerPool = active.slice(analystProfiles.length);
+    var settled = await Promise.all(analystProfiles.map(async function (profile) {
       var id = 'A' + (++sequence);
       try {
         var out = await call(generate, profile, analystPrompt(question, packet), 'أنت باحث مستقل. لا ترى تحليلات النماذج الأخرى.', options.analystTokens || 2200);
@@ -133,7 +135,7 @@
     var claimIds = [];
     analyses.forEach(function (a) { a.claims.forEach(function (c, i) { c.id = a.id + '-C' + (i + 1); claimIds.push(c.id); }); });
     var claimsForReview = analyses.filter(function (a) { return a.claims.length; }).map(function (a) { return { analystId: a.id, family: a.family, claims: a.claims }; });
-    var reviewerPool = active.filter(function (p) { return !analyses.some(function (a) { return a.family === familyOf(p); }); });
+    
     var verification = { status: 'not_run', findings: [], gaps: ['لا توجد عائلة نموذج مستقلة متاحة لمدقق الأدلة.'] };
     var adversarial = { status: 'not_run', findings: [], gaps: ['لا توجد عائلة نموذج مستقلة متاحة لمحاولة النقض.'] };
     var synthesis = { status: 'not_run', claims: [], disagreements: [], limitations: ['لا يوجد مركّب مستقل عن عائلات المحللين.'] };
