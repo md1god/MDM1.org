@@ -214,7 +214,7 @@
     });
   }
   function adjudicationPrompt(question, layers, scope, evidence) {
-    var findings = [];
+    var findings = [], sourceEvidence = (evidence || []).slice(0, 12).map(function (e) { return { id: e.chunkId || e.id || null, source: e.file || e.book || e.source || null, location: e.section || null, text: String(e.text || e.snippet || '').slice(0, 500) }; });
     (layers || []).forEach(function (layer) {
       (layer.claims || []).forEach(function (claim) {
         if (findings.length >= 48) return;
@@ -223,7 +223,7 @@
       });
     });
     return 'أنت مراجع تركيبي مستقل لنتائج طبقات فهم متعددة. لا تصوّت ولا تعتبر كثرة الطبقات دليلاً. ميّز الاتفاق الحقيقي على الدعوى من مجرد اشتراكها في الآية، وبيّن التعارض والقصور. السؤال: ' + question +
-      '\\nالنطاق: ' + scope.note + '\\nنتائج الطبقات: ' + JSON.stringify(findings) +
+      '\\nالنطاق: ' + scope.note + '\\nنتائج الطبقات: ' + JSON.stringify(findings) + '\\nمصادر الأدلة المتاحة: ' + JSON.stringify(sourceEvidence) +
       '\\nأخرج JSON فقط: {"status":"convergent|mixed|insufficient","agreements":[{"statement":"...","layerKeys":["literal","analytical"],"ayahRefs":["18:1"],"evidenceIds":[]}],"disagreements":[{"issue":"...","positions":[{"layerKey":"critical","position":"...","ayahRefs":["18:1"],"evidenceIds":[]}],"why_unresolved":"..."}],"gaps":["..."],"synthesisClaims":[{"text":"...","layerKeys":["analytical"],"ayahRefs":["18:1"],"evidenceIds":["source-id"],"kind":"reasoned_inference"}]}. ' +
       'كل layerKey يجب أن يكون من الطبقات المرفقة، وكل مرجع آية من النطاق المرفق، وكل معرف دليل موجود. الاتفاق يحتاج طبقتين مختلفتين على الأقل. لا تُحوّل التوافق إلى برهان، ولا تحسم الخلاف بلا دليل، ولا تكتب نص آية. إذا لم توجد نتائج كافية فاستخدم insufficient.';
   }
