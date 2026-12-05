@@ -52,7 +52,10 @@ test('key storage namespacing; never plaintext in repo (keyName only)', () => {
 
 test('provider presets use current Groq default and OpenRouter metadata headers', async () => {
   const groq = P.getPreset('groq');
+  const opencode = P.getPreset('opencode');
   assert.ok(groq.models.includes('openai/gpt-oss-20b'));
+  assert.ok(opencode.models.includes('big-pickle'));
+  assert.ok(!opencode.models.includes('opencode/big-pickle'));
   const origFetch = global.fetch;
   let seen;
   global.fetch = async (url, init) => {
