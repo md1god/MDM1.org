@@ -4,10 +4,10 @@
 (function (root, factory) {
   'use strict';
   var Secrets = root.MufassirSecrets || (typeof require === 'function' ? require('./secrets.js') : null);
-  var api = factory(Secrets);
+  var api = factory(Secrets, root);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.MufassirProviders = api;
-}(typeof self !== 'undefined' ? self : this, function (Secrets) {
+}(typeof self !== 'undefined' ? self : this, function (Secrets, root) {
   'use strict';
 
   var PROVIDER_TYPES = ['opencode', 'openrouter', 'groq', 'openai-compatible', 'anthropic', 'google', 'local-openai', 'local-webllm', 'custom'];
@@ -32,16 +32,33 @@
     try { var u = new URL(provider.baseUrl); return LOCAL_HOSTS.test(u.hostname); } catch (e) { return false; }
   }
 
+  function relayProviderName(provider) {
+    var base = trimSlash(provider && provider.baseUrl), type = String(provider && provider.type || '');
+    if (type === 'opencode' && base === 'https://opencode.ai/zen/v1') return 'opencode';
+    if (type === 'openrouter' && base === 'https://openrouter.ai/api/v1') return 'openrouter';
+    if (type === 'groq' && base === 'https://api.groq.com/openai/v1') return 'groq';
+    if (type === 'anthropic' && base === 'https://api.anthropic.com') return 'anthropic';
+    if (type === 'google' && base === 'https://generativelanguage.googleapis.com') return 'google';
+    if (type === 'openai-compatible' && base === 'https://api.openai.com/v1') return 'openai';
+    return null;
+  }
+  function usesRelay(provider) {
+    return !!(!isLocal(provider) && relayProviderName(provider) && root && root.ExplorerRelay &&
+      typeof root.ExplorerRelay.enabled === 'function' && root.ExplorerRelay.enabled());
+  }
+
   /* What exactly would be sent if used? Surfaced to the user before external calls. */
   function disclosure(provider) {
-    var local = isLocal(provider);
+    var local = isLocal(provider), viaRelay = usesRelay(provider);
     return {
       local: local,
-      destination: local ? ('local ' + provider.baseUrl) : provider.baseUrl,
+      destination: local ? ('local ' + provider.baseUrl) : (viaRelay ? 'Explorer server relay → ' + provider.baseUrl : provider.baseUrl),
       sendsSnippets: true,
       note: local
         ? 'نموذج محلي: لا يُرسل شيء خارج جهازك.'
-        : 'مزوّد خارجي: سيُرسل إليه نص السؤال ومقتطفات من المصادر المفهرسة (ومفتاح API في ترويسة المصادقة الخاصة بالمزوّد). لا يُرفع المشروع كاملاً. يُطلب تأكيدك قبل الإرسال. المعالجة والفهرسة تبقى محلية.'
+        : viaRelay
+          ? 'مزوّد خارجي عبر وسيط Explorer الخادمي: يُرسل نص السؤال ومقتطفات المصادر إلى Edge Function ثم إلى المزود المحدد. مفاتيح API تبقى في Supabase Edge Function Secrets ولا تصل المتصفح. يلزم تسجيل الدخول وموافقة الإرسال.'
+          : 'مزوّد خارجي: سيُرسل إليه نص السؤال ومقتطفات من المصادر المفهرسة ومفتاح API في ترويسة المصادقة. لا يُرفع المشروع كاملاً. يُطلب تأكيدك قبل الإرسال. المعالجة والفهرسة تبقى محلية.'
     };
   }
 
@@ -72,8 +89,10 @@
     provider = normalize(provider);
     if (provider.type === 'local-webllm') throw new Error('مزوّد WebLLM الخاص بوكلاء البحث غير موصول بمحرك المساعد المحلي المستقل. استخدم local-openai مع Ollama أو LM Studio، أو أضف محرك WebLLM قبل تفعيله.');
     if (!isLocal(provider) && !provider.consentSendData) { var catalogConsent = new Error('تأكيد إرسال البيانات إلى المزوّد الخارجي مطلوب قبل طلب قائمة النماذج.'); catalogConsent.code = 'CONSENT_REQUIRED'; throw catalogConsent; }
-    var key = await authHeader(provider);
     if (!provider.baseUrl) throw new Error('baseUrl غير مضبوط');
+    var remoteProvider = relayProviderName(provider);
+    if (!isLocal(provider) && remoteProvider && root && root.ExplorerRelay && root.ExplorerRelay.enabled()) { var remoteModels = await root.ExplorerRelay.call('list_models', { provider: remoteProvider }); return Array.isArray(remoteModels.models) ? remoteModels.models : []; }
+    var key = await authHeader(provider);
     var base = trimSlash(provider.baseUrl), url, headers;
     if (provider.type === 'anthropic') {
       url = base + '/v1/models?limit=1000';
@@ -103,6 +122,8 @@
     if (!isLocal(provider) && !provider.consentSendData) return { ok: false, error: 'تأكيد الإرسال إلى المزوّد الخارجي مطلوب قبل اختبار الاتصال.', code: 'CONSENT_REQUIRED', latencyMs: 0 };
     if (!provider.baseUrl) return { ok: false, error: 'baseUrl غير مضبوط', latencyMs: 0 };
     try {
+      var remoteProvider = relayProviderName(provider);
+      if (!isLocal(provider) && remoteProvider && root && root.ExplorerRelay && root.ExplorerRelay.enabled()) { var remoteTest = await root.ExplorerRelay.call('test_model_provider', { provider: remoteProvider, model: provider.model }); return { ok: remoteTest.ok === true, latencyMs: Number(remoteTest.latencyMs) || Date.now() - start, model: provider.model || null, type: provider.type || 'custom', transport: 'supabase-edge-relay' }; }
       var key = await authHeader(provider);
       if (!isLocal(provider) && provider.requiresKey !== false && !key) return { ok: false, error: 'مفتاح API مفقود (يُحفظ في الخزنة المشفّرة، لا في المستودع)', latencyMs: Date.now() - start };
       var res = await ping(provider, key);
@@ -137,6 +158,8 @@
     if (!isLocal(provider) && !provider.consentSendData && !(req && req.allowExternal)) { var ce = new Error('إرسال بيانات المشروع إلى مزوّد خارجي يتطلب موافقة صريحة'); ce.code = 'CONSENT_REQUIRED'; throw ce; }
     req = req || {}; provider = normalize(provider); var type = provider.type || 'openai-compatible';
     if (type === 'local-webllm') throw new Error('مزوّد WebLLM الخاص بوكلاء البحث غير موصول بمحرك المساعد المحلي المستقل. استخدم local-openai مع Ollama أو LM Studio.');
+    var remoteProvider = relayProviderName(provider);
+    if (!isLocal(provider) && remoteProvider && root && root.ExplorerRelay && root.ExplorerRelay.enabled()) return await root.ExplorerRelay.call('generate_model', { provider: remoteProvider, model: provider.model, system: req.system || '', prompt: req.prompt || '', maxTokens: req.maxTokens || 1500, temperature: req.temperature });
     var key = await authHeader(provider); var base = trimSlash(provider.baseUrl);
     var messages = [{ role: 'system', content: req.system || '' }, { role: 'user', content: req.prompt || '' }].filter(function (m) { return m.content; });
     var timeoutMs = req.timeoutMs || provider.timeoutMs || 60000;
@@ -175,5 +198,5 @@
     return null;
   }
 
-  return { PROVIDER_TYPES: PROVIDER_TYPES, PROVIDER_PRESETS: PROVIDER_PRESETS, getPreset: getPreset, providerId: providerId, normalize: normalize, isLocal: isLocal, disclosure: disclosure, testConnection: testConnection, listModels: listModels, generate: generate, generateWithFallback: generateWithFallback, setKey: setKey, hasKey: hasKey, clearKey: clearKey, keyName: keyName };
+  return { PROVIDER_TYPES: PROVIDER_TYPES, PROVIDER_PRESETS: PROVIDER_PRESETS, getPreset: getPreset, providerId: providerId, normalize: normalize, isLocal: isLocal, usesRelay: usesRelay, disclosure: disclosure, testConnection: testConnection, listModels: listModels, generate: generate, generateWithFallback: generateWithFallback, setKey: setKey, hasKey: hasKey, clearKey: clearKey, keyName: keyName };
 }));
