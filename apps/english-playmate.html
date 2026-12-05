@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>محادثة إنجليزية تفاعلية للطفل مع المساعد الذكي | MDM1</title>
+<meta name="description" content="تطبيق ويب يتيح للطفل ممارسة محادثة بسيطة باللغة الإنجليزية مع مساعد ذكي يتذكر اسمه وآخر موضوع تم التطرق إليه، ويوفر للوالدين نافذة لعرض النص المتبادل وإعادة ضبط الإعدادات بسهولة وأمان.">
+<link rel="canonical" href="https://mdm1.org/apps/english-playmate.html">
+<meta property="og:title" content="محادثة إنجليزية تفاعلية للطفل مع المساعد الذكي">
+<meta property="og:description" content="تطبيق ويب يتيح للطفل ممارسة محادثة بسيطة باللغة الإنجليزية مع مساعد ذكي يتذكر اسمه وآخر موضوع تم التطرق إليه، ويوفر للوالدين نافذة لعرض النص المتبادل وإعادة ضبط الإعدادات بسهولة وأمان.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/english-playmate.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app .card {
+  background: var(--dark);
+  border: 1px solid var(--gold-dim);
+  border-radius: 0.5rem;
+  padding: 1rem;
+}
+.app .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.app .input, .app .textarea, .app select {
+  background: var(--dark);
+  color: var(--light);
+  border: 1px solid var(--gold);
+  border-radius: 0.3rem;
+  padding: 0.4rem;
+  flex: 1;
+}
+.app .button, .app .button.sec {
+  background: var(--gold);
+  color: var(--dark);
+  border: none;
+  border-radius: 0.3rem;
+  padding: 0.4rem 0.8rem;
+  cursor: pointer;
+}
+.app .button.sec {
+  background: var(--gold-dim);
+  color: var(--light);
+}
+.app .out {
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+.app .out .assistant {
+  color: var(--gold-bright);
+}
+.app .out .child {
+  color: var(--light);
+}
+.app #parentPanel {
+  background: var(--dark);
+}
+.app #transcriptArea {
+  width: 100%;
+  resize: vertical;
+}
+.app .divider {
+  border-color: var(--gold-dim);
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "ChatKid", "url": "https://mdm1.org/apps/english-playmate.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف أبدأ المحادثة مع المساعد؟", "acceptedAnswer": {"@type": "Answer", "text": "أدخل اسم الطفل ثم اضغط زر “ابدأ”. بعد ذلك يمكنك كتابة جملة إنجليزية في الحقل المخصص وإرسالها."}}, {"@type": "Question", "name": "هل يستطيع المساعد تذكر ما تحدثنا عنه؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، يحتفظ بالمساعدة بآخر موضوع تم مناقشته خلال الجلسة الحالية ويستخدمه لتوجيه الردود."}}, {"@type": "Question", "name": "كيف يمكنني مشاهدة النص الكامل للمحادثة؟", "acceptedAnswer": {"@type": "Answer", "text": "اضغط على “إظهار لوحة الوالدين” لتظهر نافذة النص المتبادل، حيث يمكنك قراءة كل ما تم قوله."}}, {"@type": "Question", "name": "هل يمكنني حفظ أو تحميل سجل المحادثة؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، استخدم زر “تصدير السجل” لتحميل ملف JSON، ويمكنك استيراد سجل سابق عبر زر “استيراد السجل”."}}, {"@type": "Question", "name": "ماذا يحدث إذا أردت بدء جلسة جديدة؟", "acceptedAnswer": {"@type": "Answer", "text": "اضغط زر “إعادة ضبط” داخل لوحة الوالدين؛ سيُمسح كل البيانات وتعود للبدء من جديد."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">ChatKid</h1>
+  <p class="page-sub">تطبيق ويب يتيح للطفل ممارسة محادثة بسيطة باللغة الإنجليزية مع مساعد ذكي يتذكر اسمه وآخر موضوع تم التطرق إليه، ويوفر للوالدين نافذة لعرض النص المتبادل وإعادة ضبط الإعدادات بسهولة وأمان.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app" dir="rtl" style="font-family: inherit; color: var(--light);">
+  <p>
+    هذا التطبيق يتيح للطفل ممارسة المحادثة بالإنجليزية بسهولة. من خلال إدخال اسمه، يحصل على تحية شخصية ويستطيع كتابة جمل بسيطة يتفاعل معها المساعد وفق قواعد مسبقة. يحتفظ التطبيق بآخر موضوع تم الحديث عنه داخل الجلسة الحالية، مما يساعد على استمرارية الحوار. للوالدين هناك نافذة خاصة تعرض النص الكامل للحوارات مع إمكانية تصدير أو استيراد السجل وإعادة ضبط الإعدادات لتجربة جديدة. كل ذلك يأتي بتصميم يتماشى مع السمة الداكنة والذهبية للموقع ويعمل داخل صفحة موجودة دون الحاجة إلى تحميل موارد إضافية.
+  </p>
+  <div class="card">
+    <div class="row">
+      <label for="nameInput">اسم الطفل</label>
+      <input type="text" id="nameInput" class="input" placeholder="اكتب الاسم هنا">
+      <button id="startBtn" class="button">ابدأ</button>
+    </div>
+    <div id="chatSection" class="out" style="margin-top:1rem; min-height:150px; background:var(--dark); padding:0.5rem; overflow-y:auto;"></div>
+    <div class="row" style="margin-top:0.5rem;">
+      <input type="text" id="userInput" class="input" placeholder="اكتب جملة إنجليزية">
+      <button id="sendBtn" class="button">أرسل</button>
+    </div>
+    <hr class="divider" style="margin:1rem 0;">
+    <button id="toggleParentBtn" class="button sec">إظهار لوحة الوالدين</button>
+    <div id="parentPanel" class="card" style="display:none; margin-top:1rem;">
+      <label for="transcriptArea">النص المتبادل</label>
+      <textarea id="transcriptArea" class="textarea" rows="6" readonly></textarea>
+      <div class="row" style="margin-top:0.5rem;">
+        <button id="resetBtn" class="button sec">إعادة ضبط</button>
+        <button id="exportBtn" class="button">تصدير السجل</button>
+        <input type="file" id="importFile" class="input" accept=".json" style="display:none;">
+        <button id="importBtn" class="button sec">استيراد السجل</button>
+      </div>
+    </div>
+  </div>
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف أبدأ المحادثة مع المساعد؟</h3><p>أدخل اسم الطفل ثم اضغط زر “ابدأ”. بعد ذلك يمكنك كتابة جملة إنجليزية في الحقل المخصص وإرسالها.</p><h3>هل يستطيع المساعد تذكر ما تحدثنا عنه؟</h3><p>نعم، يحتفظ بالمساعدة بآخر موضوع تم مناقشته خلال الجلسة الحالية ويستخدمه لتوجيه الردود.</p><h3>كيف يمكنني مشاهدة النص الكامل للمحادثة؟</h3><p>اضغط على “إظهار لوحة الوالدين” لتظهر نافذة النص المتبادل، حيث يمكنك قراءة كل ما تم قوله.</p><h3>هل يمكنني حفظ أو تحميل سجل المحادثة؟</h3><p>نعم، استخدم زر “تصدير السجل” لتحميل ملف JSON، ويمكنك استيراد سجل سابق عبر زر “استيراد السجل”.</p><h3>ماذا يحدث إذا أردت بدء جلسة جديدة؟</h3><p>اضغط زر “إعادة ضبط” داخل لوحة الوالدين؛ سيُمسح كل البيانات وتعود للبدء من جديد.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="keyboard-nav-trainer.html" style="color:var(--gold-bright);font-weight:700">مدرّب اختصارات المتصفح: نوافذ وتحديات تفاعلية</a><span style="opacity:.75"> — تطبيق تفاعلي يحاكي نافذة متصفح داخل الصفحة للتدرّب على اختصارات لوحة المفاتيح عبر تحديات متدرجة وتصحيح فوري…</span></li><li style="margin:.5rem 0"><a href="offline-map-studio.html" style="color:var(--gold-bright);font-weight:700">محوّل الجداول وGeoJSON إلى خرائط تفاعلية دون خادم</a><span style="opacity:.75"> — خرائط تفاعلية من الجداول وإحداثيات GPS وGeoJSON دون خادم أو حساب أو إنترنت، مع التلوين بالقيم والتجميع…</span></li><li style="margin:.5rem 0"><a href="petri-evolution-lab.html" style="color:var(--gold-bright);font-weight:700">مختبر تطوّر الكائنات الدقيقة: محاكاة تفاعلية للأحياء المجهرية</a><span style="opacity:.75"> — صمّم كائناً وحيد الخلية، واضبط الغذاء والضوء والحرارة والمفترسات، وراقب التنافس والتكاثر والتحوّر في طبق…</span></li><li style="margin:.5rem 0"><a href="starway-explorer.html" style="color:var(--gold-bright);font-weight:700">خريطة سماء تفاعلية</a><span style="opacity:.75"> — تطبيق ويب لعرض خريطة سماء تفاعلية ثلاثية الأبعاد تتيح استكشاف الكواكب والنجوم وضبط التاريخ والوقت وتكبير…</span></li><li style="margin:.5rem 0"><a href="symbolic-math-studio.html" style="color:var(--gold-bright);font-weight:700">رياضيات رمزية تفاعلية</a><span style="opacity:.75"> — أداة تفاعلية لتبسيط المعادلات والمشتقات والتكاملات والمصفوفات ورسم الدوال داخل المتصفح، تطبيق مجاني من…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-05 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+(() => {
+  const nameInput = document.getElementById('nameInput');
+  const startBtn = document.getElementById('startBtn');
+  const chatOut = document.getElementById('chatSection');
+  const userInput = document.getElementById('userInput');
+  const sendBtn = document.getElementById('sendBtn');
+  const toggleParentBtn = document.getElementById('toggleParentBtn');
+  const parentPanel = document.getElementById('parentPanel');
+  const transcriptArea = document.getElementById('transcriptArea');
+  const resetBtn = document.getElementById('resetBtn');
+  const exportBtn = document.getElementById('exportBtn');
+  const importBtn = document.getElementById('importBtn');
+  const importFile = document.getElementById('importFile');
+
+  let childName = '';
+  let lastTopic = '';
+  const conversation = [];
+
+  const appendMessage = (speaker, text) => {
+    const span = document.createElement('span');
+    span.className = speaker === 'assistant' ? 'assistant' : 'child';
+    span.textContent = `${speaker === 'assistant' ? 'Assistant' : childName}: ${text}`;
+    chatOut.appendChild(span);
+    chatOut.appendChild(document.createElement('br'));
+    conversation.push({ speaker, text });
+    updateTranscript();
+  };
+
+  const updateTranscript = () => {
+    const lines = conversation.map(m => `${m.speaker === 'assistant' ? 'Assistant' : childName}: ${m.text}`);
+    transcriptArea.value = lines.join('\n');
+  };
+
+  const simpleAssistant = (msg) => {
+    const lower = msg.toLowerCase().trim();
+    if (lower.includes('hello') || lower.includes('hi')) {
+      lastTopic = 'greeting';
+      return `Hello ${childName}! How are you?`;
+    }
+    if (lower.includes('dog')) {
+      lastTopic = 'dog';
+      return 'I love dogs! Do you have a dog?';
+    }
+    if (lower.includes('cat')) {
+      lastTopic = 'cat';
+      return 'Cats are cute. What color is your cat?';
+    }
+    if (lower.includes('bye')) {
+      lastTopic = 'farewell';
+      return 'Goodbye! See you next time.';
+    }
+    return `That sounds interesting! Tell me more about ${lastTopic || 'it'}.`;
+  };
+
+  startBtn.addEventListener('click', () => {
+    const name = nameInput.value.trim();
+    if (!name) return;
+    childName = name;
+    chatOut.innerHTML = '';
+    conversation.length = 0;
+    appendMessage('assistant', `Nice to meet you, ${childName}!`);
+  });
+
+  sendBtn.addEventListener('click', () => {
+    const msg = userInput.value.trim();
+    if (!msg) return;
+    appendMessage('child', msg);
+    const reply = simpleAssistant(msg);
+    appendMessage('assistant', reply);
+    userInput.value = '';
+  });
+
+  toggleParentBtn.addEventListener('click', () => {
+    const visible = parentPanel.style.display === 'none';
+    parentPanel.style.display = visible ? 'block' : 'none';
+    toggleParentBtn.textContent = visible ? 'إخفاء لوحة الوالدين' : 'إظهار لوحة الوالدين';
+  });
+
+  resetBtn.addEventListener('click', () => {
+    childName = '';
+    lastTopic = '';
+    conversation.length = 0;
+    chatOut.innerHTML = '';
+    transcriptArea.value = '';
+    nameInput.value = '';
+    userInput.value = '';
+  });
+
+  exportBtn.addEventListener('click', () => {
+    const data = JSON.stringify({ childName, lastTopic, conversation });
+    const blob = new Blob([data], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'conversation.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  importBtn.addEventListener('click', () => {
+    importFile.click();
+  });
+
+  importFile.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const obj = JSON.parse(ev.target.result);
+        childName = obj.childName || '';
+        lastTopic = obj.lastTopic || '';
+        conversation.length = 0;
+        (obj.conversation || []).forEach(m => conversation.push(m));
+        chatOut.innerHTML = '';
+        conversation.forEach(m => {
+          const span = document.createElement('span');
+          span.className = m.speaker === 'assistant' ? 'assistant' : 'child';
+          span.textContent = `${m.speaker === 'assistant' ? 'Assistant' : childName}: ${m.text}`;
+          chatOut.appendChild(span);
+          chatOut.appendChild(document.createElement('br'));
+        });
+        updateTranscript();
+      } catch (err) {
+        alert('ملف غير صالح');
+      }
+    };
+    reader.readAsText(file);
+    importFile.value = '';
+  });
+})();
+</script>
+</body>
+</html>
