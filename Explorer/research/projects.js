@@ -77,10 +77,8 @@
   Projects.prototype.remove = function (id, confirm) {
     if (confirm !== true) return Promise.reject(Object.assign(new Error('الحذف يتطلب تأكيداً صريحاً'), { code: 'CONFIRM_REQUIRED' }));
     var self = this;
-    return this.store.del('projects', id)
-      .then(function () { return self.store.purgeProject(id); })
-      .then(function () { return self.current().then(function (cur) { return cur === id ? self.setCurrent(null) : null; }); })
-      .then(function () { return { ok: true, id: id }; });
+    // The store performs one atomic purge across project + dependent records + current selection.
+    return this.store.purgeProject(id).then(function () { return { ok: true, id: id }; });
   };
 
   /* Current selection */
