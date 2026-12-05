@@ -58,6 +58,7 @@ test('device pairing exposes create, consume, status, and server-side cancellati
   assert.equal(typeof client.pairingStatus, 'function');
   assert.equal(typeof client.cancelPairing, 'function');
   await assert.rejects(() => client.consumePairing('short'), /رمز الربط غير صالح/);
+  await assert.rejects(() => client.pairingStatus('short'), /رمز الربط غير صالح/);
   await assert.rejects(() => client.cancelPairing('short'), /رمز الربط غير صالح/);
 });
 
