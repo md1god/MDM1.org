@@ -223,3 +223,34 @@ a:focus-visible,button:focus-visible,summary:focus-visible,.mf-nav-item:focus-vi
 .mf-agent-controls .mf-check{grid-column:1 / -1}
 .mf-agent-controls .mf-btn{grid-column:1 / -1;justify-self:start}
 @media(max-width:540px){.mf-agent-controls{grid-template-columns:1fr;min-width:100%}.mf-agent-controls .mf-check,.mf-agent-controls .mf-btn{grid-column:auto}.mf-agent>.danger{width:100%}}
+
+
+/* Explorer Pro integration: preserve the existing application components while
+   improving hierarchy, keyboard operation, and narrow-screen usability. */
+.mf-card,.mf-agent,.mf-task,.mf-result,.mf-source,.mf-report,.mf-connector{
+  transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease;
+}
+.mf-card:hover,.mf-agent:hover,.mf-task:hover,.mf-source:hover,.mf-report:hover,.mf-connector:hover{
+  border-color:rgba(201,168,76,.48);
+  box-shadow:0 12px 30px rgba(0,0,0,.2);
+}
+.mf-agent{align-items:stretch;}
+.mf-agent-main{overflow-wrap:anywhere;}
+.mf-agent-controls input,.mf-agent-controls select{min-width:0;}
+.mf-ask{background:linear-gradient(145deg,rgba(16,12,8,.96),rgba(24,19,13,.9));}
+.mf-ask textarea{min-height:108px;}
+.mf-result{overflow-wrap:anywhere;}
+.mf-result-head .mf-badge{white-space:nowrap;}
+.mf-cites li{overflow-wrap:anywhere;}
+.mf-btn:disabled{opacity:.58;cursor:progress;filter:saturate(.65);}
+.mf-working[role="status"]{display:flex;align-items:center;gap:.55rem;padding:.7rem .9rem;background:var(--surface2);border:1px solid var(--border);border-radius:9px;}
+.mf-working[role="status"]::before{content:"";width:1rem;height:1rem;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:mf-spin .8s linear infinite;}
+@keyframes mf-spin{to{transform:rotate(360deg);}}
+@media(max-width:820px){
+  .mf-agent{align-items:stretch;}
+  .mf-agent-main{flex-basis:100%;}
+  .mf-agent-controls{flex-basis:100%;}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;}
+}
