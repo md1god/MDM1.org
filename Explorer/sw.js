@@ -1,14 +1,14 @@
 /* مستكشف Explorer — offline service worker. App-specific cache; no API/secret caching; versioned. */
 (function () {
   'use strict';
-  var VERSION = '20261206pwa174';
+  var VERSION = '20261206pwa175';
   var CACHE = 'mufassir-pwa-' + VERSION;          // app-specific, NOT shared with other apps
   var CORE = [
-    './', './index.html', './legacy-office.html',
+    './', './index.html', './legacy-office.html', './research.html',
     './research/mufassir.css', './research/mufassir.js', './research/i18n.js',
     './research/util.js', './research/tafsir-rag.js', './research/understanding-layers.js', './research/understanding-engine.js', './research/discovery-orchestrator.js', './research/workspace-memory.js', './research/inference-audit.js', './research/research-sources.js', './research/safepath.js', './research/store.js', './research/projects.js',
     './research/extract.js', './research/chunk.js', './research/embed.js', './research/kb.js', './research/quran.js', './research/research.js',
-    './research/tasks.js', './research/team.js', './research/autosync.js', './research/handles.js', './research/secrets.js', './research/providers.js', './research/connectors.js', './research/cloud-sync.js',
+    './research/tasks.js', './research/team.js', './research/autosync.js', './research/handles.js', './research/secrets.js', './research/local-model.js', './research/providers.js', './research/connectors.js', './research/cloud-sync.js',
     './research/mufassir-docx.js', './research/mufassir-pdf.js', './research/report.js', './research/fsaccess.js', './research/agents.js',
     './office-sanitize.js', './pwa.js', './office-config.js', './office-auth.js', './research/explorer-relay.js', './research/source-independence.js',
     './vendor/jszip.min.js', './vendor/fontkit.umd.js', './vendor/qrcode.min.js',

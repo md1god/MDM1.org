@@ -44,7 +44,7 @@ test('Explorer UI: navigation, research controls, Quran entry, and mobile layout
     page.on('console', (message) => { if (message.type() === 'error' && !/referrer-policy|Failed to load resource/i.test(message.text())) pageErrors.push(message.text()); });
     page.on('response', (response) => { if (response.status() >= 400 && !/\/quran\/quran-corpus\.json\.gz\.b64$/.test(response.url())) pageErrors.push(`${response.status()} ${response.url()}`); });
 
-    await page.goto(base + '/', { waitUntil: 'networkidle' });
+    await page.goto(base + '/research.html', { waitUntil: 'networkidle' });
     await page.waitForSelector('.mf-nav');
     assert.equal(await page.getAttribute('html', 'dir'), 'rtl');
     assert.equal(await page.getAttribute('html', 'lang'), 'ar');
@@ -284,4 +284,24 @@ test('Explorer UI: QR pairing deep link opens the confirmation flow on mobile', 
     try { await browser.close(); } catch (error) {}
     server.kill();
   }
+});
+
+
+test('Explorer home restores the full office interface and links to the research workspace', { timeout: 90000 }, async (t) => {
+  if (!canResolve('playwright')) { t.skip('playwright is not installed; run npm install and npx playwright install chromium'); return; }
+  let chromium;
+  try { chromium = require('playwright').chromium; } catch (error) { t.skip('Playwright could not be loaded: ' + error.message); return; }
+  let browser;
+  try { browser = await chromium.launch({ headless: true }); } catch (error) { t.skip('Chromium is not installed: ' + error.message); return; }
+  const { server, base } = await startServer();
+  try {
+    const page = await browser.newPage();
+    await page.goto(base + '/', { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('.nav-list');
+    assert.ok(await page.locator('.nav-item[data-tab]').count() >= 20);
+    assert.equal(await page.locator('#quickApiBtn').count(), 1);
+    assert.equal(await page.locator('#oneClickEverythingBtn').count(), 1);
+    assert.equal(await page.locator('a[href="research.html"]').count(), 1);
+    assert.equal(await page.locator('#tab-chat').count(), 1);
+  } finally { await browser.close(); server.kill(); }
 });

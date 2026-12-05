@@ -230,3 +230,41 @@ test('official OpenAI, Anthropic and Gemini presets are wired to the server rela
  assert.equal(anthropic.baseUrl,'https://api.anthropic.com');assert.equal(anthropic.type,'anthropic');
  assert.equal(google.baseUrl,'https://generativelanguage.googleapis.com');assert.equal(google.type,'google');
 });
+
+
+test('provider presets contain endpoints only; no hard-coded model is selected', () => {
+  for (const id of ['openai','anthropic','google','openrouter','groq','opencode','ollama','lmstudio','browser-local']) {
+    const preset = P.getPreset(id);
+    assert.ok(preset, 'missing preset ' + id);
+    assert.deepEqual(preset.models, []);
+  }
+  assert.equal(P.getPreset('openai').baseUrl, 'https://api.openai.com/v1');
+  assert.equal(P.getPreset('anthropic').baseUrl, 'https://api.anthropic.com');
+  assert.equal(P.getPreset('google').baseUrl, 'https://generativelanguage.googleapis.com');
+  assert.equal(P.getPreset('ollama').baseUrl, 'http://localhost:11434/v1');
+  assert.equal(P.getPreset('lmstudio').baseUrl, 'http://localhost:1234/v1');
+});
+
+test('a user API key uses direct provider model discovery instead of the server relay', async () => {
+  const calls = [], origFetch = global.fetch, origRelay = global.ExplorerRelay;
+  global.ExplorerRelay = { enabled: () => true, call: async () => { throw new Error('relay should not receive a user key'); } };
+  global.fetch = async (url, init) => { calls.push({ url, headers: init.headers }); return { ok: true, status: 200, json: async () => ({ data: [{ id: 'account-model-1' }, { id: 'account-model-2' }] }) }; };
+  try {
+    const models = await P.listModels({ id: 'openai-test', type: 'openai-compatible', baseUrl: 'https://api.openai.com/v1', apiKey: 'user-key', consentSendData: true });
+    assert.deepEqual(models, ['account-model-1', 'account-model-2']);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].url, 'https://api.openai.com/v1/models');
+    assert.equal(calls[0].headers.Authorization, 'Bearer user-key');
+  } finally { global.fetch = origFetch; if (origRelay === undefined) delete global.ExplorerRelay; else global.ExplorerRelay = origRelay; }
+});
+
+test('model discovery connection check succeeds without requiring a preselected model', async () => {
+  const origFetch = global.fetch;
+  global.fetch = async () => ({ ok: true, status: 200, json: async () => ({ data: [{ id: 'only-account-model' }] }) });
+  try {
+    const result = await P.testConnection({ id: 'openai-test', type: 'openai-compatible', baseUrl: 'https://api.openai.com/v1', apiKey: 'user-key', consentSendData: true });
+    assert.equal(result.ok, true);
+    assert.equal(result.catalogOnly, true);
+    assert.deepEqual(result.models, ['only-account-model']);
+  } finally { global.fetch = origFetch; }
+});

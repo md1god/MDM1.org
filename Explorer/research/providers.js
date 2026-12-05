@@ -13,12 +13,15 @@
   var PROVIDER_TYPES = ['opencode', 'openrouter', 'groq', 'openai-compatible', 'anthropic', 'google', 'local-openai', 'local-webllm', 'custom'];
   /* Ready-to-use provider entries. Model availability and free quotas are controlled by each provider. */
   var PROVIDER_PRESETS = [
-    { id: 'opencode', label: 'OpenCode — نماذج مجانية', type: 'opencode', baseUrl: 'https://opencode.ai/zen/v1', models: ['big-pickle'] },
-    { id: 'openrouter', label: 'OpenRouter — النماذج المجانية', type: 'openrouter', baseUrl: 'https://openrouter.ai/api/v1', models: ['deepseek/deepseek-r1:free', 'meta-llama/llama-3.3-8b-instruct:free', 'qwen/qwen3-4b:free'] },
-    { id: 'groq', label: 'Groq — الحصة المجانية', type: 'groq', baseUrl: 'https://api.groq.com/openai/v1', models: ['openai/gpt-oss-20b', 'llama-3.3-70b-versatile', 'llama-3.1-8b-instant'] },
-    { id: 'openai', label: 'OpenAI — API رسمي', type: 'openai-compatible', baseUrl: 'https://api.openai.com/v1', models: [] },
-    { id: 'anthropic', label: 'Anthropic Claude — API رسمي', type: 'anthropic', baseUrl: 'https://api.anthropic.com', models: [] },
-    { id: 'google', label: 'Google Gemini — API رسمي', type: 'google', baseUrl: 'https://generativelanguage.googleapis.com', models: [] }
+    { id: 'openai', label: 'OpenAI API', type: 'openai-compatible', baseUrl: 'https://api.openai.com/v1', models: [] },
+    { id: 'anthropic', label: 'Anthropic Claude', type: 'anthropic', baseUrl: 'https://api.anthropic.com', models: [] },
+    { id: 'google', label: 'Google Gemini', type: 'google', baseUrl: 'https://generativelanguage.googleapis.com', models: [] },
+    { id: 'openrouter', label: 'OpenRouter', type: 'openrouter', baseUrl: 'https://openrouter.ai/api/v1', models: [] },
+    { id: 'groq', label: 'Groq', type: 'groq', baseUrl: 'https://api.groq.com/openai/v1', models: [] },
+    { id: 'opencode', label: 'OpenCode Zen', type: 'opencode', baseUrl: 'https://opencode.ai/zen/v1', models: [] },
+    { id: 'ollama', label: 'Ollama محلي', type: 'local-openai', baseUrl: 'http://localhost:11434/v1', models: [] },
+    { id: 'lmstudio', label: 'LM Studio محلي', type: 'local-openai', baseUrl: 'http://localhost:1234/v1', models: [] },
+    { id: 'browser-local', label: 'نموذج محلي داخل المتصفح (WebGPU)', type: 'local-webllm', baseUrl: 'browser://webllm', models: [] }
   ];
   var LOCAL_HOSTS = /^(localhost|127\.0\.0\.1|\[::1\]|::1|0\.0\.0\.0)$/i;
 
@@ -90,12 +93,19 @@
 
   async function listModels(provider) {
     provider = normalize(provider);
-    if (provider.type === 'local-webllm') throw new Error('مزوّد WebLLM الخاص بوكلاء البحث غير موصول بمحرك المساعد المحلي المستقل. استخدم local-openai مع Ollama أو LM Studio، أو أضف محرك WebLLM قبل تفعيله.');
-    if (!isLocal(provider) && !provider.consentSendData) { var catalogConsent = new Error('تأكيد إرسال البيانات إلى المزوّد الخارجي مطلوب قبل طلب قائمة النماذج.'); catalogConsent.code = 'CONSENT_REQUIRED'; throw catalogConsent; }
     if (!provider.baseUrl) throw new Error('baseUrl غير مضبوط');
-    var remoteProvider = relayProviderName(provider);
-    if (!isLocal(provider) && remoteProvider && root && root.ExplorerRelay && root.ExplorerRelay.enabled()) { var remoteModels = await root.ExplorerRelay.call('list_models', { provider: remoteProvider }); return Array.isArray(remoteModels.models) ? remoteModels.models : []; }
+    if (provider.type === 'local-webllm') {
+      if (!root || !root.MufassirLocalModel) throw new Error('محرك WebLLM المحلي غير محمّل؛ أعد تحميل الصفحة بعد تحديث التطبيق.');
+      return await root.MufassirLocalModel.listModels();
+    }
+    if (!isLocal(provider) && !provider.consentSendData) { var catalogConsent = new Error('تأكيد إرسال البيانات إلى المزوّد الخارجي مطلوب قبل طلب قائمة النماذج.'); catalogConsent.code = 'CONSENT_REQUIRED'; throw catalogConsent; }
+    /* User-owned browser-vault credentials take priority; never silently send them to Relay. */
     var key = await authHeader(provider);
+    var remoteProvider = relayProviderName(provider);
+    if (!isLocal(provider) && !key && remoteProvider && root && root.ExplorerRelay && root.ExplorerRelay.enabled()) {
+      var remoteModels = await root.ExplorerRelay.call('list_models', { provider: remoteProvider });
+      return Array.isArray(remoteModels.models) ? remoteModels.models : [];
+    }
     var base = trimSlash(provider.baseUrl), url, headers;
     if (provider.type === 'anthropic') {
       url = base + '/v1/models?limit=1000';
@@ -121,16 +131,24 @@
   /* test connection BEFORE adopting; returns {ok, error, latencyMs, model, type}. */
   async function testConnection(provider) {
     var start = Date.now(); provider = normalize(provider);
-    if (provider.type === 'local-webllm') return { ok: false, error: 'مزوّد WebLLM الخاص بوكلاء البحث غير موصول بمحرك المساعد المحلي المستقل. استخدم local-openai مع Ollama أو LM Studio.', latencyMs: 0 };
-    if (!isLocal(provider) && !provider.consentSendData) return { ok: false, error: 'تأكيد الإرسال إلى المزوّد الخارجي مطلوب قبل اختبار الاتصال.', code: 'CONSENT_REQUIRED', latencyMs: 0 };
     if (!provider.baseUrl) return { ok: false, error: 'baseUrl غير مضبوط', latencyMs: 0 };
+    if (!isLocal(provider) && !provider.consentSendData) return { ok: false, error: 'تأكيد الإرسال إلى المزوّد الخارجي مطلوب قبل اختبار الاتصال.', code: 'CONSENT_REQUIRED', latencyMs: 0 };
     try {
-      var remoteProvider = relayProviderName(provider);
-      if (!isLocal(provider) && remoteProvider && root && root.ExplorerRelay && root.ExplorerRelay.enabled()) { var remoteTest = await root.ExplorerRelay.call('test_model_provider', { provider: remoteProvider, model: provider.model }); return { ok: remoteTest.ok === true, latencyMs: Number(remoteTest.latencyMs) || Date.now() - start, model: provider.model || null, type: provider.type || 'custom', transport: 'supabase-edge-relay' }; }
+      if (!provider.model || provider.type === 'local-webllm') {
+        var catalog = await listModels(provider);
+        return { ok: catalog.length > 0, catalogOnly: true, models: catalog, modelCount: catalog.length,
+          error: catalog.length ? null : 'تم الوصول إلى الموصل لكن لم يُرجع نماذج قابلة للاستخدام.',
+          latencyMs: Date.now() - start, type: provider.type || 'custom', transport: provider.type === 'local-webllm' ? 'browser-webgpu' : 'provider-model-catalog' };
+      }
       var key = await authHeader(provider);
+      var remoteProvider = relayProviderName(provider);
+      if (!isLocal(provider) && !key && remoteProvider && root && root.ExplorerRelay && root.ExplorerRelay.enabled()) {
+        var remoteTest = await root.ExplorerRelay.call('test_model_provider', { provider: remoteProvider, model: provider.model });
+        return { ok: remoteTest.ok === true, latencyMs: Number(remoteTest.latencyMs) || Date.now() - start, model: provider.model, type: provider.type || 'custom', transport: 'supabase-edge-relay' };
+      }
       if (!isLocal(provider) && provider.requiresKey !== false && !key) return { ok: false, error: 'مفتاح API مفقود (يُحفظ في الخزنة المشفّرة، لا في المستودع)', latencyMs: Date.now() - start };
       var res = await ping(provider, key);
-      return { ok: true, latencyMs: Date.now() - start, model: provider.model || null, type: provider.type || 'custom', sample: res };
+      return { ok: true, latencyMs: Date.now() - start, model: provider.model, type: provider.type || 'custom', sample: res };
     } catch (e) { return { ok: false, error: e.message || String(e), latencyMs: Date.now() - start, hint: hintFor(e, provider) }; }
   }
 
@@ -160,10 +178,15 @@
   async function generate(provider, req) {
     if (!isLocal(provider) && !provider.consentSendData && !(req && req.allowExternal)) { var ce = new Error('إرسال بيانات المشروع إلى مزوّد خارجي يتطلب موافقة صريحة'); ce.code = 'CONSENT_REQUIRED'; throw ce; }
     req = req || {}; provider = normalize(provider); var type = provider.type || 'openai-compatible';
-    if (type === 'local-webllm') throw new Error('مزوّد WebLLM الخاص بوكلاء البحث غير موصول بمحرك المساعد المحلي المستقل. استخدم local-openai مع Ollama أو LM Studio.');
+    if (!provider.model) throw new Error('اختر نموذجاً من القائمة التي جلبها الموصل أولاً.');
+    if (type === 'local-webllm') {
+      if (!root || !root.MufassirLocalModel) throw new Error('محرك WebLLM المحلي غير محمّل.');
+      return await root.MufassirLocalModel.generate({ model: provider.model, system: req.system || '', prompt: req.prompt || '', maxTokens: req.maxTokens || 1500, temperature: req.temperature, onProgress: req.onProgress });
+    }
+    var key = await authHeader(provider);
     var remoteProvider = relayProviderName(provider);
-    if (!isLocal(provider) && remoteProvider && root && root.ExplorerRelay && root.ExplorerRelay.enabled()) return await root.ExplorerRelay.call('generate_model', { provider: remoteProvider, model: provider.model, system: req.system || '', prompt: req.prompt || '', maxTokens: req.maxTokens || 1500, temperature: req.temperature, consentSendData: provider.consentSendData === true });
-    var key = await authHeader(provider); var base = trimSlash(provider.baseUrl);
+    if (!isLocal(provider) && !key && remoteProvider && root && root.ExplorerRelay && root.ExplorerRelay.enabled()) return await root.ExplorerRelay.call('generate_model', { provider: remoteProvider, model: provider.model, system: req.system || '', prompt: req.prompt || '', maxTokens: req.maxTokens || 1500, temperature: req.temperature, consentSendData: provider.consentSendData === true });
+    var base = trimSlash(provider.baseUrl);
     var messages = [{ role: 'system', content: req.system || '' }, { role: 'user', content: req.prompt || '' }].filter(function (m) { return m.content; });
     var timeoutMs = req.timeoutMs || provider.timeoutMs || 60000;
     if (type === 'anthropic') {

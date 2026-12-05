@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; frame-src 'none'; media-src 'self' blob: data:; connect-src 'self' https://fksjltytevcmpjxzamhp.supabase.co https://jiehqdwohhxsmanxzvat.supabase.co https://api.openai.com https://api.anthropic.com https://api.groq.com https://openrouter.ai https://opencode.ai https://generativelanguage.googleapis.com https://api.quranpedia.net https://api.github.com https://api.github.com https://api.tavily.com https://dorar.net https://api.sunnah.com https://cdn.jsdelivr.net https://huggingface.co https://*.hf.co https://cdn-lfs.huggingface.co http://localhost:* http://127.0.0.1:* http://[::1]:*; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مستكشف Explorer — استكشاف عجائب القرآن الكريم</title>
+  <meta name="description" content="مستكشف Explorer: منصة بحثية لاستكشاف عجائب القرآن الكريم وفهم آياته بالبحث والتحليل والتوثيق." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="مستكشف Explorer — استكشاف عجائب القرآن الكريم" />
+  <meta property="og:description" content="منصة بحثية لاستكشاف عجائب القرآن الكريم وفهم آياته بالبحث والتحليل والتوثيق." />
+  <meta property="og:image" content="https://mdm1.org/explorer/explorer-card.jpg" />
+  <meta property="og:image:alt" content="بطاقة مستكشف Explorer: كتاب مفتوح يضيء وسط زخارف هندسية إسلامية" />
+  <meta property="og:image:width" content="1600" />
+  <meta property="og:image:height" content="900" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <meta name="theme-color" content="#0d1119" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="مستكشف" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/jpeg" href="explorer-card.jpg" />
+  <link rel="apple-touch-icon" href="explorer-card.jpg" />
+  <link rel="preload" href="fonts/cairo-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="research/mufassir.css" />
+  <style>
+    @font-face{font-family:'Cairo';font-style:normal;font-weight:400;font-display:swap;src:url('fonts/cairo-arabic-400-normal.woff2') format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC;}
+    @font-face{font-family:'Cairo';font-style:normal;font-weight:600;font-display:swap;src:url('fonts/cairo-arabic-600-normal.woff2') format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC;}
+    @font-face{font-family:'Cairo';font-style:normal;font-weight:700;font-display:swap;src:url('fonts/cairo-arabic-700-normal.woff2') format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC;}
+    @font-face{font-family:'Cairo';font-style:normal;font-weight:800;font-display:swap;src:url('fonts/cairo-arabic-800-normal.woff2') format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC;}
+    @font-face{font-family:'Cairo';font-style:normal;font-weight:400;font-display:swap;src:url('fonts/cairo-latin-400-normal.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+    @font-face{font-family:'Cairo';font-style:normal;font-weight:600;font-display:swap;src:url('fonts/cairo-latin-600-normal.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+    @font-face{font-family:'Cairo';font-style:normal;font-weight:700;font-display:swap;src:url('fonts/cairo-latin-700-normal.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+    @font-face{font-family:'Cairo';font-style:normal;font-weight:800;font-display:swap;src:url('fonts/cairo-latin-800-normal.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+  </style>
+</head>
+<body>
+  <a href="./" style="position:fixed;z-index:99999;top:10px;left:12px;padding:8px 12px;border:1px solid #c9a84c;border-radius:9px;background:#111;color:#c9a84c;text-decoration:none;font-weight:700">العودة إلى المكتب والأدوات</a>
+  <div id="app">
+    <noscript><p style="padding:2rem">يتطلب مستكشف تفعيل JavaScript.</p></noscript>
+    <div class="mf-boot-status" role="status" aria-live="polite">جارٍ تحميل مستكشف…</div>
+  </div>
+
+  <!-- reusable sanitizer -->
+  <script defer src="office-sanitize.js"></script>
+  <script defer src="office-config.js"></script>
+  <script defer src="office-auth.js"></script>
+  <script defer src="research/explorer-relay.js"></script>
+  <!-- vendored (local, no CDN for core functionality) -->
+  <script defer src="vendor/jszip.min.js"></script>
+  <!-- fontkit (PDF only) is loaded on demand, not at boot, so a serving-layer rewrite cannot break app start -->
+  <!-- المفسّر research platform modules -->
+  <script defer src="research/util.js"></script>
+  <script defer src="research/quran.js"></script>
+  <script defer src="research/tafsir-rag.js"></script>
+  <script defer src="research/understanding-layers.js"></script>
+  <script defer src="research/understanding-engine.js"></script>
+  <script defer src="research/inference-audit.js"></script>
+  <script defer src="research/discovery-orchestrator.js"></script>
+  <script defer src="research/workspace-memory.js"></script>
+  <script defer src="research/research-sources.js"></script>
+  <script defer src="research/source-independence.js"></script>
+  <script defer src="research/safepath.js"></script>
+  <script defer src="research/i18n.js"></script>
+  <script defer src="research/store.js"></script>
+  <script defer src="research/projects.js"></script>
+  <script defer src="research/extract.js"></script>
+  <script defer src="research/chunk.js"></script>
+  <script defer src="research/embed.js"></script>
+  <script defer src="research/kb.js"></script>
+  <script defer src="research/research.js"></script>
+  <script defer src="research/tasks.js"></script>
+  <script defer src="research/agents.js"></script>
+  <script defer src="research/team.js"></script>
+  <script defer src="research/secrets.js"></script>
+  <script defer src="research/local-model.js"></script>
+  <script defer src="research/providers.js"></script>
+  <script defer src="research/connectors.js"></script>
+  <script defer src="research/mufassir-docx.js"></script>
+  <script defer src="research/mufassir-pdf.js"></script>
+  <script defer src="research/report.js"></script>
+  <script defer src="research/fsaccess.js"></script>
+  <script defer src="research/handles.js"></script>
+  <script defer src="research/autosync.js"></script>
+  <script defer src="vendor/qrcode.min.js"></script>
+  <script defer src="research/cloud-sync.js"></script>
+  <script defer src="research/mufassir.js"></script>
+  <!-- PWA -->
+  <script defer src="pwa.js"></script>
+</body>
+</html>
