@@ -73,7 +73,7 @@ test('cross-layer adjudication requires independent layers and grounded referenc
   const scope = Engine.scopeFor('حلل سورة الكهف', corpus());
   const layers = [
     { key: 'literal', claims: [{ text: 'نص', ayahRefs: [{ surah_number: 18, ayah_number: 1 }] }] },
-    { key: 'analytical', claims: [{ text: 'تحليل', ayahRefs: [{ surah_number: 18, ayah_number: 1 }] }] },
+    { key: 'analytical', claims: [{ text: 'تحليل', ayahRefs: [{ surah_number: 18, ayah_number: 1 }, { surah_number: 18, ayah_number: 2 }], evidenceIds: ['source1'] }] },
     { key: 'critical', claims: [{ text: 'مراجعة', ayahRefs: [{ surah_number: 18, ayah_number: 1 }] }] }
   ];
   const evidenceMap = { source1: { id: 'source1' } };
@@ -81,7 +81,7 @@ test('cross-layer adjudication requires independent layers and grounded referenc
     status: 'convergent',
     agreements: [
       { statement: 'تقارب غير موثق', layerKeys: ['literal'], ayahRefs: ['18:1'], evidenceIds: [] },
-      { statement: 'تقارب مستند', layerKeys: ['literal', 'analytical'], ayahRefs: ['18:1'], evidenceIds: ['source1'] }
+      { statement: 'تقارب مستند', layerKeys: ['literal', 'analytical'], ayahRefs: ['18:1'], evidenceIds: [] }
     ],
     disagreements: [], gaps: [],
     synthesisClaims: [{ text: 'تركيب مستند', layerKeys: ['analytical'], ayahRefs: ['18:2'], evidenceIds: ['source1'] }]
