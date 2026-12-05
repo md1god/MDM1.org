@@ -27,7 +27,8 @@ function audit(pkg,indexes){
  var assumptions=Array.isArray(pkg.assumptions)?pkg.assumptions.slice(0,20).map(function(x){return clean(x,600);}):[];
  var counterexamples=Array.isArray(pkg.counterexamples)?pkg.counterexamples.slice(0,20).map(function(x){return clean(x,600);}):[];
  var falsificationTests=Array.isArray(pkg.falsificationTests)?pkg.falsificationTests.slice(0,20).map(function(x){return clean(x,600);}):[];
- var grounded=premises.length>0&&premiseErrors.length===0&&stepErrors.length===0;
+ if(!steps.length)stepErrors.push({reason:'no-explicit-inference-steps'});
+ var grounded=premises.length>0&&steps.length>0&&premiseErrors.length===0&&stepErrors.length===0;
  var status=!grounded?'insufficient-derivation':(kind==='deductive'?'traceable-deduction-needs-formal-review':'non-deductive-inference-not-proof');
  return {status:status,kind:kind,proof:false,groundedPremises:premises.length-premiseErrors.length,totalPremises:premises.length,
    stepCount:steps.length,premiseErrors:premiseErrors,stepErrors:stepErrors,assumptions:assumptions,
