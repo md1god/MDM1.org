@@ -54,17 +54,18 @@
   async function ping(provider, key) {
     var type = provider.type || 'openai-compatible'; var base = trimSlash(provider.baseUrl);
     if (type === 'local-webllm') return { note: 'WebLLM محلي في المتصفح؛ يُختبر في الصفحة' };
+    var timeoutMs = provider.timeoutMs || 15000;
     if (type === 'google') {
-      var gurl = base + '/v1beta/models/' + encodeURIComponent(provider.model || 'gemini-1.5-flash') + ':generateContent?key=' + encodeURIComponent(key || '');
-      var g = await fetch(gurl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: 'ping' }] }], generationConfig: { maxOutputTokens: 1 } }) });
+      var gurl = base + '/v1beta/models/' + encodeURIComponent(provider.model || 'gemini-1.5-flash') + ':generateContent';
+      var g = await fetchWithTimeout(gurl, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, key ? { 'x-goog-api-key': key } : {}), body: JSON.stringify({ contents: [{ parts: [{ text: 'ping' }] }], generationConfig: { maxOutputTokens: 1 } }) }, timeoutMs);
       if (!g.ok) throw new Error('HTTP ' + g.status + ' ' + (await safeText(g))); return { ok: true };
     }
     if (type === 'anthropic') {
-      var a = await fetch(base + '/v1/messages', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': key || '', 'anthropic-version': '2023-06-01' }, body: JSON.stringify({ model: provider.model, max_tokens: 1, messages: [{ role: 'user', content: 'ping' }] }) });
+      var a = await fetchWithTimeout(base + '/v1/messages', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': key || '', 'anthropic-version': '2023-06-01' }, body: JSON.stringify({ model: provider.model, max_tokens: 1, messages: [{ role: 'user', content: 'ping' }] }) }, timeoutMs);
       if (!a.ok) throw new Error('HTTP ' + a.status + ' ' + (await safeText(a))); return { ok: true };
     }
     // openai-compatible / local-openai / custom: ALWAYS a real minimal request + verify a real response
-    var c = await fetchWithTimeout(base + '/chat/completions', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, key ? { 'Authorization': 'Bearer ' + key } : {}), body: JSON.stringify({ model: provider.model, messages: [{ role: 'user', content: 'ping' }], max_tokens: 1 }) }, provider.timeoutMs || 15000);
+    var c = await fetchWithTimeout(base + '/chat/completions', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, key ? { 'Authorization': 'Bearer ' + key } : {}), body: JSON.stringify({ model: provider.model, messages: [{ role: 'user', content: 'ping' }], max_tokens: 1 }) }, timeoutMs);
     if (!c.ok) throw new Error('HTTP ' + c.status + ' ' + (await safeText(c)));
     var cj = await c.json(); var okReply = !!(cj && cj.choices && cj.choices.length); if (!okReply) throw new Error('استجابة غير متوقعة من المزوّد (لا choices)');
     return { ok: true, model: provider.model, receivedReply: true };
@@ -75,15 +76,16 @@
     if (!isLocal(provider) && !provider.consentSendData && !(req && req.allowExternal)) { var ce = new Error('إرسال بيانات المشروع إلى مزوّد خارجي يتطلب موافقة صريحة'); ce.code = 'CONSENT_REQUIRED'; throw ce; }
     req = req || {}; var key = await authHeader(provider); var base = trimSlash(provider.baseUrl); var type = provider.type || 'openai-compatible';
     var messages = [{ role: 'system', content: req.system || '' }, { role: 'user', content: req.prompt || '' }].filter(function (m) { return m.content; });
+    var timeoutMs = req.timeoutMs || provider.timeoutMs || 60000;
     if (type === 'anthropic') {
-      var res = await fetch(base + '/v1/messages', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': key || '', 'anthropic-version': '2023-06-01' }, body: JSON.stringify({ model: provider.model, max_tokens: req.maxTokens || 1500, system: req.system || '', messages: [{ role: 'user', content: req.prompt || '' }] }) });
+      var res = await fetchWithTimeout(base + '/v1/messages', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': key || '', 'anthropic-version': '2023-06-01' }, body: JSON.stringify({ model: provider.model, max_tokens: req.maxTokens || 1500, system: req.system || '', messages: [{ role: 'user', content: req.prompt || '' }] }) }, timeoutMs);
       if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + (await safeText(res))); var j = await res.json(); return { text: (j.content && j.content[0] && j.content[0].text) || '', provider: 'anthropic', model: provider.model, usage: j.usage || null };
     }
     if (type === 'google') {
-      var g = await fetch(base + '/v1beta/models/' + encodeURIComponent(provider.model) + ':generateContent?key=' + encodeURIComponent(key || ''), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: (req.system ? req.system + '\n\n' : '') + (req.prompt || '') }] }], generationConfig: { maxOutputTokens: req.maxTokens || 1500 } }) });
+      var g = await fetchWithTimeout(base + '/v1beta/models/' + encodeURIComponent(provider.model) + ':generateContent', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, key ? { 'x-goog-api-key': key } : {}), body: JSON.stringify({ contents: [{ parts: [{ text: (req.system ? req.system + '\n\n' : '') + (req.prompt || '') }] }], generationConfig: { maxOutputTokens: req.maxTokens || 1500 } }) }, timeoutMs);
       if (!g.ok) throw new Error('HTTP ' + g.status + ' ' + (await safeText(g))); var gj = await g.json(); var txt = gj.candidates && gj.candidates[0] && gj.candidates[0].content && gj.candidates[0].content.parts && gj.candidates[0].content.parts[0] && gj.candidates[0].content.parts[0].text; return { text: txt || '', provider: 'google', model: provider.model };
     }
-    var r = await fetch(base + '/chat/completions', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, key ? { 'Authorization': 'Bearer ' + key } : {}), body: JSON.stringify({ model: provider.model, messages: messages, temperature: req.temperature != null ? req.temperature : 0.2, max_tokens: req.maxTokens || 1500 }) });
+    var r = await fetchWithTimeout(base + '/chat/completions', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, key ? { 'Authorization': 'Bearer ' + key } : {}), body: JSON.stringify({ model: provider.model, messages: messages, temperature: req.temperature != null ? req.temperature : 0.2, max_tokens: req.maxTokens || 1500 }) }, timeoutMs);
     if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + (await safeText(r))); var rj = await r.json(); return { text: (rj.choices && rj.choices[0] && rj.choices[0].message && rj.choices[0].message.content) || '', provider: provider.type, model: provider.model, usage: rj.usage || null };
   }
 

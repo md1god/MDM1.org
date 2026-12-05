@@ -27,11 +27,19 @@
     async function scanNow(reason) {
       if (!active) return null;
       if (syncing && current) { try { await current; } catch (e) {} }                     // wait for in-flight; NO overlap
+      if (!active) return null;
       syncing = true; set('syncing'); current = null;
       var result = null;
-      try { current = kb.scanFolder(fsx, projectId, rel); result = await current; state.lastSyncAt = new Date().toISOString(); set(result && result.ok ? 'ok' : 'partial', result && result.ok ? null : (result && (result.failed[0] || result.errors[0]) ? (result.failed[0] || result.errors[0]).message : null)); }
-      catch (e) { set('error', e.message || String(e)); }
-      syncing = false;
+      try {
+        current = kb.scanFolder(fsx, projectId, rel);
+        result = await current;
+        state.lastSyncAt = new Date().toISOString();
+        syncing = false;
+        set(result && result.ok ? 'ok' : 'partial', result && result.ok ? null : (result && (result.failed[0] || result.errors[0]) ? (result.failed[0] || result.errors[0]).message : null));
+      } catch (e) {
+        syncing = false;
+        set('error', e.message || String(e));
+      }
       if (pending) { pending = false; schedule(0); }
       if (opts.onSync) try { opts.onSync(result, reason); } catch (e) {}
       return result;
@@ -40,8 +48,19 @@
     async function pollChanges() {
       if (!active || syncing) return;
       if (typeof fsx.changes !== 'function') { schedule(0); return; }  // fallback periodic rescan
-      try { var d = await fsx.changes(state.since); state.since = (d && d.seq != null) ? d.seq : state.since; if (d && d.changes && d.changes.length) { schedule(debounceMs); } if (state.status === 'disconnected') set('ok', null); else if (state.status !== 'syncing') set(state.status, null); }
-      catch (e) { set('disconnected', e.message || String(e)); /* keep data; safe scan won't wipe; will retry */ }
+      try {
+        var wasDisconnected = state.status === 'disconnected';
+        var d = await fsx.changes(state.since);
+        state.since = (d && d.seq != null) ? d.seq : state.since;
+        if (wasDisconnected) {
+          set('ok', null);
+          schedule(0);
+        } else if (d && d.changes && d.changes.length) {
+          schedule(debounceMs);
+        } else if (state.status !== 'syncing') {
+          set(state.status, null);
+        }
+      } catch (e) { set('disconnected', e.message || String(e)); /* keep data; safe scan won't wipe; will retry */ }
     }
 
     function start() {

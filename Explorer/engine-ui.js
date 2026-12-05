@@ -3,7 +3,7 @@
    the "🧠 محرك القرار" tab, so index.html and app.js need no edits. */
 (function () {
   'use strict';
-  var PANEL = `<section id="tab-engine" class="tab-panel">
+  var PANEL = `<style id="engUiStyles">.eng-span-2,.eng-span-3{grid-column:1 / -1}@media(min-width:640px){.eng-span-2{grid-column:span 2}.eng-span-3{grid-column:span 3}}</style><section id="tab-engine" class="tab-panel">
           <div class="panel-header"><div><h2>🧠 محرك القرار: النتائج والتوقعات والإجراءات المُراقَبة</h2><p>مشاريع لها دورة حياة ونتائج مقيسة، وتوقعات مقفلة تُقاس بدقتها، ووسيط يمنع أي إجراء خارج السياسة.</p></div></div>
           <div id="engMsg" style="font-size:12px;min-height:16px;margin-bottom:8px;"></div>
 
@@ -23,7 +23,7 @@
             <p style="font-size:12px;color:var(--muted);margin:4px 0 10px;">يُسجَّل التوقع قبل التسليم ولا يمكن تعديله. لا يُقبل توقع من نموذج غير متصل (لا أرقام مختلقة).</p>
             <div class="sim-form-grid">
               <div><label>المشروع</label><select id="engFcProject"></select></div>
-              <div style="grid-column:span 2;"><label>الأسئلة</label><div id="engFcQuestions" style="display:flex;flex-wrap:wrap;gap:10px;font-size:12px;"></div></div>
+              <div class="eng-span-2"><label>الأسئلة</label><div id="engFcQuestions" style="display:flex;flex-wrap:wrap;gap:10px;font-size:12px;"></div></div>
               <div style="display:flex;align-items:flex-end;"><button type="button" class="btn btn-cyan" style="width:100%" onclick="engUiCreateForecast()">🎲 اجمع التوقعات</button></div>
             </div>
             <div id="engForecasts" style="margin-top:12px;"></div>
@@ -39,7 +39,7 @@
               <div><label>الموظف</label><select id="engIntAgent"></select></div>
               <div><label>المبلغ (USD)</label><input type="number" id="engIntAmount" min="0" step="0.01" /></div>
               <div><label>الوجهة / المشروع</label><input type="text" id="engIntTarget" placeholder="اختياري" /></div>
-              <div style="grid-column:span 3;"><label>النص / السبب</label><input type="text" id="engIntText" placeholder="مثال: اشتراك أداة تحليل" /></div>
+              <div class="eng-span-3"><label>النص / السبب</label><input type="text" id="engIntText" placeholder="مثال: اشتراك أداة تحليل" /></div>
               <div><label>مقبض الحساب (بلا أسرار)</label><input type="text" id="engIntHandle" placeholder="cred:telegram:main" /></div>
               <div><label>قناة الموصل</label><select id="engIntChannel"><option value="">—</option><option value="telegram">telegram</option><option value="whatsapp">whatsapp</option><option value="facebook">facebook</option><option value="instagram">instagram</option></select></div>
               <div><label class="office-check"><input id="engIntPreview" type="checkbox" /> أكّدت معاينة المسودة</label></div>
@@ -121,7 +121,7 @@ function engRenderForecasts(){
       return `<div style="margin:4px 0"><div style="display:flex;justify-content:space-between;font-size:12px"><span>${esc(ENG_Q[k]||k)}</span><span>${c?Math.round(c.p*100)+'% (±'+Math.round(c.spread*100)+')':'—'}${o?' → النتيجة: '+(f.resolved[k]?'نعم':'لا'):''}</span></div><div style="height:6px;background:rgba(255,255,255,.1);border-radius:3px"><div style="height:6px;width:${c?Math.round(c.p*100):0}%;background:var(--cyan);border-radius:3px"></div></div></div>`}).join('');
     const rows=Object.keys(f.predictions).map(aid=>`<div style="font-size:11px;color:var(--muted)">${esc(nm(aid))}: ${f.questions.map(k=>typeof f.predictions[aid][k]==='number'?esc(ENG_Q[k]||k)+' '+Math.round(f.predictions[aid][k]*100)+'%'+(f.scores&&f.scores[aid]&&f.scores[aid][k]!==undefined?' (Brier '+f.scores[aid][k]+')':''):'').filter(Boolean).join(' • ')}</div>`).join('');
     const sk=(f.skipped||[]).length?`<div style="font-size:11px;color:#ffb86b">تعذّر: ${f.skipped.map(s=>esc(nm(s.agentId))+' ('+esc(s.reason)+')').join('، ')}</div>`:'';
-    return `<div class="approval-card" style="display:block"><strong>${esc(title(f.projectId))}</strong> <span style="font-size:11px;color:var(--muted)">${f.status==='open'?'مفتوح':f.status==='resolved'?'محسوم':'ملغى'} • قفل ${esc(String(f.lockedAt||'').slice(0,16).replace('T',' '))} • ${esc(String(f.lockHash||'').slice(0,12))}…</div>${cons}${rows}${sk}</div>`}).join(''):'<div style="font-size:12px;color:var(--muted)">لا توجد توقعات بعد.</div>';
+    return `<div class="approval-card" style="display:block"><strong>${esc(title(f.projectId))}</strong> <span style="font-size:11px;color:var(--muted)">${f.status==='open'?'مفتوح':f.status==='resolved'?'محسوم':'ملغى'} • قفل ${esc(String(f.lockedAt||'').slice(0,16).replace('T',' '))} • ${esc(String(f.lockHash||'').slice(0,12))}…</span>${cons}${rows}${sk}</div>`}).join(''):'<div style="font-size:12px;color:var(--muted)">لا توجد توقعات بعد.</div>';
   const lb=document.getElementById('engLeaderboard');
   if(lb)lb.innerHTML=(ENG.leaderboard||[]).length?`<table style="width:100%;font-size:12px"><tr style="color:var(--muted)"><td>الموظف</td><td>السؤال</td><td>عدد</td><td>Brier</td><td>الوزن</td></tr>${ENG.leaderboard.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(ENG_Q[r.question]||r.question)}</td><td>${esc(String(r.n))}</td><td>${esc(String(r.meanBrier))}</td><td>${esc(String(r.weight))}</td></tr>`).join('')}</table><div style="font-size:11px;color:var(--muted);margin-top:4px">Brier أقل = أدق. 0.25 يعني كمن يجيب 50% دائماً. الوزن يتأثر بالسجل ويتقلّص نحو 1 عند قلة العينات.</div>`:'<div style="color:var(--muted)">تظهر الدقة بعد حسم أول مشروع له توقعات.</div>';
 }

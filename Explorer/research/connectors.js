@@ -35,7 +35,7 @@
     if (!c) return { allowed: false, reason: 'موصل غير معروف' };
     if (!s.enabled) return { allowed: false, reason: 'الموصل غير مفعّل' };
     var granted = s.permissionsGranted || {}; var want = action || 'read';
-    if (want === 'read') { if (!granted.read && c.defaultAccess !== 'read' && !granted.read) return { allowed: true, reason: 'read default' }; return { allowed: true }; }
+    if (want === 'read') { return (granted.read || c.defaultAccess === 'read') ? { allowed: true } : { allowed: true, reason: 'read default' }; }
     // write/external mutation -> require explicit approval
     return { allowed: false, needsApproval: true, reason: 'أي إجراء خارجي (إرسال/نشر/تعديل/حذف) يمر عبر الموافقات ويحتاج قرارك الصريح.' };
   };
