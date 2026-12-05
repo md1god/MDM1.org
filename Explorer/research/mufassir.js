@@ -133,7 +133,7 @@
     ];
     app().innerHTML =
       '<header class="mf-topbar"><div class="mf-brand">' +
-      '<img class="mf-logo" src="explorer-card.jpg" alt="" width="52" height="52" /><div><h1>' + esc(t('appName')) + ' <small>' + esc(t('appNameEn')) + '</small></h1><p class="mf-tagline">' + esc(t('tagline')) + '</p></div></div>' +
+      '<img class="mf-logo" src="../explorer-card.jpg" alt="" width="52" height="52" /><div><h1>' + esc(t('appName')) + ' <small>' + esc(t('appNameEn')) + '</small></h1><p class="mf-tagline">' + esc(t('tagline')) + '</p></div></div>' +
       '<div class="mf-top-actions">' +
       (state.project ? '<span class="mf-current">' + esc(state.project.name) + '</span>' : '') +
       '<button class="mf-btn mf-install-btn install-app-btn" id="installAppBtn" type="button" title="' + esc(t('installAppTitle')) + '">' + esc(t('installApp')) + '</button>' +
@@ -191,7 +191,7 @@
     var provider = state.provider;
     var provStatus = provider ? esc(provider.type + ' · ' + (provider.model || '—')) : esc(t('noProvider'));
     content.innerHTML =
-      '<section class="mf-home-hero"><div class="mf-home-hero-copy"><span class="mf-eyebrow">' + esc(t('appNameEn')) + ' · ' + esc(t('offlineNote')) + '</span><h2>' + esc(t('appName')) + '</h2><p>' + esc(t('tagline')) + '</p><p class="mf-note">' + esc(t('noFabrication')) + '</p><div class="mf-quick-actions"><button class="mf-btn primary" id="createBtn">' + esc(t('createProject')) + '</button><button class="mf-btn" id="startResearchBtn">' + esc(t('researchSpace')) + '</button><button class="mf-btn" id="openTeamBtn">' + esc(t('team')) + '</button></div></div><div class="mf-home-hero-art"><img src="explorer-card.jpg" alt="" width="180" height="180" loading="eager" /><span>' + (state.project ? esc(state.project.name) : esc(t('noProjects'))) + '</span></div></section>' +
+      '<section class="mf-home-hero"><div class="mf-home-hero-copy"><span class="mf-eyebrow">' + esc(t('appNameEn')) + ' · ' + esc(t('offlineNote')) + '</span><h2>' + esc(t('appName')) + '</h2><p>' + esc(t('tagline')) + '</p><p class="mf-note">' + esc(t('noFabrication')) + '</p><div class="mf-quick-actions"><button class="mf-btn primary" id="createBtn">' + esc(t('createProject')) + '</button><button class="mf-btn" id="startResearchBtn">' + esc(t('researchSpace')) + '</button><button class="mf-btn" id="openTeamBtn">' + esc(t('team')) + '</button></div></div><div class="mf-home-hero-art"><img src="../explorer-card.jpg" alt="" width="180" height="180" loading="eager" /><span>' + (state.project ? esc(state.project.name) : esc(t('noProjects'))) + '</span></div></section>' +
       '<div class="mf-home-status"><div><span>' + esc(t('projects')) + '</span><strong>' + projects.length + '</strong></div><div><span>' + esc(t('tasks')) + '</span><strong>' + (counts.queued + counts.running) + '</strong></div><div><span>' + esc(t('sourcesNav')) + '</span><strong>' + docsAll.length + '</strong></div><div><span>' + esc(t('reports')) + '</span><strong>' + reportsAll.length + '</strong></div></div>' +
       '<div class="mf-grid">' +
       card(t('recentProjects'), projects.length ? projects.slice(0, 8).map(function (p) { return '<button class="mf-list-item" data-open="' + esc(p.id) + '"><strong>' + esc(p.name) + '</strong><small>' + esc(p.status === 'archived' ? t('archive') : '') + ' ' + esc(p.updated) + '</small></button>'; }).join('') : '<p class="mf-muted">' + esc(t('noProjects')) + '</p>', '<button class="mf-btn primary" id="createBtn">' + esc(t('createProject')) + '</button>') +
