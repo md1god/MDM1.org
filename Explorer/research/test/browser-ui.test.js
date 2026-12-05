@@ -211,3 +211,29 @@ test('Explorer UI: provider connection failure and offline recovery remain expli
     server.kill();
   }
 });
+
+test('Explorer UI: QR pairing deep link opens the confirmation flow on mobile', { timeout: 90000 }, async (t) => {
+  if (!canResolve('playwright')) { t.skip('playwright is not installed; run npm install and npx playwright install chromium'); return; }
+  let chromium;
+  try { chromium = require('playwright').chromium; } catch (error) { t.skip('Playwright could not be loaded: ' + error.message); return; }
+  let browser;
+  try {
+    browser = await chromium.launch({ headless: process.env.PW_HEADED !== '1' });
+  } catch (error) { t.skip('Chromium is not installed: ' + error.message); return; }
+  const { server, base } = await startServer();
+  try {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    const token = 'A'.repeat(43);
+    await page.goto(base + '/#pair=' + token, { waitUntil: 'networkidle' });
+    await page.waitForSelector('#mufassirCloudSyncPanel');
+    await page.waitForSelector('#mufassirCloudSyncPanel .mf-cloud-warning');
+    assert.equal(await page.evaluate(() => sessionStorage.getItem('mufassir.pendingPair')), token);
+    assert.equal(await page.evaluate(() => location.hash), '');
+    assert.equal(await page.locator('#mfSyncGoogle').count(), 1);
+    await context.close();
+  } finally {
+    try { await browser.close(); } catch (error) {}
+    server.kill();
+  }
+});
