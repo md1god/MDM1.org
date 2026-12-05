@@ -112,6 +112,7 @@
     var total = 0, basmalas = 0;
     (corpus && Array.isArray(corpus.surahs) ? corpus.surahs : []).forEach(function (surah, i) {
       if (surah.number !== i + 1) errors.push('ترتيب السورة ' + (i + 1));
+      if (surah.ayah_count !== EXPECTED_AYAH_COUNTS[i]) errors.push('العدد المرجعي لآيات السورة ' + (i + 1) + ' غير مطابق');
       if (!Array.isArray(surah.ayahs) || surah.ayahs.length !== surah.ayah_count) errors.push('عدد آيات السورة ' + (i + 1));
       if (surah.basmala_display) basmalas++;
       (surah.ayahs || []).forEach(function (ayah, j) {
