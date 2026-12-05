@@ -22,6 +22,12 @@ test('resolves a named surah to every ayah in the local corpus', () => {
   assert.equal(scope.ayahs.length, 3);
 });
 
+test('resolves explicit ayah ranges without falling back to lexical guesses', () => {
+  const scope = Engine.scopeFor('حلل الآيات 18:1-3', corpus());
+  assert.equal(scope.type, 'explicit_refs');
+  assert.deepEqual(scope.ayahs.map(x => x.surah_number + ':' + x.ayah_number), ['18:1', '18:2', '18:3']);
+});
+
 test('runs all twenty core layers and returns explicit statuses', async () => {
   const result = await Engine.run('حلل سورة الكهف', corpus(), [], {});
   assert.equal(result.layers.length, 20);
