@@ -171,7 +171,7 @@ Deno.serve(async (req: Request) => {
       },
       body: JSON.stringify({
         p_owner_id: user.id,
-        p_source_file_name: (file.name || "quran.html").replace(/[\\/\\\\\u0000-\u001f]/g, "_").slice(0, 180),
+        p_source_file_name: (file.name || "quran.html").replaceAll("/", "_").replaceAll("\\", "_").replace(/[\u0000-\u001f]/g, "_").slice(0, 180),
         p_source_sha256: sourceHash,
         p_source_bytes: bytes.byteLength,
         p_source_storage_path: path,
