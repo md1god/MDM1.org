@@ -64,7 +64,7 @@ test('rejects model claims that invent source identifiers', () => {
 });
 
 test('does not claim a surah-wide conclusion for lexical retrieval scope', async () => {
-  const result = await Engine.run('الرحمة', corpus(), [], {});
+  const result = await Engine.run('الحمد', corpus(), [], {});
   assert.equal(result.scope.type, 'retrieved_ayahs');
   assert.match(result.scope.note, /ليست حصراً موضوعياً كاملاً/);
 });
