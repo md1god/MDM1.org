@@ -69,6 +69,33 @@ test('deductive audit distinguishes grounded derivation from proof',()=>{
  assert.equal(good.status,'traceable-deduction-needs-formal-review');assert.equal(good.proof,false);
 });
 
+test('formal checker accepts valid modus ponens only as a checked logical scheme',()=>{
+ const A={op:'atom',name:'A'},B={op:'atom',name:'B'};
+ const result=Audit.audit({kind:'deductive',premises:[
+  {id:'P1',text:'A',ayahRefs:['18:1'],formula:A},
+  {id:'P2',text:'A implies B',evidenceIds:['e1'],formula:{op:'implies',left:A,right:B}}
+ ],steps:[{id:'S1',rule:'modus_ponens',from:['P1','P2'],conclusion:'B',formula:B}],
+ conclusion:'B',conclusionFormula:B}, {refs:{'18:1':true},evidence:{e1:true}});
+ assert.equal(result.formalCheck.status,'valid');
+ assert.equal(result.status,'formal-scheme-valid-source-semantics-unverified');
+ assert.equal(result.proof,false);
+});
+test('formal checker rejects a modus ponens step with a mismatched conclusion',()=>{
+ const A={op:'atom',name:'A'},B={op:'atom',name:'B'},C={op:'atom',name:'C'};
+ const result=Audit.audit({kind:'deductive',premises:[
+  {id:'P1',text:'A',ayahRefs:['18:1'],formula:A},
+  {id:'P2',text:'A implies B',evidenceIds:['e1'],formula:{op:'implies',left:A,right:B}}
+ ],steps:[{id:'S1',rule:'modus_ponens',from:['P1','P2'],conclusion:'C',formula:C}],
+ conclusion:'C',conclusionFormula:C},{refs:{'18:1':true},evidence:{e1:true}});
+ assert.equal(result.formalCheck.status,'invalid');
+ assert.equal(result.status,'invalid-formal-inference');
+ assert.equal(result.proof,false);
+});
+test('formal checker marks unsupported proof rules as partial, never proven',()=>{
+ const A={op:'atom',name:'A'},B={op:'atom',name:'B'};
+ const result=Audit.formalCheck({premises:[{id:'P1',formula:A}],steps:[{id:'S1',rule:'quoted_text_entailment',from:['P1'],formula:B}],conclusionFormula:B});
+ assert.equal(result.status,'partial');
+});
 test('inference audit rejects unsupported premises and invalid rules',()=>{
  const bad=Audit.audit({kind:'deductive',premises:[{id:'P1',text:'مقدمة بلا سند',ayahRefs:['99:99']}],
   steps:[{id:'S1',rule:'intuition',from:['P1'],conclusion:'نتيجة'}],conclusion:'نتيجة'},{refs:{},evidence:{}});
