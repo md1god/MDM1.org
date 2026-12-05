@@ -22,6 +22,18 @@
   MemoryBackend.prototype.del = function (store, id) { this.data[store].delete(id); return Promise.resolve(); };
   MemoryBackend.prototype.all = function (store) { return Promise.resolve(Array.from(this.data[store].values()).map(function (v) { return JSON.parse(JSON.stringify(v)); })); };
   MemoryBackend.prototype.clear = function (store) { this.data[store].clear(); return Promise.resolve(); };
+  MemoryBackend.prototype.purgeProject = function (projectId) {
+    STORES.forEach(function (s) {
+      var rows = Array.from(this.data[s].values());
+      rows.forEach(function (row) {
+        if ((s === 'projects' && row.id === projectId) || row.projectId === projectId ||
+            (s === 'kv' && row.id === 'mufassir.currentProjectId' && row.value === projectId)) {
+          this.data[s].delete(row.id);
+        }
+      }, this);
+    }, this);
+    return Promise.resolve();
+  };
 
   function IDBBackend(name) { this.name = name || DB_NAME; this._db = null; }
   IDBBackend.prototype.open = function () {
@@ -47,6 +59,49 @@
   IDBBackend.prototype.del = function (store, id) { return this._tx(store, 'readwrite').then(function (os) { return wrap(os.delete(id)); }); };
   IDBBackend.prototype.all = function (store) { return this._tx(store, 'readonly').then(function (os) { return wrap(os.getAll()); }); };
   IDBBackend.prototype.clear = function (store) { return this._tx(store, 'readwrite').then(function (os) { return wrap(os.clear()); }); };
+  IDBBackend.prototype.purgeProject = function (projectId) {
+    var self = this;
+    return self.open().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var names = STORES.slice();
+        var transaction;
+        try { transaction = db.transaction(names, 'readwrite'); }
+        catch (e) { reject(e); return; }
+        var pending = names.length;
+        var failed = false;
+        transaction.oncomplete = function () { if (!failed) resolve(); };
+        transaction.onerror = function () { failed = true; reject(transaction.error || new Error('فشل حذف بيانات المشروع')); };
+        transaction.onabort = function () { failed = true; reject(transaction.error || new Error('تم إلغاء حذف بيانات المشروع')); };
+        names.forEach(function (name) {
+          var os = transaction.objectStore(name);
+          var request = os.getAll();
+          request.onsuccess = function () {
+            if (failed) return;
+            try {
+              (request.result || []).forEach(function (row) {
+                var match = (name === 'projects' && row.id === projectId) ||
+                  row.projectId === projectId ||
+                  (name === 'kv' && row.id === 'mufassir.currentProjectId' && row.value === projectId);
+                if (match) os.delete(row.id);
+              });
+            } catch (e) {
+              failed = true;
+              try { transaction.abort(); } catch (_) {}
+              reject(e);
+              return;
+            }
+            pending -= 1;
+          };
+          request.onerror = function () {
+            if (failed) return;
+            failed = true;
+            try { transaction.abort(); } catch (_) {}
+            reject(request.error || new Error('فشل قراءة بيانات المشروع للحذف'));
+          };
+        });
+      });
+    });
+  };
 
   function wrap(req) { return new Promise(function (resolve, reject) { req.onsuccess = function () { resolve(req.result); }; req.onerror = function () { reject(req.error); }; }); }
 
@@ -63,17 +118,9 @@
   };
   /* Delete every record of a project across stores (project deletion). */
   Store.prototype.purgeProject = function (projectId) {
-    var self = this; var chain = Promise.resolve();
-    STORES.forEach(function (s) {
-      if (s === 'projects') return;
-      chain = chain.then(function () {
-        return self.all(s).then(function (rows) {
-          var jobs = rows.filter(function (r) { return r.projectId === projectId; }).map(function (r) { return self.del(s, r.id); });
-          return Promise.all(jobs);
-        });
-      });
-    });
-    return chain;
+    if (!projectId) return Promise.reject(new Error('معرّف المشروع مطلوب'));
+    if (this.backend && typeof this.backend.purgeProject === 'function') return this.backend.purgeProject(projectId);
+    return Promise.reject(new Error('التخزين لا يدعم الحذف الذرّي للمشروع'));
   };
 
   function open() {
