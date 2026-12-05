@@ -10,7 +10,7 @@
 }(typeof self !== 'undefined' ? self : this, function (util) {
   'use strict';
   var cached = null;
-  var STORE_KEY = 'mufassir.quran.corpus.v1';
+  var STORE_KEY = 'mufassir.quran.corpus.v1';\n  var EXPECTED_AYAH_COUNTS = [7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
 
   function normalize(text) {
     if (util && typeof util.normalizeForSearch === 'function') return util.normalizeForSearch(text);
@@ -53,7 +53,7 @@
 
   async function importHtml(file, store) {
     if (!file || typeof file.text !== 'function') throw new Error('ملف المصحف غير صالح.');
-    if (file.size > 15 * 1024 * 1024) throw new Error('حجم ملف المصحف أكبر من الحد المسموح (15MB).');
+    if (file.size > 15 * 1024 * 1024) throw new Error('حجم ملف المصحف أكبر من الحد المسموح (15MB).');\n    if (typeof crypto === 'undefined' || !crypto.subtle || typeof file.arrayBuffer !== 'function') throw new Error('تعذر حساب بصمة SHA-256 للملف؛ أوقفنا الاستيراد حفاظاً على سلامة المصدر.');
     var html = await file.text();
     if (typeof DOMParser !== 'function') throw new Error('استيراد HTML يتطلب متصفحاً يدعم DOMParser.');
     var doc = new DOMParser().parseFromString(html, 'text/html');
@@ -118,7 +118,7 @@
       });
     });
     if (total !== 6236 || (corpus && corpus.ayah_count !== total)) errors.push('إجمالي الآيات لا يساوي 6236');
-    if (basmalas !== 112) errors.push('عدد مواضع البسملة المستقلة لا يساوي 112');
+    if (basmalas !== 112) errors.push('عدد مواضع البسملة المستقلة لا يساوي 112');\n    if (!corpus || !corpus.source || !/^[0-9a-f]{64}$/.test(String(corpus.source.sha256 || ''))) errors.push('بصمة SHA-256 للمصدر مفقودة أو غير صالحة');\n    if (!corpus || !corpus.source || !(Number(corpus.source.size_bytes) > 0)) errors.push('حجم ملف المصدر مفقود');
     return { ok: errors.length === 0, errors: errors, surahCount: corpus && corpus.surahs ? corpus.surahs.length : 0, ayahCount: total };
   }
 
@@ -130,7 +130,19 @@
     var surah = getSurah(corpus, surahNumber);
     return surah ? surah.ayahs[Number(ayahNumber) - 1] || null : null;
   }
-  function getContext(corpus, surahNumber, ayahNumber, radius) {
+  function verifyQuote(corpus, surahNumber, ayahNumber, quote) {
+    var ayah = getAyah(corpus, surahNumber, ayahNumber);
+    if (!ayah) return { ok: false, status: 'invalid_reference' };
+    if (typeof quote !== 'string' || !quote.length) return { ok: false, status: 'empty_quote' };
+    var exact = ayah.text.indexOf(quote) !== -1;
+    return {
+      ok: exact,
+      status: exact ? 'exact_substring' : 'quote_rejected',
+      surah_number: Number(surahNumber),
+      ayah_number: Number(ayahNumber)
+    };
+  }
+\n  function getContext(corpus, surahNumber, ayahNumber, radius) {
     var surah = getSurah(corpus, surahNumber);
     if (!surah) return [];
     radius = Math.max(0, Math.min(10, Number(radius) || 0));
@@ -164,6 +176,6 @@
   return {
     load: load, importHtml: importHtml, validateCorpus: validateCorpus,
     normalizeForSearch: normalize, getSurah: getSurah, getAyah: getAyah,
-    getContext: getContext, search: search
+    getContext: getContext, verifyQuote: verifyQuote, search: search
   };
 }));
