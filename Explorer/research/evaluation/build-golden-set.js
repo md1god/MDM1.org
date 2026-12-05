@@ -51,20 +51,23 @@ function normalizeCard(input, line) {
   if (input.review_status !== 'approved') return null;
 
   const card = JSON.parse(JSON.stringify(input));
-  card.expectedSourceIds = Array.isArray(card.expectedSourceIds) ? card.expectedSourceIds : [];
-  card.expectedRefusal = card.expectedRefusal === true;
-  card.sources = Array.isArray(card.sources) ? card.sources : [];
+  if (!Array.isArray(card.expectedSourceIds)) throw new Error('line ' + line + ' (' + (card.id || 'unknown') + '): expectedSourceIds must be an array');
+  if (typeof card.expectedRefusal !== 'boolean') throw new Error('line ' + line + ' (' + (card.id || 'unknown') + '): expectedRefusal must be boolean');
+  if (!Array.isArray(card.sources)) throw new Error('line ' + line + ' (' + (card.id || 'unknown') + '): sources must be an array');
 
   card.sources = card.sources.map(source => {
+    if (!source || typeof source !== 'object' || Array.isArray(source)) {
+      throw new Error('line ' + line + ' (' + card.id + '): each source must be an object');
+    }
     const normalized = Object.assign({}, source);
     normalized.verified = normalized.verified_in_original === true || normalized.verified === true;
     return normalized;
   });
 
-  if (card.entailment_review && card.entailment_review.judgment) {
-    const mapped = JUDGMENT_MAP[card.entailment_review.judgment];
-    if (mapped) card.entailment_review.judgment = mapped;
+  if (!card.entailment_review || !JUDGMENT_MAP[card.entailment_review.judgment]) {
+    throw new Error('line ' + line + ' (' + card.id + '): completed semantic entailment review is required (entails/partial/not_entails/disputed)');
   }
+  card.entailment_review.judgment = JUDGMENT_MAP[card.entailment_review.judgment];
 
   if (card.expectedRefusal !== (card.abstention && card.abstention.required === true)) {
     throw new Error('line ' + line + ' (' + (card.id || 'unknown') + '): expectedRefusal must match abstention.required');
