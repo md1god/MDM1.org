@@ -229,7 +229,7 @@
       (reviewer ? '<span>مراجع مستقل: ' + esc(reviewer) + '</span>' : '') + '</div>' +
       '<h3>' + esc(t('findings')) + '</h3><div class="mf-findings">' + esc(r.finalAnswer || r.answerDraft || '').replace(/\n/g, '<br>') + '</div>' +
       (catHtml ? '<h3>' + esc('الفئات (لا تُخلط)') + '</h3>' + catHtml : '') +
-      (r.modelAnalysis ? '<div class="mf-model-analysis"><h4>' + esc('تحليل النموذج (مفصول عن النص الأصلي)') + '</h4><p>' + esc(r.modelAnalysis.text) + '</p></div>' : '') +
+      (r.modelAnalysis && r.modelAnalysis.status === 'validated' && r.modelAnalysis.displayable === true ? '<div class="mf-model-analysis"><h4>' + esc('تحليل النموذج (مدقق الادعاءات)') + '</h4><p>' + esc(r.modelAnalysis.text) + '</p></div>' : (r.modelAnalysis ? '<p class="mf-muted">تم حجب تحليل النموذج لأنه لم يجتز مدقق الادعاءات بعد.</p>' : '')) +
       (r.missing && r.missing.length ? '<h4>' + esc('معلومات ناقصة') + '</h4><ul>' + r.missing.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul>' : '') +
       (r.conflicts && r.conflicts.length ? '<h4>' + esc('اعتراضات/اختلافات محتملة') + '</h4><ul>' + r.conflicts.map(function (c) { return '<li>' + esc(c.note || c.claim) + '</li>'; }).join('') + '</ul>' : '') +
       '<h4>' + esc(t('sources')) + '</h4><ul class="mf-cites">' + (r.evidence || []).slice(0, 12).map(function (e) { return '<li>' + citeLine(e) + '</li>'; }).join('') + '</ul>' +
