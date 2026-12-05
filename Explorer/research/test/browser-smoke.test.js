@@ -27,6 +27,8 @@ test('browser smoke: loads, no errors, RTL, language persist, project, mobile+de
       await page.goto(base + '/', { waitUntil: 'networkidle' }); await page.waitForSelector('.mf-nav');
       assert.ok((await page.getAttribute('html', 'dir')) === 'rtl'); assert.ok((await page.getAttribute('html', 'lang')) === 'ar');
       assert.ok(/مستكشف/.test(await page.textContent('.mf-brand h1')));
+      const qrRendered = await page.evaluate(() => { if (typeof window.QRCode !== 'function') return false; const holder = document.createElement('div'); new window.QRCode(holder, { text: 'https://mdm1.org/explorer/#pair=' + 'a'.repeat(43), width: 128, height: 128 }); return !!holder.querySelector('canvas, img'); });
+      assert.equal(qrRendered, true, 'local QR encoder must render a scannable code');
       // language toggle + persistence + no auto revert
       await page.click('#langToggle'); await page.waitForTimeout(150);
       assert.equal(await page.getAttribute('html', 'lang'), 'en'); assert.equal(await page.getAttribute('html', 'dir'), 'ltr');
