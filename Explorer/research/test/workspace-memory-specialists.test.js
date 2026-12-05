@@ -41,6 +41,14 @@ test('workspace memory sync writes ledger only under Memory and imports external
  assert.equal((await memory.list('p')).length,1);
 });
 
+test('workspace sync failure keeps IndexedDB memory retrievable and marks sync pending',async()=>{
+ const {store,kb}=setup(),memory=new Memory.WorkspaceMemory(store,kb);
+ const badFs={async mkdir(){throw new Error('permission denied');}};
+ const saved=await memory.recordRun('p',{id:'r1',question:'رحمة',text:'ذاكرة محلية'},badFs);
+ assert.equal(saved.entry.id,'r1');assert.equal(saved.workspace.synced,false);assert.match(saved.workspace.error,/permission denied/);
+ const retrieved=await memory.retrieve('p','رحمة',{fs:badFs,k:5});assert.ok(retrieved.hits.length>=1);assert.match(retrieved.warning,/السجل المحلي/);
+});
+
 test('malformed workspace ledger is rejected rather than overwritten',()=>{
  assert.throws(()=>Memory.parseLines('{"id":"x","projectId":"p"}\nnot-json'),e=>e.code==='MEMORY_CORRUPT');
 });
