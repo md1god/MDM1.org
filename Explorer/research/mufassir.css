@@ -227,3 +227,12 @@ a:focus-visible,button:focus-visible,summary:focus-visible,.mf-nav-item:focus-vi
 .mf-quran-citation{border:1px solid var(--border);border-radius:9px;padding:.65rem .8rem;background:var(--surface2);}
 .mf-quran-citation strong{color:var(--accent);}
 .mf-quran-citation p{margin:.35rem 0 0;font-family:"Amiri","Noto Naskh Arabic",serif;font-size:1.15rem;line-height:2;}
+
+/* Provider catalog and per-researcher model controls */
+.mf-agent{align-items:flex-start}
+.mf-agent-main{min-width:180px;flex:1 1 220px}
+.mf-agent-controls{display:grid;grid-template-columns:minmax(180px,1fr) minmax(180px,1fr);gap:.45rem;flex:1 1 360px;min-width:min(100%,320px)}
+.mf-agent-controls label{margin:0;font-size:.78rem}
+.mf-agent-controls .mf-check{grid-column:1 / -1}
+.mf-agent-controls .mf-btn{grid-column:1 / -1;justify-self:start}
+@media(max-width:540px){.mf-agent-controls{grid-template-columns:1fr;min-width:100%}.mf-agent-controls .mf-check,.mf-agent-controls .mf-btn{grid-column:auto}.mf-agent>.danger{width:100%}}

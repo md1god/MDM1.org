@@ -304,6 +304,60 @@
    "detail": "القطة تتطلب خادم SQLite، إرسال بريد SMTP، حسابات مستخدمين ومعالجة مدفوعات الاشتراكات، ولا يمكن تشغيلها صفحة عميل-جانبية وحدها",
    "date": "2026-12-04",
    "title": "LawPull — خطة مشروع كاملة"
+  },
+  "609": {
+   "status": "skipped",
+   "detail": "The plan requires user accounts and login, payments and subscriptions, server-side AI image generation, PDF/EPUB/DOCX processing, and storage of personal manuscript data, none of which can run as a cl",
+   "date": "2026-12-05",
+   "title": "BookFormatter — خطة مشروع كاملة"
+  },
+  "618": {
+   "status": "skipped",
+   "detail": "The core requires server-side AI agents, user accounts with email-based limits, paid subscriptions, and processing/storage of user-uploaded code — it cannot run as a client-side page.",
+   "date": "2026-12-05",
+   "title": "CodeSentinel — خطة مشروع كاملة"
+  },
+  "650": {
+   "status": "skipped",
+   "detail": "The core needs server-side speech recognition/AI pronunciation correction, user accounts, paid subscriptions, and storage of personal voice recordings (biometric/personal data), which cannot run as a ",
+   "date": "2026-12-05",
+   "title": "SpeakCoach — خطة مشروع كاملة"
+  },
+  "707": {
+   "status": "skipped",
+   "detail": "the plan requires server-side accounts, payments/subscriptions, cloud sync, teacher-student personal data, and external LLM/TTS providers, none of which can run in a single client-side page",
+   "date": "2026-12-05",
+   "title": "WordAnchor — خطة مشروع كاملة"
+  },
+  "786": {
+   "status": "skipped",
+   "detail": "يحتاج المشروع إلى خادم وقاعدة بيانات وحسابات مستخدمين ودفعات اشتراك، ويتعامل مع إيصالات طبية تحتوي بيانات شخصية عن آخرين، لذا لا يمكن تشغيل جوهره كصفحة جانب عميل فقط.",
+   "date": "2026-12-05",
+   "title": "ReceiptGuard — خطة مشروع كاملة"
+  },
+  "823": {
+   "status": "skipped",
+   "detail": "the core requires macOS system-level integration (global hotkeys, clipboard history, screen recording, accessibility permissions, local OCR and dictation) which cannot run as a client-side web page; i",
+   "date": "2026-12-05",
+   "title": "FocusLoom — خطة مشروع كاملة"
+  },
+  "864": {
+   "status": "skipped",
+   "detail": " core depends on live Etsy and Google Trends data, server-side fetching, user accounts, paid plans, and profit/return promises — it cannot run as a client-side page without network calls",
+   "date": "2026-12-05",
+   "title": "TagTrove — خطة مشروع كاملة"
+  },
+  "102": {
+   "status": "skipped",
+   "detail": "يحتاج المشروع إلى حسابات مستخدمين وأدوار ومشاركة مساحة عمل وبيانات عن آخرين (عملاء وفريق)، مما يستلزم خادمًا، فلا يمكن تشغيله كصفحة عميل واحدة.",
+   "date": "2026-12-05",
+   "title": "HourBill — خطة مشروع كاملة"
+  },
+  "169": {
+   "status": "skipped",
+   "detail": "the plan requires user accounts (email registration), payments/subscriptions (freemium), and server-side storage of personal data, which cannot run as a client-side page",
+   "date": "2026-12-05",
+   "title": "CalGrid — خطة مشروع كاملة"
   }
  },
  "failed": {
@@ -344,7 +398,8 @@
   "609": 2,
   "618": 2,
   "650": 1,
-  "707": 1
+  "707": 1,
+  "863": 1
  },
  "demand": {
   "99": 40,
@@ -1079,6 +1134,12 @@
   "853": 45,
   "854": 20,
   "856": 76,
-  "857": 58
+  "857": 58,
+  "859": 15,
+  "860": 25,
+  "861": 20,
+  "862": 10,
+  "863": 88,
+  "864": 72
  }
 }

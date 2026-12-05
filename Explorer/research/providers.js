@@ -10,10 +10,19 @@
 }(typeof self !== 'undefined' ? self : this, function (Secrets) {
   'use strict';
 
-  var PROVIDER_TYPES = ['openai-compatible', 'anthropic', 'google', 'local-openai', 'local-webllm', 'custom'];
+  var PROVIDER_TYPES = ['opencode', 'openrouter', 'groq', 'openai-compatible', 'anthropic', 'google', 'local-openai', 'local-webllm', 'custom'];
+  /* Ready-to-use provider entries. Model availability and free quotas are controlled by each provider. */
+  var PROVIDER_PRESETS = [
+    { id: 'opencode', label: 'OpenCode — نماذج مجانية', type: 'opencode', baseUrl: 'https://opencode.ai/zen/v1', models: ['opencode/big-pickle'] },
+    { id: 'openrouter', label: 'OpenRouter — النماذج المجانية', type: 'openrouter', baseUrl: 'https://openrouter.ai/api/v1', models: ['deepseek/deepseek-r1:free', 'meta-llama/llama-3.3-8b-instruct:free', 'qwen/qwen3-4b:free'] },
+    { id: 'groq', label: 'Groq — الحصة المجانية', type: 'groq', baseUrl: 'https://api.groq.com/openai/v1', models: ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant', 'qwen/qwen3-32b'] }
+  ];
   var LOCAL_HOSTS = /^(localhost|127\.0\.0\.1|\[::1\]|::1|0\.0\.0\.0)$/i;
 
   function keyName(providerId) { return 'providerKey:' + providerId; }
+  function getPreset(id) { var p = PROVIDER_PRESETS.filter(function (x) { return x.id === id; })[0]; return p ? Object.assign({}, p, { models: p.models.slice() }) : null; }
+  function providerId(presetId, projectId) { return 'provider:' + (presetId || 'custom') + ':' + (projectId || 'global'); }
+  function normalize(provider) { provider = Object.assign({}, provider || {}); provider.baseUrl = String(provider.baseUrl || '').trim().replace(/\/+$/, ''); provider.model = String(provider.model || '').trim(); if (provider.apiKey) provider.apiKey = String(provider.apiKey).trim(); return provider; }
 
   function isLocal(provider) {
     if (provider.type === 'local-openai' || provider.type === 'local-webllm') return true;
@@ -47,7 +56,7 @@
 
   /* test connection BEFORE adopting; returns {ok, error, latencyMs, model, type}. */
   async function testConnection(provider) {
-    var start = Date.now(); provider = provider || {};
+    var start = Date.now(); provider = normalize(provider);
     if (!provider.baseUrl && provider.type !== 'local-webllm') return { ok: false, error: 'baseUrl غير مضبوط', latencyMs: 0 };
     try {
       var key = await authHeader(provider);
@@ -81,7 +90,7 @@
   /* generate text; NEVER called without user config + (for external) consent. */
   async function generate(provider, req) {
     if (!isLocal(provider) && !provider.consentSendData && !(req && req.allowExternal)) { var ce = new Error('إرسال بيانات المشروع إلى مزوّد خارجي يتطلب موافقة صريحة'); ce.code = 'CONSENT_REQUIRED'; throw ce; }
-    req = req || {}; var key = await authHeader(provider); var base = trimSlash(provider.baseUrl); var type = provider.type || 'openai-compatible';
+    req = req || {}; provider = normalize(provider); var key = await authHeader(provider); var base = trimSlash(provider.baseUrl); var type = provider.type || 'openai-compatible';
     var messages = [{ role: 'system', content: req.system || '' }, { role: 'user', content: req.prompt || '' }].filter(function (m) { return m.content; });
     var timeoutMs = req.timeoutMs || provider.timeoutMs || 60000;
     if (type === 'anthropic') {
@@ -117,5 +126,5 @@
     return null;
   }
 
-  return { PROVIDER_TYPES: PROVIDER_TYPES, isLocal: isLocal, disclosure: disclosure, testConnection: testConnection, generate: generate, generateWithFallback: generateWithFallback, setKey: setKey, hasKey: hasKey, clearKey: clearKey, keyName: keyName };
+  return { PROVIDER_TYPES: PROVIDER_TYPES, PROVIDER_PRESETS: PROVIDER_PRESETS, getPreset: getPreset, providerId: providerId, normalize: normalize, isLocal: isLocal, disclosure: disclosure, testConnection: testConnection, generate: generate, generateWithFallback: generateWithFallback, setKey: setKey, hasKey: hasKey, clearKey: clearKey, keyName: keyName };
 }));

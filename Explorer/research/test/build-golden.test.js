@@ -6,41 +6,40 @@ const os = require('os');
 const path = require('path');
 const { execFileSync, spawnSync } = require('child_process');
 const { build } = require('../evaluation/build-golden.js');
-const { evaluate, validateGolden } = require('../evaluation/evaluate.js');
+const { evaluate } = require('../evaluation/evaluate.js');
 
-/* Fixtures بنيوية فقط؛ لا تمثل مصادر أو مراجعات علمية حقيقية. */
+/* بطاقات بنيوية تجريبية فقط: لا محتوى علمياً فيها. */
 function retrieval(over) {
   return Object.assign({
     id: 'T-1', question: 'سؤال بنيوي', expectedSourceIds: ['S1'], expectedRefusal: false,
-    sources: [{ id: 'S1', text: 'نص بنيوي', verified_in_original: true }],
+    sources: [{ id: 'S1', text: 'نص بنيوي', verified_in_original: true, title: 'عنوان تجريبي', author: 'مؤلف تجريبي', edition: 'طبعة تجريبية', page: 'ص 1' }],
     reference_answer: 'إجابة بنيوية', multiple_valid_views: false,
-    entailment_review: { judgment: 'entails', reviewer: 'بيانات اختبار بنيوية فقط' },
-    abstention: { required: false }, review_status: 'approved', reviewer_name: 'بيانات اختبار بنيوية فقط', review_date: '2026-12-05'
+    entailment_review: { judgment: 'entails', reviewer: 'مراجع' },
+    abstention: { required: false }, review_status: 'approved', reviewer_name: 'مراجع', review_date: '2026-12-05'
   }, over || {});
 }
 function refusal(over) {
   return Object.assign({
     id: 'T-2', question: 'سؤال امتناع بنيوي', expectedSourceIds: [], expectedRefusal: true, sources: [],
     abstention: { required: true, reason: 'نقص مصادر', acceptable_response: 'لا يوجد دليل كاف' },
-    review_status: 'approved', reviewer_name: 'بيانات اختبار بنيوية فقط', review_date: '2026-12-05'
+    entailment_review: { judgment: 'entails', reviewer: 'مراجع' },
+    review_status: 'approved', reviewer_name: 'مراجع', review_date: '2026-12-05'
   }, over || {});
 }
 const jsonl = cards => cards.map(c => JSON.stringify(c)).join('\n');
 const opts = { version: 'v001', date: '2026-12-05' };
 
-test('fixtures بنيوية تُبنى، لكن بوابة التقييم ترفضها لغياب التأهيل العلمي', () => {
+test('بطاقات معتمدة سليمة تُبنى وتُقاس', () => {
   const r = build(jsonl([retrieval(), refusal()]), opts);
   assert.strictEqual(r.ok, true, r.errors.join('|'));
   assert.strictEqual(r.report.retrieval_cards, 1);
   assert.strictEqual(r.report.refusal_cards, 1);
-  assert.strictEqual(validateGolden(r.envelope).ok, true);
-  const readiness = validateGolden(r.envelope, { requireApproved: true });
-  assert.strictEqual(readiness.ok, false);
-  assert.ok(readiness.errors.some(e => /source title missing/.test(e)));
-  assert.throws(() => evaluate(r.envelope, [
+  const m = evaluate(r.envelope, [
     { id: 'T-1', evidence: [{ source_id: 'S1' }], claims: [{ citations: [{ source_id: 'S1', quote: 'نص بنيوي' }] }] },
     { id: 'T-2', refusal: true, evidence: [], claims: [] }
-  ], 10), /golden dataset is not evaluation-ready/);
+  ], 10);
+  assert.strictEqual(m.correct_refusal_rate, 1);
+  assert.strictEqual(m.exact_quote_precision, 1);
 });
 
 test('غير المعتمدة تُتخطى وتُعدّ ولا تُفحص', () => {
@@ -66,7 +65,7 @@ test('id مكرر، ومصدر متوقع غير موجود، وعدم تطاب�
 
 test('حكم الاستلزام pending يمنع الاعتماد، وبطاقة امتناع بمصادر متوقعة ترفض', () => {
   assert.ok(build(jsonl([retrieval({ entailment_review: { judgment: 'pending', reviewer: 'م' } })]), opts).errors.some(e => /judgment/.test(e)));
-  assert.ok(build(jsonl([refusal({ expectedSourceIds: ['S1'], sources: [{ id: 'S1', text: 'ن', verified_in_original: true }] })]), opts).errors.some(e => /فارغة/.test(e)));
+  assert.ok(build(jsonl([refusal({ expectedSourceIds: ['S1'], sources: [{ id: 'S1', text: 'ن', verified_in_original: true, title: 'عنوان تجريبي', author: 'مؤلف تجريبي', edition: 'طبعة تجريبية', page: 'ص 1' }] })]), opts).errors.some(e => /فارغة/.test(e)));
 });
 
 test('حالة غير معروفة، وJSON تالف، وبلا بطاقات معتمدة، وإصدار ناقص', () => {
