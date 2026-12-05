@@ -37,9 +37,9 @@
       if (opts.persist === false || opts.sessionOnly) { session[name] = String(value); return { ok: true, sessionOnly: true }; }
       var enc = await encryptString(String(value)); var db = await idb(); await wrap(tx(db, DATA, 'readwrite').put(enc, name)); return { ok: true, sessionOnly: false };
     },
-    async getSecret(name) { if (name in session) return session[name]; try { var db = await idb(); var rec = await wrap(tx(db, DATA, 'readonly').get(name)); if (!rec) return null; return await decryptString(rec); } catch (e) { return null; } },
-    async hasSecret(name) { if (name in session) return true; try { var db = await idb(); return !!(await wrap(tx(db, DATA, 'readonly').get(name))); } catch (e) { return false; } },
-    async removeSecret(name) { delete session[name]; try { var db = await idb(); await wrap(tx(db, DATA, 'readwrite').delete(name)); } catch (e) {} return { ok: true }; },
+    async getSecret(name) { if (name in session) return session[name]; var db = await idb(); var rec = await wrap(tx(db, DATA, 'readonly').get(name)); if (!rec) return null; return await decryptString(rec); },
+    async hasSecret(name) { if (name in session) return true; var db = await idb(); return !!(await wrap(tx(db, DATA, 'readonly').get(name))); },
+    async removeSecret(name) { delete session[name]; var db = await idb(); await wrap(tx(db, DATA, 'readwrite').delete(name)); return { ok: true }; },
     async listNames() { var names = Object.keys(session); try { var db = await idb(); var keys = await wrap(tx(db, DATA, 'readonly').getAllKeys()); keys.forEach(function (k) { if (names.indexOf(k) === -1) names.push(k); }); } catch (e) {} return names.sort(); },
     /* session-only secret (never persisted) */
     setSession(name, value) { session[name] = String(value); return { ok: true }; },
