@@ -135,14 +135,37 @@
     var surah = getSurah(corpus, surahNumber);
     return surah ? surah.ayahs[Number(ayahNumber) - 1] || null : null;
   }
+  // Short fragments are accepted only when they match a complete standalone Arabic token.
+  // This preserves valid Quranic openings such as ص and طه while rejecting clipped word fragments.
+  var MIN_QUOTE_ARABIC_LETTERS = 3;
+  function hasStandaloneExactMatch(text, candidate) {
+    var boundary = /[\u0621-\u064A\u066E-\u06D3\u06FA-\u06FC\u064B-\u065F\u0670]/;
+    var from = 0, index;
+    while ((index = text.indexOf(candidate, from)) !== -1) {
+      var before = index > 0 ? text.charAt(index - 1) : '';
+      var afterIndex = index + candidate.length;
+      var after = afterIndex < text.length ? text.charAt(afterIndex) : '';
+      if (!boundary.test(before) && !boundary.test(after)) return true;
+      from = index + 1;
+    }
+    return false;
+  }
   function verifyQuote(corpus, surahNumber, ayahNumber, quote) {
     var ayah = getAyah(corpus, surahNumber, ayahNumber);
     if (!ayah) return { ok: false, status: 'invalid_reference' };
-    if (typeof quote !== 'string' || !quote.length) return { ok: false, status: 'empty_quote' };
-    var exact = ayah.text.indexOf(quote) !== -1;
+    if (typeof quote !== 'string' || !quote.trim()) return { ok: false, status: 'empty_quote' };
+    var candidate = quote.trim();
+    var arabicLetters = candidate.match(/[\u0621-\u064A\u066E-\u06D3\u06FA-\u06FC]/g) || [];
+    var exact = ayah.text.indexOf(candidate) !== -1;
+    if (!exact) {
+      return { ok: false, status: 'quote_rejected', surah_number: Number(surahNumber), ayah_number: Number(ayahNumber) };
+    }
+    if (arabicLetters.length < MIN_QUOTE_ARABIC_LETTERS && !hasStandaloneExactMatch(ayah.text, candidate)) {
+      return { ok: false, status: 'quote_too_short', minimum_arabic_letters: MIN_QUOTE_ARABIC_LETTERS };
+    }
     return {
-      ok: exact,
-      status: exact ? 'exact_substring' : 'quote_rejected',
+      ok: true,
+      status: 'exact_substring',
       surah_number: Number(surahNumber),
       ayah_number: Number(ayahNumber)
     };
