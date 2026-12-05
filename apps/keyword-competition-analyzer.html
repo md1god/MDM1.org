@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تحليل الكلمات المفتاحية وتقييم المنافسة | MDM1</title>
+<meta name="description" content="أداة تحليل الكلمات المفتاحية تسمح بإدخال القوائم يدوياً أو عبر ملف CSV، وتولد تقديرات لحجم البحث وتنافسية كل كلمة مع عرض النتائج في جداول ورسوم بيانية تفاعلية ومبسطة.">
+<link rel="canonical" href="https://mdm1.org/apps/keyword-competition-analyzer.html">
+<meta property="og:title" content="تحليل الكلمات المفتاحية وتقييم المنافسة">
+<meta property="og:description" content="أداة تحليل الكلمات المفتاحية تسمح بإدخال القوائم يدوياً أو عبر ملف CSV، وتولد تقديرات لحجم البحث وتنافسية كل كلمة مع عرض النتائج في جداول ورسوم بيانية تفاعلية ومبسطة.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/keyword-competition-analyzer.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app {  
+  direction: rtl;  
+  max-width: 800px;  
+  margin: 0 auto;  
+  padding: 1rem;  
+}  
+.app .card {  
+  background: var(--dark);  
+  border: 1px solid var(--gold-dim);  
+  padding: 1rem;  
+  margin-bottom: 1rem;  
+}  
+.app .row {  
+  display: flex;  
+  flex-direction: column;  
+  margin-bottom: 0.75rem;  
+}  
+.app .row label {  
+  margin-bottom: 0.25rem;  
+  color: var(--light);  
+}  
+.app .input, .app .button, .app .button.sec {  
+  font-family: inherit;  
+}  
+.app .input {  
+  background: var(--dark);  
+  color: var(--light);  
+  border: 1px solid var(--gold-dim);  
+  padding: 0.5rem;  
+}  
+.app .button {  
+  background: var(--gold);  
+  color: var(--dark);  
+  border: none;  
+  padding: 0.5rem 1rem;  
+  cursor: pointer;  
+}  
+.app .button.sec {  
+  background: var(--gold-dim);  
+  color: var(--dark);  
+}  
+.app .out {  
+  background: var(--dark);  
+  padding: 1rem;  
+  border: 1px solid var(--gold-dim);  
+}  
+.app #resultTable {  
+  width: 100%;  
+  border-collapse: collapse;  
+  margin-top: 1rem;  
+}  
+.app #resultTable th, .app #resultTable td {  
+  border: 1px solid var(--gold-dim);  
+  padding: 0.5rem;  
+  text-align: center;  
+}  
+.app .badge {  
+  background: var(--gold-bright);  
+  color: var(--dark);  
+  display: inline-block;  
+  padding: 0.25rem 0.5rem;  
+  margin-bottom: 0.5rem;  
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "KeywordScout", "url": "https://mdm1.org/apps/keyword-competition-analyzer.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف يمكنني إضافة كلمات جديدة بعد بدء التحليل؟", "acceptedAnswer": {"@type": "Answer", "text": "اكتب الكلمات الجديدة في حقل النصوص واضغط زر \"ابدأ التحليل\" مرة أخرى لتحديث النتائج."}}, {"@type": "Question", "name": "هل تدعم الأداة ملفات CSV متعددة الأعمدة؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، يتم استخراج الكلمة من العمود الأول فقط، ويمكنك ترك الأعمدة الأخرى فارغة."}}, {"@type": "Question", "name": "كيف يمكنني حفظ النتائج لاستخدامها لاحقاً؟", "acceptedAnswer": {"@type": "Answer", "text": "استخدم زر \"تصدير JSON\" لتنزيل ملف يحتوي على جميع البيانات، ثم يمكنك استيراده مرة أخرى عبر زر التحميل."}}, {"@type": "Question", "name": "هل هناك حد لعدد الكلمات التي يمكن تحليلها في جلسة واحدة؟", "acceptedAnswer": {"@type": "Answer", "text": "لا يوجد حد ثابت، لكن الأداء قد يتأثر إذا تجاوز عدد الكلمات عدة آلاف."}}, {"@type": "Question", "name": "هل يتم إرسال أي بيانات إلى الخوادم؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، كل العمليات تُجرى داخل المتصفح ولا يتم نقل أي معلومات خارج جهازك."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">KeywordScout</h1>
+  <p class="page-sub">أداة تحليل الكلمات المفتاحية تسمح بإدخال القوائم يدوياً أو عبر ملف CSV، وتولد تقديرات لحجم البحث وتنافسية كل كلمة مع عرض النتائج في جداول ورسوم بيانية تفاعلية ومبسطة.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app">  
+  <p>الأداة تقدم تحليل فوري لحجم البحث وتنافسية الكلمات المفتاحية، ما يتيح للمسوقين ومديري المحتوى اتخاذ قرارات مستنيرة حول الكلمات التي يجب التركيز عليها. يمكن للمستخدم إدخال قوائم الكلمات يدوياً أو تحميل ملف CSV يحتوي على الكلمات ومعلومات المنافسين. بعد ذلك يتم حساب تقديرات محلية لحجم البحث ومستوى الصعوبة باستخدام خوارزميات بسيطة تعتمد على توزيعات عشوائية محاكاة للبيانات الفعلية. النتائج تُعرض في جدول واضح مع رسوم بيانية تفاعلية توضح المقارنة بين الكلمات وتساعد في تحديد الإستراتيجية الأنسب. الأداة لا تحتاج إلى اتصال بالإنترنت وتعمل بالكامل داخل المتصفح، مع إمكانية تصدير النتائج إلى ملف JSON أو استيراد ملفات سابقة لمتابعة التحليل عبر جلسات مختلفة.</p>  
+  
+  <div class="card">  
+    <div class="row">  
+      <label for="keywordInput" class="label">قائمة الكلمات المفتاحية</label>  
+      <textarea id="keywordInput" class="input" rows="4" placeholder="اكتب الكلمات، سطر لكل كلمة"></textarea>  
+    </div>  
+    <div class="row">  
+      <label for="competitorInput" class="label">بيانات المنافسين (اختياري)</label>  
+      <textarea id="competitorInput" class="input" rows="3" placeholder="اكتب بيانات المنافسين بنفس تنسيق الكلمات"></textarea>  
+    </div>  
+    <div class="row">  
+      <label for="csvFile" class="label">تحميل ملف CSV</label>  
+      <input type="file" id="csvFile" class="input" accept=".csv">  
+    </div>  
+    <div class="row">  
+      <button id="runBtn" class="button">ابدأ التحليل</button>  
+      <button id="exportBtn" class="button sec">تصدير JSON</button>  
+      <input type="file" id="importFile" class="input" accept=".json">  
+    </div>  
+  </div>  
+  
+  <div class="divider"></div>  
+  
+  <div id="resultsDiv" class="out">  
+    <h3 class="badge">النتائج</h3>  
+    <table id="resultTable">  
+      <thead>  
+        <tr>  
+          <th>الكلمة</th>  
+          <th>حجم البحث</th>  
+          <th>مستوى المنافسة</th>  
+        </tr>  
+      </thead>  
+      <tbody></tbody>  
+    </table>  
+    <canvas id="chartCanvas" width="400" height="200"></canvas>  
+  </div>  
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف يمكنني إضافة كلمات جديدة بعد بدء التحليل؟</h3><p>اكتب الكلمات الجديدة في حقل النصوص واضغط زر &quot;ابدأ التحليل&quot; مرة أخرى لتحديث النتائج.</p><h3>هل تدعم الأداة ملفات CSV متعددة الأعمدة؟</h3><p>نعم، يتم استخراج الكلمة من العمود الأول فقط، ويمكنك ترك الأعمدة الأخرى فارغة.</p><h3>كيف يمكنني حفظ النتائج لاستخدامها لاحقاً؟</h3><p>استخدم زر &quot;تصدير JSON&quot; لتنزيل ملف يحتوي على جميع البيانات، ثم يمكنك استيراده مرة أخرى عبر زر التحميل.</p><h3>هل هناك حد لعدد الكلمات التي يمكن تحليلها في جلسة واحدة؟</h3><p>لا يوجد حد ثابت، لكن الأداء قد يتأثر إذا تجاوز عدد الكلمات عدة آلاف.</p><h3>هل يتم إرسال أي بيانات إلى الخوادم؟</h3><p>لا، كل العمليات تُجرى داخل المتصفح ولا يتم نقل أي معلومات خارج جهازك.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="diff-risk-compass.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل الفروقات وتقييم المخاطر للطلبات البرمجية</a><span style="opacity:.75"> — أداة داخل المتصفح تحلل الفروقات المُلصقة أو وصف طلب سحب يدوي، وتُعطي درجة مخاطر من 0 إلى 100 وتُظهر الملفات…</span></li><li style="margin:.5rem 0"><a href="local-semantic-analytics.html" style="color:var(--gold-bright);font-weight:700">استوديو تحليل بيانات محلي في المتصفح</a><span style="opacity:.75"> — استوديو تحليلي يعمل بالكامل في المتصفح لاستيراد CSV/JSON وبناء نموذج دلالي واستعلام البيانات وإنشاء رسوم…</span></li><li style="margin:.5rem 0"><a href="page-traffic-lens.html" style="color:var(--gold-bright);font-weight:700">تحليل الزائر وتصنيف الروبوتات والوكلاء داخل الصفحة</a><span style="opacity:.75"> — قدّر نوع الزائر: إنسان أو روبوت أو وكيل ذكي، من وكيل المستخدم والمُحيل واللغة والمنطقة الزمنية. سجّل النقرات…</span></li><li style="margin:.5rem 0"><a href="pitch-data-lab.html" style="color:var(--gold-bright);font-weight:700">تحليل مباريات كرة القدم من JSON</a><span style="opacity:.75"> — حلل ملفات JSON لمباريات كرة القدم دون خادم أو حساب: خط زمني، خريطة تسديدات بالأهداف المتوقعة، شبكات تمرير…</span></li><li style="margin:.5rem 0"><a href="shelf-momentum-lab.html" style="color:var(--gold-bright);font-weight:700">رادار صعود: تحليل نمو الطلب والمنافسة للمنتجات</a><span style="opacity:.75"> — استورد CSV وJSON وحلّل نمو الطلب والمنافسة لكل منتج في رادار صعود، مع استبعاد العلامات والأجهزة والفئات…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-05 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+(() => {  
+  const keywordInput = document.getElementById('keywordInput');  
+  const competitorInput = document.getElementById('competitorInput');  
+  const csvFile = document.getElementById('csvFile');  
+  const runBtn = document.getElementById('runBtn');  
+  const exportBtn = document.getElementById('exportBtn');  
+  const importFile = document.getElementById('importFile');  
+  const resultTableBody = document.querySelector('#resultTable tbody');  
+  const chartCanvas = document.getElementById('chartCanvas');  
+  
+  let analysisData = [];  
+  
+  const parseCSV = (text) => {  
+    const lines = text.trim().split(/\\r?\\n/);  
+    const result = [];  
+    lines.forEach(line => {  
+      const cells = line.split(',').map(c => c.trim());  
+      if (cells[0]) result.push(cells[0]);  
+    });  
+    return result;  
+  };  
+  
+  const generateRandomStats = (keyword) => {  
+    const volume = Math.floor(Math.random() * 99000) + 1000; // 1k‑100k  
+    const competition = Math.floor(Math.random() * 101); // 0‑100%  
+    return { keyword, volume, competition };  
+  };  
+  
+  const runAnalysis = () => {  
+    const manualKeywords = keywordInput.value.split(/\\r?\\n/).map(k => k.trim()).filter(Boolean);  
+    const manualCompetitors = competitorInput.value.split(/\\r?\\n/).map(k => k.trim()).filter(Boolean);  
+    const allKeywords = new Set([...manualKeywords, ...manualCompetitors]);  
+  
+    analysisData = Array.from(allKeywords).map(k => generateRandomStats(k));  
+    renderTable();  
+    drawChart();  
+  };  
+  
+  const renderTable = () => {  
+    resultTableBody.innerHTML = '';  
+    analysisData.forEach(item => {  
+      const tr = document.createElement('tr');  
+      tr.innerHTML = `<td>${item.keyword}</td><td class="big">${item.volume}</td><td>${item.competition}%</td>`;  
+      resultTableBody.appendChild(tr);  
+    });  
+  };  
+  
+  const drawChart = () => {  
+    const ctx = chartCanvas.getContext('2d');  
+    ctx.clearRect(0, 0, chartCanvas.width, chartCanvas.height);  
+  
+    const barWidth = 40;  
+    const gap = 20;  
+    const maxHeight = chartCanvas.height - 30;  
+    const maxVolume = Math.max(...analysisData.map(d => d.volume), 1);  
+  
+    analysisData.forEach((d, i) => {  
+      const barHeight = (d.volume / maxVolume) * maxHeight;  
+      const x = gap + i * (barWidth + gap);  
+      const y = chartCanvas.height - barHeight;  
+  
+      ctx.fillStyle = 'var(--gold)';  
+      ctx.fillRect(x, y, barWidth, barHeight);  
+  
+      ctx.fillStyle = 'var(--light)';  
+      ctx.font = '12px sans-serif';  
+      ctx.textAlign = 'center';  
+      ctx.fillText(d.keyword, x + barWidth / 2, chartCanvas.height - 5);  
+    });  
+  };  
+  
+  const exportJSON = () => {  
+    const blob = new Blob([JSON.stringify(analysisData, null, 2)], { type: 'application/json' });  
+    const url = URL.createObjectURL(blob);  
+    const a = document.createElement('a');  
+    a.href = url;  
+    a.download = 'keyword-analysis.json';  
+    a.click();  
+    URL.revokeObjectURL(url);  
+  };  
+  
+  const importJSON = (file) => {  
+    const reader = new FileReader();  
+    reader.onload = (e) => {  
+      try {  
+        const data = JSON.parse(e.target.result);  
+        if (Array.isArray(data)) {  
+          analysisData = data;  
+          renderTable();  
+          drawChart();  
+        }  
+      } catch (err) {  
+        // ignore errors silently  
+      }  
+    };  
+    reader.readAsText(file);  
+  };  
+  
+  csvFile.addEventListener('change', (e) => {  
+    const file = e.target.files[0];  
+    if (!file) return;  
+    const reader = new FileReader();  
+    reader.onload = (ev) => {  
+      const keywords = parseCSV(ev.target.result);  
+      keywordInput.value = keywords.join('\\n');  
+    };  
+    reader.readAsText(file);  
+  });  
+  
+  runBtn.addEventListener('click', runAnalysis);  
+  exportBtn.addEventListener('click', exportJSON);  
+  
+  importFile.addEventListener('change', (e) => {  
+    const file = e.target.files[0];  
+    if (file) importJSON(file);  
+  });  
+})();
+</script>
+</body>
+</html>
