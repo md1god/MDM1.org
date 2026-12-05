@@ -69,6 +69,34 @@ test('rejects model claims that invent source identifiers', () => {
   assert.equal(checked.rejected.length, 1);
 });
 
+test('cross-layer adjudication requires independent layers and grounded references', () => {
+  const scope = Engine.scopeFor('حلل سورة الكهف', corpus());
+  const layers = [{ key: 'literal' }, { key: 'analytical' }, { key: 'critical' }];
+  const evidenceMap = { source1: { id: 'source1' } };
+  const checked = Engine.validateAdjudication({
+    status: 'convergent',
+    agreements: [
+      { statement: 'تقارب غير موثق', layerKeys: ['literal'], ayahRefs: ['18:1'], evidenceIds: [] },
+      { statement: 'تقارب مستند', layerKeys: ['literal', 'analytical'], ayahRefs: ['18:1'], evidenceIds: ['source1'] }
+    ],
+    disagreements: [], gaps: [],
+    synthesisClaims: [{ text: 'تركيب مستند', layerKeys: ['analytical'], ayahRefs: ['18:2'], evidenceIds: ['source1'] }]
+  }, layers, scope, evidenceMap);
+  assert.equal(checked.ok, true);
+  assert.equal(checked.agreements.length, 1);
+  assert.equal(checked.synthesisClaims.length, 1);
+  assert.equal(checked.rejectedCount, 1);
+});
+
+test('shared ayah references are explicitly not treated as semantic agreement', () => {
+  const shared = Engine.sharedReferenceMap([
+    { key: 'literal', ayahRefs: [{ surah_number: 18, ayah_number: 1 }] },
+    { key: 'critical', ayahRefs: [{ surah_number: 18, ayah_number: 1 }] }
+  ]);
+  assert.equal(shared.length, 1);
+  assert.match(shared[0].note, /لا يعني اتفاقاً في المعنى/);
+});
+
 test('does not claim a surah-wide conclusion for lexical retrieval scope', async () => {
   const result = await Engine.run('الحمد', corpus(), [], {});
   assert.equal(result.scope.type, 'retrieved_ayahs');
