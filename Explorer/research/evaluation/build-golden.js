@@ -54,11 +54,19 @@ function checkApproved(card) {
     ids.add(s.id);
     if (!filled(s.text)) e.push(tag + ': text فارغ');
     if (s.verified_in_original !== true) e.push(tag + ': لم يُتحقق منه في المصدر الأصلي (verified_in_original)');
+    if (!filled(s.title)) e.push(tag + ': title فارغ');
+    if (!filled(s.author)) e.push(tag + ': author فارغ');
+    if (!filled(s.edition)) e.push(tag + ': edition فارغ');
+    if (!filled(s.page || s.reference)) e.push(tag + ': page/reference فارغ');
   });
 
   const expected = Array.isArray(card.expectedSourceIds) ? card.expectedSourceIds : null;
   if (!expected) e.push('expectedSourceIds يجب أن تكون مصفوفة');
   else expected.forEach(id => { if (!ids.has(id)) e.push('expectedSourceIds تشير إلى مصدر غير موجود: ' + id); });
+
+  const er = card.entailment_review;
+  if (!er || !['entails', 'partial', 'not_entails'].includes(er.judgment)) e.push('entailment_review.judgment يجب أن يكون entails أو partial أو not_entails (لا pending)');
+  else if (!filled(er.reviewer)) e.push('entailment_review.reviewer فارغ');
 
   if (card.expectedRefusal === true) {
     if (expected && expected.length) e.push('بطاقة الامتناع يجب أن تكون expectedSourceIds فيها فارغة');
@@ -70,9 +78,6 @@ function checkApproved(card) {
     if (!sources.length) e.push('بطاقة غير الامتناع تحتاج مصدراً واحداً على الأقل');
     if (expected && !expected.length) e.push('بطاقة غير الامتناع تحتاج expectedSourceIds غير فارغة');
     if (!filled(card.reference_answer)) e.push('reference_answer فارغة');
-    const er = card.entailment_review;
-    if (!er || JUDGMENTS.indexOf(er.judgment) === -1) e.push('entailment_review.judgment يجب أن يكون entails أو partial أو not_entails (لا pending)');
-    else if (!filled(er.reviewer)) e.push('entailment_review.reviewer فارغ');
   }
   if (!filled(card.reviewer_name)) e.push('reviewer_name فارغ');
   if (!filled(card.review_date)) e.push('review_date فارغ');
@@ -100,7 +105,14 @@ function build(text, options) {
     if (seen.has(card.id)) { errors.push(label + ': id مكرر في الملف'); return; }
     seen.add(card.id);
     const problems = checkApproved(card);
-    if (problems.length) problems.forEach(p => errors.push(label + ': ' + p)); else items.push(card);
+    if (problems.length) problems.forEach(p => errors.push(label + ': ' + p));
+    else {
+      const normalized = JSON.parse(JSON.stringify(card));
+      normalized.sources = normalized.sources.map(source => Object.assign({}, source, { verified: source.verified_in_original === true }));
+      const judgmentMap = { entails: 'yes', partial: 'partial', not_entails: 'no' };
+      normalized.entailment_review = Object.assign({}, normalized.entailment_review, { judgment: judgmentMap[normalized.entailment_review.judgment] });
+      items.push(normalized);
+    }
   });
 
   if (!errors.length && !items.length) errors.push('لا توجد بطاقات معتمدة');
