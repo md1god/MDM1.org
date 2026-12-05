@@ -65,6 +65,25 @@ test('delete requires explicit confirmation + purges per-project data', async ()
   assert.equal((await store.byProject('reports', p.id)).length, 0);
 });
 
+test('failed atomic purge keeps the project record visible for retry', async () => {
+  const { projects, store } = await fresh();
+  const p = await projects.create({ name: 'retryable delete' });
+  store.backend.purgeProject = function () { return Promise.reject(new Error('simulated transaction failure')); };
+  await assert.rejects(() => projects.remove(p.id, true), /simulated transaction failure/);
+  assert.ok(await projects.get(p.id));
+});
+
+test('atomic purge removes project records and current selection', async () => {
+  const { projects, store } = await fresh();
+  const p = await projects.create({ name: 'atomic delete' });
+  await store.put('docs', { id: 'doc-atomic', projectId: p.id });
+  await store.put('kv', { id: 'mufassir.currentProjectId', value: p.id });
+  await store.purgeProject(p.id);
+  assert.equal(await projects.get(p.id), undefined);
+  assert.equal((await store.byProject('docs', p.id)).length, 0);
+  assert.equal(await projects.current(), null);
+});
+
 test('export + import bundle, no secrets, no cross-project ids', async () => {
   const { projects, store } = await fresh();
   const p = await projects.create({ name: 'مصدر' });
