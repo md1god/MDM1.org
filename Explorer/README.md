@@ -177,3 +177,7 @@ NODE_PATH=<playwright-node_modules> node --test research/test/browser-smoke.test
 - يجب إدخال الأسرار في [Supabase Edge Function Secrets](https://supabase.com/dashboard/project/jiehqdwohhxsmanxzvat/functions/secrets). لا تضعها في Git أو `office-config.js`.
 - إجراء `whoami` يعرض بريد الجلسة وحالة allowlist؛ ثم اختبر كل مصدر من الإعدادات. لا يعني نشر الوسيط أن أي مفتاح API قد تم ضبطه أو اختباره.
 - عند تفعيل relay، يستخدم Explorer مفاتيح الخادم للمزودين المدعومين. لا تُرسل مفاتيح الخادم إلى المتصفح. لا يدعم الوسيط حالياً مزوداً مخصصاً بعنوان URL عشوائي لتجنب SSRF.
+
+
+### موافقة الإرسال الخادمية
+الوسيط لا يقبل عمليات `search_web` أو `search_dorar` أو `fetch_sunnah` دون حقل `consent: true`، ولا يقبل `generate_model` دون `consentSendData: true`. اختبارات الاتصال ترسل استعلاماً تجريبياً ثابتاً فقط، واستعراض النماذج لا يرسل سؤال المستخدم. مزود `custom` بعنوان خارجي غير مدرج لا يمر عبر relay ويظل في مسار الاتصال المباشر، مع مفتاحه المحلي وموافقة الإرسال.

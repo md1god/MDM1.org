@@ -190,6 +190,7 @@
   async function safeText(res) { try { return (await res.text()).slice(0, 300); } catch (e) { return ''; } }
   function hintFor(e, provider) {
     var m = e.message || '';
+    if (/EXPLORER_ALLOWED_EMAILS|قائمة السماح/.test(m)) return 'أضف بريد حساب Google الذي ظهر في فحص بوابة الخادم إلى سر EXPLORER_ALLOWED_EMAILS.';
     if (/401|403/.test(m)) return 'مفتاح API غير صحيح أو صلاحيات ناقصة.';
     if (/429/.test(m)) return 'تم تجاوز الحصة (rate limit).';
     if (/fetch|network|ECONN|ENOTFOUND|Failed/i.test(m)) return isLocal(provider) ? 'تأكد أن المزوّد المحلي يعمل على العنوان المحدد.' : (usesRelay(provider) ? 'تعذّر الوصول إلى بوابة Explorer الخادمية؛ تحقق من جلسة Google وCSP ورابط Edge Function.' : 'تعذّر الوصول للمزوّد مباشرةً (شبكة/CSP/CORS).');
