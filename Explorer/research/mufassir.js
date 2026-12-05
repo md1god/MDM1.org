@@ -66,7 +66,7 @@
     var initialFocus = modal.querySelector('#mfSyncPass, #mfSyncGoogle, #mfSyncClose');
     if (initialFocus) initialFocus.focus();
     var google = modal.querySelector('#mfSyncGoogle');
-    if (google) google.onclick = function () { google.disabled = true; state.cloudSync.signIn().then(function () { close(); openCloudSyncPanel(); }).catch(function (e) { google.disabled = false; toast(e.message, 'err'); }); };
+    if (google) google.onclick = function () { google.disabled = true; try { if (window.sessionStorage) sessionStorage.setItem('mufassir.openCloudAfterAuth', '1'); } catch (e) {} state.cloudSync.signIn().catch(function (e) { try { sessionStorage.removeItem('mufassir.openCloudAfterAuth'); } catch (ignore) {} google.disabled = false; toast(e.message, 'err'); }); };
     var start = modal.querySelector('#mfSyncStart');
     if (start) start.onclick = async function () {
       var input = modal.querySelector('#mfSyncPass'), pass = input.value;
@@ -156,6 +156,12 @@
     render();
     if (window.MDM1Auth && window.MDM1Auth.ready) window.MDM1Auth.ready.then(function () { var el = document.getElementById('mfCloudStatus'); if (el) el.textContent = state.cloudSync.status().signedIn ? t('cloudConnected') + state.cloudSync.status().email : t('cloudNotSignedIn'); }).catch(function () {});
     await restoreWorkspace();
+    // OAuth redirects reload the app; resume the sync panel after auth has settled.
+      try {
+        if (window.MDM1Auth && window.MDM1Auth.ready) await window.MDM1Auth.ready;
+        var reopenCloud = window.sessionStorage && (sessionStorage.getItem('mufassir.openCloudAfterAuth') === '1' || sessionStorage.getItem('mufassir.pendingPair'));
+        if (reopenCloud && state.cloudSync.status().signedIn) { sessionStorage.removeItem('mufassir.openCloudAfterAuth'); openCloudSyncPanel(); }
+      } catch (e) {}
     // restore saved provider (no key in UI)
       try { var pp = await state.store.get('kv', 'mufassir.provider'); if (pp && pp.value) state.provider = pp.value; } catch (e) {}
     } catch (error) {
