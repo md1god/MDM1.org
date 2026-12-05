@@ -322,7 +322,7 @@
         if (!authConfig.supabaseUrl || !authConfig.publishableKey) throw new Error('إعدادات Supabase العامة غير مكتملة.');
         var form = new FormData();
         form.append('file', file, file.name);
-        var endpoint = String(authConfig.supabaseUrl).replace(/\\/+$/, '') + '/functions/v1/explorer-quran-import';
+        var endpoint = String(authConfig.supabaseUrl).replace(/\/+$/, '') + '/functions/v1/explorer-quran-import';
         var uploadResponse = await fetch(endpoint, {
           method: 'POST',
           headers: { apikey: authConfig.publishableKey, Authorization: 'Bearer ' + token },
