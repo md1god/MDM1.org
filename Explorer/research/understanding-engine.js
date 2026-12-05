@@ -30,17 +30,41 @@
     var seen = {};
     return (items || []).filter(function (x) { var k = key(x); if (seen[k]) return false; seen[k] = true; return true; });
   }
+  function explicitRefs(question, corpus) {
+    var q = String(question || ''), re = /(?:^|[^0-9])(\d{1,3})\s*:\s*(\d{1,3})(?:\s*-\s*(?:(\d{1,3})\s*:\s*)?(\d{1,3}))?/g;
+    var match, refs = [];
+    while ((match = re.exec(q)) && refs.length < 300) {
+      var startSurah = Number(match[1]), startAyah = Number(match[2]);
+      var endSurah = match[3] ? Number(match[3]) : startSurah;
+      var endAyah = match[4] ? Number(match[4]) : startAyah;
+      if (startSurah < 1 || startSurah > 114 || endSurah < startSurah || endSurah > 114) continue;
+      for (var sn = startSurah; sn <= endSurah && refs.length < 300; sn++) {
+        var surah = corpus.surahs[sn - 1];
+        if (!surah) continue;
+        var from = sn === startSurah ? startAyah : 1;
+        var to = sn === endSurah ? endAyah : surah.ayahs.length;
+        if (from < 1 || to > surah.ayahs.length || to < from) { refs = []; break; }
+        for (var an = from; an <= to && refs.length < 300; an++) {
+          var ayah = surah.ayahs[an - 1];
+          if (ayah) refs.push({ surah_number: sn, surah_name: surah.name, ayah_number: an, text: ayah.text });
+        }
+      }
+    }
+    return unique(refs, function (a) { return a.surah_number + ':' + a.ayah_number; });
+  }
   function scopeFor(question, corpus) {
     if (!corpus || !Array.isArray(corpus.surahs)) return { type: 'none', ayahs: [], note: 'لم يتم تحميل المصحف المحلي.' };
-    var q = String(question || ''), match = q.match(/(?:سورة|surah)\s*(\d{1,3})/i), surah = null;
+    var q = String(question || ''), refs = explicitRefs(q, corpus);
+    if (refs.length) return { type: 'explicit_refs', ayahs: refs, note: 'نطاق آيات محدد صراحةً في السؤال، ومراجع كل آية مطابقة للمصحف المحلي.' };
+    var match = q.match(/(?:سورة|surah)\s*(\d{1,3})/i), surah = null;
     if (match) surah = corpus.surahs[Number(match[1]) - 1] || null;
     if (!surah) {
       var nq = norm(q);
       surah = corpus.surahs.find(function (s) { return s.name && (nq.indexOf(norm(s.name)) !== -1); }) || null;
     }
     if (surah) return { type: 'surah', surah_number: surah.number, surah_name: surah.name, ayahs: surah.ayahs.map(function (a) { return { surah_number: surah.number, surah_name: surah.name, ayah_number: a.number, text: a.text }; }), note: 'نطاق سورة كاملة من المصحف المحلي: ' + surah.name };
-    var refs = Quran && Quran.search ? Quran.search(corpus, q, 40) : [];
-    return { type: refs.length ? 'retrieved_ayahs' : 'question', ayahs: refs.map(function (r) { return r; }), note: refs.length ? 'آيات استرجعت بالمطابقة اللفظية المحلية؛ ليست حصراً موضوعياً كاملاً.' : 'لم تُسترجع آيات مطابقة لفظياً؛ لا يُفترض غياب الموضوع من القرآن.' };
+    var lexicalRefs = Quran && Quran.search ? Quran.search(corpus, q, 40) : [];
+    return { type: lexicalRefs.length ? 'retrieved_ayahs' : 'question', ayahs: lexicalRefs.map(function (r) { return r; }), note: lexicalRefs.length ? 'آيات استرجعت بالمطابقة اللفظية المحلية؛ ليست حصراً موضوعياً كاملاً.' : 'لم تُسترجع آيات مطابقة لفظياً؛ لا يُفترض غياب الموضوع من القرآن.' };
   }
   function evidenceIndex(evidence) {
     var map = {};
@@ -220,5 +244,5 @@
       modelExecution: { requested: modelRequested, available: modelAvailable, status: !modelRequested ? 'not-requested' : (modelAvailable ? 'completed-or-failed-per-layer' : 'skipped-no-consented-provider') },
       policy: ['النص القرآني لا يُنشأ بواسطة النموذج.', 'التفسير المنقول والتحليل والفرضية والتدبر أنواع منفصلة.', 'التحقق البنيوي من المراجع لا يثبت صحة الاستنتاج.', 'لا تصويت بالأغلبية؛ كل نتيجة مرتبطة بأدلتها وحدودها.'] };
   }
-  return { run: run, scopeFor: scopeFor, analyzeDeterministic: analyzeDeterministic, validateModelOutput: validateModelOutput, modelPrompt: modelPrompt };
+  return { run: run, scopeFor: scopeFor, explicitRefs: explicitRefs, analyzeDeterministic: analyzeDeterministic, validateModelOutput: validateModelOutput, modelPrompt: modelPrompt };
 }));
