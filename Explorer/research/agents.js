@@ -72,7 +72,7 @@
     evidence = evidence.filter(function (e) { return allowedSource(agent, e); });
 
     var specialistError = null;
-    if (typeof ctx.specialistResearch === 'function' && ['web-researcher','hadith-researcher'].indexOf(agent.roleKey) !== -1) { try { var specialized = await ctx.specialistResearch(agent, task.question || task.title); if (specialized && Array.isArray(specialized.evidence)) evidence = evidence.concat(specialized.evidence); if (specialized && specialized.warnings && specialized.warnings.length) specialistError = specialized.warnings.join('؛ '); } catch (sourceError) { specialistError = sourceError.message || String(sourceError); } }
+    if (typeof ctx.specialistResearch === 'function' && ['web-researcher','hadith-researcher','hadith'].indexOf(agent.roleKey) !== -1) { try { var specialized = await ctx.specialistResearch(agent, task.question || task.title); if (specialized && Array.isArray(specialized.evidence)) evidence = evidence.concat(specialized.evidence); if (specialized && specialized.warnings && specialized.warnings.length) specialistError = specialized.warnings.join('؛ '); } catch (sourceError) { specialistError = sourceError.message || String(sourceError); } }
     var cfg = resolveModel(agent, ctx); var aiExecuted = false; var provider = null; var model = null; var error = specialistError ? 'specialist-source-warning: ' + specialistError : null; var analysis = null; var review = null;
     var started = new Date().toISOString();
     if (agent.enabled !== false && cfg && ctx.generate) {
