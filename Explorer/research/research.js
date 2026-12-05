@@ -162,13 +162,15 @@
     // 7: distribute (manager splits sub-questions; researchers retrieve)
     var perQ = [];
     for (var i = 0; i < plan.length; i++) { var hits = await kb.search(projectId, plan[i], { mode: options.mode || 'hybrid', k: k, filter: options.filter }); perQ.push({ question: plan[i], evidence: hits }); }
-    var evidence = dedupeEvidence(perQ.reduce(function (a, b) { return a.concat(b.evidence); }, []));
+    var externalEvidence = Array.isArray(options.externalEvidence) ? options.externalEvidence : [];
+    var evidence = dedupeEvidence(perQ.reduce(function (a, b) { return a.concat(b.evidence); }, []).concat(externalEvidence));
     // 5: identify evidence + missing
     var missing = [];
-    plan.forEach(function (sub, idx) { if (!perQ[idx].evidence.length) missing.push(sub); });
+    plan.forEach(function (sub, idx) { if (!perQ[idx].evidence.length && !externalEvidence.length) missing.push(sub); });
 
     // corpus map for verification
     var corpus = await kb.listChunks(projectId); var byId = {}; corpus.forEach(function (c) { byId[c.id] = c; });
+    externalEvidence.forEach(function (c) { if (c && c.chunkId) byId[c.chunkId] = c; });
 
     // 8/9: collect + compare
     var claims = extractiveClaims(evidence.slice(0, k));
@@ -178,7 +180,7 @@
     var result = {
       id: (util.uuid ? util.uuid() : String(Date.now())), projectId: projectId, question: question, created: t,
       scope: scope, type: type, mode: options.mode || 'hybrid', plan: plan,
-      evidence: evidence, claims: claims, conflicts: conflicts, missing: missing, quranReferences: (options.quranReferences || []).slice(0, 12),
+      evidence: evidence, externalEvidence: externalEvidence, claims: claims, conflicts: conflicts, missing: missing, quranReferences: (options.quranReferences || []).slice(0, 12),
       answerDraft: answer,                                            // pre-review
       finalAnswer: null, confidence: null, limitations: [], review: null, verified: false, generatedBy: 'offline-extractive'
     };
@@ -208,7 +210,7 @@
     if (!result.evidence.length) L.push('لا توجد أدلة كافية في المصادر المفهرسة.');
     if (result.missing.length) L.push('مسائل فرعية بلا دليل: ' + result.missing.length);
     if (result.conflicts.length) L.push('علامات اختلاف محتملة لم تُحسم.');
-    L.push('التحليل المُولَّد من النموذج مفصول عن النص الأصلي؛ المصادر محلية ولا تُرسل لأطراف خارجية دون موافقة.');
+    L.push('نص المصحف الأصلي منفصل عن النقول التفسيرية؛ قد تتضمن الأدلة مصادر محلية واسترجاعاً مباشراً من Quranpedia.');
     return L;
   }
 
