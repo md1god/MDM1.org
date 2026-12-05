@@ -383,10 +383,13 @@
       }).join('');
       var counter = (layer.counterevidence || []).map(function (x) { return '<li>' + esc(x.text) + '</li>'; }).join('');
       var model = layer.modelAnalysis ? '<p class="mf-muted">حالة تحليل النموذج: ' + esc(layer.modelAnalysis.status) + (layer.modelAnalysis.reason ? ' — ' + esc(layer.modelAnalysis.reason) : '') + '</p>' : '';
+      var details = {};
+      ['scopeStats', 'audit', 'metrics', 'reflection', 'reflectionQuestions', 'candidates', 'sampleSize'].forEach(function (key) { if (layer[key] != null) details[key] = layer[key]; });
+      var detailsHtml = Object.keys(details).length ? '<details><summary>بيانات الفحص</summary><pre>' + esc(JSON.stringify(details, null, 2)) + '</pre></details>' : '';
       return '<article class="mf-cat"><h4>' + esc(layer.id + '. ' + layer.name) + ' <small>— ' + esc(labels[layer.status] || layer.status) + '</small></h4>' +
         '<p>' + esc(layer.method || '') + '</p>' + model +
         (claims ? '<strong>المخرجات</strong><ul>' + claims + '</ul>' : '') +
-        (counter ? '<strong>أدلة مضادة / اعتراضات</strong><ul>' + counter + '</ul>' : '') +
+        (counter ? '<strong>أدلة مضادة / اعتراضات</strong><ul>' + counter + '</ul>' : '') + detailsHtml +
         ((layer.limitations || []).length ? '<details><summary>حدود الطبقة</summary><ul>' + layer.limitations.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></details>' : '') +
         '</article>';
     }).join('');
