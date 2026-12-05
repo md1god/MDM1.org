@@ -161,6 +161,10 @@ test('Explorer UI: provider connection failure and offline recovery remain expli
     await page.waitForSelector('#provResult pre');
     assert.match(await page.textContent('#provResult pre'), /"ok"\s*:\s*true/);
     assert.equal(capturedAuthorization, 'Bearer ci-openrouter-key');
+    await page.route('https://openrouter.ai/api/v1/models', async (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [{ id: 'openrouter/active-one' }, { id: 'openrouter/active-two' }] }) }));
+    await page.click('#refreshModels');
+    await page.waitForFunction(() => document.querySelector('#provResult').textContent.includes('تم جلب'));
+    assert.equal(await page.inputValue('#provModel'), 'openrouter/active-one');
     await page.waitForFunction(() => document.querySelector('#testConn').dataset.guardLock !== '1');
 
     // Provider switching must not retain another provider's model ID.
