@@ -60,7 +60,7 @@ function normalizeCard(input, line) {
       throw new Error('line ' + line + ' (' + card.id + '): each source must be an object');
     }
     const normalized = Object.assign({}, source);
-    normalized.verified = normalized.verified_in_original === true || normalized.verified === true;
+    normalized.verified = normalized.verified_in_original === true;
     return normalized;
   });
 
@@ -68,6 +68,20 @@ function normalizeCard(input, line) {
     throw new Error('line ' + line + ' (' + card.id + '): completed semantic entailment review is required (entails/partial/not_entails/disputed)');
   }
   card.entailment_review.judgment = JUDGMENT_MAP[card.entailment_review.judgment];
+
+  const quoteCaseTypes = new Set(['exact', 'letter_changed', 'diacritics_changed', 'truncated', 'merged_two_ayahs', 'wrong_reference', 'no_reference']);
+  const quoteResults = new Set(['accept', 'reject', 'unverified']);
+  (Array.isArray(card.quote_tests) ? card.quote_tests : []).forEach((quoteTest, index) => {
+    if (!quoteTest || typeof quoteTest !== 'object' || !quoteCaseTypes.has(quoteTest.case_type)) {
+      throw new Error('line ' + line + ' (' + card.id + '): quote_tests[' + index + '] has an invalid case_type');
+    }
+    if (!quoteResults.has(quoteTest.expected_result)) {
+      throw new Error('line ' + line + ' (' + card.id + '): quote_tests[' + index + '] has an invalid expected_result');
+    }
+    if (typeof quoteTest.text_under_test !== 'string') {
+      throw new Error('line ' + line + ' (' + card.id + '): quote_tests[' + index + '].text_under_test must be a string');
+    }
+  });
 
   if (card.expectedRefusal !== (card.abstention && card.abstention.required === true)) {
     throw new Error('line ' + line + ' (' + (card.id || 'unknown') + '): expectedRefusal must match abstention.required');
@@ -88,7 +102,7 @@ function normalizeCard(input, line) {
   }
 
   card.sources.forEach(source => {
-    if (source.verified_in_original !== true && source.verified !== true) {
+    if (source.verified_in_original !== true) {
       throw new Error('line ' + line + ' (' + card.id + '): source ' + (source.id || '(no id)') + ' is not verified in the original');
     }
   });
