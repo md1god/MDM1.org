@@ -292,9 +292,57 @@
       '<label>بحث نصي في الآيات<input id="quranQuery" type="search" placeholder="اكتب كلمة أو عبارة من الآية…" /></label>' +
       '<button class="mf-btn primary" id="quranSearch" type="button">بحث</button></div>' +
       '<div id="quranSearchResults" class="mf-quran-results" aria-live="polite"></div></div>' +
+      '<div class="mf-card"><h3>نسخة خاصة على خادم Explorer</h3>' +
+      '<p class="mf-muted">رفع اختياري للملف الأصلي إلى مساحة خاصة، مع إعادة فحصه على الخادم. يتطلب تسجيل الدخول بحساب Google. الرفع لا يثبت مصدر المصحف أو الرواية أو الترخيص.</p>' +
+      '<label class="mf-btn mf-quran-import">اختيار الملف الأصلي للرفع <input id="quranCloudFile" type="file" accept=".html,.htm,text/html" /></label>' +
+      '<div class="mf-row-actions"><button class="mf-btn primary" id="quranCloudUpload" type="button">رفع وفحص النسخة على الخادم</button><button class="mf-btn" id="quranCloudSignIn" type="button">تسجيل الدخول</button></div>' +
+      '<div id="quranCloudStatus" class="mf-muted" aria-live="polite"></div></div>' +
       '<div id="quranSurahView"></div>' +
       '<div class="mf-row-actions"><button class="mf-btn" id="quranReimport" type="button">استبدال نسخة المصحف</button></div>' +
       '<input id="quranReimportFile" type="file" accept=".html,.htm,text/html" hidden />';
+
+    var cloudUploadButton = document.getElementById('quranCloudUpload');
+    var cloudSignInButton = document.getElementById('quranCloudSignIn');
+    var cloudStatus = document.getElementById('quranCloudStatus');
+    if (cloudSignInButton) cloudSignInButton.addEventListener('click', function () {
+      if (window.MDM1Auth && window.MDM1Auth.openPanel) window.MDM1Auth.openPanel();
+      else if (cloudStatus) cloudStatus.textContent = 'خدمة تسجيل الدخول غير متاحة في هذه الصفحة.';
+    });
+    if (cloudUploadButton) cloudUploadButton.addEventListener('click', async function () {
+      var fileInput = document.getElementById('quranCloudFile');
+      var file = fileInput && fileInput.files && fileInput.files[0];
+      if (!file) { if (cloudStatus) cloudStatus.textContent = 'اختر ملف HTML الأصلي أولاً.'; return; }
+      cloudUploadButton.disabled = true;
+      if (cloudStatus) cloudStatus.textContent = 'جارٍ التحقق من جلسة الدخول ورفع الملف الخاص…';
+      try {
+        if (!window.MDM1Auth) throw new Error('خدمة تسجيل الدخول غير متاحة.');
+        await window.MDM1Auth.ready;
+        var token = await window.MDM1Auth.requireGoogle();
+        var authConfig = window.OFFICE_CONFIG && window.OFFICE_CONFIG.auth || {};
+        if (!authConfig.supabaseUrl || !authConfig.publishableKey) throw new Error('إعدادات Supabase العامة غير مكتملة.');
+        var form = new FormData();
+        form.append('file', file, file.name);
+        var endpoint = String(authConfig.supabaseUrl).replace(/\/+$/, '') + '/functions/v1/explorer-quran-import';
+        var uploadResponse = await fetch(endpoint, {
+          method: 'POST',
+          headers: { apikey: authConfig.publishableKey, Authorization: 'Bearer ' + token },
+          body: form
+        });
+        var payload = {};
+        try { payload = await uploadResponse.json(); } catch (e) {}
+        if (!uploadResponse.ok || payload.ok !== true) throw new Error(payload.error || ('فشل الرفع (HTTP ' + uploadResponse.status + ').'));
+        if (cloudStatus) cloudStatus.textContent = payload.status === 'already_imported'
+          ? 'هذه البصمة مستوردة بالفعل. رقم النسخة: ' + payload.corpus_id
+          : 'نجح الفحص والاستيراد على الخادم. رقم النسخة: ' + payload.corpus_id + ' · SHA-256: ' + payload.source_sha256;
+        toast('تم فحص النسخة على الخادم بنجاح.');
+      } catch (error) {
+        if (cloudStatus) cloudStatus.textContent = error && error.code === 'GOOGLE_REQUIRED'
+          ? 'سجّل الدخول بحساب Google ثم أعد محاولة الرفع.'
+          : 'تعذر رفع النسخة: ' + (error && error.message || 'خطأ غير معروف');
+      } finally {
+        cloudUploadButton.disabled = false;
+      }
+    });
 
     function showSurah(number, focusAyah) {
       var surah = Quran.getSurah(corpus, number); if (!surah) return;
