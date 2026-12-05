@@ -357,9 +357,11 @@
       result.tafsirWarnings = tafsirWarnings;
       var layerAI = document.getElementById('runUnderstandingAI');
       if (window.MufassirUnderstandingEngine) result.understanding = await window.MufassirUnderstandingEngine.run(q, state.quranCorpus, (result.evidence || []).concat(tafsirEvidence), { generate: layerAI && layerAI.checked ? generate : null, modelLayers: !!(layerAI && layerAI.checked), concurrency: 2 });
-      if (result.understanding && result.understanding.scope.type === 'surah' && state.quranCorpus) {
-        var fullSurah = Quran.getSurah(state.quranCorpus, result.understanding.scope.surah_number);
-        if (fullSurah) quranReferences = fullSurah.ayahs.map(function (a) { return { surah_number: fullSurah.number, surah_name: fullSurah.name, ayah_number: a.number }; });
+      if (result.understanding && ['surah', 'explicit_refs'].indexOf(result.understanding.scope.type) !== -1 && state.quranCorpus) {
+        quranReferences = (result.understanding.scope.ayahRefs || []).map(function (ref) {
+          var surah = Quran.getSurah(state.quranCorpus, ref.surah_number);
+          return { surah_number: ref.surah_number, surah_name: surah ? surah.name : null, ayah_number: ref.ayah_number };
+        });
       }
       result.quranReferences = quranReferences;
       result.quranVerses = quranReferences.map(function (ref) { var ayah = state.quranCorpus && Quran.getAyah(state.quranCorpus, ref.surah_number, ref.ayah_number); return ayah ? { surah_number: ref.surah_number, surah_name: ref.surah_name, ayah_number: ref.ayah_number, text: ayah.text } : null; }).filter(Boolean);
