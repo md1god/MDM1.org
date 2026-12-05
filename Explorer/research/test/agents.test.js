@@ -2,7 +2,7 @@
 /* Phase-5: REAL specialized agents. */
 const test = require('node:test'); const assert = require('node:assert');
 const Store = require('../store.js'); const { KB } = require('../kb.js'); const Embed = require('../embed.js');
-const { Tasks } = require('../tasks.js'); const { Team } = require('../team.js'); const Agents = require('../agents.js');
+const { Tasks } = require('../tasks.js'); const TeamModule = require('../team.js'); const { Team } = TeamModule; const Agents = require('../agents.js');
 
 function fresh() { const s = new Store.Store(new Store.MemoryBackend()); const tasks = new Tasks(s); const kb = new KB(s, Embed.createEmbedder({ type: 'builtin' })); return { store: s, tasks, kb, team: new Team(s, tasks) }; }
 const enc = s => new TextEncoder().encode(s);
@@ -10,7 +10,7 @@ const enc = s => new TextEncoder().encode(s);
 test('untouched existing teams are upgraded with new specialist roles without replacing custom teams', async () => {
  const s=new Store.Store(new Store.MemoryBackend()),tasks=new Tasks(s),team=new Team(s,tasks);
  const previous=['manager','quran-text','tafsir','arabic-language','nahw-sarf','balagha','quran-topics','hadith','history','statistics','librarian','citation-checker','reviewer'];
- for(const key of previous){const role=Team.SUGGESTED_ROLES.find(x=>x.key===key);await s.put('team',Team.makeAgent(Object.assign({},role,{projectId:'p',roleKey:key})));}
+ for(const key of previous){const role=TeamModule.SUGGESTED_ROLES.find(x=>x.key===key);await s.put('team',TeamModule.makeAgent(Object.assign({},role,{projectId:'p',roleKey:key})));}
  const upgraded=await team.ensureSeed('p');for(const key of ['web-researcher','hadith-researcher','model-history','inference-auditor'])assert.ok(upgraded.some(x=>x.roleKey===key));
 });
 
