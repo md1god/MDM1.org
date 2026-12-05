@@ -12,7 +12,7 @@ const { evaluate } = require('../evaluation/evaluate.js');
 function retrieval(over) {
   return Object.assign({
     id: 'T-1', question: 'سؤال بنيوي', expectedSourceIds: ['S1'], expectedRefusal: false,
-    sources: [{ id: 'S1', text: 'نص بنيوي', verified_in_original: true }],
+    sources: [{ id: 'S1', text: 'نص بنيوي', verified_in_original: true, title: 'عنوان تجريبي', author: 'مؤلف تجريبي', edition: 'طبعة تجريبية', page: 'ص 1' }],
     reference_answer: 'إجابة بنيوية', multiple_valid_views: false,
     entailment_review: { judgment: 'entails', reviewer: 'مراجع' },
     abstention: { required: false }, review_status: 'approved', reviewer_name: 'مراجع', review_date: '2026-12-05'
@@ -22,6 +22,7 @@ function refusal(over) {
   return Object.assign({
     id: 'T-2', question: 'سؤال امتناع بنيوي', expectedSourceIds: [], expectedRefusal: true, sources: [],
     abstention: { required: true, reason: 'نقص مصادر', acceptable_response: 'لا يوجد دليل كاف' },
+    entailment_review: { judgment: 'entails', reviewer: 'مراجع' },
     review_status: 'approved', reviewer_name: 'مراجع', review_date: '2026-12-05'
   }, over || {});
 }
@@ -64,7 +65,7 @@ test('id مكرر، ومصدر متوقع غير موجود، وعدم تطاب�
 
 test('حكم الاستلزام pending يمنع الاعتماد، وبطاقة امتناع بمصادر متوقعة ترفض', () => {
   assert.ok(build(jsonl([retrieval({ entailment_review: { judgment: 'pending', reviewer: 'م' } })]), opts).errors.some(e => /judgment/.test(e)));
-  assert.ok(build(jsonl([refusal({ expectedSourceIds: ['S1'], sources: [{ id: 'S1', text: 'ن', verified_in_original: true }] })]), opts).errors.some(e => /فارغة/.test(e)));
+  assert.ok(build(jsonl([refusal({ expectedSourceIds: ['S1'], sources: [{ id: 'S1', text: 'ن', verified_in_original: true, title: 'عنوان تجريبي', author: 'مؤلف تجريبي', edition: 'طبعة تجريبية', page: 'ص 1' }] })]), opts).errors.some(e => /فارغة/.test(e)));
 });
 
 test('حالة غير معروفة، وJSON تالف، وبلا بطاقات معتمدة، وإصدار ناقص', () => {
