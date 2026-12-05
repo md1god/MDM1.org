@@ -58,8 +58,8 @@ test('Explorer UI: navigation, research controls, Quran entry, and mobile layout
     // Starter researcher team and MDM1 dark-and-gold design tokens.
     await page.click('[data-section="team"]');
     await page.waitForSelector('.mf-team-count');
-    assert.equal(await page.locator('.mf-agent').count(), 13);
-    assert.match(await page.textContent('.mf-team-count'), /13/);
+    assert.equal(await page.locator('.mf-agent').count(), 17);
+    assert.match(await page.textContent('.mf-team-count'), /17/);
     assert.equal(await page.locator(':root').evaluate((node) => getComputedStyle(node).getPropertyValue('--accent').trim()), '#c9a84c');
     assert.equal(await page.locator(':root').evaluate((node) => getComputedStyle(node).getPropertyValue('--bg').trim()), '#050403');
     await page.click('[data-section="research"]');
