@@ -268,11 +268,18 @@
     try {
       var generate = buildGenerate(); var agentGenerate = buildAgentGenerate();
       try { state.quranCorpus = await Quran.load({ store: state.store }); } catch (quranLoadError) { state.quranCorpus = null; }
-      var quranReferences = state.quranCorpus ? Quran.search(state.quranCorpus, q, 12).map(function (r) { return { surah_number: r.surah_number, surah_name: r.surah_name, ayah_number: r.ayah_number }; }) : [];
+      var candidateQuranReferences = state.quranCorpus ? Quran.search(state.quranCorpus, q, 12).map(function (r) { return { surah_number: r.surah_number, surah_name: r.surah_name, ayah_number: r.ayah_number }; }) : [];
+      // References and displayed verse text are resolved from the local corpus only,
+      // after the exact Quran quote verifier confirms the complete stored ayah.
+      var quranResolution = state.quranCorpus && typeof Quran.verifyReferences === 'function'
+        ? Quran.verifyReferences(state.quranCorpus, candidateQuranReferences)
+        : { valid: [], rejected: candidateQuranReferences.map(function (ref) { return { reference: ref, status: 'verifier_unavailable' }; }) };
+      var quranReferences = quranResolution.valid.map(function (v) { return { surah_number: v.surah_number, surah_name: v.surah_name, ayah_number: v.ayah_number }; });
       var result, reviewer = null, subtasks = [];
       if (useTeam) { var r = await state.team.runResearch(state.project.id, q, { kb: state.kb, k: 8, generate: generate, researchGenerate: generate, agentGenerate: agentGenerate, projectProvider: state.provider, defaultProvider: state.provider, quranReferences: quranReferences }); result = r.draft; reviewer = r.reviewer; subtasks = r.subtasks; }
       else { result = await Research.research(state.kb, state.project.id, q, { mode: mode, k: 8, generate: generate, quranReferences: quranReferences }); }
-      result.quranVerses = quranReferences.map(function (ref) { var ayah = state.quranCorpus && Quran.getAyah(state.quranCorpus, ref.surah_number, ref.ayah_number); return ayah ? { surah_number: ref.surah_number, surah_name: ref.surah_name, ayah_number: ref.ayah_number, text: ayah.text } : null; }).filter(Boolean);
+      result.quranReferenceVerification = { accepted: quranResolution.valid.length, rejected: quranResolution.rejected.length, rejectedReferences: quranResolution.rejected };
+      result.quranVerses = quranResolution.valid.map(function (v) { return { surah_number: v.surah_number, surah_name: v.surah_name, ayah_number: v.ayah_number, text: v.text }; });
       state.lastResearch = result;
       // save conversation per project
       await state.store.put('conversations', { id: U.uuid(), projectId: state.project.id, question: q, created: U.now(), verified: result.verified, resultId: result.id });
