@@ -80,8 +80,8 @@ test('Tavily web results retain original URL and are never marked verified',asyn
 });
 
 test('hadith API results preserve source grading as reported metadata',async()=>{
- const fetch=async(url,init)=>({ok:true,status:200,text:async()=>JSON.stringify({data:[{hadith_text:'نص الحديث',rawi:'راوٍ',muhaddith:'ناقد',source:'كتاب',grade:'حسن',url:'https://dorar.net/hadith/1'}]})});
+ const fetch=async(url,init)=>({ok:true,status:200,text:async()=>JSON.stringify({data:[{id:'h1',text:'نص الحديث',narrator:'راوٍ',muhaddith:'ناقد',source:'كتاب',page_or_number:'12',grade:'حسن',degree:2,takhrij:'أخرجه فلان',url:'https://dorar.net/h/h1'}]})});
  const src=Sources.create({fetch,secrets:{getSecret:async()=> 'dorar-token'}});
  const result=await src.searchHadith('نص الحديث');
- assert.equal(result.evidence.length,1);assert.equal(result.evidence[0].grade,'حسن');assert.equal(result.evidence[0].narrator,'راوٍ');assert.equal(result.evidence[0].grader,'ناقد');assert.equal(result.evidence[0].takhrij,'');assert.equal(result.evidence[0].verified,false);
+ assert.equal(result.evidence.length,1);assert.equal(result.evidence[0].grade,'حسن');assert.equal(result.evidence[0].narrator,'راوٍ');assert.equal(result.evidence[0].grader,'ناقد');assert.equal(result.evidence[0].takhrij,'أخرجه فلان');assert.equal(result.evidence[0].degree,2);assert.equal(result.evidence[0].pageOrNumber,'12');assert.equal(result.evidence[0].verified,false);
 });
