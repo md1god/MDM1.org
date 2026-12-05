@@ -681,7 +681,11 @@
   async function saveProvider() {
     var prov = readProviderForm(); var key = document.getElementById('provKey').value.trim(); var sessionOnly = document.getElementById('provSession').checked;
     if (!prov.baseUrl || !prov.model) throw new Error(t('providerNeedsUrlModel'));
-    if (key) { await Providers.setKey(prov.id, key, { sessionOnly: sessionOnly }); }
+    if (key) {
+      var check = await Providers.testConnection(Object.assign({}, prov, { apiKey: key }));
+      if (!check.ok) { var detail = check.error || t('providerConnectionFailed'); if (check.hint) detail += ' — ' + check.hint; throw new Error(detail); }
+      await Providers.setKey(prov.id, key, { sessionOnly: sessionOnly });
+    }
     state.provider = prov; await state.store.put('kv', { id: 'mufassir.provider', value: prov });
     if (state.project) await state.projects.update(state.project.id, { settings: { provider: prov.type, model: prov.model, externalConsent: prov.consentSendData } });
     document.getElementById('provKey').value = '';
