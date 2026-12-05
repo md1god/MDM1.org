@@ -39,7 +39,31 @@
     },
     async getSecret(name) { if (name in session) return session[name]; var db = await idb(); var rec = await wrap(tx(db, DATA, 'readonly').get(name)); if (!rec) return null; return await decryptString(rec); },
     async hasSecret(name) { if (name in session) return true; var db = await idb(); return !!(await wrap(tx(db, DATA, 'readonly').get(name))); },
-    async removeSecret(name) { delete session[name]; var db = await idb(); await wrap(tx(db, DATA, 'readwrite').delete(name)); return { ok: true }; },
+    async removeSecret(name) {
+      // Do not discard the session copy until persistent deletion commits.
+      // If IndexedDB is unavailable or the transaction aborts, keep the secret
+      // available in memory and propagate the failure so the caller can retry.
+      var db = await idb();
+      await new Promise(function (resolve, reject) {
+        var transaction;
+        try { transaction = db.transaction(DATA, 'readwrite'); }
+        catch (e) { reject(e); return; }
+        var request = transaction.objectStore(DATA).delete(name);
+        var requestError = null;
+        request.onerror = function () { requestError = request.error || new Error('فشل حذف السر'); };
+        transaction.oncomplete = function () {
+          if (requestError) reject(requestError);
+          else { delete session[name]; resolve(); }
+        };
+        transaction.onerror = function () {
+          requestError = requestError || transaction.error || new Error('فشلت معاملة حذف السر');
+        };
+        transaction.onabort = function () {
+          reject(requestError || transaction.error || new Error('تم إلغاء معاملة حذف السر'));
+        };
+      });
+      return { ok: true };
+    },
     async listNames() { var names = Object.keys(session); try { var db = await idb(); var keys = await wrap(tx(db, DATA, 'readonly').getAllKeys()); keys.forEach(function (k) { if (names.indexOf(k) === -1) names.push(k); }); } catch (e) {} return names.sort(); },
     /* session-only secret (never persisted) */
     setSession(name, value) { session[name] = String(value); return { ok: true }; },
