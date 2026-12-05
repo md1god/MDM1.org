@@ -50,9 +50,29 @@ begin
   return jsonb_build_object('state', case when row_data.consumed_at is null then 'waiting' else 'paired' end);
 end; $$;
 
+create or replace function public.mufassir_pairing_cancel(p_token_hash text)
+returns boolean language plpgsql security definer set search_path = public
+as $
+declare uid uuid := auth.uid();
+begin
+  if uid is null then raise exception 'AUTH_REQUIRED' using errcode = '42501'; end if;
+  if p_token_hash !~ '^[0-9a-f]{64}
+revoke all on function public.mufassir_pairing_consume(text) from public, anon;
+revoke all on function public.mufassir_pairing_status(text) from public, anon;
+grant execute on function public.mufassir_pairing_create(text) to authenticated;
+grant execute on function public.mufassir_pairing_consume(text) to authenticated;
+grant execute on function public.mufassir_pairing_status(text) to authenticated;
+ then raise exception 'INVALID_PAIRING_TOKEN' using errcode = '22023'; end if;
+  delete from public.mufassir_device_pairings where token_hash = p_token_hash and user_id = uid;
+  return found;
+end; $;
+
 revoke all on function public.mufassir_pairing_create(text) from public, anon;
 revoke all on function public.mufassir_pairing_consume(text) from public, anon;
 revoke all on function public.mufassir_pairing_status(text) from public, anon;
 grant execute on function public.mufassir_pairing_create(text) to authenticated;
 grant execute on function public.mufassir_pairing_consume(text) to authenticated;
 grant execute on function public.mufassir_pairing_status(text) to authenticated;
+
+revoke all on function public.mufassir_pairing_cancel(text) from public, anon;
+grant execute on function public.mufassir_pairing_cancel(text) to authenticated;
