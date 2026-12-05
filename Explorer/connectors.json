@@ -648,12 +648,19 @@
       },
       "addTools": [
         "dorar_hadith_search",
-        "sunnah_reference_lookup"
+        "sunnah_reference_lookup",
+        "source_independence_audit"
       ],
       "addTasks": [
         {
           "title": "بحث حديثي وتخريج",
           "desc": "ابحث نصياً في الدرر، ثم استرجع مراجع Sunnah.com الدقيقة عند توفر collection:number، وقارن الألفاظ والطرق والأحكام المنقولة.",
+          "schedule": "on_demand",
+          "requiresApproval": false
+        },
+        {
+          "title": "تدقيق استقلال مصادر التخريج",
+          "desc": "قارن النطاقات والروابط والنصوص المتطابقة، ولا تعتبر تعدد مواقع نشر الحديث تعدد طرق أو أسانيد مستقلة.",
           "schedule": "on_demand",
           "requiresApproval": false
         }
@@ -666,12 +673,19 @@
       },
       "addTools": [
         "dorar_hadith_search",
-        "sunnah_reference_lookup"
+        "sunnah_reference_lookup",
+        "source_independence_audit"
       ],
       "addTasks": [
         {
           "title": "مراجعة بيانات الحديث",
           "desc": "تحقق من نص الحديث والراوي والمحدث والمصدر والدرجة والتخريج، مع نسبة كل حكم إلى قائله.",
+          "schedule": "on_demand",
+          "requiresApproval": false
+        },
+        {
+          "title": "تدقيق استقلال مصادر التخريج",
+          "desc": "قارن النطاقات والروابط والنصوص المتطابقة، ولا تعتبر تعدد مواقع نشر الحديث تعدد طرق أو أسانيد مستقلة.",
           "schedule": "on_demand",
           "requiresApproval": false
         }
