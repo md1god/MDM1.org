@@ -45,7 +45,7 @@
       reviewerFindings:Array.isArray(input.reviewerFindings)?input.reviewerFindings.slice(0,40).map(function(x){return clean(x,900)}):[],
       modelFamilies:Array.isArray(input.modelFamilies)?input.modelFamilies.slice(0,30):[],
       modelNotes:Array.isArray(input.modelNotes)?input.modelNotes.slice(0,30).map(function(x){return {family:clean(x.family,100),provider:clean(x.provider,100),model:clean(x.model,180),status:clean(x.status,80),summary:clean(x.summary,1800),unknowns:Array.isArray(x.unknowns)?x.unknowns.slice(0,20).map(function(v){return clean(v,500);}):[],rejectedCount:Number(x.rejectedCount)||0};}):[],
-      sourceSnapshots:Array.isArray(input.sourceSnapshots)?input.sourceSnapshots.slice(0,120).map(function(x){return {id:clean(x.id,180),kind:clean(x.kind,60),sourceType:clean(x.sourceType,60),title:clean(x.title||x.file,300),url:clean(x.url,1200),excerpt:clean(x.snippet||x.text,2200),narrator:clean(x.narrator,200),grader:clean(x.grader,200),grade:clean(x.grade,300),takhrij:clean(x.takhrij,1200),sourceStatus:clean(x.sourceStatus,120)};}):[],
+      sourceSnapshots:Array.isArray(input.sourceSnapshots)?input.sourceSnapshots.slice(0,120).map(function(x){return {id:clean(x.id,180),kind:clean(x.kind,60),sourceType:clean(x.sourceType,60),title:clean(x.title||x.file,300),url:clean(x.url,1200),excerpt:clean(x.snippet||x.text,2200),narrator:clean(x.narrator,200),grader:clean(x.grader,200),grade:clean(x.grade,300),takhrij:clean(x.takhrij,1200),domain:clean(x.domain,180),retrievedAt:clean(x.retrievedAt,80),sourceStatus:clean(x.sourceStatus,120)};}):[],
       sourceRunId:clean(input.sourceRunId,180),humanDecision:input.humanDecision||null,
       note:'ذاكرة بحث سابقة؛ ليست دليلاً أولياً ولا تُثبت صحة أي ادعاء.'
     };
@@ -146,7 +146,7 @@
       reviewerFindings:[].concat(result&&result.verification&&result.verification.findings||[],result&&result.adversarial&&result.adversarial.findings||[]).map(function(x){return x.text;}),
       modelFamilies:result&&result.modelFamilies||[],
       modelNotes:(result&&result.analyses||[]).map(function(a){return {family:a.family,provider:a.provider,model:a.model,status:a.status,summary:a.summary,unknowns:a.unknowns||[],rejectedCount:(a.rejected||[]).length};}),
-      sourceSnapshots:(evidence||[]).map(function(e){return {id:e.chunkId||e.id,kind:e.kind,sourceType:e.sourceType,title:e.file||e.title,url:e.url,snippet:e.snippet||e.text,narrator:e.narrator,grader:e.grader,grade:e.grade,takhrij:e.takhrij,sourceStatus:e.sourceStatus};})};
+      sourceSnapshots:(evidence||[]).map(function(e){return {id:e.chunkId||e.id,kind:e.kind,sourceType:e.sourceType,title:e.file||e.title,url:e.url,snippet:e.snippet||e.text,narrator:e.narrator,grader:e.grader,grade:e.grade,takhrij:e.takhrij,domain:e.domain,retrievedAt:e.retrievedAt,sourceStatus:e.sourceStatus};})};
   }
   return {WorkspaceMemory:WorkspaceMemory,FILE:FILE,DOC:DOC,parseLines:parseLines,normalizeEntry:normalizeEntry,fromDiscovery:fromDiscovery};
 }));
