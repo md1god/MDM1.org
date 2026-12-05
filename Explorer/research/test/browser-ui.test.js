@@ -174,6 +174,10 @@ test('Explorer UI: provider connection failure and offline recovery remain expli
     await page.fill('#provBase', 'http://127.0.0.1:9/v1');
     await page.locator('#provModel').evaluate((select) => { const option = document.createElement('option'); option.value = 'offline-test-model'; option.textContent = option.value; select.appendChild(option); });
     await page.selectOption('#provModel', 'offline-test-model');
+    assert.equal(await page.inputValue('#provType'), 'local-openai');
+    assert.equal(await page.inputValue('#provBase'), 'http://127.0.0.1:9/v1');
+    assert.equal(await page.inputValue('#provModel'), 'offline-test-model');
+    await page.waitForFunction(() => !document.querySelector('#testConn').disabled && document.querySelector('#testConn').dataset.guardLock !== '1');
     await page.route('http://127.0.0.1:9/**', (route) => route.abort('failed'));
     await page.click('#testConn');
     await page.waitForSelector('#provResult pre');
