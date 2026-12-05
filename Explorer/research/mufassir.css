@@ -1,7 +1,7 @@
 /* المفسّر Al-Mufassir — research platform styles. RTL Arabic default, responsive, no business clutter. */
 :root{--bg:#050403;--surface:#100c08;--surface2:#18130d;--surface3:#211a10;--text:#f3e7c2;--muted:#a99a78;--accent:#c9a84c;--accent-strong:#f0c060;--accent2:#8b1a1a;--danger:#cc2222;--ok:#4fd397;--warn:#f0c060;--border:rgba(201,168,76,.22);--radius:14px;font-family:"Cairo","IBM Plex Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;}
 *{box-sizing:border-box;}
-html,body{margin:0;padding:0;background-image:linear-gradient(rgba(7,6,5,.86),rgba(7,6,5,.93)),url('explorer-user-image.jpg?v=20261205image1');background-position:center;background-size:cover;background-attachment:fixed;background-color:var(--bg);color:var(--text);}
+html,body{margin:0;padding:0;background-image:radial-gradient(circle at 10% 0%,rgba(201,168,76,.09),transparent 32rem),radial-gradient(circle at 90% 0%,rgba(139,26,26,.09),transparent 30rem);background-position:center;background-size:cover;background-attachment:fixed;background-color:var(--bg);color:var(--text);}
 body{min-height:100vh;line-height:1.7;font-size:16px;}
 #app{min-height:100vh;display:flex;flex-direction:column;}
 a{color:var(--accent);}
