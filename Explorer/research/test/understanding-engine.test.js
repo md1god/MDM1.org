@@ -1,0 +1,77 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const Engine = require('../understanding-engine.js');
+
+function corpus() {
+  return {
+    surahs: [
+      { number: 1, name: 'الفاتحة', ayahs: [{ number: 1, text: 'بسم الله الرحمن الرحيم' }, { number: 2, text: 'الحمد لله رب العالمين' }] },
+      { number: 18, name: 'الكهف', ayahs: [
+        { number: 1, text: 'الحمد لله الذي أنزل على عبده الكتاب ولم يجعل له عوجا' },
+        { number: 2, text: 'قيما لينذر بأسا شديدا من لدنه ويبشر المؤمنين' },
+        { number: 3, text: 'ماكثين فيه أبدا' }
+      ] }
+    ]
+  };
+}
+
+test('resolves a named surah to every ayah in the local corpus', () => {
+  const scope = Engine.scopeFor('حلل سورة الكهف تحليلا بنيويا', corpus());
+  assert.equal(scope.type, 'surah');
+  assert.equal(scope.surah_number, 18);
+  assert.equal(scope.ayahs.length, 3);
+});
+
+test('runs all twenty core layers and returns explicit statuses', async () => {
+  const result = await Engine.run('حلل سورة الكهف', corpus(), [], {});
+  assert.equal(result.layers.length, 20);
+  assert.equal(result.summary.total, 20);
+  assert.equal(result.layers.find(x => x.key === 'perceptual').status, 'not_applicable');
+  assert.ok(result.layers.every(x => ['supported', 'disputed', 'insufficient', 'not_applicable'].includes(x.status)));
+});
+
+test('keeps intuition and synthesis in hypothesis-only mode', async () => {
+  const result = await Engine.run('ما العلاقة بين القصص؟', corpus(), [], {});
+  for (const key of ['synthetic', 'intuitive']) {
+    const layer = result.layers.find(x => x.key === key);
+    assert.equal(layer.claims[0].kind, 'hypothesis');
+    assert.equal(layer.status, 'insufficient');
+  }
+});
+
+test('rejects model claims citing ayahs outside the supplied analysis scope', () => {
+  const scope = Engine.scopeFor('حلل سورة الكهف', corpus());
+  const checked = Engine.validateModelOutput({
+    status: 'supported',
+    claims: [{ text: 'استنتاج', kind: 'reasoned_inference', ayahRefs: ['18:99'], evidenceIds: [], confidence: 0.9 }],
+    counterevidence: [], limitations: []
+  }, { key: 'analytical' }, scope, {});
+  assert.equal(checked.ok, true);
+  assert.equal(checked.status, 'insufficient');
+  assert.equal(checked.claims.length, 0);
+  assert.equal(checked.rejected.length, 1);
+});
+
+test('rejects model claims that invent source identifiers', () => {
+  const scope = Engine.scopeFor('حلل سورة الكهف', corpus());
+  const checked = Engine.validateModelOutput({
+    status: 'supported',
+    claims: [{ text: 'استنتاج', kind: 'reasoned_inference', ayahRefs: ['18:1'], evidenceIds: ['invented'], confidence: 0.9 }],
+    counterevidence: [], limitations: []
+  }, { key: 'analytical' }, scope, {});
+  assert.equal(checked.claims.length, 0);
+  assert.equal(checked.rejected.length, 1);
+});
+
+test('does not claim a surah-wide conclusion for lexical retrieval scope', async () => {
+  const result = await Engine.run('الرحمة', corpus(), [], {});
+  assert.equal(result.scope.type, 'retrieved_ayahs');
+  assert.match(result.scope.note, /ليست حصراً موضوعياً كاملاً/);
+});
+
+test('keeps reflective layers separate from exegesis and doctrine', async () => {
+  const result = await Engine.run('تدبر سورة الكهف', corpus(), [], {});
+  const layer = result.layers.find(x => x.key === 'spiritual');
+  assert.equal(layer.status, 'supported');
+  assert.ok(layer.limitations.some(x => /التأمل الشخصي منفصل/.test(x)));
+});
