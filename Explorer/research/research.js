@@ -178,14 +178,14 @@
     var result = {
       id: (util.uuid ? util.uuid() : String(Date.now())), projectId: projectId, question: question, created: t,
       scope: scope, type: type, mode: options.mode || 'hybrid', plan: plan,
-      evidence: evidence, claims: claims, conflicts: conflicts, missing: missing,
+      evidence: evidence, claims: claims, conflicts: conflicts, missing: missing, quranReferences: (options.quranReferences || []).slice(0, 12),
       answerDraft: answer,                                            // pre-review
       finalAnswer: null, confidence: null, limitations: [], review: null, verified: false, generatedBy: 'offline-extractive'
     };
 
     // optional provider synthesis (consent-checked upstream); always re-verified afterwards
     if (options.generate) {
-      try { var ai = await options.generate({ question: question, plan: plan, evidence: evidence.slice(0, k), type: type, claims: claims }); if (ai && ai.text) { result.modelAnalysis = { text: ai.text, provider: ai.provider || null, model: ai.model || null, category: CATEGORY.MODEL_ANALYSIS, status: 'unverified', displayable: false }; result.generatedBy = ai.provider || 'provider'; } } catch (e) { result.providerError = e.message; }
+      try { var ai = await options.generate({ question: question, plan: plan, evidence: evidence.slice(0, k), type: type, claims: claims, quranReferences: result.quranReferences }); if (ai && ai.text) { result.modelAnalysis = { text: ai.text, provider: ai.provider || null, model: ai.model || null, category: CATEGORY.MODEL_ANALYSIS, status: 'unverified', displayable: false }; result.generatedBy = ai.provider || 'provider'; } } catch (e) { result.providerError = e.message; }
     }
 
     // 10 + 11: verify citations + independent critical review; retry loop back to researcher
