@@ -1,5 +1,15 @@
 {
   "schema_version": 1,
-  "description": "فارغ عمداً: أضف أسئلة وإجابات ومراجع من كتب تفسير وطبعات موثوقة بعد مراجعتها علمياً. لا تُنشأ إجابات ذهبية تلقائياً بواسطة النموذج.",
+  "description": "قالب فارغ عمداً. لا تُنشأ أسئلة أو إجابات أو مراجع ذهبية آلياً. لا تدخل أي بطاقة في التقييم قبل اعتمادها بشرياً والتحقق من مصادرها.",
+  "dataset_metadata": {
+    "name": "",
+    "version": "",
+    "prepared_by": "",
+    "scientific_reviewer": "",
+    "created_at": "",
+    "quran_recitation": "",
+    "quran_text_source": "",
+    "citation_policy": ""
+  },
   "items": []
 }
