@@ -22,8 +22,9 @@
       methodology: extra.methodology || defaultMethodology(result),
       approvedSources: extra.approvedSources || sourcesList(result),
       evidence: result.evidence || [],                             // الأدلة والنقول
+      quranVerses: extra.quranVerses || result.quranVerses || [],
       quotes: (result.claims || []).filter(function (c) { return c.verbatim; }).map(function (c) { return { text: c.verbatim, category: c.category, citation: (c.citations || [])[0] }; }),
-      analysis: extra.analysis || (result.modelAnalysis ? result.modelAnalysis.text : ''),  // التحليل
+      analysis: extra.analysis || (result.modelAnalysis && result.modelAnalysis.status === 'validated' && result.modelAnalysis.displayable === true ? result.modelAnalysis.text : ''),  // التحليل
       findings: result.finalAnswer || result.answerDraft || '',    // النتائج
       objections: result.conflicts || [],                          // الاعتراضات
       limitations: result.limitations || [],                       // القيود
@@ -57,6 +58,14 @@
     L.push(''); L.push('> ' + r.categoryNote); L.push('');
     L.push('## المنهجية'); L.push(r.methodology); L.push('');
     L.push('## المصادر المعتمدة'); (r.approvedSources.length ? r.approvedSources : ['—']).forEach(function (s) { L.push('- ' + s); }); L.push('');
+    if (r.quranVerses && r.quranVerses.length) {
+      L.push('## آيات مسترجعة من المصحف المحلي');
+      r.quranVerses.forEach(function (v) {
+        L.push('> ' + String(v.text || '').replace(/\n/g, ' '));
+        L.push('> — ' + (v.surah_name || ('سورة ' + v.surah_number)) + ' (' + v.surah_number + ':' + v.ayah_number + ')');
+        L.push('');
+      });
+    }
     L.push('## الأدلة والنقول');
     (r.quotes.length ? r.quotes : [{ text: '—' }]).forEach(function (q) { L.push('> ' + String(q.text || '').replace(/\n/g, ' ')); if (q.citation) L.push('> — [' + cite(q.citation) + ']'); L.push(''); });
     if (r.analysis) { L.push('## التحليل (مُولَّد من النموذج — مفصول عن النص الأصلي)'); L.push(r.analysis); L.push(''); }
