@@ -55,7 +55,8 @@
     var onKeyDown = function (e) { if (e.key === 'Escape') { e.preventDefault(); close(); } };
     var close = function () {
       document.removeEventListener('keydown', onKeyDown);
-      if (pairTimer) clearInterval(pairTimer);\n      if (modal.parentNode) modal.remove();
+      if (pairTimer) clearInterval(pairTimer);
+      if (modal.parentNode) modal.remove();
       if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus();
     };
     document.addEventListener('keydown', onKeyDown);
