@@ -80,15 +80,15 @@
     if (!chunk) { issues.push('source-not-found'); return { ok: false, issues: issues }; }
     if (citation.file && chunk.file && String(citation.file) !== String(chunk.file)) issues.push('file-mismatch');
     if (citation.page != null && chunk.page != null && +citation.page !== +chunk.page) issues.push('page-mismatch');
-    // snippet must actually appear in source (no invented quote)
-    var snip = (citation.snippet || '').replace(/…$/, '').trim();
-    if (snip) {
-      var a = util.normalizeForSearch(snip); var b = util.normalizeForSearch(chunk.text);
-      if (a && b.indexOf(a.slice(0, Math.min(a.length, 60))) === -1) {
-        // allow partial: check token overlap
-        var toks = util.tokenize(snip); var hit = toks.filter(function (t) { return b.indexOf(t) !== -1; }).length;
-        if (toks.length && hit / toks.length < 0.5) issues.push('quote-not-in-source');
-      }
+    // strict quote-or-fail: the complete supplied quotation (minus a UI truncation mark)
+    // must be an actual contiguous substring of the stored source. No token-overlap fallback.
+    var snip = String(citation.snippet || citation.quote || '').replace(/(?:…|\\.\\.\\.)$/, '').trim();
+    if (!snip) issues.push('empty-quotation');
+    else if (String(chunk.text || '').indexOf(snip) === -1) issues.push('quote-not-exact-in-source');
+    // A Quran citation is a locator, never model-authored scripture text.
+    if (chunk.kind === 'quran' || chunk.quran === true || chunk.sourceType === 'quran-original') {
+      if (citation.surah_number == null || citation.ayah_number == null) issues.push('quran-reference-required');
+      if (citation.quote || citation.verbatim) issues.push('quran-quote-must-be-rendered-from-corpus');
     }
     return { ok: issues.length === 0, issues: issues };
   }
