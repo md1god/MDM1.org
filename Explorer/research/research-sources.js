@@ -5,6 +5,8 @@ function clean(x,n){return String(x==null?'':x).trim().slice(0,n||3000);}
 function safeUrl(raw,allowed){var u=new URL(raw);if(u.protocol!=='https:'||allowed.indexOf(u.hostname)<0)throw new Error('مصدر خارجي غير مسموح أو ليس HTTPS');return u;}
 function hash(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16);}
 function textField(o,keys){for(var i=0;i<keys.length;i++)if(o&&typeof o[keys[i]]==='string'&&o[keys[i]].trim())return o[keys[i]].trim();return '';}
+function sourceUrl(raw){try{var u=new URL(String(raw||''));if(u.protocol!=='https:'||u.username||u.password)return '';return u.href;}catch(e){return '';}}
+function sourceDomain(raw){try{return new URL(raw).hostname.toLowerCase();}catch(e){return '';}}
 function create(options){
  options=options||{};var secrets=options.secrets,fetcher=options.fetch||((typeof fetch==='function')?fetch:null);
  async function secret(name){if(!secrets||!secrets.getSecret)throw new Error('خزنة المفاتيح غير متاحة');return secrets.getSecret(name);}
@@ -14,10 +16,10 @@ function create(options){
   var body={query:clean(query,400),search_depth:opts.depth||'advanced',max_results:Math.max(1,Math.min(10,opts.maxResults||6)),include_answer:false,include_raw_content:true};
   var data=await request('https://api.tavily.com/search',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify(body)});
   var results=Array.isArray(data.results)?data.results:[];
-  return results.map(function(x,i){var url=clean(x.url,1200);return {id:'web:'+hash(url||String(i)+clean(x.title,200)),chunkId:'web:'+hash(url||String(i)+clean(x.title,200)),
+  return results.map(function(x,i){var url=sourceUrl(x.url);if(!url)return null;return {id:'web:'+hash(url),chunkId:'web:'+hash(url),
     kind:'web-source',sourceType:'web',file:clean(x.title,300)||'Web result',title:clean(x.title,300),url:url,
-    snippet:clean(x.content,1800),text:clean(x.raw_content||x.content,6000),score:Number(x.score)||0,
-    published:x.published_date||null,verified:false,sourceStatus:'retrieved-not-verified'};});
+    snippet:clean(x.content,1800),text:clean(x.raw_content||x.content,6000),score:Number(x.score)||0,domain:sourceDomain(url),
+    published:x.published_date||null,retrievedAt:new Date().toISOString(),verified:false,sourceStatus:'retrieved-not-verified'};}).filter(Boolean);
  }
  async function searchDorar(query,opts){
   opts=opts||{};var token=await secret('researchSource:dorar');if(!token)throw new Error('رمز الوصول إلى API الدرر غير مضبوط. اطلب الوصول الرسمي أولاً.');
@@ -28,13 +30,13 @@ function create(options){
     var body=textField(x,['hadith','text','hadith_text','matn','body','ar_text']);
     var rawi=textField(x,['rawi','narrator','narrator_name']);var muhaddith=textField(x,['muhaddith','scholar','grader']);
     var source=textField(x,['source','book','collection']);var grade=textField(x,['grade','hukm','grading','summary']);
-    var urlValue=textField(x,['url','link','hadith_url']);
+    var urlValue=sourceUrl(textField(x,['url','link','hadith_url']));
     var takhrij=textField(x,['takhrij','references','sources']);
     var pageOrNumber=textField(x,['page_or_number','number','page']);
     return {id:'dorar:'+hash(JSON.stringify(x)),chunkId:'dorar:'+hash(JSON.stringify(x)),kind:'hadith-record',sourceType:'hadith',
       file:'الدرر السنية — الموسوعة الحديثية',title:source||'نتيجة حديث من الدرر',url:urlValue,
       snippet:clean(body||JSON.stringify(x),1800),text:clean([body,rawi?'الراوي: '+rawi:'',muhaddith?'المحدّث: '+muhaddith:'',source?'المصدر: '+source:'',pageOrNumber?'رقم/صفحة: '+pageOrNumber:'',grade?'الحكم المنقول: '+grade:'',takhrij?'التخريج: '+takhrij:''].filter(Boolean).join('\\n'),6000),raw:x,
-      narrator:rawi,grader:muhaddith,grade:grade,takhrij:takhrij,pageOrNumber:pageOrNumber,degree:typeof x.degree==='number'?x.degree:null,hadithId:clean(x.id,100),includes:Array.isArray(x.includes)?x.includes.slice(0,10):[],services:x.services||null,verified:false,sourceStatus:'api-result-requires-source-level-review'};
+      narrator:rawi,grader:muhaddith,grade:grade,takhrij:takhrij,pageOrNumber:pageOrNumber,domain:sourceDomain(urlValue),retrievedAt:new Date().toISOString(),degree:typeof x.degree==='number'?x.degree:null,hadithId:clean(x.id,100),includes:Array.isArray(x.includes)?x.includes.slice(0,10):[],services:x.services||null,verified:false,sourceStatus:'api-result-requires-source-level-review'};
   });
  }
  async function fetchSunnahReference(reference){
@@ -46,7 +48,7 @@ function create(options){
   return rows.map(function(x){var lang=Array.isArray(x.hadith)?x.hadith.filter(function(h){return h.lang==='ar';})[0]||x.hadith[0]:null;
     return {id:'sunnah:'+clean(lang&&lang.urn||x.hadithNumber,80),chunkId:'sunnah:'+clean(lang&&lang.urn||x.hadithNumber,80),
       kind:'hadith-record',sourceType:'hadith',file:'Sunnah.com',title:clean(x.collection,180)+' · '+clean(x.hadithNumber,60),
-      url:'https://sunnah.com/'+encodeURIComponent(match[1])+'/'+encodeURIComponent(match[2]),
+      url:'https://sunnah.com/'+encodeURIComponent(match[1])+'/'+encodeURIComponent(match[2]),domain:'sunnah.com',retrievedAt:new Date().toISOString(),
       snippet:clean(lang&&lang.body,1800),text:clean(lang&&lang.body,6000),
       grades:lang&&Array.isArray(lang.grades)?lang.grades:[],verified:false,sourceStatus:'api-record-retrieved-grade-needs-context-review'};
   });
