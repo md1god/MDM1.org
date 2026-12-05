@@ -111,7 +111,9 @@
     }
     async function cancelPairing(tokenValue) {
       if (!tokenValue || !/^[A-Za-z0-9_-]{40,50}$/.test(tokenValue)) throw new Error('رمز الربط غير صالح.');
-      return request('/rest/v1/rpc/mufassir_pairing_cancel', { method: 'POST', body: JSON.stringify({ p_token_hash: await pairingHash(tokenValue) }) });
+      var cancelled = await request('/rest/v1/rpc/mufassir_pairing_cancel', { method: 'POST', body: JSON.stringify({ p_token_hash: await pairingHash(tokenValue) }) });
+      if (cancelled !== true) throw new Error('تعذر إلغاء الرمز؛ قد تكون الجلسة منتهية أو الحساب مختلفاً.');
+      return true;
     }
 
     async function fetchRemote() {
