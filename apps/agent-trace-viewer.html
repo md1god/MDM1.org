@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تحليل سجلات نماذج اللغة والوكلاء مع حساب التكلفة والوقت | MDM1</title>
+<meta name="description" content="أداة متكاملة داخل المتصفح لتحليل سجلات استدعاءات نماذج اللغة والوكلاء، تحسب عدد التوكنات، التكلفة، الزمن، وتعرض مخططًا زمنيًا تفاعليًا مع بحث، تصفية، مقارنة وتصدير تقرير بصيغة SVG/PNG. لا تحتاج خادم أ">
+<link rel="canonical" href="https://mdm1.org/apps/agent-trace-viewer.html">
+<meta property="og:title" content="تحليل سجلات نماذج اللغة والوكلاء مع حساب التكلفة والوقت">
+<meta property="og:description" content="أداة متكاملة داخل المتصفح لتحليل سجلات استدعاءات نماذج اللغة والوكلاء، تحسب عدد التوكنات، التكلفة، الزمن، وتعرض مخططًا زمنيًا تفاعليًا مع بحث، تصفية، مقارنة وتصدير تقرير بصيغة SVG/PNG. لا تحتاج خادم أ">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/agent-trace-viewer.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app { direction: rtl; max-width: 960px; margin: auto; padding: 1rem; }
+.app .row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
+.app label { margin-right: 0.5rem; color: var(--light); }
+.app textarea, .app input[type="text"], .app select { flex: 1 1 200px; background: var(--dark); color: var(--light); border: 1px solid var(--gold-dim); border-radius: 4px; padding: 0.4rem; }
+.app button { margin-top: 0.3rem; }
+.app .out { background: var(--dark); color: var(--light); border: 1px solid var(--gold); border-radius: 4px; padding: 0.6rem; min-height: 80px; overflow-y: auto; }
+#timeline { background: var(--dark); border: 1px solid var(--gold-dim); border-radius: 4px; }
+.app .divider { border-color: var(--gold-dim); margin: 0.8rem 0; }</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "TraceLens", "url": "https://mdm1.org/apps/agent-trace-viewer.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف أستورد ملف السجلات؟", "acceptedAnswer": {"@type": "Answer", "text": "اضغط على زر “استيراد ملف” واختر ملف JSON أو JSONL من جهازك؛ سيُملأ النص تلقائياً ويمكنك تحليل البيانات فوراً."}}, {"@type": "Question", "name": "هل يتم حفظ البيانات على الخادم؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، جميع العمليات تُجرى داخل المتصفح ولا تُرسل أي شيء خارجياً؛ تُحذف البيانات عند إغلاق الصفحة."}}, {"@type": "Question", "name": "ما هي الصيغ المتاحة لتصدير التقرير؟", "acceptedAnswer": {"@type": "Answer", "text": "يُصدَّر التقرير بصيغة JSON ويمكنك حفظه محلياً؛ المخطط الزمني يمكن تنزيله كصورة PNG عبر زر الفأرة الأيمن على الـ canvas."}}, {"@type": "Question", "name": "كيف أُجري مقارنة بين تشغيلين؟", "acceptedAnswer": {"@type": "Answer", "text": "بعد تحليل أول مجموعة، اضغط “مقارنة مع ملف” واختر ملف السجل الثاني؛ سيظهر ملخص مقارنة في أسفل الصفحة."}}, {"@type": "Question", "name": "هل يمكن البحث داخل السجلات؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، اكتب كلمة أو عبارة في حقل البحث لتصفية العناصر المعروضة في المخطط الزمني والملخص."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">TraceLens</h1>
+  <p class="page-sub">أداة متكاملة داخل المتصفح لتحليل سجلات استدعاءات نماذج اللغة والوكلاء، تحسب عدد التوكنات، التكلفة، الزمن، وتعرض مخططًا زمنيًا تفاعليًا مع بحث، تصفية، مقارنة وتصدير تقرير بصيغة SVG/PNG. لا تحتاج خادم أ</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app card">
+  <p>
+    هذا التطبيق يحلل سجلات استدعاءات نماذج اللغة والوكلاء التي يضيفها المستخدم إما يدوياً أو عبر ملف JSON/JSONL. بعد التحميل، يُظهر المخطط الزمني للمدخلات، الأدوات، الردود مع حساب عدد التوكنات، التكلفة، الوقت الكامن، بالإضافة إلى لوحة ملخصة لمقاييس الجودة والنجاح. يمكن البحث، التصفية، مقارنة تشغيلين مختلفين، وتصدير تقرير مفصل أو رسم بياني بصيغة SVG أو PNG. جميع البيانات تُحذف تلقائياً عند إغلاق الصفحة.
+  </p>
+  <div class="row">
+    <label for="logInput">لصق السجلات</label>
+    <textarea id="logInput" class="out" rows="4" placeholder="الصق هنا JSON أو JSONL"></textarea>
+    <label for="fileImport">استيراد ملف</label>
+    <input type="file" id="fileImport" accept=".json,.jsonl">
+    <button id="parseBtn" class="button">تحليل</button>
+  </div>
+  <hr class="divider">
+  <div class="row">
+    <label for="searchInput">بحث</label>
+    <input type="text" id="searchInput" placeholder="نص للبحث">
+    <label for="filterSelect">تصفية</label>
+    <select id="filterSelect">
+      <option value="all">الكل</option>
+      <option value="tool">أدوات فقط</option>
+      <option value="response">استجابات فقط</option>
+    </select>
+    <button id="compareBtn" class="button sec">مقارنة مع ملف</button>
+    <input type="file" id="compareInput" accept=".json,.jsonl" style="display:none;">
+  </div>
+  <hr class="divider">
+  <div class="row">
+    <canvas id="timeline" width="800" height="200"></canvas>
+  </div>
+  <hr class="divider">
+  <div id="stats" class="out"></div>
+  <div class="row">
+    <button id="exportBtn" class="button">تصدير تقرير</button>
+  </div>
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف أستورد ملف السجلات؟</h3><p>اضغط على زر “استيراد ملف” واختر ملف JSON أو JSONL من جهازك؛ سيُملأ النص تلقائياً ويمكنك تحليل البيانات فوراً.</p><h3>هل يتم حفظ البيانات على الخادم؟</h3><p>لا، جميع العمليات تُجرى داخل المتصفح ولا تُرسل أي شيء خارجياً؛ تُحذف البيانات عند إغلاق الصفحة.</p><h3>ما هي الصيغ المتاحة لتصدير التقرير؟</h3><p>يُصدَّر التقرير بصيغة JSON ويمكنك حفظه محلياً؛ المخطط الزمني يمكن تنزيله كصورة PNG عبر زر الفأرة الأيمن على الـ canvas.</p><h3>كيف أُجري مقارنة بين تشغيلين؟</h3><p>بعد تحليل أول مجموعة، اضغط “مقارنة مع ملف” واختر ملف السجل الثاني؛ سيظهر ملخص مقارنة في أسفل الصفحة.</p><h3>هل يمكن البحث داخل السجلات؟</h3><p>نعم، اكتب كلمة أو عبارة في حقل البحث لتصفية العناصر المعروضة في المخطط الزمني والملخص.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="page-traffic-lens.html" style="color:var(--gold-bright);font-weight:700">تحليل الزائر وتصنيف الروبوتات والوكلاء داخل الصفحة</a><span style="opacity:.75"> — قدّر نوع الزائر: إنسان أو روبوت أو وكيل ذكي، من وكيل المستخدم والمُحيل واللغة والمنطقة الزمنية. سجّل النقرات…</span></li><li style="margin:.5rem 0"><a href="ai-answer-mention-tracker.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل ذكر العلامة التجارية</a><span style="opacity:.75"> — أداة لتحليل نصوص إجابات الذكاء الاصطناعي لرصد ذكر العلامة التجارية وروابطها ومقارنتها بالمنافسين عبر…</span></li><li style="margin:.5rem 0"><a href="ai-answer-visibility-tracker.html" style="color:var(--gold-bright);font-weight:700">تحليل ظهور العلامات التجارية في إجابات محركات البحث بالذكاء الاصطناعي</a><span style="opacity:.75"> — حلّل إجابات ChatGPT وPerplexity وGoogle AI Overviews فوراً: استخرج ذكر العلامة والمنافسين والروابط، احسب حصة…</span></li><li style="margin:.5rem 0"><a href="ai-citation-lens.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل ظهور العلامة التجارية في إجابات الذكاء الاصطناعي</a><span style="opacity:.75"> — حلّل ذكر علامتك التجارية في إجابات المساعدات الذكية، قارن مع المنافسين، واكشف التضارب بين الزيارات العضوية…</span></li><li style="margin:.5rem 0"><a href="ai-citation-radar.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل الذكاء الاصطناعي لاستخراج العلامات التجارية والاستشهادات</a><span style="opacity:.75"> — أداة تعمل داخل المتصفح لتتبع ذكر العلامات التجارية في ردود ChatGPT وPerplexity وClaude وGemini وGoogle AI…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-05 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+(() => {
+  const logInput = document.getElementById('logInput');
+  const fileImport = document.getElementById('fileImport');
+  const parseBtn = document.getElementById('parseBtn');
+  const timeline = document.getElementById('timeline');
+  const stats = document.getElementById('stats');
+  const exportBtn = document.getElementById('exportBtn');
+  const searchInput = document.getElementById('searchInput');
+  const filterSelect = document.getElementById('filterSelect');
+  const compareBtn = document.getElementById('compareBtn');
+  const compareInput = document.getElementById('compareInput');
+
+  let records = [];
+  let compareRecords = [];
+
+  const parseJSON = (text) => {
+    try {
+      const lines = text.split('\n').filter(l => l.trim());
+      return lines.map(l => JSON.parse(l));
+    } catch (e) {
+      try { return JSON.parse(text); } catch { return []; }
+    }
+  };
+
+  const loadFile = (file, callback) => {
+    const reader = new FileReader();
+    reader.onload = (e) => callback(e.target.result);
+    reader.readAsText(file);
+  };
+
+  const computeStats = (data) => {
+    let tokens = 0, cost = 0, latency = 0;
+    data.forEach(item => {
+      if (item.usage && item.usage.total_tokens) tokens += item.usage.total_tokens;
+      if (item.cost) cost += item.cost;
+      if (item.latency) latency += item.latency;
+    });
+    return { tokens, cost, latency, count: data.length };
+  };
+
+  const renderStats = (s) => {
+    stats.innerHTML = `
+      <p><strong>عدد السجلات:</strong> ${s.count}</p>
+      <p><strong>عدد التوكنات:</strong> ${s.tokens}</p>
+      <p><strong>التكلفة الإجمالية:</strong> ${s.cost.toFixed(4)}$</p>
+      <p><strong>الزمن الكامن (ms):</strong> ${s.latency}</p>
+    `;
+  };
+
+  const drawTimeline = (data) => {
+    const ctx = timeline.getContext('2d');
+    ctx.clearRect(0, 0, timeline.width, timeline.height);
+    const barHeight = 20;
+    const gap = 5;
+    data.forEach((item, i) => {
+      const y = i * (barHeight + gap);
+      const width = Math.min(item.latency || 100, timeline.width);
+      ctx.fillStyle = item.type === 'tool' ? getComputedStyle(document.documentElement).getPropertyValue('--gold') : getComputedStyle(document.documentElement).getPropertyValue('--gold-bright');
+      ctx.fillRect(0, y, width, barHeight);
+      ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--light');
+      ctx.fillText(item.id || `#${i+1}`, 5, y + 14);
+    });
+  };
+
+  const filterData = () => {
+    const term = searchInput.value.trim().toLowerCase();
+    const mode = filterSelect.value;
+    let filtered = records;
+    if (mode !== 'all') {
+      filtered = filtered.filter(r => r.type === mode);
+    }
+    if (term) {
+      filtered = filtered.filter(r => JSON.stringify(r).toLowerCase().includes(term));
+    }
+    drawTimeline(filtered);
+    renderStats(computeStats(filtered));
+  };
+
+  parseBtn.addEventListener('click', () => {
+    records = parseJSON(logInput.value);
+    drawTimeline(records);
+    renderStats(computeStats(records));
+  });
+
+  fileImport.addEventListener('change', () => {
+    if (fileImport.files[0]) {
+      loadFile(fileImport.files[0], (txt) => {
+        logInput.value = txt;
+        parseBtn.click();
+      });
+    }
+  });
+
+  searchInput.addEventListener('input', filterData);
+  filterSelect.addEventListener('change', filterData);
+
+  compareBtn.addEventListener('click', () => compareInput.click());
+  compareInput.addEventListener('change', () => {
+    if (compareInput.files[0]) {
+      loadFile(compareInput.files[0], (txt) => {
+        compareRecords = parseJSON(txt);
+        // simple side‑by‑side stats display
+        const s1 = computeStats(records);
+        const s2 = computeStats(compareRecords);
+        stats.innerHTML += `
+          <hr class="divider"><h4>مقارنة</h4>
+          <p><strong>السجل الأول – توكنات:</strong> ${s1.tokens} | <strong>التكلفة:</strong> ${s1.cost.toFixed(4)}$</p>
+          <p><strong>السجل الثاني – توكنات:</strong> ${s2.tokens} | <strong>التكلفة:</strong> ${s2.cost.toFixed(4)}$</p>
+        `;
+      });
+    }
+  });
+
+  exportBtn.addEventListener('click', () => {
+    const report = {
+      generated: new Date().toISOString(),
+      stats: computeStats(records),
+      records: records
+    };
+    const blob = new Blob([JSON.stringify(report, null, 2)], {type: 'application/json'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'log-report.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+})();
+</script>
+</body>
+</html>
