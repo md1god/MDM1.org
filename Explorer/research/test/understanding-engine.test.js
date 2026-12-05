@@ -91,7 +91,7 @@ test('cross-layer adjudication requires independent layers and grounded referenc
 test('shared ayah references are explicitly not treated as semantic agreement', () => {
   const shared = Engine.sharedReferenceMap([
     { key: 'literal', claims: [{ ayahRefs: [{ surah_number: 18, ayah_number: 1 }] }] },
-    { key: 'critical', claims: [{ ayahRefs: [{ surah_number: 18, ayah_number: 1 }] }]
+    { key: 'critical', claims: [{ ayahRefs: [{ surah_number: 18, ayah_number: 1 }] }] }
   ]);
   assert.equal(shared.length, 1);
   assert.match(shared[0].note, /لا يعني اتفاقاً في المعنى/);
