@@ -17,7 +17,7 @@ test('groups same-host results separately from duplicate URLs',()=>{
 });
 test('Arabic diacritics and tatweel normalization reveals identical content',()=>{
  const a='هٰذَا نَصٌّ عَرَبِيٌّ طَوِيلٌ للاختبار وكشف النقل المشترك بين النطاقات المختلفة دون ادعاء الاستقلال. '.repeat(2);
- const b='هذا نص عربي طويل للاختبار وكشف النقل المشترك بين النطاقات المختلفة دون ادعاء الاستقلال. '.repeat(2);
+ const b='هذا نص عربي طـويل للاختبار وكشف النقل المشترك بين النطاقات المختلفة دون ادعاء الاستقلال. '.repeat(2);
  const r=Audit.audit([{sourceUrl:'https://a.example/x',text:a},{sourceUrl:'https://b.example/y',text:b}]);
  assert.equal(r.matchingContentGroups.length,1);
 });
