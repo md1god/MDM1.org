@@ -22,6 +22,10 @@
     { key: 'balagha', name: 'باحث في البلاغة', nameEn: 'Rhetoric Researcher', specialty: 'المعاني والبيان والبديع', icon: '🎨' },
     { key: 'quran-topics', name: 'باحث في الموضوعات القرآنية', nameEn: 'Quranic Themes', specialty: 'الموضوعات القرآنية', icon: '🗂️' },
     { key: 'hadith', name: 'متخصص في الحديث وعلومه', nameEn: 'Hadith Specialist', specialty: 'الحديث والتخريج والرجال', icon: '🕌' },
+    { key: 'web-researcher', name: 'باحث ويب ومصادر رقمية', nameEn: 'Web Researcher', specialty: 'البحث الشبكي وجمع المصادر الأولية والتحقق من الروابط والتواريخ', icon: '🌐' },
+    { key: 'hadith-researcher', name: 'باحث تخريج حديثي مستقل', nameEn: 'Hadith Evidence Researcher', specialty: 'البحث في دواوين السنة والتخريج والرواة والأحكام مع حفظ اختلاف الطرق', icon: '📜' },
+    { key: 'model-history', name: 'باحث ذاكرة النماذج', nameEn: 'Model Research Memory Analyst', specialty: 'مراجعة فرضيات النماذج السابقة ومقارنتها دون اعتبارها أدلة', icon: '🧠' },
+    { key: 'inference-auditor', name: 'مدقق الاستنباط والبرهان', nameEn: 'Inference and Proof Auditor', specialty: 'فحص المقدمات وسلاسل الاستدلال ومواطن القفز والتخمين', icon: '⚖️' },
     { key: 'history', name: 'باحث في التاريخ والسياقات', nameEn: 'History & Context', specialty: 'التاريخ وأسباب النزول', icon: '🏛️' },
     { key: 'statistics', name: 'محلل إحصائي', nameEn: 'Statistical Analyst', specialty: 'الإحصاء والتحليل الكمي', icon: '📊' },
     { key: 'librarian', name: 'أمين مكتبة ومصادر', nameEn: 'Librarian & Sources', specialty: 'المصادر والفهرسة', icon: '📑' },
@@ -51,14 +55,14 @@
 
   function seedTeam(projectId) {
     // Expanded specialist starter team — still dynamic; users can add/remove roles.
-    var keys = ['manager', 'quran-text', 'tafsir', 'arabic-language', 'nahw-sarf', 'balagha', 'quran-topics', 'hadith', 'history', 'statistics', 'librarian', 'citation-checker', 'reviewer'];
+    var keys = ['manager', 'quran-text', 'tafsir', 'arabic-language', 'nahw-sarf', 'balagha', 'quran-topics', 'hadith', 'hadith-researcher', 'web-researcher', 'model-history', 'inference-auditor', 'history', 'statistics', 'librarian', 'citation-checker', 'reviewer'];
     return SUGGESTED_ROLES.filter(function (r) { return keys.indexOf(r.key) !== -1; }).map(function (r) {
       return makeAgent(Object.assign({}, r, { projectId: projectId, roleKey: r.key, independent: !!r.independent, name: r.name, nameEn: r.nameEn, specialty: r.specialty }));
     });
   }
 
   var LEGACY_STARTER_KEYS = ['manager', 'quran-text', 'tafsir', 'nahw-sarf', 'hadith', 'librarian', 'citation-checker', 'reviewer'];
-  var STARTER_KEYS = ['manager', 'quran-text', 'tafsir', 'arabic-language', 'nahw-sarf', 'balagha', 'quran-topics', 'hadith', 'history', 'statistics', 'librarian', 'citation-checker', 'reviewer'];
+  var STARTER_KEYS = ['manager', 'quran-text', 'tafsir', 'arabic-language', 'nahw-sarf', 'balagha', 'quran-topics', 'hadith', 'hadith-researcher', 'web-researcher', 'model-history', 'inference-auditor', 'history', 'statistics', 'librarian', 'citation-checker', 'reviewer'];
   function isUntouchedLegacyStarter(team) {
     if (team.length !== LEGACY_STARTER_KEYS.length) return false;
     return LEGACY_STARTER_KEYS.every(function (key) {
@@ -94,7 +98,7 @@
     var manager = team.filter(function (a) { return a.roleKey === 'manager'; })[0] || team[0];
     var reviewer = team.filter(function (a) { return a.independent; })[0] || makeAgent({ projectId: projectId, name: 'مراجع علمي مستقل', roleKey: 'reviewer', independent: true });
     var projectProvider = ctx.projectProvider || ctx.defaultProvider || null;
-    var baseCtx = { kb: kb, projectId: projectId, mode: ctx.mode || 'hybrid', k: ctx.k || 6, generate: ctx.agentGenerate || null, projectProvider: projectProvider, defaultProvider: ctx.defaultProvider || projectProvider, defaultModel: ctx.defaultModel || null, maxTokens: ctx.maxTokens, quranReferences: ctx.quranReferences || [] };
+    var baseCtx = { kb: kb, projectId: projectId, mode: ctx.mode || 'hybrid', k: ctx.k || 6, generate: ctx.agentGenerate || null, projectProvider: projectProvider, defaultProvider: ctx.defaultProvider || projectProvider, defaultModel: ctx.defaultModel || null, maxTokens: ctx.maxTokens, quranReferences: ctx.quranReferences || [], memoryContext: ctx.memoryContext || [], specialistResearch: ctx.specialistResearch || null };
 
     // 1-3) manager analyzes + splits + picks specialties
     var subQuestions = Research.decompose(question);
@@ -193,7 +197,10 @@
   function pickAgent(team, text) {
     var t = String(text || '').toLowerCase();
     function find(key) { return team.filter(function (a) { return a.roleKey === key; })[0]; }
-    if (/(حديث|راوي|إسناد)/.test(t)) return find('hadith') || team[0];
+    if (/(حديث|راوي|إسناد|تخريج)/.test(t)) return find('hadith-researcher') || find('hadith') || team[0];
+    if (/(ويب|الإنترنت|الانترنت|مصادر حديثة|بحث شبكي|مواقع|web search)/i.test(t)) return find('web-researcher') || team[0];
+    if (/(استنباط|برهان|دليل قطعي|استدلال|مقدمات|نقض التخمين)/.test(t)) return find('inference-auditor') || team[0];
+    if (/(النماذج السابقة|ذاكرة النماذج|ما قالته النماذج|نتائج النماذج)/.test(t)) return find('model-history') || team[0];
     if (/(إحصاء|احصاء|إحصائي|احصائي|عدد|نسبة|تكرار|كم|statistics|count)/.test(t)) return find('statistics') || team[0];
     if (/(بلاغة|بيان|بديع|استعارة|كناية|مجاز)/.test(t)) return find('balagha') || team[0];
     if (/(موضوع|محور|مقصد|موضوعات)/.test(t)) return find('quran-topics') || team[0];
