@@ -1,13 +1,13 @@
 /* مستكشف Explorer — offline service worker. App-specific cache; no API/secret caching; versioned. */
 (function () {
   'use strict';
-  var VERSION = '20261204pwa157';
+  var VERSION = '20261205pwa158';
   var CACHE = 'mufassir-pwa-' + VERSION;          // app-specific, NOT shared with other apps
   var CORE = [
     './', './index.html', './legacy-office.html',
     './research/mufassir.css', './research/mufassir.js', './research/i18n.js',
     './research/util.js', './research/safepath.js', './research/store.js', './research/projects.js',
-    './research/extract.js', './research/chunk.js', './research/embed.js', './research/kb.js', './research/research.js',
+    './research/extract.js', './research/chunk.js', './research/embed.js', './research/kb.js', './research/quran.js', './research/research.js',
     './research/tasks.js', './research/team.js', './research/autosync.js', './research/handles.js', './research/secrets.js', './research/providers.js', './research/connectors.js', './research/cloud-sync.js',
     './research/mufassir-docx.js', './research/mufassir-pdf.js', './research/report.js', './research/fsaccess.js',
     './office-sanitize.js', './pwa.js', './office-config.js', './office-auth.js',
