@@ -26,7 +26,7 @@
   function normalize(provider) { provider = Object.assign({}, provider || {}); provider.baseUrl = String(provider.baseUrl || '').trim().replace(/\/+$/, ''); provider.model = String(provider.model || '').trim(); if (provider.apiKey) provider.apiKey = cleanKey(provider.apiKey); return provider; }
 
   function isLocal(provider) {
-    // WebLLM is an in-browser placeholder only; local-openai is local only when
+    // The research provider adapter has no bridge to the standalone WebLLM runtime; local-openai is local only when
     // its actual endpoint resolves to a loopback host, never by type label alone.
     if (provider.type === 'local-webllm') return true;
     try { var u = new URL(provider.baseUrl); return LOCAL_HOSTS.test(u.hostname); } catch (e) { return false; }
@@ -70,7 +70,7 @@
 
   async function listModels(provider) {
     provider = normalize(provider);
-    if (provider.type === 'local-webllm') throw new Error('محرك WebLLM داخل المتصفح غير مدمج في هذه النسخة. استخدم local-openai مع Ollama أو LM Studio، أو أضف محرك WebLLM قبل تفعيله.');
+    if (provider.type === 'local-webllm') throw new Error('مزوّد WebLLM الخاص بوكلاء البحث غير موصول بمحرك المساعد المحلي المستقل. استخدم local-openai مع Ollama أو LM Studio، أو أضف محرك WebLLM قبل تفعيله.');
     if (!isLocal(provider) && !provider.consentSendData) { var catalogConsent = new Error('تأكيد إرسال البيانات إلى المزوّد الخارجي مطلوب قبل طلب قائمة النماذج.'); catalogConsent.code = 'CONSENT_REQUIRED'; throw catalogConsent; }
     var key = await authHeader(provider);
     if (!provider.baseUrl) throw new Error('baseUrl غير مضبوط');
@@ -99,7 +99,7 @@
   /* test connection BEFORE adopting; returns {ok, error, latencyMs, model, type}. */
   async function testConnection(provider) {
     var start = Date.now(); provider = normalize(provider);
-    if (provider.type === 'local-webllm') return { ok: false, error: 'محرك WebLLM داخل المتصفح غير مدمج في هذه النسخة. استخدم local-openai مع Ollama أو LM Studio.', latencyMs: 0 };
+    if (provider.type === 'local-webllm') return { ok: false, error: 'مزوّد WebLLM الخاص بوكلاء البحث غير موصول بمحرك المساعد المحلي المستقل. استخدم local-openai مع Ollama أو LM Studio.', latencyMs: 0 };
     if (!isLocal(provider) && !provider.consentSendData) return { ok: false, error: 'تأكيد الإرسال إلى المزوّد الخارجي مطلوب قبل اختبار الاتصال.', code: 'CONSENT_REQUIRED', latencyMs: 0 };
     if (!provider.baseUrl) return { ok: false, error: 'baseUrl غير مضبوط', latencyMs: 0 };
     try {
@@ -113,7 +113,7 @@
   async function fetchWithTimeout(url, init, ms) { var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null; var to = null; if (ctl) { to = setTimeout(function () { ctl.abort(); }, ms || 15000); init = Object.assign({}, init, { signal: ctl.signal }); } try { return await fetch(url, init); } finally { if (to) clearTimeout(to); } }
   async function ping(provider, key) {
     var type = provider.type || 'openai-compatible'; var base = trimSlash(provider.baseUrl);
-    if (type === 'local-webllm') throw new Error('محرك WebLLM داخل المتصفح غير مدمج في هذه النسخة.');
+    if (type === 'local-webllm') throw new Error('مزوّد WebLLM الخاص بوكلاء البحث غير موصول بمحرك المساعد المحلي المستقل.');
     var timeoutMs = provider.timeoutMs || 15000;
     if (type === 'google') {
       var gurl = base + '/v1beta/models/' + encodeURIComponent(provider.model || 'gemini-1.5-flash') + ':generateContent';
@@ -136,7 +136,7 @@
   async function generate(provider, req) {
     if (!isLocal(provider) && !provider.consentSendData && !(req && req.allowExternal)) { var ce = new Error('إرسال بيانات المشروع إلى مزوّد خارجي يتطلب موافقة صريحة'); ce.code = 'CONSENT_REQUIRED'; throw ce; }
     req = req || {}; provider = normalize(provider); var type = provider.type || 'openai-compatible';
-    if (type === 'local-webllm') throw new Error('محرك WebLLM داخل المتصفح غير مدمج في هذه النسخة. استخدم local-openai مع Ollama أو LM Studio.');
+    if (type === 'local-webllm') throw new Error('مزوّد WebLLM الخاص بوكلاء البحث غير موصول بمحرك المساعد المحلي المستقل. استخدم local-openai مع Ollama أو LM Studio.');
     var key = await authHeader(provider); var base = trimSlash(provider.baseUrl);
     var messages = [{ role: 'system', content: req.system || '' }, { role: 'user', content: req.prompt || '' }].filter(function (m) { return m.content; });
     var timeoutMs = req.timeoutMs || provider.timeoutMs || 60000;
