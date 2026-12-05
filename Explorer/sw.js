@@ -1,7 +1,7 @@
 /* مستكشف Explorer — offline service worker. App-specific cache; no API/secret caching; versioned. */
 (function () {
   'use strict';
-  var VERSION = '20261205pwa163';
+  var VERSION = '20261205pwa164';
   var CACHE = 'mufassir-pwa-' + VERSION;          // app-specific, NOT shared with other apps
   var CORE = [
     './', './index.html', './legacy-office.html',
