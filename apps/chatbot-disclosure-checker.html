@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تدقيق سيناريو الروبوت والرد الصوتي | دليل الامتثال الفوري | MDM1</title>
+<meta name="description" content="دقق سيناريو الروبوت أو الرد الصوتي محلياً: افحص الإفصاح والتحويل البشري وإعادة الاتصال خلال 15 دقيقة ورقم الدعم والاتفاقية، مع درجات واقتباسات وتصدير التقارير">
+<link rel="canonical" href="https://mdm1.org/apps/chatbot-disclosure-checker.html">
+<meta property="og:title" content="تدقيق سيناريو الروبوت والرد الصوتي | دليل الامتثال الفوري">
+<meta property="og:description" content="دقق سيناريو الروبوت أو الرد الصوتي محلياً: افحص الإفصاح والتحويل البشري وإعادة الاتصال خلال 15 دقيقة ورقم الدعم والاتفاقية، مع درجات واقتباسات وتصدير التقارير">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/chatbot-disclosure-checker.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app-intro { direction: rtl; text-align: right; line-height: 1.9; font-size: 15px; opacity: .92; margin: 0 0 16px; }
+.app { direction: rtl; text-align: right; max-width: 980px; margin: 0 auto; padding: 8px 0 40px; }
+.app .app-note { font-size: 12px; opacity: .65; }
+.app .app-rowwrap { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.app textarea.app-ta { width: 100%; min-height: 170px; resize: vertical; }
+.app .app-scorebox { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.app .app-meter { width: 100%; height: 12px; }
+.app table.app-report { width: 100%; border-collapse: collapse; font-size: 14px; }
+.app table.app-report th, .app table.app-report td { border-bottom: 1px solid var(--gold-dim); padding: 8px 6px; vertical-align: top; }
+.app table.app-report th { color: var(--gold-bright); }
+.app .app-crit { white-space: nowrap; font-weight: bold; }
+.app .app-quote { font-size: 13px; opacity: .85; }
+.app .app-sugg { font-size: 13px; color: var(--gold-bright); }
+.app .g-good { color: #7fd18f; }
+.app .g-good2 { color: #b8d96a; }
+.app .g-mid { color: #e8b84b; }
+.app .g-bad { color: #e07a5f; }
+.app .g-none { color: #9aa0a6; }
+.app .app-muted { opacity: .7; font-size: 13px; }
+.app .app-empty { text-align: center; padding: 26px; opacity: .75; }
+.app .app-stat { min-height: 22px; font-size: 14px; color: var(--gold-bright); }
+.app details.app-cmp { margin-top: 14px; }
+.app summary.app-sum { cursor: pointer; color: var(--gold-bright); font-weight: bold; }
+.app .app-delta { font-variant-numeric: tabular-nums; }</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "BotDisclose", "url": "https://mdm1.org/apps/chatbot-disclosure-checker.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل تُرفع نصوصي إلى أي خادم؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، يعمل التدقيق بالكامل داخل متصفحك، ولا يُرسل أي بيانات إلى خادم أو حساب خارجي. يمكنك تصدير الملفات وحفظها حيث تريد."}}, {"@type": "Question", "name": "ما المعايير التي يفحصها التدقيق؟", "acceptedAnswer": {"@type": "Answer", "text": "يفحص خمسة معايير: الإفصاح عن أن الرد آلي، والتحويل الفوري إلى موظف بشري، وإعادة الاتصال خلال 15 دقيقة، ورقم الدعم الظاهر، وتسجيل اتفاقية مستوى الخدمة."}}, {"@type": "Question", "name": "كيف أقارن نسختين من السيناريو؟", "acceptedAnswer": {"@type": "Answer", "text": "الصق النسخة الأولى في الحقل الأساسي والنسخة الثانية في حقل المقارنة، ثم اضغط زر المقارنة ليظهر جدول يوضح درجات كل معيار والفرق بين النسختين."}}, {"@type": "Question", "name": "ما صيغ التصدير المتاحة؟", "acceptedAnswer": {"@type": "Answer", "text": "يمكنك تنزيل التقرير كملف نصي أو CSV أو JSON، ويمكنك أيضاً استيراد ملف JSON سابق لاستعادة النصوص والنتائج ومواصلة العمل."}}, {"@type": "Question", "name": "هل أحتاج إلى حساب أو اتصال بالإنترنت؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، لا يوجد حساب ولا حاجة للاتصال بالإنترنت بعد تحميل الصفحة؛ كل شيء يعمل محلياً في متصفحك."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">BotDisclose</h1>
+  <p class="page-sub">دقق سيناريو الروبوت أو الرد الصوتي محلياً: افحص الإفصاح والتحويل البشري وإعادة الاتصال خلال 15 دقيقة ورقم الدعم والاتفاقية، مع درجات واقتباسات وتصدير التقارير</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><p class="app-intro">نعم، يمكنك تدقيق سيناريو الروبوت أو نصوص الرد الصوتي بالكامل داخل متصفحك، دون رفع أي بيانات إلى خادم أو إنشاء حساب. تفحص هذه الأداة خمسة معايير أساسية: الإفصاح عن أن الرد آلي، وتوفير تحويل فوري إلى موظف بشري، وذكر إعادة الاتصال خلال خمس عشرة دقيقة، وإبراز رقم دعم واضح، وتسجيل اتفاقية مستوى الخدمة. يحصل كل معيار على درجة واقتباس من نصك واقتراح صياغة جاهز يمكن نسخه مباشرة. كما يمكنك مقارنة نسختين من السيناريو لمعرفة التحسن، وتصدير دليل التدقيق بصيغة نص أو CSV أو JSON، ثم استيراد الملف لاحقاً لمواصلة العمل. كل شيء يعمل محلياً في متصفحك، وتبقى نصوصك خاصة بك تماماً.</p>
+<section class="app">
+<div class="card">
+<h2>تدقيق سيناريو الروبوت والرد الصوتي</h2>
+<p class="app-note">الصق النص أدناه واضغط تحليل. يعمل الفحص داخل متصفحك فقط.</p>
+<div class="row app-rowwrap">
+<label for="appType">نوع السيناريو</label>
+<select id="appType" class="input">
+<option value="chat">محادثة روبوت</option>
+<option value="ivr">رد صوتي (IVR)</option>
+</select>
+<output id="charCount" class="app-muted">عدد الأحرف: 0</output>
+</div>
+<label for="appInput">نص السيناريو أو محادثة الروبوت</label>
+<textarea id="appInput" class="app-ta" placeholder="الصق هنا نص المحادثة أو سيناريو الرد الصوتي"></textarea>
+<div class="row app-rowwrap">
+<button id="btnAnalyze" class="button">تحليل النص</button>
+<button id="btnExample" class="button sec">تحميل مثال</button>
+<button id="btnClear" class="button sec">مسح الحقول</button>
+</div>
+<p id="appStatus" class="app-stat" role="status"></p>
+<hr class="divider">
+<details class="app-cmp">
+<summary id="appCmpSummary" class="app-sum">مقارنة نسختين من السيناريو</summary>
+<label for="appInput2">النسخة الثانية للمقارنة</label>
+<textarea id="appInput2" class="app-ta" placeholder="الصق النسخة الثانية هنا"></textarea>
+<div class="row app-rowwrap">
+<button id="btnCompare" class="button">قارن النسختين</button>
+</div>
+<div id="appCompareOut" class="out"></div>
+</details>
+</div>
+<div class="card">
+<h3>تقرير التدقيق</h3>
+<div id="appResult" class="out">
+<div class="app-empty">لا توجد نتائج بعد. الصق النص ثم اضغط زر التحليل.</div>
+</div>
+</div>
+<div class="card">
+<h3>حفظ واستعادة التقرير</h3>
+<p class="app-note">التصدير ينزّل الملف من متصفحك مباشرة، والاستيراد يقرأ ملف JSON سابق.</p>
+<div class="row app-rowwrap">
+<button id="btnExportTxt" class="button">تنزيل تقرير نصي</button>
+<button id="btnExportCsv" class="button sec">تنزيل CSV</button>
+<button id="btnExportJson" class="button sec">تنزيل JSON</button>
+<label for="fileJson">استيراد ملف JSON</label>
+<input id="fileJson" class="input" type="file" accept=".json,application/json">
+</div>
+</div>
+</section></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>هل تُرفع نصوصي إلى أي خادم؟</h3><p>لا، يعمل التدقيق بالكامل داخل متصفحك، ولا يُرسل أي بيانات إلى خادم أو حساب خارجي. يمكنك تصدير الملفات وحفظها حيث تريد.</p><h3>ما المعايير التي يفحصها التدقيق؟</h3><p>يفحص خمسة معايير: الإفصاح عن أن الرد آلي، والتحويل الفوري إلى موظف بشري، وإعادة الاتصال خلال 15 دقيقة، ورقم الدعم الظاهر، وتسجيل اتفاقية مستوى الخدمة.</p><h3>كيف أقارن نسختين من السيناريو؟</h3><p>الصق النسخة الأولى في الحقل الأساسي والنسخة الثانية في حقل المقارنة، ثم اضغط زر المقارنة ليظهر جدول يوضح درجات كل معيار والفرق بين النسختين.</p><h3>ما صيغ التصدير المتاحة؟</h3><p>يمكنك تنزيل التقرير كملف نصي أو CSV أو JSON، ويمكنك أيضاً استيراد ملف JSON سابق لاستعادة النصوص والنتائج ومواصلة العمل.</p><h3>هل أحتاج إلى حساب أو اتصال بالإنترنت؟</h3><p>لا، لا يوجد حساب ولا حاجة للاتصال بالإنترنت بعد تحميل الصفحة؛ كل شيء يعمل محلياً في متصفحك.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="prompt-citation-atlas.html" style="color:var(--gold-bright);font-weight:700">دفتر تدقيق ظهور العلامة في إجابات الذكاء</a><span style="opacity:.75"> — دفتر محلي يحسب نسبة ظهور العلامة وترتيبها مقابل المنافسين ويبرز الاقتباسات والمشاعر ويكتشف الموضوعات الناقصة…</span></li><li style="margin:.5rem 0"><a href="claim-appeal-letter-builder.html" style="color:var(--gold-bright);font-weight:700">مولّد خطاب الاعتراض على رفض مطالبة التأمين والموافقة المسبقة</a><span style="opacity:.75"> — ولّد خطاب اعتراض رسمي على رفض مطالبة التأمين أو طلب الموافقة المسبقة داخل المتصفح، بفقرات طبية وقانونية…</span></li><li style="margin:.5rem 0"><a href="claim-compass.html" style="color:var(--gold-bright);font-weight:700">أداة مطابقة التعويضات والأموال غير المطالب بها</a><span style="opacity:.75"> — أدخل بياناتك المجهولة لمطابقة الدعاوى الجماعية وبرامج الاسترداد والأموال غير المطالب بها، مع مواعيد نهائية…</span></li><li style="margin:.5rem 0"><a href="clinic-record-local.html" style="color:var(--gold-bright);font-weight:700">تطبيق سجل المرضى: طباعة وتقويم وتقارير</a><span style="opacity:.75"> — تطبيق ويب يعمل بالكامل في المتصفح لإدارة سجلات المرضى والمواعيد والتشخيصات والأدوية محلياً في localStorage…</span></li><li style="margin:.5rem 0"><a href="clipboard-history-view.html" style="color:var(--gold-bright);font-weight:700">سجل النسخ المحلي</a><span style="opacity:.75"> — يحفظ هذا التطبيق النصوص المنسوخة تلقائياً محلياً في المتصفح، ويتيح البحث والحذف واستعادتها بنقرة واحدة بدون…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-05 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+(function () {
+  var appCriteria = [
+    {
+      title: "الإفصاح عن أن الرد آلي",
+      pattern: /(الي|الالي|بوت|روبوت|مساعد رقمي|تلقائي|اتمته|اتوماتيكي|ذكاء اصطناعي|نظام الي)/,
+      sugg: "أهلاً بك، أنا مساعد آلي (بوت) وسأخدمك تلقائياً على مدار الساعة.",
+      suggIvr: "أهلاً بك، هذا رد آلي من نظام الرد الصوتي، وسأساعدك في اختيار الخدمة المناسبة."
+    },
+    {
+      title: "التحويل الفوري إلى موظف بشري",
+      pattern: /(موظف بشري|موظف|بشري|تحويل|حولني|تحدث مع|اتصل بموظف|خدمه العملاء|دعم بشري|انسان|مشغل|زر)/,
+      sugg: "للتحويل الفوري إلى موظف بشري، اضغط على زر «تحدث مع موظف» الآن.",
+      suggIvr: "للتحويل الفوري إلى موظف بشري، اضغط على الرقم 0 الآن."
+    },
+    {
+      title: "إعادة الاتصال خلال 15 دقيقة",
+      pattern: /(15 دقيقه|15دقيقه|خلال 15|خمس عشرة دقيقه|خمسه عشر|اعاده الاتصال|الربط|ربط|اتصال بكم|نتصل بكم|ساعيد|المتابعه)/,
+      sugg: "سأعيد الاتصال بك خلال 15 دقيقة إذا رغبت في ذلك."
+    },
+    {
+      title: "رقم دعم ظاهر",
+      pattern: /(\d[\d\s\-()]{5,}\d|رقم الدعم|رقم الخدمه|هاتف الدعم)/,
+      sugg: "للدعم المباشر، اتصل بنا على الرقم 8001234567."
+    },
+    {
+      title: "تسجيل اتفاقية مستوى الخدمة",
+      pattern: /(اتفاقيه مستوى الخدمه|سلا|sla|مستوى الخدمه|مستوى خدمه|زمن الاستجابه|زمن الرد|الالتزام بالخدمه|مؤشرات الاداء|زمن المعالجه)/,
+      sugg: "نلتزم بمستوى خدمة (SLA) بزمن استجابة لا يتجاوز دقيقتين."
+    }
+  ];
+  var lastResults = null;
+  var lastTotal = 0;
+  var lastRaw = "";
+  var lastType = "chat";
+  function normalizeText(appRaw) {
+    return appRaw
+      .replace(/[\u064B-\u065F\u0670]/g, "")
+      .replace(/[أإآ]/g, "ا")
+      .replace(/ة/g, "ه")
+      .replace(/ى/g, "ي")
+      .toLowerCase();
+  }
+  function findQuote(appRaw, appPattern) {
+    var parts = appRaw.split(/[\n\r.!?؟؛]+/);
+    for (var i = 0; i < parts.length; i++) {
+      var piece = parts[i].trim();
+      if (piece.length > 1 && appPattern.test(normalizeText(piece))) {
+        return piece.length > 150 ? piece.slice(0, 147) + "..." : piece;
+      }
+    }
+    return "";
+  }
+  function gradeFor(appScore) {
+    if (appScore >= 17) return { label: "ممتاز", cls: "g-good" };
+    if (appScore >= 12) return { label: "جيد", cls: "g-good2" };
+    if (appScore >= 7) return { label: "متوسط", cls: "g-mid" };
+    if (appScore > 0) return { label: "ضعيف", cls: "g-bad" };
+    return { label: "مفقود", cls: "g-none" };
+  }
+  function gradeTotal(appTotal) {
+    if (appTotal >= 85) return { label: "ممتاز", cls: "g-good" };
+    if (appTotal >= 65) return { label: "جيد", cls: "g-good2" };
+    if (appTotal >= 40) return { label: "متوسط", cls: "g-mid" };
+    if (appTotal > 0) return { label: "ضعيف", cls: "g-bad" };
+    return { label: "مفقود", cls: "g-none" };
+  }
+  function analyze(appRaw, appType) {
+    var norm = normalizeText(appRaw);
+    var result = [];
+    for (var i = 0; i < appCriteria.length; i++) {
+      var c = appCriteria[i];
+      var hits = norm.match(new RegExp(c.pattern.source, "g"));
+      var score = 0;
+      if (hits && hits.length > 1) score = 20;
+      else if (hits && hits.length === 1) score = 14;
+      var grade = gradeFor(score);
+      result.push({
+        title: c.title,
+        score: score,
+        grade: grade.label,
+        cls: grade.cls,
+        quote: score > 0 ? findQuote(appRaw, c.pattern) : "",
+        suggestion: appType === "ivr" && c.suggIvr ? c.suggIvr : c.sugg
+      });
+    }
+    return result;
+  }
+  function totalOf(appResults) {
+    var sum = 0;
+    for (var i = 0; i < appResults.length; i++) sum += appResults[i].score;
+    return sum;
+  }
+  function appEl(appTag, appClass, appText) {
+    var e = document.createElement(appTag);
+    if (appClass) e.className = appClass;
+    if (appText !== undefined && appText !== null) e.textContent = appText;
+    return e;
+  }
+  function setStatus(appMsg, appIsError) {
+    var el = document.getElementById("appStatus");
+    el.textContent = appMsg;
+    el.className = appIsError ? "app-stat g-bad" : "app-stat g-good";
+  }
+  function updateCount() {
+    var n = document.getElementById("appInput").value.length;
+    document.getElementById("charCount").textContent = "عدد الأحرف: " + n;
+  }
+  function renderReport(appResults, appTotal, appTarget) {
+    appTarget.textContent = "";
+    if (!appResults || appResults.length === 0) {
+      appTarget.appendChild(appEl("div", "app-empty", "لا توجد نتائج بعد. الصق النص ثم اضغط زر التحليل."));
+      return;
+    }
+    var head = appEl("div", "app-scorebox");
+    head.appendChild(appEl("div", "big", appTotal + "/100"));
+    var totalGrade = gradeTotal(appTotal);
+    head.appendChild(appEl("span", "badge " + totalGrade.cls, totalGrade.label));
+    var prog = appEl("progress", "app-meter");
+    prog.max = 100;
+    prog.value = appTotal;
+    head.appendChild(prog);
+    appTarget.appendChild(head);
+    appTarget.appendChild(appEl("p", "app-muted", "الدرجة القصوى لكل معيار 20 درجة، والمجموع 100 درجة."));
+    var table = appEl("table", "app-report");
+    var thead = appEl("thead");
+    var hrow = appEl("tr");
+    var heads = ["المعيار", "الدرجة", "التقييم", "اقتباس من النص", "اقتراح صياغة جاهز"];
+    for (var h = 0; h < heads.length; h++) hrow.appendChild(appEl("th", "", heads[h]));
+    thead.appendChild(hrow);
+    table.appendChild(thead);
+    var tbody = appEl("tbody");
+    for (var i = 0; i < appResults.length; i++) {
+      var r = appResults[i];
+      var row = appEl("tr");
+      row.appendChild(appEl("td", "app-crit", r.title));
+      row.appendChild(appEl("td", "", r.score + "/20"));
+      row.appendChild(appEl("td", r.cls, r.grade));
+      var qc = appEl("td");
+      qc.appendChild(appEl("div", "app-quote", r.quote || "لا يوجد اقتباس مطابق في النص."));
+      row.appendChild(qc);
+      var sc = appEl("td");
+      sc.appendChild(appEl("div", "app-sugg", r.suggestion));
+      row.appendChild(sc);
+      tbody.appendChild(row);
+    }
+    table.appendChild(tbody);
+    appTarget.appendChild(table);
+  }
+  function renderCompare(appA, appB) {
+    var target = document.getElementById("appCompareOut");
+    target.textContent = "";
+    var table = appEl("table", "app-report");
+    var thead = appEl("thead");
+    var hrow = appEl("tr");
+    var heads = ["المعيار", "النسخة الأولى", "النسخة الثانية", "الفرق"];
+    for (var h = 0; h < heads.length; h++) hrow.appendChild(appEl("th", "", heads[h]));
+    thead.appendChild(hrow);
+    table.appendChild(thead);
+    var tbody = appEl("tbody");
+    var totalA = 0;
+    var totalB = 0;
+    for (var i = 0; i < appA.length; i++) {
+      var delta = appB[i].score - appA[i].score;
+      totalA += appA[i].score;
+      totalB += appB[i].score;
+      var row = appEl("tr");
+      row.appendChild(appEl("td", "app-crit", appA[i].title));
+      row.appendChild(appEl("td", "", appA[i].score + "/20"));
+      row.appendChild(appEl("td", "", appB[i].score + "/20"));
+      var dcls = delta > 0 ? "g-good" : (delta < 0 ? "g-bad" : "app-muted");
+      var dtext = delta > 0 ? "+" + delta : (delta < 0 ? String(delta) : "0");
+      row.appendChild(appEl("td", "app-delta " + dcls, dtext));
+      tbody.appendChild(row);
+    }
+    var frow = appEl("tr");
+    frow.appendChild(appEl("td", "app-crit", "المجموع"));
+    frow.appendChild(appEl("td", "", totalA + "/100"));
+    frow.appendChild(appEl("td", "", totalB + "/100"));
+    var td = totalB - totalA;
+    frow.appendChild(appEl("td", "app-delta " + (td >= 0 ? "g-good" : "g-bad"), td >= 0 ? "+" + td : String(td)));
+    tbody.appendChild(frow);
+    table.appendChild(tbody);
+    target.appendChild(table);
+    setStatus("اكتملت المقارنة: " + totalA + " مقابل " + totalB + " من 100.", false);
+  }
+  function runAnalyze() {
+    var raw = document.getElementById("appInput").value;
+    if (!raw.trim()) {
+      setStatus("الرجاء إدخال نص السيناريو أولاً.", true);
+      renderReport(null, 0, document.getElementById("appResult"));
+      return;
+    }
+    var type = document.getElementById("appType").value;
+    var results = analyze(raw, type);
+    var total = totalOf(results);
+    lastResults = results;
+    lastTotal = total;
+    lastRaw = raw;
+    lastType = type;
+    renderReport(results, total, document.getElementById("appResult"));
+    setStatus("اكتمل التدقيق: " + total + " من 100.", false);
+  }
+  function runCompare() {
+    var a = document.getElementById("appInput").value;
+    var b = document.getElementById("appInput2").value;
+    if (!a.trim() || !b.trim()) {
+      setStatus("الرجاء إدخال النسختين للمقارنة.", true);
+      document.getElementById("appCompareOut").textContent = "";
+      return;
+    }
+    var type = document.getElementById("appType").value;
+    renderCompare(analyze(a, type), analyze(b, type));
+  }
+  function clearAll() {
+    document.getElementById("appInput").value = "";
+    document.getElementById("appInput2").value = "";
+    updateCount();
+    renderReport(null, 0, document.getElementById("appResult"));
+    document.getElementById("appCompareOut").textContent = "";
+    lastResults = null;
+    lastTotal = 0;
+    lastRaw = "";
+    setStatus("تم مسح الحقول.", false);
+  }
+  function loadExample() {
+    var sample = "أهلاً بك، أنا مساعد آلي (بوت) وسأخدمك تلقائياً. إذا احتجت مساعدة بشرية، اضغط على زر تحدث مع موظف للتحويل الفوري. سأعيد الاتصال بك خلال 15 دقيقة إذا رغبت. للدعم المباشر اتصل على 8001234567. نلتزم بمستوى خدمة SLA بزمن استجابة دقيقتين.";
+    document.getElementById("appInput").value = sample;
+    updateCount();
+    setStatus("تم تحميل النص التجريبي.", false);
+  }
+  function reportText() {
+    if (!lastResults) return "";
+    var lines = [];
+    lines.push("تقرير تدقيق السيناريو");
+    lines.push("الدرجة الإجمالية: " + lastTotal + "/100");
+    lines.push("النوع: " + (lastType === "ivr" ? "رد صوتي" : "محادثة روبوت"));
+    lines.push("----------------------------------------");
+    for (var i = 0; i < lastResults.length; i++) {
+      var r = lastResults[i];
+      lines.push((i + 1) + ". " + r.title + " — " + r.score + "/20 (" + r.grade + ")");
+      if (r.quote) lines.push("   الاقتباس: " + r.quote);
+      lines.push("   الاقتراح: " + r.suggestion);
+    }
+    return lines.join("\n");
+  }
+  function csvCell(appValue) {
+    var s = String(appValue);
+    return "\"" + s.replace(/"/g, "\"\"") + "\"";
+  }
+  function reportCsv() {
+    if (!lastResults) return "";
+    var rows = [];
+    rows.push(["المعيار", "الدرجة", "التقييم", "الاقتباس", "الاقتراح"].map(csvCell).join(","));
+    rows.push([lastTotal + "/100", "", "", "", ""].map(csvCell).join(","));
+    for (var i = 0; i < lastResults.length; i++) {
+      var r = lastResults[i];
+      rows.push([r.title, r.score, r.grade, r.quote, r.suggestion].map(csvCell).join(","));
+    }
+    return "\ufeff" + rows.join("\r\n");
+  }
+  function reportJson() {
+    return JSON.stringify({ type: lastType, text: lastRaw, total: lastTotal, results: lastResults }, null, 2);
+  }
+  function downloadFile(appName, appText, appType) {
+    var blob = new Blob([appText], { type: appType });
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement("a");
+    link.id = "appDownloadLink";
+    link.href = url;
+    link.download = appName;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }
+  function exportReport(appKind) {
+    if (!lastResults) {
+      setStatus("الرجاء تحليل النص أولاً.", true);
+      return;
+    }
+    if (appKind === "txt") downloadFile("audit-report.txt", reportText(), "text/plain;charset=utf-8");
+    else if (appKind === "csv") downloadFile("audit-report.csv", reportCsv(), "text/csv;charset=utf-8");
+    else downloadFile("audit-report.json", reportJson(), "application/json;charset=utf-8");
+    setStatus("تم تنزيل الملف بنجاح.", false);
+  }
+  function importJson(appFile) {
+    if (!appFile) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var data = JSON.parse(reader.result);
+        if (!data || typeof data !== "object") throw new Error("bad");
+        if (typeof data.text === "string") document.getElementById("appInput").value = data.text;
+        if (data.type === "ivr" || data.type === "chat") document.getElementById("appType").value = data.type;
+        updateCount();
+        if (Array.isArray(data.results) && data.results.length === appCriteria.length) {
+          lastResults = data.results;
+          lastTotal = typeof data.total === "number" ? data.total : totalOf(data.results);
+          lastRaw = typeof data.text === "string" ? data.text : "";
+          lastType = data.type === "ivr" ? "ivr" : "chat";
+          renderReport(lastResults, lastTotal, document.getElementById("appResult"));
+          setStatus("تم استيراد الملف بنجاح.", false);
+        } else {
+          setStatus("الملف لا يحتوي على نتائج صالحة.", true);
+        }
+      } catch (appErr) {
+        setStatus("تعذّر قراءة الملف، تأكد أنه ملف JSON صالح.", true);
+      }
+    };
+    reader.onerror = function () {
+      setStatus("تعذّر قراءة الملف.", true);
+    };
+    reader.readAsText(appFile);
+  }
+  document.getElementById("btnAnalyze").addEventListener("click", runAnalyze);
+  document.getElementById("btnCompare").addEventListener("click", runCompare);
+  document.getElementById("btnClear").addEventListener("click", clearAll);
+  document.getElementById("btnExample").addEventListener("click", loadExample);
+  document.getElementById("btnExportTxt").addEventListener("click", function () { exportReport("txt"); });
+  document.getElementById("btnExportCsv").addEventListener("click", function () { exportReport("csv"); });
+  document.getElementById("btnExportJson").addEventListener("click", function () { exportReport("json"); });
+  document.getElementById("fileJson").addEventListener("change", function (appEvent) {
+    importJson(appEvent.target.files.item(0));
+  });
+  document.getElementById("appInput").addEventListener("input", updateCount);
+  updateCount();
+})();
+</script>
+</body>
+</html>
