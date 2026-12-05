@@ -104,7 +104,8 @@
       if (!a.ok) throw new Error('HTTP ' + a.status + ' ' + (await safeText(a))); return { ok: true };
     }
     // openai-compatible / local-openai / custom: ALWAYS a real minimal request + verify a real response
-    var c = await fetchWithTimeout(base + '/chat/completions', { method: 'POST', headers: providerHeaders(provider, key), body: JSON.stringify({ model: provider.model, messages: [{ role: 'user', content: 'ping' }], max_tokens: 1 }) }, timeoutMs);
+    var pingBody = { model: provider.model, messages: [{ role: 'user', content: 'ping' }] }; pingBody[provider.type === 'groq' ? 'max_completion_tokens' : 'max_tokens'] = 1;
+    var c = await fetchWithTimeout(base + '/chat/completions', { method: 'POST', headers: providerHeaders(provider, key), body: JSON.stringify(pingBody) }, timeoutMs);
     if (!c.ok) throw new Error('HTTP ' + c.status + ' ' + (await safeText(c)));
     var cj = await c.json(); var okReply = !!(cj && cj.choices && cj.choices.length); if (!okReply) throw new Error('استجابة غير متوقعة من المزوّد (لا choices)');
     return { ok: true, model: provider.model, receivedReply: true };
@@ -124,7 +125,8 @@
       var g = await fetchWithTimeout(base + '/v1beta/models/' + encodeURIComponent(provider.model) + ':generateContent', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, key ? { 'x-goog-api-key': key } : {}), body: JSON.stringify({ contents: [{ parts: [{ text: (req.system ? req.system + '\n\n' : '') + (req.prompt || '') }] }], generationConfig: { maxOutputTokens: req.maxTokens || 1500 } }) }, timeoutMs);
       if (!g.ok) throw new Error('HTTP ' + g.status + ' ' + (await safeText(g))); var gj = await g.json(); var txt = gj.candidates && gj.candidates[0] && gj.candidates[0].content && gj.candidates[0].content.parts && gj.candidates[0].content.parts[0] && gj.candidates[0].content.parts[0].text; return { text: txt || '', provider: 'google', model: provider.model };
     }
-    var r = await fetchWithTimeout(base + '/chat/completions', { method: 'POST', headers: providerHeaders(provider, key), body: JSON.stringify({ model: provider.model, messages: messages, temperature: req.temperature != null ? req.temperature : 0.2, max_tokens: req.maxTokens || 1500 }) }, timeoutMs);
+    var chatBody = { model: provider.model, messages: messages, temperature: req.temperature != null ? req.temperature : 0.2 }; chatBody[provider.type === 'groq' ? 'max_completion_tokens' : 'max_tokens'] = req.maxTokens || 1500;
+    var r = await fetchWithTimeout(base + '/chat/completions', { method: 'POST', headers: providerHeaders(provider, key), body: JSON.stringify(chatBody) }, timeoutMs);
     if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + (await safeText(r))); var rj = await r.json(); return { text: (rj.choices && rj.choices[0] && rj.choices[0].message && rj.choices[0].message.content) || '', provider: provider.type, model: provider.model, usage: rj.usage || null };
   }
 
