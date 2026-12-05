@@ -233,23 +233,25 @@
     if (!parsed || ['convergent', 'mixed', 'insufficient'].indexOf(parsed.status) === -1 ||
         !Array.isArray(parsed.agreements) || !Array.isArray(parsed.disagreements) ||
         !Array.isArray(parsed.gaps) || !Array.isArray(parsed.synthesisClaims)) return { ok: false, reason: 'invalid-adjudication-output' };
-    var layerKeys = {}, refs = {};
-    (layers || []).forEach(function (x) { layerKeys[x.key] = true; });
+    var layerKeys = {}, claimLayerKeys = {}, refs = {};
+    (layers || []).forEach(function (x) { layerKeys[x.key] = true; if (x.claims && x.claims.length) claimLayerKeys[x.key] = true; });
     (scope.ayahs || []).forEach(function (x) { refs[x.surah_number + ':' + x.ayah_number] = true; });
     function validEvidence(ids) { return (ids || []).every(function (id) { return !!evidenceMap[id]; }); }
     function validRefs(items) { return (items || []).every(function (ref) { return !!refs[ref]; }); }
     function validLayers(items) { return (items || []).every(function (key) { return !!layerKeys[key]; }); }
+    function validClaimLayers(items) { return (items || []).every(function (key) { return !!claimLayerKeys[key]; }); }
     var agreements = (parsed.agreements || []).filter(function (x) {
       return String(x.statement || '').trim() && Array.isArray(x.layerKeys) && unique(x.layerKeys, String).length >= 2 &&
-        validLayers(x.layerKeys) && validRefs(x.ayahRefs) && validEvidence(x.evidenceIds);
+        validClaimLayers(x.layerKeys) && validRefs(x.ayahRefs) && validEvidence(x.evidenceIds);
     }).slice(0, 12);
     var disagreements = (parsed.disagreements || []).filter(function (x) {
       return String(x.issue || '').trim() && Array.isArray(x.positions) && x.positions.length >= 2 &&
-        x.positions.every(function (p) { return layerKeys[p.layerKey] && String(p.position || '').trim() && validRefs(p.ayahRefs) && validEvidence(p.evidenceIds); });
+        unique(x.positions.map(function (p) { return p.layerKey; }), String).length >= 2 &&
+        x.positions.every(function (p) { return claimLayerKeys[p.layerKey] && String(p.position || '').trim() && validRefs(p.ayahRefs) && validEvidence(p.evidenceIds); });
     }).slice(0, 12);
     var synthesisClaims = (parsed.synthesisClaims || []).filter(function (x) {
       return String(x.text || '').trim() && Array.isArray(x.layerKeys) && x.layerKeys.length > 0 &&
-        validLayers(x.layerKeys) && validRefs(x.ayahRefs) && validEvidence(x.evidenceIds) &&
+        validClaimLayers(x.layerKeys) && validRefs(x.ayahRefs) && validEvidence(x.evidenceIds) &&
         ((x.ayahRefs || []).length > 0 || (x.evidenceIds || []).length > 0);
     }).slice(0, 12);
     return { ok: true, status: parsed.status, agreements: agreements, disagreements: disagreements,
