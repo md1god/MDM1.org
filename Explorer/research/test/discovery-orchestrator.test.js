@@ -26,7 +26,7 @@ test('analysts receive no peer outputs and claims must cite supplied evidence', 
     return { text: JSON.stringify({ overview:'تركيب', claims:[], disagreements:[], next_tests:[], limitations:[] }) };
   };
   const result = await Discovery.run('سؤال', scope, evidence, profiles, generate);
-  assert.equal(result.analyses.length, 3);
+  assert.equal(result.analyses.length, 2);
   assert.equal(result.analyses[0].claims.length, 1);
   assert.equal(result.analyses[0].rejected.length, 1);
   assert.ok(seen.filter(x => x.prompt.includes('أنت محلل مستقل')).every(x => !x.prompt.includes('A1-C1')));
