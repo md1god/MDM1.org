@@ -67,7 +67,6 @@
         var transaction;
         try { transaction = db.transaction(names, 'readwrite'); }
         catch (e) { reject(e); return; }
-        var pending = names.length;
         var failed = false;
         transaction.oncomplete = function () { if (!failed) resolve(); };
         transaction.onerror = function () { failed = true; reject(transaction.error || new Error('فشل حذف بيانات المشروع')); };
@@ -90,7 +89,6 @@
               reject(e);
               return;
             }
-            pending -= 1;
           };
           request.onerror = function () {
             if (failed) return;
