@@ -7,6 +7,13 @@ const { Tasks } = require('../tasks.js'); const { Team } = require('../team.js')
 function fresh() { const s = new Store.Store(new Store.MemoryBackend()); const tasks = new Tasks(s); const kb = new KB(s, Embed.createEmbedder({ type: 'builtin' })); return { store: s, tasks, kb, team: new Team(s, tasks) }; }
 const enc = s => new TextEncoder().encode(s);
 
+test('untouched existing teams are upgraded with new specialist roles without replacing custom teams', async () => {
+ const s=new Store.Store(new Store.MemoryBackend()),tasks=new Tasks(s),team=new Team(s,tasks);
+ const previous=['manager','quran-text','tafsir','arabic-language','nahw-sarf','balagha','quran-topics','hadith','history','statistics','librarian','citation-checker','reviewer'];
+ for(const key of previous){const role=Team.SUGGESTED_ROLES.find(x=>x.key===key);await s.put('team',Team.makeAgent(Object.assign({},role,{projectId:'p',roleKey:key})));}
+ const upgraded=await team.ensureSeed('p');for(const key of ['web-researcher','hadith-researcher','model-history','inference-auditor'])assert.ok(upgraded.some(x=>x.roleKey===key));
+});
+
 test('new research specialties have distinct and strict instructions', () => {
   for (const role of ['web-researcher','hadith-researcher','model-history','inference-auditor']) assert.ok(Agents.roleInstructions(role,'x').length>40);
   assert.match(Agents.roleInstructions('hadith-researcher','x'),/لا تختلق/);
