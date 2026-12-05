@@ -46,10 +46,11 @@
       try {
         var output = await worker(task);
         task.outputs = output == null ? null : output;
-        if (output && output.status === STATUS.NOT_EXECUTED) {
-          task.attempts.push({ t: util.now(), ok: false, skipped: true, reason: output.reason || 'analysis-not-executed' });
-          task.status = STATUS.NOT_EXECUTED; task.finished = util.now(); task.finalResult = output;
-          await this._set(task, { status: STATUS.NOT_EXECUTED, outputs: task.outputs, finalResult: task.finalResult, finished: task.finished, note: output.note || 'لم يُنفّذ التحليل الذكي' });
+        if (output && (output.status === STATUS.NOT_EXECUTED || output.status === STATUS.NEEDS_APPROVAL)) {
+          var nextStatus = output.status;
+          task.attempts.push({ t: util.now(), ok: nextStatus === STATUS.NEEDS_APPROVAL, skipped: nextStatus === STATUS.NOT_EXECUTED, reason: output.reason || nextStatus });
+          task.status = nextStatus; task.finished = util.now(); task.finalResult = output;
+          await this._set(task, { status: nextStatus, outputs: task.outputs, finalResult: task.finalResult, finished: task.finished, note: output.note || nextStatus });
           return task;
         }
         task.attempts.push({ t: util.now(), ok: true });
