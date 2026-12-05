@@ -5,7 +5,7 @@
   var esc = S.esc;
   var Projects = window.MufassirProjects, KB = window.MufassirKB, Quran = window.MufassirQuran, Research = window.MufassirResearch, Team = window.MufassirTeam, Tasks = window.MufassirTasks, FS = window.MufassirFS, AutoSync = window.MufassirAutoSync, Providers = window.MufassirProviders, Connectors = window.MufassirConnectors, Report = window.MufassirReport, Embed = window.MufassirEmbed, Secrets = window.MufassirSecrets, SafePath = window.MufassirSafePath, Handles = window.MufassirHandles;
 
-  var state = { store: null, projects: null, kb: null, tasks: null, team: null, connectors: null, cloudSync: null, project: null, fs: null, section: 'home', embedderType: 'builtin', lastResearch: null, provider: null, quranCorpus: null };
+  var state = { store: null, projects: null, kb: null, tasks: null, team: null, connectors: null, cloudSync: null, project: null, fs: null, section: 'home', embedderType: 'builtin', lastResearch: null, provider: null, quranCorpus: null, discoveryProfiles: [] };
 
   function t(k) { return I.t(k); }
   function app() { return document.getElementById('app'); }
@@ -169,6 +169,7 @@
     } catch (e) {}
     // restore saved provider (no key in UI)
       try { var pp = await state.store.get('kv', 'mufassir.provider'); if (pp && pp.value) state.provider = pp.value; } catch (e) {}
+      try { var dp = await state.store.get('kv', 'mufassir.discoveryProfiles'); if (dp && Array.isArray(dp.value)) state.discoveryProfiles = dp.value; } catch (e) {}
     } catch (error) {
       var root = app();
       if (!root) return;
@@ -313,7 +314,7 @@
       '<h2>' + esc(t('researchSpace')) + '</h2><p class="mf-muted">' + esc(state.project.name) + ' · ' + esc(t('conversationsSaved')) + '</p>' +
       '<form class="mf-ask" id="askForm"><textarea id="q" rows="3" maxlength="4000" placeholder="' + esc(t('askQuestion')) + '"></textarea>' +
       '<div class="mf-research-meta"><span id="researchCharCount">0 / 4000</span><span>' + esc(t('researchShortcut')) + '</span></div>' +
-      '<label class="mf-note"><input type="checkbox" id="useQuranpedia"> تفعيل استرجاع كتب التفسير من Quranpedia (سيُرسل نص السؤال إلى api.quranpedia.net)</label><label class="mf-note"><input type="checkbox" id="runUnderstandingAI"> تشغيل التحليل المولّد لكل طبقة فهم (حتى 21 استدعاءً للنموذج؛ يتطلب موافقة إرسال البيانات للمزوّد الخارجي)</label>' +
+      '<label class="mf-note"><input type="checkbox" id="useQuranpedia"> تفعيل استرجاع كتب التفسير من Quranpedia (سيُرسل نص السؤال إلى api.quranpedia.net)</label><label class="mf-note"><input type="checkbox" id="runUnderstandingAI"> تشغيل مختبر الاكتشاف متعدد العائلات (يتطلب حفظ عائلتين مختلفتين على الأقل في الإعدادات؛ لا تصويت بالأغلبية)</label>' +
       '<div class="mf-ask-row"><select id="mode" aria-label="' + esc(t('searchMode')) + '"><option value="hybrid">' + esc(t('hybrid')) + '</option><option value="keyword">' + esc(t('keyword')) + '</option><option value="semantic">' + esc(t('semantic')) + '</option></select>' +
       '<button class="mf-btn primary" type="submit" id="askBtn">' + esc(t('search')) + '</button>' +
       '<button class="mf-btn" type="button" id="teamBtn">' + esc(t('runTeam')) + '</button><button class="mf-btn" type="button" id="clearResearchBtn">' + esc(t('clear')) + '</button></div></form>' +
@@ -356,7 +357,14 @@
       result.tafsirEvidence = tafsirEvidence;
       result.tafsirWarnings = tafsirWarnings;
       var layerAI = document.getElementById('runUnderstandingAI');
-      if (window.MufassirUnderstandingEngine) result.understanding = await window.MufassirUnderstandingEngine.run(q, state.quranCorpus, (result.evidence || []).concat(tafsirEvidence), { generate: layerAI && layerAI.checked ? generate : null, modelLayers: !!(layerAI && layerAI.checked), concurrency: 2 });
+      if (window.MufassirUnderstandingEngine) result.understanding = await window.MufassirUnderstandingEngine.run(q, state.quranCorpus, (result.evidence || []).concat(tafsirEvidence), { generate: null, modelLayers: false });
+      if (layerAI && layerAI.checked && window.MufassirDiscovery) {
+        var discoveryScope = window.MufassirUnderstandingEngine.scopeFor(q, state.quranCorpus);
+        result.discovery = await window.MufassirDiscovery.run(q, discoveryScope, (result.evidence || []).concat(tafsirEvidence), state.discoveryProfiles, async function (profile, request) {
+          if (!Providers.isLocal(profile) && !profile.consentSendData) throw new Error('موافقة إرسال البيانات غير مفعّلة لهذا المزوّد: ' + (profile.family || profile.model));
+          return Providers.generate(profile, request);
+        });
+      }
       if (result.understanding && ['surah', 'explicit_refs'].indexOf(result.understanding.scope.type) !== -1 && state.quranCorpus) {
         quranReferences = (result.understanding.scope.ayahRefs || []).map(function (ref) {
           var surah = Quran.getSurah(state.quranCorpus, ref.surah_number);
@@ -372,6 +380,30 @@
       out.innerHTML = renderResearchResult(result, reviewer, subtasks);
       bindReportButtons(result);
     } catch (e) { out.innerHTML = '<p class="mf-error">' + esc(t('failed')) + ': ' + esc(e.message) + '</p>'; }
+  }
+
+
+  function renderDiscovery(result) {
+    if (!result) return '';
+    if (result.status === 'not_run') return '<section class="mf-understanding"><h3>الاكتشاف متعدد العائلات</h3><p class="mf-note">' + esc(result.note || result.reason) + '</p><p>العائلات المتاحة: ' + esc((result.availableFamilies || []).join('، ') || 'لا توجد عائلات محفوظة') + '</p></section>';
+    var analyses = (result.analyses || []).map(function (a) {
+      var claims = (a.claims || []).map(function (c) { return '<li><strong>' + esc(c.kind) + ':</strong> ' + esc(c.text) + (c.ayahRefs.length ? '<small> · آيات: ' + esc(c.ayahRefs.join('، ')) + '</small>' : '') + (c.evidenceIds.length ? '<small> · أدلة: ' + esc(c.evidenceIds.join('، ')) + '</small>' : '') + (c.rationale ? '<small> · مسوّغ: ' + esc(c.rationale) + '</small>' : '') + '</li>'; }).join('');
+      return '<article class="mf-cat"><h4>باحث مستقل · ' + esc(a.family) + ' · ' + esc(a.model || a.status) + '</h4><p>' + esc(a.summary || a.error || '') + '</p>' + (claims ? '<ul>' + claims + '</ul>' : '') + (a.rejected && a.rejected.length ? '<small>ادعاءات مرفوضة بنيوياً: ' + a.rejected.length + '</small>' : '') + '</article>';
+    }).join('');
+    function reviewSection(label, review) {
+      if (!review) return '';
+      return '<article class="mf-cat"><h4>' + esc(label) + ' · ' + esc(review.status) + '</h4>' +
+        ((review.findings || []).length ? '<ul>' + review.findings.map(function (f) { return '<li>' + esc(f.text) + ' <small>(' + esc(f.disposition || '') + ')</small></li>'; }).join('') + '</ul>' : '') +
+        ((review.gaps || []).length ? '<p>الفجوات: ' + esc(review.gaps.join('؛ ')) + '</p>' : '') + '</article>';
+    }
+    var synthesis = result.synthesis || {};
+    var finalHtml = '<article class="mf-cat"><h4>التركيب النهائي · ' + esc(synthesis.status || 'غير منفذ') + '</h4><p>' + esc(synthesis.overview || (synthesis.limitations || []).join('؛ ')) + '</p>' +
+      ((synthesis.claims || []).length ? '<ul>' + synthesis.claims.map(function (c) { return '<li><strong>' + esc(c.status) + ':</strong> ' + esc(c.text) + '<small> · أصل الادعاء: ' + esc(c.sourceClaimIds.join('، ')) + '</small><small> · لماذا: ' + esc(c.why || '') + '</small></li>'; }).join('') + '</ul>' : '') +
+      ((synthesis.disagreements || []).length ? '<strong>اختلافات محفوظة</strong><ul>' + synthesis.disagreements.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
+      ((synthesis.nextTests || []).length ? '<strong>اختبارات تالية</strong><ul>' + synthesis.nextTests.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') + '</article>';
+    return '<section class="mf-understanding"><h3>مختبر الاكتشاف متعدد العائلات</h3><p class="mf-note">' + esc(result.epistemicNote || '') + '</p><p class="mf-muted">العائلات: ' + esc((result.modelFamilies || []).map(function (x) { return x.family + ' (' + x.model + ')'; }).join(' · ')) + '</p>' +
+      '<h4>التحليلات المستقلة (لم يرَ أي باحث نتائج الآخرين)</h4>' + analyses +
+      reviewSection('مدقق الأدلة', result.verification) + reviewSection('محاولة النقض', result.adversarial) + finalHtml + '</section>';
   }
 
   function renderUnderstanding(result) {
@@ -424,6 +456,7 @@
       (reviewer ? '<span>' + esc(t('independentReviewer')) + esc(reviewer) + '</span>' : '') + '</div>' +
       '<h3>' + esc(t('findings')) + '</h3><div class="mf-findings">' + esc(r.finalAnswer || r.answerDraft || '').replace(/\n/g, '<br>') + '</div>' +
       (r.understanding ? renderUnderstanding(r.understanding) : '') +
+      (r.discovery ? renderDiscovery(r.discovery) : '') +
       (catHtml ? '<h3>' + esc(t('categoriesSeparated')) + '</h3>' + catHtml : '') +
       (quranHtml ? '<h3>' + esc(t('quranVersesRetrieved')) + '</h3><div class="mf-quran-citations">' + quranHtml + '</div>' : '') +
       (tafsirHtml ? '<h3>نقول من كتب التفسير المسترجعة</h3><div class="mf-tafsir-evidence">' + tafsirHtml + '</div>' : '') + tafsirWarningHtml +
@@ -857,12 +890,14 @@
       '<label>' + esc(t('providerPresetLabel')) + '<select id="provPreset"><option value="">' + esc(t('customProvider')) + '</option>' + Providers.PROVIDER_PRESETS.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.label) + '</option>'; }).join('') + '</select></label>' +
       '<label>' + esc(t('providerTypeLabel')) + '<select id="provType">' + Providers.PROVIDER_TYPES.map(function (x) { return '<option value="' + x + '"' + (p.type === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></label>' +
       '<label>' + esc(t('providerBaseUrlLabel')) + '<input id="provBase" value="' + esc(p.baseUrl || '') + '" placeholder="' + esc(t('providerBaseUrlPlaceholder')) + '" /></label>' +
-      '<label>' + esc(t('providerModelLabel')) + '<select id="provModel"><option value="">' + esc(t('providerModelLabel')) + '</option></select></label>' + '<div class="mf-row-actions"><button class="mf-btn" type="button" id="refreshModels">تحديث النماذج المتاحة</button></div>' +
+      '<label>' + esc(t('providerModelLabel')) + '<select id="provModel"><option value="">' + esc(t('providerModelLabel')) + '</option></select></label>' +
+      '<label>عائلة النموذج (اسم مستقل، مثل Qwen أو Claude أو Gemini أو Llama) <input id="provFamily" value="' + esc(p.family || '') + '" placeholder="Qwen / Claude / Gemini / Llama" /></label>' + '<div class="mf-row-actions"><button class="mf-btn" type="button" id="refreshModels">تحديث النماذج المتاحة</button></div>' +
       '<label>' + esc(t('providerKeyLabel')) + '<input id="provKey" type="password" autocomplete="off" placeholder="••••••••" /></label>' +
       '<label class="mf-check"><input type="checkbox" id="provConsent"' + (p.consentSendData ? ' checked' : '') + ' /> ' + esc(t('externalConsent')) + '</label>' +
       '<label class="mf-check"><input type="checkbox" id="provSession" /> ' + esc(t('providerSessionOnly')) + '</label>' +
       '<div class="mf-row-actions"><button class="mf-btn" type="button" id="testConn">' + esc(t('testConnection')) + '</button><button class="mf-btn primary" type="submit">' + esc(t('saveProvider')) + '</button></div><div id="provResult"></div></form>' +
       '<div id="providerHealth" class="mf-provider-health" aria-live="polite"></div><div id="providerDisclosure" class="mf-provider-disclosure"></div>' +
+      '<div class="mf-row-actions"><button class="mf-btn" type="button" id="addDiscoveryProfile">إضافة المزوّد الحالي إلى مجموعة الاكتشاف</button></div><p class="mf-muted">نماذج الاكتشاف المحفوظة: <span id="discoveryProfilesList">' + esc((state.discoveryProfiles || []).map(function (x) { return x.family + ' · ' + x.model; }).join(' | ') || 'لا توجد عائلات بعد') + '</span></p>' +
       '<p class="mf-muted">' + esc(t('noProvider')) + '</p><p class="mf-muted">' + esc(t('offlineNote')) + '</p></div>' +
       '<div class="mf-card"><h3>' + esc(t('privacyNote')) + '</h3><p class="mf-muted">' + esc(t('browserLimits')) + '</p>' +
       '<div class="mf-row-actions"><button class="mf-btn" id="exportProject">' + esc(t('exportProject')) + '</button><button class="mf-btn" id="importProject">' + esc(t('importProject')) + '</button><input type="file" id="importFile" accept="application/json" hidden /></div></div>';
@@ -875,6 +910,24 @@
     function applyPreset(id) { var preset = Providers.getPreset(id); if (!preset) return; document.getElementById('provType').value = preset.type; document.getElementById('provBase').value = preset.baseUrl; var keepSavedModel = p.presetId === id && !!p.model; fillModelChoices(preset.models, keepSavedModel ? p.model : (preset.models[0] || ''), keepSavedModel); refreshProviderHealth(readProviderForm()); }
     async function loadProviderModels() { var button = document.getElementById('refreshModels'); var prov = readProviderForm(); var key = document.getElementById('provKey').value.trim(); if (key) prov.apiKey = key; var resultEl = document.getElementById('provResult'); if (resultEl) resultEl.textContent = 'جارٍ جلب النماذج…'; if (button) { button.disabled = true; button.textContent = 'جارٍ جلب النماذج…'; } try { var models = await Providers.listModels(prov); if (!models.length) throw new Error('المزوّد لم يُرجع قائمة نماذج قابلة للاختيار.'); fillModelChoices(models, document.getElementById('provModel').value || ''); document.getElementById('provResult').textContent = 'تم جلب ' + models.length + ' نموذجاً. اختر النموذج من القائمة.'; } catch (e) { document.getElementById('provResult').textContent = 'تعذّر جلب النماذج: ' + (e.message || e); } finally { if (button) { button.disabled = false; button.textContent = 'تحديث النماذج المتاحة'; } } }
     document.getElementById('refreshModels').addEventListener('click', loadProviderModels);
+    document.getElementById('addDiscoveryProfile').addEventListener('click', async function () {
+      var button = this; button.disabled = true;
+      try {
+        var current = state.provider, family = String(document.getElementById('provFamily').value || '').trim();
+        if (!current || !current.baseUrl || !current.model) throw new Error('احفظ واختبر المزوّد الحالي أولاً.');
+        if (!family) throw new Error('اكتب اسم عائلة النموذج بوضوح قبل إضافته.');
+        if (!Providers.isLocal(current) && !current.consentSendData) throw new Error('يجب تفعيل موافقة إرسال البيانات لهذا المزوّد الخارجي.');
+        var suffix = family.toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, '-').replace(/^-|-$/g, '');
+        var profile = Object.assign({}, current, { id: 'discovery:' + suffix + ':' + current.id, family: family, enabled: true });
+        if (await Providers.hasKey(current.id)) { var secret = await Secrets.getSecret(Providers.keyName(current.id)); if (secret) await Providers.setKey(profile.id, secret); }
+        var profiles = (state.discoveryProfiles || []).filter(function (x) { return x.family.toLowerCase() !== family.toLowerCase(); });
+        profiles.push(profile); state.discoveryProfiles = profiles;
+        await state.store.put('kv', { id: 'mufassir.discoveryProfiles', value: profiles });
+        document.getElementById('discoveryProfilesList').textContent = profiles.map(function (x) { return x.family + ' · ' + x.model; }).join(' | ');
+        toast('تمت إضافة عائلة النموذج إلى مجموعة الاكتشاف.', 'ok');
+      } catch (error) { toast(error.message || String(error), 'err'); }
+      finally { button.disabled = false; }
+    });
     if (presetSelect) presetSelect.addEventListener('change', function () { applyPreset(presetSelect.value); });
     document.getElementById('testConn').addEventListener('click', async function () { var button = document.getElementById('testConn'); var prov = readProviderForm(); var key = document.getElementById('provKey').value.trim(); document.getElementById('provResult').textContent = t('testingConnection'); button.disabled = true; button.textContent = t('testingConnection'); try { var res = await Providers.testConnection(Object.assign({}, prov, { apiKey: key || undefined })); document.getElementById('provResult').innerHTML = '<pre>' + esc(JSON.stringify(res, null, 2)) + '</pre>'; await refreshProviderHealth(prov, res); } catch (e) { document.getElementById('provResult').innerHTML = '<pre>' + esc(JSON.stringify({ ok: false, error: e.message || String(e) }, null, 2)) + '</pre>'; } finally { button.disabled = false; button.textContent = t('testConnection'); } });
     ['provType', 'provBase', 'provModel', 'provConsent'].forEach(function (id) { var input = document.getElementById(id); if (input) input.addEventListener('input', function () { refreshProviderHealth(readProviderForm()); }); });
@@ -903,7 +956,7 @@
     disclosure.textContent = (d.note || '') + (result && result.hint ? ' التلميح: ' + result.hint : '');
   }
 
-  function readProviderForm() { var presetId = (document.getElementById('provPreset') && document.getElementById('provPreset').value) || ''; var saved = state.provider || {}; var savedId = saved.presetId === (presetId || null) && saved.id ? saved.id : null; return { id: savedId || Providers.providerId(presetId, state.project ? state.project.id : 'global'), presetId: presetId || null, type: document.getElementById('provType').value, baseUrl: document.getElementById('provBase').value.trim(), model: document.getElementById('provModel').value.trim(), consentSendData: document.getElementById('provConsent').checked, enabled: true }; }
+  function readProviderForm() { var family = (document.getElementById('provFamily') && document.getElementById('provFamily').value.trim()) || ''; var presetId = (document.getElementById('provPreset') && document.getElementById('provPreset').value) || ''; var saved = state.provider || {}; var savedId = saved.presetId === (presetId || null) && saved.id ? saved.id : null; return { id: savedId || Providers.providerId(presetId, state.project ? state.project.id : 'global'), presetId: presetId || null, type: document.getElementById('provType').value, baseUrl: document.getElementById('provBase').value.trim(), model: document.getElementById('provModel').value.trim(), family: family, consentSendData: document.getElementById('provConsent').checked, enabled: true }; }
   async function saveProvider() {
     var prov = readProviderForm(); var key = document.getElementById('provKey').value.trim(); var sessionOnly = document.getElementById('provSession').checked;
     if (!prov.baseUrl || !prov.model) throw new Error(t('providerNeedsUrlModel'));
