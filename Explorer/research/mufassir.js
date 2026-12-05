@@ -575,6 +575,7 @@
       '<label class="mf-check"><input type="checkbox" id="provConsent"' + (p.consentSendData ? ' checked' : '') + ' /> ' + esc(t('externalConsent')) + '</label>' +
       '<label class="mf-check"><input type="checkbox" id="provSession" /> مفتاح لهذه الجلسة فقط (لا يُحفظ)</label>' +
       '<div class="mf-row-actions"><button class="mf-btn" type="button" id="testConn">' + esc(t('testConnection')) + '</button><button class="mf-btn primary" type="submit">' + esc(t('done')) + '</button></div><div id="provResult"></div></form>' +
+      '<div id="providerHealth" class="mf-provider-health" aria-live="polite"></div><div id="providerDisclosure" class="mf-provider-disclosure"></div>' +
       '<p class="mf-muted">' + esc(t('noProvider')) + '</p><p class="mf-muted">' + esc(t('offlineNote')) + '</p></div>' +
       '<div class="mf-card"><h3>' + esc(t('privacyNote')) + '</h3><p class="mf-muted">' + esc(t('browserLimits')) + '</p>' +
       '<div class="mf-row-actions"><button class="mf-btn" id="exportProject">تصدير بيانات المشروع</button><button class="mf-btn" id="importProject">استيراد مشروع</button><input type="file" id="importFile" accept="application/json" hidden /></div></div>' +
@@ -582,11 +583,32 @@
 
     document.getElementById('langToggle2').addEventListener('click', function () { I.toggle(); render(); });
     var pf = document.getElementById('providerForm');
-    pf.addEventListener('submit', async function (e) { e.preventDefault(); await saveProvider(); toast(t('done')); });
-    document.getElementById('testConn').addEventListener('click', async function () { var prov = readProviderForm(); var key = document.getElementById('provKey').value; var res = await Providers.testConnection(Object.assign({}, prov, { apiKey: key || undefined })); document.getElementById('provResult').innerHTML = '<pre>' + esc(JSON.stringify(res, null, 2)) + '</pre>'; });
+    pf.addEventListener('submit', async function (e) { e.preventDefault(); await saveProvider(); await refreshProviderHealth(state.provider); toast(t('done')); });
+    document.getElementById('testConn').addEventListener('click', async function () { var button = document.getElementById('testConn'); var prov = readProviderForm(); var key = document.getElementById('provKey').value; button.disabled = true; button.textContent = 'جارٍ الاختبار…'; try { var res = await Providers.testConnection(Object.assign({}, prov, { apiKey: key || undefined })); document.getElementById('provResult').innerHTML = '<pre>' + esc(JSON.stringify(res, null, 2)) + '</pre>'; await refreshProviderHealth(prov, res); } finally { button.disabled = false; button.textContent = t('testConnection'); } });
+    ['provType', 'provBase', 'provModel', 'provConsent'].forEach(function (id) { var input = document.getElementById(id); if (input) input.addEventListener('input', function () { refreshProviderHealth(readProviderForm()); }); });
+    refreshProviderHealth(p);
     document.getElementById('exportProject').addEventListener('click', async function () { var bundle = await state.projects.exportBundle(state.project.id); download({ data: JSON.stringify(bundle, null, 2), mime: 'application/json', filename: 'mufassir-project-' + state.project.id + '.json', text: true }); });
     document.getElementById('importProject').addEventListener('click', function () { document.getElementById('importFile').click(); });
     document.getElementById('importFile').addEventListener('change', async function (e) { var f = e.target.files[0]; if (!f) return; try { var bundle = JSON.parse(await f.text()); var proj = await state.projects.importBundle(bundle); state.project = proj; render(); } catch (err) { toast(err.message, 'err'); } });
+  }
+
+  async function refreshProviderHealth(provider, result) {
+    var health = document.getElementById('providerHealth'), disclosure = document.getElementById('providerDisclosure');
+    if (!health || !disclosure) return;
+    provider = provider || {};
+    var configured = !!(provider.baseUrl || provider.type === 'local-webllm');
+    var local = Providers.isLocal(provider);
+    var hasKey = false;
+    try { hasKey = !!(provider.id && await Providers.hasKey(provider.id)); } catch (e) {}
+    var stateLabel = result ? (result.ok ? 'متصل' : 'فشل الاختبار') : (configured ? 'لم يُختبر بعد' : 'غير مضبوط');
+    var stateClass = result ? (result.ok ? 'ok' : 'warn') : '';
+    var keyInput = document.getElementById('provKey');
+    health.innerHTML = '<div class="mf-provider-health-item ' + stateClass + '"><strong>' + esc(stateLabel) + '</strong><small>الحالة الحالية</small></div>' +
+      '<div class="mf-provider-health-item"><strong>' + esc(local ? 'محلي' : 'خارجي') + '</strong><small>وجهة البيانات</small></div>' +
+      '<div class="mf-provider-health-item"><strong>' + esc(result && result.latencyMs != null ? result.latencyMs + ' ms' : '—') + '</strong><small>زمن آخر اختبار</small></div>' +
+      '<div class="mf-provider-health-item"><strong>' + esc(local ? 'لا يحتاج' : (hasKey || (keyInput && keyInput.value) ? 'موجود' : 'مفقود')) + '</strong><small>مفتاح API</small></div>';
+    var d = Providers.disclosure(provider);
+    disclosure.textContent = (d.note || '') + (result && result.hint ? ' التلميح: ' + result.hint : '');
   }
 
   function readProviderForm() { return { id: 'prov-' + (state.project ? state.project.id : 'global'), type: document.getElementById('provType').value, baseUrl: document.getElementById('provBase').value, model: document.getElementById('provModel').value, consentSendData: document.getElementById('provConsent').checked, enabled: true }; }

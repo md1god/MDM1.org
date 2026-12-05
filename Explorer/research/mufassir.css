@@ -96,6 +96,16 @@ label{display:block;margin:.5rem 0;color:var(--muted);font-size:.92rem;}
 .mf-details{margin:.6rem 0;}
 .mf-error{color:var(--danger);}
 .mf-working{color:var(--muted);}
+.mf-boot-status,.mf-boot-error{margin:auto;max-width:640px;text-align:center;padding:1.5rem;}
+.mf-boot-status{color:var(--muted);}
+.mf-boot-error{background:var(--surface);border:1px solid var(--danger);border-radius:var(--radius);}
+.mf-boot-error h1{color:var(--danger);}
+.mf-provider-health{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.6rem;margin:.7rem 0;}
+.mf-provider-health-item{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:.6rem .7rem;}
+.mf-provider-health-item strong,.mf-provider-health-item small{display:block;overflow-wrap:anywhere;}
+.mf-provider-health-item small{color:var(--muted);font-size:.78rem;}
+.mf-provider-health-item.ok{border-color:var(--ok);}.mf-provider-health-item.warn{border-color:var(--warn);}
+.mf-provider-disclosure{margin:.7rem 0;padding:.65rem .8rem;border-inline-start:3px solid var(--accent2);background:rgba(106,160,255,.08);border-radius:6px;color:var(--muted);font-size:.86rem;}
 
 /* team */
 .mf-team{display:flex;flex-direction:column;gap:.5rem;margin-bottom:1rem;}
