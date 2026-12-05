@@ -1,0 +1,68 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const Store=require('../store.js');
+const {KB}=require('../kb.js');
+const Embed=require('../embed.js');
+const Memory=require('../workspace-memory.js');
+const Audit=require('../inference-audit.js');
+const Sources=require('../research-sources.js');
+const enc=s=>new TextEncoder().encode(s);
+function setup(){const store=new Store.Store(new Store.MemoryBackend());const kb=new KB(store,Embed.createEmbedder({type:'builtin'}));return {store,kb};}
+
+test('workspace memory records are append-only project-scoped and retrievable through RAG',async()=>{
+ const {store,kb}=setup(),memory=new Memory.WorkspaceMemory(store,kb);
+ await memory.recordRun('p1',{id:'r1',question:'ما معنى الرحمة؟',text:'فرضية سابقة عن الرحمة',claims:[{id:'c1',text:'الرحمة مرتبطة بالرأفة',ayahRefs:['1:1'],evidenceIds:['q1']}]});
+ await memory.recordRun('p2',{id:'r2',question:'سؤال آخر',text:'ذاكرة مشروع آخر'});
+ const got=await memory.retrieve('p1','الرحمة',{k:5});
+ assert.equal(got.count,1);assert.ok(got.hits.length>=1);assert.equal(got.hits[0].isEvidence,false);
+ assert.equal((await memory.list('p2')).length,1);
+});
+
+test('workspace memory sync writes ledger only under Memory and imports external records',async()=>{
+ const {store,kb}=setup(),memory=new Memory.WorkspaceMemory(store,kb);
+ const files={};
+ const fsx={
+  async mkdir(p){assert.equal(p,'Memory');},
+  async list(p){if(p==='Memory')return Object.prototype.hasOwnProperty.call(files,Memory.FILE.split('/')[1])?[{name:Memory.FILE.split('/')[1],kind:'file'}]:[];return [];},
+  async readText(p){if(!files[p])throw Object.assign(new Error('missing'),{code:'NOT_FOUND'});return files[p];},
+  async writeText(p,v,opts){assert.equal(opts.overwrite,true);files[p]=v;return {ok:true};}
+ };
+ await memory.recordRun('p',{id:'r1',question:'سؤال',text:'نتيجة'},fsx);
+ assert.ok(files[Memory.FILE].includes('"id":"r1"'));
+ const imported=await memory.importText('p',files[Memory.FILE]);
+ assert.equal(imported.added,0);
+ assert.equal((await memory.list('p')).length,1);
+});
+
+test('malformed workspace ledger is rejected rather than overwritten',()=>{
+ assert.throws(()=>Memory.parseLines('{"id":"x","projectId":"p"}\nnot-json'),e=>e.code==='MEMORY_CORRUPT');
+});
+
+test('deductive audit distinguishes grounded derivation from proof',()=>{
+ const indexes={refs:{'18:1':true},evidence:{e1:true}};
+ const good=Audit.audit({kind:'deductive',premises:[{id:'P1',text:'مقدمة',ayahRefs:['18:1'],evidenceIds:[]}],
+  steps:[{id:'S1',rule:'quoted_text_entailment',from:['P1'],conclusion:'نتيجة'}],conclusion:'نتيجة',
+  assumptions:[],counterexamples:[],falsificationTests:['اختبار مضاد']},indexes);
+ assert.equal(good.status,'traceable-deduction-needs-formal-review');assert.equal(good.proof,false);
+});
+
+test('inference audit rejects unsupported premises and invalid rules',()=>{
+ const bad=Audit.audit({kind:'deductive',premises:[{id:'P1',text:'مقدمة بلا سند',ayahRefs:['99:99']}],
+  steps:[{id:'S1',rule:'intuition',from:['P1'],conclusion:'نتيجة'}],conclusion:'نتيجة'},{refs:{},evidence:{}});
+ assert.equal(bad.status,'insufficient-derivation');assert.equal(bad.premiseErrors.length,1);assert.equal(bad.stepErrors.length,1);
+});
+
+test('Tavily web results retain original URL and are never marked verified',async()=>{
+ const fetch=async(url,init)=>({ok:true,status:200,text:async()=>JSON.stringify({results:[{title:'Primary source',url:'https://example.org/a',content:'Snippet',raw_content:'Full text',score:0.9}]})});
+ const src=Sources.create({fetch,secrets:{getSecret:async()=> 'tvly-test'}});
+ const rows=await src.searchWeb('test',{maxResults:2});
+ assert.equal(rows.length,1);assert.equal(rows[0].url,'https://example.org/a');assert.equal(rows[0].verified,false);assert.equal(rows[0].text,'Full text');
+});
+
+test('hadith API results preserve source grading as reported metadata',async()=>{
+ const fetch=async(url,init)=>({ok:true,status:200,text:async()=>JSON.stringify({data:[{hadith_text:'نص الحديث',rawi:'راوٍ',muhaddith:'ناقد',source:'كتاب',grade:'حسن',url:'https://dorar.net/hadith/1'}]})});
+ const src=Sources.create({fetch,secrets:{getSecret:async()=> 'dorar-token'}});
+ const result=await src.searchHadith('نص الحديث');
+ assert.equal(result.evidence.length,1);assert.equal(result.evidence[0].grade,'حسن');assert.equal(result.evidence[0].verified,false);
+});
