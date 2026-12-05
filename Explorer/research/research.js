@@ -22,7 +22,8 @@
     SCHOLAR_OPINION: 'رأي باحث أو مفسّر',
     RESEARCH_HYPOTHESIS: 'فرضية بحثية',
     RESULT_CONCLUSION: 'نتيجة أو استنتاج',
-    MODEL_ANALYSIS: 'تحليل مُولَّد من النموذج'
+    MODEL_ANALYSIS: 'تحليل مُولَّد من النموذج',
+    WEB_SOURCE: 'مصدر ويب خارجي'
   };
 
   var RESEARCH_TYPE = {
@@ -62,8 +63,10 @@
   function dedupe(arr) { var seen = {}; return arr.filter(function (x) { x = String(x).trim(); if (!x || seen[x]) return false; seen[x] = 1; return true; }); }
 
   /* category assignment for a piece of evidence */
-  function categorize(snippet, file) {
+  function categorize(snippet, file, sourceType) {
     var s = String(snippet || ''); var f = String(file || '').toLowerCase();
+    if (sourceType === 'hadith') return CATEGORY.HADITH;
+    if (sourceType === 'web') return CATEGORY.WEB_SOURCE;
     if (/(\u0627\u0644\u0644\u0647|\u0627\u0644\u0631\u062d\u0645\u0646|\u0627\u0644\u0631\u062d\u064a\u0645)/.test(s) && /(quran|qur\u02bf|\u0642\u0631\u0622\u0646|\u0645\u0635\u062d\u0641)/i.test(f)) return CATEGORY.QURAN_ORIGINAL;
     if (/(quran|qur\u02bf|\u0642\u0631\u0622\u0646|\u0645\u0635\u062d\u0641)/i.test(f) && !/(tafsir|\u062a\u0641\u0633\u064a\u0631)/i.test(f)) return CATEGORY.QURAN_ORIGINAL;
     if (/(tafsir|\u062a\u0641\u0633\u064a\u0631)/i.test(f)) return CATEGORY.TAFSIR_QUOTE;
@@ -132,7 +135,7 @@
   /* Build an extractive claim set from evidence (no invention, offline). */
   function extractiveClaims(evidence) {
     return evidence.map(function (e, i) {
-      return { id: 'claim-' + (i + 1), text: e.snippet, verbatim: e.text, category: categorize(e.snippet, e.file), citations: [e], confidence: Math.min(0.9, 0.5 + (e.score || 0)), sourceType: 'original-text' };
+      return { id: 'claim-' + (i + 1), text: e.snippet, verbatim: e.text, category: categorize(e.snippet, e.file, e.sourceType), citations: [e], confidence: Math.min(0.9, 0.5 + (e.score || 0)), sourceType: 'original-text' };
     });
   }
 
@@ -164,17 +167,17 @@
     for (var i = 0; i < plan.length; i++) { var hits = await kb.search(projectId, plan[i], { mode: options.mode || 'hybrid', k: k, filter: function(c){ return c.file !== 'Explorer-Research-Memory.jsonl' && (!options.filter || options.filter(c)); } }); perQ.push({ question: plan[i], evidence: hits }); }
     var externalEvidence = Array.isArray(options.externalEvidence) ? options.externalEvidence : [];
     var evidence = dedupeEvidence(perQ.reduce(function (a, b) { return a.concat(b.evidence); }, []).concat(externalEvidence));
-    if (externalEvidence.length && options.sources == null) scope.sources = 'local-kb+quranpedia';
+    if (externalEvidence.length && options.sources == null) scope.sources = 'local-kb+external-sources';
     // 5: identify evidence + missing. External evidence is attached to the overall query;
     // it is NOT assumed to cover every decomposed sub-question.
     var missing = [];
     plan.forEach(function (sub, idx) {
       if (!perQ[idx].evidence.length) {
-        missing.push(externalEvidence.length ? 'لم يظهر دليل محلي لهذا السؤال الفرعي، وتغطية أدلة Quranpedia له لم تُثبت منفردة: ' + sub : sub);
+        missing.push(externalEvidence.length ? 'لم يظهر دليل محلي لهذا السؤال الفرعي، وتغطية المصادر الخارجية له لم تُثبت منفردة: ' + sub : sub);
       }
     });
     var coverageNotes = externalEvidence.length
-      ? ['أُضيفت أدلة تفسير خارجية للسؤال العام؛ لم يتم إثبات تغطية كل سؤال فرعي على حدة.']
+      ? ['أُضيفت أدلة من مصادر خارجية للسؤال العام؛ لم يتم إثبات تغطية كل سؤال فرعي على حدة.']
       : [];
 
     // corpus map for verification
