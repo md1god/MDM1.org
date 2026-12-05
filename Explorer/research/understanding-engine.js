@@ -60,7 +60,7 @@
     if (match) surah = corpus.surahs[Number(match[1]) - 1] || null;
     if (!surah) {
       var nq = norm(q);
-      surah = corpus.surahs.find(function (s) { return s.name && (nq.indexOf(norm(s.name)) !== -1); }) || null;
+      surah = corpus.surahs.find(function (s) { var name = norm(s.name); return s.name && (nq.indexOf('سوره ' + name) !== -1 || nq === name); }) || null;
     }
     if (surah) return { type: 'surah', surah_number: surah.number, surah_name: surah.name, ayahs: surah.ayahs.map(function (a) { return { surah_number: surah.number, surah_name: surah.name, ayah_number: a.number, text: a.text }; }), note: 'نطاق سورة كاملة من المصحف المحلي: ' + surah.name };
     var lexicalRefs = Quran && Quran.search ? Quran.search(corpus, q, 40) : [];
@@ -106,7 +106,7 @@
     }
     if (layer.key === 'analytical') {
       var qs = String(question || '').split(/[؟?؛\n]+/).map(function (x) { return x.trim(); }).filter(Boolean);
-      result = baseLayer(layer, ayahs.length ? 'supported' : 'insufficient', 'تفكيك السؤال إلى وحدات ومطابقة نطاق النص المتاح.', refs, ids, ayahs.length ? [] : [scope.note]);
+      result = baseLayer(layer, 'insufficient', 'تفكيك السؤال إلى وحدات ومطابقة نطاق النص المتاح؛ هذا تخطيط أولي وليس تحليلاً دلالياً مكتملاً.', refs, ids, ayahs.length ? [] : [scope.note]);
       result.claims = qs.map(function (x) { return { text: 'مسألة تحليلية مطلوب فحصها: ' + x, kind: 'research_question', ayahRefs: [], evidenceIds: [], confidence: 1 }; });
       return result;
     }
@@ -118,7 +118,7 @@
     if (layer.key === 'systemic') {
       var surahCounts = {};
       ayahs.forEach(function (a) { surahCounts[a.surah_number] = (surahCounts[a.surah_number] || 0) + 1; });
-      result = baseLayer(layer, ayahs.length ? 'supported' : 'insufficient', 'تحديد نطاق الآيات وعددها وتوزعها؛ تحليل الروابط الدلالية يحتاج مراجعة موضوعية.', refs, ids, ['لا يستنتج المحرك وحدة موضوعية من مجرد التجاور أو التكرار.']);
+      result = baseLayer(layer, 'insufficient', 'تحديد نطاق الآيات وعددها وتوزعها؛ تحليل الروابط الدلالية يحتاج مراجعة موضوعية.', refs, ids, ['لا يستنتج المحرك وحدة موضوعية من مجرد التجاور أو التكرار.']);
       result.scopeStats = { ayahCount: ayahs.length, surahDistribution: surahCounts, scopeType: scope.type };
       return result;
     }
@@ -147,7 +147,7 @@
       result.metrics = { retrievedAyahs: ayahs.length, surahCounts: counts }; return result;
     }
     if (layer.key === 'emotional' || layer.key === 'intrapersonal' || layer.key === 'spiritual') {
-      result = baseLayer(layer, ayahs.length ? 'supported' : 'insufficient', 'تدبر انعكاسي وأسئلة للتأمل، لا تقرير لمعنى ملزم أو تشخيص لحالة القارئ.', refs, ids, ['التأمل الشخصي منفصل عن التفسير المنقول والأحكام العقدية.']);
+      result = baseLayer(layer, 'insufficient', 'تدبر انعكاسي وأسئلة للتأمل، لا تقرير لمعنى ملزم أو تشخيص لحالة القارئ.', refs, ids, ['التأمل الشخصي منفصل عن التفسير المنقول والأحكام العقدية.']);
       result.reflectionQuestions = ['ما القيمة أو السلوك الذي يدعو إليه النص في سياقه؟', 'ما الذي يحتاج القارئ إلى مراجعته في فهمه أو عمله؟'];
       return result;
     }
@@ -321,7 +321,7 @@
         adjudication = adjudicationCheck.ok ? Object.assign({ status: 'completed-unverified', provider: adjudicationRaw.provider || null, model: adjudicationRaw.model || null, sharedReferenceMap: sharedReferenceMap(outputs) }, adjudicationCheck) : { status: 'invalid', reason: adjudicationCheck.reason, sharedReferenceMap: sharedReferenceMap(outputs) };
       } catch (adjudicationError) { adjudication = { status: 'failed', reason: String(adjudicationError && adjudicationError.message || adjudicationError), sharedReferenceMap: sharedReferenceMap(outputs) }; }
     }
-    return { version: 1, question: question, created: new Date().toISOString(), scope: { type: scope.type, surah_number: scope.surah_number || null, surah_name: scope.surah_name || null, ayah_count: (scope.ayahs || []).length, note: scope.note },
+    return { version: 1, question: question, created: new Date().toISOString(), scope: { type: scope.type, surah_number: scope.surah_number || null, surah_name: scope.surah_name || null, ayah_count: (scope.ayahs || []).length, ayahRefs: (scope.ayahs || []).map(function (a) { return { surah_number: a.surah_number, ayah_number: a.ayah_number }; }), note: scope.note },
       evidenceCount: (evidence || []).length, summary: summary, layers: outputs, adjudication: adjudication,
       modelExecution: { requested: modelRequested, available: modelAvailable, status: !modelRequested ? 'not-requested' : (modelAvailable ? 'completed-or-failed-per-layer' : 'skipped-no-consented-provider') },
       policy: ['النص القرآني لا يُنشأ بواسطة النموذج.', 'التفسير المنقول والتحليل والفرضية والتدبر أنواع منفصلة.', 'التحقق البنيوي من المراجع لا يثبت صحة الاستنتاج.', 'لا تصويت بالأغلبية؛ كل نتيجة مرتبطة بأدلتها وحدودها.'] };
