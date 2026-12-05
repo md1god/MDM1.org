@@ -47,3 +47,42 @@ test('intuition and generative synthesis are hypothesis modes, not source author
   assert.equal(Understanding.get('intuitive').mode, 'hypothesis');
   assert.equal(Understanding.get('synthetic').mode, 'hypothesis');
 });
+
+test('retrieves exact tafsir passages with source, author, part, and page metadata', async () => {
+  const calls = [];
+  const fakeFetch = async url => {
+    calls.push(url);
+    let payload;
+    if (url.includes('/search/')) payload = { items: [{ ayahs: '2:255' }] };
+    else if (url.endsWith('/surah/tafsirs/2')) payload = [
+      { id: 37, name: 'تفسير الطبري', author: 'محمد بن جرير الطبري', language: { code: 'ar' } }
+    ];
+    else if (url.endsWith('/ayah/2/255/book/37')) payload = {
+      book: { id: 37, name: 'تفسير الطبري', author: { ar_name: 'محمد بن جرير الطبري' } },
+      content: [{ text: 'نص تفسيري موثق للاختبار.', part: 1, page: 42, ayahs: '2:255' }]
+    };
+    else throw new Error('Unexpected URL: ' + url);
+    return { ok: true, status: 200, json: async () => payload };
+  };
+  const client = TafsirRAG.createClient({ fetch: fakeFetch });
+  const result = await client.retrieve('آية الكرسي', null, { maxAyahs: 4, maxBooks: 2 });
+  assert.equal(result.evidence.length, 1);
+  assert.equal(result.evidence[0].text, 'نص تفسيري موثق للاختبار.');
+  assert.equal(result.evidence[0].author, 'محمد بن جرير الطبري');
+  assert.equal(result.evidence[0].page, 42);
+  assert.equal(result.evidence[0].chunkId, 'quranpedia:37:2:255:0');
+  assert.ok(calls.some(url => url.includes('/search/')));
+});
+
+test('does not return invented passages when the API returns no content', async () => {
+  const fakeFetch = async url => ({
+    ok: true,
+    status: 200,
+    json: async () => url.includes('/search/') ? { items: [{ ayahs: '2:1' }] } :
+      url.endsWith('/surah/tafsirs/2') ? [{ id: 22, name: 'تفسير ابن كثير', language: { code: 'ar' } }] :
+      { book: { id: 22, name: 'تفسير ابن كثير' }, content: [] }
+  });
+  const result = await TafsirRAG.createClient({ fetch: fakeFetch }).retrieve('اختبار', null, {});
+  assert.equal(result.evidence.length, 0);
+  assert.equal(result.refs.length, 1);
+});
