@@ -5,6 +5,7 @@
   var esc = S.esc;
   var Projects = window.MufassirProjects, KB = window.MufassirKB, Quran = window.MufassirQuran, Research = window.MufassirResearch, Team = window.MufassirTeam, Tasks = window.MufassirTasks, FS = window.MufassirFS, AutoSync = window.MufassirAutoSync, Providers = window.MufassirProviders, Connectors = window.MufassirConnectors, Report = window.MufassirReport, Embed = window.MufassirEmbed, Secrets = window.MufassirSecrets, SafePath = window.MufassirSafePath, Handles = window.MufassirHandles;
 
+  var researchRunActive = false;
   var state = { store: null, projects: null, kb: null, tasks: null, team: null, connectors: null, cloudSync: null, project: null, fs: null, section: 'home', embedderType: 'builtin', lastResearch: null, provider: null, quranCorpus: null };
 
   function t(k) { return I.t(k); }
@@ -263,23 +264,38 @@
   }
 
   async function runResearch(useTeam) {
-    var q = document.getElementById('q').value.trim(); if (!q) return; var mode = document.getElementById('mode').value;
-    var out = document.getElementById('researchOut'); out.innerHTML = '<p class="mf-working">' + esc(t('working')) + '</p>';
+    if (researchRunActive) return;
+    var q = document.getElementById('q').value.trim(); if (!q) return;
+    var mode = document.getElementById('mode').value;
+    var out = document.getElementById('researchOut');
+    var actionButtons = [document.getElementById('askBtn'), document.getElementById('teamBtn')].filter(Boolean);
+    researchRunActive = true;
+    actionButtons.forEach(function (button) { button.disabled = true; button.setAttribute('aria-disabled', 'true'); });
+    out.setAttribute('aria-busy', 'true');
+    out.innerHTML = '<p class="mf-working" role="status">' + esc(t('working')) + '</p>';
     try {
       var generate = buildGenerate(); var agentGenerate = buildAgentGenerate();
-      try { state.quranCorpus = await Quran.load({ store: state.store }); } catch (quranLoadError) { state.quranCorpus = null; }
+      var quranLoadError = null;
+      try { state.quranCorpus = await Quran.load({ store: state.store }); }
+      catch (error) { state.quranCorpus = null; quranLoadError = error; }
       var quranReferences = state.quranCorpus ? Quran.search(state.quranCorpus, q, 12).map(function (r) { return { surah_number: r.surah_number, surah_name: r.surah_name, ayah_number: r.ayah_number }; }) : [];
       var result, reviewer = null, subtasks = [];
       if (useTeam) { var r = await state.team.runResearch(state.project.id, q, { kb: state.kb, k: 8, generate: generate, researchGenerate: generate, agentGenerate: agentGenerate, projectProvider: state.provider, defaultProvider: state.provider, quranReferences: quranReferences }); result = r.draft; reviewer = r.reviewer; subtasks = r.subtasks; }
       else { result = await Research.research(state.kb, state.project.id, q, { mode: mode, k: 8, generate: generate, quranReferences: quranReferences }); }
       result.quranVerses = quranReferences.map(function (ref) { var ayah = state.quranCorpus && Quran.getAyah(state.quranCorpus, ref.surah_number, ref.ayah_number); return ayah ? { surah_number: ref.surah_number, surah_name: ref.surah_name, ayah_number: ref.ayah_number, text: ayah.text } : null; }).filter(Boolean);
       state.lastResearch = result;
-      // save conversation per project
       await state.store.put('conversations', { id: U.uuid(), projectId: state.project.id, question: q, created: U.now(), verified: result.verified, resultId: result.id });
       await state.projects.addLog(state.project.id, 'research.run', { question: q, verified: result.verified, team: useTeam });
-      out.innerHTML = renderResearchResult(result, reviewer, subtasks);
+      var corpusNotice = quranLoadError ? '<p class="mf-note" role="status">تعذر تحميل المصحف المرجعي؛ لم تُدرج آيات من قاعدة القرآن المحلية في هذه النتيجة. ' + esc(quranLoadError.message || '') + '</p>' : '';
+      out.innerHTML = corpusNotice + renderResearchResult(result, reviewer, subtasks);
       bindReportButtons(result);
-    } catch (e) { out.innerHTML = '<p class="mf-error">' + esc(t('failed')) + ': ' + esc(e.message) + '</p>'; }
+    } catch (e) {
+      out.innerHTML = '<p class="mf-error" role="alert">' + esc(t('failed')) + ': ' + esc(e.message) + '</p>';
+    } finally {
+      researchRunActive = false;
+      out.removeAttribute('aria-busy');
+      actionButtons.forEach(function (button) { button.disabled = false; button.removeAttribute('aria-disabled'); });
+    }
   }
 
   function renderResearchResult(r, reviewer, subtasks) {
