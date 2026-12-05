@@ -367,7 +367,7 @@
       var evidenceForAudit=specialistEvidence.filter(function(x){return x.sourceType==='web'||x.sourceType==='hadith';});
       var sourceIndependence=evidenceForAudit.length&&window.MufassirSourceIndependence?window.MufassirSourceIndependence.audit(evidenceForAudit):null;
       if(sourceIndependence&&sourceIndependence.warnings.length)specialistWarnings=specialistWarnings.concat(sourceIndependence.warnings);
-      if(sourceIndependence)specialistWarnings.unshift('تدقيق استقلال المصادر: '+sourceIndependence.assessment+' · '+sourceIndependence.uniqueHostCount+' نطاقات فريدة · '+sourceIndependence.duplicateUrlGroups.length+' مجموعات روابط مكررة · '+sourceIndependence.matchingContentGroups.length+' مجموعات نص متطابق عبر نطاقات.');
+      if(sourceIndependence)specialistWarnings.unshift('تدقيق استقلال المصادر: '+sourceIndependence.assessment+' · '+sourceIndependence.uniqueHostCount+' مضيفات فريدة · '+sourceIndependence.duplicateUrlGroups.length+' مجموعات روابط مكررة · '+sourceIndependence.matchingContentGroups.length+' مجموعات نص متطابق عبر نطاقات.');
       var allExternalEvidence = tafsirEvidence.concat(specialistEvidence);
       var specialistResearch = async function (agent) { var evidence = agent.roleKey === 'web-researcher' ? specialistEvidence.filter(function (x) { return x.sourceType === 'web'; }) : specialistEvidence.filter(function (x) { return x.sourceType === 'hadith'; }); return { evidence: evidence, warnings: specialistWarnings, independenceAudit: (agent.roleKey === 'web-researcher' || agent.roleKey === 'hadith-researcher' || agent.roleKey === 'hadith') ? sourceIndependence : null }; };
       var result, reviewer = null, subtasks = [];

@@ -6,6 +6,7 @@ const long='هذا نص عربي طويل لاختبار تطابق المحتو
 test('normalizes tracking parameters and groups duplicate URLs',()=>{
  const r=Audit.audit([{sourceUrl:'https://www.example.org/a?utm_source=x&id=1#top',text:'short'},{sourceUrl:'https://example.org/a?id=1&utm_campaign=y',text:'short'}]);
  assert.equal(r.duplicateUrlGroups.length,1);assert.equal(r.assessment,'duplicate-urls-found');
+ assert.notEqual(Audit.normalizeUrl({sourceUrl:'https://example.org/a?source=primary'}),Audit.normalizeUrl({sourceUrl:'https://example.org/a?source=secondary'}));
 });
 test('detects exact long content reused across different hosts without claiming independence',()=>{
  const r=Audit.audit([{sourceUrl:'https://one.example/a',text:long},{sourceUrl:'https://two.example/b',text:long}]);
