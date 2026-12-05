@@ -386,7 +386,7 @@
         '</article>';
     }).join('');
     return '<section class="mf-understanding"><h3>طبقات الفهم والتحليل</h3><p class="mf-muted">' +
-      esc(result.scope.note || '') + ' · ' + esc(result.summary.total) + ' طبقة: ' + esc(result.summary.supported) + ' مدعومة بنطاق الفحص، ' +
+      esc(result.scope.note || '') + (result.modelExecution && result.modelExecution.status === 'skipped-no-consented-provider' ? ' · لم يُشغّل النموذج: لا يوجد مزوّد مهيأ ومصرّح له.' : '') + ' · ' + esc(result.summary.total) + ' طبقة: ' + esc(result.summary.supported) + ' مدعومة بنطاق الفحص، ' +
       esc(result.summary.disputed) + ' محل خلاف، ' + esc(result.summary.insufficient) + ' غير كافية، ' + esc(result.summary.not_applicable) + ' غير منطبقة.</p>' +
       '<p class="mf-note">الحالة «مدعوم» تصف وجود مادة قابلة للفحص أو نجاح فحص محدد، ولا تعني تصديقاً تفسيرياً أو شرعياً. تحليل النموذج فرضية/استدلال يحتاج مراجعة.</p>' +
       cards + '<details><summary>ضوابط المحرك</summary><ul>' + (result.policy || []).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></details></section>';
