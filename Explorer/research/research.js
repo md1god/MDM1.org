@@ -84,7 +84,7 @@
     // must be an actual contiguous substring of the stored source. No token-overlap fallback.
     var snip = String(citation.snippet || citation.quote || '').replace(/(?:…|\.{3})$/, '').trim();
     if (!snip) issues.push('empty-quotation');
-    else if (String(chunk.text || '').indexOf(snip) === -1) issues.push('quote-not-exact-in-source');
+    else if (String(chunk.text || '').replace(/\\s+/g, ' ').trim().indexOf(snip.replace(/\\s+/g, ' ').trim()) === -1) issues.push('quote-not-exact-in-source');
     // A Quran citation is a locator, never model-authored scripture text.
     if (chunk.kind === 'quran' || chunk.quran === true || chunk.sourceType === 'quran-original') {
       if (citation.surah_number == null || citation.ayah_number == null) issues.push('quran-reference-required');
