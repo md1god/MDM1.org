@@ -357,6 +357,11 @@
       result.tafsirWarnings = tafsirWarnings;
       var layerAI = document.getElementById('runUnderstandingAI');
       if (window.MufassirUnderstandingEngine) result.understanding = await window.MufassirUnderstandingEngine.run(q, state.quranCorpus, (result.evidence || []).concat(tafsirEvidence), { generate: layerAI && layerAI.checked ? generate : null, modelLayers: !!(layerAI && layerAI.checked), concurrency: 2 });
+      if (result.understanding && result.understanding.scope.type === 'surah' && state.quranCorpus) {
+        var fullSurah = Quran.getSurah(state.quranCorpus, result.understanding.scope.surah_number);
+        if (fullSurah) quranReferences = fullSurah.ayahs.map(function (a) { return { surah_number: fullSurah.number, surah_name: fullSurah.name, ayah_number: a.number }; });
+      }
+      result.quranReferences = quranReferences;
       result.quranVerses = quranReferences.map(function (ref) { var ayah = state.quranCorpus && Quran.getAyah(state.quranCorpus, ref.surah_number, ref.ayah_number); return ayah ? { surah_number: ref.surah_number, surah_name: ref.surah_name, ayah_number: ref.ayah_number, text: ayah.text } : null; }).filter(Boolean);
       state.lastResearch = result;
       // save conversation per project
@@ -395,7 +400,8 @@
   function renderResearchResult(r, reviewer, subtasks) {
     var cats = {}; (r.claims || []).forEach(function (c) { (cats[c.category] = cats[c.category] || []).push(c); });
     var catHtml = Object.keys(cats).map(function (cat) { return '<div class="mf-cat"><h4>' + esc(cat) + '</h4><ul>' + cats[cat].map(function (c) { return '<li>' + esc(c.text) + ' ' + cites(c.citations) + '</li>'; }).join('') + '</ul></div>'; }).join('');
-    var quranHtml = (r.quranVerses || []).map(function (ref) { return '<div class="mf-quran-citation"><strong>' + esc(ref.surah_name || ('سورة ' + ref.surah_number)) + ' · ' + esc(t('ayahLabel')) + ' ' + ref.ayah_number + '</strong><p>' + esc(ref.text || '') + '</p></div>'; }).join('');
+    var quranVerseItems = (r.quranVerses || []).map(function (ref) { return '<div class="mf-quran-citation"><strong>' + esc(ref.surah_name || ('سورة ' + ref.surah_number)) + ' · ' + esc(t('ayahLabel')) + ' ' + ref.ayah_number + '</strong><p>' + esc(ref.text || '') + '</p></div>'; });
+    var quranHtml = quranVerseItems.length > 20 ? '<details><summary>عرض نص الآيات الكاملة (' + quranVerseItems.length + ')</summary>' + quranVerseItems.join('') + '</details>' : quranVerseItems.join('');
     var tafsirHtml = (r.tafsirEvidence || []).map(function (e) {
       return '<article class="mf-cat"><h4>' + esc(e.book || e.file || 'كتاب تفسير') + (e.author ? ' — ' + esc(e.author) : '') + '</h4><p>' + esc(e.text || '') + '</p><small>' + esc('سورة ' + e.surah_number + '، آية ' + e.ayah_number) + (e.part != null ? ' · الجزء ' + esc(e.part) : '') + (e.page != null ? ' · الصفحة ' + esc(e.page) : '') + '</small><p><a href="' + esc(e.sourceUrl || 'https://quranpedia.net') + '" target="_blank" rel="noopener noreferrer">المصدر: الموسوعة القرآنية Quranpedia</a></p></article>';
     }).join('');
