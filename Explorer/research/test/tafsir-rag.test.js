@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const TafsirRAG = require('../tafsir-rag.js');
 const Understanding = require('../understanding-layers.js');
+const Research = require('../research.js');
 
 test('parses exact ayah references and bounded ranges', () => {
   assert.deepEqual(TafsirRAG.parseAyahRefs('2:255, 3:1-3, 114:6'), [
@@ -113,4 +114,33 @@ test('uses full-text book search when no Quran/topic reference is available', as
   assert.equal(result.refs[0].ayah_number, 255);
   assert.equal(result.evidence[0].text, 'مقطع التفسير المسترجع.');
   assert.equal(result.retrieval, 'fulltext-plus-ayah-live-api');
+});
+
+test('external tafsir for the overall query does not falsely clear every sub-question gap', async () => {
+  let sentToGenerator = [];
+  const evidence = {
+    chunkId: 'quranpedia:37:2:255:0',
+    file: 'تفسير الطبري',
+    text: 'نص تفسيري مطابق للاقتباس.',
+    snippet: 'نص تفسيري مطابق للاقتباس.',
+    page: 42,
+    section: '2:255',
+    score: 0.8,
+    kind: 'tafsir'
+  };
+  const kb = {
+    search: async () => [],
+    listChunks: async () => []
+  };
+  const result = await Research.research(kb, 'project-1', 'سؤال عن الرحمة وأثرها في المجتمع', {
+    externalEvidence: [evidence],
+    generate: async request => {
+      sentToGenerator = request.evidence;
+      return { text: 'تحليل تجريبي' };
+    }
+  });
+  assert.ok(sentToGenerator.some(item => item.chunkId === evidence.chunkId));
+  assert.ok(result.missing.length > 0);
+  assert.ok(result.coverageNotes.length > 0);
+  assert.equal(result.verified, false);
 });
