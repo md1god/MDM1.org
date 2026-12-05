@@ -203,10 +203,12 @@
   function sharedReferenceMap(layers) {
     var refs = {};
     (layers || []).forEach(function (layer) {
-      (layer.ayahRefs || []).forEach(function (ref) {
-        var key = ref.surah_number + ':' + ref.ayah_number;
-        refs[key] = refs[key] || [];
-        if (refs[key].indexOf(layer.key) === -1) refs[key].push(layer.key);
+      (layer.claims || []).forEach(function (claim) {
+        (claim.ayahRefs || []).forEach(function (ref) {
+          var key = ref.surah_number + ':' + ref.ayah_number;
+          refs[key] = refs[key] || [];
+          if (refs[key].indexOf(layer.key) === -1) refs[key].push(layer.key);
+        });
       });
     });
     return Object.keys(refs).filter(function (key) { return refs[key].length > 1; }).map(function (key) {
