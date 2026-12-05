@@ -778,7 +778,7 @@
       '<label>' + esc(t('providerKeyLabel')) + '<input id="provKey" type="password" autocomplete="off" placeholder="••••••••" /></label>' +
       '<label class="mf-check"><input type="checkbox" id="provConsent"' + (p.consentSendData ? ' checked' : '') + ' /> ' + esc(t('externalConsent')) + '</label>' +
       '<label class="mf-check"><input type="checkbox" id="provSession" /> ' + esc(t('providerSessionOnly')) + '</label>' +
-      '<div class="mf-row-actions"><button class="mf-btn" type="button" id="testConn">' + esc(t('testConnection')) + '</button><button class="mf-btn primary" type="submit">' + esc(t('saveProvider')) + '</button></div><div id="provResult"></div></form>' +
+      '<div class="mf-row-actions"><button class="mf-btn" type="button" id="provRefreshModels">تحديث قائمة النماذج</button><button class="mf-btn" type="button" id="testConn">' + esc(t('testConnection')) + '</button><button class="mf-btn primary" type="submit">' + esc(t('saveProvider')) + '</button></div><div id="provResult"></div></form>' +
       '<div id="providerHealth" class="mf-provider-health" aria-live="polite"></div><div id="providerDisclosure" class="mf-provider-disclosure"></div>' +
       '<p class="mf-muted">' + esc(t('noProvider')) + '</p><p class="mf-muted">' + esc(t('offlineNote')) + '</p></div>' +
       '<div class="mf-card"><h3>' + esc(t('privacyNote')) + '</h3><p class="mf-muted">' + esc(t('browserLimits')) + '</p>' +
@@ -790,6 +790,18 @@
     var presetSelect = document.getElementById('provPreset');
     function applyPreset(id) { var preset = Providers.getPreset(id); if (!preset) return; document.getElementById('provType').value = preset.type; document.getElementById('provBase').value = preset.baseUrl; var model = document.getElementById('provModel'); if (!model.value || Providers.PROVIDER_PRESETS.some(function (x) { return x.models.indexOf(model.value) !== -1; })) model.value = preset.models[0] || ''; document.getElementById('provModels').innerHTML = preset.models.map(function (x) { return '<option value="' + esc(x) + '"></option>'; }).join(''); refreshProviderHealth(readProviderForm()); }
     if (presetSelect) presetSelect.addEventListener('change', function () { applyPreset(presetSelect.value); });
+    document.getElementById('provRefreshModels').addEventListener('click', async function () {
+      var button = document.getElementById('provRefreshModels'), prov = readProviderForm();
+      var key = document.getElementById('provKey').value.trim();
+      button.disabled = true; button.textContent = 'جارٍ جلب النماذج…';
+      try {
+        var models = await Providers.listModels(Object.assign({}, prov, { apiKey: key || undefined }));
+        document.getElementById('provModels').innerHTML = models.map(function (x) { return '<option value="' + esc(x) + '"></option>'; }).join('');
+        if (!document.getElementById('provModel').value && models.length) document.getElementById('provModel').value = models[0];
+        document.getElementById('provResult').textContent = 'تم جلب ' + models.length + ' نموذجاً.';
+      } catch (e) { document.getElementById('provResult').textContent = 'تعذّر جلب النماذج: ' + (e.message || String(e)); }
+      finally { button.disabled = false; button.textContent = 'تحديث قائمة النماذج'; }
+    });
     document.getElementById('testConn').addEventListener('click', async function () { var button = document.getElementById('testConn'); var prov = readProviderForm(); var key = document.getElementById('provKey').value.trim(); button.disabled = true; button.textContent = t('testingConnection'); try { var res = await Providers.testConnection(Object.assign({}, prov, { apiKey: key || undefined })); document.getElementById('provResult').innerHTML = '<pre>' + esc(JSON.stringify(res, null, 2)) + '</pre>'; await refreshProviderHealth(prov, res); } catch (e) { document.getElementById('provResult').innerHTML = '<pre>' + esc(JSON.stringify({ ok: false, error: e.message || String(e) }, null, 2)) + '</pre>'; } finally { button.disabled = false; button.textContent = t('testConnection'); } });
     ['provType', 'provBase', 'provModel', 'provConsent'].forEach(function (id) { var input = document.getElementById(id); if (input) input.addEventListener('input', function () { refreshProviderHealth(readProviderForm()); }); });
     var currentPreset = Providers.PROVIDER_PRESETS.filter(function (x) { return p.presetId === x.id || (p.type === x.type && p.baseUrl === x.baseUrl); })[0]; if (currentPreset) { presetSelect.value = currentPreset.id; applyPreset(currentPreset.id); } else { refreshProviderHealth(p); }
