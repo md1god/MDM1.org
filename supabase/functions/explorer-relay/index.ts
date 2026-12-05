@@ -44,7 +44,8 @@ async function authenticate(req: Request, enforceAllowlist = true) {
   if (!response.ok) throw new RelayError(401, "جلسة Explorer غير صالحة أو انتهت.");
   const user = await response.json();
   const email = String(user?.email || "").trim().toLowerCase();
-  if (!email || !user?.email_confirmed_at || user?.app_metadata?.provider !== "google")
+  const providers = Array.isArray(user?.app_metadata?.providers) ? user.app_metadata.providers.map((x: unknown) => String(x).toLowerCase()) : [String(user?.app_metadata?.provider || '').toLowerCase()];
+  if (!email || !(user?.email_confirmed_at || user?.confirmed_at) || !providers.includes("google"))
     throw new RelayError(403, "يلزم حساب Google موثق.");
   const allow = env("EXPLORER_ALLOWED_EMAILS").split(",").map(x => x.trim().toLowerCase()).filter(Boolean);
   const allowed = allow.includes(email);
