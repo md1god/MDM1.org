@@ -121,11 +121,12 @@
     });
     // missing evidence flagged
     if (result.missing && result.missing.length) issues.push({ type: 'missing-evidence', items: result.missing });
-    var blocking = issues.filter(function (i) { return i.type !== 'missing-evidence'; }).length;
-    // NOT verified when there are no supported claims; never blindly "verified". Missing items recorded separately.
+    var blocking = issues.length;
+    // Deterministic checks are not scholarly verification; unresolved subquestions block approval.
     var hasEvidence = result.claims.length > 0;
-    var passed = blocking === 0 && hasEvidence;
-    return { passed: passed, issues: issues, verified: passed, checksRun: ['citation-integrity', 'no-fabricated-source', 'category-separation', 'confidence-calibration', 'quran-immutability', 'conflict-scan'], note: '«تم التحقق» يظهر فقط بعد تنفيذ هذه الفحوص فعلياً.' };
+    var noGaps = !result.missing || result.missing.length === 0;
+    var passed = blocking === 0 && hasEvidence && noGaps;
+    return { passed: passed, issues: issues, verified: false, deterministicPassed: passed, citationsVerified: blocking === 0, checksRun: ['exact-quotation', 'source-identity', 'category-separation', 'quran-reference-integrity', 'conflict-scan', 'evidence-coverage'], note: 'اجتازت الفحوص الحتمية لا يعني تصديقاً علمياً؛ يلزم مراجع مستقل واعتماد بشري.' };
   }
 
   /* Build an extractive claim set from evidence (no invention, offline). */
