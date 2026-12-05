@@ -71,6 +71,7 @@
   async function listModels(provider) {
     provider = normalize(provider);
     if (provider.type === 'local-webllm') throw new Error('محرك WebLLM داخل المتصفح غير مدمج في هذه النسخة. استخدم local-openai مع Ollama أو LM Studio، أو أضف محرك WebLLM قبل تفعيله.');
+    if (!isLocal(provider) && !provider.consentSendData) { var catalogConsent = new Error('تأكيد إرسال البيانات إلى المزوّد الخارجي مطلوب قبل طلب قائمة النماذج.'); catalogConsent.code = 'CONSENT_REQUIRED'; throw catalogConsent; }
     var key = await authHeader(provider);
     if (!provider.baseUrl) throw new Error('baseUrl غير مضبوط');
     var base = trimSlash(provider.baseUrl), url, headers;
@@ -99,6 +100,7 @@
   async function testConnection(provider) {
     var start = Date.now(); provider = normalize(provider);
     if (provider.type === 'local-webllm') return { ok: false, error: 'محرك WebLLM داخل المتصفح غير مدمج في هذه النسخة. استخدم local-openai مع Ollama أو LM Studio.', latencyMs: 0 };
+    if (!isLocal(provider) && !provider.consentSendData) return { ok: false, error: 'تأكيد الإرسال إلى المزوّد الخارجي مطلوب قبل اختبار الاتصال.', code: 'CONSENT_REQUIRED', latencyMs: 0 };
     if (!provider.baseUrl) return { ok: false, error: 'baseUrl غير مضبوط', latencyMs: 0 };
     try {
       var key = await authHeader(provider);
