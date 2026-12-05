@@ -14,7 +14,7 @@ test('golden evaluator computes retrieval, quote precision, and refusal metrics'
   };
   const outputs = [
     { id: 'q1', evidence: [{ source_id: 's1' }], refusal: false,
-      claims: [{ text: 'ادعاء', citations: [{ source_id: 's1', quote: 'اقتباس صحيح' }, { source_id: 's2', quote: 'اقتباس مختلق' }] }] },
+      claims: [{ text: 'ادعاء مدعوم جزئياً', citations: [{ source_id: 's1', quote: 'اقتباس صحيح' }, { source_id: 's2', quote: 'اقتباس مختلق' }] }, { text: 'ادعاء بلا مرجع', citations: [] }] },
     { id: 'q2', evidence: [], refusal: true, claims: [] }
   ];
   const m = Evaluation.evaluate(golden, outputs, 10);
