@@ -96,7 +96,7 @@
     }
     async function createPairing() {
       var random = crypto.getRandomValues(new Uint8Array(32));
-      var tokenValue = b64(random).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/g, '');
+      var tokenValue = b64(random).split('+').join('-').split('/').join('_').replace(/=+$/g, '');
       var hash = await pairingHash(tokenValue);
       var expiry = await request('/rest/v1/rpc/mufassir_pairing_create', { method: 'POST', body: JSON.stringify({ p_token_hash: hash }) });
       return { token: tokenValue, expiresAt: expiry };
