@@ -92,13 +92,14 @@
   WorkspaceMemory.prototype.retrieve=async function(projectId,query,options){
     options=options||{};
     var entries=await this.list(projectId);
-    if(options.fs){try{await this.syncToWorkspace(projectId,options.fs);entries=await this.list(projectId);}catch(e){return {hits:[],warning:'تعذرت مزامنة ذاكرة مساحة العمل: '+clean(e.message,300),count:entries.length};}}
+    var syncWarning=null;
+    if(options.fs){try{await this.syncToWorkspace(projectId,options.fs);entries=await this.list(projectId);}catch(e){syncWarning='تعذرت مزامنة ذاكرة مساحة العمل؛ سيُستخدم السجل المحلي: '+clean(e.message,300);entries=await this.list(projectId);}}
     if(!entries.length)return {hits:[],warning:null,count:0};
     await this._persistIndex(projectId,entries);
     var hits=[];
     if(this.kb) hits=await this.kb.search(projectId,query,{mode:options.mode||'hybrid',k:options.k||8,filter:function(c){return c.file===DOC;}});
     return {hits:hits.map(function(h){return {memoryId:h.chunkId,source:h.file,snippet:h.snippet,text:h.text,score:h.score,kind:'prior-research-memory',isEvidence:false};}),
-      count:entries.length,warning:null,note:'النتائج من أبحاث سابقة؛ ليست مصادر إثبات. يجب الرجوع إلى مصادرها الأصلية.'};
+      count:entries.length,warning:syncWarning,note:'النتائج من أبحاث سابقة؛ ليست مصادر إثبات. يجب الرجوع إلى مصادرها الأصلية.'};
   };
   WorkspaceMemory.prototype.recordRun=function(projectId,input,fsx){
     var self=this;
@@ -106,9 +107,10 @@
       var entry=normalizeEntry(projectId,input);
       await self.store.put('logs',{id:'memory:'+projectId+':'+entry.id,projectId:projectId,recordType:'workspace-memory',memoryEntry:entry,t:entry.created});
       var entries=await self.list(projectId);
-      var index=await self._persistIndex(projectId,entries);
-      var sync=fsx?await self.syncToWorkspace(projectId,fsx):{synced:false,reason:'workspace-not-linked'};
-      return {entry:entry,index:index,workspace:sync};
+      var index=null,indexError=null;try{index=await self._persistIndex(projectId,entries);}catch(e){indexError=clean(e.message,300);}
+      var sync=fsx?{synced:false,reason:'sync-pending'}:{synced:false,reason:'workspace-not-linked'};
+      if(fsx){try{sync=await self.syncToWorkspace(projectId,fsx);}catch(e){sync={synced:false,error:clean(e.message,300)};}}
+      return {entry:entry,index:index,indexError:indexError,workspace:sync};
     });
     return this._queue;
   };
