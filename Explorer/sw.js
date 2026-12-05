@@ -1,7 +1,7 @@
 /* مستكشف Explorer — offline service worker. App-specific cache; no API/secret caching; versioned. */
 (function () {
   'use strict';
-  var VERSION = '20261205pwa163';
+  var VERSION = '20261205pwa162';
   var CACHE = 'mufassir-pwa-' + VERSION;          // app-specific, NOT shared with other apps
   var CORE = [
     './', './index.html', './legacy-office.html',
@@ -13,10 +13,10 @@
     './office-sanitize.js', './pwa.js', './office-config.js', './office-auth.js',
     './vendor/jszip.min.js', './vendor/fontkit.umd.js',
     './vendor/pdfjs/pdf.min.mjs', './vendor/pdfjs/pdf.worker.min.mjs',
-    './manifest.webmanifest', './explorer-icon.svg', './connectors.json', './data.json',
+    './manifest.webmanifest', './connectors.json', './data.json',
     // legacy advanced tools (preserved, re-branded; secondary, offline-cached assets)
     './styles.css', './app.js', './standalone.js', './standalone-bundle.js',
-    './core-settings.js', './core-nav.js', './core-modules.js', './core-extras.css', './office-3d.js', './office-background.webp', './security-auditor.js', './resilience.js',
+    './core-settings.js', './core-nav.js', './core-modules.js', './core-extras.css', './office-3d.js', './office-background.webp', './explorer-card.jpg', './security-auditor.js', './resilience.js',
     './decision-policy.js', './conversation-intelligence.js', './autopilot-engine.js', './vault-gate.js',
     './app-logo.webp', './icon-192.webp', './icon-512.webp', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './icon-maskable-192.png', './icon-maskable-512.png', './icon-explorer.png', './icon-explorer-192.png', './icon-explorer-512.png', './icon-explorer-192.webp', './icon-explorer-512.webp', './icon-explorer-maskable-192.png', './icon-explorer-maskable-512.png', './apple-touch-icon-explorer.png', './explorer-card.png', './explorer-card.jpg',
     './fonts/cairo-arabic-400-normal.woff2', './fonts/cairo-arabic-600-normal.woff2', './fonts/cairo-arabic-700-normal.woff2', './fonts/cairo-arabic-800-normal.woff2',

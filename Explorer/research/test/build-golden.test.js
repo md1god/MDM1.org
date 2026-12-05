@@ -22,7 +22,7 @@ function refusal(over) {
   return Object.assign({
     id: 'T-2', question: 'سؤال امتناع بنيوي', expectedSourceIds: [], expectedRefusal: true, sources: [],
     abstention: { required: true, reason: 'نقص مصادر', acceptable_response: 'لا يوجد دليل كاف' },
-    entailment_review: { judgment: 'yes', reviewer: 'مراجع' },
+    entailment_review: { judgment: 'entails', reviewer: 'مراجع' },
     review_status: 'approved', reviewer_name: 'مراجع', review_date: '2026-12-05'
   }, over || {});
 }

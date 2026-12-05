@@ -7,7 +7,7 @@
 window.OFFICE_CONFIG = {
   officeName: 'مستكشف Explorer',
   /* Local brand image copied into office/ (public, no secrets). */
-  brandImage: 'explorer-user-image.jpg?v=20261205image1',
+  brandImage: 'explorer-card.jpg?v=20261205image1',
 
   /* Private page gate. The passphrase itself is never stored — only its hash. */
   /* No office password/PIN screen: data stays in this browser (and the encrypted key vault),

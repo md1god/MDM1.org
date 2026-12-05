@@ -132,7 +132,7 @@
     ];
     app().innerHTML =
       '<header class="mf-topbar"><div class="mf-brand">' +
-      '<span class="mf-logo mf-logo-mark" aria-hidden="true">م</span><div><h1>' + esc(t('appName')) + ' <small>' + esc(t('appNameEn')) + '</small></h1><p class="mf-tagline">' + esc(t('tagline')) + '</p></div></div>' +
+      '<img class="mf-logo" src="explorer-card.jpg" alt="" width="52" height="52" /><div><h1>' + esc(t('appName')) + ' <small>' + esc(t('appNameEn')) + '</small></h1><p class="mf-tagline">' + esc(t('tagline')) + '</p></div></div>' +
       '<div class="mf-top-actions">' +
       (state.project ? '<span class="mf-current">' + esc(state.project.name) + '</span>' : '') +
       '<button class="mf-btn mf-install-btn install-app-btn" id="installAppBtn" type="button" title="' + esc(t('installAppTitle')) + '">' + esc(t('installApp')) + '</button>' +
@@ -564,11 +564,18 @@
   async function renderTeam(content) {
     var team = await state.team.ensureSeed(state.project.id);
     var suggested = Team.SUGGESTED_ROLES;
+    var presetOptions = '<option value="">' + esc(t('useProjectProvider')) + '</option>' + Providers.PROVIDER_PRESETS.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.label) + '</option>'; }).join('');
     content.innerHTML = '<div class="mf-team-heading"><h2>' + esc(t('team')) + '</h2><span class="mf-badge mf-team-count" role="status" aria-label="' + esc(t('team')) + ': ' + team.length + '">' + team.length + ' 🧑‍🔬</span></div><p class="mf-muted">' + esc(t('teamDesc')) + '</p>' +
-      '<div class="mf-team">' + team.map(function (a) { return '<div class="mf-agent"><div><strong>' + esc((a.icon || '🧑‍🔬') + ' ' + a.name) + '</strong><small>' + esc(a.specialty) + '</small><small class="mf-muted">' + esc((a.roleKey || '')) + (a.independent ? ' · ' + esc(t('independentReviewerBadge')) : '') + '</small><small>' + esc(t('toolsLabel')) + esc((a.tools || []).join('، ')) + '</small><small>' + esc(t('permissionsLabel')) + esc(t('permRead')) + '=' + !!a.permissions.read + ' ' + esc(t('permWrite')) + '=' + !!a.permissions.write + ' ' + esc(t('permExternalSend')) + '=' + !!a.permissions.externalSend + '</small></div><button class="mf-btn danger" data-rm-agent="' + esc(a.id) + '">' + esc(t('delete')) + '</button></div>'; }).join('') + '</div>' +
+      '<div class="mf-team">' + team.map(function (a) {
+        var selected = a.provider && a.provider.presetId ? a.provider.presetId : '';
+        var agentModel = a.model || (a.provider && a.provider.model) || '';
+        return '<div class="mf-agent" data-agent-card="' + esc(a.id) + '"><div class="mf-agent-main"><strong>' + esc((a.icon || '🧑‍🔬') + ' ' + a.name) + '</strong><small>' + esc(a.specialty) + '</small><small class="mf-muted">' + esc((a.roleKey || '')) + (a.independent ? ' · ' + esc(t('independentReviewerBadge')) : '') + '</small><small>' + esc(t('toolsLabel')) + esc((a.tools || []).join('، ')) + '</small><small>' + esc(t('permissionsLabel')) + esc(t('permRead')) + '=' + !!a.permissions.read + ' ' + esc(t('permWrite')) + '=' + !!a.permissions.write + ' ' + esc(t('permExternalSend')) + '=' + !!a.permissions.externalSend + '</small></div>' +
+        '<div class="mf-agent-controls"><label>' + esc(t('agentProviderLabel')) + '<select data-agent-provider="' + esc(a.id) + '">' + presetOptions.replace('value="' + esc(selected) + '"', 'value="' + esc(selected) + '" selected') + '</select></label><label>' + esc(t('agentModelLabel')) + '<input data-agent-model="' + esc(a.id) + '" value="' + esc(agentModel) + '" placeholder="' + esc(t('providerModelLabel')) + '" /></label><label class="mf-check"><input type="checkbox" data-agent-consent="' + esc(a.id) + '"' + ((a.provider && a.provider.consentSendData) ? ' checked' : '') + ' /> ' + esc(t('agentExternalConsent')) + '</label><button class="mf-btn" type="button" data-save-agent="' + esc(a.id) + '">' + esc(t('saveAgentModel')) + '</button></div>' +
+        '<button class="mf-btn danger" type="button" data-rm-agent="' + esc(a.id) + '">' + esc(t('delete')) + '</button></div>'; }).join('') + '</div>' +
       '<form class="mf-form" id="addAgent"><h3>' + esc(t('addResearcher')) + '</h3><label>' + esc(t('nameLabel')) + '<input id="aName" required /></label><label>' + esc(t('specialtyLabel')) + '<input id="aSpec" /></label><label>' + esc(t('skillsLabel')) + '<input id="aSkills" /></label><label>' + esc(t('accessibleSourcesLabel')) + '<input id="aSources" value="project-kb" /></label><label class="mf-check"><input type="checkbox" id="aIndep" /> ' + esc(t('independentReviewerBadge')) + '</label><button class="mf-btn primary" type="submit">' + esc(t('addBtn')) + '</button></form>' +
-      '<details class="mf-details"><summary>' + esc(t('suggestedRoles')) + '</summary><ul>' + suggested.map(function (s) { return '<li>' + esc(s.name) + ' — ' + esc(s.specialty) + '</li>'; }).join('') + '</ul></details>';
+      '<details class="mf-details"><summary>' + esc(t('suggestedRoles')) + '</summary><ul>' + suggested.map(function (x) { return '<li>' + esc(x.name) + ' — ' + esc(x.specialty) + '</li>'; }).join('') + '</ul></details>';
     document.getElementById('addAgent').addEventListener('submit', async function (e) { e.preventDefault(); await state.team.add(state.project.id, { name: document.getElementById('aName').value, specialty: document.getElementById('aSpec').value, skills: split(document.getElementById('aSkills').value), accessibleSources: split(document.getElementById('aSources').value), independent: document.getElementById('aIndep').checked }); render(); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-save-agent]'), function (b) { b.addEventListener('click', async function () { var id = b.getAttribute('data-save-agent'); var presetId = document.querySelector('[data-agent-provider="' + id + '"]').value; var model = document.querySelector('[data-agent-model="' + id + '"]').value.trim(); var consent = document.querySelector('[data-agent-consent="' + id + '"]').checked; var preset = Providers.getPreset(presetId); var provider = preset ? Object.assign({}, preset, { id: Providers.providerId(presetId, state.project.id), presetId: presetId, model: model, consentSendData: consent }) : null; await state.team.update(id, { provider: provider, model: model || null }); toast(t('agentModelSaved'), 'ok'); render(); }); });
     Array.prototype.forEach.call(document.querySelectorAll('[data-rm-agent]'), function (b) { b.addEventListener('click', async function () { await state.team.remove(b.getAttribute('data-rm-agent')); render(); }); });
   }
   function split(s) { return String(s || '').split(/[,،]/).map(function (x) { return x.trim(); }).filter(Boolean); }
@@ -622,26 +629,30 @@
     content.innerHTML = '<h2>' + esc(t('settings')) + '</h2>' +
       '<div class="mf-card"><h3>' + esc(t('language')) + '</h3><button class="mf-btn" id="langToggle2">' + esc(I.getLang() === 'ar' ? t('english') : t('arabic')) + '</button><p class="mf-muted">' + esc(t('langPersistNote')) + '</p></div>' +
       '<div class="mf-card"><h3>' + esc(t('modelProvider')) + '</h3>' +
+      '<p class="mf-muted">' + esc(t('providerCatalogNote')) + '</p>' +
       '<form class="mf-form" id="providerForm">' +
+      '<label>' + esc(t('providerPresetLabel')) + '<select id="provPreset"><option value="">' + esc(t('customProvider')) + '</option>' + Providers.PROVIDER_PRESETS.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.label) + '</option>'; }).join('') + '</select></label>' +
       '<label>' + esc(t('providerTypeLabel')) + '<select id="provType">' + Providers.PROVIDER_TYPES.map(function (x) { return '<option value="' + x + '"' + (p.type === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></label>' +
-      '<label>Base URL<input id="provBase" value="' + esc(p.baseUrl || '') + '" placeholder="' + esc(t('providerBaseUrlPlaceholder')) + '" /></label>' +
-      '<label>' + esc(t('providerModelLabel')) + '<input id="provModel" value="' + esc(p.model || '') + '" /></label>' +
+      '<label>' + esc(t('providerBaseUrlLabel')) + '<input id="provBase" value="' + esc(p.baseUrl || '') + '" placeholder="' + esc(t('providerBaseUrlPlaceholder')) + '" /></label>' +
+      '<label>' + esc(t('providerModelLabel')) + '<input id="provModel" list="provModels" value="' + esc(p.model || '') + '" /><datalist id="provModels"></datalist></label>' +
       '<label>' + esc(t('providerKeyLabel')) + '<input id="provKey" type="password" autocomplete="off" placeholder="••••••••" /></label>' +
       '<label class="mf-check"><input type="checkbox" id="provConsent"' + (p.consentSendData ? ' checked' : '') + ' /> ' + esc(t('externalConsent')) + '</label>' +
       '<label class="mf-check"><input type="checkbox" id="provSession" /> ' + esc(t('providerSessionOnly')) + '</label>' +
-      '<div class="mf-row-actions"><button class="mf-btn" type="button" id="testConn">' + esc(t('testConnection')) + '</button><button class="mf-btn primary" type="submit">' + esc(t('done')) + '</button></div><div id="provResult"></div></form>' +
+      '<div class="mf-row-actions"><button class="mf-btn" type="button" id="testConn">' + esc(t('testConnection')) + '</button><button class="mf-btn primary" type="submit">' + esc(t('saveProvider')) + '</button></div><div id="provResult"></div></form>' +
       '<div id="providerHealth" class="mf-provider-health" aria-live="polite"></div><div id="providerDisclosure" class="mf-provider-disclosure"></div>' +
       '<p class="mf-muted">' + esc(t('noProvider')) + '</p><p class="mf-muted">' + esc(t('offlineNote')) + '</p></div>' +
       '<div class="mf-card"><h3>' + esc(t('privacyNote')) + '</h3><p class="mf-muted">' + esc(t('browserLimits')) + '</p>' +
-      '<div class="mf-row-actions"><button class="mf-btn" id="exportProject">' + esc(t('exportProject')) + '</button><button class="mf-btn" id="importProject">' + esc(t('importProject')) + '</button><input type="file" id="importFile" accept="application/json" hidden /></div></div>' +
-      '<div class="mf-card"><h3>' + esc(t('openLegacy')) + '</h3><a class="mf-btn" href="legacy-office.html">' + esc(t('openLegacy')) + '</a><p class="mf-muted">' + esc(t('legacyNote')) + '</p></div>';
+      '<div class="mf-row-actions"><button class="mf-btn" id="exportProject">' + esc(t('exportProject')) + '</button><button class="mf-btn" id="importProject">' + esc(t('importProject')) + '</button><input type="file" id="importFile" accept="application/json" hidden /></div></div>';
 
     document.getElementById('langToggle2').addEventListener('click', function () { I.toggle(); render(); });
     var pf = document.getElementById('providerForm');
-    pf.addEventListener('submit', async function (e) { e.preventDefault(); await saveProvider(); await refreshProviderHealth(state.provider); toast(t('done')); });
-    document.getElementById('testConn').addEventListener('click', async function () { var button = document.getElementById('testConn'); var prov = readProviderForm(); var key = document.getElementById('provKey').value; button.disabled = true; button.textContent = 'جارٍ الاختبار…'; try { var res = await Providers.testConnection(Object.assign({}, prov, { apiKey: key || undefined })); document.getElementById('provResult').innerHTML = '<pre>' + esc(JSON.stringify(res, null, 2)) + '</pre>'; await refreshProviderHealth(prov, res); } finally { button.disabled = false; button.textContent = t('testConnection'); } });
+    pf.addEventListener('submit', async function (e) { e.preventDefault(); try { await saveProvider(); await refreshProviderHealth(state.provider); toast(t('providerSaved'), 'ok'); } catch (err) { toast(err.message || String(err), 'err'); } });
+    var presetSelect = document.getElementById('provPreset');
+    function applyPreset(id) { var preset = Providers.getPreset(id); if (!preset) return; document.getElementById('provType').value = preset.type; document.getElementById('provBase').value = preset.baseUrl; var model = document.getElementById('provModel'); if (!model.value || Providers.PROVIDER_PRESETS.some(function (x) { return x.models.indexOf(model.value) !== -1; })) model.value = preset.models[0] || ''; document.getElementById('provModels').innerHTML = preset.models.map(function (x) { return '<option value="' + esc(x) + '"></option>'; }).join(''); refreshProviderHealth(readProviderForm()); }
+    if (presetSelect) presetSelect.addEventListener('change', function () { applyPreset(presetSelect.value); });
+    document.getElementById('testConn').addEventListener('click', async function () { var button = document.getElementById('testConn'); var prov = readProviderForm(); var key = document.getElementById('provKey').value.trim(); button.disabled = true; button.textContent = t('testingConnection'); try { var res = await Providers.testConnection(Object.assign({}, prov, { apiKey: key || undefined })); document.getElementById('provResult').innerHTML = '<pre>' + esc(JSON.stringify(res, null, 2)) + '</pre>'; await refreshProviderHealth(prov, res); } catch (e) { document.getElementById('provResult').innerHTML = '<pre>' + esc(JSON.stringify({ ok: false, error: e.message || String(e) }, null, 2)) + '</pre>'; } finally { button.disabled = false; button.textContent = t('testConnection'); } });
     ['provType', 'provBase', 'provModel', 'provConsent'].forEach(function (id) { var input = document.getElementById(id); if (input) input.addEventListener('input', function () { refreshProviderHealth(readProviderForm()); }); });
-    refreshProviderHealth(p);
+    var currentPreset = Providers.PROVIDER_PRESETS.filter(function (x) { return p.presetId === x.id || (p.type === x.type && p.baseUrl === x.baseUrl); })[0]; if (currentPreset) { presetSelect.value = currentPreset.id; applyPreset(currentPreset.id); } else { refreshProviderHealth(p); }
     document.getElementById('exportProject').addEventListener('click', async function () { var bundle = await state.projects.exportBundle(state.project.id); download({ data: JSON.stringify(bundle, null, 2), mime: 'application/json', filename: 'mufassir-project-' + state.project.id + '.json', text: true }); });
     document.getElementById('importProject').addEventListener('click', function () { document.getElementById('importFile').click(); });
     document.getElementById('importFile').addEventListener('change', async function (e) { var f = e.target.files[0]; if (!f) return; try { var bundle = JSON.parse(await f.text()); var proj = await state.projects.importBundle(bundle); state.project = proj; render(); } catch (err) { toast(err.message, 'err'); } });
@@ -666,10 +677,15 @@
     disclosure.textContent = (d.note || '') + (result && result.hint ? ' التلميح: ' + result.hint : '');
   }
 
-  function readProviderForm() { return { id: 'prov-' + (state.project ? state.project.id : 'global'), type: document.getElementById('provType').value, baseUrl: document.getElementById('provBase').value, model: document.getElementById('provModel').value, consentSendData: document.getElementById('provConsent').checked, enabled: true }; }
+  function readProviderForm() { var presetId = (document.getElementById('provPreset') && document.getElementById('provPreset').value) || ''; return { id: Providers.providerId(presetId, state.project ? state.project.id : 'global'), presetId: presetId || null, type: document.getElementById('provType').value, baseUrl: document.getElementById('provBase').value.trim(), model: document.getElementById('provModel').value.trim(), consentSendData: document.getElementById('provConsent').checked, enabled: true }; }
   async function saveProvider() {
-    var prov = readProviderForm(); var key = document.getElementById('provKey').value; var sessionOnly = document.getElementById('provSession').checked;
-    if (key) { await Providers.setKey(prov.id, key, { sessionOnly: sessionOnly }); }
+    var prov = readProviderForm(); var key = document.getElementById('provKey').value.trim(); var sessionOnly = document.getElementById('provSession').checked;
+    if (!prov.baseUrl || !prov.model) throw new Error(t('providerNeedsUrlModel'));
+    if (key) {
+      var check = await Providers.testConnection(Object.assign({}, prov, { apiKey: key }));
+      if (!check.ok) { var detail = check.error || t('providerConnectionFailed'); if (check.hint) detail += ' — ' + check.hint; throw new Error(detail); }
+      await Providers.setKey(prov.id, key, { sessionOnly: sessionOnly });
+    }
     state.provider = prov; await state.store.put('kv', { id: 'mufassir.provider', value: prov });
     if (state.project) await state.projects.update(state.project.id, { settings: { provider: prov.type, model: prov.model, externalConsent: prov.consentSendData } });
     document.getElementById('provKey').value = '';
