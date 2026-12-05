@@ -50,4 +50,5 @@ test('server relay takes precedence over browser vault for source tests and sear
  assert.equal((await src.searchDorar('q')).length,1);
  assert.equal((await src.fetchSunnahReference('bukhari:1')).length,1);
  assert.deepEqual(calls.map(x=>x.action),['test_source','search_web','search_dorar','fetch_sunnah']);
+ assert.equal(calls[1].payload.consent,true);assert.equal(calls[2].payload.consent,true);assert.equal(calls[3].payload.consent,true);
 });

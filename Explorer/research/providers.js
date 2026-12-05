@@ -159,7 +159,7 @@
     req = req || {}; provider = normalize(provider); var type = provider.type || 'openai-compatible';
     if (type === 'local-webllm') throw new Error('مزوّد WebLLM الخاص بوكلاء البحث غير موصول بمحرك المساعد المحلي المستقل. استخدم local-openai مع Ollama أو LM Studio.');
     var remoteProvider = relayProviderName(provider);
-    if (!isLocal(provider) && remoteProvider && root && root.ExplorerRelay && root.ExplorerRelay.enabled()) return await root.ExplorerRelay.call('generate_model', { provider: remoteProvider, model: provider.model, system: req.system || '', prompt: req.prompt || '', maxTokens: req.maxTokens || 1500, temperature: req.temperature });
+    if (!isLocal(provider) && remoteProvider && root && root.ExplorerRelay && root.ExplorerRelay.enabled()) return await root.ExplorerRelay.call('generate_model', { provider: remoteProvider, model: provider.model, system: req.system || '', prompt: req.prompt || '', maxTokens: req.maxTokens || 1500, temperature: req.temperature, consentSendData: provider.consentSendData === true });
     var key = await authHeader(provider); var base = trimSlash(provider.baseUrl);
     var messages = [{ role: 'system', content: req.system || '' }, { role: 'user', content: req.prompt || '' }].filter(function (m) { return m.content; });
     var timeoutMs = req.timeoutMs || provider.timeoutMs || 60000;

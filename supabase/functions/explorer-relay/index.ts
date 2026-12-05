@@ -195,14 +195,17 @@ Deno.serve(async (req: Request) => {
     }, providers: Object.fromEntries(Object.entries(PROVIDERS).map(([k, v]) => [k, !!env(v.secret)])) });
     if (action === "test_source") return json(req, await testSource(String(body.source || "")));
     if (action === "search_web") {
+      if (body.consent !== true) throw new RelayError(403, "موافقة البحث الخارجي مطلوبة قبل إرسال نص السؤال.");
       const d = await tavily(String(body.query || ""), Number(body.maxResults) || 6, String(body.depth || "advanced"));
       return json(req, { results: Array.isArray(d.results) ? d.results : [] });
     }
     if (action === "search_dorar") {
+      if (body.consent !== true) throw new RelayError(403, "موافقة البحث الحديثي الخارجي مطلوبة.");
       const d = await dorar(String(body.query || ""), Number(body.limit) || 8);
       return json(req, { data: Array.isArray(d.data) ? d.data : (Array.isArray(d.results) ? d.results : []) });
     }
     if (action === "fetch_sunnah") {
+      if (body.consent !== true) throw new RelayError(403, "موافقة استرجاع الحديث الخارجي مطلوبة.");
       const d = await sunnah(String(body.reference || ""));
       return json(req, { data: Array.isArray(d.data) ? d.data : [] });
     }
@@ -212,6 +215,7 @@ Deno.serve(async (req: Request) => {
     }
     if (action === "list_models") return json(req, { models: await listModels(body.provider) });
     if (action === "generate_model") {
+      if (body.consentSendData !== true) throw new RelayError(403, "موافقة إرسال السؤال والمقتطفات إلى مزود النموذج مطلوبة.");
       const result = await modelRequest(body.provider, body.model, body.system, body.prompt, body.maxTokens, false);
       return json(req, result);
     }

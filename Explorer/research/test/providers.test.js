@@ -220,5 +220,6 @@ test('supported external providers use the server relay for test, models, and ge
   assert.equal((await P.testConnection(provider)).ok, true);
   assert.deepEqual(Array.from(await P.listModels(provider)), ['model-a']);
   assert.equal((await P.generate(provider, { prompt: 'test' })).text, 'relay answer');
+  assert.equal(calls[2].payload.consentSendData, true);
   assert.deepEqual(calls.map(x => x.action), ['test_model_provider','list_models','generate_model']);
 });
