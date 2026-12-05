@@ -32,7 +32,9 @@ test('Explorer UI: navigation, research controls, Quran entry, and mobile layout
   try { chromium = require('playwright').chromium; } catch (error) { t.skip('Playwright could not be loaded: ' + error.message); return; }
 
   let browser;
-  try { browser = await chromium.launch(); } catch (error) { t.skip('Chromium is not installed: ' + error.message); return; }
+  try {
+    browser = await chromium.launch({ headless: process.env.PW_HEADED !== '1', slowMo: process.env.PW_HEADED === '1' ? 80 : 0 });
+  } catch (error) { t.skip('Chromium is not installed: ' + error.message); return; }
   const { server, base } = await startServer();
   try {
     const pageErrors = [];
@@ -89,6 +91,47 @@ test('Explorer UI: navigation, research controls, Quran entry, and mobile layout
     const overflow = await mobile.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     assert.ok(overflow <= 2, `unexpected horizontal overflow: ${overflow}`);
     await mobileContext.close();
+  } finally {
+    try { await browser.close(); } catch (error) {}
+    server.kill();
+  }
+});
+
+test('Explorer UI: provider connection failure and offline recovery remain explicit', { timeout: 90000 }, async (t) => {
+  if (!canResolve('playwright')) { t.skip('playwright is not installed; run npm install and npx playwright install chromium'); return; }
+  let chromium;
+  try { chromium = require('playwright').chromium; } catch (error) { t.skip('Playwright could not be loaded: ' + error.message); return; }
+  let browser;
+  try {
+    browser = await chromium.launch({ headless: process.env.PW_HEADED !== '1', slowMo: process.env.PW_HEADED === '1' ? 80 : 0 });
+  } catch (error) { t.skip('Chromium is not installed: ' + error.message); return; }
+  const { server, base } = await startServer();
+  try {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const page = await context.newPage();
+    await page.goto(base + '/', { waitUntil: 'networkidle' });
+
+    // A local provider with a blocked endpoint must report failure, never fake success.
+    await page.click('[data-section="settings"]');
+    await page.waitForSelector('#testConn');
+    await page.selectOption('#provType', 'local-openai');
+    await page.fill('#provBase', 'http://127.0.0.1:9/v1');
+    await page.fill('#provModel', 'offline-test-model');
+    await page.route('http://127.0.0.1:9/**', (route) => route.abort('failed'));
+    await page.click('#testConn');
+    await page.waitForSelector('#provResult pre');
+    const providerResult = await page.textContent('#provResult pre');
+    assert.match(providerResult, /"ok"\s*:\s*false/);
+    assert.match(providerResult, /error|فشل|Failed|fetch|شبكة|network/i);
+    assert.equal(await page.locator('#testConn').isDisabled(), false);
+
+    // After a successful first load, the local shell remains usable when the network is offline.
+    await context.setOffline(true);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('.mf-nav', { timeout: 15000 });
+    assert.ok(await page.locator('.mf-nav').count() === 1);
+    assert.ok(await page.locator('#langToggle').count() === 1);
+    await context.close();
   } finally {
     try { await browser.close(); } catch (error) {}
     server.kill();

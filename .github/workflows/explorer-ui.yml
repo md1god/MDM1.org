@@ -1,0 +1,46 @@
+name: Explorer UI and regression tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Explorer/**'
+      - '.github/workflows/explorer-ui.yml'
+  pull_request:
+    paths:
+      - 'Explorer/**'
+      - '.github/workflows/explorer-ui.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  explorer-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Explorer
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Explorer/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run project checks and tests
+        run: npm run test:all
+
+      - name: Run Playwright UI tests
+        run: npm run test:ui
+        env:
+          CI: true
