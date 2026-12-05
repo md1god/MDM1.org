@@ -161,6 +161,7 @@ test('Explorer UI: provider connection failure and offline recovery remain expli
     await page.waitForSelector('#provResult pre');
     assert.match(await page.textContent('#provResult pre'), /"ok"\s*:\s*true/);
     assert.equal(capturedAuthorization, 'Bearer ci-openrouter-key');
+    await page.waitForFunction(() => document.querySelector('#testConn').dataset.guardLock !== '1');
 
     // Provider switching must not retain another provider's model ID.
     await page.selectOption('#provPreset', 'groq');
