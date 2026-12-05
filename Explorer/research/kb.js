@@ -52,6 +52,7 @@
     var originalText = extracted.text || '';
     // retain original immutable copy; never silently normalize Quran
     var quran = this.isQuranFile(name) || !!input.quran;
+    if (quran) return { status: 'requires-quran-import', reason: 'يجب إدخال النص القرآني عبر قسم القرآن ليُفهرس بالآية؛ يمنع تقطيعه إلى مقاطع عامة.' };
 
     // remove old chunks first (reindex changed only)
     await this._removeChunks(docId);
@@ -114,6 +115,8 @@
   /* ---- retrieval ---- */
   KB.prototype._corpus = async function (projectId, filter) {
     var chunks = await this.listChunks(projectId);
+    // Original Quran text is searched only through the ayah-indexed Quran module, never generic chunks.
+    chunks = chunks.filter(function (c) { return !(c.quranOriginal || c.sourceType === 'quran-original' || this.isQuranFile(c.file)); }, this);
     if (filter) chunks = chunks.filter(filter);
     return chunks;
   };
