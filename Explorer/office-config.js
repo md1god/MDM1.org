@@ -59,8 +59,8 @@ window.OFFICE_CONFIG = {
     publishableKey: 'sb_publishable_tBPPHf2SP_CroOKguIVeyw_V0gmEERW'
   },
 
-  /* Provider endpoints. Keys are entered by the user and live only in the
-     encrypted browser vault — never in localStorage plaintext or this file. */
+  /* Provider endpoints. With Explorer relay enabled, supported provider keys
+     live in Supabase Edge Function secrets, never in this public config. */
   zen: { baseUrl: 'https://opencode.ai/zen/v1' },
   groq: { baseUrl: 'https://api.groq.com/openai/v1' },
   openrouter: { baseUrl: 'https://openrouter.ai/api/v1' },

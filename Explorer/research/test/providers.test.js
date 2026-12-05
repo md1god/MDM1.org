@@ -198,3 +198,27 @@ test('external model catalog and connection test require consent before making a
     assert.equal(calls, 0);
   } finally { global.fetch = origFetch; }
 });
+
+test('supported external providers use the server relay for test, models, and generation', async () => {
+  const fs = require('node:fs'); const vm = require('node:vm');
+  const code = fs.readFileSync(require.resolve('../providers.js'), 'utf8');
+  const calls = [];
+  const secrets = { getSecret: async () => null, setSecret: async () => {}, hasSecret: async () => false };
+  const relay = { enabled: () => true, call: async (action, payload) => {
+    calls.push({ action, payload });
+    if (action === 'test_model_provider') return { ok: true, latencyMs: 23 };
+    if (action === 'list_models') return { models: ['model-a'] };
+    if (action === 'generate_model') return { text: 'relay answer', provider: payload.provider, model: payload.model };
+    throw new Error('unexpected relay action');
+  }};
+  const root = { MufassirSecrets: secrets, ExplorerRelay: relay };
+  const context = { self: root, module: { exports: {} }, require: () => secrets, URL, AbortController, Promise, Date, console };
+  vm.runInNewContext(code, context);
+  const P = context.module.exports;
+  const provider = { id: 'groq-relay', type: 'groq', baseUrl: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile', consentSendData: true };
+  assert.equal(P.usesRelay(provider), true);
+  assert.equal((await P.testConnection(provider)).ok, true);
+  assert.deepEqual(Array.from(await P.listModels(provider)), ['model-a']);
+  assert.equal((await P.generate(provider, { prompt: 'test' })).text, 'relay answer');
+  assert.deepEqual(calls.map(x => x.action), ['test_model_provider','list_models','generate_model']);
+});

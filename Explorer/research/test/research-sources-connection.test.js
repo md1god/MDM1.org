@@ -40,3 +40,14 @@ test('searchHadith skips disabled connectors rather than calling them',async()=>
  const result=await src.searchHadith('ordinary hadith phrase',{useDorar:false,useSunnah:false});
  assert.equal(calls,0);assert.equal(result.evidence.length,0);assert.ok(result.warnings.some(x=>x.includes('الدرر')));
 });
+
+test('server relay takes precedence over browser vault for source tests and searches',async()=>{
+ const calls=[];
+ const relay={enabled:()=>true,call:async(action,payload)=>{calls.push({action,payload});if(action==='test_source')return {ok:true,latencyMs:12,resultCount:1};if(action==='search_web')return {results:[{url:'https://example.org/a',title:'Example',content:'snippet'}]};if(action==='search_dorar')return {data:[{hadith:'متن حديث',rawi:'راوٍ'}]};if(action==='fetch_sunnah')return {data:[{collection:'Sahih al-Bukhari',hadithNumber:'1',hadith:[{lang:'ar',body:'نص الحديث',urn:'urn:1'}]}]};throw new Error('unexpected action');}};
+ const src=Sources.create({relay,secrets:{getSecret:async()=>null},fetch:async()=>{throw new Error('direct browser fetch must not run');}});
+ assert.equal((await src.testConnection('tavily')).ok,true);
+ assert.equal((await src.searchWeb('q')).length,1);
+ assert.equal((await src.searchDorar('q')).length,1);
+ assert.equal((await src.fetchSunnahReference('bukhari:1')).length,1);
+ assert.deepEqual(calls.map(x=>x.action),['test_source','search_web','search_dorar','fetch_sunnah']);
+});
