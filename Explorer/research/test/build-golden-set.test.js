@@ -22,7 +22,7 @@ function approvedCard(overrides) {
     review_status: 'approved',
     reviewer_name: 'مراجع',
     review_date: '2026-12-05',
-    quote_tests: [{ id: 'QT-001', text_under_test: 'آية', expected_result: 'accept' }]
+    quote_tests: [{ id: 'QT-001', text_under_test: 'آية', case_type: 'exact', expected_result: 'accept' }]
   }, overrides || {});
 }
 
