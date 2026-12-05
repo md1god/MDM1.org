@@ -71,8 +71,9 @@
     // verify evidence is within allowed sources
     evidence = evidence.filter(function (e) { return allowedSource(agent, e); });
 
-    if (typeof ctx.specialistResearch === 'function' && ['web-researcher','hadith-researcher'].indexOf(agent.roleKey) !== -1) { try { var specialized = await ctx.specialistResearch(agent, task.question || task.title); if (specialized && Array.isArray(specialized.evidence)) evidence = evidence.concat(specialized.evidence); } catch (sourceError) { error = 'specialist-source-error: ' + (sourceError.message || String(sourceError)); } }
-    var cfg = resolveModel(agent, ctx); var aiExecuted = false; var provider = null; var model = null; var error = null; var analysis = null; var review = null;
+    var specialistError = null;
+    if (typeof ctx.specialistResearch === 'function' && ['web-researcher','hadith-researcher'].indexOf(agent.roleKey) !== -1) { try { var specialized = await ctx.specialistResearch(agent, task.question || task.title); if (specialized && Array.isArray(specialized.evidence)) evidence = evidence.concat(specialized.evidence); if (specialized && specialized.warnings && specialized.warnings.length) specialistError = specialized.warnings.join('؛ '); } catch (sourceError) { specialistError = sourceError.message || String(sourceError); } }
+    var cfg = resolveModel(agent, ctx); var aiExecuted = false; var provider = null; var model = null; var error = specialistError ? 'specialist-source-warning: ' + specialistError : null; var analysis = null; var review = null;
     var started = new Date().toISOString();
     if (agent.enabled !== false && cfg && ctx.generate) {
       // external provider requires explicit consent + no full-file dump
@@ -88,7 +89,7 @@
       task: { id: task.id || null, question: task.question || task.title }, evidence: evidence,
       analysis: aiExecuted ? analysis : null, offline: aiExecuted ? null : offlineAnalysis(agent, evidence),
       aiExecuted: aiExecuted, provider: provider, model: model, error: error,
-      outputFormat: agent.outputFormat || 'markdown-cited', permissions: agent.permissions, status: error ? 'failed' : (aiExecuted ? 'succeeded' : 'not_executed'), started: started, finished: new Date().toISOString()
+      outputFormat: agent.outputFormat || 'markdown-cited', permissions: agent.permissions, status: aiExecuted ? 'succeeded' : (error && !evidence.length ? 'failed' : 'not_executed'), started: started, finished: new Date().toISOString()
     };
     output.handoff = { to: agent.handoff || 'manager', findings: output.analysis ? 'see analysis' : 'offline-extractive', evidenceCount: evidence.length };
     return output;
