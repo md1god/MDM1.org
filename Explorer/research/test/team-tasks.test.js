@@ -12,7 +12,7 @@ const enc = (s) => new TextEncoder().encode(s);
 
 test('dynamic team: no fixed count; add/remove/customize; full agent fields', async () => {
   const { team } = fresh(); const pid = 'p';
-  const seed = await team.ensureSeed(pid); assert.equal(seed.length, 13);
+  const seed = await team.ensureSeed(pid); assert.equal(seed.length, 17);
   for (const role of ['arabic-language', 'balagha', 'quran-topics', 'history', 'statistics']) assert.ok(seed.some(a => a.roleKey === role), role);
   const count = (await team.list(pid)).length;
   const a = await team.add(pid, { name: 'مخصص', specialty: 'x', skills: ['s'], allowedTasks: ['research'], accessibleSources: ['project-kb'], tools: ['kb.search'], permissions: { read: true, write: true }, outputFormat: 'md', handoff: 'manager', model: 'm', provider: 'p' });
@@ -28,8 +28,8 @@ test('untouched legacy starter teams expand once; customized teams are left alon
   for (const role of SUGGESTED_ROLES.filter(r => legacyKeys.includes(r.key))) {
     await store.put('team', makeAgent(Object.assign({}, role, { projectId: pid, roleKey: role.key, independent: !!role.independent })));
   }
-  assert.equal((await team.ensureSeed(pid)).length, 13);
-  assert.equal((await team.ensureSeed(pid)).length, 13);
+  assert.equal((await team.ensureSeed(pid)).length, 17);
+  assert.equal((await team.ensureSeed(pid)).length, 17);
 
   const custom = fresh();
   for (const role of SUGGESTED_ROLES.filter(r => legacyKeys.includes(r.key))) {
