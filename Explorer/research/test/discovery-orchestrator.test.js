@@ -67,6 +67,14 @@ test('synthesis cannot attach a valid but unrelated ayah to a real source claim'
   assert.equal(result.synthesis.rejectedClaims, 1);
 });
 
+test('prior memory is visible to analysts only as non-evidence context and derivations are audited', async () => {
+ const profiles=[profile('a','family-a'),profile('b','family-b'),profile('c','family-c')];let analystPrompts=[];
+ const generate=async(p,req)=>{if(req.prompt.includes('أنت محلل مستقل')){analystPrompts.push(req.prompt);return {text:JSON.stringify({claims:[{text:'فرضية',ayahRefs:['18:1'],evidenceIds:['lex-1'],inference:{kind:'deductive',premises:[{id:'P1',text:'مقدمة',ayahRefs:['18:1'],evidenceIds:[]}],steps:[{id:'S1',rule:'quoted_text_entailment',from:['P1'],conclusion:'فرضية'}],conclusion:'فرضية'}}]})};if(req.prompt.includes('أنت مدقق الأدلة')||req.prompt.includes('أنت المراجع المعارض'))return {text:JSON.stringify({findings:[],gaps:[]})};return {text:JSON.stringify({overview:'x',claims:[],disagreements:[],next_tests:[],limitations:[]})};};
+ const result=await Discovery.run('سؤال',scope,evidence,profiles,generate,{priorMemory:[{snippet:'فرضية سابقة غير إثباتية'}]});
+ assert.ok(analystPrompts.every(x=>x.includes('فرضية سابقة غير إثباتية')));
+ assert.equal(result.analyses[0].claims[0].inferenceAudit.status,'traceable-deduction-needs-formal-review');
+});
+
 test('model family identity is explicit rather than inferred from model names', () => {
   assert.equal(Discovery.familyOf(profile('x','Qwen family')), 'qwen family');
 });
