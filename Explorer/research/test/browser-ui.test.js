@@ -138,6 +138,10 @@ test('Explorer UI: provider connection failure and offline recovery remain expli
     // A local provider with a blocked endpoint must report failure, never fake success.
     await page.click('[data-section="settings"]');
     await page.waitForSelector('#testConn');
+    await page.selectOption('#provPreset', 'openrouter');
+    assert.equal(await page.inputValue('#provModel'), 'deepseek/deepseek-r1:free');
+    await page.selectOption('#provPreset', 'groq');
+    assert.equal(await page.inputValue('#provModel'), 'openai/gpt-oss-20b');
     await page.selectOption('#provType', 'local-openai');
     await page.fill('#provBase', 'http://127.0.0.1:9/v1');
     await page.locator('#provModel').evaluate((select) => { const option = document.createElement('option'); option.value = 'offline-test-model'; option.textContent = option.value; select.appendChild(option); });
