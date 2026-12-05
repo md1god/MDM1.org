@@ -920,7 +920,7 @@
         var suffix = family.toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, '-').replace(/^-|-$/g, '');
         var profile = Object.assign({}, current, { id: 'discovery:' + suffix + ':' + current.id, family: family, enabled: true });
         if (await Providers.hasKey(current.id)) { var secret = await Secrets.getSecret(Providers.keyName(current.id)); if (secret) await Providers.setKey(profile.id, secret); }
-        var profiles = (state.discoveryProfiles || []).filter(function (x) { return x.family.toLowerCase() !== family.toLowerCase(); });
+        var profiles = (state.discoveryProfiles || []).filter(function (x) { return String(x.family || '').toLowerCase() !== family.toLowerCase(); });
         profiles.push(profile); state.discoveryProfiles = profiles;
         await state.store.put('kv', { id: 'mufassir.discoveryProfiles', value: profiles });
         document.getElementById('discoveryProfilesList').textContent = profiles.map(function (x) { return x.family + ' · ' + x.model; }).join(' | ');
