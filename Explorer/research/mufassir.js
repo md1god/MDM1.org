@@ -313,6 +313,7 @@
       '<h2>' + esc(t('researchSpace')) + '</h2><p class="mf-muted">' + esc(state.project.name) + ' · ' + esc(t('conversationsSaved')) + '</p>' +
       '<form class="mf-ask" id="askForm"><textarea id="q" rows="3" maxlength="4000" placeholder="' + esc(t('askQuestion')) + '"></textarea>' +
       '<div class="mf-research-meta"><span id="researchCharCount">0 / 4000</span><span>' + esc(t('researchShortcut')) + '</span></div>' +
+      '<label class="mf-note"><input type="checkbox" id="useQuranpedia"> تفعيل استرجاع كتب التفسير من Quranpedia (سيُرسل نص السؤال إلى api.quranpedia.net)</label>' +
       '<div class="mf-ask-row"><select id="mode" aria-label="' + esc(t('searchMode')) + '"><option value="hybrid">' + esc(t('hybrid')) + '</option><option value="keyword">' + esc(t('keyword')) + '</option><option value="semantic">' + esc(t('semantic')) + '</option></select>' +
       '<button class="mf-btn primary" type="submit" id="askBtn">' + esc(t('search')) + '</button>' +
       '<button class="mf-btn" type="button" id="teamBtn">' + esc(t('runTeam')) + '</button><button class="mf-btn" type="button" id="clearResearchBtn">' + esc(t('clear')) + '</button></div></form>' +
@@ -336,7 +337,8 @@
       try { state.quranCorpus = await Quran.load({ store: state.store }); } catch (quranLoadError) { state.quranCorpus = null; }
       var quranReferences = state.quranCorpus ? Quran.search(state.quranCorpus, q, 12).map(function (r) { return { surah_number: r.surah_number, surah_name: r.surah_name, ayah_number: r.ayah_number }; }) : [];
       var tafsirEvidence = [], tafsirWarnings = [];
-      if (window.MufassirTafsirRAG) {
+      var useQuranpedia = document.getElementById('useQuranpedia');
+      if (window.MufassirTafsirRAG && useQuranpedia && useQuranpedia.checked) {
         try {
           var tafsirClient = window.MufassirTafsirRAG.createClient();
           var retrieved = await tafsirClient.retrieve(q, state.quranCorpus, {
