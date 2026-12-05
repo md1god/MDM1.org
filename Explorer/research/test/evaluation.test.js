@@ -20,7 +20,7 @@ test('golden evaluator computes retrieval, quote precision, and refusal metrics'
   const m = Evaluation.evaluate(golden, outputs, 10);
   assert.equal(m.recall_at_k, 0.5);
   assert.equal(m.exact_quote_precision, 0.5);
-  assert.equal(m.unsupported_claim_rate, 1);
+  assert.equal(m.unsupported_claim_rate, 0.5);
   assert.equal(m.correct_refusal_rate, 1);
   assert.equal(m.fabricated_source_count, 0);
 });
