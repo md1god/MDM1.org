@@ -5,7 +5,7 @@ const Secrets = require('../secrets.js');
 
 test('session-only secret can be removed when IndexedDB is unavailable', async () => {
   const name = 'test.session.secret';
-  Secrets.setSession(name, 'temporary-value');
+  await Secrets.setSession(name, 'temporary-value');
   try {
     assert.equal(await Secrets.hasSecret(name), true);
     assert.deepEqual(await Secrets.removeSecret(name), { ok: true, sessionOnly: true });
@@ -32,7 +32,7 @@ test('prototype property names are not mistaken for session secrets', async () =
 test('prototype-named session secret can be stored and removed safely', async () => {
   const name = '__proto__';
   try {
-    Secrets.setSession(name, 'temporary-prototype-value');
+    await Secrets.setSession(name, 'temporary-prototype-value');
     assert.equal(await Secrets.hasSecret(name), true);
     assert.equal(await Secrets.getSecret(name), 'temporary-prototype-value');
     assert.deepEqual(await Secrets.removeSecret(name), { ok: true, sessionOnly: true });
