@@ -23,7 +23,7 @@
   }
 
   /* Is this a Quran reference file? (original must never be altered) */
-  KB.prototype.isQuranFile = function (name) { var n = String(name || ''); if (/(tafsir|\\u062a\\u0641\\u0633\\u064a\\u0631|hadith|\\u062d\\u062f\\u064a\\u062b|translation|\\u062a\\u0631\\u062c\\u0645\\u0629)/i.test(n)) return false; return /quran|qur\\u02bfan|qur\\u02bf\\u00e1n|\\u0642\\u0631\\u0622\\u0646|\\u0642\\u0631\\u0627\\u0646|mushaf|\\u0645\\u0635\\u062d\\u0641/i.test(n); };
+  KB.prototype.isQuranFile = function (name) { var n = String(name || ''); if (/(tafsir|تفسير|hadith|حديث|translation|ترجمة)/i.test(n)) return false; return /(quran|qur['’]an|mushaf|قرآن|قران|مصحف)/i.test(n); };
 
   KB.prototype.listDocs = function (projectId) { return this.store.byProject('docs', projectId); };
   KB.prototype.listChunks = function (projectId) { return this.store.byProject('chunks', projectId); };
