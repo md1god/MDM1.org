@@ -86,3 +86,31 @@ test('does not return invented passages when the API returns no content', async 
   assert.equal(result.evidence.length, 0);
   assert.equal(result.refs.length, 1);
 });
+
+test('extracts ayah references from Quranpedia in-book search links', () => {
+  assert.deepEqual(TafsirRAG.parseSearchHtml('<a href="/surah/1/2?ayah_id=255">نتيجة</a>'), [
+    { surah_number: 2, ayah_number: 255, surah_name: null }
+  ]);
+});
+
+test('uses full-text book search when no Quran/topic reference is available', async () => {
+  const fakeFetch = async url => {
+    if (url.includes('/search/')) return { ok: true, json: async () => ({ items: [] }) };
+    if (url.endsWith('/surah/tafsirs/1')) return { ok: true, json: async () => [
+      { id: 37, name: 'تفسير الطبري', language: { code: 'ar' } }
+    ] };
+    if (url.includes('/book/content-search/37?query=')) return {
+      ok: true, text: async () => '<a href="/surah/1/2?ayah_id=255">نتيجة بحث داخل التفسير</a>'
+    };
+    if (url.endsWith('/ayah/2/255/book/37')) return {
+      ok: true,
+      json: async () => ({ book: { id: 37, name: 'تفسير الطبري' }, content: [{ text: 'مقطع التفسير المسترجع.', part: 1, page: 42 }] })
+    };
+    throw new Error('Unexpected URL: ' + url);
+  };
+  const result = await TafsirRAG.createClient({ fetch: fakeFetch }).retrieve('الرحمة', null, {});
+  assert.equal(result.refs[0].surah_number, 2);
+  assert.equal(result.refs[0].ayah_number, 255);
+  assert.equal(result.evidence[0].text, 'مقطع التفسير المسترجع.');
+  assert.equal(result.retrieval, 'fulltext-plus-ayah-live-api');
+});
