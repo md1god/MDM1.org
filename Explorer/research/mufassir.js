@@ -5,6 +5,9 @@
   var esc = S.esc;
   var Projects = window.MufassirProjects, KB = window.MufassirKB, Quran = window.MufassirQuran, Research = window.MufassirResearch, Team = window.MufassirTeam, Tasks = window.MufassirTasks, FS = window.MufassirFS, AutoSync = window.MufassirAutoSync, Providers = window.MufassirProviders, Connectors = window.MufassirConnectors, Report = window.MufassirReport, Embed = window.MufassirEmbed, Secrets = window.MufassirSecrets, SafePath = window.MufassirSafePath, Handles = window.MufassirHandles;
 
+  var APP_ASSET_ROOT = document.currentScript && document.currentScript.src
+    ? new URL('../', document.currentScript.src).href
+    : document.baseURI;
   var state = { store: null, projects: null, kb: null, tasks: null, team: null, connectors: null, cloudSync: null, project: null, fs: null, section: 'home', embedderType: 'builtin', lastResearch: null, provider: null, quranCorpus: null };
 
   function t(k) { return I.t(k); }
@@ -118,6 +121,9 @@
   /* ---------------- render shell ---------------- */
   function render() {
     I.apply();
+    var root = app();
+    var previousNav = root && root.querySelector('.mf-nav');
+    var navScrollLeft = previousNav ? previousNav.scrollLeft : null;
     var sections = [
       { id: 'home', icon: '🏠', label: t('home') },
       { id: 'projects', icon: '🗂️', label: t('projects') },
@@ -130,9 +136,9 @@
       { id: 'connectors', icon: '🔌', label: t('connectors') },
       { id: 'settings', icon: '⚙️', label: t('settings') }
     ];
-    app().innerHTML =
+    root.innerHTML =
       '<header class="mf-topbar"><div class="mf-brand">' +
-      '<img class="mf-logo" src="explorer-card.jpg" alt="" width="52" height="52" /><div><h1>' + esc(t('appName')) + ' <small>' + esc(t('appNameEn')) + '</small></h1><p class="mf-tagline">' + esc(t('tagline')) + '</p></div></div>' +
+      '<img class="mf-logo" src="' + esc(new URL('explorer-card.jpg', APP_ASSET_ROOT).href) + '" alt="" width="52" height="52" /><div><h1>' + esc(t('appName')) + ' <small>' + esc(t('appNameEn')) + '</small></h1><p class="mf-tagline">' + esc(t('tagline')) + '</p></div></div>' +
       '<div class="mf-top-actions">' +
       (state.project ? '<span class="mf-current">' + esc(state.project.name) + '</span>' : '') +
       '<button class="mf-btn mf-install-btn install-app-btn" id="installAppBtn" type="button" title="' + esc(t('installAppTitle')) + '">' + esc(t('installApp')) + '</button>' +
@@ -143,6 +149,8 @@
       sections.map(function (s) { return '<button class="mf-nav-item' + (state.section === s.id ? ' active' : '') + '" data-section="' + s.id + '"' + (state.section === s.id ? ' aria-current="page"' : '') + '><span aria-hidden="true">' + s.icon + '</span><span>' + esc(s.label) + '</span></button>'; }).join('') +
       '</nav><main class="mf-content" id="content"></main></div>' +
       '<footer class="mf-footer"><span>' + esc(t('offlineNote')) + '</span><span>' + esc(t('notReligiousAuthority')) + '</span></footer>';
+    var nextNav = root.querySelector('.mf-nav');
+    if (nextNav && navScrollLeft !== null) nextNav.scrollLeft = navScrollLeft;
     document.getElementById('langToggle').addEventListener('click', function () { I.toggle(); render(); });
     document.getElementById('cloudSyncBtn').addEventListener('click', openCloudSyncPanel);
     Array.prototype.forEach.call(document.querySelectorAll('.mf-nav-item'), function (b) { b.addEventListener('click', function () { state.section = b.getAttribute('data-section'); render(); }); });

@@ -102,6 +102,33 @@ test('Explorer UI: navigation, research controls, Quran entry, and mobile layout
     const overflow = await mobile.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     assert.ok(overflow <= 2, `unexpected horizontal overflow: ${overflow}`);
     await mobileContext.close();
+
+    // At the narrowest supported phone width, selecting a scrolled-to tab must keep it visible after render().
+    const tinyContext = await browser.newContext({ viewport: { width: 320, height: 640 } });
+    const tiny = await tinyContext.newPage();
+    await tiny.goto(base + '/', { waitUntil: 'networkidle' });
+    await tiny.waitForSelector('.mf-nav');
+    await tiny.click('[data-section="projects"]');
+    await tiny.waitForSelector('#createForm');
+    await tiny.fill('#pName', 'مشروع شاشة صغيرة');
+    await tiny.click('#createForm button[type="submit"]');
+    await tiny.waitForSelector('#askForm');
+    const teamTab = tiny.locator('[data-section="team"]');
+    await teamTab.scrollIntoViewIfNeeded();
+    const beforeScroll = await tiny.locator('.mf-nav').evaluate((node) => node.scrollLeft);
+    assert.notEqual(beforeScroll, 0, 'team tab should require horizontal navigation at 320px');
+    await teamTab.click();
+    await tiny.waitForSelector('.mf-team-count');
+    const afterScroll = await tiny.locator('.mf-nav').evaluate((node) => node.scrollLeft);
+    assert.ok(Math.abs(afterScroll - beforeScroll) <= 1, `navigation scroll position changed: ${beforeScroll} -> ${afterScroll}`);
+    const activeTabVisible = await tiny.locator('.mf-nav-item[aria-current="page"]').evaluate((button) => {
+      const nav = button.closest('.mf-nav');
+      const tab = button.getBoundingClientRect();
+      const viewport = nav.getBoundingClientRect();
+      return tab.left >= viewport.left - 1 && tab.right <= viewport.right + 1;
+    });
+    assert.equal(activeTabVisible, true, 'selected team tab should remain inside the visible navigation strip');
+    await tinyContext.close();
   } finally {
     try { await browser.close(); } catch (error) {}
     server.kill();

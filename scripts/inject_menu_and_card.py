@@ -29,6 +29,7 @@ STUB_MENU = re.compile(r'<span\b[^>]*\bid=["\']mdm1m-btn["\'][^>]*>\s*</span>[ \
 STYLE_RE = re.compile(r"<style>\s*#mdm1m-btn\{.*?</style>", re.S)
 HAS_MUSIC = re.compile(r'id=["\']bg-music["\']', re.I)
 HAS_GLOBAL_JS = re.compile(r'js/global\.js', re.I)
+LIGHT_APP = re.compile(r'<meta\b(?=[^>]*\bname=["\']mdm1-page-profile["\'])(?=[^>]*\bcontent=["\']app-lite["\'])[^>]*>', re.I)
 PANEL_RE = re.compile(r'(<nav id="mdm1m-panel"[^>]*>)(.*?)(</nav>)', re.S | re.I)
 DEFAULT_TRACK = "/audio/index.mp3"
 MUSIC_CSS = ("<style>#music-btn{position:fixed;bottom:5.5rem;left:1.5rem;z-index:999;width:48px;height:48px;border-radius:50%;"
@@ -140,12 +141,16 @@ def transform(text: str, menu: dict[str, str], v3d: tuple[str, str] | None = Non
         role = ' role="navigation"' if tag == "div" else ""
         block = (menu["button"] + "\n" + f'<{tag} id="mdm1m-panel"{role}>' + absolutize(menu["panel_inner"]) + f"</{tag}>\n" + menu["script"] + "\n")
         text = text[:body_pos] + block + text[body_pos:]
-    add_music = not HAS_MUSIC.search(text)
+    light_app = bool(LIGHT_APP.search(text))
+    add_music = not light_app and not HAS_MUSIC.search(text)
     if add_music:   # موسيقى الخلفية كباقي الموقع (global.js يتولى التشغيل والاختيار المحفوظ)
         pos = list(re.finditer(r"</\s*body\s*>", text, re.I))[-1].start()
         extra = MUSIC_HTML + ('' if HAS_GLOBAL_JS.search(text) else '<script src="/js/global.js"></script>\n')
         text = text[:pos] + extra + text[pos:]
         head_add.append(MUSIC_CSS)
+    elif light_app and not HAS_GLOBAL_JS.search(text):
+        pos = list(re.finditer(r"</\s*body\s*>", text, re.I))[-1].start()
+        text = text[:pos] + '<script src="/js/global.js"></script>\n' + text[pos:]
     # Always refresh the shared picker URL so browsers pick up the fix that stops
     # machine-translating the source (Arabic) copy into itself.
     text = re.sub(r'(<script\b[^>]*src=["\'][^"\']*?/js/lang\.js)(?:\?[^"\']*)?(["\'][^>]*>)',
@@ -153,10 +158,10 @@ def transform(text: str, menu: dict[str, str], v3d: tuple[str, str] | None = Non
     if not re.search(r'<script\b[^>]*src=["\'][^"\']*?/js/lang\.js\?v=20261203notranslate["\']', text, re.I):
         pos = list(re.finditer(r"</\s*body\s*>", text, re.I))[-1].start()
         text = text[:pos] + '<script src="/js/lang.js?v=20261203notranslate" defer></script>\n' + text[pos:]
-    if "js/music-resume.js" not in text:      # same song + position when moving between pages
+    if not light_app and "js/music-resume.js" not in text:      # same song + position when moving between pages
         pos = list(re.finditer(r"</\s*body\s*>", text, re.I))[-1].start()
         text = text[:pos] + '<script src="/js/music-resume.js"></script>\n' + text[pos:]
-    if v3d and not HAS_3D.search(text):   # interactive 3D layer: ambient galaxy, gateways, card tilt (see scripts/3d/)
+    if v3d and not light_app and not HAS_3D.search(text):   # interactive 3D layer: ambient galaxy, gateways, card tilt (see scripts/3d/)
         pos = list(re.finditer(r"</\s*body\s*>", text, re.I))[-1].start()
         text = text[:pos] + f'<script type="module" src="/js/mdm1-3d.js?v={v3d[0]}"></script>\n' + text[pos:]
         head_add.append(f'<link rel="stylesheet" href="/css/mdm1-3d.css?v={v3d[1]}">')
