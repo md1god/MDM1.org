@@ -5,7 +5,7 @@ const Quran = require('../quran.js');
 const counts = [7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
 function corpus() {
   return {
-    schema_version: 1, ayah_count: 6236,
+    schema_version: 1, ayah_count: 6236, source: { sha256: 'a'.repeat(64), size_bytes: 100 },
     surahs: counts.map((count, i) => ({
       number: i + 1, name: 'سورة ' + (i + 1), ayah_count: count,
       basmala_display: i !== 0 && i !== 8,
@@ -42,4 +42,23 @@ test('search returns exact phrase before partial matches', () => {
   const r = Quran.search(c, 'ذلك الكتاب لا ريب فيه', 10);
   assert.equal(r[0].surah_number, 2);
   assert.equal(r[0].match_type, 'phrase');
+});
+
+test('exact Quran quote verifier accepts every original ayah and rejects altered text', () => {
+  const c = corpus();
+  for (const surah of c.surahs) {
+    for (const ayah of surah.ayahs) {
+      assert.equal(Quran.verifyQuote(c, surah.number, ayah.number, ayah.text).ok, true);
+      assert.equal(Quran.verifyQuote(c, surah.number, ayah.number, ayah.text + 'م').ok, false);
+    }
+  }
+  assert.equal(Quran.verifyQuote(c, 1, 1, 'بِسْمِ اللَّهِ').ok, true);
+  assert.equal(Quran.verifyQuote(c, 1, 1, 'بِسْمِ اللهِ').ok, false);
+  assert.equal(Quran.verifyQuote(c, 1, 2, 'غير موجود').status, 'quote_rejected');
+  assert.equal(Quran.verifyQuote(c, 999, 1, 'نص').status, 'invalid_reference');
+});
+test('rejects missing or invalid source checksum', () => {
+  const c = corpus();
+  c.source.sha256 = null;
+  assert.equal(Quran.validateCorpus(c).ok, false);
 });
