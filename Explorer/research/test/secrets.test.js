@@ -3,13 +3,19 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Secrets = require('../secrets.js');
 
-test('failed persistent secret deletion preserves the session copy for retry', async () => {
-  const name = 'test.retry.secret';
-  Secrets.setSession(name, 'still-available');
+test('session-only secret can be removed when IndexedDB is unavailable', async () => {
+  const name = 'test.session.secret';
+  Secrets.setSession(name, 'temporary-value');
   try {
-    await assert.rejects(() => Secrets.removeSecret(name), /IndexedDB غير متاح/);
-    assert.equal(await Secrets.getSecret(name), 'still-available');
+    assert.equal(await Secrets.hasSecret(name), true);
+    assert.deepEqual(await Secrets.removeSecret(name), { ok: true, sessionOnly: true });
+    assert.equal(await Secrets.hasSecret(name), false);
+    assert.equal(await Secrets.getSecret(name), null);
   } finally {
     Secrets.clearSession();
   }
+});
+
+test('persistent secret deletion reports IndexedDB failure', async () => {
+  await assert.rejects(() => Secrets.removeSecret('test.persisted.secret'), /IndexedDB غير متاح/);
 });
