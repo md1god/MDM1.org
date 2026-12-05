@@ -69,7 +69,7 @@ function evaluate(golden, outputs, k, options) {
   const outputById = indexById(outputs);
   let expected = 0, retrieved = 0, citations = 0, exactQuotes = 0;
   let claims = 0, unsupportedClaims = 0, fabricatedSources = 0;
-  let refusalCases = 0, correctRefusals = 0, incorrectRefusals = 0, missingOutputs = 0;
+  let refusalCases = 0, correctRefusals = 0, incorrectRefusals = 0, missedRefusals = 0, missingOutputs = 0;
   let refusalDecisions = 0, correctRefusalDecisions = 0;
   const perItem = [];
 
@@ -105,7 +105,9 @@ function evaluate(golden, outputs, k, options) {
     if (expectedRefusal) {
       refusalCases++;
       if (actualRefusal) correctRefusals++;
-      else incorrectRefusals++;
+      else missedRefusals++;
+    } else if (actualRefusal) {
+      incorrectRefusals++;
     }
     if (result) {
       refusalDecisions++;
@@ -136,11 +138,12 @@ function evaluate(golden, outputs, k, options) {
     correct_refusal_rate: refusalCases ? correctRefusals / refusalCases : null,
     refusal_decision_accuracy: refusalDecisions ? correctRefusalDecisions / refusalDecisions : null,
     incorrect_refusal_count: incorrectRefusals,
+    missed_refusal_count: missedRefusals,
     counts: {
       expected_source_refs: expected, retrieved_expected_refs: retrieved,
       citations, exact_quotes: exactQuotes, claims, unsupported_claims: unsupportedClaims,
       refusal_cases: refusalCases, correct_refusals: correctRefusals,
-      incorrect_refusals: incorrectRefusals, refusal_decisions: refusalDecisions
+      incorrect_refusals: incorrectRefusals, missed_refusals: missedRefusals, refusal_decisions: refusalDecisions
     },
     interpretation: 'هذه مقاييس حتمية للاسترجاع ووجود الاقتباس فقط؛ لا تثبت أن المصدر يستلزم الادعاء دلالياً أو أنه مرجع علمي معتمد. دقة قرار الامتناع تشمل حالات الإجابة والامتناع معاً.',
     items: perItem
