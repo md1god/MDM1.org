@@ -9,38 +9,53 @@
 
   function t(k) { return I.t(k); }
   function app() { return document.getElementById('app'); }
-  function toast(msg, kind) { var el = document.createElement('div'); el.className = 'mf-toast ' + (kind || ''); el.textContent = msg; document.body.appendChild(el); setTimeout(function () { el.remove(); }, 4000); }
+  function toast(msg, kind) { var el = document.createElement('div'); el.className = 'mf-toast ' + (kind || ''); el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); el.textContent = msg; document.body.appendChild(el); setTimeout(function () { el.remove(); }, 4000); }
 
   function openCloudSyncPanel() {
     var old = document.getElementById('mufassirCloudSyncPanel'); if (old) old.remove();
+    var prevFocus = document.activeElement;
     var s = state.cloudSync ? state.cloudSync.status() : { signedIn: false };
     var modal = document.createElement('div'); modal.id = 'mufassirCloudSyncPanel'; modal.className = 'mf-install-help';
     modal.innerHTML = '<section class="mf-install-help-card mf-cloud-card" role="dialog" aria-modal="true" aria-labelledby="mfCloudTitle">' +
-      '<h2 id="mfCloudTitle">☁️ مزامنة مشفّرة بين أجهزتك</h2>' +
-      '<p>تُشفّر بيانات المشاريع والوثائق والنتائج على جهازك قبل إرسالها. لا تُرسل مفاتيح النماذج أو مسارات مجلدات الكمبيوتر. سجّل الدخول بحساب Google نفسه على الهاتف والكمبيوتر.</p>' +
-      '<div class="mf-cloud-status" id="mfCloudStatus">' + (s.signedIn ? 'متصل بحساب Google: ' + esc(s.email || '') : 'لم تسجل الدخول بعد.') + '</div>' +
-      (s.signedIn ? '<label for="mfSyncPass">عبارة تشفير المزامنة (12 حرفاً على الأقل؛ استخدم العبارة نفسها على كل جهاز)</label><input id="mfSyncPass" type="password" autocomplete="new-password" minlength="12" placeholder="عبارة خاصة بك — لا تُرسل إلى الخادم" />' +
-       '<p class="mf-cloud-warning">احتفظ بعبارة التشفير: لا يمكن فك النسخة السحابية من دونها؛ إذا نسيتها فلن نستطيع استعادة بياناتك.</p>' +
-       '<div class="mf-row-actions"><button class="mf-btn primary" id="mfSyncStart" type="button">بدء المزامنة الآن</button><button class="mf-btn" id="mfSyncSignout" type="button">إيقاف وتسجيل الخروج</button></div>' :
-       '<div class="mf-row-actions"><button class="mf-btn primary" id="mfSyncGoogle" type="button">تسجيل الدخول عبر Google</button></div>') +
-      '<div class="mf-row-actions"><button class="mf-btn" id="mfSyncClose" type="button">إغلاق</button></div></section>';
+      '<h2 id="mfCloudTitle">' + esc(t('cloudTitle')) + '</h2>' +
+      '<p>' + esc(t('cloudDesc')) + '</p>' +
+      '<div class="mf-cloud-status" id="mfCloudStatus">' + (s.signedIn ? esc(t('cloudConnected')) + esc(s.email || '') : esc(t('cloudNotSignedIn'))) + '</div>' +
+      (s.signedIn ? '<label for="mfSyncPass">' + esc(t('cloudPassLabel')) + '</label><input id="mfSyncPass" type="password" autocomplete="new-password" minlength="12" placeholder="' + esc(t('cloudPassPlaceholder')) + '" />' +
+       '<p class="mf-cloud-warning">' + esc(t('cloudWarning')) + '</p>' +
+       '<div class="mf-row-actions"><button class="mf-btn primary" id="mfSyncStart" type="button">' + esc(t('cloudStart')) + '</button><button class="mf-btn" id="mfSyncSignout" type="button">' + esc(t('cloudSignOutBtn')) + '</button></div>' :
+       '<div class="mf-row-actions"><button class="mf-btn primary" id="mfSyncGoogle" type="button">' + esc(t('cloudSignInGoogle')) + '</button></div>') +
+      '<div class="mf-row-actions"><button class="mf-btn" id="mfSyncClose" type="button">' + esc(t('close')) + '</button></div></section>';
     document.body.appendChild(modal);
-    var close = function () { if (modal.parentNode) modal.remove(); };
+    var onKeyDown = function (e) { if (e.key === 'Escape') { e.preventDefault(); close(); } };
+    var close = function () {
+      document.removeEventListener('keydown', onKeyDown);
+      if (modal.parentNode) modal.remove();
+      if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus();
+    };
+    document.addEventListener('keydown', onKeyDown);
     modal.querySelector('#mfSyncClose').onclick = close;
     modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
+    var initialFocus = modal.querySelector('#mfSyncPass, #mfSyncGoogle, #mfSyncClose');
+    if (initialFocus) initialFocus.focus();
     var google = modal.querySelector('#mfSyncGoogle');
     if (google) google.onclick = function () { google.disabled = true; state.cloudSync.signIn().catch(function (e) { google.disabled = false; toast(e.message, 'err'); }); };
     var start = modal.querySelector('#mfSyncStart');
     if (start) start.onclick = async function () {
       var input = modal.querySelector('#mfSyncPass'), pass = input.value;
-      if (pass.length < 12) { input.focus(); toast('عبارة التشفير يجب ألا تقل عن 12 حرفاً.', 'err'); return; }
-      start.disabled = true; start.textContent = 'جارٍ التشفير والمزامنة…';
-      try { var r = await state.cloudSync.enableAuto(pass); modal.querySelector('#mfCloudStatus').textContent = 'تمت المزامنة؛ ستُزامن التغييرات تلقائياً ما دامت الصفحة مفتوحة. (' + r.records + ' سجل)'; input.value = ''; }
-      catch (e) { modal.querySelector('#mfCloudStatus').textContent = 'لم تكتمل المزامنة: ' + e.message; }
-      finally { start.disabled = false; start.textContent = 'مزامنة الآن'; }
+      if (pass.length < 12) { input.focus(); toast(t('cloudPassTooShort'), 'err'); return; }
+      start.disabled = true; start.textContent = t('cloudSyncing');
+      try { var r = await state.cloudSync.enableAuto(pass); modal.querySelector('#mfCloudStatus').textContent = t('cloudSyncedPrefix') + r.records + t('cloudRecordsSuffix'); input.value = ''; }
+      catch (e) { modal.querySelector('#mfCloudStatus').textContent = t('cloudSyncIncomplete') + e.message; }
+      finally { start.disabled = false; start.textContent = t('cloudSyncNow'); }
     };
     var signout = modal.querySelector('#mfSyncSignout');
-    if (signout) signout.onclick = async function () { state.cloudSync.disableAuto(); await state.cloudSync.signOut(); close(); toast('تم إيقاف المزامنة وتسجيل الخروج. لم تُحذف البيانات من هذا الجهاز.'); };
+    if (signout) signout.onclick = async function () { state.cloudSync.disableAuto(); await state.cloudSync.signOut(); close(); toast(t('cloudSignedOutToast')); };
+  }
+
+  async function ensurePdfFont() {
+    if (window.MufassirFontTtf) return window.MufassirFontTtf;
+    try { var r = await fetch(new URL('fonts/Cairo-Arabic.ttf', document.baseURI).href); if (r.ok) window.MufassirFontTtf = new Uint8Array(await r.arrayBuffer()); } catch (e) {}
+    return window.MufassirFontTtf;
   }
 
   async function boot() {
@@ -48,20 +63,18 @@
       I.apply();
     var MufassirStore = window.MufassirStore;
     state.store = await MufassirStore.open();
-    state.cloudSync = window.MufassirCloudSync.create(state.store, window.MDM1Auth, { onStatus: function (s) { var el = document.getElementById('mfCloudStatus'); if (el && s.error) el.textContent = 'تعذّر التزامن: ' + s.error; } });
+    state.cloudSync = window.MufassirCloudSync.create(state.store, window.MDM1Auth, { onStatus: function (s) { var el = document.getElementById('mfCloudStatus'); if (el && s.error) el.textContent = t('cloudSyncError') + s.error; } });
     state.projects = new Projects.Projects(state.store);
     state.tasks = new Tasks.Tasks(state.store);
     state.team = new Team.Team(state.store, state.tasks);
     state.kb = new KB.KB(state.store, Embed.createEmbedder({ type: 'builtin' }), { concurrency: 2 });
     var savedConnectors = await state.store.get('kv', 'mufassir.connectors');
     state.connectors = await Connectors.Connectors.load(function (u) { return fetch(new URL(u, document.baseURI).href); }, savedConnectors && savedConnectors.value);
-    // load Cairo TTF once for PDF export
-    try { var r = await fetch(new URL('fonts/Cairo-Arabic.ttf', document.baseURI).href); if (r.ok) window.MufassirFontTtf = new Uint8Array(await r.arrayBuffer()); } catch (e) {}
     window.MUFASSIR_VENDOR = new URL('vendor', document.baseURI).href;
     var curId = await state.projects.current();
     if (curId) state.project = await state.projects.get(curId);
     render();
-    if (window.MDM1Auth && window.MDM1Auth.ready) window.MDM1Auth.ready.then(function () { var el = document.getElementById('mfCloudStatus'); if (el) el.textContent = state.cloudSync.status().signedIn ? 'متصل بحساب Google: ' + state.cloudSync.status().email : 'لم تسجل الدخول بعد.'; }).catch(function () {});
+    if (window.MDM1Auth && window.MDM1Auth.ready) window.MDM1Auth.ready.then(function () { var el = document.getElementById('mfCloudStatus'); if (el) el.textContent = state.cloudSync.status().signedIn ? t('cloudConnected') + state.cloudSync.status().email : t('cloudNotSignedIn'); }).catch(function () {});
     await restoreWorkspace();
     // restore saved provider (no key in UI)
       try { var pp = await state.store.get('kv', 'mufassir.provider'); if (pp && pp.value) state.provider = pp.value; } catch (e) {}
@@ -82,8 +95,8 @@
       { id: 'home', icon: '🏠', label: t('home') },
       { id: 'projects', icon: '🗂️', label: t('projects') },
       { id: 'research', icon: '🔬', label: t('researchSpace') },
-      { id: 'quran', icon: '📖', label: 'القرآن' },
-      { id: 'sources', icon: '📚', label: t('sources') },
+      { id: 'quran', icon: '📖', label: t('quran') },
+      { id: 'sources', icon: '📚', label: t('sourcesNav') },
       { id: 'team', icon: '🧑‍🔬', label: t('team') },
       { id: 'tasks', icon: '🗓️', label: t('tasks') },
       { id: 'reports', icon: '📄', label: t('reports') },
@@ -95,12 +108,12 @@
       '<img class="mf-logo" src="icon-explorer-192.webp" alt="" width="52" height="52" /><div><h1>' + esc(t('appName')) + ' <small>' + esc(t('appNameEn')) + '</small></h1><p class="mf-tagline">' + esc(t('tagline')) + '</p></div></div>' +
       '<div class="mf-top-actions">' +
       (state.project ? '<span class="mf-current">' + esc(state.project.name) + '</span>' : '') +
-      '<button class="mf-btn mf-install-btn install-app-btn" id="installAppBtn" type="button" title="تثبيت التطبيق على هذا الجهاز">⬇️ تثبيت التطبيق</button>' +
-      '<button class="mf-btn mf-sync-btn" id="cloudSyncBtn" type="button" title="مزامنة مشفّرة بين أجهزتك">☁️ مزامنة</button>' +
+      '<button class="mf-btn mf-install-btn install-app-btn" id="installAppBtn" type="button" title="' + esc(t('installAppTitle')) + '">' + esc(t('installApp')) + '</button>' +
+      '<button class="mf-btn mf-sync-btn" id="cloudSyncBtn" type="button" title="' + esc(t('cloudSyncTitle')) + '">' + esc(t('cloudSyncBtn')) + '</button>' +
       '<button class="mf-btn" id="langToggle" title="' + esc(t('language')) + '">' + (I.getLang() === 'ar' ? 'EN' : 'عربي') + '</button>' +
       '</div></header>' +
       '<div class="mf-layout"><nav class="mf-nav" aria-label="' + esc(t('home')) + '">' +
-      sections.map(function (s) { return '<button class="mf-nav-item' + (state.section === s.id ? ' active' : '') + '" data-section="' + s.id + '"><span aria-hidden="true">' + s.icon + '</span><span>' + esc(s.label) + '</span></button>'; }).join('') +
+      sections.map(function (s) { return '<button class="mf-nav-item' + (state.section === s.id ? ' active' : '') + '" data-section="' + s.id + '"' + (state.section === s.id ? ' aria-current="page"' : '') + '><span aria-hidden="true">' + s.icon + '</span><span>' + esc(s.label) + '</span></button>'; }).join('') +
       '</nav><main class="mf-content" id="content"></main></div>' +
       '<footer class="mf-footer"><span>' + esc(t('offlineNote')) + '</span><span>' + esc(t('notReligiousAuthority')) + '</span></footer>';
     document.getElementById('langToggle').addEventListener('click', function () { I.toggle(); render(); });
@@ -156,7 +169,7 @@
       card(t('tasksStatus'), '<ul class="mf-stats"><li>' + esc(t('pending')) + ': ' + counts.queued + '</li><li>' + esc(t('working')) + ': ' + counts.running + '</li><li>' + esc(t('done')) + ': ' + counts.succeeded + '</li><li>' + esc(t('failed')) + ': ' + counts.failed + '</li></ul>') +
       card(t('recentReports'), reportsAll.slice(0, 5).map(function (r) { return '<div class="mf-list-item">' + esc(r.title) + '</div>'; }).join('') || '<p class="mf-muted">—</p>') +
       card(t('sourcesAdded'), '<p class="mf-big">' + docsAll.length + '</p>') +
-      card(t('indexingStatus'), '<p>' + esc(t('indexed')) + ': ' + chunks + ' ' + esc('مقطع') + '</p><p class="mf-muted">' + esc(t('embedderNote')) + '</p>') +
+      card(t('indexingStatus'), '<p>' + esc(t('indexed')) + ': ' + chunks + ' ' + esc(t('chunkUnit')) + '</p><p class="mf-muted">' + esc(t('embedderNote')) + '</p>') +
       card(t('modelStatus'), '<p>' + provStatus + '</p><p class="mf-muted">' + esc(t('offlineNote')) + '</p>') +
       '</div>';
     var cb = document.getElementById('createBtn'); if (cb) cb.addEventListener('click', function () { state.section = 'projects'; render(); });
@@ -236,53 +249,53 @@
   function renderResearchResult(r, reviewer, subtasks) {
     var cats = {}; (r.claims || []).forEach(function (c) { (cats[c.category] = cats[c.category] || []).push(c); });
     var catHtml = Object.keys(cats).map(function (cat) { return '<div class="mf-cat"><h4>' + esc(cat) + '</h4><ul>' + cats[cat].map(function (c) { return '<li>' + esc(c.text) + ' ' + cites(c.citations) + '</li>'; }).join('') + '</ul></div>'; }).join('');
-    var quranHtml = (r.quranVerses || []).map(function (ref) { return '<div class="mf-quran-citation"><strong>' + esc(ref.surah_name) + ' · الآية ' + ref.ayah_number + '</strong><p>' + esc(ref.text) + '</p></div>'; }).join('');
+    var quranHtml = (r.quranVerses || []).map(function (ref) { return '<div class="mf-quran-citation"><strong>' + esc(ref.surah_name) + ' · ' + esc(t('ayahLabel')) + ' ' + ref.ayah_number + '</strong><p>' + esc(ref.text) + '</p></div>'; }).join('');
     return '<section class="mf-result">' +
       '<div class="mf-result-head"><span class="mf-badge ' + (r.verified ? 'ok' : 'warn') + '">' + esc(r.verified ? t('verified') : t('notVerified')) + '</span>' +
       '<span>' + esc(t('confidence')) + ': ' + (r.confidence != null ? Math.round(r.confidence * 100) + '%' : '—') + '</span>' +
-      (reviewer ? '<span>مراجع مستقل: ' + esc(reviewer) + '</span>' : '') + '</div>' +
+      (reviewer ? '<span>' + esc(t('independentReviewer')) + esc(reviewer) + '</span>' : '') + '</div>' +
       '<h3>' + esc(t('findings')) + '</h3><div class="mf-findings">' + esc(r.finalAnswer || r.answerDraft || '').replace(/\n/g, '<br>') + '</div>' +
-      (catHtml ? '<h3>' + esc('الفئات (لا تُخلط)') + '</h3>' + catHtml : '') +
-      (quranHtml ? '<h3>آيات مسترجعة من المصحف المحلي</h3><div class="mf-quran-citations">' + quranHtml + '</div>' : '') +
-      (r.modelAnalysis && r.modelAnalysis.status === 'validated' && r.modelAnalysis.displayable === true ? '<div class="mf-model-analysis"><h4>' + esc('تحليل النموذج (مدقق الادعاءات)') + '</h4><p>' + esc(r.modelAnalysis.text) + '</p></div>' : (r.modelAnalysis ? '<p class="mf-muted">تم حجب تحليل النموذج لأنه لم يجتز مدقق الادعاءات بعد.</p>' : '')) +
-      (r.missing && r.missing.length ? '<h4>' + esc('معلومات ناقصة') + '</h4><ul>' + r.missing.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul>' : '') +
-      (r.conflicts && r.conflicts.length ? '<h4>' + esc('اعتراضات/اختلافات محتملة') + '</h4><ul>' + r.conflicts.map(function (c) { return '<li>' + esc(c.note || c.claim) + '</li>'; }).join('') + '</ul>' : '') +
+      (catHtml ? '<h3>' + esc(t('categoriesSeparated')) + '</h3>' + catHtml : '') +
+      (quranHtml ? '<h3>' + esc(t('quranVersesRetrieved')) + '</h3><div class="mf-quran-citations">' + quranHtml + '</div>' : '') +
+      (r.modelAnalysis && r.modelAnalysis.status === 'validated' && r.modelAnalysis.displayable === true ? '<div class="mf-model-analysis"><h4>' + esc(t('modelAnalysisHeading')) + '</h4><p>' + esc(r.modelAnalysis.text) + '</p></div>' : (r.modelAnalysis ? '<p class="mf-muted">' + esc(t('modelAnalysisBlocked')) + '</p>' : '')) +
+      (r.missing && r.missing.length ? '<h4>' + esc(t('missingInfo')) + '</h4><ul>' + r.missing.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul>' : '') +
+      (r.conflicts && r.conflicts.length ? '<h4>' + esc(t('potentialConflicts')) + '</h4><ul>' + r.conflicts.map(function (c) { return '<li>' + esc(c.note || c.claim) + '</li>'; }).join('') + '</ul>' : '') +
       '<h4>' + esc(t('sources')) + '</h4><ul class="mf-cites">' + (r.evidence || []).slice(0, 12).map(function (e) { return '<li>' + citeLine(e) + '</li>'; }).join('') + '</ul>' +
       '<div class="mf-report-actions"><button class="mf-btn primary" id="genReport">' + esc(t('generateReport')) + '</button></div>' +
       '</section>';
   }
-  function cites(citations) { if (!citations || !citations.length) return ''; return '<span class="mf-citelist">[' + citations.map(function (c) { return esc((c.file || 'مصدر') + (c.page != null ? ' ص' + c.page : (c.section ? ' ' + c.section : ''))); }).join('؛ ') + ']</span>'; }
-  function citeLine(e) { return '<strong>' + esc(e.file || 'مصدر') + '</strong>' + (e.page != null ? ' — ' + esc(t('page')) + ' ' + e.page : '') + (e.section ? ' — ' + esc(t('section')) + ' ' + esc(e.section) : '') + '<small>' + esc(e.snippet || '') + '</small>'; }
+  function cites(citations) { if (!citations || !citations.length) return ''; return '<span class="mf-citelist">[' + citations.map(function (c) { return esc((c.file || t('sourceFallback')) + (c.page != null ? ' ' + t('pageShort') + c.page : (c.section ? ' ' + c.section : ''))); }).join('؛ ') + ']</span>'; }
+  function citeLine(e) { return '<strong>' + esc(e.file || t('sourceFallback')) + '</strong>' + (e.page != null ? ' — ' + esc(t('page')) + ' ' + e.page : '') + (e.section ? ' — ' + esc(t('section')) + ' ' + esc(e.section) : '') + '<small>' + esc(e.snippet || '') + '</small>'; }
   function bindReportButtons(result) { var b = document.getElementById('genReport'); if (b) b.addEventListener('click', async function () { await generateReportFrom(result); }); }
 
 
   /* ---------------- QURAN CORPUS ---------------- */
   async function renderQuran(content) {
-    content.innerHTML = '<h2>المصحف الشريف</h2><p class="mf-note">استيراد محلي لمصدر القرآن، مع فهرسة مستقلة على مستوى السورة والآية. لا يُرسل النص إلى أي مزود خارجي.</p><div id="quranWorkspace"><p class="mf-muted">جارٍ تحميل فهرس القرآن…</p></div>';
+    content.innerHTML = '<h2>' + esc(t('quranTitle')) + '</h2><p class="mf-note">' + esc(t('quranWorkspaceNote')) + '</p><div id="quranWorkspace"><p class="mf-muted">' + esc(t('quranLoading')) + '</p></div>';
     var corpus = null;
     try { corpus = await Quran.load({ store: state.store }); }
     catch (e) {
-      document.getElementById('quranWorkspace').innerHTML = '<p class="mf-error">تعذر تحميل قاعدة القرآن: ' + esc(e.message) + '</p>';
+      document.getElementById('quranWorkspace').innerHTML = '<p class="mf-error">' + esc(t('quranLoadError')) + esc(e.message) + '</p>';
     }
     if (!corpus) {
       document.getElementById('quranWorkspace').innerHTML =
-        '<div class="mf-card"><h3>استيراد ملف المصحف</h3>' +
-        '<p>اختر ملف HTML المرفق للمصحف. سيُفحص ترتيب السور والآيات، ثم تُحفظ نسخة منظمة محلياً في قاعدة بيانات هذا المتصفح.</p>' +
-        '<p class="mf-muted">لا يُرفع الملف إلى الخادم. لا يُعد الفحص البنيوي تصديقاً على الرواية أو الرسم أو المصدر.</p>' +
-        '<label class="mf-btn mf-quran-import">اختيار ملف المصحف <input id="quranImportFile" type="file" accept=".html,.htm,text/html" /></label>' +
+        '<div class="mf-card"><h3>' + esc(t('quranImportTitle')) + '</h3>' +
+        '<p>' + esc(t('quranImportDesc')) + '</p>' +
+        '<p class="mf-muted">' + esc(t('quranImportNote')) + '</p>' +
+        '<label class="mf-btn mf-quran-import">' + esc(t('quranChooseFileBtn')) + ' <input id="quranImportFile" type="file" accept=".html,.htm,text/html" /></label>' +
         '<div id="quranImportStatus" class="mf-muted" aria-live="polite"></div></div>';
       var importInput = document.getElementById('quranImportFile');
       if (importInput) importInput.addEventListener('change', async function () {
         var file = importInput.files && importInput.files[0]; if (!file) return;
         var status = document.getElementById('quranImportStatus');
-        if (status) status.textContent = 'جارٍ فحص الملف وحفظه محلياً…';
+        if (status) status.textContent = t('quranImporting');
         importInput.disabled = true;
         try {
           corpus = await Quran.importHtml(file, state.store);
-          toast('تم استيراد ' + corpus.surah_count + ' سورة و' + corpus.ayah_count + ' آية محلياً.');
+          toast(t('quranImportSuccessPrefix') + corpus.surah_count + t('quranSurahsCount') + t('quranAnd') + corpus.ayah_count + t('quranAyahsCount') + t('quranImportLocalSuffix'));
           await renderQuran(content);
         } catch (e) {
-          if (status) status.textContent = 'فشل الاستيراد: ' + e.message;
+          if (status) status.textContent = t('quranImportFailed') + e.message;
           importInput.disabled = false;
         }
       });
@@ -294,20 +307,20 @@
     }).join('');
     var hashLabel = corpus.source && corpus.source.sha256 ? ' · SHA-256: ' + corpus.source.sha256 : '';
     document.getElementById('quranWorkspace').innerHTML =
-      '<div class="mf-card"><div class="mf-quran-stats"><strong>' + corpus.surah_count + ' سورة</strong><strong>' + corpus.ayah_count + ' آية</strong></div>' +
-      '<p class="mf-muted">المصدر: ' + esc(corpus.source && corpus.source.file_name || 'ملف محلي') + esc(hashLabel) + '</p>' +
-      '<p class="mf-muted">حالة المصدر: ' + esc(corpus.source && corpus.source.provenance || 'غير موثق خارجياً') + '</p>' +
-      '<div class="mf-quran-controls"><label>السورة<select id="quranSurah">' + options + '</select></label>' +
-      '<label>بحث نصي في الآيات<input id="quranQuery" type="search" placeholder="اكتب كلمة أو عبارة من الآية…" /></label>' +
-      '<button class="mf-btn primary" id="quranSearch" type="button">بحث</button></div>' +
+      '<div class="mf-card"><div class="mf-quran-stats"><strong>' + corpus.surah_count + esc(t('quranSurahsCount')) + '</strong><strong>' + corpus.ayah_count + esc(t('quranAyahsCount')) + '</strong></div>' +
+      '<p class="mf-muted">' + esc(t('quranSourceLabel')) + esc(corpus.source && corpus.source.file_name || t('quranLocalFile')) + esc(hashLabel) + '</p>' +
+      '<p class="mf-muted">' + esc(t('quranProvenanceLabel')) + esc(corpus.source && corpus.source.provenance || t('quranProvenanceUnknown')) + '</p>' +
+      '<div class="mf-quran-controls"><label>' + esc(t('quranSurahLabel')) + '<select id="quranSurah">' + options + '</select></label>' +
+      '<label>' + esc(t('quranSearchLabel')) + '<input id="quranQuery" type="search" aria-label="' + esc(t('quranSearchLabel')) + '" placeholder="' + esc(t('quranSearchPlaceholder')) + '" /></label>' +
+      '<button class="mf-btn primary" id="quranSearch" type="button">' + esc(t('search')) + '</button></div>' +
       '<div id="quranSearchResults" class="mf-quran-results" aria-live="polite"></div></div>' +
-      '<div class="mf-card"><h3>نسخة خاصة على خادم Explorer</h3>' +
-      '<p class="mf-muted">رفع اختياري للملف الأصلي إلى مساحة خاصة، مع إعادة فحصه على الخادم. يتطلب تسجيل الدخول بحساب Google. الرفع لا يثبت مصدر المصحف أو الرواية أو الترخيص.</p>' +
-      '<label class="mf-btn mf-quran-import">اختيار الملف الأصلي للرفع <input id="quranCloudFile" type="file" accept=".html,.htm,text/html" /></label>' +
-      '<div class="mf-row-actions"><button class="mf-btn primary" id="quranCloudUpload" type="button">رفع وفحص النسخة على الخادم</button><button class="mf-btn" id="quranCloudSignIn" type="button">تسجيل الدخول</button></div>' +
+      '<div class="mf-card"><h3>' + esc(t('quranCloudTitle')) + '</h3>' +
+      '<p class="mf-muted">' + esc(t('quranCloudDesc')) + '</p>' +
+      '<label class="mf-btn mf-quran-import">' + esc(t('quranCloudChooseBtn')) + ' <input id="quranCloudFile" type="file" accept=".html,.htm,text/html" /></label>' +
+      '<div class="mf-row-actions"><button class="mf-btn primary" id="quranCloudUpload" type="button">' + esc(t('quranCloudUploadBtn')) + '</button><button class="mf-btn" id="quranCloudSignIn" type="button">' + esc(t('quranCloudSignInBtn')) + '</button></div>' +
       '<div id="quranCloudStatus" class="mf-muted" aria-live="polite"></div></div>' +
       '<div id="quranSurahView"></div>' +
-      '<div class="mf-row-actions"><button class="mf-btn" id="quranReimport" type="button">استبدال نسخة المصحف</button></div>' +
+      '<div class="mf-row-actions"><button class="mf-btn" id="quranReimport" type="button">' + esc(t('quranReimportBtn')) + '</button></div>' +
       '<input id="quranReimportFile" type="file" accept=".html,.htm,text/html" hidden />';
 
     var cloudUploadButton = document.getElementById('quranCloudUpload');
@@ -315,20 +328,20 @@
     var cloudStatus = document.getElementById('quranCloudStatus');
     if (cloudSignInButton) cloudSignInButton.addEventListener('click', function () {
       if (window.MDM1Auth && window.MDM1Auth.openPanel) window.MDM1Auth.openPanel();
-      else if (cloudStatus) cloudStatus.textContent = 'خدمة تسجيل الدخول غير متاحة في هذه الصفحة.';
+      else if (cloudStatus) cloudStatus.textContent = t('quranAuthUnavailable');
     });
     if (cloudUploadButton) cloudUploadButton.addEventListener('click', async function () {
       var fileInput = document.getElementById('quranCloudFile');
       var file = fileInput && fileInput.files && fileInput.files[0];
-      if (!file) { if (cloudStatus) cloudStatus.textContent = 'اختر ملف HTML الأصلي أولاً.'; return; }
+      if (!file) { if (cloudStatus) cloudStatus.textContent = t('quranChooseHtmlFirst'); return; }
       cloudUploadButton.disabled = true;
-      if (cloudStatus) cloudStatus.textContent = 'جارٍ التحقق من جلسة الدخول ورفع الملف الخاص…';
+      if (cloudStatus) cloudStatus.textContent = t('quranCheckingSession');
       try {
-        if (!window.MDM1Auth) throw new Error('خدمة تسجيل الدخول غير متاحة.');
+        if (!window.MDM1Auth) throw new Error(t('quranAuthUnavailableShort'));
         await window.MDM1Auth.ready;
         var token = await window.MDM1Auth.requireGoogle();
         var authConfig = window.OFFICE_CONFIG && window.OFFICE_CONFIG.auth || {};
-        if (!authConfig.supabaseUrl || !authConfig.publishableKey) throw new Error('إعدادات Supabase العامة غير مكتملة.');
+        if (!authConfig.supabaseUrl || !authConfig.publishableKey) throw new Error(t('quranSupabaseIncomplete'));
         var form = new FormData();
         form.append('file', file, file.name);
         var endpoint = String(authConfig.supabaseUrl).replace(/\/+$/, '') + '/functions/v1/explorer-quran-import';
@@ -339,15 +352,15 @@
         });
         var payload = {};
         try { payload = await uploadResponse.json(); } catch (e) {}
-        if (!uploadResponse.ok || payload.ok !== true) throw new Error(payload.error || ('فشل الرفع (HTTP ' + uploadResponse.status + ').'));
+        if (!uploadResponse.ok || payload.ok !== true) throw new Error(payload.error || (t('quranUploadFailed') + ' (HTTP ' + uploadResponse.status + ').'));
         if (cloudStatus) cloudStatus.textContent = payload.status === 'already_imported'
-          ? 'هذه البصمة مستوردة بالفعل. رقم النسخة: ' + payload.corpus_id
-          : 'نجح الفحص والاستيراد على الخادم. رقم النسخة: ' + payload.corpus_id + ' · SHA-256: ' + payload.source_sha256;
-        toast('تم فحص النسخة على الخادم بنجاح.');
+          ? t('quranAlreadyImported') + payload.corpus_id
+          : t('quranServerImported') + payload.corpus_id + ' · SHA-256: ' + payload.source_sha256;
+        toast(t('quranServerVerifiedToast'));
       } catch (error) {
         if (cloudStatus) cloudStatus.textContent = error && error.code === 'GOOGLE_REQUIRED'
-          ? 'سجّل الدخول بحساب Google ثم أعد محاولة الرفع.'
-          : 'تعذر رفع النسخة: ' + (error && error.message || 'خطأ غير معروف');
+          ? t('quranGoogleRequired')
+          : t('quranUploadErrorPrefix') + (error && error.message || t('unknownError'));
       } finally {
         cloudUploadButton.disabled = false;
       }
@@ -355,7 +368,7 @@
 
     function showSurah(number, focusAyah) {
       var surah = Quran.getSurah(corpus, number); if (!surah) return;
-      var html = '<section class="mf-card mf-quran-surah"><h3>' + esc(surah.name) + '</h3><p class="mf-muted">السورة رقم ' + surah.number + ' · ' + surah.ayah_count + ' آية</p>';
+      var html = '<section class="mf-card mf-quran-surah"><h3>' + esc(surah.name) + '</h3><p class="mf-muted">' + esc(t('quranSurahNumberPrefix')) + surah.number + ' · ' + surah.ayah_count + esc(t('quranAyahsCount')) + '</p>';
       if (surah.basmala_display && surah.basmala_text) html += '<p class="mf-quran-basmala">' + esc(surah.basmala_text) + '</p>';
       html += '<div class="mf-quran-ayah-list">' + surah.ayahs.map(function (ayah) {
         return '<p class="mf-quran-ayah" id="quran-ayah-' + surah.number + '-' + ayah.number + '"><span class="mf-quran-number">' + ayah.number + '</span><span>' + esc(ayah.text) + '</span></p>';
@@ -369,11 +382,11 @@
     function runSearch() {
       var query = document.getElementById('quranQuery').value.trim();
       var box = document.getElementById('quranSearchResults');
-      if (!query) { box.innerHTML = '<p class="mf-muted">اكتب كلمة أو عبارة للبحث.</p>'; return; }
+      if (!query) { box.innerHTML = '<p class="mf-muted">' + esc(t('quranEnterQuery')) + '</p>'; return; }
       var results = Quran.search(corpus, query, 40);
-      box.innerHTML = results.length ? '<h3>نتائج البحث (' + results.length + ')</h3>' + results.map(function (r) {
-        return '<button type="button" class="mf-quran-result" data-quran-surah="' + r.surah_number + '" data-quran-ayah="' + r.ayah_number + '"><strong>' + esc(r.surah_name) + ' · الآية ' + r.ayah_number + '</strong><span>' + esc(r.text) + '</span><small>' + (r.match_type === 'phrase' ? 'مطابقة عبارة' : r.match_type === 'all_terms' ? 'مطابقة الكلمات' : 'مطابقة جزئية') + '</small></button>';
-      }).join('') : '<p class="mf-muted">لم تُعثر على آيات مطابقة.</p>';
+      box.innerHTML = results.length ? '<h3>' + esc(t('searchResultsCount')) + ' (' + results.length + ')</h3>' + results.map(function (r) {
+        return '<button type="button" class="mf-quran-result" data-quran-surah="' + r.surah_number + '" data-quran-ayah="' + r.ayah_number + '"><strong>' + esc(r.surah_name) + ' · ' + esc(t('ayahLabel')) + ' ' + r.ayah_number + '</strong><span>' + esc(r.text) + '</span><small>' + esc(r.match_type === 'phrase' ? t('matchPhrase') : r.match_type === 'all_terms' ? t('matchAllTerms') : t('matchPartial')) + '</small></button>';
+      }).join('') : '<p class="mf-muted">' + esc(t('quranNoMatches')) + '</p>';
       Array.prototype.forEach.call(box.querySelectorAll('[data-quran-surah]'), function (button) {
         button.addEventListener('click', function () {
           var sn = Number(button.getAttribute('data-quran-surah')), an = Number(button.getAttribute('data-quran-ayah'));
@@ -387,8 +400,8 @@
     document.getElementById('quranReimport').addEventListener('click', function () { document.getElementById('quranReimportFile').click(); });
     document.getElementById('quranReimportFile').addEventListener('change', async function (e) {
       var file = e.target.files && e.target.files[0]; if (!file) return;
-      try { corpus = await Quran.importHtml(file, state.store); toast('تم تحديث نسخة المصحف محلياً.'); await renderQuran(content); }
-      catch (err) { toast('فشل استبدال المصحف: ' + err.message, 'err'); }
+      try { corpus = await Quran.importHtml(file, state.store); toast(t('quranUpdatedToast')); await renderQuran(content); }
+      catch (err) { toast(t('quranReplaceFailed') + err.message, 'err'); }
     });
     showSurah(1);
   }
@@ -398,19 +411,19 @@
     var docs = await state.kb.listDocs(state.project.id);
     var canPick = FS.HandleFS.supported();
     content.innerHTML =
-      '<h2>' + esc(t('sources')) + '</h2>' +
+      '<h2>' + esc(t('sourcesNav')) + '</h2>' +
       '<p class="mf-note">' + esc(t('noFabrication')) + '</p><p class="mf-note">' + esc(t('quranNote')) + '</p>' +
       '<div class="mf-card"><h3>' + esc(t('addSource')) + '</h3>' +
       '<div class="mf-row-actions"><label class="mf-btn">' + esc(t('addSource')) + '<input type="file" id="fileInput" multiple hidden /></label>' +
       '<label class="mf-btn">' + esc(t('linkFolder')) + ' (webkitdirectory)<input type="file" id="dirInput" webkitdirectory hidden /></label>' +
       (canPick ? '<button class="mf-btn primary" id="pickFolder">' + esc(t('linkFolder')) + '</button>' : '') +
       '</div><p class="mf-muted">' + esc(t('browserLimits')) + '</p>' +
-      '<div class="mf-sync-row"><button class="mf-btn" id="syncNow">' + esc('مزامنة الآن') + '</button><button class="mf-btn" id="reconnectFolder">' + esc('إعادة ربط المجلد') + '</button><button class="mf-btn" id="unlinkFolder">' + esc('إلغاء الربط') + '</button><span id="syncStatus" class="mf-muted"></span></div>' +
+      '<div class="mf-sync-row"><button class="mf-btn" id="syncNow">' + esc(t('syncNow')) + '</button><button class="mf-btn" id="reconnectFolder">' + esc(t('reconnectFolder')) + '</button><button class="mf-btn" id="unlinkFolder">' + esc(t('unlinkFolder')) + '</button><span id="syncStatus" class="mf-muted"></span></div>' +
       '<details class="mf-details"><summary>' + esc(t('secureBridge')) + '</summary>' +
-      '<form id="bridgeForm" class="mf-form"><label>Bridge URL<input id="bUrl" value="http://127.0.0.1:8787" /></label><label>Token<input id="bToken" /></label><label>Root id<input id="bRoot" value="root0" /></label><button class="mf-btn" type="submit">' + esc('اتصال') + '</button></form></details></div>' +
+      '<form id="bridgeForm" class="mf-form"><label>Bridge URL<input id="bUrl" value="http://127.0.0.1:8787" /></label><label>Token<input id="bToken" /></label><label>Root id<input id="bRoot" value="root0" /></label><button class="mf-btn" type="submit">' + esc(t('connect')) + '</button></form></details></div>' +
       '<div id="fsBrowser"></div><div id="indexProgress"></div>' +
       '<h3>' + esc(t('sourcesAdded')) + ' (' + docs.length + ')</h3><div class="mf-sources">' +
-      docs.map(function (d) { return '<div class="mf-source"><div><strong>' + esc(d.name) + '</strong><small>' + esc(d.format) + ' · ' + d.chunkCount + ' ' + esc('مقطع') + ' · ' + esc(d.status) + (d.quran ? ' · ⭐ قرآن' : '') + '</small>' + (d.error ? '<small class="mf-error">' + esc(d.error) + '</small>' : '') + '</div><div class="mf-row-actions">' + (d.quran ? '' : '<button class="mf-btn" data-quran="' + esc(d.id) + '">' + esc(t('chooseQuranFile')) + '</button>') + '<button class="mf-btn danger" data-remove-doc="' + esc(d.id) + '">' + esc(t('delete')) + '</button></div></div>'; }).join('') + '</div>' +
+      docs.map(function (d) { return '<div class="mf-source"><div><strong>' + esc(d.name) + '</strong><small>' + esc(d.format) + ' · ' + d.chunkCount + ' ' + esc(t('chunkUnit')) + ' · ' + esc(d.status) + (d.quran ? ' · ⭐ ' + esc(t('quranTag')) : '') + '</small>' + (d.error ? '<small class="mf-error">' + esc(d.error) + '</small>' : '') + '</div><div class="mf-row-actions">' + (d.quran ? '' : '<button class="mf-btn" data-quran="' + esc(d.id) + '">' + esc(t('chooseQuranFile')) + '</button>') + '<button class="mf-btn danger" data-remove-doc="' + esc(d.id) + '">' + esc(t('delete')) + '</button></div></div>'; }).join('') + '</div>' +
       '<div class="mf-card"><h3>' + esc(t('searchKb')) + '</h3><form id="kbSearch"><input id="kbQ" placeholder="' + esc(t('searchKb')) + '" /><select id="kbMode"><option value="hybrid">' + esc(t('hybrid')) + '</option><option value="keyword">' + esc(t('keyword')) + '</option><option value="semantic">' + esc(t('semantic')) + '</option></select><button class="mf-btn" type="submit">' + esc(t('search')) + '</button></form><div id="kbResults"></div><p class="mf-muted">' + esc(t('embedderNote')) + '</p></div>';
 
     // file input (fallback upload)
@@ -440,8 +453,8 @@
   function renderFsList(entries, rel) {
     return '<ul class="mf-fs">' + (rel ? '<li><button class="mf-btn" data-up="' + esc(parentRel(rel)) + '">⬆ ..</button></li>' : '') +
       entries.map(function (e) { return '<li class="mf-fs-' + e.kind + '">' + (e.kind === 'directory' ? '<button class="mf-link" data-dir="' + esc(e.path) + '">📁 ' + esc(e.name) + '</button>' : '<span>📄 ' + esc(e.name) + '</span>') + (e.kind !== 'directory' ? ' <button class="mf-btn" data-file="' + esc(e.path) + '">' + esc(t('index')) + '</button>' : ' <button class="mf-btn" data-dirindex="' + esc(e.path) + '">' + esc(t('index')) + '</button>') + (e.symlink ? ' <span class="mf-warn">symlink</span>' : '') + '</li>'; }).join('') + '</ul>' +
-      '<div class="mf-index-actions"><button class="mf-btn primary" id="indexCurrent" title="' + esc('فهرسة المجلد الحالي فقط') + '">' + esc(t('index')) + ': ' + esc(rel || '/') + ' (' + esc('المجلد الحالي') + ')</button>' +
-      '<button class="mf-btn" id="indexWhole" title="' + esc('فهرسة المشروع بالكامل من الجذر') + '">' + esc(t('index')) + ': ' + esc('المشروع بالكامل') + '</button></div>';
+      '<div class="mf-index-actions"><button class="mf-btn primary" id="indexCurrent" title="' + esc(t('indexCurrentTitle')) + '">' + esc(t('index')) + ': ' + esc(rel || '/') + ' (' + esc(t('currentFolder')) + ')</button>' +
+      '<button class="mf-btn" id="indexWhole" title="' + esc(t('indexWholeTitle')) + '">' + esc(t('index')) + ': ' + esc(t('wholeProject')) + '</button></div>';
   }
   function bindFs() {
     Array.prototype.forEach.call(document.querySelectorAll('[data-dir]'), function (b) { b.addEventListener('click', function () { browse(b.getAttribute('data-dir')); }); });
@@ -501,7 +514,7 @@
     if (!result.ok && result.failed && result.failed.length) toast(t('failed') + ': ' + result.failed.length + ' — ' + esc(result.failed[0].message), 'err');
     return result;
   }
-  function scanSummary(r) { return esc('النطاق: ' + (r.rel || '/')) + ' · ' + esc('معالج') + ' ' + r.processed + ' · ' + esc('جديد/معدّل') + ' ' + r.changed + ' · ' + esc('بلا تغيير') + ' ' + r.unchanged + ' · ' + esc('متجاهَل') + ' ' + r.ignored + ' · ' + esc('فاشل') + ' ' + r.failed.length + ' · ' + esc('محذوف من الفهرس') + ' ' + r.removed + ' · ' + esc(r.ok ? 'نجح' : 'جزئي (لم يُحذف شيء)'); }
+  function scanSummary(r) { return esc(t('scanScope') + (r.rel || '/')) + ' · ' + esc(t('scanProcessed')) + ' ' + r.processed + ' · ' + esc(t('scanChanged')) + ' ' + r.changed + ' · ' + esc(t('scanUnchanged')) + ' ' + r.unchanged + ' · ' + esc(t('scanIgnored')) + ' ' + r.ignored + ' · ' + esc(t('scanFailed')) + ' ' + r.failed.length + ' · ' + esc(t('scanRemoved')) + ' ' + r.removed + ' · ' + esc(r.ok ? t('scanOk') : t('scanPartial')); }
   function baseName(p) { var i = String(p).lastIndexOf('/'); return i < 0 ? p : p.slice(i + 1); }
   function extOf(n) { var m = String(n).toLowerCase().match(/\.([a-z0-9]+)$/); return m ? m[1] : ''; }
 
@@ -509,10 +522,10 @@
   async function renderTeam(content) {
     var team = await state.team.ensureSeed(state.project.id);
     var suggested = Team.SUGGESTED_ROLES;
-    content.innerHTML = '<h2>' + esc(t('team')) + '</h2><p class="mf-muted">' + esc('عدد ديناميكي؛ أضف/احذف/خصّص. لكل باحث: اسم، تخصص، مهارات، مهام مسموحة، مصادر، أدوات، صلاحيات، شكل مخرجات، تسليم.') + '</p>' +
-      '<div class="mf-team">' + team.map(function (a) { return '<div class="mf-agent"><div><strong>' + esc((a.icon || '🧑‍🔬') + ' ' + a.name) + '</strong><small>' + esc(a.specialty) + '</small><small class="mf-muted">' + esc((a.roleKey || '')) + (a.independent ? ' · مراجع مستقل' : '') + '</small><small>الأدوات: ' + esc((a.tools || []).join('، ')) + '</small><small>صلاحيات: قراءة=' + !!a.permissions.read + ' كتابة=' + !!a.permissions.write + ' إرسال خارجي=' + !!a.permissions.externalSend + '</small></div><button class="mf-btn danger" data-rm-agent="' + esc(a.id) + '">' + esc(t('delete')) + '</button></div>'; }).join('') + '</div>' +
-      '<form class="mf-form" id="addAgent"><h3>إضافة باحث</h3><label>الاسم<input id="aName" required /></label><label>التخصص<input id="aSpec" /></label><label>المهارات (فواصل)<input id="aSkills" /></label><label>المصادر المتاحة (فواصل)<input id="aSources" value="project-kb" /></label><label class="mf-check"><input type="checkbox" id="aIndep" /> مراجع مستقل</label><button class="mf-btn primary" type="submit">إضافة</button></form>' +
-      '<details class="mf-details"><summary>تخصصات مقترحة</summary><ul>' + suggested.map(function (s) { return '<li>' + esc(s.name) + ' — ' + esc(s.specialty) + '</li>'; }).join('') + '</ul></details>';
+    content.innerHTML = '<h2>' + esc(t('team')) + '</h2><p class="mf-muted">' + esc(t('teamDesc')) + '</p>' +
+      '<div class="mf-team">' + team.map(function (a) { return '<div class="mf-agent"><div><strong>' + esc((a.icon || '🧑‍🔬') + ' ' + a.name) + '</strong><small>' + esc(a.specialty) + '</small><small class="mf-muted">' + esc((a.roleKey || '')) + (a.independent ? ' · ' + esc(t('independentReviewerBadge')) : '') + '</small><small>' + esc(t('toolsLabel')) + esc((a.tools || []).join('، ')) + '</small><small>' + esc(t('permissionsLabel')) + esc(t('permRead')) + '=' + !!a.permissions.read + ' ' + esc(t('permWrite')) + '=' + !!a.permissions.write + ' ' + esc(t('permExternalSend')) + '=' + !!a.permissions.externalSend + '</small></div><button class="mf-btn danger" data-rm-agent="' + esc(a.id) + '">' + esc(t('delete')) + '</button></div>'; }).join('') + '</div>' +
+      '<form class="mf-form" id="addAgent"><h3>' + esc(t('addResearcher')) + '</h3><label>' + esc(t('nameLabel')) + '<input id="aName" required /></label><label>' + esc(t('specialtyLabel')) + '<input id="aSpec" /></label><label>' + esc(t('skillsLabel')) + '<input id="aSkills" /></label><label>' + esc(t('accessibleSourcesLabel')) + '<input id="aSources" value="project-kb" /></label><label class="mf-check"><input type="checkbox" id="aIndep" /> ' + esc(t('independentReviewerBadge')) + '</label><button class="mf-btn primary" type="submit">' + esc(t('addBtn')) + '</button></form>' +
+      '<details class="mf-details"><summary>' + esc(t('suggestedRoles')) + '</summary><ul>' + suggested.map(function (s) { return '<li>' + esc(s.name) + ' — ' + esc(s.specialty) + '</li>'; }).join('') + '</ul></details>';
     document.getElementById('addAgent').addEventListener('submit', async function (e) { e.preventDefault(); await state.team.add(state.project.id, { name: document.getElementById('aName').value, specialty: document.getElementById('aSpec').value, skills: split(document.getElementById('aSkills').value), accessibleSources: split(document.getElementById('aSources').value), independent: document.getElementById('aIndep').checked }); render(); });
     Array.prototype.forEach.call(document.querySelectorAll('[data-rm-agent]'), function (b) { b.addEventListener('click', async function () { await state.team.remove(b.getAttribute('data-rm-agent')); render(); }); });
   }
@@ -521,22 +534,22 @@
   /* ---------------- TASKS ---------------- */
   async function renderTasks(content) {
     var tasks = await state.tasks.list(state.project.id);
-    content.innerHTML = '<h2>' + esc(t('tasks')) + '</h2><p class="mf-muted">' + esc('رقم، مشروع، وكيل، تاريخ، حالة فعلية، مدخلات، مخرجات، أخطاء، محاولات، نتيجة. المهام الفاشلة لا تتحول لنجاح وهمي.') + '</p>' +
-      '<div class="mf-tasks">' + (tasks.length ? tasks.slice().reverse().map(function (x) { return '<div class="mf-task mf-' + esc(x.status) + '"><div><strong>' + esc(x.title) + '</strong><small>' + esc(x.id) + '</small><small>الوكيل: ' + esc(x.agent || '—') + ' · ' + esc(x.created) + '</small>' + (x.error ? '<small class="mf-error">' + esc(x.error) + '</small>' : '') + '</div><span class="mf-badge">' + esc(x.status) + '</span><small>محاولات: ' + (x.attempts ? x.attempts.length : 0) + '</small></div>'; }).join('') : '<p class="mf-muted">—</p>') + '</div>';
+    content.innerHTML = '<h2>' + esc(t('tasks')) + '</h2><p class="mf-muted">' + esc(t('tasksDesc')) + '</p>' +
+      '<div class="mf-tasks">' + (tasks.length ? tasks.slice().reverse().map(function (x) { return '<div class="mf-task mf-' + esc(x.status) + '"><div><strong>' + esc(x.title) + '</strong><small>' + esc(x.id) + '</small><small>' + esc(t('agentLabel')) + esc(x.agent || '—') + ' · ' + esc(x.created) + '</small>' + (x.error ? '<small class="mf-error">' + esc(x.error) + '</small>' : '') + '</div><span class="mf-badge">' + esc(x.status) + '</span><small>' + esc(t('attemptsLabel')) + (x.attempts ? x.attempts.length : 0) + '</small></div>'; }).join('') : '<p class="mf-muted">—</p>') + '</div>';
   }
 
   /* ---------------- REPORTS ---------------- */
   async function renderReports(content) {
     var reports = await state.store.byProject('reports', state.project.id);
     content.innerHTML = '<h2>' + esc(t('reports')) + '</h2>' +
-      (state.lastResearch ? '<button class="mf-btn primary" id="genReport2">' + esc(t('generateReport')) + '</button>' : '<p class="mf-muted">' + esc('شغّل بحثاً أولاً ثم أنشئ تقريراً.') + '</p>') +
+      (state.lastResearch ? '<button class="mf-btn primary" id="genReport2">' + esc(t('generateReport')) + '</button>' : '<p class="mf-muted">' + esc(t('runResearchFirst')) + '</p>') +
       '<h3>' + esc(t('recentReports')) + '</h3><div class="mf-reports">' + (reports.length ? reports.slice().reverse().map(function (r) { return '<div class="mf-report"><strong>' + esc(r.title) + '</strong><small>' + esc(r.created) + ' · ' + esc(r.verified ? t('verified') : t('notVerified')) + '</small>' + reportActions(r.id) + '</div>'; }).join('') : '<p class="mf-muted">—</p>') + '</div>';
     var g = document.getElementById('genReport2'); if (g) g.addEventListener('click', async function () { await generateReportFrom(state.lastResearch); });
     bindExports(reports);
   }
   function reportActions(id) { return '<div class="mf-row-actions">' + ['md', 'txt', 'pdf', 'docx'].map(function (f) { return '<button class="mf-btn" data-export="' + f + '" data-rid="' + esc(id) + '">' + esc(f.toUpperCase()) + '</button>'; }).join('') + (state.fs ? '<button class="mf-btn" data-savelocal="' + esc(id) + '">' + esc(t('saveLocal')) + '</button>' : '') + '</div>'; }
   function bindExports(reports) {
-    Array.prototype.forEach.call(document.querySelectorAll('[data-export]'), function (b) { b.addEventListener('click', async function () { var r = reports.filter(function (x) { return x.id === b.getAttribute('data-rid'); })[0]; if (!r) return; try { var out = await Report.exportReport(r, b.getAttribute('data-export'), { fontTtf: window.MufassirFontTtf }); download(out); } catch (e) { toast(e.message, 'err'); } }); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-export]'), function (b) { b.addEventListener('click', async function () { var r = reports.filter(function (x) { return x.id === b.getAttribute('data-rid'); })[0]; if (!r) return; var fmt = b.getAttribute('data-export'); try { if (fmt === 'pdf') await ensurePdfFont(); var out = await Report.exportReport(r, fmt, { fontTtf: window.MufassirFontTtf }); download(out); } catch (e) { toast(e.message, 'err'); } }); });
     Array.prototype.forEach.call(document.querySelectorAll('[data-savelocal]'), function (b) { b.addEventListener('click', async function () { var r = reports.filter(function (x) { return x.id === b.getAttribute('data-savelocal'); })[0]; if (!r || !state.fs) return; try { var res = await Report.saveLocal(state.fs, r, 'md', { fontTtf: window.MufassirFontTtf, confirm: true }); toast(t('done') + ' ' + res.savedPath); } catch (e) { toast(e.message, 'err'); } }); });
   }
 
@@ -554,31 +567,31 @@
   async function renderConnectors(content) {
     var list = state.connectors.list(); var tools = state.connectors.tools(); var principles = state.connectors.principles();
     content.innerHTML = '<h2>' + esc(t('connectors')) + '</h2>' +
-      '<p class="mf-muted">' + esc('موصلات قابلة للتفعيل/التعطيل بشكل مستقل. كل أداة لها وصف وصلاحيات. لا إرسال/نشر/حذف/تعديل خارجي دون موافقتك.') + '</p>' +
+      '<p class="mf-muted">' + esc(t('connectorsDesc')) + '</p>' +
       '<ul class="mf-principles">' + principles.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>' +
-      '<div class="mf-connectors">' + list.map(function (c) { return '<div class="mf-connector"><div><strong>' + esc((c.icon || '🔌') + ' ' + c.name) + '</strong><small>' + esc(c.category || '') + ' · ' + esc(c.status) + ' · ' + esc(c.risk || '') + '</small></div><label class="mf-check"><input type="checkbox" data-conn="' + esc(c.id) + '"' + (c.enabled ? ' checked' : '') + ' /> ' + esc('مفعّل') + '</label></div>'; }).join('') + '</div>' +
-      (tools.length ? '<h3>' + esc('الأدوات') + '</h3><div class="mf-tools">' + tools.map(function (x) { return '<div class="mf-tool"><strong>' + esc(x.name || x.id) + '</strong><small>' + esc(x.description || '') + '</small><small class="mf-muted">' + esc((x.permissions || []).join('، ')) + '</small></div>'; }).join('') + '</div>' : '');
-    Array.prototype.forEach.call(document.querySelectorAll('[data-conn]'), function (b) { b.addEventListener('change', async function () { var id = b.getAttribute('data-conn'); state.connectors.setEnabled(id, b.checked, {}); await state.store.put('kv', { id: 'mufassir.connectors', value: state.connectors.exportState() }); }); });
+      '<div class="mf-connectors">' + list.map(function (c) { return '<div class="mf-connector"><div><strong>' + esc((c.icon || '🔌') + ' ' + c.name) + '</strong><small>' + esc(c.category || '') + ' · ' + esc(c.status) + ' · ' + esc(c.risk || '') + '</small></div><label class="mf-check"><input type="checkbox" data-conn="' + esc(c.id) + '"' + (c.enabled ? ' checked' : '') + ' /> ' + esc(t('enabledLabel')) + '</label></div>'; }).join('') + '</div>' +
+      (tools.length ? '<h3>' + esc(t('toolsHeading')) + '</h3><div class="mf-tools">' + tools.map(function (x) { return '<div class="mf-tool"><strong>' + esc(x.name || x.id) + '</strong><small>' + esc(x.description || '') + '</small><small class="mf-muted">' + esc((x.permissions || []).join('، ')) + '</small></div>'; }).join('') + '</div>' : '');
+    Array.prototype.forEach.call(document.querySelectorAll('[data-conn]'), function (b) { b.addEventListener('change', async function () { var id = b.getAttribute('data-conn'); state.connectors.setEnabled(id, b.checked); await state.store.put('kv', { id: 'mufassir.connectors', value: state.connectors.exportState() }); }); });
   }
 
   /* ---------------- SETTINGS ---------------- */
   async function renderSettings(content) {
     var p = state.provider || {};
     content.innerHTML = '<h2>' + esc(t('settings')) + '</h2>' +
-      '<div class="mf-card"><h3>' + esc(t('language')) + '</h3><button class="mf-btn" id="langToggle2">' + esc(I.getLang() === 'ar' ? t('english') : t('arabic')) + '</button><p class="mf-muted">' + esc('العربية افتراضية مع دعم الإنجليزية؛ التبديل لا يعود تلقائياً.') + '</p></div>' +
+      '<div class="mf-card"><h3>' + esc(t('language')) + '</h3><button class="mf-btn" id="langToggle2">' + esc(I.getLang() === 'ar' ? t('english') : t('arabic')) + '</button><p class="mf-muted">' + esc(t('langPersistNote')) + '</p></div>' +
       '<div class="mf-card"><h3>' + esc(t('modelProvider')) + '</h3>' +
       '<form class="mf-form" id="providerForm">' +
-      '<label>النوع<select id="provType">' + Providers.PROVIDER_TYPES.map(function (x) { return '<option value="' + x + '"' + (p.type === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></label>' +
-      '<label>Base URL<input id="provBase" value="' + esc(p.baseUrl || '') + '" placeholder="https://api... أو http://127.0.0.1:11434/v1" /></label>' +
-      '<label>النموذج<input id="provModel" value="' + esc(p.model || '') + '" /></label>' +
-      '<label>مفتاح API (يُحفظ مشفّراً في الخزنة؛ لا يظهر ولا يُسجّل)<input id="provKey" type="password" autocomplete="off" placeholder="••••••••" /></label>' +
+      '<label>' + esc(t('providerTypeLabel')) + '<select id="provType">' + Providers.PROVIDER_TYPES.map(function (x) { return '<option value="' + x + '"' + (p.type === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></label>' +
+      '<label>Base URL<input id="provBase" value="' + esc(p.baseUrl || '') + '" placeholder="' + esc(t('providerBaseUrlPlaceholder')) + '" /></label>' +
+      '<label>' + esc(t('providerModelLabel')) + '<input id="provModel" value="' + esc(p.model || '') + '" /></label>' +
+      '<label>' + esc(t('providerKeyLabel')) + '<input id="provKey" type="password" autocomplete="off" placeholder="••••••••" /></label>' +
       '<label class="mf-check"><input type="checkbox" id="provConsent"' + (p.consentSendData ? ' checked' : '') + ' /> ' + esc(t('externalConsent')) + '</label>' +
-      '<label class="mf-check"><input type="checkbox" id="provSession" /> مفتاح لهذه الجلسة فقط (لا يُحفظ)</label>' +
+      '<label class="mf-check"><input type="checkbox" id="provSession" /> ' + esc(t('providerSessionOnly')) + '</label>' +
       '<div class="mf-row-actions"><button class="mf-btn" type="button" id="testConn">' + esc(t('testConnection')) + '</button><button class="mf-btn primary" type="submit">' + esc(t('done')) + '</button></div><div id="provResult"></div></form>' +
       '<div id="providerHealth" class="mf-provider-health" aria-live="polite"></div><div id="providerDisclosure" class="mf-provider-disclosure"></div>' +
       '<p class="mf-muted">' + esc(t('noProvider')) + '</p><p class="mf-muted">' + esc(t('offlineNote')) + '</p></div>' +
       '<div class="mf-card"><h3>' + esc(t('privacyNote')) + '</h3><p class="mf-muted">' + esc(t('browserLimits')) + '</p>' +
-      '<div class="mf-row-actions"><button class="mf-btn" id="exportProject">تصدير بيانات المشروع</button><button class="mf-btn" id="importProject">استيراد مشروع</button><input type="file" id="importFile" accept="application/json" hidden /></div></div>' +
+      '<div class="mf-row-actions"><button class="mf-btn" id="exportProject">' + esc(t('exportProject')) + '</button><button class="mf-btn" id="importProject">' + esc(t('importProject')) + '</button><input type="file" id="importFile" accept="application/json" hidden /></div></div>' +
       '<div class="mf-card"><h3>' + esc(t('openLegacy')) + '</h3><a class="mf-btn" href="legacy-office.html">' + esc(t('openLegacy')) + '</a><p class="mf-muted">' + esc(t('legacyNote')) + '</p></div>';
 
     document.getElementById('langToggle2').addEventListener('click', function () { I.toggle(); render(); });

@@ -6,6 +6,14 @@ const AutoSync = require('../autosync.js').create;
 
 function freshKB() { const s = new Store.Store(new Store.MemoryBackend()); return { store: s, kb: new KB(s, Embed.createEmbedder({ type: 'builtin' })) }; }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function waitFor(pred, timeoutMs = 2000) {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    if (await pred()) return true;
+    await sleep(20);
+  }
+  return await pred();
+}
 
 function memfs(initial) {
   const files = Object.assign({}, initial); const changes = []; let seq = 0;
@@ -60,7 +68,9 @@ test('bridge down -> no delete; reconnect recovers safely; status shown', async 
   fsx.setConnected(false); await sleep(120); assert.equal((await kb.listDocs('p')).length, before);            // not wiped
   assert.ok(['disconnected', 'error', 'partial', 'ok'].includes(sync.getState().status));
   // reconnect
-  fsx.setConnected(true); fsx.add('c.txt', 'three'); await sleep(150); assert.ok((await kb.listDocs('p')).some(d => d.sourcePath === 'c.txt')); sync.stop();
+  fsx.setConnected(true); fsx.add('c.txt', 'three');
+  assert.ok(await waitFor(async () => (await kb.listDocs('p')).some(d => d.sourcePath === 'c.txt')));
+  sync.stop();
 });
 
 test('no mixing between projects', async () => {

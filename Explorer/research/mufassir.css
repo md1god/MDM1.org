@@ -1,6 +1,5 @@
 /* المفسّر Al-Mufassir — research platform styles. RTL Arabic default, responsive, no business clutter. */
 :root{--bg:#0d1119;--surface:#141923;--surface2:#1c2330;--text:#f2e6c8;--muted:#a99a7b;--accent:#c9a84c;--accent2:#6aa0ff;--danger:#f87171;--ok:#3fbf87;--warn:#e0a73a;--border:rgba(201,168,76,.24);--radius:12px;font-family:"Cairo","IBM Plex Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;}
-[dir="ltr"]{--mf-dir:ltr;}
 *{box-sizing:border-box;}
 html,body{margin:0;padding:0;background:var(--bg);color:var(--text);}
 body{min-height:100vh;line-height:1.7;font-size:16px;}
@@ -10,13 +9,15 @@ button{font-family:inherit;cursor:pointer;}
 h1,h2,h3,h4{line-height:1.3;margin:.4em 0;}
 input,textarea,select{font-family:inherit;font-size:1rem;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:.55rem .7rem;width:100%;}
 textarea{resize:vertical;}
+pre{overflow-x:auto;max-width:100%;}
 label{display:block;margin:.5rem 0;color:var(--muted);font-size:.92rem;}
+label input,label select,label textarea{margin-top:.25rem;}
 .mf-check{display:flex;gap:.5rem;align-items:center;color:var(--text);}
 .mf-check input{width:auto;}
 
 /* topbar */
 .mf-topbar{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.8rem 1.2rem;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:10;}
-.mf-brand{display:flex;gap:.8rem;align-items:center;}
+.mf-brand{display:flex;gap:.8rem;align-items:center;min-width:0;}
 .mf-logo{width:52px;height:52px;object-fit:cover;border-radius:13px;box-shadow:0 2px 12px rgba(0,0,0,.22);flex:0 0 auto;}
 .mf-brand h1{margin:0;font-size:1.3rem;}
 .mf-brand h1 small{color:var(--muted);font-size:.8rem;font-weight:400;}
@@ -30,7 +31,7 @@ label{display:block;margin:.5rem 0;color:var(--muted);font-size:.92rem;}
 .mf-nav-item{display:flex;gap:.6rem;align-items:center;text-align:start;background:transparent;color:var(--text);border:1px solid transparent;border-radius:8px;padding:.55rem .7rem;width:100%;}
 .mf-nav-item:hover{background:var(--surface2);}
 .mf-nav-item.active{background:var(--surface2);border-color:var(--accent);}
-.mf-content{flex:1;padding:1.4rem;max-width:1100px;}
+.mf-content{flex:1;padding:1.4rem;max-width:1100px;min-width:0;}
 .mf-footer{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding:.8rem 1.2rem;border-top:1px solid var(--border);color:var(--muted);font-size:.8rem;background:var(--surface);}
 
 /* buttons */
@@ -42,7 +43,7 @@ label{display:block;margin:.5rem 0;color:var(--muted);font-size:.92rem;}
 
 /* cards */
 .mf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem;margin-top:1rem;}
-.mf-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1rem;margin-bottom:1rem;}
+.mf-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1rem;margin-bottom:1rem;overflow-wrap:anywhere;}
 .mf-card h3{margin-top:0;font-size:1.05rem;}
 .mf-card-foot{margin-top:.7rem;}
 .mf-hero{background:linear-gradient(135deg,var(--surface),var(--surface2));border:1px solid var(--border);border-radius:var(--radius);padding:1.4rem;margin-bottom:1rem;}
@@ -86,6 +87,7 @@ label{display:block;margin:.5rem 0;color:var(--muted);font-size:.92rem;}
 /* sources */
 .mf-sources{display:flex;flex-direction:column;gap:.4rem;margin-bottom:1rem;}
 .mf-source{display:flex;justify-content:space-between;gap:.8rem;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:.6rem .8rem;flex-wrap:wrap;}
+.mf-source>div{min-width:0;}
 .mf-source small{display:block;color:var(--muted);}
 .mf-fs{list-style:none;padding:0;margin:.5rem 0;}
 .mf-fs li{padding:.25rem 0;border-bottom:1px solid var(--border);}
@@ -125,23 +127,29 @@ label{display:block;margin:.5rem 0;color:var(--muted);font-size:.92rem;}
 .mf-tool{display:flex;flex-direction:column;}
 
 /* toast */
-.mf-toast{position:fixed;bottom:1.2rem;inset-inline-start:50%;transform:translateX(-50%);background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:.7rem 1.1rem;border-radius:999px;z-index:100;box-shadow:0 4px 20px rgba(0,0,0,.4);}
+.mf-toast{position:fixed;bottom:1.2rem;inset-inline-start:50%;transform:translateX(-50%);max-width:min(520px,calc(100vw - 24px));text-align:center;background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:.7rem 1.1rem;border-radius:999px;z-index:100;box-shadow:0 4px 20px rgba(0,0,0,.4);}
 .mf-toast.err{border-color:var(--danger);color:var(--danger);}
 [dir="rtl"] .mf-toast{transform:translateX(50%);}
 
 /* responsive */
 @media (max-width:820px){
   .mf-layout{flex-direction:column;}
-  .mf-nav{width:100%;flex-direction:row;flex-wrap:wrap;border-inline-end:none;border-bottom:1px solid var(--border);}
-  .mf-nav-item{width:auto;}
+  .mf-nav{width:100%;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;gap:.4rem;scrollbar-width:none;border-inline-end:none;border-bottom:1px solid var(--border);}
+  .mf-nav::-webkit-scrollbar{display:none;}
+  .mf-nav-item{width:auto;flex:0 0 auto;white-space:nowrap;}
   .mf-content{padding:1rem;}
   .mf-topbar{flex-wrap:wrap;}
   .mf-footer{flex-direction:column;}
 }
-@media print{.mf-nav,.mf-topbar,.mf-footer,.mf-row-actions{display:none!important;}body{background:#fff;color:#000;}.mf-content{max-width:none;}}
+@media print{
+  :root{--bg:#fff;--surface:#fff;--surface2:#f8f9fa;--text:#000;--muted:#444;--accent:#7a5c12;--border:#ccc;}
+  .mf-nav,.mf-topbar,.mf-footer,.mf-row-actions{display:none!important;}
+  body{background:#fff;color:#000;}
+  .mf-content{max-width:none;}
+}
 
 /* accessibility */
-.mf-nav-item:focus,.mf-btn:focus,input:focus,textarea:focus,select:focus{outline:2px solid var(--accent);outline-offset:2px;}
+a:focus-visible,button:focus-visible,summary:focus-visible,.mf-nav-item:focus-visible,.mf-btn:focus-visible,.mf-link:focus-visible,.mf-quran-result:focus-visible,.mf-list-item:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
 
 /* MDM1 Office-inspired dark-and-gold PWA install action */
 .mf-install-btn{border-color:rgba(201,168,76,.65);background:linear-gradient(135deg,#8b6914,#c9a84c);color:#100d06;font-weight:700;box-shadow:0 0 12px rgba(201,168,76,.16)}

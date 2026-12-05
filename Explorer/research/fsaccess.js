@@ -151,7 +151,11 @@
   BridgeFS.connect = function (baseUrl, token) { return new BridgeFS(baseUrl, token)._req('/mufassir-api/roots').then(function (d) { return { fs: new BridgeFS(baseUrl, token), roots: d.roots || [] }; }); };
   BridgeFS.prototype.forRoot = function (rootId) { return new BridgeFS(this.baseUrl, this.token, rootId, { readonly: this.readonly }); };
   BridgeFS.prototype.roots = function () { return this._req('/mufassir-api/roots'); };
-  BridgeFS.prototype.ensurePermission = function () { return Promise.resolve(!this.readonly); };
+  BridgeFS.prototype.ensurePermission = function (mode) {
+    var want = mode || (this.readonly ? 'read' : 'readwrite');
+    if (want === 'read') return Promise.resolve(true);
+    return Promise.resolve(!this.readonly);
+  };
   BridgeFS.prototype._q = function (params) { return '?root=' + encodeURIComponent(this.rootId || '') + '&path=' + encodeURIComponent(params || ''); };
 
   BridgeFS.prototype.list = function (rel) { var safe = safepath.cleanRelativePath(rel || ''); return this._req('/mufassir-api/list' + this._q(safe)).then(function (d) { return d.entries || []; }); };

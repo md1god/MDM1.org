@@ -20,6 +20,8 @@
   }
   function toast(msg) {
     var t = document.createElement('div');
+    t.setAttribute('role', 'status');
+    t.setAttribute('aria-live', 'polite');
     t.textContent = msg;
     t.setAttribute('style', 'position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:9px 16px;border-radius:999px;font-size:13px;z-index:2147483000;box-shadow:0 4px 16px rgba(0,0,0,.4)');
     document.body.appendChild(t); setTimeout(function () { t.remove(); }, 1800);
@@ -39,20 +41,42 @@
   });
 
   /* ✕ on every closable layer */
+  function hasExistingClose(el, card) {
+    if (el.id === 'mobileMoreSheet' && el.querySelector('#mobileMoreClose')) return true;
+    return !!card.querySelector('.core-x, .modal-close, .close-btn, .office-modal-close, [data-close], [aria-label="إغلاق"], [aria-label="Close"], .modal-header button, .modal-head button, .office-modal-header button');
+  }
   function addClose(el) {
     if (el.__coreX || isGate(el)) return;
     var card = el.querySelector('.modal-card, .office-modal-card, .mobile-more-card') || el;
-    if (el.id === 'mobileMoreSheet' && el.querySelector('#mobileMoreClose')) return;
     el.__coreX = true;
+    el.addEventListener('click', function (e) { if (e.target === el) closeLayer(el); });
+    if (hasExistingClose(el, card)) return;
     var b = document.createElement('button');
     b.type = 'button'; b.className = 'core-x'; b.setAttribute('aria-label', 'إغلاق'); b.textContent = '✕';
     b.addEventListener('click', function (e) { e.stopPropagation(); closeLayer(el); });
     if (getComputedStyle(card).position === 'static') card.style.position = 'relative';
     card.insertBefore(b, card.firstChild);
-    el.addEventListener('click', function (e) { if (e.target === el) closeLayer(el); });
   }
   function scan() { Array.prototype.forEach.call(document.querySelectorAll('.modal, .office-modal, .pwa-install-modal'), addClose); }
-  new MutationObserver(scan).observe(document.documentElement, { childList: true, subtree: true });
-  function init() { scan(); push(); }
+  var scanScheduled = false;
+  function scheduleScan(mutations) {
+    if (scanScheduled) return;
+    var hasEl = !mutations || mutations.some(function (m) {
+      return Array.prototype.some.call(m.addedNodes, function (n) { return n.nodeType === 1; });
+    });
+    if (!hasEl) return;
+    scanScheduled = true;
+    var run = function () { scanScheduled = false; scan(); };
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run);
+    else setTimeout(run, 50);
+  }
+  function init() {
+    scan();
+    push();
+    var target = document.body || document.documentElement;
+    if (typeof MutationObserver !== 'undefined' && target) {
+      new MutationObserver(scheduleScan).observe(target, { childList: true, subtree: true });
+    }
+  }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
