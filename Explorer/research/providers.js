@@ -70,11 +70,25 @@
     provider = normalize(provider);
     var key = await authHeader(provider);
     if (!provider.baseUrl) throw new Error('baseUrl غير مضبوط');
-    var res = await fetchWithTimeout(trimSlash(provider.baseUrl) + '/models', {
-      method: 'GET', headers: providerHeaders(provider, key)
-    }, provider.timeoutMs || 15000);
+    var base = trimSlash(provider.baseUrl), url, headers;
+    if (provider.type === 'anthropic') {
+      url = base + '/v1/models?limit=1000';
+      headers = { 'x-api-key': key || '', 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' };
+    } else if (provider.type === 'google') {
+      url = base + '/v1beta/models?pageSize=1000';
+      headers = key ? { 'x-goog-api-key': key } : {};
+    } else {
+      url = base + '/models';
+      headers = providerHeaders(provider, key);
+    }
+    var res = await fetchWithTimeout(url, { method: 'GET', headers: headers }, provider.timeoutMs || 15000);
     if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + (await safeText(res)));
     var data = await res.json();
+    if (provider.type === 'google') {
+      return (data && Array.isArray(data.models) ? data.models : [])
+        .filter(function (m) { return !Array.isArray(m.supportedGenerationMethods) || m.supportedGenerationMethods.indexOf('generateContent') >= 0; })
+        .map(function (m) { return String(m && m.name || '').replace(/^models\\//, ''); }).filter(Boolean);
+    }
     return (data && Array.isArray(data.data) ? data.data : []).map(function (m) { return m && m.id; }).filter(Boolean);
   }
 
@@ -101,7 +115,7 @@
       if (!g.ok) throw new Error('HTTP ' + g.status + ' ' + (await safeText(g))); return { ok: true };
     }
     if (type === 'anthropic') {
-      var a = await fetchWithTimeout(base + '/v1/messages', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': key || '', 'anthropic-version': '2023-06-01' }, body: JSON.stringify({ model: provider.model, max_tokens: 1, messages: [{ role: 'user', content: 'ping' }] }) }, timeoutMs);
+      var a = await fetchWithTimeout(base + '/v1/messages', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': key || '', 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify({ model: provider.model, max_tokens: 1, messages: [{ role: 'user', content: 'ping' }] }) }, timeoutMs);
       if (!a.ok) throw new Error('HTTP ' + a.status + ' ' + (await safeText(a))); return { ok: true };
     }
     // openai-compatible / local-openai / custom: ALWAYS a real minimal request + verify a real response
@@ -119,7 +133,7 @@
     var messages = [{ role: 'system', content: req.system || '' }, { role: 'user', content: req.prompt || '' }].filter(function (m) { return m.content; });
     var timeoutMs = req.timeoutMs || provider.timeoutMs || 60000;
     if (type === 'anthropic') {
-      var res = await fetchWithTimeout(base + '/v1/messages', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': key || '', 'anthropic-version': '2023-06-01' }, body: JSON.stringify({ model: provider.model, max_tokens: req.maxTokens || 1500, system: req.system || '', messages: [{ role: 'user', content: req.prompt || '' }] }) }, timeoutMs);
+      var res = await fetchWithTimeout(base + '/v1/messages', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': key || '', 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify({ model: provider.model, max_tokens: req.maxTokens || 1500, system: req.system || '', messages: [{ role: 'user', content: req.prompt || '' }] }) }, timeoutMs);
       if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + (await safeText(res))); var j = await res.json(); return { text: (j.content && j.content[0] && j.content[0].text) || '', provider: 'anthropic', model: provider.model, usage: j.usage || null };
     }
     if (type === 'google') {
