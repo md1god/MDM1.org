@@ -47,3 +47,14 @@ test('newer upsert operation takes precedence over an older delete', () => {
 test('sync excludes secret store and forbidden local paths when sealing payloads', () => {
   assert.deepEqual(Sync.DATA_STORES, ['projects', 'docs', 'chunks', 'tasks', 'reports', 'team', 'conversations', 'logs']);
 });
+
+
+test('device pairing exposes create, consume, status, and server-side cancellation', async () => {
+  const client = Sync.create({ put() {}, get() {}, all() {}, clear() {}, del() {} }, null);
+  assert.equal(typeof client.createPairing, 'function');
+  assert.equal(typeof client.consumePairing, 'function');
+  assert.equal(typeof client.pairingStatus, 'function');
+  assert.equal(typeof client.cancelPairing, 'function');
+  await assert.rejects(() => client.consumePairing('short'), /رمز الربط غير صالح/);
+  await assert.rejects(() => client.cancelPairing('short'), /رمز الربط غير صالح/);
+});
