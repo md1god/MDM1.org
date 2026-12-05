@@ -10,7 +10,7 @@
 
   /* Suggested, customizable workspace structure (NOT forced on existing folders). */
   var DEFAULT_STRUCTURE = ['Quran', 'Tafsir', 'Hadith', 'Linguistics', 'Grammar', 'History',
-    'Research-Papers', 'References', 'Research', 'Results', 'Reports', 'Conversations', 'Index', 'Logs'];
+    'Research-Papers', 'References', 'Research', 'Results', 'Reports', 'Conversations', 'Memory', 'Index', 'Logs'];
 
   function Projects(store) { this.store = store; }
   var KV_CURRENT = 'mufassir.currentProjectId';
