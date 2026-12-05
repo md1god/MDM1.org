@@ -78,5 +78,5 @@ test('hadith API results preserve source grading as reported metadata',async()=>
  const fetch=async(url,init)=>({ok:true,status:200,text:async()=>JSON.stringify({data:[{hadith_text:'نص الحديث',rawi:'راوٍ',muhaddith:'ناقد',source:'كتاب',grade:'حسن',url:'https://dorar.net/hadith/1'}]})});
  const src=Sources.create({fetch,secrets:{getSecret:async()=> 'dorar-token'}});
  const result=await src.searchHadith('نص الحديث');
- assert.equal(result.evidence.length,1);assert.equal(result.evidence[0].grade,'حسن');assert.equal(result.evidence[0].verified,false);
+ assert.equal(result.evidence.length,1);assert.equal(result.evidence[0].grade,'حسن');assert.equal(result.evidence[0].narrator,'راوٍ');assert.equal(result.evidence[0].grader,'ناقد');assert.equal(result.evidence[0].takhrij,'');assert.equal(result.evidence[0].verified,false);
 });
