@@ -34,7 +34,7 @@ function formalCheck(pkg){
    var valid=false,rule=clean(s.rule,80);
    if(rule==='modus_ponens'&&src.length===2){for(var a=0;a<2;a++)for(var b=0;b<2;b++)if(a!==b&&src[b].op==='implies'&&sameFormula(src[a],src[b].left)&&sameFormula(s.formula,src[b].right))valid=true;}
    else if(rule==='modus_tollens'&&src.length===2){for(var a=0;a<2;a++)for(var b=0;b<2;b++)if(a!==b&&src[a].op==='implies'&&src[b].op==='not'&&sameFormula(src[b].arg,src[a].right)&&s.formula.op==='not'&&sameFormula(s.formula.arg,src[a].left))valid=true;}
-   else if(rule==='conjunction_intro'&&src.length>=2){valid=s.formula.op==='and'&&src.every(function(x){return s.formula.args.some(function(y){return sameFormula(x,y);});})&&s.formula.args.length===src.length;}
+   else if(rule==='conjunction_intro'&&src.length>=2){var remaining=s.formula.op==='and'&&Array.isArray(s.formula.args)?s.formula.args.slice():[];valid=remaining.length===src.length&&src.every(function(x){var at=remaining.findIndex(function(y){return sameFormula(x,y);});if(at<0)return false;remaining.splice(at,1);return true;});}
    else if(rule==='conjunction_elim'&&src.length===1&&src[0].op==='and'){valid=src[0].args.some(function(x){return sameFormula(x,s.formula);});}
    else if(rule==='disjunction_intro'&&src.length===1&&s.formula.op==='or'){valid=s.formula.args.some(function(x){return sameFormula(x,src[0]);});}
    else if(rule==='biconditional_elim'&&src.length===2){for(var a=0;a<2;a++)for(var b=0;b<2;b++)if(a!==b&&src[a].op==='iff'&&((sameFormula(src[b],src[a].left)&&sameFormula(s.formula,src[a].right))||(sameFormula(src[b],src[a].right)&&sameFormula(s.formula,src[a].left))))valid=true;}
