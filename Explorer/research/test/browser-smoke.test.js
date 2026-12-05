@@ -61,6 +61,7 @@ test('browser smoke: loads, no errors, RTL, language persist, project, mobile+de
     // offline still works (local features)
     await ctx.setOffline(true); await page.reload({ waitUntil: 'domcontentloaded' }); await page.waitForSelector('.mf-nav', { timeout: 15000 });
     assert.ok(/مستكشف/.test(await page.textContent('.mf-brand h1')) || /Explorer/.test(await page.textContent('.mf-brand h1')));
+    assert.equal(await page.evaluate(() => typeof window.QRCode), 'function', 'QR encoder must remain available offline');
     await ctx.close();
   } finally { try { await browser.close(); } catch (e) {} bridge.kill(); try { fs.rmSync(researchRoot, { recursive: true, force: true }); } catch (e) {} }
 });
