@@ -313,7 +313,7 @@
       '<h2>' + esc(t('researchSpace')) + '</h2><p class="mf-muted">' + esc(state.project.name) + ' · ' + esc(t('conversationsSaved')) + '</p>' +
       '<form class="mf-ask" id="askForm"><textarea id="q" rows="3" maxlength="4000" placeholder="' + esc(t('askQuestion')) + '"></textarea>' +
       '<div class="mf-research-meta"><span id="researchCharCount">0 / 4000</span><span>' + esc(t('researchShortcut')) + '</span></div>' +
-      '<label class="mf-note"><input type="checkbox" id="useQuranpedia"> تفعيل استرجاع كتب التفسير من Quranpedia (سيُرسل نص السؤال إلى api.quranpedia.net)</label>' +
+      '<label class="mf-note"><input type="checkbox" id="useQuranpedia"> تفعيل استرجاع كتب التفسير من Quranpedia (سيُرسل نص السؤال إلى api.quranpedia.net)</label><label class="mf-note"><input type="checkbox" id="runUnderstandingAI"> تشغيل التحليل المولّد لكل طبقة فهم (حتى 20 استدعاءً للنموذج؛ يتطلب موافقة إرسال البيانات للمزوّد الخارجي)</label>' +
       '<div class="mf-ask-row"><select id="mode" aria-label="' + esc(t('searchMode')) + '"><option value="hybrid">' + esc(t('hybrid')) + '</option><option value="keyword">' + esc(t('keyword')) + '</option><option value="semantic">' + esc(t('semantic')) + '</option></select>' +
       '<button class="mf-btn primary" type="submit" id="askBtn">' + esc(t('search')) + '</button>' +
       '<button class="mf-btn" type="button" id="teamBtn">' + esc(t('runTeam')) + '</button><button class="mf-btn" type="button" id="clearResearchBtn">' + esc(t('clear')) + '</button></div></form>' +
@@ -355,6 +355,8 @@
       else { result = await Research.research(state.kb, state.project.id, q, { mode: mode, k: 8, generate: generate, quranReferences: quranReferences, externalEvidence: tafsirEvidence }); }
       result.tafsirEvidence = tafsirEvidence;
       result.tafsirWarnings = tafsirWarnings;
+      var layerAI = document.getElementById('runUnderstandingAI');
+      if (window.MufassirUnderstandingEngine) result.understanding = await window.MufassirUnderstandingEngine.run(q, state.quranCorpus, (result.evidence || []).concat(tafsirEvidence), { generate: layerAI && layerAI.checked ? generate : null, modelLayers: !!(layerAI && layerAI.checked), concurrency: 2 });
       result.quranVerses = quranReferences.map(function (ref) { var ayah = state.quranCorpus && Quran.getAyah(state.quranCorpus, ref.surah_number, ref.ayah_number); return ayah ? { surah_number: ref.surah_number, surah_name: ref.surah_name, ayah_number: ref.ayah_number, text: ayah.text } : null; }).filter(Boolean);
       state.lastResearch = result;
       // save conversation per project
@@ -363,6 +365,31 @@
       out.innerHTML = renderResearchResult(result, reviewer, subtasks);
       bindReportButtons(result);
     } catch (e) { out.innerHTML = '<p class="mf-error">' + esc(t('failed')) + ': ' + esc(e.message) + '</p>'; }
+  }
+
+  function renderUnderstanding(result) {
+    if (!result || !Array.isArray(result.layers)) return '';
+    var labels = { supported: 'مدعوم ضمن حدود الفحص', disputed: 'محل خلاف', insufficient: 'الأدلة غير كافية', not_applicable: 'غير منطبق' };
+    var cards = result.layers.map(function (layer) {
+      var claims = (layer.claims || []).map(function (claim) {
+        var refs = (claim.ayahRefs || []).map(function (r) { return r.surah_number + ':' + r.ayah_number; }).join('، ');
+        var srcs = (claim.evidenceIds || []).join('، ');
+        return '<li>' + esc(claim.text) + (refs ? '<small> · آيات: ' + esc(refs) + '</small>' : '') + (srcs ? '<small> · أدلة: ' + esc(srcs) + '</small>' : '') + '</li>';
+      }).join('');
+      var counter = (layer.counterevidence || []).map(function (x) { return '<li>' + esc(x.text) + '</li>'; }).join('');
+      var model = layer.modelAnalysis ? '<p class="mf-muted">حالة تحليل النموذج: ' + esc(layer.modelAnalysis.status) + (layer.modelAnalysis.reason ? ' — ' + esc(layer.modelAnalysis.reason) : '') + '</p>' : '';
+      return '<article class="mf-cat"><h4>' + esc(layer.id + '. ' + layer.name) + ' <small>— ' + esc(labels[layer.status] || layer.status) + '</small></h4>' +
+        '<p>' + esc(layer.method || '') + '</p>' + model +
+        (claims ? '<strong>المخرجات</strong><ul>' + claims + '</ul>' : '') +
+        (counter ? '<strong>أدلة مضادة / اعتراضات</strong><ul>' + counter + '</ul>' : '') +
+        ((layer.limitations || []).length ? '<details><summary>حدود الطبقة</summary><ul>' + layer.limitations.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></details>' : '') +
+        '</article>';
+    }).join('');
+    return '<section class="mf-understanding"><h3>طبقات الفهم والتحليل</h3><p class="mf-muted">' +
+      esc(result.scope.note || '') + ' · ' + esc(result.summary.total) + ' طبقة: ' + esc(result.summary.supported) + ' مدعومة بنطاق الفحص، ' +
+      esc(result.summary.disputed) + ' محل خلاف، ' + esc(result.summary.insufficient) + ' غير كافية، ' + esc(result.summary.not_applicable) + ' غير منطبقة.</p>' +
+      '<p class="mf-note">الحالة «مدعوم» تصف وجود مادة قابلة للفحص أو نجاح فحص محدد، ولا تعني تصديقاً تفسيرياً أو شرعياً. تحليل النموذج فرضية/استدلال يحتاج مراجعة.</p>' +
+      cards + '<details><summary>ضوابط المحرك</summary><ul>' + (result.policy || []).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></details></section>';
   }
 
   function renderResearchResult(r, reviewer, subtasks) {
@@ -378,6 +405,7 @@
       '<span>' + esc(t('confidence')) + ': ' + (r.confidence != null ? Math.round(r.confidence * 100) + '%' : '—') + '</span>' +
       (reviewer ? '<span>' + esc(t('independentReviewer')) + esc(reviewer) + '</span>' : '') + '</div>' +
       '<h3>' + esc(t('findings')) + '</h3><div class="mf-findings">' + esc(r.finalAnswer || r.answerDraft || '').replace(/\n/g, '<br>') + '</div>' +
+      (r.understanding ? renderUnderstanding(r.understanding) : '') +
       (catHtml ? '<h3>' + esc(t('categoriesSeparated')) + '</h3>' + catHtml : '') +
       (quranHtml ? '<h3>' + esc(t('quranVersesRetrieved')) + '</h3><div class="mf-quran-citations">' + quranHtml + '</div>' : '') +
       (tafsirHtml ? '<h3>نقول من كتب التفسير المسترجعة</h3><div class="mf-tafsir-evidence">' + tafsirHtml + '</div>' : '') + tafsirWarningHtml +
@@ -878,7 +906,7 @@
       var refs = (ctx.quranReferences || []).slice(0, 12).map(function (r) { return 'سورة ' + r.surah_name + ' (' + r.surah_number + '):' + r.ayah_number; }).join('، ');
       return { system: 'أنت مساعد بحث علمي. لا تختلق مصادر أو أرقام صفحات. اعتمد فقط على الأدلة المرفقة. لا تكتب نص أي آية ولا تنقلها من الذاكرة؛ اذكر مرجع سورة:آية فقط، فالتطبيق يعرض النص الأصلي من المصحف المحلي. افصل النص الأصلي عن التحليل. اذكر النقص. لا تصدر فتاوى.', prompt: 'السؤال: ' + ctx.question + '\n\nمراجع الآيات المسترجعة من المصحف المحلي (دون نصوص): ' + (refs || 'لا توجد آيات مطابقة') + '\n\nالأدلة:\n' + ev + '\n\nأجب بإجابة موثّقة موجزة، وافصل التحليل عن النص الأصلي، وبيّن النقص والاختلاف.' };
     };
-    return async function (ctx) { var p = prompt2(ctx); var out = await Providers.generate(prov, { system: p.system, prompt: p.prompt, maxTokens: 1200 }); return { text: out.text, provider: out.provider, model: out.model }; };
+    return async function (ctx) { var p = ctx && ctx.prompt ? { system: ctx.system || 'أنت مساعد بحث علمي ملتزم بالأدلة المرفقة.', prompt: ctx.prompt } : prompt2(ctx || {}); var out = await Providers.generate(prov, { system: p.system, prompt: p.prompt, maxTokens: ctx && ctx.maxTokens ? ctx.maxTokens : 1200 }); return { text: out.text, provider: out.provider, model: out.model }; };
   }
   /* agent-style generate(cfg, req): per-agent provider/model; external requires consent; no full-file dump. */
   function buildAgentGenerate() {
