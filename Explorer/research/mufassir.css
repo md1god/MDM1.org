@@ -223,3 +223,12 @@ a:focus-visible,button:focus-visible,summary:focus-visible,.mf-nav-item:focus-vi
 .mf-agent-controls .mf-check{grid-column:1 / -1}
 .mf-agent-controls .mf-btn{grid-column:1 / -1;justify-self:start}
 @media(max-width:540px){.mf-agent-controls{grid-template-columns:1fr;min-width:100%}.mf-agent-controls .mf-check,.mf-agent-controls .mf-btn{grid-column:auto}.mf-agent>.danger{width:100%}}
+
+/* Professional dashboard layer */
+.mf-home-hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1.5rem;align-items:center;position:relative;overflow:hidden;margin-bottom:1rem;padding:clamp(1.2rem,4vw,2.4rem);border:1px solid rgba(201,168,76,.42);border-radius:22px;background:linear-gradient(120deg,rgba(16,12,8,.97),rgba(24,19,13,.78)),url('../explorer-card.jpg') center/cover;box-shadow:0 24px 60px rgba(0,0,0,.3)}
+.mf-home-hero:after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 75% 40%,rgba(201,168,76,.2),transparent 34%);pointer-events:none}
+.mf-home-hero-copy,.mf-home-hero-art{position:relative;z-index:1}.mf-home-hero h2{font-size:clamp(1.8rem,4vw,3rem);margin:.25rem 0;color:var(--accent-strong)}.mf-home-hero p{max-width:680px}.mf-eyebrow{display:inline-block;color:var(--accent);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase}.mf-home-hero-art{display:flex;flex-direction:column;align-items:center;gap:.45rem;color:var(--muted);font-size:.78rem}.mf-home-hero-art img{width:clamp(100px,14vw,180px);height:clamp(100px,14vw,180px);object-fit:cover;border-radius:24px;border:1px solid rgba(240,192,96,.5);box-shadow:0 14px 34px rgba(0,0,0,.4)}
+.mf-quick-actions{display:flex;gap:.55rem;flex-wrap:wrap;margin-top:1rem}.mf-home-status{display:grid;grid-template-columns:repeat(4,1fr);gap:.65rem;margin:0 0 1rem}.mf-home-status>div{display:flex;justify-content:space-between;gap:.6rem;align-items:center;padding:.75rem .9rem;background:rgba(16,12,8,.86);border:1px solid var(--border);border-radius:12px}.mf-home-status span{color:var(--muted);font-size:.8rem}.mf-home-status strong{color:var(--accent-strong);font-size:1.25rem;font-variant-numeric:tabular-nums}
+@media(max-width:720px){.mf-home-hero{grid-template-columns:1fr}.mf-home-hero-art{display:none}.mf-home-status{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:420px){.mf-home-status{grid-template-columns:1fr}.mf-quick-actions .mf-btn{flex:1;min-width:130px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}}
