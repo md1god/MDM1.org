@@ -107,12 +107,29 @@
 
     // build subtasks assigned to appropriate agents
     var subtasks = [];
-    for (var i = 0; i < subQuestions.length; i++) { var ag = pickAgent(team, subQuestions[i]); var t = await this.tasks.create({ projectId: projectId, agent: ag.name, title: subQuestions[i], inputs: { question: subQuestions[i], roleKey: ag.roleKey } }); subtasks.push({ task: t, agent: ag }); }
+    for (var i = 0; i < subQuestions.length; i++) { var ag = pickAgent(team, subQuestions[i]); var task = await this.tasks.create({ projectId: projectId, agent: ag.name, title: subQuestions[i], inputs: { question: subQuestions[i], roleKey: ag.roleKey } }); subtasks.push({ task: task, agent: ag }); }
+
+    // Explicit specialist passes selected by the user; model-history and inference audit are added when applicable.
+    var extraRoles = (ctx.specialistRoles || []).slice();
+    if (ctx.memoryContext && ctx.memoryContext.length && extraRoles.indexOf('model-history') < 0) extraRoles.push('model-history');
+    if (ctx.includeInferenceAudit !== false && extraRoles.indexOf('inference-auditor') < 0) extraRoles.push('inference-auditor');
+    extraRoles.forEach(function(roleKey){
+      if (subtasks.some(function(x){return x.agent.roleKey===roleKey;})) return;
+      var agent=team.filter(function(a){return a.roleKey===roleKey&&a.enabled!==false;})[0];
+      if(!agent)return;
+      var title=roleKey==='web-researcher'?'بحث ويب مستقل وجمع المصادر الأولية: '+question:
+        roleKey==='hadith-researcher'?'بحث حديثي وتخريج مستقل: '+question:
+        roleKey==='model-history'?'مراجعة ذاكرة ونتائج النماذج السابقة: '+question:
+        'تدقيق الاستنباط والمقدمات وقابلية الإثبات: '+question;
+      subtasks.push({task:null,agent:agent,title:title});
+    });
 
     // 4-6) dispatch + execute EACH agent; per-agent execution log; retry on failure; per-agent model
     var findings = [];
     for (var s = 0; s < subtasks.length; s++) {
-      var st = subtasks[s].task; var agent = subtasks[s].agent;
+      var st = subtasks[s].task;
+      if (!st) { st = await this.tasks.create({ projectId: projectId, agent: subtasks[s].agent.name, title: subtasks[s].title, inputs: { question: subtasks[s].title, roleKey: subtasks[s].agent.roleKey } }); subtasks[s].task = st; }
+      var agent = subtasks[s].agent;
       var r = await this.tasks.run(st.id, async function () { var out = await Agents.executeAgent(agent, { id: st.id, projectId: projectId, question: st.title, title: st.title }, baseCtx); recordExecution(self, agent, st, out); if (out.status === 'failed') throw new Error(out.error || 'agent failed'); return out; }, { maxRetries: agent.maxRetries != null ? agent.maxRetries : 1, onRetry: function () {} });
       if (r.status === 'succeeded' || r.status === 'not_executed') findings.push(r.finalResult || r.outputs);                                  // NOT fabricated
       else findings.push({ agent: agent.name, roleKey: agent.roleKey, task: { id: st.id, question: st.title }, evidence: [], analysis: null, aiExecuted: false, error: r.error, status: 'failed' });
