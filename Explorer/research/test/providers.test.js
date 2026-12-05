@@ -49,3 +49,22 @@ test('fallback chain: tries in order; collects errors; no silent success', async
 test('key storage namespacing; never plaintext in repo (keyName only)', () => {
   assert.equal(P.keyName('prov1'), 'providerKey:prov1');
 });
+
+test('provider presets use current Groq default and OpenRouter metadata headers', async () => {
+  const groq = P.getPreset('groq');
+  assert.ok(groq.models.includes('openai/gpt-oss-20b'));
+  const origFetch = global.fetch;
+  let seen;
+  global.fetch = async (url, init) => {
+    seen = { url, headers: init.headers };
+    return { ok: true, json: async () => ({ data: [{ id: 'model-a' }, { id: 'model-b' }] }) };
+  };
+  try {
+    const models = await P.listModels({ id: 'or', type: 'openrouter', baseUrl: 'https://openrouter.ai/api/v1', apiKey: 'test-key' });
+    assert.deepEqual(models, ['model-a', 'model-b']);
+    assert.equal(seen.url, 'https://openrouter.ai/api/v1/models');
+    assert.equal(seen.headers.Authorization, 'Bearer test-key');
+    assert.equal(seen.headers['X-Title'], 'MDM1 Explorer');
+    assert.ok(seen.headers['HTTP-Referer']);
+  } finally { global.fetch = origFetch; }
+});
