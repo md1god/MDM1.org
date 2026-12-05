@@ -106,6 +106,7 @@
       return request('/rest/v1/rpc/mufassir_pairing_consume', { method: 'POST', body: JSON.stringify({ p_token_hash: await pairingHash(tokenValue) }) });
     }
     async function pairingStatus(tokenValue) {
+      if (!tokenValue || !/^[A-Za-z0-9_-]{40,50}$/.test(tokenValue)) throw new Error('رمز الربط غير صالح.');
       return request('/rest/v1/rpc/mufassir_pairing_status', { method: 'POST', body: JSON.stringify({ p_token_hash: await pairingHash(tokenValue) }) });
     }
     async function cancelPairing(tokenValue) {
