@@ -65,6 +65,7 @@ test('provider presets use current Groq default and OpenRouter metadata headers'
     assert.equal(seen.url, 'https://openrouter.ai/api/v1/models');
     assert.equal(seen.headers.Authorization, 'Bearer test-key');
     assert.equal(seen.headers['X-Title'], 'MDM1 Explorer');
+    assert.equal(seen.headers['X-OpenRouter-Title'], 'MDM1 Explorer');
     assert.ok(seen.headers['HTTP-Referer']);
   } finally { global.fetch = origFetch; }
 });
