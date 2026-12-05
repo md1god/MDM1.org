@@ -60,3 +60,18 @@ test('Quran original files are excluded from generic KB chunking, while tafsir r
   assert.equal(kb.isQuranFile('Tafsir al-Quran volume 1.pdf'), false);
   assert.equal(kb.isQuranFile('تفسير القرآن.pdf'), false);
 });
+
+test('agents receive Quran references without Quran verse text', async () => {
+  let capturedPrompt = '';
+  const agent = { name: 'باحث', roleKey: 'tafsir', specialty: 'تفسير', enabled: true, accessibleSources: ['project-kb'], permissions: {} };
+  const result = await Agents.executeAgent(agent, { id: 't2', projectId: 'p1', question: 'السؤال' }, {
+    kb: { search: async () => [] },
+    defaultProvider: { type: 'local-openai', baseUrl: 'http://localhost:1234/v1', model: 'writer-model' },
+    quranReferences: [{ surah_name: 'البقرة', surah_number: 2, ayah_number: 255 }],
+    generate: async (cfg, req) => { capturedPrompt = req.prompt; return { text: 'تحليل', provider: 'local-openai', model: 'writer-model' }; }
+  });
+  assert.equal(result.aiExecuted, true);
+  assert.match(capturedPrompt, /سورة البقرة \(2\):255/);
+  assert.match(capturedPrompt, /لا تكتب نص أي آية/);
+  assert.doesNotMatch(capturedPrompt, /نص الآية المحفوظة/);
+});
