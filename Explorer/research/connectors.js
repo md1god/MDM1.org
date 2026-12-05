@@ -18,21 +18,21 @@
   };
 
   Connectors.prototype.list = function () {
-    return (this.catalog.connectors || []).map(function (c) { var s = this.state[c.id] || {}; return Object.assign({}, c, { enabled: !!s.enabled, permissionsGranted: s.permissionsGranted || {}, health: s.health || null }); }, this);
+    return (this.catalog.connectors || []).map(function (c) { var s = this.state[c.id] || {}; return Object.assign({}, c, { enabled: !!s.enabled, permissionsGranted: s.permissionsGranted || {}, health: s.health || null, status: c.requiresConnectionTest ? (s.enabled ? 'connected' : (s.health && s.health.ok ? 'tested-not-enabled' : c.status)) : c.status }); }, this);
   };
   Connectors.prototype.tools = function () { return this.catalog.toolsCatalog || []; };
   Connectors.prototype.principles = function () { return this.catalog.principles || []; };
   Connectors.prototype.approvalRules = function () { return this.catalog.approvalRules || []; };
 
   /* enable/disable independently; nothing auto-enables. */
-  Connectors.prototype.setEnabled = function (id, enabled, permissionsGranted) { this.state[id] = Object.assign({}, this.state[id], { enabled: !!enabled, permissionsGranted: permissionsGranted || (this.state[id] && this.state[id].permissionsGranted) || {} }); return this.exportState(); };
+  Connectors.prototype.setEnabled = function (id, enabled, permissionsGranted) { var c=(this.catalog.connectors||[]).filter(function(x){return x.id===id;})[0]; if(!c)throw new Error('موصل غير معروف'); var current=this.state[id]||{}; if(enabled&&c.requiresConnectionTest&&!(current.health&&current.health.ok))throw new Error('يجب نجاح اختبار الاتصال قبل تفعيل هذا الموصل.'); this.state[id] = Object.assign({}, current, { enabled: !!enabled, permissionsGranted: permissionsGranted || current.permissionsGranted || {} }); return this.exportState(); };
   Connectors.prototype.setHealth = function (id, result) {
     if (!(this.catalog.connectors || []).some(function (c) { return c.id === id; })) throw new Error('موصل غير معروف');
     result = result || {};
     var health = { ok: result.ok === true, checkedAt: result.checkedAt || new Date().toISOString(),
       latencyMs: Number.isFinite(Number(result.latencyMs)) ? Number(result.latencyMs) : null,
       error: result.ok === true ? null : String(result.error || 'فشل اختبار الاتصال').slice(0, 500) };
-    this.state[id] = Object.assign({}, this.state[id], { health: health });
+    this.state[id] = Object.assign({}, this.state[id], { health: health, enabled: health.ok ? !!(this.state[id] && this.state[id].enabled) : false });
     return this.exportState();
   };
   Connectors.prototype.getHealth = function (id) { var s = this.state[id] || {}; return s.health || null; };

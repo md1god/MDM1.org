@@ -71,3 +71,14 @@ test('research connectors and tool assignments exist without enabling them', () 
   assert.ok(cat.agentGrants['hadith-researcher'].addTasks.length);
   assert.equal(cat.agentGrants['web-researcher'].connectors['tavily-web-search'],'read');
 });
+
+test('connection-required connector cannot be enabled without a successful health check', () => {
+ const cat=load(), conn=new Connectors(cat, {});
+ assert.throws(()=>conn.setEnabled('tavily-web-search',true),/اختبار الاتصال/);
+ conn.setHealth('tavily-web-search',{ok:true,latencyMs:10});
+ conn.setEnabled('tavily-web-search',true);
+ assert.equal(conn.checkAction('tavily-web-search','read').allowed,true);
+ conn.setHealth('tavily-web-search',{ok:false,error:'401'});
+ assert.equal(conn.list().find(c=>c.id==='tavily-web-search').enabled,false);
+ assert.equal(conn.checkAction('tavily-web-search','read').allowed,false);
+});

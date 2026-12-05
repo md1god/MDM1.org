@@ -82,7 +82,8 @@ function create(options){
    throw new Error('اسم مصدر غير معروف.');
   }catch(e){
    var message=clean(e&&e.message||e,500).replace(/Bearer\s+[^\s]+/gi,'Bearer [محجوب]').replace(/tvly-[A-Za-z0-9_-]+/g,'[مفتاح محجوب]');
-   return {source:name,ok:false,latencyMs:Date.now()-started,error:message};
+   var hint=/Failed to fetch|NetworkError|CORS|Load failed/i.test(message)?'تعذر على المتصفح الوصول إلى الواجهة: قد يكون السبب CORS أو CSP أو DNS أو انقطاع الشبكة؛ لا تستنتج أن المفتاح خاطئ. يلزم وسيط خلفي آمن إذا استمر ذلك.':/HTTP 401|HTTP 403/i.test(message)?'رفض المزود المصادقة أو صلاحية الحساب؛ راجع المفتاح أو موافقة الوصول.':/HTTP 429/i.test(message)?'تم تجاوز حد الطلبات أو الرصيد؛ راجع الحصة والفوترة.':/HTTP 5[0-9]{2}/i.test(message)?'عطل مؤقت لدى المزود؛ أعد الاختبار لاحقاً.':null;
+   return {source:name,ok:false,latencyMs:Date.now()-started,error:message,hint:hint};
   }
  }
  async function testAllConnections(names){

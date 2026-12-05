@@ -33,3 +33,10 @@ test('testAllConnections returns independent outcomes and preserves failures',as
  const src=Sources.create({fetch:async(url)=>({ok:url.includes('tavily'),status:url.includes('tavily')?200:403,text:async()=>url.includes('tavily')?JSON.stringify({results:[]}):'forbidden'}),secrets:{getSecret:async name=>name.endsWith('tavily')?'tvly-test':name.endsWith('dorar')?'dorar-test':'sunnah-test'}});
  const report=await src.testAllConnections();assert.equal(report.ok,false);assert.equal(report.results.length,3);assert.equal(report.results.filter(x=>x.ok).length,1);
 });
+
+test('searchHadith skips disabled connectors rather than calling them',async()=>{
+ let calls=0;
+ const src=Sources.create({fetch:async()=>{calls++;throw new Error('network must not be called');},secrets:{getSecret:async()=> 'test-key'}});
+ const result=await src.searchHadith('ordinary hadith phrase',{useDorar:false,useSunnah:false});
+ assert.equal(calls,0);assert.equal(result.evidence.length,0);assert.ok(result.warnings.some(x=>x.includes('الدرر')));
+});
