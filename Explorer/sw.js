@@ -13,7 +13,7 @@
     './office-sanitize.js', './pwa.js', './office-config.js', './office-auth.js',
     './vendor/jszip.min.js', './vendor/fontkit.umd.js',
     './vendor/pdfjs/pdf.min.mjs', './vendor/pdfjs/pdf.worker.min.mjs',
-    './manifest.webmanifest', './connectors.json', './data.json',
+    './manifest.webmanifest', './explorer-icon.svg', './connectors.json', './data.json',
     // legacy advanced tools (preserved, re-branded; secondary, offline-cached assets)
     './styles.css', './app.js', './standalone.js', './standalone-bundle.js',
     './core-settings.js', './core-nav.js', './core-modules.js', './core-extras.css', './office-3d.js', './office-background.webp', './security-auditor.js', './resilience.js',
