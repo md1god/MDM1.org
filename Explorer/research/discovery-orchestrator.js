@@ -107,11 +107,14 @@
   async function run(question, scope, evidence, profiles, generate, options) {
     options = options || {};
     var packet = sourcePacket(scope, evidence), indexes = makeIndexes(packet);
-    var active = unique((profiles || []).filter(function (p) {
+    var seenFamilies = {}, seenModels = {};
+    var active = (profiles || []).filter(function (p) {
       if (!p || p.enabled === false || !p.baseUrl || !p.model || !familyOf(p)) return false;
-      if (typeof options.isAllowed === 'function') return options.isAllowed(p);
-      return !!p.consentSendData || /^local/.test(p.type || '') || /localhost|127\.0\.0\.1|\[::1\]/i.test(p.baseUrl);
-    }), familyOf);
+      if (typeof options.isAllowed === 'function' ? !options.isAllowed(p) : !(p.consentSendData || /^local/.test(p.type || '') || /localhost|127\.0\.0\.1|\[::1\]/i.test(p.baseUrl))) return false;
+      var family = familyOf(p), identity = clean(p.baseUrl, 500).replace(/\/+$/, '').toLowerCase() + '|' + clean(p.model, 300).toLowerCase();
+      if (seenFamilies[family] || seenModels[identity]) return false;
+      seenFamilies[family] = true; seenModels[identity] = true; return true;
+    });
     if (typeof generate !== 'function' || active.length < 2) {
       return { status: 'not_run', reason: 'requires-two-distinct-consented-model-families', requiredFamilies: 2,
         availableFamilies: active.map(familyOf), analyses: [], verification: null, adversarial: null, synthesis: null,
