@@ -80,15 +80,15 @@
     if (!chunk) { issues.push('source-not-found'); return { ok: false, issues: issues }; }
     if (citation.file && chunk.file && String(citation.file) !== String(chunk.file)) issues.push('file-mismatch');
     if (citation.page != null && chunk.page != null && +citation.page !== +chunk.page) issues.push('page-mismatch');
-    // snippet must actually appear in source (no invented quote)
-    var snip = (citation.snippet || '').replace(/…$/, '').trim();
-    if (snip) {
-      var a = util.normalizeForSearch(snip); var b = util.normalizeForSearch(chunk.text);
-      if (a && b.indexOf(a.slice(0, Math.min(a.length, 60))) === -1) {
-        // allow partial: check token overlap
-        var toks = util.tokenize(snip); var hit = toks.filter(function (t) { return b.indexOf(t) !== -1; }).length;
-        if (toks.length && hit / toks.length < 0.5) issues.push('quote-not-in-source');
-      }
+    // strict quote-or-fail: the complete supplied quotation (minus a UI truncation mark)
+    // must be an actual contiguous substring of the stored source. No token-overlap fallback.
+    var snip = String(citation.snippet || citation.quote || '').replace(/(?:…|\.{3})$/, '').trim();
+    if (!snip) issues.push('empty-quotation');
+    else if (String(chunk.text || '').replace(/\\s+/g, ' ').trim().indexOf(snip.replace(/\\s+/g, ' ').trim()) === -1) issues.push('quote-not-exact-in-source');
+    // A Quran citation is a locator, never model-authored scripture text.
+    if (chunk.kind === 'quran' || chunk.quran === true || chunk.sourceType === 'quran-original') {
+      if (citation.surah_number == null || citation.ayah_number == null) issues.push('quran-reference-required');
+      if (citation.quote || citation.verbatim) issues.push('quran-quote-must-be-rendered-from-corpus');
     }
     return { ok: issues.length === 0, issues: issues };
   }
@@ -121,11 +121,12 @@
     });
     // missing evidence flagged
     if (result.missing && result.missing.length) issues.push({ type: 'missing-evidence', items: result.missing });
-    var blocking = issues.filter(function (i) { return i.type !== 'missing-evidence'; }).length;
-    // NOT verified when there are no supported claims; never blindly "verified". Missing items recorded separately.
+    var blocking = issues.length;
+    // Deterministic checks are not scholarly verification; unresolved subquestions block approval.
     var hasEvidence = result.claims.length > 0;
-    var passed = blocking === 0 && hasEvidence;
-    return { passed: passed, issues: issues, verified: passed, checksRun: ['citation-integrity', 'no-fabricated-source', 'category-separation', 'confidence-calibration', 'quran-immutability', 'conflict-scan'], note: '«تم التحقق» يظهر فقط بعد تنفيذ هذه الفحوص فعلياً.' };
+    var noGaps = !result.missing || result.missing.length === 0;
+    var passed = blocking === 0 && hasEvidence && noGaps;
+    return { passed: passed, issues: issues, verified: false, deterministicPassed: passed, citationsVerified: blocking === 0, checksRun: ['exact-quotation', 'source-identity', 'category-separation', 'quran-reference-integrity', 'conflict-scan', 'evidence-coverage'], note: 'اجتازت الفحوص الحتمية لا يعني تصديقاً علمياً؛ يلزم مراجع مستقل واعتماد بشري.' };
   }
 
   /* Build an extractive claim set from evidence (no invention, offline). */
@@ -177,14 +178,14 @@
     var result = {
       id: (util.uuid ? util.uuid() : String(Date.now())), projectId: projectId, question: question, created: t,
       scope: scope, type: type, mode: options.mode || 'hybrid', plan: plan,
-      evidence: evidence, claims: claims, conflicts: conflicts, missing: missing,
+      evidence: evidence, claims: claims, conflicts: conflicts, missing: missing, quranReferences: (options.quranReferences || []).slice(0, 12),
       answerDraft: answer,                                            // pre-review
       finalAnswer: null, confidence: null, limitations: [], review: null, verified: false, generatedBy: 'offline-extractive'
     };
 
     // optional provider synthesis (consent-checked upstream); always re-verified afterwards
     if (options.generate) {
-      try { var ai = await options.generate({ question: question, plan: plan, evidence: evidence.slice(0, k), type: type, claims: claims }); if (ai && ai.text) { result.modelAnalysis = { text: ai.text, provider: ai.provider || null, model: ai.model || null, category: CATEGORY.MODEL_ANALYSIS }; result.generatedBy = ai.provider || 'provider'; } } catch (e) { result.providerError = e.message; }
+      try { var ai = await options.generate({ question: question, plan: plan, evidence: evidence.slice(0, k), type: type, claims: claims, quranReferences: result.quranReferences }); if (ai && ai.text) { result.modelAnalysis = { text: ai.text, provider: ai.provider || null, model: ai.model || null, category: CATEGORY.MODEL_ANALYSIS, status: 'unverified', displayable: false }; result.generatedBy = ai.provider || 'provider'; } } catch (e) { result.providerError = e.message; }
     }
 
     // 10 + 11: verify citations + independent critical review; retry loop back to researcher

@@ -23,7 +23,7 @@
   }
 
   /* Is this a Quran reference file? (original must never be altered) */
-  KB.prototype.isQuranFile = function (name) { return /quran|qur\u02bfan|qur\u02bf\u00e1n|\u0642\u0631\u0622\u0646|\u0642\u0631\u0627\u0646|mushaf|\u0645\u0635\u062d\u0641/i.test(String(name || '')); };
+  KB.prototype.isQuranFile = function (name) { var n = String(name || ''); if (/(tafsir|تفسير|hadith|حديث|translation|ترجمة)/i.test(n)) return false; return /(quran|qur['’]an|mushaf|قرآن|قران|مصحف)/i.test(n); };
 
   KB.prototype.listDocs = function (projectId) { return this.store.byProject('docs', projectId); };
   KB.prototype.listChunks = function (projectId) { return this.store.byProject('chunks', projectId); };
@@ -52,6 +52,7 @@
     var originalText = extracted.text || '';
     // retain original immutable copy; never silently normalize Quran
     var quran = this.isQuranFile(name) || !!input.quran;
+    if (quran) return { status: 'requires-quran-import', reason: 'يجب إدخال النص القرآني عبر قسم القرآن ليُفهرس بالآية؛ يمنع تقطيعه إلى مقاطع عامة.' };
 
     // remove old chunks first (reindex changed only)
     await this._removeChunks(docId);
@@ -114,6 +115,8 @@
   /* ---- retrieval ---- */
   KB.prototype._corpus = async function (projectId, filter) {
     var chunks = await this.listChunks(projectId);
+    // Original Quran text is searched only through the ayah-indexed Quran module, never generic chunks.
+    chunks = chunks.filter(function (c) { return !(c.quranOriginal || c.sourceType === 'quran-original' || this.isQuranFile(c.file)); }, this);
     if (filter) chunks = chunks.filter(filter);
     return chunks;
   };

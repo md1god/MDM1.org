@@ -3,9 +3,9 @@
   'use strict';
   var U = window.MufassirUtil, I = window.MufassirI18n, S = window.MufassirSanitize || { esc: function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); } };
   var esc = S.esc;
-  var Projects = window.MufassirProjects, KB = window.MufassirKB, Research = window.MufassirResearch, Team = window.MufassirTeam, Tasks = window.MufassirTasks, FS = window.MufassirFS, AutoSync = window.MufassirAutoSync, Providers = window.MufassirProviders, Connectors = window.MufassirConnectors, Report = window.MufassirReport, Embed = window.MufassirEmbed, Secrets = window.MufassirSecrets, SafePath = window.MufassirSafePath, Handles = window.MufassirHandles;
+  var Projects = window.MufassirProjects, KB = window.MufassirKB, Quran = window.MufassirQuran, Research = window.MufassirResearch, Team = window.MufassirTeam, Tasks = window.MufassirTasks, FS = window.MufassirFS, AutoSync = window.MufassirAutoSync, Providers = window.MufassirProviders, Connectors = window.MufassirConnectors, Report = window.MufassirReport, Embed = window.MufassirEmbed, Secrets = window.MufassirSecrets, SafePath = window.MufassirSafePath, Handles = window.MufassirHandles;
 
-  var state = { store: null, projects: null, kb: null, tasks: null, team: null, connectors: null, cloudSync: null, project: null, fs: null, section: 'home', embedderType: 'builtin', lastResearch: null, provider: null };
+  var state = { store: null, projects: null, kb: null, tasks: null, team: null, connectors: null, cloudSync: null, project: null, fs: null, section: 'home', embedderType: 'builtin', lastResearch: null, provider: null, quranCorpus: null };
 
   function t(k) { return I.t(k); }
   function app() { return document.getElementById('app'); }
@@ -52,7 +52,8 @@
     state.tasks = new Tasks.Tasks(state.store);
     state.team = new Team.Team(state.store, state.tasks);
     state.kb = new KB.KB(state.store, Embed.createEmbedder({ type: 'builtin' }), { concurrency: 2 });
-    state.connectors = await Connectors.Connectors.load(function (u) { return fetch(new URL(u, document.baseURI).href); });
+    var savedConnectors = await state.store.get('kv', 'mufassir.connectors');
+    state.connectors = await Connectors.Connectors.load(function (u) { return fetch(new URL(u, document.baseURI).href); }, savedConnectors && savedConnectors.value);
     // load Cairo TTF once for PDF export
     try { var r = await fetch(new URL('fonts/Cairo-Arabic.ttf', document.baseURI).href); if (r.ok) window.MufassirFontTtf = new Uint8Array(await r.arrayBuffer()); } catch (e) {}
     window.MUFASSIR_VENDOR = new URL('vendor', document.baseURI).href;
@@ -72,6 +73,7 @@
       { id: 'home', icon: '🏠', label: t('home') },
       { id: 'projects', icon: '🗂️', label: t('projects') },
       { id: 'research', icon: '🔬', label: t('researchSpace') },
+      { id: 'quran', icon: '📖', label: 'القرآن' },
       { id: 'sources', icon: '📚', label: t('sources') },
       { id: 'team', icon: '🧑‍🔬', label: t('team') },
       { id: 'tasks', icon: '🗓️', label: t('tasks') },
@@ -115,6 +117,7 @@
     if (sec === 'projects') return renderProjects(content);
     if (sec === 'connectors') return renderConnectors(content);
     if (sec === 'settings') return renderSettings(content);
+    if (sec === 'quran') return renderQuran(content);
     // per-project sections
     if (!state.project) return needProject(content);
     if (sec === 'research') return renderResearch(content);
@@ -206,9 +209,12 @@
     var out = document.getElementById('researchOut'); out.innerHTML = '<p class="mf-working">' + esc(t('working')) + '</p>';
     try {
       var generate = buildGenerate(); var agentGenerate = buildAgentGenerate();
+      try { state.quranCorpus = await Quran.load({ store: state.store }); } catch (quranLoadError) { state.quranCorpus = null; }
+      var quranReferences = state.quranCorpus ? Quran.search(state.quranCorpus, q, 12).map(function (r) { return { surah_number: r.surah_number, surah_name: r.surah_name, ayah_number: r.ayah_number }; }) : [];
       var result, reviewer = null, subtasks = [];
-      if (useTeam) { var r = await state.team.runResearch(state.project.id, q, { kb: state.kb, k: 8, generate: generate, researchGenerate: generate, agentGenerate: agentGenerate, projectProvider: state.provider, defaultProvider: state.provider }); result = r.draft; reviewer = r.reviewer; subtasks = r.subtasks; }
-      else { result = await Research.research(state.kb, state.project.id, q, { mode: mode, k: 8, generate: generate }); }
+      if (useTeam) { var r = await state.team.runResearch(state.project.id, q, { kb: state.kb, k: 8, generate: generate, researchGenerate: generate, agentGenerate: agentGenerate, projectProvider: state.provider, defaultProvider: state.provider, quranReferences: quranReferences }); result = r.draft; reviewer = r.reviewer; subtasks = r.subtasks; }
+      else { result = await Research.research(state.kb, state.project.id, q, { mode: mode, k: 8, generate: generate, quranReferences: quranReferences }); }
+      result.quranVerses = quranReferences.map(function (ref) { var ayah = state.quranCorpus && Quran.getAyah(state.quranCorpus, ref.surah_number, ref.ayah_number); return ayah ? { surah_number: ref.surah_number, surah_name: ref.surah_name, ayah_number: ref.ayah_number, text: ayah.text } : null; }).filter(Boolean);
       state.lastResearch = result;
       // save conversation per project
       await state.store.put('conversations', { id: U.uuid(), projectId: state.project.id, question: q, created: U.now(), verified: result.verified, resultId: result.id });
@@ -221,13 +227,15 @@
   function renderResearchResult(r, reviewer, subtasks) {
     var cats = {}; (r.claims || []).forEach(function (c) { (cats[c.category] = cats[c.category] || []).push(c); });
     var catHtml = Object.keys(cats).map(function (cat) { return '<div class="mf-cat"><h4>' + esc(cat) + '</h4><ul>' + cats[cat].map(function (c) { return '<li>' + esc(c.text) + ' ' + cites(c.citations) + '</li>'; }).join('') + '</ul></div>'; }).join('');
+    var quranHtml = (r.quranVerses || []).map(function (ref) { return '<div class="mf-quran-citation"><strong>' + esc(ref.surah_name) + ' · الآية ' + ref.ayah_number + '</strong><p>' + esc(ref.text) + '</p></div>'; }).join('');
     return '<section class="mf-result">' +
       '<div class="mf-result-head"><span class="mf-badge ' + (r.verified ? 'ok' : 'warn') + '">' + esc(r.verified ? t('verified') : t('notVerified')) + '</span>' +
       '<span>' + esc(t('confidence')) + ': ' + (r.confidence != null ? Math.round(r.confidence * 100) + '%' : '—') + '</span>' +
       (reviewer ? '<span>مراجع مستقل: ' + esc(reviewer) + '</span>' : '') + '</div>' +
       '<h3>' + esc(t('findings')) + '</h3><div class="mf-findings">' + esc(r.finalAnswer || r.answerDraft || '').replace(/\n/g, '<br>') + '</div>' +
       (catHtml ? '<h3>' + esc('الفئات (لا تُخلط)') + '</h3>' + catHtml : '') +
-      (r.modelAnalysis ? '<div class="mf-model-analysis"><h4>' + esc('تحليل النموذج (مفصول عن النص الأصلي)') + '</h4><p>' + esc(r.modelAnalysis.text) + '</p></div>' : '') +
+      (quranHtml ? '<h3>آيات مسترجعة من المصحف المحلي</h3><div class="mf-quran-citations">' + quranHtml + '</div>' : '') +
+      (r.modelAnalysis && r.modelAnalysis.status === 'validated' && r.modelAnalysis.displayable === true ? '<div class="mf-model-analysis"><h4>' + esc('تحليل النموذج (مدقق الادعاءات)') + '</h4><p>' + esc(r.modelAnalysis.text) + '</p></div>' : (r.modelAnalysis ? '<p class="mf-muted">تم حجب تحليل النموذج لأنه لم يجتز مدقق الادعاءات بعد.</p>' : '')) +
       (r.missing && r.missing.length ? '<h4>' + esc('معلومات ناقصة') + '</h4><ul>' + r.missing.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul>' : '') +
       (r.conflicts && r.conflicts.length ? '<h4>' + esc('اعتراضات/اختلافات محتملة') + '</h4><ul>' + r.conflicts.map(function (c) { return '<li>' + esc(c.note || c.claim) + '</li>'; }).join('') + '</ul>' : '') +
       '<h4>' + esc(t('sources')) + '</h4><ul class="mf-cites">' + (r.evidence || []).slice(0, 12).map(function (e) { return '<li>' + citeLine(e) + '</li>'; }).join('') + '</ul>' +
@@ -237,6 +245,96 @@
   function cites(citations) { if (!citations || !citations.length) return ''; return '<span class="mf-citelist">[' + citations.map(function (c) { return esc((c.file || 'مصدر') + (c.page != null ? ' ص' + c.page : (c.section ? ' ' + c.section : ''))); }).join('؛ ') + ']</span>'; }
   function citeLine(e) { return '<strong>' + esc(e.file || 'مصدر') + '</strong>' + (e.page != null ? ' — ' + esc(t('page')) + ' ' + e.page : '') + (e.section ? ' — ' + esc(t('section')) + ' ' + esc(e.section) : '') + '<small>' + esc(e.snippet || '') + '</small>'; }
   function bindReportButtons(result) { var b = document.getElementById('genReport'); if (b) b.addEventListener('click', async function () { await generateReportFrom(result); }); }
+
+
+  /* ---------------- QURAN CORPUS ---------------- */
+  async function renderQuran(content) {
+    content.innerHTML = '<h2>المصحف الشريف</h2><p class="mf-note">استيراد محلي لمصدر القرآن، مع فهرسة مستقلة على مستوى السورة والآية. لا يُرسل النص إلى أي مزود خارجي.</p><div id="quranWorkspace"><p class="mf-muted">جارٍ تحميل فهرس القرآن…</p></div>';
+    var corpus = null;
+    try { corpus = await Quran.load({ store: state.store }); }
+    catch (e) {
+      document.getElementById('quranWorkspace').innerHTML = '<p class="mf-error">تعذر تحميل قاعدة القرآن: ' + esc(e.message) + '</p>';
+    }
+    if (!corpus) {
+      document.getElementById('quranWorkspace').innerHTML =
+        '<div class="mf-card"><h3>استيراد ملف المصحف</h3>' +
+        '<p>اختر ملف HTML المرفق للمصحف. سيُفحص ترتيب السور والآيات، ثم تُحفظ نسخة منظمة محلياً في قاعدة بيانات هذا المتصفح.</p>' +
+        '<p class="mf-muted">لا يُرفع الملف إلى الخادم. لا يُعد الفحص البنيوي تصديقاً على الرواية أو الرسم أو المصدر.</p>' +
+        '<label class="mf-btn mf-quran-import">اختيار ملف المصحف <input id="quranImportFile" type="file" accept=".html,.htm,text/html" /></label>' +
+        '<div id="quranImportStatus" class="mf-muted" aria-live="polite"></div></div>';
+      var importInput = document.getElementById('quranImportFile');
+      if (importInput) importInput.addEventListener('change', async function () {
+        var file = importInput.files && importInput.files[0]; if (!file) return;
+        var status = document.getElementById('quranImportStatus');
+        if (status) status.textContent = 'جارٍ فحص الملف وحفظه محلياً…';
+        importInput.disabled = true;
+        try {
+          corpus = await Quran.importHtml(file, state.store);
+          toast('تم استيراد ' + corpus.surah_count + ' سورة و' + corpus.ayah_count + ' آية محلياً.');
+          await renderQuran(content);
+        } catch (e) {
+          if (status) status.textContent = 'فشل الاستيراد: ' + e.message;
+          importInput.disabled = false;
+        }
+      });
+      return;
+    }
+
+    var options = corpus.surahs.map(function (s) {
+      return '<option value="' + s.number + '">' + s.number + ' — ' + esc(s.name) + ' (' + s.ayah_count + ')</option>';
+    }).join('');
+    var hashLabel = corpus.source && corpus.source.sha256 ? ' · SHA-256: ' + corpus.source.sha256 : '';
+    document.getElementById('quranWorkspace').innerHTML =
+      '<div class="mf-card"><div class="mf-quran-stats"><strong>' + corpus.surah_count + ' سورة</strong><strong>' + corpus.ayah_count + ' آية</strong></div>' +
+      '<p class="mf-muted">المصدر: ' + esc(corpus.source && corpus.source.file_name || 'ملف محلي') + esc(hashLabel) + '</p>' +
+      '<p class="mf-muted">حالة المصدر: ' + esc(corpus.source && corpus.source.provenance || 'غير موثق خارجياً') + '</p>' +
+      '<div class="mf-quran-controls"><label>السورة<select id="quranSurah">' + options + '</select></label>' +
+      '<label>بحث نصي في الآيات<input id="quranQuery" type="search" placeholder="اكتب كلمة أو عبارة من الآية…" /></label>' +
+      '<button class="mf-btn primary" id="quranSearch" type="button">بحث</button></div>' +
+      '<div id="quranSearchResults" class="mf-quran-results" aria-live="polite"></div></div>' +
+      '<div id="quranSurahView"></div>' +
+      '<div class="mf-row-actions"><button class="mf-btn" id="quranReimport" type="button">استبدال نسخة المصحف</button></div>' +
+      '<input id="quranReimportFile" type="file" accept=".html,.htm,text/html" hidden />';
+
+    function showSurah(number, focusAyah) {
+      var surah = Quran.getSurah(corpus, number); if (!surah) return;
+      var html = '<section class="mf-card mf-quran-surah"><h3>' + esc(surah.name) + '</h3><p class="mf-muted">السورة رقم ' + surah.number + ' · ' + surah.ayah_count + ' آية</p>';
+      if (surah.basmala_display && surah.basmala_text) html += '<p class="mf-quran-basmala">' + esc(surah.basmala_text) + '</p>';
+      html += '<div class="mf-quran-ayah-list">' + surah.ayahs.map(function (ayah) {
+        return '<p class="mf-quran-ayah" id="quran-ayah-' + surah.number + '-' + ayah.number + '"><span class="mf-quran-number">' + ayah.number + '</span><span>' + esc(ayah.text) + '</span></p>';
+      }).join('') + '</div></section>';
+      var view = document.getElementById('quranSurahView'); if (view) view.innerHTML = html;
+      if (focusAyah) {
+        var target = document.getElementById('quran-ayah-' + surah.number + '-' + focusAyah);
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+    function runSearch() {
+      var query = document.getElementById('quranQuery').value.trim();
+      var box = document.getElementById('quranSearchResults');
+      if (!query) { box.innerHTML = '<p class="mf-muted">اكتب كلمة أو عبارة للبحث.</p>'; return; }
+      var results = Quran.search(corpus, query, 40);
+      box.innerHTML = results.length ? '<h3>نتائج البحث (' + results.length + ')</h3>' + results.map(function (r) {
+        return '<button type="button" class="mf-quran-result" data-quran-surah="' + r.surah_number + '" data-quran-ayah="' + r.ayah_number + '"><strong>' + esc(r.surah_name) + ' · الآية ' + r.ayah_number + '</strong><span>' + esc(r.text) + '</span><small>' + (r.match_type === 'phrase' ? 'مطابقة عبارة' : r.match_type === 'all_terms' ? 'مطابقة الكلمات' : 'مطابقة جزئية') + '</small></button>';
+      }).join('') : '<p class="mf-muted">لم تُعثر على آيات مطابقة.</p>';
+      Array.prototype.forEach.call(box.querySelectorAll('[data-quran-surah]'), function (button) {
+        button.addEventListener('click', function () {
+          var sn = Number(button.getAttribute('data-quran-surah')), an = Number(button.getAttribute('data-quran-ayah'));
+          document.getElementById('quranSurah').value = String(sn); showSurah(sn, an);
+        });
+      });
+    }
+    document.getElementById('quranSurah').addEventListener('change', function () { showSurah(Number(this.value)); });
+    document.getElementById('quranSearch').addEventListener('click', runSearch);
+    document.getElementById('quranQuery').addEventListener('keydown', function (e) { if (e.key === 'Enter') runSearch(); });
+    document.getElementById('quranReimport').addEventListener('click', function () { document.getElementById('quranReimportFile').click(); });
+    document.getElementById('quranReimportFile').addEventListener('change', async function (e) {
+      var file = e.target.files && e.target.files[0]; if (!file) return;
+      try { corpus = await Quran.importHtml(file, state.store); toast('تم تحديث نسخة المصحف محلياً.'); await renderQuran(content); }
+      catch (err) { toast('فشل استبدال المصحف: ' + err.message, 'err'); }
+    });
+    showSurah(1);
+  }
 
   /* ---------------- SOURCES ---------------- */
   async function renderSources(content) {
@@ -387,7 +485,7 @@
 
   async function generateReportFrom(result) {
     if (!result) { toast('—'); return; }
-    var report = Report.buildReport(result, {}); await state.store.put('reports', Object.assign({ id: report.id }, report, { projectId: state.project.id })); await state.projects.addLog(state.project.id, 'report.created', { id: report.id });
+    var report = Report.buildReport(result, { quranVerses: result.quranVerses || [] }); await state.store.put('reports', Object.assign({ id: report.id }, report, { projectId: state.project.id })); await state.projects.addLog(state.project.id, 'report.created', { id: report.id });
     // also save markdown into project workspace Reports if local fs available
     if (state.fs) { try { await Report.saveLocal(state.fs, report, 'md', { confirm: true }); } catch (e) {} }
     state.section = 'reports'; render();
@@ -449,7 +547,8 @@
     var isLocal = Providers.isLocal(prov); if (!isLocal && !prov.consentSendData) return null;   // require explicit consent for external
     var prompt2 = function (ctx) {
       var ev = (ctx.evidence || []).slice(0, 8).map(function (e, i) { return '[' + (i + 1) + '] ' + (e.file || '') + (e.page != null ? ' ص' + e.page : '') + ': ' + (e.snippet || e.text || ''); }).join('\n');
-      return { system: 'أنت مساعد بحث علمي. لا تختلق مصادر أو أرقام صفحات. اعتمد فقط على الأدلة المرفقة. افصل النص الأصلي عن التحليل. اذكر النقص. لا تصدر فتاوى.', prompt: 'السؤال: ' + ctx.question + '\n\nالأدلة:\n' + ev + '\n\nأجب بإجابة موثّقة موجزة، وافصل التحليل عن النص الأصلي، وبيّن النقص والاختلاف.' };
+      var refs = (ctx.quranReferences || []).slice(0, 12).map(function (r) { return 'سورة ' + r.surah_name + ' (' + r.surah_number + '):' + r.ayah_number; }).join('، ');
+      return { system: 'أنت مساعد بحث علمي. لا تختلق مصادر أو أرقام صفحات. اعتمد فقط على الأدلة المرفقة. لا تكتب نص أي آية ولا تنقلها من الذاكرة؛ اذكر مرجع سورة:آية فقط، فالتطبيق يعرض النص الأصلي من المصحف المحلي. افصل النص الأصلي عن التحليل. اذكر النقص. لا تصدر فتاوى.', prompt: 'السؤال: ' + ctx.question + '\n\nمراجع الآيات المسترجعة من المصحف المحلي (دون نصوص): ' + (refs || 'لا توجد آيات مطابقة') + '\n\nالأدلة:\n' + ev + '\n\nأجب بإجابة موثّقة موجزة، وافصل التحليل عن النص الأصلي، وبيّن النقص والاختلاف.' };
     };
     return async function (ctx) { var p = prompt2(ctx); var out = await Providers.generate(prov, { system: p.system, prompt: p.prompt, maxTokens: 1200 }); return { text: out.text, provider: out.provider, model: out.model }; };
   }

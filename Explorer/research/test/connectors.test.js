@@ -30,3 +30,22 @@ test('independent enable/disable; mutation needs approval', () => {
 test('principles present (least privilege, untrusted content, approvals)', () => {
   const conn = new Connectors(load(), {}); assert.ok(conn.principles().length >= 1);
 });
+
+test('loads persisted connector enablement and permissions', async () => {
+  const persisted = { web: { enabled: true, permissionsGranted: { read: true } } };
+  const conn = await Connectors.load(async () => ({ ok: true, json: async () => ({ connectors: [{ id: 'web', name: 'Web', defaultAccess: 'none' }] }) }), persisted);
+  assert.equal(conn.list()[0].enabled, true);
+  assert.equal(conn.list()[0].permissionsGranted.read, true);
+});
+
+test('preserves saved state if catalog fetch is unavailable without enabling tools', async () => {
+  const persisted = { web: { enabled: false, permissionsGranted: {} } };
+  const conn = await Connectors.load(async () => { throw new Error('offline'); }, persisted);
+  assert.equal(conn.list().length, 0);
+  assert.deepEqual(conn.exportState(), persisted);
+});
+
+test('ignores malformed persisted connector state', async () => {
+  const conn = await Connectors.load(async () => ({ ok: true, json: async () => ({ connectors: [] }) }), []);
+  assert.deepEqual(conn.exportState(), {});
+});

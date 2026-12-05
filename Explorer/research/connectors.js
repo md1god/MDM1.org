@@ -11,8 +11,10 @@
 
   function Connectors(catalog, persisted) { this.catalog = catalog || { connectors: [], toolsCatalog: [], approvalRules: [], agentGrants: [], principles: [] }; this.state = persisted || {}; }
 
-  Connectors.load = async function (fetchFn) {
-    try { var r = await (fetchFn || fetch)('connectors.json'); var cat = await r.json(); return new Connectors(cat, {}); } catch (e) { return new Connectors({ connectors: [], toolsCatalog: [] }, {}); }
+  Connectors.load = async function (fetchFn, persisted) {
+    var saved = persisted && typeof persisted === 'object' && !Array.isArray(persisted) ? persisted : {};
+    try { var r = await (fetchFn || fetch)('connectors.json'); if (!r || r.ok === false) throw new Error('تعذر تحميل كتالوج الموصلات'); var cat = await r.json(); return new Connectors(cat, saved); }
+    catch (e) { return new Connectors({ connectors: [], toolsCatalog: [], approvalRules: [], agentGrants: [], principles: [] }, saved); }
   };
 
   Connectors.prototype.list = function () {

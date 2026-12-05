@@ -72,7 +72,7 @@
     var manager = team.filter(function (a) { return a.roleKey === 'manager'; })[0] || team[0];
     var reviewer = team.filter(function (a) { return a.independent; })[0] || makeAgent({ projectId: projectId, name: 'مراجع علمي مستقل', roleKey: 'reviewer', independent: true });
     var projectProvider = ctx.projectProvider || ctx.defaultProvider || null;
-    var baseCtx = { kb: kb, projectId: projectId, mode: ctx.mode || 'hybrid', k: ctx.k || 6, generate: ctx.agentGenerate || null, projectProvider: projectProvider, defaultProvider: ctx.defaultProvider || projectProvider, defaultModel: ctx.defaultModel || null, maxTokens: ctx.maxTokens };
+    var baseCtx = { kb: kb, projectId: projectId, mode: ctx.mode || 'hybrid', k: ctx.k || 6, generate: ctx.agentGenerate || null, projectProvider: projectProvider, defaultProvider: ctx.defaultProvider || projectProvider, defaultModel: ctx.defaultModel || null, maxTokens: ctx.maxTokens, quranReferences: ctx.quranReferences || [] };
 
     // 1-3) manager analyzes + splits + picks specialties
     var subQuestions = Research.decompose(question);
@@ -88,40 +88,81 @@
     for (var s = 0; s < subtasks.length; s++) {
       var st = subtasks[s].task; var agent = subtasks[s].agent;
       var r = await this.tasks.run(st.id, async function () { var out = await Agents.executeAgent(agent, { id: st.id, projectId: projectId, question: st.title, title: st.title }, baseCtx); recordExecution(self, agent, st, out); if (out.status === 'failed') throw new Error(out.error || 'agent failed'); return out; }, { maxRetries: agent.maxRetries != null ? agent.maxRetries : 1, onRetry: function () {} });
-      if (r.status === 'succeeded') findings.push(r.finalResult || r.outputs);                                  // NOT fabricated
+      if (r.status === 'succeeded' || r.status === 'not_executed') findings.push(r.finalResult || r.outputs);                                  // NOT fabricated
       else findings.push({ agent: agent.name, roleKey: agent.roleKey, task: { id: st.id, question: st.title }, evidence: [], analysis: null, aiExecuted: false, error: r.error, status: 'failed' });
     }
 
     // 7-8) manager collects + compares + conflicts + gaps
     var evidence = dedupe(findings.reduce(function (a, b) { return a.concat(b && b.evidence ? b.evidence : []); }, []));
     var corpus = await kb.listChunks(projectId); var byId = {}; corpus.forEach(function (c) { byId[c.id] = c; });
-    var draft = await Research.research(kb, projectId, question, { k: ctx.k || 10, mode: 'hybrid', maxRetries: 1, generate: ctx.researchGenerate || ctx.generate || null });
+    var draft = await Research.research(kb, projectId, question, { k: ctx.k || 10, mode: 'hybrid', maxRetries: 1, generate: ctx.researchGenerate || ctx.generate || null, quranReferences: ctx.quranReferences || [] });
     // merge agent findings as model analysis (kept separate from original text)
     var agentAnalyses = findings.filter(function (f) { return f.aiExecuted && f.analysis; }).map(function (f) { return { agent: f.agent, analysis: f.analysis, provider: f.provider, model: f.model }; });
     draft.agentFindings = findings; draft.agentAnalyses = agentAnalyses;
     draft.conflicts = (draft.conflicts || []).concat(detectConflicts(findings)); draft.missing = (draft.missing || []).concat(detectGaps(findings));
     var anyAi = findings.some(function (f) { return f.aiExecuted; }); draft.aiExecuted = anyAi; draft.generatedBy = anyAi ? 'agents+offline' : 'offline-extractive';
 
-    // 9-10) INDEPENDENT reviewer (separate instructions + provider/model when possible; not just rewording)
+    // 9-10) Independent maker-checker: the reviewer must use a distinct model identity.
     var reviewerCfg = Agents.resolveModel(reviewer, baseCtx);
-    var reviewTask = await this.tasks.create({ projectId: projectId, agent: reviewer.name, title: 'مراجعة مستقلة', inputs: { draftId: draft.id, independent: true }, maxRetries: 1 });
+    var writerModels = findings.filter(function (f) { return f.aiExecuted && f.model; }).map(function (f) { return String(f.model); });
+    var reviewerModel = reviewerCfg && reviewerCfg.model ? String(reviewerCfg.model) : '';
+    var reviewerDistinct = !!reviewerModel && writerModels.indexOf(reviewerModel) === -1;
+    var reviewTask = await this.tasks.create({ projectId: projectId, agent: reviewer.name, title: 'مراجعة مستقلة', inputs: { draftId: draft.id, independent: true, reviewerModel: reviewerModel || null }, maxRetries: 0 });
     var reviewOut = await this.tasks.run(reviewTask.id, async function () {
-      var rev = Research.criticalReview(draft, byId);                                   // real checks (citations, category, Quran, conflicts)
-      var reviewerAi = null; var reviewerAiExecuted = false;
-      if (reviewer.enabled !== false && reviewerCfg && ctx.generate && Agents.externalAllowed(reviewerCfg)) {
-        try { var ro = await ctx.generate(reviewerCfg, { system: reviewer.instructions, prompt: 'راجع نقدياً (لا تكتفِ بإعادة صياغة). المراجعة: ' + JSON.stringify({ claims: (draft.claims || []).slice(0, 8), missing: draft.missing, conflicts: draft.conflicts }).slice(0, 4000), maxTokens: 800 }); reviewerAi = ro && ro.text; reviewerAiExecuted = !!reviewerAi; }
-        catch (e) { /* reviewer AI optional; real checks still applied */ }
+      var rev = Research.criticalReview(draft, byId);
+      if (!reviewer.enabled || !reviewerCfg || !reviewerDistinct || !ctx.generate || !Agents.externalAllowed(reviewerCfg)) {
+        var reason = !reviewerCfg ? 'لم يُضبط نموذج للمراجع' : (!reviewerDistinct ? 'يجب ضبط نموذج مراجع مختلف عن نماذج الباحثين' : (!ctx.generate ? 'مولّد النموذج غير متاح' : 'موافقة الإرسال الخارجي غير متاحة'));
+        draft.review = Object.assign({}, rev, { aiReview: { status: 'not_executed', reason: reason } });
+        draft.machineReviewPassed = false; draft.approved = false; draft.verified = false;
+        draft.approval = { approved: false, status: 'not_executed', reasons: (rev.issues || []).slice(0, 10), note: reason + '. لا يُعتمد التقرير.' };
+        return { status: 'not_executed', reason: reason, note: 'لم تُنفذ مراجعة ذكية مستقلة.' };
       }
-      var approved = rev.passed;                                                        // approve ONLY after checks
-      draft.review = rev; draft.verified = rev.verified && approved; draft.approved = approved; draft.reviewerAi = reviewerAi; draft.reviewerAiExecuted = reviewerAiExecuted;
-      draft.approval = approved ? { approved: true } : { approved: false, reasons: (rev.issues || []).slice(0, 10), note: 'لا يُعتمد التقرير إلا بعد اجتياز المراجعة أو بيان السبب.' };
-      return rev;
+
+      var reviewerAi = null; var reviewerAiExecuted = false; var reviewerDecision = null; var reviewerError = null;
+      try {
+        var ro = await ctx.generate(reviewerCfg, {
+          system: reviewer.instructions || Agents.roleInstructions('reviewer', reviewer.name),
+          prompt: 'أنت مراجع مستقل. لا تعِد صياغة البحث. افحص كل ادعاء مقابل أدلته، ابحث عن قفزات الاستدلال والتعارضات. أخرج JSON فقط بالشكل: {"decision":"approve" أو "reject","issues":[{"claim":"...","reason":"..."}],"summary":"..."}. لا توافق إذا كان هناك ادعاء غير مسنود أو اقتباس غير مطابق أو خلط بين القرآن والتفسير والفرضية. لا تعتبر غياب الاعتراض دليلاً على الصحة.\n\nملف المراجعة: ' + JSON.stringify({ question: draft.question, claims: (draft.claims || []).slice(0, 20), missing: draft.missing, conflicts: draft.conflicts, deterministicChecks: rev }).slice(0, 10000),
+          maxTokens: 1200
+        });
+        reviewerAi = ro && ro.text || null;
+        reviewerAiExecuted = !!reviewerAi;
+        if (reviewerAiExecuted) reviewerDecision = parseReviewerDecision(reviewerAi);
+      } catch (e) { reviewerError = e && e.message || String(e); }
+
+      var machinePassed = !!(rev.passed && reviewerAiExecuted && reviewerDecision && reviewerDecision.decision === 'approve' && !(reviewerDecision.issues || []).length);
+      draft.review = Object.assign({}, rev, {
+        aiReview: { status: reviewerAiExecuted ? (reviewerDecision ? 'completed' : 'invalid-output') : 'failed', raw: reviewerAi, decision: reviewerDecision, error: reviewerError },
+        reviewerModel: roModel(reviewerCfg, reviewerAiExecuted)
+      });
+      draft.reviewerAi = reviewerAi; draft.reviewerAiExecuted = reviewerAiExecuted;
+      draft.machineReviewPassed = machinePassed;
+      // Human approval remains mandatory before public use, even after automated checks.
+      draft.approved = false; draft.verified = false;
+      draft.approval = {
+        approved: false, status: machinePassed ? 'needs_approval' : 'rejected_or_incomplete',
+        reasons: (rev.issues || []).slice(0, 10).concat(reviewerDecision && reviewerDecision.issues || []),
+        note: machinePassed ? 'اجتازت المراجعة الآلية؛ تنتظر اعتماد المستخدم أو مختص علمي.' : 'لم تجتز المراجعة المستقلة أو لم تُنتج قراراً صالحاً.'
+      };
+      return machinePassed
+        ? { status: 'needs_approval', note: 'اجتازت المراجعة الآلية وتنتظر الاعتماد البشري.' }
+        : { status: 'not_executed', reason: reviewerError || 'review-rejected-or-invalid', note: 'لم تجتز المراجعة المستقلة.' };
     });
 
     await this.tasks.run(managerTask.id, async function () { return { compared: evidence.length, draftId: draft.id, findings: findings.length, aiExecuted: anyAi, reviewed: true, reviewer: reviewer.name, approved: draft.approved }; });
 
     return { draft: draft, findings: findings, subtasks: subtasks.map(function (x) { return x.task; }), reviewTaskId: reviewTask.id, managerTaskId: managerTask.id, reviewer: reviewer.name, teamSize: team.length, neededRoles: neededRoles, aiExecuted: anyAi, approved: draft.approved };
   };
+
+  function parseReviewerDecision(raw) {
+    var text = String(raw || '').trim().replace(/^\x60{3}(?:json)?\s*/i, '').replace(/\s*\x60{3}$/i, '');
+    try {
+      var parsed = JSON.parse(text);
+      if (!parsed || ['approve', 'reject'].indexOf(parsed.decision) === -1 || !Array.isArray(parsed.issues)) return null;
+      return { decision: parsed.decision, issues: parsed.issues, summary: String(parsed.summary || '') };
+    } catch (e) { return null; }
+  }
+  function roModel(cfg, executed) { return executed && cfg ? { provider: cfg.type || cfg.id || null, model: cfg.model || null } : null; }
 
   function recordExecution(team, agent, task, out) { try { var entry = { t: util.now(), taskId: task.id, question: task.title, aiExecuted: out.aiExecuted, provider: out.provider, model: out.model, error: out.error, status: out.status, evidenceCount: (out.evidence || []).length }; agent.executionLog = (agent.executionLog || []).concat([entry]).slice(-50); agent.status = out.status; team.store.put('team', agent); } catch (e) {} }
   function detectConflicts(findings) { return findings.filter(function (f) { return /(خلاف|اختلف|يختلف|مخالف|لا |غير|ضد)/.test((f.analysis || '') + ' ' + (f.offline && f.offline.note ? f.offline.note : '')); }).map(function (f) { return { agent: f.agent, note: 'علامة اختلاف محتملة من ' + f.agent }; }); }

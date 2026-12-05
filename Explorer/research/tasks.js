@@ -9,7 +9,7 @@
   'use strict';
   util = util || {};
 
-  var STATUS = { QUEUED: 'queued', RUNNING: 'running', SUCCEEDED: 'succeeded', FAILED: 'failed', CANCELLED: 'cancelled', NEEDS_APPROVAL: 'needs_approval', BLOCKED: 'blocked' };
+  var STATUS = { QUEUED: 'queued', RUNNING: 'running', SUCCEEDED: 'succeeded', NOT_EXECUTED: 'not_executed', FAILED: 'failed', CANCELLED: 'cancelled', NEEDS_APPROVAL: 'needs_approval', BLOCKED: 'blocked' };
 
   function Tasks(store) { this.store = store; }
 
@@ -46,6 +46,13 @@
       try {
         var output = await worker(task);
         task.outputs = output == null ? null : output;
+        if (output && (output.status === STATUS.NOT_EXECUTED || output.status === STATUS.NEEDS_APPROVAL)) {
+          var nextStatus = output.status;
+          task.attempts.push({ t: util.now(), ok: nextStatus === STATUS.NEEDS_APPROVAL, skipped: nextStatus === STATUS.NOT_EXECUTED, reason: output.reason || nextStatus });
+          task.status = nextStatus; task.finished = util.now(); task.finalResult = output;
+          await this._set(task, { status: nextStatus, outputs: task.outputs, finalResult: task.finalResult, finished: task.finished, note: output.note || nextStatus });
+          return task;
+        }
         task.attempts.push({ t: util.now(), ok: true });
         task.status = STATUS.SUCCEEDED; task.finished = util.now(); task.finalResult = output == null ? null : output;
         await this._set(task, { status: STATUS.SUCCEEDED, outputs: task.outputs, finalResult: task.finalResult, finished: task.finished, note: 'succeeded' });
