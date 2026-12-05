@@ -8,9 +8,11 @@ test('multiple providers + types; not locked to one model', () => {
   assert.ok(P.PROVIDER_TYPES.includes('openai-compatible')); assert.ok(P.PROVIDER_TYPES.includes('anthropic')); assert.ok(P.PROVIDER_TYPES.includes('local-openai')); assert.ok(P.PROVIDER_TYPES.includes('local-webllm'));
 });
 
-test('isLocal detects localhost + local types', () => {
+test('isLocal trusts the endpoint host, not the local-openai label', () => {
   assert.equal(P.isLocal({ type: 'openai-compatible', baseUrl: 'http://127.0.0.1:11434/v1' }), true);
-  assert.equal(P.isLocal({ type: 'local-openai', baseUrl: 'http://x' }), true);
+  assert.equal(P.isLocal({ type: 'local-openai', baseUrl: 'http://localhost:11434/v1' }), true);
+  assert.equal(P.isLocal({ type: 'local-openai', baseUrl: 'http://x' }), false);
+  assert.equal(P.isLocal({ type: 'local-openai', baseUrl: 'https://api.openai.com/v1' }), false);
   assert.equal(P.isLocal({ type: 'openai-compatible', baseUrl: 'https://api.openai.com/v1' }), false);
 });
 
@@ -28,7 +30,7 @@ test('testConnection returns honest failure reason (no fake success)', async () 
   // missing baseUrl
   const r2 = await P.testConnection({ type: 'openai-compatible' }); assert.equal(r2.ok, false); assert.ok(r2.error);
   // external without key
-  const r3 = await P.testConnection({ type: 'openai-compatible', baseUrl: 'https://api.openai.com/v1', model: 'gpt' });
+  const r3 = await P.testConnection({ type: 'openai-compatible', baseUrl: 'https://api.openai.com/v1', model: 'gpt', consentSendData: true });
   assert.equal(r3.ok, false); assert.ok(/مفتاح/.test(r3.error));
 });
 
@@ -60,7 +62,7 @@ test('provider presets use current Groq default and OpenRouter metadata headers'
     return { ok: true, json: async () => ({ data: [{ id: 'model-a' }, { id: 'model-b' }] }) };
   };
   try {
-    const models = await P.listModels({ id: 'or', type: 'openrouter', baseUrl: 'https://openrouter.ai/api/v1', apiKey: 'test-key' });
+    const models = await P.listModels({ id: 'or', type: 'openrouter', baseUrl: 'https://openrouter.ai/api/v1', apiKey: 'test-key', consentSendData: true });
     assert.deepEqual(models, ['model-a', 'model-b']);
     assert.equal(seen.url, 'https://openrouter.ai/api/v1/models');
     assert.equal(seen.headers.Authorization, 'Bearer test-key');
@@ -105,8 +107,8 @@ test('OpenCode Zen and Groq model catalogs use their provider endpoints and scop
   };
   try {
     assert.deepEqual(P.getPreset('opencode').models, ['big-pickle']);
-    const openCode = await P.listModels({ id: 'opencode-test', type: 'opencode', baseUrl: 'https://opencode.ai/zen/v1', apiKey: 'oc-key' });
-    const groq = await P.listModels({ id: 'groq-test', type: 'groq', baseUrl: 'https://api.groq.com/openai/v1', apiKey: 'groq-key' });
+    const openCode = await P.listModels({ id: 'opencode-test', type: 'opencode', baseUrl: 'https://opencode.ai/zen/v1', apiKey: 'oc-key', consentSendData: true });
+    const groq = await P.listModels({ id: 'groq-test', type: 'groq', baseUrl: 'https://api.groq.com/openai/v1', apiKey: 'groq-key', consentSendData: true });
     assert.deepEqual(openCode, ['big-pickle', 'active-model']);
     assert.deepEqual(groq, ['big-pickle', 'active-model']);
     assert.equal(calls[0].url, 'https://opencode.ai/zen/v1/models');
@@ -130,8 +132,8 @@ test('Anthropic and Google model catalogs use native endpoints and browser auth 
     return { ok: true, status: 200, json: async () => ({ data: [{ id: 'claude-sonnet-4-5' }, { id: 'claude-haiku-4-5' }] }) };
   };
   try {
-    const anthropic = await P.listModels({ id: 'anthropic-test', type: 'anthropic', baseUrl: 'https://api.anthropic.com', apiKey: 'anth-key' });
-    const google = await P.listModels({ id: 'google-test', type: 'google', baseUrl: 'https://generativelanguage.googleapis.com', apiKey: 'google-key' });
+    const anthropic = await P.listModels({ id: 'anthropic-test', type: 'anthropic', baseUrl: 'https://api.anthropic.com', apiKey: 'anth-key', consentSendData: true });
+    const google = await P.listModels({ id: 'google-test', type: 'google', baseUrl: 'https://generativelanguage.googleapis.com', apiKey: 'google-key', consentSendData: true });
     assert.deepEqual(anthropic, ['claude-sonnet-4-5', 'claude-haiku-4-5']);
     assert.deepEqual(google, ['gemini-2.5-flash']);
     assert.equal(calls[0].url, 'https://api.anthropic.com/v1/models?limit=1000');
@@ -173,4 +175,26 @@ test('local WebLLM is not reported as ready until an actual browser engine exist
   assert.match(checked.error, /غير مدمج/);
   await assert.rejects(() => P.listModels(provider), /غير مدمج/);
   await assert.rejects(() => P.generate(provider, { prompt: 'test' }), /غير مدمج/);
+});
+
+test('remote endpoint cannot bypass external-data consent by selecting local-openai', async () => {
+  const provider = { id: 'remote-local-label', type: 'local-openai', baseUrl: 'https://api.example.com/v1', model: 'remote-model', consentSendData: false };
+  const disclosure = P.disclosure(provider);
+  assert.equal(disclosure.local, false);
+  assert.match(disclosure.note, /مزوّد خارجي/);
+  await assert.rejects(() => P.generate(provider, { prompt: 'private project text' }), { code: 'CONSENT_REQUIRED' });
+});
+
+test('external model catalog and connection test require consent before making any request', async () => {
+  const origFetch = global.fetch;
+  let calls = 0;
+  global.fetch = async () => { calls++; throw new Error('unexpected network request'); };
+  try {
+    const provider = { id: 'consent-gate-test', type: 'openai-compatible', baseUrl: 'https://api.example.com/v1', model: 'test-model', apiKey: 'test-key', consentSendData: false };
+    const checked = await P.testConnection(provider);
+    assert.equal(checked.ok, false);
+    assert.equal(checked.code, 'CONSENT_REQUIRED');
+    await assert.rejects(() => P.listModels(provider), { code: 'CONSENT_REQUIRED' });
+    assert.equal(calls, 0);
+  } finally { global.fetch = origFetch; }
 });
