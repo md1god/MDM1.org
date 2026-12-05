@@ -11,3 +11,7 @@ verify_jwt = false
 # office-worker authenticates with a database-held token (see migration 012).
 [functions.office-worker]
 verify_jwt = false
+
+# Authenticated upload/import endpoint; platform JWT verification remains enabled.
+[functions.explorer-quran-import]
+verify_jwt = true
