@@ -51,20 +51,23 @@
 
   function seedTeam(projectId) {
     // Expanded specialist starter team — still dynamic; users can add/remove roles.
-    var keys = ['manager', 'quran-text', 'tafsir', 'arabic-language', 'nahw-sarf', 'balagha', 'quran-topics', 'hadith', 'history', 'statistics', 'librarian', 'citation-checker', 'reviewer'];
+    var keys = ['manager', 'quran-text', 'tafsir', 'arabic-language', 'nahw-sarf', 'balagha', 'quran-topics', 'hadith', 'history', 'statistics', 'librarian', 'citation-checker', 'reviewer', 'coordinator'];
     return SUGGESTED_ROLES.filter(function (r) { return keys.indexOf(r.key) !== -1; }).map(function (r) {
       return makeAgent(Object.assign({}, r, { projectId: projectId, roleKey: r.key, independent: !!r.independent, name: r.name, nameEn: r.nameEn, specialty: r.specialty }));
     });
   }
 
   var LEGACY_STARTER_KEYS = ['manager', 'quran-text', 'tafsir', 'nahw-sarf', 'hadith', 'librarian', 'citation-checker', 'reviewer'];
-  var STARTER_KEYS = ['manager', 'quran-text', 'tafsir', 'arabic-language', 'nahw-sarf', 'balagha', 'quran-topics', 'hadith', 'history', 'statistics', 'librarian', 'citation-checker', 'reviewer'];
-  function isUntouchedLegacyStarter(team) {
-    if (team.length !== LEGACY_STARTER_KEYS.length) return false;
-    return LEGACY_STARTER_KEYS.every(function (key) {
-      var agent = team.filter(function (a) { return a.roleKey === key; })[0];
+  var STARTER_KEYS = ['manager', 'quran-text', 'tafsir', 'arabic-language', 'nahw-sarf', 'balagha', 'quran-topics', 'hadith', 'history', 'statistics', 'librarian', 'citation-checker', 'reviewer', 'coordinator'];
+  function isUntouchedStarter(team) {
+    if (!Array.isArray(team) || !team.length || team.length > STARTER_KEYS.length) return false;
+    var seen = {};
+    return team.every(function (agent) {
+      var key = agent.roleKey;
+      if (!key || STARTER_KEYS.indexOf(key) === -1 || seen[key]) return false;
+      seen[key] = true;
       var role = SUGGESTED_ROLES.filter(function (r) { return r.key === key; })[0];
-      return !!agent && !!role && agent.name === role.name && agent.specialty === role.specialty && !!agent.independent === !!role.independent;
+      return !!role && agent.name === role.name && agent.specialty === role.specialty && !!agent.independent === !!role.independent;
     });
   }
 
@@ -76,7 +79,7 @@
   Team.prototype.ensureSeed = async function (projectId) {
     var existing = await this.list(projectId);
     if (!existing.length) { var seed = seedTeam(projectId); for (var i = 0; i < seed.length; i++) await this.store.put('team', seed[i]); return seed; }
-    if (!isUntouchedLegacyStarter(existing)) return existing;
+    if (!isUntouchedStarter(existing)) return existing;
     var present = {}; existing.forEach(function (a) { present[a.roleKey] = true; });
     var additions = SUGGESTED_ROLES.filter(function (r) { return STARTER_KEYS.indexOf(r.key) !== -1 && !present[r.key]; });
     for (var j = 0; j < additions.length; j++) {
