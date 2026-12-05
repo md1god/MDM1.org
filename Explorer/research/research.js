@@ -185,7 +185,7 @@
 
     // optional provider synthesis (consent-checked upstream); always re-verified afterwards
     if (options.generate) {
-      try { var ai = await options.generate({ question: question, plan: plan, evidence: evidence.slice(0, k), type: type, claims: claims }); if (ai && ai.text) { result.modelAnalysis = { text: ai.text, provider: ai.provider || null, model: ai.model || null, category: CATEGORY.MODEL_ANALYSIS }; result.generatedBy = ai.provider || 'provider'; } } catch (e) { result.providerError = e.message; }
+      try { var ai = await options.generate({ question: question, plan: plan, evidence: evidence.slice(0, k), type: type, claims: claims }); if (ai && ai.text) { result.modelAnalysis = { text: ai.text, provider: ai.provider || null, model: ai.model || null, category: CATEGORY.MODEL_ANALYSIS, status: 'unverified', displayable: false }; result.generatedBy = ai.provider || 'provider'; } } catch (e) { result.providerError = e.message; }
     }
 
     // 10 + 11: verify citations + independent critical review; retry loop back to researcher
