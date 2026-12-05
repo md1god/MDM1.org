@@ -72,7 +72,7 @@
     var manager = team.filter(function (a) { return a.roleKey === 'manager'; })[0] || team[0];
     var reviewer = team.filter(function (a) { return a.independent; })[0] || makeAgent({ projectId: projectId, name: 'مراجع علمي مستقل', roleKey: 'reviewer', independent: true });
     var projectProvider = ctx.projectProvider || ctx.defaultProvider || null;
-    var baseCtx = { kb: kb, projectId: projectId, mode: ctx.mode || 'hybrid', k: ctx.k || 6, generate: ctx.agentGenerate || null, projectProvider: projectProvider, defaultProvider: ctx.defaultProvider || projectProvider, defaultModel: ctx.defaultModel || null, maxTokens: ctx.maxTokens };
+    var baseCtx = { kb: kb, projectId: projectId, mode: ctx.mode || 'hybrid', k: ctx.k || 6, generate: ctx.agentGenerate || null, projectProvider: projectProvider, defaultProvider: ctx.defaultProvider || projectProvider, defaultModel: ctx.defaultModel || null, maxTokens: ctx.maxTokens, quranReferences: ctx.quranReferences || [] };
 
     // 1-3) manager analyzes + splits + picks specialties
     var subQuestions = Research.decompose(question);
@@ -95,7 +95,7 @@
     // 7-8) manager collects + compares + conflicts + gaps
     var evidence = dedupe(findings.reduce(function (a, b) { return a.concat(b && b.evidence ? b.evidence : []); }, []));
     var corpus = await kb.listChunks(projectId); var byId = {}; corpus.forEach(function (c) { byId[c.id] = c; });
-    var draft = await Research.research(kb, projectId, question, { k: ctx.k || 10, mode: 'hybrid', maxRetries: 1, generate: ctx.researchGenerate || ctx.generate || null });
+    var draft = await Research.research(kb, projectId, question, { k: ctx.k || 10, mode: 'hybrid', maxRetries: 1, generate: ctx.researchGenerate || ctx.generate || null, quranReferences: ctx.quranReferences || [] });
     // merge agent findings as model analysis (kept separate from original text)
     var agentAnalyses = findings.filter(function (f) { return f.aiExecuted && f.analysis; }).map(function (f) { return { agent: f.agent, analysis: f.analysis, provider: f.provider, model: f.model }; });
     draft.agentFindings = findings; draft.agentAnalyses = agentAnalyses;
