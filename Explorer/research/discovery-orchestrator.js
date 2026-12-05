@@ -81,7 +81,8 @@
     });
     return { ok: true, findings: findings, gaps: parsed.gaps.slice(0, 24).map(function (x) { return clean(x, 500); }) };
   }
-  function analystPrompt(question, packet) {
+  function analystPrompt(question, packet, priorMemory) {
+    var memoryText = (priorMemory || []).slice(0, 8).map(function (m, i) { return '[' + (i + 1) + '] ' + clean(m.snippet || m.text || '', 900); }).join('\\n');
     return 'أنت محلل مستقل في مختبر اكتشاف. لا توجد نتيجة سابقة لتوافقها، ولا يُطلب منك تكرار تفسير مشهور. اقترح ما تراه من قراءات وعلاقات وفرضيات، حتى لو كانت جديدة، لكن ميّز الملاحظة عن الاستنتاج والفرضية. لا تعتبر أي مصدر تفسيراً للنص القرآني نفسه. لا تخمّن: إن لم تستطع إسناد كل مقدمة إلى شاهد محدد، صرّح بأن الاستنباط غير مكتمل.\nالسؤال: ' + question +
       '\nالمجال والأدلة الأصلية: ' + JSON.stringify(packet) +
       '\nأخرج JSON فقط. كل claim يتضمن text, kind, ayahRefs, evidenceIds, premises, rationale, confidence, وinference اختياري بهذا الشكل: {"kind":"deductive|inductive|abductive|analogical","premises":[{"id":"P1","text":"...","ayahRefs":["18:1"],"evidenceIds":["source-id"]}],"steps":[{"id":"S1","rule":"modus_ponens|modus_tollens|universal_instantiation|conjunction_intro|conjunction_elim|disjunction_elim|biconditional_elim|equality_substitution|definition_expansion|quoted_text_entailment","from":["P1"],"conclusion":"..."}],"conclusion":"...","assumptions":["..."],"counterexamples":["..."],"falsificationTests":["..."]}. كل ادعاء يجب أن يرتبط بمرجع آية أو دليل موجود حرفياً في الحزمة. لا تخترع مرجعاً أو اقتباساً. لا تجعل الثقة دليلاً. أخرج حجة قابلة للتدقيق ومقدمات وخطوات معلنة فقط، لا سلسلة التفكير الداخلية. الاستقراء والقياس والتفسير لأفضل تفسير ليست برهاناً قطعياً.';
@@ -128,7 +129,7 @@
     var settled = await Promise.all(analystProfiles.map(async function (profile) {
       var id = 'A' + (++sequence);
       try {
-        var out = await call(generate, profile, analystPrompt(question, packet), 'أنت باحث مستقل. لا ترى تحليلات النماذج الأخرى.', options.analystTokens || 2200);
+        var out = await call(generate, profile, analystPrompt(question, packet, options.priorMemory), 'أنت باحث مستقل. لا ترى تحليلات النماذج الأخرى.', options.analystTokens || 2200);
         var parsed = parseJson(out.text);
         if (!parsed || !Array.isArray(parsed.claims)) return { id: id, family: familyOf(profile), profileId: profile.id || null, status: 'invalid-output', claims: [], rejected: [], error: 'invalid-analyst-schema' };
         var checked = validateClaims(parsed.claims, indexes, 40);
