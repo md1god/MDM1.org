@@ -200,6 +200,62 @@
       status: rejected.length || (!claims.length && parsed.status === 'supported') ? 'insufficient' : parsed.status,
       limitations: (parsed.limitations || []).slice(0, 12).map(function (x) { return String(x).slice(0, 500); }) };
   }
+  function sharedReferenceMap(layers) {
+    var refs = {};
+    (layers || []).forEach(function (layer) {
+      (layer.ayahRefs || []).forEach(function (ref) {
+        var key = ref.surah_number + ':' + ref.ayah_number;
+        refs[key] = refs[key] || [];
+        if (refs[key].indexOf(layer.key) === -1) refs[key].push(layer.key);
+      });
+    });
+    return Object.keys(refs).filter(function (key) { return refs[key].length > 1; }).map(function (key) {
+      return { ayahRef: key, layers: refs[key], note: 'اشتراك في مرجع الآية فقط؛ لا يعني اتفاقاً في المعنى.' };
+    });
+  }
+  function adjudicationPrompt(question, layers, scope, evidence) {
+    var findings = [];
+    (layers || []).forEach(function (layer) {
+      (layer.claims || []).forEach(function (claim) {
+        if (findings.length >= 48) return;
+        findings.push({ layerKey: layer.key, claim: claim.text, kind: claim.kind,
+          ayahRefs: claim.ayahRefs || [], evidenceIds: claim.evidenceIds || [] });
+      });
+    });
+    return 'أنت مراجع تركيبي مستقل لنتائج طبقات فهم متعددة. لا تصوّت ولا تعتبر كثرة الطبقات دليلاً. ميّز الاتفاق الحقيقي على الدعوى من مجرد اشتراكها في الآية، وبيّن التعارض والقصور. السؤال: ' + question +
+      '\\nالنطاق: ' + scope.note + '\\nنتائج الطبقات: ' + JSON.stringify(findings) +
+      '\\nأخرج JSON فقط: {"status":"convergent|mixed|insufficient","agreements":[{"statement":"...","layerKeys":["literal","analytical"],"ayahRefs":["18:1"],"evidenceIds":[]}],"disagreements":[{"issue":"...","positions":[{"layerKey":"critical","position":"...","ayahRefs":["18:1"],"evidenceIds":[]}],"why_unresolved":"..."}],"gaps":["..."],"synthesisClaims":[{"text":"...","layerKeys":["analytical"],"ayahRefs":["18:1"],"evidenceIds":["source-id"],"kind":"reasoned_inference"}]}. ' +
+      'كل layerKey يجب أن يكون من الطبقات المرفقة، وكل مرجع آية من النطاق المرفق، وكل معرف دليل موجود. الاتفاق يحتاج طبقتين مختلفتين على الأقل. لا تُحوّل التوافق إلى برهان، ولا تحسم الخلاف بلا دليل، ولا تكتب نص آية. إذا لم توجد نتائج كافية فاستخدم insufficient.';
+  }
+  function validateAdjudication(parsed, layers, scope, evidenceMap) {
+    if (!parsed || ['convergent', 'mixed', 'insufficient'].indexOf(parsed.status) === -1 ||
+        !Array.isArray(parsed.agreements) || !Array.isArray(parsed.disagreements) ||
+        !Array.isArray(parsed.gaps) || !Array.isArray(parsed.synthesisClaims)) return { ok: false, reason: 'invalid-adjudication-output' };
+    var layerKeys = {}, refs = {};
+    (layers || []).forEach(function (x) { layerKeys[x.key] = true; });
+    (scope.ayahs || []).forEach(function (x) { refs[x.surah_number + ':' + x.ayah_number] = true; });
+    function validEvidence(ids) { return (ids || []).every(function (id) { return !!evidenceMap[id]; }); }
+    function validRefs(items) { return (items || []).every(function (ref) { return !!refs[ref]; }); }
+    function validLayers(items) { return (items || []).every(function (key) { return !!layerKeys[key]; }); }
+    var agreements = (parsed.agreements || []).filter(function (x) {
+      return String(x.statement || '').trim() && Array.isArray(x.layerKeys) && unique(x.layerKeys, String).length >= 2 &&
+        validLayers(x.layerKeys) && validRefs(x.ayahRefs) && validEvidence(x.evidenceIds);
+    }).slice(0, 12);
+    var disagreements = (parsed.disagreements || []).filter(function (x) {
+      return String(x.issue || '').trim() && Array.isArray(x.positions) && x.positions.length >= 2 &&
+        x.positions.every(function (p) { return layerKeys[p.layerKey] && String(p.position || '').trim() && validRefs(p.ayahRefs) && validEvidence(p.evidenceIds); });
+    }).slice(0, 12);
+    var synthesisClaims = (parsed.synthesisClaims || []).filter(function (x) {
+      return String(x.text || '').trim() && Array.isArray(x.layerKeys) && x.layerKeys.length > 0 &&
+        validLayers(x.layerKeys) && validRefs(x.ayahRefs) && validEvidence(x.evidenceIds) &&
+        ((x.ayahRefs || []).length > 0 || (x.evidenceIds || []).length > 0);
+    }).slice(0, 12);
+    return { ok: true, status: parsed.status, agreements: agreements, disagreements: disagreements,
+      gaps: parsed.gaps.slice(0, 16).map(function (x) { return String(x).slice(0, 500); }),
+      synthesisClaims: synthesisClaims,
+      rejectedCount: parsed.agreements.length - agreements.length + parsed.disagreements.length - disagreements.length + parsed.synthesisClaims.length - synthesisClaims.length,
+      note: 'تركيب مولّد غير مصدّق؛ التوافق بين الطبقات لا يثبت صحة المعنى، والخلاف غير المحسوم يبقى ظاهراً.' };
+  }
   async function run(question, corpus, evidence, options) {
     options = options || {};
     var layers = Registry ? Registry.layers.slice() : [];
@@ -239,10 +295,18 @@
     var summary = { total: outputs.length, supported: 0, disputed: 0, insufficient: 0, not_applicable: 0 };
     var modelRequested = options.modelLayers === true, modelAvailable = typeof options.generate === 'function';
     outputs.forEach(function (x) { summary[x.status] = (summary[x.status] || 0) + 1; });
+    var adjudication = { status: 'not-requested', sharedReferenceMap: sharedReferenceMap(outputs), agreements: [], disagreements: [], gaps: [], synthesisClaims: [], note: 'لم يُشغّل التركيب المولّد؛ خريطة المراجع المشتركة لا تعني اتفاقاً دلالياً.' };
+    if (modelRequested && modelAvailable) {
+      try {
+        var adjudicationRaw = await options.generate({ question: question, prompt: adjudicationPrompt(question, outputs, scope, evidence || []), system: 'أنت مراجع تركيبي مستقل. لا تصوّت ولا ترفع الفرضية إلى حقيقة.', maxTokens: 1200 });
+        var adjudicationCheck = validateAdjudication(parseJson(adjudicationRaw && adjudicationRaw.text), outputs, scope, map);
+        adjudication = adjudicationCheck.ok ? Object.assign({ status: 'completed-unverified', provider: adjudicationRaw.provider || null, model: adjudicationRaw.model || null, sharedReferenceMap: sharedReferenceMap(outputs) }, adjudicationCheck) : { status: 'invalid', reason: adjudicationCheck.reason, sharedReferenceMap: sharedReferenceMap(outputs) };
+      } catch (adjudicationError) { adjudication = { status: 'failed', reason: String(adjudicationError && adjudicationError.message || adjudicationError), sharedReferenceMap: sharedReferenceMap(outputs) }; }
+    }
     return { version: 1, question: question, created: new Date().toISOString(), scope: { type: scope.type, surah_number: scope.surah_number || null, surah_name: scope.surah_name || null, ayah_count: (scope.ayahs || []).length, note: scope.note },
-      evidenceCount: (evidence || []).length, summary: summary, layers: outputs,
+      evidenceCount: (evidence || []).length, summary: summary, layers: outputs, adjudication: adjudication,
       modelExecution: { requested: modelRequested, available: modelAvailable, status: !modelRequested ? 'not-requested' : (modelAvailable ? 'completed-or-failed-per-layer' : 'skipped-no-consented-provider') },
       policy: ['النص القرآني لا يُنشأ بواسطة النموذج.', 'التفسير المنقول والتحليل والفرضية والتدبر أنواع منفصلة.', 'التحقق البنيوي من المراجع لا يثبت صحة الاستنتاج.', 'لا تصويت بالأغلبية؛ كل نتيجة مرتبطة بأدلتها وحدودها.'] };
   }
-  return { run: run, scopeFor: scopeFor, explicitRefs: explicitRefs, analyzeDeterministic: analyzeDeterministic, validateModelOutput: validateModelOutput, modelPrompt: modelPrompt };
+  return { run: run, scopeFor: scopeFor, explicitRefs: explicitRefs, analyzeDeterministic: analyzeDeterministic, validateModelOutput: validateModelOutput, modelPrompt: modelPrompt, sharedReferenceMap: sharedReferenceMap, validateAdjudication: validateAdjudication };
 }));
