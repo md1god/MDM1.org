@@ -154,6 +154,18 @@ test('Explorer UI: provider connection failure and offline recovery remain expli
     assert.match(providerResult, /error|فشل|Failed|fetch|شبكة|network/i);
     assert.equal(await page.locator('#testConn').isDisabled(), false);
 
+    const controlled = await page.evaluate(async () => {
+      if (!('serviceWorker' in navigator)) return false;
+      await navigator.serviceWorker.ready;
+      if (!navigator.serviceWorker.controller) {
+        await new Promise((resolve) => {
+          const timeout = setTimeout(resolve, 8000);
+          navigator.serviceWorker.addEventListener('controllerchange', () => { clearTimeout(timeout); resolve(); }, { once: true });
+        });
+      }
+      return !!navigator.serviceWorker.controller;
+    });
+    assert.equal(controlled, true, 'service worker must control the page before offline reload');
     // After a successful first load, the local shell remains usable when the network is offline.
     await context.setOffline(true);
     await page.reload({ waitUntil: 'domcontentloaded' });
