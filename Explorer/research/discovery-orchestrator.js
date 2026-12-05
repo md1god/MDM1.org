@@ -117,7 +117,8 @@
         note: 'لم يُنفذ اكتشاف متعدد العائلات؛ لا يُستعاض عن تنوع العائلات بتكرار النموذج نفسه.' };
     }
     var analyses = [], sequence = 0;
-    var analystProfiles = active.length >= 3 ? active.slice(0, Math.max(2, active.length - 2)) : active.slice();
+    var analystCount = Math.max(2, active.length - 3);
+    var analystProfiles = active.slice(0, analystCount);
     var reviewerPool = active.slice(analystProfiles.length);
     var settled = await Promise.all(analystProfiles.map(async function (profile) {
       var id = 'A' + (++sequence);
@@ -173,9 +174,12 @@
           { status: 'invalid', claims: [], disagreements: [], limitations: ['مخرجات التركيب غير صالحة.'] };
       } catch (e) { synthesis = { status: 'failed', claims: [], disagreements: [], limitations: [clean(e.message || e, 500)] }; }
     }
-    return { status: 'completed-with-review-gaps', question: question, scope: packet.scope,
+    var roleFamilies = { verification: verification.family || null, adversarial: adversarial.family || null, synthesis: synthesis.family || null };
+    var reviewFamilyCount = unique([roleFamilies.verification, roleFamilies.adversarial, roleFamilies.synthesis].filter(Boolean), function (x) { return x; }).length;
+    var roleWarnings = reviewerPool.length < 3 ? ['أدوار المراجعة ليست كلها مستقلة عن بعضها؛ أضف ثلاث عائلات مراجعة منفصلة لمدقق الأدلة والمراجع المعارض والمركّب.'] : [];
+    return { status: verification.status === 'completed-not-proof' && adversarial.status === 'completed-attempted-falsification' && synthesis.status === 'completed-unverified' ? 'completed-unverified' : 'completed-with-review-gaps', question: question, scope: packet.scope,
       modelFamilies: active.map(function (p) { return { family: familyOf(p), model: p.model, type: p.type }; }),
-      analyses: analyses, verification: verification, adversarial: adversarial, synthesis: synthesis,
+      analyses: analyses, verification: verification, adversarial: adversarial, synthesis: synthesis, roleFamilies: roleFamilies, roleWarnings: roleWarnings,
       epistemicNote: 'مخرجات النماذج فرضيات وتقارير قابلة للمراجعة، لا أدلة أولية ولا إثباتاً للحقيقة. سلامة المراجع لا تعني أن الاستنتاج لازم عنها. لا يوجد تصويت بالأغلبية.' };
   }
   return { run: run, parseJson: parseJson, validateClaims: validateClaims, validateReview: validateReview, familyOf: familyOf, sourcePacket: sourcePacket };
