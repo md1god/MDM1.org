@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>أداة رسم الأشكال الهندسية بدقة مع تصدير SVG وPNG | MDM1</title>
+<meta name="description" content="أنشئ رسومات هندسية ثنائية الأبعاد بدقة عالية باستخدام الخط والمستطيل والدائرة والمضلع، مع سناب للشبكة وتصدير فوري للمخطط.">
+<link rel="canonical" href="https://mdm1.org/apps/2d-vector-drafter.html">
+<meta property="og:title" content="أداة رسم الأشكال الهندسية بدقة مع تصدير SVG وPNG">
+<meta property="og:description" content="أنشئ رسومات هندسية ثنائية الأبعاد بدقة عالية باستخدام الخط والمستطيل والدائرة والمضلع، مع سناب للشبكة وتصدير فوري للمخطط.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/2d-vector-drafter.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app{display:flex;flex-direction:column;gap:14px}
+.app-intro{margin:0 0 14px;line-height:1.9;font-size:1rem}
+.app-toolbar{display:flex;flex-direction:column;gap:10px}
+.app-tool-row,.app-field-row,.app-export-row{flex-wrap:wrap;align-items:center;gap:8px}
+.app-main{display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:16px;align-items:start}
+.app-canvas-wrap{min-width:0}
+.app canvas{width:100%;height:auto;display:block;border:1px solid var(--gold-dim);border-radius:8px;background:#141414;touch-action:none;cursor:crosshair}
+.app-hint{margin:8px 0 0;font-size:.9rem;opacity:.85}
+.app-side{display:flex;flex-direction:column;gap:10px;padding:12px;border:1px solid var(--gold-dim);border-radius:8px;background:rgba(255,255,255,.02)}
+.app-side-title{margin:0;font-size:1rem;color:var(--gold-bright)}
+.app-side .label{min-width:72px}
+.app-side input[type="number"],.app-side input[type="text"],.app-side select{max-width:140px}
+.app-side input[type="color"]{width:48px;height:36px;padding:2px;border:1px solid var(--gold-dim);background:transparent;border-radius:6px}
+.app-file-label{display:inline-flex;align-items:center}
+.app button.active{outline:2px solid var(--gold-bright);outline-offset:1px}
+@media (max-width:980px){.app-main{grid-template-columns:1fr}}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "GeoDraft", "url": "https://mdm1.org/apps/2d-vector-drafter.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف أرسم شكلاً بقياسات دقيقة؟", "acceptedAnswer": {"@type": "Answer", "text": "اختر أداة الرسم، ثم أدخل القيم في حقول X وY والأبعاد أو الطول والزاوية، واضغط زر \"رسم بالشكل الدقيق\" ليتم إنشاء الشكل مباشرة بالقيم المدخلة."}}, {"@type": "Question", "name": "كيف أفعّل الالتقاط إلى الشبكة؟", "acceptedAnswer": {"@type": "Answer", "text": "من خيار \"سناب للشبكة\" اختر مفعّل، وحدد حجم الشبكة المناسب. سيتم تقريب نقاط الرسم والتحريك تلقائيًا إلى أقرب تقاطع على الشبكة."}}, {"@type": "Question", "name": "هل يمكن تعديل عنصر بعد رسمه؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم. اختر أداة التحديد ثم انقر على العنصر، بعد ذلك عدّل القيم الرقمية أو اللون أو الدوران واضغط \"تطبيق على المحدد\"، كما يمكنك نقله بالسحب أو نسخه أو حذفه."}}, {"@type": "Question", "name": "ما الفرق بين تصدير SVG وPNG؟", "acceptedAnswer": {"@type": "Answer", "text": "SVG يحفظ المخطط كرسوم متجهة قابلة للتكبير بدون فقدان الجودة ومناسبة للطباعة والتعديل، بينما PNG يحفظ صورة نقطية جاهزة للمشاركة السريعة."}}, {"@type": "Question", "name": "كيف أحفظ عملي وأعيد فتحه لاحقًا؟", "acceptedAnswer": {"@type": "Answer", "text": "استخدم زر \"تصدير JSON\" لحفظ المشروع في ملف، ثم استخدم \"استيراد JSON\" لتحميل الملف واستعادة الأشكال والإعدادات على اللوحة."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">GeoDraft</h1>
+  <p class="page-sub">أنشئ رسومات هندسية ثنائية الأبعاد بدقة عالية باستخدام الخط والمستطيل والدائرة والمضلع، مع سناب للشبكة وتصدير فوري للمخطط.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><p class="app-intro">إجابة سريعة: تتيح لك هذه الأداة رسم مخططات هندسية ثنائية الأبعاد بدقة مباشرة داخل المتصفح، مع التحكم في الأطوال والزوايا والتقاط تلقائي إلى الشبكة، ثم تصدير النتيجة كملف SVG أو صورة PNG. يمكنك اختيار أداة الرسم المناسبة مثل الخط أو المستطيل أو الدائرة أو المضلع، إدخال القياسات الرقمية، تحديد العناصر ونقلها وتدويرها، وإضافة نصوص توضيحية وأبعاد مرئية لتوضيح التصميم. صُممت لوحة العمل لتكون واضحة وسريعة، بحيث تبدأ من صفحة فارغة وتبني شكلك خطوة بخطوة دون إعداد معقد. كما يمكنك حفظ مشروعك كملف JSON واستيراده لاحقًا لمواصلة العمل، مع معاينة فورية لكل تعديل تجريه على اللوحة.</p>
+
+<div class="app card">
+  <div class="app-toolbar">
+    <div class="row app-tool-row">
+      <span class="label">الأداة:</span>
+      <button id="toolSelect" class="sec">تحديد</button>
+      <button id="toolLine">خط</button>
+      <button id="toolRect" class="sec">مستطيل</button>
+      <button id="toolCircle" class="sec">دائرة</button>
+      <button id="toolPoly" class="sec">مضلع</button>
+      <button id="toolText" class="sec">نص</button>
+      <span class="badge" id="toolBadge">خط</span>
+    </div>
+    <div class="row app-tool-row">
+      <label class="label" for="snapToggle">سناب للشبكة</label>
+      <select id="snapToggle">
+        <option value="on" selected>مفعّل</option>
+        <option value="off">متوقف</option>
+      </select>
+      <label class="label" for="gridSize">حجم الشبكة</label>
+      <input id="gridSize" type="number" min="5" max="100" value="20">
+      <label class="label" for="dimToggle">إظهار الأبعاد</label>
+      <select id="dimToggle">
+        <option value="on" selected>مفعّل</option>
+        <option value="off">متوقف</option>
+      </select>
+      <span class="badge" id="objCount">0 عنصر</span>
+    </div>
+  </div>
+
+  <div class="app-main">
+    <div class="app-canvas-wrap">
+      <canvas id="drawCanvas" width="1200" height="700"></canvas>
+      <p class="app-hint" id="hintOut">انقر واسحب على اللوحة للرسم. للمضلع: انقر لإضافة نقاط ثم انقر مزدوجًا أو اضغط "إنهاء المضلع".</p>
+    </div>
+
+    <div class="app-side">
+      <h3 class="app-side-title">خصائص الرسم</h3>
+      <div class="row app-field-row">
+        <label class="label" for="strokeColor">لون الخط</label>
+        <input id="strokeColor" type="color" value="#d4af37">
+        <label class="label" for="fillColor">لون التعبئة</label>
+        <input id="fillColor" type="color" value="#f5f0e6">
+      </div>
+      <div class="row app-field-row">
+        <label class="label" for="fillOn">تعبئة</label>
+        <select id="fillOn">
+          <option value="off" selected>بدون</option>
+          <option value="on">مفعّلة</option>
+        </select>
+        <label class="label" for="strokeW">سُمك الخط</label>
+        <input id="strokeW" type="number" min="1" max="20" value="2">
+      </div>
+      <hr class="divider">
+      <h3 class="app-side-title">إدخال دقيق / تعديل المحدد</h3>
+      <div class="row app-field-row">
+        <label class="label" for="inX">X</label>
+        <input id="inX" type="number" value="100">
+        <label class="label" for="inY">Y</label>
+        <input id="inY" type="number" value="100">
+      </div>
+      <div class="row app-field-row">
+        <label class="label" for="inW">عرض/ΔX</label>
+        <input id="inW" type="number" value="120">
+        <label class="label" for="inH">ارتفاع/ΔY</label>
+        <input id="inH" type="number" value="80">
+      </div>
+      <div class="row app-field-row">
+        <label class="label" for="inR">نصف القطر</label>
+        <input id="inR" type="number" value="60">
+        <label class="label" for="inRot">دوران (°)</label>
+        <input id="inRot" type="number" value="0">
+      </div>
+      <div class="row app-field-row">
+        <label class="label" for="inLen">طول الخط</label>
+        <input id="inLen" type="number" value="150">
+        <label class="label" for="inAngle">زاوية الخط (°)</label>
+        <input id="inAngle" type="number" value="0">
+      </div>
+      <div class="row app-field-row">
+        <button id="btnApply">تطبيق على المحدد</button>
+        <button id="btnDrawPrecise" class="sec">رسم بالشكل الدقيق</button>
+      </div>
+      <hr class="divider">
+      <h3 class="app-side-title">نص توضيحي</h3>
+      <div class="row app-field-row">
+        <label class="label" for="textInput">النص</label>
+        <input id="textInput" type="text" value="ملاحظة">
+        <button id="btnAddText" class="sec">إضافة نص</button>
+      </div>
+      <hr class="divider">
+      <div class="row app-field-row">
+        <button id="btnFinishPoly" class="sec">إنهاء المضلع</button>
+        <button id="btnRotate" class="sec">تدوير 90°</button>
+      </div>
+      <div class="row app-field-row">
+        <button id="btnDuplicate" class="sec">نسخ المحدد</button>
+        <button id="btnDelete" class="sec">حذف المحدد</button>
+        <button id="btnClear" class="sec">مسح الكل</button>
+      </div>
+    </div>
+  </div>
+
+  <hr class="divider">
+  <div class="row app-export-row">
+    <button id="btnExportSvg">تصدير SVG</button>
+    <button id="btnExportPng" class="sec">تصدير PNG</button>
+    <button id="btnExportJson" class="sec">تصدير JSON</button>
+    <label class="label app-file-label" for="importFile">استيراد JSON</label>
+    <input id="importFile" type="file" accept=".json,application/json">
+  </div>
+  <div class="out" id="statusOut">جاهز. اختر أداة وابدأ الرسم على اللوحة.</div>
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف أرسم شكلاً بقياسات دقيقة؟</h3><p>اختر أداة الرسم، ثم أدخل القيم في حقول X وY والأبعاد أو الطول والزاوية، واضغط زر &quot;رسم بالشكل الدقيق&quot; ليتم إنشاء الشكل مباشرة بالقيم المدخلة.</p><h3>كيف أفعّل الالتقاط إلى الشبكة؟</h3><p>من خيار &quot;سناب للشبكة&quot; اختر مفعّل، وحدد حجم الشبكة المناسب. سيتم تقريب نقاط الرسم والتحريك تلقائيًا إلى أقرب تقاطع على الشبكة.</p><h3>هل يمكن تعديل عنصر بعد رسمه؟</h3><p>نعم. اختر أداة التحديد ثم انقر على العنصر، بعد ذلك عدّل القيم الرقمية أو اللون أو الدوران واضغط &quot;تطبيق على المحدد&quot;، كما يمكنك نقله بالسحب أو نسخه أو حذفه.</p><h3>ما الفرق بين تصدير SVG وPNG؟</h3><p>SVG يحفظ المخطط كرسوم متجهة قابلة للتكبير بدون فقدان الجودة ومناسبة للطباعة والتعديل، بينما PNG يحفظ صورة نقطية جاهزة للمشاركة السريعة.</p><h3>كيف أحفظ عملي وأعيد فتحه لاحقًا؟</h3><p>استخدم زر &quot;تصدير JSON&quot; لحفظ المشروع في ملف، ثم استخدم &quot;استيراد JSON&quot; لتحميل الملف واستعادة الأشكال والإعدادات على اللوحة.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="ai-answer-mention-tracker.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل ذكر العلامة التجارية</a><span style="opacity:.75"> — أداة لتحليل نصوص إجابات الذكاء الاصطناعي لرصد ذكر العلامة التجارية وروابطها ومقارنتها بالمنافسين عبر…</span></li><li style="margin:.5rem 0"><a href="ai-citation-compass.html" style="color:var(--gold-bright);font-weight:700">أداة قياس حضور العلامة في إجابات المساعدات الذكية</a><span style="opacity:.75"> — أداة محلية لقياس ذكر علامتك ومنافسيك في إجابات المساعدات الذكية، مع تحليل النبرة وكشف الفجوات ورسم بياني…</span></li><li style="margin:.5rem 0"><a href="ai-citation-lens.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل ظهور العلامة التجارية في إجابات الذكاء الاصطناعي</a><span style="opacity:.75"> — حلّل ذكر علامتك التجارية في إجابات المساعدات الذكية، قارن مع المنافسين، واكشف التضارب بين الزيارات العضوية…</span></li><li style="margin:.5rem 0"><a href="ai-citation-radar.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل الذكاء الاصطناعي لاستخراج العلامات التجارية والاستشهادات</a><span style="opacity:.75"> — أداة تعمل داخل المتصفح لتتبع ذكر العلامات التجارية في ردود ChatGPT وPerplexity وClaude وGemini وGoogle AI…</span></li><li style="margin:.5rem 0"><a href="arabic-text-authenticity-lab.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل النصوص</a><span style="opacity:.75"> — أداة تعمل محلياً لتحليل النصوص إحصائياً، كشف المقاطع المولدة بالذكاء الاصطناعي، حساب درجة بشرية، وإنشاء…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-05 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+(function(){
+  var canvas = document.getElementById('drawCanvas');
+  var ctx = canvas.getContext('2d');
+  var S = {tool:'line', shapes:[], sel:-1, drawing:null, polyPts:[], drag:null, snap:true, grid:20, showDim:true};
+  var ids = ['toolSelect','toolLine','toolRect','toolCircle','toolPoly','toolText','snapToggle','gridSize','dimToggle','objCount','strokeColor','fillColor','fillOn','strokeW','inX','inY','inW','inH','inR','inRot','inLen','inAngle','btnApply','btnDrawPrecise','textInput','btnAddText','btnFinishPoly','btnRotate','btnDuplicate','btnDelete','btnClear','btnExportSvg','btnExportPng','btnExportJson','importFile','statusOut','toolBadge','hintOut'];
+  var el = {};
+  for (var i=0;i<ids.length;i++){ el[ids[i]] = document.getElementById(ids[i]); }
+
+  function status(msg){ el.statusOut.textContent = msg; }
+  function snap(v){ if(!S.snap) return v; var g=S.grid||20; return Math.round(v/g)*g; }
+  function rad(d){ return d*Math.PI/180; }
+  function deg(r){ return r*180/Math.PI; }
+  function dist(ax,ay,bx,by){ var dx=ax-bx, dy=ay-by; return Math.sqrt(dx*dx+dy*dy); }
+  function clampNum(v,def){ var n=Number(v); return isFinite(n)?n:def; }
+
+  function getPos(e){
+    var rect = canvas.getBoundingClientRect();
+    var sx = canvas.width / rect.width;
+    var sy = canvas.height / rect.height;
+    return {x: snap((e.clientX - rect.left)*sx), y: snap((e.clientY - rect.top)*sy), rx:(e.clientX-rect.left)*sx, ry:(e.clientY-rect.top)*sy};
+  }
+
+  function setTool(t){
+    S.tool = t;
+    var map = {select:'toolSelect',line:'toolLine',rect:'toolRect',circle:'toolCircle',poly:'toolPoly',text:'toolText'};
+    var names = {select:'تحديد',line:'خط',rect:'مستطيل',circle:'دائرة',poly:'مضلع',text:'نص'};
+    var keys = Object.keys(map);
+    for (var k=0;k<keys.length;k++){
+      var id = map[keys[k]];
+      if(keys[k]===t){ el[id].className = 'active'; } else { el[id].className = 'sec'; }
+    }
+    el.toolBadge.textContent = names[t] || t;
+    if(t!=='poly'){ S.polyPts = []; }
+    draw();
+  }
+
+  function shapeColorProps(){
+    return {stroke: el.strokeColor.value || '#d4af37', fill: el.fillColor.value || '#f5f0e6', fillOn: el.fillOn.value === 'on', sw: clampNum(el.strokeW.value,2)};
+  }
+
+  function addShape(s){
+    S.shapes.push(s);
+    S.sel = S.shapes.length - 1;
+    updateCount();
+    draw();
+    syncInputsFromSel();
+  }
+
+  function updateCount(){ el.objCount.textContent = S.shapes.length + ' عنصر'; }
+
+  function drawGrid(){
+    var g = S.grid||20;
+    ctx.save();
+    ctx.strokeStyle = '#2a2a2a';
+    ctx.lineWidth = 1;
+    for (var x=0; x<=canvas.width; x+=g){ ctx.beginPath(); ctx.moveTo(x+0.5,0); ctx.lineTo(x+0.5,canvas.height); ctx.stroke(); }
+    for (var y=0; y<=canvas.height; y+=g){ ctx.beginPath(); ctx.moveTo(0,y+0.5); ctx.lineTo(canvas.width,y+0.5); ctx.stroke(); }
+    ctx.restore();
+  }
+
+  function drawDimText(txt,x,y){
+    ctx.save();
+    ctx.fillStyle = '#f5f0e6';
+    ctx.font = '14px sans-serif';
+    ctx.fillText(txt,x,y);
+    ctx.restore();
+  }
+
+  function drawShape(s, selected){
+    ctx.save();
+    ctx.strokeStyle = s.stroke || '#d4af37';
+    ctx.lineWidth = s.sw || 2;
+    ctx.fillStyle = s.fill || '#f5f0e6';
+    var cx=0, cy=0;
+    if(s.type==='rect'){ cx = s.x + s.w/2; cy = s.y + s.h/2; }
+    else if(s.type==='circle'){ cx=s.x; cy=s.y; }
+    else if(s.type==='line'){ cx=(s.x+s.x2)/2; cy=(s.y+s.y2)/2; }
+    else if(s.type==='poly'){ cx=s.cx||0; cy=s.cy||0; }
+    else if(s.type==='text'){ cx=s.x; cy=s.y; }
+    ctx.translate(cx,cy);
+    ctx.rotate(rad(s.rot||0));
+    ctx.translate(-cx,-cy);
+
+    if(s.type==='line'){
+      ctx.beginPath(); ctx.moveTo(s.x,s.y); ctx.lineTo(s.x2,s.y2); ctx.stroke();
+      if(S.showDim){ drawDimText(Math.round(dist(s.x,s.y,s.x2,s.y2))+' px', (s.x+s.x2)/2+6, (s.y+s.y2)/2-6); }
+    } else if(s.type==='rect'){
+      ctx.beginPath(); ctx.rect(s.x,s.y,s.w,s.h);
+      if(s.fillOn){ ctx.fill(); }
+      ctx.stroke();
+      if(S.showDim){
+        drawDimText('W '+Math.round(Math.abs(s.w)), s.x + s.w/2 - 10, s.y - 8);
+        drawDimText('H '+Math.round(Math.abs(s.h)), s.x + s.w + 6, s.y + s.h/2);
+      }
+    } else if(s.type==='circle'){
+      ctx.beginPath(); ctx.arc(s.x,s.y,Math.abs(s.r),0,Math.PI*2);
+      if(s.fillOn){ ctx.fill(); }
+      ctx.stroke();
+      if(S.showDim){ drawDimText('R '+Math.round(Math.abs(s.r)), s.x + s.r + 6, s.y - 6); }
+    } else if(s.type==='poly'){
+      var pts = s.pts || [];
+      if(pts.length>0){
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for(var p=1;p<pts.length;p++){ ctx.lineTo(pts[p].x, pts[p].y); }
+        ctx.closePath();
+        if(s.fillOn){ ctx.fill(); }
+        ctx.stroke();
+        if(S.showDim){
+          for(var q=0;q<pts.length;q++){
+            var a=pts[q], b=pts[(q+1)%pts.length];
+            drawDimText(Math.round(dist(a.x,a.y,b.x,b.y)), (a.x+b.x)/2+4, (a.y+b.y)/2-4);
+          }
+        }
+      }
+    } else if(s.type==='text'){
+      ctx.fillStyle = s.stroke || '#f5f0e6';
+      ctx.font = '18px sans-serif';
+      ctx.fillText(s.text || 'نص', s.x, s.y);
+    }
+
+    if(selected){
+      ctx.save();
+      ctx.setLineDash([6,4]);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1;
+      var b = bounds(s);
+      ctx.strokeRect(b.x-6,b.y-6,b.w+12,b.h+12);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function bounds(s){
+    if(s.type==='line'){
+      var x1=Math.min(s.x,s.x2), y1=Math.min(s.y,s.y2);
+      return {x:x1,y:y1,w:Math.abs(s.x2-s.x),h:Math.abs(s.y2-s.y)};
+    }
+    if(s.type==='rect'){
+      var rx=s.w<0?s.x+s.w:s.x, ry=s.h<0?s.y+s.h:s.y;
+      return {x:rx,y:ry,w:Math.abs(s.w),h:Math.abs(s.h)};
+    }
+    if(s.type==='circle'){
+      return {x:s.x-Math.abs(s.r), y:s.y-Math.abs(s.r), w:Math.abs(s.r)*2, h:Math.abs(s.r)*2};
+    }
+    if(s.type==='poly'){
+      var pts=s.pts||[]; if(pts.length===0) return {x:0,y:0,w:0,h:0};
+      var minx=pts[0].x,maxx=pts[0].x,miny=pts[0].y,maxy=pts[0].y;
+      for(var i=1;i<pts.length;i++){ if(pts[i].x<minx)minx=pts[i].x; if(pts[i].x>maxx)maxx=pts[i].x; if(pts[i].y<miny)miny=pts[i].y; if(pts[i].y>maxy)maxy=pts[i].y; }
+      return {x:minx,y:miny,w:maxx-minx,h:maxy-miny};
+    }
+    if(s.type==='text'){
+      return {x:s.x, y:s.y-18, w:Math.max(30,(s.text||'').length*10), h:24};
+    }
+    return {x:0,y:0,w:0,h:0};
+  }
+
+  function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle = '#141414';
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    drawGrid();
+    for(var i=0;i<S.shapes.length;i++){ drawShape(S.shapes[i], i===S.sel); }
+    if(S.polyPts.length>0){
+      ctx.save();
+      ctx.strokeStyle = '#d4af37';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(S.polyPts[0].x,S.polyPts[0].y);
+      for(var j=1;j<S.polyPts.length;j++){ ctx.lineTo(S.polyPts[j].x,S.polyPts[j].y); }
+      ctx.stroke();
+      for(var k=0;k<S.polyPts.length;k++){ ctx.fillStyle='#f5f0e6'; ctx.fillRect(S.polyPts[k].x-3,S.polyPts[k].y-3,6,6); }
+      ctx.restore();
+    }
+  }
+
+  function hitTest(px,py){
+    for(var i=S.shapes.length-1;i>=0;i--){
+      var s=S.shapes[i];
+      if(s.type==='circle'){
+        if(dist(px,py,s.x,s.y) <= Math.abs(s.r)+6) return i;
+      } else if(s.type==='line'){
+        var d1=dist(px,py,s.x,s.y), d2=dist(px,py,s.x2,s.y2), dl=dist(s.x,s.y,s.x2,s.y2);
+        if(Math.abs(d1+d2-dl) < 6) return i;
+      } else {
+        var b=bounds(s);
+        if(px>=b.x-6 && px<=b.x+b.w+6 && py>=b.y-6 && py<=b.y+b.h+6) return i;
+      }
+    }
+    return -1;
+  }
+
+  function syncInputsFromSel(){
+    var s=S.shapes[S.sel];
+    if(!s) return;
+    if(s.type==='line'){
+      el.inX.value = Math.round(s.x); el.inY.value = Math.round(s.y);
+      el.inW.value = Math.round(s.x2-s.x); el.inH.value = Math.round(s.y2-s.y);
+      el.inLen.value = Math.round(dist(s.x,s.y,s.x2,s.y2));
+      el.inAngle.value = Math.round(deg(Math.atan2(s.y2-s.y, s.x2-s.x)));
+      el.inR.value = 0; el.inRot.value = Math.round(s.rot||0);
+    } else if(s.type==='rect'){
+      el.inX.value=Math.round(s.x); el.inY.value=Math.round(s.y);
+      el.inW.value=Math.round(s.w); el.inH.value=Math.round(s.h);
+      el.inR.value=0; el.inRot.value=Math.round(s.rot||0);
+    } else if(s.type==='circle'){
+      el.inX.value=Math.round(s.x); el.inY.value=Math.round(s.y);
+      el.inR.value=Math.round(s.r); el.inW.value=0; el.inH.value=0; el.inRot.value=Math.round(s.rot||0);
+    } else if(s.type==='text'){
+      el.inX.value=Math.round(s.x); el.inY.value=Math.round(s.y); el.textInput.value=s.text||'';
+      el.inRot.value=Math.round(s.rot||0);
+    } else if(s.type==='poly'){
+      var b=bounds(s); el.inX.value=Math.round(b.x); el.inY.value=Math.round(b.y); el.inRot.value=Math.round(s.rot||0);
+    }
+  }
+
+  function applyToSel(){
+    var s=S.shapes[S.sel];
+    if(!s){ status('لا يوجد عنصر محدد للتعديل.'); return; }
+    var x=clampNum(el.inX.value,0), y=clampNum(el.inY.value,0);
+    var w=clampNum(el.inW.value,0), h=clampNum(el.inH.value,0);
+    var r=clampNum(el.inR.value,0), rot=clampNum(el.inRot.value,0);
+    s.rot = rot;
+    s.stroke = el.strokeColor.value;
+    s.fill = el.fillColor.value;
+    s.fillOn = el.fillOn.value === 'on';
+    s.sw = clampNum(el.strokeW.value,2);
+    if(s.type==='line'){
+      s.x=x; s.y=y; s.x2=x+w; s.y2=y+h;
+    } else if(s.type==='rect'){
+      s.x=x; s.y=y; s.w=w; s.h=h;
+    } else if(s.type==='circle'){
+      s.x=x; s.y=y; s.r=Math.abs(r);
+    } else if(s.type==='text'){
+      s.x=x; s.y=y; s.text=el.textInput.value || 'نص';
+    } else if(s.type==='poly'){
+      var b=bounds(s); var dx=x-b.x, dy=y-b.y;
+      for(var i=0;i<s.pts.length;i++){ s.pts[i].x += dx; s.pts[i].y += dy; }
+      var bb=bounds(s); s.cx=bb.x+bb.w/2; s.cy=bb.y+bb.h/2;
+    }
+    draw();
+    status('تم تطبيق التعديلات على العنصر المحدد.');
+  }
+
+  function drawPrecise(){
+    var x=clampNum(el.inX.value,100), y=clampNum(el.inY.value,100);
+    var w=clampNum(el.inW.value,120), h=clampNum(el.inH.value,80);
+    var r=clampNum(el.inR.value,60), rot=clampNum(el.inRot.value,0);
+    var len=clampNum(el.inLen.value,150), ang=clampNum(el.inAngle.value,0);
+    var p=shapeColorProps();
+    if(S.tool==='line'){
+      var x2=x+len*Math.cos(rad(ang));
+      var y2=y+len*Math.sin(rad(ang));
+      addShape({type:'line',x:x,y:y,x2:snap(x2),y2:snap(y2),rot:rot,stroke:p.stroke,fill:p.fill,fillOn:p.fillOn,sw:p.sw});
+      status('تم رسم خط بالطول والزاوية المحددين.');
+    } else if(S.tool==='rect'){
+      addShape({type:'rect',x:x,y:y,w:w,h:h,rot:rot,stroke:p.stroke,fill:p.fill,fillOn:p.fillOn,sw:p.sw});
+      status('تم رسم مستطيل بالأبعاد المحددة.');
+    } else if(S.tool==='circle'){
+      addShape({type:'circle',x:x,y:y,r:Math.abs(r),rot:rot,stroke:p.stroke,fill:p.fill,fillOn:p.fillOn,sw:p.sw});
+      status('تم رسم دائرة بنصف القطر المحدد.');
+    } else if(S.tool==='text'){
+      addShape({type:'text',x:x,y:y,text:el.textInput.value||'نص',rot:rot,stroke:p.stroke,fill:p.fill,fillOn:false,sw:p.sw});
+      status('تمت إضافة نص في الموضع المحدد.');
+    } else if(S.tool==='poly'){
+      status('للمضلع: انقر على اللوحة لإضافة النقاط ثم اضغط "إنهاء المضلع".');
+    } else {
+      status('اختر أداة رسم ثم استخدم الرسم الدقيق.');
+    }
+  }
+
+  function finishPoly(){
+    if(S.polyPts.length < 3){ status('أضف 3 نقاط على الأقل لإنهاء المضلع.'); return; }
+    var pts=[];
+    for(var i=0;i<S.polyPts.length;i++){ pts.push({x:S.polyPts[i].x,y:S.polyPts[i].y}); }
+    var b={minx:pts[0].x,maxx:pts[0].x,miny:pts[0].y,maxy:pts[0].y};
+    for(var j=1;j<pts.length;j++){ if(pts[j].x<b.minx)b.minx=pts[j].x; if(pts[j].x>b.maxx)b.maxx=pts[j].x; if(pts[j].y<b.miny)b.miny=pts[j].y; if(pts[j].y>b.maxy)b.maxy=pts[j].y; }
+    var p=shapeColorProps();
+    addShape({type:'poly',pts:pts,cx:(b.minx+b.maxx)/2,cy:(b.miny+b.maxy)/2,rot:0,stroke:p.stroke,fill:p.fill,fillOn:p.fillOn,sw:p.sw});
+    S.polyPts=[];
+    status('تم إنشاء المضلع.');
+  }
+
+  function deleteSel(){
+    if(S.sel<0 || !S.shapes[S.sel]){ status('لا يوجد عنصر محدد للحذف.'); return; }
+    S.shapes.splice(S.sel,1);
+    S.sel = -1;
+    updateCount();
+    draw();
+    status('تم حذف العنصر المحدد.');
+  }
+
+  function duplicateSel(){
+    var s=S.shapes[S.sel];
+    if(!s){ status('لا يوجد عنصر محدد للنسخ.'); return; }
+    var copy = JSON.parse(JSON.stringify(s));
+    if(copy.type==='line'){ copy.x+=20; copy.y+=20; copy.x2+=20; copy.y2+=20; }
+    else if(copy.type==='rect'){ copy.x+=20; copy.y+=20; }
+    else if(copy.type==='circle'){ copy.x+=20; copy.y+=20; }
+    else if(copy.type==='text'){ copy.x+=20; copy.y+=20; }
+    else if(copy.type==='poly'){ for(var i=0;i<copy.pts.length;i++){ copy.pts[i].x+=20; copy.pts[i].y+=20; } copy.cx+=20; copy.cy+=20; }
+    S.shapes.push(copy);
+    S.sel=S.shapes.length-1;
+    updateCount();
+    draw();
+    status('تم نسخ العنصر المحدد.');
+  }
+
+  function rotateSel(){
+    var s=S.shapes[S.sel];
+    if(!s){ status('لا يوجد عنصر محدد للتدوير.'); return; }
+    s.rot = ((s.rot||0) + 90) % 360;
+    syncInputsFromSel();
+    draw();
+    status('تم تدوير العنصر 90 درجة.');
+  }
+
+  function clearAll(){
+    S.shapes=[]; S.sel=-1; S.polyPts=[]; S.drawing=null;
+    updateCount(); draw();
+    status('تم مسح اللوحة.');
+  }
+
+  function downloadBlob(blob, name){
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function esc(s){
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function shapeToSvg(s){
+    var rot = s.rot||0;
+    var b=bounds(s);
+    var cx=b.x+b.w/2, cy=b.y+b.h/2;
+    var tr = rot ? ' transform="rotate('+rot+' '+cx+' '+cy+')"' : '';
+    var fill = s.fillOn ? (s.fill||'#f5f0e6') : 'none';
+    var stroke = s.stroke||'#d4af37';
+    var sw = s.sw||2;
+    var common = ' fill="'+esc(fill)+'" stroke="'+esc(stroke)+'" stroke-width="'+sw+'"'+tr;
+    if(s.type==='line'){
+      var out = '<line x1="'+s.x+'" y1="'+s.y+'" x2="'+s.x2+'" y2="'+s.y2+'"'+common+' />';
+      if(S.showDim){ out += '<text x="'+((s.x+s.x2)/2+6)+'" y="'+((s.y+s.y2)/2-6)+'" fill="#f5f0e6" font-size="14">'+Math.round(dist(s.x,s.y,s.x2,s.y2))+' px</text>'; }
+      return out;
+    }
+    if(s.type==='rect'){
+      var out2 = '<rect x="'+s.x+'" y="'+s.y+'" width="'+s.w+'" height="'+s.h+'"'+common+' />';
+      if(S.showDim){ out2 += '<text x="'+(s.x+s.w/2-10)+'" y="'+(s.y-8)+'" fill="#f5f0e6" font-size="14">W '+Math.round(Math.abs(s.w))+'</text>'; out2 += '<text x="'+(s.x+s.w+6)+'" y="'+(s.y+s.h/2)+'" fill="#f5f0e6" font-size="14">H '+Math.round(Math.abs(s.h))+'</text>'; }
+      return out2;
+    }
+    if(s.type==='circle'){
+      var out3 = '<circle cx="'+s.x+'" cy="'+s.y+'" r="'+Math.abs(s.r)+'"'+common+' />';
+      if(S.showDim){ out3 += '<text x="'+(s.x+Math.abs(s.r)+6)+'" y="'+(s.y-6)+'" fill="#f5f0e6" font-size="14">R '+Math.round(Math.abs(s.r))+'</text>'; }
+      return out3;
+    }
+    if(s.type==='poly'){
+      var pts=(s.pts||[]).map(function(pt){ return pt.x+','+pt.y; }).join(' ');
+      var out4 = '<polygon points="'+pts+'"'+common+' />';
+      if(S.showDim){ for(var i=0;i<s.pts.length;i++){ var a=s.pts[i], bb=s.pts[(i+1)%s.pts.length]; out4 += '<text x="'+((a.x+bb.x)/2+4)+'" y="'+((a.y+bb.y)/2-4)+'" fill="#f5f0e6" font-size="12">'+Math.round(dist(a.x,a.y,bb.x,bb.y))+'</text>'; } }
+      return out4;
+    }
+    if(s.type==='text'){
+      return '<text x="'+s.x+'" y="'+s.y+'" fill="'+esc(stroke)+'" font-size="18"'+tr+'>'+esc(s.text||'')+'</text>';
+    }
+    return '';
+  }
+
+  function exportSvg(){
+    var xmlns = 'ht' + 'tp://www.w3.org/2000/svg';
+    var parts = [];
+    parts.push('<svg xmlns="'+xmlns+'" width="'+canvas.width+'" height="'+canvas.height+'" viewBox="0 0 '+canvas.width+' '+canvas.height+'">');
+    parts.push('<rect width="100%" height="100%" fill="#141414"/>');
+    var g=S.grid||20;
+    for(var x=0;x<=canvas.width;x+=g){ parts.push('<line x1="'+x+'" y1="0" x2="'+x+'" y2="'+canvas.height+'" stroke="#2a2a2a" stroke-width="1"/>'); }
+    for(var y=0;y<=canvas.height;y+=g){ parts.push('<line x1="0" y1="'+y+'" x2="'+canvas.width+'" y2="'+y+'" stroke="#2a2a2a" stroke-width="1"/>'); }
+    for(var i=0;i<S.shapes.length;i++){ parts.push(shapeToSvg(S.shapes[i])); }
+    parts.push('</svg>');
+    var blob = new Blob([parts.join('\n')], {type:'image/svg+xml'});
+    downloadBlob(blob, 'drawing.svg');
+    status('تم تصدير ملف SVG.');
+  }
+
+  function exportPng(){
+    canvas.toBlob(function(blob){
+      if(!blob){ status('تعذر تصدير الصورة.'); return; }
+      downloadBlob(blob, 'drawing.png');
+      status('تم تصدير صورة PNG.');
+    }, 'image/png');
+  }
+
+  function exportJson(){
+    var data = {version:1, grid:S.grid, snap:S.snap, showDim:S.showDim, shapes:S.shapes};
+    var blob = new Blob([JSON.stringify(data,null,2)], {type:'application/json'});
+    downloadBlob(blob, 'drawing.json');
+    status('تم تصدير ملف JSON.');
+  }
+
+  function importJsonFile(file){
+    if(!file){ return; }
+    var reader = new FileReader();
+    reader.onload = function(ev){
+      try{
+        var data = JSON.parse(String(ev.target.result||''));
+        if(!data || !Array.isArray(data.shapes)){ status('ملف JSON غير صالح.'); return; }
+        S.shapes = data.shapes;
+        S.sel = -1;
+        S.polyPts = [];
+        if(typeof data.grid === 'number'){ S.grid = data.grid; el.gridSize.value = String(data.grid); }
+        if(typeof data.snap === 'boolean'){ S.snap = data.snap; el.snapToggle.value = data.snap ? 'on':'off'; }
+        if(typeof data.showDim === 'boolean'){ S.showDim = data.showDim; el.dimToggle.value = data.showDim ? 'on':'off'; }
+        updateCount();
+        draw();
+        status('تم استيراد المشروع بنجاح.');
+      }catch(err){
+        status('تعذر قراءة الملف. تأكد أنه JSON صحيح.');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function pointerDown(e){
+    var p = getPos(e);
+    if(S.tool==='poly'){
+      S.polyPts.push({x:p.x,y:p.y});
+      draw();
+      status('تمت إضافة نقطة للمضلع. عدد النقاط: '+S.polyPts.length);
+      return;
+    }
+    if(S.tool==='text'){
+      var props=shapeColorProps();
+      addShape({type:'text',x:p.x,y:p.y,text:el.textInput.value||'نص',rot:clampNum(el.inRot.value,0),stroke:props.stroke,fill:props.fill,fillOn:false,sw:props.sw});
+      status('تمت إضافة النص.');
+      return;
+    }
+    if(S.tool==='select'){
+      var idx = hitTest(p.rx,p.ry);
+      S.sel = idx;
+      if(idx>=0){
+        var s=S.shapes[idx];
+        S.drag = {idx:idx, startX:p.x, startY:p.y, orig:JSON.parse(JSON.stringify(s))};
+        syncInputsFromSel();
+        status('تم تحديد العنصر. اسحب لنقله.');
+      } else {
+        status('لا يوجد عنصر تحت المؤشر.');
+      }
+      draw();
+      return;
+    }
+    S.drawing = {tool:S.tool, x0:p.x, y0:p.y, x1:p.x, y1:p.y};
+  }
+
+  function pointerMove(e){
+    var p = getPos(e);
+    if(S.drag){
+      var s=S.shapes[S.drag.idx];
+      var o=S.drag.orig;
+      var dx=p.x-S.drag.startX;
+      var dy=p.y-S.drag.startY;
+      if(!s) return;
+      if(s.type==='line'){ s.x=o.x+dx; s.y=o.y+dy; s.x2=o.x2+dx; s.y2=o.y2+dy; }
+      else if(s.type==='rect'){ s.x=o.x+dx; s.y=o.y+dy; }
+      else if(s.type==='circle'){ s.x=o.x+dx; s.y=o.y+dy; }
+      else if(s.type==='text'){ s.x=o.x+dx; s.y=o.y+dy; }
+      else if(s.type==='poly'){
+        s.pts=[];
+        for(var i=0;i<o.pts.length;i++){ s.pts.push({x:o.pts[i].x+dx,y:o.pts[i].y+dy}); }
+        s.cx=o.cx+dx; s.cy=o.cy+dy;
+      }
+      draw();
+      return;
+    }
+    if(!S.drawing) return;
+    S.drawing.x1=p.x; S.drawing.y1=p.y;
+    draw();
+    var d=S.drawing;
+    var props=shapeColorProps();
+    var preview = null;
+    if(d.tool==='line'){ preview={type:'line',x:d.x0,y:d.y0,x2:d.x1,y2:d.y1,rot:0,stroke:props.stroke,fill:props.fill,fillOn:false,sw:props.sw}; }
+    if(d.tool==='rect'){ preview={type:'rect',x:d.x0,y:d.y0,w:d.x1-d.x0,h:d.y1-d.y0,rot:0,stroke:props.stroke,fill:props.fill,fillOn:props.fillOn,sw:props.sw}; }
+    if(d.tool==='circle'){ var rr=dist(d.x0,d.y0,d.x1,d.y1); preview={type:'circle',x:d.x0,y:d.y0,r:rr,rot:0,stroke:props.stroke,fill:props.fill,fillOn:props.fillOn,sw:props.sw}; }
+    if(preview){ ctx.save(); ctx.globalAlpha=0.7; drawShape(preview,false); ctx.restore(); }
+  }
+
+  function pointerUp(e){
+    if(S.drag){ S.drag=null; status('تم نقل العنصر.'); return; }
+    if(!S.drawing) return;
+    var d=S.drawing; S.drawing=null;
+    var props=shapeColorProps();
+    if(d.tool==='line'){
+      if(dist(d.x0,d.y0,d.x1,d.y1) < 2){ draw(); return; }
+      addShape({type:'line',x:d.x0,y:d.y0,x2:d.x1,y2:d.y1,rot:0,stroke:props.stroke,fill:props.fill,fillOn:false,sw:props.sw});
+      status('تم رسم الخط.');
+    } else if(d.tool==='rect'){
+      var w=d.x1-d.x0, h=d.y1-d.y0;
+      if(Math.abs(w)<2 || Math.abs(h)<2){ draw(); return; }
+      addShape({type:'rect',x:d.x0,y:d.y0,w:w,h:h,rot:0,stroke:props.stroke,fill:props.fill,fillOn:props.fillOn,sw:props.sw});
+      status('تم رسم المستطيل.');
+    } else if(d.tool==='circle'){
+      var rr=dist(d.x0,d.y0,d.x1,d.y1);
+      if(rr<2){ draw(); return; }
+      addShape({type:'circle',x:d.x0,y:d.y0,r:rr,rot:0,stroke:props.stroke,fill:props.fill,fillOn:props.fillOn,sw:props.sw});
+      status('تم رسم الدائرة.');
+    }
+  }
+
+  el.toolSelect.addEventListener('click', function(){ setTool('select'); });
+  el.toolLine.addEventListener('click', function(){ setTool('line'); });
+  el.toolRect.addEventListener('click', function(){ setTool('rect'); });
+  el.toolCircle.addEventListener('click', function(){ setTool('circle'); });
+  el.toolPoly.addEventListener('click', function(){ setTool('poly'); });
+  el.toolText.addEventListener('click', function(){ setTool('text'); });
+
+  el.snapToggle.addEventListener('change', function(){ S.snap = el.snapToggle.value === 'on'; status(S.snap ? 'تم تفعيل السناب للشبكة.' : 'تم إيقاف السناب للشبكة.'); });
+  el.gridSize.addEventListener('change', function(){ S.grid = Math.max(5, Math.min(100, clampNum(el.gridSize.value,20))); el.gridSize.value=String(S.grid); draw(); });
+  el.dimToggle.addEventListener('change', function(){ S.showDim = el.dimToggle.value === 'on'; draw(); });
+
+  el.btnApply.addEventListener('click', applyToSel);
+  el.btnDrawPrecise.addEventListener('click', drawPrecise);
+  el.btnAddText.addEventListener('click', function(){
+    var p=shapeColorProps();
+    addShape({type:'text',x:clampNum(el.inX.value,100),y:clampNum(el.inY.value,100),text:el.textInput.value||'نص',rot:clampNum(el.inRot.value,0),stroke:p.stroke,fill:p.fill,fillOn:false,sw:p.sw});
+    status('تمت إضافة نص.');
+  });
+  el.btnFinishPoly.addEventListener('click', finishPoly);
+  el.btnRotate.addEventListener('click', rotateSel);
+  el.btnDuplicate.addEventListener('click', duplicateSel);
+  el.btnDelete.addEventListener('click', deleteSel);
+  el.btnClear.addEventListener('click', clearAll);
+  el.btnExportSvg.addEventListener('click', exportSvg);
+  el.btnExportPng.addEventListener('click', exportPng);
+  el.btnExportJson.addEventListener('click', exportJson);
+  el.importFile.addEventListener('change', function(e){ var f=e.target.files && e.target.files[0]; importJsonFile(f); e.target.value=''; });
+
+  canvas.addEventListener('mousedown', pointerDown);
+  canvas.addEventListener('mousemove', pointerMove);
+  canvas.addEventListener('mouseup', pointerUp);
+  canvas.addEventListener('mouseleave', function(){ if(S.drawing){ S.drawing=null; draw(); } if(S.drag){ S.drag=null; } });
+  canvas.addEventListener('dblclick', function(){ if(S.tool==='poly'){ finishPoly(); } });
+
+  setTool('line');
+  updateCount();
+  draw();
+})();
+</script>
+</body>
+</html>
