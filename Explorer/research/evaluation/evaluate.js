@@ -53,7 +53,7 @@ function validateGolden(golden, options) {
       if (item.review_status !== 'approved') errors.push('item is not approved for ' + label);
       if (!String(item.reviewer_name || '').trim()) errors.push('reviewer name missing for ' + label);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(String(item.review_date || ''))) errors.push('review_date must be YYYY-MM-DD for ' + label);
-      if (item.expectedRefusal !== true && (!item.entailment_review || !['yes', 'entails', 'partial', 'no', 'not_entails', 'disputed'].includes(item.entailment_review.judgment))) {
+      if (!item.entailment_review || !['yes', 'entails', 'partial', 'no', 'not_entails', 'disputed'].includes(item.entailment_review.judgment)) {
         errors.push('completed semantic entailment review is required for ' + label);
       }
     }
