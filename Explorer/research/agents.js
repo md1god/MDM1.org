@@ -81,7 +81,7 @@
       task: { id: task.id || null, question: task.question || task.title }, evidence: evidence,
       analysis: aiExecuted ? analysis : null, offline: aiExecuted ? null : offlineAnalysis(agent, evidence),
       aiExecuted: aiExecuted, provider: provider, model: model, error: error,
-      outputFormat: agent.outputFormat || 'markdown-cited', permissions: agent.permissions, status: error ? 'failed' : 'succeeded', started: started, finished: new Date().toISOString()
+      outputFormat: agent.outputFormat || 'markdown-cited', permissions: agent.permissions, status: error ? 'failed' : (aiExecuted ? 'succeeded' : 'not_executed'), started: started, finished: new Date().toISOString()
     };
     output.handoff = { to: agent.handoff || 'manager', findings: output.analysis ? 'see analysis' : 'offline-extractive', evidenceCount: evidence.length };
     return output;
