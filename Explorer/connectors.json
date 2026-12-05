@@ -905,6 +905,11 @@
       "description": "فحص المقدمات والمراجع وخطوات الاستدلال والمخططات المنطقية المدعومة دون ادعاء إثبات دلالي.",
       "requiresConnector": null,
       "writesExternally": false
+    },
+    "source_independence_audit": {
+      "description": "فحص محلي لتكرار الروابط والنطاقات وإعادة استخدام النصوص؛ لا يثبت الاستقلال ولا يمنح درجات موثوقية.",
+      "requiresConnector": null,
+      "writesExternally": false
     }
   }
 }
