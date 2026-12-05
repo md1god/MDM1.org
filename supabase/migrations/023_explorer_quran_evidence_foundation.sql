@@ -92,9 +92,14 @@ create table if not exists explorer_private.source_documents (
   verification_status text not null default 'unverified'
     check (verification_status in ('unverified','snapshot_verified','bibliography_verified','rejected')),
   created_at timestamptz not null default now(),
-  check (snapshot_sha256 is null or snapshot_sha256 ~ '^[0-9a-f]{64}  check (
+  check (snapshot_sha256 is null or snapshot_sha256 ~ '^[0-9a-f]{64}$'),
+  check (
     (source_kind <> 'web')
     or (source_url is not null and fetched_at is not null and snapshot_text is not null and snapshot_sha256 is not null)
+  ),
+  check (
+    (snapshot_text is null and snapshot_sha256 is null)
+    or (snapshot_text is not null and snapshot_sha256 is not null)
   )
 );
 
