@@ -151,6 +151,7 @@ test('Explorer UI: provider connection failure and offline recovery remain expli
     // Saved key lookup must use the provider's saved ID, not silently rebind to this project.
     await page.click('[data-section="settings"]');
     await page.waitForSelector('#testConn');
+    await page.waitForFunction(() => document.querySelector('#provPreset').value === 'openrouter');
     let capturedAuthorization = '';
     await page.route('https://openrouter.ai/api/v1/chat/completions', async (route) => {
       capturedAuthorization = route.request().headers().authorization || '';
