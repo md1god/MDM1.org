@@ -55,6 +55,18 @@ test('rejects synthesis claims with invented claim IDs or unsupported references
   assert.equal(result.synthesis.rejectedClaims, 1);
 });
 
+test('synthesis cannot attach a valid but unrelated ayah to a real source claim', async () => {
+  const profiles = [profile('a','family-a'), profile('b','family-b'), profile('c','family-c')];
+  const generate = async (p, req) => {
+    if (req.prompt.includes('أنت محلل مستقل')) return { text: JSON.stringify({ claims:[{ text:'claim', ayahRefs:['18:1'], evidenceIds:['lex-1'] }] }) };
+    if (req.prompt.includes('أنت مدقق الأدلة') || req.prompt.includes('أنت المراجع المعارض')) return { text: JSON.stringify({ findings:[], gaps:[] }) };
+    return { text: JSON.stringify({ overview:'x', claims:[{ text:'unrelated', sourceClaimIds:['A1-C1'], ayahRefs:['18:99'], evidenceIds:['lex-1'] }], disagreements:[], next_tests:[], limitations:[] }) };
+  };
+  const result = await Discovery.run('سؤال', scope, evidence, profiles, generate);
+  assert.equal(result.synthesis.claims.length, 0);
+  assert.equal(result.synthesis.rejectedClaims, 1);
+});
+
 test('model family identity is explicit rather than inferred from model names', () => {
   assert.equal(Discovery.familyOf(profile('x','Qwen family')), 'qwen family');
 });
