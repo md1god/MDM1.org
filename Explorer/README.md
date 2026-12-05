@@ -181,3 +181,5 @@ NODE_PATH=<playwright-node_modules> node --test research/test/browser-smoke.test
 
 ### موافقة الإرسال الخادمية
 الوسيط لا يقبل عمليات `search_web` أو `search_dorar` أو `fetch_sunnah` دون حقل `consent: true`، ولا يقبل `generate_model` دون `consentSendData: true`. اختبارات الاتصال ترسل استعلاماً تجريبياً ثابتاً فقط، واستعراض النماذج لا يرسل سؤال المستخدم. مزود `custom` بعنوان خارجي غير مدرج لا يمر عبر relay ويظل في مسار الاتصال المباشر، مع مفتاحه المحلي وموافقة الإرسال.
+
+- مزودو النماذج المدعومون عبر relay: OpenAI وAnthropic Claude وGoogle Gemini وGroq وOpenRouter وOpenCode Zen. تُجلب قائمة النماذج من المزود عند الطلب؛ لا تُفترض صلاحية أو مجانية أي نموذج.

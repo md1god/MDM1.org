@@ -223,3 +223,10 @@ test('supported external providers use the server relay for test, models, and ge
   assert.equal(calls[2].payload.consentSendData, true);
   assert.deepEqual(calls.map(x => x.action), ['test_model_provider','list_models','generate_model']);
 });
+
+test('official OpenAI, Anthropic and Gemini presets are wired to the server relay', () => {
+ const openai=P.getPreset('openai'), anthropic=P.getPreset('anthropic'), google=P.getPreset('google');
+ assert.equal(openai.baseUrl,'https://api.openai.com/v1');assert.equal(openai.type,'openai-compatible');
+ assert.equal(anthropic.baseUrl,'https://api.anthropic.com');assert.equal(anthropic.type,'anthropic');
+ assert.equal(google.baseUrl,'https://generativelanguage.googleapis.com');assert.equal(google.type,'google');
+});

@@ -15,7 +15,10 @@
   var PROVIDER_PRESETS = [
     { id: 'opencode', label: 'OpenCode — نماذج مجانية', type: 'opencode', baseUrl: 'https://opencode.ai/zen/v1', models: ['big-pickle'] },
     { id: 'openrouter', label: 'OpenRouter — النماذج المجانية', type: 'openrouter', baseUrl: 'https://openrouter.ai/api/v1', models: ['deepseek/deepseek-r1:free', 'meta-llama/llama-3.3-8b-instruct:free', 'qwen/qwen3-4b:free'] },
-    { id: 'groq', label: 'Groq — الحصة المجانية', type: 'groq', baseUrl: 'https://api.groq.com/openai/v1', models: ['openai/gpt-oss-20b', 'llama-3.3-70b-versatile', 'llama-3.1-8b-instant'] }
+    { id: 'groq', label: 'Groq — الحصة المجانية', type: 'groq', baseUrl: 'https://api.groq.com/openai/v1', models: ['openai/gpt-oss-20b', 'llama-3.3-70b-versatile', 'llama-3.1-8b-instant'] },
+    { id: 'openai', label: 'OpenAI — API رسمي', type: 'openai-compatible', baseUrl: 'https://api.openai.com/v1', models: [] },
+    { id: 'anthropic', label: 'Anthropic Claude — API رسمي', type: 'anthropic', baseUrl: 'https://api.anthropic.com', models: [] },
+    { id: 'google', label: 'Google Gemini — API رسمي', type: 'google', baseUrl: 'https://generativelanguage.googleapis.com', models: [] }
   ];
   var LOCAL_HOSTS = /^(localhost|127\.0\.0\.1|\[::1\]|::1|0\.0\.0\.0)$/i;
 
