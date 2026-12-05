@@ -91,6 +91,19 @@ test('Explorer UI: navigation, research controls, Quran entry, and mobile layout
     assert.equal(await page.getAttribute('html', 'lang'), 'en');
     assert.deepEqual(pageErrors, []);
 
+    // Two tabs creating their first persistent secrets concurrently must share one
+    // IndexedDB encryption key; otherwise one tab can make the other's secret unreadable.
+    const secondTab = await browserContext.newPage();
+    await secondTab.goto(base + '/', { waitUntil: 'networkidle' });
+    await Promise.all([
+      page.evaluate(() => window.MufassirSecrets.setSecret('ci.concurrent.secret.a', 'secret-a')),
+      secondTab.evaluate(() => window.MufassirSecrets.setSecret('ci.concurrent.secret.b', 'secret-b'))
+    ]);
+    assert.equal(await page.evaluate(() => window.MufassirSecrets.getSecret('ci.concurrent.secret.a')), 'secret-a');
+    assert.equal(await secondTab.evaluate(() => window.MufassirSecrets.getSecret('ci.concurrent.secret.b')), 'secret-b');
+    await page.evaluate(() => Promise.all([window.MufassirSecrets.removeSecret('ci.concurrent.secret.a'), window.MufassirSecrets.removeSecret('ci.concurrent.secret.b')]));
+    await secondTab.close();
+
     await browserContext.close();
 
     // Mobile navigation is horizontal, usable, and has no document overflow.
