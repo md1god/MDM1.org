@@ -103,6 +103,7 @@ test('OpenCode Zen and Groq model catalogs use their provider endpoints and scop
     return { ok: true, status: 200, json: async () => ({ data: [{ id: 'big-pickle' }, { id: 'active-model' }] }) };
   };
   try {
+    assert.deepEqual(P.getPreset('opencode').models, ['big-pickle']);
     const openCode = await P.listModels({ id: 'opencode-test', type: 'opencode', baseUrl: 'https://opencode.ai/zen/v1', apiKey: 'oc-key' });
     const groq = await P.listModels({ id: 'groq-test', type: 'groq', baseUrl: 'https://api.groq.com/openai/v1', apiKey: 'groq-key' });
     assert.deepEqual(openCode, ['big-pickle', 'active-model']);
