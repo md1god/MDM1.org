@@ -53,8 +53,8 @@ function validateGolden(golden, options) {
       if (item.review_status !== 'approved') errors.push('item is not approved for ' + label);
       if (!String(item.reviewer_name || '').trim()) errors.push('reviewer name missing for ' + label);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(String(item.review_date || ''))) errors.push('review_date must be YYYY-MM-DD for ' + label);
-      if (item.entailment_review && item.entailment_review.judgment === 'pending') {
-        errors.push('semantic entailment review is pending for ' + label);
+      if (!item.entailment_review || !['yes', 'partial', 'no', 'disputed'].includes(item.entailment_review.judgment)) {
+        errors.push('completed semantic entailment review is required for ' + label);
       }
     }
   });
@@ -63,7 +63,7 @@ function validateGolden(golden, options) {
 
 function evaluate(golden, outputs, k, options) {
   if (!Array.isArray(outputs)) throw new Error('outputs must be an array');
-  const validation = validateGolden(golden, Object.assign({ requireApproved: true }, options || {}));
+  const validation = validateGolden(golden, { requireApproved: true });
   if (!validation.ok) throw new Error('golden dataset is not evaluation-ready: ' + validation.errors.join('; '));
   k = Math.max(1, Math.min(100, Number(k) || 10));
   const outputById = indexById(outputs);
