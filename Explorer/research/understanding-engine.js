@@ -147,10 +147,10 @@
         location: e.section || (e.surah_number && e.ayah_number ? e.surah_number + ':' + e.ayah_number : null),
         text: String(e.text || e.snippet || '').slice(0, 1200) };
     });
-    var ayahs = (scope.ayahs || []).slice(0, 36).map(function (a) { return { ref: a.surah_number + ':' + a.ayah_number, text: a.text }; });
+    var budget = 14000, used = 0, ayahs = []; (scope.ayahs || []).some(function (a) { var line = { ref: a.surah_number + ':' + a.ayah_number, text: String(a.text || '').slice(0, 320) }; var size = line.ref.length + line.text.length; if (used + size > budget) return true; used += size; ayahs.push(line); return false; });
     return 'أنت منفّذ لطبقة تحليل واحدة في نظام بحث قرآني. الطبقة: ' + layer.ar + ' (' + layer.key + ').\n' +
       'السؤال: ' + question + '\nالنطاق: ' + scope.note + '\nقاعدة الطبقة: ' + layer.rule + '\n' +
-      'آيات من المصحف المحلي (النص هنا مرجع مغلق، لا تقتبس آية خارج هذه القائمة): ' + JSON.stringify(ayahs) + '\n' +
+      'آيات من المصحف المحلي (النص هنا مرجع مغلق، لا تقتبس آية خارج هذه القائمة؛ قد يكون السياق مقتطفاً إذا تجاوز حد الحجم): ' + JSON.stringify(ayahs) + '\n' +
       'مصادر التفسير/الأدلة: ' + JSON.stringify(ev) + '\n' +
       'أخرج JSON فقط بالشكل {"status":"supported|disputed|insufficient|not_applicable","claims":[{"text":"...","kind":"textual_observation|tafsir_report|reasoned_inference|hypothesis|reflection","ayahRefs":["2:255"],"evidenceIds":["id"],"confidence":0.0}],"counterevidence":[{"text":"...","ayahRefs":["..."],"evidenceIds":["..."]}],"limitations":["..."]}. ' +
       'كل مرجع آية يجب أن يكون من القائمة المرفقة حرفياً، وكل evidenceId يجب أن يطابق معرفاً مرفقاً. لا تنشئ اقتباساً قرآنياً. لا تنسب رأياً لمفسر بلا مصدر. الفرضية ليست دليلاً. إذا لم يكف الدليل فأعد insufficient مع claims فارغة. لا تخلط التأمل بالتفسير أو الحكم.';
@@ -189,9 +189,12 @@
           var index = next++, layer = layers[index], current = outputs[index];
           if (current.status === 'not_applicable') continue;
           try {
-            var generated = await options.generate({ question: question, prompt: modelPrompt(layer, question, scope, evidence || []), system: 'التزم بالبينة المرفقة. أنت محلل طبقة واحدة، لا مرجع ديني ولا مصدر أدلة.', maxTokens: 900 });
+            var generated = await options.generate({ question: question, prompt: modelPrompt(layer, question, Object.assign({}, scope, { ayahs: modelAyahs }), evidence || []), system: 'التزم بالبينة المرفقة. أنت محلل طبقة واحدة، لا مرجع ديني ولا مصدر أدلة.', maxTokens: 900 });
             var parsed = parseJson(generated && generated.text);
-            var checked = validateModelOutput(parsed, layer, scope, map);
+            var budget = 14000, used = 0, modelAyahs = []; (scope.ayahs || []).some(function (a) { var size = String(a.text || '').slice(0, 320).length + 16; if (used + size > budget) return true; used += size; modelAyahs.push(a); return false; });
+            var modelScope = Object.assign({}, scope, { ayahs: modelAyahs });
+            var checked = validateModelOutput(parsed, layer, modelScope, map);
+            if (modelAyahs.length < (scope.ayahs || []).length) current.limitations.push('سياق النموذج اقتصر على ' + modelAyahs.length + ' آية بسبب حد حجم الإدخال؛ لا يُعمم على بقية النطاق.');
             if (!checked.ok) { current.modelAnalysis = { status: 'invalid', reason: checked.reason }; current.limitations.push('لم تُقبل مخرجات النموذج لعدم مطابقتها لبنية الأدلة.'); continue; }
             current.modelAnalysis = { status: 'validated-structure-not-truth', provider: generated.provider || null, model: generated.model || null,
               claims: checked.claims, counterevidence: checked.counterevidence, rejectedClaims: checked.rejected };
