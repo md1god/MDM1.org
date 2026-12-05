@@ -82,7 +82,7 @@
     rows.sort(function(a,b){return String(a.created).localeCompare(String(b.created));});
     var payload=rows.map(function(x){return JSON.stringify(x);}).join('\n')+(rows.length?'\n':'');
     await fsx.writeText(FILE,payload,{overwrite:true});
-    for(var i=0;i<rows.length;i++) await this.store.put('logs',{id:'memory:'+projectId+':'+rows[i].id,projectId:projectId,recordType:'workspace-memory',memoryEntry:rows[i],t:rows[i].created});
+    for(var i=0;i<rows.length;i++) if(rows[i].projectId===projectId) await this.store.put('logs',{id:'memory:'+projectId+':'+rows[i].id,projectId:projectId,recordType:'workspace-memory',memoryEntry:rows[i],t:rows[i].created});
     var indexed=await this._persistIndex(projectId,rows);
     return {synced:true,path:FILE,count:rows.length,index:indexed};
   };
