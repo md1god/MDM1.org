@@ -21,7 +21,7 @@ function create(options){
  }
  async function searchDorar(query,opts){
   opts=opts||{};var token=await secret('researchSource:dorar');if(!token)throw new Error('رمز الوصول إلى API الدرر غير مضبوط. اطلب الوصول الرسمي أولاً.');
-  var url='https://dorar.net/api/v1/hadith/search?q='+encodeURIComponent(clean(query,300));
+  var url='https://dorar.net/api/v1/hadith/search?q='+encodeURIComponent(clean(query,200))+'&limit='+Math.max(1,Math.min(10,opts.limit||8));
   var data=await request(url,{method:'GET',headers:{Authorization:'Bearer '+token,Accept:'application/json'}});
   var hits=Array.isArray(data.data)?data.data:(Array.isArray(data.results)?data.results:[]);
   return hits.map(function(x,i){
@@ -29,10 +29,12 @@ function create(options){
     var rawi=textField(x,['rawi','narrator','narrator_name']);var muhaddith=textField(x,['muhaddith','scholar','grader']);
     var source=textField(x,['source','book','collection']);var grade=textField(x,['grade','hukm','grading','summary']);
     var urlValue=textField(x,['url','link','hadith_url']);
+    var takhrij=textField(x,['takhrij','references','sources']);
+    var pageOrNumber=textField(x,['page_or_number','number','page']);
     return {id:'dorar:'+hash(JSON.stringify(x)),chunkId:'dorar:'+hash(JSON.stringify(x)),kind:'hadith-record',sourceType:'hadith',
       file:'الدرر السنية — الموسوعة الحديثية',title:source||'نتيجة حديث من الدرر',url:urlValue,
       snippet:clean(body||JSON.stringify(x),1800),text:clean(body||JSON.stringify(x),6000),raw:x,
-      narrator:rawi,grader:muhaddith,grade:grade,verified:false,sourceStatus:'api-result-requires-source-level-review'};
+      narrator:rawi,grader:muhaddith,grade:grade,takhrij:takhrij,pageOrNumber:pageOrNumber,degree:typeof x.degree==='number'?x.degree:null,hadithId:clean(x.id,100),verified:false,sourceStatus:'api-result-requires-source-level-review'};
   });
  }
  async function fetchSunnahReference(reference){
