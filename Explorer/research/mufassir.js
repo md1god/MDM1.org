@@ -128,6 +128,7 @@
       { id: 'tasks', icon: '🗓️', label: t('tasks') },
       { id: 'reports', icon: '📄', label: t('reports') },
       { id: 'connectors', icon: '🔌', label: t('connectors') },
+      { id: 'pulls', icon: '🔀', label: t('pullRequests') },
       { id: 'settings', icon: '⚙️', label: t('settings') }
     ];
     app().innerHTML =
@@ -165,6 +166,7 @@
     if (sec === 'home') return renderHome(content);
     if (sec === 'projects') return renderProjects(content);
     if (sec === 'connectors') return renderConnectors(content);
+    if (sec === 'pulls') return renderPullRequests(content);
     if (sec === 'settings') return renderSettings(content);
     if (sec === 'quran') return renderQuran(content);
     // per-project sections
@@ -189,8 +191,8 @@
     var provider = state.provider;
     var provStatus = provider ? esc(provider.type + ' · ' + (provider.model || '—')) : esc(t('noProvider'));
     content.innerHTML =
-      '<div class="mf-hero"><h2>' + esc(t('appName')) + '</h2><p>' + esc(t('tagline')) + '</p>' +
-      '<p class="mf-note">' + esc(t('noFabrication')) + '</p></div>' +
+      '<section class="mf-home-hero"><div class="mf-home-hero-copy"><span class="mf-eyebrow">' + esc(t('appNameEn')) + ' · ' + esc(t('offlineNote')) + '</span><h2>' + esc(t('appName')) + '</h2><p>' + esc(t('tagline')) + '</p><p class="mf-note">' + esc(t('noFabrication')) + '</p><div class="mf-quick-actions"><button class="mf-btn primary" id="createBtn">' + esc(t('createProject')) + '</button><button class="mf-btn" id="startResearchBtn">' + esc(t('researchSpace')) + '</button><button class="mf-btn" id="openTeamBtn">' + esc(t('team')) + '</button></div></div><div class="mf-home-hero-art"><img src="explorer-card.jpg" alt="" width="180" height="180" loading="eager" /><span>' + (state.project ? esc(state.project.name) : esc(t('noProjects'))) + '</span></div></section>' +
+      '<div class="mf-home-status"><div><span>' + esc(t('projects')) + '</span><strong>' + projects.length + '</strong></div><div><span>' + esc(t('tasks')) + '</span><strong>' + (counts.queued + counts.running) + '</strong></div><div><span>' + esc(t('sourcesNav')) + '</span><strong>' + docsAll.length + '</strong></div><div><span>' + esc(t('reports')) + '</span><strong>' + reportsAll.length + '</strong></div></div>' +
       '<div class="mf-grid">' +
       card(t('recentProjects'), projects.length ? projects.slice(0, 8).map(function (p) { return '<button class="mf-list-item" data-open="' + esc(p.id) + '"><strong>' + esc(p.name) + '</strong><small>' + esc(p.status === 'archived' ? t('archive') : '') + ' ' + esc(p.updated) + '</small></button>'; }).join('') : '<p class="mf-muted">' + esc(t('noProjects')) + '</p>', '<button class="mf-btn primary" id="createBtn">' + esc(t('createProject')) + '</button>') +
       card(t('tasksStatus'), '<ul class="mf-stats"><li>' + esc(t('pending')) + ': ' + counts.queued + '</li><li>' + esc(t('working')) + ': ' + counts.running + '</li><li>' + esc(t('done')) + ': ' + counts.succeeded + '</li><li>' + esc(t('failed')) + ': ' + counts.failed + '</li></ul>') +
@@ -199,7 +201,9 @@
       card(t('indexingStatus'), '<p>' + esc(t('indexed')) + ': ' + chunks + ' ' + esc(t('chunkUnit')) + '</p><p class="mf-muted">' + esc(t('embedderNote')) + '</p>') +
       card(t('modelStatus'), '<p>' + provStatus + '</p><p class="mf-muted">' + esc(t('offlineNote')) + '</p>') +
       '</div>';
-    var cb = document.getElementById('createBtn'); if (cb) cb.addEventListener('click', function () { state.section = 'projects'; render(); });
+    Array.prototype.forEach.call(document.querySelectorAll('#createBtn, #createHeroBtn'), function (cb) { cb.addEventListener('click', function () { state.section = 'projects'; render(); }); });
+    var sr = document.getElementById('startResearchBtn'); if (sr) sr.addEventListener('click', function () { state.section = 'research'; render(); });
+    var ot = document.getElementById('openTeamBtn'); if (ot) ot.addEventListener('click', function () { state.section = 'team'; render(); });
     Array.prototype.forEach.call(document.querySelectorAll('[data-open]'), function (b) { b.addEventListener('click', async function () { state.project = await state.projects.get(b.getAttribute('data-open')); await state.projects.setCurrent(state.project.id); stopAutoSync(); state.section = 'research'; render(); }); });
   }
   function card(title, body, extra) { return '<section class="mf-card"><h3>' + esc(title) + '</h3><div class="mf-card-body">' + body + '</div>' + (extra ? '<div class="mf-card-foot">' + extra + '</div>' : '') + '</section>'; }
@@ -621,6 +625,93 @@
       '<div class="mf-connectors">' + list.map(function (c) { return '<div class="mf-connector"><div><strong>' + esc((c.icon || '🔌') + ' ' + c.name) + '</strong><small>' + esc(c.category || '') + ' · ' + esc(c.status) + ' · ' + esc(c.risk || '') + '</small></div><label class="mf-check"><input type="checkbox" data-conn="' + esc(c.id) + '"' + (c.enabled ? ' checked' : '') + ' /> ' + esc(t('enabledLabel')) + '</label></div>'; }).join('') + '</div>' +
       (tools.length ? '<h3>' + esc(t('toolsHeading')) + '</h3><div class="mf-tools">' + tools.map(function (x) { return '<div class="mf-tool"><strong>' + esc(x.name || x.id) + '</strong><small>' + esc(x.description || '') + '</small><small class="mf-muted">' + esc((x.permissions || []).join('، ')) + '</small></div>'; }).join('') + '</div>' : '');
     Array.prototype.forEach.call(document.querySelectorAll('[data-conn]'), function (b) { b.addEventListener('change', async function () { var id = b.getAttribute('data-conn'); state.connectors.setEnabled(id, b.checked); await state.store.put('kv', { id: 'mufassir.connectors', value: state.connectors.exportState() }); }); });
+  }
+
+  /* ---------------- PULL REQUEST MONITOR ---------------- */
+  async function renderPullRequests(content) {
+    if (window.__mufassirPrTimer) { clearInterval(window.__mufassirPrTimer); window.__mufassirPrTimer = null; }
+    content.innerHTML = '<div class="mf-section-head"><div><h2>' + esc(t('pullRequests')) + '</h2><p class="mf-muted">' + esc(t('pullRequestsDesc')) + '</p></div><button class="mf-btn primary" id="refreshPullRequests" type="button">' + esc(t('refreshPullRequests')) + '</button></div><div id="pullRequestStatus" class="mf-pr-status" role="status" aria-live="polite">' + esc(t('testingConnection')) + '</div><div id="pullRequestList" class="mf-pr-list"></div><section class="mf-card mf-api-audit"><h3>' + esc(t('apiAuditTitle')) + '</h3><p>' + esc(t('apiAuditNoIntegration')) + '</p><p class="mf-muted">' + esc(t('apiAuditSafe')) + '</p><p class="mf-warn">' + esc(t('apiAuditWarning')) + '</p></section>';
+    var status = document.getElementById('pullRequestStatus'), list = document.getElementById('pullRequestList');
+    async function load() {
+      var button = document.getElementById('refreshPullRequests'); if (button) { button.disabled = true; button.setAttribute('aria-busy', 'true'); }
+      try {
+        var response = await fetch('https://api.github.com/repos/md1god/MDM1.org/pulls?state=open&per_page=30', { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
+        var remaining = response.headers.get('x-ratelimit-remaining'); if (!response.ok) throw new Error('HTTP ' + response.status + (response.status === 403 ? ' — ' + t('pullRequestsRateLimit') + (remaining || '0') : ''));
+        var pulls = await response.json();
+        var details = await Promise.all(pulls.map(async function (pr) {
+          try { var cr = await fetch('https://api.github.com/repos/md1god/MDM1.org/commits/' + encodeURIComponent(pr.head.sha) + '/check-runs?per_page=100', { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' }); var cj = cr.ok ? await cr.json() : { check_runs: [] }; return Object.assign({}, pr, { checks: cj.check_runs || [] }); } catch (e) { return Object.assign({}, pr, { checks: [] }); }
+        }));
+        list.innerHTML = details.length ? details.map(function (pr) {
+          var failed = pr.checks.filter(function (c) { return ['failure','timed_out','cancelled','action_required'].indexOf(c.conclusion) !== -1; }).length;
+          var pending = pr.checks.filter(function (c) { return !c.conclusion || ['queued','in_progress'].indexOf(c.status) !== -1; }).length;
+          var passed = pr.checks.filter(function (c) { return ['success','skipped','neutral'].indexOf(c.conclusion) !== -1; }).length;
+          var state = failed ? 'fail' : (pending ? 'pending' : (passed ? 'pass' : 'unknown'));
+          var stateText = failed ? t('checksFailing') : (pending ? t('checksPending') : (passed ? t('checksPassing') : t('checksUnknown')));
+          var mergeText = pr.mergeable_state === 'clean' ? t('mergeReady') : (pr.mergeable_state === 'dirty' ? t('mergeBlocked') : (pr.mergeable_state === 'unstable' ? t('checksPending') : t('mergeConflict')));
+          return '<article class="mf-pr-card ' + state + '"><div class="mf-pr-main"><div class="mf-pr-title"><span class="mf-pr-number">#' + pr.number + '</span><strong>' + esc(pr.title) + '</strong></div><small>' + esc(pr.head.ref) + ' → ' + esc(pr.base.ref) + '</small><div class="mf-pr-chips"><span class="mf-badge ' + state + '">' + esc(stateText) + '</span><span class="mf-badge">' + esc(mergeText) + '</span><span class="mf-badge">' + pr.checks.length + ' checks</span></div></div><a class="mf-btn" href="' + esc(pr.html_url) + '" target="_blank" rel="noopener noreferrer">' + esc(t('openOnGitHub')) + '</a></article>'; }).join('') : '<div class="mf-empty">' + esc(t('noOpenPullRequests')) + '</div>';
+        status.textContent = t('lastUpdated') + ': ' + new Date().toLocaleTimeString() + (remaining ? ' · ' + t('pullRequestsRateLimit') + remaining : '');
+      } catch (error) { status.textContent = t('pullRequestsApiError') + (error.message || String(error)); list.innerHTML = '<div class="mf-card mf-error" role="alert">' + esc(status.textContent) + '</div>'; }
+      finally { if (button) { button.disabled = false; button.removeAttribute('aria-busy'); } }
+    }
+    document.getElementById('refreshPullRequests').addEventListener('click', load); await load(); window.__mufassirPrTimer = setInterval(load, 60000);
+  }
+
+  /* ---------------- PULL REQUEST MONITOR ---------------- */
+  async function renderPullRequests(content) {
+    if (window.__mufassirPrTimer) { clearInterval(window.__mufassirPrTimer); window.__mufassirPrTimer = null; }
+    content.innerHTML = '<div class="mf-section-head"><div><h2>' + esc(t('pullRequests')) + '</h2><p class="mf-muted">' + esc(t('pullRequestsDesc')) + '</p></div><button class="mf-btn primary" id="refreshPullRequests" type="button">' + esc(t('refreshPullRequests')) + '</button></div><div id="pullRequestStatus" class="mf-pr-status" role="status" aria-live="polite">' + esc(t('testingConnection')) + '</div><div id="pullRequestList" class="mf-pr-list"></div><section class="mf-card mf-api-audit"><h3>' + esc(t('apiAuditTitle')) + '</h3><p>' + esc(t('apiAuditNoIntegration')) + '</p><p class="mf-muted">' + esc(t('apiAuditSafe')) + '</p><p class="mf-warn">' + esc(t('apiAuditWarning')) + '</p></section>';
+    var status = document.getElementById('pullRequestStatus'), list = document.getElementById('pullRequestList');
+    async function load() {
+      var button = document.getElementById('refreshPullRequests'); if (button) { button.disabled = true; button.setAttribute('aria-busy', 'true'); }
+      try {
+        var response = await fetch('https://api.github.com/repos/md1god/MDM1.org/pulls?state=open&per_page=30', { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
+        var remaining = response.headers.get('x-ratelimit-remaining'); if (!response.ok) throw new Error('HTTP ' + response.status + (response.status === 403 ? ' — ' + t('pullRequestsRateLimit') + (remaining || '0') : ''));
+        var pulls = await response.json();
+        var details = await Promise.all(pulls.map(async function (pr) {
+          try { var cr = await fetch('https://api.github.com/repos/md1god/MDM1.org/commits/' + encodeURIComponent(pr.head.sha) + '/check-runs?per_page=100', { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' }); var cj = cr.ok ? await cr.json() : { check_runs: [] }; return Object.assign({}, pr, { checks: cj.check_runs || [] }); } catch (e) { return Object.assign({}, pr, { checks: [] }); }
+        }));
+        list.innerHTML = details.length ? details.map(function (pr) {
+          var failed = pr.checks.filter(function (c) { return ['failure','timed_out','cancelled','action_required'].indexOf(c.conclusion) !== -1; }).length;
+          var pending = pr.checks.filter(function (c) { return !c.conclusion || ['queued','in_progress'].indexOf(c.status) !== -1; }).length;
+          var passed = pr.checks.filter(function (c) { return ['success','skipped','neutral'].indexOf(c.conclusion) !== -1; }).length;
+          var state = failed ? 'fail' : (pending ? 'pending' : (passed ? 'pass' : 'unknown'));
+          var stateText = failed ? t('checksFailing') : (pending ? t('checksPending') : (passed ? t('checksPassing') : t('checksUnknown')));
+          var mergeText = pr.mergeable_state === 'clean' ? t('mergeReady') : (pr.mergeable_state === 'dirty' ? t('mergeBlocked') : (pr.mergeable_state === 'unstable' ? t('checksPending') : t('mergeConflict')));
+          return '<article class="mf-pr-card ' + state + '"><div class="mf-pr-main"><div class="mf-pr-title"><span class="mf-pr-number">#' + pr.number + '</span><strong>' + esc(pr.title) + '</strong></div><small>' + esc(pr.head.ref) + ' → ' + esc(pr.base.ref) + '</small><div class="mf-pr-chips"><span class="mf-badge ' + state + '">' + esc(stateText) + '</span><span class="mf-badge">' + esc(mergeText) + '</span><span class="mf-badge">' + pr.checks.length + ' checks</span></div></div><a class="mf-btn" href="' + esc(pr.html_url) + '" target="_blank" rel="noopener noreferrer">' + esc(t('openOnGitHub')) + '</a></article>'; }).join('') : '<div class="mf-empty">' + esc(t('noOpenPullRequests')) + '</div>';
+        status.textContent = t('lastUpdated') + ': ' + new Date().toLocaleTimeString() + (remaining ? ' · ' + t('pullRequestsRateLimit') + remaining : '');
+      } catch (error) { status.textContent = t('pullRequestsApiError') + (error.message || String(error)); list.innerHTML = '<div class="mf-card mf-error" role="alert">' + esc(status.textContent) + '</div>'; }
+      finally { if (button) { button.disabled = false; button.removeAttribute('aria-busy'); } }
+    }
+    document.getElementById('refreshPullRequests').addEventListener('click', load); await load(); window.__mufassirPrTimer = setInterval(load, 60000);
+  }
+
+  /* ---------------- PULL REQUEST MONITOR ---------------- */
+  async function renderPullRequests(content) {
+    if (window.__mufassirPrTimer) { clearInterval(window.__mufassirPrTimer); window.__mufassirPrTimer = null; }
+    content.innerHTML = '<div class="mf-section-head"><div><h2>' + esc(t('pullRequests')) + '</h2><p class="mf-muted">' + esc(t('pullRequestsDesc')) + '</p></div><button class="mf-btn primary" id="refreshPullRequests" type="button">' + esc(t('refreshPullRequests')) + '</button></div><div id="pullRequestStatus" class="mf-pr-status" role="status" aria-live="polite">' + esc(t('testingConnection')) + '</div><div id="pullRequestList" class="mf-pr-list"></div><section class="mf-card mf-api-audit"><h3>' + esc(t('apiAuditTitle')) + '</h3><p>' + esc(t('apiAuditNoIntegration')) + '</p><p class="mf-muted">' + esc(t('apiAuditSafe')) + '</p><p class="mf-warn">' + esc(t('apiAuditWarning')) + '</p></section>';
+    var status = document.getElementById('pullRequestStatus'), list = document.getElementById('pullRequestList');
+    async function load() {
+      var button = document.getElementById('refreshPullRequests'); if (button) { button.disabled = true; button.setAttribute('aria-busy', 'true'); }
+      try {
+        var response = await fetch('https://api.github.com/repos/md1god/MDM1.org/pulls?state=open&per_page=30', { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
+        var remaining = response.headers.get('x-ratelimit-remaining'); if (!response.ok) throw new Error('HTTP ' + response.status + (response.status === 403 ? ' — ' + t('pullRequestsRateLimit') + (remaining || '0') : ''));
+        var pulls = await response.json();
+        var details = await Promise.all(pulls.map(async function (pr) {
+          try { var cr = await fetch('https://api.github.com/repos/md1god/MDM1.org/commits/' + encodeURIComponent(pr.head.sha) + '/check-runs?per_page=100', { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' }); var cj = cr.ok ? await cr.json() : { check_runs: [] }; return Object.assign({}, pr, { checks: cj.check_runs || [] }); } catch (e) { return Object.assign({}, pr, { checks: [] }); }
+        }));
+        list.innerHTML = details.length ? details.map(function (pr) {
+          var failed = pr.checks.filter(function (c) { return ['failure','timed_out','cancelled','action_required'].indexOf(c.conclusion) !== -1; }).length;
+          var pending = pr.checks.filter(function (c) { return !c.conclusion || ['queued','in_progress'].indexOf(c.status) !== -1; }).length;
+          var passed = pr.checks.filter(function (c) { return ['success','skipped','neutral'].indexOf(c.conclusion) !== -1; }).length;
+          var state = failed ? 'fail' : (pending ? 'pending' : (passed ? 'pass' : 'unknown'));
+          var stateText = failed ? t('checksFailing') : (pending ? t('checksPending') : (passed ? t('checksPassing') : t('checksUnknown')));
+          var mergeText = pr.mergeable_state === 'clean' ? t('mergeReady') : (pr.mergeable_state === 'dirty' ? t('mergeBlocked') : (pr.mergeable_state === 'unstable' ? t('checksPending') : t('mergeConflict')));
+          return '<article class="mf-pr-card ' + state + '"><div class="mf-pr-main"><div class="mf-pr-title"><span class="mf-pr-number">#' + pr.number + '</span><strong>' + esc(pr.title) + '</strong></div><small>' + esc(pr.head.ref) + ' → ' + esc(pr.base.ref) + '</small><div class="mf-pr-chips"><span class="mf-badge ' + state + '">' + esc(stateText) + '</span><span class="mf-badge">' + esc(mergeText) + '</span><span class="mf-badge">' + pr.checks.length + ' checks</span></div></div><a class="mf-btn" href="' + esc(pr.html_url) + '" target="_blank" rel="noopener noreferrer">' + esc(t('openOnGitHub')) + '</a></article>'; }).join('') : '<div class="mf-empty">' + esc(t('noOpenPullRequests')) + '</div>';
+        status.textContent = t('lastUpdated') + ': ' + new Date().toLocaleTimeString() + (remaining ? ' · ' + t('pullRequestsRateLimit') + remaining : '');
+      } catch (error) { status.textContent = t('pullRequestsApiError') + (error.message || String(error)); list.innerHTML = '<div class="mf-card mf-error" role="alert">' + esc(status.textContent) + '</div>'; }
+      finally { if (button) { button.disabled = false; button.removeAttribute('aria-busy'); } }
+    }
+    document.getElementById('refreshPullRequests').addEventListener('click', load); await load(); window.__mufassirPrTimer = setInterval(load, 60000);
   }
 
   /* ---------------- SETTINGS ---------------- */
