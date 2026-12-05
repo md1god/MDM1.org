@@ -98,7 +98,7 @@
           if (Date.now() >= deadline) { stop(); box.querySelector('#mfPairState').textContent = 'انتهت صلاحية الرمز. أنشئ رمزاً جديداً.'; pairStart.disabled = false; return; }
           try {
             var status = await state.cloudSync.pairingStatus(pair.token);
-            if (status && status.state === 'paired') { stop(); box.querySelector('#mfPairState').textContent = 'تم تأكيد ربط الهاتف. أدخل عبارة التشفير على الهاتف لبدء المزامنة.'; pairStart.disabled = false; }
+            if (status && status.state === 'paired') { stop(); box.querySelector('#mfPairState').textContent = 'تم التحقق من رمز الربط. أدخل عبارة التشفير على الهاتف لبدء المزامنة.'; pairStart.disabled = false; activePairing = null; }
             else if (status && status.state === 'expired') { stop(); box.querySelector('#mfPairState').textContent = 'انتهت صلاحية الرمز.'; pairStart.disabled = false; }
           } catch (e) { box.querySelector('#mfPairState').textContent = 'تعذّر التحقق من الربط: ' + e.message; }
         }, 2500);
@@ -121,7 +121,7 @@
         try {
           await state.cloudSync.consumePairing(pendingPair);
           if (window.sessionStorage) sessionStorage.removeItem('mufassir.pendingPair');
-          accept.textContent = 'تم ربط الهاتف بنجاح';
+          accept.textContent = 'تم التحقق من رمز الربط';
           var status = modal.querySelector('#mfCloudStatus'); if (status) status.textContent = 'تم التحقق من الرمز. أدخل عبارة التشفير نفسها ثم ابدأ المزامنة.';
         } catch (e) { accept.disabled = false; accept.textContent = 'فشل الربط: ' + e.message; }
       };
@@ -160,8 +160,12 @@
     // Re-open the pairing/sync panel after OAuth redirects complete.
     try {
       if (window.MDM1Auth && window.MDM1Auth.ready) await window.MDM1Auth.ready;
-      var reopenCloud = window.sessionStorage && (sessionStorage.getItem('mufassir.openCloudAfterAuth') === '1' || sessionStorage.getItem('mufassir.pendingPair'));
-      if (reopenCloud && state.cloudSync.status().signedIn) { sessionStorage.removeItem('mufassir.openCloudAfterAuth'); openCloudSyncPanel(); }
+      var hasPairLink = /(?:^#|&)pair=[A-Za-z0-9_-]{40,50}(?:&|$)/.test(location.hash || '');
+      var reopenCloud = hasPairLink || (window.sessionStorage && (sessionStorage.getItem('mufassir.openCloudAfterAuth') === '1' || sessionStorage.getItem('mufassir.pendingPair')));
+      if (reopenCloud) {
+        if (window.sessionStorage) sessionStorage.removeItem('mufassir.openCloudAfterAuth');
+        openCloudSyncPanel();
+      }
     } catch (e) {}
     // restore saved provider (no key in UI)
       try { var pp = await state.store.get('kv', 'mufassir.provider'); if (pp && pp.value) state.provider = pp.value; } catch (e) {}
