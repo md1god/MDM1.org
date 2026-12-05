@@ -46,8 +46,9 @@ test('fallback chain: tries in order; collects errors; no silent success', async
   } finally { global.fetch = origFetch; }
 });
 
-test('key storage namespacing; never plaintext in repo (keyName only)', () => {
+test('key storage namespacing and pasted Bearer prefix normalization', () => {
   assert.equal(P.keyName('prov1'), 'providerKey:prov1');
+  assert.equal(P.normalize({ apiKey: 'Bearer pasted-key ' }).apiKey, 'pasted-key');
 });
 
 test('provider presets use current Groq default and OpenRouter metadata headers', async () => {
@@ -63,7 +64,7 @@ test('provider presets use current Groq default and OpenRouter metadata headers'
     return { ok: true, json: async () => ({ data: [{ id: 'model-a' }, { id: 'model-b' }] }) };
   };
   try {
-    const models = await P.listModels({ id: 'or', type: 'openrouter', baseUrl: 'https://openrouter.ai/api/v1', apiKey: 'test-key' });
+    const models = await P.listModels({ id: 'or', type: 'openrouter', baseUrl: 'https://openrouter.ai/api/v1', apiKey: 'Bearer test-key' });
     assert.deepEqual(models, ['model-a', 'model-b']);
     assert.equal(seen.url, 'https://openrouter.ai/api/v1/models');
     assert.equal(seen.headers.Authorization, 'Bearer test-key');
