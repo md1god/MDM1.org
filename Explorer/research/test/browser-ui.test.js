@@ -148,6 +148,42 @@ test('Explorer UI: provider connection failure and offline recovery remain expli
   try {
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     const page = await context.newPage();
+    const ciToken = 'eyJhbGciOiJub25lIn0.eyJzdWIiOiJjaS11c2VyIiwiYWFsIjoiYWFsMSJ9.signature';
+    await page.addInitScript((token) => {
+      localStorage.setItem('mdm1_mufassir_v1_auth', JSON.stringify({
+        access_token: token, refresh_token: 'ci-refresh', token_type: 'bearer',
+        expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600
+      }));
+    }, ciToken);
+    const origin = new URL(base).origin;
+    await page.route('https://fksjltytevcmpjxzamhp.supabase.co/auth/v1/**', async (route) => {
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: {
+        'access-control-allow-origin': origin, 'access-control-allow-methods': 'GET,POST,OPTIONS',
+        'access-control-allow-headers': 'apikey, authorization, content-type', 'access-control-max-age': '600'
+      }});
+      if (route.request().url().endsWith('/auth/v1/user')) return route.fulfill({ status: 200, contentType: 'application/json',
+        headers: { 'access-control-allow-origin': origin },
+        body: JSON.stringify({ id: 'ci-user', email: 'ci@example.com', email_confirmed_at: '2026-01-01T00:00:00Z',
+          app_metadata: { provider: 'google', providers: ['google'] }, user_metadata: {} }) });
+      return route.continue();
+    });
+    const relayRequests = [];
+    await page.route('https://jiehqdwohhxsmanxzvat.supabase.co/functions/v1/explorer-relay', async (route) => {
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: {
+        'access-control-allow-origin': origin, 'access-control-allow-methods': 'POST,OPTIONS',
+        'access-control-allow-headers': 'apikey, content-type, x-office-jwt, authorization', 'access-control-max-age': '600'
+      }});
+      const body = route.request().postDataJSON();
+      relayRequests.push({ body, headers: route.request().headers() });
+      if (body.action === 'test_model_provider') return route.fulfill({ status: 200, contentType: 'application/json',
+        headers: { 'access-control-allow-origin': origin },
+        body: JSON.stringify({ ok: true, provider: body.provider, model: body.model, latencyMs: 17 }) });
+      if (body.action === 'list_models') return route.fulfill({ status: 200, contentType: 'application/json',
+        headers: { 'access-control-allow-origin': origin },
+        body: JSON.stringify({ models: ['openrouter/active-one', 'openrouter/active-two'] }) });
+      return route.fulfill({ status: 400, contentType: 'application/json', headers: { 'access-control-allow-origin': origin },
+        body: JSON.stringify({ ok: false, error: 'unexpected relay action' }) });
+    });
     await page.goto(base + '/', { waitUntil: 'networkidle' });
     // Simulate a provider configured before a project was created: its saved key ID
     // must remain the one used after a project becomes active.
@@ -163,20 +199,18 @@ test('Explorer UI: provider connection failure and offline recovery remain expli
     await page.click('#createForm button[type="submit"]');
     await page.waitForSelector('#askForm');
 
-    // Saved key lookup must use the provider's saved ID, not silently rebind to this project.
+    // Server relay must receive only provider/model identifiers; browser API keys never leave the vault.
     await page.click('[data-section="settings"]');
     await page.waitForSelector('#testConn');
     await page.waitForFunction(() => document.querySelector('#provPreset').value === 'openrouter');
-    let capturedAuthorization = '';
-    await page.route('https://openrouter.ai/api/v1/chat/completions', async (route) => {
-      capturedAuthorization = route.request().headers().authorization || '';
-      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ choices: [{ message: { content: 'ok' } }] }) });
-    });
     await page.click('#testConn');
     await page.waitForSelector('#provResult pre');
     assert.match(await page.textContent('#provResult pre'), /"ok"\s*:\s*true/);
-    assert.equal(capturedAuthorization, 'Bearer ci-openrouter-key');
-    await page.route('https://openrouter.ai/api/v1/models', async (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [{ id: 'openrouter/active-one' }, { id: 'openrouter/active-two' }] }) }));
+    assert.equal(relayRequests[0].body.action, 'test_model_provider');
+    assert.equal(relayRequests[0].body.provider, 'openrouter');
+    assert.equal(relayRequests[0].headers['x-office-jwt'], 'Bearer ' + ciToken);
+    assert.equal(JSON.stringify(relayRequests[0].body).includes('ci-openrouter-key'), false);
+    assert.equal(relayRequests[0].headers.authorization, undefined);
     await page.click('#refreshModels');
     await page.waitForFunction(() => document.querySelector('#provResult').textContent.includes('تم جلب'));
     assert.equal(await page.inputValue('#provModel'), 'openrouter/active-one');
