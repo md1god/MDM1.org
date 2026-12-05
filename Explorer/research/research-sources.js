@@ -53,6 +53,44 @@ function create(options){
       grades:lang&&Array.isArray(lang.grades)?lang.grades:[],verified:false,sourceStatus:'api-record-retrieved-grade-needs-context-review'};
   });
  }
+
+ async function testConnection(name){
+  var started=Date.now();
+  try{
+   var data,endpoint;
+   if(name==='tavily'){
+    var key=await secret('researchSource:tavily');if(!key)throw new Error('مفتاح Tavily غير محفوظ في الخزنة.');
+    endpoint='https://api.tavily.com/search';
+    data=await request(endpoint,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({query:'Explorer API connectivity check',search_depth:'basic',max_results:1,include_answer:false,include_raw_content:false})});
+    if(!data||!Array.isArray(data.results))throw new Error('استجابة Tavily لا تطابق مخطط Search API المتوقع.');
+    return {source:name,ok:true,latencyMs:Date.now()-started,resultCount:data.results.length,endpoint:endpoint};
+   }
+   if(name==='dorar'){
+    var token=await secret('researchSource:dorar');if(!token)throw new Error('رمز API الدرر غير محفوظ. يلزم قبول طلب الوصول من الدرر السنية.');
+    endpoint='https://dorar.net/api/v1/hadith/search?q='+encodeURIComponent('الله')+'&limit=1';
+    data=await request(endpoint,{method:'GET',headers:{Authorization:'Bearer '+token,Accept:'application/json'}});
+    if(!data||(!Array.isArray(data.data)&&!Array.isArray(data.results)))throw new Error('استجابة الدرر لا تطابق مخطط الموسوعة الحديثية.');
+    return {source:name,ok:true,latencyMs:Date.now()-started,resultCount:(data.data||data.results).length,endpoint:'https://dorar.net/api/v1/hadith/search'};
+   }
+   if(name==='sunnah'){
+    var apiKey=await secret('researchSource:sunnah');if(!apiKey)throw new Error('مفتاح Sunnah.com غير محفوظ. يلزم طلب مفتاح API من Sunnah.com.');
+    endpoint='https://api.sunnah.com/v1/collections?limit=1';
+    data=await request(endpoint,{method:'GET',headers:{'X-API-Key':apiKey,Accept:'application/json'}});
+    if(!data||!Array.isArray(data.data))throw new Error('استجابة Sunnah.com لا تطابق مخطط Collections API.');
+    return {source:name,ok:true,latencyMs:Date.now()-started,resultCount:data.data.length,endpoint:endpoint};
+   }
+   throw new Error('اسم مصدر غير معروف.');
+  }catch(e){
+   var message=clean(e&&e.message||e,500).replace(/Bearer\s+[^\s]+/gi,'Bearer [محجوب]').replace(/tvly-[A-Za-z0-9_-]+/g,'[مفتاح محجوب]');
+   return {source:name,ok:false,latencyMs:Date.now()-started,error:message};
+  }
+ }
+ async function testAllConnections(names){
+  var requested=Array.isArray(names)&&names.length?names:['tavily','dorar','sunnah'];
+  var uniqueNames=requested.filter(function(x,i,a){return ['tavily','dorar','sunnah'].indexOf(x)>=0&&a.indexOf(x)===i;});
+  var results=await Promise.all(uniqueNames.map(testConnection));
+  return {ok:results.length>0&&results.every(function(x){return x.ok;}),results:results};
+ }
  async function searchHadith(query,opts){
   opts=opts||{};var results=[],warnings=[];
   try{results=results.concat(await searchDorar(query,opts));}catch(e){warnings.push('الدرر السنية: '+clean(e.message,350));}
@@ -60,7 +98,7 @@ function create(options){
   for(var i=0;i<refs.length;i++){try{results=results.concat(await fetchSunnahReference(refs[i]));}catch(e){warnings.push('Sunnah.com: '+clean(e.message,350));}}
   return {evidence:results,warnings:warnings};
  }
- return {searchWeb:searchWeb,searchDorar:searchDorar,fetchSunnahReference:fetchSunnahReference,searchHadith:searchHadith};
+ return {searchWeb:searchWeb,searchDorar:searchDorar,fetchSunnahReference:fetchSunnahReference,searchHadith:searchHadith,testConnection:testConnection,testAllConnections:testAllConnections};
 }
 return {create:create};
 }));
