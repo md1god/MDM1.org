@@ -52,7 +52,8 @@
     state.tasks = new Tasks.Tasks(state.store);
     state.team = new Team.Team(state.store, state.tasks);
     state.kb = new KB.KB(state.store, Embed.createEmbedder({ type: 'builtin' }), { concurrency: 2 });
-    state.connectors = await Connectors.Connectors.load(function (u) { return fetch(new URL(u, document.baseURI).href); });
+    var savedConnectors = await state.store.get('kv', 'mufassir.connectors');
+    state.connectors = await Connectors.Connectors.load(function (u) { return fetch(new URL(u, document.baseURI).href); }, savedConnectors && savedConnectors.value);
     // load Cairo TTF once for PDF export
     try { var r = await fetch(new URL('fonts/Cairo-Arabic.ttf', document.baseURI).href); if (r.ok) window.MufassirFontTtf = new Uint8Array(await r.arrayBuffer()); } catch (e) {}
     window.MUFASSIR_VENDOR = new URL('vendor', document.baseURI).href;
