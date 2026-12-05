@@ -10,6 +10,7 @@
 
   var DB_NAME = 'mufassir-secrets'; var KEY_ID = 'mufassir.aes.v1'; var STORE = 'keys'; var DATA = 'secrets';
   var session = {};                                         // session-only (not persisted)
+  var sessionOnly = {};                                     // distinguishes memory-only values from persisted secrets
 
   function idb() { return new Promise(function (resolve, reject) { if (typeof indexedDB === 'undefined') { reject(new Error('IndexedDB غير متاح')); return; } var req = indexedDB.open(DB_NAME, 1); req.onupgradeneeded = function () { var db = req.result; if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE); if (!db.objectStoreNames.contains(DATA)) db.createObjectStore(DATA); }; req.onsuccess = function () { resolve(req.result); }; req.onerror = function () { reject(req.error); }; }); }
   function wrap(req) { return new Promise(function (res, rej) { req.onsuccess = function () { res(req.result); }; req.onerror = function () { rej(req.error); }; }); }
@@ -34,15 +35,16 @@
     /* persist=false -> session only; persist=true -> encrypted at rest. Never returns value in lists. */
     async setSecret(name, value, opts) {
       opts = opts || {}; if (!name) throw new Error('اسم السر مطلوب');
-      if (opts.persist === false || opts.sessionOnly) { session[name] = String(value); return { ok: true, sessionOnly: true }; }
-      var enc = await encryptString(String(value)); var db = await idb(); await wrap(tx(db, DATA, 'readwrite').put(enc, name)); return { ok: true, sessionOnly: false };
+      if (opts.persist === false || opts.sessionOnly) { session[name] = String(value); sessionOnly[name] = true; return { ok: true, sessionOnly: true }; }
+      var enc = await encryptString(String(value)); var db = await idb(); await wrap(tx(db, DATA, 'readwrite').put(enc, name)); delete session[name]; delete sessionOnly[name]; return { ok: true, sessionOnly: false };
     },
     async getSecret(name) { if (name in session) return session[name]; var db = await idb(); var rec = await wrap(tx(db, DATA, 'readonly').get(name)); if (!rec) return null; return await decryptString(rec); },
     async hasSecret(name) { if (name in session) return true; var db = await idb(); return !!(await wrap(tx(db, DATA, 'readonly').get(name))); },
     async removeSecret(name) {
-      // Do not discard the session copy until persistent deletion commits.
-      // If IndexedDB is unavailable or the transaction aborts, keep the secret
-      // available in memory and propagate the failure so the caller can retry.
+      // Session-only values are not in IndexedDB; remove them without opening it.
+      if (sessionOnly[name]) { delete session[name]; delete sessionOnly[name]; return { ok: true, sessionOnly: true }; }
+      // For persisted values, wait for the delete transaction before reporting success.
+      // On failure, propagate the error and leave any session copy untouched.
       var db = await idb();
       await new Promise(function (resolve, reject) {
         var transaction;
@@ -66,8 +68,8 @@
     },
     async listNames() { var names = Object.keys(session); try { var db = await idb(); var keys = await wrap(tx(db, DATA, 'readonly').getAllKeys()); keys.forEach(function (k) { if (names.indexOf(k) === -1) names.push(k); }); } catch (e) {} return names.sort(); },
     /* session-only secret (never persisted) */
-    setSession(name, value) { session[name] = String(value); return { ok: true }; },
-    clearSession() { session = {}; return { ok: true }; }
+    setSession(name, value) { session[name] = String(value); sessionOnly[name] = true; return { ok: true }; },
+    clearSession() { session = {}; sessionOnly = {}; return { ok: true }; }
   };
   return api;
 }));
