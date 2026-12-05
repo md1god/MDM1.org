@@ -19,3 +19,25 @@ test('session-only secret can be removed when IndexedDB is unavailable', async (
 test('persistent secret deletion reports IndexedDB failure', async () => {
   await assert.rejects(() => Secrets.removeSecret('test.persisted.secret'), /IndexedDB غير متاح/);
 });
+
+
+test('prototype property names are not mistaken for session secrets', async () => {
+  for (const name of ['constructor', 'toString', 'hasOwnProperty', '__proto__']) {
+    await assert.rejects(() => Secrets.getSecret(name), /IndexedDB غير متاح/);
+    await assert.rejects(() => Secrets.hasSecret(name), /IndexedDB غير متاح/);
+    await assert.rejects(() => Secrets.removeSecret(name), /IndexedDB غير متاح/);
+  }
+});
+
+test('prototype-named session secret can be stored and removed safely', async () => {
+  const name = '__proto__';
+  try {
+    Secrets.setSession(name, 'temporary-prototype-value');
+    assert.equal(await Secrets.hasSecret(name), true);
+    assert.equal(await Secrets.getSecret(name), 'temporary-prototype-value');
+    assert.deepEqual(await Secrets.removeSecret(name), { ok: true, sessionOnly: true });
+    await assert.rejects(() => Secrets.getSecret(name), /IndexedDB غير متاح/);
+  } finally {
+    Secrets.clearSession();
+  }
+});
