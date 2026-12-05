@@ -111,7 +111,12 @@ test('Tavily web results retain original URL and are never marked verified',asyn
  const fetch=async(url,init)=>({ok:true,status:200,text:async()=>JSON.stringify({results:[{title:'Primary source',url:'https://example.org/a',content:'Snippet',raw_content:'Full text',score:0.9}]})});
  const src=Sources.create({fetch,secrets:{getSecret:async()=> 'tvly-test'}});
  const rows=await src.searchWeb('test',{maxResults:2});
- assert.equal(rows.length,1);assert.equal(rows[0].url,'https://example.org/a');assert.equal(rows[0].verified,false);assert.equal(rows[0].text,'Full text');
+ assert.equal(rows.length,1);assert.equal(rows[0].url,'https://example.org/a');assert.equal(rows[0].verified,false);assert.equal(rows[0].text,'Full text');assert.equal(rows[0].domain,'example.org');assert.ok(rows[0].retrievedAt);
+});
+
+test('Tavily rejects unsafe and non-HTTPS result URLs',async()=>{
+ const fetch=async()=>({ok:true,status:200,text:async()=>JSON.stringify({results:[{title:'Unsafe',url:'javascript:alert(1)',content:'bad'},{title:'HTTP',url:'http://example.org/a',content:'bad'},{title:'Good',url:'https://example.org/good',content:'ok'}]})});
+ const src=Sources.create({fetch,secrets:{getSecret:async()=> 'tvly-test'}});const rows=await src.searchWeb('test');assert.equal(rows.length,1);assert.equal(rows[0].url,'https://example.org/good');
 });
 
 test('hadith API results preserve source grading as reported metadata',async()=>{
