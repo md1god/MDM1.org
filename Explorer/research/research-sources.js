@@ -33,8 +33,8 @@ function create(options){
     var pageOrNumber=textField(x,['page_or_number','number','page']);
     return {id:'dorar:'+hash(JSON.stringify(x)),chunkId:'dorar:'+hash(JSON.stringify(x)),kind:'hadith-record',sourceType:'hadith',
       file:'الدرر السنية — الموسوعة الحديثية',title:source||'نتيجة حديث من الدرر',url:urlValue,
-      snippet:clean(body||JSON.stringify(x),1800),text:clean(body||JSON.stringify(x),6000),raw:x,
-      narrator:rawi,grader:muhaddith,grade:grade,takhrij:takhrij,pageOrNumber:pageOrNumber,degree:typeof x.degree==='number'?x.degree:null,hadithId:clean(x.id,100),verified:false,sourceStatus:'api-result-requires-source-level-review'};
+      snippet:clean(body||JSON.stringify(x),1800),text:clean([body,rawi?'الراوي: '+rawi:'',muhaddith?'المحدّث: '+muhaddith:'',source?'المصدر: '+source:'',pageOrNumber?'رقم/صفحة: '+pageOrNumber:'',grade?'الحكم المنقول: '+grade:'',takhrij?'التخريج: '+takhrij:''].filter(Boolean).join('\\n'),6000),raw:x,
+      narrator:rawi,grader:muhaddith,grade:grade,takhrij:takhrij,pageOrNumber:pageOrNumber,degree:typeof x.degree==='number'?x.degree:null,hadithId:clean(x.id,100),includes:Array.isArray(x.includes)?x.includes.slice(0,10):[],services:x.services||null,verified:false,sourceStatus:'api-result-requires-source-level-review'};
   });
  }
  async function fetchSunnahReference(reference){
