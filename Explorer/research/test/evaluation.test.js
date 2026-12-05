@@ -92,6 +92,12 @@ test('approved validation rejects pending semantic review and missing bibliograp
   });
   const v = Evaluation.validateGolden({ schema_version: 1, items: [item] }, { requireApproved: true });
   assert.equal(v.ok, false);
-  assert.ok(v.errors.some(e => /pending/.test(e)));
+  assert.ok(v.errors.some(e => /semantic entailment review/.test(e)));
   assert.ok(v.errors.some(e => /source title missing/.test(e)));
+});
+
+
+test('evaluation cannot bypass human approval with caller options', () => {
+  const draft = { schema_version: 1, items: [approvedItem({ review_status: 'draft' })] };
+  assert.throws(() => Evaluation.evaluate(draft, [], 10, { requireApproved: false }), /not evaluation-ready/);
 });
