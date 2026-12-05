@@ -87,7 +87,7 @@
     if (provider.type === 'google') {
       return (data && Array.isArray(data.models) ? data.models : [])
         .filter(function (m) { return !Array.isArray(m.supportedGenerationMethods) || m.supportedGenerationMethods.indexOf('generateContent') >= 0; })
-        .map(function (m) { return String(m && m.name || '').replace(/^models\\//, ''); }).filter(Boolean);
+        .map(function (m) { return String(m && m.name || '').replace(/^models\//, ''); }).filter(Boolean);
     }
     return (data && Array.isArray(data.data) ? data.data : []).map(function (m) { return m && m.id; }).filter(Boolean);
   }
