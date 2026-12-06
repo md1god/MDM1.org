@@ -47,7 +47,7 @@
     var docId = this._docId(projectId, sourceKey);
 
     var existing = await this.store.get('docs', docId);
-    if (existing && existing.status === 'indexed' && existing.contentHash === contentHash && existing.chunkCount > 0 && !options.force) {
+    if (existing && existing.status === 'indexed' && existing.contentHash === contentHash && existing.embeddingModel === embeddingTag(this.embedder) && existing.chunkCount > 0 && !options.force) {
       return { status: 'unchanged', doc: existing };
     }
 
@@ -160,7 +160,13 @@
   KB.prototype.semanticSearch = async function (projectId, query, k, filter) {
     var chunks = await this._corpus(projectId, filter); if (!chunks.length) return [];
     var qv = await this.embedder.embed(query);
-    var scored = chunks.map(function (c) { return { chunk: c, score: Embed.cosine(qv, c.vector || []) }; }).filter(function (s) { return s.score > 0.0001; }).sort(function (a, b) { return b.score - a.score; });
+    var activeTag = embeddingTag(this.embedder);
+    this.embeddingModel = activeTag;
+    var scored = chunks.filter(function (c) {
+      if (c.embeddingModel) return c.embeddingModel === activeTag;
+      return Array.isArray(c.vector) && c.vector.length === qv.length;
+    }).map(function (c) { return { chunk: c, score: Embed.cosine(qv, c.vector || []) }; })
+      .filter(function (s) { return s.score > 0.0001; }).sort(function (a, b) { return b.score - a.score; });
     return scored.slice(0, k || 8).map(function (s) { return toCitation(s.chunk, s.score, 'semantic'); });
   };
 
@@ -183,7 +189,7 @@
     return this.hybridSearch(projectId, query, k, filter, options.minKeywordCoverage);
   };
 
-  function embeddingTag(e){ if(!e) return 'mufassir-builtin-lexical@1'; return (e.name||e.type||'embed') + '@' + (e.version||'1'); }
+  function embeddingTag(e){ if(!e) return 'mufassir-builtin-lexical@1#dim=512'; var base = (e.name||e.type||'embed') + '@' + (e.version||'1'); var dim = Number(e.dim) > 0 ? Number(e.dim) : 'dynamic'; return base + '#dim=' + dim; }
   function stem(t) { return Embed && Embed.lightStem ? Embed.lightStem(t) : t; }
   function toCitation(chunk, score, mode) {
     return {
