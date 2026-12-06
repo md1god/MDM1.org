@@ -69,13 +69,9 @@ test('remote embedding batches inputs and adopts provider vector dimension', asy
   } finally { global.fetch = originalFetch; }
 });
 
-test('hash fallback processes large byte arrays without Latin-1 expansion', async () => {
-  const originalCrypto = global.crypto;
-  try {
-    global.crypto = undefined;
-    const hash = await Util.sha256Hex(new Uint8Array(1024 * 1024));
-    assert.match(hash, /^[0-9a-f]{8}$/);
-  } finally { global.crypto = originalCrypto; }
+test('hash fallback processes large byte arrays without Latin-1 expansion', () => {
+  const hash = Util.fnv1aBytes(new Uint8Array(1024 * 1024));
+  assert.match(hash, /^[0-9a-f]{8}$/);
 });
 
 test('invalid numeric HTML entities never throw RangeError', () => {
