@@ -76,13 +76,52 @@
   async function setKey(providerId, value, opts) { return Secrets.setSecret(keyName(providerId), cleanKey(value), opts || {}); }
   async function hasKey(providerId) { return Secrets.hasSecret(keyName(providerId)); }
   async function clearKey(providerId) { return Secrets.removeSecret(keyName(providerId)); }
+  var officeBridgePromise = null;
+  async function officeVaultBridge() {
+    if (root.MDM1Office && typeof root.MDM1Office.getProviderKey === 'function') return root.MDM1Office;
+    if (root.MDM1OfficeReady && typeof root.MDM1OfficeReady.then === 'function') {
+      try { await root.MDM1OfficeReady; } catch (e) { return null; }
+      return root.MDM1Office || null;
+    }
+    if (!root.document || !root.document.createElement) return null;
+    if (!officeBridgePromise) officeBridgePromise = new Promise(function (resolve) {
+      root.__MDM1OfficeHeadless = true;
+      var script = root.document.createElement('script');
+      script.src = './standalone.js?v=20261206pwa176&bridge=office-vault';
+      script.async = true;
+      script.onload = function () {
+        var ready = root.MDM1OfficeReady;
+        if (ready && typeof ready.then === 'function') ready.then(function () { resolve(root.MDM1Office || null); }, function () { resolve(null); });
+        else resolve(root.MDM1Office || null);
+      };
+      script.onerror = function () { resolve(null); };
+      root.document.head.appendChild(script);
+    });
+    return officeBridgePromise;
+  }
   async function authHeader(provider) {
-    if (provider.apiKey) return provider.apiKey;
-    // Local providers and test environments may legitimately have no vault.
-    // A missing IndexedDB must mean "no stored key", not "provider crashed";
-    // external providers are still rejected below when a key is required.
-    try { var stored = await Secrets.getSecret(keyName(provider.id)); return stored ? cleanKey(stored) : stored; }
-    catch (e) { if (/IndexedDB غير متاح|IndexedDB unavailable/i.test(e && e.message || '')) return null; throw e; }
+    if (provider.apiKey) return cleanKey(provider.apiKey);
+    // The research vault has priority. If empty, reuse only the three provider
+    // credentials explicitly exposed by the unlocked Office vault; never export
+    // the vault or send a browser-held key through the server relay.
+    var stored = null;
+    try { stored = await Secrets.getSecret(keyName(provider.id)); }
+    catch (e) { if (!/IndexedDB غير متاح|IndexedDB unavailable/i.test(e && e.message || '')) throw e; }
+    if (stored) return cleanKey(stored);
+    var office = await officeVaultBridge();
+    if (office && typeof office.getProviderKey === 'function') {
+      var officeKey = await office.getProviderKey(provider.type);
+      if (officeKey) return cleanKey(officeKey);
+      if (typeof office.vaultStatus === 'function') {
+        var vault = office.vaultStatus();
+        if (vault && vault.locked && vault.hasKeys) {
+          var locked = new Error('خزنة المكتب مقفلة. افتحها من واجهة المكتب ثم أعد المحاولة، أو أدخل مفتاحاً خاصاً بالمختبر.');
+          locked.code = 'OFFICE_VAULT_LOCKED';
+          throw locked;
+        }
+      }
+    }
+    return null;
   }
 
   function providerHeaders(provider, key) {

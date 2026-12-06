@@ -310,3 +310,30 @@ test('Explorer home restores the full office interface and links to the research
     assert.equal(await page.locator('#tab-chat').count(), 1);
   } finally { await browser.close(); server.kill(); }
 });
+
+
+test('research workspace exposes the shared Office credential bridge without replacing its own UI', { timeout: 90000 }, async (t) => {
+  if (process.env.RUN_BROWSER_TESTS !== '1') { t.skip('run npm run test:ui for browser tests'); return; }
+  if (!canResolve('playwright')) { t.skip('playwright is not installed'); return; }
+  let chromium;
+  try { chromium = require('playwright').chromium; } catch (error) { t.skip('Playwright unavailable: ' + error.message); return; }
+  let browser;
+  try { browser = await chromium.launch({ headless: true }); } catch (error) { t.skip('Chromium unavailable: ' + error.message); return; }
+  const { server, base } = await startServer();
+  try {
+    const page = await browser.newPage();
+    const pageErrors = [];
+    page.on('pageerror', error => pageErrors.push(error.message));
+    await page.goto(base + '/research.html', { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => !!window.MDM1Office && typeof window.MDM1Office.getProviderKey === 'function', { timeout: 30000 });
+    const state = await page.evaluate(() => ({
+      researchNav: !!document.querySelector('.mf-nav'),
+      officeNav: !!document.querySelector('.nav-list'),
+      emptyKey: window.MDM1Office.getProviderKey('groq')
+    }));
+    assert.equal(state.researchNav, true);
+    assert.equal(state.officeNav, false);
+    assert.equal(state.emptyKey, '');
+    assert.deepEqual(pageErrors, []);
+  } finally { await browser.close(); server.kill(); }
+});

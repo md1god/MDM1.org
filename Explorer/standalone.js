@@ -3,8 +3,8 @@
    scripts/build-office-standalone.js concatenates them safely at build time. */
 (function () {
   'use strict';
-  var VERSION = '20261206pwa175';
-  var CACHE_BUST = 'bundlefix2';
+  var VERSION = '20261206pwa176';
+  var CACHE_BUST = 'bundlefix3';
   var failed = false;
   var resolveReady, rejectReady;
   var ready = new Promise(function (resolve, reject) {
@@ -54,8 +54,10 @@
         throw new Error('ملف المحرك الموحّد حُمّل، لكن واجهة MDM1Office لم تُنشأ. تحقق من سلامة تجميع الملفات.');
       }
       resolveReady(window.MDM1Office);
-      loadOptionalUi('./engine-ui.js');
-      loadOptionalUi('./browser-agents.js');
+      if (!window.__MDM1OfficeHeadless) {
+        loadOptionalUi('./engine-ui.js');
+        loadOptionalUi('./browser-agents.js');
+      }
     } catch (error) {
       fail(error);
     }

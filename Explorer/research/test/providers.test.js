@@ -297,3 +297,34 @@ test('provider rate limits are reported with HTTP status for safe key retention'
     assert.equal(result.status, 429);
   } finally { global.fetch = original; }
 });
+
+
+test('research provider reuses the unlocked Office vault key before considering relay', async () => {
+  const oldOffice = global.MDM1Office, oldReady = global.MDM1OfficeReady, oldRelay = global.ExplorerRelay, oldFetch = global.fetch;
+  let headers = null;
+  global.MDM1Office = { getProviderKey: async type => type === 'groq' ? 'office-shared-key' : '', vaultStatus: () => ({ locked: false, hasKeys: true }) };
+  global.MDM1OfficeReady = Promise.resolve();
+  global.ExplorerRelay = { enabled: () => true, call: async () => { throw new Error('relay must not receive an Office-vault key'); } };
+  global.fetch = async (url, init) => { headers = init.headers; return { ok: true, status: 200, json: async () => ({ data: [{ id: 'groq-account-model' }] }) }; };
+  try {
+    const models = await P.listModels({ id: 'office-vault-groq-test', type: 'groq', baseUrl: 'https://api.groq.com/openai/v1', consentSendData: true });
+    assert.deepEqual(models, ['groq-account-model']);
+    assert.equal(headers.Authorization, 'Bearer office-shared-key');
+  } finally {
+    global.fetch = oldFetch;
+    if (oldOffice === undefined) delete global.MDM1Office; else global.MDM1Office = oldOffice;
+    if (oldReady === undefined) delete global.MDM1OfficeReady; else global.MDM1OfficeReady = oldReady;
+    if (oldRelay === undefined) delete global.ExplorerRelay; else global.ExplorerRelay = oldRelay;
+  }
+});
+
+test('research provider refuses silent Office-vault fallback when the Office vault is locked', async () => {
+  const oldOffice = global.MDM1Office;
+  global.MDM1Office = { getProviderKey: async () => '', vaultStatus: () => ({ locked: true, hasKeys: true }) };
+  try {
+    await assert.rejects(
+      () => P.listModels({ id: 'office-vault-locked-test', type: 'groq', baseUrl: 'https://api.groq.com/openai/v1', consentSendData: true }),
+      /خزنة المكتب مقفلة/
+    );
+  } finally { if (oldOffice === undefined) delete global.MDM1Office; else global.MDM1Office = oldOffice; }
+});

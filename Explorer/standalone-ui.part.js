@@ -1420,6 +1420,16 @@
     detectKeyProvider: detectKeyProvider,
     connectionStatusLabel: providerConnectionLabel,
     connectionDiagnostics: { verifyOpenRouterKey: verifyOpenRouterKey },
+    /* Read only provider credentials from the already-unlocked Office vault.
+       Never export the whole vault or return a key while it is locked. */
+    getProviderKey: function (providerType) {
+      var fields = { groq: 'groqKey', openrouter: 'openrouterKey', opencode: 'zenKey' };
+      var field = fields[String(providerType || '').toLowerCase()];
+      if (!field || vaultLocked()) return '';
+      var value = secret(field);
+      if (value) vaultTouch();
+      return value || '';
+    },
     openMessaging: openMessaging,
     createSnapshot: createSnapshot,
     restoreSnapshot: restoreSnapshot,
