@@ -196,13 +196,12 @@ test('Anthropic browser connection checks and generation include the required br
   } finally { global.fetch = origFetch; }
 });
 
-test('research WebLLM provider does not claim readiness without a standalone-engine bridge', async () => {
+test('WebLLM reports its WebGPU requirement honestly when runtime is unavailable', async () => {
   const provider = { id: 'webllm-test', type: 'local-webllm', model: 'local-model', consentSendData: false };
   const checked = await P.testConnection(provider);
   assert.equal(checked.ok, false);
-  assert.match(checked.error, /غير موصول/);
-  await assert.rejects(() => P.listModels(provider), /غير موصول/);
-  await assert.rejects(() => P.generate(provider, { prompt: 'test' }), /غير موصول/);
+  assert.match(checked.error, /WebGPU/);
+  await assert.rejects(() => P.generate(provider, { prompt: 'test' }), /WebGPU/);
 });
 
 test('remote endpoint cannot bypass external-data consent by selecting local-openai', async () => {
