@@ -1102,7 +1102,7 @@
       var refs = (ctx.quranReferences || []).slice(0, 12).map(function (r) { return 'سورة ' + r.surah_name + ' (' + r.surah_number + '):' + r.ayah_number; }).join('، ');
       return {
         system: 'أنت مساعد بحث علمي. لا تختلق مصادر أو أرقام صفحات. اعتمد حصراً على الأدلة المرفقة. لا تكتب نص أي آية ولا تنقلها من الذاكرة؛ اذكر مرجع سورة:آية فقط، فالتطبيق يعرض النص الأصلي من المصحف المحلي. أخرج JSON صالحاً فقط بلا Markdown وفق البنية: {"claims":[{"text":"استنتاج موجز","citations":[{"chunkId":"معرّف من الأدلة","snippet":"اقتباس حرفي من snippet"}]}]}. كل claim يجب أن يحتوي إحالة واحدة على الأقل. انسخ chunkId والاقتباس حرفياً من الأدلة؛ لا تخترع إحالات. إذا لم تكف الأدلة فأعد claims فارغة. لا تصدر فتاوى.',
-        prompt: 'السؤال: ' + ctx.question + '\\n\\nمراجع الآيات المسترجعة من المصحف المحلي (دون نصوص): ' + (refs || 'لا توجد آيات مطابقة') + '\\n\\nالأدلة بصيغة JSON (المعرّف والاقتباس هما وحدهما المسموح الاستشهاد بهما):\\n' + JSON.stringify(ev) + '\\n\\nأخرج JSON فقط وفق البنية المطلوبة، وافصل الفرضية عن النتيجة، وبيّن النقص والاختلاف داخل claim عند وجود دليل صريح فقط.'
+        prompt: 'السؤال: ' + ctx.question + '\n\nمراجع الآيات المسترجعة من المصحف المحلي (دون نصوص): ' + (refs || 'لا توجد آيات مطابقة') + '\n\nالأدلة بصيغة JSON (المعرّف والاقتباس هما وحدهما المسموح الاستشهاد بهما):\n' + JSON.stringify(ev) + '\n\nأخرج JSON فقط وفق البنية المطلوبة، وافصل الفرضية عن النتيجة، وبيّن النقص والاختلاف داخل claim عند وجود دليل صريح فقط.'
       };
     };
     return async function (ctx) { var p = prompt2(ctx); var out = await runWithProviders(list, { system: p.system, prompt: p.prompt, maxTokens: 1200 }); return { text: out.text, provider: out.provider, model: out.model }; };
