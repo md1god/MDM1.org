@@ -125,7 +125,7 @@ test('Explorer UI: navigation, research controls, Quran entry, and mobile layout
     // Mobile navigation is horizontal, usable, and has no document overflow.
     const mobileContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const mobile = await mobileContext.newPage();
-    await mobile.goto(base + '/', { waitUntil: 'networkidle' });
+    await mobile.goto(base + '/research.html', { waitUntil: 'networkidle' });
     await mobile.waitForSelector('.mf-nav');
     assert.equal(await mobile.locator('.mf-nav').evaluate((node) => getComputedStyle(node).overflowX), 'auto');
     const overflow = await mobile.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -138,6 +138,7 @@ test('Explorer UI: navigation, research controls, Quran entry, and mobile layout
 });
 
 test('Explorer UI: provider connection failure and offline recovery remain explicit', { timeout: 90000 }, async (t) => {
+  if (process.env.RUN_BROWSER_TESTS !== '1') { t.skip('run npm run test:ui for browser tests'); return; }
   if (!canResolve('playwright')) { t.skip('playwright is not installed; run npm install and npx playwright install chromium'); return; }
   let chromium;
   try { chromium = require('playwright').chromium; } catch (error) { t.skip('Playwright could not be loaded: ' + error.message); return; }
@@ -185,7 +186,7 @@ test('Explorer UI: provider connection failure and offline recovery remain expli
       return route.fulfill({ status: 400, contentType: 'application/json', headers: { 'access-control-allow-origin': origin },
         body: JSON.stringify({ ok: false, error: 'unexpected relay action' }) });
     });
-    await page.goto(base + '/', { waitUntil: 'networkidle' });
+    await page.goto(base + '/research.html', { waitUntil: 'networkidle' });
     // Simulate a provider configured before a project was created. The API key is
     // deliberately absent from the browser because the server relay owns credentials.
     await page.evaluate(async () => {
@@ -212,13 +213,14 @@ test('Explorer UI: provider connection failure and offline recovery remain expli
     assert.equal(Object.prototype.hasOwnProperty.call(relayRequests[0].body, 'apiKey'), false);
     assert.equal(relayRequests[0].headers.authorization, undefined);
     await page.click('#refreshModels');
-    await page.waitForFunction(() => document.querySelector('#provResult').textContent.includes('تم جلب'));
-    assert.equal(await page.inputValue('#provModel'), 'openrouter/active-one');
+    await page.waitForFunction(() => document.querySelector('#provResult').textContent.includes('اتصال ناجح'));
+    assert.equal(await page.inputValue('#provModel'), '');
+    assert.ok(await page.locator('#provModel option').evaluateAll(options => options.some(o => o.value === 'openrouter/active-one') && options.some(o => o.value === 'openrouter/active-two')));
     await page.waitForFunction(() => document.querySelector('#testConn').dataset.guardLock !== '1');
 
     // Provider switching must not retain another provider's model ID.
     await page.selectOption('#provPreset', 'groq');
-    assert.equal(await page.inputValue('#provModel'), 'openai/gpt-oss-20b');
+    assert.equal(await page.inputValue('#provModel'), '');
     await page.selectOption('#provType', 'local-openai');
     await page.fill('#provBase', 'http://127.0.0.1:9/v1');
     await page.locator('#provModel').evaluate((select) => { const option = document.createElement('option'); option.value = 'offline-test-model'; option.textContent = option.value; select.appendChild(option); });
@@ -262,6 +264,7 @@ test('Explorer UI: provider connection failure and offline recovery remain expli
 });
 
 test('Explorer UI: QR pairing deep link opens the confirmation flow on mobile', { timeout: 90000 }, async (t) => {
+  if (process.env.RUN_BROWSER_TESTS !== '1') { t.skip('run npm run test:ui for browser tests'); return; }
   if (!canResolve('playwright')) { t.skip('playwright is not installed; run npm install and npx playwright install chromium'); return; }
   let chromium;
   try { chromium = require('playwright').chromium; } catch (error) { t.skip('Playwright could not be loaded: ' + error.message); return; }
