@@ -56,6 +56,7 @@ test('manager REAL orchestration: split, dispatch to specialists, per-agent exec
   const agentGenerate = async (cfg, req) => { calls.push(req.system); return { text: 'تحليل متخصص', provider: 'mock', model: 'm' }; };
   const r = await team.runResearch(pid, 'ما الأساسيات؟', { kb, k: 4, agentGenerate, projectProvider: { type: 'local-openai', baseUrl: 'http://127.0.0.1', model: 'm' } });
   assert.ok(r.subtasks.length >= 1); assert.ok(r.findings.length >= 1); assert.ok(r.neededRoles.length >= 1);
+  assert.ok(r.draft.lenses.some(lens => !!lens.agent), 'specialist lenses are retained in the combined draft');
   // real model called for agents (not just retrieval)
   assert.ok(r.aiExecuted === true); assert.ok(calls.length >= 1); assert.ok(new Set(calls).size >= 1);    // different instructions per agent
   // findings carry per-agent output + instructions + log
