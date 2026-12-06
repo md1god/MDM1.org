@@ -84,20 +84,11 @@
       pages: extracted.pages ? extracted.pages.length : (extracted.meta && extracted.meta.numPages) || null,
       sections: extracted.sections || [], updated: util.now()
     };
-    // Commit document metadata and its complete chunk set in one IndexedDB transaction.
-    if (typeof this.store.commitDocumentIndex === 'function') {
-      await this.store.commitDocumentIndex(doc, embedded);
-    } else {
-      // Compatibility fallback for custom store adapters: write new chunks before pruning stale ones.
-      for (var ci = 0; ci < embedded.length; ci++) await this.store.put('chunks', embedded[ci]);
-      var allChunks = await this.store.all('chunks');
-      var keep = Object.create(null);
-      embedded.forEach(function (chunk) { keep[chunk.id] = true; });
-      for (var oi = 0; oi < allChunks.length; oi++) {
-        if (allChunks[oi].docId === docId && !keep[allChunks[oi].id]) await this.store.del('chunks', allChunks[oi].id);
-      }
-      await this.store.put('docs', doc);
+    // Refuse non-atomic adapters: a failed re-index must never destroy or partially overwrite the last good index.
+    if (typeof this.store.commitDocumentIndex !== 'function') {
+      throw new Error('التخزين الحالي لا يدعم الاستبدال الذرّي لفهرس المستند؛ أُوقفت إعادة الفهرسة للحفاظ على النسخة السابقة.');
     }
+    await this.store.commitDocumentIndex(doc, embedded);
     return { status: emptyExtraction ? 'empty' : (existing ? 'reindexed' : 'indexed'), doc: doc };
   };
 
