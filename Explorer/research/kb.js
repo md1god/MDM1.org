@@ -58,9 +58,7 @@
     var quran = this.isQuranFile(name) || !!input.quran;
     if (quran) return { status: 'requires-quran-import', reason: 'يجب إدخال النص القرآني عبر قسم القرآن ليُفهرس بالآية؛ يمنع تقطيعه إلى مقاطع عامة.' };
 
-    // remove old chunks first (reindex changed only)
-    await this._removeChunks(docId);
-
+    // Keep the previous index intact until the replacement has been fully extracted and embedded.
     var chunks = Chunk.chunkDocument(extracted, { projectId: projectId, docId: docId, file: name, sourcePath: input.path || null, size: options.size || 900, overlap: options.overlap });
     // embed in batches
     var embedded = []; var BATCH = this.concurrency * 4;
@@ -72,9 +70,6 @@
       if (options.onProgress) options.onProgress({ docId: docId, done: Math.min(i + BATCH, chunks.length), total: chunks.length });
       await util.yieldToUI();
     }
-    // store
-    for (var k = 0; k < embedded.length; k++) await this.store.put('chunks', embedded[k]);
-
     var emptyExtraction = !String(originalText || '').trim() || embedded.length === 0;
     var emptyWarning = emptyExtraction
       ? (format === 'pdf' ? 'لم يُستخرج نص من ملف PDF؛ قد يكون ممسوحاً ضوئياً ويحتاج OCR.' : 'لم يُستخرج نص قابل للفهرسة من الملف.')
@@ -89,7 +84,20 @@
       pages: extracted.pages ? extracted.pages.length : (extracted.meta && extracted.meta.numPages) || null,
       sections: extracted.sections || [], updated: util.now()
     };
-    await this.store.put('docs', doc);
+    // Commit document metadata and its complete chunk set in one IndexedDB transaction.
+    if (typeof this.store.commitDocumentIndex === 'function') {
+      await this.store.commitDocumentIndex(doc, embedded);
+    } else {
+      // Compatibility fallback for custom store adapters: write new chunks before pruning stale ones.
+      for (var ci = 0; ci < embedded.length; ci++) await this.store.put('chunks', embedded[ci]);
+      var allChunks = await this.store.all('chunks');
+      var keep = Object.create(null);
+      embedded.forEach(function (chunk) { keep[chunk.id] = true; });
+      for (var oi = 0; oi < allChunks.length; oi++) {
+        if (allChunks[oi].docId === docId && !keep[allChunks[oi].id]) await this.store.del('chunks', allChunks[oi].id);
+      }
+      await this.store.put('docs', doc);
+    }
     return { status: emptyExtraction ? 'empty' : (existing ? 'reindexed' : 'indexed'), doc: doc };
   };
 
