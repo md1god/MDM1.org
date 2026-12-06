@@ -71,6 +71,8 @@ label input,label select,label textarea{margin-top:.25rem;}
 .mf-research-meta{display:flex;justify-content:space-between;gap:.75rem;color:var(--muted);font-size:.78rem;margin-top:.25rem;}
 .mf-convo{display:block;width:100%;text-align:start;color:var(--text);font:inherit;cursor:pointer;transition:border-color .16s ease,transform .16s ease,background .16s ease;}
 .mf-convo:hover{border-color:var(--accent);background:var(--surface2);transform:translateY(-1px);}
+.mf-team-summary{display:inline-flex;align-items:baseline;gap:.5rem;margin:.5rem 0 1rem;padding:.45rem .8rem;border:1px solid var(--border);border-radius:999px;background:linear-gradient(135deg,rgba(201,168,76,.14),rgba(139,26,26,.14));color:var(--muted);}
+.mf-team-summary strong{color:var(--accent-strong);font-size:1.35rem;line-height:1;}
 
 /* projects */
 .mf-projects{display:flex;flex-direction:column;gap:.5rem;}
