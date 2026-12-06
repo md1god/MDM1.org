@@ -522,6 +522,15 @@
    "date": "2026-12-06",
    "source": null,
    "source_url": null
+  },
+  {
+   "slug": "csv-data-profiler",
+   "title": "مُحلِّل ملفات CSV/TSV – تقرير شامل للبيانات",
+   "h1": "CsvVitals",
+   "description": "ارفع ملف CSV أو TSV واحصل على تقرير محلي يوضح أنواع الأعمدة، القيم المفقودة، التكرارات، النطاقات، القيم الشاذة، وأكثر القيم تكراراً مع إمكانية تنزيل الملخص بصيغة JSON أو CSV.",
+   "date": "2026-12-06",
+   "source": null,
+   "source_url": null
   }
  ],
  "seen": [

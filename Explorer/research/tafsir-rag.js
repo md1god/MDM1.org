@@ -166,7 +166,13 @@
       try { topicRefs = await searchTopics(String(question || '').slice(0, 180)); }
       catch (e) { warnings.push('تعذر البحث في موضوعات Quranpedia: ' + e.message); }
       if (corpus && options2.quranSearch && typeof options2.quranSearch === 'function') {
-        lexicalRefs = options2.quranSearch(corpus, question, MAX_AYAHS);
+        try {
+          var localRefs = options2.quranSearch(corpus, question, MAX_AYAHS);
+          lexicalRefs = Array.isArray(localRefs) ? localRefs : [];
+        } catch (localSearchError) {
+          warnings.push('تعذر البحث في corpus القرآني المحلي: ' + (localSearchError.message || String(localSearchError)));
+          lexicalRefs = [];
+        }
       }
 
       var seed = uniqueRefs(topicRefs.concat(lexicalRefs), 1)[0] || { surah_number: 1 };

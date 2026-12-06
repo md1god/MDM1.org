@@ -13726,7 +13726,7 @@
   {
     "number": "أداة",
     "slug": "../tools/json-response-validator",
-    "title": "SchemaLint",
+    "title": "Plan أداة8",
     "date": "2026-12-06T07:00:00.000Z",
     "kind": "tool"
   },
@@ -13755,6 +13755,32 @@
     "title": "GenoProteo — خطة مشروع كاملة",
     "date": "2026-12-06T03:34:42.500Z",
     "scoutId": "8c25633afc",
+    "langs": [
+      "ar",
+      "en",
+      "es",
+      "pt",
+      "id",
+      "tr",
+      "fr",
+      "de",
+      "hi",
+      "ru"
+    ]
+  },
+  {
+    "number": "أداة",
+    "slug": "../tools/csv-data-profiler",
+    "title": "CsvVitals",
+    "date": "2026-12-06T07:00:00.000Z",
+    "kind": "tool"
+  },
+  {
+    "number": 870,
+    "slug": "870",
+    "title": "SelfHarbor — خطة مشروع كاملة",
+    "date": "2026-12-06T12:41:50.247Z",
+    "scoutId": "6bfc4b6c47",
     "langs": [
       "ar",
       "en",

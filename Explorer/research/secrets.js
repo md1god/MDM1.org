@@ -27,6 +27,7 @@
   }
   function needName(name) { if (typeof name !== 'string' || !name) throw new Error('اسم السر مطلوب'); return name; }
   function wrap(req) { return new Promise(function (res, rej) { req.onsuccess = function () { res(req.result); }; req.onerror = function () { rej(req.error); }; }); }
+  function hasOwn(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
   function tx(db, store, mode) { return db.transaction(store, mode).objectStore(store); }
   async function deletePersistedSecret(name) {
     var db = await idb();

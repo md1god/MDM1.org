@@ -5,9 +5,10 @@
   var esc = S.esc;
   /* Only http(s) links may reach an href: javascript:/data: URLs from sources or APIs are dropped. */
   function safeHref(u, fallback) { try { var p = new URL(String(u || ''), 'https://invalid.local/'); if ((p.protocol === 'https:' || p.protocol === 'http:') && p.hostname !== 'invalid.local') return p.href; } catch (e) {} return fallback || '#'; }
-  var Projects = window.MufassirProjects, KB = window.MufassirKB, Quran = window.MufassirQuran, Research = window.MufassirResearch, Team = window.MufassirTeam, Tasks = window.MufassirTasks, FS = window.MufassirFS, AutoSync = window.MufassirAutoSync, Providers = window.MufassirProviders, Connectors = window.MufassirConnectors, Report = window.MufassirReport, Embed = window.MufassirEmbed, Secrets = window.MufassirSecrets, SafePath = window.MufassirSafePath, Handles = window.MufassirHandles;
+  var Projects = window.MufassirProjects, KB = window.MufassirKB, Quran = window.MufassirQuran, Understanding = window.MufassirUnderstanding, Research = window.MufassirResearch, Team = window.MufassirTeam, Tasks = window.MufassirTasks, FS = window.MufassirFS, AutoSync = window.MufassirAutoSync, Providers = window.MufassirProviders, Connectors = window.MufassirConnectors, Report = window.MufassirReport, Embed = window.MufassirEmbed, Secrets = window.MufassirSecrets, SafePath = window.MufassirSafePath, Handles = window.MufassirHandles;
 
-  var state = { store: null, projects: null, kb: null, tasks: null, team: null, connectors: null, cloudSync: null, project: null, fs: null, section: 'home', embedderType: 'builtin', lastResearch: null, provider: null, providers: [], quranCorpus: null };
+  var state = { store: null, projects: null, kb: null, tasks: null, team: null, connectors: null, cloudSync: null, project: null, fs: null, section: 'home', embedderType: 'builtin', lastResearch: null, provider: null, providers: [], quranCorpus: null, understandingLayers: ['literal','linguistic','analytical','critical','metacognitive'] };
+  var renderToken = 0;                     // invalidates a stale async render after rapid navigation
 
   function t(k) { return I.t(k); }
   function app() { return document.getElementById('app'); }
@@ -41,7 +42,8 @@
   }
 
   function openCloudSyncPanel() {
-    var old = document.getElementById('mufassirCloudSyncPanel'); if (old) old.remove();
+    var old = document.getElementById('mufassirCloudSyncPanel');
+    if (old) { if (typeof old.__mfClose === 'function') old.__mfClose(); else old.remove(); }   // remove listeners too
     var prevFocus = document.activeElement;
     var s = state.cloudSync ? state.cloudSync.status() : { signedIn: false };
     var modal = document.createElement('div'); modal.id = 'mufassirCloudSyncPanel'; modal.className = 'mf-install-help';
@@ -63,6 +65,7 @@
       if (modal.parentNode) modal.remove();
       if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus();
     };
+    modal.__mfClose = close;
     document.addEventListener('keydown', onKeyDown);
     modal.querySelector('#mfSyncClose').onclick = close;
     modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
@@ -156,6 +159,10 @@
     window.MUFASSIR_VENDOR = new URL('vendor', document.baseURI).href;
     var curId = await state.projects.current();
     if (curId) state.project = await state.projects.get(curId);
+    // Restore the workspace + saved provider BEFORE the first paint so the UI never
+    // shows a stale "not linked / no provider" state that later flips.
+    await restoreWorkspace();
+    try { var pp = await state.store.get('kv', 'mufassir.provider'); if (pp && pp.value) state.provider = pp.value; } catch (e) {}
     render();
     if (window.MDM1Auth && window.MDM1Auth.ready) window.MDM1Auth.ready.then(function () { var el = document.getElementById('mfCloudStatus'); if (el) el.textContent = state.cloudSync.status().signedIn ? t('cloudConnected') + state.cloudSync.status().email : t('cloudNotSignedIn'); }).catch(function () {});
     await restoreWorkspace();
@@ -191,6 +198,7 @@
       { id: 'projects', icon: '🗂️', label: t('projects') },
       { id: 'research', icon: '🔬', label: t('researchSpace') },
       { id: 'quran', icon: '📖', label: t('quran') },
+      { id: 'understanding', icon: '🧠', label: 'طبقات الفهم' },
       { id: 'sources', icon: '📚', label: t('sourcesNav') },
       { id: 'team', icon: '🧑‍🔬', label: t('team') },
       { id: 'tasks', icon: '🗓️', label: t('tasks') },
@@ -215,7 +223,7 @@
     document.getElementById('langToggle').addEventListener('click', function () { I.toggle(); render(); });
     document.getElementById('cloudSyncBtn').addEventListener('click', openCloudSyncPanel);
     Array.prototype.forEach.call(document.querySelectorAll('.mf-nav-item'), function (b) { b.addEventListener('click', function () { state.section = b.getAttribute('data-section'); render(); }); });
-      renderSection();
+    renderSection(++renderToken);
   }
 
   window.MufassirRefreshAfterSync = async function () {
@@ -227,9 +235,10 @@
 
   function needProject(content) { content.innerHTML = '<div class="mf-empty"><p>' + esc(t('noProjects')) + '</p><button class="mf-btn primary" id="goCreate">' + esc(t('createProject')) + '</button></div>'; var b = document.getElementById('goCreate'); if (b) b.addEventListener('click', function () { state.section = 'projects'; render(); }); return false; }
 
-  async function renderSection() {
+  async function renderSection(token) {
     var content = document.getElementById('content');
     if (!content) return;
+    if (token != null && token !== renderToken) return;    // superseded by a newer navigation
     var sec = state.section;
     if (sec === 'home') return renderHome(content);
     if (sec === 'projects') return renderProjects(content);
@@ -237,6 +246,7 @@
     if (sec === 'pulls') return renderPullRequests(content);
     if (sec === 'settings') return renderSettings(content);
     if (sec === 'quran') return renderQuran(content);
+    if (sec === 'understanding') return renderUnderstanding(content);
     // per-project sections
     if (!state.project) return needProject(content);
     if (sec === 'research') return renderResearch(content);
@@ -318,7 +328,7 @@
       '<form class="mf-ask" id="askForm"><textarea id="q" rows="3" maxlength="4000" placeholder="' + esc(t('askQuestion')) + '"></textarea>' +
       '<div class="mf-research-meta"><span id="researchCharCount">0 / 4000</span><span>' + esc(t('researchShortcut')) + '</span></div>' +
       '<label class="mf-note"><input type="checkbox" id="useQuranpedia"> تفعيل استرجاع كتب التفسير من Quranpedia (سيُرسل نص السؤال إلى api.quranpedia.net)</label>' +
-      '<div class="mf-ask-row"><select id="mode" aria-label="' + esc(t('searchMode')) + '"><option value="hybrid">' + esc(t('hybrid')) + '</option><option value="keyword">' + esc(t('keyword')) + '</option><option value="semantic">' + esc(t('semantic')) + '</option></select>' +
+      '<div class="mf-ask-row"><button class="mf-btn" type="button" id="layersBtn">طبقات الفهم</button><select id="mode" aria-label="' + esc(t('searchMode')) + '"><option value="hybrid">' + esc(t('hybrid')) + '</option><option value="keyword">' + esc(t('keyword')) + '</option><option value="semantic">' + esc(t('semantic')) + '</option></select>' +
       '<button class="mf-btn primary" type="submit" id="askBtn">' + esc(t('search')) + '</button>' +
       '<button class="mf-btn" type="button" id="teamBtn">' + esc(t('runTeam')) + '</button><button class="mf-btn" type="button" id="clearResearchBtn">' + esc(t('clear')) + '</button></div></form>' +
       '<div id="researchOut"></div>' +
@@ -328,6 +338,7 @@
     question.addEventListener('input', updateCount);
     question.addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); document.getElementById('askForm').requestSubmit(); } });
     document.getElementById('askForm').addEventListener('submit', async function (e) { e.preventDefault(); await runResearch(false); });
+    document.getElementById('layersBtn').addEventListener('click', function () { state.section = 'understanding'; render(); });
     document.getElementById('teamBtn').addEventListener('click', async function () { await runResearch(true); });
     document.getElementById('clearResearchBtn').addEventListener('click', function () { question.value = ''; updateCount(); document.getElementById('researchOut').innerHTML = ''; question.focus(); });
     Array.prototype.forEach.call(document.querySelectorAll('[data-research-query]'), function (button) { button.addEventListener('click', function () { question.value = button.getAttribute('data-research-query') || ''; updateCount(); question.focus(); }); });
@@ -370,13 +381,13 @@
         var r = await state.team.runResearch(state.project.id, q, {
           kb: state.kb, k: 8, generate: generate, researchGenerate: generate, agentGenerate: agentGenerate,
           projectProvider: state.provider, defaultProvider: state.provider, quranReferences: quranReferences,
-          externalEvidence: tafsirEvidence, retrieveExternalEvidence: retrieveGapEvidence, maxExternalGapQueries: 2
+          externalEvidence: tafsirEvidence, retrieveExternalEvidence: retrieveGapEvidence, maxExternalGapQueries: 2, understandingLayers: state.understandingLayers
         });
         result = r.draft; reviewer = r.reviewer; subtasks = r.subtasks;
       } else {
         result = await Research.research(state.kb, state.project.id, q, {
           mode: mode, k: 8, generate: generate, quranReferences: quranReferences,
-          externalEvidence: tafsirEvidence, retrieveExternalEvidence: retrieveGapEvidence, maxExternalGapQueries: 2
+          externalEvidence: tafsirEvidence, retrieveExternalEvidence: retrieveGapEvidence, maxExternalGapQueries: 2, understandingLayers: state.understandingLayers
         });
       }
       result.quranReferences = quranReferences.slice(0, 12);
@@ -401,6 +412,24 @@
       return '<article class="mf-cat"><h4>' + esc(e.book || e.file || 'كتاب تفسير') + (e.author ? ' — ' + esc(e.author) : '') + '</h4><p>' + esc(e.text || '') + '</p><small>' + esc('سورة ' + e.surah_number + '، آية ' + e.ayah_number) + (e.part != null ? ' · الجزء ' + esc(e.part) : '') + (e.page != null ? ' · الصفحة ' + esc(e.page) : '') + '</small><p><a href="' + esc(safeHref(e.sourceUrl, 'https://quranpedia.net')) + '" target="_blank" rel="noopener noreferrer">المصدر: الموسوعة القرآنية Quranpedia</a></p></article>';
     }).join('');
     var tafsirWarningHtml = (r.tafsirWarnings || []).length ? '<p class="mf-muted">' + esc(r.tafsirWarnings.join('؛ ')) + '</p>' : '';
+    var retrievalErrorHtml = (r.retrievalErrors || []).length
+      ? '<h4>تعذر استرجاع بعض الأدلة</h4><ul class="mf-muted">' + r.retrievalErrors.map(function (item) {
+          return '<li>' + esc(item.query || 'استعلام غير محدد') + ': ' + esc(item.error || 'خطأ غير محدد') + '</li>';
+        }).join('') + '</ul>' : '';
+    var limitationsHtml = (r.limitations || []).length
+      ? '<h4>حدود البحث</h4><ul class="mf-muted">' + r.limitations.map(function (item) { return '<li>' + esc(item) + '</li>'; }).join('') + '</ul>' : '';
+    var lensesHtml = (r.lenses || []).length
+      ? '<h3>عدسات الاستكشاف المطبقة</h3><div class="mf-lenses">' + r.lenses.map(function (lens) {
+          var state = lens.status === 'applied' ? 'أدلة مسترجعة: ' + (lens.evidenceCount || 0)
+            : (lens.status === 'failed' ? 'تعذر تنفيذ الاستعلام: ' + (lens.error || '')
+              : (lens.status === 'reflection-only' ? 'عدسة لضبط حدود المعرفة واليقين؛ لا تنفذ استرجاعاً مستقلاً'
+                : (lens.status === 'hypothesis-only' ? 'توليد فرضيات من الأدلة فقط؛ لا تُعرض كحقائق' : 'لم يُعثر على أدلة إضافية من هذه الزاوية')));
+          return '<article class="mf-cat"><h4>' + esc(lens.title || lens.key) + '</h4>' +
+            (lens.agent ? '<small>زاوية مقترحة من الوكيل: ' + esc(lens.agent) + '</small>' : '') +
+            '<p>' + esc(lens.rule || '') + '</p>' +
+            (lens.query ? '<small>استعلام العدسة: ' + esc(lens.query) + '</small>' : '') + '<p class="mf-muted">' + esc(state) + '</p>' +
+            ((lens.evidence || []).length ? '<p>الشواهد: ' + cites(lens.evidence) + '</p>' : '') + '</article>';
+        }).join('') + '</div>' : '';
     return '<section class="mf-result">' +
       '<div class="mf-result-head"><span class="mf-badge ' + (r.verified ? 'ok' : 'warn') + '">' + esc(r.verified ? t('verified') : t('notVerified')) + '</span>' +
       '<span>' + esc(t('confidence')) + ': ' + (r.confidence != null ? Math.round(r.confidence * 100) + '%' : '—') + '</span>' +
@@ -409,7 +438,11 @@
       (catHtml ? '<h3>' + esc(t('categoriesSeparated')) + '</h3>' + catHtml : '') +
       (quranHtml ? '<h3>' + esc(t('quranVersesRetrieved')) + '</h3><div class="mf-quran-citations">' + quranHtml + '</div>' : '') +
       (tafsirHtml ? '<h3>نقول من كتب التفسير المسترجعة</h3><div class="mf-tafsir-evidence">' + tafsirHtml + '</div>' : '') + tafsirWarningHtml +
-      (r.modelAnalysis && r.modelAnalysis.status === 'validated' && r.modelAnalysis.displayable === true ? '<div class="mf-model-analysis"><h4>' + esc(t('modelAnalysisHeading')) + '</h4><p>' + esc(r.modelAnalysis.text) + '</p></div>' : (r.modelAnalysis ? '<p class="mf-muted">' + esc(t('modelAnalysisBlocked')) + '</p>' : '')) +
+      retrievalErrorHtml + limitationsHtml + lensesHtml +
+      (r.modelAnalysis && r.modelAnalysis.status === 'validated' && r.modelAnalysis.displayable === true
+        ? '<div class="mf-model-analysis"><h4>' + esc(t('modelAnalysisHeading')) + '</h4><p class="mf-muted">الاقتباسات مطابقة للمصادر؛ هذا لا يثبت صحة الاستنتاج دلالياً.</p><ul>' +
+          (r.modelAnalysis.claims || []).map(function (claim) { return '<li>' + esc(claim.text) + ' ' + cites(claim.citations) + '</li>'; }).join('') + '</ul></div>'
+        : (r.modelAnalysis ? '<p class="mf-muted">' + esc(t('modelAnalysisBlocked')) + '</p>' : '')) +
       (r.missing && r.missing.length ? '<h4>' + esc(t('missingInfo')) + '</h4><ul>' + r.missing.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul>' : '') +
       (r.conflicts && r.conflicts.length ? '<h4>' + esc(t('potentialConflicts')) + '</h4><ul>' + r.conflicts.map(function (c) { return '<li>' + esc(c.note || c.claim) + '</li>'; }).join('') + '</ul>' : '') +
       '<h4>' + esc(t('sources')) + '</h4><ul class="mf-cites">' + (r.evidence || []).slice(0, 12).map(function (e) { return '<li>' + citeLine(e) + '</li>'; }).join('') + '</ul>' +
@@ -504,13 +537,15 @@
   /* ---------------- QURAN CORPUS ---------------- */
   async function renderQuran(content) {
     content.innerHTML = '<h2>' + esc(t('quranTitle')) + '</h2><p class="mf-note">' + esc(t('quranWorkspaceNote')) + '</p><div id="quranWorkspace"><p class="mf-muted">' + esc(t('quranLoading')) + '</p></div>';
-    var corpus = null;
+    var corpus = null, loadError = null;
     try { corpus = await Quran.load({ store: state.store }); }
     catch (e) {
-      document.getElementById('quranWorkspace').innerHTML = '<p class="mf-error">' + esc(t('quranLoadError')) + esc(e.message) + '</p>';
+      loadError = e;
     }
     if (!corpus) {
-      document.getElementById('quranWorkspace').innerHTML =
+      var ws0 = document.getElementById('quranWorkspace'); if (!ws0) return;
+      ws0.innerHTML =
+        (loadError ? '<p class="mf-error">' + esc(t('quranLoadError')) + esc(loadError.message) + '</p>' : '') +
         '<div class="mf-card"><h3>' + esc(t('quranImportTitle')) + '</h3>' +
         '<p>' + esc(t('quranImportDesc')) + '</p>' +
         '<p class="mf-muted">' + esc(t('quranImportNote')) + '</p>' +
@@ -538,7 +573,8 @@
       return '<option value="' + s.number + '">' + s.number + ' — ' + esc(s.name) + ' (' + s.ayah_count + ')</option>';
     }).join('');
     var hashLabel = corpus.source && corpus.source.sha256 ? ' · SHA-256: ' + corpus.source.sha256 : '';
-    document.getElementById('quranWorkspace').innerHTML =
+    var ws1 = document.getElementById('quranWorkspace'); if (!ws1) return;
+    ws1.innerHTML =
       '<div class="mf-card"><div class="mf-quran-stats"><strong>' + corpus.surah_count + esc(t('quranSurahsCount')) + '</strong><strong>' + corpus.ayah_count + esc(t('quranAyahsCount')) + '</strong></div>' +
       '<p class="mf-muted">' + esc(t('quranSourceLabel')) + esc(corpus.source && corpus.source.file_name || t('quranLocalFile')) + esc(hashLabel) + '</p>' +
       '<p class="mf-muted">' + esc(t('quranProvenanceLabel')) + esc(corpus.source && corpus.source.provenance || t('quranProvenanceUnknown')) + '</p>' +
@@ -654,7 +690,7 @@
       '<h2>' + esc(t('sourcesNav')) + '</h2>' +
       '<p class="mf-note">' + esc(t('noFabrication')) + '</p><p class="mf-note">' + esc(t('quranNote')) + '</p>' +
       '<div class="mf-card"><h3>' + esc(t('addSource')) + '</h3>' +
-      '<div class="mf-row-actions"><label class="mf-btn">' + esc(t('addSource')) + '<input type="file" id="fileInput" multiple hidden /></label>' +
+      '<div class="mf-row-actions"><label class="mf-btn">' + esc(t('addSource')) + '<input type="file" id="fileInput" multiple hidden /></label><label class="mf-btn primary">استيراد كتب التفسير إلى RAG<input type="file" id="tafsirInput" accept=".txt,.md,.html,.pdf,.docx" multiple hidden /></label>' +
       '<label class="mf-btn">' + esc(t('linkFolder')) + ' (webkitdirectory)<input type="file" id="dirInput" webkitdirectory hidden /></label>' +
       (canPick ? '<button class="mf-btn primary" id="pickFolder">' + esc(t('linkFolder')) + '</button>' : '') +
       '</div><p class="mf-muted">' + esc(t('browserLimits')) + '</p>' +
@@ -668,18 +704,19 @@
 
     // file input (fallback upload)
     document.getElementById('fileInput').addEventListener('change', async function (e) { await ingestFiles(Array.prototype.slice.call(e.target.files)); });
+    document.getElementById('tafsirInput').addEventListener('change', async function (e) { await ingestFiles(Array.prototype.slice.call(e.target.files), { sourceType: 'tafsir', sourceFamily: 'tafsir' }); });
     document.getElementById('dirInput').addEventListener('change', async function (e) { await ingestFiles(Array.prototype.slice.call(e.target.files)); });
     if (canPick) document.getElementById('pickFolder').addEventListener('click', async function () {
       try { state.fs = await FS.HandleFS.pick({ mode: 'readwrite' }); var ok = await state.fs.ensurePermission('readwrite'); if (!ok) { toast(t('failed'), 'err'); return; } await state.projects.update(state.project.id, { workspace: { type: 'local', localPath: state.fs.name } }); if (Handles) await Handles.saveHandle(state.store, state.project.id, state.fs.handle); state.linked = true; await browse(''); toast(t('done')); startAutoSync(); } catch (e) { if (e.name !== 'AbortError') toast(e.message, 'err'); }
     });
-    var bf = document.getElementById('bridgeForm'); bf.addEventListener('submit', async function (e) { e.preventDefault(); try { var B = FS.BridgeFS; var base = document.getElementById('bUrl').value; var token = document.getElementById('bToken').value; var rootId = document.getElementById('bRoot').value; state.fs = new B(base, token, rootId); var r = await state.fs.list(''); await state.projects.update(state.project.id, { workspace: { type: 'local', bridgeRoot: rootId } }); if (Handles) { await Handles.saveBridgeLink(state.store, state.project.id, { baseUrl: base, rootId: rootId, readonly: false }); if (Secrets) await Secrets.setSecret('bridgeToken:' + state.project.id, token, { sessionOnly: false }); } state.linked = true; document.getElementById('fsBrowser').innerHTML = renderFsList(r, ''); bindFs(); toast(t('done')); startAutoSync(); } catch (e) { toast(e.message, 'err'); } });
+    var bf = document.getElementById('bridgeForm'); bf.addEventListener('submit', async function (e) { e.preventDefault(); try { var B = FS.BridgeFS; var base = document.getElementById('bUrl').value; var token = document.getElementById('bToken').value; var rootId = document.getElementById('bRoot').value; var bridge = new B(base, token, rootId); var r = await bridge.list(''); state.fs = bridge; await state.projects.update(state.project.id, { workspace: { type: 'local', bridgeRoot: rootId } }); if (Handles) { await Handles.saveBridgeLink(state.store, state.project.id, { baseUrl: base, rootId: rootId, readonly: false }); if (Secrets) await Secrets.setSecret('bridgeToken:' + state.project.id, token, { sessionOnly: false }); } state.linked = true; document.getElementById('fsBrowser').innerHTML = renderFsList(r, ''); bindFs(); toast(t('done')); startAutoSync(); } catch (e) { toast(e.message, 'err'); } });
 
     var sn = document.getElementById('syncNow'); if (sn) sn.addEventListener('click', manualSync);
     var rf = document.getElementById('reconnectFolder'); if (rf) rf.addEventListener('click', reconnectFolder);
     var uf = document.getElementById('unlinkFolder'); if (uf) uf.addEventListener('click', unlinkFolder);
     Array.prototype.forEach.call(document.querySelectorAll('[data-remove-doc]'), function (b) { b.addEventListener('click', async function () { if (!window.confirm(t('confirmDeleteFile'))) return; await state.kb.removeDocument(state.project.id, b.getAttribute('data-remove-doc')); render(); }); });
     Array.prototype.forEach.call(document.querySelectorAll('[data-quran]'), function (b) { b.addEventListener('click', async function () { await state.projects.update(state.project.id, { quranReference: { file: b.getAttribute('data-quran') } }); toast(t('done')); render(); }); });
-    document.getElementById('kbSearch').addEventListener('submit', async function (e) { e.preventDefault(); var q = document.getElementById('kbQ').value; var mode = document.getElementById('kbMode').value; var hits = await state.kb.search(state.project.id, q, { mode: mode, k: 8 }); document.getElementById('kbResults').innerHTML = hits.map(function (h) { return '<div class="mf-hit"><strong>' + esc(h.file) + '</strong>' + (h.page != null ? ' ص' + h.page : '') + (h.section ? ' · ' + esc(h.section) : '') + '<p>' + esc(h.snippet) + '</p></div>'; }).join('') || '<p class="mf-muted">—</p>'; });
+    document.getElementById('kbSearch').addEventListener('submit', async function (e) { e.preventDefault(); var q = document.getElementById('kbQ').value; var mode = document.getElementById('kbMode').value; var hits = await state.kb.search(state.project.id, q, { mode: mode, k: 8 }); document.getElementById('kbResults').innerHTML = hits.map(function (h) { return '<div class="mf-hit"><strong>' + esc(h.file) + '</strong>' + (h.page != null ? ' ص' + esc(h.page) : '') + (h.section ? ' · ' + esc(h.section) : '') + '<p>' + esc(h.snippet) + '</p></div>'; }).join('') || '<p class="mf-muted">—</p>'; });
 
     if (!state.fs) await restoreWorkspace();
     if (state.fs) await browse('');
@@ -706,10 +743,17 @@
   }
   function parentRel(rel) { var i = String(rel).lastIndexOf('/'); return i < 0 ? '' : rel.slice(0, i); }
 
-  async function ingestFiles(files) {
+  async function ingestFiles(files, sourceMeta) {
     var prog = document.getElementById('indexProgress');
-    for (var i = 0; i < files.length; i++) { var f = files[i]; var bytes = new Uint8Array(await f.arrayBuffer()); var rel = f.webkitRelativePath || f.name; try { await state.kb.indexDocument(state.project.id, { name: rel, bytes: bytes, sourceKey: rel, mtime: f.lastModified }, { onProgress: function (p) { if (prog) prog.textContent = p.done + '/' + p.total; } }); } catch (e) {} await state.kb.store; }
-    await state.projects.addLog(state.project.id, 'sources.index', { count: files.length }); render();
+    var failures = [];
+    for (var i = 0; i < files.length; i++) {
+      var f = files[i]; var bytes = new Uint8Array(await f.arrayBuffer()); var rel = f.webkitRelativePath || f.name;
+      try {
+        await state.kb.indexDocument(state.project.id, { name: rel, bytes: bytes, sourceKey: rel, mtime: f.lastModified, sourceType: sourceMeta && sourceMeta.sourceType, sourceFamily: sourceMeta && sourceMeta.sourceFamily }, { onProgress: function (p) { if (prog) prog.textContent = p.done + '/' + p.total; } });
+      } catch (e) { failures.push({ file: rel, message: e && e.message ? e.message : String(e) }); }
+    }
+    if (failures.length) toast(t('failed') + ': ' + failures.length + '/' + files.length + ' — ' + failures[0].message, 'err');
+    await state.projects.addLog(state.project.id, 'sources.index', { count: files.length, failed: failures.length }); render();
   }
 
   async function indexOneFromFs(rel) { try { var bytes = await state.fs.readBytes(rel); await state.kb.indexDocument(state.project.id, { name: baseName(rel), bytes: bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), sourceKey: rel, path: rel }); toast(t('done')); render(); } catch (e) { toast(e.message, 'err'); } }
@@ -913,6 +957,13 @@
     document.getElementById('refreshPullRequests').addEventListener('click', load); await load(); window.__mufassirPrTimer = setInterval(load, 60000);
   }
 
+  async function renderUnderstanding(content) {
+    var layers = Understanding ? Understanding.list({ includeAdditional: false }) : [];
+    content.innerHTML = '<h2>طبقات الفهم</h2><p class="mf-note">اختر عدسات مستقلة؛ القراءة الجديدة تبقى فرضية حتى يسندها دليل.</p><div class="mf-layer-grid">' + layers.map(function (x) { return '<label class="mf-layer-card"><input type="checkbox" data-layer="' + esc(x.key) + '"' + (state.understandingLayers.indexOf(x.key) !== -1 ? ' checked' : '') + '><strong>' + esc(x.ar) + '</strong><small>' + esc(x.en) + '</small><span>' + esc(x.rule) + '</span></label>'; }).join('') + '</div><p id="layerSummary" class="mf-muted"></p>';
+    function update() { var keys = Array.prototype.map.call(document.querySelectorAll('[data-layer]:checked'), function (x) { return x.getAttribute('data-layer'); }); if (!keys.length) keys = ['literal','critical','metacognitive']; state.understandingLayers = keys; document.getElementById('layerSummary').textContent = 'المفعّل: ' + keys.join(' · '); }
+    Array.prototype.forEach.call(document.querySelectorAll('[data-layer]'), function (x) { x.addEventListener('change', update); }); update();
+  }
+
   /* ---------------- SETTINGS ---------------- */
   async function renderSettings(content) {
     var p = state.provider ? Providers.normalize(state.provider) : {};
@@ -1045,9 +1096,14 @@
   function buildGenerate() {
     var list = providerList().filter(usable); if (!list.length) return null;   // external providers need explicit consent
     var prompt2 = function (ctx) {
-      var ev = (ctx.evidence || []).slice(0, 8).map(function (e, i) { return '[' + (i + 1) + '] ' + (e.file || '') + (e.page != null ? ' ص' + e.page : '') + ': ' + (e.snippet || e.text || ''); }).join('\n');
+      var ev = (ctx.evidence || []).slice(0, 8).map(function (e) {
+        return { chunkId: e.chunkId, file: e.file || '', page: e.page == null ? null : e.page, section: e.section || '', snippet: e.snippet || '' };
+      });
       var refs = (ctx.quranReferences || []).slice(0, 12).map(function (r) { return 'سورة ' + r.surah_name + ' (' + r.surah_number + '):' + r.ayah_number; }).join('، ');
-      return { system: 'أنت مساعد بحث علمي. لا تختلق مصادر أو أرقام صفحات. اعتمد فقط على الأدلة المرفقة. لا تكتب نص أي آية ولا تنقلها من الذاكرة؛ اذكر مرجع سورة:آية فقط، فالتطبيق يعرض النص الأصلي من المصحف المحلي. افصل النص الأصلي عن التحليل. اذكر النقص. لا تصدر فتاوى.', prompt: 'السؤال: ' + ctx.question + '\n\nمراجع الآيات المسترجعة من المصحف المحلي (دون نصوص): ' + (refs || 'لا توجد آيات مطابقة') + '\n\nالأدلة:\n' + ev + '\n\nأجب بإجابة موثّقة موجزة، وافصل التحليل عن النص الأصلي، وبيّن النقص والاختلاف.' };
+      return {
+        system: 'أنت مساعد بحث علمي. لا تختلق مصادر أو أرقام صفحات. اعتمد حصراً على الأدلة المرفقة. لا تكتب نص أي آية ولا تنقلها من الذاكرة؛ اذكر مرجع سورة:آية فقط، فالتطبيق يعرض النص الأصلي من المصحف المحلي. أخرج JSON صالحاً فقط بلا Markdown وفق البنية: {"claims":[{"text":"استنتاج موجز","citations":[{"chunkId":"معرّف من الأدلة","snippet":"اقتباس حرفي من snippet"}]}]}. كل claim يجب أن يحتوي إحالة واحدة على الأقل. انسخ chunkId والاقتباس حرفياً من الأدلة؛ لا تخترع إحالات. إذا لم تكف الأدلة فأعد claims فارغة. لا تصدر فتاوى.',
+        prompt: 'السؤال: ' + ctx.question + '\n\nمراجع الآيات المسترجعة من المصحف المحلي (دون نصوص): ' + (refs || 'لا توجد آيات مطابقة') + '\n\nالأدلة بصيغة JSON (المعرّف والاقتباس هما وحدهما المسموح الاستشهاد بهما):\n' + JSON.stringify(ev) + '\n\nأخرج JSON فقط وفق البنية المطلوبة، وافصل الفرضية عن النتيجة، وبيّن النقص والاختلاف داخل claim عند وجود دليل صريح فقط.'
+      };
     };
     return async function (ctx) { var p = prompt2(ctx); var out = await runWithProviders(list, { system: p.system, prompt: p.prompt, maxTokens: 1200 }); return { text: out.text, provider: out.provider, model: out.model }; };
   }

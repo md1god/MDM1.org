@@ -196,15 +196,22 @@
     }
     var key = await authHeader(provider); var base = trimSlash(provider.baseUrl);
     var timeoutMs = req.timeoutMs || provider.timeoutMs || 60000;
+    if (type === 'local-webllm') {
+      var engine = webllmEngine(provider); if (!engine) throw webllmError();
+      var wo = await engine.chat.completions.create({ model: provider.model || undefined, messages: messages, temperature: req.temperature != null ? req.temperature : 0.2, max_tokens: req.maxTokens || 1500 });
+      var wtxt = wo && wo.choices && wo.choices[0] && wo.choices[0].message && wo.choices[0].message.content;
+      return { text: wtxt || '', provider: 'local-webllm', model: (wo && wo.model) || provider.model, usage: (wo && wo.usage) || null };
+    }
     if (type === 'anthropic') {
       var res = await fetchWithTimeout(base + '/v1/messages', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': key || '', 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify({ model: provider.model, max_tokens: req.maxTokens || 1500, system: req.system || '', messages: [{ role: 'user', content: req.prompt || '' }] }) }, timeoutMs);
       if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + (await safeText(res))); var j = await res.json(); return { text: (j.content && j.content[0] && j.content[0].text) || '', provider: 'anthropic', model: provider.model, usage: j.usage || null };
     }
     if (type === 'google') {
+      var gModel = provider.model || 'gemini-1.5-flash';
       var googleBody = { contents: [{ parts: [{ text: req.prompt || '' }] }], generationConfig: { maxOutputTokens: req.maxTokens || 1500, temperature: req.temperature != null ? req.temperature : 0.2 } };
       if (req.system) googleBody.systemInstruction = { parts: [{ text: req.system }] };
-      var g = await fetchWithTimeout(base + '/v1beta/models/' + encodeURIComponent(provider.model) + ':generateContent', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, key ? { 'x-goog-api-key': key } : {}), body: JSON.stringify(googleBody) }, timeoutMs);
-      if (!g.ok) throw new Error('HTTP ' + g.status + ' ' + (await safeText(g))); var gj = await g.json(); var txt = gj.candidates && gj.candidates[0] && gj.candidates[0].content && gj.candidates[0].content.parts && gj.candidates[0].content.parts[0] && gj.candidates[0].content.parts[0].text; return { text: txt || '', provider: 'google', model: provider.model };
+      var g = await fetchWithTimeout(base + '/v1beta/models/' + encodeURIComponent(gModel) + ':generateContent', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, key ? { 'x-goog-api-key': key } : {}), body: JSON.stringify(googleBody) }, timeoutMs);
+      if (!g.ok) throw new Error('HTTP ' + g.status + ' ' + (await safeText(g))); var gj = await g.json(); var txt = gj.candidates && gj.candidates[0] && gj.candidates[0].content && gj.candidates[0].content.parts && gj.candidates[0].content.parts[0] && gj.candidates[0].content.parts[0].text; return { text: txt || '', provider: 'google', model: gModel };
     }
     var chatBody = { model: provider.model, messages: messages, temperature: req.temperature != null ? req.temperature : 0.2 }; chatBody[provider.type === 'groq' ? 'max_completion_tokens' : 'max_tokens'] = req.maxTokens || 1500;
     var r = await fetchWithTimeout(base + '/chat/completions', { method: 'POST', headers: providerHeaders(provider, key), body: JSON.stringify(chatBody) }, timeoutMs);

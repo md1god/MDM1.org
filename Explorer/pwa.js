@@ -75,6 +75,7 @@
       if (modal.parentNode) modal.remove();
       if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus();
     };
+    modal.__mfClose = close;
     document.addEventListener('keydown', onKeyDown);
     var closeBtn = modal.querySelector('#mfInstallClose');
     closeBtn.addEventListener('click', close);

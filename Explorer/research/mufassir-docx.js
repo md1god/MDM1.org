@@ -12,8 +12,8 @@
 
   function run(text, opts) {
     opts = opts || {}; var rpr = '<w:rPr><w:rtl/><w:lang w:val="ar-SA" w:bidi="ar-SA"/>' + (opts.bold ? '<w:b/><w:bCs/>' : '') + (opts.size ? '<w:sz w:val="' + opts.size + '"/><w:szCs w:val="' + opts.size + '"/>' : '') + '</w:rPr>';
-    // split on newlines inside a run
-    return '<w:r>' + rpr + '<w:t xml:space="preserve">' + escXml(text).replace(/\n/g, '</w:t></w:r></w:p><w:p><w:pPr><w:bidi/></w:pPr><w:r>' + rpr + '<w:t xml:space="preserve">') + '</w:t></w:r>';
+    // Keep one run/paragraph; represent newlines as <w:br/> so paragraph style/align survive.
+    return '<w:r>' + rpr + '<w:t xml:space="preserve">' + escXml(text).replace(/\n/g, '</w:t><w:br/><w:t xml:space="preserve">') + '</w:t></w:r>';
   }
   function paragraph(text, opts) { opts = opts || {}; var pPr = '<w:pPr><w:bidi/>' + (opts.style ? '<w:pStyle w:val="' + escXml(opts.style) + '"/>' : '') + (opts.align ? '<w:jc w:val="' + opts.align + '"/>' : '<w:jc w:val="right"/>') + '</w:pPr>'; return '<w:p>' + pPr + run(text, opts) + '</w:p>'; }
   function heading(text, level) { return paragraph(text, { style: 'Heading' + (level || 1), bold: true }); }
@@ -46,7 +46,7 @@
   async function docxFromMarkdown(md, meta) {
     meta = meta || {}; var JSZip = getJSZip(); var zip = new JSZip();
     var title = meta.title || 'مستكشف — تقرير بحثي';
-    var body = (meta.rawBody ? escXml(md) : mdToDocxBody(md));
+    var body = (meta.rawBody ? paragraph(String(md)) : mdToDocxBody(md));
     var documentXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>' +
       heading(title, 1) + body +

@@ -1,0 +1,56 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const ST = require('../store.js');
+
+test('store schema exposes the stores cloud-sync expects and no unknown store', () => {
+  for (const s of ['projects', 'docs', 'chunks', 'tasks', 'reports', 'team', 'kv', 'conversations', 'logs', 'sync_meta']) {
+    assert.ok(ST.STORES.includes(s), 'missing store ' + s);
+  }
+  assert.equal(new Set(ST.STORES).size, ST.STORES.length);
+});
+
+test('clone preserves live handles (non-plain objects) and isolates plain data', async () => {
+  const store = new ST.Store(new ST.MemoryBackend());
+  function DirectoryHandle() { this.name = 'picked'; }
+  const handle = new DirectoryHandle();
+  const record = { id: 'p1', projectId: 'p1', name: 'proj', workspace: { type: 'local', handle: handle } };
+  await store.put('projects', record);
+  const got = await store.get('projects', 'p1');
+  assert.strictEqual(got.workspace.handle, handle, 'live handle must survive cloning');
+  got.name = 'mutated';
+  got.workspace.type = 'cloud';
+  const again = await store.get('projects', 'p1');
+  assert.equal(again.name, 'proj');
+  assert.equal(again.workspace.type, 'local');
+});
+
+test('byProject isolates records per project', async () => {
+  const store = new ST.Store(new ST.MemoryBackend());
+  await store.put('docs', { id: 'd1', projectId: 'a' });
+  await store.put('docs', { id: 'd2', projectId: 'b' });
+  assert.deepEqual((await store.byProject('docs', 'a')).map(x => x.id), ['d1']);
+});
+
+test('purgeProject removes project data + local kv keys and leaves tombstones', async () => {
+  const store = new ST.Store(new ST.MemoryBackend());
+  await store.put('projects', { id: 'p', name: 'P' });
+  await store.put('docs', { id: 'd', projectId: 'p' });
+  await store.put('chunks', { id: 'c', projectId: 'p' });
+  await store.put('kv', { id: 'mufassir.fs.p', projectId: 'p', value: {} });
+  await store.put('kv', { id: 'mufassir.bridge.p', projectId: 'p', value: {} });
+  await store.put('kv', { id: 'unrelated', value: 1 });
+
+  await store.purgeProject('p');
+
+  assert.equal((await store.all('docs')).length, 0);
+  assert.equal((await store.all('chunks')).length, 0);
+  assert.equal(await store.get('kv', 'mufassir.fs.p'), undefined);
+  assert.equal(await store.get('kv', 'mufassir.bridge.p'), undefined);
+  assert.ok(await store.get('kv', 'unrelated'), 'unrelated kv key must be preserved');
+
+  const meta = await store.all('sync_meta');
+  assert.ok(meta.some(m => m.store === 'docs' && m.recordId === 'd' && m.deleted === true));
+  assert.ok(meta.some(m => m.store === 'chunks' && m.recordId === 'c' && m.deleted === true));
+  assert.ok(meta.some(m => m.store === 'projects' && m.recordId === 'p' && m.deleted === true));
+});

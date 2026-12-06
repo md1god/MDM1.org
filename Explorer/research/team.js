@@ -30,10 +30,11 @@
     { key: 'coordinator', name: 'منسق للمشاريع البحثية', nameEn: 'Research Coordinator', specialty: 'التنسيق والمتابعة', icon: '🗓️' }
   ];
 
+  var agentSeq = 0;
   function makeAgent(input) {
     input = input || {};
     return {
-      id: input.id || ('agent-' + (util.uuid ? util.uuid() : Date.now())),
+      id: input.id || ('agent-' + (util.uuid ? util.uuid() : (Date.now().toString(36) + '-' + (++agentSeq).toString(36) + '-' + Math.random().toString(36).slice(2, 8)))),
       projectId: input.projectId || null,
       name: input.name || 'باحث', nameEn: input.nameEn || '',
       specialty: input.specialty || '', skills: Array.isArray(input.skills) ? input.skills : [],
@@ -94,7 +95,7 @@
     var manager = team.filter(function (a) { return a.roleKey === 'manager'; })[0] || team[0];
     var reviewer = team.filter(function (a) { return a.independent; })[0] || makeAgent({ projectId: projectId, name: 'مراجع علمي مستقل', roleKey: 'reviewer', independent: true });
     var projectProvider = ctx.projectProvider || ctx.defaultProvider || null;
-    var baseCtx = { kb: kb, projectId: projectId, mode: ctx.mode || 'hybrid', k: ctx.k || 6, generate: ctx.agentGenerate || null, projectProvider: projectProvider, defaultProvider: ctx.defaultProvider || projectProvider, defaultModel: ctx.defaultModel || null, maxTokens: ctx.maxTokens, quranReferences: ctx.quranReferences || [] };
+    var baseCtx = { kb: kb, projectId: projectId, mode: ctx.mode || 'hybrid', k: ctx.k || 6, generate: ctx.agentGenerate || null, projectProvider: projectProvider, defaultProvider: ctx.defaultProvider || projectProvider, defaultModel: ctx.defaultModel || null, maxTokens: ctx.maxTokens, quranReferences: ctx.quranReferences || [], understandingLayers: ctx.understandingLayers || [] };
 
     // 1-3) manager analyzes + splits + picks specialties
     var subQuestions = Research.decompose(question);
@@ -123,19 +124,36 @@
       generate: ctx.researchGenerate || ctx.generate || null,
       quranReferences: ctx.quranReferences || [], externalEvidence: ctx.externalEvidence || [],
       retrieveExternalEvidence: ctx.retrieveExternalEvidence || null,
-      maxExternalGapQueries: ctx.maxExternalGapQueries
+      maxExternalGapQueries: ctx.maxExternalGapQueries, understandingLayers: ctx.understandingLayers || []
     });
     // merge agent findings as model analysis (kept separate from original text)
     var agentAnalyses = findings.filter(function (f) { return f.aiExecuted && f.analysis; }).map(function (f) { return { agent: f.agent, analysis: f.analysis, provider: f.provider, model: f.model }; });
+    var agentLenses = [];
+    findings.forEach(function (finding) {
+      (finding.lenses || []).forEach(function (lens) {
+        agentLenses.push(Object.assign({}, lens, { agent: finding.agent || null }));
+      });
+    });
+    var combinedLenses = (draft.lenses || []).slice(), seenLens = Object.create(null);
+    combinedLenses.forEach(function (lens) { seenLens[(lens.agent || 'research') + '|' + lens.key + '|' + (lens.query || '')] = true; });
+    agentLenses.forEach(function (lens) {
+      var key = (lens.agent || 'agent') + '|' + lens.key + '|' + (lens.query || '');
+      if (!seenLens[key]) { seenLens[key] = true; combinedLenses.push(lens); }
+    });
     draft.agentFindings = findings; draft.agentAnalyses = agentAnalyses;
+    draft.agentLenses = agentLenses; draft.lenses = combinedLenses;
     draft.conflicts = (draft.conflicts || []).concat(detectConflicts(findings)); draft.missing = (draft.missing || []).concat(detectGaps(findings));
     var anyAi = findings.some(function (f) { return f.aiExecuted; }); draft.aiExecuted = anyAi; draft.generatedBy = anyAi ? 'agents+offline' : 'offline-extractive';
 
-    // 9-10) Independent maker-checker: the reviewer must use a distinct model identity.
+    // 9-10) Independent maker-checker: the reviewer must use a distinct model identity
+    // (provider + model), not merely a different model id on the same provider.
     var reviewerCfg = Agents.resolveModel(reviewer, baseCtx);
-    var writerModels = findings.filter(function (f) { return f.aiExecuted && f.model; }).map(function (f) { return String(f.model); });
+    function identity(cfg, model) { var provider = cfg && (cfg.type || cfg.id || cfg.baseUrl || cfg.name) || ''; return String(provider) + '|' + String(model || ''); }
+    var writerIds = findings.filter(function (f) { return f.aiExecuted && (f.model || f.provider); }).map(function (f) { return identity({ type: f.provider, id: f.provider }, f.model); });
+    if (draft.modelAnalysis && draft.modelAnalysis.model) writerIds.push(identity({ type: draft.modelAnalysis.provider, id: draft.modelAnalysis.provider }, draft.modelAnalysis.model));
     var reviewerModel = reviewerCfg && reviewerCfg.model ? String(reviewerCfg.model) : '';
-    var reviewerDistinct = !!reviewerModel && writerModels.indexOf(reviewerModel) === -1;
+    var reviewerId = reviewerModel ? identity(reviewerCfg, reviewerModel) : '';
+    var reviewerDistinct = !!reviewerId && writerIds.indexOf(reviewerId) === -1;
     var reviewTask = await this.tasks.create({ projectId: projectId, agent: reviewer.name, title: 'مراجعة مستقلة', inputs: { draftId: draft.id, independent: true, reviewerModel: reviewerModel || null }, maxRetries: 0 });
     var reviewOut = await this.tasks.run(reviewTask.id, async function () {
       var rev = Research.criticalReview(draft, byId);
@@ -198,19 +216,22 @@
   function detectGaps(findings) { var gaps = []; findings.forEach(function (f) { if (!f.evidence || !f.evidence.length) gaps.push(f.task && f.task.question ? f.task.question : (f.agent || 'مسألة')); if (f.error) gaps.push('فشل وكيل ' + f.agent + ': ' + f.error); }); return gaps; }
   function pickAgent(team, text) {
     var t = String(text || '').toLowerCase();
-    var all = team || []; team = all.filter(function (a) { return a && a.enabled !== false; }); if (!team.length) team = all.slice(0, 1);
-    function find(key) { return team.filter(function (a) { return a.roleKey === key; })[0]; }
-    if (/(حديث|راوي|إسناد)/.test(t)) return find('hadith') || team[0];
-    if (/(إحصاء|احصاء|إحصائي|احصائي|(?:^|[^\u0621-\u064A])(?:عدد|نسبة|تكرار|كم)(?![\u0621-\u064A])|statistics|count)/.test(t)) return find('statistics') || team[0];
-    if (/(بلاغة|بيان|بديع|استعارة|كناية|مجاز)/.test(t)) return find('balagha') || team[0];
-    if (/(موضوع|محور|مقصد|موضوعات)/.test(t)) return find('quran-topics') || team[0];
-    if (/(تاريخ|سياق|نزول|سبب النزول|أسباب النزول)/.test(t)) return find('history') || team[0];
-    if (/(نحو|صرف|إعراب|اعراب)/.test(t)) return find('nahw-sarf') || team[0];
-    if (/(لغة|معجم|اشتقاق|مرادف|مضاد|معنى|لفظ)/.test(t)) return find('arabic-language') || team[0];
-    if (/(تفسير|تأويل)/.test(t)) return find('tafsir') || team[0];
-    if (/(مصدر|اقتباس|مرجع)/.test(t)) return find('librarian') || team[0];
-    if (/(مخالف|رأي|فرضية|اختلاف)/.test(t)) return find('reviewer') || team[0];
-    return find('quran-text') || team[0];
+    // Writers: never pick a disabled agent or the independent reviewer (maker-checker separation).
+    var pool = team.filter(function (a) { return a.enabled !== false && !a.independent && a.roleKey !== 'reviewer'; });
+    if (!pool.length) pool = team.filter(function (a) { return a.enabled !== false; });
+    if (!pool.length) pool = team;
+    function find(key) { return pool.filter(function (a) { return a.roleKey === key; })[0]; }
+    if (/(حديث|راوي|إسناد)/.test(t)) return find('hadith') || pool[0];
+    if (/(إحصاء|احصاء|إحصائي|احصائي|(?:^|[^\u0621-\u064A])(?:عدد|نسبة|تكرار|كم)(?![\u0621-\u064A])|statistics|count)/.test(t)) return find('statistics') || pool[0];
+    if (/(بلاغة|بيان|بديع|استعارة|كناية|مجاز)/.test(t)) return find('balagha') || pool[0];
+    if (/(موضوع|محور|مقصد|موضوعات)/.test(t)) return find('quran-topics') || pool[0];
+    if (/(تاريخ|سياق|نزول|سبب النزول|أسباب النزول)/.test(t)) return find('history') || pool[0];
+    if (/(نحو|صرف|إعراب|اعراب)/.test(t)) return find('nahw-sarf') || pool[0];
+    if (/(لغة|معجم|اشتقاق|مرادف|مضاد|معنى|لفظ)/.test(t)) return find('arabic-language') || pool[0];
+    if (/(تفسير|تأويل)/.test(t)) return find('tafsir') || pool[0];
+    if (/(مصدر|اقتباس|مرجع)/.test(t)) return find('librarian') || pool[0];
+    if (/(مخالف|رأي|فرضية|اختلاف)/.test(t)) return find('reviewer') || find('history') || pool[0];
+    return find('quran-text') || pool[0];
   }
   function dedupe(list) { var seen = {}; return list.filter(function (e) { if (!e) return false; var k = e.chunkId || JSON.stringify(e); if (seen[k]) return false; seen[k] = 1; return true; }); }
 

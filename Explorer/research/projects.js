@@ -86,7 +86,7 @@
   Projects.prototype.current = function () { return this.store.get('kv', KV_CURRENT).then(function (r) { return r ? r.value : null; }); };
   Projects.prototype.currentProject = function () { var self = this; return this.current().then(function (id) { return id ? self.get(id) : null; }); };
 
-  /* Export full project bundle (for portability / backup). No secrets. */
+  /* Export full project bundle (for portability / backup). No secrets, no device-local paths. */
   Projects.prototype.exportBundle = function (id) {
     var self = this; var stores = ['docs', 'chunks', 'tasks', 'reports', 'team', 'conversations', 'logs'];
     return this.get(id).then(function (project) {
@@ -99,7 +99,10 @@
     });
   };
 
-  /* Import a previously exported bundle into a NEW project id (no cross-project mixing). */
+  var IMPORT_STORES = ['docs', 'chunks', 'tasks', 'reports', 'team', 'conversations', 'logs'];
+
+  /* Import a previously exported bundle into a NEW project id (no cross-project mixing).
+     Only known project data stores are accepted; kv/projects can never be overwritten. */
   Projects.prototype.importBundle = function (bundle) {
     var self = this;
     if (!bundle || bundle.format !== 'mufassir-project') return Promise.reject(new Error('ملف مشروع غير صالح'));
