@@ -33,22 +33,23 @@
   ];
 
   var ADDITIONAL = [
-    { key: 'qiraat', ar: 'فهم القراءات والرسم', en: 'Readings & Orthography', evidence: ['qiraat', 'mushaf'], rule: 'لا تخلط اختلاف القراءة باختلاف التفسير، وثبت الرواية.' },
-    { key: 'tafsir_transmitted', ar: 'التفسير بالمأثور ونقد الرواية', en: 'Transmitted Exegesis', evidence: ['hadith', 'athar', 'isnad'], rule: 'انسب الرواية وميّز درجتها ولا تصححها آلياً.' },
-    { key: 'rhetorical', ar: 'الفهم البلاغي والخطابي', en: 'Rhetorical & Discourse', evidence: ['language', 'rhetoric', 'context'], rule: 'حلل النظم والحجاج والتقديم والتأخير والالتفات بقرائن.' },
-    { key: 'jurisprudential', ar: 'الفهم الفقهي والأصولي', en: 'Jurisprudential & Usuli', evidence: ['fiqh', 'usul', 'tafsir'], rule: 'اعرض المذاهب ومناط الحكم ودلالة النص ولا تصدر فتوى.' },
-    { key: 'theological', ar: 'الفهم العقدي', en: 'Theological Understanding', evidence: ['creed', 'tafsir', 'language'], rule: 'انسب الأقوال للمدارس والعلماء ولا توحّد المختلف فيه.' },
-    { key: 'maqasidi', ar: 'الفهم المقاصدي والأخلاقي', en: 'Maqasidi & Ethical', evidence: ['quran', 'sunnah', 'usul'], rule: 'ميّز المقصد المستقرأ عن النص الصريح وعن التنزيل المعاصر.' },
-    { key: 'intertextual', ar: 'الفهم القرآني البيني', en: 'Intertextual / Quran-by-Quran', evidence: ['cross_ayah', 'quran'], rule: 'اربط الآيات مع توضيح وجه الارتباط وحدوده.' },
-    { key: 'narrative', ar: 'الفهم القصصي والبنائي', en: 'Narrative & Structural', evidence: ['quran', 'surah_context'], rule: 'حلل بنية القصة وتسلسلها دون استكمال الفراغات من الخيال.' },
-    { key: 'historical_critical', ar: 'الفهم التاريخي ونقد المصادر', en: 'Historical-Critical', evidence: ['primary_sources', 'history', 'isnad'], rule: 'رتب المصادر زمنياً وميّز التاريخ الموثق من الرواية والفرضية.' },
-    { key: 'thematic', ar: 'الفهم الموضوعي', en: 'Thematic Understanding', evidence: ['cross_ayah', 'topics', 'tafsir'], rule: 'اجمع الآيات وفق معيار معلن ولا تنتقِ الشواهد المؤيدة فقط.' },
-    { key: 'epistemic', ar: 'الفهم المعرفي وحدود اليقين', en: 'Epistemic & Uncertainty', evidence: ['all_sources', 'method_log'], rule: 'صنّف النتائج إلى قطعي/راجح/مختلف فيه/فرضية/غير معلوم مع سبب.' }
+    { id: 21, axis: 1, mode: 'exegesis', key: 'qiraat', ar: 'فهم القراءات والرسم', en: 'Readings & Orthography', evidence: ['qiraat', 'mushaf'], rule: 'لا تخلط اختلاف القراءة باختلاف التفسير، وثبت الرواية.' },
+    { id: 22, axis: 1, mode: 'verification', key: 'tafsir_transmitted', ar: 'التفسير بالمأثور ونقد الرواية', en: 'Transmitted Exegesis', evidence: ['hadith', 'athar', 'isnad'], rule: 'انسب الرواية وميّز درجتها ولا تصححها آلياً.' },
+    { id: 23, axis: 1, mode: 'exegesis', key: 'rhetorical', ar: 'الفهم البلاغي والخطابي', en: 'Rhetorical & Discourse', evidence: ['language', 'rhetoric', 'context'], rule: 'حلل النظم والحجاج والتقديم والتأخير والالتفات بقرائن.' },
+    { id: 24, axis: 2, mode: 'application', key: 'jurisprudential', ar: 'الفهم الفقهي والأصولي', en: 'Jurisprudential & Usuli', evidence: ['fiqh', 'usul', 'tafsir'], rule: 'اعرض المذاهب ومناط الحكم ودلالة النص ولا تصدر فتوى.' },
+    { id: 25, axis: 4, mode: 'constrained-interpretation', key: 'theological', ar: 'الفهم العقدي', en: 'Theological Understanding', evidence: ['creed', 'tafsir', 'language'], rule: 'انسب الأقوال للمدارس والعلماء ولا توحّد المختلف فيه.' },
+    { id: 26, axis: 3, mode: 'contextual', key: 'maqasidi', ar: 'الفهم المقاصدي والأخلاقي', en: 'Maqasidi & Ethical', evidence: ['quran', 'sunnah', 'usul'], rule: 'ميّز المقصد المستقرأ عن النص الصريح وعن التنزيل المعاصر.' },
+    { id: 27, axis: 1, mode: 'exegesis', key: 'intertextual', ar: 'الفهم القرآني البيني', en: 'Intertextual / Quran-by-Quran', evidence: ['cross_ayah', 'quran'], rule: 'اربط الآيات مع توضيح وجه الارتباط وحدوده.' },
+    { id: 28, axis: 1, mode: 'exegesis', key: 'narrative', ar: 'الفهم القصصي والبنائي', en: 'Narrative & Structural', evidence: ['quran', 'surah_context'], rule: 'حلل بنية القصة وتسلسلها دون استكمال الفراغات من الخيال.' },
+    { id: 29, axis: 3, mode: 'contextual', key: 'historical_critical', ar: 'الفهم التاريخي ونقد المصادر', en: 'Historical-Critical', evidence: ['primary_sources', 'history', 'isnad'], rule: 'رتب المصادر زمنياً وميّز التاريخ الموثق من الرواية والفرضية.' },
+    { id: 30, axis: 1, mode: 'exegesis', key: 'thematic', ar: 'الفهم الموضوعي', en: 'Thematic Understanding', evidence: ['cross_ayah', 'topics', 'tafsir'], rule: 'اجمع الآيات وفق معيار معلن ولا تنتقِ الشواهد المؤيدة فقط.' },
+    { id: 31, axis: 4, mode: 'reflection', key: 'epistemic', ar: 'الفهم المعرفي وحدود اليقين', en: 'Epistemic & Uncertainty', evidence: ['all_sources', 'method_log'], rule: 'صنّف النتائج إلى قطعي/راجح/مختلف فيه/فرضية/غير معلوم مع سبب.' }
   ];
 
   function get(idOrKey) {
-    return LAYERS.find(function (x) { return x.id === idOrKey || x.key === idOrKey; }) ||
-      ADDITIONAL.find(function (x) { return x.key === idOrKey; }) || null;
+    var numeric = typeof idOrKey === 'number' || /^\d+$/.test(String(idOrKey || '')) ? Number(idOrKey) : null;
+    return LAYERS.find(function (x) { return (numeric != null && x.id === numeric) || x.key === String(idOrKey); }) ||
+      ADDITIONAL.find(function (x) { return (numeric != null && x.id === numeric) || x.key === String(idOrKey); }) || null;
   }
 
   function list(options) {
@@ -62,9 +63,12 @@
   function applicability(layer, availableEvidence) {
     var item = typeof layer === 'string' || typeof layer === 'number' ? get(layer) : layer;
     if (!item) return { status: 'unknown-layer', reason: 'طبقة الفهم غير معروفة.' };
-    var available = Array.isArray(availableEvidence) ? availableEvidence : [];
-    if (item.mode === 'modality' && !item.evidence.some(function (x) { return available.indexOf(x) !== -1; })) {
-      return { status: 'not_applicable', reason: 'لا توجد مادة حسية أو متعددة الوسائط لازمة لهذه الطبقة.' };
+    var available = Array.isArray(availableEvidence) ? availableEvidence.map(function (x) {
+      return typeof x === 'string' ? x : (x && (x.type || x.kind || x.sourceType)) || '';
+    }) : [];
+    if (!available.length) return { status: 'not_applicable', reason: 'لا توجد أدلة متاحة بعد لتطبيق هذه العدسة.' };
+    if (!item.evidence.some(function (x) { return x === 'all_sources' || available.indexOf(x) !== -1; })) {
+      return { status: 'not_applicable', reason: 'نوع الأدلة المتاحة لا يطابق متطلبات هذه العدسة.' };
     }
     return { status: 'applicable', reason: item.rule };
   }

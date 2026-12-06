@@ -338,11 +338,11 @@
       var generate = buildGenerate(); var agentGenerate = buildAgentGenerate();
       try { state.quranCorpus = await Quran.load({ store: state.store }); } catch (quranLoadError) { state.quranCorpus = null; }
       var quranReferences = state.quranCorpus ? Quran.search(state.quranCorpus, q, 12).map(function (r) { return { surah_number: r.surah_number, surah_name: r.surah_name, ayah_number: r.ayah_number }; }) : [];
-      var tafsirEvidence = [], tafsirWarnings = [];
+      var tafsirEvidence = [], tafsirWarnings = [], tafsirClient = null;
       var useQuranpedia = document.getElementById('useQuranpedia');
       if (window.MufassirTafsirRAG && useQuranpedia && useQuranpedia.checked) {
         try {
-          var tafsirClient = window.MufassirTafsirRAG.createClient();
+          tafsirClient = window.MufassirTafsirRAG.createClient();
           var retrieved = await tafsirClient.retrieve(q, state.quranCorpus, {
             quranSearch: function (corpus, query, limit) { return Quran.search(corpus, query, limit); },
             maxAyahs: 6, maxBooks: 5, concurrency: 3
@@ -352,9 +352,32 @@
           quranReferences = quranReferences.concat(retrieved.refs || []);
         } catch (tafsirError) { tafsirWarnings.push('تعذر استرجاع كتب التفسير مباشرة: ' + (tafsirError.message || 'خطأ غير معروف')); }
       }
+      var retrieveGapEvidence = tafsirClient ? async function (gapQuery) {
+        var extra = await tafsirClient.retrieve(gapQuery, state.quranCorpus, {
+          quranSearch: function (corpus, query, limit) { return Quran.search(corpus, query, limit); },
+          maxAyahs: 4, maxBooks: 3, concurrency: 2
+        });
+        tafsirWarnings = tafsirWarnings.concat(extra.warnings || []);
+        (extra.refs || []).forEach(function (ref) {
+          if (!quranReferences.some(function (x) { return x.surah_number === ref.surah_number && x.ayah_number === ref.ayah_number; })) quranReferences.push(ref);
+        });
+        return extra.evidence || [];
+      } : null;
       var result, reviewer = null, subtasks = [];
-      if (useTeam) { var r = await state.team.runResearch(state.project.id, q, { kb: state.kb, k: 8, generate: generate, researchGenerate: generate, agentGenerate: agentGenerate, projectProvider: state.provider, defaultProvider: state.provider, quranReferences: quranReferences, externalEvidence: tafsirEvidence }); result = r.draft; reviewer = r.reviewer; subtasks = r.subtasks; }
-      else { result = await Research.research(state.kb, state.project.id, q, { mode: mode, k: 8, generate: generate, quranReferences: quranReferences, externalEvidence: tafsirEvidence }); }
+      if (useTeam) {
+        var r = await state.team.runResearch(state.project.id, q, {
+          kb: state.kb, k: 8, generate: generate, researchGenerate: generate, agentGenerate: agentGenerate,
+          projectProvider: state.provider, defaultProvider: state.provider, quranReferences: quranReferences,
+          externalEvidence: tafsirEvidence, retrieveExternalEvidence: retrieveGapEvidence, maxExternalGapQueries: 2
+        });
+        result = r.draft; reviewer = r.reviewer; subtasks = r.subtasks;
+      } else {
+        result = await Research.research(state.kb, state.project.id, q, {
+          mode: mode, k: 8, generate: generate, quranReferences: quranReferences,
+          externalEvidence: tafsirEvidence, retrieveExternalEvidence: retrieveGapEvidence, maxExternalGapQueries: 2
+        });
+      }
+      result.quranReferences = quranReferences.slice(0, 12);
       result.tafsirEvidence = tafsirEvidence;
       result.tafsirWarnings = tafsirWarnings;
       result.quranVerses = quranReferences.map(function (ref) { var ayah = state.quranCorpus && Quran.getAyah(state.quranCorpus, ref.surah_number, ref.ayah_number); return ayah ? { surah_number: ref.surah_number, surah_name: ref.surah_name, ayah_number: ref.ayah_number, text: ayah.text } : null; }).filter(Boolean);

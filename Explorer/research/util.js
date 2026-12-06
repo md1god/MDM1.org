@@ -59,11 +59,16 @@
       var buf = await crypto.subtle.digest('SHA-256', data);
       return [].slice.call(new Uint8Array(buf)).map(function (x) { return (x < 16 ? '0' : '') + x.toString(16); }).join('');
     }
-    // FNV-1a fallback (non-crypto) for environments without subtle
-    var h = 0x811c9dc5, s = typeof text === 'string' ? text : String.fromCharCode.apply(null, new Uint8Array(data));
-    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h + ((h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24))) >>> 0; }
+    // FNV-1a fallback (non-crypto): hash bytes incrementally without a giant Latin-1 string.
+    return fnv1aBytes(data);
+  }
+
+  function fnv1aBytes(value) {
+    var bytes = value instanceof Uint8Array ? value : new Uint8Array(value);
+    var h = 0x811c9dc5;
+    for (var i = 0; i < bytes.length; i++) { h ^= bytes[i]; h = (h + ((h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24))) >>> 0; }
     return ('00000000' + h.toString(16)).slice(-8);
   }
 
-  return { uuid: uuid, now: now, esc: esc, normalizeForSearch: normalizeForSearch, tokenize: tokenize, yieldToUI: yieldToUI, chunked: chunked, sha256Hex: sha256Hex };
+  return { uuid: uuid, now: now, esc: esc, normalizeForSearch: normalizeForSearch, tokenize: tokenize, yieldToUI: yieldToUI, chunked: chunked, sha256Hex: sha256Hex, fnv1aBytes: fnv1aBytes };
 }));
