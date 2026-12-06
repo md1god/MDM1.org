@@ -413,7 +413,9 @@
             : (lens.status === 'failed' ? 'تعذر تنفيذ الاستعلام: ' + (lens.error || '')
               : (lens.status === 'reflection-only' ? 'عدسة لضبط حدود المعرفة واليقين؛ لا تنفذ استرجاعاً مستقلاً'
                 : (lens.status === 'hypothesis-only' ? 'توليد فرضيات من الأدلة فقط؛ لا تُعرض كحقائق' : 'لم يُعثر على أدلة إضافية من هذه الزاوية')));
-          return '<article class="mf-cat"><h4>' + esc(lens.title || lens.key) + '</h4><p>' + esc(lens.rule || '') + '</p>' +
+          return '<article class="mf-cat"><h4>' + esc(lens.title || lens.key) + '</h4>' +
+            (lens.agent ? '<small>زاوية مقترحة من الوكيل: ' + esc(lens.agent) + '</small>' : '') +
+            '<p>' + esc(lens.rule || '') + '</p>' +
             (lens.query ? '<small>استعلام العدسة: ' + esc(lens.query) + '</small>' : '') + '<p class="mf-muted">' + esc(state) + '</p>' +
             ((lens.evidence || []).length ? '<p>الشواهد: ' + cites(lens.evidence) + '</p>' : '') + '</article>';
         }).join('') + '</div>' : '';
