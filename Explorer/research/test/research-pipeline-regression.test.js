@@ -36,6 +36,7 @@ test('evidence dedupe keeps the highest score and does not collapse unrelated so
     { sourceUrl: 'https://b.test/book', file: 'كتاب ب', page: 1, snippet: 'مصدر آخر', score: 0.5 }
   ]);
   assert.equal(evidence.length, 2);
+  assert.ok(evidence.every((item) => item.chunkId));
   assert.equal(evidence[0].score, 0.9);
   assert.equal(evidence[1].sourceUrl, 'https://b.test/book');
 });
