@@ -277,9 +277,12 @@
     var best = Object.create(null);
     (Array.isArray(list) ? list : []).forEach(function (e, index) {
       if (!e) return;
+      var sourceIdentity = e.sourceUrl || e.apiUrl || e.source || e.file || e.title || '';
       var key = e.chunkId != null && String(e.chunkId)
         ? 'chunk:' + String(e.chunkId)
-        : 'source:' + [e.sourceUrl || e.apiUrl || e.source || '', e.file || e.title || '', e.page == null ? '' : e.page, e.section || '', e.text || e.snippet || ''].join('|');
+        : (sourceIdentity
+          ? 'source:' + [e.sourceUrl || e.apiUrl || e.source || '', e.file || e.title || '', e.page == null ? '' : e.page, e.section || ''].join('|')
+          : 'content:' + String(e.text || e.snippet || ''));
       if (!best[key] || Number(e.score || 0) > Number(best[key].score || 0)) best[key] = e;
     });
     return Object.keys(best).map(function (key) { return best[key]; })

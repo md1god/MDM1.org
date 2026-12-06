@@ -80,7 +80,7 @@
 
   async function remoteEmbed(provider, texts) {
     var url = provider.url; if (!url) throw new Error('رابط المزوّد غير مضبوط');
-    if (provider.flavor === 'ollama' && /\\/api\\/embeddings$/.test(url)) url = url.replace(/\\/api\\/embeddings$/, '/api/embed');
+    if (provider.flavor === 'ollama' && /\/api\/embeddings$/.test(url)) url = url.replace(/\/api\/embeddings$/, '/api/embed');
     texts = Array.isArray(texts) ? texts : [String(texts || '')];
     if (!texts.length) return [];
     var headers = { 'Content-Type': 'application/json' }; if (provider.apiKey) headers.Authorization = 'Bearer ' + provider.apiKey;
