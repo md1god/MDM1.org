@@ -72,3 +72,17 @@ test('research report preserves applied exploration lenses and their evidence lo
   assert.match(Report.renderMarkdown(report), /الفهم الموضوعي/);
   assert.match(Report.renderMarkdown(report), /tafsir\.txt — ص 12/);
 });
+
+test('untrusted newlines cannot inject markdown headings; txt drops bold markers; safeName avoids device names', () => {
+  const R = require('../report.js');
+  const rep = R.buildReport({ projectId: 'p', question: 'q\n# حقن', evidence: [{ file: 'a\n## x.txt', snippet: 's\n# H', chunkId: '1' }], lenses: [{ title: 'L', status: 'applied', evidence: [{ file: 'f', snippet: 'a\n# inj' }] }] }, { title: 'T\n# X' });
+  const md = R.renderMarkdown(rep);
+  assert.equal(/^# (?!T )/m.test(md), false);
+  assert.equal(/^## x\.txt/m.test(md), false);
+  assert.equal(/^# inj/m.test(md), false);
+  assert.equal(R.renderTxt(rep).includes('**'), false);
+  assert.equal(R.safeName('CON'), '_CON');
+  assert.equal(R.safeName('nul.txt'), '_nul.txt');
+  assert.equal(R.safeName('..'), 'report');
+  assert.equal(R.safeName('تقرير.'), 'تقرير');
+});
