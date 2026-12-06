@@ -246,7 +246,18 @@
       try {
         var ai = await options.generate({ question: question, plan: plan, evidence: evidence.slice(0, k), type: type, claims: claims, quranReferences: result.quranReferences, lenses: lenses });
         if (ai && ai.text) {
-          result.modelAnalysis = { text: String(ai.text), provider: ai.provider || null, model: ai.model || null, category: CATEGORY.MODEL_ANALYSIS, status: 'unverified', displayable: false };
+          var structuredClaims = validateModelClaims(ai.text, evidence.slice(0, k), byId);
+          if (structuredClaims.length) {
+            result.modelAnalysis = {
+              text: structuredClaims.map(function (claim) { return claim.text; }).join('\n'),
+              claims: structuredClaims, provider: ai.provider || null, model: ai.model || null,
+              category: CATEGORY.MODEL_ANALYSIS, status: 'validated', displayable: true,
+              validation: { exactCitations: true, semanticEntailmentChecked: false },
+              note: 'تم التحقق من مطابقة الاقتباسات للمصادر؛ لم يتم إثبات صحة الاستنتاج دلالياً.'
+            };
+          } else {
+            result.modelAnalysis = { text: String(ai.text), provider: ai.provider || null, model: ai.model || null, category: CATEGORY.MODEL_ANALYSIS, status: 'unverified', displayable: false };
+          }
           result.generatedBy = ai.provider || 'provider';
         }
       } catch (e) { result.providerError = e.message; }
@@ -312,6 +323,41 @@
     result.confidence = confidenceScore(evidence, review);
     result.limitations = buildLimitations(result);
     return result;                                                     // 13 saved by caller in project
+  }
+
+  /* Accept only structured model claims whose quoted snippets exactly match evidence shown to the model. */
+  function validateModelClaims(raw, allowedEvidence, corpusByChunkId) {
+    var source = String(raw || '').trim().replace(/^\uFEFF/, '')
+      .replace(/^\x60\x60\x60(?:json)?\s*/i, '').replace(/\s*\x60\x60\x60$/, '');
+    var parsed;
+    try { parsed = JSON.parse(source); } catch (error) { return []; }
+    if (!parsed || !Array.isArray(parsed.claims)) return [];
+    var allowed = Object.create(null);
+    (allowedEvidence || []).forEach(function (item) {
+      if (item && item.chunkId) allowed[String(item.chunkId)] = item;
+    });
+    var accepted = [];
+    parsed.claims.slice(0, 8).forEach(function (candidate) {
+      var text = String(candidate && candidate.text || '').trim();
+      if (!text || text.length > 2000 || !Array.isArray(candidate.citations) ||
+          candidate.citations.length === 0 || candidate.citations.length > 5) return;
+      var citations = [], citationFailure = false;
+      candidate.citations.forEach(function (citation) {
+        var id = String(citation && citation.chunkId || '');
+        var quote = String(citation && (citation.snippet || citation.quote) || '').trim();
+        if (!id || !quote || !Object.prototype.hasOwnProperty.call(allowed, id)) { citationFailure = true; return; }
+        var sourceItem = allowed[id];
+        var check = verifyCitation({ chunkId: id, snippet: quote }, corpusByChunkId);
+        if (!check.ok) { citationFailure = true; return; }
+        citations.push(Object.assign({}, sourceItem, { snippet: quote }));
+      });
+      if (!citationFailure && citations.length === candidate.citations.length) accepted.push({
+        id: 'model-claim-' + (accepted.length + 1), text: text,
+        category: CATEGORY.MODEL_ANALYSIS, citations: citations,
+        status: 'citation-checked-not-semantically-verified'
+      });
+    });
+    return accepted;
   }
 
   function buildLensQueries(question, type, evidence, quranReferences, maxLenses, selectedLayers) {
@@ -494,5 +540,5 @@
 
   function suggestLenses(question, evidence, quranReferences, maxLenses, selectedLayers) { return buildLensQueries(question, classifyType(question), evidence, quranReferences || [], maxLenses, selectedLayers); }
 
-  return { research: research, CATEGORY: CATEGORY, RESEARCH_TYPE: RESEARCH_TYPE, classifyType: classifyType, decompose: decompose, verifyCitation: verifyCitation, criticalReview: criticalReview, findConflicts: findConflicts, categorize: categorize, synthesize: synthesize, citeLabel: citeLabel, dedupeEvidence: dedupeEvidence, suggestLenses: suggestLenses };
+  return { research: research, validateModelClaims: validateModelClaims, CATEGORY: CATEGORY, RESEARCH_TYPE: RESEARCH_TYPE, classifyType: classifyType, decompose: decompose, verifyCitation: verifyCitation, criticalReview: criticalReview, findConflicts: findConflicts, categorize: categorize, synthesize: synthesize, citeLabel: citeLabel, dedupeEvidence: dedupeEvidence, suggestLenses: suggestLenses };
 }));

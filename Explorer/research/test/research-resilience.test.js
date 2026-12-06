@@ -57,3 +57,67 @@ test('unverified free-form model output never enters final findings', async () =
   assert.doesNotMatch(result.finalAnswer, /ادعاء مولّد بلا إحالات/);
   assert.match(result.finalAnswer, /النص|الأدلة|الإجابة/);
 });
+
+test('structured model claims display only when their exact citations match supplied evidence', async () => {
+  const evidence = {
+    chunkId: 'c1', file: 'source.txt', snippet: 'نص موثق محفوظ…', text: 'هذا نص موثق محفوظ في المصدر الأصلي.',
+    score: 0.8, mode: 'keyword'
+  };
+  const kb = {
+    search: async () => [evidence],
+    listChunks: async () => [{ id: 'c1', file: 'source.txt', text: evidence.text }]
+  };
+  const result = await Research.research(kb, 'p', 'ما الدليل على النص؟', {
+    maxRetries: 0,
+    generate: async () => ({
+      provider: 'test', text: JSON.stringify({ claims: [{
+        text: 'يقدم المصدر نصاً محفوظاً ذا صلة بالسؤال.',
+        citations: [{ chunkId: 'c1', snippet: 'نص موثق محفوظ' }]
+      }] })
+    })
+  });
+  assert.equal(result.modelAnalysis.status, 'validated');
+  assert.equal(result.modelAnalysis.displayable, true);
+  assert.equal(result.modelAnalysis.validation.semanticEntailmentChecked, false);
+  assert.equal(result.modelAnalysis.claims.length, 1);
+  assert.equal(result.modelAnalysis.claims[0].citations[0].chunkId, 'c1');
+  assert.doesNotMatch(result.finalAnswer, /يقدم المصدر نصاً محفوظاً/);
+});
+
+
+test('a structured model claim is hidden if any one of its citations is invalid', async () => {
+  const evidence = { chunkId: 'c1', file: 'source.txt', snippet: 'نص أصلي', text: 'هذا نص أصلي محفوظ.' };
+  const kb = {
+    search: async () => [evidence],
+    listChunks: async () => [{ id: 'c1', file: 'source.txt', text: evidence.text }]
+  };
+  const result = await Research.research(kb, 'p', 'سؤال', {
+    maxRetries: 0,
+    generate: async () => ({ text: JSON.stringify({ claims: [{
+      text: 'ادعاء بإحالتين إحداهما مختلقة',
+      citations: [
+        { chunkId: 'c1', snippet: 'نص أصلي' },
+        { chunkId: 'c1', snippet: 'اقتباس غير موجود' }
+      ]
+    }] }) })
+  });
+  assert.equal(result.modelAnalysis.status, 'unverified');
+  assert.equal(result.modelAnalysis.displayable, false);
+});
+test('structured model claims with invented quotations remain hidden', async () => {
+  const evidence = { chunkId: 'c1', file: 'source.txt', snippet: 'نص أصلي', text: 'هذا نص أصلي محفوظ.' };
+  const kb = {
+    search: async () => [evidence],
+    listChunks: async () => [{ id: 'c1', file: 'source.txt', text: evidence.text }]
+  };
+  const result = await Research.research(kb, 'p', 'سؤال', {
+    maxRetries: 0,
+    generate: async () => ({ text: JSON.stringify({ claims: [{
+      text: 'ادعاء مختلق', citations: [{ chunkId: 'c1', snippet: 'اقتباس غير موجود' }]
+    }] }) })
+  });
+  assert.equal(result.modelAnalysis.status, 'unverified');
+  assert.equal(result.modelAnalysis.displayable, false);
+  assert.doesNotMatch(result.finalAnswer, /ادعاء مختلق/);
+});
+
