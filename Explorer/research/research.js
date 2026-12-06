@@ -322,7 +322,7 @@
           : type === RESEARCH_TYPE.HADITH
             ? ['tafsir_transmitted', 'historical_critical', 'critical', 'epistemic']
             : type === RESEARCH_TYPE.QURAN_EXEGESIS
-              ? ['literal', 'linguistic', 'thematic', 'intertextual', 'systemic', 'analytical', 'critical', 'symbolic', 'inductive_deductive']
+              ? ['literal', 'thematic', 'critical', 'intertextual', 'linguistic', 'systemic', 'analytical', 'symbolic', 'inductive_deductive']
               : ['critical', 'analytical', 'systemic', 'thematic', 'intertextual', 'linguistic', 'historical_critical', 'quantitative', 'symbolic', 'inductive_deductive'];
     var priorityIndex = Object.create(null);
     priority.forEach(function (key, index) { priorityIndex[key] = index; });
@@ -359,7 +359,7 @@
       return ai - bi || a.id - b.id;
     });
     var limit = Number(maxLenses);
-    if (!Number.isFinite(limit) || limit <= 0) limit = 3;
+    if (!Number.isFinite(limit) || limit <= 0) limit = 4;
     limit = Math.max(1, Math.min(5, Math.floor(limit)));
     var retrievalLenses = candidates.slice(0, limit).map(function (layer) {
       return {
