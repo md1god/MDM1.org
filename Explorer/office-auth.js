@@ -311,7 +311,8 @@
   function signInWithGoogle() {
     if (!enabled) return Promise.reject(new Error('تسجيل الدخول غير مفعّل في هذا النشر.'));
     var verifier = randomVerifier();
-    localStorage.setItem(pkceKey, verifier);
+    try { localStorage.setItem(pkceKey, verifier); }
+    catch (e) { return Promise.reject(new Error('تعذّر حفظ جلسة PKCE المؤقتة في هذا المتصفح. اسمح بتخزين الموقع ثم أعد المحاولة.')); }
     return challengeOf(verifier).then(function (challenge) {
       var params = new URLSearchParams({
         provider: 'google',
@@ -319,7 +320,6 @@
         redirect_to: redirectTo(),
         code_challenge: challenge,
         code_challenge_method: 's256',
-        prompt: 'select_account',
         apikey: String(AUTH.publishableKey || '')
       });
       location.assign(authBase + '/authorize?' + params.toString());
