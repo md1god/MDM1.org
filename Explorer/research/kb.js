@@ -59,7 +59,7 @@
         }
       }
     }
-    var embeddingDimensionMatches = activeEmbeddingDim != null && existingEmbeddingDim === activeEmbeddingDim;
+    var embeddingDimensionMatches = activeEmbeddingDim == null ? existingEmbeddingDim != null : existingEmbeddingDim === activeEmbeddingDim;
     if (existing && existing.status === 'indexed' && existing.contentHash === contentHash &&
         existing.embeddingModel === activeEmbeddingModel && embeddingDimensionMatches &&
         existing.chunkCount > 0 && !options.force) {
@@ -221,8 +221,9 @@
     var activeTag = embeddingTag(this.embedder);
     this.embeddingModel = activeTag;
     var scored = chunks.filter(function (c) {
+      if (!Array.isArray(c.vector) || c.vector.length !== qv.length) return false;
       if (c.embeddingModel) return c.embeddingModel === activeTag;
-      return Array.isArray(c.vector) && c.vector.length === qv.length;
+      return true;
     }).map(function (c) { return { chunk: c, score: Embed.cosine(qv, c.vector || []) }; })
       .filter(function (s) { return s.score > 0.0001; }).sort(function (a, b) { return b.score - a.score; });
     return scored.slice(0, k || 8).map(function (s) { return toCitation(s.chunk, s.score, 'semantic'); });

@@ -190,3 +190,47 @@ test('invalid embedding batch cannot overwrite a valid previous index', async ()
   assert.deepEqual(await store.get('docs', first.doc.id), oldDoc);
   assert.deepEqual(await store.all('chunks'), oldChunks);
 });
+
+test('remote embedder keeps its dimension unknown until the first provider response', async () => {
+  const originalFetch = global.fetch;
+  global.fetch = async () => ({
+    ok: true,
+    json: async () => ({ data: [{ embedding: [1, 0, 0, 0] }] })
+  });
+  try {
+    const embedder = Embed.createEmbedder({
+      type: 'remote', name: 'stable-remote-model', version: '1',
+      url: 'https://embed.test/v1/embeddings', consent: true
+    });
+    assert.equal(embedder.dim, null);
+    await embedder.embed('اختبار البعد');
+    assert.equal(embedder.dim, 4);
+  } finally { global.fetch = originalFetch; }
+});
+
+test('same remote model with unknown configured dimension does not re-index unchanged content', async () => {
+  const store = new Store.Store(new Store.MemoryBackend());
+  const input = { name: 'dynamic.txt', sourceKey: 'dynamic.txt', bytes: bytes('محتوى ثابت') };
+  const makeEmbedder = () => ({
+    type: 'remote', name: 'stable-remote-model', version: '1', dim: null,
+    embed: async () => [1, 0, 0, 0],
+    embedBatch: async (texts) => texts.map(() => [1, 0, 0, 0])
+  });
+  const first = await new KB(store, makeEmbedder()).indexDocument('project', input);
+  assert.equal(first.doc.embeddingDim, 4);
+  const second = await new KB(store, makeEmbedder()).indexDocument('project', input);
+  assert.equal(second.status, 'unchanged');
+});
+
+test('semantic retrieval excludes same-model vectors with a stale dimension', async () => {
+  const chunks = [{
+    id: 'stale', projectId: 'p', docId: 'd', file: 'stale.txt',
+    text: 'نص قديم', vector: [1, 0], embeddingModel: 'same-model@1', embeddingDim: 2
+  }];
+  const embedder = {
+    type: 'remote', name: 'same-model', version: '1', dim: 3,
+    embed: async () => [1, 0, 0]
+  };
+  const kb = new KB({ byProject: async () => chunks }, embedder);
+  assert.deepEqual(await kb.semanticSearch('p', 'query', 5), []);
+});
