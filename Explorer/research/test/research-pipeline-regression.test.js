@@ -72,6 +72,7 @@ test('remote embedding batches inputs and adopts provider vector dimension', asy
 test('hash fallback processes large byte arrays without Latin-1 expansion', () => {
   const hash = Util.fnv1aBytes(new Uint8Array(1024 * 1024));
   assert.match(hash, /^[0-9a-f]{8}$/);
+  assert.equal(Util.fnv1aBytes(new Uint8Array(0)), '811c9dc5');
 });
 
 test('invalid numeric HTML entities never throw RangeError', () => {
