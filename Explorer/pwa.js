@@ -3,19 +3,24 @@
 (function () {
   'use strict';
   var VERSION = '20261206pwa169';
-  var deferredPrompt = null, installed = false;
+  var deferredPrompt = null, installed = false, versionCheckAt = 0, versionCheckPromise = null;
   var standalone = !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 
   function secureContext() { return location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1'; }
 
   /* update: register with new version; activate next open; never reload aggressively */
   function checkRemoteVersion() {
-    if (!navigator.onLine || !('serviceWorker' in navigator)) return;
-    fetch('./VERSION?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (txt) {
+    if (!navigator.onLine || !('serviceWorker' in navigator)) return Promise.resolve(false);
+    var now = Date.now();
+    if (versionCheckPromise) return versionCheckPromise;
+    if (now - versionCheckAt < 60000) return Promise.resolve(false);
+    versionCheckAt = now;
+    versionCheckPromise = fetch('./VERSION?t=' + now, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (txt) {
       var remote = String(txt || '').trim();
-      if (!/^20\d{6}pwa\d+[a-z0-9]*$/.test(remote) || remote === VERSION) return;
-      navigator.serviceWorker.register('./sw.js?v=' + remote, { scope: './' }).then(function (reg) { if (reg && reg.update) reg.update(); }).catch(function () {});
-    }).catch(function () {});
+      if (!/^20\d{6}pwa\d+[a-z0-9]*$/.test(remote) || remote === VERSION) return false;
+      return navigator.serviceWorker.register('./sw.js?v=' + remote, { scope: './' }).then(function (reg) { if (reg && reg.update) return reg.update(); return true; });
+    }).catch(function () { return false; }).then(function (result) { versionCheckPromise = null; return result; }, function (error) { versionCheckPromise = null; throw error; });
+    return versionCheckPromise;
   }
 
   if ('serviceWorker' in navigator && secureContext()) {
@@ -45,17 +50,24 @@
   }
   function install() {
     if (standalone || installed) { toast(tr('pwaAlreadyInstalled', 'مستكشف مثبّت بالفعل.')); return Promise.resolve({ ok: true }); }
-    if (deferredPrompt && typeof deferredPrompt.prompt === 'function') { deferredPrompt.prompt(); return Promise.resolve(deferredPrompt.userChoice).then(function (c) { deferredPrompt = null; if (c && c.outcome === 'accepted') installed = true; updateButtons(); }).catch(function () {}); }
+    if (deferredPrompt && typeof deferredPrompt.prompt === 'function') {
+      var promptEvent = deferredPrompt; deferredPrompt = null;
+      promptEvent.prompt();
+      return Promise.resolve(promptEvent.userChoice).then(function (c) {
+        if (c && c.outcome === 'accepted') installed = true;
+        updateButtons(); return { ok: !!(c && c.outcome === 'accepted'), outcome: c && c.outcome };
+      }).catch(function () { updateButtons(); return { ok: false }; });
+    }
     showInstallHelp(); return Promise.resolve({ ok: false });
   }
   function showInstallHelp() {
-    var existing = document.getElementById('mufassirInstallHelp'); if (existing) existing.remove();
+    var existing = document.getElementById('mufassirInstallHelp'); if (existing) { var oldClose = existing.querySelector('[data-install-close]'); if (oldClose) oldClose.click(); else existing.remove(); }
     var prevFocus = document.activeElement;
     var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     var android = /android/i.test(navigator.userAgent);
     var steps = ios ? tr('pwaHelpIos', '<li>اضغط زر المشاركة في Safari.</li><li>اختر «إضافة إلى الشاشة الرئيسية» ثم اضغط «إضافة».</li>') : android ? tr('pwaHelpAndroid', '<li>افتح قائمة ⋮ في Chrome.</li><li>اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية» واتبع التعليمات.</li>') : tr('pwaHelpDesktop', '<li>افتح قائمة المتصفح (⋮ أو ⋯).</li><li>اختر «تثبيت مستكشف» أو «تثبيت الصفحة كتطبيق».</li>');
     var modal = document.createElement('div'); modal.id = 'mufassirInstallHelp'; modal.className = 'mf-install-help';
-    modal.innerHTML = '<section class="mf-install-help-card" role="dialog" aria-modal="true" aria-labelledby="mfInstallTitle"><h2 id="mfInstallTitle">' + tr('pwaHelpTitle', 'تثبيت مستكشف على جهازك') + '</h2><p>' + tr('pwaHelpDesc', 'يُثبّت كتطبيق ويب (PWA) من المتصفح، ويعمل دون اتصال بعد أول زيارة. لا يلزم تنزيل ملف APK أو EXE.') + '</p><ol>' + steps + '</ol><div class="mf-row-actions"><button class="mf-btn primary" id="mfInstallClose" type="button">' + tr('pwaOk', 'حسناً') + '</button></div></section>';
+    modal.innerHTML = '<section class="mf-install-help-card" role="dialog" aria-modal="true" aria-labelledby="mfInstallTitle"><h2 id="mfInstallTitle">' + tr('pwaHelpTitle', 'تثبيت مستكشف على جهازك') + '</h2><p>' + tr('pwaHelpDesc', 'يُثبّت كتطبيق ويب (PWA) من المتصفح، ويعمل دون اتصال بعد أول زيارة. لا يلزم تنزيل ملف APK أو EXE.') + '</p><ol>' + steps + '</ol><div class="mf-row-actions"><button class="mf-btn primary" id="mfInstallClose" data-install-close type="button">' + tr('pwaOk', 'حسناً') + '</button></div></section>';
     document.body.appendChild(modal);
     var onKeyDown = function (e) { if (e.key === 'Escape') { e.preventDefault(); close(); } };
     var close = function () {
