@@ -210,7 +210,7 @@ test('a failed lens retrieval is reported without aborting the research result',
     },
     listChunks: async () => [{ id: evidence.chunkId, file: evidence.file, text: evidence.text }]
   };
-  const result = await Research.research(kb, 'p', 'تفسير الآية والسياق', {
+  const result = await Research.research(kb, 'p', 'ما تفسير الآية؟', {
     maxRetries: 0, maxLenses: 3,
     quranReferences: [{ surah_number: 1, ayah_number: 1 }, { surah_number: 2, ayah_number: 1 }]
   });
