@@ -236,7 +236,7 @@
         searched[gaps[g]] = true;
         var foundForGap = [];
         try {
-          foundForGap = await kb.search(projectId, gaps[g], { mode: options.mode || 'hybrid', k: k, filter: options.filter }) || [];
+          foundForGap = await kb.search(projectId, gaps[g], { mode: options.mode || 'hybrid', k: k, filter: options.filter, minKeywordCoverage: options.minKeywordCoverage }) || [];
           additions = additions.concat(foundForGap);
         } catch (searchError) {
           result.retrievalErrors = (result.retrievalErrors || []).concat([{ query: gaps[g], error: searchError.message || String(searchError) }]);
