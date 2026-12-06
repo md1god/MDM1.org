@@ -171,3 +171,22 @@ test('setEmbedder atomically updates both document metadata and chunk vectors', 
   assert.equal(chunk.embeddingDim, 3);
   assert.deepEqual(chunk.vector, [0, 1, 0]);
 });
+
+test('invalid embedding batch cannot overwrite a valid previous index', async () => {
+  const store = new Store.Store(new Store.MemoryBackend());
+  const initial = new KB(store, Embed.createEmbedder({ type: 'builtin' }));
+  const first = await initial.indexDocument('project', {
+    name: 'safe.txt', sourceKey: 'safe.txt', bytes: bytes('الفهرس السابق السليم.')
+  });
+  const oldDoc = await store.get('docs', first.doc.id);
+  const oldChunks = await store.all('chunks');
+  const invalid = new KB(store, {
+    type: 'remote', name: 'bad-embedder', version: '1', dim: 2,
+    embedBatch: async () => [[1, 0], [Number.NaN, 0]]
+  });
+  await assert.rejects(() => invalid.indexDocument('project', {
+    name: 'safe.txt', sourceKey: 'safe.txt', bytes: bytes('المحتوى البديل.')
+  }), /متجهات صالحة/);
+  assert.deepEqual(await store.get('docs', first.doc.id), oldDoc);
+  assert.deepEqual(await store.all('chunks'), oldChunks);
+});
