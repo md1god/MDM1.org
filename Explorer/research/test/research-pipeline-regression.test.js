@@ -41,6 +41,11 @@ test('chunking preserves heading names, word boundaries, and source offsets', ()
   assert.ok(chunks.every((part) => part.charEnd === body.length || /\s/.test(body[part.charEnd])));
 });
 
+test('Arabic light stemming leaves short function words unchanged', () => {
+  assert.equal(Embed.lightStem('في'), 'في');
+  assert.equal(Embed.lightStem('من'), 'من');
+});
+
 test('remote embedding batches inputs and adopts provider vector dimension', async () => {
   const originalFetch = global.fetch;
   let requestBody;
