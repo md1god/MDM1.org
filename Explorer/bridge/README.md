@@ -18,3 +18,9 @@ node bridge/mufassir-bridge.js --root "D:\Quran-Research" [--root <مجلد2>] [
 
 ## الأمان
 لا وصول خارج المجلدات المصرّحة. منع Path Traversal + مطلق + drive + UNC + NUL + محارف تحكم + أسماء Windows محجوزة + محاولات مشفّرة. **منع Symlink escape** (`lstat` كل مكوّن + `realpath` داخل الجذر + `O_NOFOLLOW`). CORS localhost فقط. توكن ثابت الزمن. سجل `.mufassir/operations.log` بدون محتوى/أسرار. منع `.git`/`node_modules`/`.mufassir` في الفهرسة. 
+
+## OpenCode المجاني عبر الجسر (`/mufassir-api/opencode/v1/*`)
+نماذج OpenCode المجانية لا تقبل الطلبات المباشرة من المتصفح ولا من أي تطبيق غير برنامج OpenCode نفسه، لذلك يشغّل الجسر برنامج `opencode` المثبّت على جهازك ويرجّع الرد بصيغة OpenAI.
+- المتطلبات: تثبيت OpenCode (`npm i -g opencode-ai`) وتشغيل الجسر على جهازك، وفتح المفسّر من عنوان الجسر (`http://127.0.0.1:8787/`).
+- في المفسّر → الإعدادات: اختر «OpenCode المجاني — عبر الجسر المحلي»، وضع **X-Mufassir-Token** في حقل المفتاح، ثم «تحديث النماذج المتاحة» لتظهر كل النماذج التي يعرضها `opencode models opencode` (لا يوجد اسم نموذج ثابت)، واختر منها.
+- الموجّه يُرسل عبر stdin (لا في سطر الأوامر)، ويُتحقَّق من معرّف النموذج، ولا تُطلب أدوات. متغير `OPENCODE_BIN` يغيّر مسار البرنامج.
