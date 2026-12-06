@@ -152,7 +152,7 @@ test('Explorer UI: provider connection failure and offline recovery remain expli
     const page = await context.newPage();
     const fakeJwtForCi = 'eyJhbGciOiJub25lIn0.eyJzdWIiOiJjaS11c2VyIiwiYWFsIjoiYWFsMSJ9.signature';
     await page.addInitScript((token) => {
-      localStorage.setItem('mdm1_mufassir_v1_auth', JSON.stringify({
+      localStorage.setItem('mdm1_office_v2_auth', JSON.stringify({
         access_token: token, refresh_token: 'ci-refresh', token_type: 'bearer',
         expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600
       }));
