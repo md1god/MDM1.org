@@ -32,5 +32,55 @@
       return caches.delete(CACHE).then(function () { throw error; });
     }));
   });
+  self.addEventListener('activate', function (event) {
+    event.waitUntil(caches.keys().then(function (keys) {
+      return Promise.all(keys.filter(function (k) {
+        return k.indexOf('mufassir-pwa-') === 0 && k !== CACHE;
+      }).map(function (k) { return caches.delete(k); }));
+    }).then(function () { return self.clients.claim(); }));
+  });
+
+  self.addEventListener('fetch', function (event) {
+    var req = event.request;
+    if (req.method !== 'GET') return;
+    var url;
+    try { url = new URL(req.url); } catch (e) { return; }
+    if (url.origin !== self.location.origin) return;
+    if (url.pathname.indexOf('/mufassir-api/') !== -1 || url.pathname.indexOf('/api/') !== -1) return;
+    if (url.pathname.indexOf('/bridge/') !== -1) return;
+
+    if (req.mode === 'navigate') {
+      event.respondWith(fetch(req).then(function (res) {
+        if (res && res.status === 200) {
+          return caches.open(CACHE).then(function (cache) {
+            return cache.put(req, res.clone()).catch(function () {}).then(function () { return res; });
+          });
+        }
+        if (res && res.status >= 500) {
+          return caches.match(req, { ignoreSearch: true }).then(function (hit) {
+            return hit || caches.match('./index.html?v=' + VERSION);
+          }).then(function (fallback) { return fallback || res; });
+        }
+        return res;
+      }).catch(function () {
+        return caches.match(req, { ignoreSearch: true }).then(function (hit) {
+          return hit || caches.match('./index.html?v=' + VERSION);
+        }).then(function (fallback) { return fallback || Response.error(); });
+      }));
+      return;
+    }
+
+    if (!STATIC.test(url.pathname)) return;
+    event.respondWith(caches.open(CACHE).then(function (cache) {
+      return cache.match(req, { ignoreSearch: true }).then(function (hit) {
+        return fetch(new Request(req, { cache: 'reload' })).then(function (res) {
+          if (res && res.status === 200) {
+            return cache.put(req, res.clone()).catch(function () {}).then(function () { return res; });
+          }
+          return res && res.status >= 500 && hit ? hit : res;
+        }).catch(function () { return hit || Response.error(); });
+      });
+    }));
+  });
   // local data preserved across updates: IndexedDB/localStorage untouched by SW.
 })();
