@@ -64,7 +64,9 @@
         L.push('### ' + (lens.title || lens.key));
         if (lens.rule) L.push(lens.rule);
         if (lens.query) L.push('استعلام العدسة: ' + lens.query);
-        L.push('الحالة: ' + (lens.status === 'applied' ? 'استُرجعت أدلة (' + (lens.evidenceCount || 0) + ')' : (lens.status === 'failed' ? 'تعذر التنفيذ' : 'لم تظهر أدلة إضافية')));
+        var lensStatus = lens.status === 'applied' ? 'استُرجعت أدلة (' + (lens.evidenceCount || 0) + ')'
+          : (lens.status === 'failed' ? 'تعذر التنفيذ' : (lens.status === 'reflection-only' ? 'عدسة تأملية لضبط حدود اليقين' : (lens.status === 'hypothesis-only' ? 'فرضيات فقط وليست نتائج' : 'لم تظهر أدلة إضافية')));
+        L.push('الحالة: ' + lensStatus);
         (lens.evidence || []).forEach(function (item) { L.push('- ' + cite(item) + (item.snippet ? ': ' + item.snippet : '')); });
         L.push('');
       });
