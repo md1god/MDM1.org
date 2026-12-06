@@ -235,7 +235,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible,.mf-nav-item:focus-vi
 .mf-agent-controls label{margin:0;font-size:.78rem}
 .mf-agent-controls .mf-check{grid-column:1 / -1}
 .mf-agent-controls .mf-btn{grid-column:1 / -1;justify-self:start}
-@media(max-width:540px){.mf-agent-controls{grid-template-columns:1fr;min-width:100%}.mf-agent-controls .mf-check,.mf-agent-controls .mf-btn{grid-column:auto}.mf-agent>.danger{width:100%}}
+@media(max-width:540px){.mf-agent-controls{grid-template-columns:1fr;min-width:100%}.mf-agent-controls .mf-check,.mf-agent-controls .mf-btn{grid-column:auto}.mf-agent-details>.danger{width:100%}}
 
 /* Professional dashboard layer */
 .mf-home-hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1.5rem;align-items:center;position:relative;overflow:hidden;margin-bottom:1rem;padding:clamp(1.2rem,4vw,2.4rem);border:1px solid rgba(201,168,76,.42);border-radius:22px;background:linear-gradient(120deg,rgba(16,12,8,.97),rgba(24,19,13,.78)),url('../explorer-card.jpg') center/cover;box-shadow:0 24px 60px rgba(0,0,0,.3)}

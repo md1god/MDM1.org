@@ -118,6 +118,9 @@
   /* ---------------- render shell ---------------- */
   function render() {
     I.apply();
+    var root = app();
+    var previousNav = root && root.querySelector('.mf-nav');
+    var navScrollLeft = previousNav ? previousNav.scrollLeft : null;
     var sections = [
       { id: 'home', icon: '🏠', label: t('home') },
       { id: 'projects', icon: '🗂️', label: t('projects') },
@@ -131,22 +134,24 @@
       { id: 'pulls', icon: '🔀', label: t('pullRequests') },
       { id: 'settings', icon: '⚙️', label: t('settings') }
     ];
-    app().innerHTML =
+    root.innerHTML =
       '<header class="mf-topbar"><div class="mf-brand">' +
       '<img class="mf-logo" src="explorer-card.jpg" alt="" width="52" height="52" /><div><h1>' + esc(t('appName')) + ' <small>' + esc(t('appNameEn')) + '</small></h1><p class="mf-tagline">' + esc(t('tagline')) + '</p></div></div>' +
       '<div class="mf-top-actions">' +
       (state.project ? '<span class="mf-current">' + esc(state.project.name) + '</span>' : '') +
-      '<button class="mf-btn mf-install-btn install-app-btn" id="installAppBtn" type="button" title="' + esc(t('installAppTitle')) + '">' + esc(t('installApp')) + '</button>' +
-      '<button class="mf-btn mf-sync-btn" id="cloudSyncBtn" type="button" title="' + esc(t('cloudSyncTitle')) + '">' + esc(t('cloudSyncBtn')) + '</button>' +
-      '<button class="mf-btn" id="langToggle" title="' + esc(t('language')) + '">' + (I.getLang() === 'ar' ? 'EN' : 'عربي') + '</button>' +
+      '<button class="mf-btn mf-install-btn install-app-btn" id="installAppBtn" type="button" aria-label="' + esc(t('installAppTitle')) + '" title="' + esc(t('installAppTitle')) + '"><span class="mf-action-icon" aria-hidden="true">⬇️</span><span class="mf-action-label">' + esc(t('installAppShort')) + '</span></button>' +
+      '<button class="mf-btn mf-sync-btn" id="cloudSyncBtn" type="button" aria-label="' + esc(t('cloudSyncTitle')) + '" title="' + esc(t('cloudSyncTitle')) + '"><span class="mf-action-icon" aria-hidden="true">☁️</span><span class="mf-action-label">' + esc(t('cloudSyncShort')) + '</span></button>' +
+      '<button class="mf-btn" id="langToggle" type="button" aria-label="' + esc(t('language')) + '" title="' + esc(t('language')) + '"><span class="mf-action-icon" aria-hidden="true">' + (I.getLang() === 'ar' ? 'EN' : 'عربي') + '</span><span class="mf-action-label">' + esc(t('language')) + '</span></button>' +
       '</div></header>' +
       '<div class="mf-layout"><nav class="mf-nav" aria-label="' + esc(t('home')) + '">' +
       sections.map(function (s) { return '<button class="mf-nav-item' + (state.section === s.id ? ' active' : '') + '" data-section="' + s.id + '"' + (state.section === s.id ? ' aria-current="page"' : '') + '><span aria-hidden="true">' + s.icon + '</span><span>' + esc(s.label) + '</span></button>'; }).join('') +
-      '</nav><main class="mf-content" id="content"></main></div>' +
+      '</nav><p class="mf-nav-hint" role="note">' + esc(t('navScrollHint')) + '</p><main class="mf-content" id="content"></main></div>' +
       '<footer class="mf-footer"><span>' + esc(t('offlineNote')) + '</span><span>' + esc(t('notReligiousAuthority')) + '</span></footer>';
+    var nextNav = root.querySelector('.mf-nav');
+    if (nextNav && navScrollLeft !== null) nextNav.scrollLeft = navScrollLeft;
     document.getElementById('langToggle').addEventListener('click', function () { I.toggle(); render(); });
-    document.getElementById('cloudSyncBtn').addEventListener('click', openCloudSyncPanel);
-    Array.prototype.forEach.call(document.querySelectorAll('.mf-nav-item'), function (b) { b.addEventListener('click', function () { state.section = b.getAttribute('data-section'); render(); }); });
+      document.getElementById('cloudSyncBtn').addEventListener('click', openCloudSyncPanel);
+      Array.prototype.forEach.call(document.querySelectorAll('.mf-nav-item'), function (b) { b.addEventListener('click', function () { state.section = b.getAttribute('data-section'); render(); }); });
       renderSection();
   }
 
@@ -573,9 +578,9 @@
       '<div class="mf-team">' + team.map(function (a) {
         var selected = a.provider && a.provider.presetId ? a.provider.presetId : '';
         var agentModel = a.model || (a.provider && a.provider.model) || '';
-        return '<div class="mf-agent" data-agent-card="' + esc(a.id) + '"><div class="mf-agent-main"><strong>' + esc((a.icon || '🧑‍🔬') + ' ' + a.name) + '</strong><small>' + esc(a.specialty) + '</small><small class="mf-muted">' + esc((a.roleKey || '')) + (a.independent ? ' · ' + esc(t('independentReviewerBadge')) : '') + '</small><small>' + esc(t('toolsLabel')) + esc((a.tools || []).join('، ')) + '</small><small>' + esc(t('permissionsLabel')) + esc(t('permRead')) + '=' + !!a.permissions.read + ' ' + esc(t('permWrite')) + '=' + !!a.permissions.write + ' ' + esc(t('permExternalSend')) + '=' + !!a.permissions.externalSend + '</small></div>' +
+        return '<details class="mf-agent" data-agent-card="' + esc(a.id) + '"><summary class="mf-agent-summary"><strong>' + esc((a.icon || '🧑‍🔬') + ' ' + a.name) + '</strong><small>' + esc(a.specialty) + '</small><small class="mf-muted">' + esc((a.roleKey || '')) + (a.independent ? ' · ' + esc(t('independentReviewerBadge')) : '') + '</small></summary><div class="mf-agent-details"><small>' + esc(t('toolsLabel')) + esc((a.tools || []).join('، ')) + '</small><small>' + esc(t('permissionsLabel')) + esc(t('permRead')) + '=' + !!a.permissions.read + ' ' + esc(t('permWrite')) + '=' + !!a.permissions.write + ' ' + esc(t('permExternalSend')) + '=' + !!a.permissions.externalSend + '</small>' +
         '<div class="mf-agent-controls"><label>' + esc(t('agentProviderLabel')) + '<select data-agent-provider="' + esc(a.id) + '">' + presetOptions.replace('value="' + esc(selected) + '"', 'value="' + esc(selected) + '" selected') + '</select></label><label>' + esc(t('agentModelLabel')) + '<input data-agent-model="' + esc(a.id) + '" value="' + esc(agentModel) + '" placeholder="' + esc(t('providerModelLabel')) + '" /></label><label class="mf-check"><input type="checkbox" data-agent-consent="' + esc(a.id) + '"' + ((a.provider && a.provider.consentSendData) ? ' checked' : '') + ' /> ' + esc(t('agentExternalConsent')) + '</label><button class="mf-btn" type="button" data-save-agent="' + esc(a.id) + '">' + esc(t('saveAgentModel')) + '</button></div>' +
-        '<button class="mf-btn danger" type="button" data-rm-agent="' + esc(a.id) + '">' + esc(t('delete')) + '</button></div>'; }).join('') + '</div>' +
+        '<button class="mf-btn danger" type="button" data-rm-agent="' + esc(a.id) + '" aria-label="' + esc(t('delete') + ' ' + a.name) + '">' + esc(t('delete')) + '</button></div></details>'; }).join('') + '</div>' +
       '<form class="mf-form" id="addAgent"><h3>' + esc(t('addResearcher')) + '</h3><label>' + esc(t('nameLabel')) + '<input id="aName" required /></label><label>' + esc(t('specialtyLabel')) + '<input id="aSpec" /></label><label>' + esc(t('skillsLabel')) + '<input id="aSkills" /></label><label>' + esc(t('accessibleSourcesLabel')) + '<input id="aSources" value="project-kb" /></label><label class="mf-check"><input type="checkbox" id="aIndep" /> ' + esc(t('independentReviewerBadge')) + '</label><button class="mf-btn primary" type="submit">' + esc(t('addBtn')) + '</button></form>' +
       '<details class="mf-details"><summary>' + esc(t('suggestedRoles')) + '</summary><ul>' + suggested.map(function (x) { return '<li>' + esc(x.name) + ' — ' + esc(x.specialty) + '</li>'; }).join('') + '</ul></details>';
     document.getElementById('addAgent').addEventListener('submit', async function (e) { e.preventDefault(); await state.team.add(state.project.id, { name: document.getElementById('aName').value, specialty: document.getElementById('aSpec').value, skills: split(document.getElementById('aSkills').value), accessibleSources: split(document.getElementById('aSources').value), independent: document.getElementById('aIndep').checked }); render(); });
