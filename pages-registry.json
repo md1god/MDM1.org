@@ -13729,5 +13729,24 @@
     "title": "SchemaLint",
     "date": "2026-12-06T07:00:00.000Z",
     "kind": "tool"
+  },
+  {
+    "number": 868,
+    "slug": "868",
+    "title": "ChemSprint — خطة مشروع كاملة",
+    "date": "2026-12-06T03:22:05.516Z",
+    "scoutId": "5fa9659534",
+    "langs": [
+      "ar",
+      "en",
+      "es",
+      "pt",
+      "id",
+      "tr",
+      "fr",
+      "de",
+      "hi",
+      "ru"
+    ]
   }
 ]
