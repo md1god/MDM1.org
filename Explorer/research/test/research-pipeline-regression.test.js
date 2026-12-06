@@ -8,6 +8,7 @@ const Extract = require('../extract.js');
 const Understanding = require('../understanding-layers.js');
 const Tafsir = require('../tafsir-rag.js');
 const Providers = require('../providers.js');
+const KB = require('../kb.js');
 
 test('research splits attached Arabic conjunctions and keeps question text', () => {
   const parts = Research.decompose('ما معنى الرحمة والصلاة؟');
@@ -39,6 +40,11 @@ test('chunking preserves heading names, word boundaries, and source offsets', ()
   assert.ok(chunks.every((part) => Number.isInteger(part.charStart) && Number.isInteger(part.charEnd) && part.charEnd > part.charStart));
   assert.ok(chunks.every((part) => part.charStart === 0 || /\s/.test(body[part.charStart - 1])));
   assert.ok(chunks.every((part) => part.charEnd === body.length || /\s/.test(body[part.charEnd])));
+});
+
+test('document IDs retain full source identity beyond the short hash', () => {
+  const kb = Object.create(KB.KB.prototype);
+  assert.notEqual(kb._docId('project', 'folder/a.txt'), kb._docId('project', 'folder/b.txt'));
 });
 
 test('Arabic light stemming leaves short function words unchanged', () => {
