@@ -99,7 +99,16 @@
         .filter(function (m) { return !Array.isArray(m.supportedGenerationMethods) || m.supportedGenerationMethods.indexOf('generateContent') >= 0; })
         .map(function (m) { return String(m && m.name || '').replace(/^models\//, ''); }).filter(Boolean);
     }
-    return (data && Array.isArray(data.data) ? data.data : []).map(function (m) { return m && m.id; }).filter(Boolean);
+    var ids = (data && Array.isArray(data.data) ? data.data : []).map(function (m) { return m && m.id; }).filter(Boolean);
+    return usefulModels(provider, ids);
+  }
+
+  /* Hide what cannot be used for chat here: OpenRouter paid models and aliases, Groq speech/guard models. */
+  function usefulModels(provider, ids) {
+    var kept = ids;
+    if (provider.type === 'openrouter') kept = ids.filter(function (id) { return id.charAt(0) !== '~' && (/:free$/.test(id) || id === 'openrouter/free'); });
+    else if (provider.type === 'groq') kept = ids.filter(function (id) { return !/whisper|tts|playai|orpheus|guard|safeguard|embed/i.test(id); });
+    return kept.length ? kept : ids;
   }
 
   /* test connection BEFORE adopting; returns {ok, error, latencyMs, model, type}. */
