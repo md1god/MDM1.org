@@ -205,3 +205,14 @@ test('retired model ids are replaced and pasted keys are cleaned', () => {
   assert.equal(P.normalize({ type: 'custom', model: 'llama-3.1-8b-instant' }).model, 'llama-3.1-8b-instant');
   assert.equal(P.normalize({ apiKey: '\u200f"gsk_abc\n123" ' }).apiKey, 'gsk_abc123');
 });
+
+test('model lists keep only chat-usable models for OpenRouter and Groq', async () => {
+  const mk = (ids) => async () => ({ ok: true, json: async () => ({ data: ids.map((id) => ({ id })) }) });
+  const real = global.fetch;
+  try {
+    global.fetch = mk(['openrouter/free', '~x/alias:free', 'a/b:free', 'openai/gpt-4o']);
+    assert.deepEqual(await P.listModels({ type: 'openrouter', baseUrl: 'https://openrouter.ai/api/v1', apiKey: 'k', consentSendData: true }), ['openrouter/free', 'a/b:free']);
+    global.fetch = mk(['openai/gpt-oss-20b', 'whisper-large-v3', 'meta-llama/llama-guard-4']);
+    assert.deepEqual(await P.listModels({ type: 'groq', baseUrl: 'https://api.groq.com/openai/v1', apiKey: 'k', consentSendData: true }), ['openai/gpt-oss-20b']);
+  } finally { global.fetch = real; }
+});
