@@ -184,7 +184,7 @@
 
     // corpus map for verification
     var corpus = await kb.listChunks(projectId); var byId = {}; corpus.forEach(function (c) { byId[c.id] = c; });
-    externalEvidence.forEach(function (c) { if (c && c.chunkId) byId[c.chunkId] = c; });
+    evidence.forEach(function (c) { if (c && c.chunkId) byId[c.chunkId] = c; });
 
     // 8/9: collect + compare
     var claims = extractiveClaims(evidence.slice(0, k));
@@ -255,7 +255,7 @@
       var previousCount = evidence.length;
       evidence = dedupeEvidence(evidence.concat(additions));
       if (evidence.length === previousCount) break;
-      additions.forEach(function (item) { if (item && item.chunkId) byId[item.chunkId] = item; });
+      evidence.forEach(function (item) { if (item && item.chunkId) byId[item.chunkId] = item; });
       claims = extractiveClaims(evidence.slice(0, k));
       conflicts = findConflicts(claims);
       answer = synthesize(question, claims, evidence);
@@ -297,7 +297,9 @@
         : (sourceIdentity
           ? 'source:' + [e.sourceUrl || e.apiUrl || e.source || '', e.file || e.title || '', e.page == null ? '' : e.page, e.section || ''].join('|')
           : 'content:' + String(e.text || e.snippet || ''));
-      if (!best[key] || Number(e.score || 0) > Number(best[key].score || 0)) best[key] = e;
+      var item = Object.assign({}, e);
+      if (item.chunkId == null || !String(item.chunkId)) item.chunkId = 'external:' + encodeURIComponent(key);
+      if (!best[key] || Number(item.score || 0) > Number(best[key].score || 0)) best[key] = item;
     });
     return Object.keys(best).map(function (key) { return best[key]; })
       .sort(function (a, b) { return Number(b.score || 0) - Number(a.score || 0); });
