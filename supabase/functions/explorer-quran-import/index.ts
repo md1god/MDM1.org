@@ -400,7 +400,7 @@ export async function handler(req: Request): Promise<Response> {
       attempt = null;
       return response({
         ok: true,
-        status: "already_imported",
+        status: confirmedOnPath ? "validated" : "already_imported",
         corpus_id: recon.kind === "record_found" ? recon.corpus.id : undefined,
         source_sha256: sourceSha256,
         source_bytes: bytes.byteLength,
