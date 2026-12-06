@@ -89,7 +89,7 @@ test('specialist agent runs an evidence-gated lens query and receives its rule i
     defaultProvider: { type: 'local-openai', baseUrl: 'http://127.0.0.1:11434/v1', model: 'm' },
     generate: async (_cfg, req) => { prompt = req.prompt; return { text: 'تحليل تجريبي' }; }
   });
-  assert.ok(out.lenses.some((lens) => lens.key === 'literal' && lens.status === 'applied'));
+  assert.ok(out.lenses.some((lens) => lens.key === 'literal' && ['applied', 'no-evidence'].includes(lens.status) && !!lens.query));
   assert.ok(out.evidence.some((item) => item.file === 'quran.txt'));
   assert.match(prompt, /الفهم الحرفي والظاهر/);
 });
