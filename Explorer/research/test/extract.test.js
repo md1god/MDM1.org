@@ -26,3 +26,29 @@ test('MD sections', async () => {
 test('format detection', () => {
   assert.equal(Extract.formatOf('a.pdf'), 'pdf'); assert.equal(Extract.formatOf('a.docx'), 'docx'); assert.equal(Extract.formatOf('a.html'), 'html'); assert.equal(Extract.formatOf('a.csv'), 'csv'); assert.equal(Extract.formatOf('a.json'), 'json'); assert.equal(Extract.formatOf('a.md'), 'md'); assert.equal(Extract.formatOf('a.txt'), 'txt');
 });
+
+test('PDF item ordering keeps Arabic right column before left column', () => {
+  const item = (str, x, y) => ({ str, transform: [1, 0, 0, 1, x, y] });
+  const ordered = Extract.orderPdfItems([
+    item('يسار السطر الأول', 40, 700),
+    item('يمين السطر الأول', 360, 700),
+    item('يسار السطر الثاني', 40, 680),
+    item('يمين السطر الثاني', 360, 680)
+  ], 600);
+  assert.deepEqual(ordered.map((entry) => entry.str), [
+    'يمين السطر الأول', 'يمين السطر الثاني', 'يسار السطر الأول', 'يسار السطر الثاني'
+  ]);
+});
+
+test('PDF item ordering keeps English left column before right column', () => {
+  const item = (str, x, y) => ({ str, transform: [1, 0, 0, 1, x, y] });
+  const ordered = Extract.orderPdfItems([
+    item('Left line one', 40, 700),
+    item('Right line one', 360, 700),
+    item('Left line two', 40, 680),
+    item('Right line two', 360, 680)
+  ], 600);
+  assert.deepEqual(ordered.map((entry) => entry.str), [
+    'Left line one', 'Left line two', 'Right line one', 'Right line two'
+  ]);
+});
