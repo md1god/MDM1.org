@@ -369,13 +369,13 @@
       var sourceType = String(item.sourceType || '').toLowerCase();
       var category = String(item.category || '').toLowerCase();
       add('text');
-      if (kind === 'quran' || item.quran === true || sourceType === 'quran-original' || /quran|mushaf|قرآن|مصحف/.test(file)) add('quran');
-      if (kind === 'tafsir' || /tafsir|تفسير/.test(file) || /tafsir|تفسير/.test(category)) add('tafsir');
-      if (kind === 'hadith' || /hadith|حديث|سنن|مسند/.test(file) || sourceType === 'hadith') { add('hadith'); add('sunnah'); add('isnad'); }
+      if (kind === 'quran' || item.quran === true || /quran|mushaf|قرآن|مصحف/.test(sourceType) || /quran|mushaf|قرآن|مصحف/.test(file)) add('quran');
+      if (kind === 'tafsir' || /tafsir|تفسير/.test(sourceType) || /tafsir|تفسير/.test(file) || /tafsir|تفسير/.test(category)) add('tafsir');
+      if (kind === 'hadith' || /hadith|حديث|سنن|مسند/.test(sourceType) || /hadith|حديث|سنن|مسند/.test(file)) { add('hadith'); add('sunnah'); add('isnad'); }
       if (/dictionary|lexicon|معجم|لسان العرب/.test(file) || sourceType === 'linguistic') { add('dictionaries'); add('language'); }
       if (/grammar|نحو|صرف/.test(file) || sourceType === 'grammar') { add('grammar'); add('language'); }
       if (/rhetoric|بلاغة/.test(file) || sourceType === 'rhetoric') { add('rhetoric'); add('language'); }
-      if (/history|تاريخ|أسباب النزول/.test(file) || sourceType === 'historical') { add('history'); add('primary_sources'); }
+      if (/history|historical|تاريخ|أسباب النزول/.test(sourceType) || /history|تاريخ|أسباب النزول/.test(file)) { add('history'); add('primary_sources'); }
       if (/fiqh|فقه/.test(file) || sourceType === 'fiqh') add('fiqh');
       if (/usul|أصول/.test(file) || sourceType === 'usul') add('usul');
       if (/creed|عقيدة/.test(file) || sourceType === 'creed') add('creed');
@@ -383,10 +383,10 @@
       if (sourceType === 'statistics' || item.statistics === true) add('statistics');
       if (sourceType === 'logic') add('logic');
       if (sourceType === 'qiraat') { add('qiraat'); add('mushaf'); }
-      if (sourceType === 'social-history') add('social_history');
+      if (sourceType === 'social-history' || sourceType === 'social_history') add('social_history');
       if (sourceType === 'asbab') add('asbab');
-      if (sourceType === 'surah-context') add('surah_context');
-      if (sourceType === 'visual-source') add('visual_source');
+      if (sourceType === 'surah-context' || sourceType === 'surah_context') add('surah_context');
+      if (sourceType === 'visual-source' || sourceType === 'visual_source') add('visual_source');
       if (sourceType === 'recitation') add('recitation');
       if (sourceType === 'manuscript') add('manuscript');
       if (item.surah_number != null && item.ayah_number != null) ayahs[String(item.surah_number) + ':' + String(item.ayah_number)] = true;
