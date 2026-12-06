@@ -73,7 +73,8 @@
   function createEmbedder(provider) {
     provider = provider || { type: 'builtin' };
     var type = provider.type || 'builtin';
-    var currentDim = Number(provider.dim) > 0 ? Number(provider.dim) : DIM;
+    // Unknown remote dimensions stay unknown until the provider returns its first vector.
+    var currentDim = Number(provider.dim) > 0 ? Number(provider.dim) : (type === 'builtin' ? DIM : null);
     return {
       type: type,
       get dim() { return currentDim; },
