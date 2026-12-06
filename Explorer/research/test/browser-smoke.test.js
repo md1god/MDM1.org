@@ -8,7 +8,8 @@ const APP = path.join(__dirname, '..', '..'); const BRIDGE = path.join(APP, 'bri
 function canResolve(p) { try { require.resolve(p); return true; } catch (e) { return false; } }
 
 test('browser smoke: loads, no errors, RTL, language persist, project, mobile+desktop, offline SW', { timeout: 90000 }, async (t) => {
-  if (!canResolve('playwright')) { t.skip('playwright not installed; run `npx playwright install chromium`'); return; }
+  if (process.env.RUN_BROWSER_TESTS !== '1') { t.skip('run npm run test:ui for browser tests'); return; }
+    if (!canResolve('playwright')) { t.skip('playwright not installed; run `npx playwright install chromium`'); return; }
   let chromium; try { chromium = require('playwright').chromium; } catch (e) { t.skip('playwright load failed'); return; }
   let browser; try { browser = await chromium.launch(); } catch (e) { t.skip('chromium not installed: ' + e.message); return; }
 

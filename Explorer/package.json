@@ -6,8 +6,8 @@
   "type": "commonjs",
   "scripts": {
     "test": "node --test --test-force-exit --test-timeout=20000 research/test/*.test.js",
-    "test:ui": "node --test --test-force-exit --test-timeout=90000 research/test/browser-ui.test.js",
-    "test:ui:headed": "PW_HEADED=1 node --test --test-force-exit --test-timeout=90000 research/test/browser-ui.test.js",
+    "test:ui": "node scripts/run-ui-tests.js",
+    "test:ui:headed": "node scripts/run-ui-tests.js --headed",
     "check": "node scripts-check.js",
     "test:all": "node scripts-check.js && node build.js && node --test --test-force-exit --test-timeout=20000 research/test/*.test.js",
     "bridge": "node bridge/mufassir-bridge.js",
