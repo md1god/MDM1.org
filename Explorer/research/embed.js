@@ -49,6 +49,24 @@
 
   function cosine(a, b) { if (!a || !b || a.length !== b.length) return 0; var dot = 0, na = 0, nb = 0; for (var i = 0; i < a.length; i++) { dot += a[i] * b[i]; na += a[i] * a[i]; nb += b[i] * b[i]; } return dot / (Math.sqrt(na) * Math.sqrt(nb) || 1); }
 
+  function isLoopbackEndpoint(value) {
+    try {
+      var url = new URL(String(value || ''));
+      var host = String(url.hostname || '').toLowerCase().replace(/^\\[|\\]$/g, '');
+      return (url.protocol === 'http:' || url.protocol === 'https:') &&
+        (host === 'localhost' || host === '127.0.0.1' || host === '::1');
+    } catch (error) { return false; }
+  }
+
+  function assertProviderAllowed(provider, type) {
+    if (type === 'remote' && !provider.consent) {
+      throw new Error('إرسال مقتطفات لمزوّد خارجي يتطلب موافقة صريحة');
+    }
+    if (type === 'local-endpoint' && !isLoopbackEndpoint(provider.url)) {
+      throw new Error('عنوان local-endpoint يجب أن يكون على loopback (localhost أو 127.0.0.1 أو ::1)؛ استخدم remote مع موافقة صريحة للعناوين الخارجية.');
+    }
+  }
+
   /* Provider registry. */
   function createEmbedder(provider) {
     provider = provider || { type: 'builtin' };
@@ -64,14 +82,13 @@
       version: provider.version || '1',
       async embed(text) {
         if (type === 'builtin') return builtinEmbed(text, currentDim);
-        if (type === 'remote' && !provider.consent) throw new Error('إرسال مقتطفات لمزوّد خارجي يتطلب موافقة صريحة');
-        if (type === 'local-endpoint' || type === 'remote') { var one = await remoteEmbed(provider, [String(text || '')]); currentDim = one[0].length; return one[0]; }
+        if (type === 'local-endpoint' || type === 'remote') { assertProviderAllowed(provider, type); var one = await remoteEmbed(provider, [String(text || '')]); currentDim = one[0].length; return one[0]; }
         return builtinEmbed(text, currentDim);
       },
       async embedBatch(texts) {
         texts = Array.isArray(texts) ? texts : [];
         if (type === 'builtin') return texts.map(function (t) { return builtinEmbed(t, currentDim); });
-        if (type === 'remote' && !provider.consent) throw new Error('إرسال مقتطفات لمزوّد خارجي يتطلب موافقة صريحة');
+        if (type === 'local-endpoint' || type === 'remote') assertProviderAllowed(provider, type);
         var vectors = await remoteEmbed(provider, texts.map(function (t) { return String(t || ''); }));
         if (vectors.length) currentDim = vectors[0].length;
         return vectors;
