@@ -32,7 +32,44 @@
   function bytesToLatin1(bytes) { var s = ''; for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]); return s; }
 
   /* ---------- shaping ---------- */
+  /* Punctuation the embedded font lacks would render as a tofu box; map it to a visible equivalent. */
+  var PUNCT_FALLBACK = { '\u2014': '-', '\u2013': '-', '\u2212': '-', '\u2022': '-', '\u2018': "'", '\u2019': "'", '\u201C': '"', '\u201D': '"', '\u2026': '...', '\u00A0': ' ' };
+  function substitute(font, text) {
+    if (!font || typeof font.hasGlyphForCodePoint !== 'function') return text;
+    return Array.from(String(text)).map(function (ch) {
+      var cp = ch.codePointAt(0);
+      return PUNCT_FALLBACK[ch] != null && !font.hasGlyphForCodePoint(cp) ? PUNCT_FALLBACK[ch] : ch;
+    }).join('');
+  }
+  /* Paragraphs are RTL. Latin letters/digits (with inner . : / - , joiners) are LTR runs inside them:
+     shape each run on its own and place the runs right-to-left in logical order, so "2:255" and
+     "report-2026.txt" keep their reading order, and mirror brackets that sit in the RTL context. */
+  var LTR_RUN = /[A-Za-z0-9\u0660-\u0669]+(?:[.:\/\-,][A-Za-z0-9\u0660-\u0669]+)*/g;
+  var MIRROR = { '(': ')', ')': '(', '[': ']', ']': '[', '{': '}', '}': '{', '<': '>', '>': '<', '\u00AB': '\u00BB', '\u00BB': '\u00AB' };
   function shapeLine(font, text, fontSize) {
+    text = String(text);
+    var runs = [], last = 0, m;
+    LTR_RUN.lastIndex = 0;
+    while ((m = LTR_RUN.exec(text))) {
+      if (m.index > last) runs.push({ t: text.slice(last, m.index), rtl: true });
+      runs.push({ t: m[0], rtl: false }); last = m.index + m[0].length;
+    }
+    if (last < text.length) runs.push({ t: text.slice(last), rtl: true });
+    if (!runs.length) runs.push({ t: '', rtl: true });
+    var shaped = runs.map(function (r) {
+      var t = r.rtl ? r.t.replace(/[()\[\]{}<>\u00AB\u00BB]/g, function (c) { return MIRROR[c]; }) : r.t;
+      return shapeRun(font, t, fontSize);
+    });
+    var total = shaped.reduce(function (a, r) { return a + r.width; }, 0), right = total, items = [];
+    shaped.forEach(function (r) {
+      var start = right - r.width;
+      r.items.forEach(function (it) { items.push(Object.assign({}, it, { x: it.x + start })); });
+      right = start;
+    });
+    return { items: items, width: total };
+  }
+  function shapeRun(font, text, fontSize) {
+    text = substitute(font, text);
     var run = font.layout(text), glyphs = run.glyphs, positions = run.positions, scale = fontSize / (font.unitsPerEm || 1000);
     var x = 0, out = [];
     for (var i = 0; i < glyphs.length; i++) {
