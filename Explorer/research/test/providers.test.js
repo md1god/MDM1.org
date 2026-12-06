@@ -52,9 +52,9 @@ test('key storage namespacing; never plaintext in repo (keyName only)', () => {
   assert.equal(P.keyName('prov1'), 'providerKey:prov1');
 });
 
-test('provider presets use current Groq default and OpenRouter metadata headers', async () => {
+test('provider presets do not hard-code model ids; OpenRouter metadata headers are sent', async () => {
   const groq = P.getPreset('groq');
-  assert.ok(groq.models.includes('openai/gpt-oss-20b'));
+  assert.deepEqual(groq.models, []);
   const origFetch = global.fetch;
   let seen;
   global.fetch = async (url, init) => {
@@ -106,7 +106,7 @@ test('OpenCode Zen and Groq model catalogs use their provider endpoints and scop
     return { ok: true, status: 200, json: async () => ({ data: [{ id: 'big-pickle' }, { id: 'active-model' }] }) };
   };
   try {
-    assert.deepEqual(P.getPreset('opencode').models, ['big-pickle']);
+    assert.deepEqual(P.getPreset('opencode').models, []);
     const openCode = await P.listModels({ id: 'opencode-test', type: 'opencode', baseUrl: 'https://opencode.ai/zen/v1', apiKey: 'oc-key', consentSendData: true });
     const groq = await P.listModels({ id: 'groq-test', type: 'groq', baseUrl: 'https://api.groq.com/openai/v1', apiKey: 'groq-key', consentSendData: true });
     assert.deepEqual(openCode, ['big-pickle', 'active-model']);
@@ -168,13 +168,23 @@ test('Anthropic browser connection checks and generation include the required br
   } finally { global.fetch = origFetch; }
 });
 
-test('research WebLLM provider does not claim readiness without a standalone-engine bridge', async () => {
-  const provider = { id: 'webllm-test', type: 'local-webllm', model: 'local-model', consentSendData: false };
-  const checked = await P.testConnection(provider);
-  assert.equal(checked.ok, false);
-  assert.match(checked.error, /غير موصول/);
-  await assert.rejects(() => P.listModels(provider), /غير موصول/);
-  await assert.rejects(() => P.generate(provider, { prompt: 'test' }), /غير موصول/);
+test('research WebLLM provider discovers its real local catalog and generates locally', async () => {
+  const original = global.MufassirLocalModel;
+  global.MufassirLocalModel = {
+    listModels: async () => ['local-qwen-1b', 'local-qwen-coder'],
+    generate: async req => ({ text: 'local answer', provider: 'local-webllm', model: req.model })
+  };
+  try {
+    const provider = { id: 'webllm-test', type: 'local-webllm', baseUrl: 'browser://webllm', model: '', consentSendData: false };
+    const checked = await P.testConnection(provider);
+    assert.equal(checked.ok, true);
+    assert.equal(checked.catalogOnly, true);
+    assert.deepEqual(checked.models, ['local-qwen-1b', 'local-qwen-coder']);
+    assert.deepEqual(await P.listModels(provider), ['local-qwen-1b', 'local-qwen-coder']);
+    const generated = await P.generate(Object.assign({}, provider, { model: 'local-qwen-1b' }), { prompt: 'test' });
+    assert.equal(generated.text, 'local answer');
+    assert.equal(generated.provider, 'local-webllm');
+  } finally { if (original === undefined) delete global.MufassirLocalModel; else global.MufassirLocalModel = original; }
 });
 
 test('remote endpoint cannot bypass external-data consent by selecting local-openai', async () => {

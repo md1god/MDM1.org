@@ -7,7 +7,7 @@
   var api = factory(Secrets, root);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.MufassirProviders = api;
-}(typeof self !== 'undefined' ? self : this, function (Secrets, root) {
+}(typeof window !== 'undefined' ? window : (typeof self !== 'undefined' ? self : (typeof globalThis !== 'undefined' ? globalThis : this)), function (Secrets, root) {
   'use strict';
 
   var PROVIDER_TYPES = ['opencode', 'openrouter', 'groq', 'openai-compatible', 'anthropic', 'google', 'local-openai', 'local-webllm', 'custom'];

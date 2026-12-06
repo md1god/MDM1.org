@@ -8,6 +8,7 @@ const APP = path.join(__dirname, '..', '..'); const BRIDGE = path.join(APP, 'bri
 function canResolve(p) { try { require.resolve(p); return true; } catch (e) { return false; } }
 
 test('browser smoke: loads, no errors, RTL, language persist, project, mobile+desktop, offline SW', { timeout: 90000 }, async (t) => {
+  if (process.env.RUN_BROWSER_TESTS !== '1') { t.skip('run npm run test:ui for browser tests'); return; }
   if (!canResolve('playwright')) { t.skip('playwright not installed; run `npx playwright install chromium`'); return; }
   let chromium; try { chromium = require('playwright').chromium; } catch (e) { t.skip('playwright load failed'); return; }
   let browser; try { browser = await chromium.launch(); } catch (e) { t.skip('chromium not installed: ' + e.message); return; }
@@ -24,7 +25,7 @@ test('browser smoke: loads, no errors, RTL, language persist, project, mobile+de
     for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
       const ctx = await browser.newContext({ viewport }); const page = await ctx.newPage();
       const pageErrors = []; page.on('pageerror', e => pageErrors.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/referrer-policy/i.test(m.text())) pageErrors.push(m.text()); });
-      await page.goto(base + '/', { waitUntil: 'networkidle' }); await page.waitForSelector('.mf-nav');
+      await page.goto(base + '/research.html', { waitUntil: 'networkidle' }); await page.waitForSelector('.mf-nav');
       assert.ok((await page.getAttribute('html', 'dir')) === 'rtl'); assert.ok((await page.getAttribute('html', 'lang')) === 'ar');
       assert.ok(/مستكشف/.test(await page.textContent('.mf-brand h1')));
       // language toggle + persistence + no auto revert
@@ -41,7 +42,7 @@ test('browser smoke: loads, no errors, RTL, language persist, project, mobile+de
 
     // Service Worker + offline
     const ctx = await browser.newContext(); const page = await ctx.newPage();
-    await page.goto(base + '/', { waitUntil: 'networkidle' }); await page.waitForSelector('.mf-nav');
+    await page.goto(base + '/research.html', { waitUntil: 'networkidle' }); await page.waitForSelector('.mf-nav');
     await page.evaluate(() => navigator.serviceWorker && navigator.serviceWorker.ready); await page.waitForTimeout(1200);
     const swReady = await page.evaluate(async () => {
       if (!('serviceWorker' in navigator)) return false;

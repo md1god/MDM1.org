@@ -43,13 +43,14 @@ test('index.html: مستكشف identity, rtl arabic default, CSP, no external CD
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   assert.ok(html.includes('lang="ar"') && html.includes('dir="rtl"')); assert.ok(/مستكشف/.test(html)); assert.ok(/Explorer/.test(html));
   assert.ok(!/Core CEO/.test(html)); assert.ok(!/MD1usd Company/.test(html)); assert.ok(html.includes('Content-Security-Policy'));
+  assert.ok(html.includes('href="research.html"')); assert.ok(html.includes('id="quickApiBtn"')); assert.ok(html.includes('id="tab-chat"'));
   assert.ok(html.includes('rel="manifest"')); assert.ok(!/api[_-]?key\s*=\s*["'][A-Za-z0-9]{12,}/i.test(html));
   assert.ok(html.includes('manifest.webmanifest'));
   assert.ok(html.includes('https://mdm1.org/explorer/explorer-card.jpg')); assert.ok(fs.existsSync(path.join(ROOT, 'explorer-card.jpg')));
 });
 
 test('research app has no business-only sections', () => {
-  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(ROOT, 'research.html'), 'utf8');
   const app = fs.readFileSync(path.join(ROOT, 'research', 'mufassir.js'), 'utf8');
   const bad = ['CRM', 'العملاء', 'الأرباح والخسائر', 'ماكينة الإيرادات', 'التصويت الديمقراطي', 'P&L', 'CRM'];
   for (const b of bad) { assert.ok(!html.includes(b), 'html:' + b); assert.ok(!app.includes(b), 'app:' + b); }
