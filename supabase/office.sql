@@ -101,7 +101,7 @@ end;
 $$;
 
 -- Keep only the last 5000 messages/events.
-create or replace function public.office_trim() returns void language sql as $$
+create or replace function public.office_trim() returns void language sql set search_path = public as $$
   delete from public.office_messages where id not in (
     select id from public.office_messages order by created_at desc limit 5000
   );
