@@ -16,6 +16,18 @@ test('research splits attached Arabic conjunctions and keeps question text', () 
   assert.ok(parts.some((part) => part.trim() === 'الصلاة'));
 });
 
+test('failed critical review performs bounded external gap retrieval', async () => {
+  let calls = 0;
+  const kb = { search: async () => [], listChunks: async () => [] };
+  const result = await Research.research(kb, 'p', 'ما معنى الرحمة؟', {
+    maxRetries: 1, maxExternalGapQueries: 2,
+    retrieveExternalEvidence: async () => { calls++; return []; }
+  });
+  assert.ok(calls > 0);
+  assert.ok(calls <= 2);
+  assert.equal(result.review.attempts, 1);
+});
+
 test('evidence dedupe keeps the highest score and does not collapse unrelated sources without chunkId', () => {
   const evidence = Research.dedupeEvidence([
     { sourceUrl: 'https://a.test/book', file: 'كتاب أ', page: 1, snippet: 'ضعيف', score: 0.1 },
