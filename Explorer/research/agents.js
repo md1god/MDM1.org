@@ -44,7 +44,7 @@
     return cfg;
   }
   function modelAvailable(agent, ctx) { return !!resolveModel(agent, ctx) && !!(ctx && ctx.generate); }
-  function externalAllowed(cfg) { if (!cfg) return false; if (Providers && Providers.isLocal && Providers.isLocal(cfg)) return true; return !!cfg.consentSendData; }
+  function externalAllowed(cfg, agent) { if (!cfg) return false; if (Providers && Providers.isLocal && Providers.isLocal(cfg)) return true; var permissions = agent && agent.permissions || {}; return permissions.externalSend === true && cfg.consentSendData === true; }
 
   function agentPrompt(agent, task, evidence, quranReferences, lenses) {
     var ev = (evidence || []).slice(0, 8).map(function (e, i) { return '[' + (i + 1) + '] ' + (e.file || 'مصدر') + (e.page != null ? ' ص' + e.page : (e.section ? ' ' + e.section : '')) + ': ' + (e.snippet || e.text || ''); }).join('\n');
@@ -67,11 +67,16 @@
     ctx = ctx || {}; var kb = ctx.kb; var projectId = task.projectId;
     // ---- source restriction per agent ----
     var filter = sourceFilter(agent);
+    var permissions = agent.permissions || {};
+    var tools = Array.isArray(agent.tools) ? agent.tools : ['kb.search'];
+    var canRead = permissions.read !== false && tools.indexOf('kb.search') !== -1;
     var evidence = [];
-    if (kb) { try { evidence = await kb.search(projectId, task.question || task.title, { mode: ctx.mode || 'hybrid', k: ctx.k || 6, filter: filter }); } catch (e) { evidence = []; } }
+    if (kb && canRead) { try { evidence = await kb.search(projectId, task.question || task.title, { mode: ctx.mode || 'hybrid', k: ctx.k || 6, filter: filter }); } catch (e) { evidence = []; } }
     // Verify source permissions before using evidence to choose or execute lenses.
-    evidence = (Array.isArray(evidence) ? evidence : []).filter(function (e) { return allowedSource(agent, e); });
-    var lenses = Research && typeof Research.suggestLenses === 'function'
+    // An agent without read permission (or without the kb.search tool) must not
+    // retrieve main evidence OR lens evidence.
+    evidence = (Array.isArray(evidence) ? evidence : []).filter(function (e) { return canRead && allowedSource(agent, e); });
+    var lenses = canRead && Research && typeof Research.suggestLenses === 'function'
       ? Research.suggestLenses(task.question || task.title, evidence, ctx.quranReferences || [], ctx.maxAgentLenses || 1, ctx.understandingLayers)
       : [];
     var lensEvidence = [];
@@ -82,7 +87,7 @@
           mode: ctx.mode || 'hybrid', k: Math.max(2, Math.min(4, ctx.k || 6)), filter: filter
         }) || [];
         if (!Array.isArray(lensHits)) lensHits = [];
-        lensHits = lensHits.filter(function (item) { return allowedSource(agent, item); });
+        lensHits = lensHits.filter(function (item) { return canRead && allowedSource(agent, item); });
         lenses[li].evidence = lensHits;
         lenses[li].evidenceCount = lensHits.length;
         lenses[li].status = lensHits.length ? 'applied' : 'no-evidence';
@@ -98,8 +103,8 @@
     var started = new Date().toISOString();
     if (agent.enabled !== false && cfg && ctx.generate) {
       // external provider requires explicit consent + no full-file dump
-      if (externalAllowed(cfg)) {
-        try { var out = await ctx.generate(cfg, { system: agent.instructions || roleInstructions(agent.roleKey, agent.name), prompt: agentPrompt(agent, task, evidence, ctx.quranReferences, lenses), maxTokens: ctx.maxTokens || 1200 }); analysis = out && out.text; aiExecuted = !!analysis; provider = out && out.provider; model = out && out.model || cfg.model; }
+      if (externalAllowed(cfg, agent)) {
+        try { var out = await ctx.generate(cfg, { system: agent.instructions || roleInstructions(agent.roleKey, agent.name), prompt: agentPrompt(agent, task, evidence, canRead ? ctx.quranReferences : [], lenses), maxTokens: ctx.maxTokens || 1200 }); analysis = out && out.text; aiExecuted = !!analysis; provider = out && out.provider; model = out && out.model || cfg.model; }
         catch (e) { error = e.message || String(e); /* honest; fallback handled by caller; no fabricated output */ }
       } else { error = 'external-consent-required'; }
     }

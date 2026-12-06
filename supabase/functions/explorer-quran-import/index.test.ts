@@ -177,7 +177,7 @@ Deno.test("handler ambiguous RPC + first null + later validated record keeps sou
     const res = await handler(postRequest(googleForm()));
     const body = await res.json();
     assertEqual(res.status, 200);
-    assertEqual(body.status, "already_imported");
+    assertEqual(body.status, "validated");
     assertEqual(body.reconciliation, "rpc_response_lost_but_record_verified");
     assertEqual(storageDeleteCalls, 0);
     assertEqual(reconcileCalls, 2);

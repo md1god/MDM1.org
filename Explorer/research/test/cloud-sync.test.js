@@ -44,6 +44,19 @@ test('newer upsert operation takes precedence over an older delete', () => {
   assert.equal(out.stores.tasks[0].id, 't1');
 });
 
+test('older tombstone does not delete a newer record', () => {
+  const out = merge({
+    stores: { docs: [{ id: 'd1', updatedAt: 20, value: { id: 'd1', name: 'newer' } }] },
+    ops: [{ id: 'docs:d1', store: 'docs', recordId: 'd1', updatedAt: 20, deleted: false }]
+  }, {
+    stores: { docs: [] },
+    ops: [{ id: 'docs:d1', store: 'docs', recordId: 'd1', updatedAt: 10, deleted: true }]
+  });
+  assert.equal(out.stores.docs.length, 1);
+  assert.equal(out.stores.docs[0].value.name, 'newer');
+  assert.equal(out.ops[0].deleted, false);
+});
+
 test('sync excludes secret store and forbidden local paths when sealing payloads', () => {
   assert.deepEqual(Sync.DATA_STORES, ['projects', 'docs', 'chunks', 'tasks', 'reports', 'team', 'conversations', 'logs']);
 });
