@@ -47,7 +47,22 @@
     var docId = this._docId(projectId, sourceKey);
 
     var existing = await this.store.get('docs', docId);
-    if (existing && existing.status === 'indexed' && existing.contentHash === contentHash && existing.embeddingModel === embeddingTag(this.embedder) && existing.chunkCount > 0 && !options.force) {
+    var activeEmbeddingModel = embeddingTag(this.embedder);
+    var activeEmbeddingDim = Number(this.embedder.dim) > 0 ? Number(this.embedder.dim) : null;
+    var existingEmbeddingDim = existing && Number(existing.embeddingDim) > 0 ? Number(existing.embeddingDim) : null;
+    if (existing && existingEmbeddingDim == null) {
+      var previousChunks = await this.store.all('chunks');
+      for (var pc = 0; pc < previousChunks.length; pc++) {
+        if (previousChunks[pc].docId === docId && Array.isArray(previousChunks[pc].vector) && previousChunks[pc].vector.length) {
+          existingEmbeddingDim = previousChunks[pc].vector.length;
+          break;
+        }
+      }
+    }
+    var embeddingDimensionMatches = activeEmbeddingDim != null && existingEmbeddingDim === activeEmbeddingDim;
+    if (existing && existing.status === 'indexed' && existing.contentHash === contentHash &&
+        existing.embeddingModel === activeEmbeddingModel && embeddingDimensionMatches &&
+        existing.chunkCount > 0 && !options.force) {
       return { status: 'unchanged', doc: existing };
     }
 
@@ -66,7 +81,7 @@
       if (options.shouldCancel && options.shouldCancel()) return { status: 'cancelled' };
       var slice = chunks.slice(i, i + BATCH);
       var vecs = await this.embedder.embedBatch(slice.map(function (c) { return c.text; }));
-      for (var j = 0; j < slice.length; j++) { slice[j].vector = vecs[j]; slice[j].id = docId + ':c' + (i + j); slice[j].embeddingModel = embeddingTag(this.embedder); slice[j].embeddingVersion = this.embedder.version || '1'; slice[j].chunkIndex = i + j; slice[j].original = slice[j].text; embedded.push(slice[j]); }
+      for (var j = 0; j < slice.length; j++) { slice[j].vector = vecs[j]; slice[j].id = docId + ':c' + (i + j); slice[j].embeddingModel = embeddingTag(this.embedder); slice[j].embeddingDim = Array.isArray(slice[j].vector) ? slice[j].vector.length : null; slice[j].embeddingVersion = this.embedder.version || '1'; slice[j].chunkIndex = i + j; slice[j].original = slice[j].text; embedded.push(slice[j]); }
       if (options.onProgress) options.onProgress({ docId: docId, done: Math.min(i + BATCH, chunks.length), total: chunks.length });
       await util.yieldToUI();
     }
@@ -80,7 +95,7 @@
       sourcePath: input.path || null, contentHash: contentHash, mtime: input.mtime || null,
       bytes: rawBytes && rawBytes.byteLength != null ? rawBytes.byteLength : (rawBytes && rawBytes.length || 0),
       chunkCount: embedded.length, status: extracted.error ? 'partial' : (emptyExtraction ? 'empty' : 'indexed'), error: extracted.error || emptyWarning, warning: emptyWarning,
-      embeddingModel: embeddingTag(this.embedder), quran: quran, original: true, originalText: quran ? originalText : undefined,   // keep immutable original for Quran
+      embeddingModel: embeddingTag(this.embedder), embeddingDim: Number(this.embedder.dim) > 0 ? Number(this.embedder.dim) : (embedded[0] && embedded[0].vector ? embedded[0].vector.length : null), quran: quran, original: true, originalText: quran ? originalText : undefined,   // keep immutable original for Quran
       pages: extracted.pages ? extracted.pages.length : (extracted.meta && extracted.meta.numPages) || null,
       sections: extracted.sections || [], updated: util.now()
     };
@@ -189,7 +204,7 @@
     return this.hybridSearch(projectId, query, k, filter, options.minKeywordCoverage);
   };
 
-  function embeddingTag(e){ if(!e) return 'mufassir-builtin-lexical@1#dim=512'; var base = (e.name||e.type||'embed') + '@' + (e.version||'1'); var dim = Number(e.dim) > 0 ? Number(e.dim) : 'dynamic'; return base + '#dim=' + dim; }
+  function embeddingTag(e){ if(!e) return 'mufassir-builtin-lexical@1'; return (e.name||e.type||'embed') + '@' + (e.version||'1'); }
   function stem(t) { return Embed && Embed.lightStem ? Embed.lightStem(t) : t; }
   function toCitation(chunk, score, mode) {
     return {
