@@ -133,7 +133,7 @@
     var reviewTask = await this.tasks.create({ projectId: projectId, agent: reviewer.name, title: 'مراجعة مستقلة', inputs: { draftId: draft.id, independent: true, reviewerModel: reviewerModel || null }, maxRetries: 0 });
     var reviewOut = await this.tasks.run(reviewTask.id, async function () {
       var rev = Research.criticalReview(draft, byId);
-      if (!reviewer.enabled || !reviewerCfg || !reviewerDistinct || !ctx.generate || !Agents.externalAllowed(reviewerCfg)) {
+      if (!reviewer.enabled || !reviewerCfg || !reviewerDistinct || !ctx.generate || !Agents.externalAllowed(reviewerCfg, reviewer)) {
         var reason = !reviewerCfg ? 'لم يُضبط نموذج للمراجع' : (!reviewerDistinct ? 'يجب ضبط نموذج مراجع مختلف عن نماذج الباحثين' : (!ctx.generate ? 'مولّد النموذج غير متاح' : 'موافقة الإرسال الخارجي غير متاحة'));
         draft.review = Object.assign({}, rev, { aiReview: { status: 'not_executed', reason: reason } });
         draft.machineReviewPassed = false; draft.approved = false; draft.verified = false;
