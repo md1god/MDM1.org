@@ -65,6 +65,51 @@ test('delete requires explicit confirmation + purges per-project data', async ()
   assert.equal((await store.byProject('reports', p.id)).length, 0);
 });
 
+test('failed atomic purge keeps the project record visible for retry', async () => {
+  const { projects, store } = await fresh();
+  const p = await projects.create({ name: 'retryable delete' });
+  store.backend.purgeProject = function () { return Promise.reject(new Error('simulated transaction failure')); };
+  await assert.rejects(() => projects.remove(p.id, true), /simulated transaction failure/);
+  assert.ok(await projects.get(p.id));
+});
+
+test('atomic purge removes project records and current selection', async () => {
+  const { projects, store } = await fresh();
+  const p = await projects.create({ name: 'atomic delete' });
+  await store.put('docs', { id: 'doc-atomic', projectId: p.id });
+  await store.put('kv', { id: 'mufassir.currentProjectId', value: p.id });
+  await store.purgeProject(p.id);
+  assert.equal(await projects.get(p.id), undefined);
+  assert.equal((await store.byProject('docs', p.id)).length, 0);
+  assert.equal(await projects.current(), null);
+});
+
+test('import preserves distinct plain ids and strips only the source project prefix', async () => {
+  const { projects, store } = await fresh();
+  const source = await projects.create({ name: 'source' });
+  const bundle = {
+    format: 'mufassir-project',
+    version: 1,
+    project: { id: source.id, name: 'source' },
+    data: {
+      docs: [
+        { id: 'doc1', projectId: source.id, name: 'one' },
+        { id: 'doc2', projectId: source.id, name: 'two' },
+        { id: source.id + ':nested:doc3', projectId: source.id, name: 'three' }
+      ]
+    }
+  };
+
+  const imported = await projects.importBundle(bundle);
+  const docs = await store.byProject('docs', imported.id);
+  assert.equal(docs.length, 3);
+  assert.deepEqual(docs.map(row => row.name).sort(), ['one', 'three', 'two']);
+  assert.equal(new Set(docs.map(row => row.id)).size, 3);
+  assert.ok(docs.some(row => row.id === imported.id + ':doc1'));
+  assert.ok(docs.some(row => row.id === imported.id + ':doc2'));
+  assert.ok(docs.some(row => row.id === imported.id + ':nested:doc3'));
+});
+
 test('export + import bundle, no secrets, no cross-project ids', async () => {
   const { projects, store } = await fresh();
   const p = await projects.create({ name: 'مصدر' });
@@ -78,4 +123,18 @@ test('export + import bundle, no secrets, no cross-project ids', async () => {
   assert.equal(docs.length, 1); assert.equal(docs[0].projectId, imported.id); assert.ok(docs[0].id.startsWith(imported.id));
   // original untouched
   assert.equal((await store.byProject('docs', p.id)).length, 1);
+});
+
+test('export resets workspace paths; import drops local paths and unknown stores', async () => {
+  const { projects, store } = await fresh();
+  const p = await projects.create({ name: 'x' });
+  await store.put('docs', { id: 'd1', projectId: p.id, name: 'a', localPath: '/home/u/a.txt', sourcePath: '/s' });
+  const bundle = await projects.exportBundle(p.id);
+  assert.equal(JSON.stringify(bundle).includes('/home/u/a.txt'), false);
+  bundle.data = Object.assign({}, bundle.data, { evil: [{ id: 'e', projectId: p.id }] });
+  const fx = await fresh();
+  await fx.projects.importBundle(bundle);
+  assert.equal((await fx.store.all('docs')).every(d => !d.localPath && !d.sourcePath), true);
+  let evil = 0; try { evil = (await fx.store.all('evil')).length; } catch (e) { evil = 0; }
+  assert.equal(evil, 0);
 });

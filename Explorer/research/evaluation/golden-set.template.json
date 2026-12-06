@@ -1,5 +1,15 @@
 {
   "schema_version": 1,
-  "description": "فارغ عمداً: أضف أسئلة وإجابات ومراجع من كتب تفسير وطبعات موثوقة بعد مراجعتها علمياً. لا تُنشأ إجابات ذهبية تلقائياً بواسطة النموذج.",
+  "meta": {
+    "name": "مجموعة تقييم مستكشف Explorer",
+    "version": "v001",
+    "created": "",
+    "prepared_by": "",
+    "scientific_reviewer": "",
+    "domain": "",
+    "quran_riwayah": "",
+    "quran_text_source": "",
+    "citation_policy": ""
+  },
   "items": []
 }

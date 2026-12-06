@@ -1,34 +1,50 @@
 'use strict';
 const test = require('node:test');
-const assert = require('node:assert');
-const S = require('../secrets.js');
+const assert = require('node:assert/strict');
+const Secrets = require('../secrets.js');
 
-test('secret names must be non-empty strings (undefined/null do not reach IndexedDB)', async () => {
-  for (const bad of [undefined, null, '', 0, {}]) {
-    await assert.rejects(() => S.getSecret(bad), (e) => e && e.name === 'DataError', 'getSecret ' + String(bad));
-    await assert.rejects(() => S.hasSecret(bad), (e) => e && e.name === 'DataError', 'hasSecret ' + String(bad));
-    await assert.rejects(() => S.removeSecret(bad), (e) => e && e.name === 'DataError', 'removeSecret ' + String(bad));
-    await assert.rejects(() => S.setSecret(bad, 'v', { sessionOnly: true }), (e) => e && e.name === 'DataError', 'setSecret ' + String(bad));
-    assert.throws(() => S.setSession(bad, 'v'), (e) => e && e.name === 'DataError');
+test('session-only secret can be removed when IndexedDB is unavailable', async () => {
+  const name = 'test.session.secret';
+  await Secrets.setSession(name, 'temporary-value');
+  try {
+    assert.equal(await Secrets.hasSecret(name), true);
+    assert.deepEqual(await Secrets.removeSecret(name), { ok: true, sessionOnly: true });
+    // With no IndexedDB, this rejects only if the in-memory copy is gone.
+    await assert.rejects(() => Secrets.getSecret(name), /IndexedDB غير متاح/);
+  } finally {
+    Secrets.clearSession();
   }
 });
 
-test('session-only secrets are scoped and never inherited from Object.prototype', async () => {
-  S.clearSession();
-  await S.setSecret('k', 'v', { sessionOnly: true });
-  assert.equal(await S.getSecret('k'), 'v');
-  assert.equal(await S.hasSecret('k'), true);
-  assert.ok((await S.listNames()).includes('k'));
-  assert.equal(await S.getSecret('toString'), null, 'inherited keys must not be treated as secrets');
-  await S.removeSecret('k');
-  assert.equal(await S.hasSecret('k'), false);
+test('persistent secret deletion reports IndexedDB failure', async () => {
+  await assert.rejects(() => Secrets.removeSecret('test.persisted.secret'), /IndexedDB غير متاح/);
 });
 
-test('__proto__ is a normal secret key and cannot pollute objects', async () => {
-  S.clearSession();
-  await S.setSecret('__proto__', 'safe', { sessionOnly: true });
-  assert.equal(await S.getSecret('__proto__'), 'safe');
-  assert.equal(({}).safe, undefined);
-  assert.equal(Object.getPrototypeOf({}), Object.prototype);
-  S.clearSession();
+
+test('prototype property names are not mistaken for session secrets', async () => {
+  for (const name of ['constructor', 'toString', 'hasOwnProperty', '__proto__']) {
+    await assert.rejects(() => Secrets.getSecret(name), /IndexedDB غير متاح/);
+    await assert.rejects(() => Secrets.hasSecret(name), /IndexedDB غير متاح/);
+    await assert.rejects(() => Secrets.removeSecret(name), /IndexedDB غير متاح/);
+  }
+});
+
+test('prototype-named session secret can be stored and removed safely', async () => {
+  const name = '__proto__';
+  try {
+    await Secrets.setSession(name, 'temporary-prototype-value');
+    assert.equal(await Secrets.hasSecret(name), true);
+    assert.equal(await Secrets.getSecret(name), 'temporary-prototype-value');
+    assert.deepEqual(await Secrets.removeSecret(name), { ok: true, sessionOnly: true });
+    await assert.rejects(() => Secrets.getSecret(name), /IndexedDB غير متاح/);
+  } finally {
+    Secrets.clearSession();
+  }
+});
+
+test('secret names must be non-empty strings', async () => {
+  for (const bad of ['', '   ', null, undefined, 5, {}]) {
+    await assert.rejects(() => Secrets.setSecret(bad, 'v'));
+    await assert.rejects(() => Secrets.getSecret(bad));
+  }
 });

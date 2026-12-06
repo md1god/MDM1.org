@@ -2,10 +2,10 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; frame-src 'none'; media-src 'self' blob: data:; connect-src 'self' https://fksjltytevcmpjxzamhp.supabase.co https://api.openai.com https://api.anthropic.com https://api.groq.com https://openrouter.ai https://opencode.ai https://generativelanguage.googleapis.com http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; frame-src 'none'; media-src 'self' blob: data:; connect-src 'self' https://fksjltytevcmpjxzamhp.supabase.co https://api.openai.com https://api.anthropic.com https://api.groq.com https://openrouter.ai https://opencode.ai https://generativelanguage.googleapis.com https://api.quranpedia.net https://api.github.com https://cdn.jsdelivr.net https://raw.githubusercontent.com https://huggingface.co https://*.huggingface.co https://hf.co https://*.hf.co http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="referrer" content="no-referrer" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="app-version" content="20261206pwa162" />
+  <meta name="app-version" content="20261206pwa172" />
   <title>مستكشف Explorer — استكشاف عجائب القرآن الكريم</title>
   <meta name="description" content="مستكشف Explorer: منصة بحثية لاستكشاف عجائب القرآن الكريم وفهم آياته بالبحث والتحليل والتوثيق." />
   <meta property="og:type" content="website" />
@@ -23,8 +23,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="مستكشف" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="icon" type="image/webp" href="icon-explorer-192.webp" />
-  <link rel="apple-touch-icon" href="apple-touch-icon-explorer.png" />
+  <link rel="icon" type="image/jpeg" href="explorer-card.jpg" />
+  <link rel="apple-touch-icon" href="explorer-card.jpg" />
   <link rel="preload" href="fonts/cairo-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="research/mufassir.css" />
   <style>
@@ -39,42 +39,48 @@
   </style>
 </head>
 <body>
-  <div id="app"><noscript><p style="padding:2rem">يتطلب مستكشف تفعيل JavaScript.</p></noscript></div>
+  <div id="app">
+    <noscript><p style="padding:2rem">يتطلب مستكشف تفعيل JavaScript.</p></noscript>
+    <div class="mf-boot-status" role="status" aria-live="polite">جارٍ تحميل مستكشف…</div>
+  </div>
 
   <!-- reusable sanitizer -->
-  <script src="office-sanitize.js"></script>
-  <script src="office-config.js"></script>
-  <script src="office-auth.js"></script>
+  <script defer src="office-sanitize.js"></script>
+  <script defer src="office-config.js"></script>
+  <script defer src="office-auth.js"></script>
   <!-- vendored (local, no CDN for core functionality) -->
-  <script src="vendor/jszip.min.js"></script>
+  <script defer src="vendor/jszip.min.js"></script>
   <!-- fontkit (PDF only) is loaded on demand, not at boot, so a serving-layer rewrite cannot break app start -->
   <!-- المفسّر research platform modules -->
-  <script src="research/util.js"></script>
-  <script src="research/quran.js"></script>
-  <script src="research/safepath.js"></script>
-  <script src="research/i18n.js"></script>
-  <script src="research/store.js"></script>
-  <script src="research/projects.js"></script>
-  <script src="research/extract.js"></script>
-  <script src="research/chunk.js"></script>
-  <script src="research/embed.js"></script>
-  <script src="research/kb.js"></script>
-  <script src="research/research.js"></script>
-  <script src="research/tasks.js"></script>
-  <script src="research/agents.js"></script>
-  <script src="research/team.js"></script>
-  <script src="research/secrets.js"></script>
-  <script src="research/providers.js"></script>
-  <script src="research/connectors.js"></script>
-  <script src="research/mufassir-docx.js"></script>
-  <script src="research/mufassir-pdf.js"></script>
-  <script src="research/report.js"></script>
-  <script src="research/fsaccess.js"></script>
-  <script src="research/handles.js"></script>
-  <script src="research/autosync.js"></script>
-  <script src="research/cloud-sync.js"></script>
-  <script src="research/mufassir.js"></script>
+  <script defer src="research/util.js"></script>
+  <script defer src="research/quran.js"></script>
+  <script defer src="research/tafsir-rag.js"></script>
+  <script defer src="research/understanding-layers.js"></script>
+  <script defer src="research/safepath.js"></script>
+  <script defer src="research/i18n.js"></script>
+  <script defer src="research/store.js"></script>
+  <script defer src="research/projects.js"></script>
+  <script defer src="research/extract.js"></script>
+  <script defer src="research/chunk.js"></script>
+  <script defer src="research/embed.js"></script>
+  <script defer src="research/kb.js"></script>
+  <script defer src="research/research.js"></script>
+  <script defer src="research/tasks.js"></script>
+  <script defer src="research/agents.js"></script>
+  <script defer src="research/team.js"></script>
+  <script defer src="research/secrets.js"></script>
+  <script defer src="research/providers.js"></script>
+  <script defer src="research/connectors.js"></script>
+  <script defer src="research/mufassir-docx.js"></script>
+  <script defer src="research/mufassir-pdf.js"></script>
+  <script defer src="research/report.js"></script>
+  <script defer src="research/fsaccess.js"></script>
+  <script defer src="research/handles.js"></script>
+  <script defer src="research/autosync.js"></script>
+  <script defer src="vendor/qrcode.min.js"></script>
+  <script defer src="research/cloud-sync.js"></script>
+  <script defer src="research/mufassir.js"></script>
   <!-- PWA -->
-  <script src="pwa.js"></script>
+  <script defer src="pwa.js"></script>
 </body>
 </html>

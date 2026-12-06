@@ -1,0 +1,39 @@
+name: tmp provider CORS check
+on:
+  push:
+    branches: [diag/provider-cors]
+permissions: {}
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - run: pip install -q playwright && python -m playwright install --with-deps chromium >/dev/null
+      - run: |
+          curl -sI https://mdm1.org/explorer/ | grep -iE '^HTTP|content-security|server'
+          cat > t.py <<'PY'
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as p:
+            b=p.chromium.launch(); c=b.new_context(**p.devices['Pixel 7']); page=c.new_page()
+            def log(*a): print(*a, flush=True)
+            page.on('console', lambda m: m.type=='error' and 'status of 404' not in m.text and log('CONSOLE', m.text[:300]))
+            api=lambda u: any(h in u for h in ('groq.com','openrouter.ai/api','opencode.ai/zen'))
+            c.on('requestfailed', lambda r: api(r.url) and log('REQFAILED', r.method, r.url, r.failure))
+            c.on('response', lambda r: api(r.url) and log('RESPONSE', r.request.method, r.url, r.status))
+            for rnd in (1,2):
+              log('===== round', rnd)
+              page.goto('https://mdm1.org/explorer/', wait_until='load'); page.wait_for_timeout(9000)
+              log('sw', page.evaluate("navigator.serviceWorker.controller && navigator.serviceWorker.controller.scriptURL"))
+              log('csp', page.evaluate("[...document.querySelectorAll('meta[http-equiv=Content-Security-Policy]')].map(m=>(m.content.match(/connect-src[^;]*/)||[''])[0])"))
+              log('fetch', page.evaluate("String(fetch).slice(0,150)"))
+              page.click('[data-section="settings"]'); page.wait_for_selector('#provPreset')
+              for pid in ('groq','openrouter','opencode'):
+                log('---', pid)
+                page.select_option('#provPreset', pid); page.fill('#provKey', 'invalid-test-key-1234567890'); page.check('#provConsent')
+                page.wait_for_timeout(1200); page.evaluate("document.querySelector('#provResult').textContent=''")
+                page.click('#testConn'); page.wait_for_selector('#provResult pre', timeout=30000)
+                log(page.inner_text('#provResult pre'))
+                page.wait_for_timeout(1500)
+            b.close()
+          PY
+          timeout 200 python t.py

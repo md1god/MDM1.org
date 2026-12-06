@@ -16,6 +16,8 @@ import hashlib
 import posixpath
 import re
 import sys
+from concurrent.futures import ProcessPoolExecutor
+from functools import partial
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -162,6 +164,18 @@ def transform(text: str, menu: dict[str, str], v3d: tuple[str, str] | None = Non
     return text[:head_pos] + "\n    " + "\n    ".join(head_add) + "\n" + text[head_pos:]
 
 
+def process(p: Path, menu: dict[str, str], v3d: tuple[str, str] | None, write: bool) -> tuple[str | None, bool]:
+    """Transform one page; returns (skip reason or None, whether the menu was added)."""
+    original = p.read_text(encoding="utf-8")
+    try:
+        new = transform(original, menu, v3d)
+    except ValueError as exc:
+        return str(exc), False
+    if write and new != original:
+        p.write_text(new, encoding="utf-8")
+    return None, not HAS_MENU.search(original)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--root", type=Path, default=ROOT)
@@ -176,17 +190,14 @@ def main() -> int:
         v3d = (asset_version(root, "js/mdm1-3d.js"), asset_version(root, "css/mdm1-3d.css"))
     pages = sorted(p for p in root.rglob("*.html") if ".git" not in p.parts and "node_modules" not in p.parts)
     added = carded = 0
-    for p in pages:
-        original = p.read_text(encoding="utf-8")
-        try:
-            new = transform(original, menu, v3d)
-        except ValueError as exc:
-            print(f"skip {p.relative_to(root)}: {exc}", file=sys.stderr)
-            continue
-        added += int(not HAS_MENU.search(original))
-        carded += 1
-        if args.write and new != original:
-            p.write_text(new, encoding="utf-8")
+    work = partial(process, menu=menu, v3d=v3d, write=args.write)
+    with ProcessPoolExecutor() as pool:
+        for p, (skipped, menu_added) in zip(pages, pool.map(work, pages, chunksize=64)):
+            if skipped:
+                print(f"skip {p.relative_to(root)}: {skipped}", file=sys.stderr)
+                continue
+            added += int(menu_added)
+            carded += 1
     print(f"{'written' if args.write else 'dry-run'}: {len(pages)} pages, menu added to {added}, share card on {carded}, 3D layer {'on' if v3d else 'skipped (bundle missing)'}")
     return 0
 

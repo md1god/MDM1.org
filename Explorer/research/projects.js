@@ -77,10 +77,8 @@
   Projects.prototype.remove = function (id, confirm) {
     if (confirm !== true) return Promise.reject(Object.assign(new Error('الحذف يتطلب تأكيداً صريحاً'), { code: 'CONFIRM_REQUIRED' }));
     var self = this;
-    return this.store.del('projects', id)
-      .then(function () { return self.store.purgeProject(id); })
-      .then(function () { return self.current().then(function (cur) { return cur === id ? self.setCurrent(null) : null; }); })
-      .then(function () { return { ok: true, id: id }; });
+    // The store performs one atomic purge across project + dependent records + current selection.
+    return this.store.purgeProject(id).then(function () { return { ok: true, id: id }; });
   };
 
   /* Current selection */
@@ -93,12 +91,10 @@
     var self = this; var stores = ['docs', 'chunks', 'tasks', 'reports', 'team', 'conversations', 'logs'];
     return this.get(id).then(function (project) {
       if (!project) throw new Error('المشروع غير موجود');
-      var exported = Object.assign({}, project, {
-        workspace: { type: 'inapp', localPath: null, bridgeRoot: null, linkedFolders: [] }
-      });
-      var bundle = { format: 'mufassir-project', version: 1, exported: util.now(), project: exported, data: {} };
+      var portable = JSON.parse(JSON.stringify(project)); if (portable.workspace) portable.workspace = { type: 'inapp', localPath: null, bridgeRoot: null, linkedFolders: [] };   // no device paths in a bundle
+      var bundle = { format: 'mufassir-project', version: 1, exported: util.now(), project: portable, data: {} };
       var chain = Promise.resolve();
-      stores.forEach(function (s) { chain = chain.then(function () { return self.store.byProject(s, id).then(function (rows) { bundle.data[s] = rows; }); }); });
+      stores.forEach(function (s) { chain = chain.then(function () { return self.store.byProject(s, id).then(function (rows) { bundle.data[s] = rows.map(function (r) { if (!r || typeof r !== 'object') return r; var c = Object.assign({}, r); delete c.localPath; delete c.sourcePath; return c; }); }); }); });
       return chain.then(function () { return bundle; });
     });
   };
@@ -114,20 +110,21 @@
     return this.create({ name: (src.name || 'مشروع مستورد') + ' (مستورد)', description: src.description, goal: src.goal, structure: src.structure, workspaceType: 'inapp' }).then(function (project) {
       var chain = Promise.resolve();
       var data = bundle.data || {};
-      var idMaps = {};
-      IMPORT_STORES.forEach(function (store) {
-        idMaps[store] = {};
-        (Array.isArray(data[store]) ? data[store] : []).forEach(function (row) {
-          if (row && row.id != null) idMaps[store][String(row.id)] = project.id + ':' + String(row.id);
-        });
-      });
-      IMPORT_STORES.forEach(function (store) {
-        (Array.isArray(data[store]) ? data[store] : []).forEach(function (row) {
-          if (!row || typeof row !== 'object') return;
+      var allowed = ['docs', 'chunks', 'tasks', 'reports', 'team', 'conversations', 'logs'];
+      var docMap = {};
+      (data.docs || []).forEach(function (d) { if (d && d.id != null) docMap[String(d.id)] = project.id + ':' + (String(d.id).indexOf(src.id + ':') === 0 && src.id ? String(d.id).slice(String(src.id).length + 1) : String(d.id)); });
+      Object.keys(data).filter(function (store) { return allowed.indexOf(store) >= 0 && Array.isArray(data[store]); }).forEach(function (store) {
+        (data[store] || []).forEach(function (row) {
           chain = chain.then(function () {
             var copy = Object.assign({}, row, { projectId: project.id });
-            copy.id = (row.id != null && idMaps[store][String(row.id)]) || (project.id + ':' + util.uuid());
-            if (store === 'chunks' && row.docId != null) copy.docId = idMaps.docs[String(row.docId)] || row.docId;
+            // Preserve the complete source id unless it is already namespaced by the source project.
+            // Splitting every id at ':' turns plain ids (doc1, doc2) into the same empty suffix.
+            var sourceId = String(row.id || util.uuid());
+            var sourcePrefix = src.id ? String(src.id) + ':' : '';
+            var suffix = sourcePrefix && sourceId.indexOf(sourcePrefix) === 0 ? sourceId.slice(sourcePrefix.length) : sourceId;
+            copy.id = project.id + ':' + suffix;
+            if (copy.docId != null && docMap[String(copy.docId)]) copy.docId = docMap[String(copy.docId)];
+            if (store === 'docs') { delete copy.localPath; delete copy.sourcePath; }   // device-specific
             return self.store.put(store, copy);
           });
         });

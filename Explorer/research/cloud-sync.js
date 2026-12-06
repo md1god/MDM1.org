@@ -90,6 +90,45 @@
       if (!res.ok) { var err = new Error((data && (data.message || data.msg || data.error)) || String(text || ('HTTP ' + res.status))); err.status = res.status; throw err; }
       return data;
     }
+    async function pairingHash(tokenValue) {
+      var digest = await crypto.subtle.digest('SHA-256', encoder.encode(String(tokenValue)));
+      return Array.from(new Uint8Array(digest)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+    }
+    async function pairingRequest(name, tokenHash) {
+      try {
+        return await request('/rest/v1/rpc/' + name, { method: 'POST', body: JSON.stringify({ p_token_hash: tokenHash }) });
+      } catch (e) {
+        var message = String(e && e.message || e);
+        if (/PGRST202|Could not find the function|schema cache/i.test(message)) {
+          var missing = new Error('ميزة QR غير مفعّلة في قاعدة Supabase المرتبطة. يلزم تطبيق الترحيل 023_mufassir_device_pairing.sql أولاً.');
+          missing.code = 'PAIRING_MIGRATION_REQUIRED';
+          throw missing;
+        }
+        throw e;
+      }
+    }
+    async function createPairing() {
+      var random = crypto.getRandomValues(new Uint8Array(32));
+      var tokenValue = b64(random).split('+').join('-').split('/').join('_').replace(/=+$/g, '');
+      var hash = await pairingHash(tokenValue);
+      var expiry = await pairingRequest('mufassir_pairing_create', hash);
+      return { token: tokenValue, expiresAt: expiry };
+    }
+    async function consumePairing(tokenValue) {
+      if (!tokenValue || !/^[A-Za-z0-9_-]{40,50}$/.test(tokenValue)) throw new Error('رمز الربط غير صالح.');
+      return pairingRequest('mufassir_pairing_consume', await pairingHash(tokenValue));
+    }
+    async function pairingStatus(tokenValue) {
+      if (!tokenValue || !/^[A-Za-z0-9_-]{40,50}$/.test(tokenValue)) throw new Error('رمز الربط غير صالح.');
+      return pairingRequest('mufassir_pairing_status', await pairingHash(tokenValue));
+    }
+    async function cancelPairing(tokenValue) {
+      if (!tokenValue || !/^[A-Za-z0-9_-]{40,50}$/.test(tokenValue)) throw new Error('رمز الربط غير صالح.');
+      var cancelled = await pairingRequest('mufassir_pairing_cancel', await pairingHash(tokenValue));
+      if (cancelled !== true) throw new Error('تعذر إلغاء الرمز؛ قد تكون الجلسة منتهية أو الحساب مختلفاً.');
+      return true;
+    }
+
     async function fetchRemote() {
       var who = auth.status();
       var rows = await request('/rest/v1/mufassir_sync?select=ciphertext,iv,salt,version,updated_at&user_id=eq.' + encodeURIComponent(who.sub || who.userId));
@@ -122,6 +161,7 @@
         var items = new Map();
         ((local.stores && local.stores[name]) || []).concat((remote.stores && remote.stores[name]) || []).forEach(function (rec) {
           if (!rec || rec.id == null) return;
+          var k = keyFor(name, rec.id), op = operations.get(k);
           var old = items.get(String(rec.id));
           if (!old || (Number(rec.updatedAt) || 0) > (Number(old.updatedAt) || 0)) items.set(String(rec.id), rec);
         });
@@ -170,19 +210,10 @@
           var prevById = new Map(old.map(function (r) { return [String(r.id), r]; }));
           for (var j = 0; j < old.length; j++) if (!remoteIds.has(String(old[j].id))) await del0(name, old[j].id);
           for (var k = 0; k < records.length; k++) {
-            var rec = records[k], value = rec.value;
-            if (name === 'projects' && value) {
-              // Remote records never carry machine-local workspace state; keep this device's.
-              var prev = prevById.get(String(rec.id));
-              if (prev && prev.workspace) {
-                value = Object.assign({}, value, { workspace: Object.assign({}, value.workspace || {}, {
-                  type: prev.workspace.type, localPath: prev.workspace.localPath,
-                  bridgeRoot: prev.workspace.bridgeRoot,
-                  linkedFolders: Array.isArray(prev.workspace.linkedFolders) ? prev.workspace.linkedFolders.slice() : []
-                }) });
-              }
-            }
-            await put0(name, value);
+            var incoming = records[k].value, prior = old.filter(function (o) { return String(o.id) === String(records[k].id); })[0];
+            // Cloud copies carry no device paths: keep this device's own workspace link.
+            if (name === 'projects' && prior && prior.workspace) incoming = Object.assign({}, incoming, { workspace: prior.workspace });
+            await put0(name, incoming);
           }
         }
         await clear0(META_STORE);
@@ -205,8 +236,7 @@
         }
         var local = await localSnapshot();
         var merged = merge(local, remoteData);
-        // Save first: never apply a merge locally unless the server accepted it.
-        try { version = await saveRemote(merged, key, remoteRow); }
+        try { version = await saveRemote(merged, key, remoteRow); await applyMerged(merged); }
         catch (e) {
           if (/SYNC_CONFLICT|40001/.test(e.message) && !options.conflictRetried) {
             var latest = await fetchRemote();
@@ -214,6 +244,7 @@
             var latestData = await openRemote(latest, key);
             merged = merge(await localSnapshot(), latestData);
             version = await saveRemote(merged, key, latest);
+            await applyMerged(merged);
           } else throw e;
         }
         await applyMerged(merged);
@@ -229,7 +260,7 @@
     function getStatus() { var s = auth && auth.status ? auth.status() : {}; return Object.assign({}, status, { signedIn: !!s.googleReady, email: s.email || '', version: version }); }
     if (auth && auth.onChange) auth.onChange(function (s) { report({ signedIn: !!s.googleReady, email: s.email || '', error: s.error || null }); if (!s.googleReady) { active = false; key = null; clearTimeout(timer); } });
     if (typeof window !== 'undefined') window.addEventListener('online', function () { if (active) notify(); });
-    return { syncNow: syncNow, signIn: signIn, signOut: signOut, status: getStatus, merge: merge, enableAuto: function (passphrase) { key = passphrase; active = true; return syncNow(passphrase); }, disableAuto: function () { active = false; key = null; clearTimeout(timer); } };
+    return { syncNow: syncNow, signIn: signIn, signOut: signOut, status: getStatus, merge: merge, createPairing: createPairing, consumePairing: consumePairing, pairingStatus: pairingStatus, cancelPairing: cancelPairing, enableAuto: function (passphrase) { key = passphrase; active = true; return syncNow(passphrase); }, disableAuto: function () { active = false; key = null; clearTimeout(timer); } };
   }
   return { create: create, deriveKey: deriveKey, DATA_STORES: DATA_STORES };
 }));

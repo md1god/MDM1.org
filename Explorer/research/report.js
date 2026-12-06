@@ -22,6 +22,7 @@
       methodology: extra.methodology || defaultMethodology(result),
       approvedSources: extra.approvedSources || sourcesList(result),
       evidence: result.evidence || [],                             // الأدلة والنقول
+      lenses: result.lenses || [],                                 // عدسات الاستكشاف المطبقة
       quranVerses: extra.quranVerses || result.quranVerses || [],
       quotes: (result.claims || []).filter(function (c) { return c.verbatim; }).map(function (c) { return { text: c.verbatim, category: c.category, citation: (c.citations || [])[0] }; }),
       analysis: extra.analysis || (result.modelAnalysis && result.modelAnalysis.status === 'validated' && result.modelAnalysis.displayable === true ? result.modelAnalysis.text : ''),  // التحليل
@@ -59,6 +60,20 @@
     L.push('- **حالة التحقق:** ' + (r.verified ? 'تم التحقق من الاستشهادات والمصادر فعلياً' : 'لم يكتمل التحقق'));
     L.push(''); L.push('> ' + r.categoryNote); L.push('');
     L.push('## المنهجية'); L.push(r.methodology); L.push('');
+    if (r.lenses && r.lenses.length) {
+      L.push('## عدسات الاستكشاف المطبقة');
+      r.lenses.forEach(function (lens) {
+        L.push('### ' + (lens.title || lens.key));
+        if (lens.agent) L.push('الوكيل: ' + lens.agent);
+        if (lens.rule) L.push(lens.rule);
+        if (lens.query) L.push('استعلام العدسة: ' + lens.query);
+        var lensStatus = lens.status === 'applied' ? 'استُرجعت أدلة (' + (lens.evidenceCount || 0) + ')'
+          : (lens.status === 'failed' ? 'تعذر التنفيذ' : (lens.status === 'reflection-only' ? 'عدسة تأملية لضبط حدود اليقين' : (lens.status === 'hypothesis-only' ? 'فرضيات فقط وليست نتائج' : 'لم تظهر أدلة إضافية')));
+        L.push('الحالة: ' + lensStatus);
+        (lens.evidence || []).forEach(function (item) { L.push('- ' + cite(item) + (item.snippet ? ': ' + item.snippet : '')); });
+        L.push('');
+      });
+    }
     L.push('## المصادر المعتمدة'); (r.approvedSources.length ? r.approvedSources : ['—']).forEach(function (s) { L.push('- ' + s); }); L.push('');
     if (r.quranVerses && r.quranVerses.length) {
       L.push('## آيات مسترجعة من المصحف المحلي');
