@@ -433,8 +433,8 @@
     if (s.loading) return '⏳ جارٍ استعادة جلسة الحساب...';
     if (s.error) return '⚠️ ' + s.error;
     if (!s.signedIn) return '🔒 المكتب مقفل — تسجيل الدخول بحساب Google إلزامي لقراءة بياناتك من Supabase.';
-    if (!s.googleReady) return '⚠️ الحساب الحالي (' + esc(s.provider) + ') غير مسموح به داخل المكتب. سجّل الدخول بحساب Google.';
-    if (s.requiresTotp) return '🔐 الحساب مرتبط (' + esc(s.email) + ') — مطلوب رمز المصادقة الثنائية لتفعيل الإرسال.';
+    if (!s.googleReady) return '⚠️ الحساب الحالي (' + s.provider + ') غير مسموح به داخل المكتب. سجّل الدخول بحساب Google.';
+    if (s.requiresTotp) return '🔐 الحساب مرتبط (' + s.email + ') — مطلوب رمز المصادقة الثنائية لتفعيل الإرسال.';
     return '✅ هوية Google مؤكدة' + (s.email ? ' — ' + esc(s.email) : '') +
       (s.verifiedFactors ? ' · حماية ثنائية مفعّلة' : ' · حماية ثنائية غير مفعّلة');
   }
