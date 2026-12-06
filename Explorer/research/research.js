@@ -348,6 +348,7 @@
       qiraat: 'القراءات والرسم والضبط الموثق المتصل بالسؤال: '
     };
     var activeLayers = Understanding.list().filter(function (layer) {
+      if (layer.key === 'synthetic' && available.indexOf('cross_sources') === -1) return false;
       return Understanding.applicability(layer, available).status === 'applicable';
     });
     var candidates = activeLayers.filter(function (layer) { return templates[layer.key]; });
