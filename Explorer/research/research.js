@@ -213,7 +213,7 @@
       try {
         var ai = await options.generate({ question: question, plan: plan, evidence: evidence.slice(0, k), type: type, claims: claims, quranReferences: result.quranReferences });
         if (ai && ai.text) {
-          result.modelAnalysis = { text: String(ai.text), provider: ai.provider || null, model: ai.model || null, category: CATEGORY.MODEL_ANALYSIS, status: 'unverified', displayable: true };
+          result.modelAnalysis = { text: String(ai.text), provider: ai.provider || null, model: ai.model || null, category: CATEGORY.MODEL_ANALYSIS, status: 'unverified', displayable: false };
           result.generatedBy = ai.provider || 'provider';
         }
       } catch (e) { result.providerError = e.message; }
@@ -274,12 +274,8 @@
     } while (!review.passed && attempts <= maxRetries);
     result.review = review; result.review.attempts = attempts; result.verified = review.verified;
     result.finalAnswer = answer;
-    if (result.modelAnalysis && result.modelAnalysis.displayable) {
-      var refs = evidence.slice(0, k).map(citeLabel);
-      result.finalAnswer += '\n\n## تحليل النموذج — غير موثق\n' +
-        'اقتراح مولّد للمراجعة فقط؛ لا يُعد نتيجة مثبتة أو قولاً منسوباً لمصدر:\n\n' +
-        result.modelAnalysis.text + (refs.length ? '\n\nالأدلة المتاحة للمقارنة: ' + refs.join('؛ ') : '');
-    }
+    // Plain-text model output has no claim-level citation contract; never merge it into findings.
+    // It remains non-displayable until a separate structured validation flow exists.
     result.confidence = confidenceScore(evidence, review);
     result.limitations = buildLimitations(result);
     return result;                                                     // 13 saved by caller in project
