@@ -152,7 +152,7 @@
     var byCat = {}; claims.forEach(function (c) { (byCat[c.category] = byCat[c.category] || []).push(c); });
     var lines = [];
     lines.push('## الإجابة (مستخرجة من المصادر المفهرسة — بدون اختلاق)');
-    if (!claims.length) { lines.push('لم يُعثر على دليل في المصادر المفهرسة. لا تُختلق معلومة؛ يُرجى إضافة مصادر أو توضيح النطاق.'); }
+    if (!claims.length) { lines.push('لم يُعثر على دليل في مصادر المشروع المرفوعة (الملفات والمكتبة). آيات المصحف المحلية المعروضة بعد هذه الإجابة، إن وُجدت، لا تُحتسب في هذا الحكم ولا في نسبة الثقة. لا تُختلق معلومة؛ يُرجى إضافة مصادر أو توضيح النطاق.'); }
     Object.keys(byCat).forEach(function (cat) {
       lines.push('### ' + cat);
       byCat[cat].forEach(function (c) { var refs = (c.citations || []).map(function (r) { return citeLabel(r); }).join('؛ '); lines.push('- ' + c.text + (refs ? '  [' + refs + ']' : '')); });
