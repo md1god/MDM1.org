@@ -358,6 +358,19 @@
    "detail": "the plan requires user accounts (email registration), payments/subscriptions (freemium), and server-side storage of personal data, which cannot run as a client-side page",
    "date": "2026-12-05",
    "title": "CalGrid — خطة مشروع كاملة"
+  },
+  "261": {
+   "status": "built",
+   "detail": "",
+   "date": "2026-12-06",
+   "title": "BookSync — خطة مشروع كاملة",
+   "slug": "reading-progress-tracker"
+  },
+  "265": {
+   "status": "skipped",
+   "detail": "Core requires an AI/LLM to convert natural-language questions into data queries, which needs server calls or external ML libraries; not possible in a client-only page with no network and no libraries.",
+   "date": "2026-12-06",
+   "title": "DataAsk — خطة مشروع كاملة"
   }
  },
  "failed": {
@@ -399,7 +412,14 @@
   "618": 2,
   "650": 1,
   "707": 1,
-  "863": 1
+  "863": 2,
+  "268": 1,
+  "310": 1,
+  "390": 1,
+  "468": 1,
+  "611": 1,
+  "643": 1,
+  "663": 1
  },
  "demand": {
   "99": 40,
@@ -1140,6 +1160,13 @@
   "861": 20,
   "862": 10,
   "863": 88,
-  "864": 72
+  "864": 72,
+  "866": 25,
+  "867": 20,
+  "868": 15,
+  "869": 10,
+  "870": 10,
+  "871": 25,
+  "872": 15
  }
 }
