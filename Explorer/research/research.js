@@ -165,8 +165,17 @@
     var k = options.k || 10;
     var plan = decompose(question);                                    // 1,2,6
     // 7: distribute (manager splits sub-questions; researchers retrieve)
-    var perQ = [];
-    for (var i = 0; i < plan.length; i++) { var hits = await kb.search(projectId, plan[i], { mode: options.mode || 'hybrid', k: k, filter: options.filter, minKeywordCoverage: options.minKeywordCoverage }); perQ.push({ question: plan[i], evidence: hits }); }
+    var perQ = [], initialRetrievalErrors = [];
+    for (var i = 0; i < plan.length; i++) {
+      var hits = [];
+      try {
+        hits = await kb.search(projectId, plan[i], { mode: options.mode || 'hybrid', k: k, filter: options.filter, minKeywordCoverage: options.minKeywordCoverage }) || [];
+        if (!Array.isArray(hits)) hits = [];
+      } catch (retrievalError) {
+        initialRetrievalErrors.push({ query: plan[i], error: retrievalError.message || String(retrievalError) });
+      }
+      perQ.push({ question: plan[i], evidence: hits });
+    }
     var externalEvidence = Array.isArray(options.externalEvidence) ? options.externalEvidence : [];
     var evidence = dedupeEvidence(perQ.reduce(function (a, b) { return a.concat(b.evidence); }, []).concat(externalEvidence));
     if (externalEvidence.length && options.sources == null) scope.sources = 'local-kb+quranpedia';
@@ -194,7 +203,7 @@
     var result = {
       id: (util.uuid ? util.uuid() : String(Date.now())), projectId: projectId, question: question, created: t,
       scope: scope, type: type, mode: options.mode || 'hybrid', plan: plan,
-      evidence: evidence, externalEvidence: externalEvidence, coverageNotes: coverageNotes, claims: claims, conflicts: conflicts, missing: missing, quranReferences: (options.quranReferences || []).slice(0, 12),
+      evidence: evidence, externalEvidence: externalEvidence, coverageNotes: coverageNotes, retrievalErrors: initialRetrievalErrors, claims: claims, conflicts: conflicts, missing: missing, quranReferences: (options.quranReferences || []).slice(0, 12),
       answerDraft: answer,                                            // pre-review
       finalAnswer: null, confidence: null, limitations: [], review: null, verified: false, generatedBy: 'offline-extractive'
     };
@@ -313,6 +322,7 @@
     if (!result.evidence.length) L.push('لا توجد أدلة كافية في المصادر المفهرسة.');
     if (result.missing.length) L.push('مسائل فرعية بلا دليل: ' + result.missing.length);
     if (result.conflicts.length) L.push('علامات اختلاف محتملة لم تُحسم.');
+    if (result.retrievalErrors && result.retrievalErrors.length) L.push('تعذر تنفيذ بعض استعلامات الاسترجاع؛ النتائج لا تغطي هذه الاستعلامات.');
     (result.coverageNotes || []).forEach(function (note) { L.push(note); });
     L.push('نص المصحف الأصلي منفصل عن النقول التفسيرية؛ قد تتضمن الأدلة مصادر محلية واسترجاعاً مباشراً من Quranpedia.');
     return L;
