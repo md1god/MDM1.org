@@ -51,16 +51,20 @@
 
   function splitByHeadings(text, sectionMeta) {
     text = String(text || '');
-    var lines = text.split(/\r?\n/), out = [], cur = { title: '', text: '', start: 0 };
-    var offset = 0, titles = (sectionMeta || []).map(function (s) { return String(s.title || '').trim(); });
-    lines.forEach(function (line) {
-      var m = line.match(/^#{1,6}\s+(.+)/);
-      if (m) {
-        if (cur.text.trim()) { cur.end = offset; out.push(cur); }
-        cur = { title: m[1].trim(), text: line + '\n', start: offset };
-      } else cur.text += line + '\n';
-      offset += line.length + 1;
-    });
+    var out = [], cur = { title: '', text: '', start: 0 };
+    var titles = (sectionMeta || []).map(function (s) { return String(s.title || '').trim(); });
+    var lineRe = /([^\r\n]*)(\r\n|\n|$)/g, match;
+    while ((match = lineRe.exec(text))) {
+      var fullLine = match[0], line = match[1], lineStart = match.index, lineEnd = lineRe.lastIndex;
+      if (!fullLine.length) break;
+      var heading = line.match(/^#{1,6}\s+(.+)/);
+      if (heading) {
+        if (cur.text.trim()) { cur.end = lineStart; out.push(cur); }
+        cur = { title: heading[1].trim(), text: fullLine, start: lineStart };
+      } else cur.text += fullLine;
+      if (!match[2]) break;
+      if (lineEnd >= text.length) break;
+    }
     if (cur.text.trim()) { cur.end = text.length; out.push(cur); }
     if (!out.length) out.push({ title: titles[0] || '', text: text, start: 0, end: text.length });
     if (titles.length) out.forEach(function (part, index) { if (!part.title && titles[index]) part.title = titles[index]; });
