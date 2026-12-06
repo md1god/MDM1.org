@@ -448,18 +448,30 @@
     });
   }
 
+  function evidenceFingerprint(value) {
+    var s = String(value || '').replace(/\\s+/g, ' ').trim();
+    var a = 0x811c9dc5, b = 0x9e3779b9;
+    for (var i = 0; i < s.length; i++) {
+      var code = s.charCodeAt(i);
+      a ^= code; a = Math.imul(a, 0x01000193) >>> 0;
+      b ^= code + i; b = Math.imul(b, 0x85ebca6b) >>> 0;
+    }
+    return a.toString(16) + b.toString(16) + ':' + s.length;
+  }
+
   function dedupeEvidence(list) {
     var best = Object.create(null);
-    (Array.isArray(list) ? list : []).forEach(function (e, index) {
+    (Array.isArray(list) ? list : []).forEach(function (e) {
       if (!e) return;
       var sourceIdentity = e.sourceUrl || e.apiUrl || e.source || e.file || e.title || '';
+      var passage = String(e.text || e.snippet || '').replace(/\\s+/g, ' ').trim();
       var key = e.chunkId != null && String(e.chunkId)
         ? 'chunk:' + String(e.chunkId)
         : (sourceIdentity
-          ? 'source:' + [e.sourceUrl || e.apiUrl || e.source || '', e.file || e.title || '', e.page == null ? '' : e.page, e.section || ''].join('|')
-          : 'content:' + String(e.text || e.snippet || ''));
+          ? 'source:' + [e.sourceUrl || e.apiUrl || e.source || '', e.file || e.title || '', e.page == null ? '' : e.page, e.section || '', evidenceFingerprint(passage)].join('|')
+          : 'content:' + evidenceFingerprint(passage));
       var item = Object.assign({}, e);
-      if (item.chunkId == null || !String(item.chunkId)) item.chunkId = 'external:' + encodeURIComponent(key);
+      if (item.chunkId == null || !String(item.chunkId)) item.chunkId = 'external:' + evidenceFingerprint(key);
       if (!best[key] || Number(item.score || 0) > Number(best[key].score || 0)) best[key] = item;
     });
     return Object.keys(best).map(function (key) { return best[key]; })

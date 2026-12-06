@@ -33,12 +33,14 @@ test('evidence dedupe keeps the highest score and does not collapse unrelated so
   const evidence = Research.dedupeEvidence([
     { sourceUrl: 'https://a.test/book', file: 'كتاب أ', page: 1, text: 'نص ضعيف', snippet: 'ضعيف', score: 0.1 },
     { sourceUrl: 'https://a.test/book', file: 'كتاب أ', page: 1, text: 'نص أفضل', snippet: 'أفضل', score: 0.9 },
+    { sourceUrl: 'https://a.test/book', file: 'كتاب أ', page: 1, text: 'نص أفضل', snippet: 'أفضل', score: 0.6 },
     { sourceUrl: 'https://b.test/book', file: 'كتاب ب', page: 1, text: 'نص مصدر آخر', snippet: 'مصدر آخر', score: 0.5 }
   ]);
-  assert.equal(evidence.length, 2);
+  assert.equal(evidence.length, 3);
   assert.ok(evidence.every((item) => item.chunkId));
   assert.equal(evidence[0].score, 0.9);
   assert.equal(evidence[1].sourceUrl, 'https://b.test/book');
+  assert.equal(evidence[2].text, 'نص ضعيف');
   const corpus = Object.fromEntries(evidence.map((item) => [item.chunkId, item]));
   assert.equal(Research.verifyCitation({ chunkId: evidence[0].chunkId, snippet: 'نص أفضل' }, corpus).ok, true);
 });
