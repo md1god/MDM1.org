@@ -16,7 +16,7 @@
   });
   var ALLOWED_ATTRS = Object.freeze({ title:1, dir:1, lang:1, colspan:1, rowspan:1, start:1, type:1 });
   var OCTET = '(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)';
-  var LOCAL_HOST = new RegExp('^(?:localhost|localhost\\.localdomain|\\[::1\\]|::1|127(?:\\.' + OCTET + '){3}|10(?:\\.' + OCTET + '){3}|0\\.0\\.0\\.0|169\\.254\\.' + OCTET + '\\.' + OCTET + '|192\\.168\\.' + OCTET + '\\.' + OCTET + '|172\\.(?:1[6-9]|2\\d|3[01])\\.' + OCTET + '\\.' + OCTET + ')
+  var LOCAL_HOST = new RegExp('^(?:localhost|localhost\.localdomain|\[::1\]|::1|127(?:\.' + OCTET + '){3}|10(?:\.' + OCTET + '){3}|0\.0\.0\.0|169\.254\.' + OCTET + '\.' + OCTET + '|192\.168\.' + OCTET + '\.' + OCTET + '|172\.(?:1[6-9]|2\d|3[01])\.' + OCTET + '\.' + OCTET + ')' + '$', 'i');
 
   function esc(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) { return HTML_ENTITIES[c]; });
