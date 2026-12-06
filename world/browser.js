@@ -123,8 +123,7 @@
   function load(href, force, tryAnyway) {
     var u = parse(href);
     if (!u) { current = ''; addr.value = String(href || ''); showCard('رابط غير مسموح', 'يُسمح فقط بروابط HTTPS الخارجية العامة.', false); updateNav(); return; }
-    /* First-party pages also stay in the in-app browser; only the explicit
-       "open directly" action may leave the PWA experience. */
+    if (ownSite(u)) { location.assign(u.href); return; }
     current = u.href; addr.value = u.href; updateNav();
     var embed = ytEmbed(u);
     if (!embed && !tryAnyway && isBlocked(u)) {
