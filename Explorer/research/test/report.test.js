@@ -56,3 +56,19 @@ test('no fabricated sources in report', async () => {
   // every reference corresponds to indexed file
   assert.ok(rep.references.every(r => r.file));
 });
+
+test('research report preserves applied exploration lenses and their evidence locators', () => {
+  const report = Report.buildReport({
+    projectId: 'p', question: 'سؤال', scope: { question: 'سؤال' }, type: 'بحث عام', mode: 'hybrid',
+    evidence: [], claims: [], conflicts: [], limitations: [], confidence: 0.5,
+    finalAnswer: 'نتيجة', review: null, verified: false,
+    lenses: [{
+      key: 'thematic', title: 'الفهم الموضوعي', rule: 'لا تنتقِ الشواهد المؤيدة فقط.',
+      query: 'الشواهد الموضوعية', status: 'applied', evidenceCount: 1,
+      evidence: [{ file: 'tafsir.txt', page: 12, snippet: 'شاهد موثق' }]
+    }]
+  });
+  assert.equal(report.lenses.length, 1);
+  assert.match(Report.renderMarkdown(report), /الفهم الموضوعي/);
+  assert.match(Report.renderMarkdown(report), /tafsir\.txt — ص 12/);
+});

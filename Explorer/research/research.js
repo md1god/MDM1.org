@@ -5,10 +5,11 @@
 (function (root, factory) {
   'use strict';
   var util = root.MufassirUtil || (typeof require === 'function' ? require('./util.js') : null);
-  var api = factory(util);
+  var Understanding = root.MufassirUnderstanding || (typeof require === 'function' ? require('./understanding-layers.js') : null);
+  var api = factory(util, Understanding);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.MufassirResearch = api;
-}(typeof self !== 'undefined' ? self : this, function (util) {
+}(typeof self !== 'undefined' ? self : this, function (util, Understanding) {
   'use strict';
   util = util || {};
 
@@ -191,6 +192,33 @@
       ? ['أُضيفت أدلة تفسير خارجية للسؤال العام؛ لم يتم إثبات تغطية كل سؤال فرعي على حدة.']
       : [];
 
+    // Activate only lenses whose evidence requirements are met; each selected lens triggers a bounded retrieval query.
+    var lenses = buildLensQueries(question, type, evidence, options.quranReferences || [], options.maxLenses);
+    var lensEvidence = [];
+    for (var li = 0; li < lenses.length; li++) {
+      if (!lenses[li].query) continue; // reflection-only lenses do not issue retrieval calls
+      try {
+        var lensHits = await kb.search(projectId, lenses[li].query, {
+          mode: options.mode || 'hybrid', k: Math.max(3, Math.min(5, k)),
+          filter: options.filter, minKeywordCoverage: options.minKeywordCoverage
+        }) || [];
+        if (!Array.isArray(lensHits)) lensHits = [];
+        lenses[li].evidence = lensHits;
+        lenses[li].evidenceCount = lensHits.length;
+        lenses[li].status = lensHits.length ? 'applied' : 'no-evidence';
+        lensEvidence = lensEvidence.concat(lensHits);
+      } catch (lensError) {
+        lenses[li].status = 'failed';
+        lenses[li].error = lensError.message || String(lensError);
+        initialRetrievalErrors.push({ query: lenses[li].query, lens: lenses[li].key, error: lenses[li].error });
+      }
+    }
+    if (lensEvidence.length) {
+      evidence = dedupeEvidence(evidence.concat(lensEvidence));
+      missing = missing.filter(function (gap) { return !evidenceCoversGap(gap, lensEvidence); });
+    }
+    if (lenses.length) coverageNotes.push('فُعّلت عدسات استكشاف ملائمة لنوع الأدلة المتاحة؛ لا تُفعّل العدسات غير المدعومة بمصادر.');
+
     // corpus map for verification
     var corpus = await kb.listChunks(projectId); var byId = {}; corpus.forEach(function (c) { byId[c.id] = c; });
     evidence.forEach(function (c) { if (c && c.chunkId) byId[c.chunkId] = c; });
@@ -203,7 +231,7 @@
     var result = {
       id: (util.uuid ? util.uuid() : String(Date.now())), projectId: projectId, question: question, created: t,
       scope: scope, type: type, mode: options.mode || 'hybrid', plan: plan,
-      evidence: evidence, externalEvidence: externalEvidence, coverageNotes: coverageNotes, retrievalErrors: initialRetrievalErrors, claims: claims, conflicts: conflicts, missing: missing, quranReferences: (options.quranReferences || []).slice(0, 12),
+      evidence: evidence, externalEvidence: externalEvidence, coverageNotes: coverageNotes, retrievalErrors: initialRetrievalErrors, lenses: lenses, claims: claims, conflicts: conflicts, missing: missing, quranReferences: (options.quranReferences || []).slice(0, 12),
       answerDraft: answer,                                            // pre-review
       finalAnswer: null, confidence: null, limitations: [], review: null, verified: false, generatedBy: 'offline-extractive'
     };
@@ -211,7 +239,7 @@
     // optional provider synthesis (consent-checked upstream); always re-verified afterwards
     if (options.generate) {
       try {
-        var ai = await options.generate({ question: question, plan: plan, evidence: evidence.slice(0, k), type: type, claims: claims, quranReferences: result.quranReferences });
+        var ai = await options.generate({ question: question, plan: plan, evidence: evidence.slice(0, k), type: type, claims: claims, quranReferences: result.quranReferences, lenses: lenses });
         if (ai && ai.text) {
           result.modelAnalysis = { text: String(ai.text), provider: ai.provider || null, model: ai.model || null, category: CATEGORY.MODEL_ANALYSIS, status: 'unverified', displayable: false };
           result.generatedBy = ai.provider || 'provider';
@@ -281,6 +309,127 @@
     return result;                                                     // 13 saved by caller in project
   }
 
+  function buildLensQueries(question, type, evidence, quranReferences, maxLenses) {
+    if (!Understanding || typeof Understanding.list !== 'function' || typeof Understanding.applicability !== 'function') return [];
+    var available = inferEvidenceTypes(evidence, quranReferences);
+    if (!available.length) return [];
+    var priority = type === RESEARCH_TYPE.LINGUISTIC
+      ? ['linguistic', 'rhetorical', 'critical', 'symbolic', 'epistemic']
+      : type === RESEARCH_TYPE.HISTORICAL
+        ? ['historical_critical', 'cultural', 'social', 'critical', 'epistemic']
+        : type === RESEARCH_TYPE.STATISTICAL
+          ? ['quantitative', 'critical', 'thematic', 'epistemic']
+          : type === RESEARCH_TYPE.HADITH
+            ? ['tafsir_transmitted', 'historical_critical', 'critical', 'epistemic']
+            : type === RESEARCH_TYPE.QURAN_EXEGESIS
+              ? ['literal', 'thematic', 'critical', 'intertextual', 'linguistic', 'systemic', 'analytical', 'symbolic', 'inductive_deductive']
+              : ['critical', 'analytical', 'systemic', 'thematic', 'intertextual', 'linguistic', 'historical_critical', 'quantitative', 'symbolic', 'inductive_deductive'];
+    var priorityIndex = Object.create(null);
+    priority.forEach(function (key, index) { priorityIndex[key] = index; });
+    var templates = {
+      critical: 'الأدلة المعارضة والتفسيرات البديلة والقرائن التي قد تنقض الفرضية حول: ',
+      literal: 'النصوص الأصلية والسياق المباشر المتصل بالسؤال: ',
+      analytical: 'تفكيك الادعاءات والمقدمات والنتائج والأدلة المتصلة بالسؤال: ',
+      linguistic: 'الجذور والصيغ والاستعمالات اللغوية الموثقة لموضوع السؤال: ',
+      rhetorical: 'القرائن البلاغية والخطابية والنظم المتصل بالسؤال: ',
+      thematic: 'العلاقات الموضوعية والشواهد المرتبطة بالموضوع دون انتقاء مؤيد فقط: ',
+      intertextual: 'الآيات والنصوص الأخرى ذات الصلة المباشرة بالسؤال: ',
+      historical_critical: 'المصادر التاريخية الأولية والسياق الزمني الموثق المتعلق بالسؤال: ',
+      cultural: 'السياق الثقافي والاجتماعي الموثق المتعلق بالسؤال: ',
+      social: 'الشواهد الاجتماعية والسياق الإنساني الموثق المتعلق بالسؤال: ',
+      quantitative: 'البيانات والأعداد والإحصاءات القابلة للتحقق المتعلقة بالسؤال: ',
+      symbolic: 'القرائن اللغوية والبلاغية اللازمة لاختبار القراءة الرمزية للسؤال: ',
+      tafsir_transmitted: 'الروايات المنقولة وأسانيدها وأقوال المفسرين المتعلقة بالسؤال: ',
+      systemic: 'العلاقات بين أجزاء النص والسياق العام والآيات المحيطة بالسؤال: ',
+      inductive_deductive: 'المقدمات والاستدلالات والنتائج الممكنة وحدود الانتقال بينها حول: ',
+      narrative: 'بنية القصة وتسلسل الأحداث والسياق القرآني المتصل بالسؤال: ',
+      maqasidi: 'المقاصد المستقرأة والشواهد النصية والحدود المتعلقة بالسؤال: ',
+      jurisprudential: 'الأدلة الفقهية والأصولية وأوجه الاستدلال المتعلقة بالسؤال: ',
+      theological: 'الأقوال العقدية المنسوبة ومصادرها وحدود الاختلاف حول: ',
+      qiraat: 'القراءات والرسم والضبط الموثق المتصل بالسؤال: '
+    };
+    var activeLayers = Understanding.list().filter(function (layer) {
+      if (layer.key === 'synthetic' && available.indexOf('cross_sources') === -1) return false;
+      return Understanding.applicability(layer, available).status === 'applicable';
+    });
+    var candidates = activeLayers.filter(function (layer) { return templates[layer.key]; });
+    candidates.sort(function (a, b) {
+      var ai = Object.prototype.hasOwnProperty.call(priorityIndex, a.key) ? priorityIndex[a.key] : 999;
+      var bi = Object.prototype.hasOwnProperty.call(priorityIndex, b.key) ? priorityIndex[b.key] : 999;
+      return ai - bi || a.id - b.id;
+    });
+    var limit = Number(maxLenses);
+    if (!Number.isFinite(limit) || limit <= 0) limit = 4;
+    limit = Math.max(1, Math.min(5, Math.floor(limit)));
+    var retrievalLenses = candidates.slice(0, limit).map(function (layer) {
+      return {
+        id: layer.id, key: layer.key, title: layer.ar, mode: layer.mode, rule: layer.rule,
+        query: templates[layer.key] + String(question || '').trim(),
+        status: 'pending', evidence: [], evidenceCount: 0
+      };
+    });
+    // Epistemic and hypothesis lenses guide reasoning but do not invent or fetch evidence themselves.
+    var reflectionLenses = activeLayers.filter(function (layer) {
+      return layer.key === 'epistemic' || layer.key === 'synthetic';
+    }).map(function (layer) {
+      return {
+        id: layer.id, key: layer.key, title: layer.ar, mode: layer.mode, rule: layer.rule,
+        query: null, status: layer.key === 'synthetic' ? 'hypothesis-only' : 'reflection-only',
+        evidence: [], evidenceCount: 0
+      };
+    });
+    return retrievalLenses.concat(reflectionLenses);
+  }
+
+  function inferEvidenceTypes(evidence, quranReferences) {
+    var found = Object.create(null), sources = Object.create(null), ayahs = Object.create(null);
+    function add(key) { if (key) found[key] = true; }
+    (Array.isArray(evidence) ? evidence : []).forEach(function (item) {
+      if (!item) return;
+      var file = String(item.file || item.title || '').toLowerCase();
+      var kind = String(item.kind || '').toLowerCase();
+      var sourceType = String(item.sourceType || '').toLowerCase();
+      var category = String(item.category || '').toLowerCase();
+      add('text');
+      if (kind === 'quran' || item.quran === true || /quran|mushaf|قرآن|مصحف/.test(sourceType) || /quran|mushaf|قرآن|مصحف/.test(file)) add('quran');
+      if (kind === 'tafsir' || /tafsir|تفسير/.test(sourceType) || /tafsir|تفسير/.test(file) || /tafsir|تفسير/.test(category)) add('tafsir');
+      if (kind === 'hadith' || /hadith|حديث|سنن|مسند/.test(sourceType) || /hadith|حديث|سنن|مسند/.test(file)) { add('hadith'); add('sunnah'); }
+      if (/dictionary|lexicon|معجم|لسان العرب/.test(file)) { add('dictionaries'); add('language'); }
+      if (/grammar|نحو|صرف/.test(file) || sourceType === 'grammar') { add('grammar'); add('language'); }
+      if (/rhetoric|بلاغة/.test(file) || sourceType === 'rhetoric') { add('rhetoric'); add('language'); }
+      if (/linguistic|لغة/.test(sourceType)) add('language');
+      if (/history|historical|تاريخ|أسباب النزول/.test(sourceType) || /history|تاريخ|أسباب النزول/.test(file)) add('history');
+      if (sourceType === 'primary-source' || item.isPrimarySource === true) add('primary_sources');
+      if (/fiqh|فقه/.test(file) || sourceType === 'fiqh') add('fiqh');
+      if (/usul|أصول/.test(file) || sourceType === 'usul') add('usul');
+      if (/creed|عقيدة/.test(file) || sourceType === 'creed') add('creed');
+      if ((sourceType === 'verified-data' || item.verifiedData === true) && item.verified === true) add('verified_data');
+      if ((sourceType === 'statistics' || item.statistics === true) && item.verified === true) add('statistics');
+      if (sourceType === 'logic') add('logic');
+      if (sourceType === 'qiraat') add('qiraat');
+      if (sourceType === 'isnad' || item.hasIsnad === true) add('isnad');
+      if (sourceType === 'athar' || item.isAthar === true) add('athar');
+      if (sourceType === 'social-history' || sourceType === 'social_history') add('social_history');
+      if (sourceType === 'asbab') add('asbab');
+      if (sourceType === 'surah-context' || sourceType === 'surah_context') add('surah_context');
+      if (sourceType === 'visual-source' || sourceType === 'visual_source') add('visual_source');
+      if (sourceType === 'recitation') add('recitation');
+      if (sourceType === 'manuscript') add('manuscript');
+      if (item.surah_number != null && item.ayah_number != null) ayahs[String(item.surah_number) + ':' + String(item.ayah_number)] = true;
+      var source = item.sourceUrl || item.apiUrl || item.source || item.file;
+      if (source) sources[String(source)] = true;
+      if (item.topic || item.topics) add('topics');
+    });
+    (Array.isArray(quranReferences) ? quranReferences : []).forEach(function (ref) {
+      if (!ref) return;
+      add('quran');
+      if (ref.surah_number != null && ref.ayah_number != null) ayahs[String(ref.surah_number) + ':' + String(ref.ayah_number)] = true;
+    });
+    if (Object.keys(ayahs).length > 1) add('cross_ayah');
+    if (Object.keys(sources).length > 1) add('cross_sources');
+    return Object.keys(found);
+  }
+
   function evidenceCoversGap(question, items) {
     var words = util.tokenize ? util.tokenize(question).filter(function (word) { return word.length > 2; }) : String(question || '').split(/\s+/).filter(function (word) { return word.length > 2; });
     if (!words.length) return false;
@@ -324,5 +473,7 @@
     return L;
   }
 
-  return { research: research, CATEGORY: CATEGORY, RESEARCH_TYPE: RESEARCH_TYPE, classifyType: classifyType, decompose: decompose, verifyCitation: verifyCitation, criticalReview: criticalReview, findConflicts: findConflicts, categorize: categorize, synthesize: synthesize, citeLabel: citeLabel, dedupeEvidence: dedupeEvidence };
+  function suggestLenses(question, evidence, quranReferences, maxLenses) { return buildLensQueries(question, classifyType(question), evidence, quranReferences || [], maxLenses); }
+
+  return { research: research, CATEGORY: CATEGORY, RESEARCH_TYPE: RESEARCH_TYPE, classifyType: classifyType, decompose: decompose, verifyCitation: verifyCitation, criticalReview: criticalReview, findConflicts: findConflicts, categorize: categorize, synthesize: synthesize, citeLabel: citeLabel, dedupeEvidence: dedupeEvidence, suggestLenses: suggestLenses };
 }));

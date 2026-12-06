@@ -158,3 +158,77 @@ test('Google generation sends systemInstruction and temperature separately', asy
     assert.equal(body.generationConfig.temperature, 0.35);
   } finally { global.fetch = originalFetch; }
 });
+
+test('applicable understanding lenses run bounded retrieval and retain their source citations', async () => {
+  const evidence = {
+    chunkId: 'tafsir-lens-1', file: 'tafsir.txt', kind: 'tafsir',
+    sourceUrl: 'https://tafsir.example/book', surah_number: 2, ayah_number: 255,
+    text: 'نص تفسيري موثق عن الرحمة والسياق والدلالة.', snippet: 'نص تفسيري موثق عن الرحمة',
+    score: 0.9
+  };
+  const queries = [];
+  let generatedLenses = [];
+  const kb = {
+    search: async (_projectId, query) => { queries.push(query); return [evidence]; },
+    listChunks: async () => [{ id: evidence.chunkId, file: evidence.file, kind: evidence.kind, text: evidence.text }]
+  };
+  const result = await Research.research(kb, 'p', 'ما دلالة الرحمة في الآية؟', {
+    maxRetries: 0, maxLenses: 4,
+    quranReferences: [
+      { surah_number: 2, ayah_number: 255 },
+      { surah_number: 3, ayah_number: 1 }
+    ],
+    generate: async (context) => { generatedLenses = context.lenses; return { text: 'اقتراح غير موثق' }; }
+  });
+  assert.ok(result.lenses.length > 0);
+  assert.ok(result.lenses.length <= 5);
+  assert.ok(result.lenses.some((lens) => lens.key === 'thematic'));
+  assert.ok(result.lenses.some((lens) => lens.key === 'intertextual'));
+  assert.ok(result.lenses.filter((lens) => lens.query).every((lens) => lens.status === 'applied' && lens.evidence.length > 0));
+  assert.ok(result.lenses.some((lens) => lens.key === 'epistemic' && lens.status === 'reflection-only'));
+  assert.ok(queries.some((query) => query.startsWith('العلاقات الموضوعية')));
+  assert.ok(result.evidence.some((item) => item.chunkId === evidence.chunkId));
+  assert.deepEqual(generatedLenses.map((lens) => lens.key), result.lenses.map((lens) => lens.key));
+});
+
+test('understanding lenses do not activate when there is no evidence to support them', async () => {
+  const kb = { search: async () => [], listChunks: async () => [] };
+  const result = await Research.research(kb, 'p', 'سؤال بلا مصادر', { maxRetries: 0 });
+  assert.deepEqual(result.lenses, []);
+});
+
+test('a failed lens retrieval is reported without aborting the research result', async () => {
+  const evidence = {
+    chunkId: 'quran-lens-1', file: 'quran.txt', kind: 'quran',
+    text: 'نص قرآني تجريبي محفوظ.', snippet: 'نص قرآني تجريبي محفوظ.',
+    score: 0.8
+  };
+  const kb = {
+    search: async (_projectId, query) => {
+      if (query.startsWith('النصوص الأصلية')) throw new Error('lens index unavailable');
+      return [evidence];
+    },
+    listChunks: async () => [{ id: evidence.chunkId, file: evidence.file, text: evidence.text }]
+  };
+  const result = await Research.research(kb, 'p', 'ما تفسير الآية؟', {
+    maxRetries: 0, maxLenses: 3,
+    quranReferences: [{ surah_number: 1, ayah_number: 1 }, { surah_number: 2, ayah_number: 1 }]
+  });
+  assert.equal(result.lenses[0].status, 'failed');
+  assert.match(result.lenses[0].error, /lens index unavailable/);
+  assert.ok(result.retrievalErrors.some((item) => item.lens === result.lenses[0].key));
+  assert.ok(result.finalAnswer);
+});
+
+test('quantitative lens is not activated by an unverified statistics-labelled file', async () => {
+  const evidence = {
+    chunkId: 'stats-1', file: 'counts.csv', sourceType: 'statistics',
+    text: 'عدد 12 و 18', snippet: 'عدد 12 و 18', score: 0.7
+  };
+  const kb = {
+    search: async () => [evidence],
+    listChunks: async () => [{ id: evidence.chunkId, file: evidence.file, text: evidence.text }]
+  };
+  const result = await Research.research(kb, 'p', 'إحصاء الأعداد في المصدر', { maxRetries: 0 });
+  assert.equal(result.lenses.some((lens) => lens.key === 'quantitative'), false);
+});
