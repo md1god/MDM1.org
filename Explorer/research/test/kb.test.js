@@ -175,3 +175,11 @@ test('research workflow produces plan + citations + independent review + verifie
   assert.equal(r.verified, false);
   if (r.verified) assert.equal(r.review.passed, true);
 });
+
+test('an empty file with unchanged content is not re-indexed on every scan', async () => {
+  const Store = require('../store.js'), Embed = require('../embed.js');
+  const KBm = require('../kb.js');
+  const kb = new (KBm.KB || KBm)(new Store.Store(new Store.MemoryBackend()), Embed.createEmbedder());
+  assert.equal((await kb.indexDocument('p', { name: 'e.txt', text: '' })).status, 'empty');
+  assert.equal((await kb.indexDocument('p', { name: 'e.txt', text: '' })).status, 'unchanged');
+});

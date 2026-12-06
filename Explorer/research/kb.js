@@ -47,7 +47,7 @@
     var docId = this._docId(projectId, sourceKey);
 
     var existing = await this.store.get('docs', docId);
-    if (existing && existing.contentHash === contentHash && existing.chunkCount > 0 && !options.force) {
+    if (existing && existing.contentHash === contentHash && (existing.chunkCount > 0 || existing.status === 'empty') && !options.force) {
       return { status: 'unchanged', doc: existing };
     }
 

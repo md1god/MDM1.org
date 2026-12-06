@@ -32,7 +32,7 @@
     s = s.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\uFEFF]/g, '');
     s = s.replace(/[\u0622\u0623\u0625\u0671\u0672\u0673\u0675]/g, '\u0627'); // alef variants -> alef
     s = s.replace(/[\u0649\u06CC]/g, '\u064A'); // alef maqsura / farsi yeh -> yeh
-    s = s.replace(/\u0643/g, '\u0643'); // kaf stays
+    s = s.replace(/\u06A9/g, '\u0643'); // Persian keheh -> Arabic kaf
     s = s.replace(/[\u0624]/g, '\u0648'); // waw hamza -> waw
     s = s.replace(/[\u0626]/g, '\u064A'); // yeh hamza -> yeh
     s = s.replace(/[\u0629]/g, '\u0647'); // teh marbuta -> heh
@@ -51,7 +51,7 @@
   /* Cheap async yield to keep UI responsive on large inputs. */
   function yieldToUI() { return new Promise(function (r) { setTimeout(r, 0); }); }
 
-  function chunked(items, size) { var out = []; for (var i = 0; i < items.length; i += size) out.push(items.slice(i, i + size)); return out; }
+  function chunked(items, size) { var out = []; size = Math.floor(Number(size)); if (!(size >= 1)) size = 1; items = items || []; for (var i = 0; i < items.length; i += size) out.push(items.slice(i, i + size)); return out; }
 
   async function sha256Hex(text) {
     var data = typeof text === 'string' ? new TextEncoder().encode(text) : text;
