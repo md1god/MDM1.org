@@ -196,3 +196,26 @@ test('understanding lenses do not activate when there is no evidence to support 
   const result = await Research.research(kb, 'p', 'سؤال بلا مصادر', { maxRetries: 0 });
   assert.deepEqual(result.lenses, []);
 });
+
+test('a failed lens retrieval is reported without aborting the research result', async () => {
+  const evidence = {
+    chunkId: 'quran-lens-1', file: 'quran.txt', kind: 'quran',
+    text: 'نص قرآني تجريبي محفوظ.', snippet: 'نص قرآني تجريبي محفوظ.',
+    score: 0.8
+  };
+  const kb = {
+    search: async (_projectId, query) => {
+      if (query.startsWith('النصوص الأصلية')) throw new Error('lens index unavailable');
+      return [evidence];
+    },
+    listChunks: async () => [{ id: evidence.chunkId, file: evidence.file, text: evidence.text }]
+  };
+  const result = await Research.research(kb, 'p', 'تفسير الآية والسياق', {
+    maxRetries: 0, maxLenses: 3,
+    quranReferences: [{ surah_number: 1, ayah_number: 1 }, { surah_number: 2, ayah_number: 1 }]
+  });
+  assert.equal(result.lenses[0].status, 'failed');
+  assert.match(result.lenses[0].error, /lens index unavailable/);
+  assert.ok(result.retrievalErrors.some((item) => item.lens === result.lenses[0].key));
+  assert.ok(result.finalAnswer);
+});
