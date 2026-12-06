@@ -196,6 +196,7 @@
     var lenses = buildLensQueries(question, type, evidence, options.quranReferences || [], options.maxLenses);
     var lensEvidence = [];
     for (var li = 0; li < lenses.length; li++) {
+      if (!lenses[li].query) continue; // reflection-only lenses do not issue retrieval calls
       try {
         var lensHits = await kb.search(projectId, lenses[li].query, {
           mode: options.mode || 'hybrid', k: Math.max(3, Math.min(5, k)),
@@ -321,8 +322,8 @@
           : type === RESEARCH_TYPE.HADITH
             ? ['tafsir_transmitted', 'historical_critical', 'critical', 'epistemic']
             : type === RESEARCH_TYPE.QURAN_EXEGESIS
-              ? ['literal', 'linguistic', 'thematic', 'intertextual', 'analytical', 'critical', 'symbolic']
-              : ['critical', 'analytical', 'thematic', 'intertextual', 'linguistic', 'historical_critical', 'quantitative', 'symbolic'];
+              ? ['literal', 'linguistic', 'thematic', 'intertextual', 'systemic', 'analytical', 'critical', 'symbolic', 'inductive_deductive']
+              : ['critical', 'analytical', 'systemic', 'thematic', 'intertextual', 'linguistic', 'historical_critical', 'quantitative', 'symbolic', 'inductive_deductive'];
     var priorityIndex = Object.create(null);
     priority.forEach(function (key, index) { priorityIndex[key] = index; });
     var templates = {
@@ -337,11 +338,19 @@
       social: 'الشواهد الاجتماعية والسياق الإنساني الموثق المتعلق بالسؤال: ',
       quantitative: 'البيانات والأعداد والإحصاءات القابلة للتحقق المتعلقة بالسؤال: ',
       symbolic: 'القرائن اللغوية والبلاغية اللازمة لاختبار القراءة الرمزية للسؤال: ',
-      tafsir_transmitted: 'الروايات المنقولة وأسانيدها وأقوال المفسرين المتعلقة بالسؤال: '
+      tafsir_transmitted: 'الروايات المنقولة وأسانيدها وأقوال المفسرين المتعلقة بالسؤال: ',
+      systemic: 'العلاقات بين أجزاء النص والسياق العام والآيات المحيطة بالسؤال: ',
+      inductive_deductive: 'المقدمات والاستدلالات والنتائج الممكنة وحدود الانتقال بينها حول: ',
+      narrative: 'بنية القصة وتسلسل الأحداث والسياق القرآني المتصل بالسؤال: ',
+      maqasidi: 'المقاصد المستقرأة والشواهد النصية والحدود المتعلقة بالسؤال: ',
+      jurisprudential: 'الأدلة الفقهية والأصولية وأوجه الاستدلال المتعلقة بالسؤال: ',
+      theological: 'الأقوال العقدية المنسوبة ومصادرها وحدود الاختلاف حول: ',
+      qiraat: 'القراءات والرسم والضبط الموثق المتصل بالسؤال: '
     };
-    var candidates = Understanding.list().filter(function (layer) {
-      return Understanding.applicability(layer, available).status === 'applicable' && templates[layer.key];
+    var activeLayers = Understanding.list().filter(function (layer) {
+      return Understanding.applicability(layer, available).status === 'applicable';
     });
+    var candidates = activeLayers.filter(function (layer) { return templates[layer.key]; });
     candidates.sort(function (a, b) {
       var ai = Object.prototype.hasOwnProperty.call(priorityIndex, a.key) ? priorityIndex[a.key] : 999;
       var bi = Object.prototype.hasOwnProperty.call(priorityIndex, b.key) ? priorityIndex[b.key] : 999;
@@ -350,13 +359,24 @@
     var limit = Number(maxLenses);
     if (!Number.isFinite(limit) || limit <= 0) limit = 3;
     limit = Math.max(1, Math.min(5, Math.floor(limit)));
-    return candidates.slice(0, limit).map(function (layer) {
+    var retrievalLenses = candidates.slice(0, limit).map(function (layer) {
       return {
         id: layer.id, key: layer.key, title: layer.ar, mode: layer.mode, rule: layer.rule,
         query: templates[layer.key] + String(question || '').trim(),
         status: 'pending', evidence: [], evidenceCount: 0
       };
     });
+    // Epistemic and hypothesis lenses guide reasoning but do not invent or fetch evidence themselves.
+    var reflectionLenses = activeLayers.filter(function (layer) {
+      return layer.key === 'epistemic' || layer.key === 'synthetic';
+    }).map(function (layer) {
+      return {
+        id: layer.id, key: layer.key, title: layer.ar, mode: layer.mode, rule: layer.rule,
+        query: null, status: layer.key === 'synthetic' ? 'hypothesis-only' : 'reflection-only',
+        evidence: [], evidenceCount: 0
+      };
+    });
+    return retrievalLenses.concat(reflectionLenses);
   }
 
   function inferEvidenceTypes(evidence, quranReferences) {
