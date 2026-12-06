@@ -3,7 +3,7 @@ const { spawnSync } = require('node:child_process');
 const path = require('node:path');
 const headed = process.argv.includes('--headed');
 const result = spawnSync(process.execPath, [
-  '--test', '--test-force-exit', '--test-timeout=90000',
+  '--test', '--test-force-exit', '--test-concurrency=1', '--test-timeout=90000',
   'research/test/browser-smoke.test.js',
   'research/test/browser-ui.test.js'
 ], {

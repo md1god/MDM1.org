@@ -87,5 +87,5 @@ window.OFFICE_CONFIG = {
     note: 'الموصلات الرسمية فقط؛ الرموز أسرار خادمية لا تصل المتصفح أو النموذج.'
   },
 
-  storageKey: 'mdm1_mufassir_v1'
+  storageKey: 'mdm1_office_v2'
 };

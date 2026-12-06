@@ -44,6 +44,8 @@ test('index.html: مستكشف identity, rtl arabic default, CSP, no external CD
   assert.ok(html.includes('lang="ar"') && html.includes('dir="rtl"')); assert.ok(/مستكشف/.test(html)); assert.ok(/Explorer/.test(html));
   assert.ok(!/Core CEO/.test(html)); assert.ok(!/MD1usd Company/.test(html)); assert.ok(html.includes('Content-Security-Policy'));
   assert.ok(html.includes('href="research.html"')); assert.ok(html.includes('id="quickApiBtn"')); assert.ok(html.includes('id="tab-chat"'));
+  const officeConfig = fs.readFileSync(path.join(ROOT, 'office-config.js'), 'utf8');
+  assert.ok(officeConfig.includes("storageKey: 'mdm1_office_v2'"));
   assert.ok(html.includes('rel="manifest"')); assert.ok(!/api[_-]?key\s*=\s*["'][A-Za-z0-9]{12,}/i.test(html));
   assert.ok(html.includes('manifest.webmanifest'));
   assert.ok(html.includes('https://mdm1.org/explorer/explorer-card.jpg')); assert.ok(fs.existsSync(path.join(ROOT, 'explorer-card.jpg')));
