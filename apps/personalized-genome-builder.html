@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مولد جينوم شخصي في المتصفح مع تحليل الطفرات | MDM1</title>
+<meta name="description" content="أداة متكاملة تُنشئ جينومًا شخصيًا في المتصفح عبر دمج جينوم مرجعي مع طفرات SNP وفلاتر، وتستخرج تسلسلات DNA والبروتين لتوضيح أثر الطفرات دون الحاجة إلى خادم.">
+<link rel="canonical" href="https://mdm1.org/apps/personalized-genome-builder.html">
+<meta property="og:title" content="مولد جينوم شخصي في المتصفح مع تحليل الطفرات">
+<meta property="og:description" content="أداة متكاملة تُنشئ جينومًا شخصيًا في المتصفح عبر دمج جينوم مرجعي مع طفرات SNP وفلاتر، وتستخرج تسلسلات DNA والبروتين لتوضيح أثر الطفرات دون الحاجة إلى خادم.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/personalized-genome-builder.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app{
+  max-width:800px;
+  margin:auto;
+  padding:1rem;
+}
+.app .row{
+  display:flex;
+  flex-direction:column;
+  margin-bottom:1rem;
+}
+.app label{
+  margin-bottom:0.3rem;
+  color:var(--light);
+}
+.app .input,
+.app .out,
+.app .select{
+  background:var(--dark);
+  color:var(--light);
+  border:1px solid var(--gold-dim);
+  border-radius:4px;
+  padding:0.5rem;
+}
+.app .button{
+  background:var(--gold);
+  color:var(--dark);
+  border:none;
+  border-radius:4px;
+  padding:0.5rem 1rem;
+  cursor:pointer;
+  margin-right:0.5rem;
+}
+.app .button.sec{
+  background:var(--gold-dim);
+}
+.app .button:hover{
+  background:var(--gold-bright);
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "GenomeForge", "url": "https://mdm1.org/apps/personalized-genome-builder.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل أحتاج إلى اتصال بالإنترنت لتشغيل الأداة؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، كل المعالجة تتم في المتصفح دون طلبات شبكة."}}, {"@type": "Question", "name": "ما هو الحد الأقصى لطول الجينوم الذي يمكن تحليله؟", "acceptedAnswer": {"@type": "Answer", "text": "يمكن للمتصفح التعامل مع سلاسل تصل إلى عدة مئات من الكيلوبايت بشكل مريح."}}, {"@type": "Question", "name": "كيف أضيف أكثر من طفرة واحدة؟", "acceptedAnswer": {"@type": "Answer", "text": "أدخل كل طفرة في سطر منفصل بصيغة \"موضع,بديل\"، مثل 23,G ثم 57,T."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">GenomeForge</h1>
+  <p class="page-sub">أداة متكاملة تُنشئ جينومًا شخصيًا في المتصفح عبر دمج جينوم مرجعي مع طفرات SNP وفلاتر، وتستخرج تسلسلات DNA والبروتين لتوضيح أثر الطفرات دون الحاجة إلى خادم.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app card" dir="rtl">
+  <p>هذا التطبيق يبني جينومًا شخصيًا مباشرة في المتصفح عبر دمج جينوم مرجعي مع طفرات SNP يحددها المستخدم وفلاتر اختيارية، ثم يستخرج تسلسلات DNA والبروتين المترجمة لتوضيح أثر كل طفرة على البروتين الناتج، كل ذلك يتم دون أي طلبات إلى خادم.</p>
+  <div class="row">
+    <label for="refSeq">جينوم مرجعي (حروف A,T,G,C)</label>
+    <textarea id="refSeq" class="input" rows="4"></textarea>
+  </div>
+  <div class="row">
+    <label for="snpList">قائمة طفرات SNP (كل سطر: موضع,بديل)</label>
+    <textarea id="snpList" class="input" rows="4" placeholder="مثال: 15,G"></textarea>
+  </div>
+  <div class="row">
+    <label for="filterSelect">فلتر التحليل</label>
+    <select id="filterSelect" class="select">
+      <option value="none">بدون فلاتر</option>
+      <option value="noStop">إزالة كود التوقف</option>
+    </select>
+  </div>
+  <div class="row">
+    <button id="runBtn" class="button">تحليل الجينوم</button>
+    <button id="exportBtn" class="button sec">تصدير البيانات</button>
+    <button id="importBtn" class="button sec">استيراد البيانات</button>
+    <input type="file" id="fileInput" accept=".json" style="display:none">
+  </div>
+  <div class="row">
+    <label for="mutSeqOut">تسلسل DNA بعد الطفرات</label>
+    <textarea id="mutSeqOut" class="out" rows="3" readonly></textarea>
+  </div>
+  <div class="row">
+    <label for="protOut">سلسلة البروتين المترجمة</label>
+    <textarea id="protOut" class="out" rows="2" readonly></textarea>
+  </div>
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>هل أحتاج إلى اتصال بالإنترنت لتشغيل الأداة؟</h3><p>لا، كل المعالجة تتم في المتصفح دون طلبات شبكة.</p><h3>ما هو الحد الأقصى لطول الجينوم الذي يمكن تحليله؟</h3><p>يمكن للمتصفح التعامل مع سلاسل تصل إلى عدة مئات من الكيلوبايت بشكل مريح.</p><h3>كيف أضيف أكثر من طفرة واحدة؟</h3><p>أدخل كل طفرة في سطر منفصل بصيغة &quot;موضع,بديل&quot;، مثل 23,G ثم 57,T.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="local-semantic-analytics.html" style="color:var(--gold-bright);font-weight:700">استوديو تحليل بيانات محلي في المتصفح</a><span style="opacity:.75"> — استوديو تحليلي يعمل بالكامل في المتصفح لاستيراد CSV/JSON وبناء نموذج دلالي واستعلام البيانات وإنشاء رسوم…</span></li><li style="margin:.5rem 0"><a href="photo-forge-studio.html" style="color:var(--gold-bright);font-weight:700">محرر صور في المتصفح</a><span style="opacity:.75"> — محرر صور يعمل في المتصفح: قص وتدوير ومرشحات وضبط ألوان وفرشاة تمويه، مع تراجع وإعادة وتصدير وحفظ المشروع…</span></li><li style="margin:.5rem 0"><a href="pipeline-canvas-simulator.html" style="color:var(--gold-bright);font-weight:700">مصمم خط أنابيب نشر واختبار في المتصفح</a><span style="opacity:.75"> — ابنِ خط أنابيب بناء واختبار ونشر في YAML، اسحب قوالب إلى المحرر، شاهد المراحل وسجلات لحظية، واحفظ المشاريع…</span></li><li style="margin:.5rem 0"><a href="pipeline-contact-kanban.html" style="color:var(--gold-bright);font-weight:700">لوحة إدارة العملاء والصفقات داخل المتصفح</a><span style="opacity:.75"> — نظّم جهات الاتصال والعملاء المحتملين والصفقات في لوحة كانبان تعمل بالصفحة، مع بحث فوري وملاحظات وسجل تفاعلات…</span></li><li style="margin:.5rem 0"><a href="pipette-protocol-studio.html" style="color:var(--gold-bright);font-weight:700">محرر بروتوكولات المختبر الآلي بصري ونصّي داخل المتصفح</a><span style="opacity:.75"> — محرّك بصري ونصي يتيح كتابة بروتوكولات المختبر الآلي، سحب وإسقاط الألواح والأنابيب، تحديد أحجام النقل، معاينة…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-06 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+const refSeq=document.getElementById('refSeq')
+const snpList=document.getElementById('snpList')
+const filterSelect=document.getElementById('filterSelect')
+const runBtn=document.getElementById('runBtn')
+const exportBtn=document.getElementById('exportBtn')
+const importBtn=document.getElementById('importBtn')
+const fileInput=document.getElementById('fileInput')
+const mutSeqOut=document.getElementById('mutSeqOut')
+const protOut=document.getElementById('protOut')
+const codonTable={
+TTT:'F',TTC:'F',TTA:'L',TTG:'L',CTT:'L',CTC:'L',CTA:'L',CTG:'L',
+ATT:'I',ATC:'I',ATA:'I',ATG:'M',GTT:'V',GTC:'V',GTA:'V',GTG:'V',
+TCT:'S',TCC:'S',TCA:'S',TCG:'S',CCT:'P',CCC:'P',CCA:'P',CCG:'P',
+ACT:'T',ACC:'T',ACA:'T',ACG:'T',GCT:'A',GCC:'A',GCA:'A',GCG:'A',
+TAT:'Y',TAC:'Y',TAA:'*',TAG:'*',CAT:'H',CAC:'H',CAA:'Q',CAG:'Q',
+AAT:'N',AAC:'N',AAA:'K',AAG:'K',GAT:'D',GAC:'D',GAA:'E',GAG:'E',
+TGT:'C',TGC:'C',TGA:'*',TGG:'W',CGT:'R',CGC:'R',CGA:'R',CGG:'R',
+AGT:'S',AGC:'S','AGA':'R','AGG':'R','GGT':'G','GGC':'G','GGA':'G','GGG':'G'
+}
+function applySnps(seq,snps){
+  let arr=seq.split('')
+  for(let i=0;i<snps.length;i++){
+    let parts=snps[i].trim().split(',')
+    if(parts.length!==2)continue
+    let pos=parseInt(parts[0],10)
+    let alt=parts[1].toUpperCase()
+    if(isNaN(pos)||pos<1||pos>arr.length)continue
+    arr[pos-1]=alt
+  }
+  return arr.join('')
+}
+function translate(seq){
+  let protein=''
+  for(let i=0;i+2<seq.length;i+=3){
+    let codon=seq.substr(i,3).toUpperCase()
+    let aa=codonTable[codon]||'X'
+    if(aa==='*'){
+      if(filterSelect.value==='noStop')continue
+      protein+='*'
+    }else{
+      protein+=aa
+    }
+  }
+  return protein
+}
+runBtn.addEventListener('click',function(){
+  const ref=refSeq.value.replace(/[^ATGCatgc]/g,'').toUpperCase()
+  if(!ref){mutSeqOut.value='';protOut.value='';return}
+  const snps=snpList.value.split('\n')
+  const mutated=applySnps(ref,snps)
+  const protein=translate(mutated)
+  mutSeqOut.value=mutated
+  protOut.value=protein
+})
+exportBtn.addEventListener('click',function(){
+  const data={
+    refSeq:refSeq.value,
+    snpList:snpList.value,
+    filter:filterSelect.value
+  }
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'})
+  const url=URL.createObjectURL(blob)
+  const a=document.createElement('a')
+  a.href=url
+  a.download='genome-data.json'
+  a.click()
+  URL.revokeObjectURL(url)
+})
+importBtn.addEventListener('click',function(){
+  fileInput.click()
+})
+fileInput.addEventListener('change',function(){
+  const file=fileInput.files[0]
+  if(!file)return
+  const reader=new FileReader()
+  reader.onload=function(e){
+    try{
+      const obj=JSON.parse(e.target.result)
+      refSeq.value=obj.refSeq||''
+      snpList.value=obj.snpList||''
+      filterSelect.value=obj.filter||'none'
+    }catch{
+    }
+  }
+  reader.readAsText(file)
+})
+</script>
+</body>
+</html>
