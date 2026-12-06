@@ -11,11 +11,11 @@
   function escXml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]; }).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ''); }
 
   function run(text, opts) {
-    opts = opts || {}; var rpr = '<w:rPr><w:rtl/><w:lang w:val="ar-SA" w:bidi="ar-SA"/>' + (opts.bold ? '<w:b/><w:bCs/>' : '') + (opts.size ? '<w:sz w:val="' + opts.size + '"/><w:szCs w:val="' + opts.size + '"/>' : '') + '</w:rPr>';
+    opts = opts || {}; var rpr = '<w:rPr>' + (opts.bold ? '<w:b/><w:bCs/>' : '') + (opts.size ? '<w:sz w:val="' + opts.size + '"/><w:szCs w:val="' + opts.size + '"/>' : '') + '<w:rtl/><w:lang w:val="ar-SA" w:bidi="ar-SA"/></w:rPr>';   // CT_RPr element order
     // Keep one run/paragraph; represent newlines as <w:br/> so paragraph style/align survive.
     return '<w:r>' + rpr + '<w:t xml:space="preserve">' + escXml(text).replace(/\n/g, '</w:t><w:br/><w:t xml:space="preserve">') + '</w:t></w:r>';
   }
-  function paragraph(text, opts) { opts = opts || {}; var pPr = '<w:pPr><w:bidi/>' + (opts.style ? '<w:pStyle w:val="' + escXml(opts.style) + '"/>' : '') + (opts.align ? '<w:jc w:val="' + opts.align + '"/>' : '<w:jc w:val="right"/>') + '</w:pPr>'; return '<w:p>' + pPr + run(text, opts) + '</w:p>'; }
+  function paragraph(text, opts) { opts = opts || {}; var pPr = '<w:pPr>' + (opts.style ? '<w:pStyle w:val="' + escXml(opts.style) + '"/>' : '') + '<w:bidi/>' + (opts.align ? '<w:jc w:val="' + opts.align + '"/>' : '<w:jc w:val="right"/>') + '</w:pPr>'; return '<w:p>' + pPr + run(text, opts) + '</w:p>'; }
   function heading(text, level) { return paragraph(text, { style: 'Heading' + (level || 1), bold: true }); }
 
   function mdToDocxBody(md) {
