@@ -410,9 +410,11 @@
     var lensesHtml = (r.lenses || []).length
       ? '<h3>عدسات الاستكشاف المطبقة</h3><div class="mf-lenses">' + r.lenses.map(function (lens) {
           var state = lens.status === 'applied' ? 'أدلة مسترجعة: ' + (lens.evidenceCount || 0)
-            : (lens.status === 'failed' ? 'تعذر تنفيذ الاستعلام: ' + (lens.error || '') : 'لم يُعثر على أدلة إضافية من هذه الزاوية');
+            : (lens.status === 'failed' ? 'تعذر تنفيذ الاستعلام: ' + (lens.error || '')
+              : (lens.status === 'reflection-only' ? 'عدسة لضبط حدود المعرفة واليقين؛ لا تنفذ استرجاعاً مستقلاً'
+                : (lens.status === 'hypothesis-only' ? 'توليد فرضيات من الأدلة فقط؛ لا تُعرض كحقائق' : 'لم يُعثر على أدلة إضافية من هذه الزاوية')));
           return '<article class="mf-cat"><h4>' + esc(lens.title || lens.key) + '</h4><p>' + esc(lens.rule || '') + '</p>' +
-            '<small>استعلام العدسة: ' + esc(lens.query || '') + '</small><p class="mf-muted">' + esc(state) + '</p>' +
+            (lens.query ? '<small>استعلام العدسة: ' + esc(lens.query) + '</small>' : '') + '<p class="mf-muted">' + esc(state) + '</p>' +
             ((lens.evidence || []).length ? '<p>الشواهد: ' + cites(lens.evidence) + '</p>' : '') + '</article>';
         }).join('') + '</div>' : '';
     return '<section class="mf-result">' +
