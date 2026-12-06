@@ -72,7 +72,7 @@
     // Verify source permissions before using evidence to choose or execute lenses.
     evidence = (Array.isArray(evidence) ? evidence : []).filter(function (e) { return allowedSource(agent, e); });
     var lenses = Research && typeof Research.suggestLenses === 'function'
-      ? Research.suggestLenses(task.question || task.title, evidence, ctx.quranReferences || [], ctx.maxAgentLenses || 1)
+      ? Research.suggestLenses(task.question || task.title, evidence, ctx.quranReferences || [], ctx.maxAgentLenses || 1, ctx.understandingLayers)
       : [];
     var lensEvidence = [];
     for (var li = 0; li < lenses.length; li++) {

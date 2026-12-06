@@ -193,7 +193,7 @@
       : [];
 
     // Activate only lenses whose evidence requirements are met; each selected lens triggers a bounded retrieval query.
-    var lenses = buildLensQueries(question, type, evidence, options.quranReferences || [], options.maxLenses);
+    var lenses = buildLensQueries(question, type, evidence, options.quranReferences || [], options.maxLenses, options.understandingLayers);
     var lensEvidence = [];
     for (var li = 0; li < lenses.length; li++) {
       if (!lenses[li].query) continue; // reflection-only lenses do not issue retrieval calls
@@ -309,7 +309,7 @@
     return result;                                                     // 13 saved by caller in project
   }
 
-  function buildLensQueries(question, type, evidence, quranReferences, maxLenses) {
+  function buildLensQueries(question, type, evidence, quranReferences, maxLenses, selectedLayers) {
     if (!Understanding || typeof Understanding.list !== 'function' || typeof Understanding.applicability !== 'function') return [];
     var available = inferEvidenceTypes(evidence, quranReferences);
     if (!available.length) return [];
@@ -348,7 +348,9 @@
       theological: 'الأقوال العقدية المنسوبة ومصادرها وحدود الاختلاف حول: ',
       qiraat: 'القراءات والرسم والضبط الموثق المتصل بالسؤال: '
     };
+    var selected = Array.isArray(selectedLayers) && selectedLayers.length ? selectedLayers.map(String) : null;
     var activeLayers = Understanding.list().filter(function (layer) {
+      if (selected && selected.indexOf(String(layer.key)) === -1) return false;
       if (layer.key === 'synthetic' && available.indexOf('cross_sources') === -1) return false;
       return Understanding.applicability(layer, available).status === 'applicable';
     });
@@ -473,7 +475,7 @@
     return L;
   }
 
-  function suggestLenses(question, evidence, quranReferences, maxLenses) { return buildLensQueries(question, classifyType(question), evidence, quranReferences || [], maxLenses); }
+  function suggestLenses(question, evidence, quranReferences, maxLenses, selectedLayers) { return buildLensQueries(question, classifyType(question), evidence, quranReferences || [], maxLenses, selectedLayers); }
 
   return { research: research, CATEGORY: CATEGORY, RESEARCH_TYPE: RESEARCH_TYPE, classifyType: classifyType, decompose: decompose, verifyCitation: verifyCitation, criticalReview: criticalReview, findConflicts: findConflicts, categorize: categorize, synthesize: synthesize, citeLabel: citeLabel, dedupeEvidence: dedupeEvidence, suggestLenses: suggestLenses };
 }));
