@@ -222,7 +222,7 @@
     if (!pool.length) pool = team;
     function find(key) { return pool.filter(function (a) { return a.roleKey === key; })[0]; }
     if (/(حديث|راوي|إسناد)/.test(t)) return find('hadith') || pool[0];
-    if (/(إحصاء|احصاء|إحصائي|احصائي|عدد|نسبة|تكرار|كم|statistics|count)/.test(t)) return find('statistics') || pool[0];
+    if (/(إحصاء|احصاء|إحصائي|احصائي|(?:^|[^\u0621-\u064A])(?:عدد|نسبة|تكرار|كم)(?![\u0621-\u064A])|statistics|count)/.test(t)) return find('statistics') || pool[0];
     if (/(بلاغة|بيان|بديع|استعارة|كناية|مجاز)/.test(t)) return find('balagha') || pool[0];
     if (/(موضوع|محور|مقصد|موضوعات)/.test(t)) return find('quran-topics') || pool[0];
     if (/(تاريخ|سياق|نزول|سبب النزول|أسباب النزول)/.test(t)) return find('history') || pool[0];
@@ -235,5 +235,5 @@
   }
   function dedupe(list) { var seen = {}; return list.filter(function (e) { if (!e) return false; var k = e.chunkId || JSON.stringify(e); if (seen[k]) return false; seen[k] = 1; return true; }); }
 
-  return { Team: Team, SUGGESTED_ROLES: SUGGESTED_ROLES, makeAgent: makeAgent, seedTeam: seedTeam };
+  return { Team: Team, SUGGESTED_ROLES: SUGGESTED_ROLES, makeAgent: makeAgent, seedTeam: seedTeam, pickAgent: pickAgent };
 }));

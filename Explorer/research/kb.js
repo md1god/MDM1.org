@@ -60,9 +60,9 @@
       }
     }
     var embeddingDimensionMatches = activeEmbeddingDim == null ? existingEmbeddingDim != null : existingEmbeddingDim === activeEmbeddingDim;
-    if (existing && existing.status === 'indexed' && existing.contentHash === contentHash &&
+    if (existing && (existing.status === 'indexed' || existing.status === 'empty') && existing.contentHash === contentHash &&
         existing.embeddingModel === activeEmbeddingModel && embeddingDimensionMatches &&
-        existing.chunkCount > 0 && !options.force) {
+        (existing.chunkCount > 0 || existing.status === 'empty') && !options.force) {
       return { status: 'unchanged', doc: existing };
     }
 
