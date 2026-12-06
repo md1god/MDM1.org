@@ -35,9 +35,44 @@ test('no model -> honest offline; NOT fabricated; aiExecuted=false', async () =>
 test('per-agent model selection; external requires consent', async () => {
   const agent = { name: 'x', roleKey: 'x', specialty: 's', model: 'agent-model', provider: { type: 'openai-compatible', baseUrl: 'https://api.x', model: 'p-model', consentSendData: false }, enabled: true };
   const cfg = Agents.resolveModel(agent, {}); assert.equal(cfg.model, 'agent-model');                 // agent model wins
-  assert.equal(Agents.externalAllowed(cfg), false);                                                   // external no consent
+  assert.equal(Agents.externalAllowed(cfg, { permissions: { externalSend: true } }), false);          // provider consent missing
   assert.equal(Agents.externalAllowed({ type: 'local-openai', baseUrl: 'http://127.0.0.1' }), true);  // local ok
-  assert.equal(Agents.externalAllowed({ type: 'openai-compatible', baseUrl: 'https://api', consentSendData: true }), true);
+  const external = { type: 'openai-compatible', baseUrl: 'https://api', consentSendData: true };
+  assert.equal(Agents.externalAllowed(external, { permissions: { externalSend: false } }), false);    // agent permission missing
+  assert.equal(Agents.externalAllowed(external, { permissions: { externalSend: true } }), true);      // both gates granted
+});
+
+test('agent read permission and tool allowlist prevent KB access', async () => {
+  const { kb } = fresh(); const pid = 'p';
+  await kb.indexDocument(pid, { name: 'private.txt', bytes: enc('معلومة خاصة'), sourceKey: 'private.txt' });
+  let searches = 0;
+  const guardedKb = { search: async (...args) => { searches++; return kb.search(...args); } };
+  const noRead = await Agents.executeAgent(
+    { name: 'no-read', permissions: { read: false, externalSend: false }, tools: ['kb.search'], enabled: true },
+    { projectId: pid, question: 'معلومة' }, { kb: guardedKb }
+  );
+  assert.equal(searches, 0);
+  assert.deepEqual(noRead.evidence, []);
+  assert.equal(noRead.aiExecuted, false);
+
+  const noTool = await Agents.executeAgent(
+    { name: 'no-search-tool', permissions: { read: true }, tools: [], enabled: true },
+    { projectId: pid, question: 'معلومة' }, { kb: guardedKb }
+  );
+  assert.equal(searches, 0);
+  assert.deepEqual(noTool.evidence, []);
+});
+
+test('external model call requires both provider consent and agent externalSend permission', async () => {
+  let calls = 0;
+  const cfg = { type: 'openai-compatible', baseUrl: 'https://api.example', model: 'remote', consentSendData: true };
+  const ctx = { generate: async () => { calls++; return { text: 'sent' }; }, defaultProvider: cfg };
+  const out = await Agents.executeAgent(
+    { name: 'restricted', permissions: { read: true, externalSend: false }, tools: [], enabled: true },
+    { projectId: 'p', question: 'test' }, ctx
+  );
+  assert.equal(calls, 0);
+  assert.equal(out.error, 'external-consent-required');
 });
 
 test('source restriction per agent', async () => {
