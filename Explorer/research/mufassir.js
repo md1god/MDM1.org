@@ -912,7 +912,7 @@
 
   /* ---------------- SETTINGS ---------------- */
   async function renderSettings(content) {
-    var p = state.provider || {};
+    var p = state.provider ? Providers.normalize(state.provider) : {};
     content.innerHTML = '<h2>' + esc(t('settings')) + '</h2>' +
       '<div class="mf-card"><h3>' + esc(t('language')) + '</h3><button class="mf-btn" id="langToggle2">' + esc(I.getLang() === 'ar' ? t('english') : t('arabic')) + '</button><p class="mf-muted">' + esc(t('langPersistNote')) + '</p></div>' +
       '<div class="mf-card"><h3>' + esc(t('modelProvider')) + '</h3>' +
@@ -1004,7 +1004,21 @@
     var prov = readProviderForm(); var key = document.getElementById('provKey').value.trim(); var sessionOnly = document.getElementById('provSession').checked;
     if (!prov.baseUrl) throw new Error('أدخل رابط المزود أولاً.');
     if (key) prov.apiKey = key;
-    var models = await Providers.listModels(prov);
+    var models;
+    try { models = await Providers.listModels(prov); }
+    catch (error) {
+      if (Number(error && error.status) === 429) {
+        if (key) await Providers.setKey(prov.id, key, { sessionOnly: sessionOnly });
+        delete prov.apiKey;
+        prov.model = '';
+        state.provider = prov; await state.store.put('kv', { id: 'mufassir.provider', value: prov });
+        if (state.project) await state.projects.update(state.project.id, { settings: { provider: prov.type, model: '', externalConsent: prov.consentSendData } });
+        if (state.connectors) { state.connectors.setHealth('ai-model-providers', { ok: false, error: 'HTTP 429 — provider rate limit', latencyMs: null }); await state.store.put('kv', { id: 'mufassir.connectors', value: state.connectors.exportState() }); }
+        document.getElementById('provKey').value = '';
+        throw new Error('تم حفظ المفتاح في الخزنة، لكن المزود أعاد HTTP 429 (حد الطلبات/الحصة). أعد تحديث قائمة النماذج بعد انتهاء الحد؛ لم نعتبر الاتصال ناجحاً.');
+      }
+      throw error;
+    }
     if (!Array.isArray(models) || !models.length) throw new Error('لم يقبل المزود الاتصال أو لم يُرجع قائمة نماذج. لم يتم حفظ المفتاح.');
     if (prov.model && models.indexOf(prov.model) < 0) prov.model = '';
     if (key) await Providers.setKey(prov.id, key, { sessionOnly: sessionOnly });

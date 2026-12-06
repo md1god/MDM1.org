@@ -25,11 +25,16 @@
   ];
   var LOCAL_HOSTS = /^(localhost|127\.0\.0\.1|\[::1\]|::1|0\.0\.0\.0)$/i;
 
+  var RETIRED_MODELS = {
+    groq: { 'llama-3.3-70b-versatile': 'openai/gpt-oss-120b', 'llama-3.1-8b-instant': 'openai/gpt-oss-20b' },
+    openrouter: { 'deepseek/deepseek-r1:free': 'openrouter/free', 'meta-llama/llama-3.3-8b-instruct:free': 'openrouter/free', 'qwen/qwen3-4b:free': 'openrouter/free' }
+  };
+
   function keyName(providerId) { return 'providerKey:' + providerId; }
   function getPreset(id) { var p = PROVIDER_PRESETS.filter(function (x) { return x.id === id; })[0]; return p ? Object.assign({}, p, { models: p.models.slice() }) : null; }
   function providerId(presetId, projectId) { return 'provider:' + (presetId || 'custom') + ':' + (projectId || 'global'); }
-  function cleanKey(value) { return String(value || '').trim().replace(/^Bearer\s+/i, ''); }
-  function normalize(provider) { provider = Object.assign({}, provider || {}); provider.baseUrl = String(provider.baseUrl || '').trim().replace(/\/+$/, ''); provider.model = String(provider.model || '').trim(); if (provider.apiKey) provider.apiKey = cleanKey(provider.apiKey); return provider; }
+  function cleanKey(value) { return String(value || '').replace(/[\u200B-\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF]/g, '').trim().replace(/^["']+|["']+$/g, '').trim().replace(/^Bearer\s+/i, '').replace(/\s+/g, ''); }
+  function normalize(provider) { provider = Object.assign({}, provider || {}); provider.baseUrl = String(provider.baseUrl || '').trim().replace(/\/+$/, ''); provider.model = String(provider.model || '').trim(); var retired = RETIRED_MODELS[provider.type]; if (retired && Object.prototype.hasOwnProperty.call(retired, provider.model)) provider.model = retired[provider.model]; if (provider.apiKey) provider.apiKey = cleanKey(provider.apiKey); return provider; }
 
   function isLocal(provider) {
     // The research provider adapter has no bridge to the standalone WebLLM runtime; local-openai is local only when
@@ -118,7 +123,7 @@
       headers = providerHeaders(provider, key);
     }
     var res = await fetchWithTimeout(url, { method: 'GET', headers: headers }, provider.timeoutMs || 15000);
-    if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + (await safeText(res)));
+    if (!res.ok) { var modelError = new Error('HTTP ' + res.status + ' ' + (await safeText(res))); modelError.status = res.status; throw modelError; }
     var data = await res.json();
     if (provider.type === 'google') {
       return (data && Array.isArray(data.models) ? data.models : [])
@@ -149,7 +154,7 @@
       if (!isLocal(provider) && provider.requiresKey !== false && !key) return { ok: false, error: 'مفتاح API مفقود (يُحفظ في الخزنة المشفّرة، لا في المستودع)', latencyMs: Date.now() - start };
       var res = await ping(provider, key);
       return { ok: true, latencyMs: Date.now() - start, model: provider.model, type: provider.type || 'custom', sample: res };
-    } catch (e) { return { ok: false, error: e.message || String(e), latencyMs: Date.now() - start, hint: hintFor(e, provider) }; }
+    } catch (e) { var http = /^HTTP (\d{3})/.exec(e.message || ''); return { ok: false, status: Number(e.status) || (http ? Number(http[1]) : null), error: e.message || String(e), latencyMs: Date.now() - start, hint: hintFor(e, provider) }; }
   }
 
   async function fetchWithTimeout(url, init, ms) { var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null; var to = null; if (ctl) { to = setTimeout(function () { ctl.abort(); }, ms || 15000); init = Object.assign({}, init, { signal: ctl.signal }); } try { return await fetch(url, init); } finally { if (to) clearTimeout(to); } }

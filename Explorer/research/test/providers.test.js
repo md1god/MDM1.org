@@ -278,3 +278,22 @@ test('model discovery connection check succeeds without requiring a preselected 
     assert.deepEqual(result.models, ['only-account-model']);
   } finally { global.fetch = origFetch; }
 });
+
+
+test('retired model ids are normalized and pasted API keys are cleaned', () => {
+  const groq = P.normalize({ type: 'groq', model: 'llama-3.1-8b-instant', apiKey: '  "Bearer sk-example-key  "  ' });
+  assert.equal(groq.model, 'openai/gpt-oss-20b');
+  assert.equal(groq.apiKey, 'sk-example-key');
+  const openrouter = P.normalize({ type: 'openrouter', model: 'deepseek/deepseek-r1:free' });
+  assert.equal(openrouter.model, 'openrouter/free');
+});
+
+test('provider rate limits are reported with HTTP status for safe key retention', async () => {
+  const original = global.fetch;
+  global.fetch = async () => ({ ok: false, status: 429, text: async () => 'rate limited' });
+  try {
+    const result = await P.testConnection({ id: 'groq-429', type: 'groq', baseUrl: 'https://api.groq.com/openai/v1', apiKey: 'sk-example', consentSendData: true });
+    assert.equal(result.ok, false);
+    assert.equal(result.status, 429);
+  } finally { global.fetch = original; }
+});
