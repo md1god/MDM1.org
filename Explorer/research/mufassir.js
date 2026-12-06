@@ -407,6 +407,14 @@
         }).join('') + '</ul>' : '';
     var limitationsHtml = (r.limitations || []).length
       ? '<h4>حدود البحث</h4><ul class="mf-muted">' + r.limitations.map(function (item) { return '<li>' + esc(item) + '</li>'; }).join('') + '</ul>' : '';
+    var lensesHtml = (r.lenses || []).length
+      ? '<h3>عدسات الاستكشاف المطبقة</h3><div class="mf-lenses">' + r.lenses.map(function (lens) {
+          var state = lens.status === 'applied' ? 'أدلة مسترجعة: ' + (lens.evidenceCount || 0)
+            : (lens.status === 'failed' ? 'تعذر تنفيذ الاستعلام: ' + (lens.error || '') : 'لم يُعثر على أدلة إضافية من هذه الزاوية');
+          return '<article class="mf-cat"><h4>' + esc(lens.title || lens.key) + '</h4><p>' + esc(lens.rule || '') + '</p>' +
+            '<small>استعلام العدسة: ' + esc(lens.query || '') + '</small><p class="mf-muted">' + esc(state) + '</p>' +
+            ((lens.evidence || []).length ? '<p>الشواهد: ' + cites(lens.evidence) + '</p>' : '') + '</article>';
+        }).join('') + '</div>' : '';
     return '<section class="mf-result">' +
       '<div class="mf-result-head"><span class="mf-badge ' + (r.verified ? 'ok' : 'warn') + '">' + esc(r.verified ? t('verified') : t('notVerified')) + '</span>' +
       '<span>' + esc(t('confidence')) + ': ' + (r.confidence != null ? Math.round(r.confidence * 100) + '%' : '—') + '</span>' +
@@ -415,7 +423,7 @@
       (catHtml ? '<h3>' + esc(t('categoriesSeparated')) + '</h3>' + catHtml : '') +
       (quranHtml ? '<h3>' + esc(t('quranVersesRetrieved')) + '</h3><div class="mf-quran-citations">' + quranHtml + '</div>' : '') +
       (tafsirHtml ? '<h3>نقول من كتب التفسير المسترجعة</h3><div class="mf-tafsir-evidence">' + tafsirHtml + '</div>' : '') + tafsirWarningHtml +
-      retrievalErrorHtml + limitationsHtml +
+      retrievalErrorHtml + limitationsHtml + lensesHtml +
       (r.modelAnalysis && r.modelAnalysis.status === 'validated' && r.modelAnalysis.displayable === true ? '<div class="mf-model-analysis"><h4>' + esc(t('modelAnalysisHeading')) + '</h4><p>' + esc(r.modelAnalysis.text) + '</p></div>' : (r.modelAnalysis ? '<p class="mf-muted">' + esc(t('modelAnalysisBlocked')) + '</p>' : '')) +
       (r.missing && r.missing.length ? '<h4>' + esc(t('missingInfo')) + '</h4><ul>' + r.missing.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul>' : '') +
       (r.conflicts && r.conflicts.length ? '<h4>' + esc(t('potentialConflicts')) + '</h4><ul>' + r.conflicts.map(function (c) { return '<li>' + esc(c.note || c.claim) + '</li>'; }).join('') + '</ul>' : '') +
