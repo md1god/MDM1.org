@@ -13722,5 +13722,12 @@
       "hi",
       "ru"
     ]
+  },
+  {
+    "number": "أداة",
+    "slug": "../tools/json-response-validator",
+    "title": "SchemaLint",
+    "date": "2026-12-06T07:00:00.000Z",
+    "kind": "tool"
   }
 ]

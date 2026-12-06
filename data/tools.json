@@ -513,6 +513,15 @@
    "date": "2026-12-03",
    "source": null,
    "source_url": null
+  },
+  {
+   "slug": "json-response-validator",
+   "title": "تحقق من استجابة JSON ومخطط JSON Schema بسهولة",
+   "h1": "SchemaLint",
+   "description": "أداة مجانية بالكامل على جانب العميل تسمح لك بلصق استجابة JSON ومخطط JSON Schema للتحقق من التوافق، مع عرض جميع الأخطاء والمسارات داخل الشجرة دون إرسال أي بيانات إلى الخادم.",
+   "date": "2026-12-06",
+   "source": null,
+   "source_url": null
   }
  ],
  "seen": [
