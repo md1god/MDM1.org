@@ -32,6 +32,7 @@ test('service worker: app-specific cache, versioned, safe public API cache, clea
   assert.ok(sw.includes('authorization') && sw.includes('cookie'));                    // no authenticated API caching
   assert.ok(sw.includes('API_LIMIT = 60') && sw.includes('1048576'));                  // bounded cache
   assert.ok(sw.includes('AbortController') && sw.includes('8000'));                     // bounded network wait before offline fallback
+  assert.ok(sw.includes('var SHELL = [') && sw.includes('event.waitUntil(updateShell.catch')); // cache-first shell + background refresh
   assert.ok(sw.includes('url.origin !== self.location.origin'));                        // same-origin only
   assert.ok(sw.includes("fetch(new Request(req, { cache: 'reload' }))"));               // bypass stale HTTP cache
   // offline fallback
@@ -44,6 +45,7 @@ test('pwa.js registers sw with correct scope + no shared storage + secure contex
   const p = fs.readFileSync(path.join(ROOT, 'pwa.js'), 'utf8');
   assert.ok(p.includes("scope: './'")); assert.ok(p.includes('secureContext')); assert.ok(p.toLowerCase().includes('mufassir')); assert.ok(!p.includes('mdm1-office-pwa'));
   assert.ok(p.includes("closest('.install-app-btn')")); assert.ok(p.includes('new MutationObserver'));
+  assert.ok(p.includes('showUpdateNotice') && p.includes('pwaUpdateNow') && p.includes('pwaUpdateLater'));
 });
 
 test('index.html: مستكشف identity, rtl arabic default, CSP, no external CDN core, no secrets', () => {

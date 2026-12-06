@@ -100,7 +100,7 @@
       pwaHelpIos: '<li>اضغط زر المشاركة في Safari.</li><li>اختر «إضافة إلى الشاشة الرئيسية» ثم اضغط «إضافة».</li>',
       pwaHelpAndroid: '<li>افتح قائمة ⋮ في Chrome.</li><li>اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية» واتبع التعليمات.</li>',
       pwaHelpDesktop: '<li>افتح قائمة المتصفح (⋮ أو ⋯).</li><li>اختر «تثبيت مستكشف» أو «تثبيت الصفحة كتطبيق».</li>',
-      pwaOk: 'حسناً'
+      pwaOk: 'حسناً', pwaUpdateTitle: 'يتوفر إصدار جديد من مستكشف', pwaUpdateDesc: 'تم تجهيز تحديث جديد لتحسين الأداء والميزات.', pwaUpdateNow: 'تحديث الآن', pwaUpdateLater: 'لاحقاً'
     },
     en: {
       appName: 'Explorer', appNameEn: 'مستكشف', tagline: 'Explore the wonders of the Quran through documented research and reflection',
@@ -194,7 +194,7 @@
       pwaHelpIos: '<li>Tap the Share button in Safari.</li><li>Choose “Add to Home Screen”, then tap “Add”.</li>',
       pwaHelpAndroid: '<li>Open the ⋮ menu in Chrome.</li><li>Choose “Install app” or “Add to Home screen” and follow the prompts.</li>',
       pwaHelpDesktop: '<li>Open the browser menu (⋮ or ⋯).</li><li>Choose “Install Explorer” or “Install page as an app”.</li>',
-      pwaOk: 'OK'
+      pwaOk: 'OK', pwaUpdateTitle: 'A new Explorer version is available', pwaUpdateDesc: 'A new update is ready with performance and feature improvements.', pwaUpdateNow: 'Update now', pwaUpdateLater: 'Later'
     }
   };
 

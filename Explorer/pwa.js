@@ -2,8 +2,8 @@
    No shared caches/keys with other apps. No secrets. */
 (function () {
   'use strict';
-  var VERSION = '20261206pwa178';
-  var deferredPrompt = null, installed = false, versionCheckAt = 0, versionCheckPromise = null;
+  var VERSION = '20261206pwa179';
+  var deferredPrompt = null, installed = false, versionCheckAt = 0, versionCheckPromise = null, updateNotice = null, dismissedUpdateVersion = '';
   var standalone = !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 
   function secureContext() { return location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1'; }
@@ -18,7 +18,10 @@
     versionCheckPromise = fetch('./VERSION?t=' + now, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (txt) {
       var remote = String(txt || '').trim();
       if (!/^20\d{6}pwa\d+[a-z0-9]*$/.test(remote) || remote === VERSION) return false;
-      return navigator.serviceWorker.register('./sw.js?v=' + remote, { scope: './' }).then(function (reg) { if (reg && reg.update) return reg.update(); return true; });
+      return navigator.serviceWorker.register('./sw.js?v=' + remote, { scope: './' }).then(function (reg) {
+        var updated = reg && reg.update ? reg.update() : Promise.resolve(true);
+        return Promise.resolve(updated).then(function () { showUpdateNotice(remote); return true; });
+      });
     }).catch(function () { return false; }).then(function (result) { versionCheckPromise = null; return result; }, function (error) { versionCheckPromise = null; throw error; });
     return versionCheckPromise;
   }
@@ -34,6 +37,20 @@
 
   function tr(key, fallback) {
     return (window.MufassirI18n && typeof window.MufassirI18n.t === 'function') ? window.MufassirI18n.t(key) : fallback;
+  }
+
+  function showUpdateNotice(remote) {
+    if (updateNotice || dismissedUpdateVersion === remote || !document.body) return;
+    var box = document.createElement('aside'); box.className = 'mf-update-notice'; box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'polite');
+    var title = document.createElement('strong'); title.textContent = tr('pwaUpdateTitle', 'يتوفر إصدار جديد من مستكشف');
+    var desc = document.createElement('span'); desc.textContent = tr('pwaUpdateDesc', 'تم تجهيز تحديث جديد لتحسين الأداء والميزات.');
+    var actions = document.createElement('div'); actions.className = 'mf-update-actions';
+    var apply = document.createElement('button'); apply.type = 'button'; apply.className = 'mf-btn primary'; apply.textContent = tr('pwaUpdateNow', 'تحديث الآن');
+    var later = document.createElement('button'); later.type = 'button'; later.className = 'mf-btn'; later.textContent = tr('pwaUpdateLater', 'لاحقاً');
+    actions.appendChild(apply); actions.appendChild(later); box.appendChild(title); box.appendChild(desc); box.appendChild(actions); document.body.appendChild(box); updateNotice = box;
+    function close() { dismissedUpdateVersion = remote; if (box.parentNode) box.parentNode.removeChild(box); updateNotice = null; }
+    later.addEventListener('click', close);
+    apply.addEventListener('click', function () { apply.disabled = true; apply.setAttribute('aria-busy', 'true'); window.location.reload(); });
   }
 
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferredPrompt = e; updateButtons(); });

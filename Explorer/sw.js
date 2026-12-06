@@ -1,10 +1,21 @@
 /* مستكشف Explorer — offline service worker. App-specific caches; public API only; versioned. */
 (function () {
   'use strict';
-  var VERSION = '20261206pwa178';
+  var VERSION = '20261206pwa179';
   var CACHE = 'mufassir-pwa-' + VERSION;          // app-specific, NOT shared with other apps
   var API_CACHE = 'mufassir-api-public-v1';       // public Quranpedia GET responses only
   var API_LIMIT = 60;
+  var SHELL = [
+    './', './index.html', './research/mufassir.css', './office-sanitize.js', './office-config.js', './office-auth.js',
+    './vendor/jszip.min.js', './vendor/qrcode.min.js', './pwa.js', './manifest.webmanifest', './connectors.json', './data.json',
+    './research/util.js', './research/quran.js', './research/tafsir-rag.js', './research/understanding-layers.js', './research/safepath.js',
+    './research/i18n.js', './research/store.js', './research/projects.js', './research/extract.js', './research/chunk.js', './research/embed.js',
+    './research/kb.js', './research/research.js', './research/tasks.js', './research/agents.js', './research/team.js', './research/secrets.js',
+    './research/providers.js', './research/connectors.js', './research/mufassir-docx.js', './research/mufassir-pdf.js', './research/report.js',
+    './research/fsaccess.js', './research/handles.js', './research/autosync.js', './research/cloud-sync.js', './research/mufassir.js',
+    './icons/explorer-192.png', './icons/explorer-512.png', './icons/explorer-maskable-192.png', './icons/explorer-maskable-512.png',
+    './fonts/cairo-arabic-400-normal.woff2', './fonts/cairo-arabic-600-normal.woff2', './fonts/cairo-arabic-700-normal.woff2', './fonts/cairo-arabic-800-normal.woff2', './VERSION'
+  ].map(function (u) { return u + '?v=' + VERSION; });
   var CORE = [
     './', './index.html',
     './research/mufassir.css', './research/mufassir.js', './research/i18n.js',
@@ -30,7 +41,7 @@
   self.addEventListener('install', function (event) {
     event.waitUntil(caches.open(CACHE).then(function (cache) {
       // A partial app shell must not replace a working service worker.
-      return Promise.all(CORE.map(function (url) { return cache.add(new Request(url, { cache: 'reload' })); }));
+      return Promise.all(SHELL.map(function (url) { return cache.add(new Request(url, { cache: 'reload' })); }));
     }).then(function () { return self.skipWaiting(); }).catch(function (error) {
       return caches.delete(CACHE).then(function () { throw error; });
     }));
@@ -107,22 +118,19 @@
     if (url.pathname.indexOf('/bridge/') !== -1) return;
 
     if (req.mode === 'navigate') {
-      event.respondWith(fetch(req).then(function (res) {
+      var updateShell = fetch(req).then(function (res) {
         if (res && res.status === 200) {
           return caches.open(CACHE).then(function (cache) {
             return cache.put(req, res.clone()).catch(function () {}).then(function () { return res; });
           });
         }
-        if (res && res.status >= 500) {
-          return caches.match(req, { ignoreSearch: true }).then(function (hit) {
-            return hit || caches.match('./index.html?v=' + VERSION);
-          }).then(function (fallback) { return fallback || res; });
-        }
         return res;
-      }).catch(function () {
-        return caches.match(req, { ignoreSearch: true }).then(function (hit) {
-          return hit || caches.match('./index.html?v=' + VERSION);
-        }).then(function (fallback) { return fallback || Response.error(); });
+      });
+      event.respondWith(caches.match(req, { ignoreSearch: true }).then(function (hit) {
+        if (hit) { event.waitUntil(updateShell.catch(function () {})); return hit; }
+        return updateShell.catch(function () {
+          return caches.match('./index.html?v=' + VERSION, { ignoreSearch: true }).then(function (fallback) { return fallback || Response.error(); });
+        });
       }));
       return;
     }
