@@ -181,10 +181,11 @@ test('applicable understanding lenses run bounded retrieval and retain their sou
     generate: async (context) => { generatedLenses = context.lenses; return { text: 'اقتراح غير موثق' }; }
   });
   assert.ok(result.lenses.length > 0);
-  assert.ok(result.lenses.length <= 4);
+  assert.ok(result.lenses.length <= 5);
   assert.ok(result.lenses.some((lens) => lens.key === 'thematic'));
   assert.ok(result.lenses.some((lens) => lens.key === 'intertextual'));
-  assert.ok(result.lenses.every((lens) => lens.status === 'applied' && lens.evidence.length > 0));
+  assert.ok(result.lenses.filter((lens) => lens.query).every((lens) => lens.status === 'applied' && lens.evidence.length > 0));
+  assert.ok(result.lenses.some((lens) => lens.key === 'epistemic' && lens.status === 'reflection-only'));
   assert.ok(queries.some((query) => query.startsWith('العلاقات الموضوعية')));
   assert.ok(result.evidence.some((item) => item.chunkId === evidence.chunkId));
   assert.deepEqual(generatedLenses.map((lens) => lens.key), result.lenses.map((lens) => lens.key));
