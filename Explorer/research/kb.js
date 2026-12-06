@@ -47,7 +47,7 @@
     var docId = this._docId(projectId, sourceKey);
 
     var existing = await this.store.get('docs', docId);
-    if (existing && existing.contentHash === contentHash && existing.chunkCount > 0 && !options.force) {
+    if (existing && existing.status === 'indexed' && existing.contentHash === contentHash && existing.chunkCount > 0 && !options.force) {
       return { status: 'unchanged', doc: existing };
     }
 
@@ -89,7 +89,8 @@
       throw new Error('التخزين الحالي لا يدعم الاستبدال الذرّي لفهرس المستند؛ أُوقفت إعادة الفهرسة للحفاظ على النسخة السابقة.');
     }
     await this.store.commitDocumentIndex(doc, embedded);
-    return { status: emptyExtraction ? 'empty' : (existing ? 'reindexed' : 'indexed'), doc: doc };
+    var finalStatus = extracted.error ? 'partial' : (emptyExtraction ? 'empty' : (existing ? 'reindexed' : 'indexed'));
+    return { status: finalStatus, doc: doc };
   };
 
   KB.prototype._removeChunks = async function (docId) {
