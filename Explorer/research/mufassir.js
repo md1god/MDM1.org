@@ -199,6 +199,7 @@
       { id: 'research', icon: '🔬', label: t('researchSpace') },
       { id: 'quran', icon: '📖', label: t('quran') },
       { id: 'understanding', icon: '🧠', label: 'طبقات الفهم' },
+      { id: 'discovery', icon: '🧭', label: 'الاكتشاف' },
       { id: 'sources', icon: '📚', label: t('sourcesNav') },
       { id: 'team', icon: '🧑‍🔬', label: t('team') },
       { id: 'tasks', icon: '🗓️', label: t('tasks') },
@@ -247,6 +248,7 @@
     if (sec === 'settings') return renderSettings(content);
     if (sec === 'quran') return renderQuran(content);
     if (sec === 'understanding') return renderUnderstanding(content);
+    if (sec === 'discovery') return renderDiscovery(content);
     // per-project sections
     if (!state.project) return needProject(content);
     if (sec === 'research') return renderResearch(content);
@@ -908,6 +910,87 @@
     Array.prototype.forEach.call(document.querySelectorAll('[data-layer]'), function (x) { x.addEventListener('change', update); }); update();
   }
 
+  /* ---------------- DISCOVERY (independent multi-family analysts) ---------------- */
+  function guessFamily(p) {
+    var m = String((p && p.model) || '').toLowerCase(), u = String((p && p.baseUrl) || '').toLowerCase();
+    if (/claude|anthropic/.test(m + u)) return 'anthropic';
+    if (/gemini|gemma|googleapis/.test(m + u)) return 'google';
+    if (/(^|[^a-z])(gpt|o1|o3|o4)|openai\.com/.test(m + u)) return 'openai';
+    if (/llama|meta-/.test(m)) return 'meta';
+    if (/qwen/.test(m)) return 'qwen';
+    if (/deepseek/.test(m + u)) return 'deepseek';
+    if (/mistral|mixtral/.test(m + u)) return 'mistral';
+    if (/grok|x\.ai/.test(m + u)) return 'xai';
+    try { return new URL(p.baseUrl).hostname.replace(/^(api|www)\./, '').split('.')[0]; } catch (e) { return ''; }
+  }
+  function claimLine(c) { return '<li><strong>' + esc(c.text) + '</strong> <span class="mf-muted">(' + esc(c.kind || c.status || '') + ')</span>' + ((c.ayahRefs && c.ayahRefs.length) ? '<br><small>الآيات: ' + esc(c.ayahRefs.join('، ')) + '</small>' : '') + ((c.evidenceIds && c.evidenceIds.length) ? '<br><small>الأدلة: ' + esc(c.evidenceIds.join('، ')) + '</small>' : '') + (c.why || c.rationale ? '<br><small>' + esc(c.why || c.rationale) + '</small>' : '') + '</li>'; }
+  function reviewBlock(title, r) {
+    if (!r) return '';
+    return '<div class="mf-card"><h4>' + esc(title) + ' <small class="mf-muted">(' + esc(r.status || '') + (r.family ? ' · ' + esc(r.family) : '') + ')</small></h4>' +
+      ((r.findings || []).length ? '<ul>' + r.findings.map(function (f) { return '<li>' + esc(f.text) + ' <small class="mf-muted">[' + esc(f.disposition || '') + ']</small></li>'; }).join('') + '</ul>' : '<p class="mf-muted">لا ملاحظات مقبولة.</p>') +
+      ((r.gaps || []).length ? '<p><strong>الفجوات:</strong></p><ul>' + r.gaps.map(function (g) { return '<li>' + esc(g) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
+  }
+  function renderDiscoveryResult(r) {
+    var h = '<div class="mf-card"><h3>نتيجة الاكتشاف: ' + esc(r.status) + '</h3>';
+    if (r.status === 'not_run') return h + '<p>' + esc(r.note || '') + '</p><p class="mf-muted">العائلات المتاحة: ' + esc((r.availableFamilies || []).join('، ') || 'لا شيء') + '</p></div>';
+    h += '<p class="mf-note">' + esc(r.epistemicNote || '') + '</p>' + ((r.roleWarnings || []).length ? '<p class="mf-warn">' + esc(r.roleWarnings.join(' ')) + '</p>' : '') +
+      '<p class="mf-muted">النماذج: ' + esc((r.modelFamilies || []).map(function (f) { return f.family + ' (' + f.model + ')'; }).join('، ')) + '</p></div>';
+    h += '<h3>المحللون المستقلون</h3>' + (r.analyses || []).map(function (a) {
+      return '<div class="mf-card"><h4>' + esc(a.id) + ' · ' + esc(a.family) + (a.model ? ' · ' + esc(a.model) : '') + ' <small class="mf-muted">(' + esc(a.status || 'ok') + ')</small></h4>' +
+        (a.error ? '<p class="mf-warn">' + esc(a.error) + '</p>' : '') +
+        ((a.claims || []).length ? '<ul>' + a.claims.map(claimLine).join('') + '</ul>' : '<p class="mf-muted">لا ادعاءات مقبولة.</p>') +
+        ((a.rejected || []).length ? '<p class="mf-muted">رُفض ' + a.rejected.length + ' ادعاء لعدم صحة المرجع أو غياب الإسناد.</p>' : '') + '</div>';
+    }).join('');
+    h += reviewBlock('مدقق الأدلة', r.verification) + reviewBlock('المراجع المعارض', r.adversarial);
+    var s = r.synthesis || {};
+    h += '<div class="mf-card"><h4>التركيب <small class="mf-muted">(' + esc(s.status || '') + (s.family ? ' · ' + esc(s.family) : '') + ')</small></h4>' + (s.overview ? '<p>' + esc(s.overview) + '</p>' : '') +
+      ((s.claims || []).length ? '<ul>' + s.claims.map(claimLine).join('') + '</ul>' : '<p class="mf-muted">لا ادعاءات مركّبة مقبولة.</p>') +
+      ((s.disagreements || []).length ? '<p><strong>خلافات بقيت:</strong></p><ul>' + s.disagreements.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
+      ((s.nextTests || []).length ? '<p><strong>اختبارات مقترحة:</strong></p><ul>' + s.nextTests.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
+      ((s.limitations || []).length ? '<p><strong>حدود:</strong></p><ul>' + s.limitations.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
+    return h;
+  }
+  async function renderDiscovery(content) {
+    var Discovery = window.MufassirDiscovery, Engine = window.MufassirUnderstandingEngine;
+    var list = providerList(), fam = {};
+    try { var saved = await state.store.get('kv', 'mufassir.discovery.families'); fam = (saved && saved.value) || {}; } catch (e) { fam = {}; }
+    function famOf(p) { return fam[p.id] != null ? fam[p.id] : guessFamily(p); }
+    content.innerHTML = '<h2>الاكتشاف المستقل</h2><p class="mf-note">كل محلل من عائلة نموذج مختلفة يرى المصدر نفسه ولا يرى نتائج غيره؛ ثم مدقق أدلة ومراجع معارض ومركّب. لا يوجد تصويت بالأغلبية، ومخرجات النماذج فرضيات لا أدلة.</p>' +
+      '<div class="mf-card"><h3>عائلات النماذج</h3>' + (list.length ? list.map(function (p, i) {
+        return '<div class="mf-row"><label class="mf-check"><input type="checkbox" data-disc-use="' + i + '"' + (usable(p) ? ' checked' : ' disabled') + ' /> ' + esc(p.type + ' · ' + (p.model || '—')) + (usable(p) ? '' : ' (يتطلب موافقة الإرسال)') + '</label>' +
+          '<label>العائلة <input data-disc-family="' + i + '" value="' + esc(famOf(p)) + '" /></label></div>';
+      }).join('') : '<p class="mf-muted">لا مزوّدات مضبوطة. أضف مزوّدين من عائلتين مختلفتين على الأقل من الإعدادات.</p>') +
+      '<p class="mf-muted">اسم العائلة تحدده أنت؛ التطبيق يمنع تكرار العائلة أو النموذج نفسه لكنه لا يستطيع التحقق من هويتها الحقيقية.</p></div>' +
+      '<div class="mf-card"><label>السؤال أو نطاق الآيات<textarea id="discQ" rows="3" placeholder="مثال: سورة الكهف، أو 18:1-3، أو سؤال عن مفهوم"></textarea></label><div class="mf-row-actions"><button class="mf-btn primary" id="discRun" type="button">شغّل الاكتشاف</button></div></div><div id="discOut" aria-live="polite"></div>';
+    document.getElementById('discRun').addEventListener('click', async function () {
+      var q = document.getElementById('discQ').value.trim(), out = document.getElementById('discOut'), btn = this;
+      if (!q) return; if (!Discovery || !Engine) { out.innerHTML = '<p class="mf-warn">وحدة الاكتشاف غير محمّلة.</p>'; return; }
+      if (!state.project) { out.innerHTML = '<p class="mf-warn">أنشئ مشروعاً أو اختره أولاً.</p>'; return; }
+      btn.disabled = true; out.innerHTML = '<p class="mf-working">' + esc(t('working')) + '</p>';
+      try {
+        var profiles = [], chosen = {};
+        list.forEach(function (p, i) {
+          var use = document.querySelector('[data-disc-use="' + i + '"]'), f = document.querySelector('[data-disc-family="' + i + '"]');
+          chosen[p.id] = f ? f.value.trim() : ''; fam[p.id] = chosen[p.id];
+          if (use && use.checked) profiles.push(Object.assign({}, p, { family: chosen[p.id] }));
+        });
+        try { await state.store.put('kv', { id: 'mufassir.discovery.families', value: fam }); } catch (e) { /* optional */ }
+        try { state.quranCorpus = await Quran.load({ store: state.store }); } catch (e) { state.quranCorpus = null; }
+        var scope = Engine.scopeFor(q, state.quranCorpus);
+        var hits = []; try { hits = await state.kb.search(state.project.id, q, { mode: 'hybrid', k: 8 }) || []; } catch (e) { hits = []; }
+        var evidence = hits.map(function (h) { return { chunkId: h.chunkId, file: h.file || '', section: h.section || '', kind: h.kind || h.category || 'project-source', text: h.text || h.snippet || '' }; });
+        var strict = async function (profile, req) {   // one model per call: no silent fallback to another family
+          if (!usable(profile)) { var ce = new Error('external-consent-required'); ce.code = 'CONSENT_REQUIRED'; throw ce; }
+          var o = await Providers.generate(profile, { system: req.system || '', prompt: req.prompt || '', maxTokens: req.maxTokens || 1800, temperature: req.temperature });
+          return { text: o.text, provider: o.provider, model: o.model };
+        };
+        var result = await Discovery.run(q, scope, evidence, profiles, strict, { isAllowed: usable });
+        out.innerHTML = renderDiscoveryResult(result);
+      } catch (err) { out.innerHTML = '<p class="mf-warn">' + esc(err && err.message || String(err)) + '</p>'; }
+      finally { btn.disabled = false; }
+    });
+  }
+
   /* ---------------- SETTINGS ---------------- */
   async function renderSettings(content) {
     var p = state.provider ? Providers.normalize(state.provider) : {};
@@ -1020,7 +1103,7 @@
     Array.prototype.forEach.call(box.querySelectorAll('[data-conn-del]'), function (el) { el.addEventListener('click', async function () { var id = el.getAttribute('data-conn-del'); var p = find(id); if (!p) return; state.providers = state.providers.filter(function (x) { return x.id !== id; }); try { await Providers.clearKey(id); } catch (e) {} if (state.provider && sameProvider(state.provider, p)) state.provider = state.providers[0] || null; await persistProviders(); if (!state.provider) await state.store.put('kv', { id: 'mufassir.provider', value: null }); renderConnected(); }); });
   }
 
-  function readProviderForm() { var presetId = (document.getElementById('provPreset') && document.getElementById('provPreset').value) || ''; var saved = state.provider || {}; var known = presetId ? (state.providers || []).filter(function (x) { return x.presetId === presetId && x.id; })[0] : null; var savedId = known ? known.id : (saved.presetId === (presetId || null) && saved.id ? saved.id : null); return { id: savedId || Providers.providerId(presetId, state.project ? state.project.id : 'global'), presetId: presetId || null, type: document.getElementById('provType').value, baseUrl: document.getElementById('provBase').value.trim(), model: document.getElementById('provModel').value.trim(), consentSendData: document.getElementById('provConsent').checked, enabled: true }; }
+  function readProviderForm() { var presetId = (document.getElementById('provPreset') && document.getElementById('provPreset').value) || ''; var saved = state.provider || {}; var formType = document.getElementById('provType').value, formBase = document.getElementById('provBase').value.trim().replace(/\/+$/, '').toLowerCase(); var known = (state.providers || []).filter(function (x) { return x.id && (presetId ? x.presetId === presetId : (!x.presetId && x.type === formType && String(x.baseUrl || '').replace(/\/+$/, '').toLowerCase() === formBase)); })[0]; var savedId = known ? known.id : (presetId && saved.presetId === presetId && saved.id ? saved.id : null); var customSlug = 'custom-' + formType + '-' + formBase.replace(/^[a-z]+:\/\//, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40); return { id: savedId || Providers.providerId(presetId || customSlug, state.project ? state.project.id : 'global'), presetId: presetId || null, type: document.getElementById('provType').value, baseUrl: document.getElementById('provBase').value.trim(), model: document.getElementById('provModel').value.trim(), consentSendData: document.getElementById('provConsent').checked, enabled: true }; }
   async function saveProvider() {
     var prov = readProviderForm(); var key = document.getElementById('provKey').value.trim(); var sessionOnly = document.getElementById('provSession').checked;
     if (!prov.baseUrl || !prov.model) throw new Error(t('providerNeedsUrlModel'));
