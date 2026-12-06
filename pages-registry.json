@@ -13682,7 +13682,90 @@
   {
     "number": 865,
     "slug": "865",
-    "title": "التوزيع والإحصائيات",
+    "title": "SpreadStats",
     "date": "2026-12-05T15:53:37.392Z"
+  },
+  {
+    "number": 866,
+    "slug": "866",
+    "title": "ChatFluent — خطة مشروع كاملة",
+    "date": "2026-12-05T21:39:33.418Z",
+    "scoutId": "6274de5a17",
+    "langs": [
+      "ar",
+      "en",
+      "es",
+      "pt",
+      "id",
+      "tr",
+      "fr",
+      "de",
+      "hi",
+      "ru"
+    ]
+  },
+  {
+    "number": 867,
+    "slug": "867",
+    "title": "TalkMate — خطة مشروع كاملة",
+    "date": "2026-12-05T22:07:02.289Z",
+    "scoutId": "f2d0818c31",
+    "langs": [
+      "ar",
+      "en",
+      "es",
+      "pt",
+      "id",
+      "tr",
+      "fr",
+      "de",
+      "hi",
+      "ru"
+    ]
+  },
+  {
+    "number": "أداة",
+    "slug": "../tools/json-response-validator",
+    "title": "Plan أداة8",
+    "date": "2026-12-06T07:00:00.000Z",
+    "kind": "tool"
+  },
+  {
+    "number": 868,
+    "slug": "868",
+    "title": "ChemSprint — خطة مشروع كاملة",
+    "date": "2026-12-06T03:22:05.516Z",
+    "scoutId": "5fa9659534",
+    "langs": [
+      "ar",
+      "en",
+      "es",
+      "pt",
+      "id",
+      "tr",
+      "fr",
+      "de",
+      "hi",
+      "ru"
+    ]
+  },
+  {
+    "number": 869,
+    "slug": "869",
+    "title": "GenoProteo — خطة مشروع كاملة",
+    "date": "2026-12-06T03:34:42.500Z",
+    "scoutId": "8c25633afc",
+    "langs": [
+      "ar",
+      "en",
+      "es",
+      "pt",
+      "id",
+      "tr",
+      "fr",
+      "de",
+      "hi",
+      "ru"
+    ]
   }
 ]

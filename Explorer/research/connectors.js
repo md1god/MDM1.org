@@ -28,14 +28,15 @@
   Connectors.prototype.setEnabled = function (id, enabled, permissionsGranted) { this.state[id] = Object.assign({}, this.state[id], { enabled: !!enabled, permissionsGranted: permissionsGranted || (this.state[id] && this.state[id].permissionsGranted) || {} }); return this.exportState(); };
   Connectors.prototype.exportState = function () { return JSON.parse(JSON.stringify(this.state)); };
 
-  /* Is an action permitted? Mutating/external actions require approval. */
+  /* Is an action permitted? Mutating/external actions require an explicit grant
+     AND approval. Unknown actions are denied (least privilege). */
   Connectors.prototype.checkAction = function (connectorId, action) {
     var c = (this.catalog.connectors || []).filter(function (x) { return x.id === connectorId; })[0];
     var s = this.state[connectorId] || {};
     if (!c) return { allowed: false, reason: 'موصل غير معروف' };
     if (!s.enabled) return { allowed: false, reason: 'الموصل غير مفعّل' };
     var granted = s.permissionsGranted || {}; var want = action || 'read';
-    if (want === 'read') { return (granted.read || c.defaultAccess === 'read') ? { allowed: true } : { allowed: true, reason: 'read default' }; }
+    if (want === 'read') { return (granted.read === true || (c.defaultAccess === 'read' && granted.read !== false)) ? { allowed: true } : { allowed: false, reason: 'صلاحية القراءة غير ممنوحة لهذا الموصل' }; }
     // write/external mutation -> require explicit approval
     return { allowed: false, needsApproval: true, reason: 'أي إجراء خارجي (إرسال/نشر/تعديل/حذف) يمر عبر الموافقات ويحتاج قرارك الصريح.' };
   };

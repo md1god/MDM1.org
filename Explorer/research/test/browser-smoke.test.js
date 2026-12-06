@@ -43,8 +43,18 @@ test('browser smoke: loads, no errors, RTL, language persist, project, mobile+de
     const ctx = await browser.newContext(); const page = await ctx.newPage();
     await page.goto(base + '/', { waitUntil: 'networkidle' }); await page.waitForSelector('.mf-nav');
     await page.evaluate(() => navigator.serviceWorker && navigator.serviceWorker.ready); await page.waitForTimeout(1200);
-    const swReady = await page.evaluate(async () => !!(navigator.serviceWorker && await navigator.serviceWorker.getRegistration()));
-    assert.ok(swReady, 'service worker registered');
+    const swReady = await page.evaluate(async () => {
+      if (!('serviceWorker' in navigator)) return false;
+      await navigator.serviceWorker.ready;
+      if (!navigator.serviceWorker.controller) {
+        await new Promise((resolve) => {
+          const timeout = setTimeout(resolve, 8000);
+          navigator.serviceWorker.addEventListener('controllerchange', () => { clearTimeout(timeout); resolve(); }, { once: true });
+        });
+      }
+      return !!navigator.serviceWorker.controller;
+    });
+    assert.ok(swReady, 'service worker registered and controlling the app');
     const cacheNames = await page.evaluate(async () => await caches.keys()); assert.ok(cacheNames.some(k => k.indexOf('mufassir-pwa-') === 0), 'app-specific cache ' + cacheNames.join(','));
     // offline still works (local features)
     await ctx.setOffline(true); await page.reload({ waitUntil: 'domcontentloaded' }); await page.waitForSelector('.mf-nav', { timeout: 15000 });

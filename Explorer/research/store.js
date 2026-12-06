@@ -13,14 +13,26 @@
   var DB_VERSION = 2;
   var STORES = ['projects', 'docs', 'chunks', 'tasks', 'reports', 'team', 'kv', 'conversations', 'logs', 'sync_meta'];
 
+  /* Deep-clone plain data while preserving live objects (FileSystem handles,
+     File/Blob, Date) that JSON cloning would destroy. */
+  function clone(value) {
+    if (value == null || typeof value !== 'object') return value;
+    if (Array.isArray(value)) return value.map(clone);
+    var proto = Object.getPrototypeOf(value);
+    if (proto !== Object.prototype && proto !== null) return value;
+    var out = {};
+    Object.keys(value).forEach(function (k) { out[k] = clone(value[k]); });
+    return out;
+  }
+
   function MemoryBackend() {
     this.data = {};
     STORES.forEach(function (s) { this.data[s] = new Map(); }, this);
   }
-  MemoryBackend.prototype.put = function (store, obj) { this.data[store].set(obj.id, JSON.parse(JSON.stringify(obj))); return Promise.resolve(obj); };
-  MemoryBackend.prototype.get = function (store, id) { var v = this.data[store].get(id); return Promise.resolve(v ? JSON.parse(JSON.stringify(v)) : undefined); };
+  MemoryBackend.prototype.put = function (store, obj) { this.data[store].set(obj.id, clone(obj)); return Promise.resolve(obj); };
+  MemoryBackend.prototype.get = function (store, id) { var v = this.data[store].get(id); return Promise.resolve(v ? clone(v) : undefined); };
   MemoryBackend.prototype.del = function (store, id) { this.data[store].delete(id); return Promise.resolve(); };
-  MemoryBackend.prototype.all = function (store) { return Promise.resolve(Array.from(this.data[store].values()).map(function (v) { return JSON.parse(JSON.stringify(v)); })); };
+  MemoryBackend.prototype.all = function (store) { return Promise.resolve(Array.from(this.data[store].values()).map(clone)); };
   MemoryBackend.prototype.clear = function (store) { this.data[store].clear(); return Promise.resolve(); };
   MemoryBackend.prototype.purgeProject = function (projectId) {
     STORES.forEach(function (s) {
@@ -35,20 +47,34 @@
     return Promise.resolve();
   };
 
-  function IDBBackend(name) { this.name = name || DB_NAME; this._db = null; }
+  MemoryBackend.prototype.commitDocumentIndex = function (doc, chunks) {
+    var chunkStore = this.data.chunks;
+    Array.from(chunkStore.values()).forEach(function (row) {
+      if (row && row.docId === doc.id) chunkStore.delete(row.id);
+    });
+    (Array.isArray(chunks) ? chunks : []).forEach(function (chunk) {
+      chunkStore.set(chunk.id, JSON.parse(JSON.stringify(chunk)));
+    });
+    this.data.docs.set(doc.id, JSON.parse(JSON.stringify(doc)));
+    return Promise.resolve(doc);
+  };
+
+  function IDBBackend(name) { this.name = name || DB_NAME; this._db = null; this._opening = null; }
   IDBBackend.prototype.open = function () {
     var self = this;
     if (self._db) return Promise.resolve(self._db);
-    return new Promise(function (resolve, reject) {
+    if (self._opening) return self._opening;             // one connection even under concurrent calls
+    self._opening = new Promise(function (resolve, reject) {
       if (typeof indexedDB === 'undefined') { reject(new Error('IndexedDB غير متاح')); return; }
       var req = indexedDB.open(self.name, DB_VERSION);
       req.onupgradeneeded = function () {
         var db = req.result;
         STORES.forEach(function (s) { if (!db.objectStoreNames.contains(s)) db.createObjectStore(s, { keyPath: 'id' }); });
       };
-      req.onsuccess = function () { self._db = req.result; resolve(self._db); };
-      req.onerror = function () { reject(req.error || new Error('فشل فتح IndexedDB')); };
+      req.onsuccess = function () { self._db = req.result; self._opening = null; resolve(self._db); };
+      req.onerror = function () { self._opening = null; reject(req.error || new Error('فشل فتح IndexedDB')); };
     });
+    return self._opening;
   };
   IDBBackend.prototype._tx = function (store, mode) {
     var self = this;
@@ -59,6 +85,42 @@
   IDBBackend.prototype.del = function (store, id) { return this._tx(store, 'readwrite').then(function (os) { return wrap(os.delete(id)); }); };
   IDBBackend.prototype.all = function (store) { return this._tx(store, 'readonly').then(function (os) { return wrap(os.getAll()); }); };
   IDBBackend.prototype.clear = function (store) { return this._tx(store, 'readwrite').then(function (os) { return wrap(os.clear()); }); };
+  /* Atomically replace a document and all its chunks after extraction + embedding succeed. */
+  IDBBackend.prototype.commitDocumentIndex = function (doc, chunks) {
+    var self = this;
+    chunks = Array.isArray(chunks) ? chunks : [];
+    return self.open().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx;
+        try { tx = db.transaction(['docs', 'chunks'], 'readwrite'); }
+        catch (error) { reject(error); return; }
+        var failed = false;
+        function fail(error) {
+          if (failed) return;
+          failed = true;
+          try { tx.abort(); } catch (_) {}
+          reject(error || new Error('فشل استبدال فهرس المستند'));
+        }
+        tx.oncomplete = function () { if (!failed) resolve(doc); };
+        tx.onerror = function () { fail(tx.error); };
+        tx.onabort = function () { if (!failed) { failed = true; reject(tx.error || new Error('تم إلغاء استبدال فهرس المستند')); } };
+        var chunkStore = tx.objectStore('chunks');
+        var request = chunkStore.getAll();
+        request.onerror = function () { fail(request.error); };
+        request.onsuccess = function () {
+          if (failed) return;
+          try {
+            (request.result || []).forEach(function (row) {
+              if (row && row.docId === doc.id) chunkStore.delete(row.id);
+            });
+            chunks.forEach(function (chunk) { chunkStore.put(chunk); });
+            tx.objectStore('docs').put(doc);
+          } catch (error) { fail(error); }
+        };
+      });
+    });
+  };
+
   IDBBackend.prototype.purgeProject = function (projectId) {
     var self = this;
     return self.open().then(function (db) {
@@ -114,11 +176,47 @@
   Store.prototype.byProject = function (store, projectId) {
     return this.all(store).then(function (rows) { return rows.filter(function (r) { return r.projectId === projectId; }); });
   };
-  /* Delete every record of a project across stores (project deletion). */
+  /* Delete every record of a project across stores (project deletion).
+     Tombstones are written so a later cloud merge cannot resurrect the project. */
+  Store.prototype.commitDocumentIndex = function (doc, chunks) {
+    if (!this.backend || typeof this.backend.commitDocumentIndex !== 'function') {
+      return Promise.reject(new Error('التخزين لا يدعم الاستبدال الذرّي لفهرس المستند'));
+    }
+    return this.backend.commitDocumentIndex(doc, chunks);
+  };
   Store.prototype.purgeProject = function (projectId) {
     if (!projectId) return Promise.reject(new Error('معرّف المشروع مطلوب'));
-    if (this.backend && typeof this.backend.purgeProject === 'function') return this.backend.purgeProject(projectId);
-    return Promise.reject(new Error('التخزين لا يدعم الحذف الذرّي للمشروع'));
+    if (!this.backend || typeof this.backend.purgeProject !== 'function') {
+      return Promise.reject(new Error('التخزين لا يدعم الحذف الذرّي للمشروع'));
+    }
+    var self = this, now = Date.now(), seq = 0;
+    var dataStores = STORES.filter(function (s) { return s !== 'projects' && s !== 'kv' && s !== 'sync_meta'; });
+    var tombstones = [];
+    return Promise.all(dataStores.map(function (s) { return self.all(s); })).then(function (lists) {
+      lists.forEach(function (rows, i) {
+        (rows || []).forEach(function (row) { if (row && row.projectId === projectId && row.id != null) tombstones.push({ store: dataStores[i], id: row.id }); });
+      });
+      return self.all('projects');
+    }).then(function (projects) {
+      (projects || []).forEach(function (row) { if (row && String(row.id) === String(projectId)) tombstones.push({ store: 'projects', id: projectId }); });
+      return self.all('kv');
+    }).then(function (kvRows) {
+      var fsPrefix = 'mufassir.fs.' + projectId, bridgePrefix = 'mufassir.bridge.' + projectId;
+      var locals = (kvRows || []).filter(function (row) {
+        return row && typeof row.id === 'string' && (row.id === fsPrefix || row.id === bridgePrefix || row.id.indexOf(fsPrefix + '.') === 0 || row.id.indexOf(bridgePrefix + '.') === 0);
+      });
+      return Promise.all(locals.map(function (row) { return self.backend.del('kv', row.id); }));
+    }).then(function () {
+      return self.backend.purgeProject(projectId);
+    }).then(function () {
+      var chain = Promise.resolve();
+      tombstones.forEach(function (t) {
+        chain = chain.then(function () {
+          return self.backend.put('sync_meta', { id: t.store + ':' + String(t.id), store: t.store, recordId: String(t.id), updatedAt: now + (seq++), deleted: true });
+        });
+      });
+      return chain;
+    });
   };
 
   function open() {
