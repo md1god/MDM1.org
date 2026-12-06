@@ -1,8 +1,10 @@
-/* مستكشف Explorer — offline service worker. App-specific cache; no API/secret caching; versioned. */
+/* مستكشف Explorer — offline service worker. App-specific caches; public API only; versioned. */
 (function () {
   'use strict';
-  var VERSION = '20261206pwa177';
+  var VERSION = '20261206pwa178';
   var CACHE = 'mufassir-pwa-' + VERSION;          // app-specific, NOT shared with other apps
+  var API_CACHE = 'mufassir-api-public-v1';       // public Quranpedia GET responses only
+  var API_LIMIT = 60;
   var CORE = [
     './', './index.html',
     './research/mufassir.css', './research/mufassir.js', './research/i18n.js',
@@ -20,7 +22,8 @@
     './decision-policy.js', './conversation-intelligence.js', './autopilot-engine.js', './vault-gate.js',
     './app-logo.webp', './icon-192.webp', './icon-512.webp', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './icon-maskable-192.png', './icon-maskable-512.png', './icon-explorer.png', './icon-explorer-192.png', './icon-explorer-512.png', './icon-explorer-192.webp', './icon-explorer-512.webp', './icon-explorer-maskable-192.png', './icon-explorer-maskable-512.png', './apple-touch-icon-explorer.png', './explorer-card.png', './explorer-card.jpg',
     './fonts/cairo-arabic-400-normal.woff2', './fonts/cairo-arabic-600-normal.woff2', './fonts/cairo-arabic-700-normal.woff2', './fonts/cairo-arabic-800-normal.woff2',
-    './fonts/Cairo-Arabic.ttf', './VERSION'
+    './fonts/Cairo-Arabic.ttf', './VERSION',
+    './icons/explorer-192.png', './icons/explorer-512.png', './icons/explorer-maskable-192.png', './icons/explorer-maskable-512.png', './icons/explorer-icon.svg'
   ].map(function (u) { return u + '?v=' + VERSION; });
   var STATIC = /\.(?:css|js|mjs|json|webmanifest|png|webp|jpe?g|svg|woff2|ttf|html)$/i;
 
@@ -37,14 +40,57 @@
       return Promise.all(keys.filter(function (k) {
         return k.indexOf('mufassir-pwa-') === 0 && k !== CACHE;
       }).map(function (k) { return caches.delete(k); }));
+    }).then(function () {
+      return caches.keys().then(function (keys) {
+        return Promise.all(keys.filter(function (k) {
+          return k.indexOf('mufassir-api-public-') === 0 && k !== API_CACHE;
+        }).map(function (k) { return caches.delete(k); }));
+      });
     }).then(function () { return self.clients.claim(); }));
   });
+
+  function isPublicApiRequest(req, url) {
+    if (req.method !== 'GET' || url.origin !== 'https://api.quranpedia.net') return false;
+    if (!/^\/v1\/(?:surah\/|book\/)/.test(url.pathname)) return false;
+    if (/(?:^|[?&])(?:key|token|auth|secret|api[_-]?key)=/i.test(url.search)) return false;
+    return !req.headers.get('authorization') && !req.headers.get('cookie');
+  }
+
+  function trimApiCache(cache) {
+    return cache.keys().then(function (keys) {
+      var excess = keys.length - API_LIMIT;
+      if (excess <= 0) return;
+      return Promise.all(keys.slice(0, excess).map(function (key) { return cache.delete(key); }));
+    });
+  }
+
+  // Network-first for public, read-only Quranpedia data; stale data is used only offline.
+  function cachePublicApi(req) {
+    return caches.open(API_CACHE).then(function (cache) {
+      return fetch(req).then(function (res) {
+        var type = res && res.headers && res.headers.get('content-type') || '';
+        var length = Number(res && res.headers && res.headers.get('content-length') || 0);
+        if (res && res.status === 200 && /application\/json/i.test(type) && (!length || length <= 1048576)) {
+          return cache.put(req, res.clone()).catch(function () {}).then(function () {
+            return trimApiCache(cache).catch(function () {}).then(function () { return res; });
+          });
+        }
+        return res;
+      }).catch(function () {
+        return cache.match(req).then(function (hit) { return hit || Response.error(); });
+      });
+    });
+  }
 
   self.addEventListener('fetch', function (event) {
     var req = event.request;
     if (req.method !== 'GET') return;
     var url;
     try { url = new URL(req.url); } catch (e) { return; }
+    if (isPublicApiRequest(req, url)) {
+      event.respondWith(cachePublicApi(req));
+      return;
+    }
     if (url.origin !== self.location.origin) return;
     if (url.pathname.indexOf('/mufassir-api/') !== -1 || url.pathname.indexOf('/api/') !== -1) return;
     if (url.pathname.indexOf('/bridge/') !== -1) return;

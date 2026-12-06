@@ -13,18 +13,24 @@ test('PWA manifest: مستكشف identity, scope, icons exist, research categori
   const m = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.webmanifest'), 'utf8'));
   assert.ok(/مستكشف/.test(m.name)); assert.ok(/Explorer/.test(m.name));
   assert.ok(/مستكشف/.test(m.short_name)); assert.equal(m.name_localized.ar, 'مستكشف Explorer'); assert.equal(m.name_localized.en, 'Explorer'); assert.equal(m.scope, './'); assert.equal(m.id, './'); assert.equal(m.lang, 'ar'); assert.equal(m.dir, 'rtl');
+  assert.equal(m.background_color, '#050403'); assert.equal(m.theme_color, '#c9a84c');
   assert.ok(m.start_url); assert.ok(m.display); assert.ok(!/Core CEO|MD1usd|business/.test(m.name + m.description));
+  assert.equal(m.icons.length, 4); assert.equal(m.icons.filter(icon => icon.purpose === 'maskable').length, 2);
   for (const icon of m.icons) { assert.ok(fs.existsSync(path.join(ROOT, icon.src.replace(/^\.\//, '').split('?')[0])), icon.src); }
 });
 
-test('service worker: app-specific cache, versioned, no API cache, cleanup old, offline, scope', () => {
+test('service worker: app-specific cache, versioned, safe public API cache, cleanup old, offline, scope', () => {
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   const version = fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8').trim();
   assert.ok(sw.includes("var CACHE = 'mufassir-pwa-' + VERSION")); assert.ok(!sw.includes('mdm1-office-pwa-'));
   assert.ok(sw.includes(version)); assert.ok(sw.includes('mufassir-pwa-'));            // app-specific prefix
   assert.ok(/mufassir-pwa-/.test(sw) && sw.includes("k !== CACHE"));                    // delete old caches
   assert.ok(sw.includes('req.method !== \'GET\'') || sw.includes("req.method !== 'GET'"));
-  assert.ok(sw.includes('/mufassir-api/') || sw.includes('/api/'));                     // don't cache API
+  assert.ok(sw.includes("var API_CACHE = 'mufassir-api-public-v1'"));
+  assert.ok(sw.includes('api.quranpedia.net') && sw.includes('application\\/json'));
+  assert.ok(sw.includes('/mufassir-api/') && sw.includes('/api/') && sw.includes('/bridge/')); // private/local APIs bypass caching
+  assert.ok(sw.includes('authorization') && sw.includes('cookie'));                    // no authenticated API caching
+  assert.ok(sw.includes('API_LIMIT = 60') && sw.includes('1048576'));                  // bounded cache
   assert.ok(sw.includes('url.origin !== self.location.origin'));                        // same-origin only
   assert.ok(sw.includes("fetch(new Request(req, { cache: 'reload' }))"));               // bypass stale HTTP cache
   // offline fallback
