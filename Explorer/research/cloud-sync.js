@@ -162,7 +162,6 @@
         ((local.stores && local.stores[name]) || []).concat((remote.stores && remote.stores[name]) || []).forEach(function (rec) {
           if (!rec || rec.id == null) return;
           var k = keyFor(name, rec.id), op = operations.get(k);
-          if (op && op.deleted) return;
           var old = items.get(String(rec.id));
           if (!old || (Number(rec.updatedAt) || 0) > (Number(old.updatedAt) || 0)) items.set(String(rec.id), rec);
         });
