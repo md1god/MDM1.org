@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>محاكاة التفاعلات الكيميائية وتكامل المعادلات التفاضلية | MDM1</title>
+<meta name="description" content="أدخل معادلة تفاعل بسيط مثل 2A + B -&gt; C، وحدد التركيزات الابتدائية وثوابت السرعة لتوليد منحنيات التركيزات عبر الزمن وعرض جدول النتائج بطريقة مباشرة.">
+<link rel="canonical" href="https://mdm1.org/apps/reaction-network-simulator.html">
+<meta property="og:title" content="محاكاة التفاعلات الكيميائية وتكامل المعادلات التفاضلية">
+<meta property="og:description" content="أدخل معادلة تفاعل بسيط مثل 2A + B -&gt; C، وحدد التركيزات الابتدائية وثوابت السرعة لتوليد منحنيات التركيزات عبر الزمن وعرض جدول النتائج بطريقة مباشرة.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/reaction-network-simulator.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app {
+  direction: rtl;
+  max-width: 800px;
+  margin: auto;
+  font-family: var(--light);
+  color: var(--light);
+}
+.app .card {
+  background: var(--dark);
+  padding: 1rem;
+  margin-top: 1rem;
+  border-radius: 8px;
+}
+.app .row {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 0.75rem;
+}
+.app label {
+  margin-bottom: 0.25rem;
+  font-weight: 600;
+}
+.app textarea,
+.app input,
+.app select {
+  background: var(--dark);
+  color: var(--light);
+  border: 1px solid var(--gold-dim);
+  border-radius: 4px;
+  padding: 0.4rem;
+}
+.app .button {
+  background: var(--gold);
+  color: var(--dark);
+  border: none;
+  padding: 0.5rem 1rem;
+  margin-right: 0.5rem;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.app .button.sec {
+  background: var(--gold-dim);
+  color: var(--light);
+}
+.app .out {
+  overflow-x: auto;
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "ReactionSim", "url": "https://mdm1.org/apps/reaction-network-simulator.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف أبدأ محاكاة تفاعل كيميائي؟", "acceptedAnswer": {"@type": "Answer", "text": "أدخل معادلة التفاعل مثل 2A + B -> C، ثم حدد التركيزات الابتدائية وثوابت السرعة، وستظهر منحنيات التركيزات وجدول النتائج تلقائيًا."}}, {"@type": "Question", "name": "ما المعطيات المطلوبة لإنتاج النتائج؟", "acceptedAnswer": {"@type": "Answer", "text": "معادلة التفاعل، التركيزات الابتدائية للمتفاعلات والمنتجات، وثوابت سرعة التفاعل."}}, {"@type": "Question", "name": "هل يمكنني محاكاة أكثر من تفاعل أو تعديل القيم لاحقًا؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، يمكنك تعديل المعادلة والثوابت والتركيزات الابتدائية وإعادة تشغيل المحاكاة في أي وقت."}}, {"@type": "Question", "name": "هل تُحسب النتائج بشكل لحظي عبر الزمن؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، يتم تكامل المعادلات التفاضلية لحساب التركيزات عبر الزمن وعرضها كمنحنيات وجدول نتائج."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">ReactionSim</h1>
+  <p class="page-sub">أدخل معادلة تفاعل بسيط مثل 2A + B -&gt; C، وحدد التركيزات الابتدائية وثوابت السرعة لتوليد منحنيات التركيزات عبر الزمن وعرض جدول النتائج بطريقة مباشرة.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app">
+  <p>يمكنك الآن تحويل أي معادلة تفاعل كيميائي مكتوبة بصيغة نصية بسيطة إلى نظام معادلات تفاضلية وفق قانون الفعل الكتلي، ثم محاكاة تغير التركيزات زمنياً وعرض النتائج كمنحنيات تفاعلية وجداول ملخصة، مع إمكانية تعديل القيم ورؤية التحديث فوراً.</p>
+
+  <div class="card">
+    <div class="row">
+      <label for="reactionInput">معادلة التفاعل (مثال: 2A + B -> C)</label>
+      <textarea id="reactionInput" rows="2" placeholder="2A + B -> C"></textarea>
+    </div>
+
+    <div class="row">
+      <label for="tSpan">المدة الكلية (ثوانٍ)</label>
+      <input id="tSpan" type="number" min="0" step="0.1" placeholder="10">
+    </div>
+
+    <div class="row">
+      <label for="dt">خطوة الزمن (ث)</label>
+      <input id="dt" type="number" min="0.001" step="0.001" placeholder="0.01">
+    </div>
+
+    <div class="row">
+      <label for="initConc">التركيزات الابتدائية (A=1,B=0.5,...)</label>
+      <textarea id="initConc" rows="2" placeholder="A=1,B=0.5"></textarea>
+    </div>
+
+    <div class="row">
+      <label for="rateConst">ثوابت السرعة (k=0.1)</label>
+      <textarea id="rateConst" rows="1" placeholder="k=0.1"></textarea>
+    </div>
+
+    <div class="row">
+      <button id="runBtn" class="button">تشغيل</button>
+      <button id="resetBtn" class="button sec">إعادة تعيين</button>
+      <button id="exportBtn" class="button sec">تصدير JSON</button>
+      <button id="importBtn" class="button sec">استيراد JSON</button>
+      <input type="file" id="importFile" accept=".json" style="display:none;">
+    </div>
+  </div>
+
+  <div class="card">
+    <canvas id="plotCanvas" width="600" height="400"></canvas>
+  </div>
+
+  <div class="card">
+    <div class="out" id="summary"></div>
+  </div>
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف أبدأ محاكاة تفاعل كيميائي؟</h3><p>أدخل معادلة التفاعل مثل 2A + B -&gt; C، ثم حدد التركيزات الابتدائية وثوابت السرعة، وستظهر منحنيات التركيزات وجدول النتائج تلقائيًا.</p><h3>ما المعطيات المطلوبة لإنتاج النتائج؟</h3><p>معادلة التفاعل، التركيزات الابتدائية للمتفاعلات والمنتجات، وثوابت سرعة التفاعل.</p><h3>هل يمكنني محاكاة أكثر من تفاعل أو تعديل القيم لاحقًا؟</h3><p>نعم، يمكنك تعديل المعادلة والثوابت والتركيزات الابتدائية وإعادة تشغيل المحاكاة في أي وقت.</p><h3>هل تُحسب النتائج بشكل لحظي عبر الزمن؟</h3><p>نعم، يتم تكامل المعادلات التفاضلية لحساب التركيزات عبر الزمن وعرضها كمنحنيات وجدول نتائج.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="role-play-trading-lab.html" style="color:var(--gold-bright);font-weight:700">محاكاة نقاش تداول افتراضي</a><span style="opacity:.75"> — أداة لمحاكاة نقاش بين محللين ومدير مخاطر ومتداولين لاتخاذ قرارات تداول مع بيانات محلية ورسوم بيانية تفاعلية…</span></li><li style="margin:.5rem 0"><a href="virtual-city-billboards.html" style="color:var(--gold-bright);font-weight:700">لعبة محاكاة مدينة: ابنِ حيّك بلوحات إعلانية واجمع العملات</a><span style="opacity:.75"> — لعبة مدينة خفيفة تعمل في المتصفح: اشترِ أراضي، ابنِ لوحات إعلانية ومساحات للتأجير، اجمع عملات المعلنين…</span></li><li style="margin:.5rem 0"><a href="agent-scenario-simulator.html" style="color:var(--gold-bright);font-weight:700">محاكاة وكلاء الذكاء الاصطناعي واختبار الأدوات والسياسات</a><span style="opacity:.75"> — شغّل مئات المستخدمين الاصطناعيين والخصوميين على سيناريوهات محددة، تابع استدعاءات الأدوات ومسارات المحادثة…</span></li><li style="margin:.5rem 0"><a href="agent-workflow-studio.html" style="color:var(--gold-bright);font-weight:700">معمل مرئي لتصميم وتشغيل محاكاة وكلاء متعددين عبر مخططات YAML</a><span style="opacity:.75"> — معمل مرئي لتصميم وتشغيل محاكاة وكلاء متعددين عبر مخططات YAML متدفقة، مع نقاط تفتيش وسفر زمني ولوحة تتبع بنمط…</span></li><li style="margin:.5rem 0"><a href="browser-agent-playground.html" style="color:var(--gold-bright);font-weight:700">محاكاة مختبر وكلاء التصفح: مقارنة عقول متعددة</a><span style="opacity:.75"> — أداة في المتصفح لمحاكاة وكلاء التصفح: أدخل مهمة، شاهد صفحة محاكاة وسجل DOM، قارن عقول متعددة، وأعد تشغيل…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-06 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+(() => {
+  const reactionInput = document.getElementById('reactionInput');
+  const tSpanInput = document.getElementById('tSpan');
+  const dtInput = document.getElementById('dt');
+  const initConcInput = document.getElementById('initConc');
+  const rateConstInput = document.getElementById('rateConst');
+  const runBtn = document.getElementById('runBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const exportBtn = document.getElementById('exportBtn');
+  const importBtn = document.getElementById('importBtn');
+  const importFile = document.getElementById('importFile');
+  const canvas = document.getElementById('plotCanvas');
+  const ctx = canvas.getContext('2d');
+  const summaryDiv = document.getElementById('summary');
+
+  const colors = ['#FFD700', '#FF8C00', '#ADFF2F', '#00CED1', '#FF69B4', '#7FFFD4'];
+
+  function parseReaction(str) {
+    const [left, right] = str.split('->').map(s => s.trim());
+    const parseSide = side => side.split('+').map(tok => {
+      const m = tok.trim().match(/^(\d+)?\s*([A-Za-z]\w*)$/);
+      if (!m) return null;
+      return {coeff: m[1] ? +m[1] : 1, species: m[2]};
+    }).filter(Boolean);
+    const reactants = parseSide(left);
+    const products = parseSide(right);
+    const speciesSet = new Set();
+    reactants.forEach(r => speciesSet.add(r.species));
+    products.forEach(p => speciesSet.add(p.species));
+    return {reactants, products, species: Array.from(speciesSet)};
+  }
+
+  function parseKeyValue(str) {
+    const obj = {};
+    str.split(',').forEach(pair => {
+      const [k, v] = pair.split('=').map(s => s.trim());
+      if (k && v !== undefined) obj[k] = +v;
+    });
+    return obj;
+  }
+
+  function eulerIntegrate(reac, initConc, k, tMax, dt) {
+    const nSteps = Math.ceil(tMax / dt);
+    const time = new Float64Array(nSteps + 1);
+    const concSeries = {};
+    reac.species.forEach(s => concSeries[s] = new Float64Array(nSteps + 1));
+    // set initial
+    reac.species.forEach(s => {
+      concSeries[s][0] = initConc[s] !== undefined ? initConc[s] : 0;
+    });
+    time[0] = 0;
+    for (let i = 0; i < nSteps; i++) {
+      const t = time[i];
+      const current = {};
+      reac.species.forEach(s => current[s] = concSeries[s][i]);
+      // compute rate
+      let rate = k;
+      reac.reactants.forEach(r => {
+        rate *= Math.pow(current[r.species] || 0, r.coeff);
+      });
+      // update each species
+      reac.species.forEach(s => {
+        let stoich = 0;
+        const prod = reac.products.find(p => p.species === s);
+        if (prod) stoich += prod.coeff;
+        const reacItem = reac.reactants.find(r => r.species === s);
+        if (reacItem) stoich -= reacItem.coeff;
+        const delta = stoich * rate * dt;
+        concSeries[s][i + 1] = Math.max(0, current[s] + delta);
+      });
+      time[i + 1] = t + dt;
+    }
+    return {time, concSeries};
+  }
+
+  function drawPlot(data) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    // margins
+    const pad = 40;
+    const w = canvas.width - 2 * pad;
+    const h = canvas.height - 2 * pad;
+    // axes
+    ctx.strokeStyle = varGet('--gold-dim');
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(pad, pad);
+    ctx.lineTo(pad, pad + h);
+    ctx.lineTo(pad + w, pad + h);
+    ctx.stroke();
+
+    // find max concentration
+    let maxC = 0;
+    Object.values(data.concSeries).forEach(arr => {
+      for (let v of arr) if (v > maxC) maxC = v;
+    });
+    maxC = maxC || 1;
+
+    // draw each species
+    const species = Object.keys(data.concSeries);
+    species.forEach((sp, idx) => {
+      const arr = data.concSeries[sp];
+      ctx.strokeStyle = colors[idx % colors.length];
+      ctx.beginPath();
+      for (let i = 0; i < arr.length; i++) {
+        const x = pad + (data.time[i] / data.time[data.time.length - 1]) * w;
+        const y = pad + h - (arr[i] / maxC) * h;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    });
+
+    // legend
+    species.forEach((sp, idx) => {
+      ctx.fillStyle = colors[idx % colors.length];
+      ctx.fillRect(canvas.width - 100, 20 + idx * 20, 12, 12);
+      ctx.fillStyle = varGet('--light');
+      ctx.fillText(sp, canvas.width - 80, 30 + idx * 20);
+    });
+  }
+
+  function varGet(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  }
+
+  function showSummary(finalConc) {
+    const table = document.createElement('table');
+    const thead = document.createElement('thead');
+    const trHead = document.createElement('tr');
+    const th1 = document.createElement('th');
+    th1.textContent = 'النوع';
+    const th2 = document.createElement('th');
+    th2.textContent = 'التركيز النهائي';
+    trHead.appendChild(th1);
+    trHead.appendChild(th2);
+    thead.appendChild(trHead);
+    table.appendChild(thead);
+    const tbody = document.createElement('tbody');
+    Object.entries(finalConc).forEach(([sp, val]) => {
+      const tr = document.createElement('tr');
+      const td1 = document.createElement('td');
+      td1.textContent = sp;
+      const td2 = document.createElement('td');
+      td2.textContent = val.toFixed(4);
+      tr.appendChild(td1);
+      tr.appendChild(td2);
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    summaryDiv.innerHTML = '';
+    summaryDiv.appendChild(table);
+  }
+
+  function runSimulation() {
+    const reactionStr = reactionInput.value.trim();
+    const tMax = parseFloat(tSpanInput.value);
+    const dt = parseFloat(dtInput.value) || 0.01;
+    const initConc = parseKeyValue(initConcInput.value);
+    const rateObj = parseKeyValue(rateConstInput.value);
+    const k = rateObj.k !== undefined ? rateObj.k : 0.1;
+
+    if (!reactionStr || isNaN(tMax) || tMax <= 0) {
+      alert('يرجى ملء جميع الحقول المطلوبة.');
+      return;
+    }
+
+    const reac = parseReaction(reactionStr);
+    const result = eulerIntegrate(reac, initConc, k, tMax, dt);
+    drawPlot(result);
+    const finalConc = {};
+    reac.species.forEach(s => {
+      finalConc[s] = result.concSeries[s][result.concSeries[s].length - 1];
+    });
+    showSummary(finalConc);
+  }
+
+  function resetApp() {
+    reactionInput.value = '';
+    tSpanInput.value = '';
+    dtInput.value = '';
+    initConcInput.value = '';
+    rateConstInput.value = '';
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    summaryDiv.innerHTML = '';
+  }
+
+  function exportJSON() {
+    const data = {
+      reaction: reactionInput.value,
+      tSpan: tSpanInput.value,
+      dt: dtInput.value,
+      initConc: initConcInput.value,
+      rateConst: rateConstInput.value
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'simulation.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function importJSON(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const data = JSON.parse(e.target.result);
+        reactionInput.value = data.reaction || '';
+        tSpanInput.value = data.tSpan || '';
+        dtInput.value = data.dt || '';
+        initConcInput.value = data.initConc || '';
+        rateConstInput.value = data.rateConst || '';
+      } catch (err) {
+        alert('ملف JSON غير صالح.');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  runBtn.addEventListener('click', runSimulation);
+  resetBtn.addEventListener('click', resetApp);
+  exportBtn.addEventListener('click', exportJSON);
+  importBtn.addEventListener('click', () => importFile.click());
+  importFile.addEventListener('change', importJSON);
+})();
+</script>
+</body>
+</html>
