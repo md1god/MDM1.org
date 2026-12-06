@@ -95,7 +95,7 @@ test('Explorer UI: navigation, research controls, Quran entry, and mobile layout
     // Two tabs creating their first persistent secrets concurrently must share one
     // IndexedDB encryption key; otherwise one tab can make the other's secret unreadable.
     const secondTab = await browserContext.newPage();
-    await secondTab.goto(base + '/', { waitUntil: 'networkidle' });
+    await secondTab.goto(base + '/research.html', { waitUntil: 'networkidle' });
     await Promise.all([
       page.evaluate(() => window.MufassirSecrets.setSecret('ci.concurrent.secret.a', 'secret-a')),
       secondTab.evaluate(() => window.MufassirSecrets.setSecret('ci.concurrent.secret.b', 'secret-b'))
