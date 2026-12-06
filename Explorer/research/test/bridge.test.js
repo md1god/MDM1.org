@@ -115,3 +115,42 @@ test('CORS/origin: external site cannot call bridge even with token', async () =
     assert.equal(res.status, 403); const d = await res.json(); assert.equal(d.code, 'ORIGIN_DENIED');
   } finally { b.stop(); }
 });
+
+test('opencode endpoint: live model list, chat through the CLI (stdin), bearer auth, validation', { skip: process.platform === 'win32' }, async (t) => {
+  const root = mktmp(); const bin = mktmp();
+  const fake = path.join(bin, 'opencode');
+  fs.writeFileSync(fake, `#!/bin/sh
+if [ "$1" = "models" ]; then printf 'opencode/alpha-free\\nopencode/beta\\nsome junk line\\n'; exit 0; fi
+if [ "$1" = "run" ]; then MSG=$(cat); printf '\\033[0m> build · $2\\nمرحبا من %s | got:%s\\n' "$3" "$(printf %s "$MSG" | head -c 600 | tr '\\n' ' ')"; exit 0; fi
+exit 1
+`, { mode: 0o755 });
+  process.env.OPENCODE_BIN = fake;
+  const b = await startBridge(root, ['--readonly']); assert.ok(b.ok, b.output());
+  try {
+    const base = `http://127.0.0.1:${b.port}/mufassir-api/opencode/v1`;
+    const bearer = { Authorization: 'Bearer ' + b.token, 'Content-Type': 'application/json' };
+    assert.equal((await fetch(base + '/models')).status, 401);
+    const m = await (await fetch(base + '/models', { headers: bearer })).json();
+    assert.deepEqual(m.data.map(x => x.id), ['alpha-free', 'beta']);
+    const bad = await fetch(base + '/chat/completions', { method: 'POST', headers: bearer, body: JSON.stringify({ model: 'x; rm -rf /', messages: [] }) });
+    assert.equal(bad.status, 400);
+    const none = await fetch(base + '/chat/completions', { method: 'POST', headers: bearer, body: JSON.stringify({ messages: [{ role: 'user', content: 'hi' }] }) });
+    assert.equal(none.status, 400);
+    const ok = await (await fetch(base + '/chat/completions', { method: 'POST', headers: bearer, body: JSON.stringify({ model: 'alpha-free', messages: [{ role: 'system', content: 'S' }, { role: 'user', content: 'سؤال "مقتبس" $(x)' }] }) })).json();
+    const text = ok.choices[0].message.content;
+    assert.ok(text.includes('opencode/alpha-free'), text);
+    assert.ok(text.includes("سؤال"), 'prompt reached the CLI through stdin: ' + text);
+    assert.equal(text.includes('\x1b'), false);
+  } finally { b.stop(); delete process.env.OPENCODE_BIN; }
+});
+
+test('opencode endpoint: clear error when opencode is not installed', { skip: process.platform === 'win32' }, async () => {
+  const root = mktmp();
+  process.env.OPENCODE_BIN = '/nonexistent/opencode-xyz';
+  const b = await startBridge(root, ['--readonly']); assert.ok(b.ok);
+  try {
+    const r = await fetch(`http://127.0.0.1:${b.port}/mufassir-api/opencode/v1/models`, { headers: { Authorization: 'Bearer ' + b.token } });
+    assert.equal(r.status, 503);
+    assert.match((await r.json()).error.message, /غير مثبّت/);
+  } finally { b.stop(); delete process.env.OPENCODE_BIN; }
+});

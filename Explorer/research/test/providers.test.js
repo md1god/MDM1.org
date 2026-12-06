@@ -243,3 +243,11 @@ test('model lists keep only chat-usable models for OpenRouter and Groq', async (
     assert.deepEqual(await P.listModels({ type: 'groq', baseUrl: 'https://api.groq.com/openai/v1', apiKey: 'k', consentSendData: true }), ['openai/gpt-oss-20b']);
   } finally { global.fetch = real; }
 });
+
+test('opencode-bridge preset: local OpenAI-style endpoint, no hard-coded model names', () => {
+  const p = P.getPreset('opencode-bridge');
+  assert.equal(p.type, 'local-openai');
+  assert.deepEqual(p.models, []);
+  assert.ok(P.isLocal(p));
+  assert.ok(p.timeoutMs >= 60000);
+});

@@ -15,6 +15,7 @@
   /* Ready-to-use provider entries. Model availability and free quotas are controlled by each provider. */
   var PROVIDER_PRESETS = [
     { id: 'opencode', label: 'OpenCode — لا يقبل الاتصال من المتصفح حالياً', type: 'opencode', baseUrl: 'https://opencode.ai/zen/v1', models: ['big-pickle'] },
+    { id: 'opencode-bridge', label: 'OpenCode المجاني — عبر الجسر المحلي (يعمل على جهازك)', type: 'local-openai', baseUrl: 'http://127.0.0.1:8787/mufassir-api/opencode/v1', models: [], timeoutMs: 150000, requiresKey: true },
     { id: 'openrouter', label: 'OpenRouter — النماذج المجانية', type: 'openrouter', baseUrl: 'https://openrouter.ai/api/v1', models: ['openrouter/free', 'google/gemma-4-31b-it:free', 'nvidia/nemotron-3-ultra-550b-a55b:free'] },
     { id: 'groq', label: 'Groq — الحصة المجانية', type: 'groq', baseUrl: 'https://api.groq.com/openai/v1', models: ['openai/gpt-oss-20b', 'openai/gpt-oss-120b', 'qwen/qwen3.8-27b'] },
     { id: 'local-webllm', label: 'WebLLM — نموذج محلي عبر WebGPU', type: 'local-webllm', models: [] }

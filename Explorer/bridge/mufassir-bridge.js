@@ -12,6 +12,7 @@ const fs = require('fs');
 const path = require('path');
 const http = require('http');
 const crypto = require('crypto');
+const { spawn } = require('child_process');
 const safepath = require(path.join(__dirname, '..', 'research', 'safepath.js'));
 
 const IS_WIN = process.platform === 'win32';
@@ -99,18 +100,83 @@ function cors(req, res) {
   const origin = req.headers.origin || '';
   const ok = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(origin);
   if (ok) { res.setHeader('Access-Control-Allow-Origin', origin); res.setHeader('Vary', 'Origin'); }
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Mufassir-Token');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Mufassir-Token, Authorization');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   return ok || !origin;                                     // non-browser (curl/tests) allowed; browsers need localhost origin
 }
 
 function auth(req) {
-  const value = req.headers['x-mufassir-token'];
+  let value = req.headers['x-mufassir-token'];
+  // OpenAI-style clients send the same token as "Authorization: Bearer <token>" (used by the OpenCode endpoint below)
+  if (typeof value !== 'string' && typeof req.headers.authorization === 'string') value = req.headers.authorization.replace(/^Bearer\s+/i, '');
   if (typeof value !== 'string') return false;
   const supplied = Buffer.from(value, 'utf8');
   const expected = Buffer.from(TOKEN, 'utf8');
   if (supplied.length !== expected.length) return false;
   return crypto.timingSafeEqual(supplied, expected);
+}
+
+
+/* ---------- OpenCode through its own CLI (free models only work inside OpenCode's own program) ----------
+   OpenAI-compatible: GET /mufassir-api/opencode/v1/models, POST /mufassir-api/opencode/v1/chat/completions.
+   The prompt goes to the CLI on stdin (never on the command line); the model id is validated; no tools are requested. */
+const ANSI = /\x1b\[[0-9;?]*[A-Za-z]/g;
+const MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._\-]{0,80}$/;
+const OC_BIN = process.env.OPENCODE_BIN || 'opencode';
+let ocBusy = 0;
+function runOpencode(cliArgs, input, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    const env = Object.assign({}, process.env, { OPENCODE_ENABLE_EXA: '0' }); delete env.OPENCODE_API_KEY;   // the CLI uses its own free access, like the repo's verified pipelines
+    let child;
+    const dir = require('os').tmpdir();
+    try { child = spawn(OC_BIN, cliArgs, { cwd: dir, env, shell: IS_WIN, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] }); }
+    catch (e) { reject(Object.assign(new Error('تعذّر تشغيل opencode'), { code: 'OPENCODE_MISSING' })); return; }
+    let out = '', err = '', done = false;
+    const timer = setTimeout(() => { if (done) return; done = true; try { child.kill('SIGKILL'); } catch (e) {} reject(Object.assign(new Error('انتهت مهلة opencode'), { code: 'OPENCODE_TIMEOUT' })); }, timeoutMs);
+    child.stdout.on('data', d => { out += d; if (out.length > 2e6) out = out.slice(0, 2e6); });
+    child.stderr.on('data', d => { err += d; if (err.length > 2e5) err = err.slice(0, 2e5); });
+    child.on('error', e => { if (done) return; done = true; clearTimeout(timer); reject(Object.assign(new Error(e.code === 'ENOENT' ? 'opencode غير مثبّت على هذا الجهاز' : 'تعذّر تشغيل opencode'), { code: e.code === 'ENOENT' ? 'OPENCODE_MISSING' : 'OPENCODE_FAILED' })); });
+    child.on('close', code => { if (done) return; done = true; clearTimeout(timer); resolve({ code, out: out.replace(ANSI, ''), err: err.replace(ANSI, '') }); });
+    try { child.stdin.on('error', () => {}); child.stdin.end(input || ''); } catch (e) {}
+  });
+}
+async function opencodeModels() {
+  const r = await runOpencode(['models', 'opencode'], '', 60000);
+  const ids = [];
+  r.out.split(/\r?\n/).forEach(line => { const m = /^\s*opencode\/([A-Za-z0-9][A-Za-z0-9._\-]*)\s*$/.exec(line); if (m) ids.push(m[1]); });
+  return Array.from(new Set(ids));
+}
+function promptFromMessages(messages) {
+  const parts = [];
+  (Array.isArray(messages) ? messages : []).forEach(m => {
+    if (!m || typeof m.content !== 'string' || !m.content.trim()) return;
+    const role = m.role === 'system' ? 'تعليمات النظام' : (m.role === 'assistant' ? 'المساعد' : 'المستخدم');
+    parts.push(role + ':\n' + m.content);
+  });
+  return 'أجب بنص فقط. لا تستخدم أي أداة ولا تقرأ أو تكتب ملفات ولا تشغّل أوامر.\n\n' + parts.join('\n\n');
+}
+async function handleOpencode(api, req, res, url) {
+  const sub = api.slice('opencode/v1/'.length);
+  if (sub === 'models' && req.method === 'GET') {
+    const ids = await opencodeModels();
+    sendJson(res, 200, { object: 'list', data: ids.map(id => ({ id, object: 'model', owned_by: 'opencode' })) }); return;
+  }
+  if (sub === 'chat/completions' && req.method === 'POST') {
+    const body = JSON.parse((await readBody(req)).toString('utf8') || '{}');
+    const model = String(body.model || '');
+    if (!MODEL_ID.test(model)) { sendJson(res, 400, { error: { message: 'اختر نموذجاً من القائمة (معرّف النموذج مفقود أو غير صالح)', code: 'MODEL_INVALID' } }); return; }
+    if (ocBusy >= 2) { sendJson(res, 429, { error: { message: 'جسر OpenCode مشغول؛ أعد المحاولة بعد لحظات', code: 'BUSY' } }); return; }
+    ocBusy++;
+    try {
+      const r = await runOpencode(['run', '-m', 'opencode/' + model], promptFromMessages(body.messages), 150000);
+      const text = r.out.replace(/^\s*>\s*build\s*·.*$/m, '').trim();
+      if (!text) { sendJson(res, 502, { error: { message: 'لم يُرجع النموذج نصاً (' + (r.err.trim().split('\n').pop() || 'رد فارغ').slice(0, 160) + ')', code: 'EMPTY' } }); return; }
+      sendJson(res, 200, { id: 'oc-' + crypto.randomBytes(6).toString('hex'), object: 'chat.completion', created: Math.floor(Date.now() / 1000), model,
+        choices: [{ index: 0, finish_reason: 'stop', message: { role: 'assistant', content: text } }], usage: null });
+    } finally { ocBusy--; }
+    return;
+  }
+  sendJson(res, 404, { error: { message: 'unknown opencode api', code: 'NOT_FOUND' } });
 }
 
 const server = http.createServer(async (req, res) => {
@@ -125,6 +191,11 @@ const server = http.createServer(async (req, res) => {
 
       if (api === 'roots' && req.method === 'GET') {
         sendJson(res, 200, { roots: Object.keys(roots).map(id => ({ id, name: roots[id].name, readonly: roots[id].readonly })) }); return;
+      }
+      if (api.startsWith('opencode/v1/')) {
+        try { await handleOpencode(api, req, res, url); }
+        catch (e) { sendJson(res, e.code === 'OPENCODE_MISSING' ? 503 : (e.code === 'OPENCODE_TIMEOUT' ? 504 : 500), { error: { message: e.message || 'فشل', code: e.code || 'ERROR' } }); }
+        return;
       }
       if (api === 'health') { sendJson(res, 200, { ok: true, readonly: args.readonly }); return; }
 
