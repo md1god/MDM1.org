@@ -120,19 +120,54 @@
 
   /* switch embedder; reindex all docs if the embedding model changed (vectors no longer comparable). */
   KB.prototype.setEmbedder = async function (embedder, projectId) {
-    var prev = this.embeddingModel; this.embedder = embedder; this.embeddingModel = embeddingTag(embedder);
-    if (prev && prev !== this.embeddingModel && projectId) { var r = await this.reindexAll(projectId); return { changed: true, previous: prev, current: this.embeddingModel, reindexed: r.reindexed }; }
-    return { changed: prev !== this.embeddingModel, previous: prev, current: this.embeddingModel };
+    var previousTag = this.embeddingModel;
+    var previousDim = Number(this.embedder && this.embedder.dim) > 0 ? Number(this.embedder.dim) : null;
+    var nextTag = embeddingTag(embedder);
+    var nextDim = Number(embedder && embedder.dim) > 0 ? Number(embedder.dim) : null;
+    this.embedder = embedder;
+    this.embeddingModel = nextTag;
+    var changed = previousTag !== nextTag || (previousDim != null && nextDim != null && previousDim !== nextDim);
+    if (changed && projectId) {
+      var result = await this.reindexAll(projectId);
+      this.embeddingModel = embeddingTag(this.embedder);
+      return { changed: true, previous: previousTag, current: this.embeddingModel, reindexed: result.reindexed, failed: result.failed };
+    }
+    return { changed: changed, previous: previousTag, current: this.embeddingModel };
   };
   KB.prototype.reindexAll = async function (projectId) {
-    var docs = await this.listDocs(projectId); var n = 0; var self = this;
-    for (var i = 0; i < docs.length; i++) { var d = docs[i]; if (!d.sourcePath) continue; /* sourcePath docs re-read by caller; here re-embed stored text */ }
-    // re-embed stored chunks from their preserved original text (no re-read needed)
-    var chunks = await this.listChunks(projectId); var byDoc = {};
-    chunks.forEach(function (c) { (byDoc[c.docId] = byDoc[c.docId] || []).push(c); });
-    var keys = Object.keys(byDoc);
-    for (var k = 0; k < keys.length; k++) { var list = byDoc[keys[k]]; var vecs = await self.embedder.embedBatch(list.map(function (c) { return c.original || c.text; })); for (var j = 0; j < list.length; j++) { list[j].vector = vecs[j]; list[j].embeddingModel = self.embeddingModel; list[j].embeddingVersion = self.embedder.version || '1'; await self.store.put('chunks', list[j]); } n++; }
-    return { reindexed: n };
+    var docs = await this.listDocs(projectId);
+    var chunks = await this.listChunks(projectId);
+    var byDoc = Object.create(null), reindexed = 0, failed = [];
+    chunks.forEach(function (chunk) { (byDoc[chunk.docId] = byDoc[chunk.docId] || []).push(chunk); });
+    for (var i = 0; i < docs.length; i++) {
+      var doc = docs[i], list = byDoc[doc.id] || [];
+      if (!list.length) continue;
+      try {
+        var vectors = await this.embedder.embedBatch(list.map(function (chunk) { return chunk.original || chunk.text; }));
+        if (!Array.isArray(vectors) || vectors.length !== list.length ||
+            vectors.some(function (vector) { return !Array.isArray(vector) || !vector.length; })) {
+          throw new Error('عدد أو شكل متجهات embedding لا يطابق مقاطع المستند');
+        }
+        var dim = vectors[0].length;
+        if (vectors.some(function (vector) { return vector.length !== dim; })) throw new Error('أبعاد متجهات embedding غير متطابقة');
+        var updatedChunks = list.map(function (chunk, index) {
+          return Object.assign({}, chunk, {
+            vector: vectors[index], embeddingModel: embeddingTag(this.embedder),
+            embeddingDim: dim, embeddingVersion: this.embedder.version || '1'
+          });
+        }, this);
+        var updatedDoc = Object.assign({}, doc, {
+          embeddingModel: embeddingTag(this.embedder), embeddingDim: dim, updated: util.now()
+        });
+        if (typeof this.store.commitDocumentIndex !== 'function') throw new Error('التخزين لا يدعم الاستبدال الذرّي لفهرس المستند');
+        await this.store.commitDocumentIndex(updatedDoc, updatedChunks);
+        reindexed++;
+      } catch (error) {
+        failed.push({ docId: doc.id, name: doc.name, error: error.message || String(error) });
+      }
+    }
+    this.embeddingModel = embeddingTag(this.embedder);
+    return { reindexed: reindexed, failed: failed };
   };
   KB.prototype.embedderInfo = function () { var e = this.embedder || {}; return { type: e.type || 'builtin', kind: e.kind || 'lexical', name: e.name || 'mufassir-builtin-lexical', version: e.version || '1', neural: !!e.neural, local: e.type === 'builtin' || e.type === 'local-endpoint', model: this.embeddingModel }; };
 
