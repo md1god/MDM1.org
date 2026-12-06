@@ -130,26 +130,31 @@
     return chunks;
   };
 
-  KB.prototype.keywordSearch = async function (projectId, query, k, filter) {
+  KB.prototype.keywordSearch = async function (projectId, query, k, filter, minKeywordCoverage) {
     var chunks = await this._corpus(projectId, filter);
-    var qTokens = util.tokenize(query).map(stem); if (!qTokens.length) return [];
+    var qTokens = util.tokenize(query).map(stem).filter(function (token, index, all) { return token && all.indexOf(token) === index; });
+    if (!qTokens.length) return [];
     var N = chunks.length || 1;
     // document frequency (Arabic-aware stems)
     var df = {}; chunks.forEach(function (c) { var seen = {}; util.tokenize(c.text).map(stem).forEach(function (t) { if (!seen[t]) { seen[t] = 1; df[t] = (df[t] || 0) + 1; } }); });
     var scored = chunks.map(function (c) {
       var tokens = util.tokenize(c.text).map(stem); var tf = {}; tokens.forEach(function (t) { tf[t] = (tf[t] || 0) + 1; }); var len = tokens.length || 1;
-      var score = 0;
+      var score = 0, matchedTerms = 0;
       qTokens.forEach(function (qt) {
         var f = tf[qt] || 0; if (!f) { // partial match on stems
           for (var key in tf) { if (key.indexOf(qt) === 0 || qt.indexOf(key) === 0) { f = tf[key] * 0.5; break; } }
         }
-        if (f) { var idf = Math.log(1 + N / ((df[qt] || 0) + 0.5)); score += (f / len) * idf; }
+        if (f) { matchedTerms++; var idf = Math.log(1 + N / ((df[qt] || 0) + 0.5)); score += (f / len) * idf; }
       });
       // phrase bonus
       if (score > 0 && util.normalizeForSearch(c.text).indexOf(util.normalizeForSearch(query)) !== -1) score += 1;
-      return { chunk: c, score: score };
-    }).filter(function (s) { return s.score > 0; }).sort(function (a, b) { return b.score - a.score; });
-    return scored.slice(0, k || 8).map(function (s) { return toCitation(s.chunk, s.score, 'keyword'); });
+      return { chunk: c, score: score, keywordCoverage: matchedTerms / qTokens.length };
+    }).filter(function (s) { return s.score > 0 && (minKeywordCoverage == null || s.keywordCoverage >= minKeywordCoverage); }).sort(function (a, b) { return b.score - a.score; });
+    return scored.slice(0, k || 8).map(function (s) {
+      var citation = toCitation(s.chunk, s.score, 'keyword');
+      citation.keywordCoverage = s.keywordCoverage;
+      return citation;
+    });
   };
 
   KB.prototype.semanticSearch = async function (projectId, query, k, filter) {
@@ -159,9 +164,10 @@
     return scored.slice(0, k || 8).map(function (s) { return toCitation(s.chunk, s.score, 'semantic'); });
   };
 
-  KB.prototype.hybridSearch = async function (projectId, query, k, filter) {
+  KB.prototype.hybridSearch = async function (projectId, query, k, filter, minKeywordCoverage) {
     k = k || 8;
-    var kw = await this.keywordSearch(projectId, query, k * 3, filter);
+    var minCoverage = Number.isFinite(Number(minKeywordCoverage)) ? Math.max(0, Math.min(1, Number(minKeywordCoverage))) : 0.25;
+    var kw = await this.keywordSearch(projectId, query, k * 3, filter, minCoverage);
     var sem = await this.semanticSearch(projectId, query, k * 3, filter);
     // reciprocal rank fusion
     var fused = {}; var C = 60;
@@ -174,7 +180,7 @@
     options = options || {}; var mode = options.mode || 'hybrid'; var k = options.k || 8; var filter = options.filter;
     if (mode === 'keyword') return this.keywordSearch(projectId, query, k, filter);
     if (mode === 'semantic') return this.semanticSearch(projectId, query, k, filter);
-    return this.hybridSearch(projectId, query, k, filter);
+    return this.hybridSearch(projectId, query, k, filter, options.minKeywordCoverage);
   };
 
   function embeddingTag(e){ if(!e) return 'mufassir-builtin-lexical@1'; return (e.name||e.type||'embed') + '@' + (e.version||'1'); }

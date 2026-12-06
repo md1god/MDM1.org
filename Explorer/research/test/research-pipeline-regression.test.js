@@ -71,6 +71,18 @@ test('Arabic light stemming leaves short function words unchanged', () => {
   assert.equal(Embed.lightStem('والله'), 'الله');
 });
 
+test('hybrid RRF filters keyword-only hits below the minimum query coverage', async () => {
+  const chunks = [
+    { id: 'weak', projectId: 'p', docId: 'd1', file: 'weak.txt', text: 'alpha', vector: [0, 0] },
+    { id: 'strong', projectId: 'p', docId: 'd2', file: 'strong.txt', text: 'alpha beta gamma', vector: [0, 0] }
+  ];
+  const kb = new KB.KB({ byProject: async () => chunks }, { embed: async () => [1, 0] });
+  const hits = await kb.search('p', 'alpha beta gamma delta', { mode: 'hybrid', k: 5, minKeywordCoverage: 0.3 });
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0].chunkId, 'strong');
+  assert.equal(hits[0].keywordCoverage, 0.75);
+});
+
 test('KB citations retain source path and exact chunk offsets', async () => {
   const chunk = {
     id: 'p:doc:x:c0', projectId: 'p', docId: 'p:doc:x', file: 'book.md',

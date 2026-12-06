@@ -166,7 +166,7 @@
     var plan = decompose(question);                                    // 1,2,6
     // 7: distribute (manager splits sub-questions; researchers retrieve)
     var perQ = [];
-    for (var i = 0; i < plan.length; i++) { var hits = await kb.search(projectId, plan[i], { mode: options.mode || 'hybrid', k: k, filter: options.filter }); perQ.push({ question: plan[i], evidence: hits }); }
+    for (var i = 0; i < plan.length; i++) { var hits = await kb.search(projectId, plan[i], { mode: options.mode || 'hybrid', k: k, filter: options.filter, minKeywordCoverage: options.minKeywordCoverage }); perQ.push({ question: plan[i], evidence: hits }); }
     var externalEvidence = Array.isArray(options.externalEvidence) ? options.externalEvidence : [];
     var evidence = dedupeEvidence(perQ.reduce(function (a, b) { return a.concat(b.evidence); }, []).concat(externalEvidence));
     if (externalEvidence.length && options.sources == null) scope.sources = 'local-kb+quranpedia';
