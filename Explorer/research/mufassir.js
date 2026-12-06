@@ -970,7 +970,7 @@
   /* ---- several providers connected at once ---- */
   function sameProvider(a, b) { return !!a && !!b && ((a.presetId && a.presetId === b.presetId) || (a.id && a.id === b.id)); }
   function providerList() {
-    var list = (state.providers || []).filter(function (x) { return x && x.baseUrl && x.enabled !== false; });
+    var list = (state.providers || []).filter(function (x) { return x && (x.baseUrl || x.type === 'local-webllm') && x.enabled !== false; });
     var prim = state.provider;
     if (prim && prim.baseUrl) list = [prim].concat(list.filter(function (x) { return !sameProvider(x, prim); }));
     return list;
