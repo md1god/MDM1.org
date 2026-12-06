@@ -23,7 +23,8 @@
     SCHOLAR_OPINION: 'رأي باحث أو مفسّر',
     RESEARCH_HYPOTHESIS: 'فرضية بحثية',
     RESULT_CONCLUSION: 'نتيجة أو استنتاج',
-    MODEL_ANALYSIS: 'تحليل مُولَّد من النموذج'
+    MODEL_ANALYSIS: 'تحليل مُولَّد من النموذج',
+    WEB_SOURCE: 'مصدر ويب خارجي'
   };
 
   var RESEARCH_TYPE = {
@@ -67,7 +68,9 @@
   function dedupe(arr) { var seen = {}; return arr.filter(function (x) { x = String(x).trim(); if (!x || seen[x]) return false; seen[x] = 1; return true; }); }
 
   /* category assignment for a piece of evidence */
-  function categorize(snippet, file) {
+  function categorize(snippet, file, sourceType) {
+    if (sourceType === 'hadith') return CATEGORY.HADITH;
+    if (sourceType === 'web') return CATEGORY.WEB_SOURCE;
     var s = String(snippet || ''); var f = String(file || '').toLowerCase();
     if (/(\u0627\u0644\u0644\u0647|\u0627\u0644\u0631\u062d\u0645\u0646|\u0627\u0644\u0631\u062d\u064a\u0645)/.test(s) && /(quran|qur\u02bf|\u0642\u0631\u0622\u0646|\u0645\u0635\u062d\u0641)/i.test(f)) return CATEGORY.QURAN_ORIGINAL;
     if (/(quran|qur\u02bf|\u0642\u0631\u0622\u0646|\u0645\u0635\u062d\u0641)/i.test(f) && !/(tafsir|\u062a\u0641\u0633\u064a\u0631)/i.test(f)) return CATEGORY.QURAN_ORIGINAL;
