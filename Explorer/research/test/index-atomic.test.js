@@ -234,3 +234,30 @@ test('semantic retrieval excludes same-model vectors with a stale dimension', as
   const kb = new KB({ byProject: async () => chunks }, embedder);
   assert.deepEqual(await kb.semanticSearch('p', 'query', 5), []);
 });
+
+test('IPv6 loopback is accepted for a local embedding endpoint', async () => {
+  const originalFetch = global.fetch;
+  let calls = 0;
+  global.fetch = async () => {
+    calls++;
+    return { ok: true, json: async () => ({ data: [{ embedding: [1, 0] }] }) };
+  };
+  try {
+    const local = Embed.createEmbedder({ type: 'local-endpoint', url: 'http://[::1]:11434/v1/embeddings' });
+    assert.deepEqual(await local.embed('نص محلي عبر IPv6'), [1, 0]);
+    assert.equal(calls, 1);
+  } finally { global.fetch = originalFetch; }
+});
+
+test('remote embedding request timeout remains active until response body is read', async () => {
+  const originalFetch = global.fetch;
+  global.fetch = async (_url, init) => new Promise((_resolve, reject) => {
+    init.signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })), { once: true });
+  });
+  try {
+    const remote = Embed.createEmbedder({
+      type: 'remote', url: 'https://embed.test/v1/embeddings', consent: true, timeoutMs: 5
+    });
+    await assert.rejects(() => remote.embed('طلب بطيء'), /انتهت مهلة طلب embedding/);
+  } finally { global.fetch = originalFetch; }
+});

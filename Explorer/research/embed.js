@@ -54,7 +54,8 @@
   function isLoopbackEndpoint(value) {
     try {
       var url = new URL(String(value || ''));
-      var host = String(url.hostname || '').toLowerCase().replace(/^\\[|\\]$/g, '');
+      var host = String(url.hostname || '').toLowerCase();
+      if (host.charAt(0) === '[' && host.charAt(host.length - 1) === ']') host = host.slice(1, -1);
       return (url.protocol === 'http:' || url.protocol === 'https:') &&
         (host === 'localhost' || host === '127.0.0.1' || host === '::1');
     } catch (error) { return false; }
@@ -107,9 +108,18 @@
     if (!texts.length) return [];
     var headers = { 'Content-Type': 'application/json' }; if (provider.apiKey) headers.Authorization = 'Bearer ' + provider.apiKey;
     var body = { model: provider.model || (provider.flavor === 'ollama' ? 'nomic-embed-text' : undefined), input: texts };
-    var res = await fetch(url, { method: 'POST', headers: headers, body: JSON.stringify(body) });
-    if (!res.ok) throw new Error('provider HTTP ' + res.status);
-    var j = await res.json();
+    var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = null, timeoutMs = Number(provider.timeoutMs) > 0 ? Number(provider.timeoutMs) : 30000;
+    if (controller) timer = setTimeout(function () { controller.abort(); }, timeoutMs);
+    var res, j;
+    try {
+      res = await fetch(url, { method: 'POST', headers: headers, body: JSON.stringify(body), signal: controller ? controller.signal : undefined });
+      if (!res.ok) throw new Error('provider HTTP ' + res.status);
+      j = await res.json();
+    } catch (error) {
+      if (controller && controller.signal.aborted) throw new Error('انتهت مهلة طلب embedding بعد ' + timeoutMs + 'ms');
+      throw error;
+    } finally { if (timer) clearTimeout(timer); }
     var vectors = Array.isArray(j.embeddings) ? j.embeddings :
       (Array.isArray(j.data) ? j.data.map(function (x) { return x && x.embedding; }) :
         (Array.isArray(j.embedding) && Array.isArray(j.embedding[0]) ? j.embedding : (j.embedding ? [j.embedding] : [])));
