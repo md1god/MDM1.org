@@ -38,3 +38,22 @@ test('tafsir retrieval survives a failing local Quran search callback', async ()
   assert.equal(result.evidence.length, 0);
   assert.ok(result.warnings.some((warning) => warning.includes('local Quran corpus unavailable')));
 });
+
+test('unverified free-form model output never enters final findings', async () => {
+  const evidence = {
+    chunkId: 'c1', file: 'source.txt', snippet: 'نص موثق', text: 'نص موثق',
+    score: 0.8, mode: 'keyword'
+  };
+  const kb = {
+    search: async () => [evidence],
+    listChunks: async () => [{ id: 'c1', file: 'source.txt', text: 'نص موثق' }]
+  };
+  const result = await Research.research(kb, 'p', 'ما الدليل على النص؟', {
+    maxRetries: 0,
+    generate: async () => ({ text: 'ادعاء مولّد بلا إحالات على مستوى الفقرة', provider: 'test' })
+  });
+  assert.equal(result.modelAnalysis.status, 'unverified');
+  assert.equal(result.modelAnalysis.displayable, false);
+  assert.doesNotMatch(result.finalAnswer, /ادعاء مولّد بلا إحالات/);
+  assert.match(result.finalAnswer, /النص|الأدلة|الإجابة/);
+});
