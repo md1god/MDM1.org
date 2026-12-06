@@ -63,3 +63,22 @@ test('atomic commit replaces stale extra chunks when a document shrinks', async 
   assert.equal(chunks.length, second.doc.chunkCount);
   assert.equal(chunks.length, 1);
 });
+
+test('local embedding endpoint cannot silently send indexed text to a remote host', async () => {
+  const originalFetch = global.fetch;
+  let calls = 0;
+  global.fetch = async () => {
+    calls++;
+    return { ok: true, json: async () => ({ data: [{ embedding: [1, 0] }] }) };
+  };
+  try {
+    const unsafe = Embed.createEmbedder({ type: 'local-endpoint', url: 'https://remote.example/v1/embeddings' });
+    await assert.rejects(() => unsafe.embed('نص خاص'), /loopback/);
+    await assert.rejects(() => unsafe.embedBatch(['نص خاص']), /loopback/);
+    assert.equal(calls, 0);
+
+    const local = Embed.createEmbedder({ type: 'local-endpoint', url: 'http://127.0.0.1:11434/v1/embeddings' });
+    assert.deepEqual(await local.embed('نص محلي'), [1, 0]);
+    assert.equal(calls, 1);
+  } finally { global.fetch = originalFetch; }
+});
