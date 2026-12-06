@@ -108,3 +108,37 @@ test('partial extraction is reported as partial and retried even when source byt
     assert.equal((await store.all('chunks'))[0].text, 'النص الكامل بعد إعادة المحاولة');
   } finally { Extract.extract = originalExtract; }
 });
+
+test('re-indexes unchanged source when embedding model or vector dimension changes', async () => {
+  const store = new Store.Store(new Store.MemoryBackend());
+  const input = { name: 'vectors.txt', sourceKey: 'vectors.txt', bytes: bytes('نص ثابت للتضمين.') };
+  const firstEmbedder = {
+    type: 'remote', name: 'arabic-model', version: '1', dim: 2,
+    embedBatch: async (texts) => texts.map(() => [1, 0])
+  };
+  const first = await new KB(store, firstEmbedder).indexDocument('project', input);
+  assert.equal(first.status, 'indexed');
+  const oldTag = first.doc.embeddingModel;
+
+  const secondEmbedder = {
+    type: 'remote', name: 'arabic-model', version: '1', dim: 3,
+    embedBatch: async (texts) => texts.map(() => [1, 0, 0])
+  };
+  const second = await new KB(store, secondEmbedder).indexDocument('project', input);
+  assert.equal(second.status, 'reindexed');
+  assert.notEqual(second.doc.embeddingModel, oldTag);
+  assert.equal((await store.all('chunks'))[0].vector.length, 3);
+});
+
+test('semantic retrieval excludes vectors produced by a different embedding model', async () => {
+  const chunk = {
+    id: 'c1', projectId: 'p', docId: 'd', file: 'old.txt',
+    text: 'نص قديم', vector: [1, 0], embeddingModel: 'old-model@1#dim=2'
+  };
+  const embedder = {
+    type: 'remote', name: 'new-model', version: '1', dim: 2,
+    embed: async () => [1, 0]
+  };
+  const kb = new KB({ byProject: async () => [chunk] }, embedder);
+  assert.deepEqual(await kb.semanticSearch('p', 'query', 5), []);
+});
