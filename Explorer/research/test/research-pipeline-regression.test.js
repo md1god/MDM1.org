@@ -67,6 +67,7 @@ test('document IDs retain full source identity beyond the short hash', () => {
 test('Arabic light stemming leaves short function words unchanged', () => {
   assert.equal(Embed.lightStem('في'), 'في');
   assert.equal(Embed.lightStem('من'), 'من');
+  assert.equal(Embed.lightStem('والله'), 'الله');
 });
 
 test('remote embedding batches inputs and adopts provider vector dimension', async () => {
