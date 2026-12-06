@@ -119,6 +119,7 @@ test('re-indexes unchanged source when embedding model or vector dimension chang
   const first = await new KB(store, firstEmbedder).indexDocument('project', input);
   assert.equal(first.status, 'indexed');
   const oldTag = first.doc.embeddingModel;
+  assert.equal(first.doc.embeddingDim, 2);
 
   const secondEmbedder = {
     type: 'remote', name: 'arabic-model', version: '1', dim: 3,
@@ -126,7 +127,8 @@ test('re-indexes unchanged source when embedding model or vector dimension chang
   };
   const second = await new KB(store, secondEmbedder).indexDocument('project', input);
   assert.equal(second.status, 'reindexed');
-  assert.notEqual(second.doc.embeddingModel, oldTag);
+  assert.equal(second.doc.embeddingModel, oldTag);
+  assert.equal(second.doc.embeddingDim, 3);
   assert.equal((await store.all('chunks'))[0].vector.length, 3);
 });
 
