@@ -213,6 +213,8 @@
     // Failed review causes fresh gap retrieval; never re-check an unchanged object.
     var maxRetries = Math.max(0, Math.min(3, options.maxRetries != null ? Number(options.maxRetries) : 2));
     var attempts = 0, review, searched = Object.create(null);
+    var externalGapBudget = Math.max(0, Math.min(4, Number(options.maxExternalGapQueries != null ? options.maxExternalGapQueries : 2)));
+    var externalGapQueries = 0;
     plan.forEach(function (q) { searched[q] = true; });
     do {
       review = criticalReview(result, byId);
@@ -239,7 +241,8 @@
         } catch (searchError) {
           result.retrievalErrors = (result.retrievalErrors || []).concat([{ query: gaps[g], error: searchError.message || String(searchError) }]);
         }
-        if (typeof options.retrieveExternalEvidence === 'function') {
+        if (typeof options.retrieveExternalEvidence === 'function' && externalGapQueries < externalGapBudget) {
+          externalGapQueries++;
           try {
             var ext = await options.retrieveExternalEvidence(gaps[g], { projectId: projectId, question: question, type: type });
             if (Array.isArray(ext)) { additions = additions.concat(ext); foundForGap = foundForGap.concat(ext); }

@@ -5,7 +5,7 @@
   var esc = S.esc;
   var Projects = window.MufassirProjects, KB = window.MufassirKB, Quran = window.MufassirQuran, Research = window.MufassirResearch, Team = window.MufassirTeam, Tasks = window.MufassirTasks, FS = window.MufassirFS, AutoSync = window.MufassirAutoSync, Providers = window.MufassirProviders, Connectors = window.MufassirConnectors, Report = window.MufassirReport, Embed = window.MufassirEmbed, Secrets = window.MufassirSecrets, SafePath = window.MufassirSafePath, Handles = window.MufassirHandles;
 
-  var state = { store: null, projects: null, kb: null, tasks: null, team: null, connectors: null, cloudSync: null, project: null, fs: null, section: 'home', embedderType: 'builtin', lastResearch: null, provider: null, quranCorpus: null };
+  var state = { store: null, projects: null, kb: null, tasks: null, team: null, connectors: null, cloudSync: null, project: null, fs: null, section: 'home', embedderType: 'builtin', lastResearch: null, provider: null, providers: [], quranCorpus: null };
 
   function t(k) { return I.t(k); }
   function app() { return document.getElementById('app'); }
@@ -169,6 +169,8 @@
     } catch (e) {}
     // restore saved provider (no key in UI)
       try { var pp = await state.store.get('kv', 'mufassir.provider'); if (pp && pp.value) state.provider = pp.value; } catch (e) {}
+      try { var pl = await state.store.get('kv', 'mufassir.providers'); state.providers = (pl && Array.isArray(pl.value)) ? pl.value : []; } catch (e) { state.providers = []; }
+      if (state.provider && state.provider.baseUrl && !state.providers.some(function (x) { return sameProvider(x, state.provider); })) state.providers.unshift(state.provider);
     } catch (error) {
       var root = app();
       if (!root) return;
@@ -253,7 +255,7 @@
     tasksAll.forEach(function (x) { counts[x.status] = (counts[x.status] || 0) + 1; });
     var chunks = state.project ? (await state.kb.listChunks(state.project.id)).length : 0;
     var provider = state.provider;
-    var provStatus = provider ? esc(provider.type + ' · ' + (provider.model || '—')) : esc(t('noProvider'));
+    var provStatus = provider ? esc(provider.type + ' · ' + (provider.model || '—') + ((state.providers || []).length > 1 ? ' (+' + ((state.providers || []).length - 1) + ')' : '')) : esc(t('noProvider'));
     content.innerHTML =
       '<section class="mf-home-hero"><div class="mf-home-hero-copy"><span class="mf-eyebrow">' + esc(t('appNameEn')) + ' · ' + esc(t('offlineNote')) + '</span><h2>' + esc(t('appName')) + '</h2><p>' + esc(t('tagline')) + '</p><p class="mf-note">' + esc(t('noFabrication')) + '</p><div class="mf-quick-actions"><button class="mf-btn primary" id="createBtn">' + esc(t('createProject')) + '</button><button class="mf-btn" id="startResearchBtn">' + esc(t('researchSpace')) + '</button><button class="mf-btn" id="openTeamBtn">' + esc(t('team')) + '</button></div></div><div class="mf-home-hero-art"><img src="' + esc(explorerCardUrl) + '" alt="" width="180" height="180" loading="eager" /><span>' + (state.project ? esc(state.project.name) : esc(t('noProjects'))) + '</span></div></section>' +
       '<div class="mf-home-status"><div><span>' + esc(t('projects')) + '</span><strong>' + projects.length + '</strong></div><div><span>' + esc(t('tasks')) + '</span><strong>' + (counts.queued + counts.running) + '</strong></div><div><span>' + esc(t('sourcesNav')) + '</span><strong>' + docsAll.length + '</strong></div><div><span>' + esc(t('reports')) + '</span><strong>' + reportsAll.length + '</strong></div></div>' +
@@ -336,11 +338,11 @@
       var generate = buildGenerate(); var agentGenerate = buildAgentGenerate();
       try { state.quranCorpus = await Quran.load({ store: state.store }); } catch (quranLoadError) { state.quranCorpus = null; }
       var quranReferences = state.quranCorpus ? Quran.search(state.quranCorpus, q, 12).map(function (r) { return { surah_number: r.surah_number, surah_name: r.surah_name, ayah_number: r.ayah_number }; }) : [];
-      var tafsirEvidence = [], tafsirWarnings = [];
+      var tafsirEvidence = [], tafsirWarnings = [], tafsirClient = null;
       var useQuranpedia = document.getElementById('useQuranpedia');
       if (window.MufassirTafsirRAG && useQuranpedia && useQuranpedia.checked) {
         try {
-          var tafsirClient = window.MufassirTafsirRAG.createClient();
+          tafsirClient = window.MufassirTafsirRAG.createClient();
           var retrieved = await tafsirClient.retrieve(q, state.quranCorpus, {
             quranSearch: function (corpus, query, limit) { return Quran.search(corpus, query, limit); },
             maxAyahs: 6, maxBooks: 5, concurrency: 3
@@ -350,9 +352,32 @@
           quranReferences = quranReferences.concat(retrieved.refs || []);
         } catch (tafsirError) { tafsirWarnings.push('تعذر استرجاع كتب التفسير مباشرة: ' + (tafsirError.message || 'خطأ غير معروف')); }
       }
+      var retrieveGapEvidence = tafsirClient ? async function (gapQuery) {
+        var extra = await tafsirClient.retrieve(gapQuery, state.quranCorpus, {
+          quranSearch: function (corpus, query, limit) { return Quran.search(corpus, query, limit); },
+          maxAyahs: 4, maxBooks: 3, concurrency: 2
+        });
+        tafsirWarnings = tafsirWarnings.concat(extra.warnings || []);
+        (extra.refs || []).forEach(function (ref) {
+          if (!quranReferences.some(function (x) { return x.surah_number === ref.surah_number && x.ayah_number === ref.ayah_number; })) quranReferences.push(ref);
+        });
+        return extra.evidence || [];
+      } : null;
       var result, reviewer = null, subtasks = [];
-      if (useTeam) { var r = await state.team.runResearch(state.project.id, q, { kb: state.kb, k: 8, generate: generate, researchGenerate: generate, agentGenerate: agentGenerate, projectProvider: state.provider, defaultProvider: state.provider, quranReferences: quranReferences, externalEvidence: tafsirEvidence }); result = r.draft; reviewer = r.reviewer; subtasks = r.subtasks; }
-      else { result = await Research.research(state.kb, state.project.id, q, { mode: mode, k: 8, generate: generate, quranReferences: quranReferences, externalEvidence: tafsirEvidence }); }
+      if (useTeam) {
+        var r = await state.team.runResearch(state.project.id, q, {
+          kb: state.kb, k: 8, generate: generate, researchGenerate: generate, agentGenerate: agentGenerate,
+          projectProvider: state.provider, defaultProvider: state.provider, quranReferences: quranReferences,
+          externalEvidence: tafsirEvidence, retrieveExternalEvidence: retrieveGapEvidence, maxExternalGapQueries: 2
+        });
+        result = r.draft; reviewer = r.reviewer; subtasks = r.subtasks;
+      } else {
+        result = await Research.research(state.kb, state.project.id, q, {
+          mode: mode, k: 8, generate: generate, quranReferences: quranReferences,
+          externalEvidence: tafsirEvidence, retrieveExternalEvidence: retrieveGapEvidence, maxExternalGapQueries: 2
+        });
+      }
+      result.quranReferences = quranReferences.slice(0, 12);
       result.tafsirEvidence = tafsirEvidence;
       result.tafsirWarnings = tafsirWarnings;
       result.quranVerses = quranReferences.map(function (ref) { var ayah = state.quranCorpus && Quran.getAyah(state.quranCorpus, ref.surah_number, ref.ayah_number); return ayah ? { surah_number: ref.surah_number, surah_name: ref.surah_name, ayah_number: ref.ayah_number, text: ayah.text } : null; }).filter(Boolean);
@@ -818,12 +843,13 @@
       '<div class="mf-row-actions"><button class="mf-btn" type="button" id="testConn">' + esc(t('testConnection')) + '</button><button class="mf-btn primary" type="submit">' + esc(t('saveProvider')) + '</button></div><div id="provResult"></div></form>' +
       '<div id="providerHealth" class="mf-provider-health" aria-live="polite"></div><div id="providerDisclosure" class="mf-provider-disclosure"></div>' +
       '<p class="mf-muted">' + esc(t('noProvider')) + '</p><p class="mf-muted">' + esc(t('offlineNote')) + '</p></div>' +
+      '<div class="mf-card"><h3>المزوّدون المتصلون</h3><p class="mf-muted">كل مزوّد تحفظه يبقى متصلاً. تُجرَّب المزوّدات بالترتيب وينتقل البحث للتالي إن فشل أو انتهت حصة الأول.</p><div id="connList"></div><div class="mf-row-actions"><button class="mf-btn primary" type="button" id="syncAll">مزامنة واختبار كل المزوّدين</button></div><div id="syncResult" class="mf-muted"></div></div>' +
       '<div class="mf-card"><h3>' + esc(t('privacyNote')) + '</h3><p class="mf-muted">' + esc(t('browserLimits')) + '</p>' +
       '<div class="mf-row-actions"><button class="mf-btn" id="exportProject">' + esc(t('exportProject')) + '</button><button class="mf-btn" id="importProject">' + esc(t('importProject')) + '</button><input type="file" id="importFile" accept="application/json" hidden /></div></div>';
 
     document.getElementById('langToggle2').addEventListener('click', function () { I.toggle(); render(); });
     var pf = document.getElementById('providerForm');
-    pf.addEventListener('submit', async function (e) { e.preventDefault(); try { await saveProvider(); await refreshProviderHealth(state.provider); toast(t('providerSaved'), 'ok'); } catch (err) { toast(err.message || String(err), 'err'); } });
+    pf.addEventListener('submit', async function (e) { e.preventDefault(); try { await saveProvider(); renderConnected(); await refreshProviderHealth(state.provider); toast(t('providerSaved'), 'ok'); } catch (err) { toast(err.message || String(err), 'err'); } });
     var presetSelect = document.getElementById('provPreset');
     function fillModelChoices(models, selected, keepMissing) { var model = document.getElementById('provModel'); if (!model) return; var all = (models || []).slice(); if (selected && all.indexOf(selected) < 0 && keepMissing) all.unshift(selected); model.innerHTML = '<option value="">' + esc(t('providerModelLabel')) + '</option>' + all.map(function (x) { return '<option value="' + esc(x) + '">' + esc(x) + '</option>'; }).join(''); model.value = selected && all.indexOf(selected) >= 0 ? selected : (all[0] || ''); }
     function applyPreset(id) { var preset = Providers.getPreset(id); if (!preset) return; document.getElementById('provType').value = preset.type; document.getElementById('provBase').value = preset.baseUrl; var keepSavedModel = p.presetId === id && !!p.model; fillModelChoices(preset.models, keepSavedModel ? p.model : (preset.models[0] || ''), keepSavedModel); refreshProviderHealth(readProviderForm()); }
@@ -833,6 +859,9 @@
     document.getElementById('testConn').addEventListener('click', async function () { var button = document.getElementById('testConn'); var prov = readProviderForm(); var key = document.getElementById('provKey').value.trim(); document.getElementById('provResult').textContent = t('testingConnection'); button.disabled = true; button.textContent = t('testingConnection'); try { var res = await Providers.testConnection(Object.assign({}, prov, { apiKey: key || undefined })); document.getElementById('provResult').innerHTML = '<pre>' + esc(JSON.stringify(res, null, 2)) + '</pre>'; await refreshProviderHealth(prov, res); } catch (e) { document.getElementById('provResult').innerHTML = '<pre>' + esc(JSON.stringify({ ok: false, error: e.message || String(e) }, null, 2)) + '</pre>'; } finally { button.disabled = false; button.textContent = t('testConnection'); } });
     ['provType', 'provBase', 'provModel', 'provConsent'].forEach(function (id) { var input = document.getElementById(id); if (input) input.addEventListener('input', function () { refreshProviderHealth(readProviderForm()); }); });
     var currentPreset = Providers.PROVIDER_PRESETS.filter(function (x) { return p.presetId === x.id || (p.type === x.type && p.baseUrl === x.baseUrl); })[0]; if (currentPreset) { presetSelect.value = currentPreset.id; applyPreset(currentPreset.id); } else { fillModelChoices(p.model ? [p.model] : [], p.model || ''); refreshProviderHealth(p); }
+    renderConnected();
+    document.getElementById('syncAll').addEventListener('click', async function () { var b = document.getElementById('syncAll'), r = document.getElementById('syncResult'); b.disabled = true; r.textContent = 'جارٍ اختبار كل المزوّدين…'; try { var res = await syncProviders(true); r.textContent = res.map(function (x) { var p = (state.providers || []).filter(function (y) { return y.id === x.id; })[0]; return (p ? providerName(p) : x.id) + ': ' + (x.ok ? 'متصل (' + (x.count != null ? x.count + ' نموذج' : 'ok') + ')' : 'فشل — ' + (x.error || '').slice(0, 120)); }).join(' | '); } catch (e) { r.textContent = e.message || String(e); } finally { b.disabled = false; renderConnected(); } });
+    if ((state.providers || []).length) syncProviders(false).then(renderConnected).catch(function () {});
     document.getElementById('exportProject').addEventListener('click', async function () { var bundle = await state.projects.exportBundle(state.project.id); download({ data: JSON.stringify(bundle, null, 2), mime: 'application/json', filename: 'mufassir-project-' + state.project.id + '.json', text: true }); });
     document.getElementById('importProject').addEventListener('click', function () { document.getElementById('importFile').click(); });
     document.getElementById('importFile').addEventListener('change', async function (e) { var f = e.target.files[0]; if (!f) return; try { var bundle = JSON.parse(await f.text()); var proj = await state.projects.importBundle(bundle); state.project = proj; render(); } catch (err) { toast(err.message, 'err'); } });
@@ -857,7 +886,58 @@
     disclosure.textContent = (d.note || '') + (result && result.hint ? ' التلميح: ' + result.hint : '');
   }
 
-  function readProviderForm() { var presetId = (document.getElementById('provPreset') && document.getElementById('provPreset').value) || ''; var saved = state.provider || {}; var savedId = saved.presetId === (presetId || null) && saved.id ? saved.id : null; return { id: savedId || Providers.providerId(presetId, state.project ? state.project.id : 'global'), presetId: presetId || null, type: document.getElementById('provType').value, baseUrl: document.getElementById('provBase').value.trim(), model: document.getElementById('provModel').value.trim(), consentSendData: document.getElementById('provConsent').checked, enabled: true }; }
+  /* ---- several providers connected at once ---- */
+  function sameProvider(a, b) { return !!a && !!b && ((a.presetId && a.presetId === b.presetId) || (a.id && a.id === b.id)); }
+  function providerList() {
+    var list = (state.providers || []).filter(function (x) { return x && x.baseUrl && x.enabled !== false; });
+    var prim = state.provider;
+    if (prim && prim.baseUrl) list = [prim].concat(list.filter(function (x) { return !sameProvider(x, prim); }));
+    return list;
+  }
+  function usable(p) { return !!(p && p.baseUrl && (Providers.isLocal(p) || p.consentSendData)); }
+  async function persistProviders() {
+    await state.store.put('kv', { id: 'mufassir.providers', value: state.providers || [] });
+    if (state.provider) await state.store.put('kv', { id: 'mufassir.provider', value: state.provider });
+  }
+  function providerName(p) { var pr = Providers.PROVIDER_PRESETS.filter(function (x) { return x.id === p.presetId; })[0]; return pr ? pr.label.split(' — ')[0] : (p.type || 'custom'); }
+  async function runWithProviders(list, req) {
+    try { return await Providers.generateWithFallback(list, req); }
+    catch (e) { if (e && e.errors) e.message = 'كل المزوّدات فشلت: ' + e.errors.map(function (x) { return x.provider + ' → ' + x.error; }).join(' | ').slice(0, 500); throw e; }
+  }
+  /* Refresh each provider's model list (and optionally ping it) in parallel; one failure never blocks the others. */
+  async function syncProviders(withPing) {
+    var list = state.providers || [];
+    var results = await Promise.all(list.map(async function (p) {
+      var out = { id: p.id, ok: false };
+      try {
+        var models = await Providers.listModels(p); p.models = models.slice(0, 300); p.modelsAt = Date.now(); out.ok = true; out.count = models.length;
+        if (p.model && p.models.length && p.models.indexOf(p.model) < 0) { out.note = 'النموذج المحفوظ لم يعد في قائمة المزوّد'; }
+      } catch (e) { out.error = e.message || String(e); }
+      if (withPing) { var t2 = await Providers.testConnection(p); out.ping = t2; out.ok = out.ok && (t2.ok || t2.status === 429); if (!t2.ok && t2.status !== 429) out.error = t2.error; }
+      p.lastStatus = { ok: out.ok, at: Date.now(), error: out.error || null };
+      return out;
+    }));
+    await persistProviders();
+    return results;
+  }
+  function renderConnected() {
+    var box = document.getElementById('connList'); if (!box) return;
+    var list = providerList();
+    if (!list.length) { box.innerHTML = '<p class="mf-muted">لا يوجد مزوّد محفوظ. احفظ مزوّداً أولاً من النموذج أعلاه.</p>'; return; }
+    box.innerHTML = list.map(function (p, i) {
+      var models = (p.models && p.models.length ? p.models : [p.model]).slice(); if (p.model && models.indexOf(p.model) < 0) models.unshift(p.model);
+      var st = p.lastStatus ? (p.lastStatus.ok ? '🟢 متصل' : '🔴 ' + (p.lastStatus.error || 'فشل').slice(0, 90)) : '⚪ لم يُختبر';
+      return '<div class="mf-list-item" data-conn="' + esc(p.id) + '"><strong>' + esc(providerName(p)) + (i === 0 ? ' ⭐ الأساسي' : '') + '</strong><small>' + esc(st) + ' · ' + models.length + ' نموذج</small>' +
+        '<select data-conn-model="' + esc(p.id) + '">' + models.map(function (m) { return '<option value="' + esc(m) + '"' + (m === p.model ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') + '</select>' +
+        '<div class="mf-row-actions">' + (i === 0 ? '' : '<button class="mf-btn" type="button" data-conn-primary="' + esc(p.id) + '">اجعله الأساسي</button>') + '<button class="mf-btn" type="button" data-conn-del="' + esc(p.id) + '">حذف</button></div></div>';
+    }).join('');
+    function find(id) { return (state.providers || []).filter(function (x) { return x.id === id; })[0]; }
+    Array.prototype.forEach.call(box.querySelectorAll('[data-conn-model]'), function (el) { el.addEventListener('change', async function () { var p = find(el.getAttribute('data-conn-model')); if (!p) return; p.model = el.value; if (state.provider && sameProvider(state.provider, p)) state.provider = p; await persistProviders(); toast('تم حفظ النموذج', 'ok'); }); });
+    Array.prototype.forEach.call(box.querySelectorAll('[data-conn-primary]'), function (el) { el.addEventListener('click', async function () { var p = find(el.getAttribute('data-conn-primary')); if (!p) return; state.provider = p; await persistProviders(); renderConnected(); }); });
+    Array.prototype.forEach.call(box.querySelectorAll('[data-conn-del]'), function (el) { el.addEventListener('click', async function () { var id = el.getAttribute('data-conn-del'); var p = find(id); if (!p) return; state.providers = state.providers.filter(function (x) { return x.id !== id; }); try { await Providers.clearKey(id); } catch (e) {} if (state.provider && sameProvider(state.provider, p)) state.provider = state.providers[0] || null; await persistProviders(); if (!state.provider) await state.store.put('kv', { id: 'mufassir.provider', value: null }); renderConnected(); }); });
+  }
+
+  function readProviderForm() { var presetId = (document.getElementById('provPreset') && document.getElementById('provPreset').value) || ''; var saved = state.provider || {}; var known = presetId ? (state.providers || []).filter(function (x) { return x.presetId === presetId && x.id; })[0] : null; var savedId = known ? known.id : (saved.presetId === (presetId || null) && saved.id ? saved.id : null); return { id: savedId || Providers.providerId(presetId, state.project ? state.project.id : 'global'), presetId: presetId || null, type: document.getElementById('provType').value, baseUrl: document.getElementById('provBase').value.trim(), model: document.getElementById('provModel').value.trim(), consentSendData: document.getElementById('provConsent').checked, enabled: true }; }
   async function saveProvider() {
     var prov = readProviderForm(); var key = document.getElementById('provKey').value.trim(); var sessionOnly = document.getElementById('provSession').checked;
     if (!prov.baseUrl || !prov.model) throw new Error(t('providerNeedsUrlModel'));
@@ -865,29 +945,33 @@
     /* 429 means the key was accepted but the quota is used up: keep it. */
     if (!check.ok && !(check.status === 429 && prov.type !== 'opencode')) { var detail = check.error || t('providerConnectionFailed'); if (check.hint) detail += ' — ' + check.hint; throw new Error(detail); }
     if (key) await Providers.setKey(prov.id, key, { sessionOnly: sessionOnly });
-    state.provider = prov; await state.store.put('kv', { id: 'mufassir.provider', value: prov });
+    state.provider = prov; state.providers = (state.providers || []).filter(function (x) { return !sameProvider(x, prov); }); state.providers.unshift(prov);
+    try { prov.models = await Providers.listModels(Object.assign({}, prov, key ? { apiKey: key } : {})); prov.modelsAt = Date.now(); } catch (e) {}
+    prov.lastStatus = { ok: true, at: Date.now(), error: null };
+    await persistProviders();
     if (state.project) await state.projects.update(state.project.id, { settings: { provider: prov.type, model: prov.model, externalConsent: prov.consentSendData } });
     document.getElementById('provKey').value = '';
   }
 
   /* Build generate() callback; ONLY for configured provider + consent. No silent external calls. */
   function buildGenerate() {
-    var prov = state.provider; if (!prov || !prov.baseUrl) return null;
-    var isLocal = Providers.isLocal(prov); if (!isLocal && !prov.consentSendData) return null;   // require explicit consent for external
+    var list = providerList().filter(usable); if (!list.length) return null;   // external providers need explicit consent
     var prompt2 = function (ctx) {
       var ev = (ctx.evidence || []).slice(0, 8).map(function (e, i) { return '[' + (i + 1) + '] ' + (e.file || '') + (e.page != null ? ' ص' + e.page : '') + ': ' + (e.snippet || e.text || ''); }).join('\n');
       var refs = (ctx.quranReferences || []).slice(0, 12).map(function (r) { return 'سورة ' + r.surah_name + ' (' + r.surah_number + '):' + r.ayah_number; }).join('، ');
       return { system: 'أنت مساعد بحث علمي. لا تختلق مصادر أو أرقام صفحات. اعتمد فقط على الأدلة المرفقة. لا تكتب نص أي آية ولا تنقلها من الذاكرة؛ اذكر مرجع سورة:آية فقط، فالتطبيق يعرض النص الأصلي من المصحف المحلي. افصل النص الأصلي عن التحليل. اذكر النقص. لا تصدر فتاوى.', prompt: 'السؤال: ' + ctx.question + '\n\nمراجع الآيات المسترجعة من المصحف المحلي (دون نصوص): ' + (refs || 'لا توجد آيات مطابقة') + '\n\nالأدلة:\n' + ev + '\n\nأجب بإجابة موثّقة موجزة، وافصل التحليل عن النص الأصلي، وبيّن النقص والاختلاف.' };
     };
-    return async function (ctx) { var p = prompt2(ctx); var out = await Providers.generate(prov, { system: p.system, prompt: p.prompt, maxTokens: 1200 }); return { text: out.text, provider: out.provider, model: out.model }; };
+    return async function (ctx) { var p = prompt2(ctx); var out = await runWithProviders(list, { system: p.system, prompt: p.prompt, maxTokens: 1200 }); return { text: out.text, provider: out.provider, model: out.model }; };
   }
   /* agent-style generate(cfg, req): per-agent provider/model; external requires consent; no full-file dump. */
   function buildAgentGenerate() {
     return async function (cfg, req) {
-      req = req || {}; var prov = (cfg && (cfg.baseUrl || cfg.type === 'local-webllm')) ? cfg : state.provider;
-      if (!prov || (!prov.baseUrl && prov.type !== 'local-webllm')) throw new Error('no-model');
-      var local = Providers.isLocal(prov); if (!local && !prov.consentSendData && !cfg.consentSendData) throw new Error('external-consent-required');
-      var out = await Providers.generate(prov, { system: req.system || '', prompt: req.prompt || '', maxTokens: req.maxTokens || 1200 }); return { text: out.text, provider: out.provider, model: out.model };
+      req = req || {}; var own = (cfg && (cfg.baseUrl || cfg.type === 'local-webllm')) ? cfg : null;
+      var all = (own ? [own] : []).concat(providerList().filter(function (x) { return !own || !sameProvider(x, own); }));
+      if (!all.length) throw new Error('no-model');
+      var list = all.filter(function (x) { return usable(x) || (x === own && cfg.consentSendData); });
+      if (!list.length) throw new Error('external-consent-required');
+      var out = await runWithProviders(list, { system: req.system || '', prompt: req.prompt || '', maxTokens: req.maxTokens || 1200 }); return { text: out.text, provider: out.provider, model: out.model };
     };
   }
 
