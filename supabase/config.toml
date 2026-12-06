@@ -1,0 +1,23 @@
+project_id = "fksjltytevcmpjxzamhp"
+
+# The Relay performs its own layered authentication:
+# - signed-in user JWT for user-facing account actions,
+# - dedicated worker secrets for scheduled queue actions,
+# - one-time OAuth state for the Meta callback.
+# Keep gateway JWT verification disabled so those routes can reach the function.
+[functions.office-relay]
+verify_jwt = false
+
+# office-worker authenticates with a database-held token (see migration 012).
+[functions.office-worker]
+verify_jwt = false
+
+# Authenticated upload/import endpoint; platform JWT verification remains enabled.
+[functions.explorer-quran-import]
+verify_jwt = true
+
+# Scheduled orphan-reconciliation worker. The handler fail-closed checks the
+# service-role Bearer token or EXPLORER_RECONCILE_SECRET before doing any work;
+# it is never invoked by the import handler.
+[functions.explorer-quran-reconcile]
+verify_jwt = false

@@ -1,0 +1,218 @@
+#!/usr/bin/env python3
+"""Daily promotion pack for mdm1.org products (runs in GitHub Actions, so it works while the phone is off).
+
+1. Picks today's product from sitemap-apps.xml / sitemap-tools.xml (stable shuffled order, no repeat inside HISTORY_DAYS).
+2. Reads the product's real title/description/headings from the local HTML file (nothing is invented).
+3. Asks the shared LLM client (scripts/llm.py: OpenCode CLI/Zen free models -> OpenRouter -> GitHub Models, with failover)
+   for ready-to-post texts per platform + a custom-setup service offer + a short outreach message.
+   If every model fails, a plain template built from the page itself is used, so a post still goes out.
+4. Writes data/daily-promo.json (read by the Office app: one tap "publish" buttons) and sends the pack to Telegram:
+   - TELEGRAM_CHAT_ID: the owner's chat (full pack, for X / TikTok / LinkedIn / Facebook / Instagram);
+   - PROMO_TELEGRAM_CHANNEL (optional repository variable): the Telegram channel, gets the public Telegram post.
+No secret is ever printed or written to the data file.
+"""
+import datetime as dt
+import hashlib
+import html
+import json
+import os
+import re
+import sys
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "data" / "daily-promo.json"
+SITE = "https://mdm1.org"
+HISTORY_DAYS = 120
+KEEP = 30
+SITEMAPS = ["sitemap-apps.xml", "sitemap-tools.xml"]
+
+
+def today():
+    return os.environ.get("PROMO_DATE") or dt.datetime.now(dt.timezone.utc).date().isoformat()
+
+
+def sitemap_urls():
+    out = []
+    for name in SITEMAPS:
+        f = ROOT / name
+        if not f.exists():
+            continue
+        for u in re.findall(r"<loc>\s*([^<\s]+)\s*</loc>", f.read_text(encoding="utf-8")):
+            if u.startswith(SITE + "/") and u.endswith(".html") and u not in out:
+                out.append(u)
+    return out
+
+
+def local_file(url):
+    p = ROOT / url[len(SITE) + 1:]
+    return p if p.is_file() else None
+
+
+def page_facts(url):
+    f = local_file(url)
+    if not f:
+        return None
+    raw = f.read_text(encoding="utf-8", errors="replace")
+    def first(rx):
+        m = re.search(rx, raw, re.S | re.I)
+        return html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", m.group(1))).strip()) if m else ""
+    title = first(r"<title>(.*?)</title>").split("|")[0].strip()
+    desc = ""
+    m = re.search(r'<meta[^>]+name=["\']description["\'][^>]+content=["\']([^"\']*)', raw, re.I)
+    if m:
+        desc = html.unescape(m.group(1)).strip()
+    heads = [html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", h)).strip()) for h in re.findall(r"<h[12][^>]*>(.*?)</h[12]>", raw, re.S | re.I)][:6]
+    if not title or not desc:
+        return None
+    return {"url": url, "title": title[:120], "description": desc[:400], "headings": [h for h in heads if h][:6]}
+
+
+def order_key(url):
+    return hashlib.sha256(("mdm1-promo|" + url).encode()).hexdigest()
+
+
+def pick_product(history, day):
+    used = {h.get("url") for h in history[-HISTORY_DAYS:]}
+    for url in sorted(sitemap_urls(), key=order_key):
+        if url in used:
+            continue
+        facts = page_facts(url)
+        if facts:
+            return facts
+    # everything used recently: restart the rotation from the stable order
+    for url in sorted(sitemap_urls(), key=order_key):
+        facts = page_facts(url)
+        if facts:
+            return facts
+    return None
+
+
+PROMPT = """أنت مسوّق محترف لموقع mdm1.org. اكتب حزمة نشر يومية لمنتج حقيقي موجود في الموقع بالمعلومات الواردة أدناه فقط.
+
+المنتج: {title}
+الوصف: {description}
+عناوين الصفحة: {headings}
+الرابط: {url}
+
+القواعد الصارمة:
+- لا تخترع ميزات أو أرقاماً أو أسعاراً أو عملاء أو تقييمات أو مبيعات. استخدم ما في الوصف فقط.
+- لا تضع الرابط داخل النصوص (يضاف تلقائياً).
+- اللغة عربية بسيطة وجذابة، وبدون مبالغة أو وعود أرباح.
+- نص X لا يزيد عن 230 حرفاً.
+- أعد JSON فقط بهذا الشكل:
+{{"x":"","linkedin":"","facebook":"","telegram":"","instagram":"","tiktok":{{"caption":"","hashtags":["",""],"script":"سكربت فيديو 20-30 ثانية: جملة افتتاحية، 3 نقاط، دعوة للفعل"}},"offer":"عرض خدمة: إعداد مخصص للمنتج باسم نشاط العميل + تركيب + تدريب + دعم، بدون ادعاء اشتراك SaaS","outreach":"رسالة تواصل قصيرة لصاحب نشاط محتمل"}}
+"""
+
+REQUIRED = ["x", "linkedin", "facebook", "telegram", "instagram", "offer", "outreach"]
+
+
+def template_posts(facts):
+    t, d = facts["title"], facts["description"]
+    short = d[:200]
+    return {
+        "x": ("%s — %s" % (t, short))[:230],
+        "linkedin": "%s\n\n%s\n\nجرّبه مجاناً على mdm1.org." % (t, d),
+        "facebook": "%s\n\n%s" % (t, d),
+        "telegram": "%s\n\n%s" % (t, d),
+        "instagram": "%s\n\n%s\n\n#mdm1" % (t, short),
+        "tiktok": {"caption": "%s — %s" % (t, short[:120]), "hashtags": ["#mdm1", "#أدوات"], "script": "افتتاحية: هل تحتاج %s؟ ثم اعرض 3 مزايا من الصفحة ثم ادعُ المشاهد لزيارة الرابط." % t},
+        "offer": "إعداد مخصص لـ«%s» باسم نشاطك وشعارك مع التركيب والتدريب والدعم." % t,
+        "outreach": "مرحباً، لدينا أداة «%s» تعمل مباشرة في المتصفح. يمكنني إعدادها لنشاطك وتدريبك عليها. هل يناسبك عرض سريع؟" % t,
+    }
+
+
+def valid(p):
+    if not isinstance(p, dict):
+        return False
+    for k in REQUIRED:
+        if not isinstance(p.get(k), str) or len(p[k].strip()) < 10:
+            return False
+    tt = p.get("tiktok")
+    return isinstance(tt, dict) and isinstance(tt.get("caption"), str) and len(tt["caption"].strip()) >= 5
+
+
+def clean(p, facts):
+    link = facts["url"]
+    out = {k: re.sub(r"\s+", " ", p[k]).strip() if k in ("x",) else p[k].strip() for k in REQUIRED}
+    out["x"] = (out["x"][:240].rstrip() + " " + link).strip()
+    for k in ("linkedin", "facebook", "telegram", "instagram"):
+        out[k] = out[k] + "\n\n" + link
+    tt = p["tiktok"]
+    tags = [("#" + str(h).lstrip("#")).replace(" ", "") for h in (tt.get("hashtags") or []) if str(h).strip()][:8]
+    out["tiktok"] = {"caption": tt["caption"].strip(), "hashtags": tags, "script": str(tt.get("script") or "").strip(), "link": link}
+    return out
+
+
+def generate(facts):
+    try:
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import llm  # noqa: E402
+        prompt = PROMPT.format(title=facts["title"], description=facts["description"], headings=" | ".join(facts["headings"]) or "—", url=facts["url"])
+        obj = llm.chat_json(prompt, max_tokens=2500, temperature=0.8)
+        if valid(obj):
+            return clean(obj, facts), "ai"
+        print("::warning::model reply unusable, using the template")
+    except Exception as e:  # noqa: BLE001 - never fail the day because of a model
+        print("::warning::llm failed: %s" % type(e).__name__)
+    return clean(template_posts(facts), facts), "template"
+
+
+def telegram(chat, text):
+    tok = os.environ.get("TELEGRAM_BOT_TOKEN")
+    if not (tok and chat):
+        return "skipped"
+    try:
+        body = json.dumps({"chat_id": chat, "text": text[:3900], "disable_web_page_preview": False}).encode()
+        urllib.request.urlopen(urllib.request.Request("https://api.telegram.org/bot%s/sendMessage" % tok, body, {"Content-Type": "application/json"}), timeout=30).read()
+        return "sent"
+    except Exception as e:  # noqa: BLE001
+        print("telegram failed:", type(e).__name__)
+        return "failed"
+
+
+def pack_text(item):
+    p = item["posts"]
+    return ("📣 حزمة نشر اليوم — %s\n%s\n\n"
+            "𝕏:\n%s\n\nلينكدإن:\n%s\n\nفيسبوك:\n%s\n\nإنستجرام:\n%s\n\nتيك توك (وصف):\n%s %s\n\nسكربت الفيديو:\n%s\n\nعرض خدمة:\n%s\n\nرسالة تواصل:\n%s") % (
+        item["title"], item["url"], p["x"], p["linkedin"], p["facebook"], p["instagram"],
+        p["tiktok"]["caption"], " ".join(p["tiktok"]["hashtags"]), p["tiktok"]["script"], item["offer"], item["outreach"])
+
+
+def main():
+    day = today()
+    data = {"updated": None, "items": []}
+    if OUT.exists():
+        try:
+            data = json.loads(OUT.read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            pass
+    items = data.get("items") or []
+    force = os.environ.get("FORCE") == "1"
+    if any(i.get("date") == day for i in items) and not force:
+        print("already generated for", day)
+        return 0
+    items = [i for i in items if i.get("date") != day]
+    facts = pick_product(items, day)
+    if not facts:
+        print("::error::no product page found")
+        return 1
+    posts, source = generate(facts)
+    offer, outreach = posts.pop("offer"), posts.pop("outreach")
+    item = {"date": day, "url": facts["url"], "title": facts["title"], "description": facts["description"],
+            "posts": posts, "offer": offer, "outreach": outreach, "source": source, "telegram": {}}
+    if os.environ.get("DRY_RUN") != "1":
+        item["telegram"]["owner"] = telegram(os.environ.get("TELEGRAM_CHAT_ID"), pack_text(item))
+        ch = os.environ.get("PROMO_TELEGRAM_CHANNEL", "").strip()
+        item["telegram"]["channel"] = telegram(ch, posts["telegram"]) if ch else "not-configured"
+    items.append(item)
+    data = {"updated": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "items": items[-KEEP:]}
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print("generated:", facts["title"], "| source:", source, "| telegram:", item["telegram"])
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

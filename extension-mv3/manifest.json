@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "MDM1 Browser Agent (experimental)",
+  "version": "0.1.0",
+  "description": "User-supervised browser actions for md1.org/office. Desktop only. No cookie or storage access, no remote code, no automation evasion.",
+  "permissions": ["activeTab", "scripting"],
+  "optional_host_permissions": ["https://*/*"],
+  "background": { "service_worker": "service-worker.js" },
+  "externally_connectable": { "matches": ["https://mdm1.org/office/*"] },
+  "action": { "default_popup": "popup.html", "default_title": "MDM1 Browser Agent" }
+}

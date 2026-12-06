@@ -1,0 +1,49 @@
+name: Trend tool pages
+on:
+  schedule:
+    - cron: '0 7 * * *'
+  workflow_dispatch:
+    inputs:
+      dry:
+        description: 'dry run (no new tool, only rebuild lists)'
+        type: boolean
+        default: false
+      tool_json:
+        description: 'optional ready tool spec (JSON) handed over by Scout'
+        required: false
+        default: ''
+permissions:
+  contents: write
+  models: read
+  actions: write
+concurrency:
+  group: trend-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Generate
+        env:
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DRY: ${{ inputs.dry && '1' || '' }}
+          TOOL_JSON: ${{ inputs.tool_json }}
+        run: python3 scripts/trend_pages.py
+      - name: Commit, deploy, notify search engines
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 scripts/related_links.py
+          python3 scripts/descriptor_filter.py .
+          git add tools data sitemap-tools.xml pages/index.html pages-registry.json ./*.txt
+          if git diff --cached --quiet; then echo "nothing to publish"; exit 0; fi
+          git config user.name "MD1 Bot"; git config user.email "action@github.com"
+          git commit -m "Trend tools: $(date -u +%F)"
+          git checkout -- .   # drop unstaged side effects of the quality filters: they are not part of this commit and block the rebase
+          git pull --rebase origin main
+          git push origin HEAD:main
+          gh workflow run deploy.yml
+          sleep 150
+          python3 scripts/trend_pages.py --indexnow

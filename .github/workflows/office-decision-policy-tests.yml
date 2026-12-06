@@ -1,0 +1,134 @@
+name: Office decision policy tests
+on:
+  push:
+    paths:
+      - 'office/decision-policy.js'
+      - 'office/conversation-intelligence.js'
+      - 'office/autopilot-engine.js'
+      - 'office/standalone-*.part.js'
+      - 'office/security-auditor.js'
+      - 'office/standalone-bundle.js'
+      - 'edge/security-headers-worker.js'
+      - 'tests/office-provider-health.test.js'
+      - 'tests/office-account-link-and-vault.test.js'
+      - 'tests/office-security-auditor.test.js'
+      - 'tests/office-csp.test.js'
+      - 'tests/security-headers.test.js'
+      - 'office/standalone.js'
+      - 'office/index.html'
+      - 'office/pwa.js'
+      - 'office/VERSION'
+      - 'office/sw.js'
+      - 'tests/decision-policy.test.js'
+      - 'tests/conversation-intelligence.test.js'
+      - 'tests/autopilot-engine.test.js'
+      - 'tests/office-ai-queue-policy.test.js'
+      - 'supabase/office.sql'
+      - 'supabase/migrations/008_office_ai_task_worker.sql'
+      - 'supabase/functions/office-relay/index.ts'
+      - '.github/workflows/office-decision-policy-tests.yml'
+      - '.github/workflows/office-ai-task-worker.yml'
+      - '.github/workflows/office-ai-task-worker-scheduled.yml'
+      - '.github/workflows/office-task-queue-scheduled.yml'
+      - '.github/workflows/office-scheduler-self-heal.yml'
+      - 'tests/test_office_ai_worker.py'
+      - 'scripts/office_ai_worker.py'
+  pull_request:
+    paths:
+      - 'office/decision-policy.js'
+      - 'office/conversation-intelligence.js'
+      - 'office/autopilot-engine.js'
+      - 'office/standalone-*.part.js'
+      - 'office/security-auditor.js'
+      - 'office/standalone-bundle.js'
+      - 'edge/security-headers-worker.js'
+      - 'tests/office-provider-health.test.js'
+      - 'tests/office-account-link-and-vault.test.js'
+      - 'tests/office-security-auditor.test.js'
+      - 'tests/office-csp.test.js'
+      - 'tests/security-headers.test.js'
+      - 'office/standalone.js'
+      - 'office/index.html'
+      - 'office/pwa.js'
+      - 'office/VERSION'
+      - 'office/sw.js'
+      - 'tests/decision-policy.test.js'
+      - 'tests/conversation-intelligence.test.js'
+      - 'tests/autopilot-engine.test.js'
+      - 'tests/office-ai-queue-policy.test.js'
+      - 'supabase/office.sql'
+      - 'supabase/migrations/008_office_ai_task_worker.sql'
+      - 'supabase/functions/office-relay/index.ts'
+      - '.github/workflows/office-decision-policy-tests.yml'
+      - '.github/workflows/office-ai-task-worker.yml'
+      - '.github/workflows/office-ai-task-worker-scheduled.yml'
+      - '.github/workflows/office-task-queue-scheduled.yml'
+      - '.github/workflows/office-scheduler-self-heal.yml'
+      - 'tests/test_office_ai_worker.py'
+      - 'scripts/office_ai_worker.py'
+permissions:
+  contents: read
+jobs:
+  office-policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Test owner-scoped Office AI worker
+        run: python3 -m unittest discover -s tests -p 'test_office_ai_worker.py' -v
+
+      - name: Test office decision and conversation policies
+        run: node --test tests/decision-policy.test.js tests/conversation-intelligence.test.js tests/autopilot-engine.test.js tests/office-ai-queue-policy.test.js tests/office-provider-fallback.test.js tests/office-provider-probe.test.js tests/office-security-auditor.test.js tests/office-csp.test.js tests/security-headers.test.js tests/revenue-machine-regression.test.js
+
+      - name: Test Office end-to-end task and department safeguards
+        run: node --test tests/office-e2e-hardening.test.js
+      - name: Test provider health, vault and account link
+        run: node --test tests/office-provider-health.test.js tests/office-account-link-and-vault.test.js tests/office-vault-persist.test.js
+
+      - name: Committed bundle matches its sources
+        run: node scripts/build-office-standalone.js && git diff --exit-code office/standalone-bundle.js
+
+      - name: Compile combined office runtime
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const vm = require('node:vm');
+          const parts = [
+            'office/decision-policy.js',
+            'office/conversation-intelligence.js',
+            'office/autopilot-engine.js',
+            'office/standalone-core.part.js',
+            'office/standalone-model.part.js',
+            'office/standalone-domain.part.js',
+            'office/standalone-api.part.js',
+            'office/standalone-autopilot.part.js',
+            'office/standalone-promo.part.js',
+            'office/standalone-shift.part.js',
+            'office/standalone-ui.part.js'
+          ];
+          const source = parts.map((file) => fs.readFileSync(file, 'utf8')).join('\n');
+          new vm.Script(source, { filename: 'mdm1-office-combined.js' });
+          console.log('Combined office runtime syntax is valid.');
+          NODE
+
+      - name: Verify service-worker cache version and policy asset
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const sw = fs.readFileSync('office/sw.js', 'utf8');
+          const pwa = fs.readFileSync('office/pwa.js', 'utf8');
+          const index = fs.readFileSync('office/index.html', 'utf8');
+          const remoteVersion = fs.readFileSync('office/VERSION', 'utf8').trim();
+          const version = (sw.match(/var VERSION = '([^']+)'/) || [])[1];
+          if (!version) throw new Error('Service worker version not found');
+          if (!sw.includes("var VERSION = '" + version + "'")) throw new Error('Service worker version mismatch');
+          if (!pwa.includes("var VERSION = '" + version + "'")) throw new Error('PWA loader version mismatch');
+          if (!index.includes(version)) throw new Error('Index cache version mismatch');
+          if (remoteVersion !== version) throw new Error('Remote VERSION file mismatch');
+          if (!sw.includes("'./decision-policy.js?v=' + VERSION")) throw new Error('Decision policy is missing from offline precache');
+          if (!sw.includes("'./conversation-intelligence.js?v=' + VERSION")) throw new Error('Conversation intelligence is missing from offline precache');
+          if (!sw.includes("'./autopilot-engine.js?v=' + VERSION")) throw new Error('Autopilot engine is missing from offline precache');
+          console.log('PWA cache version and offline decision-policy asset are aligned.');
+          NODE

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تدريب المحادثة مع شخصية كروية متحركة وتحسين النطق | MDM1</title>
+<meta name="description" content="تطبيق محادثة تفاعلي يتيح للمستخدمين التدرب على النطق عبر حوار مباشر مع شخصية كروية متحركة، يستخدم الميكروفون للتعرف على الكلام ويعرض الترجمات لتقوية المفردات، يعمل بالكامل دون اتصال.">
+<link rel="canonical" href="https://mdm1.org/apps/conversation-language-practice.html">
+<meta property="og:title" content="تدريب المحادثة مع شخصية كروية متحركة وتحسين النطق">
+<meta property="og:description" content="تطبيق محادثة تفاعلي يتيح للمستخدمين التدرب على النطق عبر حوار مباشر مع شخصية كروية متحركة، يستخدم الميكروفون للتعرف على الكلام ويعرض الترجمات لتقوية المفردات، يعمل بالكامل دون اتصال.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/conversation-language-practice.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app {  
+  font-family: system-ui, sans-serif;  
+  color: var(--light);  
+}  
+.app .card {  
+  background: var(--dark);  
+  border: 1px solid var(--gold);  
+  padding: 1rem;  
+  border-radius: 0.5rem;  
+}  
+.app .row {  
+  display: flex;  
+  flex-wrap: wrap;  
+  justify-content: flex-start;  
+}  
+.app .out {  
+  width: 100%;  
+  background: var(--dark);  
+  border: 1px solid var(--gold-dim);  
+  color: var(--light);  
+  border-radius: 0.25rem;  
+  padding: 0.5rem;  
+  box-sizing: border-box;  
+}  
+.app textarea.out {  
+  resize: vertical;  
+}  
+.app button {  
+  min-width: 6rem;  
+}  
+.app canvas {  
+  border-radius: 0.5rem;  
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "TalkTutor", "url": "https://mdm1.org/apps/conversation-language-practice.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف أبدأ التدريب؟", "acceptedAnswer": {"@type": "Answer", "text": "اضغط على زر “ابدأ التسجيل” ثم تحدث بوضوح؛ سيقوم التطبيق بتحليل كلامك وعرض النتيجة."}}, {"@type": "Question", "name": "هل يحتاج التطبيق اتصال بالإنترنت؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، كل المعالجة تتم محليًا في المتصفح دون الحاجة للإنترنت أو حساب مستخدم."}}, {"@type": "Question", "name": "كيف أحفظ جلسة التدريب؟", "acceptedAnswer": {"@type": "Answer", "text": "استخدم زر “تصدير الجلسة” لتنزيل ملف JSON يمكن استيراده لاحقًا عبر زر “استيراد جلسة”."}}, {"@type": "Question", "name": "ما إذا كان المتصفح لا يدعم التعرف على الكلام؟", "acceptedAnswer": {"@type": "Answer", "text": "سيظهر تنبيه بأن المتصفح غير مدعوم، ويمكنك تجربة متصفح حديث يدعم SpeechRecognition."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">TalkTutor</h1>
+  <p class="page-sub">تطبيق محادثة تفاعلي يتيح للمستخدمين التدرب على النطق عبر حوار مباشر مع شخصية كروية متحركة، يستخدم الميكروفون للتعرف على الكلام ويعرض الترجمات لتقوية المفردات، يعمل بالكامل دون اتصال.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app" dir="rtl" style="max-width:800px;margin:auto;padding:1rem;">  
+  <p>الجواب السريع هو أن هذا التطبيق يتيح لك ممارسة النطق عبر محادثة تفاعلية مع شخصية كروية تتحرك على الشاشة. من خلال الضغط على زر البدء، سيتعرف المتصفح على كلامك باستخدام الميكروفون ويقارن الجمل مع مجموعة مسبقة من العبارات، ثم يعرض النص الأصلي والترجمة لتقوية المفردات. يمكنك إيقاف التسجيل في أي لحظة، ومراجعة النتائج في صندوق النص، وتصدير أو استيراد جلسات التدريب كملف JSON لتتبع تقدمك. كل ذلك يتم محليًا دون الحاجة للإنترنت أو إنشاء حساب. استمتع بتجربة تعلم ممتعة وفعّالة.</p>  
+  
+  <div class="card">  
+    <div class="row" style="gap:0.5rem;margin-bottom:0.5rem;">  
+      <button id="startBtn" class="button">ابدأ التسجيل</button>  
+      <button id="stopBtn" class="button sec">إيقاف التسجيل</button>  
+    </div>  
+    <label for="transcript">نصك المنطوق:</label>  
+    <textarea id="transcript" class="out" rows="3" readonly></textarea>  
+    <label for="resultBox">النتيجة (العبارة المقارنة):</label>  
+    <div id="resultBox" class="out" style="min-height:2rem;padding:0.5rem;"></div>  
+    <div class="row" style="gap:0.5rem;margin-top:0.5rem;">  
+      <button id="exportBtn" class="button">تصدير الجلسة</button>  
+      <input type="file" id="importFile" accept=".json" style="display:none;">  
+      <button id="importBtn" class="button sec">استيراد جلسة</button>  
+    </div>  
+  </div>  
+  
+  <canvas id="avatarCanvas" width="300" height="200" style="display:block;margin:1rem auto;background:var(--dark);border:1px solid var(--gold-dim);"></canvas>  
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف أبدأ التدريب؟</h3><p>اضغط على زر “ابدأ التسجيل” ثم تحدث بوضوح؛ سيقوم التطبيق بتحليل كلامك وعرض النتيجة.</p><h3>هل يحتاج التطبيق اتصال بالإنترنت؟</h3><p>لا، كل المعالجة تتم محليًا في المتصفح دون الحاجة للإنترنت أو حساب مستخدم.</p><h3>كيف أحفظ جلسة التدريب؟</h3><p>استخدم زر “تصدير الجلسة” لتنزيل ملف JSON يمكن استيراده لاحقًا عبر زر “استيراد جلسة”.</p><h3>ما إذا كان المتصفح لا يدعم التعرف على الكلام؟</h3><p>سيظهر تنبيه بأن المتصفح غير مدعوم، ويمكنك تجربة متصفح حديث يدعم SpeechRecognition.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="hybrid-race-compass.html" style="color:var(--gold-bright);font-weight:700">استكشف سباقات هجينة واحصل على خطة تدريب مخصصة</a><span style="opacity:.75"> — استكشف سباقاتك بحسب الدولة والتاريخ ونوع المشاركة، أدخل سباقاً يدوياً، احصل على نسبة مئوية للنتيجة وخطة…</span></li><li style="margin:.5rem 0"><a href="local-anime-library-tracker.html" style="color:var(--gold-bright);font-weight:700">مكتبة أنمي شخصية محلية: استيراد ومشاهدة بدون خادم</a><span style="opacity:.75"> — مكتبة أنمي تعمل بالكامل في المتصفح: استورد فيديوهاتك وصورك، تابع التقدم، نظّم السيناريوهات والمدبلج، أدر…</span></li><li style="margin:.5rem 0"><a href="photo-upload-prep.html" style="color:var(--gold-bright);font-weight:700">أداة قص وتدوير الصور وتحسين حجمها وإضافة البيانات الوصفية</a><span style="opacity:.75"> — قايس صورك وحسّنها داخل المتصفح دون رفع. قصّ، دوّر، وقلّل الحجم، ثم أضف العنوان والوصف والتصنيفات والترخيص…</span></li><li style="margin:.5rem 0"><a href="play-session-studio.html" style="color:var(--gold-bright);font-weight:700">لوحة إعدادات لعبة محلية: ملفات شخصية وتعديلات</a><span style="opacity:.75"> — لوحة محلية لإنشاء ملفات تشغيل مخصصة للعبة: ضبط الرسومات والواجهة والأصوات والمؤشر، معاينة فورية، حفظ ملفات…</span></li><li style="margin:.5rem 0"><a href="private-watch-journal.html" style="color:var(--gold-bright);font-weight:700">مكتبة أفلام ومسلسلات شخصية</a><span style="opacity:.75"> — تطبيق ويب لإدارة مكتبة الأفلام والمسلسلات: أضف أعمالك، استوردها من CSV/JSON، تابع تقدم الحلقات، قيّم…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-05 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+/* Speech recognition setup */  
+const startBtn = document.getElementById('startBtn');  
+const stopBtn = document.getElementById('stopBtn');  
+const transcriptEl = document.getElementById('transcript');  
+const resultBox = document.getElementById('resultBox');  
+const exportBtn = document.getElementById('exportBtn');  
+const importBtn = document.getElementById('importBtn');  
+const importFile = document.getElementById('importFile');  
+const canvas = document.getElementById('avatarCanvas');  
+const ctx = canvas.getContext('2d');  
+  
+let recognition;  
+let listening = false;  
+const phrases = [  
+  {text: 'Hello, how are you?', translation: 'مرحبا، كيف حالك؟'},  
+  {text: 'What is your name?', translation: 'ما اسمك؟'},  
+  {text: 'I would like a coffee.', translation: 'أريد قهوة.'}  
+];  
+  
+function initRecognition() {  
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;  
+  if (!SpeechRecognition) {  
+    alert('متصفحك لا يدعم التعرف على الكلام');  
+    return;  
+  }  
+  recognition = new SpeechRecognition();  
+  recognition.lang = 'en-US';  
+  recognition.interimResults = false;  
+  recognition.maxAlternatives = 1;  
+  
+  recognition.onresult = e => {  
+    const spoken = e.results[0][0].transcript;  
+    transcriptEl.value = spoken;  
+    evaluateSpoken(spoken);  
+  };  
+  
+  recognition.onerror = e => {  
+    console.error('خطأ في التعرف:', e.error);  
+  };  
+  
+  recognition.onend = () => {  
+    listening = false;  
+    updateButtons();  
+  };  
+}  
+  
+function startListening() {  
+  if (recognition && !listening) {  
+    recognition.start();  
+    listening = true;  
+    updateButtons();  
+  }  
+}  
+  
+function stopListening() {  
+  if (recognition && listening) {  
+    recognition.stop();  
+  }  
+}  
+  
+function updateButtons() {  
+  startBtn.disabled = listening;  
+  stopBtn.disabled = !listening;  
+}  
+  
+function evaluateSpoken(spoken) {  
+  const lowered = spoken.toLowerCase();  
+  const match = phrases.find(p => lowered.includes(p.text.toLowerCase().split(' ')[0]));  
+  if (match) {  
+    resultBox.innerHTML = `<strong>${match.text}</strong> – ${match.translation}`;  
+  } else {  
+    resultBox.textContent = 'لم يتم العثور على تطابق.';  
+  }  
+}  
+  
+/* Avatar animation */  
+let angle = 0;  
+function drawAvatar() {  
+  const radius = 30;  
+  const x = canvas.width / 2 + Math.cos(angle) * 60;  
+  const y = canvas.height / 2 + Math.sin(angle) * 30;  
+  ctx.clearRect(0, 0, canvas.width, canvas.height);  
+  ctx.beginPath();  
+  ctx.arc(x, y, radius, 0, 2 * Math.PI);  
+  ctx.fillStyle = 'var(--gold)';  
+  ctx.fill();  
+  ctx.strokeStyle = 'var(--gold-dim)';  
+  ctx.stroke();  
+  angle += 0.02;  
+  requestAnimationFrame(drawAvatar);  
+}  
+  
+/* Export / Import */  
+function exportSession() {  
+  const data = {  
+    transcript: transcriptEl.value,  
+    result: resultBox.textContent  
+  };  
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});  
+  const url = URL.createObjectURL(blob);  
+  const a = document.createElement('a');  
+  a.href = url;  
+  a.download = 'session.json';  
+  a.click();  
+  URL.revokeObjectURL(url);  
+}  
+  
+function importSession(file) {  
+  const reader = new FileReader();  
+  reader.onload = e => {  
+    try {  
+      const obj = JSON.parse(e.target.result);  
+      transcriptEl.value = obj.transcript || '';  
+      resultBox.textContent = obj.result || '';  
+    } catch (err) {  
+      alert('ملف غير صالح');  
+    } finally {  
+      importFile.value = '';  
+    }  
+  };  
+  reader.readAsText(file);  
+}  
+  
+/* Event listeners */  
+startBtn.addEventListener('click', startListening);  
+stopBtn.addEventListener('click', stopListening);  
+exportBtn.addEventListener('click', exportSession);  
+importBtn.addEventListener('click', () => importFile.click());  
+importFile.addEventListener('change', e => {  
+  if (e.target.files.length) {  
+    importSession(e.target.files[0]);  
+  }  
+});  
+  
+/* Initialize */  
+initRecognition();  
+drawAvatar();
+</script>
+</body>
+</html>

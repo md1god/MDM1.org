@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; frame-src 'none'; media-src 'self' blob: data:; connect-src 'self' https://fksjltytevcmpjxzamhp.supabase.co; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <meta property="og:image" content="https://mdm1.org/images/og-card.jpg" />
+  <title>بوابة العميل | MDM1</title>
+  <link rel="stylesheet" href="/css/fonts.css">
+  <style>
+    body{margin:0;background:#08090d;color:#e8ecf5;font-family:Cairo,system-ui,sans-serif;direction:rtl;}
+    .wrap{max-width:860px;margin:0 auto;padding:36px 18px 60px;}
+    .card{background:linear-gradient(160deg,#14161d,#0d0e13);border:1px solid #262a35;border-radius:18px;padding:24px;margin-bottom:16px;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+    h1{font-size:24px;margin:0 0 6px;color:#e8c96a}
+    h2{font-size:16px;margin:0 0 12px;color:#c9a84c}
+    .sub{color:#8e97a8;font-size:13px;line-height:1.8}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:16px}
+    .kpi{background:#0b0d12;border:1px solid #242833;border-radius:12px;padding:14px}
+    .kpi span{display:block;color:#8e97a8;font-size:12px}
+    .kpi strong{display:block;font-size:22px;margin-top:4px;color:#6ee7b7}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th,td{padding:10px 8px;border-bottom:1px solid #222632;text-align:right}
+    th{color:#c9a84c;font-size:12px}
+    .tag{display:inline-block;padding:3px 9px;border-radius:20px;background:#172033;color:#7dd3fc;font-size:11px}
+    .bar{height:9px;background:#222632;border-radius:20px;overflow:hidden;margin-top:8px}
+    .bar i{display:block;height:100%;background:linear-gradient(90deg,#c9a84c,#6ee7b7)}
+    a{color:#c9a84c;text-decoration:none}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>🏢 بوابة العميل — MDM1</h1>
+      <div class="sub">ملخص المشروع محفوظ في Supabase عبر رابط عشوائي طويل تنتهي صلاحيته تلقائياً. لا تحتوي البوابة على بيانات حساسة.</div>
+    </div>
+    <div id="content"><div class="card"><div class="sub">جارٍ التحقق من الرابط...</div></div></div>
+  </div>
+  <button id="mdm1m-btn" hidden aria-hidden="true"></button>
+  <audio id="bg-music" hidden></audio>
+  <nav class="mdm1-policy-links" hidden aria-hidden="true"></nav>
+  <div id="account-panel" hidden></div>
+  <script src="office-sanitize.js?v=20261204pwa152"></script>
+  <script src="office-config.js?v=20261204pwa152"></script>
+  <script>
+    (function () {
+      var out = document.getElementById('content');
+      var token = new URLSearchParams(location.search).get('t') || '';
+      var cfg = window.OFFICE_CONFIG || {};
+      var url = String((cfg.messaging && cfg.messaging.relayUrl) || '').replace(/\/+$/, '');
+      function esc(s) { if (window.MDM1Sanitize && window.MDM1Sanitize.esc) return window.MDM1Sanitize.esc(s); return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+      function num(n) { return Number(n || 0).toFixed(2); }
+      function fail(title, msg) {
+        out.innerHTML = '<div class="card"><h2>🔒 ' + esc(title) + '</h2><div class="sub">' + esc(msg) + '</div><p><a href="index.html">← العودة</a></p></div>';
+      }
+      if (!token || !url || !fetch) { fail('رابط غير صالح', 'افتح بوابة العميل من داخل MDM1 Office.'); return; }
+      fetch(url, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          apikey: String((cfg.auth && cfg.auth.publishableKey) || (cfg.messaging && cfg.messaging.anonKey) || '')
+        },
+        body: JSON.stringify({ action: 'portal_get', token: token })
+      }).then(function (r) { return r.text().then(function (t) { return { ok: r.ok, status: r.status, data: JSON.parse(t || '{}') }; }); })
+        .then(function (r) {
+          if (!r.ok || !r.data.ok) return fail('رابط غير صالح أو منتهي', (r.data.error || 'انتهت صلاحية هذا الرابط أو تم إلغاؤه.'));
+          var c = r.data.summary || {};
+          var pct = c.totalValueUsd > 0 ? Math.min(100, Math.round(c.paidUsd / c.totalValueUsd * 100)) : 0;
+          var tasks = Array.isArray(c.tasks) ? c.tasks.slice(0, 10) : [];
+          out.innerHTML =
+            '<div class="card">' +
+              '<h2>' + esc(c.name) + ' <span class="tag">' + esc(c.stage) + '</span></h2>' +
+              '<div class="sub">المشروع: <strong>' + esc(c.projectTitle) + '</strong></div>' +
+              '<div class="grid">' +
+                '<div class="kpi"><span>قيمة العقد</span><strong>$' + num(c.totalValueUsd) + '</strong></div>' +
+                '<div class="kpi"><span>المحصّل</span><strong>$' + num(c.paidUsd) + '</strong></div>' +
+                '<div class="kpi"><span>المتبقي</span><strong>$' + num(c.totalValueUsd - c.paidUsd) + '</strong></div>' +
+              '</div>' +
+              '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
+              '<div class="sub">نسبة الإنجاز المالي: ' + pct + '%</div>' +
+            '</div>' +
+            '<div class="card"><h2>📋 المهام المرتبطة</h2>' +
+              (tasks.length ? '<table><tr><th>المهمة</th><th>الحالة</th></tr>' + tasks.map(function (t) {
+                return '<tr><td>' + esc(t.title) + '</td><td>' + esc(t.status) + '</td></tr>';
+              }).join('') + '</table>' : '<div class="sub">لا توجد مهام مرتبطة حالياً.</div>') +
+            '</div>' +
+            '<p><a href="index.html">← العودة إلى المكتب</a></p>';
+        }).catch(function (e) { fail('تعذّر قراءة البوابة', e.message); });
+    })();
+  </script>
+</body>
+</html>

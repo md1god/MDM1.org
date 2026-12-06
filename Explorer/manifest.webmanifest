@@ -1,0 +1,58 @@
+{
+  "id": "./",
+  "name": "مستكشف Explorer — استكشاف عجائب القرآن الكريم",
+  "short_name": "مستكشف",
+  "name_localized": {
+    "ar": "مستكشف Explorer",
+    "en": "Explorer"
+  },
+  "short_name_localized": {
+    "ar": "مستكشف",
+    "en": "Explorer"
+  },
+  "description": "منصة بحثية لاستكشاف عجائب القرآن الكريم وفهم آياته بالبحث والتحليل والتوثيق.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "any",
+  "background_color": "#050403",
+  "theme_color": "#c9a84c",
+  "lang": "ar",
+  "dir": "rtl",
+  "categories": [
+    "education",
+    "science",
+    "research",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "./icons/explorer-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/explorer-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/explorer-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icons/explorer-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

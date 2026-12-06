@@ -1,0 +1,50 @@
+name: Daily promotion pack
+# Runs on GitHub's servers every day, so it keeps working while the owner's phone is off.
+# Builds today's ready-to-post pack for one real mdm1.org product (X, TikTok, LinkedIn, Facebook, Instagram, Telegram),
+# saves it to data/daily-promo.json (the Office app shows it with one-tap publish buttons) and sends it to Telegram.
+#ar: حزمة النشر اليومية تُجهَّز على خوادم GitHub حتى مع إغلاق التطبيق والموبايل.
+on:
+  schedule:
+    - cron: '0 7 * * *'   # 09:00 Cairo
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'regenerate today even if it already exists'
+        type: boolean
+        default: false
+permissions:
+  contents: write
+  actions: write
+  models: read
+concurrency:
+  group: daily-promo
+  cancel-in-progress: false
+jobs:
+  promo:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Tests
+        run: python3 tests/daily_promo_test.py
+      - name: Build today's pack
+        env:
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          PROMO_TELEGRAM_CHANNEL: ${{ vars.PROMO_TELEGRAM_CHANNEL }}
+          FORCE: ${{ inputs.force && '1' || '' }}
+          LLM_BUDGET_SECONDS: '900'
+        run: python3 scripts/daily_promo.py
+      - name: Commit and deploy
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git add data/daily-promo.json
+          if git diff --cached --quiet; then echo "nothing to publish"; exit 0; fi
+          git config user.name "MD1 Bot"; git config user.email "action@github.com"
+          git commit -m "Daily promo pack: $(date -u +%F)"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          gh workflow run deploy.yml

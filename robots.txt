@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Disallow: /archive/
+
+Sitemap: https://mdm1.org/sitemap.xml
+Sitemap: https://mdm1.org/sitemap-tools.xml
+Sitemap: https://mdm1.org/sitemap-apps.xml
+Sitemap: https://mdm1.org/sitemap-intl.xml
+Sitemap: https://mdm1.org/sitemap-catalog.xml
+Sitemap: https://mdm1.org/sitemap-i18n.xml
+# sitemap-pages: withheld — generated plan pages are noindex

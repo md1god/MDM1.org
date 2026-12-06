@@ -1,0 +1,413 @@
+{
+ "updated": "2026-12-06T16:34:17+00:00",
+ "items": [
+  {
+   "id": "20261129",
+   "at": "2026-11-29T09:57:52+00:00",
+   "pages_checked": 362,
+   "pages_with_issues": 31,
+   "findings": [
+    {
+     "kind": "failed-workflows-24h",
+     "count": 1,
+     "examples": [
+      "Office decision policy tests"
+     ]
+    },
+    {
+     "kind": "title-too-long",
+     "count": 15,
+     "examples": [
+      "https://mdm1.org/apps/browser-clip-studio.html",
+      "https://mdm1.org/apps/offline-invoice-crm.html",
+      "https://mdm1.org/apps/smart-shopping-list.html"
+     ]
+    },
+    {
+     "kind": "h1-count",
+     "count": 14,
+     "examples": [
+      "https://mdm1.org/apps/offline-invoice-crm.html",
+      "https://mdm1.org/apps/private-newsletter-vault.html",
+      "https://mdm1.org/apps/canvas-sign-local.html"
+     ]
+    },
+    {
+     "kind": "img-without-alt",
+     "count": 5,
+     "examples": [
+      "https://mdm1.org/apps/aqar-site-builder.html",
+      "https://mdm1.org/apps/miqass-local-clipper.html",
+      "https://mdm1.org/apps/landing-page-taste-check.html"
+     ]
+    }
+   ],
+   "plan": [
+    {
+     "title": "إصلاح فشل اختبار Office decision policy tests خلال 24 ساعة",
+     "why": "الفشل يعني احتمال وجود خلل في منطق القرار قبل النشر، مما قد يظهر للزوار كسلوك غير صحيح أو يعطّل التحديثات",
+     "how": "فحص سجلات الـ workflow، إعادة تشغيل الاختبار بعد إصلاح السبب الجذري، ومنع الدمج حتى يمرّ."
+    },
+    {
+     "title": "توحيد عدد عناوين H1 إلى واحد في الصفحات الـ14",
+     "why": "تعدد H1 يربك محركات البحث ويضعف إشارات بنية الصفحة، ويجعل قراءة العنوان لقارئات الشاشة أقل وضوحاً",
+     "how": "إبقاء H1 واحد يصف محتوى الصفحة وتحويل البقاي إلى H2 أو فقرات عادية."
+    },
+    {
+     "title": "تقصير عناوين الصفحات الـ15 المتجاوزة الطول المسموح",
+     "why": "العناوين الطويلة تُقتطع في نتائج البحث وتقلّل من وضوح الرسالة ونسبة النقر",
+     "how": "صياغة title بين 50 و60 حرفاً يبدأ باسم الأداة ويوضح الفائدة، مع إبقاء التفاصيل في الوصف."
+    },
+    {
+     "title": "إضافة نص بديل للصور غير المزوّدة بـ alt في الصفحات الـ5",
+     "why": "الصور بلا بديل تُهمّش في نتائج صور google وتحرم مستخدمي قارئات الشاشة من السياق",
+     "how": "إضافة alt يصف وظيفة الصورة بدقة، و ternaries فارغة للصور الزخرفية فقط."
+    }
+   ]
+  },
+  {
+   "id": "20261130",
+   "at": "2026-11-30T20:29:31+00:00",
+   "pages_checked": 372,
+   "pages_with_issues": 32,
+   "findings": [
+    {
+     "kind": "failed-workflows-24h",
+     "count": 4,
+     "examples": [
+      "Deploy Office Supabase Relay",
+      "GitHub Repository Monitor",
+      "MDM1 Office — AI task worker"
+     ]
+    },
+    {
+     "kind": "title-too-long",
+     "count": 16,
+     "examples": [
+      "https://mdm1.org/apps/browser-clip-studio.html",
+      "https://mdm1.org/apps/offline-invoice-crm.html",
+      "https://mdm1.org/apps/smart-shopping-list.html"
+     ]
+    },
+    {
+     "kind": "h1-count",
+     "count": 14,
+     "examples": [
+      "https://mdm1.org/apps/offline-invoice-crm.html",
+      "https://mdm1.org/apps/private-newsletter-vault.html",
+      "https://mdm1.org/apps/canvas-sign-local.html"
+     ]
+    },
+    {
+     "kind": "img-without-alt",
+     "count": 5,
+     "examples": [
+      "https://mdm1.org/apps/aqar-site-builder.html",
+      "https://mdm1.org/apps/miqass-local-clipper.html",
+      "https://mdm1.org/apps/landing-page-taste-check.html"
+     ]
+    }
+   ],
+   "plan": [
+    {
+     "title": "إصلاح سير العمل الفاشل (4 workflows)",
+     "why": "فشل النشر والمهام يوقف تحديث المحتوى ويؤثر على توفر الموقع وثقة الزوار ومحركات البحث",
+     "how": "افتح سجلات التشغيل لكل workflow من الأمثلة، أصلح سبب الفشل (مفتاح/صلاحية/خطوة نشر)، ثم أعد التشغيل وتحقق من اللون الأخضر"
+    },
+    {
+     "title": "تقصير عناوين الصفحات الطويلة (16 صفحة)",
+     "why": "العناوين الطويلة تُقتطع في نتائج البحث فتنخفض نسبة النقر وتضعف وضوح الصفحة للزائر",
+     "how": "اجعل كل title بين 50 و60 حرفاً مع الكلمة المفتاحية في البداية عبر تعديل وسم <title> في الصفحات المذكورة"
+    },
+    {
+     "title": "تصحيح عدد عناوين H1 (14 صفحة)",
+     "why": "تعدد أو غياب H1 يُشوّش البنية الدلالية ويُضعف فهم محركات البحث لموضوع الصفحة",
+     "how": "اجعله H1 واحداً فقط لكل صفحة وحوّل البقية إلى H2/H3 بما يحافظ على التسلسل الهرمي"
+    },
+    {
+     "title": "إضافة نص بديل للصور (5 صفحات)",
+     "why": "alt يضمن وصول ذوي الإعاقة ويُفهرس محتوى الصور ويحسّن ظهورها في البحث",
+     "how": "أضف سمة alt وصفية موجزة لكل <img> في الصفحات المذكورة دون حشو كلمات مفتاحية"
+    },
+    {
+     "title": "إعادة الفحص والتحقق بعد الإصلاح",
+     "why": "يضمن عدم تكرار المشكلات ويؤكد أثر التعديلات على 372 صفحة قبل الإغلاق",
+     "how": "أعد تشغيل أداة الفحص وتحقق من صفر حالات في كل نوع ثم راقب النتائج أسبوعياً"
+    }
+   ]
+  },
+  {
+   "id": "20261202",
+   "at": "2026-12-02T04:56:53+00:00",
+   "pages_checked": 375,
+   "pages_with_issues": 32,
+   "findings": [
+    {
+     "kind": "title-too-long",
+     "count": 16,
+     "examples": [
+      "https://mdm1.org/apps/browser-clip-studio.html",
+      "https://mdm1.org/apps/offline-invoice-crm.html",
+      "https://mdm1.org/apps/smart-shopping-list.html"
+     ]
+    },
+    {
+     "kind": "h1-count",
+     "count": 14,
+     "examples": [
+      "https://mdm1.org/apps/offline-invoice-crm.html",
+      "https://mdm1.org/apps/private-newsletter-vault.html",
+      "https://mdm1.org/apps/canvas-sign-local.html"
+     ]
+    },
+    {
+     "kind": "img-without-alt",
+     "count": 5,
+     "examples": [
+      "https://mdm1.org/apps/aqar-site-builder.html",
+      "https://mdm1.org/apps/miqass-local-clipper.html",
+      "https://mdm1.org/apps/landing-page-taste-check.html"
+     ]
+    }
+   ],
+   "plan": [
+    {
+     "title": "تصحيح عناوين الصفحات الطويلة (16 صفحة)",
+     "why": "العناوين الطويلة تُقتطع في نتائج البحث وتُضعف وضوح النقر وجاذبية الظهور لمحركات البحث والزوار.",
+     "how": "راجع كل عنوان واختصره إلى وصف فريد ومباشر ضمن الطول المعتاد مع الحفاظ على الكلمة المفتاحية."
+    },
+    {
+     "title": "ضبط عدد عناوين H1 في الصفحات المتأثرة (14 صفحة)",
+     "why": "تعدد أو غياب H1 يربك فهم بنية الصفحة لمحركات البحث ويضعف تجربة القراءة والتنقل للزوار.",
+     "how": "اجعل H1 واحداً واضحاً لكل صفحة وحوّل العناوين الأخرى إلى H2/H3 حسب التسلسل المنطقي."
+    },
+    {
+     "title": "إضافة نص بديل للصور الناقصة (5 صفحات)",
+     "why": "النص البديل يضمن وصولاً أفضل لذوي الإعاقة ويسمح لمحركات البحث بفهم محتوى الصور.",
+     "how": "أضف alt وصفياً ودقيقاً لكل صورة ناقصة، واجعل النص فارغاً فقط للصور الزخرفية."
+    }
+   ]
+  },
+  {
+   "id": "20261203",
+   "at": "2026-12-03T09:24:04+00:00",
+   "pages_checked": 378,
+   "pages_with_issues": 32,
+   "findings": [
+    {
+     "kind": "failed-workflows-24h",
+     "count": 1,
+     "examples": [
+      "Office decision policy tests"
+     ]
+    },
+    {
+     "kind": "title-too-long",
+     "count": 16,
+     "examples": [
+      "https://mdm1.org/apps/browser-clip-studio.html",
+      "https://mdm1.org/apps/offline-invoice-crm.html",
+      "https://mdm1.org/apps/smart-shopping-list.html"
+     ]
+    },
+    {
+     "kind": "h1-count",
+     "count": 14,
+     "examples": [
+      "https://mdm1.org/apps/offline-invoice-crm.html",
+      "https://mdm1.org/apps/private-newsletter-vault.html",
+      "https://mdm1.org/apps/canvas-sign-local.html"
+     ]
+    },
+    {
+     "kind": "img-without-alt",
+     "count": 5,
+     "examples": [
+      "https://mdm1.org/apps/aqar-site-builder.html",
+      "https://mdm1.org/apps/miqass-local-clipper.html",
+      "https://mdm1.org/apps/landing-page-taste-check.html"
+     ]
+    }
+   ],
+   "plan": [
+    {
+     "title": "إصلاح الـ workflow الفاشل: Office decision policy tests",
+     "why": "الفشل في CI يعطّل النشر ويُضعف الثقة في جاهزية الموقع للزوار والمحركات.",
+     "how": "افحص سجل التشغيل، أصلح الاختبار الفاشل أو التهيئة، ثم أعد التشغيل وتأكد من نجاحه قبل أي نشر."
+    },
+    {
+     "title": "تقصير 16 عنوان صفحة (title) طويلاً",
+     "why": "العناوين المقطوعة في نتائج البحث تقلل الوضوح ونسبة النقر، خصوصاً في صفحات التطبيقات.",
+     "how": "أعد كتابة كل <title> ليكون نحو 60 حرفاً أو أقل مع الكلمة الأساسية أولاً واسم الموقع في النهاية."
+    },
+    {
+     "title": "توحيد عدد H1 في 14 صفحة",
+     "why": "تعدد أو غياب H1 يربك التسلسل الدلالي للمحتوى ويصعب على محركات البحث فهم موضوع الصفحة.",
+     "how": "اجعل لكل صفحة H1 واحداً يطابق موضوعها الرئيسي، وحوّل العناوين الإضافية إلى H2/H3."
+    },
+    {
+     "title": "إضافة alt لـ 5 صور",
+     "why": "الصور بلا نص بديل تُقصي مستخدمي قارئات الشاشة وتفقد فرص الظهور في بحث الصور.",
+     "how": "أضف alt وصفياً ومختصراً لكل صورة محتوى، واستخدم alt=\"\" للصور الزخرفية فقط."
+    }
+   ]
+  },
+  {
+   "id": "20261204",
+   "at": "2026-12-04T16:22:39+00:00",
+   "pages_checked": 379,
+   "pages_with_issues": 33,
+   "findings": [
+    {
+     "kind": "title-too-long",
+     "count": 17,
+     "examples": [
+      "https://mdm1.org/apps/browser-clip-studio.html",
+      "https://mdm1.org/apps/offline-invoice-crm.html",
+      "https://mdm1.org/apps/smart-shopping-list.html"
+     ]
+    },
+    {
+     "kind": "h1-count",
+     "count": 14,
+     "examples": [
+      "https://mdm1.org/apps/offline-invoice-crm.html",
+      "https://mdm1.org/apps/private-newsletter-vault.html",
+      "https://mdm1.org/apps/canvas-sign-local.html"
+     ]
+    },
+    {
+     "kind": "img-without-alt",
+     "count": 5,
+     "examples": [
+      "https://mdm1.org/apps/aqar-site-builder.html",
+      "https://mdm1.org/apps/miqass-local-clipper.html",
+      "https://mdm1.org/apps/landing-page-taste-check.html"
+     ]
+    }
+   ],
+   "plan": [
+    {
+     "title": "إصلاح الصور الناقصة لوصف alt",
+     "why": "يضمن وصولاً عادلاً لذوي الإعاقة البصرية، ويحسّن فهم محركات البحث لمحتوى الصور ويظهرها في نتائج البحث الصوري.",
+     "how": "أضف نص alt وصفيًا وموجزًا لكل صورة في الصفحات الخمس المتأثرة خلال جولة تحرير واحدة."
+    },
+    {
+     "title": "تصحيح عدد عناوين H1",
+     "why": "يخلق تسلسلًا هيكليًا واضحًا يفهمه الزوار ومحركات البحث، ويمنع تشتيت الإشارة الدلالية للصفحة.",
+     "how": "اجعل H1 واحدًا لكل صفحة من الصفحات الأربع عشرة وحوّل العناوين الإضافية إلى H2/H3."
+    },
+    {
+     "title": "تقصير عناوين الصفحات الطويلة",
+     "why": "يمنع اقتطاع العنوان في نتائج البحث ويحسّن نسبة النقر، ويعطي المستخدم فكرة واضحة عن الصفحة.",
+     "how": "أعد صياغة عناوين الصفحات السبع عشرة لتبقى ضمن حد آمن (نحو 50–60 حرفًا) مع إبقاء الكلمة المفتاحية في البداية."
+    },
+    {
+     "title": "إعادة الفحص ومنع التكرار",
+     "why": "يضمن إغلاق المشكلات فعليًا ويمنع عودتها مع إضافة صفحات جديدة.",
+     "how": "أعد تشغيل الفحص على الصفحات الـ379 ووثّق قواعد alt وH1 وطول العنوان في قائمة تحقق النشر."
+    }
+   ]
+  },
+  {
+   "id": "20261205",
+   "at": "2026-12-05T16:33:43+00:00",
+   "pages_checked": 382,
+   "pages_with_issues": 33,
+   "findings": [
+    {
+     "kind": "title-too-long",
+     "count": 17,
+     "examples": [
+      "https://mdm1.org/apps/browser-clip-studio.html",
+      "https://mdm1.org/apps/offline-invoice-crm.html",
+      "https://mdm1.org/apps/smart-shopping-list.html"
+     ]
+    },
+    {
+     "kind": "h1-count",
+     "count": 14,
+     "examples": [
+      "https://mdm1.org/apps/offline-invoice-crm.html",
+      "https://mdm1.org/apps/private-newsletter-vault.html",
+      "https://mdm1.org/apps/canvas-sign-local.html"
+     ]
+    },
+    {
+     "kind": "img-without-alt",
+     "count": 5,
+     "examples": [
+      "https://mdm1.org/apps/aqar-site-builder.html",
+      "https://mdm1.org/apps/miqass-local-clipper.html",
+      "https://mdm1.org/apps/landing-page-taste-check.html"
+     ]
+    }
+   ],
+   "plan": [
+    {
+     "title": "تقصير عناوين الصفحات الطويلة في 17 صفحة",
+     "why": "العناوين الطويلة تُقتطع في نتائج البحث فتنخفض نسبة النقر ويضيع الوصف الكامل للزائر",
+     "how": "إعادة صياغة كل عنوان ضمن حدود 50-60 حرفًا مع إبقاء الكلمة المفتاحية في البداية واستخدام اسم التطبيق بشكل موحّد"
+    },
+    {
+     "title": "توحيد وسم H1 ليكون واحدًا فقط في كل صفحة من 14 صفحة",
+     "why": "تعدّد أو غياب H1 يُربك محركات البحث وقارئات الشاشة ويفقد الصفحة تسلسلها الدلالي",
+     "how": "مراجعة كل صفحة وضبط H1 واحد يعبّر عن المحتوى الرئيسي وتحويل العناوين الفرعية إلى H2/H3"
+    },
+    {
+     "title": "إضافة نص بديل alt لجميع الصور في 5 صفحات",
+     "why": "يفيد فاقدي البصر ويوفّر سياقًا لمحركات البحث ويحسّن ظهور الصور في البحث",
+     "how": "كتابة وصف موجز وواقعي لكل صورة يعكس محتواها بدل ترك السمة فارغة أو غائبة"
+    },
+    {
+     "title": "إعادة فحص الصفحات الـ382 والتحقق من زوال المخالفات",
+     "why": "يضمن عدم ظهور مخالفات جديدة ويؤكد نجاح الإصلاحات قبل الإطلاق",
+     "how": "تشغيل الفحص نفسه مرة أخرى ومقارنة الأعداد بالنتائج الحالية حتى تصل إلى صفر"
+    }
+   ]
+  },
+  {
+   "id": "20261206",
+   "at": "2026-12-06T16:34:17+00:00",
+   "pages_checked": 393,
+   "pages_with_issues": 33,
+   "findings": [
+    {
+     "kind": "failed-workflows-24h",
+     "count": 1,
+     "examples": [
+      "Explorer UI and regression tests"
+     ]
+    },
+    {
+     "kind": "title-too-long",
+     "count": 17,
+     "examples": [
+      "https://mdm1.org/apps/browser-clip-studio.html",
+      "https://mdm1.org/apps/offline-invoice-crm.html",
+      "https://mdm1.org/apps/smart-shopping-list.html"
+     ]
+    },
+    {
+     "kind": "h1-count",
+     "count": 14,
+     "examples": [
+      "https://mdm1.org/apps/offline-invoice-crm.html",
+      "https://mdm1.org/apps/private-newsletter-vault.html",
+      "https://mdm1.org/apps/canvas-sign-local.html"
+     ]
+    },
+    {
+     "kind": "img-without-alt",
+     "count": 5,
+     "examples": [
+      "https://mdm1.org/apps/aqar-site-builder.html",
+      "https://mdm1.org/apps/miqass-local-clipper.html",
+      "https://mdm1.org/apps/landing-page-taste-check.html"
+     ]
+    }
+   ],
+   "plan": []
+  }
+ ]
+}

@@ -1,0 +1,230 @@
+name: Deploy Office Supabase Relay
+
+# Office was separated from Supabase on 2026-12-06 (Explorer-only backend
+# on the Free plan): office-worker-tick cron disabled, office_*/ofc_*
+# grants revoked, office-relay/office-worker functions deleted.
+# Push-triggered deployment is intentionally removed below so main-branch
+# pushes (including supabase/migrations/**) cannot silently redeploy the
+# Office functions. Manual workflow_dispatch remains the only path, for a
+# deliberate future reconnection.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: office-supabase-relay-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy-office-relay:
+    name: Deploy only office-relay
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Check deployment access
+        id: auth
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_ACCESS_TOKEN:-}" ]; then
+            echo "::error::SUPABASE_ACCESS_TOKEN is missing. Relay deployment cannot be reported as successful."
+            echo "Relay deployment BLOCKED: configure the SUPABASE_ACCESS_TOKEN Actions secret, then rerun this workflow." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - name: Install PostgreSQL client
+        if: steps.auth.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y postgresql-client
+
+      - name: Apply and verify Supabase hardening and Office migrations
+        if: steps.auth.outputs.ready == 'true'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "::error::SUPABASE_DB_URL is required before deploying the Office Relay."
+            echo "No migration was applied. Add the Supabase direct database connection URL as the SUPABASE_DB_URL Actions secret." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          python3 scripts/apply_supabase_migrations.py --apply
+          echo "Database migrations 005, 006, 008, 009, 012 and 013 were applied or already recorded; RLS and Office privileges were verified." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Install Supabase CLI (pinned stable v2; avoid GitHub release API rate limits)
+        if: steps.auth.outputs.ready == 'true'
+        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: v2.stable
+
+      - name: Configure the owner allowlist and deploy the Office Relay
+        if: steps.auth.outputs.ready == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF || secrets.SUPABASE_PROJECT_REF }}
+          OFFICE_RELAY_URL: ${{ vars.OFFICE_RELAY_URL || secrets.OFFICE_RELAY_URL || 'https://fksjltytevcmpjxzamhp.supabase.co/functions/v1/office-relay' }}
+          OFFICE_AI_OWNER_USER_ID: ${{ secrets.OFFICE_AI_OWNER_USER_ID }}
+          OFFICE_AI_WORKER_SECRET: ${{ secrets.OFFICE_AI_WORKER_SECRET }}
+          OFFICE_QUEUE_SECRET: ${{ secrets.OFFICE_QUEUE_SECRET }}
+          OFFICE_PUBLISHABLE_KEY: ${{ vars.OFFICE_PUBLISHABLE_KEY || secrets.OFFICE_PUBLISHABLE_KEY || vars.SUPABASE_PUBLISHABLE_KEY || secrets.SUPABASE_PUBLISHABLE_KEY || secrets.SUPABASE_ANON_KEY }}
+          OFFICE_APPROVAL_SIGNING_SECRET: ${{ secrets.OFFICE_APPROVAL_SIGNING_SECRET }}
+          OFFICE_CONNECTOR_ENCRYPTION_KEY: ${{ secrets.OFFICE_CONNECTOR_ENCRYPTION_KEY }}
+          OFFICE_CONNECTOR_ENCRYPTION_KEY_V1: ${{ secrets.OFFICE_CONNECTOR_ENCRYPTION_KEY_V1 }}
+          OFFICE_CONNECTOR_ENCRYPTION_KEY_V2: ${{ secrets.OFFICE_CONNECTOR_ENCRYPTION_KEY_V2 }}
+          OFFICE_CONNECTOR_ENCRYPTION_KEY_V3: ${{ secrets.OFFICE_CONNECTOR_ENCRYPTION_KEY_V3 }}
+          OFFICE_CONNECTOR_ENCRYPTION_KEY_CURRENT_VERSION: ${{ secrets.OFFICE_CONNECTOR_ENCRYPTION_KEY_CURRENT_VERSION || '1' }}
+          META_APP_ID: ${{ secrets.META_APP_ID }}
+          META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
+          OFFICE_META_REDIRECT_URI: ${{ secrets.OFFICE_META_REDIRECT_URI }}
+          META_GRAPH_API_VERSION: ${{ secrets.META_GRAPH_API_VERSION }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          OFFICE_TELEGRAM_BOT_USER_ID: ${{ secrets.OFFICE_TELEGRAM_BOT_USER_ID }}
+          OFFICE_APP_URL: ${{ vars.OFFICE_APP_URL || 'https://mdm1.org/office/' }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          project_ref="${SUPABASE_PROJECT_REF:-}"
+          if [ -z "$project_ref" ]; then
+            project_ref="$(python3 - "$OFFICE_RELAY_URL" <<'PY'
+          import sys
+          from urllib.parse import urlsplit
+          host = (urlsplit(sys.argv[1]).hostname or "").lower()
+          suffix = ".supabase.co"
+          if not host.endswith(suffix):
+              raise SystemExit("OFFICE_RELAY_URL is not a Supabase project URL")
+          print(host[:-len(suffix)])
+          PY
+          )"
+          fi
+          if ! [[ "$project_ref" =~ ^[a-z0-9]{20}$ ]]; then
+            echo "::error::SUPABASE_PROJECT_REF is missing or invalid."
+            exit 1
+          fi
+          if ! [[ "${OFFICE_AI_OWNER_USER_ID:-}" =~ ^[0-9a-fA-F-]{36}$ ]]; then
+            echo "::error::OFFICE_AI_OWNER_USER_ID is missing or invalid; refusing to deploy an owner-locked connector without its allowlist."
+            exit 1
+          fi
+          if [ -z "${OFFICE_AI_WORKER_SECRET:-}" ] || [ -z "${OFFICE_QUEUE_SECRET:-}" ]; then
+            echo "::error::OFFICE_AI_WORKER_SECRET and OFFICE_QUEUE_SECRET are required to activate the two protected Office queue routes."
+            exit 1
+          fi
+          if [ -n "${STRIPE_SECRET_KEY:-}${STRIPE_WEBHOOK_SECRET:-}" ] && { [ -z "${STRIPE_SECRET_KEY:-}" ] || [ -z "${STRIPE_WEBHOOK_SECRET:-}" ]; }; then
+            echo "::error::Stripe setup is partial. Configure both STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET, or leave both unset."
+            exit 1
+          fi
+          # Keep the Edge Function owner allowlist aligned with the exact
+          # Google-authenticated owner already authorized for the AI worker.
+          # Validate every supplied versioned key without printing its value.
+          if ! [[ "$OFFICE_CONNECTOR_ENCRYPTION_KEY_CURRENT_VERSION" =~ ^[1-9][0-9]?$ ]]; then
+            echo "::error::OFFICE_CONNECTOR_ENCRYPTION_KEY_CURRENT_VERSION must be an integer from 1 to 99."
+            exit 1
+          fi
+          python3 - <<'PY'
+          import base64, os
+          names = ["OFFICE_CONNECTOR_ENCRYPTION_KEY", "OFFICE_CONNECTOR_ENCRYPTION_KEY_V1", "OFFICE_CONNECTOR_ENCRYPTION_KEY_V2", "OFFICE_CONNECTOR_ENCRYPTION_KEY_V3"]
+          for name in names:
+              value = os.environ.get(name, "")
+              if not value:
+                  continue
+              try:
+                  decoded = base64.b64decode(value, validate=True)
+              except Exception:
+                  raise SystemExit(f"{name} must be valid base64")
+              if len(decoded) != 32:
+                  raise SystemExit(f"{name} must decode to exactly 32 bytes")
+          PY
+          if [ -n "$META_APP_ID$META_APP_SECRET$OFFICE_META_REDIRECT_URI$TELEGRAM_BOT_TOKEN$OFFICE_TELEGRAM_BOT_USER_ID" ]; then
+            if [ -z "$OFFICE_APPROVAL_SIGNING_SECRET" ]; then
+              echo "::error::OFFICE_APPROVAL_SIGNING_SECRET is required when publishing connectors are configured."
+              exit 1
+            fi
+            active_key_var="OFFICE_CONNECTOR_ENCRYPTION_KEY_V${OFFICE_CONNECTOR_ENCRYPTION_KEY_CURRENT_VERSION}"
+            active_key="${!active_key_var:-}"
+            if [ "$OFFICE_CONNECTOR_ENCRYPTION_KEY_CURRENT_VERSION" = "1" ] && [ -z "$active_key" ]; then active_key="$OFFICE_CONNECTOR_ENCRYPTION_KEY"; fi
+            if [ -z "$active_key" ]; then
+              echo "::error::The active versioned connector encryption key is missing."
+              exit 1
+            fi
+          fi
+          if [ -n "$META_APP_ID$META_APP_SECRET$OFFICE_META_REDIRECT_URI" ]; then
+            if [ -z "$META_APP_ID" ] || [ -z "$META_APP_SECRET" ] || [ -z "$OFFICE_META_REDIRECT_URI" ]; then
+              echo "::error::Meta OAuth requires META_APP_ID, META_APP_SECRET and OFFICE_META_REDIRECT_URI together."
+              exit 1
+            fi
+            relay_root="$(printf '%s' "$OFFICE_RELAY_URL" | sed 's:/*$::')"
+            expected_redirect="$relay_root/oauth/meta/callback"
+            if [ "$OFFICE_META_REDIRECT_URI" != "$expected_redirect" ]; then
+              echo "::error::OFFICE_META_REDIRECT_URI must be the Relay callback URL: $expected_redirect"
+              exit 1
+            fi
+          fi
+          if [ -n "$TELEGRAM_BOT_TOKEN$OFFICE_TELEGRAM_BOT_USER_ID" ] && { [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$OFFICE_TELEGRAM_BOT_USER_ID" ]; }; then
+            echo "::error::Telegram setup requires both TELEGRAM_BOT_TOKEN and OFFICE_TELEGRAM_BOT_USER_ID."
+            exit 1
+          fi
+
+          secret_file="$(mktemp)"
+          trap 'rm -f "$secret_file"' EXIT
+          printf 'OFFICE_CONNECTOR_OWNER_USER_ID=%s\n' "$OFFICE_AI_OWNER_USER_ID" > "$secret_file"
+          configured="OFFICE_CONNECTOR_OWNER_USER_ID"
+          for name in OFFICE_AI_OWNER_USER_ID OFFICE_AI_WORKER_SECRET OFFICE_QUEUE_SECRET OFFICE_PUBLISHABLE_KEY OFFICE_APPROVAL_SIGNING_SECRET OFFICE_CONNECTOR_ENCRYPTION_KEY OFFICE_CONNECTOR_ENCRYPTION_KEY_V1 OFFICE_CONNECTOR_ENCRYPTION_KEY_V2 OFFICE_CONNECTOR_ENCRYPTION_KEY_V3 OFFICE_CONNECTOR_ENCRYPTION_KEY_CURRENT_VERSION META_APP_ID META_APP_SECRET OFFICE_META_REDIRECT_URI META_GRAPH_API_VERSION TELEGRAM_BOT_TOKEN OFFICE_TELEGRAM_BOT_USER_ID OFFICE_APP_URL STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET; do
+            value="$(printenv "$name" || true)"
+            if [ -n "$value" ]; then
+              printf '%s=%s\n' "$name" "$value" >> "$secret_file"
+              configured="$configured $name"
+            fi
+          done
+          supabase secrets set --project-ref "$project_ref" --env-file "$secret_file" --yes
+          echo "Office Relay secrets synchronized (names only):$configured"
+          if [ -n "${STRIPE_SECRET_KEY:-}" ]; then
+            echo "Stripe Checkout/webhook enabled at ${OFFICE_RELAY_URL%/}/stripe-webhook" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Stripe Checkout/webhook remains disabled: configure STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET Actions secrets." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "The optional Meta and Telegram connectors are enabled only when their complete secret sets are configured." >> "$GITHUB_STEP_SUMMARY"
+
+          echo "Deploying only the office-relay Edge Function."
+          supabase functions deploy office-relay --project-ref "$project_ref" --no-verify-jwt --yes
+          echo "office-relay deployment command completed." >> "$GITHUB_STEP_SUMMARY"
+          supabase functions deploy office-worker --project-ref "$project_ref" --no-verify-jwt --yes
+          echo "office-worker deployment command completed." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Smoke-test Relay public-key gate
+        if: steps.auth.outputs.ready == 'true'
+        env:
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY || secrets.SUPABASE_PUBLISHABLE_KEY || secrets.SUPABASE_ANON_KEY }}
+          OFFICE_RELAY_URL: ${{ vars.OFFICE_RELAY_URL || secrets.OFFICE_RELAY_URL || 'https://fksjltytevcmpjxzamhp.supabase.co/functions/v1/office-relay' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_PUBLISHABLE_KEY:-}" ]; then
+            echo "::warning::No publishable key is available for the post-deploy smoke test; deployment itself completed."
+            echo "Post-deploy request smoke test skipped (no SUPABASE_PUBLISHABLE_KEY Actions variable/secret)." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          response="$(mktemp)"
+          status="$(curl -sS -o "$response" -w '%{http_code}' \
+            -X POST "$OFFICE_RELAY_URL" \
+            -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
+            -H 'Content-Type: application/json' \
+            --data '{"action":"models"}')"
+          if [ "$status" != "200" ] || ! jq -e '.ok == true and .action == "models"' "$response" >/dev/null; then
+            echo "::error::office-relay smoke test failed (HTTP $status)."
+            exit 1
+          fi
+          echo "office-relay public-key route smoke test passed." >> "$GITHUB_STEP_SUMMARY"

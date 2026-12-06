@@ -1,0 +1,66 @@
+{
+ "kaaba": {
+  "page": "https://en.wikipedia.org/wiki/Kaaba",
+  "title": "Kaaba"
+ },
+ "haram": {
+  "page": "https://en.wikipedia.org/wiki/Masjid_al-Haram",
+  "title": "Masjid al-Haram"
+ },
+ "clock": {
+  "page": "https://en.wikipedia.org/wiki/The_Clock_Towers",
+  "title": "The Clock Towers"
+ },
+ "safa": {
+  "page": "https://en.wikipedia.org/wiki/Safa_and_Marwa",
+  "title": "Safa and Marwa"
+ },
+ "nour": {
+  "page": "https://en.wikipedia.org/wiki/Jabal_al-Nour",
+  "title": "Jabal al-Nour"
+ },
+ "hira": {
+  "page": "https://en.wikipedia.org/wiki/Jabal_al-Nour",
+  "title": "Jabal al-Nour"
+ },
+ "thawr": {
+  "page": "https://en.wikipedia.org/wiki/Jabal_Thawr",
+  "title": "Jabal Thawr"
+ },
+ "jamarat": {
+  "page": "https://en.wikipedia.org/wiki/Jamaraat_Bridge",
+  "title": "Jamaraat Bridge"
+ },
+ "muala": {
+  "page": "https://en.wikipedia.org/wiki/Jannat_al-Mu'alla",
+  "title": "Jannat al-Mu'alla"
+ },
+ "qubays": {
+  "page": "https://ar.wikipedia.org/wiki/%D8%AC%D8%A8%D9%84_%D8%A3%D8%A8%D9%8A_%D9%82%D8%A8%D9%8A%D8%B3",
+  "title": "جبل أبي قبيس"
+ },
+ "jinn": {
+  "page": "https://ar.wikipedia.org/wiki/%D9%85%D8%B3%D8%AC%D8%AF_%D8%A7%D9%84%D8%AC%D9%86",
+  "title": "مسجد الجن"
+ },
+ "library": {
+  "page": "https://ar.wikipedia.org/wiki/%D9%85%D9%83%D8%AA%D8%A8%D8%A9_%D9%85%D9%83%D8%A9_%D8%A7%D9%84%D9%85%D9%83%D8%B1%D9%85%D8%A9",
+  "title": "مكتبة مكة المكرمة"
+ },
+ "omar": {
+  "page": "https://en.wikipedia.org/wiki/Jabal_Omar",
+  "title": "Jabal Omar"
+ },
+ "bayah": {
+  "page": "https://ar.wikipedia.org/wiki/%D9%85%D8%B3%D8%AC%D8%AF_%D8%A7%D9%84%D8%A8%D9%8A%D8%B9%D8%A9",
+  "title": "مسجد البيعة"
+ },
+ "uqu": {
+  "page": "https://en.wikipedia.org/wiki/Umm_al-Qura_University",
+  "title": "Umm al-Qura University"
+ },
+ "haramain": {
+  "page": "https://en.wikipedia.org/wiki/Haramain_High_Speed_Railway",
+  "title": "Haramain High Speed Railway"
+ }
+}

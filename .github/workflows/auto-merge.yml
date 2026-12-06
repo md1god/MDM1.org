@@ -1,0 +1,125 @@
+name: Auto merge ready pull requests
+# Merges an open PR by itself once EVERYTHING is green: not a draft, no merge conflict, every check finished and
+# successful (at least one check must exist), author is the owner or Dependabot, and no "hold" label / "[hold]" in the title.
+# Anything else is left alone. After merging, it starts the deploy workflow (merges made with GITHUB_TOKEN do not trigger push workflows).
+#ar: يدمج طلبات السحب الجاهزة تلقائياً بعد نجاح كل الفحوصات؛ ضع وسم hold لإيقاف الدمج.
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+  checks: read
+  actions: write
+concurrency:
+  group: auto-merge
+  cancel-in-progress: false
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Merge green pull requests
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          TRUSTED: ${{ github.repository_owner }},dependabot[bot]
+          DEPLOY_WORKFLOW: ${{ vars.AUTO_MERGE_DEPLOY_WORKFLOW || 'deploy.yml' }}
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess, time
+
+          repo = os.environ["REPO"]
+          trusted = {t.strip().lower() for t in os.environ["TRUSTED"].split(",") if t.strip()}
+          deploy = os.environ.get("DEPLOY_WORKFLOW", "").strip()
+
+          def gh(*args, check=True):
+              p = subprocess.run(["gh", "api", *args], capture_output=True, text=True)
+              if p.returncode != 0:
+                  if check:
+                      raise RuntimeError(p.stderr.strip()[:300])
+                  return None
+              return json.loads(p.stdout) if p.stdout.strip() else {}
+
+          # Clean branches for PRs merged manually as well as PRs merged by this workflow.
+          # A branch is deleted only when its ref still points to the merged PR head and no open PR uses it as a head.
+          open_prs = gh(f"repos/{repo}/pulls?state=open&per_page=100")
+          for page in range(1, 6):
+              closed_prs = gh(f"repos/{repo}/pulls?state=closed&per_page=100&page={page}")
+              if not closed_prs:
+                  break
+              for closed in closed_prs:
+                  if closed.get("state") != "closed" or closed.get("head", {}).get("repo", {}).get("full_name") != repo:
+                      continue
+                  branch = closed.get("head", {}).get("ref", "")
+                  base_branch = closed.get("base", {}).get("ref", "")
+                  if not branch or branch in ("main", "gh-pages") or not base_branch:
+                      continue
+                  if any(p.get("head", {}).get("ref") == branch for p in open_prs):
+                      print(f"cleanup skipped: {branch} is still the head of an open PR")
+                      continue
+                  children = [
+                      child for child in open_prs
+                      if child.get("base", {}).get("ref") == branch
+                      and child.get("head", {}).get("repo", {}).get("full_name") == repo
+                  ]
+                  if not closed.get("merged_at") and children:
+                      print(f"cleanup deferred: closed unmerged branch {branch} still has open dependent PRs")
+                      continue
+                  ref = gh(f"repos/{repo}/git/ref/heads/{branch}", check=False)
+                  if not ref or ref.get("object", {}).get("sha") != closed.get("head", {}).get("sha"):
+                      continue
+                  if closed.get("merged_at"):
+                      for child in children:
+                          gh("-X", "PATCH", f"repos/{repo}/pulls/{child['number']}", "-f", f"base={base_branch}")
+                          print(f"#{child['number']} base updated: {branch} -> {base_branch}")
+                  deleted = gh("-X", "DELETE", f"repos/{repo}/git/refs/heads/{branch}", check=False)
+                  if deleted is not None:
+                      print(f"merged branch cleaned: {branch}")
+                  else:
+                      print(f"merged branch cleanup failed: {branch}")
+
+          merged = 0
+          for pr in gh(f"repos/{repo}/pulls?state=open&per_page=50"):
+              n, title = pr["number"], pr["title"]
+              if pr.get("draft"):
+                  continue
+              if pr["user"]["login"].lower() not in trusted:
+                  print(f"#{n} skipped: author {pr['user']['login']} is not trusted"); continue
+              if pr["head"]["repo"]["full_name"] != repo:
+                  print(f"#{n} skipped: fork"); continue
+              if "[hold]" in title.lower() or any(l["name"].lower() == "hold" for l in pr.get("labels", [])):
+                  print(f"#{n} skipped: on hold"); continue
+              full = gh(f"repos/{repo}/pulls/{n}")
+              if full.get("mergeable_state") != "clean" or full.get("mergeable") is not True:
+                  print(f"#{n} skipped: state={full.get('mergeable_state')}"); continue
+              runs = gh(f"repos/{repo}/commits/{full['head']['sha']}/check-runs?per_page=100").get("check_runs", [])
+              ok = bool(runs) and all(r["status"] == "completed" and r["conclusion"] in ("success", "neutral", "skipped") for r in runs)
+              if not ok:
+                  print(f"#{n} skipped: checks not all green ({len(runs)} runs)"); continue
+              try:
+                  gh("-X", "PUT", f"repos/{repo}/pulls/{n}/merge", "-f", "merge_method=squash", "-f", f"sha={full['head']['sha']}")
+                  branch = full["head"]["ref"]
+                  base_branch = full["base"]["ref"]
+                  # Re-point stacked child PRs before deleting their base branch.
+                  for child in gh(f"repos/{repo}/pulls?state=open&per_page=100"):
+                      if child["number"] == n or child.get("base", {}).get("ref") != branch:
+                          continue
+                      if child.get("head", {}).get("repo", {}).get("full_name") != repo:
+                          continue
+                      gh("-X", "PATCH", f"repos/{repo}/pulls/{child['number']}", "-f", f"base={base_branch}")
+                      print(f"#{child['number']} base updated: {branch} -> {base_branch}")
+                  deleted = gh("-X", "DELETE", f"repos/{repo}/git/refs/heads/{branch}", check=False)
+                  if deleted is not None:
+                      print(f"#{n} merged and source branch deleted: {branch}")
+                  else:
+                      print(f"#{n} merged; source branch deletion failed: {branch}")
+                  merged += 1
+              except Exception as e:  # noqa: BLE001
+                  print(f"#{n} merge refused: {e}")
+              time.sleep(3)
+          if merged and deploy:
+              p = subprocess.run(["gh", "workflow", "run", deploy, "--repo", repo, "--ref", "main"], capture_output=True, text=True)
+              print("deploy:", "started" if p.returncode == 0 else "could not start")
+          PY

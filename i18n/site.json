@@ -1,0 +1,1059 @@
+{
+  "note": "نصوص الصفحة الرئيسية لكل لغة + أسماء اللغات. لإضافة لغة: أضف كتلة جديدة هنا (نفس المفاتيح) وشغّل workflow «Publish multilingual pages».",
+  "langs": {
+    "en": {
+      "name": "English",
+      "locale": "en_US",
+      "title": "MDM1.org — the MDM1 world and community",
+      "description": "MDM1.org: the official platform of the MDM1 project — news, community, the whitepaper and the roadmap.",
+      "intro": "MDM1.org is the official platform of the MDM1 project. Here you will find official information, the whitepaper, the community and the roadmap.",
+      "notice": "",
+      "linksTitle": "Project pages",
+      "plansTitle": "Project plans",
+      "plansText": "Complete implementation plans for new digital projects, published in several languages.",
+      "links": {
+        "whitepaper": "Whitepaper",
+        "roadmap": "Roadmap",
+        "community": "Community",
+        "about": "About the project",
+        "faq": "Frequently asked questions"
+      },
+      "ui": {
+        "home": "Home",
+        "all": "All plans",
+        "label": "MDM1 · Project plan",
+        "page": "Page",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "es": {
+      "name": "Español",
+      "locale": "es_ES",
+      "title": "MDM1.org — el mundo MDM1, juegos y comunidad",
+      "description": "MDM1.org: la plataforma oficial del proyecto MDM1 — noticias, comunidad, juegos, el whitepaper y la hoja de ruta.",
+      "intro": "MDM1.org es la plataforma oficial del proyecto MDM1. Aquí encontrarás información oficial, el whitepaper, la comunidad, los juegos y la hoja de ruta.",
+      "notice": "",
+      "linksTitle": "Páginas oficiales",
+      "plansTitle": "Planes de proyecto",
+      "plansText": "Planes completos de implementación para nuevos proyectos digitales, publicados en varios idiomas.",
+      "links": {
+        "whitepaper": "Whitepaper",
+        "roadmap": "Hoja de ruta",
+        "community": "Comunidad",
+        "about": "Sobre el proyecto"
+      },
+      "ui": {
+        "home": "Inicio",
+        "all": "Todos los planes",
+        "label": "MDM1 · Plan de proyecto",
+        "page": "Página",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "pt": {
+      "name": "Português",
+      "locale": "pt_BR",
+      "title": "MDM1.org — o mundo MDM1, jogos e comunidade",
+      "description": "MDM1.org: a plataforma oficial do projeto MDM1 — notícias, comunidade, jogos, o whitepaper e o roteiro.",
+      "intro": "O MDM1.org é a plataforma oficial do projeto MDM1. Aqui você encontra informações oficiais, o whitepaper, a comunidade, os jogos e o roteiro.",
+      "notice": "",
+      "linksTitle": "Páginas oficiais",
+      "plansTitle": "Planos de projeto",
+      "plansText": "Planos completos de implementação para novos projetos digitais, publicados em vários idiomas.",
+      "links": {
+        "whitepaper": "Whitepaper",
+        "roadmap": "Roteiro",
+        "community": "Comunidade",
+        "about": "Sobre o projeto"
+      },
+      "ui": {
+        "home": "Início",
+        "all": "Todos os planos",
+        "label": "MDM1 · Plano de projeto",
+        "page": "Página",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "id": {
+      "name": "Bahasa Indonesia",
+      "locale": "id_ID",
+      "title": "MDM1.org — dunia MDM1, game, dan komunitas",
+      "description": "MDM1.org: platform resmi proyek MDM1 — berita, komunitas, game, whitepaper, dan peta jalan.",
+      "intro": "MDM1.org adalah platform resmi proyek MDM1. Di sini Anda dapat menemukan informasi resmi, whitepaper, komunitas, game, dan peta jalan.",
+      "notice": "",
+      "linksTitle": "Halaman resmi",
+      "plansTitle": "Rencana proyek",
+      "plansText": "Rencana implementasi lengkap untuk proyek digital baru, dipublikasikan dalam beberapa bahasa.",
+      "links": {
+        "whitepaper": "Whitepaper",
+        "roadmap": "Peta jalan",
+        "community": "Komunitas",
+        "about": "Tentang proyek"
+      },
+      "ui": {
+        "home": "Beranda",
+        "all": "Semua rencana",
+        "label": "MDM1 · Rencana proyek",
+        "page": "Halaman",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "tr": {
+      "name": "Türkçe",
+      "locale": "tr_TR",
+      "title": "MDM1.org — MDM1 dünyası, oyunlar ve topluluk",
+      "description": "MDM1.org: MDM1 projesinin resmi platformu — haberler, topluluk, oyunlar, whitepaper ve yol haritası.",
+      "intro": "MDM1.org, MDM1 projesinin resmi platformudur. Burada resmi bilgileri, whitepaper'ı, topluluğu, oyunları ve yol haritasını bulabilirsiniz.",
+      "notice": "",
+      "linksTitle": "Resmi sayfalar",
+      "plansTitle": "Proje planları",
+      "plansText": "Yeni dijital projeler için eksiksiz uygulama planları, birden fazla dilde yayınlanmaktadır.",
+      "links": {
+        "whitepaper": "Whitepaper",
+        "roadmap": "Yol haritası",
+        "community": "Topluluk",
+        "about": "Proje hakkında"
+      },
+      "ui": {
+        "home": "Ana sayfa",
+        "all": "Tüm planlar",
+        "label": "MDM1 · Proje planı",
+        "page": "Sayfa",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "fr": {
+      "name": "Français",
+      "locale": "fr_FR",
+      "title": "MDM1.org — l'univers MDM1, jeux et communauté",
+      "description": "MDM1.org : la plateforme officielle du projet MDM1 — actualités, communauté, jeux, livre blanc et feuille de route.",
+      "intro": "MDM1.org est la plateforme officielle du projet MDM1. Vous y trouverez les informations officielles, le livre blanc, la communauté, les jeux et la feuille de route.",
+      "notice": "",
+      "linksTitle": "Pages officielles",
+      "plansTitle": "Plans de projet",
+      "plansText": "Plans de mise en œuvre complets pour de nouveaux projets numériques, publiés en plusieurs langues.",
+      "links": {
+        "whitepaper": "Livre blanc",
+        "roadmap": "Feuille de route",
+        "community": "Communauté",
+        "about": "À propos du projet"
+      },
+      "ui": {
+        "home": "Accueil",
+        "all": "Tous les plans",
+        "label": "MDM1 · Plan de projet",
+        "page": "Page",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "de": {
+      "name": "Deutsch",
+      "locale": "de_DE",
+      "title": "MDM1.org — die MDM1-Welt, Spiele und Community",
+      "description": "MDM1.org: die offizielle Plattform des MDM1-Projekts — Neuigkeiten, Community, Spiele, Whitepaper und Roadmap.",
+      "intro": "MDM1.org ist die offizielle Plattform des MDM1-Projekts. Hier finden Sie offizielle Informationen, das Whitepaper, die Community, Spiele und die Roadmap.",
+      "notice": "",
+      "linksTitle": "Offizielle Seiten",
+      "plansTitle": "Projektpläne",
+      "plansText": "Vollständige Umsetzungspläne für neue digitale Projekte, in mehreren Sprachen veröffentlicht.",
+      "links": {
+        "whitepaper": "Whitepaper",
+        "roadmap": "Roadmap",
+        "community": "Community",
+        "about": "Über das Projekt"
+      },
+      "ui": {
+        "home": "Startseite",
+        "all": "Alle Pläne",
+        "label": "MDM1 · Projektplan",
+        "page": "Seite",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "hi": {
+      "name": "हिन्दी",
+      "locale": "hi_IN",
+      "title": "MDM1.org — MDM1 की दुनिया, गेम्स और समुदाय",
+      "description": "MDM1.org: MDM1 परियोजना का आधिकारिक प्लेटफ़ॉर्म — समाचार, समुदाय, गेम्स, व्हाइटपेपर और रोडमैप।",
+      "intro": "MDM1.org, MDM1 परियोजना का आधिकारिक प्लेटफ़ॉर्म है। यहाँ आपको आधिकारिक जानकारी, व्हाइटपेपर, समुदाय, गेम्स और रोडमैप मिलेंगे।",
+      "notice": "",
+      "linksTitle": "आधिकारिक पृष्ठ",
+      "plansTitle": "परियोजना योजनाएँ",
+      "plansText": "नई डिजिटल परियोजनाओं के लिए पूरी कार्यान्वयन योजनाएँ, कई भाषाओं में प्रकाशित।",
+      "links": {
+        "whitepaper": "व्हाइटपेपर",
+        "roadmap": "रोडमैप",
+        "community": "समुदाय",
+        "about": "परियोजना के बारे में"
+      },
+      "ui": {
+        "home": "होम",
+        "all": "सभी योजनाएँ",
+        "label": "MDM1 · परियोजना योजना",
+        "page": "पृष्ठ",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "ru": {
+      "name": "Русский",
+      "locale": "ru_RU",
+      "title": "MDM1.org — мир MDM1, игры и сообщество",
+      "description": "MDM1.org: официальная платформа проекта MDM1 — новости, сообщество, игры, whitepaper и дорожная карта.",
+      "intro": "MDM1.org — официальная платформа проекта MDM1. Здесь вы найдёте официальную информацию, whitepaper, сообщество, игры и дорожную карту.",
+      "notice": "",
+      "linksTitle": "Официальные страницы",
+      "plansTitle": "Планы проектов",
+      "plansText": "Полные планы реализации новых цифровых проектов, опубликованные на нескольких языках.",
+      "links": {
+        "whitepaper": "Whitepaper",
+        "roadmap": "Дорожная карта",
+        "community": "Сообщество",
+        "about": "О проекте"
+      },
+      "ui": {
+        "home": "Главная",
+        "all": "Все планы",
+        "label": "MDM1 · План проекта",
+        "page": "Страница",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "he": {
+      "name": "עברית",
+      "locale": "he_IL",
+      "dir": "rtl",
+      "title": "MDM1.org — עולם MDM1, משחקים וקהילה",
+      "description": "MDM1.org: הפלטפורמה הרשמית של פרויקט MDM1 — חדשות, קהילה, משחקים, הנייר הלבן ומפת הדרכים.",
+      "intro": "MDM1.org היא הפלטפורמה הרשמית של פרויקט MDM1. כאן תמצאו מידע רשמי, את הנייר הלבן, את הקהילה, משחקים ואת מפת הדרכים.",
+      "notice": "",
+      "linksTitle": "דפי הפרויקט",
+      "links": {
+        "whitepaper": "נייר לבן",
+        "roadmap": "מפת דרכים",
+        "community": "קהילה",
+        "about": "אודות הפרויקט",
+        "faq": "שאלות נפוצות"
+      },
+      "ui": {
+        "home": "דף הבית",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "nl": {
+      "name": "Nederlands",
+      "locale": "nl_NL",
+      "title": "MDM1.org — de wereld van MDM1, games en gemeenschap",
+      "description": "MDM1.org: het officiële platform van het MDM1-project — nieuws, gemeenschap, games, de whitepaper en de roadmap.",
+      "intro": "MDM1.org is het officiële platform van het MDM1-project. Hier vind je officiële informatie, de whitepaper, de gemeenschap, games en de roadmap.",
+      "notice": "",
+      "linksTitle": "Projectpagina's",
+      "links": {
+        "whitepaper": "Whitepaper",
+        "roadmap": "Roadmap",
+        "community": "Gemeenschap",
+        "about": "Over het project",
+        "faq": "Veelgestelde vragen"
+      },
+      "ui": {
+        "home": "Home",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "it": {
+      "name": "Italiano",
+      "locale": "it_IT",
+      "title": "MDM1.org — il mondo MDM1, giochi e comunità",
+      "description": "MDM1.org: la piattaforma ufficiale del progetto MDM1 — notizie, comunità, giochi, il whitepaper e la roadmap.",
+      "intro": "MDM1.org è la piattaforma ufficiale del progetto MDM1. Qui trovi informazioni ufficiali, il whitepaper, la comunità, i giochi e la roadmap.",
+      "notice": "",
+      "linksTitle": "Pagine ufficiali",
+      "links": {
+        "whitepaper": "Whitepaper",
+        "roadmap": "Roadmap",
+        "community": "Comunità",
+        "about": "Il progetto"
+      },
+      "ui": {
+        "home": "Home",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "pl": {
+      "name": "Polski",
+      "locale": "pl_PL",
+      "title": "MDM1.org — świat MDM1, gry i społeczność",
+      "description": "MDM1.org: oficjalna platforma projektu MDM1 — wiadomości, społeczność, gry, whitepaper i mapa drogowa.",
+      "intro": "MDM1.org to oficjalna platforma projektu MDM1. Znajdziesz tu oficjalne informacje, whitepaper, społeczność, gry i mapę drogową.",
+      "notice": "",
+      "linksTitle": "Strony oficjalne",
+      "links": {
+        "whitepaper": "Whitepaper",
+        "roadmap": "Mapa drogowa",
+        "community": "Społeczność",
+        "about": "O projekcie"
+      },
+      "ui": {
+        "home": "Strona główna",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "uk": {
+      "name": "Українська",
+      "locale": "uk_UA",
+      "title": "MDM1.org — світ MDM1, ігри та спільнота",
+      "description": "MDM1.org: офіційна платформа проєкту MDM1 — новини, спільнота, ігри, whitepaper і дорожня карта.",
+      "intro": "MDM1.org — офіційна платформа проєкту MDM1. Тут ви знайдете офіційну інформацію, whitepaper, спільноту, ігри та дорожню карту.",
+      "notice": "",
+      "linksTitle": "Офіційні сторінки",
+      "links": {
+        "whitepaper": "Whitepaper",
+        "roadmap": "Дорожня карта",
+        "community": "Спільнота",
+        "about": "Про проєкт"
+      },
+      "ui": {
+        "home": "Головна",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "ro": {
+      "name": "Română",
+      "locale": "ro_RO",
+      "title": "MDM1.org — lumea MDM1, jocuri și comunitate",
+      "description": "MDM1.org: platforma oficială a proiectului MDM1 — noutăți, comunitate, jocuri, whitepaper-ul și foaia de parcurs.",
+      "intro": "MDM1.org este platforma oficială a proiectului MDM1. Aici găsești informații oficiale, whitepaper-ul, comunitatea, jocurile și foaia de parcurs.",
+      "notice": "",
+      "linksTitle": "Pagini oficiale",
+      "links": {
+        "whitepaper": "Whitepaper",
+        "roadmap": "Foaia de parcurs",
+        "community": "Comunitate",
+        "about": "Despre proiect"
+      },
+      "ui": {
+        "home": "Acasă",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "el": {
+      "name": "Ελληνικά",
+      "locale": "el_GR",
+      "title": "MDM1.org — ο κόσμος του MDM1, παιχνίδια και κοινότητα",
+      "description": "MDM1.org: η επίσημη πλατφόρμα του έργου MDM1 — νέα, κοινότητα, παιχνίδια, το whitepaper και ο οδικός χάρτης.",
+      "intro": "Το MDM1.org είναι η επίσημη πλατφόρμα του έργου MDM1. Εδώ θα βρείτε επίσημες πληροφορίες, το whitepaper, την κοινότητα, παιχνίδια και τον οδικό χάρτη.",
+      "notice": "",
+      "linksTitle": "Επίσημες σελίδες",
+      "links": {
+        "whitepaper": "Whitepaper",
+        "roadmap": "Οδικός χάρτης",
+        "community": "Κοινότητα",
+        "about": "Σχετικά με το έργο"
+      },
+      "ui": {
+        "home": "Αρχική",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "cs": {
+      "name": "Čeština",
+      "locale": "cs_CZ",
+      "title": "MDM1.org — svět MDM1, hry a komunita",
+      "description": "MDM1.org: oficiální platforma projektu MDM1 — novinky, komunita, hry, whitepaper a plán vývoje.",
+      "intro": "MDM1.org je oficiální platforma projektu MDM1. Najdete zde oficiální informace, whitepaper, komunitu, hry a plán vývoje.",
+      "notice": "",
+      "linksTitle": "Oficiální stránky",
+      "links": {
+        "whitepaper": "Whitepaper",
+        "roadmap": "Plán vývoje",
+        "community": "Komunita",
+        "about": "O projektu"
+      },
+      "ui": {
+        "home": "Domů",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "sv": {
+      "name": "Svenska",
+      "locale": "sv_SE",
+      "title": "MDM1.org — MDM1-världen, spel och gemenskap",
+      "description": "MDM1.org: den officiella plattformen för MDM1-projektet — nyheter, gemenskap, spel, whitepaper och färdplan.",
+      "intro": "MDM1.org är den officiella plattformen för MDM1-projektet. Här hittar du officiell information, whitepaper, gemenskapen, spel och färdplanen.",
+      "notice": "",
+      "linksTitle": "Officiella sidor",
+      "links": {
+        "whitepaper": "Whitepaper",
+        "roadmap": "Färdplan",
+        "community": "Gemenskap",
+        "about": "Om projektet"
+      },
+      "ui": {
+        "home": "Hem",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "hu": {
+      "name": "Magyar",
+      "locale": "hu_HU",
+      "title": "MDM1.org — az MDM1 világa, játékok és közösség",
+      "description": "MDM1.org: az MDM1 projekt hivatalos platformja — hírek, közösség, játékok, a whitepaper és az ütemterv.",
+      "intro": "Az MDM1.org az MDM1 projekt hivatalos platformja. Itt hivatalos információkat, a whitepapert, a közösséget, játékokat és az ütemtervet találod.",
+      "notice": "",
+      "linksTitle": "Hivatalos oldalak",
+      "links": {
+        "whitepaper": "Whitepaper",
+        "roadmap": "Ütemterv",
+        "community": "Közösség",
+        "about": "A projektről"
+      },
+      "ui": {
+        "home": "Kezdőlap",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "bg": {
+      "name": "Български",
+      "locale": "bg_BG",
+      "title": "MDM1.org — светът на MDM1, игри и общност",
+      "description": "MDM1.org: официалната платформа на проекта MDM1 — новини, общност, игри, whitepaper и пътна карта.",
+      "intro": "MDM1.org е официалната платформа на проекта MDM1. Тук ще намерите официална информация, whitepaper, общността, игри и пътната карта.",
+      "notice": "",
+      "linksTitle": "Официални страници",
+      "links": {
+        "whitepaper": "Whitepaper",
+        "roadmap": "Пътна карта",
+        "community": "Общност",
+        "about": "За проекта"
+      },
+      "ui": {
+        "home": "Начало",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "sr": {
+      "name": "Srpski",
+      "locale": "sr_RS",
+      "title": "MDM1.org — svet MDM1, igre i zajednica",
+      "description": "MDM1.org: zvanična platforma projekta MDM1 — vesti, zajednica, igre, whitepaper i mapa puta.",
+      "intro": "MDM1.org je zvanična platforma projekta MDM1. Ovde ćete naći zvanične informacije, whitepaper, zajednicu, igre i mapu puta.",
+      "notice": "",
+      "linksTitle": "Zvanične stranice",
+      "links": {
+        "whitepaper": "Whitepaper",
+        "roadmap": "Mapa puta",
+        "community": "Zajednica",
+        "about": "O projektu"
+      },
+      "ui": {
+        "home": "Početna",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "hr": {
+      "name": "Hrvatski",
+      "locale": "hr_HR",
+      "title": "MDM1.org — svijet MDM1, igre i zajednica",
+      "description": "MDM1.org: službena platforma projekta MDM1 — vijesti, zajednica, igre, whitepaper i plan razvoja.",
+      "intro": "MDM1.org je službena platforma projekta MDM1. Ovdje ćete pronaći službene informacije, whitepaper, zajednicu, igre i plan razvoja.",
+      "notice": "",
+      "linksTitle": "Službene stranice",
+      "links": {
+        "whitepaper": "Whitepaper",
+        "roadmap": "Plan razvoja",
+        "community": "Zajednica",
+        "about": "O projektu"
+      },
+      "ui": {
+        "home": "Početna",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "da": {
+      "name": "Dansk",
+      "locale": "da_DK",
+      "title": "MDM1.org — MDM1-verdenen, spil og fællesskab",
+      "description": "MDM1.org: den officielle platform for MDM1-projektet — nyheder, fællesskab, spil, whitepaper og køreplan.",
+      "intro": "MDM1.org er den officielle platform for MDM1-projektet. Her finder du officiel information, whitepaper, fællesskabet, spil og køreplanen.",
+      "notice": "",
+      "linksTitle": "Officielle sider",
+      "links": {
+        "whitepaper": "Whitepaper",
+        "roadmap": "Køreplan",
+        "community": "Fællesskab",
+        "about": "Om projektet"
+      },
+      "ui": {
+        "home": "Forside",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "fi": {
+      "name": "Suomi",
+      "locale": "fi_FI",
+      "title": "MDM1.org — MDM1-maailma, pelit ja yhteisö",
+      "description": "MDM1.org: MDM1-projektin virallinen alusta — uutiset, yhteisö, pelit, whitepaper ja tiekartta.",
+      "intro": "MDM1.org on MDM1-projektin virallinen alusta. Täältä löydät viralliset tiedot, whitepaperin, yhteisön, pelit ja tiekartan.",
+      "notice": "",
+      "linksTitle": "Viralliset sivut",
+      "links": {
+        "whitepaper": "Whitepaper",
+        "roadmap": "Tiekartta",
+        "community": "Yhteisö",
+        "about": "Tietoa projektista"
+      },
+      "ui": {
+        "home": "Etusivu",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "no": {
+      "name": "Norsk",
+      "locale": "nb_NO",
+      "hreflang": "nb",
+      "title": "MDM1.org — MDM1-verdenen, spill og fellesskap",
+      "description": "MDM1.org: den offisielle plattformen for MDM1-prosjektet — nyheter, fellesskap, spill, whitepaper og veikart.",
+      "intro": "MDM1.org er den offisielle plattformen for MDM1-prosjektet. Her finner du offisiell informasjon, whitepaper, fellesskapet, spill og veikartet.",
+      "notice": "",
+      "linksTitle": "Offisielle sider",
+      "links": {
+        "whitepaper": "Whitepaper",
+        "roadmap": "Veikart",
+        "community": "Fellesskap",
+        "about": "Om prosjektet"
+      },
+      "ui": {
+        "home": "Hjem",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "sk": {
+      "name": "Slovenčina",
+      "locale": "sk_SK",
+      "title": "MDM1.org — svet MDM1, hry a komunita",
+      "description": "MDM1.org: oficiálna platforma projektu MDM1 — novinky, komunita, hry, whitepaper a plán vývoja.",
+      "intro": "MDM1.org je oficiálna platforma projektu MDM1. Nájdete tu oficiálne informácie, whitepaper, komunitu, hry a plán vývoja.",
+      "notice": "",
+      "linksTitle": "Oficiálne stránky",
+      "links": {
+        "whitepaper": "Whitepaper",
+        "roadmap": "Plán vývoja",
+        "community": "Komunita",
+        "about": "O projekte"
+      },
+      "ui": {
+        "home": "Domov",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "ca": {
+      "name": "Català",
+      "locale": "ca_ES",
+      "title": "MDM1.org — el món MDM1, jocs i comunitat",
+      "description": "MDM1.org: la plataforma oficial del projecte MDM1 — notícies, comunitat, jocs, el whitepaper i la fulla de ruta.",
+      "intro": "MDM1.org és la plataforma oficial del projecte MDM1. Aquí trobaràs informació oficial, el whitepaper, la comunitat, els jocs i la fulla de ruta.",
+      "notice": "",
+      "linksTitle": "Pàgines oficials",
+      "links": {
+        "whitepaper": "Whitepaper",
+        "roadmap": "Fulla de ruta",
+        "community": "Comunitat",
+        "about": "Sobre el projecte"
+      },
+      "ui": {
+        "home": "Inici",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "lt": {
+      "name": "Lietuvių",
+      "locale": "lt_LT",
+      "title": "MDM1.org — MDM1 pasaulis, žaidimai ir bendruomenė",
+      "description": "MDM1.org: oficiali MDM1 projekto platforma — naujienos, bendruomenė, žaidimai, baltoji knyga ir veiksmų planas.",
+      "intro": "MDM1.org yra oficiali MDM1 projekto platforma. Čia rasite oficialią informaciją, baltąją knygą, bendruomenę, žaidimus ir veiksmų planą.",
+      "notice": "",
+      "linksTitle": "Oficialūs puslapiai",
+      "links": {
+        "whitepaper": "Baltoji knyga",
+        "roadmap": "Veiksmų planas",
+        "community": "Bendruomenė",
+        "about": "Apie projektą"
+      },
+      "ui": {
+        "home": "Pradžia",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "fa": {
+      "name": "فارسی",
+      "locale": "fa_IR",
+      "dir": "rtl",
+      "title": "MDM1.org — دنیای MDM1، بازی‌ها و جامعه",
+      "description": "MDM1.org: پلتفرم رسمی پروژه MDM1 — اخبار، جامعه، بازی‌ها، وایت‌پیپر و نقشه راه.",
+      "intro": "MDM1.org پلتفرم رسمی پروژه MDM1 است. در اینجا اطلاعات رسمی، وایت‌پیپر، جامعه، بازی‌ها و نقشه راه را می‌یابید.",
+      "notice": "",
+      "linksTitle": "صفحات رسمی",
+      "links": {
+        "whitepaper": "وایت‌پیپر",
+        "roadmap": "نقشه راه",
+        "community": "جامعه",
+        "about": "درباره پروژه"
+      },
+      "ui": {
+        "home": "خانه",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "ur": {
+      "name": "اردو",
+      "locale": "ur_PK",
+      "dir": "rtl",
+      "title": "MDM1.org — MDM1 کی دنیا، گیمز اور کمیونٹی",
+      "description": "MDM1.org: MDM1 پروجیکٹ کا سرکاری پلیٹ فارم — خبریں، کمیونٹی، گیمز، وائٹ پیپر اور روڈ میپ۔",
+      "intro": "MDM1.org پروجیکٹ MDM1 کا سرکاری پلیٹ فارم ہے۔ یہاں آپ کو سرکاری معلومات، وائٹ پیپر، کمیونٹی، گیمز اور روڈ میپ ملیں گے۔",
+      "notice": "",
+      "linksTitle": "سرکاری صفحات",
+      "links": {
+        "whitepaper": "وائٹ پیپر",
+        "roadmap": "روڈ میپ",
+        "community": "کمیونٹی",
+        "about": "پروجیکٹ کے بارے میں"
+      },
+      "ui": {
+        "home": "ہوم",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "bn": {
+      "name": "বাংলা",
+      "locale": "bn_BD",
+      "title": "MDM1.org — MDM1 এর জগৎ, গেম ও কমিউনিটি",
+      "description": "MDM1.org: MDM1 প্রকল্পের অফিসিয়াল প্ল্যাটফর্ম — খবর, কমিউনিটি, গেম, হোয়াইটপেপার ও রোডম্যাপ।",
+      "intro": "MDM1.org হলো MDM1 প্রকল্পের অফিসিয়াল প্ল্যাটফর্ম। এখানে পাবেন অফিসিয়াল তথ্য, হোয়াইটপেপার, কমিউনিটি, গেম ও রোডম্যাপ।",
+      "notice": "",
+      "linksTitle": "অফিসিয়াল পাতা",
+      "links": {
+        "whitepaper": "হোয়াইটপেপার",
+        "roadmap": "রোডম্যাপ",
+        "community": "কমিউনিটি",
+        "about": "প্রকল্প সম্পর্কে"
+      },
+      "ui": {
+        "home": "হোম",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "ta": {
+      "name": "தமிழ்",
+      "locale": "ta_IN",
+      "title": "MDM1.org — MDM1 உலகம், விளையாட்டுகள் மற்றும் சமூகம்",
+      "description": "MDM1.org: MDM1 திட்டத்தின் அதிகாரப்பூர்வ தளம் — செய்திகள், சமூகம், விளையாட்டுகள், வெள்ளை அறிக்கை மற்றும் வழிகாட்டி வரைபடம்.",
+      "intro": "MDM1.org என்பது MDM1 திட்டத்தின் அதிகாரப்பூர்வ தளம். இங்கே அதிகாரப்பூர்வ தகவல்கள், வெள்ளை அறிக்கை, சமூகம், விளையாட்டுகள் மற்றும் வழிகாட்டி வரைபடத்தைக் காணலாம்.",
+      "notice": "",
+      "linksTitle": "அதிகாரப்பூர்வ பக்கங்கள்",
+      "links": {
+        "whitepaper": "வெள்ளை அறிக்கை",
+        "roadmap": "வழிகாட்டி வரைபடம்",
+        "community": "சமூகம்",
+        "about": "திட்டம் பற்றி"
+      },
+      "ui": {
+        "home": "முகப்பு",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "te": {
+      "name": "తెలుగు",
+      "locale": "te_IN",
+      "title": "MDM1.org — MDM1 ప్రపంచం, ఆటలు మరియు సమాజం",
+      "description": "MDM1.org: MDM1 ప్రాజెక్ట్ అధికారిక వేదిక — వార్తలు, సమాజం, ఆటలు, వైట్‌పేపర్ మరియు రోడ్‌మ్యాప్.",
+      "intro": "MDM1.org అనేది MDM1 ప్రాజెక్ట్ యొక్క అధికారిక వేదిక. ఇక్కడ అధికారిక సమాచారం, వైట్‌పేపర్, సమాజం, ఆటలు మరియు రోడ్‌మ్యాప్ లభిస్తాయి.",
+      "notice": "",
+      "linksTitle": "అధికారిక పేజీలు",
+      "links": {
+        "whitepaper": "వైట్‌పేపర్",
+        "roadmap": "రోడ్‌మ్యాప్",
+        "community": "సమాజం",
+        "about": "ప్రాజెక్ట్ గురించి"
+      },
+      "ui": {
+        "home": "హోమ్",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "mr": {
+      "name": "मराठी",
+      "locale": "mr_IN",
+      "title": "MDM1.org — MDM1 चे जग, खेळ आणि समुदाय",
+      "description": "MDM1.org: MDM1 प्रकल्पाचे अधिकृत व्यासपीठ — बातम्या, समुदाय, खेळ, व्हाइटपेपर आणि रोडमॅप.",
+      "intro": "MDM1.org हे MDM1 प्रकल्पाचे अधिकृत व्यासपीठ आहे. येथे तुम्हाला अधिकृत माहिती, व्हाइटपेपर, समुदाय, खेळ आणि रोडमॅप मिळेल.",
+      "notice": "",
+      "linksTitle": "अधिकृत पृष्ठे",
+      "links": {
+        "whitepaper": "व्हाइटपेपर",
+        "roadmap": "रोडमॅप",
+        "community": "समुदाय",
+        "about": "प्रकल्पाबद्दल"
+      },
+      "ui": {
+        "home": "मुख्यपृष्ठ",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "gu": {
+      "name": "ગુજરાતી",
+      "locale": "gu_IN",
+      "title": "MDM1.org — MDM1 ની દુનિયા, રમતો અને સમુદાય",
+      "description": "MDM1.org: MDM1 પ્રોજેક્ટનું સત્તાવાર પ્લેટફોર્મ — સમાચાર, સમુદાય, રમતો, વ્હાઇટપેપર અને રોડમેપ.",
+      "intro": "MDM1.org એ MDM1 પ્રોજેક્ટનું સત્તાવાર પ્લેટફોર્મ છે. અહીં તમને સત્તાવાર માહિતી, વ્હાઇટપેપર, સમુદાય, રમતો અને રોડમેપ મળશે.",
+      "notice": "",
+      "linksTitle": "સત્તાવાર પૃષ્ઠો",
+      "links": {
+        "whitepaper": "વ્હાઇટપેપર",
+        "roadmap": "રોડમેપ",
+        "community": "સમુદાય",
+        "about": "પ્રોજેક્ટ વિશે"
+      },
+      "ui": {
+        "home": "હોમ",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "pa": {
+      "name": "ਪੰਜਾਬੀ",
+      "locale": "pa_IN",
+      "title": "MDM1.org — MDM1 ਦੀ ਦੁਨੀਆ, ਖੇਡਾਂ ਅਤੇ ਭਾਈਚਾਰਾ",
+      "description": "MDM1.org: MDM1 ਪ੍ਰੋਜੈਕਟ ਦਾ ਅਧਿਕਾਰਤ ਪਲੇਟਫਾਰਮ — ਖ਼ਬਰਾਂ, ਭਾਈਚਾਰਾ, ਖੇਡਾਂ, ਵਾਈਟਪੇਪਰ ਅਤੇ ਰੋਡਮੈਪ।",
+      "intro": "MDM1.org MDM1 ਪ੍ਰੋਜੈਕਟ ਦਾ ਅਧਿਕਾਰਤ ਪਲੇਟਫਾਰਮ ਹੈ। ਇੱਥੇ ਤੁਹਾਨੂੰ ਅਧਿਕਾਰਤ ਜਾਣਕਾਰੀ, ਵਾਈਟਪੇਪਰ, ਭਾਈਚਾਰਾ, ਖੇਡਾਂ ਅਤੇ ਰੋਡਮੈਪ ਮਿਲੇਗਾ।",
+      "notice": "",
+      "linksTitle": "ਅਧਿਕਾਰਤ ਪੰਨੇ",
+      "links": {
+        "whitepaper": "ਵਾਈਟਪੇਪਰ",
+        "roadmap": "ਰੋਡਮੈਪ",
+        "community": "ਭਾਈਚਾਰਾ",
+        "about": "ਪ੍ਰੋਜੈਕਟ ਬਾਰੇ"
+      },
+      "ui": {
+        "home": "ਮੁੱਖ ਪੰਨਾ",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "ne": {
+      "name": "नेपाली",
+      "locale": "ne_NP",
+      "title": "MDM1.org — MDM1 को संसार, खेल र समुदाय",
+      "description": "MDM1.org: MDM1 परियोजनाको आधिकारिक प्लेटफर्म — समाचार, समुदाय, खेल, ह्वाइटपेपर र रोडम्याप।",
+      "intro": "MDM1.org MDM1 परियोजनाको आधिकारिक प्लेटफर्म हो। यहाँ तपाईंले आधिकारिक जानकारी, ह्वाइटपेपर, समुदाय, खेल र रोडम्याप पाउनुहुनेछ।",
+      "notice": "",
+      "linksTitle": "आधिकारिक पृष्ठहरू",
+      "links": {
+        "whitepaper": "ह्वाइटपेपर",
+        "roadmap": "रोडम्याप",
+        "community": "समुदाय",
+        "about": "परियोजनाबारे"
+      },
+      "ui": {
+        "home": "गृहपृष्ठ",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "zh": {
+      "name": "简体中文",
+      "locale": "zh_CN",
+      "hreflang": "zh-CN",
+      "title": "MDM1.org — MDM1 世界、游戏与社区",
+      "description": "MDM1.org：MDM1 项目官方平台——新闻、社区、游戏、白皮书与路线图。",
+      "intro": "MDM1.org 是 MDM1 项目的官方平台。在这里您可以找到官方信息、白皮书、社区、游戏和路线图。",
+      "notice": "",
+      "linksTitle": "官方页面",
+      "links": {
+        "whitepaper": "白皮书",
+        "roadmap": "路线图",
+        "community": "社区",
+        "about": "关于项目"
+      },
+      "ui": {
+        "home": "首页",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "zh-tw": {
+      "name": "繁體中文",
+      "locale": "zh_TW",
+      "hreflang": "zh-TW",
+      "title": "MDM1.org — MDM1 世界、遊戲與社群",
+      "description": "MDM1.org：MDM1 專案官方平台——新聞、社群、遊戲、白皮書與路線圖。",
+      "intro": "MDM1.org 是 MDM1 專案的官方平台。在這裡您可以找到官方資訊、白皮書、社群、遊戲和路線圖。",
+      "notice": "",
+      "linksTitle": "官方頁面",
+      "links": {
+        "whitepaper": "白皮書",
+        "roadmap": "路線圖",
+        "community": "社群",
+        "about": "關於專案"
+      },
+      "ui": {
+        "home": "首頁",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "ja": {
+      "name": "日本語",
+      "locale": "ja_JP",
+      "title": "MDM1.org — MDM1の世界、ゲーム、コミュニティ",
+      "description": "MDM1.org：MDM1プロジェクトの公式プラットフォーム。ニュース、コミュニティ、ゲーム、ホワイトペーパー、ロードマップ。",
+      "intro": "MDM1.orgはMDM1プロジェクトの公式プラットフォームです。公式情報、ホワイトペーパー、コミュニティ、ゲーム、ロードマップをご覧いただけます。",
+      "notice": "",
+      "linksTitle": "公式ページ",
+      "links": {
+        "whitepaper": "ホワイトペーパー",
+        "roadmap": "ロードマップ",
+        "community": "コミュニティ",
+        "about": "プロジェクトについて"
+      },
+      "ui": {
+        "home": "ホーム",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "ko": {
+      "name": "한국어",
+      "locale": "ko_KR",
+      "title": "MDM1.org — MDM1 세계, 게임, 커뮤니티",
+      "description": "MDM1.org: MDM1 프로젝트의 공식 플랫폼 — 뉴스, 커뮤니티, 게임, 백서, 로드맵.",
+      "intro": "MDM1.org는 MDM1 프로젝트의 공식 플랫폼입니다. 공식 정보, 백서, 커뮤니티, 게임, 로드맵을 확인할 수 있습니다.",
+      "notice": "",
+      "linksTitle": "공식 페이지",
+      "links": {
+        "whitepaper": "백서",
+        "roadmap": "로드맵",
+        "community": "커뮤니티",
+        "about": "프로젝트 소개"
+      },
+      "ui": {
+        "home": "홈",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "vi": {
+      "name": "Tiếng Việt",
+      "locale": "vi_VN",
+      "title": "MDM1.org — thế giới MDM1, trò chơi và cộng đồng",
+      "description": "MDM1.org: nền tảng chính thức của dự án MDM1 — tin tức, cộng đồng, trò chơi, sách trắng và lộ trình.",
+      "intro": "MDM1.org là nền tảng chính thức của dự án MDM1. Tại đây bạn sẽ tìm thấy thông tin chính thức, sách trắng, cộng đồng, trò chơi và lộ trình.",
+      "notice": "",
+      "linksTitle": "Trang chính thức",
+      "links": {
+        "whitepaper": "Sách trắng",
+        "roadmap": "Lộ trình",
+        "community": "Cộng đồng",
+        "about": "Về dự án"
+      },
+      "ui": {
+        "home": "Trang chủ",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "th": {
+      "name": "ไทย",
+      "locale": "th_TH",
+      "title": "MDM1.org — โลกของ MDM1 เกม และชุมชน",
+      "description": "MDM1.org: แพลตฟอร์มอย่างเป็นทางการของโครงการ MDM1 — ข่าว ชุมชน เกม ไวต์เปเปอร์ และโรดแมป",
+      "intro": "MDM1.org คือแพลตฟอร์มอย่างเป็นทางการของโครงการ MDM1 ที่นี่คุณจะพบข้อมูลทางการ ไวต์เปเปอร์ ชุมชน เกม และโรดแมป",
+      "notice": "",
+      "linksTitle": "หน้าทางการ",
+      "links": {
+        "whitepaper": "ไวต์เปเปอร์",
+        "roadmap": "โรดแมป",
+        "community": "ชุมชน",
+        "about": "เกี่ยวกับโครงการ"
+      },
+      "ui": {
+        "home": "หน้าแรก",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "ms": {
+      "name": "Bahasa Melayu",
+      "locale": "ms_MY",
+      "title": "MDM1.org — dunia MDM1, permainan dan komuniti",
+      "description": "MDM1.org: platform rasmi projek MDM1 — berita, komuniti, permainan, kertas putih dan pelan hala tuju.",
+      "intro": "MDM1.org ialah platform rasmi projek MDM1. Di sini anda boleh mendapatkan maklumat rasmi, kertas putih, komuniti, permainan dan pelan hala tuju.",
+      "notice": "",
+      "linksTitle": "Halaman rasmi",
+      "links": {
+        "whitepaper": "Kertas putih",
+        "roadmap": "Pelan hala tuju",
+        "community": "Komuniti",
+        "about": "Tentang projek"
+      },
+      "ui": {
+        "home": "Laman utama",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "fil": {
+      "name": "Filipino",
+      "locale": "fil_PH",
+      "title": "MDM1.org — ang mundo ng MDM1, mga laro at komunidad",
+      "description": "MDM1.org: ang opisyal na platform ng proyektong MDM1 — balita, komunidad, mga laro, whitepaper at roadmap.",
+      "intro": "Ang MDM1.org ay ang opisyal na platform ng proyektong MDM1. Dito mo makikita ang opisyal na impormasyon, whitepaper, komunidad, mga laro at roadmap.",
+      "notice": "",
+      "linksTitle": "Mga opisyal na pahina",
+      "links": {
+        "whitepaper": "Whitepaper",
+        "roadmap": "Roadmap",
+        "community": "Komunidad",
+        "about": "Tungkol sa proyekto"
+      },
+      "ui": {
+        "home": "Home",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "sw": {
+      "name": "Kiswahili",
+      "locale": "sw_KE",
+      "title": "MDM1.org — ulimwengu wa MDM1, michezo na jamii",
+      "description": "MDM1.org: jukwaa rasmi la mradi wa MDM1 — habari, jamii, michezo, karatasi nyeupe na ramani ya njia.",
+      "intro": "MDM1.org ni jukwaa rasmi la mradi wa MDM1. Hapa utapata taarifa rasmi, karatasi nyeupe, jamii, michezo na ramani ya njia.",
+      "notice": "",
+      "linksTitle": "Kurasa rasmi",
+      "links": {
+        "whitepaper": "Karatasi nyeupe",
+        "roadmap": "Ramani ya njia",
+        "community": "Jamii",
+        "about": "Kuhusu mradi"
+      },
+      "ui": {
+        "home": "Mwanzo",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "am": {
+      "name": "አማርኛ",
+      "locale": "am_ET",
+      "title": "MDM1.org — የMDM1 ዓለም፣ ጨዋታዎች እና ማኅበረሰብ",
+      "description": "MDM1.org፦ የMDM1 ፕሮጀክት ይፋዊ መድረክ — ዜና፣ ማኅበረሰብ፣ ጨዋታዎች፣ ኋይት ፔፐር እና የመንገድ ካርታ።",
+      "intro": "MDM1.org የMDM1 ፕሮጀክት ይፋዊ መድረክ ነው። እዚህ ይፋዊ መረጃ፣ ኋይት ፔፐር፣ ማኅበረሰብ፣ ጨዋታዎች እና የመንገድ ካርታ ያገኛሉ።",
+      "notice": "",
+      "linksTitle": "ይፋዊ ገጾች",
+      "links": {
+        "whitepaper": "ኋይት ፔፐር",
+        "roadmap": "የመንገድ ካርታ",
+        "community": "ማኅበረሰብ",
+        "about": "ስለ ፕሮጀክቱ"
+      },
+      "ui": {
+        "home": "መነሻ",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "ha": {
+      "name": "Hausa",
+      "locale": "ha_NG",
+      "title": "MDM1.org — duniyar MDM1, wasanni da al'umma",
+      "description": "MDM1.org: dandalin hukuma na aikin MDM1 — labarai, al'umma, wasanni, takardar bayani (whitepaper) da taswirar aiki.",
+      "intro": "MDM1.org dandalin hukuma ne na aikin MDM1. A nan za ku sami bayanai na hukuma, whitepaper, al'umma, wasanni da taswirar aiki.",
+      "notice": "",
+      "linksTitle": "Shafukan hukuma",
+      "links": {
+        "whitepaper": "Whitepaper",
+        "roadmap": "Taswirar aiki",
+        "community": "Al'umma",
+        "about": "Game da aikin"
+      },
+      "ui": {
+        "home": "Gida",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "af": {
+      "name": "Afrikaans",
+      "locale": "af_ZA",
+      "title": "MDM1.org — die MDM1-wêreld, speletjies en gemeenskap",
+      "description": "MDM1.org: die amptelike platform van die MDM1-projek — nuus, gemeenskap, speletjies, witskrif en padkaart.",
+      "intro": "MDM1.org is die amptelike platform van die MDM1-projek. Hier vind jy amptelike inligting, die witskrif, die gemeenskap, speletjies en die padkaart.",
+      "notice": "",
+      "linksTitle": "Amptelike bladsye",
+      "links": {
+        "whitepaper": "Witskrif",
+        "roadmap": "Padkaart",
+        "community": "Gemeenskap",
+        "about": "Oor die projek"
+      },
+      "ui": {
+        "home": "Tuis",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    },
+    "az": {
+      "name": "Azərbaycanca",
+      "locale": "az_AZ",
+      "title": "MDM1.org — MDM1 dünyası, oyunlar və icma",
+      "description": "MDM1.org: MDM1 layihəsinin rəsmi platforması — xəbərlər, icma, oyunlar, ağ kitab və yol xəritəsi.",
+      "intro": "MDM1.org MDM1 layihəsinin rəsmi platformasıdır. Burada rəsmi məlumat, ağ kitab, icma, oyunlar və yol xəritəsi tapa bilərsiniz.",
+      "notice": "",
+      "linksTitle": "Rəsmi səhifələr",
+      "links": {
+        "whitepaper": "Ağ kitab",
+        "roadmap": "Yol xəritəsi",
+        "community": "İcma",
+        "about": "Layihə haqqında"
+      },
+      "ui": {
+        "home": "Ana səhifə",
+        "original": "MDM1.org",
+        "arabicSite": "MDM1.org"
+      }
+    }
+  }
+      }

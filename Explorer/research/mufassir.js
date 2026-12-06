@@ -1,0 +1,1068 @@
+/* المفسّر Al-Mufassir — research platform UI controller. Arabic default + English. No business features. */
+(function () {
+  'use strict';
+  var U = window.MufassirUtil, I = window.MufassirI18n, S = window.MufassirSanitize || { esc: function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); } };
+  var esc = S.esc;
+  /* Only http(s) links may reach an href: javascript:/data: URLs from sources or APIs are dropped. */
+  function safeHref(u, fallback) { try { var p = new URL(String(u || ''), 'https://invalid.local/'); if ((p.protocol === 'https:' || p.protocol === 'http:') && p.hostname !== 'invalid.local') return p.href; } catch (e) {} return fallback || '#'; }
+  var Projects = window.MufassirProjects, KB = window.MufassirKB, Quran = window.MufassirQuran, Understanding = window.MufassirUnderstanding, Research = window.MufassirResearch, Team = window.MufassirTeam, Tasks = window.MufassirTasks, FS = window.MufassirFS, AutoSync = window.MufassirAutoSync, Providers = window.MufassirProviders, Connectors = window.MufassirConnectors, Report = window.MufassirReport, Embed = window.MufassirEmbed, Secrets = window.MufassirSecrets, SafePath = window.MufassirSafePath, Handles = window.MufassirHandles;
+
+  var state = { store: null, projects: null, kb: null, tasks: null, team: null, connectors: null, cloudSync: null, project: null, fs: null, section: 'home', embedderType: 'builtin', lastResearch: null, provider: null, providers: [], quranCorpus: null, understandingLayers: ['literal','linguistic','analytical','critical','metacognitive'] };
+  var renderToken = 0;                     // invalidates a stale async render after rapid navigation
+
+  function t(k) { return I.t(k); }
+  function app() { return document.getElementById('app'); }
+  var explorerCardUrl = new URL('explorer-card.jpg', document.baseURI).href;
+  function toast(msg, kind) { var el = document.createElement('div'); el.className = 'mf-toast ' + (kind || ''); el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); el.textContent = msg; document.body.appendChild(el); setTimeout(function () { el.remove(); }, 4000); }
+  async function copyText(text, successMessage) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(String(text));
+      else { var area = document.createElement('textarea'); area.value = String(text); area.style.position = 'fixed'; area.style.opacity = '0'; document.body.appendChild(area); area.select(); document.execCommand('copy'); area.remove(); }
+      toast(successMessage || t('copied'), 'ok');
+    } catch (e) { toast(t('copyFailed'), 'err'); }
+  }
+
+  // Protect async actions from accidental double taps without changing their
+  // existing handlers. The short lock is deliberately released quickly so a
+  // failed action can always be retried and keyboard users are not trapped.
+  function installButtonGuard() {
+    if (window.__mufassirButtonGuard) return;
+    window.__mufassirButtonGuard = true;
+    document.addEventListener('click', function (event) {
+      var button = event.target && event.target.closest ? event.target.closest('button') : null;
+      if (!button || button.disabled || button.dataset.guardLock === '1') return;
+      if (button.type === 'submit' || button.dataset.noGuard === 'true') return;
+      button.dataset.guardLock = '1';
+      button.classList.add('mf-pressed');
+      window.setTimeout(function () {
+        button.dataset.guardLock = '0';
+        button.classList.remove('mf-pressed');
+      }, 650);
+    }, true);
+  }
+
+  function openCloudSyncPanel() {
+    var old = document.getElementById('mufassirCloudSyncPanel');
+    if (old) { if (typeof old.__mfClose === 'function') old.__mfClose(); else old.remove(); }   // remove listeners too
+    var prevFocus = document.activeElement;
+    var s = state.cloudSync ? state.cloudSync.status() : { signedIn: false };
+    var modal = document.createElement('div'); modal.id = 'mufassirCloudSyncPanel'; modal.className = 'mf-install-help';
+    modal.innerHTML = '<section class="mf-install-help-card mf-cloud-card" role="dialog" aria-modal="true" aria-labelledby="mfCloudTitle">' +
+      '<h2 id="mfCloudTitle">' + esc(t('cloudTitle')) + '</h2>' +
+      '<p>' + esc(t('cloudDesc')) + '</p>' +
+      '<div class="mf-cloud-status" id="mfCloudStatus">' + (s.signedIn ? esc(t('cloudConnected')) + esc(s.email || '') : esc(t('cloudNotSignedIn'))) + '</div>' +
+      (s.signedIn ? '<label for="mfSyncPass">' + esc(t('cloudPassLabel')) + '</label><input id="mfSyncPass" type="password" autocomplete="new-password" minlength="12" placeholder="' + esc(t('cloudPassPlaceholder')) + '" />' +
+       '<p class="mf-cloud-warning">' + esc(t('cloudWarning')) + '</p>' +
+       '<div class="mf-row-actions"><button class="mf-btn primary" id="mfSyncStart" type="button">' + esc(t('cloudStart')) + '</button><button class="mf-btn" id="mfPairStart" type="button">ربط هاتف عبر QR</button><button class="mf-btn" id="mfSyncSignout" type="button">' + esc(t('cloudSignOutBtn')) + '</button></div><div id="mfPairBox" class="mf-cloud-status" hidden></div>' :
+       '<div class="mf-row-actions"><button class="mf-btn primary" id="mfSyncGoogle" type="button">' + esc(t('cloudSignInGoogle')) + '</button></div>') +
+      '<div class="mf-row-actions"><button class="mf-btn" id="mfSyncClose" type="button">' + esc(t('close')) + '</button></div></section>';
+    document.body.appendChild(modal);
+    var onKeyDown = function (e) { if (e.key === 'Escape') { e.preventDefault(); close(); } };
+    var close = function () {
+      document.removeEventListener('keydown', onKeyDown);
+      if (pairTimer) clearInterval(pairTimer);
+      if (activePairing && state.cloudSync && state.cloudSync.cancelPairing) { state.cloudSync.cancelPairing(activePairing).catch(function () {}); activePairing = null; }
+      if (modal.parentNode) modal.remove();
+      if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus();
+    };
+    modal.__mfClose = close;
+    document.addEventListener('keydown', onKeyDown);
+    modal.querySelector('#mfSyncClose').onclick = close;
+    modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
+    var initialFocus = modal.querySelector('#mfSyncPass, #mfSyncGoogle, #mfSyncClose');
+    if (initialFocus) initialFocus.focus();
+    var google = modal.querySelector('#mfSyncGoogle');
+    if (google) google.onclick = function () { google.disabled = true; try { if (window.sessionStorage) sessionStorage.setItem('mufassir.openCloudAfterAuth', '1'); } catch (e) {} state.cloudSync.signIn().catch(function (e) { try { sessionStorage.removeItem('mufassir.openCloudAfterAuth'); } catch (ignore) {} google.disabled = false; toast(e.message, 'err'); }); };
+    var start = modal.querySelector('#mfSyncStart');
+    if (start) start.onclick = async function () {
+      var input = modal.querySelector('#mfSyncPass'), pass = input.value;
+      if (pass.length < 12) { input.focus(); toast(t('cloudPassTooShort'), 'err'); return; }
+      start.disabled = true; start.textContent = t('cloudSyncing');
+      try { var r = await state.cloudSync.enableAuto(pass); modal.querySelector('#mfCloudStatus').textContent = t('cloudSyncedPrefix') + r.records + t('cloudRecordsSuffix'); input.value = ''; }
+      catch (e) { modal.querySelector('#mfCloudStatus').textContent = t('cloudSyncIncomplete') + e.message; }
+      finally { start.disabled = false; start.textContent = t('cloudSyncNow'); }
+    };
+    var pairStart = modal.querySelector('#mfPairStart');
+    var pairTimer = null;
+    var activePairing = null;
+    if (pairStart) pairStart.onclick = async function () {
+      pairStart.disabled = true;
+      var box = modal.querySelector('#mfPairBox'); box.hidden = false; box.textContent = 'جارٍ إنشاء رمز ربط آمن…';
+      try {
+        var pair = await state.cloudSync.createPairing();
+        activePairing = pair.token;
+        var link = location.origin + location.pathname + '#pair=' + encodeURIComponent(pair.token);
+        box.innerHTML = '<p>امسح الرمز بالهاتف خلال 3 دقائق. يجب تسجيل الدخول مسبقاً بحساب Google نفسه.</p><div id="mfPairQr" style="display:flex;justify-content:center;background:#fff;padding:14px;border-radius:12px;width:max-content;margin:12px auto"></div><p id="mfPairState" aria-live="polite">بانتظار تأكيد الهاتف…</p><button class="mf-btn" id="mfPairCancel" type="button">إلغاء الرمز</button>';
+        if (!window.QRCode) throw new Error('مكتبة إنشاء QR المحلية غير محمّلة.');
+        new window.QRCode(box.querySelector('#mfPairQr'), { text: link, width: 220, height: 220, correctLevel: window.QRCode.CorrectLevel.M });
+        var stop = function () { if (pairTimer) { clearInterval(pairTimer); pairTimer = null; } };
+        box.querySelector('#mfPairCancel').onclick = async function () { var cancel = box.querySelector('#mfPairCancel'); cancel.disabled = true; try { await state.cloudSync.cancelPairing(pair.token); stop(); activePairing = null; box.textContent = 'تم إلغاء رمز الربط على الخادم.'; pairStart.disabled = false; } catch (e) { cancel.disabled = false; box.querySelector('#mfPairState').textContent = 'تعذّر إلغاء الرمز على الخادم: ' + e.message; } };
+        var deadline = Date.now() + 180000;
+        pairTimer = setInterval(async function () {
+          if (!modal.isConnected) { stop(); return; }
+          if (Date.now() >= deadline) { stop(); box.querySelector('#mfPairState').textContent = 'انتهت صلاحية الرمز. أنشئ رمزاً جديداً.'; pairStart.disabled = false; return; }
+          try {
+            var status = await state.cloudSync.pairingStatus(pair.token);
+            if (status && status.state === 'paired') { stop(); box.querySelector('#mfPairState').textContent = 'تم التحقق من رمز الربط. أدخل عبارة التشفير على الهاتف لبدء المزامنة.'; pairStart.disabled = false; activePairing = null; }
+            else if (status && status.state === 'expired') { stop(); box.querySelector('#mfPairState').textContent = 'انتهت صلاحية الرمز.'; pairStart.disabled = false; }
+          } catch (e) { box.querySelector('#mfPairState').textContent = 'تعذّر التحقق من الربط: ' + e.message; }
+        }, 2500);
+      } catch (e) { if (activePairing) { try { await state.cloudSync.cancelPairing(activePairing); } catch (cancelError) {} activePairing = null; } box.textContent = 'تعذّر إنشاء QR: ' + e.message; pairStart.disabled = false; }
+    };
+    var pendingPair = null;
+    try {
+      var match = (location.hash || '').match(/(?:^#|&)pair=([A-Za-z0-9_-]{40,50})(?:&|$)/);
+      if (match) {
+        pendingPair = decodeURIComponent(match[1]);
+        if (window.sessionStorage) sessionStorage.setItem('mufassir.pendingPair', pendingPair);
+        history.replaceState(null, '', location.pathname + location.search);
+      } else if (window.sessionStorage) pendingPair = sessionStorage.getItem('mufassir.pendingPair');
+    } catch (e) {}
+    if (pendingPair && s.signedIn) {
+      var accept = document.createElement('button'); accept.type = 'button'; accept.className = 'mf-btn primary'; accept.textContent = 'تأكيد ربط هذا الهاتف';
+      modal.querySelector('.mf-cloud-card').insertBefore(accept, modal.querySelector('#mfSyncClose').parentNode);
+      accept.onclick = async function () {
+        accept.disabled = true;
+        try {
+          await state.cloudSync.consumePairing(pendingPair);
+          if (window.sessionStorage) sessionStorage.removeItem('mufassir.pendingPair');
+          accept.textContent = 'تم التحقق من رمز الربط';
+          var status = modal.querySelector('#mfCloudStatus'); if (status) status.textContent = 'تم التحقق من الرمز. أدخل عبارة التشفير نفسها ثم ابدأ المزامنة.';
+        } catch (e) { accept.disabled = false; accept.textContent = 'فشل الربط: ' + e.message; }
+      };
+    } else if (pendingPair && !s.signedIn) {
+      var note = document.createElement('p'); note.className = 'mf-cloud-warning'; note.textContent = 'سجّل الدخول أولاً على هذا الهاتف بحساب Google نفسه المستخدم على الكمبيوتر، ثم افتح المزامنة واضغط تأكيد الربط.'; modal.querySelector('.mf-cloud-card').insertBefore(note, modal.querySelector('#mfSyncClose').parentNode);
+    }
+    var signout = modal.querySelector('#mfSyncSignout');
+    if (signout) signout.onclick = async function () { state.cloudSync.disableAuto(); await state.cloudSync.signOut(); close(); toast(t('cloudSignedOutToast')); };
+  }
+
+  async function ensurePdfFont() {
+    if (window.MufassirFontTtf) return window.MufassirFontTtf;
+    try { var r = await fetch(new URL('fonts/Cairo-Arabic.ttf', document.baseURI).href); if (r.ok) window.MufassirFontTtf = new Uint8Array(await r.arrayBuffer()); } catch (e) {}
+    return window.MufassirFontTtf;
+  }
+
+  async function boot() {
+    try {
+      installButtonGuard();
+      I.apply();
+    var MufassirStore = window.MufassirStore;
+    state.store = await MufassirStore.open();
+    state.cloudSync = window.MufassirCloudSync.create(state.store, window.MDM1Auth, { onStatus: function (s) { var el = document.getElementById('mfCloudStatus'); if (el && s.error) el.textContent = t('cloudSyncError') + s.error; } });
+    state.projects = new Projects.Projects(state.store);
+    state.tasks = new Tasks.Tasks(state.store);
+    state.team = new Team.Team(state.store, state.tasks);
+    state.kb = new KB.KB(state.store, Embed.createEmbedder({ type: 'builtin' }), { concurrency: 2 });
+    var savedConnectors = await state.store.get('kv', 'mufassir.connectors');
+    state.connectors = await Connectors.Connectors.load(function (u) { return fetch(new URL(u, document.baseURI).href); }, savedConnectors && savedConnectors.value);
+    window.MUFASSIR_VENDOR = new URL('vendor', document.baseURI).href;
+    var curId = await state.projects.current();
+    if (curId) state.project = await state.projects.get(curId);
+    // Restore the workspace + saved provider BEFORE the first paint so the UI never
+    // shows a stale "not linked / no provider" state that later flips.
+    await restoreWorkspace();
+    try { var pp = await state.store.get('kv', 'mufassir.provider'); if (pp && pp.value) state.provider = pp.value; } catch (e) {}
+    render();
+    if (window.MDM1Auth && window.MDM1Auth.ready) window.MDM1Auth.ready.then(function () { var el = document.getElementById('mfCloudStatus'); if (el) el.textContent = state.cloudSync.status().signedIn ? t('cloudConnected') + state.cloudSync.status().email : t('cloudNotSignedIn'); }).catch(function () {});
+    await restoreWorkspace();
+    // Re-open the pairing/sync panel after OAuth redirects complete.
+    try {
+      if (window.MDM1Auth && window.MDM1Auth.ready) await window.MDM1Auth.ready;
+      var hasPairLink = /(?:^#|&)pair=[A-Za-z0-9_-]{40,50}(?:&|$)/.test(location.hash || '');
+      var reopenCloud = hasPairLink || (window.sessionStorage && (sessionStorage.getItem('mufassir.openCloudAfterAuth') === '1' || sessionStorage.getItem('mufassir.pendingPair')));
+      if (reopenCloud) {
+        if (window.sessionStorage) sessionStorage.removeItem('mufassir.openCloudAfterAuth');
+        openCloudSyncPanel();
+      }
+    } catch (e) {}
+    // restore saved provider (no key in UI)
+      try { var pp = await state.store.get('kv', 'mufassir.provider'); if (pp && pp.value) state.provider = pp.value; } catch (e) {}
+      try { var pl = await state.store.get('kv', 'mufassir.providers'); state.providers = (pl && Array.isArray(pl.value)) ? pl.value : []; } catch (e) { state.providers = []; }
+      if (state.provider && state.provider.baseUrl && !state.providers.some(function (x) { return sameProvider(x, state.provider); })) state.providers.unshift(state.provider);
+    } catch (error) {
+      var root = app();
+      if (!root) return;
+      root.innerHTML = '<section class="mf-boot-error" role="alert"><h1>تعذر تحميل مستكشف</h1><p>حدث خطأ أثناء تهيئة التخزين المحلي. أعد تحميل الصفحة، وإذا استمر الخطأ جرّب نافذة خاصة أو امسح بيانات الموقع.</p><button class="mf-btn primary" type="button" id="retryBoot">إعادة المحاولة</button></section>';
+      var retry = document.getElementById('retryBoot');
+      if (retry) retry.addEventListener('click', function () { window.location.reload(); });
+      console.error('Explorer boot failed', error);
+    }
+  }
+
+  /* ---------------- render shell ---------------- */
+  function render() {
+    I.apply();
+    var sections = [
+      { id: 'home', icon: '🏠', label: t('home') },
+      { id: 'projects', icon: '🗂️', label: t('projects') },
+      { id: 'research', icon: '🔬', label: t('researchSpace') },
+      { id: 'quran', icon: '📖', label: t('quran') },
+      { id: 'understanding', icon: '🧠', label: 'طبقات الفهم' },
+      { id: 'sources', icon: '📚', label: t('sourcesNav') },
+      { id: 'team', icon: '🧑‍🔬', label: t('team') },
+      { id: 'tasks', icon: '🗓️', label: t('tasks') },
+      { id: 'reports', icon: '📄', label: t('reports') },
+      { id: 'connectors', icon: '🔌', label: t('connectors') },
+      { id: 'pulls', icon: '🔀', label: t('pullRequests') },
+      { id: 'settings', icon: '⚙️', label: t('settings') }
+    ];
+    app().innerHTML =
+      '<header class="mf-topbar"><div class="mf-brand">' +
+      '<img class="mf-logo" src="' + esc(explorerCardUrl) + '" alt="" width="52" height="52" /><div><h1>' + esc(t('appName')) + ' <small>' + esc(t('appNameEn')) + '</small></h1><p class="mf-tagline">' + esc(t('tagline')) + '</p></div></div>' +
+      '<div class="mf-top-actions">' +
+      (state.project ? '<span class="mf-current">' + esc(state.project.name) + '</span>' : '') +
+      '<button class="mf-btn mf-install-btn install-app-btn" id="installAppBtn" type="button" title="' + esc(t('installAppTitle')) + '">' + esc(t('installApp')) + '</button>' +
+      '<button class="mf-btn mf-sync-btn" id="cloudSyncBtn" type="button" title="' + esc(t('cloudSyncTitle')) + '">' + esc(t('cloudSyncBtn')) + '</button>' +
+      '<button class="mf-btn" id="langToggle" title="' + esc(t('language')) + '">' + (I.getLang() === 'ar' ? 'EN' : 'عربي') + '</button>' +
+      '</div></header>' +
+      '<div class="mf-layout"><nav class="mf-nav" aria-label="' + esc(t('home')) + '">' +
+      sections.map(function (s) { return '<button class="mf-nav-item' + (state.section === s.id ? ' active' : '') + '" data-section="' + s.id + '"' + (state.section === s.id ? ' aria-current="page"' : '') + '><span aria-hidden="true">' + s.icon + '</span><span>' + esc(s.label) + '</span></button>'; }).join('') +
+      '</nav><main class="mf-content" id="content"></main></div>' +
+      '<footer class="mf-footer"><span>' + esc(t('offlineNote')) + '</span><span>' + esc(t('notReligiousAuthority')) + '</span></footer>';
+    document.getElementById('langToggle').addEventListener('click', function () { I.toggle(); render(); });
+    document.getElementById('cloudSyncBtn').addEventListener('click', openCloudSyncPanel);
+    Array.prototype.forEach.call(document.querySelectorAll('.mf-nav-item'), function (b) { b.addEventListener('click', function () { state.section = b.getAttribute('data-section'); render(); }); });
+    renderSection(++renderToken);
+  }
+
+  window.MufassirRefreshAfterSync = async function () {
+    if (!state.projects) return;
+    var id = await state.projects.current();
+    state.project = id ? await state.projects.get(id) : null;
+    render();
+  };
+
+  function needProject(content) { content.innerHTML = '<div class="mf-empty"><p>' + esc(t('noProjects')) + '</p><button class="mf-btn primary" id="goCreate">' + esc(t('createProject')) + '</button></div>'; var b = document.getElementById('goCreate'); if (b) b.addEventListener('click', function () { state.section = 'projects'; render(); }); return false; }
+
+  async function renderSection(token) {
+    var content = document.getElementById('content');
+    if (!content) return;
+    if (token != null && token !== renderToken) return;    // superseded by a newer navigation
+    var sec = state.section;
+    if (sec === 'home') return renderHome(content);
+    if (sec === 'projects') return renderProjects(content);
+    if (sec === 'connectors') return renderConnectors(content);
+    if (sec === 'pulls') return renderPullRequests(content);
+    if (sec === 'settings') return renderSettings(content);
+    if (sec === 'quran') return renderQuran(content);
+    if (sec === 'understanding') return renderUnderstanding(content);
+    // per-project sections
+    if (!state.project) return needProject(content);
+    if (sec === 'research') return renderResearch(content);
+    if (sec === 'sources') return renderSources(content);
+    if (sec === 'team') return renderTeam(content);
+    if (sec === 'tasks') return renderTasks(content);
+    if (sec === 'reports') return renderReports(content);
+    return renderHome(content);
+  }
+
+  /* ---------------- HOME ---------------- */
+  async function renderHome(content) {
+    var projects = await state.projects.list();
+    var tasksAll = state.project ? await state.tasks.list(state.project.id) : [];
+    var docsAll = state.project ? await state.kb.listDocs(state.project.id) : [];
+    var reportsAll = state.project ? await state.store.byProject('reports', state.project.id) : [];
+    var counts = { queued: 0, running: 0, succeeded: 0, failed: 0 };
+    tasksAll.forEach(function (x) { counts[x.status] = (counts[x.status] || 0) + 1; });
+    var chunks = state.project ? (await state.kb.listChunks(state.project.id)).length : 0;
+    var provider = state.provider;
+    var provStatus = provider ? esc(provider.type + ' · ' + (provider.model || '—') + ((state.providers || []).length > 1 ? ' (+' + ((state.providers || []).length - 1) + ')' : '')) : esc(t('noProvider'));
+    content.innerHTML =
+      '<section class="mf-home-hero"><div class="mf-home-hero-copy"><span class="mf-eyebrow">' + esc(t('appNameEn')) + ' · ' + esc(t('offlineNote')) + '</span><h2>' + esc(t('appName')) + '</h2><p>' + esc(t('tagline')) + '</p><p class="mf-note">' + esc(t('noFabrication')) + '</p><div class="mf-quick-actions"><button class="mf-btn primary" id="createBtn">' + esc(t('createProject')) + '</button><button class="mf-btn" id="startResearchBtn">' + esc(t('researchSpace')) + '</button><button class="mf-btn" id="openTeamBtn">' + esc(t('team')) + '</button></div></div><div class="mf-home-hero-art"><img src="' + esc(explorerCardUrl) + '" alt="" width="180" height="180" loading="eager" /><span>' + (state.project ? esc(state.project.name) : esc(t('noProjects'))) + '</span></div></section>' +
+      '<div class="mf-home-status"><div><span>' + esc(t('projects')) + '</span><strong>' + projects.length + '</strong></div><div><span>' + esc(t('tasks')) + '</span><strong>' + (counts.queued + counts.running) + '</strong></div><div><span>' + esc(t('sourcesNav')) + '</span><strong>' + docsAll.length + '</strong></div><div><span>' + esc(t('reports')) + '</span><strong>' + reportsAll.length + '</strong></div></div>' +
+      '<div class="mf-grid">' +
+      card(t('recentProjects'), projects.length ? projects.slice(0, 8).map(function (p) { return '<button class="mf-list-item" data-open="' + esc(p.id) + '"><strong>' + esc(p.name) + '</strong><small>' + esc(p.status === 'archived' ? t('archive') : '') + ' ' + esc(p.updated) + '</small></button>'; }).join('') : '<p class="mf-muted">' + esc(t('noProjects')) + '</p>', '<button class="mf-btn primary" id="createCardBtn">' + esc(t('createProject')) + '</button>') +
+      card(t('tasksStatus'), '<ul class="mf-stats"><li>' + esc(t('pending')) + ': ' + counts.queued + '</li><li>' + esc(t('working')) + ': ' + counts.running + '</li><li>' + esc(t('done')) + ': ' + counts.succeeded + '</li><li>' + esc(t('failed')) + ': ' + counts.failed + '</li></ul>') +
+      card(t('recentReports'), reportsAll.slice(0, 5).map(function (r) { return '<div class="mf-list-item">' + esc(r.title) + '</div>'; }).join('') || '<p class="mf-muted">—</p>') +
+      card(t('sourcesAdded'), '<p class="mf-big">' + docsAll.length + '</p>') +
+      card(t('indexingStatus'), '<p>' + esc(t('indexed')) + ': ' + chunks + ' ' + esc(t('chunkUnit')) + '</p><p class="mf-muted">' + esc(t('embedderNote')) + '</p>') +
+      card(t('modelStatus'), '<p>' + provStatus + '</p><p class="mf-muted">' + esc(t('offlineNote')) + '</p>') +
+      '</div>';
+    Array.prototype.forEach.call(document.querySelectorAll('#createBtn, #createCardBtn, #createHeroBtn'), function (cb) { cb.addEventListener('click', function () { state.section = 'projects'; render(); }); });
+    var sr = document.getElementById('startResearchBtn'); if (sr) sr.addEventListener('click', function () { state.section = 'research'; render(); });
+    var ot = document.getElementById('openTeamBtn'); if (ot) ot.addEventListener('click', function () { state.section = 'team'; render(); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-open]'), function (b) { b.addEventListener('click', async function () { state.project = await state.projects.get(b.getAttribute('data-open')); await state.projects.setCurrent(state.project.id); stopAutoSync(); state.section = 'research'; render(); }); });
+  }
+  function card(title, body, extra) { return '<section class="mf-card"><h3>' + esc(title) + '</h3><div class="mf-card-body">' + body + '</div>' + (extra ? '<div class="mf-card-foot">' + extra + '</div>' : '') + '</section>'; }
+
+  /* ---------------- PROJECTS ---------------- */
+  async function renderProjects(content) {
+    var projects = await state.projects.list();
+    content.innerHTML =
+      '<h2>' + esc(t('projects')) + '</h2>' +
+      '<form class="mf-form" id="createForm"><h3>' + esc(t('newProject')) + '</h3>' +
+      '<label>' + esc(t('projectName')) + '<input id="pName" required /></label>' +
+      '<label>' + esc(t('goal')) + '<input id="pGoal" /></label>' +
+      '<label>' + esc(t('description')) + '<textarea id="pDesc" rows="3"></textarea></label>' +
+      '<label class="mf-check"><input type="checkbox" id="pStructure" checked /> ' + esc(t('workspaceStructure')) + ': ' + esc((window.MufassirProjects.DEFAULT_STRUCTURE || []).join('، ')) + '</label>' +
+      '<button class="mf-btn primary" type="submit">' + esc(t('createProject')) + '</button></form>' +
+      '<h3>' + esc(t('recentProjects')) + '</h3><div class="mf-projects">' +
+      (projects.length ? projects.map(projectRow).join('') : '<p class="mf-muted">' + esc(t('noProjects')) + '</p>') + '</div>';
+    document.getElementById('createForm').addEventListener('submit', async function (e) {
+      e.preventDefault(); var name = document.getElementById('pName').value.trim(); if (!name) return;
+      var structureOn = document.getElementById('pStructure').checked;
+      var project = await state.projects.create({ name: name, goal: document.getElementById('pGoal').value, description: document.getElementById('pDesc').value, structure: structureOn ? undefined : [] });
+      await state.team.ensureSeed(project.id);
+      state.project = project; stopAutoSync(); state.section = 'research'; render();
+    });
+    bindProjectActions();
+  }
+  function projectRow(p) {
+    return '<div class="mf-project-row"><div><strong>' + esc(p.name) + '</strong><small>' + esc(p.goal || p.description || '') + '</small><small class="mf-muted">' + esc(p.status) + ' · ' + esc(p.workspace.type) + '</small></div>' +
+      '<div class="mf-row-actions"><button class="mf-btn" data-open="' + esc(p.id) + '">' + esc(t('openProject')) + '</button>' +
+      '<button class="mf-btn" data-archive="' + esc(p.id) + '">' + esc(t('archive')) + '</button>' +
+      '<button class="mf-btn danger" data-delete="' + esc(p.id) + '">' + esc(t('delete')) + '</button></div></div>';
+  }
+  function bindProjectActions() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-open]'), function (b) { b.addEventListener('click', async function () { state.project = await state.projects.get(b.getAttribute('data-open')); await state.projects.setCurrent(state.project.id); stopAutoSync(); state.section = 'research'; render(); }); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-archive]'), function (b) { b.addEventListener('click', async function () { await state.projects.archive(b.getAttribute('data-archive')); render(); }); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-delete]'), function (b) { b.addEventListener('click', async function () { if (!window.confirm(t('confirmDelete'))) return; try { await state.projects.remove(b.getAttribute('data-delete'), true); if (state.project && state.project.id === b.getAttribute('data-delete')) { stopAutoSync(); state.project = null; } render(); } catch (e) { toast(e && e.message ? e.message : 'تعذر حذف المشروع', 'err'); } }); });
+  }
+
+  /* ---------------- RESEARCH SPACE ---------------- */
+  async function renderResearch(content) {
+    var convos = await state.store.byProject('conversations', state.project.id);
+    content.innerHTML =
+      '<h2>' + esc(t('researchSpace')) + '</h2><p class="mf-muted">' + esc(state.project.name) + ' · ' + esc(t('conversationsSaved')) + '</p>' +
+      '<form class="mf-ask" id="askForm"><textarea id="q" rows="3" maxlength="4000" placeholder="' + esc(t('askQuestion')) + '"></textarea>' +
+      '<div class="mf-research-meta"><span id="researchCharCount">0 / 4000</span><span>' + esc(t('researchShortcut')) + '</span></div>' +
+      '<label class="mf-note"><input type="checkbox" id="useQuranpedia"> تفعيل استرجاع كتب التفسير من Quranpedia (سيُرسل نص السؤال إلى api.quranpedia.net)</label>' +
+      '<div class="mf-ask-row"><button class="mf-btn" type="button" id="layersBtn">طبقات الفهم</button><select id="mode" aria-label="' + esc(t('searchMode')) + '"><option value="hybrid">' + esc(t('hybrid')) + '</option><option value="keyword">' + esc(t('keyword')) + '</option><option value="semantic">' + esc(t('semantic')) + '</option></select>' +
+      '<button class="mf-btn primary" type="submit" id="askBtn">' + esc(t('search')) + '</button>' +
+      '<button class="mf-btn" type="button" id="teamBtn">' + esc(t('runTeam')) + '</button><button class="mf-btn" type="button" id="clearResearchBtn">' + esc(t('clear')) + '</button></div></form>' +
+      '<div id="researchOut"></div>' +
+      '<h3>' + esc(t('conversationsSaved')) + '</h3><div class="mf-convos">' + convos.slice(-10).reverse().map(function (c) { return '<button type="button" class="mf-convo" data-research-query="' + esc(c.question) + '"><strong>' + esc(c.question) + '</strong><small>' + esc(c.created) + ' · ' + esc(c.verified ? t('verified') : t('notVerified')) + '</small></button>'; }).join('') + '</div>';
+    var question = document.getElementById('q'), count = document.getElementById('researchCharCount');
+    var updateCount = function () { if (count) count.textContent = question.value.length + ' / 4000'; };
+    question.addEventListener('input', updateCount);
+    question.addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); document.getElementById('askForm').requestSubmit(); } });
+    document.getElementById('askForm').addEventListener('submit', async function (e) { e.preventDefault(); await runResearch(false); });
+    document.getElementById('layersBtn').addEventListener('click', function () { state.section = 'understanding'; render(); });
+    document.getElementById('teamBtn').addEventListener('click', async function () { await runResearch(true); });
+    document.getElementById('clearResearchBtn').addEventListener('click', function () { question.value = ''; updateCount(); document.getElementById('researchOut').innerHTML = ''; question.focus(); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-research-query]'), function (button) { button.addEventListener('click', function () { question.value = button.getAttribute('data-research-query') || ''; updateCount(); question.focus(); }); });
+  }
+
+  async function runResearch(useTeam) {
+    var q = document.getElementById('q').value.trim(); if (!q) return; var mode = document.getElementById('mode').value;
+    var out = document.getElementById('researchOut'); out.innerHTML = '<p class="mf-working">' + esc(t('working')) + '</p>';
+    try {
+      var generate = buildGenerate(); var agentGenerate = buildAgentGenerate();
+      try { state.quranCorpus = await Quran.load({ store: state.store }); } catch (quranLoadError) { state.quranCorpus = null; }
+      var quranReferences = state.quranCorpus ? Quran.search(state.quranCorpus, q, 12).map(function (r) { return { surah_number: r.surah_number, surah_name: r.surah_name, ayah_number: r.ayah_number }; }) : [];
+      var tafsirEvidence = [], tafsirWarnings = [], tafsirClient = null;
+      var useQuranpedia = document.getElementById('useQuranpedia');
+      if (window.MufassirTafsirRAG && useQuranpedia && useQuranpedia.checked) {
+        try {
+          tafsirClient = window.MufassirTafsirRAG.createClient();
+          var retrieved = await tafsirClient.retrieve(q, state.quranCorpus, {
+            quranSearch: function (corpus, query, limit) { return Quran.search(corpus, query, limit); },
+            maxAyahs: 6, maxBooks: 5, concurrency: 3
+          });
+          tafsirEvidence = retrieved.evidence || [];
+          tafsirWarnings = retrieved.warnings || [];
+          quranReferences = quranReferences.concat(retrieved.refs || []);
+        } catch (tafsirError) { tafsirWarnings.push('تعذر استرجاع كتب التفسير مباشرة: ' + (tafsirError.message || 'خطأ غير معروف')); }
+      }
+      var retrieveGapEvidence = tafsirClient ? async function (gapQuery) {
+        var extra = await tafsirClient.retrieve(gapQuery, state.quranCorpus, {
+          quranSearch: function (corpus, query, limit) { return Quran.search(corpus, query, limit); },
+          maxAyahs: 4, maxBooks: 3, concurrency: 2
+        });
+        tafsirWarnings = tafsirWarnings.concat(extra.warnings || []);
+        (extra.refs || []).forEach(function (ref) {
+          if (!quranReferences.some(function (x) { return x.surah_number === ref.surah_number && x.ayah_number === ref.ayah_number; })) quranReferences.push(ref);
+        });
+        return extra.evidence || [];
+      } : null;
+      var result, reviewer = null, subtasks = [];
+      if (useTeam) {
+        var r = await state.team.runResearch(state.project.id, q, {
+          kb: state.kb, k: 8, generate: generate, researchGenerate: generate, agentGenerate: agentGenerate,
+          projectProvider: state.provider, defaultProvider: state.provider, quranReferences: quranReferences,
+          externalEvidence: tafsirEvidence, retrieveExternalEvidence: retrieveGapEvidence, maxExternalGapQueries: 2, understandingLayers: state.understandingLayers
+        });
+        result = r.draft; reviewer = r.reviewer; subtasks = r.subtasks;
+      } else {
+        result = await Research.research(state.kb, state.project.id, q, {
+          mode: mode, k: 8, generate: generate, quranReferences: quranReferences,
+          externalEvidence: tafsirEvidence, retrieveExternalEvidence: retrieveGapEvidence, maxExternalGapQueries: 2, understandingLayers: state.understandingLayers
+        });
+      }
+      result.quranReferences = quranReferences.slice(0, 12);
+      result.tafsirEvidence = tafsirEvidence;
+      result.tafsirWarnings = tafsirWarnings;
+      result.quranVerses = quranReferences.map(function (ref) { var ayah = state.quranCorpus && Quran.getAyah(state.quranCorpus, ref.surah_number, ref.ayah_number); return ayah ? { surah_number: ref.surah_number, surah_name: ref.surah_name, ayah_number: ref.ayah_number, text: ayah.text } : null; }).filter(Boolean);
+      state.lastResearch = result;
+      // save conversation per project
+      await state.store.put('conversations', { id: U.uuid(), projectId: state.project.id, question: q, created: U.now(), verified: result.verified, resultId: result.id });
+      await state.projects.addLog(state.project.id, 'research.run', { question: q, verified: result.verified, team: useTeam });
+      out.innerHTML = renderResearchResult(result, reviewer, subtasks);
+      bindReportButtons(result);
+      bindCitationButtons(result);
+    } catch (e) { out.innerHTML = '<p class="mf-error">' + esc(t('failed')) + ': ' + esc(e.message) + '</p>'; }
+  }
+
+  function renderResearchResult(r, reviewer, subtasks) {
+    var cats = {}; (r.claims || []).forEach(function (c) { (cats[c.category] = cats[c.category] || []).push(c); });
+    var catHtml = Object.keys(cats).map(function (cat) { return '<div class="mf-cat"><h4>' + esc(cat) + '</h4><ul>' + cats[cat].map(function (c) { return '<li>' + esc(c.text) + ' ' + cites(c.citations) + '</li>'; }).join('') + '</ul></div>'; }).join('');
+    var quranHtml = (r.quranVerses || []).map(function (ref) { return '<div class="mf-quran-citation"><strong>' + esc(ref.surah_name || ('سورة ' + ref.surah_number)) + ' · ' + esc(t('ayahLabel')) + ' ' + esc(ref.ayah_number) + '</strong><p>' + esc(ref.text || '') + '</p></div>'; }).join('');
+    var tafsirHtml = (r.tafsirEvidence || []).map(function (e) {
+      return '<article class="mf-cat"><h4>' + esc(e.book || e.file || 'كتاب تفسير') + (e.author ? ' — ' + esc(e.author) : '') + '</h4><p>' + esc(e.text || '') + '</p><small>' + esc('سورة ' + e.surah_number + '، آية ' + e.ayah_number) + (e.part != null ? ' · الجزء ' + esc(e.part) : '') + (e.page != null ? ' · الصفحة ' + esc(e.page) : '') + '</small><p><a href="' + esc(safeHref(e.sourceUrl, 'https://quranpedia.net')) + '" target="_blank" rel="noopener noreferrer">المصدر: الموسوعة القرآنية Quranpedia</a></p></article>';
+    }).join('');
+    var tafsirWarningHtml = (r.tafsirWarnings || []).length ? '<p class="mf-muted">' + esc(r.tafsirWarnings.join('؛ ')) + '</p>' : '';
+    var retrievalErrorHtml = (r.retrievalErrors || []).length
+      ? '<h4>تعذر استرجاع بعض الأدلة</h4><ul class="mf-muted">' + r.retrievalErrors.map(function (item) {
+          return '<li>' + esc(item.query || 'استعلام غير محدد') + ': ' + esc(item.error || 'خطأ غير محدد') + '</li>';
+        }).join('') + '</ul>' : '';
+    var limitationsHtml = (r.limitations || []).length
+      ? '<h4>حدود البحث</h4><ul class="mf-muted">' + r.limitations.map(function (item) { return '<li>' + esc(item) + '</li>'; }).join('') + '</ul>' : '';
+    var lensesHtml = (r.lenses || []).length
+      ? '<h3>عدسات الاستكشاف المطبقة</h3><div class="mf-lenses">' + r.lenses.map(function (lens) {
+          var state = lens.status === 'applied' ? 'أدلة مسترجعة: ' + (lens.evidenceCount || 0)
+            : (lens.status === 'failed' ? 'تعذر تنفيذ الاستعلام: ' + (lens.error || '')
+              : (lens.status === 'reflection-only' ? 'عدسة لضبط حدود المعرفة واليقين؛ لا تنفذ استرجاعاً مستقلاً'
+                : (lens.status === 'hypothesis-only' ? 'توليد فرضيات من الأدلة فقط؛ لا تُعرض كحقائق' : 'لم يُعثر على أدلة إضافية من هذه الزاوية')));
+          return '<article class="mf-cat"><h4>' + esc(lens.title || lens.key) + '</h4>' +
+            (lens.agent ? '<small>زاوية مقترحة من الوكيل: ' + esc(lens.agent) + '</small>' : '') +
+            '<p>' + esc(lens.rule || '') + '</p>' +
+            (lens.query ? '<small>استعلام العدسة: ' + esc(lens.query) + '</small>' : '') + '<p class="mf-muted">' + esc(state) + '</p>' +
+            ((lens.evidence || []).length ? '<p>الشواهد: ' + cites(lens.evidence) + '</p>' : '') + '</article>';
+        }).join('') + '</div>' : '';
+    return '<section class="mf-result">' +
+      '<div class="mf-result-head"><span class="mf-badge ' + (r.verified ? 'ok' : 'warn') + '">' + esc(r.verified ? t('verified') : t('notVerified')) + '</span>' +
+      '<span>' + esc(t('confidence')) + ': ' + (r.confidence != null ? Math.round(r.confidence * 100) + '%' : '—') + '</span>' +
+      (reviewer ? '<span>' + esc(t('independentReviewer')) + esc(reviewer) + '</span>' : '') + '</div>' +
+      '<h3>' + esc(t('findings')) + '</h3><div class="mf-findings">' + esc(r.finalAnswer || r.answerDraft || '').replace(/\n/g, '<br>') + '</div>' +
+      (catHtml ? '<h3>' + esc(t('categoriesSeparated')) + '</h3>' + catHtml : '') +
+      (quranHtml ? '<h3>' + esc(t('quranVersesRetrieved')) + '</h3><div class="mf-quran-citations">' + quranHtml + '</div>' : '') +
+      (tafsirHtml ? '<h3>نقول من كتب التفسير المسترجعة</h3><div class="mf-tafsir-evidence">' + tafsirHtml + '</div>' : '') + tafsirWarningHtml +
+      retrievalErrorHtml + limitationsHtml + lensesHtml +
+      (r.modelAnalysis && r.modelAnalysis.status === 'validated' && r.modelAnalysis.displayable === true
+        ? '<div class="mf-model-analysis"><h4>' + esc(t('modelAnalysisHeading')) + '</h4><p class="mf-muted">الاقتباسات مطابقة للمصادر؛ هذا لا يثبت صحة الاستنتاج دلالياً.</p><ul>' +
+          (r.modelAnalysis.claims || []).map(function (claim) { return '<li>' + esc(claim.text) + ' ' + cites(claim.citations) + '</li>'; }).join('') + '</ul></div>'
+        : (r.modelAnalysis ? '<p class="mf-muted">' + esc(t('modelAnalysisBlocked')) + '</p>' : '')) +
+      (r.missing && r.missing.length ? '<h4>' + esc(t('missingInfo')) + '</h4><ul>' + r.missing.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul>' : '') +
+      (r.conflicts && r.conflicts.length ? '<h4>' + esc(t('potentialConflicts')) + '</h4><ul>' + r.conflicts.map(function (c) { return '<li>' + esc(c.note || c.claim) + '</li>'; }).join('') + '</ul>' : '') +
+      '<h4>' + esc(t('sources')) + '</h4><ul class="mf-cites">' + (r.evidence || []).slice(0, 12).map(function (e) { return '<li>' + citeLine(e) + '</li>'; }).join('') + '</ul>' +
+      '<div class="mf-report-actions"><button class="mf-btn primary" id="genReport">' + esc(t('generateReport')) + '</button></div>' +
+      '</section>';
+  }
+  function citeLabel(c) { return (c.file || t('sourceFallback')) + (c.page != null ? ' ' + t('pageShort') + c.page : (c.section ? ' ' + c.section : '')); }
+  function citeButton(c, content) {
+    if (!c || !c.chunkId) return content;
+    return '<button type="button" class="mf-cite-open" data-chunk-id="' + esc(c.chunkId) + '" aria-label="فتح موضع المصدر">' + content + '</button>';
+  }
+  function cites(citations) {
+    if (!citations || !citations.length) return '';
+    return '<span class="mf-citelist">[' + citations.map(function (c) { return citeButton(c, esc(citeLabel(c))); }).join('؛ ') + ']</span>';
+  }
+  function citeLine(e) {
+    var content = '<strong>' + esc(e.file || t('sourceFallback')) + '</strong>' +
+      (e.page != null ? ' — ' + esc(t('page')) + ' ' + e.page : '') +
+      (e.section ? ' — ' + esc(t('section')) + ' ' + esc(e.section) : '') +
+      '<small>' + esc(e.snippet || '') + '</small>';
+    return citeButton(e, content);
+  }
+  function bindCitationButtons(result) {
+    Array.prototype.forEach.call(document.querySelectorAll('.mf-cite-open'), function (button) {
+      button.addEventListener('click', function () { openSourcePreview(result, button.getAttribute('data-chunk-id')); });
+    });
+  }
+  async function openSourcePreview(result, chunkId) {
+    var evidence = (result.evidence || []).filter(function (item) { return item.chunkId === chunkId; })[0] || null;
+    if (!evidence) { toast('لم يُعثر على سجل هذا الاستشهاد.', 'err'); return; }
+    var target = evidence, neighbors = [], doc = null;
+    if (evidence.docId && state.store) {
+      try {
+        target = await state.store.get('chunks', chunkId) || evidence;
+        doc = await state.store.get('docs', evidence.docId);
+        var all = await state.store.all('chunks');
+        neighbors = (all || []).filter(function (item) { return item.docId === evidence.docId; })
+          .sort(function (a, b) { return (a.chunkIndex || 0) - (b.chunkIndex || 0); });
+      } catch (error) { neighbors = []; target = evidence; }
+    }
+    var modal = document.createElement('div');
+    modal.className = 'mf-source-preview-backdrop';
+    modal.innerHTML = '<section class="mf-source-preview" role="dialog" aria-modal="true" aria-labelledby="mfSourcePreviewTitle">' +
+      '<header><div><h2 id="mfSourcePreviewTitle">معاينة المصدر</h2><p class="mf-source-preview-meta"></p></div>' +
+      '<button type="button" class="mf-btn mf-source-preview-close" aria-label="إغلاق">إغلاق</button></header>' +
+      '<div class="mf-source-preview-context"></div></section>';
+    document.body.appendChild(modal);
+    var meta = modal.querySelector('.mf-source-preview-meta');
+    var context = modal.querySelector('.mf-source-preview-context');
+    var info = [doc && doc.name || evidence.file || 'مصدر خارجي'];
+    if (evidence.page != null) info.push('الصفحة ' + evidence.page);
+    if (evidence.section) info.push('القسم ' + evidence.section);
+    if (evidence.charStart != null && evidence.charEnd != null) info.push('الموضع ' + evidence.charStart + '–' + evidence.charEnd);
+    if (doc && doc.sourcePath) info.push('المسار ' + doc.sourcePath);
+    meta.textContent = info.join(' · ');
+    function appendChunk(item, isTarget) {
+      var article = document.createElement('article');
+      article.className = 'mf-source-preview-chunk' + (isTarget ? ' is-target' : '');
+      var heading = document.createElement('h3');
+      heading.textContent = (item.page != null ? 'صفحة ' + item.page + ' · ' : '') + (item.section || item.file || 'نص المصدر');
+      var pre = document.createElement('pre');
+      var text = String(item.text || '');
+      var quote = isTarget ? String(evidence.snippet || '').replace(/(?:…|\\.{3})\s*$/, '').trim() : '';
+      var at = quote ? text.indexOf(quote) : -1;
+      if (at >= 0) {
+        pre.appendChild(document.createTextNode(text.slice(0, at)));
+        var mark = document.createElement('mark'); mark.textContent = quote; pre.appendChild(mark);
+        pre.appendChild(document.createTextNode(text.slice(at + quote.length)));
+      } else pre.textContent = text;
+      article.appendChild(heading); article.appendChild(pre); context.appendChild(article);
+    }
+    if (neighbors.length) {
+      var at = neighbors.findIndex(function (item) { return item.id === chunkId; });
+      if (at >= 0) neighbors.slice(Math.max(0, at - 1), Math.min(neighbors.length, at + 2)).forEach(function (item) { appendChunk(item, item.id === chunkId); });
+      else appendChunk(target, true);
+    } else appendChunk(target, true);
+    if (evidence.sourceUrl && /^https?:\/\//i.test(evidence.sourceUrl)) {
+      var link = document.createElement('a'); link.href = evidence.sourceUrl; link.target = '_blank'; link.rel = 'noopener noreferrer';
+      link.textContent = 'فتح المصدر الأصلي في تبويب جديد'; link.className = 'mf-source-preview-link'; context.appendChild(link);
+    }
+    var previousFocus = document.activeElement;
+    function close() { document.removeEventListener('keydown', onKey); modal.remove(); if (previousFocus && previousFocus.focus) previousFocus.focus(); }
+    function onKey(event) { if (event.key === 'Escape') close(); }
+    modal.querySelector('.mf-source-preview-close').addEventListener('click', close);
+    modal.addEventListener('click', function (event) { if (event.target === modal) close(); });
+    document.addEventListener('keydown', onKey);
+    modal.querySelector('.mf-source-preview-close').focus();
+  }
+  function bindReportButtons(result) { var b = document.getElementById('genReport'); if (b) b.addEventListener('click', async function () { await generateReportFrom(result); }); }
+
+
+  /* ---------------- QURAN CORPUS ---------------- */
+  async function renderQuran(content) {
+    content.innerHTML = '<h2>' + esc(t('quranTitle')) + '</h2><p class="mf-note">' + esc(t('quranWorkspaceNote')) + '</p><div id="quranWorkspace"><p class="mf-muted">' + esc(t('quranLoading')) + '</p></div>';
+    var corpus = null, loadError = null;
+    try { corpus = await Quran.load({ store: state.store }); }
+    catch (e) {
+      loadError = e;
+    }
+    if (!corpus) {
+      var ws0 = document.getElementById('quranWorkspace'); if (!ws0) return;
+      ws0.innerHTML =
+        (loadError ? '<p class="mf-error">' + esc(t('quranLoadError')) + esc(loadError.message) + '</p>' : '') +
+        '<div class="mf-card"><h3>' + esc(t('quranImportTitle')) + '</h3>' +
+        '<p>' + esc(t('quranImportDesc')) + '</p>' +
+        '<p class="mf-muted">' + esc(t('quranImportNote')) + '</p>' +
+        '<label class="mf-btn mf-quran-import">' + esc(t('quranChooseFileBtn')) + ' <input id="quranImportFile" type="file" accept=".html,.htm,text/html" /></label>' +
+        '<div id="quranImportStatus" class="mf-muted" aria-live="polite"></div></div>';
+      var importInput = document.getElementById('quranImportFile');
+      if (importInput) importInput.addEventListener('change', async function () {
+        var file = importInput.files && importInput.files[0]; if (!file) return;
+        var status = document.getElementById('quranImportStatus');
+        if (status) status.textContent = t('quranImporting');
+        importInput.disabled = true;
+        try {
+          corpus = await Quran.importHtml(file, state.store);
+          toast(t('quranImportSuccessPrefix') + corpus.surah_count + t('quranSurahsCount') + t('quranAnd') + corpus.ayah_count + t('quranAyahsCount') + t('quranImportLocalSuffix'));
+          await renderQuran(content);
+        } catch (e) {
+          if (status) status.textContent = t('quranImportFailed') + e.message;
+          importInput.disabled = false;
+        }
+      });
+      return;
+    }
+
+    var options = corpus.surahs.map(function (s) {
+      return '<option value="' + s.number + '">' + s.number + ' — ' + esc(s.name) + ' (' + s.ayah_count + ')</option>';
+    }).join('');
+    var hashLabel = corpus.source && corpus.source.sha256 ? ' · SHA-256: ' + corpus.source.sha256 : '';
+    var ws1 = document.getElementById('quranWorkspace'); if (!ws1) return;
+    ws1.innerHTML =
+      '<div class="mf-card"><div class="mf-quran-stats"><strong>' + corpus.surah_count + esc(t('quranSurahsCount')) + '</strong><strong>' + corpus.ayah_count + esc(t('quranAyahsCount')) + '</strong></div>' +
+      '<p class="mf-muted">' + esc(t('quranSourceLabel')) + esc(corpus.source && corpus.source.file_name || t('quranLocalFile')) + esc(hashLabel) + '</p>' +
+      '<p class="mf-muted">' + esc(t('quranProvenanceLabel')) + esc(corpus.source && corpus.source.provenance || t('quranProvenanceUnknown')) + '</p>' +
+      '<div class="mf-quran-controls"><label>' + esc(t('quranSurahLabel')) + '<select id="quranSurah">' + options + '</select></label>' +
+      '<label>' + esc(t('quranSearchLabel')) + '<input id="quranQuery" type="search" aria-label="' + esc(t('quranSearchLabel')) + '" placeholder="' + esc(t('quranSearchPlaceholder')) + '" /></label>' +
+      '<div class="mf-quran-search-actions"><button class="mf-btn primary" id="quranSearch" type="button">' + esc(t('search')) + '</button><button class="mf-btn" id="quranClearSearch" type="button">' + esc(t('clear')) + '</button></div></div>' +
+      '<div id="quranSearchSummary" class="mf-quran-search-summary" aria-live="polite"></div><div id="quranSearchResults" class="mf-quran-results" aria-live="polite"></div></div>' +
+      '<div class="mf-card"><h3>تحقق من اقتباس</h3><p class="mf-muted">أدخل رقم السورة والآية والنص المقتبس؛ يُقارَن بالمصحف المستورد حرفياً.</p><div class="mf-row"><label>رقم السورة<input id="vqSurah" type="number" min="1" max="114" /></label><label>رقم الآية<input id="vqAyah" type="number" min="1" /></label></div><label>النص المقتبس<textarea id="vqQuote" rows="2"></textarea></label><button class="mf-btn primary" id="vqBtn" type="button">تحقق</button><div id="vqResult" class="mf-muted" aria-live="polite"></div></div>' +
+      '<div class="mf-card"><h3>' + esc(t('quranCloudTitle')) + '</h3>' +
+      '<p class="mf-muted">' + esc(t('quranCloudDesc')) + '</p>' +
+      '<label class="mf-btn mf-quran-import">' + esc(t('quranCloudChooseBtn')) + ' <input id="quranCloudFile" type="file" accept=".html,.htm,text/html" /></label>' +
+      '<div class="mf-row-actions"><button class="mf-btn primary" id="quranCloudUpload" type="button">' + esc(t('quranCloudUploadBtn')) + '</button><button class="mf-btn" id="quranCloudSignIn" type="button">' + esc(t('quranCloudSignInBtn')) + '</button></div>' +
+      '<div id="quranCloudStatus" class="mf-muted" aria-live="polite"></div></div>' +
+      '<div id="quranSurahView"></div>' +
+      '<div class="mf-row-actions"><button class="mf-btn" id="quranReimport" type="button">' + esc(t('quranReimportBtn')) + '</button></div>' +
+      '<input id="quranReimportFile" type="file" accept=".html,.htm,text/html" hidden />';
+
+    var cloudUploadButton = document.getElementById('quranCloudUpload');
+    var cloudSignInButton = document.getElementById('quranCloudSignIn');
+    var cloudStatus = document.getElementById('quranCloudStatus');
+    if (cloudSignInButton) cloudSignInButton.addEventListener('click', function () {
+      if (window.MDM1Auth && window.MDM1Auth.openPanel) window.MDM1Auth.openPanel();
+      else if (cloudStatus) cloudStatus.textContent = t('quranAuthUnavailable');
+    });
+    if (cloudUploadButton) cloudUploadButton.addEventListener('click', async function () {
+      var fileInput = document.getElementById('quranCloudFile');
+      var file = fileInput && fileInput.files && fileInput.files[0];
+      if (!file) { if (cloudStatus) cloudStatus.textContent = t('quranChooseHtmlFirst'); return; }
+      cloudUploadButton.disabled = true;
+      if (cloudStatus) cloudStatus.textContent = t('quranCheckingSession');
+      try {
+        if (!window.MDM1Auth) throw new Error(t('quranAuthUnavailableShort'));
+        await window.MDM1Auth.ready;
+        var token = await window.MDM1Auth.requireGoogle();
+        var authConfig = window.OFFICE_CONFIG && window.OFFICE_CONFIG.auth || {};
+        if (!authConfig.supabaseUrl || !authConfig.publishableKey) throw new Error(t('quranSupabaseIncomplete'));
+        var form = new FormData();
+        form.append('file', file, file.name);
+        var endpoint = String(authConfig.supabaseUrl).replace(/\/+$/, '') + '/functions/v1/explorer-quran-import';
+        var uploadResponse = await fetch(endpoint, {
+          method: 'POST',
+          headers: { apikey: authConfig.publishableKey, Authorization: 'Bearer ' + token },
+          body: form
+        });
+        var payload = {};
+        try { payload = await uploadResponse.json(); } catch (e) {}
+        if (!uploadResponse.ok || payload.ok !== true) throw new Error(payload.error || (t('quranUploadFailed') + ' (HTTP ' + uploadResponse.status + ').'));
+        if (cloudStatus) cloudStatus.textContent = payload.status === 'already_imported'
+          ? t('quranAlreadyImported') + payload.corpus_id
+          : t('quranServerImported') + payload.corpus_id + ' · SHA-256: ' + payload.source_sha256;
+        toast(t('quranServerVerifiedToast'));
+      } catch (error) {
+        if (cloudStatus) cloudStatus.textContent = error && error.code === 'GOOGLE_REQUIRED'
+          ? t('quranGoogleRequired')
+          : t('quranUploadErrorPrefix') + (error && error.message || t('unknownError'));
+      } finally {
+        cloudUploadButton.disabled = false;
+      }
+    });
+
+    function showSurah(number, focusAyah) {
+      var surah = Quran.getSurah(corpus, number); if (!surah) return;
+      var html = '<section class="mf-card mf-quran-surah"><h3>' + esc(surah.name) + '</h3><p class="mf-muted">' + esc(t('quranSurahNumberPrefix')) + surah.number + ' · ' + surah.ayah_count + esc(t('quranAyahsCount')) + '</p>';
+      if (surah.basmala_display && surah.basmala_text) html += '<p class="mf-quran-basmala">' + esc(surah.basmala_text) + '</p>';
+      html += '<div class="mf-quran-ayah-list">' + surah.ayahs.map(function (ayah) {
+        return '<div class="mf-quran-ayah" id="quran-ayah-' + surah.number + '-' + ayah.number + '"><span class="mf-quran-number">' + ayah.number + '</span><span class="mf-quran-ayah-text">' + esc(ayah.text) + '</span><button type="button" class="mf-btn mf-quran-copy" data-copy-ayah="' + ayah.number + '" title="' + esc(t('copyAyah')) + '">⧉ ' + esc(t('copy')) + '</button></div>';
+      }).join('') + '</div></section>';
+      var view = document.getElementById('quranSurahView'); if (view) view.innerHTML = html;
+      if (view) Array.prototype.forEach.call(view.querySelectorAll('[data-copy-ayah]'), function (button) {
+        button.addEventListener('click', function () { var number = Number(button.getAttribute('data-copy-ayah')); var ayah = surah.ayahs.filter(function (x) { return x.number === number; })[0]; if (ayah) copyText(surah.name + ' — ' + t('ayahLabel') + ' ' + number + ': ' + ayah.text, t('ayahCopied')); });
+      });
+      if (focusAyah) {
+        var target = document.getElementById('quran-ayah-' + surah.number + '-' + focusAyah);
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+    function runSearch() {
+      var query = document.getElementById('quranQuery').value.trim();
+      var box = document.getElementById('quranSearchResults');
+      var summary = document.getElementById('quranSearchSummary');
+      if (!query) { box.innerHTML = '<p class="mf-muted">' + esc(t('quranEnterQuery')) + '</p>'; if (summary) summary.textContent = ''; return; }
+      var results = Quran.search(corpus, query, 40);
+      if (summary) summary.textContent = results.length ? t('searchResultsCount') + ': ' + results.length : t('quranNoMatches');
+      var mark = function (text) { var raw = String(text == null ? '' : text); var terms = query.split(/\s+/).filter(Boolean).slice(0, 8).map(function (term) { return term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }); if (!terms.length) return esc(raw); var re = new RegExp('(' + terms.join('|') + ')', 'gi'); return raw.split(re).map(function (piece, idx) { return idx % 2 ? '<mark>' + esc(piece) + '</mark>' : esc(piece); }).join(''); };
+      box.innerHTML = results.length ? results.map(function (r) {
+        return '<div class="mf-quran-result"><button type="button" class="mf-quran-result-main" data-quran-surah="' + esc(r.surah_number) + '" data-quran-ayah="' + esc(r.ayah_number) + '"><strong>' + esc(r.surah_name) + ' · ' + esc(t('ayahLabel')) + ' ' + esc(r.ayah_number) + '</strong><span>' + mark(r.text) + '</span><small>' + esc(r.match_type === 'phrase' ? t('matchPhrase') : r.match_type === 'all_terms' ? t('matchAllTerms') : t('matchPartial')) + '</small></button><button type="button" class="mf-btn mf-quran-copy" data-result-copy="' + esc(r.surah_number) + ':' + esc(r.ayah_number) + '">⧉ ' + esc(t('copy')) + '</button></div>';
+      }).join('') : '<p class="mf-muted">' + esc(t('quranNoMatches')) + '</p>';
+      Array.prototype.forEach.call(box.querySelectorAll('[data-quran-surah]'), function (button) {
+        button.addEventListener('click', function () {
+          var sn = Number(button.getAttribute('data-quran-surah')), an = Number(button.getAttribute('data-quran-ayah'));
+          document.getElementById('quranSurah').value = String(sn); showSurah(sn, an);
+        });
+      });
+      Array.prototype.forEach.call(box.querySelectorAll('[data-result-copy]'), function (button) { button.addEventListener('click', function () { var parts = button.getAttribute('data-result-copy').split(':'); var ayah = Quran.getAyah(corpus, Number(parts[0]), Number(parts[1])); var surah = Quran.getSurah(corpus, Number(parts[0])); if (ayah && surah) copyText(surah.name + ' — ' + t('ayahLabel') + ' ' + ayah.number + ': ' + ayah.text, t('ayahCopied')); }); });
+    }
+    document.getElementById('quranSurah').addEventListener('change', function () { showSurah(Number(this.value)); });
+    document.getElementById('vqBtn').addEventListener('click', function () { var out = document.getElementById('vqResult'); var r = Quran.verifyQuote(corpus, Number(document.getElementById('vqSurah').value), Number(document.getElementById('vqAyah').value), document.getElementById('vqQuote').value); var msgs = { exact_substring: 'مطابق حرفياً لنص الآية المستورد.', quote_rejected: 'غير مطابق: النص ليس جزءاً حرفياً من هذه الآية.', invalid_reference: 'مرجع غير صالح: تحقق من رقم السورة والآية.', empty_quote: 'أدخل النص المقتبس.', quote_too_short: 'الاقتباس قصير جداً للتحقق.' }; out.textContent = (r.ok ? '✅ ' : '❌ ') + (msgs[r.status] || r.status); });
+    document.getElementById('quranSearch').addEventListener('click', runSearch);
+    document.getElementById('quranClearSearch').addEventListener('click', function () { document.getElementById('quranQuery').value = ''; document.getElementById('quranSearchResults').innerHTML = ''; document.getElementById('quranSearchSummary').textContent = ''; document.getElementById('quranQuery').focus(); });
+    document.getElementById('quranQuery').addEventListener('keydown', function (e) { if (e.key === 'Enter') runSearch(); });
+    document.getElementById('quranReimport').addEventListener('click', function () { document.getElementById('quranReimportFile').click(); });
+    document.getElementById('quranReimportFile').addEventListener('change', async function (e) {
+      var file = e.target.files && e.target.files[0]; if (!file) return;
+      try { corpus = await Quran.importHtml(file, state.store); toast(t('quranUpdatedToast')); await renderQuran(content); }
+      catch (err) { toast(t('quranReplaceFailed') + err.message, 'err'); }
+    });
+    showSurah(1);
+  }
+
+  /* ---------------- SOURCES ---------------- */
+  async function renderSources(content) {
+    var docs = await state.kb.listDocs(state.project.id);
+    var canPick = FS.HandleFS.supported();
+    content.innerHTML =
+      '<h2>' + esc(t('sourcesNav')) + '</h2>' +
+      '<p class="mf-note">' + esc(t('noFabrication')) + '</p><p class="mf-note">' + esc(t('quranNote')) + '</p>' +
+      '<div class="mf-card"><h3>' + esc(t('addSource')) + '</h3>' +
+      '<div class="mf-row-actions"><label class="mf-btn">' + esc(t('addSource')) + '<input type="file" id="fileInput" multiple hidden /></label><label class="mf-btn primary">استيراد كتب التفسير إلى RAG<input type="file" id="tafsirInput" accept=".txt,.md,.html,.pdf,.docx" multiple hidden /></label>' +
+      '<label class="mf-btn">' + esc(t('linkFolder')) + ' (webkitdirectory)<input type="file" id="dirInput" webkitdirectory hidden /></label>' +
+      (canPick ? '<button class="mf-btn primary" id="pickFolder">' + esc(t('linkFolder')) + '</button>' : '') +
+      '</div><p class="mf-muted">' + esc(t('browserLimits')) + '</p>' +
+      '<div class="mf-sync-row"><button class="mf-btn" id="syncNow">' + esc(t('syncNow')) + '</button><button class="mf-btn" id="reconnectFolder">' + esc(t('reconnectFolder')) + '</button><button class="mf-btn" id="unlinkFolder">' + esc(t('unlinkFolder')) + '</button><span id="syncStatus" class="mf-muted"></span></div>' +
+      '<details class="mf-details"><summary>' + esc(t('secureBridge')) + '</summary>' +
+      '<form id="bridgeForm" class="mf-form"><label>Bridge URL<input id="bUrl" value="http://127.0.0.1:8787" /></label><label>Token<input id="bToken" /></label><label>Root id<input id="bRoot" value="root0" /></label><button class="mf-btn" type="submit">' + esc(t('connect')) + '</button></form></details></div>' +
+      '<div id="fsBrowser"></div><div id="indexProgress"></div>' +
+      '<h3>' + esc(t('sourcesAdded')) + ' (' + docs.length + ')</h3><div class="mf-sources">' +
+      docs.map(function (d) { return '<div class="mf-source"><div><strong>' + esc(d.name) + '</strong><small>' + esc(d.format) + ' · ' + esc(d.chunkCount) + ' ' + esc(t('chunkUnit')) + ' · ' + esc(d.status) + (d.quran ? ' · ⭐ ' + esc(t('quranTag')) : '') + '</small>' + (d.error ? '<small class="mf-error">' + esc(d.error) + '</small>' : '') + '</div><div class="mf-row-actions">' + (d.quran ? '' : '<button class="mf-btn" data-quran="' + esc(d.id) + '">' + esc(t('chooseQuranFile')) + '</button>') + '<button class="mf-btn danger" data-remove-doc="' + esc(d.id) + '">' + esc(t('delete')) + '</button></div></div>'; }).join('') + '</div>' +
+      '<div class="mf-card"><h3>' + esc(t('searchKb')) + '</h3><form id="kbSearch"><input id="kbQ" placeholder="' + esc(t('searchKb')) + '" /><select id="kbMode"><option value="hybrid">' + esc(t('hybrid')) + '</option><option value="keyword">' + esc(t('keyword')) + '</option><option value="semantic">' + esc(t('semantic')) + '</option></select><button class="mf-btn" type="submit">' + esc(t('search')) + '</button></form><div id="kbResults"></div><p class="mf-muted">' + esc(t('embedderNote')) + '</p></div>';
+
+    // file input (fallback upload)
+    document.getElementById('fileInput').addEventListener('change', async function (e) { await ingestFiles(Array.prototype.slice.call(e.target.files)); });
+    document.getElementById('tafsirInput').addEventListener('change', async function (e) { await ingestFiles(Array.prototype.slice.call(e.target.files), { sourceType: 'tafsir', sourceFamily: 'tafsir' }); });
+    document.getElementById('dirInput').addEventListener('change', async function (e) { await ingestFiles(Array.prototype.slice.call(e.target.files)); });
+    if (canPick) document.getElementById('pickFolder').addEventListener('click', async function () {
+      try { var picked = await FS.HandleFS.pick({ mode: 'readwrite' }); var ok = await picked.ensurePermission('readwrite'); if (!ok) { toast(t('failed'), 'err'); return; } state.fs = picked; await state.projects.update(state.project.id, { workspace: { type: 'local', localPath: state.fs.name } }); if (Handles) await Handles.saveHandle(state.store, state.project.id, state.fs.handle); state.linked = true; await browse(''); toast(t('done')); startAutoSync(); } catch (e) { if (e.name !== 'AbortError') toast(e.message, 'err'); }
+    });
+    var bf = document.getElementById('bridgeForm'); bf.addEventListener('submit', async function (e) { e.preventDefault(); try { var B = FS.BridgeFS; var base = document.getElementById('bUrl').value; var token = document.getElementById('bToken').value; var rootId = document.getElementById('bRoot').value; var bridge = new B(base, token, rootId); var r = await bridge.list(''); state.fs = bridge; await state.projects.update(state.project.id, { workspace: { type: 'local', bridgeRoot: rootId } }); if (Handles) { await Handles.saveBridgeLink(state.store, state.project.id, { baseUrl: base, rootId: rootId, readonly: false }); if (Secrets) await Secrets.setSecret('bridgeToken:' + state.project.id, token, { sessionOnly: false }); } state.linked = true; document.getElementById('fsBrowser').innerHTML = renderFsList(r, ''); bindFs(); toast(t('done')); startAutoSync(); } catch (e) { toast(e.message, 'err'); } });
+
+    var sn = document.getElementById('syncNow'); if (sn) sn.addEventListener('click', manualSync);
+    var rf = document.getElementById('reconnectFolder'); if (rf) rf.addEventListener('click', reconnectFolder);
+    var uf = document.getElementById('unlinkFolder'); if (uf) uf.addEventListener('click', unlinkFolder);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-remove-doc]'), function (b) { b.addEventListener('click', async function () { if (!window.confirm(t('confirmDeleteFile'))) return; await state.kb.removeDocument(state.project.id, b.getAttribute('data-remove-doc')); render(); }); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-quran]'), function (b) { b.addEventListener('click', async function () { await state.projects.update(state.project.id, { quranReference: { file: b.getAttribute('data-quran') } }); toast(t('done')); render(); }); });
+    document.getElementById('kbSearch').addEventListener('submit', async function (e) { e.preventDefault(); var q = document.getElementById('kbQ').value; var mode = document.getElementById('kbMode').value; var hits = await state.kb.search(state.project.id, q, { mode: mode, k: 8 }); document.getElementById('kbResults').innerHTML = hits.map(function (h) { return '<div class="mf-hit"><strong>' + esc(h.file) + '</strong>' + (h.page != null ? ' ص' + esc(h.page) : '') + (h.section ? ' · ' + esc(h.section) : '') + '<p>' + esc(h.snippet) + '</p></div>'; }).join('') || '<p class="mf-muted">—</p>'; });
+
+    if (!state.fs) await restoreWorkspace();
+    if (state.fs) await browse('');
+  }
+
+  async function browse(rel) {
+    var box = document.getElementById('fsBrowser'); if (!box || !state.fs) return;
+    state.cwd = rel || '';
+    try { var entries = await state.fs.list(rel); box.innerHTML = '<h4>' + esc(rel || '/') + '</h4>' + renderFsList(entries, rel); bindFs(); } catch (e) { box.innerHTML = '<p class="mf-error">' + esc(e.message) + '</p>'; }
+  }
+  function renderFsList(entries, rel) {
+    return '<ul class="mf-fs">' + (rel ? '<li><button class="mf-btn" data-up="' + esc(parentRel(rel)) + '">⬆ ..</button></li>' : '') +
+      entries.map(function (e) { return '<li class="mf-fs-' + e.kind + '">' + (e.kind === 'directory' ? '<button class="mf-link" data-dir="' + esc(e.path) + '">📁 ' + esc(e.name) + '</button>' : '<span>📄 ' + esc(e.name) + '</span>') + (e.kind !== 'directory' ? ' <button class="mf-btn" data-file="' + esc(e.path) + '">' + esc(t('index')) + '</button>' : ' <button class="mf-btn" data-dirindex="' + esc(e.path) + '">' + esc(t('index')) + '</button>') + (e.symlink ? ' <span class="mf-warn">symlink</span>' : '') + '</li>'; }).join('') + '</ul>' +
+      '<div class="mf-index-actions"><button class="mf-btn primary" id="indexCurrent" title="' + esc(t('indexCurrentTitle')) + '">' + esc(t('index')) + ': ' + esc(rel || '/') + ' (' + esc(t('currentFolder')) + ')</button>' +
+      '<button class="mf-btn" id="indexWhole" title="' + esc(t('indexWholeTitle')) + '">' + esc(t('index')) + ': ' + esc(t('wholeProject')) + '</button></div>';
+  }
+  function bindFs() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-dir]'), function (b) { b.addEventListener('click', function () { browse(b.getAttribute('data-dir')); }); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-up]'), function (b) { b.addEventListener('click', function () { browse(b.getAttribute('data-up')); }); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-file]'), function (b) { b.addEventListener('click', async function () { await indexOneFromFs(b.getAttribute('data-file')); }); });
+    var ic = document.getElementById('indexCurrent'); if (ic) ic.addEventListener('click', async function () { await indexFolder(state.cwd || '', 'current'); });
+    var iw = document.getElementById('indexWhole'); if (iw) iw.addEventListener('click', async function () { await indexFolder('', 'whole'); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-dirindex]'), function (b) { b.addEventListener('click', async function () { await indexFolder(b.getAttribute('data-dirindex')); }); });
+  }
+  function parentRel(rel) { var i = String(rel).lastIndexOf('/'); return i < 0 ? '' : rel.slice(0, i); }
+
+  async function ingestFiles(files, sourceMeta) {
+    var prog = document.getElementById('indexProgress');
+    var failures = [];
+    for (var i = 0; i < files.length; i++) {
+      var f = files[i]; var bytes = new Uint8Array(await f.arrayBuffer()); var rel = f.webkitRelativePath || f.name;
+      try {
+        await state.kb.indexDocument(state.project.id, { name: rel, bytes: bytes, sourceKey: rel, mtime: f.lastModified, sourceType: sourceMeta && sourceMeta.sourceType, sourceFamily: sourceMeta && sourceMeta.sourceFamily }, { onProgress: function (p) { if (prog) prog.textContent = p.done + '/' + p.total; } });
+      } catch (e) { failures.push({ file: rel, message: e && e.message ? e.message : String(e) }); }
+    }
+    if (failures.length) toast(t('failed') + ': ' + failures.length + '/' + files.length + ' — ' + failures[0].message, 'err');
+    await state.projects.addLog(state.project.id, 'sources.index', { count: files.length, failed: failures.length }); render();
+  }
+
+  async function indexOneFromFs(rel) { try { var bytes = await state.fs.readBytes(rel); await state.kb.indexDocument(state.project.id, { name: baseName(rel), bytes: bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), sourceKey: rel, path: rel }); toast(t('done')); render(); } catch (e) { toast(e.message, 'err'); } }
+
+  function startAutoSync() { if (!state.fs || !state.project || !AutoSync) return; stopAutoSync(); state.autoSync = AutoSync.create(state.fs, state.kb, state.project.id, { rel: '', onState: function () { updateSyncStatus(); }, onSync: function () { updateSyncStatus(); } }).start(); updateSyncStatus(); }
+  function stopAutoSync() { if (state.autoSync) { try { state.autoSync.stop(); } catch (e) {} state.autoSync = null; } updateSyncStatus(); }
+  function updateSyncStatus() { var el = document.getElementById('syncStatus'); if (!el) return; var s = state.autoSync ? state.autoSync.getState() : { status: 'stopped', mode: '' }; el.textContent = s.status === 'stopped' ? '' : (s.mode + ' · ' + s.status + (s.lastError ? ' · ' + s.lastError : '')); }
+  function manualSync() { if (state.autoSync) state.autoSync.syncNow(); else if (state.fs) scanIndex(''); }
+
+  /* Phase 3: restore a previously linked local folder (handle persisted in IndexedDB; permission re-checked; data kept). */
+  async function restoreWorkspace() {
+    if (!state.project || !Handles) return;
+    if (FS.HandleFS.supported()) {
+      var r = await Handles.ensureRestored(state.store, state.project.id, 'readwrite', false);
+      if (r && r.handle && Handles.isGranted(r.permission)) { state.fs = new FS.HandleFS(r.handle, {}); state.linked = true; return; }
+      state.linked = false; state.pendingHandle = r && r.handle ? r.handle : null; return;   // not shown connected
+    }
+    // secure bridge restore (token entered fresh / from encrypted secrets; never a broad disk grant)
+    var link = await Handles.getBridgeLink(state.store, state.project.id);
+    if (link && link.baseUrl) { state.pendingBridge = link; }
+  }
+  /* explicit reconnect (user gesture) re-requests permission; never broadens scope */
+  async function reconnectFolder() {
+    if (!state.project) return;
+    // secure bridge restore: re-establish with fresh/securely-stored token; no broad disk grant; data kept
+    if (state.pendingBridge && state.pendingBridge.baseUrl) { try { var token = Secrets ? await Secrets.getSecret('bridgeToken:' + state.project.id) : ''; var bfs = new FS.BridgeFS(state.pendingBridge.baseUrl, token || '', state.pendingBridge.rootId, { readonly: state.pendingBridge.readonly }); await bfs.list(''); state.fs = bfs; state.linked = true; state.pendingBridge = null; startAutoSync(); render(); return; } catch (e) { toast(t('failed') + ': ' + e.message, 'err'); return; } }
+    if (state.pendingHandle) { var perm = await Handles.requestPermission(state.pendingHandle, 'readwrite'); if (Handles.isGranted(perm)) { state.fs = new FS.HandleFS(state.pendingHandle, {}); state.linked = true; await Handles.saveHandle(state.store, state.project.id, state.pendingHandle); state.pendingHandle = null; startAutoSync(); render(); return; } toast(t('failed') + ': ' + perm, 'err'); return; }
+    // re-pick folder
+    if (FS.HandleFS.supported()) { try { var hfs = await FS.HandleFS.pick({ mode: 'readwrite' }); if (await hfs.ensurePermission('readwrite')) { state.fs = hfs; state.linked = true; await Handles.saveHandle(state.store, state.project.id, hfs.handle); await state.projects.update(state.project.id, { workspace: { type: 'local', localPath: hfs.name } }); startAutoSync(); render(); } } catch (e) { if (e.name !== 'AbortError') toast(e.message, 'err'); } return; }
+    toast(t('failed'), 'err');
+  }
+  async function unlinkFolder() { stopAutoSync(); if (state.project && Handles) { await Handles.clearHandle(state.store, state.project.id); await Handles.clearBridgeLink(state.store, state.project.id); } state.fs = null; state.linked = false; state.pendingHandle = null; render(); /* index + conversations + results kept */ }
+
+  /* FIX: single centralized, SAFE scan (no data loss on partial error). scanIndex delegates to KB.scanFolder. */
+  async function indexFolder(rel, scopeLabel) { var res = await scanIndex(rel); render(); return res; }
+  async function scanIndex(rel) {
+    var prog = document.getElementById('indexProgress'); var folder = (rel == null ? '' : rel);
+    if (!state.fs) { if (prog) prog.textContent = t('failed'); return { ok: false, error: 'no-fs' }; }
+    var result = await state.kb.scanFolder(state.fs, state.project.id, folder, { onProgress: function (p) { if (prog) prog.textContent = t('working') + ' ' + p.processed + ' (+' + p.changed + ', ~' + p.failed + ')'; } });
+    await state.projects.addLog(state.project.id, 'sources.indexFolder', { folder: folder, ok: result.ok, changed: result.changed, removed: result.removed, processed: result.processed, failed: result.failed.length, errors: result.errors.length });
+    if (prog) prog.innerHTML = scanSummary(result);
+    if (!result.ok && result.failed && result.failed.length) toast(t('failed') + ': ' + result.failed.length + ' — ' + esc(result.failed[0].message), 'err');
+    return result;
+  }
+  function scanSummary(r) { return esc(t('scanScope') + (r.rel || '/')) + ' · ' + esc(t('scanProcessed')) + ' ' + esc(r.processed) + ' · ' + esc(t('scanChanged')) + ' ' + esc(r.changed) + ' · ' + esc(t('scanUnchanged')) + ' ' + esc(r.unchanged) + ' · ' + esc(t('scanIgnored')) + ' ' + r.ignored + ' · ' + esc(t('scanFailed')) + ' ' + r.failed.length + ' · ' + esc(t('scanRemoved')) + ' ' + r.removed + ' · ' + esc(r.ok ? t('scanOk') : t('scanPartial')); }
+  function baseName(p) { var i = String(p).lastIndexOf('/'); return i < 0 ? p : p.slice(i + 1); }
+  function extOf(n) { var m = String(n).toLowerCase().match(/\.([a-z0-9]+)$/); return m ? m[1] : ''; }
+
+  /* ---------------- TEAM ---------------- */
+  async function renderTeam(content) {
+    var team = await state.team.ensureSeed(state.project.id);
+    var suggested = Team.SUGGESTED_ROLES;
+    var connected = providerList();
+    var connKey = function (p) { return p.presetId || p.id; };
+    var presetOptions = '<option value="">' + esc(t('useProjectProvider')) + '</option>' + (connected.length ? connected.map(function (p) { return '<option value="' + esc(connKey(p)) + '">' + esc('🟢 ' + providerName(p)) + '</option>'; }).join('') : Providers.PROVIDER_PRESETS.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.label) + '</option>'; }).join(''));
+    function modelsOf(key, current) { var p = connected.filter(function (x) { return connKey(x) === key; })[0]; var list = p && p.models && p.models.length ? p.models.slice() : (p && p.model ? [p.model] : []); if (!p) { var pr = Providers.getPreset(key); list = pr ? pr.models.slice() : []; } if (current && list.indexOf(current) < 0) list.unshift(current); return list; }
+    function modelOptions(key, current) { if (!key) return '<option value="">' + esc(t('useProjectProvider')) + '</option>'; return '<option value="">—</option>' + modelsOf(key, current).map(function (m) { return '<option value="' + esc(m) + '"' + (m === current ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join(''); }
+    content.innerHTML = '<div class="mf-team-heading"><h2>' + esc(t('team')) + '</h2><span class="mf-badge mf-team-count" role="status" aria-label="' + esc(t('team')) + ': ' + team.length + '">' + team.length + ' 🧑‍🔬</span></div><p class="mf-muted">' + esc(t('teamDesc')) + '</p>' +
+      '<div class="mf-team">' + team.map(function (a) {
+        var selected = a.provider && a.provider.presetId ? a.provider.presetId : '';
+        var agentModel = a.model || (a.provider && a.provider.model) || '';
+        return '<div class="mf-agent" data-agent-card="' + esc(a.id) + '"><div class="mf-agent-main"><strong>' + esc((a.icon || '🧑‍🔬') + ' ' + a.name) + '</strong><small>' + esc(a.specialty) + '</small><small class="mf-muted">' + esc((a.roleKey || '')) + (a.independent ? ' · ' + esc(t('independentReviewerBadge')) : '') + '</small><small>' + esc(t('toolsLabel')) + esc((a.tools || []).join('، ')) + '</small><small>' + esc(t('permissionsLabel')) + esc(t('permRead')) + '=' + !!a.permissions.read + ' ' + esc(t('permWrite')) + '=' + !!a.permissions.write + ' ' + esc(t('permExternalSend')) + '=' + !!a.permissions.externalSend + '</small></div>' +
+        '<div class="mf-agent-controls"><label>' + esc(t('agentProviderLabel')) + '<select data-agent-provider="' + esc(a.id) + '">' + presetOptions.replace('value="' + esc(selected) + '"', 'value="' + esc(selected) + '" selected') + '</select></label><label>' + esc(t('agentModelLabel')) + '<select data-agent-model="' + esc(a.id) + '">' + modelOptions(selected, agentModel) + '</select></label><label class="mf-check"><input type="checkbox" data-agent-consent="' + esc(a.id) + '"' + ((a.provider && a.provider.consentSendData) ? ' checked' : '') + ' /> ' + esc(t('agentExternalConsent')) + '</label><button class="mf-btn" type="button" data-save-agent="' + esc(a.id) + '">' + esc(t('saveAgentModel')) + '</button></div>' +
+        '<button class="mf-btn danger" type="button" data-rm-agent="' + esc(a.id) + '">' + esc(t('delete')) + '</button></div>'; }).join('') + '</div>' +
+      '<form class="mf-form" id="addAgent"><h3>' + esc(t('addResearcher')) + '</h3><label>' + esc(t('nameLabel')) + '<input id="aName" required /></label><label>' + esc(t('specialtyLabel')) + '<input id="aSpec" /></label><label>' + esc(t('skillsLabel')) + '<input id="aSkills" /></label><label>' + esc(t('accessibleSourcesLabel')) + '<input id="aSources" value="project-kb" /></label><label class="mf-check"><input type="checkbox" id="aIndep" /> ' + esc(t('independentReviewerBadge')) + '</label><button class="mf-btn primary" type="submit">' + esc(t('addBtn')) + '</button></form>' +
+      '<details class="mf-details"><summary>' + esc(t('suggestedRoles')) + '</summary><ul>' + suggested.map(function (x) { return '<li>' + esc(x.name) + ' — ' + esc(x.specialty) + '</li>'; }).join('') + '</ul></details>';
+    document.getElementById('addAgent').addEventListener('submit', async function (e) { e.preventDefault(); await state.team.add(state.project.id, { name: document.getElementById('aName').value, specialty: document.getElementById('aSpec').value, skills: split(document.getElementById('aSkills').value), accessibleSources: split(document.getElementById('aSources').value), independent: document.getElementById('aIndep').checked }); render(); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-agent-provider]'), function (sel) { sel.addEventListener('change', function () { var id = sel.getAttribute('data-agent-provider'); var m = document.querySelector('[data-agent-model="' + id + '"]'); m.innerHTML = modelOptions(sel.value, ''); var c = connected.filter(function (x) { return connKey(x) === sel.value; })[0]; if (c) { m.value = c.model || ''; var chk = document.querySelector('[data-agent-consent="' + id + '"]'); if (chk && c.consentSendData) chk.checked = true; } }); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-save-agent]'), function (b) { b.addEventListener('click', async function () { var id = b.getAttribute('data-save-agent'); var presetId = document.querySelector('[data-agent-provider="' + id + '"]').value; var model = document.querySelector('[data-agent-model="' + id + '"]').value.trim(); var consent = document.querySelector('[data-agent-consent="' + id + '"]').checked; var conn = connected.filter(function (x) { return connKey(x) === presetId; })[0]; var preset = Providers.getPreset(presetId); var provider = conn ? Object.assign({}, conn, { models: undefined, lastStatus: undefined, modelsAt: undefined, model: model || conn.model, consentSendData: consent }) : (preset ? Object.assign({}, preset, { id: Providers.providerId(presetId, state.project.id), presetId: presetId, model: model, consentSendData: consent }) : null); await state.team.update(id, { provider: provider, model: model || null }); toast(t('agentModelSaved'), 'ok'); render(); }); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-rm-agent]'), function (b) { b.addEventListener('click', async function () { await state.team.remove(b.getAttribute('data-rm-agent')); render(); }); });
+  }
+  function split(s) { return String(s || '').split(/[,،]/).map(function (x) { return x.trim(); }).filter(Boolean); }
+
+  /* ---------------- TASKS ---------------- */
+  async function renderTasks(content) {
+    var tasks = await state.tasks.list(state.project.id);
+    content.innerHTML = '<h2>' + esc(t('tasks')) + '</h2><p class="mf-muted">' + esc(t('tasksDesc')) + '</p>' +
+      '<div class="mf-tasks">' + (tasks.length ? tasks.slice().reverse().map(function (x) { return '<div class="mf-task mf-' + esc(x.status) + '"><div><strong>' + esc(x.title) + '</strong><small>' + esc(x.id) + '</small><small>' + esc(t('agentLabel')) + esc(x.agent || '—') + ' · ' + esc(x.created) + '</small>' + (x.error ? '<small class="mf-error">' + esc(x.error) + '</small>' : '') + '</div><span class="mf-badge">' + esc(x.status) + '</span><small>' + esc(t('attemptsLabel')) + (x.attempts ? x.attempts.length : 0) + '</small></div>'; }).join('') : '<p class="mf-muted">—</p>') + '</div>';
+  }
+
+  /* ---------------- REPORTS ---------------- */
+  async function renderReports(content) {
+    var reports = await state.store.byProject('reports', state.project.id);
+    content.innerHTML = '<h2>' + esc(t('reports')) + '</h2>' +
+      (state.lastResearch ? '<button class="mf-btn primary" id="genReport2">' + esc(t('generateReport')) + '</button>' : '<p class="mf-muted">' + esc(t('runResearchFirst')) + '</p>') +
+      '<h3>' + esc(t('recentReports')) + '</h3><div class="mf-reports">' + (reports.length ? reports.slice().reverse().map(function (r) { return '<div class="mf-report"><strong>' + esc(r.title) + '</strong><small>' + esc(r.created) + ' · ' + esc(r.verified ? t('verified') : t('notVerified')) + '</small>' + reportActions(r.id) + '</div>'; }).join('') : '<p class="mf-muted">—</p>') + '</div>';
+    var g = document.getElementById('genReport2'); if (g) g.addEventListener('click', async function () { await generateReportFrom(state.lastResearch); });
+    bindExports(reports);
+  }
+  function reportActions(id) { return '<div class="mf-row-actions">' + ['md', 'txt', 'pdf', 'docx'].map(function (f) { return '<button class="mf-btn" data-export="' + f + '" data-rid="' + esc(id) + '">' + esc(f.toUpperCase()) + '</button>'; }).join('') + (state.fs ? '<button class="mf-btn" data-savelocal="' + esc(id) + '">' + esc(t('saveLocal')) + '</button>' : '') + '</div>'; }
+  function bindExports(reports) {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-export]'), function (b) { b.addEventListener('click', async function () { var r = reports.filter(function (x) { return x.id === b.getAttribute('data-rid'); })[0]; if (!r) return; var fmt = b.getAttribute('data-export'); try { if (fmt === 'pdf') await ensurePdfFont(); var out = await Report.exportReport(r, fmt, { fontTtf: window.MufassirFontTtf }); download(out); } catch (e) { toast(e.message, 'err'); } }); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-savelocal]'), function (b) { b.addEventListener('click', async function () { var r = reports.filter(function (x) { return x.id === b.getAttribute('data-savelocal'); })[0]; if (!r || !state.fs) return; try { var res = await Report.saveLocal(state.fs, r, 'md', { fontTtf: window.MufassirFontTtf, confirm: true }); toast(t('done') + ' ' + res.savedPath); } catch (e) { toast(e.message, 'err'); } }); });
+  }
+
+  async function generateReportFrom(result) {
+    if (!result) { toast('—'); return; }
+    var report = Report.buildReport(result, { quranVerses: result.quranVerses || [] }); await state.store.put('reports', Object.assign({ id: report.id }, report, { projectId: state.project.id })); await state.projects.addLog(state.project.id, 'report.created', { id: report.id });
+    // also save markdown into project workspace Reports if local fs available
+    if (state.fs) { try { await Report.saveLocal(state.fs, report, 'md', { confirm: true }); } catch (e) {} }
+    state.section = 'reports'; render();
+  }
+
+  function download(out) { var blob = out.text ? new Blob([out.data], { type: out.mime }) : new Blob([out.data], { type: out.mime }); var url = URL.createObjectURL(blob); var a = document.createElement('a'); a.href = url; a.download = out.filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 60000); }
+
+  /* ---------------- CONNECTORS ---------------- */
+  async function renderConnectors(content) {
+    var list = state.connectors.list(); var tools = state.connectors.tools(); var principles = state.connectors.principles();
+    content.innerHTML = '<h2>' + esc(t('connectors')) + '</h2>' +
+      '<p class="mf-muted">' + esc(t('connectorsDesc')) + '</p>' +
+      '<ul class="mf-principles">' + principles.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>' +
+      '<div class="mf-connectors">' + list.map(function (c) { return '<div class="mf-connector"><div><strong>' + esc((c.icon || '🔌') + ' ' + c.name) + '</strong><small>' + esc(c.category || '') + ' · ' + esc(c.status) + ' · ' + esc(c.risk || '') + '</small></div><label class="mf-check"><input type="checkbox" data-conn="' + esc(c.id) + '"' + (c.enabled ? ' checked' : '') + ' /> ' + esc(t('enabledLabel')) + '</label></div>'; }).join('') + '</div>' +
+      (tools.length ? '<h3>' + esc(t('toolsHeading')) + '</h3><div class="mf-tools">' + tools.map(function (x) { return '<div class="mf-tool"><strong>' + esc(x.name || x.id) + '</strong><small>' + esc(x.description || '') + '</small><small class="mf-muted">' + esc((x.permissions || []).join('، ')) + '</small></div>'; }).join('') + '</div>' : '');
+    Array.prototype.forEach.call(document.querySelectorAll('[data-conn]'), function (b) { b.addEventListener('change', async function () { var id = b.getAttribute('data-conn'); state.connectors.setEnabled(id, b.checked); await state.store.put('kv', { id: 'mufassir.connectors', value: state.connectors.exportState() }); }); });
+  }
+
+  /* ---------------- PULL REQUEST MONITOR ---------------- */
+  async function renderPullRequests(content) {
+    if (window.__mufassirPrTimer) { clearInterval(window.__mufassirPrTimer); window.__mufassirPrTimer = null; }
+    content.innerHTML = '<div class="mf-section-head"><div><h2>' + esc(t('pullRequests')) + '</h2><p class="mf-muted">' + esc(t('pullRequestsDesc')) + '</p></div><button class="mf-btn primary" id="refreshPullRequests" type="button">' + esc(t('refreshPullRequests')) + '</button></div><div id="pullRequestStatus" class="mf-pr-status" role="status" aria-live="polite">' + esc(t('testingConnection')) + '</div><div id="pullRequestList" class="mf-pr-list"></div><section class="mf-card mf-api-audit"><h3>' + esc(t('apiAuditTitle')) + '</h3><p>' + esc(t('apiAuditNoIntegration')) + '</p><p class="mf-muted">' + esc(t('apiAuditSafe')) + '</p><p class="mf-warn">' + esc(t('apiAuditWarning')) + '</p></section>';
+    var status = document.getElementById('pullRequestStatus'), list = document.getElementById('pullRequestList');
+    async function load() {
+      var button = document.getElementById('refreshPullRequests'); if (button) { button.disabled = true; button.setAttribute('aria-busy', 'true'); }
+      try {
+        var response = await fetch('https://api.github.com/repos/md1god/MDM1.org/pulls?state=open&per_page=30', { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
+        var remaining = response.headers.get('x-ratelimit-remaining'); if (!response.ok) throw new Error('HTTP ' + response.status + (response.status === 403 ? ' — ' + t('pullRequestsRateLimit') + (remaining || '0') : ''));
+        var pulls = await response.json();
+        var details = await Promise.all(pulls.map(async function (pr) {
+          try { var cr = await fetch('https://api.github.com/repos/md1god/MDM1.org/commits/' + encodeURIComponent(pr.head.sha) + '/check-runs?per_page=100', { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' }); var cj = cr.ok ? await cr.json() : { check_runs: [] }; var ms = pr.mergeable_state; if (!ms) { try { var dr = await fetch('https://api.github.com/repos/md1god/MDM1.org/pulls/' + encodeURIComponent(pr.number), { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' }); if (dr.ok) ms = (await dr.json()).mergeable_state; } catch (e2) {} } return Object.assign({}, pr, { checks: cj.check_runs || [], mergeable_state: ms }); } catch (e) { return Object.assign({}, pr, { checks: [] }); }
+        }));
+        list.innerHTML = details.length ? details.map(function (pr) {
+          var failed = pr.checks.filter(function (c) { return ['failure','timed_out','cancelled','action_required'].indexOf(c.conclusion) !== -1; }).length;
+          var pending = pr.checks.filter(function (c) { return !c.conclusion || ['queued','in_progress'].indexOf(c.status) !== -1; }).length;
+          var passed = pr.checks.filter(function (c) { return ['success','skipped','neutral'].indexOf(c.conclusion) !== -1; }).length;
+          var state = failed ? 'fail' : (pending ? 'pending' : (passed ? 'pass' : 'unknown'));
+          var stateText = failed ? t('checksFailing') : (pending ? t('checksPending') : (passed ? t('checksPassing') : t('checksUnknown')));
+          var mergeText = pr.mergeable_state === 'clean' ? t('mergeReady') : (pr.mergeable_state === 'dirty' ? t('mergeBlocked') : (pr.mergeable_state === 'unstable' ? t('checksPending') : t('mergeConflict')));
+          return '<article class="mf-pr-card ' + state + '"><div class="mf-pr-main"><div class="mf-pr-title"><span class="mf-pr-number">#' + pr.number + '</span><strong>' + esc(pr.title) + '</strong></div><small>' + esc(pr.head.ref) + ' → ' + esc(pr.base.ref) + '</small><div class="mf-pr-chips"><span class="mf-badge ' + state + '">' + esc(stateText) + '</span><span class="mf-badge">' + esc(mergeText) + '</span><span class="mf-badge">' + pr.checks.length + ' checks</span></div></div><a class="mf-btn" href="' + esc(safeHref(pr.html_url, '#')) + '" target="_blank" rel="noopener noreferrer">' + esc(t('openOnGitHub')) + '</a></article>'; }).join('') : '<div class="mf-empty">' + esc(t('noOpenPullRequests')) + '</div>';
+        status.textContent = t('lastUpdated') + ': ' + new Date().toLocaleTimeString() + (remaining ? ' · ' + t('pullRequestsRateLimit') + remaining : '');
+      } catch (error) { status.textContent = t('pullRequestsApiError') + (error.message || String(error)); list.innerHTML = '<div class="mf-card mf-error" role="alert">' + esc(status.textContent) + '</div>'; }
+      finally { if (button) { button.disabled = false; button.removeAttribute('aria-busy'); } }
+    }
+    document.getElementById('refreshPullRequests').addEventListener('click', load); await load(); window.__mufassirPrTimer = setInterval(load, 60000);
+  }
+
+  async function renderUnderstanding(content) {
+    var layers = Understanding ? Understanding.list({ includeAdditional: false }) : [];
+    content.innerHTML = '<h2>طبقات الفهم</h2><p class="mf-note">اختر عدسات مستقلة؛ القراءة الجديدة تبقى فرضية حتى يسندها دليل.</p><div class="mf-layer-grid">' + layers.map(function (x) { return '<label class="mf-layer-card"><input type="checkbox" data-layer="' + esc(x.key) + '"' + (state.understandingLayers.indexOf(x.key) !== -1 ? ' checked' : '') + '><strong>' + esc(x.ar) + '</strong><small>' + esc(x.en) + '</small><span>' + esc(x.rule) + '</span></label>'; }).join('') + '</div><p id="layerSummary" class="mf-muted"></p>';
+    function update() { var keys = Array.prototype.map.call(document.querySelectorAll('[data-layer]:checked'), function (x) { return x.getAttribute('data-layer'); }); if (!keys.length) keys = ['literal','critical','metacognitive']; state.understandingLayers = keys; document.getElementById('layerSummary').textContent = 'المفعّل: ' + keys.join(' · '); }
+    Array.prototype.forEach.call(document.querySelectorAll('[data-layer]'), function (x) { x.addEventListener('change', update); }); update();
+  }
+
+  /* ---------------- SETTINGS ---------------- */
+  async function renderSettings(content) {
+    var p = state.provider ? Providers.normalize(state.provider) : {};
+    content.innerHTML = '<h2>' + esc(t('settings')) + '</h2>' +
+      '<div class="mf-card"><h3>' + esc(t('language')) + '</h3><button class="mf-btn" id="langToggle2">' + esc(I.getLang() === 'ar' ? t('english') : t('arabic')) + '</button><p class="mf-muted">' + esc(t('langPersistNote')) + '</p></div>' +
+      '<div class="mf-card"><h3>' + esc(t('modelProvider')) + '</h3>' +
+      '<p class="mf-muted">' + esc(t('providerCatalogNote')) + '</p>' +
+      '<form class="mf-form" id="providerForm">' +
+      '<label>' + esc(t('providerPresetLabel')) + '<select id="provPreset"><option value="">' + esc(t('customProvider')) + '</option>' + Providers.PROVIDER_PRESETS.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.label) + '</option>'; }).join('') + '</select></label>' +
+      '<label>' + esc(t('providerTypeLabel')) + '<select id="provType">' + Providers.PROVIDER_TYPES.map(function (x) { return '<option value="' + x + '"' + (p.type === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></label>' +
+      '<label>' + esc(t('providerBaseUrlLabel')) + '<input id="provBase" value="' + esc(p.baseUrl || '') + '" placeholder="' + esc(t('providerBaseUrlPlaceholder')) + '" /></label>' +
+      '<label>' + esc(t('providerModelLabel')) + '<select id="provModel"><option value="">' + esc(t('providerModelLabel')) + '</option></select></label>' + '<div class="mf-row-actions"><button class="mf-btn" type="button" id="refreshModels">تحديث النماذج المتاحة</button></div>' +
+      '<label>' + esc(t('providerKeyLabel')) + '<input id="provKey" type="password" autocomplete="off" placeholder="••••••••" /></label>' +
+      '<label class="mf-check"><input type="checkbox" id="provConsent"' + (p.consentSendData ? ' checked' : '') + ' /> ' + esc(t('externalConsent')) + '</label>' +
+      '<label class="mf-check"><input type="checkbox" id="provSession" /> ' + esc(t('providerSessionOnly')) + '</label>' +
+      '<div class="mf-row-actions"><button class="mf-btn" type="button" id="testConn">' + esc(t('testConnection')) + '</button><button class="mf-btn primary" type="submit">' + esc(t('saveProvider')) + '</button></div><div id="provResult"></div></form>' +
+      '<div id="providerHealth" class="mf-provider-health" aria-live="polite"></div><div id="providerDisclosure" class="mf-provider-disclosure"></div>' +
+      '<p class="mf-muted">' + esc(t('noProvider')) + '</p><p class="mf-muted">' + esc(t('offlineNote')) + '</p></div>' +
+      '<div class="mf-card"><h3>المزوّدون المتصلون</h3><p class="mf-muted">كل مزوّد تحفظه يبقى متصلاً. تُجرَّب المزوّدات بالترتيب وينتقل البحث للتالي إن فشل أو انتهت حصة الأول.</p><div id="connList"></div><div class="mf-row-actions"><button class="mf-btn primary" type="button" id="syncAll">مزامنة واختبار كل المزوّدين</button></div><div id="syncResult" class="mf-muted"></div></div>' +
+      '<div class="mf-card"><h3>' + esc(t('privacyNote')) + '</h3><p class="mf-muted">' + esc(t('browserLimits')) + '</p>' +
+      '<div class="mf-row-actions"><button class="mf-btn" id="exportProject">' + esc(t('exportProject')) + '</button><button class="mf-btn" id="importProject">' + esc(t('importProject')) + '</button><input type="file" id="importFile" accept="application/json" hidden /></div></div>';
+
+    document.getElementById('langToggle2').addEventListener('click', function () { I.toggle(); render(); });
+    var pf = document.getElementById('providerForm');
+    pf.addEventListener('submit', async function (e) { e.preventDefault(); try { await saveProvider(); renderConnected(); await refreshProviderHealth(state.provider); toast(t('providerSaved'), 'ok'); } catch (err) { toast(err.message || String(err), 'err'); } });
+    var presetSelect = document.getElementById('provPreset');
+    function fillModelChoices(models, selected, keepMissing) { var model = document.getElementById('provModel'); if (!model) return; var all = (models || []).slice(); if (selected && all.indexOf(selected) < 0 && keepMissing) all.unshift(selected); model.innerHTML = '<option value="">' + esc(t('providerModelLabel')) + '</option>' + all.map(function (x) { return '<option value="' + esc(x) + '">' + esc(x) + '</option>'; }).join(''); model.value = selected && all.indexOf(selected) >= 0 ? selected : (all[0] || ''); }
+    function applyPreset(id) { var preset = Providers.getPreset(id); if (!preset) return; document.getElementById('provType').value = preset.type; document.getElementById('provBase').value = preset.baseUrl; var keepSavedModel = p.presetId === id && !!p.model; fillModelChoices(preset.models, keepSavedModel ? p.model : (preset.models[0] || ''), keepSavedModel); refreshProviderHealth(readProviderForm()); }
+    async function loadProviderModels() { var button = document.getElementById('refreshModels'); var prov = readProviderForm(); var key = document.getElementById('provKey').value.trim(); if (key) prov.apiKey = key; var resultEl = document.getElementById('provResult'); if (resultEl) resultEl.textContent = 'جارٍ جلب النماذج…'; if (button) { button.disabled = true; button.textContent = 'جارٍ جلب النماذج…'; } try { var models = await Providers.listModels(prov); if (!models.length) throw new Error('المزوّد لم يُرجع قائمة نماذج قابلة للاختيار.'); fillModelChoices(models, document.getElementById('provModel').value || ''); document.getElementById('provResult').textContent = 'تم جلب ' + models.length + ' نموذجاً. اختر النموذج من القائمة.'; } catch (e) { document.getElementById('provResult').textContent = 'تعذّر جلب النماذج: ' + (e.message || e); } finally { if (button) { button.disabled = false; button.textContent = 'تحديث النماذج المتاحة'; } } }
+    document.getElementById('refreshModels').addEventListener('click', loadProviderModels);
+    if (presetSelect) presetSelect.addEventListener('change', function () { applyPreset(presetSelect.value); });
+    document.getElementById('testConn').addEventListener('click', async function () { var button = document.getElementById('testConn'); var prov = readProviderForm(); var key = document.getElementById('provKey').value.trim(); document.getElementById('provResult').textContent = t('testingConnection'); button.disabled = true; button.textContent = t('testingConnection'); try { var res = await Providers.testConnection(Object.assign({}, prov, { apiKey: key || undefined })); document.getElementById('provResult').innerHTML = '<pre>' + esc(JSON.stringify(res, null, 2)) + '</pre>'; await refreshProviderHealth(prov, res); } catch (e) { document.getElementById('provResult').innerHTML = '<pre>' + esc(JSON.stringify({ ok: false, error: e.message || String(e) }, null, 2)) + '</pre>'; } finally { button.disabled = false; button.textContent = t('testConnection'); } });
+    ['provType', 'provBase', 'provModel', 'provConsent'].forEach(function (id) { var input = document.getElementById(id); if (input) input.addEventListener('input', function () { refreshProviderHealth(readProviderForm()); }); });
+    var currentPreset = Providers.PROVIDER_PRESETS.filter(function (x) { return p.presetId === x.id || (p.type === x.type && p.baseUrl === x.baseUrl); })[0]; if (currentPreset) { presetSelect.value = currentPreset.id; applyPreset(currentPreset.id); } else { fillModelChoices(p.model ? [p.model] : [], p.model || ''); refreshProviderHealth(p); }
+    renderConnected();
+    document.getElementById('syncAll').addEventListener('click', async function () { var b = document.getElementById('syncAll'), r = document.getElementById('syncResult'); b.disabled = true; r.textContent = 'جارٍ اختبار كل المزوّدين…'; try { var res = await syncProviders(true); r.textContent = res.map(function (x) { var p = (state.providers || []).filter(function (y) { return y.id === x.id; })[0]; return (p ? providerName(p) : x.id) + ': ' + (x.ok ? 'متصل (' + (x.count != null ? x.count + ' نموذج' : 'ok') + ')' : 'فشل — ' + (x.error || '').slice(0, 120)); }).join(' | '); } catch (e) { r.textContent = e.message || String(e); } finally { b.disabled = false; renderConnected(); } });
+    if ((state.providers || []).length) syncProviders(false).then(renderConnected).catch(function () {});
+    document.getElementById('exportProject').addEventListener('click', async function () { var bundle = await state.projects.exportBundle(state.project.id); download({ data: JSON.stringify(bundle, null, 2), mime: 'application/json', filename: 'mufassir-project-' + state.project.id + '.json', text: true }); });
+    document.getElementById('importProject').addEventListener('click', function () { document.getElementById('importFile').click(); });
+    document.getElementById('importFile').addEventListener('change', async function (e) { var f = e.target.files[0]; if (!f) return; try { var bundle = JSON.parse(await f.text()); var proj = await state.projects.importBundle(bundle); state.project = proj; render(); } catch (err) { toast(err.message, 'err'); } });
+  }
+
+  async function refreshProviderHealth(provider, result) {
+    var health = document.getElementById('providerHealth'), disclosure = document.getElementById('providerDisclosure');
+    if (!health || !disclosure) return;
+    provider = provider || {};
+    var configured = !!(provider.baseUrl || provider.type === 'local-webllm');
+    var local = Providers.isLocal(provider);
+    var hasKey = false;
+    try { hasKey = !!(provider.id && await Providers.hasKey(provider.id)); } catch (e) {}
+    var stateLabel = result ? (result.ok ? 'متصل' : 'فشل الاختبار') : (configured ? 'لم يُختبر بعد' : 'غير مضبوط');
+    var stateClass = result ? (result.ok ? 'ok' : 'warn') : '';
+    var keyInput = document.getElementById('provKey');
+    health.innerHTML = '<div class="mf-provider-health-item ' + stateClass + '"><strong>' + esc(stateLabel) + '</strong><small>الحالة الحالية</small></div>' +
+      '<div class="mf-provider-health-item"><strong>' + esc(local ? 'محلي' : 'خارجي') + '</strong><small>وجهة البيانات</small></div>' +
+      '<div class="mf-provider-health-item"><strong>' + esc(result && result.latencyMs != null ? result.latencyMs + ' ms' : '—') + '</strong><small>زمن آخر اختبار</small></div>' +
+      '<div class="mf-provider-health-item"><strong>' + esc(local ? 'لا يحتاج' : (hasKey || (keyInput && keyInput.value) ? 'موجود' : 'مفقود')) + '</strong><small>مفتاح API</small></div>';
+    var d = Providers.disclosure(provider);
+    disclosure.textContent = (d.note || '') + (result && result.hint ? ' التلميح: ' + result.hint : '');
+  }
+
+  /* ---- several providers connected at once ---- */
+  function sameProvider(a, b) { return !!a && !!b && ((a.presetId && a.presetId === b.presetId) || (a.id && a.id === b.id)); }
+  function providerList() {
+    var list = (state.providers || []).filter(function (x) { return x && (x.baseUrl || x.type === 'local-webllm') && x.enabled !== false; });
+    var prim = state.provider;
+    if (prim && prim.baseUrl) list = [prim].concat(list.filter(function (x) { return !sameProvider(x, prim); }));
+    return list;
+  }
+  function usable(p) { return !!(p && p.baseUrl && (Providers.isLocal(p) || p.consentSendData)); }
+  async function persistProviders() {
+    await state.store.put('kv', { id: 'mufassir.providers', value: state.providers || [] });
+    if (state.provider) await state.store.put('kv', { id: 'mufassir.provider', value: state.provider });
+  }
+  function providerName(p) { var pr = Providers.PROVIDER_PRESETS.filter(function (x) { return x.id === p.presetId; })[0]; return pr ? pr.label.split(' — ')[0] : (p.type || 'custom'); }
+  async function runWithProviders(list, req) {
+    try { return await Providers.generateWithFallback(list, req); }
+    catch (e) { if (e && e.errors) e.message = 'كل المزوّدات فشلت: ' + e.errors.map(function (x) { return x.provider + ' → ' + x.error; }).join(' | ').slice(0, 500); throw e; }
+  }
+  /* Refresh each provider's model list (and optionally ping it) in parallel; one failure never blocks the others. */
+  async function syncProviders(withPing) {
+    var list = state.providers || [];
+    var results = await Promise.all(list.map(async function (p) {
+      var out = { id: p.id, ok: false };
+      try {
+        var models = await Providers.listModels(p); p.models = models.slice(0, 300); p.modelsAt = Date.now(); out.ok = true; out.count = models.length;
+        if (p.model && p.models.length && p.models.indexOf(p.model) < 0) { out.note = 'النموذج المحفوظ لم يعد في قائمة المزوّد'; }
+      } catch (e) { out.error = e.message || String(e); }
+      if (withPing) { var t2 = await Providers.testConnection(p); out.ping = t2; out.ok = out.ok && (t2.ok || t2.status === 429); if (!t2.ok && t2.status !== 429) out.error = t2.error; }
+      p.lastStatus = { ok: out.ok, at: Date.now(), error: out.error || null };
+      return out;
+    }));
+    await persistProviders();
+    return results;
+  }
+  function renderConnected() {
+    var box = document.getElementById('connList'); if (!box) return;
+    var list = providerList();
+    if (!list.length) { box.innerHTML = '<p class="mf-muted">لا يوجد مزوّد محفوظ. احفظ مزوّداً أولاً من النموذج أعلاه.</p>'; return; }
+    box.innerHTML = list.map(function (p, i) {
+      var models = (p.models && p.models.length ? p.models : [p.model]).slice(); if (p.model && models.indexOf(p.model) < 0) models.unshift(p.model);
+      var st = p.lastStatus ? (p.lastStatus.ok ? '🟢 متصل' : '🔴 ' + (p.lastStatus.error || 'فشل').slice(0, 90)) : '⚪ لم يُختبر';
+      return '<div class="mf-list-item" data-conn="' + esc(p.id) + '"><strong>' + esc(providerName(p)) + (i === 0 ? ' ⭐ الأساسي' : '') + '</strong><small>' + esc(st) + ' · ' + models.length + ' نموذج</small>' +
+        '<select data-conn-model="' + esc(p.id) + '">' + models.map(function (m) { return '<option value="' + esc(m) + '"' + (m === p.model ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') + '</select>' +
+        '<div class="mf-row-actions">' + (i === 0 ? '' : '<button class="mf-btn" type="button" data-conn-primary="' + esc(p.id) + '">اجعله الأساسي</button>') + '<button class="mf-btn" type="button" data-conn-del="' + esc(p.id) + '">حذف</button></div></div>';
+    }).join('');
+    function find(id) { return (state.providers || []).filter(function (x) { return x.id === id; })[0]; }
+    Array.prototype.forEach.call(box.querySelectorAll('[data-conn-model]'), function (el) { el.addEventListener('change', async function () { var p = find(el.getAttribute('data-conn-model')); if (!p) return; p.model = el.value; if (state.provider && sameProvider(state.provider, p)) state.provider = p; await persistProviders(); toast('تم حفظ النموذج', 'ok'); }); });
+    Array.prototype.forEach.call(box.querySelectorAll('[data-conn-primary]'), function (el) { el.addEventListener('click', async function () { var p = find(el.getAttribute('data-conn-primary')); if (!p) return; state.provider = p; await persistProviders(); renderConnected(); }); });
+    Array.prototype.forEach.call(box.querySelectorAll('[data-conn-del]'), function (el) { el.addEventListener('click', async function () { var id = el.getAttribute('data-conn-del'); var p = find(id); if (!p) return; state.providers = state.providers.filter(function (x) { return x.id !== id; }); try { await Providers.clearKey(id); } catch (e) {} if (state.provider && sameProvider(state.provider, p)) state.provider = state.providers[0] || null; await persistProviders(); if (!state.provider) await state.store.put('kv', { id: 'mufassir.provider', value: null }); renderConnected(); }); });
+  }
+
+  function readProviderForm() { var presetId = (document.getElementById('provPreset') && document.getElementById('provPreset').value) || ''; var saved = state.provider || {}; var known = presetId ? (state.providers || []).filter(function (x) { return x.presetId === presetId && x.id; })[0] : null; var savedId = known ? known.id : (saved.presetId === (presetId || null) && saved.id ? saved.id : null); return { id: savedId || Providers.providerId(presetId, state.project ? state.project.id : 'global'), presetId: presetId || null, type: document.getElementById('provType').value, baseUrl: document.getElementById('provBase').value.trim(), model: document.getElementById('provModel').value.trim(), consentSendData: document.getElementById('provConsent').checked, enabled: true }; }
+  async function saveProvider() {
+    var prov = readProviderForm(); var key = document.getElementById('provKey').value.trim(); var sessionOnly = document.getElementById('provSession').checked;
+    if (!prov.baseUrl || !prov.model) throw new Error(t('providerNeedsUrlModel'));
+    var check = await Providers.testConnection(Object.assign({}, prov, key ? { apiKey: key } : {}));
+    /* 429 means the key was accepted but the quota is used up: keep it. */
+    if (!check.ok && !(check.status === 429 && prov.type !== 'opencode')) { var detail = check.error || t('providerConnectionFailed'); if (check.hint) detail += ' — ' + check.hint; throw new Error(detail); }
+    if (key) await Providers.setKey(prov.id, key, { sessionOnly: sessionOnly });
+    state.provider = prov; state.providers = (state.providers || []).filter(function (x) { return !sameProvider(x, prov); }); state.providers.unshift(prov);
+    try { prov.models = await Providers.listModels(Object.assign({}, prov, key ? { apiKey: key } : {})); prov.modelsAt = Date.now(); } catch (e) {}
+    prov.lastStatus = { ok: true, at: Date.now(), error: null };
+    await persistProviders();
+    if (state.project) await state.projects.update(state.project.id, { settings: { provider: prov.type, model: prov.model, externalConsent: prov.consentSendData } });
+    document.getElementById('provKey').value = '';
+  }
+
+  /* Build generate() callback; ONLY for configured provider + consent. No silent external calls. */
+  function buildGenerate() {
+    var list = providerList().filter(usable); if (!list.length) return null;   // external providers need explicit consent
+    var prompt2 = function (ctx) {
+      var ev = (ctx.evidence || []).slice(0, 8).map(function (e) {
+        return { chunkId: e.chunkId, file: e.file || '', page: e.page == null ? null : e.page, section: e.section || '', snippet: e.snippet || '' };
+      });
+      var refs = (ctx.quranReferences || []).slice(0, 12).map(function (r) { return 'سورة ' + r.surah_name + ' (' + r.surah_number + '):' + r.ayah_number; }).join('، ');
+      return {
+        system: 'أنت مساعد بحث علمي. لا تختلق مصادر أو أرقام صفحات. اعتمد حصراً على الأدلة المرفقة. لا تكتب نص أي آية ولا تنقلها من الذاكرة؛ اذكر مرجع سورة:آية فقط، فالتطبيق يعرض النص الأصلي من المصحف المحلي. أخرج JSON صالحاً فقط بلا Markdown وفق البنية: {"claims":[{"text":"استنتاج موجز","citations":[{"chunkId":"معرّف من الأدلة","snippet":"اقتباس حرفي من snippet"}]}]}. كل claim يجب أن يحتوي إحالة واحدة على الأقل. انسخ chunkId والاقتباس حرفياً من الأدلة؛ لا تخترع إحالات. إذا لم تكف الأدلة فأعد claims فارغة. لا تصدر فتاوى.',
+        prompt: 'السؤال: ' + ctx.question + '\n\nمراجع الآيات المسترجعة من المصحف المحلي (دون نصوص): ' + (refs || 'لا توجد آيات مطابقة') + '\n\nالأدلة بصيغة JSON (المعرّف والاقتباس هما وحدهما المسموح الاستشهاد بهما):\n' + JSON.stringify(ev) + '\n\nأخرج JSON فقط وفق البنية المطلوبة، وافصل الفرضية عن النتيجة، وبيّن النقص والاختلاف داخل claim عند وجود دليل صريح فقط.'
+      };
+    };
+    return async function (ctx) { var p = prompt2(ctx); var out = await runWithProviders(list, { system: p.system, prompt: p.prompt, maxTokens: 1200 }); return { text: out.text, provider: out.provider, model: out.model }; };
+  }
+  /* agent-style generate(cfg, req): per-agent provider/model; external requires consent; no full-file dump. */
+  function buildAgentGenerate() {
+    return async function (cfg, req) {
+      req = req || {}; var own = (cfg && (cfg.baseUrl || cfg.type === 'local-webllm')) ? cfg : null;
+      var all = (own ? [own] : []).concat(providerList().filter(function (x) { return !own || !sameProvider(x, own); }));
+      if (!all.length) throw new Error('no-model');
+      var list = all.filter(function (x) { return usable(x) || (x === own && cfg.consentSendData); });
+      if (!list.length) throw new Error('external-consent-required');
+      var out = await runWithProviders(list, { system: req.system || '', prompt: req.prompt || '', maxTokens: req.maxTokens || 1200 }); return { text: out.text, provider: out.provider, model: out.model };
+    };
+  }
+
+  /* start */
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();

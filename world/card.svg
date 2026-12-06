@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+<defs>
+ <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#101d3b"/><stop offset=".55" stop-color="#070d1c"/><stop offset="1" stop-color="#17102d"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0bd"/><stop offset=".5" stop-color="#e8b84f"/><stop offset="1" stop-color="#9a6420"/></linearGradient>
+ <linearGradient id="blue"><stop stop-color="#2de3ff"/><stop offset="1" stop-color="#4670ff"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#2d9dff" stop-opacity=".4"/><stop offset="1" stop-color="#2d9dff" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="1200" height="630" fill="url(#bg)"/>
+<circle cx="300" cy="315" r="340" fill="url(#glow)"/>
+<circle cx="300" cy="315" r="225" fill="none" stroke="#5a7bff" stroke-width="2" opacity=".3"/>
+<circle cx="300" cy="315" r="185" fill="none" stroke="url(#gold)" stroke-width="6"/>
+<ellipse cx="300" cy="315" rx="86" ry="185" fill="none" stroke="#e8c56c" stroke-width="3" opacity=".5"/>
+<path d="M119 315h362M145 250h310M145 380h310" stroke="#e8c56c" stroke-width="2" opacity=".25"/>
+<ellipse cx="300" cy="315" rx="230" ry="82" transform="rotate(-28 300 315)" fill="none" stroke="url(#blue)" stroke-width="9"/>
+<path d="M230 242 164 315l66 73M370 242l66 73-66 73" fill="none" stroke="url(#gold)" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="m300 254 61 61-61 61-61-61z" fill="url(#gold)"/><path d="m300 284 31 31-31 31-31-31z" fill="#07101d"/>
+<circle cx="300" cy="315" r="9" fill="#8ff4ff"/>
+<text x="640" y="190" fill="#fff0bd" font-family="Arial,sans-serif" font-size="72" font-weight="800" letter-spacing="2">CORE CODE</text>
+<text x="644" y="254" fill="#9feaff" font-family="Arial,sans-serif" font-size="30" font-weight="600">YOUR GATEWAY TO THE INTERNET</text>
+<path d="M645 292h470" stroke="url(#gold)" stroke-width="3" opacity=".8"/>
+<text x="645" y="360" fill="#ffffff" font-family="Arial,sans-serif" font-size="34" font-weight="700">Everything you need, one place.</text>
+<text x="645" y="420" fill="#d7dfef" font-family="Arial,sans-serif" font-size="25">AI · Search · Games · Video · Music</text>
+<text x="645" y="462" fill="#d7dfef" font-family="Arial,sans-serif" font-size="25">Work · Learning · Shopping · Travel</text>
+<rect x="645" y="510" width="350" height="68" rx="34" fill="url(#blue)"/>
+<text x="820" y="554" fill="#ffffff" font-family="Arial,sans-serif" font-size="26" font-weight="700" text-anchor="middle">EXPLORE CORE CODE</text>
+<text x="1120" y="600" fill="#e8c56c" font-family="Arial,sans-serif" font-size="17" text-anchor="end">mdm1.org/world</text>
+</svg>

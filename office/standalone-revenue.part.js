@@ -1,0 +1,246 @@
+  /* ==========================================================================
+     Revenue machine ("ماكينة الإيرادات")
+     --------------------------------------------------------------------------
+     One button starts the whole office as one real-work run:
+       • autopilot keeps discovering/analysing real pages and preparing leads;
+       • every employee duty runs once now (not just "when due");
+       • a sales-experiment brief is built ONLY from real local records;
+       • the brief becomes a marketing approval, never an automatic publication.
+
+     There are no invented revenue figures and no provider secrets in this file.
+     ========================================================================== */
+  var RM_GOAL = 'تجربة مبيعات حقيقية: حلّل صفحات https://mdm1.org/ وحوّل العملاء المحتملين إلى رسائل متابعة جاهزة للاعتماد، دون وعود أو أرقام غير مثبتة.';
+  var rmBusy = false;
+  var rmPanelTimer = null;
+
+  function revenueState() {
+    if (!state.revenueMachine || typeof state.revenueMachine !== 'object') {
+      state.revenueMachine = { enabled: false, runs: 0, lastRunAt: null, log: [], experiment: null, needs: '' };
+    }
+    var r = state.revenueMachine;
+    if (!Array.isArray(r.log)) r.log = [];
+    if (typeof r.runs !== 'number') r.runs = 0;
+    return r;
+  }
+  function revenueLog(msg, kind) {
+    var r = revenueState();
+    r.log.unshift({ t: nowIso(), m: String(msg).slice(0, 320), k: kind || 'info' });
+    r.log = r.log.slice(0, 40);
+    saveState();
+    renderRevenuePanel();
+    if ((kind === 'ok' || kind === 'warn') && typeof appNotify === 'function') {
+      appNotify(kind === 'ok' ? '💰 ماكينة الإيرادات' : '⚠️ ماكينة الإيرادات', String(msg).slice(0, 180), 'revenue-' + kind);
+    }
+  }
+  function revenueFacts() {
+    var ap = typeof apState === 'function' ? apState() : {};
+    var ledger = typeof ledgerNumbers === 'function' ? ledgerNumbers() : { rev: 0, exp: 0, mr: 0, me: 0, n: 0 };
+    var customers = state.customers || [];
+    var pending = (state.approvals || []).filter(function (a) { return a && a.status === 'pending'; }).length;
+    return {
+      day: new Date().toISOString().slice(0, 10),
+      analyzedPages: Object.keys(ap.everAnalyzed || ap.analyzed || {}).length,
+      prospects: num(ap.leads, 0),
+      prospectsDetailed: Object.keys(ap.prospects || {}).length,
+      customers: customers.length,
+      potentialCustomers: customers.filter(function (c) { return c.stage === 'عميل محتمل' || c.stage === 'قيد التفاوض'; }).length,
+      dueFollowUps: typeof promoDueLeads === 'function' ? promoDueLeads().length : 0,
+      ledgerEntries: num(ledger.n, 0),
+      revenueUsd: num(ledger.rev, 0),
+      expensesUsd: num(ledger.exp, 0),
+      pendingApprovals: pending,
+      autopilotOn: Boolean(ap.enabled),
+      employeesOn: Boolean(state.shifts && state.shifts.enabled)
+    };
+  }
+  function buildRevenueExperiment() {
+    var r = revenueState(), f = revenueFacts(), day = f.day;
+    /* One sales experiment per calendar day. The previous guard only reused
+       a pending approval, so approving/rejecting it and pressing the button
+       again created a second experiment on the same day. */
+    if (r.experiment && r.experiment.day === day && r.experiment.approvalId) {
+      var existing = (state.approvals || []).find(function (a) { return a && a.id === r.experiment.approvalId; });
+      if (existing) {
+        r.experiment.approvalStatus = existing.status;
+        return r.experiment;
+      }
+    }
+    if (r.experiment && r.experiment.day === day && (state.approvals || []).some(function (a) {
+      return a && a.id === r.experiment.approvalId && a.status === 'pending';
+    })) return r.experiment;
+
+    var hasRealInputs = f.analyzedPages > 0 || f.prospects > 0 || f.customers > 0 || f.dueFollowUps > 0 || f.ledgerEntries > 0;
+    if (!hasRealInputs) {
+      r.experiment = null;
+      r.needs = 'data';
+      revenueLog('لم تُنشأ موافقة تسويقية: لا توجد بعد بيانات فعلية (صفحات محللة أو عملاء محتملون أو سجلات CRM أو قيود مالية). لن نصنع تجربة شكلية.', 'warn');
+      return null;
+    }
+    var lines = [
+      '🎯 تجربة مبيعات حقيقية — ' + day,
+      '',
+      'المدخلات من سجلات المكتب الفعلية فقط (لا أرقام متخيّلة):',
+      '• صفحات محلَّلة: ' + f.analyzedPages,
+      '• عملاء محتملون من البحث الحي: ' + f.prospects,
+      '• عملاء في CRM: ' + f.customers + ' (منهم ' + f.potentialCustomers + ' قابلون للمتابعة)',
+      '• متابعات مستحقة اليوم: ' + f.dueFollowUps,
+      '• قيود مالية مسجّلة: ' + f.ledgerEntries + ' — إيرادات $' + f.revenueUsd.toFixed(2) + ' / مصروفات $' + f.expensesUsd.toFixed(2),
+      '',
+      'خطة التنفيذ:',
+      '1) الأتمتة تكمل حصر الصفحات وتحليل الأعلى قيمة وتجهّز العملاء المحتملين.',
+      '2) الموظفون ينفّذون مهامهم الآن: المحاسبة من الدفتر، التسويق يكتب المتابعات، السكرتيرة تلخّص الحالة.',
+      '3) تُودَع رسائل المتابعة في «الموافقات». لا يُرسل ولا يُنشر شيء قبل موافقتك الصريحة.',
+      '',
+      'مقياس النجاح: عدد الردود الحقيقية والمتابعات المعتمدة — وليس عدد المنشورات.'
+    ];
+    var agent = typeof getAgent === 'function' ? getAgent('marketing-lead') : null;
+    var apr = addApproval({
+      agentId: agent ? agent.id : 'marketing-lead',
+      agentName: agent ? agent.name : 'مسؤول التسويق',
+      title: 'تجربة مبيعات حقيقية — ' + day,
+      details: lines.join('\n'),
+      risk: 'medium',
+      actionType: 'publish_marketing',
+      _skipQuality: true
+    });
+    r.experiment = {
+      id: 'rm-exp-' + day + '-' + uuid().slice(0, 6),
+      day: day,
+      approvalId: apr.id,
+      approvalStatus: apr.status,
+      facts: f,
+      createdAt: nowIso()
+    };
+    saveState();
+    logAudit('revenue_experiment_created', 'ceo', 'Built sales experiment from real office records', { id: r.experiment.id, approvalId: apr.id });
+    return r.experiment;
+  }
+  function rmReject(msg) {
+    if (typeof showToast === 'function') showToast(msg, 'err');
+    return Promise.resolve({ ok: false, error: msg });
+  }
+  function runRevenueMachine() {
+    var r = revenueState();
+    if (rmBusy) return rmReject('ماكينة الإيرادات تعمل بالفعل.');
+    if (state.emergencyMode) return rmReject('وضع الطوارئ مفعّل؛ شغّل الماكينة بعد الاستعادة.');
+    if (typeof isUnlocked === 'function' && !isUnlocked()) {
+      return rmReject('🔐 افتح الخزنة أولاً ثم شغّل ماكينة الإيرادات.');
+    }
+    rmBusy = true;
+    r.enabled = true;
+    r.runs = num(r.runs, 0) + 1;
+    r.needs = '';
+    saveNow();
+    revenueLog('▶️ بدأت ماكينة الإيرادات: تجربة مبيعات + تشغيل المكتب وكل الموظفين.', 'ok');
+
+    if (typeof startBackgroundLoops === 'function') startBackgroundLoops();
+    if (typeof shiftState === 'function') { shiftState().enabled = true; }
+    if (typeof apState === 'function' && typeof apStart === 'function') {
+      var ap = apState();
+      ap.goal = RM_GOAL;
+      if (!ap.enabled) apStart(RM_GOAL);
+      else { ap.nextAt = 0; if (typeof apTick === 'function') apTick(); }
+    }
+
+    var exp = buildRevenueExperiment();
+    var chain = Promise.resolve();
+    if (typeof shiftCloudSync === 'function') {
+      chain = chain.then(function () { return shiftCloudSync().catch(function () { return null; }); });
+    }
+    chain = chain.then(function () {
+      return typeof shiftRunAll === 'function' ? shiftRunAll(true) : Promise.resolve({ ran: [] });
+    });
+    return chain.then(function (res) {
+      if (res && res.busy) {
+        r.lastRunAt = nowIso();
+        r.needs = 'busy';
+        saveNow();
+        revenueLog('لم تبدأ دورة موظفين جديدة لأن هناك مهمة دوام جارية بالفعل. لم تُسجّل هذه المحاولة كإنجاز؛ أعد التشغيل بعد انتهاء المهمة الحالية.', 'warn');
+        if (typeof showToast === 'function') showToast('هناك موظف ينفّذ مهمة حالياً. لم تُحتسب هذه المحاولة كنجاح؛ أعد التشغيل بعد انتهائه.', 'warn');
+        return { ok: false, started: true, busy: true, experiment: exp, duties: [] };
+      }
+      var rows = res && Array.isArray(res.ran) ? res.ran : [];
+      var done = rows.filter(function (x) { return x.status === 'done'; }).length;
+      var failed = rows.filter(function (x) { return x.status === 'failed'; }).length;
+      var waiting = rows.filter(function (x) { return x.status === 'waiting-model'; }).length;
+      var skipped = rows.filter(function (x) { return x.status === 'already' || x.status === 'scheduled'; }).length;
+      r.lastRunAt = nowIso();
+      if (waiting && typeof apModelReady === 'function' && !apModelReady()) r.needs = 'provider';
+      else if (failed) r.needs = 'provider';
+      else if (!done) r.needs = waiting ? 'provider' : 'work';
+      else if (!exp) r.needs = 'data';
+      saveNow();
+      var clean = done > 0 && failed === 0 && waiting === 0 && Boolean(exp);
+      revenueLog('نتيجة تشغيل الموظفين: نجاح ' + done + '، فشل ' + failed + '، انتظار نموذج ' + waiting + '، تخطّي ' + skipped + '. لا يُحتسب أي فشل أو تخطٍ كإنجاز.', clean ? 'ok' : 'warn');
+      if (exp) revenueLog('تجربة المبيعات ' + exp.id + ' جاهزة في «الموافقات». لا إرسال قبل اعتمادك.', 'ok');
+      else revenueLog('لم تُنشأ موافقة تسويقية لعدم وجود مدخلات فعلية كافية. أضف بيانات حقيقية ثم أعد التشغيل.', 'warn');
+      if (typeof showToast === 'function') showToast(!clean
+        ? 'لم يكتمل إنتاج فعلي. راجع سجل الدوام وحالة مزود النموذج والبيانات المطلوبة.'
+        : 'اكتملت مهام فعلية. راجع النتائج والموافقات قبل أي نشر.', clean ? 'ok' : 'warn');
+      if (typeof shGoTab === 'function') shGoTab(exp ? 'approvals' : 'shifts');
+      return { ok: clean, started: true, counts: { done: done, failed: failed, waiting: waiting, skipped: skipped }, experiment: exp, duties: rows };
+    }).catch(function (e) {
+      revenueLog('تعذّر إكمال التشغيل: ' + ((e && e.message) || String(e)), 'warn');
+      return { ok: false, error: (e && e.message) || String(e) };
+    }).then(function (out) {
+      rmBusy = false;
+      renderRevenuePanel();
+      return out;
+    });
+  }
+  function revenueStatusLine() {
+    var r = revenueState(), f = revenueFacts();
+    if (typeof isUnlocked === 'function' && !isUnlocked()) return '🔐 مقفلة — افتح الخزنة ثم شغّل الماكينة.';
+    if (rmBusy) return '⚙️ تعمل الآن على تشغيل المكتب والموظفين...';
+    if (r.needs === 'key') return '🔑 الموظفون يحتاجون مفتاح نموذج لإكمال مهام الذكاء.';
+    return '🟢 جاهزة — ' + f.analyzedPages + ' صفحة محلَّلة، ' + f.customers + ' عميل، ' + f.pendingApprovals + ' موافقة معلّقة.';
+  }
+  function renderRevenuePanel() {
+    var m = document.getElementById('rmModal'); if (!m) return;
+    var r = revenueState(), f = revenueFacts(), box = m.querySelector('.office-modal-card'); if (!box) return;
+    var oldScroll = m.querySelector('#rmLog') ? m.querySelector('#rmLog').scrollTop : 0;
+    box.innerHTML = '<h2>💰 ماكينة الإيرادات</h2>' +
+      '<p id="rmStatus" class="ap-status ' + (rmBusy ? '' : r.needs === 'key' ? 'warn' : 'ok') + '">' + esc(revenueStatusLine()) + '</p>' +
+      '<p>تجربة مبيعات من سجلاتك الحقيقية: تشغّل الأتمتة وتنفّذ مهام كل الموظفين الآن، ثم تضع رسائل المتابعة في «الموافقات». التشغيل التلقائي مفعّل مرة يومياً عند فتح المكتب؛ لا يُنشر ولا يُرسل شيء تلقائياً.</p>' +
+      '<div class="ap-stats">' +
+      '<span>🔁 تشغيلات: ' + num(r.runs, 0) + '</span>' +
+      '<span>🌐 صفحات محلَّلة: ' + f.analyzedPages + '</span>' +
+      '<span>👥 عملاء: ' + f.customers + '</span>' +
+      '<span>📥 موافقات: ' + f.pendingApprovals + '</span>' +
+      '<span>💵 إيرادات مسجّلة: $' + f.revenueUsd.toFixed(2) + '</span>' +
+      '</div>' +
+      (r.experiment ? '<div class="promo-box"><div class="promo-head"><strong>🧪 تجربة المبيعات</strong></div><small>' + esc(r.experiment.id) + ' — ' + esc(r.experiment.approvalStatus) + '</small></div>' : '') +
+      '<div class="ap-actions">' +
+      '<button type="button" class="btn btn-primary" id="rmRun">' + (rmBusy ? '⏳ جارٍ التشغيل...' : '▶️ شغّل الماكينة الآن') + '</button>' +
+      '<button type="button" class="btn btn-secondary" id="rmApprovals">⏳ الموافقات</button>' +
+      '<button type="button" class="btn btn-secondary" id="rmShift">🕘 دوام الموظفين</button>' +
+      '<button type="button" class="btn btn-secondary" id="rmClose">إغلاق</button></div>' +
+      '<div id="rmLog" class="ap-log">' + (r.log.length ? r.log.slice(0, 25).map(function (x) {
+        return '<div class="ap-line ' + esc(x.k) + '"><small>' + esc(String(x.t).slice(11, 19)) + '</small> ' + esc(x.m) + '</div>';
+      }).join('') : '<div class="ap-line">لم تُشغَّل بعد.</div>') + '</div>';
+    var run = box.querySelector('#rmRun'); if (run) run.onclick = function () { runRevenueMachine(); };
+    var ap = box.querySelector('#rmApprovals'); if (ap) ap.onclick = function () { m.remove(); if (typeof shGoTab === 'function') shGoTab('approvals'); };
+    var sh = box.querySelector('#rmShift'); if (sh) sh.onclick = function () { m.remove(); if (typeof openShift === 'function') openShift(); };
+    box.querySelector('#rmClose').onclick = function () { m.remove(); };
+    var log = box.querySelector('#rmLog'); if (log) log.scrollTop = oldScroll;
+  }
+  function openRevenuePanel() {
+    var old = document.getElementById('rmModal'); if (old) old.remove();
+    var m = document.createElement('div');
+    m.id = 'rmModal'; m.className = 'office-modal';
+    m.innerHTML = '<div class="office-modal-card"><h2>💰 ماكينة الإيرادات</h2><p>جارٍ القراءة من سجلات المكتب...</p></div>';
+    document.body.appendChild(m);
+    m.addEventListener('click', function (e) { if (e.target === m) m.remove(); });
+    renderRevenuePanel();
+    if (rmPanelTimer) window.clearInterval(rmPanelTimer);
+    rmPanelTimer = window.setInterval(function () {
+      if (!document.getElementById('rmModal')) { window.clearInterval(rmPanelTimer); rmPanelTimer = null; return; }
+      renderRevenuePanel();
+    }, 1200);
+  }
+  function revenueInit() {
+    var b = document.getElementById('quickRevenueBtn');
+    if (b) b.onclick = function () { openRevenuePanel(); runRevenueMachine(); };
+    var one = document.getElementById('oneClickEverythingBtn');
+    if (one) one.onclick = function () { openRevenuePanel(); runRevenueMachine(); };
+  }

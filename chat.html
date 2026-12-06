@@ -1,0 +1,1373 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MD1 Chat | شات ذكاء اصطناعي بمفتاح API الخاص بك</title>
+<meta name="robots" content="noindex,follow">
+<meta property="og:title" content="MD1 Chat | شات ذكاء اصطناعي بمفتاح API الخاص بك">
+<meta property="og:description" content="MD1 Chat شات ذكي مدعوم بنماذج الذكاء الاصطناعي: اختر الموفّر والنموذج واستخدم مفتاح API الخاص بك، ويُخزَّن محليًا في متصفحك (localStorage) فقط.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/chat.html">
+<link rel="canonical" href="https://mdm1.org/chat.html">
+<meta name="description" content="MD1 Chat شات ذكي مدعوم بنماذج الذكاء الاصطناعي: اختر الموفّر والنموذج واستخدم مفتاح API الخاص بك، ويُخزَّن محليًا في متصفحك (localStorage) فقط.">
+  <link rel="stylesheet" href="/css/fonts.css">
+  <link rel="stylesheet" href="css/chat-media.css">
+<style>
+  :root {
+    --gold: #c9a84c;
+    --gold-bright: #f0c060;
+    --gold-dim: #6b4f1a;
+    --light: #e8d5a3;
+    --dark: #050403;
+    --void: #000000;
+    --panel: #0c0a06;
+    --border: rgba(201,168,76,0.18);
+    --user-bubble: rgba(201,168,76,0.10);
+    --bot-bubble: #0f0d09;
+    --error: #ff5c5c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--void); color: var(--light);
+    font-family: 'Tajawal', sans-serif;
+    height: 100vh; display: flex; flex-direction: column;
+    position: relative;
+  }
+
+  /* ── PARTICLES (نجوم متطايرة) ── */
+  #particles { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+  .p { position: absolute; border-radius: 50%; animation: drift linear infinite; }
+  @keyframes drift {
+    0%   { transform: translateY(100vh) scale(0); opacity: 0; }
+    10%  { opacity: 1; }
+    90%  { opacity: .6; }
+    100% { transform: translateY(-10vh) scale(1.5); opacity: 0; }
+  }
+  header, .marquee-bar, #settingsPanel, #chatWindow, #inputBar, #mdm1m-btn, #mdm1m-panel {
+    position: relative; z-index: 1;
+  }
+
+  header {
+    padding: 10px 18px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    background: linear-gradient(to bottom, rgba(0,0,0,0.97), rgba(0,0,0,0.9));
+    flex-wrap: wrap; gap: 10px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .logo-eagle {
+    font-size: 26px; text-decoration: none; line-height: 1;
+    filter: drop-shadow(0 0 6px rgba(201,168,76,0.7)) drop-shadow(0 0 14px rgba(201,168,76,0.4));
+    transition: filter 0.3s;
+  }
+  .logo-eagle:hover { filter: drop-shadow(0 0 10px rgba(240,192,96,0.9)) drop-shadow(0 0 22px rgba(201,168,76,0.6)); }
+  header h1 {
+    font-size: 15px; margin: 0; font-weight: 700; color: var(--gold-bright);
+    font-family: 'Cinzel', serif; letter-spacing: 1px;
+  }
+  header .status { font-size: 11px; color: rgba(232,213,163,0.5); }
+
+  .header-center { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .md1usd-link {
+    font-family: 'Cinzel', serif; font-size: 13px; font-weight: 700;
+    color: var(--gold-bright); text-decoration: none; letter-spacing: 0.5px;
+    text-shadow: 0 0 12px rgba(201,168,76,0.5); transition: text-shadow 0.3s;
+  }
+  .md1usd-link:hover { text-shadow: 0 0 20px rgba(240,192,96,0.8); }
+  .chat-core-label {
+    font-size: 18px; font-weight: 900; color: var(--gold-bright);
+    letter-spacing: 1px; text-transform: uppercase;
+    font-family: 'Cinzel', serif;
+    text-shadow: 0 0 14px rgba(201,168,76,0.55);
+  }
+
+  .header-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .icon-btn {
+    background: transparent; border: 1px solid var(--border); color: rgba(232,213,163,0.75);
+    border-radius: 20px; padding: 6px 14px; cursor: pointer; font-size: 12px; transition: all 0.25s;
+    text-decoration: none; display: inline-flex; align-items: center; gap: 5px; font-weight: 700;
+  }
+  .icon-btn:hover { color: var(--gold-bright); border-color: var(--gold); box-shadow: 0 0 14px rgba(201,168,76,0.2); }
+
+  .marquee-bar {
+    background: linear-gradient(90deg, rgba(201,168,76,0.14), rgba(201,168,76,0.03));
+    border-bottom: 1px solid var(--border); padding: 6px 0; font-size: 12.5px; color: var(--gold-bright);
+    overflow: hidden; white-space: nowrap;
+  }
+  .marquee-track {
+    display: inline-block; padding-left: 100%; direction: ltr; animation: marquee-scroll 20s linear infinite;
+  }
+  .marquee-bar:hover .marquee-track { animation-play-state: paused; }
+  .marquee-track span { font-weight: 700; }
+  .marquee-track a { color: var(--gold); text-decoration: underline; font-weight: 800; }
+  @keyframes marquee-scroll { 0% { transform: translateX(0); } 100% { transform: translateX(-100%); } }
+
+  /* ===== Settings panel ===== */
+  #settingsPanel {
+    display: none; padding: 14px 16px; background: var(--panel);
+    border-bottom: 1px solid var(--border); gap: 12px; flex-direction: column;
+    max-height: 60vh; overflow-y: auto;
+  }
+  #settingsPanel.open { display: flex; }
+  #settingsPanel .settings-inner {
+    max-width: 640px; margin: 0 auto; width: 100%;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  #settingsPanel label {
+    font-size: 12px; color: rgba(232,213,163,0.65); display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;
+  }
+  #settingsPanel input, #settingsPanel select {
+    background: var(--void); border: 1px solid var(--border); color: var(--light);
+    padding: 7px 10px; border-radius: 6px; font-size: 13px; width: 100%; font-family: inherit;
+  }
+  #settingsPanel input:focus, #settingsPanel select:focus { outline: none; border-color: var(--gold); }
+  .field { display: flex; flex-direction: column; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 520px) { .two-col { grid-template-columns: 1fr; } }
+
+  .key-input-wrap { position: relative; display: flex; align-items: center; }
+  .key-input-wrap input { padding-left: 34px; font-family: monospace; direction: ltr; text-align: left; }
+  .key-toggle-eye {
+    position: absolute; left: 4px; background: none; border: none; color: rgba(232,213,163,0.6);
+    cursor: pointer; font-size: 15px; padding: 4px 6px; z-index: 2; line-height: 1;
+  }
+  .key-toggle-eye:hover { color: var(--gold-bright); }
+  .key-len { font-size: 10px; color: rgba(232,213,163,0.5); margin-top: 3px; direction: ltr; text-align: left; }
+  .key-len.ok { color: #4ade80; }
+  .security-warning {
+    font-size: 11px; color: var(--gold-bright); background: rgba(201,168,76,0.06);
+    border: 1px solid var(--border); border-radius: 6px; padding: 7px 10px; line-height: 1.5;
+  }
+
+  .provider-meta-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .provider-meta-row label { margin-bottom: 0; }
+  .provider-info { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; background: rgba(201,168,76,0.04); color: rgba(232,213,163,0.75); font-size: 11px; line-height: 1.7; }
+  .provider-info strong { color: var(--gold-bright); }
+  .provider-info a { color: var(--gold-bright); text-decoration: underline; margin-inline-start: 8px; }
+  .get-key-btn {
+    background: linear-gradient(135deg, var(--gold), #8b6914); color: #000; border: none;
+    padding: 5px 12px; border-radius: 14px; font-size: 11px; font-weight: 900; cursor: pointer;
+    text-decoration: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px;
+  }
+  .get-key-btn.disabled { opacity: 0.35; pointer-events: none; }
+  .paid-badge {
+    background: rgba(201,168,76,0.18); color: var(--gold-bright);
+    border: 1px solid var(--border); border-radius: 8px;
+    font-size: 9.5px; font-weight: 900; padding: 1px 6px; margin-right: 5px;
+    display: inline-block; vertical-align: middle;
+  }
+  .paid-badge.hidden { display: none; }
+
+  #customProviderFields {
+    display: none; flex-direction: column; gap: 10px;
+    border: 1px dashed var(--border); border-radius: 8px; padding: 10px;
+    background: rgba(201,168,76,0.03);
+  }
+  #customProviderFields.show { display: flex; }
+  #customModelsList { display: flex; flex-direction: column; gap: 5px; }
+  .custom-model-row { display: flex; gap: 5px; }
+  .custom-model-row input { flex: 1; font-size: 12px; }
+  .custom-model-row button {
+    background: rgba(255,92,92,0.12); border: 1px solid var(--error); color: var(--error);
+    border-radius: 6px; width: 30px; cursor: pointer; font-size: 12px; flex-shrink: 0;
+  }
+  #addCustomModelBtn {
+    align-self: flex-start; background: transparent; border: 1px dashed var(--gold-dim);
+    color: var(--gold-bright); border-radius: 6px; padding: 5px 10px; cursor: pointer; font-size: 11.5px;
+  }
+
+  .slider-row { display: flex; align-items: center; gap: 10px; }
+  .slider-row input[type="range"] { flex: 1; accent-color: var(--gold); height: 4px; padding: 0; }
+  .slider-val { font-size: 12px; color: var(--gold-bright); min-width: 30px; text-align: center; font-family: monospace; direction: ltr; }
+
+  #saveSettings {
+    background: linear-gradient(135deg, var(--gold), #8b6914); border: none; color: #000; padding: 8px 22px;
+    border-radius: 18px; cursor: pointer; font-size: 13px; font-weight: 900; align-self: flex-start;
+    letter-spacing: 0.5px;
+  }
+
+  #chatWindow {
+    flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 14px;
+  }
+  .msg-wrap { display: flex; flex-direction: column; max-width: 82%; }
+  .msg-wrap.user { align-items: flex-end; align-self: flex-end; }
+  .msg-wrap.bot, .msg-wrap.error, .msg-wrap.loading { align-items: flex-start; align-self: flex-start; }
+  .msg {
+    padding: 12px 16px; border-radius: 12px; line-height: 1.7; font-size: 14px; white-space: pre-wrap; word-wrap: break-word;
+    position: relative;
+  }
+  .msg.user { background: var(--user-bubble); border: 1px solid var(--border); }
+  .msg.bot { background: var(--bot-bubble); border: 1px solid var(--border); }
+  .msg.loading { background: rgba(201,168,76,0.06); border: 1px dashed var(--gold-dim); color: var(--gold-bright); font-size: 13px; }
+  .msg.error { background: rgba(255, 92, 92, 0.1); border: 1px solid var(--error); color: var(--error); font-size: 13.5px; }
+  .msg img, .msg video { max-width: 100%; border-radius: 8px; margin-top: 8px; display: block; }
+
+  /* ── زر نسخ رد البوت ── */
+  .msg-actions { display: flex; gap: 6px; margin-top: 6px; }
+  .msg-copy-btn {
+    background: transparent; border: 1px solid var(--border); color: rgba(232,213,163,0.6);
+    border-radius: 6px; padding: 3px 9px; font-size: 11px; cursor: pointer; transition: all 0.2s;
+  }
+  .msg-copy-btn:hover { color: var(--gold-bright); border-color: var(--gold); }
+  .msg-copy-btn.copied { color: #4ade80; border-color: #4ade80; }
+
+  #inputBar {
+    display: flex; gap: 8px; padding: 14px 18px; border-top: 1px solid var(--border); background: var(--panel); align-items: flex-end;
+  }
+  #userInput {
+    flex: 1; background: var(--void); border: 1px solid var(--border); color: var(--light);
+    padding: 12px 14px; border-radius: 10px; font-size: 14px; resize: none; font-family: inherit;
+    max-height: 200px;
+  }
+  #userInput:focus { outline: none; border-color: var(--gold); }
+  .action-icon-btn {
+    background: var(--void); border: 1px solid var(--border); color: var(--light);
+    width: 44px; height: 44px; border-radius: 10px; cursor: pointer; font-size: 18px;
+    flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: all 0.2s;
+  }
+  .action-icon-btn:hover { border-color: var(--gold); color: var(--gold-bright); }
+  #sendBtn {
+    background: linear-gradient(135deg, var(--gold), #8b6914); border: none; color: #000; padding: 0 22px; height: 44px;
+    border-radius: 10px; cursor: pointer; font-size: 14px; font-weight: 900; flex-shrink: 0;
+  }
+  #sendBtn:disabled { opacity: 0.5; cursor: not-allowed; }
+  #sendBtn:hover:not(:disabled) { box-shadow: 0 0 18px rgba(201,168,76,0.4); }
+
+  #musicBtn.playing { border-color: rgba(201,168,76,0.6); animation: musicPulse 2s ease-in-out infinite; }
+  @keyframes musicPulse {
+    0%, 100% { box-shadow: 0 0 6px rgba(201,168,76,0.15); }
+    50%       { box-shadow: 0 0 16px rgba(201,168,76,0.4); }
+  }
+
+  /* ── FLOATING MENU — مطابق لباقي صفحات الموقع ── */
+  #mdm1m-btn{
+    position:fixed; bottom:5.5rem; right:1rem; z-index:998;
+    width:48px; height:48px; border-radius:50%;
+    border:1px solid rgba(201,168,76,0.5);
+    background:rgba(10,8,5,0.92);
+    color:#c9a84c; font-size:1.3rem;
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer; transition:border-color .3s, box-shadow .3s, transform .2s;
+    box-shadow:0 0 15px rgba(201,168,76,0.1);
+  }
+  #mdm1m-btn:hover{ border-color:#c9a84c; box-shadow:0 0 25px rgba(201,168,76,.35); transform:scale(1.08); }
+  #mdm1m-panel{
+    position:fixed; bottom:9.5rem; right:1rem; z-index:998;
+    width:min(78vw, 260px);
+    max-height:70vh; overflow-y:auto;
+    background:rgba(5,4,3,0.96);
+    border:1px solid rgba(201,168,76,0.35);
+    border-radius:12px;
+    padding:.75rem;
+    opacity:0; visibility:hidden; transform:translateY(12px);
+    pointer-events:none;
+    transition:opacity .25s ease, transform .25s ease, visibility .25s;
+  }
+  #mdm1m-panel.is-open{ opacity:1; visibility:visible; transform:translateY(0); pointer-events:auto; }
+  #mdm1m-panel a{
+    display:block; padding:.55rem .6rem; border-radius:6px;
+    color:#e8d5a3; text-decoration:none; font-family:'Tajawal',sans-serif;
+    font-size:.9rem; text-align:right; transition:background .2s, color .2s;
+  }
+  #mdm1m-panel a:hover{ background:rgba(201,168,76,.1); color:#f0c060; }
+  #mdm1m-panel .mdm1m-sep{ border-top:1px solid rgba(201,168,76,.15); margin:.4rem 0; }
+
+  @media (max-width: 600px) {
+    header h1 { font-size: 13.5px; }
+    .icon-btn { padding: 5px 10px; font-size: 11px; }
+    .chat-core-label { font-size: 14px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="particles"></div>
+
+<audio id="bg-music" loop preload="none">
+  <source src="audio/index.mp3" type="audio/mpeg">
+</audio>
+
+<header>
+  <div class="brand">
+    <a href="index.html" class="logo-eagle" title="الرئيسية">🦅</a>
+    <div>
+      <h1>MD1 Chat</h1>
+      <div class="status" id="statusLine">مش متصل — افتح الإعدادات وحط الـ API key</div>
+    </div>
+  </div>
+  <div class="header-center">
+    <a rel="noopener noreferrer" href="https://md1usd.com" target="_blank" class="md1usd-link" title="MD1$">💎 MD1$</a>
+    <span class="chat-core-label">MD1 AI Conversation</span>
+  </div>
+  <div class="header-actions">
+    <button id="settingsBtn" class="icon-btn">⚙ الإعدادات</button>
+  </div>
+</header>
+
+<div class="marquee-bar">
+  <div class="marquee-track">
+    <span>شات ذكي مدعوم بنماذج الذكاء الاصطناعي ⚡</span>
+    <a rel="noopener noreferrer" href="https://opencode.ai" target="_blank">احصل على مفتاح Open Code الآن ↗</a>
+  </div>
+</div>
+
+<div id="settingsPanel">
+  <div class="settings-inner">
+    <div class="security-warning">⚠ المفتاح يتخزن محليًا في متصفحك (localStorage) فقط. لا تضع مفتاحاً داخل GitHub. النماذج المجانية لها حدود استخدام يحددها المزوّد.</div>
+
+    <div class="field">
+      <label>اختر الموفّر (Provider)</label>
+      <input type="text" id="providerSearch" placeholder="🔍 ابحث عن موفّر..." style="margin-bottom:6px;">
+      <select id="providerSelect"></select>
+      <div id="providerInfo" class="provider-info" aria-live="polite"></div>
+    </div>
+
+    <div class="two-col">
+      <div class="field">
+        <div class="provider-meta-row">
+          <label>مفتاح API <span id="paidBadge" class="paid-badge">برو</span></label>
+          <a id="getKeyBtn" class="get-key-btn" href="#" target="_blank" rel="noopener">🔑 احصل على مفتاح ↗</a>
+        </div>
+        <div class="key-input-wrap">
+          <button type="button" class="key-toggle-eye" id="keyToggleEye">👁</button>
+          <input type="password" id="providerKeyInput" placeholder="..." autocomplete="off" spellcheck="false">
+        </div>
+        <div class="key-len" id="providerKeyLen"></div>
+      </div>
+
+      <div class="field">
+        <label>النموذج (Model)</label>
+        <select id="providerModelSelect"></select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>قوة النموذج (Temperature) <span id="tempLabel">0.7</span></label>
+      <div class="slider-row">
+        <input type="range" id="tempRange" min="0" max="2" step="0.1" value="0.7">
+        <span class="slider-val" id="tempVal">0.7</span>
+      </div>
+    </div>
+
+    <div id="customProviderFields">
+      <div class="two-col">
+        <div class="field">
+          <label>اسم الموفّر المخصص</label>
+          <input type="text" id="customProviderName" placeholder="مثال: My Local Server">
+        </div>
+        <div class="field">
+          <label>Base URL</label>
+          <input type="text" id="customBaseUrl" placeholder="https://api.example.com/v1" style="direction:ltr; text-align:left;">
+        </div>
+      </div>
+      <div class="field">
+        <label>النماذج المتاحة</label>
+        <div id="customModelsList"></div>
+        <button type="button" id="addCustomModelBtn">+ إضافة نموذج</button>
+      </div>
+    </div>
+
+    <button id="saveSettings">حفظ الإعدادات</button>
+  </div>
+</div>
+
+<details class="media-lab" aria-labelledby="mediaLabTitle">
+  <summary class="media-lab-summary"><span>🎨 استوديو الوسائط</span><small>توليد صورة أو فيديو أو صوت</small></summary>
+  <div class="media-lab-inner">
+    <div class="media-lab-head"><div><h2 id="mediaLabTitle">مختبر الوسائط بالذكاء الاصطناعي</h2><small>صورة · فيديو · صوت — المفاتيح لا تغادر متصفحك</small></div><a class="media-link" id="mediaKeyLink" href="https://openrouter.ai/keys" target="_blank" rel="noopener">الحصول على المفتاح ↗</a></div>
+    <div class="media-lab-grid">
+      <label>نوع الإخراج<select id="mediaKind"><option value="image">🖼️ صورة</option><option value="video">🎬 فيديو</option><option value="audio">🔊 صوت</option></select></label>
+      <label>المزوّد<select id="mediaProvider"></select></label>
+      <label>النموذج<select id="mediaModel"></select></label>
+      <label>مفتاح API<input id="mediaKey" type="password" autocomplete="off" placeholder="يُخزّن محلياً فقط"></label>
+      <label class="wide">الوصف / النص<textarea id="mediaPrompt" rows="2" placeholder="اكتب وصف الصورة أو الفيديو، أو النص الذي تريد تحويله إلى صوت..."></textarea></label>
+      <label class="wide media-hidden" id="mediaEndpointWrap">Endpoint مخصص لنموذج MD1 المصري<input id="mediaEndpoint" dir="ltr" inputmode="url" placeholder="https://xxxxx.us-east-1.aws.endpoints.huggingface.cloud"></label>
+    </div>
+    <div class="media-provider-info" id="mediaProviderInfo"></div>
+    <details class="media-guide media-hidden" id="md1Guide">
+      <summary>إعداد نموذج اللهجة المصرية خطوة بخطوة</summary>
+      <ol>
+        <li>أنشئ <a class="media-link" href="https://huggingface.co/inference-endpoints" target="_blank" rel="noopener">Inference Endpoint</a> خاصاً من مستودع <a class="media-link" href="https://huggingface.co/Dido599999/MD1" target="_blank" rel="noopener">Dido599999/MD1</a>، أو انشره داخل Space إذا لم يدعم المزود بنية النموذج.</li>
+        <li>أنشئ Token من Hugging Face بصلاحية القراءة/الاستدلال، ثم ألصقه في حقل مفتاح API. لا تضعه داخل GitHub أو داخل الكود.</li>
+        <li>الصق رابط Endpoint الأساسي في الحقل أعلاه، من دون إضافة مسار النموذج أو علامات اقتباس، ثم اضغط «تحقق من الرابط».</li>
+        <li>اكتب النص المصري في حقل الوصف واضغط «توليد الآن». الطلب المستخدم هو صيغة Hugging Face القياسية: <code>{"inputs":"النص"}</code>.</li>
+      </ol>
+      <p>إذا ظهر خطأ CORS، فهذا يعني أن Endpoint يمنع استدعاء المتصفح ولا يعني بالضرورة أنه متوقف. عندها استخدم Space بواجهة API عامة أو Proxy خادم خاص بك، ولا تستخدم مفتاحك في كود عام.</p>
+      <div class="media-guide-actions"><button id="md1TestEndpoint" type="button">تحقق من الرابط</button><button id="md1CopyCurl" type="button" class="media-secondary-btn">نسخ مثال cURL</button></div>
+      <div class="media-guide-status" id="md1GuideStatus" aria-live="polite"></div>
+    </details>
+    <p class="media-note">تنبيه: نموذج اللهجة المصرية <a class="media-link" href="https://huggingface.co/Dido599999/MD1" target="_blank" rel="noopener">Dido599999/MD1</a> غير منشور حالياً عبر Hugging Face Inference Provider؛ يحتاج Endpoint مخصصاً.</p>
+    <div class="media-lab-actions"><button id="mediaGenerate" type="button">توليد الآن</button><span class="media-status" id="mediaStatus" aria-live="polite"></span></div>
+    <div class="media-output" id="mediaOutput"></div>
+  </div>
+</details>
+
+<div id="chatWindow"></div>
+
+<div id="inputBar">
+  <button id="musicBtn" class="action-icon-btn" title="تشغيل/إيقاف الموسيقى">🔇</button>
+  <textarea id="userInput" rows="1" placeholder="اكتب رسالتك..."></textarea>
+  <button id="sendBtn">إرسال</button>
+</div>
+
+<!-- ── زرار القائمة العائمة — مطابق لباقي صفحات الموقع ── -->
+<button id="mdm1m-btn" title="القائمة" aria-label="فتح قائمة الصفحات">🏛️</button>
+<nav id="mdm1m-panel">
+  <a href="index.html">🏠 الرئيسية</a>
+   <a href="whitepaper.html">📃 الورقة البيضاء</a>
+  <div class="mdm1m-sep"></div>
+ <a href="pages/quiz.html">🧩 اختبار الجانب</a> 
+  <a href="pages/community.html">🤝 المجتمع</a>
+  <a href="pages/faq.html">❓ الأسئلة الشائعة</a>
+  <a href="pages/sharia.html">☪️ التوافق الشرعي</a>
+  <a href="pages/roadmap.html">🗺️ خارطة الطريق</a>
+  <a href="pages/blog.html">📰 المدونة</a>
+  <a href="pages/tokenomics.html">💰 التوكنوميكس</a>
+  <a href="pages/game.html">🎮 بوابة الفراعنة</a>
+  <a href="games.html" style="color:#f0d08b;border:1px solid rgba(224,166,64,.7);padding:7px 11px;margin-inline:4px;background:rgba(224,166,64,.08);font-weight:700;letter-spacing:.08em">●Games 🎮 Portal</a>
+  <div class="mdm1m-sep"></div>
+  <a href="pages/ATM.html">ATM 🏧</a>
+  <a href="pages/md1usd.html">💲 الدولار الرقمي MD1$ </a>
+  <a href="hub.html">⛩️ المنصة (Hub)</a>
+  <a href="pages/hub-services.html">🧰 أدوات وخدمات MDM1</a>
+  <a href="tools/">🛠️ أدوات مجانية</a>
+  <a href="apps/">🧩 تطبيقات مجانية</a>
+  <a href="pages/dashboard.html">📊 لوحة التحكم</a>
+ <a href="pages/about.html">ℹ️ من نحن</a>
+  <a href="chat.html">power chatting</a>
+<a href="pages/18.html">👈يوميا🙈صفحة🙊تولد🙉تلقائيا👉</a> 
+</nav>
+
+<script>
+/* =========================================================
+   MD1 Chat — Providers Database
+   ========================================================= */
+const PROVIDERS_DB = {
+
+  opencode_zen: {
+    paid: true,
+    name: "OpenCode Zen",
+    keyUrl: "https://opencode.ai/console",
+    keyPlaceholder: "oc_...",
+    apiBase: "https://opencode.ai/inference/openai/v1",
+    authStyle: "bearer",
+    models: [
+      "claude-fable-5-1","claude-fable-5","claude-opus-5","claude-opus-4-8","claude-opus-4-7","claude-opus-4-6","claude-opus-4-5",
+      "claude-sonnet-5","claude-sonnet-4-6","claude-sonnet-4-5","claude-sonnet-4","claude-haiku-4-5",
+      "gemini-3.8-flash","gemini-3.7-flash","gemini-3.6-flash","gemini-3.5-flash","gemini-3.5-flash-lite","gemini-3.1-pro","gemini-3-flash",
+      "gpt-6-astra","gpt-5.6-sol","gpt-5.6-terra","gpt-5.6-luna","gpt-5.5-pro","gpt-5.5","gpt-5.4-pro","gpt-5.4","gpt-5.4-mini","gpt-5.4-nano",
+      "gpt-5.3-codex-spark","gpt-5.3-codex","gpt-5.2-codex","gpt-5.2","gpt-5.1-codex-max","gpt-5.1-codex","gpt-5.1-codex-mini","gpt-5.1",
+      "gpt-5-codex","gpt-5","gpt-5-nano",
+      "grok-build-0.1","grok-4.6","grok-4.5",
+      "muse-spark-1.3","muse-spark-1.2",
+      "deepseek-v4-pro","deepseek-v4-flash","deepseek-v4-flash-vision-exp",
+      "glm-5.3","glm-5.3-flash","glm-5.2","glm-5.1","glm-5",
+      "minimax-m3","minimax-m2.7","minimax-m2.5",
+      "kimi-k3","kimi-k2.7-code","kimi-k2.6","kimi-k2.5",
+      "qwen3.6-plus","qwen3.5-plus",
+      "big-pickle","union-alpha",
+      "deepseek-v4-flash-free","muse-spark-1.3-contributor-free","muse-spark-1.2-contributor-free","mimo-v2.5-free",
+      "ling-3.0-flash-fin-free","nemotron-3-ultra-free","nemotron-3.5-lightning-free"
+    ]
+  },
+
+  opencode_go: {
+    paid: true,
+    name: "OpenCode Go",
+    keyUrl: "https://opencode.ai/auth",
+    keyPlaceholder: "oc_...",
+    apiBase: "https://opencode.ai/zen/go/v1",
+    authStyle: "bearer",
+    models: ["deepseek-v4-pro","kimi-k2.6","glm-5.2","qwen3.6-plus","minimax-m3","big-pickle"]
+  },
+
+  anthropic: {
+    paid: true,
+    name: "Anthropic",
+    keyUrl: "https://console.anthropic.com/settings/keys",
+    keyPlaceholder: "sk-ant-...",
+    apiBase: "https://api.anthropic.com/v1",
+    authStyle: "anthropic",
+    models: ["claude-opus-5","claude-sonnet-5","claude-haiku-4-5","claude-sonnet-4-6","claude-sonnet-4-5","claude-opus-4-5","claude-sonnet-4","claude-haiku-4-5-20251001"]
+  },
+
+  openai: {
+    paid: true,
+    name: "OpenAI",
+    keyUrl: "https://platform.openai.com/api-keys",
+    keyPlaceholder: "sk-...",
+    apiBase: "https://api.openai.com/v1",
+    authStyle: "bearer",
+    models: ["gpt-5.5","gpt-5.5-pro","gpt-5.4","gpt-5.4-mini","gpt-5.4-nano","gpt-5.2","gpt-5.1","gpt-5","gpt-5-codex","gpt-5-nano","gpt-4o","gpt-4o-mini","o3","o3-mini"]
+  },
+
+  google: {
+    paid: true,
+    name: "Google (Gemini)",
+    keyUrl: "https://aistudio.google.com/apikey",
+    keyPlaceholder: "AIza...",
+    apiBase: "https://generativelanguage.googleapis.com/v1beta/openai",
+    authStyle: "bearer",
+    models: ["gemini-3.8-flash","gemini-3.7-flash","gemini-3.6-flash","gemini-2.5-flash","gemini-2.5-pro"]
+  },
+
+  google_vertex: {
+    paid: true,
+    name: "Google Vertex AI",
+    keyUrl: "https://console.cloud.google.com/vertex-ai/model-garden",
+    keyPlaceholder: "Access Token",
+    apiBase: "",
+    authStyle: "bearer",
+    models: ["gemini-3.1-pro","gemini-3-flash","claude-sonnet-5 (شريك)","llama-3.3-70b (شريك)"]
+  },
+
+  alibaba_qwen: {
+    paid: true,
+    name: "Alibaba Cloud (Qwen)",
+    keyUrl: "https://bailian.console.alibabacloud.com/",
+    keyPlaceholder: "sk-...",
+    apiBase: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
+    authStyle: "bearer",
+    models: ["qwen3.6-plus","qwen3.5-plus","qwen3-max","qwen3-coder-480b","qwen3-coder-plus","qwen2.5-72b-instruct","qwen2.5-32b-instruct","qwen2.5-14b-instruct","qwen2.5-7b-instruct","qwen-vl-max","qwen-vl-plus","qwen-turbo","qwen-plus","qwen-long"]
+  },
+
+  groq: {
+    paid: true,
+    name: "Groq",
+    keyUrl: "https://console.groq.com/keys",
+    keyPlaceholder: "gsk_...",
+    apiBase: "https://api.groq.com/openai/v1",
+    authStyle: "bearer",
+    models: ["openai/gpt-oss-120b","openai/gpt-oss-20b","llama-3.3-70b-versatile","llama-3.1-8b-instant","qwen/qwen3.8-27b"]
+  },
+
+  openrouter_free: {
+    paid: false,
+    freeTier: true,
+    name: "OpenRouter — نماذج مجانية",
+    keyUrl: "https://openrouter.ai/keys",
+    keyPlaceholder: "sk-or-...",
+    apiBase: "https://openrouter.ai/api/v1",
+    authStyle: "bearer",
+    models: ["openrouter/free", "meta-llama/llama-3.2-3b-instruct:free", "qwen/qwen3-4b:free", "deepseek/deepseek-r1-0528:free"]
+  },
+
+  openrouter: {
+    paid: true,
+    name: "OpenRouter",
+    keyUrl: "https://openrouter.ai/settings/keys",
+    keyPlaceholder: "sk-or-...",
+    apiBase: "https://openrouter.ai/api/v1",
+    authStyle: "bearer",
+    models: ["anthropic/claude-sonnet-5","openai/gpt-5.5","google/gemini-3.1-pro","moonshotai/kimi-k2.6","deepseek/deepseek-v4-pro","meta-llama/llama-3.3-70b","qwen/qwen3.6-plus","mistralai/mistral-large-3","x-ai/grok-4.6"]
+  },
+
+  deepseek: {
+    paid: true,
+    name: "DeepSeek",
+    keyUrl: "https://platform.deepseek.com/api_keys",
+    keyPlaceholder: "sk-...",
+    apiBase: "https://api.deepseek.com/v1",
+    authStyle: "bearer",
+    models: ["deepseek-v4-pro","deepseek-v4-flash","deepseek-chat","deepseek-reasoner"]
+  },
+
+  xai: {
+    paid: true,
+    name: "xAI (Grok)",
+    keyUrl: "https://console.x.ai/",
+    keyPlaceholder: "xai-...",
+    apiBase: "https://api.x.ai/v1",
+    authStyle: "bearer",
+    models: ["grok-4.6","grok-4.5","grok-build-0.1","grok-beta","grok-2"]
+  },
+
+  moonshot: {
+    paid: true,
+    name: "Moonshot AI (Kimi)",
+    keyUrl: "https://platform.moonshot.ai/console/api-keys",
+    keyPlaceholder: "sk-...",
+    apiBase: "https://api.moonshot.ai/v1",
+    authStyle: "bearer",
+    models: ["kimi-k3","kimi-k2.7-code","kimi-k2.6","kimi-k2.5","kimi-k2"]
+  },
+
+  zhipu_zai: {
+    paid: true,
+    name: "Z.AI (GLM)",
+    keyUrl: "https://z.ai/manage-apikey/apikey-list",
+    keyPlaceholder: "zai-...",
+    apiBase: "https://api.z.ai/api/paas/v4",
+    authStyle: "bearer",
+    models: ["glm-5.3","glm-5.3-flash","glm-5.2","glm-5.1","glm-5","glm-4.7","glm-4.6"]
+  },
+
+  minimax: {
+    paid: true,
+    name: "MiniMax",
+    keyUrl: "https://platform.minimax.io/user-center/basic-information/interface-key",
+    keyPlaceholder: "eyJhbGciOi...",
+    apiBase: "https://api.minimax.io/v1",
+    authStyle: "bearer",
+    models: ["minimax-m3","minimax-m2.7","minimax-m2.5","minimax-m2.1","abab6.5s-chat"]
+  },
+
+  mistral: {
+    paid: true,
+    name: "Mistral AI",
+    keyUrl: "https://console.mistral.ai/api-keys",
+    keyPlaceholder: "...",
+    apiBase: "https://api.mistral.ai/v1",
+    authStyle: "bearer",
+    models: ["mistral-large-3","mistral-large-2","mistral-small-3","codestral-2","pixtral-large"]
+  },
+
+  cerebras: {
+    paid: true,
+    name: "Cerebras",
+    keyUrl: "https://inference.cerebras.ai/",
+    keyPlaceholder: "csk-...",
+    apiBase: "https://api.cerebras.ai/v1",
+    authStyle: "bearer",
+    models: ["qwen-3-coder-480b","llama-3.3-70b","llama3.1-8b"]
+  },
+
+  fireworks: {
+    paid: true,
+    name: "Fireworks AI",
+    keyUrl: "https://app.fireworks.ai/settings/users/api-keys",
+    keyPlaceholder: "fw_...",
+    apiBase: "https://api.fireworks.ai/inference/v1",
+    authStyle: "bearer",
+    models: ["kimi-k2-instruct","llama-v3p3-70b-instruct","qwen2p5-72b-instruct","deepseek-v3"]
+  },
+
+  together: {
+    paid: true,
+    name: "Together AI",
+    keyUrl: "https://api.together.ai/settings/api-keys",
+    keyPlaceholder: "...",
+    apiBase: "https://api.together.xyz/v1",
+    authStyle: "bearer",
+    models: ["kimi-k2-instruct","meta-llama/Llama-3.3-70B-Instruct-Turbo","Qwen/Qwen2.5-72B-Instruct-Turbo","deepseek-ai/DeepSeek-V3"]
+  },
+
+  deepinfra: {
+    paid: true,
+    name: "Deep Infra",
+    keyUrl: "https://deepinfra.com/dash/api_keys",
+    keyPlaceholder: "...",
+    apiBase: "https://api.deepinfra.com/v1/openai",
+    authStyle: "bearer",
+    models: ["meta-llama/Meta-Llama-3.3-70B-Instruct","Qwen/Qwen2.5-72B-Instruct","deepseek-ai/DeepSeek-V3"]
+  },
+
+  huggingface: {
+    paid: true,
+    name: "Hugging Face",
+    keyUrl: "https://huggingface.co/settings/tokens/new?ownUserPermissions=inference.serverless.write&tokenType=fineGrained",
+    keyPlaceholder: "hf_...",
+    apiBase: "https://router.huggingface.co/v1",
+    authStyle: "bearer",
+    models: ["moonshotai/Kimi-K2-Instruct","zai-org/GLM-4.6","zai-org/GLM-4.7","Qwen/Qwen3-Coder-480B","Qwen/Qwen3-235B-A22B","meta-llama/Llama-3.3-70B-Instruct","meta-llama/Llama-3.1-405B-Instruct","deepseek-ai/DeepSeek-V3","deepseek-ai/DeepSeek-R1","mistralai/Mistral-Large-Instruct-2411","google/gemma-3-27b-it","microsoft/phi-4","NousResearch/Hermes-4-70B"]
+  },
+
+  nvidia: {
+    paid: true,
+    name: "NVIDIA (build.nvidia.com)",
+    keyUrl: "https://build.nvidia.com/",
+    keyPlaceholder: "nvapi-...",
+    apiBase: "https://integrate.api.nvidia.com/v1",
+    authStyle: "bearer",
+    models: ["nemotron-3-super-120b-a12b","nemotron-3-ultra","llama-3.3-nemotron-70b"]
+  },
+
+  nebius: {
+    paid: true,
+    name: "Nebius Token Factory",
+    keyUrl: "https://tokenfactory.nebius.com/",
+    keyPlaceholder: "...",
+    apiBase: "https://api.studio.nebius.com/v1",
+    authStyle: "bearer",
+    models: ["Qwen/Qwen3-Coder-480B","moonshotai/Kimi-K2-Instruct","deepseek-ai/DeepSeek-V3"]
+  },
+
+  ionet: {
+    paid: true,
+    name: "IO.NET",
+    keyUrl: "https://ai.io.net/",
+    keyPlaceholder: "...",
+    apiBase: "https://api.intelligence.io.solutions/api/v1",
+    authStyle: "bearer",
+    models: ["meta-llama/Llama-3.3-70B-Instruct","meta-llama/Llama-3.1-405B-Instruct","meta-llama/Llama-3.1-70B-Instruct","Qwen2.5-72B-Instruct","Qwen/Qwen2.5-Coder-32B-Instruct","deepseek-ai/DeepSeek-R1","deepseek-ai/DeepSeek-R1-Distill-Llama-70B","mistralai/Mistral-Large-Instruct-2411","microsoft/phi-4","google/gemma-3-27b-it","THUDM/glm-4-9b-chat","NousResearch/Hermes-3-Llama-3.1-70B","CohereForAI/aya-expanse-32b","BAAI/bge-multilingual-gemma2","neuralmagic/Llama-3.1-Nemotron-70B","Qwen/QwQ-32B","openbmb/MiniCPM3-4B","ibm-granite/granite-3.1-8b-instruct"]
+  },
+
+  scaleway: {
+    paid: true,
+    name: "Scaleway",
+    keyUrl: "https://console.scaleway.com/iam/api-keys",
+    keyPlaceholder: "...",
+    apiBase: "https://api.scaleway.ai/v1",
+    authStyle: "bearer",
+    models: ["devstral-2-123b-instruct-2512","gpt-oss-120b","llama-3.3-70b-instruct"]
+  },
+
+  digitalocean: {
+    paid: true,
+    name: "DigitalOcean",
+    keyUrl: "https://cloud.digitalocean.com/",
+    keyPlaceholder: "...",
+    apiBase: "https://inference.do-ai.run/v1",
+    authStyle: "bearer",
+    models: ["gpt-oss-120b","llama-3.3-70b","qwen2.5-72b","deepseek-v3"]
+  },
+
+  llmgateway: {
+    paid: true,
+    name: "LLM Gateway",
+    keyUrl: "https://llmgateway.io/dashboard",
+    keyPlaceholder: "...",
+    apiBase: "https://api.llmgateway.io/v1",
+    authStyle: "bearer",
+    models: ["glm-4.7","gpt-5.2","gemini-2.5-pro","claude-3-5-sonnet-20241022"]
+  },
+
+  zenmux: {
+    paid: true,
+    name: "ZenMux",
+    keyUrl: "https://zenmux.ai/settings/keys",
+    keyPlaceholder: "...",
+    apiBase: "https://zenmux.ai/api/v1",
+    authStyle: "bearer",
+    models: ["anthropic/claude-sonnet-5","openai/gpt-5.5","google/gemini-3.1-pro"]
+  },
+
+  eden_ai: {
+    paid: true,
+    name: "Eden AI",
+    keyUrl: "https://app.edenai.run/user/register",
+    keyPlaceholder: "...",
+    apiBase: "https://api.edenai.run/v3",
+    authStyle: "bearer",
+    models: ["anthropic/claude-sonnet-5","openai/gpt-5.5","mistral/mistral-large-3"]
+  },
+
+  vercel_gateway: {
+    paid: true,
+    name: "Vercel AI Gateway",
+    keyUrl: "https://vercel.com/",
+    keyPlaceholder: "...",
+    apiBase: "https://ai-gateway.vercel.sh/v1",
+    authStyle: "bearer",
+    models: ["anthropic/claude-sonnet-4","openai/gpt-5.5","google/gemini-3.1-pro","xai/grok-4.6"]
+  },
+
+  ollama_cloud: {
+    paid: true,
+    name: "Ollama Cloud",
+    keyUrl: "https://ollama.com/settings/keys",
+    keyPlaceholder: "...",
+    apiBase: "https://ollama.com/v1",
+    authStyle: "bearer",
+    models: ["gpt-oss:20b-cloud","gpt-oss:120b-cloud","qwen3-coder:480b-cloud","deepseek-v3.1:671b-cloud","kimi-k2:1t-cloud"]
+  },
+
+  ollama_local: {
+    paid: false,
+    name: "Ollama (محلي)",
+    keyUrl: "https://ollama.com/",
+    keyPlaceholder: "لا حاجة لمفتاح — محلي",
+    apiBase: "http://localhost:11434/v1",
+    authStyle: "none",
+    models: ["llama3.2","llama3.2:1b","llama3.1:8b","llama3.1:70b","qwen2.5-coder","qwen2.5-coder:32b","qwen2.5:72b","deepseek-r1","deepseek-r1:32b","deepseek-r1:70b","mistral","mistral-nemo","phi4","gemma2","gemma2:27b","codellama","codegemma","starcoder2"]
+  },
+
+  lmstudio_local: {
+    paid: false,
+    name: "LM Studio (محلي)",
+    keyUrl: "https://lmstudio.ai/",
+    keyPlaceholder: "لا حاجة لمفتاح — محلي",
+    apiBase: "http://127.0.0.1:1234/v1",
+    authStyle: "none",
+    models: ["google/gemma-3n-e4b","qwen2.5-coder-32b-instruct","llama-3.3-70b-instruct","deepseek-r1-distill-qwen-32b","local-model"]
+  },
+
+  llamacpp_local: {
+    paid: false,
+    name: "llama.cpp (محلي)",
+    keyUrl: "https://github.com/ggml-org/llama.cpp",
+    keyPlaceholder: "لا حاجة لمفتاح — محلي",
+    apiBase: "http://127.0.0.1:8080/v1",
+    authStyle: "none",
+    models: ["qwen3-coder:a3b","llama-3.3-70b-gguf","local-model"]
+  },
+
+  custom: {
+    paid: false,
+    name: "🔧 موفر مخصص / سيرفر خاص",
+    keyUrl: "",
+    keyPlaceholder: "مفتاح API (إن وجد)",
+    apiBase: "",
+    authStyle: "bearer",
+    models: []
+  }
+};
+
+/* ========================= DOM refs ========================= */
+const PROVIDER_NOTES = {
+  openrouter_free: { label: 'مجاني عبر OpenRouter', text: 'نماذج مجانية تتغير تلقائياً. تحتاج مفتاح OpenRouter شخصياً، مع حدود معدل وتوفر حسب المزوّد.', docs: 'https://openrouter.ai/docs/guides/routing/routers/free-router' },
+  openrouter: { label: 'مجاني ومدفوع', text: 'يوحّد مئات النماذج في واجهة واحدة. استخدم نماذج :free أو نماذج مدفوعة حسب حسابك.', docs: 'https://openrouter.ai/docs/api-reference/overview' },
+  opencode_zen: { label: 'مجاني محدود ومدفوع', text: 'يضم نماذج مجانية مؤقتة ونماذج مدفوعة؛ يتطلب التسجيل ومفتاحاً من OpenCode Console.', docs: 'https://opencode.ai/docs/console/models/' },
+  groq: { label: 'خطة مطور بحدود مجانية', text: 'واجهة سريعة متوافقة مع OpenAI. تتغير حدود الاستخدام والنماذج حسب حساب Groq.', docs: 'https://console.groq.com/docs/openai' },
+  google: { label: 'مجاني محدود ومدفوع', text: 'Gemini Developer API يوفر بداية مجانية لبعض النماذج والمناطق، مع حدود استخدام وسياسات بيانات مختلفة.', docs: 'https://aistudio.google.com/docs/pricing' },
+  huggingface: { label: 'مجمّع نماذج — ليس مجانياً دائماً', text: 'يصل إلى نماذج كثيرة عبر Inference Providers. الحساب المجاني لا يضمن أرصدة شهرية؛ تحقق من التسعير قبل الاستخدام.', docs: 'https://huggingface.co/docs/inference-providers/en/pricing' },
+  ollama_local: { label: 'مجاني ومحلي', text: 'يشغّل النماذج على جهازك دون مفتاح أو رسوم؛ يجب تشغيل Ollama وتفعيل الوصول من المتصفح.', docs: 'https://ollama.com/' },
+  lmstudio_local: { label: 'مجاني ومحلي', text: 'خادم محلي متوافق مع OpenAI؛ لا يرسل الطلبات إلى MDM1.', docs: 'https://lmstudio.ai/docs/developer' },
+  llamacpp_local: { label: 'مجاني ومحلي', text: 'اتصال بخادم llama.cpp محلي متوافق مع OpenAI.', docs: 'https://github.com/ggml-org/llama.cpp' },
+  custom: { label: 'مخصص', text: 'أدخل Base URL ونموذج أي خادم OpenAI-compatible تملكه أو تثق به.', docs: 'https://platform.openai.com/docs/api-reference/chat' }
+};
+
+const chatWindow = document.getElementById('chatWindow');
+const userInput = document.getElementById('userInput');
+const sendBtn = document.getElementById('sendBtn');
+const settingsBtn = document.getElementById('settingsBtn');
+const settingsPanel = document.getElementById('settingsPanel');
+const saveSettingsBtn = document.getElementById('saveSettings');
+const statusLine = document.getElementById('statusLine');
+const providerInfo = document.getElementById('providerInfo');
+
+const providerSelect = document.getElementById('providerSelect');
+const providerSearch = document.getElementById('providerSearch');
+const providerKeyInput = document.getElementById('providerKeyInput');
+const providerKeyLen = document.getElementById('providerKeyLen');
+const keyToggleEye = document.getElementById('keyToggleEye');
+const getKeyBtn = document.getElementById('getKeyBtn');
+const paidBadge = document.getElementById('paidBadge');
+const providerModelSelect = document.getElementById('providerModelSelect');
+const tempRange = document.getElementById('tempRange');
+const tempVal = document.getElementById('tempVal');
+const tempLabel = document.getElementById('tempLabel');
+
+const customProviderFields = document.getElementById('customProviderFields');
+const customProviderName = document.getElementById('customProviderName');
+const customBaseUrl = document.getElementById('customBaseUrl');
+const customModelsList = document.getElementById('customModelsList');
+const addCustomModelBtn = document.getElementById('addCustomModelBtn');
+
+/* ========================= State ========================= */
+let activeProviderId = localStorage.getItem('md1_active_provider') || 'openrouter_free';
+// مفاتيح API أسرار مؤقتة للجلسة: لا تحفظ في localStorage حتى لا يقرأها أي سكربت يعمل على الأصل.
+let providerKeys = {};
+let providerModels = JSON.parse(localStorage.getItem('md1_provider_models') || '{}');
+let temperature = parseFloat(localStorage.getItem('md1_temperature') || '0.7');
+let customProviderData = JSON.parse(localStorage.getItem('md1_custom_provider') || '{"name":"","baseUrl":"","models":[]}');
+let chatHistory = [];
+
+if (!PROVIDERS_DB[activeProviderId]) activeProviderId = 'openrouter_free';
+
+/* ========================= Provider / model selects ========================= */
+function populateProviderSelect(filter) {
+  const q = (filter || '').trim().toLowerCase();
+  const prevValue = activeProviderId;
+  providerSelect.innerHTML = '';
+  Object.keys(PROVIDERS_DB).forEach(id => {
+    const p = PROVIDERS_DB[id];
+    if (q && !p.name.toLowerCase().includes(q) && !id.includes(q)) return;
+    const opt = document.createElement('option');
+    opt.value = id;
+    opt.textContent = p.name;
+    providerSelect.appendChild(opt);
+  });
+  if (![...providerSelect.options].some(o => o.value === prevValue)) {
+    const p = PROVIDERS_DB[prevValue];
+    if (p) {
+      const opt = document.createElement('option');
+      opt.value = prevValue;
+      opt.textContent = p.name;
+      providerSelect.insertBefore(opt, providerSelect.firstChild);
+    }
+  }
+  providerSelect.value = prevValue;
+}
+
+function populateModelSelect(providerId) {
+  providerModelSelect.innerHTML = '';
+  let models = providerId === 'custom' ? (customProviderData.models || []) : ((PROVIDERS_DB[providerId] && PROVIDERS_DB[providerId].models) || []);
+  if (models.length === 0) {
+    const opt = document.createElement('option');
+    opt.value = '';
+    opt.textContent = providerId === 'custom' ? '— أضف نموذجًا أدناه —' : '— لا نماذج متاحة —';
+    providerModelSelect.appendChild(opt);
+    return;
+  }
+  models.forEach(m => {
+    const opt = document.createElement('option');
+    opt.value = m;
+    opt.textContent = m;
+    providerModelSelect.appendChild(opt);
+  });
+  const saved = providerModels[providerId];
+  if (saved && models.includes(saved)) {
+    providerModelSelect.value = saved;
+  } else {
+    providerModelSelect.value = models[0];
+    providerModels[providerId] = models[0];
+  }
+}
+
+function isModelFree(providerId, model) {
+  const p = PROVIDERS_DB[providerId];
+  if (!p) return false;
+  if (p.authStyle === 'none') return true; // سيرفرات محلية بالكامل مجانية
+  if (!model) return !p.paid;
+  const m = model.toLowerCase();
+  if (p.freeTier || m.endsWith('-free') || m.endsWith(':free') || m === 'openrouter/free' || m === 'local-model') return true;
+  return !p.paid;
+}
+
+function updatePaidBadge() {
+  const model = providerModelSelect.value;
+  paidBadge.classList.toggle('hidden', isModelFree(activeProviderId, model));
+}
+
+function updateProviderInfo(providerId) {
+  if (!providerInfo) return;
+  const p = PROVIDERS_DB[providerId] || PROVIDERS_DB.custom;
+  const note = PROVIDER_NOTES[providerId] || { label: p.paid ? 'مدفوع أو حسب الحساب' : 'مجاني', text: 'يدعم طلبات Chat Completions المتوافقة مع OpenAI.', docs: p.keyUrl || '#' };
+  const safe = value => String(value || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  providerInfo.innerHTML = `<strong>${safe(note.label)}</strong> — ${safe(note.text)} <a href="${safe(note.docs)}" target="_blank" rel="noopener">التوثيق ↗</a>`;
+}
+
+function updateKeyFieldsForProvider(providerId) {
+  const p = PROVIDERS_DB[providerId];
+  if (!p) return;
+  updateProviderInfo(providerId);
+  providerKeyInput.value = providerKeys[providerId] || '';
+  providerKeyInput.type = 'password';
+  keyToggleEye.textContent = '👁';
+  providerKeyInput.placeholder = p.keyPlaceholder || '...';
+  updateKeyLen();
+  updatePaidBadge();
+
+  if (providerId === 'custom') {
+    getKeyBtn.classList.add('disabled');
+    getKeyBtn.removeAttribute('href');
+    customProviderFields.classList.add('show');
+    customProviderName.value = customProviderData.name || '';
+    customBaseUrl.value = customProviderData.baseUrl || '';
+    renderCustomModelsList();
+  } else {
+    customProviderFields.classList.remove('show');
+    if (p.keyUrl) {
+      getKeyBtn.classList.remove('disabled');
+      getKeyBtn.setAttribute('href', p.keyUrl);
+    } else {
+      getKeyBtn.classList.add('disabled');
+      getKeyBtn.removeAttribute('href');
+    }
+  }
+}
+
+function updateKeyLen() {
+  const len = providerKeyInput.value.trim().length;
+  providerKeyLen.textContent = len > 0 ? `الطول: ${len} حرف` : '';
+  providerKeyLen.classList.toggle('ok', len >= 20);
+}
+
+function renderCustomModelsList() {
+  customModelsList.innerHTML = '';
+  const models = customProviderData.models && customProviderData.models.length ? customProviderData.models : [''];
+  models.forEach((m, idx) => {
+    const row = document.createElement('div');
+    row.className = 'custom-model-row';
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.placeholder = 'مثال: my-custom-model-id';
+    input.value = m;
+    input.style.direction = 'ltr';
+    input.style.textAlign = 'left';
+    input.addEventListener('input', () => {
+      if (!customProviderData.models) customProviderData.models = [];
+      customProviderData.models[idx] = input.value.trim();
+    });
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.textContent = '✕';
+    delBtn.addEventListener('click', () => {
+      customProviderData.models.splice(idx, 1);
+      renderCustomModelsList();
+      populateModelSelect('custom');
+    });
+    row.appendChild(input);
+    row.appendChild(delBtn);
+    customModelsList.appendChild(row);
+  });
+}
+
+addCustomModelBtn.addEventListener('click', () => {
+  if (!customProviderData.models) customProviderData.models = [];
+  customProviderData.models.push('');
+  renderCustomModelsList();
+});
+
+/* ========================= Eye toggle ========================= */
+keyToggleEye.addEventListener('click', () => {
+  const isHidden = providerKeyInput.type === 'password';
+  providerKeyInput.type = isHidden ? 'text' : 'password';
+  keyToggleEye.textContent = isHidden ? '🙈' : '👁';
+});
+
+/* ========================= Events ========================= */
+providerSearch.addEventListener('input', () => populateProviderSelect(providerSearch.value));
+
+providerSelect.addEventListener('change', () => {
+  activeProviderId = providerSelect.value;
+  populateModelSelect(activeProviderId);
+  updateKeyFieldsForProvider(activeProviderId);
+  refreshOpenRouterFreeModels();
+});
+
+providerModelSelect.addEventListener('change', () => {
+  providerModels[activeProviderId] = providerModelSelect.value;
+  updatePaidBadge();
+});
+
+providerKeyInput.addEventListener('input', updateKeyLen);
+
+tempRange.addEventListener('input', () => {
+  tempVal.textContent = tempRange.value;
+  tempLabel.textContent = tempRange.value;
+});
+
+settingsBtn.addEventListener('click', () => settingsPanel.classList.toggle('open'));
+
+saveSettingsBtn.addEventListener('click', () => {
+  providerKeys[activeProviderId] = providerKeyInput.value.trim();
+  providerModels[activeProviderId] = providerModelSelect.value;
+  temperature = parseFloat(tempRange.value);
+
+  if (activeProviderId === 'custom') {
+    customProviderData.name = customProviderName.value.trim();
+    customProviderData.baseUrl = customBaseUrl.value.trim();
+    customProviderData.models = (customProviderData.models || []).map(m => m.trim()).filter(Boolean);
+    localStorage.setItem('md1_custom_provider', JSON.stringify(customProviderData));
+    providerModels['custom'] = providerModelSelect.value;
+  }
+
+  localStorage.setItem('md1_active_provider', activeProviderId);
+  localStorage.setItem('md1_provider_models', JSON.stringify(providerModels));
+  localStorage.setItem('md1_temperature', String(temperature));
+
+  updateStatusLine();
+  settingsPanel.classList.remove('open');
+});
+
+let statusCheckToken = 0;
+
+async function refreshOpenRouterFreeModels() {
+  if (!['openrouter_free', 'openrouter'].includes(activeProviderId)) return;
+  try {
+    const res = await fetch('https://openrouter.ai/api/v1/models', { headers: { Accept: 'application/json' } });
+    if (!res.ok) return;
+    const data = await res.json();
+    const allModels = (data.data || []).filter(m => m.id).map(m => m.id);
+    const free = (data.data || []).filter(m => m.id && (m.id.endsWith(':free') || (m.pricing && String(m.pricing.prompt) === '0' && String(m.pricing.completion) === '0'))).map(m => m.id);
+    const models = activeProviderId === 'openrouter' ? allModels : free;
+    if (models.length) {
+      const base = activeProviderId === 'openrouter_free' ? ['openrouter/free'] : [];
+      PROVIDERS_DB[activeProviderId].models = [...new Set([...base, ...models])].slice(0, 120);
+      populateModelSelect(activeProviderId);
+      updateKeyFieldsForProvider(activeProviderId);
+    }
+  } catch (_) { /* القائمة الثابتة تبقى متاحة عند منع CORS أو انقطاع الشبكة */ }
+}
+
+async function updateStatusLine() {
+  const myToken = ++statusCheckToken;
+  const p = PROVIDERS_DB[activeProviderId];
+  const apiKey = (providerKeys[activeProviderId] || '').trim();
+  const model = providerModels[activeProviderId] || providerModelSelect.value;
+  const noKeyNeeded = p && p.authStyle === 'none';
+
+  if (!apiKey && !noKeyNeeded) {
+    statusLine.textContent = 'مش متصل — افتح الإعدادات وحط الـ API key';
+    return;
+  }
+  if (!model) {
+    statusLine.textContent = 'مش متصل — اختر نموذج من الإعدادات';
+    return;
+  }
+
+  statusLine.textContent = `جاري التحقق من الاتصال بـ ${p ? p.name : activeProviderId}...`;
+  try {
+    await callProvider(activeProviderId, apiKey, model, [{ role: 'user', content: 'ping' }], 0);
+    if (myToken !== statusCheckToken) return; // تغيّر الموفّر أثناء الفحص
+    statusLine.textContent = `متصل ✓ — ${p ? p.name : activeProviderId}`;
+  } catch (err) {
+    if (myToken !== statusCheckToken) return;
+    statusLine.textContent = `فشل الاتصال — ${(err && err.message) || 'تحقق من المفتاح'}`;
+  }
+}
+
+/* ========================= Init ========================= */
+populateProviderSelect();
+populateModelSelect(activeProviderId);
+updateKeyFieldsForProvider(activeProviderId);
+refreshOpenRouterFreeModels();
+tempRange.value = temperature;
+tempVal.textContent = temperature;
+tempLabel.textContent = temperature;
+updateStatusLine();
+
+appendMsg('مرحباً بك في MD1 Chat. اختر مزوّداً من الإعدادات ثم اكتب سؤالك. الوضع الافتراضي هو OpenRouter للنماذج المجانية، ويحتاج مفتاحك الشخصي المخزن محلياً.', 'bot');
+
+/* ========================= Particles (نجوم متطايرة) ========================= */
+(function initParticles(){
+  const pc = document.getElementById('particles');
+  if (!pc) return;
+  const isMobile = window.matchMedia('(max-width: 700px)').matches;
+  const count = isMobile ? 16 : 30;
+  const frag = document.createDocumentFragment();
+  for (let i = 0; i < count; i++) {
+    const d = document.createElement('div');
+    d.className = 'p';
+    const size = Math.random() * 3 + 1;
+    const gold = Math.random() > 0.5;
+    d.style.cssText = `
+      width:${size}px; height:${size}px;
+      left:${Math.random()*100}%;
+      background:${gold ? '#c9a84c' : '#ffffff'};
+      opacity:${Math.random()*0.5+0.1};
+      animation-duration:${Math.random()*10+8}s;
+      animation-delay:${Math.random()*8}s;
+    `;
+    frag.appendChild(d);
+  }
+  pc.appendChild(frag);
+})();
+
+/* ========================= Music ========================= */
+const musicBtn = document.getElementById('musicBtn');
+const bgMusic = document.getElementById('bg-music');
+const MUSIC_KEY = 'mdm1_music_choice';
+
+function fadeVolume(el, from, to, duration, onDone) {
+  const steps = 30, interval = duration / steps, delta = (to - from) / steps;
+  let current = from;
+  el.volume = Math.max(0, Math.min(1, from));
+  const timer = setInterval(() => {
+    current += delta;
+    el.volume = Math.max(0, Math.min(1, current));
+    if ((delta > 0 && current >= to) || (delta < 0 && current <= to)) {
+      clearInterval(timer);
+      if (onDone) onDone();
+    }
+  }, interval);
+}
+
+function playBgMusic(fadeMs) {
+  if (!bgMusic.paused) return;
+  bgMusic.muted = true;
+  bgMusic.play().then(() => {
+    bgMusic.muted = false;
+    bgMusic.volume = 0;
+    fadeVolume(bgMusic, 0, 0.45, fadeMs);
+    musicBtn.textContent = '🔊';
+    musicBtn.classList.add('playing');
+  }).catch(() => {});
+}
+
+if (sessionStorage.getItem(MUSIC_KEY) === 'yes') {
+  setTimeout(() => playBgMusic(1200), 300);
+}
+
+musicBtn.addEventListener('click', () => {
+  if (bgMusic.paused) {
+    sessionStorage.setItem(MUSIC_KEY, 'yes');
+    bgMusic.muted = false;
+    bgMusic.play().catch(() => {});
+    fadeVolume(bgMusic, 0, 0.45, 1000);
+    musicBtn.textContent = '🔊';
+    musicBtn.classList.add('playing');
+  } else {
+    sessionStorage.setItem(MUSIC_KEY, 'no');
+    fadeVolume(bgMusic, bgMusic.volume, 0, 700, () => bgMusic.pause());
+    musicBtn.textContent = '🔇';
+    musicBtn.classList.remove('playing');
+  }
+});
+
+/* ========================= Floating menu ========================= */
+(function initFloatingMenu(){
+  const trigger = document.getElementById('mdm1m-btn');
+  const panel = document.getElementById('mdm1m-panel');
+  if (!trigger || !panel) return;
+  trigger.addEventListener('click', (e) => {
+    e.stopPropagation();
+    panel.classList.toggle('is-open');
+  });
+  document.addEventListener('click', (e) => {
+    if (!panel.contains(e.target) && e.target !== trigger && !trigger.contains(e.target)) {
+      panel.classList.remove('is-open');
+    }
+  });
+})();
+
+/* ========================= Chat rendering ========================= */
+function appendMsg(text, cls) {
+  const wrap = document.createElement('div');
+  wrap.className = `msg-wrap ${cls}`;
+  const bubble = document.createElement('div');
+  bubble.className = `msg ${cls}`;
+  bubble.textContent = text;
+  wrap.appendChild(bubble);
+
+  if (cls === 'bot') {
+    const actions = document.createElement('div');
+    actions.className = 'msg-actions';
+    const copyBtn = document.createElement('button');
+    copyBtn.className = 'msg-copy-btn';
+    copyBtn.textContent = '📋 نسخ';
+    copyBtn.type = 'button';
+    copyBtn.addEventListener('click', () => {
+      navigator.clipboard.writeText(text).then(() => {
+        copyBtn.textContent = '✓ اتنسخ';
+        copyBtn.classList.add('copied');
+        setTimeout(() => {
+          copyBtn.textContent = '📋 نسخ';
+          copyBtn.classList.remove('copied');
+        }, 1500);
+      }).catch(() => {
+        copyBtn.textContent = '❌ فشل';
+      });
+    });
+    actions.appendChild(copyBtn);
+    wrap.appendChild(actions);
+  }
+
+  chatWindow.appendChild(wrap);
+  chatWindow.scrollTop = chatWindow.scrollHeight;
+  return bubble;
+}
+
+/* ========================= Real API call ========================= */
+async function callProvider(providerId, apiKey, model, messages, temp) {
+  const p = providerId === 'custom'
+    ? { apiBase: customProviderData.baseUrl, authStyle: 'bearer', name: customProviderData.name || 'Custom' }
+    : PROVIDERS_DB[providerId];
+
+  if (!p || !p.apiBase) {
+    throw new Error('لا يوجد Base URL معروف لهذا الموفّر — أضفه في إعدادات الموفّر المخصص لو محتاج توصيل يدوي.');
+  }
+
+  const headers = { 'Content-Type': 'application/json' };
+  if (providerId === 'openrouter' || providerId === 'openrouter_free') { headers['HTTP-Referer'] = 'https://mdm1.org/chat.html'; headers['X-Title'] = 'MDM1 Chat'; }
+
+  if (p.authStyle === 'anthropic') {
+    headers['x-api-key'] = apiKey;
+    headers['anthropic-version'] = '2023-06-01';
+    headers['anthropic-dangerous-direct-browser-access'] = 'true';
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        model,
+        max_tokens: 2048,
+        temperature: temp,
+        messages: messages.map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: m.content }))
+      })
+    });
+    if (!res.ok) {
+      const errBody = await res.text().catch(() => '');
+      throw new Error('خطأ من Anthropic: ' + res.status + ' — ' + errBody.slice(0, 300));
+    }
+    const data = await res.json();
+    const textBlock = (data.content || []).find(b => b.type === 'text');
+    return textBlock ? textBlock.text : '(لا يوجد رد نصي)';
+  }
+
+  if (p.authStyle === 'bearer') {
+    headers['Authorization'] = 'Bearer ' + apiKey;
+  } else if (p.authStyle === 'apikey-header') {
+    headers['api-key'] = apiKey;
+  }
+  // authStyle === 'none' -> لا حاجة لأي هيدر مفتاح (سيرفرات محلية)
+
+  const url = p.apiBase.replace(/\/+$/, '') + '/chat/completions';
+  let res;
+  try {
+    res = await fetch(url, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ model, temperature: temp, messages })
+    });
+  } catch (networkErr) {
+    throw new Error(`تعذّر الوصول إلى ${p.name} (${url}) — تأكد من الاتصال بالإنترنت أو من صحة الرابط. تفاصيل: ${networkErr.message}`);
+  }
+
+  if (!res.ok) {
+    const body = await res.text().catch(() => '');
+    throw new Error(`خطأ ${res.status} من ${p.name}: ${body.slice(0, 300)}`);
+  }
+
+  const data = await res.json();
+  const choice = data.choices && data.choices[0];
+  return (choice && choice.message && choice.message.content) || '(لا يوجد رد نصي)';
+}
+
+/* ========================= Send flow ========================= */
+async function handleSend() {
+  const text = userInput.value.trim();
+  if (!text) return;
+
+  const p = PROVIDERS_DB[activeProviderId];
+  const apiKey = (providerKeys[activeProviderId] || '').trim();
+  const model = providerModels[activeProviderId] || providerModelSelect.value;
+  const requiresKey = p ? p.authStyle !== 'none' : true;
+
+  if (!apiKey && requiresKey) {
+    appendMsg('حط الـ API key الخاص بالموفّر ده في الإعدادات الأول.', 'error');
+    return;
+  }
+  if (!model) {
+    appendMsg('اختر نموذج من الإعدادات الأول.', 'error');
+    return;
+  }
+
+  appendMsg(text, 'user');
+  userInput.value = '';
+  userInput.style.height = 'auto';
+  chatHistory.push({ role: 'user', content: text });
+
+  sendBtn.disabled = true;
+  const loadingBubble = appendMsg('...جاري الاتصال', 'loading');
+
+  try {
+    const reply = await callProvider(activeProviderId, apiKey, model, chatHistory, temperature);
+    loadingBubble.parentElement.remove();
+    appendMsg(reply, 'bot');
+    chatHistory.push({ role: 'assistant', content: reply });
+  } catch (err) {
+    loadingBubble.parentElement.remove();
+    appendMsg((err && err.message) || 'حصل خطأ غير متوقع.', 'error');
+  } finally {
+    sendBtn.disabled = false;
+  }
+}
+
+sendBtn.addEventListener('click', handleSend);
+userInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    handleSend();
+  }
+});
+userInput.addEventListener('input', () => {
+  userInput.style.height = 'auto';
+  userInput.style.height = Math.min(userInput.scrollHeight, 200) + 'px';
+});
+</script>
+<script src="js/chat-media.js"></script>
+<script src="/js/playlist.js"></script>
+</body>
+</html>
