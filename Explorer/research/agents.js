@@ -4,7 +4,7 @@
 (function (root, factory) {
   'use strict';
   var Providers = root.MufassirProviders || (typeof require === 'function' ? require('./providers.js') : null);
-  var Research = root.MufassirResearch || (typeof require === 'function' ? require('./research.js') : null);
+  var Research = typeof require === 'function' ? require('./research.js') : (root.MufassirResearch || null);
   var api = factory(Providers, Research);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.MufassirAgents = api;
