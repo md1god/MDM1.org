@@ -167,6 +167,7 @@ test('applicable understanding lenses run bounded retrieval and retain their sou
     score: 0.9
   };
   const queries = [];
+  let generatedLenses = [];
   const kb = {
     search: async (_projectId, query) => { queries.push(query); return [evidence]; },
     listChunks: async () => [{ id: evidence.chunkId, file: evidence.file, kind: evidence.kind, text: evidence.text }]
@@ -176,7 +177,8 @@ test('applicable understanding lenses run bounded retrieval and retain their sou
     quranReferences: [
       { surah_number: 2, ayah_number: 255 },
       { surah_number: 3, ayah_number: 1 }
-    ]
+    ],
+    generate: async (context) => { generatedLenses = context.lenses; return { text: 'اقتراح غير موثق' }; }
   });
   assert.ok(result.lenses.length > 0);
   assert.ok(result.lenses.length <= 4);
@@ -185,6 +187,7 @@ test('applicable understanding lenses run bounded retrieval and retain their sou
   assert.ok(result.lenses.every((lens) => lens.status === 'applied' && lens.evidence.length > 0));
   assert.ok(queries.some((query) => query.startsWith('العلاقات الموضوعية')));
   assert.ok(result.evidence.some((item) => item.chunkId === evidence.chunkId));
+  assert.deepEqual(generatedLenses.map((lens) => lens.key), result.lenses.map((lens) => lens.key));
 });
 
 test('understanding lenses do not activate when there is no evidence to support them', async () => {
