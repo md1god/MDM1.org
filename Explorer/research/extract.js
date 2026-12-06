@@ -138,6 +138,53 @@
     throw lastErr || new Error('pdf.js غير محمّل');
   }
 
+  /* Preserve reading order in multi-column PDFs instead of interleaving both columns line-by-line. */
+  function orderPdfItems(items, pageWidth) {
+    var list = (items || []).slice();
+    if (list.length < 4) return list;
+    var arabic = 0, latin = 0, xs = [];
+    list.forEach(function (item) {
+      var value = String(item && item.str || '');
+      if (/[\u0600-\u06FF]/.test(value)) arabic++;
+      else if (/[A-Za-z]/.test(value)) latin++;
+      var x = item && item.transform ? Number(item.transform[4]) : NaN;
+      if (Number.isFinite(x)) xs.push(x);
+    });
+    var rtl = arabic > latin;
+    function compare(a, b) {
+      var ay = a && a.transform ? Number(a.transform[5]) : 0;
+      var by = b && b.transform ? Number(b.transform[5]) : 0;
+      if (Math.abs(ay - by) > 2) return by - ay;
+      var ax = a && a.transform ? Number(a.transform[4]) : 0;
+      var bx = b && b.transform ? Number(b.transform[4]) : 0;
+      return rtl ? bx - ax : ax - bx;
+    }
+    if (xs.length < 4 || !(Number(pageWidth) > 0)) return list.sort(compare);
+    xs.sort(function (a, b) { return a - b; });
+    var minGap = Math.max(36, Number(pageWidth) * 0.12), split = null, largest = minGap;
+    for (var i = 1; i < xs.length; i++) {
+      var gap = xs[i] - xs[i - 1];
+      if (gap <= largest) continue;
+      var midpoint = (xs[i] + xs[i - 1]) / 2;
+      var leftCount = 0, rightCount = 0;
+      list.forEach(function (item) {
+        var x = item && item.transform ? Number(item.transform[4]) : NaN;
+        if (!Number.isFinite(x)) return;
+        if (x <= midpoint) leftCount++; else rightCount++;
+      });
+      if (leftCount >= 2 && rightCount >= 2) { largest = gap; split = midpoint; }
+    }
+    if (split == null) return list.sort(compare);
+    var left = [], right = [];
+    list.forEach(function (item) {
+      var x = item && item.transform ? Number(item.transform[4]) : NaN;
+      if (!Number.isFinite(x)) { (rtl ? right : left).push(item); return; }
+      (x <= split ? left : right).push(item);
+    });
+    left.sort(compare); right.sort(compare);
+    return rtl ? right.concat(left) : left.concat(right);
+  }
+
   async function extractPdf(bytes) {
     var pdfjs = await getPdfJs();
     if (pdfjs.GlobalWorkerOptions) {
@@ -152,13 +199,9 @@
       var page = await doc.getPage(pn);
       var content = await page.getTextContent();
       var items = (content.items || []).filter(function (it) { return it && String(it.str || '').trim(); }).slice();
-      items.sort(function (a, b) {
-        var ay = a.transform ? Number(a.transform[5]) : 0, by = b.transform ? Number(b.transform[5]) : 0;
-        if (Math.abs(ay - by) > 2) return by - ay;
-        var ax = a.transform ? Number(a.transform[4]) : 0, bx = b.transform ? Number(b.transform[4]) : 0;
-        var rtl = a.dir === 'rtl' || b.dir === 'rtl' || /[\u0600-\u06FF]/.test(String(a.str || '') + String(b.str || ''));
-        return rtl ? bx - ax : ax - bx;
-      });
+      var pageWidth = 0;
+      try { pageWidth = page.getViewport({ scale: 1 }).width || 0; } catch (viewportError) {}
+      items = orderPdfItems(items, pageWidth);
       var pageText = items.map(function (it) { return it.str; }).join(' ').replace(/\s+/g, ' ').trim();
       var lines = []; var line = ''; var lastY = null;
       items.forEach(function (it) {
@@ -192,5 +235,5 @@
     } catch (e) { return Object.assign(base, { text: '', error: e.message, sections: [], pages: null }); }
   }
 
-  return { extract: extract, formatOf: formatOf, htmlToText: htmlToText, parseCsv: parseCsv, csvToText: csvToText, mdSections: mdSections, htmlSections: htmlSections, decodeEntities: decodeEntities };
+  return { extract: extract, formatOf: formatOf, htmlToText: htmlToText, parseCsv: parseCsv, csvToText: csvToText, mdSections: mdSections, htmlSections: htmlSections, decodeEntities: decodeEntities, orderPdfItems: orderPdfItems };
 }));
