@@ -9,6 +9,7 @@ const Understanding = require('../understanding-layers.js');
 const Tafsir = require('../tafsir-rag.js');
 const Providers = require('../providers.js');
 const KB = require('../kb.js');
+const Util = require('../util.js');
 
 test('research splits attached Arabic conjunctions and keeps question text', () => {
   const parts = Research.decompose('ما معنى الرحمة والصلاة؟');
@@ -33,7 +34,7 @@ test('citation verifier accepts UI-truncated quotes but still requires exact sou
 });
 
 test('chunking preserves heading names, word boundaries, and source offsets', () => {
-  const body = '## العنوان\n' + ('كلمة عربية طويلة تتكرر لاختبار حدود التقطيع. ').repeat(12);
+  const body = '## العنوان\r\n' + ('كلمة عربية طويلة تتكرر لاختبار حدود التقطيع. ').repeat(12);
   const chunks = Chunk.chunkDocument({ format: 'md', text: body, sections: [{ title: 'العنوان', level: 2 }] }, { file: 'x.md', size: 80, overlap: 10 });
   assert.ok(chunks.length > 1);
   assert.equal(chunks[0].section, 'العنوان');
@@ -66,6 +67,15 @@ test('remote embedding batches inputs and adopts provider vector dimension', asy
     assert.equal(vectors.length, 2);
     assert.equal(embedder.dim, 3);
   } finally { global.fetch = originalFetch; }
+});
+
+test('hash fallback processes large byte arrays without Latin-1 expansion', async () => {
+  const originalCrypto = global.crypto;
+  try {
+    global.crypto = undefined;
+    const hash = await Util.sha256Hex(new Uint8Array(1024 * 1024));
+    assert.match(hash, /^[0-9a-f]{8}$/);
+  } finally { global.crypto = originalCrypto; }
 });
 
 test('invalid numeric HTML entities never throw RangeError', () => {
