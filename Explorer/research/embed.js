@@ -22,6 +22,7 @@
   /* Arabic light-stemming for matching (copy only; original untouched). */
   function lightStem(tok) {
     var t = String(tok || '');
+    if (t === 'الله' || t === 'والله') return t === 'والله' ? 'الله' : t;
     if (t.length < 4) return t;
     var candidate = t.replace(/^(وال|بال|كال|فال|لل|ال)/, '');
     if (candidate.length >= 3) t = candidate;
