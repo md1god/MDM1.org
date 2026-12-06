@@ -203,7 +203,7 @@
   function getLang() { return detect(); }
   function setLang(l) { lang = (l === 'en') ? 'en' : 'ar'; try { localStorage.setItem(KEY, lang); } catch (e) {} apply(); return lang; }
   function toggle() { return setLang(detect() === 'ar' ? 'en' : 'ar'); }
-  function t(key) { var L = STRINGS[detect()] || STRINGS.ar; return (L && L[key]) != null ? L[key] : (STRINGS.ar[key] != null ? STRINGS.ar[key] : key); }
+  function t(key) { var L = STRINGS[detect()] || STRINGS.ar; if (L && Object.prototype.hasOwnProperty.call(L, key) && L[key] != null) return L[key]; return (Object.prototype.hasOwnProperty.call(STRINGS.ar, key) && STRINGS.ar[key] != null) ? STRINGS.ar[key] : key; }
   function apply() { if (typeof document !== 'undefined') { document.documentElement.lang = detect(); document.documentElement.dir = detect() === 'ar' ? 'rtl' : 'ltr'; } }
   function dir() { return detect() === 'ar' ? 'rtl' : 'ltr'; }
 

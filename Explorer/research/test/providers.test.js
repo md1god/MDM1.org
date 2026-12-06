@@ -5,7 +5,7 @@ const P = require('../providers.js');
 
 test('multiple providers + types; not locked to one model', () => {
   assert.ok(P.PROVIDER_TYPES.length >= 3);
-  assert.ok(P.PROVIDER_TYPES.includes('openai-compatible')); assert.ok(P.PROVIDER_TYPES.includes('anthropic')); assert.ok(P.PROVIDER_TYPES.includes('local-openai')); assert.ok(P.PROVIDER_TYPES.includes('local-webllm'));
+  assert.ok(P.PROVIDER_TYPES.includes('openai-compatible')); assert.ok(P.PROVIDER_TYPES.includes('anthropic')); assert.ok(P.PROVIDER_TYPES.includes('local-openai')); assert.ok(P.PROVIDER_TYPES.includes('local-webllm')); assert.ok(!P.UNAVAILABLE_PROVIDER_TYPES.includes('local-webllm'));
 });
 
 test('isLocal trusts the endpoint host, not the local-openai label', () => {
@@ -14,6 +14,7 @@ test('isLocal trusts the endpoint host, not the local-openai label', () => {
   assert.equal(P.isLocal({ type: 'local-openai', baseUrl: 'http://x' }), false);
   assert.equal(P.isLocal({ type: 'local-openai', baseUrl: 'https://api.openai.com/v1' }), false);
   assert.equal(P.isLocal({ type: 'openai-compatible', baseUrl: 'https://api.openai.com/v1' }), false);
+  assert.equal(P.isLocal({ type: 'local-webllm' }), true);
 });
 
 test('disclosure: local vs external; external requires consent; explains what is sent', () => {
@@ -50,6 +51,33 @@ test('fallback chain: tries in order; collects errors; no silent success', async
 
 test('key storage namespacing; never plaintext in repo (keyName only)', () => {
   assert.equal(P.keyName('prov1'), 'providerKey:prov1');
+});
+
+test('WebLLM generates locally without external consent or an API endpoint', async () => {
+  const calls = [];
+  const engine = { chat: { completions: { create: async (request) => {
+    calls.push(request);
+    return { choices: [{ message: { content: 'استجابة محلية' } }] };
+  } } } };
+  const provider = { type: 'local-webllm', model: 'qwen-test', engine: engine };
+  const result = await P.generate(provider, { system: 'تعليمات', prompt: 'اختبر', temperature: 0.3, maxTokens: 20 });
+  assert.equal(result.text, 'استجابة محلية');
+  assert.equal(result.provider, 'local-webllm');
+  assert.deepEqual(await P.listModels(provider), ['qwen-test']);
+  assert.equal(calls[0].model, 'qwen-test');
+  assert.equal(calls[0].messages[0].role, 'system');
+  assert.equal(calls[0].messages[1].content, 'اختبر');
+  assert.equal(calls[0].temperature, 0.3);
+  assert.equal(P.disclosure(provider).local, true);
+  assert.equal(P.disclosure(provider).sendsSnippets, false);
+  assert.equal(P.disclosure(provider).destination, 'local WebGPU');
+});
+
+test('WebLLM connection test does not require a remote base URL or API key', async () => {
+  const engine = { chat: { completions: { create: async () => ({ choices: [{ message: { content: 'ok' } }] }) } } };
+  const result = await P.testConnection({ type: 'local-webllm', model: 'qwen-test', engine: engine });
+  assert.equal(result.ok, true);
+  assert.equal(result.model, 'qwen-test');
 });
 
 test('provider presets use current Groq default and OpenRouter metadata headers', async () => {
@@ -168,13 +196,12 @@ test('Anthropic browser connection checks and generation include the required br
   } finally { global.fetch = origFetch; }
 });
 
-test('research WebLLM provider does not claim readiness without a standalone-engine bridge', async () => {
+test('WebLLM reports its WebGPU requirement honestly when runtime is unavailable', async () => {
   const provider = { id: 'webllm-test', type: 'local-webllm', model: 'local-model', consentSendData: false };
   const checked = await P.testConnection(provider);
   assert.equal(checked.ok, false);
-  assert.match(checked.error, /غير موصول/);
-  await assert.rejects(() => P.listModels(provider), /غير موصول/);
-  await assert.rejects(() => P.generate(provider, { prompt: 'test' }), /غير موصول/);
+  assert.match(checked.error, /WebGPU/);
+  await assert.rejects(() => P.generate(provider, { prompt: 'test' }), /WebGPU/);
 });
 
 test('remote endpoint cannot bypass external-data consent by selecting local-openai', async () => {
@@ -204,4 +231,15 @@ test('retired model ids are replaced and pasted keys are cleaned', () => {
   assert.equal(P.normalize({ type: 'openrouter', model: 'deepseek/deepseek-r1:free' }).model, 'openrouter/free');
   assert.equal(P.normalize({ type: 'custom', model: 'llama-3.1-8b-instant' }).model, 'llama-3.1-8b-instant');
   assert.equal(P.normalize({ apiKey: '\u200f"gsk_abc\n123" ' }).apiKey, 'gsk_abc123');
+});
+
+test('model lists keep only chat-usable models for OpenRouter and Groq', async () => {
+  const mk = (ids) => async () => ({ ok: true, json: async () => ({ data: ids.map((id) => ({ id })) }) });
+  const real = global.fetch;
+  try {
+    global.fetch = mk(['openrouter/free', '~x/alias:free', 'a/b:free', 'openai/gpt-4o']);
+    assert.deepEqual(await P.listModels({ type: 'openrouter', baseUrl: 'https://openrouter.ai/api/v1', apiKey: 'k', consentSendData: true }), ['openrouter/free', 'a/b:free']);
+    global.fetch = mk(['openai/gpt-oss-20b', 'whisper-large-v3', 'meta-llama/llama-guard-4']);
+    assert.deepEqual(await P.listModels({ type: 'groq', baseUrl: 'https://api.groq.com/openai/v1', apiKey: 'k', consentSendData: true }), ['openai/gpt-oss-20b']);
+  } finally { global.fetch = real; }
 });

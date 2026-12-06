@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تحليل استدعاءات نماذج اللغة والوكيل مباشرة في المتصفح | MDM1</title>
+<meta name="description" content="أداة تتيح لك استكشاف وتحليل سجلات JSON لاستدعاءات نماذج اللغة والوكيل، مع رسوم بيانية للتكلفة والرموز وإمكانية تصدير التقارير دون اتصال أو خوادم.">
+<link rel="canonical" href="https://mdm1.org/apps/llm-call-tracer.html">
+<meta property="og:title" content="تحليل استدعاءات نماذج اللغة والوكيل مباشرة في المتصفح">
+<meta property="og:description" content="أداة تتيح لك استكشاف وتحليل سجلات JSON لاستدعاءات نماذج اللغة والوكيل، مع رسوم بيانية للتكلفة والرموز وإمكانية تصدير التقارير دون اتصال أو خوادم.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/llm-call-tracer.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app {  
+  font-family:inherit;  
+  color:var(--light);  
+}  
+.app .card {  
+  background:var(--dark);  
+  border:1px solid var(--gold-dim);  
+  border-radius:4px;  
+}  
+.app .label {  
+  display:block;  
+  margin-bottom:0.25rem;  
+  font-weight:bold;  
+}  
+.app textarea, .app select, .app input {  
+  width:100%;  
+  background:var(--dark);  
+  color:var(--light);  
+  border:1px solid var(--gold);  
+  border-radius:3px;  
+  padding:0.5rem;  
+}  
+.app .row {  
+  justify-content:flex-start;  
+  gap:0.5rem;  
+}  
+.app .out table th, .app .out table td {  
+  padding:0.4rem;  
+  border:1px solid var(--gold-dim);  
+  text-align:center;  
+}  
+.app .out table th {  
+  background:var(--gold-dim);  
+}  
+.app .out canvas {  
+  display:block;  
+  width:100%;  
+  max-width:600px;  
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "TokenTrace", "url": "https://mdm1.org/apps/llm-call-tracer.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل تحتاج الأداة إلى اتصال بالإنترنت؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، جميع العمليات تتم داخل المتصفح ولا تُرسل أي بيانات إلى الخوادم."}}, {"@type": "Question", "name": "ما نوع ملفات السجلات التي يمكن استيرادها؟", "acceptedAnswer": {"@type": "Answer", "text": "يمكن استيراد ملفات JSON التي تحتوي على مصفوفة من كائنات استدعاءات نماذج اللغة."}}, {"@type": "Question", "name": "هل يمكن تصدير النتائج لتقارير خارجية؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، زر “تصدير” يولّد ملف JSON يمكن تحميله ومشاركته."}}, {"@type": "Question", "name": "كيف يتم حساب التكلفة إذا لم تتوفر قيمة “cost” في السجل؟", "acceptedAnswer": {"@type": "Answer", "text": "إذا غابت قيمة التكلفة، تُعامل كصفر في الرسوم البيانية وتظهر كـ 0 في الجدول."}}, {"@type": "Question", "name": "هل تدعم الأداة مقارنة جلسات متعددة في الوقت نفسه؟", "acceptedAnswer": {"@type": "Answer", "text": "يمكن عرض جميع الجلسات المستوردة معًا في الجدول والرسوم البيانية للمقارنة البصرية."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">TokenTrace</h1>
+  <p class="page-sub">أداة تتيح لك استكشاف وتحليل سجلات JSON لاستدعاءات نماذج اللغة والوكيل، مع رسوم بيانية للتكلفة والرموز وإمكانية تصدير التقارير دون اتصال أو خوادم.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app" dir="rtl" style="margin:1rem 0;">  
+  <p>الإجابة السريعة هي أن هذه الأداة تسمح لك بلصق سجلات JSON الخاصة باستدعاءات نماذج اللغة مباشرةً في المتصفح ثم استعراض تفاصيل كل نداء بما في ذلك عدد الرموز، التكلفة، زمن الاستجابة، ودرجات الجودة. بعد ذلك يمكنك تصفية الجلسات، مقارنة الفترات، ورسم مخططات زمنية لتكلفة الاستخدام واستهلاك الرموز، كل ذلك دون الحاجة إلى خوادم أو حسابات. الأداة مبنية على JavaScript صافي وتعمل بالكامل في وضعية عدم الاتصال، وتوفر وظائف تصدير البيانات إلى ملف JSON لتقاريرك المستقبلية.  
+  </p>  
+  
+  <div class="card" style="padding:1rem;">  
+    <label for="jsonInput" class="label">الصق سجلات JSON هنا:</label>  
+    <textarea id="jsonInput" class="textarea" rows="6" placeholder='[{"id":"1","model":"gpt-4","promptTokens":120,"completionTokens":80,"totalTokens":200,"cost":0.02,"latencyMs":350,"qualityScore":4.5,"toolCalls":["search"]}, ...]'></textarea>  
+    <div class="row" style="margin-top:0.5rem;">  
+      <button id="processBtn" class="button">تحليل</button>  
+      <button id="exportBtn" class="button sec">تصدير</button>  
+      <input type="file" id="importFile" class="button sec" accept=".json">  
+    </div>  
+  </div>  
+  
+  <div id="errorBox" class="out" style="color:var(--gold-bright); margin-top:0.5rem;"></div>  
+  
+  <div class="card" style="margin-top:1rem; padding:1rem;">  
+    <h3>ملخص الجلسات</h3>  
+    <table id="sessionTable" class="out" style="width:100%; border-collapse:collapse;">  
+      <thead>  
+        <tr>  
+          <th>#</th>  
+          <th>النموذج</th>  
+          <th>الرموز</th>  
+          <th>التكلفة</th>  
+          <th>الزمن (ms)</th>  
+          <th>الجودة</th>  
+        </tr>  
+      </thead>  
+      <tbody></tbody>  
+    </table>  
+  </div>  
+  
+  <div class="card" style="margin-top:1rem; padding:1rem;">  
+    <h3>رسوم بيانية</h3>  
+    <canvas id="costChart" class="out" width="600" height="200" style="background:var(--dark); margin-bottom:1rem;"></canvas>  
+    <canvas id="tokenChart" class="out" width="600" height="200" style="background:var(--dark);"></canvas>  
+  </div>  
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>هل تحتاج الأداة إلى اتصال بالإنترنت؟</h3><p>لا، جميع العمليات تتم داخل المتصفح ولا تُرسل أي بيانات إلى الخوادم.</p><h3>ما نوع ملفات السجلات التي يمكن استيرادها؟</h3><p>يمكن استيراد ملفات JSON التي تحتوي على مصفوفة من كائنات استدعاءات نماذج اللغة.</p><h3>هل يمكن تصدير النتائج لتقارير خارجية؟</h3><p>نعم، زر “تصدير” يولّد ملف JSON يمكن تحميله ومشاركته.</p><h3>كيف يتم حساب التكلفة إذا لم تتوفر قيمة “cost” في السجل؟</h3><p>إذا غابت قيمة التكلفة، تُعامل كصفر في الرسوم البيانية وتظهر كـ 0 في الجدول.</p><h3>هل تدعم الأداة مقارنة جلسات متعددة في الوقت نفسه؟</h3><p>يمكن عرض جميع الجلسات المستوردة معًا في الجدول والرسوم البيانية للمقارنة البصرية.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="agent-trace-viewer.html" style="color:var(--gold-bright);font-weight:700">تحليل سجلات نماذج اللغة والوكلاء مع حساب التكلفة والوقت</a><span style="opacity:.75"> — أداة متكاملة داخل المتصفح لتحليل سجلات استدعاءات نماذج اللغة والوكلاء، تحسب عدد التوكنات، التكلفة، الزمن…</span></li><li style="margin:.5rem 0"><a href="local-semantic-analytics.html" style="color:var(--gold-bright);font-weight:700">استوديو تحليل بيانات محلي في المتصفح</a><span style="opacity:.75"> — استوديو تحليلي يعمل بالكامل في المتصفح لاستيراد CSV/JSON وبناء نموذج دلالي واستعلام البيانات وإنشاء رسوم…</span></li><li style="margin:.5rem 0"><a href="personalized-genome-builder.html" style="color:var(--gold-bright);font-weight:700">مولد جينوم شخصي في المتصفح مع تحليل الطفرات</a><span style="opacity:.75"> — أداة متكاملة تُنشئ جينومًا شخصيًا في المتصفح عبر دمج جينوم مرجعي مع طفرات SNP وفلاتر، وتستخرج تسلسلات DNA…</span></li><li style="margin:.5rem 0"><a href="virtual-bricks-builder.html" style="color:var(--gold-bright);font-weight:700">بناء نماذج مكعبات تركيب ثلاثية الأبعاد في المتصفح</a><span style="opacity:.75"> — تطبيق ويب لبناء نماذج مكعبات تركيب ثلاثية الأبعاد بالسحب والإفلات، مع تدوير وتكبير وحفظ تلقائي وتصدير صور…</span></li><li style="margin:.5rem 0"><a href="contact-signal-lens.html" style="color:var(--gold-bright);font-weight:700">أداة فحص قوائم الهواتف والبريد وعناوين IP مباشرة في المتصفح</a><span style="opacity:.75"> — حمّل ملف CSV أو الصق البيانات لتصنيف أرقام الهواتف، عناوين البريد، وعناوين IP. يحدد الخصوصية، الحجز، الأنماط…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-06 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {  
+  const jsonInput = document.getElementById('jsonInput');  
+  const processBtn = document.getElementById('processBtn');  
+  const exportBtn = document.getElementById('exportBtn');  
+  const importFile = document.getElementById('importFile');  
+  const errorBox = document.getElementById('errorBox');  
+  const sessionTableBody = document.querySelector('#sessionTable tbody');  
+  const costChart = document.getElementById('costChart');  
+  const tokenChart = document.getElementById('tokenChart');  
+  
+  let sessions = [];  
+  
+  function clearUI() {  
+    errorBox.textContent = '';  
+    sessionTableBody.innerHTML = '';  
+    clearCanvas(costChart);  
+    clearCanvas(tokenChart);  
+  }  
+  
+  function clearCanvas(cv) {  
+    const ctx = cv.getContext('2d');  
+    ctx.clearRect(0, 0, cv.width, cv.height);  
+  }  
+  
+  function renderTable() {  
+    sessionTableBody.innerHTML = '';  
+    sessions.forEach((s, i) => {  
+      const tr = document.createElement('tr');  
+      tr.innerHTML = `<td>${i + 1}</td>` +  
+        `<td>${s.model}</td>` +  
+        `<td>${s.totalTokens}</td>` +  
+        `<td>${s.cost.toFixed(4)}</td>` +  
+        `<td>${s.latencyMs}</td>` +  
+        `<td>${s.qualityScore}</td>`;  
+      sessionTableBody.appendChild(tr);  
+    });  
+  }  
+  
+  function drawBarChart(cv, data, label, color) {  
+    const ctx = cv.getContext('2d');  
+    const width = cv.width;  
+    const height = cv.height;  
+    const padding = 30;  
+    const maxVal = Math.max(...data.map(d => d.value));  
+    const barWidth = (width - 2 * padding) / data.length - 10;  
+  
+    // axes  
+    ctx.strokeStyle = 'var(--gold)';  
+    ctx.beginPath();  
+    ctx.moveTo(padding, padding);  
+    ctx.lineTo(padding, height - padding);  
+    ctx.lineTo(width - padding, height - padding);  
+    ctx.stroke();  
+  
+    // bars  
+    data.forEach((d, idx) => {  
+      const barHeight = ((d.value / maxVal) * (height - 2 * padding)) || 0;  
+      const x = padding + idx * (barWidth + 10) + 5;  
+      const y = height - padding - barHeight;  
+      ctx.fillStyle = color;  
+      ctx.fillRect(x, y, barWidth, barHeight);  
+      ctx.fillStyle = 'var(--light)';  
+      ctx.textAlign = 'center';  
+      ctx.font = '10px sans-serif';  
+      ctx.fillText(d.label, x + barWidth / 2, height - padding + 12);  
+    });  
+  
+    // title  
+    ctx.fillStyle = 'var(--gold-bright)';  
+    ctx.textAlign = 'center';  
+    ctx.font = '14px sans-serif';  
+    ctx.fillText(label, width / 2, padding / 2);  
+  }  
+  
+  function updateCharts() {  
+    const costData = sessions.map((s, i) => ({label: (i + 1).toString(), value: s.cost}));  
+    const tokenData = sessions.map((s, i) => ({label: (i + 1).toString(), value: s.totalTokens}));  
+    drawBarChart(costChart, costData, 'التكلفة لكل جلسة', 'var(--gold)');  
+    drawBarChart(tokenChart, tokenData, 'عدد الرموز لكل جلسة', 'var(--gold-bright)');  
+  }  
+  
+  function processJSON() {  
+    clearUI();  
+    let raw = jsonInput.value.trim();  
+    if (!raw) { errorBox.textContent = 'الرجاء إدخال بيانات JSON.'; return; }  
+    try {  
+      const parsed = JSON.parse(raw);  
+      if (!Array.isArray(parsed)) throw new Error('المحتوى يجب أن يكون مصفوفة من الكائنات.');  
+      sessions = parsed.map(item => ({  
+        model: item.model || 'غير معروف',  
+        totalTokens: Number(item.totalTokens) || Number(item.promptTokens || 0) + Number(item.completionTokens || 0),  
+        cost: Number(item.cost) || 0,  
+        latencyMs: Number(item.latencyMs) || 0,  
+        qualityScore: Number(item.qualityScore) || 0,  
+        toolCalls: Array.isArray(item.toolCalls) ? item.toolCalls : []  
+      }));  
+      renderTable();  
+      updateCharts();  
+    } catch (e) {  
+      errorBox.textContent = 'خطأ في تحليل JSON: ' + e.message;  
+    }  
+  }  
+  
+  processBtn.addEventListener('click', processJSON);  
+  
+  exportBtn.addEventListener('click', function () {  
+    if (sessions.length === 0) { errorBox.textContent = 'لا توجد بيانات لتصديرها.'; return; }  
+    const blob = new Blob([JSON.stringify(sessions, null, 2)], {type: 'application/json'});  
+    const url = URL.createObjectURL(blob);  
+    const a = document.createElement('a');  
+    a.href = url;  
+    a.download = 'llm_sessions_export.json';  
+    a.click();  
+    URL.revokeObjectURL(url);  
+  });  
+  
+  importFile.addEventListener('change', function (e) {  
+    const file = e.target.files[0];  
+    if (!file) return;  
+    const reader = new FileReader();  
+    reader.onload = function (ev) {  
+      jsonInput.value = ev.target.result;  
+      processJSON();  
+    };  
+    reader.readAsText(file);  
+  });  
+});
+</script>
+</body>
+</html>

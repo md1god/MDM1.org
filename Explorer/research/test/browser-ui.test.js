@@ -204,12 +204,14 @@ test('Explorer UI: provider connection failure and offline recovery remain expli
 
     const controlled = await page.evaluate(async () => {
       if (!('serviceWorker' in navigator)) return false;
-      await navigator.serviceWorker.ready;
-      if (!navigator.serviceWorker.controller) {
-        await new Promise((resolve) => {
-          const timeout = setTimeout(resolve, 8000);
-          navigator.serviceWorker.addEventListener('controllerchange', () => { clearTimeout(timeout); resolve(); }, { once: true });
-        });
+      // Poll instead of a single fixed wait: precaching the full shell can take
+      // longer than a few seconds under parallel test load, and a one-shot
+      // controllerchange listener can miss the event if it fires early.
+      const deadline = Date.now() + 30000;
+      while (Date.now() < deadline) {
+        await navigator.serviceWorker.ready;
+        if (navigator.serviceWorker.controller) return true;
+        await new Promise((resolve) => setTimeout(resolve, 250));
       }
       return !!navigator.serviceWorker.controller;
     });

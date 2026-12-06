@@ -86,19 +86,23 @@
   Projects.prototype.current = function () { return this.store.get('kv', KV_CURRENT).then(function (r) { return r ? r.value : null; }); };
   Projects.prototype.currentProject = function () { var self = this; return this.current().then(function (id) { return id ? self.get(id) : null; }); };
 
-  /* Export full project bundle (for portability / backup). No secrets. */
+  /* Export full project bundle (for portability / backup). No secrets, no device-local paths. */
   Projects.prototype.exportBundle = function (id) {
     var self = this; var stores = ['docs', 'chunks', 'tasks', 'reports', 'team', 'conversations', 'logs'];
     return this.get(id).then(function (project) {
       if (!project) throw new Error('المشروع غير موجود');
-      var bundle = { format: 'mufassir-project', version: 1, exported: util.now(), project: project, data: {} };
+      var portable = JSON.parse(JSON.stringify(project)); if (portable.workspace) portable.workspace = { type: 'inapp', localPath: null, bridgeRoot: null, linkedFolders: [] };   // no device paths in a bundle
+      var bundle = { format: 'mufassir-project', version: 1, exported: util.now(), project: portable, data: {} };
       var chain = Promise.resolve();
-      stores.forEach(function (s) { chain = chain.then(function () { return self.store.byProject(s, id).then(function (rows) { bundle.data[s] = rows; }); }); });
+      stores.forEach(function (s) { chain = chain.then(function () { return self.store.byProject(s, id).then(function (rows) { bundle.data[s] = rows.map(function (r) { if (!r || typeof r !== 'object') return r; var c = Object.assign({}, r); delete c.localPath; delete c.sourcePath; return c; }); }); }); });
       return chain.then(function () { return bundle; });
     });
   };
 
-  /* Import a previously exported bundle into a NEW project id (no cross-project mixing). */
+  var IMPORT_STORES = ['docs', 'chunks', 'tasks', 'reports', 'team', 'conversations', 'logs'];
+
+  /* Import a previously exported bundle into a NEW project id (no cross-project mixing).
+     Only known project data stores are accepted; kv/projects can never be overwritten. */
   Projects.prototype.importBundle = function (bundle) {
     var self = this;
     if (!bundle || bundle.format !== 'mufassir-project') return Promise.reject(new Error('ملف مشروع غير صالح'));
@@ -106,7 +110,10 @@
     return this.create({ name: (src.name || 'مشروع مستورد') + ' (مستورد)', description: src.description, goal: src.goal, structure: src.structure, workspaceType: 'inapp' }).then(function (project) {
       var chain = Promise.resolve();
       var data = bundle.data || {};
-      Object.keys(data).forEach(function (store) {
+      var allowed = ['docs', 'chunks', 'tasks', 'reports', 'team', 'conversations', 'logs'];
+      var docMap = {};
+      (data.docs || []).forEach(function (d) { if (d && d.id != null) docMap[String(d.id)] = project.id + ':' + (String(d.id).indexOf(src.id + ':') === 0 && src.id ? String(d.id).slice(String(src.id).length + 1) : String(d.id)); });
+      Object.keys(data).filter(function (store) { return allowed.indexOf(store) >= 0 && Array.isArray(data[store]); }).forEach(function (store) {
         (data[store] || []).forEach(function (row) {
           chain = chain.then(function () {
             var copy = Object.assign({}, row, { projectId: project.id });
@@ -116,6 +123,8 @@
             var sourcePrefix = src.id ? String(src.id) + ':' : '';
             var suffix = sourcePrefix && sourceId.indexOf(sourcePrefix) === 0 ? sourceId.slice(sourcePrefix.length) : sourceId;
             copy.id = project.id + ':' + suffix;
+            if (copy.docId != null && docMap[String(copy.docId)]) copy.docId = docMap[String(copy.docId)];
+            if (store === 'docs') { delete copy.localPath; delete copy.sourcePath; }   // device-specific
             return self.store.put(store, copy);
           });
         });

@@ -124,3 +124,17 @@ test('export + import bundle, no secrets, no cross-project ids', async () => {
   // original untouched
   assert.equal((await store.byProject('docs', p.id)).length, 1);
 });
+
+test('export resets workspace paths; import drops local paths and unknown stores', async () => {
+  const { projects, store } = await fresh();
+  const p = await projects.create({ name: 'x' });
+  await store.put('docs', { id: 'd1', projectId: p.id, name: 'a', localPath: '/home/u/a.txt', sourcePath: '/s' });
+  const bundle = await projects.exportBundle(p.id);
+  assert.equal(JSON.stringify(bundle).includes('/home/u/a.txt'), false);
+  bundle.data = Object.assign({}, bundle.data, { evil: [{ id: 'e', projectId: p.id }] });
+  const fx = await fresh();
+  await fx.projects.importBundle(bundle);
+  assert.equal((await fx.store.all('docs')).every(d => !d.localPath && !d.sourcePath), true);
+  let evil = 0; try { evil = (await fx.store.all('evil')).length; } catch (e) { evil = 0; }
+  assert.equal(evil, 0);
+});

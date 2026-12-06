@@ -49,3 +49,12 @@ test('ignores malformed persisted connector state', async () => {
   const conn = await Connectors.load(async () => ({ ok: true, json: async () => ({ connectors: [] }) }), []);
   assert.deepEqual(conn.exportState(), {});
 });
+
+test('read is allowed only when granted or by default, never silently', () => {
+  const cat = { connectors: [{ id: 'a', defaultAccess: 'none' }, { id: 'b', defaultAccess: 'read' }, { id: 'c', defaultAccess: 'read' }] };
+  const conn = new Connectors(cat, { a: { enabled: true }, b: { enabled: true }, c: { enabled: true, permissionsGranted: { read: false } } });
+  assert.equal(conn.checkAction('a', 'read').allowed, false);
+  assert.equal(conn.checkAction('b', 'read').allowed, true);
+  assert.equal(conn.checkAction('c', 'read').allowed, false);
+  assert.equal(conn.checkAction('b', 'write').allowed, false);
+});

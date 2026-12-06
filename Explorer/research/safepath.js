@@ -37,6 +37,7 @@
     var raw = input.replace(/\\/g, '/');           // normalize separators
     raw = safeDecode(raw).replace(/\\/g, '/');      // reveal encoded .. + separators
     if (raw.indexOf('\u0000') !== -1) fail('NUL في المسار ممنوع', 'PATH_NUL');
+    if (CONTROL.test(raw)) fail('محارف تحكم في المسار ممنوعة', 'PATH_CONTROL');   // %0a, %7f ... after decoding
     if (raw.indexOf('//') === 0) fail('UNC ممنوع', 'PATH_UNC');
     if (/^[a-zA-Z]:(\/|$)/.test(raw)) fail('أحرف الأقراص ممنوعة', 'PATH_DRIVE');
 
@@ -53,7 +54,9 @@
       if (seg === '' || seg === '.') continue;
       if (seg === '..') fail('تجاوز المسار (..) ممنوع', 'PATH_TRAVERSAL');
       // Windows trailing dot/space + reserved names
+      if (seg.indexOf(':') !== -1) fail('اسم مقطع غير آمن (:)', 'PATH_WIN_UNSAFE');   // NTFS alternate data streams
       if (/[. ]$/.test(seg)) fail('اسم مقطع غير آمن', 'PATH_WIN_UNSAFE');
+      if (seg.indexOf(':') !== -1) fail('تدفقات NTFS البديلة (:) ممنوعة', 'PATH_WIN_UNSAFE');
       if (WIN_RESERVED.test(seg)) fail('اسم محجوز في Windows', 'PATH_WIN_RESERVED');
       if (seg.indexOf('\u0000') !== -1) fail('NUL في المسار ممنوع', 'PATH_NUL');
       out.push(seg);
@@ -68,15 +71,16 @@
     var sep = opts.sep || '/';
     var rootNorm = normalizeAbs(rootAbs, sep);
     var rel = cleanRelativePath(relInput);
-    var target = rootNorm + (rel ? sep + rel.split('/').join(sep) : '');
+    var target = rootNorm + (rel ? (rootNorm === sep || rootNorm.slice(-sep.length) === sep ? '' : sep) + rel.split('/').join(sep) : '');
     if (!isInside(rootNorm, target, sep)) fail('المسار خارج المجلد المصرّح', 'PATH_ESCAPE');
     return target;
   }
 
   function normalizeAbs(p, sep) {
     sep = sep || '/';
-    var s = String(p).replace(/\\/g, sep).replace(/\/+/g, sep);
-    if (s.length > sep.length && s.endsWith(sep)) s = s.slice(0, -sep.length);
+    var s = String(p).replace(/[\\/]+/g, sep);
+    var driveRoot = /^[A-Za-z]:\\$/.test(s) && sep === '\\';
+    if (!driveRoot && s.length > sep.length && s.endsWith(sep)) s = s.slice(0, -sep.length);
     return s;
   }
 
@@ -86,7 +90,8 @@
     var r = rootNorm, t = targetNorm;
     if (caseInsensitive) { r = r.toLowerCase(); t = t.toLowerCase(); }
     if (t === r) return true;
-    return t.indexOf(r + sep) === 0;
+    var prefix = r.slice(-sep.length) === sep ? r : r + sep;   // root '/' already ends with the separator
+    return t.indexOf(prefix) === 0;
   }
 
   return { cleanRelativePath: cleanRelativePath, joinInside: joinInside, isInside: isInside, normalizeAbs: normalizeAbs, safeDecode: safeDecode };

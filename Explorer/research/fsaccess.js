@@ -137,6 +137,8 @@
 
   BridgeFS.prototype._req = function (path, init) {
     init = init || {}; var self = this;
+    // The bridge token must never be sent to a non-local origin.
+    if (!isLocalUrl(this.baseUrl)) return Promise.reject(Object.assign(new Error('الجسر المحلي يجب أن يكون على localhost/127.0.0.1 فقط'), { code: 'BRIDGE_NOT_LOCAL' }));
     var headers = Object.assign({ 'X-Mufassir-Token': this.token }, init.headers || {});
     if (init.body != null && !headers['Content-Type']) headers['Content-Type'] = 'application/json; charset=utf-8';
     return fetch(this.baseUrl + path, Object.assign({}, init, { headers: headers })).then(function (res) {
@@ -172,7 +174,7 @@
   /* poll file-change notifications from the bridge. Returns {changes:[{seq,event,name,t}], seq}. */
   BridgeFS.prototype.changes = function (since) { return this._req('/mufassir-api/changes?root=' + encodeURIComponent(this.rootId || '') + '&since=' + encodeURIComponent(since || 0)); };
 
-  BridgeFS.prototype.remove = function (rel, options) { options = options || {}; if (this.readonly) return Promise.reject(readonly()); if (!options.confirm) return Promise.reject(Object.assign(new Error('الحذف يتطلب تأكيداً صريحاً'), { code: 'CONFIRM_REQUIRED' })); var safe = safepath.cleanRelativePath(rel || ''); return this._req('/mufassir-api/delete', { method: 'POST', body: JSON.stringify({ root: this.rootId, path: safe, confirm: true, recursive: !!options.recursive }) }); };
+  BridgeFS.prototype.remove = function (rel, options) { options = options || {}; if (this.readonly) return Promise.reject(readonly()); if (!options.confirm) return Promise.reject(Object.assign(new Error('الحذف يتطلب تأكيداً صريحاً'), { code: 'CONFIRM_REQUIRED' })); var safe = safepath.cleanRelativePath(rel || ''); if (safe === '') return Promise.reject(Object.assign(new Error('لا يمكن حذف جذر المجلد المصرّح'), { code: 'PATH_ROOT' })); return this._req('/mufassir-api/delete', { method: 'POST', body: JSON.stringify({ root: this.rootId, path: safe, confirm: true, recursive: !!options.recursive }) }); };
 
   /* helpers */
   function denied() { return Object.assign(new Error('لا توجد صلاحية للوصول إلى المجلد المختار'), { code: 'PERMISSION_DENIED' }); }
@@ -180,7 +182,19 @@
   function dirname(p) { var i = p.lastIndexOf('/'); return i < 0 ? '' : p.slice(0, i); }
   function basename(p) { var i = p.lastIndexOf('/'); return i < 0 ? p : p.slice(i + 1); }
   function joinRel(a, b) { return (a ? a.replace(/\/+$/, '') + '/' : '') + b; }
-  async function asyncEntries(dir) { var out = []; if (dir.entries) { for await (var e of dir.entries()) out.push({ name: e[0], kind: e[1] && e[1].kind }); } return out; }
+  /* Async iterator over a directory handle, falling back to entries(). Never returns a bare Promise. */
+  async function* asyncEntries(dir) {
+    if (dir.entries) { for await (var e of dir.entries()) yield { name: e[0], kind: e[1] && e[1].kind }; }
+  }
+  /* Only loopback hosts may receive the bridge token. */
+  function isLocalUrl(u) {
+    try {
+      var url = new URL(String(u));
+      if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;
+      var h = url.hostname.replace(/^\[|\]$/g, '').toLowerCase();
+      return h === 'localhost' || h === '::1' || h === '0.0.0.0' || /^127\./.test(h);
+    } catch (e) { return false; }
+  }
   function base64ToBytes(b64) { var bin = atob(b64); var out = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; }
   function bytesToBase64(bytes) { var bin = ''; for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]); return btoa(bin); }
 

@@ -13726,7 +13726,7 @@
   {
     "number": "أداة",
     "slug": "../tools/json-response-validator",
-    "title": "SchemaLint",
+    "title": "Plan أداة8",
     "date": "2026-12-06T07:00:00.000Z",
     "kind": "tool"
   },
@@ -13762,6 +13762,69 @@
       "pt",
       "id",
       "tr",
+      "fr",
+      "de",
+      "hi",
+      "ru"
+    ]
+  },
+  {
+    "number": "أداة",
+    "slug": "../tools/csv-data-profiler",
+    "title": "CsvVitals",
+    "date": "2026-12-06T07:00:00.000Z",
+    "kind": "tool"
+  },
+  {
+    "number": 870,
+    "slug": "870",
+    "title": "SelfHarbor — خطة مشروع كاملة",
+    "date": "2026-12-06T12:41:50.247Z",
+    "scoutId": "6bfc4b6c47",
+    "langs": [
+      "ar",
+      "en",
+      "es",
+      "pt",
+      "id",
+      "tr",
+      "fr",
+      "de",
+      "hi",
+      "ru"
+    ]
+  },
+  {
+    "number": 871,
+    "slug": "871",
+    "title": "ShelfMesh — خطة مشروع كاملة",
+    "date": "2026-12-06T12:58:05.032Z",
+    "scoutId": "4713b0360b",
+    "langs": [
+      "ar",
+      "en",
+      "es",
+      "pt",
+      "id",
+      "tr",
+      "fr",
+      "de",
+      "hi",
+      "ru"
+    ]
+  },
+  {
+    "number": 872,
+    "slug": "872",
+    "title": "ModelWatch — خطة مشروع كاملة",
+    "date": "2026-12-06T13:25:19.277Z",
+    "scoutId": "af15ec8085",
+    "langs": [
+      "ar",
+      "en",
+      "es",
+      "pt",
+      "id",
       "fr",
       "de",
       "hi",
