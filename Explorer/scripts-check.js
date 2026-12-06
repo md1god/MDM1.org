@@ -25,11 +25,11 @@ for (const f of files) {
 // 3) Detect likely hard-coded credentials. Exempt only the specific public
 // configuration field being assigned, never an entire file because it happens
 // to contain a word such as PUBLIC or anonKey.
-const secretRe = /\\b([a-z0-9_-]*(?:api[_-]?key|secret|password|passwd|token|bearer)[a-z0-9_-]*)\\b\\s*[:=]\\s*(["'`])([^"'\`\\r\\n]{12,})\\2/ig;
+const secretRe = /\b([a-z0-9_-]*(?:api[_-]?key|secret|password|passwd|token|bearer)[a-z0-9_-]*)\b\s*[:=]\s*(["'\x60])([^"'\x60\r\n]{12,})\2/ig;
 const publicFieldRe = /^(?:publishablekey|anonkey|sb_publishable|passphrasehash)$/i;
 for (const f of files) {
   if (f.includes('node_modules') || f.includes('.git') || f.includes('vendor') || f.endsWith('.lock')) continue;
-  if (/\\.(png|webp|jpg|jpeg|gif|ico|woff2|ttf|jfif|pdf|docx|zip)$/i.test(f)) continue;
+  if (/\.(png|webp|jpg|jpeg|gif|ico|woff2|ttf|jfif|pdf|docx|zip)$/i.test(f)) continue;
   let txt; try { txt = fs.readFileSync(f, 'utf8'); } catch (e) { continue; }
   let match;
   while ((match = secretRe.exec(txt))) {
