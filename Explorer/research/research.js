@@ -249,7 +249,7 @@
           var structuredClaims = validateModelClaims(ai.text, evidence.slice(0, k), byId);
           if (structuredClaims.length) {
             result.modelAnalysis = {
-              text: structuredClaims.map(function (claim) { return claim.text; }).join('\\n'),
+              text: structuredClaims.map(function (claim) { return claim.text; }).join('\n'),
               claims: structuredClaims, provider: ai.provider || null, model: ai.model || null,
               category: CATEGORY.MODEL_ANALYSIS, status: 'validated', displayable: true,
               validation: { exactCitations: true, semanticEntailmentChecked: false },
