@@ -144,3 +144,9 @@ test('external tafsir for the overall query does not falsely clear every sub-que
   assert.ok(result.coverageNotes.length > 0);
   assert.equal(result.verified, false);
 });
+
+test('a hung Quranpedia request times out instead of freezing research', async () => {
+  const client = TafsirRAG.createClient({ fetch: () => new Promise(() => {}), timeoutMs: 30 });
+  await assert.rejects(() => client.listBooks(1), /مهلة/);
+  await assert.rejects(() => client.searchBook(1, 'الرحمة'), /مهلة/);
+});

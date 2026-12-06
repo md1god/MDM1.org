@@ -94,8 +94,17 @@
     var fetcher = options.fetch || (typeof fetch === 'function' ? fetch : null);
     if (!fetcher) throw new Error('fetch غير متاح؛ تعذر الاتصال بمصدر التفسير.');
 
+    var timeoutMs = Number(options.timeoutMs) > 0 ? Number(options.timeoutMs) : 15000;
+    /* A hung Quranpedia request must not freeze the whole research run. */
+    async function fetchT(url, init) {
+      var ctl = typeof AbortController === 'function' ? new AbortController() : null;
+      var timer = null, timedOut = new Promise(function (_, reject) { timer = setTimeout(function () { if (ctl) ctl.abort(); reject(new Error('انتهت مهلة الاتصال بمصدر التفسير')); }, timeoutMs); });
+      try { return await Promise.race([fetcher(url, ctl ? Object.assign({}, init, { signal: ctl.signal }) : init), timedOut]); }
+      finally { clearTimeout(timer); }
+    }
+
     async function get(path) {
-      var response = await fetcher(base + path, { method: 'GET', headers: { Accept: 'application/json' } });
+      var response = await fetchT(base + path, { method: 'GET', headers: { Accept: 'application/json' } });
       if (!response || !response.ok) {
         var status = response ? response.status : 'no-response';
         throw new Error('Quranpedia HTTP ' + status);
@@ -116,7 +125,7 @@
       var id = Number(bookId), q = String(query || '').trim();
       if (!Number.isInteger(id) || id < 1 || q.length < 2) return [];
       var url = base + '/book/content-search/' + id + '?query=' + encodeURIComponent(q.slice(0, 180));
-      var response = await fetcher(url, { method: 'GET', headers: { Accept: 'text/html' } });
+      var response = await fetchT(url, { method: 'GET', headers: { Accept: 'text/html' } });
       if (!response || !response.ok) throw new Error('Quranpedia book search HTTP ' + (response ? response.status : 'no-response'));
       return parseSearchHtml(await response.text());
     }
