@@ -19,7 +19,7 @@
       if (!text.trim()) return;
       splitBoundedDetailed(text, size, overlap).forEach(function (piece) {
         chunks.push(Object.assign({
-          id: null, projectId: projectId, docId: docId, file: file,
+          id: null, projectId: projectId, docId: docId, file: file, sourcePath: options.sourcePath || null,
           page: null, section: null, charStart: (sourceOffset || 0) + piece.start,
           charEnd: (sourceOffset || 0) + piece.end,
           text: piece.text, original: piece.text, kind: 'text'

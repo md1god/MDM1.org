@@ -61,7 +61,7 @@
     // remove old chunks first (reindex changed only)
     await this._removeChunks(docId);
 
-    var chunks = Chunk.chunkDocument(extracted, { projectId: projectId, docId: docId, file: name, size: options.size || 900, overlap: options.overlap });
+    var chunks = Chunk.chunkDocument(extracted, { projectId: projectId, docId: docId, file: name, sourcePath: input.path || null, size: options.size || 900, overlap: options.overlap });
     // embed in batches
     var embedded = []; var BATCH = this.concurrency * 4;
     for (var i = 0; i < chunks.length; i += BATCH) {
@@ -182,7 +182,8 @@
   function toCitation(chunk, score, mode) {
     return {
       chunkId: chunk.id, docId: chunk.docId, projectId: chunk.projectId,
-      file: chunk.file, page: chunk.page != null ? chunk.page : null, section: chunk.section || null,
+      file: chunk.file, sourcePath: chunk.sourcePath || null, page: chunk.page != null ? chunk.page : null, section: chunk.section || null,
+      charStart: chunk.charStart != null ? chunk.charStart : null, charEnd: chunk.charEnd != null ? chunk.charEnd : null,
       location: chunk.location || chunk.section || (chunk.page != null ? 'صفحة ' + chunk.page : null),
       snippet: snippet(chunk.text), text: chunk.text, score: score, mode: mode, kind: chunk.kind || 'text'
     };

@@ -51,9 +51,10 @@ test('citation verifier accepts UI-truncated quotes but still requires exact sou
 
 test('chunking preserves heading names, word boundaries, and source offsets', () => {
   const body = '## العنوان\r\n' + ('كلمة عربية طويلة تتكرر لاختبار حدود التقطيع. ').repeat(12);
-  const chunks = Chunk.chunkDocument({ format: 'md', text: body, sections: [{ title: 'العنوان', level: 2 }] }, { file: 'x.md', size: 80, overlap: 10 });
+  const chunks = Chunk.chunkDocument({ format: 'md', text: body, sections: [{ title: 'العنوان', level: 2 }] }, { file: 'x.md', sourcePath: '/library/x.md', size: 80, overlap: 10 });
   assert.ok(chunks.length > 1);
   assert.equal(chunks[0].section, 'العنوان');
+  assert.ok(chunks.every((part) => part.sourcePath === '/library/x.md'));
   assert.ok(chunks.every((part) => Number.isInteger(part.charStart) && Number.isInteger(part.charEnd) && part.charEnd > part.charStart));
   assert.ok(chunks.every((part) => part.charStart === 0 || /\s/.test(body[part.charStart - 1])));
   assert.ok(chunks.every((part) => part.charEnd === body.length || /\s/.test(body[part.charEnd])));

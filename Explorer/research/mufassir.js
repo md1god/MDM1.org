@@ -387,6 +387,7 @@
       await state.projects.addLog(state.project.id, 'research.run', { question: q, verified: result.verified, team: useTeam });
       out.innerHTML = renderResearchResult(result, reviewer, subtasks);
       bindReportButtons(result);
+      bindCitationButtons(result);
     } catch (e) { out.innerHTML = '<p class="mf-error">' + esc(t('failed')) + ': ' + esc(e.message) + '</p>'; }
   }
 
@@ -413,8 +414,88 @@
       '<div class="mf-report-actions"><button class="mf-btn primary" id="genReport">' + esc(t('generateReport')) + '</button></div>' +
       '</section>';
   }
-  function cites(citations) { if (!citations || !citations.length) return ''; return '<span class="mf-citelist">[' + citations.map(function (c) { return esc((c.file || t('sourceFallback')) + (c.page != null ? ' ' + t('pageShort') + c.page : (c.section ? ' ' + c.section : ''))); }).join('؛ ') + ']</span>'; }
-  function citeLine(e) { return '<strong>' + esc(e.file || t('sourceFallback')) + '</strong>' + (e.page != null ? ' — ' + esc(t('page')) + ' ' + e.page : '') + (e.section ? ' — ' + esc(t('section')) + ' ' + esc(e.section) : '') + '<small>' + esc(e.snippet || '') + '</small>'; }
+  function citeLabel(c) { return (c.file || t('sourceFallback')) + (c.page != null ? ' ' + t('pageShort') + c.page : (c.section ? ' ' + c.section : '')); }
+  function citeButton(c, content) {
+    if (!c || !c.chunkId) return content;
+    return '<button type="button" class="mf-cite-open" data-chunk-id="' + esc(c.chunkId) + '" aria-label="فتح موضع المصدر">' + content + '</button>';
+  }
+  function cites(citations) {
+    if (!citations || !citations.length) return '';
+    return '<span class="mf-citelist">[' + citations.map(function (c) { return citeButton(c, esc(citeLabel(c))); }).join('؛ ') + ']</span>';
+  }
+  function citeLine(e) {
+    var content = '<strong>' + esc(e.file || t('sourceFallback')) + '</strong>' +
+      (e.page != null ? ' — ' + esc(t('page')) + ' ' + e.page : '') +
+      (e.section ? ' — ' + esc(t('section')) + ' ' + esc(e.section) : '') +
+      '<small>' + esc(e.snippet || '') + '</small>';
+    return citeButton(e, content);
+  }
+  function bindCitationButtons(result) {
+    Array.prototype.forEach.call(document.querySelectorAll('.mf-cite-open'), function (button) {
+      button.addEventListener('click', function () { openSourcePreview(result, button.getAttribute('data-chunk-id')); });
+    });
+  }
+  async function openSourcePreview(result, chunkId) {
+    var evidence = (result.evidence || []).filter(function (item) { return item.chunkId === chunkId; })[0] || null;
+    if (!evidence) { toast('لم يُعثر على سجل هذا الاستشهاد.', 'err'); return; }
+    var target = evidence, neighbors = [], doc = null;
+    if (evidence.docId && state.store) {
+      try {
+        target = await state.store.get('chunks', chunkId) || evidence;
+        doc = await state.store.get('docs', evidence.docId);
+        var all = await state.store.all('chunks');
+        neighbors = (all || []).filter(function (item) { return item.docId === evidence.docId; })
+          .sort(function (a, b) { return (a.chunkIndex || 0) - (b.chunkIndex || 0); });
+      } catch (error) { neighbors = []; target = evidence; }
+    }
+    var modal = document.createElement('div');
+    modal.className = 'mf-source-preview-backdrop';
+    modal.innerHTML = '<section class="mf-source-preview" role="dialog" aria-modal="true" aria-labelledby="mfSourcePreviewTitle">' +
+      '<header><div><h2 id="mfSourcePreviewTitle">معاينة المصدر</h2><p class="mf-source-preview-meta"></p></div>' +
+      '<button type="button" class="mf-btn mf-source-preview-close" aria-label="إغلاق">إغلاق</button></header>' +
+      '<div class="mf-source-preview-context"></div></section>';
+    document.body.appendChild(modal);
+    var meta = modal.querySelector('.mf-source-preview-meta');
+    var context = modal.querySelector('.mf-source-preview-context');
+    var info = [doc && doc.name || evidence.file || 'مصدر خارجي'];
+    if (evidence.page != null) info.push('الصفحة ' + evidence.page);
+    if (evidence.section) info.push('القسم ' + evidence.section);
+    if (evidence.charStart != null && evidence.charEnd != null) info.push('الموضع ' + evidence.charStart + '–' + evidence.charEnd);
+    if (doc && doc.sourcePath) info.push('المسار ' + doc.sourcePath);
+    meta.textContent = info.join(' · ');
+    function appendChunk(item, isTarget) {
+      var article = document.createElement('article');
+      article.className = 'mf-source-preview-chunk' + (isTarget ? ' is-target' : '');
+      var heading = document.createElement('h3');
+      heading.textContent = (item.page != null ? 'صفحة ' + item.page + ' · ' : '') + (item.section || item.file || 'نص المصدر');
+      var pre = document.createElement('pre');
+      var text = String(item.text || '');
+      var quote = isTarget ? String(evidence.snippet || '').replace(/(?:…|\\.{3})\s*$/, '').trim() : '';
+      var at = quote ? text.indexOf(quote) : -1;
+      if (at >= 0) {
+        pre.appendChild(document.createTextNode(text.slice(0, at)));
+        var mark = document.createElement('mark'); mark.textContent = quote; pre.appendChild(mark);
+        pre.appendChild(document.createTextNode(text.slice(at + quote.length)));
+      } else pre.textContent = text;
+      article.appendChild(heading); article.appendChild(pre); context.appendChild(article);
+    }
+    if (neighbors.length) {
+      var at = neighbors.findIndex(function (item) { return item.id === chunkId; });
+      if (at >= 0) neighbors.slice(Math.max(0, at - 1), Math.min(neighbors.length, at + 2)).forEach(function (item) { appendChunk(item, item.id === chunkId); });
+      else appendChunk(target, true);
+    } else appendChunk(target, true);
+    if (evidence.sourceUrl && /^https?:\/\//i.test(evidence.sourceUrl)) {
+      var link = document.createElement('a'); link.href = evidence.sourceUrl; link.target = '_blank'; link.rel = 'noopener noreferrer';
+      link.textContent = 'فتح المصدر الأصلي في تبويب جديد'; link.className = 'mf-source-preview-link'; context.appendChild(link);
+    }
+    var previousFocus = document.activeElement;
+    function close() { document.removeEventListener('keydown', onKey); modal.remove(); if (previousFocus && previousFocus.focus) previousFocus.focus(); }
+    function onKey(event) { if (event.key === 'Escape') close(); }
+    modal.querySelector('.mf-source-preview-close').addEventListener('click', close);
+    modal.addEventListener('click', function (event) { if (event.target === modal) close(); });
+    document.addEventListener('keydown', onKey);
+    modal.querySelector('.mf-source-preview-close').focus();
+  }
   function bindReportButtons(result) { var b = document.getElementById('genReport'); if (b) b.addEventListener('click', async function () { await generateReportFrom(result); }); }
 
 
