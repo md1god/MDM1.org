@@ -35,6 +35,18 @@
     return Promise.resolve();
   };
 
+  MemoryBackend.prototype.commitDocumentIndex = function (doc, chunks) {
+    var chunkStore = this.data.chunks;
+    Array.from(chunkStore.values()).forEach(function (row) {
+      if (row && row.docId === doc.id) chunkStore.delete(row.id);
+    });
+    (Array.isArray(chunks) ? chunks : []).forEach(function (chunk) {
+      chunkStore.set(chunk.id, JSON.parse(JSON.stringify(chunk)));
+    });
+    this.data.docs.set(doc.id, JSON.parse(JSON.stringify(doc)));
+    return Promise.resolve(doc);
+  };
+
   function IDBBackend(name) { this.name = name || DB_NAME; this._db = null; }
   IDBBackend.prototype.open = function () {
     var self = this;
