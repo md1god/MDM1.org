@@ -1,10 +1,10 @@
 /* Core Code World gateway — minimal offline shell. Only same-origin, public, static files are cached.
-   Third-party sites are opened directly (in-app browser or the real site) and are never intercepted or cached. */
+   Third-party sites are shown in the in-app browser view and are never intercepted or cached. */
 (function () {
   'use strict';
-  var VERSION = '20261206worldbrowser1';
+  var VERSION = '20261206inappbrowser1';
   var CACHE = 'mdm1-world-' + VERSION;
-  var SHELL = ['/world/', '/world/index.html', '/world/pwa.js', '/world/manifest.webmanifest',
+  var SHELL = ['/world/', '/world/index.html', '/world/pwa.js', '/world/browser.js', '/world/manifest.webmanifest',
     '/world/icon-192.png', '/world/icon-512.png', '/world/logo.svg', '/world/apple-touch-icon.png', '/css/global.css'];
 
   self.addEventListener('install', function (event) {

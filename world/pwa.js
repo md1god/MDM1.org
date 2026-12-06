@@ -85,3 +85,11 @@
   window.MDM1WorldPWA = { install: install, help: help };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind); else bind();
 })();
+
+/* In-app browser view (address bar, back/forward/reload) used by every app button on /world/. */
+(function () {
+  var s = document.createElement('script');
+  s.src = '/world/browser.js?v=1';
+  s.defer = true;
+  document.head.appendChild(s);
+})();
