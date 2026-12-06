@@ -62,6 +62,7 @@
       L.push('## عدسات الاستكشاف المطبقة');
       r.lenses.forEach(function (lens) {
         L.push('### ' + (lens.title || lens.key));
+        if (lens.agent) L.push('الوكيل: ' + lens.agent);
         if (lens.rule) L.push(lens.rule);
         if (lens.query) L.push('استعلام العدسة: ' + lens.query);
         var lensStatus = lens.status === 'applied' ? 'استُرجعت أدلة (' + (lens.evidenceCount || 0) + ')'
