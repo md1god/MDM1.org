@@ -391,18 +391,22 @@
       add('text');
       if (kind === 'quran' || item.quran === true || /quran|mushaf|قرآن|مصحف/.test(sourceType) || /quran|mushaf|قرآن|مصحف/.test(file)) add('quran');
       if (kind === 'tafsir' || /tafsir|تفسير/.test(sourceType) || /tafsir|تفسير/.test(file) || /tafsir|تفسير/.test(category)) add('tafsir');
-      if (kind === 'hadith' || /hadith|حديث|سنن|مسند/.test(sourceType) || /hadith|حديث|سنن|مسند/.test(file)) { add('hadith'); add('sunnah'); add('isnad'); }
-      if (/dictionary|lexicon|معجم|لسان العرب/.test(file) || sourceType === 'linguistic') { add('dictionaries'); add('language'); }
+      if (kind === 'hadith' || /hadith|حديث|سنن|مسند/.test(sourceType) || /hadith|حديث|سنن|مسند/.test(file)) { add('hadith'); add('sunnah'); }
+      if (/dictionary|lexicon|معجم|لسان العرب/.test(file)) { add('dictionaries'); add('language'); }
       if (/grammar|نحو|صرف/.test(file) || sourceType === 'grammar') { add('grammar'); add('language'); }
       if (/rhetoric|بلاغة/.test(file) || sourceType === 'rhetoric') { add('rhetoric'); add('language'); }
-      if (/history|historical|تاريخ|أسباب النزول/.test(sourceType) || /history|تاريخ|أسباب النزول/.test(file)) { add('history'); add('primary_sources'); }
+      if (/linguistic|لغة/.test(sourceType)) add('language');
+      if (/history|historical|تاريخ|أسباب النزول/.test(sourceType) || /history|تاريخ|أسباب النزول/.test(file)) add('history');
+      if (sourceType === 'primary-source' || item.isPrimarySource === true) add('primary_sources');
       if (/fiqh|فقه/.test(file) || sourceType === 'fiqh') add('fiqh');
       if (/usul|أصول/.test(file) || sourceType === 'usul') add('usul');
       if (/creed|عقيدة/.test(file) || sourceType === 'creed') add('creed');
-      if (sourceType === 'verified-data' || item.verifiedData === true) add('verified_data');
-      if (sourceType === 'statistics' || item.statistics === true) add('statistics');
+      if ((sourceType === 'verified-data' || item.verifiedData === true) && item.verified === true) add('verified_data');
+      if ((sourceType === 'statistics' || item.statistics === true) && item.verified === true) add('statistics');
       if (sourceType === 'logic') add('logic');
-      if (sourceType === 'qiraat') { add('qiraat'); add('mushaf'); }
+      if (sourceType === 'qiraat') add('qiraat');
+      if (sourceType === 'isnad' || item.hasIsnad === true) add('isnad');
+      if (sourceType === 'athar' || item.isAthar === true) add('athar');
       if (sourceType === 'social-history' || sourceType === 'social_history') add('social_history');
       if (sourceType === 'asbab') add('asbab');
       if (sourceType === 'surah-context' || sourceType === 'surah_context') add('surah_context');
