@@ -35,6 +35,18 @@
     return Promise.resolve();
   };
 
+  MemoryBackend.prototype.commitDocumentIndex = function (doc, chunks) {
+    var chunkStore = this.data.chunks;
+    Array.from(chunkStore.values()).forEach(function (row) {
+      if (row && row.docId === doc.id) chunkStore.delete(row.id);
+    });
+    (Array.isArray(chunks) ? chunks : []).forEach(function (chunk) {
+      chunkStore.set(chunk.id, JSON.parse(JSON.stringify(chunk)));
+    });
+    this.data.docs.set(doc.id, JSON.parse(JSON.stringify(doc)));
+    return Promise.resolve(doc);
+  };
+
   function IDBBackend(name) { this.name = name || DB_NAME; this._db = null; }
   IDBBackend.prototype.open = function () {
     var self = this;
@@ -59,6 +71,42 @@
   IDBBackend.prototype.del = function (store, id) { return this._tx(store, 'readwrite').then(function (os) { return wrap(os.delete(id)); }); };
   IDBBackend.prototype.all = function (store) { return this._tx(store, 'readonly').then(function (os) { return wrap(os.getAll()); }); };
   IDBBackend.prototype.clear = function (store) { return this._tx(store, 'readwrite').then(function (os) { return wrap(os.clear()); }); };
+  /* Atomically replace a document and all its chunks after extraction + embedding succeed. */
+  IDBBackend.prototype.commitDocumentIndex = function (doc, chunks) {
+    var self = this;
+    chunks = Array.isArray(chunks) ? chunks : [];
+    return self.open().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx;
+        try { tx = db.transaction(['docs', 'chunks'], 'readwrite'); }
+        catch (error) { reject(error); return; }
+        var failed = false;
+        function fail(error) {
+          if (failed) return;
+          failed = true;
+          try { tx.abort(); } catch (_) {}
+          reject(error || new Error('فشل استبدال فهرس المستند'));
+        }
+        tx.oncomplete = function () { if (!failed) resolve(doc); };
+        tx.onerror = function () { fail(tx.error); };
+        tx.onabort = function () { if (!failed) { failed = true; reject(tx.error || new Error('تم إلغاء استبدال فهرس المستند')); } };
+        var chunkStore = tx.objectStore('chunks');
+        var request = chunkStore.getAll();
+        request.onerror = function () { fail(request.error); };
+        request.onsuccess = function () {
+          if (failed) return;
+          try {
+            (request.result || []).forEach(function (row) {
+              if (row && row.docId === doc.id) chunkStore.delete(row.id);
+            });
+            chunks.forEach(function (chunk) { chunkStore.put(chunk); });
+            tx.objectStore('docs').put(doc);
+          } catch (error) { fail(error); }
+        };
+      });
+    });
+  };
+
   IDBBackend.prototype.purgeProject = function (projectId) {
     var self = this;
     return self.open().then(function (db) {
@@ -115,6 +163,12 @@
     return this.all(store).then(function (rows) { return rows.filter(function (r) { return r.projectId === projectId; }); });
   };
   /* Delete every record of a project across stores (project deletion). */
+  Store.prototype.commitDocumentIndex = function (doc, chunks) {
+    if (!this.backend || typeof this.backend.commitDocumentIndex !== 'function') {
+      return Promise.reject(new Error('التخزين لا يدعم الاستبدال الذرّي لفهرس المستند'));
+    }
+    return this.backend.commitDocumentIndex(doc, chunks);
+  };
   Store.prototype.purgeProject = function (projectId) {
     if (!projectId) return Promise.reject(new Error('معرّف المشروع مطلوب'));
     if (this.backend && typeof this.backend.purgeProject === 'function') return this.backend.purgeProject(projectId);
