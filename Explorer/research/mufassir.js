@@ -439,7 +439,10 @@
       (quranHtml ? '<h3>' + esc(t('quranVersesRetrieved')) + '</h3><div class="mf-quran-citations">' + quranHtml + '</div>' : '') +
       (tafsirHtml ? '<h3>نقول من كتب التفسير المسترجعة</h3><div class="mf-tafsir-evidence">' + tafsirHtml + '</div>' : '') + tafsirWarningHtml +
       retrievalErrorHtml + limitationsHtml + lensesHtml +
-      (r.modelAnalysis && r.modelAnalysis.status === 'validated' && r.modelAnalysis.displayable === true ? '<div class="mf-model-analysis"><h4>' + esc(t('modelAnalysisHeading')) + '</h4><p>' + esc(r.modelAnalysis.text) + '</p></div>' : (r.modelAnalysis ? '<p class="mf-muted">' + esc(t('modelAnalysisBlocked')) + '</p>' : '')) +
+      (r.modelAnalysis && r.modelAnalysis.status === 'validated' && r.modelAnalysis.displayable === true
+        ? '<div class="mf-model-analysis"><h4>' + esc(t('modelAnalysisHeading')) + '</h4><p class="mf-muted">الاقتباسات مطابقة للمصادر؛ هذا لا يثبت صحة الاستنتاج دلالياً.</p><ul>' +
+          (r.modelAnalysis.claims || []).map(function (claim) { return '<li>' + esc(claim.text) + ' ' + cites(claim.citations) + '</li>'; }).join('') + '</ul></div>'
+        : (r.modelAnalysis ? '<p class="mf-muted">' + esc(t('modelAnalysisBlocked')) + '</p>' : '')) +
       (r.missing && r.missing.length ? '<h4>' + esc(t('missingInfo')) + '</h4><ul>' + r.missing.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul>' : '') +
       (r.conflicts && r.conflicts.length ? '<h4>' + esc(t('potentialConflicts')) + '</h4><ul>' + r.conflicts.map(function (c) { return '<li>' + esc(c.note || c.claim) + '</li>'; }).join('') + '</ul>' : '') +
       '<h4>' + esc(t('sources')) + '</h4><ul class="mf-cites">' + (r.evidence || []).slice(0, 12).map(function (e) { return '<li>' + citeLine(e) + '</li>'; }).join('') + '</ul>' +
@@ -1093,9 +1096,14 @@
   function buildGenerate() {
     var list = providerList().filter(usable); if (!list.length) return null;   // external providers need explicit consent
     var prompt2 = function (ctx) {
-      var ev = (ctx.evidence || []).slice(0, 8).map(function (e, i) { return '[' + (i + 1) + '] ' + (e.file || '') + (e.page != null ? ' ص' + e.page : '') + ': ' + (e.snippet || e.text || ''); }).join('\n');
+      var ev = (ctx.evidence || []).slice(0, 8).map(function (e) {
+        return { chunkId: e.chunkId, file: e.file || '', page: e.page == null ? null : e.page, section: e.section || '', snippet: e.snippet || '' };
+      });
       var refs = (ctx.quranReferences || []).slice(0, 12).map(function (r) { return 'سورة ' + r.surah_name + ' (' + r.surah_number + '):' + r.ayah_number; }).join('، ');
-      return { system: 'أنت مساعد بحث علمي. لا تختلق مصادر أو أرقام صفحات. اعتمد فقط على الأدلة المرفقة. لا تكتب نص أي آية ولا تنقلها من الذاكرة؛ اذكر مرجع سورة:آية فقط، فالتطبيق يعرض النص الأصلي من المصحف المحلي. افصل النص الأصلي عن التحليل. اذكر النقص. لا تصدر فتاوى.', prompt: 'السؤال: ' + ctx.question + '\n\nمراجع الآيات المسترجعة من المصحف المحلي (دون نصوص): ' + (refs || 'لا توجد آيات مطابقة') + '\n\nالأدلة:\n' + ev + '\n\nأجب بإجابة موثّقة موجزة، وافصل التحليل عن النص الأصلي، وبيّن النقص والاختلاف.' };
+      return {
+        system: 'أنت مساعد بحث علمي. لا تختلق مصادر أو أرقام صفحات. اعتمد حصراً على الأدلة المرفقة. لا تكتب نص أي آية ولا تنقلها من الذاكرة؛ اذكر مرجع سورة:آية فقط، فالتطبيق يعرض النص الأصلي من المصحف المحلي. أخرج JSON صالحاً فقط بلا Markdown وفق البنية: {"claims":[{"text":"استنتاج موجز","citations":[{"chunkId":"معرّف من الأدلة","snippet":"اقتباس حرفي من snippet"}]}]}. كل claim يجب أن يحتوي إحالة واحدة على الأقل. انسخ chunkId والاقتباس حرفياً من الأدلة؛ لا تخترع إحالات. إذا لم تكف الأدلة فأعد claims فارغة. لا تصدر فتاوى.',
+        prompt: 'السؤال: ' + ctx.question + '\\n\\nمراجع الآيات المسترجعة من المصحف المحلي (دون نصوص): ' + (refs || 'لا توجد آيات مطابقة') + '\\n\\nالأدلة بصيغة JSON (المعرّف والاقتباس هما وحدهما المسموح الاستشهاد بهما):\\n' + JSON.stringify(ev) + '\\n\\nأخرج JSON فقط وفق البنية المطلوبة، وافصل الفرضية عن النتيجة، وبيّن النقص والاختلاف داخل claim عند وجود دليل صريح فقط.'
+      };
     };
     return async function (ctx) { var p = prompt2(ctx); var out = await runWithProviders(list, { system: p.system, prompt: p.prompt, maxTokens: 1200 }); return { text: out.text, provider: out.provider, model: out.model }; };
   }
