@@ -44,7 +44,7 @@
     return cfg;
   }
   function modelAvailable(agent, ctx) { return !!resolveModel(agent, ctx) && !!(ctx && ctx.generate); }
-  function externalAllowed(cfg, agent) { if (!cfg) return false; if (Providers && Providers.isLocal && Providers.isLocal(cfg)) return true; var permissions = agent && agent.permissions || {}; return permissions.externalSend === true && cfg.consentSendData === true; }
+  function externalAllowed(cfg, agent) { if (!cfg) return false; var P = Providers || (typeof self !== 'undefined' ? self.MufassirProviders : null); if (P && P.isLocal && P.isLocal(cfg)) return true; var permissions = agent && agent.permissions || {}; return permissions.externalSend === true && cfg.consentSendData === true; }
 
   function agentPrompt(agent, task, evidence, quranReferences, lenses) {
     var ev = (evidence || []).slice(0, 8).map(function (e, i) { return '[' + (i + 1) + '] ' + (e.file || 'مصدر') + (e.page != null ? ' ص' + e.page : (e.section ? ' ' + e.section : '')) + ': ' + (e.snippet || e.text || ''); }).join('\n');
