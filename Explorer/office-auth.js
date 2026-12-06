@@ -75,7 +75,7 @@
     return AUTH.redirectTo || (location.origin + location.pathname);
   }
   function readStored() {
-    return safeJson(localStorage.getItem(storageKey), null);
+    try { return safeJson(localStorage.getItem(storageKey), null); } catch (e) { return null; }
   }
   function storeSession(session) {
     try {
@@ -213,18 +213,26 @@
     state.requiresTotp = false;
     storeSession(null);
   }
+  var refreshPromise = null;
   function ensureToken() {
     if (!enabled) return Promise.reject(new Error('تسجيل الدخول غير مفعّل في هذا النشر.'));
     if (!state.session) return Promise.reject(new Error('سجّل الدخول من زر «الحساب» أولاً.'));
     var until = Number(state.session.expires_at) * 1000 - Date.now();
     if (until > 60000 && state.session.access_token) return Promise.resolve(state.session.access_token);
     if (!state.session.refresh_token) return Promise.resolve(state.session.access_token);
-    return api('/token?grant_type=refresh_token', {
-      method: 'POST',
-      body: { refresh_token: state.session.refresh_token }
+    if (refreshPromise) return refreshPromise;
+    var refreshToken = state.session.refresh_token;
+    refreshPromise = api('/token?grant_type=refresh_token', {
+      method: 'POST', body: { refresh_token: refreshToken }
     }).then(function (s) {
       return adoptSession(s, true).then(function () { return state.session.access_token; });
-    });
+    }).catch(function (error) {
+      if (state.session && state.session.refresh_token === refreshToken) {
+        clearSession(); state.error = 'تعذّر تجديد جلسة الحساب.'; emit();
+      }
+      throw error;
+    }).then(function (token) { refreshPromise = null; return token; }, function (error) { refreshPromise = null; throw error; });
+    return refreshPromise;
   }
 
   function cleanupUrl() {
@@ -241,7 +249,7 @@
     var code = u.searchParams.get('code');
     var hashParams = new URLSearchParams(u.hash.replace(/^#/, ''));
     var implicitToken = hashParams.get('access_token');
-    if (!code && !implicitToken && !u.searchParams.get('error_description')) return false;
+    if (!code && !implicitToken && !u.searchParams.get('error') && !u.searchParams.get('error_description')) return false;
 
     if (u.searchParams.get('error') || u.searchParams.get('error_description')) {
       state.error = u.searchParams.get('error_description') || u.searchParams.get('error') || 'فشل تسجيل الدخول.';
@@ -251,7 +259,7 @@
       return true;
     }
     if (code) {
-      var verifier = localStorage.getItem(pkceKey) || '';
+      var verifier = ''; try { verifier = localStorage.getItem(pkceKey) || ''; } catch (e) { verifier = ''; }
       cleanupUrl();
       if (!verifier) {
         state.error = 'انتهت جلسة الدخول المؤقتة — حاول تسجيل الدخول مرة أخرى.';
@@ -259,7 +267,7 @@
         emit();
         return true;
       }
-      localStorage.removeItem(pkceKey);
+      try { localStorage.removeItem(pkceKey); } catch (e) { /* storage may be unavailable */ }
       state.loading = true;
       return api('/token?grant_type=pkce', {
         method: 'POST',
@@ -291,11 +299,9 @@
     state.loading = true;
     var until = Number(saved.expires_at) * 1000 - Date.now();
     if (until <= 60000 && saved.refresh_token) {
-      return api('/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: saved.refresh_token } })
-        .then(function (s) { return adoptSession(s, true); })
-        .catch(function () { clearSession(); state.error = 'تعذّر تجديد جلسة الحساب.'; return null; })
-        .then(function () { return loadUser(); })
-        .then(function () { state.loading = false; emit(); return true; });
+      return ensureToken().then(function () { return loadUser(); })
+        .then(function (user) { state.loading = false; emit(); return Boolean(user && state.session); })
+        .catch(function () { clearSession(); state.error = 'تعذّر تجديد جلسة الحساب.'; state.loading = false; emit(); return false; });
     }
     if (until <= 0) { clearSession(); state.loading = false; emit(); return Promise.resolve(false); }
     return loadUser().then(function () { state.loading = false; emit(); return true; });
@@ -305,7 +311,8 @@
   function signInWithGoogle() {
     if (!enabled) return Promise.reject(new Error('تسجيل الدخول غير مفعّل في هذا النشر.'));
     var verifier = randomVerifier();
-    localStorage.setItem(pkceKey, verifier);
+    try { localStorage.setItem(pkceKey, verifier); }
+    catch (e) { return Promise.reject(new Error('تعذّر حفظ جلسة PKCE المؤقتة في هذا المتصفح. اسمح بتخزين الموقع ثم أعد المحاولة.')); }
     return challengeOf(verifier).then(function (challenge) {
       var params = new URLSearchParams({
         provider: 'google',
@@ -313,7 +320,6 @@
         redirect_to: redirectTo(),
         code_challenge: challenge,
         code_challenge_method: 's256',
-        prompt: 'select_account',
         apikey: String(AUTH.publishableKey || '')
       });
       location.assign(authBase + '/authorize?' + params.toString());
@@ -425,9 +431,9 @@
     if (s.loading) return '⏳ جارٍ استعادة جلسة الحساب...';
     if (s.error) return '⚠️ ' + s.error;
     if (!s.signedIn) return '🔒 المكتب مقفل — تسجيل الدخول بحساب Google إلزامي لقراءة بياناتك من Supabase.';
-    if (!s.googleReady) return '⚠️ الحساب الحالي (' + esc(s.provider) + ') غير مسموح به داخل المكتب. سجّل الدخول بحساب Google.';
-    if (s.requiresTotp) return '🔐 الحساب مرتبط (' + esc(s.email) + ') — مطلوب رمز المصادقة الثنائية لتفعيل الإرسال.';
-    return '✅ هوية Google مؤكدة' + (s.email ? ' — ' + esc(s.email) : '') +
+    if (!s.googleReady) return '⚠️ الحساب الحالي (' + s.provider + ') غير مسموح به داخل المكتب. سجّل الدخول بحساب Google.';
+    if (s.requiresTotp) return '🔐 الحساب مرتبط (' + s.email + ') — مطلوب رمز المصادقة الثنائية لتفعيل الإرسال.';
+    return '✅ هوية Google مؤكدة' + (s.email ? ' — ' + s.email : '') +
       (s.verifiedFactors ? ' · حماية ثنائية مفعّلة' : ' · حماية ثنائية غير مفعّلة');
   }
   function updatePanelStatus() {
@@ -596,10 +602,10 @@
       q('mdm1AuthVerify').onclick = function () {
         run(verifyTotp(q('mdm1TotpCode').value), 'جارٍ التحقق من TOTP...');
       };
-      q('mdm1AuthSignout').onclick = function () {
-        run(signOut(), 'جارٍ تسجيل الخروج...');
-      };
     }
+    if (q('mdm1AuthSignout')) q('mdm1AuthSignout').onclick = function () {
+      run(signOut(), 'جارٍ تسجيل الخروج...');
+    };
     q('mdm1AuthClose').onclick = function () { modal.remove(); };
     modal.addEventListener('click', function (e) { if (e.target === modal) modal.remove(); });
     function render() {

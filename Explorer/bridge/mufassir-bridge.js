@@ -105,9 +105,12 @@ function cors(req, res) {
 }
 
 function auth(req) {
-  const t = req.headers['x-mufassir-token'] || '';
-  if (t.length !== TOKEN.length) return false;
-  return crypto.timingSafeEqual(Buffer.from(t), Buffer.from(TOKEN));
+  const value = req.headers['x-mufassir-token'];
+  if (typeof value !== 'string') return false;
+  const supplied = Buffer.from(value, 'utf8');
+  const expected = Buffer.from(TOKEN, 'utf8');
+  if (supplied.length !== expected.length) return false;
+  return crypto.timingSafeEqual(supplied, expected);
 }
 
 const server = http.createServer(async (req, res) => {
@@ -199,11 +202,15 @@ const server = http.createServer(async (req, res) => {
 
     // ---- static app (read-only), safe ----
     if (args.app && req.method === 'GET') {
-      let p = decodeURIComponent(url.pathname); if (p === '/' || p === '') p = '/index.html';
+      let p; try { p = decodeURIComponent(url.pathname); } catch (e) { sendJson(res, 400, { error: 'bad URL encoding', code: 'URI_INVALID' }); return; }
+      if (p === '/' || p === '') p = '/index.html';
       let rel; try { rel = safepath.cleanRelativePath(p.replace(/^\/+/, '')); } catch (e) { sendJson(res, 403, { error: 'forbidden' }); return; }
       const file = path.resolve(APP_ROOT, rel.split('/').join(path.sep));
       if (!safepath.isInside(normCase(APP_ROOT), normCase(file), path.sep, IS_WIN)) { sendJson(res, 403, { error: 'forbidden' }); return; }
-      if (!fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404); res.end('not found'); return; }
+      if (!fs.existsSync(file)) { res.writeHead(404); res.end('not found'); return; }
+      const realFile = fs.realpathSync(file);
+      if (!inside(fs.realpathSync(APP_ROOT), realFile)) { sendJson(res, 403, { error: 'forbidden', code: 'SYMLINK_ESCAPE' }); return; }
+      if (!fs.statSync(realFile).isFile()) { res.writeHead(404); res.end('not found'); return; }
       const ext = path.extname(file).toLowerCase();
       const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.txt': 'text/plain; charset=utf-8', '.md': 'text/markdown; charset=utf-8' };
       res.writeHead(200, { 'Content-Type': types[ext] || 'application/octet-stream' }); fs.createReadStream(file).pipe(res); return;

@@ -15,33 +15,40 @@
     sub:1, sup:1, table:1, tbody:1, td:1, tfoot:1, th:1, thead:1, tr:1, u:1, ul:1
   });
   var ALLOWED_ATTRS = Object.freeze({ title:1, dir:1, lang:1, colspan:1, rowspan:1, start:1, type:1 });
-  var LOCAL_HOST = /^(?:localhost|localhost\.localdomain|\[::1\]|::1|127(?:\.\d{1,3}){3}|10(?:\.\d{1,3}){3}|0\.0\.0\.0|169\.254\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})$/i;
+  var LOCAL_HOST = /^(?:localhost|localhost\.localdomain|\[::1\]|::1|127(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}|10(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}|0\.0\.0\.0|169\.254\.(?:25[0-5]|2[0-4]\d|1?\d?\d)\.(?:25[0-5]|2[0-4]\d|1?\d?\d)|192\.168\.(?:25[0-5]|2[0-4]\d|1?\d?\d)\.(?:25[0-5]|2[0-4]\d|1?\d?\d)|172\.(?:1[6-9]|2\d|3[01])\.(?:25[0-5]|2[0-4]\d|1?\d?\d)\.(?:25[0-5]|2[0-4]\d|1?\d?\d))$/i;
 
   function esc(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) { return HTML_ENTITIES[c]; });
   }
   function jsAttr(value) {
-    return esc(value).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/`/g, '\\`').replace(/\r/g, ' ').replace(/\n/g, ' ').replace(/\u2028/g, ' ').replace(/\u2029/g, ' ');
+    var js = String(value == null ? '' : value)
+      .replace(/\\/g, '\\\\').replace(/'/g, "\\'")
+      .replace(/\r/g, '\\r').replace(/\n/g, '\\n')
+      .replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+    return js.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
   function safeUrl(value, options) {
     options = options || {};
     var raw = String(value == null ? '' : value).trim();
     if (!raw || raw.length > 2048 || /[\u0000-\u001f\u007f]/.test(raw)) return '';
+    var hasScheme = /^[a-z][a-z0-9+.-]*:/i.test(raw);
+    var isProtocolRelative = raw.slice(0, 2) === '//';
+    if (isProtocolRelative || (!hasScheme && !options.allowRelative)) return '';
     try {
       var base = options.base || (typeof location !== 'undefined' && location.href) || 'https://mdm1.org/';
       var u = new URL(raw, base);
       var scheme = u.protocol.toLowerCase();
       var host = u.hostname.toLowerCase().replace(/^\[|\]$/g, '').replace(/\.$/, '');
       if (u.username || u.password) return '';
-      if (scheme === 'https:') {
+      if (scheme === 'https:' && hasScheme) {
         if (/(?:^|\.)onion$/.test(host) && OFFICIAL_ONION.indexOf(host) === -1 && !options.allowAnyOnion) return '';
         return u.href;
       }
-      if (scheme === 'http:' && /(?:^|\.)onion$/.test(host)) {
+      if (scheme === 'http:' && hasScheme && /(?:^|\.)onion$/.test(host)) {
         return (OFFICIAL_ONION.indexOf(host) !== -1 || options.allowAnyOnion) ? u.href : '';
       }
-      if (scheme === 'http:' && options.allowLocal && (LOCAL_HOST.test(host) || /^(?:\.local|\.internal)$/.test(host))) return u.href;
-      if (options.allowRelative && scheme === (typeof location !== 'undefined' ? location.protocol : 'https:') && u.origin === (typeof location !== 'undefined' ? location.origin : u.origin)) return u.href;
+      if (scheme === 'http:' && hasScheme && options.allowLocal && (LOCAL_HOST.test(host) || /^(?:\.local|\.internal)$/.test(host))) return u.href;
+      if (!hasScheme && options.allowRelative && scheme === (typeof location !== 'undefined' ? location.protocol : 'https:') && u.origin === (typeof location !== 'undefined' ? location.origin : u.origin)) return u.href;
       return '';
     } catch (e) { return ''; }
   }
