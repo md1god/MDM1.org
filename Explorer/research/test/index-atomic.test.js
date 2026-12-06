@@ -1,0 +1,65 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const Store = require('../store.js');
+const { KB } = require('../kb.js');
+const Embed = require('../embed.js');
+
+const bytes = (value) => new TextEncoder().encode(value);
+
+test('failed re-embedding preserves the previously committed document index', async () => {
+  const store = new Store.Store(new Store.MemoryBackend());
+  const initial = new KB(store, Embed.createEmbedder({ type: 'builtin' }));
+  const first = await initial.indexDocument('project', {
+    name: 'notes.txt', sourceKey: 'notes.txt', bytes: bytes('النص القديم محفوظ كما هو.')
+  });
+  assert.equal(first.status, 'indexed');
+  const oldDoc = await store.get('docs', first.doc.id);
+  const oldChunks = await store.all('chunks');
+
+  const failing = new KB(store, {
+    type: 'remote',
+    embedBatch: async () => { throw new Error('embedding provider unavailable'); }
+  });
+  await assert.rejects(() => failing.indexDocument('project', {
+    name: 'notes.txt', sourceKey: 'notes.txt', bytes: bytes('نص جديد يحاول استبدال القديم.')
+  }), /embedding provider unavailable/);
+
+  assert.deepEqual(await store.all('chunks'), oldChunks);
+  assert.deepEqual(await store.get('docs', first.doc.id), oldDoc);
+});
+
+test('cancelled re-index leaves the previous document index untouched', async () => {
+  const store = new Store.Store(new Store.MemoryBackend());
+  const initial = new KB(store, Embed.createEmbedder({ type: 'builtin' }));
+  const first = await initial.indexDocument('project', {
+    name: 'notes.txt', sourceKey: 'notes.txt', bytes: bytes('المحتوى الأصلي.')
+  });
+  const oldChunks = await store.all('chunks');
+  const oldDoc = await store.get('docs', first.doc.id);
+
+  const cancelled = await initial.indexDocument('project', {
+    name: 'notes.txt', sourceKey: 'notes.txt', bytes: bytes('المحتوى البديل.')
+  }, { shouldCancel: () => true });
+
+  assert.equal(cancelled.status, 'cancelled');
+  assert.deepEqual(await store.all('chunks'), oldChunks);
+  assert.deepEqual(await store.get('docs', first.doc.id), oldDoc);
+});
+
+test('atomic commit replaces stale extra chunks when a document shrinks', async () => {
+  const store = new Store.Store(new Store.MemoryBackend());
+  const kb = new KB(store, Embed.createEmbedder({ type: 'builtin' }));
+  const first = await kb.indexDocument('project', {
+    name: 'notes.txt', sourceKey: 'notes.txt',
+    bytes: bytes(('فقرة طويلة لاختبار تقطيع المستند. ').repeat(80))
+  }, { size: 80, overlap: 10 });
+  assert.ok(first.doc.chunkCount > 1);
+  const second = await kb.indexDocument('project', {
+    name: 'notes.txt', sourceKey: 'notes.txt', bytes: bytes('مستند قصير.')
+  }, { size: 80, overlap: 10 });
+  assert.equal(second.status, 'reindexed');
+  const chunks = (await store.all('chunks')).filter((chunk) => chunk.docId === first.doc.id);
+  assert.equal(chunks.length, second.doc.chunkCount);
+  assert.equal(chunks.length, 1);
+});
