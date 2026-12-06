@@ -81,7 +81,15 @@
       if (options.shouldCancel && options.shouldCancel()) return { status: 'cancelled' };
       var slice = chunks.slice(i, i + BATCH);
       var vecs = await this.embedder.embedBatch(slice.map(function (c) { return c.text; }));
-      for (var j = 0; j < slice.length; j++) { slice[j].vector = vecs[j]; slice[j].id = docId + ':c' + (i + j); slice[j].embeddingModel = embeddingTag(this.embedder); slice[j].embeddingDim = Array.isArray(slice[j].vector) ? slice[j].vector.length : null; slice[j].embeddingVersion = this.embedder.version || '1'; slice[j].chunkIndex = i + j; slice[j].original = slice[j].text; embedded.push(slice[j]); }
+      if (!Array.isArray(vecs) || vecs.length !== slice.length ||
+          vecs.some(function (vector) { return !Array.isArray(vector) || !vector.length || vector.some(function (value) { return !Number.isFinite(Number(value)); }); })) {
+        throw new Error('استجابة التضمين لا تحتوي متجهات صالحة لكل مقطع؛ لم يتم استبدال الفهرس السابق.');
+      }
+      var batchDim = vecs[0].length;
+      if (vecs.some(function (vector) { return vector.length !== batchDim; })) {
+        throw new Error('أبعاد متجهات التضمين غير متطابقة؛ لم يتم استبدال الفهرس السابق.');
+      }
+      for (var j = 0; j < slice.length; j++) { slice[j].vector = vecs[j]; slice[j].id = docId + ':c' + (i + j); slice[j].embeddingModel = embeddingTag(this.embedder); slice[j].embeddingDim = slice[j].vector.length; slice[j].embeddingVersion = this.embedder.version || '1'; slice[j].chunkIndex = i + j; slice[j].original = slice[j].text; embedded.push(slice[j]); }
       if (options.onProgress) options.onProgress({ docId: docId, done: Math.min(i + BATCH, chunks.length), total: chunks.length });
       await util.yieldToUI();
     }
