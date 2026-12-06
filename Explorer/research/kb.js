@@ -28,7 +28,14 @@
   KB.prototype.listDocs = function (projectId) { return this.store.byProject('docs', projectId); };
   KB.prototype.listChunks = function (projectId) { return this.store.byProject('chunks', projectId); };
 
-  KB.prototype._docId = function (projectId, sourceKey) { return projectId + ':doc:' + (util.sha256Hex ? '' : '') + simpleHash(sourceKey); };
+  KB.prototype._docId = async function (projectId, sourceKey) {
+    var key = projectId + ':doc:' + String(sourceKey);
+    if (util.sha256Hex) {
+      try { return projectId + ':doc:' + String(await util.sha256Hex(key)).slice(0, 32); } catch (e) { /* fall through */ }
+    }
+    // 64-bit fallback (two independent FNV-1a passes) instead of a single 32-bit hash.
+    return projectId + ':doc:' + simpleHash(key) + simpleHash(key.split('').reverse().join(''));
+  };
 
   /* Index one document. bytes = Uint8Array | string. Returns {status, doc}. */
   KB.prototype.indexDocument = async function (projectId, input, options) {
@@ -40,10 +47,17 @@
     var rawForHash = typeof raw === 'string' ? raw : (raw ? bufferToLatin1(raw) : '');
     var contentHash = await util.sha256Hex(rawForHash);
     var sourceKey = input.sourceKey || input.path || name;
-    var docId = this._docId(projectId, sourceKey);
+    var docId = await this._docId(projectId, sourceKey);
 
     var existing = await this.store.get('docs', docId);
-    if (existing && existing.contentHash === contentHash && existing.chunkCount > 0 && !options.force) {
+    if (!existing) {
+      // Stable migration path: reuse the id of an older doc with the same source key
+      // instead of creating a duplicate after the hash scheme changed.
+      var prior = await this.listDocs(projectId);
+      existing = prior.filter(function (d) { return d.sourceKey === sourceKey; })[0] || null;
+      if (existing) docId = existing.id;
+    }
+    if (existing && existing.contentHash === contentHash && (existing.chunkCount > 0 || existing.status === 'empty') && !options.force) {
       return { status: 'unchanged', doc: existing };
     }
 
@@ -56,6 +70,22 @@
 
     // remove old chunks first (reindex changed only)
     await this._removeChunks(docId);
+
+    // A scanned/image-only PDF yields no text. Record that honestly instead of
+    // marking an empty document as successfully "indexed".
+    if (!String(originalText).trim()) {
+      var emptyDoc = {
+        id: docId, projectId: projectId, name: name, format: format, sourceKey: sourceKey,
+        sourcePath: input.path || null, contentHash: contentHash, mtime: input.mtime || null,
+        bytes: input.bytes ? (input.bytes.byteLength != null ? input.bytes.byteLength : (input.bytes.length || 0)) : (rawForHash.length || 0),
+        chunkCount: 0, status: 'empty', error: 'no-extractable-text',
+        embeddingModel: embeddingTag(this.embedder), quran: quran, original: true,
+        pages: extracted.pages ? extracted.pages.length : (extracted.meta && extracted.meta.numPages) || null,
+        sections: extracted.sections || [], updated: util.now()
+      };
+      await this.store.put('docs', emptyDoc);
+      return { status: existing ? 'reindexed' : 'indexed', doc: emptyDoc, warning: 'no-extractable-text' };
+    }
 
     var chunks = Chunk.chunkDocument(extracted, { projectId: projectId, docId: docId, file: name, size: options.size || 900, overlap: options.overlap });
     // embed in batches
@@ -74,7 +104,7 @@
     var doc = {
       id: docId, projectId: projectId, name: name, format: format, sourceKey: sourceKey,
       sourcePath: input.path || null, contentHash: contentHash, mtime: input.mtime || null,
-      bytes: input.bytes ? input.bytes.length : (rawForHash.length || 0),
+      bytes: input.bytes ? (input.bytes.byteLength != null ? input.bytes.byteLength : (input.bytes.length || 0)) : (rawForHash.length || 0),
       chunkCount: embedded.length, status: extracted.error ? 'partial' : 'indexed', error: extracted.error || null,
       embeddingModel: embeddingTag(this.embedder), quran: quran, original: true, originalText: quran ? originalText : undefined,   // keep immutable original for Quran
       pages: extracted.pages ? extracted.pages.length : (extracted.meta && extracted.meta.numPages) || null,
@@ -180,7 +210,12 @@
   }
   function snippet(t, n) { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > (n || 320) ? t.slice(0, n || 320) + '…' : t; }
   function simpleHash(s) { var h = 0x811c9dc5; s = String(s); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h + ((h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24))) >>> 0; } return h.toString(16); }
-  function bufferToLatin1(buf) { var b = buf instanceof Uint8Array ? buf : new Uint8Array(buf); var s = ''; for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return s; }
+  function bufferToLatin1(buf) {
+    var b = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+    var out = '';
+    for (var i = 0; i < b.length; i += 0x8000) out += String.fromCharCode.apply(null, b.subarray(i, Math.min(i + 0x8000, b.length)));
+    return out;
+  }
 
   /* SAFE incremental folder scan. Centralized. NEVER deletes on partial error.
      - reindex changed/added only; skip unchanged; 
@@ -190,7 +225,7 @@
      - records scan result in project timeline. */
   KB.prototype.scanFolder = async function (fsx, projectId, rel, options) {
     options = options || {}; rel = normSlash(rel || '').replace(/\/+$/, '');
-    var self = this; var listed = {}, okDirs = {}, seen = {}; var changed = 0, unchanged = 0, removed = 0, ignored = 0, processed = 0;
+    var self = this; var listed = {}, okDirs = {}, dirEntries = {}, seen = {}; var changed = 0, unchanged = 0, removed = 0, ignored = 0, processed = 0;
     var errors = [], failed = []; var scanComplete = true;
     var before = (await this.listDocs(projectId)).filter(function (d) { return d.sourcePath && inScope(d.sourcePath, rel); });
 
@@ -199,8 +234,11 @@
       try { entries = await fsx.list(dir); }
       catch (e) { scanComplete = false; errors.push({ dir: dir, kind: classifyFsError(e, 'dir'), message: e.message || String(e) }); return; }
       okDirs[normSlash(dir)] = 1;
+      dirEntries[normSlash(dir)] = dirEntries[normSlash(dir)] || {};
       for (var i = 0; i < entries.length; i++) {
-        var e = entries[i]; if (e.symlink) { ignored++; continue; }
+        var e = entries[i];
+        dirEntries[normSlash(dir)][e.name] = e.symlink ? 'symlink' : (e.kind === 'directory' ? 'dir' : 'file');
+        if (e.symlink) { ignored++; continue; }
         var sourcePath = normSlash(e.path);
         if (e.kind === 'directory') { await walk(e.path); continue; }
         // file
@@ -220,13 +258,28 @@
 
     try { await walk(rel); } catch (e) { scanComplete = false; errors.push({ dir: rel, kind: classifyFsError(e, 'dir'), message: e.message || String(e) }); }
 
-    // REMOVAL ONLY on a fully successful scan; parent dir listed; file truly absent; in scope; not read-failed.
+    // REMOVAL ONLY on a fully successful scan; file truly absent; in scope; not read-failed.
+    // A doc is deletable only when every ancestor directory was successfully listed OR an
+    // ancestor listing proves the containing directory itself no longer exists.
+    function confirmedAbsent(sp) {
+      var base = normSlash(rel); var baseParts = base ? base.split('/').filter(Boolean) : [];
+      var parts = normSlash(sp).split('/').filter(Boolean).slice(baseParts.length); var cur = base;
+      for (var i = 0; i < parts.length; i++) {
+        var entries = dirEntries[cur];
+        if (!entries) return false;                        // ancestor not listed -> cannot confirm
+        var kind = entries[parts[i]];
+        if (i === parts.length - 1) return kind !== 'file'; // final segment truly absent (deleted or changed type)
+        if (kind === undefined) return true;                // ancestor directory gone -> file gone
+        if (kind !== 'dir') return false;                   // path is now a file/symlink -> do not silently delete
+        cur = cur ? cur + '/' + parts[i] : parts[i];
+      }
+      return false;
+    }
     if (scanComplete && errors.length === 0 && failed.length === 0) {
       for (var d = 0; d < before.length; d++) {
         var doc = before[d]; var sp = normSlash(doc.sourcePath);
         if (listed[sp] || seen[sp]) continue;
-        var parent = parentOf(sp);
-        if (!okDirs[normSlash(parent)] && !okDirs[normSlash(rel)]) continue;   // parent not listed -> don't delete
+        if (!confirmedAbsent(sp)) continue;
         await this.removeDocument(projectId, doc.id); removed++;
       }
     } else { /* keep previous index intact on any partial error */ }

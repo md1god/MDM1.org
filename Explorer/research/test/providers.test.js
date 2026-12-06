@@ -49,3 +49,36 @@ test('fallback chain: tries in order; collects errors; no silent success', async
 test('key storage namespacing; never plaintext in repo (keyName only)', () => {
   assert.equal(P.keyName('prov1'), 'providerKey:prov1');
 });
+
+test('google: system goes in systemInstruction (not the user turn) and temperature is honored', async () => {
+  const calls = []; const origFetch = global.fetch;
+  global.fetch = async (url, init) => {
+    calls.push({ url: String(url), init: init, body: JSON.parse(init.body) });
+    return { ok: true, status: 200, json: async () => ({ candidates: [{ content: { parts: [{ text: 'ok' }] } }] }), text: async () => '' };
+  };
+  try {
+    const out = await P.generate({ type: 'google', baseUrl: 'https://g.example', model: '', apiKey: 'k', consentSendData: true }, { prompt: 'Q', system: 'SYS', temperature: 0.3 });
+    assert.equal(out.text, 'ok');
+    assert.equal(out.model, 'gemini-1.5-flash');
+    const body = calls[0].body;
+    assert.equal(body.contents[0].parts[0].text, 'Q');
+    assert.equal(body.systemInstruction.parts[0].text, 'SYS');
+    assert.equal(body.generationConfig.temperature, 0.3);
+    assert.ok(calls[0].url.includes('gemini-1.5-flash'));
+    assert.equal(calls[0].init.headers['x-goog-api-key'], 'k');
+  } finally { global.fetch = origFetch; }
+});
+
+test('local-webllm: honest failure when no engine, real call when an engine is injected', async () => {
+  const r = await P.testConnection({ type: 'local-webllm', model: 'qwen' });
+  assert.equal(r.ok, false);
+  assert.ok(/WebLLM/.test(r.error));
+  assert.ok(r.hint && /WebLLM/.test(r.hint));
+
+  const engine = { chat: { completions: { create: async () => ({ choices: [{ message: { content: 'hi' } }], model: 'qwen' }) } } };
+  const ok = await P.testConnection({ type: 'local-webllm', model: 'qwen', engine: engine });
+  assert.equal(ok.ok, true);
+  const out = await P.generate({ type: 'local-webllm', id: 'w', model: 'qwen', engine: engine }, { prompt: 'x' });
+  assert.equal(out.text, 'hi');
+  assert.equal(out.provider, 'local-webllm');
+});

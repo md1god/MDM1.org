@@ -32,7 +32,7 @@
   function decodeEntities(s) {
     return String(s).replace(/&(#x?[0-9a-fA-F]+|amp|lt|gt|quot|apos|nbsp);/g, function (_, e) {
       if (e === 'amp') return '&'; if (e === 'lt') return '<'; if (e === 'gt') return '>'; if (e === 'quot') return '"'; if (e === 'apos') return "'"; if (e === 'nbsp') return ' ';
-      if (e[0] === '#') { var code = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10); return isFinite(code) ? String.fromCodePoint(code) : ''; }
+      if (e[0] === '#') { var code = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10); if (!isFinite(code) || code < 0 || code > 0x10ffff) return ''; try { return String.fromCodePoint(code); } catch (err) { return ''; } }
       return '';
     });
   }
@@ -102,11 +102,11 @@
       var p = m[0];
       var styleMatch = p.match(/<w:pStyle[^>]*w:val="([^"]+)"/);
       var style = styleMatch ? styleMatch[1] : '';
-      // insert tabs/breaks
-      p = p.replace(/<w:tab\b[^>]*\/?>/g, '\t').replace(/<w:br\b[^>]*\/?>/g, '\n').replace(/<w:cr\b[^>]*\/?>/g, '\n');
+      // insert tabs/breaks inside <w:t> so the text collector below keeps them
+      p = p.replace(/<w:tab\b[^>]*\/?>/g, '<w:t>\t</w:t>').replace(/<w:br\b[^>]*\/?>/g, '<w:t>\n</w:t>').replace(/<w:cr\b[^>]*\/?>/g, '<w:t>\n</w:t>');
       var txt = ''; var tRe = /<w:t\b[^>]*>([\s\S]*?)<\/w:t>/g; var t;
       while ((t = tRe.exec(p))) txt += t[1];
-      txt = decodeEntities(txt).replace(/\s+/g, ' ').trim();
+      txt = decodeEntities(txt).replace(/[^\S\n\t]+/g, ' ').replace(/ *\n */g, '\n').trim();
       if (style && /^heading|^title|^Heading/i.test(style)) { curSection = txt; sections.push({ level: 1, title: txt }); }
       if (txt) paragraphs.push((style && /^heading/i.test(style) ? '## ' : '') + txt);
     }
@@ -126,7 +126,7 @@
     var lastErr = null;
     for (var i = 0; i < urls.length; i++) { try { var mod = await import(urls[i]); var lib = mod.default || mod; return lib; } catch (e) { lastErr = e; } }
     // node fallback to vendored path
-    try { var p = require.resolve ? require.resolve('../vendor/pdfjs/pdf.min.mjs') : null; if (p) { var m2 = await import('file://' + p); return m2.default || m2; } } catch (e) { lastErr = e; }
+    try { var p = typeof require === 'function' && require.resolve ? require.resolve('../vendor/pdfjs/pdf.min.mjs') : null; if (p) { var m2 = await import('file://' + p); return m2.default || m2; } } catch (e) { lastErr = e; }
     throw lastErr || new Error('pdf.js غير محمّل');
   }
 
@@ -143,12 +143,19 @@
     for (var pn = 1; pn <= doc.numPages; pn++) {
       var page = await doc.getPage(pn);
       var content = await page.getTextContent();
-      var strings = content.items.map(function (it) { return it.str; });
+      // Read in visual order: top-to-bottom (descending PDF y), then left-to-right (x).
+      var items = content.items.slice().sort(function (a, b) {
+        var ay = a.transform ? a.transform[5] : 0, by = b.transform ? b.transform[5] : 0;
+        if (Math.abs(ay - by) > 2) return by - ay;
+        var ax = a.transform ? a.transform[4] : 0, bx = b.transform ? b.transform[4] : 0;
+        return ax - bx;
+      });
+      var strings = items.map(function (it) { return it.str; });
       // reconstruct reading order heuristically by pdf.js output; join lines
       var pageText = strings.join(' ').replace(/\s+/g, ' ').trim();
       // smarter line reconstruction
       var lines = []; var line = ''; var lastY = null;
-      content.items.forEach(function (it) {
+      items.forEach(function (it) {
         var y = it.transform ? it.transform[5] : null;
         if (lastY !== null && y !== null && Math.abs(y - lastY) > 2) { if (line.trim()) lines.push(line.trim()); line = ''; }
         line += it.str + (it.hasEOL ? '\n' : ' '); lastY = y;
@@ -165,7 +172,7 @@
   async function extract(name, bytes, options) {
     options = options || {};
     var format = options.format || formatOf(name);
-    var size = bytes ? bytes.length : 0;
+    var size = bytes ? (bytes.byteLength != null ? bytes.byteLength : (bytes.length || 0)) : 0;
     var base = { file: name || '', format: format, bytes: size, original: true };
     try {
       if (format === 'pdf') { var r = await extractPdf(bytes); return Object.assign(base, r, { original: true }); }

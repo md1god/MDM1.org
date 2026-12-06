@@ -213,18 +213,23 @@
     state.requiresTotp = false;
     storeSession(null);
   }
+  var refreshPromise = null;
   function ensureToken() {
     if (!enabled) return Promise.reject(new Error('تسجيل الدخول غير مفعّل في هذا النشر.'));
     if (!state.session) return Promise.reject(new Error('سجّل الدخول من زر «الحساب» أولاً.'));
     var until = Number(state.session.expires_at) * 1000 - Date.now();
     if (until > 60000 && state.session.access_token) return Promise.resolve(state.session.access_token);
     if (!state.session.refresh_token) return Promise.resolve(state.session.access_token);
-    return api('/token?grant_type=refresh_token', {
+    if (refreshPromise) return refreshPromise;                       // coalesce concurrent refreshes
+    var refreshToken = state.session.refresh_token;
+    var p = api('/token?grant_type=refresh_token', {
       method: 'POST',
-      body: { refresh_token: state.session.refresh_token }
+      body: { refresh_token: refreshToken }
     }).then(function (s) {
       return adoptSession(s, true).then(function () { return state.session.access_token; });
     });
+    refreshPromise = p.then(function (t) { refreshPromise = null; return t; }, function (e) { refreshPromise = null; throw e; });
+    return refreshPromise;
   }
 
   function cleanupUrl() {

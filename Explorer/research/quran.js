@@ -10,6 +10,7 @@
 }(typeof self !== 'undefined' ? self : this, function (util) {
   'use strict';
   var cached = null;
+  var cachedSourceUrl = null;
   var STORE_KEY = 'mufassir.quran.corpus.v1';
   var EXPECTED_AYAH_COUNTS = [7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
 
@@ -25,12 +26,13 @@
   function tokens(text) { return normalize(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean); }
 
   async function load(options) {
-    if (cached) return cached;
     options = options || {};
+    // A cached copy is reused only when no different explicit URL was requested.
+    if (cached && (!options.url || options.url === cachedSourceUrl)) return cached;
     if (options.store) {
       try {
         var saved = await options.store.get('kv', STORE_KEY);
-        if (saved && saved.value && validateCorpus(saved.value).ok) { cached = saved.value; return cached; }
+        if (saved && saved.value && validateCorpus(saved.value).ok) { cached = saved.value; cachedSourceUrl = null; return cached; }
       } catch (e) {}
     }
     var url = options.url || (typeof document !== 'undefined' ? new URL('quran/quran-corpus.json.gz.b64', document.baseURI).href : null);
@@ -47,7 +49,7 @@
       var corpus = JSON.parse(await new Response(stream).text());
       var check = validateCorpus(corpus);
       if (!check.ok) throw new Error('فشل فحص بنية المصحف: ' + check.errors.join('؛ '));
-      cached = corpus;
+      cached = corpus; cachedSourceUrl = url;
       return cached;
     } catch (error) { throw error; }
   }
@@ -111,13 +113,15 @@
     if (!corpus || !Array.isArray(corpus.surahs) || corpus.surahs.length !== 114) errors.push('عدد السور ليس 114');
     var total = 0, basmalas = 0;
     (corpus && Array.isArray(corpus.surahs) ? corpus.surahs : []).forEach(function (surah, i) {
+      if (!surah || typeof surah !== 'object') { errors.push('السورة ' + (i + 1) + ' فارغة'); return; }
       if (surah.number !== i + 1) errors.push('ترتيب السورة ' + (i + 1));
+      if (!String(surah.name || '').trim()) errors.push('اسم السورة ' + (i + 1) + ' مفقود');
       if (surah.ayah_count !== EXPECTED_AYAH_COUNTS[i]) errors.push('العدد المرجعي لآيات السورة ' + (i + 1) + ' غير مطابق');
       if (!Array.isArray(surah.ayahs) || surah.ayahs.length !== surah.ayah_count) errors.push('عدد آيات السورة ' + (i + 1));
       if (surah.basmala_display) basmalas++;
       (surah.ayahs || []).forEach(function (ayah, j) {
         total++;
-        if (ayah.number !== j + 1 || !String(ayah.text || '').trim()) errors.push('ترقيم/نص الآية ' + (i + 1) + ':' + (j + 1));
+        if (!ayah || ayah.number !== j + 1 || !String(ayah.text || '').trim()) errors.push('ترقيم/نص الآية ' + (i + 1) + ':' + (j + 1));
       });
     });
     if (total !== 6236 || (corpus && corpus.ayah_count !== total)) errors.push('إجمالي الآيات لا يساوي 6236');
@@ -156,23 +160,40 @@
     if (!Number.isInteger(n) || n < 1 || n > surah.ayahs.length) return [];
     return surah.ayahs.slice(Math.max(0, n - 1 - radius), Math.min(surah.ayahs.length, n + radius));
   }
+  /* Normalize the corpus ONCE into a flat, searchable index (per corpus object).
+     Re-normalizing 6,236 ayahs on every keystroke was the dominant cost. */
+  var indexRef = null, indexRows = null;
+  function getIndex(corpus) {
+    if (indexRef === corpus && indexRows) return indexRows;
+    var rows = [];
+    (corpus && Array.isArray(corpus.surahs) ? corpus.surahs : []).forEach(function (surah) {
+      if (!surah || !Array.isArray(surah.ayahs)) return;
+      surah.ayahs.forEach(function (ayah) {
+        if (!ayah) return;
+        rows.push({ surah_number: surah.number, surah_name: surah.name, ayah_number: ayah.number, text: ayah.text, norm: normalize(ayah.text) });
+      });
+    });
+    indexRef = corpus; indexRows = rows;
+    return rows;
+  }
+
   function search(corpus, query, limit) {
     var q = normalize(query), parts = tokens(query);
     if (!q || !parts.length || !corpus || !Array.isArray(corpus.surahs)) return [];
-    limit = Math.max(1, Math.min(100, Number(limit) || 30));
+    // 0 is a valid-ish request but must not silently become 30; treat null/undefined as default.
+    var raw = (limit == null || limit === '') ? 30 : Number(limit);
+    limit = Math.max(1, Math.min(100, isFinite(raw) ? raw : 30));
     var found = [];
-    corpus.surahs.forEach(function (surah) {
-      surah.ayahs.forEach(function (ayah) {
-        var text = normalize(ayah.text);
-        var phrase = text.indexOf(q) !== -1;
-        var matched = parts.filter(function (part) { return text.indexOf(part) !== -1; });
-        if (!phrase && !matched.length) return;
-        var score = (phrase ? 1000 : 0) + matched.length * 10 + matched.length / parts.length;
-        found.push({
-          surah_number: surah.number, surah_name: surah.name, ayah_number: ayah.number,
-          text: ayah.text, score: score,
-          match_type: phrase ? 'phrase' : (matched.length === parts.length ? 'all_terms' : 'partial_terms')
-        });
+    getIndex(corpus).forEach(function (row) {
+      var text = row.norm;
+      var phrase = text.indexOf(q) !== -1;
+      var matched = parts.filter(function (part) { return text.indexOf(part) !== -1; });
+      if (!phrase && !matched.length) return;
+      var score = (phrase ? 1000 : 0) + matched.length * 10 + matched.length / parts.length;
+      found.push({
+        surah_number: row.surah_number, surah_name: row.surah_name, ayah_number: row.ayah_number,
+        text: row.text, score: score,
+        match_type: phrase ? 'phrase' : (matched.length === parts.length ? 'all_terms' : 'partial_terms')
       });
     });
     found.sort(function (a, b) { return b.score - a.score || a.surah_number - b.surah_number || a.ayah_number - b.ayah_number; });

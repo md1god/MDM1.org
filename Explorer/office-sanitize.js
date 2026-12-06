@@ -21,7 +21,21 @@
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) { return HTML_ENTITIES[c]; });
   }
   function jsAttr(value) {
-    return esc(value).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/`/g, '\\`').replace(/\r/g, ' ').replace(/\n/g, ' ').replace(/\u2028/g, ' ').replace(/\u2029/g, ' ');
+    // Escape for a JavaScript string literal FIRST, then for the HTML attribute
+    // that contains it. Doing it the other way round leaves quotes usable.
+    var s = String(value == null ? '' : value)
+      .replace(/\\/g, '\\\\')
+      .replace(/'/g, "\\'")
+      .replace(/"/g, '\\"')
+      .replace(/`/g, '\\`')
+      .replace(/\r/g, '\\r')
+      .replace(/\n/g, '\\n')
+      .replace(/\u2028/g, '\\u2028')
+      .replace(/\u2029/g, '\\u2029')
+      .replace(/</g, '\\u003c')
+      .replace(/>/g, '\\u003e')
+      .replace(/&/g, '\\u0026');
+    return esc(s);
   }
   function safeUrl(value, options) {
     options = options || {};

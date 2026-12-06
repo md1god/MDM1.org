@@ -57,7 +57,7 @@
     var fontSize = options.fontSize || 12;
 
     // blocks
-    var blocks = [{ text: title, size: fontSize + 6, spaceAfter: fontSize }].concat(toBlocks(md));
+    var blocks = [{ text: title, size: fontSize + 6, spaceAfter: fontSize }].concat(toBlocks(md, fontSize));
 
     // pass 1: layout pages
     var pages = [[]], cur = pages[0], y = pageH - margin;
@@ -114,17 +114,30 @@
 
   function buildToUnicode(gidList, used) {
     var lines = ['/CIDInit /ProcSet findresource begin', '12 dict begin', 'begincmap', '/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def', '/CMapName /Adobe-Identity-UCS def', '/CMapType 2 def', '1 begincodespacerange', '<0000> <FFFF>', 'endcodespacerange'];
-    var entries = gidList.map(function (g) { var cps = used[g] || [0xFFFD]; return '<' + hex4(g) + '> <' + cps.map(function (cp) { return hex4(cp & 0xffff); }).join('') + '>'; });
+    var entries = gidList.map(function (g) {
+      var cps = (used[g] || []).filter(function (cp) { return Number.isInteger(cp) && cp >= 0 && cp <= 0x10FFFF; });
+      var hex = cps.length ? cps.map(utf16beCodePoint).join('') : 'FFFD';
+      return '<' + hex4(g) + '> <' + hex + '>';
+    });
     for (var i = 0; i < entries.length; i += 100) { var b = entries.slice(i, i + 100); lines.push(b.length + ' beginbfchar'); b.forEach(function (e) { lines.push(e); }); lines.push('endbfchar'); }
     lines.push('endcmap', 'CMapName currentdict /CMap defineresource pop', 'end', 'end'); return lines.join('\n');
   }
 
+  /* UTF-16BE hex for a Unicode code point, including supplementary planes (surrogate pair). */
+  function utf16beCodePoint(cp) {
+    function h4(v) { var s = (v & 0xffff).toString(16); while (s.length < 4) s = '0' + s; return s.toUpperCase(); }
+    if (cp <= 0xFFFF) return h4(cp);
+    var v = cp - 0x10000;
+    return h4(0xD800 + (v >> 10)) + h4(0xDC00 + (v & 0x3FF));
+  }
+
   /* markdown -> blocks */
-  function toBlocks(md) {
+  function toBlocks(md, baseSize) {
+    baseSize = baseSize || 12;
     var blocks = [];
     String(md || '').split(/\r?\n/).forEach(function (line) {
       if (line.trim() === '') { blocks.push({ text: '', spaceAfter: 4 }); return; }
-      var h = line.match(/^(#{1,6})\s+(.+)/); if (h) { blocks.push({ text: h[2].trim(), size: 18 - h[1].length, spaceBefore: 8, spaceAfter: 6 }); return; }
+      var h = line.match(/^(#{1,6})\s+(.+)/); if (h) { blocks.push({ text: strip(h[2].trim()), size: baseSize + (7 - h[1].length), spaceBefore: 8, spaceAfter: 6 }); return; }
       var li = line.match(/^\s*[-*]\s+(.+)/); if (li) { blocks.push({ text: '\u2022 ' + strip(li[1]) }); return; }
       var ol = line.match(/^\s*(\d+)[.)]\s+(.+)/); if (ol) { blocks.push({ text: ol[1] + '. ' + strip(ol[2]) }); return; }
       blocks.push({ text: strip(line) });

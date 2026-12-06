@@ -101,7 +101,7 @@
         var name = DATA_STORES[i], rows = await all0(name);
         stores[name] = rows.map(function (row) {
           // Never upload a granted local path, bridge endpoint, root id or native file handle.
-          var safe = row;
+          var safe = name === 'projects' ? cleanProject(row) : row;
           var op = ops.find(function (o) { return o.id === keyFor(name, row.id); });
           var fallback = Date.parse(row.updated || row.created || 0) || 0;
           return { id: String(row.id), updatedAt: Number(op && op.updatedAt) || fallback, value: safe };
@@ -122,8 +122,6 @@
         var items = new Map();
         ((local.stores && local.stores[name]) || []).concat((remote.stores && remote.stores[name]) || []).forEach(function (rec) {
           if (!rec || rec.id == null) return;
-          var k = keyFor(name, rec.id), op = operations.get(k);
-          if (op && op.deleted) return;
           var old = items.get(String(rec.id));
           if (!old || (Number(rec.updatedAt) || 0) > (Number(old.updatedAt) || 0)) items.set(String(rec.id), rec);
         });
@@ -169,8 +167,23 @@
           var name = DATA_STORES[i], records = (snapshot.stores && snapshot.stores[name]) || [];
           var remoteIds = new Set(records.map(function (r) { return String(r.id); }));
           var old = await all0(name);
+          var prevById = new Map(old.map(function (r) { return [String(r.id), r]; }));
           for (var j = 0; j < old.length; j++) if (!remoteIds.has(String(old[j].id))) await del0(name, old[j].id);
-          for (var k = 0; k < records.length; k++) await put0(name, records[k].value);
+          for (var k = 0; k < records.length; k++) {
+            var rec = records[k], value = rec.value;
+            if (name === 'projects' && value) {
+              // Remote records never carry machine-local workspace state; keep this device's.
+              var prev = prevById.get(String(rec.id));
+              if (prev && prev.workspace) {
+                value = Object.assign({}, value, { workspace: Object.assign({}, value.workspace || {}, {
+                  type: prev.workspace.type, localPath: prev.workspace.localPath,
+                  bridgeRoot: prev.workspace.bridgeRoot,
+                  linkedFolders: Array.isArray(prev.workspace.linkedFolders) ? prev.workspace.linkedFolders.slice() : []
+                }) });
+              }
+            }
+            await put0(name, value);
+          }
         }
         await clear0(META_STORE);
         for (var m = 0; m < (snapshot.ops || []).length; m++) await put0(META_STORE, snapshot.ops[m]);
@@ -192,7 +205,7 @@
         }
         var local = await localSnapshot();
         var merged = merge(local, remoteData);
-        await applyMerged(merged);
+        // Save first: never apply a merge locally unless the server accepted it.
         try { version = await saveRemote(merged, key, remoteRow); }
         catch (e) {
           if (/SYNC_CONFLICT|40001/.test(e.message) && !options.conflictRetried) {
@@ -200,10 +213,10 @@
             if (!latest) throw e;
             var latestData = await openRemote(latest, key);
             merged = merge(await localSnapshot(), latestData);
-            await applyMerged(merged);
             version = await saveRemote(merged, key, latest);
           } else throw e;
         }
+        await applyMerged(merged);
         saltText = remoteRow ? remoteRow.salt : null; active = true;
         report({ enabled: true, signedIn: true, email: s.email || '', lastSyncAt: new Date().toISOString(), error: null });
         if (typeof window !== 'undefined' && typeof window.MufassirRefreshAfterSync === 'function') await window.MufassirRefreshAfterSync();

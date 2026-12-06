@@ -88,19 +88,25 @@
   Projects.prototype.current = function () { return this.store.get('kv', KV_CURRENT).then(function (r) { return r ? r.value : null; }); };
   Projects.prototype.currentProject = function () { var self = this; return this.current().then(function (id) { return id ? self.get(id) : null; }); };
 
-  /* Export full project bundle (for portability / backup). No secrets. */
+  /* Export full project bundle (for portability / backup). No secrets, no device-local paths. */
   Projects.prototype.exportBundle = function (id) {
     var self = this; var stores = ['docs', 'chunks', 'tasks', 'reports', 'team', 'conversations', 'logs'];
     return this.get(id).then(function (project) {
       if (!project) throw new Error('المشروع غير موجود');
-      var bundle = { format: 'mufassir-project', version: 1, exported: util.now(), project: project, data: {} };
+      var exported = Object.assign({}, project, {
+        workspace: { type: 'inapp', localPath: null, bridgeRoot: null, linkedFolders: [] }
+      });
+      var bundle = { format: 'mufassir-project', version: 1, exported: util.now(), project: exported, data: {} };
       var chain = Promise.resolve();
       stores.forEach(function (s) { chain = chain.then(function () { return self.store.byProject(s, id).then(function (rows) { bundle.data[s] = rows; }); }); });
       return chain.then(function () { return bundle; });
     });
   };
 
-  /* Import a previously exported bundle into a NEW project id (no cross-project mixing). */
+  var IMPORT_STORES = ['docs', 'chunks', 'tasks', 'reports', 'team', 'conversations', 'logs'];
+
+  /* Import a previously exported bundle into a NEW project id (no cross-project mixing).
+     Only known project data stores are accepted; kv/projects can never be overwritten. */
   Projects.prototype.importBundle = function (bundle) {
     var self = this;
     if (!bundle || bundle.format !== 'mufassir-project') return Promise.reject(new Error('ملف مشروع غير صالح'));
@@ -108,12 +114,20 @@
     return this.create({ name: (src.name || 'مشروع مستورد') + ' (مستورد)', description: src.description, goal: src.goal, structure: src.structure, workspaceType: 'inapp' }).then(function (project) {
       var chain = Promise.resolve();
       var data = bundle.data || {};
-      Object.keys(data).forEach(function (store) {
-        (data[store] || []).forEach(function (row) {
+      var idMaps = {};
+      IMPORT_STORES.forEach(function (store) {
+        idMaps[store] = {};
+        (Array.isArray(data[store]) ? data[store] : []).forEach(function (row) {
+          if (row && row.id != null) idMaps[store][String(row.id)] = project.id + ':' + String(row.id);
+        });
+      });
+      IMPORT_STORES.forEach(function (store) {
+        (Array.isArray(data[store]) ? data[store] : []).forEach(function (row) {
+          if (!row || typeof row !== 'object') return;
           chain = chain.then(function () {
             var copy = Object.assign({}, row, { projectId: project.id });
-            // remap ids to avoid collisions across projects
-            copy.id = project.id + ':' + String(row.id || util.uuid()).split(':').slice(1).join(':');
+            copy.id = (row.id != null && idMaps[store][String(row.id)]) || (project.id + ':' + util.uuid());
+            if (store === 'chunks' && row.docId != null) copy.docId = idMaps.docs[String(row.docId)] || row.docId;
             return self.store.put(store, copy);
           });
         });

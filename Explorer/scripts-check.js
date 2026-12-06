@@ -23,14 +23,14 @@ for (const f of files) {
   if (f.includes('node_modules') || f.includes('.git') || f.includes('vendor') || f.endsWith('.lock')) continue;
   if (/\.(png|webp|jpg|jpeg|gif|ico|woff2|ttf|jfif|pdf|docx|zip)$/i.test(f)) continue;
   let txt; try { txt = fs.readFileSync(f, 'utf8'); } catch (e) { continue; }
-  if (secretRe.test(txt) && !/publishableKey|anonKey|PUBLIC|publishable|sb_publishable|passphraseHash/.test(txt)) { console.error('POSSIBLE SECRET', f); failures++; }
+  if (secretRe.test(txt) && !/publishableKey|anonKey|publishable|sb_publishable|passphraseHash/.test(txt)) { console.error('POSSIBLE SECRET', f); failures++; }
 }
 // 4) referenced local assets exist (icons/fonts in manifest + index)
 const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.webmanifest'), 'utf8'));
 for (const icon of manifest.icons || []) { const p = path.join(ROOT, icon.src.replace(/^\.\//, '').split('?')[0]); if (!fs.existsSync(p)) { console.error('MISSING ICON', icon.src); failures++; } }
 // 5) version consistency inside المفسر
 const version = fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8').trim();
-for (const f of ['pwa.js', 'sw.js', 'index.html']) { const t = fs.readFileSync(path.join(ROOT, f), 'utf8'); if (f === 'index.html') continue; if (!t.includes(version)) { console.error('VERSION MISMATCH', f, 'needs', version); failures++; } }
+for (const f of ['pwa.js', 'sw.js', 'index.html']) { const t = fs.readFileSync(path.join(ROOT, f), 'utf8'); if (!t.includes(version)) { console.error('VERSION MISMATCH', f, 'needs', version); failures++; } }
 
 if (failures) { console.error('FAILED', failures); process.exit(1); }
 console.log('OK — syntax + JSON + assets + version + no-obvious-secrets checks passed.');

@@ -202,11 +202,13 @@ const server = http.createServer(async (req, res) => {
       let p = decodeURIComponent(url.pathname); if (p === '/' || p === '') p = '/index.html';
       let rel; try { rel = safepath.cleanRelativePath(p.replace(/^\/+/, '')); } catch (e) { sendJson(res, 403, { error: 'forbidden' }); return; }
       const file = path.resolve(APP_ROOT, rel.split('/').join(path.sep));
-      if (!safepath.isInside(normCase(APP_ROOT), normCase(file), path.sep, IS_WIN)) { sendJson(res, 403, { error: 'forbidden' }); return; }
       if (!fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404); res.end('not found'); return; }
-      const ext = path.extname(file).toLowerCase();
+      // Resolve symlinks before the containment check so a link cannot escape Explorer/.
+      const realFile = fs.realpathSync(file), realRoot = fs.realpathSync(APP_ROOT);
+      if (!safepath.isInside(normCase(realRoot), normCase(realFile), path.sep, IS_WIN)) { sendJson(res, 403, { error: 'forbidden' }); return; }
+      const ext = path.extname(realFile).toLowerCase();
       const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.txt': 'text/plain; charset=utf-8', '.md': 'text/markdown; charset=utf-8' };
-      res.writeHead(200, { 'Content-Type': types[ext] || 'application/octet-stream' }); fs.createReadStream(file).pipe(res); return;
+      res.writeHead(200, { 'Content-Type': types[ext] || 'application/octet-stream' }); fs.createReadStream(realFile).pipe(res); return;
     }
     res.writeHead(404); res.end('not found');
   } catch (e) {

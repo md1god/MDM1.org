@@ -6,13 +6,15 @@
   var Projects = window.MufassirProjects, KB = window.MufassirKB, Quran = window.MufassirQuran, Research = window.MufassirResearch, Team = window.MufassirTeam, Tasks = window.MufassirTasks, FS = window.MufassirFS, AutoSync = window.MufassirAutoSync, Providers = window.MufassirProviders, Connectors = window.MufassirConnectors, Report = window.MufassirReport, Embed = window.MufassirEmbed, Secrets = window.MufassirSecrets, SafePath = window.MufassirSafePath, Handles = window.MufassirHandles;
 
   var state = { store: null, projects: null, kb: null, tasks: null, team: null, connectors: null, cloudSync: null, project: null, fs: null, section: 'home', embedderType: 'builtin', lastResearch: null, provider: null, quranCorpus: null };
+  var renderToken = 0;                     // invalidates a stale async render after rapid navigation
 
   function t(k) { return I.t(k); }
   function app() { return document.getElementById('app'); }
   function toast(msg, kind) { var el = document.createElement('div'); el.className = 'mf-toast ' + (kind || ''); el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); el.textContent = msg; document.body.appendChild(el); setTimeout(function () { el.remove(); }, 4000); }
 
   function openCloudSyncPanel() {
-    var old = document.getElementById('mufassirCloudSyncPanel'); if (old) old.remove();
+    var old = document.getElementById('mufassirCloudSyncPanel');
+    if (old) { if (typeof old.__mfClose === 'function') old.__mfClose(); else old.remove(); }   // remove listeners too
     var prevFocus = document.activeElement;
     var s = state.cloudSync ? state.cloudSync.status() : { signedIn: false };
     var modal = document.createElement('div'); modal.id = 'mufassirCloudSyncPanel'; modal.className = 'mf-install-help';
@@ -32,6 +34,7 @@
       if (modal.parentNode) modal.remove();
       if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus();
     };
+    modal.__mfClose = close;
     document.addEventListener('keydown', onKeyDown);
     modal.querySelector('#mfSyncClose').onclick = close;
     modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
@@ -72,11 +75,12 @@
     window.MUFASSIR_VENDOR = new URL('vendor', document.baseURI).href;
     var curId = await state.projects.current();
     if (curId) state.project = await state.projects.get(curId);
+    // Restore the workspace + saved provider BEFORE the first paint so the UI never
+    // shows a stale "not linked / no provider" state that later flips.
+    await restoreWorkspace();
+    try { var pp = await state.store.get('kv', 'mufassir.provider'); if (pp && pp.value) state.provider = pp.value; } catch (e) {}
     render();
     if (window.MDM1Auth && window.MDM1Auth.ready) window.MDM1Auth.ready.then(function () { var el = document.getElementById('mfCloudStatus'); if (el) el.textContent = state.cloudSync.status().signedIn ? t('cloudConnected') + state.cloudSync.status().email : t('cloudNotSignedIn'); }).catch(function () {});
-    await restoreWorkspace();
-    // restore saved provider (no key in UI)
-    try { var pp = await state.store.get('kv', 'mufassir.provider'); if (pp && pp.value) state.provider = pp.value; } catch (e) {}
   }
 
   /* ---------------- render shell ---------------- */
@@ -110,7 +114,7 @@
     document.getElementById('langToggle').addEventListener('click', function () { I.toggle(); render(); });
     document.getElementById('cloudSyncBtn').addEventListener('click', openCloudSyncPanel);
     Array.prototype.forEach.call(document.querySelectorAll('.mf-nav-item'), function (b) { b.addEventListener('click', function () { state.section = b.getAttribute('data-section'); render(); }); });
-      renderSection();
+    renderSection(++renderToken);
   }
 
   window.MufassirRefreshAfterSync = async function () {
@@ -122,9 +126,10 @@
 
   function needProject(content) { content.innerHTML = '<div class="mf-empty"><p>' + esc(t('noProjects')) + '</p><button class="mf-btn primary" id="goCreate">' + esc(t('createProject')) + '</button></div>'; var b = document.getElementById('goCreate'); if (b) b.addEventListener('click', function () { state.section = 'projects'; render(); }); return false; }
 
-  async function renderSection() {
+  async function renderSection(token) {
     var content = document.getElementById('content');
     if (!content) return;
+    if (token != null && token !== renderToken) return;    // superseded by a newer navigation
     var sec = state.section;
     if (sec === 'home') return renderHome(content);
     if (sec === 'projects') return renderProjects(content);
@@ -240,7 +245,7 @@
   function renderResearchResult(r, reviewer, subtasks) {
     var cats = {}; (r.claims || []).forEach(function (c) { (cats[c.category] = cats[c.category] || []).push(c); });
     var catHtml = Object.keys(cats).map(function (cat) { return '<div class="mf-cat"><h4>' + esc(cat) + '</h4><ul>' + cats[cat].map(function (c) { return '<li>' + esc(c.text) + ' ' + cites(c.citations) + '</li>'; }).join('') + '</ul></div>'; }).join('');
-    var quranHtml = (r.quranVerses || []).map(function (ref) { return '<div class="mf-quran-citation"><strong>' + esc(ref.surah_name) + ' · ' + esc(t('ayahLabel')) + ' ' + ref.ayah_number + '</strong><p>' + esc(ref.text) + '</p></div>'; }).join('');
+    var quranHtml = (r.quranVerses || []).map(function (ref) { return '<div class="mf-quran-citation"><strong>' + esc(ref.surah_name) + ' · ' + esc(t('ayahLabel')) + ' ' + esc(ref.ayah_number) + '</strong><p>' + esc(ref.text) + '</p></div>'; }).join('');
     return '<section class="mf-result">' +
       '<div class="mf-result-head"><span class="mf-badge ' + (r.verified ? 'ok' : 'warn') + '">' + esc(r.verified ? t('verified') : t('notVerified')) + '</span>' +
       '<span>' + esc(t('confidence')) + ': ' + (r.confidence != null ? Math.round(r.confidence * 100) + '%' : '—') + '</span>' +
@@ -256,20 +261,22 @@
       '</section>';
   }
   function cites(citations) { if (!citations || !citations.length) return ''; return '<span class="mf-citelist">[' + citations.map(function (c) { return esc((c.file || t('sourceFallback')) + (c.page != null ? ' ' + t('pageShort') + c.page : (c.section ? ' ' + c.section : ''))); }).join('؛ ') + ']</span>'; }
-  function citeLine(e) { return '<strong>' + esc(e.file || t('sourceFallback')) + '</strong>' + (e.page != null ? ' — ' + esc(t('page')) + ' ' + e.page : '') + (e.section ? ' — ' + esc(t('section')) + ' ' + esc(e.section) : '') + '<small>' + esc(e.snippet || '') + '</small>'; }
+  function citeLine(e) { return '<strong>' + esc(e.file || t('sourceFallback')) + '</strong>' + (e.page != null ? ' — ' + esc(t('page')) + ' ' + esc(e.page) : '') + (e.section ? ' — ' + esc(t('section')) + ' ' + esc(e.section) : '') + '<small>' + esc(e.snippet || '') + '</small>'; }
   function bindReportButtons(result) { var b = document.getElementById('genReport'); if (b) b.addEventListener('click', async function () { await generateReportFrom(result); }); }
 
 
   /* ---------------- QURAN CORPUS ---------------- */
   async function renderQuran(content) {
     content.innerHTML = '<h2>' + esc(t('quranTitle')) + '</h2><p class="mf-note">' + esc(t('quranWorkspaceNote')) + '</p><div id="quranWorkspace"><p class="mf-muted">' + esc(t('quranLoading')) + '</p></div>';
-    var corpus = null;
+    var corpus = null, loadError = null;
     try { corpus = await Quran.load({ store: state.store }); }
     catch (e) {
-      document.getElementById('quranWorkspace').innerHTML = '<p class="mf-error">' + esc(t('quranLoadError')) + esc(e.message) + '</p>';
+      loadError = e;
     }
     if (!corpus) {
-      document.getElementById('quranWorkspace').innerHTML =
+      var ws0 = document.getElementById('quranWorkspace'); if (!ws0) return;
+      ws0.innerHTML =
+        (loadError ? '<p class="mf-error">' + esc(t('quranLoadError')) + esc(loadError.message) + '</p>' : '') +
         '<div class="mf-card"><h3>' + esc(t('quranImportTitle')) + '</h3>' +
         '<p>' + esc(t('quranImportDesc')) + '</p>' +
         '<p class="mf-muted">' + esc(t('quranImportNote')) + '</p>' +
@@ -297,7 +304,8 @@
       return '<option value="' + s.number + '">' + s.number + ' — ' + esc(s.name) + ' (' + s.ayah_count + ')</option>';
     }).join('');
     var hashLabel = corpus.source && corpus.source.sha256 ? ' · SHA-256: ' + corpus.source.sha256 : '';
-    document.getElementById('quranWorkspace').innerHTML =
+    var ws1 = document.getElementById('quranWorkspace'); if (!ws1) return;
+    ws1.innerHTML =
       '<div class="mf-card"><div class="mf-quran-stats"><strong>' + corpus.surah_count + esc(t('quranSurahsCount')) + '</strong><strong>' + corpus.ayah_count + esc(t('quranAyahsCount')) + '</strong></div>' +
       '<p class="mf-muted">' + esc(t('quranSourceLabel')) + esc(corpus.source && corpus.source.file_name || t('quranLocalFile')) + esc(hashLabel) + '</p>' +
       '<p class="mf-muted">' + esc(t('quranProvenanceLabel')) + esc(corpus.source && corpus.source.provenance || t('quranProvenanceUnknown')) + '</p>' +
@@ -376,7 +384,7 @@
       if (!query) { box.innerHTML = '<p class="mf-muted">' + esc(t('quranEnterQuery')) + '</p>'; return; }
       var results = Quran.search(corpus, query, 40);
       box.innerHTML = results.length ? '<h3>' + esc(t('searchResultsCount')) + ' (' + results.length + ')</h3>' + results.map(function (r) {
-        return '<button type="button" class="mf-quran-result" data-quran-surah="' + r.surah_number + '" data-quran-ayah="' + r.ayah_number + '"><strong>' + esc(r.surah_name) + ' · ' + esc(t('ayahLabel')) + ' ' + r.ayah_number + '</strong><span>' + esc(r.text) + '</span><small>' + esc(r.match_type === 'phrase' ? t('matchPhrase') : r.match_type === 'all_terms' ? t('matchAllTerms') : t('matchPartial')) + '</small></button>';
+        return '<button type="button" class="mf-quran-result" data-quran-surah="' + esc(r.surah_number) + '" data-quran-ayah="' + esc(r.ayah_number) + '"><strong>' + esc(r.surah_name) + ' · ' + esc(t('ayahLabel')) + ' ' + esc(r.ayah_number) + '</strong><span>' + esc(r.text) + '</span><small>' + esc(r.match_type === 'phrase' ? t('matchPhrase') : r.match_type === 'all_terms' ? t('matchAllTerms') : t('matchPartial')) + '</small></button>';
       }).join('') : '<p class="mf-muted">' + esc(t('quranNoMatches')) + '</p>';
       Array.prototype.forEach.call(box.querySelectorAll('[data-quran-surah]'), function (button) {
         button.addEventListener('click', function () {
@@ -423,14 +431,14 @@
     if (canPick) document.getElementById('pickFolder').addEventListener('click', async function () {
       try { state.fs = await FS.HandleFS.pick({ mode: 'readwrite' }); var ok = await state.fs.ensurePermission('readwrite'); if (!ok) { toast(t('failed'), 'err'); return; } await state.projects.update(state.project.id, { workspace: { type: 'local', localPath: state.fs.name } }); if (Handles) await Handles.saveHandle(state.store, state.project.id, state.fs.handle); state.linked = true; await browse(''); toast(t('done')); startAutoSync(); } catch (e) { if (e.name !== 'AbortError') toast(e.message, 'err'); }
     });
-    var bf = document.getElementById('bridgeForm'); bf.addEventListener('submit', async function (e) { e.preventDefault(); try { var B = FS.BridgeFS; var base = document.getElementById('bUrl').value; var token = document.getElementById('bToken').value; var rootId = document.getElementById('bRoot').value; state.fs = new B(base, token, rootId); var r = await state.fs.list(''); await state.projects.update(state.project.id, { workspace: { type: 'local', bridgeRoot: rootId } }); if (Handles) { await Handles.saveBridgeLink(state.store, state.project.id, { baseUrl: base, rootId: rootId, readonly: false }); if (Secrets) await Secrets.setSecret('bridgeToken:' + state.project.id, token, { sessionOnly: false }); } state.linked = true; document.getElementById('fsBrowser').innerHTML = renderFsList(r, ''); bindFs(); toast(t('done')); startAutoSync(); } catch (e) { toast(e.message, 'err'); } });
+    var bf = document.getElementById('bridgeForm'); bf.addEventListener('submit', async function (e) { e.preventDefault(); try { var B = FS.BridgeFS; var base = document.getElementById('bUrl').value; var token = document.getElementById('bToken').value; var rootId = document.getElementById('bRoot').value; var bridge = new B(base, token, rootId); var r = await bridge.list(''); state.fs = bridge; await state.projects.update(state.project.id, { workspace: { type: 'local', bridgeRoot: rootId } }); if (Handles) { await Handles.saveBridgeLink(state.store, state.project.id, { baseUrl: base, rootId: rootId, readonly: false }); if (Secrets) await Secrets.setSecret('bridgeToken:' + state.project.id, token, { sessionOnly: false }); } state.linked = true; document.getElementById('fsBrowser').innerHTML = renderFsList(r, ''); bindFs(); toast(t('done')); startAutoSync(); } catch (e) { toast(e.message, 'err'); } });
 
     var sn = document.getElementById('syncNow'); if (sn) sn.addEventListener('click', manualSync);
     var rf = document.getElementById('reconnectFolder'); if (rf) rf.addEventListener('click', reconnectFolder);
     var uf = document.getElementById('unlinkFolder'); if (uf) uf.addEventListener('click', unlinkFolder);
     Array.prototype.forEach.call(document.querySelectorAll('[data-remove-doc]'), function (b) { b.addEventListener('click', async function () { if (!window.confirm(t('confirmDeleteFile'))) return; await state.kb.removeDocument(state.project.id, b.getAttribute('data-remove-doc')); render(); }); });
     Array.prototype.forEach.call(document.querySelectorAll('[data-quran]'), function (b) { b.addEventListener('click', async function () { await state.projects.update(state.project.id, { quranReference: { file: b.getAttribute('data-quran') } }); toast(t('done')); render(); }); });
-    document.getElementById('kbSearch').addEventListener('submit', async function (e) { e.preventDefault(); var q = document.getElementById('kbQ').value; var mode = document.getElementById('kbMode').value; var hits = await state.kb.search(state.project.id, q, { mode: mode, k: 8 }); document.getElementById('kbResults').innerHTML = hits.map(function (h) { return '<div class="mf-hit"><strong>' + esc(h.file) + '</strong>' + (h.page != null ? ' ص' + h.page : '') + (h.section ? ' · ' + esc(h.section) : '') + '<p>' + esc(h.snippet) + '</p></div>'; }).join('') || '<p class="mf-muted">—</p>'; });
+    document.getElementById('kbSearch').addEventListener('submit', async function (e) { e.preventDefault(); var q = document.getElementById('kbQ').value; var mode = document.getElementById('kbMode').value; var hits = await state.kb.search(state.project.id, q, { mode: mode, k: 8 }); document.getElementById('kbResults').innerHTML = hits.map(function (h) { return '<div class="mf-hit"><strong>' + esc(h.file) + '</strong>' + (h.page != null ? ' ص' + esc(h.page) : '') + (h.section ? ' · ' + esc(h.section) : '') + '<p>' + esc(h.snippet) + '</p></div>'; }).join('') || '<p class="mf-muted">—</p>'; });
 
     if (!state.fs) await restoreWorkspace();
     if (state.fs) await browse('');
@@ -459,8 +467,14 @@
 
   async function ingestFiles(files) {
     var prog = document.getElementById('indexProgress');
-    for (var i = 0; i < files.length; i++) { var f = files[i]; var bytes = new Uint8Array(await f.arrayBuffer()); var rel = f.webkitRelativePath || f.name; try { await state.kb.indexDocument(state.project.id, { name: rel, bytes: bytes, sourceKey: rel, mtime: f.lastModified }, { onProgress: function (p) { if (prog) prog.textContent = p.done + '/' + p.total; } }); } catch (e) {} await state.kb.store; }
-    await state.projects.addLog(state.project.id, 'sources.index', { count: files.length }); render();
+    var failures = [];
+    for (var i = 0; i < files.length; i++) {
+      var f = files[i]; var bytes = new Uint8Array(await f.arrayBuffer()); var rel = f.webkitRelativePath || f.name;
+      try { await state.kb.indexDocument(state.project.id, { name: rel, bytes: bytes, sourceKey: rel, mtime: f.lastModified }, { onProgress: function (p) { if (prog) prog.textContent = p.done + '/' + p.total; } }); }
+      catch (e) { failures.push({ file: rel, message: e && e.message ? e.message : String(e) }); }
+    }
+    if (failures.length) toast(t('failed') + ': ' + failures.length + '/' + files.length + ' — ' + failures[0].message, 'err');
+    await state.projects.addLog(state.project.id, 'sources.index', { count: files.length, failed: failures.length }); render();
   }
 
   async function indexOneFromFs(rel) { try { var bytes = await state.fs.readBytes(rel); await state.kb.indexDocument(state.project.id, { name: baseName(rel), bytes: bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), sourceKey: rel, path: rel }); toast(t('done')); render(); } catch (e) { toast(e.message, 'err'); } }

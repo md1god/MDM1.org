@@ -2,7 +2,7 @@
    No shared caches/keys with other apps. No secrets. */
 (function () {
   'use strict';
-  var VERSION = '20261205pwa161';
+  var VERSION = '20261206pwa162';
   var deferredPrompt = null, installed = false;
   var standalone = !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 
@@ -49,7 +49,8 @@
     showInstallHelp(); return Promise.resolve({ ok: false });
   }
   function showInstallHelp() {
-    var existing = document.getElementById('mufassirInstallHelp'); if (existing) existing.remove();
+    var existing = document.getElementById('mufassirInstallHelp');
+    if (existing) { if (typeof existing.__mfClose === 'function') existing.__mfClose(); else existing.remove(); }
     var prevFocus = document.activeElement;
     var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     var android = /android/i.test(navigator.userAgent);
@@ -63,6 +64,7 @@
       if (modal.parentNode) modal.remove();
       if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus();
     };
+    modal.__mfClose = close;
     document.addEventListener('keydown', onKeyDown);
     var closeBtn = modal.querySelector('#mfInstallClose');
     closeBtn.addEventListener('click', close);

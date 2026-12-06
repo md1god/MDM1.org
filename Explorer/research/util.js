@@ -32,7 +32,7 @@
     s = s.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\uFEFF]/g, '');
     s = s.replace(/[\u0622\u0623\u0625\u0671\u0672\u0673\u0675]/g, '\u0627'); // alef variants -> alef
     s = s.replace(/[\u0649\u06CC]/g, '\u064A'); // alef maqsura / farsi yeh -> yeh
-    s = s.replace(/\u0643/g, '\u0643'); // kaf stays
+    s = s.replace(/[\u06A9]/g, '\u0643'); // farsi kaf -> arabic kaf
     s = s.replace(/[\u0624]/g, '\u0648'); // waw hamza -> waw
     s = s.replace(/[\u0626]/g, '\u064A'); // yeh hamza -> yeh
     s = s.replace(/[\u0629]/g, '\u0647'); // teh marbuta -> heh
@@ -51,7 +51,18 @@
   /* Cheap async yield to keep UI responsive on large inputs. */
   function yieldToUI() { return new Promise(function (r) { setTimeout(r, 0); }); }
 
-  function chunked(items, size) { var out = []; for (var i = 0; i < items.length; i += size) out.push(items.slice(i, i + size)); return out; }
+  function chunked(items, size) {
+    if (!Array.isArray(items) || !items.length) return [];
+    size = Math.max(1, Math.floor(size) || 1);                 // never loop forever on 0/NaN
+    var out = []; for (var i = 0; i < items.length; i += size) out.push(items.slice(i, i + size)); return out;
+  }
+
+  /* String.fromCharCode.apply over a huge array overflows the stack; build in chunks. */
+  function bytesToBinaryString(bytes) {
+    var out = '';
+    for (var i = 0; i < bytes.length; i += 0x8000) out += String.fromCharCode.apply(null, bytes.subarray ? bytes.subarray(i, i + 0x8000) : Array.prototype.slice.call(bytes, i, i + 0x8000));
+    return out;
+  }
 
   async function sha256Hex(text) {
     var data = typeof text === 'string' ? new TextEncoder().encode(text) : text;
@@ -60,7 +71,7 @@
       return [].slice.call(new Uint8Array(buf)).map(function (x) { return (x < 16 ? '0' : '') + x.toString(16); }).join('');
     }
     // FNV-1a fallback (non-crypto) for environments without subtle
-    var h = 0x811c9dc5, s = typeof text === 'string' ? text : String.fromCharCode.apply(null, new Uint8Array(data));
+    var h = 0x811c9dc5, s = typeof text === 'string' ? text : bytesToBinaryString(new Uint8Array(data));
     for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h + ((h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24))) >>> 0; }
     return ('00000000' + h.toString(16)).slice(-8);
   }

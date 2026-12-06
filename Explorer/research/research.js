@@ -49,8 +49,9 @@
   function decompose(question) {
     var q = String(question || '').trim();
     var subs = [q];
-    // split compound questions on conjunctions / question marks
-    var parts = q.split(/\s*(?:\?|؟|؛|\.|\n)\s*/).filter(Boolean);
+    // split compound questions on punctuation and on Arabic waw/ثم/أو conjunctions,
+    // including the common case where و is attached to the next word (والصلاة).
+    var parts = q.split(/\s*(?:\?|؟|؛|\.|\n)\s*|\s+(?:ثم|أو)\s+|\s+و(?=[\u0621-\u064A])/).filter(Boolean);
     if (parts.length > 1) subs = parts;
     var extra = [];
     var base = parts[0] || q;
@@ -117,7 +118,12 @@
     // no fabricated source names
     // Quran immutability: QURAN_ORIGINAL claims must match stored original verbatim
     result.claims.filter(function (c) { return c.category === CATEGORY.QURAN_ORIGINAL; }).forEach(function (c) {
-      (c.citations || []).forEach(function (cit) { var chunk = corpusByChunkId[cit.chunkId]; if (chunk && chunk.original && c.verbatim && c.verbatim !== chunk.original) issues.push({ type: 'quran-altered', chunkId: cit.chunkId }); });
+      (c.citations || []).forEach(function (cit) {
+        var chunk = corpusByChunkId[cit.chunkId];
+        if (!chunk) return;                                          // reported as bad-citation already
+        if (!chunk.original) { issues.push({ type: 'quran-original-missing', chunkId: cit.chunkId }); return; }
+        if (c.verbatim && c.verbatim !== chunk.original) issues.push({ type: 'quran-altered', chunkId: cit.chunkId });
+      });
     });
     // missing evidence flagged
     if (result.missing && result.missing.length) issues.push({ type: 'missing-evidence', items: result.missing });
@@ -188,9 +194,32 @@
       try { var ai = await options.generate({ question: question, plan: plan, evidence: evidence.slice(0, k), type: type, claims: claims, quranReferences: result.quranReferences }); if (ai && ai.text) { result.modelAnalysis = { text: ai.text, provider: ai.provider || null, model: ai.model || null, category: CATEGORY.MODEL_ANALYSIS, status: 'unverified', displayable: false }; result.generatedBy = ai.provider || 'provider'; } } catch (e) { result.providerError = e.message; }
     }
 
-    // 10 + 11: verify citations + independent critical review; retry loop back to researcher
+    // 10 + 11: verify citations + independent critical review.
+    // If the review fails, actually run gap queries against the KB instead of
+    // re-checking the same objects (agentic research loop).
     var maxRetries = options.maxRetries != null ? options.maxRetries : 2; var attempts = 0; var review;
-    do { review = criticalReview(result, byId); attempts++; if (!review.passed && attempts <= maxRetries) { /* researcher would re-fetch; offline we re-verify without inventing */ } } while (!review.passed && attempts <= maxRetries);
+    while (true) {
+      review = criticalReview(result, byId); attempts++;
+      if (review.passed || attempts > maxRetries) break;
+      var gaps = (result.missing && result.missing.length) ? result.missing.slice() : plan.slice(0, 2);
+      var added = [];
+      for (var gi = 0; gi < gaps.length; gi++) {
+        var gapHits = await kb.search(projectId, gaps[gi], { mode: options.mode || 'hybrid', k: Math.max(k * 2, k + 2), filter: options.filter });
+        if (gapHits && gapHits.length) {
+          var idx = plan.indexOf(gaps[gi]);
+          if (idx >= 0) perQ[idx].evidence = dedupeEvidence(perQ[idx].evidence.concat(gapHits));
+          added = added.concat(gapHits);
+        }
+      }
+      if (!added.length) break;                                      // no new evidence -> stop honestly
+      evidence = dedupeEvidence(evidence.concat(added));
+      corpus = await kb.listChunks(projectId); byId = {}; corpus.forEach(function (c) { byId[c.id] = c; });
+      claims = extractiveClaims(evidence.slice(0, k));
+      result.evidence = evidence; result.claims = claims;
+      result.missing = plan.filter(function (sub, idx) { return !perQ[idx].evidence.length; });
+      result.answerDraft = synthesize(question, claims, evidence);
+      result.finalAnswer = result.answerDraft;
+    }
     result.review = review; result.review.attempts = attempts; result.verified = review.verified;
     result.finalAnswer = answer;                                       // 12
     result.confidence = confidenceScore(evidence, review);
@@ -198,7 +227,19 @@
     return result;                                                     // 13 saved by caller in project
   }
 
-  function dedupeEvidence(list) { var seen = {}; return list.filter(function (e) { if (seen[e.chunkId]) return false; seen[e.chunkId] = 1; return true; }); }
+  function dedupeEvidence(list) {
+    var seen = {}, out = [];
+    (list || []).slice().sort(function (a, b) { return (Number(b && b.score) || 0) - (Number(a && a.score) || 0); }).forEach(function (e) {
+      if (!e) return;
+      // Never collapse every id-less item under 'undefined'.
+      var key = e.chunkId != null && e.chunkId !== ''
+        ? 'c:' + String(e.chunkId)
+        : 'k:' + [e.sourceUrl || '', e.file || e.source || '', e.title || '', String(e.snippet || e.text || '').slice(0, 120)].join('|');
+      if (seen[key]) return;
+      seen[key] = 1; out.push(e);
+    });
+    return out;
+  }
   function confidenceScore(evidence, review) {
     if (!evidence.length) return 0;
     var base = Math.min(0.9, 0.4 + evidence.length * 0.05); if (!review.passed) base = Math.min(base, 0.5); return Math.round(base * 100) / 100;

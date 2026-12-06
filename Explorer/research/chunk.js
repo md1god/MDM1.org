@@ -23,10 +23,13 @@
       if (!text) return;
       // size-bound split with overlap, on paragraph/sentence boundaries when possible
       var parts = splitBounded(text, size, overlap);
+      var cursor = 0;
       parts.forEach(function (piece) {
+        var at = text.indexOf(piece, cursor); if (at < 0) at = text.indexOf(piece);
+        if (at >= 0) cursor = at + piece.length;
         chunks.push(Object.assign({
           id: null, projectId: projectId, docId: docId, file: file,
-          page: null, section: null, charStart: null, charEnd: null,
+          page: null, section: null, charStart: at >= 0 ? at : null, charEnd: at >= 0 ? at + piece.length : null,
           text: piece, original: piece, kind: 'text'
         }, meta));
       });
@@ -77,9 +80,20 @@
       if ((buf + '\n\n' + para).length > size && buf) flush();
       if (para.length > size) {
         flush();
-        // hard split with overlap on sentence boundaries
+        // hard split, preferring sentence then word boundaries, with overlap
         var step = Math.max(1, size - overlap); var i = 0;
-        while (i < para.length) { out.push(para.slice(i, i + size).trim()); i += step; }
+        while (i < para.length) {
+          var end = Math.min(i + size, para.length);
+          if (end < para.length) {
+            var seg = para.slice(i, end);
+            var sentence = Math.max(seg.lastIndexOf('۔ '), seg.lastIndexOf('. '), seg.lastIndexOf('؟ '), seg.lastIndexOf('! '), seg.lastIndexOf('\n'));
+            if (sentence > Math.floor(size * 0.3)) end = i + sentence + 1;
+            else { var space = para.lastIndexOf(' ', end); if (space > i + Math.floor(size * 0.5)) end = space; }
+          }
+          out.push(para.slice(i, end).trim());
+          if (end >= para.length) break;
+          i += Math.max(1, end - i - overlap);
+        }
       } else { buf = buf ? buf + '\n\n' + para : para; }
     });
     flush();

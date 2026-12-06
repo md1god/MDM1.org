@@ -30,10 +30,11 @@
     { key: 'coordinator', name: 'منسق للمشاريع البحثية', nameEn: 'Research Coordinator', specialty: 'التنسيق والمتابعة', icon: '🗓️' }
   ];
 
+  var agentSeq = 0;
   function makeAgent(input) {
     input = input || {};
     return {
-      id: input.id || ('agent-' + (util.uuid ? util.uuid() : Date.now())),
+      id: input.id || ('agent-' + (util.uuid ? util.uuid() : (Date.now().toString(36) + '-' + (++agentSeq).toString(36) + '-' + Math.random().toString(36).slice(2, 8)))),
       projectId: input.projectId || null,
       name: input.name || 'باحث', nameEn: input.nameEn || '',
       specialty: input.specialty || '', skills: Array.isArray(input.skills) ? input.skills : [],
@@ -102,11 +103,15 @@
     draft.conflicts = (draft.conflicts || []).concat(detectConflicts(findings)); draft.missing = (draft.missing || []).concat(detectGaps(findings));
     var anyAi = findings.some(function (f) { return f.aiExecuted; }); draft.aiExecuted = anyAi; draft.generatedBy = anyAi ? 'agents+offline' : 'offline-extractive';
 
-    // 9-10) Independent maker-checker: the reviewer must use a distinct model identity.
+    // 9-10) Independent maker-checker: the reviewer must use a distinct model identity
+    // (provider + model), not merely a different model id on the same provider.
     var reviewerCfg = Agents.resolveModel(reviewer, baseCtx);
-    var writerModels = findings.filter(function (f) { return f.aiExecuted && f.model; }).map(function (f) { return String(f.model); });
+    function identity(cfg, model) { var provider = cfg && (cfg.type || cfg.id || cfg.baseUrl || cfg.name) || ''; return String(provider) + '|' + String(model || ''); }
+    var writerIds = findings.filter(function (f) { return f.aiExecuted && (f.model || f.provider); }).map(function (f) { return identity({ type: f.provider, id: f.provider }, f.model); });
+    if (draft.modelAnalysis && draft.modelAnalysis.model) writerIds.push(identity({ type: draft.modelAnalysis.provider, id: draft.modelAnalysis.provider }, draft.modelAnalysis.model));
     var reviewerModel = reviewerCfg && reviewerCfg.model ? String(reviewerCfg.model) : '';
-    var reviewerDistinct = !!reviewerModel && writerModels.indexOf(reviewerModel) === -1;
+    var reviewerId = reviewerModel ? identity(reviewerCfg, reviewerModel) : '';
+    var reviewerDistinct = !!reviewerId && writerIds.indexOf(reviewerId) === -1;
     var reviewTask = await this.tasks.create({ projectId: projectId, agent: reviewer.name, title: 'مراجعة مستقلة', inputs: { draftId: draft.id, independent: true, reviewerModel: reviewerModel || null }, maxRetries: 0 });
     var reviewOut = await this.tasks.run(reviewTask.id, async function () {
       var rev = Research.criticalReview(draft, byId);
@@ -169,13 +174,17 @@
   function detectGaps(findings) { var gaps = []; findings.forEach(function (f) { if (!f.evidence || !f.evidence.length) gaps.push(f.task && f.task.question ? f.task.question : (f.agent || 'مسألة')); if (f.error) gaps.push('فشل وكيل ' + f.agent + ': ' + f.error); }); return gaps; }
   function pickAgent(team, text) {
     var t = String(text || '').toLowerCase();
-    function find(key) { return team.filter(function (a) { return a.roleKey === key; })[0]; }
-    if (/(حديث|راوي|إسناد)/.test(t)) return find('hadith') || team[0];
-    if (/(نحو|صرف|لغة|معنى|لفظ)/.test(t)) return find('nahw-sarf') || find('arabic-language') || team[0];
-    if (/(تفسير|تأويل)/.test(t)) return find('tafsir') || team[0];
-    if (/(مصدر|اقتباس|مرجع)/.test(t)) return find('librarian') || team[0];
-    if (/(مخالف|رأي|فرضية|اختلاف)/.test(t)) return find('reviewer') || team[0];
-    return find('quran-text') || team[0];
+    // Writers: never pick a disabled agent or the independent reviewer (maker-checker separation).
+    var pool = team.filter(function (a) { return a.enabled !== false && !a.independent && a.roleKey !== 'reviewer'; });
+    if (!pool.length) pool = team.filter(function (a) { return a.enabled !== false; });
+    if (!pool.length) pool = team;
+    function find(key) { return pool.filter(function (a) { return a.roleKey === key; })[0]; }
+    if (/(حديث|راوي|إسناد)/.test(t)) return find('hadith') || pool[0];
+    if (/(نحو|صرف|لغة|معنى|لفظ)/.test(t)) return find('nahw-sarf') || find('arabic-language') || pool[0];
+    if (/(تفسير|تأويل)/.test(t)) return find('tafsir') || pool[0];
+    if (/(مصدر|اقتباس|مرجع)/.test(t)) return find('librarian') || pool[0];
+    if (/(مخالف|رأي|فرضية|اختلاف)/.test(t)) return find('reviewer') || find('history') || pool[0];
+    return find('quran-text') || pool[0];
   }
   function dedupe(list) { var seen = {}; return list.filter(function (e) { if (!e) return false; var k = e.chunkId || JSON.stringify(e); if (seen[k]) return false; seen[k] = 1; return true; }); }
 
