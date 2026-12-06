@@ -175,7 +175,7 @@
     var missing = [];
     plan.forEach(function (sub, idx) {
       if (!perQ[idx].evidence.length) {
-        missing.push(externalEvidence.length ? 'لم يظهر دليل محلي لهذا السؤال الفرعي، وتغطية أدلة Quranpedia له لم تُثبت منفردة: ' + sub : sub);
+        missing.push(sub);
       }
     });
     var coverageNotes = externalEvidence.length
@@ -247,7 +247,7 @@
             result.retrievalErrors = (result.retrievalErrors || []).concat([{ query: gaps[g], error: externalError.message || String(externalError) }]);
           }
         }
-        if (gapMap[gaps[g]] && foundForGap.length) coveredGaps[gapMap[gaps[g]]] = true;
+        if (gapMap[gaps[g]] && evidenceCoversGap(gapMap[gaps[g]], foundForGap)) coveredGaps[gapMap[gaps[g]]] = true;
       }
       var previousCount = evidence.length;
       evidence = dedupeEvidence(evidence.concat(additions));
@@ -271,6 +271,17 @@
     result.confidence = confidenceScore(evidence, review);
     result.limitations = buildLimitations(result);
     return result;                                                     // 13 saved by caller in project
+  }
+
+  function evidenceCoversGap(question, items) {
+    var words = util.tokenize ? util.tokenize(question).filter(function (word) { return word.length > 2; }) : String(question || '').split(/\s+/).filter(function (word) { return word.length > 2; });
+    if (!words.length) return false;
+    var required = Math.min(2, words.length);
+    return (items || []).some(function (item) {
+      var source = util.tokenize ? util.tokenize(item && (item.text || item.snippet) || '') : String(item && (item.text || item.snippet) || '').split(/\s+/);
+      var matches = words.filter(function (word) { return source.indexOf(word) !== -1; }).length;
+      return matches >= required;
+    });
   }
 
   function dedupeEvidence(list) {
