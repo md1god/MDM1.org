@@ -56,7 +56,6 @@ test('manager REAL orchestration: split, dispatch to specialists, per-agent exec
   const agentGenerate = async (cfg, req) => { calls.push(req.system); return { text: 'تحليل متخصص', provider: 'mock', model: 'm' }; };
   const r = await team.runResearch(pid, 'ما الأساسيات؟', { kb, k: 4, agentGenerate, projectProvider: { type: 'local-openai', baseUrl: 'http://127.0.0.1', model: 'm' } });
   assert.ok(r.subtasks.length >= 1); assert.ok(r.findings.length >= 1); assert.ok(r.neededRoles.length >= 1);
-  assert.ok(r.draft.lenses.some(lens => !!lens.agent), 'specialist lenses are retained in the combined draft');
   // real model called for agents (not just retrieval)
   assert.ok(r.aiExecuted === true); assert.ok(calls.length >= 1); assert.ok(new Set(calls).size >= 1);    // different instructions per agent
   // findings carry per-agent output + instructions + log
@@ -93,4 +92,25 @@ test('specialist agent runs an evidence-gated lens query and receives its rule i
   assert.ok(out.lenses.some((lens) => lens.key === 'literal' && lens.status === 'applied'));
   assert.ok(out.evidence.some((item) => item.file === 'quran.txt'));
   assert.match(prompt, /الفهم الحرفي والظاهر/);
+});
+
+test('team draft retains evidence-gated lenses proposed by its specialist agents', async () => {
+  const { store, tasks } = fresh();
+  const team = new Team(store, tasks);
+  const evidence = {
+    chunkId: 'team-quran-1', file: 'quran.txt', kind: 'quran',
+    text: 'نص مصدر محلي للاختبار.', snippet: 'نص مصدر محلي للاختبار.', score: 0.9
+  };
+  const kb = {
+    search: async () => [evidence],
+    listChunks: async () => [{ id: evidence.chunkId, file: evidence.file, kind: 'quran', text: evidence.text }]
+  };
+  const result = await team.runResearch('lens-project', 'ما تفسير الآية؟', {
+    kb, k: 3,
+    agentGenerate: async () => ({ text: 'تحليل مختص', provider: 'mock', model: 'agent-model' }),
+    projectProvider: { type: 'local-openai', baseUrl: 'http://127.0.0.1:11434/v1', model: 'agent-model' }
+  });
+  assert.ok(result.draft.agentLenses.length > 0);
+  assert.ok(result.draft.lenses.some((lens) => !!lens.agent));
+  assert.ok(result.draft.agentLenses.every((lens) => lens.agent));
 });
