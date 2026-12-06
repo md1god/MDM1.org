@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-05T16:33:43+00:00",
+ "updated": "2026-12-06T16:34:17+00:00",
  "items": [
   {
    "id": "20261129",
@@ -365,6 +365,49 @@
      "how": "تشغيل الفحص نفسه مرة أخرى ومقارنة الأعداد بالنتائج الحالية حتى تصل إلى صفر"
     }
    ]
+  },
+  {
+   "id": "20261206",
+   "at": "2026-12-06T16:34:17+00:00",
+   "pages_checked": 393,
+   "pages_with_issues": 33,
+   "findings": [
+    {
+     "kind": "failed-workflows-24h",
+     "count": 1,
+     "examples": [
+      "Explorer UI and regression tests"
+     ]
+    },
+    {
+     "kind": "title-too-long",
+     "count": 17,
+     "examples": [
+      "https://mdm1.org/apps/browser-clip-studio.html",
+      "https://mdm1.org/apps/offline-invoice-crm.html",
+      "https://mdm1.org/apps/smart-shopping-list.html"
+     ]
+    },
+    {
+     "kind": "h1-count",
+     "count": 14,
+     "examples": [
+      "https://mdm1.org/apps/offline-invoice-crm.html",
+      "https://mdm1.org/apps/private-newsletter-vault.html",
+      "https://mdm1.org/apps/canvas-sign-local.html"
+     ]
+    },
+    {
+     "kind": "img-without-alt",
+     "count": 5,
+     "examples": [
+      "https://mdm1.org/apps/aqar-site-builder.html",
+      "https://mdm1.org/apps/miqass-local-clipper.html",
+      "https://mdm1.org/apps/landing-page-taste-check.html"
+     ]
+    }
+   ],
+   "plan": []
   }
  ]
 }
