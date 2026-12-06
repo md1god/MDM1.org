@@ -132,7 +132,7 @@ def main() -> int:
     ap.add_argument('--write', action='store_true')
     args = ap.parse_args()
     root = args.root.resolve()
-    paths = [p for p in sorted(root.rglob('*')) if p.is_file() and p.suffix.lower() in TEXT_SUFFIXES]
+    paths = [p for p in sorted(root.rglob('*')) if p.is_file() and p.suffix.lower() in TEXT_SUFFIXES and 'vendor' not in p.relative_to(root).parts]
     with ProcessPoolExecutor() as pool:
         changed = sum(pool.map(partial(process, root=root, write=args.write), paths, chunksize=64))
     print(f"{'written' if args.write else 'dry-run'}: {changed} published files cleaned of currency references")
