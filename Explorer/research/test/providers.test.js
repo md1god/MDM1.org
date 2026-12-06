@@ -5,7 +5,7 @@ const P = require('../providers.js');
 
 test('multiple providers + types; not locked to one model', () => {
   assert.ok(P.PROVIDER_TYPES.length >= 3);
-  assert.ok(P.PROVIDER_TYPES.includes('openai-compatible')); assert.ok(P.PROVIDER_TYPES.includes('anthropic')); assert.ok(P.PROVIDER_TYPES.includes('local-openai')); assert.ok(P.PROVIDER_TYPES.includes('local-webllm'));
+  assert.ok(P.PROVIDER_TYPES.includes('openai-compatible')); assert.ok(P.PROVIDER_TYPES.includes('anthropic')); assert.ok(P.PROVIDER_TYPES.includes('local-openai')); assert.ok(!P.PROVIDER_TYPES.includes('local-webllm')); assert.ok(P.UNAVAILABLE_PROVIDER_TYPES.includes('local-webllm'));
 });
 
 test('isLocal trusts the endpoint host, not the local-openai label', () => {

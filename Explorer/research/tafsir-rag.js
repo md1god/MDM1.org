@@ -115,7 +115,7 @@
     async function searchBook(bookId, query) {
       var id = Number(bookId), q = String(query || '').trim();
       if (!Number.isInteger(id) || id < 1 || q.length < 2) return [];
-      var url = 'https://api.quranpedia.net/book/content-search/' + id + '?query=' + encodeURIComponent(q.slice(0, 180));
+      var url = base + '/book/content-search/' + id + '?query=' + encodeURIComponent(q.slice(0, 180));
       var response = await fetcher(url, { method: 'GET', headers: { Accept: 'text/html' } });
       if (!response || !response.ok) throw new Error('Quranpedia book search HTTP ' + (response ? response.status : 'no-response'));
       return parseSearchHtml(await response.text());
@@ -127,7 +127,7 @@
       return asArray(await get('/surah/tafsirs/' + s));
     }
 
-    async function getAyahTafsir(ref, book) {
+    async function getAyahTafsir(ref, book, question) {
       var s = Number(ref.surah_number), a = Number(ref.ayah_number), id = Number(book.id);
       if (!Number.isInteger(s) || s < 1 || s > 114 || !Number.isInteger(a) || a < 1 || !Number.isInteger(id) || id < 1) {
         throw new Error('مرجع الآية أو الكتاب غير صالح.');
@@ -143,7 +143,7 @@
           section: s + ':' + a,
           location: 'سورة ' + s + '، آية ' + a,
           snippet: part.text.length > 320 ? part.text.slice(0, 320) + '…' : part.text,
-          score: 0.8,
+          score: relevanceScore(question || '', part.text) + sourcePriority(book) * 0.001,
           kind: 'tafsir', category: 'TAFSIR_QUOTE',
           source: 'Quranpedia',
           sourceUrl: 'https://quranpedia.net',
@@ -170,13 +170,14 @@
       }
 
       var seed = uniqueRefs(topicRefs.concat(lexicalRefs), 1)[0] || { surah_number: 1 };
-      var books = [];
+      var books = [], catalog = [];
+      try { catalog = await listBooks(seed.surah_number); }
+      catch (catalogError) { warnings.push('تعذر تحميل فهرس كتب التفسير: ' + catalogError.message); }
       if (Array.isArray(options2.bookIds) && options2.bookIds.length) {
         var ids = options2.bookIds.map(Number).filter(function (id) { return Number.isInteger(id) && id > 0; }).slice(0, MAX_BOOKS);
-        var catalog = await listBooks(seed.surah_number);
         books = catalog.filter(function (book) { return ids.indexOf(Number(book.id)) !== -1; });
       } else {
-        books = pickDefaultBooks(await listBooks(seed.surah_number), options2.maxBooks || MAX_BOOKS);
+        books = pickDefaultBooks(catalog, options2.maxBooks || MAX_BOOKS);
       }
 
       var searchConcurrency = Math.max(1, Math.min(3, Number(options2.concurrency) || 3));
@@ -201,7 +202,7 @@
       var concurrency = Math.max(1, Math.min(4, Number(options2.concurrency) || 3));
       for (var i = 0; i < jobs.length; i += concurrency) {
         var batch = await Promise.all(jobs.slice(i, i + concurrency).map(function (job) {
-          return getAyahTafsir(job.ref, job.book).catch(function (error) {
+          return getAyahTafsir(job.ref, job.book, question).catch(function (error) {
             warnings.push(job.ref.surah_number + ':' + job.ref.ayah_number + ' / ' + job.book.name + ': ' + error.message);
             return [];
           });
@@ -212,6 +213,19 @@
     }
 
     return { listBooks: listBooks, searchTopics: searchTopics, searchBook: searchBook, getAyahTafsir: getAyahTafsir, retrieve: retrieve };
+  }
+
+  function sourcePriority(book) {
+    var name = [book && book.name, book && book.short_name, book && book.author].join(' ');
+    for (var i = 0; i < PRIORITY.length; i++) if (PRIORITY[i].test(name)) return PRIORITY.length - i;
+    return 0;
+  }
+  function relevanceScore(query, text) {
+    var q = String(query || '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(function (x) { return x.length > 2; });
+    var t = String(text || '').toLowerCase();
+    if (!q.length || !t) return 0.35;
+    var matches = q.filter(function (word) { return t.indexOf(word) !== -1; }).length;
+    return Math.max(0.1, Math.min(0.95, 0.2 + 0.75 * matches / q.length));
   }
 
   return { createClient: createClient, parseAyahRefs: parseAyahRefs, parseSearchHtml: parseSearchHtml, uniqueRefs: uniqueRefs, pickDefaultBooks: pickDefaultBooks };

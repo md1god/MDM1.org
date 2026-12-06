@@ -28,7 +28,11 @@
   KB.prototype.listDocs = function (projectId) { return this.store.byProject('docs', projectId); };
   KB.prototype.listChunks = function (projectId) { return this.store.byProject('chunks', projectId); };
 
-  KB.prototype._docId = function (projectId, sourceKey) { return projectId + ':doc:' + (util.sha256Hex ? '' : '') + simpleHash(sourceKey); };
+  KB.prototype._docId = function (projectId, sourceKey) {
+    // Include the reversible source key so a short-hash collision cannot merge documents.
+    var key = String(sourceKey == null ? '' : sourceKey);
+    return String(projectId) + ':doc:' + simpleHash(key) + ':' + encodeURIComponent(key);
+  };
 
   /* Index one document. bytes = Uint8Array | string. Returns {status, doc}. */
   KB.prototype.indexDocument = async function (projectId, input, options) {
@@ -37,8 +41,8 @@
     var format = Extract.formatOf(name);
     if (!INDEXABLE[format] && !options.force) return { status: 'skipped', reason: 'unsupported-format', format: format };
     var raw = input.bytes != null ? input.bytes : input.text;
-    var rawForHash = typeof raw === 'string' ? raw : (raw ? bufferToLatin1(raw) : '');
-    var contentHash = await util.sha256Hex(rawForHash);
+    var hashInput = typeof raw === 'string' ? raw : (raw == null ? new Uint8Array(0) : (raw instanceof Uint8Array ? raw : new Uint8Array(raw)));
+    var contentHash = await util.sha256Hex(hashInput);
     var sourceKey = input.sourceKey || input.path || name;
     var docId = this._docId(projectId, sourceKey);
 
@@ -71,17 +75,22 @@
     // store
     for (var k = 0; k < embedded.length; k++) await this.store.put('chunks', embedded[k]);
 
+    var emptyExtraction = !String(originalText || '').trim() || embedded.length === 0;
+    var emptyWarning = emptyExtraction
+      ? (format === 'pdf' ? 'لم يُستخرج نص من ملف PDF؛ قد يكون ممسوحاً ضوئياً ويحتاج OCR.' : 'لم يُستخرج نص قابل للفهرسة من الملف.')
+      : null;
+    var rawBytes = input.bytes != null ? input.bytes : raw;
     var doc = {
       id: docId, projectId: projectId, name: name, format: format, sourceKey: sourceKey,
       sourcePath: input.path || null, contentHash: contentHash, mtime: input.mtime || null,
-      bytes: input.bytes ? input.bytes.length : (rawForHash.length || 0),
-      chunkCount: embedded.length, status: extracted.error ? 'partial' : 'indexed', error: extracted.error || null,
+      bytes: rawBytes && rawBytes.byteLength != null ? rawBytes.byteLength : (rawBytes && rawBytes.length || 0),
+      chunkCount: embedded.length, status: extracted.error ? 'partial' : (emptyExtraction ? 'empty' : 'indexed'), error: extracted.error || emptyWarning, warning: emptyWarning,
       embeddingModel: embeddingTag(this.embedder), quran: quran, original: true, originalText: quran ? originalText : undefined,   // keep immutable original for Quran
       pages: extracted.pages ? extracted.pages.length : (extracted.meta && extracted.meta.numPages) || null,
       sections: extracted.sections || [], updated: util.now()
     };
     await this.store.put('docs', doc);
-    return { status: existing ? 'reindexed' : 'indexed', doc: doc };
+    return { status: emptyExtraction ? 'empty' : (existing ? 'reindexed' : 'indexed'), doc: doc };
   };
 
   KB.prototype._removeChunks = async function (docId) {
@@ -180,7 +189,7 @@
   }
   function snippet(t, n) { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > (n || 320) ? t.slice(0, n || 320) + '…' : t; }
   function simpleHash(s) { var h = 0x811c9dc5; s = String(s); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h + ((h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24))) >>> 0; } return h.toString(16); }
-  function bufferToLatin1(buf) { var b = buf instanceof Uint8Array ? buf : new Uint8Array(buf); var s = ''; for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return s; }
+  function bufferToLatin1(buf) { var b = buf instanceof Uint8Array ? buf : new Uint8Array(buf); var parts = []; for (var i = 0; i < b.length; i += 8192) parts.push(String.fromCharCode.apply(null, b.subarray(i, i + 8192))); return parts.join(''); }
 
   /* SAFE incremental folder scan. Centralized. NEVER deletes on partial error.
      - reindex changed/added only; skip unchanged; 

@@ -10,7 +10,9 @@
 }(typeof self !== 'undefined' ? self : this, function (Secrets) {
   'use strict';
 
-  var PROVIDER_TYPES = ['opencode', 'openrouter', 'groq', 'openai-compatible', 'anthropic', 'google', 'local-openai', 'local-webllm', 'custom'];
+  var PROVIDER_TYPES = ['opencode', 'openrouter', 'groq', 'openai-compatible', 'anthropic', 'google', 'local-openai', 'custom'];
+  // WebLLM is intentionally not selectable until the local engine is actually wired to this provider adapter.
+  var UNAVAILABLE_PROVIDER_TYPES = ['local-webllm'];
   /* Ready-to-use provider entries. Model availability and free quotas are controlled by each provider. */
   var PROVIDER_PRESETS = [
     { id: 'opencode', label: 'OpenCode — لا يقبل الاتصال من المتصفح حالياً', type: 'opencode', baseUrl: 'https://opencode.ai/zen/v1', models: ['big-pickle'] },
@@ -116,19 +118,35 @@
     } catch (e) { var http = /^HTTP (\d{3})/.exec(e.message || ''); return { ok: false, status: http ? Number(http[1]) : null, error: e.message || String(e), latencyMs: Date.now() - start, hint: hintFor(e, provider) }; }
   }
 
-  async function fetchWithTimeout(url, init, ms) { var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null; var to = null; if (ctl) { to = setTimeout(function () { ctl.abort(); }, ms || 15000); init = Object.assign({}, init, { signal: ctl.signal }); } try { return await fetch(url, init); } finally { if (to) clearTimeout(to); } }
+  async function fetchWithTimeout(url, init, ms) {
+    var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = null, settled = false;
+    function clearTimer() { if (!settled) { settled = true; if (timer) clearTimeout(timer); } }
+    if (ctl) { timer = setTimeout(function () { ctl.abort(); }, ms || 15000); init = Object.assign({}, init, { signal: ctl.signal }); }
+    try {
+      var response = await fetch(url, init);
+      if (!ctl) return response;
+      ['json', 'text', 'arrayBuffer', 'blob'].forEach(function (method) {
+        if (typeof response[method] !== 'function') return;
+        var original = response[method].bind(response);
+        response[method] = function () { return original().then(function (value) { clearTimer(); return value; }, function (error) { clearTimer(); throw error; }); };
+      });
+      return response;
+    } catch (error) { clearTimer(); throw error; }
+  }
   async function ping(provider, key) {
     var type = provider.type || 'openai-compatible'; var base = trimSlash(provider.baseUrl);
     if (type === 'local-webllm') throw new Error('مزوّد WebLLM الخاص بوكلاء البحث غير موصول بمحرك المساعد المحلي المستقل.');
     var timeoutMs = provider.timeoutMs || 15000;
     if (type === 'google') {
       var gurl = base + '/v1beta/models/' + encodeURIComponent(provider.model || 'gemini-1.5-flash') + ':generateContent';
-      var g = await fetchWithTimeout(gurl, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, key ? { 'x-goog-api-key': key } : {}), body: JSON.stringify({ contents: [{ parts: [{ text: 'ping' }] }], generationConfig: { maxOutputTokens: 1 } }) }, timeoutMs);
-      if (!g.ok) throw new Error('HTTP ' + g.status + ' ' + (await safeText(g))); return { ok: true };
+      var g = await fetchWithTimeout(gurl, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, key ? { 'x-goog-api-key': key } : {}), body: JSON.stringify({ contents: [{ parts: [{ text: 'ping' }] }], generationConfig: { maxOutputTokens: 1, temperature: 0 } }) }, timeoutMs);
+      if (!g.ok) throw new Error('HTTP ' + g.status + ' ' + (await safeText(g)));
+      await safeText(g); return { ok: true };
     }
     if (type === 'anthropic') {
       var a = await fetchWithTimeout(base + '/v1/messages', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': key || '', 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify({ model: provider.model, max_tokens: 1, messages: [{ role: 'user', content: 'ping' }] }) }, timeoutMs);
-      if (!a.ok) throw new Error('HTTP ' + a.status + ' ' + (await safeText(a))); return { ok: true };
+      if (!a.ok) throw new Error('HTTP ' + a.status + ' ' + (await safeText(a))); await safeText(a); return { ok: true };
     }
     // openai-compatible / local-openai / custom: ALWAYS a real minimal request + verify a real response
     var pingBody = { model: provider.model, messages: [{ role: 'user', content: 'ping' }] }; pingBody[provider.type === 'groq' ? 'max_completion_tokens' : 'max_tokens'] = 16;
@@ -151,7 +169,9 @@
       if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + (await safeText(res))); var j = await res.json(); return { text: (j.content && j.content[0] && j.content[0].text) || '', provider: 'anthropic', model: provider.model, usage: j.usage || null };
     }
     if (type === 'google') {
-      var g = await fetchWithTimeout(base + '/v1beta/models/' + encodeURIComponent(provider.model) + ':generateContent', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, key ? { 'x-goog-api-key': key } : {}), body: JSON.stringify({ contents: [{ parts: [{ text: (req.system ? req.system + '\n\n' : '') + (req.prompt || '') }] }], generationConfig: { maxOutputTokens: req.maxTokens || 1500 } }) }, timeoutMs);
+      var googleBody = { contents: [{ parts: [{ text: req.prompt || '' }] }], generationConfig: { maxOutputTokens: req.maxTokens || 1500, temperature: req.temperature != null ? req.temperature : 0.2 } };
+      if (req.system) googleBody.systemInstruction = { parts: [{ text: req.system }] };
+      var g = await fetchWithTimeout(base + '/v1beta/models/' + encodeURIComponent(provider.model) + ':generateContent', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, key ? { 'x-goog-api-key': key } : {}), body: JSON.stringify(googleBody) }, timeoutMs);
       if (!g.ok) throw new Error('HTTP ' + g.status + ' ' + (await safeText(g))); var gj = await g.json(); var txt = gj.candidates && gj.candidates[0] && gj.candidates[0].content && gj.candidates[0].content.parts && gj.candidates[0].content.parts[0] && gj.candidates[0].content.parts[0].text; return { text: txt || '', provider: 'google', model: provider.model };
     }
     var chatBody = { model: provider.model, messages: messages, temperature: req.temperature != null ? req.temperature : 0.2 }; chatBody[provider.type === 'groq' ? 'max_completion_tokens' : 'max_tokens'] = req.maxTokens || 1500;
@@ -184,5 +204,5 @@
     return null;
   }
 
-  return { PROVIDER_TYPES: PROVIDER_TYPES, PROVIDER_PRESETS: PROVIDER_PRESETS, getPreset: getPreset, providerId: providerId, normalize: normalize, isLocal: isLocal, disclosure: disclosure, testConnection: testConnection, listModels: listModels, generate: generate, generateWithFallback: generateWithFallback, setKey: setKey, hasKey: hasKey, clearKey: clearKey, keyName: keyName };
+  return { PROVIDER_TYPES: PROVIDER_TYPES, UNAVAILABLE_PROVIDER_TYPES: UNAVAILABLE_PROVIDER_TYPES, PROVIDER_PRESETS: PROVIDER_PRESETS, getPreset: getPreset, providerId: providerId, normalize: normalize, isLocal: isLocal, disclosure: disclosure, testConnection: testConnection, listModels: listModels, generate: generate, generateWithFallback: generateWithFallback, setKey: setKey, hasKey: hasKey, clearKey: clearKey, keyName: keyName };
 }));

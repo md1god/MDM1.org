@@ -51,6 +51,10 @@
     var subs = [q];
     // split compound questions on conjunctions / question marks
     var parts = q.split(/\s*(?:\?|؟|؛|\.|\n)\s*/).filter(Boolean);
+    parts = parts.reduce(function (all, part) {
+      var split = part.split(/(?<=\s)و(?=ال)/u).map(function (x) { return x.trim(); }).filter(Boolean);
+      return all.concat(split);
+    }, []);
     if (parts.length > 1) subs = parts;
     var extra = [];
     var base = parts[0] || q;
@@ -82,13 +86,14 @@
     if (citation.page != null && chunk.page != null && +citation.page !== +chunk.page) issues.push('page-mismatch');
     // strict quote-or-fail: the complete supplied quotation (minus a UI truncation mark)
     // must be an actual contiguous substring of the stored source. No token-overlap fallback.
-    var snip = String(citation.snippet || citation.quote || '').replace(/(?:…|\.{3})$/, '').trim();
+    var snip = String(citation.snippet || citation.quote || '').replace(/(?:…|\.{3})\s*$/, '').trim();
     if (!snip) issues.push('empty-quotation');
-    else if (String(chunk.text || '').replace(/\s+/g, ' ').trim().indexOf(snip.replace(/\s+/g, ' ').trim()) === -1) issues.push('quote-not-exact-in-source');
+    else if (String(chunk.text || chunk.original || '').replace(/\s+/g, ' ').trim().indexOf(snip.replace(/\s+/g, ' ').trim()) === -1) issues.push('quote-not-exact-in-source');
     // A Quran citation is a locator, never model-authored scripture text.
     if (chunk.kind === 'quran' || chunk.quran === true || chunk.sourceType === 'quran-original') {
       if (citation.surah_number == null || citation.ayah_number == null) issues.push('quran-reference-required');
       if (citation.quote || citation.verbatim) issues.push('quran-quote-must-be-rendered-from-corpus');
+      if (!chunk.original) issues.push('quran-original-missing');
     }
     return { ok: issues.length === 0, issues: issues };
   }
@@ -196,20 +201,90 @@
 
     // optional provider synthesis (consent-checked upstream); always re-verified afterwards
     if (options.generate) {
-      try { var ai = await options.generate({ question: question, plan: plan, evidence: evidence.slice(0, k), type: type, claims: claims, quranReferences: result.quranReferences }); if (ai && ai.text) { result.modelAnalysis = { text: ai.text, provider: ai.provider || null, model: ai.model || null, category: CATEGORY.MODEL_ANALYSIS, status: 'unverified', displayable: false }; result.generatedBy = ai.provider || 'provider'; } } catch (e) { result.providerError = e.message; }
+      try {
+        var ai = await options.generate({ question: question, plan: plan, evidence: evidence.slice(0, k), type: type, claims: claims, quranReferences: result.quranReferences });
+        if (ai && ai.text) {
+          result.modelAnalysis = { text: String(ai.text), provider: ai.provider || null, model: ai.model || null, category: CATEGORY.MODEL_ANALYSIS, status: 'unverified', displayable: true };
+          result.generatedBy = ai.provider || 'provider';
+        }
+      } catch (e) { result.providerError = e.message; }
     }
 
-    // 10 + 11: verify citations + independent critical review; retry loop back to researcher
-    var maxRetries = options.maxRetries != null ? options.maxRetries : 2; var attempts = 0; var review;
-    do { review = criticalReview(result, byId); attempts++; if (!review.passed && attempts <= maxRetries) { /* researcher would re-fetch; offline we re-verify without inventing */ } } while (!review.passed && attempts <= maxRetries);
+    // Failed review causes fresh gap retrieval; never re-check an unchanged object.
+    var maxRetries = Math.max(0, Math.min(3, options.maxRetries != null ? Number(options.maxRetries) : 2));
+    var attempts = 0, review, searched = Object.create(null);
+    plan.forEach(function (q) { searched[q] = true; });
+    do {
+      review = criticalReview(result, byId);
+      attempts++;
+      if (review.passed || attempts > maxRetries) break;
+      var gapMap = Object.create(null), gaps = [];
+      missing.forEach(function (m) {
+        var query = 'أدلة إضافية مستقلة حول: ' + m;
+        gapMap[query] = m; gaps.push(query);
+      });
+      if (!gaps.length && review.issues.length) {
+        gaps.push('أدلة بديلة للتحقق النقدي من السؤال: ' + question);
+        gaps.push('مصادر مستقلة أو مخالفة حول: ' + question);
+      }
+      gaps = dedupe(gaps).filter(function (q) { return !searched[q]; });
+      if (!gaps.length) break;
+      var additions = [], coveredGaps = Object.create(null);
+      for (var g = 0; g < gaps.length; g++) {
+        searched[gaps[g]] = true;
+        var foundForGap = [];
+        try {
+          foundForGap = await kb.search(projectId, gaps[g], { mode: options.mode || 'hybrid', k: k, filter: options.filter }) || [];
+          additions = additions.concat(foundForGap);
+        } catch (searchError) {
+          result.retrievalErrors = (result.retrievalErrors || []).concat([{ query: gaps[g], error: searchError.message || String(searchError) }]);
+        }
+        if (typeof options.retrieveExternalEvidence === 'function') {
+          try {
+            var ext = await options.retrieveExternalEvidence(gaps[g], { projectId: projectId, question: question, type: type });
+            if (Array.isArray(ext)) { additions = additions.concat(ext); foundForGap = foundForGap.concat(ext); }
+          } catch (externalError) {
+            result.retrievalErrors = (result.retrievalErrors || []).concat([{ query: gaps[g], error: externalError.message || String(externalError) }]);
+          }
+        }
+        if (gapMap[gaps[g]] && foundForGap.length) coveredGaps[gapMap[gaps[g]]] = true;
+      }
+      var previousCount = evidence.length;
+      evidence = dedupeEvidence(evidence.concat(additions));
+      if (evidence.length === previousCount) break;
+      additions.forEach(function (item) { if (item && item.chunkId) byId[item.chunkId] = item; });
+      claims = extractiveClaims(evidence.slice(0, k));
+      conflicts = findConflicts(claims);
+      answer = synthesize(question, claims, evidence);
+      result.evidence = evidence; result.claims = claims; result.conflicts = conflicts; result.answerDraft = answer;
+      missing = missing.filter(function (gap) { return !coveredGaps[gap]; });
+      result.missing = missing;
+    } while (!review.passed && attempts <= maxRetries);
     result.review = review; result.review.attempts = attempts; result.verified = review.verified;
-    result.finalAnswer = answer;                                       // 12
+    result.finalAnswer = answer;
+    if (result.modelAnalysis && result.modelAnalysis.displayable) {
+      var refs = evidence.slice(0, k).map(citeLabel);
+      result.finalAnswer += '\n\n## تحليل النموذج — غير موثق\n' +
+        'اقتراح مولّد للمراجعة فقط؛ لا يُعد نتيجة مثبتة أو قولاً منسوباً لمصدر:\n\n' +
+        result.modelAnalysis.text + (refs.length ? '\n\nالأدلة المتاحة للمقارنة: ' + refs.join('؛ ') : '');
+    }
     result.confidence = confidenceScore(evidence, review);
     result.limitations = buildLimitations(result);
     return result;                                                     // 13 saved by caller in project
   }
 
-  function dedupeEvidence(list) { var seen = {}; return list.filter(function (e) { if (seen[e.chunkId]) return false; seen[e.chunkId] = 1; return true; }); }
+  function dedupeEvidence(list) {
+    var best = Object.create(null);
+    (Array.isArray(list) ? list : []).forEach(function (e, index) {
+      if (!e) return;
+      var key = e.chunkId != null && String(e.chunkId)
+        ? 'chunk:' + String(e.chunkId)
+        : 'source:' + [e.sourceUrl || e.apiUrl || e.source || '', e.file || e.title || '', e.page == null ? '' : e.page, e.section || '', e.text || e.snippet || ''].join('|');
+      if (!best[key] || Number(e.score || 0) > Number(best[key].score || 0)) best[key] = e;
+    });
+    return Object.keys(best).map(function (key) { return best[key]; })
+      .sort(function (a, b) { return Number(b.score || 0) - Number(a.score || 0); });
+  }
   function confidenceScore(evidence, review) {
     if (!evidence.length) return 0;
     var base = Math.min(0.9, 0.4 + evidence.length * 0.05); if (!review.passed) base = Math.min(base, 0.5); return Math.round(base * 100) / 100;
@@ -224,5 +299,5 @@
     return L;
   }
 
-  return { research: research, CATEGORY: CATEGORY, RESEARCH_TYPE: RESEARCH_TYPE, classifyType: classifyType, decompose: decompose, verifyCitation: verifyCitation, criticalReview: criticalReview, findConflicts: findConflicts, categorize: categorize, synthesize: synthesize, citeLabel: citeLabel };
+  return { research: research, CATEGORY: CATEGORY, RESEARCH_TYPE: RESEARCH_TYPE, classifyType: classifyType, decompose: decompose, verifyCitation: verifyCitation, criticalReview: criticalReview, findConflicts: findConflicts, categorize: categorize, synthesize: synthesize, citeLabel: citeLabel, dedupeEvidence: dedupeEvidence };
 }));

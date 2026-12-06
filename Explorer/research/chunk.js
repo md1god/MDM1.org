@@ -8,83 +8,100 @@
   'use strict';
   util = util || {};
 
-  /* Split extracted document into retrieval chunks, preserving file/page/section. */
   function chunkDocument(extracted, options) {
     options = options || {};
-    var size = options.size || 900;
-    var overlap = options.overlap != null ? options.overlap : 120;
-    var file = extracted.file || options.file || '';
-    var projectId = options.projectId || null;
-    var docId = options.docId || null;
+    var size = options.size || 900, overlap = options.overlap != null ? options.overlap : 120;
+    var file = extracted.file || options.file || '', projectId = options.projectId || null, docId = options.docId || null;
     var chunks = [];
 
-    function push(text, meta) {
-      text = String(text || '').trim();
-      if (!text) return;
-      // size-bound split with overlap, on paragraph/sentence boundaries when possible
-      var parts = splitBounded(text, size, overlap);
-      parts.forEach(function (piece) {
+    function push(text, meta, sourceOffset) {
+      text = String(text || '');
+      if (!text.trim()) return;
+      splitBoundedDetailed(text, size, overlap).forEach(function (piece) {
         chunks.push(Object.assign({
           id: null, projectId: projectId, docId: docId, file: file,
-          page: null, section: null, charStart: null, charEnd: null,
-          text: piece, original: piece, kind: 'text'
-        }, meta));
+          page: null, section: null, charStart: (sourceOffset || 0) + piece.start,
+          charEnd: (sourceOffset || 0) + piece.end,
+          text: piece.text, original: piece.text, kind: 'text'
+        }, meta || {}));
       });
     }
 
-    // PDF: chunk per page then re-split
     if (extracted.format === 'pdf' && Array.isArray(extracted.pages) && extracted.pages.length) {
-      extracted.pages.forEach(function (p) { push(p.text, { page: p.page, location: 'صفحة ' + p.page, kind: 'page' }); });
+      extracted.pages.forEach(function (page) {
+        push(page.text, { page: page.page, location: 'صفحة ' + page.page, kind: 'page' }, 0);
+      });
     } else if (extracted.format === 'csv' && Array.isArray(extracted.table)) {
-      var rows = extracted.table; var header = rows[0] || [];
+      var rows = extracted.table, header = rows[0] || [];
       for (var i = 1; i < rows.length; i++) {
         var line = header.map(function (h, j) { return (h || 'col' + (j + 1)) + ': ' + (rows[i][j] == null ? '' : rows[i][j]); }).join('; ');
-        push(line, { section: 'row ' + i, location: 'صف ' + i, kind: 'table' });
+        push(line, { section: 'row ' + i, location: 'صف ' + i, kind: 'table' }, 0);
       }
-      if (rows.length <= 1) push(extracted.text || '', { kind: 'table' });
+      if (rows.length <= 1) push(extracted.text || '', { kind: 'table' }, 0);
     } else {
-      // section-aware for md/html
       var sections = Array.isArray(extracted.sections) ? extracted.sections : [];
       var body = extracted.text || '';
       if (sections.length) {
-        var parts = splitByHeadings(body);
-        parts.forEach(function (part) { push(part.text, { section: part.title, location: part.title, kind: 'section' }); });
-      } else {
-        push(body, { kind: 'text' });
-      }
+        var parts = splitByHeadings(body, sections);
+        parts.forEach(function (part) { push(part.text, { section: part.title, location: part.title, kind: 'section' }, part.start); });
+      } else push(body, { kind: 'text' }, 0);
     }
     return chunks;
   }
 
-  function splitByHeadings(text) {
-    var lines = String(text || '').split(/\r?\n/); var out = []; var cur = { title: '', text: '' };
-    lines.forEach(function (l) {
-      var m = l.match(/^#{1,6}\s+(.+)/);
-      if (m) { if (cur.text.trim()) out.push(cur); cur = { title: m[1].trim(), text: l + '\n' }; }
-      else cur.text += l + '\n';
+  function splitByHeadings(text, sectionMeta) {
+    text = String(text || '');
+    var lines = text.split(/\r?\n/), out = [], cur = { title: '', text: '', start: 0 };
+    var offset = 0, titles = (sectionMeta || []).map(function (s) { return String(s.title || '').trim(); });
+    lines.forEach(function (line) {
+      var m = line.match(/^#{1,6}\s+(.+)/);
+      if (m) {
+        if (cur.text.trim()) { cur.end = offset; out.push(cur); }
+        cur = { title: m[1].trim(), text: line + '\n', start: offset };
+      } else cur.text += line + '\n';
+      offset += line.length + 1;
     });
-    if (cur.text.trim()) out.push(cur);
-    if (!out.length) out.push({ title: '', text: text });
+    if (cur.text.trim()) { cur.end = text.length; out.push(cur); }
+    if (!out.length) out.push({ title: titles[0] || '', text: text, start: 0, end: text.length });
+    if (titles.length) out.forEach(function (part, index) { if (!part.title && titles[index]) part.title = titles[index]; });
+    return out;
+  }
+
+  function splitBoundedDetailed(text, size, overlap) {
+    text = String(text || '');
+    size = Math.max(1, Number(size) || 900);
+    overlap = Math.max(0, Math.min(Number(overlap) || 0, Math.max(0, size - 1)));
+    if (!text.length) return [];
+    var out = [], start = 0;
+    while (start < text.length) {
+      var hardEnd = Math.min(text.length, start + size), end = hardEnd;
+      if (hardEnd < text.length) {
+        var windowText = text.slice(start, hardEnd);
+        var boundaries = [windowText.lastIndexOf('\n\n'), windowText.lastIndexOf('. '), windowText.lastIndexOf('؟ '), windowText.lastIndexOf('! '), windowText.lastIndexOf(' ')];
+        var boundary = Math.max.apply(Math, boundaries);
+        if (boundary >= Math.floor(size * 0.55)) end = start + boundary + 1;
+        else {
+          var nextSpace = text.indexOf(' ', hardEnd), nextNewline = text.indexOf('\n', hardEnd);
+          var next = [nextSpace, nextNewline].filter(function (x) { return x >= 0; }).sort(function (a, b) { return a - b; })[0];
+          if (next >= 0 && next - start <= size + 160) end = next;
+        }
+      }
+      var left = start, right = end;
+      while (left < right && /\s/.test(text[left])) left++;
+      while (right > left && /\s/.test(text[right - 1])) right--;
+      if (right > left) out.push({ text: text.slice(left, right), start: left, end: right });
+      if (end >= text.length) break;
+      var nextStart = Math.max(start + 1, end - overlap);
+      while (nextStart > start && !/\s/.test(text[nextStart - 1])) nextStart--;
+      while (nextStart < text.length && /\s/.test(text[nextStart])) nextStart++;
+      start = nextStart > start ? nextStart : end;
+    }
     return out;
   }
 
   function splitBounded(text, size, overlap) {
-    text = String(text || '');
-    if (text.length <= size) return [text];
-    var paragraphs = text.split(/\n{2,}/); var out = []; var buf = '';
-    function flush() { if (buf.trim()) out.push(buf.trim()); buf = ''; }
-    paragraphs.forEach(function (para) {
-      if ((buf + '\n\n' + para).length > size && buf) flush();
-      if (para.length > size) {
-        flush();
-        // hard split with overlap on sentence boundaries
-        var step = Math.max(1, size - overlap); var i = 0;
-        while (i < para.length) { out.push(para.slice(i, i + size).trim()); i += step; }
-      } else { buf = buf ? buf + '\n\n' + para : para; }
-    });
-    flush();
-    return out.length ? out : [text.slice(0, size)];
+    return splitBoundedDetailed(text, size, overlap).map(function (part) { return part.text; });
   }
 
-  return { chunkDocument: chunkDocument, splitBounded: splitBounded, splitByHeadings: splitByHeadings };
+  return { chunkDocument: chunkDocument, splitBounded: splitBounded, splitByHeadings: splitByHeadings, splitBoundedDetailed: splitBoundedDetailed };
 }));
