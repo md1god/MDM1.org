@@ -299,11 +299,9 @@
     state.loading = true;
     var until = Number(saved.expires_at) * 1000 - Date.now();
     if (until <= 60000 && saved.refresh_token) {
-      return api('/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: saved.refresh_token } })
-        .then(function (s) { return adoptSession(s, true); })
-        .catch(function () { clearSession(); state.error = 'تعذّر تجديد جلسة الحساب.'; return null; })
-        .then(function () { return loadUser(); })
-        .then(function (user) { state.loading = false; emit(); return Boolean(user && state.session); });
+      return ensureToken().then(function () { return loadUser(); })
+        .then(function (user) { state.loading = false; emit(); return Boolean(user && state.session); })
+        .catch(function () { clearSession(); state.error = 'تعذّر تجديد جلسة الحساب.'; state.loading = false; emit(); return false; });
     }
     if (until <= 0) { clearSession(); state.loading = false; emit(); return Promise.resolve(false); }
     return loadUser().then(function () { state.loading = false; emit(); return true; });
@@ -435,7 +433,7 @@
     if (!s.signedIn) return '🔒 المكتب مقفل — تسجيل الدخول بحساب Google إلزامي لقراءة بياناتك من Supabase.';
     if (!s.googleReady) return '⚠️ الحساب الحالي (' + s.provider + ') غير مسموح به داخل المكتب. سجّل الدخول بحساب Google.';
     if (s.requiresTotp) return '🔐 الحساب مرتبط (' + s.email + ') — مطلوب رمز المصادقة الثنائية لتفعيل الإرسال.';
-    return '✅ هوية Google مؤكدة' + (s.email ? ' — ' + esc(s.email) : '') +
+    return '✅ هوية Google مؤكدة' + (s.email ? ' — ' + s.email : '') +
       (s.verifiedFactors ? ' · حماية ثنائية مفعّلة' : ' · حماية ثنائية غير مفعّلة');
   }
   function updatePanelStatus() {
