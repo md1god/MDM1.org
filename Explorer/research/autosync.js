@@ -17,7 +17,7 @@
     var pollMs = opts.pollMs != null ? opts.pollMs : 3000;
     var canWatch = typeof fsx.changes === 'function' || opts.forceWatch === true;
     var mode = opts.mode || (canWatch ? 'watch+poll' : 'periodic-rescan+manual');
-    var active = false, syncing = false, pending = false, seq = 0, timer = null, interval = null, current = null;
+    var active = false, syncing = false, pending = false, seq = 0, timer = null, interval = null, current = null, runToken = 0;
     var state = { active: false, mode: mode, status: 'stopped', lastError: null, lastSyncAt: null, since: 0, projectId: projectId, rel: rel, syncing: false };
 
     function set(s, e) { state.status = s; state.syncing = syncing; if (e !== undefined) state.lastError = e; if (opts.onState) try { opts.onState(getState()); } catch (x) {} }
@@ -26,17 +26,21 @@
 
     async function scanNow(reason) {
       if (!active) return null;
-      if (syncing && current) { try { await current; } catch (e) {} }                     // wait for in-flight; NO overlap
+      // No overlap: wait (repeatedly) for any in-flight scan before starting ours.
+      while (syncing && current) { try { await current; } catch (e) {} }
       if (!active) return null;
+      var token = ++runToken;
       syncing = true; set('syncing'); current = null;
       var result = null;
       try {
         current = kb.scanFolder(fsx, projectId, rel);
         result = await current;
+        if (token !== runToken || !active) return null;             // stopped/superseded: discard this result
         state.lastSyncAt = new Date().toISOString();
         syncing = false;
         set(result && result.ok ? 'ok' : 'partial', result && result.ok ? null : (result && (result.failed[0] || result.errors[0]) ? (result.failed[0] || result.errors[0]).message : null));
       } catch (e) {
+        if (token !== runToken || !active) return null;
         syncing = false;
         set('error', e.message || String(e));
       }
@@ -51,6 +55,7 @@
       try {
         var wasDisconnected = state.status === 'disconnected';
         var d = await fsx.changes(state.since);
+        if (!active) return;
         state.since = (d && d.seq != null) ? d.seq : state.since;
         if (wasDisconnected) {
           set('ok', null);
@@ -58,9 +63,9 @@
         } else if (d && d.changes && d.changes.length) {
           schedule(debounceMs);
         } else if (state.status !== 'syncing') {
-          set(state.status, null);
+          set(state.status);                                       // keep lastError; don't clear it on every poll
         }
-      } catch (e) { set('disconnected', e.message || String(e)); /* keep data; safe scan won't wipe; will retry */ }
+      } catch (e) { if (active) set('disconnected', e.message || String(e)); /* keep data; safe scan won't wipe; will retry */ }
     }
 
     function start() {
@@ -70,7 +75,7 @@
       interval = setInterval(pollChanges, pollMs);
       return api;
     }
-    function stop() { active = false; state.active = false; clearTimeout(timer); clearInterval(interval); timer = null; interval = null; syncing = false; pending = false; set('stopped', null); return api; }
+    function stop() { active = false; state.active = false; runToken++; clearTimeout(timer); clearInterval(interval); timer = null; interval = null; syncing = false; pending = false; set('stopped', null); return api; }
     async function syncNow() { if (syncing && current) { try { await current; } catch (e) {} } return scanNow('manual'); }
     function getState() { return JSON.parse(JSON.stringify(state)); }
 

@@ -19,7 +19,9 @@
 
   function ngrams(s, n) { var out = []; s = s.replace(/\s+/g, '_'); for (var i = 0; i + n <= s.length; i++) out.push(s.slice(i, i + n)); return out; }
 
-  /* Arabic light-stemming for matching (copy only; original untouched). */
+  /* Arabic light-stemming for matching (copy only; original untouched).
+     Never stem very short tokens: removing a prefix/suffix from 2-3 letters
+     destroys the word instead of normalising it. */
   function lightStem(tok) {
     var t = String(tok || '');
     if (t === 'الله' || t === 'والله') return t === 'والله' ? 'الله' : t;
@@ -94,6 +96,7 @@
         return vectors;
       }
     };
+    return api;
   }
 
   async function remoteEmbed(provider, texts) {
@@ -114,6 +117,17 @@
     var dim = vectors[0].length;
     if (vectors.some(function (v) { return v.length !== dim; })) throw new Error('أبعاد متجهات embedding غير متطابقة');
     return vectors;
+  }
+
+  async function remoteEmbedBatch(provider, texts) {
+    var url = provider.url; if (!url) throw new Error('رابط المزوّد غير مضبوط');
+    var headers = { 'Content-Type': 'application/json' }; if (provider.apiKey) headers['Authorization'] = 'Bearer ' + provider.apiKey;
+    var res = await fetch(url, { method: 'POST', headers: headers, body: JSON.stringify({ model: provider.model, input: texts }) });
+    if (!res.ok) throw new Error('provider HTTP ' + res.status);
+    var j = await res.json();
+    var rows = (j.data || j.embeddings || []).map(function (x) { return x && (x.embedding || x); }).filter(function (x) { return Array.isArray(x); });
+    if (rows.length !== texts.length) throw new Error('استجابة embedding جماعية غير متوقعة');
+    return rows;
   }
 
   return { createEmbedder: createEmbedder, builtinEmbed: builtinEmbed, cosine: cosine, DIM: DIM, lightStem: lightStem };

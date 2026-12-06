@@ -13,14 +13,26 @@
   var DB_VERSION = 2;
   var STORES = ['projects', 'docs', 'chunks', 'tasks', 'reports', 'team', 'kv', 'conversations', 'logs', 'sync_meta'];
 
+  /* Deep-clone plain data while preserving live objects (FileSystem handles,
+     File/Blob, Date) that JSON cloning would destroy. */
+  function clone(value) {
+    if (value == null || typeof value !== 'object') return value;
+    if (Array.isArray(value)) return value.map(clone);
+    var proto = Object.getPrototypeOf(value);
+    if (proto !== Object.prototype && proto !== null) return value;
+    var out = {};
+    Object.keys(value).forEach(function (k) { out[k] = clone(value[k]); });
+    return out;
+  }
+
   function MemoryBackend() {
     this.data = {};
     STORES.forEach(function (s) { this.data[s] = new Map(); }, this);
   }
-  MemoryBackend.prototype.put = function (store, obj) { this.data[store].set(obj.id, JSON.parse(JSON.stringify(obj))); return Promise.resolve(obj); };
-  MemoryBackend.prototype.get = function (store, id) { var v = this.data[store].get(id); return Promise.resolve(v ? JSON.parse(JSON.stringify(v)) : undefined); };
+  MemoryBackend.prototype.put = function (store, obj) { this.data[store].set(obj.id, clone(obj)); return Promise.resolve(obj); };
+  MemoryBackend.prototype.get = function (store, id) { var v = this.data[store].get(id); return Promise.resolve(v ? clone(v) : undefined); };
   MemoryBackend.prototype.del = function (store, id) { this.data[store].delete(id); return Promise.resolve(); };
-  MemoryBackend.prototype.all = function (store) { return Promise.resolve(Array.from(this.data[store].values()).map(function (v) { return JSON.parse(JSON.stringify(v)); })); };
+  MemoryBackend.prototype.all = function (store) { return Promise.resolve(Array.from(this.data[store].values()).map(clone)); };
   MemoryBackend.prototype.clear = function (store) { this.data[store].clear(); return Promise.resolve(); };
   MemoryBackend.prototype.purgeProject = function (projectId) {
     STORES.forEach(function (s) {
@@ -47,20 +59,22 @@
     return Promise.resolve(doc);
   };
 
-  function IDBBackend(name) { this.name = name || DB_NAME; this._db = null; }
+  function IDBBackend(name) { this.name = name || DB_NAME; this._db = null; this._opening = null; }
   IDBBackend.prototype.open = function () {
     var self = this;
     if (self._db) return Promise.resolve(self._db);
-    return new Promise(function (resolve, reject) {
+    if (self._opening) return self._opening;             // one connection even under concurrent calls
+    self._opening = new Promise(function (resolve, reject) {
       if (typeof indexedDB === 'undefined') { reject(new Error('IndexedDB غير متاح')); return; }
       var req = indexedDB.open(self.name, DB_VERSION);
       req.onupgradeneeded = function () {
         var db = req.result;
         STORES.forEach(function (s) { if (!db.objectStoreNames.contains(s)) db.createObjectStore(s, { keyPath: 'id' }); });
       };
-      req.onsuccess = function () { self._db = req.result; resolve(self._db); };
-      req.onerror = function () { reject(req.error || new Error('فشل فتح IndexedDB')); };
+      req.onsuccess = function () { self._db = req.result; self._opening = null; resolve(self._db); };
+      req.onerror = function () { self._opening = null; reject(req.error || new Error('فشل فتح IndexedDB')); };
     });
+    return self._opening;
   };
   IDBBackend.prototype._tx = function (store, mode) {
     var self = this;
@@ -162,7 +176,8 @@
   Store.prototype.byProject = function (store, projectId) {
     return this.all(store).then(function (rows) { return rows.filter(function (r) { return r.projectId === projectId; }); });
   };
-  /* Delete every record of a project across stores (project deletion). */
+  /* Delete every record of a project across stores (project deletion).
+     Tombstones are written so a later cloud merge cannot resurrect the project. */
   Store.prototype.commitDocumentIndex = function (doc, chunks) {
     if (!this.backend || typeof this.backend.commitDocumentIndex !== 'function') {
       return Promise.reject(new Error('التخزين لا يدعم الاستبدال الذرّي لفهرس المستند'));
@@ -171,8 +186,37 @@
   };
   Store.prototype.purgeProject = function (projectId) {
     if (!projectId) return Promise.reject(new Error('معرّف المشروع مطلوب'));
-    if (this.backend && typeof this.backend.purgeProject === 'function') return this.backend.purgeProject(projectId);
-    return Promise.reject(new Error('التخزين لا يدعم الحذف الذرّي للمشروع'));
+    if (!this.backend || typeof this.backend.purgeProject !== 'function') {
+      return Promise.reject(new Error('التخزين لا يدعم الحذف الذرّي للمشروع'));
+    }
+    var self = this, now = Date.now(), seq = 0;
+    var dataStores = STORES.filter(function (s) { return s !== 'projects' && s !== 'kv' && s !== 'sync_meta'; });
+    var tombstones = [];
+    return Promise.all(dataStores.map(function (s) { return self.all(s); })).then(function (lists) {
+      lists.forEach(function (rows, i) {
+        (rows || []).forEach(function (row) { if (row && row.projectId === projectId && row.id != null) tombstones.push({ store: dataStores[i], id: row.id }); });
+      });
+      return self.all('projects');
+    }).then(function (projects) {
+      (projects || []).forEach(function (row) { if (row && String(row.id) === String(projectId)) tombstones.push({ store: 'projects', id: projectId }); });
+      return self.all('kv');
+    }).then(function (kvRows) {
+      var fsPrefix = 'mufassir.fs.' + projectId, bridgePrefix = 'mufassir.bridge.' + projectId;
+      var locals = (kvRows || []).filter(function (row) {
+        return row && typeof row.id === 'string' && (row.id === fsPrefix || row.id === bridgePrefix || row.id.indexOf(fsPrefix + '.') === 0 || row.id.indexOf(bridgePrefix + '.') === 0);
+      });
+      return Promise.all(locals.map(function (row) { return self.backend.del('kv', row.id); }));
+    }).then(function () {
+      return self.backend.purgeProject(projectId);
+    }).then(function () {
+      var chain = Promise.resolve();
+      tombstones.forEach(function (t) {
+        chain = chain.then(function () {
+          return self.backend.put('sync_meta', { id: t.store + ':' + String(t.id), store: t.store, recordId: String(t.id), updatedAt: now + (seq++), deleted: true });
+        });
+      });
+      return chain;
+    });
   };
 
   function open() {

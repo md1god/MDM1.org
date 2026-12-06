@@ -127,11 +127,29 @@
     return out;
   }
 
-  function sourceFilter(agent) { return null; }   // source restriction enforced in allowedSource
+  /* Exact/prefix source matching. A bare substring match would let "a" match every
+     file, and an empty entry would match everything, so reject both. */
+  function sourceAllowed(allowed, chunk) {
+    chunk = chunk || {};
+    var file = String(chunk.file || ''), docId = chunk.docId != null ? String(chunk.docId) : '';
+    return allowed.some(function (a) {
+      a = String(a == null ? '' : a); if (!a) return false;
+      if (docId && docId === a) return true;
+      var base = a.replace(/[\\/]+$/, '');
+      return file === base || file.indexOf(base + '/') === 0 || file.indexOf(base + '\\') === 0;
+    });
+  }
+  /* Pre-filter so retrieval spends its k budget only on the agent's own sources.
+     Returns null when the agent may read the whole project. */
+  function sourceFilter(agent) {
+    var allowed = (agent && agent.accessibleSources) || ['project-kb'];
+    if (allowed.indexOf('*') !== -1 || allowed.indexOf('project-kb') !== -1) return null;
+    return function (chunk) { return sourceAllowed(allowed, chunk); };
+  }
   function allowedSource(agent, chunk) {
-    var allowed = (agent.accessibleSources || ['project-kb']);
+    var allowed = (agent && agent.accessibleSources) || ['project-kb'];
     if (allowed.indexOf('*') !== -1 || allowed.indexOf('project-kb') !== -1) return true;
-    return allowed.some(function (a) { return String(chunk.file || '').indexOf(a) !== -1 || chunk.docId === a; });
+    return sourceAllowed(allowed, chunk);
   }
 
   return { executeAgent: executeAgent, roleInstructions: roleInstructions, resolveModel: resolveModel, modelAvailable: modelAvailable, externalAllowed: externalAllowed, ROLE_INSTRUCTIONS: ROLE_INSTRUCTIONS };

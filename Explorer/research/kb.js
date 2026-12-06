@@ -44,7 +44,7 @@
     var hashInput = typeof raw === 'string' ? raw : (raw == null ? new Uint8Array(0) : (raw instanceof Uint8Array ? raw : new Uint8Array(raw)));
     var contentHash = await util.sha256Hex(hashInput);
     var sourceKey = input.sourceKey || input.path || name;
-    var docId = this._docId(projectId, sourceKey);
+    var docId = await this._docId(projectId, sourceKey);
 
     var existing = await this.store.get('docs', docId);
     var activeEmbeddingModel = embeddingTag(this.embedder);
@@ -270,7 +270,7 @@
      - records scan result in project timeline. */
   KB.prototype.scanFolder = async function (fsx, projectId, rel, options) {
     options = options || {}; rel = normSlash(rel || '').replace(/\/+$/, '');
-    var self = this; var listed = {}, okDirs = {}, seen = {}; var changed = 0, unchanged = 0, removed = 0, ignored = 0, processed = 0;
+    var self = this; var listed = {}, okDirs = {}, dirEntries = {}, seen = {}; var changed = 0, unchanged = 0, removed = 0, ignored = 0, processed = 0;
     var errors = [], failed = []; var scanComplete = true;
     var before = (await this.listDocs(projectId)).filter(function (d) { return d.sourcePath && inScope(d.sourcePath, rel); });
 
@@ -279,8 +279,11 @@
       try { entries = await fsx.list(dir); }
       catch (e) { scanComplete = false; errors.push({ dir: dir, kind: classifyFsError(e, 'dir'), message: e.message || String(e) }); return; }
       okDirs[normSlash(dir)] = 1;
+      dirEntries[normSlash(dir)] = dirEntries[normSlash(dir)] || {};
       for (var i = 0; i < entries.length; i++) {
-        var e = entries[i]; if (e.symlink) { ignored++; continue; }
+        var e = entries[i];
+        dirEntries[normSlash(dir)][e.name] = e.symlink ? 'symlink' : (e.kind === 'directory' ? 'dir' : 'file');
+        if (e.symlink) { ignored++; continue; }
         var sourcePath = normSlash(e.path);
         if (e.kind === 'directory') { await walk(e.path); continue; }
         // file
@@ -300,13 +303,28 @@
 
     try { await walk(rel); } catch (e) { scanComplete = false; errors.push({ dir: rel, kind: classifyFsError(e, 'dir'), message: e.message || String(e) }); }
 
-    // REMOVAL ONLY on a fully successful scan; parent dir listed; file truly absent; in scope; not read-failed.
+    // REMOVAL ONLY on a fully successful scan; file truly absent; in scope; not read-failed.
+    // A doc is deletable only when every ancestor directory was successfully listed OR an
+    // ancestor listing proves the containing directory itself no longer exists.
+    function confirmedAbsent(sp) {
+      var base = normSlash(rel); var baseParts = base ? base.split('/').filter(Boolean) : [];
+      var parts = normSlash(sp).split('/').filter(Boolean).slice(baseParts.length); var cur = base;
+      for (var i = 0; i < parts.length; i++) {
+        var entries = dirEntries[cur];
+        if (!entries) return false;                        // ancestor not listed -> cannot confirm
+        var kind = entries[parts[i]];
+        if (i === parts.length - 1) return kind !== 'file'; // final segment truly absent (deleted or changed type)
+        if (kind === undefined) return true;                // ancestor directory gone -> file gone
+        if (kind !== 'dir') return false;                   // path is now a file/symlink -> do not silently delete
+        cur = cur ? cur + '/' + parts[i] : parts[i];
+      }
+      return false;
+    }
     if (scanComplete && errors.length === 0 && failed.length === 0) {
       for (var d = 0; d < before.length; d++) {
         var doc = before[d]; var sp = normSlash(doc.sourcePath);
         if (listed[sp] || seen[sp]) continue;
-        var parent = parentOf(sp);
-        if (!okDirs[normSlash(parent)] && !okDirs[normSlash(rel)]) continue;   // parent not listed -> don't delete
+        if (!confirmedAbsent(sp)) continue;
         await this.removeDocument(projectId, doc.id); removed++;
       }
     } else { /* keep previous index intact on any partial error */ }

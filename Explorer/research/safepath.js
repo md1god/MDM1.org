@@ -56,6 +56,7 @@
       // Windows trailing dot/space + reserved names
       if (seg.indexOf(':') !== -1) fail('اسم مقطع غير آمن (:)', 'PATH_WIN_UNSAFE');   // NTFS alternate data streams
       if (/[. ]$/.test(seg)) fail('اسم مقطع غير آمن', 'PATH_WIN_UNSAFE');
+      if (seg.indexOf(':') !== -1) fail('تدفقات NTFS البديلة (:) ممنوعة', 'PATH_WIN_UNSAFE');
       if (WIN_RESERVED.test(seg)) fail('اسم محجوز في Windows', 'PATH_WIN_RESERVED');
       if (seg.indexOf('\u0000') !== -1) fail('NUL في المسار ممنوع', 'PATH_NUL');
       out.push(seg);
@@ -78,7 +79,8 @@
   function normalizeAbs(p, sep) {
     sep = sep || '/';
     var s = String(p).replace(/[\\/]+/g, sep);
-    if (s.length > sep.length && s.endsWith(sep)) s = s.slice(0, -sep.length);
+    var driveRoot = /^[A-Za-z]:\\$/.test(s) && sep === '\\';
+    if (!driveRoot && s.length > sep.length && s.endsWith(sep)) s = s.slice(0, -sep.length);
     return s;
   }
 

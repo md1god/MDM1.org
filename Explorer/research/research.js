@@ -123,7 +123,12 @@
     // no fabricated source names
     // Quran immutability: QURAN_ORIGINAL claims must match stored original verbatim
     result.claims.filter(function (c) { return c.category === CATEGORY.QURAN_ORIGINAL; }).forEach(function (c) {
-      (c.citations || []).forEach(function (cit) { var chunk = corpusByChunkId[cit.chunkId]; if (chunk && chunk.original && c.verbatim && c.verbatim !== chunk.original) issues.push({ type: 'quran-altered', chunkId: cit.chunkId }); });
+      (c.citations || []).forEach(function (cit) {
+        var chunk = corpusByChunkId[cit.chunkId];
+        if (!chunk) return;                                          // reported as bad-citation already
+        if (!chunk.original) { issues.push({ type: 'quran-original-missing', chunkId: cit.chunkId }); return; }
+        if (c.verbatim && c.verbatim !== chunk.original) issues.push({ type: 'quran-altered', chunkId: cit.chunkId });
+      });
     });
     // missing evidence flagged
     if (result.missing && result.missing.length) issues.push({ type: 'missing-evidence', items: result.missing });

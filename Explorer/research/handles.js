@@ -29,9 +29,16 @@
     var handle = await getHandle(store, projectId);
     if (!handle) return { handle: null, permission: 'unknown', connected: false, restored: false, reason: 'no-saved-handle' };
     var permission = await queryPermission(handle, mode || 'readwrite');
-    // verify still accessible (not removed/unmounted) without granting broader access
+    // Verify the handle is still usable WITHOUT granting broader access and
+    // WITHOUT getDirectoryHandle('.') (rejected by the File System Access API).
     var connected = false;
-    if (isGranted(permission)) { try { /* shallow probe */ await handle.getDirectoryHandle('.', { create: false }).catch(function () {}); connected = true; } catch (e) { connected = true; } }
+    if (isGranted(permission)) {
+      try {
+        if (typeof handle.values === 'function') { await handle.values().next(); connected = true; }
+        else if (typeof handle.keys === 'function') { await handle.keys().next(); connected = true; }
+        else connected = true;                                  // cannot probe further; trust granted permission
+      } catch (e) { connected = false; }
+    }
     return { handle: handle, permission: permission, connected: connected, restored: true };
   }
 
