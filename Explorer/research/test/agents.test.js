@@ -24,6 +24,8 @@ test('real model call per agent when model enabled; agent-specific instructions 
   const out = await Agents.executeAgent(agent, { id: 't', projectId: pid, question: 'ما معنى الرحمة؟' }, ctx);
   assert.equal(out.aiExecuted, true); assert.equal(out.analysis, 'تحليل وكيل'); assert.equal(calls.length, 1); assert.equal(calls[0].req.system, 'INSTRUCTIONS-NAHW');   // own instructions
   assert.ok(out.evidence.length >= 1); assert.equal(out.status, 'succeeded'); assert.equal(out.handoff.to, 'manager');
+  assert.ok(out.lenses.some(lens => lens.key === 'critical'));
+  assert.ok(calls[0].req.prompt.includes('عدسات استكشاف ملائمة للأدلة'));
 });
 
 test('no model -> honest offline; NOT fabricated; aiExecuted=false', async () => {
@@ -45,6 +47,7 @@ test('source restriction per agent', async () => {
   const agent = { name: 'x', roleKey: 'x', specialty: 's', accessibleSources: ['tafsir.txt'], enabled: true };
   const out = await Agents.executeAgent(agent, { projectId: pid, question: 'الرحمة' }, { kb });
   assert.ok(out.evidence.every(e => (e.file || '').includes('tafsir'))); assert.ok(!out.evidence.some(e => (e.file || '').includes('nahw')));
+  assert.ok(out.lenses.every(lens => (lens.evidence || []).every(e => (e.file || '').includes('tafsir'))));
 });
 
 test('manager REAL orchestration: split, dispatch to specialists, per-agent exec, collect, conflicts+gaps, independent reviewer, approval gated', async () => {
@@ -71,4 +74,22 @@ test('failed agent -> failed task, not fake success; retry; no fabricated findin
   assert.ok(r.findings.every(x => !x.analysis));                 // no fabricated output
   assert.ok(r.findings.some(x => x.aiExecuted === false));
   assert.equal(r.aiExecuted, false); assert.equal(r.approved, r.draft.approved);
+});
+
+test('specialist agent runs an evidence-gated lens query and receives its rule in the prompt', async () => {
+  const { kb } = fresh();
+  const pid = 'lens-agent';
+  await kb.indexDocument(pid, { name: 'quran.txt', bytes: enc('الرحمن الرحيم مالك يوم الدين.'), sourceKey: 'quran.txt' });
+  let prompt = '';
+  const out = await Agents.executeAgent({
+    name: 'باحث النص', roleKey: 'quran-text', specialty: 'النص القرآني',
+    instructions: 'تعليمات الاختبار', enabled: true, accessibleSources: ['project-kb']
+  }, { projectId: pid, question: 'ما تفسير الآية؟' }, {
+    kb, quranReferences: [{ surah_number: 1, ayah_number: 1 }],
+    defaultProvider: { type: 'local-openai', baseUrl: 'http://127.0.0.1:11434/v1', model: 'm' },
+    generate: async (_cfg, req) => { prompt = req.prompt; return { text: 'تحليل تجريبي' }; }
+  });
+  assert.ok(out.lenses.some((lens) => lens.key === 'literal' && lens.status === 'applied'));
+  assert.ok(out.evidence.some((item) => item.file === 'quran.txt'));
+  assert.match(prompt, /الفهم الحرفي والظاهر/);
 });
