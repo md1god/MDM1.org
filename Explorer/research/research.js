@@ -339,18 +339,19 @@
     var accepted = [];
     parsed.claims.slice(0, 8).forEach(function (candidate) {
       var text = String(candidate && candidate.text || '').trim();
-      if (!text || text.length > 2000 || !Array.isArray(candidate.citations)) return;
-      var citations = [];
-      candidate.citations.slice(0, 5).forEach(function (citation) {
+      if (!text || text.length > 2000 || !Array.isArray(candidate.citations) ||
+          candidate.citations.length === 0 || candidate.citations.length > 5) return;
+      var citations = [], citationFailure = false;
+      candidate.citations.forEach(function (citation) {
         var id = String(citation && citation.chunkId || '');
         var quote = String(citation && (citation.snippet || citation.quote) || '').trim();
-        if (!id || !quote || !Object.prototype.hasOwnProperty.call(allowed, id)) return;
+        if (!id || !quote || !Object.prototype.hasOwnProperty.call(allowed, id)) { citationFailure = true; return; }
         var sourceItem = allowed[id];
         var check = verifyCitation({ chunkId: id, snippet: quote }, corpusByChunkId);
-        if (!check.ok) return;
+        if (!check.ok) { citationFailure = true; return; }
         citations.push(Object.assign({}, sourceItem, { snippet: quote }));
       });
-      if (citations.length) accepted.push({
+      if (!citationFailure && citations.length === candidate.citations.length) accepted.push({
         id: 'model-claim-' + (accepted.length + 1), text: text,
         category: CATEGORY.MODEL_ANALYSIS, citations: citations,
         status: 'citation-checked-not-semantically-verified'
