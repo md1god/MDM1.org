@@ -327,6 +327,7 @@
     var priorityIndex = Object.create(null);
     priority.forEach(function (key, index) { priorityIndex[key] = index; });
     var templates = {
+      critical: 'الأدلة المعارضة والتفسيرات البديلة والقرائن التي قد تنقض الفرضية حول: ',
       literal: 'النصوص الأصلية والسياق المباشر المتصل بالسؤال: ',
       analytical: 'تفكيك الادعاءات والمقدمات والنتائج والأدلة المتصلة بالسؤال: ',
       linguistic: 'الجذور والصيغ والاستعمالات اللغوية الموثقة لموضوع السؤال: ',
