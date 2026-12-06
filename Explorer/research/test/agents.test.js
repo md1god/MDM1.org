@@ -2,7 +2,7 @@
 /* Phase-5: REAL specialized agents. */
 const test = require('node:test'); const assert = require('node:assert');
 const Store = require('../store.js'); const { KB } = require('../kb.js'); const Embed = require('../embed.js');
-const { Tasks } = require('../tasks.js'); const { Team } = require('../team.js'); const Agents = require('../agents.js');
+const { Tasks } = require('../tasks.js'); const { Team } = require('../team.js'); const Agents = require('../agents.js'); const Research = require('../research.js');
 
 function fresh() { const s = new Store.Store(new Store.MemoryBackend()); const tasks = new Tasks(s); const kb = new KB(s, Embed.createEmbedder({ type: 'builtin' })); return { store: s, tasks, kb, team: new Team(s, tasks) }; }
 const enc = s => new TextEncoder().encode(s);
@@ -113,4 +113,9 @@ test('team draft retains evidence-gated lenses proposed by its specialist agents
   assert.ok(result.draft.agentLenses.length > 0);
   assert.ok(result.draft.lenses.some((lens) => !!lens.agent));
   assert.ok(result.draft.agentLenses.every((lens) => lens.agent));
+});
+
+test('research exposes evidence-gated lens planning to agent runtime', () => {
+  const lenses = Research.suggestLenses('ما معنى الرحمة؟', [{ file: 's.txt', text: 'الرحمة أساس' }], [], 1);
+  assert.ok(lenses.some((lens) => lens.key === 'critical'));
 });
