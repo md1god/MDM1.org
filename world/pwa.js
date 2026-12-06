@@ -89,7 +89,7 @@
 /* In-app browser view (address bar, back/forward/reload) used by every app button on /world/. */
 (function () {
   var s = document.createElement('script');
-  s.src = '/world/browser.js?v=1';
+  s.src = '/world/browser.js?v=world2';
   s.defer = true;
   document.head.appendChild(s);
 })();
