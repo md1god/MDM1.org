@@ -26,6 +26,7 @@ test('failed critical review performs bounded external gap retrieval', async () 
   assert.ok(calls > 0);
   assert.ok(calls <= 2);
   assert.equal(result.review.attempts, 1);
+  assert.equal(result.review.passed, false);
 });
 
 test('evidence dedupe keeps the highest score and does not collapse unrelated sources without chunkId', () => {
