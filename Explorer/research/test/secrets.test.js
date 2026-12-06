@@ -41,3 +41,10 @@ test('prototype-named session secret can be stored and removed safely', async ()
     Secrets.clearSession();
   }
 });
+
+test('secret names must be non-empty strings', async () => {
+  for (const bad of ['', '   ', null, undefined, 5, {}]) {
+    await assert.rejects(() => Secrets.setSecret(bad, 'v'));
+    await assert.rejects(() => Secrets.getSecret(bad));
+  }
+});

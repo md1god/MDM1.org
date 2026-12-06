@@ -53,3 +53,13 @@ test('isInside prefix safety (no /root vs /root2 confusion)', () => {
   assert.equal(SP.isInside('/root', '/root', '/'), true);
   assert.equal(SP.isInside('/root', '/root2/a', '/'), false);
 });
+
+test('rejects encoded control characters and NTFS streams, handles root "/"', () => {
+  assert.throws(() => SP.cleanRelativePath('a%0ab'), { code: 'PATH_CONTROL' });
+  assert.throws(() => SP.cleanRelativePath('a%7fb'), { code: 'PATH_CONTROL' });
+  assert.throws(() => SP.cleanRelativePath('file.txt:stream'), { code: 'PATH_WIN_UNSAFE' });
+  assert.equal(SP.joinInside('/', 'a'), '/a');
+  assert.equal(SP.isInside('/', '/a', '/'), true);
+  assert.equal(SP.normalizeAbs('C:\\\\a\\\\\\\\b', '\\'), 'C:\\a\\b');
+  assert.equal(SP.joinInside('/srv/x', 'a/b'), '/srv/x/a/b');
+});

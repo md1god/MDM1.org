@@ -47,3 +47,14 @@ test('newer upsert operation takes precedence over an older delete', () => {
 test('sync excludes secret store and forbidden local paths when sealing payloads', () => {
   assert.deepEqual(Sync.DATA_STORES, ['projects', 'docs', 'chunks', 'tasks', 'reports', 'team', 'conversations', 'logs']);
 });
+
+test('a delete op with a newer timestamp wins and is kept in merged ops', () => {
+  const out = merge({
+    docs: [{ id: 'd1', updatedAt: 5 }],
+    ops: []
+  }, {
+    docs: [],
+    ops: [{ id: 'docs:d1', store: 'docs', recordId: 'd1', updatedAt: 9, deleted: true }]
+  });
+  assert.equal(out.ops.find(o => o.id === 'docs:d1').deleted, true);
+});
