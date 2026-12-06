@@ -71,6 +71,20 @@ test('Arabic light stemming leaves short function words unchanged', () => {
   assert.equal(Embed.lightStem('والله'), 'الله');
 });
 
+test('KB citations retain source path and exact chunk offsets', async () => {
+  const chunk = {
+    id: 'p:doc:x:c0', projectId: 'p', docId: 'p:doc:x', file: 'book.md',
+    sourcePath: '/library/book.md', page: 2, section: 'باب الرحمة',
+    charStart: 120, charEnd: 168, text: 'الرحمة أساس العمل الصالح', vector: []
+  };
+  const kb = new KB.KB({ byProject: async () => [chunk] });
+  const hits = await kb.keywordSearch('p', 'الرحمة', 4);
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0].sourcePath, '/library/book.md');
+  assert.equal(hits[0].charStart, 120);
+  assert.equal(hits[0].charEnd, 168);
+});
+
 test('remote embedding batches inputs and adopts provider vector dimension', async () => {
   const originalFetch = global.fetch;
   let requestBody;
