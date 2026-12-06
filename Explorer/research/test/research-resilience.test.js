@@ -84,6 +84,26 @@ test('structured model claims display only when their exact citations match supp
   assert.doesNotMatch(result.finalAnswer, /يقدم المصدر نصاً محفوظاً/);
 });
 
+
+test('a structured model claim is hidden if any one of its citations is invalid', async () => {
+  const evidence = { chunkId: 'c1', file: 'source.txt', snippet: 'نص أصلي', text: 'هذا نص أصلي محفوظ.' };
+  const kb = {
+    search: async () => [evidence],
+    listChunks: async () => [{ id: 'c1', file: 'source.txt', text: evidence.text }]
+  };
+  const result = await Research.research(kb, 'p', 'سؤال', {
+    maxRetries: 0,
+    generate: async () => ({ text: JSON.stringify({ claims: [{
+      text: 'ادعاء بإحالتين إحداهما مختلقة',
+      citations: [
+        { chunkId: 'c1', snippet: 'نص أصلي' },
+        { chunkId: 'c1', snippet: 'اقتباس غير موجود' }
+      ]
+    }] }) })
+  });
+  assert.equal(result.modelAnalysis.status, 'unverified');
+  assert.equal(result.modelAnalysis.displayable, false);
+});
 test('structured model claims with invented quotations remain hidden', async () => {
   const evidence = { chunkId: 'c1', file: 'source.txt', snippet: 'نص أصلي', text: 'هذا نص أصلي محفوظ.' };
   const kb = {
