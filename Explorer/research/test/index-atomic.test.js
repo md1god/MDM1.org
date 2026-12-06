@@ -144,3 +144,30 @@ test('semantic retrieval excludes vectors produced by a different embedding mode
   const kb = new KB({ byProject: async () => [chunk] }, embedder);
   assert.deepEqual(await kb.semanticSearch('p', 'query', 5), []);
 });
+
+test('setEmbedder atomically updates both document metadata and chunk vectors', async () => {
+  const store = new Store.Store(new Store.MemoryBackend());
+  const initialEmbedder = {
+    type: 'remote', name: 'model-a', version: '1', dim: 2,
+    embedBatch: async (texts) => texts.map(() => [1, 0])
+  };
+  const kb = new KB(store, initialEmbedder);
+  const indexed = await kb.indexDocument('project', {
+    name: 'model.txt', sourceKey: 'model.txt', bytes: bytes('نص لإعادة التضمين.')
+  });
+  const nextEmbedder = {
+    type: 'remote', name: 'model-b', version: '2', dim: 3,
+    embedBatch: async (texts) => texts.map(() => [0, 1, 0])
+  };
+  const switched = await kb.setEmbedder(nextEmbedder, 'project');
+  assert.equal(switched.changed, true);
+  assert.equal(switched.reindexed, 1);
+  assert.deepEqual(switched.failed, []);
+  const doc = await store.get('docs', indexed.doc.id);
+  const chunk = (await store.all('chunks'))[0];
+  assert.equal(doc.embeddingModel, 'model-b@2');
+  assert.equal(doc.embeddingDim, 3);
+  assert.equal(chunk.embeddingModel, 'model-b@2');
+  assert.equal(chunk.embeddingDim, 3);
+  assert.deepEqual(chunk.vector, [0, 1, 0]);
+});
