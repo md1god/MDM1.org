@@ -127,7 +127,20 @@
     });
     // merge agent findings as model analysis (kept separate from original text)
     var agentAnalyses = findings.filter(function (f) { return f.aiExecuted && f.analysis; }).map(function (f) { return { agent: f.agent, analysis: f.analysis, provider: f.provider, model: f.model }; });
+    var agentLenses = [];
+    findings.forEach(function (finding) {
+      (finding.lenses || []).forEach(function (lens) {
+        agentLenses.push(Object.assign({}, lens, { agent: finding.agent || null }));
+      });
+    });
+    var combinedLenses = (draft.lenses || []).slice(), seenLens = Object.create(null);
+    combinedLenses.forEach(function (lens) { seenLens[(lens.agent || 'research') + '|' + lens.key + '|' + (lens.query || '')] = true; });
+    agentLenses.forEach(function (lens) {
+      var key = (lens.agent || 'agent') + '|' + lens.key + '|' + (lens.query || '');
+      if (!seenLens[key]) { seenLens[key] = true; combinedLenses.push(lens); }
+    });
     draft.agentFindings = findings; draft.agentAnalyses = agentAnalyses;
+    draft.agentLenses = agentLenses; draft.lenses = combinedLenses;
     draft.conflicts = (draft.conflicts || []).concat(detectConflicts(findings)); draft.missing = (draft.missing || []).concat(detectGaps(findings));
     var anyAi = findings.some(function (f) { return f.aiExecuted; }); draft.aiExecuted = anyAi; draft.generatedBy = anyAi ? 'agents+offline' : 'offline-extractive';
 
