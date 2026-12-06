@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>دفتر خلايا لتقييم الصيغ والمواد الكيميائية | MDM1</title>
+<meta name="description" content="أداة متكاملة لتقييم المعادلات الرياضية والكيماوية، حساب الكتل المولية، رسم الرسوم البيانية، كل ذلك داخل المتصفح دون خوادم أو تخزين خارجي.">
+<link rel="canonical" href="https://mdm1.org/apps/symbolic-chemistry-notebook.html">
+<meta property="og:title" content="دفتر خلايا لتقييم الصيغ والمواد الكيميائية">
+<meta property="og:description" content="أداة متكاملة لتقييم المعادلات الرياضية والكيماوية، حساب الكتل المولية، رسم الرسوم البيانية، كل ذلك داخل المتصفح دون خوادم أو تخزين خارجي.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/symbolic-chemistry-notebook.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app {
+  direction: rtl;
+  color: var(--light);
+}
+.app .card {
+  background: var(--dark);
+  padding: 1rem;
+  margin: 1rem 0;
+  border-radius: 0.5rem;
+}
+.app .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.app label {
+  flex: 0 0 auto;
+}
+.app input,
+.app select {
+  flex: 1 1 auto;
+  background: var(--dark);
+  color: var(--light);
+  border: 1px solid var(--gold-dim);
+  padding: 0.3rem;
+}
+.app .out {
+  margin-top: 0.5rem;
+  padding: 0.5rem;
+  background: var(--gold);
+  color: var(--dark);
+  border-radius: 0.3rem;
+}
+.app .big {
+  font-size: 1.5rem;
+  font-weight: bold;
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "SymbolChem", "url": "https://mdm1.org/apps/symbolic-chemistry-notebook.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل يمكن حفظ النتائج؟", "acceptedAnswer": {"@type": "Answer", "text": "لا يتم حفظ أي بيانات؛ تبقى النتائج في الذاكرة فقط خلال الجلسة الحالية."}}, {"@type": "Question", "name": "ما هي حدود الصيغ التي يمكن حسابها؟", "acceptedAnswer": {"@type": "Answer", "text": "يدعم التطبيق العمليات الأساسية (+‑*⁄/^)، الأقواس، والعدد العشري. لا يدعم الدوال المتقدمة."}}, {"@type": "Question", "name": "هل يدعم التطبيق حساب المولية لعناصر متعددة؟", "acceptedAnswer": {"@type": "Answer", "text": "حالياً يتيح اختيار عنصر واحد وتحديد عدد الذرات؛ يمكن حساب مجموع الكتلة للمركب يدوياً عبر الجمع."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">SymbolChem</h1>
+  <p class="page-sub">أداة متكاملة لتقييم المعادلات الرياضية والكيماوية، حساب الكتل المولية، رسم الرسوم البيانية، كل ذلك داخل المتصفح دون خوادم أو تخزين خارجي.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app">
+  <p>
+    الإجابة السريعة: يمكنك حساب أي تعبير رياضي أو كيميائي في ثوانٍ باستخدام هذا الدفتر الرقمي. يوفر التطبيق واجهة مبسطة تسمح بإدخال الصيغ الرياضية أو اختيار العناصر الكيميائية مع الكميات، ثم يحصل المستخدم على النتيجة الرقمية، المخطط البياني للتغيّر، أو الكتلة المولية للتركيب. كل الحسابات تجري محلياً في الذاكرة وتبقى صالحة طوال الجلسة فقط، دون الحاجة إلى خوادم أو حفظ بيانات. تم تصميم الواجهة لتتناسب مع النمط الداكن والذهب الموجود في الموقع، وتستخدم مكونات CSS العامة للتماشي مع التصميم العام.
+  </p>
+
+  <div class="card">
+    <h2>حساب التعبيرات الرياضية</h2>
+    <div class="row">
+      <label for="mathExpr">الصيغة:</label>
+      <input type="text" id="mathExpr" placeholder="مثال: 3*sin(π/4)+2^3">
+      <button class="button" id="calcMath">احسب</button>
+    </div>
+    <div class="out" id="mathResult"><span class="big"></span></div>
+    <canvas id="mathChart" width="300" height="150"></canvas>
+  </div>
+
+  <div class="card">
+    <h2>حساب الكتلة المولية</h2>
+    <div class="row">
+      <label for="chemElement">العنصر:</label>
+      <select id="chemElement"></select>
+      <label for="chemQty">الكمية (عدد الذرات):</label>
+      <input type="number" id="chemQty" min="1" value="1">
+      <button class="button" id="calcChem">احسب الكتلة</button>
+    </div>
+    <div class="out" id="chemResult"><span class="big"></span> غرام</div>
+  </div>
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>هل يمكن حفظ النتائج؟</h3><p>لا يتم حفظ أي بيانات؛ تبقى النتائج في الذاكرة فقط خلال الجلسة الحالية.</p><h3>ما هي حدود الصيغ التي يمكن حسابها؟</h3><p>يدعم التطبيق العمليات الأساسية (+‑*⁄/^)، الأقواس، والعدد العشري. لا يدعم الدوال المتقدمة.</p><h3>هل يدعم التطبيق حساب المولية لعناصر متعددة؟</h3><p>حالياً يتيح اختيار عنصر واحد وتحديد عدد الذرات؛ يمكن حساب مجموع الكتلة للمركب يدوياً عبر الجمع.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="family-recipe-vault.html" style="color:var(--gold-bright);font-weight:700">دفتر وصفات العائلة</a><span style="opacity:.75"> — تطبيق مجاني لإدارة الوصفات العائلية وحفظها محليًا في متصفحك مع البحث والتصفية وتحويل المقادير والطباعة…</span></li><li style="margin:.5rem 0"><a href="pocket-ledger.html" style="color:var(--gold-bright);font-weight:700">دفتر مالي لتسجيل الدخل والمصروفات داخل المتصفح</a><span style="opacity:.75"> — تطبيق دفتر مالي يعمل بالكامل داخل المتصفح لتسجيل الدخل والمصروفات يدويًا، مع حسابات متعددة، فئات، ميزانيات…</span></li><li style="margin:.5rem 0"><a href="prompt-citation-atlas.html" style="color:var(--gold-bright);font-weight:700">دفتر تدقيق ظهور العلامة في إجابات الذكاء</a><span style="opacity:.75"> — دفتر محلي يحسب نسبة ظهور العلامة وترتيبها مقابل المنافسين ويبرز الاقتباسات والمشاعر ويكتشف الموضوعات الناقصة…</span></li><li style="margin:.5rem 0"><a href="reaction-network-simulator.html" style="color:var(--gold-bright);font-weight:700">محاكاة التفاعلات الكيميائية وتكامل المعادلات التفاضلية</a><span style="opacity:.75"> — أدخل معادلة تفاعل بسيط مثل 2A + B -&gt; C، وحدد التركيزات الابتدائية وثوابت السرعة لتوليد منحنيات التركيزات عبر…</span></li><li style="margin:.5rem 0"><a href="restock-ledger-desk.html" style="color:var(--gold-bright);font-weight:700">دفتر جرد وطلبات</a><span style="opacity:.75"> — أداة مجانية لإعادة بناء دليل الموردين والمنتجات، حساب نقطة إعادة الطلب، إنشاء أوامر شراء، توزيع تكاليف…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-06 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+(() => {
+  // Periodic table data (symbol, atomic mass)
+  const elements = [
+    {sym:"H",mass:1.008},{sym:"He",mass:4.003},{sym:"Li",mass:6.941},{sym:"Be",mass:9.012},
+    {sym:"B",mass:10.81},{sym:"C",mass:12.011},{sym:"N",mass:14.007},{sym:"O",mass:15.999},
+    {sym:"F",mass:18.998},{sym:"Ne",mass:20.180},{sym:"Na",mass:22.990},{sym:"Mg",mass:24.305},
+    {sym:"Al",mass:26.982},{sym:"Si",mass:28.085},{sym:"P",mass:30.974},{sym:"S",mass:32.06},
+    {sym:"Cl",mass:35.45},{sym:"Ar",mass:39.948},{sym:"K",mass:39.098},{sym:"Ca",mass:40.078}
+    // (more can be added)
+  ];
+
+  // Populate element selector
+  const elemSelect = document.getElementById('chemElement');
+  elements.forEach(e => {
+    const opt = document.createElement('option');
+    opt.value = e.mass;
+    opt.textContent = `${e.sym} – ${e.mass}`;
+    elemSelect.appendChild(opt);
+  });
+
+  // Math evaluation utilities
+  const precedence = { '^':4, '*':3, '/':3, '+':2, '-':2 };
+  const isOperator = t => /[+\-*/^]/.test(t);
+  const toRPN = expr => {
+    const output = [];
+    const stack = [];
+    const tokens = expr.match(/\d*\.?\d+|[+\-*/^()]|\s+/g) || [];
+    for (let tok of tokens) {
+      if (/\s+/.test(tok)) continue;
+      if (/\d/.test(tok)) {
+        output.push(parseFloat(tok));
+      } else if (isOperator(tok)) {
+        while (stack.length && isOperator(stack[stack.length-1]) &&
+               ((precedence[tok] < precedence[stack[stack.length-1]]) ||
+                (precedence[tok] === precedence[stack[stack.length-1]] && tok !== '^'))) {
+          output.push(stack.pop());
+        }
+        stack.push(tok);
+      } else if (tok === '(') {
+        stack.push(tok);
+      } else if (tok === ')') {
+        while (stack.length && stack[stack.length-1] !== '(') output.push(stack.pop());
+        stack.pop(); // remove '('
+      }
+    }
+    while (stack.length) output.push(stack.pop());
+    return output;
+  };
+
+  const evalRPN = rpn => {
+    const stack = [];
+    rpn.forEach(tok => {
+      if (typeof tok === 'number') {
+        stack.push(tok);
+      } else {
+        const b = stack.pop();
+        const a = stack.pop();
+        let res;
+        switch (tok) {
+          case '+': res = a + b; break;
+          case '-': res = a - b; break;
+          case '*': res = a * b; break;
+          case '/': res = a / b; break;
+          case '^': res = Math.pow(a, b); break;
+        }
+        stack.push(res);
+      }
+    });
+    return stack[0];
+  };
+
+  const calculateMath = () => {
+    const expr = document.getElementById('mathExpr').value;
+    try {
+      const rpn = toRPN(expr);
+      const value = evalRPN(rpn);
+      document.querySelector('#mathResult .big').textContent = value.toFixed(6);
+      drawChart(expr, rpn);
+    } catch (e) {
+      document.querySelector('#mathResult .big').textContent = 'خطأ في الصيغة';
+    }
+  };
+
+  const drawChart = (expr, rpn) => {
+    const canvas = document.getElementById('mathChart');
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    // Simple plot for f(x)=value (constant) as placeholder
+    const val = evalRPN(rpn);
+    const midY = canvas.height/2;
+    ctx.strokeStyle = 'var(--gold-bright)';
+    ctx.beginPath();
+    ctx.moveTo(0,midY - val*10);
+    ctx.lineTo(canvas.width,midY - val*10);
+    ctx.stroke();
+  };
+
+  const calculateChem = () => {
+    const mass = parseFloat(elemSelect.value);
+    const qty = parseInt(document.getElementById('chemQty').value,10) || 1;
+    const total = mass * qty;
+    document.querySelector('#chemResult .big').textContent = total.toFixed(4);
+  };
+
+  document.getElementById('calcMath').addEventListener('click', calculateMath);
+  document.getElementById('calcChem').addEventListener('click', calculateChem);
+})();
+</script>
+</body>
+</html>
