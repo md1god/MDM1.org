@@ -5,9 +5,9 @@
   var esc = S.esc;
   /* Only http(s) links may reach an href: javascript:/data: URLs from sources or APIs are dropped. */
   function safeHref(u, fallback) { try { var p = new URL(String(u || ''), 'https://invalid.local/'); if ((p.protocol === 'https:' || p.protocol === 'http:') && p.hostname !== 'invalid.local') return p.href; } catch (e) {} return fallback || '#'; }
-  var Projects = window.MufassirProjects, KB = window.MufassirKB, Quran = window.MufassirQuran, Research = window.MufassirResearch, Team = window.MufassirTeam, Tasks = window.MufassirTasks, FS = window.MufassirFS, AutoSync = window.MufassirAutoSync, Providers = window.MufassirProviders, Connectors = window.MufassirConnectors, Report = window.MufassirReport, Embed = window.MufassirEmbed, Secrets = window.MufassirSecrets, SafePath = window.MufassirSafePath, Handles = window.MufassirHandles;
+  var Projects = window.MufassirProjects, KB = window.MufassirKB, Quran = window.MufassirQuran, Understanding = window.MufassirUnderstanding, Research = window.MufassirResearch, Team = window.MufassirTeam, Tasks = window.MufassirTasks, FS = window.MufassirFS, AutoSync = window.MufassirAutoSync, Providers = window.MufassirProviders, Connectors = window.MufassirConnectors, Report = window.MufassirReport, Embed = window.MufassirEmbed, Secrets = window.MufassirSecrets, SafePath = window.MufassirSafePath, Handles = window.MufassirHandles;
 
-  var state = { store: null, projects: null, kb: null, tasks: null, team: null, connectors: null, cloudSync: null, project: null, fs: null, section: 'home', embedderType: 'builtin', lastResearch: null, provider: null, providers: [], quranCorpus: null };
+  var state = { store: null, projects: null, kb: null, tasks: null, team: null, connectors: null, cloudSync: null, project: null, fs: null, section: 'home', embedderType: 'builtin', lastResearch: null, provider: null, providers: [], quranCorpus: null, understandingLayers: ['literal','linguistic','analytical','critical','metacognitive'] };
 
   function t(k) { return I.t(k); }
   function app() { return document.getElementById('app'); }
@@ -191,6 +191,7 @@
       { id: 'projects', icon: '🗂️', label: t('projects') },
       { id: 'research', icon: '🔬', label: t('researchSpace') },
       { id: 'quran', icon: '📖', label: t('quran') },
+      { id: 'understanding', icon: '🧠', label: 'طبقات الفهم' },
       { id: 'sources', icon: '📚', label: t('sourcesNav') },
       { id: 'team', icon: '🧑‍🔬', label: t('team') },
       { id: 'tasks', icon: '🗓️', label: t('tasks') },
@@ -237,6 +238,7 @@
     if (sec === 'pulls') return renderPullRequests(content);
     if (sec === 'settings') return renderSettings(content);
     if (sec === 'quran') return renderQuran(content);
+    if (sec === 'understanding') return renderUnderstanding(content);
     // per-project sections
     if (!state.project) return needProject(content);
     if (sec === 'research') return renderResearch(content);
@@ -318,7 +320,7 @@
       '<form class="mf-ask" id="askForm"><textarea id="q" rows="3" maxlength="4000" placeholder="' + esc(t('askQuestion')) + '"></textarea>' +
       '<div class="mf-research-meta"><span id="researchCharCount">0 / 4000</span><span>' + esc(t('researchShortcut')) + '</span></div>' +
       '<label class="mf-note"><input type="checkbox" id="useQuranpedia"> تفعيل استرجاع كتب التفسير من Quranpedia (سيُرسل نص السؤال إلى api.quranpedia.net)</label>' +
-      '<div class="mf-ask-row"><select id="mode" aria-label="' + esc(t('searchMode')) + '"><option value="hybrid">' + esc(t('hybrid')) + '</option><option value="keyword">' + esc(t('keyword')) + '</option><option value="semantic">' + esc(t('semantic')) + '</option></select>' +
+      '<div class="mf-ask-row"><button class="mf-btn" type="button" id="layersBtn">طبقات الفهم</button><select id="mode" aria-label="' + esc(t('searchMode')) + '"><option value="hybrid">' + esc(t('hybrid')) + '</option><option value="keyword">' + esc(t('keyword')) + '</option><option value="semantic">' + esc(t('semantic')) + '</option></select>' +
       '<button class="mf-btn primary" type="submit" id="askBtn">' + esc(t('search')) + '</button>' +
       '<button class="mf-btn" type="button" id="teamBtn">' + esc(t('runTeam')) + '</button><button class="mf-btn" type="button" id="clearResearchBtn">' + esc(t('clear')) + '</button></div></form>' +
       '<div id="researchOut"></div>' +
@@ -328,6 +330,7 @@
     question.addEventListener('input', updateCount);
     question.addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); document.getElementById('askForm').requestSubmit(); } });
     document.getElementById('askForm').addEventListener('submit', async function (e) { e.preventDefault(); await runResearch(false); });
+    document.getElementById('layersBtn').addEventListener('click', function () { state.section = 'understanding'; render(); });
     document.getElementById('teamBtn').addEventListener('click', async function () { await runResearch(true); });
     document.getElementById('clearResearchBtn').addEventListener('click', function () { question.value = ''; updateCount(); document.getElementById('researchOut').innerHTML = ''; question.focus(); });
     Array.prototype.forEach.call(document.querySelectorAll('[data-research-query]'), function (button) { button.addEventListener('click', function () { question.value = button.getAttribute('data-research-query') || ''; updateCount(); question.focus(); }); });
@@ -370,13 +373,13 @@
         var r = await state.team.runResearch(state.project.id, q, {
           kb: state.kb, k: 8, generate: generate, researchGenerate: generate, agentGenerate: agentGenerate,
           projectProvider: state.provider, defaultProvider: state.provider, quranReferences: quranReferences,
-          externalEvidence: tafsirEvidence, retrieveExternalEvidence: retrieveGapEvidence, maxExternalGapQueries: 2
+          externalEvidence: tafsirEvidence, retrieveExternalEvidence: retrieveGapEvidence, maxExternalGapQueries: 2, understandingLayers: state.understandingLayers
         });
         result = r.draft; reviewer = r.reviewer; subtasks = r.subtasks;
       } else {
         result = await Research.research(state.kb, state.project.id, q, {
           mode: mode, k: 8, generate: generate, quranReferences: quranReferences,
-          externalEvidence: tafsirEvidence, retrieveExternalEvidence: retrieveGapEvidence, maxExternalGapQueries: 2
+          externalEvidence: tafsirEvidence, retrieveExternalEvidence: retrieveGapEvidence, maxExternalGapQueries: 2, understandingLayers: state.understandingLayers
         });
       }
       result.quranReferences = quranReferences.slice(0, 12);
@@ -673,7 +676,7 @@
       '<h2>' + esc(t('sourcesNav')) + '</h2>' +
       '<p class="mf-note">' + esc(t('noFabrication')) + '</p><p class="mf-note">' + esc(t('quranNote')) + '</p>' +
       '<div class="mf-card"><h3>' + esc(t('addSource')) + '</h3>' +
-      '<div class="mf-row-actions"><label class="mf-btn">' + esc(t('addSource')) + '<input type="file" id="fileInput" multiple hidden /></label>' +
+      '<div class="mf-row-actions"><label class="mf-btn">' + esc(t('addSource')) + '<input type="file" id="fileInput" multiple hidden /></label><label class="mf-btn primary">استيراد كتب التفسير إلى RAG<input type="file" id="tafsirInput" accept=".txt,.md,.html,.pdf,.docx" multiple hidden /></label>' +
       '<label class="mf-btn">' + esc(t('linkFolder')) + ' (webkitdirectory)<input type="file" id="dirInput" webkitdirectory hidden /></label>' +
       (canPick ? '<button class="mf-btn primary" id="pickFolder">' + esc(t('linkFolder')) + '</button>' : '') +
       '</div><p class="mf-muted">' + esc(t('browserLimits')) + '</p>' +
@@ -687,6 +690,7 @@
 
     // file input (fallback upload)
     document.getElementById('fileInput').addEventListener('change', async function (e) { await ingestFiles(Array.prototype.slice.call(e.target.files)); });
+    document.getElementById('tafsirInput').addEventListener('change', async function (e) { await ingestFiles(Array.prototype.slice.call(e.target.files), { sourceType: 'tafsir', sourceFamily: 'tafsir' }); });
     document.getElementById('dirInput').addEventListener('change', async function (e) { await ingestFiles(Array.prototype.slice.call(e.target.files)); });
     if (canPick) document.getElementById('pickFolder').addEventListener('click', async function () {
       try { state.fs = await FS.HandleFS.pick({ mode: 'readwrite' }); var ok = await state.fs.ensurePermission('readwrite'); if (!ok) { toast(t('failed'), 'err'); return; } await state.projects.update(state.project.id, { workspace: { type: 'local', localPath: state.fs.name } }); if (Handles) await Handles.saveHandle(state.store, state.project.id, state.fs.handle); state.linked = true; await browse(''); toast(t('done')); startAutoSync(); } catch (e) { if (e.name !== 'AbortError') toast(e.message, 'err'); }
@@ -725,9 +729,9 @@
   }
   function parentRel(rel) { var i = String(rel).lastIndexOf('/'); return i < 0 ? '' : rel.slice(0, i); }
 
-  async function ingestFiles(files) {
+  async function ingestFiles(files, sourceMeta) {
     var prog = document.getElementById('indexProgress');
-    for (var i = 0; i < files.length; i++) { var f = files[i]; var bytes = new Uint8Array(await f.arrayBuffer()); var rel = f.webkitRelativePath || f.name; try { await state.kb.indexDocument(state.project.id, { name: rel, bytes: bytes, sourceKey: rel, mtime: f.lastModified }, { onProgress: function (p) { if (prog) prog.textContent = p.done + '/' + p.total; } }); } catch (e) {} await state.kb.store; }
+    for (var i = 0; i < files.length; i++) { var f = files[i]; var bytes = new Uint8Array(await f.arrayBuffer()); var rel = f.webkitRelativePath || f.name; try { await state.kb.indexDocument(state.project.id, { name: rel, bytes: bytes, sourceKey: rel, mtime: f.lastModified, sourceType: sourceMeta && sourceMeta.sourceType, sourceFamily: sourceMeta && sourceMeta.sourceFamily }, { onProgress: function (p) { if (prog) prog.textContent = p.done + '/' + p.total; } }); } catch (e) {} await state.kb.store; }
     await state.projects.addLog(state.project.id, 'sources.index', { count: files.length }); render();
   }
 
@@ -930,6 +934,13 @@
       finally { if (button) { button.disabled = false; button.removeAttribute('aria-busy'); } }
     }
     document.getElementById('refreshPullRequests').addEventListener('click', load); await load(); window.__mufassirPrTimer = setInterval(load, 60000);
+  }
+
+  async function renderUnderstanding(content) {
+    var layers = Understanding ? Understanding.list({ includeAdditional: false }) : [];
+    content.innerHTML = '<h2>طبقات الفهم</h2><p class="mf-note">اختر عدسات مستقلة؛ القراءة الجديدة تبقى فرضية حتى يسندها دليل.</p><div class="mf-layer-grid">' + layers.map(function (x) { return '<label class="mf-layer-card"><input type="checkbox" data-layer="' + esc(x.key) + '"' + (state.understandingLayers.indexOf(x.key) !== -1 ? ' checked' : '') + '><strong>' + esc(x.ar) + '</strong><small>' + esc(x.en) + '</small><span>' + esc(x.rule) + '</span></label>'; }).join('') + '</div><p id="layerSummary" class="mf-muted"></p>';
+    function update() { var keys = Array.prototype.map.call(document.querySelectorAll('[data-layer]:checked'), function (x) { return x.getAttribute('data-layer'); }); if (!keys.length) keys = ['literal','critical','metacognitive']; state.understandingLayers = keys; document.getElementById('layerSummary').textContent = 'المفعّل: ' + keys.join(' · '); }
+    Array.prototype.forEach.call(document.querySelectorAll('[data-layer]'), function (x) { x.addEventListener('change', update); }); update();
   }
 
   /* ---------------- SETTINGS ---------------- */

@@ -105,7 +105,7 @@
       chunkCount: embedded.length, status: extracted.error ? 'partial' : (emptyExtraction ? 'empty' : 'indexed'), error: extracted.error || emptyWarning, warning: emptyWarning,
       embeddingModel: embeddingTag(this.embedder), embeddingDim: Number(this.embedder.dim) > 0 ? Number(this.embedder.dim) : (embedded[0] && embedded[0].vector ? embedded[0].vector.length : null), quran: quran, original: true, originalText: quran ? originalText : undefined,   // keep immutable original for Quran
       pages: extracted.pages ? extracted.pages.length : (extracted.meta && extracted.meta.numPages) || null,
-      sections: extracted.sections || [], updated: util.now()
+      sections: extracted.sections || [], sourceType: input.sourceType || (quran ? 'quran' : 'reference'), sourceFamily: input.sourceFamily || (quran ? 'quran' : 'general'), updated: util.now()
     };
     // Refuse non-atomic adapters: a failed re-index must never destroy or partially overwrite the last good index.
     if (typeof this.store.commitDocumentIndex !== 'function') {
