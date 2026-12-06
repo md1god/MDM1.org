@@ -31,6 +31,7 @@ test('service worker: app-specific cache, versioned, safe public API cache, clea
   assert.ok(sw.includes('/mufassir-api/') && sw.includes('/api/') && sw.includes('/bridge/')); // private/local APIs bypass caching
   assert.ok(sw.includes('authorization') && sw.includes('cookie'));                    // no authenticated API caching
   assert.ok(sw.includes('API_LIMIT = 60') && sw.includes('1048576'));                  // bounded cache
+  assert.ok(sw.includes('AbortController') && sw.includes('8000'));                     // bounded network wait before offline fallback
   assert.ok(sw.includes('url.origin !== self.location.origin'));                        // same-origin only
   assert.ok(sw.includes("fetch(new Request(req, { cache: 'reload' }))"));               // bypass stale HTTP cache
   // offline fallback

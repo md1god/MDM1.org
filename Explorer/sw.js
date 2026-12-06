@@ -64,10 +64,21 @@
     });
   }
 
+  function fetchPublicApiWithTimeout(req) {
+    if (typeof AbortController === 'undefined') return fetch(req);
+    var controller = new AbortController();
+    var timer = setTimeout(function () { controller.abort(); }, 8000);
+    return fetch(req, { signal: controller.signal }).then(function (res) {
+      clearTimeout(timer); return res;
+    }, function (error) {
+      clearTimeout(timer); throw error;
+    });
+  }
+
   // Network-first for public, read-only Quranpedia data; stale data is used only offline.
   function cachePublicApi(req) {
     return caches.open(API_CACHE).then(function (cache) {
-      return fetch(req).then(function (res) {
+      return fetchPublicApiWithTimeout(req).then(function (res) {
         var type = res && res.headers && res.headers.get('content-type') || '';
         var length = Number(res && res.headers && res.headers.get('content-length') || 0);
         if (res && res.status === 200 && /application\/json/i.test(type) && (!length || length <= 1048576)) {
