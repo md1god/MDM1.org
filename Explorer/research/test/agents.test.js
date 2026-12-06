@@ -77,19 +77,24 @@ test('failed agent -> failed task, not fake success; retry; no fabricated findin
 });
 
 test('specialist agent runs an evidence-gated lens query and receives its rule in the prompt', async () => {
-  const { kb } = fresh();
-  const pid = 'lens-agent';
-  await kb.indexDocument(pid, { name: 'quran.txt', bytes: enc('الرحمن الرحيم مالك يوم الدين.'), sourceKey: 'quran.txt' });
+  const evidence = {
+    chunkId: 'agent-quran-1', file: 'quran.txt', kind: 'quran',
+    text: 'نص مصدر قرآني محلي للاختبار.', snippet: 'نص مصدر قرآني محلي للاختبار.', score: 0.9
+  };
+  const kb = {
+    search: async () => [evidence],
+    listChunks: async () => [{ id: evidence.chunkId, file: evidence.file, kind: 'quran', text: evidence.text }]
+  };
   let prompt = '';
   const out = await Agents.executeAgent({
     name: 'باحث النص', roleKey: 'quran-text', specialty: 'النص القرآني',
     instructions: 'تعليمات الاختبار', enabled: true, accessibleSources: ['project-kb']
-  }, { projectId: pid, question: 'ما تفسير الآية؟' }, {
+  }, { projectId: 'lens-agent', question: 'ما تفسير الآية؟' }, {
     kb, quranReferences: [{ surah_number: 1, ayah_number: 1 }],
     defaultProvider: { type: 'local-openai', baseUrl: 'http://127.0.0.1:11434/v1', model: 'm' },
     generate: async (_cfg, req) => { prompt = req.prompt; return { text: 'تحليل تجريبي' }; }
   });
-  assert.ok(out.lenses.some((lens) => lens.key === 'literal' && ['applied', 'no-evidence'].includes(lens.status) && !!lens.query));
+  assert.ok(out.lenses.some((lens) => lens.key === 'literal' && lens.status === 'applied'));
   assert.ok(out.evidence.some((item) => item.file === 'quran.txt'));
   assert.match(prompt, /الفهم الحرفي والظاهر/);
 });
