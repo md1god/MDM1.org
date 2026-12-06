@@ -1,15 +1,13 @@
 name: Deploy Office Supabase Relay
 
+# Office was separated from Supabase on 2026-12-06 (Explorer-only backend
+# on the Free plan): office-worker-tick cron disabled, office_*/ofc_*
+# grants revoked, office-relay/office-worker functions deleted.
+# Push-triggered deployment is intentionally removed below so main-branch
+# pushes (including supabase/migrations/**) cannot silently redeploy the
+# Office functions. Manual workflow_dispatch remains the only path, for a
+# deliberate future reconnection.
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'supabase/functions/office-relay/**'
-      - 'supabase/functions/office-worker/**'
-      - 'supabase/config.toml'
-      - 'supabase/migrations/**'
-      - 'scripts/apply_supabase_migrations.py'
-      - '.github/workflows/deploy-office-relay.yml'
   workflow_dispatch:
 
 permissions:
