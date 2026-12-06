@@ -4,20 +4,20 @@
 (function (root, factory) {
   'use strict';
   var Secrets = root.MufassirSecrets || (typeof require === 'function' ? require('./secrets.js') : null);
-  var api = factory(Secrets);
+  var api = factory(Secrets, root);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.MufassirProviders = api;
-}(typeof self !== 'undefined' ? self : this, function (Secrets) {
+}(typeof self !== 'undefined' ? self : this, function (Secrets, root) {
   'use strict';
 
-  var PROVIDER_TYPES = ['opencode', 'openrouter', 'groq', 'openai-compatible', 'anthropic', 'google', 'local-openai', 'custom'];
-  // WebLLM is intentionally not selectable until the local engine is actually wired to this provider adapter.
-  var UNAVAILABLE_PROVIDER_TYPES = ['local-webllm'];
+  var PROVIDER_TYPES = ['opencode', 'openrouter', 'groq', 'openai-compatible', 'anthropic', 'google', 'local-openai', 'local-webllm', 'custom'];
+  var UNAVAILABLE_PROVIDER_TYPES = [];
   /* Ready-to-use provider entries. Model availability and free quotas are controlled by each provider. */
   var PROVIDER_PRESETS = [
     { id: 'opencode', label: 'OpenCode — لا يقبل الاتصال من المتصفح حالياً', type: 'opencode', baseUrl: 'https://opencode.ai/zen/v1', models: ['big-pickle'] },
     { id: 'openrouter', label: 'OpenRouter — النماذج المجانية', type: 'openrouter', baseUrl: 'https://openrouter.ai/api/v1', models: ['openrouter/free', 'google/gemma-4-31b-it:free', 'nvidia/nemotron-3-ultra-550b-a55b:free'] },
-    { id: 'groq', label: 'Groq — الحصة المجانية', type: 'groq', baseUrl: 'https://api.groq.com/openai/v1', models: ['openai/gpt-oss-20b', 'openai/gpt-oss-120b', 'qwen/qwen3.8-27b'] }
+    { id: 'groq', label: 'Groq — الحصة المجانية', type: 'groq', baseUrl: 'https://api.groq.com/openai/v1', models: ['openai/gpt-oss-20b', 'openai/gpt-oss-120b', 'qwen/qwen3.8-27b'] },
+    { id: 'local-webllm', label: 'WebLLM — نموذج محلي عبر WebGPU', type: 'local-webllm', models: [] }
   ];
   var LOCAL_HOSTS = /^(localhost|127\.0\.0\.1|\[::1\]|::1|0\.0\.0\.0)$/i;
 
@@ -34,8 +34,7 @@
   function normalize(provider) { provider = Object.assign({}, provider || {}); provider.baseUrl = String(provider.baseUrl || '').trim().replace(/\/+$/, ''); provider.model = String(provider.model || '').trim(); var retired = RETIRED_MODELS[provider.type]; if (retired && Object.prototype.hasOwnProperty.call(retired, provider.model)) provider.model = retired[provider.model]; if (provider.apiKey) provider.apiKey = cleanKey(provider.apiKey); return provider; }
 
   function isLocal(provider) {
-    // The research provider adapter has no bridge to the standalone WebLLM runtime; local-openai is local only when
-    // its actual endpoint resolves to a loopback host, never by type label alone.
+    // WebLLM runs inside the browser; local-openai is local only when its endpoint resolves to loopback.
     if (provider.type === 'local-webllm') return true;
     try { var u = new URL(provider.baseUrl); return LOCAL_HOSTS.test(u.hostname); } catch (e) { return false; }
   }
@@ -45,11 +44,12 @@
     var local = isLocal(provider);
     return {
       local: local,
-      destination: local ? ('local ' + provider.baseUrl) : provider.baseUrl,
-      sendsSnippets: true,
-      note: local
-        ? 'نموذج محلي: لا يُرسل شيء خارج جهازك.'
-        : 'مزوّد خارجي: سيُرسل إليه نص السؤال ومقتطفات من المصادر المفهرسة (ومفتاح API في ترويسة المصادقة الخاصة بالمزوّد). لا يُرفع المشروع كاملاً. يُطلب تأكيدك قبل الإرسال. المعالجة والفهرسة تبقى محلية.'
+      destination: provider.type === 'local-webllm' ? 'local WebGPU' : (local ? ('local ' + provider.baseUrl) : provider.baseUrl),
+      sendsSnippets: !local,
+      note: provider.type === 'local-webllm'
+        ? 'التوليد محلي عبر WebGPU؛ لا يُرسل السؤال أو مقتطفات المصادر إلى خادم. يلزم تنزيل أوزان النموذج وملفات WebGPU أول مرة، وقد يتطلب ذلك مساحة وذاكرة GPU.'
+        : (local ? 'نموذج محلي: لا يُرسل شيء خارج جهازك.'
+        : 'مزوّد خارجي: سيُرسل إليه نص السؤال ومقتطفات من المصادر المفهرسة (ومفتاح API في ترويسة المصادقة الخاصة بالمزوّد). لا يُرفع المشروع كاملاً. يُطلب تأكيدك قبل الإرسال. المعالجة والفهرسة تبقى محلية.')
     };
   }
 
@@ -78,7 +78,11 @@
 
   async function listModels(provider) {
     provider = normalize(provider);
-    if (provider.type === 'local-webllm') throw new Error('مزوّد WebLLM الخاص بوكلاء البحث غير موصول بمحرك المساعد المحلي المستقل. استخدم local-openai مع Ollama أو LM Studio، أو أضف محرك WebLLM قبل تفعيله.');
+    if (provider.type === 'local-webllm') {
+      if (provider.engine) return [provider.model || 'test-model'];
+      var webModule = await getWebLLMModule(provider);
+      return webLLMModelList(webModule).map(function (record) { return record.model_id; }).filter(Boolean);
+    }
     if (!isLocal(provider) && !provider.consentSendData) { var catalogConsent = new Error('تأكيد إرسال البيانات إلى المزوّد الخارجي مطلوب قبل طلب قائمة النماذج.'); catalogConsent.code = 'CONSENT_REQUIRED'; throw catalogConsent; }
     var key = await authHeader(provider);
     if (!provider.baseUrl) throw new Error('baseUrl غير مضبوط');
@@ -116,14 +120,17 @@
   /* test connection BEFORE adopting; returns {ok, error, latencyMs, model, type}. */
   async function testConnection(provider) {
     var start = Date.now(); provider = normalize(provider);
-    if (provider.type === 'local-webllm') return { ok: false, error: 'مزوّد WebLLM الخاص بوكلاء البحث غير موصول بمحرك المساعد المحلي المستقل. استخدم local-openai مع Ollama أو LM Studio.', latencyMs: 0 };
+    if (provider.type === 'local-webllm') {
+      try { var localResult = await ping(provider, null); return { ok: true, latencyMs: Date.now() - start, model: localResult.model, type: 'local-webllm', sample: localResult }; }
+      catch (localError) { return { ok: false, error: localError.message || String(localError), latencyMs: Date.now() - start, hint: hintFor(localError, provider) }; }
+    }
     if (!isLocal(provider) && !provider.consentSendData) return { ok: false, error: 'تأكيد الإرسال إلى المزوّد الخارجي مطلوب قبل اختبار الاتصال.', code: 'CONSENT_REQUIRED', latencyMs: 0 };
     if (!provider.baseUrl) return { ok: false, error: 'baseUrl غير مضبوط', latencyMs: 0 };
     try {
       var key = await authHeader(provider);
       if (!isLocal(provider) && provider.requiresKey !== false && !key) return { ok: false, error: 'مفتاح API مفقود (يُحفظ في الخزنة المشفّرة، لا في المستودع)', latencyMs: Date.now() - start };
       var res = await ping(provider, key);
-      return { ok: true, latencyMs: Date.now() - start, model: provider.model || null, type: provider.type || 'custom', sample: res };
+      return { ok: true, latencyMs: Date.now() - start, model: res.model || provider.model || null, type: provider.type || 'custom', sample: res };
     } catch (e) { var http = /^HTTP (\d{3})/.exec(e.message || ''); return { ok: false, status: http ? Number(http[1]) : null, error: e.message || String(e), latencyMs: Date.now() - start, hint: hintFor(e, provider) }; }
   }
 
@@ -145,7 +152,14 @@
   }
   async function ping(provider, key) {
     var type = provider.type || 'openai-compatible'; var base = trimSlash(provider.baseUrl);
-    if (type === 'local-webllm') throw new Error('مزوّد WebLLM الخاص بوكلاء البحث غير موصول بمحرك المساعد المحلي المستقل.');
+    if (type === 'local-webllm') {
+      var local = await getWebLLMEngine(provider, provider.onProgress);
+      var localPing = await local.engine.chat.completions.create({
+        model: local.model, messages: [{ role: 'user', content: 'ping' }], max_tokens: 1, stream: false
+      });
+      if (!localPing || !localPing.choices || !localPing.choices.length) throw new Error('لم يُرجع نموذج WebLLM استجابة اختبار.');
+      return { ok: true, model: local.model, receivedReply: true };
+    }
     var timeoutMs = provider.timeoutMs || 15000;
     if (type === 'google') {
       var gurl = base + '/v1beta/models/' + encodeURIComponent(provider.model || 'gemini-1.5-flash') + ':generateContent';
@@ -169,9 +183,18 @@
   async function generate(provider, req) {
     if (!isLocal(provider) && !provider.consentSendData && !(req && req.allowExternal)) { var ce = new Error('إرسال بيانات المشروع إلى مزوّد خارجي يتطلب موافقة صريحة'); ce.code = 'CONSENT_REQUIRED'; throw ce; }
     req = req || {}; provider = normalize(provider); var type = provider.type || 'openai-compatible';
-    if (type === 'local-webllm') throw new Error('مزوّد WebLLM الخاص بوكلاء البحث غير موصول بمحرك المساعد المحلي المستقل. استخدم local-openai مع Ollama أو LM Studio.');
-    var key = await authHeader(provider); var base = trimSlash(provider.baseUrl);
     var messages = [{ role: 'system', content: req.system || '' }, { role: 'user', content: req.prompt || '' }].filter(function (m) { return m.content; });
+    if (type === 'local-webllm') {
+      var local = await getWebLLMEngine(provider, req.onProgress || provider.onProgress);
+      var localResponse = await local.engine.chat.completions.create({
+        model: local.model, messages: messages, temperature: req.temperature != null ? req.temperature : 0.2,
+        max_tokens: req.maxTokens || 1500, stream: false
+      });
+      var localText = localResponse && localResponse.choices && localResponse.choices[0] && localResponse.choices[0].message && localResponse.choices[0].message.content;
+      if (typeof localText !== 'string' || !localText.trim()) throw new Error('لم يُرجع نموذج WebLLM نصاً.');
+      return { text: localText, provider: 'local-webllm', model: local.model, usage: localResponse.usage || null };
+    }
+    var key = await authHeader(provider); var base = trimSlash(provider.baseUrl);
     var timeoutMs = req.timeoutMs || provider.timeoutMs || 60000;
     if (type === 'anthropic') {
       var res = await fetchWithTimeout(base + '/v1/messages', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': key || '', 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify({ model: provider.model, max_tokens: req.maxTokens || 1500, system: req.system || '', messages: [{ role: 'user', content: req.prompt || '' }] }) }, timeoutMs);
@@ -198,10 +221,61 @@
     throw Object.assign(new Error('كل المزوّدات فشلت'), { errors: errors, code: 'ALL_PROVIDERS_FAILED' });
   }
 
+  var webLLMModulePromise = null, webLLMEngine = null, webLLMModel = null, webLLMLoading = null;
+  async function getWebLLMModule(provider) {
+    var url = provider.moduleUrl || (root.OFFICE_CONFIG && root.OFFICE_CONFIG.webllm && root.OFFICE_CONFIG.webllm.moduleUrl);
+    if (!url) throw new Error('رابط مكتبة WebLLM غير مضبوط في OFFICE_CONFIG.webllm.moduleUrl.');
+    if (!webLLMModulePromise) {
+      webLLMModulePromise = import(url).catch(function (error) { webLLMModulePromise = null; throw new Error('تعذر تحميل مكتبة WebLLM: ' + (error.message || error)); });
+    }
+    return webLLMModulePromise;
+  }
+  function webLLMModelList(module) {
+    return module && module.prebuiltAppConfig && Array.isArray(module.prebuiltAppConfig.model_list) ? module.prebuiltAppConfig.model_list : [];
+  }
+  function defaultWebLLMModel(models) {
+    var list = (models || []).filter(function (record) { return !!record.model_id; });
+    var qwen = list.filter(function (record) { return /qwen/i.test(record.model_id); });
+    var pool = qwen.length ? qwen : list.filter(function (record) { return record.low_resource_required; });
+    if (!pool.length) pool = list;
+    pool.sort(function (a, b) { return Number(a.vram_required_MB || Infinity) - Number(b.vram_required_MB || Infinity); });
+    return pool.length ? pool[0].model_id : null;
+  }
+  async function getWebLLMEngine(provider, onProgress) {
+    if (provider.engine && provider.engine.chat && provider.engine.chat.completions) return { engine: provider.engine, model: provider.model || 'test-model' };
+    if (typeof navigator === 'undefined' || !navigator.gpu) throw new Error('WebLLM يحتاج متصفحاً يدعم WebGPU وسياق HTTPS. استخدم Chrome أو Edge حديثاً أو اختر local-openai.');
+    var module = await getWebLLMModule(provider);
+    var model = provider.model || defaultWebLLMModel(webLLMModelList(module));
+    if (!model) throw new Error('لم تُرجع مكتبة WebLLM أي نموذج جاهز متوافق.');
+    if (webLLMEngine) {
+      if (webLLMModel !== model) {
+        if (typeof webLLMEngine.unload !== 'function') throw new Error('لا يمكن تحرير نموذج WebLLM الحالي تلقائياً؛ أعد تحميل الصفحة لاختيار نموذج آخر.');
+        await webLLMEngine.unload(); webLLMEngine = null; webLLMModel = null;
+      } else return { engine: webLLMEngine, model: webLLMModel };
+    }
+    if (webLLMLoading) {
+      var pending = await webLLMLoading;
+      if (pending.model === model) return pending;
+      if (typeof pending.engine.unload === 'function') await pending.engine.unload();
+      webLLMEngine = null; webLLMModel = null;
+    }
+    webLLMLoading = (async function () {
+      if (typeof module.CreateMLCEngine !== 'function') throw new Error('مكتبة WebLLM لا توفر CreateMLCEngine.');
+      var engine = await module.CreateMLCEngine(model, {
+        initProgressCallback: function (progress) { if (typeof onProgress === 'function') onProgress(progress); }
+      });
+      webLLMEngine = engine; webLLMModel = model;
+      return { engine: engine, model: model };
+    }());
+    try { return await webLLMLoading; }
+    finally { webLLMLoading = null; }
+  }
+
   function trimSlash(s) { return String(s || '').replace(/\/+$/, ''); }
   async function safeText(res) { try { return (await res.text()).slice(0, 300); } catch (e) { return ''; } }
   function hintFor(e, provider) {
     var m = e.message || '';
+    if (provider.type === 'local-webllm') return 'تأكد من دعم WebGPU في المتصفح، وفتح التطبيق عبر HTTPS، وتوفر ذاكرة GPU كافية. تنزيل النموذج الأول قد يستغرق وقتاً ومساحة كبيرة.';
     var opencode = provider.type === 'opencode';
     if (opencode && /FreeUsageLimit|FreeTier/i.test(m)) return 'OpenCode يقصر النماذج المجانية على تطبيقه أو حدّد استخدامها. استخدم OpenRouter أو Groq.';
     if (opencode && /fetch|network|Failed|^HTTP 404/i.test(m)) return 'المشكلة ليست في مفتاحك: خادم OpenCode لا يسمح بالاتصال المباشر من المتصفح (CORS). استخدم OpenRouter أو Groq.';
