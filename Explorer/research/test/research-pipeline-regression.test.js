@@ -158,3 +158,37 @@ test('Google generation sends systemInstruction and temperature separately', asy
     assert.equal(body.generationConfig.temperature, 0.35);
   } finally { global.fetch = originalFetch; }
 });
+
+test('applicable understanding lenses run bounded retrieval and retain their source citations', async () => {
+  const evidence = {
+    chunkId: 'tafsir-lens-1', file: 'tafsir.txt', kind: 'tafsir',
+    sourceUrl: 'https://tafsir.example/book', surah_number: 2, ayah_number: 255,
+    text: 'نص تفسيري موثق عن الرحمة والسياق والدلالة.', snippet: 'نص تفسيري موثق عن الرحمة',
+    score: 0.9
+  };
+  const queries = [];
+  const kb = {
+    search: async (_projectId, query) => { queries.push(query); return [evidence]; },
+    listChunks: async () => [{ id: evidence.chunkId, file: evidence.file, kind: evidence.kind, text: evidence.text }]
+  };
+  const result = await Research.research(kb, 'p', 'ما دلالة الرحمة في الآية؟', {
+    maxRetries: 0, maxLenses: 4,
+    quranReferences: [
+      { surah_number: 2, ayah_number: 255 },
+      { surah_number: 3, ayah_number: 1 }
+    ]
+  });
+  assert.ok(result.lenses.length > 0);
+  assert.ok(result.lenses.length <= 4);
+  assert.ok(result.lenses.some((lens) => lens.key === 'thematic'));
+  assert.ok(result.lenses.some((lens) => lens.key === 'intertextual'));
+  assert.ok(result.lenses.every((lens) => lens.status === 'applied' && lens.evidence.length > 0));
+  assert.ok(queries.some((query) => query.startsWith('العلاقات الموضوعية')));
+  assert.ok(result.evidence.some((item) => item.chunkId === evidence.chunkId));
+});
+
+test('understanding lenses do not activate when there is no evidence to support them', async () => {
+  const kb = { search: async () => [], listChunks: async () => [] };
+  const result = await Research.research(kb, 'p', 'سؤال بلا مصادر', { maxRetries: 0 });
+  assert.deepEqual(result.lenses, []);
+});
