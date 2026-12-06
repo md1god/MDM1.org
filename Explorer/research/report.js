@@ -40,7 +40,7 @@
 
   function defaultMethodology(result) {
     result = result || {};
-    var scopeQ = (result.scope && result.scope.question) || result.question || '(غير محدد)';
+    var scopeQ = String((result.scope && result.scope.question) || result.question || '(غير محدد)').replace(/[\r\n\u2028\u2029]+/g, ' ');
     return ['نطاق السؤال: ' + scopeQ, 'نوع البحث: ' + (result.type || '(غير محدد)'), 'وضع البحث: ' + (result.mode || '(غير محدد)'),
       'المصادر: المكتبة المحلية للمشروع (RAG) — لا إرسال لأطراف خارجية دون موافقة.',
       'تقسيم السؤال إلى مسائل فرعية، جمع الأدلة، مقارنة الآراء، تحقق من الاستشهادات، مراجعة نقدية مستقلة.',
@@ -52,10 +52,10 @@
 
   function renderMarkdown(r) {
     var L = [];
-    L.push('# ' + r.title); L.push('');
+    L.push('# ' + oneLine(r.title)); L.push('');
     L.push('- **المشروع:** ' + (r.projectId || ''));
     L.push('- **تاريخ الإعداد:** ' + r.created);
-    L.push('- **سؤال البحث:** ' + r.researchQuestion);
+    L.push('- **سؤال البحث:** ' + oneLine(r.researchQuestion));
     L.push('- **درجة الثقة:** ' + (r.confidence != null ? Math.round(r.confidence * 100) + '%' : 'غير محددة'));
     L.push('- **حالة التحقق:** ' + (r.verified ? 'تم التحقق من الاستشهادات والمصادر فعلياً' : 'لم يكتمل التحقق'));
     L.push(''); L.push('> ' + r.categoryNote); L.push('');
@@ -70,11 +70,11 @@
         var lensStatus = lens.status === 'applied' ? 'استُرجعت أدلة (' + (lens.evidenceCount || 0) + ')'
           : (lens.status === 'failed' ? 'تعذر التنفيذ' : (lens.status === 'reflection-only' ? 'عدسة تأملية لضبط حدود اليقين' : (lens.status === 'hypothesis-only' ? 'فرضيات فقط وليست نتائج' : 'لم تظهر أدلة إضافية')));
         L.push('الحالة: ' + lensStatus);
-        (lens.evidence || []).forEach(function (item) { L.push('- ' + cite(item) + (item.snippet ? ': ' + item.snippet : '')); });
+        (lens.evidence || []).forEach(function (item) { L.push('- ' + cite(item) + (item.snippet ? ': ' + oneLine(item.snippet) : '')); });
         L.push('');
       });
     }
-    L.push('## المصادر المعتمدة'); (r.approvedSources.length ? r.approvedSources : ['—']).forEach(function (s) { L.push('- ' + s); }); L.push('');
+    L.push('## المصادر المعتمدة'); (r.approvedSources.length ? r.approvedSources : ['—']).forEach(function (s) { L.push('- ' + oneLine(s)); }); L.push('');
     if (r.quranVerses && r.quranVerses.length) {
       L.push('## آيات مسترجعة من المصحف المحلي');
       r.quranVerses.forEach(function (v) {
@@ -98,11 +98,12 @@
     return L.join('\n');
   }
   function renderFindings(f) { if (Array.isArray(f)) return f.map(function (x) { return '- ' + x; }).join('\n'); return String(f || ''); }
-  function cite(ref) { var loc = ref.page != null ? ('ص ' + ref.page) : (ref.section || ref.location || ''); return (ref.file || 'مصدر') + (loc ? ' — ' + loc : ''); }
+  function oneLine(v) { return String(v == null ? '' : v).replace(/[\r\n\u2028\u2029]+/g, ' ').trim(); }   // keeps untrusted text from starting new markdown blocks
+  function cite(ref) { var loc = ref.page != null ? ('ص ' + ref.page) : (ref.section || ref.location || ''); return oneLine(ref.file || 'مصدر') + (loc ? ' — ' + oneLine(loc) : ''); }
 
   function renderTxt(r) {
     // plain text version of markdown: strip leading markers only, not markers inside text
-    return renderMarkdown(r).replace(/^[ \t]*[#>*_`~-]+[ \t]*/gm, '').replace(/\n{3,}/g, '\n\n');
+    return renderMarkdown(r).replace(/^[ \t]*[#>*_`~-]+[ \t]*/gm, '').replace(/\*\*(.+?)\*\*/g, '$1').replace(/\n{3,}/g, '\n\n');
   }
 
   /* Export. format: 'md'|'txt'|'docx'|'pdf'. Returns {blob-less Uint8Array/string, mime, filename}. */
@@ -137,7 +138,11 @@
     return parts.length ? parts.join('/') : 'Reports';
   }
 
-  function safeName(s) { return String(s || '').replace(/[\/\\:*?"<>|\u0000-\u001f]/g, '').replace(/\s+/g, '-').slice(0, 80) || 'report'; }
+  function safeName(s) {
+    var n = String(s || '').replace(/[\/\\:*?"<>|\u0000-\u001f]/g, '').replace(/\s+/g, '-').slice(0, 80).replace(/[. ]+$/, '');
+    if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i.test(n)) n = '_' + n;   // Windows reserved device names
+    return n === '.' || n === '..' ? 'report' : (n || 'report');
+  }
 
   return { buildReport: buildReport, renderMarkdown: renderMarkdown, renderTxt: renderTxt, exportReport: exportReport, saveLocal: saveLocal, safeName: safeName };
 }));
