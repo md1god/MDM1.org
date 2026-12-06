@@ -15,8 +15,7 @@
     sub:1, sup:1, table:1, tbody:1, td:1, tfoot:1, th:1, thead:1, tr:1, u:1, ul:1
   });
   var ALLOWED_ATTRS = Object.freeze({ title:1, dir:1, lang:1, colspan:1, rowspan:1, start:1, type:1 });
-  var OCTET = '(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)';
-  var LOCAL_HOST = new RegExp('^(?:localhost|localhost\.localdomain|\[::1\]|::1|127(?:\.' + OCTET + '){3}|10(?:\.' + OCTET + '){3}|0\.0\.0\.0|169\.254\.' + OCTET + '\.' + OCTET + '|192\.168\.' + OCTET + '\.' + OCTET + '|172\.(?:1[6-9]|2\d|3[01])\.' + OCTET + '\.' + OCTET + ')' + '$', 'i');
+  var LOCAL_HOST = /^(?:localhost|localhost\.localdomain|\[::1\]|::1|127(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}|10(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}|0\.0\.0\.0|169\.254\.(?:25[0-5]|2[0-4]\d|1?\d?\d)\.(?:25[0-5]|2[0-4]\d|1?\d?\d)|192\.168\.(?:25[0-5]|2[0-4]\d|1?\d?\d)\.(?:25[0-5]|2[0-4]\d|1?\d?\d)|172\.(?:1[6-9]|2\d|3[01])\.(?:25[0-5]|2[0-4]\d|1?\d?\d)\.(?:25[0-5]|2[0-4]\d|1?\d?\d))$/i;
 
   function esc(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) { return HTML_ENTITIES[c]; });
