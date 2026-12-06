@@ -277,7 +277,7 @@ test('Explorer UI: QR pairing deep link opens the confirmation flow on mobile', 
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const page = await context.newPage();
     const token = 'A'.repeat(43);
-    await page.goto(base + '/#pair=' + token, { waitUntil: 'networkidle' });
+    await page.goto(base + '/research.html#pair=' + token, { waitUntil: 'networkidle' });
     await page.waitForSelector('#mufassirCloudSyncPanel');
     await page.waitForSelector('#mufassirCloudSyncPanel .mf-cloud-warning');
     assert.equal(await page.evaluate(() => sessionStorage.getItem('mufassir.pendingPair')), token);
