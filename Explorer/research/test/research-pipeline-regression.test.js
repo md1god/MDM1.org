@@ -219,3 +219,16 @@ test('a failed lens retrieval is reported without aborting the research result',
   assert.ok(result.retrievalErrors.some((item) => item.lens === result.lenses[0].key));
   assert.ok(result.finalAnswer);
 });
+
+test('quantitative lens is not activated by an unverified statistics-labelled file', async () => {
+  const evidence = {
+    chunkId: 'stats-1', file: 'counts.csv', sourceType: 'statistics',
+    text: 'عدد 12 و 18', snippet: 'عدد 12 و 18', score: 0.7
+  };
+  const kb = {
+    search: async () => [evidence],
+    listChunks: async () => [{ id: evidence.chunkId, file: evidence.file, text: evidence.text }]
+  };
+  const result = await Research.research(kb, 'p', 'إحصاء الأعداد في المصدر', { maxRetries: 0 });
+  assert.equal(result.lenses.some((lens) => lens.key === 'quantitative'), false);
+});
