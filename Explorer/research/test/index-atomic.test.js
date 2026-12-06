@@ -82,3 +82,29 @@ test('local embedding endpoint cannot silently send indexed text to a remote hos
     assert.equal(calls, 1);
   } finally { global.fetch = originalFetch; }
 });
+
+test('partial extraction is reported as partial and retried even when source bytes are unchanged', async () => {
+  const Extract = require('../extract.js');
+  const originalExtract = Extract.extract;
+  let calls = 0;
+  Extract.extract = async () => {
+    calls++;
+    return calls === 1
+      ? { text: 'نص جزئي', error: 'truncated document', sections: [], pages: null }
+      : { text: 'النص الكامل بعد إعادة المحاولة', sections: [], pages: null };
+  };
+  try {
+    const store = new Store.Store(new Store.MemoryBackend());
+    const kb = new KB(store, Embed.createEmbedder({ type: 'builtin' }));
+    const input = { name: 'retry.txt', sourceKey: 'retry.txt', bytes: bytes('same source bytes') };
+    const first = await kb.indexDocument('project', input);
+    assert.equal(first.status, 'partial');
+    assert.equal(first.doc.status, 'partial');
+    const second = await kb.indexDocument('project', input);
+    assert.equal(calls, 2);
+    assert.equal(second.status, 'reindexed');
+    assert.equal(second.doc.status, 'indexed');
+    assert.equal((await store.all('chunks')).length, 1);
+    assert.equal((await store.all('chunks'))[0].text, 'النص الكامل بعد إعادة المحاولة');
+  } finally { Extract.extract = originalExtract; }
+});
