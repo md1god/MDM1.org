@@ -950,6 +950,15 @@
       ((s.limitations || []).length ? '<p><strong>حدود:</strong></p><ul>' + s.limitations.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
     return h;
   }
+  /* Research memory list: prior runs are hypotheses, never evidence. Append-only: no delete here. */
+  async function renderMemoryList() {
+    var box = document.getElementById('discMemory'); if (!box) return;
+    var WM = window.MufassirWorkspaceMemory; if (!WM || !state.project) { box.innerHTML = ''; return; }
+    var entries = []; try { entries = await new WM.WorkspaceMemory(state.store, state.kb).list(state.project.id); } catch (e) { entries = []; }
+    box.innerHTML = '<h3>ذاكرة الاكتشاف (' + entries.length + ')</h3><p class="mf-muted">أبحاث سابقة تُستخدم سياقاً فقط ولا تُعدّ أدلة. السجل إضافي (لا يُحذف تلقائياً) ويُنسخ إلى Memory/Explorer-research-memory-v1.jsonl عند ربط مجلد العمل.</p>' +
+      (entries.length ? entries.slice(-10).reverse().map(function (x) { return '<div class="mf-row"><strong>' + esc(String(x.question || '').slice(0, 120)) + '</strong> <span class="mf-badge">' + esc(x.status || '') + '</span> <small class="mf-muted">' + esc(String(x.created || '').slice(0, 10)) + '</small></div>'; }).join('') : '<p class="mf-muted">لا توجد أبحاث محفوظة بعد.</p>');
+  }
+
   async function renderDiscovery(content) {
     var Discovery = window.MufassirDiscovery, Engine = window.MufassirUnderstandingEngine;
     var list = providerList(), fam = {};
@@ -962,6 +971,7 @@
       }).join('') : '<p class="mf-muted">لا مزوّدات مضبوطة. أضف مزوّدين من عائلتين مختلفتين على الأقل من الإعدادات.</p>') +
       '<p class="mf-muted">اسم العائلة تحدده أنت؛ التطبيق يمنع تكرار العائلة أو النموذج نفسه لكنه لا يستطيع التحقق من هويتها الحقيقية.</p></div>' +
       '<div class="mf-card"><label>السؤال أو نطاق الآيات<textarea id="discQ" rows="3" placeholder="مثال: سورة الكهف، أو 18:1-3، أو سؤال عن مفهوم"></textarea></label><div class="mf-row-actions"><button class="mf-btn primary" id="discRun" type="button">شغّل الاكتشاف</button></div></div><div id="discOut" aria-live="polite"></div>';
+    content.insertAdjacentHTML('beforeend', '<div class="mf-card" id="discMemory"></div>'); renderMemoryList();
     document.getElementById('discRun').addEventListener('click', async function () {
       var q = document.getElementById('discQ').value.trim(), out = document.getElementById('discOut'), btn = this;
       if (!q) return; if (!Discovery || !Engine) { out.innerHTML = '<p class="mf-warn">وحدة الاكتشاف غير محمّلة.</p>'; return; }
@@ -984,8 +994,11 @@
           var o = await Providers.generate(profile, { system: req.system || '', prompt: req.prompt || '', maxTokens: req.maxTokens || 1800, temperature: req.temperature });
           return { text: o.text, provider: o.provider, model: o.model };
         };
-        var result = await Discovery.run(q, scope, evidence, profiles, strict, { isAllowed: usable });
-        out.innerHTML = renderDiscoveryResult(result);
+        var WM = window.MufassirWorkspaceMemory, memory = WM ? new WM.WorkspaceMemory(state.store, state.kb) : null, prior = [], memNote = '';
+        if (memory) { try { var got = await memory.retrieve(state.project.id, q, { k: 6, fs: state.fs || null }); prior = got.hits || []; if (got.warning) memNote = got.warning; } catch (e) { memNote = 'تعذّر استرجاع الذاكرة: ' + (e && e.message || e); } }
+        var result = await Discovery.run(q, scope, evidence, profiles, strict, { isAllowed: usable, priorMemory: prior });
+        out.innerHTML = renderDiscoveryResult(result) + (prior.length ? '<p class="mf-muted">استُرجع ' + prior.length + ' من أبحاث سابقة كسياق غير موثوق (ليست أدلة).</p>' : '') + (memNote ? '<p class="mf-warn">' + esc(memNote) + '</p>' : '');
+        if (memory && result && result.status !== 'not_run') { try { var rec = await memory.recordRun(state.project.id, WM.fromDiscovery(q, result, evidence, 'run-' + Date.now()), state.fs || null); out.insertAdjacentHTML('beforeend', '<p class="mf-muted">حُفظ البحث في ذاكرة المشروع كمرشّح (candidate)' + (rec.workspace && rec.workspace.synced ? ' ونُسخ إلى مجلد العمل.' : '؛ اربط مجلد العمل لنسخه إلى Memory/.') + '</p>'); renderMemoryList(); } catch (e) { out.insertAdjacentHTML('beforeend', '<p class="mf-warn">تعذّر حفظ الذاكرة: ' + esc(e && e.message || String(e)) + '</p>'); } }
       } catch (err) { out.innerHTML = '<p class="mf-warn">' + esc(err && err.message || String(err)) + '</p>'; }
       finally { btn.disabled = false; }
     });
