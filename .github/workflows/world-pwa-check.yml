@@ -92,5 +92,11 @@ jobs:
           sw = (root / "world/sw.js").read_text(encoding="utf-8")
           assert "'/world/browser.js'" in sw, "browser.js must be included in the offline shell"
           assert "'/world/pwa.js'" in sw, "pwa.js must be included in the offline shell"
-          print("Manifest JSON and PWA shell assets are valid.")
+          assert "request.mode === 'navigate'" in sw, "Only navigations may use the offline HTML fallback"
+          assert "This World app asset is unavailable offline." in sw, "Missing assets must not receive the HTML app shell"
+          browser = (root / "world/browser.js").read_text(encoding="utf-8")
+          page = (root / "world/index.html").read_text(encoding="utf-8")
+          assert "mdm1-history-panel" in browser and "mdm1-history-panel" in page, "History panel must be wired in both JS and HTML"
+          assert "data-history-index" in browser, "History entries must support navigation"
+          print("Manifest, shell assets, offline fallback rules, and browser history wiring are valid.")
           PY
