@@ -276,8 +276,7 @@ apps=dedupeApps(apps.concat(moreApps,additionalApps));
 var root=document.getElementById('world-categories'),search=document.getElementById('world-search'),viewer=document.getElementById('world-viewer'),frame=document.getElementById('world-frame'),currentUrl='';
 function hostOf(u){try{return new URL(u).hostname.replace(/^www\./,'');}catch(e){return '';}}
 function storeUrls(name){var q=encodeURIComponent(name||'');var v=verifiedStores[name];return {play:v?v.play:'https://play.google.com/store/search?q='+q+'&c=apps',apple:v?v.apple:'https://apps.apple.com/eg/search?term='+q};}
-/* Everything opens inside the app: an in-app viewer, or the same window. Nothing uses a new tab/window. */
-var EMBED_BLOCKED_MESSAGE='الموقع المضمّن يمنع العرض داخل iframe أو تعذر تحميله. هذا قيد من سياسة الموقع (X-Frame-Options/CSP frame-ancestors) وليس عطلاً في زر MDM1. لا يمكن قراءة هذه الرؤوس عبر أصل مختلف. جرّب «التحديث» أو «ملء الشاشة» داخل التطبيق.';
+/* The PWA embeds sites when permitted; external fallback is delegated to the browser/OS. */
 function setFrameStatus(text,isError){var el=document.getElementById('world-frame-status');if(!el)return;el.textContent=text||'';el.hidden=!text;el.classList.toggle('is-error',!!isError);if(text){el.setAttribute('role',isError?'alert':'status');}else{el.setAttribute('role','status');}}
 function openInApp(url,name){
   url=safeUrl(url);
@@ -298,7 +297,7 @@ function openInApp(url,name){
 }
 function closeViewer(fromPop){viewer.classList.remove('active');document.documentElement.classList.remove('world-viewing');frame.src='about:blank';currentUrl='';setFrameStatus('',false);syncNativeDirect();if(!fromPop){try{if(history.state&&history.state.worldViewer)history.back();}catch(e){}}}
 window.addEventListener('popstate',function(){if(viewer.classList.contains('active'))closeViewer(true);});
-frame.addEventListener('error',function(){setFrameStatus(EMBED_BLOCKED_MESSAGE,true);});
+
 frame.addEventListener('load',function(){if(!currentUrl||frame.src==='about:blank')return;setFrameStatus('اكتمل حدث تحميل الإطار، لكن لا يمكن التحقق عبر أصل مختلف من ظهور المحتوى أو سبب الصفحة الفارغة. إذا لم يظهر الموقع، جرّب «فتح خارجياً» أو «نسخ».',false);});
 document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a||a.hasAttribute('data-world-external'))return;var h=a.getAttribute('href')||'';if(!h||h.charAt(0)==='#'||/^(javascript|mailto|tel):/i.test(h))return;var u;try{u=new URL(a.href,location.href);}catch(x){return;}if(u.origin!==location.origin){if(!safeUrl(u.href))return;e.preventDefault();openInApp(u.href,(a.textContent||'').trim());return;}if(a.target&&a.target!=='_self'){e.preventDefault();location.assign(u.href);}},true);
 window.open=function(u){if(u){try{var x=new URL(u,location.href);if(x.origin===location.origin)location.assign(x.href);else openInApp(x.href,'');}catch(e){}}return null;};
