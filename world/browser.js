@@ -84,13 +84,11 @@
         activeId: activeId,
         serial: serial,
         tabs: tabs.slice(-MAX_TABS).map(function (tab) {
-          return {
-            id: tab.id,
-            url: isPersistableUrl(tab.url) ? tab.url : '',
-            title: tab.title,
-            history: tab.history.filter(isPersistableUrl).slice(-MAX_HISTORY),
-            index: isPersistableUrl(tab.url) ? tab.history.filter(isPersistableUrl).slice(-MAX_HISTORY).indexOf(tab.url) : -1
-          };
+          var history = tab.history.filter(isPersistableUrl).slice(-MAX_HISTORY);
+          var url = isPersistableUrl(tab.url) ? tab.url : (history[history.length - 1] || '');
+          var index = url ? history.indexOf(url) : -1;
+          if (url && index < 0) { history.push(url); history = history.slice(-MAX_HISTORY); index = history.length - 1; }
+          return { id: tab.id, url: url, title: tab.title, history: history, index: index };
         })
       }));
       return true;
@@ -106,9 +104,11 @@
         var history = Array.isArray(item.history) ? item.history.map(safeAddress).filter(isPersistableUrl).slice(-MAX_HISTORY) : [];
         var restoredUrl = isPersistableUrl(item.url) ? safeAddress(item.url) : '';
         var url = restoredUrl || history[history.length - 1] || '';
-        var index = history.length ? Math.max(0, Math.min(history.length - 1, Number(item.index) || 0)) : -1;
-        if (url && !history.length) { history = [url]; index = 0; }
-        if (history.length && url !== history[index]) url = history[index];
+        if (url && history.indexOf(url) < 0) { history.push(url); history = history.slice(-MAX_HISTORY); }
+        var requestedIndex = Number(item.index);
+        var index = history.length ? (Number.isInteger(requestedIndex) && requestedIndex >= 0 && requestedIndex < history.length && history[requestedIndex] === url ? requestedIndex : history.indexOf(url)) : -1;
+        if (index < 0 && history.length) index = history.length - 1;
+        if (index >= 0) url = history[index];
         var id = /^t\d+$/.test(String(item.id || '')) ? String(item.id) : 't' + (++serial);
         var match = id.match(/^t(\d+)$/); if (match) serial = Math.max(serial, Number(match[1]) || 0);
         return { id: id, url: url, title: String(item.title || labelFor(url)).slice(0, 100), history: history, index: index };
