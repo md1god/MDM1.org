@@ -101,6 +101,7 @@ jobs:
           assert "'/world/browser.js'" in sw, "browser.js must be included in the offline shell"
           assert "'/world/pwa.js'" in sw, "pwa.js must be included in the offline shell"
           assert "request.mode === 'navigate'" in sw, "Only navigations may use the offline HTML fallback"
+          assert "response && response.ok && !url.search" in sw, "Do not cache shell requests carrying query parameters"
           assert "This World app asset is unavailable offline." in sw, "Missing assets must not receive the HTML app shell"
           browser = (root / "world/browser.js").read_text(encoding="utf-8")
           page = (root / "world/index.html").read_text(encoding="utf-8")
