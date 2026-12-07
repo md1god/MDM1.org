@@ -531,6 +531,15 @@
    "date": "2026-12-06",
    "source": null,
    "source_url": null
+  },
+  {
+   "slug": "state-machine-validator",
+   "title": "State Machine Validator – Detect Unreachable States",
+   "h1": "StateLint",
+   "description": "أداة فحص آلات الحالة عبر إدخال بيانات JSON لتحديد الحالات غير القابلة للوصول، الحلقات، المسارات الميتة، والانتقالات المفقودة، وتوليد تقرير مفصل ورسم تخطيطي.",
+   "date": "2026-12-07",
+   "source": null,
+   "source_url": null
   }
  ],
  "seen": [
