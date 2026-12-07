@@ -213,6 +213,7 @@
     if (!isLocal(provider) && !provider.consentSendData && !(req && req.allowExternal)) { var ce = new Error('إرسال بيانات المشروع إلى مزوّد خارجي يتطلب موافقة صريحة'); ce.code = 'CONSENT_REQUIRED'; throw ce; }
     req = req || {}; provider = normalize(provider); var type = provider.type || 'openai-compatible';
     var messages = [{ role: 'system', content: req.system || '' }, { role: 'user', content: req.prompt || '' }].filter(function (m) { return m.content; });
+    if (!isLocal(provider)) { var UT = root.MufassirUtil || (typeof require === 'function' ? require('./util.js') : null); if (UT && UT.redactSecrets) messages = messages.map(function (m) { return { role: m.role, content: UT.redactSecrets(m.content).text }; }); }
     if (type === 'local-webllm') {
       var local = await getWebLLMEngine(provider, req.onProgress || provider.onProgress);
       var localResponse = await local.engine.chat.completions.create({

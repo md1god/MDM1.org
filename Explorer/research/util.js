@@ -81,5 +81,21 @@
     return ('00000000' + h.toString(16)).slice(-8);
   }
 
-  return { uuid: uuid, now: now, esc: esc, normalizeForSearch: normalizeForSearch, tokenize: tokenize, yieldToUI: yieldToUI, chunked: chunked, sha256Hex: sha256Hex, fnv1aBytes: fnv1aBytes };
+
+  /* Secret guard: masks API keys / passwords so they are never stored in the knowledge base or sent to an external provider. */
+  var SECRET_PATTERNS = [
+    /sk-or-v1-[A-Za-z0-9]{16,}/g, /oc_sk_[A-Za-z0-9_\-]{12,}/g, /gsk_[A-Za-z0-9]{16,}/g, /sk-ant-[A-Za-z0-9_\-]{16,}/g,
+    /sk-[A-Za-z0-9_\-]{24,}/g, /AIza[0-9A-Za-z_\-]{30,}/g, /gh[pousr]_[A-Za-z0-9]{30,}/g, /github_pat_[A-Za-z0-9_]{30,}/g,
+    /tvly-[A-Za-z0-9\-]{12,}/g, /eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}/g,
+    /(Bearer\s+)[A-Za-z0-9._\-]{20,}/gi,
+    /((?:password|passwd|pwd|secret|api[_\s-]?key|token|كلمة\s*(?:ال)?سر|كلمة\s*المرور)[\w؀-ۿ]{0,20}\s*[:=\-]+\s*)\S{4,}/gi,
+    /\b(?=[A-Za-z0-9_\-]*[A-Za-z])(?=[A-Za-z0-9_\-]*\d)[A-Za-z0-9_\-]{36,}\b/g
+  ];
+  function redactSecrets(text) {
+    var out = String(text == null ? '' : text), count = 0;
+    SECRET_PATTERNS.forEach(function (re) { out = out.replace(re, function (m, prefix) { count++; return (typeof prefix === 'string' && prefix.length < m.length ? prefix : '') + '[سرّ محجوب]'; }); });
+    return { text: out, count: count };
+  }
+
+  return { redactSecrets: redactSecrets, uuid: uuid, now: now, esc: esc, normalizeForSearch: normalizeForSearch, tokenize: tokenize, yieldToUI: yieldToUI, chunked: chunked, sha256Hex: sha256Hex, fnv1aBytes: fnv1aBytes };
 }));
