@@ -1,14 +1,8 @@
 name: MDM1 Office — Task queue runner (background)
 
+# Manual only: office-relay was deleted on 2026-12-06 (Office separated from Supabase),
+# so a schedule here can only fail with HTTP 404. Restore triggers if the relay is redeployed.
 on:
-  # Fresh workflow identity: the previous scheduled workflow stopped emitting
-  # schedule events even though manual/push runs remained healthy.
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/office-task-queue-background.yml'
-  schedule:
-    - cron: '3,8,13,18,23,28,33,38,43,48,53,58 * * * *'
   workflow_dispatch:
 
 permissions:

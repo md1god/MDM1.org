@@ -631,21 +631,17 @@ test('office-relay deployment pins its own project and preserves function-level 
   assert.match(workflow, /SUPABASE_PUBLISHABLE_KEY/);
 });
 
-test('fresh Office background worker workflows own the only schedules; previous files remain manual recovery', () => {
+test('Office queue workflows are manual only while the relay is disconnected', () => {
   const aiScheduled = fs.readFileSync('.github/workflows/office-ai-worker-background.yml', 'utf8');
   const aiManual = fs.readFileSync('.github/workflows/office-ai-task-worker.yml', 'utf8');
   const aiLegacyManual = fs.readFileSync('.github/workflows/office-ai-task-worker-scheduled.yml', 'utf8');
   const queueScheduled = fs.readFileSync('.github/workflows/office-task-queue-background.yml', 'utf8');
   const queueManual = fs.readFileSync('.github/workflows/office-task-queue.yml', 'utf8');
   const queueLegacyManual = fs.readFileSync('.github/workflows/office-task-queue-scheduled.yml', 'utf8');
-  assert.ok(aiScheduled.includes("cron: '2,7,12,17,22,27,32,37,42,47,52,57 * * * *'"));
-  assert.ok(queueScheduled.includes("cron: '3,8,13,18,23,28,33,38,43,48,53,58 * * * *'"));
   for (const workflow of [aiScheduled, aiManual, aiLegacyManual, queueScheduled, queueManual, queueLegacyManual]) {
     assert.match(workflow, /workflow_dispatch:/);
   }
-  for (const workflow of [aiManual, aiLegacyManual, queueManual, queueLegacyManual]) assert.doesNotMatch(workflow, /schedule:/);
-  assert.ok(aiScheduled.includes("office-ai-worker-background.yml"));
-  assert.ok(queueScheduled.includes("office-task-queue-background.yml"));
+  for (const workflow of [aiScheduled, aiManual, aiLegacyManual, queueScheduled, queueManual, queueLegacyManual]) assert.doesNotMatch(workflow, /schedule:/);
   assert.match(aiScheduled, /group: mdm1-office-ai-task-worker/);
   assert.match(aiManual, /group: mdm1-office-ai-task-worker/);
   assert.match(queueScheduled, /group: mdm1-office-task-queue/);
