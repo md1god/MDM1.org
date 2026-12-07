@@ -6,15 +6,16 @@ The primary product is the installable web application in `world/`. The Windows 
 
 - Browser toolbar inside the existing viewer: home, back, forward, reload, address/search, new tab, copy current URL, and open current URL in a separate browser context.
 - Address bar accepts HTTPS URLs and sends ordinary search terms to DuckDuckGo.
+- Multi-word search phrases are accepted; control characters are rejected before URL construction.
 - URL validation reuses the portal's HTTPS/private-host policy; credentials in URLs and private/local destinations are rejected. The portal's explicitly allow-listed onion destinations retain their existing special handling.
 - Internal tab metadata and per-tab address-bar history are saved in local storage and restored after a reload or PWA restart. URLs containing authentication or secret-like query/fragment parameters (for example tokens, authorization codes, session IDs, API keys, or passwords) are excluded from browser-tab history, favorites, recent links, and custom-link storage. Existing local entries are filtered and rewritten at startup so older sensitive URLs are scrubbed from these stores.
 - Tab count and per-tab history are bounded (12 tabs, 50 history entries per tab).
 - Opening a service from the catalogue creates or reuses a browser tab instead of bypassing the tab model.
 - The current tab can be added to or removed from the portal's existing local favorites list.
 - The portal blocks loopback, RFC1918, link-local, and unique-local IPv6 destinations in its shared URL validator; the browser toolbar reuses that validator.
-- A per-tab history panel lists address-bar navigations newest-first and lets the user reopen a prior entry or clear that tab's history while keeping its current page. Escape closes the panel.
+- A per-tab history panel lists address-bar navigations newest-first and lets the user reopen a prior entry or clear that tab's history while keeping its current page. Escape closes the panel. The panel can also clear history across all tabs while retaining each open page.
 - Tabs expose tab semantics and support keyboard navigation with Left/Right arrows and Home/End. Tab-close controls are separate keyboard-focusable buttons, and arrow-key order follows the RTL layout.
-- The service worker requires the core World entry, `browser.js`, `pwa.js`, and manifest during installation. It caches optional icons/styles best-effort, limits runtime caching to known shell assets and the World entry navigation, and only serves the HTML shell as an offline fallback for navigation requests. Missing script/style assets return an explicit 503 text response rather than HTML. It does not intercept third-party origins or cache arbitrary same-origin pages.
+- The service worker requires the core World entry, `browser.js`, `pwa.js`, and manifest during installation. It caches optional icons/styles best-effort, limits runtime caching to known shell assets and the World entry navigation, and only serves the HTML shell as an offline fallback for navigation requests. Missing script/style assets return an explicit 503 text response rather than HTML. It does not intercept third-party origins or cache arbitrary same-origin pages. Runtime responses with query strings are not cached, avoiding accidental persistence of token-bearing shell URLs.
 - Existing catalogue, custom links, favorites, and recent links remain in the portal's existing local-storage implementation.
 
 ## Important browser limitations
