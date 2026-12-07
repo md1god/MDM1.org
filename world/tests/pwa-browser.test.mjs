@@ -101,6 +101,7 @@ test('tabs, history navigation, and tab state survive a reload', async () => {
   const state = await page.evaluate(() => JSON.parse(localStorage.getItem('mdm1_world_browser_state_v2')));
   assert.equal(state.tabs.length, 2);
   assert.ok(state.tabs.some(tab => tab.url === 'https://example.org/second-tab'));
+  assert.ok(state.tabs.every(tab => tab.history.length <= 1), 'clear-all must retain only each tab current URL');
   await context.close();
 });
 
