@@ -47,6 +47,26 @@
     catch (_) { return 'علامة تبويب جديدة'; }
   }
 
+  function isPersistableUrl(raw) {
+    var safe = safeAddress(raw);
+    if (!safe) return false;
+    try {
+      var url = new URL(safe);
+      var sensitive = /^(?:access[_-]?token|refresh[_-]?token|id[_-]?token|token|auth|authorization|code|session(?:id)?|api[_-]?key|key|secret|password|credential|jwt|signature|sig|nonce|state)$/i;
+      var keys = [];
+      url.searchParams.forEach(function (_, key) { keys.push(key); });
+      if (keys.some(function (key) { return sensitive.test(key); })) return false;
+      var fragment = url.hash.replace(/^#/, '');
+      if (fragment.indexOf('=') !== -1) {
+        var fragmentParams = new URLSearchParams(fragment);
+        var fragmentKeys = [];
+        fragmentParams.forEach(function (_, key) { fragmentKeys.push(key); });
+        if (fragmentKeys.some(function (key) { return sensitive.test(key); })) return false;
+      }
+      return true;
+    } catch (_) { return false; }
+  }
+
   function currentTab() {
     return tabs.find(function (tab) { return tab.id === activeId; }) || null;
   }
@@ -66,10 +86,10 @@
         tabs: tabs.slice(-MAX_TABS).map(function (tab) {
           return {
             id: tab.id,
-            url: tab.url,
+            url: isPersistableUrl(tab.url) ? tab.url : '',
             title: tab.title,
-            history: tab.history.slice(-MAX_HISTORY),
-            index: tab.index
+            history: tab.history.filter(isPersistableUrl).slice(-MAX_HISTORY),
+            index: isPersistableUrl(tab.url) ? tab.history.filter(isPersistableUrl).slice(-MAX_HISTORY).indexOf(tab.url) : -1
           };
         })
       }));
@@ -83,8 +103,9 @@
       if (!saved || saved.version !== 2 || !Array.isArray(saved.tabs)) return false;
       tabs = saved.tabs.slice(-MAX_TABS).map(function (item) {
         if (!item || typeof item !== 'object') return null;
-        var history = Array.isArray(item.history) ? item.history.map(safeAddress).filter(Boolean).slice(-MAX_HISTORY) : [];
-        var url = safeAddress(item.url) || history[history.length - 1] || '';
+        var history = Array.isArray(item.history) ? item.history.map(safeAddress).filter(isPersistableUrl).slice(-MAX_HISTORY) : [];
+        var restoredUrl = isPersistableUrl(item.url) ? safeAddress(item.url) : '';
+        var url = restoredUrl || history[history.length - 1] || '';
         var index = history.length ? Math.max(0, Math.min(history.length - 1, Number(item.index) || 0)) : -1;
         if (url && !history.length) { history = [url]; index = 0; }
         if (history.length && url !== history[index]) url = history[index];
