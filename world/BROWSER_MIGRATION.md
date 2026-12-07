@@ -31,4 +31,6 @@ The primary product is the installable web application in `world/`. The Windows 
 
 ## Validation status
 
-GitHub Actions parses standalone and inline JavaScript, validates the manifest and icon files, checks the PWA shell assets, and asserts the offline fallback and history-panel wiring. A successful PWA installability audit, browser runtime test, and Android/iOS device test must still be recorded separately before release.
+- GitHub Actions successfully parses standalone and inline JavaScript, validates the manifest and icon files, checks the PWA shell assets, and asserts the offline fallback, history controls, and URL safety guards.
+- Headless Chromium / Playwright smoke tests pass for multi-word address-bar search, opening the viewer through the World catalogue, tab switching and history navigation, state persistence across reloads, all-tab history clearing, bookmark persistence, sensitive query-parameter exclusion, and offline shell fallback without query-string caching.
+- These are automated desktop Chromium tests against a local test server. They are not a full Lighthouse/installability audit or a real Android/iOS installation test; those remain release validation tasks.
