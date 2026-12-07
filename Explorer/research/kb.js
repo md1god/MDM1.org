@@ -74,8 +74,12 @@
     if (quran) return { status: 'requires-quran-import', reason: 'يجب إدخال النص القرآني عبر قسم القرآن ليُفهرس بالآية؛ يمنع تقطيعه إلى مقاطع عامة.' };
 
     // Keep the previous index intact until the replacement has been fully extracted and embedded.
+    // Redact on the FULL text first: a secret split across a chunk boundary
+    // would evade per-chunk patterns. The per-chunk pass below stays as a check.
+    var preRedact = util.redactSecrets(extracted.text || '');
+    var redactedSecrets = preRedact.count;
+    if (preRedact.count) extracted = Object.assign({}, extracted, { text: preRedact.text });
     var chunks = Chunk.chunkDocument(extracted, { projectId: projectId, docId: docId, file: name, sourcePath: input.path || null, size: options.size || 900, overlap: options.overlap });
-    var redactedSecrets = 0;
     chunks.forEach(function (c) { if (c && typeof c.text === 'string' && !quran) { var r = util.redactSecrets(c.text); if (r.count) { c.text = r.text; redactedSecrets += r.count; } } });
     // embed in batches
     var embedded = []; var BATCH = this.concurrency * 4;
@@ -201,10 +205,10 @@
       var tokens = util.tokenize(c.text).map(stem); var tf = {}; tokens.forEach(function (t) { tf[t] = (tf[t] || 0) + 1; }); var len = tokens.length || 1;
       var score = 0, matchedTerms = 0;
       qTokens.forEach(function (qt) {
-        var f = tf[qt] || 0; if (!f) { // partial match on stems
-          for (var key in tf) { if (key.indexOf(qt) === 0 || qt.indexOf(key) === 0) { f = tf[key] * 0.5; break; } }
+        var f = tf[qt] || 0, matchedKey = qt; if (!f) { // partial match on stems
+          for (var key in tf) { if (key.indexOf(qt) === 0 || qt.indexOf(key) === 0) { f = tf[key] * 0.5; matchedKey = key; break; } }
         }
-        if (f) { matchedTerms++; var idf = Math.log(1 + N / ((df[qt] || 0) + 0.5)); score += (f / len) * idf; }
+        if (f) { matchedTerms++; var idf = Math.log(1 + N / ((df[matchedKey] || 0) + 0.5)); score += (f / len) * idf; }
       });
       // phrase bonus
       if (score > 0 && util.normalizeForSearch(c.text).indexOf(util.normalizeForSearch(query)) !== -1) score += 1;

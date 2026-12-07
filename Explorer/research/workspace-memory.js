@@ -12,6 +12,17 @@
   var DOC='Explorer-Memory-';
   var VALID_STATUS={candidate:1,unsubstantiated:1,plausible:1,challenged:1,rejected:1,unresolved:1,human_accepted:1,human_rejected:1};
   function clean(v,n){return String(v==null?'':v).trim().slice(0,n||3000);}
+  function redactText(v){try{var util=(typeof window!=='undefined'&&window.MufassirUtil)||(typeof require==='function'?require('./util.js'):null);return util&&util.redactSecrets?util.redactSecrets(String(v==null?'':v)).text:String(v==null?'':v);}catch(e){return String(v==null?'':v);}}
+  function redactEntry(entry){
+    if(!entry||typeof entry!=='object')return entry;
+    var out=Object.assign({},entry);
+    ['question','text'].forEach(function(k){if(typeof out[k]==='string')out[k]=redactText(out[k]);});
+    if(Array.isArray(out.claims))out.claims=out.claims.map(function(c){var x=Object.assign({},c);if(typeof x.text==='string')x.text=redactText(x.text);if(Array.isArray(x.premises))x.premises=x.premises.map(redactText);return x;});
+    ['disagreements','nextTests','reviewerFindings'].forEach(function(k){if(Array.isArray(out[k]))out[k]=out[k].map(redactText);});
+    if(Array.isArray(out.modelNotes))out.modelNotes=out.modelNotes.map(function(x){var y=Object.assign({},x);if(typeof y.summary==='string')y.summary=redactText(y.summary);if(Array.isArray(y.unknowns))y.unknowns=y.unknowns.map(redactText);return y;});
+    if(Array.isArray(out.sourceSnapshots))out.sourceSnapshots=out.sourceSnapshots.map(function(x){var y=Object.assign({},x);if(typeof y.excerpt==='string')y.excerpt=redactText(y.excerpt);if(typeof y.title==='string')y.title=redactText(y.title);return y;});
+    return out;
+  }
   function parseLines(text){
     var rows=[],bad=[];
     String(text||'').split(/\r?\n/).forEach(function(line,i){
@@ -25,7 +36,7 @@
   function normalizeEntry(projectId,input){
     input=input||{};
     var status=VALID_STATUS[input.status]?input.status:'candidate';
-    return {
+    var entry = {
       id:clean(input.id,180)||('memory-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8)),
       projectId:projectId,recordType:clean(input.recordType||'research_run',80),
       status:status,created:input.created||new Date().toISOString(),
@@ -49,6 +60,7 @@
       sourceRunId:clean(input.sourceRunId,180),humanDecision:input.humanDecision||null,
       note:'ذاكرة بحث سابقة؛ ليست دليلاً أولياً ولا تُثبت صحة أي ادعاء.'
     };
+    return redactEntry(entry);
   }
   function WorkspaceMemory(store,kb){this.store=store;this.kb=kb;this._queue=Promise.resolve();}
   WorkspaceMemory.prototype.list=async function(projectId){
@@ -87,11 +99,12 @@
     var merged={},rows=[];
     disk.concat(entries).forEach(function(x){if(!x||!x.projectId||!x.id)return;merged[x.id]=x;});
     Object.keys(merged).forEach(function(k){rows.push(merged[k]);});
+    rows=rows.map(redactEntry);
     rows.sort(function(a,b){return String(a.created).localeCompare(String(b.created));});
     var payload=rows.map(function(x){return JSON.stringify(x);}).join('\n')+(rows.length?'\n':'');
     if(payload!==existing) await fsx.writeText(FILE,payload,{overwrite:true,confirm:true});
     var currentRows=rows.filter(function(x){return x.projectId===projectId;});
-    for(var i=0;i<currentRows.length;i++) await this.store.put('logs',{id:'memory:'+projectId+':'+currentRows[i].id,projectId:projectId,recordType:'workspace-memory',memoryEntry:currentRows[i],t:currentRows[i].created});
+    for(var i=0;i<currentRows.length;i++) await this.store.put('logs',{id:'memory:'+projectId+':'+currentRows[i].id,projectId:projectId,recordType:'workspace-memory',memoryEntry:redactEntry(currentRows[i]),t:currentRows[i].created});
     var indexed=await this._persistIndex(projectId,currentRows);
     return {synced:true,path:FILE,count:currentRows.length,totalWorkspaceRecords:rows.length,index:indexed};
   };
@@ -100,7 +113,7 @@
     var entries=await this.list(projectId);
     var syncWarning=null;
     if(options.fs){try{await this.syncToWorkspace(projectId,options.fs);entries=await this.list(projectId);}catch(e){syncWarning='تعذرت مزامنة ذاكرة مساحة العمل؛ سيُستخدم السجل المحلي: '+clean(e.message,300);entries=await this.list(projectId);}}
-    if(!entries.length)return {hits:[],warning:null,count:0};
+    if(!entries.length)return {hits:[],warning:syncWarning,count:0};
     await this._persistIndex(projectId,entries);
     var hits=[];
     if(this.kb) hits=await this.kb.search(projectId,query,{mode:options.mode||'hybrid',k:options.k||8,includeMemory:true,filter:function(c){return String(c.file||'').indexOf(DOC)===0;}});
@@ -109,7 +122,7 @@
   };
   WorkspaceMemory.prototype.recordRun=function(projectId,input,fsx){
     var self=this;
-    this._queue=this._queue.then(async function(){
+    this._queue=this._queue.catch(function(){}).then(async function(){
       var entry=normalizeEntry(projectId,input);
       await self.store.put('logs',{id:'memory:'+projectId+':'+entry.id,projectId:projectId,recordType:'workspace-memory',memoryEntry:entry,t:entry.created});
       var entries=await self.list(projectId);
@@ -123,7 +136,7 @@
   /* Explicit user deletion of one memory record: local row, its RAG index document, and (if linked) its line in the workspace ledger. */
   WorkspaceMemory.prototype.forget=function(projectId,entryId,fsx){
     var self=this;
-    this._queue=this._queue.then(async function(){
+    this._queue=this._queue.catch(function(){}).then(async function(){
       var id=clean(entryId,180);if(!id)return {removed:false,reason:'no-id'};
       var rowId='memory:'+projectId+':'+id,had=false;
       var rows=await self.store.byProject('logs',projectId);
@@ -153,7 +166,7 @@
     existing.forEach(function(x){known[x.id]=1;});
     var added=0;
     for(var i=0;i<incoming.length;i++){var x=incoming[i];if(x.projectId!==projectId||known[x.id])continue;
-      await this.store.put('logs',{id:'memory:'+projectId+':'+x.id,projectId:projectId,recordType:'workspace-memory',memoryEntry:x,t:x.created});known[x.id]=1;added++;}
+      await this.store.put('logs',{id:'memory:'+projectId+':'+x.id,projectId:projectId,recordType:'workspace-memory',memoryEntry:redactEntry(x),t:x.created});known[x.id]=1;added++;}
     var entries=await this.list(projectId);var index=await this._persistIndex(projectId,entries);
     return {added:added,count:entries.length,index:index};
   };

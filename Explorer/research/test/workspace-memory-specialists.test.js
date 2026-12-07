@@ -147,3 +147,22 @@ test('forget removes one memory record from rows, RAG index and workspace ledger
  const got=await memory.retrieve('p1','الرحمة',{k:8});
  assert.equal(got.hits.filter(h=>/a1/.test(String(h.source))).length,0);
 });
+
+test('workspace memory redacts secrets before storing and the queue survives a failed run',async()=>{
+ const {store,kb}=setup(),memory=new Memory.WorkspaceMemory(store,kb);
+ const fakeKey='sk-or-v1-'+'abcdefghijklmnop'+'1234567890';
+ await memory.recordRun('p1',{id:'sec1',question:'سؤالي فيه '+fakeKey,text:'نتيجة '+fakeKey,claims:[{id:'c1',text:'ادعاء '+fakeKey}]});
+ const entries=await memory.list('p1');
+ assert.equal(entries.length,1);
+ assert.ok(!JSON.stringify(entries).includes(fakeKey),'secret must not be stored in workspace memory');
+ assert.ok(entries[0].question.includes('[سرّ محجوب]'));
+ const realPut=store.put.bind(store);let failOnce=true;
+ store.put=async(...args)=>{if(failOnce){failOnce=false;throw new Error('simulated put failure');}return realPut(...args);};
+ await assert.rejects(()=>memory.recordRun('p1',{id:'boom',question:'فاشل'}));
+ const saved=await memory.recordRun('p1',{id:'after',question:'بعد الفشل'});
+ assert.equal(saved.entry.id,'after');
+ assert.ok((await memory.list('p1')).some(x=>x.id==='after'));
+ const badFs={async mkdir(){throw new Error('permission denied');}};
+ const miss=await memory.retrieve('absent-project','سؤال',{fs:badFs});
+ assert.match(String(miss.warning||''),/السجل المحلي/);
+});

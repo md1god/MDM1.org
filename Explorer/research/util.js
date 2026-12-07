@@ -36,7 +36,6 @@
     s = s.replace(/[\u0624]/g, '\u0648'); // waw hamza -> waw
     s = s.replace(/[\u0626]/g, '\u064A'); // yeh hamza -> yeh
     s = s.replace(/[\u0629]/g, '\u0647'); // teh marbuta -> heh
-    s = s.replace(/\u0647\u0640\u0627/g, '\u0647\u0627');
     s = s.toLowerCase();
     s = s.replace(/\s+/g, ' ').trim();
     return s;

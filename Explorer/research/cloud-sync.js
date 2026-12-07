@@ -47,7 +47,7 @@
 
   function create(store, auth, options) {
     options = options || {};
-    var version = null, saltText = null, key = null, timer = null, active = false, busy = false, silent = false;
+    var version = null, key = null, timer = null, active = false, busy = false, silent = false;
     var aesKey = null, keySalt = null;
     var status = { enabled: false, signedIn: false, email: '', lastSyncAt: null, error: null };
     var put0 = store.put.bind(store), del0 = store.del.bind(store), get0 = store.get.bind(store), all0 = store.all.bind(store), clear0 = store.clear.bind(store);
@@ -223,7 +223,6 @@
           var name = DATA_STORES[i], records = (snapshot.stores && snapshot.stores[name]) || [];
           var remoteIds = new Set(records.map(function (r) { return String(r.id); }));
           var old = await all0(name);
-          var prevById = new Map(old.map(function (r) { return [String(r.id), r]; }));
           for (var j = 0; j < old.length; j++) if (!remoteIds.has(String(old[j].id))) await del0(name, old[j].id);
           for (var k = 0; k < records.length; k++) {
             var incoming = records[k].value, prior = old.filter(function (o) { return String(o.id) === String(records[k].id); })[0];
@@ -249,11 +248,13 @@
         if (!row || !row.key || !row.salt) return null;
         var k = row.key;
         if (k.type !== 'secret' || !k.algorithm || !k.usages) return null;
+        var currentSub = (auth && auth.status ? (auth.status().sub || auth.status().userId || '') : '');
+        if (row.sub && currentSub && row.sub !== String(currentSub)) { try { await del0('kv', STORED_KEY_ID); } catch (e) {} return null; }
         return { aesKey: k, saltBytes: unb64(row.salt) };
       } catch (e) { return null; }
     }
-    async function persistKey(aesToStore, saltBytes) {
-      await put0('kv', { id: STORED_KEY_ID, key: aesToStore, salt: b64(saltBytes) });
+    async function persistKey(aesToStore, saltBytes, sub) {
+      await put0('kv', { id: STORED_KEY_ID, key: aesToStore, salt: b64(saltBytes), sub: String(sub || '') });
     }
     async function clearStoredKey() { try { await del0('kv', STORED_KEY_ID); } catch (e) {} }
 
@@ -294,13 +295,12 @@
             await applyMerged(merged);
           } else throw e;
         }
-        await applyMerged(merged);
         // Commit the key only after a fully successful sync, so a wrong
         // passphrase can never overwrite a working stored key.
         aesKey = useKey; keySalt = useSalt;
         if (passphrase) key = passphrase;
-        if (pendingPersist) { try { await persistKey(pendingPersist.aesKey, pendingPersist.saltBytes); } catch (e) {} }
-        saltText = b64(useSalt); active = true;
+        if (pendingPersist) { try { await persistKey(pendingPersist.aesKey, pendingPersist.saltBytes, s.sub || s.userId || ''); } catch (e) {} }
+        active = true;
         report({ enabled: true, signedIn: true, email: s.email || '', lastSyncAt: new Date().toISOString(), error: null });
         if (typeof window !== 'undefined' && typeof window.MufassirRefreshAfterSync === 'function') await window.MufassirRefreshAfterSync();
         return { ok: true, version: version, records: DATA_STORES.reduce(function (n, name) { return n + (merged.stores[name] || []).length; }, 0) };

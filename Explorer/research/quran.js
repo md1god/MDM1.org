@@ -35,7 +35,10 @@
         if (saved && saved.value && validateCorpus(saved.value).ok) { cached = saved.value; cachedSourceUrl = null; return cached; }
       } catch (e) {}
     }
-    var url = options.url || (typeof document !== 'undefined' ? new URL('quran/quran-corpus.json.gz.b64', document.baseURI).href : null);
+    var url = options.url || null;
+    // No bundled default corpus is shipped with the app; without an explicit
+    // URL or a saved import, return null so the UI shows manual import
+    // instead of a guaranteed 404 from a default fetch.
     if (!url || typeof fetch !== 'function') return null;
     try {
       var res = await fetch(url, { cache: 'force-cache' });

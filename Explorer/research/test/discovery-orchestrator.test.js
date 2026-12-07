@@ -6,6 +6,15 @@ const scope = { note: 'نطاق اختبار', ayahs: [{ surah_number: 18, ayah_
 const evidence = [{ id: 'lex-1', kind: 'dictionary', text: 'دليل لغوي' }];
 function profile(id, family) { return { id, family, type: 'openai-compatible', baseUrl: 'https://example.invalid/v1', model: id, consentSendData: true, enabled: true }; }
 
+test('validators skip null claim entries instead of throwing', () => {
+  const indexes = { refs: { '18:1': true }, evidence: { 'lex-1': true } };
+  const out = Discovery.validateClaims([null, 'junk', { text: 'دعوى صالحة', ayahRefs: ['18:1'], evidenceIds: ['lex-1'] }], indexes, 30);
+  assert.equal(out.accepted.length, 1);
+  const review = Discovery.validateReview({ findings: [null, { text: 'تحقق', ayahRefs: ['18:1'], evidenceIds: [], claimIds: [] }], gaps: [] }, indexes, []);
+  assert.equal(review.ok, true);
+  assert.equal(review.findings.length, 1);
+});
+
 test('requires two distinct, explicitly consented model families', async () => {
   const result = await Discovery.run('سؤال', scope, evidence, [profile('a1','family-a'), profile('a2','family-a')], async () => ({ text: '{}' }));
   assert.equal(result.status, 'not_run');

@@ -185,6 +185,10 @@ a:focus-visible,button:focus-visible,summary:focus-visible,.mf-nav-item:focus-vi
 .mf-install-btn:disabled{opacity:.78;cursor:default}
 .mf-sync-btn{border-color:rgba(201,168,76,.5);color:var(--accent-strong)}
 .mf-sync-btn:hover{border-color:var(--accent);color:var(--text)}
+.mf-sync-btn.mf-sync-error{border-color:var(--danger);color:var(--danger)}
+/* Site-menu button is navigation chrome: the injected 3D layer must never
+   turn it into a continuously moving/draggable orb (see js/mdm1-3d.js). */
+#mdm1m-btn{transform:none!important;touch-action:auto}
 .mf-install-help{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:1rem;background:rgba(5,4,3,.82);backdrop-filter:blur(4px)}
 .mf-install-help-card{width:min(520px,100%);background:var(--surface);border:1px solid rgba(201,168,76,.55);border-radius:16px;padding:1.3rem;color:var(--text);box-shadow:0 24px 70px #0009}
 .mf-install-help-card h2{color:var(--accent);margin-top:0}.mf-install-help-card ol{padding-inline-start:1.5rem}.mf-install-help-card li{margin:.45rem 0}.mf-install-help-card .mf-row-actions{margin-top:1rem}

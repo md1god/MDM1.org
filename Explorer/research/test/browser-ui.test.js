@@ -196,6 +196,43 @@ test('Explorer UI: understanding layers all enabled by default and persistence s
   }
 });
 
+test('Explorer UI: sync panel opens and Ctrl+K focuses research search', { timeout: 90000 }, async (t) => {
+  if (!canResolve('playwright')) { t.skip('playwright is not installed; run npm install and npx playwright install chromium'); return; }
+  let chromium;
+  try { chromium = require('playwright').chromium; } catch (error) { t.skip('Playwright could not be loaded: ' + error.message); return; }
+  let browser;
+  try {
+    browser = await chromium.launch({ headless: process.env.PW_HEADED !== '1', slowMo: process.env.PW_HEADED === '1' ? 80 : 0 });
+  } catch (error) { t.skip('Chromium is not installed: ' + error.message); return; }
+  const { server, base } = await startServer();
+  try {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const page = await context.newPage();
+    await page.goto(base + '/', { waitUntil: 'networkidle' });
+    await page.waitForSelector('.mf-nav');
+    await page.click('[data-section="projects"]');
+    await page.waitForSelector('#createForm');
+    await page.fill('#pName', 'اختبار اختصار لوحة المفاتيح');
+    await page.click('#createForm button[type="submit"]');
+    await page.waitForSelector('#askForm');
+    await page.click('[data-section="home"]');
+    await page.waitForTimeout(300);
+    await page.keyboard.press('Control+K');
+    await page.waitForSelector('#q');
+    assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.id), 'q', 'Ctrl+K must focus the research question box');
+    await page.click('#cloudSyncBtn');
+    await page.waitForSelector('#mufassirCloudSyncPanel');
+    assert.equal(await page.locator('#mfSyncGoogle').count(), 1, 'fresh profile shows the Google sign-in button in the sync panel');
+    assert.match(await page.textContent('#mfCloudStatus'), /لم تسجل الدخول|متصل/);
+    await page.click('#mfSyncClose');
+    await page.waitForSelector('#mufassirCloudSyncPanel', { state: 'detached', timeout: 5000 });
+    await context.close();
+  } finally {
+    try { await browser.close(); } catch (error) {}
+    server.kill();
+  }
+});
+
 test('Explorer UI: provider connection failure and offline recovery remain explicit', { timeout: 90000 }, async (t) => {
   if (!canResolve('playwright')) { t.skip('playwright is not installed; run npm install and npx playwright install chromium'); return; }
   let chromium;

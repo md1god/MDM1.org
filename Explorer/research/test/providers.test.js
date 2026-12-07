@@ -196,6 +196,28 @@ test('Anthropic browser connection checks and generation include the required br
   } finally { global.fetch = origFetch; }
 });
 
+test('external generation redacts secrets from prompt and system for Anthropic and Google', async () => {
+  const origFetch = global.fetch;
+  const calls = [];
+  global.fetch = async (url, init) => {
+    calls.push({ url: String(url), body: JSON.parse(init.body) });
+    const payload = String(url).includes('anthropic.com')
+      ? { content: [{ text: 'ok' }] }
+      : { candidates: [{ content: { parts: [{ text: 'ok' }] } }] };
+    return { ok: true, status: 200, json: async () => payload, text: async () => '' };
+  };
+  try {
+    const secretText = 'sk-or-v1-' + 'abcdefghijklmnop' + '1234567890';
+    const anthropic = { id: 'anthropic-redact-test', type: 'anthropic', baseUrl: 'https://api.anthropic.com', model: 'claude-sonnet-4-5', apiKey: 'anth-key', consentSendData: true };
+    await P.generate(anthropic, { system: 'sys ' + secretText, prompt: 'do ' + secretText, maxTokens: 5 });
+    const google = { id: 'google-redact-test', type: 'google', baseUrl: 'https://generativelanguage.googleapis.com', model: 'gemini-2.5-flash', apiKey: 'google-key', consentSendData: true };
+    await P.generate(google, { system: 'sys ' + secretText, prompt: 'do ' + secretText, maxTokens: 5 });
+    const sent = JSON.stringify(calls.map((c) => c.body));
+    assert.ok(!sent.includes(secretText), 'secret must not reach Anthropic/Google request bodies');
+    assert.ok(sent.includes('[سرّ محجوب]'), 'redaction marker expected in request bodies');
+  } finally { global.fetch = origFetch; }
+});
+
 test('WebLLM reports its WebGPU requirement honestly when runtime is unavailable', async () => {
   const provider = { id: 'webllm-test', type: 'local-webllm', model: 'local-model', consentSendData: false };
   const checked = await P.testConnection(provider);

@@ -91,3 +91,14 @@ test('quote verifier rejects empty, whitespace-only, and too-short fragments', (
   assert.equal(Quran.verifyQuote(shortCorpus, 1, 1, 'ص').ok, true);
   assert.equal(Quran.verifyQuote(shortCorpus, 1, 2, 'طه').ok, true);
 });
+
+test('load without explicit URL returns null without fetching a default corpus', async () => {
+  const realFetch = global.fetch;
+  let fetchCalls = 0;
+  global.fetch = async () => { fetchCalls++; throw new Error('unexpected fetch'); };
+  try {
+    const store = { get: async () => undefined };
+    assert.equal(await Quran.load({ store }), null);
+    assert.equal(fetchCalls, 0);
+  } finally { global.fetch = realFetch; }
+});

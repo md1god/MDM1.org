@@ -201,6 +201,16 @@ test('stored device key restores automatic sync without re-entering the passphra
     assert.ok(server.version > 1, 'restored session writes a new cloud version');
     assert.equal(restarted.status().autoKey, true);
 
+    const otherAccount = Sync.create(memoryStore(), {
+      status: () => ({ googleReady: true, signedIn: true, email: 'other@example.com', sub: 'u2' }),
+      getToken: auth.getToken,
+      onChange: () => {},
+      signOut: auth.signOut
+    }, {});
+    const wrongAccount = await otherAccount.restoreStored();
+    assert.equal(wrongAccount.restored, false, 'stored key belonging to another account must not be restored');
+    assert.ok(!(data.kv && data.kv.get('mufassir.cloudKey')), 'mismatched stored key must be cleared');
+
     await restarted.signOut();
     assert.ok(!(data.kv && data.kv.get('mufassir.cloudKey')), 'sign-out clears the stored key');
     const afterSignOut = Sync.create(memoryStore(), auth, {});
