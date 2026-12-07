@@ -3,7 +3,7 @@
    user-specific navigations, authentication responses, or form submissions. */
 (function () {
   'use strict';
-  var VERSION = '20261207worldpwa2';
+  var VERSION = '20261207worldpwa3';
   var CACHE = 'mdm1-world-' + VERSION;
   var CORE = ['/world/', '/world/browser.js', '/world/pwa.js', '/world/manifest.webmanifest'];
   var OPTIONAL = [
@@ -47,7 +47,7 @@
     if (url.origin !== self.location.origin || !isShellRequest(url, request)) return;
 
     event.respondWith(fetch(request).then(function (response) {
-      if (response && response.ok) {
+      if (response && response.ok && !url.search) {
         var copy = response.clone();
         caches.open(CACHE).then(function (cache) { cache.put(request, copy); }).catch(function () {});
       }
