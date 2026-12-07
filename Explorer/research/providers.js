@@ -14,11 +14,20 @@
   var UNAVAILABLE_PROVIDER_TYPES = [];
   /* Ready-to-use provider entries. Model availability and free quotas are controlled by each provider. */
   var PROVIDER_PRESETS = [
-    { id: 'opencode', label: 'OpenCode — لا يقبل الاتصال من المتصفح حالياً', type: 'opencode', baseUrl: 'https://opencode.ai/zen/v1', models: ['big-pickle'] },
-    { id: 'opencode-bridge', label: 'OpenCode المجاني — عبر الجسر المحلي (يعمل على جهازك)', type: 'local-openai', baseUrl: 'http://127.0.0.1:8787/mufassir-api/opencode/v1', models: [], timeoutMs: 150000, requiresKey: true },
-    { id: 'openrouter', label: 'OpenRouter — النماذج المجانية', type: 'openrouter', baseUrl: 'https://openrouter.ai/api/v1', models: ['openrouter/free', 'google/gemma-4-31b-it:free', 'nvidia/nemotron-3-ultra-550b-a55b:free'] },
-    { id: 'groq', label: 'Groq — الحصة المجانية', type: 'groq', baseUrl: 'https://api.groq.com/openai/v1', models: ['openai/gpt-oss-20b', 'openai/gpt-oss-120b', 'qwen/qwen3.8-27b'] },
-    { id: 'local-webllm', label: 'WebLLM — نموذج محلي عبر WebGPU', type: 'local-webllm', models: [] }
+    { id: 'opencode', label: 'OpenCode Zen', type: 'opencode', baseUrl: 'https://opencode.ai/zen/v1', models: [], popular: true, keyUrl: 'https://opencode.ai/auth', desc: 'بوابة OpenCode Zen: نماذج مختارة لوكلاء البرمجة، وبعضها مجاني.' },
+    { id: 'opencode-bridge', label: 'OpenCode المجاني — عبر الجسر المحلي (يعمل على جهازك)', type: 'local-openai', baseUrl: 'http://127.0.0.1:8787/mufassir-api/opencode/v1', models: [], timeoutMs: 150000, requiresKey: true, keyUrl: '', desc: 'يمرّ عبر الجسر المحلي على جهازك.' },
+    { id: 'openrouter', label: 'OpenRouter — النماذج المجانية', type: 'openrouter', baseUrl: 'https://openrouter.ai/api/v1', models: ['openrouter/free', 'google/gemma-4-31b-it:free', 'nvidia/nemotron-3-ultra-550b-a55b:free'], popular: true, keyUrl: 'https://openrouter.ai/keys', desc: 'مفتاح واحد لمئات النماذج من مزوّدين مختلفين، مع نماذج مجانية.' },
+    { id: 'groq', label: 'Groq — الحصة المجانية', type: 'groq', baseUrl: 'https://api.groq.com/openai/v1', models: ['openai/gpt-oss-20b', 'openai/gpt-oss-120b', 'qwen/qwen3.8-27b'], popular: true, keyUrl: 'https://console.groq.com/keys', desc: 'استدلال سريع جداً مع حصة مجانية.' },
+    { id: 'openai', label: 'OpenAI', type: 'openai-compatible', baseUrl: 'https://api.openai.com/v1', models: [], popular: true, keyUrl: 'https://platform.openai.com/api-keys', desc: 'نماذج GPT. مدفوع؛ اضغط «تحديث النماذج المتاحة» بعد إدخال المفتاح.' },
+    { id: 'anthropic', label: 'Anthropic (Claude)', type: 'anthropic', baseUrl: 'https://api.anthropic.com', models: [], popular: true, keyUrl: 'https://console.anthropic.com/settings/keys', desc: 'نماذج Claude. مدفوع؛ اضغط «تحديث النماذج المتاحة» بعد إدخال المفتاح.' },
+    { id: 'google', label: 'Google Gemini', type: 'google', baseUrl: 'https://generativelanguage.googleapis.com', models: [], popular: true, keyUrl: 'https://aistudio.google.com/apikey', desc: 'نماذج Gemini عبر Google AI Studio، مع حصة مجانية.' },
+    { id: 'local-webllm', label: 'WebLLM — نموذج محلي عبر WebGPU', type: 'local-webllm', models: [], popular: true, keyUrl: '', desc: 'نموذج يعمل داخل متصفحك بلا مفتاح ولا إرسال بيانات.' }
+  ];
+  /* External research services (not model providers). Keys are stored in the encrypted vault under researchSource:<id>. */
+  var EXTERNAL_SERVICES = [
+    { id: 'tavily', label: 'Tavily — بحث الويب', keyUrl: 'https://app.tavily.com', docsUrl: 'https://docs.tavily.com/guides/quickstart', desc: 'باحث الويب: يجلب مصادر خارجية تُعامل كفرضيات لا كأدلة.' },
+    { id: 'dorar', label: 'الدرر السنية — الحديث', keyUrl: 'https://dorar.net', docsUrl: 'https://dorar.net', desc: 'باحث الحديث والتخريج. أدخل الرمز إن كان خدمتك تتطلبه.' },
+    { id: 'sunnah', label: 'Sunnah.com — الحديث', keyUrl: 'https://sunnah.stoplight.io/docs/api/', docsUrl: 'https://sunnah.stoplight.io/docs/api/', desc: 'واجهة Sunnah.com البرمجية؛ اتبع صفحة التوثيق للحصول على مفتاح.' }
   ];
   var LOCAL_HOSTS = /^(localhost|127\.0\.0\.1|\[::1\]|::1|0\.0\.0\.0)$/i;
 
@@ -123,6 +132,7 @@
   function usefulModels(provider, ids) {
     var kept = ids;
     if (provider.type === 'openrouter') kept = ids.filter(function (id) { return id.charAt(0) !== '~' && (/:free$/.test(id) || id === 'openrouter/free'); });
+    else if (provider.type === 'opencode') { kept = ids.filter(function (id) { return !/^big-pickle$/i.test(id); }); kept.sort(function (a, b) { return (/free/i.test(b) ? 1 : 0) - (/free/i.test(a) ? 1 : 0); }); }
     else if (provider.type === 'groq') kept = ids.filter(function (id) { return !/whisper|tts|playai|orpheus|guard|safeguard|embed/i.test(id); });
     return kept.length ? kept : ids;
   }
@@ -180,6 +190,15 @@
     if (type === 'anthropic') {
       var a = await fetchWithTimeout(base + '/v1/messages', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': key || '', 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify({ model: provider.model, max_tokens: 1, messages: [{ role: 'user', content: 'ping' }] }) }, timeoutMs);
       if (!a.ok) throw new Error('HTTP ' + a.status + ' ' + (await safeText(a))); await safeText(a); return { ok: true };
+    }
+    if (type === 'opencode') {
+      // Same check the Office app uses: authenticated GET /models (validates the key without
+      // spending quota or depending on one specific model such as the retired big-pickle).
+      var oc = await fetchWithTimeout(base + '/models', { method: 'GET', headers: providerHeaders(provider, key) }, timeoutMs);
+      if (!oc.ok) throw new Error('HTTP ' + oc.status + ' ' + (await safeText(oc)));
+      var ocj = await oc.json(); var ocIds = usefulModels(provider, (ocj && Array.isArray(ocj.data) ? ocj.data : []).map(function (m) { return m && m.id; }).filter(Boolean));
+      if (!ocIds.length) throw new Error('استجابة غير متوقعة من OpenCode (قائمة النماذج فارغة)');
+      return { ok: true, model: provider.model && ocIds.indexOf(provider.model) >= 0 ? provider.model : ocIds[0], receivedReply: false, models: ocIds.length };
     }
     // openai-compatible / local-openai / custom: ALWAYS a real minimal request + verify a real response
     var pingBody = { model: provider.model, messages: [{ role: 'user', content: 'ping' }] }; pingBody[provider.type === 'groq' ? 'max_completion_tokens' : 'max_tokens'] = 16;
@@ -295,7 +314,8 @@
     if (provider.type === 'local-webllm') return 'تأكد من دعم WebGPU في المتصفح، وفتح التطبيق عبر HTTPS، وتوفر ذاكرة GPU كافية. تنزيل النموذج الأول قد يستغرق وقتاً ومساحة كبيرة.';
     var opencode = provider.type === 'opencode';
     if (opencode && /FreeUsageLimit|FreeTier/i.test(m)) return 'OpenCode يقصر النماذج المجانية على تطبيقه أو حدّد استخدامها. استخدم OpenRouter أو Groq.';
-    if (opencode && /fetch|network|Failed|^HTTP 404/i.test(m)) return 'المشكلة ليست في مفتاحك: خادم OpenCode لا يسمح بالاتصال المباشر من المتصفح (CORS). استخدم OpenRouter أو Groq.';
+    if (opencode && /^HTTP (401|403)/.test(m)) return 'OpenCode رفض المفتاح: استخدم مفتاح Zen من opencode.ai/auth (وليس رمز دخول التطبيق) وتأكد من رصيد/تفعيل الحساب.';
+    if (opencode && /^HTTP 404/.test(m)) return 'النموذج غير متاح في Zen. اضغط «تحديث النماذج المتاحة» واختر نموذجاً من القائمة.';
     if (/^HTTP (401|403)/.test(m)) return 'المزوّد رفض الطلب: المفتاح غير صحيح أو صلاحياته ناقصة.';
     if (/^HTTP 429/.test(m)) return 'تم تجاوز الحصة (rate limit). حاول لاحقاً.';
     if (/fetch|network|ECONN|ENOTFOUND|Failed/i.test(m)) return isLocal(provider) ? 'تأكد أن المزوّد المحلي يعمل على العنوان المحدد.' : 'تعذّر الوصول للمزوّد (شبكة/CSP).';
@@ -304,5 +324,5 @@
     return null;
   }
 
-  return { PROVIDER_TYPES: PROVIDER_TYPES, UNAVAILABLE_PROVIDER_TYPES: UNAVAILABLE_PROVIDER_TYPES, PROVIDER_PRESETS: PROVIDER_PRESETS, getPreset: getPreset, keyUrlFor: keyUrlFor, providerId: providerId, normalize: normalize, isLocal: isLocal, disclosure: disclosure, testConnection: testConnection, listModels: listModels, generate: generate, generateWithFallback: generateWithFallback, setKey: setKey, hasKey: hasKey, clearKey: clearKey, keyName: keyName };
+  return { PROVIDER_TYPES: PROVIDER_TYPES, UNAVAILABLE_PROVIDER_TYPES: UNAVAILABLE_PROVIDER_TYPES, PROVIDER_PRESETS: PROVIDER_PRESETS, EXTERNAL_SERVICES: EXTERNAL_SERVICES, getPreset: getPreset, keyUrlFor: keyUrlFor, providerId: providerId, normalize: normalize, isLocal: isLocal, disclosure: disclosure, testConnection: testConnection, listModels: listModels, generate: generate, generateWithFallback: generateWithFallback, setKey: setKey, hasKey: hasKey, clearKey: clearKey, keyName: keyName };
 }));

@@ -134,10 +134,10 @@ test('OpenCode Zen and Groq model catalogs use their provider endpoints and scop
     return { ok: true, status: 200, json: async () => ({ data: [{ id: 'big-pickle' }, { id: 'active-model' }] }) };
   };
   try {
-    assert.deepEqual(P.getPreset('opencode').models, ['big-pickle']);
+    assert.deepEqual(P.getPreset('opencode').models, []);
     const openCode = await P.listModels({ id: 'opencode-test', type: 'opencode', baseUrl: 'https://opencode.ai/zen/v1', apiKey: 'oc-key', consentSendData: true });
     const groq = await P.listModels({ id: 'groq-test', type: 'groq', baseUrl: 'https://api.groq.com/openai/v1', apiKey: 'groq-key', consentSendData: true });
-    assert.deepEqual(openCode, ['big-pickle', 'active-model']);
+    assert.deepEqual(openCode, ['active-model']);
     assert.deepEqual(groq, ['big-pickle', 'active-model']);
     assert.equal(calls[0].url, 'https://opencode.ai/zen/v1/models');
     assert.equal(calls[0].headers.Authorization, 'Bearer oc-key');
@@ -242,6 +242,22 @@ test('model lists keep only chat-usable models for OpenRouter and Groq', async (
     global.fetch = mk(['openai/gpt-oss-20b', 'whisper-large-v3', 'meta-llama/llama-guard-4']);
     assert.deepEqual(await P.listModels({ type: 'groq', baseUrl: 'https://api.groq.com/openai/v1', apiKey: 'k', consentSendData: true }), ['openai/gpt-oss-20b']);
   } finally { global.fetch = real; }
+});
+
+
+test('OpenCode test connection validates the key through GET /models without needing big-pickle', async () => {
+  const origFetch = global.fetch; const calls = [];
+  global.fetch = async (url, init) => { calls.push({ url, method: init.method }); return { ok: true, status: 200, json: async () => ({ data: [{ id: 'big-pickle' }, { id: 'free-model-free' }] }) }; };
+  try {
+    const r = await P.testConnection({ id: 'oc', type: 'opencode', baseUrl: 'https://opencode.ai/zen/v1', model: 'big-pickle', apiKey: 'k', consentSendData: true });
+    assert.equal(r.ok, true); assert.equal(r.model, 'free-model-free');
+    assert.equal(calls.length, 1); assert.equal(calls[0].url, 'https://opencode.ai/zen/v1/models'); assert.equal(calls[0].method, 'GET');
+  } finally { global.fetch = origFetch; }
+});
+
+test('provider presets carry key links and external services are listed', () => {
+  P.PROVIDER_PRESETS.filter(x => x.keyUrl).forEach(x => assert.match(x.keyUrl, /^https:\/\//));
+  assert.ok(P.EXTERNAL_SERVICES.some(x => x.id === 'tavily'));
 });
 
 test('opencode-bridge preset: local OpenAI-style endpoint, no hard-coded model names', () => {

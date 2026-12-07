@@ -992,10 +992,51 @@
   }
 
   /* ---------------- SETTINGS ---------------- */
+  /* Provider hub: connected + popular providers with "connect" and "get key" links, plus external research services. */
+  function renderProviderHub() {
+    var hub = document.getElementById('providerHub'); if (!hub) return;
+    var list = providerList();
+    function isConnected(preset) { return list.some(function (x) { return x.presetId === preset.id || (x.type === preset.type && x.baseUrl === preset.baseUrl); }); }
+    function row(preset) {
+      var on = isConnected(preset);
+      return '<div class="mf-hub-row" style="display:flex;gap:.6rem;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:.55rem 0;border-top:1px solid var(--border)">' +
+        '<div style="flex:1;min-width:14rem"><strong>' + esc(preset.label) + '</strong> ' + (on ? '<span class="mf-badge ok">متصل</span>' : '') + '<br><small class="mf-muted">' + esc(preset.desc || '') + '</small></div>' +
+        '<div class="mf-row-actions">' + (preset.keyUrl ? '<a class="mf-btn" target="_blank" rel="noopener noreferrer" href="' + esc(preset.keyUrl) + '" data-hub-key="' + esc(preset.id) + '">احصل على المفتاح ↗</a>' : '') +
+        '<button class="mf-btn' + (on ? '' : ' primary') + '" type="button" data-hub-connect="' + esc(preset.id) + '">' + (on ? 'تعديل' : '+ ربط') + '</button></div></div>';
+    }
+    var presets = Providers.PROVIDER_PRESETS;
+    var connected = presets.filter(isConnected), others = presets.filter(function (x) { return !isConnected(x); });
+    hub.innerHTML = '<h3>المزوّدون</h3><p class="mf-muted">اربط أي مزوّد: اضغط «احصل على المفتاح» لفتح صفحة المفتاح الرسمية، ثم «+ ربط» للصق المفتاح في النموذج أدناه. المفاتيح تُحفظ مشفّرة في متصفحك فقط.</p>' +
+      (connected.length ? '<h4>متصل</h4>' + connected.map(row).join('') : '') +
+      '<h4>مزوّدون شائعون</h4>' + others.map(row).join('') +
+      '<h4>خدمات خارجية للباحثين</h4><p class="mf-muted">اختيارية: تغذّي باحث الويب وباحث الحديث. نتائجها فرضيات لا أدلة، ولا يُرسل إليها إلا نص البحث.</p>' +
+      Providers.EXTERNAL_SERVICES.map(function (sv) {
+        return '<div class="mf-hub-row" style="padding:.55rem 0;border-top:1px solid var(--border)"><strong>' + esc(sv.label) + '</strong><br><small class="mf-muted">' + esc(sv.desc) + '</small>' +
+          '<div class="mf-row-actions" style="margin-top:.35rem"><a class="mf-btn" target="_blank" rel="noopener noreferrer" href="' + esc(sv.keyUrl) + '">احصل على المفتاح ↗</a>' +
+          '<input type="password" autocomplete="off" placeholder="المفتاح" data-svc-input="' + esc(sv.id) + '" style="flex:1;min-width:10rem" /><button class="mf-btn" type="button" data-svc-save="' + esc(sv.id) + '">حفظ</button></div></div>';
+      }).join('');
+    hub.querySelectorAll('[data-hub-connect]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var sel = document.getElementById('provPreset'); if (!sel) return;
+        sel.value = b.getAttribute('data-hub-connect'); sel.dispatchEvent(new Event('change'));
+        var form = document.getElementById('providerForm'); if (form && form.scrollIntoView) form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        var key = document.getElementById('provKey'); if (key) key.focus();
+      });
+    });
+    hub.querySelectorAll('[data-svc-save]').forEach(function (b) {
+      b.addEventListener('click', async function () {
+        var id = b.getAttribute('data-svc-save'), input = hub.querySelector('[data-svc-input="' + id + '"]');
+        var value = input && input.value.trim(); if (!value) return toast('أدخل المفتاح أولاً', 'err');
+        try { await Secrets.setSecret('researchSource:' + id, value); input.value = ''; toast('حُفظ المفتاح في الخزنة المشفّرة', 'ok'); } catch (err) { toast(err.message || String(err), 'err'); }
+      });
+    });
+  }
+
   async function renderSettings(content) {
     var p = state.provider ? Providers.normalize(state.provider) : {};
     content.innerHTML = '<h2>' + esc(t('settings')) + '</h2>' +
       '<div class="mf-card"><h3>' + esc(t('language')) + '</h3><button class="mf-btn" id="langToggle2">' + esc(I.getLang() === 'ar' ? t('english') : t('arabic')) + '</button><p class="mf-muted">' + esc(t('langPersistNote')) + '</p></div>' +
+      '<div class="mf-card" id="providerHub"></div>' +
       '<div class="mf-card"><h3>' + esc(t('modelProvider')) + '</h3>' +
       '<p class="mf-muted">' + esc(t('providerCatalogNote')) + '</p>' +
       '<form class="mf-form" id="providerForm">' +
@@ -1013,9 +1054,10 @@
       '<div class="mf-card"><h3>' + esc(t('privacyNote')) + '</h3><p class="mf-muted">' + esc(t('browserLimits')) + '</p>' +
       '<div class="mf-row-actions"><button class="mf-btn" id="exportProject">' + esc(t('exportProject')) + '</button><button class="mf-btn" id="importProject">' + esc(t('importProject')) + '</button><input type="file" id="importFile" accept="application/json" hidden /></div></div>';
 
+    renderProviderHub();
     document.getElementById('langToggle2').addEventListener('click', function () { I.toggle(); render(); });
     var pf = document.getElementById('providerForm');
-    pf.addEventListener('submit', async function (e) { e.preventDefault(); try { await saveProvider(); renderConnected(); await refreshProviderHealth(state.provider); toast(t('providerSaved'), 'ok'); } catch (err) { toast(err.message || String(err), 'err'); } });
+    pf.addEventListener('submit', async function (e) { e.preventDefault(); try { await saveProvider(); renderConnected(); renderProviderHub(); await refreshProviderHealth(state.provider); toast(t('providerSaved'), 'ok'); } catch (err) { toast(err.message || String(err), 'err'); } });
     var presetSelect = document.getElementById('provPreset');
     function fillModelChoices(models, selected, keepMissing) { var model = document.getElementById('provModel'); if (!model) return; var all = (models || []).slice(); if (selected && all.indexOf(selected) < 0 && keepMissing) all.unshift(selected); model.innerHTML = '<option value="">' + esc(t('providerModelLabel')) + '</option>' + all.map(function (x) { return '<option value="' + esc(x) + '">' + esc(x) + '</option>'; }).join(''); model.value = selected && all.indexOf(selected) >= 0 ? selected : (all[0] || ''); }
     function applyPreset(id) { var preset = Providers.getPreset(id); if (!preset) return; document.getElementById('provType').value = preset.type; document.getElementById('provBase').value = preset.baseUrl; var keepSavedModel = p.presetId === id && !!p.model; fillModelChoices(preset.models, keepSavedModel ? p.model : (preset.models[0] || ''), keepSavedModel); refreshProviderHealth(readProviderForm()); }
