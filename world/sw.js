@@ -3,26 +3,32 @@
    user-specific navigations, authentication responses, or form submissions. */
 (function () {
   'use strict';
-  var VERSION = '20261207worldpwa1';
+  var VERSION = '20261207worldpwa2';
   var CACHE = 'mdm1-world-' + VERSION;
-  var SHELL = [
-    '/world/', '/world/index.html', '/world/browser.js', '/world/pwa.js',
-    '/world/manifest.webmanifest', '/world/icon-192.png', '/world/icon-512.png',
+  var CORE = ['/world/', '/world/browser.js', '/world/pwa.js', '/world/manifest.webmanifest'];
+  var OPTIONAL = [
+    '/world/index.html', '/world/icon-192.png', '/world/icon-512.png',
     '/world/icon-maskable-192.png', '/world/icon-maskable-512.png',
     '/world/logo.svg', '/world/apple-touch-icon.png', '/css/global.css'
   ];
+  var SHELL = CORE.concat(OPTIONAL);
 
   function isShellRequest(url, request) {
-    if (SHELL.indexOf(url.pathname) !== -1) return true;
-    return request.mode === 'navigate' &&
-      (url.pathname === '/world/' || url.pathname === '/world/index.html');
+    return SHELL.indexOf(url.pathname) !== -1 ||
+      (request.mode === 'navigate' &&
+       (url.pathname === '/world/' || url.pathname === '/world/index.html'));
   }
 
   self.addEventListener('install', function (event) {
     event.waitUntil(caches.open(CACHE).then(function (cache) {
-      return Promise.all(SHELL.map(function (path) {
-        return cache.add(new Request(path, { cache: 'reload' })).catch(function () { return null; });
-      }));
+      return Promise.all([
+        Promise.all(CORE.map(function (path) {
+          return cache.add(new Request(path, { cache: 'reload' }));
+        })),
+        Promise.all(OPTIONAL.map(function (path) {
+          return cache.add(new Request(path, { cache: 'reload' })).catch(function () { return null; });
+        }))
+      ]);
     }).then(function () { return self.skipWaiting(); }));
   });
 
@@ -48,7 +54,17 @@
       return response;
     }).catch(function () {
       return caches.match(request).then(function (cached) {
-        return cached || caches.match('/world/');
+        if (cached) return cached;
+        if (request.mode === 'navigate') {
+          return caches.match('/world/').then(function (shell) {
+            return shell || new Response('World is unavailable offline.', {
+              status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }
+            });
+          });
+        }
+        return new Response('This World app asset is unavailable offline.', {
+          status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }
+        });
       });
     }));
   });
