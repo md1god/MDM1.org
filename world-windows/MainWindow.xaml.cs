@@ -140,6 +140,8 @@ public partial class MainWindow : Window
             return;
         }
         _core?.ExecuteScriptAsync(AdBlocker.HideAdsJavaScript);
+        if (world_address_input is not null && _core is not null)
+            world_address_input.Text = _core.Source;
     }
 
     private void Core_DOMContentLoaded(object? sender, CoreWebView2DOMContentLoadedEventArgs e)
