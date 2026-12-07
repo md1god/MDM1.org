@@ -71,3 +71,47 @@ test('a delete op with a newer timestamp wins and is kept in merged ops', () => 
   });
   assert.equal(out.ops.find(o => o.id === 'docs:d1').deleted, true);
 });
+
+test('local project tombstone removes the remote project record (mobile delete reaches desktop)', () => {
+  const out = merge({
+    stores: { projects: [] },
+    ops: [{ id: 'projects:p1', store: 'projects', recordId: 'p1', updatedAt: 30, deleted: true }]
+  }, {
+    stores: { projects: [{ id: 'p1', updatedAt: 20, value: { id: 'p1', name: 'gone' } }] },
+    ops: [{ id: 'projects:p1', store: 'projects', recordId: 'p1', updatedAt: 20, deleted: false }]
+  });
+  assert.deepEqual(out.stores.projects, []);
+  assert.equal(out.ops.find(o => o.id === 'projects:p1').deleted, true);
+});
+
+test('purging a project triggers a sync attempt (project deletion must propagate)', async () => {
+  const realFetch = global.fetch;
+  let fetchCalls = 0;
+  global.fetch = async () => { fetchCalls++; throw new Error('offline'); };
+  try {
+    const purged = [];
+    const store = {
+      put: (name, obj) => Promise.resolve(obj),
+      get: () => Promise.resolve(undefined),
+      all: () => Promise.resolve([]),
+      clear: () => Promise.resolve(),
+      del: () => Promise.resolve(),
+      purgeProject: (id) => { purged.push(id); return Promise.resolve({ ok: true, id }); }
+    };
+    const auth = {
+      status: () => ({ googleReady: true, signedIn: true, email: 't@example.com', sub: 'u1' }),
+      getToken: async () => 'jwt',
+      onChange: () => {}
+    };
+    const sync = Sync.create(store, auth, {});
+    await sync.enableAuto('twelve-plus-chars').catch(() => {});
+    fetchCalls = 0;
+    const res = await store.purgeProject('p1');
+    assert.deepEqual(res, { ok: true, id: 'p1' });
+    assert.deepEqual(purged, ['p1']);
+    await new Promise((resolve) => setTimeout(resolve, 2100));
+    assert.ok(fetchCalls >= 1, 'purge must schedule a sync via notify');
+  } finally {
+    global.fetch = realFetch;
+  }
+});

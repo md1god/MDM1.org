@@ -50,6 +50,7 @@
     var version = null, saltText = null, key = null, timer = null, active = false, busy = false, silent = false;
     var status = { enabled: false, signedIn: false, email: '', lastSyncAt: null, error: null };
     var put0 = store.put.bind(store), del0 = store.del.bind(store), get0 = store.get.bind(store), all0 = store.all.bind(store), clear0 = store.clear.bind(store);
+    var purge0 = typeof store.purgeProject === 'function' ? store.purgeProject.bind(store) : null;
     var onStatus = options.onStatus || function () {};
     function report(patch) { status = Object.assign({}, status, patch); try { onStatus(Object.assign({}, status)); } catch (e) {} }
     function notify() { if (active && !silent) { clearTimeout(timer); timer = setTimeout(function () { syncNow().catch(function (e) { report({ error: e.message }); }); }, 1800); } }
@@ -74,6 +75,15 @@
         if (name !== META_STORE && DATA_STORES.indexOf(name) >= 0) for (var i = 0; i < rows.length; i++) await put0(META_STORE, { id: keyFor(name, rows[i].id), store: name, recordId: String(rows[i].id), updatedAt: Date.now() + i, deleted: true });
         notify();
       });
+    };
+
+    // Project deletion goes through purgeProject, which writes its sync_meta
+    // tombstones straight to the backend and bypasses the put/del/clear
+    // wrappers above. Without this hook the delete never triggers a sync:
+    // the tombstone stays local, other devices keep the project, and a later
+    // merge resurrects it from the remote copy.
+    if (purge0) store.purgeProject = function (projectId) {
+      return purge0(projectId).then(function (out) { notify(); return out; });
     };
 
     function token() {
