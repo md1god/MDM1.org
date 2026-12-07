@@ -97,6 +97,7 @@ jobs:
           browser = (root / "world/browser.js").read_text(encoding="utf-8")
           page = (root / "world/index.html").read_text(encoding="utf-8")
           assert "mdm1-history-panel" in browser and "mdm1-history-panel" in page, "History panel must be wired in both JS and HTML"
+          assert "mdm1-history-clear" in browser and "mdm1-history-clear" in page, "Current-tab history must be clearable"
           assert "data-history-index" in browser, "History entries must support navigation"
           assert "role=" in browser and "ArrowRight" in browser and "ArrowLeft" in browser, "Browser tabs must support keyboard navigation"
           assert "function isPersistableUrl(raw)" in browser, "Persisted browser URLs must be screened"
