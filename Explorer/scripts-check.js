@@ -46,6 +46,20 @@ for (const icon of manifest.icons || []) { const p = path.join(ROOT, icon.src.re
 // 5) version consistency inside المفسر
 const version = fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8').trim();
 for (const f of ['pwa.js', 'sw.js', 'index.html']) { const t = fs.readFileSync(path.join(ROOT, f), 'utf8'); if (!t.includes(version)) { console.error('VERSION MISMATCH', f, 'needs', version); failures++; } }
+// 6) Initial-boot JS budget: local deferred scripts referenced by index.html.
+// Heavy optional libraries (JSZip, QRCode, fontkit) load lazily on first use
+// and are intentionally not tagged in index.html.
+const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const bootScripts = [...indexHtml.matchAll(/<script defer src="([^"]+)"/g)].map((m) => m[1]);
+let bootBytes = 0;
+for (const src of bootScripts) {
+  const p = path.join(ROOT, src.split('?')[0]);
+  if (!fs.existsSync(p)) { console.error('MISSING SCRIPT', src); failures++; continue; }
+  bootBytes += fs.statSync(p).size;
+}
+const BOOT_BUDGET = 900000; // ~655KB at introduction; headroom for small features, not for new always-on libraries
+if (bootBytes > BOOT_BUDGET) { console.error('BOOT JS OVER BUDGET', bootBytes, '>', BOOT_BUDGET); failures++; }
+else console.log('Boot JS:', bootBytes, 'bytes across', bootScripts.length, 'scripts (budget ' + BOOT_BUDGET + ').');
 
 if (failures) { console.error('FAILED', failures); process.exit(1); }
 console.log('OK — syntax + JSON + assets + version + no-obvious-secrets checks passed.');

@@ -262,6 +262,35 @@ test('Explorer UI: light appearance follows the OS color scheme', { timeout: 900
   }
 });
 
+test('Explorer UI: skip link present and English understanding heading', { timeout: 90000 }, async (t) => {
+  if (!canResolve('playwright')) { t.skip('playwright is not installed; run npm install and npx playwright install chromium'); return; }
+  let chromium;
+  try { chromium = require('playwright').chromium; } catch (error) { t.skip('Playwright could not be loaded: ' + error.message); return; }
+  let browser;
+  try {
+    browser = await chromium.launch({ headless: process.env.PW_HEADED !== '1', slowMo: process.env.PW_HEADED === '1' ? 80 : 0 });
+  } catch (error) { t.skip('Chromium is not installed: ' + error.message); return; }
+  const { server, base } = await startServer();
+  try {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const page = await context.newPage();
+    await page.goto(base + '/', { waitUntil: 'networkidle' });
+    await page.waitForSelector('.mf-nav');
+    assert.equal(await page.locator('.mf-skip-link').count(), 1);
+    assert.equal(await page.locator('.mf-skip-link').getAttribute('href'), '#content');
+    await page.click('#langToggle');
+    await page.waitForFunction(() => document.documentElement.lang === 'en');
+    assert.match(await page.textContent('.mf-skip-link'), /Skip to main content/);
+    await page.click('[data-section="understanding"]');
+    await page.waitForSelector('[data-layer]');
+    assert.equal((await page.locator('.mf-content h2').textContent()).trim(), 'Understanding layers');
+    await context.close();
+  } finally {
+    try { await browser.close(); } catch (error) {}
+    server.kill();
+  }
+});
+
 test('Explorer UI: provider connection failure and offline recovery remain explicit', { timeout: 90000 }, async (t) => {
   if (!canResolve('playwright')) { t.skip('playwright is not installed; run npm install and npx playwright install chromium'); return; }
   let chromium;

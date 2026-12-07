@@ -189,6 +189,8 @@ a:focus-visible,button:focus-visible,summary:focus-visible,.mf-nav-item:focus-vi
 .mf-sync-btn{border-color:rgba(201,168,76,.5);color:var(--accent-strong)}
 .mf-sync-btn:hover{border-color:var(--accent);color:var(--text)}
 .mf-sync-btn.mf-sync-error{border-color:var(--danger);color:var(--danger)}
+.mf-skip-link{position:absolute;inset-inline-start:1rem;top:-4rem;z-index:1001;background:var(--accent);color:#100d06;padding:.5rem 1rem;border-radius:0 0 10px 10px;font-weight:700;text-decoration:none}
+.mf-skip-link:focus{top:0}
 /* Site-menu button is navigation chrome: the injected 3D layer must never
    turn it into a continuously moving/draggable orb (see js/mdm1-3d.js). */
 #mdm1m-btn{transform:none!important;touch-action:auto}

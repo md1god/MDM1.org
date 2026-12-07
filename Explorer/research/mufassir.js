@@ -75,7 +75,7 @@
     modal.innerHTML = '<section class="mf-install-help-card mf-cloud-card" role="dialog" aria-modal="true" aria-labelledby="mfCloudTitle">' +
       '<h2 id="mfCloudTitle">' + esc(t('cloudTitle')) + '</h2>' +
       '<p>' + esc(t('cloudDesc')) + '</p>' +
-      '<div class="mf-cloud-status" id="mfCloudStatus">' + (s.signedIn ? esc(t('cloudConnected')) + esc(s.email || '') + (s.autoKey ? ' · مزامنة تلقائية مفعّلة على هذا الجهاز' : '') : esc(t('cloudNotSignedIn'))) + '</div>' +
+      '<div class="mf-cloud-status" id="mfCloudStatus">' + (s.signedIn ? esc(t('cloudConnected')) + esc(s.email || '') + (s.autoKey ? esc(t('syncAutoEnabled')) : '') : esc(t('cloudNotSignedIn'))) + '</div>' +
       (s.signedIn ? '<label for="mfSyncPass">' + esc(t('cloudPassLabel')) + '</label><input id="mfSyncPass" type="password" autocomplete="new-password" minlength="12" placeholder="' + esc(t('cloudPassPlaceholder')) + '" />' +
        '<p class="mf-cloud-warning">' + esc(t('cloudWarning')) + '</p>' +
        '<div class="mf-row-actions"><button class="mf-btn primary" id="mfSyncStart" type="button">' + esc(t('cloudStart')) + '</button><button class="mf-btn" id="mfPairStart" type="button">ربط هاتف عبر QR</button><button class="mf-btn" id="mfSyncSignout" type="button">' + esc(t('cloudSignOutBtn')) + '</button></div><div id="mfPairBox" class="mf-cloud-status" hidden></div>' :
@@ -236,7 +236,7 @@
       { id: 'settings', icon: '⚙️', label: t('settings') }
     ];
     app().innerHTML =
-      '<header class="mf-topbar"><div class="mf-brand">' +
+      '<a class="mf-skip-link" href="#content">' + esc(t('skipToContent')) + '</a><header class="mf-topbar"><div class="mf-brand">' +
       '<img class="mf-logo" src="' + esc(explorerCardUrl) + '" alt="" width="52" height="52" /><div><h1>' + esc(t('appName')) + ' <small>' + esc(t('appNameEn')) + '</small></h1><p class="mf-tagline">' + esc(t('tagline')) + '</p></div></div>' +
       '<div class="mf-top-actions">' +
       (state.project ? '<span class="mf-current">' + esc(state.project.name) + '</span>' : '') +
@@ -288,7 +288,7 @@
       return await renderHome(content);
     } catch (e) {
       if (token != null && token !== renderToken) return;
-      content.innerHTML = '<div class="mf-empty" role="alert"><h2>تعذر تحميل هذا القسم</h2><p class="mf-muted">' + esc(e && e.message ? e.message : String(e)) + '</p><button class="mf-btn primary" type="button" id="mfSectionRetry">إعادة المحاولة</button></div>';
+      content.innerHTML = '<div class="mf-empty" role="alert"><h2>' + esc(t('sectionLoadFailed')) + '</h2><p class="mf-muted">' + esc(e && e.message ? e.message : String(e)) + '</p><button class="mf-btn primary" type="button" id="mfSectionRetry">' + esc(t('retry')) + '</button></div>';
       var retryBtn = document.getElementById('mfSectionRetry');
       if (retryBtn) retryBtn.addEventListener('click', function () { render(); });
     }
@@ -947,7 +947,7 @@
 
   async function renderUnderstanding(content) {
     var layers = Understanding ? Understanding.list() : [];
-    content.innerHTML = '<h2>طبقات الفهم</h2><p class="mf-note">اختر عدسات مستقلة؛ القراءة الجديدة تبقى فرضية حتى يسندها دليل.</p><div class="mf-layer-grid">' + layers.map(function (x) { return '<label class="mf-layer-card"><input type="checkbox" data-layer="' + esc(x.key) + '"' + (state.understandingLayers.indexOf(x.key) !== -1 ? ' checked' : '') + '><strong>' + esc(x.ar) + '</strong><small>' + esc(x.en) + '</small><span>' + esc(x.rule) + '</span></label>'; }).join('') + '</div><p id="layerSummary" class="mf-muted"></p>';
+    content.innerHTML = '<h2>' + esc(t('understandingTitle')) + '</h2><p class="mf-note">' + esc(t('understandingNote')) + '</p><div class="mf-layer-grid">' + layers.map(function (x) { return '<label class="mf-layer-card"><input type="checkbox" data-layer="' + esc(x.key) + '"' + (state.understandingLayers.indexOf(x.key) !== -1 ? ' checked' : '') + '><strong>' + esc(x.ar) + '</strong><small>' + esc(x.en) + '</small><span>' + esc(x.rule) + '</span></label>'; }).join('') + '</div><p id="layerSummary" class="mf-muted"></p>';
     function update() { var keys = Array.prototype.map.call(document.querySelectorAll('[data-layer]:checked'), function (x) { return x.getAttribute('data-layer'); }); if (!keys.length) keys = ['literal','critical','metacognitive']; state.understandingLayers = keys; if (state.store) state.store.put('kv', { id: 'mufassir.understandingLayers', value: keys }).catch(function () {}); document.getElementById('layerSummary').textContent = 'المفعّل: ' + keys.join(' · '); }
     Array.prototype.forEach.call(document.querySelectorAll('[data-layer]'), function (x) { x.addEventListener('change', update); }); update();
   }
