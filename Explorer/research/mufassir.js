@@ -965,7 +965,17 @@
     if (/grok|x\.ai/.test(m + u)) return 'xai';
     try { return new URL(p.baseUrl).hostname.replace(/^(api|www)\./, '').split('.')[0]; } catch (e) { return ''; }
   }
-  function claimLine(c) { return '<li><strong>' + esc(c.text) + '</strong> <span class="mf-muted">(' + esc(c.kind || c.status || '') + ')</span>' + ((c.ayahRefs && c.ayahRefs.length) ? '<br><small>الآيات: ' + esc(c.ayahRefs.join('، ')) + '</small>' : '') + ((c.evidenceIds && c.evidenceIds.length) ? '<br><small>الأدلة: ' + esc(c.evidenceIds.join('، ')) + '</small>' : '') + (c.why || c.rationale ? '<br><small>' + esc(c.why || c.rationale) + '</small>' : '') + '</li>'; }
+  var INFERENCE_LABELS = {
+    'insufficient-derivation': ['استدلال غير مكتمل', 1], 'non-deductive-inference-not-proof': ['استدلال غير استنباطي — ليس برهاناً', 0],
+    'invalid-formal-inference': ['اشتقاق منطقي غير صحيح', 1], 'formal-scheme-valid-source-semantics-unverified': ['مخطط صحيح شكلياً — الدلالة لم تُتحقق', 0],
+    'traceable-deduction-needs-formal-review': ['قابل للتتبع — يحتاج مراجعة صورية', 0]
+  };
+  function inferenceBadge(a) {
+    if (!a || !a.status) return '';
+    var l = INFERENCE_LABELS[a.status] || [a.status, 0];
+    return '<br><small class="' + (l[1] ? 'mf-warn' : 'mf-muted') + '">فحص الاستدلال: ' + esc(l[0]) + (a.totalPremises ? ' · المقدمات المسندة ' + esc(a.groundedPremises) + '/' + esc(a.totalPremises) : '') + ' · ليس برهاناً</small>';
+  }
+  function claimLine(c) { return '<li><strong>' + esc(c.text) + '</strong> <span class="mf-muted">(' + esc(c.kind || c.status || '') + ')</span>' + ((c.ayahRefs && c.ayahRefs.length) ? '<br><small>الآيات: ' + esc(c.ayahRefs.join('، ')) + '</small>' : '') + ((c.evidenceIds && c.evidenceIds.length) ? '<br><small>الأدلة: ' + esc(c.evidenceIds.join('، ')) + '</small>' : '') + (c.why || c.rationale ? '<br><small>' + esc(c.why || c.rationale) + '</small>' : '') + inferenceBadge(c.inferenceAudit) + '</li>'; }
   function reviewBlock(title, r) {
     if (!r) return '';
     return '<div class="mf-card"><h4>' + esc(title) + ' <small class="mf-muted">(' + esc(r.status || '') + (r.family ? ' · ' + esc(r.family) : '') + ')</small></h4>' +
@@ -1039,13 +1049,19 @@
         var scope = Engine.scopeFor(q, state.quranCorpus);
         var hits = []; try { hits = await state.kb.search(state.project.id, q, { mode: 'hybrid', k: 8 }) || []; } catch (e) { hits = []; }
         var evidence = hits.map(function (h) { return { chunkId: h.chunkId, file: h.file || '', section: h.section || '', kind: h.kind || h.category || 'project-source', text: h.text || h.snippet || '' }; });
-        var extNotes = [], RS = window.MufassirResearchSources;
+        var extNotes = [], RS = window.MufassirResearchSources, SI = window.MufassirSourceIndependence, extStart = evidence.length;
         var wantWeb = !!(document.getElementById('discWeb') || {}).checked, wantHadith = !!(document.getElementById('discHadith') || {}).checked;
         if ((wantWeb || wantHadith) && RS) {
           var src = RS.create({ secrets: Secrets });
           function addExternal(rows) { (rows || []).forEach(function (r) { evidence.push({ chunkId: r.chunkId || r.id, file: r.file || r.title || '', section: r.url || '', kind: r.kind || 'external-source', sourceType: r.sourceType, url: r.url || '', verified: false, text: r.text || r.snippet || '' }); }); }
           if (wantWeb) { try { var w = await src.searchWeb(q, { maxResults: 5 }); addExternal(w); extNotes.push('الويب: ' + w.length + ' نتيجة (غير موثّقة)'); } catch (e) { extNotes.push('الويب: ' + (e && e.message || e)); } }
           if (wantHadith) { try { var h = await src.searchHadith(q, {}); addExternal(h.evidence); extNotes.push('الحديث: ' + h.evidence.length + ' نتيجة (غير موثّقة)'); (h.warnings || []).forEach(function (x) { extNotes.push(x); }); } catch (e) { extNotes.push('الحديث: ' + (e && e.message || e)); } }
+        }
+        if (SI && evidence.length - extStart >= 2) {
+          var ia = SI.audit(evidence.slice(extStart));
+          var siLabels = { 'no-sources': 'لا مصادر', 'duplicate-urls-found': 'روابط مكررة', 'matching-content-across-hosts': 'نص متطابق عبر نطاقات', 'single-host-only': 'نطاق واحد فقط', 'insufficient-content-for-comparison': 'محتوى غير كافٍ للمقارنة' };
+          extNotes.push('استقلال المصادر الخارجية: ' + (siLabels[ia.assessment] || 'تنوّع نطاقات') + ' (' + ia.uniqueHostCount + ' نطاق) — فحص بنيوي لا يثبت الاستقلال الحقيقي');
+          (ia.warnings || []).slice(0, 3).forEach(function (w) { extNotes.push(w); });
         }
         var strict = async function (profile, req) {   // one model per call: no silent fallback to another family
           if (!usable(profile)) { var ce = new Error('external-consent-required'); ce.code = 'CONSENT_REQUIRED'; throw ce; }
