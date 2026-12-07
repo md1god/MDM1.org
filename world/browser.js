@@ -107,7 +107,8 @@
     navigate(address.value, false);
   });
   document.getElementById('mdm1-browser-home').addEventListener('click', function () {
-    navigate(homeUrl, false);
+    var closeButton = document.getElementById('world-close');
+    if (closeButton) closeButton.click();
   });
   document.getElementById('mdm1-browser-reload').addEventListener('click', function () {
     if (frame.src && frame.src !== 'about:blank') frame.src = frame.src;
