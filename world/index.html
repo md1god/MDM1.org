@@ -120,11 +120,13 @@
     .mdm1-browser-toolbar button:disabled{opacity:.4;cursor:not-allowed}
     .mdm1-address-wrap{display:flex;flex:1 1 280px;min-width:160px;gap:6px}
     .mdm1-address{width:100%;min-width:0;border:1px solid rgba(232,197,108,.38);border-radius:9px;padding:10px 12px;background:#080907;color:#fff;font:inherit;direction:ltr;text-align:left}
-    .mdm1-tabstrip{display:flex;gap:6px;overflow:auto;padding:8px;background:#0c0c0a;border-bottom:1px solid var(--w-line)}
-    .mdm1-tab{flex:0 0 auto;max-width:220px;display:flex;align-items:center;gap:7px;border:1px solid var(--w-line);border-radius:9px;padding:7px 10px;background:#17150f;color:#d8cba8;cursor:pointer}
+    .mdm1-tabstrip{display:flex;align-items:center;gap:6px;overflow:auto;padding:8px;background:#0c0c0a;border-bottom:1px solid var(--w-line)}
+    .mdm1-tab-item{display:flex;flex:0 0 auto;align-items:center;gap:4px;max-width:270px}
+    .mdm1-tab{flex:1 1 auto;min-width:0;max-width:220px;display:flex;align-items:center;gap:7px;border:1px solid var(--w-line);border-radius:9px;padding:7px 10px;background:#17150f;color:#d8cba8;cursor:pointer;font:inherit}
     .mdm1-tab[aria-selected=true]{border-color:var(--w-gold);background:#292315;color:#fff}
     .mdm1-tab span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .mdm1-tab-close{border:0;background:transparent;color:#e8c56c;cursor:pointer;padding:0 3px}
+    .mdm1-tab-close{flex:0 0 32px;min-width:32px;min-height:32px;border:1px solid var(--w-line);border-radius:7px;background:transparent;color:#e8c56c;cursor:pointer;font:inherit;line-height:1}
+    .mdm1-tab:focus-visible,.mdm1-tab-close:focus-visible{outline:2px solid var(--w-gold);outline-offset:2px}
     .world-service-open img,.mdm1-shortcut-icon{width:26px;height:26px;object-fit:contain;border-radius:7px;background:#fff;padding:2px;flex:0 0 26px}
     .world-service-open{display:flex;align-items:center;gap:9px}
     @media(max-width:600px){.mdm1-browser-toolbar{gap:5px;padding:7px}.mdm1-browser-toolbar button{padding:6px 8px}.mdm1-address-wrap{flex-basis:100%;order:2}}
