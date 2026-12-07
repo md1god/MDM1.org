@@ -23,6 +23,7 @@ The primary product is the installable web application in `world/`. The Windows 
 - Sites using `X-Frame-Options` or CSP `frame-ancestors` can refuse embedding. A PWA cannot override those site policies. Use **Open externally** or **Copy** when a site refuses to display.
 - A cross-origin iframe does not expose reliable load-error or response-header information to the parent. The UI does not claim to reliably detect every blocked embed; the browser's iframe error event is not treated as a trustworthy signal.
 - Tabs preserve URL and address-bar history metadata only. They reuse one iframe, so switching tabs reloads content and does not preserve independent cookies/session state, form state, or media playback.
+- The iframe intentionally omits `allow-same-origin` to keep third-party content origin-isolated. Sites that depend on origin-bound storage or embedded login flows may not work correctly; opening externally is the supported fallback.
 - Back/forward tracks address-bar navigations; it cannot inspect or control the cross-origin page's own internal history.
 - Opening externally delegates to the installed browser/OS. It is not an independently managed PWA tab.
 - No password manager, download manager, private profile/container, sync, extension support, or Chromium engine is provided. Do not describe this as a full Chrome/Edge/Brave replacement.
