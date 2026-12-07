@@ -6,7 +6,6 @@
   "start_url": "/world/?utm_source=pwa",
   "scope": "/world/",
   "display": "standalone",
-  "orientation": "portrait-primary",
   "background_color": "#080907",
   "theme_color": "#080907",
   "lang": "ar",
