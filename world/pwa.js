@@ -54,7 +54,7 @@
     var modal = document.createElement('div');
     modal.id = 'worldInstallModal'; modal.className = 'world-modal';
     modal.innerHTML = '<div class="world-modal-card" role="dialog" aria-modal="true" aria-label="تحميل التطبيق"><h2>⬇️ تحميل Core Code</h2>' + steps +
-      '<p class="world-note" style="margin:8px 0 0">التطبيق مجاني ويعمل بملء الشاشة، وكل الروابط تفتح داخله.</p>' +
+      '<p class="world-note" style="margin:8px 0 0">التطبيق مجاني ويعمل بملء الشاشة. تُفتح المواقع داخل العارض عندما تسمح بسياسة التضمين؛ ويمكن فتح المواقع غير القابلة للتضمين في المتصفح الخارجي.</p>' +
       '<button type="button" class="world-btn" id="worldInstallClose" style="width:100%;margin-top:14px">إغلاق</button></div>';
     document.body.appendChild(modal);
     var close = function () { if (modal.parentNode) modal.remove(); };
