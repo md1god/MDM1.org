@@ -93,6 +93,9 @@ test('tabs, history navigation, and tab state survive a reload', async () => {
   await page.locator('#mdm1-address-form button[type="submit"]').click();
   await page.waitForFunction(() => document.querySelector('#world-frame').src === 'https://example.org/second-tab');
 
+  await page.locator('#mdm1-browser-history').click();
+  await page.locator('#mdm1-history-clear-all').click();
+
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => !!window.MDM1Browser);
   const state = await page.evaluate(() => JSON.parse(localStorage.getItem('mdm1_world_browser_state_v2')));
