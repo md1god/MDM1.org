@@ -1,0 +1,111 @@
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+let server;
+let browser;
+let baseUrl;
+
+const mime = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.webmanifest': 'application/manifest+json',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png'
+};
+
+before(async () => {
+  server = http.createServer(async (req, res) => {
+    const pathname = new URL(req.url, 'http://127.0.0.1').pathname;
+    const relative = decodeURIComponent(pathname).replace(/^\/+/, '') || 'world/index.html';
+    const file = path.resolve(root, relative);
+    if (!file.startsWith(root + path.sep)) {
+      res.writeHead(403).end('Forbidden');
+      return;
+    }
+    try {
+      const data = await fs.readFile(file);
+      res.writeHead(200, { 'Content-Type': mime[path.extname(file)] || 'application/octet-stream' });
+      res.end(data);
+    } catch {
+      res.writeHead(404).end('Not found');
+    }
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  baseUrl = 'http://127.0.0.1:' + server.address().port;
+  browser = await chromium.launch({ headless: true });
+});
+
+after(async () => {
+  if (browser) await browser.close();
+  if (server) await new Promise(resolve => server.close(resolve));
+});
+
+async function newWorldPage() {
+  const context = await browser.newContext({ serviceWorkers: 'allow' });
+  const page = await context.newPage();
+  await page.route('https://**/*', route => route.fulfill({
+    status: 200,
+    contentType: 'text/html; charset=utf-8',
+    body: '<!doctype html><html><head><title>Mock external site</title></head><body>External test page</body></html>'
+  }));
+  await page.goto(baseUrl + '/world/', { waitUntil: 'domcontentloaded' });
+  await page.locator('#mdm1-address-form').waitFor();
+  await page.waitForFunction(() => !!window.MDM1Browser);
+  return { context, page };
+}
+
+test('address bar accepts multi-word search terms', async () => {
+  const { context, page } = await newWorldPage();
+  await page.locator('#mdm1-address').fill('two word search');
+  await page.locator('#mdm1-address-form button[type="submit"]').click();
+  await page.waitForFunction(() => document.querySelector('#world-frame').src.includes('duckduckgo.com/?q='));
+  const src = await page.locator('#world-frame').getAttribute('src');
+  assert.match(src, /q=two%20word%20search/);
+  await context.close();
+});
+
+test('tabs, history navigation, and tab state survive a reload', async () => {
+  const { context, page } = await newWorldPage();
+  await page.locator('#mdm1-address').fill('https://example.com/first');
+  await page.locator('#mdm1-address-form button[type="submit"]').click();
+  await page.waitForFunction(() => document.querySelector('#world-frame').src === 'https://example.com/first');
+
+  await page.locator('#mdm1-address').fill('https://example.com/second');
+  await page.locator('#mdm1-address-form button[type="submit"]').click();
+  await page.waitForFunction(() => document.querySelector('#world-frame').src === 'https://example.com/second');
+
+  await page.locator('#mdm1-browser-history').click();
+  await page.locator('#mdm1-history-list [data-history-index="0"]').click();
+  await page.waitForFunction(() => document.querySelector('#world-frame').src === 'https://example.com/first');
+
+  await page.locator('#mdm1-browser-new-tab').click();
+  assert.equal(await page.locator('#mdm1-tabstrip [role="tab"]').count(), 2);
+  await page.locator('#mdm1-address').fill('https://example.org/second-tab');
+  await page.locator('#mdm1-address-form button[type="submit"]').click();
+  await page.waitForFunction(() => document.querySelector('#world-frame').src === 'https://example.org/second-tab');
+
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => !!window.MDM1Browser);
+  const state = await page.evaluate(() => JSON.parse(localStorage.getItem('mdm1_world_browser_state_v2')));
+  assert.equal(state.tabs.length, 2);
+  assert.ok(state.tabs.some(tab => tab.url === 'https://example.org/second-tab'));
+  await context.close();
+});
+
+test('sensitive query values are not written to browser history storage', async () => {
+  const { context, page } = await newWorldPage();
+  await page.locator('#mdm1-address').fill('https://example.com/callback?access_token=private-value');
+  await page.locator('#mdm1-address-form button[type="submit"]').click();
+  await page.waitForFunction(() => document.querySelector('#world-frame').src.includes('access_token='));
+  const stored = await page.evaluate(() => localStorage.getItem('mdm1_world_browser_state_v2') || '');
+  assert.equal(stored.includes('private-value'), false);
+  assert.equal(stored.includes('access_token'), false);
+  await context.close();
+});
