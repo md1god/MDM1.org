@@ -6,7 +6,7 @@ on:
       - "world/**"
       - ".github/workflows/world-pwa-check.yml"
   push:
-    branches: [main, world-pwa-browser]
+    branches: [main, world-pwa-browser, world-pwa-browser-final]
     paths:
       - "world/**"
       - ".github/workflows/world-pwa-check.yml"
