@@ -96,6 +96,8 @@ test('tabs, history navigation, and tab state survive a reload', async () => {
   await page.locator('#mdm1-address').fill('https://example.org/second-tab');
   await page.locator('#mdm1-address-form button[type="submit"]').click();
   await page.waitForFunction(() => document.querySelector('#world-frame').src === 'https://example.org/second-tab');
+  await page.locator('#mdm1-browser-bookmark').click();
+  await page.waitForFunction(() => document.querySelector('#mdm1-browser-bookmark').textContent.includes('محفوظ'));
 
   await page.locator('#mdm1-browser-history').click();
   await page.locator('#mdm1-history-clear-all').click();
@@ -106,6 +108,8 @@ test('tabs, history navigation, and tab state survive a reload', async () => {
   assert.equal(state.tabs.length, 3);
   assert.ok(state.tabs.some(tab => tab.url === 'https://example.org/second-tab'));
   assert.ok(state.tabs.every(tab => tab.history.length <= 1), 'clear-all must retain only each tab current URL');
+  const favorites = await page.evaluate(() => JSON.parse(localStorage.getItem('mdm1_world_favorites_v1') || '[]'));
+  assert.ok(favorites.some(item => item.url === 'https://example.org/second-tab'), 'bookmark must persist locally');
   await context.close();
 });
 
