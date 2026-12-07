@@ -13936,5 +13936,12 @@
       "de",
       "ru"
     ]
+  },
+  {
+    "number": "أداة",
+    "slug": "../tools/text-cleanup-workbench",
+    "title": "TextTidy",
+    "date": "2026-12-07T07:00:00.000Z",
+    "kind": "tool"
   }
 ]

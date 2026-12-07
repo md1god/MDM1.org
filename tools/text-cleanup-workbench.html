@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>منصة لتنظيم النصوص وإزالة التكرار وتنسيق القوائم بسهولة | MDM1</title>
+<meta name="description" content="أداة ويب مجانية لمعالجة النصوص: توحيد المسافات، حذف التكرارات، ترتيب الأسطر، البحث والاستبدال، تغيير حالة الأحرف وتنسيق القوائم بنقرة واحدة، دون الحاجة لسيرفر.">
+<link rel="canonical" href="https://mdm1.org/tools/text-cleanup-workbench.html">
+<meta property="og:title" content="منصة لتنظيم النصوص وإزالة التكرار وتنسيق القوائم بسهولة">
+<meta property="og:description" content="أداة ويب مجانية لمعالجة النصوص: توحيد المسافات، حذف التكرارات، ترتيب الأسطر، البحث والاستبدال، تغيير حالة الأحرف وتنسيق القوائم بنقرة واحدة، دون الحاجة لسيرفر.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/tools/text-cleanup-workbench.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "TextTidy", "url": "https://mdm1.org/tools/text-cleanup-workbench.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل يمكنني استخدام الأداة دون اتصال بالإنترنت؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، جميع عمليات المعالجة تتم على المتصفح مباشرةً ولا تحتاج لأي اتصال خارجي."}}, {"@type": "Question", "name": "كيف يتم التعامل مع النصوص التي تحتوي على علامات خاصة في البحث باستخدام regex؟", "acceptedAnswer": {"@type": "Answer", "text": "عند تفعيل خيار regex يتم إنشاء تعبير عادي من النص المدخل، لذا يجب كتابة الصيغة بشكل صحيح لتجنب الأخطاء."}}, {"@type": "Question", "name": "هل يتم حفظ النص الأصلي أو النتيجة على الخادم؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، لا يتم إرسال أي بيانات إلى الخادم؛ النص يبقى محليًا في المتصفح ولا يتم تخزينه بأي شكل."}}, {"@type": "Question", "name": "ما هي صيغة الترقيم المتاحة لتنسيق القوائم؟", "acceptedAnswer": {"@type": "Answer", "text": "يمكنك اختيار ترقيم تقليدي (1., 2., ...) أو استخدام علامة (-) كبداية لكل سطر."}}, {"@type": "Question", "name": "هل تدعم الأداة اللغات التي تُكتب من اليمين إلى اليسار؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، الأداة تعمل مع أي لغة، بما في ذلك اللغات التي تُكتب من اليمين إلى اليسار، وتظهر النص كما هو دون تعديل الاتجاه."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/tools/" class="nav-back">كل الأدوات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · أدوات مجانية</div>
+  <h1 class="page-title">TextTidy</h1>
+  <p class="page-sub">أداة ويب مجانية لمعالجة النصوص: توحيد المسافات، حذف التكرارات، ترتيب الأسطر، البحث والاستبدال، تغيير حالة الأحرف وتنسيق القوائم بنقرة واحدة، دون الحاجة لسيرفر.</p>
+</header>
+<main class="page-content">
+<div class="tool"><div class="card"><p>الأداة تقوم بتوحيد المسافات، حذف التكرارات، ترتيب الأسطر، البحث والاستبدال، تغيير حالة الأحرف وتنسيق القوائم بنقرة واحدة. باستخدام واجهة بسيطة، يمكنك لصق نص أو قائمة في المربع المخصص ثم اختيار العمليات المطلوبة مثل إزالة الفواصل الزائدة، التخلص من العناصر المتكررة، ترتيب المحتوى أبجديًا، البحث عن نمط معين واستبداله إما بنص ثابت أو بنمط regex، تحويل الأحرف إلى كبيرة أو صغيرة أو عنوانية، وتطبيق تنسيق القوائم إما بالترقيم أو بالعلامات. كل هذه الوظائف تُنفذ على المتصفح مباشرةً، مما يضمن سرية البيانات وسرعة الاستجابة دون الحاجة لأي اتصال بالإنترنت أو تحميل مكتبات إضافية. استمتع بتنظيف النصوص وتنسيقها بسهولة تامة مع نتائج جاهزة للنسخ.</p><br><label for="input_text"><b>النص الأصلي</b></label><br><textarea id="input_text" rows="8" style="width:100%"></textarea><br><br><label><input type="checkbox" id="chk_spaces"> <b>توحيد المسافات</b></label><br><label><input type="checkbox" id="chk_dups"> <b>إزالة التكرارات</b></label><br><label><input type="checkbox" id="chk_sort"> <b>ترتيب الأسطر</b></label><br><br><label for="txt_search"><b>نص البحث</b></label><br><input type="text" id="txt_search" style="width:100%"><br><br><label for="txt_replace"><b>نص الاستبدال</b></label><br><input type="text" id="txt_replace" style="width:100%"><br><label><input type="checkbox" id="chk_regex"> <b>استخدام regex</b></label><br><br><label for="sel_case"><b>تحويل حالة الأحرف</b></label><br><select id="sel_case"><option value="none">بدون تغيير</option><option value="upper">حروف كبيرة</option><option value="lower">حروف صغيرة</option><option value="title">حروف عنوانية</option></select><br><br><label for="sel_list"><b>تنسيق القائمة</b></label><br><select id="sel_list"><option value="none">بدون تنسيق</option><option value="numbered">ترقيم</option><option value="bullet">علامة (-)</option></select><br><br><button id="btn_process">معالجة</button><br><div class="out" id="out" style="display:none"><p><b>النص الناتج:</b></p><pre id="result" style="white-space:pre-wrap"></pre></div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>هل يمكنني استخدام الأداة دون اتصال بالإنترنت؟</h3><p>نعم، جميع عمليات المعالجة تتم على المتصفح مباشرةً ولا تحتاج لأي اتصال خارجي.</p><h3>كيف يتم التعامل مع النصوص التي تحتوي على علامات خاصة في البحث باستخدام regex؟</h3><p>عند تفعيل خيار regex يتم إنشاء تعبير عادي من النص المدخل، لذا يجب كتابة الصيغة بشكل صحيح لتجنب الأخطاء.</p><h3>هل يتم حفظ النص الأصلي أو النتيجة على الخادم؟</h3><p>لا، لا يتم إرسال أي بيانات إلى الخادم؛ النص يبقى محليًا في المتصفح ولا يتم تخزينه بأي شكل.</p><h3>ما هي صيغة الترقيم المتاحة لتنسيق القوائم؟</h3><p>يمكنك اختيار ترقيم تقليدي (1., 2., ...) أو استخدام علامة (-) كبداية لكل سطر.</p><h3>هل تدعم الأداة اللغات التي تُكتب من اليمين إلى اليسار؟</h3><p>نعم، الأداة تعمل مع أي لغة، بما في ذلك اللغات التي تُكتب من اليمين إلى اليسار، وتظهر النص كما هو دون تعديل الاتجاه.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل الأدوات</a> · <a href="/pages/index.html" class="glow-gold">كل الصفحات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">أدوات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="arabic-text-counter.html" style="color:var(--gold-bright);font-weight:700">عداد الكلمات والحروف للنص وإزالة التشكيل ووقت القراءة</a><span style="opacity:.75"> — أداة مجانية تحسب عدد الكلمات والحروف والجمل في النص، وتزيل التشكيل والمسافات الزائدة، وتعرض وقت القراءة…</span></li><li style="margin:.5rem 0"><a href="json-response-validator.html" style="color:var(--gold-bright);font-weight:700">تحقق من استجابة JSON ومخطط JSON Schema بسهولة</a><span style="opacity:.75"> — أداة مجانية بالكامل على جانب العميل تسمح لك بلصق استجابة JSON ومخطط JSON Schema للتحقق من التوافق، مع عرض…</span></li><li style="margin:.5rem 0"><a href="text-diff-checker.html" style="color:var(--gold-bright);font-weight:700">مقارنة نصين وإبراز التغييرات</a><span style="opacity:.75"> — قارن نصين فورًا واحصل على تقرير يبرز الأسطر المضافة والمحذوفة والمتغيرة بألوان واضحة، مع عدد التغييرات…</span></li><li style="margin:.5rem 0"><a href="tiles-paint-calculator.html" style="color:var(--gold-bright);font-weight:700">حاسبة عدد البلاط والدهان للغرف</a><span style="opacity:.75"> — أداة مجانية لحساب عدد البلاط المطلوب لتغطية أرضية الغرفة مع نسبة الهالك، وحساب كمية الدهان اللازمة للجدران…</span></li><li style="margin:.5rem 0"><a href="timezone-meeting-planner.html" style="color:var(--gold-bright);font-weight:700">مخطط اجتماعات بين المدن: احسب التوقيت في القاهرة ولندن ونيويورك</a><span style="opacity:.75"> — اختر مدنك وحدد وقت الاجتماع لتحويله تلقائياً إلى التوقيت المحلي لكل مدينة، مع تمييز ساعات العمل المناسبة…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل الأدوات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-07 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+document.getElementById('btn_process').addEventListener('click', function() {
+  var text = document.getElementById('input_text').value;
+  if (!text) { alert('الرجاء إدخال نص'); return; }
+  var lines = text.split(/\r?\n/);
+  // توحيد المسافات
+  if (document.getElementById('chk_spaces').checked) {
+    lines = lines.map(l => l.replace(/\s+/g, ' ').trim());
+  }
+  // بحث واستبدال
+  var search = document.getElementById('txt_search').value;
+  var replace = document.getElementById('txt_replace').value;
+  var useRegex = document.getElementById('chk_regex').checked;
+  if (search) {
+    var pattern = useRegex ? new RegExp(search, 'g') : new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g');
+    lines = lines.map(l => l.replace(pattern, replace));
+  }
+  // حذف التكرارات
+  if (document.getElementById('chk_dups').checked) {
+    var seen = new Set();
+    lines = lines.filter(l => {
+      if (seen.has(l)) return false;
+      seen.add(l);
+      return true;
+    });
+  }
+  // ترتيب الأسطر
+  if (document.getElementById('chk_sort').checked) {
+    lines.sort();
+  }
+  // تحويل حالة الأحرف
+  var caseMode = document.getElementById('sel_case').value;
+  if (caseMode !== 'none') {
+    lines = lines.map(l => {
+      if (caseMode === 'upper') return l.toUpperCase();
+      if (caseMode === 'lower') return l.toLowerCase();
+      if (caseMode === 'title') return l.replace(/\b\w+/g, function(word){ return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase(); });
+      return l;
+    });
+  }
+  // تنسيق القائمة
+  var listMode = document.getElementById('sel_list').value;
+  if (listMode === 'numbered') {
+    lines = lines.map((l,i) => (i+1) + '. ' + l);
+  } else if (listMode === 'bullet') {
+    lines = lines.map(l => '- ' + l);
+  }
+  var result = lines.join('\n');
+  document.getElementById('result').textContent = result;
+  document.getElementById('out').style.display = 'block';
+});
+</script>
+</body>
+</html>
