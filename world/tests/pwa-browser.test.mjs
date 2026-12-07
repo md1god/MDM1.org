@@ -101,6 +101,28 @@ test('tabs, history navigation, and tab state survive a reload', async () => {
   await context.close();
 });
 
+test('offline navigation restores the PWA shell without caching query strings', async () => {
+  const { context, page } = await newWorldPage();
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  await context.setOffline(true);
+  await page.goto(baseUrl + '/world/?access_token=offline-secret', { waitUntil: 'domcontentloaded' });
+  await page.locator('#mdm1-address-form').waitFor();
+  const cacheUrls = await page.evaluate(async () => {
+    const names = await caches.keys();
+    const urls = [];
+    for (const name of names) {
+      const cache = await caches.open(name);
+      for (const request of await cache.keys()) urls.push(request.url);
+    }
+    return urls;
+  });
+  assert.equal(cacheUrls.some(url => url.includes('offline-secret') || url.includes('access_token=')), false);
+  await context.setOffline(false);
+  await context.close();
+});
+
 test('sensitive query values are not written to browser history storage', async () => {
   const { context, page } = await newWorldPage();
   await page.locator('#mdm1-address').fill('https://example.com/callback?access_token=private-value');
