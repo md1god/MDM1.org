@@ -626,14 +626,27 @@
   }
 
   function injectTopbarButton() {
-    var actions = document.querySelector('.topbar-actions');
+    // Office pages use .topbar-actions; the Explorer UI (re-rendered on every section change) uses .mf-top-actions.
+    var actions = document.querySelector('.topbar-actions, .mf-top-actions');
     if (!actions || document.getElementById('mdm1AuthBtn')) return;
     var btn = document.createElement('button');
     btn.id = 'mdm1AuthBtn';
-    btn.className = 'btn btn-secondary';
+    btn.type = 'button';
+    btn.className = actions.classList.contains('mf-top-actions') ? 'mf-btn' : 'btn btn-secondary';
     btn.textContent = '👤 الحساب';
     btn.onclick = openPanel;
     actions.insertBefore(btn, actions.firstChild);
+  }
+
+  // Explorer builds its top bar after this script's init() and rebuilds it on render(); keep the button present.
+  function watchTopbar() {
+    if (typeof MutationObserver === 'undefined' || !document.documentElement) return;
+    var scheduled = false;
+    new MutationObserver(function () {
+      if (scheduled || document.getElementById('mdm1AuthBtn')) return;
+      scheduled = true;
+      setTimeout(function () { scheduled = false; injectTopbarButton(); }, 50);
+    }).observe(document.documentElement, { childList: true, subtree: true });
   }
 
   /* ── boot ───────────────────────────────────────────────────────────────── */
@@ -642,6 +655,7 @@
   function init() {
     injectPanelStyles();
     injectTopbarButton();
+    watchTopbar();
     var handled;
     try { handled = handleCallback(); } catch (e) { handled = false; state.error = e.message; }
     Promise.resolve(handled).then(function (did) {

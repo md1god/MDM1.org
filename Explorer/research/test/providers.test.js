@@ -298,3 +298,7 @@ test('keyUrlFor: key page per provider, none for local/bridge, host fallback for
   assert.equal(P.keyUrlFor('openai-compatible', 'https://unknown.example/v1', ''), null);
   assert.equal(P.keyUrlFor('local-openai', 'http://127.0.0.1:8787/x', 'opencode-bridge'), null);
 });
+
+test('external generate requires provider consent and cannot be bypassed by a request flag', async () => {
+  await assert.rejects(() => P.generate({ id: 'x', type: 'openrouter', baseUrl: 'https://openrouter.ai/api/v1', model: 'm', apiKey: 'k', consentSendData: false }, { prompt: 'hi', allowExternal: true }), /موافقة|إرسال/);
+});
