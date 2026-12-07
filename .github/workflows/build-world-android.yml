@@ -43,7 +43,7 @@ jobs:
           cache-read-only: false
 
       - name: Set up Android SDK 35 + Build Tools 35.0.0
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
         with:
           packages: platforms;android-35 build-tools;35.0.0 platform-tools
           accept-android-sdk-licenses: true
