@@ -331,8 +331,10 @@
     tab.index = tab.url ? 0 : -1;
     persist();
     renderTabs();
-    if (typeof window.MDM1WorldSetFrameStatus === 'function') {
-      window.MDM1WorldSetFrameStatus('تم مسح سجل علامة التبويب الحالية مع الاحتفاظ بالصفحة المفتوحة.', false);
+    var status = document.getElementById('world-frame-status');
+    if (status) {
+      status.hidden = false;
+      status.textContent = 'تم مسح سجل علامة التبويب الحالية مع الاحتفاظ بالصفحة المفتوحة.';
     }
   });
   if (historyButton && historyPanel) {
