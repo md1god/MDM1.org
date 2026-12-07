@@ -76,6 +76,14 @@ jobs:
           print(f"Parsed {len(parser.items)} inline JavaScript block(s).")
           PY
 
+      - name: Install Chromium test dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright@1.55.0
+          npx playwright install --with-deps chromium
+
+      - name: Run PWA browser integration tests
+        run: node --test world/tests/pwa-browser.test.mjs
+
       - name: Validate PWA manifest and shell assets
         run: |
           python3 - <<'PY'
