@@ -186,6 +186,8 @@
             <button type="submit">انتقال</button>
           </form>
           <button type="button" id="mdm1-browser-new-tab" title="علامة تبويب جديدة">＋ تبويب</button>
+          <button type="button" id="mdm1-browser-copy" title="نسخ الرابط الحالي" disabled>نسخ</button>
+          <button type="button" id="mdm1-browser-external" title="فتح الرابط في المتصفح الخارجي" disabled>فتح خارجياً</button>
         </div>
         <div class="mdm1-tabstrip" id="mdm1-tabstrip" role="tablist" aria-label="علامات التبويب"></div>
       <div class="world-frame-wrap"><iframe class="world-frame" id="world-frame" title="عارض تطبيقات الإنترنت" referrerpolicy="no-referrer" sandbox="allow-scripts allow-forms allow-downloads allow-modals allow-presentation" allow="clipboard-read; clipboard-write; fullscreen; autoplay; encrypted-media; picture-in-picture" aria-describedby="world-frame-status world-frame-help"></iframe></div>
@@ -278,8 +280,8 @@ function openInApp(url,name){
   var st=storeUrls(name||'');
   document.getElementById('world-play-link').setAttribute('data-url',st.play);
   document.getElementById('world-appstore-link').setAttribute('data-url',st.apple);
-  frame.src=url;
-  setFrameStatus('جارٍ تحميل '+hostOf(url)+' داخل العارض. إذا بقيت صفحة فارغة، فالموقع نفسه يمنع التضمين وليس زر MDM1.',false);
+  if(window.MDM1Browser&&typeof window.MDM1Browser.open==='function')window.MDM1Browser.open(url,name||hostOf(url));else frame.src=url;
+  setFrameStatus('جارٍ تحميل '+hostOf(url)+' داخل العارض. إذا منع الموقع التضمين، استخدم «فتح خارجياً» أو «نسخ». لا يمكن للصفحة اكتشاف كل حالات منع iframe تلقائياً.',false);
   viewer.classList.add('active');
   document.documentElement.classList.add('world-viewing');
   rememberRecent(url,name);
