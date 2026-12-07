@@ -20,12 +20,12 @@
 
   function safeAddress(raw) {
     var value = String(raw || '').trim();
-    if (!value || value.length > 2048 || /[\\u0000-\\u0020]/.test(value)) return '';
+    if (!value || value.length > 2048 || /[\u0000-\u0020]/.test(value)) return '';
     var candidate = value;
     if (!/^[a-z][a-z0-9+.-]*:/i.test(candidate)) {
       var first = candidate.split(/[/?#]/)[0];
-      var looksLikeHost = /^(localhost|127\\.|10\\.|192\\.168\\.|172\\.(1[6-9]|2\\d|3[01])\\.)/i.test(first) ||
-        /^(?:\\[[0-9a-f:]+\\]|[^.\\s]+\\.[^\\s]+)(?::\\d+)?$/i.test(first);
+      var looksLikeHost = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/i.test(first) ||
+        /^(?:\[[0-9a-f:]+\]|[^.\s]+\.[^\s]+)(?::\d+)?$/i.test(first);
       candidate = looksLikeHost ? 'https://' + candidate : 'https://duckduckgo.com/?q=' + encodeURIComponent(candidate);
     }
     if (typeof window.MDM1BrowserSafeUrl === 'function') return window.MDM1BrowserSafeUrl(candidate);
@@ -34,14 +34,14 @@
       if (url.protocol !== 'https:' || url.username || url.password || !url.hostname) return '';
       var host = url.hostname.toLowerCase();
       if (host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal') ||
-          /^(127\\.|10\\.|192\\.168\\.|169\\.254\\.)/.test(host) ||
-          /^172\\.(1[6-9]|2\\d|3[01])\\./.test(host) || host === '::1') return '';
+          /^(127\.|10\.|192\.168\.|169\.254\.)/.test(host) ||
+          /^172\.(1[6-9]|2\d|3[01])\./.test(host) || host === '::1') return '';
       return url.href;
     } catch (_) { return ''; }
   }
 
   function labelFor(url) {
-    try { return new URL(url).hostname.replace(/^www\\./, ''); }
+    try { return new URL(url).hostname.replace(/^www\./, ''); }
     catch (_) { return 'علامة تبويب جديدة'; }
   }
 
@@ -86,8 +86,8 @@
         var index = history.length ? Math.max(0, Math.min(history.length - 1, Number(item.index) || 0)) : -1;
         if (url && !history.length) { history = [url]; index = 0; }
         if (history.length && url !== history[index]) url = history[index];
-        var id = /^t\\d+$/.test(String(item.id || '')) ? String(item.id) : 't' + (++serial);
-        var match = id.match(/^t(\\d+)$/); if (match) serial = Math.max(serial, Number(match[1]) || 0);
+        var id = /^t\d+$/.test(String(item.id || '')) ? String(item.id) : 't' + (++serial);
+        var match = id.match(/^t(\d+)$/); if (match) serial = Math.max(serial, Number(match[1]) || 0);
         return { id: id, url: url, title: String(item.title || labelFor(url)).slice(0, 100), history: history, index: index };
       }).filter(Boolean);
       if (!tabs.length) return false;
