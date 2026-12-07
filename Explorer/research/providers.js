@@ -15,6 +15,7 @@
   /* Ready-to-use provider entries. Model availability and free quotas are controlled by each provider. */
   var PROVIDER_PRESETS = [
     { id: 'opencode', label: 'OpenCode Zen', type: 'opencode', baseUrl: 'https://opencode.ai/zen/v1', models: [], popular: true, keyUrl: 'https://opencode.ai/auth', desc: 'بوابة OpenCode Zen: نماذج مختارة لوكلاء البرمجة، وبعضها مجاني.' },
+    { id: 'opencode-bridge', label: 'OpenCode المجاني — عبر الجسر المحلي (يعمل على جهازك)', type: 'local-openai', baseUrl: 'http://127.0.0.1:8787/mufassir-api/opencode/v1', models: [], timeoutMs: 150000, requiresKey: true, keyUrl: '', desc: 'يمرّ عبر الجسر المحلي على جهازك.' },
     { id: 'openrouter', label: 'OpenRouter — النماذج المجانية', type: 'openrouter', baseUrl: 'https://openrouter.ai/api/v1', models: ['openrouter/free', 'google/gemma-4-31b-it:free', 'nvidia/nemotron-3-ultra-550b-a55b:free'], popular: true, keyUrl: 'https://openrouter.ai/keys', desc: 'مفتاح واحد لمئات النماذج من مزوّدين مختلفين، مع نماذج مجانية.' },
     { id: 'groq', label: 'Groq — الحصة المجانية', type: 'groq', baseUrl: 'https://api.groq.com/openai/v1', models: ['openai/gpt-oss-20b', 'openai/gpt-oss-120b', 'qwen/qwen3.8-27b'], popular: true, keyUrl: 'https://console.groq.com/keys', desc: 'استدلال سريع جداً مع حصة مجانية.' },
     { id: 'openai', label: 'OpenAI', type: 'openai-compatible', baseUrl: 'https://api.openai.com/v1', models: [], popular: true, keyUrl: 'https://platform.openai.com/api-keys', desc: 'نماذج GPT. مدفوع؛ اضغط «تحديث النماذج المتاحة» بعد إدخال المفتاح.' },
@@ -37,6 +38,15 @@
   };
 
   function keyName(providerId) { return 'providerKey:' + providerId; }
+  /* Where a person creates an API key for a provider (opened in a new tab next to the key field). */
+  var KEY_PAGES = { opencode: 'https://opencode.ai/zen', openrouter: 'https://openrouter.ai/settings/keys', groq: 'https://console.groq.com/keys', anthropic: 'https://console.anthropic.com/settings/keys', google: 'https://aistudio.google.com/apikey' };
+  var KEY_PAGES_BY_HOST = { 'api.openai.com': 'https://platform.openai.com/api-keys', 'api.deepseek.com': 'https://platform.deepseek.com/api_keys', 'api.mistral.ai': 'https://console.mistral.ai/api-keys', 'api.together.xyz': 'https://api.together.ai/settings/api-keys', 'api.fireworks.ai': 'https://fireworks.ai/account/api-keys', 'api.x.ai': 'https://console.x.ai', 'api.cerebras.ai': 'https://cloud.cerebras.ai' };
+  function keyUrlFor(type, baseUrl, presetId) {
+    if (presetId === 'opencode-bridge' || type === 'local-webllm' || type === 'local-openai') return null;   // the bridge token is printed by the bridge itself
+    if (KEY_PAGES[type]) return KEY_PAGES[type];
+    try { var host = new URL(String(baseUrl || '')).hostname; if (KEY_PAGES_BY_HOST[host]) return KEY_PAGES_BY_HOST[host]; } catch (e) {}
+    return null;
+  }
   function getPreset(id) { var p = PROVIDER_PRESETS.filter(function (x) { return x.id === id; })[0]; return p ? Object.assign({}, p, { models: p.models.slice() }) : null; }
   function providerId(presetId, projectId) { return 'provider:' + (presetId || 'custom') + ':' + (projectId || 'global'); }
   function cleanKey(value) { return String(value || '').replace(/[\u200B-\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF]/g, '').trim().replace(/^["'`]+|["'`]+$/g, '').trim().replace(/^Bearer\s+/i, '').replace(/\s+/g, ''); }
@@ -314,5 +324,5 @@
     return null;
   }
 
-  return { PROVIDER_TYPES: PROVIDER_TYPES, UNAVAILABLE_PROVIDER_TYPES: UNAVAILABLE_PROVIDER_TYPES, PROVIDER_PRESETS: PROVIDER_PRESETS, EXTERNAL_SERVICES: EXTERNAL_SERVICES, getPreset: getPreset, providerId: providerId, normalize: normalize, isLocal: isLocal, disclosure: disclosure, testConnection: testConnection, listModels: listModels, generate: generate, generateWithFallback: generateWithFallback, setKey: setKey, hasKey: hasKey, clearKey: clearKey, keyName: keyName };
+  return { PROVIDER_TYPES: PROVIDER_TYPES, UNAVAILABLE_PROVIDER_TYPES: UNAVAILABLE_PROVIDER_TYPES, PROVIDER_PRESETS: PROVIDER_PRESETS, EXTERNAL_SERVICES: EXTERNAL_SERVICES, getPreset: getPreset, keyUrlFor: keyUrlFor, providerId: providerId, normalize: normalize, isLocal: isLocal, disclosure: disclosure, testConnection: testConnection, listModels: listModels, generate: generate, generateWithFallback: generateWithFallback, setKey: setKey, hasKey: hasKey, clearKey: clearKey, keyName: keyName };
 }));

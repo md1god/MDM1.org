@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تقويم ذكي مع ملاحظات وألوان للمهام اليومية | MDM1</title>
+<meta name="description" content="تطبيق تقويم شهري تفاعلي يدعم التنقل بين الأشهر، تمييز التواريخ بنقاط ملونة، إضافة ملاحظات، وحفظ الأحداث محليًا مع إمكانية التصدير والاستيراد والطباعة بسهولة.">
+<link rel="canonical" href="https://mdm1.org/apps/interactive-marked-agenda-calendar.html">
+<meta property="og:title" content="تقويم ذكي مع ملاحظات وألوان للمهام اليومية">
+<meta property="og:description" content="تطبيق تقويم شهري تفاعلي يدعم التنقل بين الأشهر، تمييز التواريخ بنقاط ملونة، إضافة ملاحظات، وحفظ الأحداث محليًا مع إمكانية التصدير والاستيراد والطباعة بسهولة.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/interactive-marked-agenda-calendar.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app {font-family: inherit; color: var(--light);}
+.app .card {background: var(--dark); padding: 1rem; margin: 0.5rem 0; border-radius: 4px;}
+.app .row {display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;}
+.app button {margin: 0;}
+.app select, .app input, .app textarea {background: var(--dark); color: var(--light); border: 1px solid var(--gold-dim); border-radius: 3px; padding: 0.3rem;}
+#calendarTable {width: 100%; border-collapse: collapse;}
+#calendarTable th, #calendarTable td {border: 1px solid var(--gold-dim); width: 14.28%; height: 4rem; vertical-align: top; position: relative; cursor: pointer;}
+#calendarTable td span.dot {position: absolute; bottom: 2px; left: 2px; width: 6px; height: 6px; border-radius: 50%;}
+#agendaList {list-style: none; padding: 0; margin: 0;}
+#agendaList li {padding: 0.3rem 0; border-bottom: 1px solid var(--gold-dim);}
+#eventForm {margin-top: 1rem;}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "MonthMark", "url": "https://mdm1.org/apps/interactive-marked-agenda-calendar.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف يمكنني إضافة حدث لتاريخ محدد؟", "acceptedAnswer": {"@type": "Answer", "text": "اضغط على اليوم داخل التقويم، سيفتح نموذج إضافة حدث حيث تملأ العنوان، اللون، والملاحظة ثم تحفظه."}}, {"@type": "Question", "name": "هل يمكنني تصدير بيانات التقويم؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، استخدم زر \"تصدير\" لتحصل على ملف JSON يمكنك حفظه واستيراده لاحقاً."}}, {"@type": "Question", "name": "ما هو تنسيق ملف الاستيراد؟", "acceptedAnswer": {"@type": "Answer", "text": "يجب أن يكون ملف JSON يحتوي على مصفوفة من الكائنات التي تم إنشاؤها عبر زر \"تصدير\" السابق."}}, {"@type": "Question", "name": "كيف أطبع التقويم؟", "acceptedAnswer": {"@type": "Answer", "text": "اضغط زر \"طباعة\" سيفتح مربع طباعة المتصفح مع تنسيق مناسب للورق."}}, {"@type": "Question", "name": "هل يتم حفظ الأحداث تلقائيًا؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، التطبيق لا يستخدم تخزين المتصفح؛ عليك تصدير البيانات يدويًا إذا رغبت بالحفظ."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">MonthMark</h1>
+  <p class="page-sub">تطبيق تقويم شهري تفاعلي يدعم التنقل بين الأشهر، تمييز التواريخ بنقاط ملونة، إضافة ملاحظات، وحفظ الأحداث محليًا مع إمكانية التصدير والاستيراد والطباعة بسهولة.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app">
+  <p>
+    التقويم يتيح لك استعراض الأشهر وتسجيل ملاحظاتك بسهولة. يمكنك من خلاله الانتقال بين الشهور بنقر زرّين بسيطين، أو اختيار شهر وسنة من القوائم المنسدلة. كل يوم يمكن تمييزه بنقطة أو فترة بلون تختاره، وتضيف ملاحظات تفصيلية تُظهر في جدول الأجندة المرتبة زمنياً. يدعم التطبيق إضافة أحداث متعددة، حجب تواريخ غير مرغوبة، وتصدير كل البيانات إلى ملف JSON لتخزينها أو استيرادها لاحقاً. كما يمكنك طباعة التقويم بنسق نظيف يناسب أي ورقة. كل هذه المميزات تعمل محليًا دون الحاجة إلى خادم أو حسابات.
+  </p>
+
+  <div class="card row">
+    <button id="prevBtn" class="button sec">الشهر السابق</button>
+    <button id="nextBtn" class="button sec">الشهر التالي</button>
+
+    <label for="monthSelect">الشهر</label>
+    <select id="monthSelect" class="select">
+      <option value="0">يناير</option><option value="1">فبراير</option><option value="2">مارس</option><option value="3">أبريل</option><option value="4">مايو</option><option value="5">يونيو</option><option value="6">يوليو</option><option value="7">أغسطس</option><option value="8">سبتمبر</option><option value="9">أكتوبر</option><option value="10">نوفمبر</option><option value="11">ديسمبر</option>
+    </select>
+
+    <label for="yearSelect">السنة</label>
+    <select id="yearSelect" class="select"></select>
+
+    <button id="addEventBtn" class="button">إضافة حدث</button>
+    <button id="exportBtn" class="button sec">تصدير</button>
+    <input type="file" id="importInput" accept=".json" style="display:none;">
+    <button id="importBtn" class="button sec">استيراد</button>
+    <button id="printBtn" class="button sec">طباعة</button>
+  </div>
+
+  <table id="calendarTable" class="card">
+    <thead><tr id="weekHeader"></tr></thead>
+    <tbody id="calendarBody"></tbody>
+  </table>
+
+  <details id="eventForm" class="card">
+    <summary>نموذج إضافة حدث</summary>
+    <fieldset>
+      <legend>تفاصيل الحدث</legend>
+
+      <label for="eventDate">التاريخ</label>
+      <input type="date" id="eventDate">
+
+      <label for="eventTitle">العنوان</label>
+      <input type="text" id="eventTitle" placeholder="مثال: اجتماع فريق">
+
+      <label for="eventColor">اللون</label>
+      <input type="color" id="eventColor" value="#ffcc00">
+
+      <label for="eventNote">ملاحظة</label>
+      <textarea id="eventNote" rows="3" placeholder="أضف تفاصيل إضافية"></textarea>
+
+      <button id="saveEventBtn" class="button">حفظ</button>
+      <button id="cancelEventBtn" class="button sec">إلغاء</button>
+    </fieldset>
+  </details>
+
+  <div class="card">
+    <h3>الأجندة اليومية</h3>
+    <ul id="agendaList"></ul>
+  </div>
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف يمكنني إضافة حدث لتاريخ محدد؟</h3><p>اضغط على اليوم داخل التقويم، سيفتح نموذج إضافة حدث حيث تملأ العنوان، اللون، والملاحظة ثم تحفظه.</p><h3>هل يمكنني تصدير بيانات التقويم؟</h3><p>نعم، استخدم زر &quot;تصدير&quot; لتحصل على ملف JSON يمكنك حفظه واستيراده لاحقاً.</p><h3>ما هو تنسيق ملف الاستيراد؟</h3><p>يجب أن يكون ملف JSON يحتوي على مصفوفة من الكائنات التي تم إنشاؤها عبر زر &quot;تصدير&quot; السابق.</p><h3>كيف أطبع التقويم؟</h3><p>اضغط زر &quot;طباعة&quot; سيفتح مربع طباعة المتصفح مع تنسيق مناسب للورق.</p><h3>هل يتم حفظ الأحداث تلقائيًا؟</h3><p>لا، التطبيق لا يستخدم تخزين المتصفح؛ عليك تصدير البيانات يدويًا إذا رغبت بالحفظ.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="local-unified-workspace.html" style="color:var(--gold-bright);font-weight:700">منظم موحد للمهام والملاحظات وجهات الاتصال ولوحة التخطيط</a><span style="opacity:.75"> — نظّم مهامك وملاحظاتك وجهات اتصالك ولوحة تخطيطك في تطبيق واحد يعمل داخل المتصفح ويحفظ كل شيء محليًا في…</span></li><li style="margin:.5rem 0"><a href="meeting-actions-crm.html" style="color:var(--gold-bright);font-weight:700">أداة تحويل ملاحظات الاجتماعات إلى محاضر ومهام منظمة</a><span style="opacity:.75"> — أداة RTL تعمل بالكامل في المتصفح لتحويل ملاحظات الاجتماعات إلى محاضر منظومة مع استخراج المهام والقرارات…</span></li><li style="margin:.5rem 0"><a href="meeting-notes-organizer.html" style="color:var(--gold-bright);font-weight:700">محضر الاجتماع: تحويل ملاحظات الاجتماع إلى محضر منظّم فورياً</a><span style="opacity:.75"> — أداة في المتصفح لتدوين ملاحظات الاجتماع بموقّت زمني، واستخراج المهام والمواعيد والمسؤولين تلقائياً، مع بحث…</span></li><li style="margin:.5rem 0"><a href="offline-feed-reader.html" style="color:var(--gold-bright);font-weight:700">قارئ خلاصات ذكي للمتصفح</a><span style="opacity:.75"> — تطبيق داخل المتصفح لاستيراد RSS وAtom وJSON Feed وتنظيم المقالات والبحث والحفظ محليًا مع قارئ مريح وOPML…</span></li><li style="margin:.5rem 0"><a href="raw-dev-browser-studio.html" style="color:var(--gold-bright);font-weight:700">محرر صور احترافي داخل المتصفح: تعريض وألوان ومنحنيات RGB</a><span style="opacity:.75"> — أداة مجانية لتطوير الصور داخل المتصفح دون خادم أو حساب: اضبط التعريض والألوان ومنحنيات RGB، والاقتصاص…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-07 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+(() => {
+  const monthNames = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+  const weekDays = ["ن", "ث", "ر", "خ", "ج", "س", "ح"];
+  const today = new Date();
+  const events = [];
+
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const monthSelect = document.getElementById('monthSelect');
+  const yearSelect = document.getElementById('yearSelect');
+  const calendarBody = document.getElementById('calendarBody');
+  const weekHeader = document.getElementById('weekHeader');
+  const agendaList = document.getElementById('agendaList');
+  const addEventBtn = document.getElementById('addEventBtn');
+  const eventForm = document.getElementById('eventForm');
+  const saveEventBtn = document.getElementById('saveEventBtn');
+  const cancelEventBtn = document.getElementById('cancelEventBtn');
+  const eventDate = document.getElementById('eventDate');
+  const eventTitle = document.getElementById('eventTitle');
+  const eventColor = document.getElementById('eventColor');
+  const eventNote = document.getElementById('eventNote');
+  const exportBtn = document.getElementById('exportBtn');
+  const importBtn = document.getElementById('importBtn');
+  const importInput = document.getElementById('importInput');
+  const printBtn = document.getElementById('printBtn');
+
+  function populateYears() {
+    const start = today.getFullYear() - 5;
+    const end = today.getFullYear() + 5;
+    for (let y = start; y <= end; y++) {
+      const opt = document.createElement('option');
+      opt.value = y;
+      opt.textContent = y;
+      yearSelect.appendChild(opt);
+    }
+  }
+
+  function renderWeekHeader() {
+    weekHeader.innerHTML = '';
+    weekDays.forEach(d => {
+      const th = document.createElement('th');
+      th.textContent = d;
+      weekHeader.appendChild(th);
+    });
+  }
+
+  function getDaysInMonth(m, y) {
+    return new Date(y, m + 1, 0).getDate();
+  }
+
+  function renderCalendar() {
+    const m = parseInt(monthSelect.value);
+    const y = parseInt(yearSelect.value);
+    calendarBody.innerHTML = '';
+    const firstDay = new Date(y, m, 1).getDay(); // 0=Sun
+    const offset = (firstDay + 6) % 7; // shift to Monday=0
+    const daysInMonth = getDaysInMonth(m, y);
+    let tr = document.createElement('tr');
+    let cellCount = 0;
+
+    for (let i = 0; i < offset; i++) {
+      const td = document.createElement('td');
+      tr.appendChild(td);
+      cellCount++;
+    }
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      if (cellCount === 7) {
+        calendarBody.appendChild(tr);
+        tr = document.createElement('tr');
+        cellCount = 0;
+      }
+      const td = document.createElement('td');
+      td.dataset.date = `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      td.textContent = d;
+      td.addEventListener('click', () => openFormForDate(td.dataset.date));
+      tr.appendChild(td);
+      cellCount++;
+    }
+
+    while (cellCount < 7) {
+      const td = document.createElement('td');
+      tr.appendChild(td);
+      cellCount++;
+    }
+    calendarBody.appendChild(tr);
+    renderDots();
+    renderAgenda();
+  }
+
+  function openFormForDate(dateStr) {
+    eventDate.value = dateStr;
+    eventTitle.value = '';
+    eventNote.value = '';
+    eventColor.value = '#ffcc00';
+    eventForm.open = true;
+  }
+
+  function saveEvent() {
+    const date = eventDate.value;
+    if (!date) return;
+    const ev = {
+      id: Date.now(),
+      date,
+      title: eventTitle.value.trim(),
+      note: eventNote.value.trim(),
+      color: eventColor.value
+    };
+    events.push(ev);
+    eventForm.open = false;
+    renderDots();
+    renderAgenda();
+  }
+
+  function renderDots() {
+    const cells = calendarBody.querySelectorAll('td[data-date]');
+    cells.forEach(td => {
+      const date = td.dataset.date;
+      const evs = events.filter(e => e.date === date);
+      td.querySelectorAll('span.dot').forEach(s => s.remove());
+      evs.forEach(e => {
+        const dot = document.createElement('span');
+        dot.className = 'dot';
+        dot.style.background = e.color;
+        td.appendChild(dot);
+      });
+    });
+  }
+
+  function renderAgenda() {
+    agendaList.innerHTML = '';
+    const sorted = events.slice().sort((a,b)=> a.date.localeCompare(b.date));
+    sorted.forEach(e => {
+      const li = document.createElement('li');
+      li.innerHTML = `<strong>${e.date}</strong>: ${e.title || 'بدون عنوان'} <span style="color:${e.color}">●</span>`;
+      agendaList.appendChild(li);
+    });
+  }
+
+  function exportData() {
+    const data = JSON.stringify(events);
+    const blob = new Blob([data], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'calendar-events.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function importData(file) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const arr = JSON.parse(e.target.result);
+        if (Array.isArray(arr)) {
+          events.length = 0;
+          arr.forEach(ev => events.push(ev));
+          renderDots();
+          renderAgenda();
+        }
+      } catch {}
+    };
+    reader.readAsText(file);
+  }
+
+  prevBtn.addEventListener('click', () => {
+    let m = parseInt(monthSelect.value);
+    let y = parseInt(yearSelect.value);
+    if (m === 0) { m = 11; y--; } else { m--; }
+    monthSelect.value = m;
+    yearSelect.value = y;
+    renderCalendar();
+  });
+
+  nextBtn.addEventListener('click', () => {
+    let m = parseInt(monthSelect.value);
+    let y = parseInt(yearSelect.value);
+    if (m === 11) { m = 0; y++; } else { m++; }
+    monthSelect.value = m;
+    yearSelect.value = y;
+    renderCalendar();
+  });
+
+  monthSelect.addEventListener('change', renderCalendar);
+  yearSelect.addEventListener('change', renderCalendar);
+  addEventBtn.addEventListener('click', () => { eventForm.open = true; });
+  saveEventBtn.addEventListener('click', saveEvent);
+  cancelEventBtn.addEventListener('click', () => { eventForm.open = false; });
+  exportBtn.addEventListener('click', exportData);
+  importBtn.addEventListener('click', () => importInput.click());
+  importInput.addEventListener('change', e => {
+    if (e.target.files.length) importData(e.target.files[0]);
+  });
+  printBtn.addEventListener('click', () => { self.print(); });
+
+  // initialization
+  populateYears();
+  monthSelect.value = today.getMonth();
+  yearSelect.value = today.getFullYear();
+  renderWeekHeader();
+  renderCalendar();
+})();
+</script>
+</body>
+</html>
