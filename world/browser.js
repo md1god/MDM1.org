@@ -125,11 +125,13 @@
 
   function renderTabs() {
     strip.innerHTML = tabs.map(function (tab) {
-      return '<button type="button" class="mdm1-tab" role="tab" tabindex="' +
+      return '<div class="mdm1-tab-item" role="presentation">' +
+        '<button type="button" class="mdm1-tab" role="tab" tabindex="' +
         (tab.id === activeId ? '0' : '-1') + '" data-tab-id="' +
         escapeHtml(tab.id) + '" aria-selected="' + (tab.id === activeId ? 'true' : 'false') + '">' +
-        '<span>' + escapeHtml(tab.title || labelFor(tab.url)) + '</span>' +
-        '<span class="mdm1-tab-close" data-close-tab="' + escapeHtml(tab.id) + '" aria-label="إغلاق علامة التبويب">×</span></button>';
+        '<span>' + escapeHtml(tab.title || labelFor(tab.url)) + '</span></button>' +
+        '<button type="button" class="mdm1-tab-close" data-close-tab="' + escapeHtml(tab.id) +
+        '" aria-label="إغلاق ' + escapeHtml(tab.title || labelFor(tab.url)) + '" title="إغلاق علامة التبويب">×</button></div>';
     }).join('');
     var tab = currentTab();
     if (tab) address.value = tab.url || '';
@@ -365,8 +367,9 @@
     var currentIndex = tabs.findIndex(function (tab) { return tab.id === focused.getAttribute('data-tab-id'); });
     if (currentIndex < 0) return;
     var nextIndex = currentIndex;
-    if (event.key === 'ArrowRight') nextIndex = Math.min(tabs.length - 1, currentIndex + 1);
-    else if (event.key === 'ArrowLeft') nextIndex = Math.max(0, currentIndex - 1);
+    var rtl = document.documentElement.dir === 'rtl';
+    if (event.key === 'ArrowRight') nextIndex = rtl ? Math.max(0, currentIndex - 1) : Math.min(tabs.length - 1, currentIndex + 1);
+    else if (event.key === 'ArrowLeft') nextIndex = rtl ? Math.min(tabs.length - 1, currentIndex + 1) : Math.max(0, currentIndex - 1);
     else if (event.key === 'Home') nextIndex = 0;
     else if (event.key === 'End') nextIndex = tabs.length - 1;
     else return;
@@ -383,10 +386,14 @@
       var id = close.getAttribute('data-close-tab');
       var index = tabs.findIndex(function (tab) { return tab.id === id; });
       if (index < 0) return;
+      var wasActive = activeId === id;
       tabs.splice(index, 1);
       if (!tabs.length) { addTab('', 'علامة تبويب جديدة'); return; }
-      if (activeId === id) loadTab(tabs[Math.max(0, index - 1)]);
+      var focusIndex = wasActive ? Math.max(0, index - 1) : Math.min(index, tabs.length - 1);
+      if (wasActive) loadTab(tabs[focusIndex]);
       else { renderTabs(); persist(); }
+      var focusTarget = strip.querySelector('[data-tab-id="' + tabs[focusIndex].id + '"]');
+      if (focusTarget) focusTarget.focus();
       return;
     }
     var button = event.target.closest('[data-tab-id]');
