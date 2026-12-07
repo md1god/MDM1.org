@@ -176,14 +176,37 @@
   Store.prototype.byProject = function (store, projectId) {
     return this.all(store).then(function (rows) { return rows.filter(function (r) { return r.projectId === projectId; }); });
   };
-  /* Delete every record of a project across stores (project deletion).
-     Tombstones are written so a later cloud merge cannot resurrect the project. */
+  /* Atomically replace a document's chunk index. Sync ops are written
+     alongside (same reason as purgeProject below): chunk ids that the new
+     index no longer contains must be tombstoned or a cloud merge resurrects
+     them from other devices, and the doc/new chunks need fresh op timestamps
+     so their records win merges on every device. */
   Store.prototype.commitDocumentIndex = function (doc, chunks) {
     if (!this.backend || typeof this.backend.commitDocumentIndex !== 'function') {
       return Promise.reject(new Error('التخزين لا يدعم الاستبدال الذرّي لفهرس المستند'));
     }
-    return this.backend.commitDocumentIndex(doc, chunks);
+    var self = this, now = Date.now(), seq = 0;
+    var list = Array.isArray(chunks) ? chunks : [];
+    var newIds = {};
+    list.forEach(function (c) { if (c && c.id != null) newIds[String(c.id)] = true; });
+    return self.all('chunks').then(function (rows) {
+      var removed = doc ? (rows || []).filter(function (r) { return r && r.docId === doc.id && r.id != null && !newIds[String(r.id)]; }).map(function (r) { return r.id; }) : [];
+      return self.backend.commitDocumentIndex(doc, list).then(function (out) {
+        var chain = Promise.resolve();
+        removed.forEach(function (id) {
+          chain = chain.then(function () { return self.backend.put('sync_meta', { id: 'chunks:' + String(id), store: 'chunks', recordId: String(id), updatedAt: now + (seq++), deleted: true }); });
+        });
+        if (doc && doc.id != null) chain = chain.then(function () { return self.backend.put('sync_meta', { id: 'docs:' + String(doc.id), store: 'docs', recordId: String(doc.id), updatedAt: now + (seq++), deleted: false }); });
+        list.forEach(function (c) {
+          if (!c || c.id == null) return;
+          chain = chain.then(function () { return self.backend.put('sync_meta', { id: 'chunks:' + String(c.id), store: 'chunks', recordId: String(c.id), updatedAt: now + (seq++), deleted: false }); });
+        });
+        return chain.then(function () { return out; });
+      });
+    });
   };
+  /* Delete every record of a project across stores (project deletion).
+     Tombstones are written so a later cloud merge cannot resurrect the project. */
   Store.prototype.purgeProject = function (projectId) {
     if (!projectId) return Promise.reject(new Error('معرّف المشروع مطلوب'));
     if (!this.backend || typeof this.backend.purgeProject !== 'function') {

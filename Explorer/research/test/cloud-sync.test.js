@@ -115,3 +115,35 @@ test('purging a project triggers a sync attempt (project deletion must propagate
     global.fetch = realFetch;
   }
 });
+
+test('committing a document index triggers a sync attempt (reindex must propagate)', async () => {
+  const realFetch = global.fetch;
+  let fetchCalls = 0;
+  global.fetch = async () => { fetchCalls++; throw new Error('offline'); };
+  try {
+    const committed = [];
+    const store = {
+      put: (name, obj) => Promise.resolve(obj),
+      get: () => Promise.resolve(undefined),
+      all: () => Promise.resolve([]),
+      clear: () => Promise.resolve(),
+      del: () => Promise.resolve(),
+      purgeProject: (id) => Promise.resolve({ ok: true, id }),
+      commitDocumentIndex: (doc, chunks) => { committed.push(doc.id); return Promise.resolve(); }
+    };
+    const auth = {
+      status: () => ({ googleReady: true, signedIn: true, email: 't@example.com', sub: 'u1' }),
+      getToken: async () => 'jwt',
+      onChange: () => {}
+    };
+    const sync = Sync.create(store, auth, {});
+    await sync.enableAuto('twelve-plus-chars').catch(() => {});
+    fetchCalls = 0;
+    await store.commitDocumentIndex({ id: 'd1' }, [{ id: 'c1', docId: 'd1' }]);
+    assert.deepEqual(committed, ['d1']);
+    await new Promise((resolve) => setTimeout(resolve, 2100));
+    assert.ok(fetchCalls >= 1, 'commitDocumentIndex must schedule a sync via notify');
+  } finally {
+    global.fetch = realFetch;
+  }
+});

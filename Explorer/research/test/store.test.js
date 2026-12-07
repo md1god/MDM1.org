@@ -54,3 +54,26 @@ test('purgeProject removes project data + local kv keys and leaves tombstones', 
   assert.ok(meta.some(m => m.store === 'chunks' && m.recordId === 'c' && m.deleted === true));
   assert.ok(meta.some(m => m.store === 'projects' && m.recordId === 'p' && m.deleted === true));
 });
+
+test('commitDocumentIndex tombstones replaced chunks and refreshes doc/chunk ops', async () => {
+  const store = new ST.Store(new ST.MemoryBackend());
+  await store.put('docs', { id: 'd1', projectId: 'p' });
+  await store.put('chunks', { id: 'c-old', docId: 'd1', projectId: 'p' });
+  await store.put('chunks', { id: 'c-keep', docId: 'd1', projectId: 'p' });
+  await store.put('chunks', { id: 'c-other', docId: 'd2', projectId: 'p' });
+
+  await store.commitDocumentIndex({ id: 'd1', projectId: 'p', name: 'v2' }, [
+    { id: 'c-keep', docId: 'd1', projectId: 'p' },
+    { id: 'c-new', docId: 'd1', projectId: 'p' }
+  ]);
+
+  assert.deepEqual((await store.all('chunks')).map(c => c.id).sort(), ['c-keep', 'c-new', 'c-other']);
+  const meta = await store.all('sync_meta');
+  const op = (storeName, id) => meta.find(m => m.store === storeName && m.recordId === id);
+  assert.equal(op('chunks', 'c-old').deleted, true, 'replaced chunk must be tombstoned so merges cannot resurrect it');
+  assert.equal(op('chunks', 'c-keep').deleted, false);
+  assert.equal(op('chunks', 'c-new').deleted, false);
+  assert.equal(op('docs', 'd1').deleted, false);
+  assert.ok(!op('chunks', 'c-other'), 'chunks of other documents stay untouched');
+  assert.ok(op('docs', 'd1').updatedAt >= op('chunks', 'c-old').updatedAt);
+});

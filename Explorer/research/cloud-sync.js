@@ -51,6 +51,7 @@
     var status = { enabled: false, signedIn: false, email: '', lastSyncAt: null, error: null };
     var put0 = store.put.bind(store), del0 = store.del.bind(store), get0 = store.get.bind(store), all0 = store.all.bind(store), clear0 = store.clear.bind(store);
     var purge0 = typeof store.purgeProject === 'function' ? store.purgeProject.bind(store) : null;
+    var commit0 = typeof store.commitDocumentIndex === 'function' ? store.commitDocumentIndex.bind(store) : null;
     var onStatus = options.onStatus || function () {};
     function report(patch) { status = Object.assign({}, status, patch); try { onStatus(Object.assign({}, status)); } catch (e) {} }
     function notify() { if (active && !silent) { clearTimeout(timer); timer = setTimeout(function () { syncNow().catch(function (e) { report({ error: e.message }); }); }, 1800); } }
@@ -84,6 +85,13 @@
     // merge resurrects it from the remote copy.
     if (purge0) store.purgeProject = function (projectId) {
       return purge0(projectId).then(function (out) { notify(); return out; });
+    };
+
+    // Same bypass class: commitDocumentIndex replaces a document's chunks
+    // atomically at the backend (with its own sync_meta ops), so hook it too
+    // or reindexing alone would never trigger a sync.
+    if (commit0) store.commitDocumentIndex = function (doc, chunks) {
+      return commit0(doc, chunks).then(function (out) { notify(); return out; });
     };
 
     function token() {
@@ -270,6 +278,10 @@
     function getStatus() { var s = auth && auth.status ? auth.status() : {}; return Object.assign({}, status, { signedIn: !!s.googleReady, email: s.email || '', version: version }); }
     if (auth && auth.onChange) auth.onChange(function (s) { report({ signedIn: !!s.googleReady, email: s.email || '', error: s.error || null }); if (!s.googleReady) { active = false; key = null; clearTimeout(timer); } });
     if (typeof window !== 'undefined') window.addEventListener('online', function () { if (active) notify(); });
+    // Returning to the app is the other natural pull trigger: changes made
+    // on another device (e.g. a project deleted on mobile) merge in without
+    // the user having to press start-sync again.
+    if (typeof window !== 'undefined') window.addEventListener('visibilitychange', function () { if (active && typeof document !== 'undefined' && !document.hidden) notify(); });
     return { syncNow: syncNow, signIn: signIn, signOut: signOut, status: getStatus, merge: merge, createPairing: createPairing, consumePairing: consumePairing, pairingStatus: pairingStatus, cancelPairing: cancelPairing, enableAuto: function (passphrase) { key = passphrase; active = true; return syncNow(passphrase); }, disableAuto: function () { active = false; key = null; clearTimeout(timer); } };
   }
   return { create: create, deriveKey: deriveKey, DATA_STORES: DATA_STORES };
