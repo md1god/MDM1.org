@@ -46,7 +46,7 @@ jobs:
 
       - name: Upload MDM1WorldWindows.exe artifact
         if: success()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: mdm1-world-windows-app
           path: world-windows/bin/Release/net8.0-windows10.0.17763.0/**
