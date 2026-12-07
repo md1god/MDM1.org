@@ -4,6 +4,8 @@
   var frame = document.getElementById('world-frame');
   var viewer = document.getElementById('world-viewer');
   var strip = document.getElementById('mdm1-tabstrip');
+  var historyPanel = document.getElementById('mdm1-history-panel');
+  var historyButton = document.getElementById('mdm1-browser-history');
   var address = document.getElementById('mdm1-address');
   var backButton = document.getElementById('mdm1-browser-back');
   var forwardButton = document.getElementById('mdm1-browser-forward');
@@ -118,6 +120,36 @@
       bookmark.disabled = !tab || !tab.url || !window.MDM1WorldFavorites;
       bookmark.textContent = saved ? '★ محفوظ' : '☆ مفضلة';
       bookmark.setAttribute('aria-pressed', saved ? 'true' : 'false');
+    }
+    if (historyButton) historyButton.disabled = !tab || !tab.history.length;
+    renderHistory();
+  }
+
+  function renderHistory() {
+    if (!historyPanel) return;
+    while (historyPanel.firstChild) historyPanel.removeChild(historyPanel.firstChild);
+    var tab = currentTab();
+    if (!tab || !tab.history.length) {
+      var empty = document.createElement('div');
+      empty.className = 'mdm1-history-empty';
+      empty.textContent = 'لا يوجد سجل تصفح في علامة التبويب الحالية.';
+      historyPanel.appendChild(empty);
+      return;
+    }
+    for (var i = tab.history.length - 1; i >= 0; i -= 1) {
+      (function (index, url) {
+        var item = document.createElement('button');
+        item.type = 'button';
+        item.setAttribute('data-history-index', String(index));
+        item.setAttribute('aria-current', index === tab.index ? 'page' : 'false');
+        var title = document.createElement('strong');
+        title.textContent = labelFor(url);
+        var addressText = document.createElement('span');
+        addressText.textContent = url;
+        item.appendChild(title);
+        item.appendChild(addressText);
+        historyPanel.appendChild(item);
+      })(i, tab.history[i]);
     }
   }
 
@@ -267,6 +299,27 @@
     window.MDM1WorldFavorites.toggle(tab.url, tab.title || labelFor(tab.url));
     renderTabs();
   });
+  if (historyButton && historyPanel) {
+    historyButton.addEventListener('click', function () {
+      var opening = historyPanel.hidden;
+      historyPanel.hidden = !opening;
+      historyButton.setAttribute('aria-expanded', opening ? 'true' : 'false');
+      if (opening) renderHistory();
+    });
+    historyPanel.addEventListener('click', function (event) {
+      var item = event.target.closest('[data-history-index]');
+      if (!item) return;
+      var tab = currentTab();
+      var index = Number(item.getAttribute('data-history-index'));
+      if (!tab || !Number.isInteger(index) || index < 0 || index >= tab.history.length) return;
+      tab.index = index;
+      tab.url = tab.history[index];
+      tab.title = labelFor(tab.url);
+      historyPanel.hidden = true;
+      historyButton.setAttribute('aria-expanded', 'false');
+      loadTab(tab);
+    });
+  }
 
   strip.addEventListener('click', function (event) {
     var close = event.target.closest('[data-close-tab]');
@@ -310,6 +363,10 @@
   document.addEventListener('keydown', function (event) {
     if (!(event.ctrlKey || event.metaKey)) return;
     var key = event.key.toLowerCase();
+    if (key === 'escape' && historyPanel && !historyPanel.hidden) {
+      historyPanel.hidden = true;
+      if (historyButton) historyButton.setAttribute('aria-expanded', 'false');
+    }
     if (key === 'l') { event.preventDefault(); viewer.classList.add('active'); document.documentElement.classList.add('world-viewing'); address.focus(); address.select(); }
     if (key === 't') { event.preventDefault(); addTab('', 'علامة تبويب جديدة'); }
     if (key === 'w' && tabs.length > 1) {
