@@ -68,7 +68,7 @@
     modal.innerHTML = '<section class="mf-install-help-card mf-cloud-card" role="dialog" aria-modal="true" aria-labelledby="mfCloudTitle">' +
       '<h2 id="mfCloudTitle">' + esc(t('cloudTitle')) + '</h2>' +
       '<p>' + esc(t('cloudDesc')) + '</p>' +
-      '<div class="mf-cloud-status" id="mfCloudStatus">' + (s.signedIn ? esc(t('cloudConnected')) + esc(s.email || '') : esc(t('cloudNotSignedIn'))) + '</div>' +
+      '<div class="mf-cloud-status" id="mfCloudStatus">' + (s.signedIn ? esc(t('cloudConnected')) + esc(s.email || '') + (s.autoKey ? ' · مزامنة تلقائية مفعّلة على هذا الجهاز' : '') : esc(t('cloudNotSignedIn'))) + '</div>' +
       (s.signedIn ? '<label for="mfSyncPass">' + esc(t('cloudPassLabel')) + '</label><input id="mfSyncPass" type="password" autocomplete="new-password" minlength="12" placeholder="' + esc(t('cloudPassPlaceholder')) + '" />' +
        '<p class="mf-cloud-warning">' + esc(t('cloudWarning')) + '</p>' +
        '<div class="mf-row-actions"><button class="mf-btn primary" id="mfSyncStart" type="button">' + esc(t('cloudStart')) + '</button><button class="mf-btn" id="mfPairStart" type="button">ربط هاتف عبر QR</button><button class="mf-btn" id="mfSyncSignout" type="button">' + esc(t('cloudSignOutBtn')) + '</button></div><div id="mfPairBox" class="mf-cloud-status" hidden></div>' :
@@ -182,7 +182,7 @@
     await restoreWorkspace();
     try { var pp = await state.store.get('kv', 'mufassir.provider'); if (pp && pp.value) state.provider = pp.value; } catch (e) {}
     render();
-    if (window.MDM1Auth && window.MDM1Auth.ready) window.MDM1Auth.ready.then(function () { var el = document.getElementById('mfCloudStatus'); if (el) el.textContent = state.cloudSync.status().signedIn ? t('cloudConnected') + state.cloudSync.status().email : t('cloudNotSignedIn'); }).catch(function () {});
+    if (window.MDM1Auth && window.MDM1Auth.ready) window.MDM1Auth.ready.then(function () { var el = document.getElementById('mfCloudStatus'); if (el) el.textContent = state.cloudSync.status().signedIn ? t('cloudConnected') + state.cloudSync.status().email : t('cloudNotSignedIn'); if (state.cloudSync && state.cloudSync.restoreStored) state.cloudSync.restoreStored().catch(function () {}); }).catch(function () {});
     await restoreWorkspace();
     // Re-open the pairing/sync panel after OAuth redirects complete.
     try {

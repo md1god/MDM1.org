@@ -48,6 +48,7 @@
   function create(store, auth, options) {
     options = options || {};
     var version = null, saltText = null, key = null, timer = null, active = false, busy = false, silent = false;
+    var aesKey = null, keySalt = null;
     var status = { enabled: false, signedIn: false, email: '', lastSyncAt: null, error: null };
     var put0 = store.put.bind(store), del0 = store.del.bind(store), get0 = store.get.bind(store), all0 = store.all.bind(store), clear0 = store.clear.bind(store);
     var purge0 = typeof store.purgeProject === 'function' ? store.purgeProject.bind(store) : null;
@@ -193,17 +194,15 @@
       if (!local.currentProjectId) local.currentProjectId = remote.currentProjectId || null;
       return local;
     }
-    async function seal(snapshot, passphrase, saltBytes) {
+    async function seal(snapshot, aes, saltBytes) {
       var payload = JSON.parse(JSON.stringify(snapshot));
       (payload.stores && payload.stores.projects || []).forEach(function (record) { if (record && record.value) record.value = cleanProject(record.value); });
       var text = encoder.encode(JSON.stringify(payload));
       var packed = await maybeCompress(text), iv = crypto.getRandomValues(new Uint8Array(12));
-      var aes = await deriveKey(passphrase, saltBytes);
       var cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv, additionalData: encoder.encode(FORMAT) }, aes, packed.data);
       return { ciphertext: b64(new Uint8Array(cipher)), iv: b64(iv), salt: b64(saltBytes), compressed: packed.compressed };
     }
-    async function openRemote(row, passphrase) {
-      var saltBytes = unb64(row.salt), aes = await deriveKey(passphrase, saltBytes);
+    async function openRemote(row, aes) {
       var clear = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(row.iv), additionalData: encoder.encode(FORMAT) }, aes, unb64(row.ciphertext));
       // Compression is encoded in the decrypted envelope header, so unwrap first by trying plain JSON.
       var raw = bytes(clear), obj;
@@ -212,9 +211,8 @@
       if (!obj || obj.format !== FORMAT || obj.version !== 1) throw new Error('صيغة النسخة السحابية غير معروفة.');
       return obj;
     }
-    async function saveRemote(snapshot, passphrase, existing) {
-      var saltBytes = existing ? unb64(existing.salt) : crypto.getRandomValues(new Uint8Array(16));
-      var sealed = await seal(snapshot, passphrase, saltBytes);
+    async function saveRemote(snapshot, aes, saltBytes, existing) {
+      var sealed = await seal(snapshot, aes, saltBytes);
       var result = await request('/rest/v1/rpc/mufassir_sync_write', { method: 'POST', body: JSON.stringify({ p_ciphertext: sealed.ciphertext, p_iv: sealed.iv, p_salt: sealed.salt, p_expected_version: existing ? Number(existing.version) : null }) });
       return Number(result);
     }
@@ -239,50 +237,98 @@
         if (snapshot.currentProjectId) await put0('kv', { id: 'mufassir.currentProjectId', value: snapshot.currentProjectId });
       } finally { silent = false; }
     }
+    /* Device-remembered derived key: after the user enters the sync
+       passphrase once and a sync succeeds, the derived (non-extractable)
+       AES key + its salt are kept in this device's kv store so later sessions
+       sync automatically on any edit without re-entering the passphrase.
+       The passphrase itself is never stored. Sign-out deletes the key. */
+    var STORED_KEY_ID = 'mufassir.cloudKey';
+    async function loadStoredKey() {
+      try {
+        var row = await get0('kv', STORED_KEY_ID);
+        if (!row || !row.key || !row.salt) return null;
+        var k = row.key;
+        if (k.type !== 'secret' || !k.algorithm || !k.usages) return null;
+        return { aesKey: k, saltBytes: unb64(row.salt) };
+      } catch (e) { return null; }
+    }
+    async function persistKey(aesToStore, saltBytes) {
+      await put0('kv', { id: STORED_KEY_ID, key: aesToStore, salt: b64(saltBytes) });
+    }
+    async function clearStoredKey() { try { await del0('kv', STORED_KEY_ID); } catch (e) {} }
+
     async function syncNow(passphrase) {
       if (busy) return { ok: false, busy: true };
       var s = auth && auth.status ? auth.status() : {};
       if (!s.googleReady) throw new Error('سجّل الدخول بحساب Google أولاً.');
-      if (passphrase) key = passphrase;
-      if (!key || String(key).length < 12) throw new Error('أدخل عبارة مزامنة من 12 حرفاً على الأقل، واستخدمها نفسها على جميع أجهزتك.');
       busy = true; report({ signedIn: true, email: s.email || '', error: null });
       try {
         var remoteRow = await fetchRemote(), remoteData = null;
+        var useKey = aesKey, useSalt = keySalt, pendingPersist = null;
+        if (passphrase) {
+          if (String(passphrase).length < 12) throw new Error('أدخل عبارة مزامنة من 12 حرفاً على الأقل، واستخدمها نفسها على جميع أجهزتك.');
+          useSalt = remoteRow ? unb64(remoteRow.salt) : crypto.getRandomValues(new Uint8Array(16));
+          useKey = await deriveKey(passphrase, useSalt);
+          pendingPersist = { aesKey: useKey, saltBytes: useSalt };
+        }
+        if (!useKey) {
+          var stored = await loadStoredKey();
+          if (stored) { useKey = stored.aesKey; useSalt = stored.saltBytes; }
+        }
+        if (!useKey) throw new Error('أدخل عبارة مزامنة من 12 حرفاً على الأقل، واستخدمها نفسها على جميع أجهزتك.');
+        if (remoteRow && b64(useSalt) !== remoteRow.salt) throw new Error('مفتاح المزامنة المحفوظ على هذا الجهاز لا يطابق النسخة السحابية؛ أدخل عبارة المزامنة مجدداً.');
         if (remoteRow) {
-          try { remoteData = await openRemote(remoteRow, key); }
+          try { remoteData = await openRemote(remoteRow, useKey); }
           catch (e) { if (e.name === 'OperationError') throw new Error('عبارة المزامنة غير صحيحة، أو تعذّر فك النسخة المشفّرة. لم يتم تغيير البيانات.'); throw e; }
         }
         var local = await localSnapshot();
         var merged = merge(local, remoteData);
-        try { version = await saveRemote(merged, key, remoteRow); await applyMerged(merged); }
+        try { version = await saveRemote(merged, useKey, useSalt, remoteRow); await applyMerged(merged); }
         catch (e) {
           if (/SYNC_CONFLICT|40001/.test(e.message) && !options.conflictRetried) {
             var latest = await fetchRemote();
             if (!latest) throw e;
-            var latestData = await openRemote(latest, key);
+            var latestData = await openRemote(latest, useKey);
             merged = merge(await localSnapshot(), latestData);
-            version = await saveRemote(merged, key, latest);
+            version = await saveRemote(merged, useKey, useSalt, latest);
             await applyMerged(merged);
           } else throw e;
         }
         await applyMerged(merged);
-        saltText = remoteRow ? remoteRow.salt : null; active = true;
+        // Commit the key only after a fully successful sync, so a wrong
+        // passphrase can never overwrite a working stored key.
+        aesKey = useKey; keySalt = useSalt;
+        if (passphrase) key = passphrase;
+        if (pendingPersist) { try { await persistKey(pendingPersist.aesKey, pendingPersist.saltBytes); } catch (e) {} }
+        saltText = b64(useSalt); active = true;
         report({ enabled: true, signedIn: true, email: s.email || '', lastSyncAt: new Date().toISOString(), error: null });
         if (typeof window !== 'undefined' && typeof window.MufassirRefreshAfterSync === 'function') await window.MufassirRefreshAfterSync();
         return { ok: true, version: version, records: DATA_STORES.reduce(function (n, name) { return n + (merged.stores[name] || []).length; }, 0) };
       } catch (e) { report({ error: e.message || String(e) }); throw e; }
       finally { busy = false; }
     }
+    async function restoreStored() {
+      if (!aesKey) {
+        var stored = await loadStoredKey();
+        if (!stored) return { ok: false, restored: false };
+        aesKey = stored.aesKey; keySalt = stored.saltBytes;
+      }
+      active = true;
+      return syncNow();
+    }
     function signIn() { if (!auth || !auth.signInWithGoogle) return Promise.reject(new Error('تسجيل الدخول غير متاح.')); return auth.signInWithGoogle(); }
-    function signOut() { active = false; key = null; clearTimeout(timer); return auth && auth.signOut ? auth.signOut() : Promise.resolve(); }
-    function getStatus() { var s = auth && auth.status ? auth.status() : {}; return Object.assign({}, status, { signedIn: !!s.googleReady, email: s.email || '', version: version }); }
-    if (auth && auth.onChange) auth.onChange(function (s) { report({ signedIn: !!s.googleReady, email: s.email || '', error: s.error || null }); if (!s.googleReady) { active = false; key = null; clearTimeout(timer); } });
+    function signOut() {
+      active = false; key = null; aesKey = null; keySalt = null; clearTimeout(timer);
+      return clearStoredKey().then(function () { return auth && auth.signOut ? auth.signOut() : Promise.resolve(); });
+    }
+    function getStatus() { var s = auth && auth.status ? auth.status() : {}; return Object.assign({}, status, { signedIn: !!s.googleReady, email: s.email || '', version: version, autoKey: !!aesKey }); }
+    if (auth && auth.onChange) auth.onChange(function (s) { report({ signedIn: !!s.googleReady, email: s.email || '', error: s.error || null }); if (!s.googleReady) { active = false; key = null; aesKey = null; keySalt = null; clearTimeout(timer); } });
     if (typeof window !== 'undefined') window.addEventListener('online', function () { if (active) notify(); });
     // Returning to the app is the other natural pull trigger: changes made
     // on another device (e.g. a project deleted on mobile) merge in without
     // the user having to press start-sync again.
     if (typeof window !== 'undefined') window.addEventListener('visibilitychange', function () { if (active && typeof document !== 'undefined' && !document.hidden) notify(); });
-    return { syncNow: syncNow, signIn: signIn, signOut: signOut, status: getStatus, merge: merge, createPairing: createPairing, consumePairing: consumePairing, pairingStatus: pairingStatus, cancelPairing: cancelPairing, enableAuto: function (passphrase) { key = passphrase; active = true; return syncNow(passphrase); }, disableAuto: function () { active = false; key = null; clearTimeout(timer); } };
+    return { syncNow: syncNow, signIn: signIn, signOut: signOut, status: getStatus, merge: merge, createPairing: createPairing, consumePairing: consumePairing, pairingStatus: pairingStatus, cancelPairing: cancelPairing, restoreStored: restoreStored, enableAuto: function (passphrase) { key = passphrase; active = true; return syncNow(passphrase); }, disableAuto: function () { active = false; key = null; aesKey = null; keySalt = null; clearTimeout(timer); } };
   }
   return { create: create, deriveKey: deriveKey, DATA_STORES: DATA_STORES };
 }));

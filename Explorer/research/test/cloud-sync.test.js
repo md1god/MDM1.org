@@ -147,3 +147,66 @@ test('committing a document index triggers a sync attempt (reindex must propagat
     global.fetch = realFetch;
   }
 });
+
+test('stored device key restores automatic sync without re-entering the passphrase', async () => {
+  const data = {};
+  const server = { row: null, version: 0 };
+  const realFetch = global.fetch;
+  global.fetch = async (url, init) => {
+    const u = String(url);
+    if (u.includes('/rest/v1/rpc/mufassir_sync_write')) {
+      const body = JSON.parse(init.body);
+      server.version += 1;
+      server.row = { ciphertext: body.p_ciphertext, iv: body.p_iv, salt: body.p_salt, version: server.version, updated_at: new Date().toISOString() };
+      return new Response(JSON.stringify(server.version), { headers: { 'content-type': 'application/json' } });
+    }
+    if (u.includes('/rest/v1/mufassir_sync')) {
+      return new Response(JSON.stringify(server.row ? [server.row] : []), { headers: { 'content-type': 'application/json' } });
+    }
+    throw new Error('unexpected fetch ' + u);
+  };
+  const memoryStore = () => {
+    const bucket = (name) => (data[name] = data[name] || new Map());
+    return {
+      put: (name, obj) => { bucket(name).set(obj.id, obj); return Promise.resolve(obj); },
+      get: (name, id) => Promise.resolve(bucket(name).get(id)),
+      all: (name) => Promise.resolve(Array.from(bucket(name).values())),
+      clear: (name) => { bucket(name).clear(); return Promise.resolve(); },
+      del: (name, id) => { bucket(name).delete(id); return Promise.resolve(); },
+      purgeProject: () => Promise.resolve({ ok: true }),
+      commitDocumentIndex: () => Promise.resolve()
+    };
+  };
+  const auth = {
+    status: () => ({ googleReady: true, signedIn: true, email: 't@example.com', sub: 'u1' }),
+    getToken: async () => 'jwt',
+    onChange: () => {},
+    signOut: async () => ({ ok: true })
+  };
+  try {
+    const first = Sync.create(memoryStore(), auth, {});
+    const r1 = await first.enableAuto('correct-horse-passphrase');
+    assert.equal(r1.ok, true);
+    assert.equal(server.version, 1);
+    assert.ok(data.kv && data.kv.get('mufassir.cloudKey'), 'derived key persisted on the device after a successful sync');
+
+    const wrong = Sync.create(memoryStore(), auth, {});
+    await assert.rejects(() => wrong.enableAuto('wrong-passphrase-999'), /غير صحيحة/, 'wrong passphrase must be rejected');
+    assert.ok(data.kv.get('mufassir.cloudKey'), 'wrong passphrase must not overwrite the stored key');
+
+    const restarted = Sync.create(memoryStore(), auth, {});
+    assert.equal(restarted.status().autoKey, false);
+    const r2 = await restarted.restoreStored();
+    assert.equal(r2.ok, true, 'restored session syncs without a passphrase');
+    assert.ok(server.version > 1, 'restored session writes a new cloud version');
+    assert.equal(restarted.status().autoKey, true);
+
+    await restarted.signOut();
+    assert.ok(!(data.kv && data.kv.get('mufassir.cloudKey')), 'sign-out clears the stored key');
+    const afterSignOut = Sync.create(memoryStore(), auth, {});
+    const r3 = await afterSignOut.restoreStored();
+    assert.equal(r3.restored, false, 'nothing to restore after sign-out');
+  } finally {
+    global.fetch = realFetch;
+  }
+});
