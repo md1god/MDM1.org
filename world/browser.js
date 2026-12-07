@@ -149,7 +149,7 @@
       bookmark.textContent = saved ? '★ محفوظ' : '☆ مفضلة';
       bookmark.setAttribute('aria-pressed', saved ? 'true' : 'false');
     }
-    if (historyButton) historyButton.disabled = !tab || !tab.history.length;
+    if (historyButton) historyButton.disabled = !tab || !tabs.some(function (item) { return item.history.length > 0; });
     renderHistory();
   }
 
