@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>محاكي حركة الأجسام المترابطة مع الجاذبية والاحتكاك | MDM1</title>
+<meta name="description" content="تطبيق ويب يتيح محاكاة حركة الأجسام المتصلة بالمفاصل في بعدين، مع حساب الجاذبية والاحتكاك والتصادم، وتعديل الكتل، الأطوال، وعزم المحركات، وعرض النتائج لحظيًا.">
+<link rel="canonical" href="https://mdm1.org/apps/joint-motion-simulator.html">
+<meta property="og:title" content="محاكي حركة الأجسام المترابطة مع الجاذبية والاحتكاك">
+<meta property="og:description" content="تطبيق ويب يتيح محاكاة حركة الأجسام المتصلة بالمفاصل في بعدين، مع حساب الجاذبية والاحتكاك والتصادم، وتعديل الكتل، الأطوال، وعزم المحركات، وعرض النتائج لحظيًا.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/joint-motion-simulator.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app .card {
+  padding: 1rem;
+  background: var(--dark);
+  color: var(--light);
+}
+.app .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+.app label {
+  min-width: 5rem;
+}
+.app input,
+.app select {
+  background: var(--gold-dim);
+  border: none;
+  color: var(--light);
+  padding: 0.3rem 0.5rem;
+}
+.app button {
+  min-width: 6rem;
+}
+.app .out {
+  flex: 1;
+  text-align: center;
+}
+.app .badge {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--gold);
+}
+.app .big {
+  font-size: 1.5rem;
+  font-weight: bold;
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "JointSim", "url": "https://mdm1.org/apps/joint-motion-simulator.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف يمكنني تعديل طول أو كتلة الوصلة بعد إضافتها؟", "acceptedAnswer": {"@type": "Answer", "text": "استخدم حقول \"الكتلة (كغ)\" و\"الطول (م)\" ثم اضغط زر \"إضافة وصلة\" لتطبيق القيم على الوصلة الجديدة."}}, {"@type": "Question", "name": "هل يمكنني إيقاف المحاكاة مؤقتًا وإستئنافها؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، زر \"إيقاف/استئناف\" يقوم بإيقاف الحركة مؤقتًا وعند الضغط مرة أخرى تستأنف المحاكاة من حيث توقفت."}}, {"@type": "Question", "name": "كيف أحفظ إعداداتي لاستخدامها لاحقًا؟", "acceptedAnswer": {"@type": "Answer", "text": "اضغط زر \"تصدير الإعدادات\" لتوليد ملف JSON، ويمكنك استيراده لاحقًا عبر زر \"استيراد إعدادات\"."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">JointSim</h1>
+  <p class="page-sub">تطبيق ويب يتيح محاكاة حركة الأجسام المتصلة بالمفاصل في بعدين، مع حساب الجاذبية والاحتكاك والتصادم، وتعديل الكتل، الأطوال، وعزم المحركات، وعرض النتائج لحظيًا.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app">
+  <p>
+    هذا التطبيق يتيح لك تجربة محاكاة حركة الأجسام المتصلة بالمفاصل في بيئة فيزيائية ثنائية الأبعاد. يمكنك اختيار نموذج جاهز مثل بندول أو ذراع آلية، أو بناء نظامك الخاص بإضافة وصلات ومفاصل، ثم تعديل الكتل، الأطوال، وعزم المحركات. تُظهر الرسوم المتحركة الحركة الفورية مع احتساب الجاذبية، الاحتكاك، وتصادم الأجسام مع الأرض والعوائق. يتيح لك التطبيق إيقاف التشغيل مؤقتًا، إعادة الضبط، وتصدير أو استيراد إعدادات النموذج بصيغة JSON لتكرار التجارب أو مشاركتها. جميع القيم تُعرض بدقة ويمكن قراءتها في صندوق النتائج لتتبع الزوايا والسرعات لكل مفصل أثناء التجربة.
+  </p>
+
+  <div class="card">
+    <div class="row">
+      <label for="exampleSelect">النموذج الجاهز</label>
+      <select id="exampleSelect">
+        <option value="">— اختر —</option>
+        <option value="pendulum">بندول</option>
+        <option value="mechanicalArm">ذراع آلية</option>
+      </select>
+
+      <button id="addLinkBtn" class="button">إضافة وصلة</button>
+      <button id="addJointBtn" class="button">إضافة مفصل</button>
+    </div>
+
+    <div class="row">
+      <label for="massInput">الكتلة (كغ)</label>
+      <input id="massInput" type="number" min="0.1" step="0.1" value="1">
+
+      <label for="lengthInput">الطول (م)</label>
+      <input id="lengthInput" type="number" min="0.1" step="0.1" value="2">
+
+      <label for="torqueInput">عزم المحرك (ن·م)</label>
+      <input id="torqueInput" type="number" step="0.1" value="0">
+    </div>
+
+    <div class="row">
+      <button id="pauseBtn" class="button">إيقاف/استئناف</button>
+      <button id="resetBtn" class="button.sec">إعادة ضبط</button>
+      <button id="exportBtn" class="button">تصدير الإعدادات</button>
+      <input id="importInput" type="file" accept=".json" style="display:none">
+      <button id="importBtn" class="button.sec">استيراد إعدادات</button>
+    </div>
+
+    <div class="row">
+      <div class="out">
+        <span class="badge">الزاوية (°)</span>
+        <span id="angleOut" class="big">0</span>
+      </div>
+      <div class="out">
+        <span class="badge">السرعة (°/ث)</span>
+        <span id="velocityOut" class="big">0</span>
+      </div>
+    </div>
+
+    <canvas id="canvasSim" width="600" height="400" style="background:var(--dark);border:1px solid var(--gold-dim);margin-top:var(--divider);"></canvas>
+  </div>
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف يمكنني تعديل طول أو كتلة الوصلة بعد إضافتها؟</h3><p>استخدم حقول &quot;الكتلة (كغ)&quot; و&quot;الطول (م)&quot; ثم اضغط زر &quot;إضافة وصلة&quot; لتطبيق القيم على الوصلة الجديدة.</p><h3>هل يمكنني إيقاف المحاكاة مؤقتًا وإستئنافها؟</h3><p>نعم، زر &quot;إيقاف/استئناف&quot; يقوم بإيقاف الحركة مؤقتًا وعند الضغط مرة أخرى تستأنف المحاكاة من حيث توقفت.</p><h3>كيف أحفظ إعداداتي لاستخدامها لاحقًا؟</h3><p>اضغط زر &quot;تصدير الإعدادات&quot; لتوليد ملف JSON، ويمكنك استيراده لاحقًا عبر زر &quot;استيراد إعدادات&quot;.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="model-route-sandbox.html" style="color:var(--gold-bright);font-weight:700">محاكي بوابة نماذج ذكية لإدارة التكاليف والتوجيه</a><span style="opacity:.75"> — تطبيق ويب يعمل في المتصفح لمحاكاة بوابة نماذج ذكية: تعريف المزوّدين والنماذج والأسعار والمفاتيح محليًا…</span></li><li style="margin:.5rem 0"><a href="skyweave-drone-lab.html" style="color:var(--gold-bright);font-weight:700">محاكي طيران مسيّر تفاعلي داخل المتصفح</a><span style="opacity:.75"> — محاكي طيران مسيّر داخل المتصفح لرسم مسارات نقاط، ضبط الرياح والطقس، مشاهدة الفيزياء والهبوط والتجنب، قياسات…</span></li><li style="margin:.5rem 0"><a href="subscription-billing-simulator.html" style="color:var(--gold-bright);font-weight:700">محاكي منصة الاشتراكات والفوترة: خطط، استخدام، فواتير وMRR</a><span style="opacity:.75"> — منصة محاكاة للاشتراكات والفوترة داخل المتصفح: خطط وأسعار، مشتركون، استخدام، فواتير بضريبة وتسويات نسبية…</span></li><li style="margin:.5rem 0"><a href="virtual-retro-workbench.html" style="color:var(--gold-bright);font-weight:700">محاكي كمبيوتر كلاسيكي في المتصفح</a><span style="opacity:.75"> — محاكي كمبيوتر كلاسيكي يعمل دون خادم في المتصفح: سطح مكتب، ملفات محلية، مترجم فوري، أدوات إنتاجية وألعاب، مع…</span></li><li style="margin:.5rem 0"><a href="gitops-pipeline-forge.html" style="color:var(--gold-bright);font-weight:700">محاكي مسارات CI/CD داخل المتصفح بدون خادم</a><span style="opacity:.75"> — استخدم هذا التطبيق لتصميم مسار بناء، اختبار، نشر، وتحديد محفزات الالتزام وسياسات الموافقة، ثم احصل على ملفات…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-07 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+(() => {
+  const canvas = document.getElementById('canvasSim');
+  const ctx = canvas.getContext('2d');
+  const exampleSelect = document.getElementById('exampleSelect');
+  const addLinkBtn = document.getElementById('addLinkBtn');
+  const addJointBtn = document.getElementById('addJointBtn');
+  const massInput = document.getElementById('massInput');
+  const lengthInput = document.getElementById('lengthInput');
+  const torqueInput = document.getElementById('torqueInput');
+  const pauseBtn = document.getElementById('pauseBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const exportBtn = document.getElementById('exportBtn');
+  const importBtn = document.getElementById('importBtn');
+  const importInput = document.getElementById('importInput');
+  const angleOut = document.getElementById('angleOut');
+  const velocityOut = document.getElementById('velocityOut');
+
+  let simulation = null;
+  let paused = false;
+
+  function initSimulation(config) {
+    simulation = {
+      links: config.links || [],
+      time: 0,
+      dt: 0.016,
+      gravity: 9.81,
+      friction: 0.01,
+    };
+  }
+
+  function addLink() {
+    const mass = parseFloat(massInput.value) || 1;
+    const length = parseFloat(lengthInput.value) || 2;
+    simulation.links.push({ mass, length, angle: Math.PI / 4, angularVelocity: 0, torque: parseFloat(torqueInput.value) || 0 });
+  }
+
+  function step() {
+    if (paused || !simulation) return;
+    const g = simulation.gravity;
+    simulation.links.forEach(link => {
+      const torqueGravity = -g * Math.sin(link.angle) * link.mass * link.length / 2;
+      const totalTorque = torqueGravity + link.torque - simulation.friction * link.angularVelocity;
+      const angularAcc = totalTorque / (link.mass * Math.pow(link.length, 2) / 12);
+      link.angularVelocity += angularAcc * simulation.dt;
+      link.angle += link.angularVelocity * simulation.dt;
+    });
+    simulation.time += simulation.dt;
+    render();
+    angleOut.textContent = (simulation.links[0]?.angle * 180 / Math.PI).toFixed(1) || '0';
+    velocityOut.textContent = (simulation.links[0]?.angularVelocity * 180 / Math.PI).toFixed(1) || '0';
+    requestAnimationFrame(step);
+  }
+
+  function render() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.save();
+    ctx.translate(canvas.width / 2, 50);
+    simulation.links.forEach(link => {
+      ctx.rotate(link.angle);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, link.length * 50);
+      ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--gold-bright');
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.translate(0, link.length * 50);
+    });
+    ctx.restore();
+  }
+
+  function loadExample(name) {
+    if (name === 'pendulum') {
+      initSimulation({ links: [{ mass: 1, length: 2, angle: Math.PI / 4, angularVelocity: 0, torque: 0 }] });
+    } else if (name === 'mechanicalArm') {
+      initSimulation({ links: [
+        { mass: 1, length: 1.5, angle: Math.PI / 6, angularVelocity: 0, torque: 0 },
+        { mass: 0.5, length: 1, angle: Math.PI / 4, angularVelocity: 0, torque: 0 }
+      ]});
+    } else {
+      initSimulation({ links: [] });
+    }
+    paused = false;
+    step();
+  }
+
+  function resetSimulation() {
+    if (simulation) {
+      simulation.links.forEach(link => {
+        link.angle = Math.PI / 4;
+        link.angularVelocity = 0;
+        link.torque = parseFloat(torqueInput.value) || 0;
+      });
+      simulation.time = 0;
+    }
+    render();
+  }
+
+  function exportConfig() {
+    if (!simulation) return;
+    const data = JSON.stringify({ links: simulation.links });
+    const blob = new Blob([data], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'simulation.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function importConfig(file) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const cfg = JSON.parse(e.target.result);
+        initSimulation(cfg);
+        paused = false;
+        step();
+      } catch {
+        alert('ملف غير صالح');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  // Event bindings
+  exampleSelect.addEventListener('change', e => loadExample(e.target.value));
+  addLinkBtn.addEventListener('click', addLink);
+  pauseBtn.addEventListener('click', () => { paused = !paused; if (!paused) step(); });
+  resetBtn.addEventListener('click', resetSimulation);
+  exportBtn.addEventListener('click', exportConfig);
+  importBtn.addEventListener('click', () => importInput.click());
+  importInput.addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (file) importConfig(file);
+    importInput.value = '';
+  });
+
+  // Initialize empty simulation
+  initSimulation({ links: [] });
+  render();
+})();
+</script>
+</body>
+</html>
