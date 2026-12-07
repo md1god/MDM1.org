@@ -11,7 +11,8 @@ The primary product is the installable web application in `world/`. The Windows 
 - Tab count and per-tab history are bounded (12 tabs, 50 history entries per tab).
 - Opening a service from the catalogue creates or reuses a browser tab instead of bypassing the tab model.
 - The current tab can be added to or removed from the portal's existing local favorites list.
-- The service worker caches the public PWA shell, including `browser.js`, and limits runtime caching to known shell assets and the World entry navigation. It does not intercept third-party origins or cache arbitrary same-origin pages.
+- A per-tab history panel lists address-bar navigations newest-first and lets the user reopen a prior entry. Escape closes the panel.
+- The service worker requires the core World entry, `browser.js`, `pwa.js`, and manifest during installation. It caches optional icons/styles best-effort, limits runtime caching to known shell assets and the World entry navigation, and only serves the HTML shell as an offline fallback for navigation requests. Missing script/style assets return an explicit 503 text response rather than HTML. It does not intercept third-party origins or cache arbitrary same-origin pages.
 - Existing catalogue, custom links, favorites, and recent links remain in the portal's existing local-storage implementation.
 
 ## Important browser limitations
@@ -26,4 +27,4 @@ The primary product is the installable web application in `world/`. The Windows 
 
 ## Validation status
 
-The implementation changes are statically reviewed at source level. A successful JavaScript parse, PWA installability audit, browser runtime test, and Android/iOS device test must still be recorded separately before release.
+GitHub Actions parses standalone and inline JavaScript, validates the manifest and icon files, checks the PWA shell assets, and asserts the offline fallback and history-panel wiring. A successful PWA installability audit, browser runtime test, and Android/iOS device test must still be recorded separately before release.
