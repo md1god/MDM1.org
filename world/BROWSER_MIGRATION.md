@@ -1,24 +1,36 @@
-# MDM1 Browser — incremental conversion
+# MDM1 World PWA browser — incremental implementation
 
-This branch converts the existing World portal into the first browser-shell iteration while preserving the current World catalogue and Android/Windows projects.
+The primary product is the installable web application in `world/`. The Windows WebView2 project is optional and is not the primary browser runtime.
 
-## Implemented in this iteration
+## Implemented
 
-- Browser toolbar inside the existing viewer: home, back, forward, reload, address/search field, and new-tab action.
-- Address bar accepts HTTPS URLs and sends plain search terms to DuckDuckGo.
-- In-session tab strip with create, switch, close, and per-tab URL history for address-bar navigation.
-- Website favicons are loaded from the site's domain using Google's public favicon endpoint, with the existing text label retained as fallback.
-- Existing custom links, category browsing, local favourites, recent links, and edit/delete behavior remain in the World code.
-- Browser chrome is loaded from `/world/browser.js`; the original World logic remains in `index.html`.
+- Browser toolbar inside the existing viewer: home, back, forward, reload, address/search, new tab, copy current URL, and open current URL in a separate browser context.
+- Address bar accepts HTTPS URLs and sends ordinary search terms to DuckDuckGo.
+- Multi-word search phrases are accepted; control characters are rejected before URL construction.
+- URL validation reuses the portal's HTTPS/private-host policy; credentials in URLs and private/local destinations are rejected. The portal's explicitly allow-listed onion destinations retain their existing special handling.
+- Internal tab metadata and per-tab address-bar history are saved in local storage and restored after a reload or PWA restart. URLs containing authentication or secret-like query/fragment parameters (for example tokens, authorization codes, session IDs, API keys, or passwords) are excluded from browser-tab history, favorites, recent links, and custom-link storage. Existing local entries are filtered and rewritten at startup so older sensitive URLs are scrubbed from these stores.
+- Tab count and per-tab history are bounded (12 tabs, 50 history entries per tab).
+- Opening a service from the catalogue creates or reuses a browser tab instead of bypassing the tab model.
+- The current tab can be added to or removed from the portal's existing local favorites list.
+- The portal blocks loopback, RFC1918, link-local, and unique-local IPv6 destinations in its shared URL validator; the browser toolbar reuses that validator.
+- A per-tab history panel lists address-bar navigations newest-first and lets the user reopen a prior entry or clear that tab's history while keeping its current page. Escape closes the panel. The panel can also clear history across all tabs while retaining each open page.
+- Tabs expose tab semantics and support keyboard navigation with Left/Right arrows and Home/End. Tab-close controls are separate keyboard-focusable buttons, and arrow-key order follows the RTL layout.
+- The service worker requires the core World entry, `browser.js`, `pwa.js`, and manifest during installation. It caches optional icons/styles best-effort, limits runtime caching to known shell assets and the World entry navigation, and only serves the HTML shell as an offline fallback for navigation requests. Missing script/style assets return an explicit 503 text response rather than HTML. It does not intercept third-party origins or cache arbitrary same-origin pages. Runtime responses with query strings are not cached, avoiding accidental persistence of token-bearing shell URLs.
+- Existing catalogue, custom links, favorites, and recent links remain in the portal's existing local-storage implementation.
 
-## Known limitations — not yet a full browser
+## Important browser limitations
 
-- The web viewer is still based on the existing sandboxed iframe. Sites that send X-Frame-Options or CSP frame-ancestors may refuse to render. The existing Android and Windows shells already expose a native direct-WebView/WebView2 fallback button for sites that refuse iframe embedding. In that mode, the native shell owns the page; the embedded web toolbar is not overlaid on the native direct page yet.
-- Tabs in this first web iteration track URL/history but reuse the single iframe, so switching tabs reloads a page and does not preserve independent cookies/session state, form state, or media playback. This is not equivalent to Chromium's multi-WebContents tab isolation.
-- Back/forward currently tracks address-bar navigations and tab URL changes visible to the host page; it cannot inspect cross-origin page history.
-- No password manager, download manager, private profile/container, sync, extension support, Chromium engine, or anti-fingerprinting claim is made.
-- Favicon retrieval is a third-party request to Google's favicon service; it may fail or return generic icons. No user-entered credentials are stored.
+- The viewer is still a sandboxed cross-origin iframe, not a Chromium browser engine.
+- Sites using `X-Frame-Options` or CSP `frame-ancestors` can refuse embedding. A PWA cannot override those site policies. Use **Open externally** or **Copy** when a site refuses to display.
+- A cross-origin iframe does not expose reliable load-error or response-header information to the parent. The UI does not claim to reliably detect every blocked embed; the browser's iframe error event is not treated as a trustworthy signal.
+- Tabs preserve URL and address-bar history metadata only. They reuse one iframe, so switching tabs reloads content and does not preserve independent cookies/session state, form state, or media playback.
+- The iframe intentionally omits `allow-same-origin` to keep third-party content origin-isolated. Sites that depend on origin-bound storage or embedded login flows may not work correctly; opening externally is the supported fallback.
+- Back/forward tracks address-bar navigations; it cannot inspect or control the cross-origin page's own internal history.
+- Opening externally delegates to the installed browser/OS. It is not an independently managed PWA tab.
+- No password manager, download manager, private profile/container, sync, extension support, or Chromium engine is provided. Do not describe this as a full Chrome/Edge/Brave replacement.
 
-## Validation
+## Validation status
 
-Static inspection only in this change. Run the repository's existing checks and test on Android and Windows before release. Do not describe this iteration as a production-ready or security-audited browser.
+- GitHub Actions successfully parses standalone and inline JavaScript, validates the manifest and icon files, checks the PWA shell assets, and asserts the offline fallback, history controls, and URL safety guards.
+- Headless Chromium / Playwright smoke tests pass for multi-word address-bar search, opening the viewer through the World catalogue, tab switching and history navigation, state persistence across reloads, all-tab history clearing, bookmark persistence, sensitive query-parameter exclusion, and offline shell fallback without query-string caching.
+- These are automated desktop Chromium tests against a local test server. They are not a full Lighthouse/installability audit or a real Android/iOS installation test; those remain release validation tasks.

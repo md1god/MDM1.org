@@ -1,0 +1,132 @@
+name: World PWA checks
+
+on:
+  pull_request:
+    paths:
+      - "world/**"
+      - ".github/workflows/world-pwa-check.yml"
+  push:
+    branches: [main]
+    paths:
+      - "world/**"
+      - ".github/workflows/world-pwa-check.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: world-pwa-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static-checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Parse standalone JavaScript files
+        run: |
+          node --check world/browser.js
+          node --check world/pwa.js
+          node --check world/sw.js
+          node --check world/tests/pwa-browser.test.mjs
+
+      - name: Parse inline JavaScript in the PWA document
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          import subprocess
+          import tempfile
+
+          class Scripts(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.current = None
+                  self.items = []
+
+              def handle_starttag(self, tag, attrs):
+                  if tag.lower() != "script":
+                      return
+                  attrs = dict(attrs)
+                  if attrs.get("src"):
+                      return
+                  kind = attrs.get("type", "text/javascript").split(";")[0].strip().lower()
+                  if kind not in ("", "text/javascript", "application/javascript", "module"):
+                      return
+                  self.current = []
+
+              def handle_data(self, data):
+                  if self.current is not None:
+                      self.current.append(data)
+
+              def handle_endtag(self, tag):
+                  if tag.lower() == "script" and self.current is not None:
+                      self.items.append("".join(self.current))
+                      self.current = None
+
+          parser = Scripts()
+          parser.feed(Path("world/index.html").read_text(encoding="utf-8"))
+          for index, source in enumerate(parser.items):
+              with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8") as script:
+                  script.write(source)
+                  script.flush()
+                  subprocess.run(["node", "--check", script.name], check=True)
+          print(f"Parsed {len(parser.items)} inline JavaScript block(s).")
+          PY
+
+      - name: Install Chromium test dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright@1.55.0
+          npx playwright install --with-deps chromium
+
+      - name: Run PWA browser integration tests
+        run: node --test world/tests/pwa-browser.test.mjs
+
+      - name: Validate PWA manifest and shell assets
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          root = Path(".")
+          manifest = json.loads((root / "world/manifest.webmanifest").read_text(encoding="utf-8"))
+          assert manifest.get("start_url") and manifest.get("scope") == "/world/"
+          for icon in manifest.get("icons", []):
+              path = icon.get("src", "").lstrip("/")
+              assert path and (root / path).is_file(), f"Missing manifest icon: {path}"
+
+          sw = (root / "world/sw.js").read_text(encoding="utf-8")
+          assert "'/world/browser.js'" in sw, "browser.js must be included in the offline shell"
+          assert "'/world/pwa.js'" in sw, "pwa.js must be included in the offline shell"
+          assert "request.mode === 'navigate'" in sw, "Only navigations may use the offline HTML fallback"
+          assert "response && response.ok && !url.search" in sw, "Do not cache shell requests carrying query parameters"
+          assert "This World app asset is unavailable offline." in sw, "Missing assets must not receive the HTML app shell"
+          browser = (root / "world/browser.js").read_text(encoding="utf-8")
+          page = (root / "world/index.html").read_text(encoding="utf-8")
+          assert "mdm1-history-panel" in browser and "mdm1-history-panel" in page, "History panel must be wired in both JS and HTML"
+          assert "mdm1-history-clear" in browser and "mdm1-history-clear" in page, "Current-tab history must be clearable"
+          assert "mdm1-history-clear-all" in browser and "mdm1-history-clear-all" in page, "All-tab history must be clearable"
+          assert "data-history-index" in browser, "History entries must support navigation"
+          assert "tabs.some(function (item) { return item.history.length > 0; })" in browser, "History must remain accessible when a background tab has entries"
+          assert "role=" in browser and "ArrowRight" in browser and "ArrowLeft" in browser, "Browser tabs must support keyboard navigation"
+          assert "mdm1-tab-close" in browser and "<button type=" in browser, "Tab close controls must be real keyboard-accessible buttons"
+          assert "document.documentElement.dir === 'rtl'" in browser, "Tab arrow-key navigation must respect RTL layout"
+          assert "function isPersistableUrl(raw)" in browser, "Persisted browser URLs must be screened"
+          assert "access[_-]?token" in browser, "Sensitive authentication URL parameters must not be persisted"
+          assert "client[_-]?secret" in browser, "OAuth client secrets must not be persisted"
+          assert "u0000-\\u001f\\u007f" in browser and "u0000-\\u0020" not in browser, "Address bar must allow spaces in search terms while rejecting control characters"
+          assert "MDM1WorldCanPersistUrl=canPersistUrl" in page, "Favorites and recent links must share the sensitive URL policy"
+          assert "canPersistUrl(x.url)" in page, "Persisted favorites and recent links must be filtered"
+          assert "localStorage.setItem(customKey,JSON.stringify(customLinks))" in page, "Legacy custom links must be scrubbed on startup"
+          assert "writeLocalList(favKey,favorites);writeLocalList(recentKey,recent)" in page, "Legacy favorites and recents must be scrubbed on startup"
+          assert "fe[89ab][0-9a-f]" in page, "Private IPv6 link-local ranges must be blocked"
+          assert "EMBED_BLOCKED_MESSAGE" not in page, "Do not claim iframe load failures can be reliably detected"
+          print("Manifest, shell assets, offline fallback rules, browser history wiring, and URL safety guards are valid.")
+          PY
