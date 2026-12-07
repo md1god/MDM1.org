@@ -10,6 +10,7 @@ The primary product is the installable web application in `world/`. The Windows 
 - Internal tab metadata and per-tab address-bar history are saved in local storage and restored after a reload or PWA restart.
 - Tab count and per-tab history are bounded (12 tabs, 50 history entries per tab).
 - Opening a service from the catalogue creates or reuses a browser tab instead of bypassing the tab model.
+- The current tab can be added to or removed from the portal's existing local favorites list.
 - The service worker caches the public PWA shell, including `browser.js`, and limits runtime caching to known shell assets and the World entry navigation. It does not intercept third-party origins or cache arbitrary same-origin pages.
 - Existing catalogue, custom links, favorites, and recent links remain in the portal's existing local-storage implementation.
 
