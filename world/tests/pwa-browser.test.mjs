@@ -64,6 +64,7 @@ async function newWorldPage() {
   await page.locator('#world-page-services .world-service-open').first().click();
   await page.locator('#mdm1-address-form').waitFor({ state: 'visible' });
   await page.locator('#mdm1-browser-new-tab').click();
+  assert.equal(await page.locator('#mdm1-browser-history').isDisabled(), false, 'history must remain accessible when a background tab has entries');
   return { context, page };
 }
 
