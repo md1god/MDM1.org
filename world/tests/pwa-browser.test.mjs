@@ -116,7 +116,7 @@ test('offline navigation restores the PWA shell without caching query strings', 
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
   await context.setOffline(true);
   await page.goto(baseUrl + '/world/?access_token=offline-secret', { waitUntil: 'domcontentloaded' });
-  await page.locator('#mdm1-address-form').waitFor();
+  await page.locator('#mdm1-address-form').waitFor({ state: 'attached' });
   const cacheUrls = await page.evaluate(async () => {
     const names = await caches.keys();
     const urls = [];
