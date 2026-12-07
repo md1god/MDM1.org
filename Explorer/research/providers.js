@@ -210,7 +210,7 @@
 
   /* generate text; NEVER called without user config + (for external) consent. */
   async function generate(provider, req) {
-    if (!isLocal(provider) && !provider.consentSendData && !(req && req.allowExternal)) { var ce = new Error('إرسال بيانات المشروع إلى مزوّد خارجي يتطلب موافقة صريحة'); ce.code = 'CONSENT_REQUIRED'; throw ce; }
+    if (!isLocal(provider) && !provider.consentSendData) { var ce = new Error('إرسال بيانات المشروع إلى مزوّد خارجي يتطلب موافقة صريحة'); ce.code = 'CONSENT_REQUIRED'; throw ce; }
     req = req || {}; provider = normalize(provider); var type = provider.type || 'openai-compatible';
     var messages = [{ role: 'system', content: req.system || '' }, { role: 'user', content: req.prompt || '' }].filter(function (m) { return m.content; });
     var systemText = req.system || '', promptText = req.prompt || '';
