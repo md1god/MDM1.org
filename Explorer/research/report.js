@@ -106,11 +106,19 @@
     return renderMarkdown(r).replace(/^[ \t]*[#>*_`~-]+[ \t]*/gm, '').replace(/\*\*(.+?)\*\*/g, '$1').replace(/\n{3,}/g, '\n\n');
   }
 
-  /* Export. format: 'md'|'txt'|'docx'|'pdf'. Returns {blob-less Uint8Array/string, mime, filename}. */
+  function csvCell(v) { var s = String(v == null ? '' : v); return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+  function renderCsv(r) {
+    var rows = [['title', 'question', 'created', 'verified', 'confidence', 'projectId'], [r.title || '', r.researchQuestion || r.question || '', r.created || '', r.verified ? 'true' : 'false', r.confidence != null ? Math.round(Number(r.confidence) * 100) + '%' : '', r.projectId || ''], [], ['file', 'page', 'section', 'location', 'snippet']];
+    (r.references || []).forEach(function (ref) { rows.push([ref.file || '', ref.page != null ? ref.page : '', ref.section || '', ref.location || '', oneLine(ref.snippet || '')]); });
+    return '\uFEFF' + rows.map(function (row) { return row.map(csvCell).join(','); }).join('\r\n') + '\r\n';
+  }
+
+  /* Export. format: 'md'|'txt'|'csv'|'docx'|'pdf'. Returns {blob-less Uint8Array/string, mime, filename}. */
   async function exportReport(report, format, options) {
     options = options || {}; var base = safeName(report.title) || 'mufassir-report'; var md = renderMarkdown(report);
     if (format === 'md') return { data: md, mime: 'text/markdown; charset=utf-8', filename: base + '.md', text: true };
     if (format === 'txt') return { data: renderTxt(report), mime: 'text/plain; charset=utf-8', filename: base + '.txt', text: true };
+    if (format === 'csv') return { data: renderCsv(report), mime: 'text/csv; charset=utf-8', filename: base + '.csv', text: true };
     if (format === 'docx') { var docx = await Docx.docxFromMarkdown(md, { title: report.title }); return { data: docx, mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', filename: base + '.docx', text: false }; }
     if (format === 'pdf') {
       var fontTtf = options.fontTtf || (root.MufassirFontTtf || null);

@@ -38,7 +38,7 @@ test('Explorer UI: navigation, research controls, Quran entry, and mobile layout
   const { server, base } = await startServer();
   try {
     const pageErrors = [];
-    const browserContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const browserContext = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: 'dark' });
     const page = await browserContext.newPage();
     page.on('pageerror', (error) => pageErrors.push(error.message));
     page.on('console', (message) => { if (message.type() === 'error' && !/referrer-policy|Failed to load resource/i.test(message.text())) pageErrors.push(message.text()); });
@@ -226,6 +226,35 @@ test('Explorer UI: sync panel opens and Ctrl+K focuses research search', { timeo
     assert.match(await page.textContent('#mfCloudStatus'), /لم تسجل الدخول|متصل/);
     await page.click('#mfSyncClose');
     await page.waitForSelector('#mufassirCloudSyncPanel', { state: 'detached', timeout: 5000 });
+    await context.close();
+  } finally {
+    try { await browser.close(); } catch (error) {}
+    server.kill();
+  }
+});
+
+test('Explorer UI: light appearance follows the OS color scheme', { timeout: 90000 }, async (t) => {
+  if (!canResolve('playwright')) { t.skip('playwright is not installed; run npm install and npx playwright install chromium'); return; }
+  let chromium;
+  try { chromium = require('playwright').chromium; } catch (error) { t.skip('Playwright could not be loaded: ' + error.message); return; }
+  let browser;
+  try {
+    browser = await chromium.launch({ headless: process.env.PW_HEADED !== '1', slowMo: process.env.PW_HEADED === '1' ? 80 : 0 });
+  } catch (error) { t.skip('Chromium is not installed: ' + error.message); return; }
+  const { server, base } = await startServer();
+  try {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' });
+    const page = await context.newPage();
+    await page.goto(base + '/', { waitUntil: 'networkidle' });
+    await page.waitForSelector('.mf-nav');
+    const theme = await page.evaluate(() => ({
+      bg: getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(),
+      topbar: getComputedStyle(document.querySelector('.mf-topbar')).backgroundColor,
+      scheme: matchMedia('(prefers-color-scheme: light)').matches
+    }));
+    assert.equal(theme.scheme, true);
+    assert.equal(theme.bg, '#f7f1e3');
+    assert.ok(theme.topbar.includes('255, 250, 240'), 'topbar must use the light surface: ' + theme.topbar);
     await context.close();
   } finally {
     try { await browser.close(); } catch (error) {}

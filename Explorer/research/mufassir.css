@@ -263,3 +263,16 @@ a:focus-visible,button:focus-visible,summary:focus-visible,.mf-nav-item:focus-vi
 .mf-source-preview-chunk mark{background:rgba(255,205,70,.35);color:inherit;border-radius:3px;padding:0 .1rem}.mf-source-preview-link{color:var(--accent-strong);font-weight:600}
 @media(max-width:600px){.mf-source-preview-backdrop{padding:.35rem}.mf-source-preview{max-height:94vh;padding:.75rem}.mf-source-preview>header{align-items:center}}
 .mf-layer-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:18px 0}.mf-layer-card{display:flex;flex-direction:column;gap:5px;padding:15px;border:1px solid var(--border);border-radius:14px;background:var(--surface2);cursor:pointer}.mf-layer-card:has(input:checked){border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}.mf-layer-card input{align-self:flex-start;accent-color:var(--accent)}.mf-layer-card small{opacity:.72;direction:ltr;text-align:start}.mf-layer-card span{font-size:.82rem;opacity:.86;line-height:1.6}
+
+/* Light appearance following the OS setting; gold identity stays, surfaces flip. */
+@media (prefers-color-scheme: light) {
+  :root{--bg:#f7f1e3;--surface:#fffaf0;--surface2:#f4ecda;--surface3:#ecdfc6;--text:#2c2213;--muted:#6f6250;--accent:#8b6914;--accent-strong:#a97e12;--border:rgba(139,105,20,.30);color-scheme:light}
+  html,body{background-image:linear-gradient(rgba(247,241,227,.90),rgba(247,241,227,.96)),url('../explorer-card.jpg?v=20261205image1')}
+  .mf-topbar{background:rgba(255,250,240,.94)}
+  .mf-nav{background:rgba(255,250,240,.88)}
+  .mf-card{background:linear-gradient(160deg,rgba(255,251,243,.97),rgba(244,236,218,.95))}
+  .mf-project-row{background:linear-gradient(160deg,rgba(255,251,243,.97),rgba(244,236,218,.95))}
+  .mf-home-hero{background:linear-gradient(120deg,rgba(255,251,243,.88),rgba(244,236,218,.82)),url('../explorer-card.jpg') center/cover}
+  .mf-home-status>div{background:rgba(255,251,243,.92)}
+  .mf-pr-status{background:rgba(255,251,243,.92)}
+}

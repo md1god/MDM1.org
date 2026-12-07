@@ -30,6 +30,18 @@ test('export Markdown + TXT', async () => {
   const txt = await Report.exportReport(rep, 'txt'); assert.ok(txt.filename.endsWith('.txt'));
 });
 
+test('export CSV with BOM, quoting and references', async () => {
+  const rep = await makeReport();
+  rep.references = [{ file: 'كتاب, "أ"', page: 3, section: 'باب', location: null, snippet: 'نص, مع فاصلة' }];
+  const out = await Report.exportReport(rep, 'csv');
+  assert.equal(out.mime.startsWith('text/csv'), true);
+  assert.ok(out.filename.endsWith('.csv'));
+  assert.equal(out.data.charCodeAt(0), 0xFEFF);
+  assert.ok(out.data.includes('title,question,created,verified,confidence,projectId'));
+  assert.ok(out.data.includes('"كتاب, ""أ"""'), 'quotes and commas must be CSV-escaped');
+  assert.ok(out.data.includes('file,page,section,location,snippet'));
+});
+
 test('export real DOCX (OOXML, RTL, Arabic preserved)', async () => {
   const rep = await makeReport();
   const out = await Report.exportReport(rep, 'docx'); assert.equal(out.mime, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'); assert.ok(out.filename.endsWith('.docx'));
