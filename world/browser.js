@@ -56,7 +56,7 @@
     if (!safe) return false;
     try {
       var url = new URL(safe);
-      var sensitive = /^(?:access[_-]?token|refresh[_-]?token|id[_-]?token|token|auth|authorization|code|session(?:id)?|api[_-]?key|key|secret|password|credential|jwt|signature|sig|nonce|state)$/i;
+      var sensitive = /^(?:access[_-]?token|refresh[_-]?token|id[_-]?token|token|auth|authorization|code[_-]?verifier|code|session(?:id)?|api[_-]?key|client[_-]?secret|private[_-]?key|key|secret|password|one[_-]?time[_-]?password|otp|csrf|credential|jwt|signature|sig|nonce|state)$/i;
       var keys = [];
       url.searchParams.forEach(function (_, key) { keys.push(key); });
       if (keys.some(function (key) { return sensitive.test(key); })) return false;
