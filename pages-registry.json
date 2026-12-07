@@ -13881,5 +13881,24 @@
     "title": "StateLint",
     "date": "2026-12-07T07:00:00.000Z",
     "kind": "tool"
+  },
+  {
+    "number": 876,
+    "slug": "876",
+    "title": "ClipLingo — خطة مشروع كاملة",
+    "date": "2026-12-07T03:36:15.459Z",
+    "scoutId": "990968c51a",
+    "langs": [
+      "ar",
+      "en",
+      "es",
+      "pt",
+      "id",
+      "tr",
+      "fr",
+      "de",
+      "hi",
+      "ru"
+    ]
   }
 ]
