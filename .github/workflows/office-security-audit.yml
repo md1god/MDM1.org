@@ -18,7 +18,7 @@ jobs:
       - name: Run the security-officer header audit
         run: python3 scripts/security_headers_audit.py https://mdm1.org/ https://mdm1.org/office/ --json | tee security-headers.json
       - name: Upload audit evidence
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: mdm1-security-headers-${{ github.run_id }}
           path: security-headers.json
