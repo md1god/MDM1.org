@@ -125,3 +125,12 @@ test('hadith API results preserve source grading as reported metadata',async()=>
  const result=await src.searchHadith('نص الحديث');
  assert.equal(result.evidence.length,1);assert.equal(result.evidence[0].grade,'حسن');assert.equal(result.evidence[0].narrator,'راوٍ');assert.equal(result.evidence[0].grader,'ناقد');assert.equal(result.evidence[0].takhrij,'أخرجه فلان');assert.equal(result.evidence[0].degree,2);assert.equal(result.evidence[0].pageOrNumber,'12');assert.equal(result.evidence[0].verified,false);
 });
+
+test('prior-research memory never appears in ordinary KB searches (not evidence)',async()=>{
+ const {store,kb}=setup(),memory=new Memory.WorkspaceMemory(store,kb);
+ await memory.recordRun('p1',{id:'r9',question:'ما معنى الرحمة؟',text:'فرضية سابقة عن الرحمة'});
+ const plain=await kb.search('p1','الرحمة',{k:8});
+ assert.equal(plain.filter(h=>String(h.file||'').indexOf('Explorer-Memory-')===0).length,0);
+ const viaMemory=await memory.retrieve('p1','الرحمة',{k:8});
+ assert.ok(viaMemory.hits.length>=1);assert.equal(viaMemory.hits[0].isEvidence,false);
+});

@@ -243,6 +243,8 @@
 
   KB.prototype.search = async function (projectId, query, options) {
     options = options || {}; var mode = options.mode || 'hybrid'; var k = options.k || 8; var filter = options.filter;
+    // Prior-research memory documents are never evidence: hide them from every search unless the caller is the memory module itself.
+    if (!options.includeMemory) { var userFilter = filter; filter = function (c) { if (String((c && c.file) || '').indexOf('Explorer-Memory-') === 0) return false; return userFilter ? userFilter(c) : true; }; }
     if (mode === 'keyword') return this.keywordSearch(projectId, query, k, filter);
     if (mode === 'semantic') return this.semanticSearch(projectId, query, k, filter);
     return this.hybridSearch(projectId, query, k, filter, options.minKeywordCoverage);

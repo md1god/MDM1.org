@@ -103,7 +103,7 @@
     if(!entries.length)return {hits:[],warning:null,count:0};
     await this._persistIndex(projectId,entries);
     var hits=[];
-    if(this.kb) hits=await this.kb.search(projectId,query,{mode:options.mode||'hybrid',k:options.k||8,filter:function(c){return String(c.file||'').indexOf(DOC)===0;}});
+    if(this.kb) hits=await this.kb.search(projectId,query,{mode:options.mode||'hybrid',k:options.k||8,includeMemory:true,filter:function(c){return String(c.file||'').indexOf(DOC)===0;}});
     return {hits:hits.map(function(h){return {memoryId:h.chunkId,source:h.file,snippet:h.snippet,text:h.text,score:h.score,kind:'prior-research-memory',isEvidence:false};}),
       count:entries.length,warning:syncWarning,note:'النتائج من أبحاث سابقة؛ ليست مصادر إثبات. يجب الرجوع إلى مصادرها الأصلية.'};
   };
