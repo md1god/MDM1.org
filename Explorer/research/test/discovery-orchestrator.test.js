@@ -99,3 +99,10 @@ test('prior memory is visible to analysts only as non-evidence context and deriv
 test('model family identity is explicit rather than inferred from model names', () => {
   assert.equal(Discovery.familyOf(profile('x','Qwen family')), 'qwen family');
 });
+
+test('external web/hadith evidence is flagged unverified in the source packet', () => {
+  const D = require('../discovery-orchestrator.js');
+  const pk = D.sourcePacket({ ayahs: [] }, [{ chunkId: 'web:1', kind: 'web-source', file: 'x', text: 't', verified: false }, { chunkId: 'k1', kind: 'project-source', file: 'y', text: 'u' }]);
+  assert.equal(pk.evidence[0].unverifiedExternal, true);
+  assert.equal(pk.evidence[1].unverifiedExternal, undefined);
+});

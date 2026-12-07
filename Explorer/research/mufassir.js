@@ -970,6 +970,7 @@
           '<label>العائلة <input data-disc-family="' + i + '" value="' + esc(famOf(p)) + '" /></label></div>';
       }).join('') : '<p class="mf-muted">لا مزوّدات مضبوطة. أضف مزوّدين من عائلتين مختلفتين على الأقل من الإعدادات.</p>') +
       '<p class="mf-muted">اسم العائلة تحدده أنت؛ التطبيق يمنع تكرار العائلة أو النموذج نفسه لكنه لا يستطيع التحقق من هويتها الحقيقية.</p></div>' +
+      '<div class="mf-card"><h3>مصادر خارجية (اختياري)</h3><label class="mf-check"><input type="checkbox" id="discWeb" /> باحث الويب (Tavily)</label><label class="mf-check"><input type="checkbox" id="discHadith" /> باحث الحديث (الدرر السنية / Sunnah.com)</label><p class="mf-muted">يُرسل نص السؤال فقط إلى الخدمة، بمفتاحك المحفوظ في الإعدادات. ما يعود يُعامل فرضية «غير موثّقة» وليس دليلاً قبل التحقق منه.</p></div>' +
       '<div class="mf-card"><label>السؤال أو نطاق الآيات<textarea id="discQ" rows="3" placeholder="مثال: سورة الكهف، أو 18:1-3، أو سؤال عن مفهوم"></textarea></label><div class="mf-row-actions"><button class="mf-btn primary" id="discRun" type="button">شغّل الاكتشاف</button></div></div><div id="discOut" aria-live="polite"></div>';
     content.insertAdjacentHTML('beforeend', '<div class="mf-card" id="discMemory"></div>'); renderMemoryList();
     document.getElementById('discRun').addEventListener('click', async function () {
@@ -989,6 +990,14 @@
         var scope = Engine.scopeFor(q, state.quranCorpus);
         var hits = []; try { hits = await state.kb.search(state.project.id, q, { mode: 'hybrid', k: 8 }) || []; } catch (e) { hits = []; }
         var evidence = hits.map(function (h) { return { chunkId: h.chunkId, file: h.file || '', section: h.section || '', kind: h.kind || h.category || 'project-source', text: h.text || h.snippet || '' }; });
+        var extNotes = [], RS = window.MufassirResearchSources;
+        var wantWeb = !!(document.getElementById('discWeb') || {}).checked, wantHadith = !!(document.getElementById('discHadith') || {}).checked;
+        if ((wantWeb || wantHadith) && RS) {
+          var src = RS.create({ secrets: Secrets });
+          function addExternal(rows) { (rows || []).forEach(function (r) { evidence.push({ chunkId: r.chunkId || r.id, file: r.file || r.title || '', section: r.url || '', kind: r.kind || 'external-source', sourceType: r.sourceType, url: r.url || '', verified: false, text: r.text || r.snippet || '' }); }); }
+          if (wantWeb) { try { var w = await src.searchWeb(q, { maxResults: 5 }); addExternal(w); extNotes.push('الويب: ' + w.length + ' نتيجة (غير موثّقة)'); } catch (e) { extNotes.push('الويب: ' + (e && e.message || e)); } }
+          if (wantHadith) { try { var h = await src.searchHadith(q, {}); addExternal(h.evidence); extNotes.push('الحديث: ' + h.evidence.length + ' نتيجة (غير موثّقة)'); (h.warnings || []).forEach(function (x) { extNotes.push(x); }); } catch (e) { extNotes.push('الحديث: ' + (e && e.message || e)); } }
+        }
         var strict = async function (profile, req) {   // one model per call: no silent fallback to another family
           if (!usable(profile)) { var ce = new Error('external-consent-required'); ce.code = 'CONSENT_REQUIRED'; throw ce; }
           var o = await Providers.generate(profile, { system: req.system || '', prompt: req.prompt || '', maxTokens: req.maxTokens || 1800, temperature: req.temperature });
@@ -997,7 +1006,7 @@
         var WM = window.MufassirWorkspaceMemory, memory = WM ? new WM.WorkspaceMemory(state.store, state.kb) : null, prior = [], memNote = '';
         if (memory) { try { var got = await memory.retrieve(state.project.id, q, { k: 6, fs: state.fs || null }); prior = got.hits || []; if (got.warning) memNote = got.warning; } catch (e) { memNote = 'تعذّر استرجاع الذاكرة: ' + (e && e.message || e); } }
         var result = await Discovery.run(q, scope, evidence, profiles, strict, { isAllowed: usable, priorMemory: prior });
-        out.innerHTML = renderDiscoveryResult(result) + (prior.length ? '<p class="mf-muted">استُرجع ' + prior.length + ' من أبحاث سابقة كسياق غير موثوق (ليست أدلة).</p>' : '') + (memNote ? '<p class="mf-warn">' + esc(memNote) + '</p>' : '');
+        out.innerHTML = renderDiscoveryResult(result) + (extNotes.length ? '<p class="mf-muted">' + extNotes.map(esc).join('<br>') + '</p>' : '') + (prior.length ? '<p class="mf-muted">استُرجع ' + prior.length + ' من أبحاث سابقة كسياق غير موثوق (ليست أدلة).</p>' : '') + (memNote ? '<p class="mf-warn">' + esc(memNote) + '</p>' : '');
         if (memory && result && result.status !== 'not_run') { try { var rec = await memory.recordRun(state.project.id, WM.fromDiscovery(q, result, evidence, 'run-' + Date.now()), state.fs || null); out.insertAdjacentHTML('beforeend', '<p class="mf-muted">حُفظ البحث في ذاكرة المشروع كمرشّح (candidate)' + (rec.workspace && rec.workspace.synced ? ' ونُسخ إلى مجلد العمل.' : '؛ اربط مجلد العمل لنسخه إلى Memory/.') + '</p>'); renderMemoryList(); } catch (e) { out.insertAdjacentHTML('beforeend', '<p class="mf-warn">تعذّر حفظ الذاكرة: ' + esc(e && e.message || String(e)) + '</p>'); } }
       } catch (err) { out.innerHTML = '<p class="mf-warn">' + esc(err && err.message || String(err)) + '</p>'; }
       finally { btn.disabled = false; }
