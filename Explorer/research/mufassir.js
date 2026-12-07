@@ -406,12 +406,18 @@
     } catch (e) { out.innerHTML = '<p class="mf-error">' + esc(t('failed')) + ': ' + esc(e.message) + '</p>'; }
   }
 
+  /* "سورة الأعراف (7)" when the imported Quran is loaded; falls back to the number only. */
+  function surahLabel(number) {
+    var c = state.quranCorpus, sr = c && Array.isArray(c.surahs) ? c.surahs.filter(function (x) { return x.number === Number(number); })[0] : null;
+    return sr && sr.name ? sr.name + ' (' + number + ')' : String(number);
+  }
+
   function renderResearchResult(r, reviewer, subtasks) {
     var cats = {}; (r.claims || []).forEach(function (c) { (cats[c.category] = cats[c.category] || []).push(c); });
     var catHtml = Object.keys(cats).map(function (cat) { return '<div class="mf-cat"><h4>' + esc(cat) + '</h4><ul>' + cats[cat].map(function (c) { return '<li>' + esc(c.text) + ' ' + cites(c.citations) + '</li>'; }).join('') + '</ul></div>'; }).join('');
     var quranHtml = (r.quranVerses || []).map(function (ref) { return '<div class="mf-quran-citation"><strong>' + esc(ref.surah_name || ('سورة ' + ref.surah_number)) + ' · ' + esc(t('ayahLabel')) + ' ' + esc(ref.ayah_number) + '</strong><p>' + esc(ref.text || '') + '</p></div>'; }).join('');
     var tafsirHtml = (r.tafsirEvidence || []).map(function (e) {
-      return '<article class="mf-cat"><h4>' + esc(e.book || e.file || 'كتاب تفسير') + (e.author ? ' — ' + esc(e.author) : '') + '</h4><p>' + esc(e.text || '') + '</p><small>' + esc('سورة ' + e.surah_number + '، آية ' + e.ayah_number) + (e.part != null ? ' · الجزء ' + esc(e.part) : '') + (e.page != null ? ' · الصفحة ' + esc(e.page) : '') + '</small><p><a href="' + esc(safeHref(e.sourceUrl, 'https://quranpedia.net')) + '" target="_blank" rel="noopener noreferrer">المصدر: الموسوعة القرآنية Quranpedia</a></p></article>';
+      return '<article class="mf-cat"><h4>' + esc(e.book || e.file || 'كتاب تفسير') + (e.author ? ' — ' + esc(e.author) : '') + '</h4><p>' + esc(e.text || '') + '</p><small>' + esc('سورة ' + surahLabel(e.surah_number) + '، آية ' + e.ayah_number) + (e.part != null ? ' · الجزء ' + esc(e.part) : '') + (e.page != null ? ' · الصفحة ' + esc(e.page) : '') + '</small><p><a href="' + esc(safeHref(e.sourceUrl, 'https://quranpedia.net')) + '" target="_blank" rel="noopener noreferrer">المصدر: الموسوعة القرآنية Quranpedia</a></p></article>';
     }).join('');
     var tafsirWarningHtml = (r.tafsirWarnings || []).length ? '<p class="mf-muted">' + esc(r.tafsirWarnings.join('؛ ')) + '</p>' : '';
     var retrievalErrorHtml = (r.retrievalErrors || []).length
@@ -955,8 +961,15 @@
     var box = document.getElementById('discMemory'); if (!box) return;
     var WM = window.MufassirWorkspaceMemory; if (!WM || !state.project) { box.innerHTML = ''; return; }
     var entries = []; try { entries = await new WM.WorkspaceMemory(state.store, state.kb).list(state.project.id); } catch (e) { entries = []; }
-    box.innerHTML = '<h3>ذاكرة الاكتشاف (' + entries.length + ')</h3><p class="mf-muted">أبحاث سابقة تُستخدم سياقاً فقط ولا تُعدّ أدلة. السجل إضافي (لا يُحذف تلقائياً) ويُنسخ إلى Memory/Explorer-research-memory-v1.jsonl عند ربط مجلد العمل.</p>' +
-      (entries.length ? entries.slice(-10).reverse().map(function (x) { return '<div class="mf-row"><strong>' + esc(String(x.question || '').slice(0, 120)) + '</strong> <span class="mf-badge">' + esc(x.status || '') + '</span> <small class="mf-muted">' + esc(String(x.created || '').slice(0, 10)) + '</small></div>'; }).join('') : '<p class="mf-muted">لا توجد أبحاث محفوظة بعد.</p>');
+    box.innerHTML = '<h3>ذاكرة الاكتشاف (' + entries.length + ')</h3><p class="mf-muted">أبحاث سابقة تُستخدم سياقاً فقط ولا تُعدّ أدلة. لا يُحذف شيء تلقائياً؛ تحذف أنت ما تشاء. يُنسخ إلى Memory/Explorer-research-memory-v1.jsonl عند ربط مجلد العمل.</p>' +
+      (entries.length ? entries.slice(-10).reverse().map(function (x) { return '<div class="mf-row"><strong>' + esc(String(x.question || '').slice(0, 120)) + '</strong> <span class="mf-badge">' + esc(x.status || '') + '</span> <small class="mf-muted">' + esc(String(x.created || '').slice(0, 10)) + '</small> <button class="mf-btn" type="button" data-mem-del="' + esc(x.id) + '">حذف</button></div>'; }).join('') : '<p class="mf-muted">لا توجد أبحاث محفوظة بعد.</p>');
+    box.querySelectorAll('[data-mem-del]').forEach(function (b) {
+      b.addEventListener('click', async function () {
+        if (!window.confirm('حذف هذا السجل من ذاكرة المشروع (ومن ملف Memory/ إن كان مجلد العمل مربوطاً)؟ لا يمكن التراجع.')) return;
+        try { await new WM.WorkspaceMemory(state.store, state.kb).forget(state.project.id, b.getAttribute('data-mem-del'), state.fs || null); toast('حُذف السجل', 'ok'); } catch (e) { toast(e && e.message || String(e), 'err'); }
+        renderMemoryList();
+      });
+    });
   }
 
   async function renderDiscovery(content) {

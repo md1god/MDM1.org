@@ -120,6 +120,34 @@
     });
     return this._queue;
   };
+  /* Explicit user deletion of one memory record: local row, its RAG index document, and (if linked) its line in the workspace ledger. */
+  WorkspaceMemory.prototype.forget=function(projectId,entryId,fsx){
+    var self=this;
+    this._queue=this._queue.then(async function(){
+      var id=clean(entryId,180);if(!id)return {removed:false,reason:'no-id'};
+      var rowId='memory:'+projectId+':'+id,had=false;
+      var rows=await self.store.byProject('logs',projectId);
+      had=rows.some(function(x){return x.id===rowId;});
+      await self.store.del('logs',rowId);
+      if(self.kb){
+        var docs=await self.kb.listDocs(projectId),key='__explorer_workspace_memory__/'+projectId+'/'+encodeURIComponent(id)+'.txt';
+        for(var i=0;i<docs.length;i++) if(docs[i].sourceKey===key) await self.kb.removeDocument(projectId,docs[i].id);
+      }
+      var workspace={synced:false,reason:'workspace-not-linked'};
+      if(fsx){
+        try{
+          var existing='';
+          try{var list=await fsx.list('Memory');if(list.some(function(x){return x.name==='Explorer-research-memory-v1.jsonl'&&x.kind!=='directory';}))existing=await fsx.readText(FILE);}catch(e){if(e&&e.code!=='NOT_FOUND'&&e.name!=='NotFoundError')throw e;}
+          var kept=parseLines(existing).filter(function(x){return x&&!(x.projectId===projectId&&x.id===id);});
+          var payload=kept.map(function(x){return JSON.stringify(x);}).join('\n')+(kept.length?'\n':'');
+          if(existing&&payload!==existing) await fsx.writeText(FILE,payload,{overwrite:true,confirm:true});
+          workspace={synced:true};
+        }catch(e){workspace={synced:false,error:clean(e.message,300)};}
+      }
+      return {removed:had,workspace:workspace};
+    });
+    return this._queue;
+  };
   WorkspaceMemory.prototype.importText=async function(projectId,text){
     var incoming=parseLines(text),existing=await this.list(projectId),known={};
     existing.forEach(function(x){known[x.id]=1;});

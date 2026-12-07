@@ -134,3 +134,16 @@ test('prior-research memory never appears in ordinary KB searches (not evidence)
  const viaMemory=await memory.retrieve('p1','الرحمة',{k:8});
  assert.ok(viaMemory.hits.length>=1);assert.equal(viaMemory.hits[0].isEvidence,false);
 });
+
+test('forget removes one memory record from rows, RAG index and workspace ledger only for that project',async()=>{
+ const {store,kb}=setup(),memory=new Memory.WorkspaceMemory(store,kb);
+ await memory.recordRun('p1',{id:'a1',question:'ما معنى الرحمة؟',text:'فرضية سابقة عن الرحمة'});
+ await memory.recordRun('p1',{id:'a2',question:'سؤال ثان',text:'نص ثان'});
+ await memory.recordRun('p2',{id:'a1',question:'مشروع آخر',text:'يجب أن يبقى'});
+ const r=await memory.forget('p1','a1');
+ assert.equal(r.removed,true);
+ assert.deepEqual((await memory.list('p1')).map(x=>x.id),['a2']);
+ assert.equal((await memory.list('p2')).length,1);
+ const got=await memory.retrieve('p1','الرحمة',{k:8});
+ assert.equal(got.hits.filter(h=>/a1/.test(String(h.source))).length,0);
+});
