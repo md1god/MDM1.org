@@ -361,12 +361,13 @@
   });
 
   document.addEventListener('keydown', function (event) {
-    if (!(event.ctrlKey || event.metaKey)) return;
     var key = event.key.toLowerCase();
     if (key === 'escape' && historyPanel && !historyPanel.hidden) {
       historyPanel.hidden = true;
       if (historyButton) historyButton.setAttribute('aria-expanded', 'false');
+      return;
     }
+    if (!(event.ctrlKey || event.metaKey)) return;
     if (key === 'l') { event.preventDefault(); viewer.classList.add('active'); document.documentElement.classList.add('world-viewing'); address.focus(); address.select(); }
     if (key === 't') { event.preventDefault(); addTab('', 'علامة تبويب جديدة'); }
     if (key === 'w' && tabs.length > 1) {
