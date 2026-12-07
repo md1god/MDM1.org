@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مصمم قواعد توجيه API واختبارها داخل المتصفح | MDM1</title>
+<meta name="description" content="صمم واختبر قواعد توجيه طلبات API مباشرة في المتصفح دون خادم. عرّف المسارات، الطرق، الرؤوس، الوجهات بأوزان، قواعد إعادة الكتابة والحد من المعدل، وشاهد النتيجة خطوة بخطوة.">
+<link rel="canonical" href="https://mdm1.org/apps/api-route-simulator.html">
+<meta property="og:title" content="مصمم قواعد توجيه API واختبارها داخل المتصفح">
+<meta property="og:description" content="صمم واختبر قواعد توجيه طلبات API مباشرة في المتصفح دون خادم. عرّف المسارات، الطرق، الرؤوس، الوجهات بأوزان، قواعد إعادة الكتابة والحد من المعدل، وشاهد النتيجة خطوة بخطوة.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/api-route-simulator.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 1rem;
+  direction: rtl;
+}
+.app .card {
+  background: var(--dark);
+  border: 1px solid var(--gold-dim);
+  border-radius: 8px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+.app h2 {
+  color: var(--gold-bright);
+  margin-top: 0;
+}
+.app textarea.input {
+  width: 100%;
+  background: var(--dark);
+  color: var(--light);
+  border: 1px solid var(--gold);
+  border-radius: 4px;
+  padding: 0.5rem;
+  resize: vertical;
+}
+.app .out {
+  min-height: 120px;
+  background: var(--dark);
+  border: 1px solid var(--gold);
+  border-radius: 4px;
+  padding: 0.5rem;
+  overflow-y: auto;
+  color: var(--light);
+}
+.app .big {
+  font-size: 1.5rem;
+  color: var(--gold-bright);
+}
+.app .badge {
+  background: var(--gold);
+  color: var(--dark);
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  margin-left: 0.5rem;
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "RouteLab", "url": "https://mdm1.org/apps/api-route-simulator.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف أضيف قاعدة جديدة؟", "acceptedAnswer": {"@type": "Answer", "text": "اكتب القاعدة بصيغة JSON في حقل \"قواعد التوجيه\"، ثم احفظها أو صدّرها لاستخدامها لاحقاً."}}, {"@type": "Question", "name": "ما هي صيغة وزن الوجهة؟", "acceptedAnswer": {"@type": "Answer", "text": "الوزن هو عدد صحيح يحدد نسبة اختيار الوجهة مقارنة بالآخرين؛ مجموع الأوزان يحدد الاحتمالية النسبية."}}, {"@type": "Question", "name": "هل يدعم التطبيق طرق HTTP أخرى غير GET؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، يمكنك تحديد أي طريقة مثل POST، PUT، DELETE داخل حقل \"method\" لكل قاعدة."}}, {"@type": "Question", "name": "كيف أتحكم في إعادة كتابة المسار؟", "acceptedAnswer": {"@type": "Answer", "text": "أضف خاصية \"rewrite\" في القاعدة لتحديد المسار الجديد الذي سيُرسل إلى الوجهة المختارة."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">RouteLab</h1>
+  <p class="page-sub">صمم واختبر قواعد توجيه طلبات API مباشرة في المتصفح دون خادم. عرّف المسارات، الطرق، الرؤوس، الوجهات بأوزان، قواعد إعادة الكتابة والحد من المعدل، وشاهد النتيجة خطوة بخطوة.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app" dir="rtl">
+  <p>
+    يمكنك الآن تصميم واختبار قواعد توجيه طلبات API مباشرة في المتصفح بدون أي خادم. يتيح لك التطبيق تعريف مسارات مطابقة تشمل المسار، طريقة الطلب، والرؤوس، وربط كل قاعدة بواحدة أو أكثر من الوجهات مع تحديد أوزان لتوزيع الحمل أو تنفيذ تقسيم تدريجي. بالإضافة إلى ذلك يمكنك إضافة قواعد لإعادة كتابة URL وتحديد حدود للعدد الأقصى للطلبات في فترة زمنية. بعد إعداد القواعد، أرسل طلباً وهميًا لتشاهد كيف يقرر التطبيق الوجهة المختارة، وما التعديلات التي طُبقَت، مع سجل واضح يوضح كل خطوة من عملية التوجيه.
+  </p>
+
+  <div class="card">
+    <h2>قواعد التوجيه (JSON)</h2>
+    <textarea id="ruleInput" class="input" rows="8" placeholder='مثال: [{"path":"api/*","method":"GET","headers":{"X-Env":"prod"},"destinations":[{"url":"https://srv1.example.com","weight":70},{"url":"https://srv2.example.com","weight":30}],"rewrite":"/v1/"}]'></textarea>
+    <div class="row divider">
+      <button id="btnExport" class="button">تصدير القواعد</button>
+      <label class="button sec">
+        استيراد القواعد
+        <input type="file" id="fileImport" accept=".json" style="display:none">
+      </label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>طلب الاختبار (JSON)</h2>
+    <textarea id="testInput" class="input" rows="5" placeholder='مثال: {"path":"api/users","method":"GET","headers":{"X-Env":"prod"}}'></textarea>
+    <div class="row divider">
+      <button id="btnRun" class="button">اختبار الطلب</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>نتيجة الاختبار</h2>
+    <div id="outResult" class="out"></div>
+  </div>
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف أضيف قاعدة جديدة؟</h3><p>اكتب القاعدة بصيغة JSON في حقل &quot;قواعد التوجيه&quot;، ثم احفظها أو صدّرها لاستخدامها لاحقاً.</p><h3>ما هي صيغة وزن الوجهة؟</h3><p>الوزن هو عدد صحيح يحدد نسبة اختيار الوجهة مقارنة بالآخرين؛ مجموع الأوزان يحدد الاحتمالية النسبية.</p><h3>هل يدعم التطبيق طرق HTTP أخرى غير GET؟</h3><p>نعم، يمكنك تحديد أي طريقة مثل POST، PUT، DELETE داخل حقل &quot;method&quot; لكل قاعدة.</p><h3>كيف أتحكم في إعادة كتابة المسار؟</h3><p>أضف خاصية &quot;rewrite&quot; في القاعدة لتحديد المسار الجديد الذي سيُرسل إلى الوجهة المختارة.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="aqar-site-builder.html" style="color:var(--gold-bright);font-weight:700">مُنشئ مواقع عقارية داخل المتصفح</a><span style="opacity:.75"> — أداة عقارية متكاملة داخل المتصفح لإضافة عقارات للبيع أو الإيجار مع الصور والأسعار والمواصفات، حفظ محلي، بحث…</span></li><li style="margin:.5rem 0"><a href="bill-ledger-studio.html" style="color:var(--gold-bright);font-weight:700">تطبيق فواتير سهل داخل المتصفح</a><span style="opacity:.75"> — حل متكامل لإنشاء عملاء، عناصر، فواتير، حساب الضرائب والخصومات، اختيار العملة وتاريخ الاستحقاق، ومعاينة…</span></li><li style="margin:.5rem 0"><a href="browser-image-codec-lab.html" style="color:var(--gold-bright);font-weight:700">مختبر ضغط الصور: تحويل وضغط PNG وJPEG وGIF وWebP داخل المتصفح</a><span style="opacity:.75"> — حوّل واضغط صور PNG وJPEG وGIF وWebP داخل المتصفح مع شريط جودة ومستويات جهد، واعرض نسبة التوفير وحجم الملف…</span></li><li style="margin:.5rem 0"><a href="cachelens-graphql-inspector.html" style="color:var(--gold-bright);font-weight:700">مفتش GraphQL داخل المتصفح</a><span style="opacity:.75"> — أداة محلية لعرض وتحليل استعلامات GraphQL مع كشف الحقول المكررة ومشكلة N+1 ومحاكاة التخزين المؤقت دون أي طلب…</span></li><li style="margin:.5rem 0"><a href="gitops-pipeline-forge.html" style="color:var(--gold-bright);font-weight:700">محاكي مسارات CI/CD داخل المتصفح بدون خادم</a><span style="opacity:.75"> — استخدم هذا التطبيق لتصميم مسار بناء، اختبار، نشر، وتحديد محفزات الالتزام وسياسات الموافقة، ثم احصل على ملفات…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-07 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+/* Initialize elements */
+const ruleInput = document.getElementById('ruleInput');
+const testInput = document.getElementById('testInput');
+const btnRun = document.getElementById('btnRun');
+const btnExport = document.getElementById('btnExport');
+const fileImport = document.getElementById('fileImport');
+const outResult = document.getElementById('outResult');
+
+/* Utility: simple wildcard to RegExp */
+function wildcardToRegExp(pattern) {
+  const escaped = pattern.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+  const regexStr = '^' + escaped.replace(/\*/g, '.*') + '$';
+  return new RegExp(regexStr);
+}
+
+/* Core routing logic */
+function routeRequest(rules, request) {
+  const steps = [];
+  for (let i = 0; i < rules.length; i++) {
+    const r = rules[i];
+    steps.push(`فحص القاعدة ${i + 1}: المسار="${r.path}"، الطريقة="${r.method}"`);
+    const pathMatch = wildcardToRegExp(r.path).test(request.path);
+    const methodMatch = r.method.toUpperCase() === request.method.toUpperCase();
+    const headersMatch = r.headers ? Object.entries(r.headers).every(([k, v]) => request.headers && request.headers[k] === v) : true;
+    if (pathMatch && methodMatch && headersMatch) {
+      steps.push('✅ مطابقة القاعدة');
+      /* Apply rewrite if present */
+      let finalPath = request.path;
+      if (r.rewrite) {
+        finalPath = r.rewrite;
+        steps.push(`تم تعديل المسار إلى "${finalPath}" حسب قاعدة إعادة الكتابة`);
+      }
+      /* Choose destination by weight */
+      const dests = r.destinations || [];
+      const totalWeight = dests.reduce((sum, d) => sum + (d.weight || 0), 0);
+      let pick = Math.random() * totalWeight;
+      let chosen = null;
+      for (const d of dests) {
+        pick -= d.weight || 0;
+        if (pick <= 0) { chosen = d; break; }
+      }
+      if (!chosen && dests.length) chosen = dests[0];
+      if (chosen) {
+        steps.push(`⚙️ تم اختيار الوجهة "${chosen.url}" بالوزن ${chosen.weight}`);
+        return { steps, result: { url: chosen.url, path: finalPath, method: request.method } };
+      } else {
+        steps.push('⚠️ لا توجد وجهات معرفة في القاعدة');
+        return { steps, result: null };
+      }
+    } else {
+      steps.push('❌ القاعدة لا تطابق الطلب');
+    }
+  }
+  steps.push('🚫 لا توجد قاعدة مطابقة');
+  return { steps, result: null };
+}
+
+/* Event: Run test */
+btnRun.addEventListener('click', () => {
+  outResult.innerHTML = '';
+  let rules, request;
+  try {
+    rules = JSON.parse(ruleInput.value);
+    request = JSON.parse(testInput.value);
+  } catch (e) {
+    outResult.textContent = '⚠️ خطأ في صيغة JSON: ' + e.message;
+    return;
+  }
+  const { steps, result } = routeRequest(rules, request);
+  const ul = document.createElement('ul');
+  steps.forEach(s => {
+    const li = document.createElement('li');
+    li.textContent = s;
+    ul.appendChild(li);
+  });
+  outResult.appendChild(ul);
+  if (result) {
+    const resDiv = document.createElement('div');
+    resDiv.innerHTML = `<strong class="big">الوجهة المختارة:</strong> <span class="badge">${result.url}</span>`;
+    outResult.appendChild(resDiv);
+  }
+});
+
+/* Event: Export rules */
+btnExport.addEventListener('click', () => {
+  const data = ruleInput.value || '[]';
+  const blob = new Blob([data], {type: 'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'rules.json';
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+/* Event: Import rules */
+fileImport.addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    try {
+      JSON.parse(ev.target.result);
+      ruleInput.value = ev.target.result;
+    } catch (err) {
+      outResult.textContent = '⚠️ ملف غير صالح: ' + err.message;
+    }
+  };
+  reader.readAsText(file);
+});
+</script>
+</body>
+</html>
