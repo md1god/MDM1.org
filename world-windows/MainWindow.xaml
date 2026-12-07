@@ -26,7 +26,12 @@
                 <Button x:Name="world_home_button" Content="الرئيسية" MinWidth="80" Height="36" Margin="2" Click="world_home_button_Click" />
                 <Button x:Name="world_back_button" Content="رجوع" MinWidth="70" Height="36" Margin="2" Click="world_back_button_Click" />
                 <Button x:Name="world_reload_button" Content="تحديث" MinWidth="70" Height="36" Margin="2" Click="world_reload_button_Click" />
-                <Button x:Name="world_native_direct" Content="WebView مباشر" MinWidth="100" Height="36" Margin="2" Click="world_native_direct_Click" Visibility="Collapsed" />
+                <TextBox x:Name="world_address_input" MinWidth="220" Width="360" Height="34" Margin="6,2" Padding="8,4"
+                         VerticalContentAlignment="Center" FontSize="14"
+                         ToolTip="أدخل رابط HTTPS أو عبارة بحث"
+                         KeyDown="world_address_input_KeyDown" />
+                <Button x:Name="world_go_button" Content="انتقال" MinWidth="70" Height="36" Margin="2" Click="world_go_button_Click" />
+                <Button x:Name="world_native_direct" Content="فتح الصفحة مباشرة" MinWidth="130" Height="36" Margin="2" Click="world_native_direct_Click" />
                 <Button x:Name="world_orbot_toggle" Content="Orbot / Tor" MinWidth="100" Height="36" Margin="2" Visibility="Collapsed" />
             </StackPanel>
         </Border>
