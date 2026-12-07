@@ -62,7 +62,17 @@
     .world-search-wrap{display:flex;gap:8px;align-items:center}.world-search-clear{border:1px solid var(--w-line);border-radius:10px;padding:10px 12px;background:#17150f;color:#f0d58d;font:inherit;cursor:pointer}.world-search-status{margin:8px 2px 0;color:#bcb5a5;font-size:.78rem;text-align:start}.world-app-total{color:var(--w-gold)}
     .world-quick-access{margin:14px 0 18px;padding:12px;border:1px solid var(--w-line);border-radius:14px;background:rgba(232,197,108,.04)}.world-quick-access h3{margin:0 0 9px;color:var(--w-gold);font-size:.95rem}.world-quick-access-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}.world-quick-access .world-service-link{min-height:44px}.world-quick-clear{margin-top:8px;border:1px solid var(--w-line);border-radius:8px;padding:5px 9px;background:transparent;color:#e8c56c;font:inherit;cursor:pointer;font-size:.72rem}
     .world-service-favorite{flex:0 0 auto;border:1px solid var(--w-line);border-radius:7px;padding:4px 7px;background:transparent;color:#e8c56c;cursor:pointer;font-size:.72rem}.world-service-favorite[aria-pressed="true"]{background:linear-gradient(135deg,#f0d58d,#b78b35);color:#171208}
+    .world-native-direct{border:1px solid var(--w-line);border-radius:8px;padding:7px 11px;color:#f0d58d;background:transparent;font:inherit;cursor:pointer}.world-native-direct[hidden]{display:none!important}
     @media(max-width:420px){.world-category-grid{gap:8px}.world-category-toggle{padding:10px 8px;gap:8px;min-height:70px}.world-category-icon{width:34px;height:34px;flex-basis:34px;font-size:1.05rem}.world-category-label{font-size:.86rem}}
+    .world-viewer{display:none;border:1px solid var(--w-line);border-radius:18px;overflow:hidden;background:#111;margin-top:20px}
+    .world-viewer.active{display:block}.world-viewer-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 15px;background:#17150f;flex-wrap:wrap}
+    .world-viewer-head strong{color:var(--w-gold)}.world-viewer-actions{display:flex;gap:8px;flex-wrap:wrap}
+    .world-viewer-actions a,.world-viewer-actions button{border:1px solid var(--w-line);border-radius:8px;padding:7px 11px;color:#f0d58d;background:transparent;text-decoration:none;font:inherit;cursor:pointer}
+    .world-frame-wrap{height:min(76vh,760px);min-height:420px;background:#fff}
+    .world-frame{width:100%;height:100%;border:0;background:#fff}
+    .world-frame-help{padding:10px 15px;background:#17150f;color:#c9c1b0;font-size:.8rem;line-height:1.7}
+    .world-frame-status{margin:0;padding:8px 15px;background:#241d0d;color:#e8d5a3;font-size:.8rem;line-height:1.7;border-top:1px solid rgba(201,168,76,.18)}
+    .world-frame-status[hidden]{display:none}
     .world-principles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
     .world-principle{border:1px solid var(--w-line);border-radius:14px;padding:16px;background:var(--w-panel)}
     .world-principle strong{display:block;color:var(--w-gold);margin-bottom:6px}.world-principle p{font-size:.84rem;line-height:1.7;color:#bcb5a5;margin:0}
@@ -73,10 +83,11 @@
     .world-add-form input,.world-add-form select{min-width:0;width:100%;box-sizing:border-box;background:#090a08;color:#fff;border:1px solid rgba(232,197,108,.4);border-radius:9px;padding:11px;font:inherit}
     .world-form-actions{display:flex;gap:8px;align-items:center}.world-cancel,.world-link-action{border:1px solid var(--w-line);border-radius:9px;padding:9px 12px;background:transparent;color:#e8c56c;cursor:pointer;font:inherit}
     .world-service-tools{display:flex;gap:6px;margin-right:auto}.world-service-tools button{font-size:.72rem;padding:4px 7px;border:1px solid var(--w-line);border-radius:7px;background:transparent;color:#e8c56c;cursor:pointer}
-    @media(max-width:600px){.world-hero-search{padding:0;border-radius:0}.world-shell{padding-inline:12px}.world-search{flex-direction:column}.world-search button{width:100%}.world-links{gap:9px}}
+    @media(max-width:600px){.world-hero-search{padding:0;border-radius:0}.world-shell{padding-inline:12px}.world-search{flex-direction:column}.world-search button{width:100%}.world-frame-wrap{height:68vh;min-height:360px}.world-links{gap:9px}}
 
-    /* ── app mode: phone layout, install ─────────────────── */
+    /* ── app mode: phone layout, in-app viewer, install ─────────────────── */
     html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+    html.world-viewing,html.world-viewing body{overflow:hidden}
     body.world-page{overflow-x:hidden;-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
     .world-shell{padding-top:max(24px,env(safe-area-inset-top));padding-bottom:calc(60px + env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
     .world-search input,.world-add-form input,.world-add-form select{font-size:16px}
@@ -85,6 +96,15 @@
     .install-app-btn[hidden]{display:none!important}
     .world-install-btn{font-size:.9rem;padding:10px 16px;min-height:44px}
     .world-service-list{max-height:none}
+    .world-viewer.active{position:fixed;inset:0;z-index:1000;margin:0;border:0;border-radius:0;display:flex;flex-direction:column;height:100vh;height:100dvh;background:#0b0b09}
+    .world-viewer-head{flex:0 0 auto;gap:8px;flex-wrap:nowrap;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left))}
+    .world-viewer-head strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.95rem}
+    .world-viewer-actions{flex:0 0 auto;flex-wrap:nowrap;gap:6px;overflow-x:auto;max-width:62%;scrollbar-width:none}
+    .world-viewer-actions::-webkit-scrollbar{display:none}
+    .world-viewer-actions button,.world-viewer-head>button{min-height:40px;white-space:nowrap;font-size:.82rem;padding:6px 12px;border:1px solid var(--w-line);border-radius:8px;background:transparent;color:#f0d58d;font-family:inherit;cursor:pointer}
+    .world-viewer-head>button{flex:0 0 auto;background:rgba(232,197,108,.12)}
+    .world-viewer.active .world-frame-wrap{flex:1 1 auto;height:auto;min-height:0}
+    .world-viewer.active .world-frame-help{flex:0 0 auto;padding:7px 12px calc(7px + env(safe-area-inset-bottom));font-size:.74rem;line-height:1.6}
     .world-toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:100000;max-width:min(92vw,420px);background:#17150f;color:#f5f0e5;border:1px solid var(--w-line);border-radius:12px;padding:12px 16px;font-size:.88rem;line-height:1.7;text-align:center}
     .world-modal{position:fixed;inset:0;z-index:100001;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.7)}
     .world-modal-card{width:min(460px,100%);max-height:88vh;overflow:auto;background:#12100c;border:1px solid var(--w-line);border-radius:16px;padding:20px;color:#f5f0e5}
@@ -92,7 +112,7 @@
     .world-modal-card p,.world-modal-card li{font-size:.9rem;line-height:1.9}.world-modal-card ol{padding-inline-start:20px;margin:10px 0}
     .world-modal-card code{background:rgba(255,255,255,.08);padding:1px 6px;border-radius:5px;direction:ltr;unicode-bidi:embed}
     @media(max-width:360px){.world-category-grid{grid-template-columns:1fr}}
-    @media(max-width:600px){.world-top{padding:6px 0 18px;gap:10px}.world-brand{font-size:1rem}.world-top-actions{width:100%;justify-content:stretch}.world-top-actions .world-btn{flex:1}.world-hero{border-radius:18px;padding:22px 14px}.world-hero h1{font-size:1.8rem}.world-section h2{font-size:1.2rem}.world-user-tools{align-items:stretch}.world-user-tools .world-btn{width:100%}.world-add-form{grid-template-columns:1fr}.world-form-actions{flex-wrap:wrap}}
+    @media(max-width:600px){.world-top{padding:6px 0 18px;gap:10px}.world-brand{font-size:1rem}.world-top-actions{width:100%;justify-content:stretch}.world-top-actions .world-btn{flex:1}.world-hero{border-radius:18px;padding:22px 14px}.world-hero h1{font-size:1.8rem}.world-section h2{font-size:1.2rem}.world-user-tools{align-items:stretch}.world-user-tools .world-btn{width:100%}.world-add-form{grid-template-columns:1fr}.world-form-actions{flex-wrap:wrap}.world-viewer-head{flex-wrap:wrap;row-gap:6px}.world-viewer-actions{order:3;flex:1 1 100%;max-width:100%}}
   </style>
 </head>
 <body class="world-page">
@@ -110,10 +130,10 @@
       <h1 class="world-sr">Core Code</h1>
       <form class="world-search" id="world-search-form" role="search">
         <div class="world-search-wrap">
-          <input id="world-search" type="search" placeholder="ابحث عن تطبيق، أو اكتب رابطاً، أو كلمة للبحث في الويب..." autocomplete="off" autocapitalize="none" aria-label="ابحث عن تطبيق أو افتح رابطاً" aria-describedby="world-search-status">
+          <input id="world-search" type="search" placeholder="ابحث فوراً عن تطبيق، مزوّد، أو فئة..." autocomplete="off" autocapitalize="none" aria-label="ابحث عن تطبيق" aria-describedby="world-search-status">
           <button type="button" id="world-search-clear" class="world-search-clear" hidden>مسح</button>
         </div>
-        <button type="submit">اذهب</button>
+        <button type="submit">ابحث في البوابة</button>
       </form>
       <p id="world-search-status" class="world-search-status" role="status" aria-live="polite"><span id="world-app-total" class="world-app-total">0</span> تطبيق وخدمة محلياً؛ البحث والتصفية لا تُرسل بيانات للخارج.</p>
     </section>
@@ -127,11 +147,28 @@
 
     </section>
 
+    <section class="world-viewer" id="world-viewer" aria-label="عارض التطبيق">
+      <div class="world-viewer-head">
+        <button id="world-close" type="button" aria-label="رجوع إلى البوابة">→ رجوع</button>
+        <strong id="world-current-name">التطبيق المحدد</strong>
+        <div class="world-viewer-actions">
+          <button id="world-reload" type="button" aria-label="تحديث الصفحة">🔄</button>
+          <button id="world-native-direct" type="button" class="world-native-direct" hidden title="فتح الرابط مباشرة في WebView داخل تطبيق الأندرويد عند تعذّر العرض في iframe">فتح مباشر</button>
+          <button id="world-fullscreen" type="button">⛶ ملء الشاشة</button>
+          <button id="world-play-link" type="button" data-url="">Google Play</button>
+          <button id="world-appstore-link" type="button" data-url="">App Store</button>
+        </div>
+      </div>
+      <div class="world-frame-wrap"><iframe class="world-frame" id="world-frame" title="عارض تطبيقات الإنترنت" referrerpolicy="no-referrer" sandbox="allow-scripts allow-forms allow-downloads allow-modals allow-presentation" allow="clipboard-read; clipboard-write; fullscreen; autoplay; encrypted-media; picture-in-picture" aria-describedby="world-frame-status world-frame-help"></iframe></div>
+      <p class="world-frame-status" id="world-frame-status" role="status" aria-live="polite" hidden></p>
+      <div class="world-frame-help" id="world-frame-help">كل التطبيقات تفتح داخل التطبيق نفسه. العارض محمي بخاصية Sandbox فلا يمكن للموقع الخارجي فتح نوافذ جديدة أو نقلك خارج MDM1؛ لا يُسمح بالانتقال من إطار الموقع إلى الصفحة الأم. زر «الرجوع» أو زر الرجوع في هاتفك يعيدك للبوابة. بعض المواقع تمنع العرض المدمج (X-Frame-Options أو CSP frame-ancestors) فتظهر صفحة فارغة؛ هذا قيد من الموقع وليس عطلاً في زر MDM1. لا يمكن للصفحة المضمّنة التحقق من رؤوس الرفض عبر أصل مختلف، لذا تظهر الحالة هنا؛ استخدم «التحديث» و«ملء الشاشة» داخل التطبيق. زر «الرجوع» لا يخرج من تطبيق World.</div>
+    </section>
+
     <section class="world-section">
       <h2>قواعد المنصة</h2>
       <div class="world-principles">
         <article class="world-principle"><strong>هوية منصتك في مكان واحد</strong><p>حسابك داخل MDM1 هو نقطة الهوية والمفضلات وسجل استخدام تطبيقات المنصة. لا نخزن كلمات مرور المواقع الخارجية.</p></article>
-        <article class="world-principle"><strong>فتح مباشر للمواقع الحقيقية</strong><p>كل زر يفتح الموقع الأصلي مباشرة كما في أي متصفح، داخل متصفح التطبيق عند استخدام تطبيق الأندرويد أو في نفس النافذة على الويب. بعض المواقع قد تمنع تسجيل الدخول داخل متصفح التطبيق لأسباب أمنية تخصها.</p></article>
+        <article class="world-principle"><strong>فتح آمن داخل التطبيق</strong><p>نفتح التطبيقات داخل العارض المدمج لمنع الخروج المفاجئ من MDM1. بعض المواقع تمنع التضمين لأسباب أمنية؛ في هذه الحالة استخدم ملء الشاشة داخل التطبيق.</p></article>
         <article class="world-principle"><strong>لا أرباح وهمية</strong><p>لن يظهر رصيد قابل للسحب قبل تحصيل إيراد حقيقي والتحقق من وجود حق واضح في توزيعه.</p></article>
       </div>
     </section>
@@ -197,19 +234,35 @@ var additionalApps=[
 ];
 function dedupeApps(list){var seen={};return list.filter(function(a){if(!a||!a[0]||!a[3])return false;var key=String(a[0]).toLowerCase();if(seen[key])return false;seen[key]=1;return true;});}
 apps=dedupeApps(apps.concat(moreApps,additionalApps));
-var root=document.getElementById('world-categories'),search=document.getElementById('world-search');
+var root=document.getElementById('world-categories'),search=document.getElementById('world-search'),viewer=document.getElementById('world-viewer'),frame=document.getElementById('world-frame'),currentUrl='';
 function hostOf(u){try{return new URL(u).hostname.replace(/^www\./,'');}catch(e){return '';}}
-/* Every link opens the REAL site directly (no iframe): inside the Android in-app browser when available, otherwise in the same window. */
-function toast(t){var d=document.createElement('div');d.className='world-toast';d.textContent=t;document.body.appendChild(d);setTimeout(function(){d.remove();},3000);}
-function openBrowser(url,name){
+function storeUrls(name){var q=encodeURIComponent(name||'');var v=verifiedStores[name];return {play:v?v.play:'https://play.google.com/store/search?q='+q+'&c=apps',apple:v?v.apple:'https://apps.apple.com/eg/search?term='+q};}
+/* Everything opens inside the app: an in-app viewer, or the same window. Nothing uses a new tab/window. */
+var EMBED_BLOCKED_MESSAGE='الموقع المضمّن يمنع العرض داخل iframe أو تعذر تحميله. هذا قيد من سياسة الموقع (X-Frame-Options/CSP frame-ancestors) وليس عطلاً في زر MDM1. لا يمكن قراءة هذه الرؤوس عبر أصل مختلف. جرّب «التحديث» أو «ملء الشاشة» داخل التطبيق.';
+function setFrameStatus(text,isError){var el=document.getElementById('world-frame-status');if(!el)return;el.textContent=text||'';el.hidden=!text;el.classList.toggle('is-error',!!isError);if(text){el.setAttribute('role',isError?'alert':'status');}else{el.setAttribute('role','status');}}
+function openInApp(url,name){
   url=safeUrl(url);
-  if(!url){toast('رابط غير مسموح: يُقبل HTTPS خارجي فقط');return;}
+  if(!url){setFrameStatus('تم رفض رابط غير آمن أو غير محلي. يُسمح فقط بروابط HTTPS خارجية غير محلية، وبلا بيانات مستخدم في الرابط.',true);return;}
+  var wasOpen=viewer.classList.contains('active');
+  currentUrl=url;
+  document.getElementById('world-current-name').textContent=name||hostOf(url);
+  var st=storeUrls(name||'');
+  document.getElementById('world-play-link').setAttribute('data-url',st.play);
+  document.getElementById('world-appstore-link').setAttribute('data-url',st.apple);
+  frame.src=url;
+  setFrameStatus('جارٍ تحميل '+hostOf(url)+' داخل العارض. إذا بقيت صفحة فارغة، فالموقع نفسه يمنع التضمين وليس زر MDM1.',false);
+  viewer.classList.add('active');
+  document.documentElement.classList.add('world-viewing');
   rememberRecent(url,name);
-  var sh=window.MDM1AndroidShell;
-  if(sh&&sh.openNative){sh.openNative(url);return;}
-  location.assign(url);
+  syncNativeDirect();
+  try{if(wasOpen)history.replaceState({worldViewer:1},'');else history.pushState({worldViewer:1},'');}catch(e){}
 }
-var openInApp=openBrowser;
+function closeViewer(fromPop){viewer.classList.remove('active');document.documentElement.classList.remove('world-viewing');frame.src='about:blank';currentUrl='';setFrameStatus('',false);syncNativeDirect();if(!fromPop){try{if(history.state&&history.state.worldViewer)history.back();}catch(e){}}}
+window.addEventListener('popstate',function(){if(viewer.classList.contains('active'))closeViewer(true);});
+frame.addEventListener('error',function(){setFrameStatus(EMBED_BLOCKED_MESSAGE,true);});
+frame.addEventListener('load',function(){if(!currentUrl||frame.src==='about:blank')return;setFrameStatus('استلم المتصفح حدث تحميل الإطار. لا يمكن التحقق عبر أصل مختلف من رفض التضمين؛ إذا بقيت صفحة فارغة فالموقع المضمّن يمنع X-Frame-Options/CSP frame-ancestors وليس زر MDM1.',false);});
+document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;var h=a.getAttribute('href')||'';if(!h||h.charAt(0)==='#'||/^(javascript|mailto|tel):/i.test(h))return;var u;try{u=new URL(a.href,location.href);}catch(x){return;}if(u.origin!==location.origin){if(!safeUrl(u.href))return;e.preventDefault();openInApp(u.href,(a.textContent||'').trim());return;}if(a.target&&a.target!=='_self'){e.preventDefault();location.assign(u.href);}},true);
+window.open=function(u){if(u){try{var x=new URL(u,location.href);if(x.origin===location.origin)location.assign(x.href);else openInApp(x.href,'');}catch(e){}}return null;};
 var customKey='mdm1_world_custom_links_v1',customLinks=[];
 var favKey='mdm1_world_favorites_v1',recentKey='mdm1_world_recent_v1',favorites=[],recent=[];
 function readLocalList(key){try{var v=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(v))return [];return v.filter(function(x){return x&&typeof x==='object'&&safeUrl(x.url)&&String(x.name||'').trim();}).map(function(x){return {name:String(x.name||'').trim().slice(0,80),url:safeUrl(x.url)};});}catch(e){return [];}}
@@ -218,6 +271,7 @@ function isFavorite(url){url=safeUrl(url);return favorites.some(function(x){retu
 function toggleFavorite(url,name){url=safeUrl(url);if(!url)return;name=String(name||hostOf(url)).trim().slice(0,80)||hostOf(url);if(isFavorite(url))favorites=favorites.filter(function(x){return x.url!==url;});else favorites=[{name:name,url:url}].concat(favorites).slice(0,40);writeLocalList(favKey,favorites);renderQuickAccess();if(activeCategory)renderCategoryPage();else renderCategories();}
 function rememberRecent(url,name){url=safeUrl(url);if(!url)return;name=String(name||hostOf(url)).trim().slice(0,80)||hostOf(url);recent=[{name:name,url:url}].concat(recent.filter(function(x){return x.url!==url;})).slice(0,20);writeLocalList(recentKey,recent);renderQuickAccess();}
 function renderQuickAccess(){var box=document.getElementById('world-quick-access');if(!box)return;var seen={},items=[];favorites.concat(recent).forEach(function(x){if(!x.url||seen[x.url])return;seen[x.url]=1;items.push(x);});items=items.slice(0,12);if(!items.length){box.hidden=true;box.innerHTML='';return;}var favOnly=favorites.slice(0,8),recOnly=recent.filter(function(x){return !favorites.some(function(f){return f.url===x.url;});}).slice(0,8);box.hidden=false;box.innerHTML='<h3>الوصول السريع <span class=\"world-note\">(محلياً فقط، دون إرسال بيانات)</span></h3>'+(favOnly.length?'<p class=\"world-note\">المفضلة</p>':'')+(recOnly.length?'<p class=\"world-note\">الأخيرة</p>':'')+'<div class=\"world-quick-access-grid\">'+items.map(function(x){return '<button type=\"button\" class=\"world-service-link world-service-open\" data-url=\"'+esc(x.url)+'\" data-name=\"'+esc(x.name)+'\"><span>'+esc(x.name)+'</span></button>';}).join('')+'</div><button type=\"button\" id=\"world-quick-clear\" class=\"world-quick-clear\">مسح المفضلة والأخيرة محلياً</button>';}
+function syncNativeDirect(){var b=document.getElementById('world-native-direct');if(!b)return;var can=!!(window.MDM1AndroidShell&&window.MDM1AndroidShell.openNative);b.hidden=!can;b.disabled=!currentUrl;}
 function normalizeCustomLink(item){if(!item||typeof item!=='object')return null;var url=safeUrl(item.url);var name=String(item.name||'').trim().slice(0,80);var category=String(item.category||'').slice(0,40);var id=String(item.id||'').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,80);if(!url||!name)return null;if(!cats.some(function(c){return c[0]===category;}))return null;return {id:id||('u'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)),name:name,url:url,category:category};}
 try{var rawCustom=JSON.parse(localStorage.getItem(customKey)||'[]');if(Array.isArray(rawCustom))customLinks=rawCustom.map(normalizeCustomLink).filter(Boolean);}catch(e){customLinks=[];}
 favorites=readLocalList(favKey);recent=readLocalList(recentKey);
@@ -232,6 +286,7 @@ function safeUrl(v){try{var raw=String(v==null?'':v).trim();if(!raw||raw.length>
 function validWebUrl(value){return !!safeUrl(value);}
 function resetForm(){editingId=null;addForm.reset();document.getElementById('world-link-category').value=cats[0][0];document.getElementById('world-add-toggle').textContent='＋ إضافة تطبيق';}
 function showForm(item){addForm.hidden=false;editingId=item?item.id:null;document.getElementById('world-link-name').value=item?item.name:'';document.getElementById('world-link-url').value=item?item.url:'';document.getElementById('world-link-category').value=item?item.category:cats[0][0];document.getElementById('world-add-toggle').textContent=item?'تعديل التطبيق':'＋ إضافة تطبيق';addForm.scrollIntoView({behavior:'smooth',block:'center'});}
+var verifiedStores={'InstaPay Egypt':{play:'https://play.google.com/store/apps/details?id=com.egyptianbanks.instapay',apple:'https://apps.apple.com/eg/app/instapay-egypt/id1592108795'}};
 function esc(v){return String(v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 var activeCategory=null,activeSubcategory='الكل';
 function categoryApps(catId){return apps.filter(function(x){return x[2]===catId;}).concat(customLinks.filter(function(x){return x.category===catId;}).map(function(x){return [x.name,'🔗',x.category,x.url,'روابطك',true,x.id];}));}
@@ -241,25 +296,19 @@ function serviceLink(x,custom){var id=x[6]||'';return '<div class="world-service
 function renderCategoryPage(){var cat=cats.find(function(x){return x[0]===activeCategory;});if(!cat)return;document.getElementById('world-page-title').textContent=cat[1];document.getElementById('world-page-description').textContent=cat[3];var all=categoryApps(activeCategory),groups=Array.from(new Set(all.map(function(x){return x[4]||'متنوعة';})));if(!groups.length)groups=['متنوعة'];var chips=['الكل'].concat(groups);if(chips.indexOf(activeSubcategory)===-1)activeSubcategory='الكل';document.getElementById('world-subcategories').innerHTML=chips.map(function(g){return '<button type="button" class="world-subcategory-btn '+(activeSubcategory===g?'active':'')+'" data-subcategory="'+esc(g)+'">'+esc(g)+'</button>';}).join('');var shown=all.filter(function(x){return (activeSubcategory==='الكل'||(x[4]||'متنوعة')===activeSubcategory)&&(!norm(search.value)||norm(x[0]+' '+x[3]+' '+x[4]).includes(norm(search.value)));});document.getElementById('world-page-services').innerHTML=shown.map(function(x){return serviceLink(x,!!x[5]);}).join('')||'<p class="world-empty">لا توجد تطبيقات في هذا التصنيف حتى الآن. يمكنك إضافة تطبيقك.</p>';renderQuickAccess();}
 function showCategories(){activeCategory=null;document.getElementById('world-category-page').hidden=true;root.hidden=false;renderCategories();}
 function render(){if(activeCategory){renderCategoryPage();return;}renderCategories();}
+function legacyRenderDisabled(){var q=norm(search.value),html='';cats.forEach(function(cat){var built=apps.filter(function(x){return x[2]===cat[0];}).map(function(x){return {name:x[0],icon:x[1],url:x[3],id:'',custom:false};});var mine=customLinks.filter(function(x){return x.category===cat[0];}).map(function(x){return {name:x.name,icon:'🔗',url:x.url,id:x.id,custom:true};});var list=built.concat(mine).filter(function(x){return !q||norm(x.name+' '+cat[1]).indexOf(q)!==-1;});if(q&&!list.length&&norm(cat[1]).indexOf(q)===-1)return;html+='<section class="world-category"><button class="world-category-toggle" type="button" aria-expanded="false"><span class="world-category-icon">'+cat[2]+'</span><span class="world-category-label">'+esc(cat[1])+'<span class="world-category-count">'+list.length+' خدمة</span></span><span class="world-category-chevron">⌄</span></button><div class="world-service-list">';list.forEach(function(x){html+='<div class="world-service-link" style="cursor:default"><button class="world-service-open" type="button" data-url="'+esc(x.url)+'" data-name="'+esc(x.name)+'" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:9px;flex:1;min-width:0"><span>'+x.icon+'</span><span>'+esc(x.name)+'</span></button>'+(x.custom?'<span class="world-service-tools"><button type="button" data-edit="'+esc(x.id)+'">تعديل</button><button type="button" data-delete="'+esc(x.id)+'">حذف</button></span>':'')+'</div>';});html+='</div></section>';});root.innerHTML=html||'<div class="world-empty">لا توجد نتائج مطابقة.</div>';}
 root.addEventListener('click',function(e){var card=e.target.closest('[data-category]');if(!card||!root.contains(card))return;e.preventDefault();activeCategory=card.getAttribute('data-category');activeSubcategory='الكل';root.hidden=true;var page=document.getElementById('world-category-page');page.hidden=false;renderCategoryPage();page.scrollIntoView({behavior:'smooth',block:'start'});});
 document.getElementById('world-back').addEventListener('click',showCategories);
 document.getElementById('world-subcategories').addEventListener('click',function(e){var b=e.target.closest('[data-subcategory]');if(!b)return;activeSubcategory=b.getAttribute('data-subcategory');renderCategoryPage();});
-document.getElementById('world-page-services').addEventListener('click',function(e){var edit=e.target.closest('[data-edit]');if(edit){var found=customLinks.find(function(x){return x.id===edit.getAttribute('data-edit');});if(found)showForm(found);return;}var del=e.target.closest('[data-delete]');if(del){customLinks=customLinks.filter(function(x){return x.id!==del.getAttribute('data-delete');});saveCustom();renderCategoryPage();return;}var fav=e.target.closest('[data-favorite]');if(fav){e.stopPropagation();toggleFavorite(fav.getAttribute('data-url'),fav.getAttribute('data-name'));return;}var item=e.target.closest('[data-url]');if(item){openBrowser(item.getAttribute('data-url'),item.getAttribute('data-name'));return;}});
-document.getElementById('world-quick-access').addEventListener('click',function(e){if(e.target.closest('#world-quick-clear')){favorites=[];recent=[];writeLocalList(favKey,[]);writeLocalList(recentKey,[]);renderQuickAccess();return;}var item=e.target.closest('[data-url]');if(item){openBrowser(item.getAttribute('data-url'),item.getAttribute('data-name'));return;}});
-document.getElementById('world-add-toggle').addEventListener('click',function(){if(addForm.hidden)showForm(null);else{addForm.hidden=true;resetForm();}});document.getElementById('world-add-cancel').addEventListener('click',function(){addForm.hidden=true;resetForm();});addForm.addEventListener('submit',function(e){e.preventDefault();var name=document.getElementById('world-link-name').value.trim(),url=document.getElementById('world-link-url').value.trim(),category=categorySelect.value;if(!name||!validWebUrl(url)){document.getElementById('world-form-status').textContent='أدخل اسمًا ورابط HTTPS خارجياً صحيحًا، أو HTTP فقط لروابط .onion، وليس رابطاً محلياً أو غير آمن.';return;}url=safeUrl(url);if(editingId){var target=customLinks.find(function(x){return x.id===editingId;});if(target){target.name=name;target.url=url;target.category=category;}}else{customLinks.push({id:'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:name,url:url,category:category});}if(saveCustom()){addForm.hidden=true;resetForm();render();}});
-/* The search box doubles as an address bar: URL -> open it, unknown text -> web search, app name -> filter the list. */
-function looksLikeUrl(v){return /^https?:\/\//i.test(v)||/^[^\s\/]+\.[a-z]{2,}(\/\S*)?$/i.test(v);}
-document.getElementById('world-search-form').addEventListener('submit',function(e){
-  e.preventDefault();
-  var q=search.value.trim();if(!q){render();return;}
-  if(looksLikeUrl(q)){var u=/^https?:\/\//i.test(q)?q:'https://'+q;openBrowser(u,hostOf(u));return;}
-  var n=norm(q),hit=apps.some(function(a){return norm(a[0]+' '+a[4]).indexOf(n)!==-1;})||customLinks.some(function(a){return norm(a.name).indexOf(n)!==-1;});
-  if(!hit){openBrowser('https://duckduckgo.com/?q='+encodeURIComponent(q),q);return;}
-  render();
-});
-search.addEventListener('input',function(){if(activeCategory)renderCategoryPage();else renderCategories();});
-document.getElementById('world-search-clear').addEventListener('click',function(){search.value='';search.focus();render();});
+document.getElementById('world-page-services').addEventListener('click',function(e){var edit=e.target.closest('[data-edit]');if(edit){var found=customLinks.find(function(x){return x.id===edit.getAttribute('data-edit');});if(found)showForm(found);return;}var del=e.target.closest('[data-delete]');if(del){customLinks=customLinks.filter(function(x){return x.id!==del.getAttribute('data-delete');});saveCustom();renderCategoryPage();return;}var fav=e.target.closest('[data-favorite]');if(fav){e.stopPropagation();toggleFavorite(fav.getAttribute('data-url'),fav.getAttribute('data-name'));return;}var item=e.target.closest('[data-url]');if(item){openInApp(item.getAttribute('data-url'),item.getAttribute('data-name'));return;}});
+document.getElementById('world-quick-access').addEventListener('click',function(e){if(e.target.closest('#world-quick-clear')){favorites=[];recent=[];writeLocalList(favKey,[]);writeLocalList(recentKey,[]);renderQuickAccess();return;}var item=e.target.closest('[data-url]');if(item){openInApp(item.getAttribute('data-url'),item.getAttribute('data-name'));return;}});
+document.getElementById('world-add-toggle').addEventListener('click',function(){if(addForm.hidden)showForm(null);else{addForm.hidden=true;resetForm();}});document.getElementById('world-add-cancel').addEventListener('click',function(){addForm.hidden=true;resetForm();});addForm.addEventListener('submit',function(e){e.preventDefault();var name=document.getElementById('world-link-name').value.trim(),url=document.getElementById('world-link-url').value.trim(),category=categorySelect.value;if(!name||!validWebUrl(url)){document.getElementById('world-form-status').textContent='أدخل اسمًا ورابط HTTPS خارجياً صحيحًا، أو HTTP فقط لروابط .onion، وليس رابطاً محلياً أو غير آمن.';return;}url=safeUrl(url);if(editingId){var target=customLinks.find(function(x){return x.id===editingId;});if(target){target.name=name;target.url=url;target.category=category;}}else{customLinks.push({id:'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:name,url:url,category:category});}if(saveCustom()){addForm.hidden=true;resetForm();render();}});document.getElementById('world-search-form').addEventListener('submit',function(e){e.preventDefault();render();});search.addEventListener('input',function(){if(activeCategory)renderCategoryPage();else renderCategories();});document.getElementById('world-search-clear').addEventListener('click',function(){search.value='';search.focus();render();});document.getElementById('world-close').addEventListener('click',function(){closeViewer(false);});
+document.getElementById('world-reload').addEventListener('click',function(){if(currentUrl)frame.src=currentUrl;});
+document.getElementById('world-native-direct').addEventListener('click',function(){if(currentUrl&&window.MDM1AndroidShell&&window.MDM1AndroidShell.openNative)window.MDM1AndroidShell.openNative(currentUrl);});
+syncNativeDirect();
 document.getElementById('world-add-app-top').addEventListener('click',function(){showForm(null);});
+document.getElementById('world-fullscreen').addEventListener('click',function(){var el=document.getElementById('world-viewer');if(document.fullscreenElement){if(document.exitFullscreen)document.exitFullscreen();return;}var req=el.requestFullscreen||el.webkitRequestFullscreen||el.msRequestFullscreen;if(req){try{req.call(el);}catch(e){}}});
+['world-play-link','world-appstore-link'].forEach(function(id){document.getElementById(id).addEventListener('click',function(){var u=this.getAttribute('data-url');if(u)openInApp(u,document.getElementById('world-current-name').textContent);});});
 renderCategories();
 })();
 </script>
