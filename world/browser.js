@@ -147,6 +147,7 @@
     viewer.classList.add('active');
     document.documentElement.classList.add('world-viewing');
     loadTab(tab);
+    if (!url) { address.value = ''; address.focus(); }
   }
 
   function navigate(raw, replace) {
@@ -195,19 +196,25 @@
       input.style.opacity = '0';
       document.body.appendChild(input);
       input.select();
-      try { document.execCommand('copy'); } catch (_) {}
+      var copied = false;
+      try { copied = document.execCommand('copy') === true; } catch (_) {}
       input.remove();
+      return copied;
     }
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(value).then(showCopied, function () { fallbackCopy(); showCopied(); });
-    } else { fallbackCopy(); showCopied(); }
+      navigator.clipboard.writeText(value).then(function () { showCopyResult(true); }, function () {
+        showCopyResult(fallbackCopy());
+      });
+    } else { showCopyResult(fallbackCopy()); }
   }
 
-  function showCopied() {
+  function showCopyResult(copied) {
     var status = document.getElementById('world-frame-status');
     if (status) {
       status.hidden = false;
-      status.textContent = 'تم نسخ الرابط الحالي. إذا كان الموقع يمنع التضمين، استخدم «فتح خارجياً».';
+      status.textContent = copied
+        ? 'تم نسخ الرابط الحالي. إذا كان الموقع يمنع التضمين، استخدم «فتح خارجياً».'
+        : 'لم يتمكن المتصفح من نسخ الرابط تلقائياً. حدّد الرابط من شريط العنوان وانسخه يدوياً.';
     }
   }
 
@@ -303,7 +310,7 @@
   document.addEventListener('keydown', function (event) {
     if (!(event.ctrlKey || event.metaKey)) return;
     var key = event.key.toLowerCase();
-    if (key === 'l') { event.preventDefault(); viewer.classList.add('active'); address.focus(); address.select(); }
+    if (key === 'l') { event.preventDefault(); viewer.classList.add('active'); document.documentElement.classList.add('world-viewing'); address.focus(); address.select(); }
     if (key === 't') { event.preventDefault(); addTab('', 'علامة تبويب جديدة'); }
     if (key === 'w' && tabs.length > 1) {
       event.preventDefault();
