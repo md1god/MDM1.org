@@ -1,30 +1,32 @@
 (function () {
   'use strict';
+
   var frame = document.getElementById('world-frame');
   var viewer = document.getElementById('world-viewer');
-  if (!frame || !viewer) return;
+  var strip = document.getElementById('mdm1-tabstrip');
+  var address = document.getElementById('mdm1-address');
+  var backButton = document.getElementById('mdm1-browser-back');
+  var forwardButton = document.getElementById('mdm1-browser-forward');
+  if (!frame || !viewer || !strip || !address || !backButton || !forwardButton) return;
 
+  var STORAGE_KEY = 'mdm1_world_browser_state_v2';
+  var MAX_TABS = 12;
+  var MAX_HISTORY = 50;
   var tabs = [];
   var activeId = '';
   var serial = 0;
-  var switching = false;
+  var programmaticLoad = false;
   var homeUrl = location.origin + '/world/';
-  var address = document.getElementById('mdm1-address');
-  var strip = document.getElementById('mdm1-tabstrip');
-  var backButton = document.getElementById('mdm1-browser-back');
-  var forwardButton = document.getElementById('mdm1-browser-forward');
 
-  function currentTab() {
-    return tabs.find(function (tab) { return tab.id === activeId; }) || null;
-  }
   function safeAddress(raw) {
     var value = String(raw || '').trim();
-    if (!value || value.length > 2048 || /[\u0000-\u0020]/.test(value)) return '';
+    if (!value || value.length > 2048 || /[\\u0000-\\u0020]/.test(value)) return '';
     var candidate = value;
     if (!/^[a-z][a-z0-9+.-]*:/i.test(candidate)) {
-      candidate = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/i.test(candidate)
-        ? 'https://' + candidate
-        : (/^[^\s.]+\.[^\s]+$/.test(candidate) ? 'https://' + candidate : 'https://duckduckgo.com/?q=' + encodeURIComponent(candidate));
+      var first = candidate.split(/[/?#]/)[0];
+      var looksLikeHost = /^(localhost|127\\.|10\\.|192\\.168\\.|172\\.(1[6-9]|2\\d|3[01])\\.)/i.test(first) ||
+        /^(?:\\[[0-9a-f:]+\\]|[^.\\s]+\\.[^\\s]+)(?::\\d+)?$/i.test(first);
+      candidate = looksLikeHost ? 'https://' + candidate : 'https://duckduckgo.com/?q=' + encodeURIComponent(candidate);
     }
     if (typeof window.MDM1BrowserSafeUrl === 'function') return window.MDM1BrowserSafeUrl(candidate);
     try {
@@ -32,76 +34,189 @@
       if (url.protocol !== 'https:' || url.username || url.password || !url.hostname) return '';
       var host = url.hostname.toLowerCase();
       if (host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal') ||
-          /^(127\.|10\.|192\.168\.|169\.254\.)/.test(host) ||
-          /^172\.(1[6-9]|2\d|3[01])\./.test(host) || host === '::1') return '';
+          /^(127\\.|10\\.|192\\.168\\.|169\\.254\\.)/.test(host) ||
+          /^172\\.(1[6-9]|2\\d|3[01])\\./.test(host) || host === '::1') return '';
       return url.href;
     } catch (_) { return ''; }
   }
+
   function labelFor(url) {
-    try { return new URL(url).hostname.replace(/^www\./, ''); } catch (_) { return 'علامة تبويب جديدة'; }
+    try { return new URL(url).hostname.replace(/^www\\./, ''); }
+    catch (_) { return 'علامة تبويب جديدة'; }
   }
-  function renderTabs() {
-    if (!strip) return;
-    strip.innerHTML = tabs.map(function (tab) {
-      return '<button type="button" class="mdm1-tab" role="tab" data-tab-id="' +
-        tab.id + '" aria-selected="' + (tab.id === activeId ? 'true' : 'false') + '">' +
-        '<span>' + escapeHtml(tab.title || labelFor(tab.url)) + '</span>' +
-        '<span class="mdm1-tab-close" role="button" tabindex="-1" data-close-tab="' + tab.id + '" aria-label="إغلاق">×</span></button>';
-    }).join('');
-    var tab = currentTab();
-    if (address && tab) address.value = tab.url || '';
-    backButton.disabled = !tab || tab.index <= 0;
-    forwardButton.disabled = !tab || tab.index >= tab.history.length - 1;
+
+  function currentTab() {
+    return tabs.find(function (tab) { return tab.id === activeId; }) || null;
   }
+
   function escapeHtml(value) {
     return String(value).replace(/[&<>"]/g, function (ch) {
       return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch];
     });
   }
-  function setActive(tab, load) {
+
+  function persist() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        version: 2,
+        activeId: activeId,
+        serial: serial,
+        tabs: tabs.slice(-MAX_TABS).map(function (tab) {
+          return {
+            id: tab.id,
+            url: tab.url,
+            title: tab.title,
+            history: tab.history.slice(-MAX_HISTORY),
+            index: tab.index
+          };
+        })
+      }));
+      return true;
+    } catch (_) { return false; }
+  }
+
+  function restore() {
+    try {
+      var saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      if (!saved || saved.version !== 2 || !Array.isArray(saved.tabs)) return false;
+      tabs = saved.tabs.slice(-MAX_TABS).map(function (item) {
+        if (!item || typeof item !== 'object') return null;
+        var history = Array.isArray(item.history) ? item.history.map(safeAddress).filter(Boolean).slice(-MAX_HISTORY) : [];
+        var url = safeAddress(item.url) || history[history.length - 1] || '';
+        var index = history.length ? Math.max(0, Math.min(history.length - 1, Number(item.index) || 0)) : -1;
+        if (url && !history.length) { history = [url]; index = 0; }
+        if (history.length && url !== history[index]) url = history[index];
+        var id = /^t\\d+$/.test(String(item.id || '')) ? String(item.id) : 't' + (++serial);
+        var match = id.match(/^t(\\d+)$/); if (match) serial = Math.max(serial, Number(match[1]) || 0);
+        return { id: id, url: url, title: String(item.title || labelFor(url)).slice(0, 100), history: history, index: index };
+      }).filter(Boolean);
+      if (!tabs.length) return false;
+      activeId = tabs.some(function (tab) { return tab.id === saved.activeId; }) ? saved.activeId : tabs[0].id;
+      serial = Math.max(serial, Number(saved.serial) || 0);
+      return true;
+    } catch (_) { return false; }
+  }
+
+  function renderTabs() {
+    strip.innerHTML = tabs.map(function (tab) {
+      return '<button type="button" class="mdm1-tab" role="tab" data-tab-id="' +
+        escapeHtml(tab.id) + '" aria-selected="' + (tab.id === activeId ? 'true' : 'false') + '">' +
+        '<span>' + escapeHtml(tab.title || labelFor(tab.url)) + '</span>' +
+        '<span class="mdm1-tab-close" data-close-tab="' + escapeHtml(tab.id) + '" aria-label="إغلاق علامة التبويب">×</span></button>';
+    }).join('');
+    var tab = currentTab();
+    if (tab) address.value = tab.url || '';
+    backButton.disabled = !tab || tab.index <= 0;
+    forwardButton.disabled = !tab || tab.index < 0 || tab.index >= tab.history.length - 1;
+    var external = document.getElementById('mdm1-browser-external');
+    var copy = document.getElementById('mdm1-browser-copy');
+    if (external) external.disabled = !tab || !tab.url;
+    if (copy) copy.disabled = !tab || !tab.url;
+  }
+
+  function loadTab(tab) {
     if (!tab) return;
     activeId = tab.id;
-    if (load && tab.url) {
-      switching = true;
-      frame.src = tab.url;
-    }
     renderTabs();
+    if (tab.url) {
+      programmaticLoad = true;
+      frame.src = tab.url;
+    } else {
+      programmaticLoad = true;
+      frame.src = 'about:blank';
+    }
+    persist();
   }
+
   function addTab(url, title) {
-    var tab = { id: 't' + (++serial), url: url || '', title: title || '', history: [], index: -1 };
+    if (tabs.length >= MAX_TABS) {
+      var removable = tabs.findIndex(function (tab) { return tab.id !== activeId; });
+      if (removable >= 0) tabs.splice(removable, 1);
+      else if (tabs.length) tabs.shift();
+    }
+    var tab = { id: 't' + (++serial), url: url || '', title: title || (url ? labelFor(url) : 'علامة تبويب جديدة'), history: [], index: -1 };
     if (url) { tab.history.push(url); tab.index = 0; }
     tabs.push(tab);
-    setActive(tab, !!url);
     viewer.classList.add('active');
     document.documentElement.classList.add('world-viewing');
-    if (url) frame.src = url;
-    else {
-      frame.src = 'about:blank';
-      if (address) { address.value = ''; address.focus(); }
-    }
+    loadTab(tab);
   }
+
   function navigate(raw, replace) {
     var url = safeAddress(raw);
     if (!url) {
-      if (address) { address.setCustomValidity('أدخل عنوان HTTPS صالحاً أو عبارة بحث.'); address.reportValidity(); }
+      address.setCustomValidity('أدخل عنوان HTTPS صالحاً أو عبارة بحث.');
+      address.reportValidity();
       return;
     }
-    if (address) address.setCustomValidity('');
+    address.setCustomValidity('');
     var tab = currentTab();
     if (!tab) { addTab(url, labelFor(url)); return; }
     tab.history = tab.history.slice(0, tab.index + 1);
     if (replace && tab.index >= 0) tab.history[tab.index] = url;
     else { tab.history.push(url); tab.index = tab.history.length - 1; }
+    tab.history = tab.history.slice(-MAX_HISTORY);
+    tab.index = tab.history.length - 1;
     tab.url = url;
     tab.title = labelFor(url);
-    switching = true;
-    frame.src = url;
-    renderTabs();
+    loadTab(tab);
   }
 
-  tabs.push({ id: 't1', url: '', title: 'الرئيسية', history: [], index: -1 });
-  activeId = 't1';
+  function openExternal() {
+    var tab = currentTab();
+    if (!tab || !tab.url) return;
+    var link = document.createElement('a');
+    link.href = tab.url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.referrerPolicy = 'no-referrer';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  }
+
+  function copyAddress() {
+    var tab = currentTab();
+    if (!tab || !tab.url) return;
+    var value = tab.url;
+    function fallbackCopy() {
+      var input = document.createElement('textarea');
+      input.value = value;
+      input.setAttribute('readonly', '');
+      input.style.position = 'fixed';
+      input.style.opacity = '0';
+      document.body.appendChild(input);
+      input.select();
+      try { document.execCommand('copy'); } catch (_) {}
+      input.remove();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(value).then(showCopied, function () { fallbackCopy(); showCopied(); });
+    } else { fallbackCopy(); showCopied(); }
+  }
+
+  function showCopied() {
+    var status = document.getElementById('world-frame-status');
+    if (status) {
+      status.hidden = false;
+      status.textContent = 'تم نسخ الرابط الحالي. إذا كان الموقع يمنع التضمين، استخدم «فتح خارجياً».';
+    }
+  }
+
+  if (!restore()) {
+    tabs = [{ id: 't1', url: '', title: 'الرئيسية', history: [], index: -1 }];
+    activeId = 't1';
+    serial = 1;
+  }
   renderTabs();
+  var initial = currentTab();
+  if (initial && initial.url) {
+    programmaticLoad = true;
+    frame.src = initial.url;
+    viewer.classList.add('active');
+    document.documentElement.classList.add('world-viewing');
+  }
+  persist();
 
   document.getElementById('mdm1-address-form').addEventListener('submit', function (event) {
     event.preventDefault();
@@ -112,19 +227,25 @@
     if (closeButton) closeButton.click();
   });
   document.getElementById('mdm1-browser-reload').addEventListener('click', function () {
-    if (frame.src && frame.src !== 'about:blank') frame.src = frame.src;
+    var tab = currentTab();
+    if (tab && tab.url) { programmaticLoad = true; frame.src = tab.url; }
   });
   backButton.addEventListener('click', function () {
     var tab = currentTab();
     if (!tab || tab.index <= 0) return;
-    tab.index -= 1; tab.url = tab.history[tab.index]; switching = true; frame.src = tab.url; renderTabs();
+    tab.index -= 1; tab.url = tab.history[tab.index]; tab.title = labelFor(tab.url); loadTab(tab);
   });
   forwardButton.addEventListener('click', function () {
     var tab = currentTab();
-    if (!tab || tab.index >= tab.history.length - 1) return;
-    tab.index += 1; tab.url = tab.history[tab.index]; switching = true; frame.src = tab.url; renderTabs();
+    if (!tab || tab.index < 0 || tab.index >= tab.history.length - 1) return;
+    tab.index += 1; tab.url = tab.history[tab.index]; tab.title = labelFor(tab.url); loadTab(tab);
   });
   document.getElementById('mdm1-browser-new-tab').addEventListener('click', function () { addTab('', 'علامة تبويب جديدة'); });
+  var externalButton = document.getElementById('mdm1-browser-external');
+  var copyButton = document.getElementById('mdm1-browser-copy');
+  if (externalButton) externalButton.addEventListener('click', openExternal);
+  if (copyButton) copyButton.addEventListener('click', copyAddress);
+
   strip.addEventListener('click', function (event) {
     var close = event.target.closest('[data-close-tab]');
     if (close) {
@@ -134,45 +255,69 @@
       if (index < 0) return;
       tabs.splice(index, 1);
       if (!tabs.length) { addTab('', 'علامة تبويب جديدة'); return; }
-      if (activeId === id) setActive(tabs[Math.max(0, index - 1)], true);
-      else renderTabs();
+      if (activeId === id) loadTab(tabs[Math.max(0, index - 1)]);
+      else { renderTabs(); persist(); }
       return;
     }
     var button = event.target.closest('[data-tab-id]');
     if (!button) return;
     var tab = tabs.find(function (item) { return item.id === button.getAttribute('data-tab-id'); });
-    if (tab) setActive(tab, true);
+    if (tab) loadTab(tab);
   });
+
   frame.addEventListener('load', function () {
     var tab = currentTab();
-    if (!tab || switching) { switching = false; renderTabs(); return; }
+    if (!tab) return;
+    if (programmaticLoad) { programmaticLoad = false; return; }
     var url = frame.src;
     if (!url || url === 'about:blank') return;
-    if (tab.url !== url) {
+    var safe = safeAddress(url);
+    if (!safe) return;
+    if (tab.url !== safe) {
       tab.history = tab.history.slice(0, tab.index + 1);
-      tab.history.push(url);
+      tab.history.push(safe);
+      tab.history = tab.history.slice(-MAX_HISTORY);
       tab.index = tab.history.length - 1;
-      tab.url = url;
-      tab.title = labelFor(url);
+      tab.url = safe;
+      tab.title = labelFor(safe);
+      renderTabs();
+      persist();
     }
-    renderTabs();
   });
+
   document.addEventListener('keydown', function (event) {
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'l') {
-      event.preventDefault(); viewer.classList.add('active'); if (address) { address.focus(); address.select(); }
-    }
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 't') {
-      event.preventDefault(); addTab('', 'علامة تبويب جديدة');
-    }
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'w' && tabs.length > 1) {
-      event.preventDefault(); var tab = currentTab(); if (tab) {
-        tabs = tabs.filter(function (item) { return item.id !== tab.id; });
-        setActive(tabs[tabs.length - 1], true);
-      }
+    if (!(event.ctrlKey || event.metaKey)) return;
+    var key = event.key.toLowerCase();
+    if (key === 'l') { event.preventDefault(); viewer.classList.add('active'); address.focus(); address.select(); }
+    if (key === 't') { event.preventDefault(); addTab('', 'علامة تبويب جديدة'); }
+    if (key === 'w' && tabs.length > 1) {
+      event.preventDefault();
+      var tab = currentTab();
+      if (!tab) return;
+      var index = tabs.findIndex(function (item) { return item.id === tab.id; });
+      tabs.splice(index, 1);
+      loadTab(tabs[Math.max(0, index - 1)]);
     }
   });
+
   window.MDM1Browser = {
-    open: function (url, title) { var safe = safeAddress(url); if (safe) addTab(safe, title || labelFor(safe)); },
-    getTabCount: function () { return tabs.length; }
+    open: function (url, title) {
+      var safe = safeAddress(url);
+      if (!safe) return false;
+      var active = currentTab();
+      if (active && !active.url) {
+        active.url = safe;
+        active.title = title || labelFor(safe);
+        active.history = [safe];
+        active.index = 0;
+        viewer.classList.add('active');
+        document.documentElement.classList.add('world-viewing');
+        loadTab(active);
+      } else addTab(safe, title || labelFor(safe));
+      return true;
+    },
+    navigate: navigate,
+    getTabCount: function () { return tabs.length; },
+    getTabs: function () { return tabs.map(function (tab) { return { title: tab.title, url: tab.url, active: tab.id === activeId }; }); }
   };
 })();
