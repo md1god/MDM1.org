@@ -103,7 +103,7 @@ test('tabs, history navigation, and tab state survive a reload', async () => {
 
 test('offline navigation restores the PWA shell without caching query strings', async () => {
   const { context, page } = await newWorldPage();
-  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
   await context.setOffline(true);
