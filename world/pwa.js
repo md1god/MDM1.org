@@ -31,7 +31,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('.install-app-btn'), function (btn) {
       if (standalone || installed) { btn.hidden = true; return; }
       btn.hidden = false;
-      var label = '⬇️ تحميل التطبيق';
+      var label = '⬇️ تثبيت التطبيق';
       if (btn.textContent !== label) btn.textContent = label;
     });
   }
@@ -43,7 +43,7 @@
     var old = document.getElementById('worldInstallModal'); if (old) old.remove();
     var kind = os(), steps;
     if (inWebView) {
-      steps = '<p>أنت تستخدم التطبيق الآن. لتثبيت نسخة مستقلة على جهازك افتح <code>mdm1.org/world</code> في متصفح Chrome (أندرويد) أو Safari (آيفون) ثم اضغط «تحميل التطبيق».</p>';
+      steps = '<p>أنت تستخدم التطبيق الآن. لتثبيت نسخة مستقلة على جهازك افتح <code>mdm1.org/world</code> في متصفح Chrome (أندرويد) أو Safari (آيفون) ثم اضغط «تثبيت التطبيق».</p>';
     } else if (kind === 'ios') {
       steps = '<ol><li>اضغط زر المشاركة <strong>⎋</strong> في Safari.</li><li>اختر <strong>إضافة إلى الشاشة الرئيسية</strong>.</li><li>اضغط <strong>إضافة</strong>.</li></ol>';
     } else if (kind === 'android') {
@@ -53,7 +53,7 @@
     }
     var modal = document.createElement('div');
     modal.id = 'worldInstallModal'; modal.className = 'world-modal';
-    modal.innerHTML = '<div class="world-modal-card" role="dialog" aria-modal="true" aria-label="تحميل التطبيق"><h2>⬇️ تحميل Core Code</h2>' + steps +
+    modal.innerHTML = '<div class="world-modal-card" role="dialog" aria-modal="true" aria-label="تثبيت التطبيق"><h2>⬇️ تثبيت Core Code</h2>' + steps +
       '<p class="world-note" style="margin:8px 0 0">التطبيق مجاني ويعمل بملء الشاشة. تُفتح المواقع داخل العارض عندما تسمح بسياسة التضمين؛ ويمكن فتح المواقع غير القابلة للتضمين في المتصفح الخارجي.</p>' +
       '<button type="button" class="world-btn" id="worldInstallClose" style="width:100%;margin-top:14px">إغلاق</button></div>';
     document.body.appendChild(modal);
