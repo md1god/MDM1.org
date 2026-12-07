@@ -131,6 +131,8 @@
 
       .mdm1-history-panel{max-height:240px;overflow:auto;padding:8px;background:#17150f;border-top:1px solid var(--w-line)}
     .mdm1-history-panel[hidden]{display:none}
+    .mdm1-history-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 2px 8px;color:#f0d58d}
+    .mdm1-history-head button{width:auto;padding:6px 10px;color:#f0d58d}
     .mdm1-history-panel button{display:block;width:100%;text-align:right;padding:9px 10px;margin:3px 0;border:1px solid var(--w-line);border-radius:8px;background:#11110e;color:#f0d58d;font:inherit;cursor:pointer;overflow-wrap:anywhere}
     .mdm1-history-panel button span{display:block;color:#aaa;font-size:.78rem;direction:ltr;text-align:left}
     .mdm1-history-empty{padding:10px;color:#aaa;font-size:.88rem}
@@ -196,7 +198,10 @@
           <button type="button" id="mdm1-browser-copy" title="نسخ الرابط الحالي" disabled>نسخ</button>
           <button type="button" id="mdm1-browser-external" title="فتح الرابط في المتصفح الخارجي" disabled>فتح خارجياً</button>
         </div>
-        <div class="mdm1-history-panel" id="mdm1-history-panel" hidden aria-label="سجل التصفح"></div>
+        <div class="mdm1-history-panel" id="mdm1-history-panel" hidden aria-label="سجل التصفح">
+          <div class="mdm1-history-head"><strong>سجل علامة التبويب الحالية</strong><button type="button" id="mdm1-history-clear">مسح السجل</button></div>
+          <div id="mdm1-history-list"></div>
+        </div>
         <div class="mdm1-tabstrip" id="mdm1-tabstrip" role="tablist" aria-label="علامات التبويب"></div>
       <div class="world-frame-wrap"><iframe class="world-frame" id="world-frame" title="عارض تطبيقات الإنترنت" referrerpolicy="no-referrer" sandbox="allow-scripts allow-forms allow-downloads allow-modals allow-presentation" allow="clipboard-read; clipboard-write; fullscreen; autoplay; encrypted-media; picture-in-picture" aria-describedby="world-frame-status world-frame-help"></iframe></div>
       <p class="world-frame-status" id="world-frame-status" role="status" aria-live="polite" hidden></p>
