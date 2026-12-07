@@ -251,3 +251,12 @@ test('opencode-bridge preset: local OpenAI-style endpoint, no hard-coded model n
   assert.ok(P.isLocal(p));
   assert.ok(p.timeoutMs >= 60000);
 });
+
+test('keyUrlFor: key page per provider, none for local/bridge, host fallback for compatible endpoints', () => {
+  assert.equal(P.keyUrlFor('groq', '', 'groq'), 'https://console.groq.com/keys');
+  assert.equal(P.keyUrlFor('openrouter', '', ''), 'https://openrouter.ai/settings/keys');
+  assert.equal(P.keyUrlFor('google', '', ''), 'https://aistudio.google.com/apikey');
+  assert.equal(P.keyUrlFor('openai-compatible', 'https://api.openai.com/v1', ''), 'https://platform.openai.com/api-keys');
+  assert.equal(P.keyUrlFor('openai-compatible', 'https://unknown.example/v1', ''), null);
+  assert.equal(P.keyUrlFor('local-openai', 'http://127.0.0.1:8787/x', 'opencode-bridge'), null);
+});
