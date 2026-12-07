@@ -219,7 +219,7 @@ test('Explorer UI: sync panel opens and Ctrl+K focuses research search', { timeo
     await page.waitForTimeout(300);
     await page.keyboard.press('Control+K');
     await page.waitForSelector('#q');
-    assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.id), 'q', 'Ctrl+K must focus the research question box');
+    await page.waitForFunction(() => document.activeElement && document.activeElement.id === 'q', null, { timeout: 5000 });
     await page.click('#cloudSyncBtn');
     await page.waitForSelector('#mufassirCloudSyncPanel');
     assert.equal(await page.locator('#mfSyncGoogle').count(), 1, 'fresh profile shows the Google sign-in button in the sync panel');
