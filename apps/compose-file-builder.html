@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مولّد ملفات Docker‑Compose السريع للقوالب الشائعة | MDM1</title>
+<meta name="description" content="أداة تفاعلية تُظهر كتالوج قوالب الحاويات، تسمح بالبحث والاختيار وتخصيص المنافذ والمجلدات والمتغيرات، وتولّد ملف docker‑compose.yml جاهزًا للنسخ أو التحميل في ثوانٍ.">
+<link rel="canonical" href="https://mdm1.org/apps/compose-file-builder.html">
+<meta property="og:title" content="مولّد ملفات Docker‑Compose السريع للقوالب الشائعة">
+<meta property="og:description" content="أداة تفاعلية تُظهر كتالوج قوالب الحاويات، تسمح بالبحث والاختيار وتخصيص المنافذ والمجلدات والمتغيرات، وتولّد ملف docker‑compose.yml جاهزًا للنسخ أو التحميل في ثوانٍ.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/compose-file-builder.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app {
+  direction: rtl;
+  font-family: inherit;
+}
+.app .card {
+  background: var(--dark);
+  color: var(--light);
+  padding: 1rem;
+  margin-bottom: 1rem;
+  border-radius: 0.5rem;
+}
+.app .row {
+  margin: 0.5rem 0;
+  display: flex;
+  flex-direction: column;
+}
+.app .label {
+  margin-bottom: 0.25rem;
+  font-weight: bold;
+}
+.app .input,
+.app .select,
+.app .textarea {
+  background: var(--dark);
+  color: var(--light);
+  border: 1px solid var(--gold-dim);
+  border-radius: 0.3rem;
+  padding: 0.4rem;
+}
+.app .textarea {
+  resize: vertical;
+}
+.app .button {
+  background: var(--gold);
+  color: var(--dark);
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 0.3rem;
+  cursor: pointer;
+  margin-left: 0.5rem;
+}
+.app .button.sec {
+  background: var(--gold-dim);
+}
+.app .out {
+  width: 100%;
+  background: var(--dark);
+  color: var(--light);
+  border: 1px solid var(--gold-dim);
+  padding: 0.5rem;
+  font-family: monospace;
+}
+.app .badge {
+  background: var(--gold-bright);
+  color: var(--dark);
+  padding: 0.2rem 0.5rem;
+  border-radius: 0.2rem;
+  display: inline-block;
+  margin-bottom: 0.5rem;
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "ComposeForge", "url": "https://mdm1.org/apps/compose-file-builder.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل يمكن تعديل القالب بعد توليد الملف؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، يمكنك تعديل ملف <code>docker-compose.yml</code> يدوياً أو إعادة توليده بتغييرات جديدة عبر الواجهة."}}, {"@type": "Question", "name": "هل تدعم القوالب أكثر من خدمة واحدة؟", "acceptedAnswer": {"@type": "Answer", "text": "بالتأكيد، يمكنك اختيار عدة قوالب في آن واحد وسيتم دمجها داخل قسم <code>services</code> في الملف الناتج."}}, {"@type": "Question", "name": "كيف أضيف متغيّرات بيئة مخصّصة لكل خدمة؟", "acceptedAnswer": {"@type": "Answer", "text": "اكتب المتغيّرات في حقل \"متغيّرات البيئة\" على شكل سطر <code>KEY=VALUE</code> ثم اضغط \"توليد ملف YAML\". سيظهر كل المتغيّرات تحت الخدمة المختارة."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">ComposeForge</h1>
+  <p class="page-sub">أداة تفاعلية تُظهر كتالوج قوالب الحاويات، تسمح بالبحث والاختيار وتخصيص المنافذ والمجلدات والمتغيرات، وتولّد ملف docker‑compose.yml جاهزًا للنسخ أو التحميل في ثوانٍ.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app" dir="rtl">
+  <p>
+    يولد التطبيق ملف <code>docker-compose.yml</code> جاهزًا في ثوانٍ، ويُظهر كتالوجًا متكاملاً لقوالب التطبيقات الشائعة مثل WordPress، MySQL، Redis، Node.js، وNginx. يمكن للمستخدم البحث بسهولة بين القوالب، اختيار ما يحتاجه، ثم تعديل إعدادات المنافذ والمجلدات ومتغيرات البيئة بحسب المتطلبات. بعد الانتهاء، يتم عرض المعاينة فورًا مع زرٍّ لنسخ المحتوى أو تنزيله كملف جاهز للاستخدام في بيئة الحاويات.
+  </p>
+
+  <div class="card divider">
+    <h2 class="badge">قائمة القوالب</h2>
+    <div class="row">
+      <label for="search" class="label">بحث:</label>
+      <input id="search" class="input" type="text" placeholder="اكتب اسم القالب"/>
+    </div>
+    <select id="templateSelect" class="select" multiple size="6">
+      <option value="wordpress">WordPress</option>
+      <option value="mysql">MySQL</option>
+      <option value="redis">Redis</option>
+      <option value="node">Node.js</option>
+      <option value="nginx">Nginx</option>
+      <option value="mongo">MongoDB</option>
+    </select>
+  </div>
+
+  <div class="card divider" id="configSection" style="display:none;">
+    <h3 class="badge">إعدادات الخدمة</h3>
+    <div class="row">
+      <label for="ports" class="label">المنافذ (HOST:CONTAINER):</label>
+      <textarea id="ports" class="textarea" rows="2" placeholder="مثال: 8080:80"></textarea>
+    </div>
+    <div class="row">
+      <label for="volumes" class="label">المجلدات (HOST:CONTAINER):</label>
+      <textarea id="volumes" class="textarea" rows="2" placeholder="مثال: ./data:/var/www/html"></textarea>
+    </div>
+    <div class="row">
+      <label for="env" class="label">متغيّرات البيئة (KEY=VALUE):</label>
+      <textarea id="env" class="textarea" rows="2" placeholder="مثال: WORDPRESS_DB_PASSWORD=secret"></textarea>
+    </div>
+    <button id="generateBtn" class="button">توليد ملف YAML</button>
+  </div>
+
+  <div class="card divider" id="resultSection" style="display:none;">
+    <h4 class="badge">معاينة <code>docker-compose.yml</code></h4>
+    <textarea id="result" class="out" rows="12" readonly></textarea>
+    <div class="row">
+      <button id="copyBtn" class="button sec">نسخ إلى الحافظة</button>
+      <button id="downloadBtn" class="button sec">تحميل الملف</button>
+    </div>
+  </div>
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>هل يمكن تعديل القالب بعد توليد الملف؟</h3><p>نعم، يمكنك تعديل ملف &lt;code&gt;docker-compose.yml&lt;/code&gt; يدوياً أو إعادة توليده بتغييرات جديدة عبر الواجهة.</p><h3>هل تدعم القوالب أكثر من خدمة واحدة؟</h3><p>بالتأكيد، يمكنك اختيار عدة قوالب في آن واحد وسيتم دمجها داخل قسم &lt;code&gt;services&lt;/code&gt; في الملف الناتج.</p><h3>كيف أضيف متغيّرات بيئة مخصّصة لكل خدمة؟</h3><p>اكتب المتغيّرات في حقل &quot;متغيّرات البيئة&quot; على شكل سطر &lt;code&gt;KEY=VALUE&lt;/code&gt; ثم اضغط &quot;توليد ملف YAML&quot;. سيظهر كل المتغيّرات تحت الخدمة المختارة.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="consulting-offer-forge.html" style="color:var(--gold-bright);font-weight:700">مولّد العروض التجارية واستراتيجية التسويق</a><span style="opacity:.75"> — تطبيق يحوّل خدمة المستشار وخبرته وجمهوره وميزانيته إلى عرض تجاري كامل مع تسعير ووعود وجدول زمني واستراتيجية…</span></li><li style="margin:.5rem 0"><a href="deploy-sandbox.html" style="color:var(--gold-bright);font-weight:700">لوحة محلية لإدارة نشر الحاويات ومحاكاة Docker وKubernetes</a><span style="opacity:.75"> — لوحة محلية لإدارة نشر تطبيقات الحاويات ومحاكاة Docker وKubernetes وPodman، تشمل إصدارات وتراجعًا فوريًا…</span></li><li style="margin:.5rem 0"><a href="play-session-studio.html" style="color:var(--gold-bright);font-weight:700">لوحة إعدادات لعبة محلية: ملفات شخصية وتعديلات</a><span style="opacity:.75"> — لوحة محلية لإنشاء ملفات تشغيل مخصصة للعبة: ضبط الرسومات والواجهة والأصوات والمؤشر، معاينة فورية، حفظ ملفات…</span></li><li style="margin:.5rem 0"><a href="vocal-free-studio.html" style="color:var(--gold-bright);font-weight:700">أداة إزالة الصوت الغنائي من ملفات الموسيقى</a><span style="opacity:.75"> — ترفع ملفًا موسيقيًا وتستخلص نسخة خالية تقريبًا من الغناء بالاعتماد على إزالة القناة الوسطى عبر WebAudio، مع…</span></li><li style="margin:.5rem 0"><a href="web-console-filemanager.html" style="color:var(--gold-bright);font-weight:700">مدير ملفات متصفح بواجهة نصية مشابهة لـ Vim مع معاينة فورية</a><span style="opacity:.75"> — استعرض ملفاتك، انقلها، احذفها وأعد تسميتها بواجهة نصية سريعة وشبيهة بـ Vim، مع معاينة الصور والنصوص والPDF…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-07 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+(() => {
+  const templates = {
+    wordpress: { image: 'wordpress:latest', depends_on: ['mysql'] },
+    mysql: { image: 'mysql:5.7', environment: ['MYSQL_ROOT_PASSWORD=example'] },
+    redis: { image: 'redis:alpine' },
+    node: { image: 'node:14' },
+    nginx: { image: 'nginx:stable' },
+    mongo: { image: 'mongo:4.4' }
+  };
+
+  const searchInput = document.getElementById('search');
+  const templateSelect = document.getElementById('templateSelect');
+  const configSection = document.getElementById('configSection');
+  const resultSection = document.getElementById('resultSection');
+  const generateBtn = document.getElementById('generateBtn');
+  const copyBtn = document.getElementById('copyBtn');
+  const downloadBtn = document.getElementById('downloadBtn');
+  const resultArea = document.getElementById('result');
+
+  // Filter template options based on search term
+  searchInput.addEventListener('input', () => {
+    const term = searchInput.value.trim().toLowerCase();
+    Array.from(templateSelect.options).forEach(opt => {
+      const match = opt.text.toLowerCase().includes(term);
+      opt.style.display = match ? '' : 'none';
+    });
+  });
+
+  // Show config section when at least one template is selected
+  templateSelect.addEventListener('change', () => {
+    const anySelected = Array.from(templateSelect.selectedOptions).some(opt => opt.style.display !== 'none');
+    configSection.style.display = anySelected ? 'block' : 'none';
+    resultSection.style.display = 'none';
+  });
+
+  // Build YAML string
+  function buildYAML(selected) {
+    const lines = [];
+    lines.push("version: '3'");
+    lines.push('services:');
+    selected.forEach(name => {
+      const cfg = templates[name] || {};
+      lines.push(`  ${name}:`);
+      lines.push(`    image: ${cfg.image || name}`);
+      if (cfg.depends_on) {
+        lines.push('    depends_on:');
+        cfg.depends_on.forEach(dep => lines.push(`      - ${dep}`));
+      }
+      const ports = document.getElementById('ports').value.trim();
+      if (ports) {
+        lines.push('    ports:');
+        ports.split('\n').forEach(p => {
+          const trimmed = p.trim();
+          if (trimmed) lines.push(`      - "${trimmed}"`);
+        });
+      }
+      const volumes = document.getElementById('volumes').value.trim();
+      if (volumes) {
+        lines.push('    volumes:');
+        volumes.split('\n').forEach(v => {
+          const trimmed = v.trim();
+          if (trimmed) lines.push(`      - "${trimmed}"`);
+        });
+      }
+      const env = document.getElementById('env').value.trim();
+      if (env) {
+        lines.push('    environment:');
+        env.split('\n').forEach(e => {
+          const trimmed = e.trim();
+          if (trimmed) lines.push(`      - ${trimmed}`);
+        });
+      } else if (cfg.environment) {
+        lines.push('    environment:');
+        cfg.environment.forEach(e => lines.push(`      - ${e}`));
+      }
+    });
+    return lines.join('\n');
+  }
+
+  // Generate button
+  generateBtn.addEventListener('click', () => {
+    const selected = Array.from(templateSelect.selectedOptions)
+      .filter(opt => opt.style.display !== 'none')
+      .map(opt => opt.value);
+    if (!selected.length) {
+      resultArea.value = '# لم يتم اختيار أي قالب';
+      resultSection.style.display = 'block';
+      return;
+    }
+    const yaml = buildYAML(selected);
+    resultArea.value = yaml;
+    resultSection.style.display = 'block';
+  });
+
+  // Copy to clipboard using execCommand
+  copyBtn.addEventListener('click', () => {
+    const temp = document.createElement('textarea');
+    temp.value = resultArea.value;
+    document.body.appendChild(temp);
+    temp.select();
+    document.execCommand('copy');
+    document.body.removeChild(temp);
+    // brief visual feedback
+    const orig = copyBtn.textContent;
+    copyBtn.textContent = 'تم النسخ';
+    setTimeout(() => { copyBtn.textContent = orig; }, 1500);
+  });
+
+  // Download as file
+  downloadBtn.addEventListener('click', () => {
+    const blob = new Blob([resultArea.value], { type: 'text/yaml' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'docker-compose.yml';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+})();
+</script>
+</body>
+</html>
