@@ -144,5 +144,12 @@ test('sensitive query values are not written to browser history storage', async 
   const stored = await page.evaluate(() => localStorage.getItem('mdm1_world_browser_state_v2') || '');
   assert.equal(stored.includes('private-value'), false);
   assert.equal(stored.includes('access_token'), false);
+
+  await page.locator('#mdm1-address').fill('https://example.com/callback?client_secret=private-secret');
+  await page.locator('#mdm1-address-form button[type="submit"]').click();
+  await page.waitForFunction(() => document.querySelector('#world-frame').src.includes('client_secret='));
+  const clientSecretStored = await page.evaluate(() => localStorage.getItem('mdm1_world_browser_state_v2') || '');
+  assert.equal(clientSecretStored.includes('private-secret'), false);
+  assert.equal(clientSecretStored.includes('client_secret'), false);
   await context.close();
 });
