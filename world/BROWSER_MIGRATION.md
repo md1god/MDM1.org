@@ -7,7 +7,7 @@ The primary product is the installable web application in `world/`. The Windows 
 - Browser toolbar inside the existing viewer: home, back, forward, reload, address/search, new tab, copy current URL, and open current URL in a separate browser context.
 - Address bar accepts HTTPS URLs and sends ordinary search terms to DuckDuckGo.
 - URL validation reuses the portal's HTTPS/private-host policy; credentials in URLs and private/local destinations are rejected. The portal's explicitly allow-listed onion destinations retain their existing special handling.
-- Internal tab metadata and per-tab address-bar history are saved in local storage and restored after a reload or PWA restart. URLs containing authentication or secret-like query/fragment parameters (for example tokens, authorization codes, session IDs, API keys, or passwords) are excluded from browser-tab history, favorites, recent links, and custom-link storage.
+- Internal tab metadata and per-tab address-bar history are saved in local storage and restored after a reload or PWA restart. URLs containing authentication or secret-like query/fragment parameters (for example tokens, authorization codes, session IDs, API keys, or passwords) are excluded from browser-tab history, favorites, recent links, and custom-link storage. Existing local entries are filtered and rewritten at startup so older sensitive URLs are scrubbed from these stores.
 - Tab count and per-tab history are bounded (12 tabs, 50 history entries per tab).
 - Opening a service from the catalogue creates or reuses a browser tab instead of bypassing the tab model.
 - The current tab can be added to or removed from the portal's existing local favorites list.
