@@ -114,6 +114,7 @@ jobs:
           assert "mdm1-history-clear" in browser and "mdm1-history-clear" in page, "Current-tab history must be clearable"
           assert "mdm1-history-clear-all" in browser and "mdm1-history-clear-all" in page, "All-tab history must be clearable"
           assert "data-history-index" in browser, "History entries must support navigation"
+          assert "tabs.some(function (item) { return item.history.length > 0; })" in browser, "History must remain accessible when a background tab has entries"
           assert "role=" in browser and "ArrowRight" in browser and "ArrowLeft" in browser, "Browser tabs must support keyboard navigation"
           assert "mdm1-tab-close" in browser and "<button type=" in browser, "Tab close controls must be real keyboard-accessible buttons"
           assert "document.documentElement.dir === 'rtl'" in browser, "Tab arrow-key navigation must respect RTL layout"
