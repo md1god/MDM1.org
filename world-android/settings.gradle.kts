@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "MDM1WorldAndroid"
+rootProject.name = "World"
 include(":app")
