@@ -31,6 +31,7 @@ jobs:
           node --check world/browser.js
           node --check world/pwa.js
           node --check world/sw.js
+          node --check world/tests/pwa-browser.test.mjs
 
       - name: Parse inline JavaScript in the PWA document
         run: |
@@ -113,6 +114,7 @@ jobs:
           assert "document.documentElement.dir === 'rtl'" in browser, "Tab arrow-key navigation must respect RTL layout"
           assert "function isPersistableUrl(raw)" in browser, "Persisted browser URLs must be screened"
           assert "access[_-]?token" in browser, "Sensitive authentication URL parameters must not be persisted"
+          assert "u0000-\\u001f\\u007f" in browser and "u0000-\\u0020" not in browser, "Address bar must allow spaces in search terms while rejecting control characters"
           assert "MDM1WorldCanPersistUrl=canPersistUrl" in page, "Favorites and recent links must share the sensitive URL policy"
           assert "canPersistUrl(x.url)" in page, "Persisted favorites and recent links must be filtered"
           assert "localStorage.setItem(customKey,JSON.stringify(customLinks))" in page, "Legacy custom links must be scrubbed on startup"
