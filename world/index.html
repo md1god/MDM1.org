@@ -200,7 +200,7 @@
       <h2>قواعد المنصة</h2>
       <div class="world-principles">
         <article class="world-principle"><strong>هوية منصتك في مكان واحد</strong><p>حسابك داخل MDM1 هو نقطة الهوية والمفضلات وسجل استخدام تطبيقات المنصة. لا نخزن كلمات مرور المواقع الخارجية.</p></article>
-        <article class="world-principle"><strong>فتح آمن داخل التطبيق</strong><p>نفتح التطبيقات داخل العارض المدمج لمنع الخروج المفاجئ من MDM1. بعض المواقع تمنع التضمين لأسباب أمنية؛ في هذه الحالة استخدم ملء الشاشة داخل التطبيق.</p></article>
+        <article class="world-principle"><strong>فتح آمن داخل التطبيق</strong><p>نفتح المواقع داخل العارض عندما تسمح سياسة الموقع بذلك. إذا منع الموقع التضمين، استخدم «فتح خارجياً» للانتقال إلى متصفح الجهاز أو «نسخ» لنقل الرابط.</p></article>
         <article class="world-principle"><strong>لا أرباح وهمية</strong><p>لن يظهر رصيد قابل للسحب قبل تحصيل إيراد حقيقي والتحقق من وجود حق واضح في توزيعه.</p></article>
       </div>
     </section>
@@ -292,7 +292,7 @@ function openInApp(url,name){
 function closeViewer(fromPop){viewer.classList.remove('active');document.documentElement.classList.remove('world-viewing');frame.src='about:blank';currentUrl='';setFrameStatus('',false);syncNativeDirect();if(!fromPop){try{if(history.state&&history.state.worldViewer)history.back();}catch(e){}}}
 window.addEventListener('popstate',function(){if(viewer.classList.contains('active'))closeViewer(true);});
 frame.addEventListener('error',function(){setFrameStatus(EMBED_BLOCKED_MESSAGE,true);});
-frame.addEventListener('load',function(){if(!currentUrl||frame.src==='about:blank')return;setFrameStatus('استلم المتصفح حدث تحميل الإطار. لا يمكن التحقق عبر أصل مختلف من رفض التضمين؛ إذا بقيت صفحة فارغة فالموقع المضمّن يمنع X-Frame-Options/CSP frame-ancestors وليس زر MDM1.',false);});
+frame.addEventListener('load',function(){if(!currentUrl||frame.src==='about:blank')return;setFrameStatus('اكتمل حدث تحميل الإطار، لكن لا يمكن التحقق عبر أصل مختلف من ظهور المحتوى أو سبب الصفحة الفارغة. إذا لم يظهر الموقع، جرّب «فتح خارجياً» أو «نسخ».',false);});
 document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a||a.hasAttribute('data-world-external'))return;var h=a.getAttribute('href')||'';if(!h||h.charAt(0)==='#'||/^(javascript|mailto|tel):/i.test(h))return;var u;try{u=new URL(a.href,location.href);}catch(x){return;}if(u.origin!==location.origin){if(!safeUrl(u.href))return;e.preventDefault();openInApp(u.href,(a.textContent||'').trim());return;}if(a.target&&a.target!=='_self'){e.preventDefault();location.assign(u.href);}},true);
 window.open=function(u){if(u){try{var x=new URL(u,location.href);if(x.origin===location.origin)location.assign(x.href);else openInApp(x.href,'');}catch(e){}}return null;};
 var customKey='mdm1_world_custom_links_v1',customLinks=[];
