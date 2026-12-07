@@ -140,6 +140,8 @@ public partial class MainWindow : Window
             return;
         }
         _core?.ExecuteScriptAsync(AdBlocker.HideAdsJavaScript);
+        if (world_address_input is not null && _core is not null)
+            world_address_input.Text = _core.Source;
     }
 
     private void Core_DOMContentLoaded(object? sender, CoreWebView2DOMContentLoadedEventArgs e)
@@ -174,6 +176,7 @@ public partial class MainWindow : Window
             var safe = SafeDirectUrl(url);
             if (safe is null) { ShowError("Blocked unsafe `openNative`. HTTPS + official `.onion` only; no `javascript/data/file/http/local`."); return; }
             _nativeDirect = true;
+            world_address_input.Text = safe;
             _core?.Navigate(safe);
         });
     }
@@ -181,7 +184,7 @@ public partial class MainWindow : Window
     public void OpenWorld() => GoHome();
     public void GoHome()
     {
-        Dispatcher.InvokeAsync(() => { _nativeDirect = false; _core?.Navigate(WorldStartUrl); });
+        Dispatcher.InvokeAsync(() => { _nativeDirect = false; world_address_input.Text = WorldStartUrl; _core?.Navigate(WorldStartUrl); });
     }
     public void GoBack() => Dispatcher.InvokeAsync(() => { if (_core?.CanGoBack == true) _core.GoBack(); });
     public void Reload() => Dispatcher.InvokeAsync(() => _core?.Reload());
@@ -274,6 +277,38 @@ public partial class MainWindow : Window
         world_error_view.Visibility = Visibility.Visible;
     }
 
+    private void NavigateFromAddress()
+    {
+        var raw = world_address_input.Text.Trim();
+        if (raw.Length == 0) return;
+
+        var candidate = raw;
+        if (!candidate.Contains("://", StringComparison.Ordinal) &&
+            !candidate.StartsWith("about:", StringComparison.OrdinalIgnoreCase))
+        {
+            candidate = candidate.Contains('.') && !candidate.Contains(' ')
+                ? "https://" + candidate
+                : "https://duckduckgo.com/?q=" + Uri.EscapeDataString(candidate);
+        }
+
+        if (!Uri.TryCreate(candidate, UriKind.Absolute, out var parsed) ||
+            !string.Equals(parsed.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+        {
+            ShowError("أدخل رابط HTTPS صالحاً أو عبارة بحث. تم رفض المخطط غير الآمن.");
+            return;
+        }
+
+        OpenNative(parsed.AbsoluteUri);
+    }
+
+    private void world_address_input_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter) return;
+        e.Handled = true;
+        NavigateFromAddress();
+    }
+
+    private void world_go_button_Click(object sender, RoutedEventArgs e) => NavigateFromAddress();
     private void world_home_button_Click(object sender, RoutedEventArgs e) => GoHome();
     private void world_back_button_Click(object sender, RoutedEventArgs e) => GoBack();
     private void world_reload_button_Click(object sender, RoutedEventArgs e) => Reload();
