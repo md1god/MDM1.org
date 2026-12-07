@@ -48,6 +48,7 @@
   }
 
   function isPersistableUrl(raw) {
+    if (typeof window.MDM1WorldCanPersistUrl === 'function') return window.MDM1WorldCanPersistUrl(raw);
     var safe = safeAddress(raw);
     if (!safe) return false;
     try {
