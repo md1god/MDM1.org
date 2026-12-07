@@ -58,8 +58,12 @@ async function newWorldPage() {
     body: '<!doctype html><html><head><title>Mock external site</title></head><body>External test page</body></html>'
   }));
   await page.goto(baseUrl + '/world/', { waitUntil: 'domcontentloaded' });
-  await page.locator('#mdm1-address-form').waitFor();
+  await page.locator('#mdm1-address-form').waitFor({ state: 'attached' });
   await page.waitForFunction(() => !!window.MDM1Browser);
+  await page.locator('#world-categories .world-category-toggle').first().click();
+  await page.locator('#world-page-services .world-service-open').first().click();
+  await page.locator('#mdm1-address-form').waitFor({ state: 'visible' });
+  await page.locator('#mdm1-browser-new-tab').click();
   return { context, page };
 }
 
@@ -88,7 +92,7 @@ test('tabs, history navigation, and tab state survive a reload', async () => {
   await page.waitForFunction(() => document.querySelector('#world-frame').src === 'https://example.com/first');
 
   await page.locator('#mdm1-browser-new-tab').click();
-  assert.equal(await page.locator('#mdm1-tabstrip [role="tab"]').count(), 2);
+  assert.equal(await page.locator('#mdm1-tabstrip [role="tab"]').count(), 3);
   await page.locator('#mdm1-address').fill('https://example.org/second-tab');
   await page.locator('#mdm1-address-form button[type="submit"]').click();
   await page.waitForFunction(() => document.querySelector('#world-frame').src === 'https://example.org/second-tab');
@@ -99,7 +103,7 @@ test('tabs, history navigation, and tab state survive a reload', async () => {
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => !!window.MDM1Browser);
   const state = await page.evaluate(() => JSON.parse(localStorage.getItem('mdm1_world_browser_state_v2')));
-  assert.equal(state.tabs.length, 2);
+  assert.equal(state.tabs.length, 3);
   assert.ok(state.tabs.some(tab => tab.url === 'https://example.org/second-tab'));
   assert.ok(state.tabs.every(tab => tab.history.length <= 1), 'clear-all must retain only each tab current URL');
   await context.close();
