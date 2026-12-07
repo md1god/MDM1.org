@@ -98,5 +98,7 @@ jobs:
           page = (root / "world/index.html").read_text(encoding="utf-8")
           assert "mdm1-history-panel" in browser and "mdm1-history-panel" in page, "History panel must be wired in both JS and HTML"
           assert "data-history-index" in browser, "History entries must support navigation"
-          print("Manifest, shell assets, offline fallback rules, and browser history wiring are valid.")
+          assert "fe[89ab][0-9a-f]" in page, "Private IPv6 link-local ranges must be blocked"
+          assert "EMBED_BLOCKED_MESSAGE" not in page, "Do not claim iframe load failures can be reliably detected"
+          print("Manifest, shell assets, offline fallback rules, browser history wiring, and URL safety guards are valid.")
           PY
