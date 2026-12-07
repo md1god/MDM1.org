@@ -23,7 +23,9 @@ const mime = {
 before(async () => {
   server = http.createServer(async (req, res) => {
     const pathname = new URL(req.url, 'http://127.0.0.1').pathname;
-    const relative = decodeURIComponent(pathname).replace(/^\/+/, '') || 'world/index.html';
+    const relative = pathname === '/' || pathname === '/world/'
+      ? 'world/index.html'
+      : decodeURIComponent(pathname).replace(/^\/+/, '');
     const file = path.resolve(root, relative);
     if (!file.startsWith(root + path.sep)) {
       res.writeHead(403).end('Forbidden');
