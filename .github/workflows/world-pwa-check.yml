@@ -1,0 +1,96 @@
+name: World PWA checks
+
+on:
+  pull_request:
+    paths:
+      - "world/**"
+      - ".github/workflows/world-pwa-check.yml"
+  push:
+    branches: [main]
+    paths:
+      - "world/**"
+      - ".github/workflows/world-pwa-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Parse standalone JavaScript files
+        run: |
+          node --check world/browser.js
+          node --check world/pwa.js
+          node --check world/sw.js
+
+      - name: Parse inline JavaScript in the PWA document
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          import subprocess
+          import tempfile
+
+          class Scripts(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.current = None
+                  self.items = []
+
+              def handle_starttag(self, tag, attrs):
+                  if tag.lower() != "script":
+                      return
+                  attrs = dict(attrs)
+                  if attrs.get("src"):
+                      return
+                  kind = attrs.get("type", "text/javascript").split(";")[0].strip().lower()
+                  if kind not in ("", "text/javascript", "application/javascript", "module"):
+                      return
+                  self.current = []
+
+              def handle_data(self, data):
+                  if self.current is not None:
+                      self.current.append(data)
+
+              def handle_endtag(self, tag):
+                  if tag.lower() == "script" and self.current is not None:
+                      self.items.append("".join(self.current))
+                      self.current = None
+
+          parser = Scripts()
+          parser.feed(Path("world/index.html").read_text(encoding="utf-8"))
+          for index, source in enumerate(parser.items):
+              with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8") as script:
+                  script.write(source)
+                  script.flush()
+                  subprocess.run(["node", "--check", script.name], check=True)
+          print(f"Parsed {len(parser.items)} inline JavaScript block(s).")
+          PY
+
+      - name: Validate PWA manifest and shell assets
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          root = Path(".")
+          manifest = json.loads((root / "world/manifest.webmanifest").read_text(encoding="utf-8"))
+          assert manifest.get("start_url") and manifest.get("scope") == "/world/"
+          for icon in manifest.get("icons", []):
+              path = icon.get("src", "").lstrip("/")
+              assert path and (root / path).is_file(), f"Missing manifest icon: {path}"
+
+          sw = (root / "world/sw.js").read_text(encoding="utf-8")
+          assert "'/world/browser.js'" in sw, "browser.js must be included in the offline shell"
+          assert "'/world/pwa.js'" in sw, "pwa.js must be included in the offline shell"
+          print("Manifest JSON and PWA shell assets are valid.")
+          PY
