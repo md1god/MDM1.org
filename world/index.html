@@ -320,7 +320,9 @@ function renderQuickAccess(){var box=document.getElementById('world-quick-access
 function syncNativeDirect(){var b=document.getElementById('world-native-direct');if(!b)return;var can=!!(window.MDM1AndroidShell&&window.MDM1AndroidShell.openNative);b.hidden=!can;b.disabled=!currentUrl;}
 function normalizeCustomLink(item){if(!item||typeof item!=='object')return null;var url=safeUrl(item.url);var name=String(item.name||'').trim().slice(0,80);var category=String(item.category||'').slice(0,40);var id=String(item.id||'').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,80);if(!url||!canPersistUrl(url)||!name)return null;if(!cats.some(function(c){return c[0]===category;}))return null;return {id:id||('u'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)),name:name,url:url,category:category};}
 try{var rawCustom=JSON.parse(localStorage.getItem(customKey)||'[]');if(Array.isArray(rawCustom))customLinks=rawCustom.map(normalizeCustomLink).filter(Boolean);}catch(e){customLinks=[];}
+try{localStorage.setItem(customKey,JSON.stringify(customLinks));}catch(e){}
 favorites=readLocalList(favKey);recent=readLocalList(recentKey);
+writeLocalList(favKey,favorites);writeLocalList(recentKey,recent);
 var addForm=document.getElementById('world-add-form'),editingId=null;
 var categorySelect=document.getElementById('world-link-category');cats.forEach(function(cat){var op=document.createElement('option');op.value=cat[0];op.textContent=cat[1];categorySelect.appendChild(op);});
 function saveCustom(){try{localStorage.setItem(customKey,JSON.stringify(customLinks));return true;}catch(e){document.getElementById('world-form-status').textContent='تعذر الحفظ على هذا الجهاز.';return false;}}
