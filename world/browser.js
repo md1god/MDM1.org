@@ -123,7 +123,8 @@
 
   function renderTabs() {
     strip.innerHTML = tabs.map(function (tab) {
-      return '<button type="button" class="mdm1-tab" role="tab" data-tab-id="' +
+      return '<button type="button" class="mdm1-tab" role="tab" tabindex="' +
+        (tab.id === activeId ? '0' : '-1') + '" data-tab-id="' +
         escapeHtml(tab.id) + '" aria-selected="' + (tab.id === activeId ? 'true' : 'false') + '">' +
         '<span>' + escapeHtml(tab.title || labelFor(tab.url)) + '</span>' +
         '<span class="mdm1-tab-close" data-close-tab="' + escapeHtml(tab.id) + '" aria-label="إغلاق علامة التبويب">×</span></button>';
@@ -342,6 +343,23 @@
       loadTab(tab);
     });
   }
+
+  strip.addEventListener('keydown', function (event) {
+    var focused = event.target.closest('[data-tab-id]');
+    if (!focused || !tabs.length) return;
+    var currentIndex = tabs.findIndex(function (tab) { return tab.id === focused.getAttribute('data-tab-id'); });
+    if (currentIndex < 0) return;
+    var nextIndex = currentIndex;
+    if (event.key === 'ArrowRight') nextIndex = Math.min(tabs.length - 1, currentIndex + 1);
+    else if (event.key === 'ArrowLeft') nextIndex = Math.max(0, currentIndex - 1);
+    else if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = tabs.length - 1;
+    else return;
+    event.preventDefault();
+    loadTab(tabs[nextIndex]);
+    var nextButton = strip.querySelector('[data-tab-id="' + tabs[nextIndex].id + '"]');
+    if (nextButton) nextButton.focus();
+  });
 
   strip.addEventListener('click', function (event) {
     var close = event.target.closest('[data-close-tab]');
