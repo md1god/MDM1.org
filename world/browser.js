@@ -8,6 +8,7 @@
   var historyList = document.getElementById('mdm1-history-list');
   var historyButton = document.getElementById('mdm1-browser-history');
   var historyClearButton = document.getElementById('mdm1-history-clear');
+  var historyClearAllButton = document.getElementById('mdm1-history-clear-all');
   var address = document.getElementById('mdm1-address');
   var backButton = document.getElementById('mdm1-browser-back');
   var forwardButton = document.getElementById('mdm1-browser-forward');
@@ -337,6 +338,19 @@
     if (status) {
       status.hidden = false;
       status.textContent = 'تم مسح سجل علامة التبويب الحالية مع الاحتفاظ بالصفحة المفتوحة.';
+    }
+  });
+  if (historyClearAllButton) historyClearAllButton.addEventListener('click', function () {
+    tabs.forEach(function (tab) {
+      tab.history = tab.url && isPersistableUrl(tab.url) ? [tab.url] : [];
+      tab.index = tab.history.length ? 0 : -1;
+    });
+    persist();
+    renderTabs();
+    var status = document.getElementById('world-frame-status');
+    if (status) {
+      status.hidden = false;
+      status.textContent = 'تم مسح سجل جميع علامات التبويب مع الإبقاء على الصفحات المفتوحة.';
     }
   });
   if (historyButton && historyPanel) {
