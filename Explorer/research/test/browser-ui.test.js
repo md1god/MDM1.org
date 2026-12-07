@@ -155,6 +155,47 @@ test('Explorer UI: navigation, research controls, Quran entry, and mobile layout
   }
 });
 
+test('Explorer UI: understanding layers all enabled by default and persistence survives reload', { timeout: 90000 }, async (t) => {
+  if (!canResolve('playwright')) { t.skip('playwright is not installed; run npm install and npx playwright install chromium'); return; }
+  let chromium;
+  try { chromium = require('playwright').chromium; } catch (error) { t.skip('Playwright could not be loaded: ' + error.message); return; }
+  let browser;
+  try {
+    browser = await chromium.launch({ headless: process.env.PW_HEADED !== '1', slowMo: process.env.PW_HEADED === '1' ? 80 : 0 });
+  } catch (error) { t.skip('Chromium is not installed: ' + error.message); return; }
+  const { server, base } = await startServer();
+  try {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const page = await context.newPage();
+    await page.goto(base + '/', { waitUntil: 'networkidle' });
+    await page.waitForSelector('.mf-nav');
+    await page.click('[data-section="understanding"]');
+    await page.waitForSelector('[data-layer]');
+    assert.equal(await page.locator('[data-layer]').count(), 31, 'all understanding layers are shown');
+    assert.equal(await page.locator('[data-layer]:checked').count(), 31, 'all layers enabled by default');
+    await page.locator('[data-layer="literal"]').uncheck();
+    assert.equal(await page.locator('[data-layer]:checked').count(), 30);
+    await page.waitForTimeout(400);
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.waitForSelector('.mf-nav');
+    await page.click('[data-section="understanding"]');
+    await page.waitForSelector('[data-layer]');
+    assert.equal(await page.locator('[data-layer="literal"]').isChecked(), false, 'layer choice must persist across reload');
+    assert.equal(await page.locator('[data-layer]:checked').count(), 30);
+    await page.locator('[data-layer="literal"]').check();
+    await page.waitForTimeout(400);
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.waitForSelector('.mf-nav');
+    await page.click('[data-section="understanding"]');
+    await page.waitForSelector('[data-layer]');
+    assert.equal(await page.locator('[data-layer]:checked').count(), 31, 're-enabled layer must persist across reload');
+    await context.close();
+  } finally {
+    try { await browser.close(); } catch (error) {}
+    server.kill();
+  }
+});
+
 test('Explorer UI: provider connection failure and offline recovery remain explicit', { timeout: 90000 }, async (t) => {
   if (!canResolve('playwright')) { t.skip('playwright is not installed; run npm install and npx playwright install chromium'); return; }
   let chromium;

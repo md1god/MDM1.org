@@ -7,7 +7,7 @@
   function safeHref(u, fallback) { try { var p = new URL(String(u || ''), 'https://invalid.local/'); if ((p.protocol === 'https:' || p.protocol === 'http:') && p.hostname !== 'invalid.local') return p.href; } catch (e) {} return fallback || '#'; }
   var Projects = window.MufassirProjects, KB = window.MufassirKB, Quran = window.MufassirQuran, Understanding = window.MufassirUnderstanding, Research = window.MufassirResearch, Team = window.MufassirTeam, Tasks = window.MufassirTasks, FS = window.MufassirFS, AutoSync = window.MufassirAutoSync, Providers = window.MufassirProviders, Connectors = window.MufassirConnectors, Report = window.MufassirReport, Embed = window.MufassirEmbed, Secrets = window.MufassirSecrets, SafePath = window.MufassirSafePath, Handles = window.MufassirHandles;
 
-  var state = { store: null, projects: null, kb: null, tasks: null, team: null, connectors: null, cloudSync: null, project: null, fs: null, section: 'home', embedderType: 'builtin', lastResearch: null, provider: null, providers: [], quranCorpus: null, understandingLayers: ['literal','linguistic','analytical','critical','metacognitive'] };
+  var state = { store: null, projects: null, kb: null, tasks: null, team: null, connectors: null, cloudSync: null, project: null, fs: null, section: 'home', embedderType: 'builtin', lastResearch: null, provider: null, providers: [], quranCorpus: null, understandingLayers: (Understanding ? Understanding.list().map(function (x) { return x.key; }) : ['literal','linguistic','analytical','critical','metacognitive']) };
   var renderToken = 0;                     // invalidates a stale async render after rapid navigation
   var topbarObserver = null;
 
@@ -177,6 +177,7 @@
     window.MUFASSIR_VENDOR = new URL('vendor', document.baseURI).href;
     var curId = await state.projects.current();
     if (curId) state.project = await state.projects.get(curId);
+    try { var savedLayers = await state.store.get('kv', 'mufassir.understandingLayers'); if (savedLayers && savedLayers.value && savedLayers.value.length) { var validLayers = savedLayers.value.filter(function (k) { return Understanding && Understanding.get(k); }); if (validLayers.length) state.understandingLayers = validLayers; } } catch (e) {}
     // Restore the workspace + saved provider BEFORE the first paint so the UI never
     // shows a stale "not linked / no provider" state that later flips.
     await restoreWorkspace();
@@ -929,9 +930,9 @@
   }
 
   async function renderUnderstanding(content) {
-    var layers = Understanding ? Understanding.list({ includeAdditional: false }) : [];
+    var layers = Understanding ? Understanding.list() : [];
     content.innerHTML = '<h2>طبقات الفهم</h2><p class="mf-note">اختر عدسات مستقلة؛ القراءة الجديدة تبقى فرضية حتى يسندها دليل.</p><div class="mf-layer-grid">' + layers.map(function (x) { return '<label class="mf-layer-card"><input type="checkbox" data-layer="' + esc(x.key) + '"' + (state.understandingLayers.indexOf(x.key) !== -1 ? ' checked' : '') + '><strong>' + esc(x.ar) + '</strong><small>' + esc(x.en) + '</small><span>' + esc(x.rule) + '</span></label>'; }).join('') + '</div><p id="layerSummary" class="mf-muted"></p>';
-    function update() { var keys = Array.prototype.map.call(document.querySelectorAll('[data-layer]:checked'), function (x) { return x.getAttribute('data-layer'); }); if (!keys.length) keys = ['literal','critical','metacognitive']; state.understandingLayers = keys; document.getElementById('layerSummary').textContent = 'المفعّل: ' + keys.join(' · '); }
+    function update() { var keys = Array.prototype.map.call(document.querySelectorAll('[data-layer]:checked'), function (x) { return x.getAttribute('data-layer'); }); if (!keys.length) keys = ['literal','critical','metacognitive']; state.understandingLayers = keys; if (state.store) state.store.put('kv', { id: 'mufassir.understandingLayers', value: keys }).catch(function () {}); document.getElementById('layerSummary').textContent = 'المفعّل: ' + keys.join(' · '); }
     Array.prototype.forEach.call(document.querySelectorAll('[data-layer]'), function (x) { x.addEventListener('change', update); }); update();
   }
 
