@@ -13,7 +13,7 @@ This branch converts the existing World portal into the first browser-shell iter
 
 ## Known limitations — not yet a full browser
 
-- The web viewer is still based on the existing sandboxed iframe. Sites that send X-Frame-Options or CSP frame-ancestors may refuse to render. The Android native direct-WebView path is still the existing fallback; desktop native direct navigation needs a separate implementation.
+- The web viewer is still based on the existing sandboxed iframe. Sites that send X-Frame-Options or CSP frame-ancestors may refuse to render. The existing Android and Windows shells already expose a native direct-WebView/WebView2 fallback button for sites that refuse iframe embedding. In that mode, the native shell owns the page; the embedded web toolbar is not overlaid on the native direct page yet.
 - Tabs in this first web iteration track URL/history but reuse the single iframe, so switching tabs reloads a page and does not preserve independent cookies/session state, form state, or media playback. This is not equivalent to Chromium's multi-WebContents tab isolation.
 - Back/forward currently tracks address-bar navigations and tab URL changes visible to the host page; it cannot inspect cross-origin page history.
 - No password manager, download manager, private profile/container, sync, extension support, Chromium engine, or anti-fingerprinting claim is made.
