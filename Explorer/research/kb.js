@@ -75,6 +75,8 @@
 
     // Keep the previous index intact until the replacement has been fully extracted and embedded.
     var chunks = Chunk.chunkDocument(extracted, { projectId: projectId, docId: docId, file: name, sourcePath: input.path || null, size: options.size || 900, overlap: options.overlap });
+    var redactedSecrets = 0;
+    chunks.forEach(function (c) { if (c && typeof c.text === 'string' && !quran) { var r = util.redactSecrets(c.text); if (r.count) { c.text = r.text; redactedSecrets += r.count; } } });
     // embed in batches
     var embedded = []; var BATCH = this.concurrency * 4;
     for (var i = 0; i < chunks.length; i += BATCH) {
@@ -102,7 +104,7 @@
       id: docId, projectId: projectId, name: name, format: format, sourceKey: sourceKey,
       sourcePath: input.path || null, contentHash: contentHash, mtime: input.mtime || null,
       bytes: rawBytes && rawBytes.byteLength != null ? rawBytes.byteLength : (rawBytes && rawBytes.length || 0),
-      chunkCount: embedded.length, status: extracted.error ? 'partial' : (emptyExtraction ? 'empty' : 'indexed'), error: extracted.error || emptyWarning, warning: emptyWarning,
+      redactedSecrets: redactedSecrets, chunkCount: embedded.length, status: extracted.error ? 'partial' : (emptyExtraction ? 'empty' : 'indexed'), error: extracted.error || emptyWarning, warning: emptyWarning,
       embeddingModel: embeddingTag(this.embedder), embeddingDim: Number(this.embedder.dim) > 0 ? Number(this.embedder.dim) : (embedded[0] && embedded[0].vector ? embedded[0].vector.length : null), quran: quran, original: true, originalText: quran ? originalText : undefined,   // keep immutable original for Quran
       pages: extracted.pages ? extracted.pages.length : (extracted.meta && extracted.meta.numPages) || null,
       sections: extracted.sections || [], sourceType: input.sourceType || (quran ? 'quran' : 'reference'), sourceFamily: input.sourceFamily || (quran ? 'quran' : 'general'), updated: util.now()
