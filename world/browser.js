@@ -24,7 +24,7 @@
 
   function safeAddress(raw) {
     var value = String(raw || '').trim();
-    if (!value || value.length > 2048 || /[\u0000-\u0020]/.test(value)) return '';
+    if (!value || value.length > 2048 || /[\u0000-\u001f\u007f]/.test(value)) return '';
     var candidate = value;
     if (!/^[a-z][a-z0-9+.-]*:/i.test(candidate)) {
       var first = candidate.split(/[/?#]/)[0];
