@@ -110,8 +110,15 @@
     forwardButton.disabled = !tab || tab.index < 0 || tab.index >= tab.history.length - 1;
     var external = document.getElementById('mdm1-browser-external');
     var copy = document.getElementById('mdm1-browser-copy');
+    var bookmark = document.getElementById('mdm1-browser-bookmark');
     if (external) external.disabled = !tab || !tab.url;
     if (copy) copy.disabled = !tab || !tab.url;
+    if (bookmark) {
+      var saved = !!(tab && tab.url && window.MDM1WorldFavorites && window.MDM1WorldFavorites.isFavorite(tab.url));
+      bookmark.disabled = !tab || !tab.url || !window.MDM1WorldFavorites;
+      bookmark.textContent = saved ? '★ محفوظ' : '☆ مفضلة';
+      bookmark.setAttribute('aria-pressed', saved ? 'true' : 'false');
+    }
   }
 
   function loadTab(tab) {
@@ -245,6 +252,13 @@
   var copyButton = document.getElementById('mdm1-browser-copy');
   if (externalButton) externalButton.addEventListener('click', openExternal);
   if (copyButton) copyButton.addEventListener('click', copyAddress);
+  var bookmarkButton = document.getElementById('mdm1-browser-bookmark');
+  if (bookmarkButton) bookmarkButton.addEventListener('click', function () {
+    var tab = currentTab();
+    if (!tab || !tab.url || !window.MDM1WorldFavorites) return;
+    window.MDM1WorldFavorites.toggle(tab.url, tab.title || labelFor(tab.url));
+    renderTabs();
+  });
 
   strip.addEventListener('click', function (event) {
     var close = event.target.closest('[data-close-tab]');
