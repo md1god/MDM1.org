@@ -118,6 +118,7 @@
         activePairing = pair.token;
         var link = location.origin + location.pathname + '#pair=' + encodeURIComponent(pair.token);
         box.innerHTML = '<p>امسح الرمز بالهاتف خلال 3 دقائق. يجب تسجيل الدخول مسبقاً بحساب Google نفسه.</p><div id="mfPairQr" style="display:flex;justify-content:center;background:#fff;padding:14px;border-radius:12px;width:max-content;margin:12px auto"></div><p id="mfPairState" aria-live="polite">بانتظار تأكيد الهاتف…</p><button class="mf-btn" id="mfPairCancel" type="button">إلغاء الرمز</button>';
+        if (!window.QRCode) await new Promise(function (resolve, reject) { var el = document.createElement('script'); el.src = new URL('vendor/qrcode.min.js', document.baseURI).href; el.onload = resolve; el.onerror = function () { reject(new Error('تعذر تحميل مكتبة QR')); }; document.head.appendChild(el); });
         if (!window.QRCode) throw new Error('مكتبة إنشاء QR المحلية غير محمّلة.');
         new window.QRCode(box.querySelector('#mfPairQr'), { text: link, width: 220, height: 220, correctLevel: window.QRCode.CorrectLevel.M });
         var stop = function () { if (pairTimer) { clearInterval(pairTimer); pairTimer = null; } };

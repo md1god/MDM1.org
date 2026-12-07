@@ -8,9 +8,23 @@
 }(typeof self !== 'undefined' ? self : this, function (root) {
   'use strict';
 
+  var jszipPromise = null;
+  function loadJSZip() {
+    if (root.JSZip) return Promise.resolve(root.JSZip);
+    if (jszipPromise) return jszipPromise;
+    jszipPromise = new Promise(function (resolve, reject) {
+      var el = document.createElement('script');
+      el.src = new URL('vendor/jszip.min.js', document.baseURI).href;
+      el.onload = function () { if (root.JSZip) resolve(root.JSZip); else reject(new Error('JSZip غير محمّل')); };
+      el.onerror = function () { jszipPromise = null; reject(new Error('تعذر تحميل JSZip')); };
+      document.head.appendChild(el);
+    });
+    return jszipPromise;
+  }
   function getJSZip() {
     if (root.JSZip) return Promise.resolve(root.JSZip);
     if (typeof require === 'function') { try { return Promise.resolve(require('jszip')); } catch (e) {} try { return Promise.resolve(require('../vendor/jszip.min.js')); } catch (e) {} }
+    if (typeof document !== 'undefined') return loadJSZip();
     return Promise.reject(new Error('JSZip غير محمّل'));
   }
 

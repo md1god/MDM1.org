@@ -51,8 +51,8 @@
   <script defer src="office-sanitize.js"></script>
   <script defer src="office-config.js"></script>
   <script defer src="office-auth.js"></script>
-  <!-- vendored (local, no CDN for core functionality) -->
-  <script defer src="vendor/jszip.min.js"></script>
+  <!-- vendored (local, no CDN for core functionality); JSZip loads lazily on first DOCX/extract use -->
+
   <!-- fontkit (PDF only) is loaded on demand, not at boot, so a serving-layer rewrite cannot break app start -->
   <!-- المفسّر research platform modules -->
   <script defer src="research/util.js"></script>
@@ -85,7 +85,7 @@
   <script defer src="research/fsaccess.js"></script>
   <script defer src="research/handles.js"></script>
   <script defer src="research/autosync.js"></script>
-  <script defer src="vendor/qrcode.min.js"></script>
+  <!-- qrcode.min.js loads lazily when a pairing QR is shown (see research/mufassir.js) -->
   <script defer src="research/cloud-sync.js"></script>
   <script defer src="research/mufassir.js"></script>
   <!-- PWA -->

@@ -7,7 +7,16 @@
 }(typeof self !== 'undefined' ? self : this, function (root) {
   'use strict';
 
-  function getJSZip() { if (root.JSZip) return root.JSZip; if (typeof require === 'function') { try { return require('jszip'); } catch (e) { try { return require('../vendor/jszip.min.js'); } catch (e2) { throw new Error('JSZip غير محمّل'); } } } throw new Error('JSZip غير محمّل'); }
+  var jszipPromise = null;
+  async function loadJSZip() {
+    if (root.JSZip) return root.JSZip;
+    if (typeof require === 'function') { try { return require('jszip'); } catch (e) { try { return require('../vendor/jszip.min.js'); } catch (e2) {} } }
+    if (typeof document !== 'undefined') {
+      if (!jszipPromise) jszipPromise = new Promise(function (resolve, reject) { var el = document.createElement('script'); el.src = new URL('vendor/jszip.min.js', document.baseURI).href; el.onload = function () { if (root.JSZip) resolve(root.JSZip); else reject(new Error('JSZip غير محمّل')); }; el.onerror = function () { jszipPromise = null; reject(new Error('تعذر تحميل JSZip')); }; document.head.appendChild(el); });
+      return jszipPromise;
+    }
+    throw new Error('JSZip غير محمّل');
+  }
   function escXml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]; }).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ''); }
 
   function run(text, opts) {
@@ -44,7 +53,7 @@
     '</w:styles>';
 
   async function docxFromMarkdown(md, meta) {
-    meta = meta || {}; var JSZip = getJSZip(); var zip = new JSZip();
+    meta = meta || {}; var JSZip = await loadJSZip(); var zip = new JSZip();
     var title = meta.title || 'مستكشف — تقرير بحثي';
     var body = (meta.rawBody ? paragraph(String(md)) : mdToDocxBody(md));
     var documentXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
