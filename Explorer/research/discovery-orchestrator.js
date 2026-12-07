@@ -37,7 +37,8 @@
           kind: clean(e.kind || e.category || 'unknown', 80),
           source: clean(e.file || e.book || e.source || 'غير محدد', 240),
           location: clean(e.section || (e.surah_number && e.ayah_number ? e.surah_number + ':' + e.ayah_number : ''), 120),
-          text: clean(e.text || e.snippet || '', 1800) };
+          text: clean(e.text || e.snippet || '', 1800),
+          unverifiedExternal: e.verified === false ? true : undefined };
       })
     };
   }
