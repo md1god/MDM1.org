@@ -52,3 +52,20 @@ test('server relay takes precedence over browser vault for source tests and sear
  assert.deepEqual(calls.map(x=>x.action),['test_source','search_web','search_dorar','fetch_sunnah']);
  assert.equal(calls[1].payload.consent,true);assert.equal(calls[2].payload.consent,true);assert.equal(calls[3].payload.consent,true);
 });
+
+test('external searches redact secrets before the query leaves the browser or relay',async()=>{
+ const keyText='sk-or-v1-'+'abcdefghijklmnop'+'1234567890';
+ const sent=[];
+ const src=Sources.create({fetch:async(url,init)=>{sent.push({url,body:init.body||''});return {ok:true,status:200,text:async()=>JSON.stringify({results:[],data:[]})};},secrets:{getSecret:async()=> 'test-key'}});
+ await src.searchWeb('use '+keyText+' now');
+ await src.searchDorar('token: '+keyText);
+ const raw=JSON.stringify(sent.map(x=>x.body))+' '+sent.map(x=>decodeURIComponent(x.url)).join(' ');
+ assert.ok(!raw.includes(keyText),'secret must not be sent');
+ assert.ok(raw.includes('[سرّ محجوب]'),'redaction marker must be present');
+ const relayed=[];
+ const relaySrc=Sources.create({relay:{enabled:()=>true,call:async(action,payload)=>{relayed.push(payload);return action==='search_web'?{results:[]}:{data:[]};}},secrets:{getSecret:async()=>null},fetch:async()=>{throw new Error('direct fetch must not run');}});
+ await relaySrc.searchWeb(keyText);
+ await relaySrc.searchDorar(keyText);
+ assert.ok(!JSON.stringify(relayed).includes(keyText),'relay must not receive the secret');
+ assert.ok(JSON.stringify(relayed).includes('[سرّ محجوب]'),'relay must receive the redacted query');
+});

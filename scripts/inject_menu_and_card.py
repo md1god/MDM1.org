@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Deploy-time shell for every MDM1 page. Source files in the repository are never modified.
 
-1. The floating menu button (CSS + button + link list + script) is copied *verbatim* from index.html
-   and added to every page that does not already have its own `#mdm1m-btn`.
-   The only change is that relative links in the list become root-absolute so they work from any folder.
+1. The floating menu (CSS + button + link list) is copied from index.html and added to every page
+   that does not already have its own `#mdm1m-btn`. The click handler is loaded from
+   /js/mdm1-menu.js (an external file) so pages with a strict CSP, such as Explorer,
+   do not need 'unsafe-inline'. The only change to links is that relative ones become
+   root-absolute so they work from any folder.
 2. The Horus share card (images/og-card.jpg, 1200x630) is used as the default. Pages that already
    declare an og:image keep their custom share card.
 
@@ -37,6 +39,7 @@ MUSIC_CSS = ("<style>#music-btn{position:fixed;bottom:5.5rem;left:1.5rem;z-index
              "#music-btn.playing{border-color:rgba(201,168,76,.9);box-shadow:0 0 18px rgba(201,168,76,.35)}</style>")
 MUSIC_HTML = ('<audio id="bg-music" loop preload="none"><source src="' + DEFAULT_TRACK + '" type="audio/mpeg"></audio>\n'
               '<button id="music-btn" title="تشغيل / إيقاف الموسيقى" style="display:none">🔇</button>\n')
+EXTERNAL_MENU_SCRIPT = '<script src="/js/mdm1-menu.js" defer></script>'
 GENERIC_NAV_RULE = re.compile(r'(^|[};,\s>])nav\s*[{,]')
 HAS_3D = re.compile(r'js/mdm1-3d\.js', re.I)
 
@@ -113,7 +116,7 @@ def card_tags(text: str) -> tuple[str, list[str]]:
     return text, tags
 
 
-def transform(text: str, menu: dict[str, str], v3d: tuple[str, str] | None = None) -> str:
+def transform(text: str, menu: dict[str, str], v3d: tuple[str, str] | None = None, skip_music: bool = False) -> str:
     # A bare, never-closed <nav> right before another <nav> swallows the whole page (and a fixed button with it).
     if len(re.findall(r"<nav\b", text, re.I)) > len(re.findall(r"</nav>", text, re.I)):
         text = re.sub(r"<nav>\s*(?=<nav\b)", "", text, count=1, flags=re.I)
@@ -138,9 +141,9 @@ def transform(text: str, menu: dict[str, str], v3d: tuple[str, str] | None = Non
     if add_menu:
         tag = "div" if GENERIC_NAV_RULE.search(text) else "nav"   # identical look; avoids page-level `nav{}` rules
         role = ' role="navigation"' if tag == "div" else ""
-        block = (menu["button"] + "\n" + f'<{tag} id="mdm1m-panel"{role}>' + absolutize(menu["panel_inner"]) + f"</{tag}>\n" + menu["script"] + "\n")
+        block = (menu["button"] + "\n" + f'<{tag} id="mdm1m-panel"{role}>' + absolutize(menu["panel_inner"]) + f"</{tag}>\n" + EXTERNAL_MENU_SCRIPT + "\n")
         text = text[:body_pos] + block + text[body_pos:]
-    add_music = not HAS_MUSIC.search(text)
+    add_music = not HAS_MUSIC.search(text) and not skip_music
     if add_music:   # موسيقى الخلفية كباقي الموقع (global.js يتولى التشغيل والاختيار المحفوظ)
         pos = list(re.finditer(r"</\s*body\s*>", text, re.I))[-1].start()
         extra = MUSIC_HTML + ('' if HAS_GLOBAL_JS.search(text) else '<script src="/js/global.js"></script>\n')
@@ -153,7 +156,7 @@ def transform(text: str, menu: dict[str, str], v3d: tuple[str, str] | None = Non
     if not re.search(r'<script\b[^>]*src=["\'][^"\']*?/js/lang\.js\?v=20261203notranslate["\']', text, re.I):
         pos = list(re.finditer(r"</\s*body\s*>", text, re.I))[-1].start()
         text = text[:pos] + '<script src="/js/lang.js?v=20261203notranslate" defer></script>\n' + text[pos:]
-    if "js/music-resume.js" not in text:      # same song + position when moving between pages
+    if not skip_music and "js/music-resume.js" not in text:      # same song + position when moving between pages
         pos = list(re.finditer(r"</\s*body\s*>", text, re.I))[-1].start()
         text = text[:pos] + '<script src="/js/music-resume.js"></script>\n' + text[pos:]
     if v3d and not HAS_3D.search(text):   # interactive 3D layer: ambient galaxy, gateways, card tilt (see scripts/3d/)
@@ -168,7 +171,7 @@ def process(p: Path, menu: dict[str, str], v3d: tuple[str, str] | None, write: b
     """Transform one page; returns (skip reason or None, whether the menu was added)."""
     original = p.read_text(encoding="utf-8")
     try:
-        new = transform(original, menu, v3d)
+        new = transform(original, menu, v3d, skip_music=("Explorer" in p.parts))
     except ValueError as exc:
         return str(exc), False
     if write and new != original:

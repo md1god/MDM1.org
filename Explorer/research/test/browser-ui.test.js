@@ -134,6 +134,20 @@ test('Explorer UI: navigation, research controls, Quran entry, and mobile layout
     assert.equal(await mobile.locator('.mf-nav').evaluate((node) => getComputedStyle(node).overflowX), 'auto');
     const overflow = await mobile.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     assert.ok(overflow <= 2, `unexpected horizontal overflow: ${overflow}`);
+    // The sticky section bar must stay below the sticky header after scrolling,
+    // even when the header wraps to two rows on a narrow screen.
+    await mobile.evaluate(() => window.scrollTo(0, 500));
+    await mobile.waitForTimeout(200);
+    const stickyNav = await mobile.evaluate(() => {
+      const bar = document.querySelector('.mf-topbar').getBoundingClientRect();
+      const nav = document.querySelector('.mf-nav').getBoundingClientRect();
+      const item = document.querySelector('.mf-nav-item');
+      const box = item.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      return { barBottom: bar.bottom, navTop: nav.top, inside: !!(hit && hit.closest('.mf-nav')) };
+    });
+    assert.ok(stickyNav.navTop >= stickyNav.barBottom - 1, `section bar overlaps header: nav ${stickyNav.navTop}, header ${stickyNav.barBottom}`);
+    assert.equal(stickyNav.inside, true, 'section bar must be clickable after scrolling');
     await mobileContext.close();
   } finally {
     try { await browser.close(); } catch (error) {}

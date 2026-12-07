@@ -2,6 +2,7 @@
 (function(root,factory){var api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;else root.MufassirResearchSources=api;}(typeof self!=='undefined'?self:this,function(root){
 'use strict';
 function clean(x,n){return String(x==null?'':x).trim().slice(0,n||3000);}
+function redact(x){var util=root.MufassirUtil||(typeof require==='function'?require('./util.js'):null);return util&&util.redactSecrets?util.redactSecrets(String(x==null?'':x)).text:String(x==null?'':x);}
 function safeUrl(raw,allowed){var u=new URL(raw);if(u.protocol!=='https:'||allowed.indexOf(u.hostname)<0)throw new Error('مصدر خارجي غير مسموح أو ليس HTTPS');return u;}
 function hash(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16);}
 function textField(o,keys){for(var i=0;i<keys.length;i++)if(o&&typeof o[keys[i]]==='string'&&o[keys[i]].trim())return o[keys[i]].trim();return '';}
@@ -13,8 +14,8 @@ function create(options){
  async function secret(name){if(!secrets||!secrets.getSecret)throw new Error('خزنة المفاتيح غير متاحة');return secrets.getSecret(name);}
  async function request(url,init){if(!fetcher)throw new Error('fetch غير متاح');var res=await fetcher(url,init);var body=await res.text();var data;try{data=JSON.parse(body);}catch(e){data=null;}if(!res.ok)throw new Error('HTTP '+res.status+': '+clean(body,500));if(!data)throw new Error('استجابة المصدر ليست JSON صالحاً');return data;}
  async function searchWeb(query,opts){
-  opts=opts||{};var body={query:clean(query,400),search_depth:opts.depth||'advanced',max_results:Math.max(1,Math.min(10,opts.maxResults||6)),include_answer:false,include_raw_content:true};
-  var data;if(relayEnabled())data=await relay.call('search_web',{query:body.query,maxResults:body.max_results,depth:body.search_depth,consent:true});else{var key=await secret('researchSource:tavily');if(!key)throw new Error('مفتاح Tavily غير مضبوط في الإعدادات.');data=await request('https://api.tavily.com/search',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify(body)});}
+  opts=opts||{};var q=redact(clean(query,400));var body={query:q,search_depth:opts.depth||'advanced',max_results:Math.max(1,Math.min(10,opts.maxResults||6)),include_answer:false,include_raw_content:true};
+  var data;if(relayEnabled())data=await relay.call('search_web',{query:q,maxResults:body.max_results,depth:body.search_depth,consent:true});else{var key=await secret('researchSource:tavily');if(!key)throw new Error('مفتاح Tavily غير مضبوط في الإعدادات.');data=await request('https://api.tavily.com/search',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify(body)});}
   var results=Array.isArray(data.results)?data.results:[];
   return results.map(function(x,i){var url=sourceUrl(x.url);if(!url)return null;return {id:'web:'+hash(url),chunkId:'web:'+hash(url),
     kind:'web-source',sourceType:'web',file:clean(x.title,300)||'Web result',title:clean(x.title,300),url:url,
@@ -22,7 +23,7 @@ function create(options){
     published:x.published_date||null,retrievedAt:new Date().toISOString(),verified:false,sourceStatus:'retrieved-not-verified'};}).filter(Boolean);
  }
  async function searchDorar(query,opts){
-  opts=opts||{};var data;if(relayEnabled())data=await relay.call('search_dorar',{query:clean(query,200),limit:Math.max(1,Math.min(10,opts.limit||8)),consent:true});else{var token=await secret('researchSource:dorar');if(!token)throw new Error('رمز الوصول إلى API الدرر غير مضبوط. اطلب الوصول الرسمي أولاً.');var url='https://dorar.net/api/v1/hadith/search?q='+encodeURIComponent(clean(query,200))+'&limit='+Math.max(1,Math.min(10,opts.limit||8));data=await request(url,{method:'GET',headers:{Authorization:'Bearer '+token,Accept:'application/json'}});}
+  opts=opts||{};var q=redact(clean(query,200));var data;if(relayEnabled())data=await relay.call('search_dorar',{query:q,limit:Math.max(1,Math.min(10,opts.limit||8)),consent:true});else{var token=await secret('researchSource:dorar');if(!token)throw new Error('رمز الوصول إلى API الدرر غير مضبوط. اطلب الوصول الرسمي أولاً.');var url='https://dorar.net/api/v1/hadith/search?q='+encodeURIComponent(q)+'&limit='+Math.max(1,Math.min(10,opts.limit||8));data=await request(url,{method:'GET',headers:{Authorization:'Bearer '+token,Accept:'application/json'}});}
   var hits=Array.isArray(data.data)?data.data:(Array.isArray(data.results)?data.results:[]);
   return hits.map(function(x,i){
     var body=textField(x,['hadith','text','hadith_text','matn','body','ar_text']);

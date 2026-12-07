@@ -1,7 +1,7 @@
 /* مستكشف Explorer — offline service worker. App-specific caches; public API only; versioned. */
 (function () {
   'use strict';
-  var VERSION = '20261206pwa186';
+  var VERSION = '20261207pwa187';
   var CACHE = 'mufassir-pwa-' + VERSION;          // app-specific, NOT shared with other apps
   var API_CACHE = 'mufassir-api-public-v1';       // public Quranpedia GET responses only
   var API_LIMIT = 60;
@@ -118,17 +118,19 @@
     if (url.pathname.indexOf('/bridge/') !== -1) return;
 
     if (req.mode === 'navigate') {
-      var updateShell = fetch(req).then(function (res) {
+      // Network-first navigation: a newly deployed shell must win over the
+      // cached copy. The cache stays as the offline fallback.
+      event.respondWith(fetch(new Request(req, { cache: 'no-store' })).then(function (res) {
         if (res && res.status === 200) {
+          var copy = res.clone();
           return caches.open(CACHE).then(function (cache) {
-            return cache.put(req, res.clone()).catch(function () {}).then(function () { return res; });
-          });
+            return cache.put(req, copy).catch(function () {});
+          }).then(function () { return res; });
         }
         return res;
-      });
-      event.respondWith(caches.match(req, { ignoreSearch: true }).then(function (hit) {
-        if (hit) { event.waitUntil(updateShell.catch(function () {})); return hit; }
-        return updateShell.catch(function () {
+      }).catch(function () {
+        return caches.match(req, { ignoreSearch: true }).then(function (hit) {
+          if (hit) return hit;
           return caches.match('./index.html?v=' + VERSION, { ignoreSearch: true }).then(function (fallback) { return fallback || Response.error(); });
         });
       }));

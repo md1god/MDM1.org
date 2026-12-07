@@ -9,6 +9,24 @@
 
   var state = { store: null, projects: null, kb: null, tasks: null, team: null, connectors: null, cloudSync: null, project: null, fs: null, section: 'home', embedderType: 'builtin', lastResearch: null, provider: null, providers: [], quranCorpus: null, understandingLayers: ['literal','linguistic','analytical','critical','metacognitive'] };
   var renderToken = 0;                     // invalidates a stale async render after rapid navigation
+  var topbarObserver = null;
+
+  /* Keep the sticky section bar below the sticky header. The header wraps to
+     two rows on narrow screens, so its height is measured instead of assumed. */
+  function syncTopbarHeight() {
+    var bar = document.querySelector('.mf-topbar');
+    if (!bar) return;
+    var apply = function () {
+      var height = Math.ceil(bar.getBoundingClientRect().height);
+      if (height > 0) document.documentElement.style.setProperty('--mf-topbar-h', height + 'px');
+    };
+    apply();
+    if (window.ResizeObserver) {
+      if (topbarObserver) topbarObserver.disconnect();
+      topbarObserver = new ResizeObserver(apply);
+      topbarObserver.observe(bar);
+    }
+  }
 
   function t(k) { return I.t(k); }
   function app() { return document.getElementById('app'); }
@@ -224,6 +242,7 @@
     document.getElementById('langToggle').addEventListener('click', function () { I.toggle(); render(); });
     document.getElementById('cloudSyncBtn').addEventListener('click', openCloudSyncPanel);
     Array.prototype.forEach.call(document.querySelectorAll('.mf-nav-item'), function (b) { b.addEventListener('click', function () { state.section = b.getAttribute('data-section'); render(); }); });
+    syncTopbarHeight();
     renderSection(++renderToken);
   }
 
@@ -468,7 +487,7 @@
   }
   function citeLine(e) {
     var content = '<strong>' + esc(e.file || t('sourceFallback')) + '</strong>' +
-      (e.page != null ? ' — ' + esc(t('page')) + ' ' + e.page : '') +
+      (e.page != null ? ' — ' + esc(t('page')) + ' ' + esc(e.page) : '') +
       (e.section ? ' — ' + esc(t('section')) + ' ' + esc(e.section) : '') +
       '<small>' + esc(e.snippet || '') + '</small>';
     return citeButton(e, content);
