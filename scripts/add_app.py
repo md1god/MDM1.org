@@ -142,6 +142,7 @@ def validate(a, existing):
     if a["slug"] in existing: reject("duplicate slug")
     for k in ("title", "h1", "description", "body_html", "script_js"):
         if not isinstance(a.get(k), str) or not a[k].strip(): reject("missing " + k)
+    a["body_html"] = re.sub(r"<!--.*?-->", "", a["body_html"], flags=re.S)   # model notes: drop them, then gate what is published
     why = lang_label_problem(a)
     if why: reject(why)
     a["css"] = a.get("css") if isinstance(a.get("css"), str) else ""
