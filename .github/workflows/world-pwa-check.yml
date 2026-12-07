@@ -104,6 +104,8 @@ jobs:
           assert "access[_-]?token" in browser, "Sensitive authentication URL parameters must not be persisted"
           assert "MDM1WorldCanPersistUrl=canPersistUrl" in page, "Favorites and recent links must share the sensitive URL policy"
           assert "canPersistUrl(x.url)" in page, "Persisted favorites and recent links must be filtered"
+          assert "localStorage.setItem(customKey,JSON.stringify(customLinks))" in page, "Legacy custom links must be scrubbed on startup"
+          assert "writeLocalList(favKey,favorites);writeLocalList(recentKey,recent)" in page, "Legacy favorites and recents must be scrubbed on startup"
           assert "fe[89ab][0-9a-f]" in page, "Private IPv6 link-local ranges must be blocked"
           assert "EMBED_BLOCKED_MESSAGE" not in page, "Do not claim iframe load failures can be reliably detected"
           print("Manifest, shell assets, offline fallback rules, browser history wiring, and URL safety guards are valid.")
