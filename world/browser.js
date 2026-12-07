@@ -5,7 +5,9 @@
   var viewer = document.getElementById('world-viewer');
   var strip = document.getElementById('mdm1-tabstrip');
   var historyPanel = document.getElementById('mdm1-history-panel');
+  var historyList = document.getElementById('mdm1-history-list');
   var historyButton = document.getElementById('mdm1-browser-history');
+  var historyClearButton = document.getElementById('mdm1-history-clear');
   var address = document.getElementById('mdm1-address');
   var backButton = document.getElementById('mdm1-browser-back');
   var forwardButton = document.getElementById('mdm1-browser-forward');
@@ -149,14 +151,14 @@
   }
 
   function renderHistory() {
-    if (!historyPanel) return;
-    while (historyPanel.firstChild) historyPanel.removeChild(historyPanel.firstChild);
+    if (!historyList) return;
+    while (historyList.firstChild) historyList.removeChild(historyList.firstChild);
     var tab = currentTab();
     if (!tab || !tab.history.length) {
       var empty = document.createElement('div');
       empty.className = 'mdm1-history-empty';
       empty.textContent = 'لا يوجد سجل تصفح في علامة التبويب الحالية.';
-      historyPanel.appendChild(empty);
+      historyList.appendChild(empty);
       return;
     }
     for (var i = tab.history.length - 1; i >= 0; i -= 1) {
@@ -171,7 +173,7 @@
         addressText.textContent = url;
         item.appendChild(title);
         item.appendChild(addressText);
-        historyPanel.appendChild(item);
+        historyList.appendChild(item);
       })(i, tab.history[i]);
     }
   }
@@ -321,6 +323,17 @@
     if (!tab || !tab.url || !window.MDM1WorldFavorites) return;
     window.MDM1WorldFavorites.toggle(tab.url, tab.title || labelFor(tab.url));
     renderTabs();
+  });
+  if (historyClearButton) historyClearButton.addEventListener('click', function () {
+    var tab = currentTab();
+    if (!tab) return;
+    tab.history = tab.url ? [tab.url] : [];
+    tab.index = tab.url ? 0 : -1;
+    persist();
+    renderTabs();
+    if (typeof window.MDM1WorldSetFrameStatus === 'function') {
+      window.MDM1WorldSetFrameStatus('تم مسح سجل علامة التبويب الحالية مع الاحتفاظ بالصفحة المفتوحة.', false);
+    }
   });
   if (historyButton && historyPanel) {
     historyButton.addEventListener('click', function () {
