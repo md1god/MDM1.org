@@ -26,6 +26,7 @@
         ? 'https://' + candidate
         : (/^[^\s.]+\.[^\s]+$/.test(candidate) ? 'https://' + candidate : 'https://duckduckgo.com/?q=' + encodeURIComponent(candidate));
     }
+    if (typeof window.MDM1BrowserSafeUrl === 'function') return window.MDM1BrowserSafeUrl(candidate);
     try {
       var url = new URL(candidate);
       if (url.protocol !== 'https:' || url.username || url.password || !url.hostname) return '';
