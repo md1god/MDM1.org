@@ -13943,5 +13943,24 @@
     "title": "TextTidy",
     "date": "2026-12-07T07:00:00.000Z",
     "kind": "tool"
+  },
+  {
+    "number": 879,
+    "slug": "879",
+    "title": "BotBridge — خطة مشروع كاملة",
+    "date": "2026-12-07T13:35:56.044Z",
+    "scoutId": "848d611cc0",
+    "langs": [
+      "ar",
+      "en",
+      "es",
+      "pt",
+      "id",
+      "tr",
+      "fr",
+      "de",
+      "hi",
+      "ru"
+    ]
   }
 ]
