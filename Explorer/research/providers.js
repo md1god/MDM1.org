@@ -29,6 +29,15 @@
   };
 
   function keyName(providerId) { return 'providerKey:' + providerId; }
+  /* Where a person creates an API key for a provider (opened in a new tab next to the key field). */
+  var KEY_PAGES = { opencode: 'https://opencode.ai/zen', openrouter: 'https://openrouter.ai/settings/keys', groq: 'https://console.groq.com/keys', anthropic: 'https://console.anthropic.com/settings/keys', google: 'https://aistudio.google.com/apikey' };
+  var KEY_PAGES_BY_HOST = { 'api.openai.com': 'https://platform.openai.com/api-keys', 'api.deepseek.com': 'https://platform.deepseek.com/api_keys', 'api.mistral.ai': 'https://console.mistral.ai/api-keys', 'api.together.xyz': 'https://api.together.ai/settings/api-keys', 'api.fireworks.ai': 'https://fireworks.ai/account/api-keys', 'api.x.ai': 'https://console.x.ai', 'api.cerebras.ai': 'https://cloud.cerebras.ai' };
+  function keyUrlFor(type, baseUrl, presetId) {
+    if (presetId === 'opencode-bridge' || type === 'local-webllm' || type === 'local-openai') return null;   // the bridge token is printed by the bridge itself
+    if (KEY_PAGES[type]) return KEY_PAGES[type];
+    try { var host = new URL(String(baseUrl || '')).hostname; if (KEY_PAGES_BY_HOST[host]) return KEY_PAGES_BY_HOST[host]; } catch (e) {}
+    return null;
+  }
   function getPreset(id) { var p = PROVIDER_PRESETS.filter(function (x) { return x.id === id; })[0]; return p ? Object.assign({}, p, { models: p.models.slice() }) : null; }
   function providerId(presetId, projectId) { return 'provider:' + (presetId || 'custom') + ':' + (projectId || 'global'); }
   function cleanKey(value) { return String(value || '').replace(/[\u200B-\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF]/g, '').trim().replace(/^["'`]+|["'`]+$/g, '').trim().replace(/^Bearer\s+/i, '').replace(/\s+/g, ''); }
@@ -295,5 +304,5 @@
     return null;
   }
 
-  return { PROVIDER_TYPES: PROVIDER_TYPES, UNAVAILABLE_PROVIDER_TYPES: UNAVAILABLE_PROVIDER_TYPES, PROVIDER_PRESETS: PROVIDER_PRESETS, getPreset: getPreset, providerId: providerId, normalize: normalize, isLocal: isLocal, disclosure: disclosure, testConnection: testConnection, listModels: listModels, generate: generate, generateWithFallback: generateWithFallback, setKey: setKey, hasKey: hasKey, clearKey: clearKey, keyName: keyName };
+  return { PROVIDER_TYPES: PROVIDER_TYPES, UNAVAILABLE_PROVIDER_TYPES: UNAVAILABLE_PROVIDER_TYPES, PROVIDER_PRESETS: PROVIDER_PRESETS, getPreset: getPreset, keyUrlFor: keyUrlFor, providerId: providerId, normalize: normalize, isLocal: isLocal, disclosure: disclosure, testConnection: testConnection, listModels: listModels, generate: generate, generateWithFallback: generateWithFallback, setKey: setKey, hasKey: hasKey, clearKey: clearKey, keyName: keyName };
 }));
