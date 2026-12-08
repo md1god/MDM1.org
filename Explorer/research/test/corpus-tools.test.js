@@ -49,3 +49,14 @@ test('discovery evaluates analyst checks against the corpus, flags contradiction
   const noCorpus = await Discovery.run('سؤال', scope, [], [p('a', 'fam-a'), p('b', 'fam-b'), p('c', 'fam-c')], generate, {});
   assert.equal(noCorpus.analyses.find((a) => a.claims.length).claims[0].checkResults, undefined);
 });
+
+test('check budget caps work per run, reuses identical checks, and marks skipped ones explicitly', () => {
+  const claims = Array.from({ length: 10 }, (_, i) => ({ checks: [{ type: 'count', term: 'الله' }, { type: 'count', term: 'كلمة' + i }] }));
+  const analyses = [{ claims }];
+  CT.runChecks(corpus, analyses, { maxChecks: 5 });
+  const all = claims.flatMap((c) => c.checkResults);
+  assert.equal(all.filter((r) => r.status === 'skipped').length, 6, '1 shared check + 4 distinct fit the budget of 5; the other 6 are skipped');
+  assert.ok(all.some((r) => r.status === 'skipped'));
+  assert.equal(all[0], all[2], 'identical check is computed once and reused');
+  assert.match(CT.describe(all.find((r) => r.status === 'skipped')), /لم يُنفّذ/);
+});

@@ -85,7 +85,7 @@
   var SECRET_PATTERNS = [
     /sk-or-v1-[A-Za-z0-9]{16,}/g, /oc_sk_[A-Za-z0-9_\-]{12,}/g, /gsk_[A-Za-z0-9]{16,}/g, /sk-ant-[A-Za-z0-9_\-]{16,}/g,
     /sk-[A-Za-z0-9_\-]{24,}/g, /AIza[0-9A-Za-z_\-]{30,}/g, /gh[pousr]_[A-Za-z0-9]{30,}/g, /github_pat_[A-Za-z0-9_]{30,}/g,
-    /tvly-[A-Za-z0-9\-]{12,}/g, /eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}/g,
+    /tvly-[A-Za-z0-9\-]{12,}/g, /eyJ[A-Za-z0-9_\-]{10,120}\.[A-Za-z0-9_\-]{10,2000}\.[A-Za-z0-9_\-]{10,700}/g, /* bounded: unbounded runs made repeated 'eyJ' quadratic */
     /(Bearer\s+)[A-Za-z0-9._\-]{20,}/gi,
     /((?:password|passwd|pwd|secret|api[_\s-]?key|token|كلمة\s*(?:ال)?سر|كلمة\s*المرور)[\w؀-ۿ]{0,20}\s*[:=\-]+\s*)\S{4,}/gi,
     /\b(?=[A-Za-z0-9_\-]*[A-Za-z])(?=[A-Za-z0-9_\-]*\d)[A-Za-z0-9_\-]{36,}\b/g
