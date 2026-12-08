@@ -57,6 +57,21 @@ test('older tombstone does not delete a newer record', () => {
   assert.equal(out.ops[0].deleted, false);
 });
 
+test('equal-timestamp delete wins over an upsert regardless of merge side', () => {
+  const upsert = { id: 'docs:d1', store: 'docs', recordId: 'd1', updatedAt: 50, deleted: false };
+  const tombstone = { id: 'docs:d1', store: 'docs', recordId: 'd1', updatedAt: 50, deleted: true };
+  const record = { id: 'd1', updatedAt: 50, value: { id: 'd1', name: 'stale replica' } };
+  for (const [localOp, remoteOp] of [[upsert, tombstone], [tombstone, upsert]]) {
+    const out = merge({
+      stores: { docs: [record] }, ops: [localOp]
+    }, {
+      stores: { docs: [record] }, ops: [remoteOp]
+    });
+    assert.deepEqual(out.stores.docs, []);
+    assert.equal(out.ops.find(o => o.id === 'docs:d1').deleted, true);
+  }
+});
+
 test('sync excludes secret store and forbidden local paths when sealing payloads', () => {
   assert.deepEqual(Sync.DATA_STORES, ['projects', 'docs', 'chunks', 'tasks', 'reports', 'team', 'conversations', 'logs']);
 });
