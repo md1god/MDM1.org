@@ -1018,7 +1018,7 @@
     var WM = window.MufassirWorkspaceMemory; if (!WM || !state.project) { box.innerHTML = ''; return; }
     var entries = []; try { entries = await new WM.WorkspaceMemory(state.store, state.kb).list(state.project.id); } catch (e) { entries = []; }
     box.innerHTML = '<h3>' + esc(t('memTitle')) + ' (' + entries.length + ')</h3><p class="mf-muted">' + esc(t('memNote')) + '</p>' +
-      (entries.length ? (memShowAll ? entries.slice().reverse() : entries.slice(-10).reverse()).map(function (x) { return '<div class="mf-row"><label class="mf-check"><input type="checkbox" data-mem-pick="' + esc(x.id) + '" aria-label="اختيار للمقارنة" /></label><strong>' + esc(String(x.question || '').slice(0, 120)) + '</strong> <span class="mf-badge">' + esc(x.status || '') + '</span> <small class="mf-muted">' + esc(String(x.created || '').slice(0, 10)) + '</small> <button class="mf-btn" type="button" data-mem-del="' + esc(x.id) + '">' + esc(t('delete')) + '</button></div>'; }).join('') : '<p class="mf-muted">' + esc(t('memEmpty')) + '</p>') +
+      (entries.length ? (memShowAll ? entries.slice().reverse() : entries.slice(-10).reverse()).map(function (x) { return '<div class="mf-row">' + (x.recordType === 'run_comparison' ? '<span class="mf-badge">مقارنة</span> ' : '<label class="mf-check"><input type="checkbox" data-mem-pick="' + esc(x.id) + '" aria-label="اختيار للمقارنة" /></label>') + '<strong>' + esc(String(x.question || '').slice(0, 120)) + '</strong> <span class="mf-badge">' + esc(x.status || '') + '</span> <small class="mf-muted">' + esc(String(x.created || '').slice(0, 10)) + '</small> <button class="mf-btn" type="button" data-mem-del="' + esc(x.id) + '">' + esc(t('delete')) + '</button></div>'; }).join('') : '<p class="mf-muted">' + esc(t('memEmpty')) + '</p>') +
       (entries.length > 10 ? '<div class="mf-row-actions"><button class="mf-btn" type="button" id="memToggleAll">' + (memShowAll ? 'عرض آخر 10 فقط' : 'عرض الكل (' + entries.length + ')') + '</button></div>' : '') +
       (entries.length > 1 ? '<div class="mf-row-actions"><button class="mf-btn" type="button" id="memCompare">⚖️ قارن بين بحثين مختارين</button></div><div id="memCompareOut" aria-live="polite"></div>' : '');
     var togBtn = box.querySelector('#memToggleAll'); if (togBtn) togBtn.addEventListener('click', function () { memShowAll = !memShowAll; renderMemoryList(); });
@@ -1031,7 +1031,14 @@
       var A = entries.filter(function (e) { return e.id === ids[0]; })[0], B = entries.filter(function (e) { return e.id === ids[1]; })[0];
       if (A && B && String(A.created) > String(B.created)) { var tmp = A; A = B; B = tmp; }
       var r = RC.compare(A, B), md = RC.toMarkdown(A, B, r);
-      out.innerHTML = '<pre class="mf-pre" style="white-space:pre-wrap">' + esc(md) + '</pre><button class="mf-btn" type="button" id="memCompareDl">⬇️ تنزيل المقارنة (Markdown)</button>';
+      out.innerHTML = '<pre class="mf-pre" style="white-space:pre-wrap">' + esc(md) + '</pre><button class="mf-btn" type="button" id="memCompareDl">⬇️ تنزيل المقارنة (Markdown)</button> <button class="mf-btn" type="button" id="memCompareSave">💾 احفظ المقارنة في الذاكرة</button>';
+      out.querySelector('#memCompareSave').addEventListener('click', async function () {
+        this.disabled = true;
+        try {
+          await new WM.WorkspaceMemory(state.store, state.kb).recordRun(state.project.id, { recordType: 'run_comparison', status: 'unresolved', question: 'مقارنة: ' + String(A.question || '').slice(0, 80) + ' ↔ ' + String(B.question || '').slice(0, 80), text: md, sourceRunId: A.id + ',' + B.id }, state.fs || null);
+          toast('حُفظت المقارنة في الذاكرة', 'ok'); renderMemoryList();
+        } catch (e) { this.disabled = false; toast(e && e.message || String(e), 'err'); }
+      });
       out.querySelector('#memCompareDl').addEventListener('click', function () { download({ text: true, data: '\ufeff' + md, mime: 'text/markdown;charset=utf-8', filename: 'مقارنة-الأبحاث-' + new Date().toISOString().slice(0, 10) + '.md' }); });
     });
     box.querySelectorAll('[data-mem-del]').forEach(function (b) {
