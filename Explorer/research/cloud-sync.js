@@ -174,7 +174,14 @@
       (local.ops || []).concat(remote.ops || []).forEach(function (op) {
         if (!op || !op.store || !op.recordId || DATA_STORES.indexOf(op.store) < 0) return;
         var k = keyFor(op.store, op.recordId), old = operations.get(k);
-        if (!old || maxStamp(old, op) <= Number(op.updatedAt || 0)) operations.set(k, op);
+        var nextStamp = Number(op.updatedAt) || 0, oldStamp = Number(old && old.updatedAt) || 0;
+        // Millisecond timestamps can collide when multiple local writes happen
+        // in one tick. Resolve equal-time delete/upsert conflicts consistently:
+        // deletion wins the tie, preventing a stale replica from resurrecting
+        // a record merely because its upsert happened to be merged last.
+        if (!old || nextStamp > oldStamp ||
+          (nextStamp === oldStamp && op.deleted === true && old.deleted !== true) ||
+          (nextStamp === oldStamp && op.deleted === old.deleted)) operations.set(k, op);
       });
       DATA_STORES.forEach(function (name) {
         var items = new Map();
