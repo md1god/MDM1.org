@@ -86,18 +86,23 @@
 
 **PWA** (`manifest.webmanifest`, `sw.js`, `pwa.js`, `VERSION`, `fonts/Cairo-Arabic.*`)
 - هوية مستكشف Explorer. **scope صحيح** `./`, `start_url`, `id`. أيقونات مخصصة (+maskable) وبطاقة مشاركة اجتماعية. `lang ar/dir rtl`. `standalone`. **Service Worker**: cache **خاص بالتطبيق** `mufassir-pwa-`, **versioned**, **يحذف القديم**, **تحديث عند إصدار جديد** (`VERSION`), **لا يكشف الإصدار القديم**, **لا يخزّن API/أسرار**, same-origin فقط, **عمل دون اتصال**, **لا فقدان بيانات** (IndexedDB/localStorage غير ملموسة). **تثبيت** `beforeinstallprompt`. اختبار Chromium desktop+mobile + offline مُؤكد.
-- `VERSION=20261204pwa157`. النسخة الثابتة؛ لا build ضروري.
+- `VERSION=20261207pwa201` (القيمة المرجعية في ملف `VERSION`). التطبيق ثابت ولا يحتاج bundler؛ أمر `build` يتحقق من قابلية النشر.
 
 ## الاختبارات الإلزامية (فعلية)
 
 ```
 cd Explorer
 node scripts-check.js                 # صحة JS + JSON + الأصول + الإصدار + فحص أسرار أولي
-npm.cmd run check                     # scripts-check\nnpm.cmd test                          # node --test --test-force-exit (98 اختباراً)\nnpm.cmd run test:all                  # check + build + tests\nnpm.cmd run build                     # build.js
-# مع متصفح (اختياري، يُتخطى إن غاب):
-npx.cmd playwright install chromium
-NODE_PATH=<playwright-node_modules> node --test research/test/browser-smoke.test.js
+npm.cmd run check                     # syntax + JSON + assets + version + secret scan
+npm.cmd test                          # complete Node.js regression suite
+npm.cmd run test:all                  # check + static build verification + regression suite
+npm.cmd run build                     # build.js (verification; no bundler)
+npm.cmd run test:ui                   # Playwright browser UI regression tests
+# تشغيل مرئي عند الحاجة:
+npm.cmd run test:ui:headed
 ```
+
+آخر تشغيل CI موثق على `main` بتاريخ 2026-12-08: اجتاز `npm run test:all` عدد 350 اختباراً (0 فشل/إلغاء/تخطي)، واجتاز تشغيل `npm run test:ui` المنفصل 10 اختبارات متصفح (0 فشل/إلغاء/تخطي). هذه أرقام تشغيل ذلك الـcommit وليست ضماناً لنتائج كل تشغيل لاحق.
 
 تغطي: صحة JSON، صحة JS، (build=لا يوجد؛ فحص syntax)، تحميل الواجهة بدون أخطاء، تبديل اللغة + ثبات، إنشاء/فتح/إغلاق مشروع، فصل المشاريع، إضافة/فهرسة مصادر، بحث نصي+دلالي+hybrid، صحة الاستشهادات، تحديث الفهرس بعد تعديل، حذف بعد حذف مصدر، قراءة/كتابة داخل مجلد مصرّح، **رفض خارج المجلد**، **رفض Path Traversal**، **رفض Symlink**، **تأكيد حذف/استبدال**، حفظ تقارير محلياً، DOCX/PDF، **دون اتصال**، صلاحيات موصلات، **فشل نماذج/مهام**، سجل مهام، مراجعة مستقلة، **عدم اختلاق مصادر**، **سلامة القرآن**، جوال+سطح مكتب، **فحص أسرار**، روابط/أيقونات، **Service Worker/PWA بعد التحديث**. لا بيانات إنتاج. لا حذف بيانات مستخدم.
 
