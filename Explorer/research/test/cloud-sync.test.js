@@ -342,3 +342,25 @@ test('sync retries bounded compare-and-swap conflicts by re-reading the latest c
     global.fetch = realFetch;
   }
 });
+
+
+test('cloud-sync adapter serializes fallback timestamps for concurrent writes', async () => {
+  const data = new Map();
+  const store = {
+    put: (name, row) => { const rows = data.get(name) || new Map(); rows.set(row.id, row); data.set(name, rows); return Promise.resolve(row); },
+    get: (name, id) => Promise.resolve((data.get(name) || new Map()).get(id)),
+    all: (name) => Promise.resolve(Array.from((data.get(name) || new Map()).values())),
+    clear: (name) => { data.set(name, new Map()); return Promise.resolve(); },
+    del: (name, id) => { (data.get(name) || new Map()).delete(id); return Promise.resolve(); }
+  };
+  await store.put('sync_meta', { id: 'docs:remote', updatedAt: 5000 });
+  Sync.create(store, null, {});
+  const originalNow = Date.now;
+  try {
+    Date.now = () => 100;
+    await Promise.all(Array.from({ length: 12 }, (_, i) => store.put('docs', { id: 'd' + i })));
+    const ops = (await store.all('sync_meta')).filter(op => op.id !== 'docs:remote');
+    const ticks = ops.map(op => op.updatedAt).sort((a, b) => a - b);
+    assert.deepEqual(ticks, Array.from({ length: 12 }, (_, i) => 5001 + i));
+  } finally { Date.now = originalNow; }
+});
