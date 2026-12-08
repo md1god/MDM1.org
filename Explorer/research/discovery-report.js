@@ -12,6 +12,7 @@
     var o = '- **' + line(c.text) + '**' + (c.kind ? ' _(' + line(c.kind) + ')_' : '');
     if (c.ayahRefs && c.ayahRefs.length) o += '\n  - الآيات: ' + c.ayahRefs.map(line).join('، ');
     if (c.evidenceIds && c.evidenceIds.length) o += '\n  - الأدلة: ' + c.evidenceIds.map(line).join('، ');
+    if (c.checkResults && c.checkResults.length) { var CTm = (typeof self !== 'undefined' && self.MufassirCorpusTools) || (typeof require === 'function' ? require('./corpus-tools.js') : null); if (CTm) o += c.checkResults.map(function (x) { return '\n  - فحص النص: ' + line(CTm.describe(x)); }).join(''); }
     if (c.why || c.rationale) o += '\n  - التعليل: ' + line(c.why || c.rationale);
     if (c.inferenceAudit && c.inferenceAudit.status) {
       var a = c.inferenceAudit;

@@ -992,7 +992,11 @@
     var l = INFERENCE_LABELS[a.status] || [a.status, 0];
     return '<br><small class="' + (l[1] ? 'mf-warn' : 'mf-muted') + '">فحص الاستدلال: ' + esc(l[0]) + (a.totalPremises ? ' · المقدمات المسندة ' + esc(a.groundedPremises) + '/' + esc(a.totalPremises) : '') + ' · ليس برهاناً</small>';
   }
-  function claimLine(c) { return '<li><strong>' + esc(c.text) + '</strong> <span class="mf-muted">(' + esc(c.kind || c.status || '') + ')</span>' + ((c.ayahRefs && c.ayahRefs.length) ? '<br><small>الآيات: ' + esc(c.ayahRefs.join('، ')) + '</small>' : '') + ((c.evidenceIds && c.evidenceIds.length) ? '<br><small>الأدلة: ' + esc(c.evidenceIds.join('، ')) + '</small>' : '') + (c.why || c.rationale ? '<br><small>' + esc(c.why || c.rationale) + '</small>' : '') + inferenceBadge(c.inferenceAudit) + '</li>'; }
+  function checkLines(c) {
+    var CT = window.MufassirCorpusTools; if (!CT || !c.checkResults || !c.checkResults.length) return '';
+    return '<br>' + c.checkResults.map(function (r) { var bad = r.status === 'contradicted'; return '<small class="' + (bad ? 'mf-warn' : 'mf-muted') + '">🔎 ' + esc(CT.describe(r)) + '</small>'; }).join('<br>');
+  }
+  function claimLine(c) { return '<li><strong>' + esc(c.text) + '</strong> <span class="mf-muted">(' + esc(c.kind || c.status || '') + ')</span>' + ((c.ayahRefs && c.ayahRefs.length) ? '<br><small>الآيات: ' + esc(c.ayahRefs.join('، ')) + '</small>' : '') + ((c.evidenceIds && c.evidenceIds.length) ? '<br><small>الأدلة: ' + esc(c.evidenceIds.join('، ')) + '</small>' : '') + (c.why || c.rationale ? '<br><small>' + esc(c.why || c.rationale) + '</small>' : '') + inferenceBadge(c.inferenceAudit) + '</li>' + checkLines(c); }
   function reviewBlock(title, r) {
     if (!r) return '';
     return '<div class="mf-card"><h4>' + esc(title) + ' <small class="mf-muted">(' + esc(r.status || '') + (r.family ? ' · ' + esc(r.family) : '') + ')</small></h4>' +
@@ -1152,7 +1156,7 @@
         };
         var WM = window.MufassirWorkspaceMemory, memory = WM ? new WM.WorkspaceMemory(state.store, state.kb) : null, prior = [], memNote = '';
         if (memory) { try { var got = await memory.retrieve(state.project.id, q, { k: 6, fs: state.fs || null }); prior = got.hits || []; if (got.warning) memNote = got.warning; } catch (e) { memNote = t('memRetrieveFailedPrefix') + (e && e.message || e); } }
-        var result = await Discovery.run(q, scope, evidence, profiles, strict, { isAllowed: usable, priorMemory: prior, importedAnalyses: imported, constraintMatching: !!(document.getElementById('discConstraints') || {}).checked });
+        var result = await Discovery.run(q, scope, evidence, profiles, strict, { isAllowed: usable, priorMemory: prior, importedAnalyses: imported, corpus: state.quranCorpus || null, constraintMatching: !!(document.getElementById('discConstraints') || {}).checked });
         out.innerHTML = renderDiscoveryResult(result) + (extNotes.length ? '<p class="mf-muted">' + extNotes.map(esc).join('<br>') + '</p>' : '') + (prior.length ? '<p class="mf-muted">' + esc(t('priorMemoryPrefix') + prior.length + t('priorMemorySuffix')) + '</p>' : '') + (memNote ? '<p class="mf-warn">' + esc(memNote) + '</p>' : '');
         var DR = window.MufassirDiscoveryReport;
         if (DR && result) {
