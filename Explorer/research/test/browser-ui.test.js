@@ -553,7 +553,8 @@ test('Explorer UI: new-project form offers a folder picker and links the chosen 
     await page.waitForSelector('#askForm');
     await page.click('[data-section="projects"]');
     await page.waitForSelector('.mf-project-row');
-    assert.match(await page.locator('.mf-project-row').first().innerText(), /local/);
+    assert.equal(await page.locator('.mf-project-row').first().getAttribute('data-workspace'), 'local');
+    assert.match(await page.locator('.mf-project-row').first().innerText(), /مجلد محلي/);
     assert.deepEqual(pageErrors, []);
     await context.close();
   } finally {

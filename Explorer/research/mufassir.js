@@ -363,7 +363,10 @@
     bindProjectActions();
   }
   function projectRow(p) {
-    return '<div class="mf-project-row"><div><strong>' + esc(p.name) + '</strong><small>' + esc(p.goal || p.description || '') + '</small><small class="mf-muted">' + esc(p.status) + ' · ' + esc(p.workspace.type) + '</small></div>' +
+    var statusLabel = p.status === 'archived' ? t('statusArchived') : (p.status === 'active' ? t('statusActive') : p.status);
+    var wsType = p.workspace && p.workspace.type;
+    var wsLabel = wsType === 'local' ? t('workspaceLocal') : (wsType === 'bridge' ? t('workspaceBridge') : (wsType === 'inapp' ? t('workspaceInapp') : wsType));
+    return '<div class="mf-project-row" data-status="' + esc(p.status || '') + '" data-workspace="' + esc(wsType || '') + '"><div><strong>' + esc(p.name) + '</strong><small>' + esc(p.goal || p.description || '') + '</small><small class="mf-muted">' + esc(statusLabel) + ' · ' + esc(wsLabel) + '</small></div>' +
       '<div class="mf-row-actions"><button class="mf-btn" data-open="' + esc(p.id) + '">' + esc(t('openProject')) + '</button>' +
       '<button class="mf-btn" data-archive="' + esc(p.id) + '">' + esc(t('archive')) + '</button>' +
       '<button class="mf-btn danger" data-delete="' + esc(p.id) + '">' + esc(t('delete')) + '</button></div></div>';
@@ -371,7 +374,7 @@
   function bindProjectActions() {
     Array.prototype.forEach.call(document.querySelectorAll('[data-open]'), function (b) { b.addEventListener('click', async function () { state.project = await state.projects.get(b.getAttribute('data-open')); await state.projects.setCurrent(state.project.id); stopAutoSync(); state.section = 'research'; render(); }); });
     Array.prototype.forEach.call(document.querySelectorAll('[data-archive]'), function (b) { b.addEventListener('click', async function () { await state.projects.archive(b.getAttribute('data-archive')); render(); }); });
-    Array.prototype.forEach.call(document.querySelectorAll('[data-delete]'), function (b) { b.addEventListener('click', async function () { if (!window.confirm(t('confirmDelete'))) return; try { await state.projects.remove(b.getAttribute('data-delete'), true); if (state.project && state.project.id === b.getAttribute('data-delete')) { stopAutoSync(); state.project = null; } render(); } catch (e) { toast(e && e.message ? e.message : 'تعذر حذف المشروع', 'err'); } }); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-delete]'), function (b) { b.addEventListener('click', async function () { if (!window.confirm(t('confirmDelete'))) return; try { await state.projects.remove(b.getAttribute('data-delete'), true); if (state.project && state.project.id === b.getAttribute('data-delete')) { stopAutoSync(); state.project = null; } render(); } catch (e) { toast(e && e.message ? e.message : t('deleteProjectFailed'), 'err'); } }); });
   }
 
   /* ---------------- RESEARCH SPACE ---------------- */
@@ -381,8 +384,8 @@
       '<h2>' + esc(t('researchSpace')) + '</h2><p class="mf-muted">' + esc(state.project.name) + ' · ' + esc(t('conversationsSaved')) + '</p>' +
       '<form class="mf-ask" id="askForm"><textarea id="q" rows="3" maxlength="4000" placeholder="' + esc(t('askQuestion')) + '"></textarea>' +
       '<div class="mf-research-meta"><span id="researchCharCount">0 / 4000</span><span>' + esc(t('researchShortcut')) + '</span></div>' +
-      '<label class="mf-note"><input type="checkbox" id="useQuranpedia"> تفعيل استرجاع كتب التفسير من Quranpedia (سيُرسل نص السؤال إلى api.quranpedia.net)</label>' +
-      '<div class="mf-ask-row"><button class="mf-btn" type="button" id="layersBtn">طبقات الفهم</button><select id="mode" aria-label="' + esc(t('searchMode')) + '"><option value="hybrid">' + esc(t('hybrid')) + '</option><option value="keyword">' + esc(t('keyword')) + '</option><option value="semantic">' + esc(t('semantic')) + '</option></select>' +
+      '<label class="mf-note"><input type="checkbox" id="useQuranpedia"> ' + esc(t('quranpediaConsent')) + '</label>' +
+      '<div class="mf-ask-row"><button class="mf-btn" type="button" id="layersBtn">' + esc(t('understandingTitle')) + '</button><select id="mode" aria-label="' + esc(t('searchMode')) + '"><option value="hybrid">' + esc(t('hybrid')) + '</option><option value="keyword">' + esc(t('keyword')) + '</option><option value="semantic">' + esc(t('semantic')) + '</option></select>' +
       '<button class="mf-btn primary" type="submit" id="askBtn">' + esc(t('search')) + '</button>' +
       '<button class="mf-btn" type="button" id="teamBtn">' + esc(t('runTeam')) + '</button><button class="mf-btn" type="button" id="clearResearchBtn">' + esc(t('clear')) + '</button></div></form>' +
       '<div id="researchOut"></div>' +
@@ -893,7 +896,7 @@
   async function renderTasks(content) {
     var tasks = await state.tasks.list(state.project.id);
     content.innerHTML = '<h2>' + esc(t('tasks')) + '</h2><p class="mf-muted">' + esc(t('tasksDesc')) + '</p>' +
-      '<div class="mf-tasks">' + (tasks.length ? tasks.slice().reverse().map(function (x) { return '<div class="mf-task mf-' + esc(x.status) + '"><div><strong>' + esc(x.title) + '</strong><small>' + esc(x.id) + '</small><small>' + esc(t('agentLabel')) + esc(x.agent || '—') + ' · ' + esc(x.created) + '</small>' + (x.error ? '<small class="mf-error">' + esc(x.error) + '</small>' : '') + '</div><span class="mf-badge">' + esc(x.status) + '</span><small>' + esc(t('attemptsLabel')) + (x.attempts ? x.attempts.length : 0) + '</small></div>'; }).join('') : '<p class="mf-muted">—</p>') + '</div>';
+      '<div class="mf-tasks">' + (tasks.length ? tasks.slice().reverse().map(function (x) { var st = x.status === 'queued' ? t('taskQueued') : (x.status === 'running' ? t('taskRunning') : (x.status === 'succeeded' ? t('taskSucceeded') : (x.status === 'failed' ? t('taskFailed') : x.status))); return '<div class="mf-task mf-' + esc(x.status) + '"><div><strong>' + esc(x.title) + '</strong><small>' + esc(x.id) + '</small><small>' + esc(t('agentLabel')) + esc(x.agent || '—') + ' · ' + esc(x.created) + '</small>' + (x.error ? '<small class="mf-error">' + esc(x.error) + '</small>' : '') + '</div><span class="mf-badge">' + esc(st) + '</span><small>' + esc(t('attemptsLabel')) + (x.attempts ? x.attempts.length : 0) + '</small></div>'; }).join('') : '<p class="mf-muted">—</p>') + '</div>';
   }
 
   /* ---------------- REPORTS ---------------- */
