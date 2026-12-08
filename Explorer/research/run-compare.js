@@ -6,13 +6,15 @@
       .toLowerCase().replace(/[^ء-يa-z0-9\s]/g, ' ').split(/\s+/).filter(function (w) { return w.length > 1; });
   }
   function jaccard(a, b) {
-    var A = {}, B = {}, i, inter = 0, uni = 0, k;
+    // Null-prototype sets: a token such as "constructor" must not look present
+    // through Object.prototype.
+    var A = Object.create(null), B = Object.create(null), i, inter = 0, uni = 0, k;
     for (i = 0; i < a.length; i++) A[a[i]] = 1; for (i = 0; i < b.length; i++) B[b[i]] = 1;
     for (k in A) { uni++; if (B[k]) inter++; } for (k in B) if (!A[k]) uni++;
     return uni ? inter / uni : 0;
   }
   function claimsOf(e) { return (e && Array.isArray(e.claims) ? e.claims : []).map(function (c) { return { text: String(c.text || ''), tokens: norm(c.text), refs: (c.ayahRefs || []).slice(), status: c.status || '', family: c.family || '' }; }); }
-  function setDiff(a, b) { var s = {}; b.forEach(function (x) { s[x] = 1; }); return a.filter(function (x) { return !s[x]; }); }
+  function setDiff(a, b) { var s = Object.create(null); b.forEach(function (x) { s[x] = 1; }); return a.filter(function (x) { return !s[x]; }); }
   function compare(a, b, opts) {
     var threshold = (opts && opts.threshold) || 0.5, ca = claimsOf(a), cb = claimsOf(b), usedB = {}, shared = [], onlyA = [];
     ca.forEach(function (x) {

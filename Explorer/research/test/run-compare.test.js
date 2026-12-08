@@ -19,6 +19,18 @@ test('matches similar claims, flags status and ref changes, lists unique ones', 
   assert.deepEqual(r.nextTests.onlyInB, ['t2']);
 });
 
+test('prototype-named tokens are compared literally, not as inherited keys', () => {
+  const a = { question: 'q', claims: [{ text: 'constructor' }], modelFamilies: ['constructor'], nextTests: ['constructor'] };
+  const b = { question: 'q', claims: [{ text: 'toString' }], modelFamilies: ['toString'], nextTests: ['toString'] };
+  const r = RC.compare(a, b);
+  assert.equal(r.shared.length, 0, 'constructor must not match toString');
+  assert.deepEqual(r.onlyInA, ['constructor']);
+  assert.deepEqual(r.onlyInB, ['toString']);
+  assert.deepEqual(r.families, { onlyInA: ['constructor'], onlyInB: ['toString'] });
+  assert.deepEqual(r.nextTests, { onlyInA: ['constructor'], onlyInB: ['toString'] });
+  assert.equal(RC.norm('constructor').length, 1);
+});
+
 test('empty or missing entries do not throw and markdown carries the caveat', () => {
   assert.doesNotThrow(() => RC.compare(null, undefined));
   const md = RC.toMarkdown(A, B, RC.compare(A, B));

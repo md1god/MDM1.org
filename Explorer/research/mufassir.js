@@ -1018,32 +1018,32 @@
     var WM = window.MufassirWorkspaceMemory; if (!WM || !state.project) { box.innerHTML = ''; return; }
     var entries = []; try { entries = await new WM.WorkspaceMemory(state.store, state.kb).list(state.project.id); } catch (e) { entries = []; }
     box.innerHTML = '<h3>' + esc(t('memTitle')) + ' (' + entries.length + ')</h3><p class="mf-muted">' + esc(t('memNote')) + '</p>' +
-      (entries.length ? (memShowAll ? entries.slice().reverse() : entries.slice(-10).reverse()).map(function (x) { return '<div class="mf-row">' + (x.recordType === 'run_comparison' ? '<span class="mf-badge">مقارنة</span> ' : '<label class="mf-check"><input type="checkbox" data-mem-pick="' + esc(x.id) + '" aria-label="اختيار للمقارنة" /></label>') + '<strong>' + esc(String(x.question || '').slice(0, 120)) + '</strong> <span class="mf-badge">' + esc(x.status || '') + '</span> <small class="mf-muted">' + esc(String(x.created || '').slice(0, 10)) + '</small> <button class="mf-btn" type="button" data-mem-del="' + esc(x.id) + '">' + esc(t('delete')) + '</button></div>'; }).join('') : '<p class="mf-muted">' + esc(t('memEmpty')) + '</p>') +
-      (entries.length > 10 ? '<div class="mf-row-actions"><button class="mf-btn" type="button" id="memToggleAll">' + (memShowAll ? 'عرض آخر 10 فقط' : 'عرض الكل (' + entries.length + ')') + '</button></div>' : '') +
-      (entries.length > 1 ? '<div class="mf-row-actions"><button class="mf-btn" type="button" id="memCompare">⚖️ قارن بين بحثين مختارين</button></div><div id="memCompareOut" aria-live="polite"></div>' : '');
+      (entries.length ? (memShowAll ? entries.slice().reverse() : entries.slice(-10).reverse()).map(function (x) { return '<div class="mf-row">' + (x.recordType === 'run_comparison' ? '<span class="mf-badge">' + esc(t('compareBadge')) + '</span> ' : '<label class="mf-check"><input type="checkbox" data-mem-pick="' + esc(x.id) + '" aria-label="' + esc(t('comparePickLabel')) + '" /></label>') + '<strong>' + esc(String(x.question || '').slice(0, 120)) + '</strong> <span class="mf-badge">' + esc(x.status || '') + '</span> <small class="mf-muted">' + esc(String(x.created || '').slice(0, 10)) + '</small> <button class="mf-btn" type="button" data-mem-del="' + esc(x.id) + '">' + esc(t('delete')) + '</button></div>'; }).join('') : '<p class="mf-muted">' + esc(t('memEmpty')) + '</p>') +
+      (entries.length > 10 ? '<div class="mf-row-actions"><button class="mf-btn" type="button" id="memToggleAll">' + (memShowAll ? esc(t('memShowRecent')) : esc(t('memShowAllPrefix')) + entries.length + ')') + '</button></div>' : '') +
+      (entries.length > 1 ? '<div class="mf-row-actions"><button class="mf-btn" type="button" id="memCompare">' + esc(t('memCompareBtn')) + '</button></div><div id="memCompareOut" aria-live="polite"></div>' : '');
     var togBtn = box.querySelector('#memToggleAll'); if (togBtn) togBtn.addEventListener('click', function () { memShowAll = !memShowAll; renderMemoryList(); });
     var cmpBtn = box.querySelector('#memCompare');
     if (cmpBtn) cmpBtn.addEventListener('click', function () {
       var out = box.querySelector('#memCompareOut'), RC = window.MufassirRunCompare;
       var ids = Array.prototype.map.call(box.querySelectorAll('[data-mem-pick]:checked'), function (c) { return c.getAttribute('data-mem-pick'); });
-      if (!RC) { out.innerHTML = '<p class="mf-warn">وحدة المقارنة غير محمّلة.</p>'; return; }
-      if (ids.length !== 2) { out.innerHTML = '<p class="mf-warn">اختر بحثين بالضبط.</p>'; return; }
+      if (!RC) { out.innerHTML = '<p class="mf-warn">' + esc(t('compareModuleMissing')) + '</p>'; return; }
+      if (ids.length !== 2) { out.innerHTML = '<p class="mf-warn">' + esc(t('comparePickTwo')) + '</p>'; return; }
       var A = entries.filter(function (e) { return e.id === ids[0]; })[0], B = entries.filter(function (e) { return e.id === ids[1]; })[0];
       if (A && B && String(A.created) > String(B.created)) { var tmp = A; A = B; B = tmp; }
       var r = RC.compare(A, B), md = RC.toMarkdown(A, B, r);
-      out.innerHTML = '<pre class="mf-pre" style="white-space:pre-wrap">' + esc(md) + '</pre><button class="mf-btn" type="button" id="memCompareDl">⬇️ تنزيل المقارنة (Markdown)</button> <button class="mf-btn" type="button" id="memCompareSave">💾 احفظ المقارنة في الذاكرة</button>';
+      out.innerHTML = '<pre class="mf-pre" style="white-space:pre-wrap">' + esc(md) + '</pre><button class="mf-btn" type="button" id="memCompareDl">' + esc(t('compareDownload')) + '</button> <button class="mf-btn" type="button" id="memCompareSave">' + esc(t('compareSave')) + '</button>';
       out.querySelector('#memCompareSave').addEventListener('click', async function () {
         this.disabled = true;
         try {
           await new WM.WorkspaceMemory(state.store, state.kb).recordRun(state.project.id, { recordType: 'run_comparison', status: 'unresolved', question: 'مقارنة: ' + String(A.question || '').slice(0, 80) + ' ↔ ' + String(B.question || '').slice(0, 80), text: md, sourceRunId: A.id + ',' + B.id }, state.fs || null);
-          toast('حُفظت المقارنة في الذاكرة', 'ok'); renderMemoryList();
+          toast(t('compareSaved'), 'ok'); renderMemoryList();
         } catch (e) { this.disabled = false; toast(e && e.message || String(e), 'err'); }
       });
-      out.querySelector('#memCompareDl').addEventListener('click', function () { download({ text: true, data: '\ufeff' + md, mime: 'text/markdown;charset=utf-8', filename: 'مقارنة-الأبحاث-' + new Date().toISOString().slice(0, 10) + '.md' }); });
+      out.querySelector('#memCompareDl').addEventListener('click', function () { download({ text: true, data: '\ufeff' + md, mime: 'text/markdown;charset=utf-8', filename: t('compareFilePrefix') + new Date().toISOString().slice(0, 10) + '.md' }); });
     });
     box.querySelectorAll('[data-mem-del]').forEach(function (b) {
       b.addEventListener('click', async function () {
-        if (!window.confirm('حذف هذا السجل من ذاكرة المشروع (ومن ملف Memory/ إن كان مجلد العمل مربوطاً)؟ لا يمكن التراجع.')) return;
+        if (!window.confirm(t('confirmMemDelete'))) return;
         try { await new WM.WorkspaceMemory(state.store, state.kb).forget(state.project.id, b.getAttribute('data-mem-del'), state.fs || null); toast('حُذف السجل', 'ok'); } catch (e) { toast(e && e.message || String(e), 'err'); }
         renderMemoryList();
       });
@@ -1062,34 +1062,34 @@
       }).join('') : '<p class="mf-muted">' + esc(t('discNoProviders')) + '</p>') +
       '<p class="mf-muted">' + esc(t('discFamilyNote')) + '</p></div>' +
       '<div class="mf-card"><h3>' + esc(t('discExternal')) + '</h3><label class="mf-check"><input type="checkbox" id="discWeb" /> ' + esc(t('discWeb')) + '</label><label class="mf-check"><input type="checkbox" id="discHadith" /> ' + esc(t('discHadith')) + '</label><p class="mf-muted">' + esc(t('discExternalNote')) + '</p></div>' +
-      '<div class="mf-card"><h3>باحث خارجي (اختياري)</h3><p class="mf-muted">شغّل نموذجاً خارج التطبيق (مثلاً في موقعه) بنفس البرومبت، ثم الصق ردّه هنا ليدخل كباحث مستقل. مخرجه فرضية تُفحص مراجعه كغيره، لا دليل. لا يُرسل شيء من هنا لأي جهة.</p>' +
-        '<div class="mf-row-actions"><button class="mf-btn" type="button" id="discImpPrompt">📋 انسخ البرومبت للنموذج الخارجي</button></div>' +
-        '<label>العائلة (مثل deepseek، kimi) <input id="discImpFamily" /></label><label>اسم النموذج <input id="discImpModel" /></label>' +
-        '<label>ردّ النموذج (JSON) <textarea id="discImpText" rows="4"></textarea></label><div class="mf-row-actions"><button class="mf-btn" type="button" id="discImpAdd">+ أضف كباحث</button></div><div id="discImpList"></div></div>' +
+      '<div class="mf-card"><h3>' + esc(t('impTitle')) + '</h3><p class="mf-muted">' + esc(t('impDesc')) + '</p>' +
+        '<div class="mf-row-actions"><button class="mf-btn" type="button" id="discImpPrompt">' + esc(t('impCopyPrompt')) + '</button></div>' +
+        '<label>' + esc(t('impFamily')) + ' <input id="discImpFamily" /></label><label>' + esc(t('impModel')) + ' <input id="discImpModel" /></label>' +
+        '<label>' + esc(t('impResponse')) + ' <textarea id="discImpText" rows="4"></textarea></label><div class="mf-row-actions"><button class="mf-btn" type="button" id="discImpAdd">' + esc(t('impAdd')) + '</button></div><div id="discImpList"></div></div>' +
       '<div class="mf-card"><label>' + esc(t('discQuestionLabel')) + '<textarea id="discQ" rows="3" placeholder="' + esc(t('discPlaceholder')) + '"></textarea></label><div class="mf-row-actions"><button class="mf-btn primary" id="discRun" type="button">' + esc(t('discRun')) + '</button></div></div><div id="discOut" aria-live="polite"></div>';
     content.insertAdjacentHTML('beforeend', '<div class="mf-card" id="discMemory"></div>'); renderMemoryList();
     var imported = [];
     function renderImported() {
       var box = document.getElementById('discImpList'); if (!box) return;
-      box.innerHTML = imported.map(function (x, i) { return '<div class="mf-row"><strong>' + esc(x.family) + '</strong> · ' + esc(x.model || '—') + ' <small class="mf-muted">(' + x.text.length + ' حرف)</small> <button class="mf-btn" type="button" data-imp-del="' + i + '">حذف</button></div>'; }).join('');
+      box.innerHTML = imported.map(function (x, i) { return '<div class="mf-row"><strong>' + esc(x.family) + '</strong> · ' + esc(x.model || '—') + ' <small class="mf-muted">(' + x.text.length + esc(t('impCharsSuffix')) + '</small> <button class="mf-btn" type="button" data-imp-del="' + i + '">' + esc(t('delete')) + '</button></div>'; }).join('');
       box.querySelectorAll('[data-imp-del]').forEach(function (b) { b.addEventListener('click', function () { imported.splice(Number(b.getAttribute('data-imp-del')), 1); renderImported(); }); });
     }
     document.getElementById('discImpAdd').addEventListener('click', function () {
       var f = document.getElementById('discImpFamily').value.trim(), m = document.getElementById('discImpModel').value.trim(), tx = document.getElementById('discImpText').value.trim();
-      if (!f || !tx) { toast('أدخل العائلة وردّ النموذج', 'err'); return; }
-      if (imported.some(function (x) { return x.family.toLowerCase() === f.toLowerCase(); })) { toast('هذه العائلة مضافة بالفعل', 'err'); return; }
+      if (!f || !tx) { toast(t('impNeedFamily'), 'err'); return; }
+      if (imported.some(function (x) { return x.family.toLowerCase() === f.toLowerCase(); })) { toast(t('impDuplicateFamily'), 'err'); return; }
       imported.push({ family: f, model: m, text: tx }); document.getElementById('discImpText').value = ''; renderImported();
     });
     document.getElementById('discImpPrompt').addEventListener('click', async function () {
       var q = document.getElementById('discQ').value.trim(), out = document.getElementById('discOut');
-      if (!q) { toast('اكتب السؤال أولاً', 'err'); return; }
-      if (!Discovery || !Discovery.externalPrompt || !Engine || !state.project) { toast('الوحدة أو المشروع غير جاهز', 'err'); return; }
+      if (!q) { toast(t('impNeedQuestion'), 'err'); return; }
+      if (!Discovery || !Discovery.externalPrompt || !Engine || !state.project) { toast(t('impNotReady'), 'err'); return; }
       try { state.quranCorpus = await Quran.load({ store: state.store }); } catch (e) { state.quranCorpus = null; }
       var scope = Engine.scopeFor(q, state.quranCorpus), hits = []; try { hits = await state.kb.search(state.project.id, q, { mode: 'hybrid', k: 8 }) || []; } catch (e) { hits = []; }
       var ev = hits.map(function (h) { return { chunkId: h.chunkId, file: h.file || '', section: h.section || '', kind: h.kind || h.category || 'project-source', text: h.text || h.snippet || '' }; });
       var prompt = Discovery.externalPrompt(q, scope, ev, []);
-      try { await navigator.clipboard.writeText(prompt); toast('نُسخ البرومبت', 'ok'); }
-      catch (e) { out.innerHTML = '<textarea rows="8" style="width:100%" readonly>' + esc(prompt) + '</textarea>'; toast('انسخه يدوياً من الأسفل', 'ok'); }
+      try { await navigator.clipboard.writeText(prompt); toast(t('impPromptCopied'), 'ok'); }
+      catch (e) { out.innerHTML = '<textarea rows="8" style="width:100%" readonly>' + esc(prompt) + '</textarea>'; toast(t('impCopyManual'), 'ok'); }
     });
     document.getElementById('discRun').addEventListener('click', async function () {
       var q = document.getElementById('discQ').value.trim(), out = document.getElementById('discOut'), btn = this;
