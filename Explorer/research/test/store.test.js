@@ -59,12 +59,12 @@ test('applySyncSnapshot atomically replaces cloud data, preserves local workspac
   const store = new ST.Store(new ST.MemoryBackend());
   class LocalHandle { constructor() { this.marker = 'local-handle'; } }
   const handle = new LocalHandle();
-  await store.put('projects', { id: 'p1', name: 'old', workspace: { handle } });
+  await store.put('projects', { id: 'p1', name: 'old', workspace: { type: 'local', localPath: 'D:/Quran-Research', bridgeRoot: 'device-root', linkedFolders: ['Quran'], handle } });
   await store.put('docs', { id: 'stale', projectId: 'p1' });
   await store.put('kv', { id: 'unrelated-setting', value: true });
   const result = await store.applySyncSnapshot({
     stores: {
-      projects: [{ id: 'p1', updatedAt: 20, value: { id: 'p1', name: 'cloud' } }],
+      projects: [{ id: 'p1', updatedAt: 20, value: { id: 'p1', name: 'cloud', workspace: { type: 'inapp', localPath: null, bridgeRoot: null, linkedFolders: [] } } }],
       docs: [{ id: 'd1', updatedAt: 20, value: { id: 'd1', projectId: 'p1' } }]
     },
     ops: [{ id: 'projects:p1', store: 'projects', recordId: 'p1', updatedAt: 20, deleted: false }],
@@ -72,7 +72,12 @@ test('applySyncSnapshot atomically replaces cloud data, preserves local workspac
   });
   assert.equal(result.ok, true);
   assert.equal((await store.get('projects', 'p1')).name, 'cloud');
-  assert.strictEqual((await store.get('projects', 'p1')).workspace.handle, handle);
+  const syncedProject = await store.get('projects', 'p1');
+  assert.equal(syncedProject.workspace.type, 'local');
+  assert.equal(syncedProject.workspace.localPath, 'D:/Quran-Research');
+  assert.equal(syncedProject.workspace.bridgeRoot, 'device-root');
+  assert.deepEqual(syncedProject.workspace.linkedFolders, ['Quran']);
+  assert.strictEqual(syncedProject.workspace.handle, handle);
   assert.equal(await store.get('docs', 'stale'), undefined);
   assert.ok(await store.get('docs', 'd1'));
   assert.equal((await store.get('kv', 'unrelated-setting')).value, true);
