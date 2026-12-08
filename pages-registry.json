@@ -14040,5 +14040,12 @@
     "slug": "884",
     "title": "المحفظة الآمنة",
     "date": "2026-12-08T18:57:56.423Z"
+  },
+  {
+    "number": "أداة",
+    "slug": "../tools/debt-payoff-planner",
+    "title": "PayoffPath",
+    "date": "2026-12-08T07:00:00.000Z",
+    "kind": "tool"
   }
 ]
