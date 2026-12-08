@@ -166,3 +166,15 @@ test('workspace memory redacts secrets before storing and the queue survives a f
  const miss=await memory.retrieve('absent-project','سؤال',{fs:badFs});
  assert.match(String(miss.warning||''),/السجل المحلي/);
 });
+
+test('a saved run comparison is stored as a non-evidence memory record and survives listing', async () => {
+  const { WorkspaceMemory } = require('../workspace-memory.js');
+  const store = new (require('../store.js').Store)(new (require('../store.js').MemoryBackend)());
+  const wm = new WorkspaceMemory(store, null);
+  const r = await wm.recordRun('p1', { recordType: 'run_comparison', status: 'unresolved', question: 'مقارنة: أ ↔ ب', text: '# مقارنة بين بحثين', sourceRunId: 'a,b' }, null);
+  assert.equal(r.entry.recordType, 'run_comparison');
+  const list = await wm.list('p1');
+  assert.equal(list.length, 1);
+  assert.equal(list[0].recordType, 'run_comparison');
+  assert.match(list[0].note, /ليست دليلاً/);
+});
