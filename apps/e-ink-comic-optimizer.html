@@ -369,8 +369,8 @@
       div.dataset.index = processedPages.indexOf(page);
       div.innerHTML = `
         <span class="page-num">${idx+1}</span>
-        <img src="${page.dataUrl}" alt="${page.name}" loading="lazy">
-        <span class="page-name">${page.name}</span>
+        <img src="${page.dataUrl}" alt="${String(page.name??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}" loading="lazy">
+        <span class="page-name">${String(page.name??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}</span>
       `;
       div.addEventListener('dragstart', onDragStart);
       div.addEventListener('dragend', onDragEnd);

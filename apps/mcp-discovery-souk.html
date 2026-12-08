@@ -320,17 +320,17 @@
       card.innerHTML = `
         <div class="server-header">
           <span class="server-title">${escapeHtml(s.name)}</span>
-          <span class="server-security ${getSecurityClass(s.security)}">${s.security}</span>
+          <span class="server-security ${getSecurityClass(s.security)}">${escapeHtml(s.security)}</span>
         </div>
         <div class="server-meta">
           <span class="badge">${escapeHtml(s.category)}</span>
-          <span>${escapeHtml(s.command)} ${s.args.join(' ')}</span>
+          <span>${escapeHtml(s.command)} ${escapeHtml(s.args.join(' '))}</span>
         </div>
         <div class="server-desc">${escapeHtml(s.desc)}</div>
         <div class="server-actions">
-          <button class="sec" data-action="fav" data-id="${s.id}">${isFav ? 'إزالة من المفضلة' : 'إضافة للمفضلة'}</button>
-          <button class="sec" data-action="analyze" data-id="${s.id}">فحص الأمان</button>
-          <button data-action="gen" data-id="${s.id}">توليد إعداد</button>
+          <button class="sec" data-action="fav" data-id="${escapeHtml(s.id)}">${isFav ? 'إزالة من المفضلة' : 'إضافة للمفضلة'}</button>
+          <button class="sec" data-action="analyze" data-id="${escapeHtml(s.id)}">فحص الأمان</button>
+          <button data-action="gen" data-id="${escapeHtml(s.id)}">توليد إعداد</button>
         </div>
       `;
       list.appendChild(card);
@@ -365,14 +365,14 @@
       card.innerHTML = `
         <div class="server-header">
           <span class="server-title">${escapeHtml(s.name)}</span>
-          <span class="server-security ${getSecurityClass(s.security)}">${s.security}</span>
+          <span class="server-security ${getSecurityClass(s.security)}">${escapeHtml(s.security)}</span>
         </div>
         <div class="server-meta"><span class="badge">${escapeHtml(s.category)}</span></div>
         <div class="server-desc">${escapeHtml(s.desc)}</div>
         <div class="server-actions">
-          <button class="sec" data-action="unfav" data-id="${s.id}">إزالة من المفضلة</button>
-          <button class="sec" data-action="analyze" data-id="${s.id}">فحص الأمان</button>
-          <button data-action="gen" data-id="${s.id}">توليد إعداد</button>
+          <button class="sec" data-action="unfav" data-id="${escapeHtml(s.id)}">إزالة من المفضلة</button>
+          <button class="sec" data-action="analyze" data-id="${escapeHtml(s.id)}">فحص الأمان</button>
+          <button data-action="gen" data-id="${escapeHtml(s.id)}">توليد إعداد</button>
         </div>
       `;
       list.appendChild(card);

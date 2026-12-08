@@ -125,7 +125,8 @@
   
   function renderResult(report){  
     const status = report.passed ? '✅ نجح الاختبار' : '❌ فشل الاختبار';  
-    resultBox.innerHTML = `<strong>${status}</strong><br>متوقع: ${report.expected}<br>فعلي: ${report.actual}`;  
+    const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    resultBox.innerHTML = `<strong>${status}</strong><br>متوقع: ${h(report.expected)}<br>فعلي: ${h(report.actual)}`;  
   }  
   
   function drawSnapshot(passed){  

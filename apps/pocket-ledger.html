@@ -239,13 +239,14 @@
     tbody.innerHTML='';  
     transactions.slice().reverse().forEach(t=>{  
       const tr=document.createElement('tr');  
-      tr.innerHTML = `<td>${t.date}</td>`+  
-        `<td>${t.type}</td>`+  
-        `<td>${t.category}</td>`+  
+      const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      tr.innerHTML = `<td>${h(t.date)}</td>`+  
+        `<td>${h(t.type)}</td>`+  
+        `<td>${h(t.category)}</td>`+  
         `<td>${formatNumber(t.amount)}</td>`+  
-        `<td>${t.tags.map(tag=>'<span class=\"badge\">'+tag+'</span>').join(' ')}</td>`+  
-        `<td>${t.notes||'-'}</td>`+  
-        `<td><button data-id=\"${t.id}\" class=\"button sec small\">حذف</button></td>`;  
+        `<td>${t.tags.map(tag=>'<span class=\"badge\">'+h(tag)+'</span>').join(' ')}</td>`+  
+        `<td>${h(t.notes||'-')}</td>`+  
+        `<td><button data-id=\"${h(t.id)}\" class=\"button sec small\">حذف</button></td>`;  
       tbody.appendChild(tr);  
     });  
     tbody.querySelectorAll('button').forEach(btn=>{  

@@ -147,7 +147,7 @@ document.addEventListener('DOMContentLoaded', function () {
     sessions.forEach((s, i) => {  
       const tr = document.createElement('tr');  
       tr.innerHTML = `<td>${i + 1}</td>` +  
-        `<td>${s.model}</td>` +  
+        `<td>${esc(s.model)}</td>` +  
         `<td>${s.totalTokens}</td>` +  
         `<td>${s.cost.toFixed(4)}</td>` +  
         `<td>${s.latencyMs}</td>` +  

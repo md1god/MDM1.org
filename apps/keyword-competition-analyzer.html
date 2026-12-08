@@ -185,7 +185,8 @@
     resultTableBody.innerHTML = '';  
     analysisData.forEach(item => {  
       const tr = document.createElement('tr');  
-      tr.innerHTML = `<td>${item.keyword}</td><td class="big">${item.volume}</td><td>${item.competition}%</td>`;  
+      const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    tr.innerHTML = `<td>${h(item.keyword)}</td><td class="big">${item.volume}</td><td>${item.competition}%</td>`;  
       resultTableBody.appendChild(tr);  
     });  
   };  

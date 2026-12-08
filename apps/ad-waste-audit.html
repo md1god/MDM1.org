@@ -196,13 +196,14 @@
     recommendationsBody.innerHTML = '';  
     list.forEach((item, index) => {  
       const tr = document.createElement('tr');  
+      const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
       tr.innerHTML = `  
         <td><input type="checkbox" id="chk${index}" class="input" checked></td>  
-        <td>${item.keyword}</td>  
-        <td>${item.campaign}</td>  
+        <td>${h(item.keyword)}</td>  
+        <td>${h(item.campaign)}</td>  
         <td>${item.spend.toFixed(2)}</td>  
-        <td>${item.severity}</td>  
-        <td>${item.action}</td>`;  
+        <td>${h(item.severity)}</td>  
+        <td>${h(item.action)}</td>`;  
       recommendationsBody.appendChild(tr);  
     });  
   }  

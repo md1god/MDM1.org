@@ -194,7 +194,8 @@ btnRun.addEventListener('click', () => {
   outResult.appendChild(ul);
   if (result) {
     const resDiv = document.createElement('div');
-    resDiv.innerHTML = `<strong class="big">الوجهة المختارة:</strong> <span class="badge">${result.url}</span>`;
+    const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    resDiv.innerHTML = `<strong class="big">الوجهة المختارة:</strong> <span class="badge">${h(result.url)}</span>`;
     outResult.appendChild(resDiv);
   }
 });
