@@ -1012,13 +1012,16 @@
     return h;
   }
   /* Research memory list: prior runs are hypotheses, never evidence. Append-only: no delete here. */
+  var memShowAll = false;
   async function renderMemoryList() {
     var box = document.getElementById('discMemory'); if (!box) return;
     var WM = window.MufassirWorkspaceMemory; if (!WM || !state.project) { box.innerHTML = ''; return; }
     var entries = []; try { entries = await new WM.WorkspaceMemory(state.store, state.kb).list(state.project.id); } catch (e) { entries = []; }
     box.innerHTML = '<h3>' + esc(t('memTitle')) + ' (' + entries.length + ')</h3><p class="mf-muted">' + esc(t('memNote')) + '</p>' +
-      (entries.length ? entries.slice(-10).reverse().map(function (x) { return '<div class="mf-row"><label class="mf-check"><input type="checkbox" data-mem-pick="' + esc(x.id) + '" aria-label="اختيار للمقارنة" /></label><strong>' + esc(String(x.question || '').slice(0, 120)) + '</strong> <span class="mf-badge">' + esc(x.status || '') + '</span> <small class="mf-muted">' + esc(String(x.created || '').slice(0, 10)) + '</small> <button class="mf-btn" type="button" data-mem-del="' + esc(x.id) + '">' + esc(t('delete')) + '</button></div>'; }).join('') : '<p class="mf-muted">' + esc(t('memEmpty')) + '</p>') +
+      (entries.length ? (memShowAll ? entries.slice().reverse() : entries.slice(-10).reverse()).map(function (x) { return '<div class="mf-row"><label class="mf-check"><input type="checkbox" data-mem-pick="' + esc(x.id) + '" aria-label="اختيار للمقارنة" /></label><strong>' + esc(String(x.question || '').slice(0, 120)) + '</strong> <span class="mf-badge">' + esc(x.status || '') + '</span> <small class="mf-muted">' + esc(String(x.created || '').slice(0, 10)) + '</small> <button class="mf-btn" type="button" data-mem-del="' + esc(x.id) + '">' + esc(t('delete')) + '</button></div>'; }).join('') : '<p class="mf-muted">' + esc(t('memEmpty')) + '</p>') +
+      (entries.length > 10 ? '<div class="mf-row-actions"><button class="mf-btn" type="button" id="memToggleAll">' + (memShowAll ? 'عرض آخر 10 فقط' : 'عرض الكل (' + entries.length + ')') + '</button></div>' : '') +
       (entries.length > 1 ? '<div class="mf-row-actions"><button class="mf-btn" type="button" id="memCompare">⚖️ قارن بين بحثين مختارين</button></div><div id="memCompareOut" aria-live="polite"></div>' : '');
+    var togBtn = box.querySelector('#memToggleAll'); if (togBtn) togBtn.addEventListener('click', function () { memShowAll = !memShowAll; renderMemoryList(); });
     var cmpBtn = box.querySelector('#memCompare');
     if (cmpBtn) cmpBtn.addEventListener('click', function () {
       var out = box.querySelector('#memCompareOut'), RC = window.MufassirRunCompare;
