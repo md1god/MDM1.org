@@ -108,7 +108,9 @@
       var out = [];
       var chain = Promise.resolve();
       ps.forEach(function (p) {
-        chain = chain.then(function () { return self.exportBundle(p.id).then(function (bundle) { out.push(bundle); }, function () {}); });
+        // A backup must be complete or fail visibly; silently skipping a project
+        // would produce a valid-looking but incomplete recovery file.
+        chain = chain.then(function () { return self.exportBundle(p.id).then(function (bundle) { out.push(bundle); }); });
       });
       return chain.then(function () { return { format: 'mufassir-backup', version: 1, exported: util.now(), projects: out }; });
     });
