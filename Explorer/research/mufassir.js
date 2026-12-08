@@ -82,7 +82,16 @@
        '<div class="mf-row-actions"><button class="mf-btn primary" id="mfSyncGoogle" type="button">' + esc(t('cloudSignInGoogle')) + '</button></div>') +
       '<div class="mf-row-actions"><button class="mf-btn" id="mfSyncClose" type="button">' + esc(t('close')) + '</button></div></section>';
     document.body.appendChild(modal);
-    var onKeyDown = function (e) { if (e.key === 'Escape') { e.preventDefault(); close(); } };
+    var onKeyDown = function (e) {
+      if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+      if (e.key === 'Tab') {
+        var focusables = Array.prototype.filter.call(modal.querySelectorAll('button,input,select,textarea,a[href],[tabindex]:not([tabindex="-1"])'), function (el) { return !el.disabled && el.offsetParent !== null; });
+        if (!focusables.length) return;
+        var first = focusables[0], last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+    };
     var close = function () {
       document.removeEventListener('keydown', onKeyDown);
       if (pairTimer) clearInterval(pairTimer);
@@ -965,7 +974,17 @@
     if (/grok|x\.ai/.test(m + u)) return 'xai';
     try { return new URL(p.baseUrl).hostname.replace(/^(api|www)\./, '').split('.')[0]; } catch (e) { return ''; }
   }
-  function claimLine(c) { return '<li><strong>' + esc(c.text) + '</strong> <span class="mf-muted">(' + esc(c.kind || c.status || '') + ')</span>' + ((c.ayahRefs && c.ayahRefs.length) ? '<br><small>الآيات: ' + esc(c.ayahRefs.join('، ')) + '</small>' : '') + ((c.evidenceIds && c.evidenceIds.length) ? '<br><small>الأدلة: ' + esc(c.evidenceIds.join('، ')) + '</small>' : '') + (c.why || c.rationale ? '<br><small>' + esc(c.why || c.rationale) + '</small>' : '') + '</li>'; }
+  var INFERENCE_LABELS = {
+    'insufficient-derivation': ['استدلال غير مكتمل', 1], 'non-deductive-inference-not-proof': ['استدلال غير استنباطي — ليس برهاناً', 0],
+    'invalid-formal-inference': ['اشتقاق منطقي غير صحيح', 1], 'formal-scheme-valid-source-semantics-unverified': ['مخطط صحيح شكلياً — الدلالة لم تُتحقق', 0],
+    'traceable-deduction-needs-formal-review': ['قابل للتتبع — يحتاج مراجعة صورية', 0]
+  };
+  function inferenceBadge(a) {
+    if (!a || !a.status) return '';
+    var l = INFERENCE_LABELS[a.status] || [a.status, 0];
+    return '<br><small class="' + (l[1] ? 'mf-warn' : 'mf-muted') + '">فحص الاستدلال: ' + esc(l[0]) + (a.totalPremises ? ' · المقدمات المسندة ' + esc(a.groundedPremises) + '/' + esc(a.totalPremises) : '') + ' · ليس برهاناً</small>';
+  }
+  function claimLine(c) { return '<li><strong>' + esc(c.text) + '</strong> <span class="mf-muted">(' + esc(c.kind || c.status || '') + ')</span>' + ((c.ayahRefs && c.ayahRefs.length) ? '<br><small>الآيات: ' + esc(c.ayahRefs.join('، ')) + '</small>' : '') + ((c.evidenceIds && c.evidenceIds.length) ? '<br><small>الأدلة: ' + esc(c.evidenceIds.join('، ')) + '</small>' : '') + (c.why || c.rationale ? '<br><small>' + esc(c.why || c.rationale) + '</small>' : '') + inferenceBadge(c.inferenceAudit) + '</li>'; }
   function reviewBlock(title, r) {
     if (!r) return '';
     return '<div class="mf-card"><h4>' + esc(title) + ' <small class="mf-muted">(' + esc(r.status || '') + (r.family ? ' · ' + esc(r.family) : '') + ')</small></h4>' +
@@ -997,8 +1016,8 @@
     var box = document.getElementById('discMemory'); if (!box) return;
     var WM = window.MufassirWorkspaceMemory; if (!WM || !state.project) { box.innerHTML = ''; return; }
     var entries = []; try { entries = await new WM.WorkspaceMemory(state.store, state.kb).list(state.project.id); } catch (e) { entries = []; }
-    box.innerHTML = '<h3>ذاكرة الاكتشاف (' + entries.length + ')</h3><p class="mf-muted">أبحاث سابقة تُستخدم سياقاً فقط ولا تُعدّ أدلة. لا يُحذف شيء تلقائياً؛ تحذف أنت ما تشاء. يُنسخ إلى Memory/Explorer-research-memory-v1.jsonl عند ربط مجلد العمل.</p>' +
-      (entries.length ? entries.slice(-10).reverse().map(function (x) { return '<div class="mf-row"><strong>' + esc(String(x.question || '').slice(0, 120)) + '</strong> <span class="mf-badge">' + esc(x.status || '') + '</span> <small class="mf-muted">' + esc(String(x.created || '').slice(0, 10)) + '</small> <button class="mf-btn" type="button" data-mem-del="' + esc(x.id) + '">حذف</button></div>'; }).join('') : '<p class="mf-muted">لا توجد أبحاث محفوظة بعد.</p>');
+    box.innerHTML = '<h3>' + esc(t('memTitle')) + ' (' + entries.length + ')</h3><p class="mf-muted">' + esc(t('memNote')) + '</p>' +
+      (entries.length ? entries.slice(-10).reverse().map(function (x) { return '<div class="mf-row"><strong>' + esc(String(x.question || '').slice(0, 120)) + '</strong> <span class="mf-badge">' + esc(x.status || '') + '</span> <small class="mf-muted">' + esc(String(x.created || '').slice(0, 10)) + '</small> <button class="mf-btn" type="button" data-mem-del="' + esc(x.id) + '">' + esc(t('delete')) + '</button></div>'; }).join('') : '<p class="mf-muted">' + esc(t('memEmpty')) + '</p>');
     box.querySelectorAll('[data-mem-del]').forEach(function (b) {
       b.addEventListener('click', async function () {
         if (!window.confirm('حذف هذا السجل من ذاكرة المشروع (ومن ملف Memory/ إن كان مجلد العمل مربوطاً)؟ لا يمكن التراجع.')) return;
@@ -1013,19 +1032,19 @@
     var list = providerList(), fam = {};
     try { var saved = await state.store.get('kv', 'mufassir.discovery.families'); fam = (saved && saved.value) || {}; } catch (e) { fam = {}; }
     function famOf(p) { return fam[p.id] != null ? fam[p.id] : guessFamily(p); }
-    content.innerHTML = '<h2>الاكتشاف المستقل</h2><p class="mf-note">كل محلل من عائلة نموذج مختلفة يرى المصدر نفسه ولا يرى نتائج غيره؛ ثم مدقق أدلة ومراجع معارض ومركّب. لا يوجد تصويت بالأغلبية، ومخرجات النماذج فرضيات لا أدلة.</p>' +
-      '<div class="mf-card"><h3>عائلات النماذج</h3>' + (list.length ? list.map(function (p, i) {
-        return '<div class="mf-row"><label class="mf-check"><input type="checkbox" data-disc-use="' + i + '"' + (usable(p) ? ' checked' : ' disabled') + ' /> ' + esc(p.type + ' · ' + (p.model || '—')) + (usable(p) ? '' : ' (يتطلب موافقة الإرسال)') + '</label>' +
-          '<label>العائلة <input data-disc-family="' + i + '" value="' + esc(famOf(p)) + '" /></label></div>';
-      }).join('') : '<p class="mf-muted">لا مزوّدات مضبوطة. أضف مزوّدين من عائلتين مختلفتين على الأقل من الإعدادات.</p>') +
-      '<p class="mf-muted">اسم العائلة تحدده أنت؛ التطبيق يمنع تكرار العائلة أو النموذج نفسه لكنه لا يستطيع التحقق من هويتها الحقيقية.</p></div>' +
-      '<div class="mf-card"><h3>مصادر خارجية (اختياري)</h3><label class="mf-check"><input type="checkbox" id="discWeb" /> باحث الويب (Tavily)</label><label class="mf-check"><input type="checkbox" id="discHadith" /> باحث الحديث (الدرر السنية / Sunnah.com)</label><p class="mf-muted">يُرسل نص السؤال فقط إلى الخدمة، بمفتاحك المحفوظ في الإعدادات. ما يعود يُعامل فرضية «غير موثّقة» وليس دليلاً قبل التحقق منه.</p></div>' +
-      '<div class="mf-card"><label>السؤال أو نطاق الآيات<textarea id="discQ" rows="3" placeholder="مثال: سورة الكهف، أو 18:1-3، أو سؤال عن مفهوم"></textarea></label><div class="mf-row-actions"><button class="mf-btn primary" id="discRun" type="button">شغّل الاكتشاف</button></div></div><div id="discOut" aria-live="polite"></div>';
+    content.innerHTML = '<h2>' + esc(t('discTitle')) + '</h2><p class="mf-note">' + esc(t('discNote')) + '</p>' +
+      '<div class="mf-card"><h3>' + esc(t('discFamilies')) + '</h3>' + (list.length ? list.map(function (p, i) {
+        return '<div class="mf-row"><label class="mf-check"><input type="checkbox" data-disc-use="' + i + '"' + (usable(p) ? ' checked' : ' disabled') + ' /> ' + esc(p.type + ' · ' + (p.model || '—')) + (usable(p) ? '' : ' (' + esc(t('discNeedsConsent')) + ')') + '</label>' +
+          '<label>' + esc(t('discFamilyLabel')) + ' <input data-disc-family="' + i + '" value="' + esc(famOf(p)) + '" /></label></div>';
+      }).join('') : '<p class="mf-muted">' + esc(t('discNoProviders')) + '</p>') +
+      '<p class="mf-muted">' + esc(t('discFamilyNote')) + '</p></div>' +
+      '<div class="mf-card"><h3>' + esc(t('discExternal')) + '</h3><label class="mf-check"><input type="checkbox" id="discWeb" /> ' + esc(t('discWeb')) + '</label><label class="mf-check"><input type="checkbox" id="discHadith" /> ' + esc(t('discHadith')) + '</label><p class="mf-muted">' + esc(t('discExternalNote')) + '</p></div>' +
+      '<div class="mf-card"><label>' + esc(t('discQuestionLabel')) + '<textarea id="discQ" rows="3" placeholder="' + esc(t('discPlaceholder')) + '"></textarea></label><div class="mf-row-actions"><button class="mf-btn primary" id="discRun" type="button">' + esc(t('discRun')) + '</button></div></div><div id="discOut" aria-live="polite"></div>';
     content.insertAdjacentHTML('beforeend', '<div class="mf-card" id="discMemory"></div>'); renderMemoryList();
     document.getElementById('discRun').addEventListener('click', async function () {
       var q = document.getElementById('discQ').value.trim(), out = document.getElementById('discOut'), btn = this;
-      if (!q) return; if (!Discovery || !Engine) { out.innerHTML = '<p class="mf-warn">وحدة الاكتشاف غير محمّلة.</p>'; return; }
-      if (!state.project) { out.innerHTML = '<p class="mf-warn">أنشئ مشروعاً أو اختره أولاً.</p>'; return; }
+      if (!q) return; if (!Discovery || !Engine) { out.innerHTML = '<p class="mf-warn">' + esc(t('discModuleMissing')) + '</p>'; return; }
+      if (!state.project) { out.innerHTML = '<p class="mf-warn">' + esc(t('discNeedProject')) + '</p>'; return; }
       btn.disabled = true; out.innerHTML = '<p class="mf-working">' + esc(t('working')) + '</p>';
       try {
         var profiles = [], chosen = {};
@@ -1039,13 +1058,19 @@
         var scope = Engine.scopeFor(q, state.quranCorpus);
         var hits = []; try { hits = await state.kb.search(state.project.id, q, { mode: 'hybrid', k: 8 }) || []; } catch (e) { hits = []; }
         var evidence = hits.map(function (h) { return { chunkId: h.chunkId, file: h.file || '', section: h.section || '', kind: h.kind || h.category || 'project-source', text: h.text || h.snippet || '' }; });
-        var extNotes = [], RS = window.MufassirResearchSources;
+        var extNotes = [], RS = window.MufassirResearchSources, SI = window.MufassirSourceIndependence, extStart = evidence.length;
         var wantWeb = !!(document.getElementById('discWeb') || {}).checked, wantHadith = !!(document.getElementById('discHadith') || {}).checked;
         if ((wantWeb || wantHadith) && RS) {
           var src = RS.create({ secrets: Secrets });
           function addExternal(rows) { (rows || []).forEach(function (r) { evidence.push({ chunkId: r.chunkId || r.id, file: r.file || r.title || '', section: r.url || '', kind: r.kind || 'external-source', sourceType: r.sourceType, url: r.url || '', verified: false, text: r.text || r.snippet || '' }); }); }
           if (wantWeb) { try { var w = await src.searchWeb(q, { maxResults: 5 }); addExternal(w); extNotes.push('الويب: ' + w.length + ' نتيجة (غير موثّقة)'); } catch (e) { extNotes.push('الويب: ' + (e && e.message || e)); } }
           if (wantHadith) { try { var h = await src.searchHadith(q, {}); addExternal(h.evidence); extNotes.push('الحديث: ' + h.evidence.length + ' نتيجة (غير موثّقة)'); (h.warnings || []).forEach(function (x) { extNotes.push(x); }); } catch (e) { extNotes.push('الحديث: ' + (e && e.message || e)); } }
+        }
+        if (SI && evidence.length - extStart >= 2) {
+          var ia = SI.audit(evidence.slice(extStart));
+          var siLabels = { 'no-sources': 'لا مصادر', 'duplicate-urls-found': 'روابط مكررة', 'matching-content-across-hosts': 'نص متطابق عبر نطاقات', 'single-host-only': 'نطاق واحد فقط', 'insufficient-content-for-comparison': 'محتوى غير كافٍ للمقارنة' };
+          extNotes.push('استقلال المصادر الخارجية: ' + (siLabels[ia.assessment] || 'تنوّع نطاقات') + ' (' + ia.uniqueHostCount + ' نطاق) — فحص بنيوي لا يثبت الاستقلال الحقيقي');
+          (ia.warnings || []).slice(0, 3).forEach(function (w) { extNotes.push(w); });
         }
         var strict = async function (profile, req) {   // one model per call: no silent fallback to another family
           if (!usable(profile)) { var ce = new Error('external-consent-required'); ce.code = 'CONSENT_REQUIRED'; throw ce; }

@@ -284,6 +284,16 @@ test('Explorer UI: skip link present and English understanding heading', { timeo
     await page.click('[data-section="understanding"]');
     await page.waitForSelector('[data-layer]');
     assert.equal((await page.locator('.mf-content h2').textContent()).trim(), 'Understanding layers');
+    assert.equal(await page.evaluate(() => typeof window.MufassirPdf), 'undefined', 'PDF exporter must stay unloaded at boot');
+    assert.equal(await page.evaluate(() => typeof window.MufassirDocx), 'undefined', 'DOCX exporter must stay unloaded at boot');
+    const lazyDocx = await page.evaluate(async () => {
+      const out = await window.MufassirReport.exportReport({ title: 'تقرير اختبار', researchQuestion: 'سؤال', created: new Date().toISOString(), references: [], quotes: [], objections: [], limitations: [], reviewLog: [], approvedSources: [], evidence: [] }, 'docx');
+      return out.filename.endsWith('.docx') && out.data.length > 100;
+    });
+    assert.equal(lazyDocx, true, 'DOCX exporter must load lazily on first export');
+    await page.click('[data-section="discovery"]');
+    await page.waitForSelector('#discQ');
+    assert.equal((await page.locator('.mf-content h2').first().textContent()).trim(), 'Independent discovery');
     await context.close();
   } finally {
     try { await browser.close(); } catch (error) {}

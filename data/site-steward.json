@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-06T16:34:17+00:00",
+ "updated": "2026-12-07T20:59:13+00:00",
  "items": [
   {
    "id": "20261129",
@@ -408,6 +408,72 @@
     }
    ],
    "plan": []
+  },
+  {
+   "id": "20261207",
+   "at": "2026-12-07T20:59:13+00:00",
+   "pages_checked": 405,
+   "pages_with_issues": 34,
+   "findings": [
+    {
+     "kind": "failed-workflows-24h",
+     "count": 5,
+     "examples": [
+      "Build MDM1 World Android",
+      "Build MDM1 World Windows",
+      "Explorer UI and regression tests"
+     ]
+    },
+    {
+     "kind": "title-too-long",
+     "count": 18,
+     "examples": [
+      "https://mdm1.org/apps/browser-clip-studio.html",
+      "https://mdm1.org/apps/offline-invoice-crm.html",
+      "https://mdm1.org/apps/smart-shopping-list.html"
+     ]
+    },
+    {
+     "kind": "h1-count",
+     "count": 14,
+     "examples": [
+      "https://mdm1.org/apps/offline-invoice-crm.html",
+      "https://mdm1.org/apps/private-newsletter-vault.html",
+      "https://mdm1.org/apps/canvas-sign-local.html"
+     ]
+    },
+    {
+     "kind": "img-without-alt",
+     "count": 5,
+     "examples": [
+      "https://mdm1.org/apps/aqar-site-builder.html",
+      "https://mdm1.org/apps/miqass-local-clipper.html",
+      "https://mdm1.org/apps/landing-page-taste-check.html"
+     ]
+    }
+   ],
+   "plan": [
+    {
+     "title": "إصلاح 5 حالات فشل في سير العمل (CI) خلال آخر 24 ساعة",
+     "why": "فشل البناء والاختبارات (Android/Windows وExplorer UI) يعيق النشر الآمن ويخفي الانحدارات التي قد تصل للزوار وتؤثر على استقرار الموقع.",
+     "how": "مراجعة سجلات GitHub Actions للأمثلة المذكورة، إصلاح سبب الفشل، ثم تفعيل شرط نجاح الفحوصات قبل الدمج."
+    },
+    {
+     "title": "تصحيح بنية H1 في 14 صفحة لتكون عنوانًا واحدًا واضحًا",
+     "why": "وجود H1 مفقود أو متعدد يربك محركات البحث وقارئات الشاشة ويضعف فهم الموضوع الرئيسي للصفحة.",
+     "how": "مراجعة الصفحات المتأثرة وضبط القالب ليحتوي على وسم H1 واحد وصفي يعكس محتوى الصفحة."
+    },
+    {
+     "title": "اختصار العناوين الطويلة في 18 صفحة",
+     "why": "العناوين الطويلة تُقتطع في نتائج البحث فتقلل نسبة النقر وتضعف وضوح الإشارة لمحركات البحث.",
+     "how": "إعادة صياغة عناوين الصفحات إلى 50–60 حرفًا تقريبًا مع وضع الكلمة المفتاحية الأساسية في البداية."
+    },
+    {
+     "title": "إضافة نص بديل (alt) للصور المفقودة في 5 صفحات",
+     "why": "غياب alt يضعف إمكانية الوصول لذوي الإعاقة البصرية ويضيّع فرصة فهم الصور وفهرستها في البحث.",
+     "how": "إضافة وصف alt دقيق لكل صورة ذات معنى، وترك alt فارغًا للصور الزخرفية فقط."
+    }
+   ]
   }
  ]
 }

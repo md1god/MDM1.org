@@ -11,6 +11,29 @@
   'use strict';
   util = util || {};
 
+  /* PDF/DOCX exporters load lazily on first export in the browser (they are
+     not part of initial boot); in Node they were already required above. */
+  var exporterPromises = {};
+  function loadExporterScript(kind) {
+    return new Promise(function (resolve, reject) {
+      var el = document.createElement('script');
+      el.src = new URL('research/mufassir-' + kind + '.js', document.baseURI).href;
+      el.onload = resolve;
+      el.onerror = function () { delete exporterPromises[kind]; reject(new Error('تعذر تحميل مصدّر ' + kind.toUpperCase())); };
+      document.head.appendChild(el);
+    });
+  }
+  async function ensureExporter(kind) {
+    var current = kind === 'docx' ? Docx : Pdf;
+    if (current) return current;
+    if (typeof document === 'undefined') throw new Error('مصدّر ' + kind.toUpperCase() + ' غير محمّل');
+    if (!exporterPromises[kind]) exporterPromises[kind] = loadExporterScript(kind).then(function () { return kind === 'docx' ? root.MufassirDocx : root.MufassirPdf; });
+    var mod = await exporterPromises[kind];
+    if (!mod) throw new Error('مصدّر ' + kind.toUpperCase() + ' غير محمّل');
+    if (kind === 'docx') Docx = mod; else Pdf = mod;
+    return mod;
+  }
+
   /* Build a full research report from a research result + extras. */
   function buildReport(result, extra) {
     extra = extra || {};
@@ -119,11 +142,11 @@
     if (format === 'md') return { data: md, mime: 'text/markdown; charset=utf-8', filename: base + '.md', text: true };
     if (format === 'txt') return { data: renderTxt(report), mime: 'text/plain; charset=utf-8', filename: base + '.txt', text: true };
     if (format === 'csv') return { data: renderCsv(report), mime: 'text/csv; charset=utf-8', filename: base + '.csv', text: true };
-    if (format === 'docx') { var docx = await Docx.docxFromMarkdown(md, { title: report.title }); return { data: docx, mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', filename: base + '.docx', text: false }; }
+    if (format === 'docx') { var docxMod = await ensureExporter('docx'); var docx = await docxMod.docxFromMarkdown(md, { title: report.title }); return { data: docx, mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', filename: base + '.docx', text: false }; }
     if (format === 'pdf') {
       var fontTtf = options.fontTtf || (root.MufassirFontTtf || null);
       if (!fontTtf) throw new Error('لتصدير PDF يلزم تحميل خط Cairo (fonts/Cairo-Arabic.ttf)');
-      var pdf = await Pdf.pdfFromMarkdown(md, { title: report.title, fontTtf: fontTtf, fontkit: options.fontkit });
+      var pdfMod = await ensureExporter('pdf'); var pdf = await pdfMod.pdfFromMarkdown(md, { title: report.title, fontTtf: fontTtf, fontkit: options.fontkit });
       return { data: pdf, mime: 'application/pdf', filename: base + '.pdf', text: false };
     }
     throw new Error('صيغة تصدير غير معروفة: ' + format);

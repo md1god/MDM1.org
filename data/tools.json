@@ -549,6 +549,15 @@
    "date": "2026-12-07",
    "source": null,
    "source_url": null
+  },
+  {
+   "slug": "random-name-password-generator",
+   "title": "مولّد كلمات مرور وأسماء مستخدمين عشوائية آمنة",
+   "h1": "Random Name",
+   "description": "أنشئ كلمات مرور قوية وأسماء مستخدمين عشوائية وأرقام PIN آمنة داخل متصفحك، مع مقياس قوة فوري وخيارات مرنة. لا تُرسل أي بيانات إلى أي خادم.",
+   "date": "2026-12-07",
+   "source": null,
+   "source_url": null
   }
  ],
  "seen": [
@@ -663,6 +672,7 @@
   "hn:50561515",
   "hn:50742379",
   "hn:50706368",
-  "hn:50762625"
+  "hn:50762625",
+  "evergreen:random-name-and-password-generator"
  ]
 }
