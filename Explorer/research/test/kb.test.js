@@ -25,6 +25,27 @@ test('add source + index; keyword + semantic + hybrid retrieval with citations',
   assert.ok(sem.some(h => h.file === 'tafsir.md'));
 });
 
+test('keyword search reuses cached tokenization and invalidates on reindex', async () => {
+  const util = require('../util.js');
+  const { kb } = freshKB(); const pid = 'cache';
+  await kb.indexDocument(pid, { name: 'a.txt', bytes: enc('الرحمة أساس الدين والرحمة صفة'), sourceKey: 'a' });
+  const real = util.tokenize;
+  const seen = [];
+  util.tokenize = function (text) { seen.push(String(text)); return real.apply(this, arguments); };
+  const corpusCalls = () => seen.filter(x => x !== 'الرحمة').length;   // the query itself is always tokenized
+  try {
+    const first = await kb.search(pid, 'الرحمة', { mode: 'keyword', k: 5 });
+    const afterFirst = corpusCalls();
+    assert.ok(afterFirst >= 1, 'first search tokenizes the corpus');
+    const second = await kb.search(pid, 'الرحمة', { mode: 'keyword', k: 5 });
+    assert.equal(corpusCalls(), afterFirst, 'second search must reuse cached tokens');
+    assert.deepEqual(second.map(h => h.chunkId), first.map(h => h.chunkId), 'cached results stay identical');
+    await kb.indexDocument(pid, { name: 'a.txt', bytes: enc('الرحمة أساس الدين والرحمة صفة عظيمة'), sourceKey: 'a', force: true, mtime: Date.now() });
+    await kb.search(pid, 'الرحمة', { mode: 'keyword', k: 5 });
+    assert.ok(corpusCalls() > afterFirst, 'reindexed chunk must be re-tokenized');
+  } finally { util.tokenize = real; }
+});
+
 test('per-project isolation', async () => {
   const { kb } = freshKB();
   await kb.indexDocument('A', { name: 'a.txt', bytes: enc('محتوى المشروع أ'), sourceKey: 'a' });

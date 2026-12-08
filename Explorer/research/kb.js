@@ -20,6 +20,7 @@
     this.embedder = embedder || (Embed && Embed.createEmbedder({ type: 'builtin' })); this.embeddingModel = embeddingTag(this.embedder);
     this.options = options || {};
     this.concurrency = this.options.concurrency || 2;
+    this._tokenCache = new Map();   // chunk id -> { text, tokens }; invalidated by text change
   }
 
   /* Is this a Quran reference file? (original must never be altered) */
@@ -200,9 +201,10 @@
     if (!qTokens.length) return [];
     var N = chunks.length || 1;
     // document frequency (Arabic-aware stems)
-    var df = {}; chunks.forEach(function (c) { var seen = {}; util.tokenize(c.text).map(stem).forEach(function (t) { if (!seen[t]) { seen[t] = 1; df[t] = (df[t] || 0) + 1; } }); });
+    var self = this;
+    var df = {}; chunks.forEach(function (c) { var seen = {}; tokensOf(self, c).forEach(function (t) { if (!seen[t]) { seen[t] = 1; df[t] = (df[t] || 0) + 1; } }); });
     var scored = chunks.map(function (c) {
-      var tokens = util.tokenize(c.text).map(stem); var tf = {}; tokens.forEach(function (t) { tf[t] = (tf[t] || 0) + 1; }); var len = tokens.length || 1;
+      var tokens = tokensOf(self, c); var tf = {}; tokens.forEach(function (t) { tf[t] = (tf[t] || 0) + 1; }); var len = tokens.length || 1;
       var score = 0, matchedTerms = 0;
       qTokens.forEach(function (qt) {
         var f = tf[qt] || 0, matchedKey = qt; if (!f) { // partial match on stems
@@ -258,6 +260,19 @@
 
   function embeddingTag(e){ if(!e) return 'mufassir-builtin-lexical@1'; return (e.name||e.type||'embed') + '@' + (e.version||'1'); }
   function stem(t) { return Embed && Embed.lightStem ? Embed.lightStem(t) : t; }
+  /* Tokenizing each chunk twice per keyword search (df pass + scoring pass) is
+     the hot path. Cache stems per chunk and reuse them while the text is
+     unchanged (a reindex replaces the text, which invalidates the entry). */
+  var TOKEN_CACHE_LIMIT = 4000;
+  function tokensOf(kb, chunk) {
+    var cache = kb._tokenCache;
+    var hit = cache.get(chunk.id);
+    if (hit && hit.text === chunk.text) return hit.tokens;
+    var tokens = util.tokenize(chunk.text).map(stem);
+    if (cache.size >= TOKEN_CACHE_LIMIT) cache.clear();
+    cache.set(chunk.id, { text: chunk.text, tokens: tokens });
+    return tokens;
+  }
   function toCitation(chunk, score, mode) {
     return {
       chunkId: chunk.id, docId: chunk.docId, projectId: chunk.projectId,
