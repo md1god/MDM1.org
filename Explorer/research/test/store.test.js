@@ -167,3 +167,17 @@ test('nextSyncTimestamp advances beyond a future timestamp observed from another
     Date.now = originalNow;
   }
 });
+
+
+test('nextSyncTimestamp serializes concurrent local clock ticks', async () => {
+  const store = new ST.Store(new ST.MemoryBackend());
+  const originalNow = Date.now;
+  try {
+    Date.now = () => 500;
+    const ticks = await Promise.all(Array.from({ length: 32 }, () => store.nextSyncTimestamp()));
+    assert.equal(new Set(ticks).size, 32, 'concurrent operations must receive unique logical ticks');
+    assert.deepEqual(ticks, Array.from({ length: 32 }, (_, i) => 501 + i));
+  } finally {
+    Date.now = originalNow;
+  }
+});
