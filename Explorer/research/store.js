@@ -67,6 +67,43 @@
     return Promise.resolve(project);
   };
 
+  /* Atomically apply a merged cloud snapshot to every synchronized store. */
+  MemoryBackend.prototype.applySyncSnapshot = function (snapshot) {
+    var names = ['projects', 'docs', 'chunks', 'tasks', 'reports', 'team', 'conversations', 'logs'];
+    var staged = {};
+    var ops = Array.isArray(snapshot && snapshot.ops) ? snapshot.ops : [];
+    names.forEach(function (name) {
+      staged[name] = new Map();
+      var rows = snapshot && snapshot.stores && Array.isArray(snapshot.stores[name]) ? snapshot.stores[name] : [];
+      rows.forEach(function (record) {
+        if (!record || record.id == null || !record.value || record.value.id == null ||
+            String(record.id) !== String(record.value.id) || staged[name].has(record.value.id)) {
+          throw new Error('لقطة مزامنة غير صالحة في مخزن ' + name);
+        }
+        var value = clone(record.value);
+        if (name === 'projects') {
+          var prior = this.data.projects.get(value.id);
+          if (prior && prior.workspace && !value.workspace) value.workspace = prior.workspace;
+        }
+        staged[name].set(value.id, value);
+      }, this);
+    }, this);
+    ops.forEach(function (op) {
+      if (!op || names.indexOf(op.store) < 0 || op.recordId == null || op.id !== op.store + ':' + String(op.recordId)) {
+        throw new Error('سجل مزامنة غير صالح');
+      }
+    });
+    var selected = snapshot && snapshot.currentProjectId != null ? snapshot.currentProjectId : null;
+    if (selected != null && !staged.projects.has(selected)) selected = null;
+    // No mutation occurs until every store and operation has passed validation.
+    names.forEach(function (name) { this.data[name] = staged[name]; }, this);
+    this.data.sync_meta = new Map();
+    ops.forEach(function (op) { this.data.sync_meta.set(op.id, clone(op)); }, this);
+    if (selected == null) this.data.kv.delete('mufassir.currentProjectId');
+    else this.data.kv.set('mufassir.currentProjectId', { id: 'mufassir.currentProjectId', value: selected });
+    return Promise.resolve({ ok: true });
+  };
+
   MemoryBackend.prototype.purgeProject = function (projectId) {
     STORES.forEach(function (s) {
       var rows = Array.from(this.data[s].values());
@@ -192,6 +229,78 @@
     });
   };
 
+  /* Apply a complete merged snapshot in one IndexedDB transaction. */
+  IDBBackend.prototype.applySyncSnapshot = function (snapshot) {
+    var self = this, names = ['projects', 'docs', 'chunks', 'tasks', 'reports', 'team', 'conversations', 'logs'];
+    var ops = Array.isArray(snapshot && snapshot.ops) ? snapshot.ops : [];
+    var staged = {};
+    try {
+      names.forEach(function (name) {
+        staged[name] = [];
+        var rows = snapshot && snapshot.stores && Array.isArray(snapshot.stores[name]) ? snapshot.stores[name] : [];
+        var seen = new Set();
+        rows.forEach(function (record) {
+          if (!record || record.id == null || !record.value || record.value.id == null ||
+              String(record.id) !== String(record.value.id) || seen.has(String(record.id))) {
+            throw new Error('لقطة مزامنة غير صالحة في مخزن ' + name);
+          }
+          seen.add(String(record.id));
+          staged[name].push(record.value);
+        });
+      });
+      ops.forEach(function (op) {
+        if (!op || names.indexOf(op.store) < 0 || op.recordId == null || op.id !== op.store + ':' + String(op.recordId)) {
+          throw new Error('سجل مزامنة غير صالح');
+        }
+      });
+    } catch (error) { return Promise.reject(error); }
+    return self.open().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx;
+        try { tx = db.transaction(names.concat(['sync_meta', 'kv']), 'readwrite'); }
+        catch (error) { reject(error); return; }
+        var failed = false;
+        function fail(error) {
+          if (failed) return;
+          failed = true;
+          try { tx.abort(); } catch (_) {}
+          reject(error || new Error('فشل تطبيق نسخة المزامنة'));
+        }
+        tx.oncomplete = function () { if (!failed) resolve({ ok: true }); };
+        tx.onerror = function () { fail(tx.error); };
+        tx.onabort = function () { if (!failed) { failed = true; reject(tx.error || new Error('تم إلغاء تطبيق نسخة المزامنة')); } };
+        var projectRequest = tx.objectStore('projects').getAll();
+        projectRequest.onerror = function () { fail(projectRequest.error); };
+        projectRequest.onsuccess = function () {
+          if (failed) return;
+          try {
+            var priorProjects = new Map((projectRequest.result || []).map(function (row) { return [String(row.id), row]; }));
+            var selected = snapshot && snapshot.currentProjectId != null ? snapshot.currentProjectId : null;
+            if (selected != null && !staged.projects.some(function (p) { return String(p.id) === String(selected); })) selected = null;
+            names.forEach(function (name) {
+              var os = tx.objectStore(name);
+              os.clear();
+              staged[name].forEach(function (row) {
+                var value = row;
+                if (name === 'projects') {
+                  var prior = priorProjects.get(String(row.id));
+                  if (prior && prior.workspace && !row.workspace) value = Object.assign({}, row, { workspace: prior.workspace });
+                }
+                os.put(value);
+              });
+            });
+            var meta = tx.objectStore('sync_meta');
+            meta.clear();
+            ops.forEach(function (op) { meta.put(op); });
+            var kv = tx.objectStore('kv');
+            if (selected == null) kv.delete('mufassir.currentProjectId');
+            else kv.put({ id: 'mufassir.currentProjectId', value: selected });
+          } catch (error) { fail(error); }
+        };
+      });
+    });
+  };
+
   IDBBackend.prototype.purgeProject = function (projectId) {
     var self = this;
     return self.open().then(function (db) {
@@ -242,6 +351,13 @@
   Store.prototype.del = function (store, id) { return this.backend.del(store, id); };
   Store.prototype.all = function (store) { return this.backend.all(store); };
   Store.prototype.clear = function (store) { return this.backend.clear(store); };
+  Store.prototype.applySyncSnapshot = function (snapshot) {
+    if (!this.backend || typeof this.backend.applySyncSnapshot !== 'function') {
+      return Promise.reject(new Error('التخزين لا يدعم تطبيق نسخة المزامنة الذرّية'));
+    }
+    try { return Promise.resolve(this.backend.applySyncSnapshot(snapshot)); }
+    catch (error) { return Promise.reject(error); }
+  };
   Store.prototype.commitProjectImport = function (project, records) {
     if (!this.backend || typeof this.backend.commitProjectImport !== 'function') {
       return Promise.reject(new Error('التخزين لا يدعم الاستيراد الذرّي للمشروع'));
