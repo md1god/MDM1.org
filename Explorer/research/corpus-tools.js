@@ -63,14 +63,19 @@
     return { check: c, status: status, actual: actual, refs: refs, note: 'يقيس ورود النص فقط؛ لا يثبت معنى ولا دلالة.' };
   }
   /* Annotate every accepted claim in `analyses` with checkResults (max 5 checks per claim). */
-  function runChecks(corpus, analyses) {
+  function runChecks(corpus, analyses, opts) {
+    var budget = (opts && opts.maxChecks) || 60, memo = {};
     (analyses || []).forEach(function (a) { (a.claims || []).forEach(function (cl) {
       var list = Array.isArray(cl.checks) ? cl.checks.slice(0, 5) : []; if (!list.length) return;
-      cl.checkResults = list.map(function (c) { return run(corpus, c); });
+      cl.checkResults = list.map(function (c) {
+        var key = JSON.stringify(c); if (memo[key]) return memo[key];
+        if (budget <= 0) return { check: validateCheck(c), status: 'skipped', note: 'تجاوز حد الفحوص في التشغيل الواحد (' + ((opts && opts.maxChecks) || 60) + ') ولم يُنفّذ هذا الفحص.' };
+        budget--; return (memo[key] = run(corpus, c));
+      });
     }); });
   }
   function sanitizeChecks(list) { return (Array.isArray(list) ? list : []).slice(0, 5).map(validateCheck).filter(Boolean); }
-  var LABEL = { confirmed: 'مطابق', contradicted: 'مخالف للنص', measured: 'قياس', 'no-corpus': 'لا مصحف', invalid: 'غير صالح' };
+  var LABEL = { skipped: 'لم يُنفّذ', confirmed: 'مطابق', contradicted: 'مخالف للنص', measured: 'قياس', 'no-corpus': 'لا مصحف', invalid: 'غير صالح' };
   function describe(res) {
     if (!res || !res.check) return (LABEL[res && res.status] || 'فحص') + (res && res.note ? ': ' + res.note : '');
     var c = res.check, what = c.type === 'count' ? 'عدد «' + c.term + '»' : c.type === 'cooccur' ? 'اقتران ' + c.terms.map(function (t) { return '«' + t + '»'; }).join(' + ') + ' في ' + (c.unit === 'surah' ? 'السورة' : 'الآية') : '«' + c.term + '» في ' + c.ayahRef;

@@ -33,3 +33,15 @@ test('KB never stores a secret found inside an indexed source', async () => {
   assert.ok(chunks.length >= 1);
   chunks.forEach(c => assert.equal(String(c.text).includes(fake.or), false));
 });
+
+test('secret redaction stays linear on adversarial input (repeated eyJ prefixes no longer hang) and still masks real JWTs', () => {
+  const U = require('../util.js');
+  const t0 = Date.now();
+  U.redactSecrets('eyJ'.repeat(300000));
+  U.redactSecrets('eyJ' + 'a.'.repeat(300000));
+  assert.ok(Date.now() - t0 < 3000, 'must not be quadratic');
+  const jwt = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c';
+  const out = U.redactSecrets('token is ' + jwt + ' end');
+  assert.equal(out.count, 1);
+  assert.ok(!out.text.includes('SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c'));
+});
