@@ -11,6 +11,13 @@ test('t() only returns own translation keys (no Object.prototype leak)', () => {
   assert.ok(I.t('home').length > 0);
 });
 
+test('ar and en expose the same key set (no silent Arabic fallback in English UI)', () => {
+  const ar = Object.keys(I.STRINGS.ar).sort();
+  const en = Object.keys(I.STRINGS.en).sort();
+  assert.deepEqual(en.filter((k) => !ar.includes(k)), [], 'keys only in en');
+  assert.deepEqual(ar.filter((k) => !en.includes(k)), [], 'keys only in ar');
+});
+
 test('language toggle switches ar/en and always has a fallback', () => {
   try {
     I.setLang('ar');

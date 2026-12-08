@@ -48,17 +48,22 @@ test('add + modify + delete + rename + sequential changes; no duplicate reindex;
   const sync = AutoSync(fsx, kb, 'p', { debounceMs: 20, pollMs: 30 }); sync.start(); await sleep(120);
   const base = (await kb.listDocs('p')).length;
   // add
-  fsx.add('c.txt', 'three'); await sleep(120); await sync.syncNow(); assert.ok((await kb.listDocs('p')).some(d => d.sourcePath === 'c.txt'));
+  fsx.add('c.txt', 'three');
+  assert.ok(await waitFor(async () => (await kb.listDocs('p')).some(d => d.sourcePath === 'c.txt')), 'added file must be indexed');
   // modify
-  fsx.modify('a.txt', 'one CHANGED'); await sleep(120); const a = (await kb.listDocs('p')).find(d => d.sourcePath === 'a.txt'); assert.ok((await kb.listChunks('p')).some(c => c.docId === a.id && c.text.includes('CHANGED')));
+  fsx.modify('a.txt', 'one CHANGED');
+  assert.ok(await waitFor(async () => { const a = (await kb.listDocs('p')).find(d => d.sourcePath === 'a.txt'); return !!a && (await kb.listChunks('p')).some(c => c.docId === a.id && c.text.includes('CHANGED')); }), 'modified file must be reindexed');
   // no duplicate
   const n = (await kb.listDocs('p')).length; await sleep(120); assert.equal((await kb.listDocs('p')).length, n);
   // rename
-  fsx.rename('c.txt', 'renamed.txt'); await sleep(250); const docs = await kb.listDocs('p'); assert.ok(docs.some(d => d.sourcePath === 'renamed.txt')); assert.ok(!docs.some(d => d.sourcePath === 'c.txt'));
+  fsx.rename('c.txt', 'renamed.txt');
+  assert.ok(await waitFor(async () => { const docs = await kb.listDocs('p'); return docs.some(d => d.sourcePath === 'renamed.txt') && !docs.some(d => d.sourcePath === 'c.txt'); }), 'rename must move the document');
   // delete
-  fsx.del('renamed.txt'); await sleep(150); assert.ok(!(await kb.listDocs('p')).some(d => d.sourcePath === 'renamed.txt'));
+  fsx.del('renamed.txt');
+  assert.ok(await waitFor(async () => !(await kb.listDocs('p')).some(d => d.sourcePath === 'renamed.txt')), 'deleted file must be removed');
   // sequential rapid changes collapse
-  fsx.add('x.txt', '1'); fsx.modify('x.txt', '2'); fsx.modify('x.txt', '3'); await sleep(150); const x = (await kb.listDocs('p')).find(d => d.sourcePath === 'x.txt'); assert.ok((await kb.listChunks('p')).some(c => c.docId === x.id && c.text.includes('3')));
+  fsx.add('x.txt', '1'); fsx.modify('x.txt', '2'); fsx.modify('x.txt', '3');
+  assert.ok(await waitFor(async () => { const x = (await kb.listDocs('p')).find(d => d.sourcePath === 'x.txt'); return !!x && (await kb.listChunks('p')).some(c => c.docId === x.id && c.text.includes('3')); }), 'rapid changes must collapse to the final content');
   sync.stop();
 });
 

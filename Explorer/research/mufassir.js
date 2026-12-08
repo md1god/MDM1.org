@@ -459,28 +459,28 @@
   function renderResearchResult(r, reviewer, subtasks) {
     var cats = {}; (r.claims || []).forEach(function (c) { (cats[c.category] = cats[c.category] || []).push(c); });
     var catHtml = Object.keys(cats).map(function (cat) { return '<div class="mf-cat"><h4>' + esc(cat) + '</h4><ul>' + cats[cat].map(function (c) { return '<li>' + esc(c.text) + ' ' + cites(c.citations) + '</li>'; }).join('') + '</ul></div>'; }).join('');
-    var quranHtml = (r.quranVerses || []).map(function (ref) { return '<div class="mf-quran-citation"><strong>' + esc(ref.surah_name || ('سورة ' + ref.surah_number)) + ' · ' + esc(t('ayahLabel')) + ' ' + esc(ref.ayah_number) + '</strong><p>' + esc(ref.text || '') + '</p></div>'; }).join('');
+    var quranHtml = (r.quranVerses || []).map(function (ref) { return '<div class="mf-quran-citation"><strong>' + esc(ref.surah_name || (t('surahWord') + ' ' + ref.surah_number)) + ' · ' + esc(t('ayahLabel')) + ' ' + esc(ref.ayah_number) + '</strong><p>' + esc(ref.text || '') + '</p></div>'; }).join('');
     var tafsirHtml = (r.tafsirEvidence || []).map(function (e) {
-      return '<article class="mf-cat"><h4>' + esc(e.book || e.file || 'كتاب تفسير') + (e.author ? ' — ' + esc(e.author) : '') + '</h4><p>' + esc(e.text || '') + '</p><small>' + esc('سورة ' + surahLabel(e.surah_number) + '، آية ' + e.ayah_number) + (e.part != null ? ' · الجزء ' + esc(e.part) : '') + (e.page != null ? ' · الصفحة ' + esc(e.page) : '') + '</small><p><a href="' + esc(safeHref(e.sourceUrl, 'https://quranpedia.net')) + '" target="_blank" rel="noopener noreferrer">المصدر: الموسوعة القرآنية Quranpedia</a></p></article>';
+      return '<article class="mf-cat"><h4>' + esc(e.book || e.file || t('tafsirBookFallback')) + (e.author ? ' — ' + esc(e.author) : '') + '</h4><p>' + esc(e.text || '') + '</p><small>' + esc(t('surahWord') + ' ' + surahLabel(e.surah_number) + '، ' + t('ayahWordShort') + ' ' + e.ayah_number) + (e.part != null ? ' · ' + esc(t('partLabel')) + ' ' + esc(e.part) : '') + (e.page != null ? ' · ' + esc(t('page')) + ' ' + esc(e.page) : '') + '</small><p><a href="' + esc(safeHref(e.sourceUrl, 'https://quranpedia.net')) + '" target="_blank" rel="noopener noreferrer">' + esc(t('sourceQuranpedia')) + '</a></p></article>';
     }).join('');
     var tafsirWarningHtml = (r.tafsirWarnings || []).length ? '<p class="mf-muted">' + esc(r.tafsirWarnings.join('؛ ')) + '</p>' : '';
     var retrievalErrorHtml = (r.retrievalErrors || []).length
-      ? '<h4>تعذر استرجاع بعض الأدلة</h4><ul class="mf-muted">' + r.retrievalErrors.map(function (item) {
-          return '<li>' + esc(item.query || 'استعلام غير محدد') + ': ' + esc(item.error || 'خطأ غير محدد') + '</li>';
+      ? '<h4>' + esc(t('retrievalErrorsTitle')) + '</h4><ul class="mf-muted">' + r.retrievalErrors.map(function (item) {
+          return '<li>' + esc(item.query || t('unspecifiedQuery')) + ': ' + esc(item.error || t('unspecifiedError')) + '</li>';
         }).join('') + '</ul>' : '';
     var limitationsHtml = (r.limitations || []).length
-      ? '<h4>حدود البحث</h4><ul class="mf-muted">' + r.limitations.map(function (item) { return '<li>' + esc(item) + '</li>'; }).join('') + '</ul>' : '';
+      ? '<h4>' + esc(t('limitationsTitle')) + '</h4><ul class="mf-muted">' + r.limitations.map(function (item) { return '<li>' + esc(item) + '</li>'; }).join('') + '</ul>' : '';
     var lensesHtml = (r.lenses || []).length
-      ? '<h3>عدسات الاستكشاف المطبقة</h3><div class="mf-lenses">' + r.lenses.map(function (lens) {
-          var state = lens.status === 'applied' ? 'أدلة مسترجعة: ' + (lens.evidenceCount || 0)
-            : (lens.status === 'failed' ? 'تعذر تنفيذ الاستعلام: ' + (lens.error || '')
-              : (lens.status === 'reflection-only' ? 'عدسة لضبط حدود المعرفة واليقين؛ لا تنفذ استرجاعاً مستقلاً'
-                : (lens.status === 'hypothesis-only' ? 'توليد فرضيات من الأدلة فقط؛ لا تُعرض كحقائق' : 'لم يُعثر على أدلة إضافية من هذه الزاوية')));
+      ? '<h3>' + esc(t('lensesTitle')) + '</h3><div class="mf-lenses">' + r.lenses.map(function (lens) {
+          var state = lens.status === 'applied' ? t('lensAppliedPrefix') + (lens.evidenceCount || 0)
+            : (lens.status === 'failed' ? t('lensFailedPrefix') + (lens.error || '')
+              : (lens.status === 'reflection-only' ? t('lensReflection')
+                : (lens.status === 'hypothesis-only' ? t('lensHypothesis') : t('lensNoExtra'))));
           return '<article class="mf-cat"><h4>' + esc(lens.title || lens.key) + '</h4>' +
-            (lens.agent ? '<small>زاوية مقترحة من الوكيل: ' + esc(lens.agent) + '</small>' : '') +
+            (lens.agent ? '<small>' + esc(t('lensAgentPrefix')) + esc(lens.agent) + '</small>' : '') +
             '<p>' + esc(lens.rule || '') + '</p>' +
-            (lens.query ? '<small>استعلام العدسة: ' + esc(lens.query) + '</small>' : '') + '<p class="mf-muted">' + esc(state) + '</p>' +
-            ((lens.evidence || []).length ? '<p>الشواهد: ' + cites(lens.evidence) + '</p>' : '') + '</article>';
+            (lens.query ? '<small>' + esc(t('lensQueryPrefix')) + esc(lens.query) + '</small>' : '') + '<p class="mf-muted">' + esc(state) + '</p>' +
+            ((lens.evidence || []).length ? '<p>' + esc(t('witnessesLabel')) + cites(lens.evidence) + '</p>' : '') + '</article>';
         }).join('') + '</div>' : '';
     return '<section class="mf-result">' +
       '<div class="mf-result-head"><span class="mf-badge ' + (r.verified ? 'ok' : 'warn') + '">' + esc(r.verified ? t('verified') : t('notVerified')) + '</span>' +
@@ -489,10 +489,10 @@
       '<h3>' + esc(t('findings')) + '</h3><div class="mf-findings">' + esc(r.finalAnswer || r.answerDraft || '').replace(/\n/g, '<br>') + '</div>' +
       (catHtml ? '<h3>' + esc(t('categoriesSeparated')) + '</h3>' + catHtml : '') +
       (quranHtml ? '<h3>' + esc(t('quranVersesRetrieved')) + '</h3><div class="mf-quran-citations">' + quranHtml + '</div>' : '') +
-      (tafsirHtml ? '<h3>نقول من كتب التفسير المسترجعة</h3><div class="mf-tafsir-evidence">' + tafsirHtml + '</div>' : '') + tafsirWarningHtml +
+      (tafsirHtml ? '<h3>' + esc(t('tafsirEvidenceTitle')) + '</h3><div class="mf-tafsir-evidence">' + tafsirHtml + '</div>' : '') + tafsirWarningHtml +
       retrievalErrorHtml + limitationsHtml + lensesHtml +
       (r.modelAnalysis && r.modelAnalysis.status === 'validated' && r.modelAnalysis.displayable === true
-        ? '<div class="mf-model-analysis"><h4>' + esc(t('modelAnalysisHeading')) + '</h4><p class="mf-muted">الاقتباسات مطابقة للمصادر؛ هذا لا يثبت صحة الاستنتاج دلالياً.</p><ul>' +
+        ? '<div class="mf-model-analysis"><h4>' + esc(t('modelAnalysisHeading')) + '</h4><p class="mf-muted">' + esc(t('modelAnalysisDisclaimer')) + '</p><ul>' +
           (r.modelAnalysis.claims || []).map(function (claim) { return '<li>' + esc(claim.text) + ' ' + cites(claim.citations) + '</li>'; }).join('') + '</ul></div>'
         : (r.modelAnalysis ? '<p class="mf-muted">' + esc(t('modelAnalysisBlocked')) + '</p>' : '')) +
       (r.missing && r.missing.length ? '<h4>' + esc(t('missingInfo')) + '</h4><ul>' + r.missing.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul>' : '') +
@@ -504,7 +504,7 @@
   function citeLabel(c) { return (c.file || t('sourceFallback')) + (c.page != null ? ' ' + t('pageShort') + c.page : (c.section ? ' ' + c.section : '')); }
   function citeButton(c, content) {
     if (!c || !c.chunkId) return content;
-    return '<button type="button" class="mf-cite-open" data-chunk-id="' + esc(c.chunkId) + '" aria-label="فتح موضع المصدر">' + content + '</button>';
+    return '<button type="button" class="mf-cite-open" data-chunk-id="' + esc(c.chunkId) + '" aria-label="' + esc(t('citeOpenLabel')) + '">' + content + '</button>';
   }
   function cites(citations) {
     if (!citations || !citations.length) return '';

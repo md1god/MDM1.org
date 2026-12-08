@@ -65,6 +65,13 @@ test('real local folder: link -> index -> search -> modify reindex -> delete rem
     // delete requires confirm
     await assert.rejects(() => fsx.remove('Quran/quran.txt', { confirm: false }), { code: 'CONFIRM_REQUIRED' });
     assert.ok(fs.existsSync(path.join(root, 'Quran', 'quran.txt')));
-  } finally { child.kill(); try { fs.rmSync(root, { recursive: true, force: true }); } catch (e) {} }
+  } finally {
+    // Windows: killing the bridge while its stdio handles are still closing can
+    // trip a libuv assertion at process exit, failing an otherwise passing test.
+    child.kill();
+    await new Promise((resolve) => { let done = false; const finish = () => { if (!done) { done = true; resolve(); } }; child.once('exit', finish); setTimeout(finish, 3000); });
+    try { child.stdout && child.stdout.destroy(); child.stderr && child.stderr.destroy(); } catch (e) {}
+    try { fs.rmSync(root, { recursive: true, force: true }); } catch (e) {}
+  }
 });
 function ext(n) { const m = String(n).toLowerCase().match(/\.([a-z0-9]+)$/); return m ? m[1] : ''; }
