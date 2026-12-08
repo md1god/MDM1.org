@@ -98,6 +98,38 @@ test('full backup fails visibly instead of silently omitting an unexportable pro
   assert.ok(await projects.get(b.id));
 });
 
+test('failed atomic import leaves no partial project, records, or selection change', async () => {
+  const { projects, store } = await fresh();
+  const existing = await projects.create({ name: 'keep selected' });
+  const originalCurrent = await projects.current();
+  const bundle = {
+    format: 'mufassir-project',
+    version: 1,
+    project: { id: 'source-id', name: 'will fail' },
+    data: { docs: [{ id: 'source-id:doc1', name: 'one' }], chunks: [{ id: 'source-id:chunk1', docId: 'source-id:doc1', text: 'x' }] }
+  };
+  store.commitProjectImport = function () { return Promise.reject(new Error('simulated transaction abort')); };
+  await assert.rejects(() => projects.importBundle(bundle), /simulated transaction abort/);
+  assert.deepEqual((await projects.list()).map(p => p.id), [existing.id]);
+  assert.equal(await projects.current(), originalCurrent);
+  assert.equal((await store.all('docs')).length, 0);
+  assert.equal((await store.all('chunks')).length, 0);
+});
+
+test('malformed import bundle is rejected before any storage mutation', async () => {
+  const { projects, store } = await fresh();
+  const before = await projects.current();
+  const malformed = {
+    format: 'mufassir-project',
+    version: 1,
+    project: { id: 'source', name: 'bad' },
+    data: { docs: [{ id: 'source:d1' }, null] }
+  };
+  await assert.rejects(() => projects.importBundle(malformed), /سجل غير صالح/);
+  assert.equal((await projects.list()).length, 0);
+  assert.equal(await projects.current(), before);
+});
+
 test('import preserves distinct plain ids and strips only the source project prefix', async () => {
   const { projects, store } = await fresh();
   const source = await projects.create({ name: 'source' });
