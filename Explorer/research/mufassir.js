@@ -1081,6 +1081,15 @@
         if (memory) { try { var got = await memory.retrieve(state.project.id, q, { k: 6, fs: state.fs || null }); prior = got.hits || []; if (got.warning) memNote = got.warning; } catch (e) { memNote = 'تعذّر استرجاع الذاكرة: ' + (e && e.message || e); } }
         var result = await Discovery.run(q, scope, evidence, profiles, strict, { isAllowed: usable, priorMemory: prior });
         out.innerHTML = renderDiscoveryResult(result) + (extNotes.length ? '<p class="mf-muted">' + extNotes.map(esc).join('<br>') + '</p>' : '') + (prior.length ? '<p class="mf-muted">استُرجع ' + prior.length + ' من أبحاث سابقة كسياق غير موثوق (ليست أدلة).</p>' : '') + (memNote ? '<p class="mf-warn">' + esc(memNote) + '</p>' : '');
+        var DR = window.MufassirDiscoveryReport;
+        if (DR && result) {
+          out.insertAdjacentHTML('beforeend', '<div class="mf-card"><button class="mf-btn" type="button" id="discExport">⬇️ تصدير تقرير الاكتشاف (Markdown)</button></div>');
+          var expBtn = document.getElementById('discExport');
+          if (expBtn) expBtn.addEventListener('click', function () {
+            var md = DR.build(q, result, { externalNotes: extNotes });
+            download({ text: true, data: '\ufeff' + md, mime: 'text/markdown;charset=utf-8', filename: 'تقرير-الاكتشاف-' + new Date().toISOString().slice(0, 10) + '.md' });
+          });
+        }
         if (memory && result && result.status !== 'not_run') { try { var rec = await memory.recordRun(state.project.id, WM.fromDiscovery(q, result, evidence, 'run-' + Date.now()), state.fs || null); out.insertAdjacentHTML('beforeend', '<p class="mf-muted">حُفظ البحث في ذاكرة المشروع كمرشّح (candidate)' + (rec.workspace && rec.workspace.synced ? ' ونُسخ إلى مجلد العمل.' : '؛ اربط مجلد العمل لنسخه إلى Memory/.') + '</p>'); renderMemoryList(); } catch (e) { out.insertAdjacentHTML('beforeend', '<p class="mf-warn">تعذّر حفظ الذاكرة: ' + esc(e && e.message || String(e)) + '</p>'); } }
       } catch (err) { out.innerHTML = '<p class="mf-warn">' + esc(err && err.message || String(err)) + '</p>'; }
       finally { btn.disabled = false; }
