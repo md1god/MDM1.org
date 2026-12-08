@@ -15,10 +15,14 @@ for (const part of parts) {
   out += '\n/* ---- ' + part + ' ---- */\n' + fs.readFileSync(path.join(root, 'office', part), 'utf8') + '\n';
 }
 const outputPath = path.join(root, 'office', 'standalone-bundle.js');
+/* Compare content, not checkout line endings: with core.autocrlf=true on
+   Windows the committed file is CRLF in the working tree while this script
+   writes LF, which used to report a false "stale" result. */
+const normalizeEol = (text) => String(text).replace(/\r\n/g, '\n');
 if (process.argv.includes('--check')) {
   let current = '';
   try { current = fs.readFileSync(outputPath, 'utf8'); } catch (error) {}
-  if (current !== out) {
+  if (normalizeEol(current) !== normalizeEol(out)) {
     console.error('STALE OFFICE BUNDLE — run: node scripts/build-office-standalone.js');
     process.exit(1);
   }
