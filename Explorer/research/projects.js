@@ -135,32 +135,65 @@
      Only known project data stores are accepted; kv/projects can never be overwritten. */
   Projects.prototype.importBundle = function (bundle) {
     var self = this;
-    if (!bundle || bundle.format !== 'mufassir-project') return Promise.reject(new Error('ملف مشروع غير صالح'));
-    var src = bundle.project || {};
-    return this.create({ name: (src.name || 'مشروع مستورد') + ' (مستورد)', description: src.description, goal: src.goal, structure: src.structure, workspaceType: 'inapp' }).then(function (project) {
-      var chain = Promise.resolve();
-      var data = bundle.data || {};
-      var allowed = ['docs', 'chunks', 'tasks', 'reports', 'team', 'conversations', 'logs'];
-      var docMap = {};
-      (data.docs || []).forEach(function (d) { if (d && d.id != null) docMap[String(d.id)] = project.id + ':' + (String(d.id).indexOf(src.id + ':') === 0 && src.id ? String(d.id).slice(String(src.id).length + 1) : String(d.id)); });
-      Object.keys(data).filter(function (store) { return allowed.indexOf(store) >= 0 && Array.isArray(data[store]); }).forEach(function (store) {
+    if (!bundle || bundle.format !== 'mufassir-project' || !bundle.project || typeof bundle.project !== 'object' ||
+        !bundle.data || typeof bundle.data !== 'object' || Array.isArray(bundle.data)) {
+      return Promise.reject(new Error('ملف مشروع غير صالح'));
+    }
+    var src = bundle.project;
+    var allowed = IMPORT_STORES;
+    var data = bundle.data;
+    var projectId = util.uuid();
+    var t = util.now();
+    var project = {
+      id: projectId,
+      name: (String(src.name || 'مشروع مستورد').trim() || 'مشروع مستورد') + ' (مستورد)',
+      description: String(src.description || ''),
+      goal: String(src.goal || ''),
+      created: t, updated: t, status: 'active',
+      workspace: { type: 'inapp', localPath: null, bridgeRoot: null, linkedFolders: [] },
+      structure: Array.isArray(src.structure) ? src.structure.slice() : DEFAULT_STRUCTURE.slice(),
+      quranReference: { file: null, note: 'النص القرآني الأصلي محفوظ كما هو؛ أي اختلاف بين نسختين يُظهر ولا يُصلَح تلقائياً.' },
+      settings: { model: null, provider: null, language: 'ar', externalConsent: false, concurrency: 2 },
+      stats: { sources: 0, indexedChunks: 0, tasks: 0, reports: 0 },
+      timeline: []
+    };
+    this._log(project, 'project.imported', { sourceProjectId: src.id || null });
+
+    var records = [], docMap = Object.create(null), seen = Object.create(null);
+    var sourcePrefix = src.id ? String(src.id) + ':' : '';
+    try {
+      // Reject malformed known stores rather than silently importing a partial bundle.
+      Object.keys(data).forEach(function (store) {
+        if (allowed.indexOf(store) >= 0 && !Array.isArray(data[store])) throw new Error('بيانات متجر غير صالحة: ' + store);
+      });
+      (data.docs || []).forEach(function (doc) {
+        if (!doc || doc.id == null) throw new Error('مستند بلا معرّف في ملف الاستيراد');
+        var originalId = String(doc.id);
+        if (Object.prototype.hasOwnProperty.call(docMap, originalId)) throw new Error('معرّف مستند مكرر في ملف الاستيراد');
+        var suffix = sourcePrefix && originalId.indexOf(sourcePrefix) === 0 ? originalId.slice(sourcePrefix.length) : originalId;
+        docMap[originalId] = projectId + ':' + suffix;
+      });
+      allowed.forEach(function (store) {
         (data[store] || []).forEach(function (row) {
-          chain = chain.then(function () {
-            var copy = Object.assign({}, row, { projectId: project.id });
-            // Preserve the complete source id unless it is already namespaced by the source project.
-            // Splitting every id at ':' turns plain ids (doc1, doc2) into the same empty suffix.
-            var sourceId = String(row.id || util.uuid());
-            var sourcePrefix = src.id ? String(src.id) + ':' : '';
-            var suffix = sourcePrefix && sourceId.indexOf(sourcePrefix) === 0 ? sourceId.slice(sourcePrefix.length) : sourceId;
-            copy.id = project.id + ':' + suffix;
-            if (copy.docId != null && docMap[String(copy.docId)]) copy.docId = docMap[String(copy.docId)];
-            if (store === 'docs') { delete copy.localPath; delete copy.sourcePath; }   // device-specific
-            return self.store.put(store, copy);
-          });
+          if (!row || typeof row !== 'object' || Array.isArray(row) || row.id == null) throw new Error('سجل غير صالح في متجر ' + store);
+          var sourceId = String(row.id);
+          var suffix = sourcePrefix && sourceId.indexOf(sourcePrefix) === 0 ? sourceId.slice(sourcePrefix.length) : sourceId;
+          var copy = Object.assign({}, row, { id: projectId + ':' + suffix, projectId: projectId });
+          if (copy.docId != null && Object.prototype.hasOwnProperty.call(docMap, String(copy.docId))) copy.docId = docMap[String(copy.docId)];
+          delete copy.localPath;
+          delete copy.sourcePath;
+          var key = store + ':' + copy.id;
+          if (seen[key]) throw new Error('معرّف سجل مكرر بعد تحويله: ' + key);
+          seen[key] = true;
+          records.push({ store: store, row: copy });
         });
       });
-      return chain.then(function () { return project; });
-    });
+    } catch (error) {
+      return Promise.reject(error);
+    }
+
+    // The backend commits project + every record + current selection in one transaction.
+    return this.store.commitProjectImport(project, records).then(function () { return project; });
   };
 
   /* Create suggested folders inside a linked root (never forces overwrite). */
