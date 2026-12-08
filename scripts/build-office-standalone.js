@@ -14,4 +14,16 @@ let out = '/* Generated safe concatenation; no eval. */\n';
 for (const part of parts) {
   out += '\n/* ---- ' + part + ' ---- */\n' + fs.readFileSync(path.join(root, 'office', part), 'utf8') + '\n';
 }
-fs.writeFileSync(path.join(root, 'office', 'standalone-bundle.js'), out);
+const outputPath = path.join(root, 'office', 'standalone-bundle.js');
+if (process.argv.includes('--check')) {
+  let current = '';
+  try { current = fs.readFileSync(outputPath, 'utf8'); } catch (error) {}
+  if (current !== out) {
+    console.error('STALE OFFICE BUNDLE — run: node scripts/build-office-standalone.js');
+    process.exit(1);
+  }
+  console.log('OK — Office standalone bundle matches its source fragments.');
+} else {
+  fs.writeFileSync(outputPath, out);
+  console.log('Generated ' + outputPath);
+}

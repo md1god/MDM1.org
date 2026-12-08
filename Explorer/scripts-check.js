@@ -48,7 +48,52 @@ const version = fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8').trim();
 const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
 if (!readme.includes('VERSION=' + version)) { console.error('README VERSION MISMATCH', 'needs', version); failures++; }
 for (const f of ['pwa.js', 'sw.js', 'index.html']) { const t = fs.readFileSync(path.join(ROOT, f), 'utf8'); if (!t.includes(version)) { console.error('VERSION MISMATCH', f, 'needs', version); failures++; } }
-// 6) Initial-boot JS budget: local deferred scripts referenced by index.html.
+// 6) Verify the copied standalone runtime against its authoritative Office sources.
+// The generator reads office/*; Explorer keeps a byte-identical deployable mirror.
+// Explorer/resilience.js is a separate app module, not the Office bundle fragment.
+const REPO_ROOT = path.resolve(ROOT, '..');
+const OFFICE_ROOT = path.join(REPO_ROOT, 'office');
+const OFFICE_GENERATOR = path.join(REPO_ROOT, 'scripts', 'build-office-standalone.js');
+if (fs.existsSync(OFFICE_ROOT) && fs.existsSync(OFFICE_GENERATOR)) {
+  const generatedCheck = spawnSync(process.execPath, [OFFICE_GENERATOR, '--check'], { encoding: 'utf8' });
+  if (generatedCheck.status !== 0) {
+    console.error('OFFICE BUNDLE STALE', (generatedCheck.stderr || generatedCheck.stdout || '').trim());
+    failures++;
+  }
+  const generatorText = fs.readFileSync(OFFICE_GENERATOR, 'utf8');
+  const sourceList = generatorText.match(/const parts = \\[([\\s\\S]*?)\\];/);
+  if (!sourceList) {
+    console.error('OFFICE SOURCE LIST missing from scripts/build-office-standalone.js');
+    failures++;
+  } else {
+    const sourceParts = [...sourceList[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+    for (const part of sourceParts) {
+      if (part === 'resilience.js') continue; // Explorer/resilience.js is intentionally different.
+      const local = path.join(ROOT, part);
+      const source = path.join(OFFICE_ROOT, part);
+      if (!fs.existsSync(local) || !fs.existsSync(source)) {
+        console.error('MISSING STANDALONE SOURCE COPY', part);
+        failures++;
+      } else if (!fs.readFileSync(local).equals(fs.readFileSync(source))) {
+        console.error('STANDALONE SOURCE COPY MISMATCH', part);
+        failures++;
+      }
+    }
+  }
+  for (const file of ['standalone.js', 'standalone-bundle.js']) {
+    const local = path.join(ROOT, file), source = path.join(OFFICE_ROOT, file);
+    if (!fs.existsSync(local) || !fs.existsSync(source)) {
+      console.error('MISSING STANDALONE MIRROR', file);
+      failures++;
+    } else if (!fs.readFileSync(local).equals(fs.readFileSync(source))) {
+      console.error('STANDALONE MIRROR MISMATCH', file);
+      failures++;
+    }
+  }
+} else {
+  console.log('Standalone mirror check skipped: root Office sources are unavailable.');
+}
+// 7) Initial-boot JS budget: local deferred scripts referenced by index.html.
 // Heavy optional libraries (JSZip, QRCode, fontkit) load lazily on first use
 // and are intentionally not tagged in index.html.
 const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
