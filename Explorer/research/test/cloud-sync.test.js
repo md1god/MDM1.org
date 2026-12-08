@@ -20,6 +20,32 @@ test('cloud sync merges distinct records and chooses newer record updates', () =
   assert.equal(out.currentProjectId, 'p1');
 });
 
+test('deleted current project selection is cleared and falls back only to a surviving remote project', () => {
+  const deleted = merge({
+    currentProjectId: 'p1',
+    stores: { projects: [{ id: 'p1', updatedAt: 10, value: { id: 'p1', name: 'deleted locally stale' } }] },
+    ops: [{ id: 'projects:p1', store: 'projects', recordId: 'p1', updatedAt: 30, deleted: true }]
+  }, {
+    currentProjectId: null,
+    stores: { projects: [] },
+    ops: [{ id: 'projects:p1', store: 'projects', recordId: 'p1', updatedAt: 30, deleted: true }]
+  });
+  assert.deepEqual(deleted.stores.projects, []);
+  assert.equal(deleted.currentProjectId, null);
+
+  const fallback = merge({
+    currentProjectId: 'p1',
+    stores: { projects: [{ id: 'p1', updatedAt: 10, value: { id: 'p1' } }] },
+    ops: [{ id: 'projects:p1', store: 'projects', recordId: 'p1', updatedAt: 30, deleted: true }]
+  }, {
+    currentProjectId: 'p2',
+    stores: { projects: [{ id: 'p2', updatedAt: 20, value: { id: 'p2' } }] },
+    ops: []
+  });
+  assert.deepEqual(fallback.stores.projects.map(row => row.id), ['p2']);
+  assert.equal(fallback.currentProjectId, 'p2');
+});
+
 test('newer tombstones remove records on every device', () => {
   const out = merge({
     stores: { docs: [{ id: 'd1', updatedAt: 2, value: { id: 'd1', projectId: 'p1' } }] },
