@@ -55,6 +55,21 @@ test('purgeProject removes project data + local kv keys and leaves tombstones', 
   assert.ok(meta.some(m => m.store === 'projects' && m.recordId === 'p' && m.deleted === true));
 });
 
+test('commitProjectImport validates all keys before mutating memory storage', async () => {
+  const store = new ST.Store(new ST.MemoryBackend());
+  await store.put('docs', { id: 'taken', projectId: 'existing' });
+  await store.put('kv', { id: 'mufassir.currentProjectId', value: 'existing' });
+  const project = { id: 'new-project', name: 'new' };
+  await assert.rejects(() => store.commitProjectImport(project, [
+    { store: 'docs', row: { id: 'new-project:ok', projectId: project.id } },
+    { store: 'docs', row: { id: 'taken', projectId: project.id } }
+  ]), /تعارض معرّف/);
+  assert.equal(await store.get('projects', project.id), undefined);
+  assert.equal(await store.get('docs', 'new-project:ok'), undefined);
+  assert.equal((await store.get('kv', 'mufassir.currentProjectId')).value, 'existing');
+  assert.equal((await store.all('sync_meta')).length, 0);
+});
+
 test('commitDocumentIndex never removes another project chunks with a colliding document id', async () => {
   const store = new ST.Store(new ST.MemoryBackend());
   await store.put('chunks', { id: 'a-old', docId: 'shared-doc-id', projectId: 'project-A' });
