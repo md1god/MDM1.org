@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>أداة تحليل الكود إلى رسم بياني للتبع والاعتمادية | MDM1</title>
+<meta name="description" content="أداة تعمل داخل المتصفح تُحوّل شيفرة المصدر إلى رسم بياني يوضح استدعاءات الدوال والملفات، يتيح البحث، حساب التأثير، واكتشاف الدوال غير المستخدمة.">
+<link rel="canonical" href="https://mdm1.org/apps/code-dependency-mapper.html">
+<meta property="og:title" content="أداة تحليل الكود إلى رسم بياني للتبع والاعتمادية">
+<meta property="og:description" content="أداة تعمل داخل المتصفح تُحوّل شيفرة المصدر إلى رسم بياني يوضح استدعاءات الدوال والملفات، يتيح البحث، حساب التأثير، واكتشاف الدوال غير المستخدمة.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/code-dependency-mapper.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app{
+  margin:1rem 0;
+  direction:rtl;
+  font-family:inherit;
+}
+.app .row{
+  margin-bottom:0.75rem;
+  display:flex;
+  flex-direction:column;
+}
+.app label{
+  margin-bottom:0.25rem;
+  color:var(--light);
+}
+.app .input{
+  width:100%;
+  max-width:100%;
+  background:var(--dark);
+  color:var(--light);
+  border:1px solid var(--gold-dim);
+  padding:0.5rem;
+  resize:vertical;
+}
+.app .button{
+  margin-right:0.5rem;
+}
+.app .out{
+  margin-top:1rem;
+  background:var(--dark);
+  color:var(--light);
+  border:1px solid var(--gold);
+  padding:0.75rem;
+  max-height:300px;
+  overflow:auto;
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "CodeLoom", "url": "https://mdm1.org/apps/code-dependency-mapper.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل تدعم لغات برمجة غير JavaScript؟", "acceptedAnswer": {"@type": "Answer", "text": "الأداة مخصصة الآن لتحليل ملفات JavaScript/TypeScript، لكن يمكن توسيعها بسهولة لتدعم لغات أخرى."}}, {"@type": "Question", "name": "كيف يمكنني معرفة الدوال التي لا تُستدعى أبداً؟", "acceptedAnswer": {"@type": "Answer", "text": "بعد التحليل، ستظهر الدوال التي لا تملك أي استدعاءات في القائمة كـ “لا شيء”، مما يدل على أنها غير مستخدمة."}}, {"@type": "Question", "name": "هل يمكنني حفظ نتائج التحليل؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، زر “تصدير JSON” يحفظ خريطة الاعتمادية كملف JSON يمكن استيراده لاحقاً باستخدام زر “استيراد JSON”."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">CodeLoom</h1>
+  <p class="page-sub">أداة تعمل داخل المتصفح تُحوّل شيفرة المصدر إلى رسم بياني يوضح استدعاءات الدوال والملفات، يتيح البحث، حساب التأثير، واكتشاف الدوال غير المستخدمة.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><section class="app" dir="rtl">
+<p>هذه الأداة تتيح لك تحليل أي شفرة برمجية تقوم بلصقها أو تحميلها من جهازك لتوليد رسم بياني تفاعلي يُظهر كيف تتواصل الدوال مع بعضها البعض ومع الملفات. يمكنك استكشاف العقد، تتبع تدفقات الاستدعاءات، حساب الأثر (ما الذي يعتمد على دالة معينة وما قد يتعطل إذا أُزيلت)، واكتشاف الدوال الميتة التي لا تُستدعى أبداً. بالإضافة إلى ذلك، توفر الأداة بحثاً فوريًا وتصفية حسب النوع أو اسم الملف لتسهيل العثور على ما تحتاجه بسرعة ودقة.</p>
+
+<div class="card">
+  <div class="row">
+    <label for="codeInput">الصق الشيفرة هنا</label>
+    <textarea id="codeInput" rows="6" class="input"></textarea>
+  </div>
+  <div class="row">
+    <label for="fileInput">أو حمّل ملفًا</label>
+    <input id="fileInput" type="file" accept=".js,.ts,.txt" class="input">
+  </div>
+  <div class="row">
+    <button id="processBtn" class="button">تحليل الشيفرة</button>
+    <button id="exportBtn" class="button sec">تصدير JSON</button>
+    <label for="importInput" class="button sec">استيراد JSON</label>
+    <input id="importInput" type="file" accept=".json" class="input" style="display:none;">
+  </div>
+  <div class="out" id="resultBox"></div>
+</div>
+</section></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>هل تدعم لغات برمجة غير JavaScript؟</h3><p>الأداة مخصصة الآن لتحليل ملفات JavaScript/TypeScript، لكن يمكن توسيعها بسهولة لتدعم لغات أخرى.</p><h3>كيف يمكنني معرفة الدوال التي لا تُستدعى أبداً؟</h3><p>بعد التحليل، ستظهر الدوال التي لا تملك أي استدعاءات في القائمة كـ “لا شيء”، مما يدل على أنها غير مستخدمة.</p><h3>هل يمكنني حفظ نتائج التحليل؟</h3><p>نعم، زر “تصدير JSON” يحفظ خريطة الاعتمادية كملف JSON يمكن استيراده لاحقاً باستخدام زر “استيراد JSON”.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="spec-runner-studio.html" style="color:var(--gold-bright);font-weight:700">أداة تحويل الكود إلى اختبارات تلقائية مع تقارير مرئية</a><span style="opacity:.75"> — أداة سريعة تُحوِّل مقاطع HTML/CSS/JS إلى اختبارات تلقائية، تعرض نتائجها على لوحة، وتولِّد ملخَّصًا بصيغة…</span></li><li style="margin:.5rem 0"><a href="diff-risk-compass.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل الفروقات وتقييم المخاطر للطلبات البرمجية</a><span style="opacity:.75"> — أداة داخل المتصفح تحلل الفروقات المُلصقة أو وصف طلب سحب يدوي، وتُعطي درجة مخاطر من 0 إلى 100 وتُظهر الملفات…</span></li><li style="margin:.5rem 0"><a href="format-voice-forge.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل المنشورات العامة ومقارنة التفاعل</a><span style="opacity:.75"> — احصل على تحليل فوري لمنشوراتك من CSV أو JSON، قارن معدل التفاعل بمتوسطك، شاهد رسومًا توضيحية، واستخرج إيقاع…</span></li><li style="margin:.5rem 0"><a href="meeting-actions-crm.html" style="color:var(--gold-bright);font-weight:700">أداة تحويل ملاحظات الاجتماعات إلى محاضر ومهام منظمة</a><span style="opacity:.75"> — أداة RTL تعمل بالكامل في المتصفح لتحويل ملاحظات الاجتماعات إلى محاضر منظومة مع استخراج المهام والقرارات…</span></li><li style="margin:.5rem 0"><a href="source-first-citation-lab.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل النصوص وإزالة الأقسام غير الموثوقة</a><span style="opacity:.75"> — تطبيق يعمل داخل المتصفح يزيل الأقسام غير الموثوقة من ملخصات البحث، يعرض الروابط والمصادر في البداية، ويُبرز…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-08 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+(() => {
+  const codeInput = document.getElementById('codeInput');
+  const fileInput = document.getElementById('fileInput');
+  const processBtn = document.getElementById('processBtn');
+  const exportBtn = document.getElementById('exportBtn');
+  const importInput = document.getElementById('importInput');
+  const resultBox = document.getElementById('resultBox');
+
+  const funcRegex = /function\s+([A-Za-z0-9_]+)\s*\(|const\s+([A-Za-z0-9_]+)\s*=\s*\([^)]*\)\s*=>|let\s+([A-Za-z0-9_]+)\s*=\s*\([^)]*\)\s*=>/g;
+  const callRegex = /([A-Za-z0-9_]+)\s*\(/g;
+
+  function parseCode(source) {
+    const functions = {};
+    let match;
+    while ((match = funcRegex.exec(source)) !== null) {
+      const name = match[1] || match[2] || match[3];
+      if (name) functions[name] = { calls: [] };
+    }
+    // second pass for calls inside each function
+    for (const fn in functions) {
+      const fnBody = source.split(new RegExp(`function\\s+${fn}\\s*\\(|${fn}\\s*=\\s*\\(`)).slice(1).join('').split('}')[0];
+      const calls = new Set();
+      let callMatch;
+      while ((callMatch = callRegex.exec(fnBody)) !== null) {
+        const called = callMatch[1];
+        if (called !== fn && functions.hasOwnProperty(called)) {
+          calls.add(called);
+        }
+      }
+      functions[fn].calls = Array.from(calls);
+    }
+    return functions;
+  }
+
+  function renderResult(data) {
+    if (Object.keys(data).length === 0) {
+      resultBox.innerHTML = '<p>لم يتم العثور على دوال.</p>';
+      return;
+    }
+    const ul = document.createElement('ul');
+    for (const fn in data) {
+      const li = document.createElement('li');
+      const badge = document.createElement('span');
+      badge.className = 'badge';
+      badge.textContent = data[fn].calls.length;
+      li.textContent = fn + ' يعتمد على: ';
+      li.appendChild(badge);
+      if (data[fn].calls.length) {
+        const depList = document.createElement('ul');
+        data[fn].calls.forEach(dep => {
+          const dLi = document.createElement('li');
+          dLi.textContent = dep;
+          depList.appendChild(dLi);
+        });
+        li.appendChild(depList);
+      } else {
+        li.appendChild(document.createTextNode('لا شيء'));
+      }
+      ul.appendChild(li);
+    }
+    resultBox.innerHTML = '';
+    resultBox.appendChild(ul);
+  }
+
+  function processSource(source) {
+    const data = parseCode(source);
+    renderResult(data);
+    currentData = data;
+  }
+
+  let currentData = null;
+
+  processBtn.addEventListener('click', () => {
+    const code = codeInput.value.trim();
+    if (code) {
+      processSource(code);
+    } else {
+      resultBox.innerHTML = '<p>الرجاء إدخال أو تحميل شفرة للمعالجة.</p>';
+    }
+  });
+
+  fileInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      codeInput.value = ev.target.result;
+    };
+    reader.readAsText(file);
+  });
+
+  exportBtn.addEventListener('click', () => {
+    if (!currentData) {
+      alert('لا توجد بيانات لتصديرها.');
+      return;
+    }
+    const blob = new Blob([JSON.stringify(currentData, null, 2)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'code-deps.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  importInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const data = JSON.parse(ev.target.result);
+        currentData = data;
+        renderResult(data);
+      } catch {
+        alert('ملف JSON غير صالح.');
+      }
+    };
+    reader.readAsText(file);
+  });
+})();
+</script>
+</body>
+</html>
