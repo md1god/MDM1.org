@@ -35,7 +35,7 @@
   MemoryBackend.prototype.all = function (store) { return Promise.resolve(Array.from(this.data[store].values()).map(clone)); };
   MemoryBackend.prototype.clear = function (store) { this.data[store].clear(); return Promise.resolve(); };
   /* Atomically create an imported project and all of its scoped records. */
-  MemoryBackend.prototype.commitProjectImport = function (project, records) {
+  MemoryBackend.prototype.commitProjectImport = function (project, records, baseTimestamp) {
     var allowed = ['docs', 'chunks', 'tasks', 'reports', 'team', 'conversations', 'logs'];
     var staged = [];
     (records || []).forEach(function (entry) {
@@ -50,7 +50,7 @@
       seen[key] = true;
     }, this);
     if (!project || project.id == null || this.data.projects.has(project.id)) throw new Error('تعارض معرّف المشروع المستورد');
-    var now = Date.now(), seq = 0;
+    var now = Math.max(Date.now(), Number(baseTimestamp) || 0), seq = 0;
     staged.forEach(function (entry) {
       this.data[entry.store].set(entry.row.id, entry.row);
       this.data.sync_meta.set(entry.store + ':' + String(entry.row.id), {
@@ -192,7 +192,7 @@
   };
 
   /* Import is one IndexedDB transaction: project, records, and selection commit together. */
-  IDBBackend.prototype.commitProjectImport = function (project, records) {
+  IDBBackend.prototype.commitProjectImport = function (project, records, baseTimestamp) {
     var self = this;
     var allowed = ['docs', 'chunks', 'tasks', 'reports', 'team', 'conversations', 'logs'];
     records = Array.isArray(records) ? records : [];
@@ -214,7 +214,7 @@
         tx.onabort = function () { if (!failed) { failed = true; reject(tx.error || new Error('تم إلغاء الاستيراد الذرّي للمشروع')); } };
         try {
           tx.objectStore('projects').add(project);
-          var now = Date.now(), seq = 0;
+          var now = Math.max(Date.now(), Number(baseTimestamp) || 0), seq = 0;
           records.forEach(function (entry) {
             if (!entry || allowed.indexOf(entry.store) < 0 || !entry.row || entry.row.id == null) throw new Error('سجل استيراد غير صالح');
             tx.objectStore(entry.store).add(entry.row);
@@ -358,18 +358,26 @@
     try { return Promise.resolve(this.backend.applySyncSnapshot(snapshot)); }
     catch (error) { return Promise.reject(error); }
   };
+  /* Logical wall-clock: never issue a local sync operation older than an
+     operation already observed from another device. This mitigates clock skew;
+     it is not a distributed consensus clock. */
+  Store.prototype.nextSyncTimestamp = function () {
+    return this.all('sync_meta').then(function (ops) {
+      var observed = (ops || []).reduce(function (max, op) {
+        return Math.max(max, Number(op && op.updatedAt) || 0);
+      }, 0);
+      return Math.max(Date.now(), observed + 1);
+    });
+  };
   Store.prototype.commitProjectImport = function (project, records) {
     if (!this.backend || typeof this.backend.commitProjectImport !== 'function') {
       return Promise.reject(new Error('التخزين لا يدعم الاستيراد الذرّي للمشروع'));
     }
-    // Backends may reject malformed/conflicting imports during synchronous
-    // validation. Normalize that path to a rejected Promise so callers can
-    // handle every import failure through the same async contract.
-    try {
-      return Promise.resolve(this.backend.commitProjectImport(project, records));
-    } catch (error) {
-      return Promise.reject(error);
-    }
+    var self = this;
+    return self.nextSyncTimestamp().then(function (timestamp) {
+      try { return self.backend.commitProjectImport(project, records, timestamp); }
+      catch (error) { return Promise.reject(error); }
+    });
   };
 
   /* All records for one project in a store (per-project isolation). */
@@ -385,13 +393,13 @@
     if (!this.backend || typeof this.backend.commitDocumentIndex !== 'function') {
       return Promise.reject(new Error('التخزين لا يدعم الاستبدال الذرّي لفهرس المستند'));
     }
-    var self = this, now = Date.now(), seq = 0;
+    var self = this, seq = 0;
     var list = Array.isArray(chunks) ? chunks : [];
     var newIds = {};
     list.forEach(function (c) { if (c && c.id != null) newIds[String(c.id)] = true; });
     return self.all('chunks').then(function (rows) {
       var removed = doc ? (rows || []).filter(function (r) { return r && r.docId === doc.id && r.id != null && !newIds[String(r.id)]; }).map(function (r) { return r.id; }) : [];
-      return self.backend.commitDocumentIndex(doc, list).then(function (out) {
+      return self.nextSyncTimestamp().then(function (now) { return self.backend.commitDocumentIndex(doc, list).then(function (out) {
         var chain = Promise.resolve();
         removed.forEach(function (id) {
           chain = chain.then(function () { return self.backend.put('sync_meta', { id: 'chunks:' + String(id), store: 'chunks', recordId: String(id), updatedAt: now + (seq++), deleted: true }); });
@@ -402,7 +410,7 @@
           chain = chain.then(function () { return self.backend.put('sync_meta', { id: 'chunks:' + String(c.id), store: 'chunks', recordId: String(c.id), updatedAt: now + (seq++), deleted: false }); });
         });
         return chain.then(function () { return out; });
-      });
+      }); });
     });
   };
   /* Delete every record of a project across stores (project deletion).
@@ -412,7 +420,7 @@
     if (!this.backend || typeof this.backend.purgeProject !== 'function') {
       return Promise.reject(new Error('التخزين لا يدعم الحذف الذرّي للمشروع'));
     }
-    var self = this, now = Date.now(), seq = 0;
+    var self = this, seq = 0;
     var dataStores = STORES.filter(function (s) { return s !== 'projects' && s !== 'kv' && s !== 'sync_meta'; });
     var tombstones = [];
     return Promise.all(dataStores.map(function (s) { return self.all(s); })).then(function (lists) {
@@ -430,8 +438,15 @@
       });
       return Promise.all(locals.map(function (row) { return self.backend.del('kv', row.id); }));
     }).then(function () {
+      return self.nextSyncTimestamp();
+    }).then(function (timestamp) {
+      var now = timestamp;
       return self.backend.purgeProject(projectId);
     }).then(function () {
+      return self.all('sync_meta');
+    }).then(function (existingOps) {
+      var observed = (existingOps || []).reduce(function (max, op) { return Math.max(max, Number(op && op.updatedAt) || 0); }, 0);
+      now = Math.max(now, observed + 1);
       var chain = Promise.resolve();
       tombstones.forEach(function (t) {
         chain = chain.then(function () {
