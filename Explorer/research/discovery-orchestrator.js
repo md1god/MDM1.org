@@ -6,10 +6,11 @@
 (function (root, factory) {
   'use strict';
   var inferenceAudit = root.MufassirInferenceAudit || (typeof require === 'function' ? require('./inference-audit.js') : null);
-  var api = factory(inferenceAudit);
+  var constraintMatcher = root.MufassirConstraintMatcher || (typeof require === 'function' ? require('./constraint-matcher.js') : null);
+  var api = factory(inferenceAudit, constraintMatcher);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.MufassirDiscovery = api;
-}(typeof self !== 'undefined' ? self : this, function (InferenceAudit) {
+}(typeof self !== 'undefined' ? self : this, function (InferenceAudit, ConstraintMatcher) {
   'use strict';
 
   function clean(value, max) { return String(value == null ? '' : value).trim().slice(0, max || 1800); }
@@ -202,12 +203,38 @@
           { status: 'invalid', claims: [], disagreements: [], limitations: ['مخرجات التركيب غير صالحة.'] };
       } catch (e) { synthesis = { status: 'failed', claims: [], disagreements: [], limitations: [clean(e.message || e, 500)] }; }
     }
+
+    /* Optional constraint matching: extractor and matcher are different families; a further family (or the extractor when only two exist) hunts for alternative candidates. */
+    var constraintMatching = null;
+    if (options.constraintMatching && ConstraintMatcher) {
+      var CM = ConstraintMatcher, extractor = active[0], matcher = active[1], adversary = active.length > 2 ? active[2] : active[0];
+      constraintMatching = { status: 'not_run', constraints: [], matches: [], alternatives: [], table: null, roles: { extractor: familyOf(extractor), matcher: familyOf(matcher), adversary: familyOf(adversary) },
+        skills: CM.SKILLS, tools: CM.TOOLS, warnings: [] };
+      try {
+        var eOut = await call(generate, extractor, CM.extractPrompt(question, packet), CM.SKILLS.constraintExtraction, 1600);
+        var cx = CM.validateConstraints(CM.parseJson(eOut.text), indexes, 20);
+        constraintMatching.constraints = cx.constraints;
+        if (!cx.constraints.length) { constraintMatching.status = 'no-constraints'; constraintMatching.warnings.push('لم تُستخرج قيود مسندة إلى آيات؛ لا مطابقة.'); }
+        else {
+          var mOut = await call(generate, matcher, CM.matchPrompt(question, cx.constraints, packet, 'matcher'), CM.SKILLS.candidateMatching, 2000);
+          var mx = CM.validateMatches(CM.parseJson(mOut.text), cx.constraints, indexes, 80);
+          constraintMatching.matches = mx.matches; constraintMatching.unmatched = mx.unmatched;
+          var alt = { matches: [] };
+          try { var aOut2 = await call(generate, adversary, CM.matchPrompt(question, cx.constraints, packet, 'adversary'), CM.SKILLS.alternativeCandidate, 2000); alt = CM.validateMatches(CM.parseJson(aOut2.text), cx.constraints, indexes, 80); }
+          catch (ae) { constraintMatching.warnings.push('تعذّر تشغيل خصم المرشحين البدلاء: ' + clean(ae && ae.message || ae, 300)); }
+          constraintMatching.alternatives = alt.matches;
+          constraintMatching.table = CM.score(cx.constraints, mx.matches, alt.matches, packet);
+          constraintMatching.status = 'completed-unverified';
+          if (familyOf(adversary) === familyOf(extractor)) constraintMatching.warnings.push('الخصم من عائلة المستخرج نفسها لوجود عائلتين فقط.');
+        }
+      } catch (ce) { constraintMatching.status = 'failed'; constraintMatching.warnings.push(clean(ce && ce.message || ce, 400)); }
+    }
     var roleFamilies = { verification: verification.family || null, adversarial: adversarial.family || null, synthesis: synthesis.family || null };
     var reviewFamilyCount = unique([roleFamilies.verification, roleFamilies.adversarial, roleFamilies.synthesis].filter(Boolean), function (x) { return x; }).length;
     var roleWarnings = reviewerPool.length < 3 ? ['أدوار المراجعة ليست كلها مستقلة عن بعضها؛ أضف ثلاث عائلات مراجعة منفصلة لمدقق الأدلة والمراجع المعارض والمركّب.'] : [];
     return { status: verification.status === 'completed-not-proof' && adversarial.status === 'completed-attempted-falsification' && synthesis.status === 'completed-unverified' ? 'completed-unverified' : 'completed-with-review-gaps', question: question, scope: packet.scope,
       modelFamilies: active.map(function (p) { return { family: familyOf(p), model: p.model, type: p.type }; }),
-      analyses: analyses, verification: verification, adversarial: adversarial, synthesis: synthesis, roleFamilies: roleFamilies, roleWarnings: roleWarnings,
+      analyses: analyses, constraintMatching: constraintMatching, verification: verification, adversarial: adversarial, synthesis: synthesis, roleFamilies: roleFamilies, roleWarnings: roleWarnings,
       epistemicNote: 'مخرجات النماذج فرضيات وتقارير قابلة للمراجعة، لا أدلة أولية ولا إثباتاً للحقيقة. سلامة المراجع لا تعني أن الاستنتاج لازم عنها. لا يوجد تصويت بالأغلبية.' };
   }
   function externalPrompt(question, scope, evidence, priorMemory) { return analystPrompt(question, sourcePacket(scope, evidence), priorMemory); }

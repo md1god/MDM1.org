@@ -47,6 +47,8 @@
     if (s.overview) o += '\n' + t(s.overview, 4000) + '\n\n';
     o += (s.claims || []).length ? s.claims.map(claimMd).join('\n') + '\n' : '_لا ادعاءات مركّبة مقبولة._\n';
     o += list('خلافات بقيت', s.disagreements) + list('اختبارات مقترحة', s.nextTests) + list('حدود', s.limitations);
+    var CM = (typeof self !== 'undefined' && self.MufassirConstraintMatcher) || (typeof require === 'function' ? require('./constraint-matcher.js') : null);
+    if (r.constraintMatching && CM) o += CM.toMarkdown(r.constraintMatching);
     if ((opts.externalNotes || []).length) o += '\n## المصادر الخارجية (غير موثّقة)\n' + opts.externalNotes.map(function (x) { return '- ' + line(x); }).join('\n') + '\n';
     return o;
   }

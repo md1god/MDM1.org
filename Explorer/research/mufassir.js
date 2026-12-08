@@ -997,6 +997,7 @@
         ((a.rejected || []).length ? '<p class="mf-muted">رُفض ' + a.rejected.length + ' ادعاء لعدم صحة المرجع أو غياب الإسناد.</p>' : '') + '</div>';
     }).join('');
     h += reviewBlock('مدقق الأدلة', r.verification) + reviewBlock('المراجع المعارض', r.adversarial);
+    if (r.constraintMatching) h += constraintBlock(r.constraintMatching);
     var s = r.synthesis || {};
     h += '<div class="mf-card"><h4>التركيب <small class="mf-muted">(' + esc(s.status || '') + (s.family ? ' · ' + esc(s.family) : '') + ')</small></h4>' + (s.overview ? '<p>' + esc(s.overview) + '</p>' : '') +
       ((s.claims || []).length ? '<ul>' + s.claims.map(claimLine).join('') + '</ul>' : '<p class="mf-muted">لا ادعاءات مركّبة مقبولة.</p>') +
@@ -1004,6 +1005,17 @@
       ((s.nextTests || []).length ? '<p><strong>اختبارات مقترحة:</strong></p><ul>' + s.nextTests.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
       ((s.limitations || []).length ? '<p><strong>حدود:</strong></p><ul>' + s.limitations.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
     return h;
+  }
+  function constraintBlock(cm) {
+    var h = '<div class="mf-card"><h4>مطابقة القيود <small class="mf-muted">(' + esc(cm.status || '') + ')</small></h4>';
+    if (cm.roles) h += '<p class="mf-muted">مستخرج: ' + esc(cm.roles.extractor) + ' · مطابق: ' + esc(cm.roles.matcher) + ' · خصم: ' + esc(cm.roles.adversary) + '</p>';
+    h += (cm.constraints || []).length ? '<ul>' + cm.constraints.map(function (c) { return '<li><strong>' + esc(c.id) + '</strong> ' + esc(c.text) + ' <small class="mf-muted">(' + esc(c.type) + ' · ' + esc((c.ayahRefs || []).join('، ')) + ')</small></li>'; }).join('') + '</ul>' : '';
+    var rows = cm.table && cm.table.candidates || [];
+    if (rows.length) h += '<div style="overflow:auto"><table class="mf-table"><thead><tr><th>المرشح</th><th>قوي</th><th>جزئي</th><th>بلا مطابق</th><th>مصادر</th><th>خطر الصدفة</th></tr></thead><tbody>' +
+      rows.map(function (x) { return '<tr><td>' + esc(x.candidate) + '</td><td>' + x.strong + '/' + x.total + '</td><td>' + x.partial + '</td><td>' + x.unmatched + '</td><td>' + x.distinctSources + '</td><td>' + esc(x.coincidenceRisk) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    if (cm.table && (cm.table.alternatives || []).length) h += '<p><strong>مرشحون بدلاء:</strong> ' + cm.table.alternatives.map(function (x) { return esc(x.candidate) + ' (' + x.strong + ' قوي)'; }).join('، ') + '</p>';
+    ((cm.table && cm.table.warnings || []).concat(cm.warnings || [])).forEach(function (w) { h += '<p class="mf-warn">' + esc(w) + '</p>'; });
+    return h + (cm.table ? '<p class="mf-muted">' + esc(cm.table.note) + '</p>' : '') + '</div>';
   }
   /* Research memory list: prior runs are hypotheses, never evidence. Append-only: no delete here. */
   var memShowAll = false;
@@ -1055,7 +1067,8 @@
           '<label>' + esc(t('discFamilyLabel')) + ' <input data-disc-family="' + i + '" value="' + esc(famOf(p)) + '" /></label></div>';
       }).join('') : '<p class="mf-muted">' + esc(t('discNoProviders')) + '</p>') +
       '<p class="mf-muted">' + esc(t('discFamilyNote')) + '</p></div>' +
-      '<div class="mf-card"><h3>' + esc(t('discExternal')) + '</h3><label class="mf-check"><input type="checkbox" id="discWeb" /> ' + esc(t('discWeb')) + '</label><label class="mf-check"><input type="checkbox" id="discHadith" /> ' + esc(t('discHadith')) + '</label><p class="mf-muted">' + esc(t('discExternalNote')) + '</p></div>' +
+      '<div class="mf-card"><h3>' + esc(t('discExternal')) + '</h3><label class="mf-check"><input type="checkbox" id="discWeb" /> ' + esc(t('discWeb')) + '</label><label class="mf-check"><input type="checkbox" id="discHadith" /> ' + esc(t('discHadith')) + '</label><p class="mf-muted">' + esc(t('discExternalNote')) + '</p>' +
+        '<label class="mf-check"><input type="checkbox" id="discConstraints" /> مطابقة القيود: استخرج القيود من الآيات وقابلها بالأدلة مع مرشح بديل (فرضيات لا إثبات)</label></div>' +
       '<div class="mf-card"><h3>' + esc(t('impTitle')) + '</h3><p class="mf-muted">' + esc(t('impDesc')) + '</p>' +
         '<div class="mf-row-actions"><button class="mf-btn" type="button" id="discImpPrompt">' + esc(t('impCopyPrompt')) + '</button></div>' +
         '<label>' + esc(t('impFamily')) + ' <input id="discImpFamily" /></label><label>' + esc(t('impModel')) + ' <input id="discImpModel" /></label>' +
@@ -1125,7 +1138,7 @@
         };
         var WM = window.MufassirWorkspaceMemory, memory = WM ? new WM.WorkspaceMemory(state.store, state.kb) : null, prior = [], memNote = '';
         if (memory) { try { var got = await memory.retrieve(state.project.id, q, { k: 6, fs: state.fs || null }); prior = got.hits || []; if (got.warning) memNote = got.warning; } catch (e) { memNote = t('memRetrieveFailedPrefix') + (e && e.message || e); } }
-        var result = await Discovery.run(q, scope, evidence, profiles, strict, { isAllowed: usable, priorMemory: prior, importedAnalyses: imported });
+        var result = await Discovery.run(q, scope, evidence, profiles, strict, { isAllowed: usable, priorMemory: prior, importedAnalyses: imported, constraintMatching: !!(document.getElementById('discConstraints') || {}).checked });
         out.innerHTML = renderDiscoveryResult(result) + (extNotes.length ? '<p class="mf-muted">' + extNotes.map(esc).join('<br>') + '</p>' : '') + (prior.length ? '<p class="mf-muted">' + esc(t('priorMemoryPrefix') + prior.length + t('priorMemorySuffix')) + '</p>' : '') + (memNote ? '<p class="mf-warn">' + esc(memNote) + '</p>' : '');
         var DR = window.MufassirDiscoveryReport;
         if (DR && result) {
