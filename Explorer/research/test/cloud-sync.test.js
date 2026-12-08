@@ -277,3 +277,68 @@ test('stored device key restores automatic sync without re-entering the passphra
     global.fetch = realFetch;
   }
 });
+
+
+test('sync retries bounded compare-and-swap conflicts by re-reading the latest cloud version', async () => {
+  const buckets = {};
+  const bucket = (name) => (buckets[name] = buckets[name] || new Map());
+  const store = {
+    put: (name, row) => { bucket(name).set(row.id, row); return Promise.resolve(row); },
+    get: (name, id) => Promise.resolve(bucket(name).get(id)),
+    all: (name) => Promise.resolve(Array.from(bucket(name).values())),
+    clear: (name) => { bucket(name).clear(); return Promise.resolve(); },
+    del: (name, id) => { bucket(name).delete(id); return Promise.resolve(); }
+  };
+  const server = { row: null, version: 0, conflictNext: false, writes: 0 };
+  const realFetch = global.fetch;
+  global.fetch = async (url, init) => {
+    const u = String(url);
+    if (u.includes('/rest/v1/rpc/mufassir_sync_write')) {
+      server.writes++;
+      const body = JSON.parse(init.body);
+      if (server.conflictNext) {
+        server.conflictNext = false;
+        server.version++;
+        server.row.version = server.version;
+        return new Response(JSON.stringify({ message: 'SYNC_CONFLICT' }), {
+          status: 409, headers: { 'content-type': 'application/json' }
+        });
+      }
+      if (Number(body.p_expected_version || 0) !== server.version) {
+        return new Response(JSON.stringify({ message: 'SYNC_CONFLICT' }), {
+          status: 409, headers: { 'content-type': 'application/json' }
+        });
+      }
+      server.version++;
+      server.row = {
+        ciphertext: body.p_ciphertext, iv: body.p_iv, salt: body.p_salt,
+        version: server.version, updated_at: new Date().toISOString()
+      };
+      return new Response(JSON.stringify(server.version), { headers: { 'content-type': 'application/json' } });
+    }
+    if (u.includes('/rest/v1/mufassir_sync')) {
+      return new Response(JSON.stringify(server.row ? [server.row] : []), {
+        headers: { 'content-type': 'application/json' }
+      });
+    }
+    throw new Error('unexpected fetch ' + u);
+  };
+  const auth = {
+    status: () => ({ googleReady: true, signedIn: true, email: 'sync@example.com', sub: 'sync-user' }),
+    getToken: async () => 'jwt',
+    onChange: () => {},
+    signOut: async () => ({ ok: true })
+  };
+  try {
+    const sync = Sync.create(store, auth, {});
+    await sync.enableAuto('correct-horse-passphrase');
+    const before = server.writes;
+    server.conflictNext = true;
+    const result = await sync.syncNow();
+    assert.equal(result.ok, true);
+    assert.equal(server.writes - before, 2, 'one conflict is followed by a fresh-version write');
+    assert.equal(server.version, 3);
+  } finally {
+    global.fetch = realFetch;
+  }
+});
