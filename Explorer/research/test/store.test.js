@@ -55,6 +55,47 @@ test('purgeProject removes project data + local kv keys and leaves tombstones', 
   assert.ok(meta.some(m => m.store === 'projects' && m.recordId === 'p' && m.deleted === true));
 });
 
+test('applySyncSnapshot atomically replaces cloud data, preserves local workspace handles, and updates sync metadata', async () => {
+  const store = new ST.Store(new ST.MemoryBackend());
+  const handle = { marker: 'local-handle' };
+  await store.put('projects', { id: 'p1', name: 'old', workspace: { handle } });
+  await store.put('docs', { id: 'stale', projectId: 'p1' });
+  await store.put('kv', { id: 'unrelated-setting', value: true });
+  const result = await store.applySyncSnapshot({
+    stores: {
+      projects: [{ id: 'p1', updatedAt: 20, value: { id: 'p1', name: 'cloud' } }],
+      docs: [{ id: 'd1', updatedAt: 20, value: { id: 'd1', projectId: 'p1' } }]
+    },
+    ops: [{ id: 'projects:p1', store: 'projects', recordId: 'p1', updatedAt: 20, deleted: false }],
+    currentProjectId: 'p1'
+  });
+  assert.equal(result.ok, true);
+  assert.equal((await store.get('projects', 'p1')).name, 'cloud');
+  assert.strictEqual((await store.get('projects', 'p1')).workspace.handle, handle);
+  assert.equal(await store.get('docs', 'stale'), undefined);
+  assert.ok(await store.get('docs', 'd1'));
+  assert.equal((await store.get('kv', 'unrelated-setting')).value, true);
+  assert.equal((await store.get('kv', 'mufassir.currentProjectId')).value, 'p1');
+  assert.deepEqual(await store.all('sync_meta'), [{ id: 'projects:p1', store: 'projects', recordId: 'p1', updatedAt: 20, deleted: false }]);
+});
+
+test('applySyncSnapshot rejects malformed snapshots without partially mutating memory storage', async () => {
+  const store = new ST.Store(new ST.MemoryBackend());
+  await store.put('projects', { id: 'keep', name: 'local' });
+  await store.put('docs', { id: 'keep-doc', projectId: 'keep' });
+  await assert.rejects(() => store.applySyncSnapshot({
+    stores: {
+      projects: [{ id: 'new', updatedAt: 1, value: { id: 'new' } }],
+      docs: [{ id: 'wrong-id', updatedAt: 1, value: { id: 'different-id' } }]
+    },
+    ops: [],
+    currentProjectId: 'new'
+  }), /لقطة مزامنة غير صالحة/);
+  assert.equal((await store.get('projects', 'keep')).name, 'local');
+  assert.ok(await store.get('docs', 'keep-doc'));
+  assert.equal(await store.get('projects', 'new'), undefined);
+});
+
 test('commitProjectImport validates all keys before mutating memory storage', async () => {
   const store = new ST.Store(new ST.MemoryBackend());
   await store.put('docs', { id: 'taken', projectId: 'existing' });
