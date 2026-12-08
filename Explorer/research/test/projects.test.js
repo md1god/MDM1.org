@@ -154,6 +154,9 @@ test('import preserves distinct plain ids and strips only the source project pre
   assert.ok(docs.some(row => row.id === imported.id + ':doc1'));
   assert.ok(docs.some(row => row.id === imported.id + ':doc2'));
   assert.ok(docs.some(row => row.id === imported.id + ':nested:doc3'));
+  const meta = await store.all('sync_meta');
+  assert.ok(meta.some(op => op.store === 'projects' && op.recordId === imported.id && op.deleted === false));
+  assert.equal(meta.filter(op => op.store === 'docs' && op.deleted === false).length, 3);
 });
 
 test('export + import bundle, no secrets, no cross-project ids', async () => {
