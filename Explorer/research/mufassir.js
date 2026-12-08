@@ -1114,7 +1114,9 @@
         }
         var strict = async function (profile, req) {   // one model per call: no silent fallback to another family
           if (!usable(profile)) { var ce = new Error('external-consent-required'); ce.code = 'CONSENT_REQUIRED'; throw ce; }
-          var o = await Providers.generate(profile, { system: req.system || '', prompt: req.prompt || '', maxTokens: req.maxTokens || 1800, temperature: req.temperature });
+          var o;
+          try { o = await Providers.generate(profile, { system: req.system || '', prompt: req.prompt || '', maxTokens: req.maxTokens || 1800, temperature: req.temperature }); }
+          catch (genErr) { var hint = Providers.hintFor ? Providers.hintFor(genErr || {}, profile) : null; if (hint && genErr && genErr.message && genErr.message.indexOf(hint) < 0) genErr.message = genErr.message + ' — ' + hint; throw genErr; }
           return { text: o.text, provider: o.provider, model: o.model };
         };
         var WM = window.MufassirWorkspaceMemory, memory = WM ? new WM.WorkspaceMemory(state.store, state.kb) : null, prior = [], memNote = '';

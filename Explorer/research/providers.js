@@ -319,12 +319,16 @@
     if (opencode && /^HTTP (401|403)/.test(m)) return 'OpenCode رفض المفتاح: استخدم مفتاح Zen من opencode.ai/auth (وليس رمز دخول التطبيق) وتأكد من رصيد/تفعيل الحساب.';
     if (opencode && /^HTTP 404/.test(m)) return 'النموذج غير متاح في Zen. اضغط «تحديث النماذج المتاحة» واختر نموذجاً من القائمة.';
     if (/^HTTP (401|403)/.test(m)) return 'المزوّد رفض الطلب: المفتاح غير صحيح أو صلاحياته ناقصة.';
+    if (/^HTTP 402|insufficient[_ ]quota|insufficient[_ ]credit|billing|payment required|credit balance/i.test(m)) return 'الرصيد أو الحصة في حساب المزوّد انتهت: اشحن الرصيد أو فعّل الفوترة أو اختر مزوّداً/نموذجاً مجانياً.';
     if (/^HTTP 429/.test(m)) return 'تم تجاوز الحصة (rate limit). حاول لاحقاً.';
+    if (/^HTTP 400/.test(m)) return 'المزوّد رفض صيغة الطلب: غالباً معرّف النموذج خاطئ أو الطلب أطول من المسموح. جرّب نموذجاً آخر من القائمة.';
+    if (/^HTTP (408|504)|abort|timed? ?out|timeout/i.test(m)) return 'انتهت مهلة الاتصال بالمزوّد. جرّب نموذجاً أخف أو أعد المحاولة؛ وتأكد من الشبكة إن تكرر ذلك.';
+    if (/^HTTP 5\d\d/.test(m)) return 'عطل مؤقت لدى المزوّد (خطأ خادم). أعد المحاولة بعد قليل أو استخدم مزوّداً آخر.';
     if (/fetch|network|ECONN|ENOTFOUND|Failed/i.test(m)) return isLocal(provider) ? 'تأكد أن المزوّد المحلي يعمل على العنوان المحدد.' : 'تعذّر الوصول للمزوّد (شبكة/CSP).';
     if (/^HTTP 404/.test(m)) return 'النموذج غير متاح أو مسار API غير صحيح. حدّث قائمة النماذج من المزوّد وتأكد من كتابة معرّف النموذج كما يعرضه.';
     if (/model.*(decommission|deprecated|not found|does not exist)/i.test(m)) return 'معرّف النموذج قديم أو غير متاح في حسابك؛ اختر نموذجاً نشطاً من قائمة المزوّد.';
     return null;
   }
 
-  return { PROVIDER_TYPES: PROVIDER_TYPES, UNAVAILABLE_PROVIDER_TYPES: UNAVAILABLE_PROVIDER_TYPES, PROVIDER_PRESETS: PROVIDER_PRESETS, EXTERNAL_SERVICES: EXTERNAL_SERVICES, getPreset: getPreset, keyUrlFor: keyUrlFor, providerId: providerId, normalize: normalize, isLocal: isLocal, disclosure: disclosure, testConnection: testConnection, listModels: listModels, generate: generate, generateWithFallback: generateWithFallback, setKey: setKey, hasKey: hasKey, clearKey: clearKey, keyName: keyName };
+  return { PROVIDER_TYPES: PROVIDER_TYPES, UNAVAILABLE_PROVIDER_TYPES: UNAVAILABLE_PROVIDER_TYPES, PROVIDER_PRESETS: PROVIDER_PRESETS, EXTERNAL_SERVICES: EXTERNAL_SERVICES, getPreset: getPreset, hintFor: hintFor, keyUrlFor: keyUrlFor, providerId: providerId, normalize: normalize, isLocal: isLocal, disclosure: disclosure, testConnection: testConnection, listModels: listModels, generate: generate, generateWithFallback: generateWithFallback, setKey: setKey, hasKey: hasKey, clearKey: clearKey, keyName: keyName };
 }));

@@ -452,3 +452,49 @@ test('Explorer UI: account button survives section changes and responds to a cli
     server.kill();
   }
 });
+
+test('Explorer UI: external researcher card adds, de-duplicates and removes imported analysts', { timeout: 90000 }, async (t) => {
+  if (!canResolve('playwright')) { t.skip('playwright is not installed; run npm install and npx playwright install chromium'); return; }
+  let chromium;
+  try { chromium = require('playwright').chromium; } catch (error) { t.skip('Playwright could not be loaded: ' + error.message); return; }
+  let browser;
+  try {
+    browser = await chromium.launch({ headless: process.env.PW_HEADED !== '1', slowMo: process.env.PW_HEADED === '1' ? 80 : 0 });
+  } catch (error) { t.skip('Chromium is not installed: ' + error.message); return; }
+  const { server, base } = await startServer();
+  try {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const page = await context.newPage();
+    const pageErrors = [];
+    page.on('pageerror', (error) => pageErrors.push(error.message));
+    await page.goto(base + '/', { waitUntil: 'networkidle' });
+    await page.waitForSelector('.mf-nav');
+    await page.click('[data-section="projects"]');
+    await page.waitForSelector('#createForm');
+    await page.fill('#pName', 'اختبار الباحث الخارجي');
+    await page.click('#createForm button[type="submit"]');
+    await page.waitForSelector('#askForm');
+    await page.click('[data-section="discovery"]');
+    await page.waitForSelector('#discImpAdd');
+    // The prompt button needs a question and then shows/copies the analyst prompt.
+    await page.fill('#discQ', 'ما معنى الرحمة في الفاتحة؟');
+    await page.click('#discImpPrompt');
+    await page.waitForFunction(() => /أنت محلل مستقل/.test((document.querySelector('#discOut textarea') || {}).value || '') || document.querySelector('.mf-toast, #toast, [role="status"]'), null, { timeout: 8000 });
+    await page.fill('#discImpFamily', 'deepseek');
+    await page.fill('#discImpModel', 'ds-x');
+    await page.fill('#discImpText', '{"claims":[]}');
+    await page.click('#discImpAdd');
+    assert.equal(await page.locator('[data-imp-del]').count(), 1);
+    await page.fill('#discImpFamily', 'DeepSeek');
+    await page.fill('#discImpText', '{}');
+    await page.click('#discImpAdd');
+    assert.equal(await page.locator('[data-imp-del]').count(), 1, 'same family (case-insensitive) is not added twice');
+    await page.click('[data-imp-del="0"]');
+    assert.equal(await page.locator('[data-imp-del]').count(), 0);
+    assert.deepEqual(pageErrors, []);
+    await context.close();
+  } finally {
+    try { await browser.close(); } catch (error) {}
+    server.kill();
+  }
+});
