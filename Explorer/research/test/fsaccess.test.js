@@ -28,6 +28,23 @@ test('HandleFS.list uses dir.values() when available', async () => {
   assert.deepEqual(rows.map(r => r.name), ['a.txt']);
 });
 
+test('HandleFS.readBytes refuses files over the read cap without reading them', async () => {
+  assert.equal(FS.MAX_READ_BYTES, 64 * 1024 * 1024);
+  let readAttempted = false;
+  const dir = {
+    name: 'root',
+    getFileHandle: async () => ({
+      getFile: async () => ({
+        size: FS.MAX_READ_BYTES + 1,
+        arrayBuffer: async () => { readAttempted = true; return new ArrayBuffer(0); }
+      })
+    })
+  };
+  const fsx = new FS.HandleFS(dir);
+  await assert.rejects(() => fsx.readBytes('big.txt'), (e) => e.code === 'TOO_LARGE' && /كبير جداً/.test(e.message));
+  assert.equal(readAttempted, false, 'oversized file must be refused before arrayBuffer()');
+});
+
 test('BridgeFS refuses to send its token to a non-loopback host', async () => {
   const bridge = new FS.BridgeFS('https://evil.example', 'secret-token', 'root0');
   await assert.rejects(() => bridge.list(''), (e) => e.code === 'BRIDGE_NOT_LOCAL');

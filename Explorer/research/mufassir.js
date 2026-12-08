@@ -812,8 +812,11 @@
     var prog = document.getElementById('indexProgress');
     var failures = [];
     for (var i = 0; i < files.length; i++) {
-      var f = files[i]; var bytes = new Uint8Array(await f.arrayBuffer()); var rel = f.webkitRelativePath || f.name;
+      var f = files[i]; var rel = f.webkitRelativePath || f.name;
       try {
+        var maxBytes = KB && KB.MAX_FILE_BYTES ? KB.MAX_FILE_BYTES : 64 * 1024 * 1024;
+        if (f.size != null && f.size > maxBytes) throw new Error('الملف كبير جداً (' + Math.ceil(f.size / 1048576) + 'MB)؛ الحد الأقصى ' + Math.ceil(maxBytes / 1048576) + 'MB لكل ملف.');
+        var bytes = new Uint8Array(await f.arrayBuffer());
         await state.kb.indexDocument(state.project.id, { name: rel, bytes: bytes, sourceKey: rel, mtime: f.lastModified, sourceType: sourceMeta && sourceMeta.sourceType, sourceFamily: sourceMeta && sourceMeta.sourceFamily }, { onProgress: function (p) { if (prog) prog.textContent = p.done + '/' + p.total; } });
       } catch (e) { failures.push({ file: rel, message: e && e.message ? e.message : String(e) }); }
     }

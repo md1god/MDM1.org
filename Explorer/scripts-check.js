@@ -94,7 +94,21 @@ if (fs.existsSync(OFFICE_ROOT) && fs.existsSync(OFFICE_GENERATOR)) {
 } else {
   console.log('Standalone mirror check skipped: root Office sources are unavailable.');
 }
-// 7) Initial-boot JS budget: local deferred scripts referenced by index.html.
+// 7) Service-worker precache lists must reference files that exist: one
+//    missing URL makes cache.add() reject and fails the whole SW install.
+const swText = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+for (const listName of ['SHELL', 'CORE']) {
+  const listStart = swText.indexOf('var ' + listName + ' = [');
+  const listEnd = listStart < 0 ? -1 : swText.indexOf('].map', listStart);
+  if (listStart < 0 || listEnd < 0) { console.error('SW LIST MISSING', listName); failures++; continue; }
+  const entries = [...swText.slice(listStart, listEnd).matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  for (const entry of entries) {
+    if (entry === './') continue;
+    const p = path.join(ROOT, entry.replace(/^\.\//, '').split('?')[0]);
+    if (!fs.existsSync(p)) { console.error('MISSING SW ASSET', listName, entry); failures++; }
+  }
+}
+// 8) Initial-boot JS budget: local deferred scripts referenced by index.html.
 // Heavy optional libraries (JSZip, QRCode, fontkit) load lazily on first use
 // and are intentionally not tagged in index.html.
 const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');

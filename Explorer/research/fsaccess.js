@@ -14,6 +14,9 @@
   'use strict';
 
   var SKIP_DIRS = { '.git': 1, 'node_modules': 1, '.mufassir': 1, '.DS_Store': 1, '$RECYCLE.BIN': 1, 'System Volume Information': 1 };
+  /* Read cap for the File System Access backend, mirroring the bridge server
+     MAX_READ and the KB indexing cap: refuse to load a huge file whole. */
+  var MAX_READ_BYTES = 64 * 1024 * 1024;
   var LOG_NAME = '.mufassir/operations.log';
 
   function op(log, kind, detail) {
@@ -87,7 +90,7 @@
   HandleFS.prototype.readBytes = function (rel) {
     var self = this; var safe = this._safe(rel);
     return this.ensurePermission('read').then(function (ok) { if (!ok) throw denied(); return self._dir(dirname(safe), false); }).then(function (dir) {
-      return dir.getFileHandle(basename(safe), { create: false }).then(function (fh) { return fh.getFile(); }).then(function (f) { op(self.log, 'read', { path: safe, bytes: f.size }); return f.arrayBuffer(); });
+      return dir.getFileHandle(basename(safe), { create: false }).then(function (fh) { return fh.getFile(); }).then(function (f) { if (f.size > MAX_READ_BYTES) throw Object.assign(new Error('الملف كبير جداً للقراءة (' + Math.ceil(f.size / 1048576) + 'MB)؛ الحد الأقصى 64MB: ' + safe), { code: 'TOO_LARGE' }); op(self.log, 'read', { path: safe, bytes: f.size }); return f.arrayBuffer(); });
     });
   };
 
@@ -198,5 +201,5 @@
   function base64ToBytes(b64) { var bin = atob(b64); var out = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; }
   function bytesToBase64(bytes) { var bin = ''; for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]); return btoa(bin); }
 
-  return { HandleFS: HandleFS, BridgeFS: BridgeFS, ScopedFS: ScopedFS, SKIP_DIRS: SKIP_DIRS, LOG_NAME: LOG_NAME };
+  return { HandleFS: HandleFS, BridgeFS: BridgeFS, ScopedFS: ScopedFS, SKIP_DIRS: SKIP_DIRS, LOG_NAME: LOG_NAME, MAX_READ_BYTES: MAX_READ_BYTES };
 }));

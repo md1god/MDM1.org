@@ -79,6 +79,29 @@ test('delete source removes its chunks', async () => {
   assert.equal((await kb.listDocs(pid)).length, 0);
 });
 
+test('oversized file is rejected before indexing and stores nothing', async () => {
+  const KBmod = require('../kb.js');
+  assert.equal(KBmod.MAX_FILE_BYTES, 64 * 1024 * 1024);
+  const { kb } = freshKB(); const pid = 'p';
+  const big = enc('نص كبير '.repeat(50)); // ~450 bytes with Arabic multibyte
+  await assert.rejects(
+    () => kb.indexDocument(pid, { name: 'big.txt', bytes: big, sourceKey: 'big' }, { maxBytes: 64 }),
+    /كبير جداً/
+  );
+  assert.equal((await kb.listDocs(pid)).length, 0);
+  assert.equal((await kb.listChunks(pid)).length, 0);
+  // Exactly at the limit is accepted (string input measured in UTF-8 bytes).
+  const exact = 'a'.repeat(64);
+  const ok = await kb.indexDocument(pid, { name: 'exact.txt', bytes: exact, sourceKey: 'exact' }, { maxBytes: 64 });
+  assert.ok(ok.doc && ok.doc.id);
+  // Default cap constant also applies to string input over the limit.
+  await assert.rejects(
+    () => kb.indexDocument(pid, { name: 'big2.txt', text: 'x'.repeat(65), sourceKey: 'big2' }, { maxBytes: 64 }),
+    /كبير جداً/
+  );
+  assert.equal((await kb.listDocs(pid)).length, 1);
+});
+
 test('document deletion cannot cross project boundaries', async () => {
   const { kb } = freshKB();
   const foreign = await kb.indexDocument('project-B', {

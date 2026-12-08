@@ -14,6 +14,17 @@
   'use strict';
 
   var INDEXABLE = { txt: 1, md: 1, markdown: 1, html: 1, htm: 1, csv: 1, json: 1, pdf: 1, docx: 1 };
+  /* Per-file indexing cap (matches the local bridge MAX_READ). Without it a
+     huge file is hashed, decoded, chunked and stored whole, which can freeze
+     or OOM the tab and bloat IndexedDB. Callers may override via
+     options.maxBytes (used by tests with small fixtures). */
+  var MAX_FILE_BYTES = 64 * 1024 * 1024;
+  function byteSize(raw) {
+    if (raw == null) return 0;
+    if (typeof raw === 'string') return new TextEncoder().encode(raw).length;
+    if (raw.byteLength != null) return raw.byteLength;
+    return raw.length || 0;
+  }
 
   function KB(store, embedder, options) {
     this.store = store;
@@ -42,6 +53,9 @@
     var format = Extract.formatOf(name);
     if (!INDEXABLE[format] && !options.force) return { status: 'skipped', reason: 'unsupported-format', format: format };
     var raw = input.bytes != null ? input.bytes : input.text;
+    var maxBytes = Number(options.maxBytes) > 0 ? Number(options.maxBytes) : MAX_FILE_BYTES;
+    var rawSize = byteSize(raw);
+    if (rawSize > maxBytes) throw new Error('الملف كبير جداً للفهرسة (' + Math.ceil(rawSize / 1048576) + 'MB)؛ الحد الأقصى ' + Math.ceil(maxBytes / 1048576) + 'MB لكل ملف. قسّم الملف الكبير إلى أجزاء أصغر.');
     var hashInput = typeof raw === 'string' ? raw : (raw == null ? new Uint8Array(0) : (raw instanceof Uint8Array ? raw : new Uint8Array(raw)));
     var contentHash = await util.sha256Hex(hashInput);
     var sourceKey = input.sourceKey || input.path || name;
@@ -384,5 +398,6 @@
   KB.classifyFsError = classifyFsError; KB.inScope = inScope;
 
   KB.INDEXABLE = INDEXABLE;
-  return { KB: KB, INDEXABLE: INDEXABLE };
+  KB.MAX_FILE_BYTES = MAX_FILE_BYTES;
+  return { KB: KB, INDEXABLE: INDEXABLE, MAX_FILE_BYTES: MAX_FILE_BYTES };
 }));
