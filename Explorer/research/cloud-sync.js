@@ -53,6 +53,7 @@
     var put0 = store.put.bind(store), del0 = store.del.bind(store), get0 = store.get.bind(store), all0 = store.all.bind(store), clear0 = store.clear.bind(store);
     var purge0 = typeof store.purgeProject === 'function' ? store.purgeProject.bind(store) : null;
     var commit0 = typeof store.commitDocumentIndex === 'function' ? store.commitDocumentIndex.bind(store) : null;
+    var import0 = typeof store.commitProjectImport === 'function' ? store.commitProjectImport.bind(store) : null;
     var onStatus = options.onStatus || function () {};
     function report(patch) { status = Object.assign({}, status, patch); try { onStatus(Object.assign({}, status)); } catch (e) {} }
     function notify() { if (active && !silent) { clearTimeout(timer); timer = setTimeout(function () { syncNow().catch(function (e) { report({ error: e.message }); }); }, 1800); } }
@@ -93,6 +94,12 @@
     // or reindexing alone would never trigger a sync.
     if (commit0) store.commitDocumentIndex = function (doc, chunks) {
       return commit0(doc, chunks).then(function (out) { notify(); return out; });
+    };
+
+    // Atomic project imports write their sync ledger inside the same backend
+    // transaction. Trigger the sync scheduler only after that transaction commits.
+    if (import0) store.commitProjectImport = function (project, records) {
+      return import0(project, records).then(function (out) { notify(); return out; });
     };
 
     function token() {
