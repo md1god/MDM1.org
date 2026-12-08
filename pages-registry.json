@@ -13940,7 +13940,7 @@
   {
     "number": "أداة",
     "slug": "../tools/text-cleanup-workbench",
-    "title": "TextTidy",
+    "title": "Plan أداة8",
     "date": "2026-12-07T07:00:00.000Z",
     "kind": "tool"
   },
@@ -13999,13 +13999,13 @@
   {
     "number": 882,
     "slug": "882",
-    "title": "الأمان والحماية",
+    "title": "GuardNest",
     "date": "2026-12-07T20:06:03.829Z"
   },
   {
     "number": "أداة",
     "slug": "../tools/random-name-password-generator",
-    "title": "مولّد كلمات مرور وأسماء مستخدمين عشوائية",
+    "title": "Plan أداة8",
     "date": "2026-12-07T07:00:00.000Z",
     "kind": "tool"
   }
