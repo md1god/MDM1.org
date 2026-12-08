@@ -175,6 +175,16 @@
       var selected = await get0('kv', 'mufassir.currentProjectId');
       return { format: FORMAT, version: 1, stores: stores, ops: ops.filter(function (o) { return DATA_STORES.indexOf(o.store) >= 0; }), currentProjectId: selected ? selected.value : null };
     }
+    // Stable serialization provides a deterministic final tie-break when
+    // two devices have equal wall-clock timestamps. It does not claim which
+    // edit is semantically newer; it only makes merge order-independent.
+    function stableStringify(value) {
+      if (value === null || typeof value !== 'object') return JSON.stringify(value);
+      if (Array.isArray(value)) return '[' + value.map(stableStringify).join(',') + ']';
+      return '{' + Object.keys(value).sort().map(function (key) {
+        return JSON.stringify(key) + ':' + stableStringify(value[key]);
+      }).join(',') + '}';
+    }
     function merge(local, remote) {
       local = local || { stores: {}, ops: [] }; remote = remote || { stores: {}, ops: [] };
       var operations = new Map();
@@ -188,7 +198,8 @@
         // a record merely because its upsert happened to be merged last.
         if (!old || nextStamp > oldStamp ||
           (nextStamp === oldStamp && op.deleted === true && old.deleted !== true) ||
-          (nextStamp === oldStamp && op.deleted === old.deleted)) operations.set(k, op);
+          (nextStamp === oldStamp && op.deleted === old.deleted &&
+            stableStringify(op) > stableStringify(old))) operations.set(k, op);
       });
       DATA_STORES.forEach(function (name) {
         var items = new Map();
@@ -196,7 +207,9 @@
           if (!rec || rec.id == null) return;
           var k = keyFor(name, rec.id), op = operations.get(k);
           var old = items.get(String(rec.id));
-          if (!old || (Number(rec.updatedAt) || 0) > (Number(old.updatedAt) || 0)) items.set(String(rec.id), rec);
+          var stamp = Number(rec.updatedAt) || 0, priorStamp = Number(old && old.updatedAt) || 0;
+          if (!old || stamp > priorStamp ||
+            (stamp === priorStamp && stableStringify(rec) > stableStringify(old))) items.set(String(rec.id), rec);
         });
         var deleted = [];
         items.forEach(function (rec, id) { var op = operations.get(keyFor(name, id)); if (op && op.deleted && Number(op.updatedAt) >= Number(rec.updatedAt || 0)) deleted.push(id); });
