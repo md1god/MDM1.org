@@ -83,7 +83,7 @@
         var value = clone(record.value);
         if (name === 'projects') {
           var prior = this.data.projects.get(value.id);
-          if (prior && prior.workspace && !value.workspace) value.workspace = prior.workspace;
+          if (prior && prior.workspace) value.workspace = prior.workspace;
         }
         staged[name].set(value.id, value);
       }, this);
@@ -284,7 +284,7 @@
                 var value = row;
                 if (name === 'projects') {
                   var prior = priorProjects.get(String(row.id));
-                  if (prior && prior.workspace && !row.workspace) value = Object.assign({}, row, { workspace: prior.workspace });
+                  if (prior && prior.workspace) value = Object.assign({}, row, { workspace: prior.workspace });
                 }
                 os.put(value);
               });
