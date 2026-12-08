@@ -173,24 +173,24 @@ test('Explorer UI: understanding layers all enabled by default and persistence s
     await page.waitForSelector('.mf-nav');
     await page.click('[data-section="understanding"]');
     await page.waitForSelector('[data-layer]');
-    assert.equal(await page.locator('[data-layer]').count(), 31, 'all understanding layers are shown');
-    assert.equal(await page.locator('[data-layer]:checked').count(), 31, 'all layers enabled by default');
+    assert.equal(await page.locator('[data-layer]').count(), 111, 'all understanding layers are shown');
+    assert.equal(await page.locator('[data-layer]:checked').count(), 111, 'all layers enabled by default');
     await page.locator('[data-layer="literal"]').uncheck();
-    assert.equal(await page.locator('[data-layer]:checked').count(), 30);
+    assert.equal(await page.locator('[data-layer]:checked').count(), 110);
     await page.waitForTimeout(400);
     await page.reload({ waitUntil: 'networkidle' });
     await page.waitForSelector('.mf-nav');
     await page.click('[data-section="understanding"]');
     await page.waitForSelector('[data-layer]');
     assert.equal(await page.locator('[data-layer="literal"]').isChecked(), false, 'layer choice must persist across reload');
-    assert.equal(await page.locator('[data-layer]:checked').count(), 30);
+    assert.equal(await page.locator('[data-layer]:checked').count(), 110);
     await page.locator('[data-layer="literal"]').check();
     await page.waitForTimeout(400);
     await page.reload({ waitUntil: 'networkidle' });
     await page.waitForSelector('.mf-nav');
     await page.click('[data-section="understanding"]');
     await page.waitForSelector('[data-layer]');
-    assert.equal(await page.locator('[data-layer]:checked').count(), 31, 're-enabled layer must persist across reload');
+    assert.equal(await page.locator('[data-layer]:checked').count(), 111, 're-enabled layer must persist across reload');
     await context.close();
   } finally {
     try { await browser.close(); } catch (error) {}

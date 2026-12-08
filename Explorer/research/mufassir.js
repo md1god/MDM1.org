@@ -194,7 +194,7 @@
     window.MUFASSIR_VENDOR = new URL('vendor', document.baseURI).href;
     var curId = await state.projects.current();
     if (curId) state.project = await state.projects.get(curId);
-    try { var savedLayers = await state.store.get('kv', 'mufassir.understandingLayers'); if (savedLayers && savedLayers.value && savedLayers.value.length) { var validLayers = savedLayers.value.filter(function (k) { return Understanding && Understanding.get(k); }); if (validLayers.length) state.understandingLayers = validLayers; } } catch (e) {}
+    try { var savedLayers = await state.store.get('kv', 'mufassir.understandingLayers'); if (savedLayers && savedLayers.value && savedLayers.value.length) { var validLayers = savedLayers.value.filter(function (k) { return Understanding && Understanding.get(k); }); if (validLayers.length) { var known = savedLayers.known; var added = Understanding.list().filter(function (x) { return known ? known.indexOf(x.key) === -1 : x.id > 31; }).map(function (x) { return x.key; }); state.understandingLayers = validLayers.concat(added.filter(function (k) { return validLayers.indexOf(k) === -1; })); } } } catch (e) {}
     // Restore the workspace + saved provider BEFORE the first paint so the UI never
     // shows a stale "not linked / no provider" state that later flips.
     await restoreWorkspace();
@@ -971,7 +971,7 @@
   async function renderUnderstanding(content) {
     var layers = Understanding ? Understanding.list() : [];
     content.innerHTML = '<h2>' + esc(t('understandingTitle')) + '</h2><p class="mf-note">' + esc(t('understandingNote')) + '</p><div class="mf-layer-grid">' + layers.map(function (x) { return '<label class="mf-layer-card"><input type="checkbox" data-layer="' + esc(x.key) + '"' + (state.understandingLayers.indexOf(x.key) !== -1 ? ' checked' : '') + '><strong>' + esc(x.ar) + '</strong><small>' + esc(x.en) + '</small><span>' + esc(x.rule) + '</span></label>'; }).join('') + '</div><p id="layerSummary" class="mf-muted"></p>';
-    function update() { var keys = Array.prototype.map.call(document.querySelectorAll('[data-layer]:checked'), function (x) { return x.getAttribute('data-layer'); }); if (!keys.length) keys = ['literal','critical','metacognitive']; state.understandingLayers = keys; if (state.store) state.store.put('kv', { id: 'mufassir.understandingLayers', value: keys }).catch(function () {}); document.getElementById('layerSummary').textContent = 'المفعّل: ' + keys.join(' · '); }
+    function update() { var keys = Array.prototype.map.call(document.querySelectorAll('[data-layer]:checked'), function (x) { return x.getAttribute('data-layer'); }); if (!keys.length) keys = ['literal','critical','metacognitive']; state.understandingLayers = keys; if (state.store) state.store.put('kv', { id: 'mufassir.understandingLayers', value: keys, known: Understanding.list().map(function (x) { return x.key; }) }).catch(function () {}); document.getElementById('layerSummary').textContent = 'المفعّل: ' + keys.length + ' من ' + layers.length; }
     Array.prototype.forEach.call(document.querySelectorAll('[data-layer]'), function (x) { x.addEventListener('change', update); }); update();
   }
 
