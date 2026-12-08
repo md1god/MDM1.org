@@ -246,7 +246,14 @@
     if (!this.backend || typeof this.backend.commitProjectImport !== 'function') {
       return Promise.reject(new Error('التخزين لا يدعم الاستيراد الذرّي للمشروع'));
     }
-    return this.backend.commitProjectImport(project, records);
+    // Backends may reject malformed/conflicting imports during synchronous
+    // validation. Normalize that path to a rejected Promise so callers can
+    // handle every import failure through the same async contract.
+    try {
+      return Promise.resolve(this.backend.commitProjectImport(project, records));
+    } catch (error) {
+      return Promise.reject(error);
+    }
   };
 
   /* All records for one project in a store (per-project isolation). */
