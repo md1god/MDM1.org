@@ -1,14 +1,14 @@
 /* مستكشف Explorer — offline service worker. App-specific caches; public API only; versioned. */
 (function () {
   'use strict';
-  var VERSION = '20261207pwa188';
+  var VERSION = '20261207pwa189';
   var CACHE = 'mufassir-pwa-' + VERSION;          // app-specific, NOT shared with other apps
   var API_CACHE = 'mufassir-api-public-v1';       // public Quranpedia GET responses only
   var API_LIMIT = 60;
   var SHELL = [
     './', './index.html', './research/mufassir.css', './office-sanitize.js', './office-config.js', './office-auth.js',
     './vendor/jszip.min.js', './vendor/qrcode.min.js', './pwa.js', './manifest.webmanifest', './connectors.json', './data.json',
-    './research/util.js', './research/quran.js', './research/tafsir-rag.js', './research/understanding-layers.js', './research/inference-audit.js', './research/understanding-engine.js', './research/workspace-memory.js', './research/research-sources.js', './research/discovery-orchestrator.js', './research/safepath.js',
+    './research/util.js', './research/quran.js', './research/tafsir-rag.js', './research/understanding-layers.js', './research/inference-audit.js', './research/understanding-engine.js', './research/workspace-memory.js', './research/source-independence.js', './research/research-sources.js', './research/discovery-orchestrator.js', './research/safepath.js',
     './research/i18n.js', './research/store.js', './research/projects.js', './research/extract.js', './research/chunk.js', './research/embed.js',
     './research/kb.js', './research/research.js', './research/tasks.js', './research/agents.js', './research/team.js', './research/secrets.js',
     './research/providers.js', './research/connectors.js', './research/mufassir-docx.js', './research/mufassir-pdf.js', './research/report.js',
@@ -19,7 +19,7 @@
   var CORE = [
     './', './index.html',
     './research/mufassir.css', './research/mufassir.js', './research/i18n.js',
-    './research/util.js', './research/tafsir-rag.js', './research/understanding-layers.js', './research/inference-audit.js', './research/understanding-engine.js', './research/workspace-memory.js', './research/research-sources.js', './research/discovery-orchestrator.js', './research/safepath.js', './research/store.js', './research/projects.js',
+    './research/util.js', './research/tafsir-rag.js', './research/understanding-layers.js', './research/inference-audit.js', './research/understanding-engine.js', './research/workspace-memory.js', './research/source-independence.js', './research/research-sources.js', './research/discovery-orchestrator.js', './research/safepath.js', './research/store.js', './research/projects.js',
     './research/extract.js', './research/chunk.js', './research/embed.js', './research/kb.js', './research/quran.js', './research/research.js',
     './research/tasks.js', './research/team.js', './research/autosync.js', './research/handles.js', './research/secrets.js', './research/providers.js', './research/connectors.js', './research/cloud-sync.js',
     './research/mufassir-docx.js', './research/mufassir-pdf.js', './research/report.js', './research/fsaccess.js', './research/agents.js',
