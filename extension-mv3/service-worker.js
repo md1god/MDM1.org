@@ -46,7 +46,11 @@ self.onMessageExternal = function (message, sender, sendResponse) {
     if (!valid) { sendResponse({ ok: false, code: 'BAD_SIGNATURE' }); return; }
     if (!P.validAction(env.action)) { sendResponse({ ok: false, code: 'ACTION_NOT_ALLOWED' }); return; }
     var target = String((env.params && env.params.origin) || '');
-    if (target && ALLOWLIST.indexOf(target) === -1) { sendResponse({ ok: false, code: 'ORIGIN_NOT_ALLOWED' }); return; }
+    // The office origin itself is always permitted (open_tab needs it); anything
+    // else must be explicitly allowlisted. With an empty ALLOWLIST this gate
+    // used to reject even the office origin, so open_tab could never run and no
+    // session tab was ever created.
+    if (target && !P.allowedOrigin(target) && ALLOWLIST.indexOf(target) === -1) { sendResponse({ ok: false, code: 'ORIGIN_NOT_ALLOWED' }); return; }
     return dispatch(env, sendResponse);
   }).catch(function () { sendResponse({ ok: false, code: 'BAD_SIGNATURE' }); });
   return true;
