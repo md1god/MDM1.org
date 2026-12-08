@@ -198,7 +198,19 @@
         local.stores[name] = Array.from(items.values());
       });
       local.ops = Array.from(operations.values());
-      if (!local.currentProjectId) local.currentProjectId = remote.currentProjectId || null;
+      // A device may still point at a project deleted on another device.
+      // Keep the local selection only if that project survived the merge;
+      // otherwise fall back to the remote selection if it also survived.
+      var availableProjects = new Set((local.stores.projects || []).map(function (record) { return String(record.id); }));
+      var selectedCandidates = [local.currentProjectId, remote.currentProjectId];
+      local.currentProjectId = null;
+      for (var p = 0; p < selectedCandidates.length; p++) {
+        var candidate = selectedCandidates[p];
+        if (candidate != null && availableProjects.has(String(candidate))) {
+          local.currentProjectId = candidate;
+          break;
+        }
+      }
       return local;
     }
     async function seal(snapshot, aes, saltBytes) {
@@ -240,7 +252,12 @@
         }
         await clear0(META_STORE);
         for (var m = 0; m < (snapshot.ops || []).length; m++) await put0(META_STORE, snapshot.ops[m]);
-        if (snapshot.currentProjectId) await put0('kv', { id: 'mufassir.currentProjectId', value: snapshot.currentProjectId });
+        if (snapshot.currentProjectId != null) {
+          await put0('kv', { id: 'mufassir.currentProjectId', value: snapshot.currentProjectId });
+        } else {
+          // Clear stale local selection when the selected project was deleted remotely.
+          await del0('kv', 'mufassir.currentProjectId');
+        }
       } finally { silent = false; }
     }
     /* Device-remembered derived key: after the user enters the sync
