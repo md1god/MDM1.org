@@ -224,6 +224,7 @@ document.addEventListener('DOMContentLoaded',function(){
       const link=document.createElement('a');
       link.href=proto+sep+base+encodeURIComponent(item.name);
       link.target='_blank';
+      link.rel='noopener';
       link.textContent=item.name;
       const span=document.createElement('span');
       span.textContent=' – '+item.reason;
