@@ -128,7 +128,8 @@
     clearResult()
     rows.forEach(r => {
       const tr = document.createElement('tr')
-      tr.innerHTML = `<td>${r.date}</td><td>${r.description}</td><td>${r.deposit}</td><td>${r.withdraw}</td><td>${r.balance}</td>`
+      const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+      tr.innerHTML = `<td>${h(r.date)}</td><td>${h(r.description)}</td><td>${h(r.deposit)}</td><td>${h(r.withdraw)}</td><td>${h(r.balance)}</td>`
       resultTableBody.appendChild(tr)
     })
     if (rows.length) {

@@ -163,7 +163,8 @@ function evaluateSpoken(spoken) {
   const lowered = spoken.toLowerCase();  
   const match = phrases.find(p => lowered.includes(p.text.toLowerCase().split(' ')[0]));  
   if (match) {  
-    resultBox.innerHTML = `<strong>${match.text}</strong> – ${match.translation}`;  
+    const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    resultBox.innerHTML = `<strong>${h(match.text)}</strong> – ${h(match.translation)}`;  
   } else {  
     resultBox.textContent = 'لم يتم العثور على تطابق.';  
   }  

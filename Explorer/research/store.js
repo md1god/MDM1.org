@@ -345,7 +345,11 @@
 
   function wrap(req) { return new Promise(function (resolve, reject) { req.onsuccess = function () { resolve(req.result); }; req.onerror = function () { reject(req.error); }; }); }
 
-  function Store(backend) { this.backend = backend || new MemoryBackend(); }
+  function Store(backend) {
+    this.backend = backend || new MemoryBackend();
+    this._syncClockTail = Promise.resolve();
+    this._syncClockLast = 0;
+  }
   Store.prototype.put = function (store, obj) { return this.backend.put(store, obj); };
   Store.prototype.get = function (store, id) { return this.backend.get(store, id); };
   Store.prototype.del = function (store, id) { return this.backend.del(store, id); };
@@ -362,12 +366,22 @@
      operation already observed from another device. This mitigates clock skew;
      it is not a distributed consensus clock. */
   Store.prototype.nextSyncTimestamp = function () {
-    return this.all('sync_meta').then(function (ops) {
-      var observed = (ops || []).reduce(function (max, op) {
-        return Math.max(max, Number(op && op.updatedAt) || 0);
-      }, 0);
-      return Math.max(Date.now(), observed + 1);
-    });
+    var self = this;
+    function issue() {
+      return self.all('sync_meta').then(function (ops) {
+        var observed = (ops || []).reduce(function (max, op) {
+          return Math.max(max, Number(op && op.updatedAt) || 0);
+        }, 0);
+        // Strictly advance past the wall clock too: another writer may have
+        // stamped an operation with plain Date.now() in this same millisecond.
+        self._syncClockLast = Math.max(Date.now() + 1, observed + 1, self._syncClockLast + 1);
+        return self._syncClockLast;
+      });
+    }
+    // Serialize issuance so concurrent local writes cannot receive the same tick.
+    var next = self._syncClockTail.then(issue, issue);
+    self._syncClockTail = next.then(function () {}, function () {});
+    return next;
   };
   Store.prototype.commitProjectImport = function (project, records) {
     if (!this.backend || typeof this.backend.commitProjectImport !== 'function') {

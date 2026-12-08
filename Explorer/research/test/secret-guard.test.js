@@ -40,8 +40,10 @@ test('secret redaction stays linear on adversarial input (repeated eyJ prefixes 
   U.redactSecrets('eyJ'.repeat(300000));
   U.redactSecrets('eyJ' + 'a.'.repeat(300000));
   assert.ok(Date.now() - t0 < 3000, 'must not be quadratic');
-  const jwt = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c';
+  const b64u = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const sig = Buffer.from('not-a-real-signature-for-tests-0123456789').toString('base64url');
+  const jwt = b64u({ alg: 'HS256', typ: 'JWT' }) + '.' + b64u({ sub: 'test-user', name: 'Test' }) + '.' + sig; // built at runtime, never a literal token
   const out = U.redactSecrets('token is ' + jwt + ' end');
   assert.equal(out.count, 1);
-  assert.ok(!out.text.includes('SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c'));
+  assert.ok(!out.text.includes(sig));
 });

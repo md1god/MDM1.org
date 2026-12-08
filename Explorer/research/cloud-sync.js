@@ -58,11 +58,32 @@
     var onStatus = options.onStatus || function () {};
     function report(patch) { status = Object.assign({}, status, patch); try { onStatus(Object.assign({}, status)); } catch (e) {} }
     function notify() { if (active && !silent) { clearTimeout(timer); timer = setTimeout(function () { syncNow().catch(function (e) { report({ error: e.message }); }); }, 1800); } }
-    async function nextSyncTimestamp() {
+    // On-demand pull for UI events that are not visibility/online changes
+    // (e.g. opening the Projects section). Throttled: each pull downloads the
+    // whole encrypted snapshot, so at most one per minute.
+    var lastAutoPull = 0;
+    function pull() {
+      if (!active) return false;
+      var now = Date.now();
+      if (now - lastAutoPull < 60000) return false;
+      lastAutoPull = now;
+      notify();
+      return true;
+    }
+    var fallbackClockTail = Promise.resolve(), fallbackClockLast = 0;
+    function nextSyncTimestamp() {
       if (typeof store.nextSyncTimestamp === 'function') return store.nextSyncTimestamp();
-      var ops = await all0(META_STORE);
-      var observed = (ops || []).reduce(function (max, op) { return Math.max(max, Number(op && op.updatedAt) || 0); }, 0);
-      return Math.max(Date.now(), observed + 1);
+      function issue() {
+        return all0(META_STORE).then(function (ops) {
+          var observed = (ops || []).reduce(function (max, op) { return Math.max(max, Number(op && op.updatedAt) || 0); }, 0);
+          // Same strict-advance rule as Store.nextSyncTimestamp (see store.js).
+          fallbackClockLast = Math.max(Date.now() + 1, observed + 1, fallbackClockLast + 1);
+          return fallbackClockLast;
+        });
+      }
+      var next = fallbackClockTail.then(issue, issue);
+      fallbackClockTail = next.then(function () {}, function () {});
+      return next;
     }
 
     // Persist operation timestamps and tombstones locally; these enable safe merge/deletion across devices.
@@ -390,7 +411,7 @@
     // on another device (e.g. a project deleted on mobile) merge in without
     // the user having to press start-sync again.
     if (typeof window !== 'undefined') window.addEventListener('visibilitychange', function () { if (active && typeof document !== 'undefined' && !document.hidden) notify(); });
-    return { syncNow: syncNow, signIn: signIn, signOut: signOut, status: getStatus, merge: merge, createPairing: createPairing, consumePairing: consumePairing, pairingStatus: pairingStatus, cancelPairing: cancelPairing, restoreStored: restoreStored, enableAuto: function (passphrase) { key = passphrase; active = true; return syncNow(passphrase); }, disableAuto: function () { active = false; key = null; aesKey = null; keySalt = null; clearTimeout(timer); } };
+    return { syncNow: syncNow, pull: pull, signIn: signIn, signOut: signOut, status: getStatus, merge: merge, createPairing: createPairing, consumePairing: consumePairing, pairingStatus: pairingStatus, cancelPairing: cancelPairing, restoreStored: restoreStored, enableAuto: function (passphrase) { key = passphrase; active = true; return syncNow(passphrase); }, disableAuto: function () { active = false; key = null; aesKey = null; keySalt = null; clearTimeout(timer); } };
   }
   return { create: create, deriveKey: deriveKey, DATA_STORES: DATA_STORES };
 }));

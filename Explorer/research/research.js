@@ -408,6 +408,10 @@
       if (layer.key === 'synthetic' && available.indexOf('cross_sources') === -1) return false;
       return Understanding.applicability(layer, available).status === 'applicable';
     });
+    // Lenses added after the original 31 share one retrieval template built from their title.
+    activeLayers.forEach(function (layer) {
+      if (layer.id > 31) templates[layer.key] = 'شواهد ' + layer.ar + ' المتعلقة بالسؤال: ';
+    });
     var candidates = activeLayers.filter(function (layer) { return templates[layer.key]; });
     candidates.sort(function (a, b) {
       var ai = Object.prototype.hasOwnProperty.call(priorityIndex, a.key) ? priorityIndex[a.key] : 999;

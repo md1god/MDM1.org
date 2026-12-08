@@ -240,7 +240,8 @@
     const estimate=parseFloat(this.dataset.lastEstimate);
     if(!name)return;
     const row=document.createElement('tr');
-    row.innerHTML=`<td>${name}</td><td>${price}</td><td>${estimate}</td>`;
+    const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    row.innerHTML=`<td>${h(name)}</td><td>${price}</td><td>${estimate}</td>`;
     portfolioTable.appendChild(row);
     portfolio.push({name,price,estimate});
     updateTotals();
@@ -285,7 +286,8 @@
           portfolioTable.innerHTML='';
           arr.forEach(item=>{
             const row=document.createElement('tr');
-            row.innerHTML=`<td>${item.name}</td><td>${item.price}</td><td>${item.estimate}</td>`;
+            const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+            row.innerHTML=`<td>${h(item.name)}</td><td>${item.price}</td><td>${item.estimate}</td>`;
             portfolioTable.appendChild(row);
           });
           updateTotals();

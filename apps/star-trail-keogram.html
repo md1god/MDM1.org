@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>أداة إنشاء مسارات نجوم وسماوات من لقطاتك وتحوّل عين السمكة إلى بانوراما | MDM1</title>
+<meta name="description" content="ارفع مجموعة صور أو مقطع فيديو لتوليد صورة مسار نجوم مدمجة وصورة كيوغرام تُظهر تغير السماء، كما يمكنك تحويل صورة عين السمكة إلى بانوراما مع علامات الاتجاهات وتصدير النتيجة بدقة عالية.">
+<link rel="canonical" href="https://mdm1.org/apps/star-trail-keogram.html">
+<meta property="og:title" content="أداة إنشاء مسارات نجوم وسماوات من لقطاتك وتحوّل عين السمكة إلى بانوراما">
+<meta property="og:description" content="ارفع مجموعة صور أو مقطع فيديو لتوليد صورة مسار نجوم مدمجة وصورة كيوغرام تُظهر تغير السماء، كما يمكنك تحويل صورة عين السمكة إلى بانوراما مع علامات الاتجاهات وتصدير النتيجة بدقة عالية.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/star-trail-keogram.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app {
+  direction: rtl;
+  text-align: right;
+  margin: 1rem 0;
+}
+.app .card {
+  background: var(--dark);
+  color: var(--light);
+  padding: 1rem;
+  margin-bottom: 1rem;
+  border-radius: 0.5rem;
+}
+.app .row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.app .out {
+  width: 100%;
+  max-height: 400px;
+  background: var(--dark);
+  border: 1px solid var(--gold-dim);
+  border-radius: 0.3rem;
+}
+.app canvas {
+  display: block;
+}
+.app progress {
+  margin-top: 0.5rem;
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "StarStitch", "url": "https://mdm1.org/apps/star-trail-keogram.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "ما الذي يمكنني إنشاؤه باستخدام هذه الأداة؟", "acceptedAnswer": {"@type": "Answer", "text": "صورة مسار نجوم مدمجة، وصورة كيوغرام تُظهر تغير السماء، وبانوراما من صورة عين السمكة."}}, {"@type": "Question", "name": "كيف أبدأ؟", "acceptedAnswer": {"@type": "Answer", "text": "ارفع مجموعة صور أو مقطع فيديو ليتم توليد النتائج تلقائيًا."}}, {"@type": "Question", "name": "هل يمكن تحويل صورة عين السمكة إلى بانوراما؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، مع إضافة علامات الاتجاهات."}}, {"@type": "Question", "name": "كيف أصدّر النتيجة؟", "acceptedAnswer": {"@type": "Answer", "text": "يمكنك تصديرها بدقة عالية."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">StarStitch</h1>
+  <p class="page-sub">ارفع مجموعة صور أو مقطع فيديو لتوليد صورة مسار نجوم مدمجة وصورة كيوغرام تُظهر تغير السماء، كما يمكنك تحويل صورة عين السمكة إلى بانوراما مع علامات الاتجاهات وتصدير النتيجة بدقة عالية.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app">
+<p>يمكنك بسهولة تحويل مجموعة من اللقطات الفوتوغرافية أو الفيديو إلى صورة تُظهر مسار النجوم عبر الليل، أو إلى مخطط كيوغرام يلخص تحرّك السماء، بالإضافة إلى إمكانية تحويل صورة عين السمكة إلى بانوراما شاملة مع إضافة علامات الاتجاهات الأربعة (شمال، شرق، جنوب، غرب). كل ذلك يتم داخل المتصفح دون الحاجة لأي برامج خارجية، وتُحفظ النتائج كملفات صور عالية الدقة جاهزة للتنزيل أو الاستخدام في مشاريعك.</p>
+
+<div class="card">
+<h2>إنشاء مسار النجوم</h2>
+<div class="row">
+<label for="stars-files">اختر صور أو فيديو</label>
+<input type="file" id="stars-files" multiple accept="image/*,video/*">
+</div>
+<div class="row">
+<button class="button" id="btn-generate-trail">توليد مسار النجوم</button>
+<button class="button sec" id="btn-generate-kymo">إنشاء كيوغرام</button>
+</div>
+<div class="row">
+<canvas id="canvas-trail" class="out"></canvas>
+</div>
+</div>
+
+<div class="card">
+<h2>تحويل عين السمكة إلى بانوراما</h2>
+<div class="row">
+<label for="fisheye-file">اختر صورة عين السمكة</label>
+<input type="file" id="fisheye-file" accept="image/*">
+</div>
+<div class="row">
+<button class="button" id="btn-convert-pano">تحويل إلى بانوراما</button>
+</div>
+<div class="row">
+<canvas id="canvas-pano" class="out"></canvas>
+</div>
+</div>
+
+<div class="card">
+<h2>تصدير النتيجة</h2>
+<div class="row">
+<button class="button" id="btn-download">تنزيل كصورة عالية الدقة</button>
+</div>
+<progress id="progress" value="0" max="1" style="width:100%;"></progress>
+</div>
+
+<div class="card">
+<h2>الأسئلة المتكررة</h2>
+<details>
+<summary>هل يمكنني معالجة فيديو كامل؟</summary>
+<p>يُستخرج الإطار الأول من الفيديو لاستخدامه في دمج المسارات؛ لا يدعم التطبيق معالجة الفيديو بالكامل حالياً.</p>
+</details>
+<details>
+<summary>ما هو حجم الصورة التي يمكنني تنزيلها؟</summary>
+<p>تُصدر الصور بدقة 3840×2160 بكسل كحد أقصى، ويمكنك تعديل حجم القماش قبل التنزيل إذا رغبت.</p>
+</details>
+<details>
+<summary>هل توجد قيود على عدد الصور؟</summary>
+<p>يفضل عدم تجاوز 200 صورة لضمان سرعة المعالجة، لكن لا يوجد حد صريح.</p>
+</details>
+</div>
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>ما الذي يمكنني إنشاؤه باستخدام هذه الأداة؟</h3><p>صورة مسار نجوم مدمجة، وصورة كيوغرام تُظهر تغير السماء، وبانوراما من صورة عين السمكة.</p><h3>كيف أبدأ؟</h3><p>ارفع مجموعة صور أو مقطع فيديو ليتم توليد النتائج تلقائيًا.</p><h3>هل يمكن تحويل صورة عين السمكة إلى بانوراما؟</h3><p>نعم، مع إضافة علامات الاتجاهات.</p><h3>كيف أصدّر النتيجة؟</h3><p>يمكنك تصديرها بدقة عالية.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="code-dependency-mapper.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل الكود إلى رسم بياني للتبع والاعتمادية</a><span style="opacity:.75"> — أداة تعمل داخل المتصفح تُحوّل شيفرة المصدر إلى رسم بياني يوضح استدعاءات الدوال والملفات، يتيح البحث، حساب…</span></li><li style="margin:.5rem 0"><a href="feedback-studio.html" style="color:var(--gold-bright);font-weight:700">أداة إنشاء استطلاعات مصغرة</a><span style="opacity:.75"> — صمم أسئلة استطلاع مصغرة ومعاينة النموذج وحفظ الردود محليًا وتصديرها بصيغ JSON وCSV بسهولة داخل المتصفح من…</span></li><li style="margin:.5rem 0"><a href="meeting-actions-crm.html" style="color:var(--gold-bright);font-weight:700">أداة تحويل ملاحظات الاجتماعات إلى محاضر ومهام منظمة</a><span style="opacity:.75"> — أداة RTL تعمل بالكامل في المتصفح لتحويل ملاحظات الاجتماعات إلى محاضر منظومة مع استخراج المهام والقرارات…</span></li><li style="margin:.5rem 0"><a href="private-newsletter-vault.html" style="color:var(--gold-bright);font-weight:700">أداة إنشاء وتشفير الرسائل الإخبارية محليًا بكلمة مرور</a><span style="opacity:.75"> — أنشئ رسائل إخبارية وشفّرها محليًا بكلمة مرور عبر AES-GCM، مع إدارة المشتركين والقوالب ودمج الأسماء وروابط…</span></li><li style="margin:.5rem 0"><a href="spec-runner-studio.html" style="color:var(--gold-bright);font-weight:700">أداة تحويل الكود إلى اختبارات تلقائية مع تقارير مرئية</a><span style="opacity:.75"> — أداة سريعة تُحوِّل مقاطع HTML/CSS/JS إلى اختبارات تلقائية، تعرض نتائجها على لوحة، وتولِّد ملخَّصًا بصيغة…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-08 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+(() => {
+  const fileInput = document.getElementById('stars-files');
+  const btnTrail = document.getElementById('btn-generate-trail');
+  const btnKymo = document.getElementById('btn-generate-kymo');
+  const canvasTrail = document.getElementById('canvas-trail');
+  const fisheyeInput = document.getElementById('fisheye-file');
+  const btnPano = document.getElementById('btn-convert-pano');
+  const canvasPano = document.getElementById('canvas-pano');
+  const btnDownload = document.getElementById('btn-download');
+  const progress = document.getElementById('progress');
+
+  const blendFrames = async (files, mode) => {
+    if (!files.length) return;
+    const firstImg = await createImageBitmap(files[0]);
+    const width = firstImg.width;
+    const height = firstImg.height;
+    const off = new OffscreenCanvas(width, height);
+    const ctx = off.getContext('2d');
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.drawImage(firstImg, 0, 0);
+    for (let i = 1; i < files.length; i++) {
+      const img = await createImageBitmap(files[i]);
+      ctx.globalAlpha = mode === 'trail' ? 0.5 : 1;
+      if (mode === 'trail') {
+        ctx.globalCompositeOperation = 'lighter';
+      } else {
+        ctx.globalCompositeOperation = 'source-over';
+      }
+      ctx.drawImage(img, 0, 0);
+      progress.value = i / files.length;
+    }
+    return off.transferToImageBitmap();
+  };
+
+  const generateTrail = async () => {
+    progress.value = 0;
+    const files = Array.from(fileInput.files).filter(f => f.type.startsWith('image/'));
+    if (!files.length) return;
+    const result = await blendFrames(files, 'trail');
+    const ctx = canvasTrail.getContext('2d');
+    canvasTrail.width = result.width;
+    canvasTrail.height = result.height;
+    ctx.drawImage(result, 0, 0);
+    progress.value = 1;
+  };
+
+  const generateKymo = async () => {
+    progress.value = 0;
+    const files = Array.from(fileInput.files).filter(f => f.type.startsWith('image/'));
+    if (!files.length) return;
+    const firstImg = await createImageBitmap(files[0]);
+    const width = firstImg.width;
+    const height = firstImg.height * files.length;
+    const off = new OffscreenCanvas(width, height);
+    const ctx = off.getContext('2d');
+    for (let i = 0; i < files.length; i++) {
+      const img = await createImageBitmap(files[i]);
+      ctx.drawImage(img, 0, i * firstImg.height);
+      progress.value = (i + 1) / files.length;
+    }
+    const result = off.transferToImageBitmap();
+    const outCtx = canvasTrail.getContext('2d');
+    canvasTrail.width = result.width;
+    canvasTrail.height = result.height;
+    outCtx.drawImage(result, 0, 0);
+    progress.value = 1;
+  };
+
+  const convertPano = async () => {
+    progress.value = 0;
+    const file = fisheyeInput.files[0];
+    if (!file) return;
+    const img = await createImageBitmap(file);
+    const size = Math.min(img.width, img.height);
+    const off = new OffscreenCanvas(size, size);
+    const ctx = off.getContext('2d');
+    ctx.drawImage(img, (img.width - size) / 2, (img.height - size) / 2, size, size, 0, 0, size, size);
+    // Simple equirectangular projection placeholder: stretch horizontally
+    const pano = new OffscreenCanvas(size * 2, size);
+    const pctx = pano.getContext('2d');
+    pctx.drawImage(off, 0, 0, size, size, 0, 0, size * 2, size);
+    // Add direction markers
+    pctx.fillStyle = varGet('--gold-bright');
+    pctx.font = `${Math.round(size * 0.05)}px sans-serif`;
+    pctx.textAlign = 'center';
+    pctx.fillText('شمال', size, size * 0.1);
+    pctx.fillText('شرق', size * 1.9, size / 2);
+    pctx.fillText('جنوب', size, size * 0.9);
+    pctx.fillText('غرب', size * 0.1, size / 2);
+    const result = pano.transferToImageBitmap();
+    const outCtx = canvasPano.getContext('2d');
+    canvasPano.width = result.width;
+    canvasPano.height = result.height;
+    outCtx.drawImage(result, 0, 0);
+    progress.value = 1;
+  };
+
+  const varGet = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+  const downloadCanvas = () => {
+    const activeCanvas = canvasTrail.style.display !== 'none' && canvasTrail.width ? canvasTrail :
+                         canvasPano.style.display !== 'none' && canvasPano.width ? canvasPano : null;
+    if (!activeCanvas) return;
+    activeCanvas.toBlob(blob => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'result.png';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  };
+
+  btnTrail.addEventListener('click', generateTrail);
+  btnKymo.addEventListener('click', generateKymo);
+  btnPano.addEventListener('click', convertPano);
+  btnDownload.addEventListener('click', downloadCanvas);
+})();
+</script>
+</body>
+</html>

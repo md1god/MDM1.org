@@ -266,7 +266,7 @@ function mdm1Esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){r
       const div = document.createElement('div');
       div.style.borderBottom = '1px solid var(--gold-dim)';
       div.style.padding = '0.5rem 0';
-      div.innerHTML = `<strong>#${i + 1}</strong> — <span class="badge">${msg.sender}</span> — <em>${msg.subject}</em>`;
+      div.innerHTML = `<strong>#${i + 1}</strong> — <span class="badge">${mdm1Esc(msg.sender)}</span> — <em>${mdm1Esc(msg.subject)}</em>`;
       if (msg.tags && msg.tags.length) {
         const tagsSpan = document.createElement('span');
         tagsSpan.innerHTML = ' وسوم: ' + msg.tags.map(t => `<span class="badge">${t}</span>`).join(' ');

@@ -212,7 +212,8 @@
   function addChatMessage(type, text) {  
     const msgDiv = document.createElement('div');  
     msgDiv.style.marginBottom='4px';  
-    msgDiv.innerHTML = `<strong>${type}:</strong> ${text}`;  
+    const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    msgDiv.innerHTML = `<strong>${h(type)}:</strong> ${h(text)}`;  
     chatHistory.appendChild(msgDiv);  
     chatHistory.scrollTop = chatHistory.scrollHeight;  
     messages.push({type, text});  

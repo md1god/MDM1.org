@@ -141,7 +141,8 @@
     const sorted = [...entries].sort((a, b) => new Date(a.date) - new Date(b.date));  
     sorted.forEach(e => {  
       const tr = document.createElement('tr');  
-      tr.innerHTML = `<td>${e.date}</td><td>${e.store}</td><td>${e.price.toLocaleString('ar-EG')}</td>`;  
+      const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      tr.innerHTML = `<td>${h(e.date)}</td><td>${h(e.store)}</td><td>${e.price.toLocaleString('ar-EG')}</td>`;  
       entriesTableBody.appendChild(tr);  
     });  
   }  

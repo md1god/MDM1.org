@@ -75,7 +75,7 @@
     modal.innerHTML = '<section class="mf-install-help-card mf-cloud-card" role="dialog" aria-modal="true" aria-labelledby="mfCloudTitle">' +
       '<h2 id="mfCloudTitle">' + esc(t('cloudTitle')) + '</h2>' +
       '<p>' + esc(t('cloudDesc')) + '</p>' +
-      '<div class="mf-cloud-status" id="mfCloudStatus">' + (s.signedIn ? esc(t('cloudConnected')) + esc(s.email || '') + (s.autoKey ? esc(t('syncAutoEnabled')) : '') : esc(t('cloudNotSignedIn'))) + '</div>' +
+      '<div class="mf-cloud-status" id="mfCloudStatus">' + (s.signedIn ? esc(t('cloudConnected')) + esc(s.email || '') + (s.autoKey ? esc(t('syncAutoEnabled')) : ' · ⚠️ ' + esc(t('syncAutoDisabled'))) : esc(t('cloudNotSignedIn'))) + '</div>' +
       (s.signedIn ? '<label for="mfSyncPass">' + esc(t('cloudPassLabel')) + '</label><input id="mfSyncPass" type="password" autocomplete="new-password" minlength="12" placeholder="' + esc(t('cloudPassPlaceholder')) + '" />' +
        '<p class="mf-cloud-warning">' + esc(t('cloudWarning')) + '</p>' +
        '<div class="mf-row-actions"><button class="mf-btn primary" id="mfSyncStart" type="button">' + esc(t('cloudStart')) + '</button><button class="mf-btn" id="mfPairStart" type="button">ربط هاتف عبر QR</button><button class="mf-btn" id="mfSyncSignout" type="button">' + esc(t('cloudSignOutBtn')) + '</button></div><div id="mfPairBox" class="mf-cloud-status" hidden></div>' :
@@ -194,7 +194,7 @@
     window.MUFASSIR_VENDOR = new URL('vendor', document.baseURI).href;
     var curId = await state.projects.current();
     if (curId) state.project = await state.projects.get(curId);
-    try { var savedLayers = await state.store.get('kv', 'mufassir.understandingLayers'); if (savedLayers && savedLayers.value && savedLayers.value.length) { var validLayers = savedLayers.value.filter(function (k) { return Understanding && Understanding.get(k); }); if (validLayers.length) state.understandingLayers = validLayers; } } catch (e) {}
+    try { var savedLayers = await state.store.get('kv', 'mufassir.understandingLayers'); if (savedLayers && savedLayers.value && savedLayers.value.length) { var validLayers = savedLayers.value.filter(function (k) { return Understanding && Understanding.get(k); }); if (validLayers.length) { var known = savedLayers.known; var added = Understanding.list().filter(function (x) { return known ? known.indexOf(x.key) === -1 : x.id > 31; }).map(function (x) { return x.key; }); state.understandingLayers = validLayers.concat(added.filter(function (k) { return validLayers.indexOf(k) === -1; })); } } } catch (e) {}
     // Restore the workspace + saved provider BEFORE the first paint so the UI never
     // shows a stale "not linked / no provider" state that later flips.
     await restoreWorkspace();
@@ -253,7 +253,7 @@
       sections.map(function (s) { return '<button class="mf-nav-item' + (state.section === s.id ? ' active' : '') + '" data-section="' + s.id + '"' + (state.section === s.id ? ' aria-current="page"' : '') + '><span aria-hidden="true">' + s.icon + '</span><span>' + esc(s.label) + '</span></button>'; }).join('') +
       '</nav><main class="mf-content" id="content"></main></div>' +
       '<footer class="mf-footer"><span>' + esc(t('offlineNote')) + '</span><span>' + esc(t('notReligiousAuthority')) + '</span></footer>';
-    Array.prototype.forEach.call(document.querySelectorAll('.mf-nav-item'), function (b) { b.addEventListener('click', function () { state.section = b.getAttribute('data-section'); render(); }); });
+    Array.prototype.forEach.call(document.querySelectorAll('.mf-nav-item'), function (b) { b.addEventListener('click', function () { state.section = b.getAttribute('data-section'); if (state.section === 'projects' && state.cloudSync && state.cloudSync.pull) state.cloudSync.pull(); render(); }); });
     syncTopbarHeight();
     renderSection(++renderToken);
   }
@@ -971,7 +971,7 @@
   async function renderUnderstanding(content) {
     var layers = Understanding ? Understanding.list() : [];
     content.innerHTML = '<h2>' + esc(t('understandingTitle')) + '</h2><p class="mf-note">' + esc(t('understandingNote')) + '</p><div class="mf-layer-grid">' + layers.map(function (x) { return '<label class="mf-layer-card"><input type="checkbox" data-layer="' + esc(x.key) + '"' + (state.understandingLayers.indexOf(x.key) !== -1 ? ' checked' : '') + '><strong>' + esc(x.ar) + '</strong><small>' + esc(x.en) + '</small><span>' + esc(x.rule) + '</span></label>'; }).join('') + '</div><p id="layerSummary" class="mf-muted"></p>';
-    function update() { var keys = Array.prototype.map.call(document.querySelectorAll('[data-layer]:checked'), function (x) { return x.getAttribute('data-layer'); }); if (!keys.length) keys = ['literal','critical','metacognitive']; state.understandingLayers = keys; if (state.store) state.store.put('kv', { id: 'mufassir.understandingLayers', value: keys }).catch(function () {}); document.getElementById('layerSummary').textContent = 'المفعّل: ' + keys.join(' · '); }
+    function update() { var keys = Array.prototype.map.call(document.querySelectorAll('[data-layer]:checked'), function (x) { return x.getAttribute('data-layer'); }); if (!keys.length) keys = ['literal','critical','metacognitive']; state.understandingLayers = keys; if (state.store) state.store.put('kv', { id: 'mufassir.understandingLayers', value: keys, known: Understanding.list().map(function (x) { return x.key; }) }).catch(function () {}); document.getElementById('layerSummary').textContent = 'المفعّل: ' + keys.length + ' من ' + layers.length; }
     Array.prototype.forEach.call(document.querySelectorAll('[data-layer]'), function (x) { x.addEventListener('change', update); }); update();
   }
 

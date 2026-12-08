@@ -241,7 +241,8 @@
     const sorted = events.slice().sort((a,b)=> a.date.localeCompare(b.date));
     sorted.forEach(e => {
       const li = document.createElement('li');
-      li.innerHTML = `<strong>${e.date}</strong>: ${e.title || 'بدون عنوان'} <span style="color:${e.color}">●</span>`;
+      const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      li.innerHTML = `<strong>${h(e.date)}</strong>: ${h(e.title || 'بدون عنوان')} <span style="color:${h(e.color)}">●</span>`;
       agendaList.appendChild(li);
     });
   }

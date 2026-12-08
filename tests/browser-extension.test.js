@@ -67,6 +67,16 @@ test('the MV3 manifest uses least privilege and a restricted bridge', () => {
   assert.deepEqual(m.externally_connectable.matches, ['https://mdm1.org/office/*']);
 });
 
+test('the origin gate permits the office origin and still enforces the allowlist', () => {
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'extension-mv3', 'service-worker.js'), 'utf8');
+  // open_tab carries params.origin; the gate must not reject the office origin
+  // while ALLOWLIST is empty, or the session tab can never be opened.
+  assert.match(sw, /if \(target && !P\.allowedOrigin\(target\) && ALLOWLIST\.indexOf\(target\) === -1\)/);
+  assert.match(sw, /if \(!P\.allowedOrigin\(p\.origin\) && ALLOWLIST\.indexOf\(p\.origin\) === -1\)/);
+  assert.equal(P.allowedOrigin('https://mdm1.org'), true);
+  assert.equal(P.allowedOrigin('https://evil.example'), false);
+});
+
 test('content script fills but never reads a password field', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'extension-mv3', 'content.js'), 'utf8');
   assert.match(src, /fill_credential/);

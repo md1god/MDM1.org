@@ -14012,7 +14012,7 @@
   {
     "number": "أداة",
     "slug": "../tools/rating-decay-calculator",
-    "title": "RatingDecay",
+    "title": "Plan أداة8",
     "date": "2026-12-08T07:00:00.000Z",
     "kind": "tool"
   },
@@ -14032,6 +14032,36 @@
       "fr",
       "de",
       "hi",
+      "ru"
+    ]
+  },
+  {
+    "number": 884,
+    "slug": "884",
+    "title": "المحفظة الآمنة",
+    "date": "2026-12-08T18:57:56.423Z"
+  },
+  {
+    "number": "أداة",
+    "slug": "../tools/debt-payoff-planner",
+    "title": "PayoffPath",
+    "date": "2026-12-08T07:00:00.000Z",
+    "kind": "tool"
+  },
+  {
+    "number": 885,
+    "slug": "885",
+    "title": "StarTrack — خطة مشروع كاملة",
+    "date": "2026-12-08T19:34:13.449Z",
+    "scoutId": "283aa6090e",
+    "langs": [
+      "ar",
+      "en",
+      "es",
+      "pt",
+      "id",
+      "fr",
+      "de",
       "ru"
     ]
   }

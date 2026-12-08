@@ -192,7 +192,8 @@ function renderTable(){
            (!type||r.type===type);
   }).forEach(r=>{
     const tr=document.createElement('tr');
-    tr.innerHTML=`<td>${r.name}</td><td>${r.country}</td><td>${r.date}</td><td>${r.type}</td><td><button data-id="${r.id}" class="button sec">حذف</button></td>`;
+    const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    tr.innerHTML=`<td>${h(r.name)}</td><td>${h(r.country)}</td><td>${h(r.date)}</td><td>${h(r.type)}</td><td><button data-id="${h(r.id)}" class="button sec">حذف</button></td>`;
     tbody.appendChild(tr);
   });
 }

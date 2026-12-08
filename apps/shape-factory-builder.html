@@ -138,7 +138,8 @@
   function renderStepItem(step, index) {  
     const li = document.createElement('li');  
     li.id = `step-${index}`;  
-    li.innerHTML = `<span>${step.shape} – ${step.action}</span><span class="badge">${step.color}</span>`;  
+    const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    li.innerHTML = `<span>${h(step.shape)} – ${h(step.action)}</span><span class="badge">${h(step.color)}</span>`;  
     const del = document.createElement('button');  
     del.textContent = '✖';  
     del.className = 'button sec';  
