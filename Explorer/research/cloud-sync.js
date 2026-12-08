@@ -332,17 +332,25 @@
         }
         var local = await localSnapshot();
         var merged = merge(local, remoteData);
-        try { version = await saveRemote(merged, useKey, useSalt, remoteRow); await applyMerged(merged); }
-        catch (e) {
-          if (/SYNC_CONFLICT|40001/.test(e.message) && !options.conflictRetried) {
-            var latest = await fetchRemote();
-            if (!latest) throw e;
-            var latestData = await openRemote(latest, useKey);
-            merged = merge(await localSnapshot(), latestData);
-            version = await saveRemote(merged, useKey, useSalt, latest);
-            await applyMerged(merged);
-          } else throw e;
+        // Compare-and-swap conflicts are normal when two devices sync at once.
+        // Re-read and merge the newest remote snapshot a bounded number of times
+        // instead of failing after a single competing write.
+        var saved = false;
+        for (var attempt = 0; attempt < 3; attempt++) {
+          try {
+            version = await saveRemote(merged, useKey, useSalt, remoteRow);
+            saved = true;
+            break;
+          } catch (e) {
+            if (!/SYNC_CONFLICT|40001/.test(String(e && e.message || e)) || attempt === 2) throw e;
+            remoteRow = await fetchRemote();
+            if (!remoteRow) throw e;
+            remoteData = await openRemote(remoteRow, useKey);
+            merged = merge(await localSnapshot(), remoteData);
+          }
         }
+        if (!saved) throw new Error('تعذر إتمام المزامنة بعد عدة تعارضات متزامنة؛ أعد المحاولة.');
+        await applyMerged(merged);
         // Commit the key only after a fully successful sync, so a wrong
         // passphrase can never overwrite a working stored key.
         aesKey = useKey; keySalt = useSalt;
