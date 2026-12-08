@@ -75,7 +75,7 @@
     modal.innerHTML = '<section class="mf-install-help-card mf-cloud-card" role="dialog" aria-modal="true" aria-labelledby="mfCloudTitle">' +
       '<h2 id="mfCloudTitle">' + esc(t('cloudTitle')) + '</h2>' +
       '<p>' + esc(t('cloudDesc')) + '</p>' +
-      '<div class="mf-cloud-status" id="mfCloudStatus">' + (s.signedIn ? esc(t('cloudConnected')) + esc(s.email || '') + (s.autoKey ? esc(t('syncAutoEnabled')) : '') : esc(t('cloudNotSignedIn'))) + '</div>' +
+      '<div class="mf-cloud-status" id="mfCloudStatus">' + (s.signedIn ? esc(t('cloudConnected')) + esc(s.email || '') + (s.autoKey ? esc(t('syncAutoEnabled')) : ' · ⚠️ ' + esc(t('syncAutoDisabled'))) : esc(t('cloudNotSignedIn'))) + '</div>' +
       (s.signedIn ? '<label for="mfSyncPass">' + esc(t('cloudPassLabel')) + '</label><input id="mfSyncPass" type="password" autocomplete="new-password" minlength="12" placeholder="' + esc(t('cloudPassPlaceholder')) + '" />' +
        '<p class="mf-cloud-warning">' + esc(t('cloudWarning')) + '</p>' +
        '<div class="mf-row-actions"><button class="mf-btn primary" id="mfSyncStart" type="button">' + esc(t('cloudStart')) + '</button><button class="mf-btn" id="mfPairStart" type="button">ربط هاتف عبر QR</button><button class="mf-btn" id="mfSyncSignout" type="button">' + esc(t('cloudSignOutBtn')) + '</button></div><div id="mfPairBox" class="mf-cloud-status" hidden></div>' :
@@ -253,7 +253,7 @@
       sections.map(function (s) { return '<button class="mf-nav-item' + (state.section === s.id ? ' active' : '') + '" data-section="' + s.id + '"' + (state.section === s.id ? ' aria-current="page"' : '') + '><span aria-hidden="true">' + s.icon + '</span><span>' + esc(s.label) + '</span></button>'; }).join('') +
       '</nav><main class="mf-content" id="content"></main></div>' +
       '<footer class="mf-footer"><span>' + esc(t('offlineNote')) + '</span><span>' + esc(t('notReligiousAuthority')) + '</span></footer>';
-    Array.prototype.forEach.call(document.querySelectorAll('.mf-nav-item'), function (b) { b.addEventListener('click', function () { state.section = b.getAttribute('data-section'); render(); }); });
+    Array.prototype.forEach.call(document.querySelectorAll('.mf-nav-item'), function (b) { b.addEventListener('click', function () { state.section = b.getAttribute('data-section'); if (state.section === 'projects' && state.cloudSync && state.cloudSync.pull) state.cloudSync.pull(); render(); }); });
     syncTopbarHeight();
     renderSection(++renderToken);
   }

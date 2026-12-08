@@ -344,6 +344,80 @@ test('sync retries bounded compare-and-swap conflicts by re-reading the latest c
 });
 
 
+test('a project created on one device appears on the other device after sync', async () => {
+  const Store = require('../store.js');
+  const server = { row: null, version: 0 };
+  const realFetch = global.fetch;
+  global.fetch = async (url, init) => {
+    const u = String(url);
+    if (u.includes('/rest/v1/rpc/mufassir_sync_write')) {
+      const body = JSON.parse(init.body);
+      server.version += 1;
+      server.row = { ciphertext: body.p_ciphertext, iv: body.p_iv, salt: body.p_salt, version: server.version, updated_at: new Date().toISOString() };
+      return new Response(JSON.stringify(server.version), { headers: { 'content-type': 'application/json' } });
+    }
+    if (u.includes('/rest/v1/mufassir_sync')) {
+      return new Response(JSON.stringify(server.row ? [server.row] : []), { headers: { 'content-type': 'application/json' } });
+    }
+    throw new Error('unexpected fetch ' + u);
+  };
+  const auth = {
+    status: () => ({ googleReady: true, signedIn: true, email: 't@example.com', sub: 'u1' }),
+    getToken: async () => 'jwt',
+    onChange: () => {},
+    signOut: async () => ({ ok: true })
+  };
+  try {
+    // Desktop: sync active, then a project linked to a local folder is created.
+    const desktop = new Store.Store(new Store.MemoryBackend());
+    const desktopSync = Sync.create(desktop, auth, {});
+    await desktopSync.enableAuto('correct-horse-passphrase');
+    await desktop.put('projects', { id: 'p-folder', name: 'مشروع جديد', workspace: { type: 'local', localPath: 'D:\\private-folder' }, updated: new Date().toISOString() });
+    await desktopSync.syncNow();
+
+    // Mobile: same account + passphrase, fresh local storage.
+    const mobile = new Store.Store(new Store.MemoryBackend());
+    const mobileSync = Sync.create(mobile, auth, {});
+    await mobileSync.enableAuto('correct-horse-passphrase');
+    const project = await mobile.get('projects', 'p-folder');
+    assert.ok(project, 'the project must reach the second device');
+    assert.equal(project.name, 'مشروع جديد');
+    assert.ok(!JSON.stringify(project).includes('private-folder'), 'the granted local path stays on the originating device');
+
+    // A project created BEFORE sync was ever enabled still travels via the
+    // timestamp fallback, so enabling sync later does not hide older work.
+    const legacyDesktop = new Store.Store(new Store.MemoryBackend());
+    await legacyDesktop.put('projects', { id: 'p-legacy', name: 'قديم', updated: '2026-01-01T00:00:00.000Z' });
+    const legacySync = Sync.create(legacyDesktop, auth, {});
+    await legacySync.enableAuto('correct-horse-passphrase');
+    await mobileSync.syncNow();
+    assert.ok(await mobile.get('projects', 'p-legacy'), 'pre-sync projects must be uploaded and pulled too');
+    desktopSync.disableAuto(); mobileSync.disableAuto(); legacySync.disableAuto();
+  } finally {
+    global.fetch = realFetch;
+  }
+});
+
+test('pull() only schedules a sync when automatic sync is active and is throttled', async () => {
+  const store = {
+    put: (name, obj) => Promise.resolve(obj), get: () => Promise.resolve(undefined),
+    all: () => Promise.resolve([]), clear: () => Promise.resolve(), del: () => Promise.resolve()
+  };
+  const auth = {
+    status: () => ({ googleReady: true, signedIn: true, email: 't@example.com', sub: 'u1' }),
+    getToken: async () => 'jwt', onChange: () => {}, signOut: async () => ({ ok: true })
+  };
+  const sync = Sync.create(store, auth, {});
+  assert.equal(sync.pull(), false, 'inactive sync must not pull');
+  const realFetch = global.fetch;
+  global.fetch = async () => { throw new Error('offline'); };
+  try {
+    await sync.enableAuto('correct-horse-passphrase').catch(() => {});
+    assert.equal(sync.pull(), true, 'active sync pulls on demand');
+    assert.equal(sync.pull(), false, 'a second pull within the throttle window is skipped');
+  } finally { sync.disableAuto(); global.fetch = realFetch; }
+});
+
 test('cloud-sync adapter serializes fallback timestamps for concurrent writes', async () => {
   const data = new Map();
   const store = {
