@@ -54,6 +54,7 @@
     var purge0 = typeof store.purgeProject === 'function' ? store.purgeProject.bind(store) : null;
     var commit0 = typeof store.commitDocumentIndex === 'function' ? store.commitDocumentIndex.bind(store) : null;
     var import0 = typeof store.commitProjectImport === 'function' ? store.commitProjectImport.bind(store) : null;
+    var applySnapshot0 = typeof store.applySyncSnapshot === 'function' ? store.applySyncSnapshot.bind(store) : null;
     var onStatus = options.onStatus || function () {};
     function report(patch) { status = Object.assign({}, status, patch); try { onStatus(Object.assign({}, status)); } catch (e) {} }
     function notify() { if (active && !silent) { clearTimeout(timer); timer = setTimeout(function () { syncNow().catch(function (e) { report({ error: e.message }); }); }, 1800); } }
@@ -258,6 +259,11 @@
     async function applyMerged(snapshot) {
       silent = true;
       try {
+        if (applySnapshot0) {
+          await applySnapshot0(snapshot);
+          return;
+        }
+        // Compatibility path for lightweight adapters without the atomic API.
         for (var i = 0; i < DATA_STORES.length; i++) {
           var name = DATA_STORES[i], records = (snapshot.stores && snapshot.stores[name]) || [];
           var remoteIds = new Set(records.map(function (r) { return String(r.id); }));
@@ -265,7 +271,6 @@
           for (var j = 0; j < old.length; j++) if (!remoteIds.has(String(old[j].id))) await del0(name, old[j].id);
           for (var k = 0; k < records.length; k++) {
             var incoming = records[k].value, prior = old.filter(function (o) { return String(o.id) === String(records[k].id); })[0];
-            // Cloud copies carry no device paths: keep this device's own workspace link.
             if (name === 'projects' && prior && prior.workspace) incoming = Object.assign({}, incoming, { workspace: prior.workspace });
             await put0(name, incoming);
           }
@@ -275,7 +280,6 @@
         if (snapshot.currentProjectId != null) {
           await put0('kv', { id: 'mufassir.currentProjectId', value: snapshot.currentProjectId });
         } else {
-          // Clear stale local selection when the selected project was deleted remotely.
           await del0('kv', 'mufassir.currentProjectId');
         }
       } finally { silent = false; }
