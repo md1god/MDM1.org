@@ -247,18 +247,12 @@
     app().innerHTML =
       '<a class="mf-skip-link" href="#content">' + esc(t('skipToContent')) + '</a><header class="mf-topbar"><div class="mf-brand">' +
       '<img class="mf-logo" src="' + esc(explorerCardUrl) + '" alt="" width="52" height="52" /><div><h1>' + esc(t('appName')) + ' <small>' + esc(t('appNameEn')) + '</small></h1><p class="mf-tagline">' + esc(t('tagline')) + '</p></div></div>' +
-      '<div class="mf-top-actions">' +
       (state.project ? '<span class="mf-current">' + esc(state.project.name) + '</span>' : '') +
-      '<button class="mf-btn mf-install-btn install-app-btn" id="installAppBtn" type="button" title="' + esc(t('installAppTitle')) + '">' + esc(t('installApp')) + '</button>' +
-      '<button class="mf-btn mf-sync-btn" id="cloudSyncBtn" type="button" title="' + esc(t('cloudSyncTitle')) + '">' + esc(t('cloudSyncBtn')) + '</button>' +
-      '<button class="mf-btn" id="langToggle" title="' + esc(t('language')) + '">' + (I.getLang() === 'ar' ? 'EN' : 'عربي') + '</button>' +
-      '</div></header>' +
+      '</header>' +
       '<div class="mf-layout"><nav class="mf-nav" aria-label="' + esc(t('home')) + '">' +
       sections.map(function (s) { return '<button class="mf-nav-item' + (state.section === s.id ? ' active' : '') + '" data-section="' + s.id + '"' + (state.section === s.id ? ' aria-current="page"' : '') + '><span aria-hidden="true">' + s.icon + '</span><span>' + esc(s.label) + '</span></button>'; }).join('') +
       '</nav><main class="mf-content" id="content"></main></div>' +
       '<footer class="mf-footer"><span>' + esc(t('offlineNote')) + '</span><span>' + esc(t('notReligiousAuthority')) + '</span></footer>';
-    document.getElementById('langToggle').addEventListener('click', function () { I.toggle(); render(); });
-    document.getElementById('cloudSyncBtn').addEventListener('click', openCloudSyncPanel);
     Array.prototype.forEach.call(document.querySelectorAll('.mf-nav-item'), function (b) { b.addEventListener('click', function () { state.section = b.getAttribute('data-section'); render(); }); });
     syncTopbarHeight();
     renderSection(++renderToken);
@@ -1192,7 +1186,12 @@
   async function renderSettings(content) {
     var p = state.provider ? Providers.normalize(state.provider) : {};
     content.innerHTML = '<h2>' + esc(t('settings')) + '</h2>' +
-      '<div class="mf-card"><h3>' + esc(t('language')) + '</h3><button class="mf-btn" id="langToggle2">' + esc(I.getLang() === 'ar' ? t('english') : t('arabic')) + '</button><p class="mf-muted">' + esc(t('langPersistNote')) + '</p></div>' +
+      '<div class="mf-card" id="appAccountCard"><h3>' + esc(t('appAccountTitle')) + '</h3><div class="mf-row-actions">' +
+      '<button class="mf-btn" id="mdm1AuthBtn" type="button">👤 ' + esc(t('accountBtn')) + '</button>' +
+      '<button class="mf-btn mf-sync-btn" id="cloudSyncBtn" type="button" title="' + esc(t('cloudSyncTitle')) + '">' + esc(t('cloudSyncBtn')) + '</button>' +
+      '<button class="mf-btn mf-install-btn install-app-btn" id="installAppBtn" type="button" title="' + esc(t('installAppTitle')) + '">' + esc(t('installApp')) + '</button>' +
+      '<button class="mf-btn" id="langToggle" type="button" title="' + esc(t('language')) + '">' + (I.getLang() === 'ar' ? 'EN' : 'عربي') + '</button>' +
+      '</div><p class="mf-muted">' + esc(t('langPersistNote')) + '</p></div>' +
       '<div class="mf-card" id="providerHub"></div>' +
       '<div class="mf-card"><h3>' + esc(t('modelProvider')) + '</h3>' +
       '<p class="mf-muted">' + esc(t('providerCatalogNote')) + '</p>' +
@@ -1212,7 +1211,10 @@
       '<div class="mf-row-actions"><button class="mf-btn" id="exportProject">' + esc(t('exportProject')) + '</button><button class="mf-btn" id="importProject">' + esc(t('importProject')) + '</button><input type="file" id="importFile" accept="application/json" hidden /></div></div>';
 
     renderProviderHub();
-    document.getElementById('langToggle2').addEventListener('click', function () { I.toggle(); render(); });
+    document.getElementById('langToggle').addEventListener('click', function () { I.toggle(); render(); });
+    document.getElementById('cloudSyncBtn').addEventListener('click', openCloudSyncPanel);
+    var accountBtn = document.getElementById('mdm1AuthBtn');
+    if (accountBtn) accountBtn.addEventListener('click', function () { if (window.MDM1Auth && window.MDM1Auth.openPanel) window.MDM1Auth.openPanel(); else toast(t('authUnavailable'), 'err'); });
     var pf = document.getElementById('providerForm');
     pf.addEventListener('submit', async function (e) { e.preventDefault(); try { await saveProvider(); renderConnected(); renderProviderHub(); await refreshProviderHealth(state.provider); toast(t('providerSaved'), 'ok'); } catch (err) { toast(err.message || String(err), 'err'); } });
     var presetSelect = document.getElementById('provPreset');

@@ -191,6 +191,21 @@ a:focus-visible,button:focus-visible,summary:focus-visible,.mf-nav-item:focus-vi
 .mf-sync-btn.mf-sync-error{border-color:var(--danger);color:var(--danger)}
 .mf-skip-link{position:absolute;inset-inline-start:1rem;top:-4rem;z-index:1001;background:var(--accent);color:#100d06;padding:.5rem 1rem;border-radius:0 0 10px 10px;font-weight:700;text-decoration:none}
 .mf-skip-link:focus{top:0}
+
+/* Account/sign-in modal hosted by office-auth.js. Office's styles.css is not
+   loaded by the Explorer shell, so these fallbacks keep the panel centered
+   and on-screen instead of unstyled at the end of the document. */
+.office-modal{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:1rem;background:rgba(0,0,0,.72);backdrop-filter:blur(6px);overflow:auto}
+.office-modal-card{width:min(760px,100%);max-height:88vh;overflow:auto;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:1.2rem;color:var(--text);text-align:start;box-shadow:0 20px 70px rgba(0,0,0,.45)}
+.office-modal-card h2{font-size:1.15rem;color:var(--accent-strong);margin:0 0 .3rem}
+.office-modal-card p{font-size:.85rem;color:var(--muted);line-height:1.7}
+.office-modal-card label{display:block;font-size:.82rem;color:var(--accent);margin:.7rem 0 .3rem}
+.office-btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-height:40px;margin-top:.4rem;padding:.55rem 1rem;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-family:inherit;font-size:.9rem;font-weight:700;cursor:pointer}
+.office-btn.primary{background:linear-gradient(135deg,var(--accent),#8b6914);border-color:var(--accent);color:#100d06}
+.office-actions{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.8rem}
+.office-status{font-size:.82rem;padding:.55rem .7rem;border-radius:8px;background:var(--surface2);border:1px solid var(--border);margin-top:.7rem;white-space:pre-wrap}
+.office-status.ok{border-color:rgba(79,211,151,.4);color:var(--ok)}.office-status.err{border-color:rgba(204,34,34,.45);color:var(--danger)}.office-status.quota{max-height:180px;overflow:auto}
+.auth-provider{width:100%}
 /* Site-menu button is navigation chrome: the injected 3D layer must never
    turn it into a continuously moving/draggable orb (see js/mdm1-3d.js). */
 #mdm1m-btn{transform:none!important;touch-action:auto}

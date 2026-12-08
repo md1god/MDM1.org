@@ -27,7 +27,8 @@ test('browser smoke: loads, no errors, RTL, language persist, project, mobile+de
       await page.goto(base + '/', { waitUntil: 'networkidle' }); await page.waitForSelector('.mf-nav');
       assert.ok((await page.getAttribute('html', 'dir')) === 'rtl'); assert.ok((await page.getAttribute('html', 'lang')) === 'ar');
       assert.ok(/مستكشف/.test(await page.textContent('.mf-brand h1')));
-      // language toggle + persistence + no auto revert
+      // language toggle + persistence + no auto revert (control lives in settings)
+      await page.click('[data-section="settings"]'); await page.waitForSelector('#langToggle');
       await page.click('#langToggle'); await page.waitForTimeout(150);
       assert.equal(await page.getAttribute('html', 'lang'), 'en'); assert.equal(await page.getAttribute('html', 'dir'), 'ltr');
       await page.reload({ waitUntil: 'networkidle' }); await page.waitForSelector('.mf-nav'); assert.equal(await page.getAttribute('html', 'lang'), 'en');

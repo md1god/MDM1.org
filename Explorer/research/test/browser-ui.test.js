@@ -90,6 +90,8 @@ test('Explorer UI: navigation, research controls, Quran entry, and mobile layout
     assert.equal(await page.locator('#quranImportFile').getAttribute('type'), 'file');
 
     // Language switch remains persistent and UI errors are absent.
+    await page.click('[data-section="settings"]');
+    await page.waitForSelector('#langToggle');
     await page.click('#langToggle');
     assert.equal(await page.getAttribute('html', 'lang'), 'en');
     await page.reload({ waitUntil: 'networkidle' });
@@ -220,6 +222,8 @@ test('Explorer UI: sync panel opens and Ctrl+K focuses research search', { timeo
     await page.keyboard.press('Control+K');
     await page.waitForSelector('#q');
     await page.waitForFunction(() => document.activeElement && document.activeElement.id === 'q', null, { timeout: 5000 });
+    await page.click('[data-section="settings"]');
+    await page.waitForSelector('#cloudSyncBtn');
     await page.click('#cloudSyncBtn');
     await page.waitForSelector('#mufassirCloudSyncPanel');
     assert.equal(await page.locator('#mfSyncGoogle').count(), 1, 'fresh profile shows the Google sign-in button in the sync panel');
@@ -278,6 +282,8 @@ test('Explorer UI: skip link present and English understanding heading', { timeo
     await page.waitForSelector('.mf-nav');
     assert.equal(await page.locator('.mf-skip-link').count(), 1);
     assert.equal(await page.locator('.mf-skip-link').getAttribute('href'), '#content');
+    await page.click('[data-section="settings"]');
+    await page.waitForSelector('#langToggle');
     await page.click('#langToggle');
     await page.waitForFunction(() => document.documentElement.lang === 'en');
     assert.match(await page.textContent('.mf-skip-link'), /Skip to main content/);
@@ -386,6 +392,8 @@ test('Explorer UI: provider connection failure and offline recovery remain expli
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForSelector('.mf-nav', { timeout: 15000 });
     assert.ok(await page.locator('.mf-nav').count() === 1);
+    await page.click('[data-section="settings"]');
+    await page.waitForSelector('#appAccountCard', { timeout: 15000 });
     assert.ok(await page.locator('#langToggle').count() === 1);
     await context.close();
   } finally {
@@ -420,7 +428,7 @@ test('Explorer UI: QR pairing deep link opens the confirmation flow on mobile', 
   }
 });
 
-test('Explorer UI: account button survives section changes and responds to a click', { timeout: 90000 }, async (t) => {
+test('Explorer UI: app controls live in settings and the account panel opens on screen', { timeout: 90000 }, async (t) => {
   if (!canResolve('playwright')) { t.skip('playwright is not installed; run npm install and npx playwright install chromium'); return; }
   let chromium;
   try { chromium = require('playwright').chromium; } catch (error) { t.skip('Playwright could not be loaded: ' + error.message); return; }
@@ -434,10 +442,16 @@ test('Explorer UI: account button survives section changes and responds to a cli
     const page = await context.newPage();
     await page.goto(base + '/', { waitUntil: 'networkidle' });
     await page.waitForSelector('.mf-nav');
+    // The account/sync/language/install controls moved out of the top bar into settings.
+    assert.equal(await page.locator('#mdm1AuthBtn').count(), 0, 'account control is not injected into the top bar');
+    assert.equal(await page.locator('#cloudSyncBtn').count(), 0);
+    assert.equal(await page.locator('#langToggle').count(), 0);
+    await page.click('[data-section="settings"]');
     await page.waitForSelector('#mdm1AuthBtn', { timeout: 8000 });
-    for (const section of ['team', 'home', 'projects']) {
+    for (const section of ['team', 'home', 'projects', 'settings']) {
       await page.click(`[data-section="${section}"]`);
-      await page.waitForSelector('#mdm1AuthBtn', { timeout: 5000 });
+      if (section === 'settings') await page.waitForSelector('#mdm1AuthBtn', { timeout: 5000 });
+      else assert.equal(await page.locator('#mdm1AuthBtn').count(), 0, 'account control lives only in settings');
     }
     // Either the sign-in modal opens (configured) or an explicit "not configured" dialog shows (never a silent no-op).
     let dialogText = '';
@@ -446,6 +460,17 @@ test('Explorer UI: account button survives section changes and responds to a cli
     await page.waitForTimeout(600);
     const modal = await page.locator('#mdm1AuthModal').count();
     assert.ok(modal === 1 || /غير مهيّأ/.test(dialogText), 'account button must open the panel or explain why not');
+    if (modal === 1) {
+      const layout = await page.evaluate(() => {
+        const wrap = document.getElementById('mdm1AuthModal');
+        const card = wrap && wrap.querySelector('.office-modal-card');
+        if (!card) return null;
+        const r = card.getBoundingClientRect();
+        return { position: getComputedStyle(wrap).position, top: Math.round(r.top), bottom: Math.round(r.bottom), height: Math.round(r.height), viewport: innerHeight };
+      });
+      assert.equal(layout.position, 'fixed', 'auth panel must be a fixed overlay');
+      assert.ok(layout.top >= 0 && layout.top < layout.viewport, 'auth panel must render inside the viewport, not at the end of the document: ' + JSON.stringify(layout));
+    }
     await context.close();
   } finally {
     try { await browser.close(); } catch (error) {}
