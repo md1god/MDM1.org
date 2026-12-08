@@ -419,3 +419,36 @@ test('Explorer UI: QR pairing deep link opens the confirmation flow on mobile', 
     server.kill();
   }
 });
+
+test('Explorer UI: account button survives section changes and responds to a click', { timeout: 90000 }, async (t) => {
+  if (!canResolve('playwright')) { t.skip('playwright is not installed; run npm install and npx playwright install chromium'); return; }
+  let chromium;
+  try { chromium = require('playwright').chromium; } catch (error) { t.skip('Playwright could not be loaded: ' + error.message); return; }
+  let browser;
+  try {
+    browser = await chromium.launch({ headless: process.env.PW_HEADED !== '1', slowMo: process.env.PW_HEADED === '1' ? 80 : 0 });
+  } catch (error) { t.skip('Chromium is not installed: ' + error.message); return; }
+  const { server, base } = await startServer();
+  try {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const page = await context.newPage();
+    await page.goto(base + '/', { waitUntil: 'networkidle' });
+    await page.waitForSelector('.mf-nav');
+    await page.waitForSelector('#mdm1AuthBtn', { timeout: 8000 });
+    for (const section of ['team', 'home', 'projects']) {
+      await page.click(`[data-section="${section}"]`);
+      await page.waitForSelector('#mdm1AuthBtn', { timeout: 5000 });
+    }
+    // Either the sign-in modal opens (configured) or an explicit "not configured" dialog shows (never a silent no-op).
+    let dialogText = '';
+    page.once('dialog', async (d) => { dialogText = d.message(); await d.accept(); });
+    await page.click('#mdm1AuthBtn');
+    await page.waitForTimeout(600);
+    const modal = await page.locator('#mdm1AuthModal').count();
+    assert.ok(modal === 1 || /غير مهيّأ/.test(dialogText), 'account button must open the panel or explain why not');
+    await context.close();
+  } finally {
+    try { await browser.close(); } catch (error) {}
+    server.kill();
+  }
+});
