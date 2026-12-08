@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>حاسبة التقييم المرجّح زمنياً ونصف العمر مع محاكاة | MDM1</title>
+<meta name="description" content="أدخل تقييماتك مع تواريخها واختر نصف العمر أو فترة التأثير لحساب درجة مرجّحة زمنياً، مع عرض الاتجاه العام ومحاكاة أثر تقييم جديد. يعمل بالكامل داخل المتصفح.">
+<link rel="canonical" href="https://mdm1.org/tools/rating-decay-calculator.html">
+<meta property="og:title" content="حاسبة التقييم المرجّح زمنياً ونصف العمر مع محاكاة">
+<meta property="og:description" content="أدخل تقييماتك مع تواريخها واختر نصف العمر أو فترة التأثير لحساب درجة مرجّحة زمنياً، مع عرض الاتجاه العام ومحاكاة أثر تقييم جديد. يعمل بالكامل داخل المتصفح.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/tools/rating-decay-calculator.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "RatingDecay", "url": "https://mdm1.org/tools/rating-decay-calculator.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "ما الفرق بين نصف العمر وفترة التأثير؟", "acceptedAnswer": {"@type": "Answer", "text": "نصف العمر يخفض وزن التقييم إلى النصف كلما مضت مدة مساوية لقيمته، وهو تراجع أُسّي لا يصل إلى الصفر. أما فترة التأثير فتخفض الوزن خطياً حتى يصل إلى الصفر بعد انقضاء المدة كاملة، ثم لا يؤثر التقييم بعدها."}}, {"@type": "Question", "name": "كيف تُحسب الدرجة المرجّحة زمنياً؟", "acceptedAnswer": {"@type": "Answer", "text": "لكل تقييم وزن يعتمد على عمره بالنسبة لأحدث تقييم. تُضرب كل قيمة في وزنها، ثم يُقسم مجموع القيم الموزونة على مجموع الأوزان، فتكون التقييمات الأحدث أقوى تأثيراً."}}, {"@type": "Question", "name": "لماذا تختلف النتيجة عن المتوسط الثابت؟", "acceptedAnswer": {"@type": "Answer", "text": "المتوسط الثابت يعامل كل تقييم بالتساوي مهما كان قديماً. الدرجة المرجّحة زمنياً تعطي الأحدث وزناً أكبر، لذلك تعكس المستوى الحالي بدقة أكبر عندما تتحسن الجودة أو تسوء."}}, {"@type": "Question", "name": "كيف تعمل محاكاة التقييم الجديد؟", "acceptedAnswer": {"@type": "Answer", "text": "تحدد قيمة التقييم وعدد الأيام بعد آخر تقييم، فتضيفه الأداة إلى المجموعة وتعيد الحساب مع اعتماد تاريخه الجديد كمرجع، ثم تعرض النتيجة الجديدة ومقدار التغيّر."}}, {"@type": "Question", "name": "بأي صيغة أكتب التواريخ والقيم؟", "acceptedAnswer": {"@type": "Answer", "text": "اكتب كل تقييم في سطر منفصل: التاريخ بصيغة YYYY-MM-DD ثم فاصلة ثم القيمة، مثل 2026-12-05, 4.7. تأكد من أن القيمة ضمن المقياس المختار."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/tools/" class="nav-back">كل الأدوات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · أدوات مجانية</div>
+  <h1 class="page-title">RatingDecay</h1>
+  <p class="page-sub">أدخل تقييماتك مع تواريخها واختر نصف العمر أو فترة التأثير لحساب درجة مرجّحة زمنياً، مع عرض الاتجاه العام ومحاكاة أثر تقييم جديد. يعمل بالكامل داخل المتصفح.</p>
+</header>
+<main class="page-content">
+<div class="tool"><div class="card"><p id="intro">الدرجة المرجّحة زمنياً هي متوسط للتقييمات يمنح التقييمات الأحدث وزناً أكبر من التقييمات القديمة، فتعكس النتيجة مستوى الأداء الحالي بدلاً من أن يطغى عليها تاريخ طويل من التقييمات السابقة. أدخل تقييماتك مع تواريخها، ثم اختر بين نصف العمر ذي التراجع الأُسّي وفترة التأثير ذات التراجع الخطي، وستحصل على درجة واحدة دقيقة مع مقارنة مباشرة بالمتوسط الثابت، واتجاه عام يوضح هل الأداء يتحسن أم يتراجع. هذه الطريقة مفيدة للمنتجات والخدمات التي تتغير جودتها مع الوقت، مثل التطبيقات والمطاعم والدورات التدريبية، لأنها تعطي صورة أقرب إلى الواقع من رقم جامد لا يتغير. يمكنك أيضاً محاكاة إضافة تقييم جديد بضغطة واحدة لترى كيف ستتغير النتيجة قبل أن يحدث ذلك فعلاً. كل الحسابات تجري داخل متصفحك دون إرسال أي بيانات.</p>
+<p id="howto">اكتب كل تقييم في سطر مستقل بالصيغة: التاريخ ثم فاصلة ثم القيمة، مثل 2026-11-20, 4.5. استخدم تواريخ بصيغة YYYY-MM-DD وأدخل القيم ضمن المقياس الذي تختاره. حدّد الوحدة الزمنية لنصف العمر أو فترة التأثير، ثم اضغط زر الحساب لعرض الدرجة والاتجاه، وبعدها جرّب المحاكاة لرؤية أثر تقييم جديد.</p>
+<div id="form">
+<p id="modeRow"><label id="lblMode" for="mode">طريقة الترجيح</label></p>
+<select id="mode">
+<option id="optHalf" value="half">نصف العمر (تراجع أُسّي)</option>
+<option id="optLinear" value="period">فترة التأثير (تراجع خطي)</option>
+</select>
+<p id="decayRow"><label id="lblDecay" for="decayValue">قيمة نصف العمر أو فترة التأثير</label></p>
+<input id="decayValue" type="number" min="0.01" step="0.1" value="90" />
+<p id="unitRow"><label id="lblUnit" for="unit">الوحدة الزمنية</label></p>
+<select id="unit">
+<option id="optDays" value="d">أيام</option>
+<option id="optMonths" value="m" selected>أشهر</option>
+<option id="optYears" value="y">سنوات</option>
+</select>
+<p id="scaleRow"><label id="lblScale" for="scale">مقياس التقييم</label></p>
+<select id="scale">
+<option id="optScale5" value="5" selected>من 1 إلى 5</option>
+<option id="optScale10" value="10">من 1 إلى 10</option>
+<option id="optScale100" value="100">من 1 إلى 100</option>
+</select>
+<p id="ratingsRow"><label id="lblRatings" for="ratings">التقييمات، سطر لكل تقييم</label></p>
+<textarea id="ratings" rows="8">2026-01-10, 3.2
+2026-03-15, 3.8
+2026-06-01, 4.1
+2026-09-20, 4.4
+2026-12-05, 4.7</textarea>
+<small id="hint">الصيغة: التاريخ ثم فاصلة ثم القيمة، مثال 2026-12-05, 4.7</small>
+<br id="br1" />
+<button id="calcBtn" type="button">احسب الدرجة المرجّحة</button>
+</div>
+<p id="err"></p>
+<div class="out" id="out" style="display:none">
+<p id="scoreOut"><b id="scoreLbl">الدرجة المرجّحة زمنياً:</b> <b id="scoreVal">—</b></p>
+<p id="simpleOut"><b id="simpleLbl">المتوسط الثابت:</b> <b id="simpleVal">—</b></p>
+<p id="diffOut"><b id="diffLbl">الفرق بين الطريقتين:</b> <b id="diffVal">—</b></p>
+<p id="trendOut"><b id="trendLbl">الاتجاه العام:</b> <b id="trendVal">—</b></p>
+<p id="countOut"><b id="countLbl">عدد التقييمات المستخدمة:</b> <b id="countVal">—</b></p>
+<p id="simTitle"><b id="simTitleLbl">محاكاة تقييم جديد</b></p>
+<label id="lblSimVal" for="simValue">قيمة التقييم الجديد</label>
+<input id="simValue" type="number" step="0.1" value="4" />
+<label id="lblSimDays" for="simDays">بعد كم يوم من آخر تقييم؟</label>
+<input id="simDays" type="number" min="0" step="1" value="0" />
+<button id="simBtn" type="button">حاكِ التأثير</button>
+<p id="simOut"><b id="simLbl">النتيجة بعد إضافة التقييم:</b> <b id="simResultVal">—</b></p>
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>ما الفرق بين نصف العمر وفترة التأثير؟</h3><p>نصف العمر يخفض وزن التقييم إلى النصف كلما مضت مدة مساوية لقيمته، وهو تراجع أُسّي لا يصل إلى الصفر. أما فترة التأثير فتخفض الوزن خطياً حتى يصل إلى الصفر بعد انقضاء المدة كاملة، ثم لا يؤثر التقييم بعدها.</p><h3>كيف تُحسب الدرجة المرجّحة زمنياً؟</h3><p>لكل تقييم وزن يعتمد على عمره بالنسبة لأحدث تقييم. تُضرب كل قيمة في وزنها، ثم يُقسم مجموع القيم الموزونة على مجموع الأوزان، فتكون التقييمات الأحدث أقوى تأثيراً.</p><h3>لماذا تختلف النتيجة عن المتوسط الثابت؟</h3><p>المتوسط الثابت يعامل كل تقييم بالتساوي مهما كان قديماً. الدرجة المرجّحة زمنياً تعطي الأحدث وزناً أكبر، لذلك تعكس المستوى الحالي بدقة أكبر عندما تتحسن الجودة أو تسوء.</p><h3>كيف تعمل محاكاة التقييم الجديد؟</h3><p>تحدد قيمة التقييم وعدد الأيام بعد آخر تقييم، فتضيفه الأداة إلى المجموعة وتعيد الحساب مع اعتماد تاريخه الجديد كمرجع، ثم تعرض النتيجة الجديدة ومقدار التغيّر.</p><h3>بأي صيغة أكتب التواريخ والقيم؟</h3><p>اكتب كل تقييم في سطر منفصل: التاريخ بصيغة YYYY-MM-DD ثم فاصلة ثم القيمة، مثل 2026-12-05, 4.7. تأكد من أن القيمة ضمن المقياس المختار.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل الأدوات</a> · <a href="/pages/index.html" class="glow-gold">كل الصفحات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">أدوات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="age-calculator.html" style="color:var(--gold-bright);font-weight:700">حاسبة العمر بالسنوات والشهور والأيام والتاريخ الهجري</a><span style="opacity:.75"> — احسب عمرك بدقة بالسنوات والشهور والأيام، واعرف تاريخ ميلادك بالتقويم الهجري وموعد عيد ميلادك القادم وعدد…</span></li><li style="margin:.5rem 0"><a href="rent-vs-buy-calculator.html" style="color:var(--gold-bright);font-weight:700">حاسبة الإيجار مقابل التمليك: مقارنة التكلفة الإجمالية</a><span style="opacity:.75"> — قارن تكلفة الإيجار والتمليك خلال سنوات تحددها: احسب الدفعات والفائدة وتكاليف الملكية وزيادة الإيجار مع…</span></li><li style="margin:.5rem 0"><a href="speed-distance-time-calculator.html" style="color:var(--gold-bright);font-weight:700">حاسبة السرعة والمسافة والزمن</a><span style="opacity:.75"> — أدخل قيمتين من السرعة والمسافة والزمن لتحسب الأداة القيمة الثالثة فورًا، مع اختيار الكيلومتر أو الميل أو…</span></li><li style="margin:.5rem 0"><a href="split-bill-calculator.html" style="color:var(--gold-bright);font-weight:700">حاسبة تقسيم الفاتورة بين الأصدقاء مع البقشيش والضريبة</a><span style="opacity:.75"> — احسب نصيب كل شخص من الفاتورة بسهولة مع احتساب الضريبة والبقشيش وتقريب المبلغ. حاسبة سريعة وآمنة تعمل داخل…</span></li><li style="margin:.5rem 0"><a href="subagent-mission-simulator.html" style="color:var(--gold-bright);font-weight:700">لعبة محاكاة الوكيل الفرعي: اختر الأداة وأجب بدقة</a><span style="opacity:.75"> — العب دور وكيل فرعي داخل نظام ذكاء اصطناعي: اقرأ المهمة، اختر الأداة المناسبة لميزانيتك، واكتب إجابة دقيقة…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل الأدوات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-08 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+(function(){
+  'use strict';
+  var DAY=86400000;
+  var unitDays={d:1,m:30.4375,y:365.25};
+  function el(id){return document.getElementById(id);}
+  function fmt(n){return (Math.round(n*100)/100).toFixed(2);}
+
+  var ratingsEl=el('ratings'), modeEl=el('mode'), decayEl=el('decayValue'), unitEl=el('unit'), scaleEl=el('scale');
+  var calcBtn=el('calcBtn'), errEl=el('err'), out=el('out');
+  var scoreVal=el('scoreVal'), simpleVal=el('simpleVal'), diffVal=el('diffVal'), trendVal=el('trendVal'), countVal=el('countVal');
+  var simValueEl=el('simValue'), simDaysEl=el('simDays'), simBtn=el('simBtn'), simResultVal=el('simResultVal');
+  var current=null;
+
+  function parseRatings(text,min,max){
+    var lines=text.split('\n');
+    var arr=[], errors=[];
+    for(var i=0;i<lines.length;i++){
+      var line=lines[i].trim();
+      if(!line) continue;
+      var parts=line.split(/[,;]+/);
+      if(parts.length<2){errors.push('السطر '+(i+1)+': اكتب التاريخ ثم فاصلة ثم القيمة');continue;}
+      var t=Date.parse(parts[0].trim());
+      if(isNaN(t)){errors.push('السطر '+(i+1)+': تاريخ غير صالح');continue;}
+      var v=parseFloat(parts[1].trim());
+      if(isNaN(v)){errors.push('السطر '+(i+1)+': قيمة غير رقمية');continue;}
+      if(v<min||v>max){errors.push('السطر '+(i+1)+': القيمة يجب أن تكون بين '+min+' و '+max);continue;}
+      arr.push({t:t,v:v});
+    }
+    return {ratings:arr,errors:errors};
+  }
+
+  function compute(ratings,ref,mode,decayDays){
+    var sw=0,swr=0,swx=0,swy=0,swxx=0,swxy=0;
+    for(var i=0;i<ratings.length;i++){
+      var age=(ref-ratings[i].t)/DAY;
+      if(age<0) age=0;
+      var w;
+      if(mode==='half'){w=Math.pow(0.5,age/decayDays);}
+      else{w=1-age/decayDays; if(w<0) w=0;}
+      var x=-age, y=ratings[i].v;
+      sw+=w; swr+=w*y;
+      swx+=w*x; swy+=w*y; swxx+=w*x*x; swxy+=w*x*y;
+    }
+    var score= sw>0 ? swr/sw : 0;
+    var den= sw*swxx - swx*swx;
+    var slope= den!==0 ? (sw*swxy - swx*swy)/den : 0;
+    return {score:score,slope:slope};
+  }
+
+  function fail(errs){errEl.textContent=errs.join(' · '); out.style.display='none'; current=null;}
+
+  calcBtn.addEventListener('click',function(){
+    errEl.textContent='';
+    var max=parseFloat(scaleEl.value), min=1;
+    var parsed=parseRatings(ratingsEl.value,min,max);
+    var errs=parsed.errors.slice();
+    var decay=parseFloat(decayEl.value);
+    if(isNaN(decay)||decay<=0){errs.push('أدخل قيمة موجبة لنصف العمر أو فترة التأثير');}
+    var unit=unitEl.value;
+    if(!unitDays[unit]){errs.push('وحدة زمنية غير معروفة');}
+    if(parsed.ratings.length===0){errs.push('أضف تقييماً واحداً صالحاً على الأقل');}
+    if(errs.length){fail(errs);return;}
+    var rs=parsed.ratings.slice().sort(function(a,b){return a.t-b.t;});
+    var ref=rs[rs.length-1].t;
+    var decayDays=decay*unitDays[unit];
+    var res=compute(rs,ref,modeEl.value,decayDays);
+    var sum=0; for(var i=0;i<rs.length;i++) sum+=rs[i].v;
+    var simple=sum/rs.length;
+    var change30=res.slope*30;
+    var th=0.03*max;
+    var dir;
+    if(rs.length<2 || Math.abs(change30)<th){dir='مستقر تقريباً';}
+    else if(change30>0){dir='صاعد (تحسّن)';}
+    else{dir='هابط (تراجع)';}
+    var delta=res.score-simple;
+    var sign=delta>0?'+':'';
+    scoreVal.textContent=fmt(res.score)+' من '+max;
+    simpleVal.textContent=fmt(simple);
+    diffVal.textContent=sign+fmt(delta)+' نقطة';
+    trendVal.textContent=dir+'، بمعدل '+fmt(change30)+' نقطة كل 30 يوماً';
+    countVal.textContent=String(rs.length);
+    current={rs:rs,ref:ref,mode:modeEl.value,decayDays:decayDays,max:max,score:res.score};
+    simValueEl.value=fmt(Math.min(max,res.score));
+    out.style.display='block';
+  });
+
+  simBtn.addEventListener('click',function(){
+    if(!current){errEl.textContent='احسب الدرجة أولاً ثم جرّب المحاكاة';return;}
+    errEl.textContent='';
+    var v=parseFloat(simValueEl.value);
+    var d=parseFloat(simDaysEl.value);
+    var errs=[];
+    if(isNaN(v)||v<1||v>current.max){errs.push('قيمة التقييم الجديد يجب أن تكون بين 1 و '+current.max);}
+    if(isNaN(d)||d<0){errs.push('عدد الأيام يجب أن يكون صفراً أو أكثر');}
+    if(errs.length){errEl.textContent=errs.join(' · ');return;}
+    var simDate=current.ref+d*DAY;
+    var rs2=current.rs.concat([{t:simDate,v:v}]);
+    var res2=compute(rs2,simDate,current.mode,current.decayDays);
+    var diff=res2.score-current.score;
+    var sign=diff>0?'+':'';
+    simResultVal.textContent=fmt(res2.score)+' من '+current.max+' (تغيّر '+sign+fmt(diff)+' نقطة)';
+  });
+})();
+</script>
+</body>
+</html>
