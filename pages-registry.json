@@ -14015,5 +14015,24 @@
     "title": "RatingDecay",
     "date": "2026-12-08T07:00:00.000Z",
     "kind": "tool"
+  },
+  {
+    "number": 883,
+    "slug": "883",
+    "title": "RepoGraph — خطة مشروع كاملة",
+    "date": "2026-12-08T05:36:05.521Z",
+    "scoutId": "f98ccd1851",
+    "langs": [
+      "ar",
+      "en",
+      "es",
+      "pt",
+      "id",
+      "tr",
+      "fr",
+      "de",
+      "hi",
+      "ru"
+    ]
   }
 ]
