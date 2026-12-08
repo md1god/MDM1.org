@@ -154,3 +154,16 @@ test('commitDocumentIndex tombstones replaced chunks and refreshes doc/chunk ops
   assert.ok(!op('chunks', 'c-other'), 'chunks of other documents stay untouched');
   assert.ok(op('docs', 'd1').updatedAt >= op('chunks', 'c-old').updatedAt);
 });
+
+
+test('nextSyncTimestamp advances beyond a future timestamp observed from another device', async () => {
+  const store = new ST.Store(new ST.MemoryBackend());
+  await store.put('sync_meta', { id: 'docs:remote', store: 'docs', recordId: 'remote', updatedAt: 9000, deleted: true });
+  const originalNow = Date.now;
+  try {
+    Date.now = () => 100;
+    assert.equal(await store.nextSyncTimestamp(), 9001, 'local clock skew must not issue an operation older than an observed remote tombstone');
+  } finally {
+    Date.now = originalNow;
+  }
+});
