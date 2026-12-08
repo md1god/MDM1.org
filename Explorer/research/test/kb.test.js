@@ -79,6 +79,19 @@ test('delete source removes its chunks', async () => {
   assert.equal((await kb.listDocs(pid)).length, 0);
 });
 
+test('document deletion cannot cross project boundaries', async () => {
+  const { kb } = freshKB();
+  const foreign = await kb.indexDocument('project-B', {
+    name: 'private.txt', bytes: enc('بيانات خاصة بالمشروع ب'), sourceKey: 'private'
+  });
+  const before = await kb.listChunks('project-B');
+  const denied = await kb.removeDocument('project-A', foreign.doc.id);
+  assert.deepEqual(denied, { ok: false, reason: 'document-not-found-in-project' });
+  assert.deepEqual(await kb.listDocs('project-B'), [foreign.doc]);
+  assert.deepEqual(await kb.listChunks('project-B'), before);
+  assert.ok((await kb.search('project-B', 'بيانات خاصة', { mode: 'keyword' })).length > 0);
+});
+
 test('extract formats: MD TXT HTML CSV JSON DOCX', async () => {
   const { kb } = freshKB(); const pid = 'p';
   const files = [
