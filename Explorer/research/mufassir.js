@@ -1052,8 +1052,35 @@
       }).join('') : '<p class="mf-muted">' + esc(t('discNoProviders')) + '</p>') +
       '<p class="mf-muted">' + esc(t('discFamilyNote')) + '</p></div>' +
       '<div class="mf-card"><h3>' + esc(t('discExternal')) + '</h3><label class="mf-check"><input type="checkbox" id="discWeb" /> ' + esc(t('discWeb')) + '</label><label class="mf-check"><input type="checkbox" id="discHadith" /> ' + esc(t('discHadith')) + '</label><p class="mf-muted">' + esc(t('discExternalNote')) + '</p></div>' +
+      '<div class="mf-card"><h3>باحث خارجي (اختياري)</h3><p class="mf-muted">شغّل نموذجاً خارج التطبيق (مثلاً في موقعه) بنفس البرومبت، ثم الصق ردّه هنا ليدخل كباحث مستقل. مخرجه فرضية تُفحص مراجعه كغيره، لا دليل. لا يُرسل شيء من هنا لأي جهة.</p>' +
+        '<div class="mf-row-actions"><button class="mf-btn" type="button" id="discImpPrompt">📋 انسخ البرومبت للنموذج الخارجي</button></div>' +
+        '<label>العائلة (مثل deepseek، kimi) <input id="discImpFamily" /></label><label>اسم النموذج <input id="discImpModel" /></label>' +
+        '<label>ردّ النموذج (JSON) <textarea id="discImpText" rows="4"></textarea></label><div class="mf-row-actions"><button class="mf-btn" type="button" id="discImpAdd">+ أضف كباحث</button></div><div id="discImpList"></div></div>' +
       '<div class="mf-card"><label>' + esc(t('discQuestionLabel')) + '<textarea id="discQ" rows="3" placeholder="' + esc(t('discPlaceholder')) + '"></textarea></label><div class="mf-row-actions"><button class="mf-btn primary" id="discRun" type="button">' + esc(t('discRun')) + '</button></div></div><div id="discOut" aria-live="polite"></div>';
     content.insertAdjacentHTML('beforeend', '<div class="mf-card" id="discMemory"></div>'); renderMemoryList();
+    var imported = [];
+    function renderImported() {
+      var box = document.getElementById('discImpList'); if (!box) return;
+      box.innerHTML = imported.map(function (x, i) { return '<div class="mf-row"><strong>' + esc(x.family) + '</strong> · ' + esc(x.model || '—') + ' <small class="mf-muted">(' + x.text.length + ' حرف)</small> <button class="mf-btn" type="button" data-imp-del="' + i + '">حذف</button></div>'; }).join('');
+      box.querySelectorAll('[data-imp-del]').forEach(function (b) { b.addEventListener('click', function () { imported.splice(Number(b.getAttribute('data-imp-del')), 1); renderImported(); }); });
+    }
+    document.getElementById('discImpAdd').addEventListener('click', function () {
+      var f = document.getElementById('discImpFamily').value.trim(), m = document.getElementById('discImpModel').value.trim(), tx = document.getElementById('discImpText').value.trim();
+      if (!f || !tx) { toast('أدخل العائلة وردّ النموذج', 'err'); return; }
+      if (imported.some(function (x) { return x.family.toLowerCase() === f.toLowerCase(); })) { toast('هذه العائلة مضافة بالفعل', 'err'); return; }
+      imported.push({ family: f, model: m, text: tx }); document.getElementById('discImpText').value = ''; renderImported();
+    });
+    document.getElementById('discImpPrompt').addEventListener('click', async function () {
+      var q = document.getElementById('discQ').value.trim(), out = document.getElementById('discOut');
+      if (!q) { toast('اكتب السؤال أولاً', 'err'); return; }
+      if (!Discovery || !Discovery.externalPrompt || !Engine || !state.project) { toast('الوحدة أو المشروع غير جاهز', 'err'); return; }
+      try { state.quranCorpus = await Quran.load({ store: state.store }); } catch (e) { state.quranCorpus = null; }
+      var scope = Engine.scopeFor(q, state.quranCorpus), hits = []; try { hits = await state.kb.search(state.project.id, q, { mode: 'hybrid', k: 8 }) || []; } catch (e) { hits = []; }
+      var ev = hits.map(function (h) { return { chunkId: h.chunkId, file: h.file || '', section: h.section || '', kind: h.kind || h.category || 'project-source', text: h.text || h.snippet || '' }; });
+      var prompt = Discovery.externalPrompt(q, scope, ev, []);
+      try { await navigator.clipboard.writeText(prompt); toast('نُسخ البرومبت', 'ok'); }
+      catch (e) { out.innerHTML = '<textarea rows="8" style="width:100%" readonly>' + esc(prompt) + '</textarea>'; toast('انسخه يدوياً من الأسفل', 'ok'); }
+    });
     document.getElementById('discRun').addEventListener('click', async function () {
       var q = document.getElementById('discQ').value.trim(), out = document.getElementById('discOut'), btn = this;
       if (!q) return; if (!Discovery || !Engine) { out.innerHTML = '<p class="mf-warn">' + esc(t('discModuleMissing')) + '</p>'; return; }
@@ -1092,7 +1119,7 @@
         };
         var WM = window.MufassirWorkspaceMemory, memory = WM ? new WM.WorkspaceMemory(state.store, state.kb) : null, prior = [], memNote = '';
         if (memory) { try { var got = await memory.retrieve(state.project.id, q, { k: 6, fs: state.fs || null }); prior = got.hits || []; if (got.warning) memNote = got.warning; } catch (e) { memNote = 'تعذّر استرجاع الذاكرة: ' + (e && e.message || e); } }
-        var result = await Discovery.run(q, scope, evidence, profiles, strict, { isAllowed: usable, priorMemory: prior });
+        var result = await Discovery.run(q, scope, evidence, profiles, strict, { isAllowed: usable, priorMemory: prior, importedAnalyses: imported });
         out.innerHTML = renderDiscoveryResult(result) + (extNotes.length ? '<p class="mf-muted">' + extNotes.map(esc).join('<br>') + '</p>' : '') + (prior.length ? '<p class="mf-muted">استُرجع ' + prior.length + ' من أبحاث سابقة كسياق غير موثوق (ليست أدلة).</p>' : '') + (memNote ? '<p class="mf-warn">' + esc(memNote) + '</p>' : '');
         var DR = window.MufassirDiscoveryReport;
         if (DR && result) {

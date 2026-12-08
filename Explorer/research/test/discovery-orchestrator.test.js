@@ -115,3 +115,20 @@ test('external web/hadith evidence is flagged unverified in the source packet', 
   assert.equal(pk.evidence[0].unverifiedExternal, true);
   assert.equal(pk.evidence[1].unverifiedExternal, undefined);
 });
+
+test('imported analyses are validated like API output, flagged as imported, and never invent evidence', async () => {
+  const profiles = [profile('a','family-a'), profile('b','family-b'), profile('c','family-c')];
+  const generate = async (p, req) => ({ text: req.prompt.includes('أنت محلل مستقل') ? JSON.stringify({ summary: 's', claims: [{ text: 'دعوى من API', ayahRefs: ['18:1'], evidenceIds: ['lex-1'] }] }) : '{}', provider: 'p', model: p.model });
+  const imported = [
+    { family: 'deepseek', model: 'ds-x', text: '```json\n' + JSON.stringify({ summary: 'خارجي', claims: [{ text: 'دعوى خارجية', ayahRefs: ['18:1'], evidenceIds: ['lex-1'] }, { text: 'مختلقة', ayahRefs: ['99:99'], evidenceIds: [] }] }) + '\n```' },
+    { family: 'deepseek', model: 'dup', text: '{}' },
+    { family: 'kimi', model: 'k', text: 'ليس JSON' }
+  ];
+  const result = await Discovery.run('سؤال', scope, evidence, profiles, generate, { importedAnalyses: imported });
+  const ext = result.analyses.filter((a) => a.imported);
+  assert.equal(ext.length, 3);
+  assert.equal(ext[0].claims.length, 1); assert.equal(ext[0].rejected.length, 1); assert.equal(ext[0].provider, 'manual-import');
+  assert.equal(ext[1].error, 'duplicate-imported-family');
+  assert.equal(ext[2].status, 'invalid-output');
+  assert.ok(Discovery.externalPrompt('سؤال', scope, evidence, []).includes('أنت محلل مستقل'));
+});

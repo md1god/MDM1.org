@@ -143,6 +143,19 @@
       } catch (error) { return { id: id, family: familyOf(profile), profileId: profile.id || null, status: 'failed', claims: [], rejected: [], error: clean(error && error.message || error, 500) }; }
     }));
     analyses = settled;
+    /* Analyses produced outside the app (pasted by the user). Same schema validation as API analysts; always flagged as imported hypotheses. */
+    var importedFamilies = {};
+    (options.importedAnalyses || []).slice(0, 6).forEach(function (imp) {
+      var family = clean(imp && imp.family, 100).toLowerCase(), id = 'A' + (++sequence);
+      if (!family || importedFamilies[family]) { analyses.push({ id: id, family: family, status: 'failed', imported: true, claims: [], rejected: [], error: family ? 'duplicate-imported-family' : 'imported-family-required' }); return; }
+      importedFamilies[family] = true;
+      var parsed = parseJson(imp.text);
+      if (!parsed || !Array.isArray(parsed.claims)) { analyses.push({ id: id, family: family, model: clean(imp.model, 200), provider: 'manual-import', imported: true, status: 'invalid-output', claims: [], rejected: [], error: 'invalid-analyst-schema' }); return; }
+      var chk = validateClaims(parsed.claims, indexes, 40);
+      analyses.push({ id: id, family: family, model: clean(imp.model, 200), provider: 'manual-import', imported: true, sameFamilyAsApi: !!seenFamilies[family],
+        status: chk.accepted.length ? 'hypotheses-collected' : 'no-grounded-claims', summary: clean(parsed.summary, 1800), claims: chk.accepted, rejected: chk.rejected,
+        unknowns: (parsed.unknowns || []).slice(0, 20).map(function (x) { return clean(x, 500); }) });
+    });
     if (InferenceAudit && InferenceAudit.auditClaims) InferenceAudit.auditClaims(analyses, indexes);
     var claimIds = [], claimIndex = {};
     analyses.forEach(function (a) { a.claims.forEach(function (c, i) { c.id = a.id + '-C' + (i + 1); claimIds.push(c.id); claimIndex[c.id] = c; }); });
@@ -197,5 +210,6 @@
       analyses: analyses, verification: verification, adversarial: adversarial, synthesis: synthesis, roleFamilies: roleFamilies, roleWarnings: roleWarnings,
       epistemicNote: 'مخرجات النماذج فرضيات وتقارير قابلة للمراجعة، لا أدلة أولية ولا إثباتاً للحقيقة. سلامة المراجع لا تعني أن الاستنتاج لازم عنها. لا يوجد تصويت بالأغلبية.' };
   }
-  return { run: run, parseJson: parseJson, validateClaims: validateClaims, validateReview: validateReview, familyOf: familyOf, sourcePacket: sourcePacket };
+  function externalPrompt(question, scope, evidence, priorMemory) { return analystPrompt(question, sourcePacket(scope, evidence), priorMemory); }
+  return { run: run, externalPrompt: externalPrompt, parseJson: parseJson, validateClaims: validateClaims, validateReview: validateReview, familyOf: familyOf, sourcePacket: sourcePacket };
 }));
