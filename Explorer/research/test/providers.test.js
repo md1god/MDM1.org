@@ -302,3 +302,11 @@ test('keyUrlFor: key page per provider, none for local/bridge, host fallback for
 test('external generate requires provider consent and cannot be bypassed by a request flag', async () => {
   await assert.rejects(() => P.generate({ id: 'x', type: 'openrouter', baseUrl: 'https://openrouter.ai/api/v1', model: 'm', apiKey: 'k', consentSendData: false }, { prompt: 'hi', allowExternal: true }), /موافقة|إرسال/);
 });
+
+test('hintFor gives an actionable Arabic hint for quota, bad request, timeout and server errors', () => {
+  const P = require('../providers.js');
+  const prov = { type: 'openai-compatible', baseUrl: 'https://api.example.com/v1' };
+  const cases = [['HTTP 402 payment required', /الرصيد/], ['HTTP 429 slow down', /rate limit/], ['HTTP 400 bad', /صيغة الطلب/], ['The operation was aborted', /مهلة/], ['HTTP 504 gateway', /مهلة/], ['HTTP 503 unavailable', /خادم/], ['HTTP 401 no', /المفتاح/], ['{"error":"insufficient_quota"}', /الرصيد/]];
+  for (const [msg, re] of cases) assert.match(P.hintFor(new Error(msg), prov) || '', re, msg);
+  assert.equal(P.hintFor(new Error('something odd'), prov), null);
+});
