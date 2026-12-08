@@ -15,6 +15,7 @@
 - لكل مشروع: محادثات، مهام، مصادر، نتائج، إعدادات، فهرس بحثي، سجل زمني. فصل بيانات كل مشروع (IndexedDB `mufassir` + `projectId`).
 - مساحة عمل مستقلة + **بنية افتراضية قابلة للتعديل لا تُفرض**: `Quran, Tafsir, Hadith, Linguistics, Grammar, History, Research-Papers, References, Research, Results, Reports, Conversations, Index, Logs`.
 - أرشفة/استعادة، **حذف بعد تأكيد** + تنظيف كامل لبيانات المشروع، تصدير/استيراد bundle، سجل زمني.
+- **مزامنة سحابية مشفّرة طرفاً لطرف**: دمج سجلات الحذف والتعديل بين الأجهزة مع tombstones؛ تُحفظ إعدادات مساحة العمل المحلية (مسارات المجلدات ومقابض الصلاحيات) على الجهاز ولا تستبدلها نسخة المزامنة المنقّحة.
 
 **ربط مجلدات محلية + صلاحيات آمنة** (`research/fsaccess.js`, `research/safepath.js`, `bridge/mufassir-bridge.js`)
 - واجهة **File System Access API** (`showDirectoryPicker`, وضع readwrite) مع `queryPermission`/`requestPermission` وإعادة الطلب؛ معالجة إلغاء المستخدم ورفض الصلاحية. بدائل: `<input type=file webkitdirectory>` للرفع، و`webkitRelativePath`.
