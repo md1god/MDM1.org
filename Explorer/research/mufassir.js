@@ -1167,6 +1167,19 @@
             download({ text: true, data: '\ufeff' + md, mime: 'text/markdown;charset=utf-8', filename: 'تقرير-الاكتشاف-' + new Date().toISOString().slice(0, 10) + '.md' });
           });
         }
+        var followTests = result && result.synthesis && Array.isArray(result.synthesis.nextTests) ? result.synthesis.nextTests.filter(Boolean).slice(0, 6) : [];
+        if (followTests.length) {
+          out.insertAdjacentHTML('beforeend', '<div class="mf-card"><h4>🔁 جولة متابعة</h4><p class="mf-muted">اختر الاختبارات المقترحة التي تريد تشغيلها كجولة ثانية؛ تُرسل بنفس الإعدادات، وتُحفظ جولتها في الذاكرة لمقارنتها بالأولى.</p>' +
+            followTests.map(function (x, i) { return '<label class="mf-check"><input type="checkbox" data-follow="' + i + '"' + (i < 2 ? ' checked' : '') + ' /> ' + esc(x) + '</label>'; }).join('') +
+            '<div class="mf-row-actions"><button class="mf-btn primary" type="button" id="discFollow">▶️ شغّل جولة المتابعة</button></div></div>');
+          document.getElementById('discFollow').addEventListener('click', function () {
+            var picked = followTests.filter(function (_, i) { var c = document.querySelector('[data-follow="' + i + '"]'); return c && c.checked; }).slice(0, 3);
+            if (!picked.length) { toast('اختر اختباراً واحداً على الأقل', 'err'); return; }
+            var base = q.split('\n\nاختبار متابعة:')[0];
+            document.getElementById('discQ').value = base + '\n\nاختبار متابعة: ' + picked.map(function (x) { return String(x).slice(0, 300); }).join(' | ');
+            document.getElementById('discRun').click();
+          });
+        }
         if (memory && result && result.status !== 'not_run') { try { var rec = await memory.recordRun(state.project.id, WM.fromDiscovery(q, result, evidence, 'run-' + Date.now()), state.fs || null); out.insertAdjacentHTML('beforeend', '<p class="mf-muted">' + esc(t('runSavedMemory') + (rec.workspace && rec.workspace.synced ? t('runSavedWorkspace') : t('runSavedNoWorkspace'))) + '</p>'); renderMemoryList(); } catch (e) { out.insertAdjacentHTML('beforeend', '<p class="mf-warn">' + esc(t('memSaveFailedPrefix') + (e && e.message || String(e))) + '</p>'); } }
       } catch (err) { out.innerHTML = '<p class="mf-warn">' + esc(err && err.message || String(err)) + '</p>'; }
       finally { btn.disabled = false; }
