@@ -125,6 +125,30 @@ test('export + import bundle, no secrets, no cross-project ids', async () => {
   assert.equal((await store.byProject('docs', p.id)).length, 1);
 });
 
+test('full backup exports every project and restores them as new projects', async () => {
+  const { projects, store } = await fresh();
+  const a = await projects.create({ name: 'مشروع أ' });
+  const b = await projects.create({ name: 'مشروع ب' });
+  await store.put('docs', { id: a.id + ':d1', projectId: a.id, name: 'a1.md' });
+  await store.put('docs', { id: b.id + ':d2', projectId: b.id, name: 'b1.md' });
+  const backup = await projects.exportAll();
+  assert.equal(backup.format, 'mufassir-backup');
+  assert.equal(backup.version, 1);
+  assert.equal(backup.projects.length, 2);
+  assert.ok(backup.projects.every(x => x.format === 'mufassir-project'));
+
+  const target = await fresh();
+  const res = await target.projects.importAll(backup);
+  assert.deepEqual(res, { imported: 2, failed: [] });
+  const restored = await target.projects.list();
+  assert.equal(restored.length, 2);
+  assert.deepEqual(restored.map(p => p.name.replace(' (مستورد)', '')).sort(), ['مشروع أ', 'مشروع ب']);
+  assert.ok(restored.every(p => p.id !== a.id && p.id !== b.id), 'restore must not overwrite original ids');
+  assert.equal((await target.store.all('docs')).length, 2);
+
+  await assert.rejects(() => target.projects.importAll({ projects: [] }), /غير صالح/);
+});
+
 test('export resets workspace paths; import drops local paths and unknown stores', async () => {
   const { projects, store } = await fresh();
   const p = await projects.create({ name: 'x' });

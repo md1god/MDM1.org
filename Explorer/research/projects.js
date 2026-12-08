@@ -99,6 +99,34 @@
     });
   };
 
+  /* Whole-workspace backup: one JSON with a project bundle per project, and a
+     restore that re-imports each bundle as a NEW project id (never overwrites
+     kv/projects of the running app). */
+  Projects.prototype.exportAll = function () {
+    var self = this;
+    return this.list().then(function (ps) {
+      var out = [];
+      var chain = Promise.resolve();
+      ps.forEach(function (p) {
+        chain = chain.then(function () { return self.exportBundle(p.id).then(function (bundle) { out.push(bundle); }, function () {}); });
+      });
+      return chain.then(function () { return { format: 'mufassir-backup', version: 1, exported: util.now(), projects: out }; });
+    });
+  };
+
+  Projects.prototype.importAll = function (backup) {
+    var self = this;
+    if (!backup || backup.format !== 'mufassir-backup' || !Array.isArray(backup.projects)) return Promise.reject(new Error('ملف نسخة احتياطية غير صالح'));
+    var out = { imported: 0, failed: [] };
+    var chain = Promise.resolve();
+    backup.projects.forEach(function (bundle) {
+      chain = chain.then(function () {
+        return self.importBundle(bundle).then(function () { out.imported++; }, function (e) { out.failed.push(String(e && e.message || e).slice(0, 200)); });
+      });
+    });
+    return chain.then(function () { return out; });
+  };
+
   var IMPORT_STORES = ['docs', 'chunks', 'tasks', 'reports', 'team', 'conversations', 'logs'];
 
   /* Import a previously exported bundle into a NEW project id (no cross-project mixing).

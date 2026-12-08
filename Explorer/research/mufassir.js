@@ -1221,7 +1221,9 @@
       '<p class="mf-muted">' + esc(t('noProvider')) + '</p><p class="mf-muted">' + esc(t('offlineNote')) + '</p></div>' +
       '<div class="mf-card"><h3>المزوّدون المتصلون</h3><p class="mf-muted">كل مزوّد تحفظه يبقى متصلاً. تُجرَّب المزوّدات بالترتيب وينتقل البحث للتالي إن فشل أو انتهت حصة الأول.</p><div id="connList"></div><div class="mf-row-actions"><button class="mf-btn primary" type="button" id="syncAll">مزامنة واختبار كل المزوّدين</button></div><div id="syncResult" class="mf-muted"></div></div>' +
       '<div class="mf-card"><h3>' + esc(t('privacyNote')) + '</h3><p class="mf-muted">' + esc(t('browserLimits')) + '</p>' +
-      '<div class="mf-row-actions"><button class="mf-btn" id="exportProject">' + esc(t('exportProject')) + '</button><button class="mf-btn" id="importProject">' + esc(t('importProject')) + '</button><input type="file" id="importFile" accept="application/json" hidden /></div></div>';
+      '<div class="mf-row-actions"><button class="mf-btn" id="exportProject">' + esc(t('exportProject')) + '</button><button class="mf-btn" id="importProject">' + esc(t('importProject')) + '</button><input type="file" id="importFile" accept="application/json" hidden /></div>' +
+      '<div class="mf-row-actions"><button class="mf-btn primary" id="backupAll">' + esc(t('backupAll')) + '</button><button class="mf-btn" id="restoreAll">' + esc(t('restoreAll')) + '</button><input type="file" id="restoreFile" accept="application/json" hidden /></div>' +
+      '<p class="mf-muted" id="backupStatus" aria-live="polite">' + esc(t('backupNote')) + '</p></div>';
 
     renderProviderHub();
     document.getElementById('langToggle').addEventListener('click', function () { I.toggle(); render(); });
@@ -1248,6 +1250,26 @@
     document.getElementById('exportProject').addEventListener('click', async function () { var bundle = await state.projects.exportBundle(state.project.id); download({ data: JSON.stringify(bundle, null, 2), mime: 'application/json', filename: 'mufassir-project-' + state.project.id + '.json', text: true }); });
     document.getElementById('importProject').addEventListener('click', function () { document.getElementById('importFile').click(); });
     document.getElementById('importFile').addEventListener('change', async function (e) { var f = e.target.files[0]; if (!f) return; try { var bundle = JSON.parse(await f.text()); var proj = await state.projects.importBundle(bundle); state.project = proj; render(); } catch (err) { toast(err.message, 'err'); } });
+    var backupStatus = document.getElementById('backupStatus');
+    document.getElementById('backupAll').addEventListener('click', async function () {
+      try {
+        var backup = await state.projects.exportAll();
+        download({ data: JSON.stringify(backup, null, 2), mime: 'application/json', filename: 'mufassir-backup-' + new Date().toISOString().slice(0, 10) + '.json', text: true });
+        if (backupStatus) backupStatus.textContent = t('backupDonePrefix') + backup.projects.length + t('backupDoneSuffix');
+      } catch (err) { toast(err.message || String(err), 'err'); }
+    });
+    document.getElementById('restoreAll').addEventListener('click', function () { document.getElementById('restoreFile').click(); });
+    document.getElementById('restoreFile').addEventListener('change', async function (e) {
+      var f = e.target.files[0]; if (!f) return;
+      if (!window.confirm(t('confirmRestoreAll'))) { e.target.value = ''; return; }
+      try {
+        var backup = JSON.parse(await f.text());
+        var res = await state.projects.importAll(backup);
+        if (backupStatus) backupStatus.textContent = t('restoreDonePrefix') + res.imported + (res.failed.length ? t('restoreFailedPrefix') + res.failed.length : '');
+        render();
+      } catch (err) { toast(err.message || String(err), 'err'); }
+      finally { e.target.value = ''; }
+    });
   }
 
   async function refreshProviderHealth(provider, result) {
