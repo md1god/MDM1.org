@@ -84,6 +84,20 @@ test('atomic purge removes project records and current selection', async () => {
   assert.equal(await projects.current(), null);
 });
 
+test('full backup fails visibly instead of silently omitting an unexportable project', async () => {
+  const { projects } = await fresh();
+  const a = await projects.create({ name: 'exportable' });
+  const b = await projects.create({ name: 'must not be omitted' });
+  const original = projects.exportBundle.bind(projects);
+  projects.exportBundle = function (id) {
+    if (id === b.id) return Promise.reject(new Error('simulated export read failure'));
+    return original(id);
+  };
+  await assert.rejects(() => projects.exportAll(), /simulated export read failure/);
+  assert.ok(await projects.get(a.id));
+  assert.ok(await projects.get(b.id));
+});
+
 test('import preserves distinct plain ids and strips only the source project prefix', async () => {
   const { projects, store } = await fresh();
   const source = await projects.create({ name: 'source' });
