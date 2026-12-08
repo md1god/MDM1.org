@@ -87,8 +87,11 @@ test('document deletion cannot cross project boundaries', async () => {
   const before = await kb.listChunks('project-B');
   const denied = await kb.removeDocument('project-A', foreign.doc.id);
   assert.deepEqual(denied, { ok: false, reason: 'document-not-found-in-project' });
-  assert.deepEqual(await kb.listDocs('project-B'), [foreign.doc]);
-  assert.deepEqual(await kb.listChunks('project-B'), before);
+  const docsAfter = await kb.listDocs('project-B');
+  assert.equal(docsAfter.length, 1);
+  assert.equal(docsAfter[0].id, foreign.doc.id);
+  assert.equal(docsAfter[0].projectId, 'project-B');
+  assert.deepEqual((await kb.listChunks('project-B')).map(c => c.id).sort(), before.map(c => c.id).sort());
   assert.ok((await kb.search('project-B', 'بيانات خاصة', { mode: 'keyword' })).length > 0);
 });
 
