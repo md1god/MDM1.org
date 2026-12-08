@@ -58,11 +58,19 @@
     var onStatus = options.onStatus || function () {};
     function report(patch) { status = Object.assign({}, status, patch); try { onStatus(Object.assign({}, status)); } catch (e) {} }
     function notify() { if (active && !silent) { clearTimeout(timer); timer = setTimeout(function () { syncNow().catch(function (e) { report({ error: e.message }); }); }, 1800); } }
-    async function nextSyncTimestamp() {
+    var fallbackClockTail = Promise.resolve(), fallbackClockLast = 0;
+    function nextSyncTimestamp() {
       if (typeof store.nextSyncTimestamp === 'function') return store.nextSyncTimestamp();
-      var ops = await all0(META_STORE);
-      var observed = (ops || []).reduce(function (max, op) { return Math.max(max, Number(op && op.updatedAt) || 0); }, 0);
-      return Math.max(Date.now(), observed + 1);
+      function issue() {
+        return all0(META_STORE).then(function (ops) {
+          var observed = (ops || []).reduce(function (max, op) { return Math.max(max, Number(op && op.updatedAt) || 0); }, 0);
+          fallbackClockLast = Math.max(Date.now(), observed + 1, fallbackClockLast + 1);
+          return fallbackClockLast;
+        });
+      }
+      var next = fallbackClockTail.then(issue, issue);
+      fallbackClockTail = next.then(function () {}, function () {});
+      return next;
     }
 
     // Persist operation timestamps and tombstones locally; these enable safe merge/deletion across devices.
