@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تحليل منحنيات الضوء الفلكية من CSV داخل المتصفح | MDM1</title>
+<meta name="description" content="أداة ويب تعمل بالكامل داخل المتصفح لتحليل بيانات الضوء الفلكية المستوردة من ملفات CSV، تشمل تسوية المنحنى، إزالة الاتجاه، اكتشاف الدورة، طيّ البيانات وتصدير النتائج كصورة أو ملف JSON.">
+<link rel="canonical" href="https://mdm1.org/apps/lightcurve-period-finder.html">
+<meta property="og:title" content="تحليل منحنيات الضوء الفلكية من CSV داخل المتصفح">
+<meta property="og:description" content="أداة ويب تعمل بالكامل داخل المتصفح لتحليل بيانات الضوء الفلكية المستوردة من ملفات CSV، تشمل تسوية المنحنى، إزالة الاتجاه، اكتشاف الدورة، طيّ البيانات وتصدير النتائج كصورة أو ملف JSON.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/lightcurve-period-finder.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app{
+  direction: rtl;
+  text-align: right;
+  margin: 1rem;
+  padding: 1rem;
+  background: var(--dark);
+  color: var(--light);
+}
+.app .row{
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+.app label{
+  margin: 0;
+  font-size: 0.95rem;
+}
+.app input[type="file"],
+.app input[type="number"]{
+  background: var(--dark);
+  border: 1px solid var(--gold-dim);
+  color: var(--light);
+  padding: 0.3rem;
+}
+.app canvas{
+  border: 1px solid var(--gold);
+  background: var(--dark);
+  display: block;
+  margin: 0.5rem auto;
+}
+.app .out{
+  display: block;
+  margin-top: 0.5rem;
+  padding: 0.5rem;
+  background: var(--gold-dim);
+  color: var(--dark);
+  font-family: monospace;
+  white-space: pre-wrap;
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "LightFold", "url": "https://mdm1.org/apps/lightcurve-period-finder.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "ما هو الحد الأقصى لحجم ملف CSV؟", "acceptedAnswer": {"@type": "Answer", "text": "لا توجد قيود صارمة، لكن الأداء قد يتباطأ مع ملفات تتجاوز بضعة آلاف من النقاط."}}, {"@type": "Question", "name": "هل يمكن تعديل طريقة التسوية؟", "acceptedAnswer": {"@type": "Answer", "text": "التطبيق يستخدم متوسط نافذة ثابتة (5 نقاط). لتعديلها يلزم تعديل الكود."}}, {"@type": "Question", "name": "هل تدعم صيغ أخرى غير CSV؟", "acceptedAnswer": {"@type": "Answer", "text": "في الوقت الحالي يدعم فقط CSV بفاصل فاصلة أو فاصلة منقوطة. يمكن إضافة صيغ أخرى بتعديل الكود."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">LightFold</h1>
+  <p class="page-sub">أداة ويب تعمل بالكامل داخل المتصفح لتحليل بيانات الضوء الفلكية المستوردة من ملفات CSV، تشمل تسوية المنحنى، إزالة الاتجاه، اكتشاف الدورة، طيّ البيانات وتصدير النتائج كصورة أو ملف JSON.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app card">
+<p>تطبيق ويب لتحليل منحنيات الضوء الفلكية يقدم طريقة سريعة ومباشرة لاستيراد ملف CSV يحتوي على الوقت والسطوع، ثم عرض المنحنى على لوحة رسم، مع إمكانية تسوية البيانات وإزالة الاتجاه العام. بعد ذلك يمكن البحث عن دورة دورية محتملة، طيّ المنحنى على الدورة المكتشفة لإظهار عبور الكواكب، وأخيراً تصدير الرسم أو البيانات للمتابعة خارج المتصفح. كل ذلك يتم داخل المتصفح دون أي خوادم أو تسجيلات.</p>
+<div class="row">
+<label for="csvFile">ملف CSV</label>
+<input type="file" id="csvFile" accept=".csv">
+</div>
+<div class="row">
+<label><input type="checkbox" id="smooth"> تسوية</label>
+<label><input type="checkbox" id="detrend"> إزالة الاتجاه</label>
+</div>
+<div class="row">
+<label for="period">دورة مبدئية (يوم)</label>
+<input type="number" id="period" min="0" step="any">
+<button class="button" id="analyze">تحليل</button>
+</div>
+<canvas id="plot" width="800" height="400"></canvas>
+<div class="row">
+<button class="button" id="exportImg">تصدير صورة</button>
+<button class="button sec" id="exportJson">تصدير JSON</button>
+<input type="file" id="importJson" accept=".json" style="display:none">
+<button class="button sec" id="loadJson">استيراد JSON</button>
+</div>
+<output class="out" id="result"></output>
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>ما هو الحد الأقصى لحجم ملف CSV؟</h3><p>لا توجد قيود صارمة، لكن الأداء قد يتباطأ مع ملفات تتجاوز بضعة آلاف من النقاط.</p><h3>هل يمكن تعديل طريقة التسوية؟</h3><p>التطبيق يستخدم متوسط نافذة ثابتة (5 نقاط). لتعديلها يلزم تعديل الكود.</p><h3>هل تدعم صيغ أخرى غير CSV؟</h3><p>في الوقت الحالي يدعم فقط CSV بفاصل فاصلة أو فاصلة منقوطة. يمكن إضافة صيغ أخرى بتعديل الكود.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="llm-call-tracer.html" style="color:var(--gold-bright);font-weight:700">تحليل استدعاءات نماذج اللغة والوكيل مباشرة في المتصفح</a><span style="opacity:.75"> — أداة تتيح لك استكشاف وتحليل سجلات JSON لاستدعاءات نماذج اللغة والوكيل، مع رسوم بيانية للتكلفة والرموز…</span></li><li style="margin:.5rem 0"><a href="local-data-backup.html" style="color:var(--gold-bright);font-weight:700">نسخ احتياطي محلي لبياناتك: تصدير واستيراد آمن داخل المتصفح</a><span style="opacity:.75"> — أنشئ نسخة احتياطية من ملاحظاتك وجهات اتصالك وقوائمك ومرفقاتك كملف واحد قابل للتنزيل، مع تشفير اختياري…</span></li><li style="margin:.5rem 0"><a href="local-dataset-studio.html" style="color:var(--gold-bright);font-weight:700">استوديو معالجة بيانات داخل المتصفح</a><span style="opacity:.75"> — يقوم بمعالجة ملفات CSV وJSON وJSONL بالكامل داخل المتصفح مع معاينة وبحث وتصفية ونظافة وتقسيم وتصدير وحفظ…</span></li><li style="margin:.5rem 0"><a href="local-photo-library.html" style="color:var(--gold-bright);font-weight:700">مكتبة صور محلية: عرض، وسوم، بحث وتصدير داخل المتصفح</a><span style="opacity:.75"> — نظّم مكتبتك من الصور المحلية داخل المتصفح: سحب وإفلات، استخراج EXIF والتاريخ، وسوم مخصصة، بحث سريع، مصغرات…</span></li><li style="margin:.5rem 0"><a href="local-semantic-analytics.html" style="color:var(--gold-bright);font-weight:700">استوديو تحليل بيانات محلي في المتصفح</a><span style="opacity:.75"> — استوديو تحليلي يعمل بالكامل في المتصفح لاستيراد CSV/JSON وبناء نموذج دلالي واستعلام البيانات وإنشاء رسوم…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-08 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+(function(){
+  const fileInput=document.getElementById('csvFile');
+  const smoothChk=document.getElementById('smooth');
+  const detrendChk=document.getElementById('detrend');
+  const periodInput=document.getElementById('period');
+  const analyzeBtn=document.getElementById('analyze');
+  const canvas=document.getElementById('plot');
+  const ctx=canvas.getContext('2d');
+  const resultOut=document.getElementById('result');
+  const exportImgBtn=document.getElementById('exportImg');
+  const exportJsonBtn=document.getElementById('exportJson');
+  const importJsonInput=document.getElementById('importJson');
+  const loadJsonBtn=document.getElementById('loadJson');
+  let rawData=[];
+  let processedData=[];
+  let currentPeriod=null;
+
+  function log(msg){ resultOut.textContent+=msg+'\n'; }
+  function clearLog(){ resultOut.textContent=''; }
+
+  function parseCSV(text){
+    const lines=text.split(/\r?\n/).filter(l=>l.trim()!=='' );
+    const data=[];
+    for(const line of lines){
+      const parts=line.split(/[,;]\s*/);
+      if(parts.length>=2){
+        const t=parseFloat(parts[0]);
+        const f=parseFloat(parts[1]);
+        if(!isNaN(t)&&!isNaN(f)){
+          data.push({t,f});
+        }
+      }
+    }
+    return data;
+  }
+
+  function movingAverage(arr,win){
+    const res=[];
+    const half=Math.floor(win/2);
+    for(let i=0;i<arr.length;i++){
+      let sum=0, cnt=0;
+      for(let j=i-half;j<=i+half;j++){
+        if(j>=0 && j<arr.length){
+          sum+=arr[j].f;
+          cnt++;
+        }
+      }
+      res.push({t:arr[i].t, f:sum/cnt});
+    }
+    return res;
+  }
+
+  function linearDetrend(arr){
+    const n=arr.length;
+    let sumX=0,sumY=0,sumXY=0,sumXX=0;
+    for(const p of arr){
+      sumX+=p.t;
+      sumY+=p.f;
+      sumXY+=p.t*p.f;
+      sumXX+=p.t*p.t;
+    }
+    const slope=(n*sumXY - sumX*sumY)/(n*sumXX - sumX*sumX);
+    const intercept=(sumY - slope*sumX)/n;
+    return arr.map(p=>({t:p.t, f:p.f - (slope*p.t+intercept)}));
+  }
+
+  function detectPeriod(arr){
+    const times=arr.map(p=>p.t);
+    const flux=arr.map(p=>p.f);
+    const minT=Math.min(...times);
+    const maxT=Math.max(...times);
+    const range=maxT-minT;
+    const step=range/500;
+    let bestPeriod=0, bestVar=Infinity;
+    for(let p=step;p<range;p+=step){
+      const phases=flux.map((v,i)=>({phase:((times[i]-minT)%p)/p, v}));
+      phases.sort((a,b)=>a.phase-b.phase);
+      const bins=20;
+      const binSize=1/bins;
+      const binVals=Array(bins).fill(0);
+      const binCnt=Array(bins).fill(0);
+      for(const pt of phases){
+        const idx=Math.min(bins-1,Math.floor(pt.phase/binSize));
+        binVals[idx]+=pt.v;
+        binCnt[idx]++;
+      }
+      const means=binVals.map((sum,i)=>sum/binCnt[i]||0);
+      const meanOverall=means.reduce((a,b)=>a+b,0)/bins;
+      const variance=means.reduce((s,m)=>s+(m-meanOverall)*(m-meanOverall),0);
+      if(variance<bestVar){
+        bestVar=variance;
+        bestPeriod=p;
+      }
+    }
+    return bestPeriod;
+  }
+
+  function foldData(arr,period){
+    const minT=Math.min(...arr.map(p=>p.t));
+    return arr.map(p=>({
+      phase:((p.t-minT)%period)/period,
+      f:p.f
+    }));
+  }
+
+  function drawPlot(arr){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    const margin=40;
+    const w=canvas.width-2*margin;
+    const h=canvas.height-2*margin;
+    const xs=arr.map(p=>p.t);
+    const ys=arr.map(p=>p.f);
+    const minX=Math.min(...xs);
+    const maxX=Math.max(...xs);
+    const minY=Math.min(...ys);
+    const maxY=Math.max(...ys);
+    function tx(x){ return margin + (x-minX)/(maxX-minX)*w; }
+    function ty(y){ return canvas.height - margin - (y-minY)/(maxY-minY)*h; }
+    ctx.strokeStyle=varGet('--gold');
+    ctx.beginPath();
+    ctx.moveTo(margin,margin);
+    ctx.lineTo(margin,canvas.height-margin);
+    ctx.lineTo(canvas.width-margin,canvas.height-margin);
+    ctx.stroke();
+    ctx.fillStyle=varGet('--gold-bright');
+    ctx.beginPath();
+    for(let i=0;i<arr.length;i++){
+      const px=tx(arr[i].t);
+      const py=ty(arr[i].f);
+      if(i===0) ctx.moveTo(px,py);
+      else ctx.lineTo(px,py);
+    }
+    ctx.stroke();
+  }
+
+  function varGet(name){
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  }
+
+  fileInput.addEventListener('change',function(){
+    const file=this.files[0];
+    if(!file) return;
+    const reader=new FileReader();
+    reader.onload=function(e){
+      rawData=parseCSV(e.target.result);
+      clearLog();
+      log('تم تحميل '+rawData.length+' نقطة.');
+    };
+    reader.readAsText(file);
+  });
+
+  analyzeBtn.addEventListener('click',function(){
+    if(rawData.length===0){
+      log('الرجاء تحميل ملف CSV أولاً.');
+      return;
+    }
+    processedData=rawData.slice();
+    if(smoothChk.checked){
+      processedData=movingAverage(processedData,5);
+      log('تم تطبيق التسوية.');
+    }
+    if(detrendChk.checked){
+      processedData=linearDetrend(processedData);
+      log('تم إزالة الاتجاه العام.');
+    }
+    let period=parseFloat(periodInput.value);
+    if(isNaN(period)||period<=0){
+      period=detectPeriod(processedData);
+      log('تم اكتشاف دورة تقريبية: '+period.toFixed(4)+' يوم.');
+    }else{
+      log('تم استخدام الدورة المُدخلة: '+period.toFixed(4)+' يوم.');
+    }
+    currentPeriod=period;
+    const folded=foldData(processedData,period);
+    drawPlot(folded.map(p=>({t:p.phase, f:p.f})));
+    log('تم رسم المنحنى المطوي.');
+  });
+
+  exportImgBtn.addEventListener('click',function(){
+    const dataURL=canvas.toDataURL('image/png');
+    const a=document.createElement('a');
+    a.href=dataURL;
+    a.download='lightcurve.png';
+    a.click();
+  });
+
+  exportJsonBtn.addEventListener('click',function(){
+    const payload={
+      raw:rawData,
+      processed:processedData,
+      period:currentPeriod
+    };
+    const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url;
+    a.download='lightcurve.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  loadJsonBtn.addEventListener('click',function(){
+    importJsonInput.click();
+  });
+
+  importJsonInput.addEventListener('change',function(){
+    const file=this.files[0];
+    if(!file) return;
+    const reader=new FileReader();
+    reader.onload=function(e){
+      try{
+        const obj=JSON.parse(e.target.result);
+        rawData=obj.raw||[];
+        processedData=obj.processed||[];
+        currentPeriod=obj.period||null;
+        drawPlot(processedData.map(p=>({t:p.t, f:p.f})));
+        clearLog();
+        log('تم استيراد البيانات من ملف JSON.');
+      }catch(err){
+        log('خطأ في قراءة ملف JSON.');
+      }
+    };
+    reader.readAsText(file);
+  });
+})();
+</script>
+</body>
+</html>
