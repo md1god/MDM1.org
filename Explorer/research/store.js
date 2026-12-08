@@ -50,8 +50,19 @@
       seen[key] = true;
     }, this);
     if (!project || project.id == null || this.data.projects.has(project.id)) throw new Error('تعارض معرّف المشروع المستورد');
-    staged.forEach(function (entry) { this.data[entry.store].set(entry.row.id, entry.row); }, this);
+    var now = Date.now(), seq = 0;
+    staged.forEach(function (entry) {
+      this.data[entry.store].set(entry.row.id, entry.row);
+      this.data.sync_meta.set(entry.store + ':' + String(entry.row.id), {
+        id: entry.store + ':' + String(entry.row.id), store: entry.store,
+        recordId: String(entry.row.id), updatedAt: now + (seq++), deleted: false
+      });
+    }, this);
     this.data.projects.set(project.id, clone(project));
+    this.data.sync_meta.set('projects:' + String(project.id), {
+      id: 'projects:' + String(project.id), store: 'projects',
+      recordId: String(project.id), updatedAt: now + (seq++), deleted: false
+    });
     this.data.kv.set('mufassir.currentProjectId', { id: 'mufassir.currentProjectId', value: project.id });
     return Promise.resolve(project);
   };
@@ -150,7 +161,7 @@
     records = Array.isArray(records) ? records : [];
     return self.open().then(function (db) {
       return new Promise(function (resolve, reject) {
-        var names = ['projects', 'kv'].concat(allowed);
+        var names = ['projects', 'kv', 'sync_meta'].concat(allowed);
         var tx;
         try { tx = db.transaction(names, 'readwrite'); }
         catch (error) { reject(error); return; }
@@ -166,10 +177,15 @@
         tx.onabort = function () { if (!failed) { failed = true; reject(tx.error || new Error('تم إلغاء الاستيراد الذرّي للمشروع')); } };
         try {
           tx.objectStore('projects').add(project);
+          var now = Date.now(), seq = 0;
           records.forEach(function (entry) {
             if (!entry || allowed.indexOf(entry.store) < 0 || !entry.row || entry.row.id == null) throw new Error('سجل استيراد غير صالح');
             tx.objectStore(entry.store).add(entry.row);
+            var metaId = entry.store + ':' + String(entry.row.id);
+            tx.objectStore('sync_meta').put({ id: metaId, store: entry.store, recordId: String(entry.row.id), updatedAt: now + (seq++), deleted: false });
           });
+          var projectMetaId = 'projects:' + String(project.id);
+          tx.objectStore('sync_meta').put({ id: projectMetaId, store: 'projects', recordId: String(project.id), updatedAt: now + (seq++), deleted: false });
           tx.objectStore('kv').put({ id: 'mufassir.currentProjectId', value: project.id });
         } catch (error) { fail(error); }
       });
