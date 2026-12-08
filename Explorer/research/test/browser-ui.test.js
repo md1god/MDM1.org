@@ -523,3 +523,41 @@ test('Explorer UI: external researcher card adds, de-duplicates and removes impo
     server.kill();
   }
 });
+
+test('Explorer UI: new-project form offers a folder picker and links the chosen folder as the workspace', { timeout: 90000 }, async (t) => {
+  if (!canResolve('playwright')) { t.skip('playwright is not installed; run npm install and npx playwright install chromium'); return; }
+  let chromium;
+  try { chromium = require('playwright').chromium; } catch (error) { t.skip('Playwright could not be loaded: ' + error.message); return; }
+  let browser;
+  try {
+    browser = await chromium.launch({ headless: process.env.PW_HEADED !== '1', slowMo: process.env.PW_HEADED === '1' ? 80 : 0 });
+  } catch (error) { t.skip('Chromium is not installed: ' + error.message); return; }
+  const { server, base } = await startServer();
+  try {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const page = await context.newPage();
+    const pageErrors = [];
+    page.on('pageerror', (error) => pageErrors.push(error.message));
+    await page.addInitScript(() => {
+      window.showDirectoryPicker = async () => ({ kind: 'directory', name: 'MyWorkspace', queryPermission: async () => 'granted', requestPermission: async () => 'granted',
+        entries: async function* () {}, values: async function* () {}, keys: async function* () {}, getDirectoryHandle: async () => { throw new Error('nf'); }, getFileHandle: async () => { throw new Error('nf'); }, isSameEntry: async () => false });
+    });
+    await page.goto(base + '/', { waitUntil: 'networkidle' });
+    await page.waitForSelector('.mf-nav');
+    await page.click('[data-section="projects"]');
+    await page.waitForSelector('#pFolderPick');
+    await page.click('#pFolderPick');
+    await page.waitForFunction(() => /MyWorkspace/.test(document.querySelector('#pFolderName').textContent));
+    await page.fill('#pName', 'مشروع بمجلد');
+    await page.click('#createForm button[type="submit"]');
+    await page.waitForSelector('#askForm');
+    await page.click('[data-section="projects"]');
+    await page.waitForSelector('.mf-project-row');
+    assert.match(await page.locator('.mf-project-row').first().innerText(), /local/);
+    assert.deepEqual(pageErrors, []);
+    await context.close();
+  } finally {
+    try { await browser.close(); } catch (error) {}
+    server.kill();
+  }
+});
