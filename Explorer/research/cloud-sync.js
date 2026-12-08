@@ -58,25 +58,31 @@
     var onStatus = options.onStatus || function () {};
     function report(patch) { status = Object.assign({}, status, patch); try { onStatus(Object.assign({}, status)); } catch (e) {} }
     function notify() { if (active && !silent) { clearTimeout(timer); timer = setTimeout(function () { syncNow().catch(function (e) { report({ error: e.message }); }); }, 1800); } }
+    async function nextSyncTimestamp() {
+      if (typeof store.nextSyncTimestamp === 'function') return store.nextSyncTimestamp();
+      var ops = await all0(META_STORE);
+      var observed = (ops || []).reduce(function (max, op) { return Math.max(max, Number(op && op.updatedAt) || 0); }, 0);
+      return Math.max(Date.now(), observed + 1);
+    }
 
     // Persist operation timestamps and tombstones locally; these enable safe merge/deletion across devices.
     store.put = function (name, obj) {
       return put0(name, obj).then(async function (out) {
-        if (name !== META_STORE && DATA_STORES.indexOf(name) >= 0) await put0(META_STORE, { id: keyFor(name, obj.id), store: name, recordId: String(obj.id), updatedAt: Date.now(), deleted: false });
+        if (name !== META_STORE && DATA_STORES.indexOf(name) >= 0) await put0(META_STORE, { id: keyFor(name, obj.id), store: name, recordId: String(obj.id), updatedAt: await nextSyncTimestamp(), deleted: false });
         notify(); return out;
       });
     };
     store.del = function (name, id) {
       return get0(name, id).then(async function (prev) {
         await del0(name, id);
-        if (prev && name !== META_STORE && DATA_STORES.indexOf(name) >= 0) await put0(META_STORE, { id: keyFor(name, id), store: name, recordId: String(id), updatedAt: Date.now(), deleted: true });
+        if (prev && name !== META_STORE && DATA_STORES.indexOf(name) >= 0) await put0(META_STORE, { id: keyFor(name, id), store: name, recordId: String(id), updatedAt: await nextSyncTimestamp(), deleted: true });
         notify();
       });
     };
     store.clear = function (name) {
       return all0(name).then(async function (rows) {
         await clear0(name);
-        if (name !== META_STORE && DATA_STORES.indexOf(name) >= 0) for (var i = 0; i < rows.length; i++) await put0(META_STORE, { id: keyFor(name, rows[i].id), store: name, recordId: String(rows[i].id), updatedAt: Date.now() + i, deleted: true });
+        if (name !== META_STORE && DATA_STORES.indexOf(name) >= 0) for (var i = 0; i < rows.length; i++) await put0(META_STORE, { id: keyFor(name, rows[i].id), store: name, recordId: String(rows[i].id), updatedAt: await nextSyncTimestamp(), deleted: true });
         notify();
       });
     };
