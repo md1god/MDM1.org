@@ -57,7 +57,8 @@ test('purgeProject removes project data + local kv keys and leaves tombstones', 
 
 test('applySyncSnapshot atomically replaces cloud data, preserves local workspace handles, and updates sync metadata', async () => {
   const store = new ST.Store(new ST.MemoryBackend());
-  const handle = { marker: 'local-handle' };
+  class LocalHandle { constructor() { this.marker = 'local-handle'; } }
+  const handle = new LocalHandle();
   await store.put('projects', { id: 'p1', name: 'old', workspace: { handle } });
   await store.put('docs', { id: 'stale', projectId: 'p1' });
   await store.put('kv', { id: 'unrelated-setting', value: true });
