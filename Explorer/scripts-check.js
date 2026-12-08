@@ -45,6 +45,8 @@ const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.webmanifes
 for (const icon of manifest.icons || []) { const p = path.join(ROOT, icon.src.replace(/^\.\//, '').split('?')[0]); if (!fs.existsSync(p)) { console.error('MISSING ICON', icon.src); failures++; } }
 // 5) version consistency inside المفسر
 const version = fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8').trim();
+const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+if (!readme.includes('VERSION=' + version)) { console.error('README VERSION MISMATCH', 'needs', version); failures++; }
 for (const f of ['pwa.js', 'sw.js', 'index.html']) { const t = fs.readFileSync(path.join(ROOT, f), 'utf8'); if (!t.includes(version)) { console.error('VERSION MISMATCH', f, 'needs', version); failures++; } }
 // 6) Initial-boot JS budget: local deferred scripts referenced by index.html.
 // Heavy optional libraries (JSZip, QRCode, fontkit) load lazily on first use
