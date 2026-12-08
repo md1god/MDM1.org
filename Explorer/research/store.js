@@ -372,7 +372,9 @@
         var observed = (ops || []).reduce(function (max, op) {
           return Math.max(max, Number(op && op.updatedAt) || 0);
         }, 0);
-        self._syncClockLast = Math.max(Date.now(), observed + 1, self._syncClockLast + 1);
+        // Strictly advance past the wall clock too: another writer may have
+        // stamped an operation with plain Date.now() in this same millisecond.
+        self._syncClockLast = Math.max(Date.now() + 1, observed + 1, self._syncClockLast + 1);
         return self._syncClockLast;
       });
     }

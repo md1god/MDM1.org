@@ -64,7 +64,8 @@
       function issue() {
         return all0(META_STORE).then(function (ops) {
           var observed = (ops || []).reduce(function (max, op) { return Math.max(max, Number(op && op.updatedAt) || 0); }, 0);
-          fallbackClockLast = Math.max(Date.now(), observed + 1, fallbackClockLast + 1);
+          // Same strict-advance rule as Store.nextSyncTimestamp (see store.js).
+          fallbackClockLast = Math.max(Date.now() + 1, observed + 1, fallbackClockLast + 1);
           return fallbackClockLast;
         });
       }
