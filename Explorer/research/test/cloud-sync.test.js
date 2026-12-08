@@ -418,6 +418,57 @@ test('pull() only schedules a sync when automatic sync is active and is throttle
   } finally { sync.disableAuto(); global.fetch = realFetch; }
 });
 
+test('unchanged remote metadata skips the full ciphertext download (egress guard)', async () => {
+  const Store = require('../store.js');
+  const server = { row: null, version: 0 };
+  const counts = { meta: 0, full: 0 };
+  const realFetch = global.fetch;
+  global.fetch = async (url, init) => {
+    const u = String(url);
+    if (u.includes('/rest/v1/rpc/mufassir_sync_write')) {
+      const body = JSON.parse(init.body);
+      if (Number(body.p_expected_version || 0) !== server.version) {
+        return new Response(JSON.stringify({ message: 'SYNC_CONFLICT' }), { status: 409, headers: { 'content-type': 'application/json' } });
+      }
+      server.version += 1;
+      server.row = { ciphertext: body.p_ciphertext, iv: body.p_iv, salt: body.p_salt, version: server.version, updated_at: new Date().toISOString() };
+      return new Response(JSON.stringify(server.version), { headers: { 'content-type': 'application/json' } });
+    }
+    if (u.includes('/rest/v1/mufassir_sync')) {
+      if (u.includes('select=version,updated_at')) {
+        counts.meta++;
+        return new Response(JSON.stringify(server.row ? [{ version: server.row.version, updated_at: server.row.updated_at }] : []), { headers: { 'content-type': 'application/json' } });
+      }
+      counts.full++;
+      return new Response(JSON.stringify(server.row ? [server.row] : []), { headers: { 'content-type': 'application/json' } });
+    }
+    throw new Error('unexpected fetch ' + u);
+  };
+  const auth = {
+    status: () => ({ googleReady: true, signedIn: true, email: 't@example.com', sub: 'u1' }),
+    getToken: async () => 'jwt', onChange: () => {}, signOut: async () => ({ ok: true })
+  };
+  try {
+    const store = new Store.Store(new Store.MemoryBackend());
+    const sync = Sync.create(store, auth, {});
+    await sync.enableAuto('correct-horse-passphrase');
+    const fullAfterFirst = counts.full;
+    await sync.syncNow();
+    assert.equal(counts.full, fullAfterFirst, 'an unchanged cloud copy must not be downloaded again');
+    assert.ok(counts.meta >= 2, 'metadata is still checked on every sync');
+    // Another device writes: version and updated_at change, so the next sync
+    // must download the new ciphertext and merge it.
+    server.version += 1;
+    server.row.version = server.version;
+    server.row.updated_at = new Date(Date.now() + 5000).toISOString();
+    await sync.syncNow();
+    assert.equal(counts.full, fullAfterFirst + 1, 'a changed cloud copy is downloaded exactly once');
+    sync.disableAuto();
+  } finally {
+    global.fetch = realFetch;
+  }
+});
+
 test('cloud-sync adapter serializes fallback timestamps for concurrent writes', async () => {
   const data = new Map();
   const store = {

@@ -188,6 +188,27 @@
       var rows = await request('/rest/v1/mufassir_sync?select=ciphertext,iv,salt,version,updated_at&user_id=eq.' + encodeURIComponent(who.sub || who.userId));
       return Array.isArray(rows) && rows.length ? rows[0] : null;
     }
+    /* Egress guard: the full snapshot (ciphertext) is the expensive part.
+       A tiny metadata row (version + updated_at) tells us whether the cloud
+       copy changed since this device last synced it. When nothing changed we
+       skip the full download entirely; the compare-and-swap write still
+       rejects the push if another device wrote in between. */
+    var REMOTE_META_ID = 'mufassir.cloudRemoteMeta';
+    async function fetchRemoteMeta() {
+      var who = auth.status();
+      var rows = await request('/rest/v1/mufassir_sync?select=version,updated_at&user_id=eq.' + encodeURIComponent(who.sub || who.userId));
+      return Array.isArray(rows) && rows.length ? { version: Number(rows[0].version), updatedAt: String(rows[0].updated_at || '') } : null;
+    }
+    async function cachedRemoteMeta() {
+      try { var row = await get0('kv', REMOTE_META_ID); return row ? { version: Number(row.version), updatedAt: String(row.updatedAt || '') } : null; } catch (e) { return null; }
+    }
+    async function rememberRemoteMeta(meta) {
+      if (!meta) return;
+      try { await put0('kv', { id: REMOTE_META_ID, version: Number(meta.version), updatedAt: String(meta.updatedAt || '') }); } catch (e) {}
+    }
+    function sameRemoteMeta(a, b) {
+      return !!(a && b) && Number(a.version) === Number(b.version) && String(a.updatedAt || '') === String(b.updatedAt || '');
+    }
     async function localSnapshot() {
       var stores = {}, ops = await all0(META_STORE).catch(function () { return []; });
       for (var i = 0; i < DATA_STORES.length; i++) {
@@ -339,7 +360,11 @@
       if (!s.googleReady) throw new Error('سجّل الدخول بحساب Google أولاً.');
       busy = true; report({ signedIn: true, email: s.email || '', error: null });
       try {
-        var remoteRow = await fetchRemote(), remoteData = null;
+        // Metadata first: when the cloud copy is unchanged since this device
+        // last synced it, the full ciphertext download is unnecessary.
+        var remoteMeta = await fetchRemoteMeta();
+        var skipDownload = !passphrase && !!aesKey && !!remoteMeta && sameRemoteMeta(remoteMeta, await cachedRemoteMeta());
+        var remoteRow = remoteMeta && !skipDownload ? await fetchRemote() : null, remoteData = null;
         var useKey = aesKey, useSalt = keySalt, pendingPersist = null;
         if (passphrase) {
           if (String(passphrase).length < 12) throw new Error('أدخل عبارة مزامنة من 12 حرفاً على الأقل، واستخدمها نفسها على جميع أجهزتك.');
@@ -365,7 +390,9 @@
         var saved = false;
         for (var attempt = 0; attempt < 3; attempt++) {
           try {
-            version = await saveRemote(merged, useKey, useSalt, remoteRow);
+            // A skipped download still knows the remote version: pass it as the
+            // compare-and-swap expectation so the write is conflict-checked.
+            version = await saveRemote(merged, useKey, useSalt, remoteRow || (skipDownload && remoteMeta ? { version: remoteMeta.version } : null));
             saved = true;
             break;
           } catch (e) {
@@ -378,6 +405,9 @@
         }
         if (!saved) throw new Error('تعذر إتمام المزامنة بعد عدة تعارضات متزامنة؛ أعد المحاولة.');
         await applyMerged(merged);
+        // Record what this device now has so the next sync can skip the
+        // ciphertext download while the cloud copy stays unchanged.
+        try { await rememberRemoteMeta(await fetchRemoteMeta()); } catch (e) {}
         // Commit the key only after a fully successful sync, so a wrong
         // passphrase can never overwrite a working stored key.
         aesKey = useKey; keySalt = useSalt;
