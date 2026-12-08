@@ -45,3 +45,4 @@ jobs:
           tests/office-vault-persist.test.js
           tests/office-egress-redaction.test.js
           tests/office-sync-egress.test.js
+          tests/lora-dataset.test.js

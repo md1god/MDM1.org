@@ -1,0 +1,49 @@
+{
+  "format": "mdm1-lora-sft-v1",
+  "generated_at": "2026-12-08T23:08:15.027Z",
+  "generator": "scripts/build-lora-dataset.mjs",
+  "license": "MDM1.org own content (© MD1 Organization)",
+  "source_dirs": [
+    "apps",
+    "pages",
+    "tools",
+    "guides",
+    "learn"
+  ],
+  "source_hosts": [
+    "mdm1.org"
+  ],
+  "files_scanned": 1235,
+  "pairs_raw": 1928,
+  "pairs_kept": 1922,
+  "duplicates_removed": 0,
+  "invalid_removed": 6,
+  "invalid_reasons": {
+    "answer-length": 3,
+    "personal-data-like": 3
+  },
+  "split_rule": "Page-level source-disjoint split by FNV-1a of the page path: 80% train, 10% val, 10% test.",
+  "splits": {
+    "train": {
+      "records": 1592,
+      "sha256": "9e857524c63032000747f38d39e3062824134101e1528c9fc91253d3c6f63b54",
+      "bytes": 719560
+    },
+    "val": {
+      "records": 143,
+      "sha256": "7df5ca758de1ca2035f9c5a4e13b3e8280ffa09024de1f5483be2c87bd7382fe",
+      "bytes": 67371
+    },
+    "test": {
+      "records": 187,
+      "sha256": "bc7f4e3370ecc97dac3157cf5acdf7086acc2800c3138de425be47afad08900c",
+      "bytes": 87522
+    }
+  },
+  "notes": [
+    "Derived from first-party FAQ text only; regenerate after content changes.",
+    "A manifest hash proves file integrity, not data quality or model truth.",
+    "Review before training: FAQ answers are marketing content, not verified instructions.",
+    "Preparing data does not train or adopt a model, and is not evidence of consciousness."
+  ]
+}
