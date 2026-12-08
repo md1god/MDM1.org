@@ -125,7 +125,7 @@ test('malformed import bundle is rejected before any storage mutation', async ()
     project: { id: 'source', name: 'bad' },
     data: { docs: [{ id: 'source:d1' }, null] }
   };
-  await assert.rejects(() => projects.importBundle(malformed), /سجل غير صالح/);
+  await assert.rejects(() => projects.importBundle(malformed), /مستند بلا معرّف/);
   assert.equal((await projects.list()).length, 0);
   assert.equal(await projects.current(), before);
 });
