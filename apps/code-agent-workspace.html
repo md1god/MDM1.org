@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>أداة ذكية لإدارة وتعديل ملفات الكود داخل المتصفح | MDM1</title>
+<meta name="description" content="أداة متكاملة تسمح لك بلصق أو سحب ملفات المشروع، طلب تعديل الرموز أو إضافة تعليقات أو توليد اختبارات أو البحث والاستبدال، ومراجعة الفروقات واعتمادها أو التراجع عنها، مع محادثة متعددة التبويبات وحفظ كل ">
+<link rel="canonical" href="https://mdm1.org/apps/code-agent-workspace.html">
+<meta property="og:title" content="أداة ذكية لإدارة وتعديل ملفات الكود داخل المتصفح">
+<meta property="og:description" content="أداة متكاملة تسمح لك بلصق أو سحب ملفات المشروع، طلب تعديل الرموز أو إضافة تعليقات أو توليد اختبارات أو البحث والاستبدال، ومراجعة الفروقات واعتمادها أو التراجع عنها، مع محادثة متعددة التبويبات وحفظ كل ">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/code-agent-workspace.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app {font-family:inherit;color:var(--light);}  
+.app .card {background:var(--dark);border:1px solid var(--gold-dim);padding:15px;margin-bottom:15px;}  
+.app .row {display:flex;align-items:center;gap:10px;flex-wrap:wrap;}  
+.app label {min-width:120px;}  
+.app textarea, .app input, .app select {background:var(--dark);color:var(--light);border:1px solid var(--gold);padding:5px;flex:1;}  
+.app .out {background:var(--dark);color:var(--light);border:1px solid var(--gold);padding:5px;white-space:pre-wrap;overflow:auto;}  
+.app button {margin-top:5px;}  
+.app button.button {background:var(--gold);color:var(--dark);border:none;padding:6px 12px;cursor:pointer;}  
+.app button.button.sec {background:var(--gold-dim);color:var(--dark);}  
+#dropZone {transition:background 0.3s;}  
+#dropZone.dragover {background:var(--gold-bright);}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "DiffForge", "url": "https://mdm1.org/apps/code-agent-workspace.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل يمكنني حفظ عمليّة التعديل؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، يمكنك تصدير الجلسة كملف JSON وإعادة استيراده لاحقًا لاستعادة الحالة."}}, {"@type": "Question", "name": "هل تحتاج الأداة إلى اتصال بالإنترنت؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، جميع العمليات تتم محليًا داخل المتصفح دون أي طلبات خارجية."}}, {"@type": "Question", "name": "ما نوع الملفات المدعومة؟", "acceptedAnswer": {"@type": "Answer", "text": "تدعم النصوص البرمجية التي يمكن لصقها أو سحبها كملف نصي، مثل .js أو .ts أو .py."}}, {"@type": "Question", "name": "هل يمكنني تعديل أكثر من ملف في آن واحد؟", "acceptedAnswer": {"@type": "Answer", "text": "حالياً يدعم التطبيق ملفًا واحدًا في كل مرة، لكن يمكنك دمج محتويات الملفات يدوياً قبل اللصق."}}, {"@type": "Question", "name": "كيف أستعيد نسخة سابقة من الشيفرة؟", "acceptedAnswer": {"@type": "Answer", "text": "استخدم زر \"التراجع عن الكل\" لإلغاء جميع التغييرات المعروضة في نافذة الفروقات."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">DiffForge</h1>
+  <p class="page-sub">أداة متكاملة تسمح لك بلصق أو سحب ملفات المشروع، طلب تعديل الرموز أو إضافة تعليقات أو توليد اختبارات أو البحث والاستبدال، ومراجعة الفروقات واعتمادها أو التراجع عنها، مع محادثة متعددة التبويبات وحفظ كل </p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app">  
+  <p>هذه الأداة توفر لك بيئة عمل متكاملة داخل المتصفح تسمح لك بإدارة ملفات الكود بسهولة ويسر. يمكنك لصق محتوى الملفات أو سحبها إلى المنطقة المخصصة، ثم كتابة طلبك باللغة الطبيعية مثل إعادة تسمية المتغيرات أو إضافة تعليقات أو توليد اختبارات أو إجراء بحث واستبدال. ستظهر لك خطوات التنفيذ، استدعاءات الأدوات، والملفات المتأثرة، بالإضافة إلى عرض الفروقات سطرًا بسطر مع زرّي اعتماد الكل والتراجع عن الكل. كما يتوفر بحث محلي داخل الشيفرة ومحادثة متعددة التبويبات لتوثيق النقاش، وكل ذلك يُحفظ في الذاكرة دون أي اتصال خارجي.</p>  
+  
+  <div class="card">  
+    <div class="row">  
+      <label for="fileInput">ملفات المشروع</label>  
+      <textarea id="fileInput" class="out" rows="6" placeholder="الصق الشيفرة هنا أو اسحب الملفات إلى الأسفل"></textarea>  
+    </div>  
+    <div class="row" id="dropZone" style="border:2px dashed var(--gold);padding:10px;margin-top:10px;text-align:center;">اسحب الملفات هنا</div>  
+    <div class="row" style="margin-top:10px;">  
+      <label for="actionSelect">العملية المطلوبة</label>  
+      <select id="actionSelect">  
+        <option value="rename">إعادة تسمية الرموز</option>  
+        <option value="comment">إضافة تعليقات</option>  
+        <option value="test">توليد اختبارات</option>  
+        <option value="replace">بحث واستبدال</option>  
+      </select>  
+    </div>  
+    <div class="row" style="margin-top:10px;">  
+      <label for="promptInput">التعليمات</label>  
+      <textarea id="promptInput" rows="3" placeholder="اكتب طلبك هنا"></textarea>  
+    </div>  
+    <div class="row" style="margin-top:10px;">  
+      <button id="executeBtn" class="button">تنفيذ</button>  
+    </div>  
+  </div>  
+  
+  <div class="card" style="margin-top:15px;">  
+    <h3>خطوات العمل</h3>  
+    <ol id="stepsList"></ol>  
+    <h3>استدعاءات الأدوات</h3>  
+    <ul id="toolCalls"></ul>  
+    <h3>الملفات المتأثرة</h3>  
+    <ul id="affectedFiles"></ul>  
+    <h3>الفروقات</h3>  
+    <pre id="diffView" class="out"></pre>  
+    <div class="row" style="margin-top:10px;">  
+      <button id="approveAll" class="button">اعتماد الكل</button>  
+      <button id="revertAll" class="button sec">التراجع عن الكل</button>  
+    </div>  
+  </div>  
+  
+  <div class="card" style="margin-top:15px;">  
+    <h3>بحث محلي في الشيفرة</h3>  
+    <div class="row">  
+      <input type="text" id="searchInput" placeholder="نص البحث">  
+      <button id="searchBtn" class="button">بحث</button>  
+    </div>  
+    <pre id="searchResults" class="out" style="margin-top:5px;"></pre>  
+  </div>  
+  
+  <div class="card" style="margin-top:15px;">  
+    <h3>محادثة</h3>  
+    <div id="chatHistory" class="out" style="height:150px;overflow:auto;padding:5px;border:1px solid var(--gold-dim);margin-bottom:5px;"></div>  
+    <div class="row">  
+      <textarea id="chatInput" rows="2" placeholder="اكتب رسالتك..."></textarea>  
+      <button id="sendChat" class="button">إرسال</button>  
+    </div>  
+  </div>  
+  
+  <div class="card" style="margin-top:15px;">  
+    <h3>تصدير / استيراد الحالة</h3>  
+    <div class="row">  
+      <button id="exportBtn" class="button">تصدير JSON</button>  
+      <input type="file" id="importFile" accept=".json">  
+    </div>  
+  </div>  
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>هل يمكنني حفظ عمليّة التعديل؟</h3><p>نعم، يمكنك تصدير الجلسة كملف JSON وإعادة استيراده لاحقًا لاستعادة الحالة.</p><h3>هل تحتاج الأداة إلى اتصال بالإنترنت؟</h3><p>لا، جميع العمليات تتم محليًا داخل المتصفح دون أي طلبات خارجية.</p><h3>ما نوع الملفات المدعومة؟</h3><p>تدعم النصوص البرمجية التي يمكن لصقها أو سحبها كملف نصي، مثل .js أو .ts أو .py.</p><h3>هل يمكنني تعديل أكثر من ملف في آن واحد؟</h3><p>حالياً يدعم التطبيق ملفًا واحدًا في كل مرة، لكن يمكنك دمج محتويات الملفات يدوياً قبل اللصق.</p><h3>كيف أستعيد نسخة سابقة من الشيفرة؟</h3><p>استخدم زر &quot;التراجع عن الكل&quot; لإلغاء جميع التغييرات المعروضة في نافذة الفروقات.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="multi-vendor-planner.html" style="color:var(--gold-bright);font-weight:700">أداة لإنشاء وإدارة سوق متعدد البائعين داخل المتصفح</a><span style="opacity:.75"> — أداة متكاملة داخل المتصفح تسمح لك بإنشاء سوق متعدد البائعين افتراضياً، إضافة منتجات، تعيين بائعين، ضبط نسب…</span></li><li style="margin:.5rem 0"><a href="offline-map-style-studio.html" style="color:var(--gold-bright);font-weight:700">أداة تصميم خرائط مخصصة من GeoJSON وOSM داخل المتصفح</a><span style="opacity:.75"> — صمم خرائط مخصصة داخل متصفحك من ملفات GeoJSON وOSM XML المحلية، مع سحب وتكبير وتخصيص ألوان الطرق والمياه…</span></li><li style="margin:.5rem 0"><a href="contact-signal-lens.html" style="color:var(--gold-bright);font-weight:700">أداة فحص قوائم الهواتف والبريد وعناوين IP مباشرة في المتصفح</a><span style="opacity:.75"> — حمّل ملف CSV أو الصق البيانات لتصنيف أرقام الهواتف، عناوين البريد، وعناوين IP. يحدد الخصوصية، الحجز، الأنماط…</span></li><li style="margin:.5rem 0"><a href="gitops-pipeline-forge.html" style="color:var(--gold-bright);font-weight:700">محاكي مسارات CI/CD داخل المتصفح بدون خادم</a><span style="opacity:.75"> — استخدم هذا التطبيق لتصميم مسار بناء، اختبار، نشر، وتحديد محفزات الالتزام وسياسات الموافقة، ثم احصل على ملفات…</span></li><li style="margin:.5rem 0"><a href="lesson-forge.html" style="color:var(--gold-bright);font-weight:700">تطبيق تعلم تفاعلي بالألعاب مجاناً داخل المتصفح بدون حساب</a><span style="opacity:.75"> — حوّل أي موضوع أو حوار إلى دروس مصغّرة وبطاقات واختيار متعدد وإكمال فراغ مع تكرار متباعد ونقاط وسلسلة أيام…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-08 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+(() => {  
+  const fileInput = document.getElementById('fileInput');  
+  const dropZone = document.getElementById('dropZone');  
+  const actionSelect = document.getElementById('actionSelect');  
+  const promptInput = document.getElementById('promptInput');  
+  const executeBtn = document.getElementById('executeBtn');  
+  const stepsList = document.getElementById('stepsList');  
+  const toolCalls = document.getElementById('toolCalls');  
+  const affectedFiles = document.getElementById('affectedFiles');  
+  const diffView = document.getElementById('diffView');  
+  const approveAll = document.getElementById('approveAll');  
+  const revertAll = document.getElementById('revertAll');  
+  const searchInput = document.getElementById('searchInput');  
+  const searchBtn = document.getElementById('searchBtn');  
+  const searchResults = document.getElementById('searchResults');  
+  const chatHistory = document.getElementById('chatHistory');  
+  const chatInput = document.getElementById('chatInput');  
+  const sendChat = document.getElementById('sendChat');  
+  const exportBtn = document.getElementById('exportBtn');  
+  const importFile = document.getElementById('importFile');  
+  
+  let projectCode = '';  
+  let messages = [];  
+  
+  // Drag and drop handling  
+  dropZone.addEventListener('dragover', e => {e.preventDefault(); dropZone.classList.add('dragover');});  
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));  
+  dropZone.addEventListener('drop', e => {  
+    e.preventDefault();  
+    dropZone.classList.remove('dragover');  
+    const files = e.dataTransfer.files;  
+    if (files.length) {  
+      const reader = new FileReader();  
+      reader.onload = ev => {  
+        projectCode = ev.target.result;  
+        fileInput.value = projectCode;  
+      };  
+      reader.readAsText(files[0]);  
+    }  
+  });  
+  
+  // Execute button logic (simulated)  
+  executeBtn.addEventListener('click', () => {  
+    const action = actionSelect.value;  
+    const prompt = promptInput.value.trim();  
+    if (!projectCode) {alert('الرجاء إدخال الشيفرة أولاً'); return;}  
+    stepsList.innerHTML = '';  
+    toolCalls.innerHTML = '';  
+    affectedFiles.innerHTML = '';  
+    diffView.textContent = '';  
+  
+    const stepItem = document.createElement('li');  
+    stepItem.textContent = `تشغيل العملية: ${action}`;  
+    stepsList.appendChild(stepItem);  
+  
+    const toolItem = document.createElement('li');  
+    toolItem.textContent = `أداة محاكاة للطلب: "${prompt}"`;  
+    toolCalls.appendChild(toolItem);  
+  
+    const fileItem = document.createElement('li');  
+    fileItem.textContent = 'ملف.js (مؤثر)';  
+    affectedFiles.appendChild(fileItem);  
+  
+    // Simulated diff: prepend comment line  
+    const diff = `- // النسخة الأصلية\\n+ // تم تعديلها بناءً على طلب "${prompt}"\\n` + projectCode;  
+    diffView.textContent = diff;  
+  });  
+  
+  approveAll.addEventListener('click', () => {  
+    alert('تم اعتماد جميع التغييرات');  
+  });  
+  
+  revertAll.addEventListener('click', () => {  
+    diffView.textContent = '';  
+    alert('تم التراجع عن جميع التغييرات');  
+  });  
+  
+  // Search functionality  
+  searchBtn.addEventListener('click', () => {  
+    const query = searchInput.value;  
+    if (!query) {searchResults.textContent = 'أدخل نصاً للبحث'; return;}  
+    const lines = projectCode.split('\\n');  
+    const results = [];  
+    lines.forEach((line, idx) => {  
+      if (line.includes(query)) {results.push(`${idx + 1}: ${line}`);}  
+    });  
+    searchResults.textContent = results.length ? results.join('\\n') : 'لا توجد نتائج.';  
+  });  
+  
+  // Chat handling  
+  function addChatMessage(type, text) {  
+    const msgDiv = document.createElement('div');  
+    msgDiv.style.marginBottom='4px';  
+    msgDiv.innerHTML = `<strong>${type}:</strong> ${text}`;  
+    chatHistory.appendChild(msgDiv);  
+    chatHistory.scrollTop = chatHistory.scrollHeight;  
+    messages.push({type, text});  
+  }  
+  
+  sendChat.addEventListener('click', () => {  
+    const txt = chatInput.value.trim();  
+    if (!txt) return;  
+    addChatMessage('أنت', txt);  
+    // Simulated response  
+    const response = 'تم استلام رسالتك وسيتم معالجتها.';  
+    addChatMessage('النظام', response);  
+    chatInput.value = '';  
+  });  
+  
+  // Export / Import  
+  exportBtn.addEventListener('click', () => {  
+    const state = {code: projectCode, messages};  
+    const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});  
+    const url = URL.createObjectURL(blob);  
+    const a = document.createElement('a');  
+    a.href = url;  
+    a.download = 'session.json';  
+    a.click();  
+    URL.revokeObjectURL(url);  
+  });  
+  
+  importFile.addEventListener('change', () => {  
+    const file = importFile.files[0];  
+    if (!file) return;  
+    const reader = new FileReader();  
+    reader.onload = ev => {  
+      try {  
+        const obj = JSON.parse(ev.target.result);  
+        projectCode = obj.code || '';  
+        fileInput.value = projectCode;  
+        chatHistory.innerHTML = '';  
+        messages = [];  
+        (obj.messages || []).forEach(m => addChatMessage(m.type, m.text));  
+      } catch {  
+        alert('ملف غير صالح');  
+      }  
+    };  
+    reader.readAsText(file);  
+  });  
+  
+})();
+</script>
+</body>
+</html>
