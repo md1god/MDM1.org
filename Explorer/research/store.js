@@ -50,7 +50,7 @@
   MemoryBackend.prototype.commitDocumentIndex = function (doc, chunks) {
     var chunkStore = this.data.chunks;
     Array.from(chunkStore.values()).forEach(function (row) {
-      if (row && row.docId === doc.id) chunkStore.delete(row.id);
+      if (row && row.docId === doc.id && (doc.projectId == null || String(row.projectId) === String(doc.projectId))) chunkStore.delete(row.id);
     });
     (Array.isArray(chunks) ? chunks : []).forEach(function (chunk) {
       chunkStore.set(chunk.id, JSON.parse(JSON.stringify(chunk)));
@@ -111,7 +111,7 @@
           if (failed) return;
           try {
             (request.result || []).forEach(function (row) {
-              if (row && row.docId === doc.id) chunkStore.delete(row.id);
+              if (row && row.docId === doc.id && (doc.projectId == null || String(row.projectId) === String(doc.projectId))) chunkStore.delete(row.id);
             });
             chunks.forEach(function (chunk) { chunkStore.put(chunk); });
             tx.objectStore('docs').put(doc);
