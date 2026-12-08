@@ -61,12 +61,13 @@ if (fs.existsSync(OFFICE_ROOT) && fs.existsSync(OFFICE_GENERATOR)) {
     failures++;
   }
   const generatorText = fs.readFileSync(OFFICE_GENERATOR, 'utf8');
-  const sourceList = generatorText.match(/const parts = \\[([\\s\\S]*?)\\];/);
-  if (!sourceList) {
+  const listStart = generatorText.indexOf('const parts = [');
+  const listEnd = generatorText.indexOf('];', listStart);
+  if (listStart < 0 || listEnd <= listStart) {
     console.error('OFFICE SOURCE LIST missing from scripts/build-office-standalone.js');
     failures++;
   } else {
-    const sourceParts = [...sourceList[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+    const sourceParts = (generatorText.slice(listStart + 'const parts = ['.length, listEnd).match(/'([^']+)'/g) || []).map((entry) => entry.slice(1, -1));
     for (const part of sourceParts) {
       if (part === 'resilience.js') continue; // Explorer/resilience.js is intentionally different.
       const local = path.join(ROOT, part);
