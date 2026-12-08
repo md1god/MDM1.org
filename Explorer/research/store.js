@@ -34,6 +34,28 @@
   MemoryBackend.prototype.del = function (store, id) { this.data[store].delete(id); return Promise.resolve(); };
   MemoryBackend.prototype.all = function (store) { return Promise.resolve(Array.from(this.data[store].values()).map(clone)); };
   MemoryBackend.prototype.clear = function (store) { this.data[store].clear(); return Promise.resolve(); };
+  /* Atomically create an imported project and all of its scoped records. */
+  MemoryBackend.prototype.commitProjectImport = function (project, records) {
+    var allowed = ['docs', 'chunks', 'tasks', 'reports', 'team', 'conversations', 'logs'];
+    var staged = [];
+    (records || []).forEach(function (entry) {
+      if (!entry || allowed.indexOf(entry.store) < 0 || !entry.row || entry.row.id == null) throw new Error('سجل استيراد غير صالح');
+      staged.push({ store: entry.store, row: clone(entry.row) });
+    });
+    // Validate all keys before mutating any store.
+    var seen = {};
+    staged.forEach(function (entry) {
+      var key = entry.store + ':' + String(entry.row.id);
+      if (seen[key] || this.data[entry.store].has(entry.row.id)) throw new Error('تعارض معرّف أثناء استيراد المشروع: ' + key);
+      seen[key] = true;
+    }, this);
+    if (!project || project.id == null || this.data.projects.has(project.id)) throw new Error('تعارض معرّف المشروع المستورد');
+    staged.forEach(function (entry) { this.data[entry.store].set(entry.row.id, entry.row); }, this);
+    this.data.projects.set(project.id, clone(project));
+    this.data.kv.set('mufassir.currentProjectId', { id: 'mufassir.currentProjectId', value: project.id });
+    return Promise.resolve(project);
+  };
+
   MemoryBackend.prototype.purgeProject = function (projectId) {
     STORES.forEach(function (s) {
       var rows = Array.from(this.data[s].values());
@@ -121,6 +143,39 @@
     });
   };
 
+  /* Import is one IndexedDB transaction: project, records, and selection commit together. */
+  IDBBackend.prototype.commitProjectImport = function (project, records) {
+    var self = this;
+    var allowed = ['docs', 'chunks', 'tasks', 'reports', 'team', 'conversations', 'logs'];
+    records = Array.isArray(records) ? records : [];
+    return self.open().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var names = ['projects', 'kv'].concat(allowed);
+        var tx;
+        try { tx = db.transaction(names, 'readwrite'); }
+        catch (error) { reject(error); return; }
+        var failed = false;
+        function fail(error) {
+          if (failed) return;
+          failed = true;
+          try { tx.abort(); } catch (_) {}
+          reject(error || new Error('فشل الاستيراد الذرّي للمشروع'));
+        }
+        tx.oncomplete = function () { if (!failed) resolve(project); };
+        tx.onerror = function () { fail(tx.error); };
+        tx.onabort = function () { if (!failed) { failed = true; reject(tx.error || new Error('تم إلغاء الاستيراد الذرّي للمشروع')); } };
+        try {
+          tx.objectStore('projects').add(project);
+          records.forEach(function (entry) {
+            if (!entry || allowed.indexOf(entry.store) < 0 || !entry.row || entry.row.id == null) throw new Error('سجل استيراد غير صالح');
+            tx.objectStore(entry.store).add(entry.row);
+          });
+          tx.objectStore('kv').put({ id: 'mufassir.currentProjectId', value: project.id });
+        } catch (error) { fail(error); }
+      });
+    });
+  };
+
   IDBBackend.prototype.purgeProject = function (projectId) {
     var self = this;
     return self.open().then(function (db) {
@@ -171,6 +226,12 @@
   Store.prototype.del = function (store, id) { return this.backend.del(store, id); };
   Store.prototype.all = function (store) { return this.backend.all(store); };
   Store.prototype.clear = function (store) { return this.backend.clear(store); };
+  Store.prototype.commitProjectImport = function (project, records) {
+    if (!this.backend || typeof this.backend.commitProjectImport !== 'function') {
+      return Promise.reject(new Error('التخزين لا يدعم الاستيراد الذرّي للمشروع'));
+    }
+    return this.backend.commitProjectImport(project, records);
+  };
 
   /* All records for one project in a store (per-project isolation). */
   Store.prototype.byProject = function (store, projectId) {
