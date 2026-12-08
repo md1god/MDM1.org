@@ -420,7 +420,7 @@
     if (!this.backend || typeof this.backend.purgeProject !== 'function') {
       return Promise.reject(new Error('التخزين لا يدعم الحذف الذرّي للمشروع'));
     }
-    var self = this, seq = 0;
+    var self = this, seq = 0, now = 0;
     var dataStores = STORES.filter(function (s) { return s !== 'projects' && s !== 'kv' && s !== 'sync_meta'; });
     var tombstones = [];
     return Promise.all(dataStores.map(function (s) { return self.all(s); })).then(function (lists) {
@@ -440,7 +440,7 @@
     }).then(function () {
       return self.nextSyncTimestamp();
     }).then(function (timestamp) {
-      var now = timestamp;
+      now = timestamp;
       return self.backend.purgeProject(projectId);
     }).then(function () {
       return self.all('sync_meta');
