@@ -98,6 +98,22 @@ test('equal-timestamp delete wins over an upsert regardless of merge side', () =
   }
 });
 
+test('equal-timestamp concurrent upserts merge deterministically regardless of device order', () => {
+  const left = {
+    stores: { docs: [{ id: 'd1', updatedAt: 50, value: { id: 'd1', name: 'alpha' } }] },
+    ops: [{ id: 'docs:d1', store: 'docs', recordId: 'd1', updatedAt: 50, deleted: false, source: 'device-a' }]
+  };
+  const right = {
+    stores: { docs: [{ id: 'd1', updatedAt: 50, value: { id: 'd1', name: 'beta' } }] },
+    ops: [{ id: 'docs:d1', store: 'docs', recordId: 'd1', updatedAt: 50, deleted: false, source: 'device-b' }]
+  };
+  const ab = merge(left, right);
+  const ba = merge(right, left);
+  assert.deepEqual(ab.stores.docs, ba.stores.docs);
+  assert.deepEqual(ab.ops, ba.ops);
+  assert.equal(ab.stores.docs.length, 1);
+});
+
 test('sync excludes secret store and forbidden local paths when sealing payloads', () => {
   assert.deepEqual(Sync.DATA_STORES, ['projects', 'docs', 'chunks', 'tasks', 'reports', 'team', 'conversations', 'logs']);
 });
