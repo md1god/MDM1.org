@@ -73,3 +73,19 @@ test('orchestrator runs extractor, matcher and adversary across families and the
   const off = await Discovery.run('سؤال', scope, evidence, profiles, generate, {});
   assert.equal(off.constraintMatching, null, 'off by default');
 });
+
+test('constraint matching warns when no evidence was supplied instead of showing a silent empty table', async () => {
+  const profiles = [profile('a', 'fam-a'), profile('b', 'fam-b'), profile('c', 'fam-c')];
+  const generate = async (p, req) => {
+    if (req.prompt.includes('أنت مستخرج قيود')) return { text: JSON.stringify({ constraints: [{ id: 'K1', text: 'قيد', type: 'identity', ayahRefs: ['28:9'] }] }), provider: 'p', model: p.model };
+    if (req.prompt.includes('أنت مطابق قيود') || req.prompt.includes('أنت خصم علمي')) return { text: JSON.stringify({ matches: [], unmatched: ['K1'] }), provider: 'p', model: p.model };
+    return { text: JSON.stringify({ summary: 's', claims: [] }), provider: 'p', model: p.model };
+  };
+  const result = await Discovery.run('سؤال', scope, [], profiles, generate, { constraintMatching: true });
+  assert.ok(result.constraintMatching.warnings.some((w) => /لا توجد أدلة/.test(w)));
+});
+
+test('markdown export includes run-level warnings, not just table warnings', () => {
+  const md = CM.toMarkdown({ constraints: [{ id: 'K1', text: 'قيد', type: 'identity', ayahRefs: ['28:9'] }], table: { candidates: [], alternatives: [], warnings: [], note: 'ن' }, warnings: ['تحذير على مستوى التشغيل'] });
+  assert.ok(md.includes('تحذير على مستوى التشغيل'));
+});

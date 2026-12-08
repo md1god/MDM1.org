@@ -219,6 +219,8 @@
           var mOut = await call(generate, matcher, CM.matchPrompt(question, cx.constraints, packet, 'matcher'), CM.SKILLS.candidateMatching, 2000);
           var mx = CM.validateMatches(CM.parseJson(mOut.text), cx.constraints, indexes, 80);
           constraintMatching.matches = mx.matches; constraintMatching.unmatched = mx.unmatched;
+          if (!packet.evidence.length) constraintMatching.warnings.push('لا توجد أدلة مقدّمة للمطابقة (مكتبة المشروع فارغة أو لا نتائج). أضف مصادر أو فعّل بحث الويب/الحديث؛ بدونها لا مطابقة.');
+          else if (mx.rejected) constraintMatching.warnings.push('رُفضت ' + mx.rejected + ' مطابقة لأنها تشير إلى قيد أو دليل غير موجود في المقدَّم.');
           var alt = { matches: [] };
           try { var aOut2 = await call(generate, adversary, CM.matchPrompt(question, cx.constraints, packet, 'adversary'), CM.SKILLS.alternativeCandidate, 2000); alt = CM.validateMatches(CM.parseJson(aOut2.text), cx.constraints, indexes, 80); }
           catch (ae) { constraintMatching.warnings.push('تعذّر تشغيل خصم المرشحين البدلاء: ' + clean(ae && ae.message || ae, 300)); }
