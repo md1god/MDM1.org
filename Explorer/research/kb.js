@@ -123,14 +123,22 @@
     return { status: finalStatus, doc: doc };
   };
 
-  KB.prototype._removeChunks = async function (docId) {
-    var chunks = await this.store.all('chunks');
+  KB.prototype._removeChunks = async function (projectId, docId) {
+    var chunks = await this.store.byProject('chunks', projectId);
     var jobs = chunks.filter(function (c) { return c.docId === docId; }).map(function (c) { return this.store.del('chunks', c.id); }, this);
     await Promise.all(jobs);
   };
 
   KB.prototype.removeDocument = async function (projectId, docId) {
-    await this._removeChunks(docId); await this.store.del('docs', docId); return { ok: true };
+    // A caller must never be able to delete another project's document by
+    // supplying its globally unique document id.
+    var doc = await this.store.get('docs', docId);
+    if (!doc || String(doc.projectId) !== String(projectId)) {
+      return { ok: false, reason: 'document-not-found-in-project' };
+    }
+    await this._removeChunks(projectId, docId);
+    await this.store.del('docs', docId);
+    return { ok: true };
   };
 
   /* switch embedder; reindex all docs if the embedding model changed (vectors no longer comparable). */
