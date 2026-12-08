@@ -336,15 +336,29 @@
       '<label>' + esc(t('goal')) + '<input id="pGoal" /></label>' +
       '<label>' + esc(t('description')) + '<textarea id="pDesc" rows="3"></textarea></label>' +
       '<label class="mf-check"><input type="checkbox" id="pStructure" checked /> ' + esc(t('workspaceStructure')) + ': ' + esc((window.MufassirProjects.DEFAULT_STRUCTURE || []).join('، ')) + '</label>' +
+      '<div class="mf-card"><div class="mf-row-actions">' + (FS.HandleFS.supported() ? '<button class="mf-btn" type="button" id="pFolderPick">' + esc(t('projectFolderPick')) + '</button>' : '') + '</div><p class="mf-muted" id="pFolderName">' + esc(FS.HandleFS.supported() ? t('projectFolderNone') : t('projectFolderUnsupported')) + '</p></div>' +
       '<button class="mf-btn primary" type="submit">' + esc(t('createProject')) + '</button></form>' +
       '<h3>' + esc(t('recentProjects')) + '</h3><div class="mf-projects">' +
       (projects.length ? projects.map(projectRow).join('') : '<p class="mf-muted">' + esc(t('noProjects')) + '</p>') + '</div>';
+    var pendingFolder = null, pfBtn = document.getElementById('pFolderPick');
+    if (pfBtn) pfBtn.addEventListener('click', async function () {
+      try { var pk = await FS.HandleFS.pick({ mode: 'readwrite' }); if (!(await pk.ensurePermission('readwrite'))) { toast(t('failed'), 'err'); return; } pendingFolder = pk; document.getElementById('pFolderName').textContent = t('projectFolderChosen') + pk.name; }
+      catch (err) { if (err.name !== 'AbortError') toast(err.message, 'err'); }
+    });
     document.getElementById('createForm').addEventListener('submit', async function (e) {
       e.preventDefault(); var name = document.getElementById('pName').value.trim(); if (!name) return;
       var structureOn = document.getElementById('pStructure').checked;
       var project = await state.projects.create({ name: name, goal: document.getElementById('pGoal').value, description: document.getElementById('pDesc').value, structure: structureOn ? undefined : [] });
       await state.team.ensureSeed(project.id);
-      state.project = project; stopAutoSync(); state.section = 'research'; render();
+      state.project = project; stopAutoSync(); state.fs = null; state.linked = false; state.section = 'research';
+      if (pendingFolder) {
+        try {
+          state.fs = pendingFolder; project = await state.projects.update(project.id, { workspace: { type: 'local', localPath: pendingFolder.name } }) || project; state.project = project;
+          if (Handles) await Handles.saveHandle(state.store, project.id, pendingFolder.handle);
+          state.linked = true; startAutoSync();
+        } catch (linkErr) { state.fs = null; state.linked = false; toast(linkErr && linkErr.message || String(linkErr), 'err'); }
+      }
+      render();
     });
     bindProjectActions();
   }
