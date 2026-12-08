@@ -84,7 +84,8 @@
       '\n\n| المرشح | قوي | جزئي | بلا مطابق | مصادر | خطر الصدفة |\n|---|---|---|---|---|---|\n' +
       (cm.table.candidates || []).map(function (r) { return '| ' + clean(r.candidate, 120) + ' | ' + r.strong + '/' + r.total + ' | ' + r.partial + ' | ' + r.unmatched + ' | ' + r.distinctSources + ' | ' + r.coincidenceRisk + ' |'; }).join('\n');
     if ((cm.table.alternatives || []).length) o += '\n\n**مرشحون بدلاء (نقض):** ' + cm.table.alternatives.map(function (r) { return clean(r.candidate, 100) + ' (' + r.strong + ' قوي)'; }).join('، ');
-    if ((cm.table.warnings || []).length) o += '\n\n**تحذيرات**\n' + cm.table.warnings.map(function (w) { return '- ' + clean(w, 400); }).join('\n');
+    var allWarnings = (cm.table.warnings || []).concat(cm.warnings || []);
+    if (allWarnings.length) o += '\n\n**تحذيرات**\n' + allWarnings.map(function (w) { return '- ' + clean(w, 400); }).join('\n');
     return o + '\n';
   }
   return { SKILLS: SKILLS, TOOLS: TOOLS, parseJson: parseJson, extractPrompt: extractPrompt, validateConstraints: validateConstraints, matchPrompt: matchPrompt, validateMatches: validateMatches, score: score, toMarkdown: toMarkdown };
