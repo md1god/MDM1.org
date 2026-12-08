@@ -55,6 +55,21 @@ test('purgeProject removes project data + local kv keys and leaves tombstones', 
   assert.ok(meta.some(m => m.store === 'projects' && m.recordId === 'p' && m.deleted === true));
 });
 
+test('commitDocumentIndex never removes another project chunks with a colliding document id', async () => {
+  const store = new ST.Store(new ST.MemoryBackend());
+  await store.put('chunks', { id: 'a-old', docId: 'shared-doc-id', projectId: 'project-A' });
+  await store.put('chunks', { id: 'b-keep', docId: 'shared-doc-id', projectId: 'project-B' });
+
+  await store.commitDocumentIndex(
+    { id: 'shared-doc-id', projectId: 'project-A', name: 'replacement' },
+    [{ id: 'a-new', docId: 'shared-doc-id', projectId: 'project-A' }]
+  );
+
+  const rows = await store.all('chunks');
+  assert.deepEqual(rows.map(row => row.id).sort(), ['a-new', 'b-keep']);
+  assert.equal(rows.find(row => row.id === 'b-keep').projectId, 'project-B');
+});
+
 test('commitDocumentIndex tombstones replaced chunks and refreshes doc/chunk ops', async () => {
   const store = new ST.Store(new ST.MemoryBackend());
   await store.put('docs', { id: 'd1', projectId: 'p' });
