@@ -95,6 +95,8 @@
 <footer class="page-footer">✦ MDM1 · 2026-10-30 ✦</footer>
 <script src="../js/global.js"></script>
 <script>
+const escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
 document.addEventListener('DOMContentLoaded', function () {
   const txt = document.getElementById('inputText');
   const btnAnalyze = document.getElementById('btnAnalyze');
@@ -141,7 +143,7 @@ document.addEventListener('DOMContentLoaded', function () {
     } else {
       let html = '<table><thead><tr><th>#</th><th>المنصة</th><th>العلامة</th><th>الرابط</th><th>النوع</th><th>الموضع</th></tr></thead><tbody>';
       data.forEach((it, idx) => {
-        html += `<tr><td>${idx + 1}</td><td>${it.platform}</td><td>${it.brand}</td><td>${it.url || '-'}</td><td>${it.type}</td><td>${it.position}</td></tr>`;
+        html += `<tr><td>${idx + 1}</td><td>${escH(it.platform)}</td><td>${escH(it.brand)}</td><td>${escH(it.url || '-')}</td><td>${escH(it.type)}</td><td>${escH(it.position)}</td></tr>`;
       });
       html += '</tbody></table>';
       divResults.innerHTML = html;

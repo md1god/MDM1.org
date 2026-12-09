@@ -344,7 +344,7 @@ function mdm1Esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){r
 
   function renderLog(){
     const el=$('log-list'); if(!state.logs.length){ el.textContent='لا أخطاء.'; return; }
-    el.innerHTML=state.logs.map(l=>`<div class="${l.level==='error'?'app-err':'app-ok'}">${l.t} [${l.level}] ${l.msg}</div>`).join('');
+    el.innerHTML=state.logs.map(l=>`<div class="${l.level==='error'?'app-err':'app-ok'}">${mdm1Esc(l.t)} [${mdm1Esc(l.level)}] ${mdm1Esc(l.msg)}</div>`).join('');
   }
 
   // tabs

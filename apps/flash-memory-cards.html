@@ -142,6 +142,8 @@
 <footer class="page-footer">✦ MDM1 · 2026-10-18 ✦</footer>
 <script src="../js/global.js"></script>
 <script>
+const escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
 (function() {
   const STORAGE_KEY = 'srs_app_data_v1';
   const ALGO_KEY = 'srs_algo_v1';
@@ -336,7 +338,7 @@
     const decks = Object.entries(data.decks);
     [els.deckSelect, els.cardDeck, els.reviewDeck, els.browseDeck].forEach(sel => {
       const val = sel.value;
-      sel.innerHTML = decks.map(([id, name]) => `<option value="${id}">${name}</option>`).join('');
+      sel.innerHTML = decks.map(([id, name]) => `<option value="${id}">${escH(name)}</option>`).join('');
       if (decks.find(d => d[0] === val)) sel.value = val;
       else if (decks[0]) sel.value = decks[0][0];
     });
@@ -390,7 +392,7 @@
     els.cardList.innerHTML = cards.map(c => {
       const dueClass = c.due <= now() ? 'due-overdue' : (c.due <= now() + 86400000 ? 'due-soon' : '');
       return `<div class="card-item">
-        <strong>${c.question.slice(0,80)}${c.question.length>80?'...':''}</strong>
+        <strong>${escH(c.question.slice(0,80))}${c.question.length>80?'...':''}</strong>
         <div class="card-meta ${dueClass}">مستحقة: ${formatDate(c.due)} | فاصل: ${c.interval} يوم | سهولة: ${c.ease.toFixed(2)}</div>
       </div>`;
     }).join('');
