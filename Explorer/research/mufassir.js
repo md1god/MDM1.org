@@ -613,41 +613,72 @@
   var RECITATION_BACKUP = 'https://archive.org/download/abdulbasit-murratal/';
   var RECITATION_STYLES = { murattal: '', mujawwad: 'Almusshaf-Al-Mojawwad/' };
   var SURAH_NAMES = 'الفاتحة,البقرة,آل عمران,النساء,المائدة,الأنعام,الأعراف,الأنفال,التوبة,يونس,هود,يوسف,الرعد,إبراهيم,الحجر,النحل,الإسراء,الكهف,مريم,طه,الأنبياء,الحج,المؤمنون,النور,الفرقان,الشعراء,النمل,القصص,العنكبوت,الروم,لقمان,السجدة,الأحزاب,سبأ,فاطر,يس,الصافات,ص,الزمر,غافر,فصلت,الشورى,الزخرف,الدخان,الجاثية,الأحقاف,محمد,الفتح,الحجرات,ق,الذاريات,الطور,النجم,القمر,الرحمن,الواقعة,الحديد,المجادلة,الحشر,الممتحنة,الصف,الجمعة,المنافقون,التغابن,الطلاق,التحريم,الملك,القلم,الحاقة,المعارج,نوح,الجن,المزمل,المدثر,القيامة,الإنسان,المرسلات,النبأ,النازعات,عبس,التكوير,الانفطار,المطففين,الانشقاق,البروج,الطارق,الأعلى,الغاشية,الفجر,البلد,الشمس,الليل,الضحى,الشرح,التين,العلق,القدر,البينة,الزلزلة,العاديات,القارعة,التكاثر,العصر,الهمزة,الفيل,قريش,الماعون,الكوثر,الكافرون,النصر,المسد,الإخلاص,الفلق,الناس'.split(',');
-  function mountRecitation(box) {
-    box.innerHTML = '<div class="mf-card"><h3>المصحف المرتل والمجود — الشيخ عبد الباسط عبد الصمد</h3><p class="mf-muted">البث من mp3quran.net ويحتاج اتصالاً بالإنترنت.</p>' +
-      '<label>التلاوة<select id="recStyle"><option value="murattal">مرتل</option><option value="mujawwad">مجود</option></select></label>' +
-      '<label>السورة<select id="recSurah">' + SURAH_NAMES.map(function (n, i) { return '<option value="' + (i + 1) + '">' + (i + 1) + ' — ' + n + '</option>'; }).join('') + '</select></label>' +
-      '<audio id="recAudio" controls preload="metadata" style="width:100%;margin:12px 0"></audio>' +
-      '<div class="mf-row-actions"><button class="mf-btn" id="recPrev" type="button">السورة السابقة</button><button class="mf-btn" id="recNext" type="button">السورة التالية</button></div>' +
-      '<p id="recStatus" class="mf-muted" aria-live="polite"></p></div>';
-    var select = box.querySelector('#recSurah'), audio = box.querySelector('#recAudio'), status = box.querySelector('#recStatus');
-    var sources = [], wanted = false;
-    audio.addEventListener('play', function () { wanted = true; });
-    function load(number, play) {
-      if (number < 1 || number > 114) return;
-      select.value = String(number); status.textContent = '';
-      var file = ('00' + number).slice(-3) + '.mp3', style = box.querySelector('#recStyle').value;
-      sources = [RECITATION_BASE + RECITATION_STYLES[style] + file];
-      if (style === 'murattal') sources.push(RECITATION_BACKUP + file);
-      wanted = !!play; audio.src = sources.shift();
-      if (play) { var started = audio.play(); if (started) started.catch(function () {}); }
+  /* The player lives in its own bar outside #content, so changing section, re-rendering or syncing never destroys it:
+     recitation keeps playing until the user pauses or closes it. */
+  var recitation = null;
+  function surahName(n) { return SURAH_NAMES[n - 1] || ('' + n); }
+  function ensureRecitation() {
+    if (recitation) return recitation;
+    var bar = document.createElement('div');
+    bar.id = 'mfRecBar'; bar.className = 'mf-rec-bar'; bar.hidden = true;
+    bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'مشغّل التلاوة');
+    bar.innerHTML = '<div class="mf-rec-head"><strong id="mfRecTitle"></strong><button type="button" id="mfRecClose" class="mf-btn" aria-label="إيقاف وإغلاق المشغّل">✕</button></div>' +
+      '<audio id="mfRecAudio" controls preload="metadata"></audio><div id="mfRecStatus" class="mf-muted" aria-live="polite"></div>';
+    document.body.appendChild(bar);
+    var r = recitation = { bar: bar, audio: bar.querySelector('#mfRecAudio'), title: bar.querySelector('#mfRecTitle'), status: bar.querySelector('#mfRecStatus'), style: 'murattal', number: 1, sources: [], wanted: false, onChange: null };
+    function changed() { if (r.onChange) r.onChange(); }
+    function setSession() {
+      if (!('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return;
+      try { navigator.mediaSession.metadata = new MediaMetadata({ title: 'سورة ' + surahName(r.number), artist: 'الشيخ عبد الباسط عبد الصمد', album: r.style === 'mujawwad' ? 'المصحف المجوّد' : 'المصحف المرتل' }); } catch (e) { /* optional */ }
     }
-    select.addEventListener('change', function () { load(Number(select.value), true); });
-    box.querySelector('#recStyle').addEventListener('change', function () { load(Number(select.value), true); });
-    box.querySelector('#recPrev').addEventListener('click', function () { load(Number(select.value) - 1, true); });
-    box.querySelector('#recNext').addEventListener('click', function () { load(Number(select.value) + 1, true); });
-    audio.addEventListener('ended', function () { load(Number(select.value) + 1, true); });
-    audio.addEventListener('error', function () {
-      var failed = audio.currentSrc || audio.src;
-      if (sources.length) {
-        status.textContent = 'المصدر الأول لم يستجب، جارٍ تجربة المصدر البديل…';
-        audio.src = sources.shift();
-        if (wanted) { var again = audio.play(); if (again) again.catch(function () {}); }
+    r.load = function (number, style, play) {
+      if (number < 1 || number > 114) return;
+      r.number = number; if (style) r.style = style;
+      var file = ('00' + number).slice(-3) + '.mp3';
+      r.sources = [RECITATION_BASE + RECITATION_STYLES[r.style] + file];
+      if (r.style === 'murattal') r.sources.push(RECITATION_BACKUP + file);
+      r.wanted = !!play; r.status.textContent = '';
+      r.title.textContent = (r.style === 'mujawwad' ? 'مجوّد' : 'مرتل') + ' — ' + number + ' · ' + surahName(number);
+      r.bar.hidden = false; document.body.classList.add('mf-rec-open');
+      r.audio.src = r.sources.shift();
+      if (play) { var started = r.audio.play(); if (started) started.catch(function () {}); }
+      setSession(); changed();
+    };
+    r.close = function () { r.wanted = false; try { r.audio.pause(); } catch (e) {} r.bar.hidden = true; document.body.classList.remove('mf-rec-open'); };
+    r.audio.addEventListener('play', function () { r.wanted = true; });
+    r.audio.addEventListener('ended', function () { r.load(r.number + 1, null, true); });
+    r.audio.addEventListener('error', function () {
+      var failed = r.audio.currentSrc || r.audio.src;
+      if (r.sources.length) {
+        r.status.textContent = 'المصدر الأول لم يستجب، جارٍ تجربة المصدر البديل…';
+        r.audio.src = r.sources.shift();
+        if (r.wanted) { var again = r.audio.play(); if (again) again.catch(function () {}); }
         return;
       }
-      status.innerHTML = 'تعذر تشغيل التلاوة (رمز ' + (audio.error ? audio.error.code : 0) + '). <a href="' + esc(encodeURI(failed)) + '" target="_blank" rel="noopener">افتح ملف الصوت مباشرة</a>';
+      r.status.innerHTML = 'تعذر تشغيل التلاوة (رمز ' + (r.audio.error ? r.audio.error.code : 0) + '). <a href="' + esc(encodeURI(failed)) + '" target="_blank" rel="noopener">افتح ملف الصوت مباشرة</a>';
     });
-    load(1, false);
+    bar.querySelector('#mfRecClose').addEventListener('click', r.close);
+    if ('mediaSession' in navigator) {
+      [['play', function () { r.audio.play(); }], ['pause', function () { r.audio.pause(); }],
+       ['previoustrack', function () { r.load(r.number - 1, null, true); }], ['nexttrack', function () { r.load(r.number + 1, null, true); }]]
+        .forEach(function (h) { try { navigator.mediaSession.setActionHandler(h[0], h[1]); } catch (e) { /* unsupported action */ } });
+    }
+    return r;
+  }
+  function mountRecitation(box) {
+    var r = ensureRecitation();
+    box.innerHTML = '<div class="mf-card"><h3>المصحف المرتل والمجود — الشيخ عبد الباسط عبد الصمد</h3><p class="mf-muted">البث من mp3quran.net ويحتاج اتصالاً بالإنترنت. يستمر التشغيل أثناء التنقل بين الأقسام حتى توقفه من المشغّل السفلي.</p>' +
+      '<label>التلاوة<select id="recStyle"><option value="murattal">مرتل</option><option value="mujawwad">مجود</option></select></label>' +
+      '<label>السورة<select id="recSurah">' + SURAH_NAMES.map(function (n, i) { return '<option value="' + (i + 1) + '">' + (i + 1) + ' — ' + n + '</option>'; }).join('') + '</select></label>' +
+      '<div class="mf-row-actions"><button class="mf-btn" id="recPlay" type="button">▶ تشغيل</button><button class="mf-btn" id="recPrev" type="button">السورة السابقة</button><button class="mf-btn" id="recNext" type="button">السورة التالية</button></div></div>';
+    var select = box.querySelector('#recSurah'), style = box.querySelector('#recStyle');
+    function sync() { select.value = String(r.number); style.value = r.style; }
+    sync(); r.onChange = sync;
+    select.addEventListener('change', function () { r.load(Number(select.value), style.value, true); });
+    style.addEventListener('change', function () { r.load(Number(select.value), style.value, true); });
+    box.querySelector('#recPlay').addEventListener('click', function () { if (r.bar.hidden || !r.audio.src) r.load(Number(select.value), style.value, true); else { r.wanted = true; var p = r.audio.play(); if (p) p.catch(function () {}); } });
+    box.querySelector('#recPrev').addEventListener('click', function () { r.load(r.number - 1, style.value, true); });
+    box.querySelector('#recNext').addEventListener('click', function () { r.load(r.number + 1, style.value, true); });
   }
 
   async function renderQuran(content) {

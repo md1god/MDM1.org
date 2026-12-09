@@ -595,3 +595,33 @@ test('providers live once in Connectors and a background sync never scrolls Sett
     server.kill();
   }
 });
+
+test('recitation player survives section changes and keeps playing state', { timeout: 120000 }, async (t) => {
+  if (!canResolve('playwright')) { t.skip('playwright is not installed'); return; }
+  let chromium;
+  try { chromium = require('playwright').chromium; } catch (error) { t.skip('Playwright could not be loaded: ' + error.message); return; }
+  let browser;
+  try { browser = await chromium.launch({ headless: true }); } catch (error) { t.skip('Chromium is not installed: ' + error.message); return; }
+  const { server, base } = await startServer();
+  try {
+    const page = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage();
+    await page.goto(base + '/', { waitUntil: 'networkidle' });
+    await page.waitForSelector('.mf-nav');
+    await page.click('[data-section="quran"]');
+    await page.waitForSelector('#recSurah');
+    await page.selectOption('#recSurah', '18');
+    await page.waitForSelector('#mfRecBar:not([hidden])');
+    await page.evaluate(() => { window.__aud = document.getElementById('mfRecAudio'); });
+    await page.click('[data-section="settings"]');
+    await page.waitForSelector('#cloudSyncBtn');
+    await page.evaluate(() => window.MufassirRefreshAfterSync && window.MufassirRefreshAfterSync());
+    const same = await page.evaluate(() => document.getElementById('mfRecAudio') === window.__aud && document.getElementById('mfRecBar') && !document.getElementById('mfRecBar').hidden);
+    assert.equal(same, true, 'the same audio element stays alive and visible after navigating');
+    assert.match(await page.evaluate(() => window.__aud.src), /018\.mp3$/);
+    await page.click('#mfRecClose');
+    assert.equal(await page.evaluate(() => document.getElementById('mfRecBar').hidden), true);
+  } finally {
+    try { await browser.close(); } catch (error) {}
+    server.kill();
+  }
+});
