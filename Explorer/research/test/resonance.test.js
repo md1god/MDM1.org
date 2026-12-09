@@ -57,7 +57,10 @@ test('resonance: every letter has its own stable colour; marks and variants fold
   const syms = R.LETTERS.map((c) => { const y = R.letterSymbol(c); return y.color + y.shape; });
   assert.equal(new Set(syms).size, 28, '7 colours x 4 shapes: every letter has a unique colour+shape pair');
   assert.equal(new Set(R.LETTERS.map((c) => R.letterSymbol(c).color)).size, 7);
-  assert.equal(R.letterSymbol('ب').shapeName, 'مربع'); assert.equal(R.letterSymbol('ء').colorName, 'أحمر'); assert.equal(R.letterSymbol('ي').colorName, 'أسود');
+  assert.equal(R.letterSymbol('ء').num, 1); assert.equal(R.letterSymbol('ي').num, 28);
+  assert.equal(R.letterSymbol('ء').colorName, 'أحمر'); assert.equal(R.letterSymbol('خ').colorName, 'أسود'); assert.equal(R.letterSymbol('ع').colorName, 'أزرق');
+  assert.equal(R.letterSymbol('ء').colorName, R.letterSymbol('د').colorName, '1 and 8 share a colour but differ in number');
+  assert.deepEqual([7, 14, 21, 28].map((n) => R.letterSymbol(R.LETTERS[n - 1]).colorName), ['أسود', 'أسود', 'أسود', 'أسود']);
   assert.equal(R.letterHue('ب'), R.letterHue('ب'));
   assert.deepEqual(R.normalizeLetters('بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ'), ['ب', 'س', 'م', 'ء', 'ل', 'ل', 'ه', 'ء', 'ل', 'ر', 'ح', 'م', 'ن']);
   assert.equal(R.letterHue('x'), -1);
