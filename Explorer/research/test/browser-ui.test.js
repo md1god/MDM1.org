@@ -335,7 +335,7 @@ test('Explorer UI: provider connection failure and offline recovery remain expli
     await page.waitForSelector('#askForm');
 
     // Saved key lookup must use the provider's saved ID, not silently rebind to this project.
-    await page.click('[data-section="settings"]');
+    await page.click('[data-section="connectors"]');
     await page.waitForSelector('#testConn');
     await page.waitForFunction(() => document.querySelector('#provPreset').value === 'openrouter');
     let capturedAuthorization = '';
@@ -556,6 +556,39 @@ test('Explorer UI: new-project form offers a folder picker and links the chosen 
     assert.equal(await page.locator('.mf-project-row').first().getAttribute('data-workspace'), 'local');
     assert.match(await page.locator('.mf-project-row').first().innerText(), /مجلد محلي/);
     assert.deepEqual(pageErrors, []);
+    await context.close();
+  } finally {
+    try { await browser.close(); } catch (error) {}
+    server.kill();
+  }
+});
+
+test('providers live once in Connectors and a background sync never scrolls Settings back to the top', { timeout: 120000 }, async (t) => {
+  if (!canResolve('playwright')) { t.skip('playwright is not installed'); return; }
+  let chromium;
+  try { chromium = require('playwright').chromium; } catch (error) { t.skip('Playwright could not be loaded: ' + error.message); return; }
+  let browser;
+  try {
+    browser = await chromium.launch({ headless: true });
+  } catch (error) { t.skip('Chromium is not installed: ' + error.message); return; }
+  const { server, base } = await startServer();
+  try {
+    const context = await browser.newContext({ viewport: { width: 390, height: 700 } });
+    const page = await context.newPage();
+    await page.goto(base + '/', { waitUntil: 'networkidle' });
+    await page.waitForSelector('.mf-nav');
+    await page.click('[data-section="settings"]');
+    await page.waitForSelector('#cloudSyncBtn');
+    assert.equal(await page.locator('#providerHub, #providerForm, #connList').count(), 0, 'settings no longer repeats the provider cards');
+    await page.evaluate(() => window.scrollTo(0, 400));
+    await page.evaluate(() => window.MufassirRefreshAfterSync());
+    await page.waitForTimeout(300);
+    assert.ok(await page.evaluate(() => window.pageYOffset) >= 300 || await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 400), 'sync keeps the scroll position');
+    await page.click('[data-section="connectors"]');
+    await page.waitForSelector('#providerHub');
+    assert.equal(await page.locator('#providerHub').count(), 1);
+    assert.equal(await page.locator('#providerForm').count(), 1);
+    assert.equal(await page.locator('.mf-connector input:not([disabled])').count(), 0, 'placeholder connectors are not togglable');
     await context.close();
   } finally {
     try { await browser.close(); } catch (error) {}

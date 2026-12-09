@@ -255,14 +255,19 @@
       '<footer class="mf-footer"><span>' + esc(t('offlineNote')) + '</span><span>' + esc(t('notReligiousAuthority')) + '</span></footer>';
     Array.prototype.forEach.call(document.querySelectorAll('.mf-nav-item'), function (b) { b.addEventListener('click', function () { state.section = b.getAttribute('data-section'); if (state.section === 'projects' && state.cloudSync && state.cloudSync.pull) state.cloudSync.pull(); render(); }); });
     syncTopbarHeight();
-    renderSection(++renderToken);
+    return renderSection(++renderToken);
   }
 
   window.MufassirRefreshAfterSync = async function () {
     if (!state.projects) return;
     var id = await state.projects.current();
     state.project = id ? await state.projects.get(id) : null;
-    render();
+    /* A background sync must never yank the page: sections that show no synced project data stay untouched,
+       the others are redrawn at the same scroll position. */
+    if (['settings', 'connectors', 'pulls', 'quran', 'understanding', 'discovery'].indexOf(state.section) >= 0) return;
+    var y = window.pageYOffset || 0;
+    await render();
+    window.scrollTo(0, y);
   };
 
   function needProject(content) { content.innerHTML = '<div class="mf-empty"><p>' + esc(t('noProjects')) + '</p><button class="mf-btn primary" id="goCreate">' + esc(t('createProject')) + '</button></div>'; var b = document.getElementById('goCreate'); if (b) b.addEventListener('click', function () { state.section = 'projects'; render(); }); return false; }
@@ -928,14 +933,32 @@
   function download(out) { var blob = out.text ? new Blob([out.data], { type: out.mime }) : new Blob([out.data], { type: out.mime }); var url = URL.createObjectURL(blob); var a = document.createElement('a'); a.href = url; a.download = out.filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 60000); }
 
   /* ---------------- CONNECTORS ---------------- */
+  var AGENT_TOOLS = [
+    ['🔢', 'فحص الإحصاء في المصحف', 'عدّ وتواقع ووجود كلمات/حروف على نص المصحف المحلي؛ ينفّذها الكود لا النموذج (corpus-tools).'],
+    ['🧩', 'مطابقة القيود', 'مستخرِج ومطابِق وخصم من عائلات نماذج مختلفة يختبرون هل يطابق النص قيود الدعوى فعلاً.'],
+    ['🔎', 'مدقق الاستدلال', 'يفحص قفزات الاستنتاج ويفصل المشاهدة عن التأويل.'],
+    ['🧪', 'مختبر استقلال المصادر', 'يكشف النقل من مصدر واحد المقدَّم كمصادر متعددة.'],
+    ['🌐', 'باحث الويب والحديث', 'Tavily والدرر السنية وSunnah.com؛ نتائجها فرضيات لا أدلة، ويحتاج مفتاحاً من هذه الصفحة.'],
+    ['🧮', 'مقارنة التشغيلات', 'يقارن تشغيلين محفوظين ويُظهر ما ثبت وما تغيّر.']
+  ];
+  var AGENT_SKILLS = [
+    ['manager', 'مدير البحث'], ['quran-text', 'النص القرآني'], ['tafsir', 'التفسير'], ['arabic-language', 'اللغة العربية'], ['nahw-sarf', 'النحو والصرف'],
+    ['balagha', 'البلاغة'], ['quran-topics', 'الموضوعات القرآنية'], ['hadith', 'الحديث'], ['history', 'التاريخ والسياق'], ['statistics', 'الإحصاء'],
+    ['librarian', 'أمين المصادر'], ['citation-checker', 'مدقق المراجع'], ['reviewer', 'المراجع المستقل']
+  ];
   async function renderConnectors(content) {
-    var list = state.connectors.list(); var tools = state.connectors.tools(); var principles = state.connectors.principles();
+    var list = state.connectors.list(); var principles = state.connectors.principles();
     content.innerHTML = '<h2>' + esc(t('connectors')) + '</h2>' +
-      '<p class="mf-muted">' + esc(t('connectorsDesc')) + '</p>' +
+      '<p class="mf-muted">هنا كل ما يربط مستكشف بالعالم الخارجي: مزوّدو النماذج التي يستعملها الوكلاء، وخدمات البحث، وأدوات الوكلاء ومهاراتهم. المفاتيح تُحفظ مشفّرة في متصفحك فقط.</p>' +
+      '<div id="providerPanels"></div>' +
+      '<div class="mf-card"><h3>🛠️ أدوات الوكلاء</h3><p class="mf-muted">أدوات مدمجة تعمل داخل التطبيق دون ربط خارجي، ما عدا الباحثين الخارجيين.</p>' +
+      AGENT_TOOLS.map(function (x) { return '<div class="mf-tool"><strong>' + esc(x[0] + ' ' + x[1]) + '</strong><small>' + esc(x[2]) + '</small></div>'; }).join('') + '</div>' +
+      '<div class="mf-card"><h3>🎓 مهارات الوكلاء</h3><p class="mf-muted">لكل وكيل تعليمات تخصّص مستقلة؛ تُسنَد من «الفريق».</p><div class="mf-chips">' +
+      AGENT_SKILLS.map(function (x) { return '<span class="mf-badge">' + esc(x[1]) + '</span>'; }).join(' ') + '</div></div>' +
+      '<div class="mf-card"><h3>🔌 موصلات التطبيقات الخارجية — قيد الإعداد</h3><p class="mf-muted">قوالب مستقبلية لربط حساباتك (جداول، بريد، تقويم…). غير مفعّلة ولا تعمل بعد، ولن يُرسَل منها أو إليها شيء قبل إتمام ربطها ومراجعتها.</p>' +
       '<ul class="mf-principles">' + principles.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>' +
-      '<div class="mf-connectors">' + list.map(function (c) { return '<div class="mf-connector"><div><strong>' + esc((c.icon || '🔌') + ' ' + c.name) + '</strong><small>' + esc(c.category || '') + ' · ' + esc(c.status) + ' · ' + esc(c.risk || '') + '</small></div><label class="mf-check"><input type="checkbox" data-conn="' + esc(c.id) + '"' + (c.enabled ? ' checked' : '') + ' /> ' + esc(t('enabledLabel')) + '</label></div>'; }).join('') + '</div>' +
-      (tools.length ? '<h3>' + esc(t('toolsHeading')) + '</h3><div class="mf-tools">' + tools.map(function (x) { return '<div class="mf-tool"><strong>' + esc(x.name || x.id) + '</strong><small>' + esc(x.description || '') + '</small><small class="mf-muted">' + esc((x.permissions || []).join('، ')) + '</small></div>'; }).join('') + '</div>' : '');
-    Array.prototype.forEach.call(document.querySelectorAll('[data-conn]'), function (b) { b.addEventListener('change', async function () { var id = b.getAttribute('data-conn'); state.connectors.setEnabled(id, b.checked); await state.store.put('kv', { id: 'mufassir.connectors', value: state.connectors.exportState() }); }); });
+      '<div class="mf-connectors">' + list.map(function (c) { return '<div class="mf-connector"><div><strong>' + esc((c.icon || '🔌') + ' ' + c.name) + '</strong><small>' + esc(c.category || '') + ' · غير متاح بعد</small></div><label class="mf-check"><input type="checkbox" disabled /> قريباً</label></div>'; }).join('') + '</div></div>';
+    await renderProviderPanels(document.getElementById('providerPanels'));
   }
 
   /* ---------------- PULL REQUEST MONITOR ---------------- */
@@ -1234,8 +1257,9 @@
     });
   }
 
+  function on(id, ev, fn) { var el = document.getElementById(id); if (el) el.addEventListener(ev, fn); }
+
   async function renderSettings(content) {
-    var p = state.provider ? Providers.normalize(state.provider) : {};
     content.innerHTML = '<h2>' + esc(t('settings')) + '</h2>' +
       '<div class="mf-card" id="appAccountCard"><h3>' + esc(t('appAccountTitle')) + '</h3><div class="mf-row-actions">' +
       '<button class="mf-btn" id="mdm1AuthBtn" type="button">👤 ' + esc(t('accountBtn')) + '</button>' +
@@ -1243,7 +1267,44 @@
       '<button class="mf-btn mf-install-btn install-app-btn" id="installAppBtn" type="button" title="' + esc(t('installAppTitle')) + '">' + esc(t('installApp')) + '</button>' +
       '<button class="mf-btn" id="langToggle" type="button" title="' + esc(t('language')) + '">' + (I.getLang() === 'ar' ? 'EN' : 'عربي') + '</button>' +
       '</div><p class="mf-muted">' + esc(t('langPersistNote')) + '</p></div>' +
-      '<div class="mf-card" id="providerHub"></div>' +
+      '<div class="mf-card"><h3>' + esc(t('privacyNote')) + '</h3><p class="mf-muted">' + esc(t('browserLimits')) + '</p>' +
+      '<div class="mf-row-actions"><button class="mf-btn" id="exportProject">' + esc(t('exportProject')) + '</button><button class="mf-btn" id="importProject">' + esc(t('importProject')) + '</button><input type="file" id="importFile" accept="application/json" hidden /></div>' +
+      '<div class="mf-row-actions"><button class="mf-btn primary" id="backupAll">' + esc(t('backupAll')) + '</button><button class="mf-btn" id="restoreAll">' + esc(t('restoreAll')) + '</button><input type="file" id="restoreFile" accept="application/json" hidden /></div>' +
+      '<p class="mf-muted" id="backupStatus" aria-live="polite">' + esc(t('backupNote')) + '</p></div>';
+
+    on('langToggle', 'click', function () { I.toggle(); render(); });
+    on('cloudSyncBtn', 'click', openCloudSyncPanel);
+    var accountBtn = document.getElementById('mdm1AuthBtn');
+    if (accountBtn) accountBtn.addEventListener('click', function () { if (window.MDM1Auth && window.MDM1Auth.openPanel) window.MDM1Auth.openPanel(); else toast(t('authUnavailable'), 'err'); });
+    on('exportProject', 'click', async function () { var bundle = await state.projects.exportBundle(state.project.id); download({ data: JSON.stringify(bundle, null, 2), mime: 'application/json', filename: 'mufassir-project-' + state.project.id + '.json', text: true }); });
+    on('importProject', 'click', function () { document.getElementById('importFile').click(); });
+    on('importFile', 'change', async function (e) { var f = e.target.files[0]; if (!f) return; try { var bundle = JSON.parse(await f.text()); var proj = await state.projects.importBundle(bundle); state.project = proj; render(); } catch (err) { toast(err.message, 'err'); } });
+    var backupStatus = document.getElementById('backupStatus');
+    on('backupAll', 'click', async function () {
+      try {
+        var backup = await state.projects.exportAll();
+        download({ data: JSON.stringify(backup, null, 2), mime: 'application/json', filename: 'mufassir-backup-' + new Date().toISOString().slice(0, 10) + '.json', text: true });
+        if (backupStatus) backupStatus.textContent = t('backupDonePrefix') + backup.projects.length + t('backupDoneSuffix');
+      } catch (err) { toast(err.message || String(err), 'err'); }
+    });
+    on('restoreAll', 'click', function () { document.getElementById('restoreFile').click(); });
+    on('restoreFile', 'change', async function (e) {
+      var f = e.target.files[0]; if (!f) return;
+      if (!window.confirm(t('confirmRestoreAll'))) { e.target.value = ''; return; }
+      try {
+        var backup = JSON.parse(await f.text());
+        var res = await state.projects.importAll(backup);
+        if (backupStatus) backupStatus.textContent = t('restoreDonePrefix') + res.imported + (res.failed.length ? t('restoreFailedPrefix') + res.failed.length : '');
+        render();
+      } catch (err) { toast(err.message || String(err), 'err'); }
+      finally { e.target.value = ''; }
+    });
+  }
+
+  /* Model providers and research services: shown once, in the Connectors section. */
+  async function renderProviderPanels(host) {
+    var p = state.provider ? Providers.normalize(state.provider) : {};
+    host.innerHTML = '<div class="mf-card" id="providerHub"></div>' +
       '<div class="mf-card"><h3>' + esc(t('modelProvider')) + '</h3>' +
       '<p class="mf-muted">' + esc(t('providerCatalogNote')) + '</p>' +
       '<form class="mf-form" id="providerForm">' +
@@ -1257,57 +1318,26 @@
       '<div class="mf-row-actions"><button class="mf-btn" type="button" id="testConn">' + esc(t('testConnection')) + '</button><button class="mf-btn primary" type="submit">' + esc(t('saveProvider')) + '</button></div><div id="provResult"></div></form>' +
       '<div id="providerHealth" class="mf-provider-health" aria-live="polite"></div><div id="providerDisclosure" class="mf-provider-disclosure"></div>' +
       '<p class="mf-muted">' + esc(t('noProvider')) + '</p><p class="mf-muted">' + esc(t('offlineNote')) + '</p></div>' +
-      '<div class="mf-card"><h3>' + esc(t('connectedProvidersTitle')) + '</h3><p class="mf-muted">' + esc(t('connectedProvidersDesc')) + '</p><div id="connList"></div><div class="mf-row-actions"><button class="mf-btn primary" type="button" id="syncAll">' + esc(t('syncAllProviders')) + '</button></div><div id="syncResult" class="mf-muted"></div></div>' +
-      '<div class="mf-card"><h3>' + esc(t('privacyNote')) + '</h3><p class="mf-muted">' + esc(t('browserLimits')) + '</p>' +
-      '<div class="mf-row-actions"><button class="mf-btn" id="exportProject">' + esc(t('exportProject')) + '</button><button class="mf-btn" id="importProject">' + esc(t('importProject')) + '</button><input type="file" id="importFile" accept="application/json" hidden /></div>' +
-      '<div class="mf-row-actions"><button class="mf-btn primary" id="backupAll">' + esc(t('backupAll')) + '</button><button class="mf-btn" id="restoreAll">' + esc(t('restoreAll')) + '</button><input type="file" id="restoreFile" accept="application/json" hidden /></div>' +
-      '<p class="mf-muted" id="backupStatus" aria-live="polite">' + esc(t('backupNote')) + '</p></div>';
+      '<div class="mf-card"><h3>' + esc(t('connectedProvidersTitle')) + '</h3><p class="mf-muted">' + esc(t('connectedProvidersDesc')) + '</p><div id="connList"></div><div class="mf-row-actions"><button class="mf-btn primary" type="button" id="syncAll">' + esc(t('syncAllProviders')) + '</button></div><div id="syncResult" class="mf-muted"></div></div>';
 
     renderProviderHub();
-    document.getElementById('langToggle').addEventListener('click', function () { I.toggle(); render(); });
-    document.getElementById('cloudSyncBtn').addEventListener('click', openCloudSyncPanel);
-    var accountBtn = document.getElementById('mdm1AuthBtn');
-    if (accountBtn) accountBtn.addEventListener('click', function () { if (window.MDM1Auth && window.MDM1Auth.openPanel) window.MDM1Auth.openPanel(); else toast(t('authUnavailable'), 'err'); });
     var pf = document.getElementById('providerForm');
     pf.addEventListener('submit', async function (e) { e.preventDefault(); try { await saveProvider(); renderConnected(); renderProviderHub(); await refreshProviderHealth(state.provider); toast(t('providerSaved'), 'ok'); } catch (err) { toast(err.message || String(err), 'err'); } });
     var presetSelect = document.getElementById('provPreset');
     function fillModelChoices(models, selected, keepMissing) { var model = document.getElementById('provModel'); if (!model) return; var all = (models || []).slice(); if (selected && all.indexOf(selected) < 0 && keepMissing) all.unshift(selected); model.innerHTML = '<option value="">' + esc(t('providerModelLabel')) + '</option>' + all.map(function (x) { return '<option value="' + esc(x) + '">' + esc(x) + '</option>'; }).join(''); model.value = selected && all.indexOf(selected) >= 0 ? selected : (all[0] || ''); }
     function applyPreset(id) { var preset = Providers.getPreset(id); if (!preset) return; document.getElementById('provType').value = preset.type; document.getElementById('provBase').value = preset.baseUrl; var keepSavedModel = p.presetId === id && !!p.model; fillModelChoices(preset.models, keepSavedModel ? p.model : (preset.models[0] || ''), keepSavedModel); refreshProviderHealth(readProviderForm()); }
     async function loadProviderModels() { var button = document.getElementById('refreshModels'); var prov = readProviderForm(); var key = document.getElementById('provKey').value.trim(); if (key) prov.apiKey = key; var resultEl = document.getElementById('provResult'); if (resultEl) resultEl.textContent = t('loadingModels'); if (button) { button.disabled = true; button.textContent = t('loadingModels'); } try { var models = await Providers.listModels(prov); if (!models.length) throw new Error(t('providerReturnedNoModels')); fillModelChoices(models, document.getElementById('provModel').value || ''); document.getElementById('provResult').textContent = t('modelsFetchedPrefix') + models.length + t('modelsFetchedSuffix'); } catch (e) { document.getElementById('provResult').textContent = t('modelsFetchFailedPrefix') + (e.message || e); } finally { if (button) { button.disabled = false; button.textContent = t('refreshModelsBtn'); } } }
-    document.getElementById('refreshModels').addEventListener('click', loadProviderModels);
+    on('refreshModels', 'click', loadProviderModels);
     function updateKeyLink() { var a = document.getElementById('getKeyLink'); if (!a) return; var url = Providers.keyUrlFor((document.getElementById('provType') || {}).value, (document.getElementById('provBase') || {}).value, presetSelect && presetSelect.value); if (url) { a.href = url; a.hidden = false; } else { a.removeAttribute('href'); a.hidden = true; } }
     ['provType', 'provBase', 'provPreset'].forEach(function (id) { var el = document.getElementById(id); if (el) { el.addEventListener('change', updateKeyLink); el.addEventListener('input', updateKeyLink); } });
     setTimeout(updateKeyLink, 0);
     if (presetSelect) presetSelect.addEventListener('change', function () { applyPreset(presetSelect.value); updateKeyLink(); });
-    document.getElementById('testConn').addEventListener('click', async function () { var button = document.getElementById('testConn'); var prov = readProviderForm(); var key = document.getElementById('provKey').value.trim(); document.getElementById('provResult').textContent = t('testingConnection'); button.disabled = true; button.textContent = t('testingConnection'); try { var res = await Providers.testConnection(Object.assign({}, prov, { apiKey: key || undefined })); document.getElementById('provResult').innerHTML = '<pre>' + esc(JSON.stringify(res, null, 2)) + '</pre>'; await refreshProviderHealth(prov, res); } catch (e) { document.getElementById('provResult').innerHTML = '<pre>' + esc(JSON.stringify({ ok: false, error: e.message || String(e) }, null, 2)) + '</pre>'; } finally { button.disabled = false; button.textContent = t('testConnection'); } });
+    on('testConn', 'click', async function () { var button = document.getElementById('testConn'); var prov = readProviderForm(); var key = document.getElementById('provKey').value.trim(); document.getElementById('provResult').textContent = t('testingConnection'); button.disabled = true; button.textContent = t('testingConnection'); try { var res = await Providers.testConnection(Object.assign({}, prov, { apiKey: key || undefined })); document.getElementById('provResult').innerHTML = '<pre>' + esc(JSON.stringify(res, null, 2)) + '</pre>'; await refreshProviderHealth(prov, res); } catch (e) { document.getElementById('provResult').innerHTML = '<pre>' + esc(JSON.stringify({ ok: false, error: e.message || String(e) }, null, 2)) + '</pre>'; } finally { button.disabled = false; button.textContent = t('testConnection'); } });
     ['provType', 'provBase', 'provModel', 'provConsent'].forEach(function (id) { var input = document.getElementById(id); if (input) input.addEventListener('input', function () { refreshProviderHealth(readProviderForm()); }); });
     var currentPreset = Providers.PROVIDER_PRESETS.filter(function (x) { return p.presetId === x.id || (p.type === x.type && p.baseUrl === x.baseUrl); })[0]; if (currentPreset) { presetSelect.value = currentPreset.id; applyPreset(currentPreset.id); } else { fillModelChoices(p.model ? [p.model] : [], p.model || ''); refreshProviderHealth(p); }
     renderConnected();
-    document.getElementById('syncAll').addEventListener('click', async function () { var b = document.getElementById('syncAll'), r = document.getElementById('syncResult'); b.disabled = true; r.textContent = t('testingAllProviders'); try { var res = await syncProviders(true); r.textContent = res.map(function (x) { var p = (state.providers || []).filter(function (y) { return y.id === x.id; })[0]; return (p ? providerName(p) : x.id) + ': ' + (x.ok ? t('providerConnectedShort') + (x.count != null ? x.count + t('providerModelCountSuffix') : 'ok)') : t('providerFailedShort') + (x.error || '').slice(0, 120)); }).join(' | '); } catch (e) { r.textContent = e.message || String(e); } finally { b.disabled = false; renderConnected(); } });
+    on('syncAll', 'click', async function () { var b = document.getElementById('syncAll'), r = document.getElementById('syncResult'); b.disabled = true; r.textContent = t('testingAllProviders'); try { var res = await syncProviders(true); r.textContent = res.map(function (x) { var p = (state.providers || []).filter(function (y) { return y.id === x.id; })[0]; return (p ? providerName(p) : x.id) + ': ' + (x.ok ? t('providerConnectedShort') + (x.count != null ? x.count + t('providerModelCountSuffix') : 'ok)') : t('providerFailedShort') + (x.error || '').slice(0, 120)); }).join(' | '); } catch (e) { r.textContent = e.message || String(e); } finally { b.disabled = false; renderConnected(); } });
     if ((state.providers || []).length) syncProviders(false).then(renderConnected).catch(function () {});
-    document.getElementById('exportProject').addEventListener('click', async function () { var bundle = await state.projects.exportBundle(state.project.id); download({ data: JSON.stringify(bundle, null, 2), mime: 'application/json', filename: 'mufassir-project-' + state.project.id + '.json', text: true }); });
-    document.getElementById('importProject').addEventListener('click', function () { document.getElementById('importFile').click(); });
-    document.getElementById('importFile').addEventListener('change', async function (e) { var f = e.target.files[0]; if (!f) return; try { var bundle = JSON.parse(await f.text()); var proj = await state.projects.importBundle(bundle); state.project = proj; render(); } catch (err) { toast(err.message, 'err'); } });
-    var backupStatus = document.getElementById('backupStatus');
-    document.getElementById('backupAll').addEventListener('click', async function () {
-      try {
-        var backup = await state.projects.exportAll();
-        download({ data: JSON.stringify(backup, null, 2), mime: 'application/json', filename: 'mufassir-backup-' + new Date().toISOString().slice(0, 10) + '.json', text: true });
-        if (backupStatus) backupStatus.textContent = t('backupDonePrefix') + backup.projects.length + t('backupDoneSuffix');
-      } catch (err) { toast(err.message || String(err), 'err'); }
-    });
-    document.getElementById('restoreAll').addEventListener('click', function () { document.getElementById('restoreFile').click(); });
-    document.getElementById('restoreFile').addEventListener('change', async function (e) {
-      var f = e.target.files[0]; if (!f) return;
-      if (!window.confirm(t('confirmRestoreAll'))) { e.target.value = ''; return; }
-      try {
-        var backup = JSON.parse(await f.text());
-        var res = await state.projects.importAll(backup);
-        if (backupStatus) backupStatus.textContent = t('restoreDonePrefix') + res.imported + (res.failed.length ? t('restoreFailedPrefix') + res.failed.length : '');
-        render();
-      } catch (err) { toast(err.message || String(err), 'err'); }
-      finally { e.target.value = ''; }
-    });
   }
 
   async function refreshProviderHealth(provider, result) {
