@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>دفتر ملاحظات Markdown بروابط ويكي وسجل إصدارات | MDM1</title>
+<meta name="description" content="دفتر ملاحظات Markdown يعمل في الذاكرة مع روابط ويكي ووسوم وبحث متقدم وسجل لقطات ومقارنة واسترجاع وتصدير واستيراد ونسخ HTML.">
+<link rel="canonical" href="https://mdm1.org/apps/linked-markdown-notebook.html">
+<meta property="og:title" content="دفتر ملاحظات Markdown بروابط ويكي وسجل إصدارات">
+<meta property="og:description" content="دفتر ملاحظات Markdown يعمل في الذاكرة مع روابط ويكي ووسوم وبحث متقدم وسجل لقطات ومقارنة واسترجاع وتصدير واستيراد ونسخ HTML.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/linked-markdown-notebook.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app{display:flex;flex-direction:column;gap:16px}
+.app .intro{margin:0;line-height:1.8;color:var(--light)}
+.app .app-toolbar{align-items:flex-end;gap:12px;flex-wrap:wrap}
+.app .app-field{display:flex;flex-direction:column;gap:6px;min-width:160px}
+.app .app-grow{flex:1 1 220px}
+.app .app-check{min-width:110px;align-items:flex-start}
+.app .app-check input{width:20px;height:20px;margin-top:8px}
+.app .app-actions-top{min-width:140px}
+.app .app-meta-row{margin-top:12px;gap:8px;flex-wrap:wrap}
+.app .app-grid{display:grid;grid-template-columns:minmax(260px,0.9fr) minmax(320px,1.6fr);gap:16px}
+.app .app-pane{min-width:0}
+.app .app-pane-head{justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.app .app-pane-head h2,.app .app-pane-head h3{margin:0}
+.app .app-inline-actions{gap:8px;flex-wrap:wrap;align-items:center}
+.app .app-hint{margin:6px 0 10px;color:var(--gold-dim);font-size:13px;line-height:1.7}
+.app .app-notes-list{display:flex;flex-direction:column;gap:8px;max-height:520px;overflow:auto}
+.app .note-item{border:1px solid rgba(212,175,55,.25);background:rgba(255,255,255,.02);padding:10px;border-radius:10px;cursor:pointer}
+.app .note-item.active{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.app .note-title{font-weight:700;color:var(--light);margin-bottom:4px}
+.app .note-meta{font-size:12px;color:var(--gold-dim);line-height:1.6}
+.app .note-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.app .mini-tag{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid rgba(212,175,55,.3);color:var(--gold-bright)}
+.app .app-preview{min-height:180px;line-height:1.8;overflow:auto}
+.app .app-preview h2,.app .app-preview h3,.app .app-preview h4{margin:10px 0 6px}
+.app .app-preview p{margin:0 0 10px}
+.app .app-preview ul{margin:0 0 10px;padding-inline-start:20px}
+.app .app-preview pre{white-space:pre-wrap;background:rgba(0,0,0,.2);padding:10px;border-radius:8px;overflow:auto}
+.app .app-preview code{color:var(--gold-bright)}
+.app .app-preview a{color:var(--gold-bright);text-decoration:underline}
+.app .app-status{margin-top:10px;min-height:20px;color:var(--gold-bright);font-size:13px}
+.app .app-snap-controls{gap:12px;flex-wrap:wrap;align-items:flex-end}
+.app .app-compare{min-height:120px;white-space:pre-wrap;line-height:1.8;overflow:auto}
+.app .app-grid-bottom{align-items:start}
+.app .app-pane-sub{min-width:0}
+.app .app-import-row{margin-top:10px}
+.app .is-empty{color:var(--gold-dim);padding:14px;border:1px dashed rgba(212,175,55,.25);border-radius:10px}
+.app .diff-add{color:#9be28f}
+.app .diff-del{color:#ff9b9b}
+.app .diff-same{color:var(--light)}
+.app .pin-mark{color:var(--gold-bright);margin-inline-start:6px}
+@media (max-width:900px){.app .app-grid{grid-template-columns:1fr}}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "NoteWeave", "url": "https://mdm1.org/apps/linked-markdown-notebook.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل يتم حفظ الملاحظات تلقائيًا بعد إغلاق الصفحة؟", "acceptedAnswer": {"@type": "Answer", "text": "لا. كل البيانات تبقى في الذاكرة فقط أثناء الجلسة الحالية. إذا أردت الاحتفاظ بها فصدّرها إلى ملف JSON ثم استوردها لاحقًا."}}, {"@type": "Question", "name": "كيف تعمل روابط ويكي بين الملاحظات؟", "acceptedAnswer": {"@type": "Answer", "text": "اكتب اسم الملاحظة بين قوسين مزدوجين مثل [[اسم الملاحظة]]. ستظهر كرابط في المعاينة، وعند الضغط عليه تفتح الملاحظة إن كانت موجودة أو تُنشأ تلقائيًا."}}, {"@type": "Question", "name": "هل يمكن البحث باستخدام تعبير نمطي؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم. فعّل خيار التعبير النمطي ثم اكتب النمط في خانة البحث. إذا كان النمط غير صالح ستظهر حالة توضح ذلك ولن تُطبَّق نتائج خاطئة."}}, {"@type": "Question", "name": "ما الفرق بين اللقطة والاسترجاع؟", "acceptedAnswer": {"@type": "Answer", "text": "اللقطة تحفظ نسخة من عنوان الملاحظة ونصها ووسومها في وقت معين. يمكنك later مقارنة لقطة بالحالة الحالية أو بلقطة أخرى، ثم استرجاع اللقطة التي تريدها."}}, {"@type": "Question", "name": "كيف أنسخ ملاحظة بصيغة HTML؟", "acceptedAnswer": {"@type": "Answer", "text": "افتح الملاحظة ثم اضغط زر نسخ الملاحظة كـ HTML. سيتم وضع ناتج HTML في مربع التصدير مع محاولة نسخه مباشرة، ويمكنك نسخه يدويًا إذا لزم الأمر."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">NoteWeave</h1>
+  <p class="page-sub">دفتر ملاحظات Markdown يعمل في الذاكرة مع روابط ويكي ووسوم وبحث متقدم وسجل لقطات ومقارنة واسترجاع وتصدير واستيراد ونسخ HTML.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app" dir="rtl">
+  <p class="intro">إجابة سريعة: هذا الدفتر يتيح لك كتابة ملاحظات Markdown وتحريرها وحفظ لقطات من إصداراتها ثم مقارنتها واستعادتها، مع ربط الملاحظات ببعضها بروابط ويكي مزدوجة الأقواس وتنظيمها بالوسوم والتثبيت. يعمل التطبيق بالكامل داخل الذاكرة دون حسابات ودون اتصال ودون أي حفظ في المتصفح، لذلك تبقى بياناتك في جلستك الحالية فقط. يمكنك البحث النصي الكامل داخل العناوين والمحتوى، وتفعيل التعبيرات النمطية عند الحاجة، وتصفية القائمة حسب الوسم أو حسب رابط ويكي. كما يمكنك أرشفة أي صفحة بلصق محتواها، وتصدير الدفتر إلى ملف JSON أو استيراده لاحقًا، ونسخ الملاحظة الحالية بصيغة HTML جاهزة للاستخدام.</p>
+
+  <div class="card">
+    <div class="row app-toolbar">
+      <div class="app-field app-grow">
+        <label for="searchInput">بحث في الملاحظات</label>
+        <input id="searchInput" type="text" placeholder="ابحث في العنوان أو النص أو الوسوم" />
+      </div>
+      <div class="app-field app-check">
+        <label for="regexToggle">تعبير نمطي</label>
+        <input id="regexToggle" type="checkbox" />
+      </div>
+      <div class="app-field">
+        <label for="tagFilter">تصفية حسب الوسم</label>
+        <select id="tagFilter">
+          <option value="">كل الوسوم</option>
+        </select>
+      </div>
+      <div class="app-field">
+        <label for="linkFilter">تصفية حسب رابط ويكي</label>
+        <select id="linkFilter">
+          <option value="">كل الروابط</option>
+        </select>
+      </div>
+      <div class="app-field">
+        <label for="sortSelect">ترتيب القائمة</label>
+        <select id="sortSelect">
+          <option value="updated">الأحدث تعديلًا</option>
+          <option value="title">حسب العنوان</option>
+          <option value="pinned">المثبتة أولًا</option>
+        </select>
+      </div>
+      <div class="app-field app-actions-top">
+        <label for="clearFiltersBtn">إجراءات سريعة</label>
+        <button id="clearFiltersBtn" class="sec" type="button">مسح المرشحات</button>
+      </div>
+    </div>
+    <div class="row app-meta-row">
+      <span class="badge" id="notesCount">0 ملاحظة</span>
+      <span class="badge" id="activeCount">لا توجد ملاحظة نشطة</span>
+      <span class="badge" id="regexStatus">البحث العادي مفعّل</span>
+    </div>
+  </div>
+
+  <div class="app-grid">
+    <section class="card app-pane">
+      <div class="row app-pane-head">
+        <h2>الملاحظات</h2>
+        <button id="newNoteBtn" type="button">ملاحظة جديدة</button>
+      </div>
+      <p class="app-hint">استخدم <code>[[اسم الملاحظة]]</code> لإنشاء رابط ويكي داخل النص.</p>
+      <div id="notesList" class="app-notes-list"></div>
+    </section>
+
+    <section class="card app-pane">
+      <div class="row app-pane-head">
+        <h2>المحرر والمعاينة</h2>
+        <div class="row app-inline-actions">
+          <button id="pinNoteBtn" class="sec" type="button">تثبيت/إلغاء التثبيت</button>
+          <button id="snapshotBtn" class="sec" type="button">حفظ لقطة إصدار</button>
+          <button id="deleteNoteBtn" class="sec" type="button">حذف الملاحظة</button>
+        </div>
+      </div>
+      <div class="app-field">
+        <label for="noteTitle">عنوان الملاحظة</label>
+        <input id="noteTitle" type="text" placeholder="اكتب عنوانًا واضحًا" />
+      </div>
+      <div class="app-field">
+        <label for="noteTags">الوسوم (افصل بينها بفاصلة)</label>
+        <input id="noteTags" type="text" placeholder="مثال: أفكار, مشروع, مهم" />
+      </div>
+      <div class="app-field">
+        <label for="noteBody">نص الملاحظة (Markdown)</label>
+        <textarea id="noteBody" rows="12" placeholder="# عنوان داخلي
+اكتب ملاحظتك هنا.
+- عنصر قائمة
+- رابط ويكي: [[ملاحظة أخرى]]"></textarea>
+      </div>
+      <div class="divider"></div>
+      <div class="app-preview-head">
+        <h3>المعاينة</h3>
+        <p class="app-hint">اضغط على رابط ويكي داخل المعاينة لفتح الملاحظة المرتبطة أو إنشائها.</p>
+      </div>
+      <div id="previewBox" class="out app-preview"></div>
+      <div id="statusOut" class="app-status" aria-live="polite"></div>
+    </section>
+  </div>
+
+  <div class="card">
+    <div class="row app-pane-head">
+      <h2>سجل اللقطات والمقارنة</h2>
+      <div class="row app-inline-actions">
+        <button id="compareBtn" class="sec" type="button">مقارنة اللقطتين</button>
+        <button id="restoreBtn" type="button">استرجاع اللقطة المحددة</button>
+      </div>
+    </div>
+    <div class="row app-snap-controls">
+      <div class="app-field app-grow">
+        <label for="snapshotList">لقطات الملاحظة الحالية</label>
+        <select id="snapshotList">
+          <option value="">لا توجد لقطات</option>
+        </select>
+      </div>
+      <div class="app-field app-grow">
+        <label for="compareA">اللقطة أ للمقارنة</label>
+        <select id="compareA">
+          <option value="">اختر لقطة</option>
+        </select>
+      </div>
+      <div class="app-field app-grow">
+        <label for="compareB">اللقطة ب للمقارنة</label>
+        <select id="compareB">
+          <option value="">اختر لقطة</option>
+        </select>
+      </div>
+    </div>
+    <div id="compareOut" class="out app-compare">اختر لقطة أو لقِطتين لعرض التفاصيل أو المقارنة.</div>
+  </div>
+
+  <div class="card">
+    <div class="row app-pane-head">
+      <h2>الأرشفة والتصدير والاستيراد</h2>
+    </div>
+    <div class="app-grid app-grid-bottom">
+      <div class="app-pane-sub">
+        <div class="app-field">
+          <label for="archiveInput">أرشفة صفحة كملاحظة (الصق المحتوى هنا)</label>
+          <textarea id="archiveInput" rows="7" placeholder="الصق نص الصفحة أو المقال هنا ليتم حفظه كملاحظة جديدة"></textarea>
+        </div>
+        <div class="row app-inline-actions">
+          <button id="archiveBtn" type="button">أرشفة المحتوى كملاحظة</button>
+        </div>
+      </div>
+      <div class="app-pane-sub">
+        <div class="app-field">
+          <label for="exportArea">منطقة التصدير/الاستيراد (JSON أو HTML)</label>
+          <textarea id="exportArea" rows="7" placeholder="سيظهر هنا ملف JSON للتصدير أو HTML للنسخ، ويمكنك أيضًا لصق JSON للاستيراد"></textarea>
+        </div>
+        <div class="row app-inline-actions">
+          <button id="exportJsonBtn" class="sec" type="button">تجهيز JSON للتصدير</button>
+          <button id="downloadJsonBtn" class="sec" type="button">تنزيل ملف JSON</button>
+          <button id="copyExportBtn" class="sec" type="button">نسخ محتوى المربع</button>
+          <button id="copyHtmlBtn" class="sec" type="button">نسخ الملاحظة كـ HTML</button>
+        </div>
+        <div class="row app-inline-actions app-import-row">
+          <label for="importFileInput">استيراد من ملف JSON</label>
+          <input id="importFileInput" type="file" accept=".json,application/json" />
+          <button id="importFileBtn" class="sec" type="button">استيراد الملف</button>
+          <button id="loadExportBtn" type="button">استيراد من المربع</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>هل يتم حفظ الملاحظات تلقائيًا بعد إغلاق الصفحة؟</h3><p>لا. كل البيانات تبقى في الذاكرة فقط أثناء الجلسة الحالية. إذا أردت الاحتفاظ بها فصدّرها إلى ملف JSON ثم استوردها لاحقًا.</p><h3>كيف تعمل روابط ويكي بين الملاحظات؟</h3><p>اكتب اسم الملاحظة بين قوسين مزدوجين مثل [[اسم الملاحظة]]. ستظهر كرابط في المعاينة، وعند الضغط عليه تفتح الملاحظة إن كانت موجودة أو تُنشأ تلقائيًا.</p><h3>هل يمكن البحث باستخدام تعبير نمطي؟</h3><p>نعم. فعّل خيار التعبير النمطي ثم اكتب النمط في خانة البحث. إذا كان النمط غير صالح ستظهر حالة توضح ذلك ولن تُطبَّق نتائج خاطئة.</p><h3>ما الفرق بين اللقطة والاسترجاع؟</h3><p>اللقطة تحفظ نسخة من عنوان الملاحظة ونصها ووسومها في وقت معين. يمكنك later مقارنة لقطة بالحالة الحالية أو بلقطة أخرى، ثم استرجاع اللقطة التي تريدها.</p><h3>كيف أنسخ ملاحظة بصيغة HTML؟</h3><p>افتح الملاحظة ثم اضغط زر نسخ الملاحظة كـ HTML. سيتم وضع ناتج HTML في مربع التصدير مع محاولة نسخه مباشرة، ويمكنك نسخه يدويًا إذا لزم الأمر.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="meeting-actions-crm.html" style="color:var(--gold-bright);font-weight:700">أداة تحويل ملاحظات الاجتماعات إلى محاضر ومهام منظمة</a><span style="opacity:.75"> — أداة RTL تعمل بالكامل في المتصفح لتحويل ملاحظات الاجتماعات إلى محاضر منظومة مع استخراج المهام والقرارات…</span></li><li style="margin:.5rem 0"><a href="meeting-notes-organizer.html" style="color:var(--gold-bright);font-weight:700">محضر الاجتماع: تحويل ملاحظات الاجتماع إلى محضر منظّم فورياً</a><span style="opacity:.75"> — أداة في المتصفح لتدوين ملاحظات الاجتماع بموقّت زمني، واستخراج المهام والمواعيد والمسؤولين تلقائياً، مع بحث…</span></li><li style="margin:.5rem 0"><a href="nabd-flashcards.html" style="color:var(--gold-bright);font-weight:700">نبض: بطاقات مراجعة من Markdown</a><span style="opacity:.75"> — حوّل ملاحظات Markdown إلى بطاقات مراجعة متباعدة في ثوانٍ، وراجع بطاقة واحدة في كل مرة مع جدولة ذكية، دون…</span></li><li style="margin:.5rem 0"><a href="pocket-ledger.html" style="color:var(--gold-bright);font-weight:700">دفتر مالي لتسجيل الدخل والمصروفات داخل المتصفح</a><span style="opacity:.75"> — تطبيق دفتر مالي يعمل بالكامل داخل المتصفح لتسجيل الدخل والمصروفات يدويًا، مع حسابات متعددة، فئات، ميزانيات…</span></li><li style="margin:.5rem 0"><a href="prompt-citation-atlas.html" style="color:var(--gold-bright);font-weight:700">دفتر تدقيق ظهور العلامة في إجابات الذكاء</a><span style="opacity:.75"> — دفتر محلي يحسب نسبة ظهور العلامة وترتيبها مقابل المنافسين ويبرز الاقتباسات والمشاعر ويكتشف الموضوعات الناقصة…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-09 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+(function () {
+  var state = {
+    notes: [],
+    activeId: null,
+    query: '',
+    useRegex: false,
+    filterTag: '',
+    filterLink: '',
+    sortBy: 'updated'
+  };
+
+  function uid() {
+    return 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  }
+
+  function nowStr() {
+    var d = new Date();
+    return d.toLocaleString('en-GB');
+  }
+
+  function esc(s) {
+    return String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function normalizeTags(raw) {
+    var parts = String(raw || '').split(',');
+    var out = [];
+    for (var i = 0; i < parts.length; i++) {
+      var t = parts[i].trim();
+      if (t && out.indexOf(t) === -1) out.push(t);
+    }
+    return out;
+  }
+
+  function getActive() {
+    for (var i = 0; i < state.notes.length; i++) {
+      if (state.notes[i].id === state.activeId) return state.notes[i];
+    }
+    return null;
+  }
+
+  function setStatus(msg) {
+    var el = document.getElementById('statusOut');
+    el.textContent = msg || '';
+  }
+
+  function makeNote(title, body, tags) {
+    var stamp = nowStr();
+    return {
+      id: uid(),
+      title: title || 'ملاحظة بدون عنوان',
+      body: body || '',
+      tags: tags || [],
+      pinned: false,
+      createdAt: stamp,
+      updatedAt: stamp,
+      snapshots: []
+    };
+  }
+
+  function extractWikiLinks(text) {
+    var out = [];
+    var re = /\[\[([^\]]+)\]\]/g;
+    var m;
+    while ((m = re.exec(String(text || ''))) !== null) {
+      var name = m[1].trim();
+      if (name && out.indexOf(name) === -1) out.push(name);
+    }
+    return out;
+  }
+
+  function renderMd(src) {
+    var s = esc(src || '');
+    s = s.replace(/([\s\S]*?)/g, function (m, code) {
+      return '<pre><code>' + code + '</code></pre>';
+    });
+    s = s.replace(/^### (.*)$/gm, '<h4>$1</h4>');
+    s = s.replace(/^## (.*)$/gm, '<h3>$1</h3>');
+    s = s.replace(/^# (.*)$/gm, '<h2>$1</h2>');
+    s = s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    s = s.replace(/\*(.+?)\*/g, '<em>$1</em>');
+    s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+    s = s.replace(/\[\[([^\]]+)\]\]/g, function (m, name) {
+      var safe = name.trim();
+      return '<a href="#wiki-' + encodeURIComponent(safe) + '" class="wiki-link">[[' + esc(safe) + ']]</a>';
+    });
+    var lines = s.split('\n');
+    var html = '';
+    var inList = false;
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i];
+      var isList = line.indexOf('- ') === 0;
+      if (isList) {
+        if (!inList) { html += '<ul>'; inList = true; }
+        html += '<li>' + line.slice(2) + '</li>';
+      } else {
+        if (inList) { html += '</ul>'; inList = false; }
+        if (!line.trim()) {
+          html += '';
+        } else if (line.indexOf('<h2>') === 0 || line.indexOf('<h3>') === 0 || line.indexOf('<h4>') === 0 || line.indexOf('<pre>') === 0) {
+          html += line;
+        } else {
+          html += '<p>' + line + '</p>';
+        }
+      }
+    }
+    if (inList) html += '</ul>';
+    return html || '<p class="is-empty">لا يوجد محتوى للمعاينة بعد.</p>';
+  }
+
+  function allTags() {
+    var out = [];
+    for (var i = 0; i < state.notes.length; i++) {
+      var tags = state.notes[i].tags || [];
+      for (var j = 0; j < tags.length; j++) {
+        if (out.indexOf(tags[j]) === -1) out.push(tags[j]);
+      }
+    }
+    out.sort();
+    return out;
+  }
+
+  function allLinks() {
+    var out = [];
+    for (var i = 0; i < state.notes.length; i++) {
+      var links = extractWikiLinks(state.notes[i].body);
+      for (var j = 0; j < links.length; j++) {
+        if (out.indexOf(links[j]) === -1) out.push(links[j]);
+      }
+    }
+    out.sort();
+    return out;
+  }
+
+  function matchesQuery(note) {
+    var q = state.query.trim();
+    if (!q) return true;
+    var hay = (note.title || '') + '\n' + (note.body || '') + '\n' + (note.tags || []).join(' ');
+    if (state.useRegex) {
+      try {
+        var re = new RegExp(q, 'i');
+        return re.test(hay);
+      } catch (err) {
+        return false;
+      }
+    }
+    return hay.toLowerCase().indexOf(q.toLowerCase()) !== -1;
+  }
+
+  function filteredNotes() {
+    var out = [];
+    for (var i = 0; i < state.notes.length; i++) {
+      var n = state.notes[i];
+      if (!matchesQuery(n)) continue;
+      if (state.filterTag && (n.tags || []).indexOf(state.filterTag) === -1) continue;
+      if (state.filterLink) {
+        var links = extractWikiLinks(n.body);
+        if (links.indexOf(state.filterLink) === -1) continue;
+      }
+      out.push(n);
+    }
+    out.sort(function (a, b) {
+      if (state.sortBy === 'title') {
+        return (a.title || '').localeCompare(b.title || '');
+      }
+      if (state.sortBy === 'pinned') {
+        if (a.pinned === b.pinned) return (b.updatedAt || '').localeCompare(a.updatedAt || '');
+        return a.pinned ? -1 : 1;
+      }
+      return (b.updatedAt || '').localeCompare(a.updatedAt || '');
+    });
+    return out;
+  }
+
+  function ensureActive() {
+    if (state.activeId && getActive()) return;
+    if (state.notes.length > 0) state.activeId = state.notes[0].id;
+    else state.activeId = null;
+  }
+
+  function renderFilters() {
+    var tagSel = document.getElementById('tagFilter');
+    var linkSel = document.getElementById('linkFilter');
+    var tags = allTags();
+    var links = allLinks();
+    function fill(sel, items, firstLabel, current) {
+      var prev = current;
+      while (sel.options.length > 0) sel.remove(0);
+      var opt0 = document.createElement('option');
+      opt0.value = '';
+      opt0.textContent = firstLabel;
+      sel.appendChild(opt0);
+      for (var i = 0; i < items.length; i++) {
+        var opt = document.createElement('option');
+        opt.value = items[i];
+        opt.textContent = items[i];
+        sel.appendChild(opt);
+      }
+      sel.value = prev;
+      if (sel.value !== prev) sel.value = '';
+    }
+    fill(tagSel, tags, 'كل الوسوم', state.filterTag);
+    fill(linkSel, links, 'كل الروابط', state.filterLink);
+    state.filterTag = tagSel.value;
+    state.filterLink = linkSel.value;
+  }
+
+  function renderNotesList() {
+    var list = document.getElementById('notesList');
+    list.innerHTML = '';
+    var notes = filteredNotes();
+    var count = document.getElementById('notesCount');
+    count.textContent = notes.length + ' ملاحظة';
+    if (notes.length === 0) {
+      var empty = document.createElement('div');
+      empty.className = 'is-empty';
+      empty.textContent = 'لا توجد ملاحظات مطابقة. جرّب مسح المرشحات أو إنشاء ملاحظة جديدة.';
+      list.appendChild(empty);
+      return;
+    }
+    for (var i = 0; i < notes.length; i++) {
+      (function (n) {
+        var item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'note-item' + (n.id === state.activeId ? ' active' : '');
+        item.id = 'note-item-' + n.id;
+        var title = document.createElement('div');
+        title.className = 'note-title';
+        title.textContent = n.title || 'ملاحظة بدون عنوان';
+        if (n.pinned) {
+          var pin = document.createElement('span');
+          pin.className = 'pin-mark';
+          pin.textContent = '★';
+          title.appendChild(pin);
+        }
+        var meta = document.createElement('div');
+        meta.className = 'note-meta';
+        var links = extractWikiLinks(n.body);
+        meta.textContent = 'آخر تعديل: ' + (n.updatedAt || '') + ' | روابط: ' + links.length + ' | لقطات: ' + (n.snapshots ? n.snapshots.length : 0);
+        item.appendChild(title);
+        item.appendChild(meta);
+        if (n.tags && n.tags.length > 0) {
+          var tagsWrap = document.createElement('div');
+          tagsWrap.className = 'note-tags';
+          for (var t = 0; t < n.tags.length; t++) {
+            var tag = document.createElement('span');
+            tag.className = 'mini-tag';
+            tag.textContent = n.tags[t];
+            tagsWrap.appendChild(tag);
+          }
+          item.appendChild(tagsWrap);
+        }
+        item.addEventListener('click', function () {
+          state.activeId = n.id;
+          renderAll();
+        });
+        list.appendChild(item);
+      })(notes[i]);
+    }
+  }
+
+  function renderEditor() {
+    var n = getActive();
+    var title = document.getElementById('noteTitle');
+    var tags = document.getElementById('noteTags');
+    var body = document.getElementById('noteBody');
+    var preview = document.getElementById('previewBox');
+    var activeCount = document.getElementById('activeCount');
+    if (!n) {
+      title.value = '';
+      tags.value = '';
+      body.value = '';
+      preview.innerHTML = '<p class="is-empty">أنشئ ملاحظة جديدة للبدء.</p>';
+      activeCount.textContent = 'لا توجد ملاحظة نشطة';
+      return;
+    }
+    title.value = n.title;
+    tags.value = (n.tags || []).join(', ');
+    body.value = n.body;
+    preview.innerHTML = renderMd(n.body);
+    activeCount.textContent = 'الملاحظة النشطة: ' + (n.title || 'بدون عنوان');
+  }
+
+  function renderSnapshots() {
+    var n = getActive();
+    var list = document.getElementById('snapshotList');
+    var a = document.getElementById('compareA');
+    var b = document.getElementById('compareB');
+    var prevList = list.value;
+    var prevA = a.value;
+    var prevB = b.value;
+    function fill(sel, firstLabel, includeCurrent) {
+      while (sel.options.length > 0) sel.remove(0);
+      var opt0 = document.createElement('option');
+      opt0.value = '';
+      opt0.textContent = firstLabel;
+      sel.appendChild(opt0);
+      if (includeCurrent && n) {
+        var cur = document.createElement('option');
+        cur.value = '__current__';
+        cur.textContent = 'الحالة الحالية';
+        sel.appendChild(cur);
+      }
+      if (n && n.snapshots) {
+        for (var i = n.snapshots.length - 1; i >= 0; i--) {
+          var s = n.snapshots[i];
+          var opt = document.createElement('option');
+          opt.value = s.id;
+          opt.textContent = s.at + ' — ' + (s.title || 'بدون عنوان');
+          sel.appendChild(opt);
+        }
+      }
+    }
+    fill(list, n && n.snapshots && n.snapshots.length ? 'اختر لقطة' : 'لا توجد لقطات', false);
+    fill(a, 'اختر لقطة', true);
+    fill(b, 'اختر لقطة', true);
+    list.value = prevList;
+    a.value = prevA;
+    b.value = prevB;
+    if (list.value !== prevList) list.value = '';
+    if (a.value !== prevA) a.value = '';
+    if (b.value !== prevB) b.value = '';
+  }
+
+  function renderAll() {
+    ensureActive();
+    renderFilters();
+    renderNotesList();
+    renderEditor();
+    renderSnapshots();
+    updateRegexStatus();
+  }
+
+  function updateRegexStatus() {
+    var el = document.getElementById('regexStatus');
+    if (!state.useRegex) {
+      el.textContent = 'البحث العادي مفعّل';
+      return;
+    }
+    if (!state.query.trim()) {
+      el.textContent = 'وضع التعبير النمطي مفعّل';
+      return;
+    }
+    try {
+      var re = new RegExp(state.query, 'i');
+      if (re) el.textContent = 'تعبير نمطي صالح';
+    } catch (err) {
+      el.textContent = 'تعبير نمطي غير صالح';
+    }
+  }
+
+  function updateActiveFromEditor() {
+    var n = getActive();
+    if (!n) return;
+    n.title = document.getElementById('noteTitle').value.trim() || 'ملاحظة بدون عنوان';
+    n.tags = normalizeTags(document.getElementById('noteTags').value);
+    n.body = document.getElementById('noteBody').value;
+    n.updatedAt = nowStr();
+    renderNotesList();
+    renderFilters();
+    renderSnapshots();
+    document.getElementById('previewBox').innerHTML = renderMd(n.body);
+    document.getElementById('activeCount').textContent = 'الملاحظة النشطة: ' + n.title;
+  }
+
+  function createNote() {
+    var n = makeNote('ملاحظة جديدة', '', []);
+    state.notes.unshift(n);
+    state.activeId = n.id;
+    renderAll();
+    setStatus('تم إنشاء ملاحظة جديدة.');
+    document.getElementById('noteTitle').focus();
+  }
+
+  function deleteNote() {
+    var n = getActive();
+    if (!n) { setStatus('لا توجد ملاحظة لحذفها.'); return; }
+    var remaining = [];
+    for (var i = 0; i < state.notes.length; i++) {
+      if (state.notes[i].id !== n.id) remaining.push(state.notes[i]);
+    }
+    state.notes = remaining;
+    state.activeId = state.notes.length ? state.notes[0].id : null;
+    renderAll();
+    setStatus('تم حذف الملاحظة.');
+  }
+
+  function togglePin() {
+    var n = getActive();
+    if (!n) { setStatus('لا توجد ملاحظة لتثبيتها.'); return; }
+    n.pinned = !n.pinned;
+    n.updatedAt = nowStr();
+    renderAll();
+    setStatus(n.pinned ? 'تم تثبيت الملاحظة.' : 'تم إلغاء تثبيت الملاحظة.');
+  }
+
+  function saveSnapshot() {
+    var n = getActive();
+    if (!n) { setStatus('لا توجد ملاحظة لحفظ لقطة منها.'); return; }
+    var snap = {
+      id: uid(),
+      at: nowStr(),
+      title: n.title,
+      body: n.body,
+      tags: (n.tags || []).slice()
+    };
+    if (!n.snapshots) n.snapshots = [];
+    n.snapshots.push(snap);
+    renderAll();
+    document.getElementById('snapshotList').value = snap.id;
+    setStatus('تم حفظ لقطة إصدار جديدة.');
+  }
+
+  function getSnapshotById(note, id) {
+    if (!note || !note.snapshots) return null;
+    for (var i = 0; i < note.snapshots.length; i++) {
+      if (note.snapshots[i].id === id) return note.snapshots[i];
+    }
+    return null;
+  }
+
+  function snapshotPayload(note, id) {
+    if (id === '__current__') {
+      return { label: 'الحالة الحالية', title: note.title, body: note.body, tags: (note.tags || []).slice() };
+    }
+    var s = getSnapshotById(note, id);
+    if (!s) return null;
+    return { label: s.at, title: s.title, body: s.body, tags: (s.tags || []).slice() };
+  }
+
+  function restoreSnapshot() {
+    var n = getActive();
+    if (!n) { setStatus('لا توجد ملاحظة نشطة.'); return; }
+    var id = document.getElementById('snapshotList').value;
+    if (!id) { setStatus('اختر لقطة لاسترجاعها.'); return; }
+    var s = getSnapshotById(n, id);
+    if (!s) { setStatus('اللقطة المحددة غير موجودة.'); return; }
+    n.title = s.title;
+    n.body = s.body;
+    n.tags = (s.tags || []).slice();
+    n.updatedAt = nowStr();
+    renderAll();
+    setStatus('تم استرجاع اللقطة المحددة.');
+  }
+
+  function diffLines(aText, bText) {
+    var a = String(aText || '').split('\n');
+    var b = String(bText || '').split('\n');
+    var m = a.length;
+    var n = b.length;
+    var dp = [];
+    for (var i = 0; i <= m; i++) {
+      var row = [];
+      for (var j = 0; j <= n; j++) row.push(0);
+      dp.push(row);
+    }
+    for (var i2 = m - 1; i2 >= 0; i2--) {
+      for (var j2 = n - 1; j2 >= 0; j2--) {
+        if (a[i2] === b[j2]) dp[i2][j2] = dp[i2 + 1][j2 + 1] + 1;
+        else dp[i2][j2] = Math.max(dp[i2 + 1][j2], dp[i2][j2 + 1]);
+      }
+    }
+    var i3 = 0;
+    var j3 = 0;
+    var out = [];
+    while (i3 < m && j3 < n) {
+      if (a[i3] === b[j3]) {
+        out.push({ type: 'same', text: a[i3] });
+        i3++; j3++;
+      } else if (dp[i3 + 1][j3] >= dp[i3][j3 + 1]) {
+        out.push({ type: 'del', text: a[i3] });
+        i3++;
+      } else {
+        out.push({ type: 'add', text: b[j3] });
+        j3++;
+      }
+    }
+    while (i3 < m) { out.push({ type: 'del', text: a[i3] }); i3++; }
+    while (j3 < n) { out.push({ type: 'add', text: b[j3] }); j3++; }
+    return out;
+  }
+
+  function renderDiff() {
+    var n = getActive();
+    var outEl = document.getElementById('compareOut');
+    if (!n) { outEl.textContent = 'لا توجد ملاحظة نشطة.'; return; }
+    var idA = document.getElementById('compareA').value;
+    var idB = document.getElementById('compareB').value;
+    if (!idA && !idB) {
+      var sid = document.getElementById('snapshotList').value;
+      if (sid) {
+        var s = getSnapshotById(n, sid);
+        if (s) {
+          outEl.innerHTML = '<div class="diff-same">' + esc('اللقطة: ' + s.at) + '</div>' +
+            '<div class="diff-same">' + esc('العنوان: ' + s.title) + '</div>' +
+            '<div class="diff-same">' + esc('الوسوم: ' + (s.tags || []).join(', ')) + '</div>' +
+            '<div class="divider"></div>' +
+            '<div class="diff-same">' + esc(s.body || '') + '</div>';
+          return;
+        }
+      }
+      outEl.textContent = 'اختر لقطة أو لقِطتين لعرض التفاصيل أو المقارنة.';
+      return;
+    }
+    if (!idA || !idB) { outEl.textContent = 'اختر اللقطة أ واللقطة ب معًا لإجراء المقارنة.'; return; }
+    var pa = snapshotPayload(n, idA);
+    var pb = snapshotPayload(n, idB);
+    if (!pa || !pb) { outEl.textContent = 'تعذر تحميل إحدى اللقطتين.'; return; }
+    var header = 'مقارنة: ' + pa.label + ' ←→ ' + pb.label + '\n';
+    header += 'العنوان (أ): ' + pa.title + '\n';
+    header += 'العنوان (ب): ' + pb.title + '\n';
+    header += 'الوسوم (أ): ' + (pa.tags || []).join(', ') + '\n';
+    header += 'الوسوم (ب): ' + (pb.tags || []).join(', ') + '\n\n';
+    var diff = diffLines(pa.body, pb.body);
+    var html = '<div class="diff-same">' + esc(header) + '</div>';
+    for (var i = 0; i < diff.length; i++) {
+      var d = diff[i];
+      var prefix = d.type === 'add' ? '+ ' : (d.type === 'del' ? '- ' : '  ');
+      var cls = d.type === 'add' ? 'diff-add' : (d.type === 'del' ? 'diff-del' : 'diff-same');
+      html += '<div class="' + cls + '">' + esc(prefix + d.text) + '</div>';
+    }
+    outEl.innerHTML = html;
+  }
+
+  function archivePage() {
+    var raw = document.getElementById('archiveInput').value.trim();
+    if (!raw) { setStatus('الصق محتوى الصفحة أولًا.'); return; }
+    var lines = raw.split('\n');
+    var title = (lines[0] || '').trim();
+    title = title.replace(/^#+\s*/, '').trim();
+    if (!title) title = 'صفحة مؤرشفة';
+    if (title.length > 80) title = title.slice(0, 80).trim();
+    var n = makeNote(title, raw, ['مؤرشف']);
+    state.notes.unshift(n);
+    state.activeId = n.id;
+    document.getElementById('archiveInput').value = '';
+    renderAll();
+    setStatus('تمت أرشفة المحتوى كملاحظة جديدة.');
+  }
+
+  function exportJson() {
+    var data = JSON.stringify({ version: 1, exportedAt: nowStr(), notes: state.notes }, null, 2);
+    document.getElementById('exportArea').value = data;
+    setStatus('تم تجهيز بيانات JSON في مربع التصدير.');
+  }
+
+  function downloadJson() {
+    var area = document.getElementById('exportArea');
+    if (!area.value.trim()) exportJson();
+    var data = area.value;
+    var blob = new Blob([data], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'notes-export.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    setStatus('تم بدء تنزيل ملف JSON.');
+  }
+
+  function copyExportArea() {
+    var area = document.getElementById('exportArea');
+    area.focus();
+    area.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    setStatus(ok ? 'تم نسخ محتوى المربع.' : 'تعذر النسخ تلقائيًا، يمكنك النسخ يدويًا من المربع.');
+  }
+
+  function copyHtml() {
+    var n = getActive();
+    if (!n) { setStatus('لا توجد ملاحظة محددة.'); return; }
+    var html = '<article><h1>' + esc(n.title) + '</h1>' + renderMd(n.body) + '</article>';
+    var area = document.getElementById('exportArea');
+    area.value = html;
+    area.focus();
+    area.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    setStatus(ok ? 'تم نسخ HTML إلى الحافظة.' : 'تم تجهيز HTML في المربع، انسخه يدويًا.');
+  }
+
+  function normalizeImportedNote(raw) {
+    var n = makeNote('ملاحظة مستوردة', '', []);
+    if (raw && typeof raw === 'object') {
+      n.id = raw.id ? String(raw.id) : n.id;
+      n.title = raw.title ? String(raw.title) : n.title;
+      n.body = raw.body ? String(raw.body) : '';
+      n.tags = [];
+      if (raw.tags && raw.tags.length) {
+        for (var i = 0; i < raw.tags.length; i++) {
+          var t = String(raw.tags[i]).trim();
+          if (t && n.tags.indexOf(t) === -1) n.tags.push(t);
+        }
+      }
+      n.pinned = !!raw.pinned;
+      n.createdAt = raw.createdAt ? String(raw.createdAt) : n.createdAt;
+      n.updatedAt = raw.updatedAt ? String(raw.updatedAt) : n.updatedAt;
+      n.snapshots = [];
+      if (raw.snapshots && raw.snapshots.length) {
+        for (var j = 0; j < raw.snapshots.length; j++) {
+          var s = raw.snapshots[j];
+          if (s && typeof s === 'object') {
+            n.snapshots.push({
+              id: s.id ? String(s.id) : uid(),
+              at: s.at ? String(s.at) : nowStr(),
+              title: s.title ? String(s.title) : n.title,
+              body: s.body ? String(s.body) : '',
+              tags: s.tags && s.tags.length ? s.tags.map(function (x) { return String(x); }) : []
+            });
+          }
+        }
+      }
+    }
+    return n;
+  }
+
+  function importJsonText() {
+    var raw = document.getElementById('exportArea').value.trim();
+    if (!raw) { setStatus('الصق بيانات JSON في المربع أولًا.'); return; }
+    try {
+      var data = JSON.parse(raw);
+      var notes = [];
+      if (data && data.notes && data.notes.length) notes = data.notes;
+      else if (data && data.length) notes = data;
+      else { setStatus('لم يتم العثور على ملاحظات داخل بيانات JSON.'); return; }
+      var imported = [];
+      for (var i = 0; i < notes.length; i++) {
+        imported.push(normalizeImportedNote(notes[i]));
+      }
+      state.notes = imported.concat(state.notes);
+      state.activeId = imported.length ? imported[0].id : state.activeId;
+      renderAll();
+      setStatus('تم استيراد ' + imported.length + ' ملاحظة بنجاح.');
+    } catch (err) {
+      setStatus('تعذر قراءة JSON. تأكد من صحة الصيغة.');
+    }
+  }
+
+  function importFromFile() {
+    var inp = document.getElementById('importFileInput');
+    if (!inp.files || !inp.files[0]) { setStatus('اختر ملف JSON أولًا.'); return; }
+    var reader = new FileReader();
+    reader.onload = function (ev) {
+      document.getElementById('exportArea').value = String(ev.target.result || '');
+      importJsonText();
+    };
+    reader.readAsText(inp.files[0]);
+  }
+
+  function openByTitle(name) {
+    var target = String(name || '').trim().toLowerCase();
+    if (!target) return;
+    for (var i = 0; i < state.notes.length; i++) {
+      if ((state.notes[i].title || '').trim().toLowerCase() === target) {
+        state.activeId = state.notes[i].id;
+        renderAll();
+        setStatus('تم فتح الملاحظة المرتبطة: ' + state.notes[i].title);
+        return;
+      }
+    }
+    var n = makeNote(name.trim(), '', []);
+    state.notes.unshift(n);
+    state.activeId = n.id;
+    renderAll();
+    setStatus('تم إنشاء ملاحظة جديدة من رابط ويكي: ' + n.title);
+  }
+
+  function clearFilters() {
+    state.query = '';
+    state.useRegex = false;
+    state.filterTag = '';
+    state.filterLink = '';
+    state.sortBy = 'updated';
+    document.getElementById('searchInput').value = '';
+    document.getElementById('regexToggle').checked = false;
+    document.getElementById('sortSelect').value = 'updated';
+    renderAll();
+    setStatus('تم مسح المرشحات.');
+  }
+
+  function bind() {
+    document.getElementById('newNoteBtn').addEventListener('click', createNote);
+    document.getElementById('deleteNoteBtn').addEventListener('click', deleteNote);
+    document.getElementById('pinNoteBtn').addEventListener('click', togglePin);
+    document.getElementById('snapshotBtn').addEventListener('click', saveSnapshot);
+    document.getElementById('restoreBtn').addEventListener('click', restoreSnapshot);
+    document.getElementById('compareBtn').addEventListener('click', renderDiff);
+    document.getElementById('archiveBtn').addEventListener('click', archivePage);
+    document.getElementById('exportJsonBtn').addEventListener('click', exportJson);
+    document.getElementById('downloadJsonBtn').addEventListener('click', downloadJson);
+    document.getElementById('copyExportBtn').addEventListener('click', copyExportArea);
+    document.getElementById('copyHtmlBtn').addEventListener('click', copyHtml);
+    document.getElementById('loadExportBtn').addEventListener('click', importJsonText);
+    document.getElementById('importFileBtn').addEventListener('click', importFromFile);
+    document.getElementById('clearFiltersBtn').addEventListener('click', clearFilters);
+
+    document.getElementById('searchInput').addEventListener('input', function (e) {
+      state.query = e.target.value;
+      renderNotesList();
+      updateRegexStatus();
+    });
+    document.getElementById('regexToggle').addEventListener('change', function (e) {
+      state.useRegex = e.target.checked;
+      renderNotesList();
+      updateRegexStatus();
+    });
+    document.getElementById('tagFilter').addEventListener('change', function (e) {
+      state.filterTag = e.target.value;
+      renderNotesList();
+    });
+    document.getElementById('linkFilter').addEventListener('change', function (e) {
+      state.filterLink = e.target.value;
+      renderNotesList();
+    });
+    document.getElementById('sortSelect').addEventListener('change', function (e) {
+      state.sortBy = e.target.value;
+      renderNotesList();
+    });
+    document.getElementById('noteTitle').addEventListener('input', updateActiveFromEditor);
+    document.getElementById('noteTags').addEventListener('input', updateActiveFromEditor);
+    document.getElementById('noteBody').addEventListener('input', updateActiveFromEditor);
+
+    document.getElementById('snapshotList').addEventListener('change', renderDiff);
+
+    document.getElementById('previewBox').addEventListener('click', function (e) {
+      var t = e.target;
+      while (t && t !== e.currentTarget && t.tagName !== 'A') {
+        t = t.parentNode;
+      }
+      if (t && t.tagName === 'A') {
+        var href = t.getAttribute('href') || '';
+        if (href.indexOf('#wiki-') === 0) {
+          e.preventDefault();
+          var name = decodeURIComponent(href.slice(6));
+          openByTitle(name);
+        }
+      }
+    });
+  }
+
+  function seed() {
+    var n1 = makeNote('خطة المشروع', '# خطة المشروع\nهذه ملاحظة بداية توضّح كيف تربط الأفكار.\n\n- راجع [[قائمة المهام]]\n- اجمع المراجع في [[أرشيف القراءة]]\n\nالوسوم تساعدك على التنظيم السريع.', ['مشروع', 'تخطيط']);
+    var n2 = makeNote('قائمة المهام', '## مهام هذا الأسبوع\n- كتابة المسودة الأولى\n- مراجعة الروابط الداخلية\n- حفظ لقطة قبل التعديل الكبير\n\nارجع إلى [[خطة المشروع]].', ['مهام']);
+    var n3 = makeNote('أرشيف القراءة', 'اجمع هنا مقتطفات الصفحات التي تريد الاحتفاظ بها.\n\nيمكنك لصق المحتوى من أي صفحة ثم استخدام زر الأرشفة.', ['قراءة', 'مؤرشف']);
+    state.notes = [n1, n2, n3];
+    state.activeId = n1.id;
+  }
+
+  seed();
+  bind();
+  renderAll();
+  setStatus('جاهز. يمكنك البدء بتحرير الملاحظات أو إنشاء ملاحظة جديدة.');
+})();
+</script>
+</body>
+</html>
