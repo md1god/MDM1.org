@@ -1762,7 +1762,8 @@
       item.resolvedAt = nowIso();
       var shouldStartTaskRunner = false;
       if (b.decision === 'approved') {
-        var execResult = '✅ تم الاعتماد والتنفيذ في المكتب السحابي.';
+        // Honest default: only a branch that actually executed may claim execution.
+        var execResult = '✅ تم الاعتماد؛ لا يوجد تنفيذ تلقائي لهذا النوع من الطلبات.';
         if (preparedTask) {
           state.tasks.unshift(preparedTask);
           linkedApprovalItems.forEach(function (entry) {
@@ -1780,6 +1781,8 @@
             return Promise.resolve(jsonResponse({ error: 'المهمة غير موجودة أو حُسمت بالفعل؛ لم تُنفذ.', code: 'TASK_NOT_AVAILABLE' }, 409));
           }
           approvalTask.executionApprovedAt = nowIso();
+          // The runner skips approval_pending tasks; the CEO approval releases it.
+          approvalTask.executionMode = 'local';
           execResult = '✅ تمت الموافقة على المهمة؛ أُرسلت إلى محرك الموظفين لتنفيذها.';
           shouldStartTaskRunner = true;
         } else if (item.actionType === 'hire_agent' && item.payload) {

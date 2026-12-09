@@ -40,6 +40,13 @@ test('approval override cannot bypass a policy denial', () => {
   assert.match(src, /if \(!guardIntentCheck\.ok \|\| !guardPolicy\.allowed\)/);
 });
 
+test('approved task_execution is released and unhandled types do not claim execution', () => {
+  const src = read('standalone-api.part.js');
+  assert.match(src, /approvalTask\.executionMode = 'local';/);
+  assert.match(src, /لا يوجد تنفيذ تلقائي لهذا النوع من الطلبات/);
+  assert.ok(!src.includes("var execResult = '✅ تم الاعتماد والتنفيذ في المكتب السحابي.'"));
+});
+
 test('promo links allowlist http(s) schemes', () => {
   const src = read('standalone-promo.part.js');
   assert.match(src, /itemUrl = \/\^https\?:\\\/\\\/\/i\.test/);
