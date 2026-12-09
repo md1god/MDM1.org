@@ -21,11 +21,12 @@
 
   /* ---------- letters: one colour per Arabic letter, ordered by point of articulation (throat → tongue → lips) ---------- */
   /* 28 letters = 7 unmistakable colours x 4 shapes, so a letter is read by colour AND shape (never by a light/dark shade). */
-  var LETTERS = ['ء', 'ب', 'ت', 'ث', 'ج', 'ح', 'خ', 'د', 'ذ', 'ر', 'ز', 'س', 'ش', 'ص', 'ض', 'ط', 'ظ', 'ع', 'غ', 'ف', 'ق', 'ك', 'ل', 'م', 'ن', 'ه', 'و', 'ي'];
+  var LETTERS = ['ء', 'ب', 'ت', 'ث', 'ج', 'ح', 'خ', 'د', 'ذ', 'ر', 'ز', 'س', 'ش', 'ص', 'ض', 'ط', 'ظ', 'ع', 'غ', 'ف', 'ق', 'ك', 'ل', 'م', 'ن', 'ه', 'و', 'ي'];   /* abjad-free hija'i order: number = position 1..28 */
   var LETTER_ALIAS = { 'أ': 'ء', 'إ': 'ء', 'آ': 'ء', 'ؤ': 'ء', 'ئ': 'ء', 'ٱ': 'ء', 'ا': 'ء', 'ة': 'ه', 'ى': 'ي' };
   var COLORS = [{ n: 'أحمر', c: '#e53935' }, { n: 'أصفر', c: '#fdd835' }, { n: 'أخضر', c: '#2e9e44' }, { n: 'أزرق', c: '#1e6fe0' }, { n: 'بنفسجي', c: '#a23cc4' }, { n: 'بني', c: '#8d5a2b' }, { n: 'أسود', c: '#050505' }];
   var SHAPES = [{ n: 'دائرة', g: '●' }, { n: 'مربع', g: '■' }, { n: 'مثلث', g: '▲' }, { n: 'نجمة', g: '★' }];
-  function letterSymbol(ch) { var i = LETTERS.indexOf(ch); return i < 0 ? null : { color: COLORS[Math.floor(i / 4)].c, colorName: COLORS[Math.floor(i / 4)].n, shape: i % 4, shapeName: SHAPES[i % 4].n, glyph: SHAPES[i % 4].g }; }
+  /* 7 colours repeat every 7 letters (colour = (n-1) mod 7); the number 1..28 is the exact id; the shape marks the group of seven. */
+  function letterSymbol(ch) { var i = LETTERS.indexOf(ch); if (i < 0) return null; var sh = Math.floor(i / 7); return { num: i + 1, color: COLORS[i % 7].c, colorName: COLORS[i % 7].n, shape: sh, shapeName: SHAPES[sh].n, glyph: SHAPES[sh].g }; }
   function letterHue(ch) { var i = LETTERS.indexOf(ch); return i < 0 ? -1 : Math.round(i / LETTERS.length * 330); }
   function letterColor(ch) { var y = letterSymbol(ch); return y ? y.color : '#9a9a9a'; }
   /* path of one mark; black gets a white rim so it stays visible on the dark plate */
@@ -36,10 +37,17 @@
     else if (shape === 2) { g.moveTo(x, y - r * 1.05); g.lineTo(x + r * 1.0, y + r * 0.8); g.lineTo(x - r * 1.0, y + r * 0.8); g.closePath(); }
     else { for (var k = 0; k < 10; k++) { var rad = k % 2 ? r * 0.45 : r * 1.15, an = -1.5708 + k * 0.62832; g[k ? 'lineTo' : 'moveTo'](x + Math.cos(an) * rad, y + Math.sin(an) * rad); } g.closePath(); }
   }
-  function drawMark(g, ch, x, y, r, alpha) {
+  /* a mark = the group shape (circle/square/triangle/star) filled with the letter's colour; big marks (bubbles) carry the number 1..28 inside */
+  function drawMark(g, ch, x, y, r, alpha, big) {
     var sy = letterSymbol(ch); if (!sy) return;
-    g.globalAlpha = alpha == null ? 1 : alpha; markPath(g, sy.shape, x, y, r); g.fillStyle = sy.color; g.fill();
-    if (sy.color === '#050505') { g.strokeStyle = '#fff'; g.lineWidth = Math.max(1, r * 0.3); g.stroke(); }
+    var black = sy.color === '#050505', yellow = sy.color === '#fdd835';
+    g.globalAlpha = alpha == null ? 1 : alpha;
+    markPath(g, sy.shape, x, y, r); g.fillStyle = sy.color; g.fill();
+    g.strokeStyle = black ? '#fff' : 'rgba(255,255,255,.55)'; g.lineWidth = Math.max(1, r * 0.12); g.stroke();
+    if (big) {
+      g.font = '700 ' + Math.round(Math.max(9, r * 1.05)) + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillStyle = yellow ? '#1a1408' : '#fff'; g.fillText(String(sy.num), x, y + (sy.shape === 2 ? r * 0.2 : 0));
+    }
     g.globalAlpha = 1;
   }
   function normalizeLetters(text) {
@@ -127,8 +135,20 @@
     var letters = Object.keys(perLetter).filter(function (k) { return perLetter[k].n >= 8; }).sort(function (a, b) { return perLetter[b].n - perLetter[a].n; }).slice(0, 10).map(function (k) {
       var o = perLetter[k]; o.f1.sort(function (a, b) { return a - b; }); o.f2.sort(function (a, b) { return a - b; }); return { letter: k, frames: o.n, f1: quantile(o.f1, 0.5), f2: quantile(o.f2, 0.5) };
     });
+    /* the letter-by-letter record the reading agent works from: numbered letters in order with duration, pitch and loudness */
+    var runs = [], cur = null, stat = {};
+    frames.forEach(function (f) {
+      var sy = f.letter ? letterSymbol(f.letter) : null; if (!sy) { cur = null; return; }
+      var q = stat[sy.num] || (stat[sy.num] = { n: 0, f0: 0, f0n: 0, lv: 0, on: 0 });
+      q.n++; q.lv += f.level; if (f.f0 > 0 && f.level > 0.02) { q.f0 += f.f0; q.f0n++; } if (f.onset) q.on++;
+      if (!cur || cur.num !== sy.num) { cur = { num: sy.num, t0: f.t, t1: f.t, f0: 0, f0n: 0, lv: 0, n: 0 }; runs.push(cur); }
+      cur.t1 = f.t; cur.n++; cur.lv += f.level; if (f.f0 > 0 && f.level > 0.02) { cur.f0 += f.f0; cur.f0n++; }
+    });
+    var letterSeq = runs.slice(0, 220).map(function (r) { return [r.num, Math.round((r.t1 - r.t0 + dt) * 100) / 100, r.f0n ? Math.round(r.f0 / r.f0n) : 0, Math.round(r.lv / r.n * 100) / 100]; });
+    var letterStats = Object.keys(stat).map(function (k) { var q = stat[k]; return { num: +k, frames: q.n, meanF0: q.f0n ? Math.round(q.f0 / q.f0n) : 0, meanLevel: Math.round(q.lv / q.n * 100) / 100, onsets: q.on }; }).sort(function (a, b) { return a.num - b.num; });
     var nasal = voiced.reduce(function (a, f) { return a + (f.nasal || 0); }, 0) / voiced.length;
     return {
+      letterSeq: letterSeq, letterStats: letterStats,
       seconds: Math.round(duration * 10) / 10, frames: frames.length, voicedPct: Math.round(voiced.length / frames.length * 100),
       f0: { median: Math.round(quantile(f0s, 0.5)), p10: Math.round(quantile(f0s, 0.1)), p90: Math.round(quantile(f0s, 0.9)) },
       f1: f1s.length ? { median: quantile(f1s, 0.5), p10: quantile(f1s, 0.1), p90: quantile(f1s, 0.9) } : null,
@@ -156,10 +176,15 @@
   var AGENT_SYSTEM = 'أنت «وكيل قراءة الصوت» في مختبر استكشاف القرآن. تتلقى قياسات آلية مأخوذة من تسجيل تلاوة (نغمة، رنينات مجرى الصوت التقريبية، مدّات، بدايات نطق، إيقاع). ' +
     'مهمتك: اقتراح أنماط أو فرضيات قابلة للاختبار فقط. قواعد صارمة: (1) لا تفسّر الآيات ولا تربط شكلاً أو رقماً بمعنى ديني. (2) لكل ملاحظة اذكر: القياس الذي تستند إليه، والتفسير البديل الأبسط (القارئ، المقام، جودة التسجيل، الضغط الصوتي، حجم الجمهور)، وتجربة تفرّق بينها (قارئ آخر، سورة أخرى، نفس الصوت بتسجيل آخر). ' +
     '(3) لا تدّعِ اكتشافاً؛ سمِّ كل شيء «فرضية» وقدّر ثقتك. (4) إن كانت القياسات ضعيفة أو غير كافية فقل ذلك صراحة. (5) اختم بثلاث تجارب مقارنة مقترحة بالترتيب الأرخص أولاً.';
+  /* skill given to the reading agent: how to read the numbered, coloured, shaped letter code */
+  function codeTable() { return LETTERS.map(function (c, i) { var y = letterSymbol(c); return y.num + '=' + c + '(' + y.colorName + ' ' + y.shapeName + ')'; }).join('، '); }
+  var AGENT_SKILL = 'مهارة قراءة رموز الحروف: كل حرف عربي له رقم من 1 إلى 28 (ترتيب هجائي)، ولون من 7 ألوان يتكرر كل سبعة حروف، وشكل يدل على مجموعته (دائرة 1–7، مربع 8–14، مثلث 15–21، نجمة 22–28). الجدول: ';
+  var AGENT_SKILL_TAIL = '\nحقل letterSeq = قائمة متتابعة من [رقم الحرف، المدة بالثانية، متوسط النغمة هرتز، متوسط الشدة] بترتيب النطق؛ وletterStats = إحصاء لكل رقم. ' +
+    'تنبيه منهجي: نسبة الحرف إلى الزمن تقريبية (توزيع زمني متناسب لا مواءمة صوتية دقيقة)، فاعتبر أي نمط على مستوى الحرف الواحد ضعيف الدليل ما لم يتكرر عبر مواضع كثيرة؛ ابحث عن أنماط متكررة (تتابعات، حروف تطول أو تعلو نغمتها باطّراد، إيقاع) وقارن مع التسجيلات السابقة، واذكر ما يمكن أن يفسّره القارئ أو المقام وحدهما.';
   function buildPrompt(label, summary, prior) {
     var p = 'التسجيل: ' + (label || 'غير مسمّى') + '\nالقياسات الحالية (JSON):\n' + JSON.stringify(summary);
     if (prior && prior.length) p += '\n\nتسجيلات سابقة للمقارنة (JSON، الأحدث أولاً):\n' + JSON.stringify(prior.slice(0, 4));
-    return p + '\n\nاقرأ القياسات وفق القواعد.';
+    return AGENT_SKILL + codeTable() + AGENT_SKILL_TAIL + '\n\n' + p + '\n\nاقرأ القياسات وفق القواعد.';
   }
 
   /* ---------- screen ---------- */
@@ -181,7 +206,7 @@
       '<div class="mf-card"><canvas id="rsCanvas" width="640" height="320" style="width:100%;display:block;margin:auto;background:#030303;border-radius:12px"></canvas>' +
       (surahOpts ? '<div class="mf-row-actions" style="margin-top:.6rem"><label>السورة <select id="rsSurah">' + surahOpts + '</select></label><label>الأداء <select id="rsStyle"><option value="murattal">مرتل</option><option value="mujawwad">مجوّد</option></select></label><button class="mf-btn primary" type="button" id="rsRecite">▶ شغّل التلاوة وارسم</button></div>' : '') +
       '<div class="mf-row-actions" style="margin-top:.6rem"><button class="mf-btn" type="button" id="rsTapPlayer">حلّل التلاوة الجارية</button><button class="mf-btn" type="button" id="rsMic">الميكروفون</button><label class="mf-btn">ملف صوتي<input id="rsFile" type="file" accept="audio/*" hidden /></label><button class="mf-btn" type="button" id="rsStop">إيقاف وقراءة</button></div>' +
-      ''+ '<div id="rsLegend" style="display:flex;flex-wrap:wrap;gap:3px;margin-top:.6rem;direction:rtl" aria-label="ألوان الحروف">' + LETTERS.map(function (c) { var y = letterSymbol(c); return '<span title="' + y.colorName + ' ' + y.shapeName + '" style="display:inline-flex;align-items:center;gap:3px;min-width:2.6em;justify-content:center;border:1px solid rgba(120,100,60,.35);border-radius:6px;padding:1px 4px;font-weight:700;background:#fffdf6;color:#1a1408"><span style="color:' + y.color + ';font-size:1.1em">' + y.glyph + '</span>' + c + '</span>'; }).join('') + '</div><p class="mf-muted" style="margin:.3rem 0 0">كل حرف له علامة ثابتة: 7 ألوان صريحة × 4 أشكال (● دائرة ■ مربع ▲ مثلث ★ نجمة) فلا يُخلط بين حرفين. عند تشغيل سورة يُلوَّن الرسم بالحرف الجاري تقريباً (بالتناسب الزمني، وليس مواءمة دقيقة).</p>' + '<audio id="rsAudio" controls style="width:100%;margin-top:10px" hidden></audio><p id="rsLive" class="mf-muted">الصوت يُحلَّل على جهازك ولا يُرفع.</p></div>' +
+      ''+ '<div id="rsLegend" style="display:flex;flex-wrap:wrap;gap:3px;margin-top:.6rem;direction:rtl" aria-label="ألوان الحروف">' + LETTERS.map(function (c) { var y = letterSymbol(c); return '<span title="' + y.colorName + ' ' + y.shapeName + '" style="display:inline-flex;align-items:center;gap:3px;min-width:3.4em;justify-content:center;border:1px solid rgba(120,100,60,.35);border-radius:6px;padding:1px 4px;font-weight:700;background:#fffdf6;color:#1a1408"><span style="color:' + y.color + ';' + (y.color === '#050505' ? '' : 'text-shadow:0 0 1px #0006;') + '">' + y.num + '</span>' + c + '<span style="color:' + y.color + ';font-size:.9em">' + y.glyph + '</span></span>'; }).join('') + '</div><p class="mf-muted" style="margin:.3rem 0 0">كل حرف داخل رمز: رقمه (1–28) يحدّد الحرف بدقة، ولونه من 7 ألوان صريحة تتكرر كل سبعة حروف، وشكل رمزه (● ■ ▲ ★) يدل على مجموعته من سبعة. عند تشغيل سورة يُلوَّن الرسم بالحرف الجاري تقريباً (بالتناسب الزمني، وليس مواءمة دقيقة).</p>' + '<audio id="rsAudio" controls style="width:100%;margin-top:10px" hidden></audio><p id="rsLive" class="mf-muted">الصوت يُحلَّل على جهازك ولا يُرفع.</p></div>' +
       '<div class="mf-card"><h3>وكيل قراءة الصوت</h3><div id="rsReport" class="mf-muted" style="white-space:pre-line" aria-live="polite">ابدأ الاستماع ثم اضغط «إيقاف وقراءة».</div>' +
       '<div class="mf-row-actions" style="margin-top:.6rem"><button class="mf-btn primary" type="button" id="rsAgent" disabled>اطلب من الوكيل قراءة القياسات</button></div><div id="rsAgentOut" class="mf-muted" style="white-space:pre-wrap;margin-top:.6rem" aria-live="polite"></div></div>';
     var $ = function (id) { return content.querySelector('#' + id); };
@@ -280,7 +305,7 @@
         var b = bubbles[i]; b.ph += b.w; b.y -= b.vy * (0.6 + level * 1.4); b.x += Math.sin(b.ph) * (0.6 + level * 2); b.life -= 0.006;
         if (b.life <= 0 || b.y < -10) { bubbles.splice(i, 1); continue; }
         var rr = b.r * (1 + 0.25 * Math.sin(b.ph * 3) * (0.3 + level));
-        if (b.letter) drawMark(g, b.letter, b.x, b.y, Math.max(3, rr * 0.8), Math.min(1, b.life * 1.1));
+        if (b.letter) drawMark(g, b.letter, b.x, b.y, Math.max(9, rr * 1.15), Math.min(1, b.life * 1.1), true);
         else { g.strokeStyle = 'hsla(' + b.hue + ',90%,65%,' + (b.life * 0.85) + ')'; g.lineWidth = 1.5; g.beginPath(); g.arc(b.x, b.y, rr, 0, 6.2832); g.stroke();
           g.fillStyle = 'hsla(' + b.hue + ',90%,70%,' + (b.life * 0.18) + ')'; g.fill(); }
       }
