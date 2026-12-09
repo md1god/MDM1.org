@@ -947,17 +947,13 @@
     ['librarian', 'أمين المصادر'], ['citation-checker', 'مدقق المراجع'], ['reviewer', 'المراجع المستقل']
   ];
   async function renderConnectors(content) {
-    var list = state.connectors.list(); var principles = state.connectors.principles();
     content.innerHTML = '<h2>' + esc(t('connectors')) + '</h2>' +
       '<p class="mf-muted">هنا كل ما يربط مستكشف بالعالم الخارجي: مزوّدو النماذج التي يستعملها الوكلاء، وخدمات البحث، وأدوات الوكلاء ومهاراتهم. المفاتيح تُحفظ مشفّرة في متصفحك فقط.</p>' +
       '<div id="providerPanels"></div>' +
       '<div class="mf-card"><h3>🛠️ أدوات الوكلاء</h3><p class="mf-muted">أدوات مدمجة تعمل داخل التطبيق دون ربط خارجي، ما عدا الباحثين الخارجيين.</p>' +
       AGENT_TOOLS.map(function (x) { return '<div class="mf-tool"><strong>' + esc(x[0] + ' ' + x[1]) + '</strong><small>' + esc(x[2]) + '</small></div>'; }).join('') + '</div>' +
       '<div class="mf-card"><h3>🎓 مهارات الوكلاء</h3><p class="mf-muted">لكل وكيل تعليمات تخصّص مستقلة؛ تُسنَد من «الفريق».</p><div class="mf-chips">' +
-      AGENT_SKILLS.map(function (x) { return '<span class="mf-badge">' + esc(x[1]) + '</span>'; }).join(' ') + '</div></div>' +
-      '<div class="mf-card"><h3>🔌 موصلات التطبيقات الخارجية — قيد الإعداد</h3><p class="mf-muted">قوالب مستقبلية لربط حساباتك (جداول، بريد، تقويم…). غير مفعّلة ولا تعمل بعد، ولن يُرسَل منها أو إليها شيء قبل إتمام ربطها ومراجعتها.</p>' +
-      '<ul class="mf-principles">' + principles.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>' +
-      '<div class="mf-connectors">' + list.map(function (c) { return '<div class="mf-connector"><div><strong>' + esc((c.icon || '🔌') + ' ' + c.name) + '</strong><small>' + esc(c.category || '') + ' · غير متاح بعد</small></div><label class="mf-check"><input type="checkbox" disabled /> قريباً</label></div>'; }).join('') + '</div></div>';
+      AGENT_SKILLS.map(function (x) { return '<span class="mf-badge">' + esc(x[1]) + '</span>'; }).join(' ') + '</div></div>';
     await renderProviderPanels(document.getElementById('providerPanels'));
   }
 
