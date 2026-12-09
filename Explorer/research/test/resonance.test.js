@@ -66,6 +66,18 @@ test('resonance: every letter has its own stable colour; marks and variants fold
   assert.equal(R.letterHue('x'), -1);
 });
 
+test('resonance: letter timeline gives madd letters and ayah pauses more time', () => {
+  const timeline = R.buildLetterTimeline([['ا', 'ب'], ['ت']], 8);
+  assert.deepEqual(timeline.letters, ['ا', 'ب', 'ت']);
+  assert.deepEqual(timeline.cumulative, [4, 5, 14]);
+  assert.equal(timeline.total, 14);
+  assert.equal(R.letterAtFraction(timeline, 0), 'ا');
+  assert.equal(R.letterAtFraction(timeline, 0.5), 'ت');
+  assert.equal(R.letterAtFraction(timeline, 0.9), 'ت');
+  assert.equal(R.letterAtFraction(timeline, 1), 'ت');
+  assert.equal(R.letterAtFraction(null, 0.5), null);
+});
+
 test('resonance: nasal band share is a percentage, never above 100', () => {
   const frames = Array.from({ length: 60 }, (_, i) => ({ t: i * 0.05, level: 0.4, f0: 200, f1: 500, f2: 1500, cent: 1500, nasal: 8, onset: i === 0 }));
   const s = R.analyzeRun(frames);

@@ -15,6 +15,7 @@ test('docx export: valid package, escaped text, schema element order', async () 
   assert.ok(xml.indexOf('<w:pStyle') < xml.indexOf('<w:bidi/>'), 'pStyle must precede bidi');
   assert.ok(xml.indexOf('<w:b/>') < xml.indexOf('<w:rtl/>'), 'b must precede rtl');
   const core = await zip.file('docProps/core.xml').async('string');
-  assert.ok(core.includes('http://schemas.openxmlformats.org/package/2006/metadata/core-properties'), 'standard OPC core-properties namespace');
-  assert.ok(!core.includes('metadata-core-properties'), 'no non-standard hyphenated namespace');
+  const coreNs = (core.match(/xmlns:cp="([^"]+)"/) || [])[1];
+  assert.equal(coreNs, 'http://schemas.openxmlformats.org/package/2006/metadata/core-properties', 'standard OPC core-properties namespace');
+  assert.notEqual(coreNs, 'http://schemas.openxmlformats.org/package/2006/metadata-core-properties', 'no non-standard hyphenated namespace');
 });
