@@ -72,6 +72,16 @@ test('assistant CPU path is local and adds no external prompt transfer', () => {
   assert.doesNotMatch(WORKER, /localStorage|sessionStorage|indexedDB/i);
 });
 
+test('assistant can unload the CPU worker and warns about small-model quality', () => {
+  assert.match(PAGE, /id="unload-model-btn"/);
+  assert.match(ASSISTANT, /const unloadCpuModel = \(\) =>/);
+  assert.match(ASSISTANT, /\$\('#unload-model-btn'\)\?\.addEventListener\('click', unloadCpuModel\)/);
+  assert.match(ASSISTANT, /state\.cpuWorker\.terminate\(\)/);
+  assert.match(ASSISTANT, /تم إيقاف النموذج المحلي وتحرير ذاكرة العامل/);
+  assert.match(ASSISTANT, /نموذج صغير قد يخطئ؛ تحقق من المعلومات المهمة/);
+  assert.match(ASSISTANT, /\$\('#unload-model-btn'\)\.hidden = false/);
+});
+
 test('assistant makes no consciousness, adoption or weight-update claim', () => {
   for (const text of [WORKER, ASSISTANT, PAGE]) {
     assert.doesNotMatch(text, /consciousness_claim\s*[:=]\s*true/i);
