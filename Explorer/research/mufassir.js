@@ -234,6 +234,8 @@
       { id: 'projects', icon: '🗂️', label: t('projects') },
       { id: 'research', icon: '🔬', label: t('researchSpace') },
       { id: 'quran', icon: '📖', label: t('quran') },
+      { id: 'cymatics', icon: '🌀', label: 'السايماتكس' },
+      { id: 'sono', icon: '✨', label: 'التلألؤ الصوتي' },
       { id: 'understanding', icon: '🧠', label: 'طبقات الفهم' },
       { id: 'discovery', icon: '🧭', label: 'الاكتشاف' },
       { id: 'sources', icon: '📚', label: t('sourcesNav') },
@@ -264,7 +266,7 @@
     state.project = id ? await state.projects.get(id) : null;
     /* A background sync must never yank the page: sections that show no synced project data stay untouched,
        the others are redrawn at the same scroll position. */
-    if (['settings', 'connectors', 'pulls', 'quran', 'understanding', 'discovery'].indexOf(state.section) >= 0) return;
+    if (['settings', 'connectors', 'pulls', 'quran', 'cymatics', 'sono', 'understanding', 'discovery'].indexOf(state.section) >= 0) return;
     var y = window.pageYOffset || 0;
     await render();
     window.scrollTo(0, y);
@@ -277,7 +279,9 @@
     if (!content) return;
     if (token != null && token !== renderToken) return;    // superseded by a newer navigation
     var sec = state.section;
+    if (window.MufassirResonance) window.MufassirResonance.stop();
     try {
+      if (sec === 'cymatics' || sec === 'sono') return window.MufassirResonance.mount(content, sec);
       if (sec === 'home') return await renderHome(content);
       if (sec === 'projects') return await renderProjects(content);
       if (sec === 'connectors') return await renderConnectors(content);
@@ -314,6 +318,7 @@
     var provider = state.provider;
     var provStatus = provider ? esc(provider.type + ' · ' + (provider.model || '—') + ((state.providers || []).length > 1 ? ' (+' + ((state.providers || []).length - 1) + ')' : '')) : esc(t('noProvider'));
     content.innerHTML =
+      '<img src="' + esc(explorerCardUrl) + '?v=20261209image3" alt="" width="1024" height="756" style="display:block;width:100%;height:auto;border-radius:14px;margin-bottom:1rem">' +
       '<section class="mf-home-hero"><div class="mf-home-hero-copy"><span class="mf-eyebrow">' + esc(t('appNameEn')) + ' · ' + esc(t('offlineNote')) + '</span><h2>' + esc(t('appName')) + '</h2><p>' + esc(t('tagline')) + '</p><p class="mf-note">' + esc(t('noFabrication')) + '</p><div class="mf-quick-actions"><button class="mf-btn primary" id="createBtn">' + esc(t('createProject')) + '</button><button class="mf-btn" id="startResearchBtn">' + esc(t('researchSpace')) + '</button><button class="mf-btn" id="openTeamBtn">' + esc(t('team')) + '</button></div></div><div class="mf-home-hero-art"><img src="' + esc(explorerCardUrl) + '" alt="" width="180" height="180" loading="eager" /><span>' + (state.project ? esc(state.project.name) : esc(t('noProjects'))) + '</span></div></section>' +
       '<div class="mf-home-status"><div><span>' + esc(t('projects')) + '</span><strong>' + projects.length + '</strong></div><div><span>' + esc(t('tasks')) + '</span><strong>' + (counts.queued + counts.running) + '</strong></div><div><span>' + esc(t('sourcesNav')) + '</span><strong>' + docsAll.length + '</strong></div><div><span>' + esc(t('reports')) + '</span><strong>' + reportsAll.length + '</strong></div></div>' +
       '<div class="mf-grid">' +
@@ -605,25 +610,43 @@
   /* ---------------- QURAN CORPUS ---------------- */
   /* ---------------- MURATTAL AUDIO (Abdul Basit, Hafs) — streamed from mp3quran.net ---------------- */
   var RECITATION_BASE = 'https://server7.mp3quran.net/basit/';
+  var RECITATION_BACKUP = 'https://archive.org/download/abdulbasit-murratal/';
+  var RECITATION_STYLES = { murattal: '', mujawwad: 'Almusshaf-Al-Mojawwad/' };
   var SURAH_NAMES = 'الفاتحة,البقرة,آل عمران,النساء,المائدة,الأنعام,الأعراف,الأنفال,التوبة,يونس,هود,يوسف,الرعد,إبراهيم,الحجر,النحل,الإسراء,الكهف,مريم,طه,الأنبياء,الحج,المؤمنون,النور,الفرقان,الشعراء,النمل,القصص,العنكبوت,الروم,لقمان,السجدة,الأحزاب,سبأ,فاطر,يس,الصافات,ص,الزمر,غافر,فصلت,الشورى,الزخرف,الدخان,الجاثية,الأحقاف,محمد,الفتح,الحجرات,ق,الذاريات,الطور,النجم,القمر,الرحمن,الواقعة,الحديد,المجادلة,الحشر,الممتحنة,الصف,الجمعة,المنافقون,التغابن,الطلاق,التحريم,الملك,القلم,الحاقة,المعارج,نوح,الجن,المزمل,المدثر,القيامة,الإنسان,المرسلات,النبأ,النازعات,عبس,التكوير,الانفطار,المطففين,الانشقاق,البروج,الطارق,الأعلى,الغاشية,الفجر,البلد,الشمس,الليل,الضحى,الشرح,التين,العلق,القدر,البينة,الزلزلة,العاديات,القارعة,التكاثر,العصر,الهمزة,الفيل,قريش,الماعون,الكوثر,الكافرون,النصر,المسد,الإخلاص,الفلق,الناس'.split(',');
   function mountRecitation(box) {
-    box.innerHTML = '<div class="mf-card"><h3>المصحف المرتل — الشيخ عبد الباسط عبد الصمد</h3><p class="mf-muted">رواية حفص عن عاصم · البث من mp3quran.net ويحتاج اتصالاً بالإنترنت.</p>' +
+    box.innerHTML = '<div class="mf-card"><h3>المصحف المرتل والمجود — الشيخ عبد الباسط عبد الصمد</h3><p class="mf-muted">البث من mp3quran.net ويحتاج اتصالاً بالإنترنت.</p>' +
+      '<label>التلاوة<select id="recStyle"><option value="murattal">مرتل</option><option value="mujawwad">مجود</option></select></label>' +
       '<label>السورة<select id="recSurah">' + SURAH_NAMES.map(function (n, i) { return '<option value="' + (i + 1) + '">' + (i + 1) + ' — ' + n + '</option>'; }).join('') + '</select></label>' +
-      '<audio id="recAudio" controls preload="none" style="width:100%;margin:12px 0"></audio>' +
+      '<audio id="recAudio" controls preload="metadata" style="width:100%;margin:12px 0"></audio>' +
       '<div class="mf-row-actions"><button class="mf-btn" id="recPrev" type="button">السورة السابقة</button><button class="mf-btn" id="recNext" type="button">السورة التالية</button></div>' +
       '<p id="recStatus" class="mf-muted" aria-live="polite"></p></div>';
     var select = box.querySelector('#recSurah'), audio = box.querySelector('#recAudio'), status = box.querySelector('#recStatus');
+    var sources = [], wanted = false;
+    audio.addEventListener('play', function () { wanted = true; });
     function load(number, play) {
       if (number < 1 || number > 114) return;
       select.value = String(number); status.textContent = '';
-      audio.src = RECITATION_BASE + ('00' + number).slice(-3) + '.mp3';
+      var file = ('00' + number).slice(-3) + '.mp3', style = box.querySelector('#recStyle').value;
+      sources = [RECITATION_BASE + RECITATION_STYLES[style] + file];
+      if (style === 'murattal') sources.push(RECITATION_BACKUP + file);
+      wanted = !!play; audio.src = sources.shift();
       if (play) { var started = audio.play(); if (started) started.catch(function () {}); }
     }
     select.addEventListener('change', function () { load(Number(select.value), true); });
+    box.querySelector('#recStyle').addEventListener('change', function () { load(Number(select.value), true); });
     box.querySelector('#recPrev').addEventListener('click', function () { load(Number(select.value) - 1, true); });
     box.querySelector('#recNext').addEventListener('click', function () { load(Number(select.value) + 1, true); });
     audio.addEventListener('ended', function () { load(Number(select.value) + 1, true); });
-    audio.addEventListener('error', function () { status.textContent = 'تعذر تشغيل التلاوة. تحقق من الاتصال بالإنترنت.'; });
+    audio.addEventListener('error', function () {
+      var failed = audio.currentSrc || audio.src;
+      if (sources.length) {
+        status.textContent = 'المصدر الأول لم يستجب، جارٍ تجربة المصدر البديل…';
+        audio.src = sources.shift();
+        if (wanted) { var again = audio.play(); if (again) again.catch(function () {}); }
+        return;
+      }
+      status.innerHTML = 'تعذر تشغيل التلاوة (رمز ' + (audio.error ? audio.error.code : 0) + '). <a href="' + esc(encodeURI(failed)) + '" target="_blank" rel="noopener">افتح ملف الصوت مباشرة</a>';
+    });
     load(1, false);
   }
 
