@@ -14147,5 +14147,12 @@
       "hi",
       "ru"
     ]
+  },
+  {
+    "number": "أداة",
+    "slug": "../tools/barbell-plate-calculator",
+    "title": "PlateBalance",
+    "date": "2026-12-09T07:00:00.000Z",
+    "kind": "tool"
   }
 ]
