@@ -16,7 +16,7 @@ test('CSV RFC4180 + header + rows', async () => {
 
 test('JSON valid + invalid', async () => {
   const ok = await Extract.extract('x.json', Buffer.from('{"a":1,"b":["x"]}'), {}); assert.equal(ok.json.a, 1); assert.ok(ok.text.includes('"a": 1'));
-  const bad = await Extract.extract('x.json', Buffer.from('{not json'), {}); assert.ok(bad.text.length >= 1);
+  const bad = await Extract.extract('x.json', Buffer.from('{not json'), {}); assert.ok(bad.text.length >= 1); assert.equal(bad.json, null); assert.ok(bad.error && /JSON|Unexpected|property/i.test(bad.error), 'invalid JSON must be reported');
 });
 
 test('MD sections', async () => {

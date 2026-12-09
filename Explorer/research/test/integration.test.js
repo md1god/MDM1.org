@@ -15,7 +15,13 @@ test('real local folder: link -> index -> search -> modify reindex -> delete rem
   fs.writeFileSync(path.join(root, 'Tafsir', 'notes.md'), '# تفسير\n\nالرحمة أساس الدين.', 'utf8');
   const port = 24000 + Math.floor(Math.random() * 5000);
   const child = spawn(process.execPath, [BRIDGE, '--root', root, '--port', String(port), '--no-app'], { stdio: ['ignore', 'pipe', 'pipe'] });
-  let out = ''; let token = null; await new Promise(res => { child.stdout.on('data', d => { out += d; const m = out.match(/X-Mufassir-Token:\s*([a-f0-9]+)/); if (m && !token) { token = m[1]; res(); } }); setTimeout(res, 8000); });
+  let out = ''; let token = null; await new Promise(res => {
+    const timer = setTimeout(res, 8000);
+    const done = () => { clearTimeout(timer); res(); };
+    child.stdout.on('data', d => { out += d; const m = out.match(/X-Mufassir-Token:\s*([a-f0-9]+)/); if (m && !token) { token = m[1]; done(); } });
+    child.on('exit', done);
+  });
+  if (!token) throw new Error('bridge did not start: ' + out.slice(0, 800));
   try {
     const fsx = new BridgeFS(`http://127.0.0.1:${port}`, token, 'root0');
     // permission granted explicitly via bridge root

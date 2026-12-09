@@ -248,7 +248,15 @@
       var text = typeof bytes === 'string' ? bytes : new TextDecoder('utf-8').decode(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes));
       if (format === 'html') { return Object.assign(base, { text: htmlToText(text), pages: null, sections: htmlSections(text), meta: { format: 'html' } }); }
       if (format === 'csv') { var rows = parseCsv(text); return Object.assign(base, { text: csvToText(rows), pages: null, sections: [], table: rows, meta: { format: 'csv', rows: rows.length } }); }
-      if (format === 'json') { var parsed = null; try { parsed = JSON.parse(text); } catch (e) { parsed = null; } var pretty = parsed != null ? JSON.stringify(parsed, null, 2) : text; return Object.assign(base, { text: pretty, pages: null, sections: [], json: parsed, meta: { format: 'json' } }); }
+      if (format === 'json') {
+        var parsed = null, jsonError = null;
+        try { parsed = JSON.parse(text); } catch (e) { parsed = null; jsonError = e.message; }
+        var pretty = parsed != null ? JSON.stringify(parsed, null, 2) : text;
+        var jsonOut = Object.assign(base, { text: pretty, pages: null, sections: [], json: parsed, meta: { format: 'json' } });
+        // Invalid JSON must be reported, not silently indexed as if it were valid.
+        if (jsonError) jsonOut.error = jsonError;
+        return jsonOut;
+      }
       if (format === 'md') { return Object.assign(base, { text: text, pages: null, sections: mdSections(text), meta: { format: 'md' } }); }
       return Object.assign(base, { text: text, pages: null, sections: [], meta: { format: format } });
     } catch (e) { return Object.assign(base, { text: '', error: e.message, sections: [], pages: null }); }

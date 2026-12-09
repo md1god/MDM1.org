@@ -203,7 +203,7 @@
     var a = apState(), scan = a.scan;
     var candidates = apInventoryExport(scan);
     scan.complete = true;
-    scan.inventoryCount = allUrls.length;
+    scan.inventoryCount = Object.keys(scan.queued || {}).length;
     scan.completedAt = nowIso();
     scan.candidateCount = candidates.length;
     a.projects = candidates.map(function (p) {
@@ -213,7 +213,7 @@
     a.scan.inFlight = null;
     saveNow();
     state.teamChat.push({ id: uuid(), senderId: 'web-research-team', senderName: 'فريق البحث (الأتمتة 🤖)', senderAvatar: '🤖', role: 'assistant',
-      text: '📚 اكتمل جرد ' + scan.site + ': فُحصت ' + (scan.pageCount || 0) + ' صفحة، واكتُشف ' + (scan.allUrls || []).length + ' رابطاً داخلياً، منها ' + candidates.length + ' صفحة منتج/مشروع مرشحة. ستُحلَّل كل المرشحات ثم تُرتَّب من الأعلى إلى الأدنى.',
+      text: '📚 اكتمل جرد ' + scan.site + ': فُحصت ' + (scan.pageCount || 0) + ' صفحة، واكتُشف ' + (scan.inventoryCount || 0) + ' رابطاً داخلياً، منها ' + candidates.length + ' صفحة منتج/مشروع مرشحة. ستُحلَّل كل المرشحات ثم تُرتَّب من الأعلى إلى الأدنى.',
       timestamp: nowIso() });
     apLog('اكتمل حصر الموقع: ' + (scan.pageCount || 0) + ' صفحة، ' + candidates.length + ' مرشحاً للتحليل.', 'ok');
     /* Keep the URL inventory and candidate summaries, but release duplicate
@@ -236,7 +236,7 @@
     }
     if (startAt >= scan.queue.length) {
       if (scan.failed.length && scan.retryPass < 1) {
-        scan.queue = scan.failed.slice(); scan.cursor = 0; scan.failed = []; scan.retryPass++;
+        scan.queue = scan.failed.slice(); scan.cursor = 0; startAt = 0; scan.failed = []; scan.retryPass++;
         apLog('إعادة محاولة فتح ' + scan.queue.length + ' صفحة تعذّر تحميلها في المسح الأول.', 'warn');
       } else {
         scan.failedFinal = scan.failed.length;

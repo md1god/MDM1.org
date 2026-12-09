@@ -46,9 +46,14 @@ test('HandleFS.readBytes refuses files over the read cap without reading them', 
 });
 
 test('BridgeFS refuses to send its token to a non-loopback host', async () => {
-  const bridge = new FS.BridgeFS('https://evil.example', 'secret-token', 'root0');
-  await assert.rejects(() => bridge.list(''), (e) => e.code === 'BRIDGE_NOT_LOCAL');
-  await assert.rejects(() => bridge.readBytes('a.txt'), (e) => e.code === 'BRIDGE_NOT_LOCAL');
+  for (const host of ['https://evil.example', 'http://127.0.0.1.evil.example:8787', 'http://127.evil.example:8787', 'http://localhost.evil.example:8787', 'http://0.0.0.0:8787']) {
+    const bridge = new FS.BridgeFS(host, 'secret-token', 'root0');
+    await assert.rejects(() => bridge.list(''), (e) => e.code === 'BRIDGE_NOT_LOCAL', host);
+    await assert.rejects(() => bridge.readBytes('a.txt'), (e) => e.code === 'BRIDGE_NOT_LOCAL', host);
+  }
+  // A closed loopback port still proves the token was allowed to leave for a local address only.
+  const local = new FS.BridgeFS('http://127.0.0.1:9', 'secret-token', 'root0');
+  await assert.rejects(() => local.list(''), (e) => e.code !== 'BRIDGE_NOT_LOCAL');
 });
 
 test('BridgeFS.remove refuses root and requires explicit confirmation', async () => {

@@ -156,7 +156,7 @@
       holds: { count: dwell.length, meanSec: dwell.length ? Math.round(dwell.reduce(function (a, b) { return a + b; }, 0) / dwell.length * 100) / 100 : 0, maxSec: dwell.length ? Math.round(Math.max.apply(null, dwell) * 100) / 100 : 0 },
       onsets: { count: onsets.length, perSec: duration ? Math.round(onsets.length / duration * 10) / 10 : 0, gapVariation: Math.round(cv * 100) / 100 },
       rhythm: bestR > 0.25 ? { periodSec: Math.round(bestLag * dt * 100) / 100, strength: Math.round(bestR * 100) / 100 } : null,
-      nasalBandShare: Math.round(nasal * 100), topVowelCells: top,
+      nasalBandShare: Math.min(100, Math.round(nasal * 100)), topVowelCells: top,
       letters: letters.length ? { alignment: 'تقريبي بالتناسب الزمني مع حروف السورة، وليس مواءمة صوتية دقيقة', perLetter: letters } : null
     };
   }
@@ -266,7 +266,7 @@
       for (k = Math.floor(250 / width); k <= Math.floor(350 / width); k++) nasalSum += spec[k];
       for (k = Math.floor(150 / width); k <= Math.floor(3000 / width); k++) bandSum += spec[k];
       var ltr = usingPlayer && opts.letterAt ? opts.letterAt() : null;
-      var rec = { t: now, letter: ltr || '', level: level, f0: Math.round(f0), f1: fm ? fm.f1 : 0, f2: fm ? fm.f2 : 0, cent: Math.round(cent), nasal: bandSum ? nasalSum / bandSum * 8 : 0, onset: onset };
+      var rec = { t: now, letter: ltr || '', level: level, f0: Math.round(f0), f1: fm ? fm.f1 : 0, f2: fm ? fm.f2 : 0, cent: Math.round(cent), nasal: bandSum ? Math.min(1, nasalSum / bandSum) : 0, onset: onset };
       if (frames.length < 24000) frames.push(rec);
       return rec;
     }

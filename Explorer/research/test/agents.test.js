@@ -92,7 +92,7 @@ test('manager REAL orchestration: split, dispatch to specialists, per-agent exec
   const r = await team.runResearch(pid, 'ما الأساسيات؟', { kb, k: 4, agentGenerate, projectProvider: { type: 'local-openai', baseUrl: 'http://127.0.0.1', model: 'm' } });
   assert.ok(r.subtasks.length >= 1); assert.ok(r.findings.length >= 1); assert.ok(r.neededRoles.length >= 1);
   // real model called for agents (not just retrieval)
-  assert.ok(r.aiExecuted === true); assert.ok(calls.length >= 1); assert.ok(new Set(calls).size >= 1);    // different instructions per agent
+  assert.ok(r.aiExecuted === true); assert.ok(calls.length >= 1); assert.ok(new Set(calls).size >= 2, 'agents must receive different instructions, not one shared string');
   // findings carry per-agent output + instructions + log
   const f = r.findings.find(x => x.agent); assert.ok(f && 'aiExecuted' in f && 'instructionsUsed' in f);
   // independent reviewer + approval only after review

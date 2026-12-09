@@ -71,7 +71,7 @@ test('bridge down -> no delete; reconnect recovers safely; status shown', async 
   const { kb } = freshKB(); const fsx = memfs({ 'a.txt': 'one', 'b.txt': 'two' });
   const sync = AutoSync(fsx, kb, 'p', { debounceMs: 20, pollMs: 30 }); sync.start(); await sleep(120); const before = (await kb.listDocs('p')).length;
   fsx.setConnected(false); await sleep(120); assert.equal((await kb.listDocs('p')).length, before);            // not wiped
-  assert.ok(['disconnected', 'error', 'partial', 'ok'].includes(sync.getState().status));
+  assert.notEqual(sync.getState().status, 'ok', 'bridge down must not be reported as a successful sync');
   // reconnect
   fsx.setConnected(true); fsx.add('c.txt', 'three');
   assert.ok(await waitFor(async () => (await kb.listDocs('p')).some(d => d.sourcePath === 'c.txt')));
@@ -84,7 +84,16 @@ test('no mixing between projects', async () => {
   s1.start(); s2.start(); await sleep(120); s1.stop(); s2.stop();
   assert.ok((await kb.listDocs('P1')).every(d => d.projectId === 'P1')); assert.ok((await kb.listDocs('P2')).every(d => d.projectId === 'P2'));
   const p1chunks = await kb.listChunks('P1'); assert.ok((await kb.listDocs('P1')).some(d => p1chunks.some(c => c.docId === d.id && c.text.includes('one'))));
-  assert.ok(!(await kb.listDocs('P1')).some(d => d.sourcePath && d.text === 'project two'));
+  assert.ok(!(await kb.listChunks('P1')).some(c => String(c.text || '').includes('project two')), 'no chunk of another project leaks into P1');
+});
+
+test('restarting during an in-flight scan never runs two scans concurrently', async () => {
+  let running = 0, maxRunning = 0;
+  const fsx = { list: async () => [], changes: async () => ({ changes: [], seq: 0 }) };
+  const kb = { scanFolder: async () => { running++; maxRunning = Math.max(maxRunning, running); await sleep(150); running--; return { ok: true, changed: 0, unchanged: 0, removed: 0, processed: 0, ignored: 0, failed: [], errors: [] }; } };
+  const sync = AutoSync(fsx, kb, 'p', { debounceMs: 5, pollMs: 1000 });
+  sync.start(); await sleep(20); sync.stop(); sync.start(); await sleep(400); sync.stop();
+  assert.equal(maxRunning, 1, 'stop()+start() must not overlap the previous scan');
 });
 
 test('stop halts watching', async () => {

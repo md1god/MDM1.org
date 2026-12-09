@@ -1717,7 +1717,8 @@
         var guardIntent = (item.payload && item.payload.intent) || null;
         var guardIntentCheck = checkIntent(guardIntent, item.actionType, guardText, item.payload && item.payload.amountUsd);
         var guardPolicy = authorizeAction(item.agentId, item.actionType, item.payload || {});
-        if (!guardIntentCheck.ok || (!guardPolicy.allowed && b.override !== true)) {
+        // override confirms high risk; it must never bypass a policy denial.
+        if (!guardIntentCheck.ok || !guardPolicy.allowed) {
           var blockReason = !guardIntentCheck.ok ? guardIntentCheck.reason : guardPolicy.reason;
           var blockCode = !guardIntentCheck.ok ? guardIntentCheck.code : guardPolicy.code;
           item.status = 'blocked';

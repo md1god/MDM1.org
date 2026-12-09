@@ -16,6 +16,15 @@ test('research splits attached Arabic conjunctions and keeps question text', () 
   assert.ok(parts.some((part) => part.trim() === 'الصلاة'));
 });
 
+test('evidence dedupe normalizes whitespace in passages before fingerprinting', () => {
+  const evidence = Research.dedupeEvidence([
+    { sourceUrl: 'https://a.test/book', file: 'كتاب أ', page: 1, text: 'نص   فيه مسافات\nمتعددة', score: 0.2 },
+    { sourceUrl: 'https://a.test/book', file: 'كتاب أ', page: 1, text: 'نص فيه مسافات متعددة', score: 0.7 }
+  ]);
+  assert.equal(evidence.length, 1);
+  assert.equal(evidence[0].score, 0.7);
+});
+
 test('failed critical review performs bounded external gap retrieval', async () => {
   let calls = 0;
   const kb = { search: async () => [], listChunks: async () => [] };
