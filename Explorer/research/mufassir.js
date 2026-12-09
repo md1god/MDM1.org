@@ -236,6 +236,7 @@
       { id: 'quran', icon: '📖', label: t('quran') },
       { id: 'cymatics', icon: '🌀', label: 'السايماتكس' },
       { id: 'sono', icon: '✨', label: 'التلألؤ الصوتي' },
+      { id: 'muqattaat', icon: '🔤', label: 'الحروف المقطعة' },
       { id: 'understanding', icon: '🧠', label: 'طبقات الفهم' },
       { id: 'discovery', icon: '🧭', label: 'الاكتشاف' },
       { id: 'sources', icon: '📚', label: t('sourcesNav') },
@@ -267,7 +268,7 @@
     state.project = id ? await state.projects.get(id) : null;
     /* A background sync must never yank the page: sections that show no synced project data stay untouched,
        the others are redrawn at the same scroll position. */
-    if (['settings', 'connectors', 'quran', 'cymatics', 'sono', 'understanding', 'discovery'].indexOf(state.section) >= 0) return;
+    if (['settings', 'connectors', 'quran', 'cymatics', 'sono', 'muqattaat', 'understanding', 'discovery'].indexOf(state.section) >= 0) return;
     var y = window.pageYOffset || 0;
     await render();
     window.scrollTo(0, y);
@@ -315,6 +316,7 @@
       if (sec === 'connectors') return await renderConnectors(content);
       if (sec === 'settings') return await renderSettings(content);
       if (sec === 'quran') return await renderQuran(content);
+      if (sec === 'muqattaat') return await renderMuqattaat(content);
       if (sec === 'understanding') return await renderUnderstanding(content);
       if (sec === 'discovery') return await renderDiscovery(content);
       // per-project sections
@@ -1331,6 +1333,44 @@
   }
 
   function on(id, ev, fn) { var el = document.getElementById(id); if (el) el.addEventListener(ev, fn); }
+
+  /* Disconnected letters: a statistical lab. Tests; never interprets. */
+  async function renderMuqattaat(content) {
+    var MQ = window.MufassirMuqattaat, RS = window.MufassirResonance;
+    content.innerHTML = '<h2>🔤 الحروف المقطعة</h2><div class="mf-note">مختبر إحصائي لا يفسّر ولا يعطي أي حرف معنى. السؤال المختبَر: هل تتكرر حروف فاتحة كل سورة داخل سورتها أكثر من بقية السور؟ ثم يقرأ الوكيل النتائج ويقترح تجارب. أي نتيجة تبقى فرضية.</div>' +
+      '<div class="mf-card"><div class="mf-row-actions"><button class="mf-btn primary" id="mqRun" type="button">شغّل الاختبار على النص القرآني</button><button class="mf-btn" id="mqAgent" type="button" disabled>اطلب من الوكيل قراءة النتائج</button></div><div id="mqOut" aria-live="polite" class="mf-muted">لم يُشغَّل بعد.</div><pre id="mqAgentOut" class="mf-pre" style="white-space:pre-wrap"></pre></div>' +
+      '<p class="mf-muted">للجانب الصوتي: شغّل مطلع السورة في «السايماتكس» أو «التلألؤ» بصوت أكثر من قارئ (كل تشغيل يُحفظ)، وسيقارنها الوكيل عند قراءة القياسات.</p>';
+    var last = null, out = document.getElementById('mqOut');
+    function fmt(x, d) { return (Math.round(x * Math.pow(10, d)) / Math.pow(10, d)).toString(); }
+    on('mqRun', 'click', async function () {
+      if (!MQ) { out.textContent = 'وحدة الحروف المقطعة غير محمّلة.'; return; }
+      out.textContent = 'جارٍ التحميل والحساب…';
+      try {
+        var corpus = state.quranCorpus || await Quran.load({ store: state.store }); state.quranCorpus = corpus;
+        var r = MQ.analyze(corpus, { draws: 3000 });
+        if (!r.ok) { out.textContent = 'النص القرآني غير مكتمل (' + (r.surahCount || 0) + ' سورة)؛ استورد النص الكامل من قسم القرآن.'; return; }
+        last = r; document.getElementById('mqAgent').disabled = false;
+        var rows = r.rows.map(function (x) {
+          var mark = RS && RS.letterSymbol ? x.letters.map(function (c) { var y = RS.letterSymbol(c); return '<span style="color:' + (y.color === '#050505' ? '#222' : y.color) + '" title="' + esc(y.colorName + ' ' + y.shapeName) + '">' + y.glyph + y.num + '</span>' + esc(c); }).join(' ') : esc(x.letters.join(' '));
+          return '<tr><td>' + x.surah + ' ' + esc(SURAH_NAMES[x.surah - 1] || '') + '</td><td>' + esc(x.opening) + '</td><td>' + mark + '</td><td>' + fmt(x.enrichment, 2) + '×</td><td>' + fmt(x.p, 3) + '</td><td>' + fmt(x.pAdj, 3) + '</td></tr>';
+        }).join('');
+        out.innerHTML = '<p>اختُبرت ' + r.surahsTested + ' سورة. دلالة اسمية (p&lt;0.05): <b>' + r.nominalSignificant + '</b> والمتوقع بالصدفة وحدها ≈ ' + r.expectedByChance + '. بعد التصحيح لتعدد الاختبارات: <b>' + r.significantAfterCorrection + '</b>.</p>' +
+          '<div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>السورة</th><th>الفاتحة</th><th>الحروف (رقم/لون)</th><th>التضخّم</th><th>p</th><th>p مصحّح</th></tr></thead><tbody>' + rows + '</tbody></table></div><ul class="mf-muted">' + r.caveats.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul>';
+      } catch (e) { out.textContent = 'تعذّر الحساب: ' + (e && e.message || e); }
+    });
+    on('mqAgent', 'click', async function () {
+      if (!last) return; var ag = document.getElementById('mqAgentOut'), btn = document.getElementById('mqAgent');
+      var profile = state.provider;
+      if (!usable(profile)) { ag.textContent = 'اربط مزوّداً وفعّل موافقة الإرسال من «الموصلات».'; return; }
+      var runs = []; try { runs = (JSON.parse(localStorage.getItem('mufassir.resonance.runs')) || []).slice(0, 8).map(function (x) { return { label: x.label, kind: x.kind, summary: x.summary }; }); } catch (e) { runs = []; }
+      var system = 'أنت وكيل إحصاء في مختبر استكشاف القرآن. تقرأ نتائج اختبار تكرار حروف فواتح السور المقطعة. قواعد صارمة: (1) لا تعطِ أي حرف معنى ولا تربط بينه وبين رقم أو آية أو تفسير. (2) لكل ملاحظة اذكر التفسير البديل الأبسط (طول السورة، موضوعها، أسلوبها، شيوع الحرف) واختباراً يفرّق بينها. (3) فرّق بين الدلالة الاسمية والمصحّحة، ولا تسمِّ شيئاً اكتشافاً. (4) إن كانت النتائج ضمن الصدفة فقل ذلك صراحة. (5) اقترح ثلاث تجارب بالأرخص أولاً، منها مقارنة صوتية بين قرّاء إن وُجدت قياسات.';
+      var prompt = 'نتائج الاختبار (JSON):\n' + JSON.stringify({ nominal: last.nominalSignificant, expected: last.expectedByChance, corrected: last.significantAfterCorrection, rows: last.rows.map(function (x) { return { s: x.surah, open: x.opening, nums: x.numbers, enr: Math.round(x.enrichment * 100) / 100, p: Math.round(x.p * 1000) / 1000, pAdj: Math.round(x.pAdj * 1000) / 1000 }; }) }) + (runs.length ? '\n\nقياسات صوتية محفوظة (JSON):\n' + JSON.stringify(runs) : '') + '\n\nاقرأ النتائج وفق القواعد.';
+      btn.disabled = true; ag.textContent = 'الوكيل يقرأ…';
+      try { var o = await Providers.generate(profile, { system: system, prompt: prompt, maxTokens: 1500, temperature: 0.3 }); ag.textContent = (o.text || 'لم يرجع الوكيل نصاً.') + '\n\n— فرضيات من نموذج لغوي على إحصاء آلي، وليست دليلاً ولا تفسيراً.'; if (window.MufassirNotify) window.MufassirNotify.notify('انتهت قراءة الوكيل', 'نتائج الحروف المقطعة جاهزة.', { tag: 'mufassir-reading', hiddenOnly: true }); }
+      catch (e) { ag.textContent = 'تعذّر تشغيل الوكيل: ' + (e && e.message || e); }
+      btn.disabled = false;
+    });
+  }
 
   async function renderSettings(content) {
     content.innerHTML = '<h2>' + esc(t('settings')) + '</h2>' +
