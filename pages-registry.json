@@ -14083,5 +14083,12 @@
       "hi",
       "ru"
     ]
+  },
+  {
+    "number": "أداة",
+    "slug": "../tools/notice-period-calculator",
+    "title": "NoticeDay",
+    "date": "2026-12-09T07:00:00.000Z",
+    "kind": "tool"
   }
 ]
