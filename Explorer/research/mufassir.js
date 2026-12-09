@@ -660,16 +660,23 @@
       if (!('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return;
       try { navigator.mediaSession.metadata = new MediaMetadata({ title: 'سورة ' + surahName(r.number), artist: 'الشيخ عبد الباسط عبد الصمد', album: r.style === 'mujawwad' ? 'المصحف المجوّد' : 'المصحف المرتل' }); } catch (e) { /* optional */ }
     }
+    r.useSource = function (src) {
+      if (src.cors) r.audio.crossOrigin = 'anonymous'; else r.audio.removeAttribute('crossorigin');
+      r.audio.src = src.url;
+    };
     r.load = function (number, style, play) {
       if (number < 1 || number > 114) return;
       r.number = number; if (style) r.style = style;
       var file = ('00' + number).slice(-3) + '.mp3';
-      r.sources = [RECITATION_BASE + RECITATION_STYLES[r.style] + file];
-      if (r.style === 'murattal') r.sources.push(RECITATION_BACKUP + file);
+      var main = RECITATION_BASE + RECITATION_STYLES[r.style] + file;
+      /* cors:true sources can be analysed by the cymatics screens; the last, plain one only plays */
+      r.sources = [{ url: main, cors: true }];
+      if (r.style === 'murattal') r.sources.push({ url: RECITATION_BACKUP + file, cors: true });
+      if (!r.audio.__resSource) r.sources.push({ url: main, cors: false });
       r.wanted = !!play; r.status.textContent = '';
       r.title.textContent = (r.style === 'mujawwad' ? 'مجوّد' : 'مرتل') + ' — ' + number + ' · ' + surahName(number);
       r.bar.hidden = false; document.body.classList.add('mf-rec-open');
-      r.audio.src = r.sources.shift();
+      r.useSource(r.sources.shift());
       if (play) { var started = r.audio.play(); if (started) started.catch(function () {}); }
       setSession(); changed();
     };
@@ -679,8 +686,8 @@
     r.audio.addEventListener('error', function () {
       var failed = r.audio.currentSrc || r.audio.src;
       if (r.sources.length) {
-        r.status.textContent = 'المصدر الأول لم يستجب، جارٍ تجربة المصدر البديل…';
-        r.audio.src = r.sources.shift();
+        r.status.textContent = 'جارٍ تجربة مصدر بديل…';
+        r.useSource(r.sources.shift());
         if (r.wanted) { var again = r.audio.play(); if (again) again.catch(function () {}); }
         return;
       }
