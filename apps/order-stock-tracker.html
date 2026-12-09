@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>إدارة كتالوج المنتجات والطلبات والمخزون بسهولة | MDM1</title>
+<meta name="description" content="نظام متكامل لتنظيم كتالوج المنتجات وإنشاء طلبات العملاء مع حساب الإجمالي والخصم والتوصيل وتحديث المخزون وتتبع حالة الطلبات ولوحة ملخص للمبيعات.">
+<link rel="canonical" href="https://mdm1.org/apps/order-stock-tracker.html">
+<meta property="og:title" content="إدارة كتالوج المنتجات والطلبات والمخزون بسهولة">
+<meta property="og:description" content="نظام متكامل لتنظيم كتالوج المنتجات وإنشاء طلبات العملاء مع حساب الإجمالي والخصم والتوصيل وتحديث المخزون وتتبع حالة الطلبات ولوحة ملخص للمبيعات.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/order-stock-tracker.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app{direction:rtl;text-align:right;display:flex;flex-direction:column;gap:16px}
+.app .row{flex-wrap:wrap;gap:12px;align-items:flex-end}
+.app .app-between{justify-content:space-between;align-items:center}
+.app .app-field{display:flex;flex-direction:column;gap:6px;min-width:160px;flex:1}
+.app .app-field-btn{min-width:140px;flex:0 0 auto}
+.app .app-field input,.app .app-field select{width:100%;box-sizing:border-box}
+.app .app-table-wrap{overflow-x:auto;margin-top:10px}
+.app table{width:100%;border-collapse:collapse;min-width:620px}
+.app th,.app td{padding:10px 8px;border-bottom:1px solid var(--gold-dim);text-align:right;vertical-align:middle}
+.app th{color:var(--gold-bright);font-weight:700}
+.app .app-total-box{flex:1;min-width:160px}
+.app .app-total-box .big{margin-top:6px}
+.app .app-msg{min-height:1.2em;margin-top:8px;color:var(--gold-bright)}
+.app .app-msg.error{color:#ff9b9b}
+.app .app-msg.success{color:#9be7a8}
+.app .app-muted{opacity:.8}
+.app .app-actions{display:flex;gap:8px;flex-wrap:wrap}
+.app .app-small-btn{padding:6px 10px;font-size:12px}
+.app .app-status{min-width:140px}
+.app .app-import-label{display:inline-flex;align-items:center;justify-content:center;padding:10px 16px;border:1px solid var(--gold);color:var(--gold-bright);cursor:pointer;border-radius:4px;background:transparent}
+.app #importFile{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.app #backupCard{position:relative}
+.app .app-low{color:#ffb3a7;font-weight:700}
+.app .app-ok{color:#b7f0c0}
+.app #quickNav .badge{text-decoration:none}
+@media (max-width:700px){
+.app .app-field{min-width:100%}
+.app .app-field-btn{min-width:100%}
+.app .app-total-box{min-width:100%}
+.app table{min-width:520px}
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "StockCart", "url": "https://mdm1.org/apps/order-stock-tracker.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف يتم تحديث المخزون بعد إنشاء الطلب؟", "acceptedAnswer": {"@type": "Answer", "text": "عند تأكيد الطلب يتم خصم كميات الأصناف المختارة من المخزون المتاح لكل منتج تلقائيًا، ثم يتم تحديث جدول المنتجات ولوحة الملخص فورًا."}}, {"@type": "Question", "name": "هل يمكن تعديل حالة الطلب بعد إنشائه؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، يمكنك تغيير حالة أي طلب من قائمة الطلبات بين جديد وقيد التجهيز وتم الشحن ومكتمل أو ملغي، وسيظهر الملخص حسب الحالة الجديدة."}}, {"@type": "Question", "name": "كيف يتم حساب إجمالي الطلب؟", "acceptedAnswer": {"@type": "Answer", "text": "يتم جمع سعر الأصناف حسب الكمية، ثم تطبيق نسبة الخصم إن وجدت، ثم إضافة تكلفة التوصيل للحصول على الإجمالي النهائي بشكل تلقائي."}}, {"@type": "Question", "name": "هل يمكن حفظ البيانات والرجوع إليها لاحقًا؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، يمكنك تصدير جميع بيانات الكتالوج والطلبات إلى ملف JSON، ثم استيراد نفس الملف لاحقًا لاستعادة البيانات."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">StockCart</h1>
+  <p class="page-sub">نظام متكامل لتنظيم كتالوج المنتجات وإنشاء طلبات العملاء مع حساب الإجمالي والخصم والتوصيل وتحديث المخزون وتتبع حالة الطلبات ولوحة ملخص للمبيعات.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app" dir="rtl">
+  <p id="introText">إجابة سريعة: يساعدك هذا التطبيق على تنظيم منتجاتك وأسعارها وكمياتها المتاحة، ثم إنشاء طلبات العملاء بدقة مع حساب الإجمالي والخصم وتكلفة التوصيل تلقائيًا وتحديث المخزون فور تأكيد كل طلب. من خلال لوحة واحدة يمكنك متابعة حالة كل طلب من الاستلام حتى الاكتمال، ومعرفة ملخص المبيعات وعدد الطلبات والمنتجات منخفضة المخزون في لمحة واضحة. صُمّم هذا الحل ليكون عمليًا وخفيفًا وسهل الاستخدام لأصحاب المتاجر والفرق الصغيرة التي تحتاج إلى إدارة يومية سريعة دون تعقيد، مع إمكانية حفظ بياناتك واستعادتها عبر ملف عند الحاجة للحفاظ على استمرارية العمل.</p>
+
+  <div class="row" id="quickNav">
+    <a class="badge" id="navCatalog" href="#catalogSection">الكتالوج</a>
+    <a class="badge" id="navOrder" href="#orderSection">طلب جديد</a>
+    <a class="badge" id="navOrders" href="#ordersSection">الطلبات</a>
+    <a class="badge" id="navBackup" href="#backupSection">النسخ الاحتياطي</a>
+  </div>
+
+  <div class="divider"></div>
+
+  <section id="dashboardSection">
+    <h2 id="dashboardTitle">لوحة الملخص</h2>
+    <div class="row" id="statsRow">
+      <div class="card" id="statRevenueCard">
+        <p id="statRevenueLabel">إجمالي المبيعات المكتملة</p>
+        <div class="big" id="statRevenue">0</div>
+      </div>
+      <div class="card" id="statOrdersCard">
+        <p id="statOrdersLabel">عدد الطلبات</p>
+        <div class="big" id="statOrders">0</div>
+      </div>
+      <div class="card" id="statPendingCard">
+        <p id="statPendingLabel">طلبات قيد المتابعة</p>
+        <div class="big" id="statPending">0</div>
+      </div>
+      <div class="card" id="statLowStockCard">
+        <p id="statLowStockLabel">منتجات منخفضة المخزون</p>
+        <div class="big" id="statLowStock">0</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <section id="catalogSection">
+    <h2 id="catalogTitle">كتالوج المنتجات</h2>
+    <div class="card" id="addProductCard">
+      <h3 id="addProductTitle">إضافة منتج</h3>
+      <div class="row" id="productFormRow">
+        <div class="app-field" id="fieldPName">
+          <label for="productName">اسم المنتج</label>
+          <input id="productName" type="text" placeholder="مثال: قهوة مختصة">
+        </div>
+        <div class="app-field" id="fieldPPrice">
+          <label for="productPrice">السعر</label>
+          <input id="productPrice" type="number" min="0" step="0.01" placeholder="0">
+        </div>
+        <div class="app-field" id="fieldPStock">
+          <label for="productStock">الكمية المتاحة</label>
+          <input id="productStock" type="number" min="0" step="1" placeholder="0">
+        </div>
+        <div class="app-field app-field-btn" id="fieldPAdd">
+          <label for="addProductBtn">إجراء</label>
+          <button id="addProductBtn" type="button">إضافة المنتج</button>
+        </div>
+      </div>
+      <p id="productFormMsg" class="app-msg" aria-live="polite"></p>
+    </div>
+
+    <div class="card" id="productsTableCard">
+      <div class="row app-between" id="productsTableHeader">
+        <h3 id="productsListTitle">قائمة المنتجات</h3>
+        <span class="badge" id="productsCountBadge">0 منتج</span>
+      </div>
+      <div class="app-table-wrap" id="productsTableWrap">
+        <table id="productsTable">
+          <thead id="productsThead">
+            <tr id="productsHeadRow">
+              <th id="thPName">المنتج</th>
+              <th id="thPPrice">السعر</th>
+              <th id="thPStock">المتاح</th>
+              <th id="thPAction">إجراء</th>
+            </tr>
+          </thead>
+          <tbody id="productsTbody">
+            <tr id="productsEmptyRow"><td id="productsEmptyCell" colspan="4">لا توجد منتجات بعد. أضف أول منتج من النموذج أعلاه.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <section id="orderSection">
+    <h2 id="orderTitle">إنشاء طلب جديد</h2>
+    <div class="card" id="orderBuilderCard">
+      <div class="row" id="orderTopRow">
+        <div class="app-field" id="fieldCustomer">
+          <label for="customerName">اسم العميل</label>
+          <input id="customerName" type="text" placeholder="اسم العميل">
+        </div>
+        <div class="app-field" id="fieldOrderProduct">
+          <label for="orderProductSelect">اختر المنتج</label>
+          <select id="orderProductSelect">
+            <option id="orderProductPlaceholder" value="">اختر منتجًا</option>
+          </select>
+        </div>
+        <div class="app-field" id="fieldOrderQty">
+          <label for="orderQty">الكمية</label>
+          <input id="orderQty" type="number" min="1" step="1" value="1">
+        </div>
+        <div class="app-field app-field-btn" id="fieldAddItem">
+          <label for="addItemBtn">إجراء</label>
+          <button id="addItemBtn" type="button" class="sec">إضافة للصنف</button>
+        </div>
+      </div>
+      <p id="orderItemMsg" class="app-msg" aria-live="polite"></p>
+
+      <div class="app-table-wrap" id="draftTableWrap">
+        <table id="draftTable">
+          <thead id="draftThead">
+            <tr id="draftHeadRow">
+              <th id="thDName">الصنف</th>
+              <th id="thDQty">الكمية</th>
+              <th id="thDPrice">سعر الوحدة</th>
+              <th id="thDLine">الإجمالي</th>
+              <th id="thDAction">إجراء</th>
+            </tr>
+          </thead>
+          <tbody id="draftTbody">
+            <tr id="draftEmptyRow"><td id="draftEmptyCell" colspan="5">لم تتم إضافة أصناف بعد.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="row" id="orderTotalsRow">
+        <div class="app-field" id="fieldDiscount">
+          <label for="orderDiscount">الخصم (%)</label>
+          <input id="orderDiscount" type="number" min="0" max="100" step="0.01" value="0">
+        </div>
+        <div class="app-field" id="fieldDelivery">
+          <label for="orderDelivery">تكلفة التوصيل</label>
+          <input id="orderDelivery" type="number" min="0" step="0.01" value="0">
+        </div>
+        <div class="app-field" id="fieldNotes">
+          <label for="orderNotes">ملاحظة (اختياري)</label>
+          <input id="orderNotes" type="text" placeholder="ملاحظة على الطلب">
+        </div>
+      </div>
+
+      <div class="row" id="totalsSummaryRow">
+        <div class="out app-total-box" id="subtotalBox">
+          <p id="subtotalLabel">المجموع الفرعي</p>
+          <div class="big" id="subtotalValue">0</div>
+        </div>
+        <div class="out app-total-box" id="discountBox">
+          <p id="discountLabel">قيمة الخصم</p>
+          <div class="big" id="discountValue">0</div>
+        </div>
+        <div class="out app-total-box" id="grandTotalBox">
+          <p id="grandTotalLabel">الإجمالي النهائي</p>
+          <div class="big" id="grandTotalValue">0</div>
+        </div>
+      </div>
+
+      <div class="row" id="placeOrderRow">
+        <button id="placeOrderBtn" type="button">تأكيد الطلب وتحديث المخزون</button>
+        <button id="clearDraftBtn" type="button" class="sec">مسح المسودة</button>
+      </div>
+      <p id="placeOrderMsg" class="app-msg" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <section id="ordersSection">
+    <h2 id="ordersTitle">الطلبات وتتبع الحالة</h2>
+    <div class="card" id="ordersTableCard">
+      <div class="row app-between" id="ordersHeaderRow">
+        <div class="app-field" id="fieldStatusFilter">
+          <label for="statusFilter">تصفية حسب الحالة</label>
+          <select id="statusFilter">
+            <option id="filterAll" value="all">كل الحالات</option>
+            <option id="filterNew" value="new">جديد</option>
+            <option id="filterProcessing" value="processing">قيد التجهيز</option>
+            <option id="filterShipped" value="shipped">تم الشحن</option>
+            <option id="filterCompleted" value="completed">مكتمل</option>
+            <option id="filterCancelled" value="cancelled">ملغي</option>
+          </select>
+        </div>
+        <span class="badge" id="ordersCountBadge">0 طلب</span>
+      </div>
+      <div class="app-table-wrap" id="ordersTableWrap">
+        <table id="ordersTable">
+          <thead id="ordersThead">
+            <tr id="ordersHeadRow">
+              <th id="thOId">رقم</th>
+              <th id="thOCustomer">العميل</th>
+              <th id="thOItems">الأصناف</th>
+              <th id="thOTotal">الإجمالي</th>
+              <th id="thOStatus">الحالة</th>
+              <th id="thOAction">تحديث</th>
+            </tr>
+          </thead>
+          <tbody id="ordersTbody">
+            <tr id="ordersEmptyRow"><td id="ordersEmptyCell" colspan="6">لا توجد طلبات بعد.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p id="ordersMsg" class="app-msg" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <section id="backupSection">
+    <h2 id="backupTitle">حفظ البيانات واستعادتها</h2>
+    <div class="card" id="backupCard">
+      <p id="backupDesc">يمكنك تصدير بيانات الكتالوج والطلبات إلى ملف JSON أو استيراد ملف محفوظ مسبقًا لاستعادة العمل على جهاز آخر.</p>
+      <div class="row" id="backupActions">
+        <button id="exportBtn" type="button">تصدير البيانات (JSON)</button>
+        <label id="importLabel" for="importFile" class="app-import-label">استيراد ملف JSON</label>
+        <input id="importFile" type="file" accept=".json,application/json">
+      </div>
+      <p id="backupMsg" class="app-msg" aria-live="polite"></p>
+    </div>
+  </section>
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف يتم تحديث المخزون بعد إنشاء الطلب؟</h3><p>عند تأكيد الطلب يتم خصم كميات الأصناف المختارة من المخزون المتاح لكل منتج تلقائيًا، ثم يتم تحديث جدول المنتجات ولوحة الملخص فورًا.</p><h3>هل يمكن تعديل حالة الطلب بعد إنشائه؟</h3><p>نعم، يمكنك تغيير حالة أي طلب من قائمة الطلبات بين جديد وقيد التجهيز وتم الشحن ومكتمل أو ملغي، وسيظهر الملخص حسب الحالة الجديدة.</p><h3>كيف يتم حساب إجمالي الطلب؟</h3><p>يتم جمع سعر الأصناف حسب الكمية، ثم تطبيق نسبة الخصم إن وجدت، ثم إضافة تكلفة التوصيل للحصول على الإجمالي النهائي بشكل تلقائي.</p><h3>هل يمكن حفظ البيانات والرجوع إليها لاحقًا؟</h3><p>نعم، يمكنك تصدير جميع بيانات الكتالوج والطلبات إلى ملف JSON، ثم استيراد نفس الملف لاحقًا لاستعادة البيانات.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="local-produce-marketplace.html" style="color:var(--gold-bright);font-weight:700">سوق المنتجات الطازجة: إدارة المزارعين والمخزون والفواتير</a><span style="opacity:.75"> — أضف منتجات المزارعين، تبّع المخزون تلقائياً، أنشئ سلة شراء وفاتورة قابلة للطباعة، واستعرض تقارير المبيعات…</span></li><li style="margin:.5rem 0"><a href="offline-store-catalog.html" style="color:var(--gold-bright);font-weight:700">كتالوج المتجر والمخزون والطلبات دون إنترنت للتاجر الصغير</a><span style="opacity:.75"> — أنشئ كتالوج متجرك وأدر المنتجات والفئات والمخزون والطلبات دون إنترنت، وولّد فاتورة قابلة للطباعة وصدّر…</span></li><li style="margin:.5rem 0"><a href="offline-shop-pos.html" style="color:var(--gold-bright);font-weight:700">آلة كاشير محمولة لبناء كتالوج المنتجات وإنشاء سلة وطباعة إيصال</a><span style="opacity:.75"> — تطبيق كاشير يعمل داخل المتصفح لبناء كتالوج منتجاتك بأسعارها وفئاتها، وإنشاء سلة وحساب الإجمالي مع الخصم…</span></li><li style="margin:.5rem 0"><a href="pdf-bank-to-csv.html" style="color:var(--gold-bright);font-weight:700">استخراج بيانات كشف حساب بنكي من PDF إلى CSV بسهولة</a><span style="opacity:.75"> — حمّل ملف كشف حسابك بصيغة PDF وسيتم تحويل البيانات إلى جدول من الأعمدة المطلوبة وتوفير ملف CSV للتحميل…</span></li><li style="margin:.5rem 0"><a href="pipeline-contact-kanban.html" style="color:var(--gold-bright);font-weight:700">لوحة إدارة العملاء والصفقات داخل المتصفح</a><span style="opacity:.75"> — نظّم جهات الاتصال والعملاء المحتملين والصفقات في لوحة كانبان تعمل بالصفحة، مع بحث فوري وملاحظات وسجل تفاعلات…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-09 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+(function () {
+  var state = {
+    products: [],
+    orders: [],
+    draftItems: [],
+    seqP: 1,
+    seqO: 1
+  };
+
+  function byId(id) {
+    return document.getElementById(id);
+  }
+
+  function fmt(n) {
+    var num = Number(n) || 0;
+    return num.toFixed(2);
+  }
+
+  function setMsg(id, text, type) {
+    var el = byId(id);
+    el.textContent = text;
+    el.className = 'app-msg' + (type ? ' ' + type : '');
+  }
+
+  function clearMsg(id) {
+    setMsg(id, '', '');
+  }
+
+  function statusLabel(status) {
+    var map = {
+      new: 'جديد',
+      processing: 'قيد التجهيز',
+      shipped: 'تم الشحن',
+      completed: 'مكتمل',
+      cancelled: 'ملغي'
+    };
+    return map[status] || status;
+  }
+
+  function getProductById(id) {
+    for (var i = 0; i < state.products.length; i++) {
+      if (state.products[i].id === id) {
+        return state.products[i];
+      }
+    }
+    return null;
+  }
+
+  function calcTotals() {
+    var subtotal = 0;
+    for (var i = 0; i < state.draftItems.length; i++) {
+      subtotal += state.draftItems[i].qty * state.draftItems[i].price;
+    }
+    var discountPct = parseFloat(byId('orderDiscount').value);
+    if (isNaN(discountPct) || discountPct < 0) {
+      discountPct = 0;
+    }
+    if (discountPct > 100) {
+      discountPct = 100;
+    }
+    var delivery = parseFloat(byId('orderDelivery').value);
+    if (isNaN(delivery) || delivery < 0) {
+      delivery = 0;
+    }
+    var discountAmount = subtotal * (discountPct / 100);
+    var total = subtotal - discountAmount + delivery;
+    if (total < 0) {
+      total = 0;
+    }
+    return { subtotal: subtotal, discountPct: discountPct, delivery: delivery, discountAmount: discountAmount, total: total };
+  }
+
+  function updateTotalsUI() {
+    var t = calcTotals();
+    byId('subtotalValue').textContent = fmt(t.subtotal);
+    byId('discountValue').textContent = fmt(t.discountAmount);
+    byId('grandTotalValue').textContent = fmt(t.total);
+  }
+
+  function renderDashboard() {
+    var revenue = 0;
+    var pending = 0;
+    for (var i = 0; i < state.orders.length; i++) {
+      var o = state.orders[i];
+      if (o.status === 'completed') {
+        revenue += o.total;
+      }
+      if (o.status !== 'completed' && o.status !== 'cancelled') {
+        pending += 1;
+      }
+    }
+    var lowStock = 0;
+    for (var j = 0; j < state.products.length; j++) {
+      if (Number(state.products[j].stock) <= 3) {
+        lowStock += 1;
+      }
+    }
+    byId('statRevenue').textContent = fmt(revenue);
+    byId('statOrders').textContent = String(state.orders.length);
+    byId('statPending').textContent = String(pending);
+    byId('statLowStock').textContent = String(lowStock);
+  }
+
+  function renderProductSelect() {
+    var sel = byId('orderProductSelect');
+    while (sel.firstChild) {
+      sel.removeChild(sel.firstChild);
+    }
+    var ph = document.createElement('option');
+    ph.value = '';
+    ph.textContent = 'اختر منتجًا';
+    sel.appendChild(ph);
+    for (var i = 0; i < state.products.length; i++) {
+      var p = state.products[i];
+      var opt = document.createElement('option');
+      opt.value = String(p.id);
+      opt.textContent = p.name + ' (متاح: ' + p.stock + ')';
+      sel.appendChild(opt);
+    }
+  }
+
+  function renderProducts() {
+    var tbody = byId('productsTbody');
+    while (tbody.firstChild) {
+      tbody.removeChild(tbody.firstChild);
+    }
+    if (state.products.length === 0) {
+      var trEmpty = document.createElement('tr');
+      var tdEmpty = document.createElement('td');
+      tdEmpty.colSpan = 4;
+      tdEmpty.textContent = 'لا توجد منتجات بعد. أضف أول منتج من النموذج أعلاه.';
+      trEmpty.appendChild(tdEmpty);
+      tbody.appendChild(trEmpty);
+    } else {
+      for (var i = 0; i < state.products.length; i++) {
+        (function (p) {
+          var tr = document.createElement('tr');
+          var tdName = document.createElement('td');
+          tdName.textContent = p.name;
+          var tdPrice = document.createElement('td');
+          tdPrice.textContent = fmt(p.price);
+          var tdStock = document.createElement('td');
+          tdStock.textContent = String(p.stock);
+          if (Number(p.stock) <= 3) {
+            tdStock.className = 'app-low';
+          } else {
+            tdStock.className = 'app-ok';
+          }
+          var tdAction = document.createElement('td');
+          var actions = document.createElement('div');
+          actions.className = 'app-actions';
+          var delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'sec app-small-btn';
+          delBtn.textContent = 'حذف';
+          delBtn.addEventListener('click', function () {
+            deleteProduct(p.id);
+          });
+          actions.appendChild(delBtn);
+          tdAction.appendChild(actions);
+          tr.appendChild(tdName);
+          tr.appendChild(tdPrice);
+          tr.appendChild(tdStock);
+          tr.appendChild(tdAction);
+          tbody.appendChild(tr);
+        })(state.products[i]);
+      }
+    }
+    byId('productsCountBadge').textContent = state.products.length + ' منتج';
+    renderProductSelect();
+    renderDashboard();
+  }
+
+  function renderDraft() {
+    var tbody = byId('draftTbody');
+    while (tbody.firstChild) {
+      tbody.removeChild(tbody.firstChild);
+    }
+    if (state.draftItems.length === 0) {
+      var trEmpty = document.createElement('tr');
+      var tdEmpty = document.createElement('td');
+      tdEmpty.colSpan = 5;
+      tdEmpty.textContent = 'لم تتم إضافة أصناف بعد.';
+      trEmpty.appendChild(tdEmpty);
+      tbody.appendChild(trEmpty);
+    } else {
+      for (var i = 0; i < state.draftItems.length; i++) {
+        (function (item, index) {
+          var tr = document.createElement('tr');
+          var tdName = document.createElement('td');
+          tdName.textContent = item.name;
+          var tdQty = document.createElement('td');
+          tdQty.textContent = String(item.qty);
+          var tdPrice = document.createElement('td');
+          tdPrice.textContent = fmt(item.price);
+          var tdLine = document.createElement('td');
+          tdLine.textContent = fmt(item.qty * item.price);
+          var tdAction = document.createElement('td');
+          var rmBtn = document.createElement('button');
+          rmBtn.type = 'button';
+          rmBtn.className = 'sec app-small-btn';
+          rmBtn.textContent = 'إزالة';
+          rmBtn.addEventListener('click', function () {
+            removeDraftItem(index);
+          });
+          tdAction.appendChild(rmBtn);
+          tr.appendChild(tdName);
+          tr.appendChild(tdQty);
+          tr.appendChild(tdPrice);
+          tr.appendChild(tdLine);
+          tr.appendChild(tdAction);
+          tbody.appendChild(tr);
+        })(state.draftItems[i], i);
+      }
+    }
+    updateTotalsUI();
+  }
+
+  function renderOrders() {
+    var tbody = byId('ordersTbody');
+    while (tbody.firstChild) {
+      tbody.removeChild(tbody.firstChild);
+    }
+    var filter = byId('statusFilter').value;
+    var visible = [];
+    for (var i = 0; i < state.orders.length; i++) {
+      if (filter === 'all' || state.orders[i].status === filter) {
+        visible.push(state.orders[i]);
+      }
+    }
+    if (visible.length === 0) {
+      var trEmpty = document.createElement('tr');
+      var tdEmpty = document.createElement('td');
+      tdEmpty.colSpan = 6;
+      tdEmpty.textContent = 'لا توجد طلبات مطابقة للعرض الحالي.';
+      trEmpty.appendChild(tdEmpty);
+      tbody.appendChild(trEmpty);
+    } else {
+      for (var j = visible.length - 1; j >= 0; j--) {
+        (function (o) {
+          var tr = document.createElement('tr');
+          var tdId = document.createElement('td');
+          tdId.textContent = '#' + o.id;
+          var tdCustomer = document.createElement('td');
+          tdCustomer.textContent = o.customer;
+          var tdItems = document.createElement('td');
+          var names = [];
+          for (var k = 0; k < o.items.length; k++) {
+            names.push(o.items[k].name + ' × ' + o.items[k].qty);
+          }
+          tdItems.textContent = names.join('، ');
+          var tdTotal = document.createElement('td');
+          tdTotal.textContent = fmt(o.total);
+          var tdStatus = document.createElement('td');
+          var badge = document.createElement('span');
+          badge.className = 'badge';
+          badge.textContent = statusLabel(o.status);
+          tdStatus.appendChild(badge);
+          var tdAction = document.createElement('td');
+          var sel = document.createElement('select');
+          sel.className = 'app-status';
+          var statuses = ['new', 'processing', 'shipped', 'completed', 'cancelled'];
+          for (var s = 0; s < statuses.length; s++) {
+            var opt = document.createElement('option');
+            opt.value = statuses[s];
+            opt.textContent = statusLabel(statuses[s]);
+            if (statuses[s] === o.status) {
+              opt.selected = true;
+            }
+            sel.appendChild(opt);
+          }
+          sel.addEventListener('change', function () {
+            updateOrderStatus(o.id, sel.value);
+          });
+          tdAction.appendChild(sel);
+          tr.appendChild(tdId);
+          tr.appendChild(tdCustomer);
+          tr.appendChild(tdItems);
+          tr.appendChild(tdTotal);
+          tr.appendChild(tdStatus);
+          tr.appendChild(tdAction);
+          tbody.appendChild(tr);
+        })(visible[j]);
+      }
+    }
+    byId('ordersCountBadge').textContent = state.orders.length + ' طلب';
+    renderDashboard();
+  }
+
+  function addProduct() {
+    clearMsg('productFormMsg');
+    var name = byId('productName').value.trim();
+    var price = parseFloat(byId('productPrice').value);
+    var stock = parseInt(byId('productStock').value, 10);
+    if (!name) {
+      setMsg('productFormMsg', 'يرجى إدخال اسم المنتج.', 'error');
+      return;
+    }
+    if (isNaN(price) || price < 0) {
+      setMsg('productFormMsg', 'يرجى إدخال سعر صحيح.', 'error');
+      return;
+    }
+    if (isNaN(stock) || stock < 0) {
+      setMsg('productFormMsg', 'يرجى إدخال كمية متاحة صحيحة.', 'error');
+      return;
+    }
+    state.products.push({ id: state.seqP++, name: name, price: price, stock: stock });
+    byId('productName').value = '';
+    byId('productPrice').value = '';
+    byId('productStock').value = '';
+    setMsg('productFormMsg', 'تمت إضافة المنتج بنجاح.', 'success');
+    renderProducts();
+  }
+
+  function deleteProduct(id) {
+    var idx = -1;
+    for (var i = 0; i < state.products.length; i++) {
+      if (state.products[i].id === id) {
+        idx = i;
+        break;
+      }
+    }
+    if (idx === -1) {
+      return;
+    }
+    var newDraft = [];
+    for (var j = 0; j < state.draftItems.length; j++) {
+      if (state.draftItems[j].productId !== id) {
+        newDraft.push(state.draftItems[j]);
+      }
+    }
+    state.draftItems = newDraft;
+    state.products.splice(idx, 1);
+    setMsg('productFormMsg', 'تم حذف المنتج.', 'success');
+    renderProducts();
+    renderDraft();
+  }
+
+  function addDraftItem() {
+    clearMsg('orderItemMsg');
+    var productId = parseInt(byId('orderProductSelect').value, 10);
+    var qty = parseInt(byId('orderQty').value, 10);
+    if (isNaN(productId)) {
+      setMsg('orderItemMsg', 'يرجى اختيار منتج أولاً.', 'error');
+      return;
+    }
+    if (isNaN(qty) || qty <= 0) {
+      setMsg('orderItemMsg', 'يرجى إدخال كمية صحيحة.', 'error');
+      return;
+    }
+    var product = getProductById(productId);
+    if (!product) {
+      setMsg('orderItemMsg', 'المنتج المحدد غير موجود.', 'error');
+      return;
+    }
+    var existingQty = 0;
+    for (var i = 0; i < state.draftItems.length; i++) {
+      if (state.draftItems[i].productId === productId) {
+        existingQty += state.draftItems[i].qty;
+      }
+    }
+    if (existingQty + qty > product.stock) {
+      setMsg('orderItemMsg', 'الكمية المطلوبة تتجاوز المخزون المتاح (' + product.stock + ').', 'error');
+      return;
+    }
+    var found = false;
+    for (var j = 0; j < state.draftItems.length; j++) {
+      if (state.draftItems[j].productId === productId) {
+        state.draftItems[j].qty += qty;
+        state.draftItems[j].price = product.price;
+        state.draftItems[j].name = product.name;
+        found = true;
+        break;
+      }
+    }
+    if (!found) {
+      state.draftItems.push({ productId: product.id, name: product.name, price: product.price, qty: qty });
+    }
+    byId('orderQty').value = '1';
+    setMsg('orderItemMsg', 'تمت إضافة الصنف إلى مسودة الطلب.', 'success');
+    renderDraft();
+  }
+
+  function removeDraftItem(index) {
+    if (index < 0 || index >= state.draftItems.length) {
+      return;
+    }
+    state.draftItems.splice(index, 1);
+    renderDraft();
+    clearMsg('orderItemMsg');
+  }
+
+  function clearDraft() {
+    state.draftItems = [];
+    byId('customerName').value = '';
+    byId('orderDiscount').value = '0';
+    byId('orderDelivery').value = '0';
+    byId('orderNotes').value = '';
+    byId('orderQty').value = '1';
+    byId('orderProductSelect').value = '';
+    clearMsg('orderItemMsg');
+    clearMsg('placeOrderMsg');
+    renderDraft();
+  }
+
+  function placeOrder() {
+    clearMsg('placeOrderMsg');
+    var customer = byId('customerName').value.trim();
+    if (!customer) {
+      setMsg('placeOrderMsg', 'يرجى إدخال اسم العميل.', 'error');
+      return;
+    }
+    if (state.draftItems.length === 0) {
+      setMsg('placeOrderMsg', 'أضف صنفًا واحدًا على الأقل قبل تأكيد الطلب.', 'error');
+      return;
+    }
+    for (var i = 0; i < state.draftItems.length; i++) {
+      var item = state.draftItems[i];
+      var product = getProductById(item.productId);
+      if (!product) {
+        setMsg('placeOrderMsg', 'أحد الأصناف لم يعد موجودًا في الكتالوج. راجع المسودة.', 'error');
+        return;
+      }
+      if (item.qty > product.stock) {
+        setMsg('placeOrderMsg', 'الكمية المطلوبة للمنتج "' + product.name + '" أكبر من المتاح.', 'error');
+        return;
+      }
+    }
+    var totals = calcTotals();
+    var orderItems = [];
+    for (var j = 0; j < state.draftItems.length; j++) {
+      var di = state.draftItems[j];
+      var p = getProductById(di.productId);
+      p.stock = Number(p.stock) - Number(di.qty);
+      orderItems.push({ productId: di.productId, name: di.name, qty: di.qty, price: di.price });
+    }
+    var order = {
+      id: state.seqO++,
+      customer: customer,
+      items: orderItems,
+      subtotal: totals.subtotal,
+      discountPct: totals.discountPct,
+      discountAmount: totals.discountAmount,
+      delivery: totals.delivery,
+      total: totals.total,
+      note: byId('orderNotes').value.trim(),
+      status: 'new',
+      createdAt: String(Date.now())
+    };
+    state.orders.push(order);
+    state.draftItems = [];
+    byId('customerName').value = '';
+    byId('orderDiscount').value = '0';
+    byId('orderDelivery').value = '0';
+    byId('orderNotes').value = '';
+    byId('orderQty').value = '1';
+    byId('orderProductSelect').value = '';
+    clearMsg('orderItemMsg');
+    setMsg('placeOrderMsg', 'تم تأكيد الطلب رقم #' + order.id + ' وتحديث المخزون بنجاح.', 'success');
+    renderProducts();
+    renderDraft();
+    renderOrders();
+  }
+
+  function updateOrderStatus(orderId, newStatus) {
+    for (var i = 0; i < state.orders.length; i++) {
+      if (state.orders[i].id === orderId) {
+        state.orders[i].status = newStatus;
+        setMsg('ordersMsg', 'تم تحديث حالة الطلب #' + orderId + ' إلى: ' + statusLabel(newStatus) + '.', 'success');
+        renderOrders();
+        return;
+      }
+    }
+  }
+
+  function exportData() {
+    clearMsg('backupMsg');
+    var data = JSON.stringify(state);
+    var blob = new Blob([data], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'catalog-backup.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    setMsg('backupMsg', 'تم تصدير البيانات بنجاح.', 'success');
+  }
+
+  function normalizeImportedState(obj) {
+    var next = { products: [], orders: [], draftItems: [], seqP: 1, seqO: 1 };
+    if (!obj || typeof obj !== 'object') {
+      return null;
+    }
+    if (obj.products && obj.products.length) {
+      for (var i = 0; i < obj.products.length; i++) {
+        var p = obj.products[i];
+        if (!p) { continue; }
+        var name = String(p.name || '').trim();
+        var price = Number(p.price);
+        var stock = parseInt(p.stock, 10);
+        var id = parseInt(p.id, 10);
+        if (!name || isNaN(price) || price < 0 || isNaN(stock) || stock < 0 || isNaN(id) || id <= 0) {
+          continue;
+        }
+        next.products.push({ id: id, name: name, price: price, stock: stock });
+        if (id >= next.seqP) { next.seqP = id + 1; }
+      }
+    }
+    if (obj.orders && obj.orders.length) {
+      for (var j = 0; j < obj.orders.length; j++) {
+        var o = obj.orders[j];
+        if (!o) { continue; }
+        var oid = parseInt(o.id, 10);
+        var customer = String(o.customer || '').trim();
+        if (isNaN(oid) || oid <= 0 || !customer) { continue; }
+        var items = [];
+        if (o.items && o.items.length) {
+          for (var k = 0; k < o.items.length; k++) {
+            var it = o.items[k];
+            if (!it) { continue; }
+            var iname = String(it.name || '').trim();
+            var iqty = parseInt(it.qty, 10);
+            var iprice = Number(it.price);
+            var ipid = parseInt(it.productId, 10);
+            if (!iname || isNaN(iqty) || iqty <= 0 || isNaN(iprice) || iprice < 0) { continue; }
+            items.push({ productId: isNaN(ipid) ? 0 : ipid, name: iname, qty: iqty, price: iprice });
+          }
+        }
+        var status = String(o.status || 'new');
+        var allowed = { new: true, processing: true, shipped: true, completed: true, cancelled: true };
+        if (!allowed[status]) { status = 'new'; }
+        var total = Number(o.total);
+        if (isNaN(total) || total < 0) { total = 0; }
+        var subtotal = Number(o.subtotal);
+        if (isNaN(subtotal) || subtotal < 0) { subtotal = 0; }
+        var discountPct = Number(o.discountPct);
+        if (isNaN(discountPct) || discountPct < 0) { discountPct = 0; }
+        var discountAmount = Number(o.discountAmount);
+        if (isNaN(discountAmount) || discountAmount < 0) { discountAmount = 0; }
+        var delivery = Number(o.delivery);
+        if (isNaN(delivery) || delivery < 0) { delivery = 0; }
+        next.orders.push({
+          id: oid,
+          customer: customer,
+          items: items,
+          subtotal: subtotal,
+          discountPct: discountPct,
+          discountAmount: discountAmount,
+          delivery: delivery,
+          total: total,
+          note: String(o.note || ''),
+          status: status,
+          createdAt: String(o.createdAt || '')
+        });
+        if (oid >= next.seqO) { next.seqO = oid + 1; }
+      }
+    }
+    if (obj.draftItems && obj.draftItems.length) {
+      for (var m = 0; m < obj.draftItems.length; m++) {
+        var d = obj.draftItems[m];
+        if (!d) { continue; }
+        var dpid = parseInt(d.productId, 10);
+        var dname = String(d.name || '').trim();
+        var dqty = parseInt(d.qty, 10);
+        var dprice = Number(d.price);
+        if (!dname || isNaN(dqty) || dqty <= 0 || isNaN(dprice) || dprice < 0 || isNaN(dpid)) { continue; }
+        next.draftItems.push({ productId: dpid, name: dname, qty: dqty, price: dprice });
+      }
+    }
+    if (typeof obj.seqP === 'number' && obj.seqP > next.seqP) { next.seqP = obj.seqP; }
+    if (typeof obj.seqO === 'number' && obj.seqO > next.seqO) { next.seqO = obj.seqO; }
+    return next;
+  }
+
+  function importData(file) {
+    clearMsg('backupMsg');
+    if (!file) {
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function (e) {
+      var text = '';
+      if (e && e.target && typeof e.target.result === 'string') {
+        text = e.target.result;
+      }
+      var obj = null;
+      try {
+        obj = JSON.parse(text);
+      } catch (err) {
+        setMsg('backupMsg', 'تعذر قراءة الملف. تأكد من أنه ملف JSON صالح.', 'error');
+        return;
+      }
+      var normalized = normalizeImportedState(obj);
+      if (!normalized) {
+        setMsg('backupMsg', 'بنية الملف غير صحيحة.', 'error');
+        return;
+      }
+      state.products = normalized.products;
+      state.orders = normalized.orders;
+      state.draftItems = normalized.draftItems;
+      state.seqP = normalized.seqP;
+      state.seqO = normalized.seqO;
+      clearDraft();
+      renderProducts();
+      renderOrders();
+      renderDraft();
+      setMsg('backupMsg', 'تم استيراد البيانات بنجاح.', 'success');
+    };
+    reader.onerror = function () {
+      setMsg('backupMsg', 'حدث خطأ أثناء قراءة الملف.', 'error');
+    };
+    reader.readAsText(file);
+  }
+
+  function bindEvents() {
+    byId('addProductBtn').addEventListener('click', addProduct);
+    byId('addItemBtn').addEventListener('click', addDraftItem);
+    byId('placeOrderBtn').addEventListener('click', placeOrder);
+    byId('clearDraftBtn').addEventListener('click', clearDraft);
+    byId('exportBtn').addEventListener('click', exportData);
+    byId('orderDiscount').addEventListener('input', updateTotalsUI);
+    byId('orderDelivery').addEventListener('input', updateTotalsUI);
+    byId('statusFilter').addEventListener('change', renderOrders);
+    byId('importFile').addEventListener('change', function (e) {
+      var file = null;
+      if (e && e.target && e.target.files && e.target.files.length > 0) {
+        file = e.target.files[0];
+      }
+      importData(file);
+      byId('importFile').value = '';
+    });
+  }
+
+  function seed() {
+    state.products.push({ id: state.seqP++, name: 'قهوة مختصة', price: 25, stock: 20 });
+    state.products.push({ id: state.seqP++, name: 'كوب سيراميك', price: 40, stock: 12 });
+    state.products.push({ id: state.seqP++, name: 'دفتر ملاحظات', price: 15, stock: 8 });
+  }
+
+  seed();
+  bindEvents();
+  renderProducts();
+  renderDraft();
+  renderOrders();
+  updateTotalsUI();
+})();
+</script>
+</body>
+</html>
