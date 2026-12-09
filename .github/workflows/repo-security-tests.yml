@@ -47,3 +47,4 @@ jobs:
           tests/office-sync-egress.test.js
           tests/lora-dataset.test.js
           tests/assistant-cpu-model.test.js
+          tests/resilience-abort.test.js

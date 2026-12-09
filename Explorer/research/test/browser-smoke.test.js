@@ -17,7 +17,13 @@ test('browser smoke: loads, no errors, RTL, language persist, project, mobile+de
   const port = 24000 + Math.floor(Math.random() * 5000);
   const bridge = spawn(process.execPath, [BRIDGE, '--root', researchRoot, '--port', String(port)], { stdio: ['ignore', 'pipe', 'pipe'] });
   let out = '';
-  await new Promise(res => { bridge.stdout.on('data', d => { out += d; if (/X-Mufassir-Token:/.test(out)) res(); }); setTimeout(res, 8000); });
+  const ready = await new Promise(res => {
+    const timer = setTimeout(() => res(false), 8000);
+    const done = (ok) => { clearTimeout(timer); res(ok); };
+    bridge.stdout.on('data', d => { out += d; if (/X-Mufassir-Token:/.test(out)) done(true); });
+    bridge.on('exit', () => done(false));
+  });
+  if (!ready) throw new Error('bridge did not start: ' + out.slice(0, 800));
   const base = `http://127.0.0.1:${port}`;
   try {
     // desktop + mobile
@@ -29,7 +35,7 @@ test('browser smoke: loads, no errors, RTL, language persist, project, mobile+de
       assert.ok(/مستكشف/.test(await page.textContent('.mf-brand h1')));
       // language toggle + persistence + no auto revert (control lives in settings)
       await page.click('[data-section="settings"]'); await page.waitForSelector('#langToggle');
-      await page.click('#langToggle'); await page.waitForTimeout(150);
+      await page.click('#langToggle'); await page.waitForFunction(() => document.documentElement.lang === 'en');
       assert.equal(await page.getAttribute('html', 'lang'), 'en'); assert.equal(await page.getAttribute('html', 'dir'), 'ltr');
       await page.reload({ waitUntil: 'networkidle' }); await page.waitForSelector('.mf-nav'); assert.equal(await page.getAttribute('html', 'lang'), 'en');
       // create project + open

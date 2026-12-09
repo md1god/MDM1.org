@@ -112,6 +112,9 @@
 
       return retryAttempt(1).catch(function (error) {
         updateNetworkState();
+        // A caller-initiated cancel must reject with its abort reason, never
+        // resolve with a synthetic timeout body that callers treat as data.
+        if (init.signal && init.signal.aborted) return Promise.reject(error);
         var unavailable = error && (error.name === 'AbortError' || error.name === 'TypeError');
         if (unavailable) {
           return new Response(JSON.stringify({

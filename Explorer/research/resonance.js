@@ -55,6 +55,27 @@
     for (var i = 0; i < clean.length; i++) { var c = LETTER_ALIAS[clean[i]] || clean[i]; if (LETTERS.indexOf(c) >= 0) out.push(c); }
     return out;
   }
+  /* Duration-weighted letter timeline for the approximate time mapping.
+     A uniform one-letter-per-tick mapping races ahead during madd (ا/و/ي) and
+     pauses between ayahs. This is still an estimate, never a pronunciation
+     detector: exact alignment needs real ayah timings. */
+  function buildLetterTimeline(groups, pauseWeight) {
+    var letters = [], cumulative = [], total = 0, list = Array.isArray(groups) ? groups : [];
+    list.forEach(function (group, groupIndex) {
+      var items = Array.isArray(group) ? group : normalizeLetters(group);
+      items.forEach(function (ch) { letters.push(ch); total += /[اوي]/.test(ch) ? 4 : 1; cumulative.push(total); });
+      if (groupIndex < list.length - 1) total += Math.max(0, Number(pauseWeight) || 0);
+    });
+    return { letters: letters, cumulative: cumulative, total: total };
+  }
+  function letterAtFraction(timeline, fraction) {
+    if (!timeline || !timeline.letters.length || !(timeline.total > 0)) return null;
+    var target = Math.max(0, Math.min(1, Number(fraction) || 0)) * timeline.total;
+    if (target >= timeline.total) return timeline.letters[timeline.letters.length - 1];
+    var lo = 0, hi = timeline.cumulative.length - 1;
+    while (lo < hi) { var mid = (lo + hi) >> 1; if (timeline.cumulative[mid] <= target) lo = mid + 1; else hi = mid; }
+    return timeline.letters[lo];
+  }
   function hslToRgb(h, s, l) { h /= 360; var a = s * Math.min(l, 1 - l), f = function (n) { var k = (n + h * 12) % 12; return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }; return [Math.round(f(0) * 255), Math.round(f(8) * 255), Math.round(f(4) * 255)]; }
 
   /* ---------- measurements ---------- */
@@ -156,7 +177,7 @@
       holds: { count: dwell.length, meanSec: dwell.length ? Math.round(dwell.reduce(function (a, b) { return a + b; }, 0) / dwell.length * 100) / 100 : 0, maxSec: dwell.length ? Math.round(Math.max.apply(null, dwell) * 100) / 100 : 0 },
       onsets: { count: onsets.length, perSec: duration ? Math.round(onsets.length / duration * 10) / 10 : 0, gapVariation: Math.round(cv * 100) / 100 },
       rhythm: bestR > 0.25 ? { periodSec: Math.round(bestLag * dt * 100) / 100, strength: Math.round(bestR * 100) / 100 } : null,
-      nasalBandShare: Math.round(nasal * 100), topVowelCells: top,
+      nasalBandShare: Math.min(100, Math.round(nasal * 100)), topVowelCells: top,
       letters: letters.length ? { alignment: 'تقريبي بالتناسب الزمني مع حروف السورة، وليس مواءمة صوتية دقيقة', perLetter: letters } : null
     };
   }
@@ -266,7 +287,7 @@
       for (k = Math.floor(250 / width); k <= Math.floor(350 / width); k++) nasalSum += spec[k];
       for (k = Math.floor(150 / width); k <= Math.floor(3000 / width); k++) bandSum += spec[k];
       var ltr = usingPlayer && opts.letterAt ? opts.letterAt() : null;
-      var rec = { t: now, letter: ltr || '', level: level, f0: Math.round(f0), f1: fm ? fm.f1 : 0, f2: fm ? fm.f2 : 0, cent: Math.round(cent), nasal: bandSum ? nasalSum / bandSum * 8 : 0, onset: onset };
+      var rec = { t: now, letter: ltr || '', level: level, f0: Math.round(f0), f1: fm ? fm.f1 : 0, f2: fm ? fm.f2 : 0, cent: Math.round(cent), nasal: bandSum ? Math.min(1, nasalSum / bandSum) : 0, onset: onset };
       if (frames.length < 24000) frames.push(rec);
       return rec;
     }
@@ -387,7 +408,7 @@
     loop();
   }
 
-  return { LETTERS: LETTERS, letterHue: letterHue, letterColor: letterColor, letterSymbol: letterSymbol, normalizeLetters: normalizeLetters, mount: mount, stop: stop, modeFor: modeFor, plate: plate, pitch: pitch, formants: formants, analyzeRun: analyzeRun, describe: describe, buildPrompt: buildPrompt, AGENT_SYSTEM: AGENT_SYSTEM,
+  return { LETTERS: LETTERS, buildLetterTimeline: buildLetterTimeline, letterAtFraction: letterAtFraction, letterHue: letterHue, letterColor: letterColor, letterSymbol: letterSymbol, normalizeLetters: normalizeLetters, mount: mount, stop: stop, modeFor: modeFor, plate: plate, pitch: pitch, formants: formants, analyzeRun: analyzeRun, describe: describe, buildPrompt: buildPrompt, AGENT_SYSTEM: AGENT_SYSTEM,
     /* back-compat for older callers/tests */
     summarize: function (samples, flashes) { var v = (samples || []).filter(function (s) { return s.level > 0.02 && s.hz > 0; }); if (v.length < 10) return null; var hz = v.map(function (s) { return s.hz; }).sort(function (a, b) { return a - b; }); return { samples: v.length, median: Math.round(hz[Math.floor(hz.length / 2)]), low: Math.round(hz[Math.floor(hz.length * 0.1)]), high: Math.round(hz[Math.floor(hz.length * 0.9)]), level: Math.round(v.reduce(function (t, s) { return t + s.level; }, 0) / v.length * 100), silence: Math.round((samples.length - v.length) / samples.length * 100), flashes: flashes || 0 }; },
     report: function (kind, now) { if (!now) return describe(null); return 'وسيط التردد الغالب ' + now.median + ' هرتز، ومعظمه بين ' + now.low + ' و' + now.high + '.\nهذه قياسات للأداء الصوتي والمسجل، وليست معنى للآيات ولا تفسيراً.'; } };

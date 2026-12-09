@@ -47,7 +47,10 @@ test('server relay takes precedence over browser vault for source tests and sear
  const src=Sources.create({relay,secrets:{getSecret:async()=>null},fetch:async()=>{throw new Error('direct browser fetch must not run');}});
  assert.equal((await src.testConnection('tavily')).ok,true);
  assert.equal((await src.searchWeb('q')).length,1);
- assert.equal((await src.searchDorar('q')).length,1);
+ const dorarResult = await src.searchDorar('q');
+ assert.equal(dorarResult.length,1);
+ assert.ok(dorarResult[0].text.includes('\n'), 'hadith fields are separated by real newlines');
+ assert.ok(!dorarResult[0].text.includes('\\n'), 'no literal backslash-n');
  assert.equal((await src.fetchSunnahReference('bukhari:1')).length,1);
  assert.deepEqual(calls.map(x=>x.action),['test_source','search_web','search_dorar','fetch_sunnah']);
  assert.equal(calls[1].payload.consent,true);assert.equal(calls[2].payload.consent,true);assert.equal(calls[3].payload.consent,true);

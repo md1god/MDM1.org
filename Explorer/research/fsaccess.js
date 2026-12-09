@@ -195,7 +195,11 @@
       var url = new URL(String(u));
       if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;
       var h = url.hostname.replace(/^\[|\]$/g, '').toLowerCase();
-      return h === 'localhost' || h === '::1' || h === '0.0.0.0' || /^127\./.test(h);
+      if (h === 'localhost' || h === '::1') return true;
+      // A hostname that merely starts with "127." is not loopback
+      // (127.0.0.1.evil.example). Only a literal IPv4 loopback address is.
+      var m = /^127\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(h);
+      return !!m && m.slice(1).every(function (part) { return Number(part) <= 255; });
     } catch (e) { return false; }
   }
   function base64ToBytes(b64) { var bin = atob(b64); var out = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; }

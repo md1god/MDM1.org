@@ -1717,7 +1717,8 @@
         var guardIntent = (item.payload && item.payload.intent) || null;
         var guardIntentCheck = checkIntent(guardIntent, item.actionType, guardText, item.payload && item.payload.amountUsd);
         var guardPolicy = authorizeAction(item.agentId, item.actionType, item.payload || {});
-        if (!guardIntentCheck.ok || (!guardPolicy.allowed && b.override !== true)) {
+        // override confirms high risk; it must never bypass a policy denial.
+        if (!guardIntentCheck.ok || !guardPolicy.allowed) {
           var blockReason = !guardIntentCheck.ok ? guardIntentCheck.reason : guardPolicy.reason;
           var blockCode = !guardIntentCheck.ok ? guardIntentCheck.code : guardPolicy.code;
           item.status = 'blocked';
@@ -1761,7 +1762,8 @@
       item.resolvedAt = nowIso();
       var shouldStartTaskRunner = false;
       if (b.decision === 'approved') {
-        var execResult = '✅ تم الاعتماد والتنفيذ في المكتب السحابي.';
+        // Honest default: only a branch that actually executed may claim execution.
+        var execResult = '✅ تم الاعتماد؛ لا يوجد تنفيذ تلقائي لهذا النوع من الطلبات.';
         if (preparedTask) {
           state.tasks.unshift(preparedTask);
           linkedApprovalItems.forEach(function (entry) {
@@ -1779,6 +1781,8 @@
             return Promise.resolve(jsonResponse({ error: 'المهمة غير موجودة أو حُسمت بالفعل؛ لم تُنفذ.', code: 'TASK_NOT_AVAILABLE' }, 409));
           }
           approvalTask.executionApprovedAt = nowIso();
+          // The runner skips approval_pending tasks; the CEO approval releases it.
+          approvalTask.executionMode = 'local';
           execResult = '✅ تمت الموافقة على المهمة؛ أُرسلت إلى محرك الموظفين لتنفيذها.';
           shouldStartTaskRunner = true;
         } else if (item.actionType === 'hire_agent' && item.payload) {

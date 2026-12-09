@@ -22,6 +22,15 @@
   function familyOf(profile) {
     return clean(profile && profile.family, 100).toLowerCase();
   }
+  /* Exact loopback hostname only: "127.0.0.1.evil.example" is not local. */
+  function isLocalEndpoint(value) {
+    try {
+      var host = new URL(String(value)).hostname.replace(/^\[|\]$/g, '').toLowerCase();
+      if (host === 'localhost' || host === '::1') return true;
+      var match = /^127\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
+      return !!match && match.slice(1).every(function (part) { return Number(part) <= 255; });
+    } catch (e) { return false; }
+  }
   function parseJson(raw) {
     var value = clean(raw, 100000).replace(/^`{3}(?:json)?\s*/i, '').replace(/\s*`{3}$/i, '');
     var start = value.indexOf('{'), end = value.lastIndexOf('}');
@@ -119,7 +128,7 @@
     var seenFamilies = {}, seenModels = {};
     var active = (profiles || []).filter(function (p) {
       if (!p || p.enabled === false || !p.baseUrl || !p.model || !familyOf(p)) return false;
-      if (typeof options.isAllowed === 'function' ? !options.isAllowed(p) : !(p.consentSendData || /^local/.test(p.type || '') || /localhost|127\.0\.0\.1|\[::1\]/i.test(p.baseUrl))) return false;
+      if (typeof options.isAllowed === 'function' ? !options.isAllowed(p) : !(p.consentSendData || /^local/.test(p.type || '') || isLocalEndpoint(p.baseUrl))) return false;
       var family = familyOf(p), identity = clean(p.baseUrl, 500).replace(/\/+$/, '').toLowerCase() + '|' + clean(p.model, 300).toLowerCase();
       if (seenFamilies[family] || seenModels[identity]) return false;
       seenFamilies[family] = true; seenModels[identity] = true; return true;

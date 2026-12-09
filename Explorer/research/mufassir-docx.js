@@ -67,7 +67,7 @@
     zip.file('word/document.xml', documentXml);
     zip.file('word/styles.xml', STYLES);
     zip.file('word/_rels/document.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>');
-    zip.file('docProps/core.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata-core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>' + escXml(title) + '</dc:title><dc:creator>مستكشف Explorer</dc:creator><dc:language>ar</dc:language></cp:coreProperties>');
+    zip.file('docProps/core.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>' + escXml(title) + '</dc:title><dc:creator>مستكشف Explorer</dc:creator><dc:language>ar</dc:language></cp:coreProperties>');
     zip.file('docProps/app.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>مستكشف Explorer</Application></Properties>');
     return zip.generateAsync({ type: 'uint8array', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
   }

@@ -130,6 +130,10 @@ test('commitDocumentIndex never removes another project chunks with a colliding 
   const rows = await store.all('chunks');
   assert.deepEqual(rows.map(row => row.id).sort(), ['a-new', 'b-keep']);
   assert.equal(rows.find(row => row.id === 'b-keep').projectId, 'project-B');
+  // A preserved chunk from another project must not be tombstoned either:
+  // a later cloud merge would otherwise delete it on every device.
+  const meta = await store.all('sync_meta');
+  assert.ok(!meta.some(op => op.store === 'chunks' && op.recordId === 'b-keep' && op.deleted), 'no tombstone for another project chunk');
 });
 
 test('commitDocumentIndex tombstones replaced chunks and refreshes doc/chunk ops', async () => {

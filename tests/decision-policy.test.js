@@ -45,6 +45,16 @@ test('an assistant-plan approval links all and only its pending ledger items', (
   assert.deepEqual(policy.linkedLedgerItems(approval, ledger).map(x => x.id), ['ri-1', 'ri-2']);
 });
 
+test('prototype-named ledger ids cannot fake a linked item', () => {
+  const ledger = { id: 'req-3', items: [] };
+  for (const id of ['constructor', '__proto__', 'toString', 'hasOwnProperty']) {
+    const approval = { id: 'apr-3', actionType: 'assistant_plan', payload: { agentId: 'security-officer', taskTitle: 't', ledgerItemIds: [id] } };
+    const prepared = policy.prepareApprovedTask(approval, ledger, 'tsk-3', 'now');
+    assert.equal(prepared.ok, false, id);
+    assert.equal(prepared.code, 'STALE_OR_UNLINKED_LEDGER_ITEM', id);
+  }
+});
+
 test('legacy high-risk assistant tasks are quarantined only while the matching approval is pending', () => {
   const approval = {
     id: 'apr-legacy', status: 'pending', risk: 'high', actionType: 'assistant_plan',
