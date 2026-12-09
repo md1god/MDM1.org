@@ -588,7 +588,7 @@ test('providers live once in Connectors and a background sync never scrolls Sett
     await page.waitForSelector('#providerHub');
     assert.equal(await page.locator('#providerHub').count(), 1);
     assert.equal(await page.locator('#providerForm').count(), 1);
-    assert.equal(await page.locator('.mf-connector input:not([disabled])').count(), 0, 'placeholder connectors are not togglable');
+    assert.equal(await page.locator('.mf-connector').count(), 0, 'no placeholder app connectors are listed');
     await context.close();
   } finally {
     try { await browser.close(); } catch (error) {}
