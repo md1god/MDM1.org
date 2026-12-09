@@ -49,6 +49,7 @@
 <footer class="page-footer">✦ MDM1 · 2026-12-06 ✦</footer>
 <script src="../js/global.js"></script>
 <script>
+function escHtml(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 document.getElementById('validate_btn').addEventListener('click', function(){
   const respText = document.getElementById('response_input').value.trim();
   const schemaText = document.getElementById('schema_input').value.trim();
@@ -58,9 +59,9 @@ document.getElementById('validate_btn').addEventListener('click', function(){
   outDiv.style.display = 'none';
   let response, schema;
   try { response = JSON.parse(respText); }
-  catch(e){ resultDiv.innerHTML = '<p>خطأ: استجابة JSON غير صالحة. ' + e.message + '</p>'; outDiv.style.display = 'block'; return; }
+  catch(e){ resultDiv.innerHTML = '<p>خطأ: استجابة JSON غير صالحة. ' + escHtml(e.message) + '</p>'; outDiv.style.display = 'block'; return; }
   try { schema = JSON.parse(schemaText); }
-  catch(e){ resultDiv.innerHTML = '<p>خطأ: مخطط JSON Schema غير صالح. ' + e.message + '</p>'; outDiv.style.display = 'block'; return; }
+  catch(e){ resultDiv.innerHTML = '<p>خطأ: مخطط JSON Schema غير صالح. ' + escHtml(e.message) + '</p>'; outDiv.style.display = 'block'; return; }
   const errors = [];
   function validate(value, sch, path){
     if(sch.type){
