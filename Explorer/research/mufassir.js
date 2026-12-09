@@ -282,7 +282,34 @@
     var sec = state.section;
     if (window.MufassirResonance) window.MufassirResonance.stop();
     try {
-      if (sec === 'cymatics' || sec === 'sono') return window.MufassirResonance.mount(content, sec);
+      if (sec === 'cymatics' || sec === 'sono') return window.MufassirResonance.mount(content, sec, {
+        surahs: SURAH_NAMES,
+        playerElement: function () { return recitation && !recitation.bar.hidden ? recitation.audio : null; },
+        playerLabel: function () { return recitation ? recitation.title.textContent : ''; },
+        playRecitation: function (number, style) { ensureRecitation().load(number, style, true); },
+        letterAt: function () {
+          if (!recitation || recitation.bar.hidden) return null;
+          var n = recitation.number, a = recitation.audio;
+          if (letterTrack.number !== n) {
+            letterTrack = { number: n, letters: null };
+            (async function () {
+              try {
+                var corpus = state.quranCorpus || await Quran.load({ store: state.store }); state.quranCorpus = corpus;
+                var surah = Quran.getSurah(corpus, n);
+                if (surah && letterTrack.number === n) letterTrack.letters = window.MufassirResonance.normalizeLetters(surah.ayahs.map(function (x) { return x.text; }).join(' '));
+              } catch (e) { /* letters are optional colour only */ }
+            })();
+          }
+          var L = letterTrack.letters;
+          if (!L || !L.length || !a.duration || !isFinite(a.duration)) return null;
+          return L[Math.min(L.length - 1, Math.floor(a.currentTime / a.duration * L.length))];
+        },
+        generate: function (system, prompt) {
+          var profile = state.provider;
+          if (!usable(profile)) { var ce = new Error('اربط مزوّداً وفعّل موافقة الإرسال من «الموصلات»'); ce.code = 'CONSENT_REQUIRED'; return Promise.reject(ce); }
+          return Providers.generate(profile, { system: system, prompt: prompt, maxTokens: 1500, temperature: 0.3 }).then(function (o) { return o.text; });
+        }
+      });
       if (sec === 'home') return await renderHome(content);
       if (sec === 'projects') return await renderProjects(content);
       if (sec === 'connectors') return await renderConnectors(content);
@@ -615,7 +642,7 @@
   var SURAH_NAMES = 'الفاتحة,البقرة,آل عمران,النساء,المائدة,الأنعام,الأعراف,الأنفال,التوبة,يونس,هود,يوسف,الرعد,إبراهيم,الحجر,النحل,الإسراء,الكهف,مريم,طه,الأنبياء,الحج,المؤمنون,النور,الفرقان,الشعراء,النمل,القصص,العنكبوت,الروم,لقمان,السجدة,الأحزاب,سبأ,فاطر,يس,الصافات,ص,الزمر,غافر,فصلت,الشورى,الزخرف,الدخان,الجاثية,الأحقاف,محمد,الفتح,الحجرات,ق,الذاريات,الطور,النجم,القمر,الرحمن,الواقعة,الحديد,المجادلة,الحشر,الممتحنة,الصف,الجمعة,المنافقون,التغابن,الطلاق,التحريم,الملك,القلم,الحاقة,المعارج,نوح,الجن,المزمل,المدثر,القيامة,الإنسان,المرسلات,النبأ,النازعات,عبس,التكوير,الانفطار,المطففين,الانشقاق,البروج,الطارق,الأعلى,الغاشية,الفجر,البلد,الشمس,الليل,الضحى,الشرح,التين,العلق,القدر,البينة,الزلزلة,العاديات,القارعة,التكاثر,العصر,الهمزة,الفيل,قريش,الماعون,الكوثر,الكافرون,النصر,المسد,الإخلاص,الفلق,الناس'.split(',');
   /* The player lives in its own bar outside #content, so changing section, re-rendering or syncing never destroys it:
      recitation keeps playing until the user pauses or closes it. */
-  var recitation = null;
+  var recitation = null, letterTrack = { number: 0, letters: null };
   function surahName(n) { return SURAH_NAMES[n - 1] || ('' + n); }
   function ensureRecitation() {
     if (recitation) return recitation;
@@ -1232,6 +1259,7 @@
         var WM = window.MufassirWorkspaceMemory, memory = WM ? new WM.WorkspaceMemory(state.store, state.kb) : null, prior = [], memNote = '';
         if (memory) { try { var got = await memory.retrieve(state.project.id, q, { k: 6, fs: state.fs || null }); prior = got.hits || []; if (got.warning) memNote = got.warning; } catch (e) { memNote = t('memRetrieveFailedPrefix') + (e && e.message || e); } }
         var result = await Discovery.run(q, scope, evidence, profiles, strict, { isAllowed: usable, priorMemory: prior, importedAnalyses: imported, corpus: state.quranCorpus || null, constraintMatching: !!(document.getElementById('discConstraints') || {}).checked });
+        if (window.MufassirNotify) window.MufassirNotify.notify('اكتمل الاكتشاف', q.slice(0, 80), { tag: 'mufassir-discovery', hiddenOnly: true });
         out.innerHTML = renderDiscoveryResult(result) + (extNotes.length ? '<p class="mf-muted">' + extNotes.map(esc).join('<br>') + '</p>' : '') + (prior.length ? '<p class="mf-muted">' + esc(t('priorMemoryPrefix') + prior.length + t('priorMemorySuffix')) + '</p>' : '') + (memNote ? '<p class="mf-warn">' + esc(memNote) + '</p>' : '');
         var DR = window.MufassirDiscoveryReport;
         if (DR && result) {
@@ -1312,11 +1340,21 @@
       '<button class="mf-btn mf-install-btn install-app-btn" id="installAppBtn" type="button" title="' + esc(t('installAppTitle')) + '">' + esc(t('installApp')) + '</button>' +
       '<button class="mf-btn" id="langToggle" type="button" title="' + esc(t('language')) + '">' + (I.getLang() === 'ar' ? 'EN' : 'عربي') + '</button>' +
       '</div><p class="mf-muted">' + esc(t('langPersistNote')) + '</p></div>' +
+      '<div class="mf-card" id="notifyCard"><h3>🔔 ' + esc(I.getLang() === 'ar' ? 'الإشعارات' : 'Notifications') + '</h3><p class="mf-muted" id="notifyState" aria-live="polite"></p><div class="mf-row-actions"><button class="mf-btn primary" id="notifyToggle" type="button"></button><button class="mf-btn" id="notifyTest" type="button">' + esc(I.getLang() === 'ar' ? 'إشعار تجريبي' : 'Test') + '</button></div></div>' +
       '<div class="mf-card"><h3>' + esc(t('privacyNote')) + '</h3><p class="mf-muted">' + esc(t('browserLimits')) + '</p>' +
       '<div class="mf-row-actions"><button class="mf-btn" id="exportProject">' + esc(t('exportProject')) + '</button><button class="mf-btn" id="importProject">' + esc(t('importProject')) + '</button><input type="file" id="importFile" accept="application/json" hidden /></div>' +
       '<div class="mf-row-actions"><button class="mf-btn primary" id="backupAll">' + esc(t('backupAll')) + '</button><button class="mf-btn" id="restoreAll">' + esc(t('restoreAll')) + '</button><input type="file" id="restoreFile" accept="application/json" hidden /></div>' +
       '<p class="mf-muted" id="backupStatus" aria-live="polite">' + esc(t('backupNote')) + '</p></div>';
 
+    (function () {
+      var N = window.MufassirNotify, ar = I.getLang() === 'ar', st = document.getElementById('notifyState'), tg = document.getElementById('notifyToggle'), ts = document.getElementById('notifyTest');
+      if (!st || !tg || !ts) return;
+      var msg = { unsupported: ar ? 'متصفحك لا يدعم الإشعارات.' : 'Notifications are not supported here.', denied: ar ? 'الإشعارات محظورة من إعدادات المتصفح للموقع؛ فعّلها من هناك.' : 'Blocked in browser site settings.', on: ar ? 'مفعّلة: تصلك إشعارات التحديث وانتهاء الاكتشاف وقراءة الوكيل (عندما يكون التطبيق في الخلفية). محلية بلا خادم.' : 'On: update, discovery and reading alerts while in background.', off: ar ? 'متوقفة.' : 'Off.', ask: ar ? 'غير مفعّلة بعد.' : 'Not enabled yet.' };
+      function paint() { var k = N ? N.status() : 'unsupported'; st.textContent = msg[k]; tg.textContent = k === 'on' ? (ar ? 'إيقاف' : 'Turn off') : (ar ? 'تفعيل الإشعارات' : 'Enable'); tg.disabled = k === 'unsupported' || k === 'denied'; ts.disabled = k !== 'on'; }
+      tg.addEventListener('click', async function () { if (!N) return; if (N.status() === 'on') N.disable(); else await N.enable(); paint(); });
+      ts.addEventListener('click', function () { if (N) N.notify(ar ? 'مستكشف' : 'Explorer', ar ? 'الإشعارات تعمل.' : 'Notifications work.', { tag: 'mufassir-test' }); });
+      paint();
+    }());
     on('langToggle', 'click', function () { I.toggle(); render(); });
     on('cloudSyncBtn', 'click', openCloudSyncPanel);
     var accountBtn = document.getElementById('mdm1AuthBtn');

@@ -13,3 +13,48 @@ test('resonance: silence yields no reading; readings are labelled as not tafsir'
   assert.equal(s.median, 220);
   assert.match(R.report('sono', s, null), /ليست معنى للآيات/);
 });
+
+test('resonance: pitch is measured from the waveform, silence and noise-free zero give none', () => {
+  const sr = 44100, w = new Float32Array(2048);
+  for (let i = 0; i < w.length; i++) w[i] = 0.5 * Math.sin(2 * Math.PI * 220 * i / sr) + 0.2 * Math.sin(2 * Math.PI * 440 * i / sr);
+  assert.ok(Math.abs(R.pitch(w, sr) - 220) < 3, 'pitch ≈ 220 Hz');
+  assert.equal(R.pitch(new Float32Array(2048), sr), 0);
+});
+
+test('resonance: two spectral bumps are reported as F1 and F2', () => {
+  const sr = 44100, size = 4096, width = sr / size, db = new Float32Array(2048);
+  for (let k = 0; k < db.length; k++) { const f = k * width; db[k] = -90 + 50 * Math.exp(-Math.pow((f - 650) / 120, 2)) + 40 * Math.exp(-Math.pow((f - 1800) / 200, 2)); }
+  const fm = R.formants(db, sr, size, 120);
+  assert.ok(Math.abs(fm.f1 - 650) < 80 && Math.abs(fm.f2 - 1800) < 120, JSON.stringify(fm));
+});
+
+test('resonance: run analysis summarises holds, onsets and rhythm; too little data gives none', () => {
+  assert.equal(R.analyzeRun([]), null);
+  const frames = [];
+  for (let i = 0; i < 400; i++) {
+    const t = i * 0.05, holding = (i % 40) < 12;
+    frames.push({ t, level: 0.2 + 0.15 * Math.sin(2 * Math.PI * t / 1.5), f0: 200, f1: holding ? 700 : 400 + (i % 7) * 40, f2: holding ? 1200 : 1500 + (i % 5) * 120, cent: 900, nasal: 0.1, onset: i % 10 === 0 });
+  }
+  const s = R.analyzeRun(frames);
+  assert.equal(s.f0.median, 200);
+  assert.ok(s.holds.count >= 5 && s.holds.maxSec >= 0.2, JSON.stringify(s.holds));
+  assert.ok(s.onsets.count === 40 && s.onsets.perSec === 2);
+  assert.ok(s.rhythm && Math.abs(s.rhythm.periodSec - 1.5) < 0.2, JSON.stringify(s.rhythm));
+  assert.match(R.describe(s), /ليست معنى للآيات/);
+});
+
+test('resonance: the reading agent is told to give hypotheses, never meanings, and gets only measurements', () => {
+  assert.match(R.AGENT_SYSTEM, /لا تفسّر الآيات/);
+  assert.match(R.AGENT_SYSTEM, /فرضية/);
+  const p = R.buildPrompt('سورة 18 · مرتل', { f0: { median: 200 } }, [{ label: 'x', summary: { f0: { median: 190 } } }]);
+  assert.match(p, /"median":200/); assert.match(p, /تسجيلات سابقة/);
+});
+
+test('resonance: every letter has its own stable colour; marks and variants fold into their letter', () => {
+  assert.equal(R.LETTERS.length, 28);
+  const hues = R.LETTERS.map((c) => R.letterHue(c));
+  assert.equal(new Set(hues).size, 28, 'all 28 hues are distinct');
+  assert.equal(R.letterHue('ب'), R.letterHue('ب'));
+  assert.deepEqual(R.normalizeLetters('بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ'), ['ب', 'س', 'م', 'ء', 'ل', 'ل', 'ه', 'ء', 'ل', 'ر', 'ح', 'م', 'ن']);
+  assert.equal(R.letterHue('x'), -1);
+});

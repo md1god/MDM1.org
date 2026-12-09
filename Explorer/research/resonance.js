@@ -1,6 +1,9 @@
-/* Explorer — Cymatics and Sonoluminescence screens, each with its own measurement reader.
- * Both pictures are SIMULATIONS driven by measured sound (loudness + dominant frequency).
- * The readers report measurements only; a shape or a flash is never a meaning or tafsir. */
+/* Explorer — Sound screens drawn BY the recitation itself.
+ * Nothing here is a hand-made picture: every mark is computed from the audio (waveform, pitch, spectrum, onsets).
+ *   - "أثر الصوت" (cymatics screen): delay-embedding trace of the waveform + the path of the two lowest vocal-tract resonances (F1/F2).
+ *   - "بصمة الزمن" (sono screen): a scrolling spectrogram with a spark at every detected onset.
+ * The text of the verse is never drawn. The reading agent receives MEASUREMENTS only and must return testable hypotheses,
+ * never a meaning or a tafsir. A pattern is a lead for repetition on other reciters/recordings, not evidence. */
 (function (root, factory) {
   'use strict';
   var api = factory(root);
@@ -8,141 +11,325 @@
   else root.MufassirResonance = api;
 }(typeof self !== 'undefined' ? self : this, function (root) {
   'use strict';
+
+  /* ---------- legacy helpers (kept: simple plate model used by older tests/tools) ---------- */
   var MODES = [];
   for (var m = 1; m <= 9; m++) for (var n = m + 1; n <= 10; n++) MODES.push([m, n]);
   MODES.sort(function (a, b) { return (a[0] * a[0] + a[1] * a[1]) - (b[0] * b[0] + b[1] * b[1]); });
+  function modeFor(hz) { var x = Math.log(Math.max(80, Math.min(1000, hz)) / 80) / Math.log(1000 / 80); return MODES[Math.round(x * (MODES.length - 1))]; }
+  function plate(x, y, mode) { var a = mode[0] * Math.PI, b = mode[1] * Math.PI; return Math.cos(a * x) * Math.cos(b * y) - Math.cos(b * x) * Math.cos(a * y); }
 
-  function modeFor(hz) {
-    var x = Math.log(Math.max(80, Math.min(1000, hz)) / 80) / Math.log(1000 / 80);
-    return MODES[Math.round(x * (MODES.length - 1))];
+  /* ---------- letters: one colour per Arabic letter, ordered by point of articulation (throat → tongue → lips) ---------- */
+  var LETTERS = ['ء', 'ه', 'ع', 'ح', 'غ', 'خ', 'ق', 'ك', 'ج', 'ش', 'ي', 'ض', 'ل', 'ن', 'ر', 'ط', 'د', 'ت', 'ص', 'س', 'ز', 'ظ', 'ذ', 'ث', 'ف', 'ب', 'م', 'و'];
+  var LETTER_ALIAS = { 'أ': 'ء', 'إ': 'ء', 'آ': 'ء', 'ؤ': 'ء', 'ئ': 'ء', 'ٱ': 'ء', 'ا': 'ء', 'ة': 'ه', 'ى': 'ي' };
+  function letterHue(ch) { var i = LETTERS.indexOf(ch); return i < 0 ? -1 : Math.round(i / LETTERS.length * 330); }
+  function letterColor(ch, l) { var h = letterHue(ch); return h < 0 ? 'hsl(0,0%,70%)' : 'hsl(' + h + ',85%,' + (l || 60) + '%)'; }
+  function normalizeLetters(text) {
+    var out = [], clean = String(text == null ? '' : text).replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '');
+    for (var i = 0; i < clean.length; i++) { var c = LETTER_ALIAS[clean[i]] || clean[i]; if (LETTERS.indexOf(c) >= 0) out.push(c); }
+    return out;
   }
-  function plate(x, y, mode) {
-    var a = mode[0] * Math.PI, b = mode[1] * Math.PI;
-    return Math.cos(a * x) * Math.cos(b * y) - Math.cos(b * x) * Math.cos(a * y);
+  function hslToRgb(h, s, l) { h /= 360; var a = s * Math.min(l, 1 - l), f = function (n) { var k = (n + h * 12) % 12; return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }; return [Math.round(f(0) * 255), Math.round(f(8) * 255), Math.round(f(4) * 255)]; }
+
+  /* ---------- measurements ---------- */
+  /* Fundamental frequency by normalised autocorrelation; 0 when unvoiced. */
+  function pitch(wave, sr, fmin, fmax) {
+    fmin = fmin || 70; fmax = fmax || 500;
+    var n = Math.min(wave.length, 2048), lo = Math.floor(sr / fmax), hi = Math.min(Math.ceil(sr / fmin), n - 1), e0 = 0, i;
+    for (i = 0; i < n; i++) e0 += wave[i] * wave[i];
+    if (e0 / n < 1e-6) return 0;
+    var best = 0, bestLag = 0, prev = 1, rising = false, r = [];
+    for (var lag = lo; lag <= hi; lag++) {
+      var s = 0, e1 = 0; for (i = 0; i + lag < n; i++) { s += wave[i] * wave[i + lag]; e1 += wave[i + lag] * wave[i + lag]; }
+      r[lag] = s / Math.sqrt(e0 * (e1 || 1));
+    }
+    for (lag = lo + 1; lag < hi; lag++) { if (r[lag] > r[lag - 1] && r[lag] >= r[lag + 1] && r[lag] > best) { best = r[lag]; bestLag = lag; } }
+    if (best < 0.55 || !bestLag) return 0;
+    /* prefer the shortest repeat that is nearly as strong, so a pitch is not reported an octave too low in lag (too high in Hz) */
+    for (lag = lo + 1; lag < bestLag; lag++) { if (r[lag] > r[lag - 1] && r[lag] >= r[lag + 1] && r[lag] >= 0.85 * best) { bestLag = lag; best = r[lag]; break; } }
+    var a = r[bestLag - 1], b = r[bestLag], c = r[bestLag + 1], d = (a - 2 * b + c);
+    var shift = d ? 0.5 * (a - c) / d : 0;
+    return sr / (bestLag + shift);
   }
-  function summarize(samples, flashes) {
-    var voiced = samples.filter(function (s) { return s.level > 0.02 && s.hz > 0; });
+  /* The two lowest broad spectral peaks (vocal-tract resonances) from a dB spectrum; approximate by design. */
+  function formants(db, sr, fftSize, f0) {
+    var width = sr / fftSize, half = Math.max(2, Math.round(Math.max(110, 1.6 * (f0 || 120)) / width / 2)), sm = [], i, j;
+    var kmin = Math.floor(200 / width), kmax = Math.min(db.length - 1, Math.floor(3200 / width));
+    for (i = kmin; i <= kmax; i++) { var s = 0, c = 0; for (j = Math.max(0, i - half); j <= Math.min(db.length - 1, i + half); j++) { s += db[j]; c++; } sm[i] = s / c; }
+    var peaks = [];
+    for (i = kmin + 1; i < kmax; i++) if (sm[i] > sm[i - 1] && sm[i] >= sm[i + 1]) peaks.push({ hz: i * width, v: sm[i] });
+    var f1 = null, f2 = null;
+    peaks.forEach(function (p) { if (p.hz >= 250 && p.hz <= 1000 && (!f1 || p.v > f1.v)) f1 = p; });
+    if (f1) peaks.forEach(function (p) { if (p.hz >= f1.hz + 250 && p.hz <= 3000 && (!f2 || p.v > f2.v)) f2 = p; });
+    return f1 && f2 ? { f1: Math.round(f1.hz), f2: Math.round(f2.hz) } : null;
+  }
+  function centroid(spec, sr, fftSize) {
+    var width = sr / fftSize, num = 0, den = 0, kmax = Math.min(spec.length, Math.floor(6000 / width));
+    for (var k = 1; k < kmax; k++) { var v = spec[k]; num += v * k * width; den += v; }
+    return den ? num / den : 0;
+  }
+
+  /* ---------- run analysis: from frame records to a compact, comparable summary ---------- */
+  function quantile(sorted, q) { return sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))] : 0; }
+  function analyzeRun(frames) {
+    frames = (frames || []).filter(function (f) { return f && isFinite(f.t); });
+    if (frames.length < 20) return null;
+    var dt = (frames[frames.length - 1].t - frames[0].t) / Math.max(1, frames.length - 1) || 0.05;
+    var duration = frames[frames.length - 1].t - frames[0].t;
+    var voiced = frames.filter(function (f) { return f.f0 > 0 && f.level > 0.02; });
     if (voiced.length < 10) return null;
-    var hz = voiced.map(function (s) { return s.hz; }).sort(function (a, b) { return a - b; });
-    var counts = {}, top = null;
-    voiced.forEach(function (s) { var k = modeFor(s.hz).join('×'); counts[k] = (counts[k] || 0) + 1; if (!top || counts[k] > counts[top]) top = k; });
+    var f0s = voiced.map(function (f) { return f.f0; }).sort(function (a, b) { return a - b; });
+    var withF = voiced.filter(function (f) { return f.f1 && f.f2; });
+    var f1s = withF.map(function (f) { return f.f1; }).sort(function (a, b) { return a - b; });
+    var f2s = withF.map(function (f) { return f.f2; }).sort(function (a, b) { return a - b; });
+    /* dwell: stretches where the resonances stay put (long vowel / madd-like holds) */
+    var dwell = [], run = 0, prev = null;
+    withF.forEach(function (f) {
+      if (prev && Math.abs(f.f1 - prev.f1) < 70 && Math.abs(f.f2 - prev.f2) < 180 && f.t - prev.t < dt * 3) run += f.t - prev.t;
+      else { if (run >= 0.2) dwell.push(run); run = 0; }
+      prev = f;
+    });
+    if (run >= 0.2) dwell.push(run);
+    var onsets = frames.filter(function (f) { return f.onset; }).map(function (f) { return f.t; });
+    var gaps = []; for (var i = 1; i < onsets.length; i++) gaps.push(onsets[i] - onsets[i - 1]);
+    var meanGap = gaps.length ? gaps.reduce(function (a, b) { return a + b; }, 0) / gaps.length : 0;
+    var cv = meanGap ? Math.sqrt(gaps.reduce(function (a, b) { return a + (b - meanGap) * (b - meanGap); }, 0) / gaps.length) / meanGap : 0;
+    /* most visited cells of the vowel plane */
+    var cells = {}; withF.forEach(function (f) { var k = (Math.round(f.f1 / 60) * 60) + '/' + (Math.round(f.f2 / 150) * 150); cells[k] = (cells[k] || 0) + 1; });
+    var top = Object.keys(cells).sort(function (a, b) { return cells[b] - cells[a]; }).slice(0, 4).map(function (k) { var p = k.split('/'); return { f1: +p[0], f2: +p[1], share: Math.round(cells[k] / Math.max(1, withF.length) * 100) }; });
+    /* slow rhythm of loudness (period of the strongest repeat between 0.3 and 3 s) */
+    var env = frames.map(function (f) { return f.level; }), mean = env.reduce(function (a, b) { return a + b; }, 0) / env.length, bestLag = 0, bestR = 0;
+    var energy = env.reduce(function (a, v) { return a + (v - mean) * (v - mean); }, 0);
+    for (var lag = Math.max(2, Math.round(0.3 / dt)); lag <= Math.min(env.length >> 1, Math.round(3 / dt)); lag++) {
+      var s = 0; for (var k = 0; k + lag < env.length; k++) s += (env[k] - mean) * (env[k + lag] - mean);
+      var r = energy ? s / energy : 0; if (r > bestR) { bestR = r; bestLag = lag; }
+    }
+    var perLetter = {};
+    withF.forEach(function (f) { if (f.letter) { var o = perLetter[f.letter] || (perLetter[f.letter] = { n: 0, f1: [], f2: [] }); o.n++; o.f1.push(f.f1); o.f2.push(f.f2); } });
+    var letters = Object.keys(perLetter).filter(function (k) { return perLetter[k].n >= 8; }).sort(function (a, b) { return perLetter[b].n - perLetter[a].n; }).slice(0, 10).map(function (k) {
+      var o = perLetter[k]; o.f1.sort(function (a, b) { return a - b; }); o.f2.sort(function (a, b) { return a - b; }); return { letter: k, frames: o.n, f1: quantile(o.f1, 0.5), f2: quantile(o.f2, 0.5) };
+    });
+    var nasal = voiced.reduce(function (a, f) { return a + (f.nasal || 0); }, 0) / voiced.length;
     return {
-      samples: voiced.length, median: Math.round(hz[Math.floor(hz.length / 2)]),
-      low: Math.round(hz[Math.floor(hz.length * 0.1)]), high: Math.round(hz[Math.floor(hz.length * 0.9)]),
-      level: Math.round(voiced.reduce(function (t, s) { return t + s.level; }, 0) / voiced.length * 100),
-      modes: Object.keys(counts).length, topMode: top, topShare: Math.round(counts[top] / voiced.length * 100),
-      silence: Math.round((samples.length - voiced.length) / samples.length * 100), flashes: flashes || 0
+      seconds: Math.round(duration * 10) / 10, frames: frames.length, voicedPct: Math.round(voiced.length / frames.length * 100),
+      f0: { median: Math.round(quantile(f0s, 0.5)), p10: Math.round(quantile(f0s, 0.1)), p90: Math.round(quantile(f0s, 0.9)) },
+      f1: f1s.length ? { median: quantile(f1s, 0.5), p10: quantile(f1s, 0.1), p90: quantile(f1s, 0.9) } : null,
+      f2: f2s.length ? { median: quantile(f2s, 0.5), p10: quantile(f2s, 0.1), p90: quantile(f2s, 0.9) } : null,
+      holds: { count: dwell.length, meanSec: dwell.length ? Math.round(dwell.reduce(function (a, b) { return a + b; }, 0) / dwell.length * 100) / 100 : 0, maxSec: dwell.length ? Math.round(Math.max.apply(null, dwell) * 100) / 100 : 0 },
+      onsets: { count: onsets.length, perSec: duration ? Math.round(onsets.length / duration * 10) / 10 : 0, gapVariation: Math.round(cv * 100) / 100 },
+      rhythm: bestR > 0.25 ? { periodSec: Math.round(bestLag * dt * 100) / 100, strength: Math.round(bestR * 100) / 100 } : null,
+      nasalBandShare: Math.round(nasal * 100), topVowelCells: top,
+      letters: letters.length ? { alignment: 'تقريبي بالتناسب الزمني مع حروف السورة، وليس مواءمة صوتية دقيقة', perLetter: letters } : null
     };
   }
-  function report(kind, now, before) {
-    if (!now) return 'لم ألتقط صوتاً كافياً. شغّل التلاوة بصوت أوضح أو اختر ملفاً صوتياً.';
-    var lines = ['وسيط التردد الغالب ' + now.median + ' هرتز، ومعظمه بين ' + now.low + ' و' + now.high + '.',
-      'متوسط الشدة ' + now.level + '٪، ونسبة السكتات والخفوت ' + now.silence + '٪.'];
-    if (kind === 'cymatics') lines.push('ظهر ' + now.modes + ' نمطاً، أكثرها ' + now.topMode + ' بنسبة ' + now.topShare + '٪.');
-    else lines.push('عدد ومضات المحاكاة: ' + now.flashes + '.');
-    if (before) lines.push('مقارنة بالتسجيل السابق: الوسيط ' + (now.median - before.median >= 0 ? 'ارتفع ' : 'انخفض ') + Math.abs(now.median - before.median) + ' هرتز، والسكتات من ' + before.silence + '٪ إلى ' + now.silence + '٪.');
-    lines.push('هذه قياسات للأداء الصوتي والمسجل، وليست معنى للآيات ولا تفسيراً. أي ملاحظة لافتة فرضية تحتاج تكراراً على أكثر من تسجيل.');
-    return lines.join('\n');
+  function describe(s) {
+    if (!s) return 'لم ألتقط صوتاً كافياً. شغّل التلاوة بصوت أوضح أو اختر ملفاً صوتياً.';
+    var out = ['المدة ' + s.seconds + ' ثانية، المنطوق ' + s.voicedPct + '٪ منها.',
+      'النغمة الأساسية: وسيط ' + s.f0.median + ' هرتز (من ' + s.f0.p10 + ' إلى ' + s.f0.p90 + ').'];
+    if (s.f1 && s.f2) out.push('رنينا مجرى الصوت التقريبيان: F1 وسيط ' + s.f1.median + '، F2 وسيط ' + s.f2.median + ' هرتز.');
+    out.push('مدّات مستقرة (≥ 0.2 ث): ' + s.holds.count + (s.holds.count ? '، متوسطها ' + s.holds.meanSec + ' ث وأطولها ' + s.holds.maxSec + ' ث.' : '.'));
+    out.push('بدايات نطق مرصودة: ' + s.onsets.count + ' (' + s.onsets.perSec + ' في الثانية، تباين الفواصل ' + s.onsets.gapVariation + ').');
+    if (s.rhythm) out.push('إيقاع بطيء متكرر كل ' + s.rhythm.periodSec + ' ث (قوته ' + s.rhythm.strength + ').');
+    out.push('حصة نطاق الغنّة التقريبي (250–350 هرتز): ' + s.nasalBandShare + '٪.');
+    if (s.letters) out.push('ألوان الحروف تقريبية: الحرف مُقدَّر بالتناسب الزمني لا بمواءمة دقيقة، فلا تُبنَ عليه نتيجة قبل التحقق.');
+    out.push('هذه قياسات للأداء الصوتي والتسجيل، وليست معنى للآيات ولا تفسيراً.');
+    return out.join('\n');
+  }
+  var AGENT_SYSTEM = 'أنت «وكيل قراءة الصوت» في مختبر استكشاف القرآن. تتلقى قياسات آلية مأخوذة من تسجيل تلاوة (نغمة، رنينات مجرى الصوت التقريبية، مدّات، بدايات نطق، إيقاع). ' +
+    'مهمتك: اقتراح أنماط أو فرضيات قابلة للاختبار فقط. قواعد صارمة: (1) لا تفسّر الآيات ولا تربط شكلاً أو رقماً بمعنى ديني. (2) لكل ملاحظة اذكر: القياس الذي تستند إليه، والتفسير البديل الأبسط (القارئ، المقام، جودة التسجيل، الضغط الصوتي، حجم الجمهور)، وتجربة تفرّق بينها (قارئ آخر، سورة أخرى، نفس الصوت بتسجيل آخر). ' +
+    '(3) لا تدّعِ اكتشافاً؛ سمِّ كل شيء «فرضية» وقدّر ثقتك. (4) إن كانت القياسات ضعيفة أو غير كافية فقل ذلك صراحة. (5) اختم بثلاث تجارب مقارنة مقترحة بالترتيب الأرخص أولاً.';
+  function buildPrompt(label, summary, prior) {
+    var p = 'التسجيل: ' + (label || 'غير مسمّى') + '\nالقياسات الحالية (JSON):\n' + JSON.stringify(summary);
+    if (prior && prior.length) p += '\n\nتسجيلات سابقة للمقارنة (JSON، الأحدث أولاً):\n' + JSON.stringify(prior.slice(0, 4));
+    return p + '\n\nاقرأ القياسات وفق القواعد.';
   }
 
+  /* ---------- screen ---------- */
   var stopCurrent = null;
   function stop() { if (stopCurrent) stopCurrent(); stopCurrent = null; }
+  var RUNS_KEY = 'mufassir.resonance.runs';
+  function loadRuns() { try { return JSON.parse(root.localStorage.getItem(RUNS_KEY)) || []; } catch (e) { return []; } }
+  function saveRun(entry) { try { var all = loadRuns(); all.unshift(entry); root.localStorage.setItem(RUNS_KEY, JSON.stringify(all.slice(0, 20))); } catch (e) { /* storage may be unavailable */ } }
 
-  function mount(content, kind) {
-    stop();
+  function mount(content, kind, opts) {
+    stop(); opts = opts || {};
     var cym = kind === 'cymatics';
-    var title = cym ? 'السايماتكس — أشكال الصوت' : 'السونولومينيسنس — التلألؤ الصوتي';
-    var agent = cym ? 'وكيل قراءة السايماتكس' : 'وكيل قراءة التلألؤ';
-    content.innerHTML = '<h2>' + title + '</h2><p class="mf-note">' + (cym
-      ? 'محاكاة للوح كلادني: التردد الغالب يختار النمط، والحبيبات تتجمع على خطوط السكون. ليست تصويراً لمادة حقيقية.'
-      : 'محاكاة تعليمية فقط: الظاهرة الحقيقية تحتاج موجات شديدة وسائلاً معداً في معمل، ولا يصنعها الهاتف. الفقاعة هنا تتبع شدة الصوت.') + '</p>' +
-      '<div class="mf-card"><canvas id="rsCanvas" width="600" height="600" style="width:100%;max-width:520px;display:block;margin:auto;background:#030303;border-radius:12px"></canvas>' +
-      '<div class="mf-row-actions"><button class="mf-btn primary" type="button" id="rsMic">استمع بالميكروفون</button><label class="mf-btn">ملف صوتي<input id="rsFile" type="file" accept="audio/*" hidden></label><button class="mf-btn" type="button" id="rsStop">إيقاف وقراءة</button></div>' +
-      '<audio id="rsAudio" controls style="width:100%;margin-top:10px" hidden></audio><p id="rsLive" class="mf-muted">الصوت يُحلَّل على جهازك ولا يُرفع.</p></div>' +
-      '<div class="mf-card"><h3>' + agent + '</h3><div id="rsReport" class="mf-muted" style="white-space:pre-line" aria-live="polite">ابدأ الاستماع ثم اضغط «إيقاف وقراءة».</div></div>';
+    var title = cym ? 'السايماتكس — رمال يحرّكها الصوت' : 'التلألؤ الصوتي — فقاقيع ولمعات';
+    var note = cym
+      ? 'حبات رمل حرة الحركة: تتحرك بحسب طيف الصوت الحقيقي وتتجمع حيث يسكن الاهتزاز، وتُلوَّن بالحرف الجاري. لا شكل جاهزاً ولا نصّاً مرسوماً.'
+      : 'فقاقيع ملوّنة تولد من الصوت (العدد بالشدة، والموضع بمركز الطيف، واللون بالحرف الجاري) وتلمع عند كل بداية نطق يرصدها الجهاز.';
+    var surahOpts = (opts.surahs || []).map(function (n, i) { return '<option value="' + (i + 1) + '">' + (i + 1) + ' — ' + n + '</option>'; }).join('');
+    content.innerHTML = '<h2>' + title + '</h2><p class="mf-note">' + note + '</p>' +
+      '<div class="mf-card"><canvas id="rsCanvas" width="640" height="320" style="width:100%;display:block;margin:auto;background:#030303;border-radius:12px"></canvas>' +
+      (surahOpts ? '<div class="mf-row-actions" style="margin-top:.6rem"><label>السورة <select id="rsSurah">' + surahOpts + '</select></label><label>الأداء <select id="rsStyle"><option value="murattal">مرتل</option><option value="mujawwad">مجوّد</option></select></label><button class="mf-btn primary" type="button" id="rsRecite">▶ شغّل التلاوة وارسم</button></div>' : '') +
+      '<div class="mf-row-actions" style="margin-top:.6rem"><button class="mf-btn" type="button" id="rsTapPlayer">حلّل التلاوة الجارية</button><button class="mf-btn" type="button" id="rsMic">الميكروفون</button><label class="mf-btn">ملف صوتي<input id="rsFile" type="file" accept="audio/*" hidden /></label><button class="mf-btn" type="button" id="rsStop">إيقاف وقراءة</button></div>' +
+      ''+ '<div id="rsLegend" style="display:flex;flex-wrap:wrap;gap:3px;margin-top:.6rem;direction:rtl" aria-label="ألوان الحروف">' + LETTERS.map(function (c) { return '<span style="min-width:1.5em;text-align:center;border-radius:6px;padding:1px 3px;font-weight:700;color:#050403;background:' + letterColor(c, 62) + '">' + c + '</span>'; }).join('') + '</div><p class="mf-muted" style="margin:.3rem 0 0">لكل حرف لون ثابت مرتّب بمخرجه من الحلق إلى الشفتين. عند تشغيل سورة يُلوَّن الرسم بالحرف الجاري تقريباً (بالتناسب الزمني، وليس مواءمة دقيقة).</p>' + '<audio id="rsAudio" controls style="width:100%;margin-top:10px" hidden></audio><p id="rsLive" class="mf-muted">الصوت يُحلَّل على جهازك ولا يُرفع.</p></div>' +
+      '<div class="mf-card"><h3>وكيل قراءة الصوت</h3><div id="rsReport" class="mf-muted" style="white-space:pre-line" aria-live="polite">ابدأ الاستماع ثم اضغط «إيقاف وقراءة».</div>' +
+      '<div class="mf-row-actions" style="margin-top:.6rem"><button class="mf-btn primary" type="button" id="rsAgent" disabled>اطلب من الوكيل قراءة القياسات</button></div><div id="rsAgentOut" class="mf-muted" style="white-space:pre-wrap;margin-top:.6rem" aria-live="polite"></div></div>';
     var $ = function (id) { return content.querySelector('#' + id); };
     var canvas = $('rsCanvas'), g = canvas.getContext('2d'), audio = $('rsAudio');
-    var ctx = null, analyser = null, stream = null, mediaNode = null, url = null, frame = 0, timer = null, closed = false;
-    var samples = [], flashes = 0, level = 0, hz = 0, phase = 0, glow = 0;
-    var grains = []; for (var i = 0; i < 2600; i++) grains.push([Math.random(), Math.random()]);
+    var W = canvas.width, H = canvas.height, closed = false, frameId = 0;
+    var usingPlayer = false, ctx = null, analyser = null, node = null, stream = null, fileUrl = null, fileNode = null;
+    var frames = [], label = '', started = 0, tick = 0, last = null, fluxHist = [], lastOnset = -1, peak = 0.05, prevSpec = null, lastSummary = null;
+    var wave = null, spec = null, db = null, f0 = 0, fm = null, level = 0, cent = 0;
+    g.fillStyle = '#030303'; g.fillRect(0, 0, W, H);
 
     function ensure() {
-      if (!ctx) { ctx = new (root.AudioContext || root.webkitAudioContext)(); analyser = ctx.createAnalyser(); analyser.fftSize = 4096; }
+      if (!ctx) { ctx = new (root.AudioContext || root.webkitAudioContext)(); analyser = ctx.createAnalyser(); analyser.fftSize = 4096; analyser.smoothingTimeConstant = 0.3; wave = new Float32Array(analyser.fftSize); spec = new Uint8Array(analyser.frequencyBinCount); db = new Float32Array(analyser.frequencyBinCount); }
       if (ctx.state === 'suspended') ctx.resume();
-      samples = []; flashes = 0;
-      if (!timer) timer = setInterval(measure, 100);
     }
-    function measure() {
-      var wave = new Float32Array(analyser.fftSize), spec = new Uint8Array(analyser.frequencyBinCount), sum = 0, best = 0, bin = 0;
-      analyser.getFloatTimeDomainData(wave); analyser.getByteFrequencyData(spec);
-      for (var i = 0; i < wave.length; i++) sum += wave[i] * wave[i];
+    function detach() { if (node) { try { node.disconnect(); } catch (e) {} node = null; } if (stream && stream.__ownTracks) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
+    function begin(text) { frames = []; started = 0; last = null; fluxHist = []; lastOnset = -1; prevSpec = null; label = text || ''; lastSummary = null; $('rsAgent').disabled = true; $('rsAgentOut').textContent = ''; g.fillStyle = '#030303'; g.fillRect(0, 0, W, H); }
+    function attachStream(s, own, text, fromPlayer) { ensure(); detach(); begin(text); usingPlayer = !!fromPlayer; stream = s; if (own) stream.__ownTracks = true; node = ctx.createMediaStreamSource(stream); node.connect(analyser); }
+
+    /* the tap on the persistent recitation player never reroutes its sound: captureStream copies it */
+    function tapPlayer() {
+      var el = opts.playerElement && opts.playerElement();
+      if (!el) { $('rsLive').textContent = 'لا توجد تلاوة تعمل الآن. اختر سورة واضغط «شغّل التلاوة وارسم».'; return false; }
+      var cap = el.captureStream || el.mozCaptureStream;
+      if (!cap) { $('rsLive').textContent = 'متصفحك لا يدعم التقاط صوت المشغّل. استخدم «ملف صوتي» أو «الميكروفون».'; return false; }
+      try { attachStream(cap.call(el), false, (opts.playerLabel && opts.playerLabel()) || 'التلاوة الجارية', true); return true; }
+      catch (e) { $('rsLive').textContent = 'تعذر التقاط صوت المشغّل: ' + (e && e.message || e); return false; }
+    }
+
+    function measureFrame(now) {
+      analyser.getFloatTimeDomainData(wave); analyser.getByteFrequencyData(spec); analyser.getFloatFrequencyData(db);
+      var sum = 0, i; for (i = 0; i < wave.length; i++) sum += wave[i] * wave[i];
+      level = Math.min(1, Math.sqrt(sum / wave.length) * 4);
+      if (tick % 3 === 0) { f0 = level > 0.02 ? pitch(wave, ctx.sampleRate, 70, 500) : 0; fm = f0 ? formants(db, ctx.sampleRate, analyser.fftSize, f0) : null; }
+      cent = centroid(spec, ctx.sampleRate, analyser.fftSize);
+      /* onset: positive spectral flux above an adaptive threshold */
+      var flux = 0; if (prevSpec) for (i = 4; i < 400; i++) { var d = spec[i] - prevSpec[i]; if (d > 0) flux += d; } else prevSpec = new Uint8Array(spec.length);
+      prevSpec.set(spec); fluxHist.push(flux); if (fluxHist.length > 40) fluxHist.shift();
+      var mean = fluxHist.reduce(function (a, b) { return a + b; }, 0) / fluxHist.length, sd = Math.sqrt(fluxHist.reduce(function (a, b) { return a + (b - mean) * (b - mean); }, 0) / fluxHist.length);
+      var onset = fluxHist.length > 10 && flux > mean + 2.2 * sd && level > 0.04 && (lastOnset < 0 || now - lastOnset > 0.08);
+      if (onset) lastOnset = now;
+      var width = ctx.sampleRate / analyser.fftSize, nasalSum = 0, bandSum = 0, k;
+      for (k = Math.floor(250 / width); k <= Math.floor(350 / width); k++) nasalSum += spec[k];
+      for (k = Math.floor(150 / width); k <= Math.floor(3000 / width); k++) bandSum += spec[k];
+      var ltr = usingPlayer && opts.letterAt ? opts.letterAt() : null;
+      var rec = { t: now, letter: ltr || '', level: level, f0: Math.round(f0), f1: fm ? fm.f1 : 0, f2: fm ? fm.f2 : 0, cent: Math.round(cent), nasal: bandSum ? nasalSum / bandSum * 8 : 0, onset: onset };
+      if (frames.length < 24000) frames.push(rec);
+      return rec;
+    }
+    function hz2y(f, h) { return h - h * Math.log(1 + f / 100) / Math.log(1 + 4000 / 100); }
+    /* Sand: every grain feels the REAL spectrum. Band energies (not a chosen shape) weight a mix of plate modes;
+       grains hop toward quieter places, so they gather where the actual sound leaves still lines. Colour = current letter. */
+    var BANDS = 14, grains = [], bubbles = [], bandE = new Float32Array(BANDS), i0;
+    for (i0 = 0; i0 < 1400; i0++) grains.push({ x: Math.random(), y: Math.random(), o: (Math.random() - 0.5) * 36 });
+    function plateMix(x, y) { var a = 0; for (var i = 0; i < BANDS; i++) if (bandE[i] > 0.02) a += bandE[i] * plate(x, y, MODES[i * 3 % MODES.length]); return a; }
+    function bandEnergies() {
       var width = ctx.sampleRate / analyser.fftSize;
-      for (var k = Math.ceil(70 / width); k < Math.min(spec.length, 2000 / width); k++) if (spec[k] > best) { best = spec[k]; bin = k; }
-      level = Math.min(1, Math.sqrt(sum / wave.length) * 4); hz = bin * width;
-      if (samples.length < 36000) samples.push({ level: level, hz: hz });
-      $('rsLive').textContent = 'التردد الغالب: ' + Math.round(hz) + ' هرتز · الشدة: ' + Math.round(level * 100) + '٪';
+      for (var i = 0; i < BANDS; i++) {
+        var f0b = 80 * Math.pow(2500 / 80, i / BANDS), f1b = 80 * Math.pow(2500 / 80, (i + 1) / BANDS), sum = 0, c = 0;
+        for (var k = Math.floor(f0b / width); k < Math.ceil(f1b / width) && k < spec.length; k++) { sum += spec[k]; c++; }
+        bandE[i] = c ? Math.pow(sum / c / 255, 1.5) : 0;
+      }
     }
-    function draw() {
+    function grainHue(rec, g1) { var h = rec.letter ? letterHue(rec.letter) : -1; if (h < 0) return (Math.min(300, rec.cent / 8) + g1.o * 3 + 720) % 360; return (h + g1.o + 360) % 360; }
+    function drawCym(rec) {
+      g.fillStyle = 'rgba(3,3,3,0.22)'; g.fillRect(0, 0, W, H);
+      bandEnergies();
+      var lv = Math.min(1, level * 1.5), n = grains.length, start = (tick * 350) % n;
+      for (var q = 0; q < n; q++) {
+        var gr = grains[q];
+        if ((q + start) % 3 === 0) {
+          var a0 = Math.abs(plateMix(gr.x, gr.y)), step = 0.003 + a0 * lv * 0.06;
+          var nx = gr.x + (Math.random() - 0.5) * step, ny = gr.y + (Math.random() - 0.5) * step * 1.4;
+          if (nx >= 0 && nx <= 1 && ny >= 0 && ny <= 1 && (Math.abs(plateMix(nx, ny)) <= a0 || Math.random() < 0.08 * lv)) { gr.x = nx; gr.y = ny; }
+          else if (lv > 0.5 && Math.random() < 0.02) { gr.x = Math.random(); gr.y = Math.random(); }
+        }
+        g.fillStyle = 'hsla(' + grainHue(rec, gr) + ',90%,' + (55 + lv * 15) + '%,0.9)';
+        g.fillRect(gr.x * W, gr.y * H, 2.2, 2.2);
+      }
+    }
+    /* Bubbles: born from the voice (rate = loudness, place = spectral centre, colour = letter), rise and wobble with pitch;
+       a detected onset bursts a cluster and flashes — the "sonoluminescence" is the onset itself. */
+    function spawn(rec, count, burst) {
+      for (var i = 0; i < count && bubbles.length < 360; i++) {
+        var hue = rec.letter ? letterHue(rec.letter) : Math.min(300, rec.cent / 8);
+        bubbles.push({ x: (burst ? 0.15 + 0.7 * Math.min(1, rec.cent / 3500) : Math.random()) * W + (Math.random() - 0.5) * (burst ? 60 : 0), y: H - 6 - Math.random() * 10,
+          r: 2 + Math.random() * (3 + level * 14), vy: 0.4 + Math.random() * 1.2 + (rec.f0 ? rec.f0 / 250 : 0), ph: Math.random() * 6.28, w: 0.05 + Math.random() * 0.1,
+          hue: (hue < 0 ? 40 : hue) + (Math.random() - 0.5) * 30, life: 1 });
+      }
+    }
+    var flashes = [];
+    function drawSono(rec) {
+      g.fillStyle = 'rgba(3,3,3,0.2)'; g.fillRect(0, 0, W, H);
+      if (level > 0.03) spawn(rec, 1 + Math.round(level * 3), false);
+      if (rec.onset) { spawn(rec, 14, true); flashes.push({ x: W * (0.15 + 0.7 * Math.min(1, rec.cent / 3500)), y: H * 0.55, a: 1, hue: rec.letter && letterHue(rec.letter) >= 0 ? letterHue(rec.letter) : 45 }); }
+      for (var i = bubbles.length - 1; i >= 0; i--) {
+        var b = bubbles[i]; b.ph += b.w; b.y -= b.vy * (0.6 + level * 1.4); b.x += Math.sin(b.ph) * (0.6 + level * 2); b.life -= 0.006;
+        if (b.life <= 0 || b.y < -10) { bubbles.splice(i, 1); continue; }
+        var rr = b.r * (1 + 0.25 * Math.sin(b.ph * 3) * (0.3 + level));
+        g.strokeStyle = 'hsla(' + b.hue + ',90%,65%,' + (b.life * 0.85) + ')'; g.lineWidth = 1.5; g.beginPath(); g.arc(b.x, b.y, rr, 0, 6.2832); g.stroke();
+        g.fillStyle = 'hsla(' + b.hue + ',90%,70%,' + (b.life * 0.18) + ')'; g.fill();
+      }
+      for (var j = flashes.length - 1; j >= 0; j--) {
+        var f = flashes[j], gl = g.createRadialGradient(f.x, f.y, 0, f.x, f.y, 30 + (1 - f.a) * 110);
+        gl.addColorStop(0, 'hsla(' + f.hue + ',100%,90%,' + f.a + ')'); gl.addColorStop(1, 'hsla(' + f.hue + ',100%,60%,0)');
+        g.fillStyle = gl; g.fillRect(f.x - 150, f.y - 150, 300, 300); f.a *= 0.86; if (f.a < 0.03) flashes.splice(j, 1);
+      }
+    }
+    function loop() {
       if (closed) return;
       if (!canvas.isConnected) { stop(); return; }
-      var w = canvas.width;
-      g.fillStyle = 'rgba(3,3,3,0.45)'; g.fillRect(0, 0, w, w);
-      if (cym) {
-        var mode = modeFor(hz || 200);
-        g.fillStyle = '#f0c66e';
-        grains.forEach(function (p) {
-          var step = 0.004 + Math.abs(plate(p[0], p[1], mode)) * level * 0.035;
-          var x = p[0] + (Math.random() - 0.5) * step, y = p[1] + (Math.random() - 0.5) * step;
-          if (x >= 0 && x <= 1 && y >= 0 && y <= 1 && (Math.abs(plate(x, y, mode)) <= Math.abs(plate(p[0], p[1], mode)) || Math.random() < level * 0.15)) { p[0] = x; p[1] = y; }
-          g.fillRect(p[0] * w, p[1] * w, 2, 2);
-        });
-      } else {
-        var before = Math.sin(phase); phase += 0.12;
-        var r = 40 + (Math.sin(phase) + 1) * 90 * Math.max(level, 0.05);
-        if (before > -0.99 && Math.sin(phase) <= -0.99 && level > 0.12) { glow = 1; flashes++; }
-        g.strokeStyle = 'rgba(120,190,255,0.8)'; g.lineWidth = 3; g.beginPath(); g.arc(w / 2, w / 2, r, 0, Math.PI * 2); g.stroke();
-        if (glow > 0.02) {
-          var light = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, 60 + glow * 160);
-          light.addColorStop(0, 'rgba(235,245,255,' + glow + ')'); light.addColorStop(1, 'rgba(60,120,255,0)');
-          g.fillStyle = light; g.fillRect(0, 0, w, w); glow *= 0.82;
-        }
+      if (analyser && node) {
+        if (!started) started = ctx.currentTime; tick++;
+        var rec = measureFrame(ctx.currentTime - started);
+        if (cym) drawCym(rec); else drawSono(rec);
+        last = rec;
+        if (tick % 6 === 0) $('rsLive').textContent = 'نغمة ' + (f0 ? Math.round(f0) + ' هرتز' : '—') + (fm ? ' · F1 ' + fm.f1 + ' · F2 ' + fm.f2 : '') + ' · شدة ' + Math.round(level * 100) + '٪' + (frames.length > 40 && frames.every(function (f) { return f.level === 0; }) ? ' — لا صوت يصل للتحليل (قد يمنع الخادم التقاط البث).' : '');
       }
-      frame = root.requestAnimationFrame(draw);
-    }
-    function release() {
-      if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
-      audio.pause();
-      if (timer) { clearInterval(timer); timer = null; }
+      frameId = root.requestAnimationFrame(loop);
     }
     function finish() {
-      if (!timer) return;
-      release(); level = 0;
-      var now = summarize(samples, flashes), key = 'mufassir.resonance.' + kind, prior = null;
-      try { prior = JSON.parse(root.localStorage.getItem(key)); if (now) root.localStorage.setItem(key, JSON.stringify(now)); } catch (e) {}
-      $('rsReport').textContent = report(kind, now, prior);
+      if (!node) return;
+      detach(); audio.pause();
+      var s = analyzeRun(frames); lastSummary = s;
+      $('rsReport').textContent = describe(s);
+      $('rsAgent').disabled = !s;
+      if (s) saveRun({ at: Date.now(), kind: kind, label: label, summary: s });
     }
+    $('rsStop').addEventListener('click', finish);
+    $('rsTapPlayer').addEventListener('click', tapPlayer);
+    var reciteBtn = $('rsRecite');
+    if (reciteBtn) reciteBtn.addEventListener('click', function () {
+      if (opts.playRecitation) opts.playRecitation(Number($('rsSurah').value), $('rsStyle').value);
+      var tries = 0; (function retry() { if (closed || node) return; if (tapPlayer() || ++tries > 8) return; setTimeout(retry, 600); })();
+    });
     $('rsMic').addEventListener('click', async function () {
-      try {
-        release(); ensure();
-        var got = await root.navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-        if (closed) { got.getTracks().forEach(function (t) { t.stop(); }); return; }
-        stream = got; ctx.createMediaStreamSource(stream).connect(analyser);
-      } catch (e) { release(); $('rsLive').textContent = 'تعذر فتح الميكروفون. اسمح بالإذن أو اختر ملفاً صوتياً.'; }
+      try { var got = await root.navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); if (closed) { got.getTracks().forEach(function (t) { t.stop(); }); return; } attachStream(got, true, 'ميكروفون'); }
+      catch (e) { $('rsLive').textContent = 'تعذر فتح الميكروفون. اسمح بالإذن أو اختر ملفاً صوتياً.'; }
     });
     $('rsFile').addEventListener('change', function (e) {
       var file = e.target.files && e.target.files[0]; if (!file) return;
-      release(); ensure();
-      if (url) URL.revokeObjectURL(url);
-      url = URL.createObjectURL(file); audio.src = encodeURI(url); audio.hidden = false;
-      if (!mediaNode) { mediaNode = ctx.createMediaElementSource(audio); mediaNode.connect(ctx.destination); }
-      mediaNode.connect(analyser);
-      var started = audio.play(); if (started) started.catch(function () {});
+      ensure(); detach(); begin(file.name); usingPlayer = false;
+      if (fileUrl) URL.revokeObjectURL(fileUrl);
+      fileUrl = URL.createObjectURL(file); audio.src = encodeURI(fileUrl); audio.hidden = false;
+      if (!fileNode) { fileNode = ctx.createMediaElementSource(audio); fileNode.connect(ctx.destination); }
+      fileNode.connect(analyser); node = fileNode;
+      var p = audio.play(); if (p) p.catch(function () {});
     });
     audio.addEventListener('ended', finish);
-    $('rsStop').addEventListener('click', finish);
-    stopCurrent = function () { closed = true; release(); root.cancelAnimationFrame(frame); if (url) URL.revokeObjectURL(url); if (ctx) ctx.close(); };
-    draw();
+    $('rsAgent').addEventListener('click', async function () {
+      var out = $('rsAgentOut');
+      if (!lastSummary) return;
+      if (!opts.generate) { out.textContent = 'اربط مزوّد نموذج من «الموصلات» (وفعّل موافقة الإرسال إن كان خارجياً) ليقرأ الوكيل القياسات.'; return; }
+      out.textContent = 'الوكيل يقرأ القياسات…'; $('rsAgent').disabled = true;
+      try { var prior = loadRuns().filter(function (r) { return r.kind === kind && r.summary !== lastSummary; }).slice(0, 4).map(function (r) { return { label: r.label, summary: r.summary }; });
+        var text = await opts.generate(AGENT_SYSTEM, buildPrompt(label, lastSummary, prior));
+        if (root.MufassirNotify) root.MufassirNotify.notify('انتهت قراءة الوكيل', 'جاهزة فرضيات الوكيل حول قياسات الصوت.', { tag: 'mufassir-reading', hiddenOnly: true });
+        out.textContent = (text || 'لم يرجع الوكيل نصاً.') + '\n\n— فرضيات من نموذج لغوي على قياسات آلية، وليست دليلاً ولا تفسيراً.'; }
+      catch (e) { out.textContent = 'تعذر تشغيل الوكيل: ' + (e && e.message || e); }
+      $('rsAgent').disabled = false;
+    });
+    stopCurrent = function () { closed = true; detach(); root.cancelAnimationFrame(frameId); try { audio.pause(); } catch (e) {} if (fileUrl) URL.revokeObjectURL(fileUrl); if (ctx) { try { ctx.close(); } catch (e) {} } };
+    loop();
   }
 
-  return { mount: mount, stop: stop, modeFor: modeFor, plate: plate, summarize: summarize, report: report };
+  return { LETTERS: LETTERS, letterHue: letterHue, letterColor: letterColor, normalizeLetters: normalizeLetters, mount: mount, stop: stop, modeFor: modeFor, plate: plate, pitch: pitch, formants: formants, analyzeRun: analyzeRun, describe: describe, buildPrompt: buildPrompt, AGENT_SYSTEM: AGENT_SYSTEM,
+    /* back-compat for older callers/tests */
+    summarize: function (samples, flashes) { var v = (samples || []).filter(function (s) { return s.level > 0.02 && s.hz > 0; }); if (v.length < 10) return null; var hz = v.map(function (s) { return s.hz; }).sort(function (a, b) { return a - b; }); return { samples: v.length, median: Math.round(hz[Math.floor(hz.length / 2)]), low: Math.round(hz[Math.floor(hz.length * 0.1)]), high: Math.round(hz[Math.floor(hz.length * 0.9)]), level: Math.round(v.reduce(function (t, s) { return t + s.level; }, 0) / v.length * 100), silence: Math.round((samples.length - v.length) / samples.length * 100), flashes: flashes || 0 }; },
+    report: function (kind, now) { if (!now) return describe(null); return 'وسيط التردد الغالب ' + now.median + ' هرتز، ومعظمه بين ' + now.low + ' و' + now.high + '.\nهذه قياسات للأداء الصوتي والمسجل، وليست معنى للآيات ولا تفسيراً.'; } };
 }));
