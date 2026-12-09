@@ -23,7 +23,6 @@
   /* 28 letters = 7 unmistakable colours x 4 shapes, so a letter is read by colour AND shape (never by a light/dark shade). */
   var LETTERS = ['ء', 'ب', 'ت', 'ث', 'ج', 'ح', 'خ', 'د', 'ذ', 'ر', 'ز', 'س', 'ش', 'ص', 'ض', 'ط', 'ظ', 'ع', 'غ', 'ف', 'ق', 'ك', 'ل', 'م', 'ن', 'ه', 'و', 'ي'];   /* abjad-free hija'i order: number = position 1..28 */
   var LETTER_ALIAS = { 'أ': 'ء', 'إ': 'ء', 'آ': 'ء', 'ؤ': 'ء', 'ئ': 'ء', 'ٱ': 'ء', 'ا': 'ء', 'ة': 'ه', 'ى': 'ي' };
-  var markMode = (function () { try { return root.localStorage.getItem('mufassir.marks') === 'shape' ? 'shape' : 'number'; } catch (e) { return 'number'; } }());
   var COLORS = [{ n: 'أحمر', c: '#e53935' }, { n: 'أصفر', c: '#fdd835' }, { n: 'أخضر', c: '#2e9e44' }, { n: 'أزرق', c: '#1e6fe0' }, { n: 'بنفسجي', c: '#a23cc4' }, { n: 'بني', c: '#8d5a2b' }, { n: 'أسود', c: '#050505' }];
   var SHAPES = [{ n: 'دائرة', g: '●' }, { n: 'مربع', g: '■' }, { n: 'مثلث', g: '▲' }, { n: 'نجمة', g: '★' }];
   /* 7 colours repeat every 7 letters (colour = (n-1) mod 7); the number 1..28 is the exact id; the shape marks the group of seven. */
@@ -38,17 +37,16 @@
     else if (shape === 2) { g.moveTo(x, y - r * 1.05); g.lineTo(x + r * 1.0, y + r * 0.8); g.lineTo(x - r * 1.0, y + r * 0.8); g.closePath(); }
     else { for (var k = 0; k < 10; k++) { var rad = k % 2 ? r * 0.45 : r * 1.15, an = -1.5708 + k * 0.62832; g[k ? 'lineTo' : 'moveTo'](x + Math.cos(an) * rad, y + Math.sin(an) * rad); } g.closePath(); }
   }
+  /* a mark = the group shape (circle/square/triangle/star) filled with the letter's colour; big marks (bubbles) carry the number 1..28 inside */
   function drawMark(g, ch, x, y, r, alpha, big) {
     var sy = letterSymbol(ch); if (!sy) return;
-    var black = sy.color === '#050505';
+    var black = sy.color === '#050505', yellow = sy.color === '#fdd835';
     g.globalAlpha = alpha == null ? 1 : alpha;
-    if (markMode === 'number' && big) {
-      g.font = '700 ' + Math.round(Math.max(12, r * 2.4)) + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.lineWidth = Math.max(2, r * 0.45); g.strokeStyle = black ? '#fff' : 'rgba(0,0,0,.85)'; g.lineJoin = 'round'; g.strokeText(String(sy.num), x, y);
-      g.fillStyle = sy.color; g.fillText(String(sy.num), x, y);
-    } else {
-      markPath(g, markMode === 'number' ? 1 : sy.shape, x, y, r); g.fillStyle = sy.color; g.fill();
-      if (black) { g.strokeStyle = '#fff'; g.lineWidth = Math.max(1, r * 0.3); g.stroke(); }
+    markPath(g, sy.shape, x, y, r); g.fillStyle = sy.color; g.fill();
+    g.strokeStyle = black ? '#fff' : 'rgba(255,255,255,.55)'; g.lineWidth = Math.max(1, r * 0.12); g.stroke();
+    if (big) {
+      g.font = '700 ' + Math.round(Math.max(9, r * 1.05)) + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillStyle = yellow ? '#1a1408' : '#fff'; g.fillText(String(sy.num), x, y + (sy.shape === 2 ? r * 0.2 : 0));
     }
     g.globalAlpha = 1;
   }
@@ -191,7 +189,7 @@
       '<div class="mf-card"><canvas id="rsCanvas" width="640" height="320" style="width:100%;display:block;margin:auto;background:#030303;border-radius:12px"></canvas>' +
       (surahOpts ? '<div class="mf-row-actions" style="margin-top:.6rem"><label>السورة <select id="rsSurah">' + surahOpts + '</select></label><label>الأداء <select id="rsStyle"><option value="murattal">مرتل</option><option value="mujawwad">مجوّد</option></select></label><button class="mf-btn primary" type="button" id="rsRecite">▶ شغّل التلاوة وارسم</button></div>' : '') +
       '<div class="mf-row-actions" style="margin-top:.6rem"><button class="mf-btn" type="button" id="rsTapPlayer">حلّل التلاوة الجارية</button><button class="mf-btn" type="button" id="rsMic">الميكروفون</button><label class="mf-btn">ملف صوتي<input id="rsFile" type="file" accept="audio/*" hidden /></label><button class="mf-btn" type="button" id="rsStop">إيقاف وقراءة</button></div>' +
-      ''+ '<div id="rsLegend" style="display:flex;flex-wrap:wrap;gap:3px;margin-top:.6rem;direction:rtl" aria-label="ألوان الحروف">' + LETTERS.map(function (c) { var y = letterSymbol(c); return '<span title="' + y.colorName + ' ' + y.shapeName + '" style="display:inline-flex;align-items:center;gap:3px;min-width:3.4em;justify-content:center;border:1px solid rgba(120,100,60,.35);border-radius:6px;padding:1px 4px;font-weight:700;background:#fffdf6;color:#1a1408"><span style="color:' + y.color + ';' + (y.color === '#050505' ? '' : 'text-shadow:0 0 1px #0006;') + '">' + y.num + '</span>' + c + '<span style="color:' + y.color + ';font-size:.9em">' + y.glyph + '</span></span>'; }).join('') + '</div><p class="mf-muted" style="margin:.3rem 0 0">كل حرف له رقمه (1–28) ولونه من 7 ألوان صريحة تتكرر كل سبعة حروف، وشكل المجموعة (● ■ ▲ ★): فالرقم يحدّد الحرف بدقة واللون يسرّع العثور عليه. عند تشغيل سورة يُلوَّن الرسم بالحرف الجاري تقريباً (بالتناسب الزمني، وليس مواءمة دقيقة).</p>' + '<div class="mf-row-actions"><button class="mf-btn" id="rsMarkMode" type="button"></button></div><audio id="rsAudio" controls style="width:100%;margin-top:10px" hidden></audio><p id="rsLive" class="mf-muted">الصوت يُحلَّل على جهازك ولا يُرفع.</p></div>' +
+      ''+ '<div id="rsLegend" style="display:flex;flex-wrap:wrap;gap:3px;margin-top:.6rem;direction:rtl" aria-label="ألوان الحروف">' + LETTERS.map(function (c) { var y = letterSymbol(c); return '<span title="' + y.colorName + ' ' + y.shapeName + '" style="display:inline-flex;align-items:center;gap:3px;min-width:3.4em;justify-content:center;border:1px solid rgba(120,100,60,.35);border-radius:6px;padding:1px 4px;font-weight:700;background:#fffdf6;color:#1a1408"><span style="color:' + y.color + ';' + (y.color === '#050505' ? '' : 'text-shadow:0 0 1px #0006;') + '">' + y.num + '</span>' + c + '<span style="color:' + y.color + ';font-size:.9em">' + y.glyph + '</span></span>'; }).join('') + '</div><p class="mf-muted" style="margin:.3rem 0 0">كل حرف داخل رمز: رقمه (1–28) يحدّد الحرف بدقة، ولونه من 7 ألوان صريحة تتكرر كل سبعة حروف، وشكل رمزه (● ■ ▲ ★) يدل على مجموعته من سبعة. عند تشغيل سورة يُلوَّن الرسم بالحرف الجاري تقريباً (بالتناسب الزمني، وليس مواءمة دقيقة).</p>' + '<audio id="rsAudio" controls style="width:100%;margin-top:10px" hidden></audio><p id="rsLive" class="mf-muted">الصوت يُحلَّل على جهازك ولا يُرفع.</p></div>' +
       '<div class="mf-card"><h3>وكيل قراءة الصوت</h3><div id="rsReport" class="mf-muted" style="white-space:pre-line" aria-live="polite">ابدأ الاستماع ثم اضغط «إيقاف وقراءة».</div>' +
       '<div class="mf-row-actions" style="margin-top:.6rem"><button class="mf-btn primary" type="button" id="rsAgent" disabled>اطلب من الوكيل قراءة القياسات</button></div><div id="rsAgentOut" class="mf-muted" style="white-space:pre-wrap;margin-top:.6rem" aria-live="polite"></div></div>';
     var $ = function (id) { return content.querySelector('#' + id); };
@@ -290,7 +288,7 @@
         var b = bubbles[i]; b.ph += b.w; b.y -= b.vy * (0.6 + level * 1.4); b.x += Math.sin(b.ph) * (0.6 + level * 2); b.life -= 0.006;
         if (b.life <= 0 || b.y < -10) { bubbles.splice(i, 1); continue; }
         var rr = b.r * (1 + 0.25 * Math.sin(b.ph * 3) * (0.3 + level));
-        if (b.letter) drawMark(g, b.letter, b.x, b.y, Math.max(5, rr * 0.9), Math.min(1, b.life * 1.1), true);
+        if (b.letter) drawMark(g, b.letter, b.x, b.y, Math.max(9, rr * 1.15), Math.min(1, b.life * 1.1), true);
         else { g.strokeStyle = 'hsla(' + b.hue + ',90%,65%,' + (b.life * 0.85) + ')'; g.lineWidth = 1.5; g.beginPath(); g.arc(b.x, b.y, rr, 0, 6.2832); g.stroke();
           g.fillStyle = 'hsla(' + b.hue + ',90%,70%,' + (b.life * 0.18) + ')'; g.fill(); }
       }
@@ -341,9 +339,6 @@
       var p = audio.play(); if (p) p.catch(function () {});
     });
     audio.addEventListener('ended', finish);
-    function paintMode() { var b = $('rsMarkMode'); if (b) b.textContent = markMode === 'number' ? 'العلامات: أرقام ملونة (اضغط للأشكال)' : 'العلامات: أشكال ملونة (اضغط للأرقام)'; }
-    $('rsMarkMode').addEventListener('click', function () { markMode = markMode === 'number' ? 'shape' : 'number'; try { root.localStorage.setItem('mufassir.marks', markMode); } catch (e) { /* optional */ } paintMode(); });
-    paintMode();
     $('rsAgent').addEventListener('click', async function () {
       var out = $('rsAgentOut');
       if (!lastSummary) return;
