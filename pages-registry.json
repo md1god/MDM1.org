@@ -14090,5 +14090,24 @@
     "title": "NoticeDay",
     "date": "2026-12-09T07:00:00.000Z",
     "kind": "tool"
+  },
+  {
+    "number": 887,
+    "slug": "887",
+    "title": "VaultSeek — خطة مشروع كاملة",
+    "date": "2026-12-09T04:46:47.321Z",
+    "scoutId": "c91544d870",
+    "langs": [
+      "ar",
+      "en",
+      "es",
+      "pt",
+      "id",
+      "tr",
+      "fr",
+      "de",
+      "hi",
+      "ru"
+    ]
   }
 ]
