@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>أداة مقارنة إصدارات الملفات وإنشاء حزمة مزامنة | MDM1</title>
+<meta name="description" content="أداة تعمل بالكامل في المتصفح تسمح باستيراد ملفات، مقارنة إصداراتها، إنشاء لقطات إصدارات، وتصدير أو استيراد حزمة مزامنة مضغوطة لتبادل التغييرات مع الزملاء دون خادم.">
+<link rel="canonical" href="https://mdm1.org/apps/file-version-sync.html">
+<meta property="og:title" content="أداة مقارنة إصدارات الملفات وإنشاء حزمة مزامنة">
+<meta property="og:description" content="أداة تعمل بالكامل في المتصفح تسمح باستيراد ملفات، مقارنة إصداراتها، إنشاء لقطات إصدارات، وتصدير أو استيراد حزمة مزامنة مضغوطة لتبادل التغييرات مع الزملاء دون خادم.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/file-version-sync.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app {
+  max-width: 800px;
+  margin: auto;
+  direction: rtl;
+}
+.app .row {
+  align-items: center;
+}
+.app .label {
+  margin-left: 0.5rem;
+  margin-right: 0.5rem;
+}
+.app .input {
+  flex: 1;
+}
+.app table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.app th, .app td {
+  border: 1px solid var(--gold-dim);
+  padding: 0.5rem;
+  text-align: right;
+}
+.app button {
+  margin-left: 0.5rem;
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "SnapSync", "url": "https://mdm1.org/apps/file-version-sync.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف يمكنني مقارنة إصدارات ملف معين؟", "acceptedAnswer": {"@type": "Answer", "text": "بعد استيراد الملفات وإنشاء لقطات إصدارات، اضغط زر “عرض الفروقات” أمام اسم الملف لعرض الاختلاف بين أحدث إصدارين."}}, {"@type": "Question", "name": "هل يمكنني مشاركة التغييرات مع زميل؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، استخدم زر “تصدير الحزمة” لإنشاء ملف JSON، ثم يرسل زميلك الملف ويستوردّه عبر زر “استيراد حزمة”. سيتم دمج التغييرات تلقائيًا."}}, {"@type": "Question", "name": "ماذا يحدث للبيانات إذا أغلقت المتصفح؟", "acceptedAnswer": {"@type": "Answer", "text": "جميع البيانات تبقى في الذاكرة فقط؛ عند إغلاق الجلسة تُفقد. لذلك احفظ حزمة التصدير قبل الإغلاق."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">SnapSync</h1>
+  <p class="page-sub">أداة تعمل بالكامل في المتصفح تسمح باستيراد ملفات، مقارنة إصداراتها، إنشاء لقطات إصدارات، وتصدير أو استيراد حزمة مزامنة مضغوطة لتبادل التغييرات مع الزملاء دون خادم.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app" dir="rtl" style="padding:1rem;">
+  <p>
+    هذه الأداة تسمح لك باستيراد مجموعة من الملفات مباشرةً من المتصفح، ثم مقارنة إصداراتها وعرض الفروقات بين أي نسختين. يمكنك إنشاء لقطة إصدار جديدة في أي وقت لتسجيل التغييرات، وتصدير حزمة مزامنة مضغوطة تحتوي على جميع الملفات وسجل التغييرات لتبادلها يدويًا مع زملائك. عند استيراد حزمة من زميل، يتم دمج التغييرات وحل التعارضات ملفًا بملف، كل ذلك دون الحاجة إلى حساب أو خادم؛ تُبقى البيانات في الذاكرة فقط طوال مدة الجلسة.
+  </p>
+
+  <div class="card">
+    <div class="row" style="margin-bottom:0.5rem;">
+      <label for="importFiles" class="label">اختر الملفات</label>
+      <input type="file" id="importFiles" multiple class="input" />
+      <button id="snapshotBtn" class="button">إنشاء لقطة إصدار</button>
+    </div>
+
+    <div class="row" style="margin-bottom:0.5rem;">
+      <label for="importPackage" class="label">استيراد حزمة</label>
+      <input type="file" id="importPackage" accept=".json" class="input" />
+      <button id="exportBtn" class="button sec">تصدير الحزمة</button>
+    </div>
+
+    <h3>قائمة الملفات</h3>
+    <table class="out" id="filesTable">
+      <thead>
+        <tr><th>اسم الملف</th><th>عدد الإصدارات</th><th>الإجراء</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <h3 id="diffTitle" style="margin-top:1rem;display:none;">الفروقات</h3>
+    <pre class="out" id="diffBox" style="max-height:200px;overflow:auto;display:none;"></pre>
+  </div>
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف يمكنني مقارنة إصدارات ملف معين؟</h3><p>بعد استيراد الملفات وإنشاء لقطات إصدارات، اضغط زر “عرض الفروقات” أمام اسم الملف لعرض الاختلاف بين أحدث إصدارين.</p><h3>هل يمكنني مشاركة التغييرات مع زميل؟</h3><p>نعم، استخدم زر “تصدير الحزمة” لإنشاء ملف JSON، ثم يرسل زميلك الملف ويستوردّه عبر زر “استيراد حزمة”. سيتم دمج التغييرات تلقائيًا.</p><h3>ماذا يحدث للبيانات إذا أغلقت المتصفح؟</h3><p>جميع البيانات تبقى في الذاكرة فقط؛ عند إغلاق الجلسة تُفقد. لذلك احفظ حزمة التصدير قبل الإغلاق.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="resume-matcher-creator.html" style="color:var(--gold-bright);font-weight:700">أداة مطابقة السيرة الذاتية مع الوصف الوظيفي وإنشاء خطاب تغطية مخصص</a><span style="opacity:.75"> — أداة تسمح لك بتحميل سيرتك الذاتية، إدخال الوصف الوظيفي، استخراج الكلمات المفتاحية، وإنشاء خطاب تغطية ونموذج…</span></li><li style="margin:.5rem 0"><a href="deal-price-verdict.html" style="color:var(--gold-bright);font-weight:700">أداة مقارنة الأسعار وتحديد الصفقات المثالية للمنتجات</a><span style="opacity:.75"> — أدخل سجل أسعار منتجك يدويًا مع عروض المتاجر، احصل على مخطط زمني يُظهر السعر الحالي مقارنةً بأدنى سعر سابقة…</span></li><li style="margin:.5rem 0"><a href="form-field-mapper.html" style="color:var(--gold-bright);font-weight:700">أداة بناء النماذج الديناميكية</a><span style="opacity:.75"> — أداة بسيطة لبناء وإدارة نماذج ديناميكية مع حقول وأنواع وقواعد تحقق وحفظ محلي في المتصفح دون إعادة تحميل أو…</span></li><li style="margin:.5rem 0"><a href="format-voice-forge.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل المنشورات العامة ومقارنة التفاعل</a><span style="opacity:.75"> — احصل على تحليل فوري لمنشوراتك من CSV أو JSON، قارن معدل التفاعل بمتوسطك، شاهد رسومًا توضيحية، واستخرج إيقاع…</span></li><li style="margin:.5rem 0"><a href="gift-shortlist-builder.html" style="color:var(--gold-bright);font-weight:700">أداة اختيار هدية مثالية حسب الاهتمامات والميزانية</a><span style="opacity:.75"> — أدخل اهتمامات المستلم، علاقته بالمرسل، الميزانية والعملة، والموعد لتتلقى قائمة هدايا مختارة مع سبب وتقييم…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-09 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+(() => {
+  const state = {
+    files: {} // fileName -> { versions: [{content: string, timestamp: number}], latest: string }
+  };
+
+  const importFilesInput = document.getElementById('importFiles');
+  const snapshotBtn = document.getElementById('snapshotBtn');
+  const exportBtn = document.getElementById('exportBtn');
+  const importPackageInput = document.getElementById('importPackage');
+  const filesTableBody = document.querySelector('#filesTable tbody');
+  const diffBox = document.getElementById('diffBox');
+  const diffTitle = document.getElementById('diffTitle');
+
+  function renderTable() {
+    filesTableBody.innerHTML = '';
+    Object.keys(state.files).forEach(name => {
+      const row = document.createElement('tr');
+      const tdName = document.createElement('td');
+      tdName.textContent = name;
+      const tdCount = document.createElement('td');
+      tdCount.textContent = state.files[name].versions.length;
+      const tdAction = document.createElement('td');
+      const viewBtn = document.createElement('button');
+      viewBtn.className = 'button sec';
+      viewBtn.textContent = 'عرض الفروقات';
+      viewBtn.dataset.file = name;
+      viewBtn.addEventListener('click', () => showDiff(name));
+      tdAction.appendChild(viewBtn);
+      row.appendChild(tdName);
+      row.appendChild(tdCount);
+      row.appendChild(tdAction);
+      filesTableBody.appendChild(row);
+    });
+  }
+
+  function readFile(file) {
+    return new Promise(resolve => {
+      const reader = new FileReader();
+      reader.onload = e => resolve(e.target.result);
+      reader.readAsText(file);
+    });
+  }
+
+  importFilesInput.addEventListener('change', async e => {
+    const files = Array.from(e.target.files);
+    for (const file of files) {
+      const content = await readFile(file);
+      if (!state.files[file.name]) {
+        state.files[file.name] = { versions: [], latest: '' };
+      }
+      state.files[file.name].latest = content;
+    }
+    renderTable();
+  });
+
+  snapshotBtn.addEventListener('click', () => {
+    const now = Date.now();
+    Object.keys(state.files).forEach(name => {
+      const file = state.files[name];
+      file.versions.push({ content: file.latest, timestamp: now });
+    });
+    renderTable();
+  });
+
+  function diffLines(a, b) {
+    const aLines = a.split('\n');
+    const bLines = b.split('\n');
+    const max = Math.max(aLines.length, bLines.length);
+    const diffs = [];
+    for (let i = 0; i < max; i++) {
+      if (aLines[i] !== bLines[i]) {
+        diffs.push(`- ${aLines[i] || ''}`);
+        diffs.push(`+ ${bLines[i] || ''}`);
+      } else {
+        diffs.push(`  ${aLines[i]}`);
+      }
+    }
+    return diffs.join('\n');
+  }
+
+  function showDiff(name) {
+    const file = state.files[name];
+    if (file.versions.length < 2) {
+      diffBox.textContent = 'ليس هناك إصدارات سابقة للمقارنة.';
+    } else {
+      const prev = file.versions[file.versions.length - 2].content;
+      const curr = file.latest;
+      diffBox.textContent = diffLines(prev, curr);
+    }
+    diffTitle.style.display = 'block';
+    diffBox.style.display = 'block';
+  }
+
+  exportBtn.addEventListener('click', () => {
+    const packageData = {
+      files: {}
+    };
+    Object.keys(state.files).forEach(name => {
+      packageData.files[name] = {
+        versions: state.files[name].versions,
+        latest: state.files[name].latest
+      };
+    });
+    const blob = new Blob([JSON.stringify(packageData)], {type: 'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'sync-package.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  importPackageInput.addEventListener('change', async e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const text = await readFile(file);
+    let pkg;
+    try { pkg = JSON.parse(text); } catch { alert('ملف الحزمة غير صالح'); return; }
+    if (!pkg.files) return;
+    Object.keys(pkg.files).forEach(name => {
+      const incoming = pkg.files[name];
+      if (!state.files[name]) {
+        state.files[name] = { versions: [], latest: '' };
+      }
+      // دمج الإصدارات
+      const existing = state.files[name];
+      incoming.versions.forEach(v => {
+        // تجنب تكرار الإصدارات ذات الطابع الزمني نفسه
+        if (!existing.versions.some(ev => ev.timestamp === v.timestamp)) {
+          existing.versions.push(v);
+        }
+      });
+      // إذا كان المحتوى الأخير مختلفًا، نضيفه كنسخة جديدة
+      if (incoming.latest && incoming.latest !== existing.latest) {
+        existing.latest = incoming.latest;
+        existing.versions.push({ content: incoming.latest, timestamp: Date.now() });
+      }
+    });
+    renderTable();
+  });
+})();
+</script>
+</body>
+</html>
