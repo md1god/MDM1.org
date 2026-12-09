@@ -299,3 +299,6 @@ a:focus-visible,button:focus-visible,summary:focus-visible,.mf-nav-item:focus-vi
 .mf-rec-bar audio{width:100%;height:40px;}
 .mf-rec-head{display:flex;justify-content:space-between;align-items:center;gap:.5rem;}
 body.mf-rec-open{padding-bottom:200px;}
+.mf-table{width:100%;border-collapse:collapse;font-size:.92rem}
+.mf-table th,.mf-table td{border:1px solid rgba(120,100,60,.3);padding:4px 6px;text-align:center}
+.mf-pre{background:rgba(120,100,60,.08);border-radius:8px;padding:.6rem;min-height:1px}
