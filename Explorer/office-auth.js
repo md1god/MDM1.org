@@ -277,6 +277,17 @@
         .then(function () { state.loading = false; emit(); return true; });
     }
     if (implicitToken) {
+      /* Login-fixation guard: a token in the URL hash is accepted only while a sign-in that this browser started
+         is pending (its PKCE marker exists). A crafted link carrying someone else's token is dropped. */
+      var pending = ''; try { pending = localStorage.getItem(pkceKey) || ''; } catch (e) { pending = ''; }
+      if (!pending) {
+        cleanupUrl();
+        state.error = 'تجاهلتُ رابط دخول لم يبدأ من هذا المتصفح. اضغط تسجيل الدخول من جديد.';
+        state.loading = false;
+        emit();
+        return true;
+      }
+      try { localStorage.removeItem(pkceKey); } catch (e) { /* storage may be unavailable */ }
       var sess = {
         access_token: implicitToken,
         refresh_token: hashParams.get('refresh_token') || '',
