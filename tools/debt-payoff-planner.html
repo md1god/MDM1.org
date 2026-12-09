@@ -38,6 +38,7 @@
 <footer class="page-footer">✦ MDM1 · 2026-12-08 ✦</footer>
 <script src="../js/global.js"></script>
 <script>
+function escHtml(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 (function(){
   function val(id){ return document.getElementById(id).value; }
   function num(id){ var v=parseFloat(val(id)); return isFinite(v)?v:0; }
@@ -162,14 +163,14 @@
 
     function render(name, r, idp){
       var h = '<div id="'+idp+'box">';
-      h += '<p id="'+idp+'title"><b id="'+idp+'titleb">'+name+'</b></p>';
+      h += '<p id="'+idp+'title"><b id="'+idp+'titleb">'+escHtml(name)+'</b></p>';
       if(!r.finished){
         h += '<p id="'+idp+'warn">تنبيه: الدفعات الحالية لا تكفي لتغطية الفوائد المتراكمة، لذلك لن يتم سداد الديون بهذه الخطة. جرّب زيادة الحد الأدنى أو المبلغ الإضافي.</p>';
       }
       h += '<p id="'+idp+'time">المدة حتى الخلاص: <b id="'+idp+'timeb">'+fmtDur(r.months)+'</b> ('+r.months+' شهر)</p>';
       h += '<p id="'+idp+'date">تاريخ الخلاص المتوقع: <b id="'+idp+'dateb">'+(r.finished?fmtDate(r.months):'غير متاح')+'</b></p>';
       h += '<p id="'+idp+'int">إجمالي الفوائد المدفوعة: <b id="'+idp+'intb">'+fmtMoney(r.totalInterest)+'</b></p>';
-      h += '<p id="'+idp+'ord">ترتيب السداد: <b id="'+idp+'ordb">'+(r.payoffOrder.length?r.payoffOrder.join(' ← '):'—')+'</b></p>';
+      h += '<p id="'+idp+'ord">ترتيب السداد: <b id="'+idp+'ordb">'+(r.payoffOrder.length?r.payoffOrder.map(escHtml).join(' ← '):'—')+'</b></p>';
       h += '</div>';
       return h;
     }

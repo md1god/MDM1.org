@@ -38,6 +38,7 @@
 <footer class="page-footer">✦ MDM1 · 2026-12-03 ✦</footer>
 <script src="../js/global.js"></script>
 <script>
+function escHtml(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 document.getElementById('compareBtn').addEventListener('click',function(){
   const spec1Text=document.getElementById('spec1').value.trim();
   const spec2Text=document.getElementById('spec2').value.trim();
@@ -86,9 +87,9 @@ document.getElementById('compareBtn').addEventListener('click',function(){
     }
   }
   let html='';
-  if(added.length){ html+='<b>تمت الإضافة:</b><br>'+added.join(', ')+'<br>'; }
-  if(removed.length){ html+='<b>تم الحذف (قد تكون كسرًا للعميل):</b><br>'+removed.join(', ')+'<br>'; }
-  if(modified.length){ html+='<b>تم التعديل:</b><br>'+modified.join(', ')+'<br>'; }
+  if(added.length){ html+='<b>تمت الإضافة:</b><br>'+added.map(escHtml).join(', ')+'<br>'; }
+  if(removed.length){ html+='<b>تم الحذف (قد تكون كسرًا للعميل):</b><br>'+removed.map(escHtml).join(', ')+'<br>'; }
+  if(modified.length){ html+='<b>تم التعديل:</b><br>'+modified.map(escHtml).join(', ')+'<br>'; }
   if(!html){ html='لا توجد فروقات بين المواصفتين.'; }
   resultP.innerHTML=html;
   outDiv.style.display='block';
