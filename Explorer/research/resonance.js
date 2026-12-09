@@ -20,10 +20,28 @@
   function plate(x, y, mode) { var a = mode[0] * Math.PI, b = mode[1] * Math.PI; return Math.cos(a * x) * Math.cos(b * y) - Math.cos(b * x) * Math.cos(a * y); }
 
   /* ---------- letters: one colour per Arabic letter, ordered by point of articulation (throat → tongue → lips) ---------- */
-  var LETTERS = ['ء', 'ه', 'ع', 'ح', 'غ', 'خ', 'ق', 'ك', 'ج', 'ش', 'ي', 'ض', 'ل', 'ن', 'ر', 'ط', 'د', 'ت', 'ص', 'س', 'ز', 'ظ', 'ذ', 'ث', 'ف', 'ب', 'م', 'و'];
+  /* 28 letters = 7 unmistakable colours x 4 shapes, so a letter is read by colour AND shape (never by a light/dark shade). */
+  var LETTERS = ['ء', 'ب', 'ت', 'ث', 'ج', 'ح', 'خ', 'د', 'ذ', 'ر', 'ز', 'س', 'ش', 'ص', 'ض', 'ط', 'ظ', 'ع', 'غ', 'ف', 'ق', 'ك', 'ل', 'م', 'ن', 'ه', 'و', 'ي'];
   var LETTER_ALIAS = { 'أ': 'ء', 'إ': 'ء', 'آ': 'ء', 'ؤ': 'ء', 'ئ': 'ء', 'ٱ': 'ء', 'ا': 'ء', 'ة': 'ه', 'ى': 'ي' };
+  var COLORS = [{ n: 'أحمر', c: '#e53935' }, { n: 'أصفر', c: '#fdd835' }, { n: 'أخضر', c: '#2e9e44' }, { n: 'أزرق', c: '#1e6fe0' }, { n: 'بنفسجي', c: '#a23cc4' }, { n: 'بني', c: '#8d5a2b' }, { n: 'أسود', c: '#050505' }];
+  var SHAPES = [{ n: 'دائرة', g: '●' }, { n: 'مربع', g: '■' }, { n: 'مثلث', g: '▲' }, { n: 'نجمة', g: '★' }];
+  function letterSymbol(ch) { var i = LETTERS.indexOf(ch); return i < 0 ? null : { color: COLORS[Math.floor(i / 4)].c, colorName: COLORS[Math.floor(i / 4)].n, shape: i % 4, shapeName: SHAPES[i % 4].n, glyph: SHAPES[i % 4].g }; }
   function letterHue(ch) { var i = LETTERS.indexOf(ch); return i < 0 ? -1 : Math.round(i / LETTERS.length * 330); }
-  function letterColor(ch, l) { var h = letterHue(ch); return h < 0 ? 'hsl(0,0%,70%)' : 'hsl(' + h + ',85%,' + (l || 60) + '%)'; }
+  function letterColor(ch) { var y = letterSymbol(ch); return y ? y.color : '#9a9a9a'; }
+  /* path of one mark; black gets a white rim so it stays visible on the dark plate */
+  function markPath(g, shape, x, y, r) {
+    g.beginPath();
+    if (shape === 0) g.arc(x, y, r, 0, 6.2832);
+    else if (shape === 1) g.rect(x - r * 0.9, y - r * 0.9, r * 1.8, r * 1.8);
+    else if (shape === 2) { g.moveTo(x, y - r * 1.05); g.lineTo(x + r * 1.0, y + r * 0.8); g.lineTo(x - r * 1.0, y + r * 0.8); g.closePath(); }
+    else { for (var k = 0; k < 10; k++) { var rad = k % 2 ? r * 0.45 : r * 1.15, an = -1.5708 + k * 0.62832; g[k ? 'lineTo' : 'moveTo'](x + Math.cos(an) * rad, y + Math.sin(an) * rad); } g.closePath(); }
+  }
+  function drawMark(g, ch, x, y, r, alpha) {
+    var sy = letterSymbol(ch); if (!sy) return;
+    g.globalAlpha = alpha == null ? 1 : alpha; markPath(g, sy.shape, x, y, r); g.fillStyle = sy.color; g.fill();
+    if (sy.color === '#050505') { g.strokeStyle = '#fff'; g.lineWidth = Math.max(1, r * 0.3); g.stroke(); }
+    g.globalAlpha = 1;
+  }
   function normalizeLetters(text) {
     var out = [], clean = String(text == null ? '' : text).replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '');
     for (var i = 0; i < clean.length; i++) { var c = LETTER_ALIAS[clean[i]] || clean[i]; if (LETTERS.indexOf(c) >= 0) out.push(c); }
@@ -163,7 +181,7 @@
       '<div class="mf-card"><canvas id="rsCanvas" width="640" height="320" style="width:100%;display:block;margin:auto;background:#030303;border-radius:12px"></canvas>' +
       (surahOpts ? '<div class="mf-row-actions" style="margin-top:.6rem"><label>السورة <select id="rsSurah">' + surahOpts + '</select></label><label>الأداء <select id="rsStyle"><option value="murattal">مرتل</option><option value="mujawwad">مجوّد</option></select></label><button class="mf-btn primary" type="button" id="rsRecite">▶ شغّل التلاوة وارسم</button></div>' : '') +
       '<div class="mf-row-actions" style="margin-top:.6rem"><button class="mf-btn" type="button" id="rsTapPlayer">حلّل التلاوة الجارية</button><button class="mf-btn" type="button" id="rsMic">الميكروفون</button><label class="mf-btn">ملف صوتي<input id="rsFile" type="file" accept="audio/*" hidden /></label><button class="mf-btn" type="button" id="rsStop">إيقاف وقراءة</button></div>' +
-      ''+ '<div id="rsLegend" style="display:flex;flex-wrap:wrap;gap:3px;margin-top:.6rem;direction:rtl" aria-label="ألوان الحروف">' + LETTERS.map(function (c) { return '<span style="min-width:1.5em;text-align:center;border-radius:6px;padding:1px 3px;font-weight:700;color:#050403;background:' + letterColor(c, 62) + '">' + c + '</span>'; }).join('') + '</div><p class="mf-muted" style="margin:.3rem 0 0">لكل حرف لون ثابت مرتّب بمخرجه من الحلق إلى الشفتين. عند تشغيل سورة يُلوَّن الرسم بالحرف الجاري تقريباً (بالتناسب الزمني، وليس مواءمة دقيقة).</p>' + '<audio id="rsAudio" controls style="width:100%;margin-top:10px" hidden></audio><p id="rsLive" class="mf-muted">الصوت يُحلَّل على جهازك ولا يُرفع.</p></div>' +
+      ''+ '<div id="rsLegend" style="display:flex;flex-wrap:wrap;gap:3px;margin-top:.6rem;direction:rtl" aria-label="ألوان الحروف">' + LETTERS.map(function (c) { var y = letterSymbol(c); return '<span title="' + y.colorName + ' ' + y.shapeName + '" style="display:inline-flex;align-items:center;gap:3px;min-width:2.6em;justify-content:center;border:1px solid rgba(120,100,60,.35);border-radius:6px;padding:1px 4px;font-weight:700;background:#fffdf6;color:#1a1408"><span style="color:' + y.color + ';font-size:1.1em">' + y.glyph + '</span>' + c + '</span>'; }).join('') + '</div><p class="mf-muted" style="margin:.3rem 0 0">كل حرف له علامة ثابتة: 7 ألوان صريحة × 4 أشكال (● دائرة ■ مربع ▲ مثلث ★ نجمة) فلا يُخلط بين حرفين. عند تشغيل سورة يُلوَّن الرسم بالحرف الجاري تقريباً (بالتناسب الزمني، وليس مواءمة دقيقة).</p>' + '<audio id="rsAudio" controls style="width:100%;margin-top:10px" hidden></audio><p id="rsLive" class="mf-muted">الصوت يُحلَّل على جهازك ولا يُرفع.</p></div>' +
       '<div class="mf-card"><h3>وكيل قراءة الصوت</h3><div id="rsReport" class="mf-muted" style="white-space:pre-line" aria-live="polite">ابدأ الاستماع ثم اضغط «إيقاف وقراءة».</div>' +
       '<div class="mf-row-actions" style="margin-top:.6rem"><button class="mf-btn primary" type="button" id="rsAgent" disabled>اطلب من الوكيل قراءة القياسات</button></div><div id="rsAgentOut" class="mf-muted" style="white-space:pre-wrap;margin-top:.6rem" aria-live="polite"></div></div>';
     var $ = function (id) { return content.querySelector('#' + id); };
@@ -239,8 +257,8 @@
           if (nx >= 0 && nx <= 1 && ny >= 0 && ny <= 1 && (Math.abs(plateMix(nx, ny)) <= a0 || Math.random() < 0.08 * lv)) { gr.x = nx; gr.y = ny; }
           else if (lv > 0.5 && Math.random() < 0.02) { gr.x = Math.random(); gr.y = Math.random(); }
         }
-        g.fillStyle = 'hsla(' + grainHue(rec, gr) + ',90%,' + (55 + lv * 15) + '%,0.9)';
-        g.fillRect(gr.x * W, gr.y * H, 2.2, 2.2);
+        if (rec.letter) drawMark(g, rec.letter, gr.x * W, gr.y * H, 2.6 + lv * 1.2, 0.95);
+        else { g.fillStyle = 'hsla(' + grainHue(rec, gr) + ',90%,' + (55 + lv * 15) + '%,0.9)'; g.fillRect(gr.x * W, gr.y * H, 2.2, 2.2); }
       }
     }
     /* Bubbles: born from the voice (rate = loudness, place = spectral centre, colour = letter), rise and wobble with pitch;
@@ -250,7 +268,7 @@
         var hue = rec.letter ? letterHue(rec.letter) : Math.min(300, rec.cent / 8);
         bubbles.push({ x: (burst ? 0.15 + 0.7 * Math.min(1, rec.cent / 3500) : Math.random()) * W + (Math.random() - 0.5) * (burst ? 60 : 0), y: H - 6 - Math.random() * 10,
           r: 2 + Math.random() * (3 + level * 14), vy: 0.4 + Math.random() * 1.2 + (rec.f0 ? rec.f0 / 250 : 0), ph: Math.random() * 6.28, w: 0.05 + Math.random() * 0.1,
-          hue: (hue < 0 ? 40 : hue) + (Math.random() - 0.5) * 30, life: 1 });
+          hue: (hue < 0 ? 40 : hue) + (Math.random() - 0.5) * 30, letter: rec.letter || '', life: 1 });
       }
     }
     var flashes = [];
@@ -262,8 +280,9 @@
         var b = bubbles[i]; b.ph += b.w; b.y -= b.vy * (0.6 + level * 1.4); b.x += Math.sin(b.ph) * (0.6 + level * 2); b.life -= 0.006;
         if (b.life <= 0 || b.y < -10) { bubbles.splice(i, 1); continue; }
         var rr = b.r * (1 + 0.25 * Math.sin(b.ph * 3) * (0.3 + level));
-        g.strokeStyle = 'hsla(' + b.hue + ',90%,65%,' + (b.life * 0.85) + ')'; g.lineWidth = 1.5; g.beginPath(); g.arc(b.x, b.y, rr, 0, 6.2832); g.stroke();
-        g.fillStyle = 'hsla(' + b.hue + ',90%,70%,' + (b.life * 0.18) + ')'; g.fill();
+        if (b.letter) drawMark(g, b.letter, b.x, b.y, Math.max(3, rr * 0.8), Math.min(1, b.life * 1.1));
+        else { g.strokeStyle = 'hsla(' + b.hue + ',90%,65%,' + (b.life * 0.85) + ')'; g.lineWidth = 1.5; g.beginPath(); g.arc(b.x, b.y, rr, 0, 6.2832); g.stroke();
+          g.fillStyle = 'hsla(' + b.hue + ',90%,70%,' + (b.life * 0.18) + ')'; g.fill(); }
       }
       for (var j = flashes.length - 1; j >= 0; j--) {
         var f = flashes[j], gl = g.createRadialGradient(f.x, f.y, 0, f.x, f.y, 30 + (1 - f.a) * 110);
@@ -328,7 +347,7 @@
     loop();
   }
 
-  return { LETTERS: LETTERS, letterHue: letterHue, letterColor: letterColor, normalizeLetters: normalizeLetters, mount: mount, stop: stop, modeFor: modeFor, plate: plate, pitch: pitch, formants: formants, analyzeRun: analyzeRun, describe: describe, buildPrompt: buildPrompt, AGENT_SYSTEM: AGENT_SYSTEM,
+  return { LETTERS: LETTERS, letterHue: letterHue, letterColor: letterColor, letterSymbol: letterSymbol, normalizeLetters: normalizeLetters, mount: mount, stop: stop, modeFor: modeFor, plate: plate, pitch: pitch, formants: formants, analyzeRun: analyzeRun, describe: describe, buildPrompt: buildPrompt, AGENT_SYSTEM: AGENT_SYSTEM,
     /* back-compat for older callers/tests */
     summarize: function (samples, flashes) { var v = (samples || []).filter(function (s) { return s.level > 0.02 && s.hz > 0; }); if (v.length < 10) return null; var hz = v.map(function (s) { return s.hz; }).sort(function (a, b) { return a - b; }); return { samples: v.length, median: Math.round(hz[Math.floor(hz.length / 2)]), low: Math.round(hz[Math.floor(hz.length * 0.1)]), high: Math.round(hz[Math.floor(hz.length * 0.9)]), level: Math.round(v.reduce(function (t, s) { return t + s.level; }, 0) / v.length * 100), silence: Math.round((samples.length - v.length) / samples.length * 100), flashes: flashes || 0 }; },
     report: function (kind, now) { if (!now) return describe(null); return 'وسيط التردد الغالب ' + now.median + ' هرتز، ومعظمه بين ' + now.low + ' و' + now.high + '.\nهذه قياسات للأداء الصوتي والمسجل، وليست معنى للآيات ولا تفسيراً.'; } };
