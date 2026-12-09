@@ -54,7 +54,8 @@ test('index.html: مستكشف identity, rtl arabic default, CSP, no external CD
   assert.ok(!/Core CEO/.test(html)); assert.ok(!/MD1usd Company/.test(html)); assert.ok(html.includes('Content-Security-Policy'));
   assert.ok(html.includes('rel="manifest"')); assert.ok(!/api[_-]?key\s*=\s*["'][A-Za-z0-9]{12,}/i.test(html));
   assert.ok(html.includes('manifest.webmanifest'));
-  assert.ok(html.includes('https://mdm1.org/explorer/explorer-card.jpg')); assert.ok(fs.existsSync(path.join(ROOT, 'explorer-card.jpg')));
+  assert.ok(html.includes('https://mdm1.org/explorer/explorer-share.jpg')); assert.ok(fs.existsSync(path.join(ROOT, 'explorer-share.jpg'))); assert.ok(fs.existsSync(path.join(ROOT, 'explorer-card.jpg')));
+  assert.ok(html.includes('og:image:width" content="1200"') && html.includes('og:image:height" content="630"'), 'declared share-card size matches the file');
 });
 
 test('research app has no business-only sections', () => {
