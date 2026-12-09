@@ -234,7 +234,7 @@
       var clean = el.crossOrigin === 'anonymous' || /^(blob|data):/.test(el.currentSrc || '') || (el.currentSrc || '').indexOf(root.location.origin) === 0;
       if (clean && (el.paused || el.readyState < 2)) { $('rsLive').textContent = 'بانتظار بدء التلاوة…'; return false; }
       var cap = el.captureStream || el.mozCaptureStream;
-      if (clean && cap && !el.__resSource) {
+      if (cap && !el.__resSource) {
         /* captureStream copies the sound and never reroutes it, so the recitation cannot be muted by this tap */
         try { var s = cap.call(el); if (s.getAudioTracks().length) { attachStream(s, false, label, true); return true; } } catch (e) { /* fall through */ }
       }
