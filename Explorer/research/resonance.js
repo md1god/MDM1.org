@@ -188,7 +188,8 @@
   }
 
   /* ---------- screen ---------- */
-  var stopCurrent = null;
+  var stopCurrent = null, sharedCtx = null;
+  function audioContext() { if (!sharedCtx || sharedCtx.state === 'closed') sharedCtx = new (root.AudioContext || root.webkitAudioContext)(); return sharedCtx; }
   function stop() { if (stopCurrent) stopCurrent(); stopCurrent = null; }
   var RUNS_KEY = 'mufassir.resonance.runs';
   function loadRuns() { try { return JSON.parse(root.localStorage.getItem(RUNS_KEY)) || []; } catch (e) { return []; } }
@@ -218,10 +219,10 @@
     g.fillStyle = '#030303'; g.fillRect(0, 0, W, H);
 
     function ensure() {
-      if (!ctx) { ctx = new (root.AudioContext || root.webkitAudioContext)(); analyser = ctx.createAnalyser(); analyser.fftSize = 4096; analyser.smoothingTimeConstant = 0.3; wave = new Float32Array(analyser.fftSize); spec = new Uint8Array(analyser.frequencyBinCount); db = new Float32Array(analyser.frequencyBinCount); }
+      if (!ctx) { ctx = audioContext(); analyser = ctx.createAnalyser(); analyser.fftSize = 4096; analyser.smoothingTimeConstant = 0.3; wave = new Float32Array(analyser.fftSize); spec = new Uint8Array(analyser.frequencyBinCount); db = new Float32Array(analyser.frequencyBinCount); }
       if (ctx.state === 'suspended') ctx.resume();
     }
-    function detach() { if (node) { try { node.disconnect(); } catch (e) {} node = null; } if (stream && stream.__ownTracks) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
+    function detach() { if (node) { try { if (node.__elementSource) node.disconnect(analyser); else node.disconnect(); } catch (e) {} node = null; } if (stream && stream.__ownTracks) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
     function begin(text) { frames = []; started = 0; last = null; fluxHist = []; lastOnset = -1; prevSpec = null; label = text || ''; lastSummary = null; $('rsAgent').disabled = true; $('rsAgentOut').textContent = ''; g.fillStyle = '#030303'; g.fillRect(0, 0, W, H); }
     function attachStream(s, own, text, fromPlayer) { ensure(); detach(); begin(text); usingPlayer = !!fromPlayer; stream = s; if (own) stream.__ownTracks = true; node = ctx.createMediaStreamSource(stream); node.connect(analyser); }
 
@@ -229,10 +230,24 @@
     function tapPlayer() {
       var el = opts.playerElement && opts.playerElement();
       if (!el) { $('rsLive').textContent = 'لا توجد تلاوة تعمل الآن. اختر سورة واضغط «شغّل التلاوة وارسم».'; return false; }
+      var label = (opts.playerLabel && opts.playerLabel()) || 'التلاوة الجارية';
+      var clean = el.crossOrigin === 'anonymous' || /^(blob|data):/.test(el.currentSrc || '') || (el.currentSrc || '').indexOf(root.location.origin) === 0;
+      if (clean && (el.paused || el.readyState < 2)) { $('rsLive').textContent = 'بانتظار بدء التلاوة…'; return false; }
       var cap = el.captureStream || el.mozCaptureStream;
-      if (!cap) { $('rsLive').textContent = 'متصفحك لا يدعم التقاط صوت المشغّل. استخدم «ملف صوتي» أو «الميكروفون».'; return false; }
-      try { attachStream(cap.call(el), false, (opts.playerLabel && opts.playerLabel()) || 'التلاوة الجارية', true); return true; }
-      catch (e) { $('rsLive').textContent = 'تعذر التقاط صوت المشغّل: ' + (e && e.message || e); return false; }
+      if (clean && cap && !el.__resSource) {
+        /* captureStream copies the sound and never reroutes it, so the recitation cannot be muted by this tap */
+        try { var s = cap.call(el); if (s.getAudioTracks().length) { attachStream(s, false, label, true); return true; } } catch (e) { /* fall through */ }
+      }
+      if (clean && !cap) {
+        try {
+          ensure(); detach(); begin(label); usingPlayer = true;
+          var src = el.__resSource;
+          if (!src) { src = el.__resSource = ctx.createMediaElementSource(el); src.__elementSource = true; src.connect(ctx.destination); }
+          src.connect(analyser); node = src; stream = null; return true;
+        } catch (e) { /* fall through */ }
+      }
+      $('rsLive').textContent = 'مصدر هذه التلاوة لا يسمح للمتصفح بتحليل صوتها مباشرة. اضغط «الميكروفون» وشغّل التلاوة بصوت مسموع، أو اختر «ملف صوتي».';
+      return false;
     }
 
     function measureFrame(now) {
@@ -340,7 +355,7 @@
     var reciteBtn = $('rsRecite');
     if (reciteBtn) reciteBtn.addEventListener('click', function () {
       if (opts.playRecitation) opts.playRecitation(Number($('rsSurah').value), $('rsStyle').value);
-      var tries = 0; (function retry() { if (closed || node) return; if (tapPlayer() || ++tries > 8) return; setTimeout(retry, 600); })();
+      var tries = 0; (function retry() { if (closed || node) return; if (tapPlayer() || ++tries > 20) return; setTimeout(retry, 500); })();
     });
     $('rsMic').addEventListener('click', async function () {
       try { var got = await root.navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); if (closed) { got.getTracks().forEach(function (t) { t.stop(); }); return; } attachStream(got, true, 'ميكروفون'); }
@@ -368,7 +383,7 @@
       catch (e) { out.textContent = 'تعذر تشغيل الوكيل: ' + (e && e.message || e); }
       $('rsAgent').disabled = false;
     });
-    stopCurrent = function () { closed = true; detach(); root.cancelAnimationFrame(frameId); try { audio.pause(); } catch (e) {} if (fileUrl) URL.revokeObjectURL(fileUrl); if (ctx) { try { ctx.close(); } catch (e) {} } };
+    stopCurrent = function () { closed = true; detach(); root.cancelAnimationFrame(frameId); try { audio.pause(); } catch (e) {} if (fileUrl) URL.revokeObjectURL(fileUrl); };
     loop();
   }
 

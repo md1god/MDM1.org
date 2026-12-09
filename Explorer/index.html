@@ -8,7 +8,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; frame-src 'none'; media-src 'self' blob: data: https://*.mp3quran.net https://archive.org https://*.archive.org; connect-src 'self' https://fksjltytevcmpjxzamhp.supabase.co https://api.openai.com https://api.anthropic.com https://api.groq.com https://openrouter.ai https://opencode.ai https://generativelanguage.googleapis.com https://api.quranpedia.net https://api.github.com https://api.tavily.com https://dorar.net https://api.sunnah.com https://cdn.jsdelivr.net https://raw.githubusercontent.com https://huggingface.co https://*.huggingface.co https://hf.co https://*.hf.co http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="referrer" content="no-referrer" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="app-version" content="20261209pwa223" />
+  <meta name="app-version" content="20261209pwa224" />
   <title>مستكشف Explorer — استكشاف عجائب القرآن الكريم</title>
   <meta name="description" content="مستكشف Explorer: منصة بحثية لاستكشاف عجائب القرآن الكريم وفهم آياته بالبحث والتحليل والتوثيق." />
   <meta property="og:type" content="website" />
@@ -30,7 +30,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icons/explorer-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icons/explorer-192.png" />
   <link rel="preload" href="fonts/cairo-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="research/mufassir.css?v=20261209pwa223" />
+  <link rel="stylesheet" href="research/mufassir.css?v=20261209pwa224" />
   <style>
     @font-face{font-family:'Cairo';font-style:normal;font-weight:400;font-display:swap;src:url('fonts/cairo-arabic-400-normal.woff2') format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC;}
     @font-face{font-family:'Cairo';font-style:normal;font-weight:600;font-display:swap;src:url('fonts/cairo-arabic-600-normal.woff2') format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC;}
@@ -49,54 +49,54 @@
   </div>
 
   <!-- reusable sanitizer -->
-  <script defer src="office-sanitize.js?v=20261209pwa223"></script>
-  <script defer src="office-config.js?v=20261209pwa223"></script>
-  <script defer src="office-auth.js?v=20261209pwa223"></script>
+  <script defer src="office-sanitize.js?v=20261209pwa224"></script>
+  <script defer src="office-config.js?v=20261209pwa224"></script>
+  <script defer src="office-auth.js?v=20261209pwa224"></script>
   <!-- vendored (local, no CDN for core functionality); JSZip loads lazily on first DOCX/extract use -->
 
   <!-- fontkit (PDF only) is loaded on demand, not at boot, so a serving-layer rewrite cannot break app start -->
   <!-- المفسّر research platform modules -->
-  <script defer src="research/util.js?v=20261209pwa223"></script>
-  <script defer src="research/notifier.js?v=20261209pwa223"></script>
-  <script defer src="research/quran.js?v=20261209pwa223"></script>
-  <script defer src="research/tafsir-rag.js?v=20261209pwa223"></script>
-  <script defer src="research/understanding-layers.js?v=20261209pwa223"></script>
-  <script defer src="research/resonance.js?v=20261209pwa223"></script>
-  <script defer src="research/muqattaat.js?v=20261209pwa223"></script>
-  <script defer src="research/inference-audit.js?v=20261209pwa223"></script>
-  <script defer src="research/source-independence.js?v=20261209pwa223"></script>
-  <script defer src="research/understanding-engine.js?v=20261209pwa223"></script>
-  <script defer src="research/workspace-memory.js?v=20261209pwa223"></script>
-  <script defer src="research/research-sources.js?v=20261209pwa223"></script>
-  <script defer src="research/corpus-tools.js?v=20261209pwa223"></script>
-  <script defer src="research/constraint-matcher.js?v=20261209pwa223"></script>
-  <script defer src="research/discovery-orchestrator.js?v=20261209pwa223"></script>
-  <script defer src="research/discovery-report.js?v=20261209pwa223"></script>
-  <script defer src="research/run-compare.js?v=20261209pwa223"></script>
-  <script defer src="research/safepath.js?v=20261209pwa223"></script>
-  <script defer src="research/i18n.js?v=20261209pwa223"></script>
-  <script defer src="research/store.js?v=20261209pwa223"></script>
-  <script defer src="research/projects.js?v=20261209pwa223"></script>
-  <script defer src="research/extract.js?v=20261209pwa223"></script>
-  <script defer src="research/chunk.js?v=20261209pwa223"></script>
-  <script defer src="research/embed.js?v=20261209pwa223"></script>
-  <script defer src="research/kb.js?v=20261209pwa223"></script>
-  <script defer src="research/research.js?v=20261209pwa223"></script>
-  <script defer src="research/tasks.js?v=20261209pwa223"></script>
-  <script defer src="research/agents.js?v=20261209pwa223"></script>
-  <script defer src="research/team.js?v=20261209pwa223"></script>
-  <script defer src="research/secrets.js?v=20261209pwa223"></script>
-  <script defer src="research/providers.js?v=20261209pwa223"></script>
-  <script defer src="research/connectors.js?v=20261209pwa223"></script>
+  <script defer src="research/util.js?v=20261209pwa224"></script>
+  <script defer src="research/notifier.js?v=20261209pwa224"></script>
+  <script defer src="research/quran.js?v=20261209pwa224"></script>
+  <script defer src="research/tafsir-rag.js?v=20261209pwa224"></script>
+  <script defer src="research/understanding-layers.js?v=20261209pwa224"></script>
+  <script defer src="research/resonance.js?v=20261209pwa224"></script>
+  <script defer src="research/muqattaat.js?v=20261209pwa224"></script>
+  <script defer src="research/inference-audit.js?v=20261209pwa224"></script>
+  <script defer src="research/source-independence.js?v=20261209pwa224"></script>
+  <script defer src="research/understanding-engine.js?v=20261209pwa224"></script>
+  <script defer src="research/workspace-memory.js?v=20261209pwa224"></script>
+  <script defer src="research/research-sources.js?v=20261209pwa224"></script>
+  <script defer src="research/corpus-tools.js?v=20261209pwa224"></script>
+  <script defer src="research/constraint-matcher.js?v=20261209pwa224"></script>
+  <script defer src="research/discovery-orchestrator.js?v=20261209pwa224"></script>
+  <script defer src="research/discovery-report.js?v=20261209pwa224"></script>
+  <script defer src="research/run-compare.js?v=20261209pwa224"></script>
+  <script defer src="research/safepath.js?v=20261209pwa224"></script>
+  <script defer src="research/i18n.js?v=20261209pwa224"></script>
+  <script defer src="research/store.js?v=20261209pwa224"></script>
+  <script defer src="research/projects.js?v=20261209pwa224"></script>
+  <script defer src="research/extract.js?v=20261209pwa224"></script>
+  <script defer src="research/chunk.js?v=20261209pwa224"></script>
+  <script defer src="research/embed.js?v=20261209pwa224"></script>
+  <script defer src="research/kb.js?v=20261209pwa224"></script>
+  <script defer src="research/research.js?v=20261209pwa224"></script>
+  <script defer src="research/tasks.js?v=20261209pwa224"></script>
+  <script defer src="research/agents.js?v=20261209pwa224"></script>
+  <script defer src="research/team.js?v=20261209pwa224"></script>
+  <script defer src="research/secrets.js?v=20261209pwa224"></script>
+  <script defer src="research/providers.js?v=20261209pwa224"></script>
+  <script defer src="research/connectors.js?v=20261209pwa224"></script>
   <!-- PDF/DOCX exporters load lazily on first export (see research/report.js) -->
-  <script defer src="research/report.js?v=20261209pwa223"></script>
-  <script defer src="research/fsaccess.js?v=20261209pwa223"></script>
-  <script defer src="research/handles.js?v=20261209pwa223"></script>
-  <script defer src="research/autosync.js?v=20261209pwa223"></script>
+  <script defer src="research/report.js?v=20261209pwa224"></script>
+  <script defer src="research/fsaccess.js?v=20261209pwa224"></script>
+  <script defer src="research/handles.js?v=20261209pwa224"></script>
+  <script defer src="research/autosync.js?v=20261209pwa224"></script>
   <!-- qrcode.min.js loads lazily when a pairing QR is shown (see research/mufassir.js) -->
-  <script defer src="research/cloud-sync.js?v=20261209pwa223"></script>
-  <script defer src="research/mufassir.js?v=20261209pwa223"></script>
+  <script defer src="research/cloud-sync.js?v=20261209pwa224"></script>
+  <script defer src="research/mufassir.js?v=20261209pwa224"></script>
   <!-- PWA -->
-  <script defer src="pwa.js?v=20261209pwa223"></script>
+  <script defer src="pwa.js?v=20261209pwa224"></script>
 </body>
 </html>
