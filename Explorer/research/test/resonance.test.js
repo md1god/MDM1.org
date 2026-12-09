@@ -53,7 +53,11 @@ test('resonance: the reading agent is told to give hypotheses, never meanings, a
 test('resonance: every letter has its own stable colour; marks and variants fold into their letter', () => {
   assert.equal(R.LETTERS.length, 28);
   const hues = R.LETTERS.map((c) => R.letterHue(c));
-  assert.equal(new Set(hues).size, 28, 'all 28 hues are distinct');
+  assert.equal(new Set(hues).size, 28);
+  const syms = R.LETTERS.map((c) => { const y = R.letterSymbol(c); return y.color + y.shape; });
+  assert.equal(new Set(syms).size, 28, '7 colours x 4 shapes: every letter has a unique colour+shape pair');
+  assert.equal(new Set(R.LETTERS.map((c) => R.letterSymbol(c).color)).size, 7);
+  assert.equal(R.letterSymbol('ب').shapeName, 'مربع'); assert.equal(R.letterSymbol('ء').colorName, 'أحمر'); assert.equal(R.letterSymbol('ي').colorName, 'أسود');
   assert.equal(R.letterHue('ب'), R.letterHue('ب'));
   assert.deepEqual(R.normalizeLetters('بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ'), ['ب', 'س', 'م', 'ء', 'ل', 'ل', 'ه', 'ء', 'ل', 'ر', 'ح', 'م', 'ن']);
   assert.equal(R.letterHue('x'), -1);
