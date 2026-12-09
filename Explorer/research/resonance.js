@@ -319,6 +319,7 @@
       out.textContent = 'الوكيل يقرأ القياسات…'; $('rsAgent').disabled = true;
       try { var prior = loadRuns().filter(function (r) { return r.kind === kind && r.summary !== lastSummary; }).slice(0, 4).map(function (r) { return { label: r.label, summary: r.summary }; });
         var text = await opts.generate(AGENT_SYSTEM, buildPrompt(label, lastSummary, prior));
+        if (root.MufassirNotify) root.MufassirNotify.notify('انتهت قراءة الوكيل', 'جاهزة فرضيات الوكيل حول قياسات الصوت.', { tag: 'mufassir-reading', hiddenOnly: true });
         out.textContent = (text || 'لم يرجع الوكيل نصاً.') + '\n\n— فرضيات من نموذج لغوي على قياسات آلية، وليست دليلاً ولا تفسيراً.'; }
       catch (e) { out.textContent = 'تعذر تشغيل الوكيل: ' + (e && e.message || e); }
       $('rsAgent').disabled = false;

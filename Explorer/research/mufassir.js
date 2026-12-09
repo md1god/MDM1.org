@@ -1259,6 +1259,7 @@
         var WM = window.MufassirWorkspaceMemory, memory = WM ? new WM.WorkspaceMemory(state.store, state.kb) : null, prior = [], memNote = '';
         if (memory) { try { var got = await memory.retrieve(state.project.id, q, { k: 6, fs: state.fs || null }); prior = got.hits || []; if (got.warning) memNote = got.warning; } catch (e) { memNote = t('memRetrieveFailedPrefix') + (e && e.message || e); } }
         var result = await Discovery.run(q, scope, evidence, profiles, strict, { isAllowed: usable, priorMemory: prior, importedAnalyses: imported, corpus: state.quranCorpus || null, constraintMatching: !!(document.getElementById('discConstraints') || {}).checked });
+        if (window.MufassirNotify) window.MufassirNotify.notify('اكتمل الاكتشاف', q.slice(0, 80), { tag: 'mufassir-discovery', hiddenOnly: true });
         out.innerHTML = renderDiscoveryResult(result) + (extNotes.length ? '<p class="mf-muted">' + extNotes.map(esc).join('<br>') + '</p>' : '') + (prior.length ? '<p class="mf-muted">' + esc(t('priorMemoryPrefix') + prior.length + t('priorMemorySuffix')) + '</p>' : '') + (memNote ? '<p class="mf-warn">' + esc(memNote) + '</p>' : '');
         var DR = window.MufassirDiscoveryReport;
         if (DR && result) {
@@ -1339,11 +1340,21 @@
       '<button class="mf-btn mf-install-btn install-app-btn" id="installAppBtn" type="button" title="' + esc(t('installAppTitle')) + '">' + esc(t('installApp')) + '</button>' +
       '<button class="mf-btn" id="langToggle" type="button" title="' + esc(t('language')) + '">' + (I.getLang() === 'ar' ? 'EN' : 'عربي') + '</button>' +
       '</div><p class="mf-muted">' + esc(t('langPersistNote')) + '</p></div>' +
+      '<div class="mf-card" id="notifyCard"><h3>🔔 ' + esc(I.getLang() === 'ar' ? 'الإشعارات' : 'Notifications') + '</h3><p class="mf-muted" id="notifyState" aria-live="polite"></p><div class="mf-row-actions"><button class="mf-btn primary" id="notifyToggle" type="button"></button><button class="mf-btn" id="notifyTest" type="button">' + esc(I.getLang() === 'ar' ? 'إشعار تجريبي' : 'Test') + '</button></div></div>' +
       '<div class="mf-card"><h3>' + esc(t('privacyNote')) + '</h3><p class="mf-muted">' + esc(t('browserLimits')) + '</p>' +
       '<div class="mf-row-actions"><button class="mf-btn" id="exportProject">' + esc(t('exportProject')) + '</button><button class="mf-btn" id="importProject">' + esc(t('importProject')) + '</button><input type="file" id="importFile" accept="application/json" hidden /></div>' +
       '<div class="mf-row-actions"><button class="mf-btn primary" id="backupAll">' + esc(t('backupAll')) + '</button><button class="mf-btn" id="restoreAll">' + esc(t('restoreAll')) + '</button><input type="file" id="restoreFile" accept="application/json" hidden /></div>' +
       '<p class="mf-muted" id="backupStatus" aria-live="polite">' + esc(t('backupNote')) + '</p></div>';
 
+    (function () {
+      var N = window.MufassirNotify, ar = I.getLang() === 'ar', st = document.getElementById('notifyState'), tg = document.getElementById('notifyToggle'), ts = document.getElementById('notifyTest');
+      if (!st || !tg || !ts) return;
+      var msg = { unsupported: ar ? 'متصفحك لا يدعم الإشعارات.' : 'Notifications are not supported here.', denied: ar ? 'الإشعارات محظورة من إعدادات المتصفح للموقع؛ فعّلها من هناك.' : 'Blocked in browser site settings.', on: ar ? 'مفعّلة: تصلك إشعارات التحديث وانتهاء الاكتشاف وقراءة الوكيل (عندما يكون التطبيق في الخلفية). محلية بلا خادم.' : 'On: update, discovery and reading alerts while in background.', off: ar ? 'متوقفة.' : 'Off.', ask: ar ? 'غير مفعّلة بعد.' : 'Not enabled yet.' };
+      function paint() { var k = N ? N.status() : 'unsupported'; st.textContent = msg[k]; tg.textContent = k === 'on' ? (ar ? 'إيقاف' : 'Turn off') : (ar ? 'تفعيل الإشعارات' : 'Enable'); tg.disabled = k === 'unsupported' || k === 'denied'; ts.disabled = k !== 'on'; }
+      tg.addEventListener('click', async function () { if (!N) return; if (N.status() === 'on') N.disable(); else await N.enable(); paint(); });
+      ts.addEventListener('click', function () { if (N) N.notify(ar ? 'مستكشف' : 'Explorer', ar ? 'الإشعارات تعمل.' : 'Notifications work.', { tag: 'mufassir-test' }); });
+      paint();
+    }());
     on('langToggle', 'click', function () { I.toggle(); render(); });
     on('cloudSyncBtn', 'click', openCloudSyncPanel);
     var accountBtn = document.getElementById('mdm1AuthBtn');

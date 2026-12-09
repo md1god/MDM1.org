@@ -2,7 +2,7 @@
    No shared caches/keys with other apps. No secrets. */
 (function () {
   'use strict';
-  var VERSION = '20261209pwa216';
+  var VERSION = '20261209pwa217';
   var deferredPrompt = null, installed = false, versionCheckAt = 0, versionCheckPromise = null, updateNotice = null, dismissedUpdateVersion = '';
   var standalone = !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 
@@ -48,6 +48,7 @@
     var actions = document.createElement('div'); actions.className = 'mf-update-actions';
     var apply = document.createElement('button'); apply.type = 'button'; apply.className = 'mf-btn primary'; apply.textContent = tr('pwaUpdateNow', 'تحديث الآن');
     var later = document.createElement('button'); later.type = 'button'; later.className = 'mf-btn'; later.textContent = tr('pwaUpdateLater', 'لاحقاً');
+    if (window.MufassirNotify) window.MufassirNotify.notify(title.textContent, desc.textContent, { tag: 'mufassir-update', hiddenOnly: true });
     actions.appendChild(apply); actions.appendChild(later); box.appendChild(title); box.appendChild(desc); box.appendChild(actions); document.body.appendChild(box); updateNotice = box;
     function close() { dismissedUpdateVersion = remote; if (box.parentNode) box.parentNode.removeChild(box); updateNotice = null; }
     later.addEventListener('click', close);
