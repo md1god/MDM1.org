@@ -2,10 +2,11 @@
    No shared caches/keys with other apps. No secrets. */
 (function () {
   'use strict';
-  var VERSION = '20261209pwa214';
+  var VERSION = '20261209pwa215';
   var deferredPrompt = null, installed = false, versionCheckAt = 0, versionCheckPromise = null, updateNotice = null, dismissedUpdateVersion = '';
   var standalone = !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 
+  try { if (/[?&]u=/.test(location.search) && window.history && history.replaceState) history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* cosmetic */ }
   function secureContext() { return location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1'; }
 
   /* update: register with new version; activate next open; never reload aggressively */
@@ -50,7 +51,16 @@
     actions.appendChild(apply); actions.appendChild(later); box.appendChild(title); box.appendChild(desc); box.appendChild(actions); document.body.appendChild(box); updateNotice = box;
     function close() { dismissedUpdateVersion = remote; if (box.parentNode) box.parentNode.removeChild(box); updateNotice = null; }
     later.addEventListener('click', close);
-    apply.addEventListener('click', function () { apply.disabled = true; apply.setAttribute('aria-busy', 'true'); window.location.reload(); });
+    apply.addEventListener('click', function () {
+      apply.disabled = true; apply.setAttribute('aria-busy', 'true');
+      /* Drop old app caches and reload through a fresh URL so neither the browser nor a CDN can hand back the previous shell. */
+      var done = function () { window.location.replace(location.pathname + '?u=' + encodeURIComponent(remote) + location.hash); };
+      try {
+        var wipe = (window.caches && caches.keys) ? caches.keys().then(function (keys) { return Promise.all(keys.filter(function (k) { return k.indexOf('mufassir-pwa-') === 0 && k !== 'mufassir-pwa-' + remote; }).map(function (k) { return caches.delete(k); })); }) : Promise.resolve();
+        var timer = setTimeout(done, 2500);
+        wipe.then(function () { clearTimeout(timer); done(); }, done);
+      } catch (e) { done(); }
+    });
   }
 
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferredPrompt = e; updateButtons(); });

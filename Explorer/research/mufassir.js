@@ -245,16 +245,18 @@
       { id: 'connectors', icon: '🔌', label: t('connectors') },
       { id: 'settings', icon: '⚙️', label: t('settings') }
     ];
+    var oldNav = document.querySelector('.mf-nav'), navLeft = oldNav ? oldNav.scrollLeft : 0;
     app().innerHTML =
       '<a class="mf-skip-link" href="#content">' + esc(t('skipToContent')) + '</a><header class="mf-topbar"><div class="mf-brand">' +
-      '<img class="mf-logo" src="' + esc(explorerCardUrl) + '" alt="" width="52" height="52" /><div><h1>' + esc(t('appName')) + ' <small>' + esc(t('appNameEn')) + '</small></h1><p class="mf-tagline">' + esc(t('tagline')) + '</p></div></div>' +
+      '<div><h1>' + esc(t('appName')) + ' <small>' + esc(t('appNameEn')) + '</small></h1><p class="mf-tagline">' + esc(t('tagline')) + '</p></div></div>' +
       (state.project ? '<span class="mf-current">' + esc(state.project.name) + '</span>' : '') +
       '</header>' +
       '<div class="mf-layout"><nav class="mf-nav" aria-label="' + esc(t('home')) + '">' +
       sections.map(function (s) { return '<button class="mf-nav-item' + (state.section === s.id ? ' active' : '') + '" data-section="' + s.id + '"' + (state.section === s.id ? ' aria-current="page"' : '') + '><span aria-hidden="true">' + s.icon + '</span><span>' + esc(s.label) + '</span></button>'; }).join('') +
       '</nav><main class="mf-content" id="content"></main></div>' +
-      '<footer class="mf-footer"><span>' + esc(t('offlineNote')) + '</span><span>' + esc(t('notReligiousAuthority')) + '</span></footer>';
+      '<footer class="mf-footer"><span>' + esc(t('offlineNote')) + '</span><span>' + esc(t('notReligiousAuthority')) + '</span><span dir="ltr" class="mf-muted">v' + esc((document.querySelector('meta[name=app-version]') || {}).content || '') + '</span></footer>';
     Array.prototype.forEach.call(document.querySelectorAll('.mf-nav-item'), function (b) { b.addEventListener('click', function () { state.section = b.getAttribute('data-section'); if (state.section === 'projects' && state.cloudSync && state.cloudSync.pull) state.cloudSync.pull(); render(); }); });
+    var newNav = document.querySelector('.mf-nav'); if (newNav && navLeft) newNav.scrollLeft = navLeft;   /* a redraw must not snap the tab strip back */
     syncTopbarHeight();
     return renderSection(++renderToken);
   }
