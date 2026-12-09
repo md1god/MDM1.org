@@ -65,3 +65,13 @@ test('resonance: every letter has its own stable colour; marks and variants fold
   assert.deepEqual(R.normalizeLetters('بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ'), ['ب', 'س', 'م', 'ء', 'ل', 'ل', 'ه', 'ء', 'ل', 'ر', 'ح', 'م', 'ن']);
   assert.equal(R.letterHue('x'), -1);
 });
+
+test('resonance: the run summary carries the numbered letter sequence the agent reads', () => {
+  const frames = [];
+  const seq = ['ء', 'ل', 'م'];
+  for (let i = 0; i < 90; i++) frames.push({ t: i * 0.05, letter: seq[Math.floor(i / 30)], level: 0.4, f0: 200 + Math.floor(i / 30) * 20, f1: 500, f2: 1500, cent: 1500, nasal: 0.1, onset: i % 30 === 0 });
+  const s = R.analyzeRun(frames);
+  assert.deepEqual(s.letterSeq.map((r) => r[0]), [1, 23, 24]);
+  assert.deepEqual(s.letterSeq.map((r) => r[2]), [200, 220, 240]);
+  assert.equal(s.letterStats.length, 3);
+});

@@ -135,8 +135,20 @@
     var letters = Object.keys(perLetter).filter(function (k) { return perLetter[k].n >= 8; }).sort(function (a, b) { return perLetter[b].n - perLetter[a].n; }).slice(0, 10).map(function (k) {
       var o = perLetter[k]; o.f1.sort(function (a, b) { return a - b; }); o.f2.sort(function (a, b) { return a - b; }); return { letter: k, frames: o.n, f1: quantile(o.f1, 0.5), f2: quantile(o.f2, 0.5) };
     });
+    /* the letter-by-letter record the reading agent works from: numbered letters in order with duration, pitch and loudness */
+    var runs = [], cur = null, stat = {};
+    frames.forEach(function (f) {
+      var sy = f.letter ? letterSymbol(f.letter) : null; if (!sy) { cur = null; return; }
+      var q = stat[sy.num] || (stat[sy.num] = { n: 0, f0: 0, f0n: 0, lv: 0, on: 0 });
+      q.n++; q.lv += f.level; if (f.f0 > 0 && f.level > 0.02) { q.f0 += f.f0; q.f0n++; } if (f.onset) q.on++;
+      if (!cur || cur.num !== sy.num) { cur = { num: sy.num, t0: f.t, t1: f.t, f0: 0, f0n: 0, lv: 0, n: 0 }; runs.push(cur); }
+      cur.t1 = f.t; cur.n++; cur.lv += f.level; if (f.f0 > 0 && f.level > 0.02) { cur.f0 += f.f0; cur.f0n++; }
+    });
+    var letterSeq = runs.slice(0, 220).map(function (r) { return [r.num, Math.round((r.t1 - r.t0 + dt) * 100) / 100, r.f0n ? Math.round(r.f0 / r.f0n) : 0, Math.round(r.lv / r.n * 100) / 100]; });
+    var letterStats = Object.keys(stat).map(function (k) { var q = stat[k]; return { num: +k, frames: q.n, meanF0: q.f0n ? Math.round(q.f0 / q.f0n) : 0, meanLevel: Math.round(q.lv / q.n * 100) / 100, onsets: q.on }; }).sort(function (a, b) { return a.num - b.num; });
     var nasal = voiced.reduce(function (a, f) { return a + (f.nasal || 0); }, 0) / voiced.length;
     return {
+      letterSeq: letterSeq, letterStats: letterStats,
       seconds: Math.round(duration * 10) / 10, frames: frames.length, voicedPct: Math.round(voiced.length / frames.length * 100),
       f0: { median: Math.round(quantile(f0s, 0.5)), p10: Math.round(quantile(f0s, 0.1)), p90: Math.round(quantile(f0s, 0.9)) },
       f1: f1s.length ? { median: quantile(f1s, 0.5), p10: quantile(f1s, 0.1), p90: quantile(f1s, 0.9) } : null,
@@ -164,10 +176,15 @@
   var AGENT_SYSTEM = 'أنت «وكيل قراءة الصوت» في مختبر استكشاف القرآن. تتلقى قياسات آلية مأخوذة من تسجيل تلاوة (نغمة، رنينات مجرى الصوت التقريبية، مدّات، بدايات نطق، إيقاع). ' +
     'مهمتك: اقتراح أنماط أو فرضيات قابلة للاختبار فقط. قواعد صارمة: (1) لا تفسّر الآيات ولا تربط شكلاً أو رقماً بمعنى ديني. (2) لكل ملاحظة اذكر: القياس الذي تستند إليه، والتفسير البديل الأبسط (القارئ، المقام، جودة التسجيل، الضغط الصوتي، حجم الجمهور)، وتجربة تفرّق بينها (قارئ آخر، سورة أخرى، نفس الصوت بتسجيل آخر). ' +
     '(3) لا تدّعِ اكتشافاً؛ سمِّ كل شيء «فرضية» وقدّر ثقتك. (4) إن كانت القياسات ضعيفة أو غير كافية فقل ذلك صراحة. (5) اختم بثلاث تجارب مقارنة مقترحة بالترتيب الأرخص أولاً.';
+  /* skill given to the reading agent: how to read the numbered, coloured, shaped letter code */
+  function codeTable() { return LETTERS.map(function (c, i) { var y = letterSymbol(c); return y.num + '=' + c + '(' + y.colorName + ' ' + y.shapeName + ')'; }).join('، '); }
+  var AGENT_SKILL = 'مهارة قراءة رموز الحروف: كل حرف عربي له رقم من 1 إلى 28 (ترتيب هجائي)، ولون من 7 ألوان يتكرر كل سبعة حروف، وشكل يدل على مجموعته (دائرة 1–7، مربع 8–14، مثلث 15–21، نجمة 22–28). الجدول: ';
+  var AGENT_SKILL_TAIL = '\nحقل letterSeq = قائمة متتابعة من [رقم الحرف، المدة بالثانية، متوسط النغمة هرتز، متوسط الشدة] بترتيب النطق؛ وletterStats = إحصاء لكل رقم. ' +
+    'تنبيه منهجي: نسبة الحرف إلى الزمن تقريبية (توزيع زمني متناسب لا مواءمة صوتية دقيقة)، فاعتبر أي نمط على مستوى الحرف الواحد ضعيف الدليل ما لم يتكرر عبر مواضع كثيرة؛ ابحث عن أنماط متكررة (تتابعات، حروف تطول أو تعلو نغمتها باطّراد، إيقاع) وقارن مع التسجيلات السابقة، واذكر ما يمكن أن يفسّره القارئ أو المقام وحدهما.';
   function buildPrompt(label, summary, prior) {
     var p = 'التسجيل: ' + (label || 'غير مسمّى') + '\nالقياسات الحالية (JSON):\n' + JSON.stringify(summary);
     if (prior && prior.length) p += '\n\nتسجيلات سابقة للمقارنة (JSON، الأحدث أولاً):\n' + JSON.stringify(prior.slice(0, 4));
-    return p + '\n\nاقرأ القياسات وفق القواعد.';
+    return AGENT_SKILL + codeTable() + AGENT_SKILL_TAIL + '\n\n' + p + '\n\nاقرأ القياسات وفق القواعد.';
   }
 
   /* ---------- screen ---------- */
