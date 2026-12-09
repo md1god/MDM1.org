@@ -14038,13 +14038,13 @@
   {
     "number": 884,
     "slug": "884",
-    "title": "المحفظة الآمنة",
+    "title": "VaultWallet",
     "date": "2026-12-08T18:57:56.423Z"
   },
   {
     "number": "أداة",
     "slug": "../tools/debt-payoff-planner",
-    "title": "PayoffPath",
+    "title": "Plan أداة8",
     "date": "2026-12-08T07:00:00.000Z",
     "kind": "tool"
   },
@@ -14087,7 +14087,7 @@
   {
     "number": "أداة",
     "slug": "../tools/notice-period-calculator",
-    "title": "NoticeDay",
+    "title": "Plan أداة8",
     "date": "2026-12-09T07:00:00.000Z",
     "kind": "tool"
   },
