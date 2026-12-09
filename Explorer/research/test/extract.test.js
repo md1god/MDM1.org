@@ -52,3 +52,17 @@ test('PDF item ordering keeps English left column before right column', () => {
     'Left line one', 'Left line two', 'Right line one', 'Right line two'
   ]);
 });
+
+test('DOCX zip bomb is rejected before inflating', async () => {
+  const JSZip = require('../../vendor/jszip.min.js');
+  const zip = new JSZip();
+  zip.file('word/document.xml', '<w:p><w:r><w:t>' + 'a'.repeat(110 * 1024 * 1024) + '</w:t></w:r></w:p>');
+  const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
+  assert.ok(bytes.length < 1024 * 1024, 'the bomb is tiny on disk');
+  const out = await Extract.extract('bomb.docx', bytes);
+  assert.equal(out.text, '');
+  assert.match(out.error, /كبير جداً/);
+  const ok = new JSZip(); ok.file('word/document.xml', '<w:p><w:r><w:t>سلام</w:t></w:r></w:p>');
+  const fine = await Extract.extract('ok.docx', await ok.generateAsync({ type: 'uint8array' }));
+  assert.match(fine.text, /سلام/);
+});

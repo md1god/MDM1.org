@@ -106,12 +106,17 @@
 
   /* ---------- DOCX ---------- */
   function docxRunText(xml) { return decodeEntities(xml.replace(/<[^>]+>/g, '')); }
+  var MAX_DOCX_XML_BYTES = 100 * 1024 * 1024;
   async function extractDocx(bytes) {
     var JSZip = await getJSZip();
     var zip = await JSZip.loadAsync(bytes);
     var file = zip.file('word/document.xml');
     if (!file) throw new Error('DOCX غير صالح: word/document.xml مفقود');
+    /* Zip-bomb guard: a few KB of zip can inflate to gigabytes and freeze the tab, so the declared size is checked before inflating. */
+    var declared = file._data && Number(file._data.uncompressedSize);
+    if (declared > MAX_DOCX_XML_BYTES) throw new Error('DOCX كبير جداً بعد فك الضغط (' + Math.ceil(declared / 1048576) + 'MB)؛ الحد ' + (MAX_DOCX_XML_BYTES / 1048576) + 'MB للنص الداخلي.');
     var xml = await file.async('string');
+    if (xml.length > MAX_DOCX_XML_BYTES) throw new Error('DOCX كبير جداً بعد فك الضغط؛ الحد ' + (MAX_DOCX_XML_BYTES / 1048576) + 'MB للنص الداخلي.');
     // ordered token walk preserving paragraphs / breaks / tabs
     var paragraphs = []; var sections = []; var curSection = '';
     var paraRe = /<w:p\b[\s\S]*?<\/w:p>|<w:p\b[^>]*\/>/g; var m;
