@@ -104,6 +104,8 @@
 <footer class="page-footer">✦ MDM1 · 2026-10-11 ✦</footer>
 <script src="../js/global.js"></script>
 <script>
+const escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
 (() => {
   const $ = (id) => document.getElementById(id);
   const textEl = $('app-text');
@@ -225,8 +227,8 @@
   function renderSuggestions(suggestions) {
     sugListEl.innerHTML = suggestions.map(s => `
       <div class="suggestion">
-        <div class="orig">العبارة: "${s.original}"</div>
-        <div class="alt">بدائل: ${s.alternatives.join(' | ')}</div>
+        <div class="orig">العبارة: "${escH(s.original)}"</div>
+        <div class="alt">بدائل: ${escH(s.alternatives.join(' | '))}</div>
       </div>
     `).join('');
     suggestionsEl.style.display = 'block';
@@ -249,7 +251,7 @@
 
   function renderCertificate(cert) {
     certContentEl.innerHTML = `
-      <div class="cert-line"><span class="cert-label">بصمة SHA-256:</span><span class="cert-value">${cert.hash}</span></div>
+      <div class="cert-line"><span class="cert-label">بصمة SHA-256:</span><span class="cert-value">${escH(cert.hash)}</span></div>
       <div class="cert-line"><span class="cert-label">التاريخ والوقت:</span><span class="cert-value">${cert.timestamp}</span></div>
       <div class="cert-line"><span class="cert-label">الدرجة البشرية:</span><span class="cert-value">${cert.humanScore}%</span></div>
       <div class="cert-line"><span class="cert-label">عدد الكلمات:</span><span class="cert-value">${cert.wordCount}</span></div>
