@@ -577,6 +577,7 @@ test('providers live once in Connectors and a background sync never scrolls Sett
     const page = await context.newPage();
     await page.goto(base + '/', { waitUntil: 'networkidle' });
     await page.waitForSelector('.mf-nav');
+    assert.equal(await page.locator('[data-section="pulls"]').count(), 0, 'the pull-requests tab was removed');
     await page.click('[data-section="settings"]');
     await page.waitForSelector('#cloudSyncBtn');
     assert.equal(await page.locator('#providerHub, #providerForm, #connList').count(), 0, 'settings no longer repeats the provider cards');

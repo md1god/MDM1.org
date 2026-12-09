@@ -243,7 +243,6 @@
       { id: 'tasks', icon: '🗓️', label: t('tasks') },
       { id: 'reports', icon: '📄', label: t('reports') },
       { id: 'connectors', icon: '🔌', label: t('connectors') },
-      { id: 'pulls', icon: '🔀', label: t('pullRequests') },
       { id: 'settings', icon: '⚙️', label: t('settings') }
     ];
     app().innerHTML =
@@ -266,7 +265,7 @@
     state.project = id ? await state.projects.get(id) : null;
     /* A background sync must never yank the page: sections that show no synced project data stay untouched,
        the others are redrawn at the same scroll position. */
-    if (['settings', 'connectors', 'pulls', 'quran', 'cymatics', 'sono', 'understanding', 'discovery'].indexOf(state.section) >= 0) return;
+    if (['settings', 'connectors', 'quran', 'cymatics', 'sono', 'understanding', 'discovery'].indexOf(state.section) >= 0) return;
     var y = window.pageYOffset || 0;
     await render();
     window.scrollTo(0, y);
@@ -285,7 +284,6 @@
       if (sec === 'home') return await renderHome(content);
       if (sec === 'projects') return await renderProjects(content);
       if (sec === 'connectors') return await renderConnectors(content);
-      if (sec === 'pulls') return await renderPullRequests(content);
       if (sec === 'settings') return await renderSettings(content);
       if (sec === 'quran') return await renderQuran(content);
       if (sec === 'understanding') return await renderUnderstanding(content);
@@ -1034,36 +1032,6 @@
       '<div class="mf-card"><h3>🎓 مهارات الوكلاء</h3><p class="mf-muted">لكل وكيل تعليمات تخصّص مستقلة؛ تُسنَد من «الفريق».</p><div class="mf-chips">' +
       AGENT_SKILLS.map(function (x) { return '<span class="mf-badge">' + esc(x[1]) + '</span>'; }).join(' ') + '</div></div>';
     await renderProviderPanels(document.getElementById('providerPanels'));
-  }
-
-  /* ---------------- PULL REQUEST MONITOR ---------------- */
-  async function renderPullRequests(content) {
-    if (window.__mufassirPrTimer) { clearInterval(window.__mufassirPrTimer); window.__mufassirPrTimer = null; }
-    content.innerHTML = '<div class="mf-section-head"><div><h2>' + esc(t('pullRequests')) + '</h2><p class="mf-muted">' + esc(t('pullRequestsDesc')) + '</p></div><button class="mf-btn primary" id="refreshPullRequests" type="button">' + esc(t('refreshPullRequests')) + '</button></div><div id="pullRequestStatus" class="mf-pr-status" role="status" aria-live="polite">' + esc(t('testingConnection')) + '</div><div id="pullRequestList" class="mf-pr-list"></div><section class="mf-card mf-api-audit"><h3>' + esc(t('apiAuditTitle')) + '</h3><p>' + esc(t('apiAuditNoIntegration')) + '</p><p class="mf-muted">' + esc(t('apiAuditSafe')) + '</p><p class="mf-warn">' + esc(t('apiAuditWarning')) + '</p></section>';
-    var status = document.getElementById('pullRequestStatus'), list = document.getElementById('pullRequestList');
-    async function load() {
-      if (!document.getElementById('pullRequestList')) { if (window.__mufassirPrTimer) { clearInterval(window.__mufassirPrTimer); window.__mufassirPrTimer = null; } return; }
-      var button = document.getElementById('refreshPullRequests'); if (button) { button.disabled = true; button.setAttribute('aria-busy', 'true'); }
-      try {
-        var response = await fetch('https://api.github.com/repos/md1god/MDM1.org/pulls?state=open&per_page=30', { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
-        var remaining = response.headers.get('x-ratelimit-remaining'); if (!response.ok) throw new Error('HTTP ' + response.status + (response.status === 403 ? ' — ' + t('pullRequestsRateLimit') + (remaining || '0') : ''));
-        var pulls = await response.json();
-        var details = await Promise.all(pulls.map(async function (pr) {
-          try { var cr = await fetch('https://api.github.com/repos/md1god/MDM1.org/commits/' + encodeURIComponent(pr.head.sha) + '/check-runs?per_page=100', { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' }); var cj = cr.ok ? await cr.json() : { check_runs: [] }; var ms = pr.mergeable_state; if (!ms) { try { var dr = await fetch('https://api.github.com/repos/md1god/MDM1.org/pulls/' + encodeURIComponent(pr.number), { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' }); if (dr.ok) ms = (await dr.json()).mergeable_state; } catch (e2) {} } return Object.assign({}, pr, { checks: cj.check_runs || [], mergeable_state: ms }); } catch (e) { return Object.assign({}, pr, { checks: [] }); }
-        }));
-        list.innerHTML = details.length ? details.map(function (pr) {
-          var failed = pr.checks.filter(function (c) { return ['failure','timed_out','cancelled','action_required'].indexOf(c.conclusion) !== -1; }).length;
-          var pending = pr.checks.filter(function (c) { return !c.conclusion || ['queued','in_progress'].indexOf(c.status) !== -1; }).length;
-          var passed = pr.checks.filter(function (c) { return ['success','skipped','neutral'].indexOf(c.conclusion) !== -1; }).length;
-          var state = failed ? 'fail' : (pending ? 'pending' : (passed ? 'pass' : 'unknown'));
-          var stateText = failed ? t('checksFailing') : (pending ? t('checksPending') : (passed ? t('checksPassing') : t('checksUnknown')));
-          var mergeText = pr.mergeable_state === 'clean' ? t('mergeReady') : (pr.mergeable_state === 'dirty' ? t('mergeBlocked') : (pr.mergeable_state === 'unstable' ? t('checksPending') : t('mergeConflict')));
-          return '<article class="mf-pr-card ' + state + '"><div class="mf-pr-main"><div class="mf-pr-title"><span class="mf-pr-number">#' + esc(pr.number) + '</span><strong>' + esc(pr.title) + '</strong></div><small>' + esc(pr.head.ref) + ' → ' + esc(pr.base.ref) + '</small><div class="mf-pr-chips"><span class="mf-badge ' + state + '">' + esc(stateText) + '</span><span class="mf-badge">' + esc(mergeText) + '</span><span class="mf-badge">' + pr.checks.length + ' checks</span></div></div><a class="mf-btn" href="' + esc(safeHref(pr.html_url, '#')) + '" target="_blank" rel="noopener noreferrer">' + esc(t('openOnGitHub')) + '</a></article>'; }).join('') : '<div class="mf-empty">' + esc(t('noOpenPullRequests')) + '</div>';
-        status.textContent = t('lastUpdated') + ': ' + new Date().toLocaleTimeString() + (remaining ? ' · ' + t('pullRequestsRateLimit') + remaining : '');
-      } catch (error) { status.textContent = t('pullRequestsApiError') + (error.message || String(error)); list.innerHTML = '<div class="mf-card mf-error" role="alert">' + esc(status.textContent) + '</div>'; }
-      finally { if (button) { button.disabled = false; button.removeAttribute('aria-busy'); } }
-    }
-    document.getElementById('refreshPullRequests').addEventListener('click', load); await load(); window.__mufassirPrTimer = setInterval(load, 60000);
   }
 
   async function renderUnderstanding(content) {
