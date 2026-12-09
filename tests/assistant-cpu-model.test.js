@@ -82,6 +82,19 @@ test('assistant can unload the CPU worker and warns about small-model quality', 
   assert.match(ASSISTANT, /\$\('#unload-model-btn'\)\.hidden = false/);
 });
 
+test('assistant exposes generation stop and honest local failure/language notices', () => {
+  assert.match(PAGE, /id="stop-generation-btn"/);
+  assert.match(ASSISTANT, /\$\('#stop-generation-btn'\)\?\.addEventListener\('click'/);
+  assert.match(ASSISTANT, /state\.cpuWorker\?\.postMessage\(\{ type: 'stop' \}\)/);
+  assert.match(ASSISTANT, /if \(stop\) stop\.hidden = false/);
+  assert.match(ASSISTANT, /if \(stop\) stop\.hidden = true/);
+  assert.match(ASSISTANT, /const localNotice = lang =>/);
+  assert.match(ASSISTANT, /النموذج المحلي المحمّل إنجليزي فقط؛ قد تكون الإجابة العربية ضعيفة/);
+  assert.match(ASSISTANT, /تعذر إكمال توليد النموذج المحلي هذه المرة؛ عُرض بديل الوضع السريع/);
+  assert.match(ASSISTANT, /state\.localFailure = true/);
+  assert.match(ASSISTANT, /localNotice\(lang\)/);
+});
+
 test('assistant makes no consciousness, adoption or weight-update claim', () => {
   for (const text of [WORKER, ASSISTANT, PAGE]) {
     assert.doesNotMatch(text, /consciousness_claim\s*[:=]\s*true/i);
