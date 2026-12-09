@@ -1,5 +1,5 @@
 /* المفسّر Al-Mufassir — research platform styles. RTL Arabic default, responsive, no business clutter. */
-:root{--bg:#050403;--surface:#100c08;--surface2:#18130d;--surface3:#211a10;--text:#f3e7c2;--muted:#a99a78;--accent:#c9a84c;--accent-strong:#f0c060;--accent2:#8b1a1a;--danger:#cc2222;--ok:#4fd397;--warn:#f0c060;--border:rgba(201,168,76,.22);--radius:14px;font-family:"Cairo","IBM Plex Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;}
+:root{color-scheme:dark light;--bg:#050403;--surface:#100c08;--surface2:#18130d;--surface3:#211a10;--text:#f3e7c2;--muted:#a99a78;--accent:#c9a84c;--accent-strong:#f0c060;--accent2:#8b1a1a;--danger:#cc2222;--ok:#4fd397;--warn:#f0c060;--border:rgba(201,168,76,.22);--radius:14px;font-family:"Cairo","IBM Plex Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;}
 *{box-sizing:border-box;}
 html,body{margin:0;padding:0;background-image:linear-gradient(rgba(7,6,5,.66),rgba(7,6,5,.82)),url('../explorer-card.jpg?v=20261209image3');background-position:center;background-size:cover;background-attachment:fixed;background-color:var(--bg);;}
 body{min-height:100vh;line-height:1.7;font-size:16px;}
@@ -283,16 +283,26 @@ a:focus-visible,button:focus-visible,summary:focus-visible,.mf-nav-item:focus-vi
 
 /* Light appearance following the OS setting; gold identity stays, surfaces flip. */
 @media (prefers-color-scheme: light) {
-  :root{--bg:#f7f1e3;--surface:#fffaf0;--surface2:#f4ecda;--surface3:#ecdfc6;--text:#2c2213;--muted:#6f6250;--accent:#8b6914;--accent-strong:#a97e12;--border:rgba(139,105,20,.30);color-scheme:light}
-  html,body{background-image:linear-gradient(rgba(247,241,227,.90),rgba(247,241,227,.96)),url('../explorer-card.jpg?v=20261209image3')}
-  .mf-topbar{background:rgba(255,250,240,.94)}
-  .mf-nav{background:rgba(255,250,240,.88)}
-  .mf-card{background:linear-gradient(160deg,rgba(255,251,243,.97),rgba(244,236,218,.95))}
-  .mf-project-row{background:linear-gradient(160deg,rgba(255,251,243,.97),rgba(244,236,218,.95))}
-  .mf-home-hero{background:linear-gradient(120deg,rgba(255,251,243,.88),rgba(244,236,218,.82)),url('../explorer-card.jpg') center/cover}
-  .mf-home-status>div{background:rgba(255,251,243,.92)}
-  .mf-pr-status{background:rgba(255,251,243,.92)}
+:root:not([data-theme="dark"]){--bg:#f7f1e3;--surface:#fffaf0;--surface2:#f4ecda;--surface3:#ecdfc6;--text:#2c2213;--muted:#6f6250;--accent:#8b6914;--accent-strong:#a97e12;--border:rgba(139,105,20,.30);color-scheme:light dark}
+:root:not([data-theme="dark"]),:root:not([data-theme="dark"]) body{background-image:linear-gradient(rgba(247,241,227,.90),rgba(247,241,227,.96)),url('../explorer-card.jpg?v=20261209image3')}
+:root:not([data-theme="dark"]) .mf-topbar{background:rgba(255,250,240,.94)}
+:root:not([data-theme="dark"]) .mf-nav{background:rgba(255,250,240,.88)}
+:root:not([data-theme="dark"]) .mf-card{background:linear-gradient(160deg,rgba(255,251,243,.97),rgba(244,236,218,.95))}
+:root:not([data-theme="dark"]) .mf-project-row{background:linear-gradient(160deg,rgba(255,251,243,.97),rgba(244,236,218,.95))}
+:root:not([data-theme="dark"]) .mf-home-hero{background:linear-gradient(120deg,rgba(255,251,243,.88),rgba(244,236,218,.82)),url('../explorer-card.jpg') center/cover}
+:root:not([data-theme="dark"]) .mf-home-status>div{background:rgba(255,251,243,.92)}
+:root:not([data-theme="dark"]) .mf-pr-status{background:rgba(255,251,243,.92)}
 }
+/* manual choice from Settings overrides the system setting */
+:root[data-theme="light"]{color-scheme:light;--bg:#f7f1e3;--surface:#fffaf0;--surface2:#f4ecda;--surface3:#ecdfc6;--text:#2c2213;--muted:#6f6250;--accent:#8b6914;--accent-strong:#a97e12;--border:rgba(139,105,20,.30);color-scheme:light dark}
+:root[data-theme="light"],:root[data-theme="light"] body{background-image:linear-gradient(rgba(247,241,227,.90),rgba(247,241,227,.96)),url('../explorer-card.jpg?v=20261209image3')}
+:root[data-theme="light"] .mf-topbar{background:rgba(255,250,240,.94)}
+:root[data-theme="light"] .mf-nav{background:rgba(255,250,240,.88)}
+:root[data-theme="light"] .mf-card{background:linear-gradient(160deg,rgba(255,251,243,.97),rgba(244,236,218,.95))}
+:root[data-theme="light"] .mf-project-row{background:linear-gradient(160deg,rgba(255,251,243,.97),rgba(244,236,218,.95))}
+:root[data-theme="light"] .mf-home-hero{background:linear-gradient(120deg,rgba(255,251,243,.88),rgba(244,236,218,.82)),url('../explorer-card.jpg') center/cover}
+:root[data-theme="light"] .mf-home-status>div{background:rgba(255,251,243,.92)}
+:root[data-theme="light"] .mf-pr-status{background:rgba(255,251,243,.92)}
 
 .mf-rec-bar{color:var(--text);position:fixed;left:12px;right:12px;bottom:104px;z-index:40;background:var(--surface2);border:1px solid var(--accent);border-radius:14px;padding:.5rem .7rem;box-shadow:0 8px 24px rgba(0,0,0,.5);max-width:560px;margin-inline:auto;}
 .mf-rec-bar[hidden]{display:none;}
@@ -302,3 +312,5 @@ body.mf-rec-open{padding-bottom:200px;}
 .mf-table{width:100%;border-collapse:collapse;font-size:.92rem}
 .mf-table th,.mf-table td{border:1px solid rgba(120,100,60,.3);padding:4px 6px;text-align:center}
 .mf-pre{background:rgba(120,100,60,.08);border-radius:8px;padding:.6rem;min-height:1px}
+
+:root[data-theme="dark"]{color-scheme:dark}

@@ -1372,6 +1372,11 @@
     });
   }
 
+  /* appearance: auto (follow the system) / light / dark; stored per device */
+  function themeChoice() { try { var v = localStorage.getItem('mufassir.theme'); return v === 'light' || v === 'dark' ? v : 'auto'; } catch (e) { return 'auto'; } }
+  function applyTheme(v) { var r = document.documentElement; if (v === 'light' || v === 'dark') r.setAttribute('data-theme', v); else r.removeAttribute('data-theme'); }
+  applyTheme(themeChoice());
+
   async function renderSettings(content) {
     content.innerHTML = '<h2>' + esc(t('settings')) + '</h2>' +
       '<div class="mf-card" id="appAccountCard"><h3>' + esc(t('appAccountTitle')) + '</h3><div class="mf-row-actions">' +
@@ -1380,6 +1385,8 @@
       '<button class="mf-btn mf-install-btn install-app-btn" id="installAppBtn" type="button" title="' + esc(t('installAppTitle')) + '">' + esc(t('installApp')) + '</button>' +
       '<button class="mf-btn" id="langToggle" type="button" title="' + esc(t('language')) + '">' + (I.getLang() === 'ar' ? 'EN' : 'عربي') + '</button>' +
       '</div><p class="mf-muted">' + esc(t('langPersistNote')) + '</p></div>' +
+      '<div class="mf-card" id="themeCard"><h3>🎨 ' + esc(I.getLang() === 'ar' ? 'المظهر' : 'Appearance') + '</h3><p class="mf-muted">' + esc(I.getLang() === 'ar' ? 'إن ظهرت الكتابة باهتة فجرّب «داكن» أو «فاتح»؛ بعض الهواتف تفرض وضعاً داكناً على المواقع.' : 'If text looks dim, pick Dark or Light; some phones force dark mode on websites.') + '</p><div class="mf-row-actions">' +
+      [['auto', I.getLang() === 'ar' ? 'تلقائي' : 'Auto'], ['dark', I.getLang() === 'ar' ? 'داكن' : 'Dark'], ['light', I.getLang() === 'ar' ? 'فاتح' : 'Light']].map(function (x) { return '<button class="mf-btn' + (themeChoice() === x[0] ? ' primary' : '') + '" type="button" data-theme-pick="' + x[0] + '">' + esc(x[1]) + '</button>'; }).join('') + '</div></div>' +
       '<div class="mf-card" id="notifyCard"><h3>🔔 ' + esc(I.getLang() === 'ar' ? 'الإشعارات' : 'Notifications') + '</h3><p class="mf-muted" id="notifyState" aria-live="polite"></p><div class="mf-row-actions"><button class="mf-btn primary" id="notifyToggle" type="button"></button><button class="mf-btn" id="notifyTest" type="button">' + esc(I.getLang() === 'ar' ? 'إشعار تجريبي' : 'Test') + '</button></div></div>' +
       '<div class="mf-card"><h3>' + esc(t('privacyNote')) + '</h3><p class="mf-muted">' + esc(t('browserLimits')) + '</p>' +
       '<div class="mf-row-actions"><button class="mf-btn" id="exportProject">' + esc(t('exportProject')) + '</button><button class="mf-btn" id="importProject">' + esc(t('importProject')) + '</button><input type="file" id="importFile" accept="application/json" hidden /></div>' +
@@ -1395,6 +1402,7 @@
       ts.addEventListener('click', function () { if (N) N.notify(ar ? 'مستكشف' : 'Explorer', ar ? 'الإشعارات تعمل.' : 'Notifications work.', { tag: 'mufassir-test' }); });
       paint();
     }());
+    Array.prototype.forEach.call(document.querySelectorAll('[data-theme-pick]'), function (b) { b.addEventListener('click', function () { var v = b.getAttribute('data-theme-pick'); try { localStorage.setItem('mufassir.theme', v); } catch (e) { /* optional */ } applyTheme(v); Array.prototype.forEach.call(document.querySelectorAll('[data-theme-pick]'), function (o2) { o2.classList.toggle('primary', o2 === b); }); }); });
     on('langToggle', 'click', function () { I.toggle(); render(); });
     on('cloudSyncBtn', 'click', openCloudSyncPanel);
     var accountBtn = document.getElementById('mdm1AuthBtn');
