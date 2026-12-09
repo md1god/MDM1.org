@@ -603,8 +603,33 @@
 
 
   /* ---------------- QURAN CORPUS ---------------- */
+  /* ---------------- MURATTAL AUDIO (Abdul Basit, Hafs) — streamed from mp3quran.net ---------------- */
+  var RECITATION_BASE = 'https://server7.mp3quran.net/basit/';
+  var SURAH_NAMES = 'الفاتحة,البقرة,آل عمران,النساء,المائدة,الأنعام,الأعراف,الأنفال,التوبة,يونس,هود,يوسف,الرعد,إبراهيم,الحجر,النحل,الإسراء,الكهف,مريم,طه,الأنبياء,الحج,المؤمنون,النور,الفرقان,الشعراء,النمل,القصص,العنكبوت,الروم,لقمان,السجدة,الأحزاب,سبأ,فاطر,يس,الصافات,ص,الزمر,غافر,فصلت,الشورى,الزخرف,الدخان,الجاثية,الأحقاف,محمد,الفتح,الحجرات,ق,الذاريات,الطور,النجم,القمر,الرحمن,الواقعة,الحديد,المجادلة,الحشر,الممتحنة,الصف,الجمعة,المنافقون,التغابن,الطلاق,التحريم,الملك,القلم,الحاقة,المعارج,نوح,الجن,المزمل,المدثر,القيامة,الإنسان,المرسلات,النبأ,النازعات,عبس,التكوير,الانفطار,المطففين,الانشقاق,البروج,الطارق,الأعلى,الغاشية,الفجر,البلد,الشمس,الليل,الضحى,الشرح,التين,العلق,القدر,البينة,الزلزلة,العاديات,القارعة,التكاثر,العصر,الهمزة,الفيل,قريش,الماعون,الكوثر,الكافرون,النصر,المسد,الإخلاص,الفلق,الناس'.split(',');
+  function mountRecitation(box) {
+    box.innerHTML = '<div class="mf-card"><h3>المصحف المرتل — الشيخ عبد الباسط عبد الصمد</h3><p class="mf-muted">رواية حفص عن عاصم · البث من mp3quran.net ويحتاج اتصالاً بالإنترنت.</p>' +
+      '<label>السورة<select id="recSurah">' + SURAH_NAMES.map(function (n, i) { return '<option value="' + (i + 1) + '">' + (i + 1) + ' — ' + n + '</option>'; }).join('') + '</select></label>' +
+      '<audio id="recAudio" controls preload="none" style="width:100%;margin:12px 0"></audio>' +
+      '<div class="mf-row-actions"><button class="mf-btn" id="recPrev" type="button">السورة السابقة</button><button class="mf-btn" id="recNext" type="button">السورة التالية</button></div>' +
+      '<p id="recStatus" class="mf-muted" aria-live="polite"></p></div>';
+    var select = box.querySelector('#recSurah'), audio = box.querySelector('#recAudio'), status = box.querySelector('#recStatus');
+    function load(number, play) {
+      if (number < 1 || number > 114) return;
+      select.value = String(number); status.textContent = '';
+      audio.src = RECITATION_BASE + ('00' + number).slice(-3) + '.mp3';
+      if (play) { var started = audio.play(); if (started) started.catch(function () {}); }
+    }
+    select.addEventListener('change', function () { load(Number(select.value), true); });
+    box.querySelector('#recPrev').addEventListener('click', function () { load(Number(select.value) - 1, true); });
+    box.querySelector('#recNext').addEventListener('click', function () { load(Number(select.value) + 1, true); });
+    audio.addEventListener('ended', function () { load(Number(select.value) + 1, true); });
+    audio.addEventListener('error', function () { status.textContent = 'تعذر تشغيل التلاوة. تحقق من الاتصال بالإنترنت.'; });
+    load(1, false);
+  }
+
   async function renderQuran(content) {
-    content.innerHTML = '<h2>' + esc(t('quranTitle')) + '</h2><p class="mf-note">' + esc(t('quranWorkspaceNote')) + '</p><div id="quranWorkspace"><p class="mf-muted">' + esc(t('quranLoading')) + '</p></div>';
+    content.innerHTML = '<h2>' + esc(t('quranTitle')) + '</h2><p class="mf-note">' + esc(t('quranWorkspaceNote')) + '</p><div id="quranRecitation"></div><div id="quranWorkspace"><p class="mf-muted">' + esc(t('quranLoading')) + '</p></div>';
+    mountRecitation(content.querySelector('#quranRecitation'));
     var corpus = null, loadError = null;
     try { corpus = await Quran.load({ store: state.store }); }
     catch (e) {
