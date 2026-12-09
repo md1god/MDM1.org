@@ -14154,5 +14154,24 @@
     "title": "PlateBalance",
     "date": "2026-12-09T07:00:00.000Z",
     "kind": "tool"
+  },
+  {
+    "number": 890,
+    "slug": "890",
+    "title": "StoreSprint — خطة مشروع كاملة",
+    "date": "2026-12-09T21:24:37.172Z",
+    "scoutId": "ff4a36b5fa",
+    "langs": [
+      "ar",
+      "en",
+      "es",
+      "pt",
+      "id",
+      "tr",
+      "fr",
+      "de",
+      "hi",
+      "ru"
+    ]
   }
 ]
