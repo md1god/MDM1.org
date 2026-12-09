@@ -282,7 +282,34 @@
     var sec = state.section;
     if (window.MufassirResonance) window.MufassirResonance.stop();
     try {
-      if (sec === 'cymatics' || sec === 'sono') return window.MufassirResonance.mount(content, sec);
+      if (sec === 'cymatics' || sec === 'sono') return window.MufassirResonance.mount(content, sec, {
+        surahs: SURAH_NAMES,
+        playerElement: function () { return recitation && !recitation.bar.hidden ? recitation.audio : null; },
+        playerLabel: function () { return recitation ? recitation.title.textContent : ''; },
+        playRecitation: function (number, style) { ensureRecitation().load(number, style, true); },
+        letterAt: function () {
+          if (!recitation || recitation.bar.hidden) return null;
+          var n = recitation.number, a = recitation.audio;
+          if (letterTrack.number !== n) {
+            letterTrack = { number: n, letters: null };
+            (async function () {
+              try {
+                var corpus = state.quranCorpus || await Quran.load({ store: state.store }); state.quranCorpus = corpus;
+                var surah = Quran.getSurah(corpus, n);
+                if (surah && letterTrack.number === n) letterTrack.letters = window.MufassirResonance.normalizeLetters(surah.ayahs.map(function (x) { return x.text; }).join(' '));
+              } catch (e) { /* letters are optional colour only */ }
+            })();
+          }
+          var L = letterTrack.letters;
+          if (!L || !L.length || !a.duration || !isFinite(a.duration)) return null;
+          return L[Math.min(L.length - 1, Math.floor(a.currentTime / a.duration * L.length))];
+        },
+        generate: function (system, prompt) {
+          var profile = state.provider;
+          if (!usable(profile)) { var ce = new Error('اربط مزوّداً وفعّل موافقة الإرسال من «الموصلات»'); ce.code = 'CONSENT_REQUIRED'; return Promise.reject(ce); }
+          return Providers.generate(profile, { system: system, prompt: prompt, maxTokens: 1500, temperature: 0.3 }).then(function (o) { return o.text; });
+        }
+      });
       if (sec === 'home') return await renderHome(content);
       if (sec === 'projects') return await renderProjects(content);
       if (sec === 'connectors') return await renderConnectors(content);
@@ -615,7 +642,7 @@
   var SURAH_NAMES = 'الفاتحة,البقرة,آل عمران,النساء,المائدة,الأنعام,الأعراف,الأنفال,التوبة,يونس,هود,يوسف,الرعد,إبراهيم,الحجر,النحل,الإسراء,الكهف,مريم,طه,الأنبياء,الحج,المؤمنون,النور,الفرقان,الشعراء,النمل,القصص,العنكبوت,الروم,لقمان,السجدة,الأحزاب,سبأ,فاطر,يس,الصافات,ص,الزمر,غافر,فصلت,الشورى,الزخرف,الدخان,الجاثية,الأحقاف,محمد,الفتح,الحجرات,ق,الذاريات,الطور,النجم,القمر,الرحمن,الواقعة,الحديد,المجادلة,الحشر,الممتحنة,الصف,الجمعة,المنافقون,التغابن,الطلاق,التحريم,الملك,القلم,الحاقة,المعارج,نوح,الجن,المزمل,المدثر,القيامة,الإنسان,المرسلات,النبأ,النازعات,عبس,التكوير,الانفطار,المطففين,الانشقاق,البروج,الطارق,الأعلى,الغاشية,الفجر,البلد,الشمس,الليل,الضحى,الشرح,التين,العلق,القدر,البينة,الزلزلة,العاديات,القارعة,التكاثر,العصر,الهمزة,الفيل,قريش,الماعون,الكوثر,الكافرون,النصر,المسد,الإخلاص,الفلق,الناس'.split(',');
   /* The player lives in its own bar outside #content, so changing section, re-rendering or syncing never destroys it:
      recitation keeps playing until the user pauses or closes it. */
-  var recitation = null;
+  var recitation = null, letterTrack = { number: 0, letters: null };
   function surahName(n) { return SURAH_NAMES[n - 1] || ('' + n); }
   function ensureRecitation() {
     if (recitation) return recitation;

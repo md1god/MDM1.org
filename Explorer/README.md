@@ -87,7 +87,7 @@
 
 **PWA** (`manifest.webmanifest`, `sw.js`, `pwa.js`, `VERSION`, `fonts/Cairo-Arabic.*`)
 - هوية مستكشف Explorer. **scope صحيح** `./`, `start_url`, `id`. أيقونات مخصصة (+maskable) وبطاقة مشاركة اجتماعية. `lang ar/dir rtl`. `standalone`. **Service Worker**: cache **خاص بالتطبيق** `mufassir-pwa-`, **versioned**, **يحذف القديم**, **تحديث عند إصدار جديد** (`VERSION`), **لا يكشف الإصدار القديم**, **لا يخزّن API/أسرار**, same-origin فقط, **عمل دون اتصال**, **لا فقدان بيانات** (IndexedDB/localStorage غير ملموسة). **تثبيت** `beforeinstallprompt`. اختبار Chromium desktop+mobile + offline مُؤكد.
-- `VERSION=20261209pwa215` (القيمة المرجعية في ملف `VERSION`). التطبيق ثابت ولا يحتاج bundler؛ أمر `build` يتحقق من قابلية النشر.
+- `VERSION=20261209pwa216` (القيمة المرجعية في ملف `VERSION`). التطبيق ثابت ولا يحتاج bundler؛ أمر `build` يتحقق من قابلية النشر.
 - ملفات `standalone-*.part.js` أجزاء لغوية من مصدر Office؛ مصدر الحقيقة هو `office/` ومجمّع `../scripts/build-office-standalone.js`. النسخة المجمعة وملف التحميل في Explorer نسخ متزامنة؛ `npm run check` يتحقق من تطابقها، ولا ينبغي تعديل bundle مباشرة.
 
 ## الاختبارات الإلزامية (فعلية)
