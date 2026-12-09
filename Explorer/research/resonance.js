@@ -133,7 +133,7 @@
       var file = e.target.files && e.target.files[0]; if (!file) return;
       release(); ensure();
       if (url) URL.revokeObjectURL(url);
-      url = URL.createObjectURL(file); audio.src = url; audio.hidden = false;
+      url = URL.createObjectURL(file); audio.src = encodeURI(url); audio.hidden = false;
       if (!mediaNode) { mediaNode = ctx.createMediaElementSource(audio); mediaNode.connect(ctx.destination); }
       mediaNode.connect(analyser);
       var started = audio.play(); if (started) started.catch(function () {});
