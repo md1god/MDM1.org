@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-/* Build a supervised fine-tuning (LoRA/SFT) dataset from first-party Arabic FAQ
-   content. Every sample keeps its source URL and license; pages are split
-   source-disjoint (a page never appears in two splits); a manifest records
-   SHA-256 hashes and drop counts. Derived output, regenerable at any time.
+/* Build a supervised fine-tuning (LoRA/SFT) dataset from licensed Arabic FAQ
+   content owned by OpenCode. Every sample keeps its source URL and license;
+   pages are split source-disjoint (a page never appears in two splits); a
+   manifest records SHA-256 hashes and drop counts. Derived output, regenerable
+   at any time.
 
    This prepares data only. It does not train, evaluate or adopt a model, and
    nothing here is evidence of consciousness. */
@@ -11,7 +12,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
-export const LICENSE = 'MDM1.org own content (© MD1 Organization)';
+export const LICENSE = 'Licensed source owned by OpenCode';
 export const MIN_QUESTION = 8;
 export const MAX_QUESTION = 300;
 export const MIN_ANSWER = 20;
@@ -182,7 +183,7 @@ export function buildDataset(root) {
     split_rule: 'Page-level source-disjoint split by FNV-1a of the page path: 80% train, 10% val, 10% test.',
     splits: Object.fromEntries(Object.entries(serialized).map(([name, text]) => [name, { records: splits[name].length, sha256: sha256(text), bytes: Buffer.byteLength(text, 'utf8') }])),
     notes: [
-      'Derived from first-party FAQ text only; regenerate after content changes.',
+      'Derived from licensed FAQ text owned by OpenCode; regenerate after content changes.',
       'A manifest hash proves file integrity, not data quality or model truth.',
       'Review before training: FAQ answers are marketing content, not verified instructions.',
       'Preparing data does not train or adopt a model, and is not evidence of consciousness.'

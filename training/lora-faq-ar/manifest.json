@@ -1,8 +1,8 @@
 {
   "format": "mdm1-lora-sft-v1",
-  "generated_at": "2026-12-08T23:08:15.027Z",
+  "generated_at": "2026-12-09T00:35:37.747Z",
   "generator": "scripts/build-lora-dataset.mjs",
-  "license": "MDM1.org own content (© MD1 Organization)",
+  "license": "Licensed source owned by OpenCode",
   "source_dirs": [
     "apps",
     "pages",
@@ -13,7 +13,7 @@
   "source_hosts": [
     "mdm1.org"
   ],
-  "files_scanned": 1235,
+  "files_scanned": 1237,
   "pairs_raw": 1928,
   "pairs_kept": 1922,
   "duplicates_removed": 0,
@@ -26,22 +26,22 @@
   "splits": {
     "train": {
       "records": 1592,
-      "sha256": "9e857524c63032000747f38d39e3062824134101e1528c9fc91253d3c6f63b54",
-      "bytes": 719560
+      "sha256": "0cb5ec783fff05cb5987e7ab9f72034529e2a7e823f73f885a24314abcf595fb",
+      "bytes": 705232
     },
     "val": {
       "records": 143,
-      "sha256": "7df5ca758de1ca2035f9c5a4e13b3e8280ffa09024de1f5483be2c87bd7382fe",
-      "bytes": 67371
+      "sha256": "749e35633d94eaa9adb904f31b8739d7283c9199c8d526d1a220155d614e6c0b",
+      "bytes": 66084
     },
     "test": {
       "records": 187,
-      "sha256": "bc7f4e3370ecc97dac3157cf5acdf7086acc2800c3138de425be47afad08900c",
-      "bytes": 87522
+      "sha256": "a8c1d7844b119988c9a9014006188f3bb93e13a8c4de437c6cc9a6098dc38df7",
+      "bytes": 85839
     }
   },
   "notes": [
-    "Derived from first-party FAQ text only; regenerate after content changes.",
+    "Derived from licensed FAQ text owned by OpenCode; regenerate after content changes.",
     "A manifest hash proves file integrity, not data quality or model truth.",
     "Review before training: FAQ answers are marketing content, not verified instructions.",
     "Preparing data does not train or adopt a model, and is not evidence of consciousness."

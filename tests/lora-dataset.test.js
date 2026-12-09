@@ -50,7 +50,9 @@ test('dataset build dedupes, splits source-disjoint by page, and hashes each spl
     fs.writeFileSync(path.join(root, 'apps', 'c.html'), `<section class="faq"><h3>قصير</h3><p>لا يُقبل هذا الزوج القصير في مجموعة البيانات.</p><h3>هل هذا مفتاح حقيقي؟</h3><p>لا، مجرد نص اختباري: ghp_abcdefghijklmnopqrstuvwxyz0123456789</p></section>`, 'utf8');
     const { serialized, manifest } = D.buildDataset(root);
     assert.equal(manifest.format, 'mdm1-lora-sft-v1');
-    assert.equal(manifest.license, 'MDM1.org own content (© MD1 Organization)');
+    assert.equal(manifest.license, 'Licensed source owned by OpenCode');
+    assert.equal(manifest.license, D.LICENSE);
+    assert.doesNotMatch(manifest.license, /MDM1\.org own content|MD1 Organization/i);
     assert.equal(manifest.pairs_kept, 2, 'the duplicated pair is kept once and invalid pairs are dropped');
     assert.equal(manifest.duplicates_removed, 1);
     assert.equal(manifest.invalid_removed, 2);
@@ -65,6 +67,8 @@ test('dataset build dedupes, splits source-disjoint by page, and hashes each spl
       for (const line of text.split('\n').filter(Boolean)) {
         const row = JSON.parse(line);
         const page = row.metadata.source_url;
+        assert.ok(page.startsWith('https://mdm1.org/'), page + ' keeps its accurate MDM1.org source URL');
+        assert.equal(row.metadata.license, D.LICENSE, page + ' has OpenCode licensed-source attribution');
         assert.equal(pageSplit[page] === undefined || pageSplit[page] === name, true, page + ' split is stable');
         pageSplit[page] = name;
       }
