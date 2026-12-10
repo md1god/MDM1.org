@@ -290,26 +290,31 @@
         playRecitation: function (number, style) { ensureRecitation().load(number, style, true); },
         letterAt: function () {
           if (!recitation || recitation.bar.hidden) return null;
-          var n = recitation.number, a = recitation.audio;
-          if (letterTrack.number !== n) {
-            letterTrack = { number: n, letters: null };
+          var n = recitation.number, a = recitation.audio, key = n + ':' + recitation.style;
+          if (letterTrack.key !== key) {
+            letterTrack = { key: key, number: n, letters: null, ayahs: null, timing: null, mode: 'loading' };
             (async function () {
               try {
                 var corpus = state.quranCorpus || await Quran.load({ store: state.store }); state.quranCorpus = corpus;
-                var surah = Quran.getSurah(corpus, n);
-                if (surah && letterTrack.number === n) letterTrack.letters = window.MufassirResonance.normalizeLetters(surah.ayahs.map(function (x) { return x.text; }).join(' '));
+                var surah = Quran.getSurah(corpus, n), RS = window.MufassirResonance;
+                if (surah && letterTrack.key === key) {
+                  var basmala = 'بسم الله الرحمن الرحيم';
+                  letterTrack.ayahs = surah.ayahs.map(function (x, i) { var txt = x.text; if (i === 0 && n !== 1 && n !== 9 && Quran.normalizeForSearch(txt).indexOf(basmala) === 0) { txt = Quran.normalizeForSearch(txt).slice(basmala.length); } return RS.normalizeLetters(txt); });
+                  letterTrack.letters = [].concat.apply([], letterTrack.ayahs);
+                  letterTrack.mode = 'proportional';
+                }
+                var tm = await loadAyahTiming(n, recitation.style);
+                if (tm && letterTrack.key === key) letterTrack.timing = tm;
               } catch (e) { /* letters are optional colour only */ }
             })();
           }
-          var L = letterTrack.letters;
-          if (!L || !L.length || !a.duration || !isFinite(a.duration)) return null;
-          return L[Math.min(L.length - 1, Math.floor(a.currentTime / a.duration * L.length))];
+          if (!letterTrack.ayahs) return null;
+          var res = window.MufassirResonance.alignLetter(letterTrack.timing, letterTrack.ayahs, a.currentTime, a.duration);
+          letterTrack.mode = res.mode === 'none' ? letterTrack.mode : res.mode;
+          return res.letter;
         },
-        generate: function (system, prompt) {
-          var profile = state.provider;
-          if (!usable(profile)) { var ce = new Error('اربط مزوّداً وفعّل موافقة الإرسال من «الموصلات»'); ce.code = 'CONSENT_REQUIRED'; return Promise.reject(ce); }
-          return Providers.generate(profile, { system: system, prompt: prompt, maxTokens: 1500, temperature: 0.3 }).then(function (o) { return o.text; });
-        }
+        alignment: function () { return letterTrack.mode || 'unknown'; },
+        generate: generateWithFallback
       });
       if (sec === 'home') return await renderHome(content);
       if (sec === 'projects') return await renderProjects(content);
@@ -646,6 +651,29 @@
      recitation keeps playing until the user pauses or closes it. */
   var recitation = null, letterTrack = { number: 0, letters: null };
   function surahName(n) { return SURAH_NAMES[n - 1] || ('' + n); }
+  /* per-ayah start/end (seconds) from mp3quran's public timing API; used only if its last end matches the real audio length */
+  async function loadAyahTiming(n, style) {
+    var read = style === 'mujawwad' ? 53 : 51;
+    try {
+      var res = await fetch('https://www.mp3quran.net/api/v3/ayat_timing?surah=' + n + '&read=' + read, { cache: 'force-cache' });
+      if (!res.ok) return null;
+      var arr = await res.json();
+      if (!Array.isArray(arr) || !arr.length) return null;
+      var out = arr.map(function (x) { return { a: Number(x.ayah), s: Number(x.start_time) / 1000, e: Number(x.end_time) / 1000 }; }).filter(function (x) { return isFinite(x.s) && isFinite(x.e) && x.e > x.s; });
+      return out.length ? out : null;
+    } catch (e) { return null; }
+  }
+  /* try the selected model first, then the other usable connected models: one dead endpoint should not end the reading */
+  async function generateWithFallback(system, prompt) {
+    var list = [state.provider].concat(state.providers || []).filter(function (p, i, arr) { return p && usable(p) && p.enabled !== false && arr.findIndex(function (q) { return sameProvider(q, p); }) === i; }).slice(0, 4);
+    if (!list.length) { var ce = new Error('اربط مزوّداً وفعّل موافقة الإرسال من «الموصلات»'); ce.code = 'CONSENT_REQUIRED'; throw ce; }
+    var errors = [];
+    for (var i = 0; i < list.length; i++) {
+      try { var o = await Providers.generate(list[i], { system: system, prompt: prompt, maxTokens: 1500, temperature: 0.3 }); if (o && o.text) return o.text; errors.push((list[i].model || list[i].type) + ': رد فارغ'); }
+      catch (e) { errors.push((list[i].model || list[i].type) + ': ' + (e && e.message || e)); }
+    }
+    throw new Error('فشلت كل المحاولات (' + list.length + ' نموذج): ' + errors.join(' | '));
+  }
   function ensureRecitation() {
     if (recitation) return recitation;
     var bar = document.createElement('div');
@@ -1367,13 +1395,11 @@
     });
     on('mqAgent', 'click', async function () {
       if (!last) return; var ag = document.getElementById('mqAgentOut'), btn = document.getElementById('mqAgent');
-      var profile = state.provider;
-      if (!usable(profile)) { ag.textContent = 'اربط مزوّداً وفعّل موافقة الإرسال من «الموصلات».'; return; }
       var runs = []; try { runs = (JSON.parse(localStorage.getItem('mufassir.resonance.runs')) || []).slice(0, 8).map(function (x) { return { label: x.label, kind: x.kind, summary: x.summary }; }); } catch (e) { runs = []; }
       var system = 'أنت وكيل إحصاء في مختبر استكشاف القرآن. تقرأ نتائج اختبار تكرار حروف فواتح السور المقطعة. قواعد صارمة: (1) لا تعطِ أي حرف معنى ولا تربط بينه وبين رقم أو آية أو تفسير. (2) لكل ملاحظة اذكر التفسير البديل الأبسط (طول السورة، موضوعها، أسلوبها، شيوع الحرف) واختباراً يفرّق بينها. (3) فرّق بين الدلالة الاسمية والمصحّحة، ولا تسمِّ شيئاً اكتشافاً. (4) إن كانت النتائج ضمن الصدفة فقل ذلك صراحة. (5) اقترح ثلاث تجارب بالأرخص أولاً، منها مقارنة صوتية بين قرّاء إن وُجدت قياسات.';
       var prompt = 'نتائج الاختبار (JSON):\n' + JSON.stringify({ nominal: last.nominalSignificant, expected: last.expectedByChance, corrected: last.significantAfterCorrection, rows: last.rows.map(function (x) { return { s: x.surah, open: x.opening, nums: x.numbers, enr: Math.round(x.enrichment * 100) / 100, p: Math.round(x.p * 1000) / 1000, pAdj: Math.round(x.pAdj * 1000) / 1000 }; }) }) + (runs.length ? '\n\nقياسات صوتية محفوظة (JSON):\n' + JSON.stringify(runs) : '') + '\n\nاقرأ النتائج وفق القواعد.';
       btn.disabled = true; ag.textContent = 'الوكيل يقرأ…';
-      try { var o = await Providers.generate(profile, { system: system, prompt: prompt, maxTokens: 1500, temperature: 0.3 }); ag.textContent = (o.text || 'لم يرجع الوكيل نصاً.') + '\n\n— فرضيات من نموذج لغوي على إحصاء آلي، وليست دليلاً ولا تفسيراً.'; if (window.MufassirNotify) window.MufassirNotify.notify('انتهت قراءة الوكيل', 'نتائج الحروف المقطعة جاهزة.', { tag: 'mufassir-reading', hiddenOnly: true }); }
+      try { var otext = await generateWithFallback(system, prompt); ag.textContent = (otext || 'لم يرجع الوكيل نصاً.') + '\n\n— فرضيات من نموذج لغوي على إحصاء آلي، وليست دليلاً ولا تفسيراً.'; if (window.MufassirNotify) window.MufassirNotify.notify('انتهت قراءة الوكيل', 'نتائج الحروف المقطعة جاهزة.', { tag: 'mufassir-reading', hiddenOnly: true }); }
       catch (e) { ag.textContent = 'تعذّر تشغيل الوكيل: ' + (e && e.message || e); }
       btn.disabled = false;
     });
