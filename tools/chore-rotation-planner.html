@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مخطط تناوب المهام العائلية: جدول أسابيع عادل قابل للطباعة | MDM1</title>
+<meta name="description" content="أدخل أسماء أفراد الأسرة والمهام الأسبوعية وعدد الأسابيع لتحصل على جدول تناوب عادل يوزع الأعمال بالتساوي ويتجنب تكرار المهمة نفسها، مع إمكانية الطباعة بسهولة.">
+<link rel="canonical" href="https://mdm1.org/tools/chore-rotation-planner.html">
+<meta property="og:title" content="مخطط تناوب المهام العائلية: جدول أسابيع عادل قابل للطباعة">
+<meta property="og:description" content="أدخل أسماء أفراد الأسرة والمهام الأسبوعية وعدد الأسابيع لتحصل على جدول تناوب عادل يوزع الأعمال بالتساوي ويتجنب تكرار المهمة نفسها، مع إمكانية الطباعة بسهولة.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/tools/chore-rotation-planner.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "ChoreTurn", "url": "https://mdm1.org/tools/chore-rotation-planner.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف يضمن الجدول توزيع المهام بعدالة؟", "acceptedAnswer": {"@type": "Answer", "text": "يحاول المخطط اختيار الشخص الأقل حملًا من حيث مجموع المهام، مع استثناء من نفّذ المهمة نفسها في الأسبوع السابق، لذلك يقترب نصيب كل فرد من الآخر ولا تتكرر المهمة على الشخص نفسه في أسبوعين متتاليين."}}, {"@type": "Question", "name": "ماذا يحدث إذا كان عدد الأشخاص أكبر من عدد المهام؟", "acceptedAnswer": {"@type": "Answer", "text": "سيحصل بعض الأشخاص على مهام في أسابيع معينة بينما يستريح آخرون، ثم تتبادل الأدوار بمرور الأسابيع. هذا سلوك طبيعي ويحافظ على توزيع عادل قدر الإمكان دون تكرار متتالٍ."}}, {"@type": "Question", "name": "هل يمكنني تعديل الأسماء أو المهام بعد إنشاء الجدول؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، عدّل النص داخل الحقول ثم اضغط زر الإنشاء من جديد. سيُستبدل الجدول القديم بجدول جديد فورًا، دون حفظ أي بيانات خارج المتصفح."}}, {"@type": "Question", "name": "كيف أطبع الجدول أو أحفظه كملف PDF؟", "acceptedAnswer": {"@type": "Answer", "text": "اضغط زر الطباعة لفتح نافذة الطباعة في المتصفح، ثم اختر الطابعة أو خيار الحفظ بصيغة PDF. يمكنك أيضًا تصغير هوامش الصفحة للحصول على جدول أنيق."}}, {"@type": "Question", "name": "هل تُرسل بياناتي إلى أي خادم؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، يعمل كل شيء داخل متصفحك باستخدام جافاسكربت فقط. لا يتم إرسال الأسماء أو المهام إلى أي مكان، وتختفي البيانات عند إغلاق الصفحة أو تحديثها."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/tools/" class="nav-back">كل الأدوات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · أدوات مجانية</div>
+  <h1 class="page-title">ChoreTurn</h1>
+  <p class="page-sub">أدخل أسماء أفراد الأسرة والمهام الأسبوعية وعدد الأسابيع لتحصل على جدول تناوب عادل يوزع الأعمال بالتساوي ويتجنب تكرار المهمة نفسها، مع إمكانية الطباعة بسهولة.</p>
+</header>
+<main class="page-content">
+<div class="tool"><div class="card"><p id="intro">لإنشاء جدول تناوب عادل بسرعة، أضف أسماء أفراد الأسرة في سطر مستقل لكل اسم، ثم أضف المهام الأسبوعية في سطر مستقل لكل مهمة، وحدد عدد الأسابيع المطلوبة ثم اضغط زر الإنشاء. يعرض الجدول بعد ذلك توزيع المهام أسبوعًا بأسبوع، بحيث يحصل كل فرد على نصيب قريب من الآخر، ويحاول ألا يحصل الشخص نفسه على المهمة نفسها في أسبوعين متتاليين. يمكنك مراجعة النتيجة وتعديل المدخلات وإعادة التوليد في أي وقت، ثم طباعة الجدول أو حفظه بصيغة PDF من نافذة الطباعة لتعليقه في المطبخ أو غرفة الجلوس. يعمل كل شيء داخل المتصفح دون إرسال أي بيانات إلى أي خادم.</p>
+<p id="how">يعمل المخطط بطريقة دوران ذكي: يختار لكل مهمة شخصًا لم ينفذها في الأسبوع السابق، ثم يوازن العدد الإجمالي للمهام بين الجميع. بهذه الطريقة يحصل كل فرد على نصيب قريب من الآخر، وتتنوع الأعمال بدلًا من تكرارها. إذا كان عدد المهام أكبر من عدد الأشخاص، فقد يحصل بعضهم على أكثر من مهمة في الأسبوع نفسه، لكن المجموع يبقى متوازنًا مع مرور الأسابيع. وإذا كان عدد الأشخاص أكبر من المهام، تتبادل المجموعات الأدوار أسبوعًا بعد أسبوع حتى يشارك الجميع. إذا أردت توزيعًا مختلفًا، غيّر ترتيب الأسماء أو المهام ثم أعد الإنشاء.</p>
+<div id="form-wrap">
+<p id="row-members"><label id="lbl-members" for="members">أسماء أفراد الأسرة (اسم واحد في كل سطر)</label><br><textarea id="members" rows="5" placeholder="اكتب كل اسم في سطر مستقل"></textarea><br><small id="hint-members">يمكنك إضافة أي عدد من الأسماء، وسيتم تجاهل الأسطر الفارغة والتكرار.</small></p>
+<p id="row-tasks"><label id="lbl-tasks" for="tasks">المهام الأسبوعية (مهمة واحدة في كل سطر)</label><br><textarea id="tasks" rows="5" placeholder="اكتب كل مهمة في سطر مستقل"></textarea><br><small id="hint-tasks">اكتب كل مهمة في سطر منفصل، وسيتم تجاهل الأسطر الفارغة والتكرار.</small></p>
+<p id="row-weeks"><label id="lbl-weeks" for="weeks">عدد الأسابيع</label><br><input id="weeks" type="number" min="1" max="52" step="1" value="4"><br><small id="hint-weeks">أدخل رقمًا صحيحًا بين 1 و52.</small></p>
+<p id="row-buttons"><button id="gen" type="button">إنشاء جدول التناوب</button> <button id="print" type="button">طباعة الجدول</button></p>
+<p id="err" style="display:none"></p>
+</div>
+<div class="out" id="out" style="display:none">
+<p id="summary"></p>
+<div id="table"></div>
+<p id="totals"></p>
+<p id="note"><small id="note-small">نصيحة: أعد التوليد بعد تغيير ترتيب الأسماء للحصول على توزيع مختلف، أو اطبع الجدول وعلّقه في مكان واضح.</small></p>
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف يضمن الجدول توزيع المهام بعدالة؟</h3><p>يحاول المخطط اختيار الشخص الأقل حملًا من حيث مجموع المهام، مع استثناء من نفّذ المهمة نفسها في الأسبوع السابق، لذلك يقترب نصيب كل فرد من الآخر ولا تتكرر المهمة على الشخص نفسه في أسبوعين متتاليين.</p><h3>ماذا يحدث إذا كان عدد الأشخاص أكبر من عدد المهام؟</h3><p>سيحصل بعض الأشخاص على مهام في أسابيع معينة بينما يستريح آخرون، ثم تتبادل الأدوار بمرور الأسابيع. هذا سلوك طبيعي ويحافظ على توزيع عادل قدر الإمكان دون تكرار متتالٍ.</p><h3>هل يمكنني تعديل الأسماء أو المهام بعد إنشاء الجدول؟</h3><p>نعم، عدّل النص داخل الحقول ثم اضغط زر الإنشاء من جديد. سيُستبدل الجدول القديم بجدول جديد فورًا، دون حفظ أي بيانات خارج المتصفح.</p><h3>كيف أطبع الجدول أو أحفظه كملف PDF؟</h3><p>اضغط زر الطباعة لفتح نافذة الطباعة في المتصفح، ثم اختر الطابعة أو خيار الحفظ بصيغة PDF. يمكنك أيضًا تصغير هوامش الصفحة للحصول على جدول أنيق.</p><h3>هل تُرسل بياناتي إلى أي خادم؟</h3><p>لا، يعمل كل شيء داخل متصفحك باستخدام جافاسكربت فقط. لا يتم إرسال الأسماء أو المهام إلى أي مكان، وتختفي البيانات عند إغلاق الصفحة أو تحديثها.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل الأدوات</a> · <a href="/pages/index.html" class="glow-gold">كل الصفحات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">أدوات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="debt-payoff-planner.html" style="color:var(--gold-bright);font-weight:700">مخطط سداد الديون: مقارنة كرة الثلج والأفالانش</a><span style="opacity:.75"> — قارن بين طريقتي كرة الثلج والأفالانش لسداد الديون. أدخل أرصدتك ومعدلات الفائدة لتعرف ترتيب السداد وتاريخ…</span></li><li style="margin:.5rem 0"><a href="savings-goal-planner.html" style="color:var(--gold-bright);font-weight:700">مخطط هدف الادخار: احسب القسط الشهري وموعد الوصول</a><span style="opacity:.75"> — احسب المبلغ المطلوب ادخاره كل شهر أو موعد الوصول إلى هدفك من المدخر الحالي والمدة أو القسط الشهري، مع جدول…</span></li><li style="margin:.5rem 0"><a href="scene-plan-builder.html" style="color:var(--gold-bright);font-weight:700">مخطط المشاهد: حوّل فكرتك إلى خطة إنتاج دقيقة</a><span style="opacity:.75"> — خطّط فيديوك خطوة بخطوة داخل متصفحك: حدد المدة والمنصة والأسلوب، ثم احصل على توقيتات المشاهد ووصف كل لقطة…</span></li><li style="margin:.5rem 0"><a href="study-time-planner.html" style="color:var(--gold-bright);font-weight:700">مخطط مذاكرة ذكي يوزع المواد حسب الصعوبة والوقت المتبقي</a><span style="opacity:.75"> — أداة مجانية لتخطيط المذاكرة بذكاء: أدخل موعد الامتحان والمواد مع درجة صعوبتها، واحصل على جدول يومي متوازن…</span></li><li style="margin:.5rem 0"><a href="timezone-meeting-planner.html" style="color:var(--gold-bright);font-weight:700">مخطط اجتماعات بين المدن: احسب التوقيت في القاهرة ولندن ونيويورك</a><span style="opacity:.75"> — اختر مدنك وحدد وقت الاجتماع لتحويله تلقائياً إلى التوقيت المحلي لكل مدينة، مع تمييز ساعات العمل المناسبة…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل الأدوات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-10 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+(function () {
+  var membersEl = document.getElementById('members');
+  var tasksEl = document.getElementById('tasks');
+  var weeksEl = document.getElementById('weeks');
+  var genBtn = document.getElementById('gen');
+  var printBtn = document.getElementById('print');
+  var outEl = document.getElementById('out');
+  var errEl = document.getElementById('err');
+  var summaryEl = document.getElementById('summary');
+  var tableEl = document.getElementById('table');
+  var totalsEl = document.getElementById('totals');
+
+  function parseLines(value) {
+    var seen = {};
+    var result = [];
+    var parts = value.split(/\r?\n/);
+    for (var i = 0; i < parts.length; i++) {
+      var line = parts[i].replace(/^\s+|\s+$/g, '');
+      if (line && !seen[line]) {
+        seen[line] = true;
+        result.push(line);
+      }
+    }
+    return result;
+  }
+
+  function showError(message) {
+    errEl.textContent = message;
+    errEl.style.display = 'block';
+    outEl.style.display = 'none';
+  }
+
+  function clearError() {
+    errEl.textContent = '';
+    errEl.style.display = 'none';
+  }
+
+  function makeWeekBlock(weekNumber, assignments) {
+    var block = document.createElement('div');
+    block.id = 'week-' + weekNumber;
+    var title = document.createElement('b');
+    title.id = 'week-title-' + weekNumber;
+    title.textContent = 'الأسبوع ' + weekNumber;
+    block.appendChild(title);
+    var list = document.createElement('div');
+    list.id = 'week-list-' + weekNumber;
+    for (var i = 0; i < assignments.length; i++) {
+      var row = document.createElement('div');
+      row.id = 'week-' + weekNumber + '-row-' + (i + 1);
+      row.textContent = assignments[i].person + ' — ' + assignments[i].task;
+      list.appendChild(row);
+    }
+    block.appendChild(list);
+    return block;
+  }
+
+  function generate() {
+    clearError();
+    var members = parseLines(membersEl.value);
+    var tasks = parseLines(tasksEl.value);
+    var weeks = parseInt(weeksEl.value, 10);
+
+    if (members.length === 0) {
+      showError('يرجى إدخال اسم واحد على الأقل في قائمة أفراد الأسرة.');
+      return;
+    }
+    if (tasks.length === 0) {
+      showError('يرجى إدخال مهمة واحدة على الأقل في قائمة المهام الأسبوعية.');
+      return;
+    }
+    if (isNaN(weeks) || weeks < 1 || weeks > 52) {
+      showError('يرجى إدخال عدد أسابيع صحيح بين 1 و52.');
+      return;
+    }
+
+    var m = members.length;
+    var tCount = tasks.length;
+    var totals = new Array(m);
+    for (var i0 = 0; i0 < m; i0++) {
+      totals[i0] = 0;
+    }
+    var prevOwner = new Array(tCount);
+    for (var j0 = 0; j0 < tCount; j0++) {
+      prevOwner[j0] = -1;
+    }
+
+    tableEl.textContent = '';
+    for (var w = 0; w < weeks; w++) {
+      var weekCounts = new Array(m);
+      for (var i1 = 0; i1 < m; i1++) {
+        weekCounts[i1] = 0;
+      }
+      var newPrev = new Array(tCount);
+      var assignments = [];
+      for (var t = 0; t < tCount; t++) {
+        var best = -1;
+        var bestTotal = Infinity;
+        var bestWeek = Infinity;
+        for (var k = 0; k < m; k++) {
+          var idx = (w + k) % m;
+          if (m > 1 && prevOwner[t] === idx) {
+            continue;
+          }
+          if (totals[idx] < bestTotal || (totals[idx] === bestTotal && weekCounts[idx] < bestWeek)) {
+            best = idx;
+            bestTotal = totals[idx];
+            bestWeek = weekCounts[idx];
+          }
+        }
+        if (best === -1) {
+          best = 0;
+        }
+        totals[best] += 1;
+        weekCounts[best] += 1;
+        newPrev[t] = best;
+        assignments.push({ person: members[best], task: tasks[t] });
+      }
+      prevOwner = newPrev;
+      tableEl.appendChild(makeWeekBlock(w + 1, assignments));
+    }
+
+    summaryEl.textContent = 'تم إنشاء جدول لـ ' + weeks + ' أسبوعًا، يضم ' + m + ' من أفراد الأسرة و' + tCount + ' من المهام.';
+    var parts = [];
+    for (var i2 = 0; i2 < m; i2++) {
+      parts.push(members[i2] + ': ' + totals[i2]);
+    }
+    totalsEl.textContent = 'إجمالي المهام لكل شخص — ' + parts.join(' | ');
+    outEl.style.display = 'block';
+  }
+
+  genBtn.addEventListener('click', generate);
+  printBtn.addEventListener('click', function () {
+    window.print();
+  });
+})();
+</script>
+</body>
+</html>

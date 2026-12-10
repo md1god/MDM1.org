@@ -14198,5 +14198,12 @@
       "hi",
       "ru"
     ]
+  },
+  {
+    "number": "أداة",
+    "slug": "../tools/chore-rotation-planner",
+    "title": "ChoreTurn",
+    "date": "2026-12-10T07:00:00.000Z",
+    "kind": "tool"
   }
 ]
