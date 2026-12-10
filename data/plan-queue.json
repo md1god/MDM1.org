@@ -371,6 +371,30 @@
    "detail": "Core requires an AI/LLM to convert natural-language questions into data queries, which needs server calls or external ML libraries; not possible in a client-only page with no network and no libraries.",
    "date": "2026-12-06",
    "title": "DataAsk — خطة مشروع كاملة"
+  },
+  "818": {
+   "status": "skipped",
+   "detail": "The core requires user accounts (email login), server-side multi-device sync, paid subscriptions, affiliate revenue, and shared financial data about other people (family dashboard and friend savings c",
+   "date": "2026-12-10",
+   "title": "SpendRoute — خطة مشروع كاملة"
+  },
+  "349": {
+   "status": "skipped",
+   "detail": "الأساس يحتاج لخادم ومعالجة صوتية بالذكاء الاصطناعي (Demucs/GPU) ورفع ملفات ونظام أرصدة ودفع — لا يمكن تنفيذه كصفحة جهة عميل فقط",
+   "date": "2026-12-10",
+   "title": "SongSplitter — خطة مشروع كاملة"
+  },
+  "464": {
+   "status": "skipped",
+   "detail": "Requires a server, user accounts, subscriptions/payments, and stores financial and personal data of others, so it cannot run as a client-side page.",
+   "date": "2026-12-10",
+   "title": "PlainBooks — خطة مشروع كاملة"
+  },
+  "835": {
+   "status": "skipped",
+   "detail": "Core map rendering requires fetching map tiles from a server (OpenStreetMap/Natural Earth), and the plan includes payments, user accounts, and a print-on-demand partner, so it cannot run as a client-s",
+   "date": "2026-12-10",
+   "title": "MapMural — خطة مشروع كاملة"
   }
  },
  "failed": {
@@ -420,9 +444,14 @@
   "611": 3,
   "643": 3,
   "663": 3,
-  "691": 2,
+  "691": 3,
   "818": 2,
-  "349": 1
+  "349": 1,
+  "839": 1,
+  "183": 1,
+  "373": 1,
+  "429": 1,
+  "146": 1
  },
  "demand": {
   "99": 40,
@@ -1181,6 +1210,11 @@
   "881": 15,
   "883": 32,
   "885": 42,
-  "886": 35
+  "886": 35,
+  "887": 22,
+  "888": 35,
+  "889": 40,
+  "890": 30,
+  "892": 18
  }
 }
