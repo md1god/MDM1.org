@@ -237,7 +237,7 @@ const server = http.createServer(async (req, res) => {
 
       if (api === 'list' && req.method === 'GET') {
         const { root, rel, abs } = resolveSafe(url.searchParams.get('root'), url.searchParams.get('path') || '');
-        if (IS_WIN) {
+        if (safeFs.IS_SECURE_SUPPORTED) {
           const entries = safeFs.list(root.real, rel);   // native holds parents + rejects reparse; no insecure fallback
           logOp(root, 'list', { path: rel });
           sendJson(res, 200, { entries }); return;
@@ -256,7 +256,7 @@ const server = http.createServer(async (req, res) => {
 
       if (api === 'read' && req.method === 'GET') {
         const { root, rel, abs } = resolveSafe(url.searchParams.get('root'), url.searchParams.get('path') || '');
-        if (IS_WIN) {
+        if (safeFs.IS_SECURE_SUPPORTED) {
           let buf; try { buf = safeFs.read(root.real, rel, MAX_READ); } catch (e) {
             if (e.code === 'TOO_LARGE') { sendJson(res, 413, { error: e.message, code: e.code }); return; }
             if (e.code === 'NOT_FILE' || e.code === 'IS_DIR' || e.code === 'NOT_DIR') { sendJson(res, 400, { error: e.message, code: e.code === 'IS_DIR' ? 'NOT_FILE' : e.code }); return; }
@@ -283,7 +283,7 @@ const server = http.createServer(async (req, res) => {
         if (rel === '') { sendJson(res, 400, { error: 'المسار فارغ', code: 'PATH_INVALID' }); return; }
         const data = Buffer.from(body.base64 || '', 'base64');
         if (data.length > MAX_WRITE) { sendJson(res, 413, { error: 'الملف كبير جداً', code: 'TOO_LARGE' }); return; }
-        if (IS_WIN) {
+        if (safeFs.IS_SECURE_SUPPORTED) {
           // Native helper re-checks existence, reparse, directory, parents, confirmation-required
           // state atomically under held directory handles; temp + rename is inside the helper.
           safeFs.writeAtomic(root.real, rel, data, Boolean(body.overwrite && body.confirm));
@@ -310,7 +310,7 @@ const server = http.createServer(async (req, res) => {
         const body = JSON.parse((await readBody(req)).toString('utf8') || '{}');
         const { root, rel, abs } = resolveSafe(body.root, body.path || '');
         assertWritable(root); if (rel === '') { sendJson(res, 400, { error: 'المسار فارغ', code: 'PATH_INVALID' }); return; }
-        if (IS_WIN) { safeFs.mkdir(root.real, rel); logOp(root, 'mkdir', { path: rel }); sendJson(res, 200, { ok: true, path: rel }); return; }
+        if (safeFs.IS_SECURE_SUPPORTED) { safeFs.mkdir(root.real, rel); logOp(root, 'mkdir', { path: rel }); sendJson(res, 200, { ok: true, path: rel }); return; }
         fs.mkdirSync(abs, { recursive: true }); const real = fs.realpathSync(abs); if (!inside(root.real, real)) { sendJson(res, 403, { error: 'رابط رمزي', code: 'SYMLINK_ESCAPE' }); return; }
         logOp(root, 'mkdir', { path: rel }); sendJson(res, 200, { ok: true, path: rel }); return;
       }
@@ -320,7 +320,7 @@ const server = http.createServer(async (req, res) => {
         if (!body.confirm) { sendJson(res, 400, { error: 'الحذف يتطلب تأكيداً صريحاً', code: 'CONFIRM_REQUIRED' }); return; }
         const { root, rel, abs } = resolveSafe(body.root, body.path || '');
         assertWritable(root); if (rel === '') { sendJson(res, 400, { error: 'لا يمكن حذف الجذر', code: 'PATH_ROOT' }); return; }
-        if (IS_WIN) { safeFs.remove(root.real, rel, !!body.recursive); logOp(root, 'delete', { path: rel }); sendJson(res, 200, { ok: true, path: rel }); return; }
+        if (safeFs.IS_SECURE_SUPPORTED) { safeFs.remove(root.real, rel, !!body.recursive); logOp(root, 'delete', { path: rel }); sendJson(res, 200, { ok: true, path: rel }); return; }
         const st = fs.lstatSync(abs); if (st.isSymbolicLink()) { sendJson(res, 403, { error: 'الروابط الرمزية ممنوعة', code: 'SYMLINK_DENIED' }); return; }
         if (st.isDirectory()) { if (body.recursive) fs.rmSync(abs, { recursive: true, force: false }); else fs.rmdirSync(abs); }
         else fs.unlinkSync(abs);
