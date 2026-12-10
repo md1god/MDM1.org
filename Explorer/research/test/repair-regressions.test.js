@@ -41,3 +41,9 @@ test('sources search, source filter, and project import/restore controls keep ac
   assert.match(source, /<input type="file" id="importFile"[^>]*aria-label="[^"]+"/, 'project import file input must have an accessible name');
   assert.match(source, /<input type="file" id="restoreFile"[^>]*aria-label="[^"]+"/, 'restore-all file input must have an accessible name');
 });
+
+test('financial aggregation uses a prototype-free map for user-controlled project names', () => {
+  const source = fs.readFileSync(path.join(__dirname, '..', '..', 'app.js'), 'utf8');
+  assert.match(source, /const projects\s*=\s*Object\.create\(null\)/);
+  assert.match(source, /esc\(String\(inc\.triggeredAt\|\|''\)\.slice\(0,16\)\)/);
+});
