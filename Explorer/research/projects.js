@@ -182,6 +182,16 @@
           if (copy.docId != null && Object.prototype.hasOwnProperty.call(docMap, String(copy.docId))) copy.docId = docMap[String(copy.docId)];
           delete copy.localPath;
           delete copy.sourcePath;
+          // Project archives are untrusted input. Never import agent credentials,
+          // provider endpoints, or authority to send project data externally.
+          if (store === 'team') {
+            copy.provider = null;
+            if (copy.permissions && typeof copy.permissions === 'object') {
+              copy.permissions = Object.assign({}, copy.permissions, {
+                externalSend: false, externalPublish: false, write: false, delete: false
+              });
+            }
+          }
           var key = store + ':' + copy.id;
           if (seen[key]) throw new Error('معرّف سجل مكرر بعد تحويله: ' + key);
           seen[key] = true;
