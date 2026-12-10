@@ -83,3 +83,32 @@ test('sign-out during token refresh cannot resurrect the previous session', asyn
   assert.equal(env.win.MDM1Auth.status().signedIn, false, 'stale refresh must not restore signed-in state');
   assert.equal(env.store['mdm1_office_v2_auth'], undefined, 'signed-out session must stay absent from storage');
 });
+
+test('sign-out during user lookup cannot restore stale identity data', async () => {
+  let completeUser;
+  const env = load('office-auth.js', '', false, {
+    access_token: 'active',
+    refresh_token: 'active-r',
+    expires_in: 3600,
+    expires_at: Math.floor(Date.now() / 1000) + 3600,
+    token_type: 'bearer'
+  }, (url) => {
+    if (url.includes('/user')) return new Promise(resolve => { completeUser = resolve; });
+    if (url.includes('/logout?scope=local')) return Promise.resolve({ ok: true, status: 204, text: () => Promise.resolve('') });
+    return Promise.reject(new Error('Unexpected auth request: ' + url));
+  });
+
+  await Promise.resolve();
+  assert.equal(typeof completeUser, 'function', 'restore started the user lookup');
+  await env.win.MDM1Auth.signOut();
+  completeUser({
+    ok: true,
+    status: 200,
+    text: () => Promise.resolve(JSON.stringify({ id: 'stale-user', email: 'stale@example.invalid', app_metadata: { provider: 'google' } }))
+  });
+  await env.win.MDM1Auth.ready;
+
+  assert.equal(env.win.MDM1Auth.status().signedIn, false);
+  assert.equal(env.win.MDM1Auth.status().email, '', 'stale lookup must not restore identity details');
+  assert.equal(env.store['mdm1_office_v2_auth'], undefined);
+});
