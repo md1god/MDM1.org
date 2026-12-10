@@ -98,7 +98,6 @@
         return vectors;
       }
     };
-    return api;
   }
 
   async function remoteEmbed(provider, texts) {

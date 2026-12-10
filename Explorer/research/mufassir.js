@@ -201,7 +201,6 @@
     try { var pp = await state.store.get('kv', 'mufassir.provider'); if (pp && pp.value) state.provider = pp.value; } catch (e) {}
     render();
     if (window.MDM1Auth && window.MDM1Auth.ready) window.MDM1Auth.ready.then(function () { var el = document.getElementById('mfCloudStatus'); if (el) el.textContent = state.cloudSync.status().signedIn ? t('cloudConnected') + state.cloudSync.status().email : t('cloudNotSignedIn'); if (state.cloudSync && state.cloudSync.restoreStored) state.cloudSync.restoreStored().catch(function () {}); }).catch(function () {});
-    await restoreWorkspace();
     // Re-open the pairing/sync panel after OAuth redirects complete.
     try {
       if (window.MDM1Auth && window.MDM1Auth.ready) await window.MDM1Auth.ready;
@@ -212,8 +211,6 @@
         openCloudSyncPanel();
       }
     } catch (e) {}
-    // restore saved provider (no key in UI)
-      try { var pp = await state.store.get('kv', 'mufassir.provider'); if (pp && pp.value) state.provider = pp.value; } catch (e) {}
       try { var pl = await state.store.get('kv', 'mufassir.providers'); state.providers = (pl && Array.isArray(pl.value)) ? pl.value : []; } catch (e) { state.providers = []; }
       if (state.provider && state.provider.baseUrl && !state.providers.some(function (x) { return sameProvider(x, state.provider); })) state.providers.unshift(state.provider);
     } catch (error) {
@@ -434,7 +431,7 @@
     var convos = await state.store.byProject('conversations', state.project.id);
     content.innerHTML =
       '<h2>' + esc(t('researchSpace')) + '</h2><p class="mf-muted">' + esc(state.project.name) + ' · ' + esc(t('conversationsSaved')) + '</p>' +
-      '<form class="mf-ask" id="askForm"><textarea id="q" rows="3" maxlength="4000" placeholder="' + esc(t('askQuestion')) + '"></textarea>' +
+      '<form class="mf-ask" id="askForm"><textarea id="q" aria-label="' + esc(t('askQuestion')) + '" rows="3" maxlength="4000" placeholder="' + esc(t('askQuestion')) + '"></textarea>' +
       '<div class="mf-research-meta"><span id="researchCharCount">0 / 4000</span><span>' + esc(t('researchShortcut')) + '</span></div>' +
       '<label class="mf-note"><input type="checkbox" id="useQuranpedia"> ' + esc(t('quranpediaConsent')) + '</label>' +
       '<div class="mf-ask-row"><button class="mf-btn" type="button" id="layersBtn">' + esc(t('understandingTitle')) + '</button><select id="mode" aria-label="' + esc(t('searchMode')) + '"><option value="hybrid">' + esc(t('hybrid')) + '</option><option value="keyword">' + esc(t('keyword')) + '</option><option value="semantic">' + esc(t('semantic')) + '</option></select>' +
@@ -910,7 +907,7 @@
       '<div id="fsBrowser"></div><div id="indexProgress"></div>' +
       '<h3>' + esc(t('sourcesAdded')) + ' (' + docs.length + ')</h3><div class="mf-sources">' +
       docs.map(function (d) { return '<div class="mf-source"><div><strong>' + esc(d.name) + '</strong><small>' + esc(d.format) + ' · ' + esc(d.chunkCount) + ' ' + esc(t('chunkUnit')) + ' · ' + esc(d.status) + (d.quran ? ' · ⭐ ' + esc(t('quranTag')) : '') + '</small>' + (d.error ? '<small class="mf-error">' + esc(d.error) + '</small>' : '') + '</div><div class="mf-row-actions">' + (d.quran ? '' : '<button class="mf-btn" data-quran="' + esc(d.id) + '">' + esc(t('chooseQuranFile')) + '</button>') + '<button class="mf-btn danger" data-remove-doc="' + esc(d.id) + '">' + esc(t('delete')) + '</button></div></div>'; }).join('') + '</div>' +
-      '<div class="mf-card"><h3>' + esc(t('searchKb')) + '</h3><form id="kbSearch"><input id="kbQ" placeholder="' + esc(t('searchKb')) + '" /><select id="kbMode"><option value="hybrid">' + esc(t('hybrid')) + '</option><option value="keyword">' + esc(t('keyword')) + '</option><option value="semantic">' + esc(t('semantic')) + '</option></select><button class="mf-btn" type="submit">' + esc(t('search')) + '</button></form><div id="kbResults"></div><p class="mf-muted">' + esc(t('embedderNote')) + '</p></div>';
+      '<div class="mf-card"><h3>' + esc(t('searchKb')) + '</h3><form id="kbSearch"><input id="kbQ" aria-label="' + esc(t('searchKb')) + '" placeholder="' + esc(t('searchKb')) + '" /><select id="kbMode" aria-label="' + esc(t('searchMode')) + '"><option value="hybrid">' + esc(t('hybrid')) + '</option><option value="keyword">' + esc(t('keyword')) + '</option><option value="semantic">' + esc(t('semantic')) + '</option></select><button class="mf-btn" type="submit">' + esc(t('search')) + '</button></form><div id="kbResults"></div><p class="mf-muted">' + esc(t('embedderNote')) + '</p></div>';
 
     // file input (fallback upload)
     document.getElementById('fileInput').addEventListener('change', async function (e) { await ingestFiles(Array.prototype.slice.call(e.target.files)); });
@@ -1345,7 +1342,7 @@
       Providers.EXTERNAL_SERVICES.map(function (sv) {
         return '<div class="mf-hub-row" style="padding:.55rem 0;border-top:1px solid var(--border)"><strong>' + esc(sv.label) + '</strong><br><small class="mf-muted">' + esc(sv.desc) + '</small>' +
           '<div class="mf-row-actions" style="margin-top:.35rem"><a class="mf-btn" target="_blank" rel="noopener noreferrer" href="' + esc(sv.keyUrl) + '">احصل على المفتاح ↗</a>' +
-          '<input type="password" autocomplete="off" placeholder="المفتاح" data-svc-input="' + esc(sv.id) + '" style="flex:1;min-width:10rem" /><button class="mf-btn" type="button" data-svc-save="' + esc(sv.id) + '">حفظ</button></div></div>';
+          '<input type="password" autocomplete="off" placeholder="المفتاح" aria-label="مفتاح ' + esc(sv.label) + '" data-svc-input="' + esc(sv.id) + '" style="flex:1;min-width:10rem" /><button class="mf-btn" type="button" data-svc-save="' + esc(sv.id) + '">حفظ</button></div></div>';
       }).join('');
     hub.querySelectorAll('[data-hub-connect]').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -1421,8 +1418,8 @@
       [['auto', I.getLang() === 'ar' ? 'تلقائي' : 'Auto'], ['dark', I.getLang() === 'ar' ? 'داكن' : 'Dark'], ['light', I.getLang() === 'ar' ? 'فاتح' : 'Light']].map(function (x) { return '<button class="mf-btn' + (themeChoice() === x[0] ? ' primary' : '') + '" type="button" data-theme-pick="' + x[0] + '">' + esc(x[1]) + '</button>'; }).join('') + '</div></div>' +
       '<div class="mf-card" id="notifyCard"><h3>🔔 ' + esc(I.getLang() === 'ar' ? 'الإشعارات' : 'Notifications') + '</h3><p class="mf-muted" id="notifyState" aria-live="polite"></p><div class="mf-row-actions"><button class="mf-btn primary" id="notifyToggle" type="button"></button><button class="mf-btn" id="notifyTest" type="button">' + esc(I.getLang() === 'ar' ? 'إشعار تجريبي' : 'Test') + '</button></div></div>' +
       '<div class="mf-card"><h3>' + esc(t('privacyNote')) + '</h3><p class="mf-muted">' + esc(t('browserLimits')) + '</p>' +
-      '<div class="mf-row-actions"><button class="mf-btn" id="exportProject">' + esc(t('exportProject')) + '</button><button class="mf-btn" id="importProject">' + esc(t('importProject')) + '</button><input type="file" id="importFile" accept="application/json" hidden /></div>' +
-      '<div class="mf-row-actions"><button class="mf-btn primary" id="backupAll">' + esc(t('backupAll')) + '</button><button class="mf-btn" id="restoreAll">' + esc(t('restoreAll')) + '</button><input type="file" id="restoreFile" accept="application/json" hidden /></div>' +
+      '<div class="mf-row-actions"><button class="mf-btn" id="exportProject">' + esc(t('exportProject')) + '</button><button class="mf-btn" id="importProject">' + esc(t('importProject')) + '</button><input type="file" id="importFile" aria-label="' + esc(t('importProject')) + '" accept="application/json" hidden /></div>' +
+      '<div class="mf-row-actions"><button class="mf-btn primary" id="backupAll">' + esc(t('backupAll')) + '</button><button class="mf-btn" id="restoreAll">' + esc(t('restoreAll')) + '</button><input type="file" id="restoreFile" aria-label="' + esc(t('restoreAll')) + '" accept="application/json" hidden /></div>' +
       '<p class="mf-muted" id="backupStatus" aria-live="polite">' + esc(t('backupNote')) + '</p></div>';
 
     (function () {
