@@ -2,7 +2,7 @@
    No shared caches/keys with other apps. No secrets. */
 (function () {
   'use strict';
-  var VERSION = '20261210pwa228';
+  var VERSION = '20261210pwa229';
   var deferredPrompt = null, installed = false, versionCheckAt = 0, versionCheckPromise = null, updateNotice = null, dismissedUpdateVersion = '';
   var standalone = !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 

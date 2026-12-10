@@ -2,11 +2,15 @@
 /* المفسّر — secure local file bridge.
    Serves the app (read-only) AND a restricted file API scoped to explicitly granted roots.
    - No access outside granted roots. Blocks path traversal, absolute paths, drive letters, UNC, NUL.
-   - Rejects symlink escape (lstat on every component + realpath containment).
+   - Rejects symlink/reparse escape; on Windows a native helper opens + holds every
+     parent component by handle, rejects reparse points, re-checks under lock,
+     uses root-relative atomic rename; no insecure fallback. (Non-Windows retains
+     legacy checks until a POSIX openat backend is added.)
+   - Parent-component TOCTOU is not deferred to post-check scans on Windows.
    - Destructive ops (delete / overwrite) require explicit confirmation.
    - Read-only mode available. Append-only operation log inside `.mufassir/` (never logs file contents/secrets).
    - CORS limited to localhost origins. Random per-run token.
-   Node built-ins only. No secrets stored in the repo. */
+   Native Windows helper + Node built-ins; no secrets stored in the repo. */
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -14,6 +18,7 @@ const http = require('http');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
 const safepath = require(path.join(__dirname, '..', 'research', 'safepath.js'));
+const safeFs = require(path.join(__dirname, 'safe-fs.js'));
 
 const IS_WIN = process.platform === 'win32';
 const APP_ROOT = path.resolve(__dirname, '..');           // Explorer/
@@ -86,6 +91,7 @@ function logOp(root, kind, detail) {
   // A read-only grant must stay untouched: keep the in-memory log, don't write into the root.
   if (root.readonly) return;
   try {
+    if (IS_WIN) { safeFs.append(root.real, '.mufassir/operations.log', JSON.stringify(entry) + '\n'); return; }
     const dir = path.join(root.real, '.mufassir');
     fs.mkdirSync(dir, { recursive: true });
     fs.appendFileSync(path.join(dir, 'operations.log'), JSON.stringify(entry) + '\n', 'utf8');
@@ -216,6 +222,11 @@ const server = http.createServer(async (req, res) => {
 
       if (api === 'list' && req.method === 'GET') {
         const { root, rel, abs } = resolveSafe(url.searchParams.get('root'), url.searchParams.get('path') || '');
+        if (IS_WIN) {
+          const entries = safeFs.list(root.real, rel);   // native holds parents + rejects reparse; no insecure fallback
+          logOp(root, 'list', { path: rel });
+          sendJson(res, 200, { entries }); return;
+        }
         const st = fs.lstatSync(abs);
         if (!st.isDirectory()) { sendJson(res, 400, { error: 'ليس مجلداً', code: 'NOT_DIR' }); return; }
         const names = fs.readdirSync(abs).filter(n => !SKIP.has(n));
@@ -230,6 +241,16 @@ const server = http.createServer(async (req, res) => {
 
       if (api === 'read' && req.method === 'GET') {
         const { root, rel, abs } = resolveSafe(url.searchParams.get('root'), url.searchParams.get('path') || '');
+        if (IS_WIN) {
+          let buf; try { buf = safeFs.read(root.real, rel, MAX_READ); } catch (e) {
+            if (e.code === 'TOO_LARGE') { sendJson(res, 413, { error: e.message, code: e.code }); return; }
+            if (e.code === 'NOT_FILE' || e.code === 'IS_DIR' || e.code === 'NOT_DIR') { sendJson(res, 400, { error: e.message, code: e.code === 'IS_DIR' ? 'NOT_FILE' : e.code }); return; }
+            throw e;
+          }
+          logOp(root, 'read', { path: rel, bytes: buf.length });
+          if (url.searchParams.get('encoding') === 'base64') { sendJson(res, 200, { base64: buf.toString('base64'), bytes: buf.length }); return; }
+          res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': buf.length }); res.end(buf); return;
+        }
         let buf; try { buf = readFileNoFollow(abs, MAX_READ); } catch (e) {
           if (e.code === 'TOO_LARGE') { sendJson(res, 413, { error: e.message, code: e.code }); return; }
           if (e.code === 'NOT_FILE') { sendJson(res, 400, { error: e.message, code: e.code }); return; }
@@ -247,6 +268,13 @@ const server = http.createServer(async (req, res) => {
         if (rel === '') { sendJson(res, 400, { error: 'المسار فارغ', code: 'PATH_INVALID' }); return; }
         const data = Buffer.from(body.base64 || '', 'base64');
         if (data.length > MAX_WRITE) { sendJson(res, 413, { error: 'الملف كبير جداً', code: 'TOO_LARGE' }); return; }
+        if (IS_WIN) {
+          // Native helper re-checks existence, reparse, directory, parents, confirmation-required
+          // state atomically under held directory handles; temp + rename is inside the helper.
+          safeFs.writeAtomic(root.real, rel, data, Boolean(body.overwrite && body.confirm));
+          logOp(root, 'write', { path: rel, bytes: data.length, overwrite: !!body.overwrite });
+          sendJson(res, 200, { ok: true, path: rel, bytes: data.length }); return;
+        }
         // ensure parent dir exists inside root, no symlink on parent
         const parent = path.dirname(abs);
         fs.mkdirSync(parent, { recursive: true });
@@ -267,6 +295,7 @@ const server = http.createServer(async (req, res) => {
         const body = JSON.parse((await readBody(req)).toString('utf8') || '{}');
         const { root, rel, abs } = resolveSafe(body.root, body.path || '');
         assertWritable(root); if (rel === '') { sendJson(res, 400, { error: 'المسار فارغ', code: 'PATH_INVALID' }); return; }
+        if (IS_WIN) { safeFs.mkdir(root.real, rel); logOp(root, 'mkdir', { path: rel }); sendJson(res, 200, { ok: true, path: rel }); return; }
         fs.mkdirSync(abs, { recursive: true }); const real = fs.realpathSync(abs); if (!inside(root.real, real)) { sendJson(res, 403, { error: 'رابط رمزي', code: 'SYMLINK_ESCAPE' }); return; }
         logOp(root, 'mkdir', { path: rel }); sendJson(res, 200, { ok: true, path: rel }); return;
       }
@@ -276,6 +305,7 @@ const server = http.createServer(async (req, res) => {
         if (!body.confirm) { sendJson(res, 400, { error: 'الحذف يتطلب تأكيداً صريحاً', code: 'CONFIRM_REQUIRED' }); return; }
         const { root, rel, abs } = resolveSafe(body.root, body.path || '');
         assertWritable(root); if (rel === '') { sendJson(res, 400, { error: 'لا يمكن حذف الجذر', code: 'PATH_ROOT' }); return; }
+        if (IS_WIN) { safeFs.remove(root.real, rel, !!body.recursive); logOp(root, 'delete', { path: rel }); sendJson(res, 200, { ok: true, path: rel }); return; }
         const st = fs.lstatSync(abs); if (st.isSymbolicLink()) { sendJson(res, 403, { error: 'الروابط الرمزية ممنوعة', code: 'SYMLINK_DENIED' }); return; }
         if (st.isDirectory()) { if (body.recursive) fs.rmSync(abs, { recursive: true, force: false }); else fs.rmdirSync(abs); }
         else fs.unlinkSync(abs);
@@ -312,7 +342,7 @@ const server = http.createServer(async (req, res) => {
     }
     res.writeHead(404); res.end('not found');
   } catch (e) {
-    sendJson(res, (e && e.code === 'PATH_TRAVERSAL' || e.code === 'PATH_ABSOLUTE' || e.code === 'PATH_ESCAPE' || e.code === 'SYMLINK_DENIED' || e.code === 'SYMLINK_ESCAPE' || e.code === 'ROOT_DENIED' || e.code === 'PATH_DRIVE' || e.code === 'PATH_UNC' || e.code === 'PATH_NUL' || e.code === 'PATH_WIN_RESERVED') ? 403 : 400, { error: e.message, code: e.code || 'ERROR' });
+    sendJson(res, e.code === 'NEEDS_CONFIRM' ? 409 : ((e && e.code === 'PATH_TRAVERSAL' || e.code === 'PATH_ABSOLUTE' || e.code === 'PATH_ESCAPE' || e.code === 'SYMLINK_DENIED' || e.code === 'SYMLINK_ESCAPE' || e.code === 'ROOT_DENIED' || e.code === 'PATH_DRIVE' || e.code === 'PATH_UNC' || e.code === 'PATH_NUL' || e.code === 'PATH_WIN_RESERVED') ? 403 : 400), { error: e.message, code: e.code || 'ERROR' });
   }
 });
 

@@ -28,11 +28,6 @@
   var state = {
     session: null,
     user: null,
-    factors: [],
-    enroll: null,
-    aal: 'aal1',
-    nextLevel: 'aal1',
-    requiresTotp: false,
     loading: true,
     error: null
   };
@@ -155,13 +150,6 @@
     });
   }
 
-  function computeAal() {
-    var payload = jwtPayload(state.session && state.session.access_token) || {};
-    state.aal = payload.aal || 'aal1';
-    var verified = state.factors.filter(function (f) { return f.status === 'verified'; });
-    state.nextLevel = verified.length ? 'aal2' : 'aal1';
-    state.requiresTotp = state.nextLevel === 'aal2' && state.aal !== 'aal2';
-  }
   function currentUserId() {
     var payload = jwtPayload(state.session && state.session.access_token) || {};
     return String(payload.sub || (state.user && state.user.id) || '');
@@ -170,9 +158,7 @@
     if (!state.session || !state.session.access_token) return Promise.resolve(null);
     return api('/user', { token: state.session.access_token }).then(function (user) {
       state.user = user || null;
-      state.factors = Array.isArray(user && user.factors) ? user.factors : [];
       state.error = null;
-      computeAal();
       emit();
       return user;
     }).catch(function (e) {
@@ -200,17 +186,12 @@
     state.session = normalized;
     state.error = null;
     storeSession(normalized);
-    if (skipUser) { computeAal(); emit(); return Promise.resolve(normalized); }
+    if (skipUser) { emit(); return Promise.resolve(normalized); }
     return loadUser().then(function () { return normalized; });
   }
   function clearSession() {
     state.session = null;
     state.user = null;
-    state.factors = [];
-    state.enroll = null;
-    state.aal = 'aal1';
-    state.nextLevel = 'aal1';
-    state.requiresTotp = false;
     storeSession(null);
   }
   var refreshPromise = null;
@@ -346,51 +327,6 @@
       .catch(function () { return { ok: true }; });
   }
 
-  /* ── optional TOTP (Supabase MFA) ───────────────────────────────────────── */
-  function enrollTotp() {
-    return ensureToken().then(function (token) {
-      return api('/factors', {
-        method: 'POST',
-        token: token,
-        body: { factor_type: 'totp', friendly_name: 'MDM1 Office', issuer: 'MDM1 Office' }
-      });
-    }).then(function (factor) {
-      state.enroll = factor;
-      state.factors = [factor].concat(state.factors.filter(function (f) { return f.id !== factor.id; }));
-      emit();
-      return {
-        id: factor.id,
-        secret: factor.totp && factor.totp.secret,
-        uri: factor.totp && factor.totp.uri,
-        qrCode: factor.totp && factor.totp.qr_code
-      };
-    });
-  }
-  function verifyTotp(code, factorId) {
-    var codeText = String(code || '').replace(/\D/g, '').slice(0, 6);
-    if (codeText.length !== 6) return Promise.reject(new Error('أدخل رمزاً مكوّناً من 6 أرقام.'));
-    var target = factorId || (state.enroll && state.enroll.id) ||
-      (state.factors.filter(function (f) { return f.status === 'verified'; })[0] || {}).id ||
-      (state.factors[0] || {}).id;
-    if (!target) return Promise.reject(new Error('لا يوجد عامل مصادقة — فعّل TOTP أولاً.'));
-    return ensureToken().then(function (token) {
-      return api('/factors/' + encodeURIComponent(target) + '/challenge', { method: 'POST', token: token, body: {} });
-    }).then(function (challenge) {
-      return ensureToken().then(function (token) {
-        return api('/factors/' + encodeURIComponent(target) + '/verify', {
-          method: 'POST',
-          token: token,
-          body: { challenge_id: challenge.id, code: codeText }
-        });
-      });
-    }).then(function (session) {
-      state.enroll = null;
-      return adoptSession(session);
-    }).then(function () {
-      return { ok: true, message: 'تم تفعيل/التحقق من المصادقة الثنائية.' };
-    });
-  }
-
   function status() {
     var provider = ((state.user && state.user.app_metadata && state.user.app_metadata.provider) || 'email');
     var signedIn = Boolean(state.session && state.session.access_token);
@@ -406,12 +342,7 @@
       userId: userId,
       email: (state.user && state.user.email) || '',
       provider: provider,
-      aal: state.aal,
-      nextLevel: state.nextLevel,
-      requiresTotp: Boolean(state.requiresTotp),
-      factors: state.factors.length,
-      verifiedFactors: state.factors.filter(function (f) { return f.status === 'verified'; }).length,
-      messagingReady: googleReady && !state.requiresTotp,
+      messagingReady: googleReady,
       error: state.error || ''
     };
   }
@@ -425,9 +356,6 @@
       '.office-modal-card.auth-card{max-width:540px;}',
       '.office-modal-card textarea{width:100%;box-sizing:border-box;background:#0b0b0e;border:1px solid #2a2a33;border-radius:9px;padding:9px 11px;color:#eef2ff;font-family:inherit;font-size:13px;}',
       '.auth-note{font-size:11.5px;color:#9aa3b2;line-height:1.8;border-right:2px solid rgba(201,168,76,.55);padding-right:10px;margin:12px 0;}',
-      '.auth-qr{display:flex;justify-content:center;margin:10px 0;}',
-      '.auth-qr img{width:168px;height:168px;background:#fff;border-radius:10px;padding:6px;box-sizing:border-box;}',
-      '.auth-secret{direction:ltr;display:inline-block;font-family:ui-monospace,monospace;font-size:12px;color:#e8c96a;background:#0b0b0e;border:1px solid #2a2a33;border-radius:7px;padding:5px 8px;}',
       '.auth-provider{display:flex;align-items:center;justify-content:center;gap:8px;}',
       '.auth-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;align-items:end;}',
       '.auth-grid label{font-size:11px;color:#9aa3b2;display:block;margin:0 0 4px;}',
@@ -443,23 +371,20 @@
     if (s.error) return '⚠️ ' + s.error;
     if (!s.signedIn) return '🔒 المكتب مقفل — تسجيل الدخول بحساب Google إلزامي لقراءة بياناتك من Supabase.';
     if (!s.googleReady) return '⚠️ الحساب الحالي (' + s.provider + ') غير مسموح به داخل المكتب. سجّل الدخول بحساب Google.';
-    if (s.requiresTotp) return '🔐 الحساب مرتبط (' + s.email + ') — مطلوب رمز المصادقة الثنائية لتفعيل الإرسال.';
-    return '✅ هوية Google مؤكدة' + (s.email ? ' — ' + s.email : '') +
-      (s.verifiedFactors ? ' · حماية ثنائية مفعّلة' : ' · حماية ثنائية غير مفعّلة');
+    return '✅ هوية Google مؤكدة' + (s.email ? ' — ' + s.email : '');
   }
   function updatePanelStatus() {
     var el = document.getElementById('mdm1AuthStatus');
     if (!el) return;
     el.textContent = statusText();
-    el.className = 'office-status' + (status().officeReady && !status().requiresTotp ? ' ok' : '');
+    el.className = 'office-status' + (status().officeReady ? ' ok' : '');
   }
-  /* identity_get returns { ok, identities, telegram, whatsapp, google_email }. */
+  /* identity_get returns { ok, identities, whatsapp, google_email }. */
   function fetchLinked(el) {
     if (!el) return Promise.resolve(null);
     return relay('identity_get', {}).then(function (r) {
       var i = (r && r.identities) || r || {};
       var parts = [];
-      if (i.telegram) parts.push('تيليجرام: ' + i.telegram);
       if (i.whatsapp) parts.push('واتساب: ' + i.whatsapp);
       if (i.google_email) parts.push('Google: ' + i.google_email);
       if (i.updated_at) parts.push('آخر تحديث: ' + i.updated_at);
@@ -488,10 +413,6 @@
     modal.id = 'mdm1AuthModal';
     modal.className = 'office-modal';
     var s = status();
-    var verified = s.verifiedFactors > 0;
-    var enroll = state.enroll;
-    var qr = enroll && enroll.totp && enroll.totp.qr_code;
-    var secret = enroll && enroll.totp && enroll.totp.secret;
     modal.innerHTML =
       '<div class="office-modal-card auth-card">' +
       '<h2>👤 الحساب والهوية</h2>' +
@@ -503,7 +424,7 @@
       (!s.signedIn ? '' : !s.googleReady ?
         '<div id="mdm1AuthFormMsg" class="office-status err">هذا الحساب غير مسموح به داخل المكتب. سجّل الخروج ثم أدخل بحساب Google.</div>' +
         '<div class="office-actions"><button class="office-btn" id="mdm1AuthSignout" type="button">تسجيل الخروج</button></div>' :
-        '<div id="mdm1AuthFormMsg" class="office-status quota">أدخل كود الدولة والرقم المحلي لتيليجرام/واتساب، أو اختر Google لربط بريدك عبر تسجيل الدخول.</div>' +
+        '<div id="mdm1AuthFormMsg" class="office-status quota">أدخل كود الدولة والرقم المحلي لواتساب، أو اختر Google لربط بريدك عبر تسجيل الدخول.</div>' +
         '<label style="margin-top:16px;">📲 ربط القنوات برمز OTP</label>' +
         '<div class="auth-grid">' +
         '<div><label>كود الدولة</label><select id="mdm1OtpDial">' +
@@ -512,7 +433,7 @@
         '</select></div>' +
         '<div><label>رقم الهاتف (بدون رمز الدولة)</label><input id="mdm1OtpPhone" type="tel" inputmode="tel" dir="ltr" placeholder="1xxxxxxxxx" autocomplete="tel-national" /></div>' +
         '<div><label>القناة</label><select id="mdm1OtpChannel">' +
-        '<option value="telegram">تيليجرام</option><option value="whatsapp">واتساب</option><option value="google">Google</option>' +
+        '<option value="whatsapp">واتساب</option><option value="google">Google</option>' +
         '</select></div></div>' +
         '<div class="office-actions">' +
         '<button class="office-btn" id="mdm1OtpSend" type="button">📤 إرسال الكود</button>' +
@@ -520,14 +441,7 @@
         '</div>' +
         '<input id="mdm1OtpCode" type="text" inputmode="numeric" maxlength="6" placeholder="الكود المكوّن من 6 أرقام" style="margin-top:7px;" />' +
         '<div id="mdm1LinkedChannels" class="auth-linked">جارٍ قراءة القنوات المرتبطة...</div>' +
-        '<label style="margin-top:16px;">🔐 المصادقة الثنائية (اختيارية — TOTP)</label>' +
-        '<p>تطبيق مصادقة مثل Google Authenticator أو Authy. إن كان العامل مفعّلاً سيُطلب الرمز عند كل جلسة جديدة.</p>' +
-        (qr ? '<div class="auth-qr"><img src="data:image/svg+xml;utf-8,' + encodeURIComponent(qr) + '" alt="QR" /></div>' +
-          '<p>أو أدخل المفتاح يدوياً: <span class="auth-secret"></span></p>' : '') +
-        '<input id="mdm1TotpCode" type="text" inputmode="numeric" maxlength="6" placeholder="رمز TOTP من 6 أرقام" />' +
         '<div class="office-actions">' +
-        '<button class="office-btn" id="mdm1AuthEnroll" type="button">' + (verified ? '✅ ثنائي مفعّل' : 'تفعيل TOTP') + '</button>' +
-        '<button class="office-btn" id="mdm1AuthVerify" type="button">تحقق من TOTP</button>' +
         '<button class="office-btn" id="mdm1AuthSignout" type="button">تسجيل الخروج</button>' +
         '</div>') +
       '<div class="office-actions"><button class="office-btn primary" id="mdm1AuthClose" type="button">إغلاق</button></div>' +
@@ -537,8 +451,6 @@
     var q = function (id) { return modal.querySelector('#' + id); };
     q('mdm1AuthStatus').textContent = statusText();
     q('mdm1AuthGoogle').textContent = s.googleReady ? '✅ Google مرتبط — ' + s.email : 'متابعة عبر Google';
-    var secretEl = modal.querySelector('.auth-secret');
-    if (secretEl) secretEl.textContent = secret || '';
     function formMsg(text, cls) {
       var el = q('mdm1AuthFormMsg');
       if (!el) return;
@@ -605,15 +517,6 @@
         } catch (e) { formMsg('❌ ' + e.message, 'err'); }
       };
     }
-    if (q('mdm1AuthEnroll')) {
-      q('mdm1AuthEnroll').onclick = function () {
-        if (status().verifiedFactors) { formMsg('المصادقة الثنائية مفعّلة بالفعل.', ''); return; }
-        run(enrollTotp(), 'جارٍ إنشاء سر المصادقة...');
-      };
-      q('mdm1AuthVerify').onclick = function () {
-        run(verifyTotp(q('mdm1TotpCode').value), 'جارٍ التحقق من TOTP...');
-      };
-    }
     if (q('mdm1AuthSignout')) q('mdm1AuthSignout').onclick = function () {
       run(signOut(), 'جارٍ تسجيل الخروج...');
     };
@@ -622,7 +525,7 @@
     function render() {
       var scroll = modal.querySelector('.office-modal-card').scrollTop;
       var keep = {};
-      ['mdm1TotpCode', 'mdm1OtpCode', 'mdm1OtpPhone', 'mdm1OtpDial', 'mdm1OtpChannel'].forEach(function (id) {
+      ['mdm1OtpCode', 'mdm1OtpPhone', 'mdm1OtpDial', 'mdm1OtpChannel'].forEach(function (id) {
         if (q(id)) keep[id] = q(id).value;
       });
       openPanel();
@@ -694,8 +597,6 @@
     openPanel: openPanel,
     signInWithGoogle: signInWithGoogle,
     signOut: signOut,
-    enrollTotp: enrollTotp,
-    verifyTotp: verifyTotp,
     /* Both names are public: standalone.js may use either accessor. */
     accessToken: ensureToken,
     getToken: ensureToken,
