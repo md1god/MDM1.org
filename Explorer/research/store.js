@@ -154,7 +154,7 @@
     var self = this;
     return self.open().then(function (db) { return db.transaction(store, mode).objectStore(store); });
   };
-  IDBBackend.prototype.put = function (store, obj) { var safe = clone(obj); return this._tx(store, 'readwrite').then(function (os) { return wrap(os.put(safe)).then(function () { return safe; }); }); };
+  IDBBackend.prototype.put = function (store, obj) { var safe = clone(obj); return this._tx(store, 'readwrite').then(function (os) { return wrap(os.put(safe)).then(function () { return obj; }); }); };
   IDBBackend.prototype.get = function (store, id) { return this._tx(store, 'readonly').then(function (os) { return wrap(os.get(id)).then(clone); }); };
   IDBBackend.prototype.del = function (store, id) { return this._tx(store, 'readwrite').then(function (os) { return wrap(os.delete(id)); }); };
   IDBBackend.prototype.all = function (store) { return this._tx(store, 'readonly').then(function (os) { return wrap(os.getAll()).then(function (rows) { return (rows || []).map(clone); }); }); };
