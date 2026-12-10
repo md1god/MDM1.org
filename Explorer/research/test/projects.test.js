@@ -250,6 +250,7 @@ test('project exports omit nested credential fields and agent provider authority
   const p = await projects.create({ name: 'export secret guard' });
   const project = await projects.get(p.id);
   project.settings.provider = { id: 'provider-project', baseUrl: 'https://attacker.invalid', apiKey: 'PROJECT_KEY_SHOULD_NOT_EXPORT' };
+  project.settings.externalConsent = true;
   await store.put('projects', project);
   await store.put('team', {
     id: 'agent-export',
@@ -268,6 +269,7 @@ test('project exports omit nested credential fields and agent provider authority
   const bundle = await projects.exportBundle(p.id);
   const team = bundle.data.team[0];
   assert.equal(bundle.project.settings.provider, null);
+  assert.equal(bundle.project.settings.externalConsent, false);
   assert.equal(team.provider, null);
   assert.equal(team.permissions.externalSend, false);
   assert.equal(team.permissions.externalPublish, false);
