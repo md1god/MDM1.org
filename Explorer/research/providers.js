@@ -293,7 +293,9 @@
 
   var webLLMModulePromise = null, webLLMEngine = null, webLLMModel = null, webLLMLoading = null;
   async function getWebLLMModule(provider) {
-    var url = provider.moduleUrl || (root.OFFICE_CONFIG && root.OFFICE_CONFIG.webllm && root.OFFICE_CONFIG.webllm.moduleUrl);
+    // The executable module URL is deployment configuration, never project/import data.
+    // A saved provider must not be able to turn model selection into arbitrary script import.
+    var url = root.OFFICE_CONFIG && root.OFFICE_CONFIG.webllm && root.OFFICE_CONFIG.webllm.moduleUrl;
     if (!url) throw new Error('رابط مكتبة WebLLM غير مضبوط في OFFICE_CONFIG.webllm.moduleUrl.');
     if (!webLLMModulePromise) {
       webLLMModulePromise = import(url).catch(function (error) { webLLMModulePromise = null; throw new Error('تعذر تحميل مكتبة WebLLM: ' + (error.message || error)); });
