@@ -196,7 +196,7 @@ static void tempName(std::wstring& name){wchar_t rnd[32];unsigned seed=(unsigned
 static bool writeTempAndRename(HANDLE parent,const std::wstring& finalName,const std::vector<unsigned char>& data,bool overwrite,Failure& err){
   bool exists=false;if(!checkFinal(parent,finalName,overwrite,exists,err))return false;(void)exists;
   std::wstring tmpName;tempName(tmpName);UNICODE_STRING tname;RtlInitUnicodeString(&tname,tmpName.c_str());OBJECT_ATTRIBUTES toa=objAttr(parent,&tname);IO_STATUS_BLOCK ios{};
-  HANDLE tmp=nullptr;NTSTATUS st=NtCreateFile(&tmp,FILE_WRITE_DATA|FILE_WRITE_ATTRIBUTES|SYNCHRONIZE|DELETE,&toa,&ios,nullptr,FILE_ATTRIBUTE_TEMPORARY,SHARE_RW,FILE_CREATE_X,FILE_NON_DIRECTORY_FILE|FILE_OPEN_REPARSE_POINT|FILE_SYNCHRONOUS_IO_NONALERT,nullptr,0);if(!ok(st)){err=ntFail(st,"temporary create");return false;}
+  HANDLE tmp=nullptr;NTSTATUS st=NtCreateFile(&tmp,FILE_WRITE_DATA|FILE_WRITE_ATTRIBUTES|SYNCHRONIZE|DELETE,&toa,&ios,nullptr,FILE_ATTRIBUTE_TEMPORARY,0,FILE_CREATE_X,FILE_NON_DIRECTORY_FILE|FILE_OPEN_REPARSE_POINT|FILE_SYNCHRONOUS_IO_NONALERT,nullptr,0);if(!ok(st)){err=ntFail(st,"temporary create");return false;}
   bool good=false;size_t done=0;
   while(done<data.size()){ULONG chunk=(ULONG)std::min<size_t>(data.size()-done,1024*1024);ULONG wrote=0;IO_STATUS_BLOCK ws{};st=NtWriteFile(tmp,nullptr,nullptr,nullptr,&ws,(PVOID)(data.data()+done),chunk,nullptr,nullptr);if(!ok(st)){err=ntFail(st,"temporary write");goto cleanup;}ULONG n=(ULONG)ws.Information;if(n==0){err=fail("ERROR","short write");goto cleanup;}done+=n;}
   {IO_STATUS_BLOCK fs{};NtFlushBuffersFile(tmp,&fs);}
