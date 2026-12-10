@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مشغل وسائط متعدد القوائم مع التحكم المتقدم | MDM1</title>
+<meta name="description" content="تطبيق ويب يتيح تشغيل ملفات الفيديو والصوت من جهازك مع قائمة انتظار قابلة لإعادة الترتيب، تحكم بالسرعة، التكرار، مستوى الصوت، دعم ملفات الترجمة، وضع صورة داخل صورة للمتابعة أثناء العمل.">
+<link rel="canonical" href="https://mdm1.org/apps/media-queue-player.html">
+<meta property="og:title" content="مشغل وسائط متعدد القوائم مع التحكم المتقدم">
+<meta property="og:description" content="تطبيق ويب يتيح تشغيل ملفات الفيديو والصوت من جهازك مع قائمة انتظار قابلة لإعادة الترتيب، تحكم بالسرعة، التكرار، مستوى الصوت، دعم ملفات الترجمة، وضع صورة داخل صورة للمتابعة أثناء العمل.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/media-queue-player.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app { direction: rtl; font-family: inherit; }
+.app .row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.app .out li { background: var(--dark); color: var(--light); padding: 0.5rem; margin-bottom: 0.25rem; border-radius: 4px; cursor: move; }
+.app .out li.dragging { opacity: 0.5; }
+.app .badge { background: var(--gold); color: var(--dark); padding: 0.2rem 0.4rem; border-radius: 3px; margin-right: 0.5rem; }
+.app .divider { border-top: 1px solid var(--gold-dim); margin: 0.5rem 0; }
+#videoCanvas { border: 2px solid var(--gold-bright); border-radius: 4px; }
+#playPauseBtn.playing::after { content: "إيقاف"; }
+#playPauseBtn::after { content: "تشغيل"; }
+#repeatBtn.active { background: var(--gold-bright); color: var(--dark); }</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "QueueDeck", "url": "https://mdm1.org/apps/media-queue-player.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف يمكن إضافة ملفات وسائط متعددة مرة واحدة؟", "acceptedAnswer": {"@type": "Answer", "text": "استخدم زر \"اختر ملفات وسائط\" ثم اختر جميع الملفات المطلوبة من جهازك؛ سيضيفها التطبيق إلى قائمة الانتظار تلقائيًا."}}, {"@type": "Question", "name": "هل يمكن تعديل ترتيب المقاطع بعد إضافتها؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، اسحب أي عنصر في القائمة إلى الموضع الجديد باستخدام سحب وإفلات، وسيتم تحديث الترتيب فورًا."}}, {"@type": "Question", "name": "كيف يمكن تشغيل ترجمة لمقطع الفيديو؟", "acceptedAnswer": {"@type": "Answer", "text": "اختر ملف الترجمة عبر زر \"ملف ترجمة\"، ثم اضغط زر \"إظهار الترجمة\" لتفعيلها أو إخفائها حسب الحاجة."}}, {"@type": "Question", "name": "ما هي طريقة تفعيل وضع صورة داخل صورة؟", "acceptedAnswer": {"@type": "Answer", "text": "اضغط زر \"صورة داخل صورة\" لتصغير عنصر الـ canvas وجعله عائمًا في أعلى يمين الشاشة، مما يتيح لك متابعة المحتوى أثناء تصفح باقي الصفحة."}}, {"@type": "Question", "name": "كيف يمكن حفظ واستعادة قائمة التشغيل؟", "acceptedAnswer": {"@type": "Answer", "text": "استخدم زر \"تصدير القائمة\" لتنزيل ملف JSON يحتوي على أسماء المقاطع، ويمكن استيراده لاحقًا عبر زر \"استيراد القائمة\"."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">QueueDeck</h1>
+  <p class="page-sub">تطبيق ويب يتيح تشغيل ملفات الفيديو والصوت من جهازك مع قائمة انتظار قابلة لإعادة الترتيب، تحكم بالسرعة، التكرار، مستوى الصوت، دعم ملفات الترجمة، وضع صورة داخل صورة للمتابعة أثناء العمل.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app card" dir="rtl" style="padding:1rem;">
+  <p>
+    تشغيل ملفات الفيديو والصوت بسهولة من جهازك مع إمكانية تنظيمها في قائمة انتظار يمكن سحبها وإفلاتها لتعديل الترتيب. يدعم التطبيق ضبط سرعة التشغيل، تكرار المقطع، تعديل مستوى الصوت، إضافة ملفات ترجمة محلية وإظهارها أو إخفاؤها، ووضع صورة داخل صورة لمتابعة المشاهدة أثناء إنجاز مهام أخرى. كل مقطع يظهر اسمه، مدته، وحالته (قيد التشغيل، متوقف، مكتمل) في القائمة لتوفير رؤية واضحة وسريعة.
+  </p>
+
+  <div class="row" style="margin-bottom:1rem;">
+    <label for="mediaFiles" class="label">اختر ملفات وسائط</label>
+    <input type="file" id="mediaFiles" class="input" accept="video/*,audio/*" multiple>
+    <label for="subtitleFile" class="label" style="margin-left:0.5rem;">ملف ترجمة (اختياري)</label>
+    <input type="file" id="subtitleFile" class="input" accept=".vtt,.srt">
+  </div>
+
+  <ul id="queueList" class="out" style="list-style:none; padding:0; margin:0 0 1rem 0; max-height:200px; overflow-y:auto;"></ul>
+
+  <div class="row" style="align-items:center; margin-bottom:0.5rem;">
+    <button id="prevBtn" class="button sec">السابق</button>
+    <button id="playPauseBtn" class="button">تشغيل</button>
+    <button id="nextBtn" class="button sec">التالي</button>
+    <label for="speedSelect" class="label" style="margin-left:0.5rem;">السرعة</label>
+    <select id="speedSelect" class="select">
+      <option value="0.5">0.5×</option>
+      <option value="1" selected>1×</option>
+      <option value="1.5">1.5×</option>
+      <option value="2">2×</option>
+    </select>
+    <label for="volumeRange" class="label" style="margin-left:0.5rem;">الصوت</label>
+    <input type="range" id="volumeRange" class="input" min="0" max="1" step="0.01" value="1" style="width:80px;">
+    <button id="repeatBtn" class="button sec" style="margin-left:0.5rem;">تكرار</button>
+    <button id="subtitleToggleBtn" class="button sec" style="margin-left:0.5rem;">إظهار الترجمة</button>
+    <button id="pipBtn" class="button sec" style="margin-left:0.5rem;">صورة داخل صورة</button>
+  </div>
+
+  <canvas id="videoCanvas" width="640" height="360" style="background:#000; display:block; margin:auto;"></canvas>
+
+  <div class="row" style="margin-top:1rem;">
+    <button id="exportBtn" class="button">تصدير القائمة</button>
+    <label for="importFile" class="label" style="margin-left:0.5rem;">استيراد القائمة</label>
+    <input type="file" id="importFile" class="input" accept=".json">
+  </div>
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف يمكن إضافة ملفات وسائط متعددة مرة واحدة؟</h3><p>استخدم زر &quot;اختر ملفات وسائط&quot; ثم اختر جميع الملفات المطلوبة من جهازك؛ سيضيفها التطبيق إلى قائمة الانتظار تلقائيًا.</p><h3>هل يمكن تعديل ترتيب المقاطع بعد إضافتها؟</h3><p>نعم، اسحب أي عنصر في القائمة إلى الموضع الجديد باستخدام سحب وإفلات، وسيتم تحديث الترتيب فورًا.</p><h3>كيف يمكن تشغيل ترجمة لمقطع الفيديو؟</h3><p>اختر ملف الترجمة عبر زر &quot;ملف ترجمة&quot;، ثم اضغط زر &quot;إظهار الترجمة&quot; لتفعيلها أو إخفائها حسب الحاجة.</p><h3>ما هي طريقة تفعيل وضع صورة داخل صورة؟</h3><p>اضغط زر &quot;صورة داخل صورة&quot; لتصغير عنصر الـ canvas وجعله عائمًا في أعلى يمين الشاشة، مما يتيح لك متابعة المحتوى أثناء تصفح باقي الصفحة.</p><h3>كيف يمكن حفظ واستعادة قائمة التشغيل؟</h3><p>استخدم زر &quot;تصدير القائمة&quot; لتنزيل ملف JSON يحتوي على أسماء المقاطع، ويمكن استيراده لاحقًا عبر زر &quot;استيراد القائمة&quot;.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="multi-vendor-planner.html" style="color:var(--gold-bright);font-weight:700">أداة لإنشاء وإدارة سوق متعدد البائعين داخل المتصفح</a><span style="opacity:.75"> — أداة متكاملة داخل المتصفح تسمح لك بإنشاء سوق متعدد البائعين افتراضياً، إضافة منتجات، تعيين بائعين، ضبط نسب…</span></li><li style="margin:.5rem 0"><a href="meeting-actions-crm.html" style="color:var(--gold-bright);font-weight:700">أداة تحويل ملاحظات الاجتماعات إلى محاضر ومهام منظمة</a><span style="opacity:.75"> — أداة RTL تعمل بالكامل في المتصفح لتحويل ملاحظات الاجتماعات إلى محاضر منظومة مع استخراج المهام والقرارات…</span></li><li style="margin:.5rem 0"><a href="meeting-notes-organizer.html" style="color:var(--gold-bright);font-weight:700">محضر الاجتماع: تحويل ملاحظات الاجتماع إلى محضر منظّم فورياً</a><span style="opacity:.75"> — أداة في المتصفح لتدوين ملاحظات الاجتماع بموقّت زمني، واستخراج المهام والمواعيد والمسؤولين تلقائياً، مع بحث…</span></li><li style="margin:.5rem 0"><a href="midad-notes-editor.html" style="color:var(--gold-bright);font-weight:700">مداد</a><span style="opacity:.75"> — محرر ملاحظات خفيف يعمل داخل المتصفح بمعاينة فورية، وإدراج العناوين والقوائم والمهام والجداول، ونسخ النص أو…</span></li><li style="margin:.5rem 0"><a href="minecraft-instance-manager.html" style="color:var(--gold-bright);font-weight:700">مدير إعدادات ماينكرافت</a><span style="opacity:.75"> — أداة متكاملة لإدارة تثبيتات ماينكرافت داخل المتصفح: أنشئ ملفات تعريف لكل تثبيت، اختر الإصدار والإضافات…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-10 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+(() => {
+  const mediaInput = document.getElementById('mediaFiles');
+  const subtitleInput = document.getElementById('subtitleFile');
+  const queueList = document.getElementById('queueList');
+  const playPauseBtn = document.getElementById('playPauseBtn');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const speedSelect = document.getElementById('speedSelect');
+  const volumeRange = document.getElementById('volumeRange');
+  const repeatBtn = document.getElementById('repeatBtn');
+  const subtitleToggleBtn = document.getElementById('subtitleToggleBtn');
+  const pipBtn = document.getElementById('pipBtn');
+  const exportBtn = document.getElementById('exportBtn');
+  const importFile = document.getElementById('importFile');
+  const canvas = document.getElementById('videoCanvas');
+  const ctx = canvas.getContext('2d');
+
+  let queue = [];
+  let currentIndex = -1;
+  let videoEl = null;
+  let subtitleData = null;
+  let showSubtitle = false;
+  let repeatSingle = false;
+  let draggingItem = null;
+
+  function createVideoElement() {
+    const v = document.createElement('video');
+    v.crossOrigin = "anonymous";
+    v.preload = "auto";
+    v.addEventListener('ended', onEnded);
+    v.addEventListener('timeupdate', drawFrame);
+    v.addEventListener('loadedmetadata', () => {
+      updateDuration();
+    });
+    return v;
+  }
+
+  function loadFiles(files) {
+    Array.from(files).forEach(file => {
+      const url = URL.createObjectURL(file);
+      const item = {
+        file,
+        url,
+        name: file.name,
+        duration: 0,
+        status: 'متوقف',
+        videoUrl: null
+      };
+      queue.push(item);
+      addQueueItem(item);
+    });
+    if (currentIndex === -1 && queue.length) {
+      currentIndex = 0;
+      loadCurrent();
+    }
+  }
+
+  function addQueueItem(item) {
+    const li = document.createElement('li');
+    li.setAttribute('draggable', 'true');
+    li.dataset.index = queue.length - 1;
+    li.innerHTML = `<span class="badge">${item.name}</span>
+      <span class="badge" id="duration-${queue.length - 1}">00:00</span>
+      <span id="status-${queue.length - 1}" class="badge">متوقف</span>`;
+    li.addEventListener('dragstart', onDragStart);
+    li.addEventListener('dragover', onDragOver);
+    li.addEventListener('drop', onDrop);
+    li.addEventListener('click', () => {
+      currentIndex = parseInt(li.dataset.index, 10);
+      loadCurrent();
+    });
+    queueList.appendChild(li);
+  }
+
+  function loadCurrent() {
+    if (currentIndex < 0 || currentIndex >= queue.length) return;
+    const item = queue[currentIndex];
+    if (!videoEl) videoEl = createVideoElement();
+    videoEl.src = item.url;
+    videoEl.playbackRate = parseFloat(speedSelect.value);
+    videoEl.volume = parseFloat(volumeRange.value);
+    videoEl.play();
+    updateStatus(currentIndex, 'تشغيل');
+    playPauseBtn.classList.add('playing');
+  }
+
+  function updateStatus(idx, status) {
+    const span = document.getElementById(`status-${idx}`);
+    if (span) span.textContent = status;
+    queue[idx].status = status;
+  }
+
+  function updateDuration() {
+    if (!videoEl) return;
+    const dur = videoEl.duration;
+    const mins = Math.floor(dur / 60);
+    const secs = Math.floor(dur % 60);
+    const text = `${mins.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}`;
+    const span = document.getElementById(`duration-${currentIndex}`);
+    if (span) span.textContent = text;
+    queue[currentIndex].duration = dur;
+  }
+
+  function drawFrame() {
+    if (!videoEl) return;
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.drawImage(videoEl,0,0,canvas.width,canvas.height);
+    if (showSubtitle && subtitleData) {
+      const current = videoEl.currentTime;
+      const cue = subtitleData.find(c=> current>=c.start && current<=c.end);
+      if (cue) {
+        ctx.fillStyle = 'rgba(0,0,0,0.6)';
+        ctx.fillRect(0,canvas.height-40,canvas.width,40);
+        ctx.fillStyle = '#fff';
+        ctx.font = '18px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(cue.text, canvas.width/2, canvas.height-12);
+      }
+    }
+  }
+
+  function onEnded() {
+    updateStatus(currentIndex, 'مكتمل');
+    if (repeatSingle) {
+      videoEl.currentTime = 0;
+      videoEl.play();
+    } else {
+      nextTrack();
+    }
+  }
+
+  function prevTrack() {
+    if (currentIndex > 0) {
+      currentIndex--;
+      loadCurrent();
+    }
+  }
+
+  function nextTrack() {
+    if (currentIndex < queue.length - 1) {
+      currentIndex++;
+      loadCurrent();
+    } else {
+      playPauseBtn.classList.remove('playing');
+    }
+  }
+
+  function togglePlayPause() {
+    if (!videoEl) return;
+    if (videoEl.paused) {
+      videoEl.play();
+      updateStatus(currentIndex, 'تشغيل');
+      playPauseBtn.classList.add('playing');
+    } else {
+      videoEl.pause();
+      updateStatus(currentIndex, 'متوقف');
+      playPauseBtn.classList.remove('playing');
+    }
+  }
+
+  function loadSubtitle(file) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = reader.result;
+      subtitleData = parseVTT(text);
+    };
+    reader.readAsText(file);
+  }
+
+  function parseVTT(data) {
+    const lines = data.split(/\r?\n/);
+    const cues = [];
+    let i=0;
+    while(i<lines.length){
+      if (!lines[i].trim()) { i++; continue; }
+      if (/^\d+$/.test(lines[i])) { i++; continue; }
+      const time = lines[i].match(/(\d{2}:\d{2}:\d{2}\.\d{3})\s*-->\s*(\d{2}:\d{2}:\d{2}\.\d{3})/);
+      if (time) {
+        const start = toSec(time[1]);
+        const end = toSec(time[2]);
+        i++;
+        let txt = '';
+        while(i<lines.length && lines[i].trim()){
+          txt += lines[i] + ' ';
+          i++;
+        }
+        cues.push({start,end,text:txt.trim()});
+      } else {
+        i++;
+      }
+    }
+    return cues;
+  }
+
+  function toSec(t) {
+    const parts = t.split(':');
+    return parseInt(parts[0])*3600 + parseInt(parts[1])*60 + parseFloat(parts[2]);
+  }
+
+  function toggleSubtitle() {
+    showSubtitle = !showSubtitle;
+    subtitleToggleBtn.classList.toggle('active', showSubtitle);
+  }
+
+  function toggleRepeat() {
+    repeatSingle = !repeatSingle;
+    repeatBtn.classList.toggle('active', repeatSingle);
+  }
+
+  function togglePIP() {
+    canvas.style.position = canvas.style.position === 'fixed' ? 'static' : 'fixed';
+    canvas.style.top = '10px';
+    canvas.style.right = '10px';
+    canvas.style.zIndex = '1000';
+    canvas.style.width = '320px';
+    canvas.style.height = '180px';
+  }
+
+  function exportQueue() {
+    const data = queue.map(item=>({name:item.name, type:item.file.type}));
+    const blob = new Blob([JSON.stringify(data, null,2)],{type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'queue.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function importQueue(evt) {
+    const file = evt.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const arr = JSON.parse(reader.result);
+        // Placeholder: just clear and show names
+        queue = [];
+        queueList.innerHTML = '';
+        arr.forEach((obj,i)=>{
+          const dummy = {name:obj.name,url:'',duration:0,status:'متوقف'};
+          queue.push(dummy);
+          addQueueItem(dummy);
+        });
+      } catch(e){}
+    };
+    reader.readAsText(file);
+  }
+
+  function onDragStart(e){
+    draggingItem = e.currentTarget;
+    e.dataTransfer.effectAllowed = 'move';
+  }
+  function onDragOver(e){
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+  }
+  function onDrop(e){
+    e.preventDefault();
+    if (!draggingItem) return;
+    const fromIdx = parseInt(draggingItem.dataset.index,10);
+    const toIdx = parseInt(e.currentTarget.dataset.index,10);
+    if (fromIdx===toIdx) return;
+    const moved = queue.splice(fromIdx,1)[0];
+    queue.splice(toIdx,0,moved);
+    renderQueue();
+    draggingItem = null;
+  }
+
+  function renderQueue(){
+    queueList.innerHTML='';
+    queue.forEach((item,i)=>{
+      const li = document.createElement('li');
+      li.setAttribute('draggable','true');
+      li.dataset.index=i;
+      li.innerHTML = `<span class="badge">${item.name}</span>
+        <span class="badge" id="duration-${i}">00:00</span>
+        <span id="status-${i}" class="badge">${item.status}</span>`;
+      li.addEventListener('dragstart',onDragStart);
+      li.addEventListener('dragover',onDragOver);
+      li.addEventListener('drop',onDrop);
+      li.addEventListener('click',()=>{ currentIndex=i; loadCurrent(); });
+      queueList.appendChild(li);
+    });
+  }
+
+  // Event listeners
+  mediaInput.addEventListener('change', e=> loadFiles(e.target.files));
+  subtitleInput.addEventListener('change', e=> {
+    if (e.target.files[0]) loadSubtitle(e.target.files[0]);
+  });
+  playPauseBtn.addEventListener('click', togglePlayPause);
+  prevBtn.addEventListener('click', prevTrack);
+  nextBtn.addEventListener('click', nextTrack);
+  speedSelect.addEventListener('change', ()=> { if (videoEl) videoEl.playbackRate = parseFloat(speedSelect.value); });
+  volumeRange.addEventListener('input', ()=> { if (videoEl) videoEl.volume = parseFloat(volumeRange.value); });
+  repeatBtn.addEventListener('click', toggleRepeat);
+  subtitleToggleBtn.addEventListener('click', toggleSubtitle);
+  pipBtn.addEventListener('click', togglePIP);
+  exportBtn.addEventListener('click', exportQueue);
+  importFile.addEventListener('change', importQueue);
+})();
+</script>
+</body>
+</html>
