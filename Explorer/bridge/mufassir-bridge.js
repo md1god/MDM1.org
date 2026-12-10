@@ -89,27 +89,9 @@ function logOp(root, kind, detail) {
   // A read-only grant must stay untouched: keep the in-memory log, don't write into the root.
   if (root.readonly) return;
   try {
-    if (safeFs.IS_SECURE_SUPPORTED) { safeFs.append(root.real, '.mufassir/operations.log', JSON.stringify(entry) + '\n'); return; }
-    const dir = path.join(root.real, '.mufassir');
-    let dirStat;
-    try { dirStat = fs.lstatSync(dir); }
-    catch (e) {
-      if (e.code !== 'ENOENT') throw e;
-      fs.mkdirSync(dir, { mode: 0o700 });
-      dirStat = fs.lstatSync(dir);
-    }
-    // The log directory is inside a user-granted root: never follow a pre-existing
-    // symlink/junction, even when its target happens to be writable.
-    if (!dirStat.isDirectory() || dirStat.isSymbolicLink()) return;
-    const realDir = fs.realpathSync(dir);
-    if (!inside(root.real, realDir)) return;
-    const flags = fs.constants.O_WRONLY | fs.constants.O_APPEND | fs.constants.O_CREAT |
-      (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0);
-    const fd = fs.openSync(path.join(dir, 'operations.log'), flags, 0o600);
-    try {
-      if (!fs.fstatSync(fd).isFile()) return;
-      fs.writeSync(fd, JSON.stringify(entry) + '\n', null, 'utf8');
-    } finally { fs.closeSync(fd); }
+    if (!safeFs.IS_SECURE_SUPPORTED) return;
+    safeFs.append(root.real, '.mufassir/operations.log', JSON.stringify(entry) + '\n');
+    return;
   } catch (e) { /* logging must never break operations */ }
 }
 function sanitize(d) { if (!d) return {}; const o = {}; for (const k of Object.keys(d)) { if (k === 'content' || k === 'text' || k === 'data' || k === 'base64' || k === 'token') continue; o[k] = d[k]; } return o; }
@@ -239,7 +221,7 @@ const server = http.createServer(async (req, res) => {
       if (api === 'list' && req.method === 'GET') {
         const { root, rel, abs } = resolveSafe(url.searchParams.get('root'), url.searchParams.get('path') || '');
         if (safeFs.IS_SECURE_SUPPORTED) {
-          const entries = safeFs.list(root.real, rel);   // native holds parents + rejects reparse; no insecure fallback
+          const entries = safeFs.list(root.real, rel).filter(entry => !SKIP.has(entry.name)); // descriptor-relative, no symlink traversal
           logOp(root, 'list', { path: rel });
           sendJson(res, 200, { entries }); return;
         }
