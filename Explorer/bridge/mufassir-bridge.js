@@ -234,6 +234,7 @@ const server = http.createServer(async (req, res) => {
         return;
       }
       if (api === 'health') { sendJson(res, 200, { ok: true, readonly: args.readonly }); return; }
+      if (!safeFs.IS_SECURE_SUPPORTED) { sendJson(res, 503, { error: 'secure filesystem backend unavailable on this platform', code: 'SAFE_FS_UNAVAILABLE' }); return; }
 
       if (api === 'list' && req.method === 'GET') {
         const { root, rel, abs } = resolveSafe(url.searchParams.get('root'), url.searchParams.get('path') || '');
