@@ -12,6 +12,17 @@
   var DEFAULT_STRUCTURE = ['Quran', 'Tafsir', 'Hadith', 'Linguistics', 'Grammar', 'History',
     'Research-Papers', 'References', 'Research', 'Results', 'Reports', 'Conversations', 'Index', 'Logs'];
 
+  var SENSITIVE_EXPORT_KEY = /^(?:api[_-]?key|access[_-]?token|refresh[_-]?token|auth[_-]?token|id[_-]?token|token|secret|password|authorization|client[_-]?secret|private[_-]?key|service[_-]?role(?:[_-]?key)?|anon[_-]?key|queue[_-]?secret)$/i;
+  function stripSensitiveExport(value) {
+    if (Array.isArray(value)) return value.map(stripSensitiveExport);
+    if (!value || typeof value !== 'object') return value;
+    var out = {};
+    Object.keys(value).forEach(function (key) {
+      if (!SENSITIVE_EXPORT_KEY.test(key)) out[key] = stripSensitiveExport(value[key]);
+    });
+    return out;
+  }
+
   function Projects(store) { this.store = store; }
   var KV_CURRENT = 'mufassir.currentProjectId';
 
@@ -94,7 +105,21 @@
       var portable = JSON.parse(JSON.stringify(project)); if (portable.workspace) portable.workspace = { type: 'inapp', localPath: null, bridgeRoot: null, linkedFolders: [] };   // no device paths in a bundle
       var bundle = { format: 'mufassir-project', version: 1, exported: util.now(), project: portable, data: {} };
       var chain = Promise.resolve();
-      stores.forEach(function (s) { chain = chain.then(function () { return self.store.byProject(s, id).then(function (rows) { bundle.data[s] = rows.map(function (r) { if (!r || typeof r !== 'object') return r; var c = Object.assign({}, r); delete c.localPath; delete c.sourcePath; return c; }); }); }); });
+      stores.forEach(function (s) { chain = chain.then(function () { return self.store.byProject(s, id).then(function (rows) { bundle.data[s] = rows.map(function (r) {
+          if (!r || typeof r !== 'object') return r;
+          var c = stripSensitiveExport(r);
+          delete c.localPath;
+          delete c.sourcePath;
+          if (s === 'team') {
+            c.provider = null;
+            if (c.permissions && typeof c.permissions === 'object') {
+              c.permissions = Object.assign({}, c.permissions, {
+                externalSend: false, externalPublish: false, write: false, delete: false
+              });
+            }
+          }
+          return c;
+        }); }); }); });
       return chain.then(function () { return bundle; });
     });
   };
