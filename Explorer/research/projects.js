@@ -102,7 +102,7 @@
     var self = this; var stores = ['docs', 'chunks', 'tasks', 'reports', 'team', 'conversations', 'logs'];
     return this.get(id).then(function (project) {
       if (!project) throw new Error('المشروع غير موجود');
-      var portable = JSON.parse(JSON.stringify(project)); if (portable.workspace) portable.workspace = { type: 'inapp', localPath: null, bridgeRoot: null, linkedFolders: [] };   // no device paths in a bundle
+      var portable = stripSensitiveExport(project); if (portable.settings && typeof portable.settings === 'object') portable.settings.provider = null; if (portable.workspace) portable.workspace = { type: 'inapp', localPath: null, bridgeRoot: null, linkedFolders: [] };   // no device paths in a bundle
       var bundle = { format: 'mufassir-project', version: 1, exported: util.now(), project: portable, data: {} };
       var chain = Promise.resolve();
       stores.forEach(function (s) { chain = chain.then(function () { return self.store.byProject(s, id).then(function (rows) { bundle.data[s] = rows.map(function (r) {
