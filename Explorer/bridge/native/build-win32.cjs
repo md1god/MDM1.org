@@ -11,12 +11,12 @@ const source = path.join(dir, 'safe-fs-win32.cpp');
 const output = path.join(dir, 'safe-fs-win32.exe');
 const candidates = process.env.CXX ? [process.env.CXX] : ['clang++', 'cl', 'g++', 'C:\\Program Files\\LLVM\\bin\\clang++.exe'];
 let compiler = null;
-for (const c of candidates) {
-  const isMsvc = path.basename(c).toLowerCase() === 'cl.exe' || c.toLowerCase() === 'cl';
-  const probe = spawnSync(c, isMsvc ? ['/Bv'] : ['--version'], { encoding: 'utf8', windowsHide: true });
+for (const candidate of candidates) {
+  const isMsvc = path.basename(candidate).toLowerCase() === 'cl.exe' || candidate.toLowerCase() === 'cl';
+  const probe = spawnSync(candidate, isMsvc ? ['/Bv'] : ['--version'], { encoding: 'utf8', windowsHide: true });
   const banner = String(probe.stdout || '') + String(probe.stderr || '');
-  if (!probe.error && (probe.status === 0 || (isMsvc && /Microsoft.*C\\/C\\+\\+|Compiler Version/i.test(banner)))) {
-    compiler = c;
+  if (!probe.error && (probe.status === 0 || (isMsvc && /Microsoft.*C\/C\+\+|Compiler Version/i.test(banner)))) {
+    compiler = candidate;
     break;
   }
 }
@@ -39,4 +39,5 @@ if (path.basename(compiler).toLowerCase() === 'cl.exe' || compiler.toLowerCase()
   result = spawnSync(compiler, [source, '-o', output, '-std=c++17', '-O2', '-static', '-lntdll'], { stdio: 'inherit', windowsHide: true });
 }
 if (result.error) { console.error(result.error.message); process.exit(1); }
-process.exit(result.status || 0);
+if (result.status === null || result.status === undefined) process.exit(1);
+process.exit(result.status);
