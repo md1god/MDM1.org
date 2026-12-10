@@ -48,8 +48,8 @@ for (const file of ['office-auth.js', '../office/office-auth.js']) {
 test('sign-out during token refresh cannot resurrect the previous session', async () => {
   let completeRefresh;
   const env = load('office-auth.js', '', false, {
-    access_token: 'old-access-token',
-    refresh_token: 'old-refresh-token',
+    access_token: 'old',
+    refresh_token: 'old-r',
     expires_in: 30,
     expires_at: Math.floor(Date.now() / 1000) + 30,
     token_type: 'bearer'
@@ -69,8 +69,8 @@ test('sign-out during token refresh cannot resurrect the previous session', asyn
     ok: true,
     status: 200,
     text: () => Promise.resolve(JSON.stringify({
-      access_token: 'new-access-token',
-      refresh_token: 'new-refresh-token',
+      access_token: 'new',
+      refresh_token: 'new-r',
       expires_in: 3600,
       expires_at: Math.floor(Date.now() / 1000) + 3600,
       token_type: 'bearer'
