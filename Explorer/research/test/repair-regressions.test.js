@@ -46,4 +46,7 @@ test('financial aggregation uses a prototype-free map for user-controlled projec
   const source = fs.readFileSync(path.join(__dirname, '..', '..', 'app.js'), 'utf8');
   assert.match(source, /const projects\s*=\s*Object\.create\(null\)/);
   assert.match(source, /esc\(String\(inc\.triggeredAt\|\|''\)\.slice\(0,16\)\)/);
+  const researchSource = fs.readFileSync(path.join(__dirname, '..', 'mufassir.js'), 'utf8');
+  assert.match(researchSource, /esc\(String\(s\.number\)\)/);
+  assert.match(researchSource, /esc\(String\(corpus\.surah_count\)\)/);
 });
