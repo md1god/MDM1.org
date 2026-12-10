@@ -3,6 +3,7 @@
    Windows uses the native handle-relative helper. Linux/macOS use held directory
    descriptors and O_NOFOLLOW for each path component; unsupported hosts fail closed. */
 const path = require('node:path');
+const fs = require('node:fs');
 const { spawnSync } = require('node:child_process');
 const IS_WIN = process.platform === 'win32';
 const HELPER = process.env.MUFASSIR_SAFE_FS || path.join(__dirname, 'native', 'safe-fs-win32.exe');
@@ -44,4 +45,4 @@ function writeAtomic(rootReal, rel, data, overwrite) { return IS_WIN ? nativeCal
 function mkdir(rootReal, rel) { return IS_WIN ? nativeCall('mkdir', rootReal, rel) : posix.mkdir(rootReal, rel); }
 function remove(rootReal, rel, recursive) { return IS_WIN ? nativeCall('delete', rootReal, rel, { recursive: !!recursive }) : posix.remove(rootReal, rel, !!recursive); }
 function append(rootReal, rel, data) { return IS_WIN ? nativeCall('append', rootReal, rel, { dataBase64: Buffer.from(String(data || ''), 'utf8').toString('base64') }) : posix.append(rootReal, rel, data); }
-module.exports = { nativeCall, call, list, read, writeAtomic, mkdir, remove, append, HELPER, IS_WIN, IS_SECURE_SUPPORTED: IS_WIN || !!(posix && posix.supported) };
+module.exports = { nativeCall, call, list, read, writeAtomic, mkdir, remove, append, HELPER, IS_WIN, IS_SECURE_SUPPORTED: IS_WIN ? fs.existsSync(HELPER) : !!(posix && posix.supported) };
