@@ -1,9 +1,8 @@
 /* ============================================================================
    MDM1 AI Office — browser identity layer (public, no secrets)
    ----------------------------------------------------------------------------
-   Google-only sign-in through Supabase Auth; linked identity is read through
-   the office-relay. Sign-in sessions come from Supabase Auth REST; identity
-   calls go to OFFICE_CONFIG.messaging.relayUrl with the access token.
+   Google-only sign-in through Supabase Auth. Encrypted sync uses the
+   dedicated RLS-protected table and RPC; the retired Office Relay is not used.
    Google identity gates account-backed messaging and sync; static page access
    remains public. Supabase publishable key and function URL are public by
    design; no service-role key, Google client secret, bot token or model key
