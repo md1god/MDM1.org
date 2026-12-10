@@ -143,3 +143,64 @@ test('sign-out during PKCE code exchange cannot adopt a late session', async () 
   assert.equal(env.win.MDM1Auth.status().signedIn, false, 'late PKCE response must not recreate a signed-out session');
   assert.equal(env.store['mdm1_office_v2_auth'], undefined);
 });
+
+test('Office source ignores a stale refresh after sign-out', async () => {
+  let completeRefresh;
+  const env = load('../office/office-auth.js', '', false, {
+    access_token: 'office-old', refresh_token: 'office-old-r', expires_in: 30,
+    expires_at: Math.floor(Date.now() / 1000) + 30, token_type: 'bearer'
+  }, (url) => {
+    if (url.includes('/token?grant_type=refresh_token')) return new Promise(resolve => { completeRefresh = resolve; });
+    if (url.includes('/logout?scope=local')) return Promise.resolve({ ok: true, status: 204, text: () => Promise.resolve('') });
+    return Promise.reject(new Error('Unexpected auth request: ' + url));
+  });
+  await Promise.resolve();
+  assert.equal(typeof completeRefresh, 'function');
+  await env.win.MDM1Auth.signOut();
+  completeRefresh({ ok: true, status: 200, text: () => Promise.resolve(JSON.stringify({
+    access_token: 'office-stale', refresh_token: 'office-stale-r', expires_in: 3600,
+    expires_at: Math.floor(Date.now() / 1000) + 3600, token_type: 'bearer'
+  })) });
+  await env.win.MDM1Auth.ready;
+  assert.equal(env.win.MDM1Auth.status().signedIn, false);
+  assert.equal(env.store['mdm1_office_v2_auth'], undefined);
+});
+
+test('Office source ignores a stale user lookup after sign-out', async () => {
+  let completeUser;
+  const env = load('../office/office-auth.js', '', false, {
+    access_token: 'office-active', refresh_token: 'office-active-r', expires_in: 3600,
+    expires_at: Math.floor(Date.now() / 1000) + 3600, token_type: 'bearer'
+  }, (url) => {
+    if (url.includes('/user')) return new Promise(resolve => { completeUser = resolve; });
+    if (url.includes('/logout?scope=local')) return Promise.resolve({ ok: true, status: 204, text: () => Promise.resolve('') });
+    return Promise.reject(new Error('Unexpected auth request: ' + url));
+  });
+  await Promise.resolve();
+  assert.equal(typeof completeUser, 'function');
+  await env.win.MDM1Auth.signOut();
+  completeUser({ ok: true, status: 200, text: () => Promise.resolve(JSON.stringify({
+    id: 'stale-office-user', email: 'stale-office@example.invalid', app_metadata: { provider: 'google' }, factors: []
+  })) });
+  await env.win.MDM1Auth.ready;
+  assert.equal(env.win.MDM1Auth.status().signedIn, false);
+  assert.equal(env.win.MDM1Auth.status().email, '');
+});
+
+test('Office source ignores a late PKCE response after sign-out', async () => {
+  let completeCodeExchange;
+  const env = load('../office/office-auth.js', '?code=office-code', true, null, (url) => {
+    if (url.includes('/token?grant_type=pkce')) return new Promise(resolve => { completeCodeExchange = resolve; });
+    return Promise.reject(new Error('Unexpected auth request: ' + url));
+  });
+  await Promise.resolve();
+  assert.equal(typeof completeCodeExchange, 'function');
+  await env.win.MDM1Auth.signOut();
+  completeCodeExchange({ ok: true, status: 200, text: () => Promise.resolve(JSON.stringify({
+    access_token: 'office-late', refresh_token: 'office-late-r', expires_in: 3600,
+    expires_at: Math.floor(Date.now() / 1000) + 3600, token_type: 'bearer'
+  })) });
+  await env.win.MDM1Auth.ready;
+  assert.equal(env.win.MDM1Auth.status().signedIn, false);
+  assert.equal(env.store['mdm1_office_v2_auth'], undefined);
+});
