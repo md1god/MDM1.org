@@ -866,6 +866,7 @@
  "tools/gpa-calculator": "GpaGauge",
  "tools/hijri-gregorian-converter": "CalendarFlip",
  "tools/image-text-extractor": "TextLift",
+ "tools/instant-text-statistics": "Instant Text",
  "tools/isometric-city-studio": "IsoCity",
  "tools/json-check-formatter": "JsonStrict",
  "tools/loan-installment-calculator": "LoanTally",
