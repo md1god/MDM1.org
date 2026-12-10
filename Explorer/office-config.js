@@ -1,8 +1,8 @@
 /* ============================================================================
    MDM1 AI Office — public configuration (safe to publish)
    ----------------------------------------------------------------------------
-   Nothing secret belongs in this file. The Telegram bot token and the ECDSA
-   private key live ONLY in GitHub Actions secrets / the bot runner.
+   Nothing secret belongs in this file. External provider tokens live ONLY in
+   server-side secrets; this public configuration contains no credentials.
    ========================================================================== */
 window.OFFICE_CONFIG = {
   officeName: 'مستكشف Explorer',
@@ -16,14 +16,7 @@ window.OFFICE_CONFIG = {
   passphraseSalt: 'mufassir',
   passphraseHash: '',
 
-  /* Public half of the key the Telegram bot signs secret tokens with.
-     The private half (d) must stay in the bot secret store. */
-  publicKeyJwk: {},
-  /* Rotated 2026-11-27. Tokens must be short-lived and carry a chat id. */
-  tokenTtlHours: 6,
-  maxTokenTtlHours: 6,
-
-  /* Browser-local model (the same WebGPU assistant already used on mdm1.org).
+  /* Browser-local model  /* Browser-local model (the same WebGPU assistant already used on mdm1.org).
      No local service, bridge, or password is needed — weights run in the tab. */
   webllm: { moduleUrl: 'https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm/+esm' },
 
@@ -65,16 +58,10 @@ window.OFFICE_CONFIG = {
     note: 'Models are benchmarked and prompt-calibrated before assignment; every proposal is reviewed by a department monitor, auditor and corrector.'
   },
 
-  /* Telegram deep links. Set botUsername once the bot exists (@Name without @). */
-  telegram: {
-    botUsername: '',
-    relayUrl: ''
-  },
-
   /* Official connectors (Phase 2). Only public channel names and handles are
      stored here; tokens remain in Supabase Edge Function secrets. */
   connectors: {
-    channels: ['telegram', 'whatsapp', 'facebook', 'instagram'],
+    channels: ['facebook', 'instagram'],
     handles: [],
     note: 'الموصلات الرسمية فقط؛ الرموز أسرار خادمية لا تصل المتصفح أو النموذج.'
   },

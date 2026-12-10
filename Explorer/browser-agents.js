@@ -120,7 +120,7 @@
     if (!document.getElementById('tab-browser-agents')) return;
     var accounts = document.getElementById('baAccounts');
     var handles = (window.OFFICE_CONFIG && window.OFFICE_CONFIG.connectors && window.OFFICE_CONFIG.connectors.handles) || [];
-    var known = ['cred:facebook:main', 'cred:instagram:main', 'cred:telegram:main', 'cred:whatsapp:main'];
+    var known = ['cred:facebook:main', 'cred:instagram:main'];
     if (accounts) accounts.innerHTML = handles.concat(known).filter(function (h, i, a) { return h && a.indexOf(h) === i; })
       .map(function (h) { return '<div class="approval-card"><strong>' + esc(String(h)) + '</strong><div style="font-size:11px;color:var(--muted)">مقبض فقط — القيمة في الخزنة المشفّرة.</div></div>'; }).join('');
     var allow = document.getElementById('baAllow'), contacts = document.getElementById('baContacts');

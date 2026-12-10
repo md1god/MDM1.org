@@ -1,6 +1,6 @@
 let D = {
   agents:[], providerConfig:{}, knowledgeFiles:[], exports:[], auditLog:[], sandboxFiles:[], playbooks:[], snapshots:[], memoryStats:{totalMemories:0,byAgent:{}},
-  outgoingWebhooks:{}, telegramEnabled:false,
+  outgoingWebhooks:{},
   state:{ directChats:{}, teamChat:[], tasks:[], approvals:[], webhooks:[], usageStats:{totalTokens:0,totalCostUsd:0,byAgent:{}}, meetingActive:false, meetingAttendees:[], internalMemos:[], kpiReviews:[], financialLedger:[], schedules:[], gamification:{}, customers:[], votes:[], emergencyMode:false, incidents:[], simulations:[], requestLedger:[], approvalUndo:[], sopPacks:[] }
 };
 let selectedAgentId = null;
@@ -69,7 +69,7 @@ function renderOfficeV2(){
   const s=officeV2Status(),onboarding=document.getElementById('officeV2Onboarding'),cards=document.getElementById('officeV2Connections');if(!onboarding||!cards)return;
   const google=Boolean(s.googleReady),vault=Boolean(window.MDM1Office&&window.MDM1Office.vault&&window.MDM1Office.vault.status&&window.MDM1Office.vault.status().exists);onboarding.style.display='block';
   onboarding.innerHTML=`<h3>🚀 ابدأ هنا — Office Workspace v2</h3><p style="font-size:12px;color:var(--muted)">خطوة واحدة في كل مرة. لا ننفّذ نشرًا أو شراءً تلقائيًا، ولا نعتبر عرضًا أو عودة من Stripe دخلاً.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" id="officeV2GoogleBtn">${google?'✅ Google مرتبط':'🔵 ربط حساب Google'}</button><button class="btn btn-secondary" id="officeV2ConnectBtn">🔌 فتح مركز الربط</button><button class="btn btn-secondary" id="officeV2ProductBtn">🛒 فتح عرض PageFoundry</button></div><div style="font-size:12px;margin-top:8px;color:var(--muted)">${google?'الخطوة التالية: خزنة المفاتيح ثم Stripe من مركز الربط.':'ابدأ بحساب Google؛ هوية الحساب مطلوبة للمزامنة وسجل المعاملات.'}</div>`;
-  cards.innerHTML=[['Google Workspace',google?'متصل — هوية Google موثقة':'غير متصل','زر الربط يفتح حسابات Google المتاحة في متصفحك.'],['خزنة مزودي النماذج',vault?'منشأة محلياً':'تحتاج إعداداً','المفاتيح تبقى في الخزنة ولا تُكتب في ملفات الموقع.'],['Stripe / PageFoundry','يحتاج إعداد server-side','اضبط الأسرار في Supabase ولا تضعها في static files.'],['الموصلات الرسمية','موافقة قبل الإرسال','Meta وTelegram وموصلات MCP تبقى gated.']].map(x=>`<div class="webhook-card"><strong>${esc(x[0])}</strong><div style="margin:5px 0;color:var(--cyan)">${esc(x[1])}</div><small style="color:var(--muted)">${esc(x[2])}</small></div>`).join('');
+  cards.innerHTML=[['Google Workspace',google?'متصل — هوية Google موثقة':'غير متصل','زر الربط يفتح حسابات Google المتاحة في متصفحك.'],['خزنة مزودي النماذج',vault?'منشأة محلياً':'تحتاج إعداداً','المفاتيح تبقى في الخزنة ولا تُكتب في ملفات الموقع.'],['Stripe / PageFoundry','يحتاج إعداد server-side','اضبط الأسرار في Supabase ولا تضعها في static files.'],['الموصلات الرسمية','موافقة قبل الإرسال','Meta وموصلات MCP تبقى gated.']].map(x=>`<div class="webhook-card"><strong>${esc(x[0])}</strong><div style="margin:5px 0;color:var(--cyan)">${esc(x[1])}</div><small style="color:var(--muted)">${esc(x[2])}</small></div>`).join('');
   const g=document.getElementById('officeV2GoogleBtn');if(g)g.onclick=()=>{if(!google&&window.MDM1Auth?.signInWithGoogle)window.MDM1Auth.signInWithGoogle();};
   const c=document.getElementById('officeV2ConnectBtn');if(c)c.onclick=()=>{switchTab('integrations');window.MDM1Office?.openConnectionPanel?.();};
   const p=document.getElementById('officeV2ProductBtn');if(p)p.onclick=()=>{window.location.href='../apps/madar-flatfile-studio.html';};
@@ -795,22 +795,14 @@ async function searchAudit(q){
 
 async function renderIntegrations(){
   const o=D.outgoingWebhooks||{};
-  let tgLinked=Boolean(D.telegramEnabled);
-  try{
-    if(window.MDM1Auth&&MDM1Auth.status&&MDM1Auth.status().googleReady){
-      const r=await MDM1Auth.relay('identity_get',{});
-      const i=(r&&r.identities)||r||{};
-      tgLinked=Boolean(i.telegram);
-    }
-  }catch(e){}
   document.getElementById('integrationsStatus').innerHTML=`
-    <div class="webhook-card"><strong>📱 Telegram</strong><div style="font-size:12px;color:var(--muted);margin:4px 0;">${tgLinked?'🟢 مربوط بحسابك':'⚪ غير مربوط — اضغط «تليجرام» بالأعلى للربط'}</div></div>
     <div class="webhook-card"><strong>⚡ n8n / Make</strong><div style="font-size:12px;color:var(--muted);margin:4px 0;">${o.n8n?'🟢 مهيأ':'🟡 غير مهيأ'}</div><button class="btn btn-secondary" onclick="testWebhook('n8n')">اختبار</button></div>
     <div class="webhook-card"><strong>📣 التسويق</strong><div style="font-size:12px;color:var(--muted);margin:4px 0;">${o.marketing?'🟢 مهيأ':'🟡 غير مهيأ'}</div><button class="btn btn-secondary" onclick="testWebhook('marketing')">اختبار</button></div>
   `;
   document.getElementById('webhooksGrid').innerHTML=(D.state.webhooks||[]).map(w=>`<div class="webhook-card"><strong>${esc(w.name)}</strong><code>${esc(w.method)} ${esc(w.endpoint)}</code><div style="font-size:12px;color:var(--muted);">أمان: ${w.securityReviewed?'🛡️ معتمد':'⏳ بانتظار المراجعة'} • الحالة: <strong>${esc(w.status)}</strong></div></div>`).join('');
   renderMcpDirectory();
 }
+
 async function renderMcpDirectory(){
   const box=document.getElementById('officeMcpServers');
   const refresh=document.getElementById('officeMcpRefresh');

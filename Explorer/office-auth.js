@@ -1,8 +1,8 @@
 /* ============================================================================
    MDM1 AI Office — browser identity layer (public, no secrets)
    ----------------------------------------------------------------------------
-   Google-only sign-in plus optional phone-channel OTP linking through the
-   office-relay. Sign-in sessions come from Supabase Auth REST; OTP/identity
+   Google-only sign-in through Supabase Auth; linked identity is read through
+   the office-relay. Sign-in sessions come from Supabase Auth REST; identity
    calls go to OFFICE_CONFIG.messaging.relayUrl with the access token.
    This is an EXTRA layer: the private office passphrase is still required to
    open the page. Supabase publishable key and function URL are public by
@@ -379,13 +379,12 @@
     el.textContent = statusText();
     el.className = 'office-status' + (status().officeReady ? ' ok' : '');
   }
-  /* identity_get returns { ok, identities, whatsapp, google_email }. */
+  /* identity_get returns { ok, identities, google_email }. */
   function fetchLinked(el) {
     if (!el) return Promise.resolve(null);
     return relay('identity_get', {}).then(function (r) {
       var i = (r && r.identities) || r || {};
       var parts = [];
-      if (i.whatsapp) parts.push('واتساب: ' + i.whatsapp);
       if (i.google_email) parts.push('Google: ' + i.google_email);
       if (i.updated_at) parts.push('آخر تحديث: ' + i.updated_at);
       el.textContent = parts.length ? parts.join(' · ') : 'لا توجد قنوات مرتبطة بعد.';
@@ -396,7 +395,7 @@
     });
   }
   function relayMessage(r) {
-    if (r && r.handled === false) return r.message || 'استخدم تسجيل الدخول عبر Google — لا يلزم رمز OTP.';
+    if (r && r.handled === false) return r.message || 'استخدم تسجيل الدخول عبر Google.';
     if (r && r.linked) return 'تم ربط القناة بنجاح.';
     if (r && r.expires_at) return 'أُرسل الرمز — صالح حتى ' + r.expires_at + '.';
     return (r && r.message) || 'تمت العملية بنجاح.';
@@ -424,22 +423,7 @@
       (!s.signedIn ? '' : !s.googleReady ?
         '<div id="mdm1AuthFormMsg" class="office-status err">هذا الحساب غير مسموح به داخل المكتب. سجّل الخروج ثم أدخل بحساب Google.</div>' +
         '<div class="office-actions"><button class="office-btn" id="mdm1AuthSignout" type="button">تسجيل الخروج</button></div>' :
-        '<div id="mdm1AuthFormMsg" class="office-status quota">أدخل كود الدولة والرقم المحلي لواتساب، أو اختر Google لربط بريدك عبر تسجيل الدخول.</div>' +
-        '<label style="margin-top:16px;">📲 ربط القنوات برمز OTP</label>' +
-        '<div class="auth-grid">' +
-        '<div><label>كود الدولة</label><select id="mdm1OtpDial">' +
-        ['+20', '+966', '+971', '+1', '+44', '+49', '+90', '+92', '+234', '+27']
-          .map(function (d) { return '<option value="' + d + '"' + (d === '+20' ? ' selected' : '') + '>' + d + '</option>'; }).join('') +
-        '</select></div>' +
-        '<div><label>رقم الهاتف (بدون رمز الدولة)</label><input id="mdm1OtpPhone" type="tel" inputmode="tel" dir="ltr" placeholder="1xxxxxxxxx" autocomplete="tel-national" /></div>' +
-        '<div><label>القناة</label><select id="mdm1OtpChannel">' +
-        '<option value="whatsapp">واتساب</option><option value="google">Google</option>' +
-        '</select></div></div>' +
-        '<div class="office-actions">' +
-        '<button class="office-btn" id="mdm1OtpSend" type="button">📤 إرسال الكود</button>' +
-        '<button class="office-btn" id="mdm1OtpVerify" type="button">✅ تحقق وربط</button>' +
-        '</div>' +
-        '<input id="mdm1OtpCode" type="text" inputmode="numeric" maxlength="6" placeholder="الكود المكوّن من 6 أرقام" style="margin-top:7px;" />' +
+        '<div id="mdm1AuthFormMsg" class="office-status quota">تسجيل الدخول يتم عبر Google؛ لا يوجد ربط قنوات إضافية.</div>' +
         '<div id="mdm1LinkedChannels" class="auth-linked">جارٍ قراءة القنوات المرتبطة...</div>' +
         '<div class="office-actions">' +
         '<button class="office-btn" id="mdm1AuthSignout" type="button">تسجيل الخروج</button>' +
@@ -475,48 +459,7 @@
       if (status().googleReady) { formMsg('حساب Google مرتبط بالفعل.', 'ok'); return; }
       run(signInWithGoogle(), 'جارٍ التحويل إلى Google...');
     };
-    /* The relay normalizes with dialCode (E.164), so send the national number
-       and the dial code separately for both otp_send and otp_verify. */
-    function otpFields() {
-      var channel = q('mdm1OtpChannel') ? q('mdm1OtpChannel').value : 'google';
-      if (channel === 'google') return { channel: 'google', target: status().email || '', dialCode: '' };
-      var dial = q('mdm1OtpDial') ? q('mdm1OtpDial').value : '+20';
-      var local = String(q('mdm1OtpPhone') ? q('mdm1OtpPhone').value : '')
-        .replace(/\D/g, '').replace(/^0+/, '').slice(0, 15);
-      if (!local) throw new Error('أدخل كود الدولة ورقم الهاتف.');
-      return { channel: channel, target: local, dialCode: dial };
-    }
-    function refreshLinked() { return fetchLinked(q('mdm1LinkedChannels')); }
-    if (q('mdm1OtpSend')) {
-      refreshLinked();
-      q('mdm1OtpChannel').onchange = function () {
-        if (this.value === 'google') formMsg('Google يستخدم تسجيل الدخول المصادق عليه — لا يُرسل رمز OTP.', '');
-      };
-      q('mdm1OtpSend').onclick = function () {
-        try {
-          var fields = otpFields();
-          if (fields.channel === 'google') {
-            formMsg('Google مرتبط عبر تسجيل الدخول — لا حاجة لإرسال رمز.', 'ok');
-            return;
-          }
-          run(relay('otp_send', Object.assign({ purpose: 'link' }, fields)),
-            'جارٍ إرسال الكود...', refreshLinked);
-        } catch (e) { formMsg('❌ ' + e.message, 'err'); }
-      };
-      q('mdm1OtpVerify').onclick = function () {
-        try {
-          var fields = otpFields();
-          if (fields.channel === 'google') {
-            formMsg('Google مرتبط عبر تسجيل الدخول — لا يوجد رمز للتحقق.', 'ok');
-            return;
-          }
-          var code = String(q('mdm1OtpCode').value || '').replace(/\D/g, '').slice(0, 6);
-          if (code.length !== 6) throw new Error('أدخل كوداً مكوّناً من 6 أرقام.');
-          run(relay('otp_verify', Object.assign({ code: code }, fields)),
-            'جارٍ التحقق من الكود...', refreshLinked);
-        } catch (e) { formMsg('❌ ' + e.message, 'err'); }
-      };
-    }
+    fetchLinked(q('mdm1LinkedChannels'));
     if (q('mdm1AuthSignout')) q('mdm1AuthSignout').onclick = function () {
       run(signOut(), 'جارٍ تسجيل الخروج...');
     };
@@ -525,9 +468,6 @@
     function render() {
       var scroll = modal.querySelector('.office-modal-card').scrollTop;
       var keep = {};
-      ['mdm1OtpCode', 'mdm1OtpPhone', 'mdm1OtpDial', 'mdm1OtpChannel'].forEach(function (id) {
-        if (q(id)) keep[id] = q(id).value;
-      });
       openPanel();
       var next = document.getElementById('mdm1AuthModal');
       if (!next) return;
