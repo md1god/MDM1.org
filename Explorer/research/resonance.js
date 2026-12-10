@@ -50,6 +50,25 @@
     }
     g.globalAlpha = 1;
   }
+  /* Which letter is being recited at time t? timing = [{a, s, e}] per ayah (seconds), ayahs = letters per ayah.
+     Returns {letter, mode}. ayah-timing is used only when the timing's last end matches the real duration (3%);
+     otherwise the whole surah's letters are spread over the audio and mode says it is unverified. */
+  function alignLetter(timing, ayahs, t, dur) {
+    var all = [].concat.apply([], ayahs || []);
+    if (!all.length || !dur || !isFinite(dur)) return { letter: null, mode: 'none' };
+    if (timing && timing.length && Math.abs(timing[timing.length - 1].e - dur) / dur <= 0.03) {
+      for (var i = 0; i < timing.length; i++) {
+        var x = timing[i];
+        if (t >= x.s && t < x.e) {
+          var al = x.a >= 1 ? ayahs[x.a - 1] : null;                 // ayah 0 = the basmala before the surah text
+          if (!al || !al.length) return { letter: null, mode: 'ayah-timing' };
+          return { letter: al[Math.min(al.length - 1, Math.floor((t - x.s) / Math.max(0.05, x.e - x.s) * al.length))], mode: 'ayah-timing' };
+        }
+      }
+      return { letter: null, mode: 'ayah-timing' };
+    }
+    return { letter: all[Math.min(all.length - 1, Math.floor(t / dur * all.length))], mode: timing ? 'proportional-unverified' : 'proportional' };
+  }
   function normalizeLetters(text) {
     var out = [], clean = String(text == null ? '' : text).replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '');
     for (var i = 0; i < clean.length; i++) { var c = LETTER_ALIAS[clean[i]] || clean[i]; if (LETTERS.indexOf(c) >= 0) out.push(c); }
@@ -178,7 +197,7 @@
       onsets: { count: onsets.length, perSec: duration ? Math.round(onsets.length / duration * 10) / 10 : 0, gapVariation: Math.round(cv * 100) / 100 },
       rhythm: bestR > 0.25 ? { periodSec: Math.round(bestLag * dt * 100) / 100, strength: Math.round(bestR * 100) / 100 } : null,
       nasalBandShare: Math.min(100, Math.round(nasal * 100)), topVowelCells: top,
-      letters: letters.length ? { alignment: 'تقريبي بالتناسب الزمني مع حروف السورة، وليس مواءمة صوتية دقيقة', perLetter: letters } : null
+      letters: letters.length ? { alignment: 'الحرف يُقدَّر من توقيت الآية إن توفّر (راجع حقل alignment) وإلا بتقدير زمني على السورة كلها؛ وليس مواءمة صوتية دقيقة', perLetter: letters } : null
     };
   }
   function describe(s) {
@@ -190,7 +209,7 @@
     out.push('بدايات نطق مرصودة: ' + s.onsets.count + ' (' + s.onsets.perSec + ' في الثانية، تباين الفواصل ' + s.onsets.gapVariation + ').');
     if (s.rhythm) out.push('إيقاع بطيء متكرر كل ' + s.rhythm.periodSec + ' ث (قوته ' + s.rhythm.strength + ').');
     out.push('حصة نطاق الغنّة التقريبي (250–350 هرتز): ' + s.nasalBandShare + '٪.');
-    if (s.letters) out.push('ألوان الحروف تقريبية: الحرف مُقدَّر بالتناسب الزمني لا بمواءمة دقيقة، فلا تُبنَ عليه نتيجة قبل التحقق.');
+    if (s.letters) out.push('ألوان الحروف تقريبية: الحرف مُقدَّر من توقيت الآية أو بالتناسب لا بمواءمة صوتية دقيقة، فلا تُبنَ عليه نتيجة قبل التحقق.');
     out.push('هذه قياسات للأداء الصوتي والتسجيل، وليست معنى للآيات ولا تفسيراً.');
     return out.join('\n');
   }
@@ -201,7 +220,7 @@
   /* skill given to the reading agent: how to read the numbered, coloured, shaped letter code */
   function codeTable() { return LETTERS.map(function (c, i) { var y = letterSymbol(c); return y.num + '=' + c + '(' + y.colorName + ' ' + y.shapeName + ')'; }).join('، '); }
   var AGENT_SKILL = 'مهارة قراءة رموز الحروف: كل حرف عربي له رقم من 1 إلى 28 (ترتيب هجائي)، ولون من 7 ألوان يتكرر كل سبعة حروف، وشكل يدل على مجموعته (دائرة 1–7، مربع 8–14، مثلث 15–21، نجمة 22–28). الجدول: ';
-  var AGENT_SKILL_TAIL = '\nحقل letterSeq = قائمة متتابعة من [رقم الحرف، المدة بالثانية، متوسط النغمة هرتز، متوسط الشدة] بترتيب النطق؛ وletterStats = إحصاء لكل رقم. ' +
+  var AGENT_SKILL_TAIL = '\nحقل alignment: ayah-timing = الحرف مأخوذ من توقيت الآية الحقيقي ثم موزّع زمنياً داخلها (دقة بحدود الآية)؛ proportional أو proportional-unverified = توزيع على السورة كلها فالحروف لا تطابق المنطوق ولا يصح استنتاج شيء منها. حقل letterSeq = قائمة متتابعة من [رقم الحرف، المدة بالثانية، متوسط النغمة هرتز، متوسط الشدة] بترتيب النطق؛ وletterStats = إحصاء لكل رقم. ' +
     'تنبيه منهجي: نسبة الحرف إلى الزمن تقريبية (توزيع زمني متناسب لا مواءمة صوتية دقيقة)، فاعتبر أي نمط على مستوى الحرف الواحد ضعيف الدليل ما لم يتكرر عبر مواضع كثيرة؛ ابحث عن أنماط متكررة (تتابعات، حروف تطول أو تعلو نغمتها باطّراد، إيقاع) وقارن مع التسجيلات السابقة، واذكر ما يمكن أن يفسّره القارئ أو المقام وحدهما.';
   function buildPrompt(label, summary, prior) {
     var p = 'التسجيل: ' + (label || 'غير مسمّى') + '\nالقياسات الحالية (JSON):\n' + JSON.stringify(summary);
@@ -229,7 +248,7 @@
       '<div class="mf-card"><canvas id="rsCanvas" width="640" height="320" style="width:100%;display:block;margin:auto;background:#030303;border-radius:12px"></canvas>' +
       (surahOpts ? '<div class="mf-row-actions" style="margin-top:.6rem"><label>السورة <select id="rsSurah">' + surahOpts + '</select></label><label>الأداء <select id="rsStyle"><option value="murattal">مرتل</option><option value="mujawwad">مجوّد</option></select></label><button class="mf-btn primary" type="button" id="rsRecite">▶ شغّل التلاوة وارسم</button></div>' : '') +
       '<div class="mf-row-actions" style="margin-top:.6rem"><button class="mf-btn" type="button" id="rsTapPlayer">حلّل التلاوة الجارية</button><button class="mf-btn" type="button" id="rsMic">الميكروفون</button><label class="mf-btn">ملف صوتي<input id="rsFile" type="file" accept="audio/*" hidden /></label><button class="mf-btn" type="button" id="rsStop">إيقاف وقراءة</button></div>' +
-      ''+ '<div id="rsLegend" style="display:flex;flex-wrap:wrap;gap:3px;margin-top:.6rem;direction:rtl" aria-label="ألوان الحروف">' + LETTERS.map(function (c) { var y = letterSymbol(c); return '<span title="' + y.colorName + ' ' + y.shapeName + '" style="display:inline-flex;align-items:center;gap:3px;min-width:3.4em;justify-content:center;border:1px solid rgba(120,100,60,.35);border-radius:6px;padding:1px 4px;font-weight:700;background:#fffdf6;color:#1a1408"><span style="color:' + y.color + ';' + (y.color === '#050505' ? '' : 'text-shadow:0 0 1px #0006;') + '">' + y.num + '</span>' + c + '<span style="color:' + y.color + ';font-size:.9em">' + y.glyph + '</span></span>'; }).join('') + '</div><p class="mf-muted" style="margin:.3rem 0 0">كل حرف داخل رمز: رقمه (1–28) يحدّد الحرف بدقة، ولونه من 7 ألوان صريحة تتكرر كل سبعة حروف، وشكل رمزه (● ■ ▲ ★) يدل على مجموعته من سبعة. عند تشغيل سورة يُلوَّن الرسم بالحرف الجاري تقريباً (بالتناسب الزمني، وليس مواءمة دقيقة).</p>' + '<audio id="rsAudio" controls style="width:100%;margin-top:10px" hidden></audio><p id="rsLive" class="mf-muted">الصوت يُحلَّل على جهازك ولا يُرفع.</p></div>' +
+      ''+ '<div id="rsLegend" style="display:flex;flex-wrap:wrap;gap:3px;margin-top:.6rem;direction:rtl" aria-label="ألوان الحروف">' + LETTERS.map(function (c) { var y = letterSymbol(c); return '<span title="' + y.colorName + ' ' + y.shapeName + '" style="display:inline-flex;align-items:center;gap:3px;min-width:3.4em;justify-content:center;border:1px solid rgba(120,100,60,.35);border-radius:6px;padding:1px 4px;font-weight:700;background:#fffdf6;color:#1a1408"><span style="color:' + y.color + ';' + (y.color === '#050505' ? '' : 'text-shadow:0 0 1px #0006;') + '">' + y.num + '</span>' + c + '<span style="color:' + y.color + ';font-size:.9em">' + y.glyph + '</span></span>'; }).join('') + '</div><p class="mf-muted" style="margin:.3rem 0 0">كل حرف داخل رمز: رقمه (1–28) يحدّد الحرف بدقة، ولونه من 7 ألوان صريحة تتكرر كل سبعة حروف، وشكل رمزه (● ■ ▲ ★) يدل على مجموعته من سبعة. عند تشغيل سورة يُلوَّن الرسم بالحرف الجاري تقريباً (بحسب توقيت الآيات إن توفّر وتطابق مع طول التسجيل، وإلا بالتناسب على السورة كلها فلا تعتمد عليه).</p>' + '<audio id="rsAudio" controls style="width:100%;margin-top:10px" hidden></audio><p id="rsLive" class="mf-muted">الصوت يُحلَّل على جهازك ولا يُرفع.</p></div>' +
       '<div class="mf-card"><h3>وكيل قراءة الصوت</h3><div id="rsReport" class="mf-muted" style="white-space:pre-line" aria-live="polite">ابدأ الاستماع ثم اضغط «إيقاف وقراءة».</div>' +
       '<div class="mf-row-actions" style="margin-top:.6rem"><button class="mf-btn primary" type="button" id="rsAgent">اطلب من الوكيل قراءة القياسات</button></div><div id="rsAgentOut" class="mf-muted" style="white-space:pre-wrap;margin-top:.6rem" aria-live="polite"></div></div>';
     var $ = function (id) { return content.querySelector('#' + id); };
@@ -416,7 +435,7 @@
       if (!opts.generate) { out.textContent = local; return; }
       out.textContent = 'الوكيل يقرأ القياسات…'; btn.disabled = true;
       try { var prior = loadRuns().filter(function (r) { return r.kind === kind && r.summary !== summary; }).slice(0, 4).map(function (r) { return { label: r.label, summary: r.summary }; });
-        var got = await opts.generate(AGENT_SYSTEM, buildPrompt(label, summary, prior)), text = got && got.text !== undefined ? got.text : got, who = got && got.model ? '\n\n(قرأه: ' + got.model + (got.attempts > 1 ? ' بعد ' + (got.attempts - 1) + ' محاولة فاشلة' : '') + ')' : '';
+        var got = await opts.generate(AGENT_SYSTEM, buildPrompt(label, Object.assign({}, summary, { alignment: opts.alignment ? opts.alignment() : 'unknown' }), prior)), text = got && got.text !== undefined ? got.text : got, who = got && got.model ? '\n\n(قرأه: ' + got.model + (got.attempts > 1 ? ' بعد ' + (got.attempts - 1) + ' محاولة فاشلة' : '') + ')' : '';
         if (root.MufassirNotify) root.MufassirNotify.notify('انتهت قراءة الوكيل', 'جاهزة فرضيات الوكيل حول قياسات الصوت.', { tag: 'mufassir-reading', hiddenOnly: true });
         out.textContent = (text || local) + who + '\n\n— فرضيات من نموذج لغوي على قياسات آلية، وليست دليلاً ولا تفسيراً.'; }
       catch (e) { var why = e && e.errors && e.errors.length ? e.errors.slice(0, 4).map(function (x) { return '– ' + (x.model ? x.provider + ' / ' + x.model : x.provider) + ': ' + (x.friendly || x.error); }).join('\n') : (e && e.message) || ''; out.textContent = 'تعذّر على كل النماذج المتصلة الرد الآن، فهذه قراءة محلية بدلها:\n' + (why ? why + '\n' : '') + '\n' + local; }
@@ -426,7 +445,7 @@
     loop();
   }
 
-  return { LETTERS: LETTERS, buildLetterTimeline: buildLetterTimeline, letterAtFraction: letterAtFraction, letterHue: letterHue, letterColor: letterColor, letterSymbol: letterSymbol, normalizeLetters: normalizeLetters, mount: mount, stop: stop, modeFor: modeFor, plate: plate, pitch: pitch, formants: formants, analyzeRun: analyzeRun, describe: describe, buildPrompt: buildPrompt, AGENT_SYSTEM: AGENT_SYSTEM,
+  return { alignLetter: alignLetter, LETTERS: LETTERS, buildLetterTimeline: buildLetterTimeline, letterAtFraction: letterAtFraction, letterHue: letterHue, letterColor: letterColor, letterSymbol: letterSymbol, normalizeLetters: normalizeLetters, mount: mount, stop: stop, modeFor: modeFor, plate: plate, pitch: pitch, formants: formants, analyzeRun: analyzeRun, describe: describe, buildPrompt: buildPrompt, AGENT_SYSTEM: AGENT_SYSTEM,
     /* back-compat for older callers/tests */
     summarize: function (samples, flashes) { var v = (samples || []).filter(function (s) { return s.level > 0.02 && s.hz > 0; }); if (v.length < 10) return null; var hz = v.map(function (s) { return s.hz; }).sort(function (a, b) { return a - b; }); return { samples: v.length, median: Math.round(hz[Math.floor(hz.length / 2)]), low: Math.round(hz[Math.floor(hz.length * 0.1)]), high: Math.round(hz[Math.floor(hz.length * 0.9)]), level: Math.round(v.reduce(function (t, s) { return t + s.level; }, 0) / v.length * 100), silence: Math.round((samples.length - v.length) / samples.length * 100), flashes: flashes || 0 }; },
     report: function (kind, now) { if (!now) return describe(null); return 'وسيط التردد الغالب ' + now.median + ' هرتز، ومعظمه بين ' + now.low + ' و' + now.high + '.\nهذه قياسات للأداء الصوتي والمسجل، وليست معنى للآيات ولا تفسيراً.'; } };

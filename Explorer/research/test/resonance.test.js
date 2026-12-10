@@ -94,3 +94,18 @@ test('resonance: the run summary carries the numbered letter sequence the agent 
   assert.deepEqual(s.letterSeq.map((r) => r[2]), [200, 220, 240]);
   assert.equal(s.letterStats.length, 3);
 });
+
+test('resonance: alignLetter uses ayah timing only when it matches the audio length, skips the basmala, never mislabels from a long surah', () => {
+  const ayahs = [['ء', 'ل', 'م'], ['ذ', 'ل', 'ك', 'ا', 'ل', 'ك', 'ت', 'ا', 'ب']];
+  const timing = [{ a: 0, s: 0, e: 6 }, { a: 1, s: 6, e: 15 }, { a: 2, s: 15, e: 40 }];
+  assert.equal(R.alignLetter(timing, ayahs, 3, 40).letter, null, 'basmala segment has no surah letters');
+  assert.equal(R.alignLetter(timing, ayahs, 6.1, 40).letter, 'ء');
+  assert.equal(R.alignLetter(timing, ayahs, 14.9, 40).letter, 'م');
+  assert.equal(R.alignLetter(timing, ayahs, 15.2, 40).letter, 'ذ');
+  assert.equal(R.alignLetter(timing, ayahs, 6.1, 40).mode, 'ayah-timing');
+  // wrong recording (length differs by >3%): fall back and say so
+  const bad = R.alignLetter(timing, ayahs, 6.1, 90);
+  assert.equal(bad.mode, 'proportional-unverified');
+  assert.equal(R.alignLetter(null, ayahs, 1, 40).mode, 'proportional');
+  assert.equal(R.alignLetter(null, [], 1, 40).letter, null);
+});

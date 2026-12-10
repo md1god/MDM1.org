@@ -290,30 +290,33 @@
         playRecitation: function (number, style) { ensureRecitation().load(number, style, true); },
         letterAt: function () {
           if (!recitation || recitation.bar.hidden) return null;
-          var n = recitation.number, a = recitation.audio;
-          if (letterTrack.number !== n) {
-            letterTrack = { number: n, letters: null, timeline: null };
+          var n = recitation.number, a = recitation.audio, key = n + ':' + recitation.style;
+          if (letterTrack.key !== key) {
+            letterTrack = { key: key, number: n, letters: null, ayahs: null, timing: null, mode: 'loading' };
             (async function () {
               try {
                 var corpus = state.quranCorpus || await Quran.load({ store: state.store }); state.quranCorpus = corpus;
-                var surah = Quran.getSurah(corpus, n);
-                if (surah && letterTrack.number === n && window.MufassirResonance) {
-                  letterTrack.letters = window.MufassirResonance.normalizeLetters(surah.ayahs.map(function (x) { return x.text; }).join(' '));
-                  // Duration-weighted estimate: madd letters and ayah pauses get more time.
-                  // Still not a pronunciation detector; exact alignment needs real ayah timings.
-                  letterTrack.timeline = window.MufassirResonance.buildLetterTimeline
-                    ? window.MufassirResonance.buildLetterTimeline(surah.ayahs.map(function (x) { return window.MufassirResonance.normalizeLetters(x.text); }), 8)
-                    : null;
+                var surah = Quran.getSurah(corpus, n), RS = window.MufassirResonance;
+                if (surah && letterTrack.key === key) {
+                  var basmala = 'بسم الله الرحمن الرحيم';
+                  letterTrack.ayahs = surah.ayahs.map(function (x, i) { var txt = x.text; if (i === 0 && n !== 1 && n !== 9 && Quran.normalizeForSearch(txt).indexOf(basmala) === 0) { txt = Quran.normalizeForSearch(txt).slice(basmala.length); } return RS.normalizeLetters(txt); });
+                  letterTrack.letters = [].concat.apply([], letterTrack.ayahs);
+                  letterTrack.mode = 'proportional';
+                  if (RS.buildLetterTimeline) letterTrack.timeline = RS.buildLetterTimeline(letterTrack.ayahs, 8);
                 }
+                var tm = await loadAyahTiming(n, recitation.style);
+                if (tm && letterTrack.key === key) letterTrack.timing = tm;
               } catch (e) { /* letters are optional colour only */ }
             })();
           }
-          var L = letterTrack.letters;
-          if (!L || !L.length || !a.duration || !isFinite(a.duration)) return null;
-          var fraction = a.currentTime / a.duration;
-          if (letterTrack.timeline && window.MufassirResonance.letterAtFraction) return window.MufassirResonance.letterAtFraction(letterTrack.timeline, fraction);
-          return L[Math.min(L.length - 1, Math.floor(fraction * L.length))];
+          if (!letterTrack.ayahs) return null;
+          var res = window.MufassirResonance.alignLetter(letterTrack.timing, letterTrack.ayahs, a.currentTime, a.duration);
+          letterTrack.mode = res.mode === 'none' ? letterTrack.mode : res.mode;
+          var RSx = window.MufassirResonance;
+          if (res.mode !== 'ayah-timing' && letterTrack.timeline && RSx.letterAtFraction && a.duration) { letterTrack.mode = 'weighted-estimate'; return RSx.letterAtFraction(letterTrack.timeline, a.currentTime / a.duration); }
+          return res.letter;
         },
+        alignment: function () { return letterTrack.mode || 'unknown'; },
         generate: function (system, prompt) {
           var list = providerList().filter(usable);
           if (!list.length) { var ce = new Error('اربط مزوّداً وفعّل موافقة الإرسال من «الموصلات»'); ce.code = 'CONSENT_REQUIRED'; return Promise.reject(ce); }
@@ -656,6 +659,18 @@
      recitation keeps playing until the user pauses or closes it. */
   var recitation = null, letterTrack = { number: 0, letters: null };
   function surahName(n) { return SURAH_NAMES[n - 1] || ('' + n); }
+  /* per-ayah start/end (seconds) from mp3quran's public timing API; used only if its last end matches the real audio length */
+  async function loadAyahTiming(n, style) {
+    var read = style === 'mujawwad' ? 53 : 51;
+    try {
+      var res = await fetch('https://www.mp3quran.net/api/v3/ayat_timing?surah=' + n + '&read=' + read, { cache: 'force-cache' });
+      if (!res.ok) return null;
+      var arr = await res.json();
+      if (!Array.isArray(arr) || !arr.length) return null;
+      var out = arr.map(function (x) { return { a: Number(x.ayah), s: Number(x.start_time) / 1000, e: Number(x.end_time) / 1000 }; }).filter(function (x) { return isFinite(x.s) && isFinite(x.e) && x.e > x.s; });
+      return out.length ? out : null;
+    } catch (e) { return null; }
+  }
   function ensureRecitation() {
     if (recitation) return recitation;
     var bar = document.createElement('div');
