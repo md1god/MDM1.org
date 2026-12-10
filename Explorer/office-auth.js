@@ -218,7 +218,7 @@
       }
       return adoptSession(s, true).then(function () { return state.session.access_token; });
     }).catch(function (error) {
-      if (state.session && state.session.refresh_token === refreshToken) {
+      if (refreshEpoch === sessionEpoch && state.session && state.session.refresh_token === refreshToken) {
         clearSession(); state.error = 'تعذّر تجديد جلسة الحساب.'; emit();
       }
       throw error;
