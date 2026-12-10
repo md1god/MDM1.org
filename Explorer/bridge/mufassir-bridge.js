@@ -144,7 +144,8 @@ const OC_BIN = process.env.OPENCODE_BIN || 'opencode';
 let ocBusy = 0;
 function runOpencode(cliArgs, input, timeoutMs) {
   return new Promise((resolve, reject) => {
-    const denyTools = JSON.stringify({ '*': 'deny' });\n    const env = Object.assign({}, process.env, { OPENCODE_ENABLE_EXA: '0', OPENCODE_PERMISSION: denyTools, OPENCODE_CONFIG_CONTENT: JSON.stringify({ permission: { '*': 'deny' } }), OPENCODE_DISABLE_DEFAULT_PLUGINS: 'true', OPENCODE_AUTO_SHARE: 'false' }); delete env.OPENCODE_API_KEY;   // the CLI uses its own free access, like the repo's verified pipelines
+    const denyTools = JSON.stringify({ '*': 'deny' });
+    const env = Object.assign({}, process.env, { OPENCODE_ENABLE_EXA: '0', OPENCODE_PERMISSION: denyTools, OPENCODE_CONFIG_CONTENT: JSON.stringify({ permission: { '*': 'deny' } }), OPENCODE_DISABLE_DEFAULT_PLUGINS: 'true', OPENCODE_AUTO_SHARE: 'false' }); delete env.OPENCODE_API_KEY;   // the CLI uses its own free access, like the repo's verified pipelines
     let child;
     const dir = require('os').tmpdir();
     try { child = spawn(OC_BIN, cliArgs, { cwd: dir, env, shell: IS_WIN, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] }); }
