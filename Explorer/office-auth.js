@@ -183,6 +183,7 @@
       expires_in: Number(session.expires_in) || Math.max(0, expiresAt - now),
       expires_at: expiresAt
     };
+    sessionEpoch++;
     state.session = normalized;
     state.error = null;
     storeSession(normalized);
@@ -190,11 +191,14 @@
     return loadUser().then(function () { return normalized; });
   }
   function clearSession() {
+    sessionEpoch++;
+    refreshPromise = null;
     state.session = null;
     state.user = null;
     storeSession(null);
   }
   var refreshPromise = null;
+  var sessionEpoch = 0; // invalidates refresh responses after sign-out or identity replacement
   function ensureToken() {
     if (!enabled) return Promise.reject(new Error('تسجيل الدخول غير مفعّل في هذا النشر.'));
     if (!state.session) return Promise.reject(new Error('سجّل الدخول من زر «الحساب» أولاً.'));
@@ -203,17 +207,32 @@
     if (!state.session.refresh_token) return Promise.resolve(state.session.access_token);
     if (refreshPromise) return refreshPromise;
     var refreshToken = state.session.refresh_token;
-    refreshPromise = api('/token?grant_type=refresh_token', {
+    var refreshEpoch = sessionEpoch;
+    var refreshRequest = api('/token?grant_type=refresh_token', {
       method: 'POST', body: { refresh_token: refreshToken }
     }).then(function (s) {
+      // A refresh may finish after sign-out or after another identity was adopted.
+      // Never let a stale response recreate or replace the active session.
+      if (refreshEpoch !== sessionEpoch || !state.session || state.session.refresh_token !== refreshToken) {
+        throw new Error('تغيرت جلسة الحساب أثناء تجديدها؛ سجّل الدخول مجدداً.');
+      }
       return adoptSession(s, true).then(function () { return state.session.access_token; });
     }).catch(function (error) {
       if (state.session && state.session.refresh_token === refreshToken) {
         clearSession(); state.error = 'تعذّر تجديد جلسة الحساب.'; emit();
       }
       throw error;
-    }).then(function (token) { refreshPromise = null; return token; }, function (error) { refreshPromise = null; throw error; });
-    return refreshPromise;
+    });
+    var trackedRefresh;
+    trackedRefresh = refreshRequest.then(function (token) {
+      if (refreshPromise === trackedRefresh) refreshPromise = null;
+      return token;
+    }, function (error) {
+      if (refreshPromise === trackedRefresh) refreshPromise = null;
+      throw error;
+    });
+    refreshPromise = trackedRefresh;
+    return trackedRefresh;
   }
 
   function cleanupUrl() {
@@ -302,6 +321,8 @@
   /* ── public actions ─────────────────────────────────────────────────────── */
   function signInWithGoogle() {
     if (!enabled) return Promise.reject(new Error('تسجيل الدخول غير مفعّل في هذا النشر.'));
+    sessionEpoch++;
+    refreshPromise = null;
     var verifier = randomVerifier();
     try { localStorage.setItem(pkceKey, verifier); }
     catch (e) { return Promise.reject(new Error('تعذّر حفظ جلسة PKCE المؤقتة في هذا المتصفح. اسمح بتخزين الموقع ثم أعد المحاولة.')); }
