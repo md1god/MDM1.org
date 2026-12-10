@@ -116,39 +116,6 @@
     });
   }
 
-  /* Supabase Edge relay calls. The access token is always verified server-side;
-     this browser never sends or stores an owner model key. */
-  function relay(action, payload, opts) {
-    if (!nativeFetch) return Promise.reject(new Error('هذا المتصفح لا يدعم fetch.'));
-    var url = String((CFG.messaging && CFG.messaging.relayUrl) || '').replace(/\/+$/, '');
-    if (!url) return Promise.reject(new Error('Relay URL غير مهيّأ.'));
-    opts = opts || {};
-    var tokenPromise = opts.publicAction ? Promise.resolve('') : ensureToken();
-    return tokenPromise.then(function (token) {
-      var headers = {
-        apikey: String(AUTH.publishableKey || (CFG.messaging && CFG.messaging.anonKey) || ''),
-        'content-type': 'application/json'
-      };
-      if (token) headers['x-office-jwt'] = 'Bearer ' + token;
-      if (opts.queueSecret) headers['x-office-queue-secret'] = String(opts.queueSecret);
-      return nativeFetch(url, {
-        method: 'POST',
-        headers: headers,
-        body: JSON.stringify(Object.assign({ action: action }, payload || {}))
-      });
-    }).then(function (r) {
-      return r.text().then(function (text) {
-        var data = safeJson(text, {});
-        if (!r.ok) {
-          var err = new Error(String(data.error || data.message || data.msg || ('HTTP ' + r.status)));
-          err.status = r.status;
-          err.data = data;
-          throw err;
-        }
-        return data;
-      });
-    });
-  }
 
   function currentUserId() {
     var payload = jwtPayload(state.session && state.session.access_token) || {};
@@ -405,27 +372,7 @@
     el.textContent = statusText();
     el.className = 'office-status' + (status().officeReady ? ' ok' : '');
   }
-  /* identity_get returns { ok, identities, google_email }. */
-  function fetchLinked(el) {
-    if (!el) return Promise.resolve(null);
-    return relay('identity_get', {}).then(function (r) {
-      var i = (r && r.identities) || r || {};
-      var parts = [];
-      if (i.google_email) parts.push('Google: ' + i.google_email);
-      if (i.updated_at) parts.push('آخر تحديث: ' + i.updated_at);
-      el.textContent = parts.length ? parts.join(' · ') : 'لا توجد قنوات مرتبطة بعد.';
-      return i;
-    }).catch(function (e) {
-      el.textContent = 'تعذّر قراءة القنوات: ' + e.message;
-      return null;
-    });
-  }
-  function relayMessage(r) {
-    if (r && r.handled === false) return r.message || 'استخدم تسجيل الدخول عبر Google.';
-    if (r && r.linked) return 'تم ربط القناة بنجاح.';
-    if (r && r.expires_at) return 'أُرسل الرمز — صالح حتى ' + r.expires_at + '.';
-    return (r && r.message) || 'تمت العملية بنجاح.';
-  }
+
   function openPanel() {
     if (!enabled) {
       alert('تسجيل الدخول غير مهيّأ: أضف Supabase URL والمفتاح العام في office-config.js.');
@@ -441,16 +388,14 @@
     modal.innerHTML =
       '<div class="office-modal-card auth-card">' +
       '<h2>👤 الحساب والهوية</h2>' +
-      '<div class="auth-note">تسجيل الدخول بحساب Google إلزامي: الخادم يتحقق من JWT قبل السماح بقراءة بيانات المكتب من Supabase. ' +
-      'مفاتيح النماذج تبقى على جهازك فقط؛ لا تُستخدم مفاتيح مشتركة. كلمة سر المكتب ما زالت مطلوبة لفتح الصفحة.</div>' +
+      '<div class="auth-note">تسجيل الدخول بحساب Google مطلوب للوصول إلى المزامنة المشفّرة المرتبطة بحسابك. مفاتيح النماذج تُحفظ في خزنة محلية مشفّرة على هذا الجهاز ولا تُرسل إلى خادم MDM1.</div>' +
       '<div id="mdm1AuthStatus" class="office-status"></div>' +
       '<label style="margin-top:14px;">🔵 الحساب المسموح</label>' +
       '<button class="office-btn primary auth-provider" id="mdm1AuthGoogle" type="button"></button>' +
       (!s.signedIn ? '' : !s.googleReady ?
         '<div id="mdm1AuthFormMsg" class="office-status err">هذا الحساب غير مسموح به داخل المكتب. سجّل الخروج ثم أدخل بحساب Google.</div>' +
         '<div class="office-actions"><button class="office-btn" id="mdm1AuthSignout" type="button">تسجيل الخروج</button></div>' :
-        '<div id="mdm1AuthFormMsg" class="office-status quota">تسجيل الدخول يتم عبر Google؛ لا يوجد ربط قنوات إضافية.</div>' +
-        '<div id="mdm1LinkedChannels" class="auth-linked">جارٍ قراءة القنوات المرتبطة...</div>' +
+        '<div id="mdm1AuthFormMsg" class="office-status quota">تم تأكيد هوية Google. يمكنك استخدام المزامنة المشفّرة من أدوات المفسّر.</div>' +
         '<div class="office-actions">' +
         '<button class="office-btn" id="mdm1AuthSignout" type="button">تسجيل الخروج</button>' +
         '</div>') +
@@ -485,7 +430,6 @@
       if (status().googleReady) { formMsg('حساب Google مرتبط بالفعل.', 'ok'); return; }
       run(signInWithGoogle(), 'جارٍ التحويل إلى Google...');
     };
-    fetchLinked(q('mdm1LinkedChannels'));
     if (q('mdm1AuthSignout')) q('mdm1AuthSignout').onclick = function () {
       run(signOut(), 'جارٍ تسجيل الخروج...');
     };
@@ -501,7 +445,6 @@
       var nq = function (id) { return next.querySelector('#' + id); };
       Object.keys(keep).forEach(function (id) { if (nq(id)) nq(id).value = keep[id]; });
       card.scrollTop = scroll;
-      if (nq('mdm1LinkedChannels')) fetchLinked(nq('mdm1LinkedChannels'));
     }
   }
 
