@@ -97,6 +97,19 @@ const SKIP = new Set(['.git', 'node_modules', '.mufassir', '.DS_Store', '$RECYCL
 
 function sendJson(res, code, obj) { const body = Buffer.from(JSON.stringify(obj), 'utf8'); res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': body.length }); res.end(body); }
 function readBody(req, limit) { return new Promise((resolve, reject) => { let n = 0; const chunks = []; req.on('data', (c) => { n += c.length; if (n > (limit || MAX_WRITE)) { reject(new Error('الجسم كبير جداً')); req.destroy(); return; } chunks.push(c); }); req.on('end', () => resolve(Buffer.concat(chunks))); req.on('error', reject); }); }
+function readFileNoFollow(abs, maxBytes) {
+  let fd = null;
+  try {
+    fd = fs.openSync(abs, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0));
+    const st = fs.fstatSync(fd);
+    if (!st.isFile()) { const e = new Error('ليس ملفاً'); e.code = 'NOT_FILE'; throw e; }
+    if (st.size > maxBytes) { const e = new Error('الملف كبير جداً'); e.code = 'TOO_LARGE'; throw e; }
+    return fs.readFileSync(fd);
+  } catch (e) {
+    if (e && e.code === 'ELOOP') { e.code = 'SYMLINK_DENIED'; e.message = 'الروابط الرمزية ممنوعة'; }
+    throw e;
+  } finally { if (fd !== null) { try { fs.closeSync(fd); } catch (e) {} } }
+}
 
 function cors(req, res) {
   const origin = req.headers.origin || '';
@@ -217,9 +230,11 @@ const server = http.createServer(async (req, res) => {
 
       if (api === 'read' && req.method === 'GET') {
         const { root, rel, abs } = resolveSafe(url.searchParams.get('root'), url.searchParams.get('path') || '');
-        const st = fs.lstatSync(abs); if (!st.isFile()) { sendJson(res, 400, { error: 'ليس ملفاً', code: 'NOT_FILE' }); return; }
-        if (st.size > MAX_READ) { sendJson(res, 413, { error: 'الملف كبير جداً', code: 'TOO_LARGE' }); return; }
-        const buf = fs.readFileSync(abs);
+        let buf; try { buf = readFileNoFollow(abs, MAX_READ); } catch (e) {
+          if (e.code === 'TOO_LARGE') { sendJson(res, 413, { error: e.message, code: e.code }); return; }
+          if (e.code === 'NOT_FILE') { sendJson(res, 400, { error: e.message, code: e.code }); return; }
+          throw e;
+        }
         logOp(root, 'read', { path: rel, bytes: buf.length });
         if (url.searchParams.get('encoding') === 'base64') { sendJson(res, 200, { base64: buf.toString('base64'), bytes: buf.length }); return; }
         res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': buf.length }); res.end(buf); return;
