@@ -185,3 +185,24 @@ test('nextSyncTimestamp serializes concurrent local clock ticks', async () => {
     Date.now = originalNow;
   }
 });
+
+test('store boundary strips prototype-mutating keys from imported and synchronized records', async () => {
+  const store = new ST.Store(new ST.MemoryBackend());
+  const hostile = JSON.parse('{"id":"d1","projectId":"p","__proto__":{"polluted":"yes"},"metadata":{"constructor":{"prototype":{"polluted":"yes"}},"safe":"kept"}}');
+  await store.put('docs', hostile);
+  const saved = await store.get('docs', 'd1');
+  assert.equal({}.polluted, undefined);
+  assert.equal(Object.prototype.hasOwnProperty.call(saved, '__proto__'), false);
+  assert.deepEqual(saved.metadata, { safe: 'kept' });
+
+  const remote = JSON.parse('{"id":"d2","projectId":"p","__proto__":{"polluted":"yes"},"metadata":{"prototype":{"polluted":"yes"},"safe":"remote"}}');
+  await store.applySyncSnapshot({
+    stores: { projects: [], docs: [{ id: 'd2', updatedAt: 1, value: remote }] },
+    ops: [],
+    currentProjectId: null
+  });
+  const synced = await store.get('docs', 'd2');
+  assert.equal({}.polluted, undefined);
+  assert.equal(Object.prototype.hasOwnProperty.call(synced, '__proto__'), false);
+  assert.deepEqual(synced.metadata, { safe: 'remote' });
+});
