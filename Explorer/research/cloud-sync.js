@@ -47,7 +47,7 @@
 
   function create(store, auth, options) {
     options = options || {};
-    var version = null, key = null, timer = null, active = false, busy = false, silent = false;
+    var version = null, key = null, keySubject = null, timer = null, active = false, busy = false, silent = false;
     var aesKey = null, keySalt = null;
     var status = { enabled: false, signedIn: false, email: '', lastSyncAt: null, error: null };
     var put0 = store.put.bind(store), del0 = store.del.bind(store), get0 = store.get.bind(store), all0 = store.all.bind(store), clear0 = store.clear.bind(store);
@@ -135,8 +135,9 @@
       return auth.getToken();
     }
     function endpoint(path) { return DB_URL.replace(/\/+$/, '') + path; }
-    async function request(path, opts) {
+    async function request(path, opts, expectedSubject) {
       var jwt = await token();
+      if (expectedSubject && subjectOf(auth.status()) !== String(expectedSubject)) throw new Error('تغير حساب Google أثناء المزامنة؛ أعد المحاولة للحساب الحالي.');
       var headers = { apikey: PUBLIC_KEY, Authorization: 'Bearer ' + jwt, 'Content-Type': 'application/json' };
       var res = await fetch(endpoint(path), Object.assign({ headers: headers, cache: 'no-store' }, opts || {}));
       var text = await res.text(), data = null;
@@ -183,9 +184,10 @@
       return true;
     }
 
-    async function fetchRemote() {
+    async function fetchRemote(subject) {
       var who = auth.status();
-      var rows = await request('/rest/v1/mufassir_sync?select=ciphertext,iv,salt,version,updated_at&user_id=eq.' + encodeURIComponent(who.sub || who.userId));
+      var account = subject || subjectOf(who);
+      var rows = await request('/rest/v1/mufassir_sync?select=ciphertext,iv,salt,version,updated_at&user_id=eq.' + encodeURIComponent(account), null, account);
       return Array.isArray(rows) && rows.length ? rows[0] : null;
     }
     /* Egress guard: the full snapshot (ciphertext) is the expensive part.
@@ -193,18 +195,21 @@
        copy changed since this device last synced it. When nothing changed we
        skip the full download entirely; the compare-and-swap write still
        rejects the push if another device wrote in between. */
+    function subjectOf(authState) { return String(authState && (authState.sub || authState.userId) || ''); }
+    function remoteMetaId(subject) { return REMOTE_META_ID + ':' + encodeURIComponent(String(subject || '')); }
     var REMOTE_META_ID = 'mufassir.cloudRemoteMeta';
-    async function fetchRemoteMeta() {
+    async function fetchRemoteMeta(subject) {
       var who = auth.status();
-      var rows = await request('/rest/v1/mufassir_sync?select=version,updated_at&user_id=eq.' + encodeURIComponent(who.sub || who.userId));
+      var account = subject || subjectOf(who);
+      var rows = await request('/rest/v1/mufassir_sync?select=version,updated_at&user_id=eq.' + encodeURIComponent(account), null, account);
       return Array.isArray(rows) && rows.length ? { version: Number(rows[0].version), updatedAt: String(rows[0].updated_at || '') } : null;
     }
-    async function cachedRemoteMeta() {
-      try { var row = await get0('kv', REMOTE_META_ID); return row ? { version: Number(row.version), updatedAt: String(row.updatedAt || '') } : null; } catch (e) { return null; }
+    async function cachedRemoteMeta(subject) {
+      try { var row = await get0('kv', remoteMetaId(subject)); return row ? { version: Number(row.version), updatedAt: String(row.updatedAt || '') } : null; } catch (e) { return null; }
     }
-    async function rememberRemoteMeta(meta) {
+    async function rememberRemoteMeta(meta, subject) {
       if (!meta) return;
-      try { await put0('kv', { id: REMOTE_META_ID, version: Number(meta.version), updatedAt: String(meta.updatedAt || '') }); } catch (e) {}
+      try { await put0('kv', { id: remoteMetaId(subject), version: Number(meta.version), updatedAt: String(meta.updatedAt || '') }); } catch (e) {}
     }
     function sameRemoteMeta(a, b) {
       return !!(a && b) && Number(a.version) === Number(b.version) && String(a.updatedAt || '') === String(b.updatedAt || '');
@@ -299,9 +304,9 @@
       if (!obj || obj.format !== FORMAT || obj.version !== 1) throw new Error('صيغة النسخة السحابية غير معروفة.');
       return obj;
     }
-    async function saveRemote(snapshot, aes, saltBytes, existing) {
+    async function saveRemote(snapshot, aes, saltBytes, existing, subject) {
       var sealed = await seal(snapshot, aes, saltBytes);
-      var result = await request('/rest/v1/rpc/mufassir_sync_write', { method: 'POST', body: JSON.stringify({ p_ciphertext: sealed.ciphertext, p_iv: sealed.iv, p_salt: sealed.salt, p_expected_version: existing ? Number(existing.version) : null }) });
+      var result = await request('/rest/v1/rpc/mufassir_sync_write', { method: 'POST', body: JSON.stringify({ p_ciphertext: sealed.ciphertext, p_iv: sealed.iv, p_salt: sealed.salt, p_expected_version: existing ? Number(existing.version) : null }) }, subject);
       return Number(result);
     }
     async function applyMerged(snapshot) {
@@ -358,13 +363,19 @@
       if (busy) return { ok: false, busy: true };
       var s = auth && auth.status ? auth.status() : {};
       if (!s.googleReady) throw new Error('سجّل الدخول بحساب Google أولاً.');
+      var subject = subjectOf(s);
+      if (!subject) throw new Error('تعذر تحديد حساب Google الحالي.');
+      if (keySubject && keySubject !== subject) {
+        active = false; key = null; aesKey = null; keySalt = null; keySubject = null; clearTimeout(timer);
+        throw new Error('تغير حساب Google؛ أدخل عبارة المزامنة للحساب الحالي.');
+      }
       busy = true; report({ signedIn: true, email: s.email || '', error: null });
       try {
         // Metadata first: when the cloud copy is unchanged since this device
         // last synced it, the full ciphertext download is unnecessary.
-        var remoteMeta = await fetchRemoteMeta();
-        var skipDownload = !passphrase && !!aesKey && !!remoteMeta && sameRemoteMeta(remoteMeta, await cachedRemoteMeta());
-        var remoteRow = remoteMeta && !skipDownload ? await fetchRemote() : null, remoteData = null;
+        var remoteMeta = await fetchRemoteMeta(subject);
+        var skipDownload = !passphrase && !!aesKey && !!remoteMeta && sameRemoteMeta(remoteMeta, await cachedRemoteMeta(subject));
+        var remoteRow = remoteMeta && !skipDownload ? await fetchRemote(subject) : null, remoteData = null;
         var useKey = aesKey, useSalt = keySalt, pendingPersist = null;
         if (passphrase) {
           if (String(passphrase).length < 12) throw new Error('أدخل عبارة مزامنة من 12 حرفاً على الأقل، واستخدمها نفسها على جميع أجهزتك.');
@@ -392,25 +403,27 @@
           try {
             // A skipped download still knows the remote version: pass it as the
             // compare-and-swap expectation so the write is conflict-checked.
-            version = await saveRemote(merged, useKey, useSalt, remoteRow || (skipDownload && remoteMeta ? { version: remoteMeta.version } : null));
+            version = await saveRemote(merged, useKey, useSalt, remoteRow || (skipDownload && remoteMeta ? { version: remoteMeta.version } : null), subject);
             saved = true;
             break;
           } catch (e) {
             if (!/SYNC_CONFLICT|40001/.test(String(e && e.message || e)) || attempt === 2) throw e;
-            remoteRow = await fetchRemote();
+            remoteRow = await fetchRemote(subject);
             if (!remoteRow) throw e;
             remoteData = await openRemote(remoteRow, useKey);
             merged = merge(await localSnapshot(), remoteData);
           }
         }
         if (!saved) throw new Error('تعذر إتمام المزامنة بعد عدة تعارضات متزامنة؛ أعد المحاولة.');
+        if (subjectOf(auth.status()) !== subject) throw new Error('تغير حساب Google أثناء المزامنة؛ أعد المحاولة للحساب الحالي.');
         await applyMerged(merged);
         // Record what this device now has so the next sync can skip the
         // ciphertext download while the cloud copy stays unchanged.
-        try { await rememberRemoteMeta(await fetchRemoteMeta()); } catch (e) {}
+        try { await rememberRemoteMeta(await fetchRemoteMeta(subject), subject); } catch (e) {}
         // Commit the key only after a fully successful sync, so a wrong
         // passphrase can never overwrite a working stored key.
         aesKey = useKey; keySalt = useSalt;
+        keySubject = subject;
         if (passphrase) key = passphrase;
         if (pendingPersist) { try { await persistKey(pendingPersist.aesKey, pendingPersist.saltBytes, s.sub || s.userId || ''); } catch (e) {} }
         active = true;
@@ -431,11 +444,17 @@
     }
     function signIn() { if (!auth || !auth.signInWithGoogle) return Promise.reject(new Error('تسجيل الدخول غير متاح.')); return auth.signInWithGoogle(); }
     function signOut() {
-      active = false; key = null; aesKey = null; keySalt = null; clearTimeout(timer);
+      active = false; key = null; aesKey = null; keySalt = null; keySubject = null; clearTimeout(timer);
       return clearStoredKey().then(function () { return auth && auth.signOut ? auth.signOut() : Promise.resolve(); });
     }
     function getStatus() { var s = auth && auth.status ? auth.status() : {}; return Object.assign({}, status, { signedIn: !!s.googleReady, email: s.email || '', version: version, autoKey: !!aesKey }); }
-    if (auth && auth.onChange) auth.onChange(function (s) { report({ signedIn: !!s.googleReady, email: s.email || '', error: s.error || null }); if (!s.googleReady) { active = false; key = null; aesKey = null; keySalt = null; clearTimeout(timer); } });
+    if (auth && auth.onChange) auth.onChange(function (s) {
+      var subject = subjectOf(s);
+      report({ signedIn: !!s.googleReady, email: s.email || '', error: s.error || null });
+      if (!s.googleReady || (keySubject && subject && keySubject !== subject)) {
+        active = false; key = null; aesKey = null; keySalt = null; keySubject = null; clearTimeout(timer);
+      }
+    });
     if (typeof window !== 'undefined') window.addEventListener('online', function () { if (active) notify(); });
     // Returning to the app is the other natural pull trigger: changes made
     // on another device (e.g. a project deleted on mobile) merge in without

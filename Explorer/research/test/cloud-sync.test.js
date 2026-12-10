@@ -280,6 +280,39 @@ test('stored device key restores automatic sync without re-entering the passphra
   }
 });
 
+test('switching OAuth accounts invalidates the active sync key before automatic writes', async () => {
+  const data = {};
+  const bucket = (name) => (data[name] = data[name] || new Map());
+  const store = {
+    put: (name, row) => { bucket(name).set(row.id, row); return Promise.resolve(row); },
+    get: (name, id) => Promise.resolve(bucket(name).get(id)),
+    all: (name) => Promise.resolve(Array.from(bucket(name).values())),
+    clear: (name) => { bucket(name).clear(); return Promise.resolve(); },
+    del: (name, id) => { bucket(name).delete(id); return Promise.resolve(); }
+  };
+  const state = { sub: 'account-a' }; let changed = null; let writes = 0;
+  const auth = {
+    status: () => ({ googleReady: true, signedIn: true, sub: state.sub, email: state.sub + '@example.com' }),
+    getToken: async () => 'jwt',
+    onChange: (fn) => { changed = fn; }
+  };
+  const realFetch = global.fetch;
+  global.fetch = async (url) => {
+    if (String(url).includes('/rest/v1/rpc/mufassir_sync_write')) { writes++; return new Response('1', { headers: { 'content-type': 'application/json' } }); }
+    if (String(url).includes('/rest/v1/mufassir_sync')) return new Response('[]', { headers: { 'content-type': 'application/json' } });
+    throw new Error('unexpected fetch ' + url);
+  };
+  try {
+    const sync = Sync.create(store, auth, {});
+    await sync.enableAuto('correct-horse-passphrase');
+    assert.equal(writes, 1);
+    state.sub = 'account-b'; changed(auth.status());
+    const restored = await sync.restoreStored();
+    assert.equal(restored.restored, false);
+    assert.equal(writes, 1, 'account switch must not upload the prior account snapshot');
+  } finally { global.fetch = realFetch; }
+});
+
 
 test('sync retries bounded compare-and-swap conflicts by re-reading the latest cloud version', async () => {
   const buckets = {};

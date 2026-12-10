@@ -94,15 +94,41 @@
     });
   }
 
+  // Content-Length is optional and may be inaccurate. Read public JSON in bounded
+  // chunks before putting it in Cache Storage, so a chunked response cannot cause
+  // unbounded buffering in the service worker.
+  function boundedPublicResponse(res) {
+    if (!res || !res.body || typeof res.body.getReader !== 'function') return Promise.resolve(null);
+    var reader = res.body.getReader(), chunks = [], total = 0;
+    function read() {
+      return reader.read().then(function (part) {
+        if (part.done) {
+          var body = new Uint8Array(total), offset = 0;
+          chunks.forEach(function (chunk) { body.set(chunk, offset); offset += chunk.length; });
+          return new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers });
+        }
+        var chunk = part.value instanceof Uint8Array ? part.value : new Uint8Array(part.value);
+        total += chunk.byteLength;
+        if (total > 1048576) return reader.cancel().catch(function () {}).then(function () { return false; });
+        chunks.push(chunk); return read();
+      });
+    }
+    return read();
+  }
+
   // Network-first for public, read-only Quranpedia data; stale data is used only offline.
   function cachePublicApi(req) {
     return caches.open(API_CACHE).then(function (cache) {
       return fetchPublicApiWithTimeout(req).then(function (res) {
         var type = res && res.headers && res.headers.get('content-type') || '';
         var length = Number(res && res.headers && res.headers.get('content-length') || 0);
-        if (res && res.status === 200 && /application\/json/i.test(type) && (!length || length <= 1048576)) {
-          return cache.put(req, res.clone()).catch(function () {}).then(function () {
-            return trimApiCache(cache).catch(function () {}).then(function () { return res; });
+        if (res && res.status === 200 && /application\/json/i.test(type)) {
+          if (length > 1048576) return res;
+          return boundedPublicResponse(res).then(function (bounded) {
+            if (!bounded || bounded === false) return bounded === false ? new Response('الرد كبير جداً', { status: 413, headers: { 'content-type': 'text/plain; charset=utf-8' } }) : res;
+            return cache.put(req, bounded.clone()).catch(function () {}).then(function () {
+              return trimApiCache(cache).catch(function () {}).then(function () { return bounded; });
+            });
           });
         }
         return res;
