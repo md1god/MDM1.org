@@ -31,6 +31,9 @@ test('native Windows helper protects parents + reparse + atomic rename + confirm
       const left = [];
       const scan = (dir, rel='') => { for (const n of fs.readdirSync(dir)) { if (n.includes('.mufassir-') && n.endsWith('.tmp')) left.push(rel + n); } };
       scan(path.join(root, 'a', 'b')); assert.deepEqual(left, [], 'no temp leftovers');
+      call('append', '.mufassir/operations.log', { dataBase64: Buffer.alloc(2 * 1024 * 1024 + 1, 0x61).toString('base64') });
+      call('append', '.mufassir/operations.log', { dataBase64: Buffer.from('bounded\\n').toString('base64') });
+      assert.ok(fs.statSync(path.join(root, '.mufassir', 'operations.log')).size < 32, 'operation log must rotate above 2 MiB');
 
       for (const bad of ['../x', 'a/../../x', 'a/../../Windows/win.ini', 'C:\\Windows\\win.ini', 'C:/Windows/win.ini', '\\\\server\\share', 'a\0b']) {
         assert.throws(() => call('read', bad), (e) => e.code === 'PATH_TRAVERSAL' || e.code === 'PATH_DRIVE' || e.code === 'PATH_UNC' || e.code === 'PATH_NUL' || e.code === 'PATH_INVALID' || e.code === 'PATH_ABSOLUTE' || e.code === 'PATH_ESCAPE', bad);
@@ -38,6 +41,11 @@ test('native Windows helper protects parents + reparse + atomic rename + confirm
 
         let reparse = false; try { fs.symlinkSync(outside, path.join(root, 'linked'), 'junction'); reparse = true; } catch (e) { /* unprivileged */ }
       if (reparse) {
+        const rootLink = path.join(os.tmpdir(), 'native-safe-fs-root-link-' + process.pid);
+        try {
+          fs.symlinkSync(outside, rootLink, 'junction');
+          assert.throws(() => safeFs.nativeCall('list', rootLink, ''), (e) => e.code === 'SYMLINK_DENIED', 'a junction in the granted-root path must be rejected');
+        } finally { try { fs.rmSync(rootLink, { recursive: true, force: true }); } catch (e) {} }
         assert.throws(() => call('list', 'linked'), (e) => e.code === 'SYMLINK_DENIED' || e.code === 'SYMLINK_ESCAPE');
         assert.throws(() => call('read', 'linked/secret.txt'), (e) => e.code === 'SYMLINK_DENIED' || e.code === 'SYMLINK_ESCAPE');
         assert.throws(() => call('write', 'linked/new.txt', { dataBase64: Buffer.from('x').toString('base64') }), (e) => e.code === 'SYMLINK_DENIED' || e.code === 'SYMLINK_ESCAPE');
