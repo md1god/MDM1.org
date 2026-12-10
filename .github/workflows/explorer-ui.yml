@@ -48,3 +48,29 @@ jobs:
         run: npm run test:ui
         env:
           CI: true
+
+  bridge-platform:
+    name: Bridge security tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: Explorer
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+
+      - name: Build Windows safe filesystem helper
+        if: runner.os == 'Windows'
+        run: node bridge/native/build-win32.cjs
+
+      - name: Run bridge filesystem security tests
+        run: node --test --test-force-exit research/test/bridge.test.js research/test/native-safe-fs.test.js research/test/posix-safe-fs.test.js
