@@ -506,5 +506,5 @@
     if (typeof window !== 'undefined') window.addEventListener('visibilitychange', function () { if (active && typeof document !== 'undefined' && !document.hidden) notify(); });
     return { syncNow: syncNow, pull: pull, signIn: signIn, signOut: signOut, status: getStatus, merge: merge, createPairing: createPairing, consumePairing: consumePairing, pairingStatus: pairingStatus, cancelPairing: cancelPairing, restoreStored: restoreStored, enableAuto: function (passphrase) { key = passphrase; active = true; return syncNow(passphrase); }, disableAuto: function () { active = false; key = null; aesKey = null; keySalt = null; clearTimeout(timer); } };
   }
-  return { create: create, deriveKey: deriveKey, DATA_STORES: DATA_STORES };
+  return { create: create, deriveKey: deriveKey, DATA_STORES: DATA_STORES.slice(), _test: { readBoundedStream: readBoundedStream, MAX_SYNC_PLAINTEXT_BYTES: MAX_SYNC_PLAINTEXT_BYTES } };
 }));
