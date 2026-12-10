@@ -255,7 +255,7 @@
     var canvas = $('rsCanvas'), g = canvas.getContext('2d'), audio = $('rsAudio');
     var W = canvas.width, H = canvas.height, closed = false, frameId = 0;
     var usingPlayer = false, ctx = null, analyser = null, node = null, stream = null, fileUrl = null, fileNode = null;
-    var frames = [], label = '', started = 0, tick = 0, last = null, fluxHist = [], lastOnset = -1, peak = 0.05, prevSpec = null, lastSummary = null;
+    var frames = [], label = '', started = 0, tick = 0, last = null, fluxHist = [], lastOnset = -1, peak = 0.05, prevSpec = null, lastSummary = null, loopErrorShown = false;
     var wave = null, spec = null, db = null, f0 = 0, fm = null, level = 0, cent = 0;
     g.fillStyle = '#030303'; g.fillRect(0, 0, W, H);
 
@@ -276,10 +276,12 @@
       if (clean && (el.paused || el.readyState < 2)) { $('rsLive').textContent = 'بانتظار بدء التلاوة…'; return false; }
       var cap = el.captureStream || el.mozCaptureStream;
       if (cap && !el.__resSource) {
-        /* captureStream copies the sound and never reroutes it, so the recitation cannot be muted by this tap */
-        try { var s = cap.call(el); if (s.getAudioTracks().length) { attachStream(s, false, label, true); return true; } } catch (e) { /* fall through */ }
+        /* captureStream copies the sound and never reroutes it, so the recitation cannot be muted by this tap.
+           Some mobile browsers expose captureStream but return a stream without audio tracks; then fall
+           through to the element source instead of refusing to analyse. */
+        try { var s = cap.call(el); if (s && s.getAudioTracks().length) { attachStream(s, false, label, true); return true; } } catch (e) { /* fall through */ }
       }
-      if (clean && !cap) {
+      if (clean) {
         try {
           ensure(); detach(); begin(label); usingPlayer = true;
           var src = el.__resSource;
@@ -374,12 +376,17 @@
     function loop() {
       if (closed) return;
       if (!canvas.isConnected) { stop(); return; }
-      if (analyser && node) {
-        if (!started) started = ctx.currentTime; tick++;
-        var rec = measureFrame(ctx.currentTime - started);
-        if (cym) drawCym(rec); else drawSono(rec);
-        last = rec;
-        if (tick % 6 === 0) $('rsLive').textContent = 'نغمة ' + (f0 ? Math.round(f0) + ' هرتز' : '—') + (fm ? ' · F1 ' + fm.f1 + ' · F2 ' + fm.f2 : '') + ' · شدة ' + Math.round(level * 100) + '٪' + (frames.length > 40 && frames.every(function (f) { return f.level === 0; }) ? ' — لا صوت يصل للتحليل (قد يمنع الخادم التقاط البث).' : '');
+      try {
+        if (analyser && node) {
+          if (!started) started = ctx.currentTime; tick++;
+          var rec = measureFrame(ctx.currentTime - started);
+          if (cym) drawCym(rec); else drawSono(rec);
+          last = rec;
+          if (tick % 6 === 0) $('rsLive').textContent = 'نغمة ' + (f0 ? Math.round(f0) + ' هرتز' : '—') + (fm ? ' · F1 ' + fm.f1 + ' · F2 ' + fm.f2 : '') + ' · شدة ' + Math.round(level * 100) + '٪' + (frames.length > 40 && frames.every(function (f) { return f.level === 0; }) ? ' — لا صوت يصل للتحليل (قد يمنع الخادم التقاط البث).' : '');
+        }
+      } catch (e) {
+        /* one bad frame (letter lookup, canvas, audio quirks) must never kill the whole animation */
+        if (!loopErrorShown) { loopErrorShown = true; $('rsLive').textContent = 'تعذّر تحليل إطار صوتي: ' + (e && e.message || e); }
       }
       frameId = root.requestAnimationFrame(loop);
     }
