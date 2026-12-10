@@ -87,6 +87,22 @@ test('secure local bridge: real folder read/write, traversal + symlink + confirm
   } finally { b.stop(); }
 });
 
+
+test('bridge operation log never follows a symlinked metadata directory', async (t) => {
+  const root = mktmp(); const outside = mktmp();
+  const metadata = path.join(root, '.mufassir');
+  try { fs.symlinkSync(outside, metadata, process.platform === 'win32' ? 'junction' : 'dir'); }
+  catch (e) { t.skip('directory symlink creation is not permitted on this platform/user'); return; }
+
+  const b = await startBridge(root); assert.ok(b.ok, b.output());
+  try {
+    const r = await api(b.port, b.token, 'list?root=root0&path=');
+    assert.equal(r.status, 200, 'a logging failure must not break a safe read');
+    assert.ok(fs.lstatSync(metadata).isSymbolicLink(), 'the test symlink remains intact');
+    assert.ok(!fs.existsSync(path.join(outside, 'operations.log')), 'operation log must not be written outside the granted root');
+  } finally { b.stop(); }
+});
+
 test('bridge readonly mode rejects writes + deletes', async () => {
   const root = mktmp(); fs.writeFileSync(path.join(root, 'a.txt'), 'x', 'utf8');
   const b = await startBridge(root, ['--readonly']); assert.ok(b.ok); 
