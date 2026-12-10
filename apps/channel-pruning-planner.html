@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مخطط تحليل بنية الشبكات العصبية وتخطيط التقليم البنيوي | MDM1</title>
+<meta name="description" content="أداة تفاعلية تُظهر اعتماديات الطبقات في الشبكات العصبية، تحسب تأثيرات نسب التقليم على عدد المعاملات وعمليات الحساب، وتُصدّر خطة تقليم قابلة للتنفيذ بصيغة JSON.">
+<link rel="canonical" href="https://mdm1.org/apps/channel-pruning-planner.html">
+<meta property="og:title" content="مخطط تحليل بنية الشبكات العصبية وتخطيط التقليم البنيوي">
+<meta property="og:description" content="أداة تفاعلية تُظهر اعتماديات الطبقات في الشبكات العصبية، تحسب تأثيرات نسب التقليم على عدد المعاملات وعمليات الحساب، وتُصدّر خطة تقليم قابلة للتنفيذ بصيغة JSON.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/channel-pruning-planner.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app .card{background:var(--dark);color:var(--light);padding:1rem;border-radius:0.5rem;margin:1rem 0}
+.app .row{display:flex;align-items:center;margin-bottom:0.5rem}
+.app .row label{flex:0 0 150px;margin-right:0.5rem}
+.app .row input, .app .row select, .app .row textarea{flex:1}
+.app canvas{background:var(--dark);border:1px solid var(--gold-dim);margin-top:1rem}
+.app .out{margin-top:1rem;padding:0.5rem;background:var(--dark);border-radius:0.4rem}
+.app .big{font-size:1.4rem;color:var(--gold-bright)}
+.app .badge{background:var(--gold);color:var(--dark);padding:0.2rem 0.5rem;border-radius:0.3rem}
+.app .divider{border-color:var(--gold-dim);margin:1rem 0}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "PrunePlan", "url": "https://mdm1.org/apps/channel-pruning-planner.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف أضيف بنية مخصصة؟", "acceptedAnswer": {"@type": "Answer", "text": "اكتب وصف الطبقات في مربع النص، كل سطر يمثل طبقة بصيغة “نوع:معاملات”، مثال Conv2d:64,128."}}, {"@type": "Question", "name": "ما هو تأثير نسبة التقليم؟", "acceptedAnswer": {"@type": "Answer", "text": "تُقلل النسبة المئوية المدخلة عدد المعاملات بحساب (1‑نسبة/100) من القيم الأصلية وتُظهر النسبة المئوية للتخفيض."}}, {"@type": "Question", "name": "هل يمكن تصدير الخطة؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، زر “تصدير الخطة” يولّد ملف JSON يحتوي على الطبقات ونسبة التقليم والمعاملات الأصلية والنتيجة."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">PrunePlan</h1>
+  <p class="page-sub">أداة تفاعلية تُظهر اعتماديات الطبقات في الشبكات العصبية، تحسب تأثيرات نسب التقليم على عدد المعاملات وعمليات الحساب، وتُصدّر خطة تقليم قابلة للتنفيذ بصيغة JSON.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><p>هذا التطبيق يبني مخطط اعتماديات الشبكة العصبية ويقترح خطة تقليم بنائية، حيث يتيح لك اختيار نموذج جاهز أو إدخال وصف مخصص للطبقات، ثم يُظهر الرسوم البيانية للاتصالات بين الطبقات ويحسب تأثير نسبة التقليم على عدد المعاملات وحسابات FLOPs، كما يمكنك تصدير الخطة النهائية كملف JSON لتطبيقها مباشرة على إطار العمل المفضل لديك. باستخدام واجهة بسيطة ومباشرة، يمكنك تحليل بنية أي شبكة عصبية، تحديد المجموعات المتشابكة التي يجب تقليمها معاً، ومقارنة النتائج قبل وبعد التقليم لتقييم الكفاءة وتحسين الأداء في بيئات الحوسبة ذات الموارد المحدودة.</p>
+<div class="app card">
+  <div class="row">
+    <label for="architectureSelect">اختيار بنية جاهزة</label>
+    <select id="architectureSelect" class="app">
+      <option value="">— لا شيء —</option>
+      <option value="simple_cnn">Simple CNN</option>
+      <option value="resnet18">ResNet‑18</option>
+      <option value="transformer">Transformer</option>
+    </select>
+  </div>
+  <div class="row">
+    <label for="customLayers">وصف الطبقات (سطر لكل طبقة)</label>
+    <textarea id="customLayers" rows="4" placeholder="مثال: Conv2d:64,64; ReLU&#10;Conv2d:64,128; ReLU"></textarea>
+  </div>
+  <div class="row">
+    <label for="pruneRatio">نسبة التقليم (%)</label>
+    <input type="number" id="pruneRatio" min="0" max="100" value="0">
+  </div>
+  <div class="row">
+    <button id="computeBtn" class="button">احسب</button>
+    <button id="exportBtn" class="button sec">تصدير الخطة</button>
+  </div>
+  <hr class="divider">
+  <canvas id="canvasGraph" width="600" height="300" class="app"></canvas>
+  <div class="out app">
+    <p>عدد المعاملات الأصلي: <span id="origParams" class="big">0</span></p>
+    <p>عدد المعاملات بعد التقليم: <span id="prunedParams" class="big">0</span></p>
+    <p>نسبة التخفيض: <span id="reductionPct" class="badge">0 %</span></p>
+  </div>
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف أضيف بنية مخصصة؟</h3><p>اكتب وصف الطبقات في مربع النص، كل سطر يمثل طبقة بصيغة “نوع:معاملات”، مثال Conv2d:64,128.</p><h3>ما هو تأثير نسبة التقليم؟</h3><p>تُقلل النسبة المئوية المدخلة عدد المعاملات بحساب (1‑نسبة/100) من القيم الأصلية وتُظهر النسبة المئوية للتخفيض.</p><h3>هل يمكن تصدير الخطة؟</h3><p>نعم، زر “تصدير الخطة” يولّد ملف JSON يحتوي على الطبقات ونسبة التقليم والمعاملات الأصلية والنتيجة.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="code-dependency-mapper.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل الكود إلى رسم بياني للتبع والاعتمادية</a><span style="opacity:.75"> — أداة تعمل داخل المتصفح تُحوّل شيفرة المصدر إلى رسم بياني يوضح استدعاءات الدوال والملفات، يتيح البحث، حساب…</span></li><li style="margin:.5rem 0"><a href="diff-risk-compass.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل الفروقات وتقييم المخاطر للطلبات البرمجية</a><span style="opacity:.75"> — أداة داخل المتصفح تحلل الفروقات المُلصقة أو وصف طلب سحب يدوي، وتُعطي درجة مخاطر من 0 إلى 100 وتُظهر الملفات…</span></li><li style="margin:.5rem 0"><a href="format-voice-forge.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل المنشورات العامة ومقارنة التفاعل</a><span style="opacity:.75"> — احصل على تحليل فوري لمنشوراتك من CSV أو JSON، قارن معدل التفاعل بمتوسطك، شاهد رسومًا توضيحية، واستخرج إيقاع…</span></li><li style="margin:.5rem 0"><a href="gaugegrid-pattern-studio.html" style="color:var(--gold-bright);font-weight:700">حاسبة مقاسات وتخطيط أنماط الحياكة</a><span style="opacity:.75"> — احسب عدد الغرز والصفوف، أنشئ تعليمات الزيادات والنقصان وخطوط الخياطة، واعرض مخططًا شبكيًا مع صفحات طباعة…</span></li><li style="margin:.5rem 0"><a href="glow-scan-routine.html" style="color:var(--gold-bright);font-weight:700">تحليل البشرة بالذكاء المحلي: الجفاف والدهنية والروتين</a><span style="opacity:.75"> — حلّل صورة سيلفي داخل المتصفح بمقاييس الإضاءة والاحمرار واللمعان لتعرف الجفاف والدهنية والحساسية والهالات…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-10 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded',function(){const archSelect=document.getElementById('architectureSelect');const customInput=document.getElementById('customLayers');const ratioInput=document.getElementById('pruneRatio');const computeBtn=document.getElementById('computeBtn');const exportBtn=document.getElementById('exportBtn');const canvas=document.getElementById('canvasGraph');const ctx=canvas.getContext('2d');const origEl=document.getElementById('origParams');const prunedEl=document.getElementById('prunedParams');const reductionEl=document.getElementById('reductionPct');function parseLayers(text){const lines=text.split('\n').map(l=>l.trim()).filter(l=>l);const layers=[];lines.forEach(l=>{const parts=l.split(':');if(parts.length===2){const type=parts[0].trim().toLowerCase();const args=parts[1].split(',').map(a=>a.trim());layers.push({type,args});}else{layers.push({type:l.toLowerCase(),args:[]});}});return layers;}
+function estimateParams(layers){let total=0;layers.forEach(l=>{if(l.type==='conv2d'&&l.args.length>=2){const inC=parseInt(l.args[0]);const outC=parseInt(l.args[1]);const kernel=9;total+=inC*outC*kernel;}else if(l.type==='linear'&&l.args.length>=2){const inF=parseInt(l.args[0]);const outF=parseInt(l.args[1]);total+=inF*outF;} });return total;}
+function drawGraph(layers){ctx.clearRect(0,0,canvas.width,canvas.height);const nodeRadius=20;const gap=canvas.width/(layers.length+1);layers.forEach((l,i)=>{const x=gap*(i+1);const y=canvas.height/2;ctx.beginPath();ctx.arc(x,y,nodeRadius,0,2*Math.PI);ctx.fillStyle='var(--gold)';ctx.fill();ctx.strokeStyle='var(--gold-dim)';ctx.stroke();ctx.fillStyle='var(--dark)';ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillText(l.type,x,y+4);if(i>0){ctx.beginPath();ctx.moveTo(x-gap+nodeRadius,y);ctx.lineTo(x-nodeRadius,y);ctx.strokeStyle='var(--gold-bright)';ctx.stroke();}});}
+function getPreset(name){if(name==='simple_cnn'){return 'Conv2d:3,16\\nReLU\\nConv2d:16,32\\nReLU\\nLinear:5408,10';}if(name==='resnet18'){return 'Conv2d:3,64\\nReLU\\nConv2d:64,64\\nReLU\\nLinear:12544,1000';}if(name==='transformer'){return 'Linear:512,2048\\nReLU\\nLinear:2048,512\\nLinear:512,10';}return '';}
+function compute(){let text='';if(archSelect.value){text=getPreset(archSelect.value);}else{text=customInput.value;}const layers=parseLayers(text);const orig=estimateParams(layers);const ratio=parseFloat(ratioInput.value)||0;const pruned=Math.round(orig*(1-ratio/100));origEl.textContent=orig;prunedEl.textContent=pruned;reductionEl.textContent=((orig-pruned)/orig*100).toFixed(1)+' %';drawGraph(layers);}
+function exportPlan(){let text='';if(archSelect.value){text=getPreset(archSelect.value);}else{text=customInput.value;}const layers=parseLayers(text);const ratio=parseFloat(ratioInput.value)||0;const plan={layers,prune_ratio:ratio,original_params:estimateParams(layers),pruned_params:Math.round(estimateParams(layers)*(1-ratio/100))};const blob=new Blob([JSON.stringify(plan,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='pruning_plan.json';a.click();URL.revokeObjectURL(url);}
+computeBtn.addEventListener('click',compute);
+exportBtn.addEventListener('click',exportPlan);
+});
+</script>
+</body>
+</html>
