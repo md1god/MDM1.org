@@ -6,10 +6,12 @@ on:
     paths:
       - 'Explorer/**'
       - '.github/workflows/explorer-ui.yml'
+      - '.github/workflows/deploy.yml'
   pull_request:
     paths:
       - 'Explorer/**'
       - '.github/workflows/explorer-ui.yml'
+      - '.github/workflows/deploy.yml'
 
 permissions:
   contents: read
