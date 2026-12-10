@@ -144,7 +144,7 @@ const OC_BIN = process.env.OPENCODE_BIN || 'opencode';
 let ocBusy = 0;
 function runOpencode(cliArgs, input, timeoutMs) {
   return new Promise((resolve, reject) => {
-    const env = Object.assign({}, process.env, { OPENCODE_ENABLE_EXA: '0' }); delete env.OPENCODE_API_KEY;   // the CLI uses its own free access, like the repo's verified pipelines
+    const denyTools = JSON.stringify({ '*': 'deny' });\n    const env = Object.assign({}, process.env, { OPENCODE_ENABLE_EXA: '0', OPENCODE_PERMISSION: denyTools, OPENCODE_CONFIG_CONTENT: JSON.stringify({ permission: { '*': 'deny' } }), OPENCODE_DISABLE_DEFAULT_PLUGINS: 'true', OPENCODE_AUTO_SHARE: 'false' }); delete env.OPENCODE_API_KEY;   // the CLI uses its own free access, like the repo's verified pipelines
     let child;
     const dir = require('os').tmpdir();
     try { child = spawn(OC_BIN, cliArgs, { cwd: dir, env, shell: IS_WIN, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] }); }
@@ -159,7 +159,7 @@ function runOpencode(cliArgs, input, timeoutMs) {
   });
 }
 async function opencodeModels() {
-  const r = await runOpencode(['models', 'opencode'], '', 60000);
+  const r = await runOpencode(['--standalone', 'models', 'opencode'], '', 60000);
   const ids = [];
   r.out.split(/\r?\n/).forEach(line => { const m = /^\s*opencode\/([A-Za-z0-9][A-Za-z0-9._\-]*)\s*$/.exec(line); if (m) ids.push(m[1]); });
   return Array.from(new Set(ids));
@@ -186,7 +186,7 @@ async function handleOpencode(api, req, res, url) {
     if (ocBusy >= 2) { sendJson(res, 429, { error: { message: 'جسر OpenCode مشغول؛ أعد المحاولة بعد لحظات', code: 'BUSY' } }); return; }
     ocBusy++;
     try {
-      const r = await runOpencode(['run', '-m', 'opencode/' + model], promptFromMessages(body.messages), 150000);
+      const r = await runOpencode(['--standalone', 'run', '-m', 'opencode/' + model], promptFromMessages(body.messages), 150000);
       const text = r.out.replace(/^\s*>\s*build\s*·.*$/m, '').trim();
       if (!text) { sendJson(res, 502, { error: { message: 'لم يُرجع النموذج نصاً (' + (r.err.trim().split('\n').pop() || 'رد فارغ').slice(0, 160) + ')', code: 'EMPTY' } }); return; }
       sendJson(res, 200, { id: 'oc-' + crypto.randomBytes(6).toString('hex'), object: 'chat.completion', created: Math.floor(Date.now() / 1000), model,
