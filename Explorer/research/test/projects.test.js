@@ -244,3 +244,32 @@ test('imported agents cannot carry provider endpoints or external-send authority
   assert.equal(team[0].permissions.delete, false);
   assert.equal(team[0].permissions.read, true);
 });
+
+test('project exports omit nested credential fields and agent provider authority', async () => {
+  const { projects, store } = await fresh();
+  const p = await projects.create({ name: 'export secret guard' });
+  await store.put('team', {
+    id: 'agent-export',
+    projectId: p.id,
+    name: 'agent',
+    provider: { id: 'provider-1', baseUrl: 'https://provider.invalid', apiKey: 'DO_NOT_EXPORT_KEY', consentSendData: true },
+    permissions: { externalSend: true, externalPublish: true, read: true }
+  });
+  await store.put('docs', {
+    id: 'doc-export',
+    projectId: p.id,
+    name: 'notes',
+    text: 'The word secret in document content remains valid.',
+    metadata: { nested: { access_token: 'DO_NOT_EXPORT_TOKEN', client_secret: 'DO_NOT_EXPORT_SECRET' } }
+  });
+  const bundle = await projects.exportBundle(p.id);
+  const team = bundle.data.team[0];
+  assert.equal(team.provider, null);
+  assert.equal(team.permissions.externalSend, false);
+  assert.equal(team.permissions.externalPublish, false);
+  const serialized = JSON.stringify(bundle);
+  assert.ok(!serialized.includes('DO_NOT_EXPORT_KEY'));
+  assert.ok(!serialized.includes('DO_NOT_EXPORT_TOKEN'));
+  assert.ok(!serialized.includes('DO_NOT_EXPORT_SECRET'));
+  assert.ok(serialized.includes('The word secret in document content remains valid.'));
+});
