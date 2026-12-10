@@ -268,25 +268,41 @@
     function attachStream(s, own, text, fromPlayer) { ensure(); detach(); begin(text); usingPlayer = !!fromPlayer; stream = s; if (own) stream.__ownTracks = true; node = ctx.createMediaStreamSource(stream); node.connect(analyser); }
 
     /* the tap on the persistent recitation player never reroutes its sound: captureStream copies it */
+    var playerTap = { el: null, node: null };   // reuse the same source across stop/restart taps
     function tapPlayer() {
       var el = opts.playerElement && opts.playerElement();
       if (!el) { $('rsLive').textContent = 'لا توجد تلاوة تعمل الآن. اختر سورة واضغط «شغّل التلاوة وارسم».'; return false; }
       var label = (opts.playerLabel && opts.playerLabel()) || 'التلاوة الجارية';
       var clean = el.crossOrigin === 'anonymous' || /^(blob|data):/.test(el.currentSrc || '') || (el.currentSrc || '').indexOf(root.location.origin) === 0;
-      if (clean && (el.paused || el.readyState < 2)) { $('rsLive').textContent = 'بانتظار بدء التلاوة…'; return false; }
+      if (clean && (el.paused || el.readyState < 2)) {
+        /* Arm a one-shot retry instead of refusing: analysis starts by itself once playback begins. */
+        if (!el.__rsArmed) {
+          el.__rsArmed = true;
+          el.addEventListener('playing', function () { el.__rsArmed = false; if (!closed) tapPlayer(); }, { once: true });
+        }
+        $('rsLive').textContent = 'بانتظار بدء التلاوة… سيبدأ التحليل تلقائياً عند التشغيل.';
+        return false;
+      }
       var cap = el.captureStream || el.mozCaptureStream;
       if (cap && !el.__resSource) {
         /* captureStream copies the sound and never reroutes it, so the recitation cannot be muted by this tap.
            Some mobile browsers expose captureStream but return a stream without audio tracks; then fall
            through to the element source instead of refusing to analyse. */
-        try { var s = cap.call(el); if (s && s.getAudioTracks().length) { attachStream(s, false, label, true); return true; } } catch (e) { /* fall through */ }
+        try { var s = cap.call(el); if (s && s.getAudioTracks().length) { attachStream(s, false, label, true); playerTap = { el: el, node: node }; return true; } } catch (e) { /* fall through */ }
+      }
+      if (playerTap.el === el && playerTap.node) {
+        /* Restart after «إيقاف»: reconnect the existing source instead of capturing again
+           (a second captureStream on some mobile browsers yields a stream with no tracks). */
+        ensure(); detach(); begin(label); usingPlayer = true;
+        playerTap.node.connect(analyser); node = playerTap.node;
+        return true;
       }
       if (clean) {
         try {
           ensure(); detach(); begin(label); usingPlayer = true;
           var src = el.__resSource;
           if (!src) { src = el.__resSource = ctx.createMediaElementSource(el); src.__elementSource = true; src.connect(ctx.destination); }
-          src.connect(analyser); node = src; stream = null; return true;
+          src.connect(analyser); node = src; stream = null; playerTap = { el: el, node: src }; return true;
         } catch (e) { /* fall through */ }
       }
       $('rsLive').textContent = 'مصدر هذه التلاوة لا يسمح للمتصفح بتحليل صوتها مباشرة. اضغط «الميكروفون» وشغّل التلاوة بصوت مسموع، أو اختر «ملف صوتي».';
