@@ -685,7 +685,7 @@ function renderPnL(){
     bars.forEach((b,i)=>{const bh=(b.val/maxVal)*(h-50),x=i*(barW+30)+20;ctx.fillStyle=b.color;ctx.globalAlpha=.75;ctx.fillRect(x,h-30-bh,barW,bh);ctx.globalAlpha=1;ctx.fillStyle='#eef2ff';ctx.font='bold 12px Cairo';ctx.textAlign='center';ctx.fillText(b.label,x+barW/2,h-14);ctx.fillText(`$${b.val.toFixed(2)}`,x+barW/2,h-32-bh)});
   }
   document.getElementById('ledgerList').innerHTML=ledger.slice().reverse().map(e=>`<div class="approval-card"><div><div style="font-size:11px;color:${e.type==='revenue'?'var(--green)':'var(--red)'};">${e.type==='revenue'?'💰 إيراد':'📉 مصروف'} • ${esc(e.date)}${e.project?` • 📁 ${esc(e.project)}`:''}</div><strong>${esc(e.title)}</strong> — $${Number(e.amountUsd||0).toFixed(2)}<br/><small style="color:var(--muted)">${esc(e.notes)}</small></div></div>`).join('')||'<div class="approval-card">لا توجد قيود مالية.</div>';
-  const projects={};
+  const projects=Object.create(null);
   ledger.forEach(e=>{const key=e.project||'بدون مشروع';if(!projects[key])projects[key]={revenue:0,expense:0};projects[key][e.type==='revenue'?'revenue':'expense']+=Number(e.amountUsd||0);});
   const byAgent=D.state.usageStats?.byAgent||{};
   const apiByProject=Number(u.totalCostUsd||0);
