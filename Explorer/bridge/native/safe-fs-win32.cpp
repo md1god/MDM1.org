@@ -126,8 +126,9 @@ static bool queryAttrs(HANDLE h,ULONG& attrs,Failure& err,const std::string& wha
 
 static OBJECT_ATTRIBUTES objAttr(HANDLE root,PUNICODE_STRING name){OBJECT_ATTRIBUTES oa{};oa.Length=sizeof(oa);oa.RootDirectory=root;oa.ObjectName=name;oa.Attributes=OBJ_CASE_INSENSITIVE|OBJ_DONT_REPARSE;return oa;}
 
-static bool openChildDir(HANDLE parent,const std::wstring& name,bool create,HANDLE& out,Failure& err);
-static HANDLE openRoot(const std::wstring& root,Scope& scope,Failure& err){
+static bool openChildDir(HANDLE parent,const std::wstring& name,bool create,HANDLE& out,Failure& err,bool requireWrite);
+static HANDLE openRoot(const std::wstring& root,const std::string& op,Scope& scope,Failure& err){
+  const bool writeOp = op=="write" || op=="mkdir" || op=="delete" || op=="append";
   // Do not pass an absolute user path to CreateFileW: that follows intermediate
   // junctions. Open the volume root, then walk every component relative to a
   // held handle with OBJ_DONT_REPARSE + FILE_OPEN_REPARSE_POINT.
@@ -137,7 +138,7 @@ static HANDLE openRoot(const std::wstring& root,Scope& scope,Failure& err){
     err=fail("ROOT_UNSUPPORTED","only absolute drive-letter roots are supported by the secure Windows backend");return nullptr;
   }
   std::wstring drive=absolute.substr(0,3);
-  HANDLE current=CreateFileW(drive.c_str(),FILE_READ_ATTRIBUTES|FILE_TRAVERSE|FILE_ADD_FILE|FILE_ADD_SUBDIRECTORY|SYNCHRONIZE,SHARE_RW,nullptr,OPEN_EXISTING,FILE_FLAG_BACKUP_SEMANTICS|FILE_FLAG_OPEN_REPARSE_POINT,nullptr);
+  HANDLE current=CreateFileW(drive.c_str(),FILE_READ_ATTRIBUTES|FILE_TRAVERSE|SYNCHRONIZE,SHARE_RW,nullptr,OPEN_EXISTING,FILE_FLAG_BACKUP_SEMANTICS|FILE_FLAG_OPEN_REPARSE_POINT,nullptr);
   if(current==INVALID_HANDLE_VALUE){err=fail("ERROR","cannot open volume root");return nullptr;}
   scope.add(current);
   ULONG attrs=0;if(!queryAttrs(current,attrs,err,"volume root attribute query"))return nullptr;
@@ -150,16 +151,18 @@ static HANDLE openRoot(const std::wstring& root,Scope& scope,Failure& err){
     std::wstring segment=absolute.substr(i,j-i);
     if(!validComponent(segment)){err=fail("PATH_INVALID","invalid granted-root component");return nullptr;}
     HANDLE next=nullptr;
-    if(!openChildDir(current,segment,false,next,err)) return nullptr;
+    if(!openChildDir(current,segment,false,next,err,writeOp && j==absolute.size())) return nullptr;
     scope.add(next);
     current=next;
     i=j;
   }
   return current;
 }
-static bool openChildDir(HANDLE parent,const std::wstring& name,bool create,HANDLE& out,Failure& err){
+static bool openChildDir(HANDLE parent,const std::wstring& name,bool create,HANDLE& out,Failure& err,bool requireWrite){
   out=nullptr;UNICODE_STRING uname;RtlInitUnicodeString(&uname,name.c_str());OBJECT_ATTRIBUTES oa=objAttr(parent,&uname);IO_STATUS_BLOCK ios{};
-  NTSTATUS st=NtCreateFile(&out,FILE_READ_ATTRIBUTES|FILE_TRAVERSE|FILE_ADD_FILE|FILE_ADD_SUBDIRECTORY|SYNCHRONIZE,&oa,&ios,nullptr,0,SHARE_RW,create?FILE_OPEN_IF_X:FILE_OPEN_X,FILE_DIRECTORY_FILE|FILE_OPEN_FOR_BACKUP_INTENT|FILE_OPEN_REPARSE_POINT|FILE_SYNCHRONOUS_IO_NONALERT,nullptr,0);
+  ACCESS_MASK access=FILE_READ_ATTRIBUTES|FILE_TRAVERSE|SYNCHRONIZE;
+  if(requireWrite) access|=FILE_ADD_FILE|FILE_ADD_SUBDIRECTORY|FILE_DELETE_CHILD|DELETE;
+  NTSTATUS st=NtCreateFile(&out,access,&oa,&ios,nullptr,0,SHARE_RW,create?FILE_OPEN_IF_X:FILE_OPEN_X,FILE_DIRECTORY_FILE|FILE_OPEN_FOR_BACKUP_INTENT|FILE_OPEN_REPARSE_POINT|FILE_SYNCHRONOUS_IO_NONALERT,nullptr,0);
   if(!ok(st)){err=ntFail(st,"open directory component "+utf8(name));return false;}
   ULONG attrs=0;if(!queryAttrs(out,attrs,err)){NtClose(out);out=nullptr;return false;}
   if(attrs&ATTR_REPARSE){NtClose(out);out=nullptr;err=fail("SYMLINK_DENIED","reparse component forbidden: "+utf8(name));return false;}
@@ -172,11 +175,11 @@ static bool openAnyChild(HANDLE parent,const std::wstring& name,bool create,HAND
   if(!ok(st)){if(notFound(st)){missing=true;return false;}err=ntFail(st,"open child "+utf8(name));return false;}return true;
 }
 
-static bool holdParent(HANDLE root,const std::vector<std::wstring>& targetSegs,bool createParents,Scope& scope,HANDLE& parent,Failure& err){
+static bool holdParent(HANDLE root,const std::vector<std::wstring>& targetSegs,bool createParents,bool requireWrite,Scope& scope,HANDLE& parent,Failure& err){
   if(targetSegs.empty()){err=fail("PATH_INVALID","empty target");return false;}std::vector<std::wstring> dirs=targetSegs;dirs.pop_back();parent=root;
-  for(const auto& seg:dirs){if(!validComponent(seg)){err=fail("PATH_INVALID","invalid component");return false;}HANDLE h=nullptr;if(!openChildDir(parent,seg,createParents,h,err))return false;scope.add(h);parent=h;}return true;
+  for(const auto& seg:dirs){if(!validComponent(seg)){err=fail("PATH_INVALID","invalid component");return false;}HANDLE h=nullptr;if(!openChildDir(parent,seg,createParents,h,err,createParents||requireWrite))return false;scope.add(h);parent=h;}return true;
 }
-static bool holdDir(HANDLE root,const std::vector<std::wstring>& dirs,Scope& scope,HANDLE& dir,Failure& err){dir=root;for(const auto& seg:dirs){if(!validComponent(seg)){err=fail("PATH_INVALID","invalid component");return false;}HANDLE h=nullptr;if(!openChildDir(dir,seg,false,h,err))return false;scope.add(h);dir=h;}return true;}
+static bool holdDir(HANDLE root,const std::vector<std::wstring>& dirs,Scope& scope,HANDLE& dir,Failure& err){dir=root;for(const auto& seg:dirs){if(!validComponent(seg)){err=fail("PATH_INVALID","invalid component");return false;}HANDLE h=nullptr;if(!openChildDir(dir,seg,false,h,err,false))return false;scope.add(h);dir=h;}return true;}
 
 // ---- read / write / rename ----
 static bool readHandle(HANDLE h,std::vector<unsigned char>& out,uint64_t maxBytes,Failure& err){
@@ -207,7 +210,7 @@ cleanup:
 // ---- append-only log ----
 static bool appendRel(HANDLE root,const std::vector<std::wstring>& segs,const std::vector<unsigned char>& data,Failure& err){
   if(segs.empty()){err=fail("PATH_INVALID","empty log path");return false;}Scope chain;HANDLE parent=root;std::vector<std::wstring> dirs(segs.begin(),segs.end()-1);std::wstring finalName=segs.back();
-  for(const auto& seg:dirs){if(!validComponent(seg)){err=fail("PATH_INVALID","invalid log component");return false;}HANDLE h=nullptr;if(!openChildDir(parent,seg,true,h,err))return false;chain.add(h);parent=h;}
+  for(const auto& seg:dirs){if(!validComponent(seg)){err=fail("PATH_INVALID","invalid log component");return false;}HANDLE h=nullptr;if(!openChildDir(parent,seg,true,h,err,true))return false;chain.add(h);parent=h;}
   if(!validComponent(finalName)){err=fail("PATH_INVALID","invalid log filename");return false;}UNICODE_STRING n;RtlInitUnicodeString(&n,finalName.c_str());OBJECT_ATTRIBUTES oa=objAttr(parent,&n);IO_STATUS_BLOCK ios{};HANDLE h=nullptr;
   NTSTATUS st=NtCreateFile(&h,FILE_READ_ATTRIBUTES|FILE_APPEND_DATA|FILE_WRITE_DATA|SYNCHRONIZE,&oa,&ios,nullptr,0,SHARE_RW,FILE_OPEN_IF_X,FILE_NON_DIRECTORY_FILE|FILE_OPEN_REPARSE_POINT|FILE_SYNCHRONOUS_IO_NONALERT,nullptr,0);if(!ok(st)){err=ntFail(st,"append log open");return false;}
   ULONG attrs=0;if(!queryAttrs(h,attrs,err)){NtClose(h);return false;}if(attrs&ATTR_REPARSE){NtClose(h);err=fail("SYMLINK_DENIED","log reparse point forbidden");return false;}if(attrs&ATTR_DIRECTORY){NtClose(h);err=fail("IS_DIR","log is directory");return false;}
@@ -241,12 +244,12 @@ int main(){
     getString(input,"op",op);getString(input,"root",rootS);getString(input,"rel",rel);getString(input,"dataBase64",dataB64);getString(input,"appendBase64",appendB64);getBool(input,"overwrite",overwrite);getBool(input,"recursive",recursive);getBool(input,"confirm",confirm);(void)appendB64;(void)confirm;
     if(op.empty()||rootS.empty()){emitErr(fail("ERROR","op + root required"));return 0;}if(rel.find('\0')!=std::string::npos){emitErr(fail("PATH_NUL","NUL forbidden"));return 0;}
     std::vector<std::wstring> segs=splitRel(rel);for(const auto& seg:segs){if(!validComponent(seg)){emitErr(fail("PATH_INVALID","invalid component"));return 0;}}
-    Failure err;Scope rootScope;HANDLE root=openRoot(wide(rootS),rootScope,err);if(!root){emitErr(err);return 0;}
+    Failure err;Scope rootScope;HANDLE root=openRoot(wide(rootS),op,rootScope,err);if(!root){emitErr(err);return 0;}
     bool good=false;
     if(op=="list"){Scope scope;HANDLE dir=nullptr;if(!holdDir(root,segs,scope,dir,err))goto done;std::vector<Entry> entries;if(!listDir(dir,entries,err))goto done;std::sort(entries.begin(),entries.end(),[](const Entry&a,const Entry&b){return utf8(a.name)<utf8(b.name);});std::string out="\"entries\":[";bool first=true;std::string relPrefix=rel;for(const auto& e:entries){if(!first)out+=",";first=false;std::string childRel=relPrefix.empty()?utf8(e.name):relPrefix+"/"+utf8(e.name);out+="{";out+="\"name\":"+jsonEscape(utf8(e.name));out+=",\"kind\":"+std::string(e.directory?"\"directory\"":"\"file\"");out+=",\"size\":"+std::to_string(e.size);out+=",\"symlink\":"+std::string(e.reparse?"true":"false");out+=",\"path\":"+jsonEscape(childRel);out+="}";}out+="]";if(!good){}emitOk(out);good=true;goto done;}
-    if(op=="read"){if(segs.empty()){err=fail("PATH_INVALID","empty path");goto done;}Scope scope;HANDLE parent=nullptr;if(!holdParent(root,segs,false,scope,parent,err))goto done;UNICODE_STRING n;RtlInitUnicodeString(&n,segs.back().c_str());OBJECT_ATTRIBUTES oa=objAttr(parent,&n);IO_STATUS_BLOCK ios{};HANDLE h=nullptr;NTSTATUS st=NtCreateFile(&h,FILE_READ_DATA|FILE_READ_ATTRIBUTES|SYNCHRONIZE,&oa,&ios,nullptr,0,SHARE_RW,FILE_OPEN_X,FILE_NON_DIRECTORY_FILE|FILE_OPEN_REPARSE_POINT|FILE_SYNCHRONOUS_IO_NONALERT,nullptr,0);if(!ok(st)){err=ntFail(st,"open read");goto done;}{ULONG attrs=0;if(!queryAttrs(h,attrs,err)){NtClose(h);goto done;}if(attrs&ATTR_REPARSE){NtClose(h);err=fail("SYMLINK_DENIED","final reparse point forbidden");goto done;}if(attrs&ATTR_DIRECTORY){NtClose(h);err=fail("NOT_FILE","is directory");goto done;}}std::vector<unsigned char> bytes;if(!readHandle(h,bytes,64ull*1024*1024,err)){NtClose(h);goto done;}NtClose(h);emitOk(std::string("\"base64\":")+jsonEscape(b64enc(bytes))+",\"bytes\":"+std::to_string(bytes.size()));good=true;goto done;}
-    if(op=="write"){if(segs.empty()){err=fail("PATH_INVALID","empty path");goto done;}std::vector<unsigned char> data;if(!b64dec(dataB64,data)){err=fail("ERROR","invalid base64");goto done;}if(data.size()>64ull*1024*1024){err=fail("TOO_LARGE","file too large");goto done;}Scope scope;HANDLE parent=nullptr;if(!holdParent(root,segs,true,scope,parent,err))goto done;if(!validComponent(segs.back())){err=fail("PATH_INVALID","invalid final component");goto done;}if(!writeTempAndRename(parent,segs.back(),data,overwrite,err))goto done;emitOk(std::string("\"bytes\":")+std::to_string(data.size()));good=true;goto done;}
-    if(op=="mkdir"){if(segs.empty()){err=fail("PATH_INVALID","empty path");goto done;}Scope scope;std::vector<std::wstring> target=segs;target.pop_back();HANDLE parent=nullptr;if(!holdParent(root,segs,true,scope,parent,err))goto done;/* holdParent created only missing parents; create final directory */bool already=false;HANDLE h=nullptr;if(!openChildDir(parent,segs.back(),true,h,err))goto done;scope.add(h);emitOk();good=true;(void)already;(void)target;goto done;}
+    if(op=="read"){if(segs.empty()){err=fail("PATH_INVALID","empty path");goto done;}Scope scope;HANDLE parent=nullptr;if(!holdParent(root,segs,false,false,scope,parent,err))goto done;UNICODE_STRING n;RtlInitUnicodeString(&n,segs.back().c_str());OBJECT_ATTRIBUTES oa=objAttr(parent,&n);IO_STATUS_BLOCK ios{};HANDLE h=nullptr;NTSTATUS st=NtCreateFile(&h,FILE_READ_DATA|FILE_READ_ATTRIBUTES|SYNCHRONIZE,&oa,&ios,nullptr,0,SHARE_RW,FILE_OPEN_X,FILE_NON_DIRECTORY_FILE|FILE_OPEN_REPARSE_POINT|FILE_SYNCHRONOUS_IO_NONALERT,nullptr,0);if(!ok(st)){err=ntFail(st,"open read");goto done;}{ULONG attrs=0;if(!queryAttrs(h,attrs,err)){NtClose(h);goto done;}if(attrs&ATTR_REPARSE){NtClose(h);err=fail("SYMLINK_DENIED","final reparse point forbidden");goto done;}if(attrs&ATTR_DIRECTORY){NtClose(h);err=fail("NOT_FILE","is directory");goto done;}}std::vector<unsigned char> bytes;if(!readHandle(h,bytes,64ull*1024*1024,err)){NtClose(h);goto done;}NtClose(h);emitOk(std::string("\"base64\":")+jsonEscape(b64enc(bytes))+",\"bytes\":"+std::to_string(bytes.size()));good=true;goto done;}
+    if(op=="write"){if(segs.empty()){err=fail("PATH_INVALID","empty path");goto done;}std::vector<unsigned char> data;if(!b64dec(dataB64,data)){err=fail("ERROR","invalid base64");goto done;}if(data.size()>64ull*1024*1024){err=fail("TOO_LARGE","file too large");goto done;}Scope scope;HANDLE parent=nullptr;if(!holdParent(root,segs,true,true,scope,parent,err))goto done;if(!validComponent(segs.back())){err=fail("PATH_INVALID","invalid final component");goto done;}if(!writeTempAndRename(parent,segs.back(),data,overwrite,err))goto done;emitOk(std::string("\"bytes\":")+std::to_string(data.size()));good=true;goto done;}
+    if(op=="mkdir"){if(segs.empty()){err=fail("PATH_INVALID","empty path");goto done;}Scope scope;std::vector<std::wstring> target=segs;target.pop_back();HANDLE parent=nullptr;if(!holdParent(root,segs,true,scope,parent,err))goto done;/* holdParent created only missing parents; create final directory */bool already=false;HANDLE h=nullptr;if(!openChildDir(parent,segs.back(),true,h,err,true))goto done;scope.add(h);emitOk();good=true;(void)already;(void)target;goto done;}
     if(op=="delete"){if(segs.empty()){err=fail("PATH_ROOT","cannot delete root");goto done;}Scope scope;HANDLE parent=nullptr;if(!holdParent(root,segs,false,scope,parent,err))goto done;if(!deleteChildRecursive(parent,segs.back(),recursive,err))goto done;emitOk();good=true;goto done;}
     if(op=="append"){if(segs.empty()){err=fail("PATH_INVALID","empty log path");goto done;}std::vector<unsigned char> bytes;if(!b64dec(dataB64,bytes)){err=fail("ERROR","invalid base64");goto done;}if(!appendRel(root,segs,bytes,err))goto done;emitOk();good=true;goto done;}
     err=fail("ERROR","unknown op");goto done;
