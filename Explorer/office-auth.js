@@ -274,12 +274,17 @@
       }
       try { localStorage.removeItem(pkceKey); } catch (e) { /* storage may be unavailable */ }
       state.loading = true;
+      var callbackEpoch = sessionEpoch;
       return api('/token?grant_type=pkce', {
         method: 'POST',
         body: { auth_code: code, code_verifier: verifier }
-      }).then(function (s) { return adoptSession(s); })
-        .catch(function (e) { state.error = e.message; emit(); return null; })
-        .then(function () { state.loading = false; emit(); return true; });
+      }).then(function (s) {
+        if (callbackEpoch !== sessionEpoch) return null;
+        return adoptSession(s);
+      }).catch(function (e) {
+        if (callbackEpoch === sessionEpoch) { state.error = e.message; emit(); }
+        return null;
+      }).then(function () { state.loading = false; emit(); return true; });
     }
     if (implicitToken) {
       // This client explicitly starts Supabase PKCE, so URL hash tokens are
