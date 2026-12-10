@@ -310,3 +310,10 @@ test('hintFor gives an actionable Arabic hint for quota, bad request, timeout an
   for (const [msg, re] of cases) assert.match(P.hintFor(new Error(msg), prov) || '', re, msg);
   assert.equal(P.hintFor(new Error('something odd'), prov), null);
 });
+
+test('saved provider data cannot override the executable WebLLM module URL', () => {
+  const fs = require('node:fs');
+  const source = fs.readFileSync(require.resolve('../providers.js'), 'utf8');
+  assert.match(source, /root\.OFFICE_CONFIG[\s\S]*?webllm[\s\S]*?moduleUrl/);
+  assert.doesNotMatch(source, /provider\.moduleUrl/);
+});
