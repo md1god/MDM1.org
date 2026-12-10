@@ -206,7 +206,8 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname.startsWith('/mufassir-api/')) {
       if (!cors(req, res)) { sendJson(res, 403, { error: 'Origin غير مسموح', code: 'ORIGIN_DENIED' }); return; }   // no external site can call the bridge
       if (!auth(req)) { sendJson(res, 401, { error: 'رمز غير صالح', code: 'UNAUTHORIZED' }); return; }
-      const api = url.pathname.slice('/mufassir-api/'.length);\n      if (!safeFs.IS_SECURE_SUPPORTED) { sendJson(res, 503, { error: 'secure filesystem backend unavailable on this platform', code: 'SAFE_FS_UNAVAILABLE' }); return; }
+      const api = url.pathname.slice('/mufassir-api/'.length);
+      if (!safeFs.IS_SECURE_SUPPORTED) { sendJson(res, 503, { error: 'secure filesystem backend unavailable on this platform', code: 'SAFE_FS_UNAVAILABLE' }); return; }
 
       if (api === 'roots' && req.method === 'GET') {
         sendJson(res, 200, { roots: Object.keys(roots).map(id => ({ id, name: roots[id].name, readonly: roots[id].readonly })) }); return;
