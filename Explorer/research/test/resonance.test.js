@@ -58,6 +58,10 @@ test('resonance: every letter has its own stable colour; marks and variants fold
   assert.equal(new Set(syms).size, 28, '7 colours x 4 shapes: every letter has a unique colour+shape pair');
   assert.equal(new Set(R.LETTERS.map((c) => R.letterSymbol(c).color)).size, 7);
   assert.equal(R.letterSymbol('ء').num, 1); assert.equal(R.letterSymbol('و').num, 28);
+  assert.equal(R.letterSymbol('ء').value, 1); assert.equal(R.letterSymbol('ي').value, 20); assert.equal(R.letterSymbol('و').value, 1000);
+  const values = R.LETTERS.map((c) => R.letterSymbol(c).value);
+  assert.equal(new Set(values).size, 28, 'every letter has its own abjad value');
+  assert.deepEqual(values, values.slice().sort((a, b) => a - b), 'values ascend with the owner order');
   assert.equal(R.letterSymbol('ء').colorName, 'أحمر'); assert.equal(R.letterSymbol('ق').colorName, 'أسود'); assert.equal(R.letterSymbol('ح').colorName, 'أزرق');
   assert.equal(R.letterSymbol('ء').colorName, R.letterSymbol('ك').colorName, '1 and 8 share a colour but differ in number');
   assert.deepEqual([7, 14, 21, 28].map((n) => R.letterSymbol(R.LETTERS[n - 1]).colorName), ['أسود', 'أسود', 'أسود', 'أسود']);
