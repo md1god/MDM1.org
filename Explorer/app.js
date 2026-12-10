@@ -1117,7 +1117,7 @@ document.getElementById('runSelftestBtn').onclick=async()=>{
   b.disabled=true;b.textContent='⏳ جارٍ الاختبار...';out.style.display='block';out.textContent='جارٍ تنفيذ الاختبارات الذهبية...';
   try{
     const r=await api('/api/selftest');
-    out.innerHTML=(r.ok?'<strong style="color:var(--green)">✅ نجحت كل الاختبارات ('+r.passed+'/'+r.total+')</strong>':'<strong style="color:var(--red)">❌ فشل '+r.failed+' من '+r.total+'</strong>')+
+    out.innerHTML=(r.ok?'<strong style="color:var(--green)">✅ نجحت كل الاختبارات ('+Number(r.passed||0)+'/'+Number(r.total||0)+')</strong>':'<strong style="color:var(--red)">❌ فشل '+Number(r.failed||0)+' من '+Number(r.total||0)+'</strong>')+
       '<ul style="margin:8px 0;padding-inline-start:18px;">'+(r.results||[]).map(x=>`<li>${x.ok?'✅':'❌'} ${esc(x.name)}${x.ok?'':' — <span style="color:var(--red)">'+esc(x.detail)+'</span>'}</li>`).join('')+'</ul>';
   }catch(e){out.textContent='❌ '+e.message}
   finally{b.disabled=false;b.textContent='🧪 اختبارات ذهبية'}
@@ -1183,7 +1183,7 @@ function renderSimulations(){
     <div class="approval-card" style="flex-direction:column;align-items:stretch;">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <h4>🔮 ${esc(s.projectName)}</h4>
-        <span style="font-size:12px;color:#fcd34d;">⚖️ نقطة التعادل: <strong>${s.breakEvenCustomers>=0?s.breakEvenCustomers+' عميل':'غير مجدٍ'}</strong> (هامش المساهمة $${s.contributionMargin}/عميل)</span>
+        <span style="font-size:12px;color:#fcd34d;">⚖️ نقطة التعادل: <strong>${Number(s.breakEvenCustomers)>=0?esc(String(s.breakEvenCustomers))+' عميل':'غير مجدٍ'}</strong> (هامش المساهمة ${esc(String(s.contributionMargin))}/عميل)</span>
       </div>
       <div style="font-size:11px;color:var(--muted);margin-top:4px;">${esc(s.method||'سيناريوهات تقديرية قديمة')}</div>
       <div class="sim-scenarios">
@@ -1307,7 +1307,7 @@ function renderIncidents(){
     <div class="approval-card ${inc.status==='active'?'rejected':'approved'}" style="flex-direction:column;align-items:stretch;">
       <div style="display:flex;justify-content:space-between;">
         <strong>🚨 ${esc(inc.reason)}</strong>
-        <span style="font-size:11px;">${inc.status==='active'?'🔴 نشط':'✅ تم الحل'} • ${inc.triggeredAt?.slice(0,16)||''}</span>
+        <span style="font-size:11px;">${inc.status==='active'?'🔴 نشط':'✅ تم الحل'} • ${esc(String(inc.triggeredAt||'').slice(0,16))}</span>
       </div>
       <div style="font-size:12px;color:var(--muted);margin-top:5px;white-space:pre-wrap;">🛡️ <strong>تقرير مسؤول الأمان:</strong>\n${esc(inc.securityReport)}</div>
     </div>
