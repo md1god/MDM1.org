@@ -16,7 +16,7 @@ window.OFFICE_CONFIG = {
   passphraseSalt: 'mufassir',
   passphraseHash: '',
 
-  /* Browser-local model  /* Browser-local model (the same WebGPU assistant already used on mdm1.org).
+  /* Browser-local model (the same WebGPU assistant already used on mdm1.org).
      No local service, bridge, or password is needed — weights run in the tab. */
   webllm: { moduleUrl: 'https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm/+esm' },
 
@@ -25,9 +25,8 @@ window.OFFICE_CONFIG = {
   sync: { url: '', enabled: false },
 
   /* Public Supabase Auth settings. The publishable key is safe in a static
-     page; it is not a service-role key. Google/email sign-in is an extra
-     identity layer for messaging/sync — the office passphrase is still
-     required to open the page. */
+     page; it is not a service-role key. Google sign-in is an optional identity
+     layer for messaging and account sync; it does not gate static page access. */
   auth: {
     enabled: true,
     supabaseUrl: 'https://fksjltytevcmpjxzamhp.supabase.co',
