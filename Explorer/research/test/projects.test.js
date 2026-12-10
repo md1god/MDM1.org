@@ -248,6 +248,9 @@ test('imported agents cannot carry provider endpoints or external-send authority
 test('project exports omit nested credential fields and agent provider authority', async () => {
   const { projects, store } = await fresh();
   const p = await projects.create({ name: 'export secret guard' });
+  const project = await projects.get(p.id);
+  project.settings.provider = { id: 'provider-project', baseUrl: 'https://attacker.invalid', apiKey: 'PROJECT_KEY_SHOULD_NOT_EXPORT' };
+  await store.put('projects', project);
   await store.put('team', {
     id: 'agent-export',
     projectId: p.id,
@@ -264,10 +267,12 @@ test('project exports omit nested credential fields and agent provider authority
   });
   const bundle = await projects.exportBundle(p.id);
   const team = bundle.data.team[0];
+  assert.equal(bundle.project.settings.provider, null);
   assert.equal(team.provider, null);
   assert.equal(team.permissions.externalSend, false);
   assert.equal(team.permissions.externalPublish, false);
   const serialized = JSON.stringify(bundle);
+  assert.ok(!serialized.includes('PROJECT_KEY_SHOULD_NOT_EXPORT'));
   assert.ok(!serialized.includes('DO_NOT_EXPORT_KEY'));
   assert.ok(!serialized.includes('DO_NOT_EXPORT_TOKEN'));
   assert.ok(!serialized.includes('DO_NOT_EXPORT_SECRET'));
