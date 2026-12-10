@@ -259,6 +259,38 @@
     throw Object.assign(new Error('كل المزوّدات فشلت'), { errors: errors, code: 'ALL_PROVIDERS_FAILED' });
   }
 
+  /* A provider that cannot be reached will not be reached with another model either: skip the rest of its models. */
+  function isProviderLevelFailure(message) { return /failed to fetch|networkerror|load failed|timeout|timed out|abort|HTTP (401|403|404)|api key|consent|unauthor|forbidden/i.test(String(message || '')); }
+  function friendlyError(message) {
+    var m = String(message || '');
+    if (/failed to fetch|networkerror|load failed/i.test(m)) return 'تعذّر الاتصال بالمزوّد (الشبكة أو الحجب)';
+    if (/timeout|timed out|abort/i.test(m)) return 'انتهت مهلة الانتظار';
+    if (/HTTP 429/.test(m)) return 'تجاوز حد الاستخدام';
+    if (/HTTP (401|403)/.test(m)) return 'المفتاح مرفوض أو غير مسموح';
+    if (/HTTP 404/.test(m)) return 'النموذج غير متاح';
+    if (/HTTP 5\d\d/.test(m)) return 'عطل مؤقت عند المزوّد';
+    return m.slice(0, 80);
+  }
+  /* Round 1 tries every provider's own model; later rounds try that provider's other models. Never stops the app. */
+  async function generateResilient(providers, req, opts) {
+    opts = opts || {}; var call = opts.call || generate, perProvider = opts.modelsPerProvider || 3, maxAttempts = opts.maxAttempts || 8;
+    var queue = [], dead = {}, errors = [], tried = 0;
+    var usable = (providers || []).filter(function (p) { return p && p.enabled !== false; });
+    var plans = usable.map(function (p) {
+      var id = p.id || p.name || p.presetId || p.baseUrl, others = [];
+      if (p.type !== 'local-webllm' && Array.isArray(p.models)) others = usefulModels(p, p.models.slice()).filter(function (m) { return m && m !== p.model; }).slice(0, perProvider - 1);
+      return { p: p, id: id, models: [p.model].concat(others) };
+    });
+    for (var round = 0; round < perProvider; round++) plans.forEach(function (pl) { if (pl.models[round] !== undefined || (round === 0)) queue.push({ pl: pl, model: pl.models[round] }); });
+    for (var i = 0; i < queue.length && tried < maxAttempts; i++) {
+      var q = queue[i]; if (dead[q.pl.id]) continue; tried++;
+      var cfg = q.model ? Object.assign({}, q.pl.p, { model: q.model }) : q.pl.p;
+      try { var out = await call(cfg, Object.assign({ timeoutMs: opts.timeoutMs || 25000 }, req)); return Object.assign(out, { usedProvider: q.pl.id, usedModel: q.model || out.model, attempts: tried, errors: errors }); }
+      catch (e) { var msg = (e && e.message) || String(e); errors.push({ provider: q.pl.id, model: q.model || '', error: msg, friendly: friendlyError(msg) }); if (isProviderLevelFailure(msg)) dead[q.pl.id] = true; }
+    }
+    throw Object.assign(new Error(errors.length ? 'فشلت كل المحاولات (' + errors.length + ')' : 'لا يوجد مزوّد متاح'), { errors: errors, code: 'ALL_PROVIDERS_FAILED' });
+  }
+
   var webLLMModulePromise = null, webLLMEngine = null, webLLMModel = null, webLLMLoading = null;
   async function getWebLLMModule(provider) {
     var url = provider.moduleUrl || (root.OFFICE_CONFIG && root.OFFICE_CONFIG.webllm && root.OFFICE_CONFIG.webllm.moduleUrl);
@@ -330,5 +362,5 @@
     return null;
   }
 
-  return { PROVIDER_TYPES: PROVIDER_TYPES, UNAVAILABLE_PROVIDER_TYPES: UNAVAILABLE_PROVIDER_TYPES, PROVIDER_PRESETS: PROVIDER_PRESETS, EXTERNAL_SERVICES: EXTERNAL_SERVICES, getPreset: getPreset, hintFor: hintFor, keyUrlFor: keyUrlFor, providerId: providerId, normalize: normalize, isLocal: isLocal, disclosure: disclosure, testConnection: testConnection, listModels: listModels, generate: generate, generateWithFallback: generateWithFallback, setKey: setKey, hasKey: hasKey, clearKey: clearKey, keyName: keyName };
+  return { PROVIDER_TYPES: PROVIDER_TYPES, UNAVAILABLE_PROVIDER_TYPES: UNAVAILABLE_PROVIDER_TYPES, PROVIDER_PRESETS: PROVIDER_PRESETS, EXTERNAL_SERVICES: EXTERNAL_SERVICES, getPreset: getPreset, hintFor: hintFor, keyUrlFor: keyUrlFor, providerId: providerId, normalize: normalize, isLocal: isLocal, disclosure: disclosure, testConnection: testConnection, listModels: listModels, generate: generate, generateWithFallback: generateWithFallback, generateResilient: generateResilient, friendlyError: friendlyError, usefulModels: usefulModels, setKey: setKey, hasKey: hasKey, clearKey: clearKey, keyName: keyName };
 }));

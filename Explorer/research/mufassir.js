@@ -306,9 +306,9 @@
           return L[Math.min(L.length - 1, Math.floor(a.currentTime / a.duration * L.length))];
         },
         generate: function (system, prompt) {
-          var profile = state.provider;
-          if (!usable(profile)) { var ce = new Error('اربط مزوّداً وفعّل موافقة الإرسال من «الموصلات»'); ce.code = 'CONSENT_REQUIRED'; return Promise.reject(ce); }
-          return Providers.generate(profile, { system: system, prompt: prompt, maxTokens: 1500, temperature: 0.3 }).then(function (o) { return o.text; });
+          var list = providerList().filter(usable);
+          if (!list.length) { var ce = new Error('اربط مزوّداً وفعّل موافقة الإرسال من «الموصلات»'); ce.code = 'CONSENT_REQUIRED'; return Promise.reject(ce); }
+          return runWithProviders(list, { system: system, prompt: prompt, maxTokens: 1500, temperature: 0.3 }).then(function (o) { return { text: o.text, model: (o.usedProvider || '') + (o.usedModel ? ' / ' + o.usedModel : ''), attempts: o.attempts }; });
         }
       });
       if (sec === 'home') return await renderHome(content);
@@ -1512,8 +1512,8 @@
   }
   function providerName(p) { var pr = Providers.PROVIDER_PRESETS.filter(function (x) { return x.id === p.presetId; })[0]; return pr ? pr.label.split(' — ')[0] : (p.type || 'custom'); }
   async function runWithProviders(list, req) {
-    try { return await Providers.generateWithFallback(list, req); }
-    catch (e) { if (e && e.errors) e.message = 'كل المزوّدات فشلت: ' + e.errors.map(function (x) { return x.provider + ' → ' + x.error; }).join(' | ').slice(0, 500); throw e; }
+    try { return await Providers.generateResilient(list, req); }
+    catch (e) { if (e && e.errors) e.message = 'كل المزوّدات فشلت: ' + e.errors.map(function (x) { return x.provider + (x.model ? '/' + x.model : '') + ' → ' + (x.friendly || x.error); }).join(' | ').slice(0, 600); throw e; }
   }
   /* Refresh each provider's model list (and optionally ping it) in parallel; one failure never blocks the others. */
   async function syncProviders(withPing) {
