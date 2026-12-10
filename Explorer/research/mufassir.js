@@ -368,7 +368,7 @@
       card(t('indexingStatus'), '<p>' + esc(t('indexed')) + ': ' + chunks + ' ' + esc(t('chunkUnit')) + '</p><p class="mf-muted">' + esc(t('embedderNote')) + '</p>') +
       card(t('modelStatus'), '<p>' + provStatus + '</p><p class="mf-muted">' + esc(t('offlineNote')) + '</p>') +
       '</div>';
-    Array.prototype.forEach.call(document.querySelectorAll('#createBtn, #createCardBtn, #createHeroBtn'), function (cb) { cb.addEventListener('click', function () { state.section = 'projects'; render(); }); });
+    Array.prototype.forEach.call(document.querySelectorAll('#createBtn, #createCardBtn'), function (cb) { cb.addEventListener('click', function () { state.section = 'projects'; render(); }); });
     var sr = document.getElementById('startResearchBtn'); if (sr) sr.addEventListener('click', function () { state.section = 'research'; render(); });
     var ot = document.getElementById('openTeamBtn'); if (ot) ot.addEventListener('click', function () { state.section = 'team'; render(); });
     Array.prototype.forEach.call(document.querySelectorAll('[data-open]'), function (b) { b.addEventListener('click', async function () { state.project = await state.projects.get(b.getAttribute('data-open')); await state.projects.setCurrent(state.project.id); stopAutoSync(); state.section = 'research'; render(); }); });
