@@ -3,3 +3,4 @@ __pycache__/
 node_modules/
 
 tests/.models/
+Explorer/bridge/native/safe-fs-win32.exe
