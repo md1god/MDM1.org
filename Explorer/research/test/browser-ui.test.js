@@ -667,6 +667,71 @@ test('sono analysis starts when captureStream exists but yields no audio tracks'
     });
     assert.equal(result.resSource, true, 'element-source fallback must start even when captureStream returns no tracks');
     assert.doesNotMatch(result.live, /لا يسمح للمتصفح بتحليل/);
+    /* Stop then restart must reconnect the same source, not capture again. */
+    await page.click('#rsStop');
+    await page.waitForTimeout(300);
+    await page.click('#rsTapPlayer');
+    await page.waitForTimeout(800);
+    const again = await page.evaluate(() => ({
+      resSource: !!document.getElementById('mfRecAudio').__resSource,
+      live: (document.getElementById('rsLive') || {}).textContent || ''
+    }));
+    assert.equal(again.resSource, true, 'source survives a stop');
+    assert.match(again.live, /شدة/, 'analysis runs again after stop/restart');
+  } finally {
+    try { await browser.close(); } catch (error) {}
+    try { server.kill(); } catch (error) {}
+  }
+});
+
+test('sono restart after stop reuses the source when a second captureStream yields no tracks', { timeout: 120000 }, async (t) => {
+  if (!canResolve('playwright')) { t.skip('playwright is not installed'); return; }
+  let chromium;
+  try { chromium = require('playwright').chromium; } catch (error) { t.skip('Playwright could not be loaded: ' + error.message); return; }
+  let browser;
+  try { browser = await chromium.launch({ headless: true }); } catch (error) { t.skip('Chromium is not installed: ' + error.message); return; }
+  const { server, base } = await startServer();
+  try {
+    const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+    await page.goto(base + '/', { waitUntil: 'networkidle' });
+    await page.waitForSelector('.mf-nav');
+    await page.click('[data-section="quran"]');
+    await page.waitForSelector('#recSurah');
+    await page.selectOption('#recSurah', '18');
+    await page.waitForSelector('#mfRecBar:not([hidden])');
+    /* First captureStream yields a real audio track; later calls yield none (mobile quirk). */
+    await page.evaluate(() => {
+      Object.defineProperty(HTMLMediaElement.prototype, 'paused', { configurable: true, get: () => !!window.__paused });
+      Object.defineProperty(HTMLMediaElement.prototype, 'readyState', { configurable: true, get: () => 4 });
+      const ctx = new AudioContext();
+      const dest = ctx.createMediaStreamDestination();
+      let calls = 0;
+      window.__capCalls = () => calls;
+      Object.defineProperty(HTMLMediaElement.prototype, 'captureStream', { configurable: true, value: function () { calls++; return calls === 1 ? dest.stream : new MediaStream(); } });
+    });
+    await page.click('[data-section="sono"]');
+    await page.waitForSelector('#rsCanvas');
+    const live = () => page.evaluate(() => (document.getElementById('rsLive') || {}).textContent || '');
+
+    await page.click('#rsTapPlayer');
+    await page.waitForTimeout(900);
+    assert.match(await live(), /شدة/, 'first analysis runs');
+
+    await page.click('#rsStop');
+    await page.waitForTimeout(300);
+    await page.click('#rsTapPlayer');
+    await page.waitForTimeout(900);
+    assert.match(await live(), /شدة/, 'analysis runs again after stop/restart');
+    assert.ok((await page.evaluate(() => window.__capCalls())) >= 2, 'the second capture was attempted before reuse');
+
+    /* Tapping while the recitation is paused must arm, then start on 'playing' (was a dead end). */
+    await page.evaluate(() => { window.__paused = true; });
+    await page.click('#rsStop');
+    await page.click('#rsTapPlayer');
+    assert.match(await live(), /بانتظار بدء التلاوة/);
+    await page.evaluate(() => { window.__paused = false; document.getElementById('mfRecAudio').dispatchEvent(new Event('playing')); });
+    await page.waitForTimeout(900);
+    assert.match(await live(), /شدة/, 'analysis starts automatically when playback begins');
   } finally {
     try { await browser.close(); } catch (error) {}
     try { server.kill(); } catch (error) {}
