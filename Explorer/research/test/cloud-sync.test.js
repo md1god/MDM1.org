@@ -524,3 +524,19 @@ test('cloud-sync adapter serializes fallback timestamps for concurrent writes', 
     assert.deepEqual(ticks, Array.from({ length: 12 }, (_, i) => 5001 + i));
   } finally { Date.now = originalNow; }
 });
+
+test('cloud sync bounds decompressed streams and cancels oversized payloads', async () => {
+  const read = Sync._test.readBoundedStream;
+  const exact = await read(new ReadableStream({
+    start(controller) { controller.enqueue(new Uint8Array([1, 2, 3])); controller.enqueue(new Uint8Array([4, 5])); controller.close(); }
+  }), 5);
+  assert.deepEqual(Array.from(exact), [1, 2, 3, 4, 5]);
+
+  let cancelled = false;
+  const bomb = new ReadableStream({
+    pull(controller) { controller.enqueue(new Uint8Array(4)); },
+    cancel() { cancelled = true; }
+  });
+  await assert.rejects(() => read(bomb, 8), e => e.code === 'SYNC_TOO_LARGE');
+  assert.equal(cancelled, true, 'the oversized decompression stream is cancelled immediately');
+});
