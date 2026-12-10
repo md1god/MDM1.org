@@ -199,8 +199,9 @@ static bool writeTempAndRename(HANDLE parent,const std::wstring& finalName,const
   HANDLE tmp=nullptr;NTSTATUS st=NtCreateFile(&tmp,FILE_WRITE_DATA|FILE_WRITE_ATTRIBUTES|SYNCHRONIZE|DELETE,&toa,&ios,nullptr,FILE_ATTRIBUTE_TEMPORARY,SHARE_RW,FILE_CREATE_X,FILE_NON_DIRECTORY_FILE|FILE_OPEN_REPARSE_POINT|FILE_SYNCHRONOUS_IO_NONALERT,nullptr,0);if(!ok(st)){err=ntFail(st,"temporary create");return false;}
   bool good=false;size_t done=0;
   while(done<data.size()){ULONG chunk=(ULONG)std::min<size_t>(data.size()-done,1024*1024);ULONG wrote=0;IO_STATUS_BLOCK ws{};st=NtWriteFile(tmp,nullptr,nullptr,nullptr,&ws,(PVOID)(data.data()+done),chunk,nullptr,nullptr);if(!ok(st)){err=ntFail(st,"temporary write");goto cleanup;}ULONG n=(ULONG)ws.Information;if(n==0){err=fail("ERROR","short write");goto cleanup;}done+=n;}
-  {IO_STATUS_BLOCK fs{};NtFlushBuffersFile(tmp,&fs);}NtClose(tmp);tmp=nullptr;
-  {UNICODE_STRING renName;RtlInitUnicodeString(&renName,tmpName.c_str());OBJECT_ATTRIBUTES renoa=objAttr(parent,&renName);IO_STATUS_BLOCK opens{};st=NtCreateFile(&tmp,DELETE|SYNCHRONIZE,&renoa,&opens,nullptr,0,SHARE_RW,FILE_OPEN_X,FILE_NON_DIRECTORY_FILE|FILE_OPEN_REPARSE_POINT,nullptr,0);if(!ok(st)){err=ntFail(st,"temporary reopen");goto cleanup;}}
+  {IO_STATUS_BLOCK fs{};NtFlushBuffersFile(tmp,&fs);}
+  // Rename the still-open, exclusively named temporary handle. Do not close and
+  // reopen by name: a concurrent process could replace the temporary entry.
   {size_t nameBytes=finalName.size()*sizeof(WCHAR);size_t total=sizeof(FILE_RENAME_INFORMATION_X)+nameBytes;std::vector<unsigned char> buf(total);auto* ri=(FILE_RENAME_INFORMATION_X*)buf.data();ri->ReplaceIfExists=overwrite?TRUE:FALSE;ri->RootDirectory=parent;ri->FileNameLength=(ULONG)nameBytes;memcpy(ri->FileName,finalName.c_str(),nameBytes);IO_STATUS_BLOCK rs{};st=NtSetInformationFile(tmp,&rs,ri,(ULONG)total,CLASS_RENAME);if(!ok(st)){if(st==ST_NAME_COLLISION){err=fail("NEEDS_CONFIRM","destination exists; explicit confirmation + overwrite required");}else err=ntFail(st,"atomic rename");goto cleanup;}}
   good=true;
 cleanup:
