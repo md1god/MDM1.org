@@ -780,7 +780,7 @@
     var hashLabel = corpus.source && corpus.source.sha256 ? ' · SHA-256: ' + corpus.source.sha256 : '';
     var ws1 = document.getElementById('quranWorkspace'); if (!ws1) return;
     ws1.innerHTML =
-      '<div class="mf-card"><div class="mf-quran-stats"><strong>' + corpus.surah_count + esc(t('quranSurahsCount')) + '</strong><strong>' + corpus.ayah_count + esc(t('quranAyahsCount')) + '</strong></div>' +
+      '<div class="mf-card"><div class="mf-quran-stats"><strong>' + esc(String(corpus.surah_count)) + esc(t('quranSurahsCount')) + '</strong><strong>' + esc(String(corpus.ayah_count)) + esc(t('quranAyahsCount')) + '</strong></div>' +
       '<p class="mf-muted">' + esc(t('quranSourceLabel')) + esc(corpus.source && corpus.source.file_name || t('quranLocalFile')) + esc(hashLabel) + '</p>' +
       '<p class="mf-muted">' + esc(t('quranProvenanceLabel')) + esc(corpus.source && corpus.source.provenance || t('quranProvenanceUnknown')) + '</p>' +
       '<div class="mf-quran-controls"><label>' + esc(t('quranSurahLabel')) + '<select id="quranSurah">' + options + '</select></label>' +
