@@ -4,8 +4,8 @@
    Google-only sign-in through Supabase Auth; linked identity is read through
    the office-relay. Sign-in sessions come from Supabase Auth REST; identity
    calls go to OFFICE_CONFIG.messaging.relayUrl with the access token.
-   This is an EXTRA layer: the private office passphrase is still required to
-   open the page. Supabase publishable key and function URL are public by
+   Google identity gates account-backed messaging and sync; static page access
+   remains public. Supabase publishable key and function URL are public by
    design; no service-role key, Google client secret, bot token or model key
    belongs here (model keys stay on the user's device only).
    ========================================================================== */
@@ -282,28 +282,13 @@
         .then(function () { state.loading = false; emit(); return true; });
     }
     if (implicitToken) {
-      /* Login-fixation guard: a token in the URL hash is accepted only while a sign-in that this browser started
-         is pending (its PKCE marker exists). A crafted link carrying someone else's token is dropped. */
-      var pending = ''; try { pending = localStorage.getItem(pkceKey) || ''; } catch (e) { pending = ''; }
-      if (!pending) {
-        cleanupUrl();
-        state.error = 'تجاهلتُ رابط دخول لم يبدأ من هذا المتصفح. اضغط تسجيل الدخول من جديد.';
-        state.loading = false;
-        emit();
-        return true;
-      }
-      try { localStorage.removeItem(pkceKey); } catch (e) { /* storage may be unavailable */ }
-      var sess = {
-        access_token: implicitToken,
-        refresh_token: hashParams.get('refresh_token') || '',
-        expires_in: Number(hashParams.get('expires_in')) || 3600,
-        expires_at: Number(hashParams.get('expires_at')) || (Math.floor(Date.now() / 1000) + 3600),
-        token_type: hashParams.get('token_type') || 'bearer'
-      };
+      // This client explicitly starts Supabase PKCE, so URL hash tokens are
+      // never a valid callback—even if an old PKCE marker happens to exist.
       cleanupUrl();
-      state.loading = true;
-      return adoptSession(sess).catch(function (e) { state.error = e.message; })
-        .then(function () { state.loading = false; emit(); return true; });
+      state.error = 'تجاهلتُ رمز دخول من عنوان URL؛ أعد تسجيل الدخول عبر تدفق PKCE.';
+      state.loading = false;
+      emit();
+      return true;
     }
     return false;
   }
@@ -404,7 +389,7 @@
     if (!s.configured) return '⚠️ تسجيل الدخول غير مهيّأ في هذا النشر.';
     if (s.loading) return '⏳ جارٍ استعادة جلسة الحساب...';
     if (s.error) return '⚠️ ' + s.error;
-    if (!s.signedIn) return '🔒 المكتب مقفل — تسجيل الدخول بحساب Google إلزامي لقراءة بياناتك من Supabase.';
+    if (!s.signedIn) return '🔒 سجّل الدخول بحساب Google للوصول إلى بيانات الحساب والمزامنة.';
     if (!s.googleReady) return '⚠️ الحساب الحالي (' + s.provider + ') غير مسموح به داخل المكتب. سجّل الدخول بحساب Google.';
     return '✅ هوية Google مؤكدة' + (s.email ? ' — ' + s.email : '');
   }
