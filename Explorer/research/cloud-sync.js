@@ -14,6 +14,9 @@
   var DB_URL = AUTH_CONFIG.supabaseUrl || '';
   var PUBLIC_KEY = AUTH_CONFIG.publishableKey || '';
   var FORMAT = 'mufassir-e2e-sync-v1';
+  var MAX_SYNC_PLAINTEXT_BYTES = 128 * 1024 * 1024;
+  var MAX_SYNC_CIPHERTEXT_CHARS = 50_000_000;
+  var MAX_SYNC_CIPHERTEXT_BYTES = 37_000_000;
   var encoder = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
   var decoder = typeof TextDecoder !== 'undefined' ? new TextDecoder() : null;
 
@@ -33,16 +36,45 @@
     var material = await crypto.subtle.importKey('raw', encoder.encode(passphrase), 'PBKDF2', false, ['deriveKey']);
     return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt, iterations: 310000, hash: 'SHA-256' }, material, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
   }
+  async function readBoundedStream(stream, limit) {
+    var reader = stream.getReader(), chunks = [], total = 0;
+    try {
+      while (true) {
+        var part = await reader.read();
+        if (part.done) break;
+        var chunk = bytes(part.value);
+        total += chunk.byteLength;
+        if (total > limit) {
+          try { await reader.cancel(); } catch (e) {}
+          var tooLarge = new Error('حجم بيانات المزامنة بعد فك الضغط تجاوز الحد الآمن.');
+          tooLarge.code = 'SYNC_TOO_LARGE';
+          throw tooLarge;
+        }
+        chunks.push(chunk);
+      }
+    } finally { try { reader.releaseLock(); } catch (e) {} }
+    var out = new Uint8Array(total), offset = 0;
+    chunks.forEach(function (chunk) { out.set(chunk, offset); offset += chunk.byteLength; });
+    return out;
+  }
   async function maybeCompress(data) {
+    if (data.byteLength > MAX_SYNC_PLAINTEXT_BYTES) {
+      var tooLarge = new Error('النسخة المحلية أكبر من الحد الآمن للمزامنة.'); tooLarge.code = 'SYNC_TOO_LARGE'; throw tooLarge;
+    }
     if (typeof CompressionStream === 'undefined') return { data: data, compressed: false };
-    try { var stream = new Blob([data]).stream().pipeThrough(new CompressionStream('gzip')); return { data: new Uint8Array(await new Response(stream).arrayBuffer()), compressed: true }; }
-    catch (e) { return { data: data, compressed: false }; }
+    try {
+      var stream = new Blob([data]).stream().pipeThrough(new CompressionStream('gzip'));
+      return { data: await readBoundedStream(stream, MAX_SYNC_PLAINTEXT_BYTES), compressed: true };
+    } catch (e) {
+      if (e && e.code === 'SYNC_TOO_LARGE') throw e;
+      return { data: data, compressed: false };
+    }
   }
   async function maybeDecompress(data, compressed) {
     if (!compressed) return data;
     if (typeof DecompressionStream === 'undefined') throw new Error('هذا المتصفح لا يدعم فك ضغط المزامنة؛ حدّث المتصفح ثم حاول مجدداً.');
     var stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'));
-    return new Uint8Array(await new Response(stream).arrayBuffer());
+    return readBoundedStream(stream, MAX_SYNC_PLAINTEXT_BYTES);
   }
 
   function create(store, auth, options) {
@@ -291,12 +323,24 @@
       var payload = JSON.parse(JSON.stringify(snapshot));
       (payload.stores && payload.stores.projects || []).forEach(function (record) { if (record && record.value) record.value = cleanProject(record.value); });
       var text = encoder.encode(JSON.stringify(payload));
-      var packed = await maybeCompress(text), iv = crypto.getRandomValues(new Uint8Array(12));
+      if (text.byteLength > MAX_SYNC_PLAINTEXT_BYTES) { var sizeError = new Error('النسخة المحلية أكبر من الحد الآمن للمزامنة.'); sizeError.code = 'SYNC_TOO_LARGE'; throw sizeError; }
+      var packed = await maybeCompress(text);
+      if (packed.data.byteLength > MAX_SYNC_CIPHERTEXT_BYTES) { var cipherError = new Error('النسخة المضغوطة أكبر من الحد الذي تقبله خدمة المزامنة.'); cipherError.code = 'SYNC_TOO_LARGE'; throw cipherError; }
+      var iv = crypto.getRandomValues(new Uint8Array(12));
       var cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv, additionalData: encoder.encode(FORMAT) }, aes, packed.data);
       return { ciphertext: b64(new Uint8Array(cipher)), iv: b64(iv), salt: b64(saltBytes), compressed: packed.compressed };
     }
     async function openRemote(row, aes) {
-      var clear = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(row.iv), additionalData: encoder.encode(FORMAT) }, aes, unb64(row.ciphertext));
+      var cipherText = String(row && row.ciphertext || '');
+      if (!cipherText || cipherText.length > MAX_SYNC_CIPHERTEXT_CHARS) {
+        var cipherError = new Error('حجم النسخة السحابية يتجاوز الحد الآمن.'); cipherError.code = 'SYNC_TOO_LARGE'; throw cipherError;
+      }
+      var iv = unb64(String(row.iv || ''));
+      if (iv.byteLength !== 12) throw new Error('معرّف التشفير في النسخة السحابية غير صالح.');
+      var salt = unb64(String(row.salt || ''));
+      if (salt.byteLength !== 16) throw new Error('ملح التشفير في النسخة السحابية غير صالح.');
+      var clear = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv, additionalData: encoder.encode(FORMAT) }, aes, unb64(cipherText));
+      if (clear.byteLength > MAX_SYNC_PLAINTEXT_BYTES) { var clearError = new Error('حجم النسخة المفكوكة يتجاوز الحد الآمن.'); clearError.code = 'SYNC_TOO_LARGE'; throw clearError; }
       // Compression is encoded in the decrypted envelope header, so unwrap first by trying plain JSON.
       var raw = bytes(clear), obj;
       try { obj = JSON.parse(decoder.decode(raw)); }
