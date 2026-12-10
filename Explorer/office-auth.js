@@ -156,12 +156,16 @@
   }
   function loadUser() {
     if (!state.session || !state.session.access_token) return Promise.resolve(null);
-    return api('/user', { token: state.session.access_token }).then(function (user) {
+    var sessionAtStart = state.session;
+    var epochAtStart = sessionEpoch;
+    return api('/user', { token: sessionAtStart.access_token }).then(function (user) {
+      if (epochAtStart !== sessionEpoch || state.session !== sessionAtStart) return null;
       state.user = user || null;
       state.error = null;
       emit();
       return user;
     }).catch(function (e) {
+      if (epochAtStart !== sessionEpoch || state.session !== sessionAtStart) return null;
       if (e.status === 401 || e.status === 403) {
         clearSession();
         state.error = 'انتهت جلسة الحساب — سجّل الدخول مجدداً.';
@@ -310,9 +314,18 @@
     state.loading = true;
     var until = Number(saved.expires_at) * 1000 - Date.now();
     if (until <= 60000 && saved.refresh_token) {
+      var restoreEpoch = sessionEpoch;
       return ensureToken().then(function () { return loadUser(); })
         .then(function (user) { state.loading = false; emit(); return Boolean(user && state.session); })
-        .catch(function () { clearSession(); state.error = 'تعذّر تجديد جلسة الحساب.'; state.loading = false; emit(); return false; });
+        .catch(function () {
+          if (restoreEpoch === sessionEpoch && state.session === saved) {
+            clearSession();
+            state.error = 'تعذّر تجديد جلسة الحساب.';
+          }
+          state.loading = false;
+          emit();
+          return Boolean(state.session && state.session.access_token);
+        });
     }
     if (until <= 0) { clearSession(); state.loading = false; emit(); return Promise.resolve(false); }
     return loadUser().then(function () { state.loading = false; emit(); return true; });
