@@ -17,7 +17,7 @@
     var pollMs = opts.pollMs != null ? opts.pollMs : 3000;
     var canWatch = typeof fsx.changes === 'function' || opts.forceWatch === true;
     var mode = opts.mode || (canWatch ? 'watch+poll' : 'periodic-rescan+manual');
-    var active = false, syncing = false, pending = false, seq = 0, timer = null, interval = null, current = null, runToken = 0;
+    var active = false, syncing = false, syncingToken = 0, pending = false, seq = 0, timer = null, interval = null, current = null, runToken = 0;
     var state = { active: false, mode: mode, status: 'stopped', lastError: null, lastSyncAt: null, since: 0, projectId: projectId, rel: rel, syncing: false };
 
     function set(s, e) { state.status = s; state.syncing = syncing; if (e !== undefined) state.lastError = e; if (opts.onState) try { opts.onState(getState()); } catch (x) {} }
@@ -30,19 +30,21 @@
       while (syncing && current) { try { await current; } catch (e) {} }
       if (!active) return null;
       var token = ++runToken;
-      syncing = true; set('syncing'); current = null;
+      syncing = true; syncingToken = token; set('syncing');
       var result = null;
       try {
         current = kb.scanFolder(fsx, projectId, rel);
         result = await current;
         if (token !== runToken || !active) return null;             // stopped/superseded: discard this result
         state.lastSyncAt = new Date().toISOString();
-        syncing = false;
         set(result && result.ok ? 'ok' : 'partial', result && result.ok ? null : (result && (result.failed[0] || result.errors[0]) ? (result.failed[0] || result.errors[0]).message : null));
       } catch (e) {
         if (token !== runToken || !active) return null;
-        syncing = false;
         set('error', e.message || String(e));
+      } finally {
+        // Only the scan that owns the flag clears it: stop() must not let a
+        // restarted scan run concurrently with the one still in flight.
+        if (syncingToken === token) { syncing = false; syncingToken = 0; current = null; if (!active) set('stopped'); }
       }
       if (pending) { pending = false; schedule(0); }
       if (opts.onSync) try { opts.onSync(result, reason); } catch (e) {}
@@ -75,7 +77,7 @@
       interval = setInterval(pollChanges, pollMs);
       return api;
     }
-    function stop() { active = false; state.active = false; runToken++; clearTimeout(timer); clearInterval(interval); timer = null; interval = null; syncing = false; pending = false; set('stopped', null); return api; }
+    function stop() { active = false; state.active = false; runToken++; clearTimeout(timer); clearInterval(interval); timer = null; interval = null; pending = false; set('stopped', null); return api; }
     async function syncNow() { if (syncing && current) { try { await current; } catch (e) {} } return scanNow('manual'); }
     function getState() { return JSON.parse(JSON.stringify(state)); }
 

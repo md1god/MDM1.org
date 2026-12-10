@@ -2249,7 +2249,9 @@
     var agent = getAgent(agentId);
     if (!agent) return { allowed: false, code: 'UNKNOWN_AGENT', reason: 'الموظف غير موجود.' };
     var need = ACTION_CAPABILITY[actionType] || TOOL_CAPABILITY[actionType] || '';
-    if (!need) return { allowed: true, requiresApproval: false, capability: null };
+    // Unknown action types are not assumed harmless: they may proceed only
+    // through an explicit human approval, never automatically.
+    if (!need) return { allowed: true, requiresApproval: true, capability: null, code: 'UNKNOWN_ACTION_REQUIRES_APPROVAL' };
     var caps = capabilitiesOf(agent);
     if (!caps[need]) {
       return { allowed: false, code: 'TOOL_NOT_ALLOWED', capability: need,

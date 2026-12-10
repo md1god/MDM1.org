@@ -17,12 +17,14 @@ async function startServer() {
     stdio: ['ignore', 'pipe', 'pipe']
   });
   let output = '';
-  await new Promise((resolve) => {
-    const done = () => resolve();
-    server.stdout.on('data', (chunk) => { output += chunk.toString(); if (/X-Mufassir-Token:/.test(output)) done(); });
+  const ready = await new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(false), 8000);
+    const done = (ok) => { clearTimeout(timer); resolve(ok); };
+    server.stdout.on('data', (chunk) => { output += chunk.toString(); if (/X-Mufassir-Token:/.test(output)) done(true); });
     server.stderr.on('data', (chunk) => { output += chunk.toString(); });
-    setTimeout(done, 8000);
+    server.on('exit', () => done(false));
   });
+  if (!ready) { try { server.kill(); } catch (error) {} throw new Error('bridge did not start: ' + output.slice(0, 800)); }
   return { server, base: `http://127.0.0.1:${port}` };
 }
 
@@ -49,6 +51,10 @@ test('Explorer UI: navigation, research controls, Quran entry, and mobile layout
     assert.equal(await page.getAttribute('html', 'dir'), 'rtl');
     assert.equal(await page.getAttribute('html', 'lang'), 'ar');
 
+    // Sanitizer allowlists must fail closed for prototype-inherited names.
+    const sanitized = await page.evaluate(() => window.MDM1Sanitize.sanitizeHtml('<constructor>x</constructor><p constructor="1" title="ok">y</p>'));
+    assert.equal(sanitized, '<p title="ok">y</p>');
+
     await page.click('[data-section="projects"]');
     await page.waitForSelector('#createForm');
     await page.fill('#pName', 'اختبار Playwright');
@@ -72,9 +78,10 @@ test('Explorer UI: navigation, research controls, Quran entry, and mobile layout
     assert.equal(await page.inputValue('#q'), '');
     assert.equal(await page.textContent('#researchCharCount'), '0 / 4000');
     await page.fill('#q', 'تشغيل بالاختصار');
+    assert.equal((await page.locator('#researchOut').textContent()).trim(), '', 'output starts empty');
     await page.locator('#q').press('Control+Enter');
-    await page.waitForTimeout(150);
-    assert.ok(await page.locator('#researchOut').count() === 1);
+    // The shortcut must actually run research: the static empty container existing proves nothing.
+    await page.waitForFunction(() => (document.querySelector('#researchOut')?.textContent || '').trim().length > 0, null, { timeout: 15000 });
 
     await page.click('[data-section="team"]');
     await page.waitForSelector('.mf-team-count');
@@ -504,7 +511,7 @@ test('Explorer UI: external researcher card adds, de-duplicates and removes impo
     // The prompt button needs a question and then shows/copies the analyst prompt.
     await page.fill('#discQ', 'ما معنى الرحمة في الفاتحة؟');
     await page.click('#discImpPrompt');
-    await page.waitForFunction(() => /أنت محلل مستقل/.test((document.querySelector('#discOut textarea') || {}).value || '') || document.querySelector('.mf-toast, #toast, [role="status"]'), null, { timeout: 8000 });
+    await page.waitForFunction(() => /أنت محلل مستقل/.test((document.querySelector('#discOut textarea') || {}).value || ''), null, { timeout: 8000 });
     await page.fill('#discImpFamily', 'deepseek');
     await page.fill('#discImpModel', 'ds-x');
     await page.fill('#discImpText', '{"claims":[]}');
@@ -582,9 +589,11 @@ test('providers live once in Connectors and a background sync never scrolls Sett
     await page.waitForSelector('#cloudSyncBtn');
     assert.equal(await page.locator('#providerHub, #providerForm, #connList').count(), 0, 'settings no longer repeats the provider cards');
     await page.evaluate(() => window.scrollTo(0, 400));
+    const scrollBefore = await page.evaluate(() => window.pageYOffset);
     await page.evaluate(() => window.MufassirRefreshAfterSync());
     await page.waitForTimeout(300);
-    assert.ok(await page.evaluate(() => window.pageYOffset) >= 300 || await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 400), 'sync keeps the scroll position');
+    const scrollAfter = await page.evaluate(() => window.pageYOffset);
+    assert.ok(Math.abs(scrollAfter - scrollBefore) <= 2, `sync keeps the scroll position (${scrollBefore} -> ${scrollAfter})`);
     await page.click('[data-section="connectors"]');
     await page.waitForSelector('#providerHub');
     assert.equal(await page.locator('#providerHub').count(), 1);

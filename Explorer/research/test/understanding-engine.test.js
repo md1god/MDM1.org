@@ -15,6 +15,22 @@ function corpus() {
   };
 }
 
+test('model validators reject null entries instead of throwing', () => {
+  const layer = { key: 'literal', claims: [] };
+  const scope = { ayahs: [] };
+  const out = Engine.validateModelOutput({ status: 'supported', claims: [null], counterevidence: [null], limitations: [] }, layer, scope, {});
+  assert.equal(out.ok, true);
+  assert.equal(out.claims.length, 0);
+  assert.equal(out.counterevidence.length, 0);
+  assert.equal(out.rejected.length, 1);
+  assert.equal(out.status, 'insufficient');
+  const adjudication = Engine.validateAdjudication({ status: 'mixed', agreements: [null], disagreements: [null], gaps: [], synthesisClaims: [null] }, [], scope, {});
+  assert.equal(adjudication.ok, true);
+  assert.equal(adjudication.agreements.length, 0);
+  assert.equal(adjudication.disagreements.length, 0);
+  assert.equal(adjudication.synthesisClaims.length, 0);
+});
+
 test('resolves a named surah to every ayah in the local corpus', () => {
   const scope = Engine.scopeFor('حلل سورة الكهف تحليلا بنيويا', corpus());
   assert.equal(scope.type, 'surah');

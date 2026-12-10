@@ -15,6 +15,15 @@ test('validators skip null claim entries instead of throwing', () => {
   assert.equal(review.findings.length, 1);
 });
 
+test('a hostname that merely contains localhost is not treated as a local endpoint', async () => {
+  let calls = 0;
+  const evil = { ...profile('evil', 'family-a'), baseUrl: 'https://localhost.evil.example/v1', consentSendData: false };
+  const evil2 = { ...profile('evil2', 'family-b'), baseUrl: 'https://127.0.0.1.evil.example/v1', consentSendData: false };
+  const result = await Discovery.run('سؤال', scope, evidence, [evil, evil2], async () => { calls++; return { text: '{}' }; });
+  assert.equal(result.status, 'not_run');
+  assert.equal(calls, 0);
+});
+
 test('requires two distinct, explicitly consented model families', async () => {
   const result = await Discovery.run('سؤال', scope, evidence, [profile('a1','family-a'), profile('a2','family-a')], async () => ({ text: '{}' }));
   assert.equal(result.status, 'not_run');
@@ -46,7 +55,9 @@ test('analysts receive no peer outputs and claims must cite supplied evidence', 
   assert.equal(result.analyses.length, 2);
   assert.equal(result.analyses[0].claims.length, 1);
   assert.equal(result.analyses[0].rejected.length, 1);
-  assert.ok(seen.filter(x => x.prompt.includes('أنت محلل مستقل')).every(x => !x.prompt.includes('A1-C1')));
+  const analystCalls = seen.filter(x => x.prompt.includes('أنت محلل مستقل'));
+  assert.ok(analystCalls.length >= 2, 'at least two independent analyst calls');
+  assert.ok(analystCalls.every(x => !x.prompt.includes('A1-C1')), 'no analyst receives peer claims');
   assert.equal(result.verification.status, 'completed-not-proof');
   assert.equal(result.adversarial.status, 'completed-attempted-falsification');
   assert.equal(result.synthesis.status, 'completed-unverified');

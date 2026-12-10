@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-08T19:44:21+00:00",
+ "updated": "2026-12-09T22:43:48+00:00",
  "items": [
   {
    "id": "20261129",
@@ -541,6 +541,58 @@
      "title": "التحقق الآلي بعد الإصلاح وإضافة ضوابط وقائية",
      "why": "يمنع تكرار هذه المشكلات مستقبلاً ويضمن بقاء الجودة بعد كل تحديث",
      "how": "أعد تشغيل الفحص على 411 صفحة وتأكد من صفر أخطاء ودمج الفحوص في سير العمل"
+    }
+   ]
+  },
+  {
+   "id": "20261209",
+   "at": "2026-12-09T22:43:48+00:00",
+   "pages_checked": 419,
+   "pages_with_issues": 36,
+   "findings": [
+    {
+     "kind": "title-too-long",
+     "count": 19,
+     "examples": [
+      "https://mdm1.org/apps/browser-clip-studio.html",
+      "https://mdm1.org/apps/offline-invoice-crm.html",
+      "https://mdm1.org/apps/smart-shopping-list.html"
+     ]
+    },
+    {
+     "kind": "h1-count",
+     "count": 15,
+     "examples": [
+      "https://mdm1.org/apps/offline-invoice-crm.html",
+      "https://mdm1.org/apps/private-newsletter-vault.html",
+      "https://mdm1.org/apps/canvas-sign-local.html"
+     ]
+    },
+    {
+     "kind": "img-without-alt",
+     "count": 5,
+     "examples": [
+      "https://mdm1.org/apps/aqar-site-builder.html",
+      "https://mdm1.org/apps/miqass-local-clipper.html",
+      "https://mdm1.org/apps/landing-page-taste-check.html"
+     ]
+    }
+   ],
+   "plan": [
+    {
+     "title": "ضبط عناوين H1 في 15 صفحة على عنوان واحد لكل صفحة",
+     "why": "تعدد عناوين H1 يُربك محركات البحث في فهم الموضوع الرئيسي ويُضعف البنية الدلالية وترتيب الصفحة",
+     "how": "تعديل القوالب بحيث يبقى H1 واحد ويُحوَّل الباقي إلى H2 مع مراجعة الصفحات المذكورة مثال offline-invoice-crm وprivate-newsletter-vault"
+    },
+    {
+     "title": "تقصير عناوين الصفحات الطويلة في 19 صفحة إلى نحو 60 حرفًا",
+     "why": "العناوين الطويلة تُقتطع في نتائج البحث فتضعف نسبة النقر وتُخفي الكلمات المفتاحية المهمة",
+     "how": "إعادة صياغة title لكل صفحة ليكون موجزًا وفريدًا مع وضع الكلمة المفتاحية في البداية والتحقق عبر أداة فحص دفعة واحدة"
+    },
+    {
+     "title": "إضافة نص بديل alt لصور 5 صفحات",
+     "why": "نص alt يضمن وصول ذوي الإعاقة للمحتوى ويُساعد محركات البحث على فهم الصور ويُحسّن ظهورها",
+     "how": "إضافة alt وصفي ودقيق لكل صورة في aqar-site-builder وmiqass-local-clipper وlanding-page-taste-check ثم التحقق من عدم وجود alt فارغ"
     }
    ]
   }

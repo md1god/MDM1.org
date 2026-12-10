@@ -5,11 +5,11 @@
   "description": "مستكشف Explorer — منصة بحثية لاستكشاف عجائب القرآن الكريم وفهم آياته (PWA).",
   "type": "commonjs",
   "scripts": {
-    "test": "node --test --test-force-exit --test-timeout=120000 research/test/*.test.js",
+    "test": "node --test --test-force-exit --test-timeout=120000 --test-concurrency=1 research/test/*.test.js",
     "test:ui": "node --test --test-force-exit --test-timeout=90000 research/test/browser-ui.test.js",
     "test:ui:headed": "PW_HEADED=1 node --test --test-force-exit --test-timeout=90000 research/test/browser-ui.test.js",
     "check": "node scripts-check.js",
-    "test:all": "node scripts-check.js && node build.js && node --test --test-force-exit --test-timeout=120000 research/test/*.test.js",
+    "test:all": "node scripts-check.js && node build.js && node --test --test-force-exit --test-timeout=120000 --test-concurrency=1 research/test/*.test.js",
     "bridge": "node bridge/mufassir-bridge.js",
     "build": "node build.js"
   },

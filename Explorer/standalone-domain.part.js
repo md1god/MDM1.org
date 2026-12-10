@@ -1580,7 +1580,7 @@
   function hrWorkloadCheck() {
     var byAgent = {};
     state.tasks.forEach(function (t) {
-      if (t.status !== 'working' && t.status !== 'pending') return;
+      if (t.status !== 'working' && t.status !== 'queued') return;
       byAgent[t.agentId] = (byAgent[t.agentId] || 0) + 1;
     });
     var proposals = [];

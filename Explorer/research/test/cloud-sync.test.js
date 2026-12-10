@@ -166,7 +166,8 @@ test('purging a project triggers a sync attempt (project deletion must propagate
     const res = await store.purgeProject('p1');
     assert.deepEqual(res, { ok: true, id: 'p1' });
     assert.deepEqual(purged, ['p1']);
-    await new Promise((resolve) => setTimeout(resolve, 2100));
+    const purgeDeadline = Date.now() + 5000;
+    while (fetchCalls < 1 && Date.now() < purgeDeadline) await new Promise((resolve) => setTimeout(resolve, 25));
     assert.ok(fetchCalls >= 1, 'purge must schedule a sync via notify');
   } finally {
     global.fetch = realFetch;
@@ -198,7 +199,8 @@ test('committing a document index triggers a sync attempt (reindex must propagat
     fetchCalls = 0;
     await store.commitDocumentIndex({ id: 'd1' }, [{ id: 'c1', docId: 'd1' }]);
     assert.deepEqual(committed, ['d1']);
-    await new Promise((resolve) => setTimeout(resolve, 2100));
+    const commitDeadline = Date.now() + 5000;
+    while (fetchCalls < 1 && Date.now() < commitDeadline) await new Promise((resolve) => setTimeout(resolve, 25));
     assert.ok(fetchCalls >= 1, 'commitDocumentIndex must schedule a sync via notify');
   } finally {
     global.fetch = realFetch;

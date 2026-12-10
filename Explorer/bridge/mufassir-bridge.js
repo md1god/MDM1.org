@@ -83,6 +83,8 @@ function assertWritable(root) { if (root.readonly) { const e = new Error('الم
 function logOp(root, kind, detail) {
   const entry = { t: new Date().toISOString(), kind, detail: sanitize(detail) };
   root.log.push(entry); if (root.log.length > 2000) root.log.shift();
+  // A read-only grant must stay untouched: keep the in-memory log, don't write into the root.
+  if (root.readonly) return;
   try {
     const dir = path.join(root.real, '.mufassir');
     fs.mkdirSync(dir, { recursive: true });
@@ -284,7 +286,14 @@ const server = http.createServer(async (req, res) => {
       if (!fs.statSync(realFile).isFile()) { res.writeHead(404); res.end('not found'); return; }
       const ext = path.extname(file).toLowerCase();
       const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.txt': 'text/plain; charset=utf-8', '.md': 'text/markdown; charset=utf-8' };
-      res.writeHead(200, { 'Content-Type': types[ext] || 'application/octet-stream' }); fs.createReadStream(realFile).pipe(res); return;
+      res.writeHead(200, {
+        'Content-Type': types[ext] || 'application/octet-stream',
+        'X-Content-Type-Options': 'nosniff',
+        'Referrer-Policy': 'no-referrer',
+        'X-Frame-Options': 'SAMEORIGIN',
+        'Content-Security-Policy': "frame-ancestors 'self'"
+      });
+      fs.createReadStream(realFile).pipe(res); return;
     }
     res.writeHead(404); res.end('not found');
   } catch (e) {

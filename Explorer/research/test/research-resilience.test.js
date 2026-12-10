@@ -55,7 +55,7 @@ test('unverified free-form model output never enters final findings', async () =
   assert.equal(result.modelAnalysis.status, 'unverified');
   assert.equal(result.modelAnalysis.displayable, false);
   assert.doesNotMatch(result.finalAnswer, /ادعاء مولّد بلا إحالات/);
-  assert.match(result.finalAnswer, /النص|الأدلة|الإجابة/);
+  assert.match(result.finalAnswer, /نص موثق/, 'extractive answer must use the verified evidence text');
 });
 
 test('structured model claims display only when their exact citations match supplied evidence', async () => {

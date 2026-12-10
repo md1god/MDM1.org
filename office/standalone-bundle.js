@@ -52,7 +52,7 @@
       ledgerItemIds = Array.isArray(payload.ledgerItemIds) ? payload.ledgerItemIds.slice() : [];
       if (ledgerItemIds.length) {
         if (!ledgerEntry) return { ok: false, code: 'LEDGER_NOT_FOUND' };
-        var linked = linkedLedgerItems(approval, ledgerEntry), found = {};
+        var linked = linkedLedgerItems(approval, ledgerEntry), found = Object.create(null);
         linked.forEach(function (item) { found[item.id] = true; });
         if (ledgerItemIds.some(function (id) { return !found[id]; })) return { ok: false, code: 'STALE_OR_UNLINKED_LEDGER_ITEM' };
       }
@@ -2811,7 +2811,9 @@
     var agent = getAgent(agentId);
     if (!agent) return { allowed: false, code: 'UNKNOWN_AGENT', reason: 'الموظف غير موجود.' };
     var need = ACTION_CAPABILITY[actionType] || TOOL_CAPABILITY[actionType] || '';
-    if (!need) return { allowed: true, requiresApproval: false, capability: null };
+    // Unknown action types are not assumed harmless: they may proceed only
+    // through an explicit human approval, never automatically.
+    if (!need) return { allowed: true, requiresApproval: true, capability: null, code: 'UNKNOWN_ACTION_REQUIRES_APPROVAL' };
     var caps = capabilitiesOf(agent);
     if (!caps[need]) {
       return { allowed: false, code: 'TOOL_NOT_ALLOWED', capability: need,
@@ -5656,7 +5658,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
   function hrWorkloadCheck() {
     var byAgent = {};
     state.tasks.forEach(function (t) {
-      if (t.status !== 'working' && t.status !== 'pending') return;
+      if (t.status !== 'working' && t.status !== 'queued') return;
       byAgent[t.agentId] = (byAgent[t.agentId] || 0) + 1;
     });
     var proposals = [];
@@ -7633,7 +7635,8 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
         var guardIntent = (item.payload && item.payload.intent) || null;
         var guardIntentCheck = checkIntent(guardIntent, item.actionType, guardText, item.payload && item.payload.amountUsd);
         var guardPolicy = authorizeAction(item.agentId, item.actionType, item.payload || {});
-        if (!guardIntentCheck.ok || (!guardPolicy.allowed && b.override !== true)) {
+        // override confirms high risk; it must never bypass a policy denial.
+        if (!guardIntentCheck.ok || !guardPolicy.allowed) {
           var blockReason = !guardIntentCheck.ok ? guardIntentCheck.reason : guardPolicy.reason;
           var blockCode = !guardIntentCheck.ok ? guardIntentCheck.code : guardPolicy.code;
           item.status = 'blocked';
@@ -7677,7 +7680,8 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
       item.resolvedAt = nowIso();
       var shouldStartTaskRunner = false;
       if (b.decision === 'approved') {
-        var execResult = '✅ تم الاعتماد والتنفيذ في المكتب السحابي.';
+        // Honest default: only a branch that actually executed may claim execution.
+        var execResult = '✅ تم الاعتماد؛ لا يوجد تنفيذ تلقائي لهذا النوع من الطلبات.';
         if (preparedTask) {
           state.tasks.unshift(preparedTask);
           linkedApprovalItems.forEach(function (entry) {
@@ -7695,6 +7699,8 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
             return Promise.resolve(jsonResponse({ error: 'المهمة غير موجودة أو حُسمت بالفعل؛ لم تُنفذ.', code: 'TASK_NOT_AVAILABLE' }, 409));
           }
           approvalTask.executionApprovedAt = nowIso();
+          // The runner skips approval_pending tasks; the CEO approval releases it.
+          approvalTask.executionMode = 'local';
           execResult = '✅ تمت الموافقة على المهمة؛ أُرسلت إلى محرك الموظفين لتنفيذها.';
           shouldStartTaskRunner = true;
         } else if (item.actionType === 'hire_agent' && item.payload) {
@@ -8337,7 +8343,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
     var a = apState(), scan = a.scan;
     var candidates = apInventoryExport(scan);
     scan.complete = true;
-    scan.inventoryCount = allUrls.length;
+    scan.inventoryCount = Object.keys(scan.queued || {}).length;
     scan.completedAt = nowIso();
     scan.candidateCount = candidates.length;
     a.projects = candidates.map(function (p) {
@@ -8347,7 +8353,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
     a.scan.inFlight = null;
     saveNow();
     state.teamChat.push({ id: uuid(), senderId: 'web-research-team', senderName: 'فريق البحث (الأتمتة 🤖)', senderAvatar: '🤖', role: 'assistant',
-      text: '📚 اكتمل جرد ' + scan.site + ': فُحصت ' + (scan.pageCount || 0) + ' صفحة، واكتُشف ' + (scan.allUrls || []).length + ' رابطاً داخلياً، منها ' + candidates.length + ' صفحة منتج/مشروع مرشحة. ستُحلَّل كل المرشحات ثم تُرتَّب من الأعلى إلى الأدنى.',
+      text: '📚 اكتمل جرد ' + scan.site + ': فُحصت ' + (scan.pageCount || 0) + ' صفحة، واكتُشف ' + (scan.inventoryCount || 0) + ' رابطاً داخلياً، منها ' + candidates.length + ' صفحة منتج/مشروع مرشحة. ستُحلَّل كل المرشحات ثم تُرتَّب من الأعلى إلى الأدنى.',
       timestamp: nowIso() });
     apLog('اكتمل حصر الموقع: ' + (scan.pageCount || 0) + ' صفحة، ' + candidates.length + ' مرشحاً للتحليل.', 'ok');
     /* Keep the URL inventory and candidate summaries, but release duplicate
@@ -8370,7 +8376,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
     }
     if (startAt >= scan.queue.length) {
       if (scan.failed.length && scan.retryPass < 1) {
-        scan.queue = scan.failed.slice(); scan.cursor = 0; scan.failed = []; scan.retryPass++;
+        scan.queue = scan.failed.slice(); scan.cursor = 0; startAt = 0; scan.failed = []; scan.retryPass++;
         apLog('إعادة محاولة فتح ' + scan.queue.length + ' صفحة تعذّر تحميلها في المسح الأول.', 'warn');
       } else {
         scan.failedFinal = scan.failed.length;
@@ -9044,8 +9050,9 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
     if (!items.length) { card.innerHTML = '<h2>📣 النشر اليومي</h2><p>لا توجد حزم بعد.</p>'; return; }
     var list = items.slice().reverse(), item = list[idx], ps = promoState(), day = item.date;
     var tg = item.telegram || {};
+    var itemUrl = /^https?:\/\//i.test(String(item.url || '')) ? String(item.url) : '';
     var html = '<h2>📣 النشر اليومي</h2>' +
-      '<p><strong>' + esc(item.title) + '</strong> — <a href="' + esc(item.url) + '" target="_blank" rel="noopener">' + esc(item.url) + '</a><br><small>' + esc(day) + ' • ' + (item.source === 'ai' ? 'مولَّد بنموذج ذكاء اصطناعي' : 'قالب جاهز من وصف الصفحة') + ' • 🔥 أيام متتالية: ' + promoStreak() +
+      '<p><strong>' + esc(item.title) + '</strong> — ' + (itemUrl ? '<a href="' + esc(itemUrl) + '" target="_blank" rel="noopener">' + esc(itemUrl) + '</a>' : esc(item.url || '')) + '<br><small>' + esc(day) + ' • ' + (item.source === 'ai' ? 'مولَّد بنموذج ذكاء اصطناعي' : 'قالب جاهز من وصف الصفحة') + ' • 🔥 أيام متتالية: ' + promoStreak() +
       (tg.owner === 'sent' ? ' • وصلتك نسخة على تليجرام' : '') + (tg.channel === 'sent' ? ' • نُشر على القناة' : '') + '</small></p>' +
       (list.length > 1 ? '<select id="promoDay">' + list.map(function (x, i) { return '<option value="' + i + '"' + (i === idx ? ' selected' : '') + '>' + esc(x.date + ' — ' + x.title) + '</option>'; }).join('') + '</select>' : '') +
       promoBoxes(item, day, ps, PROMO_PLATFORMS) +
@@ -9126,7 +9133,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
   /* ── device notifications ─────────────────────────────────────────── */
   var notifyLast = {};
   function notifyOn() {
-    try { return typeof Notification !== 'undefined' && Notification.permission === 'granted' && state.settings && state.settings.deviceNotify !== false; } catch (e) { return false; }
+    try { return typeof Notification !== 'undefined' && Notification.permission === 'granted' && settings.deviceNotify !== false; } catch (e) { return false; }
   }
   function appNotify(title, body, tag) {
     if (!notifyOn()) return;
@@ -9145,7 +9152,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
   function askNotifyPermission() {
     if (typeof Notification === 'undefined') { if (window.MDM1PWA) MDM1PWA.toast('جهازك/متصفحك لا يدعم الإشعارات.'); return Promise.resolve(false); }
     return Notification.requestPermission().then(function (p) {
-      if (p === 'granted') { state.settings.deviceNotify = true; saveNow(); appNotify('✅ الإشعارات تعمل', 'سأخبرك بما أنجزه الموظفون وبما يحتاج موافقتك.', 'test'); }
+      if (p === 'granted') { settings.deviceNotify = true; saveSettings(); saveNow(); appNotify('✅ الإشعارات تعمل', 'سأخبرك بما أنجزه الموظفون وبما يحتاج موافقتك.', 'test'); }
       else if (window.MDM1PWA) MDM1PWA.toast('لم تُمنح صلاحية الإشعارات؛ فعّلها من إعدادات المتصفح للموقع.');
       return p === 'granted';
     });
@@ -9248,7 +9255,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
       state.teamChat.push({ id: uuid(), senderId: ag.id, senderName: ag.name + ' (دوام تلقائي)', senderAvatar: ag.avatar || '🤖', role: 'assistant', text: msg, at: nowIso() });
       saveState();
       appNotify('✅ ' + ag.name, msg, 'duty-' + d.id);
-      if (typeof telegramNotify === 'function' && state.settings && state.settings.telegramChatId) telegramNotify('✅ *' + ag.name + '*\\n' + msg);
+      if (typeof telegramNotify === 'function' && settings.telegramChatId) telegramNotify('✅ *' + ag.name + '*\\n' + msg);
       return { id: d.id, taskId: task.id, agentId: ag.id, status: 'done', message: String(msg || '') };
     }).catch(function (e) {
       var detail = shiftErrorText(e);

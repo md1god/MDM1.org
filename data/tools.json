@@ -585,6 +585,15 @@
    "date": "2026-12-09",
    "source": null,
    "source_url": null
+  },
+  {
+   "slug": "barbell-plate-calculator",
+   "title": "حساب أوزان البار والأقراص بدقة",
+   "h1": "PlateBalance",
+   "description": "أدخل الوزن المستهدف، وزن البار، والأقراص المتوفرة، واحصل على توزيع متوازن للأقراص على كل جانب وأقرب وزن ممكن بسهولة ودقة.",
+   "date": "2026-12-09",
+   "source": null,
+   "source_url": null
   }
  ],
  "seen": [

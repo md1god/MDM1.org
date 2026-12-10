@@ -129,7 +129,12 @@
     return renderMarkdown(r).replace(/^[ \t]*[#>*_`~-]+[ \t]*/gm, '').replace(/\*\*(.+?)\*\*/g, '$1').replace(/\n{3,}/g, '\n\n');
   }
 
-  function csvCell(v) { var s = String(v == null ? '' : v); return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+  function csvCell(v) {
+    var s = String(v == null ? '' : v);
+    // Neutralize spreadsheet formulas; quoting alone does not stop Excel/LibreOffice.
+    if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(?:\.\d+)?$/.test(s)) s = "'" + s;
+    return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
   function renderCsv(r) {
     var rows = [['title', 'question', 'created', 'verified', 'confidence', 'projectId'], [r.title || '', r.researchQuestion || r.question || '', r.created || '', r.verified ? 'true' : 'false', r.confidence != null ? Math.round(Number(r.confidence) * 100) + '%' : '', r.projectId || ''], [], ['file', 'page', 'section', 'location', 'snippet']];
     (r.references || []).forEach(function (ref) { rows.push([ref.file || '', ref.page != null ? ref.page : '', ref.section || '', ref.location || '', oneLine(ref.snippet || '')]); });

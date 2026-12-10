@@ -49,7 +49,7 @@
       ledgerItemIds = Array.isArray(payload.ledgerItemIds) ? payload.ledgerItemIds.slice() : [];
       if (ledgerItemIds.length) {
         if (!ledgerEntry) return { ok: false, code: 'LEDGER_NOT_FOUND' };
-        var linked = linkedLedgerItems(approval, ledgerEntry), found = {};
+        var linked = linkedLedgerItems(approval, ledgerEntry), found = Object.create(null);
         linked.forEach(function (item) { found[item.id] = true; });
         if (ledgerItemIds.some(function (id) { return !found[id]; })) return { ok: false, code: 'STALE_OR_UNLINKED_LEDGER_ITEM' };
       }

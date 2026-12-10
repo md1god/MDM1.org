@@ -7,9 +7,9 @@ const BRIDGE = path.join(__dirname, '..', '..', 'bridge', 'mufassir-bridge.js');
 
 function mktmp() { return fs.mkdtempSync(path.join(os.tmpdir(), 'mufassir-bridge-')); }
 
-async function startBridge(root, extra = []) {
+async function startBridge(root, extra = [], app = false) {
   const port = 20000 + Math.floor(Math.random() * 20000);
-  const child = spawn(process.execPath, [BRIDGE, '--root', root, '--port', String(port), '--no-app', ...extra], { stdio: ['ignore', 'pipe', 'pipe'] });
+  const child = spawn(process.execPath, [BRIDGE, '--root', root, '--port', String(port), ...(app ? [] : ['--no-app']), ...extra], { stdio: ['ignore', 'pipe', 'pipe'] });
   let out = ''; let token = null; let resolveReady; const ready = new Promise(r => { resolveReady = r; });
   const timer = setTimeout(() => resolveReady(false), 8000);
   child.stdout.on('data', d => { out += d.toString(); const m = out.match(/X-Mufassir-Token:\s*([a-f0-9]+)/); if (m && !token) { token = m[1]; clearTimeout(timer); resolveReady(true); } });
@@ -94,6 +94,19 @@ test('bridge readonly mode rejects writes + deletes', async () => {
     let r = await api(b.port, b.token, 'write', { method: 'POST', body: JSON.stringify({ root: 'root0', path: 'b.txt', base64: 'eA==' }) }); assert.equal(r.status, 400); assert.equal(r.data.code, 'READONLY');
     r = await api(b.port, b.token, 'delete', { method: 'POST', body: JSON.stringify({ root: 'root0', path: 'a.txt', confirm: true }) }); assert.equal(r.data.code, 'READONLY'); assert.ok(fs.existsSync(path.join(root, 'a.txt')));
     r = await api(b.port, b.token, 'read?root=root0&path=a.txt&encoding=base64'); assert.equal(r.status, 200);   // read still works
+    // Read-only means untouched: the bridge keeps its log in memory, not in the granted root.
+    assert.ok(!fs.existsSync(path.join(root, '.mufassir')), 'readonly bridge must not write into the root');
+  } finally { b.stop(); }
+});
+
+test('served app responses are not frameable by another site and declare a fixed type', async () => {
+  const root = mktmp(); const b = await startBridge(root, [], true); assert.ok(b.ok);
+  try {
+    const res = await fetch('http://127.0.0.1:' + b.port + '/');
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('x-frame-options'), 'SAMEORIGIN');
+    assert.match(res.headers.get('content-security-policy') || '', /frame-ancestors 'self'/);
+    assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
   } finally { b.stop(); }
 });
 

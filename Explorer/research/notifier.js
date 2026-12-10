@@ -5,7 +5,7 @@
   var api = factory(root);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.MufassirNotify = api;
-}(typeof self !== 'undefined' ? self : this, function (root) {
+}(typeof self !== 'undefined' ? self : (typeof globalThis !== 'undefined' ? globalThis : this), function (root) {
   'use strict';
   var KEY = 'mufassir.notify';
   function store() { try { return root.localStorage; } catch (e) { return null; } }
