@@ -63,6 +63,8 @@ test('sign-out during token refresh cannot resurrect the previous session', asyn
     return Promise.reject(new Error('Unexpected auth request: ' + url));
   });
 
+  // init() starts restore() in the next microtask after the script loads.
+  await Promise.resolve();
   assert.equal(typeof completeRefresh, 'function', 'session restore started a refresh request');
   await env.win.MDM1Auth.signOut();
   completeRefresh({
