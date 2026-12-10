@@ -1141,8 +1141,11 @@
     h += '<p class="mf-note">' + esc(r.epistemicNote || '') + '</p>' + ((r.roleWarnings || []).length ? '<p class="mf-warn">' + esc(r.roleWarnings.join(' ')) + '</p>' : '') +
       '<p class="mf-muted">النماذج: ' + esc((r.modelFamilies || []).map(function (f) { return f.family + ' (' + f.model + ')'; }).join('، ')) + '</p></div>';
     h += '<h3>المحللون المستقلون</h3>' + (r.analyses || []).map(function (a) {
-      return '<div class="mf-card"><h4>' + esc(a.id) + ' · ' + esc(a.family) + (a.model ? ' · ' + esc(a.model) : '') + ' <small class="mf-muted">(' + esc(a.status || 'ok') + ')</small></h4>' +
-        (a.error ? '<p class="mf-warn">' + esc(a.error) + '</p>' : '') +
+      var errLabel = a.error === 'invalid-analyst-schema' ? 'المخرجات ليست JSON صالحاً بعد إعادة محاولة واحدة' : (/fetch|network|CSP/i.test(a.error || '') ? 'تعذّر الاتصال بالمزوّد (شبكة/CSP)' : null);
+      return '<div class="mf-card"><h4>' + esc(a.id) + ' · ' + esc(a.role || a.family) + ' · ' + esc(a.family) + (a.model ? ' · ' + esc(a.model) : '') + ' <small class="mf-muted">(' + esc(a.status || 'ok') + ')</small></h4>' +
+        ((a.skills || []).length ? '<p class="mf-muted" style="margin:.2rem 0">المهارات: ' + esc(a.skills.join('، ')) + ' · الأدوات: ' + esc((a.tools || []).join('، ')) + '</p>' : '') +
+        (a.failover && a.failover.length ? '<p class="mf-muted">انتقال تلقائي: ' + esc(a.failover.map(function (f) { return f.from + ' ← ' + f.reason; }).join(' | ')) + (a.primaryFamily ? ' · الأساسي: ' + esc(a.primaryFamily) : '') + '</p>' : '') +
+        (a.error ? '<p class="mf-warn">' + esc(errLabel || a.error) + (errLabel ? ' <small class="mf-muted">(' + esc(a.error) + ')</small>' : '') + '</p>' : '') +
         ((a.claims || []).length ? '<ul>' + a.claims.map(claimLine).join('') + '</ul>' : '<p class="mf-muted">لا ادعاءات مقبولة.</p>') +
         ((a.rejected || []).length ? '<p class="mf-muted">رُفض ' + a.rejected.length + ' ادعاء لعدم صحة المرجع أو غياب الإسناد.</p>' : '') + '</div>';
     }).join('');

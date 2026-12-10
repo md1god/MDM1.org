@@ -143,3 +143,65 @@ test('imported analyses are validated like API output, flagged as imported, and 
   assert.equal(ext[2].status, 'invalid-output');
   assert.ok(Discovery.externalPrompt('سؤال', scope, evidence, []).includes('أنت محلل مستقل'));
 });
+
+test('each analyst gets a named role, skills and tools', async () => {
+  const profiles = [profile('a','family-a'), profile('b','family-b'), profile('c','family-c')];
+  const generate = async (p, req) => {
+    if (req.prompt.includes('محلل')) return { text: JSON.stringify({ claims:[{ text:'claim', ayahRefs:['18:1'], evidenceIds:['lex-1'] }] }) };
+    if (req.prompt.includes('مدقق')) return { text: JSON.stringify({ findings:[], gaps:[] }) };
+    if (req.prompt.includes('معارض')) return { text: JSON.stringify({ findings:[], gaps:[] }) };
+    return { text: JSON.stringify({ overview:'x', claims:[], disagreements:[], next_tests:[], limitations:[] }) };
+  };
+  const result = await Discovery.run('سؤال', scope, evidence, profiles, generate);
+  for (const a of result.analyses) {
+    assert.ok(a.role && a.role.length > 3, 'named role');
+    assert.ok(Array.isArray(a.skills) && a.skills.length >= 2, 'skills');
+    assert.ok(Array.isArray(a.tools) && a.tools.length >= 1, 'tools');
+  }
+  assert.notEqual(result.analyses[0].role, result.analyses[1].role, 'researchers are not clones');
+});
+
+test('connection failure fails over to an unused family and records the trail', async () => {
+  const profiles = [profile('a','family-a'), profile('b','family-b'), profile('c','family-c')];
+  const generate = async (p, req) => {
+    if (p.family === 'family-a') throw new Error('Failed to fetch');
+    if (req.prompt.includes('محلل')) return { text: JSON.stringify({ claims:[{ text:'claim', ayahRefs:['18:1'], evidenceIds:['lex-1'] }] }) };
+    return { text: JSON.stringify({ overview:'x', claims:[], disagreements:[], next_tests:[], limitations:[] }) };
+  };
+  const result = await Discovery.run('سؤال', scope, evidence, profiles, generate);
+  const a1 = result.analyses.find(a => a.id === 'A1');
+  assert.equal(a1.status, 'hypotheses-collected');
+  assert.equal(a1.family, 'family-c');
+  assert.equal(a1.primaryFamily, 'family-a');
+  assert.ok(a1.failover.length >= 1);
+  assert.match(a1.failover[0].reason, /Failed to fetch/);
+});
+
+test('invalid analyst JSON gets one repair retry instead of immediate invalid-output', async () => {
+  const calls = {};
+  const profiles = [profile('a','family-a'), profile('b','family-b'), profile('c','family-c')];
+  const generate = async (p, req) => {
+    if (req.prompt.includes('محلل')) {
+      calls[p.family] = (calls[p.family] || 0) + 1;
+      if (p.family === 'family-a' && calls[p.family] === 1) return { text: 'not json at all' };
+      return { text: JSON.stringify({ claims:[{ text:'claim', ayahRefs:['18:1'], evidenceIds:['lex-1'] }] }) };
+    }
+    if (req.prompt.includes('مدقق') || req.prompt.includes('معارض')) return { text: JSON.stringify({ findings:[], gaps:[] }) };
+    return { text: JSON.stringify({ overview:'x', claims:[], disagreements:[], next_tests:[], limitations:[] }) };
+  };
+  const result = await Discovery.run('سؤال', scope, evidence, profiles, generate);
+  assert.equal(calls['family-a'], 2, 'one retry on the same model');
+  assert.equal(result.analyses.find(a => a.id === 'A1').status, 'hypotheses-collected');
+});
+
+test('reviewer gaps explain missing claims instead of blaming model families', async () => {
+  const profiles = [profile('a','family-a'), profile('b','family-b'), profile('c','family-c')];
+  const generate = async (p, req) => {
+    if (req.prompt.includes('محلل')) return { text: JSON.stringify({ claims:[{ text:'ungrounded', ayahRefs:['99:99'], evidenceIds:[] }] }) };
+    return { text: JSON.stringify({ findings:[], gaps:[] }) };
+  };
+  const result = await Discovery.run('سؤال', scope, evidence, profiles, generate);
+  assert.ok(result.verification.gaps.some(g => g.includes('لا توجد ادعاءات مقبولة')));
+  assert.ok(result.synthesis.limitations.some(g => g.includes('لا توجد ادعاءات')));
+  assert.ok(!result.verification.gaps.join(' ').includes('عائلة نموذج مستقلة متاحة لمدقق الأدلة'));
+});
