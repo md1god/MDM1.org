@@ -34,14 +34,17 @@ function load(file, hash, pending, initialSession, fetchImpl) {
 }
 
 for (const file of ['office-auth.js', '../office/office-auth.js']) {
-  test('hash access_token without a pending sign-in is ignored (' + file + ')', async () => {
-    const env = load(file, '#access_token=attacker.jwt.token&refresh_token=r&expires_in=3600', false);
-    await env.win.MDM1Auth.ready;
-    assert.equal(env.win.MDM1Auth.status().signedIn, false);
-    assert.ok(!Object.keys(env.store).some((k) => k.endsWith('_auth') && env.store[k]), 'no session stored');
-    assert.equal(env.fetched.length, 0, 'the planted token was never sent anywhere');
-    assert.ok(!/access_token/.test(env.location.href), 'token removed from the address bar');
-  });
+  for (const pending of [false, true]) {
+    test('hash access_token is rejected even when PKCE is pending (' + file + ', pending=' + pending + ')', async () => {
+      const env = load(file, '#access_token=attacker.jwt.token&refresh_token=r&expires_in=3600', pending);
+      await env.win.MDM1Auth.ready;
+      assert.equal(env.win.MDM1Auth.status().signedIn, false);
+      assert.ok(!Object.keys(env.store).some((k) => k.endsWith('_auth') && env.store[k]), 'no session stored');
+      assert.equal(env.store['mdm1_office_v2_auth_pkce'], undefined, 'stale PKCE marker cleared');
+      assert.equal(env.fetched.length, 0, 'the planted token was never sent anywhere');
+      assert.ok(!/access_token/.test(env.location.href), 'token removed from the address bar');
+    });
+  }
 }
 
 
