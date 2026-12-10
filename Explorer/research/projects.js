@@ -13,15 +13,19 @@
     'Research-Papers', 'References', 'Research', 'Results', 'Reports', 'Conversations', 'Index', 'Logs'];
 
   var SENSITIVE_EXPORT_KEY = /^(?:api[_-]?key|access[_-]?token|refresh[_-]?token|auth[_-]?token|id[_-]?token|token|secret|password|authorization|client[_-]?secret|private[_-]?key|service[_-]?role(?:[_-]?key)?|anon[_-]?key|queue[_-]?secret)$/i;
-  function stripSensitiveExport(value) {
-    if (Array.isArray(value)) return value.map(stripSensitiveExport);
+  var UNSAFE_OBJECT_KEY = /^(?:__proto__|prototype|constructor)$/i;
+  function cloneSafeData(value, stripSecrets) {
+    if (Array.isArray(value)) return value.map(function (item) { return cloneSafeData(item, stripSecrets); });
     if (!value || typeof value !== 'object') return value;
     var out = {};
     Object.keys(value).forEach(function (key) {
-      if (!SENSITIVE_EXPORT_KEY.test(key)) out[key] = stripSensitiveExport(value[key]);
+      if (UNSAFE_OBJECT_KEY.test(key) || (stripSecrets && SENSITIVE_EXPORT_KEY.test(key))) return;
+      out[key] = cloneSafeData(value[key], stripSecrets);
     });
     return out;
   }
+  function stripSensitiveExport(value) { return cloneSafeData(value, true); }
+  function stripUnsafeImport(value) { return cloneSafeData(value, false); }
 
   function Projects(store) { this.store = store; }
   var KV_CURRENT = 'mufassir.currentProjectId';
@@ -176,7 +180,7 @@
       goal: String(src.goal || ''),
       created: t, updated: t, status: 'active',
       workspace: { type: 'inapp', localPath: null, bridgeRoot: null, linkedFolders: [] },
-      structure: Array.isArray(src.structure) ? src.structure.slice() : DEFAULT_STRUCTURE.slice(),
+      structure: Array.isArray(src.structure) ? stripUnsafeImport(src.structure) : DEFAULT_STRUCTURE.slice(),
       quranReference: { file: null, note: 'النص القرآني الأصلي محفوظ كما هو؛ أي اختلاف بين نسختين يُظهر ولا يُصلَح تلقائياً.' },
       settings: { model: null, provider: null, language: 'ar', externalConsent: false, concurrency: 2 },
       stats: { sources: 0, indexedChunks: 0, tasks: 0, reports: 0 },
@@ -203,7 +207,9 @@
           if (!row || typeof row !== 'object' || Array.isArray(row) || row.id == null) throw new Error('سجل غير صالح في متجر ' + store);
           var sourceId = String(row.id);
           var suffix = sourcePrefix && sourceId.indexOf(sourcePrefix) === 0 ? sourceId.slice(sourcePrefix.length) : sourceId;
-          var copy = Object.assign({}, row, { id: projectId + ':' + suffix, projectId: projectId });
+          var copy = stripUnsafeImport(row);
+          copy.id = projectId + ':' + suffix;
+          copy.projectId = projectId;
           if (copy.docId != null && Object.prototype.hasOwnProperty.call(docMap, String(copy.docId))) copy.docId = docMap[String(copy.docId)];
           delete copy.localPath;
           delete copy.sourcePath;
@@ -212,7 +218,7 @@
           if (store === 'team') {
             copy.provider = null;
             if (copy.permissions && typeof copy.permissions === 'object') {
-              copy.permissions = Object.assign({}, copy.permissions, {
+              copy.permissions = Object.assign(stripUnsafeImport(copy.permissions), {
                 externalSend: false, externalPublish: false, write: false, delete: false
               });
             }
