@@ -132,7 +132,7 @@
         var res = result.response;
         var type = res && res.headers && res.headers.get('content-type') || '';
         var length = Number(res && res.headers && res.headers.get('content-length') || 0);
-        if (res && res.status === 200 && /application\\/json/i.test(type)) {
+        if (res && res.status === 200 && /application\/json/i.test(type)) {
           if (length > 1048576) { result.cleanup(); return res; }
           return boundedPublicResponse(res).then(function (bounded) {
             if (!bounded || bounded === false) {
