@@ -6,13 +6,18 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-function load(file, hash, pending) {
+function load(file, hash, pending, initialSession, fetchImpl) {
   const store = {};
   if (pending) store['mdm1_office_v2_auth_pkce'] = 'verifier';
+  if (initialSession) store['mdm1_office_v2_auth'] = JSON.stringify(initialSession);
   const fetched = [];
   const win = {
     OFFICE_CONFIG: { auth: { supabaseUrl: 'https://x.supabase.co', publishableKey: 'pk' } },
-    fetch: (url) => { fetched.push(String(url)); return Promise.resolve({ ok: false, status: 401, json: () => Promise.resolve({}), text: () => Promise.resolve('') }); },
+    fetch: (url, options) => {
+      fetched.push(String(url));
+      if (fetchImpl) return fetchImpl(String(url), options);
+      return Promise.resolve({ ok: false, status: 401, json: () => Promise.resolve({}), text: () => Promise.resolve('') });
+    },
     MutationObserver: function () { this.observe = function () {}; }, matchMedia: () => ({ matches: false, addEventListener() {} }), addEventListener() {}
   };
   const location = { href: 'https://mdm1.org/explorer/' + hash, origin: 'https://mdm1.org', pathname: '/explorer/', assign() {} };
@@ -38,3 +43,41 @@ for (const file of ['office-auth.js', '../office/office-auth.js']) {
     assert.ok(!/access_token/.test(env.location.href), 'token removed from the address bar');
   });
 }
+
+
+test('sign-out during token refresh cannot resurrect the previous session', async () => {
+  let completeRefresh;
+  const env = load('office-auth.js', '', false, {
+    access_token: 'old-access-token',
+    refresh_token: 'old-refresh-token',
+    expires_in: 30,
+    expires_at: Math.floor(Date.now() / 1000) + 30,
+    token_type: 'bearer'
+  }, (url) => {
+    if (url.includes('/token?grant_type=refresh_token')) {
+      return new Promise((resolve) => { completeRefresh = resolve; });
+    }
+    if (url.includes('/logout?scope=local')) {
+      return Promise.resolve({ ok: true, status: 204, text: () => Promise.resolve('') });
+    }
+    return Promise.reject(new Error('Unexpected auth request: ' + url));
+  });
+
+  assert.equal(typeof completeRefresh, 'function', 'session restore started a refresh request');
+  await env.win.MDM1Auth.signOut();
+  completeRefresh({
+    ok: true,
+    status: 200,
+    text: () => Promise.resolve(JSON.stringify({
+      access_token: 'new-access-token',
+      refresh_token: 'new-refresh-token',
+      expires_in: 3600,
+      expires_at: Math.floor(Date.now() / 1000) + 3600,
+      token_type: 'bearer'
+    }))
+  });
+  await env.win.MDM1Auth.ready;
+
+  assert.equal(env.win.MDM1Auth.status().signedIn, false, 'stale refresh must not restore signed-in state');
+  assert.equal(env.store['mdm1_office_v2_auth'], undefined, 'signed-out session must stay absent from storage');
+});
