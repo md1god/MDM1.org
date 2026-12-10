@@ -84,13 +84,22 @@
   }
 
   function fetchPublicApiWithTimeout(req) {
-    if (typeof AbortController === 'undefined') return fetch(req);
+    if (typeof AbortController === 'undefined') {
+      return fetch(req).then(function (res) { return { response: res, cleanup: function () {} }; });
+    }
     var controller = new AbortController();
     var timer = setTimeout(function () { controller.abort(); }, 8000);
+    var cleaned = false;
+    function cleanup() {
+      if (cleaned) return;
+      cleaned = true;
+      clearTimeout(timer);
+    }
     return fetch(req, { signal: controller.signal }).then(function (res) {
-      clearTimeout(timer); return res;
+      return { response: res, cleanup: cleanup };
     }, function (error) {
-      clearTimeout(timer); throw error;
+      cleanup();
+      throw error;
     });
   }
 
@@ -119,18 +128,28 @@
   // Network-first for public, read-only Quranpedia data; stale data is used only offline.
   function cachePublicApi(req) {
     return caches.open(API_CACHE).then(function (cache) {
-      return fetchPublicApiWithTimeout(req).then(function (res) {
+      return fetchPublicApiWithTimeout(req).then(function (result) {
+        var res = result.response;
         var type = res && res.headers && res.headers.get('content-type') || '';
         var length = Number(res && res.headers && res.headers.get('content-length') || 0);
-        if (res && res.status === 200 && /application\/json/i.test(type)) {
-          if (length > 1048576) return res;
+        if (res && res.status === 200 && /application\\/json/i.test(type)) {
+          if (length > 1048576) { result.cleanup(); return res; }
           return boundedPublicResponse(res).then(function (bounded) {
-            if (!bounded || bounded === false) return bounded === false ? new Response('الرد كبير جداً', { status: 413, headers: { 'content-type': 'text/plain; charset=utf-8' } }) : res;
+            if (!bounded || bounded === false) {
+              return bounded === false ? new Response('الرد كبير جداً', { status: 413, headers: { 'content-type': 'text/plain; charset=utf-8' } }) : res;
+            }
             return cache.put(req, bounded.clone()).catch(function () {}).then(function () {
               return trimApiCache(cache).catch(function () {}).then(function () { return bounded; });
             });
+          }).then(function (response) {
+            result.cleanup();
+            return response;
+          }, function (error) {
+            result.cleanup();
+            throw error;
           });
         }
+        result.cleanup();
         return res;
       }).catch(function () {
         return cache.match(req).then(function (hit) { return hit || Response.error(); });
