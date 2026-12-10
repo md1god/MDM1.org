@@ -51,18 +51,18 @@ test('resonance: the reading agent is told to give hypotheses, never meanings, a
 });
 
 test('resonance: every letter has its own stable colour; marks and variants fold into their letter', () => {
-  assert.equal(R.LETTERS.length, 29);
+  assert.equal(R.LETTERS.length, 28);
   const hues = R.LETTERS.map((c) => R.letterHue(c));
-  assert.equal(new Set(hues).size, 29);
+  assert.equal(new Set(hues).size, 28);
   const syms = R.LETTERS.map((c) => { const y = R.letterSymbol(c); return y.color + y.shape; });
-  assert.equal(new Set(syms).size, 29, '7 colours x 5 shapes: every letter has a unique colour+shape pair');
+  assert.equal(new Set(syms).size, 28, '7 colours x 4 shapes: every letter has a unique colour+shape pair');
   assert.equal(new Set(R.LETTERS.map((c) => R.letterSymbol(c).color)).size, 7);
-  assert.equal(R.letterSymbol('ع').num, 1); assert.equal(R.letterSymbol('ء').num, 29);
-  assert.equal(R.letterSymbol('ع').colorName, 'أحمر'); assert.equal(R.letterSymbol('ك').colorName, 'أسود'); assert.equal(R.letterSymbol('خ').colorName, 'أزرق');
-  assert.equal(R.letterSymbol('ء').colorName, R.letterSymbol('د').colorName, '1 and 8 share a colour but differ in number');
+  assert.equal(R.letterSymbol('ء').num, 1); assert.equal(R.letterSymbol('و').num, 28);
+  assert.equal(R.letterSymbol('ء').colorName, 'أحمر'); assert.equal(R.letterSymbol('ق').colorName, 'أسود'); assert.equal(R.letterSymbol('ح').colorName, 'أزرق');
+  assert.equal(R.letterSymbol('ء').colorName, R.letterSymbol('ك').colorName, '1 and 8 share a colour but differ in number');
   assert.deepEqual([7, 14, 21, 28].map((n) => R.letterSymbol(R.LETTERS[n - 1]).colorName), ['أسود', 'أسود', 'أسود', 'أسود']);
   assert.equal(typeof R.letterHue('ب'), 'number'); assert.ok(R.letterHue('ب') >= 0 && R.letterHue('ب') < 360);
-  assert.deepEqual(R.normalizeLetters('بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ'), ['ب', 'س', 'م', 'ا', 'ل', 'ل', 'ه', 'ا', 'ل', 'ر', 'ح', 'م', 'ن']);
+  assert.deepEqual(R.normalizeLetters('بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ'), ['ب', 'س', 'م', 'ء', 'ل', 'ل', 'ه', 'ء', 'ل', 'ر', 'ح', 'م', 'ن']);
   assert.equal(R.letterHue('x'), -1);
 });
 
@@ -90,7 +90,7 @@ test('resonance: the run summary carries the numbered letter sequence the agent 
   const seq = ['ء', 'ل', 'م'];
   for (let i = 0; i < 90; i++) frames.push({ t: i * 0.05, letter: seq[Math.floor(i / 30)], level: 0.4, f0: 200 + Math.floor(i / 30) * 20, f1: 500, f2: 1500, cent: 1500, nasal: 0.1, onset: i % 30 === 0 });
   const s = R.analyzeRun(frames);
-  assert.deepEqual(s.letterSeq.map((r) => r[0]), [29, 21, 25]);
+  assert.deepEqual(s.letterSeq.map((r) => r[0]), [1, 13, 27]);
   assert.deepEqual(s.letterSeq.map((r) => r[2]), [200, 220, 240]);
   assert.equal(s.letterStats.length, 3);
 });
