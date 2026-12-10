@@ -189,6 +189,7 @@
     };
     sessionEpoch++;
     state.session = normalized;
+    if (!skipUser) state.user = null;
     state.error = null;
     storeSession(normalized);
     if (skipUser) { emit(); return Promise.resolve(normalized); }
