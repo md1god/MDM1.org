@@ -339,22 +339,24 @@ const server = http.createServer(async (req, res) => {
       let p; try { p = decodeURIComponent(url.pathname); } catch (e) { sendJson(res, 400, { error: 'bad URL encoding', code: 'URI_INVALID' }); return; }
       if (p === '/' || p === '') p = '/index.html';
       let rel; try { rel = safepath.cleanRelativePath(p.replace(/^\/+/, '')); } catch (e) { sendJson(res, 403, { error: 'forbidden' }); return; }
-      const file = path.resolve(APP_ROOT, rel.split('/').join(path.sep));
-      if (!safepath.isInside(normCase(APP_ROOT), normCase(file), path.sep, IS_WIN)) { sendJson(res, 403, { error: 'forbidden' }); return; }
-      if (!fs.existsSync(file)) { res.writeHead(404); res.end('not found'); return; }
-      const realFile = fs.realpathSync(file);
-      if (!inside(fs.realpathSync(APP_ROOT), realFile)) { sendJson(res, 403, { error: 'forbidden', code: 'SYMLINK_ESCAPE' }); return; }
-      if (!fs.statSync(realFile).isFile()) { res.writeHead(404); res.end('not found'); return; }
-      const ext = path.extname(file).toLowerCase();
+      if (!safeFs.IS_SECURE_SUPPORTED) { sendJson(res, 503, { error: 'secure static file backend unavailable on this platform', code: 'SAFE_FS_UNAVAILABLE' }); return; }
+      let body;
+      try { body = safeFs.read(APP_ROOT, rel, 64 * 1024 * 1024); }
+      catch (e) {
+        if (e.code === 'ENOENT') { res.writeHead(404); res.end('not found'); return; }
+        sendJson(res, e.code === 'TOO_LARGE' ? 413 : 403, { error: 'forbidden', code: e.code || 'SAFE_FS_ERROR' }); return;
+      }
+      const ext = path.extname(rel).toLowerCase();
       const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.txt': 'text/plain; charset=utf-8', '.md': 'text/markdown; charset=utf-8' };
       res.writeHead(200, {
         'Content-Type': types[ext] || 'application/octet-stream',
+        'Content-Length': body.length,
         'X-Content-Type-Options': 'nosniff',
         'Referrer-Policy': 'no-referrer',
         'X-Frame-Options': 'SAMEORIGIN',
         'Content-Security-Policy': "frame-ancestors 'self'"
       });
-      fs.createReadStream(realFile).pipe(res); return;
+      res.end(body); return;
     }
     res.writeHead(404); res.end('not found');
   } catch (e) {
