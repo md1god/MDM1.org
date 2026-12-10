@@ -775,7 +775,7 @@
     }
 
     var options = corpus.surahs.map(function (s) {
-      return '<option value="' + s.number + '">' + s.number + ' — ' + esc(s.name) + ' (' + s.ayah_count + ')</option>';
+      return '<option value="' + esc(String(s.number)) + '">' + esc(String(s.number)) + ' — ' + esc(s.name) + ' (' + esc(String(s.ayah_count)) + ')</option>';
     }).join('');
     var hashLabel = corpus.source && corpus.source.sha256 ? ' · SHA-256: ' + corpus.source.sha256 : '';
     var ws1 = document.getElementById('quranWorkspace'); if (!ws1) return;
@@ -1384,9 +1384,9 @@
         last = r; document.getElementById('mqAgent').disabled = false;
         var rows = r.rows.map(function (x) {
           var mark = RS && RS.letterSymbol ? x.letters.map(function (c) { var y = RS.letterSymbol(c); return '<span style="color:' + (y.color === '#050505' ? '#222' : y.color) + '" title="' + esc(y.colorName + ' ' + y.shapeName) + '">' + y.glyph + y.num + '</span>' + esc(c); }).join(' ') : esc(x.letters.join(' '));
-          return '<tr><td>' + x.surah + ' ' + esc(SURAH_NAMES[x.surah - 1] || '') + '</td><td>' + esc(x.opening) + '</td><td>' + mark + '</td><td>' + fmt(x.enrichment, 2) + '×</td><td>' + fmt(x.p, 3) + '</td><td>' + fmt(x.pAdj, 3) + '</td></tr>';
+          return '<tr><td>' + esc(String(x.surah)) + ' ' + esc(SURAH_NAMES[x.surah - 1] || '') + '</td><td>' + esc(x.opening) + '</td><td>' + mark + '</td><td>' + fmt(x.enrichment, 2) + '×</td><td>' + fmt(x.p, 3) + '</td><td>' + fmt(x.pAdj, 3) + '</td></tr>';
         }).join('');
-        out.innerHTML = '<p>اختُبرت ' + r.surahsTested + ' سورة. دلالة اسمية (p&lt;0.05): <b>' + r.nominalSignificant + '</b> والمتوقع بالصدفة وحدها ≈ ' + r.expectedByChance + '. بعد التصحيح لتعدد الاختبارات: <b>' + r.significantAfterCorrection + '</b>.</p>' +
+        out.innerHTML = '<p>اختُبرت ' + esc(String(r.surahsTested)) + ' سورة. دلالة اسمية (p&lt;0.05): <b>' + esc(String(r.nominalSignificant)) + '</b> والمتوقع بالصدفة وحدها ≈ ' + esc(String(r.expectedByChance)) + '. بعد التصحيح لتعدد الاختبارات: <b>' + esc(String(r.significantAfterCorrection)) + '</b>.</p>' +
           '<div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>السورة</th><th>الفاتحة</th><th>الحروف (رقم/لون)</th><th>التضخّم</th><th>p</th><th>p مصحّح</th></tr></thead><tbody>' + rows + '</tbody></table></div><ul class="mf-muted">' + r.caveats.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul>';
       } catch (e) { out.textContent = 'تعذّر الحساب: ' + (e && e.message || e); }
     });
