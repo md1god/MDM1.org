@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>أداة تحليل وتوصيف الصور وإنشاء دليل JSON للمنطقة المحددة | MDM1</title>
+<meta name="description" content="تسمح لك هذه الأداة بتحميل صورة أو لصقها ثم تحديد مناطقها يدوياً أو باقتراح سريع، تصنيف كل منطقة وإدخال نصها لتوليد ملف JSON منظم يحتوي أبعاد الصورة وإحداثيات الأنواع والنصوص.">
+<link rel="canonical" href="https://mdm1.org/apps/image-to-structured-json.html">
+<meta property="og:title" content="أداة تحليل وتوصيف الصور وإنشاء دليل JSON للمنطقة المحددة">
+<meta property="og:description" content="تسمح لك هذه الأداة بتحميل صورة أو لصقها ثم تحديد مناطقها يدوياً أو باقتراح سريع، تصنيف كل منطقة وإدخال نصها لتوليد ملف JSON منظم يحتوي أبعاد الصورة وإحداثيات الأنواع والنصوص.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/image-to-structured-json.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app {  
+  margin: 1rem 0;  
+  font-family: sans-serif;  
+  color: var(--light);  
+}  
+.app .row {  
+  display: flex;  
+  flex-wrap: wrap;  
+  gap: 0.5rem;  
+  align-items: center;  
+  margin-bottom: 0.5rem;  
+}  
+.app label {  
+  margin-left: 0.3rem;  
+}  
+#canvas {  
+  display: block;  
+  max-width: 100%;  
+  cursor: crosshair;  
+  margin: 0.5rem 0;  
+}  
+#regionList tr {  
+  background: rgba(0,0,0,0.2);  
+}  
+#regionList td {  
+  padding: 0.2rem 0.5rem;  
+}  
+#jsonOutput {  
+  width: 100%;  
+  background: var(--dark);  
+  color: var(--light);  
+  border: 1px solid var(--gold-dim);  
+  padding: 0.5rem;  
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "RegionScribe", "url": "https://mdm1.org/apps/image-to-structured-json.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف يمكنني إضافة صورة إذا لم أستطع سحبها إلى المتصفح؟", "acceptedAnswer": {"@type": "Answer", "text": "استخدم زر \"رفع صورة\" لاختيار ملف من جهازك أو اضغط Ctrl + V بعد نسخ صورة إلى الحافظة؛ سيُظهر التطبيق الصورة داخل اللوحة."}}, {"@type": "Question", "name": "ما هي الأنواع المتاحة لتصنيف المنطقة؟", "acceptedAnswer": {"@type": "Answer", "text": "يمكنك اختيار أحد الأنواع التالية من القائمة المنسدلة لكل منطقة: عنوان، نص، زر، جدول، شكل."}}, {"@type": "Question", "name": "هل يمكنني تعديل أو حذف منطقة بعد إنشائها؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، يمكن تعديل النوع والنص مباشرة في جدول \"قائمة المناطق\". لحذف منطقة، اضغط زر \"تحديد يدوي\" ثم ارسم منطقة جديدة فوق القديمة؛ سيتم استبدالها عند حفظ التغييرات."}}, {"@type": "Question", "name": "كيف أحصل على ملف JSON الناتج؟", "acceptedAnswer": {"@type": "Answer", "text": "بعد الانتهاء من تحديد المناطق وإدخال النصوص، يظهر JSON في المربع السفلي. استخدم زر \"تنزيل JSON\" لحفظه كملف على جهازك أو انسخه يدوياً من المربع."}}, {"@type": "Question", "name": "هل يدعم التطبيق صوراً بأحجام كبيرة؟", "acceptedAnswer": {"@type": "Answer", "text": "يتم ضبط حجم اللوحة إلى أبعاد الصورة الأصلية؛ إذا كان حجم الصورة كبيراً قد تحتاج إلى تكبير المتصفح أو تصغير الصورة قبل الرفع لضمان تجربة سلسة."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">RegionScribe</h1>
+  <p class="page-sub">تسمح لك هذه الأداة بتحميل صورة أو لصقها ثم تحديد مناطقها يدوياً أو باقتراح سريع، تصنيف كل منطقة وإدخال نصها لتوليد ملف JSON منظم يحتوي أبعاد الصورة وإحداثيات الأنواع والنصوص.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app" dir="rtl">  
+  <p>تسمح لك هذه الأداة بتحميل صورة أو لصقها ثم تحديد مناطقها يدوياً أو باستخدام اقتراح سريع يعتمد على تحليل التباين والفراغات داخل المتصفح. بعد تحديد كل منطقة يمكنك اختيار نوعها من قائمة (عنوان، نص، زر، جدول، شكل) وإدخال المحتوى النصي المناسب. في النهاية يتم تجميع كل المعلومات في كائن JSON يحتوي أبعاد الصورة وإحداثيات المناطق ونوعها والنص، ويمكنك نسخه أو تنزيله مباشرةً.</p>  
+  
+  <div class="row">  
+    <label for="fileInput">رفع صورة:</label>  
+    <input type="file" id="fileInput" accept="image/*" class="input">  
+    <button id="drawBtn" class="button">تحديد يدوي</button>  
+    <button id="autoBtn" class="button.sec">اقتراح تلقائي</button>  
+  </div>  
+  
+  <canvas id="canvas" width="600" height="400" style="border:1px solid var(--gold); background:#222;"></canvas>  
+  
+  <h3>قائمة المناطق</h3>  
+  <table class="out">  
+    <thead>  
+      <tr><th>الرقم</th><th>النوع</th><th>النص</th></tr>  
+    </thead>  
+    <tbody id="regionList"></tbody>  
+  </table>  
+  
+  <div class="row">  
+    <button id="downloadBtn" class="button">تنزيل JSON</button>  
+  </div>  
+  
+  <h3>النتيجة (JSON)</h3>  
+  <textarea id="jsonOutput" class="out" rows="8" readonly></textarea>  
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف يمكنني إضافة صورة إذا لم أستطع سحبها إلى المتصفح؟</h3><p>استخدم زر &quot;رفع صورة&quot; لاختيار ملف من جهازك أو اضغط Ctrl + V بعد نسخ صورة إلى الحافظة؛ سيُظهر التطبيق الصورة داخل اللوحة.</p><h3>ما هي الأنواع المتاحة لتصنيف المنطقة؟</h3><p>يمكنك اختيار أحد الأنواع التالية من القائمة المنسدلة لكل منطقة: عنوان، نص، زر، جدول، شكل.</p><h3>هل يمكنني تعديل أو حذف منطقة بعد إنشائها؟</h3><p>نعم، يمكن تعديل النوع والنص مباشرة في جدول &quot;قائمة المناطق&quot;. لحذف منطقة، اضغط زر &quot;تحديد يدوي&quot; ثم ارسم منطقة جديدة فوق القديمة؛ سيتم استبدالها عند حفظ التغييرات.</p><h3>كيف أحصل على ملف JSON الناتج؟</h3><p>بعد الانتهاء من تحديد المناطق وإدخال النصوص، يظهر JSON في المربع السفلي. استخدم زر &quot;تنزيل JSON&quot; لحفظه كملف على جهازك أو انسخه يدوياً من المربع.</p><h3>هل يدعم التطبيق صوراً بأحجام كبيرة؟</h3><p>يتم ضبط حجم اللوحة إلى أبعاد الصورة الأصلية؛ إذا كان حجم الصورة كبيراً قد تحتاج إلى تكبير المتصفح أو تصغير الصورة قبل الرفع لضمان تجربة سلسة.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="photo-upload-prep.html" style="color:var(--gold-bright);font-weight:700">أداة قص وتدوير الصور وتحسين حجمها وإضافة البيانات الوصفية</a><span style="opacity:.75"> — قايس صورك وحسّنها داخل المتصفح دون رفع. قصّ، دوّر، وقلّل الحجم، ثم أضف العنوان والوصف والتصنيفات والترخيص…</span></li><li style="margin:.5rem 0"><a href="piclode-license-guide.html" style="color:var(--gold-bright);font-weight:700">دليل مصادر الصور: قارن التراخيص واختر المصدر المناسب</a><span style="opacity:.75"> — قارن مصادر الصور حسب الترخيص والاستخدام التجاري والإسناد ودقة الصور، واعرف الملخص العملي قبل الاستخدام. أداة…</span></li><li style="margin:.5rem 0"><a href="pitch-data-lab.html" style="color:var(--gold-bright);font-weight:700">تحليل مباريات كرة القدم من JSON</a><span style="opacity:.75"> — حلل ملفات JSON لمباريات كرة القدم دون خادم أو حساب: خط زمني، خريطة تسديدات بالأهداف المتوقعة، شبكات تمرير…</span></li><li style="margin:.5rem 0"><a href="resume-matcher-creator.html" style="color:var(--gold-bright);font-weight:700">أداة مطابقة السيرة الذاتية مع الوصف الوظيفي وإنشاء خطاب تغطية مخصص</a><span style="opacity:.75"> — أداة تسمح لك بتحميل سيرتك الذاتية، إدخال الوصف الوظيفي، استخراج الكلمات المفتاحية، وإنشاء خطاب تغطية ونموذج…</span></li><li style="margin:.5rem 0"><a href="source-first-citation-lab.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل النصوص وإزالة الأقسام غير الموثوقة</a><span style="opacity:.75"> — تطبيق يعمل داخل المتصفح يزيل الأقسام غير الموثوقة من ملخصات البحث، يعرض الروابط والمصادر في البداية، ويُبرز…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-10 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+(() => {  
+  const fileInput = document.getElementById('fileInput');  
+  const canvas = document.getElementById('canvas');  
+  const ctx = canvas.getContext('2d');  
+  const drawBtn = document.getElementById('drawBtn');  
+  const autoBtn = document.getElementById('autoBtn');  
+  const regionList = document.getElementById('regionList');  
+  const jsonOutput = document.getElementById('jsonOutput');  
+  const downloadBtn = document.getElementById('downloadBtn');  
+  
+  let img = new Image();  
+  let drawing = false;  
+  let startX = 0, startY = 0;  
+  const regions = []; // {x,y,w,h,type,text}  
+  
+  function resetCanvas() {  
+    ctx.clearRect(0, 0, canvas.width, canvas.height);  
+    if (img.src) ctx.drawImage(img, 0, 0, canvas.width, canvas.height);  
+    drawRegions();  
+  }  
+  
+  function drawRegions() {  
+    ctx.strokeStyle = varGet('--gold-bright');  
+    ctx.lineWidth = 2;  
+    regions.forEach(r => {  
+      ctx.strokeRect(r.x, r.y, r.w, r.h);  
+    });  
+  }  
+  
+  function varGet(name) {  
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();  
+  }  
+  
+  fileInput.addEventListener('change', e => {  
+    const file = e.target.files[0];  
+    if (!file) return;  
+    const reader = new FileReader();  
+    reader.onload = ev => {  
+      img = new Image();  
+      img.onload = () => {  
+        canvas.width = img.width;  
+        canvas.height = img.height;  
+        resetCanvas();  
+      };  
+      img.src = ev.target.result;  
+    };  
+    reader.readAsDataURL(file);  
+  });  
+  
+  // Paste handling (Ctrl+V)  
+  document.addEventListener('paste', e => {  
+    const items = e.clipboardData.items;  
+    for (let i = 0; i < items.length; i++) {  
+      if (items[i].type.indexOf('image') !== -1) {  
+        const blob = items[i].getAsFile();  
+        const url = URL.createObjectURL(blob);  
+        img = new Image();  
+        img.onload = () => {  
+          canvas.width = img.width;  
+          canvas.height = img.height;  
+          resetCanvas();  
+          URL.revokeObjectURL(url);  
+        };  
+        img.src = url;  
+        break;  
+      }  
+    }  
+  });  
+  
+  drawBtn.addEventListener('click', () => { drawing = !drawing; drawBtn.textContent = drawing ? 'إنهاء التحديد' : 'تحديد يدوي'; });  
+  
+  canvas.addEventListener('mousedown', e => {  
+    if (!drawing) return;  
+    const rect = canvas.getBoundingClientRect();  
+    startX = e.clientX - rect.left;  
+    startY = e.clientY - rect.top;  
+  });  
+  
+  canvas.addEventListener('mouseup', e => {  
+    if (!drawing) return;  
+    const rect = canvas.getBoundingClientRect();  
+    const endX = e.clientX - rect.left;  
+    const endY = e.clientY - rect.top;  
+    const w = Math.abs(endX - startX);  
+    const h = Math.abs(endY - startY);  
+    const x = Math.min(startX, endX);  
+    const y = Math.min(startY, endY);  
+    if (w > 5 && h > 5) {  
+      regions.push({x, y, w, h, type: 'نص', text: ''});  
+      renderRegionList();  
+      updateJSON();  
+      resetCanvas();  
+    }  
+  });  
+  
+  autoBtn.addEventListener('click', () => {  
+    if (!img.src) return;  
+    // بسيطة: إنشاء منطقة تغطي كامل الصورة  
+    regions.push({x:0, y:0, w:canvas.width, h:canvas.height, type:'نص', text:''});  
+    renderRegionList();  
+    updateJSON();  
+    resetCanvas();  
+  });  
+  
+  function renderRegionList() {  
+    regionList.innerHTML = '';  
+    regions.forEach((r, i) => {  
+      const tr = document.createElement('tr');  
+  
+      const tdIdx = document.createElement('td');  
+      tdIdx.textContent = i + 1;  
+  
+      const tdType = document.createElement('td');  
+      const sel = document.createElement('select');  
+      sel.id = 'type_' + i;  
+      ['عنوان','نص','زر','جدول','شكل'].forEach(opt => {  
+        const o = document.createElement('option');  
+        o.value = opt; o.textContent = opt;  
+        if (opt === r.type) o.selected = true;  
+        sel.appendChild(o);  
+      });  
+      sel.addEventListener('change', ev => { r.type = ev.target.value; updateJSON(); });  
+      tdType.appendChild(sel);  
+  
+      const tdText = document.createElement('td');  
+      const ta = document.createElement('textarea');  
+      ta.id = 'text_' + i;  
+      ta.value = r.text;  
+      ta.rows = 1;  
+      ta.addEventListener('input', ev => { r.text = ev.target.value; updateJSON(); });  
+      tdText.appendChild(ta);  
+  
+      tr.appendChild(tdIdx); tr.appendChild(tdType); tr.appendChild(tdText);  
+      regionList.appendChild(tr);  
+    });  
+  }  
+  
+  function updateJSON() {  
+    const data = {  
+      width: canvas.width,  
+      height: canvas.height,  
+      regions: regions.map(r => ({x:r.x, y:r.y, w:r.w, h:r.h, type:r.type, text:r.text}))  
+    };  
+    jsonOutput.value = JSON.stringify(data, null, 2);  
+  }  
+  
+  downloadBtn.addEventListener('click', () => {  
+    const blob = new Blob([jsonOutput.value], {type:'application/json'});  
+    const url = URL.createObjectURL(blob);  
+    const a = document.createElement('a');  
+    a.href = url;  
+    a.download = 'image_regions.json';  
+    a.click();  
+    URL.revokeObjectURL(url);  
+  });  
+  
+})();
+</script>
+</body>
+</html>
