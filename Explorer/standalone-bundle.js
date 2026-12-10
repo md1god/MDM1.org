@@ -3141,7 +3141,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
      phones or without WebGPU we use a clearly labeled quick mode. No key and
      no server are involved, and no model is invented by us — the IDs below
      are the approved profiles from the owner's own assistant site. */
-  var WEBLLM_MODULE_URL = (CFG.webllm && CFG.webllm.moduleUrl) || 'https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm/+esm';
+  var WEBLLM_MODULE_URL = (CFG.webllm && CFG.webllm.moduleUrl) || 'https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/+esm';
   /* The q4f32 alternates are real IDs verified against prebuiltAppConfig on
      2026-11-29 (173 models). They are used only when shader-f16 is absent. */
   var BROWSER_PROFILES = {
