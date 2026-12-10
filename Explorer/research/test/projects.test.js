@@ -278,3 +278,20 @@ test('project exports omit nested credential fields and agent provider authority
   assert.ok(!serialized.includes('DO_NOT_EXPORT_SECRET'));
   assert.ok(serialized.includes('The word secret in document content remains valid.'));
 });
+
+test('project import strips prototype-polluting object keys recursively', async () => {
+  const { projects, store } = await fresh();
+  const hostile = JSON.parse('{"id":"source:doc","projectId":"source","name":"safe title","__proto__":{"polluted":"yes"},"metadata":{"constructor":{"prototype":{"polluted":"yes"}},"ok":"kept"}}');
+  const bundle = {
+    format: 'mufassir-project',
+    version: 1,
+    project: { id: 'source', name: 'prototype test' },
+    data: { docs: [hostile] }
+  };
+  const imported = await projects.importBundle(bundle);
+  const docs = await store.byProject('docs', imported.id);
+  assert.equal(docs.length, 1);
+  assert.equal({}.polluted, undefined);
+  assert.equal(Object.prototype.hasOwnProperty.call(docs[0], '__proto__'), false);
+  assert.deepEqual(docs[0].metadata, { ok: 'kept' });
+});
