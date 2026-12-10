@@ -635,3 +635,40 @@ test('recitation player survives section changes and keeps playing state', { tim
     server.kill();
   }
 });
+
+test('sono analysis starts when captureStream exists but yields no audio tracks', { timeout: 120000 }, async (t) => {
+  if (!canResolve('playwright')) { t.skip('playwright is not installed'); return; }
+  let chromium;
+  try { chromium = require('playwright').chromium; } catch (error) { t.skip('Playwright could not be loaded: ' + error.message); return; }
+  let browser;
+  try { browser = await chromium.launch({ headless: true }); } catch (error) { t.skip('Chromium is not installed: ' + error.message); return; }
+  const { server, base } = await startServer();
+  try {
+    const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+    await page.goto(base + '/', { waitUntil: 'networkidle' });
+    await page.waitForSelector('.mf-nav');
+    await page.click('[data-section="quran"]');
+    await page.waitForSelector('#recSurah');
+    await page.selectOption('#recSurah', '18');   // sets crossOrigin=anonymous and the audio src synchronously
+    await page.waitForSelector('#mfRecBar:not([hidden])');
+    /* Mobile-like conditions: media reports playing, and captureStream exists but has no audio tracks. */
+    await page.evaluate(() => {
+      Object.defineProperty(HTMLMediaElement.prototype, 'paused', { configurable: true, get: () => false });
+      Object.defineProperty(HTMLMediaElement.prototype, 'readyState', { configurable: true, get: () => 4 });
+      Object.defineProperty(HTMLMediaElement.prototype, 'captureStream', { configurable: true, value: function () { return new MediaStream(); } });
+    });
+    await page.click('[data-section="sono"]');
+    await page.waitForSelector('#rsCanvas');
+    await page.click('#rsTapPlayer');
+    await page.waitForTimeout(800);
+    const result = await page.evaluate(() => {
+      const audio = document.getElementById('mfRecAudio');
+      return { resSource: !!audio.__resSource, live: (document.getElementById('rsLive') || {}).textContent || '' };
+    });
+    assert.equal(result.resSource, true, 'element-source fallback must start even when captureStream returns no tracks');
+    assert.doesNotMatch(result.live, /لا يسمح للمتصفح بتحليل/);
+  } finally {
+    try { await browser.close(); } catch (error) {}
+    try { server.kill(); } catch (error) {}
+  }
+});
