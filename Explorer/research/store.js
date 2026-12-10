@@ -21,7 +21,11 @@
     var proto = Object.getPrototypeOf(value);
     if (proto !== Object.prototype && proto !== null) return value;
     var out = {};
-    Object.keys(value).forEach(function (k) { out[k] = clone(value[k]); });
+    Object.keys(value).forEach(function (k) {
+      // JSON/import/cloud data must not smuggle prototype-mutating keys into live records.
+      if (k === '__proto__' || k === 'prototype' || k === 'constructor') return;
+      out[k] = clone(value[k]);
+    });
     return out;
   }
 
@@ -123,9 +127,9 @@
       if (row && row.docId === doc.id && (doc.projectId == null || String(row.projectId) === String(doc.projectId))) chunkStore.delete(row.id);
     });
     (Array.isArray(chunks) ? chunks : []).forEach(function (chunk) {
-      chunkStore.set(chunk.id, JSON.parse(JSON.stringify(chunk)));
+      chunkStore.set(chunk.id, clone(chunk));
     });
-    this.data.docs.set(doc.id, JSON.parse(JSON.stringify(doc)));
+    this.data.docs.set(doc.id, clone(doc));
     return Promise.resolve(doc);
   };
 
@@ -150,10 +154,10 @@
     var self = this;
     return self.open().then(function (db) { return db.transaction(store, mode).objectStore(store); });
   };
-  IDBBackend.prototype.put = function (store, obj) { return this._tx(store, 'readwrite').then(function (os) { return wrap(os.put(obj)).then(function () { return obj; }); }); };
-  IDBBackend.prototype.get = function (store, id) { return this._tx(store, 'readonly').then(function (os) { return wrap(os.get(id)); }); };
+  IDBBackend.prototype.put = function (store, obj) { var safe = clone(obj); return this._tx(store, 'readwrite').then(function (os) { return wrap(os.put(safe)).then(function () { return safe; }); }); };
+  IDBBackend.prototype.get = function (store, id) { return this._tx(store, 'readonly').then(function (os) { return wrap(os.get(id)).then(clone); }); };
   IDBBackend.prototype.del = function (store, id) { return this._tx(store, 'readwrite').then(function (os) { return wrap(os.delete(id)); }); };
-  IDBBackend.prototype.all = function (store) { return this._tx(store, 'readonly').then(function (os) { return wrap(os.getAll()); }); };
+  IDBBackend.prototype.all = function (store) { return this._tx(store, 'readonly').then(function (os) { return wrap(os.getAll()).then(function (rows) { return (rows || []).map(clone); }); }); };
   IDBBackend.prototype.clear = function (store) { return this._tx(store, 'readwrite').then(function (os) { return wrap(os.clear()); }); };
   /* Atomically replace a document and all its chunks after extraction + embedding succeed. */
   IDBBackend.prototype.commitDocumentIndex = function (doc, chunks) {
@@ -183,8 +187,8 @@
             (request.result || []).forEach(function (row) {
               if (row && row.docId === doc.id && (doc.projectId == null || String(row.projectId) === String(doc.projectId))) chunkStore.delete(row.id);
             });
-            chunks.forEach(function (chunk) { chunkStore.put(chunk); });
-            tx.objectStore('docs').put(doc);
+            chunks.forEach(function (chunk) { chunkStore.put(clone(chunk)); });
+            tx.objectStore('docs').put(clone(doc));
           } catch (error) { fail(error); }
         };
       });
@@ -213,11 +217,11 @@
         tx.onerror = function () { fail(tx.error); };
         tx.onabort = function () { if (!failed) { failed = true; reject(tx.error || new Error('تم إلغاء الاستيراد الذرّي للمشروع')); } };
         try {
-          tx.objectStore('projects').add(project);
+          tx.objectStore('projects').add(clone(project));
           var now = Math.max(Date.now(), Number(baseTimestamp) || 0), seq = 0;
           records.forEach(function (entry) {
             if (!entry || allowed.indexOf(entry.store) < 0 || !entry.row || entry.row.id == null) throw new Error('سجل استيراد غير صالح');
-            tx.objectStore(entry.store).add(entry.row);
+            tx.objectStore(entry.store).add(clone(entry.row));
             var metaId = entry.store + ':' + String(entry.row.id);
             tx.objectStore('sync_meta').put({ id: metaId, store: entry.store, recordId: String(entry.row.id), updatedAt: now + (seq++), deleted: false });
           });
@@ -245,7 +249,7 @@
             throw new Error('لقطة مزامنة غير صالحة في مخزن ' + name);
           }
           seen.add(String(record.id));
-          staged[name].push(record.value);
+          staged[name].push(clone(record.value));
         });
       });
       ops.forEach(function (op) {
@@ -281,7 +285,7 @@
               var os = tx.objectStore(name);
               os.clear();
               staged[name].forEach(function (row) {
-                var value = row;
+                var value = clone(row);
                 if (name === 'projects') {
                   var prior = priorProjects.get(String(row.id));
                   if (prior && prior.workspace) value = Object.assign({}, row, { workspace: prior.workspace });
