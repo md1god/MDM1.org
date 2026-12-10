@@ -19,10 +19,10 @@
   function modeFor(hz) { var x = Math.log(Math.max(80, Math.min(1000, hz)) / 80) / Math.log(1000 / 80); return MODES[Math.round(x * (MODES.length - 1))]; }
   function plate(x, y, mode) { var a = mode[0] * Math.PI, b = mode[1] * Math.PI; return Math.cos(a * x) * Math.cos(b * y) - Math.cos(b * x) * Math.cos(a * y); }
 
-  /* ---------- letters: one colour per Arabic letter, ordered by point of articulation (throat → tongue → lips) ---------- */
+  /* ---------- letters: one colour per Arabic letter, ordered by articulation (throat → tongue → lips) ---------- */
   /* 28 letters = 7 unmistakable colours x 4 shapes, so a letter is read by colour AND shape (never by a light/dark shade). */
-  var LETTERS = ['ء', 'ب', 'ت', 'ث', 'ج', 'ح', 'خ', 'د', 'ذ', 'ر', 'ز', 'س', 'ش', 'ص', 'ض', 'ط', 'ظ', 'ع', 'غ', 'ف', 'ق', 'ك', 'ل', 'م', 'ن', 'ه', 'و', 'ي'];   /* abjad-free hija'i order: number = position 1..28 */
-  var LETTER_ALIAS = { 'أ': 'ء', 'إ': 'ء', 'آ': 'ء', 'ؤ': 'ء', 'ئ': 'ء', 'ٱ': 'ء', 'ا': 'ء', 'ة': 'ه', 'ى': 'ي' };
+  var LETTERS = ['ء', 'ه', 'ع', 'ح', 'غ', 'خ', 'ق', 'ك', 'ج', 'ش', 'ي', 'ض', 'ل', 'ن', 'ر', 'ط', 'د', 'ت', 'ص', 'س', 'ز', 'ظ', 'ذ', 'ث', 'ف', 'ب', 'م', 'و'];   /* phonetic order (makharij) requested by the owner: number = position 1..28 */
+  var LETTER_ALIAS = { 'أ': 'ء', 'إ': 'ء', 'آ': 'ء', 'ٱ': 'ء', 'ا': 'ء', 'ؤ': 'ء', 'ئ': 'ء', 'ة': 'ه', 'ى': 'ي' };
   var COLORS = [{ n: 'أحمر', c: '#e53935' }, { n: 'أصفر', c: '#fdd835' }, { n: 'أخضر', c: '#2e9e44' }, { n: 'أزرق', c: '#1e6fe0' }, { n: 'بنفسجي', c: '#a23cc4' }, { n: 'بني', c: '#8d5a2b' }, { n: 'أسود', c: '#050505' }];
   var SHAPES = [{ n: 'دائرة', g: '●' }, { n: 'مربع', g: '■' }, { n: 'مثلث', g: '▲' }, { n: 'نجمة', g: '★' }];
   /* 7 colours repeat every 7 letters (colour = (n-1) mod 7); the number 1..28 is the exact id; the shape marks the group of seven. */
@@ -219,7 +219,7 @@
     '(3) لا تدّعِ اكتشافاً؛ سمِّ كل شيء «فرضية» وقدّر ثقتك. (4) إن كانت القياسات ضعيفة أو غير كافية فقل ذلك صراحة. (5) اختم بثلاث تجارب مقارنة مقترحة بالترتيب الأرخص أولاً.';
   /* skill given to the reading agent: how to read the numbered, coloured, shaped letter code */
   function codeTable() { return LETTERS.map(function (c, i) { var y = letterSymbol(c); return y.num + '=' + c + '(' + y.colorName + ' ' + y.shapeName + ')'; }).join('، '); }
-  var AGENT_SKILL = 'مهارة قراءة رموز الحروف: كل حرف عربي له رقم من 1 إلى 28 (ترتيب هجائي)، ولون من 7 ألوان يتكرر كل سبعة حروف، وشكل يدل على مجموعته (دائرة 1–7، مربع 8–14، مثلث 15–21، نجمة 22–28). الجدول: ';
+  var AGENT_SKILL = 'مهارة قراءة رموز الحروف: كل حرف عربي له رقم من 1 إلى 28 (ترتيب صوتي حسب مخارج الحروف)، ولون من 7 ألوان يتكرر كل سبعة حروف، وشكل يدل على مجموعته (دائرة 1–7، مربع 8–14، مثلث 15–21، نجمة 22–28). الجدول: ';
   var AGENT_SKILL_TAIL = '\nحقل alignment: ayah-timing = الحرف مأخوذ من توقيت الآية الحقيقي ثم موزّع زمنياً داخلها (دقة بحدود الآية)؛ proportional أو proportional-unverified = توزيع على السورة كلها فالحروف لا تطابق المنطوق ولا يصح استنتاج شيء منها. حقل letterSeq = قائمة متتابعة من [رقم الحرف، المدة بالثانية، متوسط النغمة هرتز، متوسط الشدة] بترتيب النطق؛ وletterStats = إحصاء لكل رقم. ' +
     'تنبيه منهجي: نسبة الحرف إلى الزمن تقريبية (توزيع زمني متناسب لا مواءمة صوتية دقيقة)، فاعتبر أي نمط على مستوى الحرف الواحد ضعيف الدليل ما لم يتكرر عبر مواضع كثيرة؛ ابحث عن أنماط متكررة (تتابعات، حروف تطول أو تعلو نغمتها باطّراد، إيقاع) وقارن مع التسجيلات السابقة، واذكر ما يمكن أن يفسّره القارئ أو المقام وحدهما.';
   function buildPrompt(label, summary, prior) {
