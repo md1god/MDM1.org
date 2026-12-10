@@ -54,6 +54,10 @@ test('POSIX descriptor-relative filesystem operations reject symlinks and preser
 
       safeFs.append(root, '.mufassir/operations.log', '{"kind":"test"}\n');
       assert.match(fs.readFileSync(path.join(root, '.mufassir', 'operations.log'), 'utf8'), /"kind":"test"/);
+      fs.writeFileSync(path.join(root, '.mufassir', 'operations.log'), Buffer.alloc(2 * 1024 * 1024 + 1, 0x61));
+      safeFs.append(root, '.mufassir/operations.log', 'bounded\\n');
+      assert.ok(fs.statSync(path.join(root, '.mufassir', 'operations.log')).size < 32, 'operation log must rotate when it exceeds 2 MiB');
+      assert.throws(() => safeFs.read(root, 'inside/source.txt', 2), e => e.code === 'TOO_LARGE');
       fs.symlinkSync(outside, path.join(root, 'bad-meta'), 'dir');
       assert.throws(() => safeFs.append(root, 'bad-meta/operations.log', 'x'),
         e => e.code === 'ELOOP' || e.code === 'ENOTDIR' || e.code === 'SYMLINK_DENIED');
