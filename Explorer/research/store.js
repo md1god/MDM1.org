@@ -295,7 +295,7 @@
             });
             var meta = tx.objectStore('sync_meta');
             meta.clear();
-            ops.forEach(function (op) { meta.put(op); });
+            ops.forEach(function (op) { meta.put(clone(op)); });
             var kv = tx.objectStore('kv');
             if (selected == null) kv.delete('mufassir.currentProjectId');
             else kv.put({ id: 'mufassir.currentProjectId', value: selected });
