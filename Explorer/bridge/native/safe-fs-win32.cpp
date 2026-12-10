@@ -68,6 +68,7 @@ struct FILE_ATTRIBUTE_TAG_INFORMATION_X { ULONG FileAttributes; ULONG ReparseTag
 struct FILE_STANDARD_INFORMATION_X { LARGE_INTEGER AllocationSize; LARGE_INTEGER EndOfFile; ULONG NumberOfLinks; BOOLEAN DeletePending; BOOLEAN Directory; };
 struct FILE_RENAME_INFORMATION_X { BOOLEAN ReplaceIfExists; HANDLE RootDirectory; ULONG FileNameLength; WCHAR FileName[1]; };
 struct FILE_DISPOSITION_INFORMATION_X { BOOLEAN DeleteFile; };
+struct FILE_END_OF_FILE_INFORMATION_X { LARGE_INTEGER EndOfFile; };
 static const FILE_INFORMATION_CLASS CLASS_STANDARD = (FILE_INFORMATION_CLASS)5;
 static const FILE_INFORMATION_CLASS CLASS_DISPOSITION = (FILE_INFORMATION_CLASS)13;
 static const FILE_INFORMATION_CLASS CLASS_RENAME = (FILE_INFORMATION_CLASS)10;
@@ -208,8 +209,9 @@ static bool appendRel(HANDLE root,const std::vector<std::wstring>& segs,const st
   if(segs.empty()){err=fail("PATH_INVALID","empty log path");return false;}Scope chain;HANDLE parent=root;std::vector<std::wstring> dirs(segs.begin(),segs.end()-1);std::wstring finalName=segs.back();
   for(const auto& seg:dirs){if(!validComponent(seg)){err=fail("PATH_INVALID","invalid log component");return false;}HANDLE h=nullptr;if(!openChildDir(parent,seg,true,h,err))return false;chain.add(h);parent=h;}
   if(!validComponent(finalName)){err=fail("PATH_INVALID","invalid log filename");return false;}UNICODE_STRING n;RtlInitUnicodeString(&n,finalName.c_str());OBJECT_ATTRIBUTES oa=objAttr(parent,&n);IO_STATUS_BLOCK ios{};HANDLE h=nullptr;
-  NTSTATUS st=NtCreateFile(&h,FILE_READ_ATTRIBUTES|FILE_APPEND_DATA|SYNCHRONIZE,&oa,&ios,nullptr,0,SHARE_RW,FILE_OPEN_IF_X,FILE_NON_DIRECTORY_FILE|FILE_OPEN_REPARSE_POINT|FILE_SYNCHRONOUS_IO_NONALERT,nullptr,0);if(!ok(st)){err=ntFail(st,"append log open");return false;}
+  NTSTATUS st=NtCreateFile(&h,FILE_READ_ATTRIBUTES|FILE_APPEND_DATA|FILE_WRITE_DATA|SYNCHRONIZE,&oa,&ios,nullptr,0,SHARE_RW,FILE_OPEN_IF_X,FILE_NON_DIRECTORY_FILE|FILE_OPEN_REPARSE_POINT|FILE_SYNCHRONOUS_IO_NONALERT,nullptr,0);if(!ok(st)){err=ntFail(st,"append log open");return false;}
   ULONG attrs=0;if(!queryAttrs(h,attrs,err)){NtClose(h);return false;}if(attrs&ATTR_REPARSE){NtClose(h);err=fail("SYMLINK_DENIED","log reparse point forbidden");return false;}if(attrs&ATTR_DIRECTORY){NtClose(h);err=fail("IS_DIR","log is directory");return false;}
+  FILE_STANDARD_INFORMATION_X logInfo{};IO_STATUS_BLOCK qios{};st=NtQueryInformationFile(h,&qios,&logInfo,sizeof(logInfo),CLASS_STANDARD);if(!ok(st)){NtClose(h);err=ntFail(st,"log size query");return false;}if(logInfo.EndOfFile.QuadPart>2ll*1024*1024){FILE_END_OF_FILE_INFORMATION_X eof{};eof.EndOfFile.QuadPart=0;IO_STATUS_BLOCK tios{};st=NtSetInformationFile(h,&tios,&eof,sizeof(eof),(FILE_INFORMATION_CLASS)20);if(!ok(st)){NtClose(h);err=ntFail(st,"log rotation");return false;}}
   size_t done=0;while(done<data.size()){ULONG chunk=(ULONG)std::min<size_t>(data.size()-done,1024*1024);ULONG wrote=0;IO_STATUS_BLOCK ws{};st=NtWriteFile(h,nullptr,nullptr,nullptr,&ws,(PVOID)(data.data()+done),chunk,nullptr,nullptr);if(!ok(st)){err=ntFail(st,"append log write");NtClose(h);return false;}ULONG k=(ULONG)ws.Information;if(k==0){err=fail("ERROR","short append");NtClose(h);return false;}done+=k;}{IO_STATUS_BLOCK fs{};NtFlushBuffersFile(h,&fs);}NtClose(h);return true;
 }
 
