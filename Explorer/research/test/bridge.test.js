@@ -149,6 +149,12 @@ test('opencode endpoint: live model list, chat through the CLI (stdin), bearer a
   const root = mktmp(); const bin = mktmp();
   const fake = path.join(bin, 'opencode');
   fs.writeFileSync(fake, `#!/bin/sh
+[ "$1" = "--standalone" ] || exit 9
+shift
+[ "$OPENCODE_PERMISSION" = "{\\"*\\":\\"deny\\"}" ] || exit 10
+[ "$OPENCODE_CONFIG_CONTENT" = "{\\"permission\\":{\\"*\\":\\"deny\\"}}" ] || exit 11
+[ "$OPENCODE_DISABLE_DEFAULT_PLUGINS" = "true" ] || exit 12
+[ "$OPENCODE_AUTO_SHARE" = "false" ] || exit 13
 if [ "$1" = "models" ]; then printf 'opencode/alpha-free\\nopencode/beta\\nsome junk line\\n'; exit 0; fi
 if [ "$1" = "run" ]; then MSG=$(cat); printf '\\033[0m> build · $2\\nمرحبا من %s | got:%s\\n' "$3" "$(printf %s "$MSG" | head -c 600 | tr '\\n' ' ')"; exit 0; fi
 exit 1
