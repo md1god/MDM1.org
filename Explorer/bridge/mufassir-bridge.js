@@ -100,7 +100,7 @@ function auth(req) {
 
 /* ---------- OpenCode through its own CLI (free models only work inside OpenCode's own program) ----------
    OpenAI-compatible: GET /mufassir-api/opencode/v1/models, POST /mufassir-api/opencode/v1/chat/completions.
-   The prompt goes to the CLI on stdin (never on the command line); the model id is validated; no tools are requested. */
+   The prompt goes to the CLI on stdin (never on the command line); the model id is validated; standalone mode denies every tool permission. */
 const ANSI = /\x1b\[[0-9;?]*[A-Za-z]/g;
 const MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._\-]{0,80}$/;
 const OC_BIN = process.env.OPENCODE_BIN || 'opencode';
@@ -140,17 +140,24 @@ function promptFromMessages(messages) {
 async function handleOpencode(api, req, res, url) {
   const sub = api.slice('opencode/v1/'.length);
   if (sub === 'models' && req.method === 'GET') {
-    const ids = await opencodeModels();
-    sendJson(res, 200, { object: 'list', data: ids.map(id => ({ id, object: 'model', owned_by: 'opencode' })) }); return;
-  }
-  if (sub === 'chat/completions' && req.method === 'POST') {
-    const body = JSON.parse((await readBody(req)).toString('utf8') || '{}');
-    const model = String(body.model || '');
-    if (!MODEL_ID.test(model)) { sendJson(res, 400, { error: { message: 'اختر نموذجاً من القائمة (معرّف النموذج مفقود أو غير صالح)', code: 'MODEL_INVALID' } }); return; }
     if (ocBusy >= 2) { sendJson(res, 429, { error: { message: 'جسر OpenCode مشغول؛ أعد المحاولة بعد لحظات', code: 'BUSY' } }); return; }
     ocBusy++;
     try {
-      const r = await runOpencode(['--standalone', 'run', '-m', 'opencode/' + model], promptFromMessages(body.messages), 150000);
+      const ids = await opencodeModels();
+      sendJson(res, 200, { object: 'list', data: ids.map(id => ({ id, object: 'model', owned_by: 'opencode' })) });
+    } finally { ocBusy--; }
+    return;
+  }
+  if (sub === 'chat/completions' && req.method === 'POST') {
+    const body = JSON.parse((await readBody(req, 1024 * 1024)).toString('utf8') || '{}');
+    const model = String(body.model || '');
+    if (!MODEL_ID.test(model)) { sendJson(res, 400, { error: { message: 'اختر نموذجاً من القائمة (معرّف النموذج مفقود أو غير صالح)', code: 'MODEL_INVALID' } }); return; }
+    if (ocBusy >= 2) { sendJson(res, 429, { error: { message: 'جسر OpenCode مشغول؛ أعد المحاولة بعد لحظات', code: 'BUSY' } }); return; }
+    const prompt = promptFromMessages(body.messages);
+    if (prompt.length > 128 * 1024) { sendJson(res, 413, { error: { message: 'حجم الطلب أكبر من الحد المسموح', code: 'PROMPT_TOO_LARGE' } }); return; }
+    ocBusy++;
+    try {
+      const r = await runOpencode(['--standalone', 'run', '-m', 'opencode/' + model], prompt, 150000);
       const text = r.out.replace(/^\s*>\s*build\s*·.*$/m, '').trim();
       if (!text) { sendJson(res, 502, { error: { message: 'لم يُرجع النموذج نصاً (' + (r.err.trim().split('\n').pop() || 'رد فارغ').slice(0, 160) + ')', code: 'EMPTY' } }); return; }
       sendJson(res, 200, { id: 'oc-' + crypto.randomBytes(6).toString('hex'), object: 'chat.completion', created: Math.floor(Date.now() / 1000), model,
@@ -181,8 +188,6 @@ const server = http.createServer(async (req, res) => {
         return;
       }
       if (api === 'health') { sendJson(res, 200, { ok: true, readonly: args.readonly }); return; }
-      if (!safeFs.IS_SECURE_SUPPORTED) { sendJson(res, 503, { error: 'secure filesystem backend unavailable on this platform', code: 'SAFE_FS_UNAVAILABLE' }); return; }
-
       if (api === 'list' && req.method === 'GET') {
         const { root, rel } = resolveSafe(url.searchParams.get('root'), url.searchParams.get('path') || '');
         const entries = safeFs.list(root.real, rel).filter(entry => !SKIP.has(entry.name));
