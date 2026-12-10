@@ -52,33 +52,13 @@ args.roots.forEach((p, i) => {
 // file watching (best-effort; clients still re-scan for correctness)
 for (const id of Object.keys(roots)) { try { fs.watch(roots[id].real, { recursive: true }, (event, name) => { try { roots[id].changes.push({ seq: ++roots[id].seq, event, name: name ? name.toString() : null, t: new Date().toISOString() }); if (roots[id].changes.length > 1000) roots[id].changes.shift(); } catch (e) {} }); } catch (e) {} }
 
-function normCase(p) { return IS_WIN ? p.toLowerCase() : p; }
-function inside(rootReal, target) { return safepath.isInside(normCase(rootReal), normCase(target), path.sep, IS_WIN); }
-
-/* Resolve a user relative path to a safe absolute target inside the granted root,
-   rejecting traversal + symlink escape on every existing component. */
+/* Validate the lexical path and select an explicitly granted root.
+   All filesystem traversal is performed by safe-fs relative to held descriptors/handles. */
 function resolveSafe(rootId, relInput) {
   const root = roots[rootId];
   if (!root) { const e = new Error('مجلد غير مصرّح'); e.code = 'ROOT_DENIED'; throw e; }
-  const clean = safepath.cleanRelativePath(relInput || '');         // throws on traversal/absolute
-  const segs = clean ? clean.split('/') : [];
-  const rootReal = root.real;
-  let cur = rootReal;
-  // verify no symlink on any existing component, and containment
-  for (const seg of segs) {
-    const next = path.join(cur, seg);
-    if (!inside(rootReal, next)) { const e = new Error('المسار خارج المجلد المصرّح'); e.code = 'PATH_ESCAPE'; throw e; }
-    let st = null; try { st = fs.lstatSync(next); } catch (e) { st = null; }
-    if (st && st.isSymbolicLink()) { const e = new Error('الروابط الرمزية (symlink) ممنوعة'); e.code = 'SYMLINK_DENIED'; throw e; }
-    cur = next;
-  }
-  // realpath containment for the deepest existing ancestor
-  let probe = cur; let realProbe = null;
-  while (probe && probe !== path.dirname(probe)) {
-    try { realProbe = fs.realpathSync(probe); break; } catch (e) { probe = path.dirname(probe); }
-  }
-  if (realProbe && !inside(rootReal, realProbe)) { const e = new Error('المسار يهرب عبر رابط رمزي'); e.code = 'SYMLINK_ESCAPE'; throw e; }
-  return { root, rootId, rel: clean, abs: cur };
+  const clean = safepath.cleanRelativePath(relInput || '');
+  return { root, rootId, rel: clean };
 }
 
 function assertWritable(root) { if (root.readonly) { const e = new Error('المجلد للقراءة فقط'); e.code = 'READONLY'; throw e; } }
@@ -204,39 +184,19 @@ const server = http.createServer(async (req, res) => {
       if (!safeFs.IS_SECURE_SUPPORTED) { sendJson(res, 503, { error: 'secure filesystem backend unavailable on this platform', code: 'SAFE_FS_UNAVAILABLE' }); return; }
 
       if (api === 'list' && req.method === 'GET') {
-        const { root, rel, abs } = resolveSafe(url.searchParams.get('root'), url.searchParams.get('path') || '');
-        if (safeFs.IS_SECURE_SUPPORTED) {
-          const entries = safeFs.list(root.real, rel).filter(entry => !SKIP.has(entry.name)); // descriptor-relative, no symlink traversal
-          logOp(root, 'list', { path: rel });
-          sendJson(res, 200, { entries }); return;
-        }
-        const st = fs.lstatSync(abs);
-        if (!st.isDirectory()) { sendJson(res, 400, { error: 'ليس مجلداً', code: 'NOT_DIR' }); return; }
-        const names = fs.readdirSync(abs).filter(n => !SKIP.has(n));
-        const entries = names.map(name => {
-          let kind = 'file'; let size = 0; let link = false;
-          try { const s = fs.lstatSync(path.join(abs, name)); kind = s.isDirectory() ? 'directory' : 'file'; size = s.size; link = s.isSymbolicLink(); } catch (e) {}
-          return { name, kind, size, symlink: link, path: rel ? rel + '/' + name : name };
-        }).sort((a, b) => a.name.localeCompare(b.name));
+        const { root, rel } = resolveSafe(url.searchParams.get('root'), url.searchParams.get('path') || '');
+        const entries = safeFs.list(root.real, rel).filter(entry => !SKIP.has(entry.name));
         logOp(root, 'list', { path: rel });
         sendJson(res, 200, { entries }); return;
       }
 
       if (api === 'read' && req.method === 'GET') {
-        const { root, rel, abs } = resolveSafe(url.searchParams.get('root'), url.searchParams.get('path') || '');
-        if (safeFs.IS_SECURE_SUPPORTED) {
-          let buf; try { buf = safeFs.read(root.real, rel, MAX_READ); } catch (e) {
-            if (e.code === 'TOO_LARGE') { sendJson(res, 413, { error: e.message, code: e.code }); return; }
-            if (e.code === 'NOT_FILE' || e.code === 'IS_DIR' || e.code === 'NOT_DIR') { sendJson(res, 400, { error: e.message, code: e.code === 'IS_DIR' ? 'NOT_FILE' : e.code }); return; }
-            throw e;
-          }
-          logOp(root, 'read', { path: rel, bytes: buf.length });
-          if (url.searchParams.get('encoding') === 'base64') { sendJson(res, 200, { base64: buf.toString('base64'), bytes: buf.length }); return; }
-          res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': buf.length }); res.end(buf); return;
-        }
-        let buf; try { buf = readFileNoFollow(abs, MAX_READ); } catch (e) {
+        const { root, rel } = resolveSafe(url.searchParams.get('root'), url.searchParams.get('path') || '');
+        let buf;
+        try { buf = safeFs.read(root.real, rel, MAX_READ); }
+        catch (e) {
           if (e.code === 'TOO_LARGE') { sendJson(res, 413, { error: e.message, code: e.code }); return; }
-          if (e.code === 'NOT_FILE') { sendJson(res, 400, { error: e.message, code: e.code }); return; }
+          if (e.code === 'NOT_FILE' || e.code === 'IS_DIR' || e.code === 'NOT_DIR') { sendJson(res, 400, { error: e.message, code: e.code === 'IS_DIR' ? 'NOT_FILE' : e.code }); return; }
           throw e;
         }
         logOp(root, 'read', { path: rel, bytes: buf.length });
@@ -246,53 +206,35 @@ const server = http.createServer(async (req, res) => {
 
       if (api === 'write' && req.method === 'POST') {
         const body = JSON.parse((await readBody(req)).toString('utf8') || '{}');
-        const { root, rel, abs } = resolveSafe(body.root, body.path || '');
+        const { root, rel } = resolveSafe(body.root, body.path || '');
         assertWritable(root);
         if (rel === '') { sendJson(res, 400, { error: 'المسار فارغ', code: 'PATH_INVALID' }); return; }
         const data = Buffer.from(body.base64 || '', 'base64');
         if (data.length > MAX_WRITE) { sendJson(res, 413, { error: 'الملف كبير جداً', code: 'TOO_LARGE' }); return; }
-        if (safeFs.IS_SECURE_SUPPORTED) {
-          // Native helper re-checks existence, reparse, directory, parents, confirmation-required
-          // state atomically under held directory handles; temp + rename is inside the helper.
-          safeFs.writeAtomic(root.real, rel, data, Boolean(body.overwrite && body.confirm));
-          logOp(root, 'write', { path: rel, bytes: data.length, overwrite: !!body.overwrite });
-          sendJson(res, 200, { ok: true, path: rel, bytes: data.length }); return;
-        }
-        // ensure parent dir exists inside root, no symlink on parent
-        const parent = path.dirname(abs);
-        fs.mkdirSync(parent, { recursive: true });
-        const parentReal = fs.realpathSync(parent); if (!inside(root.real, parentReal)) { sendJson(res, 403, { error: 'أب رابط رمزي', code: 'SYMLINK_ESCAPE' }); return; }
-        // reject writing onto an existing symlink
-        let exists = false; try { const s = fs.lstatSync(abs); exists = true; if (s.isSymbolicLink()) { sendJson(res, 403, { error: 'الروابط الرمزية ممنوعة', code: 'SYMLINK_DENIED' }); return; } if (s.isDirectory()) { sendJson(res, 400, { error: 'المسار مجلد', code: 'IS_DIR' }); return; } } catch (e) {}
-        if (exists && !(body.overwrite && body.confirm)) { sendJson(res, 409, { error: 'الملف موجود؛ الاستبدال يتطلب تأكيداً', code: 'NEEDS_CONFIRM' }); return; }
-        // atomic write to temp then rename; O_NOFOLLOW where supported
-        const tmp = abs + '.mufassir-' + crypto.randomBytes(6).toString('hex') + '.tmp';
-        const flags = fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_TRUNC | (fs.constants.O_NOFOLLOW || 0);
-        const fd = fs.openSync(tmp, flags, 0o600); try { fs.writeSync(fd, data); } finally { fs.closeSync(fd); }
-        fs.renameSync(tmp, abs);
+        safeFs.writeAtomic(root.real, rel, data, Boolean(body.overwrite && body.confirm));
         logOp(root, 'write', { path: rel, bytes: data.length, overwrite: !!body.overwrite });
         sendJson(res, 200, { ok: true, path: rel, bytes: data.length }); return;
       }
 
       if (api === 'mkdir' && req.method === 'POST') {
         const body = JSON.parse((await readBody(req)).toString('utf8') || '{}');
-        const { root, rel, abs } = resolveSafe(body.root, body.path || '');
-        assertWritable(root); if (rel === '') { sendJson(res, 400, { error: 'المسار فارغ', code: 'PATH_INVALID' }); return; }
-        if (safeFs.IS_SECURE_SUPPORTED) { safeFs.mkdir(root.real, rel); logOp(root, 'mkdir', { path: rel }); sendJson(res, 200, { ok: true, path: rel }); return; }
-        fs.mkdirSync(abs, { recursive: true }); const real = fs.realpathSync(abs); if (!inside(root.real, real)) { sendJson(res, 403, { error: 'رابط رمزي', code: 'SYMLINK_ESCAPE' }); return; }
-        logOp(root, 'mkdir', { path: rel }); sendJson(res, 200, { ok: true, path: rel }); return;
+        const { root, rel } = resolveSafe(body.root, body.path || '');
+        assertWritable(root);
+        if (rel === '') { sendJson(res, 400, { error: 'المسار فارغ', code: 'PATH_INVALID' }); return; }
+        safeFs.mkdir(root.real, rel);
+        logOp(root, 'mkdir', { path: rel });
+        sendJson(res, 200, { ok: true, path: rel }); return;
       }
 
       if (api === 'delete' && req.method === 'POST') {
         const body = JSON.parse((await readBody(req)).toString('utf8') || '{}');
         if (!body.confirm) { sendJson(res, 400, { error: 'الحذف يتطلب تأكيداً صريحاً', code: 'CONFIRM_REQUIRED' }); return; }
-        const { root, rel, abs } = resolveSafe(body.root, body.path || '');
-        assertWritable(root); if (rel === '') { sendJson(res, 400, { error: 'لا يمكن حذف الجذر', code: 'PATH_ROOT' }); return; }
-        if (safeFs.IS_SECURE_SUPPORTED) { safeFs.remove(root.real, rel, !!body.recursive); logOp(root, 'delete', { path: rel }); sendJson(res, 200, { ok: true, path: rel }); return; }
-        const st = fs.lstatSync(abs); if (st.isSymbolicLink()) { sendJson(res, 403, { error: 'الروابط الرمزية ممنوعة', code: 'SYMLINK_DENIED' }); return; }
-        if (st.isDirectory()) { if (body.recursive) fs.rmSync(abs, { recursive: true, force: false }); else fs.rmdirSync(abs); }
-        else fs.unlinkSync(abs);
-        logOp(root, 'delete', { path: rel }); sendJson(res, 200, { ok: true, path: rel }); return;
+        const { root, rel } = resolveSafe(body.root, body.path || '');
+        assertWritable(root);
+        if (rel === '') { sendJson(res, 400, { error: 'لا يمكن حذف الجذر', code: 'PATH_ROOT' }); return; }
+        safeFs.remove(root.real, rel, !!body.recursive);
+        logOp(root, 'delete', { path: rel });
+        sendJson(res, 200, { ok: true, path: rel }); return;
       }
 
       if (api === 'changes' && req.method === 'GET') { const root = roots[url.searchParams.get('root')]; const since = Number(url.searchParams.get('since') || 0); const ch = root ? root.changes.filter(c => c.seq > since) : []; sendJson(res, 200, { changes: ch, seq: root ? root.seq : 0 }); return; }
