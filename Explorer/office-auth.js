@@ -415,7 +415,7 @@
     function run(promise, doing, onDone) {
       formMsg(doing || 'جارٍ التنفيذ...', '');
       return Promise.resolve(promise).then(function (r) {
-        formMsg(relayMessage(r), 'ok');
+        formMsg(r && typeof r.message === 'string' ? r.message : 'تمت العملية بنجاح.', 'ok');
         if (typeof onDone === 'function') onDone(r);
         else render();
         return r;
