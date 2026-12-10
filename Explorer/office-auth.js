@@ -353,7 +353,6 @@
       '.auth-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;align-items:end;}',
       '.auth-grid label{font-size:11px;color:#9aa3b2;display:block;margin:0 0 4px;}',
       '.auth-grid input,.auth-grid select{width:100%;box-sizing:border-box;background:#0b0b0e;border:1px solid #2a2a33;border-radius:9px;padding:9px 10px;color:#eef2ff;font-family:inherit;font-size:13px;}',
-      '.auth-linked{font-size:11.5px;color:#9ad7bd;line-height:1.9;direction:ltr;text-align:right;}'
     ].join('\n');
     document.head.appendChild(css);
   }
@@ -363,7 +362,7 @@
     if (s.loading) return '⏳ جارٍ استعادة جلسة الحساب...';
     if (s.error) return '⚠️ ' + s.error;
     if (!s.signedIn) return '🔒 سجّل الدخول بحساب Google للوصول إلى بيانات الحساب والمزامنة.';
-    if (!s.googleReady) return '⚠️ الحساب الحالي (' + s.provider + ') غير مسموح به داخل المكتب. سجّل الدخول بحساب Google.';
+    if (!s.googleReady) return '⚠️ الحساب الحالي (' + s.provider + ') غير مسموح به داخل Explorer. سجّل الدخول بحساب Google.';
     return '✅ هوية Google مؤكدة' + (s.email ? ' — ' + s.email : '');
   }
   function updatePanelStatus() {
@@ -393,7 +392,7 @@
       '<label style="margin-top:14px;">🔵 الحساب المسموح</label>' +
       '<button class="office-btn primary auth-provider" id="mdm1AuthGoogle" type="button"></button>' +
       (!s.signedIn ? '' : !s.googleReady ?
-        '<div id="mdm1AuthFormMsg" class="office-status err">هذا الحساب غير مسموح به داخل المكتب. سجّل الخروج ثم أدخل بحساب Google.</div>' +
+        '<div id="mdm1AuthFormMsg" class="office-status err">هذا الحساب غير مسموح به داخل Explorer. سجّل الخروج ثم أدخل بحساب Google.</div>' +
         '<div class="office-actions"><button class="office-btn" id="mdm1AuthSignout" type="button">تسجيل الخروج</button></div>' :
         '<div id="mdm1AuthFormMsg" class="office-status quota">تم تأكيد هوية Google. يمكنك استخدام المزامنة المشفّرة من أدوات المفسّر.</div>' +
         '<div class="office-actions">' +
