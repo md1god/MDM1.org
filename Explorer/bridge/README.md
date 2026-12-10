@@ -6,7 +6,7 @@
 node bridge/mufassir-bridge.js --root "D:\Quran-Research" [--root <مجلد2>] [--readonly] [--port 8787] [--host 127.0.0.1]
 ```
 
-يطبع `X-Mufassir-Token` عشوائياً مرة واحدة محلياً (ليس في المستودع). ضعه في حقل Token في المفسّر → المصادر → جسر ملفات محلي آمن. `rootId` = `root0`, `root1`, ...
+على Windows ابنِ المساعد الأصلي مرة واحدة باستخدام `node bridge/native/build-win32.cjs` (يتطلب MSVC أو clang++ أو MinGW؛ الملف التنفيذي الناتج مستثنى من Git). على Linux/macOS لا يلزم بناء إضافي. يطبع `X-Mufassir-Token` عشوائياً مرة واحدة محلياً (ليس في المستودع). ضعه في حقل Token في المفسّر → المصادر → جسر ملفات محلي آمن. `rootId` = `root0`, `root1`, ...
 
 ## API (`/mufassir-api/*`, `X-Mufassir-Token`)
 `roots`, `health`, `list`, `read`, `write`, `mkdir`, `delete`, `operations`. 
