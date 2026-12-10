@@ -182,7 +182,7 @@
     var expiresAt = Number(session.expires_at) || (now + (Number(session.expires_in) || 3600));
     var normalized = {
       access_token: session.access_token,
-      refresh_token: session.refresh_token || (state.session && state.session.refresh_token) || '',
+      refresh_token: session.refresh_token || (skipUser && state.session && state.session.refresh_token) || '',
       token_type: session.token_type || 'bearer',
       expires_in: Number(session.expires_in) || Math.max(0, expiresAt - now),
       expires_at: expiresAt
