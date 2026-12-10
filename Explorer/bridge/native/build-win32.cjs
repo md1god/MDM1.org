@@ -11,7 +11,15 @@ const source = path.join(dir, 'safe-fs-win32.cpp');
 const output = path.join(dir, 'safe-fs-win32.exe');
 const candidates = process.env.CXX ? [process.env.CXX] : ['clang++', 'cl', 'g++', 'C:\\Program Files\\LLVM\\bin\\clang++.exe'];
 let compiler = null;
-for (const c of candidates) { const probe = spawnSync(c, ['--version'], { encoding: 'utf8', windowsHide: true }); if (!probe.error && probe.status === 0) { compiler = c; break; } }
+for (const c of candidates) {
+  const isMsvc = path.basename(c).toLowerCase() === 'cl.exe' || c.toLowerCase() === 'cl';
+  const probe = spawnSync(c, isMsvc ? ['/Bv'] : ['--version'], { encoding: 'utf8', windowsHide: true });
+  const banner = String(probe.stdout || '') + String(probe.stderr || '');
+  if (!probe.error && (probe.status === 0 || (isMsvc && /Microsoft.*C\\/C\\+\\+|Compiler Version/i.test(banner)))) {
+    compiler = c;
+    break;
+  }
+}
 if (!compiler) {
   // Common winget MinGW location used by MDM1 development images.
   const wingetRoot = process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, 'Microsoft', 'WinGet', 'Packages') : '';
