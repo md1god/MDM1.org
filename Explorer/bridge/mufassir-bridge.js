@@ -2,11 +2,9 @@
 /* المفسّر — secure local file bridge.
    Serves the app (read-only) AND a restricted file API scoped to explicitly granted roots.
    - No access outside granted roots. Blocks path traversal, absolute paths, drive letters, UNC, NUL.
-   - Rejects symlink/reparse escape; on Windows a native helper opens + holds every
-     parent component by handle, rejects reparse points, re-checks under lock,
-     uses root-relative atomic rename; no insecure fallback. (Non-Windows retains
-     legacy checks until a POSIX openat backend is added.)
-   - Parent-component TOCTOU is not deferred to post-check scans on Windows.
+   - Windows uses a native handle-relative helper; Linux/macOS use held directory
+     descriptors and O_NOFOLLOW for every component. Unsupported hosts fail closed.
+   - File operations remain anchored to opened directory handles to avoid path races.
    - Destructive ops (delete / overwrite) require explicit confirmation.
    - Read-only mode available. Append-only operation log inside `.mufassir/` (never logs file contents/secrets).
    - CORS limited to localhost origins. Random per-run token.
@@ -91,7 +89,7 @@ function logOp(root, kind, detail) {
   // A read-only grant must stay untouched: keep the in-memory log, don't write into the root.
   if (root.readonly) return;
   try {
-    if (IS_WIN) { safeFs.append(root.real, '.mufassir/operations.log', JSON.stringify(entry) + '\n'); return; }
+    if (safeFs.IS_SECURE_SUPPORTED) { safeFs.append(root.real, '.mufassir/operations.log', JSON.stringify(entry) + '\n'); return; }
     const dir = path.join(root.real, '.mufassir');
     let dirStat;
     try { dirStat = fs.lstatSync(dir); }
@@ -225,7 +223,7 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname.startsWith('/mufassir-api/')) {
       if (!cors(req, res)) { sendJson(res, 403, { error: 'Origin غير مسموح', code: 'ORIGIN_DENIED' }); return; }   // no external site can call the bridge
       if (!auth(req)) { sendJson(res, 401, { error: 'رمز غير صالح', code: 'UNAUTHORIZED' }); return; }
-      const api = url.pathname.slice('/mufassir-api/'.length);
+      const api = url.pathname.slice('/mufassir-api/'.length);\n      if (!safeFs.IS_SECURE_SUPPORTED) { sendJson(res, 503, { error: 'secure filesystem backend unavailable on this platform', code: 'SAFE_FS_UNAVAILABLE' }); return; }
 
       if (api === 'roots' && req.method === 'GET') {
         sendJson(res, 200, { roots: Object.keys(roots).map(id => ({ id, name: roots[id].name, readonly: roots[id].readonly })) }); return;
