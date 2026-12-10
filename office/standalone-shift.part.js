@@ -31,7 +31,7 @@
   /* ── device notifications ─────────────────────────────────────────── */
   var notifyLast = {};
   function notifyOn() {
-    try { return typeof Notification !== 'undefined' && Notification.permission === 'granted' && state.settings && state.settings.deviceNotify !== false; } catch (e) { return false; }
+    try { return typeof Notification !== 'undefined' && Notification.permission === 'granted' && settings.deviceNotify !== false; } catch (e) { return false; }
   }
   function appNotify(title, body, tag) {
     if (!notifyOn()) return;
@@ -50,7 +50,7 @@
   function askNotifyPermission() {
     if (typeof Notification === 'undefined') { if (window.MDM1PWA) MDM1PWA.toast('جهازك/متصفحك لا يدعم الإشعارات.'); return Promise.resolve(false); }
     return Notification.requestPermission().then(function (p) {
-      if (p === 'granted') { state.settings.deviceNotify = true; saveNow(); appNotify('✅ الإشعارات تعمل', 'سأخبرك بما أنجزه الموظفون وبما يحتاج موافقتك.', 'test'); }
+      if (p === 'granted') { settings.deviceNotify = true; saveSettings(); saveNow(); appNotify('✅ الإشعارات تعمل', 'سأخبرك بما أنجزه الموظفون وبما يحتاج موافقتك.', 'test'); }
       else if (window.MDM1PWA) MDM1PWA.toast('لم تُمنح صلاحية الإشعارات؛ فعّلها من إعدادات المتصفح للموقع.');
       return p === 'granted';
     });
@@ -153,7 +153,7 @@
       state.teamChat.push({ id: uuid(), senderId: ag.id, senderName: ag.name + ' (دوام تلقائي)', senderAvatar: ag.avatar || '🤖', role: 'assistant', text: msg, at: nowIso() });
       saveState();
       appNotify('✅ ' + ag.name, msg, 'duty-' + d.id);
-      if (typeof telegramNotify === 'function' && state.settings && state.settings.telegramChatId) telegramNotify('✅ *' + ag.name + '*\\n' + msg);
+      if (typeof telegramNotify === 'function' && settings.telegramChatId) telegramNotify('✅ *' + ag.name + '*\\n' + msg);
       return { id: d.id, taskId: task.id, agentId: ag.id, status: 'done', message: String(msg || '') };
     }).catch(function (e) {
       var detail = shiftErrorText(e);

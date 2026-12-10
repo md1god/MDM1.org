@@ -137,8 +137,9 @@
     if (!items.length) { card.innerHTML = '<h2>📣 النشر اليومي</h2><p>لا توجد حزم بعد.</p>'; return; }
     var list = items.slice().reverse(), item = list[idx], ps = promoState(), day = item.date;
     var tg = item.telegram || {};
+    var itemUrl = /^https?:\/\//i.test(String(item.url || '')) ? String(item.url) : '';
     var html = '<h2>📣 النشر اليومي</h2>' +
-      '<p><strong>' + esc(item.title) + '</strong> — <a href="' + esc(item.url) + '" target="_blank" rel="noopener">' + esc(item.url) + '</a><br><small>' + esc(day) + ' • ' + (item.source === 'ai' ? 'مولَّد بنموذج ذكاء اصطناعي' : 'قالب جاهز من وصف الصفحة') + ' • 🔥 أيام متتالية: ' + promoStreak() +
+      '<p><strong>' + esc(item.title) + '</strong> — ' + (itemUrl ? '<a href="' + esc(itemUrl) + '" target="_blank" rel="noopener">' + esc(itemUrl) + '</a>' : esc(item.url || '')) + '<br><small>' + esc(day) + ' • ' + (item.source === 'ai' ? 'مولَّد بنموذج ذكاء اصطناعي' : 'قالب جاهز من وصف الصفحة') + ' • 🔥 أيام متتالية: ' + promoStreak() +
       (tg.owner === 'sent' ? ' • وصلتك نسخة على تليجرام' : '') + (tg.channel === 'sent' ? ' • نُشر على القناة' : '') + '</small></p>' +
       (list.length > 1 ? '<select id="promoDay">' + list.map(function (x, i) { return '<option value="' + i + '"' + (i === idx ? ' selected' : '') + '>' + esc(x.date + ' — ' + x.title) + '</option>'; }).join('') + '</select>' : '') +
       promoBoxes(item, day, ps, PROMO_PLATFORMS) +

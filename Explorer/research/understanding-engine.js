@@ -186,6 +186,7 @@
     function validRef(ref) { return typeof ref === 'string' && !!allowedRefs[ref]; }
     var claims = [], rejected = [];
     parsed.claims.slice(0, 20).forEach(function (c) {
+      if (!c || typeof c !== 'object') { rejected.push({ reason: 'invalid-entry' }); return; }
       var refs = Array.isArray(c.ayahRefs) ? c.ayahRefs : [], ids = Array.isArray(c.evidenceIds) ? c.evidenceIds : [];
       var badRefs = refs.filter(function (r) { return !validRef(r); });
       var badIds = ids.filter(function (id) { return !evidenceMap[id]; });
@@ -194,7 +195,9 @@
         confidence: Math.max(0, Math.min(0.95, Number(c.confidence) || 0)) });
     });
     var counters = parsed.counterevidence.slice(0, 12).filter(function (c) {
-      return String(c.text || '').trim() && (c.ayahRefs || []).every(validRef) && (c.evidenceIds || []).every(function (id) { return !!evidenceMap[id]; });
+      if (!c || typeof c !== 'object') return false;
+      var refs = Array.isArray(c.ayahRefs) ? c.ayahRefs : [], ids = Array.isArray(c.evidenceIds) ? c.evidenceIds : [];
+      return String(c.text || '').trim() && refs.every(validRef) && ids.every(function (id) { return !!evidenceMap[id]; });
     }).map(function (c) { return { text: String(c.text).slice(0, 1200), ayahRefs: c.ayahRefs || [], evidenceIds: c.evidenceIds || [] }; });
     return { ok: true, claims: claims, counterevidence: counters, rejected: rejected,
       status: rejected.length || (!claims.length && parsed.status === 'supported') ? 'insufficient' : parsed.status,
@@ -259,16 +262,20 @@
       return (keys || []).every(function (key) { return claimSupportsLayer(key, refItems, evidenceItems); });
     }
     var agreements = (parsed.agreements || []).filter(function (x) {
+      if (!x || typeof x !== 'object') return false;
       return String(x.statement || '').trim() && Array.isArray(x.layerKeys) && unique(x.layerKeys, String).length >= 2 &&
         validClaimLayers(x.layerKeys) && validRefs(x.ayahRefs) && validEvidence(x.evidenceIds) &&
         ((x.ayahRefs || []).length > 0 || (x.evidenceIds || []).length > 0) && claimSupportMatches(x.layerKeys, x.ayahRefs, x.evidenceIds);
     }).slice(0, 12);
     var disagreements = (parsed.disagreements || []).filter(function (x) {
-      return String(x.issue || '').trim() && Array.isArray(x.positions) && x.positions.length >= 2 &&
+      if (!x || typeof x !== 'object' || !Array.isArray(x.positions) || x.positions.length < 2) return false;
+      if (x.positions.some(function (p) { return !p || typeof p !== 'object'; })) return false;
+      return String(x.issue || '').trim() &&
         unique(x.positions.map(function (p) { return p.layerKey; }), String).length >= 2 &&
         x.positions.every(function (p) { return claimLayerKeys[p.layerKey] && String(p.position || '').trim() && validRefs(p.ayahRefs) && validEvidence(p.evidenceIds) && ((p.ayahRefs || []).length > 0 || (p.evidenceIds || []).length > 0) && claimSupportsLayer(p.layerKey, p.ayahRefs, p.evidenceIds); });
     }).slice(0, 12);
     var synthesisClaims = (parsed.synthesisClaims || []).filter(function (x) {
+      if (!x || typeof x !== 'object') return false;
       return String(x.text || '').trim() && Array.isArray(x.layerKeys) && x.layerKeys.length > 0 &&
         validClaimLayers(x.layerKeys) && validRefs(x.ayahRefs) && validEvidence(x.evidenceIds) &&
         ((x.ayahRefs || []).length > 0 || (x.evidenceIds || []).length > 0) && claimSupportMatches(x.layerKeys, x.ayahRefs, x.evidenceIds);

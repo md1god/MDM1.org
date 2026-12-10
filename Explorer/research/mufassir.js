@@ -302,6 +302,7 @@
                   letterTrack.ayahs = surah.ayahs.map(function (x, i) { var txt = x.text; if (i === 0 && n !== 1 && n !== 9 && Quran.normalizeForSearch(txt).indexOf(basmala) === 0) { txt = Quran.normalizeForSearch(txt).slice(basmala.length); } return RS.normalizeLetters(txt); });
                   letterTrack.letters = [].concat.apply([], letterTrack.ayahs);
                   letterTrack.mode = 'proportional';
+                  if (RS.buildLetterTimeline) letterTrack.timeline = RS.buildLetterTimeline(letterTrack.ayahs, 8);
                 }
                 var tm = await loadAyahTiming(n, recitation.style);
                 if (tm && letterTrack.key === key) letterTrack.timing = tm;
@@ -311,10 +312,17 @@
           if (!letterTrack.ayahs) return null;
           var res = window.MufassirResonance.alignLetter(letterTrack.timing, letterTrack.ayahs, a.currentTime, a.duration);
           letterTrack.mode = res.mode === 'none' ? letterTrack.mode : res.mode;
+          var RSx = window.MufassirResonance;
+          if (res.mode !== 'ayah-timing' && letterTrack.timeline && RSx.letterAtFraction && a.duration) { letterTrack.mode = 'weighted-estimate'; return RSx.letterAtFraction(letterTrack.timeline, a.currentTime / a.duration); }
           return res.letter;
         },
         alignment: function () { return letterTrack.mode || 'unknown'; },
-        generate: generateWithFallback
+        generate: function (system, prompt) {
+          var list = providerList().filter(usable);
+          if (!list.length) { var ce = new Error('اربط مزوّداً وفعّل موافقة الإرسال من «الموصلات»'); ce.code = 'CONSENT_REQUIRED'; return Promise.reject(ce); }
+          // Try every usable provider and model in order: one failing model must not disable the reading.
+          return runWithProviders(list, { system: system, prompt: prompt, maxTokens: 1500, temperature: 0.3 }).then(function (o) { return { text: o.text, model: (o.usedProvider || '') + (o.usedModel ? ' / ' + o.usedModel : ''), attempts: o.attempts }; });
+        }
       });
       if (sec === 'home') return await renderHome(content);
       if (sec === 'projects') return await renderProjects(content);
@@ -662,17 +670,6 @@
       var out = arr.map(function (x) { return { a: Number(x.ayah), s: Number(x.start_time) / 1000, e: Number(x.end_time) / 1000 }; }).filter(function (x) { return isFinite(x.s) && isFinite(x.e) && x.e > x.s; });
       return out.length ? out : null;
     } catch (e) { return null; }
-  }
-  /* try the selected model first, then the other usable connected models: one dead endpoint should not end the reading */
-  async function generateWithFallback(system, prompt) {
-    var list = [state.provider].concat(state.providers || []).filter(function (p, i, arr) { return p && usable(p) && p.enabled !== false && arr.findIndex(function (q) { return sameProvider(q, p); }) === i; }).slice(0, 4);
-    if (!list.length) { var ce = new Error('اربط مزوّداً وفعّل موافقة الإرسال من «الموصلات»'); ce.code = 'CONSENT_REQUIRED'; throw ce; }
-    var errors = [];
-    for (var i = 0; i < list.length; i++) {
-      try { var o = await Providers.generate(list[i], { system: system, prompt: prompt, maxTokens: 1500, temperature: 0.3 }); if (o && o.text) return o.text; errors.push((list[i].model || list[i].type) + ': رد فارغ'); }
-      catch (e) { errors.push((list[i].model || list[i].type) + ': ' + (e && e.message || e)); }
-    }
-    throw new Error('فشلت كل المحاولات (' + list.length + ' نموذج): ' + errors.join(' | '));
   }
   function ensureRecitation() {
     if (recitation) return recitation;
@@ -1395,11 +1392,13 @@
     });
     on('mqAgent', 'click', async function () {
       if (!last) return; var ag = document.getElementById('mqAgentOut'), btn = document.getElementById('mqAgent');
+      var list = providerList().filter(usable);
+      if (!list.length) { ag.textContent = 'اربط مزوّداً وفعّل موافقة الإرسال من «الموصلات».'; return; }
       var runs = []; try { runs = (JSON.parse(localStorage.getItem('mufassir.resonance.runs')) || []).slice(0, 8).map(function (x) { return { label: x.label, kind: x.kind, summary: x.summary }; }); } catch (e) { runs = []; }
       var system = 'أنت وكيل إحصاء في مختبر استكشاف القرآن. تقرأ نتائج اختبار تكرار حروف فواتح السور المقطعة. قواعد صارمة: (1) لا تعطِ أي حرف معنى ولا تربط بينه وبين رقم أو آية أو تفسير. (2) لكل ملاحظة اذكر التفسير البديل الأبسط (طول السورة، موضوعها، أسلوبها، شيوع الحرف) واختباراً يفرّق بينها. (3) فرّق بين الدلالة الاسمية والمصحّحة، ولا تسمِّ شيئاً اكتشافاً. (4) إن كانت النتائج ضمن الصدفة فقل ذلك صراحة. (5) اقترح ثلاث تجارب بالأرخص أولاً، منها مقارنة صوتية بين قرّاء إن وُجدت قياسات.';
       var prompt = 'نتائج الاختبار (JSON):\n' + JSON.stringify({ nominal: last.nominalSignificant, expected: last.expectedByChance, corrected: last.significantAfterCorrection, rows: last.rows.map(function (x) { return { s: x.surah, open: x.opening, nums: x.numbers, enr: Math.round(x.enrichment * 100) / 100, p: Math.round(x.p * 1000) / 1000, pAdj: Math.round(x.pAdj * 1000) / 1000 }; }) }) + (runs.length ? '\n\nقياسات صوتية محفوظة (JSON):\n' + JSON.stringify(runs) : '') + '\n\nاقرأ النتائج وفق القواعد.';
       btn.disabled = true; ag.textContent = 'الوكيل يقرأ…';
-      try { var otext = await generateWithFallback(system, prompt); ag.textContent = (otext || 'لم يرجع الوكيل نصاً.') + '\n\n— فرضيات من نموذج لغوي على إحصاء آلي، وليست دليلاً ولا تفسيراً.'; if (window.MufassirNotify) window.MufassirNotify.notify('انتهت قراءة الوكيل', 'نتائج الحروف المقطعة جاهزة.', { tag: 'mufassir-reading', hiddenOnly: true }); }
+      try { var o = await runWithProviders(list, { system: system, prompt: prompt, maxTokens: 1500, temperature: 0.3 }); ag.textContent = (o.text || 'لم يرجع الوكيل نصاً.') + '\n\n— فرضيات من نموذج لغوي على إحصاء آلي، وليست دليلاً ولا تفسيراً.'; if (window.MufassirNotify) window.MufassirNotify.notify('انتهت قراءة الوكيل', 'نتائج الحروف المقطعة جاهزة.', { tag: 'mufassir-reading', hiddenOnly: true }); }
       catch (e) { ag.textContent = 'تعذّر تشغيل الوكيل: ' + (e && e.message || e); }
       btn.disabled = false;
     });
@@ -1538,8 +1537,8 @@
   }
   function providerName(p) { var pr = Providers.PROVIDER_PRESETS.filter(function (x) { return x.id === p.presetId; })[0]; return pr ? pr.label.split(' — ')[0] : (p.type || 'custom'); }
   async function runWithProviders(list, req) {
-    try { return await Providers.generateWithFallback(list, req); }
-    catch (e) { if (e && e.errors) e.message = 'كل المزوّدات فشلت: ' + e.errors.map(function (x) { return x.provider + ' → ' + x.error; }).join(' | ').slice(0, 500); throw e; }
+    try { return await Providers.generateResilient(list, req); }
+    catch (e) { if (e && e.errors) e.message = 'كل المزوّدات فشلت: ' + e.errors.map(function (x) { return x.provider + (x.model ? '/' + x.model : '') + ' → ' + (x.friendly || x.error); }).join(' | ').slice(0, 600); throw e; }
   }
   /* Refresh each provider's model list (and optionally ping it) in parallel; one failure never blocks the others. */
   async function syncProviders(withPing) {

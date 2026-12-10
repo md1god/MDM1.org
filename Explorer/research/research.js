@@ -54,7 +54,8 @@
     // split compound questions on conjunctions / question marks
     var parts = q.split(/\s*(?:\?|؟|؛|\.|\n)\s*/).filter(Boolean);
     parts = parts.reduce(function (all, part) {
-      var split = part.split(/(?<=\s)و(?=ال)/u).map(function (x) { return x.trim(); }).filter(Boolean);
+      // No lookbehind: older Safari versions fail to parse it and would break the whole app.
+      var split = part.split(/\s+و(?=ال)/u).map(function (x) { return x.trim(); }).filter(Boolean);
       return all.concat(split);
     }, []);
     if (parts.length > 1) subs = parts;
@@ -502,7 +503,7 @@
   }
 
   function evidenceFingerprint(value) {
-    var s = String(value || '').replace(/\\s+/g, ' ').trim();
+    var s = String(value || '').replace(/\s+/g, ' ').trim();
     var a = 0x811c9dc5, b = 0x9e3779b9;
     for (var i = 0; i < s.length; i++) {
       var code = s.charCodeAt(i);
@@ -517,7 +518,7 @@
     (Array.isArray(list) ? list : []).forEach(function (e) {
       if (!e) return;
       var sourceIdentity = e.sourceUrl || e.apiUrl || e.source || e.file || e.title || '';
-      var passage = String(e.text || e.snippet || '').replace(/\\s+/g, ' ').trim();
+      var passage = String(e.text || e.snippet || '').replace(/\s+/g, ' ').trim();
       var key = e.chunkId != null && String(e.chunkId)
         ? 'chunk:' + String(e.chunkId)
         : (sourceIdentity

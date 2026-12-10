@@ -74,6 +74,27 @@
     for (var i = 0; i < clean.length; i++) { var c = LETTER_ALIAS[clean[i]] || clean[i]; if (LETTERS.indexOf(c) >= 0) out.push(c); }
     return out;
   }
+  /* Duration-weighted letter timeline for the approximate time mapping.
+     A uniform one-letter-per-tick mapping races ahead during madd (ا/و/ي) and
+     pauses between ayahs. This is still an estimate, never a pronunciation
+     detector: exact alignment needs real ayah timings. */
+  function buildLetterTimeline(groups, pauseWeight) {
+    var letters = [], cumulative = [], total = 0, list = Array.isArray(groups) ? groups : [];
+    list.forEach(function (group, groupIndex) {
+      var items = Array.isArray(group) ? group : normalizeLetters(group);
+      items.forEach(function (ch) { letters.push(ch); total += /[اوي]/.test(ch) ? 4 : 1; cumulative.push(total); });
+      if (groupIndex < list.length - 1) total += Math.max(0, Number(pauseWeight) || 0);
+    });
+    return { letters: letters, cumulative: cumulative, total: total };
+  }
+  function letterAtFraction(timeline, fraction) {
+    if (!timeline || !timeline.letters.length || !(timeline.total > 0)) return null;
+    var target = Math.max(0, Math.min(1, Number(fraction) || 0)) * timeline.total;
+    if (target >= timeline.total) return timeline.letters[timeline.letters.length - 1];
+    var lo = 0, hi = timeline.cumulative.length - 1;
+    while (lo < hi) { var mid = (lo + hi) >> 1; if (timeline.cumulative[mid] <= target) lo = mid + 1; else hi = mid; }
+    return timeline.letters[lo];
+  }
   function hslToRgb(h, s, l) { h /= 360; var a = s * Math.min(l, 1 - l), f = function (n) { var k = (n + h * 12) % 12; return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }; return [Math.round(f(0) * 255), Math.round(f(8) * 255), Math.round(f(4) * 255)]; }
 
   /* ---------- measurements ---------- */
@@ -175,8 +196,8 @@
       holds: { count: dwell.length, meanSec: dwell.length ? Math.round(dwell.reduce(function (a, b) { return a + b; }, 0) / dwell.length * 100) / 100 : 0, maxSec: dwell.length ? Math.round(Math.max.apply(null, dwell) * 100) / 100 : 0 },
       onsets: { count: onsets.length, perSec: duration ? Math.round(onsets.length / duration * 10) / 10 : 0, gapVariation: Math.round(cv * 100) / 100 },
       rhythm: bestR > 0.25 ? { periodSec: Math.round(bestLag * dt * 100) / 100, strength: Math.round(bestR * 100) / 100 } : null,
-      nasalBandShare: Math.round(nasal * 100), topVowelCells: top,
-      letters: letters.length ? { alignment: 'الحرف يُقدَّر من توقيت الآية إن توفّر (راجع حقل alignment) وإلا بالتناسب على السورة كلها؛ وليس مواءمة صوتية دقيقة', perLetter: letters } : null
+      nasalBandShare: Math.min(100, Math.round(nasal * 100)), topVowelCells: top,
+      letters: letters.length ? { alignment: 'الحرف يُقدَّر من توقيت الآية إن توفّر (راجع حقل alignment) وإلا بتقدير زمني على السورة كلها؛ وليس مواءمة صوتية دقيقة', perLetter: letters } : null
     };
   }
   function describe(s) {
@@ -192,7 +213,8 @@
     out.push('هذه قياسات للأداء الصوتي والتسجيل، وليست معنى للآيات ولا تفسيراً.');
     return out.join('\n');
   }
-  var AGENT_SYSTEM = 'أنت «وكيل قراءة الصوت» في مختبر استكشاف القرآن. تتلقى قياسات آلية مأخوذة من تسجيل تلاوة (نغمة، رنينات مجرى الصوت التقريبية، مدّات، بدايات نطق، إيقاع). ' +
+  var AGENT_SYSTEM = 'اكتب لقارئ غير متخصص بعربية بسيطة وجمل قصيرة، ولا تذكر مصطلحاً تقنياً (F1 وF2 والغنّة والتردد) إلا ومعه معناه بين قوسين بكلمات عادية. لا تزد على 250 كلمة. اجعل ردك بهذا الترتيب بعناوين قصيرة: «ما الذي لاحظته» (ثلاث نقاط كحد أقصى)، «ماذا قد يعني وماذا لا يعني»، «كيف نتأكد» (تجربة سهلة واحدة أو اثنتان). ' +
+    'أنت «وكيل قراءة الصوت» في مختبر استكشاف القرآن. تتلقى قياسات آلية مأخوذة من تسجيل تلاوة (نغمة، رنينات مجرى الصوت التقريبية، مدّات، بدايات نطق، إيقاع). ' +
     'مهمتك: اقتراح أنماط أو فرضيات قابلة للاختبار فقط. قواعد صارمة: (1) لا تفسّر الآيات ولا تربط شكلاً أو رقماً بمعنى ديني. (2) لكل ملاحظة اذكر: القياس الذي تستند إليه، والتفسير البديل الأبسط (القارئ، المقام، جودة التسجيل، الضغط الصوتي، حجم الجمهور)، وتجربة تفرّق بينها (قارئ آخر، سورة أخرى، نفس الصوت بتسجيل آخر). ' +
     '(3) لا تدّعِ اكتشافاً؛ سمِّ كل شيء «فرضية» وقدّر ثقتك. (4) إن كانت القياسات ضعيفة أو غير كافية فقل ذلك صراحة. (5) اختم بثلاث تجارب مقارنة مقترحة بالترتيب الأرخص أولاً.';
   /* skill given to the reading agent: how to read the numbered, coloured, shaped letter code */
@@ -228,7 +250,7 @@
       '<div class="mf-row-actions" style="margin-top:.6rem"><button class="mf-btn" type="button" id="rsTapPlayer">حلّل التلاوة الجارية</button><button class="mf-btn" type="button" id="rsMic">الميكروفون</button><label class="mf-btn">ملف صوتي<input id="rsFile" type="file" accept="audio/*" hidden /></label><button class="mf-btn" type="button" id="rsStop">إيقاف وقراءة</button></div>' +
       ''+ '<div id="rsLegend" style="display:flex;flex-wrap:wrap;gap:3px;margin-top:.6rem;direction:rtl" aria-label="ألوان الحروف">' + LETTERS.map(function (c) { var y = letterSymbol(c); return '<span title="' + y.colorName + ' ' + y.shapeName + '" style="display:inline-flex;align-items:center;gap:3px;min-width:3.4em;justify-content:center;border:1px solid rgba(120,100,60,.35);border-radius:6px;padding:1px 4px;font-weight:700;background:#fffdf6;color:#1a1408"><span style="color:' + y.color + ';' + (y.color === '#050505' ? '' : 'text-shadow:0 0 1px #0006;') + '">' + y.num + '</span>' + c + '<span style="color:' + y.color + ';font-size:.9em">' + y.glyph + '</span></span>'; }).join('') + '</div><p class="mf-muted" style="margin:.3rem 0 0">كل حرف داخل رمز: رقمه (1–28) يحدّد الحرف بدقة، ولونه من 7 ألوان صريحة تتكرر كل سبعة حروف، وشكل رمزه (● ■ ▲ ★) يدل على مجموعته من سبعة. عند تشغيل سورة يُلوَّن الرسم بالحرف الجاري تقريباً (بحسب توقيت الآيات إن توفّر وتطابق مع طول التسجيل، وإلا بالتناسب على السورة كلها فلا تعتمد عليه).</p>' + '<audio id="rsAudio" controls style="width:100%;margin-top:10px" hidden></audio><p id="rsLive" class="mf-muted">الصوت يُحلَّل على جهازك ولا يُرفع.</p></div>' +
       '<div class="mf-card"><h3>وكيل قراءة الصوت</h3><div id="rsReport" class="mf-muted" style="white-space:pre-line" aria-live="polite">ابدأ الاستماع ثم اضغط «إيقاف وقراءة».</div>' +
-      '<div class="mf-row-actions" style="margin-top:.6rem"><button class="mf-btn primary" type="button" id="rsAgent" disabled>اطلب من الوكيل قراءة القياسات</button></div><div id="rsAgentOut" class="mf-muted" style="white-space:pre-wrap;margin-top:.6rem" aria-live="polite"></div></div>';
+      '<div class="mf-row-actions" style="margin-top:.6rem"><button class="mf-btn primary" type="button" id="rsAgent">اطلب من الوكيل قراءة القياسات</button></div><div id="rsAgentOut" class="mf-muted" style="white-space:pre-wrap;margin-top:.6rem" aria-live="polite"></div></div>';
     var $ = function (id) { return content.querySelector('#' + id); };
     var canvas = $('rsCanvas'), g = canvas.getContext('2d'), audio = $('rsAudio');
     var W = canvas.width, H = canvas.height, closed = false, frameId = 0;
@@ -242,7 +264,7 @@
       if (ctx.state === 'suspended') ctx.resume();
     }
     function detach() { if (node) { try { if (node.__elementSource) node.disconnect(analyser); else node.disconnect(); } catch (e) {} node = null; } if (stream && stream.__ownTracks) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
-    function begin(text) { frames = []; started = 0; last = null; fluxHist = []; lastOnset = -1; prevSpec = null; label = text || ''; lastSummary = null; $('rsAgent').disabled = true; $('rsAgentOut').textContent = ''; g.fillStyle = '#030303'; g.fillRect(0, 0, W, H); }
+    function begin(text) { frames = []; started = 0; last = null; fluxHist = []; lastOnset = -1; prevSpec = null; label = text || ''; lastSummary = null; $('rsAgentOut').textContent = ''; g.fillStyle = '#030303'; g.fillRect(0, 0, W, H); }
     function attachStream(s, own, text, fromPlayer) { ensure(); detach(); begin(text); usingPlayer = !!fromPlayer; stream = s; if (own) stream.__ownTracks = true; node = ctx.createMediaStreamSource(stream); node.connect(analyser); }
 
     /* the tap on the persistent recitation player never reroutes its sound: captureStream copies it */
@@ -285,7 +307,7 @@
       for (k = Math.floor(250 / width); k <= Math.floor(350 / width); k++) nasalSum += spec[k];
       for (k = Math.floor(150 / width); k <= Math.floor(3000 / width); k++) bandSum += spec[k];
       var ltr = usingPlayer && opts.letterAt ? opts.letterAt() : null;
-      var rec = { t: now, letter: ltr || '', level: level, f0: Math.round(f0), f1: fm ? fm.f1 : 0, f2: fm ? fm.f2 : 0, cent: Math.round(cent), nasal: bandSum ? nasalSum / bandSum * 8 : 0, onset: onset };
+      var rec = { t: now, letter: ltr || '', level: level, f0: Math.round(f0), f1: fm ? fm.f1 : 0, f2: fm ? fm.f2 : 0, cent: Math.round(cent), nasal: bandSum ? Math.min(1, nasalSum / bandSum) : 0, onset: onset };
       if (frames.length < 24000) frames.push(rec);
       return rec;
     }
@@ -366,7 +388,6 @@
       detach(); audio.pause();
       var s = analyzeRun(frames); lastSummary = s;
       $('rsReport').textContent = describe(s);
-      $('rsAgent').disabled = !s;
       if (s) saveRun({ at: Date.now(), kind: kind, label: label, summary: s });
     }
     $('rsStop').addEventListener('click', finish);
@@ -390,23 +411,41 @@
       var p = audio.play(); if (p) p.catch(function () {});
     });
     audio.addEventListener('ended', finish);
+    /* Free, offline reading: rule-based observations from the measurements, with no model and no account. */
+    function localReading(s) {
+      var out = ['قراءة محلية آلية (بلا نموذج لغوي ولا اتصال):', ''];
+      out.push('• ما سُجّل: ' + describe(s).split('\n').slice(0, -1).join('\n• '));
+      var notes = [];
+      if (s.holds && s.holds.count >= 5 && s.holds.maxSec >= 1) notes.push('وُجدت مدّات طويلة (أطولها ' + s.holds.maxSec + ' ث): قارن مواضعها بمواضع المدّ في النص قبل أي استنتاج.');
+      if (s.onsets && s.onsets.gapVariation > 0.6) notes.push('فواصل النطق غير منتظمة (تباين ' + s.onsets.gapVariation + '): قد يكون الأداء حرّ الإيقاع، أو يكون الكشف تأثر بالضجيج.');
+      if (s.onsets && s.onsets.gapVariation <= 0.35 && s.onsets.count > 12) notes.push('فواصل النطق منتظمة نسبياً (تباين ' + s.onsets.gapVariation + ').');
+      if (s.rhythm) notes.push('ظهر إيقاع متكرر كل ' + s.rhythm.periodSec + ' ث: افحص هل يتكرر مع نهايات الآيات.');
+      if (s.nasalBandShare >= 12) notes.push('حصة نطاق الغنّة مرتفعة نسبياً (' + s.nasalBandShare + '٪): قارنها بتسجيل آخر لنفس القارئ قبل الجزم.');
+      if (s.voicedPct < 40) notes.push('المنطوق ' + s.voicedPct + '٪ فقط: قد يكون الصوت خافتاً أو الالتقاط ناقصاً، فأعد التسجيل بصوت أوضح.');
+      out.push('', '• ملاحظات قابلة للاختبار (فرضيات لا نتائج):');
+      (notes.length ? notes : ['لا شيء لافت في هذا التسجيل وحده. كرر على تسجيلين آخرين قبل أي ملاحظة.']).forEach(function (n) { out.push('  – ' + n); });
+      out.push('', 'للحصول على فرضيات أعمق من نموذج لغوي اربط مزوّداً من «الموصلات».');
+      return out.join('\n');
+    }
     $('rsAgent').addEventListener('click', async function () {
       var out = $('rsAgentOut');
-      if (!lastSummary) return;
-      if (!opts.generate) { out.textContent = 'اربط مزوّد نموذج من «الموصلات» (وفعّل موافقة الإرسال إن كان خارجياً) ليقرأ الوكيل القياسات.'; return; }
-      out.textContent = 'الوكيل يقرأ القياسات…'; $('rsAgent').disabled = true;
-      try { var prior = loadRuns().filter(function (r) { return r.kind === kind && r.summary !== lastSummary; }).slice(0, 4).map(function (r) { return { label: r.label, summary: r.summary }; });
-        var text = await opts.generate(AGENT_SYSTEM, buildPrompt(label, Object.assign({}, lastSummary, { alignment: opts.alignment ? opts.alignment() : 'unknown' }), prior));
+      if (!lastSummary && node) finish();
+      if (!lastSummary) { out.textContent = 'لا توجد قياسات بعد. شغّل التلاوة أو الميكروفون أو اختر ملفاً صوتياً حتى تظهر شدة أعلى من 0٪، ثم اضغط هنا.'; return; }
+      var summary = lastSummary, btn = $('rsAgent'), local = localReading(summary) + '\n\n— قياسات آلية وفرضيات، وليست دليلاً ولا تفسيراً.';
+      if (!opts.generate) { out.textContent = local; return; }
+      out.textContent = 'الوكيل يقرأ القياسات…'; btn.disabled = true;
+      try { var prior = loadRuns().filter(function (r) { return r.kind === kind && r.summary !== summary; }).slice(0, 4).map(function (r) { return { label: r.label, summary: r.summary }; });
+        var got = await opts.generate(AGENT_SYSTEM, buildPrompt(label, Object.assign({}, summary, { alignment: opts.alignment ? opts.alignment() : 'unknown' }), prior)), text = got && got.text !== undefined ? got.text : got, who = got && got.model ? '\n\n(قرأه: ' + got.model + (got.attempts > 1 ? ' بعد ' + (got.attempts - 1) + ' محاولة فاشلة' : '') + ')' : '';
         if (root.MufassirNotify) root.MufassirNotify.notify('انتهت قراءة الوكيل', 'جاهزة فرضيات الوكيل حول قياسات الصوت.', { tag: 'mufassir-reading', hiddenOnly: true });
-        out.textContent = (text || 'لم يرجع الوكيل نصاً.') + '\n\n— فرضيات من نموذج لغوي على قياسات آلية، وليست دليلاً ولا تفسيراً.'; }
-      catch (e) { out.textContent = 'تعذر تشغيل الوكيل: ' + (e && e.message || e); }
-      $('rsAgent').disabled = false;
+        out.textContent = (text || local) + who + '\n\n— فرضيات من نموذج لغوي على قياسات آلية، وليست دليلاً ولا تفسيراً.'; }
+      catch (e) { var why = e && e.errors && e.errors.length ? e.errors.slice(0, 4).map(function (x) { return '– ' + (x.model ? x.provider + ' / ' + x.model : x.provider) + ': ' + (x.friendly || x.error); }).join('\n') : (e && e.message) || ''; out.textContent = 'تعذّر على كل النماذج المتصلة الرد الآن، فهذه قراءة محلية بدلها:\n' + (why ? why + '\n' : '') + '\n' + local; }
+      btn.disabled = false;
     });
     stopCurrent = function () { closed = true; detach(); root.cancelAnimationFrame(frameId); try { audio.pause(); } catch (e) {} if (fileUrl) URL.revokeObjectURL(fileUrl); };
     loop();
   }
 
-  return { alignLetter: alignLetter, LETTERS: LETTERS, letterHue: letterHue, letterColor: letterColor, letterSymbol: letterSymbol, normalizeLetters: normalizeLetters, mount: mount, stop: stop, modeFor: modeFor, plate: plate, pitch: pitch, formants: formants, analyzeRun: analyzeRun, describe: describe, buildPrompt: buildPrompt, AGENT_SYSTEM: AGENT_SYSTEM,
+  return { alignLetter: alignLetter, LETTERS: LETTERS, buildLetterTimeline: buildLetterTimeline, letterAtFraction: letterAtFraction, letterHue: letterHue, letterColor: letterColor, letterSymbol: letterSymbol, normalizeLetters: normalizeLetters, mount: mount, stop: stop, modeFor: modeFor, plate: plate, pitch: pitch, formants: formants, analyzeRun: analyzeRun, describe: describe, buildPrompt: buildPrompt, AGENT_SYSTEM: AGENT_SYSTEM,
     /* back-compat for older callers/tests */
     summarize: function (samples, flashes) { var v = (samples || []).filter(function (s) { return s.level > 0.02 && s.hz > 0; }); if (v.length < 10) return null; var hz = v.map(function (s) { return s.hz; }).sort(function (a, b) { return a - b; }); return { samples: v.length, median: Math.round(hz[Math.floor(hz.length / 2)]), low: Math.round(hz[Math.floor(hz.length * 0.1)]), high: Math.round(hz[Math.floor(hz.length * 0.9)]), level: Math.round(v.reduce(function (t, s) { return t + s.level; }, 0) / v.length * 100), silence: Math.round((samples.length - v.length) / samples.length * 100), flashes: flashes || 0 }; },
     report: function (kind, now) { if (!now) return describe(null); return 'وسيط التردد الغالب ' + now.median + ' هرتز، ومعظمه بين ' + now.low + ' و' + now.high + '.\nهذه قياسات للأداء الصوتي والمسجل، وليست معنى للآيات ولا تفسيراً.'; } };

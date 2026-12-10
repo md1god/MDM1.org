@@ -71,7 +71,8 @@
       var node = walker.currentNode;
       if (node.nodeType === Node.COMMENT_NODE) { remove.push(node); continue; }
       var tag = node.tagName.toLowerCase();
-      if (!ALLOWED_TAGS[tag]) { remove.push(node); continue; }
+      // Own-property check: ALLOWED_TAGS['constructor'] must not pass via Object.prototype.
+      if (!Object.prototype.hasOwnProperty.call(ALLOWED_TAGS, tag)) { remove.push(node); continue; }
       Array.prototype.slice.call(node.attributes).forEach(function (attr) {
         var name = attr.name.toLowerCase();
         if (name.indexOf('on') === 0 || name === 'style' || name === 'srcdoc' || name === 'formaction' || name === 'xmlns') { node.removeAttribute(attr.name); return; }
@@ -80,7 +81,7 @@
           if (!clean) node.removeAttribute(attr.name); else node.setAttribute(attr.name, clean);
           return;
         }
-        if (!ALLOWED_ATTRS[name] && name.indexOf('data-') !== 0) node.removeAttribute(attr.name);
+        if (!Object.prototype.hasOwnProperty.call(ALLOWED_ATTRS, name) && name.indexOf('data-') !== 0) node.removeAttribute(attr.name);
       });
     }
     remove.forEach(function (node) { if (node.parentNode) node.parentNode.removeChild(node); });

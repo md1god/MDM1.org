@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>معاينة حية لصفحات الويب مع تعديل فوري للـHTML وCSS وJS | MDM1</title>
+<meta name="description" content="تطبيق ويب يتيح لك كتابة HTML وCSS وJavaScript في محررات منفصلة ويعرض النتيجة مباشرةً دون الحاجة لإعادة تحميل الصفحة، مع إظهار الأخطاء ومزايا الاستيراد والتصدير.">
+<link rel="canonical" href="https://mdm1.org/apps/live-code-preview.html">
+<meta property="og:title" content="معاينة حية لصفحات الويب مع تعديل فوري للـHTML وCSS وJS">
+<meta property="og:description" content="تطبيق ويب يتيح لك كتابة HTML وCSS وJavaScript في محررات منفصلة ويعرض النتيجة مباشرةً دون الحاجة لإعادة تحميل الصفحة، مع إظهار الأخطاء ومزايا الاستيراد والتصدير.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/live-code-preview.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app .row {  
+  display: flex;  
+  flex-direction: column;  
+  margin-bottom: var(--gold-dim);  
+}  
+
+.app .row label {  
+  margin-bottom: 4px;  
+  color: var(--gold);  
+}  
+
+.app .textarea {  
+  width: 100%;  
+  box-sizing: border-box;  
+  background: var(--dark);  
+  color: var(--light);  
+  border: 1px solid var(--gold-dim);  
+  padding: 4px;  
+}  
+
+.app .button {  
+  margin-right: 8px;  
+}  
+
+.app .out {  
+  border: 1px solid var(--gold);  
+  overflow: auto;  
+}  
+
+.app .badge {  
+  white-space: pre-wrap;  
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "CodeStage", "url": "https://mdm1.org/apps/live-code-preview.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف يتم تحديث المعاينة؟", "acceptedAnswer": {"@type": "Answer", "text": "عند كتابة أو تعديل أي جزء في محررات HTML أو CSS أو JavaScript، يتم تجميع المحتوى وتحديث مساحة النتيجة مباشرةً دون الحاجة لإعادة تحميل الصفحة."}}, {"@type": "Question", "name": "هل يتم تشغيل كود JavaScript المكتوب؟", "acceptedAnswer": {"@type": "Answer", "text": "الكود يُدرج في المعاينة كجزء من النص، لكن تشغيله غير مدعوم في هذه النسخة لتقليل المخاطر الأمنية."}}, {"@type": "Question", "name": "كيف يمكن حفظ عمليتي والعمل عليها لاحقًا؟", "acceptedAnswer": {"@type": "Answer", "text": "استخدم زر “تصدير” لإنشاء ملف JSON يحتوي على جميع التعليمات، ويمكنك استيراده لاحقًا عبر زر “استيراد”."}}, {"@type": "Question", "name": "ماذا يحدث إذا كان هناك خطأ في الكود؟", "acceptedAnswer": {"@type": "Answer", "text": "تظهر رسالة الخطأ في المربع الأحمر تحت مساحة المعاينة، لتسهيل التعرف على المشكلة وإصلاحها."}}, {"@type": "Question", "name": "هل يمكن تعديل المظهر ليتناسب مع سمات الموقع؟", "acceptedAnswer": {"@type": "Answer", "text": "التطبيق يستخدم أصناف الموقع المتوفرة (.card, .row, .button …) ويتبع المتغيّرات اللونية العامة، لذا يندمج تلقائيًا مع السمة المظلمة/الذهب الموجودة."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">CodeStage</h1>
+  <p class="page-sub">تطبيق ويب يتيح لك كتابة HTML وCSS وJavaScript في محررات منفصلة ويعرض النتيجة مباشرةً دون الحاجة لإعادة تحميل الصفحة، مع إظهار الأخطاء ومزايا الاستيراد والتصدير.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><p>يمكنك معاينة صفحاتك مباشرةً أثناء كتابة الكود، حيث يتم تحديث العرض لحظيًا مع كل تعديل في أقسام HTML أو CSS أو JavaScript، دون الحاجة لإعادة تحميل الصفحة يدويًا. يوفّر هذا التطبيق محرّرات منفصلة لكل لغة برمجة، ويظهر النتيجة داخل مساحة مخصصة لتجربة سريعة وشاملة، بالإضافة إلى إظهار رسائل الأخطاء التي قد تظهر أثناء الكتابة، ما يساعد على اكتشاف المشكلات وتصحيحها فورًا. كما يدعم تصدير المشروع إلى ملف JSON واستيراده مرة أخرى لتسهيل عملية الحفظ والمشاركة.</p>  
+
+<div class="app card">  
+  <div class="row divider">  
+    <label class="label" for="html">HTML</label>  
+    <textarea id="html" class="textarea" rows="6" placeholder="اكتب كود HTML هنا"></textarea>  
+  </div>  
+
+  <div class="row divider">  
+    <label class="label" for="css">CSS</label>  
+    <textarea id="css" class="textarea" rows="4" placeholder="اكتب كود CSS هنا"></textarea>  
+  </div>  
+
+  <div class="row divider">  
+    <label class="label" for="js">JavaScript</label>  
+    <textarea id="js" class="textarea" rows="4" placeholder="اكتب كود JavaScript هنا"></textarea>  
+  </div>  
+
+  <div class="row">  
+    <button id="reset" class="button sec">إعادة تعيين</button>  
+    <button id="export" class="button">تصدير</button>  
+    <button id="importBtn" class="button sec">استيراد</button>  
+    <input type="file" id="importFile" accept=".json" style="display:none;">  
+  </div>  
+
+  <div class="out card" id="preview" style="min-height:150px; margin-top:var(--gold-dim); padding:var(--gold-dim); background:var(--dark); color:var(--light);"></div>  
+
+  <pre id="error" class="badge" style="margin-top:var(--gold-dim); color:var(--gold-bright);"></pre>  
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف يتم تحديث المعاينة؟</h3><p>عند كتابة أو تعديل أي جزء في محررات HTML أو CSS أو JavaScript، يتم تجميع المحتوى وتحديث مساحة النتيجة مباشرةً دون الحاجة لإعادة تحميل الصفحة.</p><h3>هل يتم تشغيل كود JavaScript المكتوب؟</h3><p>الكود يُدرج في المعاينة كجزء من النص، لكن تشغيله غير مدعوم في هذه النسخة لتقليل المخاطر الأمنية.</p><h3>كيف يمكن حفظ عمليتي والعمل عليها لاحقًا؟</h3><p>استخدم زر “تصدير” لإنشاء ملف JSON يحتوي على جميع التعليمات، ويمكنك استيراده لاحقًا عبر زر “استيراد”.</p><h3>ماذا يحدث إذا كان هناك خطأ في الكود؟</h3><p>تظهر رسالة الخطأ في المربع الأحمر تحت مساحة المعاينة، لتسهيل التعرف على المشكلة وإصلاحها.</p><h3>هل يمكن تعديل المظهر ليتناسب مع سمات الموقع؟</h3><p>التطبيق يستخدم أصناف الموقع المتوفرة (.card, .row, .button …) ويتبع المتغيّرات اللونية العامة، لذا يندمج تلقائيًا مع السمة المظلمة/الذهب الموجودة.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="offline-bilingual-word-dictionary.html" style="color:var(--gold-bright);font-weight:700">قاموس ثنائي اللغة فوري دون إنترنت مع قارئ PDF</a><span style="opacity:.75"> — قاموس ثنائي اللغة محلي يعمل دون إنترنت: ابحث بالكتابة أو من نص محدد، واحفظ الكلمات في دفتر ملاحظات، وافتح…</span></li><li style="margin:.5rem 0"><a href="offline-newsletter-guide.html" style="color:var(--gold-bright);font-weight:700">دليل النشرات الإخبارية: تطوير الويب وجافا سكريبت وريأكت</a><span style="opacity:.75"> — دليل مصنف للنشرات الإخبارية في تطوير الويب وجافا سكريبت وريأكت: بحث فوري، تصفية حسب الفئة، حفظ المفضلة…</span></li><li style="margin:.5rem 0"><a href="offline-pass-generator.html" style="color:var(--gold-bright);font-weight:700">مولد كلمة مرور فريدة من كلمة رئيسية وموقع الويب</a><span style="opacity:.75"> — أداة توليد كلمة مرور فريدة تعتمد على كلمة مرور رئيسية واسم الموقع، تعمل بالكامل داخل المتصفح دون خادم أو…</span></li><li style="margin:.5rem 0"><a href="screen-redaction-tool.html" style="color:var(--gold-bright);font-weight:700">أداة تعديل لقطة الشاشة بالتمويه وحماية الخصوصية</a><span style="opacity:.75"> — احمِ خصوصيتك بسهولة عبر تعديل لقطات الشاشة مباشرة في المتصفح، مع تمويه المناطق الحساسة وتحميل الصورة المعدلة…</span></li><li style="margin:.5rem 0"><a href="voice-to-text-commands.html" style="color:var(--gold-bright);font-weight:700">صوت إلى نص: أوامر صوتية وتنسيق فوري</a><span style="opacity:.75"> — املأ بريدك وملاحظاتك بالصوت داخل المتصفح، طبّق أوامر مخصصة وقواعد تنسيق ذكية، ثم انسخ النتيجة فورًا دون…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-09 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+(() => {  
+  const htmlEl = document.getElementById('html');  
+  const cssEl = document.getElementById('css');  
+  const jsEl = document.getElementById('js');  
+  const preview = document.getElementById('preview');  
+  const errorBox = document.getElementById('error');  
+
+  const update = () => {  
+    try {  
+      const combined = htmlEl.value + '<style>' + cssEl.value + '</style>';  
+      preview.innerHTML = combined;  
+      errorBox.textContent = '';  
+    } catch (e) {  
+      errorBox.textContent = 'خطأ: ' + e.message;  
+    }  
+  };  
+
+  htmlEl.addEventListener('input', update);  
+  cssEl.addEventListener('input', update);  
+  jsEl.addEventListener('input', update);  
+
+  document.getElementById('reset').addEventListener('click', () => {  
+    htmlEl.value = '';  
+    cssEl.value = '';  
+    jsEl.value = '';  
+    preview.innerHTML = '';  
+    errorBox.textContent = '';  
+  });  
+
+  document.getElementById('export').addEventListener('click', () => {  
+    const data = { html: htmlEl.value, css: cssEl.value, js: jsEl.value };  
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });  
+    const url = URL.createObjectURL(blob);  
+    const a = document.createElement('a');  
+    a.href = url;  
+    a.download = 'livepreview.json';  
+    a.click();  
+    URL.revokeObjectURL(url);  
+  });  
+
+  const importFile = document.getElementById('importFile');  
+  document.getElementById('importBtn').addEventListener('click', () => importFile.click());  
+
+  importFile.addEventListener('change', () => {  
+    const file = importFile.files[0];  
+    if (!file) return;  
+    const reader = new FileReader();  
+    reader.onload = e => {  
+      try {  
+        const obj = JSON.parse(e.target.result);  
+        htmlEl.value = obj.html || '';  
+        cssEl.value = obj.css || '';  
+        jsEl.value = obj.js || '';  
+        update();  
+      } catch (err) {  
+        errorBox.textContent = 'فشل في قراءة الملف: ' + err.message;  
+      }  
+    };  
+    reader.readAsText(file);  
+    importFile.value = '';  
+  });  
+
+  // Initial render  
+  update();  
+})();
+</script>
+</body>
+</html>

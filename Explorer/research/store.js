@@ -412,7 +412,9 @@
     var newIds = {};
     list.forEach(function (c) { if (c && c.id != null) newIds[String(c.id)] = true; });
     return self.all('chunks').then(function (rows) {
-      var removed = doc ? (rows || []).filter(function (r) { return r && r.docId === doc.id && r.id != null && !newIds[String(r.id)]; }).map(function (r) { return r.id; }) : [];
+      // Match the backend's deletion scope: a colliding document id in another
+      // project is preserved there, so it must not be tombstoned here either.
+      var removed = doc ? (rows || []).filter(function (r) { return r && r.docId === doc.id && r.id != null && !newIds[String(r.id)] && (doc.projectId == null || String(r.projectId) === String(doc.projectId)); }).map(function (r) { return r.id; }) : [];
       return self.nextSyncTimestamp().then(function (now) { return self.backend.commitDocumentIndex(doc, list).then(function (out) {
         var chain = Promise.resolve();
         removed.forEach(function (id) {
