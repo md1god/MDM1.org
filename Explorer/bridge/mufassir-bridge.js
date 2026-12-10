@@ -37,6 +37,11 @@ function parseArgs(argv) {
 }
 
 const args = parseArgs(process.argv);
+const bindHost = String(args.host || '').toLowerCase().replace(/^\[|\]$/g, '');
+if (bindHost !== '127.0.0.1' && bindHost !== 'localhost' && bindHost !== '::1') {
+  console.error('رفض ربط الجسر بعنوان غير محلي؛ الجسر يدعم loopback فقط.');
+  process.exit(2);
+}
 if (!args.roots.length) { console.error('لا يوجد مجلد مصرّح. استخدم --root <المجلد>.'); process.exit(2); }
 
 const TOKEN = crypto.randomBytes(24).toString('hex');
@@ -79,7 +84,7 @@ function sendJson(res, code, obj) { const body = Buffer.from(JSON.stringify(obj)
 function readBody(req, limit) { return new Promise((resolve, reject) => { let n = 0; const chunks = []; req.on('data', (c) => { n += c.length; if (n > (limit || MAX_WRITE)) { reject(new Error('الجسم كبير جداً')); req.destroy(); return; } chunks.push(c); }); req.on('end', () => resolve(Buffer.concat(chunks))); req.on('error', reject); }); }
 function cors(req, res) {
   const origin = req.headers.origin || '';
-  const ok = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(origin);
+  const ok = /^http:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(origin);
   if (ok) { res.setHeader('Access-Control-Allow-Origin', origin); res.setHeader('Vary', 'Origin'); }
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Mufassir-Token, Authorization');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
@@ -216,7 +221,7 @@ const server = http.createServer(async (req, res) => {
         if (rel === '') { sendJson(res, 400, { error: 'المسار فارغ', code: 'PATH_INVALID' }); return; }
         const data = Buffer.from(body.base64 || '', 'base64');
         if (data.length > MAX_WRITE) { sendJson(res, 413, { error: 'الملف كبير جداً', code: 'TOO_LARGE' }); return; }
-        safeFs.writeAtomic(root.real, rel, data, Boolean(body.overwrite && body.confirm));
+        safeFs.writeAtomic(root.real, rel, data, body.overwrite === true && body.confirm === true);
         logOp(root, 'write', { path: rel, bytes: data.length, overwrite: !!body.overwrite });
         sendJson(res, 200, { ok: true, path: rel, bytes: data.length }); return;
       }
@@ -233,11 +238,11 @@ const server = http.createServer(async (req, res) => {
 
       if (api === 'delete' && req.method === 'POST') {
         const body = JSON.parse((await readBody(req)).toString('utf8') || '{}');
-        if (!body.confirm) { sendJson(res, 400, { error: 'الحذف يتطلب تأكيداً صريحاً', code: 'CONFIRM_REQUIRED' }); return; }
+        if (body.confirm !== true) { sendJson(res, 400, { error: 'الحذف يتطلب تأكيداً صريحاً', code: 'CONFIRM_REQUIRED' }); return; }
         const { root, rel } = resolveSafe(body.root, body.path || '');
         assertWritable(root);
         if (rel === '') { sendJson(res, 400, { error: 'لا يمكن حذف الجذر', code: 'PATH_ROOT' }); return; }
-        safeFs.remove(root.real, rel, !!body.recursive);
+        safeFs.remove(root.real, rel, body.recursive === true);
         logOp(root, 'delete', { path: rel });
         sendJson(res, 200, { ok: true, path: rel }); return;
       }
