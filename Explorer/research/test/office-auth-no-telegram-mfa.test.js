@@ -1,5 +1,5 @@
 'use strict';
-/* Product hardening regression: no Telegram channel linking; no two-factor/TOTP. */
+/* Product hardening regression: no Telegram/WhatsApp channel linking; no two-factor/TOTP. */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -7,16 +7,16 @@ const path = require('node:path');
 
 const source = fs.readFileSync(path.join(__dirname, '..', '..', 'office-auth.js'), 'utf8');
 
-test('Telegram linking is removed from account identity and OTP channels', () => {
+test('Telegram and WhatsApp channel linking are removed from account identity and OTP', () => {
   assert.doesNotMatch(source, /telegram|t\.me\/|tg:\/\/|تيليجرام|تليجرام/i);
-  assert.doesNotMatch(source, /<option value="telegram"|value="telegram"[^>]*تليجرام/);
-  const channels = /<select id="mdm1OtpChannel">([\s\S]*?)<\/select>/.exec(source);
-  assert.ok(channels, 'OTP channel picker still exists for WhatsApp + Google');
-  assert.doesNotMatch(channels[1], /telegram/i);
-  assert.match(channels[1], /value="whatsapp"/);
-  assert.match(channels[1], /value="google"/);
-  assert.match(source, /if \(i\.whatsapp\)/, 'WhatsApp linked identity remains');
-  assert.doesNotMatch(source, /if \(i\.telegram\)/, 'no Telegram linked identity');
+  assert.doesNotMatch(source, /whatsapp|wa\.me|واتساب/i);
+  assert.doesNotMatch(source, /mdm1OtpChannel|mdm1OtpSend|mdm1OtpVerify|mdm1OtpPhone|mdm1OtpDial|mdm1OtpCode/);
+  assert.doesNotMatch(source, /otp_send|otp_verify/);
+  // Google sign-in and linked-identity display remain.
+  assert.match(source, /function signInWithGoogle\(\)/);
+  assert.match(source, /id="mdm1AuthGoogle"/);
+  assert.match(source, /relay\('identity_get'/);
+  assert.match(source, /pkceKey/);
 });
 
 test('optional two-factor / TOTP / MFA is removed', () => {
@@ -28,10 +28,4 @@ test('optional two-factor / TOTP / MFA is removed', () => {
   ]) assert.ok(!source.includes(banned), 'must not contain ' + banned);
   assert.doesNotMatch(source, /\/factors(?:\/|')/, 'no Supabase MFA factors calls');
   assert.doesNotMatch(source, /factor_type\s*:\s*'totp'/i);
-  // OTP for WhatsApp/Google remains; login-fixation/PKCE Google sign-in remains.
-  assert.match(source, /relay\('otp_send'/);
-  assert.match(source, /relay\('otp_verify'/);
-  assert.match(source, /relay\('identity_get'/);
-  assert.match(source, /function signInWithGoogle\(\)/);
-  assert.match(source, /pkceKey/);
 });

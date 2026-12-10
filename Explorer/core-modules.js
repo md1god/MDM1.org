@@ -59,7 +59,7 @@
   var supFilter = 'open';
   function renderSupport() {
     var p = panel('support'); if (!p) return; var items = read('tickets');
-    p.appendChild(head('🎧 الدعم والطلبات الواردة', 'ضع هنا أي رسالة أو شكوى أو استفسار يصلك (واتساب، إيميل، تليجرام…) واطلب من الفريق صياغة الرد.'));
+    p.appendChild(head('🎧 الدعم والطلبات الواردة', 'ضع هنا أي رسالة أو شكوى أو استفسار يصلك (إيميل…) واطلب من الفريق صياغة الرد.'));
     var f = input('من (اسم أو رقم)', 'text', { maxlength: '80' }), s = input('الموضوع', 'text', { maxlength: '120' }), m = el('textarea', { rows: '2', placeholder: 'نص الرسالة', maxlength: '2000', 'aria-label': 'نص الرسالة' });
     var pri = el('select', { 'aria-label': 'الأولوية' }, [el('option', { value: 'normal', text: 'عادية' }), el('option', { value: 'high', text: '🔥 عاجلة' })]);
     p.appendChild(el('div', { class: 'cs-add' }, [f, s, pri, m, el('button', { type: 'button', class: 'btn btn-primary', text: '+ تسجيل', onclick: function () {

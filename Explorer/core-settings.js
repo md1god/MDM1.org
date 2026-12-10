@@ -27,7 +27,7 @@
     dev: { name: 'مطوّر', pinned: ['sandbox', 'integrations', 'audit', 'changelog'], hiddenNav: ['crm', 'votes', 'simulator', 'projects'], hiddenTop: ['promoBtn', 'shiftBtn'], landing: 'sandbox' },
     finance: { name: 'مالية وحسابات', pinned: ['pnl', 'projects', 'simulator', 'approvals'], hiddenNav: ['sandbox', 'playbooks'], hiddenTop: [], landing: 'pnl' },
     support: { name: 'دعم عملاء', pinned: ['support', 'crm', 'chat', 'notifications'], hiddenNav: ['sandbox', 'simulator'], hiddenTop: [], landing: 'support' },
-    minimal: { name: 'مبسّط', pinned: ['approvals', 'chat'], hiddenNav: ['votes', 'org', 'playbooks', 'simulator', 'scheduler', 'knowledge', 'sandbox', 'integrations', 'incident', 'changelog', 'projects', 'support', 'memos', 'kpi', 'crm'], hiddenTop: ['quickWhatsappBtn', 'quickTelegramBtn', 'quickGoogleBtn', 'shiftBtn', 'promoBtn', 'openWorkflowModalBtn'], landing: 'office' }
+    minimal: { name: 'مبسّط', pinned: ['approvals', 'chat'], hiddenNav: ['votes', 'org', 'playbooks', 'simulator', 'scheduler', 'knowledge', 'sandbox', 'integrations', 'incident', 'changelog', 'projects', 'support', 'memos', 'kpi', 'crm'], hiddenTop: ['quickGoogleBtn', 'shiftBtn', 'promoBtn', 'openWorkflowModalBtn'], landing: 'office' }
   };
   var SAFE_TOP = { killSwitchTopBtn: 1, coreAdjustBtn: 1, coreResetBtn: 1 }; // emergency + settings buttons can be moved, never hidden
 

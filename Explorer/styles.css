@@ -53,8 +53,6 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;bor
 .quick-btn:hover{background:#2a2418;transform:translateY(-1px)}
 .quick-api{border-color:rgba(201,168,76,.55);color:var(--gold-bright)}
 .quick-google{border-color:rgba(96,165,250,.5);color:#bfdbfe}
-.quick-whatsapp{border-color:rgba(37,211,102,.45);color:#86efac}
-.quick-telegram{border-color:rgba(56,189,248,.45);color:#bae6fd}
 .quick-install{border-color:var(--gold-bright);background:linear-gradient(135deg,#8b6914,var(--gold));color:#0a0805;box-shadow:0 0 14px rgba(201,168,76,.2)}
 .quick-install:hover{background:linear-gradient(135deg,var(--gold),var(--gold-bright))}
 

@@ -129,37 +129,6 @@
    ]
   },
   {
-   "id": "telegram",
-   "name": "Telegram",
-   "icon": "✈️",
-   "category": "messaging",
-   "status": "needs_setup",
-   "risk": "medium",
-   "auth": {
-    "method": "bot-token",
-    "via": "office-relay (Supabase Edge Function)",
-    "tokenStorage": "supabase-edge-secrets"
-   },
-   "scopes": {
-    "read": [
-     "incoming_messages"
-    ],
-    "write": [
-     "send_message"
-    ]
-   },
-   "defaultAccess": "read",
-   "neverAutomatic": [
-    "send_to_customers",
-    "broadcast"
-   ],
-   "setupSteps": [
-    "أنشئ بوت من BotFather وخزّن التوكن في أسرار Edge Function فقط.",
-    "ضع اسم البوت في telegram.botUsername داخل office-config.js (الاسم عام وليس سراً).",
-    "الرسائل الصادرة لجهات خارجية تمر عبر الموافقات."
-   ]
-  },
-  {
    "id": "mcp-gateway",
    "name": "MCP Gateway",
    "icon": "🔌",
@@ -230,8 +199,7 @@
   "executive-assistant": {
    "connectors": {
     "google-calendar": "read",
-    "gmail": "read",
-    "telegram": "read"
+    "gmail": "read"
    },
    "addTools": [
     "read_calendar",
@@ -322,8 +290,7 @@
   },
   "marketing-lead": {
    "connectors": {
-    "google-sheets": "read",
-    "telegram": "read"
+    "google-sheets": "read"
    },
    "addTools": [
     "read_content_calendar_sheet",
@@ -367,7 +334,6 @@
   "sales-customer-success": {
    "connectors": {
     "gmail": "read",
-    "telegram": "read",
     "google-sheets": "read"
    },
    "addTools": [
@@ -509,7 +475,6 @@
  "approvalRules": {
   "alwaysRequireApproval": [
    "send_email",
-   "send_telegram_to_external",
    "create_calendar_event_with_external_guests",
    "write_spreadsheet",
    "push_commit",
