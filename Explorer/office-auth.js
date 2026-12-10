@@ -285,6 +285,7 @@
       // This client explicitly starts Supabase PKCE, so URL hash tokens are
       // never a valid callback—even if an old PKCE marker happens to exist.
       cleanupUrl();
+      try { localStorage.removeItem(pkceKey); } catch (e) { /* storage may be unavailable */ }
       state.error = 'تجاهلتُ رمز دخول من عنوان URL؛ أعد تسجيل الدخول عبر تدفق PKCE.';
       state.loading = false;
       emit();
