@@ -34,12 +34,21 @@ function closeAll(fds) {
 }
 function openRoot(rootReal) {
   ensureSupported();
-  const fd = fs.openSync(rootReal, DIR);
-  if (!fs.fstatSync(fd).isDirectory()) {
-    fs.closeSync(fd);
-    throw error('granted root is not a directory', 'NOT_DIR');
+  const absolute = path.resolve(rootReal);
+  let current = fs.openSync(path.parse(absolute).root, DIR);
+  try {
+    for (const segment of absolute.slice(path.parse(absolute).root.length).split(path.sep).filter(Boolean)) {
+      const next = openDirAt(current, segment, false);
+      fs.closeSync(current);
+      current = next;
+    }
+    if (!fs.fstatSync(current).isDirectory()) throw error('granted root is not a directory', 'NOT_DIR');
+    const result = current;
+    current = null;
+    return result;
+  } finally {
+    if (current !== null) { try { fs.closeSync(current); } catch (_) {} }
   }
-  return fd;
 }
 function openDirAt(parentFd, name, create) {
   const target = fdPath(parentFd, name);
