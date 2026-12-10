@@ -107,6 +107,7 @@ function list(rootReal, rel) {
   });
 }
 function read(rootReal, rel, maxBytes) {
+  maxBytes = Number.isFinite(maxBytes) && maxBytes >= 0 ? Math.min(maxBytes, 64 * 1024 * 1024) : 64 * 1024 * 1024;
   return withParent(rootReal, rel, false, (parentFd, name) => {
     const fd = fs.openSync(fdPath(parentFd, name), FILE_READ | (C.O_NONBLOCK || 0));
     try {
@@ -204,7 +205,10 @@ function append(rootReal, rel, data) {
     const fd = fs.openSync(fdPath(parentFd, name),
       C.O_WRONLY | C.O_APPEND | C.O_CREAT | (C.O_NOFOLLOW || 0) | (C.O_CLOEXEC || 0) | (C.O_NONBLOCK || 0), 0o600);
     try {
-      assertRegular(fs.fstatSync(fd));
+      const st = fs.fstatSync(fd);
+      assertRegular(st);
+      // Bound the persistent operation log so a long-running bridge cannot fill the disk.
+      if (st.size > 2 * 1024 * 1024) fs.ftruncateSync(fd, 0);
       writeAll(fd, Buffer.from(String(data || ''), 'utf8'));
       fs.fsyncSync(fd);
     } finally { fs.closeSync(fd); }
