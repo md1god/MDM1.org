@@ -125,15 +125,37 @@ static bool queryAttrs(HANDLE h,ULONG& attrs,Failure& err,const std::string& wha
 
 static OBJECT_ATTRIBUTES objAttr(HANDLE root,PUNICODE_STRING name){OBJECT_ATTRIBUTES oa{};oa.Length=sizeof(oa);oa.RootDirectory=root;oa.ObjectName=name;oa.Attributes=OBJ_CASE_INSENSITIVE|OBJ_DONT_REPARSE;return oa;}
 
-static HANDLE openRoot(const std::wstring& root,Failure& err){
-  HANDLE h=CreateFileW(root.c_str(),FILE_READ_ATTRIBUTES|FILE_TRAVERSE|FILE_ADD_FILE|FILE_ADD_SUBDIRECTORY|SYNCHRONIZE,SHARE_RW,nullptr,OPEN_EXISTING,FILE_FLAG_BACKUP_SEMANTICS|FILE_FLAG_OPEN_REPARSE_POINT,nullptr);
-  if(h==INVALID_HANDLE_VALUE){err=fail("ERROR","cannot open granted root");return nullptr;}
-  ULONG attrs=0;if(!queryAttrs(h,attrs,err,"root attribute query")){CloseHandle(h);return nullptr;}
-  if(attrs&ATTR_REPARSE){CloseHandle(h);err=fail("SYMLINK_DENIED","reparse root forbidden");return nullptr;}
-  if(!(attrs&ATTR_DIRECTORY)){CloseHandle(h);err=fail("NOT_DIR","root is not a directory");return nullptr;}
-  return h;
+static bool openChildDir(HANDLE parent,const std::wstring& name,bool create,HANDLE& out,Failure& err);
+static HANDLE openRoot(const std::wstring& root,Scope& scope,Failure& err){
+  // Do not pass an absolute user path to CreateFileW: that follows intermediate
+  // junctions. Open the volume root, then walk every component relative to a
+  // held handle with OBJ_DONT_REPARSE + FILE_OPEN_REPARSE_POINT.
+  std::wstring absolute=root;
+  if(absolute.rfind(L"\\\\?\\",0)==0) absolute=absolute.substr(4);
+  if(absolute.size()<3 || absolute[1]!=L':' || (absolute[2]!=L'\\' && absolute[2]!=L'/')){
+    err=fail("ROOT_UNSUPPORTED","only absolute drive-letter roots are supported by the secure Windows backend");return nullptr;
+  }
+  std::wstring drive=absolute.substr(0,3);
+  HANDLE current=CreateFileW(drive.c_str(),FILE_READ_ATTRIBUTES|FILE_TRAVERSE|FILE_ADD_FILE|FILE_ADD_SUBDIRECTORY|SYNCHRONIZE,SHARE_RW,nullptr,OPEN_EXISTING,FILE_FLAG_BACKUP_SEMANTICS|FILE_FLAG_OPEN_REPARSE_POINT,nullptr);
+  if(current==INVALID_HANDLE_VALUE){err=fail("ERROR","cannot open volume root");return nullptr;}
+  scope.add(current);
+  ULONG attrs=0;if(!queryAttrs(current,attrs,err,"volume root attribute query"))return nullptr;
+  if((attrs&ATTR_REPARSE)||!(attrs&ATTR_DIRECTORY)){err=fail("ROOT_UNSUPPORTED","volume root is not a plain directory");return nullptr;}
+  size_t i=3;
+  while(i<absolute.size()){
+    while(i<absolute.size() && (absolute[i]==L'\\' || absolute[i]==L'/')) i++;
+    if(i>=absolute.size()) break;
+    size_t j=i;while(j<absolute.size() && absolute[j]!=L'\\' && absolute[j]!=L'/') j++;
+    std::wstring segment=absolute.substr(i,j-i);
+    if(!validComponent(segment)){err=fail("PATH_INVALID","invalid granted-root component");return nullptr;}
+    HANDLE next=nullptr;
+    if(!openChildDir(current,segment,false,next,err)) return nullptr;
+    scope.add(next);
+    current=next;
+    i=j;
+  }
+  return current;
 }
-
 static bool openChildDir(HANDLE parent,const std::wstring& name,bool create,HANDLE& out,Failure& err){
   out=nullptr;UNICODE_STRING uname;RtlInitUnicodeString(&uname,name.c_str());OBJECT_ATTRIBUTES oa=objAttr(parent,&uname);IO_STATUS_BLOCK ios{};
   NTSTATUS st=NtCreateFile(&out,FILE_READ_ATTRIBUTES|FILE_TRAVERSE|FILE_ADD_FILE|FILE_ADD_SUBDIRECTORY|SYNCHRONIZE,&oa,&ios,nullptr,0,SHARE_RW,create?FILE_OPEN_IF_X:FILE_OPEN_X,FILE_DIRECTORY_FILE|FILE_OPEN_FOR_BACKUP_INTENT|FILE_OPEN_REPARSE_POINT|FILE_SYNCHRONOUS_IO_NONALERT,nullptr,0);
@@ -217,8 +239,7 @@ int main(){
     getString(input,"op",op);getString(input,"root",rootS);getString(input,"rel",rel);getString(input,"dataBase64",dataB64);getString(input,"appendBase64",appendB64);getBool(input,"overwrite",overwrite);getBool(input,"recursive",recursive);getBool(input,"confirm",confirm);(void)appendB64;(void)confirm;
     if(op.empty()||rootS.empty()){emitErr(fail("ERROR","op + root required"));return 0;}if(rel.find('\0')!=std::string::npos){emitErr(fail("PATH_NUL","NUL forbidden"));return 0;}
     std::vector<std::wstring> segs=splitRel(rel);for(const auto& seg:segs){if(!validComponent(seg)){emitErr(fail("PATH_INVALID","invalid component"));return 0;}}
-    Failure err;HANDLE root=openRoot(wide(rootS),err);if(!root){emitErr(err);return 0;}Scope rootScope; // hold root separately
-    // Keep root handle alive in local; Scope rootScope cannot adopt or it would close at end too early; close at end manually.
+    Failure err;Scope rootScope;HANDLE root=openRoot(wide(rootS),rootScope,err);if(!root){emitErr(err);return 0;}
     bool good=false;
     if(op=="list"){Scope scope;HANDLE dir=nullptr;if(!holdDir(root,segs,scope,dir,err))goto done;std::vector<Entry> entries;if(!listDir(dir,entries,err))goto done;std::sort(entries.begin(),entries.end(),[](const Entry&a,const Entry&b){return utf8(a.name)<utf8(b.name);});std::string out="\"entries\":[";bool first=true;std::string relPrefix=rel;for(const auto& e:entries){if(!first)out+=",";first=false;std::string childRel=relPrefix.empty()?utf8(e.name):relPrefix+"/"+utf8(e.name);out+="{";out+="\"name\":"+jsonEscape(utf8(e.name));out+=",\"kind\":"+std::string(e.directory?"\"directory\"":"\"file\"");out+=",\"size\":"+std::to_string(e.size);out+=",\"symlink\":"+std::string(e.reparse?"true":"false");out+=",\"path\":"+jsonEscape(childRel);out+="}";}out+="]";if(!good){}emitOk(out);good=true;goto done;}
     if(op=="read"){if(segs.empty()){err=fail("PATH_INVALID","empty path");goto done;}Scope scope;HANDLE parent=nullptr;if(!holdParent(root,segs,false,scope,parent,err))goto done;UNICODE_STRING n;RtlInitUnicodeString(&n,segs.back().c_str());OBJECT_ATTRIBUTES oa=objAttr(parent,&n);IO_STATUS_BLOCK ios{};HANDLE h=nullptr;NTSTATUS st=NtCreateFile(&h,FILE_READ_DATA|FILE_READ_ATTRIBUTES|SYNCHRONIZE,&oa,&ios,nullptr,0,SHARE_RW,FILE_OPEN_X,FILE_NON_DIRECTORY_FILE|FILE_OPEN_REPARSE_POINT|FILE_SYNCHRONOUS_IO_NONALERT,nullptr,0);if(!ok(st)){err=ntFail(st,"open read");goto done;}{ULONG attrs=0;if(!queryAttrs(h,attrs,err)){NtClose(h);goto done;}if(attrs&ATTR_REPARSE){NtClose(h);err=fail("SYMLINK_DENIED","final reparse point forbidden");goto done;}if(attrs&ATTR_DIRECTORY){NtClose(h);err=fail("NOT_FILE","is directory");goto done;}}std::vector<unsigned char> bytes;if(!readHandle(h,bytes,64ull*1024*1024,err)){NtClose(h);goto done;}NtClose(h);emitOk(std::string("\"base64\":")+jsonEscape(b64enc(bytes))+",\"bytes\":"+std::to_string(bytes.size()));good=true;goto done;}
@@ -228,7 +249,7 @@ int main(){
     if(op=="append"){if(segs.empty()){err=fail("PATH_INVALID","empty log path");goto done;}std::vector<unsigned char> bytes;if(!b64dec(dataB64,bytes)){err=fail("ERROR","invalid base64");goto done;}if(!appendRel(root,segs,bytes,err))goto done;emitOk();good=true;goto done;}
     err=fail("ERROR","unknown op");goto done;
 done:
-    if(!good)emitErr(err);if(root)NtClose(root);return 0;
+    if(!good)emitErr(err);return 0;
   }catch(const FailureErr& f){emitErr(f);}catch(const std::exception& e){emitErr(fail("ERROR",e.what()));}catch(...){emitErr(fail("ERROR","native helper exception"));}return 0;
 }
 
