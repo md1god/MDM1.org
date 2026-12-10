@@ -75,7 +75,7 @@
     return AUTH.redirectTo || (location.origin + location.pathname);
   }
   function readStored() {
-    return safeJson(localStorage.getItem(storageKey), null);
+    try { return safeJson(localStorage.getItem(storageKey), null); } catch (e) { return null; }
   }
   function storeSession(session) {
     try {
@@ -266,10 +266,11 @@
     var code = u.searchParams.get('code');
     var hashParams = new URLSearchParams(u.hash.replace(/^#/, ''));
     var implicitToken = hashParams.get('access_token');
-    if (!code && !implicitToken && !u.searchParams.get('error_description')) return false;
+    var callbackError = u.searchParams.get('error') || u.searchParams.get('error_description') || hashParams.get('error') || hashParams.get('error_description');
+    if (!code && !implicitToken && !callbackError) return false;
 
-    if (u.searchParams.get('error') || u.searchParams.get('error_description')) {
-      state.error = u.searchParams.get('error_description') || u.searchParams.get('error') || 'فشل تسجيل الدخول.';
+    if (callbackError) {
+      state.error = u.searchParams.get('error_description') || u.searchParams.get('error') || hashParams.get('error_description') || hashParams.get('error') || 'فشل تسجيل الدخول.';
       cleanupUrl();
       state.loading = false;
       emit();
