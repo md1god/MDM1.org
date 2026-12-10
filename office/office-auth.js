@@ -4,8 +4,8 @@
    Google-only sign-in plus optional phone-channel OTP linking through the
    office-relay. Sign-in sessions come from Supabase Auth REST; OTP/identity
    calls go to OFFICE_CONFIG.messaging.relayUrl with the access token.
-   This is an EXTRA layer: the private office passphrase is still required to
-   open the page. Supabase publishable key and function URL are public by
+   Google identity gates account-backed messaging and sync; static page access
+   remains public. Supabase publishable key and function URL are public by
    design; no service-role key, Google client secret, bot token or model key
    belongs here (model keys stay on the user's device only).
    ========================================================================== */
@@ -168,7 +168,10 @@
   }
   function loadUser() {
     if (!state.session || !state.session.access_token) return Promise.resolve(null);
-    return api('/user', { token: state.session.access_token }).then(function (user) {
+    var sessionAtStart = state.session;
+    var epochAtStart = sessionEpoch;
+    return api('/user', { token: sessionAtStart.access_token }).then(function (user) {
+      if (epochAtStart !== sessionEpoch || state.session !== sessionAtStart) return null;
       state.user = user || null;
       state.factors = Array.isArray(user && user.factors) ? user.factors : [];
       state.error = null;
@@ -176,6 +179,7 @@
       emit();
       return user;
     }).catch(function (e) {
+      if (epochAtStart !== sessionEpoch || state.session !== sessionAtStart) return null;
       if (e.status === 401 || e.status === 403) {
         clearSession();
         state.error = 'انتهت جلسة الحساب — سجّل الدخول مجدداً.';
@@ -192,18 +196,22 @@
     var expiresAt = Number(session.expires_at) || (now + (Number(session.expires_in) || 3600));
     var normalized = {
       access_token: session.access_token,
-      refresh_token: session.refresh_token || (state.session && state.session.refresh_token) || '',
+      refresh_token: session.refresh_token || (skipUser && state.session && state.session.refresh_token) || '',
       token_type: session.token_type || 'bearer',
       expires_in: Number(session.expires_in) || Math.max(0, expiresAt - now),
       expires_at: expiresAt
     };
+    sessionEpoch++;
     state.session = normalized;
+    if (!skipUser) { state.user = null; state.factors = []; state.enroll = null; state.aal = 'aal1'; state.nextLevel = 'aal1'; state.requiresTotp = false; }
     state.error = null;
     storeSession(normalized);
     if (skipUser) { computeAal(); emit(); return Promise.resolve(normalized); }
     return loadUser().then(function () { return normalized; });
   }
   function clearSession() {
+    sessionEpoch++;
+    refreshPromise = null;
     state.session = null;
     state.user = null;
     state.factors = [];
@@ -213,18 +221,35 @@
     state.requiresTotp = false;
     storeSession(null);
   }
+  var refreshPromise = null;
+  var sessionEpoch = 0;
   function ensureToken() {
     if (!enabled) return Promise.reject(new Error('تسجيل الدخول غير مفعّل في هذا النشر.'));
     if (!state.session) return Promise.reject(new Error('سجّل الدخول من زر «الحساب» أولاً.'));
     var until = Number(state.session.expires_at) * 1000 - Date.now();
     if (until > 60000 && state.session.access_token) return Promise.resolve(state.session.access_token);
     if (!state.session.refresh_token) return Promise.resolve(state.session.access_token);
-    return api('/token?grant_type=refresh_token', {
-      method: 'POST',
-      body: { refresh_token: state.session.refresh_token }
-    }).then(function (s) {
-      return adoptSession(s, true).then(function () { return state.session.access_token; });
+    if (refreshPromise) return refreshPromise;
+    var refreshToken = state.session.refresh_token;
+    var refreshEpoch = sessionEpoch;
+    var request = api('/token?grant_type=refresh_token', {
+      method: 'POST', body: { refresh_token: refreshToken }
+    }).then(function (session) {
+      if (refreshEpoch !== sessionEpoch || !state.session || state.session.refresh_token !== refreshToken) {
+        throw new Error('تغيرت جلسة الحساب أثناء تجديدها؛ سجّل الدخول مجدداً.');
+      }
+      return adoptSession(session, true).then(function () { return state.session.access_token; });
+    }).catch(function (error) {
+      if (refreshEpoch === sessionEpoch && state.session && state.session.refresh_token === refreshToken) {
+        clearSession(); state.error = 'تعذّر تجديد جلسة الحساب.'; emit();
+      }
+      throw error;
     });
+    var tracked;
+    tracked = request.then(function (token) { if (refreshPromise === tracked) refreshPromise = null; return token; },
+      function (error) { if (refreshPromise === tracked) refreshPromise = null; throw error; });
+    refreshPromise = tracked;
+    return tracked;
   }
 
   function cleanupUrl() {
@@ -269,28 +294,13 @@
         .then(function () { state.loading = false; emit(); return true; });
     }
     if (implicitToken) {
-      /* Login-fixation guard: a token in the URL hash is accepted only while a sign-in that this browser started
-         is pending (its PKCE marker exists). A crafted link carrying someone else's token is dropped. */
-      var pending = ''; try { pending = localStorage.getItem(pkceKey) || ''; } catch (e) { pending = ''; }
-      if (!pending) {
-        cleanupUrl();
-        state.error = 'تجاهلتُ رابط دخول لم يبدأ من هذا المتصفح. اضغط تسجيل الدخول من جديد.';
-        state.loading = false;
-        emit();
-        return true;
-      }
-      try { localStorage.removeItem(pkceKey); } catch (e) { /* storage may be unavailable */ }
-      var sess = {
-        access_token: implicitToken,
-        refresh_token: hashParams.get('refresh_token') || '',
-        expires_in: Number(hashParams.get('expires_in')) || 3600,
-        expires_at: Number(hashParams.get('expires_at')) || (Math.floor(Date.now() / 1000) + 3600),
-        token_type: hashParams.get('token_type') || 'bearer'
-      };
+      // Supabase sign-in is explicitly PKCE; URL hash tokens are never accepted.
       cleanupUrl();
-      state.loading = true;
-      return adoptSession(sess).catch(function (e) { state.error = e.message; })
-        .then(function () { state.loading = false; emit(); return true; });
+      try { localStorage.removeItem(pkceKey); } catch (e) { /* storage may be unavailable */ }
+      state.error = 'تجاهلتُ رمز دخول من عنوان URL؛ أعد تسجيل الدخول عبر تدفق PKCE.';
+      state.loading = false;
+      emit();
+      return true;
     }
     return false;
   }
@@ -302,19 +312,28 @@
     state.loading = true;
     var until = Number(saved.expires_at) * 1000 - Date.now();
     if (until <= 60000 && saved.refresh_token) {
-      return api('/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: saved.refresh_token } })
-        .then(function (s) { return adoptSession(s, true); })
-        .catch(function () { clearSession(); state.error = 'تعذّر تجديد جلسة الحساب.'; return null; })
-        .then(function () { return loadUser(); })
-        .then(function () { state.loading = false; emit(); return true; });
+      var restoreEpoch = sessionEpoch;
+      return ensureToken().then(function () { return loadUser(); })
+        .then(function (user) { state.loading = false; emit(); return Boolean(user && state.session); })
+        .catch(function () {
+          if (restoreEpoch === sessionEpoch && state.session === saved) {
+            clearSession();
+            state.error = 'تعذّر تجديد جلسة الحساب.';
+          }
+          state.loading = false;
+          emit();
+          return Boolean(state.session && state.session.access_token);
+        });
     }
     if (until <= 0) { clearSession(); state.loading = false; emit(); return Promise.resolve(false); }
-    return loadUser().then(function () { state.loading = false; emit(); return true; });
+    return loadUser().then(function () { state.loading = false; emit(); return Boolean(state.session); });
   }
 
   /* ── public actions ─────────────────────────────────────────────────────── */
   function signInWithGoogle() {
     if (!enabled) return Promise.reject(new Error('تسجيل الدخول غير مفعّل في هذا النشر.'));
+    sessionEpoch++;
+    refreshPromise = null;
     var verifier = randomVerifier();
     localStorage.setItem(pkceKey, verifier);
     return challengeOf(verifier).then(function (challenge) {
@@ -435,7 +454,7 @@
     if (!s.configured) return '⚠️ تسجيل الدخول غير مهيّأ في هذا النشر.';
     if (s.loading) return '⏳ جارٍ استعادة جلسة الحساب...';
     if (s.error) return '⚠️ ' + s.error;
-    if (!s.signedIn) return '🔒 المكتب مقفل — تسجيل الدخول بحساب Google إلزامي لقراءة بياناتك من Supabase.';
+    if (!s.signedIn) return '🔒 سجّل الدخول بحساب Google للوصول إلى بيانات الحساب والمزامنة.';
     if (!s.googleReady) return '⚠️ الحساب الحالي (' + esc(s.provider) + ') غير مسموح به داخل المكتب. سجّل الدخول بحساب Google.';
     if (s.requiresTotp) return '🔐 الحساب مرتبط (' + esc(s.email) + ') — مطلوب رمز المصادقة الثنائية لتفعيل الإرسال.';
     return '✅ هوية Google مؤكدة' + (s.email ? ' — ' + esc(s.email) : '') +
