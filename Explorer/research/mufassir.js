@@ -845,7 +845,7 @@
       var html = '<section class="mf-card mf-quran-surah"><h3>' + esc(surah.name) + '</h3><p class="mf-muted">' + esc(t('quranSurahNumberPrefix')) + surah.number + ' · ' + surah.ayah_count + esc(t('quranAyahsCount')) + '</p>';
       if (surah.basmala_display && surah.basmala_text) html += '<p class="mf-quran-basmala">' + esc(surah.basmala_text) + '</p>';
       html += '<div class="mf-quran-ayah-list">' + surah.ayahs.map(function (ayah) {
-        return '<div class="mf-quran-ayah" id="quran-ayah-' + surah.number + '-' + ayah.number + '"><span class="mf-quran-number">' + ayah.number + '</span><span class="mf-quran-ayah-text">' + esc(ayah.text) + '</span><button type="button" class="mf-btn mf-quran-copy" data-copy-ayah="' + ayah.number + '" title="' + esc(t('copyAyah')) + '">⧉ ' + esc(t('copy')) + '</button></div>';
+        return '<div class="mf-quran-ayah" id="quran-ayah-' + esc(String(surah.number)) + '-' + esc(String(ayah.number)) + '"><span class="mf-quran-number">' + esc(String(ayah.number)) + '</span><span class="mf-quran-ayah-text">' + esc(ayah.text) + '</span><button type="button" class="mf-btn mf-quran-copy" data-copy-ayah="' + esc(String(ayah.number)) + '" title="' + esc(t('copyAyah')) + '">⧉ ' + esc(t('copy')) + '</button></div>';
       }).join('') + '</div></section>';
       var view = document.getElementById('quranSurahView'); if (view) view.innerHTML = html;
       if (view) Array.prototype.forEach.call(view.querySelectorAll('[data-copy-ayah]'), function (button) {
