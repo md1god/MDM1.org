@@ -86,13 +86,10 @@ function assertWritable(root) { if (root.readonly) { const e = new Error('الم
 function logOp(root, kind, detail) {
   const entry = { t: new Date().toISOString(), kind, detail: sanitize(detail) };
   root.log.push(entry); if (root.log.length > 2000) root.log.shift();
-  // A read-only grant must stay untouched: keep the in-memory log, don't write into the root.
-  if (root.readonly) return;
-  try {
-    if (!safeFs.IS_SECURE_SUPPORTED) return;
-    safeFs.append(root.real, '.mufassir/operations.log', JSON.stringify(entry) + '\n');
-    return;
-  } catch (e) { /* logging must never break operations */ }
+  // A read-only grant must stay untouched: keep the in-memory log only.
+  if (root.readonly || !safeFs.IS_SECURE_SUPPORTED) return;
+  try { safeFs.append(root.real, '.mufassir/operations.log', JSON.stringify(entry) + '\n'); }
+  catch (e) { /* logging must never break the requested operation */ }
 }
 function sanitize(d) { if (!d) return {}; const o = {}; for (const k of Object.keys(d)) { if (k === 'content' || k === 'text' || k === 'data' || k === 'base64' || k === 'token') continue; o[k] = d[k]; } return o; }
 
@@ -100,20 +97,6 @@ const SKIP = new Set(['.git', 'node_modules', '.mufassir', '.DS_Store', '$RECYCL
 
 function sendJson(res, code, obj) { const body = Buffer.from(JSON.stringify(obj), 'utf8'); res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': body.length }); res.end(body); }
 function readBody(req, limit) { return new Promise((resolve, reject) => { let n = 0; const chunks = []; req.on('data', (c) => { n += c.length; if (n > (limit || MAX_WRITE)) { reject(new Error('الجسم كبير جداً')); req.destroy(); return; } chunks.push(c); }); req.on('end', () => resolve(Buffer.concat(chunks))); req.on('error', reject); }); }
-function readFileNoFollow(abs, maxBytes) {
-  let fd = null;
-  try {
-    fd = fs.openSync(abs, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0));
-    const st = fs.fstatSync(fd);
-    if (!st.isFile()) { const e = new Error('ليس ملفاً'); e.code = 'NOT_FILE'; throw e; }
-    if (st.size > maxBytes) { const e = new Error('الملف كبير جداً'); e.code = 'TOO_LARGE'; throw e; }
-    return fs.readFileSync(fd);
-  } catch (e) {
-    if (e && e.code === 'ELOOP') { e.code = 'SYMLINK_DENIED'; e.message = 'الروابط الرمزية ممنوعة'; }
-    throw e;
-  } finally { if (fd !== null) { try { fs.closeSync(fd); } catch (e) {} } }
-}
-
 function cors(req, res) {
   const origin = req.headers.origin || '';
   const ok = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(origin);
