@@ -14243,5 +14243,12 @@
       "hi",
       "ru"
     ]
+  },
+  {
+    "number": "أداة",
+    "slug": "../tools/instant-text-statistics",
+    "title": "عدّاد النص اللحظي",
+    "date": "2026-12-10T07:00:00.000Z",
+    "kind": "tool"
   }
 ]

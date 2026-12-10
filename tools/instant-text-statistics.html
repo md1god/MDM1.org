@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>عدّاد فوري للأحرف والكلمات والجمل والفقرات | MDM1</title>
+<meta name="description" content="أداة مجانية تعمل في المتصفح لعدّ الأحرف والكلمات والجمل والفقرات مباشرة أثناء الكتابة أو اللصق، مع تحديث فوري ودقة في التعامل مع المسافات والأسطر.">
+<link rel="canonical" href="https://mdm1.org/tools/instant-text-statistics.html">
+<meta property="og:title" content="عدّاد فوري للأحرف والكلمات والجمل والفقرات">
+<meta property="og:description" content="أداة مجانية تعمل في المتصفح لعدّ الأحرف والكلمات والجمل والفقرات مباشرة أثناء الكتابة أو اللصق، مع تحديث فوري ودقة في التعامل مع المسافات والأسطر.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/tools/instant-text-statistics.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "عدّاد النص اللحظي", "url": "https://mdm1.org/tools/instant-text-statistics.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل تُحفظ النصوص أو تُرسل إلى خادم؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، تتم كل عمليات العدّ داخل المتصفح ولا يغادر النص جهازك."}}, {"@type": "Question", "name": "هل تتحدث النتائج تلقائيًا؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، يُعاد الحساب فور أي كتابة أو لصق أو حذف أو تعديل."}}, {"@type": "Question", "name": "كيف تُحسب الجمل دون علامات ترقيم؟", "acceptedAnswer": {"@type": "Answer", "text": "إذا لم توجد علامة نهاية جملة، يُعدّ الجزء النصي غير الفارغ جملة واحدة، وتُضاف الجمل المكتملة بعلامات الوقف."}}, {"@type": "Question", "name": "هل تُحسب الأسطر الفارغة ضمن الفقرات؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، تُحتسب الفقرات غير الفارغة فقط، ولا تزيد الأسطر الفارغة المتكررة العدد."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/tools/" class="nav-back">كل الأدوات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · أدوات مجانية</div>
+  <h1 class="page-title">عدّاد النص اللحظي</h1>
+  <p class="page-sub">أداة مجانية تعمل في المتصفح لعدّ الأحرف والكلمات والجمل والفقرات مباشرة أثناء الكتابة أو اللصق، مع تحديث فوري ودقة في التعامل مع المسافات والأسطر.</p>
+</header>
+<main class="page-content">
+<div class="tool"><div class="card"><div class="out" id="out"><p>نعم، هذه أداة مجانية تعمل بالكامل داخل متصفحك وتحسب لك عدد الأحرف والكلمات والجمل والفقرات فور كتابة النص أو لصقه أو تعديله. لا تحتاج إلى تسجيل أو تثبيت، ولا يغادر النص جهازك إطلاقًا. اكتب في المساحة المخصصة وسترى النتائج تتغير تلقائيًا مع كل ضغطة مفتاح. يفيدك العدّاد في تحسين المقالات والمنشورات والرسائل والواجبات الدراسية، وفي الالتزام بحدود عدد الأحرف أو الكلمات المطلوبة. يحسب عدد الأحرف شاملًا المسافات وعلامات الترقيم وفواصل الأسطر، ويستخرج الكلمات من تسلسل المحارف غير المسافية، ويحدد الجمل من علامات الوقف المتاحة، ويعد الفقرات غير الفارغة. جرّب اللصق أو الحذف أو التفريغ الكامل وستبقى الأرقام مطابقة للمحتوى الحالي بدقة.</p><label for="textInput">النص المراد عدّه</label><textarea id="textInput" rows="9" placeholder="اكتب أو الصق النص هنا..." style="width:100%;box-sizing:border-box;padding:10px;font-size:16px;line-height:1.6;"></textarea><div style="margin-top:10px;"><button id="clearBtn" type="button">تفريغ النص</button></div><div style="margin-top:14px;padding:10px;border:1px solid #cccccc;"><div><b>عدد الأحرف:</b> <b id="charCount">0</b></div><div><b>عدد الكلمات:</b> <b id="wordCount">0</b></div><div><b>عدد الجمل:</b> <b id="sentenceCount">0</b></div><div><b>عدد الفقرات:</b> <b id="paragraphCount">0</b></div></div><small>يُحدَّث العدّ تلقائيًا مع كل كتابة أو لصق أو حذف، ويشمل عدّ الأحرف المسافات وعلامات الترقيم وفواصل الأسطر.</small><ul><li>استخدم زر التفريغ لإعادة كل الأرقام إلى الصفر.</li><li>الأسطر الفارغة لا تُحتسب فقرات.</li><li>المسافات المتكررة لا تنشئ كلمات إضافية.</li></ul></div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>هل تُحفظ النصوص أو تُرسل إلى خادم؟</h3><p>لا، تتم كل عمليات العدّ داخل المتصفح ولا يغادر النص جهازك.</p><h3>هل تتحدث النتائج تلقائيًا؟</h3><p>نعم، يُعاد الحساب فور أي كتابة أو لصق أو حذف أو تعديل.</p><h3>كيف تُحسب الجمل دون علامات ترقيم؟</h3><p>إذا لم توجد علامة نهاية جملة، يُعدّ الجزء النصي غير الفارغ جملة واحدة، وتُضاف الجمل المكتملة بعلامات الوقف.</p><h3>هل تُحسب الأسطر الفارغة ضمن الفقرات؟</h3><p>لا، تُحتسب الفقرات غير الفارغة فقط، ولا تزيد الأسطر الفارغة المتكررة العدد.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل الأدوات</a> · <a href="/pages/index.html" class="glow-gold">كل الصفحات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">أدوات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="isometric-city-studio.html" style="color:var(--gold-bright);font-weight:700">مولّد مدينة بمنظور مائل</a><span style="opacity:.75"> — أنشئ مخطط مدينة مصغّرة بمنظور مائل داخل المتصفح: اختر الكثافة والحجم والألوان، وأضف أسماء الشوارع، ثم صدّر…</span></li><li style="margin:.5rem 0"><a href="json-check-formatter.html" style="color:var(--gold-bright);font-weight:700">فاحص JSON ومنسّق المستندات النصية</a><span style="opacity:.75"> — أداة مجانية للتحقق الصارم من صيغة JSON وتنسيقها فوراً داخل المتصفح، مع تشخيص أول خطأ وموضعه والحفاظ على…</span></li><li style="margin:.5rem 0"><a href="json-response-validator.html" style="color:var(--gold-bright);font-weight:700">تحقق من استجابة JSON ومخطط JSON Schema بسهولة</a><span style="opacity:.75"> — أداة مجانية بالكامل على جانب العميل تسمح لك بلصق استجابة JSON ومخطط JSON Schema للتحقق من التوافق، مع عرض…</span></li><li style="margin:.5rem 0"><a href="loan-installment-calculator.html" style="color:var(--gold-bright);font-weight:700">حاسبة القسط الشهري للقرض والفائدة الإجمالية وجدول السداد</a><span style="opacity:.75"> — احسب القسط الشهري لأي قرض: أدخل مبلغ القرض ونسبة الفائدة ومدة السداد لتعرف قيمة القسط وإجمالي الفائدة…</span></li><li style="margin:.5rem 0"><a href="net-salary-calculator.html" style="color:var(--gold-bright);font-weight:700">حاسبة صافي الراتب بعد الخصومات والتأمينات والضريبة</a><span style="opacity:.75"> — احسب صافي راتبك الشهري والسنوي بعد خصم التأمينات الاجتماعية وضريبة الدخل والخصومات الأخرى بنسب يدخلها…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل الأدوات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-10 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+(function(){
+  var input = document.getElementById('textInput');
+  var clearBtn = document.getElementById('clearBtn');
+  var charEl = document.getElementById('charCount');
+  var wordEl = document.getElementById('wordCount');
+  var sentenceEl = document.getElementById('sentenceCount');
+  var paragraphEl = document.getElementById('paragraphCount');
+  function countWords(text){
+    var matches = text.match(/\S+/g);
+    return matches ? matches.length : 0;
+  }
+  function countSentences(text){
+    var trimmed = text.trim();
+    if (!trimmed) return 0;
+    var punctuation = /[.!?؟…]+(?=\s|$)/g;
+    var count = 0;
+    var lastIndex = 0;
+    var match;
+    while ((match = punctuation.exec(trimmed)) !== null){
+      count++;
+      lastIndex = punctuation.lastIndex;
+    }
+    var tail = trimmed.slice(lastIndex).trim();
+    if (tail) count++;
+    return count;
+  }
+  function countParagraphs(text){
+    var lines = text.split(/\r?\n/);
+    var count = 0;
+    for (var i = 0; i < lines.length; i++){
+      if (lines[i].trim() !== '') count++;
+    }
+    return count;
+  }
+  function update(){
+    var text = input.value;
+    charEl.textContent = String(text.length);
+    wordEl.textContent = String(countWords(text));
+    sentenceEl.textContent = String(countSentences(text));
+    paragraphEl.textContent = String(countParagraphs(text));
+  }
+  input.addEventListener('input', update);
+  clearBtn.addEventListener('click', function(){
+    input.value = '';
+    update();
+    input.focus();
+  });
+  update();
+})();
+</script>
+</body>
+</html>
