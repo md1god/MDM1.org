@@ -115,3 +115,31 @@ test('sign-out during user lookup cannot restore stale identity data', async () 
   assert.equal(env.win.MDM1Auth.status().email, '', 'stale lookup must not restore identity details');
   assert.equal(env.store['mdm1_office_v2_auth'], undefined);
 });
+
+test('sign-out during PKCE code exchange cannot adopt a late session', async () => {
+  let completeCodeExchange;
+  const env = load('office-auth.js', '?code=authorization-code', true, null, (url) => {
+    if (url.includes('/token?grant_type=pkce')) return new Promise(resolve => { completeCodeExchange = resolve; });
+    if (url.includes('/logout?scope=local')) return Promise.resolve({ ok: true, status: 204, text: () => Promise.resolve('') });
+    return Promise.reject(new Error('Unexpected auth request: ' + url));
+  });
+
+  await Promise.resolve();
+  assert.equal(typeof completeCodeExchange, 'function', 'PKCE code exchange started');
+  await env.win.MDM1Auth.signOut();
+  completeCodeExchange({
+    ok: true,
+    status: 200,
+    text: () => Promise.resolve(JSON.stringify({
+      access_token: 'late-access',
+      refresh_token: 'late-refresh',
+      expires_in: 3600,
+      expires_at: Math.floor(Date.now() / 1000) + 3600,
+      token_type: 'bearer'
+    }))
+  });
+  await env.win.MDM1Auth.ready;
+
+  assert.equal(env.win.MDM1Auth.status().signedIn, false, 'late PKCE response must not recreate a signed-out session');
+  assert.equal(env.store['mdm1_office_v2_auth'], undefined);
+});
