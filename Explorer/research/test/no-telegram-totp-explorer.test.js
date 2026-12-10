@@ -71,8 +71,8 @@ test('no two-factor / TOTP / MFA references remain in the Explorer application e
   assert.deepEqual(violations(TOTP_RE), []);
 });
 
-test('cache/version pin advanced from pwa229 to pwa235', () => {
+test('cache/version pin advanced from pwa229 to pwa236', () => {
   const version = fs.readFileSync(path.join(EXPLORER_ROOT, 'VERSION'), 'utf8').trim();
-  assert.match(version, /pwa235$/);
+  assert.match(version, /pwa236$/);
   assert.ok(!version.includes('pwa229'));
 });
