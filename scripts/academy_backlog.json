@@ -70,7 +70,7 @@
  {"track":"history","id":"philosophy-first","title":"مدخل إلى الفلسفة","tags":["فلسفة"]},
  {"track":"history","id":"psychology-first","title":"مدخل إلى علم النفس","tags":["نفس"]},
  {"track":"history","id":"geography-first","title":"الجغرافيا وقراءة الخرائط","tags":["جغرافيا"]},
- {"track":"arabic","id":"arabic-grammar-first","title":"النحو العربي الميسّر","tags":["نحو"]},
+ {"track":"arabic","id":"arabic-grammar-first","title":"النحو الميسّر","tags":["نحو"]},
  {"track":"arabic","id":"creative-writing-first","title":"الكتابة الإبداعية","tags":["كتابة"]},
  {"track":"arabic","id":"blogging-first","title":"التدوين وصناعة المحتوى","tags":["تدوين"]},
  {"track":"arabic","id":"journalism-first","title":"أساسيات الصحافة","tags":["صحافة"]},
