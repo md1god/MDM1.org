@@ -103,30 +103,22 @@ jobs:
               assert path and (root / path).is_file(), f"Missing manifest icon: {path}"
 
           sw = (root / "world/sw.js").read_text(encoding="utf-8")
-          assert "'/world/browser.js'" in sw, "browser.js must be included in the offline shell"
+          assert "'/world/browser.js'" not in sw, "The removed embedded browser must not be cached"
           assert "'/world/pwa.js'" in sw, "pwa.js must be included in the offline shell"
           assert "request.mode === 'navigate'" in sw, "Only navigations may use the offline HTML fallback"
           assert "response && response.ok && !url.search" in sw, "Do not cache shell requests carrying query parameters"
           assert "This World app asset is unavailable offline." in sw, "Missing assets must not receive the HTML app shell"
-          browser = (root / "world/browser.js").read_text(encoding="utf-8")
           page = (root / "world/index.html").read_text(encoding="utf-8")
-          assert "mdm1-history-panel" in browser and "mdm1-history-panel" in page, "History panel must be wired in both JS and HTML"
-          assert "mdm1-history-clear" in browser and "mdm1-history-clear" in page, "Current-tab history must be clearable"
-          assert "mdm1-history-clear-all" in browser and "mdm1-history-clear-all" in page, "All-tab history must be clearable"
-          assert "data-history-index" in browser, "History entries must support navigation"
-          assert "tabs.some(function (item) { return item.history.length > 0; })" in browser, "History must remain accessible when a background tab has entries"
-          assert "role=" in browser and "ArrowRight" in browser and "ArrowLeft" in browser, "Browser tabs must support keyboard navigation"
-          assert "mdm1-tab-close" in browser and "<button type=" in browser, "Tab close controls must be real keyboard-accessible buttons"
-          assert "document.documentElement.dir === 'rtl'" in browser, "Tab arrow-key navigation must respect RTL layout"
-          assert "function isPersistableUrl(raw)" in browser, "Persisted browser URLs must be screened"
-          assert "access[_-]?token" in browser, "Sensitive authentication URL parameters must not be persisted"
-          assert "client[_-]?secret" in browser, "OAuth client secrets must not be persisted"
-          assert "u0000-\\u001f\\u007f" in browser and "u0000-\\u0020" not in browser, "Address bar must allow spaces in search terms while rejecting control characters"
+          assert "<iframe" not in page and 'id=\"world-viewer\"' not in page, "Third-party sites must never be embedded"
+          assert "function openInApp(url,name)" in page and "link.target='_blank'" in page, "Service navigation must open a top-level browser tab"
+          assert "link.rel='noopener noreferrer'" in page, "External tabs must not receive opener access"
+          assert 'id=\"world-google-login\"' in page and 'https://accounts.google.com/' in page, "Official Google sign-in shortcut must be present"
+          assert "function favicon(url)" in page and "icons.duckduckgo.com/ip3/" in page, "Service buttons must use real site favicons with fallback"
           assert "MDM1WorldCanPersistUrl=canPersistUrl" in page, "Favorites and recent links must share the sensitive URL policy"
           assert "canPersistUrl(x.url)" in page, "Persisted favorites and recent links must be filtered"
           assert "localStorage.setItem(customKey,JSON.stringify(customLinks))" in page, "Legacy custom links must be scrubbed on startup"
           assert "writeLocalList(favKey,favorites);writeLocalList(recentKey,recent)" in page, "Legacy favorites and recents must be scrubbed on startup"
           assert "fe[89ab][0-9a-f]" in page, "Private IPv6 link-local ranges must be blocked"
           assert "EMBED_BLOCKED_MESSAGE" not in page, "Do not claim iframe load failures can be reliably detected"
-          print("Manifest, shell assets, offline fallback rules, browser history wiring, and URL safety guards are valid.")
+          print("Manifest, shell assets, native navigation, Google sign-in shortcut, favicon rendering, offline fallback, and URL safety guards are valid.")
           PY
