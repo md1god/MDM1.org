@@ -36,10 +36,15 @@ class Promo(unittest.TestCase):
         self.stub(dict(GOOD, x="ا" * 400))
         posts, src = dp.generate(f)
         self.assertEqual(src, "ai")
+        site = "https://mdm1.org/"
         # X counts every link as 23 characters, whatever its real length.
-        self.assertLessEqual(len(posts["x"].replace(f["url"], "")) + 23, 280)
-        self.assertTrue(posts["x"].endswith(f["url"]))
-        self.assertIn(f["url"], posts["linkedin"])
+        self.assertLessEqual(len(posts["x"].replace(f["url"], "").replace(site, "")) + 46, 280)
+        self.assertIn(f["url"], posts["x"])
+        self.assertTrue(posts["x"].endswith(site))
+        for k in ("linkedin", "facebook", "telegram", "instagram"):
+            self.assertIn(f["url"], posts[k])
+            self.assertIn(site, posts[k])
+        self.assertIn(site, posts["tiktok"]["caption"])
         self.assertTrue(all(t.startswith("#") and " " not in t for t in posts["tiktok"]["hashtags"]))
 
     def test_template_when_model_fails(self):
@@ -48,7 +53,7 @@ class Promo(unittest.TestCase):
             self.stub(bad)
             posts, src = dp.generate(f)
             self.assertEqual(src, "template")
-            self.assertLessEqual(len(posts["x"].replace(f["url"], "")) + 23, 280)
+            self.assertLessEqual(len(posts["x"].replace(f["url"], "").replace("https://mdm1.org/", "")) + 46, 280)
 
     def test_main_is_idempotent_and_never_stores_secrets(self):
         self.stub(GOOD)

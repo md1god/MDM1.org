@@ -135,13 +135,15 @@ def valid(p):
 
 def clean(p, facts):
     link = facts["url"]
+    site = SITE + "/"
     out = {k: re.sub(r"\s+", " ", p[k]).strip() if k in ("x",) else p[k].strip() for k in REQUIRED}
-    out["x"] = (out["x"][:240].rstrip() + " " + link).strip()
+    tail = " " + link + " " + site
+    out["x"] = (out["x"][:max(0, 240 - len(tail))].rstrip() + tail).strip()
     for k in ("linkedin", "facebook", "telegram", "instagram"):
-        out[k] = out[k] + "\n\n" + link
+        out[k] = out[k].rstrip() + "\n\n" + link + "\n" + site
     tt = p["tiktok"]
     tags = [("#" + str(h).lstrip("#")).replace(" ", "") for h in (tt.get("hashtags") or []) if str(h).strip()][:8]
-    out["tiktok"] = {"caption": tt["caption"].strip(), "hashtags": tags, "script": str(tt.get("script") or "").strip(), "link": link}
+    out["tiktok"] = {"caption": tt["caption"].strip() + "\n" + site, "hashtags": tags, "script": str(tt.get("script") or "").strip(), "link": link}
     return out
 
 
