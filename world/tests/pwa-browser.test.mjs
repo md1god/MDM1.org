@@ -13,7 +13,7 @@ const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; chars
 before(async () => {
   server = http.createServer(async (req,res) => {
     const pathname = new URL(req.url,'http://127.0.0.1').pathname;
-    const relative = pathname === '/' || pathname === '/world/' ? 'world/index.html' : decodeURIComponent(pathname).replace(/^\\/+/, '');
+    const relative = pathname === '/' || pathname === '/world/' ? 'world/index.html' : decodeURIComponent(pathname).replace(/^\/+/, '');
     const file = path.resolve(root,relative);
     if (!file.startsWith(root + path.sep)) return res.writeHead(403).end('Forbidden');
     try { const data = await fs.readFile(file); res.writeHead(200,{'Content-Type':mime[path.extname(file)] || 'application/octet-stream'}); res.end(data); }
