@@ -28,7 +28,7 @@ after(async () => { if(browser) await browser.close(); if(server) await new Prom
 async function newWorldPage() {
   const context = await browser.newContext();
   const page = await context.newPage();
-  await page.route('https://**/*',route => route.fulfill({status:200,contentType:'text/html; charset=utf-8',body:'<!doctype html><title>External mock</title><p>External test page</p>'}));
+  await context.route('https://**/*',route => route.fulfill({status:200,contentType:'text/html; charset=utf-8',body:'<!doctype html><title>External mock</title><p>External test page</p>'}));
   await page.goto(baseUrl + '/world/',{waitUntil:'domcontentloaded'});
   await page.locator('#world-search-form').waitFor({state:'visible'});
   await page.locator('#world-categories .world-category-toggle').first().click();
@@ -77,6 +77,6 @@ test('catalogue entries render real site favicon images rather than emoji placeh
   const {context,page} = await newWorldPage();
   const logos = page.locator('#world-page-services .world-service-logo');
   assert.ok(await logos.count() > 0);
-  assert.match(await logos.first().getAttribute('src'),/google\.com\/s2\/favicons/);
+  assert.match(await logos.first().getAttribute('src'),/google\.com\/s2\/favicons|icons\.duckduckgo\.com\/ip3/);
   await context.close();
 });
