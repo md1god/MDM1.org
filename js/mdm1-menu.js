@@ -82,7 +82,7 @@
     function loadIndex() {
       if (index || loading || failed) return;
       loading = true;
-      fetch(INDEX_URL, { cache: 'force-cache' })
+      fetch(INDEX_URL, { cache: 'no-cache' })
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (data) {
           loading = false;
