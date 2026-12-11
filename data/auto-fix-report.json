@@ -1,0 +1,605 @@
+{
+ "updated": "2026-12-11T08:36:00+00:00",
+ "mode": "write",
+ "files_scanned": 1256,
+ "files_changed": 98,
+ "fixes": {
+  "img-alt": 5,
+  "h1": 16,
+  "title": 24,
+  "canonical": 56
+ },
+ "files": [
+  {
+   "path": "apps/accessibility-checker.html",
+   "fixes": [
+    "img-alt"
+   ]
+  },
+  {
+   "path": "apps/addkit-studio.html",
+   "fixes": [
+    "h1"
+   ]
+  },
+  {
+   "path": "apps/ai-answer-visibility-tracker.html",
+   "fixes": [
+    "title",
+    "h1"
+   ]
+  },
+  {
+   "path": "apps/ai-citation-radar.html",
+   "fixes": [
+    "title"
+   ]
+  },
+  {
+   "path": "apps/aqar-site-builder.html",
+   "fixes": [
+    "img-alt"
+   ]
+  },
+  {
+   "path": "apps/book-print-asset-builder.html",
+   "fixes": [
+    "title"
+   ]
+  },
+  {
+   "path": "apps/browser-clip-studio.html",
+   "fixes": [
+    "title"
+   ]
+  },
+  {
+   "path": "apps/canvas-sign-local.html",
+   "fixes": [
+    "h1"
+   ]
+  },
+  {
+   "path": "apps/cosmic-volume-atlas.html",
+   "fixes": [
+    "title"
+   ]
+  },
+  {
+   "path": "apps/event-lens-local.html",
+   "fixes": [
+    "h1"
+   ]
+  },
+  {
+   "path": "apps/flatfile-site-studio.html",
+   "fixes": [
+    "h1"
+   ]
+  },
+  {
+   "path": "apps/kana-quest-arena.html",
+   "fixes": [
+    "title"
+   ]
+  },
+  {
+   "path": "apps/landing-page-taste-check.html",
+   "fixes": [
+    "h1",
+    "img-alt"
+   ]
+  },
+  {
+   "path": "apps/linked-markdown-notebook.html",
+   "fixes": [
+    "h1"
+   ]
+  },
+  {
+   "path": "apps/local-content-studio.html",
+   "fixes": [
+    "h1"
+   ]
+  },
+  {
+   "path": "apps/local-inbox-triage.html",
+   "fixes": [
+    "title"
+   ]
+  },
+  {
+   "path": "apps/madar-flatfile-studio.html",
+   "fixes": [
+    "h1"
+   ]
+  },
+  {
+   "path": "apps/mini-factory-erp.html",
+   "fixes": [
+    "title"
+   ]
+  },
+  {
+   "path": "apps/miqass-local-clipper.html",
+   "fixes": [
+    "img-alt"
+   ]
+  },
+  {
+   "path": "apps/offline-clinic-suite.html",
+   "fixes": [
+    "title"
+   ]
+  },
+  {
+   "path": "apps/offline-code-playground.html",
+   "fixes": [
+    "h1"
+   ]
+  },
+  {
+   "path": "apps/offline-invoice-crm.html",
+   "fixes": [
+    "title",
+    "h1"
+   ]
+  },
+  {
+   "path": "apps/offline-map-studio.html",
+   "fixes": [
+    "h1"
+   ]
+  },
+  {
+   "path": "apps/outreach-message-generator.html",
+   "fixes": [
+    "title"
+   ]
+  },
+  {
+   "path": "apps/pocket-ledger.html",
+   "fixes": [
+    "title"
+   ]
+  },
+  {
+   "path": "apps/private-newsletter-vault.html",
+   "fixes": [
+    "h1"
+   ]
+  },
+  {
+   "path": "apps/resume-matcher-creator.html",
+   "fixes": [
+    "title"
+   ]
+  },
+  {
+   "path": "apps/sada-pdf-audit.html",
+   "fixes": [
+    "h1"
+   ]
+  },
+  {
+   "path": "apps/safi-search-sieve.html",
+   "fixes": [
+    "title"
+   ]
+  },
+  {
+   "path": "apps/sealed-room-file.html",
+   "fixes": [
+    "h1"
+   ]
+  },
+  {
+   "path": "apps/shape-factory-builder.html",
+   "fixes": [
+    "title"
+   ]
+  },
+  {
+   "path": "apps/smart-shopping-list.html",
+   "fixes": [
+    "title"
+   ]
+  },
+  {
+   "path": "apps/star-trail-keogram.html",
+   "fixes": [
+    "title"
+   ]
+  },
+  {
+   "path": "apps/vertical-clip-forge.html",
+   "fixes": [
+    "img-alt"
+   ]
+  },
+  {
+   "path": "apps/watt-harbor.html",
+   "fixes": [
+    "title"
+   ]
+  },
+  {
+   "path": "tools/api-contract-diff-checker.html",
+   "fixes": [
+    "title"
+   ]
+  },
+  {
+   "path": "tools/trip-fuel-cost-calculator.html",
+   "fixes": [
+    "title"
+   ]
+  },
+  {
+   "path": "pages/200.html",
+   "fixes": [
+    "title"
+   ]
+  },
+  {
+   "path": "pages/251.html",
+   "fixes": [
+    "title"
+   ]
+  },
+  {
+   "path": "pages/258.html",
+   "fixes": [
+    "title"
+   ]
+  },
+  {
+   "path": "pages/320.html",
+   "fixes": [
+    "title"
+   ]
+  },
+  {
+   "path": "pages/687.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/846.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/847.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/848.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/849.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/850.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/851.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/852.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/853.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/854.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/855.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/856.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/857.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/858.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/859.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/860.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/861.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/862.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/863.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/864.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/865.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/866.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/867.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/868.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/869.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/870.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/871.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/872.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/873.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/874.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/875.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/876.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/877.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/878.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/879.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/880.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/881.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/882.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/883.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/884.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/885.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/886.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/887.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/888.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/889.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/890.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/891.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/892.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/893.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/894.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/895.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/896.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/897.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/898.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/blog.html",
+   "fixes": [
+    "h1"
+   ]
+  },
+  {
+   "path": "pages/ideas.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/join.html",
+   "fixes": [
+    "canonical"
+   ]
+  }
+ ]
+}

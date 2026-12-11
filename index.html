@@ -1009,10 +1009,42 @@ document.getElementById('wp-btn').addEventListener('click', (e) => {
   #mdm1m-panel .mdm1m-sep{
     border-top:1px solid rgba(201,168,76,.15); margin:.4rem 0;
   }
+  #mdm1m-panel .mdm1m-searchrow{
+    position:sticky; top:-.75rem; z-index:2;
+    margin:-.75rem -.75rem .15rem; padding:.6rem .75rem .5rem;
+    background:rgba(5,4,3,.98);
+  }
+  #mdm1m-panel #mdm1m-q{
+    width:100%; box-sizing:border-box; padding:.5rem .65rem;
+    border-radius:8px; border:1px solid rgba(201,168,76,.35);
+    background:rgba(255,255,255,.05); color:#e8d5a3;
+    font-family:'Tajawal',sans-serif; font-size:.85rem; outline:none;
+  }
+  #mdm1m-panel #mdm1m-q:focus{ border-color:#c9a84c; box-shadow:0 0 0 2px rgba(201,168,76,.15); }
+  #mdm1m-panel #mdm1m-q::placeholder{ color:#9b8a63; }
+  #mdm1m-panel #mdm1m-counts{
+    font-family:'Tajawal',sans-serif; font-size:.72rem; color:#b9a06a;
+    text-align:center; padding:0 0 .4rem;
+  }
+  #mdm1m-panel .mdm1m-group{
+    font-family:'Tajawal',sans-serif; font-size:.72rem; color:#c9a84c;
+    padding:.5rem .6rem .2rem; letter-spacing:.02em;
+  }
+  #mdm1m-panel .mdm1m-group span{ opacity:.7; }
+  #mdm1m-panel .mdm1m-empty{
+    font-family:'Tajawal',sans-serif; font-size:.8rem; color:#9b8a63;
+    text-align:center; padding:.8rem .4rem;
+  }
 </style>
 
 <button id="mdm1m-btn" title="القائمة" aria-label="فتح قائمة الصفحات">🏛️</button>
 <nav id="mdm1m-panel">
+  <div class="mdm1m-searchrow">
+    <input id="mdm1m-q" type="search" placeholder="ابحث في كل التطبيقات والأدوات والصفحات…" aria-label="ابحث في كل التطبيقات والأدوات والصفحات" autocomplete="off">
+  </div>
+  <div id="mdm1m-counts" hidden>كل التطبيقات والأدوات والصفحات</div>
+  <div id="mdm1m-results" hidden></div>
+  <div id="mdm1m-curated">
   <a href="index.html">🏠 الرئيسية</a>
   <a href="pages/hub-services.html" style="color:#f0d08b;border:1px solid rgba(224,166,64,.7);padding:7px 11px;margin-inline:4px;background:rgba(224,166,64,.08);font-weight:700">💳 الخدمات والدفع — اطلب الآن</a>
   <a href="mecca3d/">🕋 مكة 3D — تجوّل وتعلّم الشوارع</a>
@@ -1057,23 +1089,10 @@ document.getElementById('wp-btn').addEventListener('click', (e) => {
   <a href="terms.html">📄 الشروط والأحكام</a>
   <a href="chat.html">power chatting</a>
 <a href="pages/18.html">📅 أرشيف الصفحات اليومية</a> 
+  </div>
 </nav>
 
-<script>
-(function(){
-  var mBtn = document.getElementById('mdm1m-btn');
-  var mPanel = document.getElementById('mdm1m-panel');
-  if(!mBtn || !mPanel) return;
-  mBtn.addEventListener('click', function(){
-    mPanel.classList.toggle('is-open');
-  });
-  document.addEventListener('click', function(e){
-    if(!mPanel.contains(e.target) && e.target !== mBtn){
-      mPanel.classList.remove('is-open');
-    }
-  });
-})();
-</script>
+<script src="js/mdm1-menu.js" defer></script>
 
 <script>
 /* تحميل كسول للفيديوهات: الفيديو وصورته بيتحمّلوا لما يقربوا من الشاشة (نفس الشكل، تحميل أخف) */

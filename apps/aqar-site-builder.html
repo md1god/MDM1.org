@@ -258,7 +258,7 @@
   $('applyTheme').addEventListener('click',function(){applyTheme($('themeSelect').value);});
   $('themeSelect').addEventListener('change',function(){var g=$('gTheme');if(g)g.value=$('themeSelect').value;});
   $('exportJson').addEventListener('click',function(){$('exportOut').value=JSON.stringify({properties:props,leads:leads,stats:stats},null,2);});
-  $('exportHtml').addEventListener('click',function(){var html='<div dir="rtl" style="font-family:sans-serif">'+props.map(function(p){return '<div style="border:1px solid #ccc;padding:8px;margin:8px"><h3>'+esc(p.title)+'</h3><p>'+fmt(p.price)+'</p><p>'+esc(p.city)+' '+esc(p.area)+'م²</p>'+(p.images[0]?'<img src="'+p.images[0]+'" style="max-width:200px">':'')+'</div>';}).join('')+'</div>';$('exportOut').value=html;});
+  $('exportHtml').addEventListener('click',function(){var html='<div dir="rtl" style="font-family:sans-serif">'+props.map(function(p){return '<div style="border:1px solid #ccc;padding:8px;margin:8px"><h3>'+esc(p.title)+'</h3><p>'+fmt(p.price)+'</p><p>'+esc(p.city)+' '+esc(p.area)+'م²</p>'+(p.images[0]?'<img alt="" src="'+p.images[0]+'" style="max-width:200px">':'')+'</div>';}).join('')+'</div>';$('exportOut').value=html;});
   showSec('secAdd');renderStats();
 })();
 </script>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>مدير العملاء والفواتير والمخزون لأصحاب الأنشطة الصغيرة والمستقلين | MDM1</title>
+<title>مدير العملاء والفواتير والمخزون لأصحاب الأنشطة الصغيرة… | MDM1</title>
 <meta name="description" content="أدِر عملاءك ومورديك وفواتيرك وعروض أسعارك بالضريبة والإجماليات ومتابعة الدفع والمتأخرات والمخزون، مع إحصاءات شهرية وطباعة PDF وحفظ محلي دون إنترنت.">
 <link rel="canonical" href="https://mdm1.org/apps/offline-invoice-crm.html">
 <meta property="og:title" content="مدير العملاء والفواتير والمخزون لأصحاب الأنشطة الصغيرة والمستقلين">
@@ -321,7 +321,7 @@ function fullPayment(id){var inv=findInvoice(id);if(!inv)return;inv.paid=totals(
 function printInvoice(id){
   var inv=findInvoice(id);if(!inv)return;var p=partyById(inv.partyId),t=totals(inv);
   var rows=inv.items.map(function(it){return'<tr><td>'+esc(it.desc)+'</td><td>'+esc(it.qty)+'</td><td>'+esc(money(it.price))+'</td><td>'+esc(money(it.qty*it.price))+'</td></tr>';}).join('');
-  var html='<h1>'+esc(inv.type)+' '+esc(inv.number)+'</h1>'+
+  var html='<h2>'+esc(inv.type)+' '+esc(inv.number)+'</h2>'+
     '<p>الطرف: '+esc(p?p.name:'—')+' &nbsp;|&nbsp; التاريخ: '+esc(inv.date||'—')+' &nbsp;|&nbsp; الاستحقاق: '+esc(inv.due||'—')+'</p>'+
     '<table><thead><tr><th>الوصف</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead><tbody>'+rows+'</tbody></table>'+
     '<p>الإجمالي الفرعي: '+esc(money(t.sub))+'<br>الخصم: '+esc(money(t.disc))+'<br>الضريبة: '+esc(money(t.tax))+'<br><strong>الإجمالي النهائي: '+esc(money(t.total))+'</strong><br>المدفوع: '+esc(money(inv.paid||0))+'<br>المتبقي: '+esc(money(Math.max(0,t.total-(inv.paid||0))))+'</p>';
