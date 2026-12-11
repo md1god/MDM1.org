@@ -15,7 +15,8 @@
     'daily-revenue-machine': function () {
       if (typeof runRevenueMachine !== 'function') return Promise.reject(new Error('Revenue machine is unavailable'));
       return runRevenueMachine();
-    }
+    },
+    'daily-site-doctor': function () { return runSiteDoctor(); }
   };
 
   function findTask(id) {
@@ -665,6 +666,48 @@
     });
     if (ran.length) saveState();
     return Promise.all(ran).then(function () { if (ran.length) saveState(); return { ran: ran.length }; });
+  }
+
+  /* Daily site doctor: reads the public steward + auto-fix reports that CI
+     writes after each daily check. It never edits the site from the browser;
+     it turns each new report with problems into one CEO approval, so the
+     fix loop is visible and gated. The real fixes stay in the CI steward,
+     which auto-fixes safe categories and commits them. */
+  function runSiteDoctor() {
+    function readJson(name) {
+      return nativeFetch(location.origin + '/' + name, { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .catch(function () { return null; });
+    }
+    return Promise.all([readJson('data/site-steward.json'), readJson('data/auto-fix-report.json')]).then(function (res) {
+      var steward = res[0] || {}, fix = res[1] || {};
+      var items = Array.isArray(steward.items) ? steward.items : [];
+      var latest = items[items.length - 1] || null;
+      if (!latest) { logAudit('site_doctor', 'operations-manager', 'لا تقرير مشرف بعد'); return { skipped: 'no-report' }; }
+      var stamp = String(latest.id || latest.at || '');
+      state.siteDoctorSeen = state.siteDoctorSeen || {};
+      if (stamp && state.siteDoctorSeen[stamp]) return { skipped: 'seen', stamp: stamp };
+      if (stamp) state.siteDoctorSeen[stamp] = nowIso();
+      var findings = Array.isArray(latest.findings) ? latest.findings : [];
+      var failed = findings.filter(function (f) { return f.kind === 'failed-workflows-24h' && num(f.count, 0) > 0; });
+      var pages = findings.filter(function (f) { return f.kind !== 'failed-workflows-24h' && num(f.count, 0) > 0; });
+      var fixed = num(fix.files_changed, 0);
+      var problems = num(latest.pages_with_issues, 0) || (failed.length + pages.length);
+      if (failed.length || pages.length) {
+        var lines = pages.map(function (f) { return '• ' + f.kind + ' (' + f.count + '): ' + (f.examples || []).slice(0, 3).join('، '); });
+        failed.forEach(function (f) { lines.push('• تشغيلات فاشلة خلال 24 ساعة: ' + (f.examples || []).join('، ')); });
+        if (fixed) lines.push('• أصلح المشرف ' + fixed + ' ملفًا تلقائيًا في هذه الدورة.');
+        addApproval({
+          agentId: 'operations-manager', agentName: 'مدير العمليات',
+          title: 'طبيب الموقع: ' + (failed.length + pages.length) + ' مشكلة تحتاج قرارًا',
+          details: 'تقرير المشرف ' + stamp + ' (' + num(latest.pages_checked, 0) + ' صفحة مفحوصة)\n' + lines.join('\n'),
+          risk: 'low', actionType: 'research_report', payload: { stamp: stamp }
+        });
+      }
+      logAudit('site_doctor', 'operations-manager', 'فُحص المشرف ' + stamp + ' — مشاكل: ' + problems + '، أُصلح تلقائيًا: ' + fixed);
+      saveState();
+      return { stamp: stamp, problems: problems, failedWorkflows: failed.length, pageFindings: pages.length, fixedFiles: fixed };
+    });
   }
   /* Keep cloud worker queue semantics explicit: a completed worker draft is
      still waiting for the CEO, not an approved execution. */

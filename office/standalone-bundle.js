@@ -830,6 +830,7 @@
         { id: 'weekly-saas-research', name: 'تقرير 3 فرص SaaS أسبوعي (فريق البحث)', agentId: 'web-research-team', frequency: 'weekly', targetDay: 1, targetHour: 10, enabled: true, lastRunAt: null, lastStatus: 'جاهز' },
         { id: 'weekly-trainer-kpi', name: 'تقييم الأداء الأسبوعي واقتراح مهارات (المدربة)', agentId: 'ai-trainer', frequency: 'weekly', targetDay: 4, targetHour: 14, enabled: true, lastRunAt: null, lastStatus: 'جاهز' },
         { id: 'daily-hr-workload', name: 'مراقبة ضغط العمل والتوسع الذاتي (HR Manager)', agentId: 'hr-manager', frequency: 'daily', targetHour: 16, enabled: true, lastRunAt: null, lastStatus: 'جاهز' },
+        { id: 'daily-site-doctor', name: 'طبيب الموقع اليومي — مراجعة تقارير المشرف والإصلاح التلقائي', agentId: 'operations-manager', frequency: 'daily', targetHour: 8, enabled: true, lastRunAt: null, lastStatus: 'جاهز' },
         { id: 'daily-revenue-machine', name: 'ماكينة الإيرادات — تشغيل الموظفين وتجهيز فرص البيع', agentId: 'general-manager', frequency: 'daily', targetHour: 0, enabled: true, lastRunAt: null, lastStatus: 'جاهز' }
       ],
       gamification: {},
@@ -2845,7 +2846,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
      Fallback for devices without WebGPU. The weights are downloaded only after
      the owner presses «تحميل النموذج المحلي» once; later sessions load them
      from the browser cache. Inference runs in a Web Worker. */
-  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261211pwa154';
+  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261211pwa155';
   var CPU_MODELS = {
     qwen: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', name: 'Qwen2.5-0.5B-Instruct', dtype: 'q8', bytes: 520e6, minMemory: 4, label: 'Qwen2.5 0.5B · عربي (~520MB)' },
     smol: { id: 'HuggingFaceTB/SmolLM2-135M-Instruct', name: 'SmolLM2-135M-Instruct', dtype: 'q8', bytes: 142e6, minMemory: 2, label: 'SmolLM2 135M · إنجليزي فقط (~140MB)' }
@@ -5933,7 +5934,8 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
     'daily-revenue-machine': function () {
       if (typeof runRevenueMachine !== 'function') return Promise.reject(new Error('Revenue machine is unavailable'));
       return runRevenueMachine();
-    }
+    },
+    'daily-site-doctor': function () { return runSiteDoctor(); }
   };
 
   function findTask(id) {
@@ -6583,6 +6585,48 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
     });
     if (ran.length) saveState();
     return Promise.all(ran).then(function () { if (ran.length) saveState(); return { ran: ran.length }; });
+  }
+
+  /* Daily site doctor: reads the public steward + auto-fix reports that CI
+     writes after each daily check. It never edits the site from the browser;
+     it turns each new report with problems into one CEO approval, so the
+     fix loop is visible and gated. The real fixes stay in the CI steward,
+     which auto-fixes safe categories and commits them. */
+  function runSiteDoctor() {
+    function readJson(name) {
+      return nativeFetch(location.origin + '/' + name, { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .catch(function () { return null; });
+    }
+    return Promise.all([readJson('data/site-steward.json'), readJson('data/auto-fix-report.json')]).then(function (res) {
+      var steward = res[0] || {}, fix = res[1] || {};
+      var items = Array.isArray(steward.items) ? steward.items : [];
+      var latest = items[items.length - 1] || null;
+      if (!latest) { logAudit('site_doctor', 'operations-manager', 'لا تقرير مشرف بعد'); return { skipped: 'no-report' }; }
+      var stamp = String(latest.id || latest.at || '');
+      state.siteDoctorSeen = state.siteDoctorSeen || {};
+      if (stamp && state.siteDoctorSeen[stamp]) return { skipped: 'seen', stamp: stamp };
+      if (stamp) state.siteDoctorSeen[stamp] = nowIso();
+      var findings = Array.isArray(latest.findings) ? latest.findings : [];
+      var failed = findings.filter(function (f) { return f.kind === 'failed-workflows-24h' && num(f.count, 0) > 0; });
+      var pages = findings.filter(function (f) { return f.kind !== 'failed-workflows-24h' && num(f.count, 0) > 0; });
+      var fixed = num(fix.files_changed, 0);
+      var problems = num(latest.pages_with_issues, 0) || (failed.length + pages.length);
+      if (failed.length || pages.length) {
+        var lines = pages.map(function (f) { return '• ' + f.kind + ' (' + f.count + '): ' + (f.examples || []).slice(0, 3).join('، '); });
+        failed.forEach(function (f) { lines.push('• تشغيلات فاشلة خلال 24 ساعة: ' + (f.examples || []).join('، ')); });
+        if (fixed) lines.push('• أصلح المشرف ' + fixed + ' ملفًا تلقائيًا في هذه الدورة.');
+        addApproval({
+          agentId: 'operations-manager', agentName: 'مدير العمليات',
+          title: 'طبيب الموقع: ' + (failed.length + pages.length) + ' مشكلة تحتاج قرارًا',
+          details: 'تقرير المشرف ' + stamp + ' (' + num(latest.pages_checked, 0) + ' صفحة مفحوصة)\n' + lines.join('\n'),
+          risk: 'low', actionType: 'research_report', payload: { stamp: stamp }
+        });
+      }
+      logAudit('site_doctor', 'operations-manager', 'فُحص المشرف ' + stamp + ' — مشاكل: ' + problems + '، أُصلح تلقائيًا: ' + fixed);
+      saveState();
+      return { stamp: stamp, problems: problems, failedWorkflows: failed.length, pageFindings: pages.length, fixedFiles: fixed };
+    });
   }
   /* Keep cloud worker queue semantics explicit: a completed worker draft is
      still waiting for the CEO, not an approved execution. */

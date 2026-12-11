@@ -62,14 +62,16 @@ class Promo(unittest.TestCase):
         first = self.tmp.read_text(encoding="utf-8")
         self.assertNotIn("SECRET-TOKEN-123", first)
         data = json.loads(first)
-        self.assertEqual(len(data["items"]), 1)
-        self.assertEqual(data["items"][0]["date"], "2026-11-28")
+        self.assertEqual(len(data["items"]), 3)
+        self.assertEqual([i.get("slot") for i in data["items"]], [1, 2, 3])
+        self.assertEqual({i["date"] for i in data["items"]}, {"2026-11-28"})
+        self.assertEqual(len({i["url"] for i in data["items"]}), 3)
         self.assertEqual(dp.main(), 0)
         self.assertEqual(self.tmp.read_text(encoding="utf-8"), first)
         os.environ["PROMO_DATE"] = "2026-11-29"
         dp.main()
         d2 = json.loads(self.tmp.read_text(encoding="utf-8"))
-        self.assertEqual(len(d2["items"]), 2)
+        self.assertEqual(len(d2["items"]), 6)
         self.assertNotEqual(d2["items"][0]["url"], d2["items"][1]["url"])
 
 

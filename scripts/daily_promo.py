@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Daily promotion pack for mdm1.org products (runs in GitHub Actions, so it works while the phone is off).
 
-1. Picks today's product from sitemap-apps.xml / sitemap-tools.xml (stable shuffled order, no repeat inside HISTORY_DAYS).
+1. Picks PROMO_COUNT (default 3) products per day from sitemap-apps.xml / sitemap-tools.xml
+   (stable shuffled order, no repeat inside HISTORY_DAYS). Each item has slot 1..3.
 2. Reads the product's real title/description/headings from the local HTML file (nothing is invented).
 3. Asks the shared LLM client (scripts/llm.py: OpenCode CLI/Zen free models -> OpenRouter -> GitHub Models, with failover)
    for ready-to-post texts per platform + a custom-setup service offer + a short outreach message.
@@ -25,7 +26,8 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "daily-promo.json"
 SITE = "https://mdm1.org"
 HISTORY_DAYS = 120
-KEEP = 30
+KEEP = 90
+PROMO_COUNT = max(1, int(os.environ.get("PROMO_COUNT") or 3))
 SITEMAPS = ["sitemap-apps.xml", "sitemap-tools.xml"]
 
 
@@ -182,6 +184,13 @@ def pack_text(item):
         p["tiktok"]["caption"], " ".join(p["tiktok"]["hashtags"]), p["tiktok"]["script"], item["offer"], item["outreach"])
 
 
+def slot_of(item):
+    try:
+        return max(1, int(item.get("slot") or 1))
+    except (TypeError, ValueError):
+        return 1
+
+
 def main():
     day = today()
     data = {"updated": None, "items": []}
@@ -192,27 +201,33 @@ def main():
             pass
     items = data.get("items") or []
     force = os.environ.get("FORCE") == "1"
-    if any(i.get("date") == day for i in items) and not force:
+    have = {slot_of(i) for i in items if i.get("date") == day}
+    wanted = [s for s in range(1, PROMO_COUNT + 1) if force or s not in have]
+    if not wanted:
         print("already generated for", day)
         return 0
-    items = [i for i in items if i.get("date") != day]
-    facts = pick_product(items, day)
-    if not facts:
-        print("::error::no product page found")
-        return 1
-    posts, source = generate(facts)
-    offer, outreach = posts.pop("offer"), posts.pop("outreach")
-    item = {"date": day, "url": facts["url"], "title": facts["title"], "description": facts["description"],
-            "posts": posts, "offer": offer, "outreach": outreach, "source": source, "telegram": {}}
-    if os.environ.get("DRY_RUN") != "1":
-        item["telegram"]["owner"] = telegram(os.environ.get("TELEGRAM_CHAT_ID"), pack_text(item))
-        ch = os.environ.get("PROMO_TELEGRAM_CHANNEL", "").strip()
-        item["telegram"]["channel"] = telegram(ch, posts["telegram"]) if ch else "not-configured"
-    items.append(item)
+    items = [i for i in items if not (i.get("date") == day and slot_of(i) in wanted)]
+    history = list(items)
+    for slot in wanted:
+        facts = pick_product(history, day)
+        if not facts:
+            print("::error::no product page found")
+            return 1
+        posts, source = generate(facts)
+        offer, outreach = posts.pop("offer"), posts.pop("outreach")
+        item = {"date": day, "slot": slot, "url": facts["url"], "title": facts["title"], "description": facts["description"],
+                "posts": posts, "offer": offer, "outreach": outreach, "source": source, "telegram": {}}
+        if os.environ.get("DRY_RUN") != "1":
+            item["telegram"]["owner"] = telegram(os.environ.get("TELEGRAM_CHAT_ID"), pack_text(item))
+            ch = os.environ.get("PROMO_TELEGRAM_CHANNEL", "").strip()
+            item["telegram"]["channel"] = telegram(ch, posts["telegram"]) if ch else "not-configured"
+        items.append(item)
+        history.append(item)
+        print("generated slot %d:" % slot, facts["title"], "| source:", source, "| telegram:", item["telegram"])
+    items.sort(key=lambda i: (str(i.get("date") or ""), slot_of(i)))
     data = {"updated": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "items": items[-KEEP:]}
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    print("generated:", facts["title"], "| source:", source, "| telegram:", item["telegram"])
     return 0
 
 

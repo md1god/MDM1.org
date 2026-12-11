@@ -23,7 +23,8 @@
         "read_spreadsheet",
         "export_report_csv",
         "request_browser_session",
-        "request_mcp_tool_call"
+        "request_mcp_tool_call",
+        "knowledge_base_search"
       ],
       "externalAccess": [
         "google-sheets:read",
@@ -53,7 +54,8 @@
         "evaluate_outputs",
         "score_agent_output",
         "request_browser_session",
-        "request_mcp_tool_call"
+        "request_mcp_tool_call",
+        "knowledge_base_search"
       ],
       "externalAccess": [
         "mcp-gateway"
@@ -83,7 +85,10 @@
         "review_pull_request",
         "propose_patch_via_pr",
         "request_browser_session",
-        "request_mcp_tool_call"
+        "request_mcp_tool_call",
+        "phase_bug_triage",
+        "scan_repo_for_secrets",
+        "knowledge_base_search"
       ],
       "externalAccess": [
         "github:read",
@@ -115,7 +120,8 @@
         "summarize_inbox",
         "draft_email",
         "request_browser_session",
-        "request_mcp_tool_call"
+        "request_mcp_tool_call",
+        "knowledge_base_search"
       ],
       "externalAccess": [
         "google-calendar:read",
@@ -146,7 +152,8 @@
         "propose_new_hire",
         "skills_gap_report",
         "request_browser_session",
-        "request_mcp_tool_call"
+        "request_mcp_tool_call",
+        "knowledge_base_search"
       ],
       "externalAccess": [
         "mcp-gateway"
@@ -174,7 +181,8 @@
         "prepare_social_schedule",
         "read_content_calendar_sheet",
         "request_browser_session",
-        "request_mcp_tool_call"
+        "request_mcp_tool_call",
+        "knowledge_base_search"
       ],
       "externalAccess": [
         "social_media_webhook_planned",
@@ -208,7 +216,8 @@
         "review_connector_request",
         "scan_repo_for_secrets",
         "request_browser_session",
-        "request_mcp_tool_call"
+        "request_mcp_tool_call",
+        "knowledge_base_search"
       ],
       "externalAccess": [
         "github:read",
@@ -240,7 +249,8 @@
         "read_repo",
         "read_spreadsheet",
         "request_browser_session",
-        "request_mcp_tool_call"
+        "request_mcp_tool_call",
+        "knowledge_base_search"
       ],
       "externalAccess": [
         "web_search_api_planned",
@@ -278,7 +288,8 @@
         "read_calendar",
         "read_spreadsheet",
         "request_browser_session",
-        "request_mcp_tool_call"
+        "request_mcp_tool_call",
+        "knowledge_base_search"
       ],
       "externalAccess": [
         "google-calendar:read",
@@ -310,7 +321,8 @@
         "prepare_social_schedule",
         "read_content_calendar_sheet",
         "request_browser_session",
-        "request_mcp_tool_call"
+        "request_mcp_tool_call",
+        "knowledge_base_search"
       ],
       "externalAccess": [
         "google-sheets:read",
@@ -345,7 +357,8 @@
         "read_crm_sheet",
         "draft_reply",
         "request_browser_session",
-        "request_mcp_tool_call"
+        "request_mcp_tool_call",
+        "knowledge_base_search"
       ],
       "externalAccess": [
         "gmail:read",
@@ -378,7 +391,8 @@
         "market_research",
         "contract_review_checklist",
         "request_browser_session",
-        "request_mcp_tool_call"
+        "request_mcp_tool_call",
+        "knowledge_base_search"
       ],
       "externalAccess": [
         "mcp-gateway"
@@ -413,7 +427,9 @@
         "process_map",
         "bottleneck_analysis",
         "request_browser_session",
-        "request_mcp_tool_call"
+        "request_mcp_tool_call",
+        "read_repo",
+        "knowledge_base_search"
       ],
       "externalAccess": [
         "mcp-gateway"
@@ -447,7 +463,8 @@
         "acceptance_criteria",
         "product_roadmap",
         "request_browser_session",
-        "request_mcp_tool_call"
+        "request_mcp_tool_call",
+        "knowledge_base_search"
       ],
       "externalAccess": [
         "mcp-gateway"
@@ -480,7 +497,8 @@
         "kpi_dashboard",
         "cohort_analysis",
         "request_browser_session",
-        "request_mcp_tool_call"
+        "request_mcp_tool_call",
+        "knowledge_base_search"
       ],
       "externalAccess": [
         "google-sheets:read",
