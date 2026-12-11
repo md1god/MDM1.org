@@ -40,11 +40,12 @@ function loadCatalog() {
   const dir = path.join(ROOT, 'data', 'academy');
   const files = readDir(dir);
   if (!files.length) throw new Error('no curriculum files in data/academy');
-  const base = { version: 1, audiences: [], levels: [], tracks: [] };
+  const base = { version: 1, audiences: [], levels: [], tracks: [], paths: [] };
   for (const file of files) {
     const data = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
     if (data.audiences) base.audiences.push(...data.audiences);
     if (data.levels) base.levels.push(...data.levels);
+    if (Array.isArray(data.paths)) base.paths.push(...data.paths);
     if (Array.isArray(data.tracks)) {
       for (const t of data.tracks) {
         // A later file may add courses to a track an earlier file defined (same id): merge them instead of duplicating the track.
@@ -88,6 +89,15 @@ function validate(catalog) {
       }
     }
   }
+  const pathIds = new Set();
+  for (const p of catalog.paths || []) {
+    if (!p.id || !/^[a-z][a-z0-9-]+$/.test(p.id)) problems.push('path id invalid: ' + p.id);
+    if (pathIds.has(p.id)) problems.push('duplicate path: ' + p.id);
+    pathIds.add(p.id);
+    if (!p.title || !p.summary || !p.capstone) problems.push('path ' + p.id + ': title, summary and capstone are required');
+    const found = (p.courses || []).filter((ref) => courseIds.has(ref));
+    if (found.length < 3) problems.push('path ' + p.id + ': needs at least 3 existing courses (track/course)');
+  }
   return problems;
 }
 
@@ -112,7 +122,7 @@ function layout(opts) {
     '</head>\n<body class="academy-page">\n' +
     '  <header class="academy-nav">\n' +
     '    <a class="academy-brand" href="/academy/">🎓 MDM1 <span>أكاديمي</span></a>\n' +
-    '    <nav aria-label="التنقل"><a href="/academy/">الدورات</a><a href="/academy/#tracks">المسارات</a><a href="/academy/#how">كيف تتعلم</a><a href="/">mdm1.org</a></nav>\n' +
+    '    <nav aria-label="التنقل"><a href="/academy/">الدورات</a><a href="/academy/#tracks">المسارات</a><a href="/academy/paths/">مسارات التأهيل</a><a href="/academy/#how">كيف تتعلم</a><a href="/">mdm1.org</a></nav>\n' +
     '  </header>\n' +
     (opts.body || '') + '\n' +
     '  <footer class="academy-footer">\n' +
@@ -248,6 +258,39 @@ function coursePage(catalog, track, course) {
   return layout({ title: course.title + ' — دورة مجانية | MDM1 أكاديمي', description: course.summary, path: SITE + '/academy/' + track.id + '/' + course.id + '.html', body });
 }
 
+function pathCourses(catalog, p) {
+  const map = new Map();
+  for (const t of catalog.tracks) for (const c of t.courses || []) map.set(t.id + '/' + c.id, { track: t, course: c });
+  return (p.courses || []).map((ref) => ({ ref, hit: map.get(ref) || null }));
+}
+
+function pathsIndexPage(catalog) {
+  const cards = catalog.paths.map((p) => {
+    const steps = pathCourses(catalog, p);
+    const live = steps.filter((x) => x.hit).length;
+    return '<article class="course-card"><div class="course-top"><span class="course-icon">' + esc(p.icon || '🧭') + '</span><span class="course-track">مسار تأهيل</span></div>' +
+      '<h3><a href="/academy/paths/' + esc(p.id) + '.html">' + esc(p.title) + '</a></h3><p>' + esc(p.summary) + '</p>' +
+      '<div class="course-meta"><span>📚 ' + steps.length + ' دورات (' + live + ' متاحة الآن)</span><span>⏱️ ' + esc(p.hours || '—') + ' ساعة</span></div></article>';
+  }).join('\n');
+  const body = '  <main class="academy-wrap">\n    <nav class="breadcrumb" aria-label="مسار"><a href="/academy/">أكاديمي</a> ← <span>مسارات التأهيل</span></nav>\n' +
+    '    <section class="track-head"><span class="track-icon">🧭</span><div><h1>مسارات التأهيل</h1><p>تسلسل دورات منظّم لهدف مهني واضح، ينتهي بمشروع تطبيقي تقيّم به نفسك. المسار تدريب تعليمي ذاتي، وليس شهادة معتمدة من جهة رسمية.</p></div></section>\n' +
+    '    <section class="course-grid">' + cards + '</section>\n  </main>';
+  return layout({ title: 'مسارات التأهيل المجانية — MDM1 أكاديمي', description: 'مسارات تأهيل مجانية تجمع دورات مرتبة ومشروعًا تطبيقيًا لكل هدف مهني: تطوير الويب، التسويق، المكتب، المشاريع الصغيرة، تحليل البيانات.', path: SITE + '/academy/paths/', body });
+}
+
+function pathPage(catalog, p) {
+  const steps = pathCourses(catalog, p).map((x, i) => x.hit
+    ? '<li class="path-step"><strong>' + (i + 1) + '.</strong> <a href="/academy/' + esc(x.hit.track.id) + '/' + esc(x.hit.course.id) + '.html">' + esc(x.hit.course.title) + '</a> <small>(' + lessonCount(x.hit.course) + ' درسًا)</small></li>'
+    : '<li class="path-step"><strong>' + (i + 1) + '.</strong> <span>قريبًا: ' + esc(x.ref.split('/')[1].replace(/-/g, ' ')) + '</span></li>').join('\n');
+  const check = (p.checklist || []).map((c) => '<li>' + esc(c) + '</li>').join('');
+  const body = '  <main class="academy-wrap">\n    <nav class="breadcrumb" aria-label="مسار"><a href="/academy/">أكاديمي</a> ← <a href="/academy/paths/">مسارات التأهيل</a> ← <span>' + esc(p.title) + '</span></nav>\n' +
+    '    <section class="track-head"><span class="track-icon">' + esc(p.icon || '🧭') + '</span><div><h1>' + esc(p.title) + '</h1><p>' + esc(p.summary) + '</p></div></section>\n' +
+    '    <section class="outcomes"><h2>خطوات المسار بالترتيب</h2><ol class="path-steps">' + steps + '</ol></section>\n' +
+    '    <section class="outcomes"><h2>المشروع الختامي</h2><p>' + esc(p.capstone) + '</p>' + (check ? '<h3>قائمة تقييم ذاتي</h3><ul>' + check + '</ul>' : '') + '</section>\n' +
+    '    <p class="privacy-line">هذا المسار تدريب تعليمي ذاتي مجاني ومحتواه بمساعدة الذكاء الاصطناعي؛ لا يمثل شهادة معتمدة من جهة رسمية.</p>\n  </main>';
+  return layout({ title: p.title + ' — مسار تأهيل مجاني | MDM1 أكاديمي', description: p.summary, path: SITE + '/academy/paths/' + p.id + '.html', body });
+}
+
 function write(rel, content) {
   const file = path.join(OUT, rel);
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -270,6 +313,11 @@ function main() {
   write('academy.css', CSS);
   write('academy.js', JS);
   const urls = [SITE + '/academy/'];
+  if ((catalog.paths || []).length) {
+    write(path.join('paths', 'index.html'), pathsIndexPage(catalog));
+    urls.push(SITE + '/academy/paths/');
+    for (const p of catalog.paths) { write(path.join('paths', p.id + '.html'), pathPage(catalog, p)); urls.push(SITE + '/academy/paths/' + p.id + '.html'); }
+  }
   for (const track of catalog.tracks) {
     write(path.join(track.id, 'index.html'), trackPage(catalog, track));
     urls.push(SITE + '/academy/' + track.id + '/');
@@ -286,4 +334,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { loadCatalog, validate, hubPage, trackPage, coursePage };
+module.exports = { loadCatalog, validate, hubPage, trackPage, coursePage, pathPage, pathsIndexPage };
