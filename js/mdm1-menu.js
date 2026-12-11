@@ -128,7 +128,9 @@
         total += hits.length;
         html += '<div class="mdm1m-group">' + GROUP_ICON[group] + ' ' + GROUP_LABEL[group] + ' <span>' + hits.length + '</span></div>';
         for (var j = 0; j < hits.length; j++) {
-          html += '<a href="' + hits[j].u + '">' + escapeHtml(hits[j].t) + '</a>';
+          var href = safeSiteHref(hits[j].u);
+          if (!href) continue;
+          html += '<a href="' + href + '">' + escapeHtml(hits[j].t) + '</a>';
         }
       });
       results.innerHTML = html || '<div class="mdm1m-empty">لا نتائج — جرّب كلمة أخرى</div>';
@@ -139,6 +141,23 @@
       return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
         return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
       });
+    }
+
+    // Menu destinations come from a generated JSON index. Accept only same-origin
+    // root-relative paths; reject protocol-relative, executable and malformed URLs.
+    // Return an HTML-escaped attribute value because the menu is rendered as markup.
+    function safeSiteHref(value) {
+      var raw = String(value == null ? '' : value).trim();
+      if (!raw || raw.charAt(0) !== '/' || raw.slice(0, 2) === '//' ||
+          /[\\u0000-\\u0020\\u007f"'<>\\\\]/.test(raw)) return '';
+      try {
+        var url = new URL(raw, window.location.origin);
+        if (url.origin !== window.location.origin ||
+            (url.protocol !== 'https:' && url.protocol !== 'http:')) return '';
+        return escapeHtml(url.pathname + url.search + url.hash);
+      } catch (_) {
+        return '';
+      }
     }
 
     var timer = null;
