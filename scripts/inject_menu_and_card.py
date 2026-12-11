@@ -24,10 +24,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CARD = "https://mdm1.org/images/og-card.jpg"
-HAS_MENU = re.compile(r'<button\b[^>]*\bid=["\']mdm1m-btn["\']', re.I)   # a real button, not the hidden stub below
-# Translated pages (scripts/build-i18n.js) carry <span id="mdm1m-btn" hidden></span> so the injector used to skip them,
-# which left ~4,500 pages without the site menu. The stub is now dropped and the real menu injected like everywhere else.
+HAS_MENU = re.compile(r'<button\b(?=[^>]*\bid=["\']mdm1m-btn["\'])(?![^>]*\bhidden\b)[^>]*>', re.I)   # a real visible button
+# Translated pages (scripts/build-i18n.js) carry <span id="mdm1m-btn" hidden></span> and the Office app carries
+# <button id="mdm1m-btn" hidden>, so the injector used to skip them and leave those pages without the site menu.
+# Both stubs are dropped and the real menu is injected like everywhere else.
 STUB_MENU = re.compile(r'<span\b[^>]*\bid=["\']mdm1m-btn["\'][^>]*>\s*</span>[ \t]*\n?', re.I)
+STUB_BUTTON = re.compile(r'<button\b(?=[^>]*\bid=["\']mdm1m-btn["\'])(?=[^>]*\bhidden\b)[^>]*>\s*</button>[ \t]*\n?', re.I)
 STYLE_RE = re.compile(r"<style>\s*#mdm1m-btn\{.*?</style>", re.S)
 HAS_MUSIC = re.compile(r'id=["\']bg-music["\']', re.I)
 HAS_GLOBAL_JS = re.compile(r'js/global\.js', re.I)
@@ -126,6 +128,7 @@ def transform(text: str, menu: dict[str, str], v3d: tuple[str, str] | None = Non
     add_menu = not HAS_MENU.search(text)
     if add_menu:
         text = STUB_MENU.sub("", text)
+        text = STUB_BUTTON.sub("", text)
     if not add_menu:   # صفحة لها قائمتها: نوحّد روابطها وشكلها مع قائمة الرئيسية الحالية
         canon = absolutize(menu["panel_inner"])
         text = PANEL_RE.sub(lambda m: m.group(1) + canon + m.group(3), text, count=1)

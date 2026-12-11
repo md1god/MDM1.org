@@ -12,8 +12,16 @@ const injector = fs.readFileSync(path.join(ROOT, 'scripts/inject_menu_and_card.p
 
 test('injected site menu loads an external same-origin handler', () => {
   assert.ok(fs.existsSync(path.join(ROOT, 'js', 'mdm1-menu.js')), 'js/mdm1-menu.js must exist');
-  assert.match(injector, /EXTERNAL_MENU_SCRIPT = '<script src="\/js\/mdm1-menu\.js" defer><\/script>'/);
+  assert.match(injector, /EXTERNAL_MENU_SCRIPT = \('<script src="\/js\/mdm1-menu\.js\?v=' \+/);
+  assert.match(injector, /hexdigest\(\)\[:8\]/, 'menu script URL must stay content-hashed');
   assert.ok(!/block = \(.*menu\["script"\]/.test(injector), 'injector must not inline the menu script');
+});
+
+test('hidden menu stubs are replaced by the real menu', () => {
+  assert.match(injector, /STUB_BUTTON = re\.compile/, 'injector must drop hidden button stubs');
+  assert.match(injector, /HAS_MENU[^\n]*\(\?!\[\^>\]\*\\bhidden\\b\)/, 'a hidden stub must not count as a real menu');
+  const office = fs.readFileSync(path.join(ROOT, 'office', 'index.html'), 'utf8');
+  assert.match(office, /<button id="mdm1m-btn" hidden/, 'Office keeps the hidden stub in source');
 });
 
 test('Explorer CSP keeps script-src free of unsafe-inline', () => {
