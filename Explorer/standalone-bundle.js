@@ -1242,6 +1242,14 @@
   function mergeState(saved) {
     var base = initialState();
     if (!saved || typeof saved !== 'object') return base;
+    /* Never let a stored blob pollute the merged object's prototype. */
+    var unsafe = ['__proto__', 'constructor', 'prototype'].filter(function (k) {
+      return Object.prototype.hasOwnProperty.call(saved, k);
+    });
+    if (unsafe.length) {
+      saved = Object.assign({}, saved);
+      unsafe.forEach(function (k) { delete saved[k]; });
+    }
     /* Keep an untouched copy of the defaults: Object.assign mutates `base`, so
        reading defaults from it after the merge reuses the caller's bad value. */
     var defaults = clone(base);
@@ -2846,7 +2854,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
      Fallback for devices without WebGPU. The weights are downloaded only after
      the owner presses «تحميل النموذج المحلي» once; later sessions load them
      from the browser cache. Inference runs in a Web Worker. */
-  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261211pwa156';
+  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261211pwa157';
   var CPU_MODELS = {
     qwen: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', name: 'Qwen2.5-0.5B-Instruct', dtype: 'q8', bytes: 520e6, minMemory: 4, label: 'Qwen2.5 0.5B · عربي (~520MB)' },
     smol: { id: 'HuggingFaceTB/SmolLM2-135M-Instruct', name: 'SmolLM2-135M-Instruct', dtype: 'q8', bytes: 142e6, minMemory: 2, label: 'SmolLM2 135M · إنجليزي فقط (~140MB)' }

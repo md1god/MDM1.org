@@ -3,7 +3,7 @@
 */
 (function () {
   'use strict';
-  var VERSION = '20261211pwa156';
+  var VERSION = '20261211pwa157';
   var CACHE = 'mdm1-office-pwa-' + VERSION;
   var CORE = [
     './?v=' + VERSION, './index.html?v=' + VERSION, './styles.css?v=' + VERSION,
@@ -60,7 +60,10 @@
 
     if (req.mode === 'navigate') {
       event.respondWith(fetch(req).then(function (res) {
-        if (res && res.status === 200) {
+        /* OAuth callbacks carry a one-time code/token in the URL: never keep
+           them in Cache Storage, even though the body is only the app shell. */
+        var sensitive = /(?:^|[?&])(?:code|error|error_description|access_token|refresh_token|token_hash)=/.test(url.search);
+        if (res && res.status === 200 && !sensitive) {
           var copy = res.clone();
           caches.open(CACHE).then(function (cache) { cache.put(req, copy); });
         }

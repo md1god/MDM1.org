@@ -154,8 +154,10 @@
     if (req.mode === 'navigate') {
       // Network-first navigation: a newly deployed shell must win over the
       // cached copy. The cache stays as the offline fallback.
+      // OAuth callbacks carry a one-time code/token in the URL: never cache them.
+      var sensitiveNav = /(?:^|[?&])(?:code|error|error_description|access_token|refresh_token|token_hash)=/.test(url.search);
       event.respondWith(fetch(new Request(req, { cache: 'no-store' })).then(function (res) {
-        if (res && res.status === 200) {
+        if (res && res.status === 200 && !sensitiveNav) {
           var copy = res.clone();
           return caches.open(CACHE).then(function (cache) {
             return cache.put(req, copy).catch(function () {});

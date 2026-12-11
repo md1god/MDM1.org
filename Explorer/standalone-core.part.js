@@ -680,6 +680,14 @@
   function mergeState(saved) {
     var base = initialState();
     if (!saved || typeof saved !== 'object') return base;
+    /* Never let a stored blob pollute the merged object's prototype. */
+    var unsafe = ['__proto__', 'constructor', 'prototype'].filter(function (k) {
+      return Object.prototype.hasOwnProperty.call(saved, k);
+    });
+    if (unsafe.length) {
+      saved = Object.assign({}, saved);
+      unsafe.forEach(function (k) { delete saved[k]; });
+    }
     /* Keep an untouched copy of the defaults: Object.assign mutates `base`, so
        reading defaults from it after the merge reuses the caller's bad value. */
     var defaults = clone(base);
