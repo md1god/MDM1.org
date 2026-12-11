@@ -107,7 +107,7 @@
       <div class="field"><label class="label" for="attNote">ملاحظات</label><input class="input" id="attNote" placeholder="ملاحظات"></div>
     </div>
     <div class="row"><button class="button" id="attSave">تسجيل حضور / تحديث</button><button class="button sec" id="attClear">مسح</button></div>
-    <div class="out" id="attOut">لا يوجد تسجيل حضور لهذا اليوم بعد.</div>
+    <div class="out" id="attOutMsg">لا يوجد تسجيل حضور لهذا اليوم بعد.</div>
     <table class="tbl" id="attTbl"><thead><tr><th>الموظف</th><th>التاريخ</th><th>حضور</th><th>انصراف</th><th>ساعات</th><th>ملاحظات</th></tr></thead><tbody></tbody></table>
   </div>
 
@@ -289,7 +289,7 @@
   });
   function hoursDiff(a,b){ if(!a||!b) return ''; const [h1,m1]=a.split(':'),[h2,m2]=b.split(':'); let t1=h1*60+m1*1, t2=h2*60+m2*1; let d=t2-t1; if(d<0) d+=24*60; return (d/60).toFixed(2); }
   function renderAtt(){
-    const out=document.getElementById('attOut'); const tb=document.querySelector('#attTbl tbody'); const d=nowDate(); document.getElementById('attDate').value=d;
+    const out=document.getElementById('attOutMsg'); const tb=document.querySelector('#attTbl tbody'); const d=nowDate(); document.getElementById('attDate').value=d;
     if(!out||!tb) return; tb.innerHTML='';
     const list=attendance.filter(x=>x.date===d); if(list.length===0){ out.textContent='لا يوجد تسجيل حضور لهذا اليوم بعد.'; return; }
     out.textContent='عدد السجلات لليوم: '+list.length;
