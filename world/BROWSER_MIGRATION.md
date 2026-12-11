@@ -21,6 +21,7 @@ The primary product is the installable web application in `world/`. The Windows 
 ## Important browser limitations
 
 - The viewer is still a sandboxed cross-origin iframe, not a Chromium browser engine.
+- User-activated `target="_blank"` links and `window.open()` calls may create top-level tabs/windows outside the iframe sandbox. This supports common sign-in and link-opening flows without granting the embedded page same-origin access or unrestricted top-level navigation.
 - Sites using `X-Frame-Options` or CSP `frame-ancestors` can refuse embedding. A PWA cannot override those site policies. Use **Open externally** or **Copy** when a site refuses to display.
 - A cross-origin iframe does not expose reliable load-error or response-header information to the parent. The UI does not claim to reliably detect every blocked embed; the browser's iframe error event is not treated as a trustworthy signal.
 - Tabs preserve URL and address-bar history metadata only. They reuse one iframe, so switching tabs reloads content and does not preserve independent cookies/session state, form state, or media playback.
