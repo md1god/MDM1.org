@@ -55,7 +55,7 @@ async function newWorldPage() {
   await page.route('https://**/*', route => route.fulfill({
     status: 200,
     contentType: 'text/html; charset=utf-8',
-    body: '<!doctype html><html><head><title>Mock external site</title></head><body>External test page</body></html>'
+    body: '<!doctype html><html><head><title>Mock external site</title></head><body>External test page <a id="open-new-tab" href="https://example.org/from-link" target="_blank" rel="noopener">Open link in new tab</a><button id="open-popup" type="button" onclick="window.open(\'https://example.org/from-popup\', \'_blank\')">Open popup</button></body></html>'
   }));
   await page.goto(baseUrl + '/world/', { waitUntil: 'domcontentloaded' });
   await page.locator('#mdm1-address-form').waitFor({ state: 'attached' });
@@ -67,6 +67,27 @@ async function newWorldPage() {
   assert.equal(await page.locator('#mdm1-browser-history').isDisabled(), false, 'history must remain accessible when a background tab has entries');
   return { context, page };
 }
+
+test('sandboxed pages can open target=_blank links and window.open popups on the first click', async () => {
+  const { context, page } = await newWorldPage();
+  const frame = page.frameLocator('#world-frame');
+  await frame.locator('#open-new-tab').waitFor({ state: 'visible' });
+
+  const linkPopupPromise = page.waitForEvent('popup');
+  await frame.locator('#open-new-tab').click();
+  const linkPopup = await linkPopupPromise;
+  await linkPopup.waitForLoadState('domcontentloaded');
+  assert.equal(new URL(linkPopup.url()).pathname, '/from-link');
+  await linkPopup.close();
+
+  const scriptPopupPromise = page.waitForEvent('popup');
+  await frame.locator('#open-popup').click();
+  const scriptPopup = await scriptPopupPromise;
+  await scriptPopup.waitForLoadState('domcontentloaded');
+  assert.equal(new URL(scriptPopup.url()).pathname, '/from-popup');
+  await scriptPopup.close();
+  await context.close();
+});
 
 test('address bar accepts multi-word search terms', async () => {
   const { context, page } = await newWorldPage();
