@@ -386,9 +386,13 @@
   }
 
   function status() {
-    var provider = ((state.user && state.user.app_metadata && state.user.app_metadata.provider) || 'email');
+    var meta = (state.user && state.user.app_metadata) || {};
+    var provider = meta.provider || 'email';
+    var providers = meta.providers || [];
     var signedIn = Boolean(state.session && state.session.access_token);
-    var googleReady = signedIn && provider === 'google' && Boolean(state.user && state.user.email);
+    // A Google identity counts even when email is the account's primary provider.
+    var googleLinked = provider === 'google' || providers.indexOf('google') !== -1;
+    var googleReady = signedIn && googleLinked && Boolean(state.user && state.user.email);
     var userId = currentUserId();
     return {
       configured: enabled,
