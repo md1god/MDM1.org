@@ -648,6 +648,12 @@
       state.schedules.push({ id: 'daily-revenue-machine', name: 'ماكينة الإيرادات — تشغيل الموظفين وتجهيز فرص البيع', agentId: 'general-manager', frequency: 'daily', targetHour: 0, enabled: true, lastRunAt: null, lastStatus: 'جاهز' });
       saveState();
     }
+    /* The site doctor joins existing browser state once, like the revenue
+       machine above, so an old localStorage does not hide the new schedule. */
+    if (!(state.schedules || []).some(function (s) { return s.id === 'daily-site-doctor'; })) {
+      state.schedules.push({ id: 'daily-site-doctor', name: 'طبيب الموقع اليومي — مراجعة تقارير المشرف والإصلاح التلقائي', agentId: 'operations-manager', frequency: 'daily', targetHour: 8, enabled: true, lastRunAt: null, lastStatus: 'جاهز' });
+      saveState();
+    }
     var d = new Date(), hour = d.getHours(), ran = [];
     (state.schedules || []).forEach(function (s) {
       if (!s.enabled || hour < num(s.targetHour, 0)) return;
