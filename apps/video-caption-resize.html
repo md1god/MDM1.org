@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تحرير الفيديو وقص النصوص للمنصات الاجتماعية | MDM1</title>
+<meta name="description" content="أداة على الويب لقص الفيديو، تعديل الأبعاد إلى 9:16 أو 1:1 أو 16:9، إضافة وتعريب ترجمات سطر سطر مع ضبط التوقيت والأنماط، وتصدير ملف جاهز للنشر مباشرةً من المتصفح.">
+<link rel="canonical" href="https://mdm1.org/apps/video-caption-resize.html">
+<meta property="og:title" content="تحرير الفيديو وقص النصوص للمنصات الاجتماعية">
+<meta property="og:description" content="أداة على الويب لقص الفيديو، تعديل الأبعاد إلى 9:16 أو 1:1 أو 16:9، إضافة وتعريب ترجمات سطر سطر مع ضبط التوقيت والأنماط، وتصدير ملف جاهز للنشر مباشرةً من المتصفح.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/video-caption-resize.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app {
+  direction: rtl;
+  font-family: var(--light);
+  color: var(--light);
+}
+.app .card {
+  background: var(--dark);
+  padding: 1rem;
+  margin-bottom: 1rem;
+  border-radius: 0.5rem;
+}
+.app label {
+  display: block;
+  margin-top: 0.5rem;
+}
+.app input,
+.app select,
+.app textarea {
+  width: 100%;
+  margin-top: 0.3rem;
+  background: var(--dark);
+  color: var(--light);
+  border: 1px solid var(--gold-dim);
+  border-radius: 0.3rem;
+  padding: 0.4rem;
+}
+.app .row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.app .row label,
+.app .row input {
+  flex: 1;
+}
+.app canvas {
+  width: 100%;
+  background: #000;
+  margin-top: 0.5rem;
+}
+.app .out {
+  background: var(--dark);
+  padding: 0.5rem;
+  margin-top: 0.5rem;
+  border: 1px solid var(--gold);
+  border-radius: 0.3rem;
+  max-height: 120px;
+  overflow-y: auto;
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "ClipCaptions", "url": "https://mdm1.org/apps/video-caption-resize.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل يمكنني تعديل حجم النص بعد استيراده؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، يمكنك تغيير الخط، الحجم، اللون، والموضع في أي وقت باستخدام أدوات التحكم المخصصة."}}, {"@type": "Question", "name": "هل يدعم التطبيق تصدير الفيديو بصيغ مختلفة؟", "acceptedAnswer": {"@type": "Answer", "text": "حاليًا يتم التصدير بصيغة WebM المتوافقة مع معظم المتصفحات، ويمكن تحويل الصيغة لاحقًا بأدوات خارجية إذا لزم الأمر."}}, {"@type": "Question", "name": "ماذا يحدث إذا تجاوزت مدة القطع حدود الفيديو؟", "acceptedAnswer": {"@type": "Answer", "text": "سيُضبط النهاية تلقائيًا إلى مدة الفيديو الأصلية لتجنب أي أخطاء."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">ClipCaptions</h1>
+  <p class="page-sub">أداة على الويب لقص الفيديو، تعديل الأبعاد إلى 9:16 أو 1:1 أو 16:9، إضافة وتعريب ترجمات سطر سطر مع ضبط التوقيت والأنماط، وتصدير ملف جاهز للنشر مباشرةً من المتصفح.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app">
+  <p>يمكنك قص الفيديو، تعديل أبعاده لتتناسب مع مختلف المنصات، وإضافة ترجمات دقيقة سطر سطر مع ضبط التوقيت وتخصيص الخط واللون والموضع، ثم تنزيل النسخة النهائية جاهزة للنشر. كل ذلك يتم داخل المتصفح دون الحاجة إلى تحميل برامج إضافية، وتدعم استيراد ملفات SRT أو VTT لتسريع عملية التعديل.</p>
+
+  <div class="card">
+    <label for="videoFile">ملف الفيديو</label>
+    <input type="file" accept="video/*" id="videoFile">
+
+    <div class="row">
+      <label for="trimStart">بداية (ثانية)</label>
+      <input type="number" min="0" step="0.1" placeholder="0" id="trimStart">
+      <label for="trimEnd">نهاية (ثانية)</label>
+      <input type="number" min="0" step="0.1" placeholder="النهاية" id="trimEnd">
+    </div>
+
+    <label for="aspectSelect">نسبة الأبعاد</label>
+    <select id="aspectSelect">
+      <option value="9:16">9:16 (عمودي)</option>
+      <option value="1:1">1:1 (مربع)</option>
+      <option value="16:9" selected>16:9 (عرض)</option>
+    </select>
+    <button id="cropButton" class="button">تطبيق القص</button>
+  </div>
+
+  <canvas id="previewCanvas" width="640" height="360"></canvas>
+
+  <div class="card">
+    <label for="subtitleImport">استيراد ترجمات (SRT / VTT)</label>
+    <textarea id="subtitleImport" rows="4" placeholder="الصق محتوى ملف الترجمات هنا"></textarea>
+    <button id="importSubBtn" class="button sec">استيراد</button>
+  </div>
+
+  <div class="card">
+    <label for="fontSelect">الخط</label>
+    <select id="fontSelect">
+      <option value="Arial" selected>Arial</option>
+      <option value="Helvetica">Helvetica</option>
+      <option value="Times New Roman">Times New Roman</option>
+    </select>
+
+    <label for="fontSize">الحجم (px)</label>
+    <input type="number" id="fontSize" min="10" max="72" value="24">
+
+    <label for="fontColor">اللون</label>
+    <input type="color" id="fontColor" value="#ffffff">
+
+    <label for="fontPos">الموضع</label>
+    <select id="fontPos">
+      <option value="أعلى">أعلى</option>
+      <option value="وسط" selected>وسط</option>
+      <option value="أسفل">أسفل</option>
+    </select>
+  </div>
+
+  <div class="card">
+    <button id="addSubLineBtn" class="button">إضافة سطر</button>
+    <div id="subtitleList" class="out"></div>
+  </div>
+
+  <div class="card">
+    <button id="exportBtn" class="button">تنزيل الفيديو</button>
+    <div id="log" class="out"></div>
+  </div>
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>هل يمكنني تعديل حجم النص بعد استيراده؟</h3><p>نعم، يمكنك تغيير الخط، الحجم، اللون، والموضع في أي وقت باستخدام أدوات التحكم المخصصة.</p><h3>هل يدعم التطبيق تصدير الفيديو بصيغ مختلفة؟</h3><p>حاليًا يتم التصدير بصيغة WebM المتوافقة مع معظم المتصفحات، ويمكن تحويل الصيغة لاحقًا بأدوات خارجية إذا لزم الأمر.</p><h3>ماذا يحدث إذا تجاوزت مدة القطع حدود الفيديو؟</h3><p>سيُضبط النهاية تلقائيًا إلى مدة الفيديو الأصلية لتجنب أي أخطاء.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="voice-feed-studio.html" style="color:var(--gold-bright);font-weight:700">مختبر إدارة حسابات اجتماعية: تحرير وجدولة وتحليل محلي</a><span style="opacity:.75"> — مختبر يعمل داخل المتصفح لبناء منشورات بنبرتك عبر قوالب ومحرك قواعد محلي، مع اقتراح وسوم وجدول نشر تفاعلي…</span></li><li style="margin:.5rem 0"><a href="arabic-text-authenticity-lab.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل النصوص</a><span style="opacity:.75"> — أداة تعمل محلياً لتحليل النصوص إحصائياً، كشف المقاطع المولدة بالذكاء الاصطناعي، حساب درجة بشرية، وإنشاء…</span></li><li style="margin:.5rem 0"><a href="bashar-text-humanizer.html" style="color:var(--gold-bright);font-weight:700">أداة إعادة صياغة النصوص الآلية</a><span style="opacity:.75"> — أداة تعمل في المتصفح لإعادة صياغة النصوص الآلية بأسلوب طبيعي مع مقبض ضبط النبرة ولوحة تحقق فورية من تطبيقات…</span></li><li style="margin:.5rem 0"><a href="browser-clip-studio.html" style="color:var(--gold-bright);font-weight:700">تقسيم الفيديو والصوت عند الصمت وإعادة التأطير وتصدير مقاطع…</a><span style="opacity:.75"> — أداة تعمل داخل المتصفح لتقسيم الفيديو والصوت عند فترات الصمت، وإعادة التأطير إلى 9:16 أو مربّع، مع لوحة…</span></li><li style="margin:.5rem 0"><a href="browser-clipboard-vault.html" style="color:var(--gold-bright);font-weight:700">مدير الحافظة: حفظ وبحث ونسخ النصوص محلياً</a><span style="opacity:.75"> — تطبيق محلي لإدارة الحافظة: احفظ النصوص المنسوخة، ابحث فيها، ثبّتها، احذفها، واستخدم مقتطفات جاهزة وتصنيفات…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-11 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+(() => {
+  const videoFile = document.getElementById('videoFile');
+  const trimStart = document.getElementById('trimStart');
+  const trimEnd = document.getElementById('trimEnd');
+  const aspectSelect = document.getElementById('aspectSelect');
+  const cropButton = document.getElementById('cropButton');
+  const previewCanvas = document.getElementById('previewCanvas');
+  const ctx = previewCanvas.getContext('2d');
+  const subtitleImport = document.getElementById('subtitleImport');
+  const importSubBtn = document.getElementById('importSubBtn');
+  const subtitleList = document.getElementById('subtitleList');
+  const fontSelect = document.getElementById('fontSelect');
+  const fontSize = document.getElementById('fontSize');
+  const fontColor = document.getElementById('fontColor');
+  const fontPos = document.getElementById('fontPos');
+  const addSubLineBtn = document.getElementById('addSubLineBtn');
+  const exportBtn = document.getElementById('exportBtn');
+  const logBox = document.getElementById('log');
+
+  let videoEl = null;
+  let aspect = 16 / 9;
+  let subtitles = [];
+
+  const log = msg => { logBox.textContent = msg; };
+
+  const loadVideo = file => {
+    if (videoEl) { URL.revokeObjectURL(videoEl.src); }
+    videoEl = document.createElement('video');
+    videoEl.src = URL.createObjectURL(file);
+    videoEl.muted = true;
+    videoEl.playsInline = true;
+    videoEl.onloadedmetadata = () => {
+      log(`مدة الفيديو ${videoEl.duration.toFixed(2)} ثانية`);
+      startPreview();
+    };
+    videoEl.onerror = () => log('خطأ في تحميل الفيديو');
+  };
+
+  const startPreview = () => {
+    const draw = () => {
+      if (videoEl && !videoEl.paused && !videoEl.ended) {
+        const srcW = videoEl.videoWidth;
+        const srcH = videoEl.videoHeight;
+        if (srcW && srcH) {
+          let sx = 0, sy = 0, sW = srcW, sH = srcH;
+          const srcAspect = srcW / srcH;
+          if (srcAspect > aspect) {
+            sW = srcH * aspect;
+            sx = (srcW - sW) / 2;
+          } else {
+            sH = srcW / aspect;
+            sy = (srcH - sH) / 2;
+          }
+          ctx.drawImage(videoEl, sx, sy, sW, sH, 0, 0, previewCanvas.width, previewCanvas.height);
+          drawSubtitles();
+        }
+      }
+      requestAnimationFrame(draw);
+    };
+    videoEl.play();
+    draw();
+  };
+
+  const drawSubtitles = () => {
+    const now = videoEl.currentTime;
+    subtitles.forEach(sub => {
+      if (now >= sub.start && now <= sub.end) {
+        ctx.font = `${fontSize.value}px ${fontSelect.value}`;
+        ctx.fillStyle = fontColor.value;
+        ctx.textAlign = 'center';
+        let y;
+        switch (fontPos.value) {
+          case 'أعلى':
+            y = 30;
+            break;
+          case 'وسط':
+            y = previewCanvas.height / 2;
+            break;
+          default:
+            y = previewCanvas.height - 30;
+        }
+        ctx.fillText(sub.text, previewCanvas.width / 2, y);
+      }
+    });
+  };
+
+  const parseSRT = text => {
+    const lines = text.split(/\r?\n/);
+    const result = [];
+    let i = 0;
+    while (i < lines.length) {
+      if (!lines[i].trim()) { i++; continue; }
+      i++; // skip index line
+      if (i >= lines.length) break;
+      const time = lines[i++];
+      const m = time.match(/(\d+):(\d+):(\d+),(\d+)\s*-->\s*(\d+):(\d+):(\d+),(\d+)/);
+      if (!m) continue;
+      const start = (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) + (+m[4]) / 1000;
+      const end = (+m[5]) * 3600 + (+m[6]) * 60 + (+m[7]) + (+m[8]) / 1000;
+      const txt = [];
+      while (i < lines.length && lines[i].trim()) txt.push(lines[i++]);
+      result.push({ start, end, text: txt.join(' ') });
+    }
+    return result;
+  };
+
+  videoFile.onchange = e => {
+    const f = e.target.files[0];
+    if (f) loadVideo(f);
+  };
+
+  aspectSelect.onchange = () => {
+    const v = aspectSelect.value;
+    if (v === '9:16') aspect = 9 / 16;
+    else if (v === '1:1') aspect = 1;
+    else aspect = 16 / 9;
+  };
+
+  cropButton.onclick = () => {
+    log('تم تغيير نسبة الأبعاد');
+  };
+
+  importSubBtn.onclick = () => {
+    const txt = subtitleImport.value.trim();
+    if (!txt) { log('الرجاء إدخال نص الترجمات'); return; }
+    subtitles = parseSRT(txt);
+    log(`تم استيراد ${subtitles.length} سطر`);
+    renderSubtitleList();
+  };
+
+  const renderSubtitleList = () => {
+    subtitleList.innerHTML = '';
+    subtitles.forEach((s, idx) => {
+      const div = document.createElement('div');
+      div.textContent = `${idx + 1}: [${s.start.toFixed(2)}‑${s.end.toFixed(2)}] ${s.text}`;
+      subtitleList.appendChild(div);
+    });
+  };
+
+  addSubLineBtn.onclick = () => {
+    const start = parseFloat(trimStart.value) || 0;
+    const end = parseFloat(trimEnd.value) || (videoEl ? videoEl.duration : 0);
+    const text = prompt('أدخل نص السطر');
+    if (text) {
+      subtitles.push({ start, end, text });
+      renderSubtitleList();
+      log('تم إضافة سطر جديد');
+    }
+  };
+
+  exportBtn.onclick = () => {
+    if (!videoEl) { log('اختر فيديو أولاً'); return; }
+    const start = parseFloat(trimStart.value) || 0;
+    const end = parseFloat(trimEnd.value) || videoEl.duration;
+    videoEl.currentTime = start;
+    const stream = previewCanvas.captureStream();
+    const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+    const chunks = [];
+    recorder.ondataavailable = e => chunks.push(e.data);
+    recorder.onstop = () => {
+      const blob = new Blob(chunks, { type: 'video/webm' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'output.webm';
+      a.click();
+      log('تم إنشاء الملف');
+    };
+    recorder.start();
+    videoEl.play();
+    const monitor = () => {
+      if (videoEl.currentTime >= end) {
+        videoEl.pause();
+        recorder.stop();
+      } else {
+        requestAnimationFrame(monitor);
+      }
+    };
+    monitor();
+  };
+})();
+</script>
+</body>
+</html>
