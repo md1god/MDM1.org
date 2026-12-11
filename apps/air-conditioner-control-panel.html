@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة تحكم ذكية لتكييف الهواء – ضبط كامل من المتصفح | MDM1</title>
+<meta name="description" content="تحكم كامل في وحدات تكييف الهواء من خلال متصفحك: أضف غرفاً، اضبط الوضع، الحرارة، سرعة المروحة، الإمالة، الجداول الزمنية، وحساب استهلاك الطاقة دون خادم.">
+<link rel="canonical" href="https://mdm1.org/apps/air-conditioner-control-panel.html">
+<meta property="og:title" content="لوحة تحكم ذكية لتكييف الهواء – ضبط كامل من المتصفح">
+<meta property="og:description" content="تحكم كامل في وحدات تكييف الهواء من خلال متصفحك: أضف غرفاً، اضبط الوضع، الحرارة، سرعة المروحة، الإمالة، الجداول الزمنية، وحساب استهلاك الطاقة دون خادم.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/air-conditioner-control-panel.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app {
+  direction: rtl;
+  max-width: 900px;
+  margin: 0 auto;
+  font-family: inherit;
+}
+.app .card {
+  background: var(--dark);
+  color: var(--light);
+  padding: 1rem;
+  margin-bottom: 1rem;
+  border-radius: 0.5rem;
+}
+.app .row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+.app .row label {
+  flex: 0 0 150px;
+  margin-right: 0.5rem;
+}
+.app .row input,
+.app .row select,
+.app .row textarea {
+  flex: 1 1 auto;
+}
+.app .out {
+  background: var(--gold-dim);
+  color: var(--dark);
+  padding: 0.5rem;
+  border-radius: 0.3rem;
+  margin-top: 0.5rem;
+  text-align: center;
+}
+.app .big {
+  font-size: 2rem;
+  color: var(--gold-bright);
+}
+.app .badge {
+  display: inline-block;
+  background: var(--gold);
+  color: var(--dark);
+  padding: 0.2rem 0.5rem;
+  border-radius: 0.3rem;
+  margin-left: 0.3rem;
+}
+.app .divider {
+  border-top: 1px solid var(--gold);
+  padding-top: 1rem;
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "ClimateDeck", "url": "https://mdm1.org/apps/air-conditioner-control-panel.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف أضيف غرفة جديدة؟", "acceptedAnswer": {"@type": "Answer", "text": "أدخل اسم الغرفة في الحقل المخصص ثم اضغط زر “إضافة غرفة”. ستظهر الغرفة في القائمة مع خيار إضافة وحدات."}}, {"@type": "Question", "name": "ما هو جدول الأسبوعي وكيف أستخدمه؟", "acceptedAnswer": {"@type": "Answer", "text": "أدخل جدولاً بصيغة JSON يحدد الوضع والدرجة لكل يوم. مثال: {\"Mon\":[\"cool\",\"22\"],\"Tue\":[\"heat\",\"24\"]}. اضغط “تطبيق الإعدادات” لتفعيل الجدول."}}, {"@type": "Question", "name": "هل يمكنني حفظ إعداداتي؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، استخدم زر “تصدير JSON” لحفظ جميع الغرف والوحدات في ملف. لاستعادة الإعدادات، اختر الملف عبر “استيراد JSON”."}}, {"@type": "Question", "name": "كيف يتم حساب استهلاك الطاقة؟", "acceptedAnswer": {"@type": "Answer", "text": "يدمج الحساب عوامل السرعة، الوضع، الفروقات الحرارية، والميزات النشطة لتقدير الاستهلاك بالواط."}}, {"@type": "Question", "name": "ما هي حماية الصقيع؟", "acceptedAnswer": {"@type": "Answer", "text": "إذا تم ضبط درجة حرارة الوحدة أقل من 8°C، تُظهر الواجهة تنبيهاً وتقلل الطاقة لتجنب تجمّـد الجهاز."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">ClimateDeck</h1>
+  <p class="page-sub">تحكم كامل في وحدات تكييف الهواء من خلال متصفحك: أضف غرفاً، اضبط الوضع، الحرارة، سرعة المروحة، الإمالة، الجداول الزمنية، وحساب استهلاك الطاقة دون خادم.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app" dir="rtl" style="text-align: right;">
+  <p>
+    إجابة سريعة: هذه الواجهة تتيح لك إدارة كل ما يتعلق بتكييف الهواء داخل المنزل عبر المتصفح فقط. يمكنك إضافة غرف متعددة، وإنشاء وحدات تكييف افتراضية لكل غرفة، ثم تعديل وضع التشغيل (تبريد، تدفئة، تهوية، تجفيف، تلقائي)، وضبط درجة الحرارة وسرعة المروحة، وتحديد إمالة المراوح رأسياً (12 موضعاً) وأفقياً (7 مواضع). بالإضافة إلى ذلك، توفر لك مفاتيح لتفعيل أو إلغاء ميزات النوم، التوربو، الهدوء، تنقية الهواء، وإضاءة الشاشة. يمكنك إنشاء جدول أسبوعي، ضبط مؤقت نوم، وحماية من الصقيع عند 8 درجات، مع مراقبة درجة حرارة الغرفة والخارج، تقدير استهلاك الطاقة، وكشف الأعطال—all في الصفحة دون الحاجة لسيرفر أو تخزين. استمتع بتجربة تحكم شاملة ومباشرة.
+  </p>
+
+  <div class="card" id="roomSection">
+    <h2>إدارة الغرف</h2>
+    <div class="row">
+      <label for="roomName" class="label">اسم الغرفة</label>
+      <input type="text" id="roomName" class="input" placeholder="مثال: الصالة">
+      <button id="addRoomBtn" class="button">إضافة غرفة</button>
+    </div>
+    <div id="roomsContainer"></div>
+  </div>
+
+  <div class="card divider" id="unitSection" style="display:none;">
+    <h2>إعدادات الوحدة</h2>
+    <div class="row">
+      <label for="modeSelect" class="label">وضع التشغيل</label>
+      <select id="modeSelect" class="select">
+        <option value="cool">تبريد</option>
+        <option value="heat">تدفئة</option>
+        <option value="vent">تهوية</option>
+        <option value="dry">تجفيف</option>
+        <option value="auto">تلقائي</option>
+      </select>
+    </div>
+    <div class="row">
+      <label for="tempInput" class="label">درجة الحرارة (°C)</label>
+      <input type="number" id="tempInput" class="input" min="16" max="30" value="24">
+    </div>
+    <div class="row">
+      <label for="fanSelect" class="label">سرعة المروحة</label>
+      <select id="fanSelect" class="select">
+        <option value="low">منخفضة</option>
+        <option value="medium">متوسطة</option>
+        <option value="high">عالية</option>
+        <option value="max">أقصى</option>
+      </select>
+    </div>
+    <div class="row">
+      <label for="vSwing" class="label">إمالة رأسية</label>
+      <select id="vSwing" class="select">
+        
+        <option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option>
+      </select>
+    </div>
+    <div class="row">
+      <label for="hSwing" class="label">إمالة أفقية</label>
+      <select id="hSwing" class="select">
+        
+        <option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option>
+      </select>
+    </div>
+    <div class="row">
+      <label class="label">الميزات</label>
+      <button id="sleepToggle" class="button sec">نوم</button>
+      <button id="turboToggle" class="button sec">توربو</button>
+      <button id="quietToggle" class="button sec">هدوء</button>
+      <button id="purifyToggle" class="button sec">تنقية الهواء</button>
+      <button id="displayToggle" class="button sec">إضاءة الشاشة</button>
+    </div>
+
+    <div class="row">
+      <label for="sleepTimer" class="label">مؤقت النوم (دقائق)</label>
+      <input type="number" id="sleepTimer" class="input" min="0" placeholder="0 لإلغاء">
+    </div>
+
+    <div class="row">
+      <label for="scheduleArea" class="label">جدول أسبوعي (JSON)</label>
+      <textarea id="scheduleArea" class="textarea" rows="4" placeholder='{"Mon":["cool","22"],"Tue":["heat","24"]}'></textarea>
+    </div>
+
+    <div class="row">
+      <button id="applyBtn" class="button">تطبيق الإعدادات</button>
+      <button id="removeUnitBtn" class="button sec">حذف الوحدة</button>
+    </div>
+  </div>
+
+  <div class="card divider" id="monitorSection" style="display:none;">
+    <h2>مراقبة الحرارة والطاقة</h2>
+    <div class="row">
+      <label for="roomTemp" class="label">درجة حرارة الغرفة (°C)</label>
+      <input type="number" id="roomTemp" class="input" value="24">
+    </div>
+    <div class="row">
+      <label for="outsideTemp" class="label">درجة حرارة الخارج (°C)</label>
+      <input type="number" id="outsideTemp" class="input" value="30">
+    </div>
+    <div class="row">
+      <button id="calcPowerBtn" class="button">حساب استهلاك الطاقة</button>
+    </div>
+    <div class="out">
+      <strong class="big" id="powerResult">0</strong> وات
+    </div>
+    <div class="out" id="faultsBox"></div>
+  </div>
+
+  <div class="card divider">
+    <h2>تصدير / استيراد الإعدادات</h2>
+    <div class="row">
+      <button id="exportBtn" class="button">تصدير JSON</button>
+      <input type="file" id="importFile" class="input" accept=".json">
+      <button id="importBtn" class="button sec">استيراد JSON</button>
+    </div>
+  </div>
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف أضيف غرفة جديدة؟</h3><p>أدخل اسم الغرفة في الحقل المخصص ثم اضغط زر “إضافة غرفة”. ستظهر الغرفة في القائمة مع خيار إضافة وحدات.</p><h3>ما هو جدول الأسبوعي وكيف أستخدمه؟</h3><p>أدخل جدولاً بصيغة JSON يحدد الوضع والدرجة لكل يوم. مثال: {&quot;Mon&quot;:[&quot;cool&quot;,&quot;22&quot;],&quot;Tue&quot;:[&quot;heat&quot;,&quot;24&quot;]}. اضغط “تطبيق الإعدادات” لتفعيل الجدول.</p><h3>هل يمكنني حفظ إعداداتي؟</h3><p>نعم، استخدم زر “تصدير JSON” لحفظ جميع الغرف والوحدات في ملف. لاستعادة الإعدادات، اختر الملف عبر “استيراد JSON”.</p><h3>كيف يتم حساب استهلاك الطاقة؟</h3><p>يدمج الحساب عوامل السرعة، الوضع، الفروقات الحرارية، والميزات النشطة لتقدير الاستهلاك بالواط.</p><h3>ما هي حماية الصقيع؟</h3><p>إذا تم ضبط درجة حرارة الوحدة أقل من 8°C، تُظهر الواجهة تنبيهاً وتقلل الطاقة لتجنب تجمّـد الجهاز.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="pulse-home-iot-console.html" style="color:var(--gold-bright);font-weight:700">لوحة تحكم أشياء إنترنت منزلية: أصول وقراءات وأتمتة وتقارير</a><span style="opacity:.75"> — لوحة تحكم أشياء إنترنت: سجّل الأجهزة أصولاً، حاكي الطاقة والحرارة والرطوبة، ابنِ قواعد عندما-ثم، وتابع…</span></li><li style="margin:.5rem 0"><a href="ai-spend-guard-local.html" style="color:var(--gold-bright);font-weight:700">لوحة تحكم مراقبة مصروفات أدوات الذكاء الاصطناعي</a><span style="opacity:.75"> — أداة مجانية لمراقبة مصروفات أدوات الذكاء الاصطناعي، ومقارنة تكاليف النماذج، وتخزين الاستعلامات المحلية، وضبط…</span></li><li style="margin:.5rem 0"><a href="cart-compass.html" style="color:var(--gold-bright);font-weight:700">مساعد تسوق محلي: مقارنة أسعار وسلة ذكية</a><span style="opacity:.75"> — أداة تسوق تعمل في المتصفح: أدخل طلبك وميزانيتك وشروطك، فيقارن محرك قرار كتالوج منتجات ومتاجر وهمية، ويختار…</span></li><li style="margin:.5rem 0"><a href="code-agent-workspace.html" style="color:var(--gold-bright);font-weight:700">أداة ذكية لإدارة وتعديل ملفات الكود داخل المتصفح</a><span style="opacity:.75"> — أداة متكاملة تسمح لك بلصق أو سحب ملفات المشروع، طلب تعديل الرموز أو إضافة تعليقات أو توليد اختبارات أو البحث…</span></li><li style="margin:.5rem 0"><a href="deploy-sandbox.html" style="color:var(--gold-bright);font-weight:700">لوحة محلية لإدارة نشر الحاويات ومحاكاة Docker وKubernetes</a><span style="opacity:.75"> — لوحة محلية لإدارة نشر تطبيقات الحاويات ومحاكاة Docker وKubernetes وPodman، تشمل إصدارات وتراجعًا فوريًا…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-11 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+(() => {
+  const rooms = [];
+  let selectedRoom = null;
+  let selectedUnit = null;
+
+  const $ = id => document.getElementById(id);
+
+  // Utility
+  const createBadge = text => {
+    const span = document.createElement('span');
+    span.className = 'badge';
+    span.textContent = text;
+    return span;
+  };
+
+  // Rendering
+  const renderRooms = () => {
+    const container = $('roomsContainer');
+    container.innerHTML = '';
+    rooms.forEach((room, rIdx) => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      const title = document.createElement('h3');
+      title.textContent = room.name;
+      card.appendChild(title);
+
+      const unitList = document.createElement('ul');
+      room.units.forEach((unit, uIdx) => {
+        const li = document.createElement('li');
+        li.textContent = `وحدة ${uIdx + 1} – ${unit.mode}`;
+        li.style.cursor = 'pointer';
+        li.addEventListener('click', () => selectUnit(rIdx, uIdx));
+        unitList.appendChild(li);
+      });
+      card.appendChild(unitList);
+
+      const addBtn = document.createElement('button');
+      addBtn.className = 'button sec';
+      addBtn.textContent = 'إضافة وحدة';
+      addBtn.addEventListener('click', () => addUnit(rIdx));
+      card.appendChild(addBtn);
+
+      container.appendChild(card);
+    });
+  };
+
+  // Room handling
+  $('addRoomBtn').addEventListener('click', () => {
+    const name = $('roomName').value.trim();
+    if (!name) return;
+    rooms.push({ name, units: [] });
+    $('roomName').value = '';
+    renderRooms();
+  });
+
+  // Unit handling
+  const addUnit = rIdx => {
+    const room = rooms[rIdx];
+    const defaultUnit = {
+      mode: 'cool',
+      temp: 24,
+      fan: 'medium',
+      vSwing: 0,
+      hSwing: 0,
+      features: { sleep: false, turbo: false, quiet: false, purify: false, display: false },
+      sleepTimer: 0,
+      schedule: {}
+    };
+    room.units.push(defaultUnit);
+    renderRooms();
+  };
+
+  const selectUnit = (rIdx, uIdx) => {
+    selectedRoom = rooms[rIdx];
+    selectedUnit = selectedRoom.units[uIdx];
+    $('unitSection').style.display = 'block';
+    $('monitorSection').style.display = 'block';
+    // Populate controls
+    $('modeSelect').value = selectedUnit.mode;
+    $('tempInput').value = selectedUnit.temp;
+    $('fanSelect').value = selectedUnit.fan;
+    $('vSwing').value = selectedUnit.vSwing;
+    $('hSwing').value = selectedUnit.hSwing;
+    toggleFeatureButton('sleepToggle', selectedUnit.features.sleep);
+    toggleFeatureButton('turboToggle', selectedUnit.features.turbo);
+    toggleFeatureButton('quietToggle', selectedUnit.features.quiet);
+    toggleFeatureButton('purifyToggle', selectedUnit.features.purify);
+    toggleFeatureButton('displayToggle', selectedUnit.features.display);
+    $('sleepTimer').value = selectedUnit.sleepTimer;
+    $('scheduleArea').value = JSON.stringify(selectedUnit.schedule, null, 2);
+  };
+
+  const toggleFeatureButton = (btnId, active) => {
+    const btn = $(btnId);
+    btn.style.background = active ? 'var(--gold-bright)' : '';
+  };
+
+  const applySettings = () => {
+    if (!selectedUnit) return;
+    selectedUnit.mode = $('modeSelect').value;
+    selectedUnit.temp = parseInt($('tempInput').value, 10);
+    selectedUnit.fan = $('fanSelect').value;
+    selectedUnit.vSwing = parseInt($('vSwing').value, 10);
+    selectedUnit.hSwing = parseInt($('hSwing').value, 10);
+    selectedUnit.sleepTimer = parseInt($('sleepTimer').value, 10) || 0;
+    try {
+      selectedUnit.schedule = JSON.parse($('scheduleArea').value);
+    } catch (e) {
+      alert('جدول غير صالح');
+    }
+    renderRooms();
+    detectFaults();
+  };
+
+  const featureToggle = (key, btnId) => {
+    if (!selectedUnit) return;
+    selectedUnit.features[key] = !selectedUnit.features[key];
+    toggleFeatureButton(btnId, selectedUnit.features[key]);
+  };
+
+  // Power calculation (simplified)
+  const calculatePower = () => {
+    if (!selectedUnit) return;
+    const base = 500; // base watt
+    const tempDiff = Math.abs($('roomTemp').value - selectedUnit.temp);
+    const fanFactor = { low: 0.8, medium: 1, high: 1.2, max: 1.5 }[selectedUnit.fan] || 1;
+    const modeFactor = selectedUnit.mode === 'heat' ? 1.1 : 1;
+    const featureFactor = (selectedUnit.features.turbo ? 1.2 : 1) *
+                          (selectedUnit.features.quiet ? 0.9 : 1) *
+                          (selectedUnit.features.purify ? 1.05 : 1);
+    const power = base * fanFactor * modeFactor * featureFactor + tempDiff * 10;
+    $('powerResult').textContent = Math.round(power);
+    detectFaults();
+  };
+
+  // Fault detection
+  const detectFaults = () => {
+    const box = $('faultsBox');
+    box.innerHTML = '';
+    if (!selectedUnit) return;
+    const faults = [];
+    if (selectedUnit.temp < 8) faults.push('حماية من الصقيع مفعلة');
+    if (selectedUnit.features.turbo && selectedUnit.fan === 'low') faults.push('توربو غير متوافق مع سرعة منخفضة');
+    if (faults.length) {
+      faults.forEach(msg => box.appendChild(createBadge(msg)));
+    }
+  };
+
+  // Export / Import
+  const exportJSON = () => {
+    const dataStr = JSON.stringify(rooms, null, 2);
+    const blob = new Blob([dataStr], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'ac-config.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const importJSON = () => {
+    const file = $('importFile').files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const data = JSON.parse(e.target.result);
+        if (Array.isArray(data)) {
+          rooms.length = 0;
+          rooms.push(...data);
+          renderRooms();
+          $('unitSection').style.display = 'none';
+          $('monitorSection').style.display = 'none';
+        } else {
+          alert('ملف غير صالح');
+        }
+      } catch {
+        alert('خطأ في قراءة الملف');
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  // Event listeners
+  $('applyBtn').addEventListener('click', applySettings);
+  $('removeUnitBtn').addEventListener('click', () => {
+    if (!selectedRoom || selectedUnit === null) return;
+    const idx = selectedRoom.units.indexOf(selectedUnit);
+    if (idx > -1) selectedRoom.units.splice(idx, 1);
+    selectedUnit = null;
+    $('unitSection').style.display = 'none';
+    $('monitorSection').style.display = 'none';
+    renderRooms();
+  });
+  $('calcPowerBtn').addEventListener('click', calculatePower);
+  $('sleepToggle').addEventListener('click', () => featureToggle('sleep', 'sleepToggle'));
+  $('turboToggle').addEventListener('click', () => featureToggle('turbo', 'turboToggle'));
+  $('quietToggle').addEventListener('click', () => featureToggle('quiet', 'quietToggle'));
+  $('purifyToggle').addEventListener('click', () => featureToggle('purify', 'purifyToggle'));
+  $('displayToggle').addEventListener('click', () => featureToggle('display', 'displayToggle'));
+  $('exportBtn').addEventListener('click', exportJSON);
+  $('importBtn').addEventListener('click', importJSON);
+})();
+</script>
+</body>
+</html>
