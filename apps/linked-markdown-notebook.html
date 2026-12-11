@@ -814,7 +814,7 @@
   function copyHtml() {
     var n = getActive();
     if (!n) { setStatus('لا توجد ملاحظة محددة.'); return; }
-    var html = '<article><h1>' + esc(n.title) + '</h1>' + renderMd(n.body) + '</article>';
+    var html = '<article><h2>' + esc(n.title) + '</h2>' + renderMd(n.body) + '</article>';
     var area = document.getElementById('exportArea');
     area.value = html;
     area.focus();

@@ -386,7 +386,7 @@
       var img=mx.getImageData(0,0,32,18).data;
       if(prev){
         var diff=0;
-        for(var p=0;p<img.length;p+=4) diff+=Math.abs(img[p]-prev[p])+Math.abs(img[p+1]-prev[p+1])+Math.abs(img[p+2]-prev[p+2]);
+        for(var p=0;p<img alt="".length;p+=4) diff+=Math.abs(img[p]-prev[p])+Math.abs(img[p+1]-prev[p+1])+Math.abs(img[p+2]-prev[p+2]);
         motion[k]=diff/(32*18*3*255);
       }else motion[k]=0;
       prev=new Uint8ClampedArray(img);

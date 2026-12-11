@@ -326,14 +326,14 @@ function renderToday(){
 
 
 /* ── Today: the one home screen (4 things only) ─────────────────────────── */
-const TODAY_CLOUD={at:0,shift:null,steward:null,loading:false};
-const SITE_KIND_LABEL={'title-too-long':'عناوين صفحات أطول من اللازم','h1-count':'صفحات فيها أكثر من عنوان رئيسي','img-without-alt':'صور بلا نص بديل','failed-workflows-24h':'تشغيلات آلية فشلت خلال 24 ساعة'};
+const TODAY_CLOUD={at:0,shift:null,steward:null,fix:null,loading:false};
+const SITE_KIND_LABEL={'title-too-long':'عناوين صفحات أطول من اللازم','h1-count':'صفحات فيها أكثر من عنوان رئيسي','img-without-alt':'صور بلا نص بديل','failed-workflows-24h':'تشغيلات آلية فشلت خلال 24 ساعة','description-missing-or-short':'أوصاف قصيرة تحتاج كتابة','no-canonical':'صفحات بلا رابط أساسي'};
 function todayLoadCloud(){
   if(TODAY_CLOUD.loading||Date.now()-TODAY_CLOUD.at<5*60000)return;
   TODAY_CLOUD.loading=true;
   const get=u=>fetch(u+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
-  Promise.all([get('../data/office-shift.json'),get('../data/site-steward.json')]).then(([a,b])=>{
-    TODAY_CLOUD.shift=a;TODAY_CLOUD.steward=b;TODAY_CLOUD.at=Date.now();TODAY_CLOUD.loading=false;
+  Promise.all([get('../data/office-shift.json'),get('../data/site-steward.json'),get('../data/auto-fix-report.json')]).then(([a,b,c])=>{
+    TODAY_CLOUD.shift=a;TODAY_CLOUD.steward=b;TODAY_CLOUD.fix=c;TODAY_CLOUD.at=Date.now();TODAY_CLOUD.loading=false;
     if(activeTab()==='today')renderTodayHome(true);
   }).catch(()=>{TODAY_CLOUD.loading=false;});
 }
@@ -381,6 +381,10 @@ function renderTodayHome(fromCloud){
   if(sIt){
     const f=(sIt.findings||[]);
     p3=`<div class="th-meta">فُحصت ${esc(sIt.pages_checked)} صفحة — ${esc(sIt.pages_with_issues)} فيها ملاحظات</div>`+(f.length?`<ul class="th-list">${f.map(x=>`<li><strong>${esc(x.count)}</strong> ${esc(SITE_KIND_LABEL[x.kind]||x.kind)}</li>`).join('')}</ul>`:'<div class="th-empty">لا مشاكل ✅</div>');
+  }
+  const fx=TODAY_CLOUD.fix;
+  if(fx&&fx.files_changed){
+    p3+=`<div class="th-meta">🛠️ أُصلح تلقائيًا: ${esc(fx.files_changed)} ملفًا · ${esc(fx.mode==='write'?'مكتوب':'تجريبي')} · ${esc(todayTime(fx.updated)||'')}</div>`;
   }
   /* 4 — what to sell: the best (latest) researched opportunity */
   const studies=(TODAY_CLOUD.shift&&TODAY_CLOUD.shift.items)||[], b=studies[studies.length-1];

@@ -302,7 +302,7 @@
     if(currentIssues.length === 0){ exportOut.textContent = 'لا توجد بيانات للتصدير. قم بالفحص أولًا.'; return; }
     if(type === 'html'){
       let html = '<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>تقرير تدقيق صدى PDF</title></head><body>';
-      html += '<h1>تقرير تدقيق إمكانية الوصول لملف PDF</h1>';
+      html += '<h2>تقرير تدقيق إمكانية الوصول لملف PDF</h2>';
       html += '<p>نقاط الامتثال التقريبية: ' + currentScore + '</p>';
       html += '<h2>المشاكل المكتشفة</h2><ol>';
       currentIssues.forEach(it => {

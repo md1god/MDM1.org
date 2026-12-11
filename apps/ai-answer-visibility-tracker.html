@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>تحليل ظهور العلامات التجارية في إجابات محركات البحث بالذكاء الاصطناعي | MDM1</title>
+<title>تحليل ظهور العلامات التجارية في إجابات محركات البحث بالذكاء… | MDM1</title>
 <meta name="description" content="حلّل إجابات ChatGPT وPerplexity وGoogle AI Overviews فوراً: استخرج ذكر العلامة والمنافسين والروابط، احسب حصة الصوت ونبرة السياق.">
 <link rel="canonical" href="https://mdm1.org/apps/ai-answer-visibility-tracker.html">
 <meta property="og:title" content="تحليل ظهور العلامات التجارية في إجابات محركات البحث بالذكاء الاصطناعي">
@@ -523,7 +523,7 @@ function exportReport(){
   hideError();
   if(!currentResult){showError("لا توجد نتيجة لتصديرها — قم بالتحليل أولاً.");return;}
   var r=currentResult;
-  var html='<h1>تقرير تحليل ظهور العلامة التجارية في إجابات الذكاء الاصطناعي</h1>';
+  var html='<h2>تقرير تحليل ظهور العلامة التجارية في إجابات الذكاء الاصطناعي</h2>';
   html+='<p><strong>العلامة:</strong> '+escapeHtml(r.brand)+' | <strong>الاستعلام:</strong> '+escapeHtml(r.query||"—")+' | <strong>المحرك:</strong> '+escapeHtml(r.engine)+' | <strong>التاريخ:</strong> '+escapeHtml(new Date(r.timestamp).toLocaleString("ar-EG"))+'</p>';
   html+='<table><tr><th>المؤشر</th><th>القيمة</th></tr>';
   html+='<tr><td>إجمالي ذكريات العلامة</td><td>'+r.brandCount+'</td></tr>';

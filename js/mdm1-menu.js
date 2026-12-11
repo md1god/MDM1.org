@@ -1,13 +1,40 @@
 /* MDM1 — floating site-menu handler.
    Loaded as an external script so pages with a strict Content-Security-Policy
-   (script-src 'self', no 'unsafe-inline') can still open the menu. */
+   (script-src 'self', no 'unsafe-inline') can still open the menu.
+
+   The curated links live in the page itself. On first open this script also
+   lazily loads /data/site-menu.json (built by scripts/build-site-menu.js) so
+   the menu can search every app, tool and page on the site. */
 (function () {
   'use strict';
+  if (window.__mdm1MenuInit) return;
+  window.__mdm1MenuInit = true;
+
+  var INDEX_URL = '/data/site-menu.json';
+  var GROUP_LABEL = { apps: 'تطبيقات', tools: 'أدوات', pages: 'صفحات' };
+  var GROUP_ICON = { apps: '🧩', tools: '🛠️', pages: '📄' };
+  var PER_GROUP = 30;
+
+  function normalize(value) {
+    return String(value || '')
+      .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+      .replace(/[أإآٱ]/g, 'ا')
+      .replace(/ى/g, 'ي')
+      .replace(/ة/g, 'ه')
+      .replace(/ؤ/g, 'و')
+      .replace(/ئ/g, 'ي')
+      .toLowerCase();
+  }
 
   function init() {
     var btn = document.getElementById('mdm1m-btn');
     var panel = document.getElementById('mdm1m-panel');
     if (!btn || !panel) return;
+
+    var input = document.getElementById('mdm1m-q');
+    var results = document.getElementById('mdm1m-results');
+    var curated = document.getElementById('mdm1m-curated');
+    var counts = document.getElementById('mdm1m-counts');
 
     function setOpen(open) {
       if (open) panel.classList.add('is-open');
@@ -33,6 +60,90 @@
         if (typeof btn.focus === 'function') btn.focus();
       }
     });
+
+    if (!input || !results) return;
+
+    var index = null;      // { apps:[], tools:[], pages:[] }
+    var loading = false;
+    var failed = false;
+
+    function loadIndex() {
+      if (index || loading || failed) return;
+      loading = true;
+      fetch(INDEX_URL, { cache: 'force-cache' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (data) {
+          loading = false;
+          if (!data || !data.groups) { failed = true; return; }
+          index = data.groups;
+          if (counts) {
+            var c = data.counts || {};
+            counts.textContent = '🔎 ' + (c.apps || 0) + ' تطبيق · ' + (c.tools || 0) + ' أداة · ' + (c.pages || 0) + ' صفحة';
+            counts.removeAttribute('hidden');
+          }
+          if (input.value.trim()) render(input.value);
+        })
+        .catch(function () { loading = false; failed = true; });
+    }
+
+    function matches(item, q) {
+      var hay = item.__n;
+      if (hay == null) { hay = item.__n = normalize(item.t + ' ' + item.s); }
+      return hay.indexOf(q) >= 0;
+    }
+
+    function render(raw) {
+      var q = normalize(raw.trim());
+      if (q.length < 2) {
+        results.hidden = true;
+        results.innerHTML = '';
+        if (curated) curated.hidden = false;
+        return;
+      }
+      if (!index) { loadIndex(); return; }
+      if (curated) curated.hidden = true;
+      results.hidden = false;
+
+      var html = '';
+      var total = 0;
+      ['apps', 'tools', 'pages'].forEach(function (group) {
+        var list = index[group] || [];
+        var hits = [];
+        for (var i = 0; i < list.length && hits.length < PER_GROUP; i++) {
+          if (matches(list[i], q)) hits.push(list[i]);
+        }
+        if (!hits.length) return;
+        total += hits.length;
+        html += '<div class="mdm1m-group">' + GROUP_ICON[group] + ' ' + GROUP_LABEL[group] + ' <span>' + hits.length + '</span></div>';
+        for (var j = 0; j < hits.length; j++) {
+          html += '<a href="' + hits[j].u + '">' + escapeHtml(hits[j].t) + '</a>';
+        }
+      });
+      results.innerHTML = html || '<div class="mdm1m-empty">لا نتائج — جرّب كلمة أخرى</div>';
+      if (counts) counts.textContent = total ? (total + ' نتيجة') : 'لا نتائج';
+    }
+
+    function escapeHtml(value) {
+      return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+      });
+    }
+
+    var timer = null;
+    input.addEventListener('input', function () {
+      clearTimeout(timer);
+      timer = setTimeout(function () { render(input.value); }, 90);
+    });
+    input.addEventListener('focus', function () { loadIndex(); });
+    input.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && input.value) {
+        input.value = '';
+        render('');
+        event.stopPropagation();
+      }
+    });
+
+    btn.addEventListener('click', loadIndex);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

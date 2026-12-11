@@ -176,7 +176,7 @@
     const issues = [];
     imgs.forEach(img => {
       if (!img.hasAttribute('alt') || img.getAttribute('alt').trim() === '') {
-        issues.push({code: 'MISSING_ALT', message: 'عنصر <img> يفتقد سمة alt أو أن قيمتها فارغة.'});
+        issues.push({code: 'MISSING_ALT', message: 'عنصر <img alt=""> يفتقد سمة alt أو أن قيمتها فارغة.'});
       }
     });
     return issues;
