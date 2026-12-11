@@ -39,7 +39,10 @@ MUSIC_CSS = ("<style>#music-btn{position:fixed;bottom:5.5rem;left:1.5rem;z-index
              "#music-btn.playing{border-color:rgba(201,168,76,.9);box-shadow:0 0 18px rgba(201,168,76,.35)}</style>")
 MUSIC_HTML = ('<audio id="bg-music" loop preload="none"><source src="' + DEFAULT_TRACK + '" type="audio/mpeg"></audio>\n'
               '<button id="music-btn" title="تشغيل / إيقاف الموسيقى" style="display:none">🔇</button>\n')
-EXTERNAL_MENU_SCRIPT = '<script src="/js/mdm1-menu.js" defer></script>'
+EXTERNAL_MENU_SCRIPT = ('<script src="/js/mdm1-menu.js?v=' +
+                        hashlib.sha1((Path(__file__).resolve().parents[1] / "js" / "mdm1-menu.js").read_bytes()).hexdigest()[:8] +
+                        '" defer></script>')
+MENU_SCRIPT_RE = re.compile(r'<script\b[^>]*src=["\'][^"\']*js/mdm1-menu\.js[^"\']*["\'][^>]*>\s*</script>\s*', re.I)
 GENERIC_NAV_RULE = re.compile(r'(^|[};,\s>])nav\s*[{,]')
 HAS_3D = re.compile(r'js/mdm1-3d\.js', re.I)
 
@@ -132,11 +135,10 @@ def transform(text: str, menu: dict[str, str], v3d: tuple[str, str] | None = Non
                           lambda m: f'<div id="mdm1m-panel" role="navigation"{m.group(1)}>{m.group(2)}</div>', text, count=1, flags=re.S | re.I)
     if add_menu:
         head_add.append(menu["style"])
-    elif not re.search(r"js/mdm1-menu\.js", text, re.I):
-        # A page that already had its own menu button still needs the shared handler
-        # (search over every app/tool/page, Escape, outside-click close).
-        pos = list(re.finditer(r"</\s*body\s*>", text, re.I))[-1].start()
-        text = text[:pos] + EXTERNAL_MENU_SCRIPT + "\n" + text[pos:]
+    elif MENU_SCRIPT_RE.search(text):
+        # Keep the shared handler URL content-hashed so a new menu script is
+        # never masked by a cached copy of the old one.
+        text = MENU_SCRIPT_RE.sub(EXTERNAL_MENU_SCRIPT + "\n", text, count=1)
     heads = list(re.finditer(r"</\s*head\s*>", text, re.I))
     bodies = list(re.finditer(r"</\s*body\s*>", text, re.I))
     if not heads or not bodies:
