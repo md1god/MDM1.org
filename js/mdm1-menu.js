@@ -149,7 +149,7 @@
     function safeSiteHref(value) {
       var raw = String(value == null ? '' : value).trim();
       if (!raw || raw.charAt(0) !== '/' || raw.slice(0, 2) === '//' ||
-          /[\\u0000-\\u0020\\u007f"'<>\\\\]/.test(raw)) return '';
+          /[\u0000-\u0020\u007f"'<>\\]/.test(raw)) return '';
       try {
         var url = new URL(raw, window.location.origin);
         if (url.origin !== window.location.origin ||
