@@ -91,7 +91,7 @@
     /* Remember the unlocked vault on THIS device. The AES key is created with
        extractable=false and is stored as a CryptoKey in IndexedDB, so no raw
        key bytes ever appear in localStorage or in exported state. */
-    vaultRemember: CFG.vault ? CFG.vault.rememberDevice !== false : true,
+    vaultRemember: CFG.vault ? CFG.vault.rememberDevice === true : false,
     telegramBot: (CFG.telegram && CFG.telegram.botUsername) || '',
     telegramChatId: '',
     relayUrl: (CFG.messaging && CFG.messaging.relayUrl) || (CFG.telegram && CFG.telegram.relayUrl) || '',

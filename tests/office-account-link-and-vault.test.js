@@ -57,7 +57,7 @@ test('explicit lock, wipe and all-key disconnect clear the remembered key', () =
   const wipe = core.slice(core.indexOf('function vaultWipe()'), core.indexOf('function exportVaultEncrypted'));
   assert.match(wipe, /forgetVaultKey\(\)/);
   assert.match(core, /setVaultRemember\(enabled\)/);
-  assert.match(core, /vaultRemember: CFG\.vault \? CFG\.vault\.rememberDevice !== false : true/);
+  assert.match(core, /vaultRemember: CFG\.vault \? CFG\.vault\.rememberDevice === true : false/);
 });
 
 test('inactivity auto-lock only applies when device recall is disabled', () => {
