@@ -152,6 +152,10 @@ def transform(text: str, menu: dict[str, str], v3d: tuple[str, str] | None = Non
         role = ' role="navigation"' if tag == "div" else ""
         block = (menu["button"] + "\n" + f'<{tag} id="mdm1m-panel"{role}>' + absolutize(menu["panel_inner"]) + f"</{tag}>\n" + EXTERNAL_MENU_SCRIPT + "\n")
         text = text[:body_pos] + block + text[body_pos:]
+    elif not MENU_SCRIPT_RE.search(text):
+        # The page has its own menu markup and an inline toggle. Add the shared
+        # handler too so full-site search works there; it takes over the button.
+        text = text[:body_pos] + EXTERNAL_MENU_SCRIPT + "\n" + text[body_pos:]
     add_music = not HAS_MUSIC.search(text) and not skip_music
     if add_music:   # موسيقى الخلفية كباقي الموقع (global.js يتولى التشغيل والاختيار المحفوظ)
         pos = list(re.finditer(r"</\s*body\s*>", text, re.I))[-1].start()
