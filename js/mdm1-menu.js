@@ -31,13 +31,6 @@
     var panel = document.getElementById('mdm1m-panel');
     if (!btn || !panel) return;
 
-    // Older pages bind their own toggle in an inline handler. Replace the
-    // button with a clone so only this shared handler controls it (otherwise
-    // both handlers run on one click and cancel each other out).
-    var fresh = btn.cloneNode(true);
-    btn.parentNode.replaceChild(fresh, btn);
-    btn = fresh;
-
     var input = document.getElementById('mdm1m-q');
     var results = document.getElementById('mdm1m-results');
     var curated = document.getElementById('mdm1m-curated');
@@ -51,8 +44,20 @@
 
     if (!btn.hasAttribute('aria-expanded')) setOpen(false);
 
+    // Older pages bind their own toggle in an inline handler. If that handler
+    // already flipped the panel during this click, don't flip it again (two
+    // toggles would cancel out). Record the state in the capture phase, before
+    // any target listener runs.
+    var beforeClick = null;
+    document.addEventListener('click', function (event) {
+      if (event.target === btn || btn.contains(event.target)) beforeClick = panel.classList.contains('is-open');
+    }, true);
+
     btn.addEventListener('click', function () {
-      setOpen(!panel.classList.contains('is-open'));
+      var now = panel.classList.contains('is-open');
+      if (beforeClick !== null && now !== beforeClick) { beforeClick = null; return; }
+      beforeClick = null;
+      setOpen(!now);
     });
 
     document.addEventListener('click', function (event) {
