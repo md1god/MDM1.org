@@ -50,6 +50,19 @@ test('service opens in a native top-level browser tab on the first click; World 
   await context.close();
 });
 
+test('address bar sends multi-word searches to DuckDuckGo in a real browser tab',async () => {
+  const {context,page} = await newWorldPage();
+  await page.locator('#world-address').fill('two word search');
+  const newPage = context.waitForEvent('page');
+  await page.locator('#world-address-form button[type=\"submit\"]').click();
+  const tab = await newPage;
+  await tab.waitForLoadState('domcontentloaded');
+  const opened = new URL(tab.url());
+  assert.equal(opened.hostname,'duckduckgo.com');
+  assert.equal(opened.searchParams.get('q'),'two word search');
+  await context.close();
+});
+
 test('Google sign-in shortcut opens the official Accounts page in a top-level tab',async () => {
   const {context,page} = await newWorldPage();
   const link = page.locator('#world-google-login');
