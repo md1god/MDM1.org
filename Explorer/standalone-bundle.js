@@ -74,10 +74,10 @@
 
 /* ---- conversation-intelligence.js ---- */
 (function (root, factory) {
-  var api = factory();
+  var api = factory(root);
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) root.MDM1ConversationIntelligence = api;
-})(typeof window !== 'undefined' ? window : null, function () {
+})(typeof window !== 'undefined' ? window : null, function (root) {
   'use strict';
 
   function normalizeArabic(value) {
