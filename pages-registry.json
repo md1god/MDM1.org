@@ -14263,5 +14263,17 @@
     "title": "WallRoll",
     "date": "2026-12-11T07:00:00.000Z",
     "kind": "tool"
+  },
+  {
+    "number": 896,
+    "slug": "896",
+    "title": "CoolSync — خطة مشروع كاملة",
+    "date": "2026-12-11T06:20:13.152Z",
+    "scoutId": "1844cf3138",
+    "langs": [
+      "ar",
+      "pt",
+      "hi"
+    ]
   }
 ]

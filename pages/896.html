@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CoolSync — خطة مشروع كاملة - MDM1</title>
+  <meta name="robots" content="noindex,follow">
+  <meta property="og:image" content="https://mdm1.org/images/og-card.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:image" content="https://mdm1.org/images/og-card.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="stylesheet" href="../css/global.css">
+  <link rel="stylesheet" href="../css/pages.css">
+  <style>
+    .page-quote { margin: 0 0 1.5rem; padding: .8rem 1rem; border-inline-start: 3px solid rgba(201,168,76,.6);
+      background: rgba(201,168,76,.05); font-style: italic; opacity: .9; }
+    .lang-picker { display: inline-flex; align-items: center; gap: .4rem; margin-inline-start: auto; }
+    .lang-picker select { background: rgba(0,0,0,.35); color: inherit; border: 1px solid rgba(201,168,76,.45);
+      border-radius: 8px; padding: .3rem .5rem; font: inherit; cursor: pointer; }
+    .scout-plan p { line-height: 1.9; margin: 0 0 .9rem; }
+  </style>
+</head>
+<body>
+  <div id="particles"></div>
+
+  <nav class="navbar">
+    <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+    <label class="lang-picker"><span aria-hidden="true">🌐</span>
+      <select id="lang-select" aria-label="Language / اللغة"><option value="ar">العربية</option><option value="pt">Português</option><option value="hi">हिन्दी</option></select></label>
+    <a href="https://mdm1.org/pages/index.html" class="nav-back" id="pg-back">كل الصفحات</a>
+  </nav>
+
+  <header class="page-hero reveal">
+    <div class="page-label" id="pg-label">MDM1 · صفحة يومية</div>
+    <h1 class="page-title" id="pg-title">CoolSync — خطة مشروع كاملة</h1>
+    <p class="page-sub" id="pg-sub">تحكم ذكي ومتزامن في مكيفك، بأمان وسهولة</p>
+  </header>
+
+  <main class="page-content">
+    <blockquote class="page-quote reveal" id="pg-quote">خطة أصلية مبنية على احتياج حقيقي وتُراجع قبل التنفيذ.</blockquote>
+    <section class="page-content reveal scout-plan" id="pg-body"><p>خطة تنفيذ كاملة لمشروع رقمي جديد: الفكرة والجمهور والمنتج والنموذج الربحي وخطة الانتشار والمخاطر. المشروع قيد البناء ولم يُطلق بعد.</p>
+<p>1) الجمهور المستهدف</p>
+<p>1. مالكو المنازل الذكية – أصحاب العقارات التي تعتمد على أنظمة التحكم الآلي ويرغبون في توحيد التحكم في مكيفات الهواء ضمن منصة واحدة.</p>
+<p>2. مستأجرو الشقق الفندقية – إدارة مراكز الضيافة الصغيرة التي تحتاج إلى ضبط درجة الحرارة عن بُعد لتقليل استهلاك الطاقة وتحسين راحة النزلاء.</p>
+<p>3. المهندسون المتخصصون في إنترنت الأشياء – يجرون تجارب تكامل بين أجهزة مختلفة ويحتاجون إلى مكتبة مفتوحة المصدر تدعم بروتوكول Gree بشكل موثوق.</p>
+<p>4. المستخدمون العرب – الذين يفضلون واجهة واضحة في تطبيقات المنزل الذكي ولا يجدون دعماً كافياً للغات من الطرفيات الحالية.</p>
+<p>5. المؤسسات التعليمية – كالأكاديميات التقنية التي تدرّس تطوير حلول المنزل الذكي وتحتاج إلى مثال عملي مفتوح لتعليم الطلاب.</p>
+<p>2) نقاط التميز (لماذا نختار منتجنا)</p>
+<p>1. واجهة برمجية موحدة (Unified API) – تصميم طبقة تجريدية تسمح بالتحكم في جميع موديلات Gree من خلال أوامر موحدة، ما يقلل الحاجة لتعلم أوامر مختلفة لكل طراز.</p>
+<p>2. تكامل مباشر مع Home Assistant وOpenHAB – توفير مكوّنات جاهزة للمنصتين مع توثيق شامل، ما يسهل عملية الإضافة للمستخدم غير المتقن للإنجليزية.</p>
+<p>3. نموذج مجاني‑للـ‑بدء (Freemium) – النسخة الأساسية مفتوحة المصدر بالكامل، بينما تُقدَّم ميزات تحسين الأداء (مثل جدولة ذكية متعددة المواقع) كإضافة مدفوعة بسيطة.</p>
+<p>4. آلية اكتشاف تلقائي (Auto‑Discovery) – يستخدم بروتوكول mDNS لتحديد أجهزة Gree على الشبكة دون الحاجة لإدخال عناوين IP يدوياً.</p>
+<p>5. دعم متعدد اللغات مع تركيز على – جميع السجلات، رسائل الأخطاء، والوثائق متاحة ما يرفع مستوى الاعتماد في السوق.</p>
+<p>3) نطاق النسخة الأولى (8 مهام كحد أقصى)</p>
+<p>1. إنشاء مكتبة اتصال أساسية – كتابة كود بايثون يدعم إرسال واستقبال رسائل بروتوكول Gree عبر UDP مع اختبار على ثلاث موديلات شائعة.</p>
+<p>2. تطوير مكوّن Home Assistant – توفير ملف manifest.json وتكامل كامل مع لوحة التحكم، يدعم تشغيل/إيقاف، تعديل درجة الحرارة، وضبط وضع المروحة.</p>
+<p>3. إضافة ميزة الاكتشاف التلقائي – تنفيذ خدمة mDNS تكتشف كل أجهزة Gree المتصلة وتضيفها تلقائياً إلى قاعدة البيانات.</p>
+<p>4. إنشاء وثائق تفصيلية – دليل تثبيت، دليل برمجة، وأمثلة تطبيقية على GitHub Pages مع فيديو توضيحي قصير على YouTube.</p>
+<p>5. تصميم واجهة ويب خفيفة – لوحة تحكم بسيطة باستخدام Flask تُظهر الحالة الحالية للمكيف وتسمح بالتحكم عبر المتصفح.</p>
+<p>6. اختبار أمان أساسي – تدقيق الكود للبحث عن ثغرات حقن أو تجاوز حدود البيانات، وإضافة تشفير بسيط للاتصالات داخل الشبكة المحلية.</p>
+<p>7. نظام تسجيل أحداث (Logging) – حفظ كل الأوامر والاستجابات في ملف JSON لتسهيل عملية التشخيص وتقديم تقارير للمستخدم.</p>
+<p>8. إطلاق نسخة تجريبية عامة – نشر الكود على مستودع عام، وتوفير نموذج إرشادي للتحميل عبر PyPI تحت اسم الحزمة gree‑climate‑lite.</p>
+<p>4) التسعير ونموذج الربح</p>
+<p>1. النسخة الأساسية مفتوحة المصدر – يمكن لأي شخص تنزيلها واستخدامها مجاناً، مما يضمن انتشاراً سريعاً.</p>
+<p>2. الإضافات المدفوعة (Premium Add‑ons) – مثل جدولة متعددة المواقع، تقارير طاقة تفصيلية، وتكامل مع أنظمة مراقبة الطاقة؛ تُباع عبر نموذج اشتراك سنوي بـ $4.99.</p>
+<p>3. الدعم الفني المميز – تقديم حزمة دعم 24/7 عبر البريد الإلكتروني أو تليغرام مقابل $19.99 شهرياً للشركات الصغيرة.</p>
+<p>4. الشراكات مع مزودي الخدمات السحابية – توفير API موحد لدمج بيانات استهلاك الطاقة مع خدمات تحليلية، يحصل الطرفان على نسبة 20% من العائدات.</p>
+<p>5. المساهمات المجتمعية – قبول تبرعات من مستخدمين عبر GitHub Sponsors أو Patreon، تُستَخدم لتغطية تكاليف الخوادم والوثائق.</p>
+<p>5) خطة الانتشار العالمية بقنوات مجانية</p>
+<p>1. المجتمعات للبرمجة – نشر مقالات تعريفية على منتديات مثل حسوب I/O، ومجموعات فيسبوك المتخصصة في Home Automation.</p>
+<p>2. قنوات يوتيوب التقنية – إنتاج فيديوهات شرح خطوة‑بخطوة (من 5 إلى 10 دقائق) مع عناوين وجذابة، وتشجيع صناع المحتوى على إعادة نشرها.</p>
+<p>3. المؤتمرات المفتوحة – تقديم عرض قصير في فعاليات مثل ArabHack أو Open Source Days لتسليط الضوء على المشروع وجذب مساهمين.</p>
+<p>4. المستودعات التعليمية – توفير ملفات مشروع جاهزة للتحميل عبر منصات مثل Coursera وUdemy ضمن دورات “إنترنت الأشياء للمبتدئين”.</p>
+<p>5. نظام الإحالة (Referral) – منح نقاط للمستخدمين الذين يدعون أصدقاءً لتثبيت المكوّن؛ يتم تحويل النقاط لاحقاً إلى خصومات على الإضافات المدفوعة.</p>
+<p>6) المخاطر (قانونية وتقنية)</p>
+<p>1. انتهاك براءات الاختراع – قد يكون بروتوكول التحكم في مكيفات Gree محمياً ببراءة اختراع؛ لذا يُستحسن إضافة إخلاء مسؤولية واضح يوضح أن الاستخدام مخصص للأغراض الشخصية فقط.</p>
+<p>2. قواعد الخصوصية – تخزين سجلات التحكم قد يُستَغل إذا سُرِق؛ لذلك يجب تشفير الملفات محلياً وتوفير خيار حذف السجلات تلقائياً بعد فترة زمنية محددة.</p>
+<p>3. تغيّر بروتوكول الشركة – إذا أصدرت Gree نسخة جديدة من الفirmware غير متوافقة، قد يتوقف التكامل؛ يجب بناء آلية تحديث ديناميكي للمعلمات عبر ملف config.yaml.</p>
+<p>4. مشكلات التوافق مع إصدارات Home Assistant – قد تُحدث تحديثات المنصة تعارضاً مع المكوّن؛ من الضروري إنشاء اختبارات CI تلقائية على كل إصدار رئيسي.</p>
+<p>5. الاعتماد على شبكة محلية – في حال وجود شبكات منزلية غير مستقرة قد يتعطل التحكم؛ يمكن تقديم خيار “fallback” إلى تحكم يدوي عبر تطبيق الويب.</p>
+<p>7) الاسم المقترح والجملة التسويقية</p>
+<p>الاسم المقترح: CoolSync</p>
+<p>الجملة التسويقية: تحكم ذكي ومتزامن في مكيفك، بأمان وسهولة</p></section>
+  </main>
+  <footer class="page-footer">
+    ✦ MDM1 · <span id="pg-footer-label">صفحة</span> #896 · الجمعة، ١١ ديسمبر ٢٠٢٦ ✦
+  </footer>
+
+  <script src="../js/global.js"></script>
+  <script type="application/json" id="i18n-data">{"default":"ar","fallback":"ar","rtl":["ar"],"langs":{"ar":{"name":"العربية","ui":{"all":"كل الصفحات","lang":"اللغة","label":"MDM1 · صفحة يومية","page":"صفحة"},"title":"CoolSync — خطة مشروع كاملة","description":"تحكم ذكي ومتزامن في مكيفك، بأمان وسهولة","body":"خطة تنفيذ كاملة لمشروع رقمي جديد: الفكرة والجمهور والمنتج والنموذج الربحي وخطة الانتشار والمخاطر. المشروع قيد البناء ولم يُطلق بعد.\n\n1) الجمهور المستهدف\n1. مالكو المنازل الذكية – أصحاب العقارات التي تعتمد على أنظمة التحكم الآلي ويرغبون في توحيد التحكم في مكيفات الهواء ضمن منصة واحدة.\n2. مستأجرو الشقق الفندقية – إدارة مراكز الضيافة الصغيرة التي تحتاج إلى ضبط درجة الحرارة عن بُعد لتقليل استهلاك الطاقة وتحسين راحة النزلاء.\n3. المهندسون المتخصصون في إنترنت الأشياء – يجرون تجارب تكامل بين أجهزة مختلفة ويحتاجون إلى مكتبة مفتوحة المصدر تدعم بروتوكول Gree بشكل موثوق.\n4. المستخدمون العرب – الذين يفضلون واجهة واضحة في تطبيقات المنزل الذكي ولا يجدون دعماً كافياً للغات من الطرفيات الحالية.\n5. المؤسسات التعليمية – كالأكاديميات التقنية التي تدرّس تطوير حلول المنزل الذكي وتحتاج إلى مثال عملي مفتوح لتعليم الطلاب.\n\n2) نقاط التميز (لماذا نختار منتجنا)\n1. واجهة برمجية موحدة (Unified API) – تصميم طبقة تجريدية تسمح بالتحكم في جميع موديلات Gree من خلال أوامر موحدة، ما يقلل الحاجة لتعلم أوامر مختلفة لكل طراز.\n2. تكامل مباشر مع Home Assistant وOpenHAB – توفير مكوّنات جاهزة للمنصتين مع توثيق شامل، ما يسهل عملية الإضافة للمستخدم غير المتقن للإنجليزية.\n3. نموذج مجاني‑للـ‑بدء (Freemium) – النسخة الأساسية مفتوحة المصدر بالكامل، بينما تُقدَّم ميزات تحسين الأداء (مثل جدولة ذكية متعددة المواقع) كإضافة مدفوعة بسيطة.\n4. آلية اكتشاف تلقائي (Auto‑Discovery) – يستخدم بروتوكول mDNS لتحديد أجهزة Gree على الشبكة دون الحاجة لإدخال عناوين IP يدوياً.\n5. دعم متعدد اللغات مع تركيز على – جميع السجلات، رسائل الأخطاء، والوثائق متاحة ما يرفع مستوى الاعتماد في السوق.\n\n3) نطاق النسخة الأولى (8 مهام كحد أقصى)\n1. إنشاء مكتبة اتصال أساسية – كتابة كود بايثون يدعم إرسال واستقبال رسائل بروتوكول Gree عبر UDP مع اختبار على ثلاث موديلات شائعة.\n2. تطوير مكوّن Home Assistant – توفير ملف manifest.json وتكامل كامل مع لوحة التحكم، يدعم تشغيل/إيقاف، تعديل درجة الحرارة، وضبط وضع المروحة.\n3. إضافة ميزة الاكتشاف التلقائي – تنفيذ خدمة mDNS تكتشف كل أجهزة Gree المتصلة وتضيفها تلقائياً إلى قاعدة البيانات.\n4. إنشاء وثائق تفصيلية – دليل تثبيت، دليل برمجة، وأمثلة تطبيقية على GitHub Pages مع فيديو توضيحي قصير على YouTube.\n5. تصميم واجهة ويب خفيفة – لوحة تحكم بسيطة باستخدام Flask تُظهر الحالة الحالية للمكيف وتسمح بالتحكم عبر المتصفح.\n6. اختبار أمان أساسي – تدقيق الكود للبحث عن ثغرات حقن أو تجاوز حدود البيانات، وإضافة تشفير بسيط للاتصالات داخل الشبكة المحلية.\n7. نظام تسجيل أحداث (Logging) – حفظ كل الأوامر والاستجابات في ملف JSON لتسهيل عملية التشخيص وتقديم تقارير للمستخدم.\n8. إطلاق نسخة تجريبية عامة – نشر الكود على مستودع عام، وتوفير نموذج إرشادي للتحميل عبر PyPI تحت اسم الحزمة gree‑climate‑lite.\n\n4) التسعير ونموذج الربح\n1. النسخة الأساسية مفتوحة المصدر – يمكن لأي شخص تنزيلها واستخدامها مجاناً، مما يضمن انتشاراً سريعاً.\n2. الإضافات المدفوعة (Premium Add‑ons) – مثل جدولة متعددة المواقع، تقارير طاقة تفصيلية، وتكامل مع أنظمة مراقبة الطاقة؛ تُباع عبر نموذج اشتراك سنوي بـ $4.99.\n3. الدعم الفني المميز – تقديم حزمة دعم 24/7 عبر البريد الإلكتروني أو تليغرام مقابل $19.99 شهرياً للشركات الصغيرة.\n4. الشراكات مع مزودي الخدمات السحابية – توفير API موحد لدمج بيانات استهلاك الطاقة مع خدمات تحليلية، يحصل الطرفان على نسبة 20% من العائدات.\n5. المساهمات المجتمعية – قبول تبرعات من مستخدمين عبر GitHub Sponsors أو Patreon، تُستَخدم لتغطية تكاليف الخوادم والوثائق.\n\n5) خطة الانتشار العالمية بقنوات مجانية\n1. المجتمعات للبرمجة – نشر مقالات تعريفية على منتديات مثل حسوب I/O، ومجموعات فيسبوك المتخصصة في Home Automation.\n2. قنوات يوتيوب التقنية – إنتاج فيديوهات شرح خطوة‑بخطوة (من 5 إلى 10 دقائق) مع عناوين وجذابة، وتشجيع صناع المحتوى على إعادة نشرها.\n3. المؤتمرات المفتوحة – تقديم عرض قصير في فعاليات مثل ArabHack أو Open Source Days لتسليط الضوء على المشروع وجذب مساهمين.\n4. المستودعات التعليمية – توفير ملفات مشروع جاهزة للتحميل عبر منصات مثل Coursera وUdemy ضمن دورات “إنترنت الأشياء للمبتدئين”.\n5. نظام الإحالة (Referral) – منح نقاط للمستخدمين الذين يدعون أصدقاءً لتثبيت المكوّن؛ يتم تحويل النقاط لاحقاً إلى خصومات على الإضافات المدفوعة.\n\n6) المخاطر (قانونية وتقنية)\n1. انتهاك براءات الاختراع – قد يكون بروتوكول التحكم في مكيفات Gree محمياً ببراءة اختراع؛ لذا يُستحسن إضافة إخلاء مسؤولية واضح يوضح أن الاستخدام مخصص للأغراض الشخصية فقط.\n2. قواعد الخصوصية – تخزين سجلات التحكم قد يُستَغل إذا سُرِق؛ لذلك يجب تشفير الملفات محلياً وتوفير خيار حذف السجلات تلقائياً بعد فترة زمنية محددة.\n3. تغيّر بروتوكول الشركة – إذا أصدرت Gree نسخة جديدة من الفirmware غير متوافقة، قد يتوقف التكامل؛ يجب بناء آلية تحديث ديناميكي للمعلمات عبر ملف config.yaml.\n4. مشكلات التوافق مع إصدارات Home Assistant – قد تُحدث تحديثات المنصة تعارضاً مع المكوّن؛ من الضروري إنشاء اختبارات CI تلقائية على كل إصدار رئيسي.\n5. الاعتماد على شبكة محلية – في حال وجود شبكات منزلية غير مستقرة قد يتعطل التحكم؛ يمكن تقديم خيار “fallback” إلى تحكم يدوي عبر تطبيق الويب.\n\n7) الاسم المقترح والجملة التسويقية\nالاسم المقترح: CoolSync\nالجملة التسويقية: تحكم ذكي ومتزامن في مكيفك، بأمان وسهولة","quote":"خطة أصلية مبنية على احتياج حقيقي وتُراجع قبل التنفيذ."},"pt":{"name":"Português","ui":{"all":"Todas as páginas","lang":"Idioma","label":"MDM1 · Página diária","page":"Página"},"title":"CoolSync — Plano de projeto completo","description":"Controle inteligente e sincronizado do seu ar-condicionado, com segurança e facilidade.","body":"Plano de execução completo para um novo projeto digital: ideia, público, produto, modelo de receita, plano de divulgação e riscos. O projeto está em construção e ainda não foi lançado.\n\n1) Público-alvo\n1. Proprietários de casas inteligentes – donos de imóveis que dependem de sistemas de automação e desejam unificar o controle dos aparelhos de ar-condicionado em uma única plataforma.\n2. Locatários de apartamentos de temporada – gestores de pequenos centros de hospedagem que precisam ajustar a temperatura remotamente para reduzir o consumo de energia e melhorar o conforto dos hóspedes.\n3. Engenheiros especializados em Internet das Coisas – realizam experimentos de integração entre diferentes dispositivos e precisam de uma biblioteca de código aberto que ofereça suporte confiável ao protocolo Gree.\n4. Usuários árabes – que preferem uma interface clara em árabe em aplicativos de casa inteligente e não encontram suporte linguístico suficiente nos terminais atuais.\n5. Instituições educacionais – como academias técnicas que ensinam o desenvolvimento de soluções para casa inteligente e precisam de um exemplo prático e aberto para ensinar os alunos.\n\n2) Diferenciais (por que escolher nosso produto)\n1. Interface de programação unificada (Unified API) – design de uma camada de abstração que permite controlar todos os modelos Gree por meio de comandos unificados, reduzindo a necessidade de aprender comandos diferentes para cada modelo.\n2. Integração direta com Home Assistant e OpenHAB – fornecimento de componentes prontos para as duas plataformas, com documentação completa em árabe, facilitando a instalação para usuários que não dominam o inglês.\n3. Modelo gratuito para começar (Freemium) – a versão básica é totalmente de código aberto, enquanto recursos de otimização de desempenho (como agendamento inteligente para múltiplos locais) são oferecidos como um complemento pago simples.\n4. Mecanismo de descoberta automática (Auto‑Discovery) – usa o protocolo mDNS para identificar dispositivos Gree na rede sem necessidade de inserir endereços IP manualmente.\n5. Suporte multilíngue com foco no árabe – todos os registros, mensagens de erro e documentação estão disponíveis em árabe, o que aumenta a adoção no mercado árabe.\n\n3) Escopo da primeira versão (no máximo 8 tarefas)\n1. Criar uma biblioteca básica de conexão – escrever código em Python que suporte o envio e recebimento de mensagens do protocolo Gree via UDP, com testes em três modelos comuns.\n2. Desenvolver um componente para Home Assistant – fornecer o arquivo manifest.json e integração completa com o painel de controle, com suporte para ligar/desligar, ajustar a temperatura e configurar o modo do ventilador.\n3. Adicionar recurso de descoberta automática – implementar um serviço mDNS que detecte todos os dispositivos Gree conectados e os adicione automaticamente ao banco de dados.\n4. Criar documentação detalhada em árabe – guia de instalação, guia de programação e exemplos práticos no GitHub Pages, com um vídeo explicativo curto no YouTube.\n5. Projetar uma interface web leve – painel de controle simples usando Flask que mostre o status atual do ar-condicionado e permita o controle pelo navegador.\n6. Teste básico de segurança – revisar o código em busca de vulnerabilidades de injeção ou estouro de limites de dados e adicionar criptografia simples para as comunicações dentro da rede local.\n7. Sistema de registro de eventos (Logging) – salvar todos os comandos e respostas em um arquivo JSON para facilitar o diagnóstico e fornecer relatórios ao usuário.\n8. Lançar uma versão beta pública – publicar o código em um repositório público e fornecer um modelo orientativo de download via PyPI sob o nome do pacote gree‑climate‑lite.\n\n4) Preços e modelo de receita\n1. Versão básica de código aberto – qualquer pessoa pode baixá-la e usá-la gratuitamente, garantindo uma divulgação rápida.\n2. Complementos pagos (Premium Add‑ons) – como agendamento para múltiplos locais, relatórios detalhados de energia e integração com sistemas de monitoramento de energia; vendidos por meio de um modelo de assinatura anual de $4.99.\n3. Suporte técnico premium – oferta de um pacote de suporte 24/7 por e-mail ou Telegram por $19.99 mensais para pequenas empresas.\n4. Parcerias com provedores de serviços em nuvem – fornecimento de uma API unificada para integrar dados de consumo de energia com serviços analíticos, com ambas as partes recebendo 20% da receita.\n5. Contribuições da comunidade – aceitação de doações de us","quote":""},"hi":{"name":"हिन्दी","ui":{"all":"सभी पृष्ठ","lang":"भाषा","label":"MDM1 · दैनिक पृष्ठ","page":"पृष्ठ"},"title":"CoolSync — पूरी परियोजना योजना","description":"अपने AC का स्मार्ट और सिंक्रनाइज़्ड नियंत्रण, सुरक्षित और आसान","body":"एक नए डिजिटल प्रोजेक्ट की पूरी कार्यान्वयन योजना: विचार, दर्शक, उत्पाद, राजस्व मॉडल, प्रसार योजना और जोखिम। प्रोजेक्ट निर्माणाधीन है और अभी लॉन्च नहीं हुआ है।\n\n1) लक्षित दर्शक\n1. स्मार्ट होम मालिक – वे संपत्ति मालिक जो ऑटोमेशन सिस्टम पर निर्भर हैं और एयर कंडीशनर का नियंत्रण एक ही प्लेटफ़ॉर्म में एकीकृत करना चाहते हैं।\n2. सर्विस्ड अपार्टमेंट संचालक – छोटे हॉस्पिटैलिटी केंद्रों का प्रबंधन, जिन्हें ऊर्जा खपत कम करने और मेहमानों के आराम को बेहतर बनाने के लिए दूर से तापमान नियंत्रित करने की आवश्यकता है।\n3. IoT विशेषज्ञ इंजीनियर – जो विभिन्न उपकरणों के बीच इंटीग्रेशन का प्रयोग करते हैं और उन्हें एक ओपन-सोर्स लाइब्रेरी चाहिए जो Gree प्रोटोकॉल को विश्वसनीय रूप से सपोर्ट करे।\n4. अरब उपयोगकर्ता – जो स्मार्ट होम ऐप्स में स्पष्ट अरबी इंटरफ़ेस पसंद करते हैं और मौजूदा टूल्स में पर्याप्त भाषा समर्थन नहीं पाते।\n5. शैक्षणिक संस्थान – जैसे तकनीकी अकादमियाँ जो स्मार्ट होम समाधान विकसित करना सिखाती हैं और छात्रों को पढ़ाने के लिए एक खुले व्यावहारिक उदाहरण की आवश्यकता रखती हैं।\n\n2) विशिष्ट खूबियाँ (हमारा उत्पाद क्यों चुनें)\n1. एकीकृत प्रोग्रामिंग इंटरफ़ेस (Unified API) – एक एब्स्ट्रैक्शन लेयर का डिज़ाइन जो सभी Gree मॉडल को एक समान कमांड से नियंत्रित करने देता है, जिससे हर मॉडल के लिए अलग कमांड सीखने की ज़रूरत कम होती है।\n2. Home Assistant और OpenHAB के साथ सीधा इंटीग्रेशन – दोनों प्लेटफ़ॉर्म के लिए तैयार कंपोनेंट्स और विस्तृत अरबी दस्तावेज़, जिससे अंग्रेज़ी में कमज़ोर उपयोगकर्ता के लिए जोड़ना आसान हो जाता है।\n3. मुफ़्त-से-शुरू मॉडल (Freemium) – बेसिक संस्करण पूरी तरह ओपन-सोर्स है, जबकि प्रदर्शन सुधारने वाली सुविधाएँ (जैसे मल्टी-लोकेशन स्मार्ट शेड्यूलिंग) एक साधारण पेड ऐड-ऑन के रूप में दी जाती हैं।\n4. ऑटोमैटिक डिस्कवरी मैकेनिज़्म (Auto‑Discovery) – नेटवर्क पर Gree डिवाइस पहचानने के लिए mDNS प्रोटोकॉल का उपयोग करता है, बिना मैन्युअली IP एड्रेस डालने की ज़रूरत।\n5. अरबी पर फोकस के साथ बहुभाषी समर्थन – सभी लॉग, एरर मैसेज और दस्तावेज़ अरबी में उपलब्ध हैं, जिससे अरब बाज़ार में भरोसा बढ़ता है।\n\n3) पहले संस्करण का दायरा (अधिकतम 8 कार्य)\n1. बेसिक कनेक्शन लाइब्रेरी बनाना – Python कोड लिखना जो UDP के जरिए Gree प्रोटोकॉल संदेश भेजने और प्राप्त करने को सपोर्ट करे, और तीन लोकप्रिय मॉडलों पर परीक्षण।\n2. Home Assistant कंपोनेंट विकसित करना – manifest.json फ़ाइल और कंट्रोल पैनल के साथ पूरा इंटीग्रेशन देना, जो ऑन/ऑफ, तापमान समायोजन और फैन मोड सेटिंग सपोर्ट करे।\n3. ऑटो-डिस्कवरी फीचर जोड़ना – mDNS सेवा लागू करना जो सभी जुड़े Gree डिवाइस खोजे और उन्हें स्वचालित रूप से डेटाबेस में जोड़ दे।\n4. विस्तृत अरबी दस्तावेज़ तैयार करना – इंस्टॉलेशन गाइड, प्रोग्रामिंग गाइड और GitHub Pages पर व्यावहारिक उदाहरण, साथ में YouTube पर एक छोटा व्याख्यात्मक वीडियो।\n5. हल्का वेब इंटरफ़ेस डिज़ाइन करना – Flask का उपयोग करके एक सरल कंट्रोल पैनल जो AC की वर्तमान स्थिति दिखाए और ब्राउज़र से नियंत्रण की अनुमति दे।\n6. बुनियादी सुरक्षा परीक्षण – इंजेक्शन या डेटा सीमा उल्लंघन जैसी कमजोरियों के लिए कोड ऑडिट, और लोकल नेटवर्क के भीतर संचार के लिए सरल एन्क्रिप्शन जोड़ना।\n7. इवेंट लॉगिंग सिस्टम (Logging) – सभी कमांड और प्रतिक्रियाएँ JSON फ़ाइल में सहेजना ताकि डायग्नोसिस आसान हो और उपयोगकर्ता को रिपोर्ट दी जा सके।\n8. सार्वजनिक बीटा संस्करण लॉन्च करना – कोड को सार्वजनिक रिपॉजिटरी पर प्रकाशित करना, और PyPI पर gree‑climate‑lite पैकेज नाम से डाउनलोड के लिए मार्गदर्शक नमूना देना।\n\n4) मूल्य निर्धारण और राजस्व मॉडल\n1. बेसिक ओपन-सोर्स संस्करण – कोई भी इसे मुफ्त में डाउनलोड और उपयोग कर सकता है, जिससे तेज़ प्रसार सुनिश्चित होता है।\n2. पेड ऐड-ऑन (Premium Add‑ons) – जैसे मल्टी-लोकेशन शेड्यूलिंग, विस्तृत ऊर्जा रिपोर्ट और ऊर्जा निगरानी प्रणालियों के साथ इंटीग्रेशन; $4.99 के वार्षिक सब्सक्रिप्शन मॉडल पर बेचे जाते हैं।\n3. प्रीमियम तकनीकी सहायता – छोटी कंपनियों के लिए ईमेल या टेलीग्राम के जरिए 24/7 सपोर्ट पैकेज, $19.99 प्रति माह पर।\n4. क्लाउड सेवा प्रदाताओं के साथ साझेदारी – ऊर्जा खपत डेटा को एनालिटिक्स सेवाओं से जोड़ने के लिए एकीकृत API देना; दोनों पक्षों को राजस्व का 20% मिलता है।\n5. सामुदायिक योगदान – GitHub Sponsors या Patreon के जरिए उपयोगकर्ताओं से दान स्वीकार करना, जो सर्वर और दस्तावेज़ीकरण लागत को कवर करने में उपयोग होंगे।\n\n5) मुफ्त चैनलों के जरिए वैश्विक प्रसार योजना\n1. अरब प्रोग्रामिंग समुदाय – حسوب I/O जैसे फोरम और Home Automation में विशेषज्ञता वाले Facebook ग्रुप्स पर परिचयात्मक लेख प्रकाशित करना।\n2. तकनीकी YouTube चैनल – 5 से 10 मिनट के स्टेप-बाय-स्टेप व्याख्यात्मक वीडियो बनाना, अरबी और आकर्षक शीर्षकों के साथ, और कंटेंट क्रिएटर्स को उन्हें दोबारा साझा करने के लिए प्रोत्साहित करना।\n3. ओपन कॉन्फ्रेंस – ArabHack या Open Source Days जैसे इवेंट्स में छोटा प्रेजेंटेशन देकर प्रोजेक्ट पर रोशनी डालना और योगदानकर्ताओं को आकर्षित करना।\n4. शैक्षणिक प्लेटफ़ॉर्म – Coursera और Udemy जैसे प्लेटफ़ॉर्म पर \"इंटरनेट","quote":""}}}</script>
+  <script>
+    (function () {
+      var D = JSON.parse(document.getElementById('i18n-data').textContent);
+      var sel = document.getElementById('lang-select');
+      function saved() { try { return localStorage.getItem('mdm1_lang'); } catch (e) { return null; } }
+      function remember(v) { try { localStorage.setItem('mdm1_lang', v); } catch (e) {} }
+      function pick() {
+        var s = saved();
+        if (s && D.langs[s]) return s;
+        var prefs = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || ''];
+        for (var i = 0; i < prefs.length; i++) {
+          var c = String(prefs[i]).toLowerCase().split('-')[0];
+          if (D.langs[c]) return c;
+        }
+        return D.fallback;
+      }
+      function setText(id, text) { var el = document.getElementById(id); if (el) el.textContent = text; }
+      function apply(code) {
+        var L = D.langs[code]; if (!L) return;
+        var root = document.documentElement;
+        root.lang = code;
+        root.dir = D.rtl.indexOf(code) >= 0 ? 'rtl' : 'ltr';
+        document.title = L.title + ' - MDM1';
+        setText('pg-title', L.title);
+        setText('pg-sub', L.description);
+        setText('pg-label', L.ui.label);
+        setText('pg-back', L.ui.all);
+        var foot = document.getElementById('pg-footer-label'); if (foot) foot.textContent = L.ui.page;
+        var cap = document.getElementById('pg-quote'); if (cap && L.quote) cap.textContent = L.quote;
+        var body = document.getElementById('pg-body');
+        if (body) {
+          body.textContent = '';
+          String(L.body || '').split(/\n+/).forEach(function (line) {
+            if (!line.trim()) return;
+            var p = document.createElement('p'); p.textContent = line; body.appendChild(p);
+          });
+        }
+        if (sel) sel.value = code;
+      }
+      if (sel) sel.addEventListener('change', function () { remember(sel.value); apply(sel.value); });
+      apply(pick());
+    })();
+  </script>
+</body>
+</html>
