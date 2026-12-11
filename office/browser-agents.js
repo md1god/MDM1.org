@@ -65,7 +65,12 @@
     else if (tries > 400) clearInterval(timer);
   }, 300);
 
-  function flagOn() { return Boolean(settings && settings.experimentalBrowserExtension === true); }
+  /* `settings` lives inside the Office runtime closure; this injected tab gets
+     it through the public MDM1Office handle instead of assuming a global. */
+  function officeSettings() { return (window.MDM1Office && window.MDM1Office.settings) || {}; }
+  function persistSettings() { try { if (window.MDM1Office && window.MDM1Office.saveSettings) window.MDM1Office.saveSettings(); } catch (e) { /* ignore */ } }
+
+  function flagOn() { return Boolean(officeSettings().experimentalBrowserExtension === true); }
   function msg(text, bad) { var el = document.getElementById('baMsg'); if (el) { el.textContent = text || ''; el.style.color = bad ? '#ff6b6b' : 'var(--cyan)'; } }
   function bind() {
     var enable = document.getElementById('baEnable');
@@ -73,8 +78,8 @@
       enable.checked = flagOn();
       enable.addEventListener('change', function () {
         if (enable.checked && !window.confirm('ميزة تجريبية: سطح مكتب فقط، بإشرافك، بلا أتمتة خارجية. هل تريد التفعيل؟')) { enable.checked = false; return; }
-        settings.experimentalBrowserExtension = enable.checked;
-        if (typeof saveSettings === 'function') saveSettings();
+        officeSettings().experimentalBrowserExtension = enable.checked;
+        persistSettings();
         applyFlag();
       });
     }
@@ -97,9 +102,9 @@
     });
     var save = document.getElementById('baSaveLists');
     if (save) save.addEventListener('click', function () {
-      settings.browserAgentAllowlist = String(document.getElementById('baAllow').value || '').split('\n').map(function (s) { return s.trim(); }).filter(Boolean).slice(0, 50);
-      settings.browserAgentContacts = String(document.getElementById('baContacts').value || '').split('\n').map(function (s) { return s.trim(); }).filter(Boolean).slice(0, 100);
-      if (typeof saveSettings === 'function') saveSettings();
+      officeSettings().browserAgentAllowlist = String(document.getElementById('baAllow').value || '').split('\n').map(function (s) { return s.trim(); }).filter(Boolean).slice(0, 50);
+      officeSettings().browserAgentContacts = String(document.getElementById('baContacts').value || '').split('\n').map(function (s) { return s.trim(); }).filter(Boolean).slice(0, 100);
+      persistSettings();
       msg('تم حفظ القوائم محلياً.');
     });
     var stop = document.getElementById('baStop');
@@ -124,8 +129,9 @@
     if (accounts) accounts.innerHTML = handles.concat(known).filter(function (h, i, a) { return h && a.indexOf(h) === i; })
       .map(function (h) { return '<div class="approval-card"><strong>' + esc(String(h)) + '</strong><div style="font-size:11px;color:var(--muted)">مقبض فقط — القيمة في الخزنة المشفّرة.</div></div>'; }).join('');
     var allow = document.getElementById('baAllow'), contacts = document.getElementById('baContacts');
-    if (allow) allow.value = (settings && settings.browserAgentAllowlist || []).join('\n');
-    if (contacts) contacts.value = (settings && settings.browserAgentContacts || []).join('\n');
+    var cfg = officeSettings();
+    if (allow) allow.value = (cfg.browserAgentAllowlist || []).join('\n');
+    if (contacts) contacts.value = (cfg.browserAgentContacts || []).join('\n');
     if (!flagOn()) return;
     try {
       var st = await api('/api/engine/state');

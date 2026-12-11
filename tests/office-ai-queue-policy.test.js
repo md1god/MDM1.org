@@ -162,8 +162,8 @@ test('one CEO confirmation starts internal execution; external approvals remain 
   const fn = appSource.slice(start, end);
   assert.match(fn, /api\('\/api\/assistant\/confirm'/);
   assert.match(fn, /if\(assistantSession\.status==='awaiting_execution'\) return assistantExecute\(\)/);
-  assert.match(appSource, /assistantConfirm\(\)">✅ فهمت صح — ابدأ التنفيذ/);
-  assert.match(appSource, /assistantExecute\(\)">↻ أعد محاولة التنفيذ/);
+  assert.match(appSource, /data-act="assistantConfirm"[^>]*>✅ فهمت صح — ابدأ التنفيذ/);
+  assert.match(appSource, /data-act="assistantExecute"[^>]*>↻ أعد محاولة التنفيذ/);
   assert.match(assistant, /actionType: 'assistant_plan'/);
 });
 

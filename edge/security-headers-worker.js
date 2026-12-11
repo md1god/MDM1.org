@@ -30,13 +30,13 @@ const SECURITY_HEADERS = {
    have not been individually audited for external connect/script requirements. */
 const OFFICE_CSP = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://esm.run https://cdn.jsdelivr.net",
+  "script-src 'self' 'wasm-unsafe-eval' https://esm.run https://cdn.jsdelivr.net",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self' data:",
   "img-src 'self' data: blob:",
   "frame-src 'none'",
   "media-src 'self' blob: data:",
-  "connect-src 'self' https://fksjltytevcmpjxzamhp.supabase.co https://esm.run https://cdn.jsdelivr.net https://huggingface.co https://*.hf.co https://cdn-lfs.huggingface.co https://raw.githubusercontent.com https://opencode.ai https://api.groq.com https://openrouter.ai http://localhost:* http://127.0.0.1:*",
+  "connect-src 'self' https://fksjltytevcmpjxzamhp.supabase.co https://esm.run https://cdn.jsdelivr.net https://huggingface.co https://*.hf.co https://cdn-lfs.huggingface.co https://raw.githubusercontent.com https://opencode.ai https://api.groq.com https://openrouter.ai https://api.github.com http://localhost:* http://127.0.0.1:*",
   "worker-src 'self' blob:",
   "manifest-src 'self'",
   "object-src 'none'",

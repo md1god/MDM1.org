@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://esm.run https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; frame-src 'none'; media-src 'self' blob: data:; connect-src 'self' https://fksjltytevcmpjxzamhp.supabase.co https://esm.run https://cdn.jsdelivr.net https://huggingface.co https://*.hf.co https://cdn-lfs.huggingface.co https://raw.githubusercontent.com https://opencode.ai https://api.groq.com https://openrouter.ai http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://esm.run https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; frame-src 'none'; media-src 'self' blob: data:; connect-src 'self' https://fksjltytevcmpjxzamhp.supabase.co https://esm.run https://cdn.jsdelivr.net https://huggingface.co https://*.hf.co https://cdn-lfs.huggingface.co https://raw.githubusercontent.com https://opencode.ai https://api.groq.com https://openrouter.ai https://api.github.com http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="referrer" content="no-referrer" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Core CEO | MD1&#117;sd Company</title>
@@ -14,12 +14,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="MD1&#117;sd Company" />
-  <link rel="manifest" href="manifest.webmanifest?v=20261211pwa157" />
-  <link rel="icon" type="image/webp" href="icon-192.webp?v=20261211pwa157" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261211pwa157" />
-  <link rel="preload" as="image" href="office-background.webp?v=20261211pwa157" />
-  <link rel="stylesheet" href="styles.css?v=20261211pwa157">
-  <link rel="stylesheet" href="core-extras.css?v=20261211pwa157" />
+  <link rel="manifest" href="manifest.webmanifest?v=20261211pwa159" />
+  <link rel="icon" type="image/webp" href="icon-192.webp?v=20261211pwa159" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261211pwa159" />
+  <link rel="preload" as="image" href="office-background.webp?v=20261211pwa159" />
+  <link rel="stylesheet" href="styles.css?v=20261211pwa159">
+  <link rel="stylesheet" href="core-extras.css?v=20261211pwa159" />
   <!-- Private page: the deploy checker sees this path, but the script is intentionally NOT loaded. -->
   <!-- /js/mdm1-auth-button.js -->
 </head>
@@ -35,7 +35,7 @@
     <header class="topbar">
       <div class="topbar-main">
         <div class="brand">
-          <img class="brand-logo" src="app-logo.webp?v=20261211pwa157" alt="MD1&#117;sd Company" />
+          <img class="brand-logo" src="app-logo.webp?v=20261211pwa159" alt="MD1&#117;sd Company" />
           <div>
             <h1>Core CEO</h1>
             <span class="subtitle">MD1&#117;sd Company · AI Virtual Office — الشركة الذكية ذاتية التوسع والذاكرة</span>
@@ -54,7 +54,7 @@
     </header>
     <div id="emergencyBanner" class="emergency-banner hidden">
       <span>🚨 <strong>وضع الطوارئ وإدارة الأزمات نشط!</strong> تم تجميد جميع الـ Webhooks والمهام المجدولة والحملات التسويقية المعلقة.</span>
-      <button class="btn btn-approve" onclick="recoverEmergency()">✓ استعادة التشغيل الطبيعي</button>
+      <button class="btn btn-approve" data-act="recoverEmergency">✓ استعادة التشغيل الطبيعي</button>
     </div>
     <div id="providerNotice" class="provider-notice hidden"></div>
     <div id="backupReminder" class="provider-notice backup-reminder hidden" role="status"></div>
@@ -138,7 +138,7 @@
               <button type="button" class="quick-btn quick-whatsapp" id="quickWhatsappBtn">🟢 واتساب</button>
               <button type="button" class="quick-btn quick-install install-app-btn" id="installAppBtn">⬇️ تحميل التطبيق</button>
             </div>
-            <button class="btn btn-danger" id="killSwitchTopBtn" onclick="triggerKillSwitchQuick()">🚨 زر الطوارئ</button>
+            <button class="btn btn-danger" id="killSwitchTopBtn" data-act="triggerKillSwitchQuick">🚨 زر الطوارئ</button>
           </div>
         <details class="th-card" id="permsCard" style="margin-top:14px"><summary><strong>🔐 صلاحيات الموظفين والربط</strong></summary><div id="permissionsView" style="margin-top:10px"></div></details>
         </section>
@@ -151,7 +151,7 @@
           </div>
           <div id="todayCommandCenter" class="today-command-center" aria-label="لوحة اليوم"></div>
           <div class="office-stage">
-            <div id="meetingRoomBox" class="meeting-room hidden"><div class="meeting-room-header"><span>🏛️ غرفة الاجتماعات الزجاجية — اجتماع جارٍ</span><button class="btn btn-secondary" onclick="endMeeting()">إنهاء الاجتماع</button></div><div id="meetingAvatars" class="meeting-avatars"></div></div>
+            <div id="meetingRoomBox" class="meeting-room hidden"><div class="meeting-room-header"><span>🏛️ غرفة الاجتماعات الزجاجية — اجتماع جارٍ</span><button class="btn btn-secondary" data-act="endMeeting">إنهاء الاجتماع</button></div><div id="meetingAvatars" class="meeting-avatars"></div></div>
             <div id="officeRooms" class="office-rooms"></div>
           </div>
           <div class="tasks-strip"><h3>📌 المهام الجارية</h3><div id="tasksGrid" class="tasks-grid"></div></div>
@@ -240,7 +240,7 @@
         <section id="tab-crm" class="tab-panel">
           <div class="panel-header">
             <div><h2>💼 لوحة العملاء (CRM)</h2><p>ربط كل عميل بمشروعه ومدفوعاته — يتعامل معه مسؤول التسويق والمحاسبة مباشرة.</p></div>
-            <button class="btn btn-primary" onclick="document.getElementById('customerModal').classList.remove('hidden')">+ إضافة عميل جديد</button>
+            <button class="btn btn-primary" data-act="openModal" data-args='["customerModal"]'>+ إضافة عميل جديد</button>
           </div>
           <div id="crmSummary" class="pnl-summary" style="margin-bottom:14px;"></div>
           <div id="customersList" class="approvals-list"></div>
@@ -251,8 +251,8 @@
           <div class="panel-header">
             <div><h2>🏆 نظام المكافآت والترقيات وتقييم الأداء (KPI)</h2><p>نقاط الأداء تتحول تلقائياً لترقيات وظيفية وتوسيع صلاحيات في permissions.json.</p></div>
             <div style="display:flex;gap:8px;">
-              <button class="btn btn-secondary" onclick="document.getElementById('awardModal').classList.remove('hidden')">⭐ منح مكافأة</button>
-              <button class="btn btn-primary" onclick="triggerSchedule('weekly-trainer-kpi')">▶️ تشغيل تقييم المدربة الآن</button>
+              <button class="btn btn-secondary" data-act="openModal" data-args='["awardModal"]'>⭐ منح مكافأة</button>
+              <button class="btn btn-primary" data-act="triggerSchedule" data-args='["weekly-trainer-kpi"]'>▶️ تشغيل تقييم المدربة الآن</button>
             </div>
           </div>
           <div id="leaderboardGrid" class="tasks-grid" style="margin-bottom:16px;"></div>
@@ -267,7 +267,7 @@
         <!-- INTERNAL MEMOS -->
         <section id="tab-memos" class="tab-panel">
           <div class="panel-header"><div><h2>📨 البريد الداخلي بين الموظفين</h2><p>مذكرات داخلية يرسلها الموظفون لبعضهم تلقائياً أو يدوياً.</p></div>
-            <div class="panel-header-actions"><button class="btn btn-secondary" onclick="markAllMemosRead()">✓ تحديد الكل كمقروء</button><button class="btn btn-secondary" onclick="document.getElementById('memoModal').classList.remove('hidden')">+ إرسال مذكرة يدوية</button></div>
+            <div class="panel-header-actions"><button class="btn btn-secondary" data-act="markAllMemosRead">✓ تحديد الكل كمقروء</button><button class="btn btn-secondary" data-act="openModal" data-args='["memoModal"]'>+ إرسال مذكرة يدوية</button></div>
           </div>
           <div id="memosList" class="approvals-list"></div>
         </section>
@@ -275,7 +275,7 @@
         <!-- P&L Dashboard -->
         <section id="tab-pnl" class="tab-panel">
           <div class="panel-header"><div><h2>📊 لوحة الأرباح والخسائر الحية (P&L)</h2><p>مدفوعات العملاء + تكاليف APIs + المصروفات = صافي الربح.</p></div>
-            <button class="btn btn-secondary" onclick="document.getElementById('ledgerModal').classList.remove('hidden')">+ إضافة قيد مالي</button>
+            <button class="btn btn-secondary" data-act="openModal" data-args='["ledgerModal"]'>+ إضافة قيد مالي</button>
           </div>
           <div id="pnlSummary" class="pnl-summary"></div>
           <div id="costForecast" class="card-box" style="margin-top:14px;"></div>
@@ -288,7 +288,7 @@
         <section id="tab-scheduler" class="tab-panel">
           <div class="panel-header">
             <div><h2>🕐 المُجدول التلقائي ومراقبة ضغط العمل (Self-Expanding HR)</h2><p>تشغيل المهام الدورية في الخلفية ومراقبة HR التلقائية لاقتراح تعيين مساعدين عند الضغط.</p></div>
-            <button class="btn btn-cyan" onclick="runHrWorkloadCheckNow()">🤖 فحص ضغط العمل الآن (HR)</button>
+            <button class="btn btn-cyan" data-act="runHrWorkloadCheckNow">🤖 فحص ضغط العمل الآن (HR)</button>
           </div>
           <div id="schedulesList" class="approvals-list"></div>
         </section>
@@ -308,7 +308,7 @@
               <input type="text" id="localMemorySource" placeholder="المصدر (اختياري)" maxlength="120" style="max-width:190px;" />
               <input type="number" id="localMemoryTtl" value="90" min="1" max="365" title="أيام الصلاحية" style="max-width:90px;" />
               <button type="submit" class="btn btn-primary">حفظ</button>
-              <button type="button" class="btn btn-secondary" onclick="forgetAllLocalMemories()">مسح الكل</button>
+              <button type="button" class="btn btn-secondary" data-act="forgetAllLocalMemories">مسح الكل</button>
             </form>
             <div id="localMemoryList" style="margin-top:10px;"></div>
           </div>
@@ -348,7 +348,7 @@
           <div class="card-box" style="margin-bottom:16px;">
             <h3>🤝 ثقة مكتسبة بالنتائج (من قراراتك أنت)</h3>
             <p style="font-size:12px;color:var(--muted);margin:6px 0 10px;">تصبح الفئة جاهزة عند 20 قراراً أو أكثر بنسبة اعتماد ≥95% في إجراءات منخفضة الخطورة. التشغيل التلقائي مطفأ افتراضياً ولا يُفعّل إلا بقرار منك.</p>
-            <label class="checkbox-row"><input type="checkbox" id="autoTrustToggle" onchange="toggleAutoTrust(this.checked)" /><span>السماح بالتنفيذ التلقائي للفئات الجاهزة فقط</span></label>
+            <label class="checkbox-row"><input type="checkbox" id="autoTrustToggle" data-act="toggleAutoTrust" data-checked="1" /><span>السماح بالتنفيذ التلقائي للفئات الجاهزة فقط</span></label>
             <div id="trustList" style="margin-top:10px;"></div>
           </div>
           <div style="margin-bottom:12px;"><input type="search" id="auditSearchInput" placeholder="ابحث في سجل التدقيق (حدث، موظف، ملخص)..." style="width:min(520px,100%);background:var(--bg);border:1px solid var(--border);border-radius:9px;padding:9px 12px;color:var(--text);font-family:inherit;" /></div>
@@ -416,7 +416,7 @@
             <div id="sopTreeList"></div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;">
               <select id="sopExportSelect" style="background:var(--bg);border:1px solid var(--border);border-radius:9px;padding:9px;color:var(--text);font-family:inherit;"></select>
-              <button type="button" class="btn btn-primary" onclick="exportSopPack()">📦 تصدير الحزمة الموقّعة</button>
+              <button type="button" class="btn btn-primary" data-act="exportSopPack">📦 تصدير الحزمة الموقّعة</button>
               <input type="file" id="sopImportFile" accept="application/json,.json" style="max-width:220px;font-size:12px;" />
               <span id="sopImportStatus" style="font-size:12px;color:var(--muted);"></span>
             </div>
@@ -453,7 +453,7 @@
             <form id="incidentForm" class="chat-input-bar" style="border:none;padding:0;">
               <input type="text" id="incidentReasonInput" placeholder="سبب تفعيل حالة الطوارئ (مثال: اشتباه نشاط غير مصرح في Webhook)..." />
               <button type="submit" class="btn btn-danger" id="triggerIncidentBtn">🚨 تفعيل زر الطوارئ (Kill Switch)</button>
-              <button type="button" class="btn btn-approve" onclick="recoverEmergency()">✓ استعادة التشغيل الطبيعي</button>
+              <button type="button" class="btn btn-approve" data-act="recoverEmergency">✓ استعادة التشغيل الطبيعي</button>
             </form>
           </div>
           <div id="incidentsList" class="approvals-list"></div>
@@ -481,15 +481,15 @@
 
   <div id="hireModal" class="modal hidden"><div class="modal-card"><h3>👩‍💼 تعيين موظف جديد</h3><form id="hireForm"><label>المعرّف (en)</label><input type="text" id="hireIdInput" required /><label>الاسم</label><input type="text" id="hireNameInput" required /><label>القسم</label><input type="text" id="hireDeptInput" required /><label>أيقونة</label><input type="text" id="hireAvatarInput" value="🤖" maxlength="4" /><label>الوصف</label><textarea id="hireRoleInput" rows="2"></textarea><label>المهارات</label><textarea id="hireSkillsInput" rows="2"></textarea><div class="modal-actions"><button type="button" class="btn btn-secondary" id="closeHireModalBtn">إلغاء</button><button type="submit" class="btn btn-primary">إنشاء</button></div></form></div></div>
 
-  <div id="memoModal" class="modal hidden"><div class="modal-card"><h3>📨 إرسال مذكرة داخلية</h3><form id="memoForm"><label>من</label><select id="memoFromSelect"></select><label>إلى</label><select id="memoToSelect"></select><label>الموضوع</label><input type="text" id="memoSubjectInput" required /><label>المحتوى</label><textarea id="memoBodyInput" rows="3"></textarea><div class="modal-actions"><button type="button" class="btn btn-secondary" onclick="document.getElementById('memoModal').classList.add('hidden')">إلغاء</button><button type="submit" class="btn btn-primary">إرسال المذكرة</button></div></form></div></div>
+  <div id="memoModal" class="modal hidden"><div class="modal-card"><h3>📨 إرسال مذكرة داخلية</h3><form id="memoForm"><label>من</label><select id="memoFromSelect"></select><label>إلى</label><select id="memoToSelect"></select><label>الموضوع</label><input type="text" id="memoSubjectInput" required /><label>المحتوى</label><textarea id="memoBodyInput" rows="3"></textarea><div class="modal-actions"><button type="button" class="btn btn-secondary" data-act="closeModal" data-args='["memoModal"]'>إلغاء</button><button type="submit" class="btn btn-primary">إرسال المذكرة</button></div></form></div></div>
 
-  <div id="ledgerModal" class="modal hidden"><div class="modal-card"><h3>📊 إضافة قيد مالي</h3><form id="ledgerForm"><label>النوع</label><select id="ledgerTypeSelect"><option value="revenue">إيراد (Revenue)</option><option value="expense">مصروف (Expense)</option></select><label>الوصف</label><input type="text" id="ledgerTitleInput" required /><label>المبلغ بالدولار</label><input type="number" id="ledgerAmountInput" step="0.01" required /><label>المشروع / العميل (اختياري لحساب الربحية لكل مشروع)</label><input type="text" id="ledgerProjectInput" placeholder="مثال: باقة الأتمتة للشركات" /><label>ملاحظات</label><input type="text" id="ledgerNotesInput" /><div class="modal-actions"><button type="button" class="btn btn-secondary" onclick="document.getElementById('ledgerModal').classList.add('hidden')">إلغاء</button><button type="submit" class="btn btn-primary">إضافة</button></div></form></div></div>
+  <div id="ledgerModal" class="modal hidden"><div class="modal-card"><h3>📊 إضافة قيد مالي</h3><form id="ledgerForm"><label>النوع</label><select id="ledgerTypeSelect"><option value="revenue">إيراد (Revenue)</option><option value="expense">مصروف (Expense)</option></select><label>الوصف</label><input type="text" id="ledgerTitleInput" required /><label>المبلغ بالدولار</label><input type="number" id="ledgerAmountInput" step="0.01" required /><label>المشروع / العميل (اختياري لحساب الربحية لكل مشروع)</label><input type="text" id="ledgerProjectInput" placeholder="مثال: باقة الأتمتة للشركات" /><label>ملاحظات</label><input type="text" id="ledgerNotesInput" /><div class="modal-actions"><button type="button" class="btn btn-secondary" data-act="closeModal" data-args='["ledgerModal"]'>إلغاء</button><button type="submit" class="btn btn-primary">إضافة</button></div></form></div></div>
 
-  <div id="customerModal" class="modal hidden"><div class="modal-card"><h3>💼 إضافة عميل جديد (CRM)</h3><form id="customerForm"><label>اسم العميل / الشركة</label><input type="text" id="custNameInput" required /><label>اسم جهة الاتصال</label><input type="text" id="custContactInput" /><label>البريد الإلكتروني</label><input type="email" id="custEmailInput" /><label>اسم المشروع</label><input type="text" id="custProjectInput" required /><label>قيمة العقد ($)</label><input type="number" id="custValueInput" step="0.01" value="200" /><label>المرحلة</label><select id="custStageSelect"><option value="عميل محتمل">عميل محتمل</option><option value="قيد التفاوض">قيد التفاوض</option><option value="نشط">نشط</option></select><label>ملاحظات</label><textarea id="custNotesInput" rows="2"></textarea><div class="modal-actions"><button type="button" class="btn btn-secondary" onclick="document.getElementById('customerModal').classList.add('hidden')">إلغاء</button><button type="submit" class="btn btn-primary">حفظ العميل</button></div></form></div></div>
+  <div id="customerModal" class="modal hidden"><div class="modal-card"><h3>💼 إضافة عميل جديد (CRM)</h3><form id="customerForm"><label>اسم العميل / الشركة</label><input type="text" id="custNameInput" required /><label>اسم جهة الاتصال</label><input type="text" id="custContactInput" /><label>البريد الإلكتروني</label><input type="email" id="custEmailInput" /><label>اسم المشروع</label><input type="text" id="custProjectInput" required /><label>قيمة العقد ($)</label><input type="number" id="custValueInput" step="0.01" value="200" /><label>المرحلة</label><select id="custStageSelect"><option value="عميل محتمل">عميل محتمل</option><option value="قيد التفاوض">قيد التفاوض</option><option value="نشط">نشط</option></select><label>ملاحظات</label><textarea id="custNotesInput" rows="2"></textarea><div class="modal-actions"><button type="button" class="btn btn-secondary" data-act="closeModal" data-args='["customerModal"]'>إلغاء</button><button type="submit" class="btn btn-primary">حفظ العميل</button></div></form></div></div>
 
-  <div id="awardModal" class="modal hidden"><div class="modal-card"><h3>⭐ منح نقاط مكافأة لموظف</h3><form id="awardForm"><label>الموظف</label><select id="awardAgentSelect"></select><label>عدد النقاط</label><input type="number" id="awardPointsInput" value="50" required /><label>السبب</label><input type="text" id="awardReasonInput" placeholder="أداء متميز في المشروع" /><div class="modal-actions"><button type="button" class="btn btn-secondary" onclick="document.getElementById('awardModal').classList.add('hidden')">إلغاء</button><button type="submit" class="btn btn-primary">منح النقاط</button></div></form></div></div>
+  <div id="awardModal" class="modal hidden"><div class="modal-card"><h3>⭐ منح نقاط مكافأة لموظف</h3><form id="awardForm"><label>الموظف</label><select id="awardAgentSelect"></select><label>عدد النقاط</label><input type="number" id="awardPointsInput" value="50" required /><label>السبب</label><input type="text" id="awardReasonInput" placeholder="أداء متميز في المشروع" /><div class="modal-actions"><button type="button" class="btn btn-secondary" data-act="closeModal" data-args='["awardModal"]'>إلغاء</button><button type="submit" class="btn btn-primary">منح النقاط</button></div></form></div></div>
 
-  <div id="decisionModal" class="modal hidden"><div class="modal-card"><h3>🔍 أعد شرح هذا القرار</h3><div id="decisionExplain" style="font-size:12px;white-space:pre-wrap;line-height:1.8;max-height:50vh;overflow:auto;color:var(--text);"></div><div class="modal-actions"><button type="button" class="btn btn-secondary" onclick="document.getElementById('decisionModal').classList.add('hidden')">إغلاق</button></div></div></div>
+  <div id="decisionModal" class="modal hidden"><div class="modal-card"><h3>🔍 أعد شرح هذا القرار</h3><div id="decisionExplain" style="font-size:12px;white-space:pre-wrap;line-height:1.8;max-height:50vh;overflow:auto;color:var(--text);"></div><div class="modal-actions"><button type="button" class="btn btn-secondary" data-act="closeModal" data-args='["decisionModal"]'>إغلاق</button></div></div></div>
 
   <div id="healthModal" class="modal hidden"><div class="modal-card"><h3>🛡️ مراقب المكتب الذكي</h3><p id="monitorStatus" style="font-size:12px;color:var(--muted);">المراقب يعمل تلقائيًا عند فتح المكتب، ثم كل 5 دقائق أثناء الاستخدام.</p><div id="officeMonitorResult" style="font-size:12px;line-height:1.8;max-height:48vh;overflow:auto;">بانتظار أول فحص...</div><div id="healthResult" style="display:none;"></div><div id="selfTestResult" style="font-size:12px;white-space:pre-wrap;line-height:1.7;max-height:38vh;overflow:auto;display:none;"></div><div id="redteamResult" style="font-size:12px;white-space:pre-wrap;line-height:1.7;max-height:20vh;overflow:auto;display:none;margin-top:8px;"></div><div class="modal-actions"><button type="button" class="btn btn-primary" id="runMonitorBtn">🔄 افحص الآن</button><button type="button" class="btn btn-secondary" id="runSelftestBtn">🧪 اختبارات ذهبية</button><button type="button" class="btn btn-secondary" id="runRedteamBtn">🛡️ تدريب الفريق الأحمر</button><button type="button" class="btn btn-secondary" id="closeHealthModalBtn">إغلاق</button></div></div></div>
 
@@ -525,96 +525,16 @@
     .provider-state{font-size:11px;line-height:1.5}.provider-state.supported{color:#36b982}.provider-state.planned{color:var(--muted)}
     @media(max-width:600px){.office-provider-directory{grid-template-columns:repeat(2,minmax(0,1fr))}.office-provider-directory article{padding:10px}}
   </style>
-  <script>
-    /* Simplified workspace navigation: three primary destinations; the rest stays available in one drawer. */
-    (function () {
-      var nav = document.querySelector('.nav-list');
-      if (!nav || nav.dataset.simpleNav === '1') return;
-      var defs = [
-        { tab: 'integrations', icon: '🔌', label: 'الموصلات' },
-        { tab: 'tools', icon: '🧰', label: 'الأدوات والمهارات' },
-        { tab: 'projects', icon: '📋', label: 'المهام والمشاريع' }
-      ];
-      var primary = document.createElement('div');
-      primary.className = 'office-primary-nav';
-      primary.setAttribute('aria-label', 'الأقسام الرئيسية');
-      defs.forEach(function (item) {
-        var old = nav.querySelector('.nav-item[data-tab="' + item.tab + '"]');
-        if (old) old.remove();
-        var button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'nav-item office-primary-nav-item';
-        button.dataset.tab = item.tab;
-        button.innerHTML = '<span class="nav-icon">' + item.icon + '</span><span>' + item.label + '</span>';
-        primary.appendChild(button);
-      });
-      var advanced = document.createElement('details');
-      advanced.className = 'office-advanced-nav';
-      var summary = document.createElement('summary');
-      summary.textContent = 'باقي أقسام المكتب';
-      advanced.appendChild(summary);
-      var contents = document.createElement('div');
-      contents.className = 'office-advanced-nav-content';
-      while (nav.firstChild) contents.appendChild(nav.firstChild);
-      advanced.appendChild(contents);
-      nav.appendChild(primary);
-      nav.appendChild(advanced);
-      nav.dataset.simpleNav = '1';
-      var style = document.createElement('style');
-      style.textContent = '.office-primary-nav{display:grid;gap:7px;padding:8px 0 12px;border-bottom:1px solid var(--border);margin-bottom:8px}.office-primary-nav-item{width:100%;min-height:43px;border:1px solid rgba(201,168,76,.32);background:linear-gradient(110deg,rgba(201,168,76,.13),rgba(255,255,255,.025));border-radius:10px;font-size:13px;font-weight:800}.office-primary-nav-item:hover,.office-primary-nav-item.active{border-color:var(--gold-bright);background:rgba(201,168,76,.2)}.office-advanced-nav{margin:4px 0 12px;border:1px solid var(--border);border-radius:10px;background:rgba(255,255,255,.025)}.office-advanced-nav>summary{cursor:pointer;list-style:none;padding:11px 12px;font-size:12px;font-weight:800;color:var(--muted)}.office-advanced-nav>summary::-webkit-details-marker{display:none}.office-advanced-nav>summary:after{content:"＋";float:left;color:var(--gold)}.office-advanced-nav[open]>summary:after{content:"－"}.office-advanced-nav-content{padding:0 5px 8px}.office-advanced-nav-content .nav-group-title{margin-top:8px}';
-      var providerSetup = document.getElementById('officeOpenProviderSettings');
-      if (providerSetup) providerSetup.addEventListener('click', function () {
-        if (window.MDM1Office && typeof window.MDM1Office.openConnectionPanel === 'function') {
-          window.MDM1Office.openConnectionPanel({ focus: 'api' });
-        } else {
-          var quick = document.getElementById('quickApiBtn');
-          if (quick) quick.click();
-          else window.alert('إعدادات النماذج لم تكتمل في هذه الجلسة. أعد تحميل المكتب وحاول مرة أخرى.');
-        }
-      });
-      document.head.appendChild(style);
-    })();
-  </script>
-  <script src="https://mdm1.org/js/lang.js?v=20261211pwa157"></script>
+  <script src="nav-simple.js?v=20261211pwa159"></script>
+  <script src="/js/lang.js?v=20261211pwa159"></script>
   <!-- pwa.js registers the service worker and builds downloadable packages; standalone.js loads the split runtime parts and installs the /api/* shim before app.js boots. -->
-  <script src="office-config.js?v=20261211pwa157"></script>
-  <script src="office-auth.js?v=20261211pwa157"></script>
-  <script src="pwa.js?v=20261211pwa157"></script>
-  <script src="core-settings.js?v=20261211pwa157"></script>
-  <script src="core-nav.js?v=20261211pwa157"></script>
-  <script src="office-sanitize.js?v=20261211pwa157"></script>
-<script src="standalone.js?v=20261211pwa157&fix=runtimebundle1"></script>
-  <script>
-    // Wait for the runtime parts, then for boot() to finish the private gate.
-    // MDM1OfficeReady only means the parts loaded; MDM1Office.ready means the
-    // passphrase/identity gate passed and /api/* calls are allowed.
-    Promise.resolve(window.MDM1OfficeReady).then(function () {
-      return (window.MDM1Office && window.MDM1Office.ready) || Promise.resolve();
-    }).then(function () {
-      var s = document.createElement('script');
-      s.src = 'app.js?v=20261211pwa157';
-      s.onload = function () { var m = document.createElement('script'); m.src = 'core-modules.js?v=20261211pwa157'; document.body.appendChild(m); var scene = document.createElement('script'); scene.src = 'office-3d.js?v=20261211pwa157'; document.body.appendChild(scene); var v2 = document.createElement('script'); v2.src = 'workspace-v2.js?v=20261211pwa157'; document.body.appendChild(v2); };
-      document.body.appendChild(s);
-      var auditor = document.createElement('script');
-      auditor.src = 'security-auditor.js?v=20261211pwa157';
-      document.body.appendChild(auditor);
-    }).catch(function (error) {
-      console.error('MDM1 Office could not start:', error);
-      var panel = document.getElementById('officeStartupFailure');
-      if (!panel) {
-        panel = document.createElement('section');
-        panel.id = 'officeStartupFailure';
-        panel.setAttribute('role', 'alert');
-        panel.style.cssText = 'position:fixed;z-index:100000;inset:12px 12px auto 12px;padding:16px;border:1px solid #d69e36;border-radius:12px;background:#17130b;color:#fff;direction:rtl;font:14px/1.8 sans-serif';
-        document.body.appendChild(panel);
-      }
-      panel.textContent = 'لم يبدأ المكتب لأن أحد ملفات التشغيل أو بوابة الخزنة لم يكتمل. التفاصيل: ' + String(error && error.message || error || 'خطأ غير محدد') + '. لم تُحذف أي بيانات أو مفاتيح.';
-      var retry = document.createElement('button');
-      retry.type = 'button'; retry.textContent = 'إعادة تحميل المكتب';
-      retry.style.cssText = 'display:block;margin-top:10px;padding:9px 16px;border:0;border-radius:8px;background:#c9a84c;color:#17130b;font-weight:700';
-      retry.onclick = function () { location.reload(); };
-      panel.appendChild(retry);
-    });
-  </script>
+  <script src="office-config.js?v=20261211pwa159"></script>
+  <script src="office-auth.js?v=20261211pwa159"></script>
+  <script src="pwa.js?v=20261211pwa159"></script>
+  <script src="core-settings.js?v=20261211pwa159"></script>
+  <script src="core-nav.js?v=20261211pwa159"></script>
+  <script src="office-sanitize.js?v=20261211pwa159"></script>
+<script src="standalone.js?v=20261211pwa159&fix=runtimebundle1"></script>
+  <script src="boot-loader.js?v=20261211pwa159"></script>
 </body>
 </html>

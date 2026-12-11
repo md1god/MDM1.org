@@ -316,10 +316,10 @@ function renderToday(){
   const approved=approvals.filter(a=>a.status==='approved'&&(a.actionType==='publish_marketing'||a.actionType==='send_message')).length;
   const provider=(document.getElementById('providerBadge')?.textContent||'غير معروف').trim();
   el.innerHTML=`<div class="today-card"><span>🗓️ اليوم</span><strong>${esc(new Date().toLocaleDateString('ar'))}</strong><small>لوحة تشغيل واحدة لكل الأقسام</small></div>
-    <button type="button" class="today-card" onclick="switchTab('approvals')"><span>⏳ موافقات</span><strong>${pending}</strong><small>${pending?'تحتاج قرارك':'لا يوجد معلّق'}</small></button>
-    <button type="button" class="today-card" onclick="switchTab('memos')"><span>📨 بريد غير مقروء</span><strong>${unread}</strong><small>${unread?'افتح البريد الداخلي':'كل الرسائل مقروءة'}</small></button>
-    <button type="button" class="today-card" onclick="switchTab('chat')"><span>🚀 المهام</span><strong>${working+queued}</strong><small>${queued} بالطابور • ${working} قيد التنفيذ • ${done} منجز</small></button>
-    <button type="button" class="today-card revenue-funnel-card" onclick="switchTab('crm')"><span>🎯 قمع المبيعات</span><strong>${prospects+negotiating} فرصة</strong><small>${prospects} محتمل • ${negotiating} تفاوض • ${approved} معتمد • $${revenue.toFixed(2)} محصّل فعلياً</small></button>
+    <button type="button" class="today-card" data-act="switchTab" data-args="'["approvals"]'"><span>⏳ موافقات</span><strong>${pending}</strong><small>${pending?'تحتاج قرارك':'لا يوجد معلّق'}</small></button>
+    <button type="button" class="today-card" data-act="switchTab" data-args="'["memos"]'"><span>📨 بريد غير مقروء</span><strong>${unread}</strong><small>${unread?'افتح البريد الداخلي':'كل الرسائل مقروءة'}</small></button>
+    <button type="button" class="today-card" data-act="switchTab" data-args="'["chat"]'"><span>🚀 المهام</span><strong>${working+queued}</strong><small>${queued} بالطابور • ${working} قيد التنفيذ • ${done} منجز</small></button>
+    <button type="button" class="today-card revenue-funnel-card" data-act="switchTab" data-args="'["crm"]'"><span>🎯 قمع المبيعات</span><strong>${prospects+negotiating} فرصة</strong><small>${prospects} محتمل • ${negotiating} تفاوض • ${approved} معتمد • $${revenue.toFixed(2)} محصّل فعلياً</small></button>
     <div class="today-card"><span>📊 صافي الأعمال</span><strong>$${(revenue-expense-cost).toFixed(2)}</strong><small>إيراد ${revenue.toFixed(0)} − مصروف ${expense.toFixed(0)} − APIs ${cost.toFixed(2)}</small></div>
     <div class="today-card"><span>🔌 المزود الحي</span><strong style="font-size:13px;">${esc(provider)}</strong><small>الحالة من الاتصال الفعلي لا قيمة افتراضية</small></div>`;
 }
@@ -366,8 +366,8 @@ function renderTodayHome(fromCloud){
     const high=i.risk==='high';
     return `<div class="th-item"><div class="th-title">${esc(i.title)}</div><div class="th-meta">${esc(i.agentName||'')}</div>
       <details><summary>التفاصيل</summary><p class="th-body">${esc(String(i.details||'').slice(0,1500))}</p></details>
-      <div class="th-actions">${high?`<button class="btn btn-secondary" onclick="switchTab('approvals')">مراجعة (خطورة عالية)</button>`:`<button class="btn btn-approve" onclick="decideApproval('${jsAttr(i.id)}','approved')">✓ موافق</button><button class="btn btn-reject" onclick="decideApproval('${jsAttr(i.id)}','rejected')">✕ ارفض</button>`}</div></div>`;
-  }).join('')+(pendTotal>pend.length?`<button class="btn btn-secondary" onclick="switchTab('approvals')">كل الموافقات (${pendTotal})</button>`:''):'<div class="th-empty">لا شيء ينتظر قرارك الآن ✅</div>';
+      <div class="th-actions">${high?`<button class="btn btn-secondary" data-act="switchTab" data-args="'["approvals"]'">مراجعة (خطورة عالية)</button>`:`<button class="btn btn-approve" data-act="decideApproval" data-args="${escAttr(JSON.stringify([i.id,'approved']))}">✓ موافق</button><button class="btn btn-reject" data-act="decideApproval" data-args="${escAttr(JSON.stringify([i.id,'rejected']))}">✕ ارفض</button>`}</div></div>`;
+  }).join('')+(pendTotal>pend.length?`<button class="btn btn-secondary" data-act="switchTab" data-args="'["approvals"]'">كل الموافقات (${pendTotal})</button>`:''):'<div class="th-empty">لا شيء ينتظر قرارك الآن ✅</div>';
   /* 2 — latest employee activity (no days, no clock times; repeated messages collapse) */
   const rows=[], seenMsg={};
   ((st.shifts&&st.shifts.log)||[]).forEach(l=>{const t=Date.parse(l.t)||0;rows.push({t,a:l.a,m:l.m});});
@@ -444,7 +444,7 @@ function renderTasks(){
   g.innerHTML=t.slice(0,8).map(t=>{
     const a=D.agents.find(x=>x.id===t.agentId), status=TASK_STATUS_LABEL[t.status]||esc(t.status||'جديد');
     const actionable=['queued','working','needs_review','failed'].includes(t.status);
-    return `<div class="task-card"><div style="display:flex;justify-content:space-between;gap:8px;"><strong>${a?esc(a.avatar)+' '+esc(a.name):esc(t.agentId)}</strong><span class="status-pill">${esc(status)}</span></div><div class="task-title">${esc(t.title)}</div><small class="task-desc">${esc(t.description||'')}</small>${t.result?`<small style="color:var(--muted);white-space:pre-wrap;">${esc(t.result)}</small>`:''}${actionable?`<div class="approval-actions"><button class="btn btn-approve" onclick="completeTaskUI('${jsAttr(t.id)}','done')">✓ تم التنفيذ</button><button class="btn btn-secondary" onclick="completeTaskUI('${jsAttr(t.id)}','needs_review')">مراجعة</button></div>`:''}</div>`;
+    return `<div class="task-card"><div style="display:flex;justify-content:space-between;gap:8px;"><strong>${a?esc(a.avatar)+' '+esc(a.name):esc(t.agentId)}</strong><span class="status-pill">${esc(status)}</span></div><div class="task-title">${esc(t.title)}</div><small class="task-desc">${esc(t.description||'')}</small>${t.result?`<small style="color:var(--muted);white-space:pre-wrap;">${esc(t.result)}</small>`:''}${actionable?`<div class="approval-actions"><button class="btn btn-approve" data-act="completeTaskUI" data-args="${escAttr(JSON.stringify([t.id,'done']))}">✓ تم التنفيذ</button><button class="btn btn-secondary" data-act="completeTaskUI" data-args="${escAttr(JSON.stringify([t.id,'needs_review']))}">مراجعة</button></div>`:''}</div>`;
   }).join('')||'<div class="task-card">لا توجد مهام حالياً.</div>';
 }
 
@@ -469,7 +469,7 @@ function renderWorkingTeam(){
 function openAgentChat(id){selectedAgentId=id;switchTab('chat');switchChatMode('direct');renderChatAgentsList();renderDirectChat()}
 function selectDirectAgent(id){selectedAgentId=id;renderChatAgentsList();renderDirectChat()}
 
-function renderChatAgentsList(){document.getElementById('chatAgentsList').innerHTML=D.agents.map(a=>`<button class="chat-agent-btn ${a.id===selectedAgentId?'active':''}" onclick="selectDirectAgent('${jsAttr(a.id)}')"><span>${esc(a.avatar)}</span><span style="flex:1">${esc(a.name)}</span><i class="dot ${escAttr(a.status)}"></i></button>`).join('')}
+function renderChatAgentsList(){document.getElementById('chatAgentsList').innerHTML=D.agents.map(a=>`<button class="chat-agent-btn ${a.id===selectedAgentId?'active':''}" data-act="selectDirectAgent" data-args="${escAttr(JSON.stringify([a.id]))}"><span>${esc(a.avatar)}</span><span style="flex:1">${esc(a.name)}</span><i class="dot ${escAttr(a.status)}"></i></button>`).join('')}
 
 function renderDirectChat(){
   const a=D.agents.find(x=>x.id===selectedAgentId);if(!a)return;
@@ -491,18 +491,18 @@ function renderTeamChat(){
 
 function undoControl(i){
   const u=(D.state?.approvalUndo||[]).find(x=>x && x.approvalId===i.id && !x.usedAt && Date.parse(x.expiresAt)>Date.now());
-  return u?`<button class="btn btn-secondary" onclick="undoApproval('${jsAttr(i.id)}')">↩️ تراجع (حتى ${esc(String(u.expiresAt).slice(11,16))})</button>`:'';
+  return u?`<button class="btn btn-secondary" data-act="undoApproval" data-args="${escAttr(JSON.stringify([i.id]))}">↩️ تراجع (حتى ${esc(String(u.expiresAt).slice(11,16))})</button>`:'';
 }
 const APPROVAL_STATUS_LABEL={approved:'✅ معتمد ومنفّذ',rejected:'❌ مرفوض',blocked:'🚫 محجوب برمجياً',undone:'↩️ تم التراجع'};
 function renderApprovals(){
   const c=document.getElementById('approvalsList'), l=(D.state.approvals||[]).filter(i=>i.risk!=='high');
-  c.innerHTML=l.map(i=>`<div class="approval-card ${escAttr(i.status)}"><div style="flex:1"><div style="font-size:11px;color:var(--cyan);margin-bottom:3px;">الموظف: <strong>${esc(i.agentName)}</strong> • الخطورة: <strong>${esc(i.risk)}</strong> • الإجراء: <strong>${esc(i.actionType)}</strong></div><h4>${esc(i.title)}</h4><p style="font-size:12px;color:var(--muted);margin-top:3px;white-space:pre-wrap;">${esc(i.details)}</p>${i.securityNote?`<div style="font-size:11px;color:#fcd34d;margin-top:4px;">${esc(i.securityNote)}</div>`:''}${i.executionResult?`<div style="font-size:12px;color:#6ee7b7;margin-top:5px;">${esc(i.executionResult)}</div>`:''}${i.checkoutUrl?`<div class="checkout-link-box"><a class="btn btn-cyan" href="${escAttr(i.checkoutUrl)}" target="_blank" rel="noopener">فتح Checkout</a><button class="btn btn-secondary" onclick="copyCheckoutUrl('${jsAttr(i.checkoutUrl)}')">نسخ الرابط</button></div>`:''}</div><div class="approval-actions">${i.status==='pending'?`<button class="btn btn-approve" onclick="decideApproval('${jsAttr(i.id)}','approved')">✓ موافقة</button><button class="btn btn-reject" onclick="decideApproval('${jsAttr(i.id)}','rejected')">✕ رفض</button>`:`<span>${esc(APPROVAL_STATUS_LABEL[i.status]||i.status)}</span>${undoControl(i)}`}</div></div>`).join('')||'<div class="approval-card">لا توجد طلبات متوسطة/منخفضة الخطورة حالياً.</div>';
+  c.innerHTML=l.map(i=>`<div class="approval-card ${escAttr(i.status)}"><div style="flex:1"><div style="font-size:11px;color:var(--cyan);margin-bottom:3px;">الموظف: <strong>${esc(i.agentName)}</strong> • الخطورة: <strong>${esc(i.risk)}</strong> • الإجراء: <strong>${esc(i.actionType)}</strong></div><h4>${esc(i.title)}</h4><p style="font-size:12px;color:var(--muted);margin-top:3px;white-space:pre-wrap;">${esc(i.details)}</p>${i.securityNote?`<div style="font-size:11px;color:#fcd34d;margin-top:4px;">${esc(i.securityNote)}</div>`:''}${i.executionResult?`<div style="font-size:12px;color:#6ee7b7;margin-top:5px;">${esc(i.executionResult)}</div>`:''}${i.checkoutUrl?`<div class="checkout-link-box"><a class="btn btn-cyan" href="${escAttr(i.checkoutUrl)}" target="_blank" rel="noopener">فتح Checkout</a><button class="btn btn-secondary" data-act="copyCheckoutUrl" data-args="${escAttr(JSON.stringify([i.checkoutUrl]))}">نسخ الرابط</button></div>`:''}</div><div class="approval-actions">${i.status==='pending'?`<button class="btn btn-approve" data-act="decideApproval" data-args="${escAttr(JSON.stringify([i.id,'approved']))}">✓ موافقة</button><button class="btn btn-reject" data-act="decideApproval" data-args="${escAttr(JSON.stringify([i.id,'rejected']))}">✕ رفض</button>`:`<span>${esc(APPROVAL_STATUS_LABEL[i.status]||i.status)}</span>${undoControl(i)}`}</div></div>`).join('')||'<div class="approval-card">لا توجد طلبات متوسطة/منخفضة الخطورة حالياً.</div>';
 }
 
 function renderHighRiskApprovals(){
   const c=document.getElementById('highRiskApprovalsList'); if(!c)return;
   const l=(D.state.approvals||[]).filter(i=>i.risk==='high');
-  c.innerHTML=l.map(i=>`<div class="approval-card high-risk-card ${escAttr(i.status)}"><div style="flex:1"><div style="font-size:11px;color:#fca5a5;margin-bottom:3px;">🛡️ عالي الخطورة • ${esc(i.agentName)} • ${esc(i.actionType)} • ${i.quality&&i.quality.status?`حكم الجودة: ${esc(i.quality.status)}`:'بانتظار حلقة الجودة'}</div><h4>${esc(i.title)}</h4><p style="font-size:12px;color:var(--muted);margin-top:3px;white-space:pre-wrap;">${esc(i.details)}</p>${i.securityNote?`<div style="font-size:11px;color:#fcd34d;margin-top:4px;">${esc(i.securityNote)}</div>`:''}${i.executionResult?`<div style="font-size:12px;color:#6ee7b7;margin-top:5px;">${esc(i.executionResult)}</div>`:''}${i.checkoutUrl?`<div class="checkout-link-box"><a class="btn btn-cyan" href="${escAttr(i.checkoutUrl)}" target="_blank" rel="noopener">فتح Checkout</a><button class="btn btn-secondary" onclick="copyCheckoutUrl('${jsAttr(i.checkoutUrl)}')">نسخ الرابط</button></div>`:''}</div><div class="approval-actions">${i.status==='pending'?`<button class="btn btn-approve" onclick="decideApproval('${jsAttr(i.id)}','approved',true)">⚠️ موافقة صريحة مع تجاوز</button><button class="btn btn-reject" onclick="decideApproval('${jsAttr(i.id)}','rejected')">✕ رفض</button>`:`<span>${esc(APPROVAL_STATUS_LABEL[i.status]||i.status)}</span>${undoControl(i)}`}</div></div>`).join('')||'<div class="approval-card">لا توجد مقترحات عالية الخطورة حالياً.</div>';
+  c.innerHTML=l.map(i=>`<div class="approval-card high-risk-card ${escAttr(i.status)}"><div style="flex:1"><div style="font-size:11px;color:#fca5a5;margin-bottom:3px;">🛡️ عالي الخطورة • ${esc(i.agentName)} • ${esc(i.actionType)} • ${i.quality&&i.quality.status?`حكم الجودة: ${esc(i.quality.status)}`:'بانتظار حلقة الجودة'}</div><h4>${esc(i.title)}</h4><p style="font-size:12px;color:var(--muted);margin-top:3px;white-space:pre-wrap;">${esc(i.details)}</p>${i.securityNote?`<div style="font-size:11px;color:#fcd34d;margin-top:4px;">${esc(i.securityNote)}</div>`:''}${i.executionResult?`<div style="font-size:12px;color:#6ee7b7;margin-top:5px;">${esc(i.executionResult)}</div>`:''}${i.checkoutUrl?`<div class="checkout-link-box"><a class="btn btn-cyan" href="${escAttr(i.checkoutUrl)}" target="_blank" rel="noopener">فتح Checkout</a><button class="btn btn-secondary" data-act="copyCheckoutUrl" data-args="${escAttr(JSON.stringify([i.checkoutUrl]))}">نسخ الرابط</button></div>`:''}</div><div class="approval-actions">${i.status==='pending'?`<button class="btn btn-approve" data-act="decideApproval" data-args="${escAttr(JSON.stringify([i.id,'approved',true]))}">⚠️ موافقة صريحة مع تجاوز</button><button class="btn btn-reject" data-act="decideApproval" data-args="${escAttr(JSON.stringify([i.id,'rejected']))}">✕ رفض</button>`:`<span>${esc(APPROVAL_STATUS_LABEL[i.status]||i.status)}</span>${undoControl(i)}`}</div></div>`).join('')||'<div class="approval-card">لا توجد مقترحات عالية الخطورة حالياً.</div>';
 }
 
 async function decideApproval(id,d,override){
@@ -533,7 +533,7 @@ function renderVotes(){
     return `<div class="approval-card" style="flex-direction:column;align-items:stretch;">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
         <div><span style="font-size:11px;color:var(--cyan);">🗳️ تصويت ديمقراطي • الفائز: <strong>${esc(v.winner)}</strong></span><h4>${esc(v.topic)}</h4></div>
-        ${v.convertedToApproval?'<span style="font-size:12px;color:var(--green);">✅ مرفوع للموافقات</span>':`<button class="btn btn-approve" onclick="convertVoteToApproval('${jsAttr(v.id)}')">✓ رفع الفائز للاعتماد</button>`}
+        ${v.convertedToApproval?'<span style="font-size:12px;color:var(--green);">✅ مرفوع للموافقات</span>':`<button class="btn btn-approve" data-act="convertVoteToApproval" data-args="${escAttr(JSON.stringify([v.id]))}">✓ رفع الفائز للاعتماد</button>`}
       </div>
       <div style="margin-top:8px;">${bars}</div>
       <div style="margin-top:8px;border-top:1px solid var(--border);padding-top:6px;">${details}</div>
@@ -560,9 +560,9 @@ function renderCRM(){
       </div>
       <div class="approval-actions">
         <a class="btn btn-cyan" style="text-decoration:none" href="portal.html?t=${encodeURIComponent(c.portalToken||'')}" target="_blank" rel="noopener">🔗 بوابة العميل</a>
-        <button class="btn btn-approve" onclick="createCustomerPaymentLink('${jsAttr(c.id)}')">🔗 رابط دفع (موافقة)</button>
-        ${c.checkoutUrl?`<a class="btn btn-cyan" style="text-decoration:none" href="${escAttr(c.checkoutUrl)}" target="_blank" rel="noopener">فتح Checkout</a><button class="btn btn-secondary" onclick="copyCheckoutUrl('${jsAttr(c.checkoutUrl)}')">نسخ الرابط</button>`:''}
-        <button class="btn btn-secondary" onclick="sendCustomerMarketing('${jsAttr(c.id)}')">📣 متابعة تسويقية</button>
+        <button class="btn btn-approve" data-act="createCustomerPaymentLink" data-args="${escAttr(JSON.stringify([c.id]))}">🔗 رابط دفع (موافقة)</button>
+        ${c.checkoutUrl?`<a class="btn btn-cyan" style="text-decoration:none" href="${escAttr(c.checkoutUrl)}" target="_blank" rel="noopener">فتح Checkout</a><button class="btn btn-secondary" data-act="copyCheckoutUrl" data-args="${escAttr(JSON.stringify([c.checkoutUrl]))}">نسخ الرابط</button>`:''}
+        <button class="btn btn-secondary" data-act="sendCustomerMarketing" data-args="${escAttr(JSON.stringify([c.id]))}">📣 متابعة تسويقية</button>
       </div>
     </div>
   `).join('')||'<div class="approval-card">لا يوجد عملاء بعد.</div>';
@@ -615,7 +615,7 @@ function renderAgentBenchmarks(){
 
 function renderMemos(){
   const c=document.getElementById('memosList'), l=(D.state.internalMemos||[]).slice().reverse();
-  c.innerHTML=l.map(m=>`<div class="approval-card ${m.read?'read':''}"><div style="flex:1"><div style="font-size:11px;color:var(--cyan);margin-bottom:3px;">${esc(m.fromAvatar)} ${esc(m.fromName)} ← إلى → ${esc(m.toAvatar)} ${esc(m.toName)} • ${esc(m.timestamp?.slice(0,10)||'')} • ${m.read?'✅ مقروء':'🔵 غير مقروء'}</div><h4>📨 ${esc(m.subject)}</h4><p style="font-size:12px;color:var(--muted);margin-top:3px;">${esc(m.body)}</p></div><div class="approval-actions"><button class="btn btn-secondary" onclick="forwardMemoToAssistant('${jsAttr(m.id)}')">🧠 أرسل للمساعد</button>${m.read?'':`<button class="btn btn-secondary" onclick="markMemoRead('${jsAttr(m.id)}')">✓ مقروء</button>`}</div></div>`).join('')||'<div class="approval-card">لا توجد مذكرات داخلية حالياً.</div>';
+  c.innerHTML=l.map(m=>`<div class="approval-card ${m.read?'read':''}"><div style="flex:1"><div style="font-size:11px;color:var(--cyan);margin-bottom:3px;">${esc(m.fromAvatar)} ${esc(m.fromName)} ← إلى → ${esc(m.toAvatar)} ${esc(m.toName)} • ${esc(m.timestamp?.slice(0,10)||'')} • ${m.read?'✅ مقروء':'🔵 غير مقروء'}</div><h4>📨 ${esc(m.subject)}</h4><p style="font-size:12px;color:var(--muted);margin-top:3px;">${esc(m.body)}</p></div><div class="approval-actions"><button class="btn btn-secondary" data-act="forwardMemoToAssistant" data-args="${escAttr(JSON.stringify([m.id]))}">🧠 أرسل للمساعد</button>${m.read?'':`<button class="btn btn-secondary" data-act="markMemoRead" data-args="${escAttr(JSON.stringify([m.id]))}">✓ مقروء</button>`}</div></div>`).join('')||'<div class="approval-card">لا توجد مذكرات داخلية حالياً.</div>';
 }
 
 async function markMemoRead(id){
@@ -640,7 +640,7 @@ async function forwardMemoToAssistant(id){
 }
 
 function renderKnowledge(){
-  document.getElementById('knowledgeEditorList').innerHTML=(D.knowledgeFiles||[]).map((k,i)=>`<div class="k-item"><strong>${esc(k.filename)}</strong><textarea id="k-content-${i}" rows="4">${esc(k.content)}</textarea><button class="btn btn-secondary" onclick="saveKnowledge('${jsAttr(k.filename)}',${i})">حفظ</button></div>`).join('');
+  document.getElementById('knowledgeEditorList').innerHTML=(D.knowledgeFiles||[]).map((k,i)=>`<div class="k-item"><strong>${esc(k.filename)}</strong><textarea id="k-content-${i}" rows="4">${esc(k.content)}</textarea><button class="btn btn-secondary" data-act="saveKnowledge" data-args="${escAttr(JSON.stringify([k.filename,i]))}">حفظ</button></div>`).join('');
   document.getElementById('exportsList').innerHTML=(D.exports||[]).map(ex=>`<div class="inspector-block"><strong>📄 ${esc(ex.filename)} (${ex.size} bytes)</strong>${esc(ex.preview)}</div>`).join('')||'<div class="inspector-block">لم يتم تصدير ملفات بعد.</div>';
   renderLocalMemory();
 }
@@ -652,7 +652,7 @@ function renderLocalMemory(){
   const all=(D.state?.localMemories||[]);
   const now=Date.now();
   const active=all.filter(m=>!m.expiresAt||Date.parse(m.expiresAt)>now);
-  el.innerHTML=active.map(m=>`<div class="inspector-block"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;"><div style="min-width:0;"><strong>${esc(m.source||'مصدر غير محدد')}</strong> <small style="color:var(--muted);">${esc(String(m.createdAt||'').slice(0,10))} → ${esc(String(m.expiresAt||'').slice(0,10))}</small><div style="font-size:12px;line-height:1.7;word-break:break-word;">${esc(m.text)}</div></div><button class="btn btn-secondary" onclick="forgetLocalMemory('${jsAttr(m.id)}')">انسَ هذا</button></div></div>`).join('')||'<div class="inspector-block">لا توجد ذاكرة محلية بعد. أضف معلومة لتُستخدم في ردود الموظفين.</div>';
+  el.innerHTML=active.map(m=>`<div class="inspector-block"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;"><div style="min-width:0;"><strong>${esc(m.source||'مصدر غير محدد')}</strong> <small style="color:var(--muted);">${esc(String(m.createdAt||'').slice(0,10))} → ${esc(String(m.expiresAt||'').slice(0,10))}</small><div style="font-size:12px;line-height:1.7;word-break:break-word;">${esc(m.text)}</div></div><button class="btn btn-secondary" data-act="forgetLocalMemory" data-args="${escAttr(JSON.stringify([m.id]))}">انسَ هذا</button></div></div>`).join('')||'<div class="inspector-block">لا توجد ذاكرة محلية بعد. أضف معلومة لتُستخدم في ردود الموظفين.</div>';
 }
 async function addLocalMemoryFromForm(e){
   e.preventDefault();
@@ -708,7 +708,7 @@ function renderCostForecast(){
 }
 
 function renderSchedules(){
-  document.getElementById('schedulesList').innerHTML=(D.state.schedules||[]).map(s=>`<div class="approval-card"><div style="flex:1"><div style="font-size:11px;color:var(--cyan);">🕐 ${s.frequency==='daily'?'يومي الساعة '+esc(s.targetHour)+':00':'أسبوعي الساعة '+esc(s.targetHour)+':00'}</div><strong>${esc(s.name)}</strong><div style="font-size:12px;color:var(--muted);margin-top:3px;">آخر تشغيل: ${esc(s.lastRunAt||'لم يعمل بعد')} • الحالة: ${esc(s.lastStatus||'جاهز')}</div></div><div class="approval-actions"><label style="font-size:12px;display:flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" ${s.enabled?'checked':''} onchange="toggleSchedule('${jsAttr(s.id)}',this.checked)" />${s.enabled?'مفعّل':'معطّل'}</label><button class="btn btn-secondary" onclick="triggerSchedule('${jsAttr(s.id)}')">▶️ تشغيل الآن</button></div></div>`).join('');
+  document.getElementById('schedulesList').innerHTML=(D.state.schedules||[]).map(s=>`<div class="approval-card"><div style="flex:1"><div style="font-size:11px;color:var(--cyan);">🕐 ${s.frequency==='daily'?'يومي الساعة '+esc(s.targetHour)+':00':'أسبوعي الساعة '+esc(s.targetHour)+':00'}</div><strong>${esc(s.name)}</strong><div style="font-size:12px;color:var(--muted);margin-top:3px;">آخر تشغيل: ${esc(s.lastRunAt||'لم يعمل بعد')} • الحالة: ${esc(s.lastStatus||'جاهز')}</div></div><div class="approval-actions"><label style="font-size:12px;display:flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" ${s.enabled?'checked':''} data-act="toggleSchedule" data-args="${escAttr(JSON.stringify([s.id]))}" data-checked="1" />${s.enabled?'مفعّل':'معطّل'}</label><button class="btn btn-secondary" data-act="triggerSchedule" data-args="${escAttr(JSON.stringify([s.id]))}">▶️ تشغيل الآن</button></div></div>`).join('');
 }
 async function toggleSchedule(id,enabled){await api('/api/schedules/toggle',{method:'POST',body:JSON.stringify({scheduleId:id,enabled})});await bootstrap()}
 async function triggerSchedule(id){
@@ -753,7 +753,7 @@ async function toggleAutoTrust(on){
 
 function renderAuditRows(entries){
   const el=document.getElementById('auditLogList'); if(!el)return;
-  el.innerHTML=(entries||[]).map(e=>`<div class="approval-card audit-hit"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;"><div><div style="font-size:11px;color:var(--cyan);">${esc(e.timestamp)} • <strong class="audit-term">${esc(e.eventType)}</strong> • <span class="audit-term">${esc(e.actor)}</span></div><div style="font-size:12px;"><span class="audit-term">${esc(e.summary)}</span></div></div><button class="btn btn-secondary" onclick="explainDecision('${jsAttr(e.id)}')">أعد شرح هذا القرار</button></div></div>`).join('')||'<div class="approval-card">لا توجد نتائج مطابقة.</div>';
+  el.innerHTML=(entries||[]).map(e=>`<div class="approval-card audit-hit"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;"><div><div style="font-size:11px;color:var(--cyan);">${esc(e.timestamp)} • <strong class="audit-term">${esc(e.eventType)}</strong> • <span class="audit-term">${esc(e.actor)}</span></div><div style="font-size:12px;"><span class="audit-term">${esc(e.summary)}</span></div></div><button class="btn btn-secondary" data-act="explainDecision" data-args="${escAttr(JSON.stringify([e.id]))}">أعد شرح هذا القرار</button></div></div>`).join('')||'<div class="approval-card">لا توجد نتائج مطابقة.</div>';
 }
 
 /* Verifiable decision explanation: who proposed, which model, what QA said,
@@ -804,8 +804,8 @@ async function renderIntegrations(){
   }catch(e){}
   document.getElementById('integrationsStatus').innerHTML=`
     <div class="webhook-card"><strong>📱 Telegram</strong><div style="font-size:12px;color:var(--muted);margin:4px 0;">${tgLinked?'🟢 مربوط بحسابك':'⚪ غير مربوط — اضغط «تليجرام» بالأعلى للربط'}</div></div>
-    <div class="webhook-card"><strong>⚡ n8n / Make</strong><div style="font-size:12px;color:var(--muted);margin:4px 0;">${o.n8n?'🟢 مهيأ':'🟡 غير مهيأ'}</div><button class="btn btn-secondary" onclick="testWebhook('n8n')">اختبار</button></div>
-    <div class="webhook-card"><strong>📣 التسويق</strong><div style="font-size:12px;color:var(--muted);margin:4px 0;">${o.marketing?'🟢 مهيأ':'🟡 غير مهيأ'}</div><button class="btn btn-secondary" onclick="testWebhook('marketing')">اختبار</button></div>
+    <div class="webhook-card"><strong>⚡ n8n / Make</strong><div style="font-size:12px;color:var(--muted);margin:4px 0;">${o.n8n?'🟢 مهيأ':'🟡 غير مهيأ'}</div><button class="btn btn-secondary" data-act="testWebhook" data-args="'["n8n"]'">اختبار</button></div>
+    <div class="webhook-card"><strong>📣 التسويق</strong><div style="font-size:12px;color:var(--muted);margin:4px 0;">${o.marketing?'🟢 مهيأ':'🟡 غير مهيأ'}</div><button class="btn btn-secondary" data-act="testWebhook" data-args="'["marketing"]'">اختبار</button></div>
   `;
   document.getElementById('webhooksGrid').innerHTML=(D.state.webhooks||[]).map(w=>`<div class="webhook-card"><strong>${esc(w.name)}</strong><code>${esc(w.method)} ${esc(w.endpoint)}</code><div style="font-size:12px;color:var(--muted);">أمان: ${w.securityReviewed?'🛡️ معتمد':'⏳ بانتظار المراجعة'} • الحالة: <strong>${esc(w.status)}</strong></div></div>`).join('');
   renderMcpDirectory();
@@ -924,14 +924,14 @@ function renderAssistantChat(){
     html+=`<div class="msg assistant"><div class="msg-meta">🚫 ما لم أفهمه${s.status!=='awaiting_confirmation'?' (قبل التأكيد)':''}</div>${assistantList(s.unresolved||led.unresolved,'لا يوجد — الطلب كان واضحاً.')}</div>`;
   }
   if(s.status==='awaiting_confirmation'){
-    html+=`<div class="msg assistant"><div class="msg-meta">❓ أسئلة توضيحية قبل التنفيذ</div>${assistantList(s.questions,'لا توجد أسئلة — الطلب واضح بما يكفي.')}<div class="msg-actions"><button class="btn btn-approve" onclick="assistantConfirm()">✅ فهمت صح — ابدأ التنفيذ</button><button class="btn btn-secondary" onclick="assistantCancel()">✕ ألغِ الجلسة</button></div></div>`;
+    html+=`<div class="msg assistant"><div class="msg-meta">❓ أسئلة توضيحية قبل التنفيذ</div>${assistantList(s.questions,'لا توجد أسئلة — الطلب واضح بما يكفي.')}<div class="msg-actions"><button class="btn btn-approve" data-act="assistantConfirm">✅ فهمت صح — ابدأ التنفيذ</button><button class="btn btn-secondary" data-act="assistantCancel">✕ ألغِ الجلسة</button></div></div>`;
   }
   if((s.research||[]).length){
     html+=`<div class="msg assistant research"><div class="msg-meta">🔎 بحث في المهام الصعبة</div>`+s.research.map(r=>`<div style="margin-bottom:6px;"><strong>${esc(r.task||'')}</strong> — محرك: ${esc(r.engine||'unavailable')}${r.note?` • ${esc(r.note)}`:''}<ul>${(r.results||[]).map(x=>`<li><a href="${/^https?:\/\//i.test(x.url||'')?escAttr(x.url):'#'}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">${esc(x.title)}</a></li>`).join('')}</ul>${(r.solutions||[]).length?`<div><strong>مسارات الحل المقترحة:</strong>${assistantList(r.solutions,'—')}</div>`:''}</div>`).join('')+`</div>`;
   }
   if((s.plan||[]).length){
     html+=`<div class="msg assistant plan"><div class="msg-meta">👥 توزيع الأدوار المقترح</div><ul>${s.plan.map(p=>`<li><strong>${esc(p.avatar||'🤖')} ${esc(p.agentName)}</strong> — ${esc(p.taskTitle)} <small style="color:var(--muted)">(${esc(p.reason||'')})</small></li>`).join('')}</ul>`+
-      (s.status==='awaiting_execution'?`<div class="msg-actions"><button class="btn btn-primary" onclick="assistantExecute()">↻ أعد محاولة التنفيذ</button><button class="btn btn-secondary" onclick="assistantCancel()">✕ ألغِ</button></div>`:'')+`</div>`;
+      (s.status==='awaiting_execution'?`<div class="msg-actions"><button class="btn btn-primary" data-act="assistantExecute">↻ أعد محاولة التنفيذ</button><button class="btn btn-secondary" data-act="assistantCancel">✕ ألغِ</button></div>`:'')+`</div>`;
   }
   if((s.blocked||[]).length){
     html+=`<div class="msg assistant blocked-card"><div class="msg-meta">🚫 منعها النظام برمجياً — لم تصل للموافقة ولا للتنفيذ</div><ul>${s.blocked.map(b=>`<li><strong>${esc(b.agentName||b.agentId)}</strong> — ${esc(b.task||'')}<br><small style="color:var(--red)">${esc(b.reason||b.code||'')}</small></li>`).join('')}</ul><small style="color:var(--muted)">لتجاوز المنع عدّل الطلب أو صلاحيات الموظف صراحةً؛ لا يمكن لنص النموذج تجاوز هذه القاعدة.</small></div>`;
@@ -1217,7 +1217,7 @@ function renderPlaybooks(){
       <div style="font-size:22px;margin-bottom:4px;">⚡</div>
       <strong>تشغيل كل مهام الموصلات الآن</strong>
       <p style="font-size:12px;color:var(--muted);margin:6px 0;">الروتين اليومي والأسبوعي والشهرية والمهام الجاهزة ضمن كتالوج الموصلات (قراءة ومسودات فقط). المهام التي تتطلب موافقة تُرحَّل تلقائياً إلى قائمة موافقات المدير.</p>
-      <button class="btn btn-primary" id="runConnectorTasksBtn" onclick="runAllConnectorTasks()">▶️ تشغيل مهام الموصلات</button>
+      <button class="btn btn-primary" id="runConnectorTasksBtn" data-act="runAllConnectorTasks">▶️ تشغيل مهام الموصلات</button>
     </div>
   `+ (D.playbooks||[]).map(pb=>`
     <div class="webhook-card">
@@ -1225,7 +1225,7 @@ function renderPlaybooks(){
       <strong>${esc(pb.title)}</strong>
       <p style="font-size:12px;color:var(--muted);margin:6px 0;">${esc(pb.description)}</p>
       <div style="font-size:11px;color:var(--cyan);margin-bottom:10px;">${(pb.steps||[]).length} خطوات متتابعة بين الأقسام</div>
-      <button class="btn btn-primary" onclick="runPlaybook('${jsAttr(pb.id)}')">▶️ تشغيل القالب الآن</button>
+      <button class="btn btn-primary" data-act="runPlaybook" data-args="${escAttr(JSON.stringify([pb.id]))}">▶️ تشغيل القالب الآن</button>
     </div>
   `).join('');
   renderSop();
@@ -1293,8 +1293,8 @@ function renderSnapshots(){
         <h4>${esc(sn.label)}</h4>
       </div>
       <div class="approval-actions">
-        <button class="btn btn-secondary" onclick="window.MDM1Office.downloadSnapshot('${jsAttr(sn.id)}')">⬇️ تحميل</button>
-        <button class="btn btn-approve" onclick="restoreSnapshot('${jsAttr(sn.id)}')">⏪ استعادة (Time-Travel)</button>
+        <button class="btn btn-secondary" data-act="downloadSnapshot" data-args="${escAttr(JSON.stringify([sn.id]))}">⬇️ تحميل</button>
+        <button class="btn btn-approve" data-act="restoreSnapshot" data-args="${escAttr(JSON.stringify([sn.id]))}">⏪ استعادة (Time-Travel)</button>
       </div>
     </div>
   `).join('')||'<div class="approval-card">لا توجد نسخ احتياطية مشفرة بعد.</div>';

@@ -7,7 +7,7 @@ const parts = [
   'decision-policy.js', 'conversation-intelligence.js', 'autopilot-engine.js', 'vault-gate.js',
   'standalone-core.part.js', 'standalone-cpu.part.js', 'standalone-model.part.js', 'standalone-domain.part.js', 'standalone-api.part.js',
   'standalone-autopilot.part.js', 'standalone-promo.part.js', 'standalone-shift.part.js', 'standalone-revenue.part.js',
-  'standalone-engine.part.js', 'standalone-ui.part.js', 'resilience.js'
+  'standalone-engine.part.js', 'standalone-ui.part.js', 'dom-actions.part.js', 'resilience.js'
 ];
 /* Sloppy concatenation in global scope preserves the original indirect-eval semantics. */
 let out = '/* Generated safe concatenation; no eval. */\n';

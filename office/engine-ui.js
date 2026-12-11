@@ -13,7 +13,7 @@
               <div><label>اسم المشروع</label><input type="text" id="engPrjTitle" placeholder="موقع لعميل جديد" /></div>
               <div><label>الميزانية (USD)</label><input type="number" id="engPrjBudget" min="0" step="1" placeholder="200" /></div>
               <div><label>موعد التسليم</label><input type="datetime-local" id="engPrjDue" /></div>
-              <div style="display:flex;align-items:flex-end;"><button type="button" class="btn btn-primary" style="width:100%" onclick="engUiCreateProject()">➕ إنشاء مشروع</button></div>
+              <div style="display:flex;align-items:flex-end;"><button type="button" class="btn btn-primary" style="width:100%" data-act="engUiCreateProject">➕ إنشاء مشروع</button></div>
             </div>
             <div id="engProjects" class="approvals-list" style="margin-top:12px;"></div>
           </div>
@@ -24,7 +24,7 @@
             <div class="sim-form-grid">
               <div><label>المشروع</label><select id="engFcProject"></select></div>
               <div style="grid-column:span 2;"><label>الأسئلة</label><div id="engFcQuestions" style="display:flex;flex-wrap:wrap;gap:10px;font-size:12px;"></div></div>
-              <div style="display:flex;align-items:flex-end;"><button type="button" class="btn btn-cyan" style="width:100%" onclick="engUiCreateForecast()">🎲 اجمع التوقعات</button></div>
+              <div style="display:flex;align-items:flex-end;"><button type="button" class="btn btn-cyan" style="width:100%" data-act="engUiCreateForecast">🎲 اجمع التوقعات</button></div>
             </div>
             <div id="engForecasts" style="margin-top:12px;"></div>
             <h4 style="margin:14px 0 6px;">🏅 دقة الموظفين</h4>
@@ -43,9 +43,9 @@
               <div><label>مقبض الحساب (بلا أسرار)</label><input type="text" id="engIntHandle" placeholder="cred:telegram:main" /></div>
               <div><label>قناة الموصل</label><select id="engIntChannel"><option value="">—</option><option value="telegram">telegram</option><option value="whatsapp">whatsapp</option><option value="facebook">facebook</option><option value="instagram">instagram</option></select></div>
               <div><label class="office-check"><input id="engIntPreview" type="checkbox" /> أكّدت معاينة المسودة</label></div>
-              <div style="display:flex;align-items:flex-end;"><button type="button" class="btn btn-primary" style="width:100%" onclick="engUiSubmitIntent()">📨 قدّم الإجراء للوسيط</button></div>
+              <div style="display:flex;align-items:flex-end;"><button type="button" class="btn btn-primary" style="width:100%" data-act="engUiSubmitIntent">📨 قدّم الإجراء للوسيط</button></div>
             </div>
-            <div style="margin:10px 0;"><button type="button" class="btn btn-secondary" onclick="engUiEditPolicy()">⚙️ حدود الإنفاق</button> <button type="button" class="btn btn-secondary" onclick="engUiVerify()">🔗 تحقق من سلسلة القرارات</button></div>
+            <div style="margin:10px 0;"><button type="button" class="btn btn-secondary" data-act="engUiEditPolicy">⚙️ حدود الإنفاق</button> <button type="button" class="btn btn-secondary" data-act="engUiVerify">🔗 تحقق من سلسلة القرارات</button></div>
             <div id="engIntents" class="approvals-list"></div>
             <div id="engChain" style="font-size:11px;color:var(--muted);margin-top:10px;word-break:break-all;"></div>
           </div>
@@ -105,7 +105,7 @@ function engRenderProjects(){
       <strong>${esc(p.title)}</strong> <span style="font-size:11px;color:var(--cyan)">${esc(ENG_ST[p.status]||p.status)}</span>
       <div style="font-size:11px;color:var(--muted);margin-top:4px">ميزانية $${esc(String(p.budgetUsd))} • تكلفة $${esc(String(m.costUsd))} • إيراد $${esc(String(m.revenueUsd))} • ربح $${esc(String(m.profitUsd))}${p.dueAt?' • الموعد '+esc(String(p.dueAt).slice(0,16).replace('T',' ')):''}</div>
       <div style="font-size:11px;color:var(--muted)">مهام: ${esc(String(t.done))} منجزة / ${esc(String(t.open))} مفتوحة / ${esc(String(t.failed))} فاشلة${m.onTime===null||m.onTime===undefined?'':(m.onTime?' • ✔️ في الموعد':' • ⏰ متأخر')}</div>
-      <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">${acts.map(a=>`<button type="button" class="btn btn-secondary" onclick="engUiStatus('${jsAttr(p.id)}','${a[0]}')">${a[1]}</button>`).join('')}${p.status==='active'||p.status==='planned'?`<button type="button" class="btn btn-secondary" onclick="engUiAddTask('${jsAttr(p.id)}')">➕ مهمة</button>`:''}</div>
+      <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">${acts.map(a=>`<button type="button" class="btn btn-secondary" data-act="engUiStatus" data-args="${escAttr(JSON.stringify([p.id,a[0]]))}">${a[1]}</button>`).join('')}${p.status==='active'||p.status==='planned'?`<button type="button" class="btn btn-secondary" data-act="engUiAddTask" data-args="${escAttr(JSON.stringify([p.id]))}">➕ مهمة</button>`:''}</div>
     </div></div>`}).join(''):'<div style="font-size:12px;color:var(--muted)">لا توجد مشاريع بعد.</div>';
   const sel=document.getElementById('engFcProject');
   if(sel){const keep=sel.value;sel.innerHTML=list.filter(p=>['planned','active'].includes(p.status)).map(p=>`<option value="${esc(p.id)}">${esc(p.title)}</option>`).join('');if(keep)sel.value=keep}

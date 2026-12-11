@@ -35,6 +35,7 @@ test('Office CSP keeps provider and local-model origins explicit', () => {
 
 test('Office CSP does not grant unsafe-eval or a blanket scheme/host wildcard', () => {
   assert.ok(!(directives['script-src'] || []).includes("'unsafe-eval'"));
+  assert.ok(!(directives['script-src'] || []).includes("'unsafe-inline'"), 'inline scripts and handlers must stay blocked');
   ['script-src', 'connect-src', 'worker-src'].forEach((name) => {
     (directives[name] || []).forEach((value) => {
       assert.notEqual(value, 'https:', name + ' must not use the https: scheme wildcard');

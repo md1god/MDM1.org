@@ -5,12 +5,17 @@ const path = require('node:path');
 
 const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'office', 'index.html'), 'utf8');
+const boot = fs.readFileSync(path.join(root, 'office', 'boot-loader.js'), 'utf8');
 const js = fs.readFileSync(path.join(root, 'office', 'workspace-v2.js'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'office', 'core-extras.css'), 'utf8');
 const version = fs.readFileSync(path.join(root, 'office', 'VERSION'), 'utf8').trim();
 
 test('Office v2 is loaded with a cache-busted runtime asset', () => {
-  assert.match(html, new RegExp('workspace-v2\\.js\\?v=' + version + '(?:$|[^0-9A-Za-z])'));
+  /* The boot loader is external now (CSP: no inline scripts); it takes the
+     version from its own URL and appends it to every dynamic script. */
+  assert.match(html, new RegExp('boot-loader\\.js\\?v=' + version + '(?:$|[^0-9A-Za-z])'));
+  assert.match(boot, /document\.currentScript[\s\S]*v=\(\[\^&\]\+\)/);
+  assert.match(boot, /workspace-v2\.js\?v=/);
   assert.match(fs.readFileSync(path.join(root, 'office', 'sw.js'), 'utf8'), new RegExp("var VERSION = '" + version + "'"));
 });
 
