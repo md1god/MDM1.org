@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """Deterministic, idempotent fixes for what the daily site steward reports.
 
-It only touches the three safe categories, so it can run unattended:
-  * title-too-long        -> trims a <title> to <= 70 chars, keeping the "| MDM1" suffix
-  * h1-count              -> keeps one <h1>; extra ones become <h2>, or the first <h2> is promoted
-  * img-without-alt      -> adds alt="" (decorative) to bare <img> tags
-  * no-canonical          -> adds <link rel="canonical"> for the page's own URL
+It only touches the safe categories, so it can run unattended:
+  * duplicate-title     -> keeps the first <title> when a page has several
+  * title-too-long      -> trims a <title> to <= 70 chars, keeping the "| MDM1" suffix
+  * h1-count            -> keeps one <h1>; extra ones become <h2>, or the first <h2> is promoted
+  * img-without-alt     -> adds alt="" (decorative) to bare <img> tags
+  * no-canonical        -> adds <link rel="canonical"> for the page's own URL
+  * no-lang             -> adds lang="ar" to <html> only when it has no lang
+  * no-viewport         -> adds the standard responsive viewport meta
 
 It never invents Arabic copy and never deletes links, so the semantic checks
 (description length, broken links, failed workflows) stay for human review.
@@ -33,6 +36,10 @@ H2_PAIR = re.compile(r"<h2\b([^>]*)>([\s\S]*?)</h2>", re.I)
 IMG_NO_ALT = re.compile(r"<img\b(?![^>]*\balt=)([^>]*)>", re.I)
 CANONICAL = re.compile(r'rel=["\']canonical["\']', re.I)
 HEAD_END = re.compile(r"</\s*head\s*>", re.I)
+HTML_TAG = re.compile(r"<html\b([^>]*)>", re.I)
+LANG_ATTR = re.compile(r"\blang\s*=", re.I)
+VIEWPORT = re.compile(r'name=["\']viewport["\']', re.I)
+TITLE_TAG = re.compile(r"<title\b[^>]*>[\s\S]*?</title>", re.I)
 
 
 def short_title(raw: str) -> str:
@@ -107,10 +114,44 @@ def fix_canonical(text: str, rel: str) -> tuple[str, int]:
     return text[: head.start()] + tag + "\n" + text[head.start():], 1
 
 
+def fix_duplicate_title(text: str) -> tuple[str, int]:
+    # Only the document head. App scripts build their own HTML strings that
+    # contain <title> (export previews), and those must never be touched.
+    head = HEAD_END.search(text)
+    if not head:
+        return text, 0
+    tags = list(TITLE_TAG.finditer(text[: head.start()]))
+    if len(tags) <= 1:
+        return text, 0
+    out = text
+    for m in reversed(tags[1:]):
+        out = out[: m.start()] + out[m.end():]
+    return out, len(tags) - 1
+
+
+def fix_lang(text: str) -> tuple[str, int]:
+    m = HTML_TAG.search(text)
+    if not m or LANG_ATTR.search(m.group(1)):
+        return text, 0
+    return text[: m.start(1)] + ' lang="ar"' + m.group(1) + text[m.end(1):], 1
+
+
+def fix_viewport(text: str) -> tuple[str, int]:
+    if VIEWPORT.search(text):
+        return text, 0
+    head = HEAD_END.search(text)
+    if not head:
+        return text, 0
+    return text[: head.start()] + '<meta name="viewport" content="width=device-width, initial-scale=1">\n' + text[head.start():], 1
+
+
 def process(path: Path, rel: str, write: bool) -> dict | None:
     original = path.read_text(encoding="utf-8")
     text = original
     kinds: list[str] = []
+    text, n = fix_duplicate_title(text)
+    if n:
+        kinds.append("duplicate-title")
     text, n = fix_title(text)
     if n:
         kinds.append("title")
@@ -123,6 +164,12 @@ def process(path: Path, rel: str, write: bool) -> dict | None:
     text, n = fix_canonical(text, rel)
     if n:
         kinds.append("canonical")
+    text, n = fix_lang(text)
+    if n:
+        kinds.append("lang")
+    text, n = fix_viewport(text)
+    if n:
+        kinds.append("viewport")
     if not kinds:
         return None
     if write and text != original:
