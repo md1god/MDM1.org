@@ -1,0 +1,73 @@
+name: 🎓 Generate Academy Courses
+# Free models only (scripts/llm.py: OpenCode free models, then GitHub Models with the built-in GITHUB_TOKEN). No new secret is needed;
+# OPENCODE (optional) just gives it more models to try. A course is committed only after the Academy build and its tests pass.
+on:
+  schedule:
+    - cron: '15 5 * * *'
+  workflow_dispatch:
+    inputs:
+      count:
+        description: 'عدد الكورسات المطلوب توليدها'
+        required: false
+        default: '2'
+        type: string
+
+concurrency:
+  group: academy-generate
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 40
+    permissions:
+      contents: write
+      actions: write
+      models: read
+    env:
+      OPENCODE_API_KEY: ${{ secrets.OPENCODE }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      LLM_BUDGET_SECONDS: '1800'
+    steps:
+      - name: ✅ Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+
+      - name: 🔧 Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '22'
+
+      - name: 🧪 Generator offline self-test
+        run: python3 scripts/academy_gen.py --selftest
+
+      - name: 🤖 Generate new courses
+        run: python3 scripts/academy_gen.py --count "${{ inputs.count || '2' }}"
+
+      - name: 🏗️ Build and test the Academy (a bad course stops the run)
+        run: |
+          node scripts/build-academy.js
+          node --test tests/academy-build.test.js
+          rm -rf academy
+
+      - name: 🚀 Commit and push
+        id: push
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "MD1 Bot"
+          git add data/academy
+          if git diff --cached --quiet; then
+            echo "No new courses"; echo "pushed=false" >> "$GITHUB_OUTPUT"
+          else
+            git commit -m "🎓 Academy: new AI-generated courses - $(date +%Y-%m-%d)"
+            git pull --rebase origin main
+            git push origin HEAD:main
+            echo "pushed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 🚀 Trigger site deploy
+        if: steps.push.outputs.pushed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run deploy.yml --ref main
