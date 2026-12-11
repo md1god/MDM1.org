@@ -45,7 +45,14 @@ function loadCatalog() {
     const data = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
     if (data.audiences) base.audiences.push(...data.audiences);
     if (data.levels) base.levels.push(...data.levels);
-    if (Array.isArray(data.tracks)) base.tracks.push(...data.tracks.map((t) => Object.assign({ file }, t)));
+    if (Array.isArray(data.tracks)) {
+      for (const t of data.tracks) {
+        // A later file may add courses to a track an earlier file defined (same id): merge them instead of duplicating the track.
+        const existing = base.tracks.find((x) => x.id === t.id);
+        if (existing) existing.courses = (existing.courses || []).concat(t.courses || []);
+        else base.tracks.push(Object.assign({ file }, t, { courses: (t.courses || []).slice() }));
+      }
+    }
   }
   const byId = (list) => { const m = new Map(); for (const x of list) if (!m.has(x.id)) m.set(x.id, x); return m; };
   base.audienceById = byId(base.audiences);
