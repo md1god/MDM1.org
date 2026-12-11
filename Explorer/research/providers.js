@@ -227,12 +227,6 @@
     }
     var key = await authHeader(provider); var base = trimSlash(provider.baseUrl);
     var timeoutMs = req.timeoutMs || provider.timeoutMs || 60000;
-    if (type === 'local-webllm') {
-      var engine = webllmEngine(provider); if (!engine) throw webllmError();
-      var wo = await engine.chat.completions.create({ model: provider.model || undefined, messages: messages, temperature: req.temperature != null ? req.temperature : 0.2, max_tokens: req.maxTokens || 1500 });
-      var wtxt = wo && wo.choices && wo.choices[0] && wo.choices[0].message && wo.choices[0].message.content;
-      return { text: wtxt || '', provider: 'local-webllm', model: (wo && wo.model) || provider.model, usage: (wo && wo.usage) || null };
-    }
     if (type === 'anthropic') {
       var res = await fetchWithTimeout(base + '/v1/messages', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': key || '', 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify({ model: provider.model, max_tokens: req.maxTokens || 1500, system: systemText, messages: [{ role: 'user', content: promptText }] }) }, timeoutMs);
       if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + (await safeText(res))); var j = await res.json(); return { text: (j.content && j.content[0] && j.content[0].text) || '', provider: 'anthropic', model: provider.model, usage: j.usage || null };

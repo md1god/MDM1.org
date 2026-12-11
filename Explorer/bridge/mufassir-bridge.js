@@ -200,8 +200,18 @@ async function handleOpencode(api, req, res, url) {
   sendJson(res, 404, { error: { message: 'unknown opencode api', code: 'NOT_FOUND' } });
 }
 
+/* DNS-rebinding guard: when bound to loopback, only accept loopback Host names, so a hostile site that
+   re-points its own domain at 127.0.0.1 cannot reach the bridge (or the app it serves) as "same-origin". */
+const LOOPBACK_BIND = ['127.0.0.1', 'localhost', '::1'].indexOf(args.host) !== -1;
+function hostAllowed(req) {
+  if (!LOOPBACK_BIND) return true;                          // explicit LAN bind: the operator chose the exposure
+  const h = String(req.headers.host || '').toLowerCase().replace(/:\d+$/, '');
+  return h === '127.0.0.1' || h === 'localhost' || h === '[::1]';
+}
+
 const server = http.createServer(async (req, res) => {
   try {
+    if (!hostAllowed(req)) { sendJson(res, 403, { error: 'Host غير مسموح', code: 'HOST_DENIED' }); return; }
     const url = new URL(req.url, 'http://' + (req.headers.host || 'localhost'));
     if (req.method === 'OPTIONS') { cors(req, res); res.writeHead(204); res.end(); return; }
 

@@ -167,3 +167,20 @@ test('opencode endpoint: clear error when opencode is not installed', { skip: pr
     assert.match((await r.json()).error.message, /غير مثبّت/);
   } finally { b.stop(); delete process.env.OPENCODE_BIN; }
 });
+
+test('DNS-rebinding guard: a non-loopback Host header is refused (API and app), loopback still works', async () => {
+  const root = mktmp();
+  const b = await startBridge(root, [], true); assert.ok(b.ok, b.output());
+  const http = require('http');
+  const get = (host, p, headers) => new Promise((resolve, reject) => {
+    const rq = http.request({ host: '127.0.0.1', port: b.port, path: p, method: 'GET', headers: Object.assign({ Host: host }, headers || {}) }, (res) => { let d = ''; res.on('data', c => { d += c; }); res.on('end', () => resolve({ status: res.statusCode, body: d })); });
+    rq.on('error', reject); rq.end();
+  });
+  try {
+    let r = await get('evil.example:' + b.port, '/mufassir-api/health', { 'X-Mufassir-Token': b.token });
+    assert.equal(r.status, 403); assert.match(r.body, /HOST_DENIED/);
+    r = await get('rebind.attacker.test', '/index.html'); assert.equal(r.status, 403);
+    r = await get('localhost:' + b.port, '/mufassir-api/health', { 'X-Mufassir-Token': b.token }); assert.equal(r.status, 200);
+    r = await get('127.0.0.1:' + b.port, '/mufassir-api/health', { 'X-Mufassir-Token': b.token }); assert.equal(r.status, 200);
+  } finally { b.stop(); }
+});
