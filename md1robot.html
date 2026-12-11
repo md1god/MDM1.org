@@ -175,17 +175,39 @@
                 const res = await fetch(API_BASE + '/api/status');
                 if (!res.ok) throw new Error('Status ' + res.status);
                 const data = await res.json();
-                document.getElementById('generation').textContent = data.generation;
-                document.getElementById('fitness').textContent = data.best_fitness.toFixed(3);
-                document.getElementById('knowledge').textContent = data.knowledge_count;
+                const numberText = (value, digits) => {
+                    const number = Number(value);
+                    return Number.isFinite(number)
+                        ? (digits == null ? String(number) : number.toFixed(digits))
+                        : '—';
+                };
+                document.getElementById('generation').textContent = numberText(data.generation);
+                document.getElementById('fitness').textContent = numberText(data.best_fitness, 3);
+                document.getElementById('knowledge').textContent = numberText(data.knowledge_count);
 
+                // API responses are untrusted input. Build nodes and assign textContent;
+                // never parse remote theory statements as HTML.
                 const list = document.getElementById('theories-list');
-                if (data.theories.length === 0) {
-                    list.innerHTML = '<li>لا توجد نظريات بعد</li>';
+                list.replaceChildren();
+                const theories = Array.isArray(data.theories) ? data.theories : [];
+                if (theories.length === 0) {
+                    const empty = document.createElement('li');
+                    empty.textContent = 'لا توجد نظريات بعد';
+                    list.appendChild(empty);
                 } else {
-                    list.innerHTML = data.theories.map(t => 
-                        `<li>🔹 ${t.statement} <small>(ثقة: ${t.confidence.toFixed(2)} | تجارب: ${t.evidence})</small></li>`
-                    ).join('');
+                    theories.slice(0, 100).forEach(theory => {
+                        const item = document.createElement('li');
+                        const statement = document.createTextNode('🔹 ' + String(theory && theory.statement != null ? theory.statement : ''));
+                        const details = document.createElement('small');
+                        const confidence = Number(theory && theory.confidence);
+                        const evidence = Number(theory && theory.evidence);
+                        details.textContent = '(ثقة: ' + (Number.isFinite(confidence) ? confidence.toFixed(2) : '—') +
+                            ' | تجارب: ' + (Number.isFinite(evidence) ? String(evidence) : '—') + ')';
+                        item.appendChild(statement);
+                        item.appendChild(document.createTextNode(' '));
+                        item.appendChild(details);
+                        list.appendChild(item);
+                    });
                 }
             } catch (err) {
                 console.error(err);
