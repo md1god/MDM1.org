@@ -148,10 +148,17 @@ h1, h2, h3 { line-height: 1.5; margin: 0 0 .4em; }
 
 .privacy-line { color: var(--ac-muted); font-size: .82rem; margin-top: 24px; }
 .academy-footer {
-  display: flex; gap: 18px; flex-wrap: wrap; justify-content: center;
-  border-top: 1px solid var(--ac-border); padding: 20px; color: var(--ac-muted); font-size: .82rem;
+  display: flex; flex-direction: column; gap: 12px; align-items: center;
+  border-top: 1px solid var(--ac-border); padding: 22px; color: var(--ac-muted); font-size: .82rem;
 }
-.academy-footer span:first-child { color: var(--ac-gold-bright); font-weight: 800; }
+.academy-social { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.academy-social a {
+  border: 1px solid var(--ac-border); border-radius: 999px; padding: 5px 14px;
+  color: var(--ac-text); background: var(--ac-panel); font-size: .82rem;
+}
+.academy-social a:hover { border-color: var(--ac-gold); color: var(--ac-gold-bright); text-decoration: none; }
+.academy-foot-links { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; align-items: center; }
+.academy-foot-links span:first-child { color: var(--ac-gold-bright); font-weight: 800; }
 
 @media (max-width: 720px) {
   .course-filters { grid-template-columns: 1fr; }

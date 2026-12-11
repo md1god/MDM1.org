@@ -99,6 +99,7 @@ function layout(opts) {
     '  <meta property="og:type" content="website">\n  <meta property="og:site_name" content="MDM1.org">\n' +
     '  <meta property="og:locale" content="ar_AR">\n  <meta name="twitter:card" content="summary_large_image">\n' +
     '  <link rel="icon" href="/images/favicon.ico" sizes="any">\n  <link rel="icon" type="image/png" href="/images/favicon-32x32.png" sizes="32x32">\n' +
+    '  <link rel="stylesheet" href="/css/global.css">\n  <link rel="stylesheet" href="/css/fonts.css">\n' +
     '  <link rel="stylesheet" href="/academy/academy.css">\n' +
     '  <script src="/academy/academy.js" defer></script>\n' +
     '</head>\n<body class="academy-page">\n' +
@@ -107,7 +108,15 @@ function layout(opts) {
     '    <nav aria-label="التنقل"><a href="/academy/">الدورات</a><a href="/academy/#tracks">المسارات</a><a href="/academy/#how">كيف تتعلم</a><a href="/">mdm1.org</a></nav>\n' +
     '  </header>\n' +
     (opts.body || '') + '\n' +
-    '  <footer class="academy-footer"><span>🎓 MDM1 أكاديمي</span><a href="/academy/">كل الدورات</a><a href="/pages/about.html">من نحن</a><a href="/privacy.html">الخصوصية</a><span>مجانًا للجميع</span></footer>\n' +
+    '  <footer class="academy-footer">\n' +
+    '    <div class="academy-social" aria-label="تابعنا">\n' +
+    '      <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer">✈️ Telegram</a>\n' +
+    '      <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer">𝕏 Twitter / X</a>\n' +
+    '      <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer">💬 Discord</a>\n' +
+    '      <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer">▶️ YouTube</a>\n' +
+    '    </div>\n' +
+    '    <div class="academy-foot-links"><span>🎓 MDM1 أكاديمي</span><a href="/academy/">كل الدورات</a><a href="/pages/about.html">من نحن</a><a href="/privacy.html">الخصوصية</a><span>مجانًا للجميع</span></div>\n' +
+    '  </footer>\n' +
     '</body>\n</html>\n';
 }
 
