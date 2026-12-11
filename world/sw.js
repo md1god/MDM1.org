@@ -3,9 +3,9 @@
    user-specific navigations, authentication responses, or form submissions. */
 (function () {
   'use strict';
-  var VERSION = '20261207worldpwa3';
+  var VERSION = '20261211worldnative1';
   var CACHE = 'mdm1-world-' + VERSION;
-  var CORE = ['/world/', '/world/browser.js', '/world/pwa.js', '/world/manifest.webmanifest'];
+  var CORE = ['/world/', '/world/pwa.js', '/world/manifest.webmanifest'];
   var OPTIONAL = [
     '/world/index.html', '/world/icon-192.png', '/world/icon-512.png',
     '/world/icon-maskable-192.png', '/world/icon-maskable-512.png',
