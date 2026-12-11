@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مولّد مخططات SaaS: هيكل مشروع جاهز للإطلاق | MDM1</title>
+<meta name="description" content="أنشئ مخطط مشروع SaaS متكامل باختيار التطبيقات والوحدات، واحصل فورًا على شجرة الملفات وملفات الإعداد ومتغيّرات البيئة وخطوات التشغيل مع إمكانية التنزيل.">
+<link rel="canonical" href="https://mdm1.org/apps/saas-stack-planner.html">
+<meta property="og:title" content="مولّد مخططات SaaS: هيكل مشروع جاهز للإطلاق">
+<meta property="og:description" content="أنشئ مخطط مشروع SaaS متكامل باختيار التطبيقات والوحدات، واحصل فورًا على شجرة الملفات وملفات الإعداد ومتغيّرات البيئة وخطوات التشغيل مع إمكانية التنزيل.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/saas-stack-planner.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app { display: flex; flex-direction: column; gap: 16px; }
+.app p { line-height: 1.75; }
+.app-panel { padding: 16px; }
+.app-toprow { align-items: flex-end; flex-wrap: wrap; gap: 12px; }
+.app-field { flex: 1 1 180px; min-width: 160px; }
+.app-field-sm { flex: 0 1 120px; min-width: 110px; }
+.app-actions { align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.app-hidden { display: none; }
+.app-grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 16px; }
+.app-checks { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.app-mods { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.app-check { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.app-check input { width: 16px; height: 16px; accent-color: var(--gold); }
+.app-muted { color: var(--gold-dim); font-size: 0.92rem; margin: 4px 0 0; }
+.app-tabs { flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.app-tab.active { background: var(--gold); color: var(--dark); border-color: var(--gold); }
+.app-meta { gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.app-preview { width: 100%; min-height: 340px; direction: ltr; text-align: left; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.86rem; line-height: 1.6; background: #111; color: var(--light); border: 1px solid var(--gold-dim); border-radius: 8px; padding: 12px; resize: vertical; box-sizing: border-box; }
+.app-empty { display: none; margin-top: 8px; }
+.app-canvas { width: 100%; max-width: 100%; height: 180px; display: block; border: 1px solid var(--gold-dim); border-radius: 8px; background: #141414; margin-top: 8px; }
+@media (max-width: 900px) { .app-grid { grid-template-columns: 1fr; } .app-mods { grid-template-columns: 1fr; } }</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "SaaSBlueprint", "url": "https://mdm1.org/apps/saas-stack-planner.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل يعمل توليد المخطط دون اتصال أو تسجيل؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم. تعمل الأداة بالكامل داخل المتصفح وتولّد الشجرة والملفات وخطوات الإعداد فورًا بناءً على اختياراتك دون الحاجة إلى حساب."}}, {"@type": "Question", "name": "ماذا يتضمن الملف الذي يتم تنزيله؟", "acceptedAnswer": {"@type": "Answer", "text": "يتضمن ملفًا نصيًا واحدًا يجمع شجرة المجلدات وملفات package.json وملف turbo.json وقائمة متغيّرات البيئة وخطوات الإعداد المقترحة."}}, {"@type": "Question", "name": "ما الفرق بين التصدير والاستيراد وتنزيل المخطط؟", "acceptedAnswer": {"@type": "Answer", "text": "تنزيل المخطط يعطيك ملفًا نصيًا جاهزًا للاستخدام، بينما تصدير JSON يحفظ اختياراتك لإعادة تحميلها لاحقًا عبر الاستيراد ومتابعة التعديل."}}, {"@type": "Question", "name": "هل يمكن تخصيص اسم المشروع والنطاق؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم. يمكنك تعديل اسم المشروع والنطاق وسيتم تحديث أسماء الحزم والمسارات في المعاينة والملفات المولّدة تلقائيًا."}}, {"@type": "Question", "name": "هل يمكن تغيير لغة الواجهة؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم. يمكنك التبديل بين AR و EN من القائمة العلوية وسيتم تحديث التسميات والنصوص مع الحفاظ على اختياراتك الحالية."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">SaaSBlueprint</h1>
+  <p class="page-sub">أنشئ مخطط مشروع SaaS متكامل باختيار التطبيقات والوحدات، واحصل فورًا على شجرة الملفات وملفات الإعداد ومتغيّرات البيئة وخطوات التشغيل مع إمكانية التنزيل.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app" id="appRoot" dir="rtl">
+  <p id="introText">إجابة سريعة: اختر التطبيقات والوحدات التي يحتاجها مشروعك، وستحصل فورًا على مخطط جاهز يتضمن شجرة المجلدات وملفات الإعداد وقائمة متغيّرات البيئة وخطوات التشغيل. تساعدك هذه الأداة على توحيد هيكل مشروعك منذ البداية، وتقليل قرارات الإعداد المتكررة، وتوفير نقطة انطلاق واضحة لفريقك. يمكنك معاينة المخرجات، وتعديل اسم المشروع والنطاق، ثم تنزيل المخطط كملف نصي أو تصدير الإعدادات بصيغة JSON واستيرادها لاحقًا لمتابعة العمل دون فقدان السياق أو إعادة البناء من الصفر.</p>
+
+  <div class="card app-panel">
+    <div class="row app-toprow">
+      <div class="app-field">
+        <label class="label" id="lblProject" for="projectName">اسم المشروع</label>
+        <input class="input" id="projectName" type="text" value="my-saas">
+      </div>
+      <div class="app-field">
+        <label class="label" id="lblScope" for="scopeName">النطاق (Scope)</label>
+        <input class="input" id="scopeName" type="text" value="acme">
+      </div>
+      <div class="app-field app-field-sm">
+        <label class="label" id="lblLang" for="langSelect">لغة الواجهة</label>
+        <select class="select" id="langSelect">
+          <option value="ar" selected>AR</option>
+          <option value="en">EN</option>
+        </select>
+      </div>
+    </div>
+    <div class="row app-actions">
+      <button id="btnDownload" type="button">تنزيل المخطط</button>
+      <button id="btnExport" type="button" class="sec">تصدير JSON</button>
+      <button id="btnImport" type="button" class="sec">استيراد JSON</button>
+      <input id="importFile" type="file" accept=".json,application/json" class="app-hidden">
+      <span id="statusMsg" class="badge">جاهز</span>
+    </div>
+  </div>
+
+  <div class="app-grid">
+    <div class="card app-panel">
+      <h3 id="hApps">التطبيقات</h3>
+      <p id="pApps" class="app-muted">اختر الأجزاء التي سيتضمنها المستودع.</p>
+      <div class="app-checks">
+        <label class="app-check"><input id="appMarketing" type="checkbox" checked> <span id="txtAppMarketing">واجهة تسويقية (web-marketing)</span></label>
+        <label class="app-check"><input id="appWeb" type="checkbox" checked> <span id="txtAppWeb">التطبيق الرئيسي (web-app)</span></label>
+        <label class="app-check"><input id="appApi" type="checkbox" checked> <span id="txtAppApi">واجهة برمجة التطبيقات (api)</span></label>
+        <label class="app-check"><input id="appDocs" type="checkbox"> <span id="txtAppDocs">التوثيق (docs)</span></label>
+      </div>
+      <div class="divider"></div>
+      <h3 id="hModules">الوحدات</h3>
+      <p id="pModules" class="app-muted">حدّد القدرات المشتركة التي يحتاجها منتجك.</p>
+      <div class="app-checks app-mods">
+        <label class="app-check"><input id="modAuth" type="checkbox" checked> <span id="txtModAuth">المصادقة</span></label>
+        <label class="app-check"><input id="modDb" type="checkbox" checked> <span id="txtModDb">قاعدة البيانات</span></label>
+        <label class="app-check"><input id="modPayments" type="checkbox"> <span id="txtModPayments">الدفع</span></label>
+        <label class="app-check"><input id="modEmail" type="checkbox" checked> <span id="txtModEmail">البريد</span></label>
+        <label class="app-check"><input id="modAnalytics" type="checkbox"> <span id="txtModAnalytics">التحليلات</span></label>
+        <label class="app-check"><input id="modMonitoring" type="checkbox"> <span id="txtModMonitoring">المراقبة</span></label>
+        <label class="app-check"><input id="modSecurity" type="checkbox" checked> <span id="txtModSecurity">الأمان</span></label>
+        <label class="app-check"><input id="modFlags" type="checkbox"> <span id="txtModFlags">أعلام الميزات</span></label>
+        <label class="app-check"><input id="modStorage" type="checkbox"> <span id="txtModStorage">التخزين</span></label>
+        <label class="app-check"><input id="modI18n" type="checkbox"> <span id="txtModI18n">الترجمة</span></label>
+      </div>
+      <div class="divider"></div>
+      <h4 id="hArch">لمحة البنية</h4>
+      <canvas id="archCanvas" width="520" height="180" class="app-canvas"></canvas>
+    </div>
+
+    <div class="card app-panel">
+      <div class="row app-tabs">
+        <button id="tabTree" type="button" class="sec app-tab active">الشجرة</button>
+        <button id="tabPkg" type="button" class="sec app-tab">package.json</button>
+        <button id="tabTurbo" type="button" class="sec app-tab">turbo.json</button>
+        <button id="tabEnv" type="button" class="sec app-tab">.env</button>
+        <button id="tabSteps" type="button" class="sec app-tab">الخطوات</button>
+      </div>
+      <div class="row app-meta">
+        <span id="statApps" class="badge">0 تطبيقات</span>
+        <span id="statMods" class="badge">0 وحدات</span>
+        <span id="statFiles" class="badge">0 ملفات</span>
+      </div>
+      <label class="label" id="lblPreview" for="previewOut">معاينة الكود</label>
+      <textarea id="previewOut" class="textarea app-preview" rows="18" readonly></textarea>
+      <p id="emptyHint" class="app-muted app-empty">اختر تطبيقًا واحدًا على الأقل لعرض المخطط.</p>
+    </div>
+  </div>
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>هل يعمل توليد المخطط دون اتصال أو تسجيل؟</h3><p>نعم. تعمل الأداة بالكامل داخل المتصفح وتولّد الشجرة والملفات وخطوات الإعداد فورًا بناءً على اختياراتك دون الحاجة إلى حساب.</p><h3>ماذا يتضمن الملف الذي يتم تنزيله؟</h3><p>يتضمن ملفًا نصيًا واحدًا يجمع شجرة المجلدات وملفات package.json وملف turbo.json وقائمة متغيّرات البيئة وخطوات الإعداد المقترحة.</p><h3>ما الفرق بين التصدير والاستيراد وتنزيل المخطط؟</h3><p>تنزيل المخطط يعطيك ملفًا نصيًا جاهزًا للاستخدام، بينما تصدير JSON يحفظ اختياراتك لإعادة تحميلها لاحقًا عبر الاستيراد ومتابعة التعديل.</p><h3>هل يمكن تخصيص اسم المشروع والنطاق؟</h3><p>نعم. يمكنك تعديل اسم المشروع والنطاق وسيتم تحديث أسماء الحزم والمسارات في المعاينة والملفات المولّدة تلقائيًا.</p><h3>هل يمكن تغيير لغة الواجهة؟</h3><p>نعم. يمكنك التبديل بين AR و EN من القائمة العلوية وسيتم تحديث التسميات والنصوص مع الحفاظ على اختياراتك الحالية.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="agent-workflow-studio.html" style="color:var(--gold-bright);font-weight:700">معمل مرئي لتصميم وتشغيل محاكاة وكلاء متعددين عبر مخططات YAML</a><span style="opacity:.75"> — معمل مرئي لتصميم وتشغيل محاكاة وكلاء متعددين عبر مخططات YAML متدفقة، مع نقاط تفتيش وسفر زمني ولوحة تتبع بنمط…</span></li><li style="margin:.5rem 0"><a href="claim-appeal-letter-builder.html" style="color:var(--gold-bright);font-weight:700">مولّد خطاب الاعتراض على رفض مطالبة التأمين والموافقة المسبقة</a><span style="opacity:.75"> — ولّد خطاب اعتراض رسمي على رفض مطالبة التأمين أو طلب الموافقة المسبقة داخل المتصفح، بفقرات طبية وقانونية…</span></li><li style="margin:.5rem 0"><a href="compose-file-builder.html" style="color:var(--gold-bright);font-weight:700">مولّد ملفات Docker‑Compose السريع للقوالب الشائعة</a><span style="opacity:.75"> — أداة تفاعلية تُظهر كتالوج قوالب الحاويات، تسمح بالبحث والاختيار وتخصيص المنافذ والمجلدات والمتغيرات، وتولّد…</span></li><li style="margin:.5rem 0"><a href="consulting-offer-forge.html" style="color:var(--gold-bright);font-weight:700">مولّد العروض التجارية واستراتيجية التسويق</a><span style="opacity:.75"> — تطبيق يحوّل خدمة المستشار وخبرته وجمهوره وميزانيته إلى عرض تجاري كامل مع تسعير ووعود وجدول زمني واستراتيجية…</span></li><li style="margin:.5rem 0"><a href="diagram-sketch-editor.html" style="color:var(--gold-bright);font-weight:700">محرّر مخططات ورسوم توضيحية</a><span style="opacity:.75"> — ارسم مخططات ورسومًا توضيحية في المتصفح خلال ثوانٍ: أقلام وأشكال ونصوص وقوالب جاهزة، مع تراجع وإعادة وتصدير…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-11 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+(function () {
+  var I18N = {
+    ar: {
+      intro: 'إجابة سريعة: اختر التطبيقات والوحدات التي يحتاجها مشروعك، وستحصل فورًا على مخطط جاهز يتضمن شجرة المجلدات وملفات الإعداد وقائمة متغيّرات البيئة وخطوات التشغيل. تساعدك هذه الأداة على توحيد هيكل مشروعك منذ البداية، وتقليل قرارات الإعداد المتكررة، وتوفير نقطة انطلاق واضحة لفريقك. يمكنك معاينة المخرجات، وتعديل اسم المشروع والنطاق، ثم تنزيل المخطط كملف نصي أو تصدير الإعدادات بصيغة JSON واستيرادها لاحقًا لمتابعة العمل دون فقدان السياق أو إعادة البناء من الصفر.',
+      lblProject: 'اسم المشروع', lblScope: 'النطاق (Scope)', lblLang: 'لغة الواجهة',
+      btnDownload: 'تنزيل المخطط', btnExport: 'تصدير JSON', btnImport: 'استيراد JSON',
+      ready: 'جاهز', imported: 'تم الاستيراد', importErr: 'ملف غير صالح', exported: 'تم التصدير', downloaded: 'تم التنزيل',
+      hApps: 'التطبيقات', pApps: 'اختر الأجزاء التي سيتضمنها المستودع.',
+      hModules: 'الوحدات', pModules: 'حدّد القدرات المشتركة التي يحتاجها منتجك.',
+      hArch: 'لمحة البنية', lblPreview: 'معاينة الكود',
+      tabTree: 'الشجرة', tabPkg: 'package.json', tabTurbo: 'turbo.json', tabEnv: '.env', tabSteps: 'الخطوات',
+      apps: 'تطبيقات', mods: 'وحدات', files: 'ملفات',
+      empty: 'اختر تطبيقًا واحدًا على الأقل لعرض المخطط.',
+      appMarketing: 'واجهة تسويقية (web-marketing)', appWeb: 'التطبيق الرئيسي (web-app)', appApi: 'واجهة برمجة التطبيقات (api)', appDocs: 'التوثيق (docs)',
+      modAuth: 'المصادقة', modDb: 'قاعدة البيانات', modPayments: 'الدفع', modEmail: 'البريد', modAnalytics: 'التحليلات', modMonitoring: 'المراقبة', modSecurity: 'الأمان', modFlags: 'أعلام الميزات', modStorage: 'التخزين', modI18n: 'الترجمة',
+      stepsTitle: 'خطوات الإعداد', envTitle: 'متغيّرات البيئة', none: 'لا يوجد',
+      s1: 'تثبيت الاعتمادات: pnpm install', s2: 'نسخ ملف البيئة: cp .env.example .env', s3: 'تعبئة متغيّرات البيئة بالقيم المناسبة',
+      s4: 'تشغيل بيئة التطوير: pnpm dev', s5: 'بناء المشروع: pnpm build',
+      sDb: 'تهيئة قاعدة البيانات وتشغيل الترحيلات', sAuth: 'ضبط مفاتيح المصادقة ومزوّد الهوية',
+      sPay: 'ربط مفاتيح الدفع وتفعيل وضع الاختبار', sEmail: 'إعداد خدمة البريد ومصدر الإرسال',
+      sMon: 'ربط أداة المراقبة والتحقق من استقبال الأحداث', sStore: 'إنشاء حاوية التخزين وضبط الصلاحيات',
+      sFlags: 'تعريف أعلام الميزات الافتراضية', sI18n: 'إضافة ملفات الترجمة لكل لغة مستهدفة',
+      root: 'الجذر', packages: 'الحزم المشتركة', appsLabel: 'التطبيقات', selected: 'المحدد'
+    },
+    en: {
+      intro: 'Quick answer: pick the apps and modules your product needs, and instantly get a ready blueprint with a folder tree, config files, environment variables, and setup steps. This tool helps you standardize your project structure from day one, reduce repetitive setup decisions, and give your team a clear starting point. You can preview outputs, adjust the project name and scope, then download the blueprint as a text file or export the settings as JSON and import them later to continue without losing context or rebuilding from scratch.',
+      lblProject: 'Project name', lblScope: 'Scope', lblLang: 'Interface language',
+      btnDownload: 'Download blueprint', btnExport: 'Export JSON', btnImport: 'Import JSON',
+      ready: 'Ready', imported: 'Imported', importErr: 'Invalid file', exported: 'Exported', downloaded: 'Downloaded',
+      hApps: 'Apps', pApps: 'Choose the parts to include in the repository.',
+      hModules: 'Modules', pModules: 'Select the shared capabilities your product needs.',
+      hArch: 'Architecture snapshot', lblPreview: 'Code preview',
+      tabTree: 'Tree', tabPkg: 'package.json', tabTurbo: 'turbo.json', tabEnv: '.env', tabSteps: 'Steps',
+      apps: 'apps', mods: 'modules', files: 'files',
+      empty: 'Select at least one app to view the blueprint.',
+      appMarketing: 'Marketing site (web-marketing)', appWeb: 'Main app (web-app)', appApi: 'API (api)', appDocs: 'Docs (docs)',
+      modAuth: 'Authentication', modDb: 'Database', modPayments: 'Payments', modEmail: 'Email', modAnalytics: 'Analytics', modMonitoring: 'Monitoring', modSecurity: 'Security', modFlags: 'Feature flags', modStorage: 'Storage', modI18n: 'Localization',
+      stepsTitle: 'Setup steps', envTitle: 'Environment variables', none: 'None',
+      s1: 'Install dependencies: pnpm install', s2: 'Copy env file: cp .env.example .env', s3: 'Fill environment variables with the right values',
+      s4: 'Run development: pnpm dev', s5: 'Build the project: pnpm build',
+      sDb: 'Initialize the database and run migrations', sAuth: 'Configure auth secrets and identity provider',
+      sPay: 'Connect payment keys and enable test mode', sEmail: 'Configure email provider and sender',
+      sMon: 'Connect monitoring tool and verify event intake', sStore: 'Create storage bucket and set permissions',
+      sFlags: 'Define default feature flags', sI18n: 'Add translation files for each target locale',
+      root: 'root', packages: 'shared packages', appsLabel: 'apps', selected: 'selected'
+    }
+  };
+
+  var state = {
+    lang: 'ar',
+    project: 'my-saas',
+    scope: 'acme',
+    tab: 'tree',
+    apps: { marketing: true, web: true, api: true, docs: false },
+    modules: { auth: true, db: true, payments: false, email: true, analytics: false, monitoring: false, security: true, flags: false, storage: false, i18n: false }
+  };
+
+  var appDefs = [
+    { key: 'marketing', id: 'appMarketing', folder: 'apps/web-marketing', pkg: 'web-marketing' },
+    { key: 'web', id: 'appWeb', folder: 'apps/web-app', pkg: 'web-app' },
+    { key: 'api', id: 'appApi', folder: 'apps/api', pkg: 'api' },
+    { key: 'docs', id: 'appDocs', folder: 'apps/docs', pkg: 'docs' }
+  ];
+
+  var modDefs = [
+    { key: 'auth', id: 'modAuth', pkg: 'auth', env: ['AUTH_SECRET=change-me', 'AUTH_URL='], step: 'sAuth' },
+    { key: 'db', id: 'modDb', pkg: 'db', env: ['DATABASE_URL='], step: 'sDb' },
+    { key: 'payments', id: 'modPayments', pkg: 'payments', env: ['STRIPE_SECRET_KEY=', 'STRIPE_WEBHOOK_SECRET='], step: 'sPay' },
+    { key: 'email', id: 'modEmail', pkg: 'email', env: ['SMTP_HOST=', 'SMTP_PORT=587', 'SMTP_USER=', 'SMTP_PASS='], step: 'sEmail' },
+    { key: 'analytics', id: 'modAnalytics', pkg: 'analytics', env: ['ANALYTICS_KEY='], step: null },
+    { key: 'monitoring', id: 'modMonitoring', pkg: 'monitoring', env: ['SENTRY_DSN='], step: 'sMon' },
+    { key: 'security', id: 'modSecurity', pkg: 'security', env: ['RATE_LIMIT_MAX=100'], step: null },
+    { key: 'flags', id: 'modFlags', pkg: 'feature-flags', env: ['FLAGS_SDK_KEY='], step: 'sFlags' },
+    { key: 'storage', id: 'modStorage', pkg: 'storage', env: ['S3_BUCKET=', 'S3_REGION=', 'S3_ACCESS_KEY=', 'S3_SECRET_KEY='], step: 'sStore' },
+    { key: 'i18n', id: 'modI18n', pkg: 'i18n', env: ['DEFAULT_LOCALE=en'], step: 'sI18n' }
+  ];
+
+  function $(id) { return document.getElementById(id); }
+  function t(key) { return I18N[state.lang][key]; }
+  function safeName(v, fallback) {
+    var s = (v || '').trim().toLowerCase().replace(/[^a-z0-9-_]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
+    return s || fallback;
+  }
+
+  function getSelectedApps() { return appDefs.filter(function (a) { return state.apps[a.key]; }); }
+  function getSelectedMods() { return modDefs.filter(function (m) { return state.modules[m.key]; }); }
+
+  function buildTree() {
+    var p = safeName(state.project, 'my-saas');
+    var apps = getSelectedApps();
+    var mods = getSelectedMods();
+    var lines = [];
+    lines.push(p + '/');
+    lines.push('  apps/');
+    if (apps.length === 0) { lines.push('    (' + t('none') + ')'); }
+    apps.forEach(function (a) { lines.push('    ' + a.pkg + '/'); });
+    lines.push('  packages/');
+    lines.push('    ui/');
+    lines.push('    config/');
+    mods.forEach(function (m) { lines.push('    ' + m.pkg + '/'); });
+    lines.push('  .env.example');
+    lines.push('  package.json');
+    lines.push('  pnpm-workspace.yaml');
+    lines.push('  turbo.json');
+    lines.push('  tsconfig.base.json');
+    return lines.join('\n');
+  }
+
+  function buildRootPackage() {
+    var p = safeName(state.project, 'my-saas');
+    var obj = {
+      name: p,
+      private: true,
+      packageManager: 'pnpm@9.0.0',
+      scripts: { dev: 'turbo dev', build: 'turbo build', lint: 'turbo lint', test: 'turbo test' },
+      devDependencies: { turbo: '^2.0.0', typescript: '^5.5.0' }
+    };
+    return JSON.stringify(obj, null, 2);
+  }
+
+  function buildAppPackage(app) {
+    var scope = safeName(state.scope, 'acme');
+    var name = '@' + scope + '/' + app.pkg;
+    var deps = {};
+    var scripts = { dev: 'next dev', build: 'next build', lint: 'next lint' };
+    if (app.key === 'api') {
+      scripts = { dev: 'tsx watch src/index.ts', build: 'tsc -p tsconfig.json', start: 'node dist/index.js', lint: 'eslint .' };
+      deps = { fastify: '^4.28.0', zod: '^3.23.0' };
+    } else if (app.key === 'docs') {
+      scripts = { dev: 'next dev', build: 'next build', lint: 'next lint' };
+      deps = { next: '^14.2.0', react: '^18.3.0', 'react-dom': '^18.3.0' };
+    } else {
+      deps = { next: '^14.2.0', react: '^18.3.0', 'react-dom': '^18.3.0' };
+    }
+    var mods = getSelectedMods();
+    mods.forEach(function (m) {
+      deps['@' + scope + '/' + m.pkg] = 'workspace:*';
+    });
+    deps['@' + scope + '/ui'] = 'workspace:*';
+    var obj = { name: name, version: '0.0.1', private: true, scripts: scripts, dependencies: deps };
+    return JSON.stringify(obj, null, 2);
+  }
+
+  function buildTurbo() {
+    var obj = {
+      tasks: {
+        build: { dependsOn: ['^build'], outputs: ['.next/**', 'dist/**'] },
+        dev: { cache: false, persistent: true },
+        lint: {},
+        test: {}
+      }
+    };
+    return JSON.stringify(obj, null, 2);
+  }
+
+  function buildEnv() {
+    var p = safeName(state.project, 'my-saas');
+    var lines = [];
+    lines.push('# ' + t('envTitle'));
+    lines.push('APP_NAME=' + p);
+    lines.push('NODE_ENV=development');
+    getSelectedMods().forEach(function (m) {
+      lines.push('');
+      lines.push('# ' + t('mod' + cap(m.key)));
+      m.env.forEach(function (e) { lines.push(e); });
+    });
+    return lines.join('\n');
+  }
+
+  function cap(key) {
+    var map = { auth: 'Auth', db: 'Db', payments: 'Payments', email: 'Email', analytics: 'Analytics', monitoring: 'Monitoring', security: 'Security', flags: 'Flags', storage: 'Storage', i18n: 'I18n' };
+    return map[key] || key;
+  }
+
+  function buildSteps() {
+    var lines = [];
+    lines.push(t('stepsTitle') + ':');
+    lines.push('1. ' + t('s1'));
+    lines.push('2. ' + t('s2'));
+    lines.push('3. ' + t('s3'));
+    var n = 4;
+    getSelectedMods().forEach(function (m) {
+      if (m.step) { lines.push(n + '. ' + t(m.step)); n += 1; }
+    });
+    lines.push(n + '. ' + t('s4')); n += 1;
+    lines.push(n + '. ' + t('s5'));
+    return lines.join('\n');
+  }
+
+  function buildAll() {
+    var apps = getSelectedApps();
+    var p = safeName(state.project, 'my-saas');
+    var parts = [];
+    parts.push('=== ' + p + ' blueprint ===');
+    parts.push('');
+    parts.push('[tree]');
+    parts.push(buildTree());
+    parts.push('');
+    parts.push('[package.json] (root)');
+    parts.push(buildRootPackage());
+    apps.forEach(function (a) {
+      parts.push('');
+      parts.push('[package.json] (' + a.folder + ')');
+      parts.push(buildAppPackage(a));
+    });
+    parts.push('');
+    parts.push('[turbo.json]');
+    parts.push(buildTurbo());
+    parts.push('');
+    parts.push('[.env.example]');
+    parts.push(buildEnv());
+    parts.push('');
+    parts.push('[setup]');
+    parts.push(buildSteps());
+    return parts.join('\n');
+  }
+
+  function currentPreview() {
+    var apps = getSelectedApps();
+    if (apps.length === 0) return '';
+    if (state.tab === 'tree') return buildTree();
+    if (state.tab === 'pkg') {
+      var out = [];
+      out.push('# root package.json');
+      out.push(buildRootPackage());
+      apps.forEach(function (a) {
+        out.push('');
+        out.push('# ' + a.folder + '/package.json');
+        out.push(buildAppPackage(a));
+      });
+      return out.join('\n');
+    }
+    if (state.tab === 'turbo') return buildTurbo();
+    if (state.tab === 'env') return buildEnv();
+    if (state.tab === 'steps') return buildSteps();
+    return buildTree();
+  }
+
+  function drawDiagram() {
+    var c = $('archCanvas');
+    var ctx = c.getContext('2d');
+    var w = c.width;
+    var h = c.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = '#141414';
+    ctx.fillRect(0, 0, w, h);
+    var apps = getSelectedApps();
+    var mods = getSelectedMods();
+    var pad = 16;
+    var boxH = 36;
+    var gap = 10;
+    var top = 18;
+    ctx.fillStyle = '#d8c9a0';
+    ctx.font = '12px sans-serif';
+    ctx.fillText(t('appsLabel'), pad, 14);
+    var x = pad;
+    var y = top;
+    if (apps.length === 0) {
+      ctx.strokeStyle = '#6b5a2a';
+      ctx.strokeRect(pad, y, w - pad * 2, boxH);
+      ctx.fillStyle = '#8a7a55';
+      ctx.fillText(t('none'), pad + 10, y + 22);
+    } else {
+      var boxW = Math.floor((w - pad * 2 - gap * (apps.length - 1)) / apps.length);
+      if (boxW < 70) boxW = 70;
+      apps.forEach(function (a, i) {
+        var bx = pad + i * (boxW + gap);
+        ctx.fillStyle = '#1f1a10';
+        ctx.strokeStyle = '#d4a843';
+        ctx.lineWidth = 1;
+        ctx.fillRect(bx, y, boxW, boxH);
+        ctx.strokeRect(bx, y, boxW, boxH);
+        ctx.fillStyle = '#f2e6c9';
+        ctx.font = '11px sans-serif';
+        var label = a.pkg;
+        if (label.length > 14) label = label.slice(0, 13) + '.';
+        ctx.fillText(label, bx + 8, y + 22);
+      });
+    }
+    var y2 = y + boxH + 28;
+    ctx.fillStyle = '#d8c9a0';
+    ctx.font = '12px sans-serif';
+    ctx.fillText(t('packages'), pad, y2 - 6);
+    var pkgNames = ['ui', 'config'];
+    mods.forEach(function (m) { pkgNames.push(m.pkg); });
+    var px = pad;
+    var py = y2;
+    var ph = 26;
+    var maxW = w - pad;
+    ctx.font = '10px sans-serif';
+    pkgNames.forEach(function (name) {
+      var tw = ctx.measureText(name).width + 16;
+      if (px + tw > maxW) { px = pad; py += ph + 6; }
+      ctx.fillStyle = '#1a1a1a';
+      ctx.strokeStyle = '#8a6d2f';
+      ctx.fillRect(px, py, tw, ph);
+      ctx.strokeRect(px, py, tw, ph);
+      ctx.fillStyle = '#e8d9a8';
+      ctx.fillText(name, px + 8, py + 17);
+      px += tw + 6;
+    });
+    var infoY = h - 10;
+    ctx.fillStyle = '#a99562';
+    ctx.font = '11px sans-serif';
+    ctx.fillText(apps.length + ' ' + t('apps') + ' · ' + mods.length + ' ' + t('mods'), pad, infoY);
+  }
+
+  function updateStats() {
+    var apps = getSelectedApps();
+    var mods = getSelectedMods();
+    var fileCount = 3 + apps.length + 2 + mods.length;
+    $('statApps').textContent = apps.length + ' ' + t('apps');
+    $('statMods').textContent = mods.length + ' ' + t('mods');
+    $('statFiles').textContent = fileCount + ' ' + t('files');
+  }
+
+  function render() {
+    var preview = currentPreview();
+    $('previewOut').value = preview;
+    var empty = getSelectedApps().length === 0;
+    $('emptyHint').style.display = empty ? 'block' : 'none';
+    $('previewOut').style.display = empty ? 'none' : 'block';
+    updateStats();
+    drawDiagram();
+  }
+
+  function setStatus(msg) {
+    $('statusMsg').textContent = msg;
+  }
+
+  function applyLang() {
+    var lang = state.lang;
+    var root = $('appRoot');
+    root.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    $('introText').textContent = t('intro');
+    $('lblProject').textContent = t('lblProject');
+    $('lblScope').textContent = t('lblScope');
+    $('lblLang').textContent = t('lblLang');
+    $('btnDownload').textContent = t('btnDownload');
+    $('btnExport').textContent = t('btnExport');
+    $('btnImport').textContent = t('btnImport');
+    $('hApps').textContent = t('hApps');
+    $('pApps').textContent = t('pApps');
+    $('hModules').textContent = t('hModules');
+    $('pModules').textContent = t('pModules');
+    $('hArch').textContent = t('hArch');
+    $('lblPreview').textContent = t('lblPreview');
+    $('tabTree').textContent = t('tabTree');
+    $('tabPkg').textContent = t('tabPkg');
+    $('tabTurbo').textContent = t('tabTurbo');
+    $('tabEnv').textContent = t('tabEnv');
+    $('tabSteps').textContent = t('tabSteps');
+    $('emptyHint').textContent = t('empty');
+    appDefs.forEach(function (a) { $('txtApp' + capApp(a.key)).textContent = t('app' + capApp(a.key)); });
+    modDefs.forEach(function (m) { $('txtMod' + cap(m.key)).textContent = t('mod' + cap(m.key)); });
+    setStatus(t('ready'));
+    render();
+  }
+
+  function capApp(key) {
+    var map = { marketing: 'Marketing', web: 'Web', api: 'Api', docs: 'Docs' };
+    return map[key] || key;
+  }
+
+  function syncStateFromInputs() {
+    state.project = $('projectName').value;
+    state.scope = $('scopeName').value;
+    appDefs.forEach(function (a) { state.apps[a.key] = $(a.id).checked; });
+    modDefs.forEach(function (m) { state.modules[m.key] = $(m.id).checked; });
+  }
+
+  function bind() {
+    $('projectName').addEventListener('input', function () { state.project = $('projectName').value; render(); });
+    $('scopeName').addEventListener('input', function () { state.scope = $('scopeName').value; render(); });
+    $('langSelect').addEventListener('change', function () { state.lang = $('langSelect').value; applyLang(); });
+
+    appDefs.forEach(function (a) {
+      $(a.id).addEventListener('change', function () { state.apps[a.key] = $(a.id).checked; render(); });
+    });
+    modDefs.forEach(function (m) {
+      $(m.id).addEventListener('change', function () { state.modules[m.key] = $(m.id).checked; render(); });
+    });
+
+    var tabs = [
+      { id: 'tabTree', key: 'tree' },
+      { id: 'tabPkg', key: 'pkg' },
+      { id: 'tabTurbo', key: 'turbo' },
+      { id: 'tabEnv', key: 'env' },
+      { id: 'tabSteps', key: 'steps' }
+    ];
+    tabs.forEach(function (tb) {
+      $(tb.id).addEventListener('click', function () {
+        state.tab = tb.key;
+        tabs.forEach(function (x) { $(x.id).classList.remove('active'); });
+        $(tb.id).classList.add('active');
+        render();
+      });
+    });
+
+    $('btnDownload').addEventListener('click', function () {
+      var content = buildAll();
+      var name = safeName(state.project, 'my-saas') + '-blueprint.txt';
+      var blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      setStatus(t('downloaded'));
+    });
+
+    $('btnExport').addEventListener('click', function () {
+      syncStateFromInputs();
+      var data = {
+        project: state.project,
+        scope: state.scope,
+        lang: state.lang,
+        apps: state.apps,
+        modules: state.modules
+      };
+      var content = JSON.stringify(data, null, 2);
+      var name = safeName(state.project, 'my-saas') + '-config.json';
+      var blob = new Blob([content], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      setStatus(t('exported'));
+    });
+
+    $('btnImport').addEventListener('click', function () {
+      $('importFile').click();
+    });
+
+    $('importFile').addEventListener('change', function (e) {
+      var file = e.target.files && e.target.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function (ev) {
+        try {
+          var data = JSON.parse(ev.target.result);
+          if (!data || typeof data !== 'object') throw new Error('bad');
+          if (typeof data.project === 'string') state.project = data.project;
+          if (typeof data.scope === 'string') state.scope = data.scope;
+          if (data.lang === 'ar' || data.lang === 'en') state.lang = data.lang;
+          if (data.apps && typeof data.apps === 'object') {
+            appDefs.forEach(function (a) { if (typeof data.apps[a.key] === 'boolean') state.apps[a.key] = data.apps[a.key]; });
+          }
+          if (data.modules && typeof data.modules === 'object') {
+            modDefs.forEach(function (m) { if (typeof data.modules[m.key] === 'boolean') state.modules[m.key] = data.modules[m.key]; });
+          }
+          $('projectName').value = state.project;
+          $('scopeName').value = state.scope;
+          $('langSelect').value = state.lang;
+          appDefs.forEach(function (a) { $(a.id).checked = !!state.apps[a.key]; });
+          modDefs.forEach(function (m) { $(m.id).checked = !!state.modules[m.key]; });
+          applyLang();
+          setStatus(t('imported'));
+        } catch (err) {
+          setStatus(t('importErr'));
+        }
+        $('importFile').value = '';
+      };
+      reader.readAsText(file);
+    });
+  }
+
+  bind();
+  applyLang();
+})();
+</script>
+</body>
+</html>
