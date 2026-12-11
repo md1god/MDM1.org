@@ -112,6 +112,7 @@ jobs:
           assert "<iframe" not in page and 'id=\"world-viewer\"' not in page, "Third-party sites must never be embedded"
           assert "function openInApp(url,name)" in page and "link.target='_blank'" in page, "Service navigation must open a top-level browser tab"
           assert "link.rel='noopener noreferrer'" in page, "External tabs must not receive opener access"
+          assert 'id="world-address-form"' in page and "function resolveWorldAddress(raw)" in page, "World must include a native address/search bar"
           assert 'id=\"world-google-login\"' in page and 'https://accounts.google.com/' in page, "Official Google sign-in shortcut must be present"
           assert "function favicon(url)" in page and "icons.duckduckgo.com/ip3/" in page, "Service buttons must use real site favicons with fallback"
           assert "MDM1WorldCanPersistUrl=canPersistUrl" in page, "Favorites and recent links must share the sensitive URL policy"
