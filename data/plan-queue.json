@@ -395,6 +395,18 @@
    "detail": "Core map rendering requires fetching map tiles from a server (OpenStreetMap/Natural Earth), and the plan includes payments, user accounts, and a print-on-demand partner, so it cannot run as a client-s",
    "date": "2026-12-10",
    "title": "MapMural — خطة مشروع كاملة"
+  },
+  "183": {
+   "status": "skipped",
+   "detail": "The core is a non-linear video editor requiring client-side video codec decode/encode, GPU/Rust processing, and multi-quality export, which cannot run with vanilla JS and no external libraries; the pl",
+   "date": "2026-12-11",
+   "title": "SceneCut — خطة مشروع كاملة"
+  },
+  "373": {
+   "status": "skipped",
+   "detail": "The core needs a server, user accounts, email sending, payment links, and storage of clients' personal invoice data, so it cannot run as a client-side page.",
+   "date": "2026-12-11",
+   "title": "BillNudge — خطة مشروع كاملة"
   }
  },
  "failed": {
@@ -447,11 +459,16 @@
   "691": 3,
   "818": 2,
   "349": 1,
-  "839": 1,
+  "839": 2,
   "183": 1,
   "373": 1,
-  "429": 1,
-  "146": 1
+  "429": 2,
+  "146": 2,
+  "157": 1,
+  "227": 1,
+  "283": 1,
+  "303": 1,
+  "379": 1
  },
  "demand": {
   "99": 40,
@@ -1215,6 +1232,8 @@
   "888": 35,
   "889": 40,
   "890": 30,
-  "892": 18
+  "892": 18,
+  "893": 62,
+  "894": 28
  }
 }
