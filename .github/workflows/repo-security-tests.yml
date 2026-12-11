@@ -48,4 +48,5 @@ jobs:
           tests/lora-dataset.test.js
           tests/assistant-cpu-model.test.js
           tests/md1robot-xss.test.js
+          tests/menu-link-safety.test.js
           tests/resilience-abort.test.js
