@@ -5,6 +5,7 @@ The primary product is the installable web application in `world/`. The Windows 
 ## Implemented
 
 - The catalogue launches third-party services as top-level browser tabs; no iframe or embedded browser toolbar is used.
+- The home screen includes an address/search bar: HTTPS hosts open directly in a new native browser tab, while ordinary phrases open as DuckDuckGo searches.
 - URL validation reuses the portal's HTTPS/private-host policy; credentials in URLs and private/local destinations are rejected. The portal's explicitly allow-listed onion destinations retain their existing special handling.
 - Each service uses the installed browser's native tab handling. The World page remains open while the destination opens separately.
 - The current tab can be added to or removed from the portal's existing local favorites list.
@@ -21,5 +22,5 @@ The primary product is the installable web application in `world/`. The Windows 
 ## Validation status
 
 - GitHub Actions parses standalone and inline JavaScript, validates the manifest and icon files, checks the PWA shell assets, and asserts that no iframe is present, external links open in top-level tabs, the Google Accounts shortcut exists, and favicon fallback is configured.
-- Headless Chromium / Playwright tests pass for first-click service navigation, Google Accounts opening in a separate tab, catalogue search, and real-site favicon markup.
+- Headless Chromium / Playwright tests cover first-click service navigation, multi-word address-bar searches, Google Accounts opening in a separate tab, catalogue search, and real-site favicon markup.
 - These are automated desktop Chromium tests against a local test server. They are not a full Lighthouse/installability audit or a real Android/iOS installation test; those remain release validation tasks.
