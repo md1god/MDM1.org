@@ -47,7 +47,7 @@
 
   function create(store, auth, options) {
     options = options || {};
-    var version = null, key = null, keySubject = null, timer = null, active = false, busy = false, silent = false;
+    var version = null, key = null, keySubject = null, timer = null, active = false, busy = false, silent = false, resync = false;
     var aesKey = null, keySalt = null;
     var status = { enabled: false, signedIn: false, email: '', lastSyncAt: null, error: null };
     var put0 = store.put.bind(store), del0 = store.del.bind(store), get0 = store.get.bind(store), all0 = store.all.bind(store), clear0 = store.clear.bind(store);
@@ -360,7 +360,7 @@
     async function clearStoredKey() { try { await del0('kv', STORED_KEY_ID); } catch (e) {} }
 
     async function syncNow(passphrase) {
-      if (busy) return { ok: false, busy: true };
+      if (busy) { resync = true; return { ok: false, busy: true }; }   /* an edit arrived mid-sync: run once more when this one ends */
       var s = auth && auth.status ? auth.status() : {};
       if (!s.googleReady) throw new Error('سجّل الدخول بحساب Google أولاً.');
       var subject = subjectOf(s);
@@ -416,7 +416,9 @@
         }
         if (!saved) throw new Error('تعذر إتمام المزامنة بعد عدة تعارضات متزامنة؛ أعد المحاولة.');
         if (subjectOf(auth.status()) !== subject) throw new Error('تغير حساب Google أثناء المزامنة؛ أعد المحاولة للحساب الحالي.');
-        await applyMerged(merged);
+        /* Edits made while the network round-trips were in flight must survive: re-merge the current local state
+           (newer timestamps win) before overwriting the stores, and the resync flag pushes them afterwards. */
+        await applyMerged(merge(await localSnapshot(), merged));
         // Record what this device now has so the next sync can skip the
         // ciphertext download while the cloud copy stays unchanged.
         try { await rememberRemoteMeta(await fetchRemoteMeta(subject), subject); } catch (e) {}
@@ -431,7 +433,7 @@
         if (typeof window !== 'undefined' && typeof window.MufassirRefreshAfterSync === 'function') await window.MufassirRefreshAfterSync();
         return { ok: true, version: version, records: DATA_STORES.reduce(function (n, name) { return n + (merged.stores[name] || []).length; }, 0) };
       } catch (e) { report({ error: e.message || String(e) }); throw e; }
-      finally { busy = false; }
+      finally { busy = false; if (resync) { resync = false; notify(); } }
     }
     async function restoreStored() {
       if (!aesKey) {

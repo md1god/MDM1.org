@@ -310,3 +310,15 @@ test('hintFor gives an actionable Arabic hint for quota, bad request, timeout an
   for (const [msg, re] of cases) assert.match(P.hintFor(new Error(msg), prov) || '', re, msg);
   assert.equal(P.hintFor(new Error('something odd'), prov), null);
 });
+
+test('WebLLM module URL comes only from OFFICE_CONFIG, never from a provider record (imported bundles are untrusted)', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'providers.js'), 'utf8');
+  assert.ok(!/provider\.moduleUrl/.test(src), 'provider.moduleUrl must not be read');
+  assert.match(src, /OFFICE_CONFIG\.webllm\.moduleUrl/);
+});
+
+test('WebLLM preset leaves the base URL empty instead of the literal string "undefined"', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'mufassir.js'), 'utf8');
+  assert.match(src, /provBase'\)\.value = preset\.baseUrl \|\| ''/);
+  assert.match(src, /function usable\(p\) \{ return !!\(p && \(p\.baseUrl \|\| p\.type === 'local-webllm'\)/);
+});

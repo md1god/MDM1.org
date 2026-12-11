@@ -287,7 +287,8 @@
 
   var webLLMModulePromise = null, webLLMEngine = null, webLLMModel = null, webLLMLoading = null;
   async function getWebLLMModule(provider) {
-    var url = provider.moduleUrl || (root.OFFICE_CONFIG && root.OFFICE_CONFIG.webllm && root.OFFICE_CONFIG.webllm.moduleUrl);
+    /* Only the app's own config may name the module: a provider record can arrive inside an imported project bundle. */
+    var url = root.OFFICE_CONFIG && root.OFFICE_CONFIG.webllm && root.OFFICE_CONFIG.webllm.moduleUrl;
     if (!url) throw new Error('رابط مكتبة WebLLM غير مضبوط في OFFICE_CONFIG.webllm.moduleUrl.');
     if (!webLLMModulePromise) {
       webLLMModulePromise = import(url).catch(function (error) { webLLMModulePromise = null; throw new Error('تعذر تحميل مكتبة WebLLM: ' + (error.message || error)); });

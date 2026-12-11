@@ -524,3 +524,42 @@ test('cloud-sync adapter serializes fallback timestamps for concurrent writes', 
     assert.deepEqual(ticks, Array.from({ length: 12 }, (_, i) => 5001 + i));
   } finally { Date.now = originalNow; }
 });
+
+test('an edit made while a sync is in flight survives the sync and is pushed afterwards (no lost update)', async () => {
+  const Store = require('../store.js');
+  const server = { row: null, version: 0 };
+  let injected = false, local;
+  const realFetch = global.fetch;
+  global.fetch = async (url, init) => {
+    const u = String(url);
+    if (u.includes('/rest/v1/rpc/mufassir_sync_write')) {
+      const body = JSON.parse(init.body);
+      if (!injected && local) { injected = true; await local.put('projects', { id: 'late', name: 'edited mid-sync', updated: new Date().toISOString() }); }
+      server.version += 1;
+      server.row = { ciphertext: body.p_ciphertext, iv: body.p_iv, salt: body.p_salt, version: server.version, updated_at: new Date().toISOString() };
+      return new Response(JSON.stringify(server.version), { headers: { 'content-type': 'application/json' } });
+    }
+    if (u.includes('/rest/v1/mufassir_sync')) return new Response(JSON.stringify(server.row ? [server.row] : []), { headers: { 'content-type': 'application/json' } });
+    throw new Error('unexpected fetch ' + u);
+  };
+  const auth = { status: () => ({ googleReady: true, signedIn: true, email: 'r@example.com', sub: 'u-race' }), getToken: async () => 'jwt', onChange: () => {}, signOut: async () => ({ ok: true }) };
+  try {
+    local = new Store.Store(new Store.MemoryBackend());
+    await local.put('projects', { id: 'early', name: 'before', updated: new Date().toISOString() });
+    const sync = Sync.create(local, auth, {});
+    await sync.enableAuto('correct-horse-passphrase');
+    injected = false;
+    await local.put('projects', { id: 'early', name: 'before2', updated: new Date().toISOString() });
+    const result = await sync.syncNow();
+    assert.equal(result.ok, true);
+    assert.ok(await local.get('projects', 'late'), 'the mid-sync edit must not be overwritten by the merged snapshot');
+    await new Promise((r) => setTimeout(r, 2300));   // the follow-up sync is scheduled (1.8 s debounce)
+    const v = server.version;
+    const other = new Store.Store(new Store.MemoryBackend());
+    const otherSync = Sync.create(other, auth, {});
+    await otherSync.enableAuto('correct-horse-passphrase');
+    assert.ok(await other.get('projects', 'late'), 'the mid-sync edit must reach the cloud and a second device');
+    assert.ok(v >= 1);
+    sync.disableAuto(); otherSync.disableAuto();
+  } finally { global.fetch = realFetch; }
+});
