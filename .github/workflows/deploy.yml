@@ -30,6 +30,9 @@ jobs:
       - name: 🛡️ Block publishing broken titles/descriptions
         run: node scripts/check-page-quality.js
 
+      - name: 🎓 Build MDM1 Academy pages (deployed copy only)
+        run: node scripts/build-academy.js
+
       - name: 🔎 Build the full-site menu index
         run: node scripts/build-site-menu.js
 

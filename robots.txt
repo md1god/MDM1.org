@@ -8,4 +8,5 @@ Sitemap: https://mdm1.org/sitemap-apps.xml
 Sitemap: https://mdm1.org/sitemap-intl.xml
 Sitemap: https://mdm1.org/sitemap-catalog.xml
 Sitemap: https://mdm1.org/sitemap-i18n.xml
-# sitemap-pages: withheld — generated plan pages are noindex
+# sitemap-pages: withheld â€” generated plan pages are noindex
+Sitemap: https://mdm1.org/academy/sitemap-academy.xml
