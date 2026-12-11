@@ -18,17 +18,12 @@ The primary product is the installable web application in `world/`. The Windows 
 - The service worker requires the core World entry, `browser.js`, `pwa.js`, and manifest during installation. It caches optional icons/styles best-effort, limits runtime caching to known shell assets and the World entry navigation, and only serves the HTML shell as an offline fallback for navigation requests. Missing script/style assets return an explicit 503 text response rather than HTML. It does not intercept third-party origins or cache arbitrary same-origin pages. Runtime responses with query strings are not cached, avoiding accidental persistence of token-bearing shell URLs.
 - Existing catalogue, custom links, favorites, and recent links remain in the portal's existing local-storage implementation.
 
-## Important browser limitations
+## Native browser navigation and limitations
 
-- The viewer is still a sandboxed cross-origin iframe, not a Chromium browser engine.
-- User-activated `target="_blank"` links and `window.open()` calls may create top-level tabs/windows outside the iframe sandbox. This supports common sign-in and link-opening flows without granting the embedded page same-origin access or unrestricted top-level navigation.
-- Sites using `X-Frame-Options` or CSP `frame-ancestors` can refuse embedding. A PWA cannot override those site policies. Use **Open externally** or **Copy** when a site refuses to display.
-- A cross-origin iframe does not expose reliable load-error or response-header information to the parent. The UI does not claim to reliably detect every blocked embed; the browser's iframe error event is not treated as a trustworthy signal.
-- Tabs preserve URL and address-bar history metadata only. They reuse one iframe, so switching tabs reloads content and does not preserve independent cookies/session state, form state, or media playback.
-- The iframe intentionally omits `allow-same-origin` to keep third-party content origin-isolated. Sites that depend on origin-bound storage or embedded login flows may not work correctly; opening externally is the supported fallback.
+- Third-party destinations are not embedded. Selecting a catalogue item opens its HTTPS URL in a separate top-level browser tab using native browser navigation, so ordinary site navigation and first-party authentication run outside an iframe.
 - Back/forward tracks address-bar navigations; it cannot inspect or control the cross-origin page's own internal history.
-- Opening externally delegates to the installed browser/OS. It is not an independently managed PWA tab.
-- No password manager, download manager, private profile/container, sync, extension support, or Chromium engine is provided. Do not describe this as a full Chrome/Edge/Brave replacement.
+- World is a web portal, not a Chromium browser engine. It cannot control native browser tabs, profiles, password manager, extensions, downloads, or sync; those are provided by the user's installed browser.
+- The Google sign-in shortcut opens the official Google Accounts page in a top-level tab. It does not itself authenticate the user into MDM1; that requires a separately configured Google OAuth client and server-side callback.
 
 ## Validation status
 
