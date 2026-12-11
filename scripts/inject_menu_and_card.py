@@ -55,11 +55,10 @@ def extract_homepage_menu(root: Path) -> dict[str, str]:
     style = re.search(r"<style>\s*#mdm1m-btn\{.*?</style>", src, re.S)
     button = re.search(r'<button id="mdm1m-btn".*?</button>', src, re.S)
     panel = re.search(r'<nav id="mdm1m-panel">(.*?)</nav>', src, re.S)
-    script = re.search(r"<script>\s*\(function\(\)\{\s*var mBtn = document\.getElementById\('mdm1m-btn'\);.*?</script>", src, re.S)
-    missing = [n for n, m in (("style", style), ("button", button), ("panel", panel), ("script", script)) if not m]
+    missing = [n for n, m in (("style", style), ("button", button), ("panel", panel)) if not m]
     if missing:
         raise SystemExit(f"index.html menu pieces not found: {', '.join(missing)}")
-    return {"style": style.group(0), "button": button.group(0), "panel_inner": panel.group(1), "script": script.group(0)}
+    return {"style": style.group(0), "button": button.group(0), "panel_inner": panel.group(1)}
 
 
 def absolutize(inner: str) -> str:
@@ -133,6 +132,11 @@ def transform(text: str, menu: dict[str, str], v3d: tuple[str, str] | None = Non
                           lambda m: f'<div id="mdm1m-panel" role="navigation"{m.group(1)}>{m.group(2)}</div>', text, count=1, flags=re.S | re.I)
     if add_menu:
         head_add.append(menu["style"])
+    elif not re.search(r"js/mdm1-menu\.js", text, re.I):
+        # A page that already had its own menu button still needs the shared handler
+        # (search over every app/tool/page, Escape, outside-click close).
+        pos = list(re.finditer(r"</\s*body\s*>", text, re.I))[-1].start()
+        text = text[:pos] + EXTERNAL_MENU_SCRIPT + "\n" + text[pos:]
     heads = list(re.finditer(r"</\s*head\s*>", text, re.I))
     bodies = list(re.finditer(r"</\s*body\s*>", text, re.I))
     if not heads or not bodies:
