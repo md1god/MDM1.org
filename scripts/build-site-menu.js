@@ -50,11 +50,37 @@ function readDir(dirName, urlPrefix) {
   return out;
 }
 
+/* Recursive variant for sections that organise pages in folders (the academy
+ * has one folder per track). Entries keep the same shape as readDir. */
+function readTree(dirName, urlPrefix) {
+  const dir = path.join(ROOT, dirName);
+  if (!fs.existsSync(dir)) return [];
+  const out = [];
+  (function walk(current, rel) {
+    for (const entry of fs.readdirSync(current, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      const full = path.join(current, entry.name);
+      if (entry.isDirectory()) { walk(full, rel + entry.name + '/'); continue; }
+      if (!entry.name.endsWith('.html')) continue;
+      let html;
+      try { html = fs.readFileSync(full, 'utf8'); } catch (_) { continue; }
+      const m = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html);
+      const slug = entry.name.replace(/\.html$/, '');
+      const isIndex = entry.name === 'index.html';
+      out.push({
+        u: urlPrefix + rel + (isIndex ? '' : entry.name),
+        t: cleanTitle(m && m[1], slug.replace(/-/g, ' ')),
+        s: isIndex ? (rel.split('/').filter(Boolean).pop() || 'academy') : slug,
+      });
+    }
+  })(dir, '');
+  return out;
+}
+
 function main() {
   const groups = {
     apps: readDir('apps', '/apps/'),
     tools: readDir('tools', '/tools/'),
-    pages: readDir('pages', '/pages/'),
+    pages: readDir('pages', '/pages/').concat(readTree('academy', '/academy/')),
   };
   const payload = {
     updated: new Date().toISOString().replace(/\.\d+Z$/, 'Z'),
