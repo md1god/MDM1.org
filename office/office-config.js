@@ -7,7 +7,7 @@
 window.OFFICE_CONFIG = {
   officeName: 'Core CEO',
   /* Local brand image copied into office/ (public, no secrets). */
-  brandImage: 'app-logo.webp?v=20261211pwa160',
+  brandImage: 'app-logo.webp?v=20261212pwa161',
 
   /* Private page gate. The passphrase itself is never stored — only its hash. */
   /* No office password/PIN screen: data stays in this browser (and the encrypted key vault),
@@ -48,9 +48,12 @@ window.OFFICE_CONFIG = {
   },
 
   /* Optional outbound messaging through the Supabase Edge relay. Tokens stay
-     in Edge Function secrets; only the public function URL is stored here. */
+     in Edge Function secrets; only the public function URL is stored here.
+     Office was deliberately disconnected from Supabase on 2026-12-06 and the
+     office-relay function was deleted, so the default stays empty (local-only
+     mode). Set a URL here only after deliberately redeploying the relay. */
   messaging: {
-    relayUrl: 'https://fksjltytevcmpjxzamhp.supabase.co/functions/v1/office-relay',
+    relayUrl: '',
     /* Public anon JWT: required by the Supabase function gateway, not a secret.
        It only grants the anon role; model keys stay in Edge Function secrets. */
     anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZrc2psdHl0ZXZjbXBqeHphbWhwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIxMTgxMTEsImV4cCI6MjA5NzY5NDExMX0.nSgcMvEI4fjtKArc-1y7DkX_04kvclg8LCm3PahsiII'

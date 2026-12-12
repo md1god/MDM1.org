@@ -681,6 +681,11 @@
      the browser WebGPU model from https://mdm1.org/assistant/. */
   if (settings.localPassword) settings.localPassword = '';
   delete settings.localUrl; delete settings.localBridgeUrl; delete settings.localBase;
+  /* Saved settings from before the 2026-12-06 separation still carry the old
+     hardcoded relay URL; that Edge Function was deleted, so every boot-time
+     sync poll failed CORS. Clear that exact dead default on load (a custom
+     relay URL entered by the user in the connection panel is preserved). */
+  if (String(settings.relayUrl || '').replace(/\/+$/, '') === 'https://fksjltytevcmpjxzamhp.supabase.co/functions/v1/office-relay') settings.relayUrl = '';
   function saveSettings() { writeLS(LS_SETTINGS, settings); }
 
   /* ── company data (agents / knowledge / playbooks) ────────────────────── */
@@ -1314,6 +1319,9 @@
     return str.length + ':' + h;
   }
   function secureRelay(action, payload) {
+    /* No relay configured (default since the 2026-12-06 Supabase separation):
+       fail locally without issuing a request to a deleted endpoint. */
+    if (!settings.relayUrl) return Promise.reject(new Error('Supabase Relay غير مهيّأ — المكتب يعمل محلياً فقط.'));
     return googleIdentity().then(function (token) {
       var headers = {
         'content-type': 'application/json',
@@ -2854,7 +2862,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
      Fallback for devices without WebGPU. The weights are downloaded only after
      the owner presses «تحميل النموذج المحلي» once; later sessions load them
      from the browser cache. Inference runs in a Web Worker. */
-  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261211pwa160';
+  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261212pwa161';
   var CPU_MODELS = {
     qwen: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', name: 'Qwen2.5-0.5B-Instruct', dtype: 'q8', bytes: 520e6, minMemory: 4, label: 'Qwen2.5 0.5B · عربي (~520MB)' },
     smol: { id: 'HuggingFaceTB/SmolLM2-135M-Instruct', name: 'SmolLM2-135M-Instruct', dtype: 'q8', bytes: 142e6, minMemory: 2, label: 'SmolLM2 135M · إنجليزي فقط (~140MB)' }
