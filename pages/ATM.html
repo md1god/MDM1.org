@@ -208,11 +208,10 @@ html,body{min-height:100vh;background:radial-gradient(ellipse at center,#1a1000 
 
         <div id="tab-swap" style="display:none">
           <div class="screen-title">اختر الشبكة</div>
-          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem;margin-bottom:1rem;">
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem;margin-bottom:1rem;">
             <button class="s-btn net-btn active" data-net="polygon" style="text-align:center;">Polygon<br><span style="font-size:.55rem;color:#4a3a18;">USDC</span></button>
             <button class="s-btn net-btn" data-net="ethereum" style="text-align:center;">Ethereum<br><span style="font-size:.55rem;color:#4a3a18;">LUSD</span></button>
             <button class="s-btn net-btn" data-net="bnb" style="text-align:center;">BNB<br><span style="font-size:.55rem;color:#4a3a18;">DAI</span></button>
-            <button class="s-btn net-btn" data-net="solana" style="text-align:center;">Solana<br><span style="font-size:.55rem;color:#4a3a18;">USDT</span></button>
           </div>
 
           <div class="l-item" style="margin-bottom:.8rem;">
@@ -347,11 +346,6 @@ const NETWORKS = {
       rpcUrls:['https://bsc-dataseed.binance.org/'],
       blockExplorerUrls:['https://bscscan.com']
     }
-  },
-  solana: {
-    label:'Solana', chainId:null, isEvm:false,
-    program:'3fN2LAt47q3oSgNq4dJZt4DuAh5yJw6mb6B3dRYJGHa8',
-    collateral:'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB', collSymbol:'USDT'
   }
 };
 
@@ -739,11 +733,6 @@ document.querySelectorAll('.net-btn').forEach(btn=>{
     const key=btn.dataset.net;
     const net=NETWORKS[key];
 
-    if(!net.isEvm){
-      toast('اتصال Solana يحتاج محفظة Phantom منفصلة — سيتم تفعيله في تحديث قادم');
-      return;
-    }
-
     const prevNet=activeNet;
     activeNet=key;
     updateNetButtons();
@@ -808,7 +797,6 @@ document.getElementById('swap-amount').addEventListener('input',async()=>{
 document.getElementById('btn-swap').addEventListener('click',async()=>{
   if(!signer){toast('ربط المحفظة أولاً',true);return;}
   const net=NETWORKS[activeNet];
-  if(!net.isEvm){toast('شبكة Solana غير مفعّلة بعد لهذه العملية',true);return;}
   if(!md1usd){toast('بدّل لهذه الشبكة في محفظتك أولاً',true);return;}
   if(connectedChainId!==net.chainId){toast('شبكة المحفظة الحالية لا تطابق الشبكة المختارة — بدّل الشبكة في المحفظة أولاً',true);return;}
   const rawAmt=document.getElementById('swap-amount').value;
