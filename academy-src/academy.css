@@ -1,11 +1,11 @@
-/* MDM1 Academy - shared styles (dark gold theme, RTL). */
+/* MDM1 Academy - course components. Page chrome (navbar, particles, fonts, palette) comes from the site's /css/global.css + /css/pages.css, so the academy looks like every other mdm1.org page. */
 :root {
-  --ac-bg: #070605;
+  --ac-bg: var(--void, #000);
   --ac-panel: rgba(255, 255, 255, .035);
   --ac-border: rgba(201, 168, 76, .28);
-  --ac-gold: #c9a84c;
-  --ac-gold-bright: #f0c060;
-  --ac-text: #efe6cf;
+  --ac-gold: var(--gold, #c9a84c);
+  --ac-gold-bright: var(--gold-bright, #f0c060);
+  --ac-text: var(--light, #e8d5a3);
   --ac-muted: #a99e86;
   --ac-green: #36b982;
   --ac-red: #ef6b6b;
@@ -13,39 +13,43 @@
 * { box-sizing: border-box; }
 html { background: var(--ac-bg); scroll-behavior: smooth; }
 body.academy-page {
-  margin: 0; min-height: 100vh; background:
-    radial-gradient(1100px 500px at 85% -10%, rgba(201, 168, 76, .10), transparent 60%),
-    radial-gradient(900px 420px at 0% 0%, rgba(201, 168, 76, .06), transparent 55%),
-    var(--ac-bg);
-  color: var(--ac-text);
-  font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif;
-  line-height: 1.9;
+  margin: 0; min-height: 100vh; color: var(--ac-text);
+  font-family: 'Tajawal', 'Cairo', 'Segoe UI', Tahoma, sans-serif;
+  line-height: 1.9; position: relative;
 }
+body.academy-page > * { position: relative; z-index: 2; }
+body.academy-page > #particles { position: fixed; z-index: 0; }
 a { color: var(--ac-gold-bright); text-decoration: none; }
 a:hover { text-decoration: underline; }
 h1, h2, h3 { line-height: 1.5; margin: 0 0 .4em; }
 
-.academy-nav {
-  position: sticky; top: 0; z-index: 50;
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: .7rem clamp(1rem, 4vw, 2.6rem);
-  background: rgba(7, 6, 5, .94); backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--ac-border); flex-wrap: wrap;
+.academy-nav { gap: .6rem; flex-wrap: wrap; }
+.academy-nav .academy-links { display: flex; gap: clamp(10px, 2vw, 22px); flex-wrap: wrap; justify-content: center; flex: 1; }
+.academy-nav .academy-links a { color: rgba(232, 213, 163, .75); font-size: .9rem; text-decoration: none; }
+.academy-nav .academy-links a:hover { color: var(--gold-bright); }
+.nav-md1 {
+  background: rgba(201, 168, 76, .12); border: 1px solid rgba(201, 168, 76, .4); color: var(--gold-bright);
+  padding: .4rem 1rem; border-radius: 20px; font-family: 'Cinzel', serif; font-weight: 700; font-size: .85rem;
+  letter-spacing: 1px; text-decoration: none; transition: all .3s;
 }
-.academy-brand { color: var(--ac-gold-bright); font-weight: 900; font-size: 1.15rem; letter-spacing: .5px; }
-.academy-brand span { color: var(--ac-text); font-weight: 700; }
-.academy-nav nav { display: flex; gap: clamp(10px, 2vw, 22px); flex-wrap: wrap; }
-.academy-nav nav a { color: var(--ac-muted); font-size: .92rem; }
-.academy-nav nav a:hover { color: var(--ac-gold-bright); text-decoration: none; }
+.nav-md1:hover { background: rgba(201, 168, 76, .22); border-color: var(--gold-bright); text-decoration: none; }
 
 .academy-wrap { max-width: 1180px; margin: 0 auto; padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 4vw, 2rem) 3rem; }
 
-.academy-hero { padding: clamp(1.4rem, 4vw, 3rem) 0 1.2rem; }
-.kicker { color: var(--ac-gold); font-size: .78rem; letter-spacing: 2px; font-weight: 800; text-transform: uppercase; margin: 0 0 .5rem; }
-.academy-hero h1 { font-size: clamp(1.9rem, 5vw, 3.2rem); color: #ffe8b3; font-weight: 900; }
-.academy-hero > p { max-width: 780px; color: var(--ac-muted); font-size: 1.05rem; }
-.hero-stats { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
-.hero-stats span { border: 1px solid var(--ac-border); border-radius: 999px; padding: 4px 14px; font-size: .85rem; color: var(--ac-gold-bright); background: var(--ac-panel); }
+.academy-hero {
+  position: relative; overflow: hidden; text-align: center; border-radius: 22px;
+  padding: clamp(2.2rem, 7vw, 4.5rem) clamp(1rem, 4vw, 2.5rem); margin: .4rem 0 1.4rem;
+  border: 1px solid rgba(201, 168, 76, .25);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(201, 168, 76, .16), transparent 70%),
+    linear-gradient(180deg, rgba(0, 0, 0, .55), rgba(0, 0, 0, .86)),
+    url('/images/hero-eye.jpg') center / cover no-repeat;
+}
+.kicker { color: var(--gold-dim, #6b4f1a); font-family: 'Cinzel', serif; font-size: .72rem; letter-spacing: 6px; font-weight: 700; text-transform: uppercase; margin: 0 0 .8rem; filter: brightness(1.9); }
+.academy-hero h1 { font-family: 'Tajawal', sans-serif; font-size: clamp(2rem, 5.5vw, 3.5rem); color: var(--gold-bright); font-weight: 900; line-height: 1.2; text-shadow: 0 0 60px rgba(201, 168, 76, .5); }
+.academy-hero > p { max-width: 780px; margin-inline: auto; color: rgba(232, 213, 163, .75); font-size: 1.05rem; }
+.hero-stats { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 14px; }
+.hero-stats span { border: 1px solid rgba(201, 168, 76, .4); border-radius: 999px; padding: 4px 16px; font-size: .85rem; color: var(--gold-bright); background: rgba(201, 168, 76, .1); }
 
 .tracks-nav { display: flex; gap: 8px; flex-wrap: wrap; padding: 10px 0 18px; }
 .track-pill { border: 1px solid var(--ac-border); border-radius: 999px; padding: 6px 14px; color: var(--ac-text); font-size: .86rem; background: var(--ac-panel); }
@@ -61,17 +65,20 @@ h1, h2, h3 { line-height: 1.5; margin: 0 0 .4em; }
 
 .course-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
 .course-card {
-  border: 1px solid var(--ac-border); border-radius: 14px; padding: 16px;
-  background: linear-gradient(160deg, rgba(201, 168, 76, .07), var(--ac-panel));
+  position: relative; overflow: hidden;
+  border: 1px solid rgba(201, 168, 76, .15); border-radius: 16px; padding: 18px;
+  background: rgba(201, 168, 76, .04); transition: all .4s;
   display: flex; flex-direction: column; gap: 6px;
 }
-.course-card:hover { border-color: rgba(201, 168, 76, .6); }
+.course-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--gold), transparent); opacity: 0; transition: opacity .4s; }
+.course-card:hover { border-color: rgba(201, 168, 76, .4); background: rgba(201, 168, 76, .08); transform: translateY(-4px); box-shadow: 0 8px 40px rgba(201, 168, 76, .1); }
+.course-card:hover::before { opacity: 1; }
 .course-card h3 { font-size: 1.08rem; margin: 2px 0; }
-.course-card h3 a { color: var(--ac-text); }
+.course-card h3 a { color: var(--gold-bright); }
 .course-card h3 a:hover { color: var(--ac-gold-bright); text-decoration: none; }
 .course-card p { color: var(--ac-muted); font-size: .88rem; margin: 0; flex: 1; }
 .course-top { display: flex; align-items: center; gap: 8px; font-size: .8rem; color: var(--ac-gold); }
-.course-icon { font-size: 1.2rem; }
+.course-icon { font-size: 1.6rem; }
 .course-meta { display: flex; gap: 12px; flex-wrap: wrap; font-size: .8rem; color: var(--ac-muted); align-items: center; }
 .level { border-radius: 999px; padding: 1px 10px; border: 1px solid var(--ac-border); }
 .level-beginner { color: var(--ac-green); border-color: rgba(54, 185, 130, .5); }
@@ -85,11 +92,17 @@ h1, h2, h3 { line-height: 1.5; margin: 0 0 .4em; }
 
 .breadcrumb { font-size: .84rem; color: var(--ac-muted); margin: 4px 0 16px; }
 .breadcrumb a { color: var(--ac-muted); }
+.track-head, .course-head {
+  border: 1px solid rgba(201, 168, 76, .25); border-radius: 22px; padding: clamp(1.2rem, 4vw, 2.2rem);
+  background: radial-gradient(ellipse at 50% 0%, rgba(201, 168, 76, .14), transparent 70%),
+    linear-gradient(180deg, rgba(0, 0, 0, .55), rgba(0, 0, 0, .86)), url('/images/hero-eye.jpg') center / cover no-repeat;
+}
 .track-head { display: flex; gap: 16px; align-items: flex-start; margin-bottom: 18px; }
+.track-head h1 { color: var(--gold-bright); text-shadow: 0 0 40px rgba(201, 168, 76, .4); }
 .track-icon { font-size: 2.4rem; }
 
-.course-head { padding-bottom: 14px; border-bottom: 1px solid var(--ac-border); margin-bottom: 16px; }
-.course-head h1 { font-size: clamp(1.6rem, 4vw, 2.6rem); color: #ffe8b3; }
+.course-head { margin-bottom: 18px; }
+.course-head h1 { font-size: clamp(1.6rem, 4vw, 2.6rem); color: var(--gold-bright); text-shadow: 0 0 40px rgba(201, 168, 76, .4); }
 .course-lead { color: var(--ac-muted); max-width: 800px; }
 .progress-box { display: flex; align-items: center; gap: 10px; margin-top: 12px; max-width: 560px; }
 .progress-bar { flex: 1; height: 9px; border-radius: 999px; background: rgba(255, 255, 255, .08); overflow: hidden; }
@@ -166,7 +179,7 @@ h1, h2, h3 { line-height: 1.5; margin: 0 0 .4em; }
 }
 
 @media print {
-  .academy-nav, .academy-footer, .breadcrumb, .course-head, .modules, .quiz, .cert-label, #cert-print, .privacy-line, .outcomes { display: none !important; }
+  .academy-nav, #particles, .academy-footer, .breadcrumb, .course-head, .modules, .quiz, .cert-label, #cert-print, .privacy-line, .outcomes { display: none !important; }
   body.academy-page { background: #fff; color: #111; }
   .certificate { border: 0; background: #fff; padding: 0; }
   .certificate h2 { display: none; }
