@@ -1,0 +1,99 @@
+/* MDM1 — professional polish layer.
+   Injected at deploy time on every page by scripts/inject_menu_and_card.py.
+   Small, non-invasive defaults: skip link, visible keyboard focus, text
+   selection, reduced-motion support and a clean print view. Page styles keep
+   ownership of layout; this file only adds the shared accessibility layer. */
+
+.mdm1-skip-link {
+  position: fixed;
+  top: .75rem;
+  inset-inline-start: .75rem;
+  z-index: 100000;
+  transform: translateY(-220%);
+  padding: .7rem 1.1rem;
+  border-radius: 999px;
+  border: 1px solid rgba(240, 192, 96, .8);
+  background: #0b0905;
+  color: #f0c060;
+  font: 700 .95rem/1.2 Tajawal, system-ui, -apple-system, "Segoe UI", sans-serif;
+  text-decoration: none;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .55);
+  transition: transform .18s ease;
+}
+
+.mdm1-skip-link:focus-visible {
+  transform: translateY(0);
+}
+
+:focus-visible {
+  outline: 2px solid #f0c060;
+  outline-offset: 3px;
+}
+
+::selection {
+  background: #c9a84c;
+  color: #050403;
+}
+
+.mdm1-pro-footer {
+  position: relative;
+  z-index: 2;
+  padding: 2rem 1.25rem 6.5rem;
+  border-top: 1px solid rgba(201, 168, 76, .18);
+  background: rgba(5, 4, 3, .92);
+  color: rgba(232, 213, 163, .78);
+  text-align: center;
+  font-family: Tajawal, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.mdm1-pro-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .4rem .9rem;
+  margin-bottom: .8rem;
+}
+
+.mdm1-pro-footer a {
+  color: #e8d5a3;
+  text-decoration: none;
+  padding: .35rem .2rem;
+}
+
+.mdm1-pro-footer a:hover,
+.mdm1-pro-footer a:focus-visible {
+  color: #f0c060;
+  text-decoration: underline;
+}
+
+.mdm1-pro-footer p {
+  margin: 0;
+  font-size: .85rem;
+  line-height: 1.8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+@media print {
+  #mdm1m-btn,
+  #mdm1m-panel,
+  #music-btn,
+  #mdm1-app-pwa,
+  #mdm1-app-pwa-panel,
+  .mdm1-skip-link,
+  mdm1-auth-host {
+    display: none !important;
+  }
+}

@@ -1,0 +1,97 @@
+'use strict';
+/* Professional polish layer: deploy-time meta completion, the shared
+ * accessibility script/style, an honest homepage header, and the 404 page. */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const ROOT = path.join(__dirname, '..');
+const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+const injector = read('scripts/inject_menu_and_card.py');
+const polishJs = read('js/mdm1-pro-polish.js');
+const polishCss = read('css/mdm1-pro-polish.css');
+const home = read('index.html');
+const menuJs = read('js/mdm1-menu.js');
+const authJs = read('js/mdm1-auth-button.js');
+
+test('the deploy injector completes social meta and injects the polish layer once', () => {
+  assert.match(injector, /def social_meta\(/);
+  assert.match(injector, /def fallback_description\(/);
+  assert.match(injector, /def page_url\(/);
+  assert.match(injector, /twitter:title/);
+  assert.match(injector, /theme-color/);
+  assert.match(injector, /apple-touch-icon/);
+  assert.match(injector, /mdm1-pro-polish\.css\?v=\{polish_v\[0\]\}/);
+  assert.match(injector, /mdm1-pro-polish\.js\?v=\{polish_v\[1\]\}/);
+  assert.match(injector, /POLISH_SCRIPT_RE\.sub\(polish_js_tag/);
+  assert.match(injector, /extension-mv3\//, 'the browser-extension popup is not a web page and is left alone');
+});
+
+test('canonical URLs follow the deploy-time path rewrites', () => {
+  const fn = injector.slice(injector.indexOf('def page_url'), injector.indexOf('def fallback_description'));
+  assert.match(fn, /languages\//);
+  assert.match(fn, /Explorer\//);
+  assert.match(fn, /explorer\//);
+  assert.match(fn, /index\.html/);
+});
+
+test('the polish script adds a skip link and current-page markers without innerHTML', () => {
+  assert.match(polishJs, /mdm1-skip-link/);
+  assert.match(polishJs, /Skip to main content/);
+  assert.match(polishJs, /aria-current/);
+  assert.match(polishJs, /noopener/);
+  assert.match(polishJs, /noreferrer/);
+  assert.match(polishJs, /createElement\('footer'\)/);
+  assert.doesNotMatch(polishJs, /innerHTML|eval\(|new Function\(/);
+});
+
+test('the polish stylesheet covers focus, reduced motion and print', () => {
+  assert.match(polishCss, /\.mdm1-skip-link/);
+  assert.match(polishCss, /:focus-visible/);
+  assert.match(polishCss, /prefers-reduced-motion/);
+  assert.match(polishCss, /@media print/);
+  assert.match(polishCss, /mdm1-auth-host/);
+});
+
+test('the homepage has a real site header, hero actions and no invalid placeholder tag', () => {
+  assert.match(home, /class="mdm1-home-header"/);
+  assert.match(home, /href="\/apps\/">التطبيقات</);
+  assert.match(home, /href="\/academy\/">الأكاديمية</);
+  assert.match(home, /class="hero-actions"/);
+  assert.match(home, /استكشف التطبيقات/);
+  assert.doesNotMatch(home, /<class>/);
+  assert.match(home, /aria-controls="mdm1m-panel"/);
+  assert.match(home, /<span>القائمة<\/span>/);
+});
+
+test('the floating menu hides its panel from keyboard users while closed and marks the current page', () => {
+  assert.match(menuJs, /panel\.inert = !open/);
+  assert.match(menuJs, /aria-hidden/);
+  assert.match(menuJs, /aria-current/);
+  assert.match(home, /visibility:hidden/);
+  assert.match(home, /min-height:44px/);
+});
+
+test('the sign-in button carries a visible label and a visible focus ring', () => {
+  assert.match(authJs, /fab-label/);
+  assert.match(authJs, /:focus-visible/);
+  assert.match(authJs, /prefers-reduced-motion/);
+});
+
+test('the site manifest is a valid homepage PWA manifest with real icon sizes', () => {
+  const manifest = JSON.parse(read('site.webmanifest'));
+  assert.equal(manifest.start_url, '/');
+  assert.equal(manifest.scope, '/');
+  assert.ok(manifest.icons.some((i) => i.sizes === '192x192'));
+  assert.ok(manifest.icons.some((i) => i.sizes === '512x512'));
+});
+
+test('the root 404 page exists, is noindex, and links with absolute paths', () => {
+  const page = read('404.html');
+  assert.match(page, /<title>الصفحة غير موجودة/);
+  assert.match(page, /name="robots" content="noindex,follow"/);
+  assert.match(page, /href="\/apps\/"/);
+  assert.match(page, /href="\/academy\/"/);
+  assert.match(page, /href="\/directory\/"/);
+});

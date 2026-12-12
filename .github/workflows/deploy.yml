@@ -45,22 +45,48 @@ jobs:
       - name: 🧭 Add menu button and share card to every page (deployed copy only)
         run: python3 scripts/inject_menu_and_card.py --write
 
-      - name: 🔎 Verify share card coverage
+      - name: 🔎 Verify share card and professional meta coverage
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import re
           root = Path('.')
           missing = []
+          checked = 0
           for page in root.rglob('*.html'):
-              if '.git' in page.parts or 'archive' in page.parts or 'node_modules' in page.parts:
+              if '.git' in page.parts or 'archive' in page.parts or 'node_modules' in page.parts or 'extension-mv3' in page.parts:
                   continue
-              import re
+              checked += 1
               text = page.read_text(encoding='utf-8')
-              if not re.search(r'<meta\b[^>]*property=["\']og:image["\']', text, re.I):
-                  missing.append(str(page))
+              def has(pattern):
+                  return bool(re.search(pattern, text, re.I))
+              noindex = False
+              for tag in re.findall(r'<meta\b[^>]*>', text, re.I):
+                  if re.search(r'\bname=["\']robots["\']', tag, re.I):
+                      content_match = re.search(r'\bcontent=["\']([^"\']*)', tag, re.I)
+                      if content_match and 'noindex' in content_match.group(1).lower():
+                          noindex = True
+              required = {
+                  'og:image': r'<meta\b[^>]*property=["\']og:image["\']',
+                  'og:title': r'<meta\b[^>]*property=["\']og:title["\']',
+                  'og:description': r'<meta\b[^>]*property=["\']og:description["\']',
+                  'twitter:card': r'<meta\b[^>]*name=["\']twitter:card["\']',
+                  'twitter:title': r'<meta\b[^>]*name=["\']twitter:title["\']',
+                  'twitter:description': r'<meta\b[^>]*name=["\']twitter:description["\']',
+                  'theme-color': r'<meta\b[^>]*name=["\']theme-color["\']',
+                  'favicon': r'<link\b[^>]*\brel=["\'](?:shortcut icon|icon)["\']',
+                  'pro-polish css': r'css/mdm1-pro-polish\.css',
+                  'pro-polish js': r'js/mdm1-pro-polish\.js',
+              }
+              if not noindex and str(page) != '404.html':
+                  required['canonical'] = r'<link\b[^>]*\brel=["\']canonical["\']'
+                  required['og:url'] = r'<meta\b[^>]*property=["\']og:url["\']'
+              absent = [name for name, pattern in required.items() if not has(pattern)]
+              if absent:
+                  missing.append(str(page) + ' (' + ', '.join(absent) + ')')
           if missing:
-              raise SystemExit('logo card missing from: ' + ', '.join(missing[:20]))
-          print(f'Share card verified on {len(list(root.rglob("*.html")))} HTML files')
+              raise SystemExit('professional meta missing from: ' + ', '.join(missing[:20]))
+          print(f'Professional meta verified on {checked} HTML files')
           PY
 
       - name: 🧩 Build the Office runtime as one classic script

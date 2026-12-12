@@ -42,7 +42,7 @@ MUSIC_CSS = ("<style>#music-btn{position:fixed;bottom:5.5rem;left:1.5rem;z-index
              "font-size:1.3rem;cursor:pointer;align-items:center;justify-content:center}"
              "#music-btn.playing{border-color:rgba(201,168,76,.9);box-shadow:0 0 18px rgba(201,168,76,.35)}</style>")
 MUSIC_HTML = ('<audio id="bg-music" loop preload="none"><source src="' + DEFAULT_TRACK + '" type="audio/mpeg"></audio>\n'
-              '<button id="music-btn" title="تشغيل / إيقاف الموسيقى" style="display:none">🔇</button>\n')
+              '<button id="music-btn" title="تشغيل / إيقاف الموسيقى" aria-label="تشغيل / إيقاف الموسيقى" aria-pressed="false" style="display:none">🔇</button>\n')
 EXTERNAL_MENU_SCRIPT = ('<script src="/js/mdm1-menu.js?v=' +
                         hashlib.sha1((Path(__file__).resolve().parents[1] / "js" / "mdm1-menu.js").read_bytes()).hexdigest()[:8] +
                         '" defer></script>')
@@ -55,6 +55,9 @@ TITLE_RE = re.compile(r'<title[^>]*>([\s\S]*?)</title>', re.I)
 GENERIC_NAV_RULE = re.compile(r'(^|[};,\s>])nav\s*[{,]')
 HAS_3D = re.compile(r'js/mdm1-3d\.js', re.I)
 HAS_AUTH = re.compile(r'js/mdm1-auth-button\.js', re.I)
+SITE_ORIGIN = "https://mdm1.org"
+POLISH_CSS_RE = re.compile(r'<link\b[^>]*href=["\'][^"\']*css/mdm1-pro-polish\.css[^"\']*["\'][^>]*>\s*', re.I)
+POLISH_SCRIPT_RE = re.compile(r'<script\b[^>]*src=["\'][^"\']*js/mdm1-pro-polish\.js[^"\']*["\'][^>]*>\s*</script>\s*', re.I)
 
 
 def app_manifest_for(rel_key: str | None, manifests: dict[str, str]) -> str | None:
@@ -83,6 +86,143 @@ def asset_version(root: Path, rel: str) -> str:
     """Short content hash so browsers never keep a stale copy of the 3D layer."""
     f = root / rel
     return hashlib.sha1(f.read_bytes()).hexdigest()[:8] if f.is_file() else "0"
+
+
+def find_meta(text: str, attr: str, value: str) -> str | None:
+    for tag in re.findall(r"<meta\b[^>]*>", text, flags=re.I):
+        if re.search(r"\b" + re.escape(attr) + r"=[\"']" + re.escape(value) + r"[\"']", tag, re.I):
+            content = re.search(r"\bcontent=[\"']([^\"']*)[\"']", tag, re.I)
+            if content:
+                return html.unescape(content.group(1)).strip()
+    return None
+
+
+def html_lang(text: str) -> str:
+    m = re.search(r"<html\b[^>]*\blang=[\"']([^\"']+)[\"']", text, re.I)
+    return (m.group(1).strip() if m else "ar")
+
+
+def clip_meta(value: str, limit: int = 300) -> str:
+    v = re.sub(r"\s+", " ", str(value or "")).strip()
+    if len(v) <= limit:
+        return v
+    cut = v[:limit - 1]
+    sp = cut.rfind(" ")
+    return (cut[:sp] if sp > limit * 0.6 else cut).rstrip(" ،,.:؛") + "…"
+
+
+def page_url(page_key: str | None) -> str | None:
+    """Public URL for a repo-relative page, following the deploy-time path rewrites."""
+    if not page_key:
+        return None
+    p = page_key
+    if p.startswith("languages/"):
+        p = p[len("languages/"):]
+    if p.startswith("Explorer/"):
+        p = "explorer/" + p[len("Explorer/"):]
+    if p == "index.html":
+        return SITE_ORIGIN + "/"
+    if p.endswith("/index.html"):
+        return SITE_ORIGIN + "/" + p[:-len("index.html")]
+    return SITE_ORIGIN + "/" + p
+
+
+def fallback_description(text: str, page_key: str | None) -> str:
+    title = app_title(text) or "MDM1.org"
+    if page_key == "404.html":
+        return "الصفحة التي تبحث عنها غير موجودة على MDM1.org. ارجع إلى الرئيسية أو جرّب التطبيقات والأدوات والأكاديمية والبحث في قائمة الموقع."
+    if html_lang(text).lower().startswith("ar"):
+        parts = page_key.split("/") if page_key else []
+        first = parts[0] if parts else ""
+        if first == "apps" and len(parts) > 1:
+            return f"{title} — تطبيق ويب مجاني من MDM1.org يعمل داخل متصفحك بسرعة وبدون تثبيت معقّد، مع تجربة استخدام مباشرة على الهاتف والحاسوب."
+        if first == "tools" and len(parts) > 1:
+            return f"{title} — أداة ويب مجانية من MDM1.org تعمل داخل متصفحك فورًا وبدون تسجيل، مع نتائج واضحة وتجربة سريعة على الهاتف والحاسوب."
+        if first == "academy":
+            return f"{title} ضمن MDM1 أكاديمي: دروس مجانية منظمة من المستوى المبتدئ إلى المتقدم، تعمل في متصفحك وتناسب المتعلمين من كل الأعمار والفئات."
+        if first == "pages":
+            return f"{title} — صفحة من أرشيف MDM1.org تقدّم محتوى منظمًا وروابط مفيدة ضمن منصة التطبيقات والأدوات والدورات المجانية."
+        return f"{title} على MDM1.org: استكشف التطبيقات والأدوات والدورات المجانية وروابط المنصة في صفحة سريعة وواضحة تعمل داخل متصفحك."
+    return f"{title} on MDM1.org: explore free web apps, tools and learning resources that run in your browser, with quick search and direct links across the platform."
+
+
+def social_meta(text: str, page_key: str | None = None, app_manifest_planned: bool = False) -> tuple[str, list[str]]:
+    """Normalize the SEO/social head tags every deployed page should carry.
+
+    Existing good copy is preserved; missing or too-short descriptions get a
+    safe generated one, and canonical/Open Graph/Twitter/favicon/theme tags are
+    completed exactly once. noindex pages keep their robots directive and do
+    not gain a canonical URL they did not already declare."""
+    title = find_meta(text, "property", "og:title") or app_title(text) or "MDM1.org"
+    existing_desc = find_meta(text, "name", "description") or ""
+    og_desc = find_meta(text, "property", "og:description") or ""
+    description = existing_desc if len(existing_desc) >= 50 else (og_desc if len(og_desc) >= 50 else fallback_description(text, page_key))
+    description = clip_meta(description, 300)
+
+    robots_content = find_meta(text, "name", "robots") or ""
+    noindex = "noindex" in robots_content.lower()
+    canonical_match = re.search(r'<link\b[^>]*\brel=["\']canonical["\'][^>]*>', text, re.I)
+    existing_canonical = None
+    if canonical_match:
+        href = re.search(r'\bhref=["\']([^"\']+)["\']', canonical_match.group(0), re.I)
+        existing_canonical = href.group(1) if href else None
+    canonical = existing_canonical or (page_url(page_key) if page_key and not noindex and page_key != "404.html" else None)
+
+    og_type = find_meta(text, "property", "og:type") or "website"
+    og_url = find_meta(text, "property", "og:url") or canonical
+    lang = html_lang(text)
+    code = (lang.lower().split("-")[0] or "ar")
+    region = lang.split("-")[1].upper() if "-" in lang and len(lang.split("-")[1]) == 2 else {
+        "ar": "AR", "en": "US", "fr": "FR", "es": "ES", "de": "DE", "pt": "PT", "ru": "RU",
+        "tr": "TR", "hi": "IN", "id": "ID", "ja": "JP", "ko": "KR", "zh": "CN", "it": "IT",
+        "nl": "NL", "pl": "PL", "uk": "UA", "sv": "SE", "da": "DK", "fi": "FI", "no": "NO",
+    }.get(code, code.upper())
+    locale = find_meta(text, "property", "og:locale") or f"{code}_{region}"
+    twitter_title = find_meta(text, "name", "twitter:title") or title
+    twitter_desc = clip_meta(find_meta(text, "name", "twitter:description") or description, 300)
+
+    for pat in (r'<meta\b[^>]*name=["\']description["\'][^>]*>[ \t]*\n?',
+                r'<link\b[^>]*rel=["\']canonical["\'][^>]*>[ \t]*\n?',
+                r'<meta\b[^>]*property=["\']og:(?:title|description|type|url|site_name|locale)["\'][^>]*>[ \t]*\n?',
+                r'<meta\b[^>]*name=["\']twitter:(?:card|title|description)["\'][^>]*>[ \t]*\n?'):
+        text = re.sub(pat, "", text, flags=re.I)
+
+    def esc(value: str) -> str:
+        return html.escape(value, quote=True)
+
+    tags = [f'<meta name="description" content="{esc(description)}">']
+    if canonical:
+        tags.append(f'<link rel="canonical" href="{esc(canonical)}">')
+    tags.append(f'<meta property="og:type" content="{esc(og_type)}">')
+    tags.append('<meta property="og:site_name" content="MDM1.org">')
+    tags.append(f'<meta property="og:locale" content="{esc(locale)}">')
+    tags.append(f'<meta property="og:title" content="{esc(title)}">')
+    tags.append(f'<meta property="og:description" content="{esc(description)}">')
+    if og_url:
+        tags.append(f'<meta property="og:url" content="{esc(og_url)}">')
+    tags.append('<meta name="twitter:card" content="summary_large_image">')
+    tags.append(f'<meta name="twitter:title" content="{esc(twitter_title)}">')
+    tags.append(f'<meta name="twitter:description" content="{esc(twitter_desc)}">')
+
+    if not re.search(r'<meta\b[^>]*name=["\']viewport["\']', text, re.I):
+        tags.append('<meta name="viewport" content="width=device-width, initial-scale=1.0">')
+    if not find_meta(text, "name", "theme-color"):
+        tags.append('<meta name="theme-color" content="#050403">')
+    if not find_meta(text, "name", "color-scheme"):
+        tags.append('<meta name="color-scheme" content="dark">')
+    if not re.search(r'<link\b[^>]*\brel=["\'](?:shortcut icon|icon)["\']', text, re.I):
+        tags.append('<link rel="icon" href="/images/favicon.ico" sizes="any">')
+        tags.append('<link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32.png">')
+    if not re.search(r'<link\b[^>]*\brel=["\']apple-touch-icon["\']', text, re.I):
+        tags.append('<link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon.png">')
+    has_manifest = bool(HAS_MANIFEST.search(text))
+    site_manifest_ok = bool(page_key) and not app_manifest_planned and not has_manifest and page_key != "404.html" and not page_key.startswith(
+        ("Explorer/", "office/", "world/", "extension-mv3/", "mecca3d/", "giza3d/", "spatial/"))
+    if site_manifest_ok:
+        tags.append('<link rel="manifest" href="/site.webmanifest">')
+    if page_key == "404.html" and not robots_content:
+        tags.append('<meta name="robots" content="noindex,follow">')
+    return text, tags
 
 
 def extract_homepage_menu(root: Path) -> dict[str, str]:
@@ -143,20 +283,21 @@ def card_tags(text: str) -> tuple[str, list[str]]:
     if core_code_card:
         # Keep the deployment-wide fallback URL present for the coverage guard.
         tags.append(f'<!-- Site-wide share-card fallback: {CARD} -->')
-    if not re.search(r'<meta\b[^>]*name=["\']twitter:card["\']', text, re.I):
-        tags.append('<meta name="twitter:card" content="summary_large_image">')
-    if not re.search(r'<meta\b[^>]*property=["\']og:site_name["\']', text, re.I):
-        tags.append('<meta property="og:site_name" content="MDM1.org">')
     return text, tags
 
 
 def transform(text: str, menu: dict[str, str], v3d: tuple[str, str] | None = None, skip_music: bool = False,
               app_manifest: str | None = None, rel_key: str | None = None, slug: str | None = None,
-              auth_v: str | None = None) -> str:
+              auth_v: str | None = None, page_key: str | None = None,
+              polish_v: tuple[str, str] | None = None) -> str:
     # A bare, never-closed <nav> right before another <nav> swallows the whole page (and a fixed button with it).
     if len(re.findall(r"<nav\b", text, re.I)) > len(re.findall(r"</nav>", text, re.I)):
         text = re.sub(r"<nav>\s*(?=<nav\b)", "", text, count=1, flags=re.I)
+    skip_polish = bool(page_key and page_key.startswith("extension-mv3/"))
     text, head_add = card_tags(text)
+    if not skip_polish:
+        text, social_tags = social_meta(text, page_key=page_key, app_manifest_planned=bool(app_manifest))
+        head_add.extend(social_tags)
     add_menu = not HAS_MENU.search(text)
     if add_menu:
         text = STUB_MENU.sub("", text)
@@ -220,14 +361,31 @@ def transform(text: str, menu: dict[str, str], v3d: tuple[str, str] | None = Non
         else:
             pos = list(re.finditer(r"</\s*body\s*>", text, re.I))[-1].start()
             text = text[:pos] + tag + "\n" + text[pos:]
+    if polish_v and not skip_polish:
+        polish_css_tag = f'<link rel="stylesheet" href="/css/mdm1-pro-polish.css?v={polish_v[0]}">'
+        if POLISH_CSS_RE.search(text):
+            text = POLISH_CSS_RE.sub(polish_css_tag + "\n", text, count=1)
+        else:
+            head_add.append(polish_css_tag)
+        polish_js_tag = f'<script src="/js/mdm1-pro-polish.js?v={polish_v[1]}" defer></script>'
+        if POLISH_SCRIPT_RE.search(text):
+            text = POLISH_SCRIPT_RE.sub(polish_js_tag + "\n", text, count=1)
+        else:
+            pos = list(re.finditer(r"</\s*body\s*>", text, re.I))[-1].start()
+            text = text[:pos] + polish_js_tag + "\n" + text[pos:]
     head_pos = list(re.finditer(r"</\s*head\s*>", text, re.I))[0].start()
     return text[:head_pos] + "\n    " + "\n    ".join(head_add) + "\n" + text[head_pos:]
 
 
 def process(p: Path, menu: dict[str, str], v3d: tuple[str, str] | None, write: bool,
-            app_manifests: dict[str, str] | None = None, auth_v: str | None = None) -> tuple[str | None, bool]:
+            app_manifests: dict[str, str] | None = None, auth_v: str | None = None,
+            root: Path | None = None, polish_v: tuple[str, str] | None = None) -> tuple[str | None, bool]:
     """Transform one page; returns (skip reason or None, whether the menu was added)."""
     original = p.read_text(encoding="utf-8")
+    try:
+        page_key = p.relative_to(root).as_posix() if root else None
+    except ValueError:
+        page_key = None
     rel_key = slug = None
     app_manifest = None
     for key, url in (app_manifests or {}).items():
@@ -237,7 +395,8 @@ def process(p: Path, menu: dict[str, str], v3d: tuple[str, str] | None, write: b
             break
     try:
         new = transform(original, menu, v3d, skip_music=("Explorer" in p.parts),
-                        app_manifest=app_manifest, rel_key=rel_key, slug=slug, auth_v=auth_v)
+                        app_manifest=app_manifest, rel_key=rel_key, slug=slug, auth_v=auth_v,
+                        page_key=page_key, polish_v=polish_v)
     except ValueError as exc:
         return str(exc), False
     if write and new != original:
@@ -269,7 +428,11 @@ def main() -> int:
             app_manifests = {}
     added = carded = 0
     auth_v = asset_version(root, "js/mdm1-auth-button.js") if (root / "js/mdm1-auth-button.js").is_file() else None
-    work = partial(process, menu=menu, v3d=v3d, write=args.write, app_manifests=app_manifests, auth_v=auth_v)
+    polish_v = None
+    if (root / "css/mdm1-pro-polish.css").is_file() and (root / "js/mdm1-pro-polish.js").is_file():
+        polish_v = (asset_version(root, "css/mdm1-pro-polish.css"), asset_version(root, "js/mdm1-pro-polish.js"))
+    work = partial(process, menu=menu, v3d=v3d, write=args.write, app_manifests=app_manifests, auth_v=auth_v,
+                   root=root, polish_v=polish_v)
     with ProcessPoolExecutor() as pool:
         for p, (skipped, menu_added) in zip(pages, pool.map(work, pages, chunksize=64)):
             if skipped:
@@ -278,7 +441,8 @@ def main() -> int:
             added += int(menu_added)
             carded += 1
     print(f"{'written' if args.write else 'dry-run'}: {len(pages)} pages, menu added to {added}, share card on {carded}, "
-          f"per-app PWA on {len(app_manifests)}, 3D layer {'on' if v3d else 'skipped (bundle missing)'}")
+          f"per-app PWA on {len(app_manifests)}, 3D layer {'on' if v3d else 'skipped (bundle missing)'}, "
+          f"pro polish {'on' if polish_v else 'skipped (assets missing)'}, social meta on {carded}")
     return 0
 
 

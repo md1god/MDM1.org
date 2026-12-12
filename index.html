@@ -43,6 +43,48 @@
     overflow-x: hidden;
   }
 
+  /* ── SITE HEADER ── */
+  .mdm1-home-header {
+    position: sticky; top: 0; z-index: 150;
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    padding: .7rem 1.25rem;
+    background: rgba(5,4,3,.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(201,168,76,.25);
+  }
+  .mdm1-home-brand {
+    color: var(--gold-bright); font-weight: 900; font-size: 1.05rem;
+    text-decoration: none; white-space: nowrap;
+  }
+  .mdm1-home-brand span { color: var(--gold); }
+  .mdm1-home-nav {
+    display: flex; gap: .35rem; overflow-x: auto; scrollbar-width: none;
+  }
+  .mdm1-home-nav::-webkit-scrollbar { display: none; }
+  .mdm1-home-nav a {
+    color: var(--light); text-decoration: none; white-space: nowrap;
+    padding: .45rem .8rem; border-radius: 999px; font-size: .9rem;
+  }
+  .mdm1-home-nav a:hover { background: rgba(201,168,76,.12); color: var(--gold-bright); }
+  @media (max-width: 640px) {
+    .mdm1-home-header { padding: .6rem .9rem; }
+    .mdm1-home-nav a { padding: .4rem .65rem; font-size: .85rem; }
+  }
+  .hero-brand {
+    max-width: 680px; margin: 0 auto 1rem;
+    color: var(--gold-bright); font-weight: 800; line-height: 1.9;
+    font-size: clamp(.95rem, 2.5vw, 1.1rem);
+  }
+  .hero-actions {
+    display: flex; gap: .8rem; justify-content: center; flex-wrap: wrap;
+    margin-top: 1.6rem;
+  }
+  .hero-actions .cta-btn { margin-top: 0; }
+  .cta-btn.secondary {
+    background: transparent; color: var(--gold-bright);
+    border: 1px solid rgba(201,168,76,.55); box-shadow: none;
+  }
+
   /* ══════════════════════════════
      MUSIC BUTTON — ثابت في الزاوية
   ══════════════════════════════ */
@@ -410,6 +452,17 @@
 </script>
 </head>
 <body>
+<header class="mdm1-home-header">
+  <a class="mdm1-home-brand" href="/" aria-label="MDM1.org — الصفحة الرئيسية">👁️ MDM1<span>.org</span></a>
+  <nav class="mdm1-home-nav" aria-label="التنقل الرئيسي">
+    <a href="/apps/">التطبيقات</a>
+    <a href="/tools/">الأدوات</a>
+    <a href="/academy/">الأكاديمية</a>
+    <a href="/world/">العالم</a>
+    <a href="/office/">المكتب</a>
+    <a href="/pages/hub-services.html">الخدمات</a>
+  </nav>
+</header>
 
 <!-- ══ MUSIC PROMPT — يظهر بعد الإنترو ══ -->
 <div id="music-prompt">
@@ -428,7 +481,7 @@
 </audio>
 
 <!-- ══ زر التحكم الثابت ══ -->
-<button id="music-btn" title="تشغيل / إيقاف الموسيقى" style="display:none;">🔇</button>
+<button id="music-btn" title="تشغيل / إيقاف الموسيقى" aria-label="تشغيل / إيقاف الموسيقى" aria-pressed="false" style="display:none;">🔇</button>
 
 <div id="particles"></div>
 
@@ -441,6 +494,7 @@
     <div class="coin-badge anim-float">
       👁️ <span> MD </span><span class="sub"> Son OF ADAM </span>
     </div>
+    <p class="hero-brand">MDM1.org — تطبيقات وأدوات ودورات مجانية تعمل في متصفحك</p>
     <span class="ch-label"> البداية • Genesis </span>
     <h1 class="ch-title glow-gold" style="font-size:clamp(2.5rem,8vw,5rem);">
     أول ظهور 
@@ -471,6 +525,11 @@
       <div class="sym"><span class="icon">🌎</span><span class="name">الأرض</span></div>
       <div class="sym"><span class="icon">🌞</span><span class="name">الشمس</span></div>
       <div class="sym"><span class="icon">📖</span><span class="name">الكتاب</span></div>
+    </div>
+    <div class="hero-actions" aria-label="روابط سريعة">
+      <a href="/apps/" class="cta-btn">🧩 استكشف التطبيقات</a>
+      <a href="/tools/" class="cta-btn secondary">🛠️ كل الأدوات</a>
+      <a href="/academy/" class="cta-btn secondary">🎓 ابدأ مجانًا في الأكاديمية</a>
     </div>
   </div>
 </section>
@@ -518,7 +577,7 @@
       </div>
     </div>
     <div class="coin-badge" style="width:90px;height:90px;font-size:.9rem;">
-     الله أحد <br><span></span> لَمْ يَلِدْ وَلَمْ يُولَد </span>
+     الله أحد <br> لَمْ يَلِدْ وَلَمْ يُولَد
     </div>
   </div>
 </section>
@@ -615,7 +674,7 @@
       هذا ليس صراعاً منقولا عبر حضارات أو دولتين و جيشين...<br>
       إنه <span class="glow-gold"> أقدم صراع في تاريخ البشرية </span>:<br>
       بين روح و نفس , بين قلب و هوى ، بين نور و ظلمات ، <br>
-      بين من يعرف الحقيقة <p></p> <span></span></span> <class> <span class="glow-red"> و من يدّعي المعرفة </span>
+      بين من يعرف الحقيقة <span class="glow-red">ومن يدّعي المعرفة</span>
     </p>
 
     <!-- ✦ فيديوهان جانبيان بدلاً من الصورتين ✦ -->
@@ -975,15 +1034,16 @@ document.getElementById('wp-btn').addEventListener('click', (e) => {
 <style>
   #mdm1m-btn{
     position:fixed; bottom:1.5rem; right:1.5rem; z-index:998;
-    width:48px; height:48px; border-radius:50%;
+    min-width:48px; height:48px; padding:0 1rem; border-radius:999px;
     border:1px solid rgba(201,168,76,0.5);
-    background:rgba(0,0,0,0.75);
+    background:rgba(0,0,0,0.82);
     backdrop-filter:blur(8px);
-    color:#c9a84c; font-size:1.3rem;
-    display:flex; align-items:center; justify-content:center;
+    color:#c9a84c; font-family:'Tajawal',sans-serif; font-size:.9rem; font-weight:700;
+    display:flex; align-items:center; justify-content:center; gap:.5rem;
     cursor:pointer; transition:border-color .3s, box-shadow .3s, transform .2s;
     box-shadow:0 0 15px rgba(201,168,76,0.1);
   }
+  #mdm1m-btn svg{ flex:none; }
   #mdm1m-btn:hover{ border-color:#c9a84c; box-shadow:0 0 25px rgba(201,168,76,.35); transform:scale(1.08); }
 
   #mdm1m-panel{
@@ -995,17 +1055,18 @@ document.getElementById('wp-btn').addEventListener('click', (e) => {
     border-radius:12px;
     padding:.75rem;
     backdrop-filter:blur(10px);
-    opacity:0; transform:translateY(12px);
+    opacity:0; transform:translateY(12px); visibility:hidden;
     pointer-events:none;
-    transition:opacity .25s ease, transform .25s ease;
+    transition:opacity .25s ease, transform .25s ease, visibility 0s linear .25s;
   }
-  #mdm1m-panel.is-open{ opacity:1; transform:translateY(0); pointer-events:auto; }
+  #mdm1m-panel.is-open{ opacity:1; transform:translateY(0); visibility:visible; pointer-events:auto; transition:opacity .25s ease, transform .25s ease; }
   #mdm1m-panel a{
-    display:block; padding:.55rem .6rem; border-radius:6px;
+    display:flex; align-items:center; min-height:44px; padding:.55rem .6rem; border-radius:6px;
     color:#e8d5a3; text-decoration:none; font-family:'Tajawal',sans-serif;
     font-size:.9rem; text-align:right; transition:background .2s, color .2s;
   }
   #mdm1m-panel a:hover{ background:rgba(201,168,76,.1); color:#f0c060; }
+  #mdm1m-panel a.is-current{ background:rgba(201,168,76,.14); color:#f0c060; box-shadow:inset -3px 0 0 #c9a84c; }
   #mdm1m-panel .mdm1m-sep{
     border-top:1px solid rgba(201,168,76,.15); margin:.4rem 0;
   }
@@ -1018,7 +1079,7 @@ document.getElementById('wp-btn').addEventListener('click', (e) => {
     width:100%; box-sizing:border-box; padding:.5rem .65rem;
     border-radius:8px; border:1px solid rgba(201,168,76,.35);
     background:rgba(255,255,255,.05); color:#e8d5a3;
-    font-family:'Tajawal',sans-serif; font-size:.85rem; outline:none;
+    font-family:'Tajawal',sans-serif; font-size:16px; outline:none;
   }
   #mdm1m-panel #mdm1m-q:focus{ border-color:#c9a84c; box-shadow:0 0 0 2px rgba(201,168,76,.15); }
   #mdm1m-panel #mdm1m-q::placeholder{ color:#9b8a63; }
@@ -1037,7 +1098,7 @@ document.getElementById('wp-btn').addEventListener('click', (e) => {
   }
 </style>
 
-<button id="mdm1m-btn" title="القائمة" aria-label="فتح قائمة الصفحات">🏛️</button>
+<button id="mdm1m-btn" title="القائمة" aria-label="فتح قائمة الصفحات" aria-controls="mdm1m-panel" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>القائمة</span></button>
 <nav id="mdm1m-panel">
   <div class="mdm1m-searchrow">
     <input id="mdm1m-q" type="search" placeholder="ابحث في كل التطبيقات والأدوات والصفحات…" aria-label="ابحث في كل التطبيقات والأدوات والصفحات" autocomplete="off">
