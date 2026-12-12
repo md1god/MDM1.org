@@ -14390,5 +14390,24 @@
     "title": "PackPilot",
     "date": "2026-12-12T07:00:00.000Z",
     "kind": "tool"
+  },
+  {
+    "number": 903,
+    "slug": "903",
+    "title": "RarePick — خطة مشروع كاملة",
+    "date": "2026-12-12T15:16:54.240Z",
+    "scoutId": "745d39ffcb",
+    "langs": [
+      "ar",
+      "en",
+      "es",
+      "pt",
+      "id",
+      "tr",
+      "fr",
+      "de",
+      "hi",
+      "ru"
+    ]
   }
 ]
