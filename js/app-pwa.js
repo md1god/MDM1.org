@@ -104,7 +104,9 @@
     main.title = 'تثبيت ' + appName + ' أو تحميل نسخة دون اتصال';
     main.setAttribute('aria-label', main.title);
     main.addEventListener('click', function () {
-      if (deferred && typeof deferred.prompt === 'function') { deferred.prompt(); return; }
+      if (deferred && typeof deferred.prompt === 'function') {
+        try { deferred.prompt(); return; } catch (e) { deferred = null; }
+      }
       togglePanel();
     });
     var close = document.createElement('button');
