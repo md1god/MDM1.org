@@ -621,6 +621,15 @@
    "date": "2026-12-11",
    "source": null,
    "source_url": null
+  },
+  {
+   "slug": "tone-frequency-generator",
+   "title": "مولّد النغمات ومطابق التردد الصوتي أونلاين",
+   "h1": "مولّد النغمات ومطابق التردد",
+   "description": "أداة مجانية لتوليد النغمات الصوتية ومطابقة التردد بدقة داخل المتصفح. اضبط الهرتز وشكل الموجة ومستوى الصوت واختبر الصوت فورًا.",
+   "date": "2026-12-12",
+   "source": "Show HN: Tinnitus frequency finder and audio notch tool",
+   "source_url": "https://news.ycombinator.com/item?id=50541568"
   }
  ],
  "seen": [
@@ -739,6 +748,8 @@
   "evergreen:random-name-and-password-generator",
   "hn:50799160",
   "hn:50548161",
-  "hn:50713581"
+  "hn:50713581",
+  "hn:50541568",
+  "hn:50491545"
  ]
 }

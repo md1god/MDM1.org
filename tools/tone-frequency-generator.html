@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مولّد النغمات ومطابق التردد الصوتي أونلاين | MDM1</title>
+<meta name="description" content="أداة مجانية لتوليد النغمات الصوتية ومطابقة التردد بدقة داخل المتصفح. اضبط الهرتز وشكل الموجة ومستوى الصوت واختبر الصوت فورًا.">
+<link rel="canonical" href="https://mdm1.org/tools/tone-frequency-generator.html">
+<meta property="og:title" content="مولّد النغمات ومطابق التردد الصوتي أونلاين">
+<meta property="og:description" content="أداة مجانية لتوليد النغمات الصوتية ومطابقة التردد بدقة داخل المتصفح. اضبط الهرتز وشكل الموجة ومستوى الصوت واختبر الصوت فورًا.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/tools/tone-frequency-generator.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "مولّد النغمات ومطابق التردد", "url": "https://mdm1.org/tools/tone-frequency-generator.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف أستخدم مولّد النغمات لمطابقة تردد معين؟", "acceptedAnswer": {"@type": "Answer", "text": "حرّك شريط التردد أو أدخل القيمة يدويًا بالهرتز، ثم اضغط زر التشغيل واستمع للنغمة. استخدم زري الزيادة والنقصان للضبط الدقيق حتى تصل إلى التردد الأقرب لما تريد مطابقته."}}, {"@type": "Question", "name": "هل تعمل الأداة بدون اتصال بالإنترنت؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، بعد فتح الصفحة يعمل توليد الصوت محليًا داخل المتصفح باستخدام واجهات الصوت المدمجة، دون إرسال أي بيانات أو الحاجة إلى اتصال خارجي."}}, {"@type": "Question", "name": "ما الفرق بين أشكال الموجة المتاحة؟", "acceptedAnswer": {"@type": "Answer", "text": "الموجة الجيبية تعطي صوتًا ناعمًا ونقيًا، بينما المربعة والمنشارية والمثلثية تنتج طبقات ترددية إضافية تجعل الصوت أكثر حدة أو غنى، وهو ما يساعد في الاختبار والمقارنة."}}, {"@type": "Question", "name": "لماذا لا أسمع أي صوت عند الضغط على التشغيل؟", "acceptedAnswer": {"@type": "Answer", "text": "تأكد من رفع مستوى الصوت في الأداة وعلى جهازك، وأن السماعات أو مكبر الصوت يعملان. بعض المتصفحات تتطلب تفاعلًا مباشرًا مثل الضغط على زر قبل السماح بتشغيل الصوت."}}, {"@type": "Question", "name": "هل يتم حفظ بياناتي أو تسجيل الصوت؟", "acceptedAnswer": {"@type": "Answer", "text": "لا. الأداة تعمل بالكامل على جهازك ولا ترفع ملفات ولا تسجل الصوت ولا ترسل أي معلومات إلى خادم."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/tools/" class="nav-back">كل الأدوات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · أدوات مجانية</div>
+  <h1 class="page-title">مولّد النغمات ومطابق التردد</h1>
+  <p class="page-sub">أداة مجانية لتوليد النغمات الصوتية ومطابقة التردد بدقة داخل المتصفح. اضبط الهرتز وشكل الموجة ومستوى الصوت واختبر الصوت فورًا.</p>
+</header>
+<main class="page-content">
+<div class="tool"><div class="card"><p>إجابة سريعة: تُمكّنك هذه الأداة من توليد نغمة صوتية واختيار ترددها بدقة داخل متصفحك دون الحاجة إلى تثبيت برامج أو اتصال بالإنترنت. يمكنك تحريك شريط التردد أو إدخال القيمة يدويًا، ثم اختيار شكل الموجة وضبط مستوى الصوت والاستماع فورًا لتحديد النغمة الأقرب لما تسمعه. تفيد الأداة الموسيقيين ومهندسي الصوت وأي شخص يريد اختبار السماعات أو مطابقة تردد معين أو استكشاف نطاق السمع بطريقة بسيطة وسريعة. كل العمليات تتم محليًا على جهازك، ما يحافظ على خصوصيتك ويمنحك نتيجة فورية مع إمكانية الإيقاف والتشغيل بضغطة واحدة.</p>
+<div class="tool-card">
+  <label for="freq">التردد (هرتز)</label>
+  <input type="range" id="freq" min="20" max="12000" value="440">
+  <label for="freqNum">قيمة التردد يدويًا</label>
+  <input type="number" id="freqNum" min="20" max="12000" value="440">
+
+  <label for="wave">شكل الموجة</label>
+  <select id="wave">
+    <option value="sine">جيبية (Sine)</option>
+    <option value="square">مربعة (Square)</option>
+    <option value="sawtooth">منشارية (Sawtooth)</option>
+    <option value="triangle">مثلثية (Triangle)</option>
+  </select>
+
+  <label for="vol">مستوى الصوت: <span id="volLabel">20%</span></label>
+  <input type="range" id="vol" min="0" max="100" value="20">
+
+  <div class="actions">
+    <button type="button" id="toggleBtn">تشغيل النغمة</button>
+    <button type="button" id="downBtn">-10 هرتز</button>
+    <button type="button" id="upBtn">+10 هرتز</button>
+    <button type="button" id="resetBtn">إعادة الضبط</button>
+  </div>
+
+  <div class="out" id="out">الحالة: متوقفة · التردد الحالي: 440 هرتز · النوتة التقريبية: A4 · الموجة: جيبية · الصوت: 20%</div>
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف أستخدم مولّد النغمات لمطابقة تردد معين؟</h3><p>حرّك شريط التردد أو أدخل القيمة يدويًا بالهرتز، ثم اضغط زر التشغيل واستمع للنغمة. استخدم زري الزيادة والنقصان للضبط الدقيق حتى تصل إلى التردد الأقرب لما تريد مطابقته.</p><h3>هل تعمل الأداة بدون اتصال بالإنترنت؟</h3><p>نعم، بعد فتح الصفحة يعمل توليد الصوت محليًا داخل المتصفح باستخدام واجهات الصوت المدمجة، دون إرسال أي بيانات أو الحاجة إلى اتصال خارجي.</p><h3>ما الفرق بين أشكال الموجة المتاحة؟</h3><p>الموجة الجيبية تعطي صوتًا ناعمًا ونقيًا، بينما المربعة والمنشارية والمثلثية تنتج طبقات ترددية إضافية تجعل الصوت أكثر حدة أو غنى، وهو ما يساعد في الاختبار والمقارنة.</p><h3>لماذا لا أسمع أي صوت عند الضغط على التشغيل؟</h3><p>تأكد من رفع مستوى الصوت في الأداة وعلى جهازك، وأن السماعات أو مكبر الصوت يعملان. بعض المتصفحات تتطلب تفاعلًا مباشرًا مثل الضغط على زر قبل السماح بتشغيل الصوت.</p><h3>هل يتم حفظ بياناتي أو تسجيل الصوت؟</h3><p>لا. الأداة تعمل بالكامل على جهازك ولا ترفع ملفات ولا تسجل الصوت ولا ترسل أي معلومات إلى خادم.</p></section><p class="src">فكرة الأداة مستوحاة من اتجاه رائج: <a href="https://news.ycombinator.com/item?id=50541568" rel="nofollow noopener" target="_blank">Show HN: Tinnitus frequency finder and audio notch tool</a> — الكود والتصميم مكتوبان من الصفر.</p><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل الأدوات</a> · <a href="/pages/index.html" class="glow-gold">كل الصفحات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">أدوات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="isometric-city-studio.html" style="color:var(--gold-bright);font-weight:700">مولّد مدينة بمنظور مائل</a><span style="opacity:.75"> — أنشئ مخطط مدينة مصغّرة بمنظور مائل داخل المتصفح: اختر الكثافة والحجم والألوان، وأضف أسماء الشوارع، ثم صدّر…</span></li><li style="margin:.5rem 0"><a href="password-generator.html" style="color:var(--gold-bright);font-weight:700">مولّد كلمات مرور قوية مع مقياس القوة داخل المتصفح</a><span style="opacity:.75"> — أنشئ كلمة مرور عشوائية قوية داخل متصفحك مع مقياس فوري للقوة وطول قابل للتخصيص وأنواع أحرف ورموز متعددة، دون…</span></li><li style="margin:.5rem 0"><a href="random-name-password-generator.html" style="color:var(--gold-bright);font-weight:700">مولّد كلمات مرور وأسماء مستخدمين عشوائية آمنة</a><span style="opacity:.75"> — أنشئ كلمات مرور قوية وأسماء مستخدمين عشوائية وأرقام PIN آمنة داخل متصفحك، مع مقياس قوة فوري وخيارات مرنة. لا…</span></li><li style="margin:.5rem 0"><a href="trip-fuel-cost-calculator.html" style="color:var(--gold-bright);font-weight:700">حاسبة تكلفة الرحلة والبنزين حسب المسافة واستهلاك السيارة…</a><span style="opacity:.75"> — احسب تكلفة البنزين للرحلة بدقة بناءً على المسافة، واستهلاك السيارة، وسعر اللتر لتعرف المبلغ المطلوب قبل…</span></li><li style="margin:.5rem 0"><a href="typing-speed-test-arabic.html" style="color:var(--gold-bright);font-weight:700">اختبار سرعة الكتابة</a><span style="opacity:.75"> — اختبر سرعة كتابتك خلال دقيقة واحدة مع نص عشوائي قصير، ونتيجة فورية للكلمات في الدقيقة والدقة وعدد الأخطاء…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل الأدوات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-12 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+(function(){
+  var ctx=null,osc=null,gain=null,playing=false;
+  var freq=document.getElementById('freq');
+  var freqNum=document.getElementById('freqNum');
+  var wave=document.getElementById('wave');
+  var vol=document.getElementById('vol');
+  var volLabel=document.getElementById('volLabel');
+  var toggleBtn=document.getElementById('toggleBtn');
+  var downBtn=document.getElementById('downBtn');
+  var upBtn=document.getElementById('upBtn');
+  var resetBtn=document.getElementById('resetBtn');
+  var out=document.getElementById('out');
+
+  function clamp(v,min,max){return Math.min(max,Math.max(min,v));}
+  function waveName(v){return {sine:'جيبية',square:'مربعة',sawtooth:'منشارية',triangle:'مثلثية'}[v]||v;}
+  function currentFreq(){var v=parseInt(freqNum.value,10); if(isNaN(v)) v=parseInt(freq.value,10); if(isNaN(v)) v=440; return clamp(v,20,12000);}
+  function noteName(f){
+    var notes=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+    var n=Math.round(12*Math.log(f/440)/Math.log(2))+69;
+    var name=notes[((n%12)+12)%12];
+    var oct=Math.floor(n/12)-1;
+    return name+oct;
+  }
+  function updateOut(){
+    var f=currentFreq();
+    volLabel.textContent=vol.value+'%';
+    out.textContent='الحالة: '+(playing?'قيد التشغيل':'متوقفة')+' · التردد الحالي: '+f+' هرتز · النوتة التقريبية: '+noteName(f)+' · الموجة: '+waveName(wave.value)+' · الصوت: '+vol.value+'%';
+  }
+  function ensureAudio(){
+    if(!ctx){
+      var AC=window.AudioContext||window.webkitAudioContext;
+      if(!AC){out.textContent='المتصفح لا يدعم تشغيل الصوت في هذه البيئة.'; return false;}
+      ctx=new AC();
+      gain=ctx.createGain();
+      gain.connect(ctx.destination);
+    }
+    return true;
+  }
+  function applyAudio(){
+    var f=currentFreq();
+    if(gain) gain.gain.value=(parseInt(vol.value,10)||0)/100;
+    if(osc && ctx){
+      try{osc.frequency.setValueAtTime(f,ctx.currentTime);}catch(e){}
+      try{osc.type=wave.value;}catch(e){}
+    }
+    updateOut();
+  }
+  function setFreq(v,source){
+    v=clamp(parseInt(v,10)||440,20,12000);
+    freq.value=String(v);
+    if(source!=='num') freqNum.value=String(v);
+    applyAudio();
+  }
+  function start(){
+    if(!ensureAudio()) return;
+    if(ctx.state==='suspended' && ctx.resume) ctx.resume();
+    if(osc) stopOscOnly();
+    osc=ctx.createOscillator();
+    gain.gain.value=(parseInt(vol.value,10)||0)/100;
+    osc.type=wave.value;
+    osc.frequency.setValueAtTime(currentFreq(),ctx.currentTime);
+    osc.connect(gain);
+    osc.start();
+    playing=true;
+    toggleBtn.textContent='إيقاف النغمة';
+    updateOut();
+  }
+  function stopOscOnly(){
+    if(osc){
+      try{osc.stop();}catch(e){}
+      try{osc.disconnect();}catch(e){}
+      osc=null;
+    }
+  }
+  function stop(){
+    stopOscOnly();
+    playing=false;
+    toggleBtn.textContent='تشغيل النغمة';
+    updateOut();
+  }
+
+  toggleBtn.addEventListener('click',function(){ if(playing) stop(); else start(); });
+  freq.addEventListener('input',function(){ setFreq(freq.value,'range'); });
+  freqNum.addEventListener('input',function(){
+    var v=parseInt(freqNum.value,10);
+    if(isNaN(v)) return;
+    v=clamp(v,20,12000);
+    freq.value=String(v);
+    applyAudio();
+  });
+  freqNum.addEventListener('change',function(){ setFreq(freqNum.value,'numChange'); });
+  wave.addEventListener('change',function(){ applyAudio(); });
+  vol.addEventListener('input',function(){ applyAudio(); });
+  downBtn.addEventListener('click',function(){ setFreq(currentFreq()-10,'btn'); });
+  upBtn.addEventListener('click',function(){ setFreq(currentFreq()+10,'btn'); });
+  resetBtn.addEventListener('click',function(){ setFreq(440,'btn'); wave.value='sine'; vol.value='20'; if(playing){ stop(); } applyAudio(); });
+
+  updateOut();
+})();
+</script>
+</body>
+</html>
