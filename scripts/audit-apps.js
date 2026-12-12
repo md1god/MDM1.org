@@ -9,6 +9,11 @@
  *   - mixed content: http:// script/img/iframe sources
  *   - credential risk: password fields inside GET forms
  *   - missing page basics: doctype, lang, viewport, title, description
+ *   - inline event handler attributes (onclick=, onerror=, onmouseover=, ...)
+ *     - a real risk: strict CSP forbids unsafe-inline handlers, so these
+ *       pages need event listeners attached from an external script instead
+ *   - inline script blocks without event handler attributes are informational
+ *     only (they contain no inline handlers).
  *
  * Usage: node scripts/audit-apps.js [--fix] [--json data/apps-audit.json]
  * --fix only applies provably safe rewrites (rel=noopener on _blank links).
@@ -49,6 +54,7 @@ const HTTP_SRC = /\b(?:src|href)\s*=\s*["']http:\/\/([^"']+)["']/gi;
 const JS_URL = /\b(?:href|src)\s*=\s*["']javascript:/gi;
 const GET_FORM = /<form\b[^>]*\bmethod\s*=\s*["']get["'][^>]*>[\s\S]*?<\/form>/gi;
 const PASSWORD_FIELD = /type\s*=\s*["']password["']/i;
+const EVENT_HANDLER_ATTR = /\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*')/gi;
 
 let fixed = 0;
 for (const file of files) {
@@ -89,7 +95,16 @@ for (const file of files) {
   }
 
   const inlineScripts = (text.match(/<script(?![^>]*\bsrc=)[^>]*>/gi) || []).length;
-  if (inlineScripts) add(file, 'inline-scripts', inlineScripts + ' inline script block(s)', 'info');
+  if (inlineScripts) add(file, 'inline-scripts', inlineScripts + ' inline script block(s) (informational)', 'info');
+  /* Real risk: inline event handler attributes (onclick=, onerror=, ...).
+     Strict CSP forbids unsafe-inline handlers, so such pages must move the
+     handlers into an external script's addEventListener calls. */
+  const eventHandlerAttrs = [];
+  for (const m of text.matchAll(EVENT_HANDLER_ATTR)) {
+    const name = (m[0].match(/\son[a-z]+/g) || [])[0].trim();
+    if (!eventHandlerAttrs.includes(name)) eventHandlerAttrs.push(name);
+  }
+  if (eventHandlerAttrs.length) add(file, 'inline-event-handlers', 'inline event handler attribute(s): ' + eventHandlerAttrs.join(', '), 'high');
 
   if (FIX) fs.writeFileSync(file, text);
 }
