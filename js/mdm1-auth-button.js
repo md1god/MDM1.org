@@ -195,13 +195,29 @@
 
   // Show only the OAuth providers actually enabled in Supabase, so nobody is offered a
   // button that can only fail (this project has Google on; Microsoft/Apple are off).
+  function providerOn(name) {
+    if (typeof window.oauthProviderEnabled === "function") return window.oauthProviderEnabled(name);
+    // Older cached copies of js/supabase-client.js do not expose oauthProviderEnabled yet;
+    // read the same settings endpoint through the client that is already on the page.
+    var c = window.supabase;
+    if (!c || !c.supabaseUrl || !c.supabaseKey || typeof fetch !== "function") return Promise.resolve(true);
+    if (!settingsP) {
+      settingsP = fetch(c.supabaseUrl + "/auth/v1/settings", { headers: { apikey: c.supabaseKey }, cache: "no-store" })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .catch(function () { return null; });
+    }
+    return settingsP.then(function (j) {
+      if (!j) { settingsP = null; return true; }
+      return j.external && typeof j.external[name] === "boolean" ? j.external[name] : true;
+    });
+  }
   function syncProviders() {
-    if (providersSynced || typeof window.oauthProviderEnabled !== "function") return;
+    if (providersSynced) return;
     providersSynced = true;
     var pairs = [["google", "google"], ["microsoft", "azure"], ["apple", "apple"]];
     var left = pairs.length, shown = false;
     pairs.forEach(function (pair) {
-      window.oauthProviderEnabled(pair[1]).then(function (on) {
+      providerOn(pair[1]).then(function (on) {
         var b = q('[data-p="' + pair[0] + '"]');
         if (b) b.style.display = on ? "" : "none";
         if (on) shown = true;
@@ -297,7 +313,7 @@
     if (backendP) return backendP;
     backendP = loadLib().then(function (ok) {
       if (!ok) return false;
-      if (!sb() || typeof window.signInWithProvider !== "function") return loadScript("/js/supabase-client.js");
+      if (!sb() || typeof window.signInWithProvider !== "function") return loadScript("/js/supabase-client.js?v=20261212oauth");
       return true;
     }).then(function () { return !!sb() && typeof window.signInWithProvider === "function"; })
       .catch(function () { return false; });

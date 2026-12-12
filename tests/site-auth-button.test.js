@@ -29,7 +29,10 @@ test('the dialog offers Google plus email, and the account button mirrors the se
 test('OAuth providers that are disabled in Supabase are hidden instead of failing', () => {
   assert.match(supabase, /window\.oauthProviderEnabled = providerEnabled/);
   assert.match(button, /ensureBackend\(\)\.then\(syncProviders\)/);
-  assert.match(button, /oauthProviderEnabled\(pair\[1\]\)/);
+  assert.match(button, /function providerOn\(name\)/);
+  assert.match(button, /oauthProviderEnabled\(name\)/);
+  assert.match(button, /c\.supabaseUrl \+ "\/auth\/v1\/settings"/);
+  assert.match(button, /providerOn\(pair\[1\]\)/);
   assert.match(button, /b\.style\.display = on \? "" : "none"/);
   assert.match(button, /providersSynced/);
 });
