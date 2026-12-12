@@ -109,6 +109,12 @@ TOPCTA_RE = re.compile(r'<a\b[^>]*class="[^"]*mdm1-topcta[^"]*"[^>]*>.*?</a>', r
 
 
 def clean(text: str, rel: str = '') -> str:
+    # pages/ATM.html IS the wallet page: its wallet scripts, provider brand
+    # names and token symbols are the product itself. Scrubbing them breaks
+    # wallet connection entirely in the published artifact (verified live),
+    # so this one page is exempt and published exactly as authored.
+    if rel.replace('\\', '/').endswith('pages/ATM.html'):
+        return text
     protected: list[str] = []
 
     def stash(m: re.Match[str]) -> str:

@@ -68,6 +68,11 @@ test('WalletConnect resolves via its real UMD global and the fallback loader che
     'fallback must not re-execute the bundle (would reset its exports and re-register web components)');
 });
 
+test('the deploy currency scrub exempts the ATM wallet page itself', () => {
+  const strip = fs.readFileSync(path.join(ROOT, 'scripts/strip_currency_terms.py'), 'utf8');
+  assert.match(strip, /endswith\('pages\/ATM\.html'\)/);
+});
+
 test('viewport does not disable pinch zoom', () => {
   assert.doesNotMatch(atm, /maximum-scale/);
 });
