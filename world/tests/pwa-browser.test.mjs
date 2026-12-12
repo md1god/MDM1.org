@@ -63,16 +63,19 @@ test('address bar sends multi-word searches to DuckDuckGo in a real browser tab'
   await context.close();
 });
 
-test('Google sign-in shortcut opens the official Accounts page in a top-level tab',async () => {
+test('Google sign-in starts the Supabase PKCE flow for this origin',async () => {
   const {context,page} = await newWorldPage();
   const link = page.locator('#world-google-login');
   assert.equal(await link.getAttribute('href'),'https://accounts.google.com/');
   assert.equal(await link.getAttribute('target'),'_blank');
-  const newPage = context.waitForEvent('page');
   await link.click();
-  const tab = await newPage;
-  await tab.waitForLoadState('domcontentloaded');
-  assert.equal(new URL(tab.url()).hostname,'accounts.google.com');
+  await page.waitForURL(/\/auth\/v1\/authorize/, { timeout: 15000 });
+  const opened = new URL(page.url());
+  assert.match(opened.hostname, /supabase\.co$/);
+  assert.equal(opened.searchParams.get('provider'),'google');
+  assert.equal(opened.searchParams.get('code_challenge_method'),'s256');
+  assert.ok(opened.searchParams.get('code_challenge'), 'PKCE challenge must be present');
+  assert.equal(opened.searchParams.get('redirect_to'), baseUrl + '/world/');
   await context.close();
 });
 
