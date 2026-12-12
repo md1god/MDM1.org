@@ -87,7 +87,7 @@
     ".msg{min-height:1.3rem;margin-top:.5rem;font-size:.9rem}.msg.err{color:#ff8a8a}.msg.ok{color:#8fe3a0}" +
     ".legal{margin:.9rem 0 0;font-size:.78rem;opacity:.6}.legal a{color:#e8c96a}";
 
-  var host, root, fab, ov, signedEmail = "", pendingEmail = "", lastDragEnd = 0;
+  var host, root, fab, ov, signedEmail = "", pendingEmail = "", lastDragEnd = 0, providersSynced = false;
 
   function q(sel) { return root.querySelector(sel); }
   function msg(text, kind) { var m = q(".msg"); if (m) { m.textContent = text || ""; m.className = "msg" + (kind ? " " + kind : ""); } }
@@ -185,8 +185,32 @@
     requestAnimationFrame(frame);
   }
 
-  function open() { ov.classList.add("open"); view(signedEmail ? "signed" : "choose"); var b = q(".view.on .b, .view.on input"); if (b) { try { b.focus(); } catch (e) {} } }
+  function open() {
+    ov.classList.add("open");
+    view(signedEmail ? "signed" : "choose");
+    var b = q(".view.on .b, .view.on input"); if (b) { try { b.focus(); } catch (e) {} }
+    ensureBackend().then(syncProviders).catch(function () {});
+  }
   function close() { ov.classList.remove("open"); try { fab.focus(); } catch (e) {} }
+
+  // Show only the OAuth providers actually enabled in Supabase, so nobody is offered a
+  // button that can only fail (this project has Google on; Microsoft/Apple are off).
+  function syncProviders() {
+    if (providersSynced || typeof window.oauthProviderEnabled !== "function") return;
+    providersSynced = true;
+    var pairs = [["google", "google"], ["microsoft", "azure"], ["apple", "apple"]];
+    var left = pairs.length, shown = false;
+    pairs.forEach(function (pair) {
+      window.oauthProviderEnabled(pair[1]).then(function (on) {
+        var b = q('[data-p="' + pair[0] + '"]');
+        if (b) b.style.display = on ? "" : "none";
+        if (on) shown = true;
+      }).catch(function () { shown = true; }).then(function () {
+        left--;
+        if (left === 0) { var or = q(".or"); if (or) or.style.display = shown ? "" : "none"; }
+      });
+    });
+  }
 
   function paint() {
     fab.classList.toggle("in", !!signedEmail);
