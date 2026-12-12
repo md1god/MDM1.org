@@ -126,6 +126,9 @@
   function relay(action, payload, opts) {
     if (!nativeFetch) return Promise.reject(new Error('هذا المتصفح لا يدعم fetch.'));
     var url = String((CFG.messaging && CFG.messaging.relayUrl) || '').replace(/\/+$/, '');
+    /* The pre-separation default pointed at office-relay, deleted on
+       2026-12-06; a stale cached config must not resurrect it. */
+    if (url === 'https://fksjltytevcmpjxzamhp.supabase.co/functions/v1/office-relay') url = '';
     if (!url) return Promise.reject(new Error('Relay URL غير مهيّأ.'));
     opts = opts || {};
     var tokenPromise = opts.publicAction ? Promise.resolve('') : ensureToken();

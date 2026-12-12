@@ -3,6 +3,8 @@
       var token = new URLSearchParams(location.search).get('t') || '';
       var cfg = window.OFFICE_CONFIG || {};
       var url = String((cfg.messaging && cfg.messaging.relayUrl) || '').replace(/\/+$/, '');
+      /* Pre-separation default pointed at the deleted office-relay function. */
+      if (url === 'https://fksjltytevcmpjxzamhp.supabase.co/functions/v1/office-relay') url = '';
       function esc(s) { if (window.MDM1Sanitize && window.MDM1Sanitize.esc) return window.MDM1Sanitize.esc(s); return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
       function num(n) { return Number(n || 0).toFixed(2); }
       function fail(title, msg) {
