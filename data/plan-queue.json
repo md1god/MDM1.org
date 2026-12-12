@@ -407,6 +407,18 @@
    "detail": "The core needs a server, user accounts, email sending, payment links, and storage of clients' personal invoice data, so it cannot run as a client-side page.",
    "date": "2026-12-11",
    "title": "BillNudge — خطة مشروع كاملة"
+  },
+  "839": {
+   "status": "skipped",
+   "detail": "The core is a web search engine with source links, student/teacher accounts, and a paid Pro plan—it requires a server, accounts, payments, and network calls, none of which a client-side page can provi",
+   "date": "2026-12-12",
+   "title": "LitGuard — خطة مشروع كاملة"
+  },
+  "429": {
+   "status": "skipped",
+   "detail": "الخطة تتطلب حسابات مستخدمين (بريد وكلمة مرور)، ومزامنة سحابية للتقدم بين الأجهزة، ونموذج دفع للباقة المدفوعة، ولا يمكن تنفيذ جوهرها كصفحة جهة عميل فقط دون خادم أو تخزين شخصي.",
+   "date": "2026-12-12",
+   "title": "GeoAnchor — خطة مشروع كاملة"
   }
  },
  "failed": {
@@ -463,12 +475,14 @@
   "183": 1,
   "373": 1,
   "429": 2,
-  "146": 2,
-  "157": 1,
-  "227": 1,
-  "283": 1,
-  "303": 1,
-  "379": 1
+  "146": 3,
+  "157": 2,
+  "227": 2,
+  "283": 2,
+  "303": 2,
+  "379": 2,
+  "901": 1,
+  "403": 1
  },
  "demand": {
   "99": 40,
@@ -1234,6 +1248,12 @@
   "890": 30,
   "892": 18,
   "893": 62,
-  "894": 28
+  "894": 28,
+  "896": 20,
+  "897": 45,
+  "898": 50,
+  "900": 40,
+  "901": 72,
+  "902": 15
  }
 }
