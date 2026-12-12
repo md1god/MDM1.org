@@ -50,8 +50,6 @@ def page(title, desc, canon, body, ld=None, extra_head=""):
 <style>.gm{{max-width:980px;margin:0 auto;padding:1rem}}.gm h1{{color:var(--gold-bright,#f0c060)}}
 .gm .frame{{position:relative;width:100%;aspect-ratio:4/3;background:#000;border:1px solid var(--gold-dim,#8b6914);border-radius:12px;overflow:hidden}}
 .gm .frame iframe{{position:absolute;inset:0;width:100%;height:100%;border:0}}
-.gm .play{{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:.8rem;cursor:pointer;background-size:cover;background-position:center;color:#fff;border:0;width:100%}}
-.gm .play span{{background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font-weight:700;border-radius:50px;padding:.8rem 2rem;font-size:1.1rem}}
 .gm .grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.8rem;margin-top:1rem}}
 .gm .grid a{{display:block;text-decoration:none;color:var(--light,#eee);font-size:.85rem}}
 .gm .grid img{{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;display:block}}
@@ -102,13 +100,12 @@ def main() -> int:
         desc = (f"Play {title} free online in your browser - a {cat.lower()} game ({', '.join(tags[:4])}). "
                 f"العب {title} مجانًا أونلاين بدون تحميل - لعبة {cat}.")[:300]
         body = f'''<h1>{E(title)} <small style="font-size:.5em;opacity:.8">— العب مجانًا / Play free</small></h1>
-<div class="frame" id="fr"><button class="play" id="pl" style="background-image:linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,.45)),url('{E(g["thumb"])}')" aria-label="Play {E(title)}"><span>▶ Play · ابدأ اللعب</span></button></div>
+<div class="frame" id="fr" style="background-image:url('{E(g["thumb"])}');background-size:cover;background-position:center"><iframe src="{E(g["url"])}" sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-pointer-lock" allow="fullscreen; autoplay; gamepad; pointer-lock" allowfullscreen title="{E(title)}"></iframe></div>
 <p style="margin-top:1rem">{E(title)} is a free online {E(cat.lower())} game that runs in your browser on desktop and mobile - no download or sign-up needed.
 لعبة <b>{E(cat)}</b> مجانية تعمل مباشرة من المتصفح على الكمبيوتر والجوال دون تحميل أو تسجيل.</p>
 <div class="tags">{''.join(f'<a href="/games/category-{slugify(cat)}-1.html">{E(t)}</a>' for t in tags)}</div>
 <h2>More {E(cat)} games · ألعاب مشابهة</h2>
-<div class="grid">{''.join(card(x, slug_of) for x in related)}</div>
-<script>document.getElementById('pl').onclick=function(){{var f=document.createElement('iframe');f.src={json.dumps(g["url"]).replace("<", "\\u003c")};f.allow='fullscreen; autoplay; gamepad';f.setAttribute('allowfullscreen','');f.setAttribute('sandbox','allow-scripts allow-same-origin allow-popups allow-forms allow-pointer-lock');f.title={json.dumps(title)};f.loading='lazy';document.getElementById('fr').replaceChildren(f);}};</script>'''
+<div class="grid">{''.join(card(x, slug_of) for x in related)}</div>'''
         ld = {"@context": "https://schema.org", "@type": "VideoGame", "name": title, "url": canon, "image": g["thumb"],
               "genre": cat, "playMode": "SinglePlayer", "gamePlatform": "Web browser", "inLanguage": "en",
               "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}
