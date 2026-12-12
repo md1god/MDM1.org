@@ -54,6 +54,7 @@ HAS_MANIFEST = re.compile(r'<link\b[^>]*\brel=["\']manifest["\']', re.I)
 TITLE_RE = re.compile(r'<title[^>]*>([\s\S]*?)</title>', re.I)
 GENERIC_NAV_RULE = re.compile(r'(^|[};,\s>])nav\s*[{,]')
 HAS_3D = re.compile(r'js/mdm1-3d\.js', re.I)
+HAS_AUTH = re.compile(r'js/mdm1-auth-button\.js', re.I)
 
 
 def app_manifest_for(rel_key: str | None, manifests: dict[str, str]) -> str | None:
@@ -150,7 +151,8 @@ def card_tags(text: str) -> tuple[str, list[str]]:
 
 
 def transform(text: str, menu: dict[str, str], v3d: tuple[str, str] | None = None, skip_music: bool = False,
-              app_manifest: str | None = None, rel_key: str | None = None, slug: str | None = None) -> str:
+              app_manifest: str | None = None, rel_key: str | None = None, slug: str | None = None,
+              auth_v: str | None = None) -> str:
     # A bare, never-closed <nav> right before another <nav> swallows the whole page (and a fixed button with it).
     if len(re.findall(r"<nav\b", text, re.I)) > len(re.findall(r"</nav>", text, re.I)):
         text = re.sub(r"<nav>\s*(?=<nav\b)", "", text, count=1, flags=re.I)
@@ -202,6 +204,9 @@ def transform(text: str, menu: dict[str, str], v3d: tuple[str, str] | None = Non
     if not skip_music and "js/music-resume.js" not in text:      # same song + position when moving between pages
         pos = list(re.finditer(r"</\s*body\s*>", text, re.I))[-1].start()
         text = text[:pos] + '<script src="/js/music-resume.js"></script>\n' + text[pos:]
+    if auth_v and not HAS_AUTH.search(text):   # site-wide sign-in button (Google / Microsoft / email code); skips pages with their own account panel at runtime
+        pos = list(re.finditer(r"</\s*body\s*>", text, re.I))[-1].start()
+        text = text[:pos] + f'<script src="/js/mdm1-auth-button.js?v={auth_v}" defer></script>\n' + text[pos:]
     if v3d and not HAS_3D.search(text):   # interactive 3D layer: ambient galaxy, gateways, card tilt (see scripts/3d/)
         pos = list(re.finditer(r"</\s*body\s*>", text, re.I))[-1].start()
         text = text[:pos] + f'<script type="module" src="/js/mdm1-3d.js?v={v3d[0]}"></script>\n' + text[pos:]
@@ -220,7 +225,7 @@ def transform(text: str, menu: dict[str, str], v3d: tuple[str, str] | None = Non
 
 
 def process(p: Path, menu: dict[str, str], v3d: tuple[str, str] | None, write: bool,
-            app_manifests: dict[str, str] | None = None) -> tuple[str | None, bool]:
+            app_manifests: dict[str, str] | None = None, auth_v: str | None = None) -> tuple[str | None, bool]:
     """Transform one page; returns (skip reason or None, whether the menu was added)."""
     original = p.read_text(encoding="utf-8")
     rel_key = slug = None
@@ -232,7 +237,7 @@ def process(p: Path, menu: dict[str, str], v3d: tuple[str, str] | None, write: b
             break
     try:
         new = transform(original, menu, v3d, skip_music=("Explorer" in p.parts),
-                        app_manifest=app_manifest, rel_key=rel_key, slug=slug)
+                        app_manifest=app_manifest, rel_key=rel_key, slug=slug, auth_v=auth_v)
     except ValueError as exc:
         return str(exc), False
     if write and new != original:
@@ -263,7 +268,8 @@ def main() -> int:
         except (ValueError, OSError):
             app_manifests = {}
     added = carded = 0
-    work = partial(process, menu=menu, v3d=v3d, write=args.write, app_manifests=app_manifests)
+    auth_v = asset_version(root, "js/mdm1-auth-button.js") if (root / "js/mdm1-auth-button.js").is_file() else None
+    work = partial(process, menu=menu, v3d=v3d, write=args.write, app_manifests=app_manifests, auth_v=auth_v)
     with ProcessPoolExecutor() as pool:
         for p, (skipped, menu_added) in zip(pages, pool.map(work, pages, chunksize=64)):
             if skipped:
