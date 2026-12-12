@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>MD1$ ماكينة الصراف | تبادل MD1usd بين الأفراد</title>
 <meta property="og:title" content="MD1$ ماكينة الصراف | تبادل MD1usd بين الأفراد">
 <meta property="og:description" content="ماكينة صراف MD1$ لتبادل العملة بين الأفراد: اربط محفظتك عبر MetaMask أو WalletConnect، اختر إعلان بيع وحوّل المبلغ، فيُفرج البائع عن العملة عند التأكيد.">
@@ -12,13 +12,16 @@
 <meta name="description" content="ماكينة صراف MD1$ لتبادل العملة بين الأفراد: اربط محفظتك عبر MetaMask أو WalletConnect، اختر إعلان بيع وحوّل المبلغ، فيُفرج البائع عن العملة عند التأكيد.">
 <link rel="stylesheet" href="/css/fonts.css">
 <script src="/js/vendor/ethers.umd.min.js" integrity="sha384-u0NcfwGT0MUYq60cVWPN34m99JhiJTCRG+0JOgmAQ++pTQ4w6AKkwhA9Wj/VjNRi"></script>
-<script src="/js/vendor/walletconnect-ethereum-provider.umd.js" integrity="sha384-iNZBjtXYES6yIIRizSdiGfgYEWkkV5NeDysf/dx+XS2RPhTcowvy2Sk2NpX0yqIh" defer></script>
+<script>/* The WalletConnect UMD bundle references process.env at load time; without
+    this shim it throws ReferenceError and never defines EthereumProvider. */
+window.process=window.process||{env:{NODE_ENV:'production'}};</script>
+<script src="/js/vendor/walletconnect-ethereum-provider.umd.js" integrity="sha384-NFZnIVnfwT2ZLtsnCKj4VEHgILGC/cJuTAQhCqGd+ogLUQ4Bo3e/X41kuKY19FI4" defer></script>
 <script>
   window.addEventListener('load',()=>{
-    if(!window.EthereumProvider){
+    if(!window['@walletconnect/ethereum-provider']){
       const s=document.createElement('script');
       s.src='/js/vendor/walletconnect-ethereum-provider.umd.js';
-      s.integrity='sha384-iNZBjtXYES6yIIRizSdiGfgYEWkkV5NeDysf/dx+XS2RPhTcowvy2Sk2NpX0yqIh';
+      s.integrity='sha384-NFZnIVnfwT2ZLtsnCKj4VEHgILGC/cJuTAQhCqGd+ogLUQ4Bo3e/X41kuKY19FI4';
       document.head.appendChild(s);
     }
   });
@@ -168,7 +171,7 @@ html,body{min-height:100vh;background:radial-gradient(ellipse at center,#1a1000 
           <div class="brand-text">MD1$</div>
           <div class="brand-sub">وسيط · بدون عمولة عميل</div>
         </div>
-        <a href="../index.html" class="nav-btn">→</a>
+        <a href="../index.html" class="nav-btn" aria-label="الرئيسية" title="الرئيسية">→</a>
       </div>
     </div>
 
@@ -359,6 +362,7 @@ const ST_EN=['Pending','Confirmed','Released','Disputed','Resolved','Cancelled',
 const ST_AR=['بانتظار الدفع','دفعت — انتظار التاجر','تم الإفراج','نزاع','محلول','ملغي','طلب إلغاء'];
 
 let provider,signer,escrow,md1usd,userAddress,feeBps=50n;
+let ethProviderRef=null,connectedChainId=null;
 let allListings=[];
 let activeNet='polygon';
 let swapDir='mint';
@@ -375,12 +379,63 @@ function switchTab(name){
   if(name==='market'&&escrow) loadMarket();
 }
 document.querySelectorAll('.tab-btn').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
-document.querySelectorAll('[data-tab-key]').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tabKey)));
+/* Keypad: digits append to the focused amount field (or the active tab's
+   primary amount field), مسح = backspace, إلغاء = clear field, تأكيد = run the
+   active tab's primary action. The old binding only switched tabs, leaving
+   every digit key dead. */
+function keypadTarget(){
+  const ae=document.activeElement;
+  if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'))return ae;
+  const active=document.querySelector('.tab-btn.active');
+  const tab=active?active.dataset.tab:'';
+  if(tab==='swap')return document.getElementById('swap-amount');
+  if(tab==='sell')return document.getElementById('s-amount');
+  if(tab==='market')return document.querySelector('.oinp');
+  return null;
+}
+function keypadSet(el,val){el.focus();el.value=val;el.dispatchEvent(new Event('input',{bubbles:true}));}
+document.querySelectorAll('.key[data-k]').forEach(b=>b.addEventListener('click',()=>{
+  const k=b.dataset.k;
+  if(!/^\d$/.test(k))return;
+  const t=keypadTarget();
+  if(!t){toast('اختر حقل كمية أولاً ثم استخدم لوحة المفاتيح',true);return;}
+  keypadSet(t,(t.value||'')+k);
+}));
+document.querySelectorAll('[data-tab-key]').forEach(b=>b.addEventListener('click',()=>{
+  const label=(b.textContent||'').trim();
+  const t=keypadTarget();
+  if(label.includes('مسح')){if(t)keypadSet(t,(t.value||'').slice(0,-1));}
+  else if(label.includes('إلغاء')){if(t)keypadSet(t,'');}
+  else if(label.includes('تأكيد')){
+    const active=document.querySelector('.tab-btn.active');
+    const tab=active?active.dataset.tab:'';
+    const btn=tab==='swap'?document.getElementById('btn-swap'):tab==='sell'?document.getElementById('btn-create'):document.querySelector('.bbuy');
+    if(btn)btn.click();
+  }
+}));
 
+function resetConnectionUI(){
+  provider=undefined;signer=undefined;escrow=undefined;md1usd=undefined;userAddress=undefined;connectedChainId=null;
+  document.getElementById('wallet-txt').textContent='غير متصل';
+  document.getElementById('dot').classList.remove('online');
+  const bc=document.getElementById('btn-connect');bc.disabled=false;bc.innerHTML='<span class="icon">🦊</span> MetaMask';
+  const bw=document.getElementById('btn-wc');bw.disabled=false;bw.innerHTML='<span class="icon">⬡</span> WalletConnect';
+}
+function attachWalletListeners(ethProvider){
+  if(!ethProvider||typeof ethProvider.on!=='function'||ethProvider.__atmBound)return;
+  ethProvider.__atmBound=true;
+  ethProvider.on('accountsChanged',acc=>{
+    if(!acc||!acc.length){resetConnectionUI();toast('تم قطع اتصال المحفظة');}
+    else{finalizeConnection(ethProvider).catch(e=>toast('خطأ: '+(e.message||e),true));}
+  });
+  ethProvider.on('chainChanged',()=>{finalizeConnection(ethProvider).catch(e=>toast('خطأ: '+(e.message||e),true));});
+}
 async function finalizeConnection(ethProvider){
+  ethProviderRef=ethProvider;
   provider=new ethers.BrowserProvider(ethProvider);
   const net=await provider.getNetwork();
   const chainId=Number(net.chainId);
+  connectedChainId=chainId;
 
   const matchedNetKey=Object.keys(NETWORKS).find(k=>NETWORKS[k].isEvm && NETWORKS[k].chainId===chainId);
   if(matchedNetKey){
@@ -392,16 +447,18 @@ async function finalizeConnection(ethProvider){
   signer=await provider.getSigner();
   userAddress=await signer.getAddress();
 
-  const curNet=NETWORKS[activeNet];
-  if(curNet.isEvm && curNet.md1usd){
-    md1usd=new ethers.Contract(curNet.md1usd,MD1USD_ABI,signer);
-  }
-
+  /* Bind contracts only to the network the wallet is actually on. The old code
+     fell back to the previously selected network's token address, so a wallet
+     on an unlisted chain would call the wrong contract. */
+  md1usd=(matchedNetKey&&NETWORKS[matchedNetKey].md1usd)?new ethers.Contract(NETWORKS[matchedNetKey].md1usd,MD1USD_ABI,signer):undefined;
   if(chainId===ESCROW_CHAIN_ID){
     escrow=new ethers.Contract(ESCROW_ADDRESS,ESCROW_ABI,signer);
     feeBps=await escrow.feeBps();
     await loadMarket();
+  }else{
+    escrow=undefined;
   }
+  attachWalletListeners(ethProvider);
 
   const short=userAddress.slice(0,6)+'…'+userAddress.slice(-4);
   document.getElementById('wallet-txt').textContent=short;
@@ -422,11 +479,12 @@ async function connectMetaMask(){
 document.getElementById('btn-wc').addEventListener('click',connectWalletConnect);
 async function connectWalletConnect(){
   const btn=document.getElementById('btn-wc');
-  const EP=window.EthereumProvider || (window.WalletConnectEthereumProvider && window.WalletConnectEthereumProvider.EthereumProvider);
+  const WCBundle=window['@walletconnect/ethereum-provider'];
+  const EP=(WCBundle && (WCBundle.EthereumProvider||WCBundle.default)) || window.EthereumProvider || (window.WalletConnectEthereumProvider && window.WalletConnectEthereumProvider.EthereumProvider);
   if(!EP){toast('تعذّر تحميل WalletConnect — حدّث الصفحة وحاول مرة أخرى',true);return;}
   btn.disabled=true;btn.innerHTML='<span class="spin"></span> جارٍ…';
   try{
-    const wcProvider=await EP.init({projectId:'20470429a61e7f49666eeb48c7ad9176',chains:[ESCROW_CHAIN_ID],showQrModal:true,metadata:{name:'MD1$ ATM',description:'MDM1 P2P Escrow',url:'https://mdm1.org',icons:['https://mdm1.org/assets/logo.svg']}});
+    const wcProvider=await EP.init({projectId:'20470429a61e7f49666eeb48c7ad9176',chains:[ESCROW_CHAIN_ID],showQrModal:true,metadata:{name:'MD1$ ATM',description:'MDM1 P2P Escrow',url:'https://mdm1.org',icons:['https://mdm1.org/images/icon_512.png']}});
     await wcProvider.connect();
     await finalizeConnection(wcProvider);
   }catch(e){toast('خطأ: '+(e.message||e),true);btn.disabled=false;btn.innerHTML='<span class="icon">⬡</span> WalletConnect';}
@@ -438,15 +496,47 @@ async function getMeta(addr){
   catch{tokenMeta[addr]={symbol:addr.slice(0,6)+'…',decimals:18};}
   return tokenMeta[addr];
 }
-function fmt(amt,dec){return(Number(amt)/10**dec).toLocaleString('ar-EG',{minimumFractionDigits:2,maximumFractionDigits:6});}
-function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function fmt(amt,dec){
+  /* Exact BigInt formatting: Number() silently loses precision above 2^53,
+     which is unacceptable for on-chain amounts even for display. Rounds to
+     6dp half-up, keeps at least 2dp, Arabic-Indic digits like toLocaleString. */
+  let v; try{v=BigInt(amt);}catch(e){return '—';}
+  const neg=v<0n; if(neg)v=-v;
+  let s=v.toString(),intP,frac='';
+  if(dec>0){s=s.padStart(dec+1,'0');intP=s.slice(0,-dec)||'0';frac=s.slice(-dec);}else{intP=s;}
+  if(frac.length>6){
+    let head=BigInt(frac.slice(0,6)||'0');
+    if(frac[6]>='5')head+=1n;
+    if(head===1000000n){intP=(BigInt(intP)+1n).toString();head=0n;}
+    frac=head.toString().padStart(6,'0');
+  }
+  frac=frac.replace(/0+$/,'');
+  if(frac.length<2)frac=frac.padEnd(2,'0');
+  const toAr=str=>str.replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+  const grouped=intP.replace(/\B(?=(\d{3})+(?!\d))/g,',');
+  return (neg?'−':'')+toAr(grouped)+'٫'+toAr(frac);
+}
+function parseAmount(str,dec){
+  /* Exact decimal-string parsing for money paths. Rejects exponent notation
+     and precision beyond the token's decimals instead of silently rounding
+     through float (parseFloat/toFixed) the way the old code did. */
+  let s=String(str==null?'':str).trim().replace(/,/g,'');
+  if(!/^\d+(\.\d+)?$/.test(s))return null;
+  const parts=s.split('.');let frac=parts[1]||'';
+  if(frac.length>dec){
+    if(!/^0*$/.test(frac.slice(dec)))return null;
+    frac=frac.slice(0,dec);
+  }
+  try{return ethers.parseUnits(parts[0]+(frac?'.'+frac:''),dec);}catch(e){return null;}
+}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 async function queryFilterChunked(contract,filter,chunkSize=2000){
   const latest=await provider.getBlockNumber();
   const deployBlock=Math.max(0,latest-200000);
   let all=[];
   for(let from=deployBlock; from<=latest; from+=chunkSize){
     const to=Math.min(from+chunkSize-1,latest);
-    try{const evs=await contract.queryFilter(filter,from,to);all=all.concat(evs);}catch(e){}
+    try{const evs=await contract.queryFilter(filter,from,to);all=all.concat(evs);}catch(e){console.warn('ATM: event chunk query failed',from,to,e&&e.message||e);}
   }
   return all;
 }
@@ -463,9 +553,9 @@ async function loadMarket(){
     const toks=new Set(allListings.map(l=>l.data.token));
     const sel=document.getElementById('filter-token');
     sel.innerHTML='<option value="">كل العملات</option>';
-    for(const a of toks){const m=await getMeta(a);sel.innerHTML+=`<option value="${a}">${m.symbol}</option>`;}
+    for(const a of toks){const m=await getMeta(a);const o=document.createElement('option');o.value=a;o.textContent=m.symbol;sel.appendChild(o);}
     renderMarket();
-  }catch(e){el.innerHTML=`<div class="empty">خطأ: ${e.message||e}</div>`;}
+  }catch(e){el.innerHTML=`<div class="empty">خطأ: ${esc(e.message||e)}</div>`;}
 }
 async function renderMarket(){
   const el=document.getElementById('market-list');
@@ -479,8 +569,8 @@ async function renderMarket(){
     const item=document.createElement('div');
     item.className='l-item';
     item.innerHTML=`
-      <div class="l-token">${m.symbol} · #${id}</div>
-      <div class="l-amount">${fmt(data.available,m.decimals)} ${m.symbol}</div>
+      <div class="l-token">${esc(m.symbol)} · #${id}</div>
+      <div class="l-amount">${fmt(data.available,m.decimals)} ${esc(m.symbol)}</div>
       <div class="l-info">${esc(data.paymentInfo)}</div>
       <div class="l-seller">${data.seller.slice(0,10)}…${data.seller.slice(-6)}</div>
       ${isMine?'<div class="l-mine">[ إعلانك ]</div>':`
@@ -488,15 +578,14 @@ async function renderMarket(){
           <input class="f-input oinp" type="number" min="0" placeholder="الكمية" data-dec="${m.decimals}" data-id="${id}" data-min="${data.minAmount}" data-max="${data.maxAmount}"/>
           <button class="s-btn bbuy" data-id="${id}" data-dec="${m.decimals}">شراء</button>
         </div>
-        <div class="fee-line" id="fee-${id}">ستستلم: <em id="net-${id}">—</em> ${m.symbol}</div>`}
+        <div class="fee-line" id="fee-${id}">ستستلم: <em id="net-${id}">—</em> ${esc(m.symbol)}</div>`}
     `;
     el.appendChild(item);
   }
   el.querySelectorAll('.oinp').forEach(inp=>{
     inp.addEventListener('input',()=>{
-      const id=inp.dataset.id,dec=Number(inp.dataset.dec),val=parseFloat(inp.value)||0;
-      if(val>0){
-        const g=BigInt(Math.floor(val*10**dec));
+      const id=inp.dataset.id,dec=Number(inp.dataset.dec),g=parseAmount(inp.value,dec);
+      if(g!==null&&g>0n){
         document.getElementById('net-'+id).textContent=fmt(g-(g*feeBps)/10000n,dec);
         document.getElementById('fee-'+id).classList.add('show');
       }else document.getElementById('fee-'+id).classList.remove('show');
@@ -511,9 +600,9 @@ async function buyListing(btn){
   if(!signer){toast('ربط المحفظة أولاً',true);return;}
   const id=Number(btn.dataset.id),dec=Number(btn.dataset.dec);
   const inp=btn.closest('.buy-row').querySelector('.oinp');
-  const val=parseFloat(inp.value);
-  if(!val||val<=0){toast('أدخل الكمية',true);return;}
-  await tx(()=>escrow.createOrder(id,ethers.parseUnits(val.toFixed(dec),dec)),'جارٍ الطلب…','✓ تم — أكمل الدفع ثم اضغط "أكدت الدفع"',()=>{loadMarket();renderMyOrders();},btn);
+  const amt=parseAmount(inp.value,dec);
+  if(amt===null||amt<=0n){toast('أدخل كمية صحيحة ضمن المنازل العشرية لهذه العملة',true);return;}
+  await tx(()=>escrow.createOrder(id,amt),'جارٍ الطلب…','✓ تم — أكمل الدفع ثم اضغط "أكدت الدفع"',()=>{loadMarket();renderMyOrders();},btn);
 }
 
 document.getElementById('btn-create').addEventListener('click',async()=>{
@@ -525,17 +614,18 @@ document.getElementById('btn-create').addEventListener('click',async()=>{
   const mx=document.getElementById('s-max').value.trim();
   const inf=document.getElementById('s-info').value.trim();
   if(!ethers.isAddress(ta)){toast('عنوان غير صحيح',true);return;}
-  if(!av||parseFloat(av)<=0){toast('أدخل الكمية',true);return;}
-  if(!mn||parseFloat(mn)<=0){toast('أدخل الحد الأدنى',true);return;}
-  if(!mx||parseFloat(mx)<parseFloat(mn)){toast('الحد الأقصى أقل من الأدنى',true);return;}
+  if(!av||!mn||!mx){toast('أدخل الكمية والحد الأدنى والأقصى',true);return;}
   if(!inf||inf.length<10){toast('طريقة الدفع قصيرة جداً',true);return;}
+  if(inf.length>500){toast('طريقة الدفع طويلة جداً (الحد الأقصى 500 حرف)',true);return;}
+  const m=await getMeta(ta);
+  const amt=parseAmount(av,m.decimals),mnA=parseAmount(mn,m.decimals),mxA=parseAmount(mx,m.decimals);
+  if(amt===null||mnA===null||mxA===null){toast('كميات غير صحيحة أو بمنازل عشرية أكثر من منازل هذه العملة',true);return;}
+  if(amt<=0n||mnA<=0n){toast('الكمية والحد الأدنى يجب أن يكونا أكبر من صفر',true);return;}
+  if(mxA<mnA){toast('الحد الأقصى أقل من الأدنى',true);return;}
+  if(mnA>amt){toast('الحد الأدنى أكبر من الكمية الكلية للإعلان',true);return;}
   const btn=document.getElementById('btn-create');
   btn.disabled=true;btn.textContent='جارٍ…';
   try{
-    const m=await getMeta(ta);
-    const amt=ethers.parseUnits(av,m.decimals);
-    const mnA=ethers.parseUnits(mn,m.decimals);
-    const mxA=ethers.parseUnits(mx,m.decimals);
     const tok=new ethers.Contract(ta,ERC20_ABI,signer);
     const all=await tok.allowance(userAddress,ESCROW_ADDRESS);
     if(all<amt){toast('جارٍ الموافقة…');await(await tok.approve(ESCROW_ADDRESS,amt)).wait();}
@@ -566,7 +656,7 @@ async function renderMyOrders(){
       item.innerHTML=`
         <div>
           <div class="o-id">طلب #${id} · إعلان #${Number(data.listingId)}</div>
-          <div class="o-amount">${fmt(data.netAmount,m.decimals)} ${m.symbol}</div>
+          <div class="o-amount">${fmt(data.netAmount,m.decimals)} ${esc(m.symbol)}</div>
           <div class="o-fee">رسوم: ${fmt(data.feeAmount,m.decimals)}</div>
         </div>
         <div class="act-btns">
@@ -580,7 +670,7 @@ async function renderMyOrders(){
     el.querySelectorAll('.bcp').forEach(b=>b.addEventListener('click',()=>tx(()=>escrow.confirmPayment(Number(b.dataset.id)),'جارٍ…','✓ تم التأكيد',renderMyOrders,b)));
     el.querySelectorAll('.bds').forEach(b=>b.addEventListener('click',()=>tx(()=>escrow.openDispute(Number(b.dataset.id),'المشتري فتح نزاعاً'),'جارٍ…','✓ نزاع مفتوح',renderMyOrders,b)));
     el.querySelectorAll('.brc').forEach(b=>b.addEventListener('click',()=>tx(()=>escrow.requestCancelOrder(Number(b.dataset.id),0,''),'جارٍ…','✓ تم طلب الإلغاء',renderMyOrders,b)));
-  }catch(e){el.innerHTML=`<div class="empty">خطأ: ${e.message||e}</div>`;}
+  }catch(e){el.innerHTML=`<div class="empty">خطأ: ${esc(e.message||e)}</div>`;}
 }
 
 async function renderMyListings(){
@@ -604,15 +694,15 @@ async function renderMyListings(){
       const confirmed=oData.filter(({o})=>Number(o.status)===1);
       const item=document.createElement('div');item.className='l-item';
       item.innerHTML=`
-        <div class="l-token">${m.symbol} · #${id} · ${stAr[si]}</div>
-        <div class="l-amount">${fmt(data.amount,m.decimals)} ${m.symbol}</div>
+        <div class="l-token">${esc(m.symbol)} · #${id} · ${stAr[si]}</div>
+        <div class="l-amount">${fmt(data.amount,m.decimals)} ${esc(m.symbol)}</div>
         <div class="l-info">${esc(data.paymentInfo)}</div>
         <div class="l-seller">متاح: ${fmt(data.available,m.decimals)} · min ${fmt(data.minAmount,m.decimals)} · max ${fmt(data.maxAmount,m.decimals)}</div>
         <div class="act-btns" style="margin-top:.4rem;align-items:flex-start;">
           ${canCancel?`<button class="s-btn danger bcl" data-id="${id}">إلغاء الإعلان</button>`:''}
           ${confirmed.map(({oid,o})=>`
             <div style="border:1px solid #1a1505;border-radius:3px;padding:.35rem .5rem;margin-top:.3rem;">
-              <div style="font-size:.6rem;color:#4a3a18;margin-bottom:.25rem;">طلب #${oid} · ${fmt(o.netAmount,m.decimals)} ${m.symbol}</div>
+              <div style="font-size:.6rem;color:#4a3a18;margin-bottom:.25rem;">طلب #${oid} · ${fmt(o.netAmount,m.decimals)} ${esc(m.symbol)}</div>
               <div style="display:flex;gap:.3rem;">
                 <button class="s-btn bcr" data-id="${oid}">استلمت ✓</button>
                 <button class="s-btn danger bds2" data-id="${oid}">نزاع</button>
@@ -624,7 +714,7 @@ async function renderMyListings(){
     el.querySelectorAll('.bcl').forEach(b=>b.addEventListener('click',()=>tx(()=>escrow.cancelListing(Number(b.dataset.id)),'جارٍ…','✓ تم الإلغاء',renderMyListings,b)));
     el.querySelectorAll('.bcr').forEach(b=>b.addEventListener('click',()=>tx(()=>escrow.confirmReceived(Number(b.dataset.id)),'جارٍ…','✓ تم الإفراج',renderMyListings,b)));
     el.querySelectorAll('.bds2').forEach(b=>b.addEventListener('click',()=>tx(()=>escrow.openDispute(Number(b.dataset.id),'التاجر فتح نزاعاً'),'جارٍ…','✓ نزاع مفتوح',renderMyListings,b)));
-  }catch(e){el.innerHTML=`<div class="empty">خطأ: ${e.message||e}</div>`;}
+  }catch(e){el.innerHTML=`<div class="empty">خطأ: ${esc(e.message||e)}</div>`;}
 }
 
 async function tx(fn,loadMsg,okMsg,cb,btn){
@@ -654,6 +744,7 @@ document.querySelectorAll('.net-btn').forEach(btn=>{
       return;
     }
 
+    const prevNet=activeNet;
     activeNet=key;
     updateNetButtons();
     updateSwapLabels();
@@ -662,21 +753,31 @@ document.querySelectorAll('.net-btn').forEach(btn=>{
 
     if(signer){
       try{ await switchEvmNetwork(net); }
-      catch(e){ toast('فشل تبديل الشبكة: '+(e.message||e),true); }
+      catch(e){
+        /* Roll the UI back: the wallet is still on the previous chain. */
+        activeNet=prevNet;
+        updateNetButtons();
+        updateSwapLabels();
+        toast('فشل تبديل الشبكة: '+(e.message||e),true);
+      }
     }
   });
 });
 
 async function switchEvmNetwork(net){
   const hexId='0x'+net.chainId.toString(16);
+  /* Use the connected provider (MetaMask or WalletConnect), not window.ethereum
+     which may not exist or may be a different wallet than the connected one. */
+  const eth=ethProviderRef||window.ethereum;
+  const send=(m,p)=>eth.request({method:m,params:p});
   try{
-    await window.ethereum.request({method:'wallet_switchEthereumChain',params:[{chainId:hexId}]});
+    await send('wallet_switchEthereumChain',[{chainId:hexId}]);
   }catch(switchErr){
-    if(switchErr.code===4902 && net.addParams){
-      await window.ethereum.request({method:'wallet_addEthereumChain',params:[net.addParams]});
+    if(switchErr && switchErr.code===4902 && net.addParams){
+      await send('wallet_addEthereumChain',[net.addParams]);
     } else throw switchErr;
   }
-  await finalizeConnection(window.ethereum);
+  await finalizeConnection(eth);
 }
 
 document.querySelectorAll('.swap-dir').forEach(btn=>{
@@ -689,10 +790,19 @@ document.querySelectorAll('.swap-dir').forEach(btn=>{
   });
 });
 
-document.getElementById('swap-amount').addEventListener('input',()=>{
+document.getElementById('swap-amount').addEventListener('input',async()=>{
   const net=NETWORKS[activeNet];
-  const val=parseFloat(document.getElementById('swap-amount').value)||0;
-  document.getElementById('swap-out').textContent = val>0 ? val.toLocaleString('ar-EG',{minimumFractionDigits:2,maximumFractionDigits:6}) + (swapDir==='mint' ? ' MD1usd' : ' '+net.collSymbol) : '—';
+  const raw=document.getElementById('swap-amount').value;
+  const outEl=document.getElementById('swap-out');
+  if(!provider){outEl.textContent=raw||'—';return;}
+  try{
+    if(net._collDec==null)net._collDec=Number(await new ethers.Contract(net.collateral,ERC20_ABI,provider).decimals());
+    if(net._md1Dec==null&&net.md1usd)net._md1Dec=Number(await new ethers.Contract(net.md1usd,MD1USD_ABI,provider).decimals());
+  }catch(e){outEl.textContent='—';return;}
+  const inDec=swapDir==='mint'?net._collDec:(net._md1Dec==null?net._collDec:net._md1Dec);
+  const outDec=swapDir==='mint'?(net._md1Dec==null?net._collDec:net._md1Dec):net._collDec;
+  const amt=parseAmount(raw,inDec);
+  outEl.textContent=(amt!==null&&amt>0n)?fmt(amt,outDec)+(swapDir==='mint'?' MD1usd':' '+net.collSymbol):'—';
 });
 
 document.getElementById('btn-swap').addEventListener('click',async()=>{
@@ -700,26 +810,28 @@ document.getElementById('btn-swap').addEventListener('click',async()=>{
   const net=NETWORKS[activeNet];
   if(!net.isEvm){toast('شبكة Solana غير مفعّلة بعد لهذه العملية',true);return;}
   if(!md1usd){toast('بدّل لهذه الشبكة في محفظتك أولاً',true);return;}
-  const val=parseFloat(document.getElementById('swap-amount').value);
-  if(!val||val<=0){toast('أدخل الكمية',true);return;}
+  if(connectedChainId!==net.chainId){toast('شبكة المحفظة الحالية لا تطابق الشبكة المختارة — بدّل الشبكة في المحفظة أولاً',true);return;}
+  const rawAmt=document.getElementById('swap-amount').value;
   const btn=document.getElementById('btn-swap');
   btn.disabled=true;btn.textContent='جارٍ…';
   try{
     if(swapDir==='mint'){
       const coll=new ethers.Contract(net.collateral,ERC20_ABI,signer);
-      const dec=await coll.decimals();
-      const amt=ethers.parseUnits(val.toFixed(Number(dec)),Number(dec));
+      const dec=Number(await coll.decimals());
+      const amt=parseAmount(rawAmt,dec);
+      if(amt===null||amt<=0n){toast('أدخل كمية صحيحة ضمن المنازل العشرية للعملة',true);btn.disabled=false;btn.textContent='◈ تنفيذ';return;}
       const allowance=await coll.allowance(userAddress,net.md1usd);
       if(allowance<amt){toast(`جارٍ الموافقة على ${net.collSymbol}…`);await(await coll.approve(net.md1usd,amt)).wait();}
       toast('جارٍ السك…');
       await(await md1usd.mint(amt)).wait();
-      toast('✓ تم سك '+val+' MD1usd');
+      toast('✓ تم سك '+rawAmt+' MD1usd');
     }else{
-      const dec=await md1usd.decimals();
-      const amt=ethers.parseUnits(val.toFixed(Number(dec)),Number(dec));
+      const dec=Number(await md1usd.decimals());
+      const amt=parseAmount(rawAmt,dec);
+      if(amt===null||amt<=0n){toast('أدخل كمية صحيحة ضمن المنازل العشرية للعملة',true);btn.disabled=false;btn.textContent='◈ تنفيذ';return;}
       toast('جارٍ الاسترداد…');
       await(await md1usd.redeem(amt)).wait();
-      toast('✓ تم استرداد '+val+' '+net.collSymbol);
+      toast('✓ تم استرداد '+rawAmt+' '+net.collSymbol);
     }
     document.getElementById('swap-amount').value='';
     document.getElementById('swap-out').textContent='—';
