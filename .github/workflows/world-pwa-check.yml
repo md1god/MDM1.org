@@ -99,7 +99,7 @@ jobs:
           manifest = json.loads((root / "world/manifest.webmanifest").read_text(encoding="utf-8"))
           assert manifest.get("start_url") and manifest.get("scope") == "/world/"
           for icon in manifest.get("icons", []):
-              path = icon.get("src", "").lstrip("/")
+              path = icon.get("src", "").split("?", 1)[0].split("#", 1)[0].lstrip("/")
               assert path and (root / path).is_file(), f"Missing manifest icon: {path}"
 
           sw = (root / "world/sw.js").read_text(encoding="utf-8")

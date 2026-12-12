@@ -209,6 +209,7 @@ def indexnow(d):
         r = urllib.request.urlopen(urllib.request.Request("https://api.indexnow.org/indexnow", body, {"Content-Type": "application/json; charset=utf-8"}), timeout=30)
         print("IndexNow HTTP", r.status)
     except urllib.error.HTTPError as e: print("IndexNow HTTP", e.code)
+    except (urllib.error.URLError, OSError) as e: print("IndexNow notify failed (non-fatal):", e)
 
 def main():
     d = load()

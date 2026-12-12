@@ -42,8 +42,17 @@ jobs:
           git config user.name "MD1 Bot"; git config user.email "action@github.com"
           git commit -m "Trend tools: $(date -u +%F)"
           git checkout -- .   # drop unstaged side effects of the quality filters: they are not part of this commit and block the rebase
-          git pull --rebase origin main
+          # A queued duplicate dispatch can base its commit on the pre-schedule
+          # sha and then conflict with the scheduled run's same-day lists.
+          # That duplicate must not paint the run red: today's tool is already
+          # published by the winning run, so discard ours and finish green.
+          if ! git pull --rebase origin main; then
+            echo "rebase conflict with concurrent publish; discarding duplicate generation"
+            git rebase --abort || true
+            git reset --hard origin/main
+            exit 0
+          fi
           git push origin HEAD:main
           gh workflow run deploy.yml
           sleep 150
-          python3 scripts/trend_pages.py --indexnow
+          python3 scripts/trend_pages.py --indexnow || echo "IndexNow notify failed (non-fatal)"
