@@ -1855,11 +1855,44 @@
           if (target) target.skillsMd = String(target.skillsMd || '') + '\n\n## تحديثات معتمدة\n' + safeSkills;
           execResult = '✅ تم تحديث مهارات ' + (target ? target.name : safeAgentId(item.payload.targetAgentId)) + '.';
         } else if (item.actionType === 'publish_marketing') {
-          execResult = '✅ تم اعتماد المحتوى التسويقي — أرسله إلى قناة النشر أو تيليجرام.';
+          /* Approval must produce the approved artifact, not just flip a status:
+             download the exact ready-to-send package (and queue a Telegram
+             draft when a bot is configured). Social platforms still need their
+             own connector — the result says so instead of claiming a publish. */
+          var pkgText = '📣 ' + String(item.title || 'منشور MDM1') + '\n\n' + String(item.details || '') + '\n\n— MDM1.org';
+          var pkgSaved = typeof downloadTextFile === 'function'
+            ? downloadTextFile('mdm1-publish-' + String(item.id || 'item').slice(-6) + '.txt', pkgText) : false;
+          var tgDraft = false;
+          if (typeof telegramNotify === 'function' && settings.telegramChatId) { telegramNotify(pkgText.slice(0, 900)); tgDraft = true; }
+          if (item.payload && item.payload.customerId) {
+            var pkgCustomer = state.customers.find(function (x) { return x.id === item.payload.customerId; });
+            if (pkgCustomer) {
+              pkgCustomer.lastContactedAt = nowIso();
+              pkgCustomer.followUpAt = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
+            }
+          }
+          execResult = '✅ نُفّذت الموافقة: ' + (pkgSaved
+            ? 'حُمّل ملف النشر الجاهز (النص المعتمد حرفياً) — الصقه أو شاركه في القناة المستهدفة.'
+            : 'جُهّز نص النشر المعتمد في هذا الطلب.')
+            + (tgDraft ? ' ووُضع كمسودة في صندوق تيليجرام للمراجعة.' : '')
+            + ' منصات التواصل نفسها لا تستقبل نشراً مباشراً من المتصفح دون موصل مرتبط.';
         } else if (item.actionType === 'research_report') {
-          execResult = '✅ تم الاطلاع على التقرير — لا ينفّذ شيئاً تلقائياً؛ القرار والتنفيذ بيدك.';
+          var reportSaved = typeof downloadTextFile === 'function'
+            ? downloadTextFile('mdm1-report-' + String(item.id || 'item').slice(-6) + '.txt',
+              '📊 ' + String(item.title || 'تقرير') + '\n\n' + String(item.details || '')) : false;
+          execResult = '✅ تم اعتماد التقرير' + (reportSaved ? ' وحُمّل كملف نصي للأرشفة والمشاركة.' : ' — نص التقرير محفوظ في هذا الطلب.');
         } else if (item.actionType === 'project_decision') {
-          execResult = '✅ تم اعتماد قرار المشروع وبدء التنفيذ.';
+          var decisionTask = {
+            id: 'tsk-' + uuid().slice(0, 8), agentId: item.agentId,
+            title: String(item.title || 'قرار مشروع').slice(0, 120),
+            description: String(item.details || '').slice(0, 4000),
+            status: 'queued', source: 'approval', createdAt: nowIso()
+          };
+          state.tasks.unshift(decisionTask);
+          approvalTask = decisionTask;
+          recomputeStatus(item.agentId);
+          execResult = '✅ تم اعتماد قرار المشروع وإنشاء مهمة تنفيذ حقيقية في قائمة المهام: ' + decisionTask.title;
+          shouldStartTaskRunner = true;
         }
         if (item.actionType === 'payment_link_create' && paymentReply) {
           var paidCustomer = state.customers.find(function (x) { return x.id === item.payload.customerId; });

@@ -681,6 +681,11 @@
      the browser WebGPU model from https://mdm1.org/assistant/. */
   if (settings.localPassword) settings.localPassword = '';
   delete settings.localUrl; delete settings.localBridgeUrl; delete settings.localBase;
+  /* Saved settings from before the 2026-12-06 separation still carry the old
+     hardcoded relay URL; that Edge Function was deleted, so every boot-time
+     sync poll failed CORS. Clear that exact dead default on load (a custom
+     relay URL entered by the user in the connection panel is preserved). */
+  if (String(settings.relayUrl || '').replace(/\/+$/, '') === 'https://fksjltytevcmpjxzamhp.supabase.co/functions/v1/office-relay') settings.relayUrl = '';
   function saveSettings() { writeLS(LS_SETTINGS, settings); }
 
   /* ── company data (agents / knowledge / playbooks) ────────────────────── */
@@ -1314,6 +1319,9 @@
     return str.length + ':' + h;
   }
   function secureRelay(action, payload) {
+    /* No relay configured (default since the 2026-12-06 Supabase separation):
+       fail locally without issuing a request to a deleted endpoint. */
+    if (!settings.relayUrl) return Promise.reject(new Error('Supabase Relay غير مهيّأ — المكتب يعمل محلياً فقط.'));
     return googleIdentity().then(function (token) {
       var headers = {
         'content-type': 'application/json',
@@ -2847,6 +2855,9 @@
 function csvCell(v){var s=(v==null?"":String(v));if(/^[=+\-@\t\r]/.test(s))s="'"+s;if(/[",\r\n]/.test(s))s="\""+s.replace(/"/g,"\"\"")+"\"";return s;}
 function toCsv(rows){rows=rows||[];return rows.map(function(r){return (r||[]).map(csvCell).join(",");}).join("\r\n");}
 function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+toCsv(rows)],{type:"text/csv;charset=utf-8"});var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=String(filename||"export.csv");document.body.appendChild(a);a.click();a.remove();setTimeout(function(){try{URL.revokeObjectURL(a.href);}catch(e){}},5000);return true;}catch(e){console.warn("CSV export failed",e);return false;}}
+/* Real downloadable text artifact (publish packages, reports): the file the
+   owner approved is produced on their device, ready to paste or share. */
+function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(text||"")],{type:"text/plain;charset=utf-8"});var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=String(filename||"mdm1.txt");document.body.appendChild(a);a.click();a.remove();setTimeout(function(){try{URL.revokeObjectURL(a.href);}catch(e){}},5000);return true;}catch(e){console.warn("Text export failed",e);return false;}}
 
 
 /* ---- standalone-cpu.part.js ---- */
@@ -2854,7 +2865,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
      Fallback for devices without WebGPU. The weights are downloaded only after
      the owner presses «تحميل النموذج المحلي» once; later sessions load them
      from the browser cache. Inference runs in a Web Worker. */
-  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261211pwa160';
+  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261212pwa164';
   var CPU_MODELS = {
     qwen: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', name: 'Qwen2.5-0.5B-Instruct', dtype: 'q8', bytes: 520e6, minMemory: 4, label: 'Qwen2.5 0.5B · عربي (~520MB)' },
     smol: { id: 'HuggingFaceTB/SmolLM2-135M-Instruct', name: 'SmolLM2-135M-Instruct', dtype: 'q8', bytes: 142e6, minMemory: 2, label: 'SmolLM2 135M · إنجليزي فقط (~140MB)' }
@@ -7782,11 +7793,44 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
           if (target) target.skillsMd = String(target.skillsMd || '') + '\n\n## تحديثات معتمدة\n' + safeSkills;
           execResult = '✅ تم تحديث مهارات ' + (target ? target.name : safeAgentId(item.payload.targetAgentId)) + '.';
         } else if (item.actionType === 'publish_marketing') {
-          execResult = '✅ تم اعتماد المحتوى التسويقي — أرسله إلى قناة النشر أو تيليجرام.';
+          /* Approval must produce the approved artifact, not just flip a status:
+             download the exact ready-to-send package (and queue a Telegram
+             draft when a bot is configured). Social platforms still need their
+             own connector — the result says so instead of claiming a publish. */
+          var pkgText = '📣 ' + String(item.title || 'منشور MDM1') + '\n\n' + String(item.details || '') + '\n\n— MDM1.org';
+          var pkgSaved = typeof downloadTextFile === 'function'
+            ? downloadTextFile('mdm1-publish-' + String(item.id || 'item').slice(-6) + '.txt', pkgText) : false;
+          var tgDraft = false;
+          if (typeof telegramNotify === 'function' && settings.telegramChatId) { telegramNotify(pkgText.slice(0, 900)); tgDraft = true; }
+          if (item.payload && item.payload.customerId) {
+            var pkgCustomer = state.customers.find(function (x) { return x.id === item.payload.customerId; });
+            if (pkgCustomer) {
+              pkgCustomer.lastContactedAt = nowIso();
+              pkgCustomer.followUpAt = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
+            }
+          }
+          execResult = '✅ نُفّذت الموافقة: ' + (pkgSaved
+            ? 'حُمّل ملف النشر الجاهز (النص المعتمد حرفياً) — الصقه أو شاركه في القناة المستهدفة.'
+            : 'جُهّز نص النشر المعتمد في هذا الطلب.')
+            + (tgDraft ? ' ووُضع كمسودة في صندوق تيليجرام للمراجعة.' : '')
+            + ' منصات التواصل نفسها لا تستقبل نشراً مباشراً من المتصفح دون موصل مرتبط.';
         } else if (item.actionType === 'research_report') {
-          execResult = '✅ تم الاطلاع على التقرير — لا ينفّذ شيئاً تلقائياً؛ القرار والتنفيذ بيدك.';
+          var reportSaved = typeof downloadTextFile === 'function'
+            ? downloadTextFile('mdm1-report-' + String(item.id || 'item').slice(-6) + '.txt',
+              '📊 ' + String(item.title || 'تقرير') + '\n\n' + String(item.details || '')) : false;
+          execResult = '✅ تم اعتماد التقرير' + (reportSaved ? ' وحُمّل كملف نصي للأرشفة والمشاركة.' : ' — نص التقرير محفوظ في هذا الطلب.');
         } else if (item.actionType === 'project_decision') {
-          execResult = '✅ تم اعتماد قرار المشروع وبدء التنفيذ.';
+          var decisionTask = {
+            id: 'tsk-' + uuid().slice(0, 8), agentId: item.agentId,
+            title: String(item.title || 'قرار مشروع').slice(0, 120),
+            description: String(item.details || '').slice(0, 4000),
+            status: 'queued', source: 'approval', createdAt: nowIso()
+          };
+          state.tasks.unshift(decisionTask);
+          approvalTask = decisionTask;
+          recomputeStatus(item.agentId);
+          execResult = '✅ تم اعتماد قرار المشروع وإنشاء مهمة تنفيذ حقيقية في قائمة المهام: ' + decisionTask.title;
+          shouldStartTaskRunner = true;
         }
         if (item.actionType === 'payment_link_create' && paymentReply) {
           var paidCustomer = state.customers.find(function (x) { return x.id === item.payload.customerId; });
@@ -9004,6 +9048,108 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
     { id: 'email', name: 'بريد إلكتروني', icon: '✉️' }
   ];
 
+  /* ── Office-owned fourth daily post: the games portal ─────────────────────
+     Separate from the three automated packs in data/daily-promo.json: the
+     office builds this one itself every day (rotating hook per day), so the
+     games page is promoted daily whatever the automated pack contains.
+     Done-tracking uses a games- key prefix so it never collides with the
+     automated packs' per-platform keys for the same day. */
+  var GAMES_PROMO_URL = 'https://mdm1.org/games.html';
+  var GAMES_PROMO_HOOKS = [
+    { name: 'لعبة اليوم بانتظارك', desc: 'ألعاب مجانية أونلاين في تصنيفات متعددة مع بحث وقوائم الأكثر لعباً والأعلى تقييماً وبدون تثبيت.',
+      x: '🎮 وقت اللعب وصل! جرّب بوابة ألعاب MDM1 المجانية: أكشن وسباقات وألغاز ورياضة، وبدون تثبيت أي شيء.',
+      facebook: '🎮 جاهز تلعب؟ بوابة ألعاب MDM1 فيها ألعاب مجانية أونلاين من كل الأنواع: أكشن، سباقات، ألغاز، رياضة وغيرها — مع بحث سريع وقوائم الأكثر لعباً والأعلى تقييماً، وكل ده بدون تثبيت. ادخل والعب فوراً 👇',
+      linkedin: 'لأوقات الفراغ القصيرة والاستراحات: بوابة ألعاب MDM1 تجمع ألعاباً مجانية أونلاين في تصنيفات متعددة (أكشن، سباقات، ألغاز، رياضة) مع بحث وقوائم الأكثر لعباً والأعلى تقييماً — تعمل مباشرة في المتصفح دون تثبيت.',
+      telegram: '🎮 بوابة ألعاب MDM1\n\nألعاب مجانية أونلاين من كل الأنواع: أكشن · سباقات · ألغاز · رياضة\n🔎 بحث سريع وقوائم الأكثر لعباً والأعلى تقييماً\n🚀 بدون تثبيت — العب فوراً من المتصفح',
+      instagram: 'وقت اللعب صار أسهل 🎮\nألعاب مجانية أونلاين من MDM1: أكشن وسباقات وألغاز ورياضة، بلا تثبيت وبلا حساب.\n#ألعاب #MDM1 #العاب_اونلاين',
+      tiktok: 'دقيقة واحدة كفاية لتختار لعبتك من بوابة ألعاب MDM1 المجانية وتلعب فوراً بدون تثبيت.',
+      hashtags: ['#ألعاب', '#MDM1', '#gaming'],
+      script: 'افتتاحية: زهقان وعايز تلعب بسرعة؟\n1) افتح بوابة ألعاب MDM1.\n2) تصفّح التصنيفات أو ابحث عن نوع لعبتك المفضل.\n3) اختر من الأكثر لعباً أو الأعلى تقييماً والعب فوراً — بدون تثبيت.\nدعوة: جرّبها الآن وشاركنا لعبتك المفضلة.' },
+    { name: 'يوم الألغاز والذكاء', desc: 'ألعاب ألغاز وتفكير مجانية أونلاين ضمن تصنيفات بوابة ألعاب MDM1 مع بحث وقوائم الأعلى تقييماً.',
+      x: '🧩 عشاق الألغاز: تحدَّ عقلك مع ألعاب ذكاء وتفكير مجانية أونلاين في بوابة ألعاب MDM1 — بدون تثبيت.',
+      facebook: '🧩 يوم الألغاز وصل! لو بتحب التفكير والتحديات، بوابة ألعاب MDM1 فيها ألعاب ألغاز وذكاء مجانية أونلاين تقدر تلعبها فوراً من المتصفح بدون تثبيت.',
+      linkedin: 'لمن يفضّل تحديات العقل على السرعة: قسم الألغاز في بوابة ألعاب MDM1 يضم ألعاب تفكير مجانية تعمل أونلاين مباشرة في المتصفح، مع بحث وقوائم الأعلى تقييماً لتصل إلى اللعبة المناسبة بسرعة.',
+      telegram: '🧩 ألعاب ألغاز وذكاء مجانية\n\nتحديات تفكير أونلاين من بوابة ألعاب MDM1 — بدون تثبيت، والعب فوراً من متصفحك.',
+      instagram: 'يوم الألغاز 🧩\nألعاب تفكير وذكاء مجانية أونلاين من بوابة ألعاب MDM1.\n#ألغاز #MDM1',
+      tiktok: 'لعبة ألغاز سريعة؟ بوابة ألعاب MDM1 فيها ألعاب ذكاء مجانية أونلاين بدون تثبيت.',
+      hashtags: ['#ألغاز', '#MDM1', '#ذكاء'],
+      script: 'افتتاحية: عقلك محتاج تمرين؟\n1) افتح بوابة ألعاب MDM1 واختر تصنيف الألغاز.\n2) ابدأ بلعبة قصيرة من الأعلى تقييماً.\n3) ارفع المستوى كل يوم.\nدعوة: جرّب لعبة اليوم.' },
+    { name: 'سرعة وأكشن', desc: 'ألعاب سباقات وأكشن مجانية أونلاين في بوابة ألعاب MDM1 مع قوائم الأكثر لعباً وبدون تثبيت.',
+      x: '🏎️ محبو السرعة والأكشن: ألعاب سباقات وأكشن مجانية أونلاين في بوابة ألعاب MDM1 — انطلق فوراً بدون تثبيت.',
+      facebook: '🏎️ جاهز للانطلاق؟ في بوابة ألعاب MDM1 هتلاقي ألعاب سباقات وأكشن مجانية أونلاين من كل الأنواع، اختر لعبتك والعب فوراً بدون تثبيت.',
+      linkedin: 'عشاق الإثارة والسرعة: بوابة ألعاب MDM1 تضم ألعاب سباقات وأكشن مجانية تعمل أونلاين في المتصفح مباشرة، مع قوائم الأكثر لعباً لاكتشاف ما يلعبه الآخرون الآن.',
+      telegram: '🏎️ سباقات وأكشن مجاناً أونلاين\n\nمن بوابة ألعاب MDM1: العب فوراً من المتصفح بدون أي تثبيت.',
+      instagram: 'سرعة × أكشن 🏎️\nألعاب سباقات وأكشن مجانية أونلاين من MDM1.\n#سباقات #ألعاب #MDM1',
+      tiktok: 'نفسك في سباق سريع؟ ألعاب سباقات وأكشن مجانية أونلاين في بوابة ألعاب MDM1 بدون تثبيت.',
+      hashtags: ['#سباقات', '#ألعاب', '#MDM1'],
+      script: 'افتتاحية: نفسك في جرعة سرعة؟\n1) افتح بوابة ألعاب MDM1 واختر السباقات أو الأكشن.\n2) رشّح لعبة من الأكثر لعباً.\n3) انطلق فوراً — بدون تثبيت.\nدعوة: جرّبها الآن.' },
+    { name: 'روح الرياضة', desc: 'ألعاب رياضة مجانية أونلاين ضمن تصنيفات بوابة ألعاب MDM1 مع بحث وقوائم الأعلى تقييماً.',
+      x: '⚽ روح الرياضة: ألعاب رياضية مجانية أونلاين في بوابة ألعاب MDM1 — العب مباراتك القادمة فوراً بدون تثبيت.',
+      facebook: '⚽ محبو الرياضة؟ بوابة ألعاب MDM1 فيها ألعاب رياضة مجانية أونلاين تقدر تلعبها فوراً من المتصفح بدون تثبيت، مع بحث وقوائم لأفضل ما يلعبه الناس.',
+      linkedin: 'لمحبي المنافسة الرياضية: بوابة ألعاب MDM1 تضم ألعاب رياضة مجانية تعمل أونلاين مباشرة في المتصفح دون تثبيت، مع قوائم الأكثر لعباً والأعلى تقييماً.',
+      telegram: '⚽ ألعاب رياضة مجانية أونلاين\n\nمن بوابة ألعاب MDM1 — العب فوراً من متصفحك بدون تثبيت.',
+      instagram: 'روح الرياضة ⚽\nألعاب رياضة مجانية أونلاين من بوابة ألعاب MDM1.\n#رياضة #ألعاب #MDM1',
+      tiktok: 'ماتش سريع؟ ألعاب رياضة مجانية أونلاين في بوابة ألعاب MDM1 بدون تثبيت.',
+      hashtags: ['#رياضة', '#ألعاب', '#MDM1'],
+      script: 'افتتاحية: ماتش سريع قبل الماتش الكبير؟\n1) افتح بوابة ألعاب MDM1 واختر تصنيف الرياضة.\n2) اختر لعبة من الأعلى تقييماً.\n3) العب فوراً بدون تثبيت.\nدعوة: جرّبها الآن.' },
+    { name: 'الأكثر لعباً الآن', desc: 'قوائم الأكثر لعباً والأعلى تقييماً في بوابة ألعاب MDM1 تساعدك تختار لعبتك المجانية القادمة بسرعة.',
+      x: '🔥 إيه اللي الناس بتلعبه دلوقتي؟ قوائم الأكثر لعباً في بوابة ألعاب MDM1 ترشح لك ألعاباً مجانية أونلاين — العب فوراً.',
+      facebook: '🔥 الأكثر لعباً الآن في مكان واحد! بوابة ألعاب MDM1 ترتّب لك الألعاب المجانية حسب الأكثر لعباً والأعلى تقييماً، فتختار لعبتك في ثواني وتلعب أونلاين بدون تثبيت.',
+      linkedin: 'اكتشاف الألعاب صار أسرع: بوابة ألعاب MDM1 تعرض قوائم الأكثر لعباً والأعلى تقييماً لألعاب مجانية تعمل أونلاين في المتصفح، فتقلّ زمن البحث ويزيد وقت اللعب.',
+      telegram: '🔥 الأكثر لعباً والأعلى تقييماً\n\nألعاب مجانية أونلاين مرتّبة لك في بوابة ألعاب MDM1 — اختر والعب فوراً بدون تثبيت.',
+      instagram: 'الأكثر لعباً الآن 🔥\nقوائم جاهزة من بوابة ألعاب MDM1 لألعاب مجانية أونلاين.\n#ألعاب #MDM1',
+      tiktok: 'محتار تلعب إيه؟ قوائم الأكثر لعباً في بوابة ألعاب MDM1 هتختار لك — ألعاب مجانية أونلاين بدون تثبيت.',
+      hashtags: ['#ألعاب', '#MDM1', '#ترند'],
+      script: 'افتتاحية: محتار تبدأ منين؟\n1) افتح بوابة ألعاب MDM1.\n2) بص على قائمة الأكثر لعباً.\n3) اختر أول لعبة والعب فوراً.\nدعوة: قولي وصلت لفين في اللعبة.' },
+    { name: 'مختارات الأعلى تقييماً', desc: 'ألعاب مجانية أونلاين مصنّفة في بوابة ألعاب MDM1 مع قوائم الأعلى تقييماً للتجربة الأفضل.',
+      x: '⭐ الجودة أولاً: مختارات الأعلى تقييماً في بوابة ألعاب MDM1 لألعاب مجانية أونلاين — العب الأفضل فوراً بدون تثبيت.',
+      facebook: '⭐ لو عايز تبدأ بالأفضل: بوابة ألعاب MDM1 مرتّبة ألعابها المجانية حسب الأعلى تقييماً، فتختار تجربة مضمونة وتلعب أونلاين فوراً بدون تثبيت.',
+      linkedin: 'للتجربة الأفضل أولاً: بوابة ألعاب MDM1 تعرض ألعاباً مجانية أونلاين مرتّبة بالأعلى تقييماً والأكثر لعباً، مع بحث وتصنيفات متعددة تعمل مباشرة في المتصفح.',
+      telegram: '⭐ مختارات الأعلى تقييماً\n\nألعاب مجانية أونلاين من بوابة ألعاب MDM1 — ابدأ بالأفضل فوراً بدون تثبيت.',
+      instagram: 'الأعلى تقييماً ⭐\nتجربة لعب أونلاين مجانية من بوابة ألعاب MDM1.\n#ألعاب #MDM1',
+      tiktok: 'ابدأ بالأعلى تقييماً: ألعاب مجانية أونلاين في بوابة ألعاب MDM1 بدون تثبيت.',
+      hashtags: ['#ألعاب', '#MDM1', '#تقييمات'],
+      script: 'افتتاحية: عايز تبدأ على طول بالممتع؟\n1) افتح بوابة ألعاب MDM1.\n2) افتح قائمة الأعلى تقييماً.\n3) اختر أول لعبة والعب فوراً.\nدعوة: جرّبها الآن.' },
+    { name: 'العب فوراً بدون تثبيت', desc: 'ألعاب مجانية أونلاين تعمل فوراً في متصفحك من بوابة ألعاب MDM1 — بدون تثبيت وبدون حساب.',
+      x: '🎮 بلا تثبيت، بلا انتظار: ألعاب مجانية أونلاين في بوابة ألعاب MDM1 تعمل فور فتحها في المتصفح. جرّب الآن!',
+      facebook: '🎮 من غير ما تنزّل أي حاجة! بوابة ألعاب MDM1 تفتح لك مكتبة ألعاب مجانية أونلاين في تصنيفات متعددة — دوس والعب فوراً من المتصفح.',
+      linkedin: 'ألعاب بلا عوائق: بوابة ألعاب MDM1 تقدّم ألعاباً مجانية أونلاين تعمل فوراً في المتصفح دون تثبيت أو حساب، مع تصنيفات وبحث وقوائم الأكثر لعباً والأعلى تقييماً.',
+      telegram: '🎮 العب فوراً — بدون تثبيت\n\nألعاب مجانية أونلاين من بوابة ألعاب MDM1 تفتح مباشرة في المتصفح.',
+      instagram: 'بلا تثبيت 🎮\nألعاب مجانية أونلاين من بوابة ألعاب MDM1 — افتح والعب.\n#ألعاب #MDM1',
+      tiktok: 'بلا تثبيت وبلا انتظار: ألعاب مجانية أونلاين في بوابة ألعاب MDM1 تفتح فوراً في المتصفح.',
+      hashtags: ['#ألعاب', '#MDM1', '#بدون_تثبيت'],
+      script: 'افتتاحية: من غير تنزيل ولا انتظار؟\n1) افتح بوابة ألعاب MDM1.\n2) اختر تصنيفك المفضل.\n3) دوس العب — فوراً.\nدعوة: جرّبها بنفسك الآن.' }
+  ];
+  function gamesPromoItem(dateStr) {
+    var day = dateStr || new Date().toISOString().slice(0, 10);
+    var ms = Date.parse(day + 'T12:00:00Z');
+    var idx = isNaN(ms) ? 0 : (((Math.floor(ms / 86400000) % 7) + 7) % 7);
+    var h = GAMES_PROMO_HOOKS[idx];
+    return {
+      date: day, url: GAMES_PROMO_URL,
+      title: '🎮 بوابة ألعاب MDM1 المجانية — ' + h.name,
+      description: h.desc,
+      posts: {
+        x: h.x + ' ' + GAMES_PROMO_URL,
+        linkedin: h.linkedin + '\n\n' + GAMES_PROMO_URL,
+        facebook: h.facebook + '\n\n' + GAMES_PROMO_URL,
+        telegram: h.telegram + '\n\n' + GAMES_PROMO_URL,
+        instagram: h.instagram + '\n\n' + GAMES_PROMO_URL,
+        tiktok: { caption: h.tiktok, hashtags: h.hashtags, script: h.script, link: GAMES_PROMO_URL }
+      },
+      offer: '🎮 منشور الألعاب اليومي من المكتب — رابع مستقل عن الحزم المؤتمتة الثلاث في data/daily-promo.json',
+      outreach: '',
+      source: 'office-games',
+      telegram: { owner: 'office', channel: 'not-configured' }
+    };
+  }
+  function withGamesPromo(items) {
+    var list = Array.isArray(items) ? items : [];
+    var today = new Date().toISOString().slice(0, 10);
+    var has = list.some(function (it) { return it && it.url === GAMES_PROMO_URL && it.date === today; });
+    return has ? list : list.concat([gamesPromoItem(today)]);
+  }
+
   function promoState() {
     if (!state.promo || typeof state.promo !== 'object') state.promo = { done: {} };
     if (!state.promo.done) state.promo.done = {};
@@ -9088,15 +9234,18 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
     }).then(function (data) {
-      renderPromo(m, (data && data.items) || [], 0);
+      /* The office-built games post always joins today's line-up as the
+         independent fourth post, whatever the automated workflow produced. */
+      renderPromo(m, withGamesPromo((data && data.items) || []), 0);
     }).catch(function (e) {
-      m.querySelector('#promoBody').textContent = 'لا توجد حزمة منشورة بعد (' + e.message + '). تُجهَّز تلقائياً كل يوم الساعة 9 صباحاً بتوقيت القاهرة؛ ويمكن تشغيلها فوراً من GitHub ← Actions ← Daily promotion pack ← Run workflow.';
+      /* Even with no automated pack yet, today's games post is built locally. */
+      renderPromo(m, [gamesPromoItem()], 0);
     });
   }
 
-  function promoBoxes(item, day, ps, list) {
+  function promoBoxes(item, day, ps, list, keyPrefix) {
     return list.map(function (pl) {
-      var text = promoText(item, pl.id), key = day + '|' + pl.id;
+      var text = promoText(item, pl.id), key = (keyPrefix || '') + day + '|' + pl.id;
       return '<div class="promo-box" data-p="' + pl.id + '"><div class="promo-head"><strong>' + pl.icon + ' ' + esc(pl.name) + '</strong>' + (ps.done[key] ? '<span class="promo-ok">✅ تم النشر</span>' : '') + '</div>' +
         '<textarea readonly rows="4">' + esc(text) + '</textarea>' +
         '<div class="ap-actions"><button type="button" class="btn btn-primary" data-act="share">📤 انشر</button><button type="button" class="btn btn-secondary" data-act="copy">📋 نسخ</button><button type="button" class="btn btn-secondary" data-act="done">✅ تم</button></div></div>';
@@ -9107,14 +9256,15 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
     var card = m.querySelector('.office-modal-card');
     if (!items.length) { card.innerHTML = '<h2>📣 النشر اليومي</h2><p>لا توجد حزم بعد.</p>'; return; }
     var list = items.slice().reverse(), item = list[idx], ps = promoState(), day = item.date;
+    var keyPrefix = item.source === 'office-games' ? 'games-' : '';
     var tg = item.telegram || {};
     var itemUrl = /^https?:\/\//i.test(String(item.url || '')) ? String(item.url) : '';
     var html = '<h2>📣 النشر اليومي</h2>' +
-      '<p><strong>' + esc(item.title) + '</strong> — ' + (itemUrl ? '<a href="' + esc(itemUrl) + '" target="_blank" rel="noopener">' + esc(itemUrl) + '</a>' : esc(item.url || '')) + '<br><small>' + esc(day) + ' • ' + (item.source === 'ai' ? 'مولَّد بنموذج ذكاء اصطناعي' : 'قالب جاهز من وصف الصفحة') + ' • 🔥 أيام متتالية: ' + promoStreak() +
+      '<p><strong>' + esc(item.title) + '</strong> — ' + (itemUrl ? '<a href="' + esc(itemUrl) + '" target="_blank" rel="noopener">' + esc(itemUrl) + '</a>' : esc(item.url || '')) + '<br><small>' + esc(day) + ' • ' + (item.source === 'office-games' ? 'منشور الألعاب اليومي من المكتب — مستقل عن الحزم المؤتمتة الثلاث' : item.source === 'ai' ? 'مولَّد بنموذج ذكاء اصطناعي' : 'قالب جاهز من وصف الصفحة') + ' • 🔥 أيام متتالية: ' + promoStreak() +
       (tg.owner === 'sent' ? ' • وصلتك نسخة على تليجرام' : '') + (tg.channel === 'sent' ? ' • نُشر على القناة' : '') + '</small></p>' +
       (list.length > 1 ? '<select id="promoDay">' + list.map(function (x, i) { return '<option value="' + i + '"' + (i === idx ? ' selected' : '') + '>' + esc(x.date + ' — ' + x.title) + '</option>'; }).join('') + '</select>' : '') +
-      promoBoxes(item, day, ps, PROMO_PLATFORMS) +
-      '<details class="promo-more"><summary><strong>➕ منصات أخرى (يوتيوب، Hacker News، ديسكورد، ريديت…)</strong></summary>' + promoBoxes(item, day, ps, PROMO_MORE) + '</details>' +
+      promoBoxes(item, day, ps, PROMO_PLATFORMS, keyPrefix) +
+      '<details class="promo-more"><summary><strong>➕ منصات أخرى (يوتيوب، Hacker News، ديسكورد، ريديت…)</strong></summary>' + promoBoxes(item, day, ps, PROMO_MORE, keyPrefix) + '</details>' +
       '<div class="promo-box"><div class="promo-head"><strong>💼 عرض الخدمة وللتواصل</strong></div><textarea readonly rows="3">' + esc(item.offer + '\n\n' + item.outreach) + '</textarea>' +
       '<div class="ap-actions"><button type="button" class="btn btn-secondary" id="promoApproval">📥 أضِفه للموافقات</button></div></div>';
     var due = promoDueLeads();
@@ -9125,7 +9275,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
     card.querySelector('#promoClose').onclick = function () { m.remove(); };
     var sel = card.querySelector('#promoDay'); if (sel) sel.onchange = function () { renderPromo(m, items, Number(sel.value)); };
     Array.prototype.forEach.call(card.querySelectorAll('.promo-box[data-p]'), function (box) {
-      var id = box.getAttribute('data-p'), text = promoText(item, id), key = day + '|' + id;
+      var id = box.getAttribute('data-p'), text = promoText(item, id), key = keyPrefix + day + '|' + id;
       box.querySelector('[data-act="share"]').onclick = function () {
         if (id === 'discord') { promoDiscord(item, text).then(function (ok) { if (ok) { ps.done[key] = nowIso(); saveState(); renderPromo(m, items, idx); } if (window.MDM1PWA) MDM1PWA.toast(ok ? 'نُشر على ديسكورد ✅' : 'تعذّر النشر على ديسكورد'); }); return; }
         promoCopy(text).then(function () {
@@ -9198,13 +9348,29 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
     var key = tag || title, now = Date.now();
     if (notifyLast[key] && now - notifyLast[key] < 60000) return;
     notifyLast[key] = now;
-    var opts = { body: String(body || '').slice(0, 180), tag: key, icon: './icons/icon-192.png', badge: './icons/icon-192.png', dir: 'rtl', lang: 'ar' };
+    /* Land on the section the notification is about (approvals for anything
+       that needs the owner's decision; the home screen otherwise) instead of
+       a dead notification that opens nothing on mobile. */
+    var tab = /approv|revenue/i.test(key) ? 'approvals' : 'today';
+    var opts = {
+      body: String(body || '').slice(0, 180), tag: key,
+      icon: './icon-512.webp', badge: './icon-512.webp', dir: 'rtl', lang: 'ar',
+      data: { url: '/office/?tab=' + tab, tab: tab }
+    };
+    function pageNotify() {
+      var n = new Notification(title, opts);
+      n.onclick = function () {
+        try { window.focus(); } catch (e) { /* optional */ }
+        try { if (typeof window !== 'undefined' && typeof window.switchTab === 'function') window.switchTab(tab); } catch (e) { /* optional */ }
+      };
+      return n;
+    }
     try {
       if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
         navigator.serviceWorker.getRegistration().then(function (reg) {
-          if (reg && reg.showNotification) reg.showNotification(title, opts); else new Notification(title, opts);
-        }).catch(function () { try { new Notification(title, opts); } catch (e) { /* optional */ } });
-      } else new Notification(title, opts);
+          if (reg && reg.showNotification) reg.showNotification(title, opts); else pageNotify();
+        }).catch(function () { try { pageNotify(); } catch (e) { /* optional */ } });
+      } else pageNotify();
     } catch (e) { /* optional */ }
   }
   function askNotifyPermission() {
@@ -9256,10 +9422,15 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
       return chain.then(function () { return 'جهّزت ' + made + ' رسالة متابعة في «الموافقات» (لا يُرسل شيء قبل اعتمادك).'; });
     } },
     { id: 'promo-reminder', agent: 'marketing-lead', every: 'day', llm: false, run: function () {
-      var day = new Date().toISOString().slice(0, 10), ps = promoState(), posted = Object.keys(ps.done).some(function (k) { return k.indexOf(day) === 0; });
-      if (posted) return Promise.resolve('نُشر اليوم بالفعل ✅');
-      appNotify('📣 حزمة نشر اليوم جاهزة', 'افتح «النشر اليومي» وانشر بضغطة واحدة على كل المنصات.', 'promo');
-      return Promise.resolve('ذكّرتك بنشر حزمة اليوم.');
+      var day = new Date().toISOString().slice(0, 10), ps = promoState();
+      var postedAuto = Object.keys(ps.done).some(function (k) { return k.indexOf(day) === 0; });
+      var postedGames = Object.keys(ps.done).some(function (k) { return k.indexOf('games-' + day) === 0; });
+      if (postedAuto && postedGames) return Promise.resolve('نُشر اليوم كل شيء: الحزم المؤتمتة ومنشور الألعاب الرابع ✅');
+      if (!postedGames) appNotify('🎮 منشور الألعاب اليومي جاهز', 'افتح «النشر اليومي» وانشر منشور الألعاب الرابع المستقل عن الحزم المؤتمتة.', 'promo-games');
+      if (!postedAuto) appNotify('📣 حزمة نشر اليوم جاهزة', 'افتح «النشر اليومي» وانشر بضغطة واحدة على كل المنصات.', 'promo');
+      return Promise.resolve(!postedGames && !postedAuto
+        ? 'ذكّرتك بحزمة اليوم المؤتمتة ومنشور الألعاب الرابع من المكتب.'
+        : !postedGames ? 'ذكّرتك بمنشور الألعاب الرابع اليوم.' : 'ذكّرتك بحزمة اليوم المؤتمتة.');
     } },
     { id: 'evening-report', agent: 'executive-assistant', every: 'day', llm: true, hour: 18, run: function () {
       var ap = state.autopilot || {}, pend = (state.approvals || []).filter(function (x) { return x.status === 'pending'; }).length;
@@ -9465,8 +9636,14 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
     m.addEventListener('click', function (e) { if (e.target === m) m.remove(); });
     (function draw() {
       var s = shiftState(), perm = (typeof Notification !== 'undefined') ? Notification.permission : 'unsupported';
+      var gate = (typeof isUnlocked === 'function' && !isUnlocked())
+        ? '🔐 الخزنة مقفلة: افتحها من شاشة القفل وستبدأ مهام الموظفين المعلّقة فوراً.'
+        : ((typeof apModelReady === 'function' && !apModelReady())
+          ? '🔑 مهام الذكاء تنتظر مفتاح نموذج داخل الخزنة (قسم الأدوات ← الاتصال). المهام المحلية — تلخيص الدفتر وتذكير حزمة النشر — تعمل بدون نموذج.'
+          : '🟢 جاهز: الخزنة مفتوحة والنموذج متاح للمهام المجدولة.');
       m.innerHTML = '<div class="office-modal-card"><h2>🕘 دوام الموظفين</h2>' +
         '<p>كل موظف يؤدي مهامه اليومية في تخصصه وحده طالما التطبيق مفتوح، دون انتظار طلبك. لا يُرسَل شيء خارج الشركة قبل موافقتك.</p>' +
+        '<p><small>' + esc(gate) + '</small></p>' +
         '<div class="ap-actions"><button type="button" class="btn ' + (s.enabled ? 'btn-secondary' : 'btn-primary') + '" id="shToggle">' + (s.enabled ? '⏸ إيقاف الدوام' : '▶️ تشغيل الدوام') + '</button>' +
         '<button type="button" class="btn btn-primary" id="shNow">⚡ نفّذ مهمة الآن</button></div>' +
         '<div class="promo-box"><div class="promo-head"><strong>🔔 إشعارات الجهاز</strong></div><small>' +
@@ -9616,10 +9793,11 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
   }
   function runRevenueMachine() {
     var r = revenueState();
-    if (rmBusy) return rmReject('ماكينة الإيرادات تعمل بالفعل.');
+    if (rmBusy) return Promise.resolve({ ok: false, busy: true }); /* silent: double taps and duplicate bindings are not errors */
     if (state.emergencyMode) return rmReject('وضع الطوارئ مفعّل؛ شغّل الماكينة بعد الاستعادة.');
     if (typeof isUnlocked === 'function' && !isUnlocked()) {
-      return rmReject('🔐 افتح الخزنة أولاً ثم شغّل ماكينة الإيرادات.');
+      if (typeof showVaultGate === 'function') showVaultGate();
+      return rmReject('🔐 الخزنة مقفلة — افتحها من شاشة القفل ثم أعد تشغيل الماكينة.');
     }
     rmBusy = true;
     r.enabled = true;
@@ -9687,7 +9865,10 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
     var r = revenueState(), f = revenueFacts();
     if (typeof isUnlocked === 'function' && !isUnlocked()) return '🔐 مقفلة — افتح الخزنة ثم شغّل الماكينة.';
     if (rmBusy) return '⚙️ تعمل الآن على تشغيل المكتب والموظفين...';
-    if (r.needs === 'key') return '🔑 الموظفون يحتاجون مفتاح نموذج لإكمال مهام الذكاء.';
+    if (r.needs === 'key' || r.needs === 'provider') return '🔑 مهام الذكاء تنتظر مفتاح نموذج داخل الخزنة. افتح «الأدوات ← الاتصال» وأضف مفتاح مزودك؛ بدون مفتاح تُجهَّز حزم النشر من السجلات المحلية فقط ولا تُكتب رسائل جديدة.';
+    if (r.needs === 'data') return '📭 لا توجد بعد بيانات فعلية كافية (صفحات محللة أو عملاء أو قيود). شغّل تحليل صفحات الموقع أولاً ثم أعد التشغيل.';
+    if (r.needs === 'work') return '⏳ لم تُنجز مهام في التشغيل الأخير — راجع سجل الدوام أدناه ثم أعد المحاولة.';
+    if (r.needs === 'busy') return '⏳ هناك مهمة دوام جارية بالفعل؛ انتظر انتهاءها ثم أعد التشغيل.';
     return '🟢 جاهزة — ' + f.analyzedPages + ' صفحة محلَّلة، ' + f.customers + ' عميل، ' + f.pendingApprovals + ' موافقة معلّقة.';
   }
   function renderRevenuePanel() {
@@ -9695,7 +9876,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
     var r = revenueState(), f = revenueFacts(), box = m.querySelector('.office-modal-card'); if (!box) return;
     var oldScroll = m.querySelector('#rmLog') ? m.querySelector('#rmLog').scrollTop : 0;
     box.innerHTML = '<h2>💰 ماكينة الإيرادات</h2>' +
-      '<p id="rmStatus" class="ap-status ' + (rmBusy ? '' : r.needs === 'key' ? 'warn' : 'ok') + '">' + esc(revenueStatusLine()) + '</p>' +
+      '<p id="rmStatus" class="ap-status ' + (rmBusy ? '' : (r.needs === 'key' || r.needs === 'provider' || r.needs === 'data' || r.needs === 'work') ? 'warn' : 'ok') + '">' + esc(revenueStatusLine()) + '</p>' +
       '<p>تجربة مبيعات من سجلاتك الحقيقية: تشغّل الأتمتة وتنفّذ مهام كل الموظفين الآن، ثم تضع رسائل المتابعة في «الموافقات». التشغيل التلقائي مفعّل مرة يومياً عند فتح المكتب؛ لا يُنشر ولا يُرسل شيء تلقائياً.</p>' +
       '<div class="ap-stats">' +
       '<span>🔁 تشغيلات: ' + num(r.runs, 0) + '</span>' +
@@ -9707,6 +9888,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
       (r.experiment ? '<div class="promo-box"><div class="promo-head"><strong>🧪 تجربة المبيعات</strong></div><small>' + esc(r.experiment.id) + ' — ' + esc(r.experiment.approvalStatus) + '</small></div>' : '') +
       '<div class="ap-actions">' +
       '<button type="button" class="btn btn-primary" id="rmRun">' + (rmBusy ? '⏳ جارٍ التشغيل...' : '▶️ شغّل الماكينة الآن') + '</button>' +
+      ((r.needs === 'provider' || r.needs === 'key') ? '<button type="button" class="btn btn-secondary" id="rmKeys">🔑 إعدادات مفاتيح النموذج</button>' : '') +
       '<button type="button" class="btn btn-secondary" id="rmApprovals">⏳ الموافقات</button>' +
       '<button type="button" class="btn btn-secondary" id="rmShift">🕘 دوام الموظفين</button>' +
       '<button type="button" class="btn btn-secondary" id="rmClose">إغلاق</button></div>' +
@@ -9714,6 +9896,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
         return '<div class="ap-line ' + esc(x.k) + '"><small>' + esc(String(x.t).slice(11, 19)) + '</small> ' + esc(x.m) + '</div>';
       }).join('') : '<div class="ap-line">لم تُشغَّل بعد.</div>') + '</div>';
     var run = box.querySelector('#rmRun'); if (run) run.onclick = function () { runRevenueMachine(); };
+    var rk = box.querySelector('#rmKeys'); if (rk) rk.onclick = function () { m.remove(); if (typeof shGoTab === 'function') shGoTab('tools'); };
     var ap = box.querySelector('#rmApprovals'); if (ap) ap.onclick = function () { m.remove(); if (typeof shGoTab === 'function') shGoTab('approvals'); };
     var sh = box.querySelector('#rmShift'); if (sh) sh.onclick = function () { m.remove(); if (typeof openShift === 'function') openShift(); };
     box.querySelector('#rmClose').onclick = function () { m.remove(); };
@@ -12027,6 +12210,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
   var ACTIONS = {
     switchTab: callGlobal('switchTab'),
     decideApproval: callGlobal('decideApproval'),
+    decideAllApprovals: callGlobal('decideAllApprovals'),
     completeTaskUI: callGlobal('completeTaskUI'),
     selectDirectAgent: callGlobal('selectDirectAgent'),
     undoApproval: callGlobal('undoApproval'),

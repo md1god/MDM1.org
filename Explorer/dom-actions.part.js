@@ -14,6 +14,7 @@
   var ACTIONS = {
     switchTab: callGlobal('switchTab'),
     decideApproval: callGlobal('decideApproval'),
+    decideAllApprovals: callGlobal('decideAllApprovals'),
     completeTaskUI: callGlobal('completeTaskUI'),
     selectDirectAgent: callGlobal('selectDirectAgent'),
     undoApproval: callGlobal('undoApproval'),

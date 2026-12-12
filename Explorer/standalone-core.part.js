@@ -119,6 +119,11 @@
      the browser WebGPU model from https://mdm1.org/assistant/. */
   if (settings.localPassword) settings.localPassword = '';
   delete settings.localUrl; delete settings.localBridgeUrl; delete settings.localBase;
+  /* Saved settings from before the 2026-12-06 separation still carry the old
+     hardcoded relay URL; that Edge Function was deleted, so every boot-time
+     sync poll failed CORS. Clear that exact dead default on load (a custom
+     relay URL entered by the user in the connection panel is preserved). */
+  if (String(settings.relayUrl || '').replace(/\/+$/, '') === 'https://fksjltytevcmpjxzamhp.supabase.co/functions/v1/office-relay') settings.relayUrl = '';
   function saveSettings() { writeLS(LS_SETTINGS, settings); }
 
   /* ── company data (agents / knowledge / playbooks) ────────────────────── */
@@ -752,6 +757,9 @@
     return str.length + ':' + h;
   }
   function secureRelay(action, payload) {
+    /* No relay configured (default since the 2026-12-06 Supabase separation):
+       fail locally without issuing a request to a deleted endpoint. */
+    if (!settings.relayUrl) return Promise.reject(new Error('Supabase Relay غير مهيّأ — المكتب يعمل محلياً فقط.'));
     return googleIdentity().then(function (token) {
       var headers = {
         'content-type': 'application/json',
@@ -2285,3 +2293,6 @@
 function csvCell(v){var s=(v==null?"":String(v));if(/^[=+\-@\t\r]/.test(s))s="'"+s;if(/[",\r\n]/.test(s))s="\""+s.replace(/"/g,"\"\"")+"\"";return s;}
 function toCsv(rows){rows=rows||[];return rows.map(function(r){return (r||[]).map(csvCell).join(",");}).join("\r\n");}
 function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+toCsv(rows)],{type:"text/csv;charset=utf-8"});var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=String(filename||"export.csv");document.body.appendChild(a);a.click();a.remove();setTimeout(function(){try{URL.revokeObjectURL(a.href);}catch(e){}},5000);return true;}catch(e){console.warn("CSV export failed",e);return false;}}
+/* Real downloadable text artifact (publish packages, reports): the file the
+   owner approved is produced on their device, ready to paste or share. */
+function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(text||"")],{type:"text/plain;charset=utf-8"});var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=String(filename||"mdm1.txt");document.body.appendChild(a);a.click();a.remove();setTimeout(function(){try{URL.revokeObjectURL(a.href);}catch(e){}},5000);return true;}catch(e){console.warn("Text export failed",e);return false;}}
