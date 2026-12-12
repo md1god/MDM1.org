@@ -14383,5 +14383,12 @@
       "hi",
       "ru"
     ]
+  },
+  {
+    "number": "أداة",
+    "slug": "../tools/packing-list-generator",
+    "title": "PackPilot",
+    "date": "2026-12-12T07:00:00.000Z",
+    "kind": "tool"
   }
 ]
