@@ -82,8 +82,9 @@
     var c = document.getElementById('officeV2ConnectBtn'); if (c) c.onclick = function () { create('setup'); };
     var g = document.getElementById('officeV2GoogleBtn'); if (g) g.onclick = function () { create('setup'); };
     function guard(id, title, fn) { var b = document.getElementById(id); if (!b || b.dataset.v2Guarded) return; b.dataset.v2Guarded = '1'; b.onclick = function (e) { if (e) e.preventDefault(); create('execution', title, fn); }; }
-    guard('oneClickEverythingBtn', 'تشغيل المكتب الكامل وماكينة الإيرادات', function () { if (window.MDM1Office && window.MDM1Office.revenue) window.MDM1Office.revenue.run(); });
-    guard('quickRevenueBtn', 'تشغيل ماكينة الإيرادات', function () { if (window.MDM1Office && window.MDM1Office.revenue) window.MDM1Office.revenue.run(); });
+    /* The two revenue buttons are owned by the revenue machine itself
+       (revenueInit opens its panel and runs immediately). Guarding them here
+       replaced that handler with a three-step wizard and buried the run. */
     guard('runConnectorTasksBtn', 'تشغيل مهام الموصلات الجاهزة', function () { if (typeof window.runAllConnectorTasks === 'function') window.runAllConnectorTasks(); });
   }
   window.OfficeWorkspaceV2 = { open: create, close: close, refresh: bind };

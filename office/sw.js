@@ -3,7 +3,7 @@
 */
 (function () {
   'use strict';
-  var VERSION = '20261212pwa162';
+  var VERSION = '20261212pwa163';
   var CACHE = 'mdm1-office-pwa-' + VERSION;
   var CORE = [
     './?v=' + VERSION, './index.html?v=' + VERSION, './styles.css?v=' + VERSION,
@@ -87,5 +87,33 @@
         return network.catch(function () { return hit || Response.error(); });
       });
     }));
+  });
+
+  /* Tapping a device notification must open the office on the right section.
+     Without this handler mobile notifications are dead ends. Prefer focusing
+     the already-open window and switching its tab in place (no reload, no
+     new vault unlock); open a fresh deep-linked window only when closed. */
+  self.addEventListener('notificationclick', function (event) {
+    event.notification.close();
+    var data = event.notification.data || {};
+    var tab = String(data.tab || 'today').replace(/[^a-z0-9-]/gi, '') || 'today';
+    var target = '/office/?tab=' + tab;
+    try { target = new URL(String(data.url || target), self.location.origin).href; } catch (e) { /* keep default */ }
+    event.waitUntil(
+      clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
+        for (var i = 0; i < list.length; i++) {
+          var client = list[i];
+          if (!client || !client.url || typeof client.focus !== 'function') continue;
+          var path = '';
+          try { path = new URL(client.url).pathname; } catch (e) { continue; }
+          if (path !== '/office/' && path !== '/office/index.html' && path !== '/office') continue;
+          try {
+            client.postMessage({ type: 'mdm1-office-open-tab', tab: tab });
+          } catch (e) { /* focus alone still opens the app */ }
+          return client.focus().catch(function () { return null; });
+        }
+        return clients.openWindow(target);
+      }).catch(function () { return clients.openWindow(target); })
+    );
   });
 })();

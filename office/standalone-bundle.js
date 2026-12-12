@@ -2855,6 +2855,9 @@
 function csvCell(v){var s=(v==null?"":String(v));if(/^[=+\-@\t\r]/.test(s))s="'"+s;if(/[",\r\n]/.test(s))s="\""+s.replace(/"/g,"\"\"")+"\"";return s;}
 function toCsv(rows){rows=rows||[];return rows.map(function(r){return (r||[]).map(csvCell).join(",");}).join("\r\n");}
 function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+toCsv(rows)],{type:"text/csv;charset=utf-8"});var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=String(filename||"export.csv");document.body.appendChild(a);a.click();a.remove();setTimeout(function(){try{URL.revokeObjectURL(a.href);}catch(e){}},5000);return true;}catch(e){console.warn("CSV export failed",e);return false;}}
+/* Real downloadable text artifact (publish packages, reports): the file the
+   owner approved is produced on their device, ready to paste or share. */
+function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(text||"")],{type:"text/plain;charset=utf-8"});var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=String(filename||"mdm1.txt");document.body.appendChild(a);a.click();a.remove();setTimeout(function(){try{URL.revokeObjectURL(a.href);}catch(e){}},5000);return true;}catch(e){console.warn("Text export failed",e);return false;}}
 
 
 /* ---- standalone-cpu.part.js ---- */
@@ -2862,7 +2865,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
      Fallback for devices without WebGPU. The weights are downloaded only after
      the owner presses «تحميل النموذج المحلي» once; later sessions load them
      from the browser cache. Inference runs in a Web Worker. */
-  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261212pwa162';
+  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261212pwa163';
   var CPU_MODELS = {
     qwen: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', name: 'Qwen2.5-0.5B-Instruct', dtype: 'q8', bytes: 520e6, minMemory: 4, label: 'Qwen2.5 0.5B · عربي (~520MB)' },
     smol: { id: 'HuggingFaceTB/SmolLM2-135M-Instruct', name: 'SmolLM2-135M-Instruct', dtype: 'q8', bytes: 142e6, minMemory: 2, label: 'SmolLM2 135M · إنجليزي فقط (~140MB)' }
@@ -7790,11 +7793,44 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
           if (target) target.skillsMd = String(target.skillsMd || '') + '\n\n## تحديثات معتمدة\n' + safeSkills;
           execResult = '✅ تم تحديث مهارات ' + (target ? target.name : safeAgentId(item.payload.targetAgentId)) + '.';
         } else if (item.actionType === 'publish_marketing') {
-          execResult = '✅ تم اعتماد المحتوى التسويقي — أرسله إلى قناة النشر أو تيليجرام.';
+          /* Approval must produce the approved artifact, not just flip a status:
+             download the exact ready-to-send package (and queue a Telegram
+             draft when a bot is configured). Social platforms still need their
+             own connector — the result says so instead of claiming a publish. */
+          var pkgText = '📣 ' + String(item.title || 'منشور MDM1') + '\n\n' + String(item.details || '') + '\n\n— MDM1.org';
+          var pkgSaved = typeof downloadTextFile === 'function'
+            ? downloadTextFile('mdm1-publish-' + String(item.id || 'item').slice(-6) + '.txt', pkgText) : false;
+          var tgDraft = false;
+          if (typeof telegramNotify === 'function' && settings.telegramChatId) { telegramNotify(pkgText.slice(0, 900)); tgDraft = true; }
+          if (item.payload && item.payload.customerId) {
+            var pkgCustomer = state.customers.find(function (x) { return x.id === item.payload.customerId; });
+            if (pkgCustomer) {
+              pkgCustomer.lastContactedAt = nowIso();
+              pkgCustomer.followUpAt = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
+            }
+          }
+          execResult = '✅ نُفّذت الموافقة: ' + (pkgSaved
+            ? 'حُمّل ملف النشر الجاهز (النص المعتمد حرفياً) — الصقه أو شاركه في القناة المستهدفة.'
+            : 'جُهّز نص النشر المعتمد في هذا الطلب.')
+            + (tgDraft ? ' ووُضع كمسودة في صندوق تيليجرام للمراجعة.' : '')
+            + ' منصات التواصل نفسها لا تستقبل نشراً مباشراً من المتصفح دون موصل مرتبط.';
         } else if (item.actionType === 'research_report') {
-          execResult = '✅ تم الاطلاع على التقرير — لا ينفّذ شيئاً تلقائياً؛ القرار والتنفيذ بيدك.';
+          var reportSaved = typeof downloadTextFile === 'function'
+            ? downloadTextFile('mdm1-report-' + String(item.id || 'item').slice(-6) + '.txt',
+              '📊 ' + String(item.title || 'تقرير') + '\n\n' + String(item.details || '')) : false;
+          execResult = '✅ تم اعتماد التقرير' + (reportSaved ? ' وحُمّل كملف نصي للأرشفة والمشاركة.' : ' — نص التقرير محفوظ في هذا الطلب.');
         } else if (item.actionType === 'project_decision') {
-          execResult = '✅ تم اعتماد قرار المشروع وبدء التنفيذ.';
+          var decisionTask = {
+            id: 'tsk-' + uuid().slice(0, 8), agentId: item.agentId,
+            title: String(item.title || 'قرار مشروع').slice(0, 120),
+            description: String(item.details || '').slice(0, 4000),
+            status: 'queued', source: 'approval', createdAt: nowIso()
+          };
+          state.tasks.unshift(decisionTask);
+          approvalTask = decisionTask;
+          recomputeStatus(item.agentId);
+          execResult = '✅ تم اعتماد قرار المشروع وإنشاء مهمة تنفيذ حقيقية في قائمة المهام: ' + decisionTask.title;
+          shouldStartTaskRunner = true;
         }
         if (item.actionType === 'payment_link_create' && paymentReply) {
           var paidCustomer = state.customers.find(function (x) { return x.id === item.payload.customerId; });
@@ -9206,13 +9242,29 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
     var key = tag || title, now = Date.now();
     if (notifyLast[key] && now - notifyLast[key] < 60000) return;
     notifyLast[key] = now;
-    var opts = { body: String(body || '').slice(0, 180), tag: key, icon: './icons/icon-192.png', badge: './icons/icon-192.png', dir: 'rtl', lang: 'ar' };
+    /* Land on the section the notification is about (approvals for anything
+       that needs the owner's decision; the home screen otherwise) instead of
+       a dead notification that opens nothing on mobile. */
+    var tab = /approv|revenue/i.test(key) ? 'approvals' : 'today';
+    var opts = {
+      body: String(body || '').slice(0, 180), tag: key,
+      icon: './icon-512.webp', badge: './icon-512.webp', dir: 'rtl', lang: 'ar',
+      data: { url: '/office/?tab=' + tab, tab: tab }
+    };
+    function pageNotify() {
+      var n = new Notification(title, opts);
+      n.onclick = function () {
+        try { window.focus(); } catch (e) { /* optional */ }
+        try { if (typeof window !== 'undefined' && typeof window.switchTab === 'function') window.switchTab(tab); } catch (e) { /* optional */ }
+      };
+      return n;
+    }
     try {
       if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
         navigator.serviceWorker.getRegistration().then(function (reg) {
-          if (reg && reg.showNotification) reg.showNotification(title, opts); else new Notification(title, opts);
-        }).catch(function () { try { new Notification(title, opts); } catch (e) { /* optional */ } });
-      } else new Notification(title, opts);
+          if (reg && reg.showNotification) reg.showNotification(title, opts); else pageNotify();
+        }).catch(function () { try { pageNotify(); } catch (e) { /* optional */ } });
+      } else pageNotify();
     } catch (e) { /* optional */ }
   }
   function askNotifyPermission() {
@@ -9473,8 +9525,14 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
     m.addEventListener('click', function (e) { if (e.target === m) m.remove(); });
     (function draw() {
       var s = shiftState(), perm = (typeof Notification !== 'undefined') ? Notification.permission : 'unsupported';
+      var gate = (typeof isUnlocked === 'function' && !isUnlocked())
+        ? '🔐 الخزنة مقفلة: افتحها من شاشة القفل وستبدأ مهام الموظفين المعلّقة فوراً.'
+        : ((typeof apModelReady === 'function' && !apModelReady())
+          ? '🔑 مهام الذكاء تنتظر مفتاح نموذج داخل الخزنة (قسم الأدوات ← الاتصال). المهام المحلية — تلخيص الدفتر وتذكير حزمة النشر — تعمل بدون نموذج.'
+          : '🟢 جاهز: الخزنة مفتوحة والنموذج متاح للمهام المجدولة.');
       m.innerHTML = '<div class="office-modal-card"><h2>🕘 دوام الموظفين</h2>' +
         '<p>كل موظف يؤدي مهامه اليومية في تخصصه وحده طالما التطبيق مفتوح، دون انتظار طلبك. لا يُرسَل شيء خارج الشركة قبل موافقتك.</p>' +
+        '<p><small>' + esc(gate) + '</small></p>' +
         '<div class="ap-actions"><button type="button" class="btn ' + (s.enabled ? 'btn-secondary' : 'btn-primary') + '" id="shToggle">' + (s.enabled ? '⏸ إيقاف الدوام' : '▶️ تشغيل الدوام') + '</button>' +
         '<button type="button" class="btn btn-primary" id="shNow">⚡ نفّذ مهمة الآن</button></div>' +
         '<div class="promo-box"><div class="promo-head"><strong>🔔 إشعارات الجهاز</strong></div><small>' +
@@ -9624,10 +9682,11 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
   }
   function runRevenueMachine() {
     var r = revenueState();
-    if (rmBusy) return rmReject('ماكينة الإيرادات تعمل بالفعل.');
+    if (rmBusy) return Promise.resolve({ ok: false, busy: true }); /* silent: double taps and duplicate bindings are not errors */
     if (state.emergencyMode) return rmReject('وضع الطوارئ مفعّل؛ شغّل الماكينة بعد الاستعادة.');
     if (typeof isUnlocked === 'function' && !isUnlocked()) {
-      return rmReject('🔐 افتح الخزنة أولاً ثم شغّل ماكينة الإيرادات.');
+      if (typeof showVaultGate === 'function') showVaultGate();
+      return rmReject('🔐 الخزنة مقفلة — افتحها من شاشة القفل ثم أعد تشغيل الماكينة.');
     }
     rmBusy = true;
     r.enabled = true;
@@ -9695,7 +9754,10 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
     var r = revenueState(), f = revenueFacts();
     if (typeof isUnlocked === 'function' && !isUnlocked()) return '🔐 مقفلة — افتح الخزنة ثم شغّل الماكينة.';
     if (rmBusy) return '⚙️ تعمل الآن على تشغيل المكتب والموظفين...';
-    if (r.needs === 'key') return '🔑 الموظفون يحتاجون مفتاح نموذج لإكمال مهام الذكاء.';
+    if (r.needs === 'key' || r.needs === 'provider') return '🔑 مهام الذكاء تنتظر مفتاح نموذج داخل الخزنة. افتح «الأدوات ← الاتصال» وأضف مفتاح مزودك؛ بدون مفتاح تُجهَّز حزم النشر من السجلات المحلية فقط ولا تُكتب رسائل جديدة.';
+    if (r.needs === 'data') return '📭 لا توجد بعد بيانات فعلية كافية (صفحات محللة أو عملاء أو قيود). شغّل تحليل صفحات الموقع أولاً ثم أعد التشغيل.';
+    if (r.needs === 'work') return '⏳ لم تُنجز مهام في التشغيل الأخير — راجع سجل الدوام أدناه ثم أعد المحاولة.';
+    if (r.needs === 'busy') return '⏳ هناك مهمة دوام جارية بالفعل؛ انتظر انتهاءها ثم أعد التشغيل.';
     return '🟢 جاهزة — ' + f.analyzedPages + ' صفحة محلَّلة، ' + f.customers + ' عميل، ' + f.pendingApprovals + ' موافقة معلّقة.';
   }
   function renderRevenuePanel() {
@@ -9703,7 +9765,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
     var r = revenueState(), f = revenueFacts(), box = m.querySelector('.office-modal-card'); if (!box) return;
     var oldScroll = m.querySelector('#rmLog') ? m.querySelector('#rmLog').scrollTop : 0;
     box.innerHTML = '<h2>💰 ماكينة الإيرادات</h2>' +
-      '<p id="rmStatus" class="ap-status ' + (rmBusy ? '' : r.needs === 'key' ? 'warn' : 'ok') + '">' + esc(revenueStatusLine()) + '</p>' +
+      '<p id="rmStatus" class="ap-status ' + (rmBusy ? '' : (r.needs === 'key' || r.needs === 'provider' || r.needs === 'data' || r.needs === 'work') ? 'warn' : 'ok') + '">' + esc(revenueStatusLine()) + '</p>' +
       '<p>تجربة مبيعات من سجلاتك الحقيقية: تشغّل الأتمتة وتنفّذ مهام كل الموظفين الآن، ثم تضع رسائل المتابعة في «الموافقات». التشغيل التلقائي مفعّل مرة يومياً عند فتح المكتب؛ لا يُنشر ولا يُرسل شيء تلقائياً.</p>' +
       '<div class="ap-stats">' +
       '<span>🔁 تشغيلات: ' + num(r.runs, 0) + '</span>' +
@@ -9715,6 +9777,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
       (r.experiment ? '<div class="promo-box"><div class="promo-head"><strong>🧪 تجربة المبيعات</strong></div><small>' + esc(r.experiment.id) + ' — ' + esc(r.experiment.approvalStatus) + '</small></div>' : '') +
       '<div class="ap-actions">' +
       '<button type="button" class="btn btn-primary" id="rmRun">' + (rmBusy ? '⏳ جارٍ التشغيل...' : '▶️ شغّل الماكينة الآن') + '</button>' +
+      ((r.needs === 'provider' || r.needs === 'key') ? '<button type="button" class="btn btn-secondary" id="rmKeys">🔑 إعدادات مفاتيح النموذج</button>' : '') +
       '<button type="button" class="btn btn-secondary" id="rmApprovals">⏳ الموافقات</button>' +
       '<button type="button" class="btn btn-secondary" id="rmShift">🕘 دوام الموظفين</button>' +
       '<button type="button" class="btn btn-secondary" id="rmClose">إغلاق</button></div>' +
@@ -9722,6 +9785,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
         return '<div class="ap-line ' + esc(x.k) + '"><small>' + esc(String(x.t).slice(11, 19)) + '</small> ' + esc(x.m) + '</div>';
       }).join('') : '<div class="ap-line">لم تُشغَّل بعد.</div>') + '</div>';
     var run = box.querySelector('#rmRun'); if (run) run.onclick = function () { runRevenueMachine(); };
+    var rk = box.querySelector('#rmKeys'); if (rk) rk.onclick = function () { m.remove(); if (typeof shGoTab === 'function') shGoTab('tools'); };
     var ap = box.querySelector('#rmApprovals'); if (ap) ap.onclick = function () { m.remove(); if (typeof shGoTab === 'function') shGoTab('approvals'); };
     var sh = box.querySelector('#rmShift'); if (sh) sh.onclick = function () { m.remove(); if (typeof openShift === 'function') openShift(); };
     box.querySelector('#rmClose').onclick = function () { m.remove(); };
@@ -12035,6 +12099,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
   var ACTIONS = {
     switchTab: callGlobal('switchTab'),
     decideApproval: callGlobal('decideApproval'),
+    decideAllApprovals: callGlobal('decideAllApprovals'),
     completeTaskUI: callGlobal('completeTaskUI'),
     selectDirectAgent: callGlobal('selectDirectAgent'),
     undoApproval: callGlobal('undoApproval'),

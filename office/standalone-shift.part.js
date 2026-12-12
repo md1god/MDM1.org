@@ -38,13 +38,29 @@
     var key = tag || title, now = Date.now();
     if (notifyLast[key] && now - notifyLast[key] < 60000) return;
     notifyLast[key] = now;
-    var opts = { body: String(body || '').slice(0, 180), tag: key, icon: './icons/icon-192.png', badge: './icons/icon-192.png', dir: 'rtl', lang: 'ar' };
+    /* Land on the section the notification is about (approvals for anything
+       that needs the owner's decision; the home screen otherwise) instead of
+       a dead notification that opens nothing on mobile. */
+    var tab = /approv|revenue/i.test(key) ? 'approvals' : 'today';
+    var opts = {
+      body: String(body || '').slice(0, 180), tag: key,
+      icon: './icon-512.webp', badge: './icon-512.webp', dir: 'rtl', lang: 'ar',
+      data: { url: '/office/?tab=' + tab, tab: tab }
+    };
+    function pageNotify() {
+      var n = new Notification(title, opts);
+      n.onclick = function () {
+        try { window.focus(); } catch (e) { /* optional */ }
+        try { if (typeof window !== 'undefined' && typeof window.switchTab === 'function') window.switchTab(tab); } catch (e) { /* optional */ }
+      };
+      return n;
+    }
     try {
       if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
         navigator.serviceWorker.getRegistration().then(function (reg) {
-          if (reg && reg.showNotification) reg.showNotification(title, opts); else new Notification(title, opts);
-        }).catch(function () { try { new Notification(title, opts); } catch (e) { /* optional */ } });
-      } else new Notification(title, opts);
+          if (reg && reg.showNotification) reg.showNotification(title, opts); else pageNotify();
+        }).catch(function () { try { pageNotify(); } catch (e) { /* optional */ } });
+      } else pageNotify();
     } catch (e) { /* optional */ }
   }
   function askNotifyPermission() {
@@ -305,8 +321,14 @@
     m.addEventListener('click', function (e) { if (e.target === m) m.remove(); });
     (function draw() {
       var s = shiftState(), perm = (typeof Notification !== 'undefined') ? Notification.permission : 'unsupported';
+      var gate = (typeof isUnlocked === 'function' && !isUnlocked())
+        ? '🔐 الخزنة مقفلة: افتحها من شاشة القفل وستبدأ مهام الموظفين المعلّقة فوراً.'
+        : ((typeof apModelReady === 'function' && !apModelReady())
+          ? '🔑 مهام الذكاء تنتظر مفتاح نموذج داخل الخزنة (قسم الأدوات ← الاتصال). المهام المحلية — تلخيص الدفتر وتذكير حزمة النشر — تعمل بدون نموذج.'
+          : '🟢 جاهز: الخزنة مفتوحة والنموذج متاح للمهام المجدولة.');
       m.innerHTML = '<div class="office-modal-card"><h2>🕘 دوام الموظفين</h2>' +
         '<p>كل موظف يؤدي مهامه اليومية في تخصصه وحده طالما التطبيق مفتوح، دون انتظار طلبك. لا يُرسَل شيء خارج الشركة قبل موافقتك.</p>' +
+        '<p><small>' + esc(gate) + '</small></p>' +
         '<div class="ap-actions"><button type="button" class="btn ' + (s.enabled ? 'btn-secondary' : 'btn-primary') + '" id="shToggle">' + (s.enabled ? '⏸ إيقاف الدوام' : '▶️ تشغيل الدوام') + '</button>' +
         '<button type="button" class="btn btn-primary" id="shNow">⚡ نفّذ مهمة الآن</button></div>' +
         '<div class="promo-box"><div class="promo-head"><strong>🔔 إشعارات الجهاز</strong></div><small>' +

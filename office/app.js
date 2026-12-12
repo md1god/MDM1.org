@@ -134,6 +134,18 @@ function handleDeepParams(){
   deepParamsHandled=true;
 }
 
+/* Service-worker notification clicks ask the open window to switch tabs in
+   place (no reload, no second unlock). Deep links (?tab=) cover the closed
+   case through handleDeepParams above. */
+window.addEventListener('message',e=>{
+  try{
+    if(e.data&&e.data.type==='mdm1-office-open-tab'){
+      const t=String(e.data.tab||'today').replace(/[^a-z0-9-]/gi,'')||'today';
+      switchTab(t);
+    }
+  }catch(_){}
+});
+
 function notifyNewApprovals(prevIds){
   const pending=(D.state.approvals||[]).filter(a=>a.status==='pending');
   const fresh=pending.filter(a=>lastPendingApprovalIds&&!prevIds.has(a.id));
@@ -143,7 +155,15 @@ function notifyNewApprovals(prevIds){
     try{window.MDM1Office?.showToast?.(`⏳ ${fresh.length} موافقة جديدة`,'info')}catch(e){}
     playApprovalBeep();
     if('Notification' in window&&Notification.permission==='granted'){
-      fresh.forEach(a=>{try{new Notification('⏳ موافقة جديدة',{body:String(a.agentName||'')+' — '+String(a.title||'')})}catch(e){}});
+      fresh.forEach(a=>{
+        const opts={body:String(a.agentName||'')+' — '+String(a.title||''),icon:'./icon-512.webp',badge:'./icon-512.webp',tag:'approval-'+String(a.id||''),data:{url:'/office/?tab=approvals',tab:'approvals'}};
+        const pageNotify=()=>{const n=new Notification('⏳ موافقة جديدة',opts);n.onclick=()=>{try{window.focus()}catch(e){}switchTab('approvals')};};
+        try{
+          if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration){
+            navigator.serviceWorker.getRegistration().then(reg=>{if(reg&&reg.showNotification)reg.showNotification('⏳ موافقة جديدة',opts);else pageNotify()}).catch(()=>{try{pageNotify()}catch(e){}});
+          }else pageNotify();
+        }catch(e){}
+      });
     }
   }else if(document.visibilityState==='visible')document.title=BASE_TITLE;
 }
@@ -496,7 +516,9 @@ function undoControl(i){
 const APPROVAL_STATUS_LABEL={approved:'✅ معتمد ومنفّذ',rejected:'❌ مرفوض',blocked:'🚫 محجوب برمجياً',undone:'↩️ تم التراجع'};
 function renderApprovals(){
   const c=document.getElementById('approvalsList'), l=(D.state.approvals||[]).filter(i=>i.risk!=='high');
-  c.innerHTML=l.map(i=>`<div class="approval-card ${escAttr(i.status)}"><div style="flex:1"><div style="font-size:11px;color:var(--cyan);margin-bottom:3px;">الموظف: <strong>${esc(i.agentName)}</strong> • الخطورة: <strong>${esc(i.risk)}</strong> • الإجراء: <strong>${esc(i.actionType)}</strong></div><h4>${esc(i.title)}</h4><p style="font-size:12px;color:var(--muted);margin-top:3px;white-space:pre-wrap;">${esc(i.details)}</p>${i.securityNote?`<div style="font-size:11px;color:#fcd34d;margin-top:4px;">${esc(i.securityNote)}</div>`:''}${i.executionResult?`<div style="font-size:12px;color:#6ee7b7;margin-top:5px;">${esc(i.executionResult)}</div>`:''}${i.checkoutUrl?`<div class="checkout-link-box"><a class="btn btn-cyan" href="${escAttr(i.checkoutUrl)}" target="_blank" rel="noopener">فتح Checkout</a><button class="btn btn-secondary" data-act="copyCheckoutUrl" data-args="${escAttr(JSON.stringify([i.checkoutUrl]))}">نسخ الرابط</button></div>`:''}</div><div class="approval-actions">${i.status==='pending'?`<button class="btn btn-approve" data-act="decideApproval" data-args="${escAttr(JSON.stringify([i.id,'approved']))}">✓ موافقة</button><button class="btn btn-reject" data-act="decideApproval" data-args="${escAttr(JSON.stringify([i.id,'rejected']))}">✕ رفض</button>`:`<span>${esc(APPROVAL_STATUS_LABEL[i.status]||i.status)}</span>${undoControl(i)}`}</div></div>`).join('')||'<div class="approval-card">لا توجد طلبات متوسطة/منخفضة الخطورة حالياً.</div>';
+  const pendN=l.filter(i=>i.status==='pending').length;
+  const bulk=pendN>1?`<div class="approval-card"><div style="flex:1"><strong>⏳ ${pendN} طلبات عادية بانتظار قرارك</strong><div style="font-size:12px;color:var(--muted);margin-top:3px;">اعتماد جماعي للطلبات غير عالية الخطورة فقط — كل طلب يُنفّذ كما لو اعتمدته منفرداً، وعالية الخطورة والمالية تبقى قراراً منفرداً صريحاً.</div></div><div class="approval-actions"><button class="btn btn-approve" data-act="decideAllApprovals" data-args="${escAttr(JSON.stringify(['approved']))}">✓ اعتماد الكل العادي (${pendN})</button></div></div>`:'';
+  c.innerHTML=bulk+l.map(i=>`<div class="approval-card ${escAttr(i.status)}"><div style="flex:1"><div style="font-size:11px;color:var(--cyan);margin-bottom:3px;">الموظف: <strong>${esc(i.agentName)}</strong> • الخطورة: <strong>${esc(i.risk)}</strong> • الإجراء: <strong>${esc(i.actionType)}</strong></div><h4>${esc(i.title)}</h4><p style="font-size:12px;color:var(--muted);margin-top:3px;white-space:pre-wrap;">${esc(i.details)}</p>${i.securityNote?`<div style="font-size:11px;color:#fcd34d;margin-top:4px;">${esc(i.securityNote)}</div>`:''}${i.executionResult?`<div style="font-size:12px;color:#6ee7b7;margin-top:5px;">${esc(i.executionResult)}</div>`:''}${i.checkoutUrl?`<div class="checkout-link-box"><a class="btn btn-cyan" href="${escAttr(i.checkoutUrl)}" target="_blank" rel="noopener">فتح Checkout</a><button class="btn btn-secondary" data-act="copyCheckoutUrl" data-args="${escAttr(JSON.stringify([i.checkoutUrl]))}">نسخ الرابط</button></div>`:''}</div><div class="approval-actions">${i.status==='pending'?`<button class="btn btn-approve" data-act="decideApproval" data-args="${escAttr(JSON.stringify([i.id,'approved']))}">✓ موافقة</button><button class="btn btn-reject" data-act="decideApproval" data-args="${escAttr(JSON.stringify([i.id,'rejected']))}">✕ رفض</button>`:`<span>${esc(APPROVAL_STATUS_LABEL[i.status]||i.status)}</span>${undoControl(i)}`}</div></div>`).join('')||'<div class="approval-card">لا توجد طلبات متوسطة/منخفضة الخطورة حالياً.</div>';
 }
 
 function renderHighRiskApprovals(){
@@ -509,6 +531,20 @@ async function decideApproval(id,d,override){
   const body={decision:d}; if(override===true)body.override=true;
   try{await api(`/api/approvals/${id}/decide`,{method:'POST',body:JSON.stringify(body)});await bootstrap();}
   catch(e){alert('❌ '+e.message)}
+}
+/* One-tap approval for the backlog of ordinary (non-high-risk) requests.
+   Each item still goes through the same server-side decide route, so policy
+   guards, execution and the audit log apply exactly as for single approvals. */
+async function decideAllApprovals(decision){
+  const list=(D.state.approvals||[]).filter(i=>i.status==='pending'&&i.risk!=='high');
+  if(!list.length){window.MDM1Office?.showToast?.('لا توجد طلبات عادية معلّقة.','info');return;}
+  let ok=0,fail=0;
+  for(const i of list){
+    try{await api(`/api/approvals/${i.id}/decide`,{method:'POST',body:JSON.stringify({decision:decision||'approved'})});ok++;}
+    catch(e){fail++;}
+  }
+  await bootstrap();
+  window.MDM1Office?.showToast?.(`تم اعتماد ${ok} طلباً${fail?` — تعذّر ${fail}، راجع كلاً منها منفرداً`:''}`,fail?'warn':'ok');
 }
 async function copyCheckoutUrl(url){
   try{await navigator.clipboard.writeText(url);window.MDM1Office?.showToast?.('تم نسخ رابط Checkout','ok');}
