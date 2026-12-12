@@ -1,0 +1,156 @@
+{
+ "paths": [
+  {
+   "id": "web-developer",
+   "icon": "🌐",
+   "title": "مسار تأهيل: مطوّر ويب مبتدئ",
+   "summary": "من أول صفحة إلى موقع منشور: تعلّم الأساسيات والأدوات وقواعد البيانات خطوة بخطوة.",
+   "hours": "40",
+   "courses": [
+    "study/learn-how-to-learn",
+    "programming/web-first-page",
+    "programming/javascript-first",
+    "programming/git-github-first",
+    "programming/sql-first",
+    "programming/web-apis-first"
+   ],
+   "capstone": "ابنِ موقعًا تعريفيًا متجاوبًا مع نموذج تواصل، وانشره على GitHub Pages، واكتب ملف README يشرح خطواتك وما تعلمته.",
+   "checklist": [
+    "الصفحة تعمل على الجوال والحاسوب",
+    "الكود مرفوع على GitHub برسائل commit واضحة",
+    "الموقع منشور برابط يعمل",
+    "README يشرح المشروع وطريقة تشغيله"
+   ]
+  },
+  {
+   "id": "digital-marketer",
+   "icon": "📣",
+   "title": "مسار تأهيل: مسوّق رقمي مبتدئ",
+   "summary": "من فهم الجمهور إلى كتابة الإعلان وتحسين الظهور وقياس النتائج.",
+   "hours": "30",
+   "courses": [
+    "marketing/marketing-start",
+    "marketing/seo-first",
+    "design/design-basics",
+    "marketing/copywriting-first",
+    "marketing/social-media-first",
+    "video/short-video",
+    "marketing/branding-first"
+   ],
+   "capstone": "ضع خطة تسويق رقمي لمشروع صغير: جمهور، رسائل، قنوات، تقويم 30 يومًا، ومؤشرات قياس.",
+   "checklist": [
+    "الجمهور مكتوب بوضوح",
+    "كل قناة لها هدف ومؤشر",
+    "التقويم واقعي لـ 30 يومًا",
+    "هناك طريقة لقياس النتائج وتحسينها"
+   ]
+  },
+  {
+   "id": "office-professional",
+   "icon": "🗂️",
+   "title": "مسار تأهيل: موظف مكتبي محترف",
+   "summary": "مهارات الكمبيوتر والجداول والعروض والتواصل وإدارة الوقت للعمل اليومي.",
+   "hours": "30",
+   "courses": [
+    "computer-basics/computer-first",
+    "data/spreadsheets-first",
+    "computer-basics/word-first",
+    "computer-basics/presentations-first",
+    "leadership/speak-lead",
+    "career/time-management"
+   ],
+   "capstone": "أنجز ملفًا مهنيًا: تقريرًا مكتوبًا، وجدول بيانات بمعادلات ورسم، وعرضًا من 8 شرائح يلخصهما.",
+   "checklist": [
+    "التقرير منسق بعناوين وفهرس",
+    "الجدول فيه معادلات ورسم بياني صحيح",
+    "العرض واضح بلا ازدحام",
+    "سلّمت الملف في الوقت الذي حددته"
+   ]
+  },
+  {
+   "id": "small-business",
+   "icon": "💼",
+   "title": "مسار تأهيل: صاحب مشروع صغير",
+   "summary": "من الفكرة إلى الأرقام والتسويق وخدمة العملاء.",
+   "hours": "40",
+   "courses": [
+    "business/start-small-business",
+    "money/personal-finance",
+    "money/accounting-first",
+    "business/project-management-first",
+    "marketing/marketing-start",
+    "business/customer-service-first"
+   ],
+   "capstone": "قدّم خطة عمل مكتملة لمشروعك: السوق والعرض والتسعير والتكاليف والتسويق وتوقع الأرباح 12 شهرًا.",
+   "checklist": [
+    "مشكلة العميل محددة",
+    "التسعير مبني على التكلفة",
+    "جدول تدفق نقدي لـ 12 شهرًا",
+    "خطة تسويق وخدمة عملاء"
+   ]
+  },
+  {
+   "id": "data-analyst",
+   "icon": "📊",
+   "title": "مسار تأهيل: محلل بيانات مبتدئ",
+   "summary": "الإحصاء والجداول وSQL وPython لتحليل بيانات حقيقية.",
+   "hours": "35",
+   "courses": [
+    "data/statistics-first",
+    "data/spreadsheets-first",
+    "programming/sql-first",
+    "programming/python-first-steps",
+    "data/data-visualization-first"
+   ],
+   "capstone": "حلّل مجموعة بيانات مفتوحة من اختيارك وأخرج تقريرًا بثلاثة رسوم وخمس توصيات قابلة للتنفيذ.",
+   "checklist": [
+    "مصدر البيانات موثق",
+    "التنظيف موضح",
+    "الرسوم صادقة وواضحة",
+    "التوصيات مرتبطة بالأرقام"
+   ]
+  },
+  {
+   "id": "digital-safety",
+   "icon": "🛡️",
+   "title": "مسار تأهيل: وعي أمني رقمي",
+   "summary": "احمِ حساباتك وأجهزتك وتعلّم كشف الاحتيال والأخبار الزائفة.",
+   "hours": "15",
+   "courses": [
+    "security/personal-security",
+    "law/media-literacy",
+    "security/wallet-security-first",
+    "money/personal-finance"
+   ],
+   "capstone": "نفّذ تدقيقًا أمنيًا على حساباتك وأجهزتك وأعدّ قائمة إجراءات تصحيحية مرتبة بالأولوية.",
+   "checklist": [
+    "فعّلت التحقق بخطوتين",
+    "كلمات المرور فريدة",
+    "راجعت صلاحيات التطبيقات",
+    "علّمت شخصًا من أسرتك"
+   ]
+  },
+  {
+   "id": "job-ready",
+   "icon": "🎯",
+   "title": "مسار تأهيل: جاهز لسوق العمل",
+   "summary": "السيرة الذاتية والإنجليزية والتفاوض والتواصل وإدارة الوقت.",
+   "hours": "35",
+   "courses": [
+    "career/job-ready",
+    "languages/english-practical",
+    "career/time-management",
+    "leadership/speak-lead",
+    "business/negotiation-first",
+    "study/critical-thinking"
+   ],
+   "capstone": "أعدّ ملف تقديم كاملًا: سيرة ذاتية، خطاب تغطية، وتدرب على مقابلة مسجّلة لمدة 5 دقائق.",
+   "checklist": [
+    "السيرة بصفحة واحدة ومحددة",
+    "خطاب التغطية مخصص للوظيفة",
+    "سجّلت المقابلة وراجعتها",
+    "حددت راتبًا مستهدفًا بمعلومات"
+   ]
+  }
+ ]
+}

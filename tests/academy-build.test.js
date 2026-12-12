@@ -53,7 +53,7 @@ test('every course has real training content', () => {
 
 test('the build emits the hub, a page per track and per course, and a sitemap', () => {
   const pages = htmlFiles(tmp);
-  const expected = 1 + catalog.tracks.length + catalog.tracks.reduce((n, t) => n + t.courses.length, 0);
+  const expected = 1 + catalog.tracks.length + catalog.tracks.reduce((n, t) => n + t.courses.length, 0) + (catalog.paths.length ? 1 + catalog.paths.length : 0);
   assert.equal(pages.length, expected);
   assert.ok(fs.existsSync(path.join(tmp, 'index.html')));
   assert.ok(fs.existsSync(path.join(tmp, 'academy.css')));
@@ -93,4 +93,16 @@ test('the academy assets escape no user data into HTML', () => {
   assert.doesNotMatch(js, /\beval\(|new Function\(|document\.write\(/);
   const builderSource = fs.readFileSync(path.join(ROOT, 'scripts', 'build-academy.js'), 'utf8');
   assert.match(builderSource, /function esc\(/, 'all dynamic text must go through esc()');
+});
+
+test('qualification paths reference at least three real courses and render pages', () => {
+  assert.ok(catalog.paths.length >= 1);
+  const ids = new Set();
+  for (const t of catalog.tracks) for (const c of t.courses) ids.add(t.id + '/' + c.id);
+  for (const p of catalog.paths) {
+    assert.ok(p.courses.filter((r) => ids.has(r)).length >= 3, p.id);
+    const html = builder.pathPage(catalog, p);
+    assert.match(html, /المشروع الختامي/);
+    assert.match(html, /<title>[^<]+<\/title>/);
+  }
 });
