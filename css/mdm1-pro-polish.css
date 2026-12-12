@@ -25,6 +25,43 @@
   transform: translateY(0);
 }
 
+/* MD1$ tab: pinned to the top-center edge of every page (injected at deploy
+   time by scripts/inject_menu_and_card.py, styled here so strict-CSP pages
+   only ever load this same-origin stylesheet). */
+.mdm1-topcta {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5000;
+  display: inline-flex;
+  align-items: center;
+  padding: .38rem 1.15rem .45rem;
+  border: 1px solid rgba(240, 192, 96, .75);
+  border-top: 0;
+  border-radius: 0 0 14px 14px;
+  background: linear-gradient(135deg, #f0c060, #8b6914);
+  color: #140f02;
+  font: 900 .95rem/1.2 Tajawal, system-ui, -apple-system, "Segoe UI", sans-serif;
+  letter-spacing: .02em;
+  text-decoration: none;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .45);
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+
+.mdm1-topcta:hover,
+.mdm1-topcta:focus-visible {
+  transform: translateX(-50%) translateY(1px);
+  box-shadow: 0 8px 22px rgba(201, 168, 76, .45);
+}
+
+@media (max-width: 480px) {
+  .mdm1-topcta {
+    font-size: .85rem;
+    padding-inline: .85rem;
+  }
+}
+
 :focus-visible {
   outline: 2px solid #f0c060;
   outline-offset: 3px;
@@ -93,6 +130,7 @@
   #mdm1-app-pwa,
   #mdm1-app-pwa-panel,
   .mdm1-skip-link,
+  .mdm1-topcta,
   mdm1-auth-host {
     display: none !important;
   }

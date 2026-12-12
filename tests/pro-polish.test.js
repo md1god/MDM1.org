@@ -46,6 +46,14 @@ test('the polish script adds a skip link and current-page markers without innerH
   assert.doesNotMatch(polishJs, /innerHTML|eval\(|new Function\(/);
 });
 
+test('the MD1$ top-center tab is injected on every page and styled by the polish layer', () => {
+  assert.match(injector, /TOPCTA_HTML = .*md1usd\.com/m);
+  assert.match(injector, /TOPCTA_RE\.sub\(TOPCTA_HTML/);
+  assert.match(polishCss, /\.mdm1-topcta \{[^}]*position: fixed;/);
+  assert.match(polishCss, /\.mdm1-topcta \{[^}]*left: 50%;/);
+  assert.match(polishCss, /\.mdm1-topcta,[^}]*mdm1-auth-host/);
+});
+
 test('the polish stylesheet covers focus, reduced motion and print', () => {
   assert.match(polishCss, /\.mdm1-skip-link/);
   assert.match(polishCss, /:focus-visible/);

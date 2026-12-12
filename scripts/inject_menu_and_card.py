@@ -58,6 +58,9 @@ HAS_AUTH = re.compile(r'js/mdm1-auth-button\.js', re.I)
 SITE_ORIGIN = "https://mdm1.org"
 POLISH_CSS_RE = re.compile(r'<link\b[^>]*href=["\'][^"\']*css/mdm1-pro-polish\.css[^"\']*["\'][^>]*>\s*', re.I)
 POLISH_SCRIPT_RE = re.compile(r'<script\b[^>]*src=["\'][^"\']*js/mdm1-pro-polish\.js[^"\']*["\'][^>]*>\s*</script>\s*', re.I)
+TOPCTA_HTML = ('<a class="mdm1-topcta" href="https://md1usd.com/" target="_blank" rel="noopener noreferrer" '
+               'aria-label="MD1$ — الموقع الرسمي" title="MD1$">MD1$</a>\n')
+TOPCTA_RE = re.compile(r'<a\b[^>]*class="[^"]*mdm1-topcta[^"]*"[^>]*>MD1\$</a>[ \t]*\n?', re.I)
 
 
 def app_manifest_for(rel_key: str | None, manifests: dict[str, str]) -> str | None:
@@ -361,6 +364,13 @@ def transform(text: str, menu: dict[str, str], v3d: tuple[str, str] | None = Non
         else:
             pos = list(re.finditer(r"</\s*body\s*>", text, re.I))[-1].start()
             text = text[:pos] + tag + "\n" + text[pos:]
+    if not skip_polish:   # MD1$ tab pinned to the top-center edge of every site page
+        if TOPCTA_RE.search(text):
+            text = TOPCTA_RE.sub(TOPCTA_HTML, text, count=1)
+        else:
+            body_open = re.search(r"<body\b[^>]*>", text, re.I)
+            if body_open:
+                text = text[:body_open.end()] + "\n" + TOPCTA_HTML + text[body_open.end():]
     if polish_v and not skip_polish:
         polish_css_tag = f'<link rel="stylesheet" href="/css/mdm1-pro-polish.css?v={polish_v[0]}">'
         if POLISH_CSS_RE.search(text):
