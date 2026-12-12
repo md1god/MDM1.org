@@ -52,6 +52,14 @@ test('the currency scrub protects the MD1$ tab verbatim', () => {
   assert.match(strip, /MDM1TOPCTA/);
 });
 
+test('the currency scrub drops unpublished sitemap URLs instead of duplicating them', () => {
+  const strip = read('scripts/strip_currency_terms.py');
+  assert.match(strip, /SITEMAP_URL_RE/);
+  assert.match(strip, /SITEMAP_DROP_RE/);
+  assert.match(strip, /pages\/\(\?:md1usd\|tokenomics\|ATM\)/);
+  assert.match(strip, /text = clean_sitemap\(text\)/);
+});
+
 test('the MD1$ top-center tab is injected on every page and styled by the polish layer', () => {
   assert.match(injector, /TOPCTA_HTML = .*md1usd\.com/m);
   assert.match(injector, /TOPCTA_RE\.sub\(TOPCTA_HTML/);

@@ -107,6 +107,20 @@ RULES = [(required_literals(p), p, r) for p, r in REPLACEMENTS]
 # verbatim afterwards. Currency cleanup still applies to all other copy.
 TOPCTA_RE = re.compile(r'<a\b[^>]*class="[^"]*mdm1-topcta[^"]*"[^>]*>.*?</a>', re.I | re.S)
 
+# Sitemaps must lose entries for pages the scrub unpublishes, not have their URLs
+# rewritten: a rewritten <loc> publishes a second, duplicate URL for an unrelated
+# page (the live sitemap.xml listed pages/about.html three times).
+SITEMAP_URL_RE = re.compile(r'<url\b[^>]*>.*?</url>\s*', re.I | re.S)
+SITEMAP_DROP_RE = re.compile(
+    r'<loc>[^<]*(?:pages/(?:md1usd|tokenomics|ATM)\.html|md1usd\.com)[^<]*</loc>', re.I)
+
+
+def clean_sitemap(text: str) -> str:
+    if '<urlset' not in text.lower():
+        return text
+    return SITEMAP_URL_RE.sub(
+        lambda m: '' if SITEMAP_DROP_RE.search(m.group(0)) else m.group(0), text)
+
 
 def clean(text: str, rel: str = '') -> str:
     # pages/ATM.html IS the wallet page: its wallet scripts, provider brand
@@ -121,6 +135,7 @@ def clean(text: str, rel: str = '') -> str:
     if rel.replace('\\', '/').endswith(('pages/ATM.html', 'pages/dashboard.html')):
         return text
     protected: list[str] = []
+    text = clean_sitemap(text)
 
     def stash(m: re.Match[str]) -> str:
         protected.append(m.group(0))
