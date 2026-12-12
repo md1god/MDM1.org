@@ -112,10 +112,15 @@
       return chain.then(function () { return 'جهّزت ' + made + ' رسالة متابعة في «الموافقات» (لا يُرسل شيء قبل اعتمادك).'; });
     } },
     { id: 'promo-reminder', agent: 'marketing-lead', every: 'day', llm: false, run: function () {
-      var day = new Date().toISOString().slice(0, 10), ps = promoState(), posted = Object.keys(ps.done).some(function (k) { return k.indexOf(day) === 0; });
-      if (posted) return Promise.resolve('نُشر اليوم بالفعل ✅');
-      appNotify('📣 حزمة نشر اليوم جاهزة', 'افتح «النشر اليومي» وانشر بضغطة واحدة على كل المنصات.', 'promo');
-      return Promise.resolve('ذكّرتك بنشر حزمة اليوم.');
+      var day = new Date().toISOString().slice(0, 10), ps = promoState();
+      var postedAuto = Object.keys(ps.done).some(function (k) { return k.indexOf(day) === 0; });
+      var postedGames = Object.keys(ps.done).some(function (k) { return k.indexOf('games-' + day) === 0; });
+      if (postedAuto && postedGames) return Promise.resolve('نُشر اليوم كل شيء: الحزم المؤتمتة ومنشور الألعاب الرابع ✅');
+      if (!postedGames) appNotify('🎮 منشور الألعاب اليومي جاهز', 'افتح «النشر اليومي» وانشر منشور الألعاب الرابع المستقل عن الحزم المؤتمتة.', 'promo-games');
+      if (!postedAuto) appNotify('📣 حزمة نشر اليوم جاهزة', 'افتح «النشر اليومي» وانشر بضغطة واحدة على كل المنصات.', 'promo');
+      return Promise.resolve(!postedGames && !postedAuto
+        ? 'ذكّرتك بحزمة اليوم المؤتمتة ومنشور الألعاب الرابع من المكتب.'
+        : !postedGames ? 'ذكّرتك بمنشور الألعاب الرابع اليوم.' : 'ذكّرتك بحزمة اليوم المؤتمتة.');
     } },
     { id: 'evening-report', agent: 'executive-assistant', every: 'day', llm: true, hour: 18, run: function () {
       var ap = state.autopilot || {}, pend = (state.approvals || []).filter(function (x) { return x.status === 'pending'; }).length;
