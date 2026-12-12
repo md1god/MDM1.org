@@ -52,7 +52,7 @@ const HOME_CSP = [
   "img-src 'self' data: blob:",
   "frame-src 'none'",
   "media-src 'self' blob: data:",
-  "connect-src 'self'",
+  "connect-src 'self' https://fksjltytevcmpjxzamhp.supabase.co",
   "worker-src 'self' blob:",
   "manifest-src 'self'",
   "object-src 'none'",
