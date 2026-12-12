@@ -14,6 +14,9 @@
     if (c.evidenceIds && c.evidenceIds.length) o += '\n  - الأدلة: ' + c.evidenceIds.map(line).join('، ');
     if (c.checkResults && c.checkResults.length) { var CTm = (typeof self !== 'undefined' && self.MufassirCorpusTools) || (typeof require === 'function' ? require('./corpus-tools.js') : null); if (CTm) o += c.checkResults.map(function (x) { return '\n  - فحص النص: ' + line(CTm.describe(x)); }).join(''); }
     if (c.why || c.rationale) o += '\n  - التعليل: ' + line(c.why || c.rationale);
+    if (c.independentFamilies) o += '\n  - تقارب مستقل: ' + c.independentFamilies + ' عائلة نموذج أخرى (مؤشر استكشافي، ليس برهاناً)';
+    if (c.novelty === 'repeats-prior-memory') o += '\n  - الجِدّة: يكرر ذاكرة بحث سابقة (ليست دليلاً)';
+    else if (c.novelty === 'new-relative-to-prior-memory') o += '\n  - الجِدّة: لا يكرر ذاكرة البحث السابقة';
     if (c.inferenceAudit && c.inferenceAudit.status) {
       var a = c.inferenceAudit;
       o += '\n  - فحص الاستدلال: ' + (INFERENCE[a.status] || a.status) + (a.totalPremises ? ' (المقدمات المسندة ' + a.groundedPremises + '/' + a.totalPremises + ')' : '') + ' — ليس برهاناً';
@@ -49,6 +52,7 @@
       o += (a.claims || []).length ? a.claims.map(claimMd).join('\n') + '\n' : '_لا ادعاءات مقبولة._\n';
       if ((a.rejected || []).length) o += '\n_رُفض ' + a.rejected.length + ' ادعاء لعدم صحة المرجع أو غياب الإسناد._\n';
     });
+    if (r.convergence && r.convergence.totalClaims) o += '\n## تقارب الفرضيات\n\n- ادعاءات: ' + r.convergence.totalClaims + ' · متقاربة بين عائلات مستقلة: ' + r.convergence.replicatedClaims + ' · أقصى عائلات مؤيدة لادعاء: ' + r.convergence.maxIndependentFamilies + '\n- ملاحظة: ' + line(r.convergence.note) + '\n';
     o += '\n## المراجعة' + review('مدقق الأدلة', r.verification) + review('المراجع المعارض', r.adversarial);
     var s = r.synthesis || {};
     o += '\n## التركيب (' + line(s.status || '') + (s.family ? ' · ' + line(s.family) : '') + ')\n';
