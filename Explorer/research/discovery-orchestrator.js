@@ -150,6 +150,46 @@
     }
     throw lastError || new Error('no model available');
   }
+  /* Deterministic proof gate over model-written synthesis statuses. A claim
+   * may keep 'well_supported' ONLY when every source claim carries a grounded
+   * structured derivation, at least one is formally scheme-valid, the evidence
+   * verifier explicitly supports it, adversarial falsification completed, and
+   * no deterministic corpus check contradicts it. Anything else is capped
+   * (disputed/unresolved) with the reasons recorded — model confidence and
+   * repetition never lift a claim through this gate. */
+  function proofGateClaim(claim, claimIndex, verification, adversarial) {
+    var RANK = { rejected: 0, unresolved: 1, disputed: 2, plausible: 3, well_supported: 4 };
+    var sources = (claim.sourceClaimIds || []).map(function (id) { return claimIndex[id]; }).filter(Boolean);
+    var groundedStatuses = ['traceable-deduction-needs-formal-review', 'formal-scheme-valid-source-semantics-unverified'];
+    var allGrounded = sources.length > 0 && sources.every(function (c) { return c.inferenceAudit && groundedStatuses.indexOf(c.inferenceAudit.status) >= 0; });
+    var formalValid = sources.some(function (c) { return c.inferenceAudit && c.inferenceAudit.status === 'formal-scheme-valid-source-semantics-unverified'; });
+    function findingsFor(review) {
+      return ((review && review.findings) || []).filter(function (f) {
+        return (f.claimIds || []).some(function (id) { return (claim.sourceClaimIds || []).indexOf(id) >= 0; });
+      });
+    }
+    var vFind = findingsFor(verification), aFind = findingsFor(adversarial);
+    var verifierSupported = vFind.some(function (f) { return f.disposition === 'supported'; });
+    var verifierContradicted = vFind.some(function (f) { return f.disposition === 'contradicted'; });
+    var challenged = aFind.some(function (f) { return f.disposition === 'challenged' || f.disposition === 'contradicted'; });
+    var corpusContradicted = sources.some(function (c) {
+      return (c.checkResults || []).some(function (x) { return x.status === 'contradicted' || x.status === 'invalid' || x.status === 'no-corpus'; });
+    });
+    var adversaryDone = !!(adversarial && adversarial.status === 'completed-attempted-falsification');
+    var reasons = [], cap = RANK[claim.status] == null ? 1 : RANK[claim.status];
+    if (!sources.length) { cap = Math.min(cap, 1); reasons.push('لا يوجد ادعاء مصدر قابل للتتبع'); }
+    else if (!allGrounded) { cap = Math.min(cap, 1); reasons.push('ليس كل ادعاء مصدر مؤرّضاً بآية/دليل مع اشتقاق مكتمل العناصر'); }
+    if (corpusContradicted) { cap = Math.min(cap, 1); reasons.push('فحص نصي آلي (عدّ/اقتران/وجود) مخالف للنص أو بلا مصحف للفحص'); }
+    if (verifierContradicted) { cap = Math.min(cap, 1); reasons.push('مدقق الأدلة نقض هذا الادعاء'); }
+    if (challenged) { cap = Math.min(cap, 2); reasons.push('المراجع المعارض تحدّى الادعاء أو أورد له دليلاً مضاداً'); }
+    if (claim.status === 'well_supported' && !(formalValid && verifierSupported && adversaryDone && allGrounded && !corpusContradicted)) {
+      cap = Math.min(cap, 3);
+      reasons.push('«مدعوم جيداً» يتطلب اشتقاقاً صورياً سليماً وتأييد مدقق الأدلة واكتمال محاولة النقض دون مخالفة نصية');
+    }
+    var status = 'unresolved';
+    Object.keys(RANK).forEach(function (k) { if (RANK[k] === cap) status = k; });
+    return { status: status, gateReasons: reasons, proof: { grounded: allGrounded, formalValid: formalValid, verifierSupported: verifierSupported, challenged: challenged, corpusContradicted: corpusContradicted, adversaryCompleted: adversaryDone } };
+  }
   async function run(question, scope, evidence, profiles, generate, options) {
     options = options || {};
     var packet = sourcePacket(scope, evidence), indexes = makeIndexes(packet);
@@ -261,8 +301,11 @@
           if (!clean(c.text, 1800) || !sourceIds.length || sourceIds.some(function (x) { return !claimIndex[x]; }) ||
               refs.some(function (x) { return !indexes.refs[x] || !sourceRefs[x]; }) || ids.some(function (x) { return !indexes.evidence[x] || !sourceEvidence[x]; }) ||
               (!refs.length && !ids.length)) return;
-          checkedS.push({ text: clean(c.text, 1800), sourceClaimIds: sourceIds, ayahRefs: refs, evidenceIds: ids,
-            status: ['well_supported','plausible','disputed','unresolved','rejected'].indexOf(c.status) >= 0 ? c.status : 'unresolved', why: clean(c.why, 1200) });
+          var gatedClaim = { text: clean(c.text, 1800), sourceClaimIds: sourceIds, ayahRefs: refs, evidenceIds: ids,
+            status: ['well_supported','plausible','disputed','unresolved','rejected'].indexOf(c.status) >= 0 ? c.status : 'unresolved', why: clean(c.why, 1200) };
+          var gate = proofGateClaim(gatedClaim, claimIndex, verification, adversarial);
+          gatedClaim.status = gate.status; gatedClaim.gateReasons = gate.gateReasons; gatedClaim.proof = gate.proof;
+          checkedS.push(gatedClaim);
         });
         synthesis = parsedS ? { role: REVIEW_ROLES.synthesizer.name, status: 'completed-unverified', family: familyOf(sRes.profile), model: sOut.model, failover: sRes.failover,
           overview: clean(parsedS.overview, 3000), claims: checkedS,
@@ -310,5 +353,5 @@
       epistemicNote: 'مخرجات النماذج فرضيات وتقارير قابلة للمراجعة، لا أدلة أولية ولا إثباتاً للحقيقة. سلامة المراجع لا تعني أن الاستنتاج لازم عنها. لا يوجد تصويت بالأغلبية.' };
   }
   function externalPrompt(question, scope, evidence, priorMemory) { return analystPrompt(question, sourcePacket(scope, evidence), priorMemory); }
-  return { run: run, externalPrompt: externalPrompt, parseJson: parseJson, validateClaims: validateClaims, validateReview: validateReview, familyOf: familyOf, sourcePacket: sourcePacket };
+  return { run: run, externalPrompt: externalPrompt, parseJson: parseJson, validateClaims: validateClaims, validateReview: validateReview, familyOf: familyOf, sourcePacket: sourcePacket, proofGateClaim: proofGateClaim };
 }));

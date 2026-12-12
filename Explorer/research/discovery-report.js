@@ -18,6 +18,13 @@
       var a = c.inferenceAudit;
       o += '\n  - فحص الاستدلال: ' + (INFERENCE[a.status] || a.status) + (a.totalPremises ? ' (المقدمات المسندة ' + a.groundedPremises + '/' + a.totalPremises + ')' : '') + ' — ليس برهاناً';
     }
+    if (c.gateReasons && c.gateReasons.length) {
+      o += '\n  - بوابة الإثبات: خُفّضت الحالة لأن: ' + c.gateReasons.map(line).join('؛ ');
+    } else if (c.proof) {
+      o += '\n  - بوابة الإثبات: ' + (c.status === 'well_supported'
+        ? 'مستوفاة (اشتقاق مؤرّض'+(c.proof.formalValid ? ' صورياً' : '')+'، تأييد مدقق الأدلة، اكتملت محاولة النقض، بلا مخالفة نصية)'
+        : 'فحص بنيوي مسجل — الحالة الحالية فرضية غير مثبتة ما لم تكن مدعومة جيداً') + '. الفحص البنيوي لا يثبت الدلالة.';
+    }
     return o;
   }
   function list(title, arr) { return arr && arr.length ? '\n**' + title + '**\n' + arr.map(function (x) { return '- ' + line(x); }).join('\n') + '\n' : ''; }

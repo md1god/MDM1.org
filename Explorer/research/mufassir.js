@@ -1369,7 +1369,7 @@
   /* Disconnected letters: a statistical lab. Tests; never interprets. */
   async function renderMuqattaat(content) {
     var MQ = window.MufassirMuqattaat, RS = window.MufassirResonance;
-    content.innerHTML = '<h2>🔤 الحروف المقطعة</h2><div class="mf-note">مختبر إحصائي لا يفسّر ولا يعطي أي حرف معنى. السؤال المختبَر: هل تتكرر حروف فاتحة كل سورة داخل سورتها أكثر من بقية السور؟ ثم يقرأ الوكيل النتائج ويقترح تجارب. أي نتيجة تبقى فرضية.</div>' +
+    content.innerHTML = '<h2>🔤 الحروف المقطعة</h2><div class="mf-note">مختبر إحصائي لا يفسّر ولا يعطي أي حرف معنى. السؤال المختبَر: هل تتكرر حروف فاتحة كل سورة داخل سورتها أكثر من بقية السور؟ ثم تُعاد أي نتيجة عبر ثلاثة اختبارات متانة (استبعاد آية الفاتحة، بذرة محاكاة ثانية، حد أدنى للأثر) فلا تُعرض كمثبتة إلا إذا صمدت فيها كلها. ثم يقرأ الوكيل النتائج ويقترح تجارب.</div>' +
       '<div class="mf-card"><div class="mf-row-actions"><button class="mf-btn primary" id="mqRun" type="button">شغّل الاختبار على النص القرآني</button><button class="mf-btn" id="mqAgent" type="button" disabled>اطلب من الوكيل قراءة النتائج</button></div><div id="mqOut" aria-live="polite" class="mf-muted">لم يُشغَّل بعد.</div><pre id="mqAgentOut" class="mf-pre" style="white-space:pre-wrap"></pre></div>' +
       '<p class="mf-muted">للجانب الصوتي: شغّل مطلع السورة في «السايماتكس» أو «التلألؤ» بصوت أكثر من قارئ (كل تشغيل يُحفظ)، وسيقارنها الوكيل عند قراءة القياسات.</p>';
     var last = null, out = document.getElementById('mqOut');
@@ -1379,15 +1379,18 @@
       out.textContent = 'جارٍ التحميل والحساب…';
       try {
         var corpus = state.quranCorpus || await Quran.load({ store: state.store }); state.quranCorpus = corpus;
-        var r = MQ.analyze(corpus, { draws: 3000 });
+        var r = MQ.verify ? MQ.verify(corpus, { draws: 2000 }) : MQ.analyze(corpus, { draws: 3000 });
         if (!r.ok) { out.textContent = 'النص القرآني غير مكتمل (' + (r.surahCount || 0) + ' سورة)؛ استورد النص الكامل من قسم القرآن.'; return; }
         last = r; document.getElementById('mqAgent').disabled = false;
         var rows = r.rows.map(function (x) {
           var mark = RS && RS.letterSymbol ? x.letters.map(function (c) { var y = RS.letterSymbol(c); return '<span style="color:' + (y.color === '#050505' ? '#222' : y.color) + '" title="' + esc(y.colorName + ' ' + y.shapeName) + '">' + y.glyph + y.num + '</span>' + esc(c); }).join(' ') : esc(x.letters.join(' '));
-          return '<tr><td>' + x.surah + ' ' + esc(SURAH_NAMES[x.surah - 1] || '') + '</td><td>' + esc(x.opening) + '</td><td>' + mark + '</td><td>' + fmt(x.enrichment, 2) + '×</td><td>' + fmt(x.p, 3) + '</td><td>' + fmt(x.pAdj, 3) + '</td></tr>';
+          var verdict = x.verdict === 'supported-after-robustness'
+            ? '<span title="صمدت في: تصحيح هولم، استبعاد آية الفاتحة، بذرة ثانية، أثر ≥1.25×">✅ مثبت إحصائياً</span>'
+            : '<span title="لم تصمد في كل اختبارات المتانة: ' + esc(Object.keys(x.checks || {}).filter(function (k) { return !(x.checks || {})[k]; }).join('، ') || '—') + '">غير مثبت</span>';
+          return '<tr><td>' + x.surah + ' ' + esc(SURAH_NAMES[x.surah - 1] || '') + '</td><td>' + esc(x.opening) + '</td><td>' + mark + '</td><td>' + fmt(x.enrichment, 2) + '×</td><td>' + fmt(x.p, 3) + '</td><td>' + fmt(x.pSetAdj != null ? x.pSetAdj : x.pAdj, 3) + '</td><td>' + verdict + '</td></tr>';
         }).join('');
-        out.innerHTML = '<p>اختُبرت ' + r.surahsTested + ' سورة. دلالة اسمية (p&lt;0.05): <b>' + r.nominalSignificant + '</b> والمتوقع بالصدفة وحدها ≈ ' + r.expectedByChance + '. بعد التصحيح لتعدد الاختبارات: <b>' + r.significantAfterCorrection + '</b>.</p>' +
-          '<div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>السورة</th><th>الفاتحة</th><th>الحروف (رقم/لون)</th><th>التضخّم</th><th>p</th><th>p مصحّح</th></tr></thead><tbody>' + rows + '</tbody></table></div><ul class="mf-muted">' + r.caveats.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul>';
+        out.innerHTML = '<p>اختُبرت ' + r.surahsTested + ' سورة. دلالة اسمية (p&lt;0.05): <b>' + r.nominalSignificant + '</b> والمتوقع بالصدفة وحدها ≈ ' + r.expectedByChance + '. بعد التصحيح لتعدد الاختبارات: <b>' + r.significantAfterCorrection + '</b>. مثبتة بعد اختبارات المتانة الثلاثة (استبعاد آية الفاتحة + بذرة ثانية + أثر ≥1.25×): <b>' + (r.verifiedCount || 0) + '</b>.</p>' +
+          '<div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>السورة</th><th>الفاتحة</th><th>الحروف (رقم/لون)</th><th>التضخّم</th><th>p</th><th>p مصحّح</th><th>الحكم</th></tr></thead><tbody>' + rows + '</tbody></table></div><ul class="mf-muted">' + r.caveats.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul>';
       } catch (e) { out.textContent = 'تعذّر الحساب: ' + (e && e.message || e); }
     });
     on('mqAgent', 'click', async function () {
@@ -1395,8 +1398,8 @@
       var list = providerList().filter(usable);
       if (!list.length) { ag.textContent = 'اربط مزوّداً وفعّل موافقة الإرسال من «الموصلات».'; return; }
       var runs = []; try { runs = (JSON.parse(localStorage.getItem('mufassir.resonance.runs')) || []).slice(0, 8).map(function (x) { return { label: x.label, kind: x.kind, summary: x.summary }; }); } catch (e) { runs = []; }
-      var system = 'أنت وكيل إحصاء في مختبر استكشاف القرآن. تقرأ نتائج اختبار تكرار حروف فواتح السور المقطعة. قواعد صارمة: (1) لا تعطِ أي حرف معنى ولا تربط بينه وبين رقم أو آية أو تفسير. (2) لكل ملاحظة اذكر التفسير البديل الأبسط (طول السورة، موضوعها، أسلوبها، شيوع الحرف) واختباراً يفرّق بينها. (3) فرّق بين الدلالة الاسمية والمصحّحة، ولا تسمِّ شيئاً اكتشافاً. (4) إن كانت النتائج ضمن الصدفة فقل ذلك صراحة. (5) اقترح ثلاث تجارب بالأرخص أولاً، منها مقارنة صوتية بين قرّاء إن وُجدت قياسات.';
-      var prompt = 'نتائج الاختبار (JSON):\n' + JSON.stringify({ nominal: last.nominalSignificant, expected: last.expectedByChance, corrected: last.significantAfterCorrection, rows: last.rows.map(function (x) { return { s: x.surah, open: x.opening, nums: x.numbers, enr: Math.round(x.enrichment * 100) / 100, p: Math.round(x.p * 1000) / 1000, pAdj: Math.round(x.pAdj * 1000) / 1000 }; }) }) + (runs.length ? '\n\nقياسات صوتية محفوظة (JSON):\n' + JSON.stringify(runs) : '') + '\n\nاقرأ النتائج وفق القواعد.';
+      var system = 'أنت وكيل إحصاء في مختبر استكشاف القرآن. تقرأ نتائج اختبار تكرار حروف فواتح السور المقطعة. قواعد صارمة: (1) لا تعطِ أي حرف معنى ولا تربط بينه وبين رقم أو آية أو تفسير. (2) لكل ملاحظة اذكر التفسير البديل الأبسط (طول السورة، موضوعها، أسلوبها، شيوع الحرف) واختباراً يفرّق بينها. (3) فرّق بين الدلالة الاسمية والمصحّحة، ولا تسمِّ شيئاً اكتشافاً. (4) إن كانت النتائج ضمن الصدفة فقل ذلك صراحة. (5) اقترح ثلاث تجارب بالأرخص أولاً، منها مقارنة صوتية بين قرّاء إن وُجدت قياسات. (6) لا تسمِّ سورة نتيجة مثبتة إلا إذا كان حقل verdict فيها supported-after-robustness، واذكر فحوصها الأربعة (checks) عند ذكرها؛ وما عداه فرضية غير مثبتة مهما كبر التضخم.';
+      var prompt = 'نتائج الاختبار (JSON):\n' + JSON.stringify({ nominal: last.nominalSignificant, expected: last.expectedByChance, corrected: last.significantAfterCorrection, verified: last.verifiedCount || 0, rows: last.rows.map(function (x) { return { s: x.surah, open: x.opening, nums: x.numbers, enr: Math.round(x.enrichment * 100) / 100, p: Math.round(x.p * 1000) / 1000, pSetAdj: Math.round((x.pSetAdj != null ? x.pSetAdj : x.pAdj) * 1000) / 1000, verdict: x.verdict || 'not-proven', checks: x.checks || null }; }) }) + (runs.length ? '\n\nقياسات صوتية محفوظة (JSON):\n' + JSON.stringify(runs) : '') + '\n\nاقرأ النتائج وفق القواعد.';
       btn.disabled = true; ag.textContent = 'الوكيل يقرأ…';
       try { var o = await runWithProviders(list, { system: system, prompt: prompt, maxTokens: 1500, temperature: 0.3 }); ag.textContent = (o.text || 'لم يرجع الوكيل نصاً.') + '\n\n— فرضيات من نموذج لغوي على إحصاء آلي، وليست دليلاً ولا تفسيراً.'; if (window.MufassirNotify) window.MufassirNotify.notify('انتهت قراءة الوكيل', 'نتائج الحروف المقطعة جاهزة.', { tag: 'mufassir-reading', hiddenOnly: true }); }
       catch (e) { ag.textContent = 'تعذّر تشغيل الوكيل: ' + (e && e.message || e); }
