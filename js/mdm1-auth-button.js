@@ -52,11 +52,10 @@
   var css =
     ":host{all:initial}" +
     "*{box-sizing:border-box}" +
-    ".fab{position:fixed;left:1.5rem;bottom:9.5rem;min-width:48px;width:auto;height:48px;border-radius:999px;padding:0 .9rem;gap:.5rem;display:flex;align-items:center;justify-content:center;" +
+    ".fab{position:fixed;left:1.5rem;bottom:9.5rem;width:48px;height:48px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;" +
     "border:1px solid rgba(201,168,76,.55);background:radial-gradient(circle at 35% 30%,rgba(201,168,76,.35),rgba(0,0,0,.82) 70%);color:#e8c96a;cursor:grab;" +
     "backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 0 16px rgba(201,168,76,.25);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}" +
-    ".fab-label{font:700 .9rem/1 Tajawal,system-ui,-apple-system,'Segoe UI',sans-serif;white-space:nowrap}" +
-    "@media(max-width:380px){.fab{padding:0}.fab-label{display:none}}" +
+    ".fab-label{display:none}" +
     ".fab:focus-visible,.b:focus-visible,.in-f:focus-visible,.x:focus-visible,.lnk:focus-visible{outline:2px solid #e8c96a;outline-offset:2px}" +
     "@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}" +
     ".fab:hover{border-color:#e8c96a;box-shadow:0 0 22px rgba(201,168,76,.45)}" +

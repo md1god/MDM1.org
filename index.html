@@ -1033,16 +1033,15 @@ document.getElementById('wp-btn').addEventListener('click', (e) => {
 <style>
   #mdm1m-btn{
     position:fixed; bottom:1.5rem; right:1.5rem; z-index:998;
-    min-width:48px; height:48px; padding:0 1rem; border-radius:999px;
+    width:48px; height:48px; padding:0; border-radius:50%;
     border:1px solid rgba(201,168,76,0.5);
-    background:rgba(0,0,0,0.82);
+    background:rgba(0,0,0,0.75);
     backdrop-filter:blur(8px);
-    color:#c9a84c; font-family:'Tajawal',sans-serif; font-size:.9rem; font-weight:700;
-    display:flex; align-items:center; justify-content:center; gap:.5rem;
+    color:#c9a84c; font-size:1.35rem; line-height:1;
+    display:flex; align-items:center; justify-content:center;
     cursor:pointer; transition:border-color .3s, box-shadow .3s, transform .2s;
     box-shadow:0 0 15px rgba(201,168,76,0.1);
   }
-  #mdm1m-btn svg{ flex:none; }
   #mdm1m-btn:hover{ border-color:#c9a84c; box-shadow:0 0 25px rgba(201,168,76,.35); transform:scale(1.08); }
 
   #mdm1m-panel{
@@ -1097,7 +1096,7 @@ document.getElementById('wp-btn').addEventListener('click', (e) => {
   }
 </style>
 
-<button id="mdm1m-btn" title="القائمة" aria-label="فتح قائمة الصفحات" aria-controls="mdm1m-panel" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>القائمة</span></button>
+<button id="mdm1m-btn" title="القائمة" aria-label="فتح قائمة الصفحات" aria-controls="mdm1m-panel" aria-expanded="false">🏛️</button>
 <nav id="mdm1m-panel">
   <div class="mdm1m-searchrow">
     <input id="mdm1m-q" type="search" placeholder="ابحث في كل التطبيقات والأدوات والصفحات…" aria-label="ابحث في كل التطبيقات والأدوات والصفحات" autocomplete="off">

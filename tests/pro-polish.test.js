@@ -76,7 +76,8 @@ test('the homepage has a real site header, hero actions and no invalid placehold
   assert.match(home, /استكشف التطبيقات/);
   assert.doesNotMatch(home, /<class>/);
   assert.match(home, /aria-controls="mdm1m-panel"/);
-  assert.match(home, /<span>القائمة<\/span>/);
+  assert.match(home, /id="mdm1m-btn"[^>]*>🏛️<\/button>/, 'menu button keeps its restored round orb shape');
+  assert.match(home, /#mdm1m-btn\{[^}]*width:48px; height:48px;[^}]*border-radius:50%/);
 });
 
 test('the floating menu hides its panel from keyboard users while closed and marks the current page', () => {
@@ -87,10 +88,33 @@ test('the floating menu hides its panel from keyboard users while closed and mar
   assert.match(home, /min-height:44px/);
 });
 
-test('the sign-in button carries a visible label and a visible focus ring', () => {
-  assert.match(authJs, /fab-label/);
+test('the sign-in button is a round 48px orb like the sound/lang buttons, with a focus ring', () => {
+  assert.match(authJs, /\.fab\{[^}]*width:48px;height:48px;border-radius:50%/);
+  assert.match(authJs, /\.fab-label\{display:none\}/, 'icon-only round button; the accessible name stays on aria-label');
   assert.match(authJs, /:focus-visible/);
   assert.match(authJs, /prefers-reduced-motion/);
+});
+
+test('every site page gets the homepage graphics core at deploy time', () => {
+  assert.match(injector, /SITEBAR_HTML/);
+  assert.match(injector, /mdm1-sitebar__eye/);
+  assert.match(injector, /mdm1-coin/);
+  assert.match(injector, /HAS_PARTICLES/);
+  assert.match(injector, /\/css\/global\.css/);
+  assert.match(injector, /\/css\/pages\.css/);
+  assert.match(injector, /\/js\/global\.js/);
+  assert.match(injector, /\/js\/pages\.js/);
+  assert.match(injector, /core_page = bool\(page_key\) and page_key != "index\.html"/);
+  const globalCss = read('css/global.css');
+  assert.match(globalCss, /\.mdm1-sitebar\{/);
+  assert.match(globalCss, /\.mdm1-coin\{/);
+  assert.match(globalCss, /#particles\{/);
+  assert.match(globalCss, /\.eye-sep\{/);
+  const pagesCss = read('css/pages.css');
+  assert.match(pagesCss, /\.card:hover, \.card:focus-within \{[^}]*perspective\(900px\)[^}]*rotateX\(2deg\)/);
+  const globalJs = read('js/global.js');
+  assert.match(globalJs, /host\.querySelector\('canvas'\)/, 'particles never double-init');
+  assert.match(globalJs, /document\.body\.appendChild\(host\)/, 'particles auto-host on pages without a container');
 });
 
 test('the site manifest is a valid homepage PWA manifest with real icon sizes', () => {

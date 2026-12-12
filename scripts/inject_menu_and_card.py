@@ -62,6 +62,28 @@ TOPCTA_HTML = ('<a class="mdm1-topcta" href="https://md1usd.com/" target="_blank
                'aria-label="MD1$ — الموقع الرسمي" title="MD1$">MD1$</a>\n')
 TOPCTA_RE = re.compile(r'<a\b[^>]*class="[^"]*mdm1-topcta[^"]*"[^>]*>MD1\$</a>[ \t]*\n?', re.I)
 
+# Homepage graphics core (css/global.css + css/pages.css + js/global.js + js/pages.js):
+# every site page depends on the same four files as the front page, plus the
+# drifting-particles host and the sticky site bar (Eye-of-Horus emblem + gold coin).
+HAS_PAGES_JS = re.compile(r'js/pages\.js', re.I)
+HAS_GLOBAL_CSS = re.compile(r'css/global\.css', re.I)
+HAS_PAGES_CSS = re.compile(r'css/pages\.css', re.I)
+HAS_PARTICLES = re.compile(r'id=["\']particles["\']|class=["\'][^"\']*mdm1-particles', re.I)
+HAS_SITE_HEADER = re.compile(r'<header\b|class="[^"]*\b(?:navbar|mdm1-nav|main-nav|mdm1-home-header)\b', re.I)
+CORE_SKIP_PREFIXES = ("office/", "Explorer/", "world/", "extension-mv3/")
+SITEBAR_HTML = ('<header class="mdm1-sitebar" data-mdm1-sitebar>'
+                '<a class="mdm1-sitebar__brand" href="/index.html">'
+                '<img class="mdm1-sitebar__eye" src="/images/favicon-48x48.png" width="34" height="34" alt="">'
+                '<span>MDM1</span><span class="mdm1-coin" aria-hidden="true">👁️</span></a>'
+                '<nav class="mdm1-sitebar__nav" aria-label="شريط الموقع">'
+                '<a href="/index.html">الرئيسية</a>'
+                '<a href="/guides">الأدلة</a>'
+                '<a href="/tools/">الأدوات</a>'
+                '<a href="/apps/">التطبيقات</a>'
+                '<a href="/academy/">الأكاديمية</a>'
+                '<a href="/pages/dashboard.html">لوحة التحكم</a>'
+                '</nav></header>\n')
+
 
 def app_manifest_for(rel_key: str | None, manifests: dict[str, str]) -> str | None:
     """Manifest URL for a page, matched by its repo-relative path suffix."""
@@ -292,7 +314,8 @@ def card_tags(text: str) -> tuple[str, list[str]]:
 def transform(text: str, menu: dict[str, str], v3d: tuple[str, str] | None = None, skip_music: bool = False,
               app_manifest: str | None = None, rel_key: str | None = None, slug: str | None = None,
               auth_v: str | None = None, page_key: str | None = None,
-              polish_v: tuple[str, str] | None = None) -> str:
+              polish_v: tuple[str, str] | None = None,
+              core_v: tuple[str, str, str, str] | None = None) -> str:
     # A bare, never-closed <nav> right before another <nav> swallows the whole page (and a fixed button with it).
     if len(re.findall(r"<nav\b", text, re.I)) > len(re.findall(r"</nav>", text, re.I)):
         text = re.sub(r"<nav>\s*(?=<nav\b)", "", text, count=1, flags=re.I)
@@ -383,13 +406,42 @@ def transform(text: str, menu: dict[str, str], v3d: tuple[str, str] | None = Non
         else:
             pos = list(re.finditer(r"</\s*body\s*>", text, re.I))[-1].start()
             text = text[:pos] + polish_js_tag + "\n" + text[pos:]
+    # ── Homepage graphics core on every site page (except the front page itself,
+    # which inline-defines the same design, and the standalone app shells).
+    core_page = bool(page_key) and page_key != "index.html" and not page_key.startswith(CORE_SKIP_PREFIXES)
+    if core_page:
+        gv = core_v or ("", "", "", "")
+
+        def ver(url: str, v: str) -> str:
+            return f"{url}?v={v}" if v else url
+
+        if not HAS_GLOBAL_CSS.search(text):
+            head_add.append(f'<link rel="stylesheet" href="{ver("/css/global.css", gv[0])}">')
+        if not HAS_PAGES_CSS.search(text):
+            head_add.append(f'<link rel="stylesheet" href="{ver("/css/pages.css", gv[1])}">')
+        insert_top = ""
+        if not HAS_SITE_HEADER.search(text):
+            insert_top += SITEBAR_HTML
+        if not HAS_PARTICLES.search(text):
+            insert_top += '<div id="particles" aria-hidden="true"></div>\n'
+        if insert_top:
+            body_open = re.search(r"<body\b[^>]*>", text, re.I)
+            if body_open:
+                text = text[:body_open.end()] + "\n" + insert_top + text[body_open.end():]
+        if not HAS_GLOBAL_JS.search(text):
+            pos = list(re.finditer(r"</\s*body\s*>", text, re.I))[-1].start()
+            text = text[:pos] + f'<script src="{ver("/js/global.js", gv[2])}" defer></script>\n' + text[pos:]
+        if not HAS_PAGES_JS.search(text):
+            pos = list(re.finditer(r"</\s*body\s*>", text, re.I))[-1].start()
+            text = text[:pos] + f'<script src="{ver("/js/pages.js", gv[3])}" defer></script>\n' + text[pos:]
     head_pos = list(re.finditer(r"</\s*head\s*>", text, re.I))[0].start()
     return text[:head_pos] + "\n    " + "\n    ".join(head_add) + "\n" + text[head_pos:]
 
 
 def process(p: Path, menu: dict[str, str], v3d: tuple[str, str] | None, write: bool,
             app_manifests: dict[str, str] | None = None, auth_v: str | None = None,
-            root: Path | None = None, polish_v: tuple[str, str] | None = None) -> tuple[str | None, bool]:
+            root: Path | None = None, polish_v: tuple[str, str] | None = None,
+            core_v: tuple[str, str, str, str] | None = None) -> tuple[str | None, bool]:
     """Transform one page; returns (skip reason or None, whether the menu was added)."""
     original = p.read_text(encoding="utf-8")
     try:
@@ -406,7 +458,7 @@ def process(p: Path, menu: dict[str, str], v3d: tuple[str, str] | None, write: b
     try:
         new = transform(original, menu, v3d, skip_music=("Explorer" in p.parts),
                         app_manifest=app_manifest, rel_key=rel_key, slug=slug, auth_v=auth_v,
-                        page_key=page_key, polish_v=polish_v)
+                        page_key=page_key, polish_v=polish_v, core_v=core_v)
     except ValueError as exc:
         return str(exc), False
     if write and new != original:
@@ -441,8 +493,10 @@ def main() -> int:
     polish_v = None
     if (root / "css/mdm1-pro-polish.css").is_file() and (root / "js/mdm1-pro-polish.js").is_file():
         polish_v = (asset_version(root, "css/mdm1-pro-polish.css"), asset_version(root, "js/mdm1-pro-polish.js"))
+    core_files = ("css/global.css", "css/pages.css", "js/global.js", "js/pages.js")
+    core_v = tuple(asset_version(root, rel) for rel in core_files) if all((root / rel).is_file() for rel in core_files) else None
     work = partial(process, menu=menu, v3d=v3d, write=args.write, app_manifests=app_manifests, auth_v=auth_v,
-                   root=root, polish_v=polish_v)
+                   root=root, polish_v=polish_v, core_v=core_v)
     with ProcessPoolExecutor() as pool:
         for p, (skipped, menu_added) in zip(pages, pool.map(work, pages, chunksize=64)):
             if skipped:
@@ -452,7 +506,8 @@ def main() -> int:
             carded += 1
     print(f"{'written' if args.write else 'dry-run'}: {len(pages)} pages, menu added to {added}, share card on {carded}, "
           f"per-app PWA on {len(app_manifests)}, 3D layer {'on' if v3d else 'skipped (bundle missing)'}, "
-          f"pro polish {'on' if polish_v else 'skipped (assets missing)'}, social meta on {carded}")
+          f"pro polish {'on' if polish_v else 'skipped (assets missing)'}, "
+          f"core graphics {'on' if core_v else 'skipped (assets missing)'}, social meta on {carded}")
     return 0
 
 
