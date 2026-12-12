@@ -46,6 +46,12 @@ test('the polish script adds a skip link and current-page markers without innerH
   assert.doesNotMatch(polishJs, /innerHTML|eval\(|new Function\(/);
 });
 
+test('the currency scrub protects the MD1$ tab verbatim', () => {
+  const strip = read('scripts/strip_currency_terms.py');
+  assert.match(strip, /TOPCTA_RE/);
+  assert.match(strip, /MDM1TOPCTA/);
+});
+
 test('the MD1$ top-center tab is injected on every page and styled by the polish layer', () => {
   assert.match(injector, /TOPCTA_HTML = .*md1usd\.com/m);
   assert.match(injector, /TOPCTA_RE\.sub\(TOPCTA_HTML/);

@@ -101,7 +101,21 @@ def required_literals(pattern: re.Pattern[str]) -> tuple[str, ...]:
 RULES = [(required_literals(p), p, r) for p, r in REPLACEMENTS]
 
 
+# The MD1$ top tab is an explicit owner-requested outbound button (injected by
+# scripts/inject_menu_and_card.py). Its label and md1usd.com href are the point
+# of the button, so stash it away from every replacement below and restore it
+# verbatim afterwards. Currency cleanup still applies to all other copy.
+TOPCTA_RE = re.compile(r'<a\b[^>]*class="[^"]*mdm1-topcta[^"]*"[^>]*>.*?</a>', re.I | re.S)
+
+
 def clean(text: str, rel: str = '') -> str:
+    protected: list[str] = []
+
+    def stash(m: re.Match[str]) -> str:
+        protected.append(m.group(0))
+        return f'\x01MDM1TOPCTA{len(protected) - 1}\x01'
+
+    text = TOPCTA_RE.sub(stash, text)
     text = DEAD_SCRIPT_RE.sub('', text)
     folded = text.casefold()
     for literals, pattern, replacement in RULES:
@@ -113,6 +127,8 @@ def clean(text: str, rel: str = '') -> str:
     if CRYPTO_PAGE_RE.search(rel.replace('\\', '/')):
         for pattern, replacement in CRYPTO_PAGE_REPLACEMENTS:
             text = pattern.sub(replacement, text)
+    for i, saved in enumerate(protected):
+        text = text.replace(f'\x01MDM1TOPCTA{i}\x01', saved)
     return text
 
 
