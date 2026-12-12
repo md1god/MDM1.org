@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Daily queue: turns the project PLANS in pages-registry.json into client-side apps, 10 per day.
+"""Daily queue: turns the project PLANS in pages-registry.json into client-side apps, 30 per day.
 
 - Plans = registry entries whose title contains "خطة مشروع كاملة"; their text is read from pages/<number>.html.
 - Position in the queue lives in data/plan-queue.json (done / skipped / failed, with reasons). Nothing is built twice.
 - For each plan: the model writes an app spec (or says it cannot be a client-side app), the spec goes through the SAME gates as
   every other app (scripts/add_app.py validate), then is handed to .github/workflows/add-app.yml (which tests it in a browser and publishes).
-- Environment: PLAN_PER_DAY (default 10), PLAN_DRY=1 (no dispatch, no state write), PLAN_MOCK=<json file> (offline test of the model answer).
+- Environment: PLAN_PER_DAY (default 30), PLAN_DRY=1 (no dispatch, no state write), PLAN_MOCK=<json file> (offline test of the model answer).
 """
 import contextlib, datetime as dt, io, json, os, re, subprocess, sys, urllib.request
 
@@ -16,7 +16,7 @@ import trend_pages as T
 
 REG, STATE = os.path.join(ROOT, "pages-registry.json"), os.path.join(ROOT, "data", "plan-queue.json")
 MARK = "خطة مشروع كاملة"
-PER_DAY = int(os.environ.get("PLAN_PER_DAY", "10"))
+PER_DAY = int(os.environ.get("PLAN_PER_DAY", "30"))
 MAX_FAILS = 3          # a plan that failed this many runs in a row is parked; a model outage never marks plans as finished
 LIMIT = 55000          # GitHub caps workflow_dispatch inputs at ~65k characters
 ATTEMPTS = 2           # model tries per plan before it is marked failed
