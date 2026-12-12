@@ -157,7 +157,7 @@
             max-width:260px;
             display:block;
           ">0x6bd6A380903Ae072A764A929C34779824c068BB1</code>
-          <button onclick="copyAddr('polygon', this)" class="copy-btn-el" style="
+          <button data-copy-chain="polygon" class="copy-btn-el" style="
             font-size:0.65rem;
             background:rgba(201,168,76,0.08);
             border:1px solid rgba(201,168,76,0.2);
@@ -185,7 +185,7 @@
             max-width:260px;
             display:block;
           ">0x6bd6A380903Ae072A764A929C34779824c068BB1</code>
-          <button onclick="copyAddr('ethereum', this)" class="copy-btn-el" style="
+          <button data-copy-chain="ethereum" class="copy-btn-el" style="
             font-size:0.65rem;
             background:rgba(201,168,76,0.08);
             border:1px solid rgba(201,168,76,0.2);
@@ -213,7 +213,7 @@
             max-width:260px;
             display:block;
           ">0xDe6b3FEe06A5570e51f171c3afFCfD7f7c6d4787</code>
-          <button onclick="copyAddr('bnb', this)" class="copy-btn-el" style="
+          <button data-copy-chain="bnb" class="copy-btn-el" style="
             font-size:0.65rem;
             background:rgba(201,168,76,0.08);
             border:1px solid rgba(201,168,76,0.2);
@@ -241,7 +241,7 @@
             max-width:260px;
             display:block;
           ">3fN2LAt47q3oSgNq4dJZt4DuAh5yJw6mb6B3dRYJGHa8</code>
-          <button onclick="copyAddr('solana', this)" class="copy-btn-el" style="
+          <button data-copy-chain="solana" class="copy-btn-el" style="
             font-size:0.65rem;
             background:rgba(201,168,76,0.08);
             border:1px solid rgba(201,168,76,0.2);
@@ -430,6 +430,10 @@ function copyAddr(chain, btnEl) {
     setTimeout(() => { btnEl.textContent = original; }, 2000);
   });
 }
+
+document.querySelectorAll('[data-copy-chain]').forEach(function (btn) {
+  btn.addEventListener('click', function () { copyAddr(btn.getAttribute('data-copy-chain'), btn); });
+});
 
 document.getElementById('add-token-btn').addEventListener('click', async () => {
   const msg = document.getElementById('metamask-msg');

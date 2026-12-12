@@ -231,7 +231,7 @@
     modal.innerHTML = `
       <div class="modal-header">
         <h3>الإحصائيات</h3>
-        <button class="close-btn" onclick="this.closest('.out').style.display='none'">×</button>
+        <button class="close-btn" data-close-out>×</button>
       </div>
       <div class="stat-row"><span>اليوم (${today})</span><strong class="big">${stats[today]||0}</strong></div>
       <div class="stat-row"><span>آخر ٧ أيام</span><strong class="big">${weekTotal}</strong></div>
@@ -245,9 +245,9 @@
     const vocab = loadVocab();
     const modal = document.getElementById("modalArea");
     if(vocab.length===0){
-      modal.innerHTML = `<div class="modal-header"><h3>دفتر المفردات</h3><button class="close-btn" onclick="this.closest('.out').style.display='none'">×</button></div><p>دفتر المفردات فارغ. أضف كلمات من النتائج.</p>`;
+      modal.innerHTML = `<div class="modal-header"><h3>دفتر المفردات</h3><button class="close-btn" data-close-out>×</button></div><p>دفتر المفردات فارغ. أضف كلمات من النتائج.</p>`;
     }else{
-      modal.innerHTML = `<div class="modal-header"><h3>دفتر المفردات (${vocab.length})</h3><button class="close-btn" onclick="this.closest('.out').style.display='none'">×</button></div>` + vocab.map((v,i)=>`<div class="vocab-item"><span>${v.hanzi} <span class="pinyin">${v.pinyin}</span></span><button class="sec" onclick="removeVocab(${i})">حذف</button></div>`).join("");
+      modal.innerHTML = `<div class="modal-header"><h3>دفتر المفردات (${vocab.length})</h3><button class="close-btn" data-close-out>×</button></div>` + vocab.map((v,i)=>`<div class="vocab-item"><span>${v.hanzi} <span class="pinyin">${v.pinyin}</span></span><button class="sec" data-act="removeVocab" data-idx="${i}">حذف</button></div>`).join("");
     }
     modal.style.display="block";
   }
@@ -304,7 +304,8 @@
 
   document.getElementById("inputArea").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();document.getElementById("convertBtn").click();}});
 
-  document.getElementById("modalArea").addEventListener("click",e=>{if(e.target===e.currentTarget)e.currentTarget.style.display="none";});
+  document.getElementById("modalArea").addEventListener("click",e=>{if(e.target.closest&&e.target.closest("[data-close-out]")){e.currentTarget.style.display="none";return;}if(e.target===e.currentTarget)e.currentTarget.style.display="none";});
+document.addEventListener("click",e=>{var t=e.target.closest?e.target.closest("[data-act]"):null;if(!t)return;var fn=window[t.getAttribute("data-act")];if(typeof fn==="function")fn(parseInt(t.getAttribute("data-idx"),10));});
 })();
 </script>
 </body>

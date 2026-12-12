@@ -64,17 +64,17 @@
       <!-- صعوبة -->
       <h3 style="color:var(--gold-dim); letter-spacing:3px; font-size:0.85rem; margin-bottom:0.75rem;">مستوى التحدي</h3>
       <div style="display:flex; gap:0.75rem; justify-content:center; margin-bottom:1.5rem; flex-wrap:wrap;">
-        <div class="diff-card selected" data-diff="0" onclick="selectDiff(0)">
+        <div class="diff-card selected" data-diff="0">
           <div style="font-size:1.3rem;">🌙</div>
           <div style="font-size:0.75rem; color:var(--gold-bright); margin-top:0.2rem;">مبتدئ</div>
           <div style="font-size:0.6rem; opacity:0.5;">الإجابات أوضح</div>
         </div>
-        <div class="diff-card" data-diff="1" onclick="selectDiff(1)">
+        <div class="diff-card" data-diff="1">
           <div style="font-size:1.3rem;">☀️</div>
           <div style="font-size:0.75rem; color:var(--gold-bright); margin-top:0.2rem;">متمرس</div>
           <div style="font-size:0.6rem; opacity:0.5;">توازن مخادع</div>
         </div>
-        <div class="diff-card" data-diff="2" onclick="selectDiff(2)">
+        <div class="diff-card" data-diff="2">
           <div style="font-size:1.3rem;">🔥</div>
           <div style="font-size:0.75rem; color:var(--gold-bright); margin-top:0.2rem;">فيلسوف</div>
           <div style="font-size:0.6rem; opacity:0.5;">لا شيء واضح</div>
@@ -84,27 +84,27 @@
       <!-- اختيار الشخصية -->
       <h3 style="color:var(--gold-dim); letter-spacing:3px; font-size:0.85rem; margin-bottom:1rem;">اختر مسارك</h3>
       <div style="display:flex; gap:0.85rem; justify-content:center; flex-wrap:wrap; margin-bottom:2rem;">
-        <div class="char-card selected" data-char="0" onclick="selectChar(0)">
+        <div class="char-card selected" data-char="0">
           <div style="font-size:2rem;">🦅</div>
           <div style="font-size:0.8rem; color:var(--gold-bright); margin-top:0.3rem;">الصقر</div>
           <div style="font-size:0.62rem; opacity:0.55; margin-top:0.2rem;">رؤية + حكمة</div>
         </div>
-        <div class="char-card" data-char="1" onclick="selectChar(1)">
+        <div class="char-card" data-char="1">
           <div style="font-size:2rem;">🦁</div>
           <div style="font-size:0.8rem; color:var(--gold-bright); margin-top:0.3rem;">الأسد</div>
           <div style="font-size:0.62rem; opacity:0.55; margin-top:0.2rem;">قوة + إرادة</div>
         </div>
-        <div class="char-card" data-char="2" onclick="selectChar(2)">
+        <div class="char-card" data-char="2">
           <div style="font-size:2rem;">🐍</div>
           <div style="font-size:0.8rem; color:var(--gold-bright); margin-top:0.3rem;">الثعبان</div>
           <div style="font-size:0.62rem; opacity:0.55; margin-top:0.2rem;">دهاء + خداع</div>
         </div>
-        <div class="char-card" data-char="3" onclick="selectChar(3)">
+        <div class="char-card" data-char="3">
           <div style="font-size:2rem;">🦋</div>
           <div style="font-size:0.8rem; color:var(--gold-bright); margin-top:0.3rem;">الفراشة</div>
           <div style="font-size:0.62rem; opacity:0.55; margin-top:0.2rem;">تحول + صبر</div>
         </div>
-        <div class="char-card" data-char="4" onclick="selectChar(4)">
+        <div class="char-card" data-char="4">
           <div style="font-size:2rem;">🐺</div>
           <div style="font-size:0.8rem; color:var(--gold-bright); margin-top:0.3rem;">الذئب</div>
           <div style="font-size:0.62rem; opacity:0.55; margin-top:0.2rem;">غريزة + أمانة</div>
@@ -124,7 +124,7 @@
         transition:all 0.3s;
       "></div>
 
-      <button class="cta-btn" onclick="startGame()">🚪 افتح الباب الأول</button>
+      <button class="cta-btn" data-game-action="startGame">🚪 افتح الباب الأول</button>
     </div>
   </div>
 
@@ -173,7 +173,7 @@
 
     <!-- زر التالي -->
     <div style="text-align:center; margin-top:1.75rem;">
-      <button id="game-next-btn" onclick="nextRoom()" style="display:none;" class="cta-btn">
+      <button id="game-next-btn" data-game-action="nextRoom" style="display:none;" class="cta-btn">
         المضي قُدُماً ←
       </button>
     </div>
@@ -196,7 +196,7 @@
     <div class="verse" id="end-verse" style="margin:1.5rem auto;"></div>
 
     <div style="display:flex; gap:1rem; justify-content:center; flex-wrap:wrap; margin-top:2rem;">
-      <button class="cta-btn" onclick="restartGame()">🔄 العب مجدداً</button>
+      <button class="cta-btn" data-game-action="restartGame">🔄 العب مجدداً</button>
       <a href="quiz.html" class="nav-back" style="display:inline-flex; align-items:center; padding:0.9rem 2rem;">
         🧠 جرّب الاختبار
       </a>
@@ -705,6 +705,19 @@ function shuffle(arr) {
     [arr[i], arr[j]] = [arr[j], arr[i]];
   }
 }
+
+document.querySelectorAll('.diff-card').forEach(function (card) {
+  card.addEventListener('click', function () { selectDiff(Number(card.getAttribute('data-diff'))); });
+});
+document.querySelectorAll('.char-card').forEach(function (card) {
+  card.addEventListener('click', function () { selectChar(Number(card.getAttribute('data-char'))); });
+});
+document.querySelectorAll('[data-game-action]').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    var fn = window[btn.getAttribute('data-game-action')];
+    if (typeof fn === 'function') fn();
+  });
+});
 </script>
 </body>
 </html>

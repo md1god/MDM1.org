@@ -491,8 +491,8 @@
         <div class="card-header">
           <div class="card-title">${escapeHtml(c.name)}</div>
           <div class="card-actions">
-            <button class="sec" onclick="editContact('${c.id}')">تعديل</button>
-            <button class="sec" onclick="deleteContact('${c.id}')">حذف</button>
+            <button class="sec" data-act="editContact" data-id="${c.id}">تعديل</button>
+            <button class="sec" data-act="deleteContact" data-id="${c.id}">حذف</button>
           </div>
         </div>
         <div class="card-meta">
@@ -528,8 +528,8 @@
         <div class="card-header">
           <div class="card-title">${escapeHtml(c.name)}</div>
           <div class="card-actions">
-            <button class="sec" onclick="editCompany('${c.id}')">تعديل</button>
-            <button class="sec" onclick="deleteCompany('${c.id}')">حذف</button>
+            <button class="sec" data-act="editCompany" data-id="${c.id}">تعديل</button>
+            <button class="sec" data-act="deleteCompany" data-id="${c.id}">حذف</button>
           </div>
         </div>
         <div class="card-meta">
@@ -560,7 +560,7 @@
         return matchesSearch && matchesFilter;
       });
       dropzone.innerHTML = filtered.map(d => `
-        <div class="deal-card" draggable="true" data-id="${d.id}" ondragstart="dragStart(event)">
+        <div class="deal-card" draggable="true" data-id="${d.id}">
           <div class="deal-name">${escapeHtml(d.name)}</div>
           <div class="deal-meta">
             ${d.contact ? `👤 ${escapeHtml(getContactName(d.contact))}` : ''}
@@ -578,6 +578,7 @@
       }
     });
     document.querySelectorAll('.deal-card').forEach(card => {
+      card.addEventListener('dragstart', dragStart);
       card.addEventListener('dragend', dragEnd);
     });
     document.querySelectorAll('.kanban-dropzone').forEach(zone => {
@@ -606,8 +607,8 @@
         <div class="card-header">
           <div class="card-title">${escapeHtml(n.title)}</div>
           <div class="card-actions">
-            <button class="sec" onclick="editNote('${n.id}')">تعديل</button>
-            <button class="sec" onclick="deleteNote('${n.id}')">حذف</button>
+            <button class="sec" data-act="editNote" data-id="${n.id}">تعديل</button>
+            <button class="sec" data-act="deleteNote" data-id="${n.id}">حذف</button>
           </div>
         </div>
         <div class="card-meta">
@@ -647,9 +648,9 @@
           <div class="card-header">
             <div class="card-title">${escapeHtml(r.title)} ${r.completed ? '✅' : ''}</div>
             <div class="card-actions">
-              <button class="sec" onclick="toggleReminder('${r.id}')">${r.completed ? 'إلغاء الإنجاز' : 'تم'}</button>
-              <button class="sec" onclick="editReminder('${r.id}')">تعديل</button>
-              <button class="sec" onclick="deleteReminder('${r.id}')">حذف</button>
+              <button class="sec" data-act="toggleReminder" data-id="${r.id}">${r.completed ? 'إلغاء الإنجاز' : 'تم'}</button>
+              <button class="sec" data-act="editReminder" data-id="${r.id}">تعديل</button>
+              <button class="sec" data-act="deleteReminder" data-id="${r.id}">حذف</button>
             </div>
           </div>
           <div class="card-meta">
@@ -1083,6 +1084,13 @@
       e.target.value = '';
     };
     reader.readAsText(file);
+  });
+
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest ? e.target.closest('[data-act]') : null;
+    if (!t) return;
+    var fn = window[t.getAttribute('data-act')];
+    if (typeof fn === 'function') fn(t.getAttribute('data-id'));
   });
 
   loadData();

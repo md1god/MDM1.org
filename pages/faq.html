@@ -41,7 +41,7 @@
 
   <div class="reveal">
     <div class="accordion-item open">
-      <div class="accordion-header" onclick="toggleAcc(this)">
+      <div class="accordion-header" data-acc-toggle>
         <span class="accordion-q">ما هو MDM1؟</span>
         <span class="accordion-arrow">▼</span>
       </div>
@@ -51,7 +51,7 @@
     </div>
 
     <div class="accordion-item">
-      <div class="accordion-header" onclick="toggleAcc(this)">
+      <div class="accordion-header" data-acc-toggle>
         <span class="accordion-q">ما معنى اسم MDM1؟</span>
         <span class="accordion-arrow">▼</span>
       </div>
@@ -68,7 +68,7 @@
 
   <div class="reveal">
     <div class="accordion-item">
-      <div class="accordion-header" onclick="toggleAcc(this)">
+      <div class="accordion-header" data-acc-toggle>
         <span class="accordion-q">هل MDM1 متوافق مع الشريعة الإسلامية؟</span>
         <span class="accordion-arrow">▼</span>
       </div>
@@ -78,7 +78,7 @@
     </div>
 
     <div class="accordion-item">
-      <div class="accordion-header" onclick="toggleAcc(this)">
+      <div class="accordion-header" data-acc-toggle>
         <span class="accordion-q">هل هناك فوائد أو عوائد ثابتة؟</span>
         <span class="accordion-arrow">▼</span>
       </div>
@@ -95,7 +95,7 @@
 
   <div class="reveal">
     <div class="accordion-item">
-      <div class="accordion-header" onclick="toggleAcc(this)">
+      <div class="accordion-header" data-acc-toggle>
         <span class="accordion-q">ما هي "بوابة الفراعنة"؟</span>
         <span class="accordion-arrow">▼</span>
       </div>
@@ -105,7 +105,7 @@
     </div>
 
     <div class="accordion-item">
-      <div class="accordion-header" onclick="toggleAcc(this)">
+      <div class="accordion-header" data-acc-toggle>
         <span class="accordion-q">كيف أصل إلى المنصة؟</span>
         <span class="accordion-arrow">▼</span>
       </div>
@@ -122,7 +122,7 @@
 
   <div class="reveal">
     <div class="accordion-item">
-      <div class="accordion-header" onclick="toggleAcc(this)">
+      <div class="accordion-header" data-acc-toggle>
         <span class="accordion-q">كيف أتواصل مع الفريق؟</span>
         <span class="accordion-arrow">▼</span>
       </div>
@@ -132,7 +132,7 @@
     </div>
 
     <div class="accordion-item">
-      <div class="accordion-header" onclick="toggleAcc(this)">
+      <div class="accordion-header" data-acc-toggle>
         <span class="accordion-q">كيف أبلّغ عن حساب مزيف؟</span>
         <span class="accordion-arrow">▼</span>
       </div>
@@ -192,6 +192,9 @@ function toggleAcc(header) {
   document.querySelectorAll('.accordion-item').forEach(i => i.classList.remove('open'));
   if (!isOpen) item.classList.add('open');
 }
+document.querySelectorAll('[data-acc-toggle]').forEach(function (header) {
+  header.addEventListener('click', function () { toggleAcc(header); });
+});
 </script>
 </body>
 </html>

@@ -332,7 +332,6 @@ const progress=it.type==='series'&&it.totalEpisodes>0?Math.round((it.watchedEpis
 const stars='';
 for(let i=1;i<=10;i++){stars+='<span class="'+(it.rating&&i<=Math.round(it.rating)?'active':'')+'">★</span>';}
 const listNames=customLists.filter(function(l){return l.itemIds.indexOf(it.id)!==-1;}).map(function(l){return l.name;}).join('، ');
-const safeId=escapeHtml(JSON.stringify(String(it.id)));
 return'<div class="item" data-id="'+escapeHtml(it.id)+'">'+
 '<h3>'+escapeHtml(it.title)+'</h3>'+
 '<div class="meta">'+
@@ -348,11 +347,11 @@ return'<div class="item" data-id="'+escapeHtml(it.id)+'">'+
 (it.review?'<div class="meta">المراجعة: '+escapeHtml(it.review)+'</div>':'')+
 (listNames?'<div class="meta">القوائم: '+escapeHtml(listNames)+'</div>':'')+
 '<div class="actions">'+
-'<button onclick="window.__editItem('+safeId+')">تعديل</button>'+
-'<button onclick="window.__deleteItem('+safeId+')">حذف</button>'+
-(it.type==='series'?'<button onclick="window.__addEpisode('+safeId+')">إضافة حلقة</button>':'')+
-'<button onclick="window.__markWatched('+safeId+')">تعليم كمكتمل</button>'+
-'<button onclick="window.__rewatch('+safeId+')">إعادة مشاهدة</button>'+
+'<button data-act="__editItem" data-id="'+escapeHtml(it.id)+'">تعديل</button>'+
+'<button data-act="__deleteItem" data-id="'+escapeHtml(it.id)+'">حذف</button>'+
+(it.type==='series'?'<button data-act="__addEpisode" data-id="'+escapeHtml(it.id)+'">إضافة حلقة</button>':'')+
+'<button data-act="__markWatched" data-id="'+escapeHtml(it.id)+'">تعليم كمكتمل</button>'+
+'<button data-act="__rewatch" data-id="'+escapeHtml(it.id)+'">إعادة مشاهدة</button>'+
 '</div>'+
 '</div>';
 }).join('');
@@ -484,10 +483,9 @@ const c=$('listsContainer');
 if(customLists.length===0){c.innerHTML='<div class="out">لا توجد قوائم بعد.</div>';return;}
 c.innerHTML=customLists.map(function(l){
 const items=mediaItems.filter(function(it){return l.itemIds.indexOf(it.id)!==-1;});
-const safeId=escapeHtml(JSON.stringify(String(l.id)));
 return'<div class="listItem"><span><strong>'+escapeHtml(l.name)+'</strong> ('+items.length+' عمل)</span>'+
-'<span><button onclick="window.__viewList('+safeId+')">عرض</button>'+
-'<button onclick="window.__deleteList('+safeId+')">حذف</button></span></div>';
+'<span><button data-act="__viewList" data-id="'+escapeHtml(l.id)+'">عرض</button>'+
+'<button data-act="__deleteList" data-id="'+escapeHtml(l.id)+'">حذف</button></span></div>';
 }).join('');
 }
 
@@ -616,6 +614,13 @@ showMsg('importMsg','تم حذف جميع البيانات.');
 function renderAll(){
 renderLibrary();renderFilterGenres();renderListAssign();renderLists();renderStats();renderCalendar();
 }
+
+document.addEventListener('click',function(e){
+var t=e.target.closest?e.target.closest('[data-act]'):null;
+if(!t)return;
+var fn=window[t.getAttribute('data-act')];
+if(typeof fn==='function')fn(t.getAttribute('data-id'));
+});
 
 loadData();renderAll();
 })();
