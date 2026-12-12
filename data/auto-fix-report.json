@@ -1,8 +1,36 @@
 {
- "updated": "2026-12-11T08:50:19+00:00",
+ "updated": "2026-12-12T00:47:17+00:00",
  "mode": "write",
- "files_scanned": 1256,
- "files_changed": 0,
- "fixes": {},
- "files": []
+ "files_scanned": 1263,
+ "files_changed": 4,
+ "fixes": {
+  "title": 1,
+  "canonical": 3
+ },
+ "files": [
+  {
+   "path": "apps/birth-chart-tarot.html",
+   "fixes": [
+    "title"
+   ]
+  },
+  {
+   "path": "pages/899.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/900.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/901.html",
+   "fixes": [
+    "canonical"
+   ]
+  }
+ ]
 }
