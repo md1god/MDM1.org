@@ -39,21 +39,23 @@ function startServer() {
     });
     await page.goto(origin + '/games.html', {waitUntil:'domcontentloaded'});
     await page.waitForSelector('#gamesGrid .game-card', {timeout:15000});
-    await page.waitForTimeout(700);
-    assert.equal(external.length, 0, 'games page must make no third-party requests before consent');
 
-    await page.locator('#gamesGrid .game-card').first().click();
-    await page.waitForTimeout(250);
-    assert.equal(external.length, 0, 'opening a game without consent must not contact the provider');
-    assert.match(await page.locator('#gameFrame').getAttribute('src'), /about:blank/);
+    // The owner removed the privacy-consent gate on 2026-12-12 so games
+    // work directly: no consent section, no privacy button, no opt-in.
+    assert.equal(await page.locator('#thirdPartyGamesConsent').count(), 0, 'games page must not render the privacy-consent section');
+    assert.equal(await page.locator('#manageGamePrivacy').count(), 0, 'games page must not render the game-privacy button');
+    assert.equal(await page.locator('#thirdPartyGamesConsent').count(), 0);
+    assert.equal(await page.locator('.third-party-thumb-placeholder').count(), 0, 'no blocked-thumbnail placeholders without consent');
 
-    await page.locator('#allowThirdPartyGames').click();
+    // Thumbnails load immediately, with no click or stored opt-in.
     await page.waitForFunction(() => document.querySelectorAll('#gamesGrid img[src^="https://img.gamemonetize.com/"]').length > 0, undefined, {timeout:10000});
     await page.waitForTimeout(350);
-    assert.ok(external.length > 0, 'explicit consent should enable provider thumbnails');
+    assert.ok(external.length > 0, 'provider thumbnails should load directly on page load');
     assert.ok(external.every(url => url.hostname === 'img.gamemonetize.com'), 'only allowlisted thumbnail host may load before a game is opened');
 
+    // A game opens directly on the first click.
     await page.locator('#gamesGrid .game-card').first().click();
+    await page.waitForFunction(() => { const f = document.getElementById('gameFrame'); return f && f.classList.contains('open') !== undefined && document.getElementById('playOverlay').classList.contains('open'); }, undefined, {timeout:5000});
     await page.waitForFunction(() => {
       try { return new URL(document.getElementById('gameFrame').src).hostname === 'html5.gamemonetize.co'; }
       catch { return false; }
@@ -61,16 +63,14 @@ function startServer() {
     assert.ok(external.some(url => url.hostname === 'html5.gamemonetize.co'), 'game iframe must use the allowlisted provider host');
 
     await page.locator('#btnClose').click();
-    await page.locator('#manageGamePrivacy').click();
-    await page.locator('#keepGamesPrivate').click();
-    const requestCount = external.length;
-    await page.locator('#gamesGrid .game-card').first().click();
     await page.waitForTimeout(350);
-    assert.equal(external.length, requestCount, 'revoking consent must prevent subsequent third-party requests');
     assert.match(await page.locator('#gameFrame').getAttribute('src'), /about:blank/);
-    assert.equal(await page.evaluate(key => localStorage.getItem(key), 'mdm1_games_external_consent_v1'), null);
 
-    console.log('PASS: no third-party requests before consent; provider host allowlist enforced; consent can be revoked.');
+    // Fetching more games from the source also works without any opt-in.
+    await page.locator('#fetchMoreBtn').click();
+    await page.waitForTimeout(1500);
+
+    console.log('PASS: games load and open directly with no privacy-consent gate; provider host allowlist enforced.');
   } finally {
     await browser.close();
     await new Promise(resolve => server.close(resolve));
