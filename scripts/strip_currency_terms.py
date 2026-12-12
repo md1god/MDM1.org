@@ -113,7 +113,12 @@ def clean(text: str, rel: str = '') -> str:
     # names and token symbols are the product itself. Scrubbing them breaks
     # wallet connection entirely in the published artifact (verified live),
     # so this one page is exempt and published exactly as authored.
-    if rel.replace('\\', '/').endswith('pages/ATM.html'):
+    # pages/dashboard.html has the same problem: its inline script keys
+    # CONTRACTS by chain name and filters DexScreener pairs by chainId
+    # ('polygon'/'ethereum'/'bsc'). Scrubbing collapsed every key to one
+    # replacement token (duplicate keys, filters never match, stats stuck
+    # at '—'), verified in the raw deployed HTML. Exempt it the same way.
+    if rel.replace('\\', '/').endswith(('pages/ATM.html', 'pages/dashboard.html')):
         return text
     protected: list[str] = []
 

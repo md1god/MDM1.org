@@ -70,7 +70,9 @@ test('WalletConnect resolves via its real UMD global and the fallback loader che
 
 test('the deploy currency scrub exempts the ATM wallet page itself', () => {
   const strip = fs.readFileSync(path.join(ROOT, 'scripts/strip_currency_terms.py'), 'utf8');
-  assert.match(strip, /endswith\('pages\/ATM\.html'\)/);
+  assert.match(strip, /pages\/ATM\.html/);
+  assert.match(strip, /pages\/dashboard\.html/,
+    'dashboard keys CONTRACTS by chain name and filters DexScreener by chainId; scrubbing collapsed its keys live');
 });
 
 test('viewport does not disable pinch zoom', () => {
