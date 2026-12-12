@@ -12,12 +12,9 @@
   "dir": "rtl",
   "categories": ["utilities", "productivity"],
   "icons": [
-    { "src": "/world/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
-    { "src": "/world/core-code-emblem.jpg", "sizes": "1200x630", "type": "image/jpeg", "purpose": "any" },
-    { "src": "/world/core-code-gold.png", "sizes": "768x768", "type": "image/png", "purpose": "any" },
-    { "src": "/world/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/world/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/world/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
-    { "src": "/world/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "/world/icon-192.png?v=2", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/world/icon-512.png?v=2", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/world/icon-maskable-192.png?v=2", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/world/icon-maskable-512.png?v=2", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

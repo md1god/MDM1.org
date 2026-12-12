@@ -3,12 +3,12 @@
    user-specific navigations, authentication responses, or form submissions. */
 (function () {
   'use strict';
-  var VERSION = '20261212worldsettings1';
+  var VERSION = '20261212worldicon2';
   var CACHE = 'mdm1-world-' + VERSION;
   var CORE = ['/world/', '/world/pwa.js', '/world/manifest.webmanifest'];
   var OPTIONAL = [
     '/world/index.html', '/world/icon-192.png', '/world/icon-512.png',
-    '/world/icon-maskable-192.png', '/world/icon-maskable-512.png',
+    '/world/icon-maskable-192.png', '/world/icon-maskable-512.png', '/world/favicon-32.png',
     '/world/logo.svg', '/world/apple-touch-icon.png', '/css/global.css',
     '/world/google-auth.js'
   ];
