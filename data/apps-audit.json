@@ -1,0 +1,7835 @@
+{
+ "updated": "2026-12-12T04:54:12.618Z",
+ "filesScanned": 1267,
+ "fixed": 0,
+ "counts": {
+  "inline-scripts": 1239,
+  "weak-description": 65
+ },
+ "findings": [
+  {
+   "file": "apps/2d-vector-drafter.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/accessibility-checker.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/ad-waste-audit.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/addkit-studio.html",
+   "kind": "inline-scripts",
+   "detail": "4 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/agent-loop-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/agent-pricing-lab.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/agent-ready-audit.html",
+   "kind": "inline-scripts",
+   "detail": "4 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/agent-relay-desk.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/agent-scenario-simulator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/agent-swarm.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/agent-trace-viewer.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/agent-workflow-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/ai-answer-mention-tracker.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/ai-answer-visibility-tracker.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/ai-citation-compass.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/ai-citation-lens.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/ai-citation-radar.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/ai-social-publisher.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/ai-spend-guard-local.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/air-conditioner-control-panel.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/api-route-simulator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/appliance-energy-disaggregator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/applicant-signal-checker.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/aqar-site-builder.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/arabic-ai-text-lens.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/arabic-daily-planner.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/arabic-rtl-ui-builder.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/arabic-scientific-calculator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/arabic-text-authenticity-lab.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/asset-ledger.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/atlas-canvas-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/bank-statement-converter.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/bashar-text-humanizer.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/benefit-wallet-helper.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/bilingual-reading-companion.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/bill-ledger-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/birth-chart-tarot.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/book-print-asset-builder.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/breath-rhythm-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/browser-agent-playground.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/browser-camera-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/browser-clip-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/browser-clipboard-vault.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/browser-image-codec-lab.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/browser-inventory-erp.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/browser-meeting-notes.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/cachelens-graphql-inspector.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/call-meter.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/callcraft-studio.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/calm-sound-mixer.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/calorie-macro-calculator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/canvas-noise-forge.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/canvas-sign-local.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/card-collector-assistant.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/card-folio-tracker.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/cart-compass.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/challenge-wake-alarm-clock.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/channel-pruning-planner.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/chatbot-disclosure-checker.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/claim-appeal-letter-builder.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/claim-compass.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/clinic-record-local.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/clipboard-history-view.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/code-agent-workspace.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/code-dependency-mapper.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/comic-bubble-rewriter.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/commit-story-card.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/compose-file-builder.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/consulting-offer-forge.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/contact-signal-lens.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/content-pulse-planner.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/conversation-language-practice.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/coop-bike-dispatch.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/cosmic-data-ledger.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/cosmic-volume-atlas.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/cradle-day-tracker.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/cross-channel-composer.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/darbi-workout-pace-calculator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/darkroom-density-lab.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/data-exposure-pricing-lab.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/date-range-calendar.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/daylight-rhythm-tuner.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/deal-orbit-board.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/deal-price-verdict.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/deploy-sandbox.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/diagram-sketch-editor.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/dialog-atlas.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/diff-risk-compass.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/dish-blurb-maker.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/dose-rhythm-planner.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/drag-form-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/drought-index-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/dual-voice-canvas.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/dynamic-form-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/e-ink-comic-optimizer.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/english-playmate.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/error-watch-dashboard.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/event-lens-local.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/family-recipe-vault.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/farm-impact-analyzer.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/fast-search-launcher.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/feedback-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/field-insight-planner.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/file-version-sync.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/fit-log.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/flash-memory-cards.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/flatfile-site-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/flight-compare-workbench.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/fluid-flow-visualizer.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/form-field-mapper.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/format-voice-forge.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/free-spreadsheet-grid.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/frost-remote-planner.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/game-strategy-lab.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/garden-local-tracker.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/garment-overlay-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/gaugegrid-pattern-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/gift-shortlist-builder.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/gift-wishlist-reserver.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/gitops-pipeline-forge.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/glow-routine-lab.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/glow-scan-routine.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/glp1-shot-pill-companion.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/gridweaver-planner.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/guided-tax-filing-companion.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/hadikat-al-mukammimat.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/hafiz-baeath.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/hazard-signals-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/hisabat-mahali-erp.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/hook-blueprint-kit.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/hybrid-race-compass.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/image-format-converter.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/image-to-structured-json.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/industrial-tag-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/ink-overlay-preview.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/ink-stencil-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/interactive-marked-agenda-calendar.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/invite-page-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/job-application-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/joint-motion-simulator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/k8s-visual-sandbox.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/kana-quest-arena.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/keyboard-nav-trainer.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/keyword-competition-analyzer.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/khafeef-image-compressor.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/khatwa-study-desk.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/landing-page-taste-check.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/layerloom-paint-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/lead-page-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/lead-qualifier-form.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/leave-balance-tracker.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/lesson-forge.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/lien-waiver-tracker.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/lightcurve-period-finder.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/linked-markdown-notebook.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/listing-copy-composer.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/live-code-preview.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/llm-call-tracer.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/local-anime-library-tracker.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/local-campaign-planner.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/local-client-pipeline.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/local-code-map.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/local-code-security-scanner.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/local-config-auditor.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/local-content-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/local-data-backup.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/local-dataset-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/local-faceless-video-planner.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/local-growth-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/local-inbox-triage.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/local-knowledge-vault.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/local-meeting-notes.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/local-metrics-archive.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/local-photo-library.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/local-photo-shelf.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/local-produce-marketplace.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/local-sdr-pipeline-agent.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/local-semantic-analytics.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/local-shop-cart.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/local-tab-sandbox-lab.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/local-unified-workspace.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/lot-profit-lens.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/madar-flatfile-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/majlis-caption-lantern.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/maram-spaced-review.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/mcp-discovery-souk.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/meal-grid-market.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/media-queue-player.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/meeting-actions-crm.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/meeting-notes-organizer.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/midad-notes-editor.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/minecraft-instance-manager.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/minecraft-launcher-config-manager.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/mini-factory-erp.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/miqass-local-clipper.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/misdaq-candidate-check.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/missed-call-tracker.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/mizan-offline-ledger.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/mizan-studio-image-editor.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/model-route-sandbox.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/molecular-canvas-lab.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/molecule-canvas-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/multi-vendor-planner.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/murasim-alsuhul.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/music-score-maker.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/nabd-flashcards.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/namaa-baby-day-log.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/nashat-parametric-cad.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/nazam-schematic-checker.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/needs-signal-lab.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/negative-film-to-positive-converter.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/nine-by-nine-number-puzzle.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/noise-focus-mixer.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/nutq-dictation-cleaner.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/offline-bilingual-word-dictionary.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/offline-business-workbench.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/offline-clinic-notebook.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/offline-clinic-suite.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/offline-code-playground.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/offline-compliance-forms.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/offline-courseware-quiz-studio.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/offline-feed-reader.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/offline-flow-desk.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/offline-hr-desk.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/offline-invoice-crm.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/offline-map-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/offline-map-style-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/offline-newsletter-guide.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/offline-pass-generator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/offline-password-vault.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/offline-secure-workspace.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/offline-shop-pos.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/offline-store-catalog.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/offline-store-manager.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/order-moment-pulse.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/order-stock-tracker.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/outreach-message-generator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/page-traffic-lens.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/parametric-3d-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/pdf-bank-to-csv.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/personal-link-hoard.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/personal-news-desk.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/personalized-genome-builder.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/pet-health-journal.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/petri-evolution-lab.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/photo-editor-pro.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/photo-forge-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/photo-shelf.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/photo-upload-prep.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/piclode-license-guide.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/pinyin-learning-composer.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/pipeline-canvas-simulator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/pipeline-contact-kanban.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/pipette-protocol-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/pitch-data-lab.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/pixel-layers-editor.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/play-session-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/pocket-ledger.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/pocket-microfinance-ledger.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/polished-dictation-desk.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/post-lift-lens.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/preorder-surge-planner.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/privacy-pulse-analytics.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/private-calorie-diary.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/private-newsletter-vault.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/private-watch-journal.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/project-lifecycle-board.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/prompt-citation-atlas.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/prompt-structurer.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/prop-deal-analyzer.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/property-finance-tracker.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/pulse-home-iot-console.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/quiet-reader-view.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/raf-al-akhbar.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/raqim-infinite-sketch-notes.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/raw-dev-browser-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/reaction-network-simulator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/reading-progress-tracker.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/recipe-meal-planner.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/record-similarity-search.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/relations-ledger.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/remote-desk-toolkit.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/reply-intent-workbench.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/resale-listing-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/restock-ledger-desk.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/resume-matcher-creator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/retro-audio-deck.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/reversible-photo-editor.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/rihla-travel-map.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/role-play-trading-lab.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/room-restyle-canvas.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/saas-launch-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/saas-stack-planner.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/sada-pdf-audit.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/safi-search-sieve.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/sakina-breathing-session.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/sama-chart.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/sanad-content-autopilot.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/sawt-roleplay.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/saytara-mahalli.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/scene-weaver-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/screen-redaction-tool.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/screen-step-documenter.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/sealed-room-file.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/sentence-burst-analyzer.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/seo-atlas-local.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/seo-lab-local-workbench.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/session-forum-workspace.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/setvault-workout-logger.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/shape-factory-builder.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/shelf-momentum-lab.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/shelf-signal-inspector.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/sijil-chat-archive.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/skyweave-drone-lab.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/sleep-diary-coach.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/slide-pattern-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/smart-heating-planner.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/smart-office-suite.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/smart-shopping-list.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/solo-fitness-journal.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/source-first-citation-lab.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/spaced-repetition-phrase-review.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/spec-runner-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/star-trail-keogram.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/starway-explorer.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/subscription-billing-simulator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/subtitle-study-player.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/swift-key-command-desk.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/symbolic-chemistry-notebook.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/symbolic-math-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/systems-simulations-lab.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/tariff-origin-compass.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/tech-clue-archive.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/tender-lens-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/text-to-flashcards.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/timeline-video-editor.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/traffic-integrity-scanner.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/tv-launcher-mockup.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/typed-lisp-canvas.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/usage-invoice-forge.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/user-flow-mapper.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/vertical-clip-forge.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/vertical-clip-reframe-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/vertical-clip-workbench.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/vertical-finance-os.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/video-caption-resize.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/virtual-bricks-builder.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/virtual-city-billboards.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/virtual-retro-workbench.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/vocal-free-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/voice-agent-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/voice-call-receptionist-sim.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/voice-feed-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/voice-snippet-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/voice-to-text-commands.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/watt-harbor.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/watt-shift-planner.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/wave-slice-mix.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/web-console-filemanager.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/wise-nudge.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/workflow-weaver.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "apps/zone-signal-atlas.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/age-calculator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/airport-time-planner.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/api-contract-diff-checker.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/arabic-english-digits-converter.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/arabic-text-counter.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/audio-to-midi-notes.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/barbell-plate-calculator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/batch-file-renamer.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/bmi-calculator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/bounce-odds-calculator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/chore-rotation-planner.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/color-converter-contrast.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/compound-interest-calculator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/cooking-measure-converter.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/css-gradient-lab.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/csv-data-profiler.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/currency-profit-margin-calculator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/date-difference-calculator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/debt-payoff-planner.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/discount-calculator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/electricity-cost-calculator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/email-header-analyzer.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/end-of-service-calculator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/gold-price-calculator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/gold-value-calculator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/gpa-calculator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/hijri-gregorian-converter.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/image-text-extractor.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/index.html",
+   "kind": "weak-description",
+   "detail": "description shorter than 50 chars",
+   "severity": "info"
+  },
+  {
+   "file": "tools/instant-text-statistics.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/isometric-city-studio.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/json-check-formatter.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/json-response-validator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/loan-installment-calculator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/net-salary-calculator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/notice-period-calculator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/number-to-arabic-words.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/password-generator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/pattern-match-lens.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/percentage-calculator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/pregnancy-due-date-calculator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/profit-margin-calculator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/random-name-password-generator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/random-name-picker.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/rating-decay-calculator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/rent-vs-buy-calculator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/roman-numeral-converter.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/savings-goal-planner.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/scene-plan-builder.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/speed-distance-time-calculator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/split-bill-calculator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/state-machine-validator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/study-time-planner.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/subagent-mission-simulator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/taqseem-taraka.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/text-cleanup-workbench.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/text-diff-checker.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/tiles-paint-calculator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/timezone-meeting-planner.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/tone-frequency-generator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/trip-fuel-cost-calculator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/typing-speed-test-arabic.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/unit-converter-all.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/unit-converter-arabic.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/url-tracking-cleaner.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/vat-calculator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/vim-command-finder.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/wallpaper-roll-calculator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/water-intake-calculator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/work-hours-calculator.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "tools/zip-extract-browser.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/100.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/101.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/102.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/103.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/104.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/105.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/106.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/107.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/108.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/109.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/110.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/111.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/112.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/113.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/114.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/115.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/116.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/117.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/118.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/119.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/120.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/121.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/122.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/123.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/124.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/125.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/126.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/127.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/128.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/129.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/130.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/131.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/132.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/133.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/134.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/135.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/136.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/137.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/138.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/139.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/140.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/141.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/142.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/143.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/144.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/145.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/146.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/147.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/148.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/149.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/150.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/151.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/152.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/153.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/154.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/155.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/156.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/157.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/158.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/159.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/160.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/161.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/162.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/163.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/164.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/165.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/166.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/167.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/168.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/169.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/170.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/171.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/172.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/173.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/174.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/175.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/176.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/177.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/178.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/179.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/18.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/180.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/181.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/182.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/183.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/184.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/185.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/186.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/187.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/188.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/189.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/19.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/190.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/191.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/192.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/193.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/194.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/195.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/196.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/197.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/198.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/199.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/200.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/201.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/202.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/203.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/204.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/205.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/206.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/207.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/208.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/209.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/210.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/211.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/212.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/213.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/214.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/215.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/216.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/217.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/218.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/219.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/220.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/221.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/222.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/223.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/224.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/225.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/226.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/227.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/228.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/229.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/230.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/231.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/232.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/233.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/234.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/235.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/236.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/237.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/238.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/239.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/240.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/241.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/242.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/243.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/244.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/245.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/246.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/247.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/248.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/249.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/250.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/251.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/252.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/253.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/254.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/255.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/256.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/257.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/258.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/259.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/260.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/261.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/262.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/263.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/264.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/265.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/266.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/267.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/268.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/269.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/270.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/271.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/272.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/273.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/274.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/275.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/276.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/277.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/278.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/279.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/280.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/281.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/282.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/283.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/284.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/285.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/286.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/287.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/288.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/289.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/290.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/291.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/292.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/293.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/294.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/295.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/296.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/297.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/298.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/299.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/300.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/301.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/302.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/303.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/304.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/305.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/306.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/307.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/308.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/309.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/310.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/311.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/312.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/313.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/314.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/315.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/316.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/317.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/318.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/319.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/320.html",
+   "kind": "weak-description",
+   "detail": "description shorter than 50 chars",
+   "severity": "info"
+  },
+  {
+   "file": "pages/320.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/321.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/322.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/323.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/324.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/325.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/326.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/327.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/328.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/329.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/330.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/331.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/332.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/333.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/334.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/335.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/336.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/337.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/338.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/339.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/340.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/341.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/342.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/343.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/344.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/345.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/346.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/347.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/348.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/349.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/350.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/351.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/352.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/353.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/354.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/355.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/356.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/357.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/358.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/359.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/360.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/361.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/362.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/363.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/364.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/365.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/366.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/367.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/368.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/369.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/370.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/371.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/372.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/373.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/374.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/375.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/376.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/377.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/378.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/379.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/380.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/381.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/382.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/383.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/384.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/385.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/386.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/387.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/388.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/389.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/390.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/391.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/392.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/393.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/394.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/395.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/396.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/397.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/398.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/399.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/400.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/401.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/402.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/403.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/404.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/405.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/406.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/407.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/408.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/409.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/410.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/411.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/412.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/413.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/414.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/415.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/416.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/417.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/418.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/419.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/420.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/421.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/422.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/423.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/424.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/425.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/426.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/427.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/428.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/429.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/430.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/431.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/432.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/433.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/434.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/435.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/436.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/437.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/438.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/439.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/440.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/441.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/442.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/443.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/444.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/445.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/446.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/447.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/448.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/449.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/450.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/451.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/452.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/453.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/454.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/455.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/456.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/457.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/458.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/459.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/460.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/461.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/462.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/463.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/464.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/465.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/466.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/467.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/468.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/469.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/470.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/471.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/472.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/473.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/474.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/475.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/476.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/477.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/478.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/479.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/480.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/481.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/482.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/483.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/484.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/485.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/486.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/487.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/488.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/489.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/490.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/491.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/492.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/493.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/494.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/495.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/496.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/497.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/498.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/499.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/500.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/501.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/502.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/503.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/504.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/505.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/506.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/507.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/508.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/509.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/510.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/511.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/512.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/513.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/514.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/515.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/516.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/517.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/518.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/519.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/520.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/521.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/522.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/523.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/524.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/525.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/526.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/527.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/528.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/529.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/530.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/531.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/532.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/533.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/534.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/535.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/536.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/537.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/538.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/539.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/540.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/541.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/542.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/543.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/544.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/545.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/546.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/547.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/548.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/549.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/550.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/551.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/552.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/553.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/554.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/555.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/556.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/557.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/558.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/559.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/560.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/561.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/562.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/563.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/564.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/565.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/566.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/567.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/568.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/569.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/570.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/571.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/572.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/573.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/574.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/575.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/576.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/577.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/578.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/579.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/580.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/581.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/582.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/583.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/584.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/585.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/586.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/587.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/588.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/589.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/590.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/591.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/592.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/593.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/594.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/595.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/596.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/597.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/598.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/599.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/600.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/601.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/602.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/603.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/604.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/605.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/606.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/607.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/608.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/609.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/610.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/611.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/612.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/613.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/614.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/615.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/616.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/617.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/618.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/619.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/620.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/621.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/622.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/623.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/624.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/625.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/626.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/627.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/628.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/629.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/630.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/631.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/632.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/633.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/634.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/635.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/636.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/637.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/638.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/639.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/640.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/641.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/642.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/643.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/644.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/645.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/646.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/647.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/648.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/649.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/650.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/651.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/652.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/653.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/654.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/655.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/656.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/657.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/658.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/659.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/660.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/661.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/662.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/663.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/664.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/665.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/666.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/667.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/668.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/669.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/670.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/671.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/672.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/673.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/674.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/675.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/676.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/677.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/678.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/679.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/680.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/681.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/682.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/683.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/684.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/685.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/686.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/687.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/688.html",
+   "kind": "weak-description",
+   "detail": "description shorter than 50 chars",
+   "severity": "info"
+  },
+  {
+   "file": "pages/688.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/689.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/690.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/691.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/692.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/693.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/694.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/695.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/696.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/697.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/698.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/699.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/700.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/701.html",
+   "kind": "weak-description",
+   "detail": "description shorter than 50 chars",
+   "severity": "info"
+  },
+  {
+   "file": "pages/701.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/702.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/703.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/704.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/705.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/706.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/707.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/708.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/709.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/710.html",
+   "kind": "weak-description",
+   "detail": "description shorter than 50 chars",
+   "severity": "info"
+  },
+  {
+   "file": "pages/710.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/711.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/712.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/713.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/714.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/715.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/716.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/717.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/718.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/719.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/720.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/721.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/722.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/723.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/724.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/725.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/726.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/727.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/728.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/729.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/730.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/731.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/732.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/733.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/734.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/735.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/736.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/737.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/738.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/739.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/740.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/741.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/742.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/743.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/744.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/745.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/746.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/747.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/748.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/749.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/750.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/751.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/752.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/753.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/754.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/755.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/756.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/757.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/758.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/759.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/760.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/761.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/762.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/763.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/764.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/765.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/766.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/767.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/768.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/769.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/770.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/771.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/772.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/773.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/774.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/775.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/776.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/777.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/778.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/779.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/780.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/781.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/782.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/783.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/784.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/785.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/786.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/787.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/788.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/789.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/790.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/791.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/792.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/793.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/794.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/795.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/796.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/797.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/798.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/799.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/800.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/801.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/802.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/803.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/804.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/805.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/806.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/807.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/808.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/809.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/810.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/811.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/812.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/813.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/814.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/815.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/816.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/817.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/818.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/819.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/820.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/821.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/822.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/823.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/824.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/825.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/826.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/827.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/828.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/829.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/830.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/831.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/832.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/833.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/834.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/835.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/836.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/837.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/838.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/839.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/840.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/841.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/842.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/843.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/844.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/845.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/846.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/847.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/848.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/848.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/849.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/849.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/850.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/850.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/851.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/852.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/853.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/853.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/854.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/854.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/855.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/856.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/856.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/857.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/857.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/858.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/859.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/859.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/860.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/860.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/861.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/861.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/862.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/862.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/863.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/863.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/864.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/864.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/865.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/866.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/866.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/867.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/867.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/868.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/868.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/869.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/869.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/870.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/870.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/871.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/871.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/872.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/872.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/873.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/874.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/874.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/875.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/875.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/876.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/876.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/877.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/877.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/878.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/878.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/879.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/879.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/880.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/880.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/881.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/881.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/882.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/883.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/883.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/884.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/885.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/885.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/886.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/886.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/887.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/887.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/888.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/888.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/889.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/889.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/890.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/890.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/891.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/892.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/892.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/893.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/893.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/894.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/894.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/895.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/896.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/896.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/897.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/897.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/898.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/898.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/899.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/900.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/900.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/901.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/901.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/902.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/902.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/93.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/94.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/95.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/96.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/97.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/98.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/99.html",
+   "kind": "inline-scripts",
+   "detail": "3 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/ATM.html",
+   "kind": "inline-scripts",
+   "detail": "2 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/about.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/blog.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/community.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/dashboard.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/faq.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/game.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/ideas.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/join.html",
+   "kind": "weak-description",
+   "detail": "no description",
+   "severity": "info"
+  },
+  {
+   "file": "pages/md1usd.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  },
+  {
+   "file": "pages/quiz.html",
+   "kind": "inline-scripts",
+   "detail": "1 inline script block(s)",
+   "severity": "info"
+  }
+ ]
+}

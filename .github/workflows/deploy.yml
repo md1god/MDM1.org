@@ -39,6 +39,9 @@ jobs:
       - name: 🎮 Generate a landing page for every game (deployed copy only)
         run: python3 scripts/build_game_pages.py
 
+      - name: 📲 Build per-app PWA manifests (each app installs separately)
+        run: node scripts/build-app-manifests.js
+
       - name: 🧭 Add menu button and share card to every page (deployed copy only)
         run: python3 scripts/inject_menu_and_card.py --write
 

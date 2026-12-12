@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import html
+import json
 import posixpath
 import re
 import sys
@@ -45,8 +47,35 @@ EXTERNAL_MENU_SCRIPT = ('<script src="/js/mdm1-menu.js?v=' +
                         hashlib.sha1((Path(__file__).resolve().parents[1] / "js" / "mdm1-menu.js").read_bytes()).hexdigest()[:8] +
                         '" defer></script>')
 MENU_SCRIPT_RE = re.compile(r'<script\b[^>]*src=["\'][^"\']*js/mdm1-menu\.js[^"\']*["\'][^>]*>\s*</script>\s*', re.I)
+APP_PWA_SCRIPT = ('<script src="/js/app-pwa.js?v=' +
+                  hashlib.sha1((Path(__file__).resolve().parents[1] / "js" / "app-pwa.js").read_bytes()).hexdigest()[:8])
+APP_PWA_RE = re.compile(r'<script\b[^>]*src=["\'][^"\']*js/app-pwa\.js[^"\']*["\'][^>]*>\s*</script>\s*', re.I)
+HAS_MANIFEST = re.compile(r'<link\b[^>]*\brel=["\']manifest["\']', re.I)
+TITLE_RE = re.compile(r'<title[^>]*>([\s\S]*?)</title>', re.I)
 GENERIC_NAV_RULE = re.compile(r'(^|[};,\s>])nav\s*[{,]')
 HAS_3D = re.compile(r'js/mdm1-3d\.js', re.I)
+
+
+def app_manifest_for(rel_key: str | None, manifests: dict[str, str]) -> str | None:
+    """Manifest URL for a page, matched by its repo-relative path suffix."""
+    if not rel_key:
+        return None
+    for key, url in manifests.items():
+        if rel_key.endswith(key):
+            return url
+    return None
+
+
+def app_title(text: str) -> str:
+    m = TITLE_RE.search(text)
+    title = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', html.unescape(m.group(1) if m else ''))).strip()
+    return re.sub(r'\s*[|\-–—]\s*MDM1(?:\.org)?\s*$', '', title, flags=re.I) or 'MDM1'
+
+
+def app_pwa_tag(title: str, page_url: str, slug: str) -> str:
+    return (APP_PWA_SCRIPT + ' data-app-name="' + html.escape(title, quote=True) +
+            '" data-app-url="' + html.escape(page_url, quote=True) +
+            '" data-app-slug="' + html.escape(slug, quote=True) + '" defer></script>')
 
 
 def asset_version(root: Path, rel: str) -> str:
@@ -120,7 +149,8 @@ def card_tags(text: str) -> tuple[str, list[str]]:
     return text, tags
 
 
-def transform(text: str, menu: dict[str, str], v3d: tuple[str, str] | None = None, skip_music: bool = False) -> str:
+def transform(text: str, menu: dict[str, str], v3d: tuple[str, str] | None = None, skip_music: bool = False,
+              app_manifest: str | None = None, rel_key: str | None = None, slug: str | None = None) -> str:
     # A bare, never-closed <nav> right before another <nav> swallows the whole page (and a fixed button with it).
     if len(re.findall(r"<nav\b", text, re.I)) > len(re.findall(r"</nav>", text, re.I)):
         text = re.sub(r"<nav>\s*(?=<nav\b)", "", text, count=1, flags=re.I)
@@ -176,15 +206,33 @@ def transform(text: str, menu: dict[str, str], v3d: tuple[str, str] | None = Non
         pos = list(re.finditer(r"</\s*body\s*>", text, re.I))[-1].start()
         text = text[:pos] + f'<script type="module" src="/js/mdm1-3d.js?v={v3d[0]}"></script>\n' + text[pos:]
         head_add.append(f'<link rel="stylesheet" href="/css/mdm1-3d.css?v={v3d[1]}">')
+    if app_manifest:   # this app's own PWA manifest + its own install/download button
+        if not HAS_MANIFEST.search(text):
+            head_add.append(f'<link rel="manifest" href="{html.escape(app_manifest, quote=True)}">')
+        tag = app_pwa_tag(app_title(text), "https://mdm1.org/" + rel_key if rel_key else "", slug)
+        if APP_PWA_RE.search(text):
+            text = APP_PWA_RE.sub(tag + "\n", text, count=1)
+        else:
+            pos = list(re.finditer(r"</\s*body\s*>", text, re.I))[-1].start()
+            text = text[:pos] + tag + "\n" + text[pos:]
     head_pos = list(re.finditer(r"</\s*head\s*>", text, re.I))[0].start()
     return text[:head_pos] + "\n    " + "\n    ".join(head_add) + "\n" + text[head_pos:]
 
 
-def process(p: Path, menu: dict[str, str], v3d: tuple[str, str] | None, write: bool) -> tuple[str | None, bool]:
+def process(p: Path, menu: dict[str, str], v3d: tuple[str, str] | None, write: bool,
+            app_manifests: dict[str, str] | None = None) -> tuple[str | None, bool]:
     """Transform one page; returns (skip reason or None, whether the menu was added)."""
     original = p.read_text(encoding="utf-8")
+    rel_key = slug = None
+    app_manifest = None
+    for key, url in (app_manifests or {}).items():
+        if p.as_posix().endswith('/' + key):
+            rel_key, app_manifest = key, url
+            slug = key.replace('.html', '').replace('/', '-')
+            break
     try:
-        new = transform(original, menu, v3d, skip_music=("Explorer" in p.parts))
+        new = transform(original, menu, v3d, skip_music=("Explorer" in p.parts),
+                        app_manifest=app_manifest, rel_key=rel_key, slug=slug)
     except ValueError as exc:
         return str(exc), False
     if write and new != original:
@@ -205,8 +253,17 @@ def main() -> int:
     if (root / "js/mdm1-3d.js").is_file() and (root / "css/mdm1-3d.css").is_file():
         v3d = (asset_version(root, "js/mdm1-3d.js"), asset_version(root, "css/mdm1-3d.css"))
     pages = sorted(p for p in root.rglob("*.html") if ".git" not in p.parts and "node_modules" not in p.parts)
+    app_manifests = {}
+    manifest_map = root / "data" / "app-manifests.json"
+    if manifest_map.is_file():
+        try:
+            raw = json.loads(manifest_map.read_text(encoding="utf-8"))
+            app_manifests = {str(k).lstrip("/"): v for k, v in (raw.get("map") or {}).items()
+                             if str(k).startswith("/") and str(v).startswith("/")}
+        except (ValueError, OSError):
+            app_manifests = {}
     added = carded = 0
-    work = partial(process, menu=menu, v3d=v3d, write=args.write)
+    work = partial(process, menu=menu, v3d=v3d, write=args.write, app_manifests=app_manifests)
     with ProcessPoolExecutor() as pool:
         for p, (skipped, menu_added) in zip(pages, pool.map(work, pages, chunksize=64)):
             if skipped:
@@ -214,7 +271,8 @@ def main() -> int:
                 continue
             added += int(menu_added)
             carded += 1
-    print(f"{'written' if args.write else 'dry-run'}: {len(pages)} pages, menu added to {added}, share card on {carded}, 3D layer {'on' if v3d else 'skipped (bundle missing)'}")
+    print(f"{'written' if args.write else 'dry-run'}: {len(pages)} pages, menu added to {added}, share card on {carded}, "
+          f"per-app PWA on {len(app_manifests)}, 3D layer {'on' if v3d else 'skipped (bundle missing)'}")
     return 0
 
 
