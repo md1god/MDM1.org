@@ -123,8 +123,13 @@ test('shared core CSS is injected before page styles and never duplicates a real
   assert.match(injector, /def has_site_chrome\(/);
   // A bare <nav> (whitepaper.html) counts as site chrome; the floating menu does not.
   assert.match(injector, /"mdm1m-panel" not in m\.group\(0\)\.lower\(\)/);
-  assert.match(injector, /if not has_site_chrome\(text\):/);
+  assert.match(injector, /if not has_site_chrome\(text\) and not body_is_app_shell\(text\):/);
   assert.doesNotMatch(injector, /HAS_SITE_HEADER/);
+});
+
+test('app-shell pages keep their own full-window layout instead of a site bar', () => {
+  assert.match(injector, /def body_is_app_shell\(/);
+  assert.match(injector, /not body_is_app_shell\(text\)/);
 });
 
 test('the site manifest is a valid homepage PWA manifest with real icon sizes', () => {

@@ -91,6 +91,28 @@ def has_site_chrome(text: str) -> bool:
     return bool(SITE_CHROME_CLASS_RE.search(text))
 
 
+STYLE_BLOCK_RE = re.compile(r'<style\b[^>]*>(.*?)</style>', re.I | re.S)
+BODY_RULE_RE = re.compile(r'(?<![\w.-])body\b[^{}]*\{([^{}]*)\}', re.I)
+
+
+def body_is_app_shell(text: str) -> bool:
+    """True when the page paints its own full-window layout (flex/grid body).
+
+    These pages (games, 3D scenes, full-screen utilities) are flex or grid
+    containers, so an in-flow sticky site bar becomes one of their layout
+    items and lands in the middle of the screen. They already carry the
+    floating menu, so they keep their own chrome instead of the site bar.
+    """
+    css = "\n".join(m.group(1) for m in STYLE_BLOCK_RE.finditer(text))
+    if not css:
+        return False
+    for m in BODY_RULE_RE.finditer(css):
+        decl = re.sub(r'\s+', '', m.group(1).lower())
+        if re.search(r'display:(?:inline-)?(?:flex|grid)', decl) or 'overflow:hidden' in decl:
+            return True
+    return False
+
+
 def insert_early_head(text: str, fragment: str) -> str:
     """Insert shared core styles at the start of <head>, before page styles.
 
@@ -458,7 +480,7 @@ def transform(text: str, menu: dict[str, str], v3d: tuple[str, str] | None = Non
         if core_head:
             text = insert_early_head(text, "\n    ".join(core_head))
         insert_top = ""
-        if not has_site_chrome(text):
+        if not has_site_chrome(text) and not body_is_app_shell(text):
             insert_top += SITEBAR_HTML
         if not HAS_PARTICLES.search(text):
             insert_top += '<div id="particles" aria-hidden="true"></div>\n'
