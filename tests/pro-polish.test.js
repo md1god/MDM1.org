@@ -114,7 +114,17 @@ test('every site page gets the homepage graphics core at deploy time', () => {
   assert.match(pagesCss, /\.card:hover, \.card:focus-within \{[^}]*perspective\(900px\)[^}]*rotateX\(2deg\)/);
   const globalJs = read('js/global.js');
   assert.match(globalJs, /host\.querySelector\('canvas'\)/, 'particles never double-init');
+  assert.match(globalJs, /host\.childElementCount/, 'a page that already has its own particles keeps them');
   assert.match(globalJs, /document\.body\.appendChild\(host\)/, 'particles auto-host on pages without a container');
+});
+
+test('shared core CSS is injected before page styles and never duplicates a real navbar', () => {
+  assert.match(injector, /def insert_early_head\(/);
+  assert.match(injector, /def has_site_chrome\(/);
+  // A bare <nav> (whitepaper.html) counts as site chrome; the floating menu does not.
+  assert.match(injector, /"mdm1m-panel" not in m\.group\(0\)\.lower\(\)/);
+  assert.match(injector, /if not has_site_chrome\(text\):/);
+  assert.doesNotMatch(injector, /HAS_SITE_HEADER/);
 });
 
 test('the site manifest is a valid homepage PWA manifest with real icon sizes', () => {

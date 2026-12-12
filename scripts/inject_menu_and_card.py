@@ -69,8 +69,43 @@ HAS_PAGES_JS = re.compile(r'js/pages\.js', re.I)
 HAS_GLOBAL_CSS = re.compile(r'css/global\.css', re.I)
 HAS_PAGES_CSS = re.compile(r'css/pages\.css', re.I)
 HAS_PARTICLES = re.compile(r'id=["\']particles["\']|class=["\'][^"\']*mdm1-particles', re.I)
-HAS_SITE_HEADER = re.compile(r'<header\b|class="[^"]*\b(?:navbar|mdm1-nav|main-nav|mdm1-home-header)\b', re.I)
+NAV_TAG_RE = re.compile(r'<nav\b[^>]*>', re.I)
+HEADER_TAG_RE = re.compile(r'<header\b[^>]*>', re.I)
+SITE_CHROME_CLASS_RE = re.compile(r'class="[^"]*\b(?:navbar|mdm1-nav|main-nav|mdm1-home-header)\b', re.I)
 CORE_SKIP_PREFIXES = ("office/", "Explorer/", "world/", "extension-mv3/")
+
+
+def has_site_chrome(text: str) -> bool:
+    """True when the page already ships a real top-level header/navigation.
+
+    A bare ``<nav>`` counts (whitepaper.html has one), but the floating
+    ``#mdm1m-panel`` menu that every page gets must not count — otherwise pages
+    that only have that panel would never receive the shared site bar.
+    """
+    for m in HEADER_TAG_RE.finditer(text):
+        if "mdm1-sitebar" not in m.group(0).lower():
+            return True
+    for m in NAV_TAG_RE.finditer(text):
+        if "mdm1m-panel" not in m.group(0).lower():
+            return True
+    return bool(SITE_CHROME_CLASS_RE.search(text))
+
+
+def insert_early_head(text: str, fragment: str) -> str:
+    """Insert shared core styles at the start of <head>, before page styles.
+
+    The injected styles are a baseline. Page-specific CSS must keep winning the
+    cascade (ATM/404/chat define their own body backgrounds and layouts), so the
+    links go before the first page <style>/stylesheet instead of at </head>.
+    """
+    head = re.search(r'<head\b[^>]*>', text, re.I)
+    if not head:
+        return text
+    pos = head.end()
+    charset = re.search(r'<meta\b[^>]*charset[^>]*>', text[pos:pos + 600], re.I)
+    if charset:
+        pos += charset.end()
+    return text[:pos] + "\n    " + fragment + text[pos:]
 SITEBAR_HTML = ('<header class="mdm1-sitebar" data-mdm1-sitebar>'
                 '<a class="mdm1-sitebar__brand" href="/index.html">'
                 '<img class="mdm1-sitebar__eye" src="/images/favicon-48x48.png" width="34" height="34" alt="">'
@@ -415,12 +450,15 @@ def transform(text: str, menu: dict[str, str], v3d: tuple[str, str] | None = Non
         def ver(url: str, v: str) -> str:
             return f"{url}?v={v}" if v else url
 
+        core_head: list[str] = []
         if not HAS_GLOBAL_CSS.search(text):
-            head_add.append(f'<link rel="stylesheet" href="{ver("/css/global.css", gv[0])}">')
+            core_head.append(f'<link rel="stylesheet" href="{ver("/css/global.css", gv[0])}">')
         if not HAS_PAGES_CSS.search(text):
-            head_add.append(f'<link rel="stylesheet" href="{ver("/css/pages.css", gv[1])}">')
+            core_head.append(f'<link rel="stylesheet" href="{ver("/css/pages.css", gv[1])}">')
+        if core_head:
+            text = insert_early_head(text, "\n    ".join(core_head))
         insert_top = ""
-        if not HAS_SITE_HEADER.search(text):
+        if not has_site_chrome(text):
             insert_top += SITEBAR_HTML
         if not HAS_PARTICLES.search(text):
             insert_top += '<div id="particles" aria-hidden="true"></div>\n'

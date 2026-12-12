@@ -14,7 +14,11 @@ const ROOT = path.join(__dirname, '..');
 const atm = fs.readFileSync(path.join(ROOT, 'pages/ATM.html'), 'utf8');
 
 function sriOf(rel) {
-  const buf = fs.readFileSync(path.join(ROOT, rel));
+  // Hash the bytes that actually ship. The Linux deploy checks these files out
+  // with LF, while a Windows checkout with core.autocrlf=true has CRLF; SRI is
+  // byte-exact, so normalise the line endings before hashing.
+  const raw = fs.readFileSync(path.join(ROOT, rel));
+  const buf = Buffer.from(raw.toString('latin1').replace(/\r\n/g, '\n'), 'latin1');
   return 'sha384-' + crypto.createHash('sha384').update(buf).digest('base64');
 }
 

@@ -228,7 +228,9 @@
       host.setAttribute('aria-hidden', 'true');
       document.body.appendChild(host);
     }
-    if(reduceMotion || host.querySelector('canvas')) return;
+    // Pages that already ship their own particle system (chat.html creates .p
+    // spans in #particles) keep it; never stack a second canvas on top of it.
+    if(reduceMotion || host.childElementCount || host.querySelector('canvas')) return;
 
     const canvas = document.createElement('canvas');
     host.appendChild(canvas);
