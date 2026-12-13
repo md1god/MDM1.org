@@ -83,8 +83,13 @@
     /* Hard spend and request-size guards. 0 = no monthly cap. The cap is
        checked before every model request and never silently raised. */
     monthlyBudgetUsd: 0,
+    dailyBudgetUsd: 0,
     maxRequestChars: 24000,
     maxConcurrentModelCalls: 2,
+    /* CEO orchestrator execution mode: 'local' runs in this tab (default,
+       unchanged behavior); 'cloud' also enqueues approved plans to Supabase
+       (office_ceo_enqueue_plan) for the Cloudflare Cron worker. */
+    orchestratorMode: 'local',
     modelOverrides: {},
     /* Model lab: only benchmark-passed models are auto-assigned to roles. */
     useBenchmarks: true,
@@ -118,6 +123,8 @@
   };
   var settings = Object.assign({}, defaultSettings, readLS(LS_SETTINGS, {}));
   settings.monthlyBudgetUsd = Math.max(0, num(settings.monthlyBudgetUsd, 0));
+  settings.dailyBudgetUsd = Math.max(0, num(settings.dailyBudgetUsd, 0));
+  settings.orchestratorMode = settings.orchestratorMode === 'cloud' ? 'cloud' : 'local';
   settings.maxRequestChars = Math.min(200000, Math.max(2000, num(settings.maxRequestChars, 24000)));
   /* Older sessions could store a bare provider origin (e.g. https://api.groq.com)
      instead of the OpenAI-compatible API path. Repair it on load so model
@@ -447,6 +454,7 @@
     var remainingUsd = budgetUsd > 0 ? Math.max(0, budgetUsd - spentUsd) : null;
     return {
       budgetUsd: budgetUsd,
+      dailyBudgetUsd: Math.max(0, num(settings.dailyBudgetUsd, 0)),
       spentUsd: spentUsd,
       remainingUsd: remainingUsd,
       exhausted: budgetUsd > 0 && spentUsd >= budgetUsd,

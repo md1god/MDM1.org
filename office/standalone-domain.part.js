@@ -1783,6 +1783,90 @@
     orchLog(plan.id,'plan_approved','Plan approved: '+plan.goal.slice(0,120));
     saveState(); return {ok:true, plan:plan};
   }
+  /* Cloud mode: persist an approved plan to Supabase (office_ceo_enqueue_plan,
+     migration 032) so the Cloudflare Cron worker can execute it after this
+     tab closes. The call uses the signed-in user's JWT (tenant derived
+     server-side from auth.uid()); the publishable key is public by design.
+     Any failure is recorded on the plan and surfaced to the caller, never
+     silently swallowed. Returns a Promise that never rejects. */
+  function orchestratorMode(){ return settings.orchestratorMode === 'cloud' ? 'cloud' : 'local'; }
+  function setOrchestratorMode(mode){
+    settings.orchestratorMode = mode === 'cloud' ? 'cloud' : 'local';
+    saveSettings();
+    logAudit('orchestrator_mode', 'ceo', 'Orchestrator mode set to ' + settings.orchestratorMode);
+    return settings.orchestratorMode;
+  }
+  function cloudEnqueuePlan(plan){
+    if (!plan) return Promise.resolve({ ok: false, error: 'plan_not_found' });
+    var base = String((CFG.auth && CFG.auth.supabaseUrl) || '').replace(/\/+$/, '');
+    var apiKey = String((CFG.auth && CFG.auth.publishableKey) || (CFG.messaging && CFG.messaging.anonKey) || '');
+    if (!base || !apiKey) {
+      plan.cloudEnqueued = false; plan.cloudStatus = 'enqueue_failed'; plan.cloudError = 'supabase_not_configured';
+      plan.events.push({ at: orchNow(), type: 'cloud_enqueue_failed', message: 'Cloud enqueue failed: supabase_not_configured' });
+      saveState();
+      return Promise.resolve({ ok: false, error: 'supabase_not_configured', plan: plan });
+    }
+    return googleIdentity().then(function (token) {
+      var steps = (plan.steps || []).map(function (s) {
+        var payload = { prompt: s.title, goal: plan.goal };
+        var deps = (Array.isArray(s.dependsOn) ? s.dependsOn : []).filter(function (d) { return d && d !== 'prev'; });
+        return {
+          id: s.id,
+          title: s.title,
+          agent_id: s.agentId,
+          kind: s.requiresApproval ? 'external' : 'internal',
+          depends_on: deps,
+          payload: payload,
+          payload_hash: chainHash('0', JSON.stringify({ id: s.id, title: s.title, agentId: s.agentId, payload: payload })),
+          requires_approval: !!s.requiresApproval
+        };
+      });
+      var body = {
+        p_plan_id: plan.id,
+        p_goal: plan.goal,
+        p_idempotency_key: 'office:' + plan.id,
+        p_limits: {
+          monthly_budget_usd: num(settings.monthlyBudgetUsd, 0),
+          daily_budget_usd: num(settings.dailyBudgetUsd, 0),
+          max_retries: num(plan.limits && plan.limits.maxRetries, 1),
+          max_steps: num(plan.limits && plan.limits.maxSteps, steps.length),
+          max_model_calls: num(plan.limits && plan.limits.maxModelCalls, 12)
+        },
+        p_steps: steps
+      };
+      return nativeFetch(base + '/rest/v1/rpc/office_ceo_enqueue_plan', {
+        method: 'POST',
+        headers: { apikey: apiKey, authorization: 'Bearer ' + token, 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+        cache: 'no-store'
+      }).then(function (r) {
+        return r.text().then(function (raw) {
+          var j = safeJson(raw, {});
+          if (!r.ok) throw new Error(String(j.error || j.message || raw || ('HTTP ' + r.status)).slice(0, 300));
+          return j;
+        });
+      });
+    }).then(function (reply) {
+      plan.cloudEnqueued = true;
+      plan.cloudPlanId = plan.id;
+      plan.cloudEnqueuedAt = orchNow();
+      plan.cloudStatus = 'enqueued';
+      plan.cloudError = null;
+      plan.events.push({ at: orchNow(), type: 'cloud_enqueued', message: 'Plan saved to cloud queue (office_ceo_enqueue_plan).' });
+      orchLog(plan.id, 'cloud_enqueued', 'Cloud enqueue ok: ' + plan.id, { idempotent: !!(reply && reply.idempotent) });
+      saveState();
+      return { ok: true, plan: plan, reply: reply };
+    }).catch(function (e) {
+      var msg = String(e && e.message || e).slice(0, 300);
+      plan.cloudEnqueued = false;
+      plan.cloudStatus = 'enqueue_failed';
+      plan.cloudError = msg;
+      plan.events.push({ at: orchNow(), type: 'cloud_enqueue_failed', message: 'Cloud enqueue failed: ' + msg });
+      orchLog(plan.id, 'cloud_enqueue_failed', 'Cloud enqueue failed: ' + msg);
+      saveState();
+      return { ok: false, error: msg, plan: plan };
+    });
+  }
   function cancelOrchestratorPlan(id, reason){
     var plan=getOrchestratorPlan(id); if(!plan) return {ok:false,error:'not_found'};
     if(['completed','cancelled','failed'].indexOf(plan.status)!==-1) return {ok:false,error:'invalid_state'};
@@ -1804,6 +1888,9 @@
   }
   function runOrchestratorTick(planId){
     var plan=getOrchestratorPlan(planId); if(!plan) return Promise.resolve({ok:false,error:'not_found'});
+    /* In cloud mode an enqueued plan is executed by the cloud worker only;
+       the local runner must never duplicate its steps. */
+    if (plan.cloudEnqueued === true && orchestratorMode() === 'cloud') return Promise.resolve({ok:true,plan:plan,skipped:true,cloudManaged:true});
     if(plan.status==='paused' || plan.status==='waiting_approval') return Promise.resolve({ok:true,plan:plan,skipped:true});
     if(['completed','cancelled','failed'].indexOf(plan.status)!==-1) return Promise.resolve({ok:true,plan:plan,skipped:true});
     var start = Date.parse(plan.createdAt||orchNow());
@@ -1913,6 +2000,7 @@
           benchmarks: benchmarkReport().slice(0, 200),
           vault: vaultStatus(),
           sync: { enabled: syncConfigured(), version: settings.syncVersion || 0 },
+          orchestrator: { mode: (typeof orchestratorMode === 'function' ? orchestratorMode() : 'local'), cloudConfigured: Boolean(CFG.auth && CFG.auth.supabaseUrl) },
           lastError: settings.lastError
         },
         models: free,

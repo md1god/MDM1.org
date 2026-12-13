@@ -237,11 +237,15 @@ function mockedIndex(html, data, autofillValue) {
     const reduced = await page.evaluate(() => ({ transition: getComputedStyle(document.querySelector('.workspace-quick')).transitionDuration }));
     if (reduced.transition !== '0s') fail(label + ': reduced-motion mode did not disable workspace animation (' + reduced.transition + ')');
     else ok('reduced-motion mode disables workspace animation');
+    /* The 3D scene populates employees/tasks asynchronously after the first
+       frames. Wait for that hydration (bounded) instead of sampling once,
+       which flaked on slower runners/viewports. Assertions below still
+       require the populated, non-idle scene. */
     const sceneReadyForFixture = await page.waitForFunction(() => {
       const api = window.MDM1Office3D && window.MDM1Office3D.status();
       const idle = document.getElementById('office3dIdlePrompt');
-      return Boolean(api && api.employees > 0 && idle && idle.hidden);
-    }, undefined, { timeout: 10000 }).then(() => true).catch(() => false);
+      return Boolean(api && api.employees > 0 && api.activeTasks > 0 && idle && idle.hidden && document.querySelectorAll('#office3dNameplates button').length > 0);
+    }, undefined, { timeout: 15000 }).then(() => true).catch(() => false);
     if (!sceneReadyForFixture) fail(label + ': 3D office did not sync fixture employees/tasks before the idle prompt check');
     const idleHidden = await page.evaluate(() => document.getElementById('office3dIdlePrompt')?.hidden);
     if (!idleHidden) fail(label + ': idle-work prompt appears despite open tasks in the fixture');
