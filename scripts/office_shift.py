@@ -45,6 +45,13 @@ def main():
         except Exception:  # noqa: BLE001
             pass
     items = data.get("items") or []
+    try:
+        age = dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(data.get("updated"))
+        if age < dt.timedelta(hours=float(os.environ.get("MIN_HOURS") or 0)):
+            print("recent study exists, nothing to do")
+            return 0
+    except (TypeError, ValueError):
+        pass
     facts = dp.pick_product(items, dp.today())
     if not facts:
         print("::error::no product page found")
@@ -53,11 +60,11 @@ def main():
         import llm
         obj = llm.chat_json(PROMPT.format(title=facts["title"], description=facts["description"], headings=" | ".join(facts["headings"]) or "—", url=facts["url"]), max_tokens=1800, temperature=0.5)
     except Exception as e:  # noqa: BLE001
-        print("::warning::llm failed:", type(e).__name__)
-        return 0
+        print("::error::llm failed:", type(e).__name__)
+        return 1
     if not valid(obj):
-        print("::warning::unusable model reply, nothing written")
-        return 0
+        print("::error::no usable model reply, nothing written")
+        return 1
     now = dt.datetime.now(dt.timezone.utc)
     item = {"id": now.strftime("%Y%m%d%H%M"), "at": now.isoformat(timespec="seconds"), "url": facts["url"], "title": facts["title"]}
     item.update({k: obj[k].strip() for k in REQUIRED})

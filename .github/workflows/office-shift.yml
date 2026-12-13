@@ -1,7 +1,8 @@
 name: Office shift (background studies)
 on:
   schedule:
-    - cron: '20 */6 * * *'   # every 6 hours
+    # Hourly attempts: GitHub delays or drops many scheduled runs. The script writes at most one study per ~6 hours.
+    - cron: '20 * * * *'
   workflow_dispatch:
 permissions:
   contents: write
@@ -19,8 +20,10 @@ jobs:
       - name: Write one opportunity study
         env:
           OPENCODE_API_KEY: ${{ secrets.OPENCODE }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY || secrets.OPENROUTER }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           LLM_BUDGET_SECONDS: '600'
+          MIN_HOURS: ${{ github.event_name == 'schedule' && '5.5' || '0' }}
         run: python3 scripts/office_shift.py
       - name: Commit and deploy
         env:

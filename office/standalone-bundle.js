@@ -2904,7 +2904,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
      Fallback for devices without WebGPU. The weights are downloaded only after
      the owner presses «تحميل النموذج المحلي» once; later sessions load them
      from the browser cache. Inference runs in a Web Worker. */
-  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261213pwa167';
+  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261213pwa168';
   var CPU_MODELS = {
     qwen: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', name: 'Qwen2.5-0.5B-Instruct', dtype: 'q8', bytes: 520e6, minMemory: 4, label: 'Qwen2.5 0.5B · عربي (~520MB)' },
     smol: { id: 'HuggingFaceTB/SmolLM2-135M-Instruct', name: 'SmolLM2-135M-Instruct', dtype: 'q8', bytes: 142e6, minMemory: 2, label: 'SmolLM2 135M · إنجليزي فقط (~140MB)' }
@@ -10297,8 +10297,9 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       revenueLog('نتيجة تشغيل الموظفين: نجاح ' + done + '، فشل ' + failed + '، انتظار نموذج ' + waiting + '، تخطّي ' + skipped + '. لا يُحتسب أي فشل أو تخطٍ كإنجاز.', clean ? 'ok' : 'warn');
       if (exp) revenueLog('تجربة المبيعات ' + exp.id + ' جاهزة في «الموافقات». لا إرسال قبل اعتمادك.', 'ok');
       else revenueLog('لم تُنشأ موافقة تسويقية لعدم وجود مدخلات فعلية كافية. أضف بيانات حقيقية ثم أعد التشغيل.', 'warn');
+      var onlyData = !exp && done > 0 && failed === 0 && waiting === 0;
       if (typeof showToast === 'function') showToast(!clean
-        ? 'لم يكتمل إنتاج فعلي. راجع سجل الدوام وحالة مزود النموذج والبيانات المطلوبة.'
+        ? (onlyData ? 'نُفّذت مهام الموظفين (' + done + ')، لكن تجربة المبيعات تنتظر بيانات فعلية.' : 'لم يكتمل إنتاج فعلي. راجع سجل الدوام وحالة مزود النموذج والبيانات المطلوبة.')
         : 'اكتملت مهام فعلية. راجع النتائج والموافقات قبل أي نشر.', clean ? 'ok' : 'warn');
       if (typeof shGoTab === 'function') shGoTab(exp ? 'approvals' : 'shifts');
       return { ok: clean, started: true, counts: { done: done, failed: failed, waiting: waiting, skipped: skipped }, experiment: exp, duties: rows };
@@ -10311,12 +10312,23 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       return out;
     });
   }
+  /* Page analysis starts with the machine but runs in the background, so say
+     where it really is instead of asking the owner to start it. */
+  function revenueDataLine() {
+    var head = '📭 لا توجد بعد بيانات فعلية كافية. ';
+    if (typeof apState !== 'function' || typeof apModelReady !== 'function') return head + 'أضف عملاء أو قيوداً مالية ثم أعد التشغيل.';
+    var ap = apState(), scan = ap.scan;
+    if (!apModelReady()) return head + 'تحليل صفحات الموقع متوقف لأنه لا يوجد نموذج ذكاء يعمل. افتح «الأدوات ← الاتصال»، أضف مفتاح مزود ونفّذ «فحص الاتصال».';
+    if (!ap.enabled) return head + 'تحليل صفحات الموقع متوقف. اضغط «شغّل الماكينة» لاستئنافه.';
+    if (scan && !scan.complete) return head + 'جارٍ حصر صفحات الموقع (' + (scan.scanned || 0) + ' من ' + (scan.queue || []).length + ' حتى الآن)، ويبدأ التحليل بعد اكتمال الحصر. اترك المكتب مفتوحاً.';
+    return head + 'تحليل صفحات الموقع يعمل في الخلفية. اترك المكتب مفتوحاً ثم أعد التشغيل بعد ظهور صفحات محلَّلة.';
+  }
   function revenueStatusLine() {
     var r = revenueState(), f = revenueFacts();
     if (typeof isUnlocked === 'function' && !isUnlocked()) return '🔐 مقفلة — افتح الخزنة ثم شغّل الماكينة.';
     if (rmBusy) return '⚙️ تعمل الآن على تشغيل المكتب والموظفين...';
     if (r.needs === 'key' || r.needs === 'provider') return '🔑 مهام الذكاء تنتظر مفتاح نموذج داخل الخزنة. افتح «الأدوات ← الاتصال» وأضف مفتاح مزودك؛ بدون مفتاح تُجهَّز حزم النشر من السجلات المحلية فقط ولا تُكتب رسائل جديدة.';
-    if (r.needs === 'data') return '📭 لا توجد بعد بيانات فعلية كافية (صفحات محللة أو عملاء أو قيود). شغّل تحليل صفحات الموقع أولاً ثم أعد التشغيل.';
+    if (r.needs === 'data') return revenueDataLine();
     if (r.needs === 'work') return '⏳ لم تُنجز مهام في التشغيل الأخير — راجع سجل الدوام أدناه ثم أعد المحاولة.';
     if (r.needs === 'busy') return '⏳ هناك مهمة دوام جارية بالفعل؛ انتظر انتهاءها ثم أعد التشغيل.';
     return '🟢 جاهزة — ' + f.analyzedPages + ' صفحة محلَّلة، ' + f.customers + ' عميل، ' + f.pendingApprovals + ' موافقة معلّقة.';
