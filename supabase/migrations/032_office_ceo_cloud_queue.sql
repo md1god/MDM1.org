@@ -162,7 +162,7 @@ begin
     end if;
     -- Dependencies must reference steps in this batch or existing steps of the plan.
     for v_dep_id in select jsonb_array_elements_text(v_deps) loop
-      if not exists (select 1 from public.office_ceo_steps where id = v_dep_id and plan_id = p_plan_id) loop
+      if not exists (select 1 from public.office_ceo_steps where id = v_dep_id and plan_id = p_plan_id) then
         raise exception 'unknown_dependency_%', v_dep_id;
       end if;
     end loop;
