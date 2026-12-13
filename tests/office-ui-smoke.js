@@ -212,6 +212,11 @@ function mockedIndex(html, data, autofillValue) {
     const reduced = await page.evaluate(() => ({ transition: getComputedStyle(document.querySelector('.workspace-quick')).transitionDuration }));
     if (reduced.transition !== '0s') fail(label + ': reduced-motion mode did not disable workspace animation (' + reduced.transition + ')');
     else ok('reduced-motion mode disables workspace animation');
+    /* The 3D scene populates employees/tasks asynchronously after the first
+       frames. Wait for that population (bounded) instead of sampling once,
+       which flaked on slower runners/viewports (tablet). Assertions below
+       still require the populated scene. */
+    await page.waitForFunction(() => !!window.MDM1Office3D && window.MDM1Office3D.status().employees > 0 && window.MDM1Office3D.status().activeTasks > 0 && document.querySelectorAll('#office3dNameplates button').length > 0, { timeout: 15000 }).catch(() => {});
     const idleHidden = await page.evaluate(() => document.getElementById('office3dIdlePrompt')?.hidden);
     if (!idleHidden) fail(label + ': idle-work prompt appears despite open tasks in the fixture');
     else ok('idle-work prompt stays hidden while real tasks are open');
