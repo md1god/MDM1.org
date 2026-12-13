@@ -78,6 +78,12 @@ select distinct tenant_id, period_month
 from public.office_budget_reservations
 on conflict (tenant_id, period_month) do nothing;
 
+-- Ensure a daily row exists for every historical reservation before reconciling.
+insert into public.office_budget_ledger (tenant_id, period_month, period_day)
+select distinct tenant_id, period_month, period_day
+from public.office_budget_reservations
+on conflict (tenant_id, period_month, period_day) do nothing;
+
 -- Reconcile outstanding reservations per UTC day and month. The reservation
 -- rows are the authoritative source for money still reserved.
 update public.office_budget_ledger d
@@ -542,7 +548,7 @@ security definer
 set search_path = pg_catalog, public, auth
 as $$
 begin
-  if auth.role() <> 'service_role' then raise exception 'service_role_required'; end if;
+  if auth.role() is distinct from 'service_role' then raise exception 'service_role_required'; end if;
   return public.office_budget_reserve_internal(
     p_tenant_id, p_reservation_id, p_amount_usd, p_monthly_limit_usd,
     p_daily_limit_usd, p_plan_id, p_task_id, p_provider, p_model, p_meta
