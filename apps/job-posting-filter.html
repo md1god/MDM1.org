@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>أداة تحليل إعلانات الوظائف وفصل أصحاب العمل من الوكالات | MDM1</title>
+<meta name="description" content="أداة تعمل داخل المتصفح لاستخراج اسم صاحب العمل الحقيقي، كشف الإعلانات الوكّالية، تحديد منصة التوظيف، وإظهار روابط التقديم المباشرة دون إرسال أي بيانات خارج المتصفح.">
+<link rel="canonical" href="https://mdm1.org/apps/job-posting-filter.html">
+<meta property="og:title" content="أداة تحليل إعلانات الوظائف وفصل أصحاب العمل من الوكالات">
+<meta property="og:description" content="أداة تعمل داخل المتصفح لاستخراج اسم صاحب العمل الحقيقي، كشف الإعلانات الوكّالية، تحديد منصة التوظيف، وإظهار روابط التقديم المباشرة دون إرسال أي بيانات خارج المتصفح.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/job-posting-filter.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app {
+  direction: rtl;
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 1rem;
+}
+.app .row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+.app .label {
+  font-weight: bold;
+}
+.app .textarea {
+  width: 100%;
+  background: var(--dark);
+  color: var(--light);
+  border: 1px solid var(--gold-dim);
+  padding: 0.5rem;
+  resize: vertical;
+}
+.app .out {
+  margin-top: 1.5rem;
+  background: var(--dark);
+  color: var(--light);
+  padding: 1rem;
+  border: 1px solid var(--gold);
+  max-height: 400px;
+  overflow-y: auto;
+}
+.app .ad-item {
+  border-bottom: 1px solid var(--gold-dim);
+  padding: 0.5rem 0;
+}
+.app .ad-item:last-child {
+  border-bottom: none;
+}
+.app .badge {
+  background: var(--gold);
+  color: var(--dark);
+  padding: 0.2rem 0.5rem;
+  border-radius: 0.3rem;
+  margin-left: 0.5rem;
+}
+.app .reason {
+  color: var(--gold-bright);
+  font-size: 0.9rem;
+}
+.app a {
+  color: var(--gold-bright);
+  text-decoration: underline;
+}
+.app .divider {
+  border-top: 1px solid var(--gold-dim);
+  margin: 0.5rem 0;
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "JobUnmask", "url": "https://mdm1.org/apps/job-posting-filter.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "لماذا لا تحتاج الأداة إلى اتصال بالإنترنت؟", "acceptedAnswer": {"@type": "Answer", "text": "جميع التحليلات تتم داخل المتصفح باستخدام جافاسكريبت، ولا يتم إرسال أي بيانات خارج جهازك."}}, {"@type": "Question", "name": "هل يمكنني معالجة إعلانات من صفحات ويب محفوظة؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، يمكنك نسخ الكود المصدر للصفحة أو النص الكامل ولصقه في المربع لتقوم الأداة بتحليله."}}, {"@type": "Question", "name": "كيف يتم تمييز الإعلانات الوكّالية عن إعلانات أصحاب العمل المباشرين؟", "acceptedAnswer": {"@type": "Answer", "text": "تعتمد الأداة على كلمات مفتاحية شائعة للوكالات مثل “agency”، “recruitment”، وروابط تقديم عامة، وتستبعد الإعلانات التي تحتوي هذه المؤشرات."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">JobUnmask</h1>
+  <p class="page-sub">أداة تعمل داخل المتصفح لاستخراج اسم صاحب العمل الحقيقي، كشف الإعلانات الوكّالية، تحديد منصة التوظيف، وإظهار روابط التقديم المباشرة دون إرسال أي بيانات خارج المتصفح.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app">
+  <p>
+    الإجابة السريعة هي أن الأداة تفصل إعلانات أصحاب العمل المباشرين عن وكالات التوظيف باستخدام مؤشرات نصية وروابط التقديم. تقوم بتحليل النص أو الرابط أو كود الصفحة الذي يلصقه المستخدم، وتستخرج اسم جهة التوظيف الفعلية، وتحدّد منصة النشر من نمط الرابط، وتكشف التكرارات داخل دفعة الإعلانات. كل هذه المعالجة تتم محليًا داخل المتصفح دون الحاجة إلى اتصال بالإنترنت أو تخزين خارجي. يتيح لك التطبيق الحصول على قائمة قصيرة مرتبة بروابط تقديم مباشرة إلى صاحب العمل مع إظهار سبب استبعاد كل إعلان وكيل، كما يمكنك تصدير النتائج إلى ملف JSON أو استيراده لإعادة التحليل لاحقًا.
+  </p>
+  <div class="row">
+    <label for="inputAds" class="label">الصق إعلانات الوظائف (نص أو رابط أو كود)</label>
+    <textarea id="inputAds" class="textarea" rows="8" placeholder="أدخل الإعلانات هنا، كل إعلان في سطر جديد"></textarea>
+  </div>
+  <div class="row">
+    <button id="processBtn" class="button">تحليل الإعلانات</button>
+    <button id="exportBtn" class="button sec">تصدير النتائج (JSON)</button>
+    <input type="file" id="importFile" class="button sec" accept=".json">
+  </div>
+  <div class="out" id="resultBox"></div>
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>لماذا لا تحتاج الأداة إلى اتصال بالإنترنت؟</h3><p>جميع التحليلات تتم داخل المتصفح باستخدام جافاسكريبت، ولا يتم إرسال أي بيانات خارج جهازك.</p><h3>هل يمكنني معالجة إعلانات من صفحات ويب محفوظة؟</h3><p>نعم، يمكنك نسخ الكود المصدر للصفحة أو النص الكامل ولصقه في المربع لتقوم الأداة بتحليله.</p><h3>كيف يتم تمييز الإعلانات الوكّالية عن إعلانات أصحاب العمل المباشرين؟</h3><p>تعتمد الأداة على كلمات مفتاحية شائعة للوكالات مثل “agency”، “recruitment”، وروابط تقديم عامة، وتستبعد الإعلانات التي تحتوي هذه المؤشرات.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="source-first-citation-lab.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل النصوص وإزالة الأقسام غير الموثوقة</a><span style="opacity:.75"> — تطبيق يعمل داخل المتصفح يزيل الأقسام غير الموثوقة من ملخصات البحث، يعرض الروابط والمصادر في البداية، ويُبرز…</span></li><li style="margin:.5rem 0"><a href="traffic-integrity-scanner.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل بيانات الزوار واكتشاف البوتات وتحديد الإنفاق المهدور</a><span style="opacity:.75"> — اكتشف الزيارات المشبوهة، البوتات، العملاء المكررين، وحساب الإنفاق المهدور، واحصل على قائمة إصلاحات مرتبة…</span></li><li style="margin:.5rem 0"><a href="ai-answer-mention-tracker.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل ذكر العلامة التجارية</a><span style="opacity:.75"> — أداة لتحليل نصوص إجابات الذكاء الاصطناعي لرصد ذكر العلامة التجارية وروابطها ومقارنتها بالمنافسين عبر…</span></li><li style="margin:.5rem 0"><a href="ai-citation-lens.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل ظهور العلامة التجارية في إجابات الذكاء الاصطناعي</a><span style="opacity:.75"> — حلّل ذكر علامتك التجارية في إجابات المساعدات الذكية، قارن مع المنافسين، واكشف التضارب بين الزيارات العضوية…</span></li><li style="margin:.5rem 0"><a href="ai-citation-radar.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل الذكاء الاصطناعي لاستخراج العلامات التجارية…</a><span style="opacity:.75"> — أداة تعمل داخل المتصفح لتتبع ذكر العلامات التجارية في ردود ChatGPT وPerplexity وClaude وGemini وGoogle AI…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-13 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+(() => {
+  const input = document.getElementById('inputAds');
+  const btn = document.getElementById('processBtn');
+  const out = document.getElementById('resultBox');
+  const exportBtn = document.getElementById('exportBtn');
+  const importFile = document.getElementById('importFile');
+
+  const agencyKeywords = ['recruitment','agency','staffing','hiring','jobs','career','placements','consultancy'];
+  const platformMap = {
+    'linkedin.com': 'LinkedIn',
+    'indeed.com': 'Indeed',
+    'glassdoor.com': 'Glassdoor',
+    'monster.com': 'Monster',
+    'lever.co': 'Lever'
+  };
+
+  const normalize = str => str.trim().toLowerCase();
+
+  const isAgency = text => agencyKeywords.some(k => text.includes(k));
+
+  const extractUrl = text => {
+    const match = text.match(/https?:\/\/[^\s]+/i);
+    return match ? match[0] : null;
+  };
+
+  const extractDomain = url => {
+    const m = url.match(/\/\/([^\/]+)/);
+    return m ? m[1] : null;
+  };
+
+  const detectPlatform = url => {
+    const domain = extractDomain(url);
+    if (!domain) return 'Other';
+    for (const key in platformMap) {
+      if (domain.includes(key)) return platformMap[key];
+    }
+    return 'Other';
+  };
+
+  const extractEmployer = (text, url) => {
+    const companyMatch = text.match(/company\s*[:\-]\s*([^\n]+)/i);
+    if (companyMatch) return companyMatch[1].trim();
+    if (url) {
+      const domain = extractDomain(url);
+      if (domain) {
+        const namePart = domain.split('.').shift();
+        return namePart.charAt(0).toUpperCase() + namePart.slice(1);
+      }
+    }
+    return 'غير معروف';
+  };
+
+  const renderResults = results => {
+    out.innerHTML = '';
+    if (results.length === 0) {
+      out.textContent = 'لم يتم العثور على أي إعلانات للمعالجة.';
+      return;
+    }
+    results.forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'ad-item';
+      const title = document.createElement('strong');
+      title.textContent = item.employer;
+      div.appendChild(title);
+      const badge = document.createElement('span');
+      badge.className = 'badge';
+      badge.textContent = item.platform;
+      div.appendChild(badge);
+      if (item.link) {
+        const br = document.createElement('br');
+        div.appendChild(br);
+        const a = document.createElement('a');
+        a.href = item.link;
+        a.target = '_blank';
+        a.textContent = 'التقديم المباشر';
+        div.appendChild(a);
+      }
+      if (item.excluded) {
+        const reason = document.createElement('div');
+        reason.className = 'reason';
+        reason.textContent = 'سبب الاستبعاد: ' + item.reason;
+        div.appendChild(reason);
+      }
+      out.appendChild(div);
+      const sep = document.createElement('div');
+      sep.className = 'divider';
+      out.appendChild(sep);
+    });
+  };
+
+  const processAds = () => {
+    const raw = input.value;
+    if (!raw) {
+      out.textContent = 'الرجاء إدخال إعلانات للمعالجة.';
+      return;
+    }
+    const lines = raw.split('\n').map(l => l.trim()).filter(l => l);
+    const seen = new Set();
+    const results = [];
+    lines.forEach(line => {
+      const lower = normalize(line);
+      const duplicate = seen.has(lower);
+      seen.add(lower);
+      const url = extractUrl(line);
+      const agency = isAgency(lower);
+      const excluded = agency || duplicate;
+      const reason = agency ? 'وكالة توظيف' : duplicate ? 'إعلان مكرر' : '';
+      const employer = extractEmployer(line, url);
+      const platform = url ? detectPlatform(url) : 'غير محدد';
+      results.push({
+        original: line,
+        employer,
+        platform,
+        link: url,
+        excluded,
+        reason
+      });
+    });
+    renderResults(results);
+  };
+
+  btn.addEventListener('click', processAds);
+
+  exportBtn.addEventListener('click', () => {
+    const data = out.innerHTML;
+    if (!data) return;
+    const blob = new Blob([data], {type: 'text/html'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'jobad-results.html';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  importFile.addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const parsed = JSON.parse(ev.target.result);
+        renderResults(parsed);
+      } catch {
+        out.textContent = 'ملف غير صالح.';
+      }
+    };
+    reader.readAsText(file);
+  });
+})();
+</script>
+</body>
+</html>

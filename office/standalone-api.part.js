@@ -1207,9 +1207,9 @@
       return Promise.resolve(jsonResponse({ ok: true, enabled: settings.autoTrustEnabled, categories: trustReport() }));
     }
     if (method === 'GET' && path === '/api/models') {
-      return Promise.all([listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true), listCloudModels(true)]).then(function (r) {
+      return Promise.all([listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true), listOpenAiModels(true), listCloudModels(true)]).then(function (r) {
         var mode = currentMode();
-        var listing = mode === 'cloud' ? r[4] : mode === 'zen' ? r[1] : mode === 'groq' ? r[2] : mode === 'openrouter' ? r[3] : r[0];
+        var listing = mode === 'cloud' ? r[5] : mode === 'zen' ? r[1] : mode === 'groq' ? r[2] : mode === 'openrouter' ? r[3] : mode === 'openai' ? r[4] : r[0];
         var rankedModels = sortModelsOverall ? sortModelsOverall(listing.models || [], mode) : (listing.models || []);
         var rankedFreeModels = sortModelsOverall ? sortModelsOverall(listing.free || [], mode) : (listing.free || []);
         var ids = rankedModels.map(function (x) { return typeof x === 'string' ? x : x.id; });
@@ -1224,7 +1224,8 @@
             local: { connected: r[0].connected, freeModels: r[0].free.length },
             zen: { connected: r[1].connected, freeModels: r[1].free.length },
             groq: { connected: r[2].connected, freeModels: r[2].free.length, error: r[2].error },
-            openrouter: { connected: r[3].connected, freeModels: r[3].free.length, error: r[3].error }
+            openrouter: { connected: r[3].connected, freeModels: r[3].free.length, error: r[3].error },
+            openai: { connected: r[4].connected, freeModels: 0, error: r[4].error, paidOnly: true }
           },
           assignments: roleAssignments(ids, mode),
           benchmarks: benchmarkReport(),
@@ -1741,6 +1742,65 @@
       }).catch(function (e) { return Promise.resolve(jsonResponse({ error: 'فشل تشغيل مهام الموصلات: ' + (e && e.message || e) }, 500)); });
     }
 
+
+    if (method === 'GET' && path === '/api/orchestrator/plans') {
+      ensureOrchestrator();
+      return Promise.resolve(jsonResponse({ ok:true, mode: orchestratorMode(), plans: state.orchestrator.plans || [] }));
+    }
+    if (method === 'POST' && path === '/api/orchestrator/mode') {
+      var newMode = setOrchestratorMode(String(b.mode || 'local'));
+      return Promise.resolve(jsonResponse({ ok:true, mode: newMode }));
+    }
+    if (method === 'POST' && path === '/api/orchestrator/plan') {
+      var planRes = createOrchestratorPlan(String(b.goal || b.text || ''), b || {});
+      return Promise.resolve(planRes.ok ? jsonResponse({ ok:true, plan: planRes.plan }, 201) : jsonResponse(planRes, 400));
+    }
+    m = path.match(/^\/api\/orchestrator\/([^/]+)\/approve$/);
+    if (method === 'POST' && m) {
+      var ap = approveOrchestratorPlan(m[1]);
+      if (!ap.ok) return Promise.resolve(jsonResponse(ap, 400));
+      /* Cloud mode: one human approval persists the plan to Supabase for the
+         Cloudflare Cron worker and the local runner stays out of the way.
+         If cloud enqueue fails (signed out, offline, migrations not applied
+         yet), fall back to the local runner so approved work is not lost,
+         and surface the error on the plan + response. */
+      if (orchestratorMode() === 'cloud') {
+        return cloudEnqueuePlan(ap.plan).then(function (cr) {
+          if (cr.ok) return jsonResponse({ ok:true, plan: cr.plan, cloud: true });
+          scheduleOrchestratorRun(ap.plan.id, 200);
+          return jsonResponse({ ok:true, plan: ap.plan, cloud: false, cloudError: cr.error });
+        });
+      }
+      scheduleOrchestratorRun(ap.plan.id, 200);
+      return Promise.resolve(jsonResponse({ ok:true, plan: ap.plan }));
+    }
+    m = path.match(/^\/api\/orchestrator\/([^/]+)\/cancel$/);
+    if (method === 'POST' && m) {
+      var cp = cancelOrchestratorPlan(m[1], b.reason || '');
+      return Promise.resolve(cp.ok ? jsonResponse({ ok:true, plan: cp.plan }) : jsonResponse(cp, 400));
+    }
+    m = path.match(/^\/api\/orchestrator\/([^/]+)\/pause$/);
+    if (method === 'POST' && m) {
+      var pp = pauseOrchestratorPlan(m[1]);
+      return Promise.resolve(pp.ok ? jsonResponse({ ok:true, plan: pp.plan }) : jsonResponse(pp, 400));
+    }
+    m = path.match(/^\/api\/orchestrator\/([^/]+)\/resume$/);
+    if (method === 'POST' && m) {
+      var rp = resumeOrchestratorPlan(m[1]);
+      return Promise.resolve(rp.ok ? jsonResponse({ ok:true, plan: rp.plan }) : jsonResponse(rp, 400));
+    }
+    m = path.match(/^\/api\/orchestrator\/([^/]+)\/tick$/);
+    if (method === 'POST' && m) {
+      return runOrchestratorTick(m[1]).then(function (r) {
+        if (r && r.ok && r.plan && r.plan.autoRun !== false && r.plan.status === 'queued') scheduleOrchestratorRun(r.plan.id, 800);
+        return jsonResponse(r, r && r.ok ? 200 : 400);
+      });
+    }
+    m = path.match(/^\/api\/orchestrator\/([^/]+)\/step\/([^/]+)\/retry$/);
+    if (method === 'POST' && m) {
+      var rr = retryOrchestratorStep(m[1], m[2]);
+      return Promise.resolve(rr.ok ? jsonResponse({ ok:true, plan: rr.plan, step: rr.step }) : jsonResponse(rr, 400));
+    }
     if (method === 'POST' && path === '/api/scheduler/run-due') {
       return runDueSchedules().then(function (r) { return jsonResponse(r); });
     }
@@ -1822,6 +1882,18 @@
           recomputeStatus(preparedTask.agentId);
           execResult = '✅ تمت الموافقة الصريحة وإنشاء مهمة في قائمة التنفيذ: ' + preparedTask.title;
           shouldStartTaskRunner = true;
+        } else if (item.actionType === 'task_execution' && item.payload && item.payload.orchestratorPlanId && item.payload.orchestratorStepId) {
+          var _p = typeof getOrchestratorPlan === 'function' ? getOrchestratorPlan(item.payload.orchestratorPlanId) : null;
+          var _s = _p && (_p.steps||[]).find(function(x){ return x.id === item.payload.orchestratorStepId; });
+          if (_p && _s) {
+            _s.status = 'planned'; _s.requiresApproval = false; _p.status = _p.status === 'waiting_approval' ? 'queued' : _p.status; _p.updatedAt = nowIso();
+            (_p.events||[]).push({at: nowIso(), type:'step_approved', message:'تمت الموافقة على خطوة: '+_s.title});
+            execResult = '✅ تمت الموافقة على خطوة الأوركسترا؛ سيستأنف التنفيذ تلقائيًا.';
+
+            if (typeof scheduleOrchestratorRun === 'function') scheduleOrchestratorRun(_p.id, 300);
+          } else {
+            execResult = '⚠️ تمت الموافقة لكن لم يتم العثور على خطوة الأوركسترا.';
+          }
         } else if (item.actionType === 'task_execution' && item.payload && item.payload.taskId) {
           approvalTask = findTask(item.payload.taskId);
           if (!approvalTask || ['done', 'needs_review', 'failed'].indexOf(approvalTask.status) !== -1) {
@@ -1855,11 +1927,44 @@
           if (target) target.skillsMd = String(target.skillsMd || '') + '\n\n## تحديثات معتمدة\n' + safeSkills;
           execResult = '✅ تم تحديث مهارات ' + (target ? target.name : safeAgentId(item.payload.targetAgentId)) + '.';
         } else if (item.actionType === 'publish_marketing') {
-          execResult = '✅ تم اعتماد المحتوى التسويقي — أرسله إلى قناة النشر أو تيليجرام.';
+          /* Approval must produce the approved artifact, not just flip a status:
+             download the exact ready-to-send package (and queue a Telegram
+             draft when a bot is configured). Social platforms still need their
+             own connector — the result says so instead of claiming a publish. */
+          var pkgText = '📣 ' + String(item.title || 'منشور MDM1') + '\n\n' + String(item.details || '') + '\n\n— MDM1.org';
+          var pkgSaved = typeof downloadTextFile === 'function'
+            ? downloadTextFile('mdm1-publish-' + String(item.id || 'item').slice(-6) + '.txt', pkgText) : false;
+          var tgDraft = false;
+          if (typeof telegramNotify === 'function' && settings.telegramChatId) { telegramNotify(pkgText.slice(0, 900)); tgDraft = true; }
+          if (item.payload && item.payload.customerId) {
+            var pkgCustomer = state.customers.find(function (x) { return x.id === item.payload.customerId; });
+            if (pkgCustomer) {
+              pkgCustomer.lastContactedAt = nowIso();
+              pkgCustomer.followUpAt = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
+            }
+          }
+          execResult = '✅ نُفّذت الموافقة: ' + (pkgSaved
+            ? 'حُمّل ملف النشر الجاهز (النص المعتمد حرفياً) — الصقه أو شاركه في القناة المستهدفة.'
+            : 'جُهّز نص النشر المعتمد في هذا الطلب.')
+            + (tgDraft ? ' ووُضع كمسودة في صندوق تيليجرام للمراجعة.' : '')
+            + ' منصات التواصل نفسها لا تستقبل نشراً مباشراً من المتصفح دون موصل مرتبط.';
         } else if (item.actionType === 'research_report') {
-          execResult = '✅ تم الاطلاع على التقرير — لا ينفّذ شيئاً تلقائياً؛ القرار والتنفيذ بيدك.';
+          var reportSaved = typeof downloadTextFile === 'function'
+            ? downloadTextFile('mdm1-report-' + String(item.id || 'item').slice(-6) + '.txt',
+              '📊 ' + String(item.title || 'تقرير') + '\n\n' + String(item.details || '')) : false;
+          execResult = '✅ تم اعتماد التقرير' + (reportSaved ? ' وحُمّل كملف نصي للأرشفة والمشاركة.' : ' — نص التقرير محفوظ في هذا الطلب.');
         } else if (item.actionType === 'project_decision') {
-          execResult = '✅ تم اعتماد قرار المشروع وبدء التنفيذ.';
+          var decisionTask = {
+            id: 'tsk-' + uuid().slice(0, 8), agentId: item.agentId,
+            title: String(item.title || 'قرار مشروع').slice(0, 120),
+            description: String(item.details || '').slice(0, 4000),
+            status: 'queued', source: 'approval', createdAt: nowIso()
+          };
+          state.tasks.unshift(decisionTask);
+          approvalTask = decisionTask;
+          recomputeStatus(item.agentId);
+          execResult = '✅ تم اعتماد قرار المشروع وإنشاء مهمة تنفيذ حقيقية في قائمة المهام: ' + decisionTask.title;
+          shouldStartTaskRunner = true;
         }
         if (item.actionType === 'payment_link_create' && paymentReply) {
           var paidCustomer = state.customers.find(function (x) { return x.id === item.payload.customerId; });
@@ -2250,6 +2355,41 @@
     };
   }
 
+
+  /* Local autonomous orchestrator runner (tab-open). Continues after tab close
+     only when a deployed server-side worker exists (not claimed here). */
+  var orchRunnerTimers = {};
+  var orchRunnerBusy = {};
+  function scheduleOrchestratorRun(planId, delayMs) {
+    if (!planId) return;
+    if (orchRunnerTimers[planId]) { clearTimeout(orchRunnerTimers[planId]); }
+    orchRunnerTimers[planId] = setTimeout(function () {
+      orchRunnerTimers[planId] = null;
+      runOrchestratorAutonomously(planId);
+    }, Math.max(0, num(delayMs, 500)));
+  }
+  function runOrchestratorAutonomously(planId) {
+    if (!planId || orchRunnerBusy[planId]) return Promise.resolve(null);
+    var plan = typeof getOrchestratorPlan === 'function' ? getOrchestratorPlan(planId) : null;
+    if (!plan || plan.autoRun === false) return Promise.resolve(null);
+    /* Cloud-enqueued plans belong to the cloud worker; never run them locally. */
+    if (plan.cloudEnqueued === true && typeof orchestratorMode === 'function' && orchestratorMode() === 'cloud') return Promise.resolve(null);
+    if (['queued', 'running'].indexOf(plan.status) === -1) return Promise.resolve(null);
+    orchRunnerBusy[planId] = true;
+    return runOrchestratorTick(planId).then(function (r) {
+      orchRunnerBusy[planId] = false;
+      var p = r && r.plan ? r.plan : (typeof getOrchestratorPlan === 'function' ? getOrchestratorPlan(planId) : null);
+      if (p && p.autoRun !== false && p.status === 'queued') scheduleOrchestratorRun(planId, 800);
+      return r;
+    }).catch(function () { orchRunnerBusy[planId] = false; return null; });
+  }
+  function pollOrchestratorPlans() {
+    if (typeof state === 'undefined' || !state.orchestrator || !Array.isArray(state.orchestrator.plans)) return;
+    state.orchestrator.plans.forEach(function (p) {
+      if (p && p.autoRun !== false && p.status === 'queued') scheduleOrchestratorRun(p.id, 100);
+    });
+  }
+
   /* Cloud queue reconciliation: runs on startup and while the Office tab is visible.
      GitHub Actions continues processing while this browser is closed. */
   var officeQueuePollTimer = null;
@@ -2259,9 +2399,11 @@
   }
   if (typeof document !== 'undefined') {
     window.setTimeout(pollOfficeCloudQueue, 12000);
+    window.setTimeout(pollOrchestratorPlans, 3000);
     officeQueuePollTimer = window.setInterval(pollOfficeCloudQueue, 60000);
+    window.setInterval(pollOrchestratorPlans, 15000);
     document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'visible') pollOfficeCloudQueue();
+      if (document.visibilityState === 'visible') { pollOfficeCloudQueue(); pollOrchestratorPlans(); }
     });
   }
 

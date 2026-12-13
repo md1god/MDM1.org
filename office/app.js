@@ -134,6 +134,18 @@ function handleDeepParams(){
   deepParamsHandled=true;
 }
 
+/* Service-worker notification clicks ask the open window to switch tabs in
+   place (no reload, no second unlock). Deep links (?tab=) cover the closed
+   case through handleDeepParams above. */
+window.addEventListener('message',e=>{
+  try{
+    if(e.data&&e.data.type==='mdm1-office-open-tab'){
+      const t=String(e.data.tab||'today').replace(/[^a-z0-9-]/gi,'')||'today';
+      switchTab(t);
+    }
+  }catch(_){}
+});
+
 function notifyNewApprovals(prevIds){
   const pending=(D.state.approvals||[]).filter(a=>a.status==='pending');
   const fresh=pending.filter(a=>lastPendingApprovalIds&&!prevIds.has(a.id));
@@ -143,7 +155,15 @@ function notifyNewApprovals(prevIds){
     try{window.MDM1Office?.showToast?.(`⏳ ${fresh.length} موافقة جديدة`,'info')}catch(e){}
     playApprovalBeep();
     if('Notification' in window&&Notification.permission==='granted'){
-      fresh.forEach(a=>{try{new Notification('⏳ موافقة جديدة',{body:String(a.agentName||'')+' — '+String(a.title||'')})}catch(e){}});
+      fresh.forEach(a=>{
+        const opts={body:String(a.agentName||'')+' — '+String(a.title||''),icon:'./icon-512.webp',badge:'./icon-512.webp',tag:'approval-'+String(a.id||''),data:{url:'/office/?tab=approvals',tab:'approvals'}};
+        const pageNotify=()=>{const n=new Notification('⏳ موافقة جديدة',opts);n.onclick=()=>{try{window.focus()}catch(e){}switchTab('approvals')};};
+        try{
+          if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration){
+            navigator.serviceWorker.getRegistration().then(reg=>{if(reg&&reg.showNotification)reg.showNotification('⏳ موافقة جديدة',opts);else pageNotify()}).catch(()=>{try{pageNotify()}catch(e){}});
+          }else pageNotify();
+        }catch(e){}
+      });
     }
   }else if(document.visibilityState==='visible')document.title=BASE_TITLE;
 }
@@ -211,14 +231,14 @@ const TAB_RENDERERS={
   approvals:[renderApprovals,renderHighRiskApprovals],
   votes:[renderVotes],crm:[renderCRM],kpi:[renderKPI,renderAgentBenchmarks,renderDecisionLog],memos:[renderMemos],
   pnl:[renderPnL],scheduler:[renderSchedules],knowledge:[renderKnowledge],sandbox:[renderSandbox],
-  org:[renderOrgChart],audit:[renderAuditCost],integrations:[renderIntegrations],simulator:[renderSimulations],
+  org:[renderOrgChart],audit:[renderAuditCost],integrations:[renderIntegrations],ai:[renderAiCenter],simulator:[renderSimulations],
   playbooks:[renderPlaybooks],snapshots:[renderSnapshots],incident:[renderIncidents],assistant:[renderAssistantChat],cloud:[renderCloudMonitor]
 };
 function renderActiveTab(t){(TAB_RENDERERS[t]||[]).forEach(fn=>{try{fn()}catch(e){console.warn('render '+t,e)}})}
 
 function renderAll(){renderGlobal();Object.keys(TAB_RENDERERS).forEach(renderActiveTab)}
 
-const PROVIDER_NAMES={zen:'OpenCode Zen','opencode-zen':'OpenCode Zen',local:'محلي','opencode-local':'محلي',groq:'Groq',openrouter:'OpenRouter',cloud:'سحابي',demo:'بدون نموذج'};
+const PROVIDER_NAMES={zen:'OpenCode Zen','opencode-zen':'OpenCode Zen',local:'محلي','opencode-local':'محلي',groq:'Groq',openrouter:'OpenRouter',openai:'OpenAI',cloud:'سحابي',demo:'بدون نموذج'};
 function rankLabel(t){return (!t||t==='موظف تنفيذي')?'موظف أساسي':t}
 function providerName(p){const k=String(p||'').toLowerCase();return PROVIDER_NAMES[k]||(k?k.charAt(0).toUpperCase()+k.slice(1):'نموذج');}
 function renderTopBadges(){
@@ -496,7 +516,9 @@ function undoControl(i){
 const APPROVAL_STATUS_LABEL={approved:'✅ معتمد ومنفّذ',rejected:'❌ مرفوض',blocked:'🚫 محجوب برمجياً',undone:'↩️ تم التراجع'};
 function renderApprovals(){
   const c=document.getElementById('approvalsList'), l=(D.state.approvals||[]).filter(i=>i.risk!=='high');
-  c.innerHTML=l.map(i=>`<div class="approval-card ${escAttr(i.status)}"><div style="flex:1"><div style="font-size:11px;color:var(--cyan);margin-bottom:3px;">الموظف: <strong>${esc(i.agentName)}</strong> • الخطورة: <strong>${esc(i.risk)}</strong> • الإجراء: <strong>${esc(i.actionType)}</strong></div><h4>${esc(i.title)}</h4><p style="font-size:12px;color:var(--muted);margin-top:3px;white-space:pre-wrap;">${esc(i.details)}</p>${i.securityNote?`<div style="font-size:11px;color:#fcd34d;margin-top:4px;">${esc(i.securityNote)}</div>`:''}${i.executionResult?`<div style="font-size:12px;color:#6ee7b7;margin-top:5px;">${esc(i.executionResult)}</div>`:''}${i.checkoutUrl?`<div class="checkout-link-box"><a class="btn btn-cyan" href="${escAttr(i.checkoutUrl)}" target="_blank" rel="noopener">فتح Checkout</a><button class="btn btn-secondary" data-act="copyCheckoutUrl" data-args="${escAttr(JSON.stringify([i.checkoutUrl]))}">نسخ الرابط</button></div>`:''}</div><div class="approval-actions">${i.status==='pending'?`<button class="btn btn-approve" data-act="decideApproval" data-args="${escAttr(JSON.stringify([i.id,'approved']))}">✓ موافقة</button><button class="btn btn-reject" data-act="decideApproval" data-args="${escAttr(JSON.stringify([i.id,'rejected']))}">✕ رفض</button>`:`<span>${esc(APPROVAL_STATUS_LABEL[i.status]||i.status)}</span>${undoControl(i)}`}</div></div>`).join('')||'<div class="approval-card">لا توجد طلبات متوسطة/منخفضة الخطورة حالياً.</div>';
+  const pendN=l.filter(i=>i.status==='pending').length;
+  const bulk=pendN>1?`<div class="approval-card"><div style="flex:1"><strong>⏳ ${pendN} طلبات عادية بانتظار قرارك</strong><div style="font-size:12px;color:var(--muted);margin-top:3px;">اعتماد جماعي للطلبات غير عالية الخطورة فقط — كل طلب يُنفّذ كما لو اعتمدته منفرداً، وعالية الخطورة والمالية تبقى قراراً منفرداً صريحاً.</div></div><div class="approval-actions"><button class="btn btn-approve" data-act="decideAllApprovals" data-args="${escAttr(JSON.stringify(['approved']))}">✓ اعتماد الكل العادي (${pendN})</button></div></div>`:'';
+  c.innerHTML=bulk+l.map(i=>`<div class="approval-card ${escAttr(i.status)}"><div style="flex:1"><div style="font-size:11px;color:var(--cyan);margin-bottom:3px;">الموظف: <strong>${esc(i.agentName)}</strong> • الخطورة: <strong>${esc(i.risk)}</strong> • الإجراء: <strong>${esc(i.actionType)}</strong></div><h4>${esc(i.title)}</h4><p style="font-size:12px;color:var(--muted);margin-top:3px;white-space:pre-wrap;">${esc(i.details)}</p>${i.securityNote?`<div style="font-size:11px;color:#fcd34d;margin-top:4px;">${esc(i.securityNote)}</div>`:''}${i.executionResult?`<div style="font-size:12px;color:#6ee7b7;margin-top:5px;">${esc(i.executionResult)}</div>`:''}${i.checkoutUrl?`<div class="checkout-link-box"><a class="btn btn-cyan" href="${escAttr(i.checkoutUrl)}" target="_blank" rel="noopener">فتح Checkout</a><button class="btn btn-secondary" data-act="copyCheckoutUrl" data-args="${escAttr(JSON.stringify([i.checkoutUrl]))}">نسخ الرابط</button></div>`:''}</div><div class="approval-actions">${i.status==='pending'?`<button class="btn btn-approve" data-act="decideApproval" data-args="${escAttr(JSON.stringify([i.id,'approved']))}">✓ موافقة</button><button class="btn btn-reject" data-act="decideApproval" data-args="${escAttr(JSON.stringify([i.id,'rejected']))}">✕ رفض</button>`:`<span>${esc(APPROVAL_STATUS_LABEL[i.status]||i.status)}</span>${undoControl(i)}`}</div></div>`).join('')||'<div class="approval-card">لا توجد طلبات متوسطة/منخفضة الخطورة حالياً.</div>';
 }
 
 function renderHighRiskApprovals(){
@@ -509,6 +531,20 @@ async function decideApproval(id,d,override){
   const body={decision:d}; if(override===true)body.override=true;
   try{await api(`/api/approvals/${id}/decide`,{method:'POST',body:JSON.stringify(body)});await bootstrap();}
   catch(e){alert('❌ '+e.message)}
+}
+/* One-tap approval for the backlog of ordinary (non-high-risk) requests.
+   Each item still goes through the same server-side decide route, so policy
+   guards, execution and the audit log apply exactly as for single approvals. */
+async function decideAllApprovals(decision){
+  const list=(D.state.approvals||[]).filter(i=>i.status==='pending'&&i.risk!=='high');
+  if(!list.length){window.MDM1Office?.showToast?.('لا توجد طلبات عادية معلّقة.','info');return;}
+  let ok=0,fail=0;
+  for(const i of list){
+    try{await api(`/api/approvals/${i.id}/decide`,{method:'POST',body:JSON.stringify({decision:decision||'approved'})});ok++;}
+    catch(e){fail++;}
+  }
+  await bootstrap();
+  window.MDM1Office?.showToast?.(`تم اعتماد ${ok} طلباً${fail?` — تعذّر ${fail}، راجع كلاً منها منفرداً`:''}`,fail?'warn':'ok');
 }
 async function copyCheckoutUrl(url){
   try{await navigator.clipboard.writeText(url);window.MDM1Office?.showToast?.('تم نسخ رابط Checkout','ok');}
@@ -729,6 +765,204 @@ function renderSandbox(){
 
 function renderOrgChart(){document.getElementById('orgChartContainer').innerHTML=`<div class="org-ceo">👑 المدير التنفيذي (CEO - أنت)</div><div class="org-grid">${D.agents.map(a=>`<div class="org-node"><div style="font-size:20px;margin-bottom:4px;">${esc(a.avatar)}</div><strong>${esc(a.name)}</strong><div style="font-size:11px;color:var(--cyan);">${esc(a.department)}</div><div class="rank-badge">${esc(rankLabel(a.gamification?.rankTitle)||'موظف أساسي')}</div></div>`).join('')}</div>`}
 
+
+const SOCIAL_DRAFTS_KEY='mdm1_social_drafts_v1';
+function loadSocialDrafts(){try{const v=JSON.parse(localStorage.getItem(SOCIAL_DRAFTS_KEY)||'[]');return Array.isArray(v)?v:[];}catch{return [];}}
+function saveSocialDrafts(list){localStorage.setItem(SOCIAL_DRAFTS_KEY,JSON.stringify((list||[]).slice(0,100)));}
+function socialStatus(msg,cls){const el=document.getElementById('socialStatus'); if(!el)return; el.textContent=msg; el.className='office-status quota '+(cls||'');}
+function renderSocialDrafts(){
+  const box=document.getElementById('socialDraftsList'); if(!box) return;
+  const drafts=loadSocialDrafts();
+  box.innerHTML=drafts.length?drafts.map(d=>`
+    <div class="approval-card ${esc(d.status||'draft')}">
+      <div class="title">${esc(d.provider||'')} · ${esc(d.accountName||d.accountId||'مسودة')}</div>
+      <div class="meta">${esc(d.status||'draft')} · ${esc(d.scheduledAt||'بدون جدولة')} · ${esc((d.createdAt||'').replace('T',' ').slice(0,16))}</div>
+      <div style="font-size:12px;white-space:pre-wrap;margin-top:6px">${esc((d.text||'').slice(0,280))}</div>
+      <div class="row-actions" style="margin-top:8px;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-secondary" data-social-edit="${escAttr(d.id)}">تحميل</button>
+        <button class="btn btn-danger" data-social-del="${escAttr(d.id)}">حذف</button>
+      </div>
+    </div>`).join(''):'<div style="color:var(--muted);font-size:12px">لا توجد مسودات بعد. احفظ مسودة أو أنشئ حملة.</div>';
+  box.querySelectorAll('[data-social-del]').forEach(btn=>btn.onclick=()=>{saveSocialDrafts(loadSocialDrafts().filter(x=>x.id!==btn.dataset.socialDel)); renderSocialDrafts();});
+  box.querySelectorAll('[data-social-edit]').forEach(btn=>btn.onclick=()=>{
+    const d=loadSocialDrafts().find(x=>x.id===btn.dataset.socialEdit); if(!d) return;
+    const set=(id,v)=>{const el=document.getElementById(id); if(el) el.value=v||'';};
+    set('socialProvider',d.provider); set('socialText',d.text); set('socialImageUrl',d.imageUrl); set('socialLang',d.lang||'ar');
+    set('socialScheduleAt', d.scheduledAt ? d.scheduledAt.slice(0,16) : '');
+    const acc=document.getElementById('socialAccount'); if(acc) acc.value=d.accountId||'';
+    socialStatus('تم تحميل المسودة. لا يوجد نشر تلقائي.', '');
+  });
+}
+async function refreshSocialAccounts(){
+  const sel=document.getElementById('socialAccount'); const provider=document.getElementById('socialProvider')?.value||'facebook';
+  if(!sel) return;
+  sel.innerHTML='<option value="">جارٍ التحميل...</option>';
+  try{
+    if(!window.MDM1Auth||!MDM1Auth.status||!MDM1Auth.status().googleReady){ sel.innerHTML='<option value="">سجّل دخول Google أولاً</option>'; socialStatus('اربط حساب Google من 🔌 الاتصال ثم اربط حسابات النشر الرسمية.','err'); return; }
+    const r=await MDM1Auth.relay('connector_accounts_list',{});
+    const accounts=(r&&r.accounts||[]).filter(a=>a.provider===provider && a.status==='connected');
+    sel.innerHTML='<option value="">اختر حساباً...</option>'+accounts.map(a=>`<option value="${escAttr(a.account_id)}" data-name="${escAttr(a.account_name||'')}">${esc(a.account_name||a.account_id)} · ${esc(a.account_id)}</option>`).join('');
+    socialStatus(accounts.length?`تم تحميل ${accounts.length} حساب مرتبط لـ ${provider}. النشر الحقيقي يتطلب موافقة صريحة.`:'لا يوجد حساب مرتبط لهذه المنصة. استخدم إعداد الموصلات لربط الحساب أولاً.','');
+  }catch(e){ sel.innerHTML='<option value="">تعذر التحميل</option>'; socialStatus('تعذر تحميل الحسابات: '+(e&&e.message||e),'err'); }
+}
+function currentSocialDraft(status){
+  const provider=document.getElementById('socialProvider')?.value||'facebook';
+  const acc=document.getElementById('socialAccount');
+  const accountId=acc?.value||'';
+  const accountName=acc?.selectedOptions?.[0]?.dataset?.name||'';
+  return {
+    id:'soc-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7),
+    provider, accountId, accountName,
+    lang:document.getElementById('socialLang')?.value||'ar',
+    text:(document.getElementById('socialText')?.value||'').trim(),
+    imageUrl:(document.getElementById('socialImageUrl')?.value||'').trim(),
+    scheduledAt:document.getElementById('socialScheduleAt')?.value||'',
+    status:status||'draft',
+    createdAt:new Date().toISOString()
+  };
+}
+async function requestSocialApproval(){
+  const d=currentSocialDraft('pending_approval');
+  if(!d.text){socialStatus('اكتب نص المنشور أولاً.','err'); return;}
+  if(!d.accountId){socialStatus('اختر حساباً مرتبطاً. النشر الحقيقي يتطلب حساباً رسمياً مربوطاً.','err'); return;}
+  if(d.provider==='instagram' && !/^https:\/\//i.test(d.imageUrl)){socialStatus('Instagram يتطلب رابط صورة HTTPS عام.','err'); return;}
+  const details=`[SOCIAL_DRAFT]\nالمنصة: ${d.provider}\nالحساب: ${d.accountName||d.accountId} (${d.accountId})\nاللغة: ${d.lang}\nالجدولة: ${d.scheduledAt||'بدون جدولة'}\nالصورة: ${d.imageUrl||'لا يوجد'}\n\nالنص:\n${d.text}\n\n(لن يتم النشر تلقائياً — يتطلب موافقة صريحة ثم تنفيذ يدوي من مركز النشر.)`;
+  try{
+    await api('/api/tasks',{method:'POST',body:JSON.stringify({agentId:'marketing-lead',title:`مراجعة ونشر ${d.provider} (يتطلب موافقة)`,description:details,requiresApproval:true})});
+    const drafts=loadSocialDrafts(); drafts.unshift(d); saveSocialDrafts(drafts); renderSocialDrafts();
+    socialStatus('✅ تم حفظ المسودة وإنشاء مهمة/طلب موافقة. لن يتم أي نشر قبل موافقتك.','ok');
+    await bootstrap().catch(()=>{});
+  }catch(e){socialStatus('تعذر إنشاء طلب الموافقة: '+(e&&e.message||e),'err');}
+}
+async function publishSocialApproved(){
+  const d=currentSocialDraft('approved_manual');
+  if(!d.text||!d.accountId){socialStatus('اختر حساباً واكتب نصاً.','err'); return;}
+  if(d.provider==='instagram' && !/^https:\/\//i.test(d.imageUrl)){socialStatus('Instagram يتطلب رابط صورة HTTPS عام.','err'); return;}
+  if(!window.confirm('نشر حقيقي بعد موافقة يدوية.\n\nالمنصة: '+d.provider+'\nالحساب: '+(d.accountName||d.accountId)+'\n\nسيتم إرسال المحتوى فقط عبر الموصل الرسمي بعد إصدار إيصال موافقة. هل توافق؟')) return;
+  try{
+    if(!window.MDM1Auth||!MDM1Auth.status||!MDM1Auth.status().googleReady){socialStatus('يلزم تسجيل دخول Google وربط حساب النشر أولاً.','err'); return;}
+    socialStatus('جارٍ إصدار إيصال موافقة موقّع...');
+    const intentId='social-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+    const approval=await MDM1Auth.relay('connector_issue_approval_receipt',{provider:d.provider,accountId:d.accountId,text:d.text,imageUrl:d.imageUrl,approved:true,intentId});
+    if(!approval||!approval.approvalReceipt) throw new Error('لم يصدر إيصال موافقة صالح.');
+    socialStatus('جارٍ الإرسال عبر الموصل الرسمي بعد التحقق من الإيصال...');
+    const r=await MDM1Auth.relay('connector_send',{provider:d.provider,accountId:d.accountId,text:d.text,imageUrl:d.imageUrl,approved:true,approvalReceipt:approval.approvalReceipt,intentId});
+    if(!r||!r.published) throw new Error('لم يؤكد المزود النشر.');
+    const drafts=loadSocialDrafts(); d.status='published'; d.publishedAt=new Date().toISOString(); d.providerResult=r.providerResult||{}; drafts.unshift(d); saveSocialDrafts(drafts); renderSocialDrafts();
+    socialStatus('✅ تم النشر وأكّد المزود العملية.','ok');
+  }catch(e){ socialStatus('فشل النشر: '+(e&&e.message||e),'err'); }
+}
+function bindAiCenter(){
+  bindOrchestrator();
+  const byId=(id)=>document.getElementById(id);
+  if(byId('aiCenterRefreshBtn') && !byId('aiCenterRefreshBtn').dataset.bound){ byId('aiCenterRefreshBtn').dataset.bound='1'; byId('aiCenterRefreshBtn').onclick=()=>renderAiCenter(); }
+  if(byId('aiCenterOpenConnBtn') && !byId('aiCenterOpenConnBtn').dataset.bound){ byId('aiCenterOpenConnBtn').dataset.bound='1'; byId('aiCenterOpenConnBtn').onclick=()=>{ try{ if(window.OfficeStandaloneUI && OfficeStandaloneUI.openConnect) OfficeStandaloneUI.openConnect(); }catch(e){console.warn(e);} }; }
+  if(byId('socialRefreshAccountsBtn') && !byId('socialRefreshAccountsBtn').dataset.bound){ byId('socialRefreshAccountsBtn').dataset.bound='1'; byId('socialRefreshAccountsBtn').onclick=refreshSocialAccounts; }
+  if(byId('socialProvider') && !byId('socialProvider').dataset.bound){ byId('socialProvider').dataset.bound='1'; byId('socialProvider').onchange=refreshSocialAccounts; }
+  if(byId('socialSaveDraftBtn') && !byId('socialSaveDraftBtn').dataset.bound){ byId('socialSaveDraftBtn').dataset.bound='1'; byId('socialSaveDraftBtn').onclick=()=>{ const d=currentSocialDraft('draft'); if(!d.text){socialStatus('اكتب نص المسودة أولاً.','err'); return;} const drafts=loadSocialDrafts(); drafts.unshift(d); saveSocialDrafts(drafts); renderSocialDrafts(); socialStatus('تم حفظ المسودة محلياً. لم يتم أي نشر.','ok'); }; }
+  if(byId('socialApprovalBtn') && !byId('socialApprovalBtn').dataset.bound){ byId('socialApprovalBtn').dataset.bound='1'; byId('socialApprovalBtn').onclick=requestSocialApproval; }
+  if(byId('socialPublishBtn') && !byId('socialPublishBtn').dataset.bound){ byId('socialPublishBtn').dataset.bound='1'; byId('socialPublishBtn').onclick=publishSocialApproved; }
+}
+async function renderOrchestrator(){
+  const box=document.getElementById('orcPlans'); const status=document.getElementById('orcStatus');
+  if(!box) return;
+  try{
+    const r=await api('/api/orchestrator/plans');
+    const plans=(r&&r.plans)||[];
+    const modeSel=document.getElementById('orcModeSel');
+    if(modeSel && r && r.mode) modeSel.value=r.mode;
+    const modeNote = r && r.mode==='cloud'
+      ? 'الوضع السحابي: اعتماد الخطة يحفظها في Supabase لينفذها Worker Cloudflare Cron بعد إغلاق المتصفح (يتطلب تسجيل دخول Google وتطبيق migrations في بيئة الاختبار أولاً).'
+      : 'الوضع المحلي: التنفيذ داخل هذا التبويب فقط.';
+    if(status) status.textContent = `${modeNote} عدد الخطط: ${plans.length}. الخطط محدودة بحدود خطوات/استدعاءات/ميزانية/مهلة.`;
+    box.innerHTML = plans.length ? plans.slice(0,5).map(p=>{
+      const steps=(p.steps||[]).map(s=>`<li>${esc(s.status)} — ${esc(s.agentId)}: ${esc(s.title)}${s.error?` <span style="color:#ff9b9b">(${esc(String(s.error))})</span>`:''}</li>`).join('');
+      const cloudBadge = p.cloudEnqueued ? ' · ☁️ محفوظة سحابيًا' : (p.cloudStatus==='enqueue_failed' ? ' · ⚠️ فشل الحفظ السحابي (تنفيذ محلي احتياطي)' : '');
+      return `<div class="approval-card ${esc(p.status||'')}">
+        <div class="title">${esc(p.goal||'خطة')}</div>
+        <div class="meta">الحالة: ${esc(p.status)}${cloudBadge} · خطوات: ${(p.steps||[]).length} · استدعاءات النموذج: ${esc((p.counters&&p.counters.modelCalls)||0)}/${esc((p.limits&&p.limits.maxModelCalls)||0)} · تكلفة: $${Number((p.counters&&p.counters.costUsd)||0).toFixed(4)}</div>
+        <ul style="font-size:12px;line-height:1.7;margin:8px 0 0 18px">${steps}</ul>
+        <div class="row-actions" style="margin-top:8px;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-primary" data-orc-act="approve" data-orc-id="${escAttr(p.id)}">اعتماد</button>
+          <button class="btn btn-secondary" data-orc-act="tick" data-orc-id="${escAttr(p.id)}">تنفيذ خطوة</button>
+          <button class="btn btn-secondary" data-orc-act="pause" data-orc-id="${escAttr(p.id)}">إيقاف مؤقت</button>
+          <button class="btn btn-secondary" data-orc-act="resume" data-orc-id="${escAttr(p.id)}">استئناف</button>
+          <button class="btn btn-danger" data-orc-act="cancel" data-orc-id="${escAttr(p.id)}">إلغاء</button>
+        </div>
+      </div>`;
+    }).join('') : '<div style="color:var(--muted);font-size:12px">لا توجد خطط.</div>';
+    box.querySelectorAll('[data-orc-act]').forEach(btn=>btn.onclick=async ()=>{
+      const id=btn.dataset.orcId; const act=btn.dataset.orcAct;
+      try{
+        if(act==='tick') await api(`/api/orchestrator/${encodeURIComponent(id)}/tick`,{method:'POST',body:'{}'});
+        else await api(`/api/orchestrator/${encodeURIComponent(id)}/${act}`,{method:'POST',body:JSON.stringify(act==='cancel'?{reason:'ألغاه المدير من الواجهة'}:{})});
+        await renderOrchestrator();
+        await bootstrap().catch(()=>{});
+      }catch(e){ if(status) status.textContent='خطأ: '+(e&&e.message||e); }
+    });
+  }catch(e){ if(status) status.textContent='تعذر تحميل الخطط: '+(e&&e.message||e); }
+}
+function bindOrchestrator(){
+  const create=document.getElementById('orcCreateBtn');
+  const refresh=document.getElementById('orcRefreshBtn');
+  const modeSel=document.getElementById('orcModeSel');
+  if(modeSel && !modeSel.dataset.bound){ modeSel.dataset.bound='1'; modeSel.onchange=async ()=>{
+    const status=document.getElementById('orcStatus');
+    try{
+      const r=await api('/api/orchestrator/mode',{method:'POST',body:JSON.stringify({mode:modeSel.value})});
+      if(status) status.textContent = r && r.mode==='cloud'
+        ? 'تم التبديل إلى الوضع السحابي. اعتماد الخطة القادمة سيحفظها في Supabase (office_ceo_enqueue_plan).'
+        : 'تم التبديل إلى الوضع المحلي. التنفيذ داخل المتصفح فقط.';
+      await bootstrap().catch(()=>{});
+    }catch(e){ if(status) status.textContent='تعذر تبديل الوضع: '+(e&&e.message||e); }
+  };}
+  if(create && !create.dataset.bound){ create.dataset.bound='1'; create.onclick=async ()=>{
+    const goal=(document.getElementById('orcGoal')?.value||'').trim();
+    const status=document.getElementById('orcStatus');
+    if(!goal){ if(status) status.textContent='اكتب الهدف أولاً.'; return; }
+    create.disabled=true;
+    try{ await api('/api/orchestrator/plan',{method:'POST',body:JSON.stringify({goal,maxSteps:6,maxModelCalls:12,maxRetries:1})}); if(status) status.textContent='تم إنشاء الخطة. راجعها ثم اضغط اعتماد.'; document.getElementById('orcGoal').value=''; await renderOrchestrator(); }
+    catch(e){ if(status) status.textContent='تعذر إنشاء الخطة: '+(e&&e.message||e); }
+    finally{ create.disabled=false; }
+  };}
+  if(refresh && !refresh.dataset.bound){ refresh.dataset.bound='1'; refresh.onclick=renderOrchestrator; }
+}
+async function renderAiCenter(){
+  bindAiCenter();
+  renderSocialDrafts();
+  renderOrchestrator().catch(()=>{});
+  const box=(id)=>document.getElementById(id);
+  try{
+    const b = await api('/api/bootstrap');
+    const p=b.providerStatus||{}; const c=b.providerConfig||{}; const agents=b.agents||[]; const tasks=(b.state&&b.state.tasks)||[];
+    const usage=(b.state&&b.state.usageStats)||{totalTokens:0,totalCostUsd:0,byAgent:{}};
+    const budget=p.budget||{};
+    if(box('aiProvidersBox')) box('aiProvidersBox').textContent =
+      `الوضع: ${c.provider||'—'} | النموذج: ${c.model||'—'} | متصل: ${p.connected?'نعم':'لا'}\n`+
+      `Zen: ${p.zen?.connected?'متاح':'غير متصل'} | Groq: ${p.groq?.connected?'متاح':'غير متصل'} | OpenRouter: ${p.openrouter?.connected?'متاح':'غير متصل'} | OpenAI: ${p.openai?.connected?'متاح/مهيأ':'غير متصل'} (مدفوع)\n`+
+      `سقف شهري: ${budget.budgetUsd?('$'+Number(budget.budgetUsd).toFixed(2)):'غير مضبوط'} | المنفق: $${Number(budget.spentUsd||usage.totalCostUsd||0).toFixed(4)} | حد الطلب: ${budget.maxRequestChars||'—'} حرف`;
+    if(box('aiUsageBox')) box('aiUsageBox').textContent =
+      `إجمالي التوكنز: ${Number(usage.totalTokens||0)}\nالتكلفة المقدّرة: $${Number(usage.totalCostUsd||0).toFixed(6)}\n`+
+      `الطلبات المسجلة: ${(p.quota&&p.quota.calls)||0} | نماذج محدودة مؤقتاً: ${(p.quota&&p.quota.limited)||0}\n`+
+      `ملاحظة: التكلفة تُحسب من بيانات الاستخدام/التسعير المتاحة من المزود؛ إن غاب التسعير لا يتم اختراع تكلفة.`;
+    const pending=(b.state&&b.state.approvals||[]).filter(a=>a.status==='pending').length;
+    const high=(b.state&&b.state.approvals||[]).filter(a=>a.status==='pending' && a.risk==='high').length;
+    if(box('aiSecurityBox')) box('aiSecurityBox').textContent =
+      `طلبات موافقة معلقة: ${pending} (عالية الخطورة: ${high})\n`+
+      `الخزنة: ${p.vault?.exists?(p.vault.unlocked?'مفتوحة':'مقفلة'):'غير مُنشأة'} | المزامنة: ${p.sync?.enabled?'مفعلة':'محلية فقط'}\n`+
+      `سجل التدقيق: ${(b.auditLog||[]).length} آخر عنصر محمّل | MCP/الموصلات: تعرض للقراءة فقط، والإجراءات الخارجية تتطلب موافقة.\n`+
+      `حماية: المفاتيح في الخزنة المحلية المشفرة/Relay server-side؛ لا تُكتب الأسرار في السجل.`;
+    const working=agents.filter(a=>a.status==='working').length;
+    const queued=tasks.filter(t=>t.status==='queued'||t.status==='working').length;
+    if(box('aiAgentsBox')) box('aiAgentsBox').textContent =
+      `الوكلاء: ${agents.length} | يعمل الآن: ${working} | مهام نشطة/قيد الانتظار: ${queued}\n`+
+      `الموافقة مطلوبة للنشر/الإرسال/الإجراءات الخارجية الحساسة. يمكن إيقاف التشغيل من وضع الطوارئ.`;
+  }catch(e){
+    ['aiProvidersBox','aiUsageBox','aiSecurityBox','aiAgentsBox'].forEach(id=>{const el=box(id); if(el) el.textContent='تعذر تحميل البيانات: '+(e&&e.message||e);});
+  }
+  refreshSocialAccounts().catch(()=>{});
+}
+document.addEventListener('DOMContentLoaded', bindAiCenter);
 function renderAuditCost(){
   const ba=(D.state.usageStats&&D.state.usageStats.byAgent)||{};
   document.getElementById('costBreakdown').innerHTML=D.agents.map(a=>{const s=ba[a.id]||{tokens:0,costUsd:0};return `<div class="task-card"><strong>${esc(a.avatar)} ${esc(a.name)}</strong><div>${esc(s.tokens)} tokens</div><small>${Number(s.costUsd).toFixed(5)}</small></div>`;}).join('');

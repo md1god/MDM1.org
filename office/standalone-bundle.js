@@ -638,7 +638,20 @@
     groqBase: (CFG.groq && CFG.groq.baseUrl) || 'https://api.groq.com/openai/v1',
     openrouterKey: '',
     openrouterBase: (CFG.openrouter && CFG.openrouter.baseUrl) || 'https://openrouter.ai/api/v1',
+    openaiKey: '',
+    openaiBase: (CFG.openai && CFG.openai.baseUrl) || 'https://api.openai.com/v1',
+    openaiModel: '',
     freeOnly: true,
+    /* Hard spend and request-size guards. 0 = no monthly cap. The cap is
+       checked before every model request and never silently raised. */
+    monthlyBudgetUsd: 0,
+    dailyBudgetUsd: 0,
+    maxRequestChars: 24000,
+    maxConcurrentModelCalls: 2,
+    /* CEO orchestrator execution mode: 'local' runs in this tab (default,
+       unchanged behavior); 'cloud' also enqueues approved plans to Supabase
+       (office_ceo_enqueue_plan) for the Cloudflare Cron worker. */
+    orchestratorMode: 'local',
     modelOverrides: {},
     /* Model lab: only benchmark-passed models are auto-assigned to roles. */
     useBenchmarks: true,
@@ -671,16 +684,26 @@
     lastError: null
   };
   var settings = Object.assign({}, defaultSettings, readLS(LS_SETTINGS, {}));
+  settings.monthlyBudgetUsd = Math.max(0, num(settings.monthlyBudgetUsd, 0));
+  settings.dailyBudgetUsd = Math.max(0, num(settings.dailyBudgetUsd, 0));
+  settings.orchestratorMode = settings.orchestratorMode === 'cloud' ? 'cloud' : 'local';
+  settings.maxRequestChars = Math.min(200000, Math.max(2000, num(settings.maxRequestChars, 24000)));
   /* Older sessions could store a bare provider origin (e.g. https://api.groq.com)
      instead of the OpenAI-compatible API path. Repair it on load so model
      listing and chat calls use the real endpoint. */
   if (/^https:\/\/opencode\.ai\/?$/i.test(settings.zenBase)) settings.zenBase = defaultSettings.zenBase;
   if (/^https:\/\/api\.groq\.com\/?$/i.test(settings.groqBase)) settings.groqBase = defaultSettings.groqBase;
   if (/^https:\/\/openrouter\.ai\/?$/i.test(settings.openrouterBase)) settings.openrouterBase = defaultSettings.openrouterBase;
+  if (/^https:\/\/api\.openai\.com\/?$/i.test(settings.openaiBase)) settings.openaiBase = defaultSettings.openaiBase;
   /* The old local HTTP bridge/password is gone. The local provider now means
      the browser WebGPU model from https://mdm1.org/assistant/. */
   if (settings.localPassword) settings.localPassword = '';
   delete settings.localUrl; delete settings.localBridgeUrl; delete settings.localBase;
+  /* Saved settings from before the 2026-12-06 separation still carry the old
+     hardcoded relay URL; that Edge Function was deleted, so every boot-time
+     sync poll failed CORS. Clear that exact dead default on load (a custom
+     relay URL entered by the user in the connection panel is preserved). */
+  if (String(settings.relayUrl || '').replace(/\/+$/, '') === 'https://fksjltytevcmpjxzamhp.supabase.co/functions/v1/office-relay') settings.relayUrl = '';
   function saveSettings() { writeLS(LS_SETTINGS, settings); }
 
   /* ── company data (agents / knowledge / playbooks) ────────────────────── */
@@ -871,6 +894,8 @@
       approvalUndo: [],
       /* Imported Arabic SOP packs shared as signed JSON files. */
       sopPacks: [],
+      /* Bounded AI CEO orchestration plans (local-first, approval-gated). */
+      orchestrator: { plans: [], maxConcurrent: 1 },
       meta: { createdAt: now, version: '2.0.0' }
     };
   }
@@ -981,6 +1006,25 @@
       tokens += num(u.tokens, 0);
     });
     return { limited: limited, calls: calls, tokens: tokens };
+  }
+  /* Monthly model budget is a hard pre-flight gate. Cost is recorded from the
+     provider's own token usage when available and from the model price table;
+     an unknown price never becomes invented spend. */
+  function budgetStatus() {
+    var budgetUsd = Math.max(0, num(settings.monthlyBudgetUsd, 0));
+    var spentUsd = Math.max(0, num(state.usageStats && state.usageStats.totalCostUsd, 0));
+    var remainingUsd = budgetUsd > 0 ? Math.max(0, budgetUsd - spentUsd) : null;
+    return {
+      budgetUsd: budgetUsd,
+      dailyBudgetUsd: Math.max(0, num(settings.dailyBudgetUsd, 0)),
+      spentUsd: spentUsd,
+      remainingUsd: remainingUsd,
+      exhausted: budgetUsd > 0 && spentUsd >= budgetUsd,
+      maxRequestChars: Math.max(2000, num(settings.maxRequestChars, 24000))
+    };
+  }
+  function requestChars(systemPrompt, messages) {
+    return String(systemPrompt || '').length + (messages || []).reduce(function (a, m) { return a + String(m && m.text || '').length; }, 0);
   }
   /* Earned trust is measured from the CEO's own approval decisions. It is
      reported honestly and never grants automatic execution in this build:
@@ -1314,6 +1358,9 @@
     return str.length + ':' + h;
   }
   function secureRelay(action, payload) {
+    /* No relay configured (default since the 2026-12-06 Supabase separation):
+       fail locally without issuing a request to a deleted endpoint. */
+    if (!settings.relayUrl) return Promise.reject(new Error('Supabase Relay غير مهيّأ — المكتب يعمل محلياً فقط.'));
     return googleIdentity().then(function (token) {
       var headers = {
         'content-type': 'application/json',
@@ -1343,7 +1390,7 @@
   /* ── model keys follow the Google account ────────────────────────────────
      Keys are saved to the signed-in account (via the relay) whenever they change
      and restored on any device that lacks them, so they are entered only once. */
-  var ACCOUNT_KEY_FIELDS = ['zenKey', 'groqKey', 'openrouterKey'];
+  var ACCOUNT_KEY_FIELDS = ['zenKey', 'groqKey', 'openrouterKey', 'openaiKey'];
   var accountKeysPushTimer = null;
   function googleReadyNow() {
     var A = window.MDM1Auth;
@@ -1562,7 +1609,7 @@
      state.secretVault; the PBKDF2-150k passphrase is never stored. After a
      reload the owner unlocks the vault in memory. Only an explicit disconnect
      deletes a key — opening a panel, testing, or reloading never does.       */
-  var SECRET_FIELDS = ['zenKey', 'groqKey', 'openrouterKey', 'relaySecret', 'syncSecret', 'discordWebhook'];
+  var SECRET_FIELDS = ['zenKey', 'groqKey', 'openrouterKey', 'openaiKey', 'relaySecret', 'syncSecret', 'discordWebhook'];
   var runtimeVault = { key: null, data: {} };
   var pendingVaultMigration = false;
   SECRET_FIELDS.forEach(function (field) {
@@ -1800,7 +1847,7 @@
     }).catch(function (e) { return { ok: false, error: e.message || 'كلمة المرور غير صحيحة.' }; });
   }
   var PROVIDER_SECRET_FIELDS = {
-    zen: 'zenKey', groq: 'groqKey', openrouter: 'openrouterKey', relay: 'relaySecret', sync: 'syncSecret', all: null
+    zen: 'zenKey', groq: 'groqKey', openrouter: 'openrouterKey', openai: 'openaiKey', relay: 'relaySecret', sync: 'syncSecret', all: null
   };
   function disconnectProvider(provider) {
     var field = Object.prototype.hasOwnProperty.call(PROVIDER_SECRET_FIELDS, provider) ? PROVIDER_SECRET_FIELDS[provider] : undefined;
@@ -1813,7 +1860,7 @@
       logAudit('provider_disconnected', 'owner', 'Provider disconnected', { provider: provider, field: field });
     }
     providerCache[provider] = null; providerCache[provider + 'At'] = 0;
-    if (typeof clearChatHealth === 'function') clearChatHealth(field === null ? null : (field === 'zenKey' ? 'zen' : field === 'groqKey' ? 'groq' : field === 'openrouterKey' ? 'openrouter' : provider));
+    if (typeof clearChatHealth === 'function') clearChatHealth(field === null ? null : (field === 'zenKey' ? 'zen' : field === 'groqKey' ? 'groq' : field === 'openrouterKey' ? 'openrouter' : field === 'openaiKey' ? 'openai' : provider));
     if (field === null || !SECRET_FIELDS.some(function (f) { return Boolean(secret(f)); })) forgetVaultKey();
     return persistSecrets().then(function (r) { return { ok: true, fields: r.fields || [], removed: Boolean(r.removed) }; });
   }
@@ -2053,7 +2100,7 @@
     { id: 'huggingface', label: 'Hugging Face', field: null, rx: /^hf_[A-Za-z0-9]{20,}$/, keyUrl: 'https://huggingface.co/settings/tokens' },
     { id: 'anthropic', label: 'Anthropic', field: null, rx: /^sk-ant-[A-Za-z0-9_-]{16,}$/, keyUrl: 'https://console.anthropic.com/settings/keys' },
     { id: 'gemini', label: 'Google Gemini', field: null, rx: /^AIza[0-9A-Za-z_-]{35}$/, keyUrl: 'https://aistudio.google.com/apikey' },
-    { id: 'openai', label: 'OpenAI', field: null, rx: /^sk-(?:proj-)?[A-Za-z0-9_-]{20,}$/, keyUrl: 'https://platform.openai.com/api-keys' }
+    { id: 'openai', label: 'OpenAI', field: 'openaiKey', rx: /^sk-(?:proj-)?[A-Za-z0-9_-]{20,}$/, keyUrl: 'https://platform.openai.com/api-keys' }
   ];
   function detectKeyProvider(value) {
     var v = String(value == null ? '' : value).trim();
@@ -2847,6 +2894,9 @@
 function csvCell(v){var s=(v==null?"":String(v));if(/^[=+\-@\t\r]/.test(s))s="'"+s;if(/[",\r\n]/.test(s))s="\""+s.replace(/"/g,"\"\"")+"\"";return s;}
 function toCsv(rows){rows=rows||[];return rows.map(function(r){return (r||[]).map(csvCell).join(",");}).join("\r\n");}
 function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+toCsv(rows)],{type:"text/csv;charset=utf-8"});var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=String(filename||"export.csv");document.body.appendChild(a);a.click();a.remove();setTimeout(function(){try{URL.revokeObjectURL(a.href);}catch(e){}},5000);return true;}catch(e){console.warn("CSV export failed",e);return false;}}
+/* Real downloadable text artifact (publish packages, reports): the file the
+   owner approved is produced on their device, ready to paste or share. */
+function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(text||"")],{type:"text/plain;charset=utf-8"});var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=String(filename||"mdm1.txt");document.body.appendChild(a);a.click();a.remove();setTimeout(function(){try{URL.revokeObjectURL(a.href);}catch(e){}},5000);return true;}catch(e){console.warn("Text export failed",e);return false;}}
 
 
 /* ---- standalone-cpu.part.js ---- */
@@ -2854,7 +2904,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
      Fallback for devices without WebGPU. The weights are downloaded only after
      the owner presses «تحميل النموذج المحلي» once; later sessions load them
      from the browser cache. Inference runs in a Web Worker. */
-  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261211pwa160';
+  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261213pwa166';
   var CPU_MODELS = {
     qwen: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', name: 'Qwen2.5-0.5B-Instruct', dtype: 'q8', bytes: 520e6, minMemory: 4, label: 'Qwen2.5 0.5B · عربي (~520MB)' },
     smol: { id: 'HuggingFaceTB/SmolLM2-135M-Instruct', name: 'SmolLM2-135M-Instruct', dtype: 'q8', bytes: 142e6, minMemory: 2, label: 'SmolLM2 135M · إنجليزي فقط (~140MB)' }
@@ -3068,7 +3118,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
 
 
 /* ---- standalone-model.part.js ---- */
-  var providerCache = { cloud: null, cloudAt: 0, local: null, localAt: 0, zen: null, zenAt: 0, groq: null, groqAt: 0, openrouter: null, openrouterAt: 0 };
+  var providerCache = { cloud: null, cloudAt: 0, local: null, localAt: 0, zen: null, zenAt: 0, groq: null, groqAt: 0, openrouter: null, openrouterAt: 0, openai: null, openaiAt: 0 };
   /* A provider can list models successfully yet be unable to execute a chat
      call from this origin (Zen/CORS). Track real chat health separately so the
      badge and auto fallback never advertise a provider that cannot generate. */
@@ -3139,7 +3189,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
   }
   /* Providers that proved they can chat go first; unknown next; recently failed are skipped. */
   function autoProviderOrder() {
-    var base = ['zen', 'groq', 'openrouter'];
+    var base = ['zen', 'groq', 'openrouter', 'openai'];
     var proven = base.filter(function (m) { var h = providerChatHealth[m]; return h && h.ok === true && Date.now() - h.at < 6 * 3600 * 1000; });
     var rest = base.filter(function (m) { return proven.indexOf(m) === -1; });
     return proven.concat(rest);
@@ -3475,7 +3525,8 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
     var cfg = {
       zen: { url: settings.zenBase, key: secret('zenKey'), label: 'Zen' },
       groq: { url: settings.groqBase, key: secret('groqKey'), label: 'Groq' },
-      openrouter: { url: settings.openrouterBase, key: secret('openrouterKey'), label: 'OpenRouter' }
+      openrouter: { url: settings.openrouterBase, key: secret('openrouterKey'), label: 'OpenRouter' },
+      openai: { url: settings.openaiBase, key: secret('openaiKey'), label: 'OpenAI' }
     }[provider];
     if (!cfg || !cfg.key) return Promise.resolve({ provider: provider, skipped: true });
     if (!listing || !listing.connected) {
@@ -3618,6 +3669,36 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
       });
     }
 
+  /* OpenAI is a first-class paid provider. Its /models catalog carries no
+     pricing, so no model is guessed "free": freeOnly mode never sends a
+     request here unless the owner turns it off. */
+  function listOpenAiModels(force) {
+    if (!secret('openaiKey')) return Promise.resolve({ connected: false, models: [], free: [], base: settings.openaiBase, error: 'أدخل مفتاح OpenAI (يُحفظ في متصفحك فقط).' });
+    if (!force && providerCache.openai && Date.now() - providerCache.openaiAt < 30000) return Promise.resolve(providerCache.openai);
+    return nativeFetch(settings.openaiBase.replace(/\/$/, '') + '/models', {
+      headers: { authorization: 'Bearer ' + secret('openaiKey'), accept: 'application/json' },
+      cache: 'no-store'
+    }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (j) {
+      var all = (j.data || []).filter(function (m) {
+        var id = String((m && m.id) || '');
+        return !/embedding|embed|tts|whisper|transcribe|audio|image|dall-e|moderation|realtime|sora|codex-mini/i.test(id);
+      });
+      var chat = all.filter(function (m) { return /^(gpt|o[1-9]|chatgpt|omni)/i.test(String((m && m.id) || '')); });
+      var models = (chat.length ? chat : all).map(function (m) { return Object.assign({}, m, { freeTier: false }); });
+      var out = { connected: true, models: models, free: [], base: settings.openaiBase, error: null, paidOnly: true,
+        note: 'OpenAI مزود مدفوع بالاستخدام. أوقف «المجاني فقط» واضبط سقف الميزانية الشهرية قبل الاستخدام.' };
+      providerCache.openai = out; providerCache.openaiAt = Date.now();
+      return out;
+    }).catch(function (e) {
+      var out = { connected: false, models: [], free: [], base: settings.openaiBase, error: e.message };
+      providerCache.openai = out; providerCache.openaiAt = Date.now();
+      return out;
+    });
+  }
+
   function verifyOpenRouterKey(keyOverride) {
     var apiKey = typeof keyOverride === 'string' ? keyOverride : secret('openrouterKey');
     if (!apiKey) return Promise.resolve({ status: 'missing', httpStatus: null });
@@ -3691,6 +3772,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
     if (mode === 'zen') return Boolean(secret('zenKey'));
     if (mode === 'groq') return Boolean(secret('groqKey'));
     if (mode === 'openrouter') return Boolean(secret('openrouterKey'));
+    if (mode === 'openai') return Boolean(secret('openaiKey'));
     return false;
   }
   function currentMode() {
@@ -4033,6 +4115,18 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
       });
     }
 
+    if (mode === 'openai') {
+      if (!secret('openaiKey')) return Promise.resolve(fallback('أدخل مفتاح OpenAI.'));
+      if (settings.freeOnly && !forcedModel) return Promise.resolve(fallback('OpenAI مزود مدفوع بالاستخدام. أوقف «المجاني فقط» واضبط سقف الميزانية الشهرية قبل إرسال أي طلب.'));
+      return listOpenAiModels().then(function (listing) {
+        if (!listing.connected) return fallback(listing.error);
+        var pool = (listing.models || []).map(function (m) { return m.id; }).filter(Boolean);
+        if (!pool.length) return fallback('لا توجد نماذج محادثة متاحة لهذا المفتاح.');
+        return runOpenAiChain('openai', listing, settings.openaiBase.replace(/\/$/, '') + '/chat/completions',
+          { 'content-type': 'application/json', authorization: 'Bearer ' + secret('openaiKey') }, pool);
+      });
+    }
+
     return Promise.resolve(fallback('مزود غير معروف: ' + mode));
   }
 
@@ -4043,6 +4137,34 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
         text: '🚨 وضع الطوارئ نشط — تم إيقاف التوليد والتنفيذ مؤقتاً. استعد التشغيل من لوحة إدارة الأزمات.',
         mode: 'fallback', provider: currentMode(), model: 'emergency-hold',
         warning: 'emergency_mode_active', usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0, costUsd: 0 }
+      });
+    }
+    /* Hard pre-flight gates. They run before any network call, before URL
+       context fetching, and before the emergency flag can be bypassed. */
+    var gate = budgetStatus();
+    if (gate.exhausted) {
+      return Promise.resolve({
+        text: '🛑 توقف الطلب: بلغ الإنفاق الشهري على النماذج سقف ' + gate.budgetUsd.toFixed(2) + '$. ارفع السقف من «النماذج والمزودون» أو أوقف الطلبات المدفوعة.',
+        mode: 'fallback', provider: currentMode(), model: 'budget-hold',
+        warning: 'monthly_budget_exhausted',
+        usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0, costUsd: 0 }
+      });
+    }
+    var gateChars = requestChars(opts && opts.systemPrompt, opts && opts.messages);
+    if (gateChars > gate.maxRequestChars) {
+      return Promise.resolve({
+        text: '🛑 الطلب أطول من الحد المسموح (' + gateChars + ' حرفاً مقابل ' + gate.maxRequestChars + '). اختصر النص أو ارفع «حد طول الطلب» في الإعدادات. لم يُرسل أي شيء إلى المزود.',
+        mode: 'fallback', provider: currentMode(), model: 'length-hold',
+        warning: 'request_too_long',
+        usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0, costUsd: 0 }
+      });
+    }
+    if (opts && opts.budgetUsd && num(opts.budgetUsd, 0) > 0 && num(opts.taskSpentUsd != null ? opts.taskSpentUsd : (state.usageStats && state.usageStats.totalCostUsd), 0) >= num(opts.budgetUsd, 0)) {
+      return Promise.resolve({
+        text: '🛑 توقف الطلب: تجاوزت ميزانية هذه المهمة (' + num(opts.budgetUsd, 0).toFixed(2) + '$).',
+        mode: 'fallback', provider: currentMode(), model: 'budget-hold',
+        warning: 'task_budget_exhausted',
+        usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0, costUsd: 0 }
       });
     }
     if (opts && !opts._urlDone) {
@@ -5806,15 +5928,241 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
   }
 
   /* ── bootstrap payload ────────────────────────────────────────────────── */
+
+  /* -- AI CEO Orchestrator (bounded, local-first) -------------------------- */
+  function ensureOrchestrator(){ if(!state.orchestrator||typeof state.orchestrator!=='object') state.orchestrator={plans:[],maxConcurrent:1}; if(!Array.isArray(state.orchestrator.plans)) state.orchestrator.plans=[]; return state.orchestrator; }
+  function newOrchId(pfx){ return (pfx||'orc')+'-'+uuid().slice(0,8); }
+  function orchLog(planId, type, message, payload){ logAudit('orchestrator_'+type, 'ai-ceo', message, Object.assign({planId:planId}, payload||{})); }
+  function orchNow(){ return nowIso(); }
+  function pickAgentForGoal(goal){
+    var g=String(goal||'');
+    var rules=[
+      {id:'marketing-lead', re:/marketing|campaign|social|ads|audience|launch|\u062a\u0633\u0648\u064a\u0642|\u062d\u0645\u0644\u0629|\u0645\u0646\u0634\u0648\u0631|\u0625\u0639\u0644\u0627\u0646|\u062c\u0645\u0647\u0648\u0631/i},
+      {id:'content-creator', re:/content|copy|post|article|write|\u0645\u062d\u062a\u0648\u0649|\u0643\u062a\u0627\u0628\u0629|\u0645\u0642\u0627\u0644|\u0646\u0635/i},
+      {id:'web-researcher', re:/research|market|competitor|analy/i},
+      {id:'accountant', re:/budget|cost|price|invoice|finance|\u0645\u064a\u0632\u0627\u0646\u064a\u0629|\u062a\u0643\u0644\u0641\u0629|\u0633\u0639\u0631|\u0645\u0627\u0644/i},
+      {id:'executive-assistant', re:/plan|schedule|organize|coordinate|\u062e\u0637\u0629|\u062a\u0646\u0633\u064a\u0642|\u062c\u062f\u0648\u0644/i},
+      {id:'security-officer', re:/security|risk|permission|\u0623\u0645\u0627\u0646|\u0635\u0644\u0627\u062d\u064a\u0629|\u0645\u062e\u0627\u0637\u0631/i}
+    ];
+    for(var i=0;i<rules.length;i++){ if(rules[i].re.test(g) && getAgent(rules[i].id)) return rules[i].id; }
+    return getAgent('executive-assistant') ? 'executive-assistant' : ((allAgents()[0]||{}).id || 'ceo');
+  }
+  function decomposeGoal(goal){
+    var text=String(goal||'').trim();
+    var parts=text.split(/\n|;| then | and then /i).map(function(x){return x.trim();}).filter(Boolean);
+    if(parts.length<2){
+      parts=[
+        'Analyze goal and define success criteria: '+text,
+        'Research/gather required inputs',
+        'Produce the primary deliverable (draft/plan/report)',
+        'Quality/risk review and request approval before any external action'
+      ];
+    }
+    return parts.slice(0,6);
+  }
+  function createOrchestratorPlan(goal, opts){
+    ensureOrchestrator();
+    var text=String(goal||'').trim();
+    if(!text) return { ok:false, error:'goal_required' };
+    var maxSteps=Math.min(20, Math.max(1, num((opts&&opts.maxSteps)||6,6)));
+    var maxModelCalls=Math.min(50, Math.max(1, num((opts&&opts.maxModelCalls)||12,12)));
+    var maxRetries=Math.min(3, Math.max(0, num((opts&&opts.maxRetries)||1,1)));
+    var budgetUsd=Math.max(0, num((opts&&opts.budgetUsd)||settings.monthlyBudgetUsd||0, 0));
+    var steps=decomposeGoal(text).slice(0,maxSteps).map(function(title, idx){
+      var agentId=pickAgentForGoal(title);
+      return { id:newOrchId('step'), index:idx+1, title:title.slice(0,160), agentId:agentId, status:'planned', dependsOn: idx===0?[]:['prev'], retries:0, maxRetries:maxRetries, modelCalls:0, maxModelCalls: Math.max(1, Math.ceil(maxModelCalls/maxSteps)), budgetUsd: budgetUsd? Math.min(budgetUsd, Math.max(0.25, budgetUsd/maxSteps)) : 0, requiresApproval: /publish|send|email|delete|pay|external|post|\u0646\u0634\u0631|\u0625\u0631\u0633\u0627\u0644|\u062d\u0630\u0641|\u062f\u0641\u0639/i.test(title), output:'', error:null, startedAt:null, completedAt:null };
+    });
+    for(var i=1;i<steps.length;i++){ steps[i].dependsOn=[steps[i-1].id]; }
+    var plan={ id:newOrchId('plan'), goal:text.slice(0,500), status:'waiting_approval', createdAt:orchNow(), updatedAt:orchNow(), approvedAt:null, cancelledAt:null, completedAt:null,
+      limits:{ maxSteps:maxSteps, maxModelCalls:maxModelCalls, maxRetries:maxRetries, budgetUsd:budgetUsd, timeoutMs: Math.min(30*60*1000, Math.max(60*1000, num((opts&&opts.timeoutMs)||10*60*1000,10*60*1000))) },
+      counters:{ stepsDone:0, modelCalls:0, retries:0, costUsd:0 }, steps:steps, events:[] };
+    plan.events.push({at:orchNow(),type:'plan_created',message:'Plan created with bounded limits.'});
+    state.orchestrator.plans.unshift(plan);
+    state.orchestrator.plans=state.orchestrator.plans.slice(0,20);
+    orchLog(plan.id,'plan_created','New CEO plan: '+plan.goal.slice(0,120),{steps:steps.length});
+    saveState();
+    return { ok:true, plan:plan };
+  }
+  function getOrchestratorPlan(id){ ensureOrchestrator(); return state.orchestrator.plans.find(function(p){return p.id===id;})||null; }
+  function approveOrchestratorPlan(id){
+    var plan=getOrchestratorPlan(id); if(!plan) return {ok:false,error:'not_found'};
+    if(plan.status!=='waiting_approval') return {ok:false,error:'invalid_state'};
+    plan.status='queued'; plan.approvedAt=orchNow(); plan.updatedAt=orchNow(); plan.autoRun = plan.autoRun !== false;
+    plan.events.push({at:orchNow(),type:'plan_approved',message:'Plan approved by human CEO. Autonomous execution may start for internal steps.'});
+    orchLog(plan.id,'plan_approved','Plan approved: '+plan.goal.slice(0,120));
+    saveState(); return {ok:true, plan:plan};
+  }
+  /* Cloud mode: persist an approved plan to Supabase (office_ceo_enqueue_plan,
+     migration 032) so the Cloudflare Cron worker can execute it after this
+     tab closes. The call uses the signed-in user's JWT (tenant derived
+     server-side from auth.uid()); the publishable key is public by design.
+     Any failure is recorded on the plan and surfaced to the caller, never
+     silently swallowed. Returns a Promise that never rejects. */
+  function orchestratorMode(){ return settings.orchestratorMode === 'cloud' ? 'cloud' : 'local'; }
+  function setOrchestratorMode(mode){
+    settings.orchestratorMode = mode === 'cloud' ? 'cloud' : 'local';
+    saveSettings();
+    logAudit('orchestrator_mode', 'ceo', 'Orchestrator mode set to ' + settings.orchestratorMode);
+    return settings.orchestratorMode;
+  }
+  function cloudEnqueuePlan(plan){
+    if (!plan) return Promise.resolve({ ok: false, error: 'plan_not_found' });
+    var base = String((CFG.auth && CFG.auth.supabaseUrl) || '').replace(/\/+$/, '');
+    var apiKey = String((CFG.auth && CFG.auth.publishableKey) || (CFG.messaging && CFG.messaging.anonKey) || '');
+    if (!base || !apiKey) {
+      plan.cloudEnqueued = false; plan.cloudStatus = 'enqueue_failed'; plan.cloudError = 'supabase_not_configured';
+      plan.events.push({ at: orchNow(), type: 'cloud_enqueue_failed', message: 'Cloud enqueue failed: supabase_not_configured' });
+      saveState();
+      return Promise.resolve({ ok: false, error: 'supabase_not_configured', plan: plan });
+    }
+    return googleIdentity().then(function (token) {
+      var steps = (plan.steps || []).map(function (s) {
+        var payload = { prompt: s.title, goal: plan.goal };
+        var deps = (Array.isArray(s.dependsOn) ? s.dependsOn : []).filter(function (d) { return d && d !== 'prev'; });
+        return {
+          id: s.id,
+          title: s.title,
+          agent_id: s.agentId,
+          kind: s.requiresApproval ? 'external' : 'internal',
+          depends_on: deps,
+          payload: payload,
+          payload_hash: chainHash('0', JSON.stringify({ id: s.id, title: s.title, agentId: s.agentId, payload: payload })),
+          requires_approval: !!s.requiresApproval
+        };
+      });
+      var body = {
+        p_plan_id: plan.id,
+        p_goal: plan.goal,
+        p_idempotency_key: 'office:' + plan.id,
+        p_limits: {
+          monthly_budget_usd: num(settings.monthlyBudgetUsd, 0),
+          daily_budget_usd: num(settings.dailyBudgetUsd, 0),
+          max_retries: num(plan.limits && plan.limits.maxRetries, 1),
+          max_steps: num(plan.limits && plan.limits.maxSteps, steps.length),
+          max_model_calls: num(plan.limits && plan.limits.maxModelCalls, 12)
+        },
+        p_steps: steps
+      };
+      return nativeFetch(base + '/rest/v1/rpc/office_ceo_enqueue_plan', {
+        method: 'POST',
+        headers: { apikey: apiKey, authorization: 'Bearer ' + token, 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+        cache: 'no-store'
+      }).then(function (r) {
+        return r.text().then(function (raw) {
+          var j = safeJson(raw, {});
+          if (!r.ok) throw new Error(String(j.error || j.message || raw || ('HTTP ' + r.status)).slice(0, 300));
+          return j;
+        });
+      });
+    }).then(function (reply) {
+      plan.cloudEnqueued = true;
+      plan.cloudPlanId = plan.id;
+      plan.cloudEnqueuedAt = orchNow();
+      plan.cloudStatus = 'enqueued';
+      plan.cloudError = null;
+      plan.events.push({ at: orchNow(), type: 'cloud_enqueued', message: 'Plan saved to cloud queue (office_ceo_enqueue_plan).' });
+      orchLog(plan.id, 'cloud_enqueued', 'Cloud enqueue ok: ' + plan.id, { idempotent: !!(reply && reply.idempotent) });
+      saveState();
+      return { ok: true, plan: plan, reply: reply };
+    }).catch(function (e) {
+      var msg = String(e && e.message || e).slice(0, 300);
+      plan.cloudEnqueued = false;
+      plan.cloudStatus = 'enqueue_failed';
+      plan.cloudError = msg;
+      plan.events.push({ at: orchNow(), type: 'cloud_enqueue_failed', message: 'Cloud enqueue failed: ' + msg });
+      orchLog(plan.id, 'cloud_enqueue_failed', 'Cloud enqueue failed: ' + msg);
+      saveState();
+      return { ok: false, error: msg, plan: plan };
+    });
+  }
+  function cancelOrchestratorPlan(id, reason){
+    var plan=getOrchestratorPlan(id); if(!plan) return {ok:false,error:'not_found'};
+    if(['completed','cancelled','failed'].indexOf(plan.status)!==-1) return {ok:false,error:'invalid_state'};
+    plan.status='cancelled'; plan.cancelledAt=orchNow(); plan.updatedAt=orchNow();
+    plan.steps.forEach(function(s){ if(['completed','failed','cancelled'].indexOf(s.status)===-1){ s.status='cancelled'; s.completedAt=orchNow(); } });
+    plan.events.push({at:orchNow(),type:'plan_cancelled',message:String(reason||'Cancelled by human CEO.')});
+    orchLog(plan.id,'plan_cancelled','Plan cancelled: '+plan.goal.slice(0,120),{reason:String(reason||'')});
+    saveState(); return {ok:true, plan:plan};
+  }
+  function pauseOrchestratorPlan(id){ var p=getOrchestratorPlan(id); if(!p) return {ok:false,error:'not_found'}; if(p.status!=='queued'&&p.status!=='running') return {ok:false,error:'invalid_state'}; p.status='paused'; p.updatedAt=orchNow(); p.events.push({at:orchNow(),type:'plan_paused',message:'Plan paused.'}); saveState(); return {ok:true,plan:p}; }
+  function resumeOrchestratorPlan(id){ var p=getOrchestratorPlan(id); if(!p) return {ok:false,error:'not_found'}; if(p.status!=='paused') return {ok:false,error:'invalid_state'}; p.status='queued'; p.updatedAt=orchNow(); p.events.push({at:orchNow(),type:'plan_resumed',message:'Plan resumed.'}); saveState(); return {ok:true,plan:p}; }
+  function retryOrchestratorStep(planId, stepId){
+    var p=getOrchestratorPlan(planId); if(!p) return {ok:false,error:'not_found'};
+    var s=(p.steps||[]).find(function(x){return x.id===stepId;}); if(!s) return {ok:false,error:'step_not_found'};
+    if(s.retries >= s.maxRetries) return {ok:false,error:'retry_limit'};
+    s.retries++; p.counters.retries++; s.status='planned'; s.error=null; s.completedAt=null; p.status = p.status==='failed'?'queued':p.status; p.updatedAt=orchNow();
+    p.events.push({at:orchNow(),type:'step_retry',message:'Step retry: '+s.title});
+    saveState(); return {ok:true,plan:p,step:s};
+  }
+  function runOrchestratorTick(planId){
+    var plan=getOrchestratorPlan(planId); if(!plan) return Promise.resolve({ok:false,error:'not_found'});
+    /* In cloud mode an enqueued plan is executed by the cloud worker only;
+       the local runner must never duplicate its steps. */
+    if (plan.cloudEnqueued === true && orchestratorMode() === 'cloud') return Promise.resolve({ok:true,plan:plan,skipped:true,cloudManaged:true});
+    if(plan.status==='paused' || plan.status==='waiting_approval') return Promise.resolve({ok:true,plan:plan,skipped:true});
+    if(['completed','cancelled','failed'].indexOf(plan.status)!==-1) return Promise.resolve({ok:true,plan:plan,skipped:true});
+    var start = Date.parse(plan.createdAt||orchNow());
+    if (Date.now() - start > num(plan.limits.timeoutMs, 600000)) { plan.status='failed'; plan.updatedAt=orchNow(); plan.events.push({at:orchNow(),type:'plan_timeout',message:'Plan timeout.'}); saveState(); return Promise.resolve({ok:false,error:'timeout',plan:plan}); }
+    if (num(plan.counters.modelCalls,0) >= num(plan.limits.maxModelCalls,12)) { plan.status='failed'; plan.updatedAt=orchNow(); plan.events.push({at:orchNow(),type:'plan_limit',message:'Model-call limit reached.'}); saveState(); return Promise.resolve({ok:false,error:'max_model_calls',plan:plan}); }
+    if (num(plan.limits.budgetUsd,0) > 0 && num(plan.counters.costUsd,0) >= num(plan.limits.budgetUsd,0)) { plan.status='failed'; plan.updatedAt=orchNow(); plan.events.push({at:orchNow(),type:'plan_budget',message:'Plan budget reached.'}); saveState(); return Promise.resolve({ok:false,error:'budget_exceeded',plan:plan}); }
+    plan.status='running'; plan.updatedAt=orchNow();
+    var next=null;
+    for (var i=0;i<plan.steps.length;i++){
+      var s=plan.steps[i]; if(s.status!=='planned' && s.status!=='queued') continue;
+      var depsOk = (s.dependsOn||[]).every(function(dep){ var d=plan.steps.find(function(x){return x.id===dep;}); return d && d.status==='completed'; });
+      if(depsOk){ next=s; break; }
+    }
+    if(!next){
+      var allDone = plan.steps.every(function(s){ return s.status==='completed' || s.status==='cancelled'; });
+      plan.status = allDone ? 'completed' : (plan.steps.some(function(s){return s.status==='failed';}) ? 'failed' : 'completed');
+      plan.completedAt = plan.completedAt || orchNow(); plan.updatedAt=orchNow();
+      plan.events.push({at:orchNow(),type:'plan_finished',message:'Plan finished: '+plan.status});
+      saveState(); return Promise.resolve({ok:true,plan:plan,done:true});
+    }
+    if(next.requiresApproval){
+      next.status='waiting_approval'; plan.updatedAt=orchNow();
+      addApproval({ agentId: next.agentId, agentName: (getAgent(next.agentId)||{}).name || next.agentId, title: 'Orchestrator step approval: '+next.title, details: 'Plan: '+plan.goal+'\nStep: '+next.title+'\nThis step is sensitive and requires approval before external execution.', risk:'high', actionType:'task_execution', payload:{ orchestratorPlanId:plan.id, orchestratorStepId:next.id } });
+      plan.events.push({at:orchNow(),type:'step_waiting_approval',message:'Step requires approval: '+next.title});
+      saveState(); return Promise.resolve({ok:true,plan:plan,waitingApproval:true,step:next});
+    }
+    next.status='running'; next.startedAt=orchNow(); plan.updatedAt=orchNow(); saveState();
+    var agent = getAgent(next.agentId) || {id:next.agentId,name:next.agentId,roleMd:''};
+    var prompt = 'You are an employee inside MD1usd AI Office. Execute only this step within your permissions.\nGoal: '+plan.goal+'\nStep: '+next.title+'\nReturn a concise practical output. Do not perform external actions or request permission escalation.';
+    plan.counters.modelCalls += 1; next.modelCalls += 1;
+    return aiGenerate({ agentId: agent.id, messages:[{role:'user', text: prompt}], systemPrompt: (typeof buildSystemPrompt==='function'?buildSystemPrompt(agent,'Orchestrator context: '+plan.goal, (state.memories&&state.memories[agent.id])||[], prompt):undefined), taskSpentUsd: plan.counters.costUsd, budgetUsd: plan.limits.budgetUsd || undefined }).then(function(out){
+      var text = out && out.text ? String(out.text) : '';
+      var usage = (out && out.usage) || {};
+      var cost = num(usage.costUsd, 0);
+      plan.counters.costUsd = num(plan.counters.costUsd + cost, 0);
+      if (!out || out.mode !== 'live') {
+        next.status='failed'; next.error=(out&&out.warning)||'model_unavailable'; next.completedAt=orchNow();
+        plan.events.push({at:orchNow(),type:'step_failed',message:'Step failed: '+next.title, error:next.error});
+        if (next.retries < next.maxRetries) { next.retries++; plan.counters.retries++; next.status='planned'; next.error=null; next.completedAt=null; plan.events.push({at:orchNow(),type:'step_retry_scheduled',message:'Automatic retry scheduled.'}); }
+        else { plan.status='failed'; }
+      } else {
+        next.status='completed'; next.output=text.slice(0,4000); next.completedAt=orchNow(); plan.counters.stepsDone += 1;
+        plan.events.push({at:orchNow(),type:'step_completed',message:'Step completed: '+next.title});
+        if (plan.steps.every(function(s){return s.status==='completed';})) { plan.status='completed'; plan.completedAt=orchNow(); }
+        else { plan.status='queued'; }
+      }
+      plan.updatedAt=orchNow(); saveState();
+      return {ok: plan.status!=='failed', plan:plan, step:next, output:out};
+    }).catch(function(e){
+      next.status='failed'; next.error=String(e&&e.message||e); next.completedAt=orchNow(); plan.status='failed'; plan.updatedAt=orchNow();
+      plan.events.push({at:orchNow(),type:'step_error',message:'Step error: '+next.title});
+      saveState(); return {ok:false,error:next.error,plan:plan,step:next};
+    });
+  }
   function buildBootstrap() {
     var assignments = roleAssignments([]);
-    return Promise.all([listLocalModels(), listZenModels(), listGroqModels(), listOpenRouterModels(), listCloudModels()]).then(function (results) {
-      var local = results[0], zen = results[1], groq = results[2], or = results[3], cloud = results[4];
+    return Promise.all([listLocalModels(), listZenModels(), listGroqModels(), listOpenRouterModels(), listOpenAiModels(), listCloudModels()]).then(function (results) {
+      var local = results[0], zen = results[1], groq = results[2], or = results[3], openai = results[4], cloud = results[5];
       var mode = currentMode();
-      var listing = mode === 'cloud' ? cloud : mode === 'zen' ? zen : mode === 'groq' ? groq : mode === 'openrouter' ? or : local;
+      var listing = mode === 'cloud' ? cloud : mode === 'zen' ? zen : mode === 'groq' ? groq : mode === 'openrouter' ? or : mode === 'openai' ? openai : local;
       var free = listing.free || [];
       var allIds = (listing.models || []).map(function (m) { return m.id; });
-      assignments = roleAssignments(allIds, mode === 'cloud' ? 'cloud' : mode === 'groq' ? 'groq' : mode === 'openrouter' ? 'openrouter' : mode);
+      assignments = roleAssignments(allIds, mode === 'cloud' ? 'cloud' : mode === 'groq' ? 'groq' : mode === 'openrouter' ? 'openrouter' : mode === 'openai' ? 'openai' : mode);
       /* A key or a successful /models request is not proof that chat works.
          Only a recorded successful completion may make the office advertise a
          live model. This prevents the UI from calling demo/fallback replies
@@ -5852,13 +6200,16 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
           zen: { connected: zen.connected, error: zen.error, modelCount: zen.models.length },
           groq: { connected: groq.connected, error: groq.error, freeModels: groq.free.length },
           openrouter: { connected: or.connected, error: or.error, freeModels: or.free.length },
+          openai: { connected: openai.connected, error: openai.error, freeModels: 0, paidOnly: true },
           chatHealth: providerChatHealth,
           freeModels: free,
           quota: quotaSummary(),
+          budget: budgetStatus(),
           quality: { enabled: settings.qualityGate, reports: num(state.qualityReports && state.qualityReports.length, 0), lastStatus: (state.qualityReports && state.qualityReports[0] && state.qualityReports[0].status) || null },
           benchmarks: benchmarkReport().slice(0, 200),
           vault: vaultStatus(),
           sync: { enabled: syncConfigured(), version: settings.syncVersion || 0 },
+          orchestrator: { mode: (typeof orchestratorMode === 'function' ? orchestratorMode() : 'local'), cloudConfigured: Boolean(CFG.auth && CFG.auth.supabaseUrl) },
           lastError: settings.lastError
         },
         models: free,
@@ -5880,10 +6231,10 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
 
   function healthCheck() {
     return Promise.all([
-      listCloudModels(true), listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true)
+      listCloudModels(true), listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true), listOpenAiModels(true)
     ]).then(function (r) {
       var mode = currentMode();
-      var listing = mode === 'cloud' ? r[0] : mode === 'local' ? r[1] : mode === 'zen' ? r[2] : mode === 'groq' ? r[3] : mode === 'openrouter' ? r[4] : null;
+      var listing = mode === 'cloud' ? r[0] : mode === 'local' ? r[1] : mode === 'zen' ? r[2] : mode === 'groq' ? r[3] : mode === 'openrouter' ? r[4] : mode === 'openai' ? r[5] : null;
       var connected = mode === 'demo' ? false : mode === 'local'
         ? Boolean(listing && (listing.connected || listing.quick))
         : Boolean(listing && listing.connected && providerConfigured(mode));
@@ -5896,7 +6247,8 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
         local: { connected: Boolean(r[1].connected || r[1].quick), quick: Boolean(r[1].quick), webgpu: Boolean(r[1].webgpu), profile: settings.browserProfile, error: r[1].error || null, models: (r[1].models || []).length },
         zen: { connected: Boolean(r[2].connected), error: r[2].error || null, models: (r[2].models || []).length },
         groq: { connected: Boolean(r[3].connected), error: r[3].error || null, freeModels: (r[3].free || []).length },
-        openrouter: { connected: Boolean(r[4].connected), error: r[4].error || null, freeModels: (r[4].free || []).length }
+        openrouter: { connected: Boolean(r[4].connected), error: r[4].error || null, freeModels: (r[4].free || []).length },
+        openai: { connected: Boolean(r[5].connected), error: r[5].error || null, paidOnly: true }
       };
       var lines = [
         connected ? '🟢 النموذج الحي: متصل (' + mode + ')' : '🔴 النموذج الحي: غير متصل — الردود ستكون بديلة ومُسمّدة بوضوح.',
@@ -7134,9 +7486,9 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
       return Promise.resolve(jsonResponse({ ok: true, enabled: settings.autoTrustEnabled, categories: trustReport() }));
     }
     if (method === 'GET' && path === '/api/models') {
-      return Promise.all([listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true), listCloudModels(true)]).then(function (r) {
+      return Promise.all([listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true), listOpenAiModels(true), listCloudModels(true)]).then(function (r) {
         var mode = currentMode();
-        var listing = mode === 'cloud' ? r[4] : mode === 'zen' ? r[1] : mode === 'groq' ? r[2] : mode === 'openrouter' ? r[3] : r[0];
+        var listing = mode === 'cloud' ? r[5] : mode === 'zen' ? r[1] : mode === 'groq' ? r[2] : mode === 'openrouter' ? r[3] : mode === 'openai' ? r[4] : r[0];
         var rankedModels = sortModelsOverall ? sortModelsOverall(listing.models || [], mode) : (listing.models || []);
         var rankedFreeModels = sortModelsOverall ? sortModelsOverall(listing.free || [], mode) : (listing.free || []);
         var ids = rankedModels.map(function (x) { return typeof x === 'string' ? x : x.id; });
@@ -7151,7 +7503,8 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
             local: { connected: r[0].connected, freeModels: r[0].free.length },
             zen: { connected: r[1].connected, freeModels: r[1].free.length },
             groq: { connected: r[2].connected, freeModels: r[2].free.length, error: r[2].error },
-            openrouter: { connected: r[3].connected, freeModels: r[3].free.length, error: r[3].error }
+            openrouter: { connected: r[3].connected, freeModels: r[3].free.length, error: r[3].error },
+            openai: { connected: r[4].connected, freeModels: 0, error: r[4].error, paidOnly: true }
           },
           assignments: roleAssignments(ids, mode),
           benchmarks: benchmarkReport(),
@@ -7668,6 +8021,65 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
       }).catch(function (e) { return Promise.resolve(jsonResponse({ error: 'فشل تشغيل مهام الموصلات: ' + (e && e.message || e) }, 500)); });
     }
 
+
+    if (method === 'GET' && path === '/api/orchestrator/plans') {
+      ensureOrchestrator();
+      return Promise.resolve(jsonResponse({ ok:true, mode: orchestratorMode(), plans: state.orchestrator.plans || [] }));
+    }
+    if (method === 'POST' && path === '/api/orchestrator/mode') {
+      var newMode = setOrchestratorMode(String(b.mode || 'local'));
+      return Promise.resolve(jsonResponse({ ok:true, mode: newMode }));
+    }
+    if (method === 'POST' && path === '/api/orchestrator/plan') {
+      var planRes = createOrchestratorPlan(String(b.goal || b.text || ''), b || {});
+      return Promise.resolve(planRes.ok ? jsonResponse({ ok:true, plan: planRes.plan }, 201) : jsonResponse(planRes, 400));
+    }
+    m = path.match(/^\/api\/orchestrator\/([^/]+)\/approve$/);
+    if (method === 'POST' && m) {
+      var ap = approveOrchestratorPlan(m[1]);
+      if (!ap.ok) return Promise.resolve(jsonResponse(ap, 400));
+      /* Cloud mode: one human approval persists the plan to Supabase for the
+         Cloudflare Cron worker and the local runner stays out of the way.
+         If cloud enqueue fails (signed out, offline, migrations not applied
+         yet), fall back to the local runner so approved work is not lost,
+         and surface the error on the plan + response. */
+      if (orchestratorMode() === 'cloud') {
+        return cloudEnqueuePlan(ap.plan).then(function (cr) {
+          if (cr.ok) return jsonResponse({ ok:true, plan: cr.plan, cloud: true });
+          scheduleOrchestratorRun(ap.plan.id, 200);
+          return jsonResponse({ ok:true, plan: ap.plan, cloud: false, cloudError: cr.error });
+        });
+      }
+      scheduleOrchestratorRun(ap.plan.id, 200);
+      return Promise.resolve(jsonResponse({ ok:true, plan: ap.plan }));
+    }
+    m = path.match(/^\/api\/orchestrator\/([^/]+)\/cancel$/);
+    if (method === 'POST' && m) {
+      var cp = cancelOrchestratorPlan(m[1], b.reason || '');
+      return Promise.resolve(cp.ok ? jsonResponse({ ok:true, plan: cp.plan }) : jsonResponse(cp, 400));
+    }
+    m = path.match(/^\/api\/orchestrator\/([^/]+)\/pause$/);
+    if (method === 'POST' && m) {
+      var pp = pauseOrchestratorPlan(m[1]);
+      return Promise.resolve(pp.ok ? jsonResponse({ ok:true, plan: pp.plan }) : jsonResponse(pp, 400));
+    }
+    m = path.match(/^\/api\/orchestrator\/([^/]+)\/resume$/);
+    if (method === 'POST' && m) {
+      var rp = resumeOrchestratorPlan(m[1]);
+      return Promise.resolve(rp.ok ? jsonResponse({ ok:true, plan: rp.plan }) : jsonResponse(rp, 400));
+    }
+    m = path.match(/^\/api\/orchestrator\/([^/]+)\/tick$/);
+    if (method === 'POST' && m) {
+      return runOrchestratorTick(m[1]).then(function (r) {
+        if (r && r.ok && r.plan && r.plan.autoRun !== false && r.plan.status === 'queued') scheduleOrchestratorRun(r.plan.id, 800);
+        return jsonResponse(r, r && r.ok ? 200 : 400);
+      });
+    }
+    m = path.match(/^\/api\/orchestrator\/([^/]+)\/step\/([^/]+)\/retry$/);
+    if (method === 'POST' && m) {
+      var rr = retryOrchestratorStep(m[1], m[2]);
+      return Promise.resolve(rr.ok ? jsonResponse({ ok:true, plan: rr.plan, step: rr.step }) : jsonResponse(rr, 400));
+    }
     if (method === 'POST' && path === '/api/scheduler/run-due') {
       return runDueSchedules().then(function (r) { return jsonResponse(r); });
     }
@@ -7749,6 +8161,18 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
           recomputeStatus(preparedTask.agentId);
           execResult = '✅ تمت الموافقة الصريحة وإنشاء مهمة في قائمة التنفيذ: ' + preparedTask.title;
           shouldStartTaskRunner = true;
+        } else if (item.actionType === 'task_execution' && item.payload && item.payload.orchestratorPlanId && item.payload.orchestratorStepId) {
+          var _p = typeof getOrchestratorPlan === 'function' ? getOrchestratorPlan(item.payload.orchestratorPlanId) : null;
+          var _s = _p && (_p.steps||[]).find(function(x){ return x.id === item.payload.orchestratorStepId; });
+          if (_p && _s) {
+            _s.status = 'planned'; _s.requiresApproval = false; _p.status = _p.status === 'waiting_approval' ? 'queued' : _p.status; _p.updatedAt = nowIso();
+            (_p.events||[]).push({at: nowIso(), type:'step_approved', message:'تمت الموافقة على خطوة: '+_s.title});
+            execResult = '✅ تمت الموافقة على خطوة الأوركسترا؛ سيستأنف التنفيذ تلقائيًا.';
+
+            if (typeof scheduleOrchestratorRun === 'function') scheduleOrchestratorRun(_p.id, 300);
+          } else {
+            execResult = '⚠️ تمت الموافقة لكن لم يتم العثور على خطوة الأوركسترا.';
+          }
         } else if (item.actionType === 'task_execution' && item.payload && item.payload.taskId) {
           approvalTask = findTask(item.payload.taskId);
           if (!approvalTask || ['done', 'needs_review', 'failed'].indexOf(approvalTask.status) !== -1) {
@@ -7782,11 +8206,44 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
           if (target) target.skillsMd = String(target.skillsMd || '') + '\n\n## تحديثات معتمدة\n' + safeSkills;
           execResult = '✅ تم تحديث مهارات ' + (target ? target.name : safeAgentId(item.payload.targetAgentId)) + '.';
         } else if (item.actionType === 'publish_marketing') {
-          execResult = '✅ تم اعتماد المحتوى التسويقي — أرسله إلى قناة النشر أو تيليجرام.';
+          /* Approval must produce the approved artifact, not just flip a status:
+             download the exact ready-to-send package (and queue a Telegram
+             draft when a bot is configured). Social platforms still need their
+             own connector — the result says so instead of claiming a publish. */
+          var pkgText = '📣 ' + String(item.title || 'منشور MDM1') + '\n\n' + String(item.details || '') + '\n\n— MDM1.org';
+          var pkgSaved = typeof downloadTextFile === 'function'
+            ? downloadTextFile('mdm1-publish-' + String(item.id || 'item').slice(-6) + '.txt', pkgText) : false;
+          var tgDraft = false;
+          if (typeof telegramNotify === 'function' && settings.telegramChatId) { telegramNotify(pkgText.slice(0, 900)); tgDraft = true; }
+          if (item.payload && item.payload.customerId) {
+            var pkgCustomer = state.customers.find(function (x) { return x.id === item.payload.customerId; });
+            if (pkgCustomer) {
+              pkgCustomer.lastContactedAt = nowIso();
+              pkgCustomer.followUpAt = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
+            }
+          }
+          execResult = '✅ نُفّذت الموافقة: ' + (pkgSaved
+            ? 'حُمّل ملف النشر الجاهز (النص المعتمد حرفياً) — الصقه أو شاركه في القناة المستهدفة.'
+            : 'جُهّز نص النشر المعتمد في هذا الطلب.')
+            + (tgDraft ? ' ووُضع كمسودة في صندوق تيليجرام للمراجعة.' : '')
+            + ' منصات التواصل نفسها لا تستقبل نشراً مباشراً من المتصفح دون موصل مرتبط.';
         } else if (item.actionType === 'research_report') {
-          execResult = '✅ تم الاطلاع على التقرير — لا ينفّذ شيئاً تلقائياً؛ القرار والتنفيذ بيدك.';
+          var reportSaved = typeof downloadTextFile === 'function'
+            ? downloadTextFile('mdm1-report-' + String(item.id || 'item').slice(-6) + '.txt',
+              '📊 ' + String(item.title || 'تقرير') + '\n\n' + String(item.details || '')) : false;
+          execResult = '✅ تم اعتماد التقرير' + (reportSaved ? ' وحُمّل كملف نصي للأرشفة والمشاركة.' : ' — نص التقرير محفوظ في هذا الطلب.');
         } else if (item.actionType === 'project_decision') {
-          execResult = '✅ تم اعتماد قرار المشروع وبدء التنفيذ.';
+          var decisionTask = {
+            id: 'tsk-' + uuid().slice(0, 8), agentId: item.agentId,
+            title: String(item.title || 'قرار مشروع').slice(0, 120),
+            description: String(item.details || '').slice(0, 4000),
+            status: 'queued', source: 'approval', createdAt: nowIso()
+          };
+          state.tasks.unshift(decisionTask);
+          approvalTask = decisionTask;
+          recomputeStatus(item.agentId);
+          execResult = '✅ تم اعتماد قرار المشروع وإنشاء مهمة تنفيذ حقيقية في قائمة المهام: ' + decisionTask.title;
+          shouldStartTaskRunner = true;
         }
         if (item.actionType === 'payment_link_create' && paymentReply) {
           var paidCustomer = state.customers.find(function (x) { return x.id === item.payload.customerId; });
@@ -8177,6 +8634,41 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
     };
   }
 
+
+  /* Local autonomous orchestrator runner (tab-open). Continues after tab close
+     only when a deployed server-side worker exists (not claimed here). */
+  var orchRunnerTimers = {};
+  var orchRunnerBusy = {};
+  function scheduleOrchestratorRun(planId, delayMs) {
+    if (!planId) return;
+    if (orchRunnerTimers[planId]) { clearTimeout(orchRunnerTimers[planId]); }
+    orchRunnerTimers[planId] = setTimeout(function () {
+      orchRunnerTimers[planId] = null;
+      runOrchestratorAutonomously(planId);
+    }, Math.max(0, num(delayMs, 500)));
+  }
+  function runOrchestratorAutonomously(planId) {
+    if (!planId || orchRunnerBusy[planId]) return Promise.resolve(null);
+    var plan = typeof getOrchestratorPlan === 'function' ? getOrchestratorPlan(planId) : null;
+    if (!plan || plan.autoRun === false) return Promise.resolve(null);
+    /* Cloud-enqueued plans belong to the cloud worker; never run them locally. */
+    if (plan.cloudEnqueued === true && typeof orchestratorMode === 'function' && orchestratorMode() === 'cloud') return Promise.resolve(null);
+    if (['queued', 'running'].indexOf(plan.status) === -1) return Promise.resolve(null);
+    orchRunnerBusy[planId] = true;
+    return runOrchestratorTick(planId).then(function (r) {
+      orchRunnerBusy[planId] = false;
+      var p = r && r.plan ? r.plan : (typeof getOrchestratorPlan === 'function' ? getOrchestratorPlan(planId) : null);
+      if (p && p.autoRun !== false && p.status === 'queued') scheduleOrchestratorRun(planId, 800);
+      return r;
+    }).catch(function () { orchRunnerBusy[planId] = false; return null; });
+  }
+  function pollOrchestratorPlans() {
+    if (typeof state === 'undefined' || !state.orchestrator || !Array.isArray(state.orchestrator.plans)) return;
+    state.orchestrator.plans.forEach(function (p) {
+      if (p && p.autoRun !== false && p.status === 'queued') scheduleOrchestratorRun(p.id, 100);
+    });
+  }
+
   /* Cloud queue reconciliation: runs on startup and while the Office tab is visible.
      GitHub Actions continues processing while this browser is closed. */
   var officeQueuePollTimer = null;
@@ -8186,9 +8678,11 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
   }
   if (typeof document !== 'undefined') {
     window.setTimeout(pollOfficeCloudQueue, 12000);
+    window.setTimeout(pollOrchestratorPlans, 3000);
     officeQueuePollTimer = window.setInterval(pollOfficeCloudQueue, 60000);
+    window.setInterval(pollOrchestratorPlans, 15000);
     document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'visible') pollOfficeCloudQueue();
+      if (document.visibilityState === 'visible') { pollOfficeCloudQueue(); pollOrchestratorPlans(); }
     });
   }
 
@@ -9004,6 +9498,108 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
     { id: 'email', name: 'بريد إلكتروني', icon: '✉️' }
   ];
 
+  /* ── Office-owned fourth daily post: the games portal ─────────────────────
+     Separate from the three automated packs in data/daily-promo.json: the
+     office builds this one itself every day (rotating hook per day), so the
+     games page is promoted daily whatever the automated pack contains.
+     Done-tracking uses a games- key prefix so it never collides with the
+     automated packs' per-platform keys for the same day. */
+  var GAMES_PROMO_URL = 'https://mdm1.org/games.html';
+  var GAMES_PROMO_HOOKS = [
+    { name: 'لعبة اليوم بانتظارك', desc: 'ألعاب مجانية أونلاين في تصنيفات متعددة مع بحث وقوائم الأكثر لعباً والأعلى تقييماً وبدون تثبيت.',
+      x: '🎮 وقت اللعب وصل! جرّب بوابة ألعاب MDM1 المجانية: أكشن وسباقات وألغاز ورياضة، وبدون تثبيت أي شيء.',
+      facebook: '🎮 جاهز تلعب؟ بوابة ألعاب MDM1 فيها ألعاب مجانية أونلاين من كل الأنواع: أكشن، سباقات، ألغاز، رياضة وغيرها — مع بحث سريع وقوائم الأكثر لعباً والأعلى تقييماً، وكل ده بدون تثبيت. ادخل والعب فوراً 👇',
+      linkedin: 'لأوقات الفراغ القصيرة والاستراحات: بوابة ألعاب MDM1 تجمع ألعاباً مجانية أونلاين في تصنيفات متعددة (أكشن، سباقات، ألغاز، رياضة) مع بحث وقوائم الأكثر لعباً والأعلى تقييماً — تعمل مباشرة في المتصفح دون تثبيت.',
+      telegram: '🎮 بوابة ألعاب MDM1\n\nألعاب مجانية أونلاين من كل الأنواع: أكشن · سباقات · ألغاز · رياضة\n🔎 بحث سريع وقوائم الأكثر لعباً والأعلى تقييماً\n🚀 بدون تثبيت — العب فوراً من المتصفح',
+      instagram: 'وقت اللعب صار أسهل 🎮\nألعاب مجانية أونلاين من MDM1: أكشن وسباقات وألغاز ورياضة، بلا تثبيت وبلا حساب.\n#ألعاب #MDM1 #العاب_اونلاين',
+      tiktok: 'دقيقة واحدة كفاية لتختار لعبتك من بوابة ألعاب MDM1 المجانية وتلعب فوراً بدون تثبيت.',
+      hashtags: ['#ألعاب', '#MDM1', '#gaming'],
+      script: 'افتتاحية: زهقان وعايز تلعب بسرعة؟\n1) افتح بوابة ألعاب MDM1.\n2) تصفّح التصنيفات أو ابحث عن نوع لعبتك المفضل.\n3) اختر من الأكثر لعباً أو الأعلى تقييماً والعب فوراً — بدون تثبيت.\nدعوة: جرّبها الآن وشاركنا لعبتك المفضلة.' },
+    { name: 'يوم الألغاز والذكاء', desc: 'ألعاب ألغاز وتفكير مجانية أونلاين ضمن تصنيفات بوابة ألعاب MDM1 مع بحث وقوائم الأعلى تقييماً.',
+      x: '🧩 عشاق الألغاز: تحدَّ عقلك مع ألعاب ذكاء وتفكير مجانية أونلاين في بوابة ألعاب MDM1 — بدون تثبيت.',
+      facebook: '🧩 يوم الألغاز وصل! لو بتحب التفكير والتحديات، بوابة ألعاب MDM1 فيها ألعاب ألغاز وذكاء مجانية أونلاين تقدر تلعبها فوراً من المتصفح بدون تثبيت.',
+      linkedin: 'لمن يفضّل تحديات العقل على السرعة: قسم الألغاز في بوابة ألعاب MDM1 يضم ألعاب تفكير مجانية تعمل أونلاين مباشرة في المتصفح، مع بحث وقوائم الأعلى تقييماً لتصل إلى اللعبة المناسبة بسرعة.',
+      telegram: '🧩 ألعاب ألغاز وذكاء مجانية\n\nتحديات تفكير أونلاين من بوابة ألعاب MDM1 — بدون تثبيت، والعب فوراً من متصفحك.',
+      instagram: 'يوم الألغاز 🧩\nألعاب تفكير وذكاء مجانية أونلاين من بوابة ألعاب MDM1.\n#ألغاز #MDM1',
+      tiktok: 'لعبة ألغاز سريعة؟ بوابة ألعاب MDM1 فيها ألعاب ذكاء مجانية أونلاين بدون تثبيت.',
+      hashtags: ['#ألغاز', '#MDM1', '#ذكاء'],
+      script: 'افتتاحية: عقلك محتاج تمرين؟\n1) افتح بوابة ألعاب MDM1 واختر تصنيف الألغاز.\n2) ابدأ بلعبة قصيرة من الأعلى تقييماً.\n3) ارفع المستوى كل يوم.\nدعوة: جرّب لعبة اليوم.' },
+    { name: 'سرعة وأكشن', desc: 'ألعاب سباقات وأكشن مجانية أونلاين في بوابة ألعاب MDM1 مع قوائم الأكثر لعباً وبدون تثبيت.',
+      x: '🏎️ محبو السرعة والأكشن: ألعاب سباقات وأكشن مجانية أونلاين في بوابة ألعاب MDM1 — انطلق فوراً بدون تثبيت.',
+      facebook: '🏎️ جاهز للانطلاق؟ في بوابة ألعاب MDM1 هتلاقي ألعاب سباقات وأكشن مجانية أونلاين من كل الأنواع، اختر لعبتك والعب فوراً بدون تثبيت.',
+      linkedin: 'عشاق الإثارة والسرعة: بوابة ألعاب MDM1 تضم ألعاب سباقات وأكشن مجانية تعمل أونلاين في المتصفح مباشرة، مع قوائم الأكثر لعباً لاكتشاف ما يلعبه الآخرون الآن.',
+      telegram: '🏎️ سباقات وأكشن مجاناً أونلاين\n\nمن بوابة ألعاب MDM1: العب فوراً من المتصفح بدون أي تثبيت.',
+      instagram: 'سرعة × أكشن 🏎️\nألعاب سباقات وأكشن مجانية أونلاين من MDM1.\n#سباقات #ألعاب #MDM1',
+      tiktok: 'نفسك في سباق سريع؟ ألعاب سباقات وأكشن مجانية أونلاين في بوابة ألعاب MDM1 بدون تثبيت.',
+      hashtags: ['#سباقات', '#ألعاب', '#MDM1'],
+      script: 'افتتاحية: نفسك في جرعة سرعة؟\n1) افتح بوابة ألعاب MDM1 واختر السباقات أو الأكشن.\n2) رشّح لعبة من الأكثر لعباً.\n3) انطلق فوراً — بدون تثبيت.\nدعوة: جرّبها الآن.' },
+    { name: 'روح الرياضة', desc: 'ألعاب رياضة مجانية أونلاين ضمن تصنيفات بوابة ألعاب MDM1 مع بحث وقوائم الأعلى تقييماً.',
+      x: '⚽ روح الرياضة: ألعاب رياضية مجانية أونلاين في بوابة ألعاب MDM1 — العب مباراتك القادمة فوراً بدون تثبيت.',
+      facebook: '⚽ محبو الرياضة؟ بوابة ألعاب MDM1 فيها ألعاب رياضة مجانية أونلاين تقدر تلعبها فوراً من المتصفح بدون تثبيت، مع بحث وقوائم لأفضل ما يلعبه الناس.',
+      linkedin: 'لمحبي المنافسة الرياضية: بوابة ألعاب MDM1 تضم ألعاب رياضة مجانية تعمل أونلاين مباشرة في المتصفح دون تثبيت، مع قوائم الأكثر لعباً والأعلى تقييماً.',
+      telegram: '⚽ ألعاب رياضة مجانية أونلاين\n\nمن بوابة ألعاب MDM1 — العب فوراً من متصفحك بدون تثبيت.',
+      instagram: 'روح الرياضة ⚽\nألعاب رياضة مجانية أونلاين من بوابة ألعاب MDM1.\n#رياضة #ألعاب #MDM1',
+      tiktok: 'ماتش سريع؟ ألعاب رياضة مجانية أونلاين في بوابة ألعاب MDM1 بدون تثبيت.',
+      hashtags: ['#رياضة', '#ألعاب', '#MDM1'],
+      script: 'افتتاحية: ماتش سريع قبل الماتش الكبير؟\n1) افتح بوابة ألعاب MDM1 واختر تصنيف الرياضة.\n2) اختر لعبة من الأعلى تقييماً.\n3) العب فوراً بدون تثبيت.\nدعوة: جرّبها الآن.' },
+    { name: 'الأكثر لعباً الآن', desc: 'قوائم الأكثر لعباً والأعلى تقييماً في بوابة ألعاب MDM1 تساعدك تختار لعبتك المجانية القادمة بسرعة.',
+      x: '🔥 إيه اللي الناس بتلعبه دلوقتي؟ قوائم الأكثر لعباً في بوابة ألعاب MDM1 ترشح لك ألعاباً مجانية أونلاين — العب فوراً.',
+      facebook: '🔥 الأكثر لعباً الآن في مكان واحد! بوابة ألعاب MDM1 ترتّب لك الألعاب المجانية حسب الأكثر لعباً والأعلى تقييماً، فتختار لعبتك في ثواني وتلعب أونلاين بدون تثبيت.',
+      linkedin: 'اكتشاف الألعاب صار أسرع: بوابة ألعاب MDM1 تعرض قوائم الأكثر لعباً والأعلى تقييماً لألعاب مجانية تعمل أونلاين في المتصفح، فتقلّ زمن البحث ويزيد وقت اللعب.',
+      telegram: '🔥 الأكثر لعباً والأعلى تقييماً\n\nألعاب مجانية أونلاين مرتّبة لك في بوابة ألعاب MDM1 — اختر والعب فوراً بدون تثبيت.',
+      instagram: 'الأكثر لعباً الآن 🔥\nقوائم جاهزة من بوابة ألعاب MDM1 لألعاب مجانية أونلاين.\n#ألعاب #MDM1',
+      tiktok: 'محتار تلعب إيه؟ قوائم الأكثر لعباً في بوابة ألعاب MDM1 هتختار لك — ألعاب مجانية أونلاين بدون تثبيت.',
+      hashtags: ['#ألعاب', '#MDM1', '#ترند'],
+      script: 'افتتاحية: محتار تبدأ منين؟\n1) افتح بوابة ألعاب MDM1.\n2) بص على قائمة الأكثر لعباً.\n3) اختر أول لعبة والعب فوراً.\nدعوة: قولي وصلت لفين في اللعبة.' },
+    { name: 'مختارات الأعلى تقييماً', desc: 'ألعاب مجانية أونلاين مصنّفة في بوابة ألعاب MDM1 مع قوائم الأعلى تقييماً للتجربة الأفضل.',
+      x: '⭐ الجودة أولاً: مختارات الأعلى تقييماً في بوابة ألعاب MDM1 لألعاب مجانية أونلاين — العب الأفضل فوراً بدون تثبيت.',
+      facebook: '⭐ لو عايز تبدأ بالأفضل: بوابة ألعاب MDM1 مرتّبة ألعابها المجانية حسب الأعلى تقييماً، فتختار تجربة مضمونة وتلعب أونلاين فوراً بدون تثبيت.',
+      linkedin: 'للتجربة الأفضل أولاً: بوابة ألعاب MDM1 تعرض ألعاباً مجانية أونلاين مرتّبة بالأعلى تقييماً والأكثر لعباً، مع بحث وتصنيفات متعددة تعمل مباشرة في المتصفح.',
+      telegram: '⭐ مختارات الأعلى تقييماً\n\nألعاب مجانية أونلاين من بوابة ألعاب MDM1 — ابدأ بالأفضل فوراً بدون تثبيت.',
+      instagram: 'الأعلى تقييماً ⭐\nتجربة لعب أونلاين مجانية من بوابة ألعاب MDM1.\n#ألعاب #MDM1',
+      tiktok: 'ابدأ بالأعلى تقييماً: ألعاب مجانية أونلاين في بوابة ألعاب MDM1 بدون تثبيت.',
+      hashtags: ['#ألعاب', '#MDM1', '#تقييمات'],
+      script: 'افتتاحية: عايز تبدأ على طول بالممتع؟\n1) افتح بوابة ألعاب MDM1.\n2) افتح قائمة الأعلى تقييماً.\n3) اختر أول لعبة والعب فوراً.\nدعوة: جرّبها الآن.' },
+    { name: 'العب فوراً بدون تثبيت', desc: 'ألعاب مجانية أونلاين تعمل فوراً في متصفحك من بوابة ألعاب MDM1 — بدون تثبيت وبدون حساب.',
+      x: '🎮 بلا تثبيت، بلا انتظار: ألعاب مجانية أونلاين في بوابة ألعاب MDM1 تعمل فور فتحها في المتصفح. جرّب الآن!',
+      facebook: '🎮 من غير ما تنزّل أي حاجة! بوابة ألعاب MDM1 تفتح لك مكتبة ألعاب مجانية أونلاين في تصنيفات متعددة — دوس والعب فوراً من المتصفح.',
+      linkedin: 'ألعاب بلا عوائق: بوابة ألعاب MDM1 تقدّم ألعاباً مجانية أونلاين تعمل فوراً في المتصفح دون تثبيت أو حساب، مع تصنيفات وبحث وقوائم الأكثر لعباً والأعلى تقييماً.',
+      telegram: '🎮 العب فوراً — بدون تثبيت\n\nألعاب مجانية أونلاين من بوابة ألعاب MDM1 تفتح مباشرة في المتصفح.',
+      instagram: 'بلا تثبيت 🎮\nألعاب مجانية أونلاين من بوابة ألعاب MDM1 — افتح والعب.\n#ألعاب #MDM1',
+      tiktok: 'بلا تثبيت وبلا انتظار: ألعاب مجانية أونلاين في بوابة ألعاب MDM1 تفتح فوراً في المتصفح.',
+      hashtags: ['#ألعاب', '#MDM1', '#بدون_تثبيت'],
+      script: 'افتتاحية: من غير تنزيل ولا انتظار؟\n1) افتح بوابة ألعاب MDM1.\n2) اختر تصنيفك المفضل.\n3) دوس العب — فوراً.\nدعوة: جرّبها بنفسك الآن.' }
+  ];
+  function gamesPromoItem(dateStr) {
+    var day = dateStr || new Date().toISOString().slice(0, 10);
+    var ms = Date.parse(day + 'T12:00:00Z');
+    var idx = isNaN(ms) ? 0 : (((Math.floor(ms / 86400000) % 7) + 7) % 7);
+    var h = GAMES_PROMO_HOOKS[idx];
+    return {
+      date: day, url: GAMES_PROMO_URL,
+      title: '🎮 بوابة ألعاب MDM1 المجانية — ' + h.name,
+      description: h.desc,
+      posts: {
+        x: h.x + ' ' + GAMES_PROMO_URL,
+        linkedin: h.linkedin + '\n\n' + GAMES_PROMO_URL,
+        facebook: h.facebook + '\n\n' + GAMES_PROMO_URL,
+        telegram: h.telegram + '\n\n' + GAMES_PROMO_URL,
+        instagram: h.instagram + '\n\n' + GAMES_PROMO_URL,
+        tiktok: { caption: h.tiktok, hashtags: h.hashtags, script: h.script, link: GAMES_PROMO_URL }
+      },
+      offer: '🎮 منشور الألعاب اليومي من المكتب — رابع مستقل عن الحزم المؤتمتة الثلاث في data/daily-promo.json',
+      outreach: '',
+      source: 'office-games',
+      telegram: { owner: 'office', channel: 'not-configured' }
+    };
+  }
+  function withGamesPromo(items) {
+    var list = Array.isArray(items) ? items : [];
+    var today = new Date().toISOString().slice(0, 10);
+    var has = list.some(function (it) { return it && it.url === GAMES_PROMO_URL && it.date === today; });
+    return has ? list : list.concat([gamesPromoItem(today)]);
+  }
+
   function promoState() {
     if (!state.promo || typeof state.promo !== 'object') state.promo = { done: {} };
     if (!state.promo.done) state.promo.done = {};
@@ -9088,15 +9684,18 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
     }).then(function (data) {
-      renderPromo(m, (data && data.items) || [], 0);
+      /* The office-built games post always joins today's line-up as the
+         independent fourth post, whatever the automated workflow produced. */
+      renderPromo(m, withGamesPromo((data && data.items) || []), 0);
     }).catch(function (e) {
-      m.querySelector('#promoBody').textContent = 'لا توجد حزمة منشورة بعد (' + e.message + '). تُجهَّز تلقائياً كل يوم الساعة 9 صباحاً بتوقيت القاهرة؛ ويمكن تشغيلها فوراً من GitHub ← Actions ← Daily promotion pack ← Run workflow.';
+      /* Even with no automated pack yet, today's games post is built locally. */
+      renderPromo(m, [gamesPromoItem()], 0);
     });
   }
 
-  function promoBoxes(item, day, ps, list) {
+  function promoBoxes(item, day, ps, list, keyPrefix) {
     return list.map(function (pl) {
-      var text = promoText(item, pl.id), key = day + '|' + pl.id;
+      var text = promoText(item, pl.id), key = (keyPrefix || '') + day + '|' + pl.id;
       return '<div class="promo-box" data-p="' + pl.id + '"><div class="promo-head"><strong>' + pl.icon + ' ' + esc(pl.name) + '</strong>' + (ps.done[key] ? '<span class="promo-ok">✅ تم النشر</span>' : '') + '</div>' +
         '<textarea readonly rows="4">' + esc(text) + '</textarea>' +
         '<div class="ap-actions"><button type="button" class="btn btn-primary" data-act="share">📤 انشر</button><button type="button" class="btn btn-secondary" data-act="copy">📋 نسخ</button><button type="button" class="btn btn-secondary" data-act="done">✅ تم</button></div></div>';
@@ -9107,14 +9706,15 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
     var card = m.querySelector('.office-modal-card');
     if (!items.length) { card.innerHTML = '<h2>📣 النشر اليومي</h2><p>لا توجد حزم بعد.</p>'; return; }
     var list = items.slice().reverse(), item = list[idx], ps = promoState(), day = item.date;
+    var keyPrefix = item.source === 'office-games' ? 'games-' : '';
     var tg = item.telegram || {};
     var itemUrl = /^https?:\/\//i.test(String(item.url || '')) ? String(item.url) : '';
     var html = '<h2>📣 النشر اليومي</h2>' +
-      '<p><strong>' + esc(item.title) + '</strong> — ' + (itemUrl ? '<a href="' + esc(itemUrl) + '" target="_blank" rel="noopener">' + esc(itemUrl) + '</a>' : esc(item.url || '')) + '<br><small>' + esc(day) + ' • ' + (item.source === 'ai' ? 'مولَّد بنموذج ذكاء اصطناعي' : 'قالب جاهز من وصف الصفحة') + ' • 🔥 أيام متتالية: ' + promoStreak() +
+      '<p><strong>' + esc(item.title) + '</strong> — ' + (itemUrl ? '<a href="' + esc(itemUrl) + '" target="_blank" rel="noopener">' + esc(itemUrl) + '</a>' : esc(item.url || '')) + '<br><small>' + esc(day) + ' • ' + (item.source === 'office-games' ? 'منشور الألعاب اليومي من المكتب — مستقل عن الحزم المؤتمتة الثلاث' : item.source === 'ai' ? 'مولَّد بنموذج ذكاء اصطناعي' : 'قالب جاهز من وصف الصفحة') + ' • 🔥 أيام متتالية: ' + promoStreak() +
       (tg.owner === 'sent' ? ' • وصلتك نسخة على تليجرام' : '') + (tg.channel === 'sent' ? ' • نُشر على القناة' : '') + '</small></p>' +
       (list.length > 1 ? '<select id="promoDay">' + list.map(function (x, i) { return '<option value="' + i + '"' + (i === idx ? ' selected' : '') + '>' + esc(x.date + ' — ' + x.title) + '</option>'; }).join('') + '</select>' : '') +
-      promoBoxes(item, day, ps, PROMO_PLATFORMS) +
-      '<details class="promo-more"><summary><strong>➕ منصات أخرى (يوتيوب، Hacker News، ديسكورد، ريديت…)</strong></summary>' + promoBoxes(item, day, ps, PROMO_MORE) + '</details>' +
+      promoBoxes(item, day, ps, PROMO_PLATFORMS, keyPrefix) +
+      '<details class="promo-more"><summary><strong>➕ منصات أخرى (يوتيوب، Hacker News، ديسكورد، ريديت…)</strong></summary>' + promoBoxes(item, day, ps, PROMO_MORE, keyPrefix) + '</details>' +
       '<div class="promo-box"><div class="promo-head"><strong>💼 عرض الخدمة وللتواصل</strong></div><textarea readonly rows="3">' + esc(item.offer + '\n\n' + item.outreach) + '</textarea>' +
       '<div class="ap-actions"><button type="button" class="btn btn-secondary" id="promoApproval">📥 أضِفه للموافقات</button></div></div>';
     var due = promoDueLeads();
@@ -9125,7 +9725,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
     card.querySelector('#promoClose').onclick = function () { m.remove(); };
     var sel = card.querySelector('#promoDay'); if (sel) sel.onchange = function () { renderPromo(m, items, Number(sel.value)); };
     Array.prototype.forEach.call(card.querySelectorAll('.promo-box[data-p]'), function (box) {
-      var id = box.getAttribute('data-p'), text = promoText(item, id), key = day + '|' + id;
+      var id = box.getAttribute('data-p'), text = promoText(item, id), key = keyPrefix + day + '|' + id;
       box.querySelector('[data-act="share"]').onclick = function () {
         if (id === 'discord') { promoDiscord(item, text).then(function (ok) { if (ok) { ps.done[key] = nowIso(); saveState(); renderPromo(m, items, idx); } if (window.MDM1PWA) MDM1PWA.toast(ok ? 'نُشر على ديسكورد ✅' : 'تعذّر النشر على ديسكورد'); }); return; }
         promoCopy(text).then(function () {
@@ -9198,13 +9798,29 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
     var key = tag || title, now = Date.now();
     if (notifyLast[key] && now - notifyLast[key] < 60000) return;
     notifyLast[key] = now;
-    var opts = { body: String(body || '').slice(0, 180), tag: key, icon: './icons/icon-192.png', badge: './icons/icon-192.png', dir: 'rtl', lang: 'ar' };
+    /* Land on the section the notification is about (approvals for anything
+       that needs the owner's decision; the home screen otherwise) instead of
+       a dead notification that opens nothing on mobile. */
+    var tab = /approv|revenue/i.test(key) ? 'approvals' : 'today';
+    var opts = {
+      body: String(body || '').slice(0, 180), tag: key,
+      icon: './icon-512.webp', badge: './icon-512.webp', dir: 'rtl', lang: 'ar',
+      data: { url: '/office/?tab=' + tab, tab: tab }
+    };
+    function pageNotify() {
+      var n = new Notification(title, opts);
+      n.onclick = function () {
+        try { window.focus(); } catch (e) { /* optional */ }
+        try { if (typeof window !== 'undefined' && typeof window.switchTab === 'function') window.switchTab(tab); } catch (e) { /* optional */ }
+      };
+      return n;
+    }
     try {
       if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
         navigator.serviceWorker.getRegistration().then(function (reg) {
-          if (reg && reg.showNotification) reg.showNotification(title, opts); else new Notification(title, opts);
-        }).catch(function () { try { new Notification(title, opts); } catch (e) { /* optional */ } });
-      } else new Notification(title, opts);
+          if (reg && reg.showNotification) reg.showNotification(title, opts); else pageNotify();
+        }).catch(function () { try { pageNotify(); } catch (e) { /* optional */ } });
+      } else pageNotify();
     } catch (e) { /* optional */ }
   }
   function askNotifyPermission() {
@@ -9256,10 +9872,15 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
       return chain.then(function () { return 'جهّزت ' + made + ' رسالة متابعة في «الموافقات» (لا يُرسل شيء قبل اعتمادك).'; });
     } },
     { id: 'promo-reminder', agent: 'marketing-lead', every: 'day', llm: false, run: function () {
-      var day = new Date().toISOString().slice(0, 10), ps = promoState(), posted = Object.keys(ps.done).some(function (k) { return k.indexOf(day) === 0; });
-      if (posted) return Promise.resolve('نُشر اليوم بالفعل ✅');
-      appNotify('📣 حزمة نشر اليوم جاهزة', 'افتح «النشر اليومي» وانشر بضغطة واحدة على كل المنصات.', 'promo');
-      return Promise.resolve('ذكّرتك بنشر حزمة اليوم.');
+      var day = new Date().toISOString().slice(0, 10), ps = promoState();
+      var postedAuto = Object.keys(ps.done).some(function (k) { return k.indexOf(day) === 0; });
+      var postedGames = Object.keys(ps.done).some(function (k) { return k.indexOf('games-' + day) === 0; });
+      if (postedAuto && postedGames) return Promise.resolve('نُشر اليوم كل شيء: الحزم المؤتمتة ومنشور الألعاب الرابع ✅');
+      if (!postedGames) appNotify('🎮 منشور الألعاب اليومي جاهز', 'افتح «النشر اليومي» وانشر منشور الألعاب الرابع المستقل عن الحزم المؤتمتة.', 'promo-games');
+      if (!postedAuto) appNotify('📣 حزمة نشر اليوم جاهزة', 'افتح «النشر اليومي» وانشر بضغطة واحدة على كل المنصات.', 'promo');
+      return Promise.resolve(!postedGames && !postedAuto
+        ? 'ذكّرتك بحزمة اليوم المؤتمتة ومنشور الألعاب الرابع من المكتب.'
+        : !postedGames ? 'ذكّرتك بمنشور الألعاب الرابع اليوم.' : 'ذكّرتك بحزمة اليوم المؤتمتة.');
     } },
     { id: 'evening-report', agent: 'executive-assistant', every: 'day', llm: true, hour: 18, run: function () {
       var ap = state.autopilot || {}, pend = (state.approvals || []).filter(function (x) { return x.status === 'pending'; }).length;
@@ -9465,8 +10086,14 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
     m.addEventListener('click', function (e) { if (e.target === m) m.remove(); });
     (function draw() {
       var s = shiftState(), perm = (typeof Notification !== 'undefined') ? Notification.permission : 'unsupported';
+      var gate = (typeof isUnlocked === 'function' && !isUnlocked())
+        ? '🔐 الخزنة مقفلة: افتحها من شاشة القفل وستبدأ مهام الموظفين المعلّقة فوراً.'
+        : ((typeof apModelReady === 'function' && !apModelReady())
+          ? '🔑 مهام الذكاء تنتظر مفتاح نموذج داخل الخزنة (قسم الأدوات ← الاتصال). المهام المحلية — تلخيص الدفتر وتذكير حزمة النشر — تعمل بدون نموذج.'
+          : '🟢 جاهز: الخزنة مفتوحة والنموذج متاح للمهام المجدولة.');
       m.innerHTML = '<div class="office-modal-card"><h2>🕘 دوام الموظفين</h2>' +
         '<p>كل موظف يؤدي مهامه اليومية في تخصصه وحده طالما التطبيق مفتوح، دون انتظار طلبك. لا يُرسَل شيء خارج الشركة قبل موافقتك.</p>' +
+        '<p><small>' + esc(gate) + '</small></p>' +
         '<div class="ap-actions"><button type="button" class="btn ' + (s.enabled ? 'btn-secondary' : 'btn-primary') + '" id="shToggle">' + (s.enabled ? '⏸ إيقاف الدوام' : '▶️ تشغيل الدوام') + '</button>' +
         '<button type="button" class="btn btn-primary" id="shNow">⚡ نفّذ مهمة الآن</button></div>' +
         '<div class="promo-box"><div class="promo-head"><strong>🔔 إشعارات الجهاز</strong></div><small>' +
@@ -9616,10 +10243,11 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
   }
   function runRevenueMachine() {
     var r = revenueState();
-    if (rmBusy) return rmReject('ماكينة الإيرادات تعمل بالفعل.');
+    if (rmBusy) return Promise.resolve({ ok: false, busy: true }); /* silent: double taps and duplicate bindings are not errors */
     if (state.emergencyMode) return rmReject('وضع الطوارئ مفعّل؛ شغّل الماكينة بعد الاستعادة.');
     if (typeof isUnlocked === 'function' && !isUnlocked()) {
-      return rmReject('🔐 افتح الخزنة أولاً ثم شغّل ماكينة الإيرادات.');
+      if (typeof showVaultGate === 'function') showVaultGate();
+      return rmReject('🔐 الخزنة مقفلة — افتحها من شاشة القفل ثم أعد تشغيل الماكينة.');
     }
     rmBusy = true;
     r.enabled = true;
@@ -9687,7 +10315,10 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
     var r = revenueState(), f = revenueFacts();
     if (typeof isUnlocked === 'function' && !isUnlocked()) return '🔐 مقفلة — افتح الخزنة ثم شغّل الماكينة.';
     if (rmBusy) return '⚙️ تعمل الآن على تشغيل المكتب والموظفين...';
-    if (r.needs === 'key') return '🔑 الموظفون يحتاجون مفتاح نموذج لإكمال مهام الذكاء.';
+    if (r.needs === 'key' || r.needs === 'provider') return '🔑 مهام الذكاء تنتظر مفتاح نموذج داخل الخزنة. افتح «الأدوات ← الاتصال» وأضف مفتاح مزودك؛ بدون مفتاح تُجهَّز حزم النشر من السجلات المحلية فقط ولا تُكتب رسائل جديدة.';
+    if (r.needs === 'data') return '📭 لا توجد بعد بيانات فعلية كافية (صفحات محللة أو عملاء أو قيود). شغّل تحليل صفحات الموقع أولاً ثم أعد التشغيل.';
+    if (r.needs === 'work') return '⏳ لم تُنجز مهام في التشغيل الأخير — راجع سجل الدوام أدناه ثم أعد المحاولة.';
+    if (r.needs === 'busy') return '⏳ هناك مهمة دوام جارية بالفعل؛ انتظر انتهاءها ثم أعد التشغيل.';
     return '🟢 جاهزة — ' + f.analyzedPages + ' صفحة محلَّلة، ' + f.customers + ' عميل، ' + f.pendingApprovals + ' موافقة معلّقة.';
   }
   function renderRevenuePanel() {
@@ -9695,7 +10326,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
     var r = revenueState(), f = revenueFacts(), box = m.querySelector('.office-modal-card'); if (!box) return;
     var oldScroll = m.querySelector('#rmLog') ? m.querySelector('#rmLog').scrollTop : 0;
     box.innerHTML = '<h2>💰 ماكينة الإيرادات</h2>' +
-      '<p id="rmStatus" class="ap-status ' + (rmBusy ? '' : r.needs === 'key' ? 'warn' : 'ok') + '">' + esc(revenueStatusLine()) + '</p>' +
+      '<p id="rmStatus" class="ap-status ' + (rmBusy ? '' : (r.needs === 'key' || r.needs === 'provider' || r.needs === 'data' || r.needs === 'work') ? 'warn' : 'ok') + '">' + esc(revenueStatusLine()) + '</p>' +
       '<p>تجربة مبيعات من سجلاتك الحقيقية: تشغّل الأتمتة وتنفّذ مهام كل الموظفين الآن، ثم تضع رسائل المتابعة في «الموافقات». التشغيل التلقائي مفعّل مرة يومياً عند فتح المكتب؛ لا يُنشر ولا يُرسل شيء تلقائياً.</p>' +
       '<div class="ap-stats">' +
       '<span>🔁 تشغيلات: ' + num(r.runs, 0) + '</span>' +
@@ -9707,6 +10338,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
       (r.experiment ? '<div class="promo-box"><div class="promo-head"><strong>🧪 تجربة المبيعات</strong></div><small>' + esc(r.experiment.id) + ' — ' + esc(r.experiment.approvalStatus) + '</small></div>' : '') +
       '<div class="ap-actions">' +
       '<button type="button" class="btn btn-primary" id="rmRun">' + (rmBusy ? '⏳ جارٍ التشغيل...' : '▶️ شغّل الماكينة الآن') + '</button>' +
+      ((r.needs === 'provider' || r.needs === 'key') ? '<button type="button" class="btn btn-secondary" id="rmKeys">🔑 إعدادات مفاتيح النموذج</button>' : '') +
       '<button type="button" class="btn btn-secondary" id="rmApprovals">⏳ الموافقات</button>' +
       '<button type="button" class="btn btn-secondary" id="rmShift">🕘 دوام الموظفين</button>' +
       '<button type="button" class="btn btn-secondary" id="rmClose">إغلاق</button></div>' +
@@ -9714,6 +10346,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
         return '<div class="ap-line ' + esc(x.k) + '"><small>' + esc(String(x.t).slice(11, 19)) + '</small> ' + esc(x.m) + '</div>';
       }).join('') : '<div class="ap-line">لم تُشغَّل بعد.</div>') + '</div>';
     var run = box.querySelector('#rmRun'); if (run) run.onclick = function () { runRevenueMachine(); };
+    var rk = box.querySelector('#rmKeys'); if (rk) rk.onclick = function () { m.remove(); if (typeof shGoTab === 'function') shGoTab('tools'); };
     var ap = box.querySelector('#rmApprovals'); if (ap) ap.onclick = function () { m.remove(); if (typeof shGoTab === 'function') shGoTab('approvals'); };
     var sh = box.querySelector('#rmShift'); if (sh) sh.onclick = function () { m.remove(); if (typeof openShift === 'function') openShift(); };
     box.querySelector('#rmClose').onclick = function () { m.remove(); };
@@ -10725,7 +11358,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
       '<a class="office-status quota" href="https://opencode.ai/zen" target="_blank" rel="noopener" style="text-decoration:none;"><strong>OpenCode Zen</strong><br>مدعوم في مسار النماذج الحالي · الأولوية الأولى</a>' +
       '<a class="office-status quota" href="https://console.groq.com/keys" target="_blank" rel="noopener" style="text-decoration:none;"><strong>Groq</strong><br>مدعوم في مسار النماذج الحالي · الأولوية الثانية</a>' +
       '<a class="office-status quota" href="https://openrouter.ai/keys" target="_blank" rel="noopener" style="text-decoration:none;"><strong>OpenRouter</strong><br>مدعوم في مسار النماذج الحالي · الأولوية الثالثة</a>' +
-      '<a class="office-status quota" href="https://platform.openai.com/api-keys" target="_blank" rel="noopener" style="text-decoration:none;"><strong>OpenAI</strong><br>صفحة إنشاء المفتاح فقط؛ غير موصول بمحرك Office حالياً</a>' +
+      '<a class="office-status quota" href="https://platform.openai.com/api-keys" target="_blank" rel="noopener" style="text-decoration:none;"><strong>OpenAI</strong><br>مدعوم · مزود مدفوع بالاستخدام ويحتاج سقف ميزانية</a>' +
       '<a class="office-status quota" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener" style="text-decoration:none;"><strong>Anthropic Claude</strong><br>صفحة إنشاء المفتاح فقط؛ غير موصول بمحرك Office حالياً</a>' +
       '<a class="office-status quota" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" style="text-decoration:none;"><strong>Google Gemini</strong><br>صفحة إنشاء المفتاح فقط؛ غير موصول بمحرك Office حالياً</a>' +
       '<a class="office-status quota" href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener" style="text-decoration:none;"><strong>Hugging Face</strong><br>صفحة إنشاء Token فقط؛ غير موصول بمحرك Office حالياً</a>' +
@@ -10743,7 +11376,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
       '<div><label>تذكّر الخزنة على هذا الجهاز</label><select id="ocVaultRemember"><option value="true">نعم — بلا كلمة سر بعد التحديث</option><option value="false">لا — اطلب كلمة المرور كل جلسة</option></select></div></div>' +
       '<div class="office-actions"><button class="office-btn" id="ocQuickTotpVerify" type="button">✅ تأكيد الرمز وتفعيل المصادقة</button></div>' +
       '<div class="office-grid2">' +
-      '<div><label>المزود</label><select id="ocMode"><option value="auto">تلقائي (مفاتيحك أنت فقط)</option><option value="local">محلي — داخل المتصفح (WebGPU أو CPU)</option><option value="zen">OpenCode Zen (مفتاحك أنت)</option><option value="groq">Groq (مفتاحك أنت)</option><option value="openrouter">OpenRouter (مفتاحك أنت)</option><option value="demo">بدون نموذج حي</option></select></div>' +
+      '<div><label>المزود</label><select id="ocMode"><option value="auto">تلقائي (مفاتيحك أنت فقط)</option><option value="local">محلي — داخل المتصفح (WebGPU أو CPU)</option><option value="zen">OpenCode Zen (مفتاحك أنت)</option><option value="groq">Groq (مفتاحك أنت)</option><option value="openrouter">OpenRouter (مفتاحك أنت)</option><option value="openai">OpenAI (مدفوع — مفتاحك أنت)</option><option value="demo">بدون نموذج حي</option></select></div>' +
       '<div><label>تفضيل النماذج المجانية</label><select id="ocFree"><option value="true">نعم — مجاني حيث عُرف</option><option value="false">اعرض كل النماذج المتاحة</option></select></div>' +
       '</div>' +
       '<div id="ocBrowserBox" class="office-browser-box">' +
@@ -10768,6 +11401,16 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
       '<div><label>مفتاح OpenRouter</label><input id="ocOrKey" type="password" placeholder="اتركه فارغاً للإبقاء على المفتاح المحفوظ" /><button class="office-btn tiny" data-disconnect="openrouter" type="button">فصل OpenRouter</button></div>' +
       '<div><label>النموذج من القائمة الحية</label><select id="ocOrModel"><option value="">اختبر الاتصال أولاً</option></select></div>' +
       '</div>' +
+      '<div class="office-grid2">' +
+      '<div><label>مفتاح OpenAI (مدفوع بالاستخدام)</label><input id="ocOpenaiKey" type="password" placeholder="اتركه فارغاً للإبقاء على المفتاح المحفوظ" /><button class="office-btn tiny" data-disconnect="openai" type="button">فصل OpenAI</button></div>' +
+      '<div><label>عنوان OpenAI</label><input id="ocOpenaiBase" type="text" /><label>النموذج من القائمة الحية</label><select id="ocOpenaiModel"><option value="">اختبر الاتصال أولاً</option></select></div>' +
+      '</div>' +
+      '<div class="office-grid2">' +
+      '<div><label>سقف الإنفاق الشهري على النماذج (USD — 0 = بلا سقف)</label><input id="ocBudgetUsd" type="number" min="0" step="0.5" inputmode="decimal" /></div>' +
+      '<div><label>سقف الإنفاق اليومي على النماذج (USD — 0 = بلا سقف)</label><input id="ocDailyBudgetUsd" type="number" min="0" step="0.5" inputmode="decimal" /></div>' +
+      '<div><label>حد طول الطلب (حرف)</label><input id="ocMaxChars" type="number" min="2000" max="200000" step="1000" inputmode="numeric" /></div>' +
+      '</div>' +
+      '<div id="ocBudgetStatus" class="office-status quota">لم يُضبط سقف إنفاق بعد.</div>' +
       '<label>اسم بوت تيليجرام (بدون @)</label><input id="ocBot" type="text" placeholder="MD1_Office_bot" />' +
       '<div class="office-grid2">' +
       '<div><label>Supabase Relay URL (اختياري للإرسال التلقائي)</label><input id="ocRelay" type="text" placeholder="https://...supabase.co/functions/v1/office-relay" /></div>' +
@@ -10783,7 +11426,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
       '<label style="margin-top:16px;">🧪 مختبر النماذج — اختبار وتدريب قبل التعيين</label>' +
       '<p>اختبر النموذج على مهمة الدور، ثم درّبه بـ 3 تمارين ضبط توجيه (prompt calibration). النماذج التي تجتاز الاختبار فقط هي التي تُعيَّن تلقائياً. هذا لا يغيّر أوزان النموذج، بل يضبط طريقة توجيهه.</p>' +
       '<div class="office-grid2">' +
-      '<div><label>المزود المراد اختباره</label><select id="ocLabProvider"><option value="local">محلي — WebGPU</option><option value="zen">OpenCode Zen (مفتاحك)</option><option value="groq">Groq (مفتاحك)</option><option value="openrouter">OpenRouter (مفتاحك)</option></select></div>' +
+      '<div><label>المزود المراد اختباره</label><select id="ocLabProvider"><option value="local">محلي — WebGPU</option><option value="zen">OpenCode Zen (مفتاحك)</option><option value="groq">Groq (مفتاحك)</option><option value="openrouter">OpenRouter (مفتاحك)</option><option value="openai">OpenAI (مدفوع — مفتاحك)</option></select></div>' +
       '<div><label>الدور</label><select id="ocLabRole">' + allAgents().map(function (a) { return '<option value="' + escAttr(a.id) + '">' + esc(a.avatar) + ' ' + esc(a.name) + '</option>'; }).join('') + '</select></div>' +
       '</div>' +
       '<label>النموذج بالضبط</label><input id="ocLabModel" type="text" placeholder="اختر مزوداً لملء النموذج تلقائياً" />' +
@@ -11019,8 +11662,13 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
     maskKey('ocZenKey', 'zenKey');
     maskKey('ocGroqKey', 'groqKey');
     maskKey('ocOrKey', 'openrouterKey');
+    maskKey('ocOpenaiKey', 'openaiKey');
     q('ocZenBase').value = settings.zenBase;
     q('ocGroqBase').value = settings.groqBase;
+    q('ocOpenaiBase').value = settings.openaiBase;
+    q('ocBudgetUsd').value = String(num(settings.monthlyBudgetUsd, 0));
+    q('ocDailyBudgetUsd').value = String(num(settings.dailyBudgetUsd, 0));
+    q('ocMaxChars').value = String(num(settings.maxRequestChars, 24000));
     q('ocBot').value = settings.telegramBot;
     q('ocRelay').value = settings.relayUrl;
     q('ocWaTo').value = settings.whatsappTo || '';
@@ -11045,10 +11693,12 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
       var pool = ids.filter(isTalkModelId);
       var g = liveOptions(providerCache.groq, settings.groqModel);
       var o = liveOptions(providerCache.openrouter, settings.openrouterModel);
+      var ai = liveOptions(providerCache.openai, settings.openaiModel);
       if (q('ocGroqModel')) q('ocGroqModel').innerHTML = g.html;
       if (q('ocOrModel')) q('ocOrModel').innerHTML = o.html;
+      if (q('ocOpenaiModel')) q('ocOpenaiModel').innerHTML = ai.html;
       var lab = q('ocLabProvider') ? q('ocLabProvider').value : 'local';
-      var labCache = lab === 'local' ? providerCache.local : lab === 'zen' ? providerCache.zen : lab === 'groq' ? providerCache.groq : providerCache.openrouter;
+      var labCache = lab === 'local' ? providerCache.local : lab === 'zen' ? providerCache.zen : lab === 'groq' ? providerCache.groq : lab === 'openai' ? providerCache.openai : providerCache.openrouter;
       if (q('ocLabModel')) q('ocLabModel').innerHTML = liveOptions(labCache, q('ocLabModel').value).html;
       modal.querySelectorAll('select[data-model-for]').forEach(function (sel) {
         var agentId = sel.getAttribute('data-model-for');
@@ -11071,8 +11721,13 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
       settings.browserAutoLoad = Boolean(q('ocBrowserAutoLoad').checked);
       settings.zenBase = q('ocZenBase').value.trim() || 'https://opencode.ai/zen/v1';
       settings.groqBase = q('ocGroqBase').value.trim() || 'https://api.groq.com/openai/v1';
+      settings.openaiBase = q('ocOpenaiBase').value.trim() || 'https://api.openai.com/v1';
       settings.groqModel = q('ocGroqModel').value.trim() || '';
       settings.openrouterModel = q('ocOrModel').value.trim() || '';
+      settings.openaiModel = q('ocOpenaiModel').value.trim() || '';
+      settings.monthlyBudgetUsd = Math.max(0, num(q('ocBudgetUsd').value, 0));
+      settings.dailyBudgetUsd = Math.max(0, num(q('ocDailyBudgetUsd') ? q('ocDailyBudgetUsd').value : 0, 0));
+      settings.maxRequestChars = Math.min(200000, Math.max(2000, num(q('ocMaxChars').value, 24000)));
       settings.telegramBot = q('ocBot').value.trim().replace(/^@/, '');
       settings.relayUrl = q('ocRelay').value.trim();
       settings.whatsappTo = q('ocWaTo').value.trim();
@@ -11087,6 +11742,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
       take('ocZenKey', 'zenKey');
       take('ocGroqKey', 'groqKey');
       take('ocOrKey', 'openrouterKey');
+      take('ocOpenaiKey', 'openaiKey');
       take('ocSyncSecret', 'syncSecret');
       /* Only an explicit user change updates an override. */
       modal.querySelectorAll('select[data-model-for]').forEach(function (sel) {
@@ -11097,7 +11753,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
       });
       saveSettings();
       providerCache.cloud = null; providerCache.local = null; providerCache.zen = null;
-      providerCache.groq = null; providerCache.openrouter = null;
+      providerCache.groq = null; providerCache.openrouter = null; providerCache.openai = null;
       if (changed && runtimeVault.key) {
         pendingSecretWrite = persistSecrets();
       } else if (changed && !runtimeVault.key) {
@@ -11139,6 +11795,13 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
         ? '\n☁️ المزامنة مفعّلة — الإصدار ' + num(settings.syncVersion, 0)
         : '\n☁️ المزامنة معطّلة (هذا الجهاز فقط)';
       q('ocQuota').textContent = (lines.length ? lines.join('\n') : '📊 لم تُسجّل طلبات بعد.') + syncLine;
+      var bs = budgetStatus(), budgetEl = q('ocBudgetStatus');
+      if (budgetEl) {
+        budgetEl.textContent = bs.budgetUsd > 0
+          ? '💵 الإنفاق: $' + bs.spentUsd.toFixed(4) + ' من سقف $' + bs.budgetUsd.toFixed(2) + ' — المتاح $' + Number(bs.remainingUsd || 0).toFixed(4) + (bs.exhausted ? ' ⛔ السقف مستنفد؛ الطلبات موقوفة.' : '')
+          : '💵 لا يوجد سقف شهري (0 = بلا سقف). OpenAI مدفوع؛ يُنصح بضبط سقف قبل استخدامه.';
+        budgetEl.className = 'office-status quota' + (bs.exhausted ? ' err' : '');
+      }
     }
 
     async function test(opts) {
@@ -11155,30 +11818,31 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
       var keyCheckPromise = secret('openrouterKey')
         ? verifyOpenRouterKey()
         : Promise.resolve({ status: 'missing', httpStatus: null });
-      Promise.all([listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true), listCloudModels(true), keyCheckPromise]).then(function (r) {
+      Promise.all([listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true), listOpenAiModels(true), listCloudModels(true), keyCheckPromise]).then(function (r) {
         status('جارٍ تجربة رد فعلي من كل مزود...', '');
-        return Promise.all([liveProbe('zen', r[1]), liveProbe('groq', r[2]), liveProbe('openrouter', r[3])]).then(function (p) { r.probes = p; return r; });
+        return Promise.all([liveProbe('zen', r[1]), liveProbe('groq', r[2]), liveProbe('openrouter', r[3]), liveProbe('openai', r[4])]).then(function (p) { r.probes = p; return r; });
       }).then(function (r) {
         var mode = currentMode();
         var probeLines = (r.probes || []).filter(function (x) { return !x.skipped; }).map(function (x) { return x.text; });
         var probeLine = probeLines.length ? '\n🧪 اختبار رد فعلي:\n' + probeLines.join('\n') : '';
-        var listing = mode === 'cloud' ? r[4] : mode === 'zen' ? r[1] : mode === 'groq' ? r[2] : mode === 'openrouter' ? r[3] : r[0];
+        var listing = mode === 'cloud' ? r[5] : mode === 'zen' ? r[1] : mode === 'groq' ? r[2] : mode === 'openrouter' ? r[3] : mode === 'openai' ? r[4] : r[0];
         if (mode === 'demo') { status('وضع بدون نموذج: الواجهة تعمل بدون نموذج.', ''); fillModels([], []); return; }
         var localLabel = r[0].quick ? 'وضع سريع آمن — بلا نموذج أو رد حي' : providerConnectionLabel('local', r[0].connected, null, providerChatHealth.local);
         var providerLine = 'Cloud: معطّل (مفاتيحك أنت فقط)' +
           ' · محلي WebGPU: ' + localLabel +
           ' · Zen: ' + providerConnectionLabel('zen', r[1].connected, null, providerChatHealth.zen) +
           ' · Groq: ' + providerConnectionLabel('groq', r[2].connected, null, providerChatHealth.groq) + (r[2].connected ? ' (' + r[2].models.length + ' نموذج)' : '') +
-          ' · OpenRouter: ' + providerConnectionLabel('openrouter', r[3].connected, r[5], providerChatHealth.openrouter) + (r[3].connected ? ' (' + r[3].models.length + ' نموذج)' : '');
+          ' · OpenRouter: ' + providerConnectionLabel('openrouter', r[3].connected, r[6], providerChatHealth.openrouter) + (r[3].connected ? ' (' + r[3].models.length + ' نموذج)' : '') +
+          ' · OpenAI: ' + providerConnectionLabel('openai', r[4].connected, null, providerChatHealth.openai) + (r[4].connected ? ' (' + r[4].models.length + ' نموذج)' : '');
         var vaultLine = vaultStatus().needsUnlock ? '\n🔐 الخزنة مقفلة — افتحها لتفعيل المفاتيح.' : '';
         if (!listing.connected && !(mode === 'local' && r[0].quick)) {
           status('تعذر الوصول إلى كتالوج المزود المختار: ' + (listing.error || 'تحقق من إعداد المزود.') + '\n' + providerLine + vaultLine, 'err'); fillModels([], []); return;
         }
         var free = listing.free || [];
         var health = providerChatHealth[mode];
-        var primaryState = mode === 'local' && r[0].quick ? localLabel : providerConnectionLabel(mode, listing.connected, mode === 'openrouter' ? r[5] : null, health);
+        var primaryState = mode === 'local' && r[0].quick ? localLabel : providerConnectionLabel(mode, listing.connected, mode === 'openrouter' ? r[6] : null, health);
         var healthRecent = health && Date.now() - Number(health.at || 0) < 15 * 60 * 1000;
-        var statusClass = mode === 'openrouter' && r[5].status === 'rejected' || healthRecent && health.ok === false ? 'err' : healthRecent && health.ok === true ? 'ok' : '';
+        var statusClass = mode === 'openrouter' && r[6].status === 'rejected' || healthRecent && health.ok === false ? 'err' : healthRecent && health.ok === true ? 'ok' : '';
         status(primaryState + '\n📚 الكتالوج: ' + listing.models.length + ' نموذج، منها ' + free.length + ' مجاني.' +
           '\n' + (free.length ? 'المجاني: ' + free.slice(0, 8).join(', ') + (free.length > 8 ? '…' : '') : 'لا توجد أسعار منشورة؛ القائمة من كتالوج المزود.') +
           '\n' + providerLine + vaultLine + probeLine + '\nالعنوان: ' + (listing.base || ''), statusClass);
@@ -11192,6 +11856,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
       var live = (cache && (cache.free && cache.free.length ? cache.free : (cache.models || []).map(function (m) { return m.id; }))) || [];
       if (provider === 'groq' && settings.groqModel && live.indexOf(settings.groqModel) !== -1) return settings.groqModel;
       if (provider === 'openrouter' && settings.openrouterModel && live.indexOf(settings.openrouterModel) !== -1) return settings.openrouterModel;
+      if (provider === 'openai' && settings.openaiModel && live.indexOf(settings.openaiModel) !== -1) return settings.openaiModel;
       return live[0] || '';
     }
     q('ocLabProvider').onchange = function () { q('ocLabModel').value = labDefaultModel(q('ocLabProvider').value); };
@@ -11264,7 +11929,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
     window.addEventListener('mdm1-vault-change', function () {
       if (document.body.contains(modal)) {
         secOut(vaultSecLine());
-        maskKey('ocZenKey', 'zenKey'); maskKey('ocGroqKey', 'groqKey'); maskKey('ocOrKey', 'openrouterKey');
+        maskKey('ocZenKey', 'zenKey'); maskKey('ocGroqKey', 'groqKey'); maskKey('ocOrKey', 'openrouterKey'); maskKey('ocOpenaiKey', 'openaiKey');
       }
     });
     q('ocSecLock').onclick = function () { lockVault(); secOut(vaultSecLine()); };
@@ -11276,7 +11941,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
       btn.onclick = function () {
         var p = btn.getAttribute('data-disconnect');
         if (!window.confirm('فصل ' + p + ' وحذف مفتاحه من الخزنة؟')) return;
-        disconnectProvider(p).then(function () { secOut(vaultSecLine()); maskKey(p === 'zen' ? 'ocZenKey' : p === 'groq' ? 'ocGroqKey' : 'ocOrKey', p + 'Key'); });
+        disconnectProvider(p).then(function () { secOut(vaultSecLine()); maskKey(p === 'zen' ? 'ocZenKey' : p === 'groq' ? 'ocGroqKey' : p === 'openai' ? 'ocOpenaiKey' : 'ocOrKey', p + 'Key'); });
       };
     });
     function showEngine() {
@@ -11492,10 +12157,10 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
     }
     function store(field, label, value) {
       var changed = setSecret(field, value);
-      providerCache.cloud = null; providerCache.groq = null; providerCache.openrouter = null; providerCache.zen = null;
+      providerCache.cloud = null; providerCache.groq = null; providerCache.openrouter = null; providerCache.zen = null; providerCache.openai = null;
       /* A newly saved/replaced key must not inherit a previous provider failure
          cooldown. Force a fresh model list and real chat probe after vault commit. */
-      var providerId = field === 'groqKey' ? 'groq' : field === 'openrouterKey' ? 'openrouter' : field === 'zenKey' ? 'zen' : '';
+      var providerId = field === 'groqKey' ? 'groq' : field === 'openrouterKey' ? 'openrouter' : field === 'zenKey' ? 'zen' : field === 'openaiKey' ? 'openai' : '';
       if (providerId && typeof clearChatHealth === 'function') clearChatHealth(providerId);
       q('ccKeyInput').value = '';
       q('ccKeyChoice').style.display = 'none';
@@ -11514,7 +12179,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
         }
         say('⏳ تم حفظ مفتاح ' + label + '. جارٍ تحديث كتالوج النماذج واختبار التوليد الفعلي...', '');
         showToast('تم حفظ مفتاح ' + label + ' بأمان؛ جارٍ اختبار عمله.', 'ok');
-        var listFn = providerId === 'groq' ? listGroqModels : providerId === 'openrouter' ? listOpenRouterModels : providerId === 'zen' ? listZenModels : null;
+        var listFn = providerId === 'groq' ? listGroqModels : providerId === 'openrouter' ? listOpenRouterModels : providerId === 'openai' ? listOpenAiModels : providerId === 'zen' ? listZenModels : null;
         if (!listFn) {
           say('✅ تم حفظ مفتاح ' + label + ' داخل الخزنة المشفّرة.', 'ok');
           return result;
@@ -11564,7 +12229,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
     }
     q('ccTest').onclick = function () {
       var btn = q('ccTest'); btn.disabled = true; btn.textContent = '⏳ جارٍ الاختبار...';
-      var jobs = [['zen', listZenModels], ['groq', listGroqModels], ['openrouter', listOpenRouterModels]].filter(function (j) {
+      var jobs = [['zen', listZenModels], ['groq', listGroqModels], ['openrouter', listOpenRouterModels], ['openai', listOpenAiModels]].filter(function (j) {
         return secret(j[0] + 'Key');
       });
       if (!jobs.length) { btn.disabled = false; btn.textContent = '🧪 اختبر المفاتيح المحفوظة'; say('لا توجد مفاتيح محفوظة لاختبارها.', 'err'); return; }
@@ -11990,6 +12655,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
     listCloudModels: listCloudModels,
     listGroqModels: listGroqModels,
     listOpenRouterModels: listOpenRouterModels,
+    listOpenAiModels: listOpenAiModels,
     runBenchmark: runBenchmark,
     runTraining: runTraining,
     benchmarkScore: benchmarkScore,
@@ -12027,6 +12693,7 @@ function downloadCsv(filename,rows){try{var BOM="\uFEFF";var blob=new Blob([BOM+
   var ACTIONS = {
     switchTab: callGlobal('switchTab'),
     decideApproval: callGlobal('decideApproval'),
+    decideAllApprovals: callGlobal('decideAllApprovals'),
     completeTaskUI: callGlobal('completeTaskUI'),
     selectDirectAgent: callGlobal('selectDirectAgent'),
     undoApproval: callGlobal('undoApproval'),

@@ -9,7 +9,7 @@
    "courses": [
     "study/learn-how-to-learn",
     "programming/web-first-page",
-    "programming/javascript-first",
+    "programming/javascript-interactive",
     "programming/git-github-first",
     "programming/sql-first",
     "programming/web-apis-first"
@@ -32,8 +32,8 @@
     "marketing/marketing-start",
     "marketing/seo-first",
     "design/design-basics",
-    "marketing/copywriting-first",
-    "marketing/social-media-first",
+    "marketing/copywriting-persuasive",
+    "marketing/social-media-30days",
     "video/short-video",
     "marketing/branding-first"
    ],

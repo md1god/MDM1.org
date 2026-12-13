@@ -60,7 +60,7 @@
         في عالم تتصارع فيه الوعود الفارغة مع الواقع،
         جاء MDM1 ليقول شيئاً مختلفاً — اقتصاد حقيقي، مجتمع حقيقي، وقيمة مرتبطة بالأرض لا بالهواء.
       </p>
-      <button class="blog-read-btn" onclick="openPost(0)">اقرأ المزيد ←</button>
+      <button class="blog-read-btn" data-open-post="0">اقرأ المزيد ←</button>
     </article>
 
     <!-- مقال 2 -->
@@ -74,7 +74,7 @@
         السرعة، الرسوم المنخفضة، والتوافق مع Ethereum — ثلاثة أسباب جعلت Polygon
         الخيار الأمثل لمشروع يستهدف ملايين المستخدمين حول العالم.
       </p>
-      <button class="blog-read-btn" onclick="openPost(1)">اقرأ المزيد ←</button>
+      <button class="blog-read-btn" data-open-post="1">اقرأ المزيد ←</button>
     </article>
 
     <!-- مقال 3 -->
@@ -88,7 +88,7 @@
         كثيرون يظنون أن البلوك تشين والشريعة الإسلامية على طرفي نقيض —
         هذا المقال يفكك هذه الفكرة ويُثبت أن الجمع ممكن بل وضروري.
       </p>
-      <button class="blog-read-btn" onclick="openPost(2)">اقرأ المزيد ←</button>
+      <button class="blog-read-btn" data-open-post="2">اقرأ المزيد ←</button>
     </article>
 
     <!-- مقال 4 -->
@@ -102,7 +102,7 @@
         ربع سنة من العمل المتواصل — بناء الموقع،
         تشكيل المجتمع الأول، والخطوات القادمة نحو الإطلاق الرسمي.
       </p>
-      <button class="blog-read-btn" onclick="openPost(3)">اقرأ المزيد ←</button>
+      <button class="blog-read-btn" data-open-post="3">اقرأ المزيد ←</button>
     </article>
 
     <!-- مقال 5 -->
@@ -116,7 +116,7 @@
         ماذا لو استطعت أن تمتلك جزءاً من مزرعة في إثيوبيا، أو مصنع طاقة شمسية في مصر،
         أو عيادة في باكستان — بمبلغ بسيط؟ هذا هو وعد الاستثمار الكسري.
       </p>
-      <button class="blog-read-btn" onclick="openPost(4)">اقرأ المزيد ←</button>
+      <button class="blog-read-btn" data-open-post="4">اقرأ المزيد ←</button>
     </article>
 
     <!-- مقال 6 -->
@@ -130,7 +130,7 @@
         الكود هو القانون — لا محامٍ، لا بنك، لا وسيط.
         كيف تضمن العقود الذكية في MDm1 حقوق كل مشارك تلقائياً وبشفافية كاملة.
       </p>
-      <button class="blog-read-btn" onclick="openPost(5)">اقرأ المزيد ←</button>
+      <button class="blog-read-btn" data-open-post="5">اقرأ المزيد ←</button>
     </article>
 
   </div>
@@ -144,7 +144,7 @@
     padding:2rem 1rem;
   ">
     <div style="max-width:700px; margin:0 auto; position:relative;">
-      <button onclick="closePost()" style="
+      <button data-close-post style="
         position:sticky; top:1rem;
         float:left;
         background:rgba(201,168,76,0.1);
@@ -453,7 +453,7 @@ function openPost(index) {
     <div class="divider"></div>
     ${post.body}
     <div style="margin-top:3rem; text-align:center;">
-      <button onclick="closePost()" class="cta-btn">← العودة للمدونة</button>
+      <button data-close-post class="cta-btn">← العودة للمدونة</button>
     </div>
   `;
   modal.style.display = 'block';
@@ -481,6 +481,13 @@ document.querySelectorAll('.filter-btn').forEach(btn => {
       }
     });
   });
+});
+
+document.querySelectorAll('[data-open-post]').forEach(function (btn) {
+  btn.addEventListener('click', function () { openPost(Number(btn.getAttribute('data-open-post'))); });
+});
+document.addEventListener('click', function (e) {
+  if (e.target.closest && e.target.closest('[data-close-post]')) closePost();
 });
 </script>
 </body>

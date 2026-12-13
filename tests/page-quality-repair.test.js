@@ -14,7 +14,12 @@ test('only the last unmatched quote is removed', () => {
   assert.strictEqual(repairQuotes('اسم "أ" و "ب').text, 'اسم "أ" و ب');
 });
 test('repaired text passes the gate; leaked reasoning still fails', () => {
-  const fixed = repairQuotes('وصف طويل كفاية لأداة "LitGuard').text;
+  const fixed = repairQuotes('وصف طويل كافٍ لأداة "LitGuard').text;
   assert.deepStrictEqual(findProblems({ title: 'عنوان جيد', description: fixed }), []);
   assert.ok(findProblems({ title: 'عنوان جيد', description: repairQuotes('let me think "x').text + ' وصف طويل' }).length > 0);
+});
+test('a leaked scout id used as a name is rejected', () => {
+  const problems = findProblems({ title: 'Plan E18a613aa5 — خطة مشروع كاملة', description: 'وصف كافٍ وواضح لصفحة المشروع الجديدة.' });
+  assert.ok(problems.some(p => p.includes('نصًا بديلًا')), problems.join(' | '));
+  assert.deepStrictEqual(findProblems({ title: 'PlanCraft — خطة مشروع كاملة', description: 'وصف كافٍ وواضح لصفحة المشروع الجديدة.' }), []);
 });

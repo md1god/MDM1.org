@@ -116,14 +116,17 @@ function layout(opts) {
     '  <meta property="og:type" content="website">\n  <meta property="og:site_name" content="MDM1.org">\n' +
     '  <meta property="og:locale" content="ar_AR">\n  <meta name="twitter:card" content="summary_large_image">\n' +
     '  <link rel="icon" href="/images/favicon.ico" sizes="any">\n  <link rel="icon" type="image/png" href="/images/favicon-32x32.png" sizes="32x32">\n' +
-    '  <link rel="stylesheet" href="/css/global.css">\n  <link rel="stylesheet" href="/css/fonts.css">\n' +
+    '  <link rel="stylesheet" href="/css/global.css">\n  <link rel="stylesheet" href="/css/pages.css">\n  <link rel="stylesheet" href="/css/fonts.css">\n' +
     '  <link rel="stylesheet" href="/academy/academy.css">\n' +
     '  <script src="/academy/academy.js" defer></script>\n' +
     '</head>\n<body class="academy-page">\n' +
-    '  <header class="academy-nav">\n' +
-    '    <a class="academy-brand" href="/academy/">🎓 MDM1 <span>أكاديمي</span></a>\n' +
-    '    <nav aria-label="التنقل"><a href="/academy/">الدورات</a><a href="/academy/#tracks">المسارات</a><a href="/academy/paths/">مسارات التأهيل</a><a href="/academy/#how">كيف تتعلم</a><a href="/">mdm1.org</a></nav>\n' +
-    '  </header>\n' +
+    '  <div id="particles"></div>\n' +
+    '  <nav class="navbar academy-nav">\n' +
+    '    <a href="/" class="nav-logo">🦅 MDM1</a>\n' +
+    '    <span class="academy-links"><a href="/academy/">🎓 الدورات</a><a href="/academy/#tracks">المسارات</a><a href="/academy/paths/">التأهيل</a><a href="/academy/#how">كيف تتعلم</a></span>\n' +
+    '    <a href="https://md1usd.com" class="nav-md1" target="_blank" rel="noopener">MD1$</a>\n' +
+    '    <a href="/" class="nav-back">← العودة للموقع</a>\n' +
+    '  </nav>\n' +
     (opts.body || '') + '\n' +
     '  <footer class="academy-footer">\n' +
     '    <div class="academy-social" aria-label="تابعنا">\n' +
@@ -134,6 +137,7 @@ function layout(opts) {
     '    </div>\n' +
     '    <div class="academy-foot-links"><span>🎓 MDM1 أكاديمي</span><a href="/academy/">كل الدورات</a><a href="/pages/about.html">من نحن</a><a href="/privacy.html">الخصوصية</a><span>مجانًا للجميع</span></div>\n' +
     '  </footer>\n' +
+    '  <script src="/js/global.js"></script>\n' +
     '</body>\n</html>\n';
 }
 

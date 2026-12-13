@@ -101,7 +101,47 @@ def required_literals(pattern: re.Pattern[str]) -> tuple[str, ...]:
 RULES = [(required_literals(p), p, r) for p, r in REPLACEMENTS]
 
 
+# The MD1$ top tab is an explicit owner-requested outbound button (injected by
+# scripts/inject_menu_and_card.py). Its label and md1usd.com href are the point
+# of the button, so stash it away from every replacement below and restore it
+# verbatim afterwards. Currency cleanup still applies to all other copy.
+TOPCTA_RE = re.compile(r'<a\b[^>]*class="[^"]*mdm1-topcta[^"]*"[^>]*>.*?</a>', re.I | re.S)
+
+# Sitemaps must lose entries for pages the scrub unpublishes, not have their URLs
+# rewritten: a rewritten <loc> publishes a second, duplicate URL for an unrelated
+# page (the live sitemap.xml listed pages/about.html three times).
+SITEMAP_URL_RE = re.compile(r'<url\b[^>]*>.*?</url>\s*', re.I | re.S)
+SITEMAP_DROP_RE = re.compile(
+    r'<loc>[^<]*(?:pages/(?:md1usd|tokenomics|ATM)\.html|md1usd\.com)[^<]*</loc>', re.I)
+
+
+def clean_sitemap(text: str) -> str:
+    if '<urlset' not in text.lower():
+        return text
+    return SITEMAP_URL_RE.sub(
+        lambda m: '' if SITEMAP_DROP_RE.search(m.group(0)) else m.group(0), text)
+
+
 def clean(text: str, rel: str = '') -> str:
+    # pages/ATM.html IS the wallet page: its wallet scripts, provider brand
+    # names and token symbols are the product itself. Scrubbing them breaks
+    # wallet connection entirely in the published artifact (verified live),
+    # so this one page is exempt and published exactly as authored.
+    # pages/dashboard.html has the same problem: its inline script keys
+    # CONTRACTS by chain name and filters DexScreener pairs by chainId
+    # ('polygon'/'ethereum'/'bsc'). Scrubbing collapsed every key to one
+    # replacement token (duplicate keys, filters never match, stats stuck
+    # at '—'), verified in the raw deployed HTML. Exempt it the same way.
+    if rel.replace('\\', '/').endswith(('pages/ATM.html', 'pages/dashboard.html')):
+        return text
+    protected: list[str] = []
+    text = clean_sitemap(text)
+
+    def stash(m: re.Match[str]) -> str:
+        protected.append(m.group(0))
+        return f'\x01MDM1TOPCTA{len(protected) - 1}\x01'
+
+    text = TOPCTA_RE.sub(stash, text)
     text = DEAD_SCRIPT_RE.sub('', text)
     folded = text.casefold()
     for literals, pattern, replacement in RULES:
@@ -113,6 +153,8 @@ def clean(text: str, rel: str = '') -> str:
     if CRYPTO_PAGE_RE.search(rel.replace('\\', '/')):
         for pattern, replacement in CRYPTO_PAGE_REPLACEMENTS:
             text = pattern.sub(replacement, text)
+    for i, saved in enumerate(protected):
+        text = text.replace(f'\x01MDM1TOPCTA{i}\x01', saved)
     return text
 
 

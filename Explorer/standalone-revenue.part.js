@@ -121,10 +121,11 @@
   }
   function runRevenueMachine() {
     var r = revenueState();
-    if (rmBusy) return rmReject('ماكينة الإيرادات تعمل بالفعل.');
+    if (rmBusy) return Promise.resolve({ ok: false, busy: true }); /* silent: double taps and duplicate bindings are not errors */
     if (state.emergencyMode) return rmReject('وضع الطوارئ مفعّل؛ شغّل الماكينة بعد الاستعادة.');
     if (typeof isUnlocked === 'function' && !isUnlocked()) {
-      return rmReject('🔐 افتح الخزنة أولاً ثم شغّل ماكينة الإيرادات.');
+      if (typeof showVaultGate === 'function') showVaultGate();
+      return rmReject('🔐 الخزنة مقفلة — افتحها من شاشة القفل ثم أعد تشغيل الماكينة.');
     }
     rmBusy = true;
     r.enabled = true;
@@ -192,7 +193,10 @@
     var r = revenueState(), f = revenueFacts();
     if (typeof isUnlocked === 'function' && !isUnlocked()) return '🔐 مقفلة — افتح الخزنة ثم شغّل الماكينة.';
     if (rmBusy) return '⚙️ تعمل الآن على تشغيل المكتب والموظفين...';
-    if (r.needs === 'key') return '🔑 الموظفون يحتاجون مفتاح نموذج لإكمال مهام الذكاء.';
+    if (r.needs === 'key' || r.needs === 'provider') return '🔑 مهام الذكاء تنتظر مفتاح نموذج داخل الخزنة. افتح «الأدوات ← الاتصال» وأضف مفتاح مزودك؛ بدون مفتاح تُجهَّز حزم النشر من السجلات المحلية فقط ولا تُكتب رسائل جديدة.';
+    if (r.needs === 'data') return '📭 لا توجد بعد بيانات فعلية كافية (صفحات محللة أو عملاء أو قيود). شغّل تحليل صفحات الموقع أولاً ثم أعد التشغيل.';
+    if (r.needs === 'work') return '⏳ لم تُنجز مهام في التشغيل الأخير — راجع سجل الدوام أدناه ثم أعد المحاولة.';
+    if (r.needs === 'busy') return '⏳ هناك مهمة دوام جارية بالفعل؛ انتظر انتهاءها ثم أعد التشغيل.';
     return '🟢 جاهزة — ' + f.analyzedPages + ' صفحة محلَّلة، ' + f.customers + ' عميل، ' + f.pendingApprovals + ' موافقة معلّقة.';
   }
   function renderRevenuePanel() {
@@ -200,7 +204,7 @@
     var r = revenueState(), f = revenueFacts(), box = m.querySelector('.office-modal-card'); if (!box) return;
     var oldScroll = m.querySelector('#rmLog') ? m.querySelector('#rmLog').scrollTop : 0;
     box.innerHTML = '<h2>💰 ماكينة الإيرادات</h2>' +
-      '<p id="rmStatus" class="ap-status ' + (rmBusy ? '' : r.needs === 'key' ? 'warn' : 'ok') + '">' + esc(revenueStatusLine()) + '</p>' +
+      '<p id="rmStatus" class="ap-status ' + (rmBusy ? '' : (r.needs === 'key' || r.needs === 'provider' || r.needs === 'data' || r.needs === 'work') ? 'warn' : 'ok') + '">' + esc(revenueStatusLine()) + '</p>' +
       '<p>تجربة مبيعات من سجلاتك الحقيقية: تشغّل الأتمتة وتنفّذ مهام كل الموظفين الآن، ثم تضع رسائل المتابعة في «الموافقات». التشغيل التلقائي مفعّل مرة يومياً عند فتح المكتب؛ لا يُنشر ولا يُرسل شيء تلقائياً.</p>' +
       '<div class="ap-stats">' +
       '<span>🔁 تشغيلات: ' + num(r.runs, 0) + '</span>' +
@@ -212,6 +216,7 @@
       (r.experiment ? '<div class="promo-box"><div class="promo-head"><strong>🧪 تجربة المبيعات</strong></div><small>' + esc(r.experiment.id) + ' — ' + esc(r.experiment.approvalStatus) + '</small></div>' : '') +
       '<div class="ap-actions">' +
       '<button type="button" class="btn btn-primary" id="rmRun">' + (rmBusy ? '⏳ جارٍ التشغيل...' : '▶️ شغّل الماكينة الآن') + '</button>' +
+      ((r.needs === 'provider' || r.needs === 'key') ? '<button type="button" class="btn btn-secondary" id="rmKeys">🔑 إعدادات مفاتيح النموذج</button>' : '') +
       '<button type="button" class="btn btn-secondary" id="rmApprovals">⏳ الموافقات</button>' +
       '<button type="button" class="btn btn-secondary" id="rmShift">🕘 دوام الموظفين</button>' +
       '<button type="button" class="btn btn-secondary" id="rmClose">إغلاق</button></div>' +
@@ -219,6 +224,7 @@
         return '<div class="ap-line ' + esc(x.k) + '"><small>' + esc(String(x.t).slice(11, 19)) + '</small> ' + esc(x.m) + '</div>';
       }).join('') : '<div class="ap-line">لم تُشغَّل بعد.</div>') + '</div>';
     var run = box.querySelector('#rmRun'); if (run) run.onclick = function () { runRevenueMachine(); };
+    var rk = box.querySelector('#rmKeys'); if (rk) rk.onclick = function () { m.remove(); if (typeof shGoTab === 'function') shGoTab('tools'); };
     var ap = box.querySelector('#rmApprovals'); if (ap) ap.onclick = function () { m.remove(); if (typeof shGoTab === 'function') shGoTab('approvals'); };
     var sh = box.querySelector('#rmShift'); if (sh) sh.onclick = function () { m.remove(); if (typeof openShift === 'function') openShift(); };
     box.querySelector('#rmClose').onclick = function () { m.remove(); };

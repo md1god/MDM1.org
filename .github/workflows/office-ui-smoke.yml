@@ -14,7 +14,7 @@ on:
       - 'scripts/office-version.js'
       - 'scripts/privacy_build_scrub.py'
       - 'tests/test_adsense_build_scrub.py'
-      - 'tests/games-privacy-smoke.js'
+      - 'tests/games-direct-smoke.js'
       - 'tests/security-headers.test.js'
       - 'tests/test_privacy_full_tree.py'
       - 'games.html'
@@ -55,7 +55,7 @@ jobs:
           npx playwright install --with-deps chromium
       - name: UI smoke test
         run: node tests/office-ui-smoke.js
-      - name: Games privacy consent smoke test
-        run: node tests/games-privacy-smoke.js
+      - name: Games direct-load smoke test
+        run: node tests/games-direct-smoke.js
       - name: Security headers policy tests
         run: node --test tests/security-headers.test.js

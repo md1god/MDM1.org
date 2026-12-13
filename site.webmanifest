@@ -1,15 +1,17 @@
 {
-  "name": "MDM1.org — Personal Assistant & Digital Discovery",
-  "short_name": "MDM1 Assistant",
-  "description": "Free browser-based personal assistant for discovering tools, apps, projects and code.",
-  "start_url": "/assistant/?utm_source=pwa&utm_medium=install&utm_campaign=global_assistant",
+  "name": "MDM1.org — تطبيقات وأدوات وأكاديمية مجانية",
+  "short_name": "MDM1.org",
+  "description": "تطبيقات وأدوات ودورات مجانية تعمل في متصفحك من منصة MDM1.org.",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#070605",
-  "theme_color": "#0b0907",
+  "background_color": "#050403",
+  "theme_color": "#050403",
   "lang": "ar",
   "dir": "rtl",
   "icons": [
-    { "src": "/images/og-card.jpg", "sizes": "1200x630", "type": "image/jpeg", "purpose": "any" }
+    { "src": "/images/icon_small.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/images/icon_512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/images/icon_512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

@@ -621,6 +621,24 @@
    "date": "2026-12-11",
    "source": null,
    "source_url": null
+  },
+  {
+   "slug": "tone-frequency-generator",
+   "title": "مولّد النغمات ومطابق التردد الصوتي أونلاين",
+   "h1": "ToneTuner",
+   "description": "أداة مجانية لتوليد النغمات الصوتية ومطابقة التردد بدقة داخل المتصفح. اضبط الهرتز وشكل الموجة ومستوى الصوت واختبر الصوت فورًا.",
+   "date": "2026-12-12",
+   "source": "Show HN: Tinnitus frequency finder and audio notch tool",
+   "source_url": "https://news.ycombinator.com/item?id=50541568"
+  },
+  {
+   "slug": "packing-list-generator",
+   "title": "Travel Packing List Generator – Customize Your Checklist",
+   "h1": "PackPilot",
+   "description": "أدخل مدة الرحلة، نوعها، توقعات الطقس، وحالة غسيل الملابس لتوليد قائمة تعبئة شاملة تشمل ملابس، إلكترونيات، عناية شخصية، وأدوية. يمكن تعديل العناصر وطباعة القائمة بسهولة.",
+   "date": "2026-12-12",
+   "source": null,
+   "source_url": null
   }
  ],
  "seen": [
@@ -739,6 +757,9 @@
   "evergreen:random-name-and-password-generator",
   "hn:50799160",
   "hn:50548161",
-  "hn:50713581"
+  "hn:50713581",
+  "hn:50541568",
+  "hn:50491545",
+  "hn:50838363"
  ]
 }

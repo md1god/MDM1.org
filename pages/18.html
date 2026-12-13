@@ -40,7 +40,7 @@
       <img src="../images/daily/18.jpeg" alt="رسالة اليوم"
            data-base="../images/daily/18"
            data-exts="png,jpeg,webp"
-           onerror="mdm1TryNextExt(this)">
+           data-fallback-img>
       <div class="media-empty-icon">✦</div>
       <div class="media-caption">الخير يبدأ بنية، ويكتمل بعمل لا يبتغي مقابلًا.</div>
     </div>
@@ -52,13 +52,16 @@
       const next = exts.shift();
       img.dataset.exts = exts.join(',');
       if(next){
-        img.onerror = function(){ mdm1TryNextExt(img); };
         img.src = img.dataset.base + '.' + next;
       } else {
         img.style.display = 'none';
         document.getElementById('daily-media').classList.add('media-empty');
       }
     }
+    document.querySelectorAll('img[data-fallback-img]').forEach(function(img){
+      img.addEventListener('error', function(){ mdm1TryNextExt(img); });
+      if (img.complete && img.naturalWidth === 0) mdm1TryNextExt(img);
+    });
   </script>
 
   <footer class="page-footer">

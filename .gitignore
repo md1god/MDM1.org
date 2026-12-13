@@ -4,3 +4,6 @@ node_modules/
 
 tests/.models/
 /academy/
+apps/manifests/
+tools/manifests/
+data/app-manifests.json

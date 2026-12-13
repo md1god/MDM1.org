@@ -838,12 +838,13 @@
  "pages/884": "VaultWallet",
  "pages/891": "EvoPlan",
  "pages/895": "CodeTrust",
+ "pages/899": "GreenHorizon",
+ "pages/906": "CarbonPath",
  "pages/94": "MealSnap",
  "pages/96": "BuyerCue",
  "pages/97": "VoicePolish",
  "pages/98": "HireScreen",
  "pages/99": "ShellTasks",
- "pages/أداة": "Plan أداة8",
  "tools/age-calculator": "AgeGauge",
  "tools/airport-time-planner": "GateReady",
  "tools/arabic-english-digits-converter": "DigitSwap",
@@ -892,6 +893,7 @@
  "tools/text-diff-checker": "DiffDeck",
  "tools/tiles-paint-calculator": "TileCoat",
  "tools/timezone-meeting-planner": "TimeBridge",
+ "tools/tone-frequency-generator": "ToneTuner",
  "tools/trip-fuel-cost-calculator": "FuelFare",
  "tools/typing-speed-test-arabic": "KeySprint",
  "tools/unit-converter-all": "UnitMorph",
@@ -900,5 +902,6 @@
  "tools/vim-command-finder": "VimLookup",
  "tools/water-intake-calculator": "HydrateGauge",
  "tools/work-hours-calculator": "ShiftTally",
- "tools/zip-extract-browser": "ZipUnpack"
+ "tools/zip-extract-browser": "ZipUnpack",
+ "pages/905": "LocalForge"
 }

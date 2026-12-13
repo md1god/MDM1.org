@@ -102,7 +102,7 @@
 
   <div class="reveal">
     <div class="accordion-item open">
-      <div class="accordion-header" onclick="toggleAcc(this)">
+      <div class="accordion-header" data-acc-toggle>
         <span class="accordion-q">الاحترام المتبادل</span>
         <span class="accordion-arrow">▼</span>
       </div>
@@ -112,7 +112,7 @@
     </div>
 
     <div class="accordion-item">
-      <div class="accordion-header" onclick="toggleAcc(this)">
+      <div class="accordion-header" data-acc-toggle>
         <span class="accordion-q">المحتوى المسموح به</span>
         <span class="accordion-arrow">▼</span>
       </div>
@@ -122,7 +122,7 @@
     </div>
 
     <div class="accordion-item">
-      <div class="accordion-header" onclick="toggleAcc(this)">
+      <div class="accordion-header" data-acc-toggle>
         <span class="accordion-q">الترويج والإعلانات</span>
         <span class="accordion-arrow">▼</span>
       </div>
@@ -132,7 +132,7 @@
     </div>
 
     <div class="accordion-item">
-      <div class="accordion-header" onclick="toggleAcc(this)">
+      <div class="accordion-header" data-acc-toggle>
         <span class="accordion-q">الخصوصية والأمان</span>
         <span class="accordion-arrow">▼</span>
       </div>
@@ -142,7 +142,7 @@
     </div>
 
     <div class="accordion-item">
-      <div class="accordion-header" onclick="toggleAcc(this)">
+      <div class="accordion-header" data-acc-toggle>
         <span class="accordion-q">الحسابات الرسمية فقط</span>
         <span class="accordion-arrow">▼</span>
       </div>
@@ -206,6 +206,9 @@ function toggleAcc(header) {
   document.querySelectorAll('.accordion-item').forEach(i => i.classList.remove('open'));
   if (!isOpen) item.classList.add('open');
 }
+document.querySelectorAll('[data-acc-toggle]').forEach(function (header) {
+  header.addEventListener('click', function () { toggleAcc(header); });
+});
 </script>
 </body>
 </html>

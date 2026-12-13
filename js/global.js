@@ -221,8 +221,16 @@
 
   /* ---------------- PARTICLES ---------------- */
   function initParticles(){
-    const host = document.querySelector('.mdm1-particles') || document.getElementById('particles');
-    if(!host || reduceMotion) return;
+    let host = document.querySelector('.mdm1-particles') || document.getElementById('particles');
+    if(!host){ /* every page gets the homepage drifting gold particles, container or not */
+      host = document.createElement('div');
+      host.id = 'particles';
+      host.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(host);
+    }
+    // Pages that already ship their own particle system (chat.html creates .p
+    // spans in #particles) keep it; never stack a second canvas on top of it.
+    if(reduceMotion || host.childElementCount || host.querySelector('canvas')) return;
 
     const canvas = document.createElement('canvas');
     host.appendChild(canvas);

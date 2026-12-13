@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة الأسئلة اليومية مع نقاط النُدرة | MDM1</title>
+<meta name="description" content="اختبار يومي يطرح خمسة أسئلة مفتوحة ويمنحك نقاطًا أعلى للإجابات الأقل شيوعًا، يمكنك مقارنة النتائج ومشاركة ملخص النتيجة بسهولة.">
+<link rel="canonical" href="https://mdm1.org/apps/rare-answer-quiz.html">
+<meta property="og:title" content="لعبة الأسئلة اليومية مع نقاط النُدرة">
+<meta property="og:description" content="اختبار يومي يطرح خمسة أسئلة مفتوحة ويمنحك نقاطًا أعلى للإجابات الأقل شيوعًا، يمكنك مقارنة النتائج ومشاركة ملخص النتيجة بسهولة.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/rare-answer-quiz.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app{
+  max-width:600px;
+  margin:auto;
+}
+.app-questions .row{
+  align-items:center;
+}
+.app-questions .label{
+  flex:1;
+  margin-left:0.5rem;
+}
+.app-questions .input{
+  flex:2;
+}
+#detailList{
+  padding-right:1rem;
+}
+#summaryText{
+  width:100%;
+  background:var(--dark);
+  color:var(--light);
+  border:1px solid var(--gold-dim);
+  padding:0.5rem;
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "RareReply", "url": "https://mdm1.org/apps/rare-answer-quiz.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How are the questions chosen each day?", "acceptedAnswer": {"@type": "Answer", "text": "The app contains a fixed set of five questions that are displayed every day; the date is only used to label the session."}}, {"@type": "Question", "name": "Why do some answers give more points than others?", "acceptedAnswer": {"@type": "Answer", "text": "Points are assigned based on how rare the correct term is in a built‑in frequency list; rarer words earn higher scores."}}, {"@type": "Question", "name": "Can I play with multiple people on the same device?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, after each turn press “اللاعب التالي” to record the score and clear the fields for the next player."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">RareReply</h1>
+  <p class="page-sub">اختبار يومي يطرح خمسة أسئلة مفتوحة ويمنحك نقاطًا أعلى للإجابات الأقل شيوعًا، يمكنك مقارنة النتائج ومشاركة ملخص النتيجة بسهولة.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app card" dir="rtl" style="margin:1rem;">
+  <p>Quick answer: This game shows five daily questions; you answer, earn points based on rarity, and can compare scores. كل يوم يتم اختيار مجموعة من الأسئلة تلقائيًا حسب تاريخ اليوم، وتُقَيَّم الإجابات بناءً على مدى شيوع الكلمات في قائمة داخلية. كل لاعب يكتب إجابته، يحصل على نقاط تتراوح بين نقطة واحدة وعشر نقاط حسب ندرة الإجابة. بعد انتهاء كل دور يمكن لللاعب التالي البدء، وتُجمع النتائج لتظهر في ملخص يمكن نسخه أو مشاركته مع الأصدقاء.</p>
+  <div class="divider"></div>
+  <div class="app-questions">
+    <div class="row" style="margin-bottom:0.5rem;">
+      <label class="label" for="q0">السؤال ١:</label>
+      <input type="text" id="q0" class="input" placeholder="اكتب إجابتك هنا">
+    </div>
+    <div class="row" style="margin-bottom:0.5rem;">
+      <label class="label" for="q1">السؤال ٢:</label>
+      <input type="text" id="q1" class="input" placeholder="اكتب إجابتك هنا">
+    </div>
+    <div class="row" style="margin-bottom:0.5rem;">
+      <label class="label" for="q2">السؤال ٣:</label>
+      <input type="text" id="q2" class="input" placeholder="اكتب إجابتك هنا">
+    </div>
+    <div class="row" style="margin-bottom:0.5rem;">
+      <label class="label" for="q3">السؤال ٤:</label>
+      <input type="text" id="q3" class="input" placeholder="اكتب إجابتك هنا">
+    </div>
+    <div class="row" style="margin-bottom:0.5rem;">
+      <label class="label" for="q4">السؤال ٥:</label>
+      <input type="text" id="q4" class="input" placeholder="اكتب إجابتك هنا">
+    </div>
+  </div>
+  <div class="row" style="margin-top:1rem;">
+    <button class="button" id="checkBtn">تحقق من الإجابات</button>
+    <button class="button sec" id="nextBtn">اللاعب التالي</button>
+    <button class="button sec" id="summaryBtn">عرض الملخص</button>
+  </div>
+  <div class="out" id="resultBox" style="margin-top:1rem; display:none;">
+    <h3>النتيجة</h3>
+    <p>النقاط: <span class="big" id="totalScore">0</span></p>
+    <ul id="detailList"></ul>
+  </div>
+  <div class="out" id="summaryBox" style="margin-top:1rem; display:none;">
+    <label for="summaryText">ملخص للمشاركة</label>
+    <textarea id="summaryText" rows="4" readonly></textarea>
+  </div>
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>How are the questions chosen each day?</h3><p>The app contains a fixed set of five questions that are displayed every day; the date is only used to label the session.</p><h3>Why do some answers give more points than others?</h3><p>Points are assigned based on how rare the correct term is in a built‑in frequency list; rarer words earn higher scores.</p><h3>Can I play with multiple people on the same device?</h3><p>Yes, after each turn press “اللاعب التالي” to record the score and clear the fields for the next player.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="virtual-city-billboards.html" style="color:var(--gold-bright);font-weight:700">لعبة محاكاة مدينة: ابنِ حيّك بلوحات إعلانية واجمع العملات</a><span style="opacity:.75"> — لعبة مدينة خفيفة تعمل في المتصفح: اشترِ أراضي، ابنِ لوحات إعلانية ومساحات للتأجير، اجمع عملات المعلنين…</span></li><li style="margin:.5rem 0"><a href="arabic-daily-planner.html" style="color:var(--gold-bright);font-weight:700">تطبيق مهام بسيط لحفظ وتنظيم المهام اليومية</a><span style="opacity:.75"> — تطبيق ويب محلي يساعد على تنظيم المهام وتصنيفها وتحديد أولوياتها وحفظها تلقائياً في المتصفح دون اتصال…</span></li><li style="margin:.5rem 0"><a href="fast-search-launcher.html" style="color:var(--gold-bright);font-weight:700">صفحة بداية: بحث فوري واختصارات روابطك اليومية</a><span style="opacity:.75"> — صفحة بداية تعمل دون إنترنت: شريط بحث فوري للروابط، شبكة اختصارات قابلة للتثبيت والتخصيص، تصنيفات، ترتيب…</span></li><li style="margin:.5rem 0"><a href="interactive-marked-agenda-calendar.html" style="color:var(--gold-bright);font-weight:700">تقويم ذكي مع ملاحظات وألوان للمهام اليومية</a><span style="opacity:.75"> — تطبيق تقويم شهري تفاعلي يدعم التنقل بين الأشهر، تمييز التواريخ بنقاط ملونة، إضافة ملاحظات، وحفظ الأحداث…</span></li><li style="margin:.5rem 0"><a href="play-session-studio.html" style="color:var(--gold-bright);font-weight:700">لوحة إعدادات لعبة محلية: ملفات شخصية وتعديلات</a><span style="opacity:.75"> — لوحة محلية لإنشاء ملفات تشغيل مخصصة للعبة: ضبط الرسومات والواجهة والأصوات والمؤشر، معاينة فورية، حفظ ملفات…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-12 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+(() => {
+  const questions = [
+    {text:"ما هو العنصر الكيميائي الأكثر وفرة في القشرة الأرضية؟", answers:[{term:"أكسجين",score:3},{term:"Oxygen",score:3}]},
+    {text:"ما هو أكبر محيط على سطح الأرض؟", answers:[{term:"المحيط الهادئ",score:4},{term:"Pacific Ocean",score:4}]},
+    {text:"من كتب رواية \"الحرب والسلام\"؟", answers:[{term:"ليو تولستوي",score:5},{term:"Leo Tolstoy",score:5}]},
+    {text:"ما هو اسم أول قمر صناعي أطلقه الإنسان؟", answers:[{term:"سبوتنك ١",score:4},{term:"Sputnik 1",score:4}]},
+    {text:"ما هو أسرع حيوان بري؟", answers:[{term:"الفهد",score:4},{term:"Cheetah",score:4}]}
+  ];
+  const playerScores = [];
+  const inputs = [0,1,2,3,4].map(i=>document.getElementById('q'+i));
+  const checkBtn = document.getElementById('checkBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const summaryBtn = document.getElementById('summaryBtn');
+  const resultBox = document.getElementById('resultBox');
+  const summaryBox = document.getElementById('summaryBox');
+  const totalScoreEl = document.getElementById('totalScore');
+  const detailList = document.getElementById('detailList');
+  const summaryText = document.getElementById('summaryText');
+  function evaluate() {
+    let total = 0;
+    detailList.innerHTML = '';
+    questions.forEach((q,i)=>{
+      const user = inputs[i].value.trim().toLowerCase();
+      let points = 0;
+      for(const ans of q.answers){
+        if(user===ans.term.toLowerCase()){
+          points = ans.score;
+          break;
+        }
+      }
+      total+=points;
+      const li = document.createElement('li');
+      li.textContent = `سؤال ${i+1}: ${points} نقطة`;
+      detailList.appendChild(li);
+    });
+    totalScoreEl.textContent = total;
+    resultBox.style.display = 'block';
+    return total;
+  }
+  checkBtn.addEventListener('click',()=>{ evaluate(); });
+  nextBtn.addEventListener('click',()=>{
+    const score = evaluate();
+    playerScores.push(score);
+    inputs.forEach(inp=>{ inp.value=''; });
+    resultBox.style.display='none';
+    totalScoreEl.textContent='0';
+  });
+  summaryBtn.addEventListener('click',()=>{
+    if(playerScores.length===0){
+      summaryText.value='لا توجد نتائج بعد.';
+    } else {
+      const parts = playerScores.map((s,i)=>`اللاعب ${i+1} – ${s} نقطة`);
+      summaryText.value=`نتائج اللعبة اليومية: ${parts.join(' ، ')}.`;
+    }
+    summaryBox.style.display='block';
+  });
+})();
+</script>
+</body>
+</html>

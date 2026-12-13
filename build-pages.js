@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const { seoHead, richTitle, writeSitemapPages, ensureRobotsSitemap } = require('./scripts/seo-meta');
 const { findProblems, findBodyProblems, repairQuotes } = require('./scripts/page_quality');
+const { generateIndexHTML } = require('./scripts/page-index');
 
 // صفحات معزولة عمدًا (انظر data/excluded-pages.json): تبقى خارج الفهرس والـ sitemap
 const excludedSlugs = new Set(
@@ -214,64 +215,6 @@ function generatePageHTML(pageNumber, title, description, quote, customBody = ''
 </body>
 </html>`;
   return template;
-}
-
-function generateIndexHTML(pages) {
-  const today = new Date().toLocaleDateString('ar-EG', {
-    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
-  });
-
-  const items = pages
-    .slice()
-    .reverse()
-    .map(p => {
-      const d = new Date(p.date).toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
-      return `      <li class="tl-item">
-        <div class="tl-date">صفحة #${p.number}</div>
-        <div class="tl-title"><a href="${p.slug}.html" class="glow-gold">${p.title}</a></div>
-        <div class="tl-text">${d}</div>
-      </li>`;
-    })
-    .join('\n');
-
-  return `<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>كل صفحات MDM1 | خطط المشاريع الرقمية والمحتوى</title>
-  <meta name="description" content="فهرس كل صفحات MDM1: خطط مشاريع رقمية كاملة وصفحات المشروع والمجتمع، مرتبة من الأحدث إلى الأقدم لتصل بسرعة إلى ما تبحث عنه.">
-  <link rel="canonical" href="https://mdm1.org/pages/index.html">
-  <link rel="stylesheet" href="../css/global.css">
-  <link rel="stylesheet" href="../css/pages.css">
-</head>
-<body>
-  <div id="particles"></div>
-
-  <nav class="navbar">
-    <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
-    <a href="https://mdm1.org/index.html" class="nav-back">الرئيسية</a>
-  </nav>
-
-  <header class="page-hero reveal">
-    <div class="page-label">MDM1 · الأرشيف</div>
-    <h1 class="page-title">كل الصفحات</h1>
-    <p class="page-sub">آخر تحديث: ${today} · إجمالي الصفحات: ${pages.length}</p>
-  </header>
-
-  <main class="page-content">
-    <ul class="timeline reveal">
-${items}
-    </ul>
-  </main>
-
-  <footer class="page-footer">
-    ✦ MDM1 · إجمالي الصفحات: ${pages.length} ✦
-  </footer>
-
-  <script src="../js/global.js"></script>
-</body>
-</html>`;
 }
 
 if (!fs.existsSync('pages')) fs.mkdirSync('pages', { recursive: true });

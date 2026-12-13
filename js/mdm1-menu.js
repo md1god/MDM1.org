@@ -40,9 +40,32 @@
       if (open) panel.classList.add('is-open');
       else panel.classList.remove('is-open');
       btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      panel.setAttribute('aria-hidden', open ? 'false' : 'true');
+      if ('inert' in panel) panel.inert = !open;
+      if (open && input) {
+        try { input.focus({ preventScroll: true }); } catch (e) { try { input.focus(); } catch (ignored) {} }
+      }
     }
 
     if (!btn.hasAttribute('aria-expanded')) setOpen(false);
+    else setOpen(panel.classList.contains('is-open'));
+
+    function normalizePath(pathname) {
+      var p = String(pathname || '');
+      try { p = decodeURIComponent(p); } catch (e) { /* keep the raw path */ }
+      if (p.endsWith('/index.html')) p = p.slice(0, -10) || '/';
+      if (p.length > 1 && p.endsWith('/')) p = p.slice(0, -1);
+      return p;
+    }
+    var currentPath = normalizePath(window.location.pathname);
+    panel.querySelectorAll('a[href]').forEach(function (link) {
+      var url;
+      try { url = new URL(link.getAttribute('href'), window.location.href); } catch (e) { return; }
+      if (url.origin === window.location.origin && normalizePath(url.pathname) === currentPath) {
+        link.classList.add('is-current');
+        link.setAttribute('aria-current', 'page');
+      }
+    });
 
     // Older pages bind their own toggle in an inline handler. If that handler
     // already flipped the panel during this click, don't flip it again (two

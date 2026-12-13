@@ -168,3 +168,70 @@ body {
 
 /* ==================== PARTICLES CONTAINER ==================== */
 .mdm1-particles{ position: fixed; inset:0; z-index: 0; pointer-events: none; }
+#particles{ position: fixed; inset:0; z-index: 0; pointer-events: none; }
+#particles canvas, .mdm1-particles canvas{ display:block; width:100%; height:100%; }
+
+/* ==================== SITE BAR (شريط الموقع — كالواجهة) ==================== */
+.mdm1-sitebar{
+  position: sticky; top: 0; z-index: 900;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: .6rem 1.25rem;
+  background: rgba(5,4,3,.92);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(201,168,76,.25);
+}
+.mdm1-sitebar__brand{
+  display: inline-flex; align-items: center; gap: .55rem;
+  color: var(--gold-bright); font-weight: 900; font-size: 1.05rem;
+  text-decoration: none; white-space: nowrap;
+}
+.mdm1-sitebar__brand span{ color: var(--gold); }
+.mdm1-sitebar__eye{ width:34px; height:34px; border-radius:50%; object-fit:cover; border:1px solid rgba(201,168,76,.5); box-shadow:0 0 12px rgba(201,168,76,.25); }
+.mdm1-sitebar__nav{ display:flex; gap:.35rem; overflow-x:auto; scrollbar-width:none; }
+.mdm1-sitebar__nav::-webkit-scrollbar{ display:none; }
+.mdm1-sitebar__nav a{
+  color: var(--light); text-decoration: none; white-space: nowrap;
+  padding: .45rem .8rem; border-radius: 999px; font-size: .9rem;
+}
+.mdm1-sitebar__nav a:hover{ background: rgba(201,168,76,.12); color: var(--gold-bright); }
+@media (max-width: 640px){
+  .mdm1-sitebar{ padding: .55rem .9rem; }
+  .mdm1-sitebar__nav a{ padding: .4rem .65rem; font-size: .85rem; }
+}
+
+/* ==================== GOLD COIN (عملة ذهبية بعين حورس) ==================== */
+.mdm1-coin{
+  display:inline-flex; align-items:center; justify-content:center;
+  width:34px; height:34px; border-radius:50%; flex:none;
+  border:2px solid var(--gold);
+  background: radial-gradient(circle at 35% 30%, #2a1c00, #000 75%);
+  box-shadow: 0 0 14px rgba(201,168,76,.45), inset 0 0 8px rgba(201,168,76,.25);
+  font-size: 1rem; line-height:1;
+  animation: mdm1CoinSpin 7s ease-in-out infinite;
+}
+@keyframes mdm1CoinSpin{
+  0%,100%{ transform: rotateY(0deg); }
+  50%{ transform: rotateY(38deg); }
+}
+.coin-badge{
+  width: 120px; height: 120px; border-radius: 50%;
+  border: 3px solid var(--gold);
+  display: flex; align-items: center; justify-content: center; flex-direction: column;
+  margin: 1.5rem auto;
+  font-family: 'Cinzel', serif; font-weight: 900; font-size: 1.1rem; color: var(--gold);
+  box-shadow: 0 0 30px var(--gold-dim), inset 0 0 20px rgba(201,168,76,.1);
+  background: radial-gradient(circle, #1a0e00, #000);
+  text-shadow: 0 0 15px var(--gold);
+}
+.coin-badge .sub{ font-size: .6rem; letter-spacing: 3px; opacity: .7; margin-top: .2rem; }
+
+/* ==================== EYE OF HORUS SEPARATOR (فواصل الواجهة) ==================== */
+.eye-sep{
+  text-align: center; padding: 3rem 0; font-size: 3rem; color: var(--gold);
+  position: relative; line-height: 1;
+}
+.eye-sep::before, .eye-sep::after{
+  content: ''; display: inline-block; width: 25%; height: 1px; vertical-align: middle;
+}
+.eye-sep::before{ background: linear-gradient(to right, transparent, var(--gold-dim)); margin-left: 1rem; }
+.eye-sep::after{ background: linear-gradient(to left, transparent, var(--gold-dim)); margin-right: 1rem; }

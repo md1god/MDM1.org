@@ -52,6 +52,9 @@
     }
     return settingsP.then(function (j) { return j && j.external && typeof j.external[name] === "boolean" ? j.external[name] : true; });
   }
+  // The sign-in dialog uses this to hide providers that are switched off in Supabase,
+  // so visitors never see a button that can only fail.
+  window.oauthProviderEnabled = providerEnabled;
 
   // OAuth runs in a small popup (a new tab on phones) so the page the visitor is on is never reloaded: the background
   // music keeps playing and nothing is lost. If the browser blocks the popup we fall back to the normal redirect.

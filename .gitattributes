@@ -1,0 +1,4 @@
+# Vendored browser bundles are served byte-for-byte and pages pin their exact
+# SHA-384 SRI hashes. Treat them as binary so a Windows checkout
+# (core.autocrlf=true) cannot rewrite CRLF and invalidate the deployed hashes.
+js/vendor/** -text

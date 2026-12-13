@@ -63,7 +63,7 @@
           <div style="font-size:0.75rem; color:var(--gold-dim); margin-top:0.3rem;">3 مستويات</div>
         </div>
       </div>
-      <button class="cta-btn" onclick="startQuiz()">🚀 ابدأ الاختبار</button>
+      <button class="cta-btn" data-quiz-action="startQuiz">🚀 ابدأ الاختبار</button>
     </div>
   </div>
 
@@ -118,7 +118,7 @@
     "></div>
 
     <div style="text-align:center; margin-top:1.5rem;">
-      <button id="next-btn" onclick="nextQuestion()" style="display:none;" class="cta-btn">
+      <button id="next-btn" data-quiz-action="nextQuestion" style="display:none;" class="cta-btn">
         التالي ←
       </button>
     </div>
@@ -140,7 +140,7 @@
     </div>
     <div class="verse" id="result-verse" style="margin:2rem auto;"></div>
     <div style="display:flex; gap:1rem; justify-content:center; flex-wrap:wrap; margin-top:2rem;">
-      <button class="cta-btn" onclick="restartQuiz()">🔄 حاول مجدداً</button>
+      <button class="cta-btn" data-quiz-action="restartQuiz">🔄 حاول مجدداً</button>
       <a href="game.html" class="nav-back" style="display:inline-flex; align-items:center; padding:0.9rem 2rem;">
         🎮 جرّب اللعبة
       </a>
@@ -464,6 +464,13 @@ function restartQuiz() {
   document.getElementById('screen-result').style.display = 'none';
   startQuiz();
 }
+
+document.querySelectorAll('[data-quiz-action]').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    var fn = window[btn.getAttribute('data-quiz-action')];
+    if (typeof fn === 'function') fn();
+  });
+});
 </script>
 </body>
 </html>
