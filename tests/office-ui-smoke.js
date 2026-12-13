@@ -237,10 +237,19 @@ function mockedIndex(html, data, autofillValue) {
     const reduced = await page.evaluate(() => ({ transition: getComputedStyle(document.querySelector('.workspace-quick')).transitionDuration }));
     if (reduced.transition !== '0s') fail(label + ': reduced-motion mode did not disable workspace animation (' + reduced.transition + ')');
     else ok('reduced-motion mode disables workspace animation');
+    const sceneReadyForFixture = await page.waitForFunction(() => {
+      const api = window.MDM1Office3D && window.MDM1Office3D.status();
+      const idle = document.getElementById('office3dIdlePrompt');
+      return Boolean(api && api.employees > 0 && idle && idle.hidden);
+    }, undefined, { timeout: 10000 }).then(() => true).catch(() => false);
+    if (!sceneReadyForFixture) fail(label + ': 3D office did not sync fixture employees/tasks before the idle prompt check');
     const idleHidden = await page.evaluate(() => document.getElementById('office3dIdlePrompt')?.hidden);
     if (!idleHidden) fail(label + ': idle-work prompt appears despite open tasks in the fixture');
     else ok('idle-work prompt stays hidden while real tasks are open');
-    const scene = await page.waitForFunction(() => !!window.MDM1Office3D && !!document.getElementById('office3dCanvas') && window.MDM1Office3D.status().framesRendered > 0, { timeout: 10000 }).then(() => true).catch(() => false);
+    const scene = await page.waitForFunction(() => {
+      const api = window.MDM1Office3D && window.MDM1Office3D.status();
+      return Boolean(api && api.framesRendered > 0 && api.employees > 0 && document.getElementById('office3dCanvas'));
+    }, undefined, { timeout: 10000 }).then(() => true).catch(() => false);
     if (!scene) fail(label + ': 3D office viewer did not load');
     else {
       const info = await page.evaluate(() => ({ canvas: !!document.querySelector('#office3dShell canvas'), names: document.querySelectorAll('#office3dNameplates button').length, controls: !!document.getElementById('office3dReset'), api: window.MDM1Office3D.status() }));
