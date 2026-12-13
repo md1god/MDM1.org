@@ -1207,9 +1207,9 @@
       return Promise.resolve(jsonResponse({ ok: true, enabled: settings.autoTrustEnabled, categories: trustReport() }));
     }
     if (method === 'GET' && path === '/api/models') {
-      return Promise.all([listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true), listCloudModels(true)]).then(function (r) {
+      return Promise.all([listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true), listOpenAiModels(true), listCloudModels(true)]).then(function (r) {
         var mode = currentMode();
-        var listing = mode === 'cloud' ? r[4] : mode === 'zen' ? r[1] : mode === 'groq' ? r[2] : mode === 'openrouter' ? r[3] : r[0];
+        var listing = mode === 'cloud' ? r[5] : mode === 'zen' ? r[1] : mode === 'groq' ? r[2] : mode === 'openrouter' ? r[3] : mode === 'openai' ? r[4] : r[0];
         var rankedModels = sortModelsOverall ? sortModelsOverall(listing.models || [], mode) : (listing.models || []);
         var rankedFreeModels = sortModelsOverall ? sortModelsOverall(listing.free || [], mode) : (listing.free || []);
         var ids = rankedModels.map(function (x) { return typeof x === 'string' ? x : x.id; });
@@ -1224,7 +1224,8 @@
             local: { connected: r[0].connected, freeModels: r[0].free.length },
             zen: { connected: r[1].connected, freeModels: r[1].free.length },
             groq: { connected: r[2].connected, freeModels: r[2].free.length, error: r[2].error },
-            openrouter: { connected: r[3].connected, freeModels: r[3].free.length, error: r[3].error }
+            openrouter: { connected: r[3].connected, freeModels: r[3].free.length, error: r[3].error },
+            openai: { connected: r[4].connected, freeModels: 0, error: r[4].error, paidOnly: true }
           },
           assignments: roleAssignments(ids, mode),
           benchmarks: benchmarkReport(),

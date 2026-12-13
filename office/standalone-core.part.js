@@ -76,7 +76,14 @@
     groqBase: (CFG.groq && CFG.groq.baseUrl) || 'https://api.groq.com/openai/v1',
     openrouterKey: '',
     openrouterBase: (CFG.openrouter && CFG.openrouter.baseUrl) || 'https://openrouter.ai/api/v1',
+    openaiKey: '',
+    openaiBase: (CFG.openai && CFG.openai.baseUrl) || 'https://api.openai.com/v1',
+    openaiModel: '',
     freeOnly: true,
+    /* Hard spend and request-size guards. 0 = no monthly cap. The cap is
+       checked before every model request and never silently raised. */
+    monthlyBudgetUsd: 0,
+    maxRequestChars: 24000,
     modelOverrides: {},
     /* Model lab: only benchmark-passed models are auto-assigned to roles. */
     useBenchmarks: true,
@@ -109,12 +116,15 @@
     lastError: null
   };
   var settings = Object.assign({}, defaultSettings, readLS(LS_SETTINGS, {}));
+  settings.monthlyBudgetUsd = Math.max(0, num(settings.monthlyBudgetUsd, 0));
+  settings.maxRequestChars = Math.min(200000, Math.max(2000, num(settings.maxRequestChars, 24000)));
   /* Older sessions could store a bare provider origin (e.g. https://api.groq.com)
      instead of the OpenAI-compatible API path. Repair it on load so model
      listing and chat calls use the real endpoint. */
   if (/^https:\/\/opencode\.ai\/?$/i.test(settings.zenBase)) settings.zenBase = defaultSettings.zenBase;
   if (/^https:\/\/api\.groq\.com\/?$/i.test(settings.groqBase)) settings.groqBase = defaultSettings.groqBase;
   if (/^https:\/\/openrouter\.ai\/?$/i.test(settings.openrouterBase)) settings.openrouterBase = defaultSettings.openrouterBase;
+  if (/^https:\/\/api\.openai\.com\/?$/i.test(settings.openaiBase)) settings.openaiBase = defaultSettings.openaiBase;
   /* The old local HTTP bridge/password is gone. The local provider now means
      the browser WebGPU model from https://mdm1.org/assistant/. */
   if (settings.localPassword) settings.localPassword = '';
@@ -424,6 +434,24 @@
       tokens += num(u.tokens, 0);
     });
     return { limited: limited, calls: calls, tokens: tokens };
+  }
+  /* Monthly model budget is a hard pre-flight gate. Cost is recorded from the
+     provider's own token usage when available and from the model price table;
+     an unknown price never becomes invented spend. */
+  function budgetStatus() {
+    var budgetUsd = Math.max(0, num(settings.monthlyBudgetUsd, 0));
+    var spentUsd = Math.max(0, num(state.usageStats && state.usageStats.totalCostUsd, 0));
+    var remainingUsd = budgetUsd > 0 ? Math.max(0, budgetUsd - spentUsd) : null;
+    return {
+      budgetUsd: budgetUsd,
+      spentUsd: spentUsd,
+      remainingUsd: remainingUsd,
+      exhausted: budgetUsd > 0 && spentUsd >= budgetUsd,
+      maxRequestChars: Math.max(2000, num(settings.maxRequestChars, 24000))
+    };
+  }
+  function requestChars(systemPrompt, messages) {
+    return String(systemPrompt || '').length + (messages || []).reduce(function (a, m) { return a + String(m && m.text || '').length; }, 0);
   }
   /* Earned trust is measured from the CEO's own approval decisions. It is
      reported honestly and never grants automatic execution in this build:
@@ -789,7 +817,7 @@
   /* ── model keys follow the Google account ────────────────────────────────
      Keys are saved to the signed-in account (via the relay) whenever they change
      and restored on any device that lacks them, so they are entered only once. */
-  var ACCOUNT_KEY_FIELDS = ['zenKey', 'groqKey', 'openrouterKey'];
+  var ACCOUNT_KEY_FIELDS = ['zenKey', 'groqKey', 'openrouterKey', 'openaiKey'];
   var accountKeysPushTimer = null;
   function googleReadyNow() {
     var A = window.MDM1Auth;
@@ -1008,7 +1036,7 @@
      state.secretVault; the PBKDF2-150k passphrase is never stored. After a
      reload the owner unlocks the vault in memory. Only an explicit disconnect
      deletes a key — opening a panel, testing, or reloading never does.       */
-  var SECRET_FIELDS = ['zenKey', 'groqKey', 'openrouterKey', 'relaySecret', 'syncSecret', 'discordWebhook'];
+  var SECRET_FIELDS = ['zenKey', 'groqKey', 'openrouterKey', 'openaiKey', 'relaySecret', 'syncSecret', 'discordWebhook'];
   var runtimeVault = { key: null, data: {} };
   var pendingVaultMigration = false;
   SECRET_FIELDS.forEach(function (field) {
@@ -1246,7 +1274,7 @@
     }).catch(function (e) { return { ok: false, error: e.message || 'كلمة المرور غير صحيحة.' }; });
   }
   var PROVIDER_SECRET_FIELDS = {
-    zen: 'zenKey', groq: 'groqKey', openrouter: 'openrouterKey', relay: 'relaySecret', sync: 'syncSecret', all: null
+    zen: 'zenKey', groq: 'groqKey', openrouter: 'openrouterKey', openai: 'openaiKey', relay: 'relaySecret', sync: 'syncSecret', all: null
   };
   function disconnectProvider(provider) {
     var field = Object.prototype.hasOwnProperty.call(PROVIDER_SECRET_FIELDS, provider) ? PROVIDER_SECRET_FIELDS[provider] : undefined;
@@ -1259,7 +1287,7 @@
       logAudit('provider_disconnected', 'owner', 'Provider disconnected', { provider: provider, field: field });
     }
     providerCache[provider] = null; providerCache[provider + 'At'] = 0;
-    if (typeof clearChatHealth === 'function') clearChatHealth(field === null ? null : (field === 'zenKey' ? 'zen' : field === 'groqKey' ? 'groq' : field === 'openrouterKey' ? 'openrouter' : provider));
+    if (typeof clearChatHealth === 'function') clearChatHealth(field === null ? null : (field === 'zenKey' ? 'zen' : field === 'groqKey' ? 'groq' : field === 'openrouterKey' ? 'openrouter' : field === 'openaiKey' ? 'openai' : provider));
     if (field === null || !SECRET_FIELDS.some(function (f) { return Boolean(secret(f)); })) forgetVaultKey();
     return persistSecrets().then(function (r) { return { ok: true, fields: r.fields || [], removed: Boolean(r.removed) }; });
   }
@@ -1499,7 +1527,7 @@
     { id: 'huggingface', label: 'Hugging Face', field: null, rx: /^hf_[A-Za-z0-9]{20,}$/, keyUrl: 'https://huggingface.co/settings/tokens' },
     { id: 'anthropic', label: 'Anthropic', field: null, rx: /^sk-ant-[A-Za-z0-9_-]{16,}$/, keyUrl: 'https://console.anthropic.com/settings/keys' },
     { id: 'gemini', label: 'Google Gemini', field: null, rx: /^AIza[0-9A-Za-z_-]{35}$/, keyUrl: 'https://aistudio.google.com/apikey' },
-    { id: 'openai', label: 'OpenAI', field: null, rx: /^sk-(?:proj-)?[A-Za-z0-9_-]{20,}$/, keyUrl: 'https://platform.openai.com/api-keys' }
+    { id: 'openai', label: 'OpenAI', field: 'openaiKey', rx: /^sk-(?:proj-)?[A-Za-z0-9_-]{20,}$/, keyUrl: 'https://platform.openai.com/api-keys' }
   ];
   function detectKeyProvider(value) {
     var v = String(value == null ? '' : value).trim();

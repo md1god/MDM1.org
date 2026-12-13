@@ -1721,13 +1721,13 @@
   /* ── bootstrap payload ────────────────────────────────────────────────── */
   function buildBootstrap() {
     var assignments = roleAssignments([]);
-    return Promise.all([listLocalModels(), listZenModels(), listGroqModels(), listOpenRouterModels(), listCloudModels()]).then(function (results) {
-      var local = results[0], zen = results[1], groq = results[2], or = results[3], cloud = results[4];
+    return Promise.all([listLocalModels(), listZenModels(), listGroqModels(), listOpenRouterModels(), listOpenAiModels(), listCloudModels()]).then(function (results) {
+      var local = results[0], zen = results[1], groq = results[2], or = results[3], openai = results[4], cloud = results[5];
       var mode = currentMode();
-      var listing = mode === 'cloud' ? cloud : mode === 'zen' ? zen : mode === 'groq' ? groq : mode === 'openrouter' ? or : local;
+      var listing = mode === 'cloud' ? cloud : mode === 'zen' ? zen : mode === 'groq' ? groq : mode === 'openrouter' ? or : mode === 'openai' ? openai : local;
       var free = listing.free || [];
       var allIds = (listing.models || []).map(function (m) { return m.id; });
-      assignments = roleAssignments(allIds, mode === 'cloud' ? 'cloud' : mode === 'groq' ? 'groq' : mode === 'openrouter' ? 'openrouter' : mode);
+      assignments = roleAssignments(allIds, mode === 'cloud' ? 'cloud' : mode === 'groq' ? 'groq' : mode === 'openrouter' ? 'openrouter' : mode === 'openai' ? 'openai' : mode);
       /* A key or a successful /models request is not proof that chat works.
          Only a recorded successful completion may make the office advertise a
          live model. This prevents the UI from calling demo/fallback replies
@@ -1765,9 +1765,11 @@
           zen: { connected: zen.connected, error: zen.error, modelCount: zen.models.length },
           groq: { connected: groq.connected, error: groq.error, freeModels: groq.free.length },
           openrouter: { connected: or.connected, error: or.error, freeModels: or.free.length },
+          openai: { connected: openai.connected, error: openai.error, freeModels: 0, paidOnly: true },
           chatHealth: providerChatHealth,
           freeModels: free,
           quota: quotaSummary(),
+          budget: budgetStatus(),
           quality: { enabled: settings.qualityGate, reports: num(state.qualityReports && state.qualityReports.length, 0), lastStatus: (state.qualityReports && state.qualityReports[0] && state.qualityReports[0].status) || null },
           benchmarks: benchmarkReport().slice(0, 200),
           vault: vaultStatus(),
@@ -1793,10 +1795,10 @@
 
   function healthCheck() {
     return Promise.all([
-      listCloudModels(true), listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true)
+      listCloudModels(true), listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true), listOpenAiModels(true)
     ]).then(function (r) {
       var mode = currentMode();
-      var listing = mode === 'cloud' ? r[0] : mode === 'local' ? r[1] : mode === 'zen' ? r[2] : mode === 'groq' ? r[3] : mode === 'openrouter' ? r[4] : null;
+      var listing = mode === 'cloud' ? r[0] : mode === 'local' ? r[1] : mode === 'zen' ? r[2] : mode === 'groq' ? r[3] : mode === 'openrouter' ? r[4] : mode === 'openai' ? r[5] : null;
       var connected = mode === 'demo' ? false : mode === 'local'
         ? Boolean(listing && (listing.connected || listing.quick))
         : Boolean(listing && listing.connected && providerConfigured(mode));
@@ -1809,7 +1811,8 @@
         local: { connected: Boolean(r[1].connected || r[1].quick), quick: Boolean(r[1].quick), webgpu: Boolean(r[1].webgpu), profile: settings.browserProfile, error: r[1].error || null, models: (r[1].models || []).length },
         zen: { connected: Boolean(r[2].connected), error: r[2].error || null, models: (r[2].models || []).length },
         groq: { connected: Boolean(r[3].connected), error: r[3].error || null, freeModels: (r[3].free || []).length },
-        openrouter: { connected: Boolean(r[4].connected), error: r[4].error || null, freeModels: (r[4].free || []).length }
+        openrouter: { connected: Boolean(r[4].connected), error: r[4].error || null, freeModels: (r[4].free || []).length },
+        openai: { connected: Boolean(r[5].connected), error: r[5].error || null, paidOnly: true }
       };
       var lines = [
         connected ? '🟢 النموذج الحي: متصل (' + mode + ')' : '🔴 النموذج الحي: غير متصل — الردود ستكون بديلة ومُسمّدة بوضوح.',

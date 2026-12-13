@@ -638,7 +638,14 @@
     groqBase: (CFG.groq && CFG.groq.baseUrl) || 'https://api.groq.com/openai/v1',
     openrouterKey: '',
     openrouterBase: (CFG.openrouter && CFG.openrouter.baseUrl) || 'https://openrouter.ai/api/v1',
+    openaiKey: '',
+    openaiBase: (CFG.openai && CFG.openai.baseUrl) || 'https://api.openai.com/v1',
+    openaiModel: '',
     freeOnly: true,
+    /* Hard spend and request-size guards. 0 = no monthly cap. The cap is
+       checked before every model request and never silently raised. */
+    monthlyBudgetUsd: 0,
+    maxRequestChars: 24000,
     modelOverrides: {},
     /* Model lab: only benchmark-passed models are auto-assigned to roles. */
     useBenchmarks: true,
@@ -671,12 +678,15 @@
     lastError: null
   };
   var settings = Object.assign({}, defaultSettings, readLS(LS_SETTINGS, {}));
+  settings.monthlyBudgetUsd = Math.max(0, num(settings.monthlyBudgetUsd, 0));
+  settings.maxRequestChars = Math.min(200000, Math.max(2000, num(settings.maxRequestChars, 24000)));
   /* Older sessions could store a bare provider origin (e.g. https://api.groq.com)
      instead of the OpenAI-compatible API path. Repair it on load so model
      listing and chat calls use the real endpoint. */
   if (/^https:\/\/opencode\.ai\/?$/i.test(settings.zenBase)) settings.zenBase = defaultSettings.zenBase;
   if (/^https:\/\/api\.groq\.com\/?$/i.test(settings.groqBase)) settings.groqBase = defaultSettings.groqBase;
   if (/^https:\/\/openrouter\.ai\/?$/i.test(settings.openrouterBase)) settings.openrouterBase = defaultSettings.openrouterBase;
+  if (/^https:\/\/api\.openai\.com\/?$/i.test(settings.openaiBase)) settings.openaiBase = defaultSettings.openaiBase;
   /* The old local HTTP bridge/password is gone. The local provider now means
      the browser WebGPU model from https://mdm1.org/assistant/. */
   if (settings.localPassword) settings.localPassword = '';
@@ -986,6 +996,24 @@
       tokens += num(u.tokens, 0);
     });
     return { limited: limited, calls: calls, tokens: tokens };
+  }
+  /* Monthly model budget is a hard pre-flight gate. Cost is recorded from the
+     provider's own token usage when available and from the model price table;
+     an unknown price never becomes invented spend. */
+  function budgetStatus() {
+    var budgetUsd = Math.max(0, num(settings.monthlyBudgetUsd, 0));
+    var spentUsd = Math.max(0, num(state.usageStats && state.usageStats.totalCostUsd, 0));
+    var remainingUsd = budgetUsd > 0 ? Math.max(0, budgetUsd - spentUsd) : null;
+    return {
+      budgetUsd: budgetUsd,
+      spentUsd: spentUsd,
+      remainingUsd: remainingUsd,
+      exhausted: budgetUsd > 0 && spentUsd >= budgetUsd,
+      maxRequestChars: Math.max(2000, num(settings.maxRequestChars, 24000))
+    };
+  }
+  function requestChars(systemPrompt, messages) {
+    return String(systemPrompt || '').length + (messages || []).reduce(function (a, m) { return a + String(m && m.text || '').length; }, 0);
   }
   /* Earned trust is measured from the CEO's own approval decisions. It is
      reported honestly and never grants automatic execution in this build:
@@ -1351,7 +1379,7 @@
   /* ── model keys follow the Google account ────────────────────────────────
      Keys are saved to the signed-in account (via the relay) whenever they change
      and restored on any device that lacks them, so they are entered only once. */
-  var ACCOUNT_KEY_FIELDS = ['zenKey', 'groqKey', 'openrouterKey'];
+  var ACCOUNT_KEY_FIELDS = ['zenKey', 'groqKey', 'openrouterKey', 'openaiKey'];
   var accountKeysPushTimer = null;
   function googleReadyNow() {
     var A = window.MDM1Auth;
@@ -1570,7 +1598,7 @@
      state.secretVault; the PBKDF2-150k passphrase is never stored. After a
      reload the owner unlocks the vault in memory. Only an explicit disconnect
      deletes a key — opening a panel, testing, or reloading never does.       */
-  var SECRET_FIELDS = ['zenKey', 'groqKey', 'openrouterKey', 'relaySecret', 'syncSecret', 'discordWebhook'];
+  var SECRET_FIELDS = ['zenKey', 'groqKey', 'openrouterKey', 'openaiKey', 'relaySecret', 'syncSecret', 'discordWebhook'];
   var runtimeVault = { key: null, data: {} };
   var pendingVaultMigration = false;
   SECRET_FIELDS.forEach(function (field) {
@@ -1808,7 +1836,7 @@
     }).catch(function (e) { return { ok: false, error: e.message || 'كلمة المرور غير صحيحة.' }; });
   }
   var PROVIDER_SECRET_FIELDS = {
-    zen: 'zenKey', groq: 'groqKey', openrouter: 'openrouterKey', relay: 'relaySecret', sync: 'syncSecret', all: null
+    zen: 'zenKey', groq: 'groqKey', openrouter: 'openrouterKey', openai: 'openaiKey', relay: 'relaySecret', sync: 'syncSecret', all: null
   };
   function disconnectProvider(provider) {
     var field = Object.prototype.hasOwnProperty.call(PROVIDER_SECRET_FIELDS, provider) ? PROVIDER_SECRET_FIELDS[provider] : undefined;
@@ -1821,7 +1849,7 @@
       logAudit('provider_disconnected', 'owner', 'Provider disconnected', { provider: provider, field: field });
     }
     providerCache[provider] = null; providerCache[provider + 'At'] = 0;
-    if (typeof clearChatHealth === 'function') clearChatHealth(field === null ? null : (field === 'zenKey' ? 'zen' : field === 'groqKey' ? 'groq' : field === 'openrouterKey' ? 'openrouter' : provider));
+    if (typeof clearChatHealth === 'function') clearChatHealth(field === null ? null : (field === 'zenKey' ? 'zen' : field === 'groqKey' ? 'groq' : field === 'openrouterKey' ? 'openrouter' : field === 'openaiKey' ? 'openai' : provider));
     if (field === null || !SECRET_FIELDS.some(function (f) { return Boolean(secret(f)); })) forgetVaultKey();
     return persistSecrets().then(function (r) { return { ok: true, fields: r.fields || [], removed: Boolean(r.removed) }; });
   }
@@ -2061,7 +2089,7 @@
     { id: 'huggingface', label: 'Hugging Face', field: null, rx: /^hf_[A-Za-z0-9]{20,}$/, keyUrl: 'https://huggingface.co/settings/tokens' },
     { id: 'anthropic', label: 'Anthropic', field: null, rx: /^sk-ant-[A-Za-z0-9_-]{16,}$/, keyUrl: 'https://console.anthropic.com/settings/keys' },
     { id: 'gemini', label: 'Google Gemini', field: null, rx: /^AIza[0-9A-Za-z_-]{35}$/, keyUrl: 'https://aistudio.google.com/apikey' },
-    { id: 'openai', label: 'OpenAI', field: null, rx: /^sk-(?:proj-)?[A-Za-z0-9_-]{20,}$/, keyUrl: 'https://platform.openai.com/api-keys' }
+    { id: 'openai', label: 'OpenAI', field: 'openaiKey', rx: /^sk-(?:proj-)?[A-Za-z0-9_-]{20,}$/, keyUrl: 'https://platform.openai.com/api-keys' }
   ];
   function detectKeyProvider(value) {
     var v = String(value == null ? '' : value).trim();
@@ -2865,7 +2893,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
      Fallback for devices without WebGPU. The weights are downloaded only after
      the owner presses «تحميل النموذج المحلي» once; later sessions load them
      from the browser cache. Inference runs in a Web Worker. */
-  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261212pwa164';
+  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261213pwa165';
   var CPU_MODELS = {
     qwen: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', name: 'Qwen2.5-0.5B-Instruct', dtype: 'q8', bytes: 520e6, minMemory: 4, label: 'Qwen2.5 0.5B · عربي (~520MB)' },
     smol: { id: 'HuggingFaceTB/SmolLM2-135M-Instruct', name: 'SmolLM2-135M-Instruct', dtype: 'q8', bytes: 142e6, minMemory: 2, label: 'SmolLM2 135M · إنجليزي فقط (~140MB)' }
@@ -3079,7 +3107,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
 
 
 /* ---- standalone-model.part.js ---- */
-  var providerCache = { cloud: null, cloudAt: 0, local: null, localAt: 0, zen: null, zenAt: 0, groq: null, groqAt: 0, openrouter: null, openrouterAt: 0 };
+  var providerCache = { cloud: null, cloudAt: 0, local: null, localAt: 0, zen: null, zenAt: 0, groq: null, groqAt: 0, openrouter: null, openrouterAt: 0, openai: null, openaiAt: 0 };
   /* A provider can list models successfully yet be unable to execute a chat
      call from this origin (Zen/CORS). Track real chat health separately so the
      badge and auto fallback never advertise a provider that cannot generate. */
@@ -3150,7 +3178,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
   }
   /* Providers that proved they can chat go first; unknown next; recently failed are skipped. */
   function autoProviderOrder() {
-    var base = ['zen', 'groq', 'openrouter'];
+    var base = ['zen', 'groq', 'openrouter', 'openai'];
     var proven = base.filter(function (m) { var h = providerChatHealth[m]; return h && h.ok === true && Date.now() - h.at < 6 * 3600 * 1000; });
     var rest = base.filter(function (m) { return proven.indexOf(m) === -1; });
     return proven.concat(rest);
@@ -3486,7 +3514,8 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     var cfg = {
       zen: { url: settings.zenBase, key: secret('zenKey'), label: 'Zen' },
       groq: { url: settings.groqBase, key: secret('groqKey'), label: 'Groq' },
-      openrouter: { url: settings.openrouterBase, key: secret('openrouterKey'), label: 'OpenRouter' }
+      openrouter: { url: settings.openrouterBase, key: secret('openrouterKey'), label: 'OpenRouter' },
+      openai: { url: settings.openaiBase, key: secret('openaiKey'), label: 'OpenAI' }
     }[provider];
     if (!cfg || !cfg.key) return Promise.resolve({ provider: provider, skipped: true });
     if (!listing || !listing.connected) {
@@ -3629,6 +3658,36 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       });
     }
 
+  /* OpenAI is a first-class paid provider. Its /models catalog carries no
+     pricing, so no model is guessed "free": freeOnly mode never sends a
+     request here unless the owner turns it off. */
+  function listOpenAiModels(force) {
+    if (!secret('openaiKey')) return Promise.resolve({ connected: false, models: [], free: [], base: settings.openaiBase, error: 'أدخل مفتاح OpenAI (يُحفظ في متصفحك فقط).' });
+    if (!force && providerCache.openai && Date.now() - providerCache.openaiAt < 30000) return Promise.resolve(providerCache.openai);
+    return nativeFetch(settings.openaiBase.replace(/\/$/, '') + '/models', {
+      headers: { authorization: 'Bearer ' + secret('openaiKey'), accept: 'application/json' },
+      cache: 'no-store'
+    }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (j) {
+      var all = (j.data || []).filter(function (m) {
+        var id = String((m && m.id) || '');
+        return !/embedding|embed|tts|whisper|transcribe|audio|image|dall-e|moderation|realtime|sora|codex-mini/i.test(id);
+      });
+      var chat = all.filter(function (m) { return /^(gpt|o[1-9]|chatgpt|omni)/i.test(String((m && m.id) || '')); });
+      var models = (chat.length ? chat : all).map(function (m) { return Object.assign({}, m, { freeTier: false }); });
+      var out = { connected: true, models: models, free: [], base: settings.openaiBase, error: null, paidOnly: true,
+        note: 'OpenAI مزود مدفوع بالاستخدام. أوقف «المجاني فقط» واضبط سقف الميزانية الشهرية قبل الاستخدام.' };
+      providerCache.openai = out; providerCache.openaiAt = Date.now();
+      return out;
+    }).catch(function (e) {
+      var out = { connected: false, models: [], free: [], base: settings.openaiBase, error: e.message };
+      providerCache.openai = out; providerCache.openaiAt = Date.now();
+      return out;
+    });
+  }
+
   function verifyOpenRouterKey(keyOverride) {
     var apiKey = typeof keyOverride === 'string' ? keyOverride : secret('openrouterKey');
     if (!apiKey) return Promise.resolve({ status: 'missing', httpStatus: null });
@@ -3702,6 +3761,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     if (mode === 'zen') return Boolean(secret('zenKey'));
     if (mode === 'groq') return Boolean(secret('groqKey'));
     if (mode === 'openrouter') return Boolean(secret('openrouterKey'));
+    if (mode === 'openai') return Boolean(secret('openaiKey'));
     return false;
   }
   function currentMode() {
@@ -4044,6 +4104,18 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       });
     }
 
+    if (mode === 'openai') {
+      if (!secret('openaiKey')) return Promise.resolve(fallback('أدخل مفتاح OpenAI.'));
+      if (settings.freeOnly && !forcedModel) return Promise.resolve(fallback('OpenAI مزود مدفوع بالاستخدام. أوقف «المجاني فقط» واضبط سقف الميزانية الشهرية قبل إرسال أي طلب.'));
+      return listOpenAiModels().then(function (listing) {
+        if (!listing.connected) return fallback(listing.error);
+        var pool = (listing.models || []).map(function (m) { return m.id; }).filter(Boolean);
+        if (!pool.length) return fallback('لا توجد نماذج محادثة متاحة لهذا المفتاح.');
+        return runOpenAiChain('openai', listing, settings.openaiBase.replace(/\/$/, '') + '/chat/completions',
+          { 'content-type': 'application/json', authorization: 'Bearer ' + secret('openaiKey') }, pool);
+      });
+    }
+
     return Promise.resolve(fallback('مزود غير معروف: ' + mode));
   }
 
@@ -4054,6 +4126,34 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
         text: '🚨 وضع الطوارئ نشط — تم إيقاف التوليد والتنفيذ مؤقتاً. استعد التشغيل من لوحة إدارة الأزمات.',
         mode: 'fallback', provider: currentMode(), model: 'emergency-hold',
         warning: 'emergency_mode_active', usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0, costUsd: 0 }
+      });
+    }
+    /* Hard pre-flight gates. They run before any network call, before URL
+       context fetching, and before the emergency flag can be bypassed. */
+    var gate = budgetStatus();
+    if (gate.exhausted) {
+      return Promise.resolve({
+        text: '🛑 توقف الطلب: بلغ الإنفاق الشهري على النماذج سقف ' + gate.budgetUsd.toFixed(2) + '$. ارفع السقف من «النماذج والمزودون» أو أوقف الطلبات المدفوعة.',
+        mode: 'fallback', provider: currentMode(), model: 'budget-hold',
+        warning: 'monthly_budget_exhausted',
+        usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0, costUsd: 0 }
+      });
+    }
+    var gateChars = requestChars(opts && opts.systemPrompt, opts && opts.messages);
+    if (gateChars > gate.maxRequestChars) {
+      return Promise.resolve({
+        text: '🛑 الطلب أطول من الحد المسموح (' + gateChars + ' حرفاً مقابل ' + gate.maxRequestChars + '). اختصر النص أو ارفع «حد طول الطلب» في الإعدادات. لم يُرسل أي شيء إلى المزود.',
+        mode: 'fallback', provider: currentMode(), model: 'length-hold',
+        warning: 'request_too_long',
+        usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0, costUsd: 0 }
+      });
+    }
+    if (opts && opts.budgetUsd && num(opts.budgetUsd, 0) > 0 && num(state.usageStats && state.usageStats.totalCostUsd, 0) >= num(opts.budgetUsd, 0)) {
+      return Promise.resolve({
+        text: '🛑 توقف الطلب: تجاوزت ميزانية هذه المهمة (' + num(opts.budgetUsd, 0).toFixed(2) + '$).',
+        mode: 'fallback', provider: currentMode(), model: 'budget-hold',
+        warning: 'task_budget_exhausted',
+        usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0, costUsd: 0 }
       });
     }
     if (opts && !opts._urlDone) {
@@ -5819,13 +5919,13 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
   /* ── bootstrap payload ────────────────────────────────────────────────── */
   function buildBootstrap() {
     var assignments = roleAssignments([]);
-    return Promise.all([listLocalModels(), listZenModels(), listGroqModels(), listOpenRouterModels(), listCloudModels()]).then(function (results) {
-      var local = results[0], zen = results[1], groq = results[2], or = results[3], cloud = results[4];
+    return Promise.all([listLocalModels(), listZenModels(), listGroqModels(), listOpenRouterModels(), listOpenAiModels(), listCloudModels()]).then(function (results) {
+      var local = results[0], zen = results[1], groq = results[2], or = results[3], openai = results[4], cloud = results[5];
       var mode = currentMode();
-      var listing = mode === 'cloud' ? cloud : mode === 'zen' ? zen : mode === 'groq' ? groq : mode === 'openrouter' ? or : local;
+      var listing = mode === 'cloud' ? cloud : mode === 'zen' ? zen : mode === 'groq' ? groq : mode === 'openrouter' ? or : mode === 'openai' ? openai : local;
       var free = listing.free || [];
       var allIds = (listing.models || []).map(function (m) { return m.id; });
-      assignments = roleAssignments(allIds, mode === 'cloud' ? 'cloud' : mode === 'groq' ? 'groq' : mode === 'openrouter' ? 'openrouter' : mode);
+      assignments = roleAssignments(allIds, mode === 'cloud' ? 'cloud' : mode === 'groq' ? 'groq' : mode === 'openrouter' ? 'openrouter' : mode === 'openai' ? 'openai' : mode);
       /* A key or a successful /models request is not proof that chat works.
          Only a recorded successful completion may make the office advertise a
          live model. This prevents the UI from calling demo/fallback replies
@@ -5863,9 +5963,11 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
           zen: { connected: zen.connected, error: zen.error, modelCount: zen.models.length },
           groq: { connected: groq.connected, error: groq.error, freeModels: groq.free.length },
           openrouter: { connected: or.connected, error: or.error, freeModels: or.free.length },
+          openai: { connected: openai.connected, error: openai.error, freeModels: 0, paidOnly: true },
           chatHealth: providerChatHealth,
           freeModels: free,
           quota: quotaSummary(),
+          budget: budgetStatus(),
           quality: { enabled: settings.qualityGate, reports: num(state.qualityReports && state.qualityReports.length, 0), lastStatus: (state.qualityReports && state.qualityReports[0] && state.qualityReports[0].status) || null },
           benchmarks: benchmarkReport().slice(0, 200),
           vault: vaultStatus(),
@@ -5891,10 +5993,10 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
 
   function healthCheck() {
     return Promise.all([
-      listCloudModels(true), listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true)
+      listCloudModels(true), listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true), listOpenAiModels(true)
     ]).then(function (r) {
       var mode = currentMode();
-      var listing = mode === 'cloud' ? r[0] : mode === 'local' ? r[1] : mode === 'zen' ? r[2] : mode === 'groq' ? r[3] : mode === 'openrouter' ? r[4] : null;
+      var listing = mode === 'cloud' ? r[0] : mode === 'local' ? r[1] : mode === 'zen' ? r[2] : mode === 'groq' ? r[3] : mode === 'openrouter' ? r[4] : mode === 'openai' ? r[5] : null;
       var connected = mode === 'demo' ? false : mode === 'local'
         ? Boolean(listing && (listing.connected || listing.quick))
         : Boolean(listing && listing.connected && providerConfigured(mode));
@@ -5907,7 +6009,8 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
         local: { connected: Boolean(r[1].connected || r[1].quick), quick: Boolean(r[1].quick), webgpu: Boolean(r[1].webgpu), profile: settings.browserProfile, error: r[1].error || null, models: (r[1].models || []).length },
         zen: { connected: Boolean(r[2].connected), error: r[2].error || null, models: (r[2].models || []).length },
         groq: { connected: Boolean(r[3].connected), error: r[3].error || null, freeModels: (r[3].free || []).length },
-        openrouter: { connected: Boolean(r[4].connected), error: r[4].error || null, freeModels: (r[4].free || []).length }
+        openrouter: { connected: Boolean(r[4].connected), error: r[4].error || null, freeModels: (r[4].free || []).length },
+        openai: { connected: Boolean(r[5].connected), error: r[5].error || null, paidOnly: true }
       };
       var lines = [
         connected ? '🟢 النموذج الحي: متصل (' + mode + ')' : '🔴 النموذج الحي: غير متصل — الردود ستكون بديلة ومُسمّدة بوضوح.',
@@ -7145,9 +7248,9 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       return Promise.resolve(jsonResponse({ ok: true, enabled: settings.autoTrustEnabled, categories: trustReport() }));
     }
     if (method === 'GET' && path === '/api/models') {
-      return Promise.all([listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true), listCloudModels(true)]).then(function (r) {
+      return Promise.all([listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true), listOpenAiModels(true), listCloudModels(true)]).then(function (r) {
         var mode = currentMode();
-        var listing = mode === 'cloud' ? r[4] : mode === 'zen' ? r[1] : mode === 'groq' ? r[2] : mode === 'openrouter' ? r[3] : r[0];
+        var listing = mode === 'cloud' ? r[5] : mode === 'zen' ? r[1] : mode === 'groq' ? r[2] : mode === 'openrouter' ? r[3] : mode === 'openai' ? r[4] : r[0];
         var rankedModels = sortModelsOverall ? sortModelsOverall(listing.models || [], mode) : (listing.models || []);
         var rankedFreeModels = sortModelsOverall ? sortModelsOverall(listing.free || [], mode) : (listing.free || []);
         var ids = rankedModels.map(function (x) { return typeof x === 'string' ? x : x.id; });
@@ -7162,7 +7265,8 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
             local: { connected: r[0].connected, freeModels: r[0].free.length },
             zen: { connected: r[1].connected, freeModels: r[1].free.length },
             groq: { connected: r[2].connected, freeModels: r[2].free.length, error: r[2].error },
-            openrouter: { connected: r[3].connected, freeModels: r[3].free.length, error: r[3].error }
+            openrouter: { connected: r[3].connected, freeModels: r[3].free.length, error: r[3].error },
+            openai: { connected: r[4].connected, freeModels: 0, error: r[4].error, paidOnly: true }
           },
           assignments: roleAssignments(ids, mode),
           benchmarks: benchmarkReport(),
@@ -10908,7 +11012,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       '<a class="office-status quota" href="https://opencode.ai/zen" target="_blank" rel="noopener" style="text-decoration:none;"><strong>OpenCode Zen</strong><br>مدعوم في مسار النماذج الحالي · الأولوية الأولى</a>' +
       '<a class="office-status quota" href="https://console.groq.com/keys" target="_blank" rel="noopener" style="text-decoration:none;"><strong>Groq</strong><br>مدعوم في مسار النماذج الحالي · الأولوية الثانية</a>' +
       '<a class="office-status quota" href="https://openrouter.ai/keys" target="_blank" rel="noopener" style="text-decoration:none;"><strong>OpenRouter</strong><br>مدعوم في مسار النماذج الحالي · الأولوية الثالثة</a>' +
-      '<a class="office-status quota" href="https://platform.openai.com/api-keys" target="_blank" rel="noopener" style="text-decoration:none;"><strong>OpenAI</strong><br>صفحة إنشاء المفتاح فقط؛ غير موصول بمحرك Office حالياً</a>' +
+      '<a class="office-status quota" href="https://platform.openai.com/api-keys" target="_blank" rel="noopener" style="text-decoration:none;"><strong>OpenAI</strong><br>مدعوم · مزود مدفوع بالاستخدام ويحتاج سقف ميزانية</a>' +
       '<a class="office-status quota" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener" style="text-decoration:none;"><strong>Anthropic Claude</strong><br>صفحة إنشاء المفتاح فقط؛ غير موصول بمحرك Office حالياً</a>' +
       '<a class="office-status quota" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" style="text-decoration:none;"><strong>Google Gemini</strong><br>صفحة إنشاء المفتاح فقط؛ غير موصول بمحرك Office حالياً</a>' +
       '<a class="office-status quota" href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener" style="text-decoration:none;"><strong>Hugging Face</strong><br>صفحة إنشاء Token فقط؛ غير موصول بمحرك Office حالياً</a>' +
@@ -10926,7 +11030,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       '<div><label>تذكّر الخزنة على هذا الجهاز</label><select id="ocVaultRemember"><option value="true">نعم — بلا كلمة سر بعد التحديث</option><option value="false">لا — اطلب كلمة المرور كل جلسة</option></select></div></div>' +
       '<div class="office-actions"><button class="office-btn" id="ocQuickTotpVerify" type="button">✅ تأكيد الرمز وتفعيل المصادقة</button></div>' +
       '<div class="office-grid2">' +
-      '<div><label>المزود</label><select id="ocMode"><option value="auto">تلقائي (مفاتيحك أنت فقط)</option><option value="local">محلي — داخل المتصفح (WebGPU أو CPU)</option><option value="zen">OpenCode Zen (مفتاحك أنت)</option><option value="groq">Groq (مفتاحك أنت)</option><option value="openrouter">OpenRouter (مفتاحك أنت)</option><option value="demo">بدون نموذج حي</option></select></div>' +
+      '<div><label>المزود</label><select id="ocMode"><option value="auto">تلقائي (مفاتيحك أنت فقط)</option><option value="local">محلي — داخل المتصفح (WebGPU أو CPU)</option><option value="zen">OpenCode Zen (مفتاحك أنت)</option><option value="groq">Groq (مفتاحك أنت)</option><option value="openrouter">OpenRouter (مفتاحك أنت)</option><option value="openai">OpenAI (مدفوع — مفتاحك أنت)</option><option value="demo">بدون نموذج حي</option></select></div>' +
       '<div><label>تفضيل النماذج المجانية</label><select id="ocFree"><option value="true">نعم — مجاني حيث عُرف</option><option value="false">اعرض كل النماذج المتاحة</option></select></div>' +
       '</div>' +
       '<div id="ocBrowserBox" class="office-browser-box">' +
@@ -10951,6 +11055,15 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       '<div><label>مفتاح OpenRouter</label><input id="ocOrKey" type="password" placeholder="اتركه فارغاً للإبقاء على المفتاح المحفوظ" /><button class="office-btn tiny" data-disconnect="openrouter" type="button">فصل OpenRouter</button></div>' +
       '<div><label>النموذج من القائمة الحية</label><select id="ocOrModel"><option value="">اختبر الاتصال أولاً</option></select></div>' +
       '</div>' +
+      '<div class="office-grid2">' +
+      '<div><label>مفتاح OpenAI (مدفوع بالاستخدام)</label><input id="ocOpenaiKey" type="password" placeholder="اتركه فارغاً للإبقاء على المفتاح المحفوظ" /><button class="office-btn tiny" data-disconnect="openai" type="button">فصل OpenAI</button></div>' +
+      '<div><label>عنوان OpenAI</label><input id="ocOpenaiBase" type="text" /><label>النموذج من القائمة الحية</label><select id="ocOpenaiModel"><option value="">اختبر الاتصال أولاً</option></select></div>' +
+      '</div>' +
+      '<div class="office-grid2">' +
+      '<div><label>سقف الإنفاق الشهري على النماذج (USD — 0 = بلا سقف)</label><input id="ocBudgetUsd" type="number" min="0" step="0.5" inputmode="decimal" /></div>' +
+      '<div><label>حد طول الطلب (حرف)</label><input id="ocMaxChars" type="number" min="2000" max="200000" step="1000" inputmode="numeric" /></div>' +
+      '</div>' +
+      '<div id="ocBudgetStatus" class="office-status quota">لم يُضبط سقف إنفاق بعد.</div>' +
       '<label>اسم بوت تيليجرام (بدون @)</label><input id="ocBot" type="text" placeholder="MD1_Office_bot" />' +
       '<div class="office-grid2">' +
       '<div><label>Supabase Relay URL (اختياري للإرسال التلقائي)</label><input id="ocRelay" type="text" placeholder="https://...supabase.co/functions/v1/office-relay" /></div>' +
@@ -10966,7 +11079,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       '<label style="margin-top:16px;">🧪 مختبر النماذج — اختبار وتدريب قبل التعيين</label>' +
       '<p>اختبر النموذج على مهمة الدور، ثم درّبه بـ 3 تمارين ضبط توجيه (prompt calibration). النماذج التي تجتاز الاختبار فقط هي التي تُعيَّن تلقائياً. هذا لا يغيّر أوزان النموذج، بل يضبط طريقة توجيهه.</p>' +
       '<div class="office-grid2">' +
-      '<div><label>المزود المراد اختباره</label><select id="ocLabProvider"><option value="local">محلي — WebGPU</option><option value="zen">OpenCode Zen (مفتاحك)</option><option value="groq">Groq (مفتاحك)</option><option value="openrouter">OpenRouter (مفتاحك)</option></select></div>' +
+      '<div><label>المزود المراد اختباره</label><select id="ocLabProvider"><option value="local">محلي — WebGPU</option><option value="zen">OpenCode Zen (مفتاحك)</option><option value="groq">Groq (مفتاحك)</option><option value="openrouter">OpenRouter (مفتاحك)</option><option value="openai">OpenAI (مدفوع — مفتاحك)</option></select></div>' +
       '<div><label>الدور</label><select id="ocLabRole">' + allAgents().map(function (a) { return '<option value="' + escAttr(a.id) + '">' + esc(a.avatar) + ' ' + esc(a.name) + '</option>'; }).join('') + '</select></div>' +
       '</div>' +
       '<label>النموذج بالضبط</label><input id="ocLabModel" type="text" placeholder="اختر مزوداً لملء النموذج تلقائياً" />' +
@@ -11202,8 +11315,12 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     maskKey('ocZenKey', 'zenKey');
     maskKey('ocGroqKey', 'groqKey');
     maskKey('ocOrKey', 'openrouterKey');
+    maskKey('ocOpenaiKey', 'openaiKey');
     q('ocZenBase').value = settings.zenBase;
     q('ocGroqBase').value = settings.groqBase;
+    q('ocOpenaiBase').value = settings.openaiBase;
+    q('ocBudgetUsd').value = String(num(settings.monthlyBudgetUsd, 0));
+    q('ocMaxChars').value = String(num(settings.maxRequestChars, 24000));
     q('ocBot').value = settings.telegramBot;
     q('ocRelay').value = settings.relayUrl;
     q('ocWaTo').value = settings.whatsappTo || '';
@@ -11228,10 +11345,12 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       var pool = ids.filter(isTalkModelId);
       var g = liveOptions(providerCache.groq, settings.groqModel);
       var o = liveOptions(providerCache.openrouter, settings.openrouterModel);
+      var ai = liveOptions(providerCache.openai, settings.openaiModel);
       if (q('ocGroqModel')) q('ocGroqModel').innerHTML = g.html;
       if (q('ocOrModel')) q('ocOrModel').innerHTML = o.html;
+      if (q('ocOpenaiModel')) q('ocOpenaiModel').innerHTML = ai.html;
       var lab = q('ocLabProvider') ? q('ocLabProvider').value : 'local';
-      var labCache = lab === 'local' ? providerCache.local : lab === 'zen' ? providerCache.zen : lab === 'groq' ? providerCache.groq : providerCache.openrouter;
+      var labCache = lab === 'local' ? providerCache.local : lab === 'zen' ? providerCache.zen : lab === 'groq' ? providerCache.groq : lab === 'openai' ? providerCache.openai : providerCache.openrouter;
       if (q('ocLabModel')) q('ocLabModel').innerHTML = liveOptions(labCache, q('ocLabModel').value).html;
       modal.querySelectorAll('select[data-model-for]').forEach(function (sel) {
         var agentId = sel.getAttribute('data-model-for');
@@ -11254,8 +11373,12 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       settings.browserAutoLoad = Boolean(q('ocBrowserAutoLoad').checked);
       settings.zenBase = q('ocZenBase').value.trim() || 'https://opencode.ai/zen/v1';
       settings.groqBase = q('ocGroqBase').value.trim() || 'https://api.groq.com/openai/v1';
+      settings.openaiBase = q('ocOpenaiBase').value.trim() || 'https://api.openai.com/v1';
       settings.groqModel = q('ocGroqModel').value.trim() || '';
       settings.openrouterModel = q('ocOrModel').value.trim() || '';
+      settings.openaiModel = q('ocOpenaiModel').value.trim() || '';
+      settings.monthlyBudgetUsd = Math.max(0, num(q('ocBudgetUsd').value, 0));
+      settings.maxRequestChars = Math.min(200000, Math.max(2000, num(q('ocMaxChars').value, 24000)));
       settings.telegramBot = q('ocBot').value.trim().replace(/^@/, '');
       settings.relayUrl = q('ocRelay').value.trim();
       settings.whatsappTo = q('ocWaTo').value.trim();
@@ -11270,6 +11393,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       take('ocZenKey', 'zenKey');
       take('ocGroqKey', 'groqKey');
       take('ocOrKey', 'openrouterKey');
+      take('ocOpenaiKey', 'openaiKey');
       take('ocSyncSecret', 'syncSecret');
       /* Only an explicit user change updates an override. */
       modal.querySelectorAll('select[data-model-for]').forEach(function (sel) {
@@ -11280,7 +11404,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       });
       saveSettings();
       providerCache.cloud = null; providerCache.local = null; providerCache.zen = null;
-      providerCache.groq = null; providerCache.openrouter = null;
+      providerCache.groq = null; providerCache.openrouter = null; providerCache.openai = null;
       if (changed && runtimeVault.key) {
         pendingSecretWrite = persistSecrets();
       } else if (changed && !runtimeVault.key) {
@@ -11322,6 +11446,13 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
         ? '\n☁️ المزامنة مفعّلة — الإصدار ' + num(settings.syncVersion, 0)
         : '\n☁️ المزامنة معطّلة (هذا الجهاز فقط)';
       q('ocQuota').textContent = (lines.length ? lines.join('\n') : '📊 لم تُسجّل طلبات بعد.') + syncLine;
+      var bs = budgetStatus(), budgetEl = q('ocBudgetStatus');
+      if (budgetEl) {
+        budgetEl.textContent = bs.budgetUsd > 0
+          ? '💵 الإنفاق: $' + bs.spentUsd.toFixed(4) + ' من سقف $' + bs.budgetUsd.toFixed(2) + ' — المتاح $' + Number(bs.remainingUsd || 0).toFixed(4) + (bs.exhausted ? ' ⛔ السقف مستنفد؛ الطلبات موقوفة.' : '')
+          : '💵 لا يوجد سقف شهري (0 = بلا سقف). OpenAI مدفوع؛ يُنصح بضبط سقف قبل استخدامه.';
+        budgetEl.className = 'office-status quota' + (bs.exhausted ? ' err' : '');
+      }
     }
 
     async function test(opts) {
@@ -11338,30 +11469,31 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       var keyCheckPromise = secret('openrouterKey')
         ? verifyOpenRouterKey()
         : Promise.resolve({ status: 'missing', httpStatus: null });
-      Promise.all([listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true), listCloudModels(true), keyCheckPromise]).then(function (r) {
+      Promise.all([listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true), listOpenAiModels(true), listCloudModels(true), keyCheckPromise]).then(function (r) {
         status('جارٍ تجربة رد فعلي من كل مزود...', '');
-        return Promise.all([liveProbe('zen', r[1]), liveProbe('groq', r[2]), liveProbe('openrouter', r[3])]).then(function (p) { r.probes = p; return r; });
+        return Promise.all([liveProbe('zen', r[1]), liveProbe('groq', r[2]), liveProbe('openrouter', r[3]), liveProbe('openai', r[4])]).then(function (p) { r.probes = p; return r; });
       }).then(function (r) {
         var mode = currentMode();
         var probeLines = (r.probes || []).filter(function (x) { return !x.skipped; }).map(function (x) { return x.text; });
         var probeLine = probeLines.length ? '\n🧪 اختبار رد فعلي:\n' + probeLines.join('\n') : '';
-        var listing = mode === 'cloud' ? r[4] : mode === 'zen' ? r[1] : mode === 'groq' ? r[2] : mode === 'openrouter' ? r[3] : r[0];
+        var listing = mode === 'cloud' ? r[5] : mode === 'zen' ? r[1] : mode === 'groq' ? r[2] : mode === 'openrouter' ? r[3] : mode === 'openai' ? r[4] : r[0];
         if (mode === 'demo') { status('وضع بدون نموذج: الواجهة تعمل بدون نموذج.', ''); fillModels([], []); return; }
         var localLabel = r[0].quick ? 'وضع سريع آمن — بلا نموذج أو رد حي' : providerConnectionLabel('local', r[0].connected, null, providerChatHealth.local);
         var providerLine = 'Cloud: معطّل (مفاتيحك أنت فقط)' +
           ' · محلي WebGPU: ' + localLabel +
           ' · Zen: ' + providerConnectionLabel('zen', r[1].connected, null, providerChatHealth.zen) +
           ' · Groq: ' + providerConnectionLabel('groq', r[2].connected, null, providerChatHealth.groq) + (r[2].connected ? ' (' + r[2].models.length + ' نموذج)' : '') +
-          ' · OpenRouter: ' + providerConnectionLabel('openrouter', r[3].connected, r[5], providerChatHealth.openrouter) + (r[3].connected ? ' (' + r[3].models.length + ' نموذج)' : '');
+          ' · OpenRouter: ' + providerConnectionLabel('openrouter', r[3].connected, r[6], providerChatHealth.openrouter) + (r[3].connected ? ' (' + r[3].models.length + ' نموذج)' : '') +
+          ' · OpenAI: ' + providerConnectionLabel('openai', r[4].connected, null, providerChatHealth.openai) + (r[4].connected ? ' (' + r[4].models.length + ' نموذج)' : '');
         var vaultLine = vaultStatus().needsUnlock ? '\n🔐 الخزنة مقفلة — افتحها لتفعيل المفاتيح.' : '';
         if (!listing.connected && !(mode === 'local' && r[0].quick)) {
           status('تعذر الوصول إلى كتالوج المزود المختار: ' + (listing.error || 'تحقق من إعداد المزود.') + '\n' + providerLine + vaultLine, 'err'); fillModels([], []); return;
         }
         var free = listing.free || [];
         var health = providerChatHealth[mode];
-        var primaryState = mode === 'local' && r[0].quick ? localLabel : providerConnectionLabel(mode, listing.connected, mode === 'openrouter' ? r[5] : null, health);
+        var primaryState = mode === 'local' && r[0].quick ? localLabel : providerConnectionLabel(mode, listing.connected, mode === 'openrouter' ? r[6] : null, health);
         var healthRecent = health && Date.now() - Number(health.at || 0) < 15 * 60 * 1000;
-        var statusClass = mode === 'openrouter' && r[5].status === 'rejected' || healthRecent && health.ok === false ? 'err' : healthRecent && health.ok === true ? 'ok' : '';
+        var statusClass = mode === 'openrouter' && r[6].status === 'rejected' || healthRecent && health.ok === false ? 'err' : healthRecent && health.ok === true ? 'ok' : '';
         status(primaryState + '\n📚 الكتالوج: ' + listing.models.length + ' نموذج، منها ' + free.length + ' مجاني.' +
           '\n' + (free.length ? 'المجاني: ' + free.slice(0, 8).join(', ') + (free.length > 8 ? '…' : '') : 'لا توجد أسعار منشورة؛ القائمة من كتالوج المزود.') +
           '\n' + providerLine + vaultLine + probeLine + '\nالعنوان: ' + (listing.base || ''), statusClass);
@@ -11375,6 +11507,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       var live = (cache && (cache.free && cache.free.length ? cache.free : (cache.models || []).map(function (m) { return m.id; }))) || [];
       if (provider === 'groq' && settings.groqModel && live.indexOf(settings.groqModel) !== -1) return settings.groqModel;
       if (provider === 'openrouter' && settings.openrouterModel && live.indexOf(settings.openrouterModel) !== -1) return settings.openrouterModel;
+      if (provider === 'openai' && settings.openaiModel && live.indexOf(settings.openaiModel) !== -1) return settings.openaiModel;
       return live[0] || '';
     }
     q('ocLabProvider').onchange = function () { q('ocLabModel').value = labDefaultModel(q('ocLabProvider').value); };
@@ -11447,7 +11580,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     window.addEventListener('mdm1-vault-change', function () {
       if (document.body.contains(modal)) {
         secOut(vaultSecLine());
-        maskKey('ocZenKey', 'zenKey'); maskKey('ocGroqKey', 'groqKey'); maskKey('ocOrKey', 'openrouterKey');
+        maskKey('ocZenKey', 'zenKey'); maskKey('ocGroqKey', 'groqKey'); maskKey('ocOrKey', 'openrouterKey'); maskKey('ocOpenaiKey', 'openaiKey');
       }
     });
     q('ocSecLock').onclick = function () { lockVault(); secOut(vaultSecLine()); };
@@ -11459,7 +11592,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       btn.onclick = function () {
         var p = btn.getAttribute('data-disconnect');
         if (!window.confirm('فصل ' + p + ' وحذف مفتاحه من الخزنة؟')) return;
-        disconnectProvider(p).then(function () { secOut(vaultSecLine()); maskKey(p === 'zen' ? 'ocZenKey' : p === 'groq' ? 'ocGroqKey' : 'ocOrKey', p + 'Key'); });
+        disconnectProvider(p).then(function () { secOut(vaultSecLine()); maskKey(p === 'zen' ? 'ocZenKey' : p === 'groq' ? 'ocGroqKey' : p === 'openai' ? 'ocOpenaiKey' : 'ocOrKey', p + 'Key'); });
       };
     });
     function showEngine() {
@@ -11675,10 +11808,10 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     }
     function store(field, label, value) {
       var changed = setSecret(field, value);
-      providerCache.cloud = null; providerCache.groq = null; providerCache.openrouter = null; providerCache.zen = null;
+      providerCache.cloud = null; providerCache.groq = null; providerCache.openrouter = null; providerCache.zen = null; providerCache.openai = null;
       /* A newly saved/replaced key must not inherit a previous provider failure
          cooldown. Force a fresh model list and real chat probe after vault commit. */
-      var providerId = field === 'groqKey' ? 'groq' : field === 'openrouterKey' ? 'openrouter' : field === 'zenKey' ? 'zen' : '';
+      var providerId = field === 'groqKey' ? 'groq' : field === 'openrouterKey' ? 'openrouter' : field === 'zenKey' ? 'zen' : field === 'openaiKey' ? 'openai' : '';
       if (providerId && typeof clearChatHealth === 'function') clearChatHealth(providerId);
       q('ccKeyInput').value = '';
       q('ccKeyChoice').style.display = 'none';
@@ -11697,7 +11830,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
         }
         say('⏳ تم حفظ مفتاح ' + label + '. جارٍ تحديث كتالوج النماذج واختبار التوليد الفعلي...', '');
         showToast('تم حفظ مفتاح ' + label + ' بأمان؛ جارٍ اختبار عمله.', 'ok');
-        var listFn = providerId === 'groq' ? listGroqModels : providerId === 'openrouter' ? listOpenRouterModels : providerId === 'zen' ? listZenModels : null;
+        var listFn = providerId === 'groq' ? listGroqModels : providerId === 'openrouter' ? listOpenRouterModels : providerId === 'openai' ? listOpenAiModels : providerId === 'zen' ? listZenModels : null;
         if (!listFn) {
           say('✅ تم حفظ مفتاح ' + label + ' داخل الخزنة المشفّرة.', 'ok');
           return result;
@@ -11747,7 +11880,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     }
     q('ccTest').onclick = function () {
       var btn = q('ccTest'); btn.disabled = true; btn.textContent = '⏳ جارٍ الاختبار...';
-      var jobs = [['zen', listZenModels], ['groq', listGroqModels], ['openrouter', listOpenRouterModels]].filter(function (j) {
+      var jobs = [['zen', listZenModels], ['groq', listGroqModels], ['openrouter', listOpenRouterModels], ['openai', listOpenAiModels]].filter(function (j) {
         return secret(j[0] + 'Key');
       });
       if (!jobs.length) { btn.disabled = false; btn.textContent = '🧪 اختبر المفاتيح المحفوظة'; say('لا توجد مفاتيح محفوظة لاختبارها.', 'err'); return; }
@@ -12173,6 +12306,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     listCloudModels: listCloudModels,
     listGroqModels: listGroqModels,
     listOpenRouterModels: listOpenRouterModels,
+    listOpenAiModels: listOpenAiModels,
     runBenchmark: runBenchmark,
     runTraining: runTraining,
     benchmarkScore: benchmarkScore,

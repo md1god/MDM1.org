@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://esm.run https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; frame-src 'none'; media-src 'self' blob: data:; connect-src 'self' https://fksjltytevcmpjxzamhp.supabase.co https://esm.run https://cdn.jsdelivr.net https://huggingface.co https://*.hf.co https://cdn-lfs.huggingface.co https://raw.githubusercontent.com https://opencode.ai https://api.groq.com https://openrouter.ai https://api.github.com http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://esm.run https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; frame-src 'none'; media-src 'self' blob: data:; connect-src 'self' https://fksjltytevcmpjxzamhp.supabase.co https://esm.run https://cdn.jsdelivr.net https://huggingface.co https://*.hf.co https://cdn-lfs.huggingface.co https://raw.githubusercontent.com https://opencode.ai https://api.groq.com https://openrouter.ai https://api.openai.com https://api.github.com http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="referrer" content="no-referrer" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Core CEO | MD1&#117;sd Company</title>
@@ -14,12 +14,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="MD1&#117;sd Company" />
-  <link rel="manifest" href="manifest.webmanifest?v=20261212pwa164" />
-  <link rel="icon" type="image/webp" href="icon-192.webp?v=20261212pwa164" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261212pwa164" />
-  <link rel="preload" as="image" href="office-background.webp?v=20261212pwa164" />
-  <link rel="stylesheet" href="styles.css?v=20261212pwa164">
-  <link rel="stylesheet" href="core-extras.css?v=20261212pwa164" />
+  <link rel="manifest" href="manifest.webmanifest?v=20261213pwa165" />
+  <link rel="icon" type="image/webp" href="icon-192.webp?v=20261213pwa165" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261213pwa165" />
+  <link rel="preload" as="image" href="office-background.webp?v=20261213pwa165" />
+  <link rel="stylesheet" href="styles.css?v=20261213pwa165">
+  <link rel="stylesheet" href="core-extras.css?v=20261213pwa165" />
   <!-- Private page: the deploy checker sees this path, but the script is intentionally NOT loaded. -->
   <!-- /js/mdm1-auth-button.js -->
 </head>
@@ -35,7 +35,7 @@
     <header class="topbar">
       <div class="topbar-main">
         <div class="brand">
-          <img class="brand-logo" src="app-logo.webp?v=20261212pwa164" alt="MD1&#117;sd Company" />
+          <img class="brand-logo" src="app-logo.webp?v=20261213pwa165" alt="MD1&#117;sd Company" />
           <div>
             <h1>Core CEO</h1>
             <span class="subtitle">MD1&#117;sd Company · AI Virtual Office — الشركة الذكية ذاتية التوسع والذاكرة</span>
@@ -92,6 +92,7 @@
           <div class="nav-group-title">الأمان والتدقيق</div>
           <button class="nav-item" data-tab="snapshots"><span class="nav-icon">🔐</span><span>النسخ الاحتياطي</span></button>
           <button class="nav-item" data-tab="incident"><span class="nav-icon">🚨</span><span>إدارة الأزمات</span></button>
+          <button class="nav-item" data-tab="ai"><span class="nav-icon">??</span><span>???? ?????? ??????</span></button>
           <button class="nav-item" data-tab="audit"><span class="nav-icon">📜</span><span>سجل التدقيق</span></button>
           <button class="nav-item" data-tab="changelog"><span class="nav-icon">🧾</span><span>سجل التغييرات</span></button>
           <button class="nav-item" data-tab="cloud"><span class="nav-icon">☁️</span><span>مراقب السحابة</span></button>
@@ -462,6 +463,41 @@
         <section id="tab-support" class="tab-panel"><p class="cs-hint">جارٍ التحميل…</p></section>
         <section id="tab-notifications" class="tab-panel"><p class="cs-hint">جارٍ التحميل…</p></section>
         <section id="tab-changelog" class="tab-panel"><p class="cs-hint">جارٍ التحميل…</p></section>
+        <!-- AI COMMAND / SOCIAL CENTER -->
+        <section id="tab-ai" class="tab-panel">
+          <div class="panel-header"><div><h2>?? ???? ?????? ?????? ?????????</h2><p>???? ????? AI: ???????? ???????????? ????? ??????? ???????? ???? ????? ????????? (?????/?????/??????)? ??????? ?????? ??????????.</p></div><div class="panel-actions"><button class="btn btn-secondary" id="aiCenterRefreshBtn" type="button">?????</button><button class="btn btn-primary" id="aiCenterOpenConnBtn" type="button">?? ????? ??????/????????</button></div></div>
+          <div class="today-command-grid">
+            <div class="card-box"><h3>?? ??????? ??????????</h3><div id="aiProvidersBox" class="office-status quota">???? ???????...</div></div>
+            <div class="card-box"><h3>?? ????????? ????????</h3><div id="aiUsageBox" class="office-status quota">???? ???????...</div></div>
+            <div class="card-box"><h3>??? ?????? ????????</h3><div id="aiSecurityBox" class="office-status quota">???? ???????...</div></div>
+            <div class="card-box"><h3>?? ??????? ???????</h3><div id="aiAgentsBox" class="office-status quota">???? ???????...</div></div>
+          </div>
+          <div class="card-box" style="margin-top:14px;">
+            <h3>?? ???? ????? ????????? (????? ? ?????? ? ??? ????)</h3>
+            <p style="font-size:12px;color:var(--muted);margin:6px 0 10px;">????? ??????? ????? ????????? ??? ??? ???? ???? ?????? ?????? ?????. ?? ??? ????? ?? ????? ????? ????????. ????? ?????? ???? Office ?????? (Facebook/Instagram/Telegram) ??? ??? ??????.</p>
+            <div class="sim-form-grid">
+              <div><label>??????</label><select id="socialProvider"><option value="facebook">Facebook Page</option><option value="instagram">Instagram Professional</option><option value="telegram">Telegram</option></select></div>
+              <div><label>?????? ???????</label><select id="socialAccount"><option value="">???? ????????...</option></select></div>
+              <div><label>?????</label><select id="socialLang"><option value="ar">???????</option><option value="en">English</option><option value="ar+en">???? + English</option></select></div>
+              <div><label>???? ????? (???????)</label><input type="datetime-local" id="socialScheduleAt" /></div>
+            </div>
+            <label style="margin-top:8px;display:block;">?? ??????? / ??????</label>
+            <textarea id="socialText" rows="4" placeholder="???? ????? ???????..."></textarea>
+            <label style="margin-top:8px;display:block;">???? ???? (HTTPS ? ????? ?? Instagram)</label>
+            <input type="url" id="socialImageUrl" placeholder="https://..." />
+            <div class="modal-actions" style="justify-content:flex-start;flex-wrap:wrap;gap:8px;margin-top:10px;">
+              <button class="btn btn-secondary" id="socialRefreshAccountsBtn" type="button">????? ????????</button>
+              <button class="btn btn-secondary" id="socialSaveDraftBtn" type="button">??? ?????</button>
+              <button class="btn btn-primary" id="socialApprovalBtn" type="button">??? ?????? ???</button>
+              <button class="btn btn-danger" id="socialPublishBtn" type="button">??? ??? ???????? (????)</button>
+            </div>
+            <div id="socialStatus" class="office-status quota" style="margin-top:10px;">?? ???? ??? ??????. ?? ??? ????? ????? ?????? ??????? ??????? ?????.</div>
+          </div>
+          <div class="card-box" style="margin-top:14px;">
+            <h3>??? ???????? / ??????? / ?????</h3>
+            <div id="socialDraftsList" class="approvals-list"></div>
+          </div>
+        </section>
         <section id="tab-cloud" class="tab-panel">
           <div class="panel-header">
             <div><h2>☁️ مراقب العامل السحابي</h2><p>قراءة فقط: حالة طابور مهام الذكاء الاصطناعي وتشغيلات GitHub Actions. لا تُعرض مفاتيح أو أسرار.</p></div>
@@ -525,16 +561,16 @@
     .provider-state{font-size:11px;line-height:1.5}.provider-state.supported{color:#36b982}.provider-state.planned{color:var(--muted)}
     @media(max-width:600px){.office-provider-directory{grid-template-columns:repeat(2,minmax(0,1fr))}.office-provider-directory article{padding:10px}}
   </style>
-  <script src="nav-simple.js?v=20261212pwa164"></script>
-  <script src="/js/lang.js?v=20261212pwa164"></script>
+  <script src="nav-simple.js?v=20261213pwa165"></script>
+  <script src="/js/lang.js?v=20261213pwa165"></script>
   <!-- pwa.js registers the service worker and builds downloadable packages; standalone.js loads the split runtime parts and installs the /api/* shim before app.js boots. -->
-  <script src="office-config.js?v=20261212pwa164"></script>
-  <script src="office-auth.js?v=20261212pwa164"></script>
-  <script src="pwa.js?v=20261212pwa164"></script>
-  <script src="core-settings.js?v=20261212pwa164"></script>
-  <script src="core-nav.js?v=20261212pwa164"></script>
-  <script src="office-sanitize.js?v=20261212pwa164"></script>
-<script src="standalone.js?v=20261212pwa164&fix=runtimebundle1"></script>
-  <script src="boot-loader.js?v=20261212pwa164"></script>
+  <script src="office-config.js?v=20261213pwa165"></script>
+  <script src="office-auth.js?v=20261213pwa165"></script>
+  <script src="pwa.js?v=20261213pwa165"></script>
+  <script src="core-settings.js?v=20261213pwa165"></script>
+  <script src="core-nav.js?v=20261213pwa165"></script>
+  <script src="office-sanitize.js?v=20261213pwa165"></script>
+<script src="standalone.js?v=20261213pwa165&fix=runtimebundle1"></script>
+  <script src="boot-loader.js?v=20261213pwa165"></script>
 </body>
 </html>

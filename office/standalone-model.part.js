@@ -1,4 +1,4 @@
-  var providerCache = { cloud: null, cloudAt: 0, local: null, localAt: 0, zen: null, zenAt: 0, groq: null, groqAt: 0, openrouter: null, openrouterAt: 0 };
+  var providerCache = { cloud: null, cloudAt: 0, local: null, localAt: 0, zen: null, zenAt: 0, groq: null, groqAt: 0, openrouter: null, openrouterAt: 0, openai: null, openaiAt: 0 };
   /* A provider can list models successfully yet be unable to execute a chat
      call from this origin (Zen/CORS). Track real chat health separately so the
      badge and auto fallback never advertise a provider that cannot generate. */
@@ -69,7 +69,7 @@
   }
   /* Providers that proved they can chat go first; unknown next; recently failed are skipped. */
   function autoProviderOrder() {
-    var base = ['zen', 'groq', 'openrouter'];
+    var base = ['zen', 'groq', 'openrouter', 'openai'];
     var proven = base.filter(function (m) { var h = providerChatHealth[m]; return h && h.ok === true && Date.now() - h.at < 6 * 3600 * 1000; });
     var rest = base.filter(function (m) { return proven.indexOf(m) === -1; });
     return proven.concat(rest);
@@ -405,7 +405,8 @@
     var cfg = {
       zen: { url: settings.zenBase, key: secret('zenKey'), label: 'Zen' },
       groq: { url: settings.groqBase, key: secret('groqKey'), label: 'Groq' },
-      openrouter: { url: settings.openrouterBase, key: secret('openrouterKey'), label: 'OpenRouter' }
+      openrouter: { url: settings.openrouterBase, key: secret('openrouterKey'), label: 'OpenRouter' },
+      openai: { url: settings.openaiBase, key: secret('openaiKey'), label: 'OpenAI' }
     }[provider];
     if (!cfg || !cfg.key) return Promise.resolve({ provider: provider, skipped: true });
     if (!listing || !listing.connected) {
@@ -548,6 +549,36 @@
       });
     }
 
+  /* OpenAI is a first-class paid provider. Its /models catalog carries no
+     pricing, so no model is guessed "free": freeOnly mode never sends a
+     request here unless the owner turns it off. */
+  function listOpenAiModels(force) {
+    if (!secret('openaiKey')) return Promise.resolve({ connected: false, models: [], free: [], base: settings.openaiBase, error: 'أدخل مفتاح OpenAI (يُحفظ في متصفحك فقط).' });
+    if (!force && providerCache.openai && Date.now() - providerCache.openaiAt < 30000) return Promise.resolve(providerCache.openai);
+    return nativeFetch(settings.openaiBase.replace(/\/$/, '') + '/models', {
+      headers: { authorization: 'Bearer ' + secret('openaiKey'), accept: 'application/json' },
+      cache: 'no-store'
+    }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (j) {
+      var all = (j.data || []).filter(function (m) {
+        var id = String((m && m.id) || '');
+        return !/embedding|embed|tts|whisper|transcribe|audio|image|dall-e|moderation|realtime|sora|codex-mini/i.test(id);
+      });
+      var chat = all.filter(function (m) { return /^(gpt|o[1-9]|chatgpt|omni)/i.test(String((m && m.id) || '')); });
+      var models = (chat.length ? chat : all).map(function (m) { return Object.assign({}, m, { freeTier: false }); });
+      var out = { connected: true, models: models, free: [], base: settings.openaiBase, error: null, paidOnly: true,
+        note: 'OpenAI مزود مدفوع بالاستخدام. أوقف «المجاني فقط» واضبط سقف الميزانية الشهرية قبل الاستخدام.' };
+      providerCache.openai = out; providerCache.openaiAt = Date.now();
+      return out;
+    }).catch(function (e) {
+      var out = { connected: false, models: [], free: [], base: settings.openaiBase, error: e.message };
+      providerCache.openai = out; providerCache.openaiAt = Date.now();
+      return out;
+    });
+  }
+
   function verifyOpenRouterKey(keyOverride) {
     var apiKey = typeof keyOverride === 'string' ? keyOverride : secret('openrouterKey');
     if (!apiKey) return Promise.resolve({ status: 'missing', httpStatus: null });
@@ -621,6 +652,7 @@
     if (mode === 'zen') return Boolean(secret('zenKey'));
     if (mode === 'groq') return Boolean(secret('groqKey'));
     if (mode === 'openrouter') return Boolean(secret('openrouterKey'));
+    if (mode === 'openai') return Boolean(secret('openaiKey'));
     return false;
   }
   function currentMode() {
@@ -963,6 +995,18 @@
       });
     }
 
+    if (mode === 'openai') {
+      if (!secret('openaiKey')) return Promise.resolve(fallback('أدخل مفتاح OpenAI.'));
+      if (settings.freeOnly && !forcedModel) return Promise.resolve(fallback('OpenAI مزود مدفوع بالاستخدام. أوقف «المجاني فقط» واضبط سقف الميزانية الشهرية قبل إرسال أي طلب.'));
+      return listOpenAiModels().then(function (listing) {
+        if (!listing.connected) return fallback(listing.error);
+        var pool = (listing.models || []).map(function (m) { return m.id; }).filter(Boolean);
+        if (!pool.length) return fallback('لا توجد نماذج محادثة متاحة لهذا المفتاح.');
+        return runOpenAiChain('openai', listing, settings.openaiBase.replace(/\/$/, '') + '/chat/completions',
+          { 'content-type': 'application/json', authorization: 'Bearer ' + secret('openaiKey') }, pool);
+      });
+    }
+
     return Promise.resolve(fallback('مزود غير معروف: ' + mode));
   }
 
@@ -973,6 +1017,34 @@
         text: '🚨 وضع الطوارئ نشط — تم إيقاف التوليد والتنفيذ مؤقتاً. استعد التشغيل من لوحة إدارة الأزمات.',
         mode: 'fallback', provider: currentMode(), model: 'emergency-hold',
         warning: 'emergency_mode_active', usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0, costUsd: 0 }
+      });
+    }
+    /* Hard pre-flight gates. They run before any network call, before URL
+       context fetching, and before the emergency flag can be bypassed. */
+    var gate = budgetStatus();
+    if (gate.exhausted) {
+      return Promise.resolve({
+        text: '🛑 توقف الطلب: بلغ الإنفاق الشهري على النماذج سقف ' + gate.budgetUsd.toFixed(2) + '$. ارفع السقف من «النماذج والمزودون» أو أوقف الطلبات المدفوعة.',
+        mode: 'fallback', provider: currentMode(), model: 'budget-hold',
+        warning: 'monthly_budget_exhausted',
+        usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0, costUsd: 0 }
+      });
+    }
+    var gateChars = requestChars(opts && opts.systemPrompt, opts && opts.messages);
+    if (gateChars > gate.maxRequestChars) {
+      return Promise.resolve({
+        text: '🛑 الطلب أطول من الحد المسموح (' + gateChars + ' حرفاً مقابل ' + gate.maxRequestChars + '). اختصر النص أو ارفع «حد طول الطلب» في الإعدادات. لم يُرسل أي شيء إلى المزود.',
+        mode: 'fallback', provider: currentMode(), model: 'length-hold',
+        warning: 'request_too_long',
+        usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0, costUsd: 0 }
+      });
+    }
+    if (opts && opts.budgetUsd && num(opts.budgetUsd, 0) > 0 && num(state.usageStats && state.usageStats.totalCostUsd, 0) >= num(opts.budgetUsd, 0)) {
+      return Promise.resolve({
+        text: '🛑 توقف الطلب: تجاوزت ميزانية هذه المهمة (' + num(opts.budgetUsd, 0).toFixed(2) + '$).',
+        mode: 'fallback', provider: currentMode(), model: 'budget-hold',
+        warning: 'task_budget_exhausted',
+        usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0, costUsd: 0 }
       });
     }
     if (opts && !opts._urlDone) {
