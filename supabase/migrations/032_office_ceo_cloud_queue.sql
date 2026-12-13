@@ -94,6 +94,8 @@ revoke insert, update, delete on public.office_ceo_plans from authenticated;
 revoke insert, update, delete on public.office_ceo_steps from authenticated;
 -- Read access is tenant-scoped by the SELECT RLS policies above.
 grant select on public.office_ceo_plans, public.office_ceo_steps to authenticated;
+-- Trusted worker RPCs and integration checks run with service_role.
+grant all on public.office_ceo_plans, public.office_ceo_steps to service_role;
 revoke all on public.office_ceo_workers from anon, authenticated;
 grant all on public.office_ceo_workers to service_role;
 
