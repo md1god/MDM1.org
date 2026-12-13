@@ -132,7 +132,7 @@ test('persisted provider health survives a fresh page and keeps known-good routi
   assert.equal(api.chatUsable('groq'), true);
   assert.equal(api.chatUsable('openrouter'), false, 'persisted auth failure still blocks');
   assert.equal(api.chatUsable('zen'), true, 'persisted model quota failure does not block');
-  assert.deepEqual(Array.from(api.autoProviderOrder()), ['groq', 'zen', 'openrouter']);
+  assert.deepEqual(Array.from(api.autoProviderOrder()), ['groq', 'zen', 'openrouter', 'openai']);
 });
 
 test('provider health older than six hours is not treated as current', () => {
