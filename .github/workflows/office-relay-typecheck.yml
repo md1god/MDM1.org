@@ -31,6 +31,19 @@ permissions:
 jobs:
   typecheck:
     runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: office_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d office_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -44,6 +57,23 @@ jobs:
         run: deno test --allow-env tests/office-worker.test.ts
       - name: Test cloud budget ledger accounting and RPC boundaries
         run: node --test tests/office-cloud-budget-ledger.test.js
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y postgresql-client
+      - name: Apply budget ledger migrations to ephemeral PostgreSQL
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: office_test
+        run: |
+          set -euo pipefail
+          psql -v ON_ERROR_STOP=1 -f tests/office-cloud-budget-ledger-setup.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/030_office_cloud_budget_ledger.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/031_office_cloud_budget_ledger_hardening.sql
+          psql -v ON_ERROR_STOP=1 -f tests/office-cloud-budget-ledger.integration.sql
       - name: Test official connector security and routing
         run: node --test tests/office-official-connectors.test.js
       - name: Test Office Relay deployment prerequisites
