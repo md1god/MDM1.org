@@ -99,9 +99,11 @@
       if (!x || (type !== "revenue" && type !== "expense") || !isFinite(n) || n < 0) { invalid++; return; }
       valid.push({ type: type, title: String(x.title || "قيد بلا عنوان").slice(0, 120), amount: n,
         date: /^\d{4}-\d{2}-\d{2}$/.test(String(x.date || "")) ? String(x.date) : "تاريخ غير مسجل",
+        collected: x.collected === true || x.source === 'stripe_webhook' || /webhook Stripe/i.test(String(x.notes || "")),
         project: String(x.project || ""), notes: String(x.notes || "").slice(0, 160) });
     });
     var revenue = valid.filter(function (x) { return x.type === "revenue"; }).reduce(function (s, x) { return s + x.amount; }, 0);
+    var collectedRevenue = valid.filter(function (x) { return x.type === "revenue" && x.collected; }).reduce(function (s, x) { return s + x.amount; }, 0);
     var expenses = valid.filter(function (x) { return x.type === "expense"; }).reduce(function (s, x) { return s + x.amount; }, 0);
     var modelCost = Number(state.usageStats && state.usageStats.totalCostUsd || 0);
     if (!isFinite(modelCost) || modelCost < 0) modelCost = 0;
@@ -114,7 +116,7 @@
       "- الفترة: " + (dates.length ? dates[0] + " إلى " + dates[dates.length - 1] : "لا توجد تواريخ قيود صالحة"),
       "- القيود الصالحة: " + valid.length,
       "- القيود المستبعدة: " + invalid,
-      "- الإيرادات المسجلة: " + money(revenue),
+      "- الإيرادات المسجلة: " + money(revenue) + " (منها محصّل مؤكد: " + money(collectedRevenue) + "، والباقي مسجّل غير مؤكد التحصيل)",
       "- المصروفات المسجلة: " + money(expenses),
       "- تكلفة النماذج المسجلة: " + money(modelCost),
       "- صافي الفرق الحسابي: " + money(net), "", "## القيود المصدرية"
@@ -123,7 +125,7 @@
     valid.slice().sort(function (a, b) { return b.date.localeCompare(a.date); }).slice(0, 100).forEach(function (x) {
       lines.push("- " + x.date + " | " + x.type + " | " + x.title + " | " + money(x.amount) + (x.project ? " | " + x.project : "") + (x.notes ? " | " + x.notes : ""));
     });
-    lines.push("", "## حدود التقرير", "- يعتمد فقط على دفتر Office وتكلفة النماذج المسجلة.", "- لا يتضمن مطابقة بنكية أو تدقيق فواتير أو تحققًا ضريبيًا.", "- صافي الفرق ليس صافي ربح محاسبيًا معتمدًا.");
+    lines.push("", "## حدود التقرير", "- يعتمد فقط على دفتر Office وتكلفة النماذج المسجلة.", "- «محصّل مؤكد» يعني قيدًا مصدره دفعة Stripe موثقة (webhook) فقط؛ القيود اليدوية أو عند قبول التسليم ليست نقدًا محصلًا.", "- لا يتضمن مطابقة بنكية أو تدقيق فواتير أو تحققًا ضريبيًا.", "- صافي الفرق ليس صافي ربح محاسبيًا معتمدًا.");
     var filename = "financial-report-" + String(task.id || "task").replace(/[^a-zA-Z0-9_-]/g, "_") + ".md";
     writeExport(filename, lines.join("\n"));
     task.toolEvidence = { tool: "generate_pnl_report", source: "financialLedger + usageStats.totalCostUsd",
@@ -682,14 +684,33 @@
   function runSiteDoctor() {
     function readJson(name) {
       return nativeFetch(location.origin + '/' + name, { cache: 'no-store' })
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .catch(function () { return null; });
+        .then(function (r) {
+          if (!r.ok) return { name: name, missing: r.status === 404, error: 'HTTP ' + r.status };
+          return r.json().then(function (data) { return { name: name, data: data }; })
+            .catch(function (e) { return { name: name, error: 'JSON غير صالح: ' + e.message }; });
+        })
+        .catch(function (e) { return { name: name, error: e.message || String(e) }; });
     }
     return Promise.all([readJson('data/site-steward.json'), readJson('data/auto-fix-report.json')]).then(function (res) {
-      var steward = res[0] || {}, fix = res[1] || {};
+      var stewardRes = res[0] || {}, fixRes = res[1] || {};
+      var steward = stewardRes.data || {}, fix = fixRes.data || {};
+      var readErrors = [stewardRes, fixRes].filter(function (x) { return x && x.error && !x.missing; })
+        .map(function (x) { return x.name + ': ' + x.error; });
       var items = Array.isArray(steward.items) ? steward.items : [];
       var latest = items[items.length - 1] || null;
-      if (!latest) { logAudit('site_doctor', 'operations-manager', 'لا تقرير مشرف بعد'); return { skipped: 'no-report' }; }
+      if (!latest) {
+        if (readErrors.length) {
+          addApproval({
+            agentId: 'operations-manager', agentName: 'مدير العمليات',
+            title: 'طبيب الموقع: تعذر قراءة تقارير المشرف',
+            details: 'لم يستطع المكتب قراءة تقارير الموقع:\n' + readErrors.join('\n'),
+            risk: 'low', actionType: 'research_report', payload: { readErrors: readErrors }
+          });
+        }
+        logAudit('site_doctor', 'operations-manager', 'لا تقرير مشرف بعد' + (readErrors.length ? ' — أخطاء قراءة: ' + readErrors.join('; ') : ''));
+        saveState();
+        return { skipped: 'no-report', readErrors: readErrors };
+      }
       var stamp = String(latest.id || latest.at || '');
       state.siteDoctorSeen = state.siteDoctorSeen || {};
       if (stamp && state.siteDoctorSeen[stamp]) return { skipped: 'seen', stamp: stamp };
@@ -699,20 +720,25 @@
       var pages = findings.filter(function (f) { return f.kind !== 'failed-workflows-24h' && num(f.count, 0) > 0; });
       var fixed = num(fix.files_changed, 0);
       var problems = num(latest.pages_with_issues, 0) || (failed.length + pages.length);
-      if (failed.length || pages.length) {
+      var fixEvidence = fixRes.data
+        ? 'تقرير الإصلاح: ok=' + (fix.ok === true) + '، ملفات تغيّرت=' + fixed
+        : (fixRes.error ? 'تقرير الإصلاح غير متاح (' + fixRes.error + ')' : 'لا تقرير إصلاح بعد');
+      if (failed.length || pages.length || problems > 0 || readErrors.length) {
         var lines = pages.map(function (f) { return '• ' + f.kind + ' (' + f.count + '): ' + (f.examples || []).slice(0, 3).join('، '); });
         failed.forEach(function (f) { lines.push('• تشغيلات فاشلة خلال 24 ساعة: ' + (f.examples || []).join('، ')); });
-        if (fixed) lines.push('• أصلح المشرف ' + fixed + ' ملفًا تلقائيًا في هذه الدورة.');
+        if (problems > 0 && !failed.length && !pages.length) lines.push('• التقرير يقول ' + problems + ' صفحة بها مشاكل لكنه لم يرفق تفاصيل.');
+        readErrors.forEach(function (e) { lines.push('• خطأ قراءة: ' + e); });
+        if (fixRes.data) lines.push('• ' + fixEvidence + '.');
         addApproval({
           agentId: 'operations-manager', agentName: 'مدير العمليات',
-          title: 'طبيب الموقع: ' + (failed.length + pages.length) + ' مشكلة تحتاج قرارًا',
+          title: 'طبيب الموقع: ' + (failed.length + pages.length || problems) + ' مشكلة تحتاج قرارًا',
           details: 'تقرير المشرف ' + stamp + ' (' + num(latest.pages_checked, 0) + ' صفحة مفحوصة)\n' + lines.join('\n'),
-          risk: 'low', actionType: 'research_report', payload: { stamp: stamp }
+          risk: 'low', actionType: 'research_report', payload: { stamp: stamp, readErrors: readErrors }
         });
       }
-      logAudit('site_doctor', 'operations-manager', 'فُحص المشرف ' + stamp + ' — مشاكل: ' + problems + '، أُصلح تلقائيًا: ' + fixed);
+      logAudit('site_doctor', 'operations-manager', 'فُحص المشرف ' + stamp + ' — مشاكل: ' + problems + '، أُصلح تلقائيًا: ' + fixed + (readErrors.length ? '، أخطاء قراءة: ' + readErrors.length : ''));
       saveState();
-      return { stamp: stamp, problems: problems, failedWorkflows: failed.length, pageFindings: pages.length, fixedFiles: fixed };
+      return { stamp: stamp, problems: problems, failedWorkflows: failed.length, pageFindings: pages.length, fixedFiles: fixed, readErrors: readErrors, fixEvidence: fixEvidence };
     });
   }
   /* Keep cloud worker queue semantics explicit: a completed worker draft is
@@ -1207,9 +1233,9 @@
       return Promise.resolve(jsonResponse({ ok: true, enabled: settings.autoTrustEnabled, categories: trustReport() }));
     }
     if (method === 'GET' && path === '/api/models') {
-      return Promise.all([listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true), listOpenAiModels(true), listCloudModels(true)]).then(function (r) {
+      return Promise.all([listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true), listOpenAiModels(true), listGeminiModels(true), listCloudModels(true)]).then(function (r) {
         var mode = currentMode();
-        var listing = mode === 'cloud' ? r[5] : mode === 'zen' ? r[1] : mode === 'groq' ? r[2] : mode === 'openrouter' ? r[3] : mode === 'openai' ? r[4] : r[0];
+        var listing = mode === 'cloud' ? r[6] : mode === 'zen' ? r[1] : mode === 'groq' ? r[2] : mode === 'openrouter' ? r[3] : mode === 'openai' ? r[4] : mode === 'gemini' ? r[5] : r[0];
         var rankedModels = sortModelsOverall ? sortModelsOverall(listing.models || [], mode) : (listing.models || []);
         var rankedFreeModels = sortModelsOverall ? sortModelsOverall(listing.free || [], mode) : (listing.free || []);
         var ids = rankedModels.map(function (x) { return typeof x === 'string' ? x : x.id; });
@@ -1220,12 +1246,13 @@
           models: rankedModels,
           freeModels: rankedFreeModels,
           providers: {
-            cloud: { connected: r[4].connected, freeModels: r[4].free.length, error: r[4].error, defaultProvider: r[4].defaultProvider },
+            cloud: { connected: r[6].connected, freeModels: r[6].free.length, error: r[6].error, defaultProvider: r[6].defaultProvider },
             local: { connected: r[0].connected, freeModels: r[0].free.length },
             zen: { connected: r[1].connected, freeModels: r[1].free.length },
             groq: { connected: r[2].connected, freeModels: r[2].free.length, error: r[2].error },
             openrouter: { connected: r[3].connected, freeModels: r[3].free.length, error: r[3].error },
-            openai: { connected: r[4].connected, freeModels: 0, error: r[4].error, paidOnly: true }
+            openai: { connected: r[4].connected, freeModels: 0, error: r[4].error, paidOnly: true },
+            gemini: { connected: r[5].connected, freeModels: r[5].free.length, error: r[5].error, freeHeuristic: true }
           },
           assignments: roleAssignments(ids, mode),
           benchmarks: benchmarkReport(),
@@ -1575,7 +1602,7 @@
           if (!c || !(amount > 0)) return;
           c.paidUsd = Number((num(c.paidUsd, 0) + amount).toFixed(2));
           c.stage = c.paidUsd >= num(c.totalValueUsd, 0) && num(c.totalValueUsd, 0) > 0 ? 'مكتمل' : 'مدفوع جزئياً';
-          state.financialLedger.push({ id: 'fin-pay-' + ev.id, type: 'revenue', title: 'دفعة Stripe مؤكدة: ' + c.name + ' (' + c.projectTitle + ')', amountUsd: amount, date: String(ev.receivedAt || nowIso()).slice(0, 10), notes: 'مسجلة من webhook Stripe المؤكد — event ' + ev.id });
+          state.financialLedger.push({ id: 'fin-pay-' + ev.id, type: 'revenue', title: 'دفعة Stripe مؤكدة: ' + c.name + ' (' + c.projectTitle + ')', amountUsd: amount, date: String(ev.receivedAt || nowIso()).slice(0, 10), collected: true, source: 'stripe_webhook', notes: 'مسجلة من webhook Stripe المؤكد — event ' + ev.id });
           state.paymentEventIds.push(ev.id); applied++;
           logAudit('stripe_payment_verified', 'accountant', 'Verified Stripe payment for ' + c.name, { eventId: ev.id, amountUsd: amount });
         });

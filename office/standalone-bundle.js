@@ -641,6 +641,9 @@
     openaiKey: '',
     openaiBase: (CFG.openai && CFG.openai.baseUrl) || 'https://api.openai.com/v1',
     openaiModel: '',
+    geminiKey: '',
+    geminiBase: (CFG.gemini && CFG.gemini.baseUrl) || 'https://generativelanguage.googleapis.com/v1beta',
+    geminiModel: '',
     freeOnly: true,
     /* Hard spend and request-size guards. 0 = no monthly cap. The cap is
        checked before every model request and never silently raised. */
@@ -695,6 +698,7 @@
   if (/^https:\/\/api\.groq\.com\/?$/i.test(settings.groqBase)) settings.groqBase = defaultSettings.groqBase;
   if (/^https:\/\/openrouter\.ai\/?$/i.test(settings.openrouterBase)) settings.openrouterBase = defaultSettings.openrouterBase;
   if (/^https:\/\/api\.openai\.com\/?$/i.test(settings.openaiBase)) settings.openaiBase = defaultSettings.openaiBase;
+  if (!settings.geminiBase || /^https:\/\/generativelanguage\.googleapis\.com\/?$/i.test(settings.geminiBase)) settings.geminiBase = defaultSettings.geminiBase;
   /* The old local HTTP bridge/password is gone. The local provider now means
      the browser WebGPU model from https://mdm1.org/assistant/. */
   if (settings.localPassword) settings.localPassword = '';
@@ -1390,7 +1394,7 @@
   /* ── model keys follow the Google account ────────────────────────────────
      Keys are saved to the signed-in account (via the relay) whenever they change
      and restored on any device that lacks them, so they are entered only once. */
-  var ACCOUNT_KEY_FIELDS = ['zenKey', 'groqKey', 'openrouterKey', 'openaiKey'];
+  var ACCOUNT_KEY_FIELDS = ['zenKey', 'groqKey', 'openrouterKey', 'openaiKey', 'geminiKey'];
   var accountKeysPushTimer = null;
   function googleReadyNow() {
     var A = window.MDM1Auth;
@@ -1421,7 +1425,7 @@
         if (j.keys && j.keys[f] && !secret(f)) { runtimeVault.data[f] = String(j.keys[f]); added.push(f); }
       });
       if (!added.length) return false;
-      providerCache.zen = null; providerCache.groq = null; providerCache.openrouter = null;
+      providerCache.zen = null; providerCache.groq = null; providerCache.openrouter = null; providerCache.openai = null; providerCache.gemini = null;
       if (runtimeVault.key && state.secretVault) persistSecrets();
       dispatchVaultChange();
       return true;
@@ -1609,7 +1613,7 @@
      state.secretVault; the PBKDF2-150k passphrase is never stored. After a
      reload the owner unlocks the vault in memory. Only an explicit disconnect
      deletes a key — opening a panel, testing, or reloading never does.       */
-  var SECRET_FIELDS = ['zenKey', 'groqKey', 'openrouterKey', 'openaiKey', 'relaySecret', 'syncSecret', 'discordWebhook'];
+  var SECRET_FIELDS = ['zenKey', 'groqKey', 'openrouterKey', 'openaiKey', 'geminiKey', 'relaySecret', 'syncSecret', 'discordWebhook'];
   var runtimeVault = { key: null, data: {} };
   var pendingVaultMigration = false;
   SECRET_FIELDS.forEach(function (field) {
@@ -1847,7 +1851,7 @@
     }).catch(function (e) { return { ok: false, error: e.message || 'كلمة المرور غير صحيحة.' }; });
   }
   var PROVIDER_SECRET_FIELDS = {
-    zen: 'zenKey', groq: 'groqKey', openrouter: 'openrouterKey', openai: 'openaiKey', relay: 'relaySecret', sync: 'syncSecret', all: null
+    zen: 'zenKey', groq: 'groqKey', openrouter: 'openrouterKey', openai: 'openaiKey', gemini: 'geminiKey', relay: 'relaySecret', sync: 'syncSecret', all: null
   };
   function disconnectProvider(provider) {
     var field = Object.prototype.hasOwnProperty.call(PROVIDER_SECRET_FIELDS, provider) ? PROVIDER_SECRET_FIELDS[provider] : undefined;
@@ -1860,7 +1864,7 @@
       logAudit('provider_disconnected', 'owner', 'Provider disconnected', { provider: provider, field: field });
     }
     providerCache[provider] = null; providerCache[provider + 'At'] = 0;
-    if (typeof clearChatHealth === 'function') clearChatHealth(field === null ? null : (field === 'zenKey' ? 'zen' : field === 'groqKey' ? 'groq' : field === 'openrouterKey' ? 'openrouter' : field === 'openaiKey' ? 'openai' : provider));
+    if (typeof clearChatHealth === 'function') clearChatHealth(field === null ? null : (field === 'zenKey' ? 'zen' : field === 'groqKey' ? 'groq' : field === 'openrouterKey' ? 'openrouter' : field === 'openaiKey' ? 'openai' : field === 'geminiKey' ? 'gemini' : provider));
     if (field === null || !SECRET_FIELDS.some(function (f) { return Boolean(secret(f)); })) forgetVaultKey();
     return persistSecrets().then(function (r) { return { ok: true, fields: r.fields || [], removed: Boolean(r.removed) }; });
   }
@@ -2099,7 +2103,7 @@
     { id: 'zen', label: 'OpenCode Zen', field: 'zenKey', rx: null, keyUrl: 'https://opencode.ai/auth' },
     { id: 'huggingface', label: 'Hugging Face', field: null, rx: /^hf_[A-Za-z0-9]{20,}$/, keyUrl: 'https://huggingface.co/settings/tokens' },
     { id: 'anthropic', label: 'Anthropic', field: null, rx: /^sk-ant-[A-Za-z0-9_-]{16,}$/, keyUrl: 'https://console.anthropic.com/settings/keys' },
-    { id: 'gemini', label: 'Google Gemini', field: null, rx: /^AIza[0-9A-Za-z_-]{35}$/, keyUrl: 'https://aistudio.google.com/apikey' },
+    { id: 'gemini', label: 'Google Gemini', field: 'geminiKey', rx: /^(AIza[0-9A-Za-z_-]{35}|AQ[0-9A-Za-z_-]{20,})$/, keyUrl: 'https://aistudio.google.com/apikey' },
     { id: 'openai', label: 'OpenAI', field: 'openaiKey', rx: /^sk-(?:proj-)?[A-Za-z0-9_-]{20,}$/, keyUrl: 'https://platform.openai.com/api-keys' }
   ];
   function detectKeyProvider(value) {
@@ -2904,7 +2908,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
      Fallback for devices without WebGPU. The weights are downloaded only after
      the owner presses «تحميل النموذج المحلي» once; later sessions load them
      from the browser cache. Inference runs in a Web Worker. */
-  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261213pwa168';
+  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261213pwa172';
   var CPU_MODELS = {
     qwen: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', name: 'Qwen2.5-0.5B-Instruct', dtype: 'q8', bytes: 520e6, minMemory: 4, label: 'Qwen2.5 0.5B · عربي (~520MB)' },
     smol: { id: 'HuggingFaceTB/SmolLM2-135M-Instruct', name: 'SmolLM2-135M-Instruct', dtype: 'q8', bytes: 142e6, minMemory: 2, label: 'SmolLM2 135M · إنجليزي فقط (~140MB)' }
@@ -3118,7 +3122,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
 
 
 /* ---- standalone-model.part.js ---- */
-  var providerCache = { cloud: null, cloudAt: 0, local: null, localAt: 0, zen: null, zenAt: 0, groq: null, groqAt: 0, openrouter: null, openrouterAt: 0, openai: null, openaiAt: 0 };
+  var providerCache = { cloud: null, cloudAt: 0, local: null, localAt: 0, zen: null, zenAt: 0, groq: null, groqAt: 0, openrouter: null, openrouterAt: 0, openai: null, openaiAt: 0, gemini: null, geminiAt: 0 };
   /* A provider can list models successfully yet be unable to execute a chat
      call from this origin (Zen/CORS). Track real chat health separately so the
      badge and auto fallback never advertise a provider that cannot generate. */
@@ -3189,7 +3193,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
   }
   /* Providers that proved they can chat go first; unknown next; recently failed are skipped. */
   function autoProviderOrder() {
-    var base = ['zen', 'groq', 'openrouter', 'openai'];
+    var base = ['zen', 'groq', 'openrouter', 'openai', 'gemini'];
     var proven = base.filter(function (m) { var h = providerChatHealth[m]; return h && h.ok === true && Date.now() - h.at < 6 * 3600 * 1000; });
     var rest = base.filter(function (m) { return proven.indexOf(m) === -1; });
     return proven.concat(rest);
@@ -3522,6 +3526,74 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
   /* One tiny real generation probe tries several candidate models. A single exhausted model (429/402) must not
      mark the whole provider offline; only auth or browser-level failures are provider-wide. */
   function liveProbe(provider, listing) {
+    if (provider === 'gemini') {
+      var gKey = secret('geminiKey');
+      if (!gKey) return Promise.resolve({ provider: provider, skipped: true });
+      if (!listing || !listing.connected) {
+        var gCatalogError = 'تعذر تحميل النماذج' + (listing && listing.error ? ' (' + listing.error + ')' : '');
+        markChatHealth(provider, false, gCatalogError, false);
+        return Promise.resolve({ provider: provider, ok: false, text: 'Gemini: ' + gCatalogError });
+      }
+      var gPool = (listing.free && listing.free.length ? listing.free : (listing.models || []).map(function (m) { return m.id; }))
+        .filter(function (id, index, all) { return Boolean(id) && all.indexOf(id) === index; });
+      var gCandidates = [];
+      function addGeminiCandidate(id) { if (id && gPool.indexOf(id) !== -1 && gCandidates.indexOf(id) === -1) gCandidates.push(id); }
+      addGeminiCandidate(settings.geminiModel);
+      addGeminiCandidate('gemini-flash-latest');
+      addGeminiCandidate('gemini-2.0-flash');
+      addGeminiCandidate('gemini-2.5-flash');
+      gPool.slice(0, 5).forEach(addGeminiCandidate);
+      if (!gCandidates.length) {
+        var gNoModels = 'Gemini: لا توجد نماذج للاختبار.';
+        markChatHealth(provider, false, gNoModels, false);
+        return Promise.resolve({ provider: provider, ok: false, text: '✗ ' + gNoModels });
+      }
+      var gBase = String(settings.geminiBase || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '');
+      var gErrors = [];
+      function attemptGemini(index) {
+        if (index >= gCandidates.length) {
+          var gSummary = gErrors.slice(-3).join(' | ') || 'لم يصل رد صالح';
+          markChatHealth(provider, false, gSummary, false);
+          return Promise.resolve({ provider: provider, ok: false, text: '✗ Gemini: لم تنجح المحاولة. ' + gSummary });
+        }
+        var gModel = gCandidates[index];
+        return nativeFetch(gBase + '/models/' + encodeURIComponent(gModel) + ':generateContent', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-goog-api-key': gKey },
+          body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'رد: تم' }] }], generationConfig: { maxOutputTokens: 16, temperature: 0 } })
+        }).then(function (r) {
+          return r.text().then(function (raw) {
+            var j = safeJson(raw, {});
+            var parts = (((j.candidates || [])[0] || {}).content || {}).parts || [];
+            var text = parts.map(function (p) { return p && p.text ? String(p.text) : ''; }).join('').trim();
+            if (r.ok && text) {
+              markChatHealth(provider, true, null, false);
+              if (typeof currentMode === 'function' && currentMode() === provider) {
+                settings.lastProviderMode = provider;
+                settings.lastModel = gModel;
+                saveSettings();
+              }
+              return { provider: provider, ok: true, text: '✓ Gemini يعمل (' + gModel + ')' };
+            }
+            var msg = (j.error && j.error.message) || raw.slice(0, 160) || ('HTTP ' + r.status);
+            if (isProviderWideAuthFailure(r.status, raw) || (r.status === 400 && /api key not valid|api_key_invalid|invalid api key/i.test(String(msg)))) {
+              markChatHealth(provider, false, 'HTTP ' + r.status + ' ' + msg, true);
+              return { provider: provider, ok: false, text: '✗ Gemini: المفتاح مرفوض - ' + String(msg).slice(0, 140) };
+            }
+            gErrors.push(gModel + ': ' + (r.ok ? 'رد فارغ من النموذج' : 'HTTP ' + r.status + ' ' + msg));
+            return attemptGemini(index + 1);
+          });
+        }).catch(function (e) {
+          if (isNetworkError(e)) {
+            markChatHealth(provider, false, e.message, true);
+            return { provider: provider, ok: false, text: '? Gemini: ' + networkFailureText(provider) };
+          }
+          gErrors.push(gModel + ': ' + (e.message || String(e)));
+          return attemptGemini(index + 1);
+        });
+      }
+      return attemptGemini(0);
+    }
     var cfg = {
       zen: { url: settings.zenBase, key: secret('zenKey'), label: 'Zen' },
       groq: { url: settings.groqBase, key: secret('groqKey'), label: 'Groq' },
@@ -3669,6 +3741,43 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       });
     }
 
+
+  function listGeminiModels(force) {
+    if (!secret('geminiKey')) return Promise.resolve({ connected: false, models: [], free: [], base: settings.geminiBase, error: 'أدخل مفتاح Google Gemini (مجاني من AI Studio).' });
+    if (!force && providerCache.gemini && Date.now() - providerCache.geminiAt < 30000) return Promise.resolve(providerCache.gemini);
+    var base = String(settings.geminiBase || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '');
+    return nativeFetch(base + '/models?pageSize=200', {
+      headers: { 'x-goog-api-key': secret('geminiKey'), accept: 'application/json' },
+      cache: 'no-store'
+    }).then(function (r) {
+      if (!r.ok) throw new Error('Gemini HTTP ' + r.status);
+      return r.json();
+    }).then(function (j) {
+      var items = Array.isArray(j && j.models) ? j.models : [];
+      var models = items.filter(function (m) {
+        var methods = Array.isArray(m && m.supportedGenerationMethods) ? m.supportedGenerationMethods : [];
+        if (methods.indexOf('generateContent') === -1) return false;
+        var name = String(m.name || '').toLowerCase();
+        if (/image|tts|audio|video|embed|robotics|computer-use/.test(name)) return false;
+        return true;
+      }).map(function (m) {
+        var id = String(m.name || '').replace(/^models\//, '');
+        var label = String(m.displayName || id);
+        var lower = id.toLowerCase();
+        var free = /flash/.test(lower) && !/pro|ultra/.test(lower); // heuristic only
+        return { id: id, name: label, free: free, freeHeuristic: free };
+      });
+      var free = models.filter(function (m) { return m.free; }).map(function (m) { return m.id; });
+      var out = { connected: true, models: models, free: free, base: settings.geminiBase, error: null,
+        note: 'Gemini: "المجاني" تقدير بالاسم (Flash). مفتاح من مشروع Google مفعّل عليه الفوترة قد يُحاسَب حتى على هذه النماذج.' };
+      providerCache.gemini = out; providerCache.geminiAt = Date.now();
+      return out;
+    }).catch(function (e) {
+      var out = { connected: false, models: [], free: [], base: settings.geminiBase, error: e.message, corsHint: /failed to fetch|networkerror|load failed/i.test(String(e.message || '')) };
+      providerCache.gemini = out; providerCache.geminiAt = Date.now();
+      return out;
+    });
+  }
   /* OpenAI is a first-class paid provider. Its /models catalog carries no
      pricing, so no model is guessed "free": freeOnly mode never sends a
      request here unless the owner turns it off. */
@@ -3773,6 +3882,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     if (mode === 'groq') return Boolean(secret('groqKey'));
     if (mode === 'openrouter') return Boolean(secret('openrouterKey'));
     if (mode === 'openai') return Boolean(secret('openaiKey'));
+    if (mode === 'gemini') return Boolean(secret('geminiKey'));
     return false;
   }
   function currentMode() {
@@ -4111,6 +4221,67 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
         return out;
       }, function (e) {
         if (reservedOr) quotaRelease('openrouter', 1);
+        throw e;
+      });
+    }
+
+    if (mode === 'gemini') {
+      if (!secret('geminiKey')) return Promise.resolve(fallback('أدخل مفتاح Google Gemini.'));
+      var reservedGemini = false;
+      return quotaReserve('gemini', 1).then(function (q) {
+        if (!q.allowed) return fallback('تم إيقاف Gemini لهذا الشهر بسبب الميزانية.');
+        reservedGemini = q.skipped !== true;
+        return listGeminiModels().then(function (listing) {
+          if (!listing.connected) return fallback(listing.error + (listing.corsHint ? ' (يبدو أن المتصفح يمنع الاتصال المباشر بـ Gemini/CORS.)' : ''));
+          var pool = poolFor(listing, forcedModel);
+          if (!pool.length) return fallback(settings.freeOnly ? 'لا توجد نماذج Gemini Flash مجانية متاحة الآن. غيّر النموذج يدويًا أو أوقف وضع المجاني فقط. ملاحظة: "المجاني" تقديري بالاسم وقد يُحاسَب عليه مشروع Google المفعّل بالفوترة.' : 'لا توجد نماذج Gemini متاحة.');
+          var chain = forcedModel ? [forcedModel] : availableChain(agent.id, pool, settings.geminiModel || firstPreferred(pool, agent), 'gemini');
+          var gemBase = String(settings.geminiBase || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '');
+          function attempt(i) {
+            if (i >= chain.length) return fallback('تعذر Gemini بعد عدة نماذج. جرّب لاحقًا أو بدّل المزوّد.');
+            var id = chain[i];
+            var url = gemBase + '/models/' + encodeURIComponent(id) + ':generateContent';
+            var contents = messages.map(function (m) {
+              return { role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(m.text || '') }] };
+            });
+            if (!contents.length) contents = [{ role: 'user', parts: [{ text: lastUser || 'Hello' }] }];
+            return nativeFetch(url, {
+              method: 'POST',
+              headers: { 'content-type': 'application/json', 'x-goog-api-key': secret('geminiKey') },
+              body: JSON.stringify({
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                contents: contents,
+                generationConfig: { temperature: 0.4, maxOutputTokens: 900 }
+              })
+            }).then(function (r) {
+              return r.json().catch(function () { return {}; }).then(function (j) { return { r: r, j: j }; });
+            }).then(function (res) {
+              var r = res.r, j = res.j;
+              if (!r.ok) {
+                var msg = (j.error && j.error.message) || ('HTTP ' + r.status);
+                if (r.status === 429 || /quota|rate|resource exhausted/i.test(msg)) markRateLimit('gemini', id, 60000, msg);
+                else markModelError('gemini', id, msg);
+                return attempt(i + 1);
+              }
+              var parts = (((j.candidates || [])[0] || {}).content || {}).parts || [];
+              var text = parts.map(function (p) { return p && p.text ? String(p.text) : ''; }).join('').trim();
+              if (!text) { markModelError('gemini', id, 'رد فارغ'); return attempt(i + 1); }
+              var out = { text: text, mode: 'live', provider: 'gemini', model: id, usage: estimateUsage(systemPrompt, messages, text, modelById(listing, id)) };
+              recordRun(agent.id, 'gemini', id, true);
+              markUsage('gemini', id, out.usage);
+              return out;
+            }).catch(function (e) {
+              markModelError('gemini', id, e.message);
+              return attempt(i + 1);
+            });
+          }
+          return attempt(0);
+        });
+      }).then(function (out) {
+        if (reservedGemini && out.mode !== 'live') quotaRelease('gemini', 1);
+        return out;
+      }, function (e) {
+        if (reservedGemini) quotaRelease('gemini', 1);
         throw e;
       });
     }
@@ -6156,13 +6327,13 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
   }
   function buildBootstrap() {
     var assignments = roleAssignments([]);
-    return Promise.all([listLocalModels(), listZenModels(), listGroqModels(), listOpenRouterModels(), listOpenAiModels(), listCloudModels()]).then(function (results) {
-      var local = results[0], zen = results[1], groq = results[2], or = results[3], openai = results[4], cloud = results[5];
+    return Promise.all([listLocalModels(), listZenModels(), listGroqModels(), listOpenRouterModels(), listOpenAiModels(), listGeminiModels(), listCloudModels()]).then(function (results) {
+      var local = results[0], zen = results[1], groq = results[2], or = results[3], openai = results[4], gemini = results[5], cloud = results[6];
       var mode = currentMode();
-      var listing = mode === 'cloud' ? cloud : mode === 'zen' ? zen : mode === 'groq' ? groq : mode === 'openrouter' ? or : mode === 'openai' ? openai : local;
+      var listing = mode === 'cloud' ? cloud : mode === 'zen' ? zen : mode === 'groq' ? groq : mode === 'openrouter' ? or : mode === 'openai' ? openai : mode === 'gemini' ? gemini : local;
       var free = listing.free || [];
       var allIds = (listing.models || []).map(function (m) { return m.id; });
-      assignments = roleAssignments(allIds, mode === 'cloud' ? 'cloud' : mode === 'groq' ? 'groq' : mode === 'openrouter' ? 'openrouter' : mode === 'openai' ? 'openai' : mode);
+      assignments = roleAssignments(allIds, mode === 'cloud' ? 'cloud' : mode === 'groq' ? 'groq' : mode === 'openrouter' ? 'openrouter' : mode === 'openai' ? 'openai' : mode === 'gemini' ? 'gemini' : mode);
       /* A key or a successful /models request is not proof that chat works.
          Only a recorded successful completion may make the office advertise a
          live model. This prevents the UI from calling demo/fallback replies
@@ -6201,6 +6372,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
           groq: { connected: groq.connected, error: groq.error, freeModels: groq.free.length },
           openrouter: { connected: or.connected, error: or.error, freeModels: or.free.length },
           openai: { connected: openai.connected, error: openai.error, freeModels: 0, paidOnly: true },
+          gemini: { connected: gemini.connected, error: gemini.error, freeModels: gemini.free.length, freeHeuristic: true },
           chatHealth: providerChatHealth,
           freeModels: free,
           quota: quotaSummary(),
@@ -6231,10 +6403,10 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
 
   function healthCheck() {
     return Promise.all([
-      listCloudModels(true), listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true), listOpenAiModels(true)
+      listCloudModels(true), listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true), listOpenAiModels(true), listGeminiModels(true)
     ]).then(function (r) {
       var mode = currentMode();
-      var listing = mode === 'cloud' ? r[0] : mode === 'local' ? r[1] : mode === 'zen' ? r[2] : mode === 'groq' ? r[3] : mode === 'openrouter' ? r[4] : mode === 'openai' ? r[5] : null;
+      var listing = mode === 'cloud' ? r[0] : mode === 'local' ? r[1] : mode === 'zen' ? r[2] : mode === 'groq' ? r[3] : mode === 'openrouter' ? r[4] : mode === 'openai' ? r[5] : mode === 'gemini' ? r[6] : null;
       var connected = mode === 'demo' ? false : mode === 'local'
         ? Boolean(listing && (listing.connected || listing.quick))
         : Boolean(listing && listing.connected && providerConfigured(mode));
@@ -6248,7 +6420,8 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
         zen: { connected: Boolean(r[2].connected), error: r[2].error || null, models: (r[2].models || []).length },
         groq: { connected: Boolean(r[3].connected), error: r[3].error || null, freeModels: (r[3].free || []).length },
         openrouter: { connected: Boolean(r[4].connected), error: r[4].error || null, freeModels: (r[4].free || []).length },
-        openai: { connected: Boolean(r[5].connected), error: r[5].error || null, paidOnly: true }
+        openai: { connected: Boolean(r[5].connected), error: r[5].error || null, paidOnly: true },
+        gemini: { connected: Boolean(r[6].connected), error: r[6].error || null, freeHeuristic: true }
       };
       var lines = [
         connected ? '🟢 النموذج الحي: متصل (' + mode + ')' : '🔴 النموذج الحي: غير متصل — الردود ستكون بديلة ومُسمّدة بوضوح.',
@@ -6378,9 +6551,11 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       if (!x || (type !== "revenue" && type !== "expense") || !isFinite(n) || n < 0) { invalid++; return; }
       valid.push({ type: type, title: String(x.title || "قيد بلا عنوان").slice(0, 120), amount: n,
         date: /^\d{4}-\d{2}-\d{2}$/.test(String(x.date || "")) ? String(x.date) : "تاريخ غير مسجل",
+        collected: x.collected === true || x.source === 'stripe_webhook' || /webhook Stripe/i.test(String(x.notes || "")),
         project: String(x.project || ""), notes: String(x.notes || "").slice(0, 160) });
     });
     var revenue = valid.filter(function (x) { return x.type === "revenue"; }).reduce(function (s, x) { return s + x.amount; }, 0);
+    var collectedRevenue = valid.filter(function (x) { return x.type === "revenue" && x.collected; }).reduce(function (s, x) { return s + x.amount; }, 0);
     var expenses = valid.filter(function (x) { return x.type === "expense"; }).reduce(function (s, x) { return s + x.amount; }, 0);
     var modelCost = Number(state.usageStats && state.usageStats.totalCostUsd || 0);
     if (!isFinite(modelCost) || modelCost < 0) modelCost = 0;
@@ -6393,7 +6568,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       "- الفترة: " + (dates.length ? dates[0] + " إلى " + dates[dates.length - 1] : "لا توجد تواريخ قيود صالحة"),
       "- القيود الصالحة: " + valid.length,
       "- القيود المستبعدة: " + invalid,
-      "- الإيرادات المسجلة: " + money(revenue),
+      "- الإيرادات المسجلة: " + money(revenue) + " (منها محصّل مؤكد: " + money(collectedRevenue) + "، والباقي مسجّل غير مؤكد التحصيل)",
       "- المصروفات المسجلة: " + money(expenses),
       "- تكلفة النماذج المسجلة: " + money(modelCost),
       "- صافي الفرق الحسابي: " + money(net), "", "## القيود المصدرية"
@@ -6402,7 +6577,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     valid.slice().sort(function (a, b) { return b.date.localeCompare(a.date); }).slice(0, 100).forEach(function (x) {
       lines.push("- " + x.date + " | " + x.type + " | " + x.title + " | " + money(x.amount) + (x.project ? " | " + x.project : "") + (x.notes ? " | " + x.notes : ""));
     });
-    lines.push("", "## حدود التقرير", "- يعتمد فقط على دفتر Office وتكلفة النماذج المسجلة.", "- لا يتضمن مطابقة بنكية أو تدقيق فواتير أو تحققًا ضريبيًا.", "- صافي الفرق ليس صافي ربح محاسبيًا معتمدًا.");
+    lines.push("", "## حدود التقرير", "- يعتمد فقط على دفتر Office وتكلفة النماذج المسجلة.", "- «محصّل مؤكد» يعني قيدًا مصدره دفعة Stripe موثقة (webhook) فقط؛ القيود اليدوية أو عند قبول التسليم ليست نقدًا محصلًا.", "- لا يتضمن مطابقة بنكية أو تدقيق فواتير أو تحققًا ضريبيًا.", "- صافي الفرق ليس صافي ربح محاسبيًا معتمدًا.");
     var filename = "financial-report-" + String(task.id || "task").replace(/[^a-zA-Z0-9_-]/g, "_") + ".md";
     writeExport(filename, lines.join("\n"));
     task.toolEvidence = { tool: "generate_pnl_report", source: "financialLedger + usageStats.totalCostUsd",
@@ -6961,14 +7136,33 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
   function runSiteDoctor() {
     function readJson(name) {
       return nativeFetch(location.origin + '/' + name, { cache: 'no-store' })
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .catch(function () { return null; });
+        .then(function (r) {
+          if (!r.ok) return { name: name, missing: r.status === 404, error: 'HTTP ' + r.status };
+          return r.json().then(function (data) { return { name: name, data: data }; })
+            .catch(function (e) { return { name: name, error: 'JSON غير صالح: ' + e.message }; });
+        })
+        .catch(function (e) { return { name: name, error: e.message || String(e) }; });
     }
     return Promise.all([readJson('data/site-steward.json'), readJson('data/auto-fix-report.json')]).then(function (res) {
-      var steward = res[0] || {}, fix = res[1] || {};
+      var stewardRes = res[0] || {}, fixRes = res[1] || {};
+      var steward = stewardRes.data || {}, fix = fixRes.data || {};
+      var readErrors = [stewardRes, fixRes].filter(function (x) { return x && x.error && !x.missing; })
+        .map(function (x) { return x.name + ': ' + x.error; });
       var items = Array.isArray(steward.items) ? steward.items : [];
       var latest = items[items.length - 1] || null;
-      if (!latest) { logAudit('site_doctor', 'operations-manager', 'لا تقرير مشرف بعد'); return { skipped: 'no-report' }; }
+      if (!latest) {
+        if (readErrors.length) {
+          addApproval({
+            agentId: 'operations-manager', agentName: 'مدير العمليات',
+            title: 'طبيب الموقع: تعذر قراءة تقارير المشرف',
+            details: 'لم يستطع المكتب قراءة تقارير الموقع:\n' + readErrors.join('\n'),
+            risk: 'low', actionType: 'research_report', payload: { readErrors: readErrors }
+          });
+        }
+        logAudit('site_doctor', 'operations-manager', 'لا تقرير مشرف بعد' + (readErrors.length ? ' — أخطاء قراءة: ' + readErrors.join('; ') : ''));
+        saveState();
+        return { skipped: 'no-report', readErrors: readErrors };
+      }
       var stamp = String(latest.id || latest.at || '');
       state.siteDoctorSeen = state.siteDoctorSeen || {};
       if (stamp && state.siteDoctorSeen[stamp]) return { skipped: 'seen', stamp: stamp };
@@ -6978,20 +7172,25 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       var pages = findings.filter(function (f) { return f.kind !== 'failed-workflows-24h' && num(f.count, 0) > 0; });
       var fixed = num(fix.files_changed, 0);
       var problems = num(latest.pages_with_issues, 0) || (failed.length + pages.length);
-      if (failed.length || pages.length) {
+      var fixEvidence = fixRes.data
+        ? 'تقرير الإصلاح: ok=' + (fix.ok === true) + '، ملفات تغيّرت=' + fixed
+        : (fixRes.error ? 'تقرير الإصلاح غير متاح (' + fixRes.error + ')' : 'لا تقرير إصلاح بعد');
+      if (failed.length || pages.length || problems > 0 || readErrors.length) {
         var lines = pages.map(function (f) { return '• ' + f.kind + ' (' + f.count + '): ' + (f.examples || []).slice(0, 3).join('، '); });
         failed.forEach(function (f) { lines.push('• تشغيلات فاشلة خلال 24 ساعة: ' + (f.examples || []).join('، ')); });
-        if (fixed) lines.push('• أصلح المشرف ' + fixed + ' ملفًا تلقائيًا في هذه الدورة.');
+        if (problems > 0 && !failed.length && !pages.length) lines.push('• التقرير يقول ' + problems + ' صفحة بها مشاكل لكنه لم يرفق تفاصيل.');
+        readErrors.forEach(function (e) { lines.push('• خطأ قراءة: ' + e); });
+        if (fixRes.data) lines.push('• ' + fixEvidence + '.');
         addApproval({
           agentId: 'operations-manager', agentName: 'مدير العمليات',
-          title: 'طبيب الموقع: ' + (failed.length + pages.length) + ' مشكلة تحتاج قرارًا',
+          title: 'طبيب الموقع: ' + (failed.length + pages.length || problems) + ' مشكلة تحتاج قرارًا',
           details: 'تقرير المشرف ' + stamp + ' (' + num(latest.pages_checked, 0) + ' صفحة مفحوصة)\n' + lines.join('\n'),
-          risk: 'low', actionType: 'research_report', payload: { stamp: stamp }
+          risk: 'low', actionType: 'research_report', payload: { stamp: stamp, readErrors: readErrors }
         });
       }
-      logAudit('site_doctor', 'operations-manager', 'فُحص المشرف ' + stamp + ' — مشاكل: ' + problems + '، أُصلح تلقائيًا: ' + fixed);
+      logAudit('site_doctor', 'operations-manager', 'فُحص المشرف ' + stamp + ' — مشاكل: ' + problems + '، أُصلح تلقائيًا: ' + fixed + (readErrors.length ? '، أخطاء قراءة: ' + readErrors.length : ''));
       saveState();
-      return { stamp: stamp, problems: problems, failedWorkflows: failed.length, pageFindings: pages.length, fixedFiles: fixed };
+      return { stamp: stamp, problems: problems, failedWorkflows: failed.length, pageFindings: pages.length, fixedFiles: fixed, readErrors: readErrors, fixEvidence: fixEvidence };
     });
   }
   /* Keep cloud worker queue semantics explicit: a completed worker draft is
@@ -7486,9 +7685,9 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       return Promise.resolve(jsonResponse({ ok: true, enabled: settings.autoTrustEnabled, categories: trustReport() }));
     }
     if (method === 'GET' && path === '/api/models') {
-      return Promise.all([listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true), listOpenAiModels(true), listCloudModels(true)]).then(function (r) {
+      return Promise.all([listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true), listOpenAiModels(true), listGeminiModels(true), listCloudModels(true)]).then(function (r) {
         var mode = currentMode();
-        var listing = mode === 'cloud' ? r[5] : mode === 'zen' ? r[1] : mode === 'groq' ? r[2] : mode === 'openrouter' ? r[3] : mode === 'openai' ? r[4] : r[0];
+        var listing = mode === 'cloud' ? r[6] : mode === 'zen' ? r[1] : mode === 'groq' ? r[2] : mode === 'openrouter' ? r[3] : mode === 'openai' ? r[4] : mode === 'gemini' ? r[5] : r[0];
         var rankedModels = sortModelsOverall ? sortModelsOverall(listing.models || [], mode) : (listing.models || []);
         var rankedFreeModels = sortModelsOverall ? sortModelsOverall(listing.free || [], mode) : (listing.free || []);
         var ids = rankedModels.map(function (x) { return typeof x === 'string' ? x : x.id; });
@@ -7499,12 +7698,13 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
           models: rankedModels,
           freeModels: rankedFreeModels,
           providers: {
-            cloud: { connected: r[4].connected, freeModels: r[4].free.length, error: r[4].error, defaultProvider: r[4].defaultProvider },
+            cloud: { connected: r[6].connected, freeModels: r[6].free.length, error: r[6].error, defaultProvider: r[6].defaultProvider },
             local: { connected: r[0].connected, freeModels: r[0].free.length },
             zen: { connected: r[1].connected, freeModels: r[1].free.length },
             groq: { connected: r[2].connected, freeModels: r[2].free.length, error: r[2].error },
             openrouter: { connected: r[3].connected, freeModels: r[3].free.length, error: r[3].error },
-            openai: { connected: r[4].connected, freeModels: 0, error: r[4].error, paidOnly: true }
+            openai: { connected: r[4].connected, freeModels: 0, error: r[4].error, paidOnly: true },
+            gemini: { connected: r[5].connected, freeModels: r[5].free.length, error: r[5].error, freeHeuristic: true }
           },
           assignments: roleAssignments(ids, mode),
           benchmarks: benchmarkReport(),
@@ -7854,7 +8054,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
           if (!c || !(amount > 0)) return;
           c.paidUsd = Number((num(c.paidUsd, 0) + amount).toFixed(2));
           c.stage = c.paidUsd >= num(c.totalValueUsd, 0) && num(c.totalValueUsd, 0) > 0 ? 'مكتمل' : 'مدفوع جزئياً';
-          state.financialLedger.push({ id: 'fin-pay-' + ev.id, type: 'revenue', title: 'دفعة Stripe مؤكدة: ' + c.name + ' (' + c.projectTitle + ')', amountUsd: amount, date: String(ev.receivedAt || nowIso()).slice(0, 10), notes: 'مسجلة من webhook Stripe المؤكد — event ' + ev.id });
+          state.financialLedger.push({ id: 'fin-pay-' + ev.id, type: 'revenue', title: 'دفعة Stripe مؤكدة: ' + c.name + ' (' + c.projectTitle + ')', amountUsd: amount, date: String(ev.receivedAt || nowIso()).slice(0, 10), collected: true, source: 'stripe_webhook', notes: 'مسجلة من webhook Stripe المؤكد — event ' + ev.id });
           state.paymentEventIds.push(ev.id); applied++;
           logAudit('stripe_payment_verified', 'accountant', 'Verified Stripe payment for ' + c.name, { eventId: ev.id, amountUsd: amount });
         });
@@ -9844,12 +10044,17 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     });
   }
   function ledgerNumbers() {
-    var rev = 0, exp = 0, month = new Date().toISOString().slice(0, 7), mr = 0, me = 0;
+    var rev = 0, exp = 0, month = new Date().toISOString().slice(0, 7), mr = 0, me = 0, collectedRev = 0;
     (state.financialLedger || []).forEach(function (e) {
       var v = Number(e.amountUsd) || 0, m = String(e.date || '').slice(0, 7) === month;
-      if (e.type === 'expense') { exp += v; if (m) me += v; } else { rev += v; if (m) mr += v; }
+      if (e.type === 'expense') { exp += v; if (m) me += v; } else {
+        rev += v; if (m) mr += v;
+        /* Only entries proven collected count as money received. Manual or
+           project-acceptance entries are recorded revenue, not cash. */
+        if (e.collected === true || e.source === 'stripe_webhook' || /webhook Stripe/i.test(String(e.notes || ''))) collectedRev += v;
+      }
     });
-    return { rev: rev, exp: exp, mr: mr, me: me, n: (state.financialLedger || []).length };
+    return { rev: rev, exp: exp, mr: mr, me: me, collectedRev: collectedRev, n: (state.financialLedger || []).length };
   }
   var DUTIES = [
     { id: 'accountant-daily', agent: 'accountant', every: 'day', llm: true, run: function () {
@@ -10169,6 +10374,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       dueFollowUps: typeof promoDueLeads === 'function' ? promoDueLeads().length : 0,
       ledgerEntries: num(ledger.n, 0),
       revenueUsd: num(ledger.rev, 0),
+      collectedUsd: num(ledger.collectedRev, 0),
       expensesUsd: num(ledger.exp, 0),
       pendingApprovals: pending,
       autopilotOn: Boolean(ap.enabled),
@@ -10206,7 +10412,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       '• عملاء محتملون من البحث الحي: ' + f.prospects,
       '• عملاء في CRM: ' + f.customers + ' (منهم ' + f.potentialCustomers + ' قابلون للمتابعة)',
       '• متابعات مستحقة اليوم: ' + f.dueFollowUps,
-      '• قيود مالية مسجّلة: ' + f.ledgerEntries + ' — إيرادات $' + f.revenueUsd.toFixed(2) + ' / مصروفات $' + f.expensesUsd.toFixed(2),
+      '• قيود مالية مسجّلة: ' + f.ledgerEntries + ' — إيرادات مسجّلة $' + f.revenueUsd.toFixed(2) + ' (محصّل مؤكد منها $' + f.collectedUsd.toFixed(2) + ') / مصروفات $' + f.expensesUsd.toFixed(2),
       '',
       'خطة التنفيذ:',
       '1) الأتمتة تكمل حصر الصفحات وتحليل الأعلى قيمة وتجهّز العملاء المحتملين.',
@@ -10345,7 +10551,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       '<span>🌐 صفحات محلَّلة: ' + f.analyzedPages + '</span>' +
       '<span>👥 عملاء: ' + f.customers + '</span>' +
       '<span>📥 موافقات: ' + f.pendingApprovals + '</span>' +
-      '<span>💵 إيرادات مسجّلة: $' + f.revenueUsd.toFixed(2) + '</span>' +
+      '<span>💵 إيرادات مسجّلة: $' + f.revenueUsd.toFixed(2) + ' (محصّل مؤكد: $' + f.collectedUsd.toFixed(2) + ')</span>' +
       '</div>' +
       (r.experiment ? '<div class="promo-box"><div class="promo-head"><strong>🧪 تجربة المبيعات</strong></div><small>' + esc(r.experiment.id) + ' — ' + esc(r.experiment.approvalStatus) + '</small></div>' : '') +
       '<div class="ap-actions">' +
@@ -10555,7 +10761,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     var revenue = b.revenueUsd == null ? 0 : Number(b.revenueUsd);
     if (!isFinite(revenue) || revenue < 0 || revenue > 1e9) return { error: 'revenueUsd invalid', status: 400 };
     if (next === 'accepted' && revenue > 0) {
-      state.financialLedger.push({ id: 'fin-' + uuid().slice(0, 8), type: 'revenue', title: tagValue('إيراد مشروع: ' + p.title, 'إيراد', 120), project: p.id, amountUsd: revenue, date: nowIso().slice(0, 10), notes: 'مسجّل عند قبول التسليم' });
+      state.financialLedger.push({ id: 'fin-' + uuid().slice(0, 8), type: 'revenue', title: tagValue('إيراد مشروع: ' + p.title, 'إيراد', 120), project: p.id, amountUsd: revenue, date: nowIso().slice(0, 10), collected: false, source: 'project_acceptance', notes: 'مسجّل عند قبول التسليم — ليس دليل تحصيل' });
     }
     p.status = next;
     p.history.push({ at: nowIso(), status: next });
@@ -11372,7 +11578,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       '<a class="office-status quota" href="https://openrouter.ai/keys" target="_blank" rel="noopener" style="text-decoration:none;"><strong>OpenRouter</strong><br>مدعوم في مسار النماذج الحالي · الأولوية الثالثة</a>' +
       '<a class="office-status quota" href="https://platform.openai.com/api-keys" target="_blank" rel="noopener" style="text-decoration:none;"><strong>OpenAI</strong><br>مدعوم · مزود مدفوع بالاستخدام ويحتاج سقف ميزانية</a>' +
       '<a class="office-status quota" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener" style="text-decoration:none;"><strong>Anthropic Claude</strong><br>صفحة إنشاء المفتاح فقط؛ غير موصول بمحرك Office حالياً</a>' +
-      '<a class="office-status quota" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" style="text-decoration:none;"><strong>Google Gemini</strong><br>صفحة إنشاء المفتاح فقط؛ غير موصول بمحرك Office حالياً</a>' +
+      '<a class="office-status quota" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" style="text-decoration:none;"><strong>Google Gemini</strong><br>مزود حقيقي عبر Gemini API؛ ضع المفتاح من الإعدادات. تصنيف «مجاني» تقديري بالاسم وقد يُحاسَب عليه مشروع مفعّل بالفوترة</a>' +
       '<a class="office-status quota" href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener" style="text-decoration:none;"><strong>Hugging Face</strong><br>صفحة إنشاء Token فقط؛ غير موصول بمحرك Office حالياً</a>' +
       '<div class="office-status quota"><strong>النموذج المحلي WebGPU</strong><br>مدعوم داخل المتصفح إذا كان الجهاز والمتصفح يدعمان WebGPU والذاكرة كافية.</div>' +
       '</div>' +
@@ -11388,7 +11594,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       '<div><label>تذكّر الخزنة على هذا الجهاز</label><select id="ocVaultRemember"><option value="true">نعم — بلا كلمة سر بعد التحديث</option><option value="false">لا — اطلب كلمة المرور كل جلسة</option></select></div></div>' +
       '<div class="office-actions"><button class="office-btn" id="ocQuickTotpVerify" type="button">✅ تأكيد الرمز وتفعيل المصادقة</button></div>' +
       '<div class="office-grid2">' +
-      '<div><label>المزود</label><select id="ocMode"><option value="auto">تلقائي (مفاتيحك أنت فقط)</option><option value="local">محلي — داخل المتصفح (WebGPU أو CPU)</option><option value="zen">OpenCode Zen (مفتاحك أنت)</option><option value="groq">Groq (مفتاحك أنت)</option><option value="openrouter">OpenRouter (مفتاحك أنت)</option><option value="openai">OpenAI (مدفوع — مفتاحك أنت)</option><option value="demo">بدون نموذج حي</option></select></div>' +
+      '<div><label>الوضع</label><select id="ocMode"><option value="auto">تلقائي (أفضل المتاح)</option><option value="local">محلي - على جهازك (WebGPU أو CPU)</option><option value="zen">OpenCode Zen (مفتاحك)</option><option value="groq">Groq (مفتاحك)</option><option value="openrouter">OpenRouter (مفتاحك)</option><option value="openai">OpenAI (مدفوع - مفتاحك)</option><option value="gemini">Google Gemini (Flash افتراضيًا - مفتاحك)</option><option value="demo">وضع العرض فقط</option></select></div>' +
       '<div><label>تفضيل النماذج المجانية</label><select id="ocFree"><option value="true">نعم — مجاني حيث عُرف</option><option value="false">اعرض كل النماذج المتاحة</option></select></div>' +
       '</div>' +
       '<div id="ocBrowserBox" class="office-browser-box">' +
@@ -11416,6 +11622,8 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       '<div class="office-grid2">' +
       '<div><label>مفتاح OpenAI (مدفوع بالاستخدام)</label><input id="ocOpenaiKey" type="password" placeholder="اتركه فارغاً للإبقاء على المفتاح المحفوظ" /><button class="office-btn tiny" data-disconnect="openai" type="button">فصل OpenAI</button></div>' +
       '<div><label>عنوان OpenAI</label><input id="ocOpenaiBase" type="text" /><label>النموذج من القائمة الحية</label><select id="ocOpenaiModel"><option value="">اختبر الاتصال أولاً</option></select></div>' +
+          '<div><label>مفتاح Google Gemini</label><input id="ocGeminiKey" type="password" placeholder="الصق مفتاح Gemini (AIza... أو AQ...) وسيُحفظ محليًا مشفّرًا" /><button class="office-btn tiny" data-disconnect="gemini" type="button">فصل Gemini</button></div>' +
+          '<div><label>رابط Gemini API</label><input id="ocGeminiBase" type="text" /><label>نموذج Gemini في الوضع التلقائي</label><select id="ocGeminiModel"><option value="">اكتشاف النماذج أولًا</option></select><p class="mini-note" style="margin:6px 0 0;">ملاحظة: تصنيف "مجاني" هنا تقدير بالاسم (Flash). مفتاح من مشروع Google مفعّل عليه الفوترة قد يُحاسَب حتى على هذه النماذج.</p></div>' +
       '</div>' +
       '<div class="office-grid2">' +
       '<div><label>سقف الإنفاق الشهري على النماذج (USD — 0 = بلا سقف)</label><input id="ocBudgetUsd" type="number" min="0" step="0.5" inputmode="decimal" /></div>' +
@@ -11438,7 +11646,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       '<label style="margin-top:16px;">🧪 مختبر النماذج — اختبار وتدريب قبل التعيين</label>' +
       '<p>اختبر النموذج على مهمة الدور، ثم درّبه بـ 3 تمارين ضبط توجيه (prompt calibration). النماذج التي تجتاز الاختبار فقط هي التي تُعيَّن تلقائياً. هذا لا يغيّر أوزان النموذج، بل يضبط طريقة توجيهه.</p>' +
       '<div class="office-grid2">' +
-      '<div><label>المزود المراد اختباره</label><select id="ocLabProvider"><option value="local">محلي — WebGPU</option><option value="zen">OpenCode Zen (مفتاحك)</option><option value="groq">Groq (مفتاحك)</option><option value="openrouter">OpenRouter (مفتاحك)</option><option value="openai">OpenAI (مدفوع — مفتاحك)</option></select></div>' +
+      '<div><label>المزود المراد اختباره</label><select id="ocLabProvider"><option value="local">محلي — WebGPU</option><option value="zen">OpenCode Zen (مفتاحك)</option><option value="groq">Groq (مفتاحك)</option><option value="openrouter">OpenRouter (مفتاحك)</option><option value="openai">OpenAI (مدفوع — مفتاحك)</option><option value="gemini">Google Gemini (Flash افتراضيًا — مفتاحك)</option></select></div>' +
       '<div><label>الدور</label><select id="ocLabRole">' + allAgents().map(function (a) { return '<option value="' + escAttr(a.id) + '">' + esc(a.avatar) + ' ' + esc(a.name) + '</option>'; }).join('') + '</select></div>' +
       '</div>' +
       '<label>النموذج بالضبط</label><input id="ocLabModel" type="text" placeholder="اختر مزوداً لملء النموذج تلقائياً" />' +
@@ -11675,9 +11883,11 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     maskKey('ocGroqKey', 'groqKey');
     maskKey('ocOrKey', 'openrouterKey');
     maskKey('ocOpenaiKey', 'openaiKey');
+  maskKey('ocGeminiKey', 'geminiKey');
     q('ocZenBase').value = settings.zenBase;
     q('ocGroqBase').value = settings.groqBase;
     q('ocOpenaiBase').value = settings.openaiBase;
+  if (q('ocGeminiBase')) q('ocGeminiBase').value = settings.geminiBase || 'https://generativelanguage.googleapis.com/v1beta';
     q('ocBudgetUsd').value = String(num(settings.monthlyBudgetUsd, 0));
     q('ocDailyBudgetUsd').value = String(num(settings.dailyBudgetUsd, 0));
     q('ocMaxChars').value = String(num(settings.maxRequestChars, 24000));
@@ -11709,6 +11919,8 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       if (q('ocGroqModel')) q('ocGroqModel').innerHTML = g.html;
       if (q('ocOrModel')) q('ocOrModel').innerHTML = o.html;
       if (q('ocOpenaiModel')) q('ocOpenaiModel').innerHTML = ai.html;
+  var gm = optionList(r[5] && r[5].models || [], settings.geminiModel, r[5] && r[5].free || []);
+  if (q('ocGeminiModel')) q('ocGeminiModel').innerHTML = gm.html;
       var lab = q('ocLabProvider') ? q('ocLabProvider').value : 'local';
       var labCache = lab === 'local' ? providerCache.local : lab === 'zen' ? providerCache.zen : lab === 'groq' ? providerCache.groq : lab === 'openai' ? providerCache.openai : providerCache.openrouter;
       if (q('ocLabModel')) q('ocLabModel').innerHTML = liveOptions(labCache, q('ocLabModel').value).html;
@@ -11737,6 +11949,8 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       settings.groqModel = q('ocGroqModel').value.trim() || '';
       settings.openrouterModel = q('ocOrModel').value.trim() || '';
       settings.openaiModel = q('ocOpenaiModel').value.trim() || '';
+  if (q('ocGeminiBase')) settings.geminiBase = q('ocGeminiBase').value.trim() || settings.geminiBase;
+  if (q('ocGeminiModel')) settings.geminiModel = q('ocGeminiModel').value.trim() || '';
       settings.monthlyBudgetUsd = Math.max(0, num(q('ocBudgetUsd').value, 0));
       settings.dailyBudgetUsd = Math.max(0, num(q('ocDailyBudgetUsd') ? q('ocDailyBudgetUsd').value : 0, 0));
       settings.maxRequestChars = Math.min(200000, Math.max(2000, num(q('ocMaxChars').value, 24000)));
@@ -11755,6 +11969,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       take('ocGroqKey', 'groqKey');
       take('ocOrKey', 'openrouterKey');
       take('ocOpenaiKey', 'openaiKey');
+  take('ocGeminiKey', 'geminiKey');
       take('ocSyncSecret', 'syncSecret');
       /* Only an explicit user change updates an override. */
       modal.querySelectorAll('select[data-model-for]').forEach(function (sel) {
@@ -11830,34 +12045,36 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       var keyCheckPromise = secret('openrouterKey')
         ? verifyOpenRouterKey()
         : Promise.resolve({ status: 'missing', httpStatus: null });
-      Promise.all([listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true), listOpenAiModels(true), listCloudModels(true), keyCheckPromise]).then(function (r) {
-        status('جارٍ تجربة رد فعلي من كل مزود...', '');
-        return Promise.all([liveProbe('zen', r[1]), liveProbe('groq', r[2]), liveProbe('openrouter', r[3]), liveProbe('openai', r[4])]).then(function (p) { r.probes = p; return r; });
+      Promise.all([listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true), listOpenAiModels(true), listGeminiModels(true), listCloudModels(true), keyCheckPromise]).then(function (r) {
+        status('جارٍ فحص الاتصال والنماذج...', '');
+        return Promise.all([liveProbe('zen', r[1]), liveProbe('groq', r[2]), liveProbe('openrouter', r[3]), liveProbe('openai', r[4]), liveProbe('gemini', r[5])]).then(function (p) { r.probes = p; return r; });
       }).then(function (r) {
         var mode = currentMode();
         var probeLines = (r.probes || []).filter(function (x) { return !x.skipped; }).map(function (x) { return x.text; });
-        var probeLine = probeLines.length ? '\n🧪 اختبار رد فعلي:\n' + probeLines.join('\n') : '';
-        var listing = mode === 'cloud' ? r[5] : mode === 'zen' ? r[1] : mode === 'groq' ? r[2] : mode === 'openrouter' ? r[3] : mode === 'openai' ? r[4] : r[0];
-        if (mode === 'demo') { status('وضع بدون نموذج: الواجهة تعمل بدون نموذج.', ''); fillModels([], []); return; }
-        var localLabel = r[0].quick ? 'وضع سريع آمن — بلا نموذج أو رد حي' : providerConnectionLabel('local', r[0].connected, null, providerChatHealth.local);
-        var providerLine = 'Cloud: معطّل (مفاتيحك أنت فقط)' +
-          ' · محلي WebGPU: ' + localLabel +
-          ' · Zen: ' + providerConnectionLabel('zen', r[1].connected, null, providerChatHealth.zen) +
-          ' · Groq: ' + providerConnectionLabel('groq', r[2].connected, null, providerChatHealth.groq) + (r[2].connected ? ' (' + r[2].models.length + ' نموذج)' : '') +
-          ' · OpenRouter: ' + providerConnectionLabel('openrouter', r[3].connected, r[6], providerChatHealth.openrouter) + (r[3].connected ? ' (' + r[3].models.length + ' نموذج)' : '') +
-          ' · OpenAI: ' + providerConnectionLabel('openai', r[4].connected, null, providerChatHealth.openai) + (r[4].connected ? ' (' + r[4].models.length + ' نموذج)' : '');
-        var vaultLine = vaultStatus().needsUnlock ? '\n🔐 الخزنة مقفلة — افتحها لتفعيل المفاتيح.' : '';
+        var probeLine = probeLines.length ? '\nاختبار دردشة حقيقي:\n' + probeLines.join('\n') : '';
+        var listing = mode === 'cloud' ? r[6] : mode === 'zen' ? r[1] : mode === 'groq' ? r[2] : mode === 'openrouter' ? r[3] : mode === 'openai' ? r[4] : mode === 'gemini' ? r[5] : r[0];
+        if (mode === 'demo') { status('وضع العرض: بدون اتصال حقيقي.', ''); fillModels([], []); return; }
+        var localLabel = r[0].quick ? 'محلي جاهز (وضع سريع)' : providerConnectionLabel('local', r[0].connected, null, providerChatHealth.local);
+        var providerLine = 'Cloud: معطل' +
+          ' | Local: ' + localLabel +
+          ' | Zen: ' + providerConnectionLabel('zen', r[1].connected, null, providerChatHealth.zen) +
+          ' | Groq: ' + providerConnectionLabel('groq', r[2].connected, null, providerChatHealth.groq) + (r[2].connected ? ' (' + r[2].models.length + ')' : '') +
+          ' | OpenRouter: ' + providerConnectionLabel('openrouter', r[3].connected, r[7], providerChatHealth.openrouter) + (r[3].connected ? ' (' + r[3].models.length + ')' : '') +
+          ' | OpenAI: ' + providerConnectionLabel('openai', r[4].connected, null, providerChatHealth.openai) + (r[4].connected ? ' (' + r[4].models.length + ')' : '') +
+          ' | Gemini: ' + providerConnectionLabel('gemini', r[5].connected, null, providerChatHealth.gemini) + (r[5].connected ? ' (' + r[5].models.length + ')' : '');
+        var vaultLine = vaultStatus().needsUnlock ? '\nالخزنة مقفلة — افتحها أولًا.' : '';
         if (!listing.connected && !(mode === 'local' && r[0].quick)) {
-          status('تعذر الوصول إلى كتالوج المزود المختار: ' + (listing.error || 'تحقق من إعداد المزود.') + '\n' + providerLine + vaultLine, 'err'); fillModels([], []); return;
+          status('فشل الاتصال بالمزوّد الحالي: ' + (listing.error || 'خطأ غير معروف.') + '\n' + providerLine + vaultLine, 'err'); fillModels([], []); return;
         }
         var free = listing.free || [];
         var health = providerChatHealth[mode];
-        var primaryState = mode === 'local' && r[0].quick ? localLabel : providerConnectionLabel(mode, listing.connected, mode === 'openrouter' ? r[6] : null, health);
+        var primaryState = mode === 'local' && r[0].quick ? localLabel : providerConnectionLabel(mode, listing.connected, mode === 'openrouter' ? r[7] : null, health);
         var healthRecent = health && Date.now() - Number(health.at || 0) < 15 * 60 * 1000;
-        var statusClass = mode === 'openrouter' && r[6].status === 'rejected' || healthRecent && health.ok === false ? 'err' : healthRecent && health.ok === true ? 'ok' : '';
-        status(primaryState + '\n📚 الكتالوج: ' + listing.models.length + ' نموذج، منها ' + free.length + ' مجاني.' +
-          '\n' + (free.length ? 'المجاني: ' + free.slice(0, 8).join(', ') + (free.length > 8 ? '…' : '') : 'لا توجد أسعار منشورة؛ القائمة من كتالوج المزود.') +
-          '\n' + providerLine + vaultLine + probeLine + '\nالعنوان: ' + (listing.base || ''), statusClass);
+        var statusClass = (mode === 'openrouter' && r[7] && r[7].status === 'rejected') || (healthRecent && health.ok === false) ? 'err' : (healthRecent && health.ok === true ? 'ok' : '');
+        var geminiBillingNote = (mode === 'gemini') ? '\nتنبيه: "المجاني" تقديري بالاسم (Flash). مفتاح من مشروع Google مفعّل عليه الفوترة قد يُحاسَب.' : '';
+        status(primaryState + '\nالنماذج: ' + listing.models.length + ' | مجاني: ' + free.length +
+          '\n' + (free.length ? 'المجانية: ' + free.slice(0, 8).join(', ') + (free.length > 8 ? '...' : '') : 'لا توجد نماذج مجانية مرصودة.') +
+          '\n' + providerLine + vaultLine + geminiBillingNote + probeLine + '\nالمصدر: ' + (listing.base || ''), statusClass);
         fillModels(listing.models, free);
       }).then(renderQuota);
     }
@@ -11869,6 +12086,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       if (provider === 'groq' && settings.groqModel && live.indexOf(settings.groqModel) !== -1) return settings.groqModel;
       if (provider === 'openrouter' && settings.openrouterModel && live.indexOf(settings.openrouterModel) !== -1) return settings.openrouterModel;
       if (provider === 'openai' && settings.openaiModel && live.indexOf(settings.openaiModel) !== -1) return settings.openaiModel;
+      if (provider === 'gemini' && settings.geminiModel && live.indexOf(settings.geminiModel) !== -1) return settings.geminiModel;
       return live[0] || '';
     }
     q('ocLabProvider').onchange = function () { q('ocLabModel').value = labDefaultModel(q('ocLabProvider').value); };
@@ -11941,7 +12159,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     window.addEventListener('mdm1-vault-change', function () {
       if (document.body.contains(modal)) {
         secOut(vaultSecLine());
-        maskKey('ocZenKey', 'zenKey'); maskKey('ocGroqKey', 'groqKey'); maskKey('ocOrKey', 'openrouterKey'); maskKey('ocOpenaiKey', 'openaiKey');
+        maskKey('ocZenKey', 'zenKey'); maskKey('ocGroqKey', 'groqKey'); maskKey('ocOrKey', 'openrouterKey'); maskKey('ocOpenaiKey', 'openaiKey'); maskKey('ocGeminiKey', 'geminiKey');
       }
     });
     q('ocSecLock').onclick = function () { lockVault(); secOut(vaultSecLine()); };
@@ -11953,7 +12171,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       btn.onclick = function () {
         var p = btn.getAttribute('data-disconnect');
         if (!window.confirm('فصل ' + p + ' وحذف مفتاحه من الخزنة؟')) return;
-        disconnectProvider(p).then(function () { secOut(vaultSecLine()); maskKey(p === 'zen' ? 'ocZenKey' : p === 'groq' ? 'ocGroqKey' : p === 'openai' ? 'ocOpenaiKey' : 'ocOrKey', p + 'Key'); });
+        disconnectProvider(p).then(function () { secOut(vaultSecLine()); maskKey(p === 'zen' ? 'ocZenKey' : p === 'groq' ? 'ocGroqKey' : p === 'openai' ? 'ocOpenaiKey' : p === 'gemini' ? 'ocGeminiKey' : 'ocOrKey', p + 'Key'); });
       };
     });
     function showEngine() {
@@ -12191,7 +12409,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
         }
         say('⏳ تم حفظ مفتاح ' + label + '. جارٍ تحديث كتالوج النماذج واختبار التوليد الفعلي...', '');
         showToast('تم حفظ مفتاح ' + label + ' بأمان؛ جارٍ اختبار عمله.', 'ok');
-        var listFn = providerId === 'groq' ? listGroqModels : providerId === 'openrouter' ? listOpenRouterModels : providerId === 'openai' ? listOpenAiModels : providerId === 'zen' ? listZenModels : null;
+        var listFn = providerId === 'groq' ? listGroqModels : providerId === 'openrouter' ? listOpenRouterModels : providerId === 'openai' ? listOpenAiModels : providerId === 'gemini' ? listGeminiModels : providerId === 'zen' ? listZenModels : null;
         if (!listFn) {
           say('✅ تم حفظ مفتاح ' + label + ' داخل الخزنة المشفّرة.', 'ok');
           return result;
@@ -12241,7 +12459,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     }
     q('ccTest').onclick = function () {
       var btn = q('ccTest'); btn.disabled = true; btn.textContent = '⏳ جارٍ الاختبار...';
-      var jobs = [['zen', listZenModels], ['groq', listGroqModels], ['openrouter', listOpenRouterModels], ['openai', listOpenAiModels]].filter(function (j) {
+      var jobs = [['zen', listZenModels], ['groq', listGroqModels], ['openrouter', listOpenRouterModels], ['openai', listOpenAiModels], ['gemini', listGeminiModels]].filter(function (j) {
         return secret(j[0] + 'Key');
       });
       if (!jobs.length) { btn.disabled = false; btn.textContent = '🧪 اختبر المفاتيح المحفوظة'; say('لا توجد مفاتيح محفوظة لاختبارها.', 'err'); return; }
@@ -12668,6 +12886,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     listGroqModels: listGroqModels,
     listOpenRouterModels: listOpenRouterModels,
     listOpenAiModels: listOpenAiModels,
+    listGeminiModels: listGeminiModels,
     runBenchmark: runBenchmark,
     runTraining: runTraining,
     benchmarkScore: benchmarkScore,

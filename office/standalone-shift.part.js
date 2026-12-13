@@ -84,12 +84,17 @@
     });
   }
   function ledgerNumbers() {
-    var rev = 0, exp = 0, month = new Date().toISOString().slice(0, 7), mr = 0, me = 0;
+    var rev = 0, exp = 0, month = new Date().toISOString().slice(0, 7), mr = 0, me = 0, collectedRev = 0;
     (state.financialLedger || []).forEach(function (e) {
       var v = Number(e.amountUsd) || 0, m = String(e.date || '').slice(0, 7) === month;
-      if (e.type === 'expense') { exp += v; if (m) me += v; } else { rev += v; if (m) mr += v; }
+      if (e.type === 'expense') { exp += v; if (m) me += v; } else {
+        rev += v; if (m) mr += v;
+        /* Only entries proven collected count as money received. Manual or
+           project-acceptance entries are recorded revenue, not cash. */
+        if (e.collected === true || e.source === 'stripe_webhook' || /webhook Stripe/i.test(String(e.notes || ''))) collectedRev += v;
+      }
     });
-    return { rev: rev, exp: exp, mr: mr, me: me, n: (state.financialLedger || []).length };
+    return { rev: rev, exp: exp, mr: mr, me: me, collectedRev: collectedRev, n: (state.financialLedger || []).length };
   }
   var DUTIES = [
     { id: 'accountant-daily', agent: 'accountant', every: 'day', llm: true, run: function () {

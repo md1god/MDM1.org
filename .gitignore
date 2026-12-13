@@ -1,6 +1,7 @@
 __pycache__/
 *.pyc
 node_modules/
+asset-monitor-report.json
 
 tests/.models/
 /academy/

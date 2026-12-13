@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta name="robots" content="noindex" />
+  <title>MDM1 — تشخيص وإصلاح موقعك</title>
+  <style>
+    :root{--bg:#07090f;--card:#111625;--line:#25304a;--text:#e8eefc;--muted:#93a0bb;--cyan:#22d3ee;--ok:#34d399;--warn:#fbbf24}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 "Segoe UI",Tahoma,sans-serif}
+    header,main,footer{max-width:900px;margin:auto;padding:18px}
+    header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+    .brand{font-weight:700;font-size:20px}
+    .brand span{color:var(--cyan)}
+    h1{font-size:30px;margin:24px 0 8px}
+    h2{font-size:20px;margin:24px 0 8px}
+    p,li{color:var(--text)}
+    .muted{color:var(--muted)}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
+    .price{font-size:26px;font-weight:800;color:var(--ok)}
+    .badge{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px;color:var(--muted)}
+    ul{padding-inline-start:22px}
+    label{display:block;margin:10px 0 4px;font-weight:600}
+    input,textarea,select{width:100%;background:#0b1020;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit}
+    button{background:var(--cyan);color:#04121a;border:0;border-radius:10px;padding:12px 18px;font:inherit;font-weight:800;cursor:pointer;margin-top:14px}
+    .warn{border-color:#5b4a12;background:#1c1808}
+    code{background:#0b1020;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">MDM1<span>.</span></div>
+    <span class="badge">صفحة خدمة مبدئية — غير منشورة</span>
+  </header>
+  <main>
+    <h1>تشخيص وإصلاح موقعك</h1>
+    <p class="muted">فحص حقيقي لموقعك، تقرير واضح، وإصلاحات صغيرة مُختبرة — بدون وعود تسويقية.</p>
+
+    <section class="card">
+      <h2>ما الذي تحصل عليه</h2>
+      <ul>
+        <li>فحص صفحات الموقع الأساسية وأخطاء JavaScript الظاهرة.</li>
+        <li>فحص الروابط المكسورة، وأخطاء الشبكة، وسياسات الأمان (CSP/headers) إن أمكن.</li>
+        <li>تقرير مكتوب: المشكلة، الدليل، الأثر، والأولوية.</li>
+        <li>إصلاحات صغيرة في PR منفصل — لا يُدمج أو يُنشر شيء بدون موافقتك.</li>
+        <li>جلسة متابعة واحدة بعد التسليم.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>لمن هذه الخدمة</h2>
+      <p>أصحاب المواقع والتطبيقات الصغيرة الذين لديهم صفحة لا تعمل أو أخطاء متكررة، ويريدون تقريرًا صادقًا وإصلاحًا محدودًا بدل مشروع ضخم.</p>
+    </section>
+
+    <section class="card">
+      <h2>السعر والتسليم</h2>
+      <p class="price">يبدأ من $49</p>
+      <p class="muted">السعر النهائي يُحدد بعد مراجعة الموقع والاتفاق الكتابي. الدفع بعد إرسال الفاتورة وليس تلقائيًا من هذه الصفحة. التسليم خلال مدة متفق عليها بعد تأكيد الطلب والدفع.</p>
+      <p class="muted">هذه الصفحة لا تنشئ اشتراكًا ولا تسحب أي مبلغ، ولا تستخدم MD1USD كوسيلة دفع.</p>
+    </section>
+
+    <section class="card">
+      <h2>كيف يعمل الطلب</h2>
+      <ol>
+        <li>ترسل بيانات الموقع من النموذج.</li>
+        <li>نرد خلال يوم عمل بتأكيد النطاق والسعر والمدة.</li>
+        <li>تصلك فاتورة/رابط دفع رسمي بعد موافقتك.</li>
+        <li>يبدأ العمل بعد تأكيد الدفع، ويصلك التقرير والإصلاحات.</li>
+      </ol>
+    </section>
+
+    <section class="card">
+      <h2>طلب الخدمة</h2>
+      <form id="orderForm">
+        <label for="name">الاسم</label><input id="name" required maxlength="80" />
+        <label for="contact">البريد أو وسيلة التواصل</label><input id="contact" type="email" required maxlength="120" />
+        <label for="site">رابط الموقع</label><input id="site" type="url" required placeholder="https://example.com" maxlength="300" />
+        <label for="notes">ما المشكلة؟ (اختياري)</label><textarea id="notes" rows="4" maxlength="1000"></textarea>
+        <button type="submit">تجهيز رسالة الطلب</button>
+        <p class="muted" style="margin-top:10px">الزر يجهّز رسالة بريد فقط. لا يتم إرسال أي شيء تلقائيًا، ولا يُحفظ الطلب على خادم.</p>
+      </form>
+      <div id="orderOut" class="muted" style="margin-top:10px"></div>
+    </section>
+
+    <section class="card warn">
+      <h2>حدود واضحة</h2>
+      <ul>
+        <li>لا نضمن زيادة مبيعات أو ترتيبًا في محركات البحث.</li>
+        <li>لا نستلم بيانات دفع حساسة في هذه الصفحة.</li>
+        <li>لا يتم نشر أي تعديل في موقعك بدون موافقتك.</li>
+        <li>الخدمة لا تشمل اختراقًا أو تجاوز حماية أو تعديلًا على أنظمة لا تملكها.</li>
+      </ul>
+    </section>
+  </main>
+  <footer class="muted">MDM1.org · info@mdm1.org</footer>
+  <script src="./order.js"></script>
+</body>
+</html>

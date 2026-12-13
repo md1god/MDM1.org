@@ -20,7 +20,11 @@ test('revenue machine reuses the same day experiment after approval state change
 test('today dashboard labels actual revenue separately from sales opportunities', () => {
   const src = fs.readFileSync(path.join(office, 'app.js'), 'utf8');
   assert.match(src, /قمع المبيعات/);
-  assert.match(src, /محصّل فعلياً/);
+  /* Confirmed collections are separate from recorded revenue; the old
+     "محصّل فعلياً" claim treated every ledger entry as received money. */
+  assert.match(src, /محصّل مؤكد/);
+  assert.match(src, /مسجّل/);
+  assert.doesNotMatch(src, /محصّل فعلياً/);
   assert.match(src, /financialLedger/);
 });
 
