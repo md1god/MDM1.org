@@ -208,3 +208,5 @@ test('scheduled handler fails closed when server configuration is missing', asyn
   assert.equal(summary.outcomes.not_configured, 1);
   assert.equal(fetchImpl.calls.length, 0);
 });
+
+/* ci retrigger: workflow path touch */
