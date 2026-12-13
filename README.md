@@ -165,3 +165,27 @@ Local-model support uses [WebLLM](https://github.com/mlc-ai/web-llm). Verify imp
 | المراقبة المركزية | **جديد، قراءة فقط** | `#assetCenterCard` في Office + `scripts/asset-monitor.mjs` + `office-asset-monitor.yml`. |
 - **الاختبارات بعد هذه الدفعة:** قائمة office-decision-policy (مع اختبارات Gemini والإيرادات والخدمات) 112/112 ناجحة؛ office-e2e-hardening 21/21؛ provider-health/vault 21/21؛ combined runtime syntax صحيح؛ نسخة Office `20261213pwa171` متسقة.
 - **لم يُثبت:** UI smoke (يتطلب Playwright/Chromium محليًا)، Gemini حي على الموقع، دفع حقيقي، MD1USD كأداة مالية.
+
+### 2026-12-13 (جلسة التنفيذ الحالية) — النتائج النهائية
+- **الفرع:** `feat/office-gemini-provider` (PR #555 `[hold]`، Draft) — HEAD بعد التنفيذ: `f5f534d1e`.
+- **نسخة Office النهائية:** `20261213pwa172` (بعد إصلاح نصوص عربية تالفة في `liveProbe` كانت قد كُتبت بترميز خاطئ).
+- **تصحيحات هذه الجلسة:**
+  - `liveProbe('gemini')` بنصوص عربية سليمة + رسائل أخطاء واضحة.
+  - Gemini في قوائم المزودين: `standalone-api.part.js`، `standalone-domain.part.js` (bootstrap + healthCheck)، `app.js` (`PROVIDER_NAMES` + سطر الحالة)، ومختبر النماذج `standalone-ui.part.js`.
+  - تصحيح `cloud` index في `/api/models` (كان يقرأ OpenAI).
+  - `listGeminiModels().free` أصبحت معرّفات نصوص (كانت كائنات تكسر الاختيار).
+  - فصل «محصّل مؤكد» عن «مسجّل» في بطاقات اليوم وCRM وتقرير P&L وماكينة الإيرادات.
+  - Site Doctor: أخطاء القراءة والتقارير بلا تفاصيل لم تعد تُتجاهل بصمت.
+  - لوحة أصول مركزية في الرئيسية + مراقب خلفي GitHub Actions (كل 6 ساعات، قراءة فقط).
+  - صفحة خدمة أولى `services/` + تقييم MD1USD `docs/md1usd-assessment.md`.
+- **الاختبارات (نتائج حقيقية):**
+  - قائمة office-decision-policy الموسّعة: **115/115 ناجحة**.
+  - `office-e2e-hardening`: **15/15**.
+  - `office-provider-health` + `office-account-link-and-vault` + `office-vault-persist`: **21/21**.
+  - `test_office_ai_worker.py`: **20 اختبار OK**.
+  - `node tests/office-ui-smoke.js`: **نجح** (Playwright/Chromium مثبت محليًا).
+  - combined runtime syntax: **صحيح**.
+  - `node scripts/asset-monitor.mjs`: المواقع الثلاثة HTTP 200 والمستودعات الثلاثة مقروءة.
+- **CI بعد الدفع:** تشغيلات PR #555 بدأت (Office decision policy tests run #1195 وغيرها) وحالتها لحظة التقرير **In progress**، لم تُحسم بعد.
+- **لم يُعمل:** merge، deploy، تغيير DNS/Cloudflare/Supabase، نشر محتوى، دفع حقيقي، أي معاملة MD1USD.
+- **الخطوة التالية:** انتظار نتيجة CI على PR #555، ثم (بموافقة المالك) نشر CSP/merge لتفعيل Gemini على الموقع الحي.
