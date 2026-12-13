@@ -5979,8 +5979,8 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
   function approveOrchestratorPlan(id){
     var plan=getOrchestratorPlan(id); if(!plan) return {ok:false,error:'not_found'};
     if(plan.status!=='waiting_approval') return {ok:false,error:'invalid_state'};
-    plan.status='queued'; plan.approvedAt=orchNow(); plan.updatedAt=orchNow();
-    plan.events.push({at:orchNow(),type:'plan_approved',message:'Plan approved by human CEO.'});
+    plan.status='queued'; plan.approvedAt=orchNow(); plan.updatedAt=orchNow(); plan.autoRun = plan.autoRun !== false;
+    plan.events.push({at:orchNow(),type:'plan_approved',message:'Plan approved by human CEO. Autonomous execution may start for internal steps.'});
     orchLog(plan.id,'plan_approved','Plan approved: '+plan.goal.slice(0,120));
     saveState(); return {ok:true, plan:plan};
   }
@@ -7937,6 +7937,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     m = path.match(/^\/api\/orchestrator\/([^/]+)\/approve$/);
     if (method === 'POST' && m) {
       var ap = approveOrchestratorPlan(m[1]);
+      if (ap.ok) scheduleOrchestratorRun(ap.plan.id, 200);
       return Promise.resolve(ap.ok ? jsonResponse({ ok:true, plan: ap.plan }) : jsonResponse(ap, 400));
     }
     m = path.match(/^\/api\/orchestrator\/([^/]+)\/cancel$/);
@@ -7956,7 +7957,10 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     }
     m = path.match(/^\/api\/orchestrator\/([^/]+)\/tick$/);
     if (method === 'POST' && m) {
-      return runOrchestratorTick(m[1]).then(function (r) { return jsonResponse(r, r && r.ok ? 200 : 400); });
+      return runOrchestratorTick(m[1]).then(function (r) {
+        if (r && r.ok && r.plan && r.plan.autoRun !== false && r.plan.status === 'queued') scheduleOrchestratorRun(r.plan.id, 800);
+        return jsonResponse(r, r && r.ok ? 200 : 400);
+      });
     }
     m = path.match(/^\/api\/orchestrator\/([^/]+)\/step\/([^/]+)\/retry$/);
     if (method === 'POST' && m) {
@@ -8051,6 +8055,8 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
             _s.status = 'planned'; _s.requiresApproval = false; _p.status = _p.status === 'waiting_approval' ? 'queued' : _p.status; _p.updatedAt = nowIso();
             (_p.events||[]).push({at: nowIso(), type:'step_approved', message:'??? ???????? ??? ????: '+_s.title});
             execResult = '? ??? ???????? ??? ???? ??????????? ???? ??????? ??? "????? ????".';
+
+            if (typeof scheduleOrchestratorRun === 'function') scheduleOrchestratorRun(_p.id, 300);
           } else {
             execResult = '?? ??? ???????? ??? ?? ??? ?????? ??? ???? ??????????.';
           }
@@ -8515,6 +8521,39 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     };
   }
 
+
+  /* Local autonomous orchestrator runner (tab-open). Continues after tab close
+     only when a deployed server-side worker exists (not claimed here). */
+  var orchRunnerTimers = {};
+  var orchRunnerBusy = {};
+  function scheduleOrchestratorRun(planId, delayMs) {
+    if (!planId) return;
+    if (orchRunnerTimers[planId]) { clearTimeout(orchRunnerTimers[planId]); }
+    orchRunnerTimers[planId] = setTimeout(function () {
+      orchRunnerTimers[planId] = null;
+      runOrchestratorAutonomously(planId);
+    }, Math.max(0, num(delayMs, 500)));
+  }
+  function runOrchestratorAutonomously(planId) {
+    if (!planId || orchRunnerBusy[planId]) return Promise.resolve(null);
+    var plan = typeof getOrchestratorPlan === 'function' ? getOrchestratorPlan(planId) : null;
+    if (!plan || plan.autoRun === false) return Promise.resolve(null);
+    if (['queued', 'running'].indexOf(plan.status) === -1) return Promise.resolve(null);
+    orchRunnerBusy[planId] = true;
+    return runOrchestratorTick(planId).then(function (r) {
+      orchRunnerBusy[planId] = false;
+      var p = r && r.plan ? r.plan : (typeof getOrchestratorPlan === 'function' ? getOrchestratorPlan(planId) : null);
+      if (p && p.autoRun !== false && p.status === 'queued') scheduleOrchestratorRun(planId, 800);
+      return r;
+    }).catch(function () { orchRunnerBusy[planId] = false; return null; });
+  }
+  function pollOrchestratorPlans() {
+    if (typeof state === 'undefined' || !state.orchestrator || !Array.isArray(state.orchestrator.plans)) return;
+    state.orchestrator.plans.forEach(function (p) {
+      if (p && p.autoRun !== false && p.status === 'queued') scheduleOrchestratorRun(p.id, 100);
+    });
+  }
+
   /* Cloud queue reconciliation: runs on startup and while the Office tab is visible.
      GitHub Actions continues processing while this browser is closed. */
   var officeQueuePollTimer = null;
@@ -8524,9 +8563,11 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
   }
   if (typeof document !== 'undefined') {
     window.setTimeout(pollOfficeCloudQueue, 12000);
+    window.setTimeout(pollOrchestratorPlans, 3000);
     officeQueuePollTimer = window.setInterval(pollOfficeCloudQueue, 60000);
+    window.setInterval(pollOrchestratorPlans, 15000);
     document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'visible') pollOfficeCloudQueue();
+      if (document.visibilityState === 'visible') { pollOfficeCloudQueue(); pollOrchestratorPlans(); }
     });
   }
 

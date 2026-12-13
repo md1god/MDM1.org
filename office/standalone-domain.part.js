@@ -1778,8 +1778,8 @@
   function approveOrchestratorPlan(id){
     var plan=getOrchestratorPlan(id); if(!plan) return {ok:false,error:'not_found'};
     if(plan.status!=='waiting_approval') return {ok:false,error:'invalid_state'};
-    plan.status='queued'; plan.approvedAt=orchNow(); plan.updatedAt=orchNow();
-    plan.events.push({at:orchNow(),type:'plan_approved',message:'Plan approved by human CEO.'});
+    plan.status='queued'; plan.approvedAt=orchNow(); plan.updatedAt=orchNow(); plan.autoRun = plan.autoRun !== false;
+    plan.events.push({at:orchNow(),type:'plan_approved',message:'Plan approved by human CEO. Autonomous execution may start for internal steps.'});
     orchLog(plan.id,'plan_approved','Plan approved: '+plan.goal.slice(0,120));
     saveState(); return {ok:true, plan:plan};
   }
