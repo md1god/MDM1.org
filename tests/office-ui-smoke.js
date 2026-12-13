@@ -90,6 +90,17 @@ function routeMockApi(page, data) {
   });
 }
 
+function installApiSpy(page) {
+  return page.addInitScript(() => {
+    window.__apiCalls = [];
+    const nativeFetch = window.fetch.bind(window);
+    window.fetch = function (input, init) {
+      const url = typeof input === 'string' ? input : (input && input.url) || '';
+      if (String(url).includes('/api/')) window.__apiCalls.push({ url: String(url), method: (init && init.method) || 'GET' });
+      return nativeFetch(input, init);
+    };
+  });
+}
 function mockedIndex(html, data, autofillValue) {
   /* Optionally emulate Chrome restoring an old form value after boot: the
      input event has no user focus, exactly like the reported bug. */
@@ -185,6 +196,7 @@ function mockedIndex(html, data, autofillValue) {
     page.on('pageerror', (e) => errs.push(e.message));
     page.on('dialog', (d) => d.dismiss());
     await page.route('**/office/index.html*', (route) => route.fulfill({ contentType: 'text/html; charset=utf-8', body: mockedIndex(html, data) }));
+    await installApiSpy(page);
     await page.route('**/api/**', (route) => { const url = route.request().url(); const body = url.includes('/api/bootstrap') ? data : {}; return route.fulfill({ status: 200, contentType: 'application/json; charset=utf-8', body: JSON.stringify(body) }); });
     await page.goto(base + '/office/index.html');
     /* The default landing page is the Today command center. Open the visual
@@ -376,6 +388,7 @@ function mockedIndex(html, data, autofillValue) {
     const errs = [];
     page.on('pageerror', (e) => errs.push(e.message));
     await page.route('**/office/index.html*', (route) => route.fulfill({ contentType: 'text/html; charset=utf-8', body: mockedIndex(html, data, 'MD1office') }));
+    await installApiSpy(page);
     await page.route('**/api/**', (route) => { const url = route.request().url(); const body = url.includes('/api/bootstrap') ? data : {}; return route.fulfill({ status: 200, contentType: 'application/json; charset=utf-8', body: JSON.stringify(body) }); });
     await page.goto(base + '/office/index.html');
     await openOfficeTab(page, false);
@@ -431,6 +444,7 @@ function mockedIndex(html, data, autofillValue) {
     };
   });
   await fallbackPage.route('**/office/index.html*', (route) => route.fulfill({ contentType: 'text/html; charset=utf-8', body: mockedIndex(html, data) }));
+    await installApiSpy(fallbackPage);
     await fallbackPage.route('**/api/**', (route) => { const url = route.request().url(); const body = url.includes('/api/bootstrap') ? data : {}; return route.fulfill({ status: 200, contentType: 'application/json; charset=utf-8', body: JSON.stringify(body) }); });
   await fallbackPage.goto(base + '/office/index.html');
   await openOfficeTab(fallbackPage, false);
@@ -461,6 +475,7 @@ function mockedIndex(html, data, autofillValue) {
   idleData.state.tasks = [];
   idleData.state.approvals = [];
   await idlePage.route('**/office/index.html*', (route) => route.fulfill({ contentType: 'text/html; charset=utf-8', body: mockedIndex(html, idleData) }));
+    await installApiSpy(idlePage);
     await idlePage.route('**/api/**', (route) => { const url = route.request().url(); const body = url.includes('/api/bootstrap') ? idleData : {}; return route.fulfill({ status: 200, contentType: 'application/json; charset=utf-8', body: JSON.stringify(body) }); });
   await idlePage.goto(base + '/office/index.html');
   await openOfficeTab(idlePage, false);
