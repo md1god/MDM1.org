@@ -1947,13 +1947,13 @@
   }
   function buildBootstrap() {
     var assignments = roleAssignments([]);
-    return Promise.all([listLocalModels(), listZenModels(), listGroqModels(), listOpenRouterModels(), listOpenAiModels(), listCloudModels()]).then(function (results) {
-      var local = results[0], zen = results[1], groq = results[2], or = results[3], openai = results[4], cloud = results[5];
+    return Promise.all([listLocalModels(), listZenModels(), listGroqModels(), listOpenRouterModels(), listOpenAiModels(), listGeminiModels(), listCloudModels()]).then(function (results) {
+      var local = results[0], zen = results[1], groq = results[2], or = results[3], openai = results[4], gemini = results[5], cloud = results[6];
       var mode = currentMode();
-      var listing = mode === 'cloud' ? cloud : mode === 'zen' ? zen : mode === 'groq' ? groq : mode === 'openrouter' ? or : mode === 'openai' ? openai : local;
+      var listing = mode === 'cloud' ? cloud : mode === 'zen' ? zen : mode === 'groq' ? groq : mode === 'openrouter' ? or : mode === 'openai' ? openai : mode === 'gemini' ? gemini : local;
       var free = listing.free || [];
       var allIds = (listing.models || []).map(function (m) { return m.id; });
-      assignments = roleAssignments(allIds, mode === 'cloud' ? 'cloud' : mode === 'groq' ? 'groq' : mode === 'openrouter' ? 'openrouter' : mode === 'openai' ? 'openai' : mode);
+      assignments = roleAssignments(allIds, mode === 'cloud' ? 'cloud' : mode === 'groq' ? 'groq' : mode === 'openrouter' ? 'openrouter' : mode === 'openai' ? 'openai' : mode === 'gemini' ? 'gemini' : mode);
       /* A key or a successful /models request is not proof that chat works.
          Only a recorded successful completion may make the office advertise a
          live model. This prevents the UI from calling demo/fallback replies
@@ -1992,6 +1992,7 @@
           groq: { connected: groq.connected, error: groq.error, freeModels: groq.free.length },
           openrouter: { connected: or.connected, error: or.error, freeModels: or.free.length },
           openai: { connected: openai.connected, error: openai.error, freeModels: 0, paidOnly: true },
+          gemini: { connected: gemini.connected, error: gemini.error, freeModels: gemini.free.length, freeHeuristic: true },
           chatHealth: providerChatHealth,
           freeModels: free,
           quota: quotaSummary(),
@@ -2022,10 +2023,10 @@
 
   function healthCheck() {
     return Promise.all([
-      listCloudModels(true), listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true), listOpenAiModels(true)
+      listCloudModels(true), listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true), listOpenAiModels(true), listGeminiModels(true)
     ]).then(function (r) {
       var mode = currentMode();
-      var listing = mode === 'cloud' ? r[0] : mode === 'local' ? r[1] : mode === 'zen' ? r[2] : mode === 'groq' ? r[3] : mode === 'openrouter' ? r[4] : mode === 'openai' ? r[5] : null;
+      var listing = mode === 'cloud' ? r[0] : mode === 'local' ? r[1] : mode === 'zen' ? r[2] : mode === 'groq' ? r[3] : mode === 'openrouter' ? r[4] : mode === 'openai' ? r[5] : mode === 'gemini' ? r[6] : null;
       var connected = mode === 'demo' ? false : mode === 'local'
         ? Boolean(listing && (listing.connected || listing.quick))
         : Boolean(listing && listing.connected && providerConfigured(mode));
@@ -2039,7 +2040,8 @@
         zen: { connected: Boolean(r[2].connected), error: r[2].error || null, models: (r[2].models || []).length },
         groq: { connected: Boolean(r[3].connected), error: r[3].error || null, freeModels: (r[3].free || []).length },
         openrouter: { connected: Boolean(r[4].connected), error: r[4].error || null, freeModels: (r[4].free || []).length },
-        openai: { connected: Boolean(r[5].connected), error: r[5].error || null, paidOnly: true }
+        openai: { connected: Boolean(r[5].connected), error: r[5].error || null, paidOnly: true },
+        gemini: { connected: Boolean(r[6].connected), error: r[6].error || null, freeHeuristic: true }
       };
       var lines = [
         connected ? '🟢 النموذج الحي: متصل (' + mode + ')' : '🔴 النموذج الحي: غير متصل — الردود ستكون بديلة ومُسمّدة بوضوح.',

@@ -402,6 +402,74 @@
   /* One tiny real generation probe tries several candidate models. A single exhausted model (429/402) must not
      mark the whole provider offline; only auth or browser-level failures are provider-wide. */
   function liveProbe(provider, listing) {
+    if (provider === 'gemini') {
+      var gKey = secret('geminiKey');
+      if (!gKey) return Promise.resolve({ provider: provider, skipped: true });
+      if (!listing || !listing.connected) {
+        var gCatalogError = 'تعذر تحميل النماذج' + (listing && listing.error ? ' (' + listing.error + ')' : '');
+        markChatHealth(provider, false, gCatalogError, false);
+        return Promise.resolve({ provider: provider, ok: false, text: 'Gemini: ' + gCatalogError });
+      }
+      var gPool = (listing.free && listing.free.length ? listing.free : (listing.models || []).map(function (m) { return m.id; }))
+        .filter(function (id, index, all) { return Boolean(id) && all.indexOf(id) === index; });
+      var gCandidates = [];
+      function addGeminiCandidate(id) { if (id && gPool.indexOf(id) !== -1 && gCandidates.indexOf(id) === -1) gCandidates.push(id); }
+      addGeminiCandidate(settings.geminiModel);
+      addGeminiCandidate('gemini-flash-latest');
+      addGeminiCandidate('gemini-2.0-flash');
+      addGeminiCandidate('gemini-2.5-flash');
+      gPool.slice(0, 5).forEach(addGeminiCandidate);
+      if (!gCandidates.length) {
+        var gNoModels = 'Gemini: لا توجد نماذج للاختبار.';
+        markChatHealth(provider, false, gNoModels, false);
+        return Promise.resolve({ provider: provider, ok: false, text: '✗ ' + gNoModels });
+      }
+      var gBase = String(settings.geminiBase || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '');
+      var gErrors = [];
+      function attemptGemini(index) {
+        if (index >= gCandidates.length) {
+          var gSummary = gErrors.slice(-3).join(' | ') || 'لم يصل رد صالح';
+          markChatHealth(provider, false, gSummary, false);
+          return Promise.resolve({ provider: provider, ok: false, text: '✗ Gemini: لم تنجح المحاولة. ' + gSummary });
+        }
+        var gModel = gCandidates[index];
+        return nativeFetch(gBase + '/models/' + encodeURIComponent(gModel) + ':generateContent', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-goog-api-key': gKey },
+          body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'رد: تم' }] }], generationConfig: { maxOutputTokens: 16, temperature: 0 } })
+        }).then(function (r) {
+          return r.text().then(function (raw) {
+            var j = safeJson(raw, {});
+            var parts = (((j.candidates || [])[0] || {}).content || {}).parts || [];
+            var text = parts.map(function (p) { return p && p.text ? String(p.text) : ''; }).join('').trim();
+            if (r.ok && text) {
+              markChatHealth(provider, true, null, false);
+              if (typeof currentMode === 'function' && currentMode() === provider) {
+                settings.lastProviderMode = provider;
+                settings.lastModel = gModel;
+                saveSettings();
+              }
+              return { provider: provider, ok: true, text: '✓ Gemini يعمل (' + gModel + ')' };
+            }
+            var msg = (j.error && j.error.message) || raw.slice(0, 160) || ('HTTP ' + r.status);
+            if (isProviderWideAuthFailure(r.status, raw) || (r.status === 400 && /api key not valid|api_key_invalid|invalid api key/i.test(String(msg)))) {
+              markChatHealth(provider, false, 'HTTP ' + r.status + ' ' + msg, true);
+              return { provider: provider, ok: false, text: '✗ Gemini: المفتاح مرفوض - ' + String(msg).slice(0, 140) };
+            }
+            gErrors.push(gModel + ': ' + (r.ok ? 'رد فارغ من النموذج' : 'HTTP ' + r.status + ' ' + msg));
+            return attemptGemini(index + 1);
+          });
+        }).catch(function (e) {
+          if (isNetworkError(e)) {
+            markChatHealth(provider, false, e.message, true);
+            return { provider: provider, ok: false, text: '? Gemini: ' + networkFailureText(provider) };
+          }
+          gErrors.push(gModel + ': ' + (e.message || String(e)));
+          return attemptGemini(index + 1);
+        });
+      }
+      return attemptGemini(0);
+    }
     var cfg = {
       zen: { url: settings.zenBase, key: secret('zenKey'), label: 'Zen' },
       groq: { url: settings.groqBase, key: secret('groqKey'), label: 'Groq' },
@@ -575,7 +643,7 @@
         var free = /flash/.test(lower) && !/pro|ultra/.test(lower); // heuristic only
         return { id: id, name: label, free: free, freeHeuristic: free };
       });
-      var free = models.filter(function (m) { return m.free; });
+      var free = models.filter(function (m) { return m.free; }).map(function (m) { return m.id; });
       var out = { connected: true, models: models, free: free, base: settings.geminiBase, error: null,
         note: 'Gemini: "المجاني" تقدير بالاسم (Flash). مفتاح من مشروع Google مفعّل عليه الفوترة قد يُحاسَب حتى على هذه النماذج.' };
       providerCache.gemini = out; providerCache.geminiAt = Date.now();

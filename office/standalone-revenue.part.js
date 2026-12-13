@@ -47,6 +47,7 @@
       dueFollowUps: typeof promoDueLeads === 'function' ? promoDueLeads().length : 0,
       ledgerEntries: num(ledger.n, 0),
       revenueUsd: num(ledger.rev, 0),
+      collectedUsd: num(ledger.collectedRev, 0),
       expensesUsd: num(ledger.exp, 0),
       pendingApprovals: pending,
       autopilotOn: Boolean(ap.enabled),
@@ -84,7 +85,7 @@
       '• عملاء محتملون من البحث الحي: ' + f.prospects,
       '• عملاء في CRM: ' + f.customers + ' (منهم ' + f.potentialCustomers + ' قابلون للمتابعة)',
       '• متابعات مستحقة اليوم: ' + f.dueFollowUps,
-      '• قيود مالية مسجّلة: ' + f.ledgerEntries + ' — إيرادات $' + f.revenueUsd.toFixed(2) + ' / مصروفات $' + f.expensesUsd.toFixed(2),
+      '• قيود مالية مسجّلة: ' + f.ledgerEntries + ' — إيرادات مسجّلة $' + f.revenueUsd.toFixed(2) + ' (محصّل مؤكد منها $' + f.collectedUsd.toFixed(2) + ') / مصروفات $' + f.expensesUsd.toFixed(2),
       '',
       'خطة التنفيذ:',
       '1) الأتمتة تكمل حصر الصفحات وتحليل الأعلى قيمة وتجهّز العملاء المحتملين.',
@@ -223,7 +224,7 @@
       '<span>🌐 صفحات محلَّلة: ' + f.analyzedPages + '</span>' +
       '<span>👥 عملاء: ' + f.customers + '</span>' +
       '<span>📥 موافقات: ' + f.pendingApprovals + '</span>' +
-      '<span>💵 إيرادات مسجّلة: $' + f.revenueUsd.toFixed(2) + '</span>' +
+      '<span>💵 إيرادات مسجّلة: $' + f.revenueUsd.toFixed(2) + ' (محصّل مؤكد: $' + f.collectedUsd.toFixed(2) + ')</span>' +
       '</div>' +
       (r.experiment ? '<div class="promo-box"><div class="promo-head"><strong>🧪 تجربة المبيعات</strong></div><small>' + esc(r.experiment.id) + ' — ' + esc(r.experiment.approvalStatus) + '</small></div>' : '') +
       '<div class="ap-actions">' +

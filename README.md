@@ -145,3 +145,23 @@ Audio: MP3 narration ≤128 kbps, Opus music ≤64 kbps. Images: optimized PNG/J
 ### Credits
 
 Local-model support uses [WebLLM](https://github.com/mlc-ai/web-llm). Verify important generated output before production use.
+
+## سجل التنفيذ (Execution Log)
+
+### 2026-12-13 (تكملة 2) — حالة التكاملات الحقيقية (بدون مبالغة)
+| التكامل | الحالة | الدليل |
+|---|---|---|
+| Gemini API | **جزئي على فرع PR #555** | `standalone-model.part.js`: `listGeminiModels`, `liveProbe('gemini')`, فرع `aiGenerateRaw`؛ اختبارات mock 4/4. غير مُختبر حيًا على mdm1.org قبل نشر CSP وmerge. |
+| OpenCode Zen API | **حقيقي (مزود API)** | `settings.zenBase` = `https://opencode.ai/zen/v1`، `listZenModels`، `runOpenAiChain('zen'...)`. لم يُختبر بمفتاح حقيقي في هذه الجلسة. |
+| OpenCode app / CLI | **غير متكامل** | لا يوجد bridge محلي في Office؛ لا يوجد تشغيل CLI من المكتب. |
+| Claude Code | **غير متكامل** | لا يوجد أي كود تشغيل/جسر لـ Claude Code؛ الموجود سابقًا تعريف مزود Anthropic في قائمة المفاتيح فقط (بدون تنفيذ). |
+| ChatGPT / OpenAI API | **مزود API حقيقي** | `listOpenAiModels` + `aiGenerateRaw(mode='openai')`. ليس تكاملًا مع موقع chatgpt.com. |
+| Groq / OpenRouter | **مزودا API حقيقيان** | `runOpenAiChain` + قوائم النماذج الخاصة بهما. |
+| Google Workspace / Gmail / Sheets / Calendar | **تعريف فقط (UI/كتالوج)** | `office/connectors.json` كل الموصلات `needs_setup`؛ لا كود تنفيذ. |
+| Stripe / PageFoundry checkout | **غير مُثبت (يحتاج relay + إعداد server-side)** | `app.js` `startPageFoundryCheckout` يستدعي `officeRelay('stripe_checkout')` عبر `MDM1Auth`؛ relay/Supabase غير منشور حسب الـworkflows. |
+| Supabase relay / queue | **معطل/مفصول** | تعليقات `deploy-office-relay.yml` و`office-task-queue-background.yml` (2026-12-06). |
+| Cloudflare CEO worker | **كود فقط** | `edge/office-ceo-worker.js`؛ لا نشر مُثبت. |
+| GitHub Actions | **حقيقي** | runs عامة ناجحة (office-shift، deploy، CodeQL). |
+| المراقبة المركزية | **جديد، قراءة فقط** | `#assetCenterCard` في Office + `scripts/asset-monitor.mjs` + `office-asset-monitor.yml`. |
+- **الاختبارات بعد هذه الدفعة:** قائمة office-decision-policy (مع اختبارات Gemini والإيرادات والخدمات) 112/112 ناجحة؛ office-e2e-hardening 21/21؛ provider-health/vault 21/21؛ combined runtime syntax صحيح؛ نسخة Office `20261213pwa171` متسقة.
+- **لم يُثبت:** UI smoke (يتطلب Playwright/Chromium محليًا)، Gemini حي على الموقع، دفع حقيقي، MD1USD كأداة مالية.

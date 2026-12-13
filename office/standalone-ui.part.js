@@ -272,7 +272,7 @@
       '<a class="office-status quota" href="https://openrouter.ai/keys" target="_blank" rel="noopener" style="text-decoration:none;"><strong>OpenRouter</strong><br>مدعوم في مسار النماذج الحالي · الأولوية الثالثة</a>' +
       '<a class="office-status quota" href="https://platform.openai.com/api-keys" target="_blank" rel="noopener" style="text-decoration:none;"><strong>OpenAI</strong><br>مدعوم · مزود مدفوع بالاستخدام ويحتاج سقف ميزانية</a>' +
       '<a class="office-status quota" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener" style="text-decoration:none;"><strong>Anthropic Claude</strong><br>صفحة إنشاء المفتاح فقط؛ غير موصول بمحرك Office حالياً</a>' +
-      '<a class="office-status quota" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" style="text-decoration:none;"><strong>Google Gemini</strong><br>صفحة إنشاء المفتاح فقط؛ غير موصول بمحرك Office حالياً</a>' +
+      '<a class="office-status quota" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" style="text-decoration:none;"><strong>Google Gemini</strong><br>مزود حقيقي عبر Gemini API؛ ضع المفتاح من الإعدادات. تصنيف «مجاني» تقديري بالاسم وقد يُحاسَب عليه مشروع مفعّل بالفوترة</a>' +
       '<a class="office-status quota" href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener" style="text-decoration:none;"><strong>Hugging Face</strong><br>صفحة إنشاء Token فقط؛ غير موصول بمحرك Office حالياً</a>' +
       '<div class="office-status quota"><strong>النموذج المحلي WebGPU</strong><br>مدعوم داخل المتصفح إذا كان الجهاز والمتصفح يدعمان WebGPU والذاكرة كافية.</div>' +
       '</div>' +
@@ -340,7 +340,7 @@
       '<label style="margin-top:16px;">🧪 مختبر النماذج — اختبار وتدريب قبل التعيين</label>' +
       '<p>اختبر النموذج على مهمة الدور، ثم درّبه بـ 3 تمارين ضبط توجيه (prompt calibration). النماذج التي تجتاز الاختبار فقط هي التي تُعيَّن تلقائياً. هذا لا يغيّر أوزان النموذج، بل يضبط طريقة توجيهه.</p>' +
       '<div class="office-grid2">' +
-      '<div><label>المزود المراد اختباره</label><select id="ocLabProvider"><option value="local">محلي — WebGPU</option><option value="zen">OpenCode Zen (مفتاحك)</option><option value="groq">Groq (مفتاحك)</option><option value="openrouter">OpenRouter (مفتاحك)</option><option value="openai">OpenAI (مدفوع — مفتاحك)</option></select></div>' +
+      '<div><label>المزود المراد اختباره</label><select id="ocLabProvider"><option value="local">محلي — WebGPU</option><option value="zen">OpenCode Zen (مفتاحك)</option><option value="groq">Groq (مفتاحك)</option><option value="openrouter">OpenRouter (مفتاحك)</option><option value="openai">OpenAI (مدفوع — مفتاحك)</option><option value="gemini">Google Gemini (Flash افتراضيًا — مفتاحك)</option></select></div>' +
       '<div><label>الدور</label><select id="ocLabRole">' + allAgents().map(function (a) { return '<option value="' + escAttr(a.id) + '">' + esc(a.avatar) + ' ' + esc(a.name) + '</option>'; }).join('') + '</select></div>' +
       '</div>' +
       '<label>النموذج بالضبط</label><input id="ocLabModel" type="text" placeholder="اختر مزوداً لملء النموذج تلقائياً" />' +
@@ -780,6 +780,7 @@
       if (provider === 'groq' && settings.groqModel && live.indexOf(settings.groqModel) !== -1) return settings.groqModel;
       if (provider === 'openrouter' && settings.openrouterModel && live.indexOf(settings.openrouterModel) !== -1) return settings.openrouterModel;
       if (provider === 'openai' && settings.openaiModel && live.indexOf(settings.openaiModel) !== -1) return settings.openaiModel;
+      if (provider === 'gemini' && settings.geminiModel && live.indexOf(settings.geminiModel) !== -1) return settings.geminiModel;
       return live[0] || '';
     }
     q('ocLabProvider').onchange = function () { q('ocLabModel').value = labDefaultModel(q('ocLabProvider').value); };

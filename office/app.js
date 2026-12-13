@@ -238,7 +238,7 @@ function renderActiveTab(t){(TAB_RENDERERS[t]||[]).forEach(fn=>{try{fn()}catch(e
 
 function renderAll(){renderGlobal();Object.keys(TAB_RENDERERS).forEach(renderActiveTab)}
 
-const PROVIDER_NAMES={zen:'OpenCode Zen','opencode-zen':'OpenCode Zen',local:'محلي','opencode-local':'محلي',groq:'Groq',openrouter:'OpenRouter',openai:'OpenAI',cloud:'سحابي',demo:'بدون نموذج'};
+const PROVIDER_NAMES={zen:'OpenCode Zen','opencode-zen':'OpenCode Zen',local:'محلي','opencode-local':'محلي',groq:'Groq',openrouter:'OpenRouter',openai:'OpenAI',gemini:'Google Gemini',cloud:'سحابي',demo:'بدون نموذج'};
 function rankLabel(t){return (!t||t==='موظف تنفيذي')?'موظف أساسي':t}
 function providerName(p){const k=String(p||'').toLowerCase();return PROVIDER_NAMES[k]||(k?k.charAt(0).toUpperCase()+k.slice(1):'نموذج');}
 function renderTopBadges(){
@@ -330,6 +330,7 @@ function renderToday(){
   const done=tasks.filter(t=>t.status==='done').length;
   const ledger=st.financialLedger||[], cost=Number((st.usageStats||{}).totalCostUsd||0);
   const revenue=ledger.filter(e=>e.type==='revenue').reduce((s,e)=>s+Number(e.amountUsd||0),0);
+  const collected=ledger.filter(e=>e.type==='revenue'&&(e.collected===true||e.source==='stripe_webhook'||/webhook Stripe/i.test(String(e.notes||'')))).reduce((s,e)=>s+Number(e.amountUsd||0),0);
   const expense=ledger.filter(e=>e.type==='expense').reduce((s,e)=>s+Number(e.amountUsd||0),0);
   const customers=st.customers||[], prospects=customers.filter(c=>c.stage==='عميل محتمل').length;
   const negotiating=customers.filter(c=>c.stage==='قيد التفاوض').length;
@@ -339,8 +340,8 @@ function renderToday(){
     <button type="button" class="today-card" data-act="switchTab" data-args="'["approvals"]'"><span>⏳ موافقات</span><strong>${pending}</strong><small>${pending?'تحتاج قرارك':'لا يوجد معلّق'}</small></button>
     <button type="button" class="today-card" data-act="switchTab" data-args="'["memos"]'"><span>📨 بريد غير مقروء</span><strong>${unread}</strong><small>${unread?'افتح البريد الداخلي':'كل الرسائل مقروءة'}</small></button>
     <button type="button" class="today-card" data-act="switchTab" data-args="'["chat"]'"><span>🚀 المهام</span><strong>${working+queued}</strong><small>${queued} بالطابور • ${working} قيد التنفيذ • ${done} منجز</small></button>
-    <button type="button" class="today-card revenue-funnel-card" data-act="switchTab" data-args="'["crm"]'"><span>🎯 قمع المبيعات</span><strong>${prospects+negotiating} فرصة</strong><small>${prospects} محتمل • ${negotiating} تفاوض • ${approved} معتمد • $${revenue.toFixed(2)} محصّل فعلياً</small></button>
-    <div class="today-card"><span>📊 صافي الأعمال</span><strong>$${(revenue-expense-cost).toFixed(2)}</strong><small>إيراد ${revenue.toFixed(0)} − مصروف ${expense.toFixed(0)} − APIs ${cost.toFixed(2)}</small></div>
+    <button type="button" class="today-card revenue-funnel-card" data-act="switchTab" data-args="'["crm"]'"><span>🎯 قمع المبيعات</span><strong>${prospects+negotiating} فرصة</strong><small>${prospects} محتمل • ${negotiating} تفاوض • ${approved} معتمد • محصّل مؤكد $${collected.toFixed(2)} من $${revenue.toFixed(2)} مسجّل</small></button>
+    <div class="today-card"><span>📊 صافي الفرق الحسابي</span><strong>$${(revenue-expense-cost).toFixed(2)}</strong><small>مسجّل (ليس نقدًا محصلًا): إيراد ${revenue.toFixed(0)} − مصروف ${expense.toFixed(0)} − APIs ${cost.toFixed(2)}</small></div>
     <div class="today-card"><span>🔌 المزود الحي</span><strong style="font-size:13px;">${esc(provider)}</strong><small>الحالة من الاتصال الفعلي لا قيمة افتراضية</small></div>`;
 }
 
@@ -357,6 +358,42 @@ function todayLoadCloud(){
     if(activeTab()==='today')renderTodayHome(true);
   }).catch(()=>{TODAY_CLOUD.loading=false;});
 }
+/* ── Central asset status (read-only): sites + GitHub repos + latest runs ── */
+const ASSET_REPOS=[
+  {id:'md1god/MDM1.org',label:'MDM1.org (الموقع + Office)'},
+  {id:'md1god/MD-automation',label:'MD-automation'},
+  {id:'md1god/MD1usd.com',label:'MD1usd.com'}
+];
+const ASSET_SITES=[{url:'https://mdm1.org/',label:'mdm1.org'},{url:'https://md1usd.com/',label:'md1usd.com'},{url:'https://mdm1.org/office/',label:'Office'}];
+let assetCenterBusy=false, assetCenterAt=0;
+function assetTime(iso){try{return iso?new Date(iso).toLocaleString('ar',{dateStyle:'short',timeStyle:'short'}):'';}catch(e){return '';}}
+async function renderAssetCenter(force){
+  const box=document.getElementById('assetCenterBox'); if(!box||assetCenterBusy)return;
+  if(!force&&Date.now()-assetCenterAt<60000&&box.dataset.done==='1')return;
+  assetCenterBusy=true; box.textContent='جارٍ الفحص…';
+  const gh=async u=>{const r=await fetch(u,{headers:{accept:'application/vnd.github+json'},cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);return r.json();};
+  const site=s=>fetch(s.url,{mode:'no-cors',cache:'no-store'}).then(()=>true,()=>false);
+  try{
+    const siteResults=await Promise.all(ASSET_SITES.map(site));
+    const repoResults=await Promise.all(ASSET_REPOS.map(async r=>{
+      try{
+        const [info,runs]=await Promise.all([gh('https://api.github.com/repos/'+r.id),gh('https://api.github.com/repos/'+r.id+'/actions/runs?per_page=3')]);
+        return {r,info,runs:(runs.workflow_runs||[])};
+      }catch(e){return {r,error:e.message};}
+    }));
+    const lines=[];
+    lines.push('المواقع: '+ASSET_SITES.map((s,i)=>s.label+(siteResults[i]?' ✅':' ❌ غير متاح')).join(' | '));
+    repoResults.forEach(x=>{
+      if(x.error){lines.push('• '+x.r.label+': ❌ '+x.error);return;}
+      const info=x.info||{}, run=x.runs[0];
+      const runTxt=run?((run.conclusion||run.status)+' — '+run.name+' ('+assetTime(run.created_at)+')'):'لا تشغيلات';
+      lines.push('• '+x.r.label+': '+(info.archived?'مؤرشف':'نشط')+' | فرع افتراضي: '+(info.default_branch||'?')+' | Issues/PRs مفتوحة: '+(info.open_issues_count||0)+' | آخر تشغيل: '+runTxt+' | آخر push: '+assetTime(info.pushed_at));
+    });
+    box.innerHTML=lines.map(l=>'<div>'+esc(l)+'</div>').join('')+'<div style="margin-top:6px;color:var(--muted)">فحص: '+esc(assetTime(new Date().toISOString()))+' — قراءة فقط، ولا يتم نشر أو تعديل أي شيء.</div>';
+    box.dataset.done='1'; assetCenterAt=Date.now();
+  }catch(e){box.textContent='تعذر الفحص: '+e.message;}
+  finally{assetCenterBusy=false;}
+}
 function todaySafeUrl(u){return /^https:\/\/(www\.)?mdm1\.org\//.test(String(u||''))?String(u):'';}
 function todayTime(t){try{return new Date(t).toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'});}catch(e){return '';}}
 function renderPermissions(){
@@ -371,6 +408,9 @@ function renderPermissions(){
 function renderTodayHome(fromCloud){
   const el=document.getElementById('todayHome'); if(!el)return;
   if(!fromCloud)todayLoadCloud();
+  const assetRefreshBtn=document.getElementById('assetCenterRefresh');
+  if(assetRefreshBtn)assetRefreshBtn.onclick=()=>renderAssetCenter(true);
+  renderAssetCenter();
   const st=D.state||{}, now=Date.now(), day=24*3600*1000;
   const agentCount=(D.agents||[]).length;
   const toolCount=(function(){
@@ -585,7 +625,7 @@ function renderCRM(){
   document.getElementById('crmSummary').innerHTML=`
     <div class="pnl-card net"><div>👥 إجمالي العملاء</div><div class="pnl-value">${list.length}</div></div>
     <div class="pnl-card api"><div>📄 قيمة العقود</div><div class="pnl-value">$${totalContract.toFixed(2)}</div></div>
-    <div class="pnl-card revenue"><div>💵 المحصّل فعلياً</div><div class="pnl-value">$${totalPaid.toFixed(2)}</div></div>
+    <div class="pnl-card revenue"><div>💵 المدفوع المسجّل للعملاء</div><div class="pnl-value">$${totalPaid.toFixed(2)}</div></div>
   `;
   document.getElementById('customersList').innerHTML=list.map(c=>`
     <div class="approval-card">
@@ -939,7 +979,7 @@ async function renderAiCenter(){
     const budget=p.budget||{};
     if(box('aiProvidersBox')) box('aiProvidersBox').textContent =
       `الوضع: ${c.provider||'—'} | النموذج: ${c.model||'—'} | متصل: ${p.connected?'نعم':'لا'}\n`+
-      `Zen: ${p.zen?.connected?'متاح':'غير متصل'} | Groq: ${p.groq?.connected?'متاح':'غير متصل'} | OpenRouter: ${p.openrouter?.connected?'متاح':'غير متصل'} | OpenAI: ${p.openai?.connected?'متاح/مهيأ':'غير متصل'} (مدفوع)\n`+
+      `Zen: ${p.zen?.connected?'متاح':'غير متصل'} | Groq: ${p.groq?.connected?'متاح':'غير متصل'} | OpenRouter: ${p.openrouter?.connected?'متاح':'غير متصل'} | OpenAI: ${p.openai?.connected?'متاح/مهيأ':'غير متصل'} (مدفوع) | Gemini: ${p.gemini?.connected?'متاح':'غير متصل'} (تصنيف مجاني تقديري بالاسم)\n`+
       `سقف شهري: ${budget.budgetUsd?('$'+Number(budget.budgetUsd).toFixed(2)):'غير مضبوط'} | المنفق: $${Number(budget.spentUsd||usage.totalCostUsd||0).toFixed(4)} | حد الطلب: ${budget.maxRequestChars||'—'} حرف`;
     if(box('aiUsageBox')) box('aiUsageBox').textContent =
       `إجمالي التوكنز: ${Number(usage.totalTokens||0)}\nالتكلفة المقدّرة: $${Number(usage.totalCostUsd||0).toFixed(6)}\n`+

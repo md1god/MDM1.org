@@ -1425,7 +1425,7 @@
         if (j.keys && j.keys[f] && !secret(f)) { runtimeVault.data[f] = String(j.keys[f]); added.push(f); }
       });
       if (!added.length) return false;
-      providerCache.zen = null; providerCache.groq = null; providerCache.openrouter = null;
+      providerCache.zen = null; providerCache.groq = null; providerCache.openrouter = null; providerCache.openai = null; providerCache.gemini = null;
       if (runtimeVault.key && state.secretVault) persistSecrets();
       dispatchVaultChange();
       return true;
@@ -2908,7 +2908,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
      Fallback for devices without WebGPU. The weights are downloaded only after
      the owner presses «تحميل النموذج المحلي» once; later sessions load them
      from the browser cache. Inference runs in a Web Worker. */
-  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261213pwa170';
+  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261213pwa172';
   var CPU_MODELS = {
     qwen: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', name: 'Qwen2.5-0.5B-Instruct', dtype: 'q8', bytes: 520e6, minMemory: 4, label: 'Qwen2.5 0.5B · عربي (~520MB)' },
     smol: { id: 'HuggingFaceTB/SmolLM2-135M-Instruct', name: 'SmolLM2-135M-Instruct', dtype: 'q8', bytes: 142e6, minMemory: 2, label: 'SmolLM2 135M · إنجليزي فقط (~140MB)' }
@@ -3526,6 +3526,74 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
   /* One tiny real generation probe tries several candidate models. A single exhausted model (429/402) must not
      mark the whole provider offline; only auth or browser-level failures are provider-wide. */
   function liveProbe(provider, listing) {
+    if (provider === 'gemini') {
+      var gKey = secret('geminiKey');
+      if (!gKey) return Promise.resolve({ provider: provider, skipped: true });
+      if (!listing || !listing.connected) {
+        var gCatalogError = 'تعذر تحميل النماذج' + (listing && listing.error ? ' (' + listing.error + ')' : '');
+        markChatHealth(provider, false, gCatalogError, false);
+        return Promise.resolve({ provider: provider, ok: false, text: 'Gemini: ' + gCatalogError });
+      }
+      var gPool = (listing.free && listing.free.length ? listing.free : (listing.models || []).map(function (m) { return m.id; }))
+        .filter(function (id, index, all) { return Boolean(id) && all.indexOf(id) === index; });
+      var gCandidates = [];
+      function addGeminiCandidate(id) { if (id && gPool.indexOf(id) !== -1 && gCandidates.indexOf(id) === -1) gCandidates.push(id); }
+      addGeminiCandidate(settings.geminiModel);
+      addGeminiCandidate('gemini-flash-latest');
+      addGeminiCandidate('gemini-2.0-flash');
+      addGeminiCandidate('gemini-2.5-flash');
+      gPool.slice(0, 5).forEach(addGeminiCandidate);
+      if (!gCandidates.length) {
+        var gNoModels = 'Gemini: لا توجد نماذج للاختبار.';
+        markChatHealth(provider, false, gNoModels, false);
+        return Promise.resolve({ provider: provider, ok: false, text: '✗ ' + gNoModels });
+      }
+      var gBase = String(settings.geminiBase || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '');
+      var gErrors = [];
+      function attemptGemini(index) {
+        if (index >= gCandidates.length) {
+          var gSummary = gErrors.slice(-3).join(' | ') || 'لم يصل رد صالح';
+          markChatHealth(provider, false, gSummary, false);
+          return Promise.resolve({ provider: provider, ok: false, text: '✗ Gemini: لم تنجح المحاولة. ' + gSummary });
+        }
+        var gModel = gCandidates[index];
+        return nativeFetch(gBase + '/models/' + encodeURIComponent(gModel) + ':generateContent', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-goog-api-key': gKey },
+          body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'رد: تم' }] }], generationConfig: { maxOutputTokens: 16, temperature: 0 } })
+        }).then(function (r) {
+          return r.text().then(function (raw) {
+            var j = safeJson(raw, {});
+            var parts = (((j.candidates || [])[0] || {}).content || {}).parts || [];
+            var text = parts.map(function (p) { return p && p.text ? String(p.text) : ''; }).join('').trim();
+            if (r.ok && text) {
+              markChatHealth(provider, true, null, false);
+              if (typeof currentMode === 'function' && currentMode() === provider) {
+                settings.lastProviderMode = provider;
+                settings.lastModel = gModel;
+                saveSettings();
+              }
+              return { provider: provider, ok: true, text: '✓ Gemini يعمل (' + gModel + ')' };
+            }
+            var msg = (j.error && j.error.message) || raw.slice(0, 160) || ('HTTP ' + r.status);
+            if (isProviderWideAuthFailure(r.status, raw) || (r.status === 400 && /api key not valid|api_key_invalid|invalid api key/i.test(String(msg)))) {
+              markChatHealth(provider, false, 'HTTP ' + r.status + ' ' + msg, true);
+              return { provider: provider, ok: false, text: '✗ Gemini: المفتاح مرفوض - ' + String(msg).slice(0, 140) };
+            }
+            gErrors.push(gModel + ': ' + (r.ok ? 'رد فارغ من النموذج' : 'HTTP ' + r.status + ' ' + msg));
+            return attemptGemini(index + 1);
+          });
+        }).catch(function (e) {
+          if (isNetworkError(e)) {
+            markChatHealth(provider, false, e.message, true);
+            return { provider: provider, ok: false, text: '? Gemini: ' + networkFailureText(provider) };
+          }
+          gErrors.push(gModel + ': ' + (e.message || String(e)));
+          return attemptGemini(index + 1);
+        });
+      }
+      return attemptGemini(0);
+    }
     var cfg = {
       zen: { url: settings.zenBase, key: secret('zenKey'), label: 'Zen' },
       groq: { url: settings.groqBase, key: secret('groqKey'), label: 'Groq' },
@@ -3699,7 +3767,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
         var free = /flash/.test(lower) && !/pro|ultra/.test(lower); // heuristic only
         return { id: id, name: label, free: free, freeHeuristic: free };
       });
-      var free = models.filter(function (m) { return m.free; });
+      var free = models.filter(function (m) { return m.free; }).map(function (m) { return m.id; });
       var out = { connected: true, models: models, free: free, base: settings.geminiBase, error: null,
         note: 'Gemini: "المجاني" تقدير بالاسم (Flash). مفتاح من مشروع Google مفعّل عليه الفوترة قد يُحاسَب حتى على هذه النماذج.' };
       providerCache.gemini = out; providerCache.geminiAt = Date.now();
@@ -6259,13 +6327,13 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
   }
   function buildBootstrap() {
     var assignments = roleAssignments([]);
-    return Promise.all([listLocalModels(), listZenModels(), listGroqModels(), listOpenRouterModels(), listOpenAiModels(), listCloudModels()]).then(function (results) {
-      var local = results[0], zen = results[1], groq = results[2], or = results[3], openai = results[4], cloud = results[5];
+    return Promise.all([listLocalModels(), listZenModels(), listGroqModels(), listOpenRouterModels(), listOpenAiModels(), listGeminiModels(), listCloudModels()]).then(function (results) {
+      var local = results[0], zen = results[1], groq = results[2], or = results[3], openai = results[4], gemini = results[5], cloud = results[6];
       var mode = currentMode();
-      var listing = mode === 'cloud' ? cloud : mode === 'zen' ? zen : mode === 'groq' ? groq : mode === 'openrouter' ? or : mode === 'openai' ? openai : local;
+      var listing = mode === 'cloud' ? cloud : mode === 'zen' ? zen : mode === 'groq' ? groq : mode === 'openrouter' ? or : mode === 'openai' ? openai : mode === 'gemini' ? gemini : local;
       var free = listing.free || [];
       var allIds = (listing.models || []).map(function (m) { return m.id; });
-      assignments = roleAssignments(allIds, mode === 'cloud' ? 'cloud' : mode === 'groq' ? 'groq' : mode === 'openrouter' ? 'openrouter' : mode === 'openai' ? 'openai' : mode);
+      assignments = roleAssignments(allIds, mode === 'cloud' ? 'cloud' : mode === 'groq' ? 'groq' : mode === 'openrouter' ? 'openrouter' : mode === 'openai' ? 'openai' : mode === 'gemini' ? 'gemini' : mode);
       /* A key or a successful /models request is not proof that chat works.
          Only a recorded successful completion may make the office advertise a
          live model. This prevents the UI from calling demo/fallback replies
@@ -6304,6 +6372,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
           groq: { connected: groq.connected, error: groq.error, freeModels: groq.free.length },
           openrouter: { connected: or.connected, error: or.error, freeModels: or.free.length },
           openai: { connected: openai.connected, error: openai.error, freeModels: 0, paidOnly: true },
+          gemini: { connected: gemini.connected, error: gemini.error, freeModels: gemini.free.length, freeHeuristic: true },
           chatHealth: providerChatHealth,
           freeModels: free,
           quota: quotaSummary(),
@@ -6334,10 +6403,10 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
 
   function healthCheck() {
     return Promise.all([
-      listCloudModels(true), listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true), listOpenAiModels(true)
+      listCloudModels(true), listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true), listOpenAiModels(true), listGeminiModels(true)
     ]).then(function (r) {
       var mode = currentMode();
-      var listing = mode === 'cloud' ? r[0] : mode === 'local' ? r[1] : mode === 'zen' ? r[2] : mode === 'groq' ? r[3] : mode === 'openrouter' ? r[4] : mode === 'openai' ? r[5] : null;
+      var listing = mode === 'cloud' ? r[0] : mode === 'local' ? r[1] : mode === 'zen' ? r[2] : mode === 'groq' ? r[3] : mode === 'openrouter' ? r[4] : mode === 'openai' ? r[5] : mode === 'gemini' ? r[6] : null;
       var connected = mode === 'demo' ? false : mode === 'local'
         ? Boolean(listing && (listing.connected || listing.quick))
         : Boolean(listing && listing.connected && providerConfigured(mode));
@@ -6351,7 +6420,8 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
         zen: { connected: Boolean(r[2].connected), error: r[2].error || null, models: (r[2].models || []).length },
         groq: { connected: Boolean(r[3].connected), error: r[3].error || null, freeModels: (r[3].free || []).length },
         openrouter: { connected: Boolean(r[4].connected), error: r[4].error || null, freeModels: (r[4].free || []).length },
-        openai: { connected: Boolean(r[5].connected), error: r[5].error || null, paidOnly: true }
+        openai: { connected: Boolean(r[5].connected), error: r[5].error || null, paidOnly: true },
+        gemini: { connected: Boolean(r[6].connected), error: r[6].error || null, freeHeuristic: true }
       };
       var lines = [
         connected ? '🟢 النموذج الحي: متصل (' + mode + ')' : '🔴 النموذج الحي: غير متصل — الردود ستكون بديلة ومُسمّدة بوضوح.',
@@ -6481,9 +6551,11 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       if (!x || (type !== "revenue" && type !== "expense") || !isFinite(n) || n < 0) { invalid++; return; }
       valid.push({ type: type, title: String(x.title || "قيد بلا عنوان").slice(0, 120), amount: n,
         date: /^\d{4}-\d{2}-\d{2}$/.test(String(x.date || "")) ? String(x.date) : "تاريخ غير مسجل",
+        collected: x.collected === true || x.source === 'stripe_webhook' || /webhook Stripe/i.test(String(x.notes || "")),
         project: String(x.project || ""), notes: String(x.notes || "").slice(0, 160) });
     });
     var revenue = valid.filter(function (x) { return x.type === "revenue"; }).reduce(function (s, x) { return s + x.amount; }, 0);
+    var collectedRevenue = valid.filter(function (x) { return x.type === "revenue" && x.collected; }).reduce(function (s, x) { return s + x.amount; }, 0);
     var expenses = valid.filter(function (x) { return x.type === "expense"; }).reduce(function (s, x) { return s + x.amount; }, 0);
     var modelCost = Number(state.usageStats && state.usageStats.totalCostUsd || 0);
     if (!isFinite(modelCost) || modelCost < 0) modelCost = 0;
@@ -6496,7 +6568,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       "- الفترة: " + (dates.length ? dates[0] + " إلى " + dates[dates.length - 1] : "لا توجد تواريخ قيود صالحة"),
       "- القيود الصالحة: " + valid.length,
       "- القيود المستبعدة: " + invalid,
-      "- الإيرادات المسجلة: " + money(revenue),
+      "- الإيرادات المسجلة: " + money(revenue) + " (منها محصّل مؤكد: " + money(collectedRevenue) + "، والباقي مسجّل غير مؤكد التحصيل)",
       "- المصروفات المسجلة: " + money(expenses),
       "- تكلفة النماذج المسجلة: " + money(modelCost),
       "- صافي الفرق الحسابي: " + money(net), "", "## القيود المصدرية"
@@ -6505,7 +6577,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     valid.slice().sort(function (a, b) { return b.date.localeCompare(a.date); }).slice(0, 100).forEach(function (x) {
       lines.push("- " + x.date + " | " + x.type + " | " + x.title + " | " + money(x.amount) + (x.project ? " | " + x.project : "") + (x.notes ? " | " + x.notes : ""));
     });
-    lines.push("", "## حدود التقرير", "- يعتمد فقط على دفتر Office وتكلفة النماذج المسجلة.", "- لا يتضمن مطابقة بنكية أو تدقيق فواتير أو تحققًا ضريبيًا.", "- صافي الفرق ليس صافي ربح محاسبيًا معتمدًا.");
+    lines.push("", "## حدود التقرير", "- يعتمد فقط على دفتر Office وتكلفة النماذج المسجلة.", "- «محصّل مؤكد» يعني قيدًا مصدره دفعة Stripe موثقة (webhook) فقط؛ القيود اليدوية أو عند قبول التسليم ليست نقدًا محصلًا.", "- لا يتضمن مطابقة بنكية أو تدقيق فواتير أو تحققًا ضريبيًا.", "- صافي الفرق ليس صافي ربح محاسبيًا معتمدًا.");
     var filename = "financial-report-" + String(task.id || "task").replace(/[^a-zA-Z0-9_-]/g, "_") + ".md";
     writeExport(filename, lines.join("\n"));
     task.toolEvidence = { tool: "generate_pnl_report", source: "financialLedger + usageStats.totalCostUsd",
@@ -7064,14 +7136,33 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
   function runSiteDoctor() {
     function readJson(name) {
       return nativeFetch(location.origin + '/' + name, { cache: 'no-store' })
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .catch(function () { return null; });
+        .then(function (r) {
+          if (!r.ok) return { name: name, missing: r.status === 404, error: 'HTTP ' + r.status };
+          return r.json().then(function (data) { return { name: name, data: data }; })
+            .catch(function (e) { return { name: name, error: 'JSON غير صالح: ' + e.message }; });
+        })
+        .catch(function (e) { return { name: name, error: e.message || String(e) }; });
     }
     return Promise.all([readJson('data/site-steward.json'), readJson('data/auto-fix-report.json')]).then(function (res) {
-      var steward = res[0] || {}, fix = res[1] || {};
+      var stewardRes = res[0] || {}, fixRes = res[1] || {};
+      var steward = stewardRes.data || {}, fix = fixRes.data || {};
+      var readErrors = [stewardRes, fixRes].filter(function (x) { return x && x.error && !x.missing; })
+        .map(function (x) { return x.name + ': ' + x.error; });
       var items = Array.isArray(steward.items) ? steward.items : [];
       var latest = items[items.length - 1] || null;
-      if (!latest) { logAudit('site_doctor', 'operations-manager', 'لا تقرير مشرف بعد'); return { skipped: 'no-report' }; }
+      if (!latest) {
+        if (readErrors.length) {
+          addApproval({
+            agentId: 'operations-manager', agentName: 'مدير العمليات',
+            title: 'طبيب الموقع: تعذر قراءة تقارير المشرف',
+            details: 'لم يستطع المكتب قراءة تقارير الموقع:\n' + readErrors.join('\n'),
+            risk: 'low', actionType: 'research_report', payload: { readErrors: readErrors }
+          });
+        }
+        logAudit('site_doctor', 'operations-manager', 'لا تقرير مشرف بعد' + (readErrors.length ? ' — أخطاء قراءة: ' + readErrors.join('; ') : ''));
+        saveState();
+        return { skipped: 'no-report', readErrors: readErrors };
+      }
       var stamp = String(latest.id || latest.at || '');
       state.siteDoctorSeen = state.siteDoctorSeen || {};
       if (stamp && state.siteDoctorSeen[stamp]) return { skipped: 'seen', stamp: stamp };
@@ -7081,20 +7172,25 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       var pages = findings.filter(function (f) { return f.kind !== 'failed-workflows-24h' && num(f.count, 0) > 0; });
       var fixed = num(fix.files_changed, 0);
       var problems = num(latest.pages_with_issues, 0) || (failed.length + pages.length);
-      if (failed.length || pages.length) {
+      var fixEvidence = fixRes.data
+        ? 'تقرير الإصلاح: ok=' + (fix.ok === true) + '، ملفات تغيّرت=' + fixed
+        : (fixRes.error ? 'تقرير الإصلاح غير متاح (' + fixRes.error + ')' : 'لا تقرير إصلاح بعد');
+      if (failed.length || pages.length || problems > 0 || readErrors.length) {
         var lines = pages.map(function (f) { return '• ' + f.kind + ' (' + f.count + '): ' + (f.examples || []).slice(0, 3).join('، '); });
         failed.forEach(function (f) { lines.push('• تشغيلات فاشلة خلال 24 ساعة: ' + (f.examples || []).join('، ')); });
-        if (fixed) lines.push('• أصلح المشرف ' + fixed + ' ملفًا تلقائيًا في هذه الدورة.');
+        if (problems > 0 && !failed.length && !pages.length) lines.push('• التقرير يقول ' + problems + ' صفحة بها مشاكل لكنه لم يرفق تفاصيل.');
+        readErrors.forEach(function (e) { lines.push('• خطأ قراءة: ' + e); });
+        if (fixRes.data) lines.push('• ' + fixEvidence + '.');
         addApproval({
           agentId: 'operations-manager', agentName: 'مدير العمليات',
-          title: 'طبيب الموقع: ' + (failed.length + pages.length) + ' مشكلة تحتاج قرارًا',
+          title: 'طبيب الموقع: ' + (failed.length + pages.length || problems) + ' مشكلة تحتاج قرارًا',
           details: 'تقرير المشرف ' + stamp + ' (' + num(latest.pages_checked, 0) + ' صفحة مفحوصة)\n' + lines.join('\n'),
-          risk: 'low', actionType: 'research_report', payload: { stamp: stamp }
+          risk: 'low', actionType: 'research_report', payload: { stamp: stamp, readErrors: readErrors }
         });
       }
-      logAudit('site_doctor', 'operations-manager', 'فُحص المشرف ' + stamp + ' — مشاكل: ' + problems + '، أُصلح تلقائيًا: ' + fixed);
+      logAudit('site_doctor', 'operations-manager', 'فُحص المشرف ' + stamp + ' — مشاكل: ' + problems + '، أُصلح تلقائيًا: ' + fixed + (readErrors.length ? '، أخطاء قراءة: ' + readErrors.length : ''));
       saveState();
-      return { stamp: stamp, problems: problems, failedWorkflows: failed.length, pageFindings: pages.length, fixedFiles: fixed };
+      return { stamp: stamp, problems: problems, failedWorkflows: failed.length, pageFindings: pages.length, fixedFiles: fixed, readErrors: readErrors, fixEvidence: fixEvidence };
     });
   }
   /* Keep cloud worker queue semantics explicit: a completed worker draft is
@@ -7589,9 +7685,9 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       return Promise.resolve(jsonResponse({ ok: true, enabled: settings.autoTrustEnabled, categories: trustReport() }));
     }
     if (method === 'GET' && path === '/api/models') {
-      return Promise.all([listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true), listOpenAiModels(true), listCloudModels(true)]).then(function (r) {
+      return Promise.all([listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true), listOpenAiModels(true), listGeminiModels(true), listCloudModels(true)]).then(function (r) {
         var mode = currentMode();
-        var listing = mode === 'cloud' ? r[5] : mode === 'zen' ? r[1] : mode === 'groq' ? r[2] : mode === 'openrouter' ? r[3] : mode === 'openai' ? r[4] : r[0];
+        var listing = mode === 'cloud' ? r[6] : mode === 'zen' ? r[1] : mode === 'groq' ? r[2] : mode === 'openrouter' ? r[3] : mode === 'openai' ? r[4] : mode === 'gemini' ? r[5] : r[0];
         var rankedModels = sortModelsOverall ? sortModelsOverall(listing.models || [], mode) : (listing.models || []);
         var rankedFreeModels = sortModelsOverall ? sortModelsOverall(listing.free || [], mode) : (listing.free || []);
         var ids = rankedModels.map(function (x) { return typeof x === 'string' ? x : x.id; });
@@ -7602,12 +7698,13 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
           models: rankedModels,
           freeModels: rankedFreeModels,
           providers: {
-            cloud: { connected: r[4].connected, freeModels: r[4].free.length, error: r[4].error, defaultProvider: r[4].defaultProvider },
+            cloud: { connected: r[6].connected, freeModels: r[6].free.length, error: r[6].error, defaultProvider: r[6].defaultProvider },
             local: { connected: r[0].connected, freeModels: r[0].free.length },
             zen: { connected: r[1].connected, freeModels: r[1].free.length },
             groq: { connected: r[2].connected, freeModels: r[2].free.length, error: r[2].error },
             openrouter: { connected: r[3].connected, freeModels: r[3].free.length, error: r[3].error },
-            openai: { connected: r[4].connected, freeModels: 0, error: r[4].error, paidOnly: true }
+            openai: { connected: r[4].connected, freeModels: 0, error: r[4].error, paidOnly: true },
+            gemini: { connected: r[5].connected, freeModels: r[5].free.length, error: r[5].error, freeHeuristic: true }
           },
           assignments: roleAssignments(ids, mode),
           benchmarks: benchmarkReport(),
@@ -7957,7 +8054,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
           if (!c || !(amount > 0)) return;
           c.paidUsd = Number((num(c.paidUsd, 0) + amount).toFixed(2));
           c.stage = c.paidUsd >= num(c.totalValueUsd, 0) && num(c.totalValueUsd, 0) > 0 ? 'مكتمل' : 'مدفوع جزئياً';
-          state.financialLedger.push({ id: 'fin-pay-' + ev.id, type: 'revenue', title: 'دفعة Stripe مؤكدة: ' + c.name + ' (' + c.projectTitle + ')', amountUsd: amount, date: String(ev.receivedAt || nowIso()).slice(0, 10), notes: 'مسجلة من webhook Stripe المؤكد — event ' + ev.id });
+          state.financialLedger.push({ id: 'fin-pay-' + ev.id, type: 'revenue', title: 'دفعة Stripe مؤكدة: ' + c.name + ' (' + c.projectTitle + ')', amountUsd: amount, date: String(ev.receivedAt || nowIso()).slice(0, 10), collected: true, source: 'stripe_webhook', notes: 'مسجلة من webhook Stripe المؤكد — event ' + ev.id });
           state.paymentEventIds.push(ev.id); applied++;
           logAudit('stripe_payment_verified', 'accountant', 'Verified Stripe payment for ' + c.name, { eventId: ev.id, amountUsd: amount });
         });
@@ -9947,12 +10044,17 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     });
   }
   function ledgerNumbers() {
-    var rev = 0, exp = 0, month = new Date().toISOString().slice(0, 7), mr = 0, me = 0;
+    var rev = 0, exp = 0, month = new Date().toISOString().slice(0, 7), mr = 0, me = 0, collectedRev = 0;
     (state.financialLedger || []).forEach(function (e) {
       var v = Number(e.amountUsd) || 0, m = String(e.date || '').slice(0, 7) === month;
-      if (e.type === 'expense') { exp += v; if (m) me += v; } else { rev += v; if (m) mr += v; }
+      if (e.type === 'expense') { exp += v; if (m) me += v; } else {
+        rev += v; if (m) mr += v;
+        /* Only entries proven collected count as money received. Manual or
+           project-acceptance entries are recorded revenue, not cash. */
+        if (e.collected === true || e.source === 'stripe_webhook' || /webhook Stripe/i.test(String(e.notes || ''))) collectedRev += v;
+      }
     });
-    return { rev: rev, exp: exp, mr: mr, me: me, n: (state.financialLedger || []).length };
+    return { rev: rev, exp: exp, mr: mr, me: me, collectedRev: collectedRev, n: (state.financialLedger || []).length };
   }
   var DUTIES = [
     { id: 'accountant-daily', agent: 'accountant', every: 'day', llm: true, run: function () {
@@ -10272,6 +10374,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       dueFollowUps: typeof promoDueLeads === 'function' ? promoDueLeads().length : 0,
       ledgerEntries: num(ledger.n, 0),
       revenueUsd: num(ledger.rev, 0),
+      collectedUsd: num(ledger.collectedRev, 0),
       expensesUsd: num(ledger.exp, 0),
       pendingApprovals: pending,
       autopilotOn: Boolean(ap.enabled),
@@ -10309,7 +10412,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       '• عملاء محتملون من البحث الحي: ' + f.prospects,
       '• عملاء في CRM: ' + f.customers + ' (منهم ' + f.potentialCustomers + ' قابلون للمتابعة)',
       '• متابعات مستحقة اليوم: ' + f.dueFollowUps,
-      '• قيود مالية مسجّلة: ' + f.ledgerEntries + ' — إيرادات $' + f.revenueUsd.toFixed(2) + ' / مصروفات $' + f.expensesUsd.toFixed(2),
+      '• قيود مالية مسجّلة: ' + f.ledgerEntries + ' — إيرادات مسجّلة $' + f.revenueUsd.toFixed(2) + ' (محصّل مؤكد منها $' + f.collectedUsd.toFixed(2) + ') / مصروفات $' + f.expensesUsd.toFixed(2),
       '',
       'خطة التنفيذ:',
       '1) الأتمتة تكمل حصر الصفحات وتحليل الأعلى قيمة وتجهّز العملاء المحتملين.',
@@ -10448,7 +10551,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       '<span>🌐 صفحات محلَّلة: ' + f.analyzedPages + '</span>' +
       '<span>👥 عملاء: ' + f.customers + '</span>' +
       '<span>📥 موافقات: ' + f.pendingApprovals + '</span>' +
-      '<span>💵 إيرادات مسجّلة: $' + f.revenueUsd.toFixed(2) + '</span>' +
+      '<span>💵 إيرادات مسجّلة: $' + f.revenueUsd.toFixed(2) + ' (محصّل مؤكد: $' + f.collectedUsd.toFixed(2) + ')</span>' +
       '</div>' +
       (r.experiment ? '<div class="promo-box"><div class="promo-head"><strong>🧪 تجربة المبيعات</strong></div><small>' + esc(r.experiment.id) + ' — ' + esc(r.experiment.approvalStatus) + '</small></div>' : '') +
       '<div class="ap-actions">' +
@@ -10658,7 +10761,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     var revenue = b.revenueUsd == null ? 0 : Number(b.revenueUsd);
     if (!isFinite(revenue) || revenue < 0 || revenue > 1e9) return { error: 'revenueUsd invalid', status: 400 };
     if (next === 'accepted' && revenue > 0) {
-      state.financialLedger.push({ id: 'fin-' + uuid().slice(0, 8), type: 'revenue', title: tagValue('إيراد مشروع: ' + p.title, 'إيراد', 120), project: p.id, amountUsd: revenue, date: nowIso().slice(0, 10), notes: 'مسجّل عند قبول التسليم' });
+      state.financialLedger.push({ id: 'fin-' + uuid().slice(0, 8), type: 'revenue', title: tagValue('إيراد مشروع: ' + p.title, 'إيراد', 120), project: p.id, amountUsd: revenue, date: nowIso().slice(0, 10), collected: false, source: 'project_acceptance', notes: 'مسجّل عند قبول التسليم — ليس دليل تحصيل' });
     }
     p.status = next;
     p.history.push({ at: nowIso(), status: next });
@@ -11475,7 +11578,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       '<a class="office-status quota" href="https://openrouter.ai/keys" target="_blank" rel="noopener" style="text-decoration:none;"><strong>OpenRouter</strong><br>مدعوم في مسار النماذج الحالي · الأولوية الثالثة</a>' +
       '<a class="office-status quota" href="https://platform.openai.com/api-keys" target="_blank" rel="noopener" style="text-decoration:none;"><strong>OpenAI</strong><br>مدعوم · مزود مدفوع بالاستخدام ويحتاج سقف ميزانية</a>' +
       '<a class="office-status quota" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener" style="text-decoration:none;"><strong>Anthropic Claude</strong><br>صفحة إنشاء المفتاح فقط؛ غير موصول بمحرك Office حالياً</a>' +
-      '<a class="office-status quota" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" style="text-decoration:none;"><strong>Google Gemini</strong><br>صفحة إنشاء المفتاح فقط؛ غير موصول بمحرك Office حالياً</a>' +
+      '<a class="office-status quota" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" style="text-decoration:none;"><strong>Google Gemini</strong><br>مزود حقيقي عبر Gemini API؛ ضع المفتاح من الإعدادات. تصنيف «مجاني» تقديري بالاسم وقد يُحاسَب عليه مشروع مفعّل بالفوترة</a>' +
       '<a class="office-status quota" href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener" style="text-decoration:none;"><strong>Hugging Face</strong><br>صفحة إنشاء Token فقط؛ غير موصول بمحرك Office حالياً</a>' +
       '<div class="office-status quota"><strong>النموذج المحلي WebGPU</strong><br>مدعوم داخل المتصفح إذا كان الجهاز والمتصفح يدعمان WebGPU والذاكرة كافية.</div>' +
       '</div>' +
@@ -11543,7 +11646,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       '<label style="margin-top:16px;">🧪 مختبر النماذج — اختبار وتدريب قبل التعيين</label>' +
       '<p>اختبر النموذج على مهمة الدور، ثم درّبه بـ 3 تمارين ضبط توجيه (prompt calibration). النماذج التي تجتاز الاختبار فقط هي التي تُعيَّن تلقائياً. هذا لا يغيّر أوزان النموذج، بل يضبط طريقة توجيهه.</p>' +
       '<div class="office-grid2">' +
-      '<div><label>المزود المراد اختباره</label><select id="ocLabProvider"><option value="local">محلي — WebGPU</option><option value="zen">OpenCode Zen (مفتاحك)</option><option value="groq">Groq (مفتاحك)</option><option value="openrouter">OpenRouter (مفتاحك)</option><option value="openai">OpenAI (مدفوع — مفتاحك)</option></select></div>' +
+      '<div><label>المزود المراد اختباره</label><select id="ocLabProvider"><option value="local">محلي — WebGPU</option><option value="zen">OpenCode Zen (مفتاحك)</option><option value="groq">Groq (مفتاحك)</option><option value="openrouter">OpenRouter (مفتاحك)</option><option value="openai">OpenAI (مدفوع — مفتاحك)</option><option value="gemini">Google Gemini (Flash افتراضيًا — مفتاحك)</option></select></div>' +
       '<div><label>الدور</label><select id="ocLabRole">' + allAgents().map(function (a) { return '<option value="' + escAttr(a.id) + '">' + esc(a.avatar) + ' ' + esc(a.name) + '</option>'; }).join('') + '</select></div>' +
       '</div>' +
       '<label>النموذج بالضبط</label><input id="ocLabModel" type="text" placeholder="اختر مزوداً لملء النموذج تلقائياً" />' +
@@ -11983,6 +12086,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       if (provider === 'groq' && settings.groqModel && live.indexOf(settings.groqModel) !== -1) return settings.groqModel;
       if (provider === 'openrouter' && settings.openrouterModel && live.indexOf(settings.openrouterModel) !== -1) return settings.openrouterModel;
       if (provider === 'openai' && settings.openaiModel && live.indexOf(settings.openaiModel) !== -1) return settings.openaiModel;
+      if (provider === 'gemini' && settings.geminiModel && live.indexOf(settings.geminiModel) !== -1) return settings.geminiModel;
       return live[0] || '';
     }
     q('ocLabProvider').onchange = function () { q('ocLabModel').value = labDefaultModel(q('ocLabProvider').value); };

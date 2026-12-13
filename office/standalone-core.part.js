@@ -863,7 +863,7 @@
         if (j.keys && j.keys[f] && !secret(f)) { runtimeVault.data[f] = String(j.keys[f]); added.push(f); }
       });
       if (!added.length) return false;
-      providerCache.zen = null; providerCache.groq = null; providerCache.openrouter = null;
+      providerCache.zen = null; providerCache.groq = null; providerCache.openrouter = null; providerCache.openai = null; providerCache.gemini = null;
       if (runtimeVault.key && state.secretVault) persistSecrets();
       dispatchVaultChange();
       return true;

@@ -87,3 +87,54 @@ node --test tests/decision-policy.test.js tests/conversation-intelligence.test.j
 - نماذج CPU: `Qwen2.5-0.5B-Instruct` (q8، ~520MB،) و`SmolLM2-135M-Instruct` (q8، ~140MB، إنجليزي فقط). الاختيار حسب ذاكرة الجهاز أو يدوياً من 🔌 الاتصال.
 - التنزيل لا يبدأ إلا بزر «تحميل النموذج المحلي». المحرك يعمل بخيط واحد على GitHub Pages (لا توجد رؤوس COOP/COEP) فالرد بطيء، وجودة النماذج الصغيرة محدودة.
 - اختبار النموذج الحقيقي (`.github/workflows/office-cpu-engine.yml`) يدوي ولم ينجح بعد: Hugging Face يرد 405 على متصفح الاختبار الآلي. التوليد الحقيقي يحتاج تأكيداً من جهاز فعلي.
+
+## سجل التنفيذ (Execution Log)
+### 2026-12-13 — Gemini provider (Phase 1 + probe) على الفرع `feat/office-gemini-provider`
+- **الفرع/HEAD عند بداية الجلسة:** `feat/office-gemini-provider` @ `eeb2c6555` (لا فرع جديد، لا merge، لا deploy).
+- **تم (P1):**
+  - إضافة `gemini` إلى `liveProbe()` في `standalone-model.part.js` (native `generateContent` + `x-goog-api-key` + `markChatHealth` مثل بقية المزودين).
+  - إضافة Gemini إلى تجميعات المزودين: `standalone-api.part.js` (`/api/models`)، `standalone-domain.part.js` (bootstrap + healthCheck)، `app.js` (`PROVIDER_NAMES` + سطر الحالة)، وقائمة مختبر النماذج في `standalone-ui.part.js`.
+  - تصحيح خطأ موجود: `cloud` في `/api/models` كان يقرأ `r[4]` (OpenAI) بدل `r[5]`.
+  - إصلاح `listGeminiModels()`: قائمة `free` كانت ترجع كائنات بدل معرّفات النماذج (كان سيكسر `poolFor`/الواجهة).
+  - تصحيح بطاقة Gemini في مركز الربط (كانت تقول «غير موصول بمحرك Office»).
+- **اختبارات (يعمل الآن):** `node --test tests/office-gemini-provider.test.js` → 4/4 ناجحة (mock لـ Google API: probe ناجح، مفتاح غير صالح، رد دردشة عبر `aiGenerateRaw`، وفحص ثابت لوجود Gemini في كل قوائم المزودين).
+- **لم يُختبر:** اتصال Gemini حي داخل واجهة Office بمفتاح حقيقي (يحتاج نشر CSP الجديد على الموقع + مفتاح المستخدم).
+- **الخطوة التالية:** تشغيل قائمة `office-decision-policy-tests` كاملة + UI smoke، إعادة بناء الحزمة، رفع نسخة Office، ثم تحديث README.
+
+### 2026-12-13 (تكملة) — P0/P1/P2/P3/P4/P5 على نفس الفرع
+- **P0 (فحص أسرار قراءة فقط، بدون طباعة قيم):** مسح أنماط للمفاتيح في MDM1.org وMD-automation وMD1usd.com وMy-imagination. النتائج:
+  - `office/office-config.js` يحتوي مفتاح Supabase **anon** العام (JWT بدور `anon`، مشروع `fksjltytevcmpjxzamhp`) — عام بطبيعته وليس service role.
+  - `tests/lora-dataset.test.js` يحتوي نصوصًا وهمية للاختبار فقط (تم تمييز سياقها).
+  - `tests/office-egress-redaction.test.js` يحتوي كتلة مفتاح خاص وهمية للاختبار.
+  - لا يوجد service-role key أو GitHub PAT حقيقي داخل الملفات المفحوصة.
+  - المفاتيح الحقيقية تبقى خارج الريبو: `GEMINI_API_KEY` و`SUPABASE_SERVICE_ROLE_KEY` في بيئة المستخدم (أسماء فقط، بدون قيم).
+- **P1 Gemini:** `liveProbe('gemini')` أضيف (native `generateContent` + `x-goog-api-key` + `markChatHealth`)؛ Gemini أضيف إلى `/api/models` وbootstrap/healthCheck و`PROVIDER_NAMES` وسطر الحالة ومختبر النماذج؛ إصلاح `cloud` index الخاطئ و`free` objects في `listGeminiModels`؛ اختبارات `tests/office-gemini-provider.test.js` (4/4).
+- **P1 صدق الإيرادات:** التمييز بين «محصّل مؤكد» (فقط قيود Stripe webhook) و«مسجّل». `collected` flags في دفتر القيود، تقرير P&L يوضح النسبة، وبطاقة اليوم لم تعد تقول «محصّل فعلياً». اختبارات `tests/office-revenue-honesty.test.js` (3/3).
+- **P1 Site Doctor:** التمييز بين تقرير مفقود (404) وخطأ قراءة/شبكة، فتح موافقة عند وجود أخطاء قراءة أو مشاكل بلا تفاصيل، وإدراج أدلة تقرير الإصلاح في نص الموافقة.
+- **P2 لوحة الأصول المركزية:** داخل تبويب الرئيسية في Office (`#assetCenterCard`) تعرض حالة mdm1.org وmd1usd.com وOffice وrepos الثلاثة وآخر GitHub Actions run — فحص حي قراءة فقط.
+- **P3 تشغيل خلفي:** `scripts/asset-monitor.mjs` (Node، قراءة فقط) + `.github/workflows/office-asset-monitor.yml` (كل 6 ساعات، `contents: read`، artifact + job summary، بدون commit/نشر). تشغيل محلي ناجح: المواقع الثلاثة HTTP 200 والمستودعات الثلاثة متاحة.
+- **P4 أول خدمة قابلة للبيع:** `services/index.html` + `services/order.js` (صفحة عرض «تشخيص وإصلاح موقع»، تبدأ من $49، نموذج يجهّز رسالة طلب فقط، بدون دفع/تخزين) + `services/README.md` بالخطوات الناقصة (اختيار مزود دفع، موافقة السعر، النشر). اختبارات `tests/services-order-path.test.js` (3/3).
+- **P5 MD1USD:** `docs/md1usd-assessment.md` — تحقق on-chain قراءة فقط: Ethereum supply 5.000005 (18 decimals)، Polygon 0.998801 (6 decimals)، BNB supply 0 ورصيد العقد الأصلي 0 على الشبكات الثلاث؛ عنوان الحوكمة المذكور على Polygon **لا يوجد عليه كود**. لا احتياطي/استرداد/تدقيق مثبت؛ لا يجوز وصفه كـ Stablecoin مضمون أو استخدامه في الدفع.
+- **ملفات جديدة:** `docs/md1usd-assessment.md`, `services/index.html`, `services/order.js`, `services/README.md`, `scripts/asset-monitor.mjs`, `.github/workflows/office-asset-monitor.yml`, `tests/office-gemini-provider.test.js`, `tests/office-revenue-honesty.test.js`, `tests/services-order-path.test.js`.
+- **العوائق:** لا يمكن اختبار Gemini على الموقع الحي قبل نشر CSP الجديد وPR #555؛ لا يوجد مزود دفع/حساب بريد متحقق؛ playwright مثبت محليًا فقط لتشغيل smoke.
+- **الخطوة التالية:** تشغيل قائمة الاختبارات الكاملة + UI smoke، ثم مراجعة PR #555 (لا merge بدون موافقة).
+
+## سجل التنفيذ (Execution Log)
+
+### 2026-12-13 (تكملة 2) — حالة التكاملات الحقيقية (بدون مبالغة)
+| التكامل | الحالة | الدليل |
+|---|---|---|
+| Gemini API | **جزئي على فرع PR #555** | `standalone-model.part.js`: `listGeminiModels`, `liveProbe('gemini')`, فرع `aiGenerateRaw`؛ اختبارات mock 4/4. غير مُختبر حيًا على mdm1.org قبل نشر CSP وmerge. |
+| OpenCode Zen API | **حقيقي (مزود API)** | `settings.zenBase` = `https://opencode.ai/zen/v1`، `listZenModels`، `runOpenAiChain('zen'...)`. لم يُختبر بمفتاح حقيقي في هذه الجلسة. |
+| OpenCode app / CLI | **غير متكامل** | لا يوجد bridge محلي في Office؛ لا يوجد تشغيل CLI من المكتب. |
+| Claude Code | **غير متكامل** | لا يوجد أي كود تشغيل/جسر لـ Claude Code؛ الموجود سابقًا تعريف مزود Anthropic في قائمة المفاتيح فقط (بدون تنفيذ). |
+| ChatGPT / OpenAI API | **مزود API حقيقي** | `listOpenAiModels` + `aiGenerateRaw(mode='openai')`. ليس تكاملًا مع موقع chatgpt.com. |
+| Groq / OpenRouter | **مزودا API حقيقيان** | `runOpenAiChain` + قوائم النماذج الخاصة بهما. |
+| Google Workspace / Gmail / Sheets / Calendar | **تعريف فقط (UI/كتالوج)** | `office/connectors.json` كل الموصلات `needs_setup`؛ لا كود تنفيذ. |
+| Stripe / PageFoundry checkout | **غير مُثبت (يحتاج relay + إعداد server-side)** | `app.js` `startPageFoundryCheckout` يستدعي `officeRelay('stripe_checkout')` عبر `MDM1Auth`؛ relay/Supabase غير منشور حسب الـworkflows. |
+| Supabase relay / queue | **معطل/مفصول** | تعليقات `deploy-office-relay.yml` و`office-task-queue-background.yml` (2026-12-06). |
+| Cloudflare CEO worker | **كود فقط** | `edge/office-ceo-worker.js`؛ لا نشر مُثبت. |
+| GitHub Actions | **حقيقي** | runs عامة ناجحة (office-shift، deploy، CodeQL). |
+| المراقبة المركزية | **جديد، قراءة فقط** | `#assetCenterCard` في Office + `scripts/asset-monitor.mjs` + `office-asset-monitor.yml`. |
+- **الاختبارات بعد هذه الدفعة:** قائمة office-decision-policy (مع اختبارات Gemini والإيرادات والخدمات) 112/112 ناجحة؛ office-e2e-hardening 21/21؛ provider-health/vault 21/21؛ combined runtime syntax صحيح؛ نسخة Office `20261213pwa171` متسقة.
+- **لم يُثبت:** UI smoke (يتطلب Playwright/Chromium محليًا)، Gemini حي على الموقع، دفع حقيقي، MD1USD كأداة مالية.
