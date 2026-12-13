@@ -288,7 +288,7 @@
       '<div><label>تذكّر الخزنة على هذا الجهاز</label><select id="ocVaultRemember"><option value="true">نعم — بلا كلمة سر بعد التحديث</option><option value="false">لا — اطلب كلمة المرور كل جلسة</option></select></div></div>' +
       '<div class="office-actions"><button class="office-btn" id="ocQuickTotpVerify" type="button">✅ تأكيد الرمز وتفعيل المصادقة</button></div>' +
       '<div class="office-grid2">' +
-      '<div><label>?????</label><select id="ocMode"><option value="auto">?????? (???? ??????)</option><option value="local">???? - ??? ????? (WebGPU ?? CPU)</option><option value="zen">OpenCode Zen (??????)</option><option value="groq">Groq (??????)</option><option value="openrouter">OpenRouter (??????)</option><option value="openai">OpenAI (????? - ??????)</option><option value="gemini">Google Gemini (Flash ????? - ??????)</option><option value="demo">??? ????? ???</option></select></div>' +
+      '<div><label>الوضع</label><select id="ocMode"><option value="auto">تلقائي (أفضل المتاح)</option><option value="local">محلي - على جهازك (WebGPU أو CPU)</option><option value="zen">OpenCode Zen (مفتاحك)</option><option value="groq">Groq (مفتاحك)</option><option value="openrouter">OpenRouter (مفتاحك)</option><option value="openai">OpenAI (مدفوع - مفتاحك)</option><option value="gemini">Google Gemini (Flash افتراضيًا - مفتاحك)</option><option value="demo">وضع العرض فقط</option></select></div>' +
       '<div><label>تفضيل النماذج المجانية</label><select id="ocFree"><option value="true">نعم — مجاني حيث عُرف</option><option value="false">اعرض كل النماذج المتاحة</option></select></div>' +
       '</div>' +
       '<div id="ocBrowserBox" class="office-browser-box">' +
@@ -316,8 +316,8 @@
       '<div class="office-grid2">' +
       '<div><label>مفتاح OpenAI (مدفوع بالاستخدام)</label><input id="ocOpenaiKey" type="password" placeholder="اتركه فارغاً للإبقاء على المفتاح المحفوظ" /><button class="office-btn tiny" data-disconnect="openai" type="button">فصل OpenAI</button></div>' +
       '<div><label>عنوان OpenAI</label><input id="ocOpenaiBase" type="text" /><label>النموذج من القائمة الحية</label><select id="ocOpenaiModel"><option value="">اختبر الاتصال أولاً</option></select></div>' +
-          '<div><label>????? Google Gemini</label><input id="ocGeminiKey" type="password" placeholder="???? ????? Gemini (AIza... ?? AQ...) ??????? ?????? ???????" /><button class="office-btn tiny" data-disconnect="gemini" type="button">??? Gemini</button></div>' +
-          '<div><label>???? Gemini API</label><input id="ocGeminiBase" type="text" /><label>????? Gemini ?? ????? ????????</label><select id="ocGeminiModel"><option value="">?????? ??????? ?????</option></select></div>' +
+          '<div><label>مفتاح Google Gemini</label><input id="ocGeminiKey" type="password" placeholder="الصق مفتاح Gemini (AIza... أو AQ...) وسيُحفظ محليًا مشفّرًا" /><button class="office-btn tiny" data-disconnect="gemini" type="button">فصل Gemini</button></div>' +
+          '<div><label>رابط Gemini API</label><input id="ocGeminiBase" type="text" /><label>نموذج Gemini في الوضع التلقائي</label><select id="ocGeminiModel"><option value="">اكتشاف النماذج أولًا</option></select><p class="mini-note" style="margin:6px 0 0;">ملاحظة: تصنيف "مجاني" هنا تقدير بالاسم (Flash). مفتاح من مشروع Google مفعّل عليه الفوترة قد يُحاسَب حتى على هذه النماذج.</p></div>' +
       '</div>' +
       '<div class="office-grid2">' +
       '<div><label>سقف الإنفاق الشهري على النماذج (USD — 0 = بلا سقف)</label><input id="ocBudgetUsd" type="number" min="0" step="0.5" inputmode="decimal" /></div>' +
@@ -740,34 +740,35 @@
         ? verifyOpenRouterKey()
         : Promise.resolve({ status: 'missing', httpStatus: null });
       Promise.all([listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true), listOpenAiModels(true), listGeminiModels(true), listCloudModels(true), keyCheckPromise]).then(function (r) {
-        status('???? ??? ??????? ????????...', '');
+        status('جارٍ فحص الاتصال والنماذج...', '');
         return Promise.all([liveProbe('zen', r[1]), liveProbe('groq', r[2]), liveProbe('openrouter', r[3]), liveProbe('openai', r[4]), liveProbe('gemini', r[5])]).then(function (p) { r.probes = p; return r; });
       }).then(function (r) {
         var mode = currentMode();
         var probeLines = (r.probes || []).filter(function (x) { return !x.skipped; }).map(function (x) { return x.text; });
-        var probeLine = probeLines.length ? '\n?????? ????? ?????:\n' + probeLines.join('\n') : '';
+        var probeLine = probeLines.length ? '\nاختبار دردشة حقيقي:\n' + probeLines.join('\n') : '';
         var listing = mode === 'cloud' ? r[6] : mode === 'zen' ? r[1] : mode === 'groq' ? r[2] : mode === 'openrouter' ? r[3] : mode === 'openai' ? r[4] : mode === 'gemini' ? r[5] : r[0];
-        if (mode === 'demo') { status('??? ?????: ???? ????? ?????.', ''); fillModels([], []); return; }
-        var localLabel = r[0].quick ? '???? ???? (??? ????)' : providerConnectionLabel('local', r[0].connected, null, providerChatHealth.local);
-        var providerLine = 'Cloud: ????' +
+        if (mode === 'demo') { status('وضع العرض: بدون اتصال حقيقي.', ''); fillModels([], []); return; }
+        var localLabel = r[0].quick ? 'محلي جاهز (وضع سريع)' : providerConnectionLabel('local', r[0].connected, null, providerChatHealth.local);
+        var providerLine = 'Cloud: معطل' +
           ' | Local: ' + localLabel +
           ' | Zen: ' + providerConnectionLabel('zen', r[1].connected, null, providerChatHealth.zen) +
           ' | Groq: ' + providerConnectionLabel('groq', r[2].connected, null, providerChatHealth.groq) + (r[2].connected ? ' (' + r[2].models.length + ')' : '') +
           ' | OpenRouter: ' + providerConnectionLabel('openrouter', r[3].connected, r[7], providerChatHealth.openrouter) + (r[3].connected ? ' (' + r[3].models.length + ')' : '') +
           ' | OpenAI: ' + providerConnectionLabel('openai', r[4].connected, null, providerChatHealth.openai) + (r[4].connected ? ' (' + r[4].models.length + ')' : '') +
           ' | Gemini: ' + providerConnectionLabel('gemini', r[5].connected, null, providerChatHealth.gemini) + (r[5].connected ? ' (' + r[5].models.length + ')' : '');
-        var vaultLine = vaultStatus().needsUnlock ? '\n?????? ????? ? ?????? ?????.' : '';
+        var vaultLine = vaultStatus().needsUnlock ? '\nالخزنة مقفلة — افتحها أولًا.' : '';
         if (!listing.connected && !(mode === 'local' && r[0].quick)) {
-          status('??? ??????? ???????? ??????: ' + (listing.error || '??? ??? ?????.') + '\n' + providerLine + vaultLine, 'err'); fillModels([], []); return;
+          status('فشل الاتصال بالمزوّد الحالي: ' + (listing.error || 'خطأ غير معروف.') + '\n' + providerLine + vaultLine, 'err'); fillModels([], []); return;
         }
         var free = listing.free || [];
         var health = providerChatHealth[mode];
         var primaryState = mode === 'local' && r[0].quick ? localLabel : providerConnectionLabel(mode, listing.connected, mode === 'openrouter' ? r[7] : null, health);
         var healthRecent = health && Date.now() - Number(health.at || 0) < 15 * 60 * 1000;
         var statusClass = (mode === 'openrouter' && r[7] && r[7].status === 'rejected') || (healthRecent && health.ok === false) ? 'err' : (healthRecent && health.ok === true ? 'ok' : '');
-        status(primaryState + '\n???????: ' + listing.models.length + ' | ?????: ' + free.length +
-          '\n' + (free.length ? '????????: ' + free.slice(0, 8).join(', ') + (free.length > 8 ? '...' : '') : '?? ???? ????? ?????? ??????.') +
-          '\n' + providerLine + vaultLine + probeLine + '\n??????: ' + (listing.base || ''), statusClass);
+        var geminiBillingNote = (mode === 'gemini') ? '\nتنبيه: "المجاني" تقديري بالاسم (Flash). مفتاح من مشروع Google مفعّل عليه الفوترة قد يُحاسَب.' : '';
+        status(primaryState + '\nالنماذج: ' + listing.models.length + ' | مجاني: ' + free.length +
+          '\n' + (free.length ? 'المجانية: ' + free.slice(0, 8).join(', ') + (free.length > 8 ? '...' : '') : 'لا توجد نماذج مجانية مرصودة.') +
+          '\n' + providerLine + vaultLine + geminiBillingNote + probeLine + '\nالمصدر: ' + (listing.base || ''), statusClass);
         fillModels(listing.models, free);
       }).then(renderQuota);
     }
@@ -851,7 +852,7 @@
     window.addEventListener('mdm1-vault-change', function () {
       if (document.body.contains(modal)) {
         secOut(vaultSecLine());
-        maskKey('ocZenKey', 'zenKey'); maskKey('ocGroqKey', 'groqKey'); maskKey('ocOrKey', 'openrouterKey'); maskKey('ocOpenaiKey', 'openaiKey'); maskKey('ocGeminiKey','geminiKey');
+        maskKey('ocZenKey', 'zenKey'); maskKey('ocGroqKey', 'groqKey'); maskKey('ocOrKey', 'openrouterKey'); maskKey('ocOpenaiKey', 'openaiKey'); maskKey('ocGeminiKey', 'geminiKey');
       }
     });
     q('ocSecLock').onclick = function () { lockVault(); secOut(vaultSecLine()); };

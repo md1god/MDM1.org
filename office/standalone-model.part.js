@@ -549,6 +549,7 @@
       });
     }
 
+
   function listGeminiModels(force) {
     if (!secret('geminiKey')) return Promise.resolve({ connected: false, models: [], free: [], base: settings.geminiBase, error: 'أدخل مفتاح Google Gemini (مجاني من AI Studio).' });
     if (!force && providerCache.gemini && Date.now() - providerCache.geminiAt < 30000) return Promise.resolve(providerCache.gemini);
@@ -571,12 +572,12 @@
         var id = String(m.name || '').replace(/^models\//, '');
         var label = String(m.displayName || id);
         var lower = id.toLowerCase();
-        var free = /flash/.test(lower) && !/pro|ultra/.test(lower);
-        return { id: id, name: label, free: free };
+        var free = /flash/.test(lower) && !/pro|ultra/.test(lower); // heuristic only
+        return { id: id, name: label, free: free, freeHeuristic: free };
       });
       var free = models.filter(function (m) { return m.free; });
       var out = { connected: true, models: models, free: free, base: settings.geminiBase, error: null,
-        note: 'Gemini: الوضع الافتراضي يستخدم نماذج Flash المجانية فقط. اختر نموذجًا يدويًا إذا أردت غير ذلك.' };
+        note: 'Gemini: "المجاني" تقدير بالاسم (Flash). مفتاح من مشروع Google مفعّل عليه الفوترة قد يُحاسَب حتى على هذه النماذج.' };
       providerCache.gemini = out; providerCache.geminiAt = Date.now();
       return out;
     }).catch(function (e) {
@@ -585,7 +586,6 @@
       return out;
     });
   }
-
   /* OpenAI is a first-class paid provider. Its /models catalog carries no
      pricing, so no model is guessed "free": freeOnly mode never sends a
      request here unless the owner turns it off. */
@@ -1034,19 +1034,19 @@
     }
 
     if (mode === 'gemini') {
-      if (!secret('geminiKey')) return Promise.resolve(fallback('???? ????? Google Gemini.'));
+      if (!secret('geminiKey')) return Promise.resolve(fallback('أدخل مفتاح Google Gemini.'));
       var reservedGemini = false;
       return quotaReserve('gemini', 1).then(function (q) {
-        if (!q.allowed) return fallback('?? ????? Gemini ???? ????? ???? ?????????.');
+        if (!q.allowed) return fallback('تم إيقاف Gemini لهذا الشهر بسبب الميزانية.');
         reservedGemini = q.skipped !== true;
         return listGeminiModels().then(function (listing) {
-          if (!listing.connected) return fallback(listing.error + (listing.corsHint ? ' (???? ?? ??????? ???? ??????? ??????? ?? Gemini/CORS.)' : ''));
+          if (!listing.connected) return fallback(listing.error + (listing.corsHint ? ' (يبدو أن المتصفح يمنع الاتصال المباشر بـ Gemini/CORS.)' : ''));
           var pool = poolFor(listing, forcedModel);
-          if (!pool.length) return fallback(settings.freeOnly ? '?? ???? ????? Gemini Flash ?????? ????? ????. ???? ??????? ?????? ?? ???? ??? ??????? ???.' : '?? ???? ????? Gemini ?????.');
+          if (!pool.length) return fallback(settings.freeOnly ? 'لا توجد نماذج Gemini Flash مجانية متاحة الآن. غيّر النموذج يدويًا أو أوقف وضع المجاني فقط. ملاحظة: "المجاني" تقديري بالاسم وقد يُحاسَب عليه مشروع Google المفعّل بالفوترة.' : 'لا توجد نماذج Gemini متاحة.');
           var chain = forcedModel ? [forcedModel] : availableChain(agent.id, pool, settings.geminiModel || firstPreferred(pool, agent), 'gemini');
           var gemBase = String(settings.geminiBase || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '');
           function attempt(i) {
-            if (i >= chain.length) return fallback('???? Gemini ??? ??? ?????. ???? ?????? ?? ???? ???????.');
+            if (i >= chain.length) return fallback('تعذر Gemini بعد عدة نماذج. جرّب لاحقًا أو بدّل المزوّد.');
             var id = chain[i];
             var url = gemBase + '/models/' + encodeURIComponent(id) + ':generateContent';
             var contents = messages.map(function (m) {
@@ -1073,7 +1073,7 @@
               }
               var parts = (((j.candidates || [])[0] || {}).content || {}).parts || [];
               var text = parts.map(function (p) { return p && p.text ? String(p.text) : ''; }).join('').trim();
-              if (!text) { markModelError('gemini', id, '?? ????'); return attempt(i + 1); }
+              if (!text) { markModelError('gemini', id, 'رد فارغ'); return attempt(i + 1); }
               var out = { text: text, mode: 'live', provider: 'gemini', model: id, usage: estimateUsage(systemPrompt, messages, text, modelById(listing, id)) };
               recordRun(agent.id, 'gemini', id, true);
               markUsage('gemini', id, out.usage);
