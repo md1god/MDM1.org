@@ -1742,6 +1742,44 @@
       }).catch(function (e) { return Promise.resolve(jsonResponse({ error: 'فشل تشغيل مهام الموصلات: ' + (e && e.message || e) }, 500)); });
     }
 
+
+    if (method === 'GET' && path === '/api/orchestrator/plans') {
+      ensureOrchestrator();
+      return Promise.resolve(jsonResponse({ ok:true, plans: state.orchestrator.plans || [] }));
+    }
+    if (method === 'POST' && path === '/api/orchestrator/plan') {
+      var planRes = createOrchestratorPlan(String(b.goal || b.text || ''), b || {});
+      return Promise.resolve(planRes.ok ? jsonResponse({ ok:true, plan: planRes.plan }, 201) : jsonResponse(planRes, 400));
+    }
+    m = path.match(/^\/api\/orchestrator\/([^/]+)\/approve$/);
+    if (method === 'POST' && m) {
+      var ap = approveOrchestratorPlan(m[1]);
+      return Promise.resolve(ap.ok ? jsonResponse({ ok:true, plan: ap.plan }) : jsonResponse(ap, 400));
+    }
+    m = path.match(/^\/api\/orchestrator\/([^/]+)\/cancel$/);
+    if (method === 'POST' && m) {
+      var cp = cancelOrchestratorPlan(m[1], b.reason || '');
+      return Promise.resolve(cp.ok ? jsonResponse({ ok:true, plan: cp.plan }) : jsonResponse(cp, 400));
+    }
+    m = path.match(/^\/api\/orchestrator\/([^/]+)\/pause$/);
+    if (method === 'POST' && m) {
+      var pp = pauseOrchestratorPlan(m[1]);
+      return Promise.resolve(pp.ok ? jsonResponse({ ok:true, plan: pp.plan }) : jsonResponse(pp, 400));
+    }
+    m = path.match(/^\/api\/orchestrator\/([^/]+)\/resume$/);
+    if (method === 'POST' && m) {
+      var rp = resumeOrchestratorPlan(m[1]);
+      return Promise.resolve(rp.ok ? jsonResponse({ ok:true, plan: rp.plan }) : jsonResponse(rp, 400));
+    }
+    m = path.match(/^\/api\/orchestrator\/([^/]+)\/tick$/);
+    if (method === 'POST' && m) {
+      return runOrchestratorTick(m[1]).then(function (r) { return jsonResponse(r, r && r.ok ? 200 : 400); });
+    }
+    m = path.match(/^\/api\/orchestrator\/([^/]+)\/step\/([^/]+)\/retry$/);
+    if (method === 'POST' && m) {
+      var rr = retryOrchestratorStep(m[1], m[2]);
+      return Promise.resolve(rr.ok ? jsonResponse({ ok:true, plan: rr.plan, step: rr.step }) : jsonResponse(rr, 400));
+    }
     if (method === 'POST' && path === '/api/scheduler/run-due') {
       return runDueSchedules().then(function (r) { return jsonResponse(r); });
     }
@@ -1823,6 +1861,16 @@
           recomputeStatus(preparedTask.agentId);
           execResult = '✅ تمت الموافقة الصريحة وإنشاء مهمة في قائمة التنفيذ: ' + preparedTask.title;
           shouldStartTaskRunner = true;
+        } else if (item.actionType === 'task_execution' && item.payload && item.payload.orchestratorPlanId && item.payload.orchestratorStepId) {
+          var _p = typeof getOrchestratorPlan === 'function' ? getOrchestratorPlan(item.payload.orchestratorPlanId) : null;
+          var _s = _p && (_p.steps||[]).find(function(x){ return x.id === item.payload.orchestratorStepId; });
+          if (_p && _s) {
+            _s.status = 'planned'; _s.requiresApproval = false; _p.status = _p.status === 'waiting_approval' ? 'queued' : _p.status; _p.updatedAt = nowIso();
+            (_p.events||[]).push({at: nowIso(), type:'step_approved', message:'??? ???????? ??? ????: '+_s.title});
+            execResult = '? ??? ???????? ??? ???? ??????????? ???? ??????? ??? "????? ????".';
+          } else {
+            execResult = '?? ??? ???????? ??? ?? ??? ?????? ??? ???? ??????????.';
+          }
         } else if (item.actionType === 'task_execution' && item.payload && item.payload.taskId) {
           approvalTask = findTask(item.payload.taskId);
           if (!approvalTask || ['done', 'needs_review', 'failed'].indexOf(approvalTask.status) !== -1) {

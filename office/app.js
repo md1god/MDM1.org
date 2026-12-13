@@ -853,6 +853,7 @@ async function publishSocialApproved(){
   }catch(e){ socialStatus('??? ?????: '+(e&&e.message||e),'err'); }
 }
 function bindAiCenter(){
+  bindOrchestrator();
   const byId=(id)=>document.getElementById(id);
   if(byId('aiCenterRefreshBtn') && !byId('aiCenterRefreshBtn').dataset.bound){ byId('aiCenterRefreshBtn').dataset.bound='1'; byId('aiCenterRefreshBtn').onclick=()=>renderAiCenter(); }
   if(byId('aiCenterOpenConnBtn') && !byId('aiCenterOpenConnBtn').dataset.bound){ byId('aiCenterOpenConnBtn').dataset.bound='1'; byId('aiCenterOpenConnBtn').onclick=()=>{ try{ if(window.OfficeStandaloneUI && OfficeStandaloneUI.openConnect) OfficeStandaloneUI.openConnect(); }catch(e){console.warn(e);} }; }
@@ -862,9 +863,58 @@ function bindAiCenter(){
   if(byId('socialApprovalBtn') && !byId('socialApprovalBtn').dataset.bound){ byId('socialApprovalBtn').dataset.bound='1'; byId('socialApprovalBtn').onclick=requestSocialApproval; }
   if(byId('socialPublishBtn') && !byId('socialPublishBtn').dataset.bound){ byId('socialPublishBtn').dataset.bound='1'; byId('socialPublishBtn').onclick=publishSocialApproved; }
 }
+
+async function renderOrchestrator(){
+  const box=document.getElementById('orcPlans'); const status=document.getElementById('orcStatus');
+  if(!box) return;
+  try{
+    const r=await api('/api/orchestrator/plans');
+    const plans=(r&&r.plans)||[];
+    if(status) status.textContent = plans.length ? `??? ?????: ${plans.length}. ????? ?????? ????? ?????/?????????/???????/????.` : '?? ???? ??? ???.';
+    box.innerHTML = plans.length ? plans.slice(0,5).map(p=>{
+      const steps=(p.steps||[]).map(s=>`<li>${esc(s.status)} ? ${esc(s.agentId)}: ${esc(s.title)}${s.error?` <span style="color:#ff9b9b">(${esc(String(s.error))})</span>`:''}</li>`).join('');
+      return `<div class="approval-card ${esc(p.status||'')}">
+        <div class="title">${esc(p.goal||'???')}</div>
+        <div class="meta">??????: ${esc(p.status)} ? ?????: ${(p.steps||[]).length} ? ????????? ???????: ${esc((p.counters&&p.counters.modelCalls)||0)}/${esc((p.limits&&p.limits.maxModelCalls)||0)} ? ?????: $${Number((p.counters&&p.counters.costUsd)||0).toFixed(4)}</div>
+        <ul style="font-size:12px;line-height:1.7;margin:8px 0 0 18px">${steps}</ul>
+        <div class="row-actions" style="margin-top:8px;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-primary" data-orc-act="approve" data-orc-id="${escAttr(p.id)}">??????</button>
+          <button class="btn btn-secondary" data-orc-act="tick" data-orc-id="${escAttr(p.id)}">????? ????</button>
+          <button class="btn btn-secondary" data-orc-act="pause" data-orc-id="${escAttr(p.id)}">????? ????</button>
+          <button class="btn btn-secondary" data-orc-act="resume" data-orc-id="${escAttr(p.id)}">???????</button>
+          <button class="btn btn-danger" data-orc-act="cancel" data-orc-id="${escAttr(p.id)}">?????</button>
+        </div>
+      </div>`;
+    }).join('') : '<div style="color:var(--muted);font-size:12px">?? ???? ???.</div>';
+    box.querySelectorAll('[data-orc-act]').forEach(btn=>btn.onclick=async ()=>{
+      const id=btn.dataset.orcId; const act=btn.dataset.orcAct;
+      try{
+        if(act==='tick') await api(`/api/orchestrator/${encodeURIComponent(id)}/tick`,{method:'POST',body:'{}'});
+        else await api(`/api/orchestrator/${encodeURIComponent(id)}/${act}`,{method:'POST',body:JSON.stringify(act==='cancel'?{reason:'????? ?????? ?? ???????'}:{})});
+        await renderOrchestrator();
+        await bootstrap().catch(()=>{});
+      }catch(e){ if(status) status.textContent='???: '+(e&&e.message||e); }
+    });
+  }catch(e){ if(status) status.textContent='???? ????? ?????: '+(e&&e.message||e); }
+}
+function bindOrchestrator(){
+  const create=document.getElementById('orcCreateBtn');
+  const refresh=document.getElementById('orcRefreshBtn');
+  if(create && !create.dataset.bound){ create.dataset.bound='1'; create.onclick=async ()=>{
+    const goal=(document.getElementById('orcGoal')?.value||'').trim();
+    const status=document.getElementById('orcStatus');
+    if(!goal){ if(status) status.textContent='???? ????? ?????.'; return; }
+    create.disabled=true;
+    try{ await api('/api/orchestrator/plan',{method:'POST',body:JSON.stringify({goal,maxSteps:6,maxModelCalls:12,maxRetries:1})}); if(status) status.textContent='?? ????? ?????. ?????? ?? ???? ??????.'; document.getElementById('orcGoal').value=''; await renderOrchestrator(); }
+    catch(e){ if(status) status.textContent='???? ????? ?????: '+(e&&e.message||e); }
+    finally{ create.disabled=false; }
+  };}
+  if(refresh && !refresh.dataset.bound){ refresh.dataset.bound='1'; refresh.onclick=renderOrchestrator; }
+}
 async function renderAiCenter(){
   bindAiCenter();
   renderSocialDrafts();
+  renderOrchestrator().catch(()=>{});
   const box=(id)=>document.getElementById(id);
   try{
     const b = await api('/api/bootstrap');

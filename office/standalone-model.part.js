@@ -1039,7 +1039,7 @@
         usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0, costUsd: 0 }
       });
     }
-    if (opts && opts.budgetUsd && num(opts.budgetUsd, 0) > 0 && num(state.usageStats && state.usageStats.totalCostUsd, 0) >= num(opts.budgetUsd, 0)) {
+    if (opts && opts.budgetUsd && num(opts.budgetUsd, 0) > 0 && num(opts.taskSpentUsd != null ? opts.taskSpentUsd : (state.usageStats && state.usageStats.totalCostUsd), 0) >= num(opts.budgetUsd, 0)) {
       return Promise.resolve({
         text: '🛑 توقف الطلب: تجاوزت ميزانية هذه المهمة (' + num(opts.budgetUsd, 0).toFixed(2) + '$).',
         mode: 'fallback', provider: currentMode(), model: 'budget-hold',

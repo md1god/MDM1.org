@@ -84,6 +84,7 @@
        checked before every model request and never silently raised. */
     monthlyBudgetUsd: 0,
     maxRequestChars: 24000,
+    maxConcurrentModelCalls: 2,
     modelOverrides: {},
     /* Model lab: only benchmark-passed models are auto-assigned to roles. */
     useBenchmarks: true,
@@ -324,6 +325,8 @@
       approvalUndo: [],
       /* Imported Arabic SOP packs shared as signed JSON files. */
       sopPacks: [],
+      /* Bounded AI CEO orchestration plans (local-first, approval-gated). */
+      orchestrator: { plans: [], maxConcurrent: 1 },
       meta: { createdAt: now, version: '2.0.0' }
     };
   }

@@ -1719,6 +1719,145 @@
   }
 
   /* ── bootstrap payload ────────────────────────────────────────────────── */
+
+  /* -- AI CEO Orchestrator (bounded, local-first) -------------------------- */
+  function ensureOrchestrator(){ if(!state.orchestrator||typeof state.orchestrator!=='object') state.orchestrator={plans:[],maxConcurrent:1}; if(!Array.isArray(state.orchestrator.plans)) state.orchestrator.plans=[]; return state.orchestrator; }
+  function newOrchId(pfx){ return (pfx||'orc')+'-'+uuid().slice(0,8); }
+  function orchLog(planId, type, message, payload){ logAudit('orchestrator_'+type, 'ai-ceo', message, Object.assign({planId:planId}, payload||{})); }
+  function orchNow(){ return nowIso(); }
+  function pickAgentForGoal(goal){
+    var g=String(goal||'');
+    var rules=[
+      {id:'marketing-lead', re:/marketing|campaign|social|ads|audience|launch|\u062a\u0633\u0648\u064a\u0642|\u062d\u0645\u0644\u0629|\u0645\u0646\u0634\u0648\u0631|\u0625\u0639\u0644\u0627\u0646|\u062c\u0645\u0647\u0648\u0631/i},
+      {id:'content-creator', re:/content|copy|post|article|write|\u0645\u062d\u062a\u0648\u0649|\u0643\u062a\u0627\u0628\u0629|\u0645\u0642\u0627\u0644|\u0646\u0635/i},
+      {id:'web-researcher', re:/research|market|competitor|analy/i},
+      {id:'accountant', re:/budget|cost|price|invoice|finance|\u0645\u064a\u0632\u0627\u0646\u064a\u0629|\u062a\u0643\u0644\u0641\u0629|\u0633\u0639\u0631|\u0645\u0627\u0644/i},
+      {id:'executive-assistant', re:/plan|schedule|organize|coordinate|\u062e\u0637\u0629|\u062a\u0646\u0633\u064a\u0642|\u062c\u062f\u0648\u0644/i},
+      {id:'security-officer', re:/security|risk|permission|\u0623\u0645\u0627\u0646|\u0635\u0644\u0627\u062d\u064a\u0629|\u0645\u062e\u0627\u0637\u0631/i}
+    ];
+    for(var i=0;i<rules.length;i++){ if(rules[i].re.test(g) && getAgent(rules[i].id)) return rules[i].id; }
+    return getAgent('executive-assistant') ? 'executive-assistant' : ((allAgents()[0]||{}).id || 'ceo');
+  }
+  function decomposeGoal(goal){
+    var text=String(goal||'').trim();
+    var parts=text.split(/\n|;| then | and then /i).map(function(x){return x.trim();}).filter(Boolean);
+    if(parts.length<2){
+      parts=[
+        'Analyze goal and define success criteria: '+text,
+        'Research/gather required inputs',
+        'Produce the primary deliverable (draft/plan/report)',
+        'Quality/risk review and request approval before any external action'
+      ];
+    }
+    return parts.slice(0,6);
+  }
+  function createOrchestratorPlan(goal, opts){
+    ensureOrchestrator();
+    var text=String(goal||'').trim();
+    if(!text) return { ok:false, error:'goal_required' };
+    var maxSteps=Math.min(20, Math.max(1, num((opts&&opts.maxSteps)||6,6)));
+    var maxModelCalls=Math.min(50, Math.max(1, num((opts&&opts.maxModelCalls)||12,12)));
+    var maxRetries=Math.min(3, Math.max(0, num((opts&&opts.maxRetries)||1,1)));
+    var budgetUsd=Math.max(0, num((opts&&opts.budgetUsd)||settings.monthlyBudgetUsd||0, 0));
+    var steps=decomposeGoal(text).slice(0,maxSteps).map(function(title, idx){
+      var agentId=pickAgentForGoal(title);
+      return { id:newOrchId('step'), index:idx+1, title:title.slice(0,160), agentId:agentId, status:'planned', dependsOn: idx===0?[]:['prev'], retries:0, maxRetries:maxRetries, modelCalls:0, maxModelCalls: Math.max(1, Math.ceil(maxModelCalls/maxSteps)), budgetUsd: budgetUsd? Math.min(budgetUsd, Math.max(0.25, budgetUsd/maxSteps)) : 0, requiresApproval: /publish|send|email|delete|pay|external|post|\u0646\u0634\u0631|\u0625\u0631\u0633\u0627\u0644|\u062d\u0630\u0641|\u062f\u0641\u0639/i.test(title), output:'', error:null, startedAt:null, completedAt:null };
+    });
+    for(var i=1;i<steps.length;i++){ steps[i].dependsOn=[steps[i-1].id]; }
+    var plan={ id:newOrchId('plan'), goal:text.slice(0,500), status:'waiting_approval', createdAt:orchNow(), updatedAt:orchNow(), approvedAt:null, cancelledAt:null, completedAt:null,
+      limits:{ maxSteps:maxSteps, maxModelCalls:maxModelCalls, maxRetries:maxRetries, budgetUsd:budgetUsd, timeoutMs: Math.min(30*60*1000, Math.max(60*1000, num((opts&&opts.timeoutMs)||10*60*1000,10*60*1000))) },
+      counters:{ stepsDone:0, modelCalls:0, retries:0, costUsd:0 }, steps:steps, events:[] };
+    plan.events.push({at:orchNow(),type:'plan_created',message:'Plan created with bounded limits.'});
+    state.orchestrator.plans.unshift(plan);
+    state.orchestrator.plans=state.orchestrator.plans.slice(0,20);
+    orchLog(plan.id,'plan_created','New CEO plan: '+plan.goal.slice(0,120),{steps:steps.length});
+    saveState();
+    return { ok:true, plan:plan };
+  }
+  function getOrchestratorPlan(id){ ensureOrchestrator(); return state.orchestrator.plans.find(function(p){return p.id===id;})||null; }
+  function approveOrchestratorPlan(id){
+    var plan=getOrchestratorPlan(id); if(!plan) return {ok:false,error:'not_found'};
+    if(plan.status!=='waiting_approval') return {ok:false,error:'invalid_state'};
+    plan.status='queued'; plan.approvedAt=orchNow(); plan.updatedAt=orchNow();
+    plan.events.push({at:orchNow(),type:'plan_approved',message:'Plan approved by human CEO.'});
+    orchLog(plan.id,'plan_approved','Plan approved: '+plan.goal.slice(0,120));
+    saveState(); return {ok:true, plan:plan};
+  }
+  function cancelOrchestratorPlan(id, reason){
+    var plan=getOrchestratorPlan(id); if(!plan) return {ok:false,error:'not_found'};
+    if(['completed','cancelled','failed'].indexOf(plan.status)!==-1) return {ok:false,error:'invalid_state'};
+    plan.status='cancelled'; plan.cancelledAt=orchNow(); plan.updatedAt=orchNow();
+    plan.steps.forEach(function(s){ if(['completed','failed','cancelled'].indexOf(s.status)===-1){ s.status='cancelled'; s.completedAt=orchNow(); } });
+    plan.events.push({at:orchNow(),type:'plan_cancelled',message:String(reason||'Cancelled by human CEO.')});
+    orchLog(plan.id,'plan_cancelled','Plan cancelled: '+plan.goal.slice(0,120),{reason:String(reason||'')});
+    saveState(); return {ok:true, plan:plan};
+  }
+  function pauseOrchestratorPlan(id){ var p=getOrchestratorPlan(id); if(!p) return {ok:false,error:'not_found'}; if(p.status!=='queued'&&p.status!=='running') return {ok:false,error:'invalid_state'}; p.status='paused'; p.updatedAt=orchNow(); p.events.push({at:orchNow(),type:'plan_paused',message:'Plan paused.'}); saveState(); return {ok:true,plan:p}; }
+  function resumeOrchestratorPlan(id){ var p=getOrchestratorPlan(id); if(!p) return {ok:false,error:'not_found'}; if(p.status!=='paused') return {ok:false,error:'invalid_state'}; p.status='queued'; p.updatedAt=orchNow(); p.events.push({at:orchNow(),type:'plan_resumed',message:'Plan resumed.'}); saveState(); return {ok:true,plan:p}; }
+  function retryOrchestratorStep(planId, stepId){
+    var p=getOrchestratorPlan(planId); if(!p) return {ok:false,error:'not_found'};
+    var s=(p.steps||[]).find(function(x){return x.id===stepId;}); if(!s) return {ok:false,error:'step_not_found'};
+    if(s.retries >= s.maxRetries) return {ok:false,error:'retry_limit'};
+    s.retries++; p.counters.retries++; s.status='planned'; s.error=null; s.completedAt=null; p.status = p.status==='failed'?'queued':p.status; p.updatedAt=orchNow();
+    p.events.push({at:orchNow(),type:'step_retry',message:'Step retry: '+s.title});
+    saveState(); return {ok:true,plan:p,step:s};
+  }
+  function runOrchestratorTick(planId){
+    var plan=getOrchestratorPlan(planId); if(!plan) return Promise.resolve({ok:false,error:'not_found'});
+    if(plan.status==='paused' || plan.status==='waiting_approval') return Promise.resolve({ok:true,plan:plan,skipped:true});
+    if(['completed','cancelled','failed'].indexOf(plan.status)!==-1) return Promise.resolve({ok:true,plan:plan,skipped:true});
+    var start = Date.parse(plan.createdAt||orchNow());
+    if (Date.now() - start > num(plan.limits.timeoutMs, 600000)) { plan.status='failed'; plan.updatedAt=orchNow(); plan.events.push({at:orchNow(),type:'plan_timeout',message:'Plan timeout.'}); saveState(); return Promise.resolve({ok:false,error:'timeout',plan:plan}); }
+    if (num(plan.counters.modelCalls,0) >= num(plan.limits.maxModelCalls,12)) { plan.status='failed'; plan.updatedAt=orchNow(); plan.events.push({at:orchNow(),type:'plan_limit',message:'Model-call limit reached.'}); saveState(); return Promise.resolve({ok:false,error:'max_model_calls',plan:plan}); }
+    if (num(plan.limits.budgetUsd,0) > 0 && num(plan.counters.costUsd,0) >= num(plan.limits.budgetUsd,0)) { plan.status='failed'; plan.updatedAt=orchNow(); plan.events.push({at:orchNow(),type:'plan_budget',message:'Plan budget reached.'}); saveState(); return Promise.resolve({ok:false,error:'budget_exceeded',plan:plan}); }
+    plan.status='running'; plan.updatedAt=orchNow();
+    var next=null;
+    for (var i=0;i<plan.steps.length;i++){
+      var s=plan.steps[i]; if(s.status!=='planned' && s.status!=='queued') continue;
+      var depsOk = (s.dependsOn||[]).every(function(dep){ var d=plan.steps.find(function(x){return x.id===dep;}); return d && d.status==='completed'; });
+      if(depsOk){ next=s; break; }
+    }
+    if(!next){
+      var allDone = plan.steps.every(function(s){ return s.status==='completed' || s.status==='cancelled'; });
+      plan.status = allDone ? 'completed' : (plan.steps.some(function(s){return s.status==='failed';}) ? 'failed' : 'completed');
+      plan.completedAt = plan.completedAt || orchNow(); plan.updatedAt=orchNow();
+      plan.events.push({at:orchNow(),type:'plan_finished',message:'Plan finished: '+plan.status});
+      saveState(); return Promise.resolve({ok:true,plan:plan,done:true});
+    }
+    if(next.requiresApproval){
+      next.status='waiting_approval'; plan.updatedAt=orchNow();
+      addApproval({ agentId: next.agentId, agentName: (getAgent(next.agentId)||{}).name || next.agentId, title: 'Orchestrator step approval: '+next.title, details: 'Plan: '+plan.goal+'\nStep: '+next.title+'\nThis step is sensitive and requires approval before external execution.', risk:'high', actionType:'task_execution', payload:{ orchestratorPlanId:plan.id, orchestratorStepId:next.id } });
+      plan.events.push({at:orchNow(),type:'step_waiting_approval',message:'Step requires approval: '+next.title});
+      saveState(); return Promise.resolve({ok:true,plan:plan,waitingApproval:true,step:next});
+    }
+    next.status='running'; next.startedAt=orchNow(); plan.updatedAt=orchNow(); saveState();
+    var agent = getAgent(next.agentId) || {id:next.agentId,name:next.agentId,roleMd:''};
+    var prompt = 'You are an employee inside MD1usd AI Office. Execute only this step within your permissions.\nGoal: '+plan.goal+'\nStep: '+next.title+'\nReturn a concise practical output. Do not perform external actions or request permission escalation.';
+    plan.counters.modelCalls += 1; next.modelCalls += 1;
+    return aiGenerate({ agentId: agent.id, messages:[{role:'user', text: prompt}], systemPrompt: (typeof buildSystemPrompt==='function'?buildSystemPrompt(agent,'Orchestrator context: '+plan.goal, (state.memories&&state.memories[agent.id])||[], prompt):undefined), taskSpentUsd: plan.counters.costUsd, budgetUsd: plan.limits.budgetUsd || undefined }).then(function(out){
+      var text = out && out.text ? String(out.text) : '';
+      var usage = (out && out.usage) || {};
+      var cost = num(usage.costUsd, 0);
+      plan.counters.costUsd = num(plan.counters.costUsd + cost, 0);
+      if (!out || out.mode !== 'live') {
+        next.status='failed'; next.error=(out&&out.warning)||'model_unavailable'; next.completedAt=orchNow();
+        plan.events.push({at:orchNow(),type:'step_failed',message:'Step failed: '+next.title, error:next.error});
+        if (next.retries < next.maxRetries) { next.retries++; plan.counters.retries++; next.status='planned'; next.error=null; next.completedAt=null; plan.events.push({at:orchNow(),type:'step_retry_scheduled',message:'Automatic retry scheduled.'}); }
+        else { plan.status='failed'; }
+      } else {
+        next.status='completed'; next.output=text.slice(0,4000); next.completedAt=orchNow(); plan.counters.stepsDone += 1;
+        plan.events.push({at:orchNow(),type:'step_completed',message:'Step completed: '+next.title});
+        if (plan.steps.every(function(s){return s.status==='completed';})) { plan.status='completed'; plan.completedAt=orchNow(); }
+        else { plan.status='queued'; }
+      }
+      plan.updatedAt=orchNow(); saveState();
+      return {ok: plan.status!=='failed', plan:plan, step:next, output:out};
+    }).catch(function(e){
+      next.status='failed'; next.error=String(e&&e.message||e); next.completedAt=orchNow(); plan.status='failed'; plan.updatedAt=orchNow();
+      plan.events.push({at:orchNow(),type:'step_error',message:'Step error: '+next.title});
+      saveState(); return {ok:false,error:next.error,plan:plan,step:next};
+    });
+  }
   function buildBootstrap() {
     var assignments = roleAssignments([]);
     return Promise.all([listLocalModels(), listZenModels(), listGroqModels(), listOpenRouterModels(), listOpenAiModels(), listCloudModels()]).then(function (results) {
