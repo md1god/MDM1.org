@@ -58,13 +58,28 @@ begin
 end;
 $$;
 
--- Model a reservation that survives a UTC month/day boundary. Move its held
--- amount from the current period rows to a historical period, then settle it.
+-- Create a second open reservation to simulate work spanning a UTC
+-- month/day boundary. The completed first reservation remains untouched.
+do $
+declare
+  v jsonb;
+begin
+  v := public.office_reserve_budget(
+    'budget-historical-settle-01', 2, 20, 20,
+    'plan-historical', 'task-historical', 'provider-a', 'model-a', '{}'::jsonb
+  );
+  if coalesce((v->>'ok')::boolean, false) is not true then
+    raise exception 'historical settlement reservation failed: %', v;
+  end if;
+end;
+$;
+
+-- Move this still-reserved row to a historical UTC month/day.
 reset role;
 update public.office_budget_reservations
 set period_month = date '2025-01-01',
     period_day = date '2025-01-31'
-where id = 'budget-reservation-0001'
+where id = 'budget-historical-settle-01'
   and tenant_id = '11111111-1111-4111-8111-111111111111';
 
 -- Create a second reservation in the present period, then move it to an
@@ -163,7 +178,7 @@ declare
   v_current_day date := (now() at time zone 'UTC')::date;
 begin
   v := public.office_settle_budget(
-    'budget-reservation-0001', 1.25, '{"source":"cross-period-test"}'::jsonb
+    'budget-historical-settle-01', 1.25, '{"source":"cross-period-test"}'::jsonb
   );
   if coalesce((v->>'ok')::boolean, false) is not true then
     raise exception 'cross-period settlement failed: %', v;
