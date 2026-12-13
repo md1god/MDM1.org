@@ -7,7 +7,7 @@
 window.OFFICE_CONFIG = {
   officeName: 'Core CEO',
   /* Local brand image copied into office/ (public, no secrets). */
-  brandImage: 'app-logo.webp?v=20261212pwa164',
+  brandImage: 'app-logo.webp?v=20261213pwa166',
 
   /* Private page gate. The passphrase itself is never stored — only its hash. */
   /* No office password/PIN screen: data stays in this browser (and the encrypted key vault),
@@ -64,6 +64,7 @@ window.OFFICE_CONFIG = {
   zen: { baseUrl: 'https://opencode.ai/zen/v1' },
   groq: { baseUrl: 'https://api.groq.com/openai/v1' },
   openrouter: { baseUrl: 'https://openrouter.ai/api/v1' },
+  openai: { baseUrl: 'https://api.openai.com/v1' },
 
   /* Model lab + quality governance. No secrets live in this file. */
   quality: {
