@@ -60,7 +60,7 @@ $$;
 
 -- Create a second open reservation to simulate work spanning a UTC
 -- month/day boundary. The completed first reservation remains untouched.
-do $
+do $$
 declare
   v jsonb;
 begin
@@ -72,7 +72,7 @@ begin
     raise exception 'historical settlement reservation failed: %', v;
   end if;
 end;
-$;
+$$;
 
 -- Move this still-reserved row to a historical UTC month/day.
 reset role;
