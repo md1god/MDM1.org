@@ -8,7 +8,11 @@ sys.modules["llm"] = fake
 tmp = Path(tempfile.mkdtemp()) / "s.json"; o.OUT = tmp
 assert o.main() == 0 and json.loads(tmp.read_text())["items"][0]["buyers"]
 fake.chat_json = lambda *a, **k: {"buyers": "x"}
-n = len(json.loads(tmp.read_text())["items"]); o.main()
+n = len(json.loads(tmp.read_text())["items"]); assert o.main() == 1
 assert len(json.loads(tmp.read_text())["items"]) == n
+# a recent study makes a scheduled run a no-op that does not call the model
+o.os.environ["MIN_HOURS"] = "5.5"
+assert o.main() == 0 and len(json.loads(tmp.read_text())["items"]) == n
+del o.os.environ["MIN_HOURS"]
 assert o.valid(good) and not o.valid({})
 print("OK")
