@@ -6,6 +6,7 @@ on:
       - 'supabase/functions/office-relay/**'
       - 'supabase/functions/office-worker/**'
       - 'tests/office-worker.test.ts'
+      - 'tests/office-cloud-budget-ledger.test.js'
       - 'supabase/migrations/**'
       - 'tests/office-official-connectors.test.js'
       - '.github/workflows/office-relay-typecheck.yml'
@@ -41,6 +42,8 @@ jobs:
         run: deno check supabase/functions/office-relay/index.ts supabase/functions/office-worker/index.ts
       - name: Test always-on Office worker (fake database and providers)
         run: deno test --allow-env tests/office-worker.test.ts
+      - name: Test cloud budget ledger accounting and RPC boundaries
+        run: node --test tests/office-cloud-budget-ledger.test.js
       - name: Test official connector security and routing
         run: node --test tests/office-official-connectors.test.js
       - name: Test Office Relay deployment prerequisites
