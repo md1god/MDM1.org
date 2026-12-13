@@ -14439,5 +14439,11 @@
       "hi",
       "ru"
     ]
+  },
+  {
+    "slug": "../tools/print-size-calculator",
+    "title": "PrintFit",
+    "date": "2026-12-13T07:00:00.000Z",
+    "kind": "tool"
   }
 ]
