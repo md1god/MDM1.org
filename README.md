@@ -168,9 +168,9 @@ Local-model support uses [WebLLM](https://github.com/mlc-ai/web-llm). Verify imp
 
 ### 2026-12-13 (جلسة التنفيذ الحالية) — النتائج النهائية
 - **الفرع:** `feat/office-gemini-provider` (PR #555 `[hold]`، Draft) — HEAD بعد التنفيذ: `f5f534d1e`.
-- **نسخة Office النهائية:** `20261213pwa172` (بعد إصلاح نصوص عربية تالفة في `liveProbe` كانت قد كُتبت بترميز خاطئ).
+- **نسخة Office النهائية:** `20261213pwa172` (بعد إصلاح نصوص تالفة في `liveProbe` كانت قد كُتبت بترميز خاطئ).
 - **تصحيحات هذه الجلسة:**
-  - `liveProbe('gemini')` بنصوص عربية سليمة + رسائل أخطاء واضحة.
+  - `liveProbe('gemini')` بنصوص سليمة + رسائل أخطاء واضحة.
   - Gemini في قوائم المزودين: `standalone-api.part.js`، `standalone-domain.part.js` (bootstrap + healthCheck)، `app.js` (`PROVIDER_NAMES` + سطر الحالة)، ومختبر النماذج `standalone-ui.part.js`.
   - تصحيح `cloud` index في `/api/models` (كان يقرأ OpenAI).
   - `listGeminiModels().free` أصبحت معرّفات نصوص (كانت كائنات تكسر الاختيار).
