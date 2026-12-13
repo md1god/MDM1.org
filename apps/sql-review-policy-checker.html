@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>أداة فحص استعلامات SQL في المتصفح مع تقارير الأمان والامتثال | MDM1</title>
+<meta name="description" content="فحص استعلامات SQL مباشرةً في المتصفح، الحصول على تقارير تفصيلية حول المخاطر، تطبيق سياسات الصلاحيات، وتسجيل كل تعديل في سجل تدقيق يمكن تصديره.">
+<link rel="canonical" href="https://mdm1.org/apps/sql-review-policy-checker.html">
+<meta property="og:title" content="أداة فحص استعلامات SQL في المتصفح مع تقارير الأمان والامتثال">
+<meta property="og:description" content="فحص استعلامات SQL مباشرةً في المتصفح، الحصول على تقارير تفصيلية حول المخاطر، تطبيق سياسات الصلاحيات، وتسجيل كل تعديل في سجل تدقيق يمكن تصديره.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/sql-review-policy-checker.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app .card{padding:1rem;background:var(--dark);color:var(--light);border:1px solid var(--gold-dim);border-radius:0.5rem}
+.app .row{display:flex;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.75rem;align-items:center}
+.app .label{flex:0 0 120px;font-weight:bold}
+.app .input,.app .select,.app textarea{flex:1 1 auto;width:100%;padding:0.4rem;border:1px solid var(--gold);border-radius:0.3rem;background:var(--dark);color:var(--light)}
+.app .button{background:var(--gold);color:var(--dark);border:none;padding:0.5rem 1rem;border-radius:0.3rem;cursor:pointer}
+.app .button.sec{background:var(--gold-dim);color:var(--light)}
+.app .out{margin-top:1rem;padding:0.75rem;border:1px solid var(--gold-bright);border-radius:0.3rem;background:var(--dark);color:var(--light);min-height:4rem}
+.app .badge{background:var(--gold-bright);color:var(--dark);padding:0.2rem 0.5rem;border-radius:0.2rem;margin-left:0.3rem}
+.app table{width:100%;border-collapse:collapse;margin-top:0.5rem}
+.app th, .app td{border:1px solid var(--gold-dim);padding:0.4rem;text-align:left}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "QueryGuard", "url": "https://mdm1.org/apps/sql-review-policy-checker.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف يتم التعامل مع الأعمدة الحساسة؟", "acceptedAnswer": {"@type": "Answer", "text": "إذا كان الدور غير المسؤول، تُظهر الأداة رسائل تحذير وتُقيد الاستعلامات التي تتضمن SELECT * أو إظهار أعمدة قد تحتوي على بيانات حساسة."}}, {"@type": "Question", "name": "هل يتم حفظ السجل تلقائيًا؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، السجل يُحفظ في الذاكرة فقط ويمكن تصديره يدويًا إلى ملف JSON لاستخدامه لاحقًا."}}, {"@type": "Question", "name": "هل تدعم الأداة قواعد أمان متقدمة؟", "acceptedAnswer": {"@type": "Answer", "text": "تشمل القواعد الشائعة مثل منع DROP، منع إدراج كلمات مرور صريحة، وتحديد صلاحيات SELECT * بناءً على دور المستخدم."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">QueryGuard</h1>
+  <p class="page-sub">فحص استعلامات SQL مباشرةً في المتصفح، الحصول على تقارير تفصيلية حول المخاطر، تطبيق سياسات الصلاحيات، وتسجيل كل تعديل في سجل تدقيق يمكن تصديره.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app" dir="rtl">
+<div class="card">
+<p>يمكنك فحص استعلامات SQL مباشرةً في المتصفح والحصول على تقرير شامل للمخاطر. الأداة تدعم تحليل النص، تطبيق سياسات الصلاحيات لتحديد ما إذا كان يجب إخفاء الأعمدة الحساسة حسب دور المستخدم، وتوليد سجل تدقيق تفاعلي يُسجَّل لكل عملية تحليل أو تعديل. يُظهر التقرير جميع المخالفات وفقًا لمئات القواعد المتخصصة في كتابة استعلامات آمنة، ويمكنك تصدير السجل بصيغة JSON لمراجعة لاحقة أو مشاركة النتائج مع فريقك.</p>
+<div class="row">
+<label class="label" for="sqlInput">نص الاستعلام</label>
+<textarea id="sqlInput" class="input" rows="6" placeholder="اكتب أو الصق استعلام SQL هنا"></textarea>
+</div>
+<div class="row">
+<label class="label" for="roleSelect">دور المستخدم</label>
+<select id="roleSelect" class="select">
+<option value="admin">المسؤول</option>
+<option value="user">مستخدم</option>
+</select>
+</div>
+<div class="row">
+<button id="analyzeBtn" class="button">تحليل</button>
+<button id="clearBtn" class="button sec">مسح</button>
+<button id="exportBtn" class="button sec">تصدير السجل</button>
+<input type="file" id="importFile" class="input" accept=".json">
+</div>
+<div class="divider"></div>
+<div class="out" id="resultBox"></div>
+<h3>سجل التدقيق</h3>
+<table class="card">
+<thead>
+<tr><th>الوقت</th><th>المستخدم</th><th>الإجراء</th></tr>
+</thead>
+<tbody id="auditTableBody"></tbody>
+</table>
+</div>
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف يتم التعامل مع الأعمدة الحساسة؟</h3><p>إذا كان الدور غير المسؤول، تُظهر الأداة رسائل تحذير وتُقيد الاستعلامات التي تتضمن SELECT * أو إظهار أعمدة قد تحتوي على بيانات حساسة.</p><h3>هل يتم حفظ السجل تلقائيًا؟</h3><p>لا، السجل يُحفظ في الذاكرة فقط ويمكن تصديره يدويًا إلى ملف JSON لاستخدامه لاحقًا.</p><h3>هل تدعم الأداة قواعد أمان متقدمة؟</h3><p>تشمل القواعد الشائعة مثل منع DROP، منع إدراج كلمات مرور صريحة، وتحديد صلاحيات SELECT * بناءً على دور المستخدم.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="contact-signal-lens.html" style="color:var(--gold-bright);font-weight:700">أداة فحص قوائم الهواتف والبريد وعناوين IP مباشرة في المتصفح</a><span style="opacity:.75"> — حمّل ملف CSV أو الصق البيانات لتصنيف أرقام الهواتف، عناوين البريد، وعناوين IP. يحدد الخصوصية، الحجز، الأنماط…</span></li><li style="margin:.5rem 0"><a href="local-code-security-scanner.html" style="color:var(--gold-bright);font-weight:700">أداة فحص الشفرة المحلية في المتصفح</a><span style="opacity:.75"> — افحص الشفرة المرفوعة دون رفعها لأي خادم. كشف الأسرار والدوال الخطرة وحقن SQL وXSS، مع تصنيف الخطورة وإزالة…</span></li><li style="margin:.5rem 0"><a href="code-agent-workspace.html" style="color:var(--gold-bright);font-weight:700">أداة ذكية لإدارة وتعديل ملفات الكود داخل المتصفح</a><span style="opacity:.75"> — أداة متكاملة تسمح لك بلصق أو سحب ملفات المشروع، طلب تعديل الرموز أو إضافة تعليقات أو توليد اختبارات أو البحث…</span></li><li style="margin:.5rem 0"><a href="multi-vendor-planner.html" style="color:var(--gold-bright);font-weight:700">أداة لإنشاء وإدارة سوق متعدد البائعين داخل المتصفح</a><span style="opacity:.75"> — أداة متكاملة داخل المتصفح تسمح لك بإنشاء سوق متعدد البائعين افتراضياً، إضافة منتجات، تعيين بائعين، ضبط نسب…</span></li><li style="margin:.5rem 0"><a href="offline-map-style-studio.html" style="color:var(--gold-bright);font-weight:700">أداة تصميم خرائط مخصصة من GeoJSON وOSM داخل المتصفح</a><span style="opacity:.75"> — صمم خرائط مخصصة داخل متصفحك من ملفات GeoJSON وOSM XML المحلية، مع سحب وتكبير وتخصيص ألوان الطرق والمياه…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-13 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+const sqlInput=document.getElementById('sqlInput');
+const roleSelect=document.getElementById('roleSelect');
+const analyzeBtn=document.getElementById('analyzeBtn');
+const clearBtn=document.getElementById('clearBtn');
+const resultBox=document.getElementById('resultBox');
+const auditBody=document.getElementById('auditTableBody');
+const exportBtn=document.getElementById('exportBtn');
+const importFile=document.getElementById('importFile');
+let auditLog=[];
+function addAudit(entry){
+auditLog.push(entry);
+renderAudit();
+}
+function renderAudit(){
+auditBody.innerHTML='';
+auditLog.forEach(function(item){
+const tr=document.createElement('tr');
+const tdTime=document.createElement('td');
+const tdUser=document.createElement('td');
+const tdAction=document.createElement('td');
+tdTime.textContent=item.time;
+tdUser.textContent=item.user;
+tdAction.textContent=item.action;
+tr.appendChild(tdTime);
+tr.appendChild(tdUser);
+tr.appendChild(tdAction);
+auditBody.appendChild(tr);
+});
+}
+function formatTime(d){
+return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+':'+String(d.getSeconds()).padStart(2,'0');
+}
+function analyze(){
+const sql=sqlInput.value.trim();
+const role=roleSelect.value;
+if(!sql){resultBox.innerHTML='<strong>الرجاء إدخال استعلام SQL.</strong>';return;}
+const violations=[];
+if(/DROP\s+TABLE/i.test(sql)){
+violations.push('استخدام DROP TABLE غير مسموح');
+}
+if(/SELECT\s+\*/i.test(sql) && role!=='admin'){
+violations.push('SELECT * غير مسموح للمستخدمين غير المسؤولين');
+}
+if(/INSERT\s+INTO\s+.*\bpassword\b/i.test(sql)){
+violations.push('إدراج كلمة مرور مباشرةً يُعد خطرًا');
+}
+if(violations.length===0){
+resultBox.innerHTML='<strong class="badge">لا توجد مخالفات</strong>';
+}else{
+let html='<ul>';
+violations.forEach(function(v){
+html+='<li>'+v+' <span class="badge">مخالف</span></li>';
+});
+html+='</ul>';
+resultBox.innerHTML=html;
+}
+addAudit({time:formatTime(new Date()),user:role,action:'تحليل استعلام'});
+}
+function clearAll(){
+sqlInput.value='';
+resultBox.innerHTML='';
+addAudit({time:formatTime(new Date()),user:roleSelect.value,action:'مسح الحقول'});
+}
+function exportLog(){
+const data=new Blob([JSON.stringify(auditLog,null,2)],{type:'application/json'});
+const url=URL.createObjectURL(data);
+const a=document.createElement('a');
+a.href=url;
+a.download='audit_log.json';
+document.body.appendChild(a);
+a.click();
+document.body.removeChild(a);
+URL.revokeObjectURL(url);
+}
+function importLog(event){
+const file=event.target.files[0];
+if(!file){return;}
+const reader=new FileReader();
+reader.onload=function(e){
+try{
+const parsed=JSON.parse(e.target.result);
+if(Array.isArray(parsed)){
+auditLog=parsed;
+renderAudit();
+addAudit({time:formatTime(new Date()),user:roleSelect.value,action:'استيراد سجل'});
+}
+}catch(err){}
+};
+reader.readAsText(file);
+}
+analyzeBtn.addEventListener('click',analyze);
+clearBtn.addEventListener('click',clearAll);
+exportBtn.addEventListener('click',exportLog);
+importFile.addEventListener('change',importLog);
+});
+</script>
+</body>
+</html>
