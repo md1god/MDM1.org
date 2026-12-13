@@ -59,7 +59,15 @@ node --test tests/decision-policy.test.js tests/conversation-intelligence.test.j
 - `office/connectors.json`: كتالوج الموصلات (Google Sheets/Calendar/Gmail وGitHub وTelegram) وصلاحيات كل موظف وأدواته ومهاراته ومهامه. كل الموصلات حالتها `needs_setup`: معرّفة لكن **غير موصولة** فعلياً.
 - الدمج: `data.json` يحتوي الآن الأدوات الجديدة في `allowedTools`، والمهارات في `skillsMd`، وروابط الموصلات في `externalAccess` (مثل `google-sheets:read`)، والمهام كقوالب في تبويب القوالب (الروتين اليومي/الأسبوعي/الشهري/عند الطلب).
 - الأدوات الجديدة مصنّفة في `TOOL_CAPABILITY` (ملف `standalone-core.part.js`) كقراءة/مسودات فقط؛ الإرسال والنشر والكتابة تبقى محجوبة أو بموافقتك. لا أسرار في الملف: التوكنات في الخزنة أو أسرار Edge Functions.
-- لتفعيل موصل فعلياً يلزم كود في `office-relay` وشاشة ربط؛ لم يُنفَّذ بعد.
+- حالة التنفيذ الفعلية للخلفية والموصلات في القسم التالي («حالة الخلفية»).
+
+## حالة الخلفية (Supabase)
+- **الكود موجود** في `supabase/functions/`: `office-relay` (حالة مشفّرة، طابور مهام، نشر على Facebook وInstagram وTelegram بموافقة صريحة ولحساب المالك فقط) و`office-worker` (مهام نصية بنماذج Groq وOpenRouter وOpenCode Zen، والنتائج تنتظر مراجعة المدير).
+- **غير مفعّل حالياً.** منذ 2026-12-06 فُصل المكتب عن Supabase (الخطة المجانية): حُذفت الدالتان من لوحة Supabase، وأُوقف cron `office-worker-tick`، وسُحبت صلاحيات جداول `office_*` (التفاصيل في `supabase/migrations/028_office_supabase_separation.sql`). الكود محفوظ لإعادة نشر محتملة.
+- لذلك لا يعمل الآن أي شيء يعتمد على الدالتين: النشر عبر الموصلات، والعامل الخادمي، والمزامنة والطابور على الخادم.
+- موصلات Gmail وGoogle Sheets وGoogle Calendar معرّفة في `connectors.json` فقط، ولا يوجد لها كود تنفيذ بعد.
+- لا يوجد مزوّد Claude/Anthropic: المزوّدات المدعومة في العامل الخادمي هي Groq وOpenRouter وOpenCode Zen.
+- قبل أي إعادة نشر راجع `supabase/connectors.md` (الأسرار المطلوبة والـ workflow اليدوي `deploy-office-relay.yml`).
 
 
 
