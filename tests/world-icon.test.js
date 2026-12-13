@@ -21,10 +21,10 @@ test('the World manifest installs only the new square PNG icons', () => {
   const manifest = JSON.parse(read('manifest.webmanifest'));
   const srcs = manifest.icons.map((i) => i.src);
   assert.deepEqual(srcs, [
-    '/world/icon-192.png?v=2',
-    '/world/icon-512.png?v=2',
-    '/world/icon-maskable-192.png?v=2',
-    '/world/icon-maskable-512.png?v=2'
+    '/world/icon-192.png?v=3',
+    '/world/icon-512.png?v=3',
+    '/world/icon-maskable-192.png?v=3',
+    '/world/icon-maskable-512.png?v=3'
   ]);
   assert.ok(manifest.icons.every((i) => i.type === 'image/png'));
   assert.ok(!srcs.some((s) => /logo\.svg|core-code-emblem|core-code-gold/.test(s)),
@@ -48,10 +48,10 @@ test('every shipped World icon file has its declared square dimensions', () => {
 
 test('the World page head points every icon slot at the new artwork', () => {
   const html = read('index.html');
-  assert.match(html, /rel="manifest" href="\/world\/manifest\.webmanifest\?v=2"/);
-  assert.match(html, /rel="icon" type="image\/png" sizes="32x32" href="\/world\/favicon-32\.png\?v=2"/);
-  assert.match(html, /rel="apple-touch-icon" sizes="180x180" href="\/world\/apple-touch-icon\.png\?v=2"/);
-  assert.match(html, /og:image" content="https:\/\/mdm1\.org\/world\/core-code-emblem\.jpg\?v=2"/);
+  assert.match(html, /rel="manifest" href="\/world\/manifest\.webmanifest\?v=3"/);
+  assert.match(html, /rel="icon" type="image\/png" sizes="32x32" href="\/world\/favicon-32\.png\?v=3"/);
+  assert.match(html, /rel="apple-touch-icon" sizes="180x180" href="\/world\/apple-touch-icon\.png\?v=3"/);
+  assert.match(html, /og:image" content="https:\/\/mdm1\.org\/world\/core-code-emblem\.jpg\?v=3"/);
   assert.doesNotMatch(html, /rel="icon"[^>]*core-code-emblem/);
 });
 
@@ -64,6 +64,6 @@ test('SVG logo and share card embed the new logo instead of the old mark', () =>
 
 test('the service worker cache was bumped so installed apps refresh the icon', () => {
   const sw = read('sw.js');
-  assert.match(sw, /20261212worldicon2/);
+  assert.match(sw, /20261213worldicon3/);
   assert.match(sw, /favicon-32\.png/);
 });

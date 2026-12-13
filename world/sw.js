@@ -3,7 +3,7 @@
    user-specific navigations, authentication responses, or form submissions. */
 (function () {
   'use strict';
-  var VERSION = '20261212worldicon2';
+  var VERSION = '20261213worldicon3';
   var CACHE = 'mdm1-world-' + VERSION;
   var CORE = ['/world/', '/world/pwa.js', '/world/manifest.webmanifest'];
   var OPTIONAL = [
