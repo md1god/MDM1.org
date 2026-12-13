@@ -14382,5 +14382,24 @@
     "slug": "906",
     "title": "CarbonPath",
     "date": "2026-12-12T22:38:09.172Z"
+  },
+  {
+    "number": 907,
+    "slug": "907",
+    "title": "StencilForge — خطة مشروع كاملة",
+    "date": "2026-12-13T07:02:28.370Z",
+    "scoutId": "11d87b895a",
+    "langs": [
+      "ar",
+      "en",
+      "es",
+      "pt",
+      "id",
+      "tr",
+      "fr",
+      "de",
+      "hi",
+      "ru"
+    ]
   }
 ]
