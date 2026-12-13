@@ -85,7 +85,11 @@ function installApiSpy(page) {
     const nativeFetch = window.fetch.bind(window);
     window.fetch = function (input, init) {
       const url = typeof input === 'string' ? input : (input && input.url) || '';
-      if (String(url).includes('/api/')) window.__apiCalls.push({ url: String(url), method: (init && init.method) || 'GET' });
+      if (String(url).includes('/api/')) {
+        let body = null;
+        try { body = init && init.body ? JSON.parse(init.body) : null; } catch (error) {}
+        window.__apiCalls.push({ url: String(url), method: (init && init.method) || 'GET', body });
+      }
       return nativeFetch(input, init);
     };
   });
