@@ -641,6 +641,9 @@
     openaiKey: '',
     openaiBase: (CFG.openai && CFG.openai.baseUrl) || 'https://api.openai.com/v1',
     openaiModel: '',
+    geminiKey: '',
+    geminiBase: (CFG.gemini && CFG.gemini.baseUrl) || 'https://generativelanguage.googleapis.com/v1beta',
+    geminiModel: '',
     freeOnly: true,
     /* Hard spend and request-size guards. 0 = no monthly cap. The cap is
        checked before every model request and never silently raised. */
@@ -695,6 +698,7 @@
   if (/^https:\/\/api\.groq\.com\/?$/i.test(settings.groqBase)) settings.groqBase = defaultSettings.groqBase;
   if (/^https:\/\/openrouter\.ai\/?$/i.test(settings.openrouterBase)) settings.openrouterBase = defaultSettings.openrouterBase;
   if (/^https:\/\/api\.openai\.com\/?$/i.test(settings.openaiBase)) settings.openaiBase = defaultSettings.openaiBase;
+  if (!settings.geminiBase || /^https:\/\/generativelanguage\.googleapis\.com\/?$/i.test(settings.geminiBase)) settings.geminiBase = defaultSettings.geminiBase;
   /* The old local HTTP bridge/password is gone. The local provider now means
      the browser WebGPU model from https://mdm1.org/assistant/. */
   if (settings.localPassword) settings.localPassword = '';
@@ -1390,7 +1394,7 @@
   /* ── model keys follow the Google account ────────────────────────────────
      Keys are saved to the signed-in account (via the relay) whenever they change
      and restored on any device that lacks them, so they are entered only once. */
-  var ACCOUNT_KEY_FIELDS = ['zenKey', 'groqKey', 'openrouterKey', 'openaiKey'];
+  var ACCOUNT_KEY_FIELDS = ['zenKey', 'groqKey', 'openrouterKey', 'openaiKey', 'geminiKey'];
   var accountKeysPushTimer = null;
   function googleReadyNow() {
     var A = window.MDM1Auth;
@@ -1609,7 +1613,7 @@
      state.secretVault; the PBKDF2-150k passphrase is never stored. After a
      reload the owner unlocks the vault in memory. Only an explicit disconnect
      deletes a key — opening a panel, testing, or reloading never does.       */
-  var SECRET_FIELDS = ['zenKey', 'groqKey', 'openrouterKey', 'openaiKey', 'relaySecret', 'syncSecret', 'discordWebhook'];
+  var SECRET_FIELDS = ['zenKey', 'groqKey', 'openrouterKey', 'openaiKey', 'geminiKey', 'relaySecret', 'syncSecret', 'discordWebhook'];
   var runtimeVault = { key: null, data: {} };
   var pendingVaultMigration = false;
   SECRET_FIELDS.forEach(function (field) {
@@ -1847,7 +1851,7 @@
     }).catch(function (e) { return { ok: false, error: e.message || 'كلمة المرور غير صحيحة.' }; });
   }
   var PROVIDER_SECRET_FIELDS = {
-    zen: 'zenKey', groq: 'groqKey', openrouter: 'openrouterKey', openai: 'openaiKey', relay: 'relaySecret', sync: 'syncSecret', all: null
+    zen: 'zenKey', groq: 'groqKey', openrouter: 'openrouterKey', openai: 'openaiKey', gemini: 'geminiKey', relay: 'relaySecret', sync: 'syncSecret', all: null
   };
   function disconnectProvider(provider) {
     var field = Object.prototype.hasOwnProperty.call(PROVIDER_SECRET_FIELDS, provider) ? PROVIDER_SECRET_FIELDS[provider] : undefined;
@@ -1860,7 +1864,7 @@
       logAudit('provider_disconnected', 'owner', 'Provider disconnected', { provider: provider, field: field });
     }
     providerCache[provider] = null; providerCache[provider + 'At'] = 0;
-    if (typeof clearChatHealth === 'function') clearChatHealth(field === null ? null : (field === 'zenKey' ? 'zen' : field === 'groqKey' ? 'groq' : field === 'openrouterKey' ? 'openrouter' : field === 'openaiKey' ? 'openai' : provider));
+    if (typeof clearChatHealth === 'function') clearChatHealth(field === null ? null : (field === 'zenKey' ? 'zen' : field === 'groqKey' ? 'groq' : field === 'openrouterKey' ? 'openrouter' : field === 'openaiKey' ? 'openai' : field === 'geminiKey' ? 'gemini' : provider));
     if (field === null || !SECRET_FIELDS.some(function (f) { return Boolean(secret(f)); })) forgetVaultKey();
     return persistSecrets().then(function (r) { return { ok: true, fields: r.fields || [], removed: Boolean(r.removed) }; });
   }
@@ -2099,7 +2103,7 @@
     { id: 'zen', label: 'OpenCode Zen', field: 'zenKey', rx: null, keyUrl: 'https://opencode.ai/auth' },
     { id: 'huggingface', label: 'Hugging Face', field: null, rx: /^hf_[A-Za-z0-9]{20,}$/, keyUrl: 'https://huggingface.co/settings/tokens' },
     { id: 'anthropic', label: 'Anthropic', field: null, rx: /^sk-ant-[A-Za-z0-9_-]{16,}$/, keyUrl: 'https://console.anthropic.com/settings/keys' },
-    { id: 'gemini', label: 'Google Gemini', field: null, rx: /^AIza[0-9A-Za-z_-]{35}$/, keyUrl: 'https://aistudio.google.com/apikey' },
+    { id: 'gemini', label: 'Google Gemini', field: 'geminiKey', rx: /^(AIza[0-9A-Za-z_-]{35}|AQ[0-9A-Za-z_-]{20,})$/, keyUrl: 'https://aistudio.google.com/apikey' },
     { id: 'openai', label: 'OpenAI', field: 'openaiKey', rx: /^sk-(?:proj-)?[A-Za-z0-9_-]{20,}$/, keyUrl: 'https://platform.openai.com/api-keys' }
   ];
   function detectKeyProvider(value) {
@@ -2904,7 +2908,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
      Fallback for devices without WebGPU. The weights are downloaded only after
      the owner presses «تحميل النموذج المحلي» once; later sessions load them
      from the browser cache. Inference runs in a Web Worker. */
-  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261213pwa168';
+  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261213pwa169';
   var CPU_MODELS = {
     qwen: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', name: 'Qwen2.5-0.5B-Instruct', dtype: 'q8', bytes: 520e6, minMemory: 4, label: 'Qwen2.5 0.5B · عربي (~520MB)' },
     smol: { id: 'HuggingFaceTB/SmolLM2-135M-Instruct', name: 'SmolLM2-135M-Instruct', dtype: 'q8', bytes: 142e6, minMemory: 2, label: 'SmolLM2 135M · إنجليزي فقط (~140MB)' }
@@ -3118,7 +3122,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
 
 
 /* ---- standalone-model.part.js ---- */
-  var providerCache = { cloud: null, cloudAt: 0, local: null, localAt: 0, zen: null, zenAt: 0, groq: null, groqAt: 0, openrouter: null, openrouterAt: 0, openai: null, openaiAt: 0 };
+  var providerCache = { cloud: null, cloudAt: 0, local: null, localAt: 0, zen: null, zenAt: 0, groq: null, groqAt: 0, openrouter: null, openrouterAt: 0, openai: null, openaiAt: 0, gemini: null, geminiAt: 0 };
   /* A provider can list models successfully yet be unable to execute a chat
      call from this origin (Zen/CORS). Track real chat health separately so the
      badge and auto fallback never advertise a provider that cannot generate. */
@@ -3189,7 +3193,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
   }
   /* Providers that proved they can chat go first; unknown next; recently failed are skipped. */
   function autoProviderOrder() {
-    var base = ['zen', 'groq', 'openrouter', 'openai'];
+    var base = ['zen', 'groq', 'openrouter', 'openai', 'gemini'];
     var proven = base.filter(function (m) { var h = providerChatHealth[m]; return h && h.ok === true && Date.now() - h.at < 6 * 3600 * 1000; });
     var rest = base.filter(function (m) { return proven.indexOf(m) === -1; });
     return proven.concat(rest);
@@ -3669,6 +3673,43 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       });
     }
 
+  function listGeminiModels(force) {
+    if (!secret('geminiKey')) return Promise.resolve({ connected: false, models: [], free: [], base: settings.geminiBase, error: 'أدخل مفتاح Google Gemini (مجاني من AI Studio).' });
+    if (!force && providerCache.gemini && Date.now() - providerCache.geminiAt < 30000) return Promise.resolve(providerCache.gemini);
+    var base = String(settings.geminiBase || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '');
+    return nativeFetch(base + '/models?pageSize=200', {
+      headers: { 'x-goog-api-key': secret('geminiKey'), accept: 'application/json' },
+      cache: 'no-store'
+    }).then(function (r) {
+      if (!r.ok) throw new Error('Gemini HTTP ' + r.status);
+      return r.json();
+    }).then(function (j) {
+      var items = Array.isArray(j && j.models) ? j.models : [];
+      var models = items.filter(function (m) {
+        var methods = Array.isArray(m && m.supportedGenerationMethods) ? m.supportedGenerationMethods : [];
+        if (methods.indexOf('generateContent') === -1) return false;
+        var name = String(m.name || '').toLowerCase();
+        if (/image|tts|audio|video|embed|robotics|computer-use/.test(name)) return false;
+        return true;
+      }).map(function (m) {
+        var id = String(m.name || '').replace(/^models\//, '');
+        var label = String(m.displayName || id);
+        var lower = id.toLowerCase();
+        var free = /flash/.test(lower) && !/pro|ultra/.test(lower);
+        return { id: id, name: label, free: free };
+      });
+      var free = models.filter(function (m) { return m.free; });
+      var out = { connected: true, models: models, free: free, base: settings.geminiBase, error: null,
+        note: 'Gemini: الوضع الافتراضي يستخدم نماذج Flash المجانية فقط. اختر نموذجًا يدويًا إذا أردت غير ذلك.' };
+      providerCache.gemini = out; providerCache.geminiAt = Date.now();
+      return out;
+    }).catch(function (e) {
+      var out = { connected: false, models: [], free: [], base: settings.geminiBase, error: e.message, corsHint: /failed to fetch|networkerror|load failed/i.test(String(e.message || '')) };
+      providerCache.gemini = out; providerCache.geminiAt = Date.now();
+      return out;
+    });
+  }
+
   /* OpenAI is a first-class paid provider. Its /models catalog carries no
      pricing, so no model is guessed "free": freeOnly mode never sends a
      request here unless the owner turns it off. */
@@ -3773,6 +3814,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     if (mode === 'groq') return Boolean(secret('groqKey'));
     if (mode === 'openrouter') return Boolean(secret('openrouterKey'));
     if (mode === 'openai') return Boolean(secret('openaiKey'));
+    if (mode === 'gemini') return Boolean(secret('geminiKey'));
     return false;
   }
   function currentMode() {
@@ -4111,6 +4153,67 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
         return out;
       }, function (e) {
         if (reservedOr) quotaRelease('openrouter', 1);
+        throw e;
+      });
+    }
+
+    if (mode === 'gemini') {
+      if (!secret('geminiKey')) return Promise.resolve(fallback('???? ????? Google Gemini.'));
+      var reservedGemini = false;
+      return quotaReserve('gemini', 1).then(function (q) {
+        if (!q.allowed) return fallback('?? ????? Gemini ???? ????? ???? ?????????.');
+        reservedGemini = q.skipped !== true;
+        return listGeminiModels().then(function (listing) {
+          if (!listing.connected) return fallback(listing.error + (listing.corsHint ? ' (???? ?? ??????? ???? ??????? ??????? ?? Gemini/CORS.)' : ''));
+          var pool = poolFor(listing, forcedModel);
+          if (!pool.length) return fallback(settings.freeOnly ? '?? ???? ????? Gemini Flash ?????? ????? ????. ???? ??????? ?????? ?? ???? ??? ??????? ???.' : '?? ???? ????? Gemini ?????.');
+          var chain = forcedModel ? [forcedModel] : availableChain(agent.id, pool, settings.geminiModel || firstPreferred(pool, agent), 'gemini');
+          var gemBase = String(settings.geminiBase || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '');
+          function attempt(i) {
+            if (i >= chain.length) return fallback('???? Gemini ??? ??? ?????. ???? ?????? ?? ???? ???????.');
+            var id = chain[i];
+            var url = gemBase + '/models/' + encodeURIComponent(id) + ':generateContent';
+            var contents = messages.map(function (m) {
+              return { role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(m.text || '') }] };
+            });
+            if (!contents.length) contents = [{ role: 'user', parts: [{ text: lastUser || 'Hello' }] }];
+            return nativeFetch(url, {
+              method: 'POST',
+              headers: { 'content-type': 'application/json', 'x-goog-api-key': secret('geminiKey') },
+              body: JSON.stringify({
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                contents: contents,
+                generationConfig: { temperature: 0.4, maxOutputTokens: 900 }
+              })
+            }).then(function (r) {
+              return r.json().catch(function () { return {}; }).then(function (j) { return { r: r, j: j }; });
+            }).then(function (res) {
+              var r = res.r, j = res.j;
+              if (!r.ok) {
+                var msg = (j.error && j.error.message) || ('HTTP ' + r.status);
+                if (r.status === 429 || /quota|rate|resource exhausted/i.test(msg)) markRateLimit('gemini', id, 60000, msg);
+                else markModelError('gemini', id, msg);
+                return attempt(i + 1);
+              }
+              var parts = (((j.candidates || [])[0] || {}).content || {}).parts || [];
+              var text = parts.map(function (p) { return p && p.text ? String(p.text) : ''; }).join('').trim();
+              if (!text) { markModelError('gemini', id, '?? ????'); return attempt(i + 1); }
+              var out = { text: text, mode: 'live', provider: 'gemini', model: id, usage: estimateUsage(systemPrompt, messages, text, modelById(listing, id)) };
+              recordRun(agent.id, 'gemini', id, true);
+              markUsage('gemini', id, out.usage);
+              return out;
+            }).catch(function (e) {
+              markModelError('gemini', id, e.message);
+              return attempt(i + 1);
+            });
+          }
+          return attempt(0);
+        });
+      }).then(function (out) {
+        if (reservedGemini && out.mode !== 'live') quotaRelease('gemini', 1);
+        return out;
+      }, function (e) {
+        if (reservedGemini) quotaRelease('gemini', 1);
         throw e;
       });
     }
@@ -11388,7 +11491,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       '<div><label>تذكّر الخزنة على هذا الجهاز</label><select id="ocVaultRemember"><option value="true">نعم — بلا كلمة سر بعد التحديث</option><option value="false">لا — اطلب كلمة المرور كل جلسة</option></select></div></div>' +
       '<div class="office-actions"><button class="office-btn" id="ocQuickTotpVerify" type="button">✅ تأكيد الرمز وتفعيل المصادقة</button></div>' +
       '<div class="office-grid2">' +
-      '<div><label>المزود</label><select id="ocMode"><option value="auto">تلقائي (مفاتيحك أنت فقط)</option><option value="local">محلي — داخل المتصفح (WebGPU أو CPU)</option><option value="zen">OpenCode Zen (مفتاحك أنت)</option><option value="groq">Groq (مفتاحك أنت)</option><option value="openrouter">OpenRouter (مفتاحك أنت)</option><option value="openai">OpenAI (مدفوع — مفتاحك أنت)</option><option value="demo">بدون نموذج حي</option></select></div>' +
+      '<div><label>?????</label><select id="ocMode"><option value="auto">?????? (???? ??????)</option><option value="local">???? - ??? ????? (WebGPU ?? CPU)</option><option value="zen">OpenCode Zen (??????)</option><option value="groq">Groq (??????)</option><option value="openrouter">OpenRouter (??????)</option><option value="openai">OpenAI (????? - ??????)</option><option value="gemini">Google Gemini (Flash ????? - ??????)</option><option value="demo">??? ????? ???</option></select></div>' +
       '<div><label>تفضيل النماذج المجانية</label><select id="ocFree"><option value="true">نعم — مجاني حيث عُرف</option><option value="false">اعرض كل النماذج المتاحة</option></select></div>' +
       '</div>' +
       '<div id="ocBrowserBox" class="office-browser-box">' +
@@ -11416,6 +11519,8 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       '<div class="office-grid2">' +
       '<div><label>مفتاح OpenAI (مدفوع بالاستخدام)</label><input id="ocOpenaiKey" type="password" placeholder="اتركه فارغاً للإبقاء على المفتاح المحفوظ" /><button class="office-btn tiny" data-disconnect="openai" type="button">فصل OpenAI</button></div>' +
       '<div><label>عنوان OpenAI</label><input id="ocOpenaiBase" type="text" /><label>النموذج من القائمة الحية</label><select id="ocOpenaiModel"><option value="">اختبر الاتصال أولاً</option></select></div>' +
+          '<div><label>????? Google Gemini</label><input id="ocGeminiKey" type="password" placeholder="???? ????? Gemini (AIza... ?? AQ...) ??????? ?????? ???????" /><button class="office-btn tiny" data-disconnect="gemini" type="button">??? Gemini</button></div>' +
+          '<div><label>???? Gemini API</label><input id="ocGeminiBase" type="text" /><label>????? Gemini ?? ????? ????????</label><select id="ocGeminiModel"><option value="">?????? ??????? ?????</option></select></div>' +
       '</div>' +
       '<div class="office-grid2">' +
       '<div><label>سقف الإنفاق الشهري على النماذج (USD — 0 = بلا سقف)</label><input id="ocBudgetUsd" type="number" min="0" step="0.5" inputmode="decimal" /></div>' +
@@ -11675,9 +11780,11 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     maskKey('ocGroqKey', 'groqKey');
     maskKey('ocOrKey', 'openrouterKey');
     maskKey('ocOpenaiKey', 'openaiKey');
+  maskKey('ocGeminiKey', 'geminiKey');
     q('ocZenBase').value = settings.zenBase;
     q('ocGroqBase').value = settings.groqBase;
     q('ocOpenaiBase').value = settings.openaiBase;
+  if (q('ocGeminiBase')) q('ocGeminiBase').value = settings.geminiBase || 'https://generativelanguage.googleapis.com/v1beta';
     q('ocBudgetUsd').value = String(num(settings.monthlyBudgetUsd, 0));
     q('ocDailyBudgetUsd').value = String(num(settings.dailyBudgetUsd, 0));
     q('ocMaxChars').value = String(num(settings.maxRequestChars, 24000));
@@ -11709,6 +11816,8 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       if (q('ocGroqModel')) q('ocGroqModel').innerHTML = g.html;
       if (q('ocOrModel')) q('ocOrModel').innerHTML = o.html;
       if (q('ocOpenaiModel')) q('ocOpenaiModel').innerHTML = ai.html;
+  var gm = optionList(r[5] && r[5].models || [], settings.geminiModel, r[5] && r[5].free || []);
+  if (q('ocGeminiModel')) q('ocGeminiModel').innerHTML = gm.html;
       var lab = q('ocLabProvider') ? q('ocLabProvider').value : 'local';
       var labCache = lab === 'local' ? providerCache.local : lab === 'zen' ? providerCache.zen : lab === 'groq' ? providerCache.groq : lab === 'openai' ? providerCache.openai : providerCache.openrouter;
       if (q('ocLabModel')) q('ocLabModel').innerHTML = liveOptions(labCache, q('ocLabModel').value).html;
@@ -11737,6 +11846,8 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       settings.groqModel = q('ocGroqModel').value.trim() || '';
       settings.openrouterModel = q('ocOrModel').value.trim() || '';
       settings.openaiModel = q('ocOpenaiModel').value.trim() || '';
+  if (q('ocGeminiBase')) settings.geminiBase = q('ocGeminiBase').value.trim() || settings.geminiBase;
+  if (q('ocGeminiModel')) settings.geminiModel = q('ocGeminiModel').value.trim() || '';
       settings.monthlyBudgetUsd = Math.max(0, num(q('ocBudgetUsd').value, 0));
       settings.dailyBudgetUsd = Math.max(0, num(q('ocDailyBudgetUsd') ? q('ocDailyBudgetUsd').value : 0, 0));
       settings.maxRequestChars = Math.min(200000, Math.max(2000, num(q('ocMaxChars').value, 24000)));
@@ -11755,6 +11866,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       take('ocGroqKey', 'groqKey');
       take('ocOrKey', 'openrouterKey');
       take('ocOpenaiKey', 'openaiKey');
+  take('ocGeminiKey', 'geminiKey');
       take('ocSyncSecret', 'syncSecret');
       /* Only an explicit user change updates an override. */
       modal.querySelectorAll('select[data-model-for]').forEach(function (sel) {
@@ -11830,34 +11942,35 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       var keyCheckPromise = secret('openrouterKey')
         ? verifyOpenRouterKey()
         : Promise.resolve({ status: 'missing', httpStatus: null });
-      Promise.all([listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true), listOpenAiModels(true), listCloudModels(true), keyCheckPromise]).then(function (r) {
-        status('جارٍ تجربة رد فعلي من كل مزود...', '');
-        return Promise.all([liveProbe('zen', r[1]), liveProbe('groq', r[2]), liveProbe('openrouter', r[3]), liveProbe('openai', r[4])]).then(function (p) { r.probes = p; return r; });
+      Promise.all([listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true), listOpenAiModels(true), listGeminiModels(true), listCloudModels(true), keyCheckPromise]).then(function (r) {
+        status('???? ??? ??????? ????????...', '');
+        return Promise.all([liveProbe('zen', r[1]), liveProbe('groq', r[2]), liveProbe('openrouter', r[3]), liveProbe('openai', r[4]), liveProbe('gemini', r[5])]).then(function (p) { r.probes = p; return r; });
       }).then(function (r) {
         var mode = currentMode();
         var probeLines = (r.probes || []).filter(function (x) { return !x.skipped; }).map(function (x) { return x.text; });
-        var probeLine = probeLines.length ? '\n🧪 اختبار رد فعلي:\n' + probeLines.join('\n') : '';
-        var listing = mode === 'cloud' ? r[5] : mode === 'zen' ? r[1] : mode === 'groq' ? r[2] : mode === 'openrouter' ? r[3] : mode === 'openai' ? r[4] : r[0];
-        if (mode === 'demo') { status('وضع بدون نموذج: الواجهة تعمل بدون نموذج.', ''); fillModels([], []); return; }
-        var localLabel = r[0].quick ? 'وضع سريع آمن — بلا نموذج أو رد حي' : providerConnectionLabel('local', r[0].connected, null, providerChatHealth.local);
-        var providerLine = 'Cloud: معطّل (مفاتيحك أنت فقط)' +
-          ' · محلي WebGPU: ' + localLabel +
-          ' · Zen: ' + providerConnectionLabel('zen', r[1].connected, null, providerChatHealth.zen) +
-          ' · Groq: ' + providerConnectionLabel('groq', r[2].connected, null, providerChatHealth.groq) + (r[2].connected ? ' (' + r[2].models.length + ' نموذج)' : '') +
-          ' · OpenRouter: ' + providerConnectionLabel('openrouter', r[3].connected, r[6], providerChatHealth.openrouter) + (r[3].connected ? ' (' + r[3].models.length + ' نموذج)' : '') +
-          ' · OpenAI: ' + providerConnectionLabel('openai', r[4].connected, null, providerChatHealth.openai) + (r[4].connected ? ' (' + r[4].models.length + ' نموذج)' : '');
-        var vaultLine = vaultStatus().needsUnlock ? '\n🔐 الخزنة مقفلة — افتحها لتفعيل المفاتيح.' : '';
+        var probeLine = probeLines.length ? '\n?????? ????? ?????:\n' + probeLines.join('\n') : '';
+        var listing = mode === 'cloud' ? r[6] : mode === 'zen' ? r[1] : mode === 'groq' ? r[2] : mode === 'openrouter' ? r[3] : mode === 'openai' ? r[4] : mode === 'gemini' ? r[5] : r[0];
+        if (mode === 'demo') { status('??? ?????: ???? ????? ?????.', ''); fillModels([], []); return; }
+        var localLabel = r[0].quick ? '???? ???? (??? ????)' : providerConnectionLabel('local', r[0].connected, null, providerChatHealth.local);
+        var providerLine = 'Cloud: ????' +
+          ' | Local: ' + localLabel +
+          ' | Zen: ' + providerConnectionLabel('zen', r[1].connected, null, providerChatHealth.zen) +
+          ' | Groq: ' + providerConnectionLabel('groq', r[2].connected, null, providerChatHealth.groq) + (r[2].connected ? ' (' + r[2].models.length + ')' : '') +
+          ' | OpenRouter: ' + providerConnectionLabel('openrouter', r[3].connected, r[7], providerChatHealth.openrouter) + (r[3].connected ? ' (' + r[3].models.length + ')' : '') +
+          ' | OpenAI: ' + providerConnectionLabel('openai', r[4].connected, null, providerChatHealth.openai) + (r[4].connected ? ' (' + r[4].models.length + ')' : '') +
+          ' | Gemini: ' + providerConnectionLabel('gemini', r[5].connected, null, providerChatHealth.gemini) + (r[5].connected ? ' (' + r[5].models.length + ')' : '');
+        var vaultLine = vaultStatus().needsUnlock ? '\n?????? ????? ? ?????? ?????.' : '';
         if (!listing.connected && !(mode === 'local' && r[0].quick)) {
-          status('تعذر الوصول إلى كتالوج المزود المختار: ' + (listing.error || 'تحقق من إعداد المزود.') + '\n' + providerLine + vaultLine, 'err'); fillModels([], []); return;
+          status('??? ??????? ???????? ??????: ' + (listing.error || '??? ??? ?????.') + '\n' + providerLine + vaultLine, 'err'); fillModels([], []); return;
         }
         var free = listing.free || [];
         var health = providerChatHealth[mode];
-        var primaryState = mode === 'local' && r[0].quick ? localLabel : providerConnectionLabel(mode, listing.connected, mode === 'openrouter' ? r[6] : null, health);
+        var primaryState = mode === 'local' && r[0].quick ? localLabel : providerConnectionLabel(mode, listing.connected, mode === 'openrouter' ? r[7] : null, health);
         var healthRecent = health && Date.now() - Number(health.at || 0) < 15 * 60 * 1000;
-        var statusClass = mode === 'openrouter' && r[6].status === 'rejected' || healthRecent && health.ok === false ? 'err' : healthRecent && health.ok === true ? 'ok' : '';
-        status(primaryState + '\n📚 الكتالوج: ' + listing.models.length + ' نموذج، منها ' + free.length + ' مجاني.' +
-          '\n' + (free.length ? 'المجاني: ' + free.slice(0, 8).join(', ') + (free.length > 8 ? '…' : '') : 'لا توجد أسعار منشورة؛ القائمة من كتالوج المزود.') +
-          '\n' + providerLine + vaultLine + probeLine + '\nالعنوان: ' + (listing.base || ''), statusClass);
+        var statusClass = (mode === 'openrouter' && r[7] && r[7].status === 'rejected') || (healthRecent && health.ok === false) ? 'err' : (healthRecent && health.ok === true ? 'ok' : '');
+        status(primaryState + '\n???????: ' + listing.models.length + ' | ?????: ' + free.length +
+          '\n' + (free.length ? '????????: ' + free.slice(0, 8).join(', ') + (free.length > 8 ? '...' : '') : '?? ???? ????? ?????? ??????.') +
+          '\n' + providerLine + vaultLine + probeLine + '\n??????: ' + (listing.base || ''), statusClass);
         fillModels(listing.models, free);
       }).then(renderQuota);
     }
@@ -11941,7 +12054,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     window.addEventListener('mdm1-vault-change', function () {
       if (document.body.contains(modal)) {
         secOut(vaultSecLine());
-        maskKey('ocZenKey', 'zenKey'); maskKey('ocGroqKey', 'groqKey'); maskKey('ocOrKey', 'openrouterKey'); maskKey('ocOpenaiKey', 'openaiKey');
+        maskKey('ocZenKey', 'zenKey'); maskKey('ocGroqKey', 'groqKey'); maskKey('ocOrKey', 'openrouterKey'); maskKey('ocOpenaiKey', 'openaiKey'); maskKey('ocGeminiKey','geminiKey');
       }
     });
     q('ocSecLock').onclick = function () { lockVault(); secOut(vaultSecLine()); };
@@ -11953,7 +12066,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       btn.onclick = function () {
         var p = btn.getAttribute('data-disconnect');
         if (!window.confirm('فصل ' + p + ' وحذف مفتاحه من الخزنة؟')) return;
-        disconnectProvider(p).then(function () { secOut(vaultSecLine()); maskKey(p === 'zen' ? 'ocZenKey' : p === 'groq' ? 'ocGroqKey' : p === 'openai' ? 'ocOpenaiKey' : 'ocOrKey', p + 'Key'); });
+        disconnectProvider(p).then(function () { secOut(vaultSecLine()); maskKey(p === 'zen' ? 'ocZenKey' : p === 'groq' ? 'ocGroqKey' : p === 'openai' ? 'ocOpenaiKey' : p === 'gemini' ? 'ocGeminiKey' : 'ocOrKey', p + 'Key'); });
       };
     });
     function showEngine() {
@@ -12191,7 +12304,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
         }
         say('⏳ تم حفظ مفتاح ' + label + '. جارٍ تحديث كتالوج النماذج واختبار التوليد الفعلي...', '');
         showToast('تم حفظ مفتاح ' + label + ' بأمان؛ جارٍ اختبار عمله.', 'ok');
-        var listFn = providerId === 'groq' ? listGroqModels : providerId === 'openrouter' ? listOpenRouterModels : providerId === 'openai' ? listOpenAiModels : providerId === 'zen' ? listZenModels : null;
+        var listFn = providerId === 'groq' ? listGroqModels : providerId === 'openrouter' ? listOpenRouterModels : providerId === 'openai' ? listOpenAiModels : providerId === 'gemini' ? listGeminiModels : providerId === 'zen' ? listZenModels : null;
         if (!listFn) {
           say('✅ تم حفظ مفتاح ' + label + ' داخل الخزنة المشفّرة.', 'ok');
           return result;
@@ -12241,7 +12354,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     }
     q('ccTest').onclick = function () {
       var btn = q('ccTest'); btn.disabled = true; btn.textContent = '⏳ جارٍ الاختبار...';
-      var jobs = [['zen', listZenModels], ['groq', listGroqModels], ['openrouter', listOpenRouterModels], ['openai', listOpenAiModels]].filter(function (j) {
+      var jobs = [['zen', listZenModels], ['groq', listGroqModels], ['openrouter', listOpenRouterModels], ['openai', listOpenAiModels], ['gemini', listGeminiModels]].filter(function (j) {
         return secret(j[0] + 'Key');
       });
       if (!jobs.length) { btn.disabled = false; btn.textContent = '🧪 اختبر المفاتيح المحفوظة'; say('لا توجد مفاتيح محفوظة لاختبارها.', 'err'); return; }
@@ -12668,6 +12781,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     listGroqModels: listGroqModels,
     listOpenRouterModels: listOpenRouterModels,
     listOpenAiModels: listOpenAiModels,
+    listGeminiModels: listGeminiModels,
     runBenchmark: runBenchmark,
     runTraining: runTraining,
     benchmarkScore: benchmarkScore,
