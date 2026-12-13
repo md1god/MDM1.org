@@ -567,7 +567,7 @@ security definer
 set search_path = pg_catalog, public, auth
 as $$
 begin
-  if auth.role() <> 'service_role' then raise exception 'service_role_required'; end if;
+  if auth.role() is distinct from 'service_role' then raise exception 'service_role_required'; end if;
   return public.office_budget_settle_internal(p_tenant_id, p_reservation_id, p_actual_usd, p_meta);
 end;
 $$;
@@ -582,7 +582,7 @@ security definer
 set search_path = pg_catalog, public, auth
 as $$
 begin
-  if auth.role() <> 'service_role' then raise exception 'service_role_required'; end if;
+  if auth.role() is distinct from 'service_role' then raise exception 'service_role_required'; end if;
   return public.office_budget_release_internal(p_tenant_id, p_reservation_id, p_reason);
 end;
 $$;
