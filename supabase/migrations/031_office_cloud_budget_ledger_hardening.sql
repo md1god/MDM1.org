@@ -491,7 +491,7 @@ set search_path = pg_catalog, public, auth
 as $$
 declare v_tenant uuid := auth.uid();
 begin
-  if v_tenant is null or auth.role() <> 'authenticated' then raise exception 'unauthorized'; end if;
+  if v_tenant is null or auth.role() is distinct from 'authenticated' then raise exception 'unauthorized'; end if;
   return public.office_budget_reserve_internal(
     v_tenant, p_reservation_id, p_amount_usd, p_monthly_limit_usd,
     p_daily_limit_usd, p_plan_id, p_task_id, p_provider, p_model, p_meta
@@ -510,7 +510,7 @@ set search_path = pg_catalog, public, auth
 as $$
 declare v_tenant uuid := auth.uid();
 begin
-  if v_tenant is null or auth.role() <> 'authenticated' then raise exception 'unauthorized'; end if;
+  if v_tenant is null or auth.role() is distinct from 'authenticated' then raise exception 'unauthorized'; end if;
   return public.office_budget_settle_internal(v_tenant, p_reservation_id, p_actual_usd, p_meta);
 end;
 $$;
@@ -525,7 +525,7 @@ set search_path = pg_catalog, public, auth
 as $$
 declare v_tenant uuid := auth.uid();
 begin
-  if v_tenant is null or auth.role() <> 'authenticated' then raise exception 'unauthorized'; end if;
+  if v_tenant is null or auth.role() is distinct from 'authenticated' then raise exception 'unauthorized'; end if;
   return public.office_budget_release_internal(v_tenant, p_reservation_id, p_reason);
 end;
 $$;
