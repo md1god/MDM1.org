@@ -1745,7 +1745,11 @@
 
     if (method === 'GET' && path === '/api/orchestrator/plans') {
       ensureOrchestrator();
-      return Promise.resolve(jsonResponse({ ok:true, plans: state.orchestrator.plans || [] }));
+      return Promise.resolve(jsonResponse({ ok:true, mode: orchestratorMode(), plans: state.orchestrator.plans || [] }));
+    }
+    if (method === 'POST' && path === '/api/orchestrator/mode') {
+      var newMode = setOrchestratorMode(String(b.mode || 'local'));
+      return Promise.resolve(jsonResponse({ ok:true, mode: newMode }));
     }
     if (method === 'POST' && path === '/api/orchestrator/plan') {
       var planRes = createOrchestratorPlan(String(b.goal || b.text || ''), b || {});
@@ -1754,8 +1758,21 @@
     m = path.match(/^\/api\/orchestrator\/([^/]+)\/approve$/);
     if (method === 'POST' && m) {
       var ap = approveOrchestratorPlan(m[1]);
-      if (ap.ok) scheduleOrchestratorRun(ap.plan.id, 200);
-      return Promise.resolve(ap.ok ? jsonResponse({ ok:true, plan: ap.plan }) : jsonResponse(ap, 400));
+      if (!ap.ok) return Promise.resolve(jsonResponse(ap, 400));
+      /* Cloud mode: one human approval persists the plan to Supabase for the
+         Cloudflare Cron worker and the local runner stays out of the way.
+         If cloud enqueue fails (signed out, offline, migrations not applied
+         yet), fall back to the local runner so approved work is not lost,
+         and surface the error on the plan + response. */
+      if (orchestratorMode() === 'cloud') {
+        return cloudEnqueuePlan(ap.plan).then(function (cr) {
+          if (cr.ok) return jsonResponse({ ok:true, plan: cr.plan, cloud: true });
+          scheduleOrchestratorRun(ap.plan.id, 200);
+          return jsonResponse({ ok:true, plan: ap.plan, cloud: false, cloudError: cr.error });
+        });
+      }
+      scheduleOrchestratorRun(ap.plan.id, 200);
+      return Promise.resolve(jsonResponse({ ok:true, plan: ap.plan }));
     }
     m = path.match(/^\/api\/orchestrator\/([^/]+)\/cancel$/);
     if (method === 'POST' && m) {
@@ -1870,12 +1887,12 @@
           var _s = _p && (_p.steps||[]).find(function(x){ return x.id === item.payload.orchestratorStepId; });
           if (_p && _s) {
             _s.status = 'planned'; _s.requiresApproval = false; _p.status = _p.status === 'waiting_approval' ? 'queued' : _p.status; _p.updatedAt = nowIso();
-            (_p.events||[]).push({at: nowIso(), type:'step_approved', message:'??? ???????? ??? ????: '+_s.title});
-            execResult = '? ??? ???????? ??? ???? ??????????? ???? ??????? ??? "????? ????".';
+            (_p.events||[]).push({at: nowIso(), type:'step_approved', message:'تمت الموافقة على خطوة: '+_s.title});
+            execResult = '✅ تمت الموافقة على خطوة الأوركسترا؛ سيستأنف التنفيذ تلقائيًا.';
 
             if (typeof scheduleOrchestratorRun === 'function') scheduleOrchestratorRun(_p.id, 300);
           } else {
-            execResult = '?? ??? ???????? ??? ?? ??? ?????? ??? ???? ??????????.';
+            execResult = '⚠️ تمت الموافقة لكن لم يتم العثور على خطوة الأوركسترا.';
           }
         } else if (item.actionType === 'task_execution' && item.payload && item.payload.taskId) {
           approvalTask = findTask(item.payload.taskId);
@@ -2355,6 +2372,8 @@
     if (!planId || orchRunnerBusy[planId]) return Promise.resolve(null);
     var plan = typeof getOrchestratorPlan === 'function' ? getOrchestratorPlan(planId) : null;
     if (!plan || plan.autoRun === false) return Promise.resolve(null);
+    /* Cloud-enqueued plans belong to the cloud worker; never run them locally. */
+    if (plan.cloudEnqueued === true && typeof orchestratorMode === 'function' && orchestratorMode() === 'cloud') return Promise.resolve(null);
     if (['queued', 'running'].indexOf(plan.status) === -1) return Promise.resolve(null);
     orchRunnerBusy[planId] = true;
     return runOrchestratorTick(planId).then(function (r) {

@@ -139,9 +139,17 @@ Monitoring: `office_ceo_workers.last_heartbeat`, step statuses
 
 ## 5. Known limitations / next steps
 
-- The in-tab Office orchestrator does **not** yet call
-  `office_ceo_enqueue_plan`; browser→cloud enqueue wiring is the follow-up
-  PR, gated on a test-environment deployment.
+- The Office orchestrator now has a Local/Cloud mode selector in the AI
+  center. Default remains **Local** (in-tab runner, unchanged behavior).
+  In **Cloud** mode, approving a plan calls `office_ceo_enqueue_plan`
+  (migration 032) with the signed-in user's JWT and limits taken from
+  settings (`monthlyBudgetUsd`, `dailyBudgetUsd`, plan retry/step/call
+  limits); the local runner then stays out of that plan's way. If cloud
+  enqueue fails (signed out, offline, migrations not applied in the target
+  environment yet), the plan records `cloudStatus=enqueue_failed` with the
+  error and falls back to the local runner — visible in the plan card.
+  Still pending: cloud approval consumption UI for sensitive steps and a
+  test-environment deployment to prove browser-closed execution.
 - Provider credentials in this worker are deployment-level secrets
   (single-owner mode). Per-tenant keys (`office_user_keys`, as used by the
   Supabase `office-worker`) require a separate reviewed design before any
