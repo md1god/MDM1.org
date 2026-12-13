@@ -645,8 +645,13 @@
     /* Hard spend and request-size guards. 0 = no monthly cap. The cap is
        checked before every model request and never silently raised. */
     monthlyBudgetUsd: 0,
+    dailyBudgetUsd: 0,
     maxRequestChars: 24000,
     maxConcurrentModelCalls: 2,
+    /* CEO orchestrator execution mode: 'local' runs in this tab (default,
+       unchanged behavior); 'cloud' also enqueues approved plans to Supabase
+       (office_ceo_enqueue_plan) for the Cloudflare Cron worker. */
+    orchestratorMode: 'local',
     modelOverrides: {},
     /* Model lab: only benchmark-passed models are auto-assigned to roles. */
     useBenchmarks: true,
@@ -680,6 +685,8 @@
   };
   var settings = Object.assign({}, defaultSettings, readLS(LS_SETTINGS, {}));
   settings.monthlyBudgetUsd = Math.max(0, num(settings.monthlyBudgetUsd, 0));
+  settings.dailyBudgetUsd = Math.max(0, num(settings.dailyBudgetUsd, 0));
+  settings.orchestratorMode = settings.orchestratorMode === 'cloud' ? 'cloud' : 'local';
   settings.maxRequestChars = Math.min(200000, Math.max(2000, num(settings.maxRequestChars, 24000)));
   /* Older sessions could store a bare provider origin (e.g. https://api.groq.com)
      instead of the OpenAI-compatible API path. Repair it on load so model
@@ -1009,6 +1016,7 @@
     var remainingUsd = budgetUsd > 0 ? Math.max(0, budgetUsd - spentUsd) : null;
     return {
       budgetUsd: budgetUsd,
+      dailyBudgetUsd: Math.max(0, num(settings.dailyBudgetUsd, 0)),
       spentUsd: spentUsd,
       remainingUsd: remainingUsd,
       exhausted: budgetUsd > 0 && spentUsd >= budgetUsd,
@@ -2896,7 +2904,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
      Fallback for devices without WebGPU. The weights are downloaded only after
      the owner presses «تحميل النموذج المحلي» once; later sessions load them
      from the browser cache. Inference runs in a Web Worker. */
-  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261213pwa165';
+  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261213pwa166';
   var CPU_MODELS = {
     qwen: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', name: 'Qwen2.5-0.5B-Instruct', dtype: 'q8', bytes: 520e6, minMemory: 4, label: 'Qwen2.5 0.5B · عربي (~520MB)' },
     smol: { id: 'HuggingFaceTB/SmolLM2-135M-Instruct', name: 'SmolLM2-135M-Instruct', dtype: 'q8', bytes: 142e6, minMemory: 2, label: 'SmolLM2 135M · إنجليزي فقط (~140MB)' }
@@ -5984,6 +5992,90 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     orchLog(plan.id,'plan_approved','Plan approved: '+plan.goal.slice(0,120));
     saveState(); return {ok:true, plan:plan};
   }
+  /* Cloud mode: persist an approved plan to Supabase (office_ceo_enqueue_plan,
+     migration 032) so the Cloudflare Cron worker can execute it after this
+     tab closes. The call uses the signed-in user's JWT (tenant derived
+     server-side from auth.uid()); the publishable key is public by design.
+     Any failure is recorded on the plan and surfaced to the caller, never
+     silently swallowed. Returns a Promise that never rejects. */
+  function orchestratorMode(){ return settings.orchestratorMode === 'cloud' ? 'cloud' : 'local'; }
+  function setOrchestratorMode(mode){
+    settings.orchestratorMode = mode === 'cloud' ? 'cloud' : 'local';
+    saveSettings();
+    logAudit('orchestrator_mode', 'ceo', 'Orchestrator mode set to ' + settings.orchestratorMode);
+    return settings.orchestratorMode;
+  }
+  function cloudEnqueuePlan(plan){
+    if (!plan) return Promise.resolve({ ok: false, error: 'plan_not_found' });
+    var base = String((CFG.auth && CFG.auth.supabaseUrl) || '').replace(/\/+$/, '');
+    var apiKey = String((CFG.auth && CFG.auth.publishableKey) || (CFG.messaging && CFG.messaging.anonKey) || '');
+    if (!base || !apiKey) {
+      plan.cloudEnqueued = false; plan.cloudStatus = 'enqueue_failed'; plan.cloudError = 'supabase_not_configured';
+      plan.events.push({ at: orchNow(), type: 'cloud_enqueue_failed', message: 'Cloud enqueue failed: supabase_not_configured' });
+      saveState();
+      return Promise.resolve({ ok: false, error: 'supabase_not_configured', plan: plan });
+    }
+    return googleIdentity().then(function (token) {
+      var steps = (plan.steps || []).map(function (s) {
+        var payload = { prompt: s.title, goal: plan.goal };
+        var deps = (Array.isArray(s.dependsOn) ? s.dependsOn : []).filter(function (d) { return d && d !== 'prev'; });
+        return {
+          id: s.id,
+          title: s.title,
+          agent_id: s.agentId,
+          kind: s.requiresApproval ? 'external' : 'internal',
+          depends_on: deps,
+          payload: payload,
+          payload_hash: chainHash('0', JSON.stringify({ id: s.id, title: s.title, agentId: s.agentId, payload: payload })),
+          requires_approval: !!s.requiresApproval
+        };
+      });
+      var body = {
+        p_plan_id: plan.id,
+        p_goal: plan.goal,
+        p_idempotency_key: 'office:' + plan.id,
+        p_limits: {
+          monthly_budget_usd: num(settings.monthlyBudgetUsd, 0),
+          daily_budget_usd: num(settings.dailyBudgetUsd, 0),
+          max_retries: num(plan.limits && plan.limits.maxRetries, 1),
+          max_steps: num(plan.limits && plan.limits.maxSteps, steps.length),
+          max_model_calls: num(plan.limits && plan.limits.maxModelCalls, 12)
+        },
+        p_steps: steps
+      };
+      return nativeFetch(base + '/rest/v1/rpc/office_ceo_enqueue_plan', {
+        method: 'POST',
+        headers: { apikey: apiKey, authorization: 'Bearer ' + token, 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+        cache: 'no-store'
+      }).then(function (r) {
+        return r.text().then(function (raw) {
+          var j = safeJson(raw, {});
+          if (!r.ok) throw new Error(String(j.error || j.message || raw || ('HTTP ' + r.status)).slice(0, 300));
+          return j;
+        });
+      });
+    }).then(function (reply) {
+      plan.cloudEnqueued = true;
+      plan.cloudPlanId = plan.id;
+      plan.cloudEnqueuedAt = orchNow();
+      plan.cloudStatus = 'enqueued';
+      plan.cloudError = null;
+      plan.events.push({ at: orchNow(), type: 'cloud_enqueued', message: 'Plan saved to cloud queue (office_ceo_enqueue_plan).' });
+      orchLog(plan.id, 'cloud_enqueued', 'Cloud enqueue ok: ' + plan.id, { idempotent: !!(reply && reply.idempotent) });
+      saveState();
+      return { ok: true, plan: plan, reply: reply };
+    }).catch(function (e) {
+      var msg = String(e && e.message || e).slice(0, 300);
+      plan.cloudEnqueued = false;
+      plan.cloudStatus = 'enqueue_failed';
+      plan.cloudError = msg;
+      plan.events.push({ at: orchNow(), type: 'cloud_enqueue_failed', message: 'Cloud enqueue failed: ' + msg });
+      orchLog(plan.id, 'cloud_enqueue_failed', 'Cloud enqueue failed: ' + msg);
+      saveState();
+      return { ok: false, error: msg, plan: plan };
+    });
+  }
   function cancelOrchestratorPlan(id, reason){
     var plan=getOrchestratorPlan(id); if(!plan) return {ok:false,error:'not_found'};
     if(['completed','cancelled','failed'].indexOf(plan.status)!==-1) return {ok:false,error:'invalid_state'};
@@ -6005,6 +6097,9 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
   }
   function runOrchestratorTick(planId){
     var plan=getOrchestratorPlan(planId); if(!plan) return Promise.resolve({ok:false,error:'not_found'});
+    /* In cloud mode an enqueued plan is executed by the cloud worker only;
+       the local runner must never duplicate its steps. */
+    if (plan.cloudEnqueued === true && orchestratorMode() === 'cloud') return Promise.resolve({ok:true,plan:plan,skipped:true,cloudManaged:true});
     if(plan.status==='paused' || plan.status==='waiting_approval') return Promise.resolve({ok:true,plan:plan,skipped:true});
     if(['completed','cancelled','failed'].indexOf(plan.status)!==-1) return Promise.resolve({ok:true,plan:plan,skipped:true});
     var start = Date.parse(plan.createdAt||orchNow());
@@ -6114,6 +6209,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
           benchmarks: benchmarkReport().slice(0, 200),
           vault: vaultStatus(),
           sync: { enabled: syncConfigured(), version: settings.syncVersion || 0 },
+          orchestrator: { mode: (typeof orchestratorMode === 'function' ? orchestratorMode() : 'local'), cloudConfigured: Boolean(CFG.auth && CFG.auth.supabaseUrl) },
           lastError: settings.lastError
         },
         models: free,
@@ -7928,7 +8024,11 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
 
     if (method === 'GET' && path === '/api/orchestrator/plans') {
       ensureOrchestrator();
-      return Promise.resolve(jsonResponse({ ok:true, plans: state.orchestrator.plans || [] }));
+      return Promise.resolve(jsonResponse({ ok:true, mode: orchestratorMode(), plans: state.orchestrator.plans || [] }));
+    }
+    if (method === 'POST' && path === '/api/orchestrator/mode') {
+      var newMode = setOrchestratorMode(String(b.mode || 'local'));
+      return Promise.resolve(jsonResponse({ ok:true, mode: newMode }));
     }
     if (method === 'POST' && path === '/api/orchestrator/plan') {
       var planRes = createOrchestratorPlan(String(b.goal || b.text || ''), b || {});
@@ -7937,8 +8037,21 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     m = path.match(/^\/api\/orchestrator\/([^/]+)\/approve$/);
     if (method === 'POST' && m) {
       var ap = approveOrchestratorPlan(m[1]);
-      if (ap.ok) scheduleOrchestratorRun(ap.plan.id, 200);
-      return Promise.resolve(ap.ok ? jsonResponse({ ok:true, plan: ap.plan }) : jsonResponse(ap, 400));
+      if (!ap.ok) return Promise.resolve(jsonResponse(ap, 400));
+      /* Cloud mode: one human approval persists the plan to Supabase for the
+         Cloudflare Cron worker and the local runner stays out of the way.
+         If cloud enqueue fails (signed out, offline, migrations not applied
+         yet), fall back to the local runner so approved work is not lost,
+         and surface the error on the plan + response. */
+      if (orchestratorMode() === 'cloud') {
+        return cloudEnqueuePlan(ap.plan).then(function (cr) {
+          if (cr.ok) return jsonResponse({ ok:true, plan: cr.plan, cloud: true });
+          scheduleOrchestratorRun(ap.plan.id, 200);
+          return jsonResponse({ ok:true, plan: ap.plan, cloud: false, cloudError: cr.error });
+        });
+      }
+      scheduleOrchestratorRun(ap.plan.id, 200);
+      return Promise.resolve(jsonResponse({ ok:true, plan: ap.plan }));
     }
     m = path.match(/^\/api\/orchestrator\/([^/]+)\/cancel$/);
     if (method === 'POST' && m) {
@@ -8053,12 +8166,12 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
           var _s = _p && (_p.steps||[]).find(function(x){ return x.id === item.payload.orchestratorStepId; });
           if (_p && _s) {
             _s.status = 'planned'; _s.requiresApproval = false; _p.status = _p.status === 'waiting_approval' ? 'queued' : _p.status; _p.updatedAt = nowIso();
-            (_p.events||[]).push({at: nowIso(), type:'step_approved', message:'??? ???????? ??? ????: '+_s.title});
-            execResult = '? ??? ???????? ??? ???? ??????????? ???? ??????? ??? "????? ????".';
+            (_p.events||[]).push({at: nowIso(), type:'step_approved', message:'تمت الموافقة على خطوة: '+_s.title});
+            execResult = '✅ تمت الموافقة على خطوة الأوركسترا؛ سيستأنف التنفيذ تلقائيًا.';
 
             if (typeof scheduleOrchestratorRun === 'function') scheduleOrchestratorRun(_p.id, 300);
           } else {
-            execResult = '?? ??? ???????? ??? ?? ??? ?????? ??? ???? ??????????.';
+            execResult = '⚠️ تمت الموافقة لكن لم يتم العثور على خطوة الأوركسترا.';
           }
         } else if (item.actionType === 'task_execution' && item.payload && item.payload.taskId) {
           approvalTask = findTask(item.payload.taskId);
@@ -8538,6 +8651,8 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     if (!planId || orchRunnerBusy[planId]) return Promise.resolve(null);
     var plan = typeof getOrchestratorPlan === 'function' ? getOrchestratorPlan(planId) : null;
     if (!plan || plan.autoRun === false) return Promise.resolve(null);
+    /* Cloud-enqueued plans belong to the cloud worker; never run them locally. */
+    if (plan.cloudEnqueued === true && typeof orchestratorMode === 'function' && orchestratorMode() === 'cloud') return Promise.resolve(null);
     if (['queued', 'running'].indexOf(plan.status) === -1) return Promise.resolve(null);
     orchRunnerBusy[planId] = true;
     return runOrchestratorTick(planId).then(function (r) {
@@ -11292,6 +11407,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       '</div>' +
       '<div class="office-grid2">' +
       '<div><label>سقف الإنفاق الشهري على النماذج (USD — 0 = بلا سقف)</label><input id="ocBudgetUsd" type="number" min="0" step="0.5" inputmode="decimal" /></div>' +
+      '<div><label>سقف الإنفاق اليومي على النماذج (USD — 0 = بلا سقف)</label><input id="ocDailyBudgetUsd" type="number" min="0" step="0.5" inputmode="decimal" /></div>' +
       '<div><label>حد طول الطلب (حرف)</label><input id="ocMaxChars" type="number" min="2000" max="200000" step="1000" inputmode="numeric" /></div>' +
       '</div>' +
       '<div id="ocBudgetStatus" class="office-status quota">لم يُضبط سقف إنفاق بعد.</div>' +
@@ -11551,6 +11667,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     q('ocGroqBase').value = settings.groqBase;
     q('ocOpenaiBase').value = settings.openaiBase;
     q('ocBudgetUsd').value = String(num(settings.monthlyBudgetUsd, 0));
+    q('ocDailyBudgetUsd').value = String(num(settings.dailyBudgetUsd, 0));
     q('ocMaxChars').value = String(num(settings.maxRequestChars, 24000));
     q('ocBot').value = settings.telegramBot;
     q('ocRelay').value = settings.relayUrl;
@@ -11609,6 +11726,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       settings.openrouterModel = q('ocOrModel').value.trim() || '';
       settings.openaiModel = q('ocOpenaiModel').value.trim() || '';
       settings.monthlyBudgetUsd = Math.max(0, num(q('ocBudgetUsd').value, 0));
+      settings.dailyBudgetUsd = Math.max(0, num(q('ocDailyBudgetUsd') ? q('ocDailyBudgetUsd').value : 0, 0));
       settings.maxRequestChars = Math.min(200000, Math.max(2000, num(q('ocMaxChars').value, 24000)));
       settings.telegramBot = q('ocBot').value.trim().replace(/^@/, '');
       settings.relayUrl = q('ocRelay').value.trim();

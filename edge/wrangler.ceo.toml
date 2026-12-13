@@ -1,0 +1,20 @@
+# MD1 Office CEO cron worker — DO NOT deploy without explicit owner approval.
+# Deploy from this folder:  npx wrangler deploy --config edge/wrangler.ceo.toml
+# Secrets are set with `wrangler secret put` only (never in this file):
+#   SUPABASE_SERVICE_ROLE_KEY, CEO_PROVIDER_API_KEY
+name = "mdm1-office-ceo"
+main = "office-ceo-worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+[triggers]
+crons = ["* * * * *"]
+
+[vars]
+SUPABASE_URL = "https://fksjltytevcmpjxzamhp.supabase.co"
+OFFICE_CEO_WORKER_ID = "cf-office-ceo-1"
+OFFICE_CEO_PROVIDER_MODE = "mock"
+OFFICE_CEO_MAX_TASKS_PER_TICK = "3"
+CEO_ESTIMATE_USD_PER_CALL = "0.01"
+CEO_PROVIDER_BASE_URL = ""
+CEO_PROVIDER_MODEL = ""
