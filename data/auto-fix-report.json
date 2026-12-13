@@ -1,45 +1,44 @@
 {
- "updated": "2026-12-12T23:20:32+00:00",
+ "updated": "2026-12-13T23:04:45+00:00",
  "mode": "write",
- "files_scanned": 1272,
+ "files_scanned": 1284,
  "files_changed": 6,
  "fixes": {
-  "title": 1,
-  "canonical": 5
+  "canonical": 6
  },
  "files": [
   {
-   "path": "apps/api-spend-planner.html",
-   "fixes": [
-    "title"
-   ]
-  },
-  {
-   "path": "pages/902.html",
+   "path": "pages/907.html",
    "fixes": [
     "canonical"
    ]
   },
   {
-   "path": "pages/903.html",
+   "path": "pages/908.html",
    "fixes": [
     "canonical"
    ]
   },
   {
-   "path": "pages/904.html",
+   "path": "pages/909.html",
    "fixes": [
     "canonical"
    ]
   },
   {
-   "path": "pages/905.html",
+   "path": "pages/910.html",
    "fixes": [
     "canonical"
    ]
   },
   {
-   "path": "pages/906.html",
+   "path": "pages/911.html",
+   "fixes": [
+    "canonical"
+   ]
+  },
+  {
+   "path": "pages/912.html",
    "fixes": [
     "canonical"
    ]
