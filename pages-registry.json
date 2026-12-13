@@ -68,9 +68,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/bmi-calculator",
-    "title": "Plan أداة8",
+    "title": "BodyMetric",
     "date": "2026-10-11T07:00:00.000Z",
     "kind": "tool"
   },
@@ -94,9 +93,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/end-of-service-calculator",
-    "title": "Plan أداة8",
+    "title": "GratuityCalc",
     "date": "2026-10-11T07:00:00.000Z",
     "kind": "tool"
   },
@@ -120,9 +118,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/loan-installment-calculator",
-    "title": "Plan أداة8",
+    "title": "LoanTally",
     "date": "2026-10-11T07:00:00.000Z",
     "kind": "tool"
   },
@@ -146,9 +143,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/age-calculator",
-    "title": "Plan أداة8",
+    "title": "AgeGauge",
     "date": "2026-10-11T07:00:00.000Z",
     "kind": "tool"
   },
@@ -514,9 +510,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/discount-calculator",
-    "title": "Plan أداة8",
+    "title": "SaleSlicer",
     "date": "2026-10-12T07:00:00.000Z",
     "kind": "tool"
   },
@@ -768,9 +763,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/percentage-calculator",
-    "title": "Plan أداة8",
+    "title": "PercentPilot",
     "date": "2026-10-12T07:00:00.000Z",
     "kind": "tool"
   },
@@ -1003,9 +997,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/pregnancy-due-date-calculator",
-    "title": "Plan أداة8",
+    "title": "DueNest",
     "date": "2026-10-12T07:00:00.000Z",
     "kind": "tool"
   },
@@ -1559,9 +1552,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/arabic-text-counter",
-    "title": "Plan أداة8",
+    "title": "TextTally",
     "date": "2026-10-13T07:00:00.000Z",
     "kind": "tool"
   },
@@ -1735,9 +1727,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/profit-margin-calculator",
-    "title": "Plan أداة8",
+    "title": "MarginMap",
     "date": "2026-10-13T07:00:00.000Z",
     "kind": "tool"
   },
@@ -1988,9 +1979,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/gold-value-calculator",
-    "title": "Plan أداة8",
+    "title": "GoldGauge",
     "date": "2026-10-13T07:00:00.000Z",
     "kind": "tool"
   },
@@ -2232,9 +2222,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/date-difference-calculator",
-    "title": "Plan أداة8",
+    "title": "DateDelta",
     "date": "2026-10-14T07:00:00.000Z",
     "kind": "tool"
   },
@@ -2403,9 +2392,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/password-generator",
-    "title": "Plan أداة8",
+    "title": "Password Generator",
     "date": "2026-10-14T07:00:00.000Z",
     "kind": "tool"
   },
@@ -2580,9 +2568,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/split-bill-calculator",
-    "title": "Plan أداة8",
+    "title": "SplitLedger",
     "date": "2026-10-14T07:00:00.000Z",
     "kind": "tool"
   },
@@ -2757,9 +2744,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/trip-fuel-cost-calculator",
-    "title": "Plan أداة8",
+    "title": "FuelFare",
     "date": "2026-10-14T07:00:00.000Z",
     "kind": "tool"
   },
@@ -3010,9 +2996,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/unit-converter-arabic",
-    "title": "Plan أداة8",
+    "title": "UnitBridge",
     "date": "2026-10-14T07:00:00.000Z",
     "kind": "tool"
   },
@@ -3231,9 +3216,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/net-salary-calculator",
-    "title": "Plan أداة8",
+    "title": "NetPayLens",
     "date": "2026-10-15T07:00:00.000Z",
     "kind": "tool"
   },
@@ -3485,9 +3469,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/study-time-planner",
-    "title": "Plan أداة8",
+    "title": "StudyPace",
     "date": "2026-10-15T07:00:00.000Z",
     "kind": "tool"
   },
@@ -10659,9 +10642,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/gpa-calculator",
-    "title": "Plan أداة8",
+    "title": "GpaGauge",
     "date": "2026-11-08T07:00:00.000Z",
     "kind": "tool"
   },
@@ -11469,16 +11451,14 @@
     "date": "2026-11-16T16:19:19.191Z"
   },
   {
-    "number": "أداة",
     "slug": "../tools/vat-calculator",
-    "title": "Plan أداة8",
+    "title": "VatSplit",
     "date": "2026-11-16T07:00:00.000Z",
     "kind": "tool"
   },
   {
-    "number": "أداة",
     "slug": "../tools/unit-converter-all",
-    "title": "Plan أداة8",
+    "title": "UnitMorph",
     "date": "2026-11-17T07:00:00.000Z",
     "kind": "tool"
   },
@@ -11508,16 +11488,14 @@
     "date": "2026-11-17T16:24:12.351Z"
   },
   {
-    "number": "أداة",
     "slug": "../tools/scene-plan-builder",
-    "title": "Plan أداة8",
+    "title": "SceneDeck",
     "date": "2026-11-17T07:00:00.000Z",
     "kind": "tool"
   },
   {
-    "number": "أداة",
     "slug": "../tools/compound-interest-calculator",
-    "title": "Plan أداة8",
+    "title": "CompoundGrow",
     "date": "2026-11-17T07:00:00.000Z",
     "kind": "tool"
   },
@@ -11576,9 +11554,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/number-to-arabic-words",
-    "title": "Plan أداة8",
+    "title": "NumSpeller",
     "date": "2026-11-18T07:00:00.000Z",
     "kind": "tool"
   },
@@ -11602,9 +11579,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/arabic-english-digits-converter",
-    "title": "Plan أداة8",
+    "title": "DigitSwap",
     "date": "2026-11-18T07:00:00.000Z",
     "kind": "tool"
   },
@@ -11683,9 +11659,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/timezone-meeting-planner",
-    "title": "Plan أداة8",
+    "title": "TimeBridge",
     "date": "2026-11-19T07:00:00.000Z",
     "kind": "tool"
   },
@@ -11747,9 +11722,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/electricity-cost-calculator",
-    "title": "Plan أداة8",
+    "title": "WattCost",
     "date": "2026-11-19T07:00:00.000Z",
     "kind": "tool"
   },
@@ -11798,16 +11772,14 @@
     "date": "2026-11-19T15:59:18.792Z"
   },
   {
-    "number": "أداة",
     "slug": "../tools/currency-profit-margin-calculator",
-    "title": "Plan أداة8",
+    "title": "MarginMint",
     "date": "2026-11-19T07:00:00.000Z",
     "kind": "tool"
   },
   {
-    "number": "أداة",
     "slug": "../tools/tiles-paint-calculator",
-    "title": "Plan أداة8",
+    "title": "TileCoat",
     "date": "2026-11-19T07:00:00.000Z",
     "kind": "tool"
   },
@@ -11837,9 +11809,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/cooking-measure-converter",
-    "title": "Plan أداة8",
+    "title": "RecipeScale",
     "date": "2026-11-20T07:00:00.000Z",
     "kind": "tool"
   },
@@ -11901,9 +11872,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/work-hours-calculator",
-    "title": "Plan أداة8",
+    "title": "ShiftTally",
     "date": "2026-11-20T07:00:00.000Z",
     "kind": "tool"
   },
@@ -11933,9 +11903,8 @@
     "date": "2026-11-20T15:42:24.548Z"
   },
   {
-    "number": "أداة",
     "slug": "../tools/isometric-city-studio",
-    "title": "Plan أداة8",
+    "title": "IsoCity",
     "date": "2026-11-20T07:00:00.000Z",
     "kind": "tool"
   },
@@ -11990,9 +11959,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/speed-distance-time-calculator",
-    "title": "Plan أداة8",
+    "title": "SpeedSolve",
     "date": "2026-11-21T07:00:00.000Z",
     "kind": "tool"
   },
@@ -12035,9 +12003,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/text-diff-checker",
-    "title": "Plan أداة8",
+    "title": "DiffDeck",
     "date": "2026-11-21T07:00:00.000Z",
     "kind": "tool"
   },
@@ -12099,9 +12066,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/pattern-match-lens",
-    "title": "Plan أداة8",
+    "title": "RegexLens",
     "date": "2026-11-21T07:00:00.000Z",
     "kind": "tool"
   },
@@ -12112,16 +12078,14 @@
     "date": "2026-11-21T14:53:38.355Z"
   },
   {
-    "number": "أداة",
     "slug": "../tools/audio-to-midi-notes",
-    "title": "Plan أداة8",
+    "title": "WaveToMidi",
     "date": "2026-11-21T07:00:00.000Z",
     "kind": "tool"
   },
   {
-    "number": "أداة",
     "slug": "../tools/random-name-picker",
-    "title": "Plan أداة8",
+    "title": "NameDraw",
     "date": "2026-11-21T07:00:00.000Z",
     "kind": "tool"
   },
@@ -12143,9 +12107,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/color-converter-contrast",
-    "title": "Plan أداة8",
+    "title": "HueContrast",
     "date": "2026-11-22T07:00:00.000Z",
     "kind": "tool"
   },
@@ -12169,9 +12132,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/typing-speed-test-arabic",
-    "title": "Plan أداة8",
+    "title": "KeySprint",
     "date": "2026-11-22T07:00:00.000Z",
     "kind": "tool"
   },
@@ -12237,16 +12199,14 @@
     "date": "2026-11-22T14:49:22.381Z"
   },
   {
-    "number": "أداة",
     "slug": "../tools/hijri-gregorian-converter",
-    "title": "Plan أداة8",
+    "title": "CalendarFlip",
     "date": "2026-11-22T07:00:00.000Z",
     "kind": "tool"
   },
   {
-    "number": "أداة",
     "slug": "../tools/roman-numeral-converter",
-    "title": "Plan أداة8",
+    "title": "RomanSwap",
     "date": "2026-11-22T07:00:00.000Z",
     "kind": "tool"
   },
@@ -12286,9 +12246,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/water-intake-calculator",
-    "title": "Plan أداة8",
+    "title": "HydrateGauge",
     "date": "2026-11-23T07:00:00.000Z",
     "kind": "tool"
   },
@@ -12331,9 +12290,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/savings-goal-planner",
-    "title": "Plan أداة8",
+    "title": "GoalSaver",
     "date": "2026-11-23T07:00:00.000Z",
     "kind": "tool"
   },
@@ -12395,9 +12353,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/zip-extract-browser",
-    "title": "Plan أداة8",
+    "title": "ZipUnpack",
     "date": "2026-11-23T07:00:00.000Z",
     "kind": "tool"
   },
@@ -12408,16 +12365,14 @@
     "date": "2026-11-23T18:40:04.976Z"
   },
   {
-    "number": "أداة",
     "slug": "../tools/subagent-mission-simulator",
-    "title": "Plan أداة8",
+    "title": "MissionDrill",
     "date": "2026-11-23T07:00:00.000Z",
     "kind": "tool"
   },
   {
-    "number": "أداة",
     "slug": "../tools/rent-vs-buy-calculator",
-    "title": "Plan أداة8",
+    "title": "RentMortgage",
     "date": "2026-11-24T07:00:00.000Z",
     "kind": "tool"
   },
@@ -12637,9 +12592,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/json-check-formatter",
-    "title": "Plan أداة8",
+    "title": "JsonStrict",
     "date": "2026-11-25T07:00:00.000Z",
     "kind": "tool"
   },
@@ -12650,9 +12604,8 @@
     "date": "2026-11-25T17:32:37.113Z"
   },
   {
-    "number": "أداة",
     "slug": "../tools/css-gradient-lab",
-    "title": "Plan أداة8",
+    "title": "GradientLab",
     "date": "2026-11-25T07:00:00.000Z",
     "kind": "tool"
   },
@@ -12739,9 +12692,8 @@
     "date": "2026-11-26T17:15:00.649Z"
   },
   {
-    "number": "أداة",
     "slug": "../tools/taqseem-taraka",
-    "title": "Plan أداة8",
+    "title": "EstateSplit",
     "date": "2026-11-26T07:00:00.000Z",
     "kind": "tool"
   },
@@ -12916,9 +12868,8 @@
     "date": "2026-11-27T16:55:54.324Z"
   },
   {
-    "number": "أداة",
     "slug": "../tools/vim-command-finder",
-    "title": "Plan أداة8",
+    "title": "VimLookup",
     "date": "2026-11-27T07:00:00.000Z",
     "kind": "tool"
   },
@@ -13006,9 +12957,8 @@
     "date": "2026-11-28T15:46:14.397Z"
   },
   {
-    "number": "أداة",
     "slug": "../tools/bounce-odds-calculator",
-    "title": "Plan أداة8",
+    "title": "BounceOdds",
     "date": "2026-11-28T07:00:00.000Z",
     "kind": "tool"
   },
@@ -13162,9 +13112,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/batch-file-renamer",
-    "title": "Plan أداة8",
+    "title": "BatchRename",
     "date": "2026-11-29T07:00:00.000Z",
     "kind": "tool"
   },
@@ -13213,9 +13162,8 @@
     "date": "2026-11-29T15:49:10.672Z"
   },
   {
-    "number": "أداة",
     "slug": "../tools/airport-time-planner",
-    "title": "Plan أداة8",
+    "title": "GateReady",
     "date": "2026-11-29T07:00:00.000Z",
     "kind": "tool"
   },
@@ -13257,9 +13205,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/image-text-extractor",
-    "title": "Plan أداة8",
+    "title": "TextLift",
     "date": "2026-11-30T07:00:00.000Z",
     "kind": "tool"
   },
@@ -13321,9 +13268,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/email-header-analyzer",
-    "title": "Plan أداة8",
+    "title": "MailTrace",
     "date": "2026-11-30T07:00:00.000Z",
     "kind": "tool"
   },
@@ -13386,16 +13332,14 @@
     "date": "2026-11-30T19:40:05.622Z"
   },
   {
-    "number": "أداة",
     "slug": "../tools/gold-price-calculator",
-    "title": "Plan أداة8",
+    "title": "GoldValue",
     "date": "2026-11-30T07:00:00.000Z",
     "kind": "tool"
   },
   {
-    "number": "أداة",
     "slug": "../tools/url-tracking-cleaner",
-    "title": "Plan أداة8",
+    "title": "Url Tracking",
     "date": "2026-11-30T07:00:00.000Z",
     "kind": "tool"
   },
@@ -13525,9 +13469,8 @@
     "date": "2026-12-03T08:05:36.305Z"
   },
   {
-    "number": "أداة",
     "slug": "../tools/api-contract-diff-checker",
-    "title": "Plan أداة8",
+    "title": "SpecCompare",
     "date": "2026-12-03T07:00:00.000Z",
     "kind": "tool"
   },
@@ -13724,9 +13667,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/json-response-validator",
-    "title": "Plan أداة8",
+    "title": "SchemaLint",
     "date": "2026-12-06T07:00:00.000Z",
     "kind": "tool"
   },
@@ -13769,9 +13711,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/csv-data-profiler",
-    "title": "Plan أداة8",
+    "title": "CsvVitals",
     "date": "2026-12-06T07:00:00.000Z",
     "kind": "tool"
   },
@@ -13876,9 +13817,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/state-machine-validator",
-    "title": "Plan أداة8",
+    "title": "StateLint",
     "date": "2026-12-07T07:00:00.000Z",
     "kind": "tool"
   },
@@ -13938,9 +13878,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/text-cleanup-workbench",
-    "title": "Plan أداة8",
+    "title": "TextTidy",
     "date": "2026-12-07T07:00:00.000Z",
     "kind": "tool"
   },
@@ -14003,16 +13942,14 @@
     "date": "2026-12-07T20:06:03.829Z"
   },
   {
-    "number": "أداة",
     "slug": "../tools/random-name-password-generator",
-    "title": "Plan أداة8",
+    "title": "Random Name",
     "date": "2026-12-07T07:00:00.000Z",
     "kind": "tool"
   },
   {
-    "number": "أداة",
     "slug": "../tools/rating-decay-calculator",
-    "title": "Plan أداة8",
+    "title": "RatingDecay",
     "date": "2026-12-08T07:00:00.000Z",
     "kind": "tool"
   },
@@ -14042,9 +13979,8 @@
     "date": "2026-12-08T18:57:56.423Z"
   },
   {
-    "number": "أداة",
     "slug": "../tools/debt-payoff-planner",
-    "title": "Plan أداة8",
+    "title": "PayoffPath",
     "date": "2026-12-08T07:00:00.000Z",
     "kind": "tool"
   },
@@ -14085,9 +14021,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/notice-period-calculator",
-    "title": "Plan أداة8",
+    "title": "NoticeDay",
     "date": "2026-12-09T07:00:00.000Z",
     "kind": "tool"
   },
@@ -14149,9 +14084,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/barbell-plate-calculator",
-    "title": "Plan أداة8",
+    "title": "PlateBalance",
     "date": "2026-12-09T07:00:00.000Z",
     "kind": "tool"
   },
@@ -14200,9 +14134,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/chore-rotation-planner",
-    "title": "Plan أداة8",
+    "title": "ChoreTurn",
     "date": "2026-12-10T07:00:00.000Z",
     "kind": "tool"
   },
@@ -14245,9 +14178,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/instant-text-statistics",
-    "title": "Plan أداة8",
+    "title": "Instant Text",
     "date": "2026-12-10T07:00:00.000Z",
     "kind": "tool"
   },
@@ -14258,9 +14190,8 @@
     "date": "2026-12-10T23:23:08.723Z"
   },
   {
-    "number": "أداة",
     "slug": "../tools/wallpaper-roll-calculator",
-    "title": "Plan أداة8",
+    "title": "WallRoll",
     "date": "2026-12-11T07:00:00.000Z",
     "kind": "tool"
   },
@@ -14321,9 +14252,8 @@
     "date": "2026-12-11T23:51:51.004Z"
   },
   {
-    "number": "أداة",
     "slug": "../tools/tone-frequency-generator",
-    "title": "Plan أداة8",
+    "title": "ToneTuner",
     "date": "2026-12-12T07:00:00.000Z",
     "kind": "tool"
   },
@@ -14385,9 +14315,8 @@
     ]
   },
   {
-    "number": "أداة",
     "slug": "../tools/packing-list-generator",
-    "title": "Plan أداة8",
+    "title": "PackPilot",
     "date": "2026-12-12T07:00:00.000Z",
     "kind": "tool"
   },
@@ -14432,7 +14361,7 @@
   {
     "number": 905,
     "slug": "905",
-    "title": "Plan E18a613aa5 — خطة مشروع كاملة",
+    "title": "LocalForge — خطة مشروع كاملة",
     "date": "2026-12-12T15:50:21.672Z",
     "scoutId": "e18a613aa5",
     "langs": [

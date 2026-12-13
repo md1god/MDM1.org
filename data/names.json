@@ -845,7 +845,6 @@
  "pages/97": "VoicePolish",
  "pages/98": "HireScreen",
  "pages/99": "ShellTasks",
- "pages/أداة": "Plan أداة8",
  "tools/age-calculator": "AgeGauge",
  "tools/airport-time-planner": "GateReady",
  "tools/arabic-english-digits-converter": "DigitSwap",
@@ -903,5 +902,6 @@
  "tools/vim-command-finder": "VimLookup",
  "tools/water-intake-calculator": "HydrateGauge",
  "tools/work-hours-calculator": "ShiftTally",
- "tools/zip-extract-browser": "ZipUnpack"
+ "tools/zip-extract-browser": "ZipUnpack",
+ "pages/905": "LocalForge"
 }

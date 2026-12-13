@@ -56,10 +56,15 @@ def plans():
         return []
     out = []
     for e in reg:
+        if e.get("kind") == "tool":
+            continue
+        num = str(e.get("number", ""))
+        if not num.isdigit():
+            continue
         t = (e.get("title") or "").strip()
         name = t.split(" — ")[0].strip()
-        if name and (ROOT / "pages" / f"{e['number']}.html").exists():
-            out.append((e["number"], name))
+        if name and (ROOT / "pages" / f"{num}.html").exists():
+            out.append((num, name))
     return sorted(out, key=lambda x: (x[1].lower(), x[0]))
 
 

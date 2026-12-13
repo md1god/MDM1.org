@@ -26,7 +26,7 @@ ARABIC = "Arabic"
 def plans():
     """Ordered list of (number, title) for every plan page, oldest first."""
     reg = json.load(open(REG, encoding="utf-8"))
-    out = [(str(x["number"]), x["title"]) for x in reg if MARK in str(x.get("title", ""))]
+    out = [(str(x["number"]), x["title"]) for x in reg if MARK in str(x.get("title", "")) and str(x.get("number", "")).isdigit()]
     return sorted(out, key=lambda p: int(p[0]) if p[0].isdigit() else 10**9)
 
 

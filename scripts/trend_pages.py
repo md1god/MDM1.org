@@ -103,10 +103,20 @@ def publish_files(d):
         li = f'      <li class="tl-item" data-tool="{t["slug"]}">\n        <div class="tl-date">أداة</div>\n        <div class="tl-title"><a href="../tools/{t["slug"]}.html" class="glow-gold">{E(t.get("h1") or t["title"])}</a></div>\n        <div class="tl-text">{t["date"]}</div>\n      </li>\n'
         s = s.replace('<ul class="timeline reveal">\n', '<ul class="timeline reveal">\n' + li, 1)
     wr(p, s)
+    # Registry tool entries are list markers for pages/index.html, not numbered pages.
+    # Keep their titles in sync with the real tool names and never store a page number.
     reg = json.load(open("pages-registry.json", encoding="utf-8"))
+    by_slug = {t["slug"]: (t.get("h1") or t["title"]) for t in d["tools"]}
+    for r in reg:
+        if r.get("kind") != "tool":
+            continue
+        slug = str(r.get("slug", "")).replace("../tools/", "").replace(".html", "")
+        if slug in by_slug:
+            r["title"] = by_slug[slug]
+        r.pop("number", None)
     for t in d["tools"]:
         if not any(r.get("slug") == f"../tools/{t['slug']}" for r in reg):
-            reg.append({"number": "أداة", "slug": f"../tools/{t['slug']}", "title": t.get("h1") or t["title"], "date": t["date"] + "T07:00:00.000Z", "kind": "tool"})
+            reg.append({"slug": f"../tools/{t['slug']}", "title": t.get("h1") or t["title"], "date": t["date"] + "T07:00:00.000Z", "kind": "tool"})
     wr("pages-registry.json", json.dumps(reg, ensure_ascii=False, indent=2))
 
 def get(url, token=None):
