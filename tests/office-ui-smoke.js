@@ -79,6 +79,29 @@ async function openOfficeTab(page, mobile) {
   }
 }
 
+function installApiSpy(page) {
+  return page.addInitScript(() => {
+    window.__apiCalls = [];
+    const nativeFetch = window.fetch.bind(window);
+    window.fetch = function (input, init) {
+      const url = typeof input === 'string' ? input : (input && input.url) || '';
+      if (String(url).includes('/api/')) {
+        let body = null;
+        try { body = init && init.body ? JSON.parse(init.body) : null; } catch (error) {}
+        window.__apiCalls.push({ url: String(url), method: (init && init.method) || 'GET', body });
+      }
+      return nativeFetch(input, init);
+    };
+  });
+}
+function routeMockApi(page, data) {
+  return page.route('**/api/**', (route) => {
+    const url = route.request().url();
+    const body = url.includes('/api/bootstrap') ? data : {};
+    return route.fulfill({ status: 200, contentType: 'application/json; charset=utf-8', body: JSON.stringify(body) });
+  });
+}
+
 function mockedIndex(html, data, autofillValue) {
   /* Optionally emulate Chrome restoring an old form value after boot: the
      input event has no user focus, exactly like the reported bug. */
@@ -174,6 +197,8 @@ function mockedIndex(html, data, autofillValue) {
     page.on('pageerror', (e) => errs.push(e.message));
     page.on('dialog', (d) => d.dismiss());
     await page.route('**/office/index.html*', (route) => route.fulfill({ contentType: 'text/html; charset=utf-8', body: mockedIndex(html, data) }));
+    await installApiSpy(page);
+    await routeMockApi(page, data);
     await page.goto(base + '/office/index.html');
     /* The default landing page is the Today command center. Open the visual
        office explicitly before asserting its employee desks. */
@@ -213,14 +238,22 @@ function mockedIndex(html, data, autofillValue) {
     if (reduced.transition !== '0s') fail(label + ': reduced-motion mode did not disable workspace animation (' + reduced.transition + ')');
     else ok('reduced-motion mode disables workspace animation');
     /* The 3D scene populates employees/tasks asynchronously after the first
-       frames. Wait for that population (bounded) instead of sampling once,
-       which flaked on slower runners/viewports (tablet). Assertions below
-       still require the populated scene. */
-    await page.waitForFunction(() => !!window.MDM1Office3D && window.MDM1Office3D.status().employees > 0 && window.MDM1Office3D.status().activeTasks > 0 && document.querySelectorAll('#office3dNameplates button').length > 0, { timeout: 15000 }).catch(() => {});
+       frames. Wait for that hydration (bounded) instead of sampling once,
+       which flaked on slower runners/viewports. Assertions below still
+       require the populated, non-idle scene. */
+    const sceneReadyForFixture = await page.waitForFunction(() => {
+      const api = window.MDM1Office3D && window.MDM1Office3D.status();
+      const idle = document.getElementById('office3dIdlePrompt');
+      return Boolean(api && api.employees > 0 && api.activeTasks > 0 && idle && idle.hidden && document.querySelectorAll('#office3dNameplates button').length > 0);
+    }, undefined, { timeout: 15000 }).then(() => true).catch(() => false);
+    if (!sceneReadyForFixture) fail(label + ': 3D office did not sync fixture employees/tasks before the idle prompt check');
     const idleHidden = await page.evaluate(() => document.getElementById('office3dIdlePrompt')?.hidden);
     if (!idleHidden) fail(label + ': idle-work prompt appears despite open tasks in the fixture');
     else ok('idle-work prompt stays hidden while real tasks are open');
-    const scene = await page.waitForFunction(() => !!window.MDM1Office3D && !!document.getElementById('office3dCanvas') && window.MDM1Office3D.status().framesRendered > 0, { timeout: 10000 }).then(() => true).catch(() => false);
+    const scene = await page.waitForFunction(() => {
+      const api = window.MDM1Office3D && window.MDM1Office3D.status();
+      return Boolean(api && api.framesRendered > 0 && api.employees > 0 && document.getElementById('office3dCanvas'));
+    }, undefined, { timeout: 10000 }).then(() => true).catch(() => false);
     if (!scene) fail(label + ': 3D office viewer did not load');
     else {
       const info = await page.evaluate(() => ({ canvas: !!document.querySelector('#office3dShell canvas'), names: document.querySelectorAll('#office3dNameplates button').length, controls: !!document.getElementById('office3dReset'), api: window.MDM1Office3D.status() }));
@@ -369,6 +402,8 @@ function mockedIndex(html, data, autofillValue) {
     const errs = [];
     page.on('pageerror', (e) => errs.push(e.message));
     await page.route('**/office/index.html*', (route) => route.fulfill({ contentType: 'text/html; charset=utf-8', body: mockedIndex(html, data, 'MD1office') }));
+    await installApiSpy(page);
+    await routeMockApi(page, data);
     await page.goto(base + '/office/index.html');
     await openOfficeTab(page, false);
     await page.waitForSelector('.office-room', { timeout: 10000 });
@@ -423,6 +458,8 @@ function mockedIndex(html, data, autofillValue) {
     };
   });
   await fallbackPage.route('**/office/index.html*', (route) => route.fulfill({ contentType: 'text/html; charset=utf-8', body: mockedIndex(html, data) }));
+    await installApiSpy(fallbackPage);
+    await routeMockApi(fallbackPage, data);
   await fallbackPage.goto(base + '/office/index.html');
   await openOfficeTab(fallbackPage, false);
   const fallbackReady = await fallbackPage.waitForFunction(() =>
@@ -452,6 +489,8 @@ function mockedIndex(html, data, autofillValue) {
   idleData.state.tasks = [];
   idleData.state.approvals = [];
   await idlePage.route('**/office/index.html*', (route) => route.fulfill({ contentType: 'text/html; charset=utf-8', body: mockedIndex(html, idleData) }));
+    await installApiSpy(idlePage);
+    await routeMockApi(idlePage, idleData);
   await idlePage.goto(base + '/office/index.html');
   await openOfficeTab(idlePage, false);
   await idlePage.waitForFunction(() => {
