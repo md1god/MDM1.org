@@ -33,9 +33,23 @@
   function notifyOn() {
     try { return typeof Notification !== 'undefined' && Notification.permission === 'granted' && settings.deviceNotify !== false; } catch (e) { return false; }
   }
+  /* One notification per event per day. The 60s debounce below only stopped
+     bursts; the same duty/approval re-fired on every render. Manual test
+     notifications are exempt so the owner can still check the permission. */
+  var NOTIFY_DAY_KEY = 'office.notify.day.v1';
+  function notifiedToday(tag) {
+    var key = String(tag || 'generic'), day = new Date().toISOString().slice(0, 10), seen = {};
+    try { seen = JSON.parse(localStorage.getItem(NOTIFY_DAY_KEY) || '{}') || {}; } catch (e) { seen = {}; }
+    Object.keys(seen).forEach(function (k) { if (String(seen[k]) !== day) delete seen[k]; });
+    if (seen[key] === day) return true;
+    seen[key] = day;
+    try { localStorage.setItem(NOTIFY_DAY_KEY, JSON.stringify(seen)); } catch (e) { /* storage full: still notify */ }
+    return false;
+  }
   function appNotify(title, body, tag) {
     if (!notifyOn()) return;
     var key = tag || title, now = Date.now();
+    if (key !== 'test' && notifiedToday(key)) return;
     if (notifyLast[key] && now - notifyLast[key] < 60000) return;
     notifyLast[key] = now;
     /* Land on the section the notification is about (approvals for anything

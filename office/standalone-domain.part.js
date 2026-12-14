@@ -360,7 +360,7 @@
       executionResult: null
     };
     state.approvals.unshift(item);
-    if (typeof appNotify === 'function') appNotify('📥 تحتاج موافقتك', item.title, 'approval');
+    if (typeof appNotify === 'function') appNotify('📥 تحتاج موافقتك', item.title, 'approval-' + item.id);
     /* Deterministic policy: a prompt cannot grant a tool the employee does
        not own. Blocked requests stay in the log but never become pending. */
     var policy = authorizeAction(item.agentId, item.actionType, item.payload || {});
