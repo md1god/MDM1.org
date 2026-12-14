@@ -839,7 +839,9 @@
  "pages/891": "EvoPlan",
  "pages/895": "CodeTrust",
  "pages/899": "GreenHorizon",
+ "pages/905": "LocalForge",
  "pages/906": "CarbonPath",
+ "pages/910": "EconLift",
  "pages/94": "MealSnap",
  "pages/96": "BuyerCue",
  "pages/97": "VoicePolish",
@@ -902,6 +904,5 @@
  "tools/vim-command-finder": "VimLookup",
  "tools/water-intake-calculator": "HydrateGauge",
  "tools/work-hours-calculator": "ShiftTally",
- "tools/zip-extract-browser": "ZipUnpack",
- "pages/905": "LocalForge"
+ "tools/zip-extract-browser": "ZipUnpack"
 }
