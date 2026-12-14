@@ -159,9 +159,16 @@ async function runAutofix(env, args) {
   return 'Triggered ' + AUTOFIX_WORKFLOW + ' on main in ' + AUTOFIX_REPO + '. This only starts a workflow run; it does not merge or deploy. Check repo_status for the result.';
 }
 
+/* Loop instead of /\/+$/, which backtracks polynomially on long runs of '/'. */
+function trimSlashes(value) {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === '/') end -= 1;
+  return value.slice(0, end);
+}
+
 function supabaseConfig(env) {
   return {
-    url: need(env, 'SUPABASE_URL').replace(/\/+$/, ''),
+    url: trimSlashes(need(env, 'SUPABASE_URL')),
     key: need(env, 'SUPABASE_SERVICE_ROLE_KEY')
   };
 }
