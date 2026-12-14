@@ -8,3 +8,6 @@ tests/.models/
 apps/manifests/
 tools/manifests/
 data/app-manifests.json
+
+# Local native helper binaries must never be committed
+Explorer/bridge/native/*.exe
