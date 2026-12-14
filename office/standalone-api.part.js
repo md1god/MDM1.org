@@ -1395,7 +1395,7 @@
             siteResearch.context +
             '\n\nاستخدمي هذه البيانات لتسمية منتجات حقيقية وروابطها. ميّزي بين تطبيق منشور، مشروع قيد البناء، وخدمة منشورة. لا تدّعي وجود اشتراك مستضاف إن كان التطبيق يعمل محلياً.';
         }
-        return aiGenerate({ agentId: agent.id, messages: history, memories: memories, extraContext: extra }).then(function (r) {
+        return aiGenerate({ agentId: agent.id, messages: history, memories: memories, extraContext: extra, forceProvider: b.provider === 'gemini' ? 'gemini' : undefined }).then(function (r) {
           return executeLedgerEntry(ledger.id).then(function (summary) {
             ledger.mode = r.mode; ledger.model = r.model; ledger.warning = r.warning || null;
             ledger.siteResearch = siteResearch ? {

@@ -613,7 +613,7 @@
       if (q('ocGroqModel')) q('ocGroqModel').innerHTML = g.html;
       if (q('ocOrModel')) q('ocOrModel').innerHTML = o.html;
       if (q('ocOpenaiModel')) q('ocOpenaiModel').innerHTML = ai.html;
-  var gm = optionList(r[5] && r[5].models || [], settings.geminiModel, r[5] && r[5].free || []);
+  var gm = liveOptions(providerCache.gemini, settings.geminiModel);
   if (q('ocGeminiModel')) q('ocGeminiModel').innerHTML = gm.html;
       var lab = q('ocLabProvider') ? q('ocLabProvider').value : 'local';
       var labCache = lab === 'local' ? providerCache.local : lab === 'zen' ? providerCache.zen : lab === 'groq' ? providerCache.groq : lab === 'openai' ? providerCache.openai : providerCache.openrouter;

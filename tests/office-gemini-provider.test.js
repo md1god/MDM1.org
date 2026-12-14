@@ -26,6 +26,7 @@ const rawSrc = slice('function aiGenerateRaw', '/* Single instrumented entry poi
 function makeSandbox(responses, extra) {
   const calls = [];
   const settings = Object.assign({
+    modelOverrides: {},
     geminiBase: 'https://generativelanguage.googleapis.com/v1beta',
     geminiModel: '',
     freeOnly: true
@@ -65,9 +66,8 @@ function makeSandbox(responses, extra) {
     quotaRelease: () => {},
     poolFor: (listing) => (listing.free || []).slice(),
     availableChain: (agentId, pool) => pool.slice(),
-    firstPreferred: (pool) => pool[0],
+    pickModel: (agentId, pool) => pool[0],
     estimateUsage: () => ({ inputTokens: 1, outputTokens: 1, totalTokens: 2, costUsd: 0 }),
-    recordRun: () => {},
     markUsage: () => {},
     markRateLimit: () => {},
     markModelError: () => {},

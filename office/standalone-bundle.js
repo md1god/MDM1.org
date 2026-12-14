@@ -2908,7 +2908,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
      Fallback for devices without WebGPU. The weights are downloaded only after
      the owner presses «تحميل النموذج المحلي» once; later sessions load them
      from the browser cache. Inference runs in a Web Worker. */
-  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261213pwa172';
+  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261214pwa173';
   var CPU_MODELS = {
     qwen: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', name: 'Qwen2.5-0.5B-Instruct', dtype: 'q8', bytes: 520e6, minMemory: 4, label: 'Qwen2.5 0.5B · عربي (~520MB)' },
     smol: { id: 'HuggingFaceTB/SmolLM2-135M-Instruct', name: 'SmolLM2-135M-Instruct', dtype: 'q8', bytes: 142e6, minMemory: 2, label: 'SmolLM2 135M · إنجليزي فقط (~140MB)' }
@@ -4235,7 +4235,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
           if (!listing.connected) return fallback(listing.error + (listing.corsHint ? ' (يبدو أن المتصفح يمنع الاتصال المباشر بـ Gemini/CORS.)' : ''));
           var pool = poolFor(listing, forcedModel);
           if (!pool.length) return fallback(settings.freeOnly ? 'لا توجد نماذج Gemini Flash مجانية متاحة الآن. غيّر النموذج يدويًا أو أوقف وضع المجاني فقط. ملاحظة: "المجاني" تقديري بالاسم وقد يُحاسَب عليه مشروع Google المفعّل بالفوترة.' : 'لا توجد نماذج Gemini متاحة.');
-          var chain = forcedModel ? [forcedModel] : availableChain(agent.id, pool, settings.geminiModel || firstPreferred(pool, agent), 'gemini');
+          var chain = forcedModel ? [forcedModel] : availableChain(agent.id, pool, pool.indexOf(settings.geminiModel) !== -1 ? settings.geminiModel : pickModel(agent.id, pool, settings.modelOverrides[agent.id], 'gemini'), 'gemini');
           var gemBase = String(settings.geminiBase || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '');
           function attempt(i) {
             if (i >= chain.length) return fallback('تعذر Gemini بعد عدة نماذج. جرّب لاحقًا أو بدّل المزوّد.');
@@ -4267,7 +4267,6 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
               var text = parts.map(function (p) { return p && p.text ? String(p.text) : ''; }).join('').trim();
               if (!text) { markModelError('gemini', id, 'رد فارغ'); return attempt(i + 1); }
               var out = { text: text, mode: 'live', provider: 'gemini', model: id, usage: estimateUsage(systemPrompt, messages, text, modelById(listing, id)) };
-              recordRun(agent.id, 'gemini', id, true);
               markUsage('gemini', id, out.usage);
               return out;
             }).catch(function (e) {
@@ -7847,7 +7846,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
             siteResearch.context +
             '\n\nاستخدمي هذه البيانات لتسمية منتجات حقيقية وروابطها. ميّزي بين تطبيق منشور، مشروع قيد البناء، وخدمة منشورة. لا تدّعي وجود اشتراك مستضاف إن كان التطبيق يعمل محلياً.';
         }
-        return aiGenerate({ agentId: agent.id, messages: history, memories: memories, extraContext: extra }).then(function (r) {
+        return aiGenerate({ agentId: agent.id, messages: history, memories: memories, extraContext: extra, forceProvider: b.provider === 'gemini' ? 'gemini' : undefined }).then(function (r) {
           return executeLedgerEntry(ledger.id).then(function (summary) {
             ledger.mode = r.mode; ledger.model = r.model; ledger.warning = r.warning || null;
             ledger.siteResearch = siteResearch ? {
@@ -9338,9 +9337,11 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     var a = apState(), agent = getAgent('web-research-team');
     apLog('أحلّل المشروع: ' + p.title + ' (' + (Object.keys(a.projectAssessments).length + 1) + '/' + a.scan.candidateCount + ')');
     a.currentProjectUrl = p.url; saveNow();
+    var pageText = '';
     return fetchPage(p.url).catch(function () {
       return { url: p.url, title: p.title, description: p.summary, headings: [], links: [], text: p.summary };
     }).then(function (page) {
+      pageText = String(page.text || '');
       var prompt = 'قيّم هذا المشروع التجاري بالاعتماد على الصفحة نفسها فقط، ثم جهّز طريقة بيع قابلة للتنفيذ. أعد JSON صالحاً فقط. لا تخترع مبيعات أو أسعاراً أو تكاليف. إذا لم يوجد نص صريح يثبت السعر والتكلفة فاجعل estimatedGrossProfitUsd=null وprofitEvidence فارغاً. الأرقام التالية تقييم نسبي من 0 إلى 100 وليست أرباحاً محققة: revenueClarity, readiness, marginPotential, audienceReach, evidenceStrength, deliveryEase. readinessLabel من: جاهز للبيع، يحتاج تخصيصاً، قيد التطوير، غير واضح. أخرج البنية: {"offer":"...","audience":"...","revenueClarity":0,"readiness":0,"marginPotential":0,"audienceReach":0,"evidenceStrength":0,"deliveryEase":0,"readinessLabel":"...","publishedPriceUsd":null,"estimatedGrossProfitUsd":null,"profitEvidence":"","confidence":0,"channels":["..."],"queries":["بحث عن شركات/أنشطة حقيقية محتملة كعملاء مع معلومات اتصال عامة"],"outreach":"مسودة فقط لا ترسلها","post":"مسودة فقط لا تنشرها","why":"سبب التقييم مع الدليل"}.\n\n' +
         'الهدف: ' + (a.goal || 'تحقيق مبيعات وربح من منتجات الموقع') + '\nالمشروع: ' + p.title + '\n' + pageContext(page);
       return aiGenerate({ agentId: agent ? agent.id : 'web-research-team', messages: [{ role: 'user', text: prompt }], _urlDone: true });
@@ -9355,7 +9356,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       };
       var score = APEngine.profitabilityScore ? APEngine.profitabilityScore(parts) : num(j.fit, 0);
       var evidence = String(j.profitEvidence || '').trim();
-      var evidenceVerified = Boolean(evidence && String(page.text || '').indexOf(evidence) !== -1);
+      var evidenceVerified = Boolean(evidence && pageText.indexOf(evidence) !== -1);
       var gross = evidenceVerified && j.estimatedGrossProfitUsd != null && isFinite(Number(j.estimatedGrossProfitUsd))
         ? Number(j.estimatedGrossProfitUsd) : null;
       var publishedPrice = evidenceVerified && j.publishedPriceUsd != null && isFinite(Number(j.publishedPriceUsd))
@@ -11919,7 +11920,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       if (q('ocGroqModel')) q('ocGroqModel').innerHTML = g.html;
       if (q('ocOrModel')) q('ocOrModel').innerHTML = o.html;
       if (q('ocOpenaiModel')) q('ocOpenaiModel').innerHTML = ai.html;
-  var gm = optionList(r[5] && r[5].models || [], settings.geminiModel, r[5] && r[5].free || []);
+  var gm = liveOptions(providerCache.gemini, settings.geminiModel);
   if (q('ocGeminiModel')) q('ocGeminiModel').innerHTML = gm.html;
       var lab = q('ocLabProvider') ? q('ocLabProvider').value : 'local';
       var labCache = lab === 'local' ? providerCache.local : lab === 'zen' ? providerCache.zen : lab === 'groq' ? providerCache.groq : lab === 'openai' ? providerCache.openai : providerCache.openrouter;
