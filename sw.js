@@ -1,5 +1,8 @@
 /* MDM1.org site service worker (homepage PWA).
    Stores the app shell and only the pages/assets actually visited.
+   Static assets (.css/.js/images/fonts) use stale-while-revalidate: the cached
+   copy is served instantly and refreshed in the background, so a deploy never
+   leaves a visitor stuck on an old file forever.
    office/, world/ and Explorer/ are intentionally bypassed: they keep their
    own runtimes and must not be affected by this worker. */
 var VERSION = '20261214-1';
