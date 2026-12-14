@@ -44,7 +44,17 @@
 .app .divider{margin:12px 0}
 .app-sec{display:block}
 .app-sec[hidden]{display:none}
-@media(max-width:640px){.app-nav button{min-width:calc(50% - 8px)}.app-kpi{min-width:calc(50% - 8px)}}</style>
+@media(max-width:640px){.app-nav button{min-width:calc(50% - 8px)}.app-kpi{min-width:calc(50% - 8px)}}
+#printArea{display:none}
+.barcode-box{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-top:12px}
+.barcode-box svg{max-width:100%;height:auto;background:#fff;border-radius:6px}
+@media print{
+  body.printing > *:not(#printArea){display:none !important}
+  body.printing #printArea{display:block !important;padding:16px;color:#000;background:#fff}
+  body.printing #printArea table{width:100%;border-collapse:collapse;margin:10px 0}
+  body.printing #printArea th,body.printing #printArea td{border:1px solid #000;padding:6px;text-align:right}
+  body.printing #printArea .muted{color:#444}
+}</style>
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "StockNest", "url": "https://mdm1.org/apps/browser-inventory-erp.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل يحتاج التطبيق إلى اتصال بالإنترنت أو خادم؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، يعمل بالكامل داخل المتصفح ويحفظ كل البيانات محلياً على جهازك باستخدام التخزين المحلي، ولا يرسل أي بيانات لأي جهة."}}, {"@type": "Question", "name": "كيف يُحسب الربح في التطبيق؟", "acceptedAnswer": {"@type": "Answer", "text": "عند حفظ فاتورة بيع يُحسب الربح لكل بند بطرح سعر التكلفة من سعر البيع مضروباً في الكمية، ثم تُجمع الأرباح وتظهر في لوحة التحكم وتقرير الأرباح."}}, {"@type": "Question", "name": "ماذا يحدث عند نقص كمية منتج عن حد التنبيه؟", "acceptedAnswer": {"@type": "Answer", "text": "يظهر عدد التنبيهات أعلى الصفحة، وتُدرج المنتجات الناقصة في لوحة التحكم وفي تقرير حالة المخزون مع تمييزها بلون مختلف."}}, {"@type": "Question", "name": "هل تختفي البيانات عند إغلاق المتصفح؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، تُحفظ البيانات تلقائياً عند كل عملية، وعند إعادة فتح الصفحة يقوم التطبيق بتحميلها من التخزين المحلي."}}, {"@type": "Question", "name": "كيف تعمل أدوار المستخدمين؟", "acceptedAnswer": {"@type": "Answer", "text": "اختر المستخدم الحالي من القائمة العلوية، فيتغير ما يمكنه الوصول إليه؛ المدير يرى كل شيء، والمحاسب يراه كله عدا إدارة المستخدمين، والكاشير ينشئ فواتيره ويعرض المنتجات والأطراف فقط."}}]}]}</script>
   <meta property="og:image" content="https://mdm1.org/images/apps/apps-browser-inventory-erp-card.png">
   <meta name="twitter:image" content="https://mdm1.org/images/apps/apps-browser-inventory-erp-card.png">
@@ -70,6 +80,10 @@
   <div class="row app-top">
     <label>المستخدم الحالي<select id="userSelect"></select></label>
     <span id="alertBadge" class="badge">تنبيهات نقص: 0</span>
+    <button id="btnExport" class="sec">⬇️ تصدير البيانات</button>
+    <button id="btnImport" class="sec">⬆️ استيراد البيانات</button>
+    <input id="importFile" type="file" accept="application/json,.json" hidden>
+    <span id="dataMsg" class="out"></span>
   </div>
   <div class="row app-nav">
     <button id="btnNavDash">لوحة التحكم</button>
@@ -111,6 +125,7 @@
     </div>
     <div id="prodMsg" class="out">لم تُضف منتجات بعد.</div>
     <div id="prodTable" class="app-table-wrap"></div>
+    <div id="barcodeBox" class="out" hidden></div>
   </section>
 
   <section id="secWarehouses" class="app-sec" hidden>
@@ -195,6 +210,7 @@
 </main>
 <!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="coop-bike-dispatch.html" style="color:var(--gold-bright);font-weight:700">تطبيق إدارة طلبات توصيل الدراجات للتعاونيات</a><span style="opacity:.75"> — تطبيق محلي لإدارة طلبات توصيل الطعام بالدراجات: أضف الطلبات، أسندها للسائقين تلقائيًا أو يدويًا، حسّن…</span></li><li style="margin:.5rem 0"><a href="hisabat-mahali-erp.html" style="color:var(--gold-bright);font-weight:700">إدارة الفواتير والعملاء محليًا</a><span style="opacity:.75"> — تطبيق RTL لإدارة الفواتير وعروض الأسعار والعملاء والمدفوعات وحفظها محليًا في المتصفح مع لوحة إحصائيات…</span></li><li style="margin:.5rem 0"><a href="lead-page-studio.html" style="color:var(--gold-bright);font-weight:700">أداة إدارة العملاء وإعداد صفحات الهبوط وتوليد رسائل المبيعات</a><span style="opacity:.75"> — ابدأ بإدخال بيانات العملاء المحتملين يدوياً أو عبر CSV، احصل على تقييم سريع لحالة كل موقع، صمم صفحات هبوط…</span></li><li style="margin:.5rem 0"><a href="leave-balance-tracker.html" style="color:var(--gold-bright);font-weight:700">إدارة الإجازات والعطلات والغيابات</a><span style="opacity:.75"> — تطبيق محلي لإدارة طلبات الإجازات ورصيدها وأيام المرض وساعات العمل الإضافي وعرضها في تقويم مع إمكانية تصدير…</span></li><li style="margin:.5rem 0"><a href="local-produce-marketplace.html" style="color:var(--gold-bright);font-weight:700">سوق المنتجات الطازجة: إدارة المزارعين والمخزون والفواتير</a><span style="opacity:.75"> — أضف منتجات المزارعين، تبّع المخزون تلقائياً، أنشئ سلة شراء وفاتورة قابلة للطباعة، واستعرض تقارير المبيعات…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
 <footer class="page-footer">✦ MDM1 · 2026-10-14 ✦</footer>
+<div id="printArea"></div>
 <script src="../js/global.js"></script>
 <script>
 (function(){
@@ -222,6 +238,140 @@ function permText(r){return r==='admin'?'كل الوصول':(r==='accountant'?'�
 
 function save(){try{localStorage.setItem(LSKEY,JSON.stringify(db));}catch(e){}}
 function load(){try{var s=localStorage.getItem(LSKEY);if(s){var d=JSON.parse(s);if(d&&d.products){db=d;if(!db.seq)db.seq={};}}}catch(e){}}
+
+/* ── data portability, barcode and invoice printing (pure helpers) ──────
+   Tested directly by tests/inventory-erp.test.js. */
+function exportPayload(source){
+  return {app:'StockNest',version:1,exportedAt:new Date().toISOString(),db:source};
+}
+function importPayload(text){
+  var d;
+  try{d=JSON.parse(String(text||''));}catch(e){return {ok:false,error:'الملف ليس JSON صالحًا.'};}
+  var src=d&&d.db?d.db:d;
+  if(!src||typeof src!=='object'||!Array.isArray(src.products)||!Array.isArray(src.warehouses)||!Array.isArray(src.invoices)||!Array.isArray(src.parties)){
+    return {ok:false,error:'بنية النسخة غير معروفة (products/warehouses/invoices/parties مطلوبة).'};
+  }
+  return {ok:true,db:{
+    products:src.products,warehouses:src.warehouses,invoices:src.invoices,parties:src.parties,
+    payments:Array.isArray(src.payments)?src.payments:[],
+    expenses:Array.isArray(src.expenses)?src.expenses:[],
+    users:Array.isArray(src.users)&&src.users.length?src.users:[{id:'u_1',name:'مدير النظام',role:'admin'}],
+    seq:(src.seq&&typeof src.seq==='object')?src.seq:{}
+  }};
+}
+/* Code 39: 5 bars + 4 spaces, exactly 3 wide elements. The bars are a
+   two-out-of-five code (weights 1,2,4,7,0); the single wide space selects the
+   character group. $ / + % use five narrow bars and three wide spaces. */
+var C39_BARS={1:[1,5],2:[2,5],3:[1,2],4:[3,5],5:[1,3],6:[2,3],7:[4,5],8:[1,4],9:[2,4],10:[3,4]};
+function code39Elements(ch){
+  ch=String(ch||'').toUpperCase();
+  if(ch.length!==1)return null;
+  var bars=[0,0,0,0,0],spaces=[0,0,0,0],special='$/+%';
+  if(special.indexOf(ch)>=0){
+    /* Three wide spaces: only the position of the single narrow space varies. */
+    spaces=[1,1,1,1];
+    spaces[special.indexOf(ch)]=0;
+  }else{
+    var v=0,group=0,digits='123456789';
+    if(digits.indexOf(ch)>=0){v=digits.indexOf(ch)+1;group=2;}
+    else if(ch==='0'){v=10;group=2;}
+    else if(ch>='A'&&ch<='J'){v=ch.charCodeAt(0)-64;group=3;}
+    else if(ch>='K'&&ch<='T'){v=ch.charCodeAt(0)-74;group=4;}
+    else if(ch>='U'&&ch<='Z'){v=ch.charCodeAt(0)-84;group=1;}
+    else if(ch==='-'){v=7;group=1;}
+    else if(ch==='.'){v=8;group=1;}
+    else if(ch===' '){v=9;group=1;}
+    else if(ch==='*'){v=10;group=1;}
+    else return null;
+    (C39_BARS[v]||[]).forEach(function(p){bars[p-1]=1;});
+    spaces[group-1]=1;
+  }
+  var out=[];
+  for(var i=0;i<5;i++){out.push(bars[i]?'w':'n');if(i<4)out.push(spaces[i]?'w':'n');}
+  return out;
+}
+function barcodeSvg(text,opts){
+  opts=opts||{};
+  var raw=String(text||'').toUpperCase().replace(/[^0-9A-Z\-. $/+%]/g,'');
+  if(!raw)return '';
+  var module=2,height=opts.height||56,quiet=10,x=quiet,rects=[];
+  ('*'+raw+'*').split('').forEach(function(c){
+    var els=code39Elements(c);
+    if(!els)return;
+    els.forEach(function(k,i){
+      var w=(k==='w'?3:1)*module;
+      if(i%2===0)rects.push('<rect x="'+x+'" y="0" width="'+w+'" height="'+height+'"/>');
+      x+=w;
+    });
+    x+=module;
+  });
+  var total=x+quiet;
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="'+total+'" height="'+(height+18)+'" viewBox="0 0 '+total+' '+(height+18)+'" role="img" aria-label="Code 39 '+esc(raw)+'"><rect width="100%" height="100%" fill="#fff"/><g fill="#000">'+rects.join('')+'</g><text x="'+(total/2)+'" y="'+(height+14)+'" text-anchor="middle" font-family="monospace" font-size="12">'+esc(raw)+'</text></svg>';
+}
+function invoicePrintHtml(inv,parties){
+  inv=inv||{};parties=parties||[];
+  var party='-';
+  parties.forEach(function(p){if(p.id===inv.partyId)party=p.name;});
+  var rows=(inv.items||[]).map(function(it,i){
+    return '<tr><td>'+(i+1)+'</td><td>'+esc(it.name)+'</td><td>'+num(it.qty)+'</td><td>'+money(it.price)+'</td><td>'+money(num(it.qty)*num(it.price))+'</td></tr>';
+  }).join('');
+  return '<div class="print-inv"><h2>StockNest — '+(inv.type==='sale'?'فاتورة بيع':'فاتورة شراء')+'</h2>'+
+    '<p>رقم الفاتورة: '+esc(inv.id)+' · التاريخ: '+esc(inv.date)+'</p>'+
+    '<p>الطرف: '+esc(party)+'</p>'+
+    '<table><thead><tr><th>#</th><th>المنتج</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+    '<h3>الإجمالي: '+money(inv.total)+'</h3>'+
+    '<p class="muted">MDM1 · StockNest · mdm1.org</p></div>';
+}
+/* ── end pure helpers ── */
+
+function exportData(){
+  var blob=new Blob([JSON.stringify(exportPayload(db),null,2)],{type:'application/json'});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');
+  a.href=url;a.download='stocknest-backup-'+today()+'.json';
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  setTimeout(function(){URL.revokeObjectURL(url);},1000);
+  setMsg('dataMsg','تم تصدير نسخة كاملة من البيانات.','ok');
+}
+function importData(file){
+  if(!file)return;
+  var reader=new FileReader();
+  reader.onload=function(){
+    var res=importPayload(String(reader.result||''));
+    if(!res.ok){setMsg('dataMsg','فشل الاستيراد: '+res.error,'err');return;}
+    if(!window.confirm('سيتم استبدال البيانات الحالية بالنسخة المستوردة. هل تريد المتابعة؟'))return;
+    db=res.db;
+    if(!db.users.length)db.users=[{id:uid('u'),name:'مدير النظام',role:'admin'}];
+    currentUser=db.users[0];
+    save();applyPermissions();renderAll();
+    setMsg('dataMsg','تم استيراد البيانات بنجاح.','ok');
+  };
+  reader.onerror=function(){setMsg('dataMsg','تعذر قراءة الملف.','err');};
+  reader.readAsText(file,'utf-8');
+}
+function showBarcode(id){
+  var p=findProduct(id),box=$('barcodeBox');
+  if(!p||!box)return;
+  var code=p.sku||('P'+String(p.id).replace(/[^0-9]/g,''));
+  box.hidden=false;
+  box.innerHTML='<div class="barcode-box">'+barcodeSvg(code)+'<button class="sec" data-print-barcode="'+esc(p.id)+'">طباعة الباركود</button></div>';
+}
+function printAreaHtml(html){
+  var area=$('printArea');if(!area)return;
+  area.innerHTML=html;
+  document.body.classList.add('printing');
+  try{window.print();}finally{setTimeout(function(){document.body.classList.remove('printing');area.innerHTML='';},500);}
+}
+function printBarcode(id){
+  var p=findProduct(id);if(!p)return;
+  printAreaHtml(barcodeSvg(p.sku||('P'+String(p.id).replace(/[^0-9]/g,''))) + '<p>'+esc(p.name)+'</p>');
+}
+function printInvoice(id){
+  var inv=null;
+  db.invoices.forEach(function(x){if(x.id===id)inv=x;});
+  if(!inv){setMsg('invMsg','الفاتورة غير موجودة.','err');return;}
+  printAreaHtml(invoicePrintHtml(inv,db.parties));
+}
 function seed(){
   if(db.products.length||db.warehouses.length||db.parties.length)return;
   db.warehouses=[{id:uid('wh'),name:'المخزن الرئيسي'},{id:uid('wh'),name:'فرع المعادي'}];
@@ -321,7 +471,7 @@ function renderProducts(){
     var low=num(p.qty)<=num(p.min);
     h+='<tr><td>'+esc(p.name)+'</td><td>'+esc(p.sku||'-')+'</td><td>'+esc(whName(p.wh))+'</td><td>'+num(p.qty)+'</td><td>'+num(p.min)+'</td><td>'+money(p.price)+'</td>';
     h+='<td>'+(low?'<span class="badge app-low">نقص</span>':'<span class="badge">متوفر</span>')+'</td>';
-    h+='<td><button class="sec" data-del="p" data-id="'+esc(p.id)+'">حذف</button></td></tr>';
+    h+='<td><button class="sec" data-barcode="'+esc(p.id)+'">باركود</button> <button class="sec" data-del="p" data-id="'+esc(p.id)+'">حذف</button></td></tr>';
   });
   h+='</tbody></table>';t.innerHTML=h;
 }
@@ -352,9 +502,9 @@ function renderInvoices(){
   fillInvParty();fillInvProduct();
   var t=$('invTable');if(!t)return;
   if(!db.invoices.length){t.innerHTML='<div class="out">لم تُسجّل فواتير بعد.</div>';return;}
-  var h='<table><thead><tr><th>النوع</th><th>الطرف</th><th>التاريخ</th><th>عدد البنود</th><th>الإجمالي</th></tr></thead><tbody>';
+  var h='<table><thead><tr><th>النوع</th><th>الطرف</th><th>التاريخ</th><th>عدد البنود</th><th>الإجمالي</th><th>إجراء</th></tr></thead><tbody>';
   db.invoices.slice().reverse().forEach(function(inv){
-    h+='<tr><td>'+(inv.type==='sale'?'بيع':'شراء')+'</td><td>'+esc(partyName(inv.partyId))+'</td><td>'+esc(inv.date)+'</td><td>'+inv.items.length+'</td><td>'+money(inv.total)+'</td></tr>';
+    h+='<tr><td>'+(inv.type==='sale'?'بيع':'شراء')+'</td><td>'+esc(partyName(inv.partyId))+'</td><td>'+esc(inv.date)+'</td><td>'+inv.items.length+'</td><td>'+money(inv.total)+'</td><td><button class="sec" data-print-inv="'+esc(inv.id)+'">طباعة</button></td></tr>';
   });
   h+='</tbody></table>';t.innerHTML=h;
 }
@@ -551,6 +701,9 @@ function wire(){
   $('btnAddLine').addEventListener('click',addLine);
   $('btnClearCart').addEventListener('click',function(){cart=[];renderCart();setMsg('invMsg','تم إفراغ بنود الفاتورة.','');});
   $('btnSaveInvoice').addEventListener('click',saveInvoice);
+  $('btnExport').addEventListener('click',exportData);
+  $('btnImport').addEventListener('click',function(){var f=$('importFile');if(f)f.click();});
+  $('importFile').addEventListener('change',function(e){importData(e.target.files&&e.target.files[0]);this.value='';});
   $('btnRepAll').addEventListener('click',renderReports);
   $('invType').addEventListener('change',fillInvParty);
   $('invProduct').addEventListener('change',function(){
@@ -567,6 +720,12 @@ function wire(){
     if(!el||!el.getAttribute)return;
     var del=el.getAttribute('data-del');
     if(del){handleDelete(del,el.getAttribute('data-id'));return;}
+    var bc=el.getAttribute('data-barcode');
+    if(bc){showBarcode(bc);return;}
+    var pbc=el.getAttribute('data-print-barcode');
+    if(pbc){printBarcode(pbc);return;}
+    var pinv=el.getAttribute('data-print-inv');
+    if(pinv){printInvoice(pinv);return;}
     var ci=el.getAttribute('data-cart');
     if(ci!==null&&ci!==undefined){
       var idx=parseInt(ci,10);
@@ -586,6 +745,7 @@ function init(){
   show('dash');
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+window.InventoryERP={exportPayload:exportPayload,importPayload:importPayload,code39Elements:code39Elements,barcodeSvg:barcodeSvg,invoicePrintHtml:invoicePrintHtml};
 })();
 </script>
 </body>
