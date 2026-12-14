@@ -29,12 +29,15 @@ export function unauthorized(request) {
   });
 }
 
-/* Only https redirects (or localhost during development) are accepted. */
+/* Registration is open, and GitHub skips its prompt for an app the owner already
+   approved, so a code may only be sent back to the known MCP clients. Otherwise a
+   link sent to the owner would hand a token to whoever registered the client. */
+const REDIRECT_HOSTS = ['claude.ai', 'claude.com', 'chatgpt.com'];
 export function validateRedirectUri(uri) {
   let u;
   try { u = new URL(String(uri)); } catch { return false; }
   if (u.username || u.password || u.hash) return false;
-  if (u.protocol === 'https:') return true;
+  if (u.protocol === 'https:') return REDIRECT_HOSTS.includes(u.host);
   if (u.protocol === 'http:' && (u.hostname === 'localhost' || u.hostname === '127.0.0.1')) return true;
   return false;
 }
@@ -75,7 +78,7 @@ export async function handleRegister(request, env) {
   try { body = await request.json(); } catch { return json({ error: 'invalid_client_metadata' }, 400); }
   const uris = Array.isArray(body.redirect_uris) ? body.redirect_uris.map(String) : [];
   if (!uris.length || uris.length > 5 || !uris.every(validateRedirectUri)) {
-    return json({ error: 'invalid_redirect_uri', error_description: 'redirect_uris must be 1-5 https URLs (http only for localhost).' }, 400);
+    return json({ error: 'invalid_redirect_uri', error_description: 'redirect_uris must be 1-5 URLs on claude.ai, claude.com or chatgpt.com (http only for localhost).' }, 400);
   }
   const name = String(body.client_name || 'MCP client').slice(0, 100);
   const clientId = await signPayload(secret, {

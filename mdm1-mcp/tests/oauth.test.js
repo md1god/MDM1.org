@@ -84,3 +84,10 @@ test('requireOwner rejects missing, forged and non-owner tokens', async () => {
   const other = await signPayload(SECRET, { p: 'token', sub: 'someone-else', exp: Math.floor(Date.now() / 1000) + 600 });
   assert.ok((await requireOwner(new Request('https://mcp.test/mcp', { headers: { authorization: 'Bearer ' + other } }), env)).error);
 });
+
+test('a redirect to any other site is rejected', async () => {
+  const { validateRedirectUri } = await import('../src/oauth.js');
+  assert.equal(validateRedirectUri('https://claude.ai/api/mcp/auth_callback'), true);
+  assert.equal(validateRedirectUri('https://evil.example/cb'), false);
+  assert.equal(validateRedirectUri('https://claude.ai.evil.example/cb'), false);
+});
