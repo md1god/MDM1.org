@@ -1456,6 +1456,24 @@ document.getElementById('hireForm').addEventListener('submit',async e=>{e.preven
 document.getElementById('memoForm').addEventListener('submit',async e=>{e.preventDefault();await api('/api/memos',{method:'POST',body:JSON.stringify({fromId:document.getElementById('memoFromSelect').value,toId:document.getElementById('memoToSelect').value,subject:document.getElementById('memoSubjectInput').value,body:document.getElementById('memoBodyInput').value})});document.getElementById('memoModal').classList.add('hidden');document.getElementById('memoForm').reset();await bootstrap()});
 document.getElementById('ledgerForm').addEventListener('submit',async e=>{e.preventDefault();await api('/api/ledger/add',{method:'POST',body:JSON.stringify({type:document.getElementById('ledgerTypeSelect').value,title:document.getElementById('ledgerTitleInput').value,amountUsd:document.getElementById('ledgerAmountInput').value,project:document.getElementById('ledgerProjectInput').value,notes:document.getElementById('ledgerNotesInput').value})});document.getElementById('ledgerModal').classList.add('hidden');document.getElementById('ledgerForm').reset();await bootstrap()});
 document.getElementById('customerForm').addEventListener('submit',async e=>{e.preventDefault();await api('/api/customers',{method:'POST',body:JSON.stringify({name:document.getElementById('custNameInput').value,contactName:document.getElementById('custContactInput').value,email:document.getElementById('custEmailInput').value,projectTitle:document.getElementById('custProjectInput').value,totalValueUsd:document.getElementById('custValueInput').value,stage:document.getElementById('custStageSelect').value,notes:document.getElementById('custNotesInput').value})});document.getElementById('customerModal').classList.add('hidden');document.getElementById('customerForm').reset();await bootstrap()});
+document.getElementById('bulkCustomerForm')?.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const input=document.getElementById('bulkCustomerInput'),status=document.getElementById('bulkCustomerStatus');
+  const known=new Set((D.state.customers||[]).map(c=>String(c.email||c.name||'').toLowerCase()));
+  let added=0,skipped=0;
+  for(const line of input.value.split(/\n+/)){
+    const [name,email,...rest]=line.split(',').map(x=>x.trim());
+    if(!name)continue;
+    const key=String(email||name).toLowerCase();
+    if(known.has(key)){skipped++;continue}
+    known.add(key);
+    await api('/api/customers',{method:'POST',body:JSON.stringify({name,email:email||'',notes:rest.join(', '),projectTitle:'إصلاح موقع',totalValueUsd:49,stage:'عميل محتمل'})});
+    added++;
+  }
+  input.value='';
+  status.textContent=`✅ أضيف ${added}`+(skipped?` — وتخطيت ${skipped} موجودين`:'');
+  await bootstrap();
+});
 document.getElementById('awardForm').addEventListener('submit',async e=>{e.preventDefault();await api('/api/gamification/award',{method:'POST',body:JSON.stringify({agentId:document.getElementById('awardAgentSelect').value,points:document.getElementById('awardPointsInput').value,reason:document.getElementById('awardReasonInput').value})});document.getElementById('awardModal').classList.add('hidden');document.getElementById('awardForm').reset();await bootstrap()});
 
 document.getElementById('branchForm').addEventListener('submit',async e=>{e.preventDefault();const n=document.getElementById('branchNameInput').value.trim();if(!n)return;try{const r=await api('/api/sandbox/branch',{method:'POST',body:JSON.stringify({name:n})});alert(`تم إنشاء الفرع: ${r.branch}`);renderSandbox();}catch(e){alert(e.message)}});
