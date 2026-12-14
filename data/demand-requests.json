@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-14T17:16:00Z",
+  "generated_at": "2026-12-14T17:26:00Z",
   "source": "browser-scan",
   "window_days": 7,
   "requests": [
@@ -16,6 +16,34 @@
         "https://mdm1.org/apps/diff-risk-compass.html"
       ],
       "notes": "Code & Handover Audit لمشروع Laravel + Next.js، بوصول قراءة فقط إلى GitHub. 38 عرضًا وقت التسجيل."
+    },
+    {
+      "id": "freelancer-cafe-mgmt",
+      "url": "https://www.freelancer.com/projects/database-management/build-modern-cafe-management-system",
+      "platform": "Freelancer.com",
+      "title": "Build Modern Cafe Management System",
+      "posted_at": "2026-12-14",
+      "budget": "₹12,500–37,500 INR (الدفع عند التسليم)",
+      "status": "open",
+      "matches": [
+        "https://mdm1.org/apps/browser-inventory-erp.html",
+        "https://mdm1.org/apps/offline-shop-pos.html"
+      ],
+      "notes": "مفتوح، ينتهي خلال 6 أيام. نظام كافيه ويب: مخزون ومبيعات ولوحة تحكم. لا يمكن إرسال عرض: الحساب غير مسجّل الدخول على Freelancer في المتصفح."
+    },
+    {
+      "id": "freelancer-ai-commerce",
+      "url": "https://www.freelancer.com/projects/ai-app-development/build-commerce-platform",
+      "platform": "Freelancer.com",
+      "title": "Build AI E-Commerce Platform",
+      "posted_at": "2026-12-14",
+      "budget": "$250–750 USD",
+      "status": "open",
+      "matches": [
+        "https://mdm1.org/apps/offline-store-manager.html",
+        "https://mdm1.org/apps/local-shop-cart.html"
+      ],
+      "notes": "مفتوح، ينتهي خلال 6 أيام. منصة تجارة إلكترونية كاملة بالذكاء الاصطناعي؛ نطاقها أكبر من الأداة الحالية، أي عرض يجب ألا يعد بميزة غير موجودة."
     },
     {
       "id": "mostaql-1278176",
