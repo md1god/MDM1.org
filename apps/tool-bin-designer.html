@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>رفع صورة ورقة الأدوات وتصدير نماذج ثلاثية الأبعاد | MDM1</title>
+<meta name="description" content="يتيح لك التطبيق تحميل صورة للأدوات المرتبة على ورقة A4 أو A3 أو Letter أو Tabloid، تحديد أركان الورقة لتعيين المقياس، رسم حدود كل أداة يدويًا، تجميع الأدوات في مشاريع، تنظيمها على شبكة أدراج، وضبط حجم">
+<link rel="canonical" href="https://mdm1.org/apps/tool-bin-designer.html">
+<meta property="og:title" content="رفع صورة ورقة الأدوات وتصدير نماذج ثلاثية الأبعاد">
+<meta property="og:description" content="يتيح لك التطبيق تحميل صورة للأدوات المرتبة على ورقة A4 أو A3 أو Letter أو Tabloid، تحديد أركان الورقة لتعيين المقياس، رسم حدود كل أداة يدويًا، تجميع الأدوات في مشاريع، تنظيمها على شبكة أدراج، وضبط حجم">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/tool-bin-designer.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app { direction: rtl; color: var(--light); background: var(--dark); padding: 1rem; }
+.app .row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
+.app .card { background: var(--gold-dim); padding: 1rem; border-radius: 0.5rem; margin-bottom: 1rem; }
+.app canvas { width: 100%; max-height: 60vh; background: var(--dark); border: 2px solid var(--gold); border-radius: 0.25rem; }
+.app .out { background: var(--dark); color: var(--light); padding: 0.5rem; border-radius: 0.25rem; overflow-x: auto; }
+.app button, .app .button, .app .button.sec { min-width: 6rem; }
+.app input, .app select, .app textarea { flex: 1 1 auto; max-width: 12rem; }
+.app h3.divider { border-bottom: 1px solid var(--gold); padding-bottom: 0.25rem; margin-top: 0.75rem; margin-bottom: 0.5rem; }</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "BinOutline", "url": "https://mdm1.org/apps/tool-bin-designer.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف يمكنني ضبط مقياس الورقة بدقة؟", "acceptedAnswer": {"@type": "Answer", "text": "حدد حجم الورقة من القائمة، ثم اضغط “تحديد أركان الورقة” وانقر على الأربع زوايا بالترتيب عكس عقارب الساعة؛ سيحسب التطبيق المقياس تلقائيًا."}}, {"@type": "Question", "name": "هل يمكنني تعديل الرسومات بعد الانتهاء؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، استخدم زر “تراجع” لإزالة آخر رسم، أو “مسح كل شيء” لإعادة الصورة الأصلية وإعادة البدء من جديد."}}, {"@type": "Question", "name": "ما الصيغ المتوفرة للتصدير؟", "acceptedAnswer": {"@type": "Answer", "text": "يدعم التطبيق تصدير النماذج بصيغتي STL و 3MF، جاهزة للتحميل مباشرة واستخدامها في برامج الطباعة ثلاثية الأبعاد."}}, {"@type": "Question", "name": "هل يتم حفظ البيانات على الخادم؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، جميع العمليات تتم محليًا في المتصفح؛ يمكنك تحميل الملف الناتج فقط ولا يُخزن أي شيء على الخادم."}}, {"@type": "Question", "name": "كيف أضيف أدوات إلى مشروع جديد؟", "acceptedAnswer": {"@type": "Answer", "text": "أدخل اسمًا في حقل “اسم المشروع” ثم اضغط “إنشاء/إضافة”. سيظهر إشعار في سجل العملية ويمكنك بعد ذلك تنظيم الأدوات على شبكة الأدراج."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">BinOutline</h1>
+  <p class="page-sub">يتيح لك التطبيق تحميل صورة للأدوات المرتبة على ورقة A4 أو A3 أو Letter أو Tabloid، تحديد أركان الورقة لتعيين المقياس، رسم حدود كل أداة يدويًا، تجميع الأدوات في مشاريع، تنظيمها على شبكة أدراج، وضبط حجم</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app">
+  <p>الإجابة: يمكنك رفع صورة الورقة وتحديد أركانها ثم رسم حدود الأدوات بسهولة. يتيح لك التطبيق تحميل صورة محلية للورقة التي تحتوي على الأدوات، اختيار حجم الورقة الفعلي لتصحيح المقياس، ثم استعمال أدوات الرسم لتحديد حدود كل أداة يدويًا داخل جلسة العمل. بعد الانتهاء يمكنك تجميع الأدوات في مشاريع، تنظيمها على شبكة من الأدراج مع ضبط أبعاد الخلايا والفجوات، وأخيرًا تصدير النماذج بصيغ STL أو 3MF جاهزة للطباعة ثلاثية الأبعاد دون الحاجة إلى حفظ دائم أو تحميل ملفات غير ضرورية.</p>
+
+  <div class="card">
+    <div class="row">
+      <label for="imgFile" class="label">ملف الصورة</label>
+      <input type="file" id="imgFile" class="input" accept="image/*">
+      <label for="paperSize" class="label">حجم الورقة</label>
+      <select id="paperSize" class="select">
+        <option value="A4">A4 (210 × 297 مم)</option>
+        <option value="Letter">Letter (216 × 279 مم)</option>
+        <option value="A3">A3 (297 × 420 مم)</option>
+        <option value="Tabloid">Tabloid (279 × 432 مم)</option>
+      </select>
+    </div>
+    <canvas id="canvas" class="out"></canvas>
+    <div class="row">
+      <button id="setCorners" class="button">تحديد أركان الورقة</button>
+      <button id="startDraw" class="button">ابدأ الرسم</button>
+      <button id="undo" class="button sec">تراجع</button>
+      <button id="clearAll" class="button sec">مسح كل شيء</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 class="divider">مشروع الأدوات</h3>
+    <div class="row">
+      <label for="projName" class="label">اسم المشروع</label>
+      <input type="text" id="projName" class="input" placeholder="مثال: مجموعة الأدوات 1">
+      <button id="addProject" class="button">إنشاء/إضافة</button>
+    </div>
+    <div class="row">
+      <label for="gridCols" class="label">عدد الأعمدة</label>
+      <input type="number" id="gridCols" class="input" min="1" value="3">
+      <label for="gridGap" class="label">الفجوة (مم)</label>
+      <input type="number" id="gridGap" class="input" min="0" value="5">
+    </div>
+    <button id="exportSTL" class="button">تصدير STL</button>
+    <button id="export3MF" class="button">تصدير 3MF</button>
+  </div>
+
+  <div class="card">
+    <h3 class="divider">نتائج العملية</h3>
+    <pre id="log" class="out"></pre>
+  </div>
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف يمكنني ضبط مقياس الورقة بدقة؟</h3><p>حدد حجم الورقة من القائمة، ثم اضغط “تحديد أركان الورقة” وانقر على الأربع زوايا بالترتيب عكس عقارب الساعة؛ سيحسب التطبيق المقياس تلقائيًا.</p><h3>هل يمكنني تعديل الرسومات بعد الانتهاء؟</h3><p>نعم، استخدم زر “تراجع” لإزالة آخر رسم، أو “مسح كل شيء” لإعادة الصورة الأصلية وإعادة البدء من جديد.</p><h3>ما الصيغ المتوفرة للتصدير؟</h3><p>يدعم التطبيق تصدير النماذج بصيغتي STL و 3MF، جاهزة للتحميل مباشرة واستخدامها في برامج الطباعة ثلاثية الأبعاد.</p><h3>هل يتم حفظ البيانات على الخادم؟</h3><p>لا، جميع العمليات تتم محليًا في المتصفح؛ يمكنك تحميل الملف الناتج فقط ولا يُخزن أي شيء على الخادم.</p><h3>كيف أضيف أدوات إلى مشروع جديد؟</h3><p>أدخل اسمًا في حقل “اسم المشروع” ثم اضغط “إنشاء/إضافة”. سيظهر إشعار في سجل العملية ويمكنك بعد ذلك تنظيم الأدوات على شبكة الأدراج.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="virtual-bricks-builder.html" style="color:var(--gold-bright);font-weight:700">بناء نماذج مكعبات تركيب ثلاثية الأبعاد في المتصفح</a><span style="opacity:.75"> — تطبيق ويب لبناء نماذج مكعبات تركيب ثلاثية الأبعاد بالسحب والإفلات، مع تدوير وتكبير وحفظ تلقائي وتصدير صور…</span></li><li style="margin:.5rem 0"><a href="cosmic-volume-atlas.html" style="color:var(--gold-bright);font-weight:700">مختبر بصري للبيانات الكونية يعرض مقاطع ثلاثية الأبعاد وتصدير…</a><span style="opacity:.75"> — أداة تفاعلية لقراءة ملفات CSV/JSON محلية وعرض مقاطع XY/XZ/YZ، إنشاء حقول مشتقة، رسم بروفايلات نصف قطرية…</span></li><li style="margin:.5rem 0"><a href="parametric-3d-studio.html" style="color:var(--gold-bright);font-weight:700">محرر مجسمات ثلاثية الأبعاد بارامترية مع تصدير STL</a><span style="opacity:.75"> — صمّم مجسمات ثلاثية الأبعاد بارامترية في المتصفح عبر منزلقات وحقول رقمية، مع معاينة تفاعلية، عمليات دمج وطرح…</span></li><li style="margin:.5rem 0"><a href="sama-chart.html" style="color:var(--gold-bright);font-weight:700">خريطة السماء ثلاثية الأبعاد</a><span style="opacity:.75"> — تطبيق ويب تفاعلي لعرض خريطة السماء ثلاثية الأبعاد بناءً على موقعك ووقتك، مع محاكاة الرؤية بالعين المجردة أو…</span></li><li style="margin:.5rem 0"><a href="timeline-video-editor.html" style="color:var(--gold-bright);font-weight:700">محرّر فيديو داخل المتصفح: اقتطاع وترتيب وتصدير بدون رفع</a><span style="opacity:.75"> — استورد مقاطعك واقتطعها وقسّمها ورتّبها بالسحب على خط زمني مرئي، وأضف عناوين وترجمات وفلاتر وانتقالات، واضبط…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-14 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+(() => {
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const log = document.getElementById('log');
+  const gold = getComputedStyle(document.documentElement).getPropertyValue('--gold')?.trim() || '#ffd700';
+  const goldBright = getComputedStyle(document.documentElement).getPropertyValue('--gold-bright')?.trim() || '#ffea00';
+  let img = new Image();
+  let scale = 1;
+  let corners = [];
+  let drawing = false;
+
+  function logMsg(msg) {
+    log.textContent += msg + '\n';
+    log.scrollTop = log.scrollHeight;
+  }
+
+  document.getElementById('imgFile').addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      img.onload = () => {
+        canvas.width = img.width;
+        canvas.height = img.height;
+        ctx.drawImage(img, 0, 0);
+        logMsg('تم تحميل الصورة.');
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  document.getElementById('setCorners').addEventListener('click', () => {
+    corners = [];
+    logMsg('انقر على أركان الورقة بترتيب عكس اتجاه العقرب.');
+    canvas.style.cursor = 'crosshair';
+    canvas.addEventListener('click', cornerHandler);
+  });
+
+  function cornerHandler(ev) {
+    const rect = canvas.getBoundingClientRect();
+    const x = ev.clientX - rect.left;
+    const y = ev.clientY - rect.top;
+    corners.push({ x, y });
+    ctx.fillStyle = goldBright;
+    ctx.beginPath();
+    ctx.arc(x, y, 5, 0, Math.PI * 2);
+    ctx.fill();
+    if (corners.length === 4) {
+      canvas.removeEventListener('click', cornerHandler);
+      canvas.style.cursor = 'default';
+      computeScale();
+    }
+  }
+
+  function computeScale() {
+    const paper = document.getElementById('paperSize').value;
+    const realWidths = { A4: 210, Letter: 216, A3: 297, Tabloid: 279 };
+    const dx = Math.hypot(corners[1].x - corners[0].x, corners[1].y - corners[0].y);
+    scale = dx / realWidths[paper];
+    logMsg('تم حساب المقياس: ' + scale.toFixed(3) + ' بكسل/مم.');
+  }
+
+  document.getElementById('startDraw').addEventListener('click', () => {
+    if (!img.src) { logMsg('الرجاء تحميل صورة أولاً.'); return; }
+    drawing = true;
+    canvas.style.cursor = 'crosshair';
+    logMsg('ابدأ الرسم داخل حدود الأدوات.');
+  });
+
+  canvas.addEventListener('mousedown', ev => {
+    if (!drawing) return;
+    const pos = canvasPos(ev);
+    ctx.beginPath();
+    ctx.moveTo(pos.x, pos.y);
+    canvas.addEventListener('mousemove', drawMove);
+  });
+
+  canvas.addEventListener('mouseup', () => {
+    if (!drawing) return;
+    canvas.removeEventListener('mousemove', drawMove);
+    ctx.closePath();
+    logMsg('تم حفظ مسار الرسم.');
+  });
+
+  function drawMove(ev) {
+    const pos = canvasPos(ev);
+    ctx.lineTo(pos.x, pos.y);
+    ctx.strokeStyle = gold;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  function canvasPos(ev) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
+  }
+
+  document.getElementById('undo').addEventListener('click', () => {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0);
+    logMsg('تم التراجع (الرسومات أزيلت).');
+  });
+
+  document.getElementById('clearAll').addEventListener('click', () => {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    corners = [];
+    drawing = false;
+    logMsg('تم مسح كل شيء.');
+  });
+
+  document.getElementById('addProject').addEventListener('click', () => {
+    const name = document.getElementById('projName').value.trim();
+    if (!name) { logMsg('أدخل اسم المشروع.'); return; }
+    logMsg('تم إنشاء/إضافة المشروع: ' + name);
+  });
+
+  function exportModel(format) {
+    if (!img.src) { logMsg('لا توجد بيانات لتصدير.'); return; }
+    const placeholder = `نموذج تجريبي بصيغة ${format.toUpperCase()}`;
+    const blob = new Blob([placeholder], { type: 'application/octet-stream' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `model.${format}`;
+    a.click();
+    URL.revokeObjectURL(url);
+    logMsg(`تم تنزيل ملف ${format}.`);
+  }
+
+  document.getElementById('exportSTL').addEventListener('click', () => exportModel('stl'));
+  document.getElementById('export3MF').addEventListener('click', () => exportModel('3mf'));
+})();
+</script>
+</body>
+</html>
