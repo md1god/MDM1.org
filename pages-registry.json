@@ -14488,5 +14488,11 @@
       "hi",
       "ru"
     ]
+  },
+  {
+    "slug": "../tools/file-checksum-checker",
+    "title": "HashMatch",
+    "date": "2026-12-14T07:00:00.000Z",
+    "kind": "tool"
   }
 ]

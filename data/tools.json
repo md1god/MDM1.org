@@ -648,6 +648,15 @@
    "date": "2026-12-13",
    "source": null,
    "source_url": null
+  },
+  {
+   "slug": "file-checksum-checker",
+   "title": "حاسبة بصمة الملفات MD5 و SHA-256 للتحقق من السلامة محلياً",
+   "h1": "HashMatch",
+   "description": "احسب بصمة MD5 أو SHA-256 لأي ملف أو نص وقارنها بالقيمة الأصلية محلياً في متصفحك للتحقق من سلامة التنزيل واكتشاف التلف أو التعديل فوراً.",
+   "date": "2026-12-14",
+   "source": null,
+   "source_url": null
   }
  ],
  "seen": [
