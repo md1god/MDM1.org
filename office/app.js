@@ -4,6 +4,7 @@ let D = {
   state:{ directChats:{}, teamChat:[], tasks:[], approvals:[], webhooks:[], usageStats:{totalTokens:0,totalCostUsd:0,byAgent:{}}, meetingActive:false, meetingAttendees:[], internalMemos:[], kpiReviews:[], financialLedger:[], schedules:[], gamification:{}, customers:[], votes:[], emergencyMode:false, incidents:[], simulations:[], requestLedger:[], approvalUndo:[], sopPacks:[] }
 };
 let selectedAgentId = null;
+let geminiChat = false;
 let assistantSession = null;
 let assistantSessions = [];
 let auditSearchTimer = null;
@@ -526,15 +527,16 @@ function renderWorkingTeam(){
   }).join('');
 }
 
-function openAgentChat(id){selectedAgentId=id;switchTab('chat');switchChatMode('direct');renderChatAgentsList();renderDirectChat()}
-function selectDirectAgent(id){selectedAgentId=id;renderChatAgentsList();renderDirectChat()}
+function openAgentChat(id){geminiChat=false;selectedAgentId=id;switchTab('chat');switchChatMode('direct');renderChatAgentsList();renderDirectChat()}
+function openGeminiChat(){openAgentChat('general-manager');geminiChat=true;renderDirectChat();document.getElementById('directChatInput')?.focus()}
+function selectDirectAgent(id){geminiChat=false;selectedAgentId=id;renderChatAgentsList();renderDirectChat()}
 
 function renderChatAgentsList(){document.getElementById('chatAgentsList').innerHTML=D.agents.map(a=>`<button class="chat-agent-btn ${a.id===selectedAgentId?'active':''}" data-act="selectDirectAgent" data-args="${escAttr(JSON.stringify([a.id]))}"><span>${esc(a.avatar)}</span><span style="flex:1">${esc(a.name)}</span><i class="dot ${escAttr(a.status)}"></i></button>`).join('')}
 
 function renderDirectChat(){
   const a=D.agents.find(x=>x.id===selectedAgentId);if(!a)return;
   const g=a.gamification||{points:0,level:1,rankTitle:'موظف أساسي'};
-  document.getElementById('directChatHeader').innerHTML=`${esc(a.avatar)} ${esc(a.name)} <small style="color:var(--muted);font-weight:400">(${esc(a.department)} | 🏆 ${esc(rankLabel(g.rankTitle))} • 🧠 ${esc(a.memoryCount||0)} ذكرى)</small>`;
+  document.getElementById('directChatHeader').innerHTML=`${esc(a.avatar)} ${esc(a.name)} <small style="color:var(--muted);font-weight:400">(${esc(a.department)} | 🏆 ${esc(rankLabel(g.rankTitle))} • 🧠 ${esc(a.memoryCount||0)} ذكرى)</small>${geminiChat?' <small style="color:var(--muted)">✨ الرد عبر Gemini</small>':''}`;
   const h=D.state.directChats[a.id]||[], el=document.getElementById('directChatMessages');
   const fem=a.id==='executive-assistant';
   el.innerHTML=h.length===0?`<div class="msg assistant"><div class="msg-meta">${esc(a.name)}</div>مرحباً سيادة المدير! أنا ${esc(a.name)}، ${fem?'جاهزة':'جاهز'} لتلقي توجيهاتك.</div>`:h.map(m=>`<div class="msg ${escAttr(m.role)}"><div class="msg-meta">${m.role==='user'?'أنت (CEO)':esc(a.name)}${m.ragUsed?` • 🧠 استرجاع ${m.ragUsed} ذكرى`:''}${m.mode&&m.mode!=='live'?` • ⚠️ ${esc(SL[m.mode]||'رد غير حي')}`:''}</div>${esc(m.text)}</div>`).join('');
@@ -1420,7 +1422,8 @@ document.getElementById('auditSearchInput').addEventListener('input',e=>{
   auditSearchTimer=setTimeout(()=>searchAudit(q),220);
 });
 
-document.getElementById('directChatForm').addEventListener('submit',async e=>{e.preventDefault();const inp=document.getElementById('directChatInput'),btn=document.getElementById('directSendBtn'),t=inp.value.trim();if(!t||!selectedAgentId)return;inp.value='';btn.disabled=true;btn.textContent='...';try{const r=await api('/api/chat/direct',{method:'POST',body:JSON.stringify({agentId:selectedAgentId,message:t})});await bootstrap();if(r.reply?.mode&&r.reply.mode!=='live'&&r.warning){window.MDM1Office?.showToast?.('⚠️ '+String(r.warning).slice(0,180),'err');}if(r.reply?.text)speakText(r.reply.text,selectedAgentId);}catch(e){alert(e.message)}finally{btn.disabled=false;btn.textContent='إرسال'}});
+document.getElementById('geminiChatBtn')?.addEventListener('click',openGeminiChat);
+document.getElementById('directChatForm').addEventListener('submit',async e=>{e.preventDefault();const inp=document.getElementById('directChatInput'),btn=document.getElementById('directSendBtn'),t=inp.value.trim();if(!t||!selectedAgentId)return;inp.value='';btn.disabled=true;btn.textContent='...';try{const r=await api('/api/chat/direct',{method:'POST',body:JSON.stringify({agentId:selectedAgentId,message:t,provider:geminiChat?'gemini':undefined})});await bootstrap();if(r.reply?.mode&&r.reply.mode!=='live'&&r.warning){window.MDM1Office?.showToast?.('⚠️ '+String(r.warning).slice(0,180),'err');}if(r.reply?.text)speakText(r.reply.text,selectedAgentId);}catch(e){alert(e.message)}finally{btn.disabled=false;btn.textContent='إرسال'}});
 document.getElementById('teamChatForm').addEventListener('submit',async e=>{e.preventDefault();const inp=document.getElementById('teamChatInput'),btn=document.getElementById('teamSendBtn'),t=inp.value.trim();if(!t)return;const att=Array.from(document.querySelectorAll('.attendee-check:checked')).map(el=>el.value);inp.value='';btn.disabled=true;btn.textContent='جاري الاجتماع...';try{await api('/api/chat/team',{method:'POST',body:JSON.stringify({message:t,attendeeIds:att})});await bootstrap();}catch(e){alert(e.message)}finally{btn.disabled=false;btn.textContent='إرسال للفريق'}});
 document.getElementById('dailyBriefBtn').onclick=async()=>{const b=document.getElementById('dailyBriefBtn');b.disabled=true;b.textContent='⏳...';try{const r=await api('/api/workflows/daily-brief',{method:'POST'});await bootstrap();switchTab('chat');switchChatMode('team');if(r.brief)speakText(r.brief,'general-manager');}finally{b.disabled=false;b.textContent='☀️ النشرة الصباحية'}};
 

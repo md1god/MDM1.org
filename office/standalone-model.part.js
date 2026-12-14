@@ -1111,7 +1111,7 @@
           if (!listing.connected) return fallback(listing.error + (listing.corsHint ? ' (يبدو أن المتصفح يمنع الاتصال المباشر بـ Gemini/CORS.)' : ''));
           var pool = poolFor(listing, forcedModel);
           if (!pool.length) return fallback(settings.freeOnly ? 'لا توجد نماذج Gemini Flash مجانية متاحة الآن. غيّر النموذج يدويًا أو أوقف وضع المجاني فقط. ملاحظة: "المجاني" تقديري بالاسم وقد يُحاسَب عليه مشروع Google المفعّل بالفوترة.' : 'لا توجد نماذج Gemini متاحة.');
-          var chain = forcedModel ? [forcedModel] : availableChain(agent.id, pool, settings.geminiModel || firstPreferred(pool, agent), 'gemini');
+          var chain = forcedModel ? [forcedModel] : availableChain(agent.id, pool, pool.indexOf(settings.geminiModel) !== -1 ? settings.geminiModel : pickModel(agent.id, pool, settings.modelOverrides[agent.id], 'gemini'), 'gemini');
           var gemBase = String(settings.geminiBase || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '');
           function attempt(i) {
             if (i >= chain.length) return fallback('تعذر Gemini بعد عدة نماذج. جرّب لاحقًا أو بدّل المزوّد.');
@@ -1143,7 +1143,6 @@
               var text = parts.map(function (p) { return p && p.text ? String(p.text) : ''; }).join('').trim();
               if (!text) { markModelError('gemini', id, 'رد فارغ'); return attempt(i + 1); }
               var out = { text: text, mode: 'live', provider: 'gemini', model: id, usage: estimateUsage(systemPrompt, messages, text, modelById(listing, id)) };
-              recordRun(agent.id, 'gemini', id, true);
               markUsage('gemini', id, out.usage);
               return out;
             }).catch(function (e) {

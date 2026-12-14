@@ -446,9 +446,11 @@
     var a = apState(), agent = getAgent('web-research-team');
     apLog('أحلّل المشروع: ' + p.title + ' (' + (Object.keys(a.projectAssessments).length + 1) + '/' + a.scan.candidateCount + ')');
     a.currentProjectUrl = p.url; saveNow();
+    var pageText = '';
     return fetchPage(p.url).catch(function () {
       return { url: p.url, title: p.title, description: p.summary, headings: [], links: [], text: p.summary };
     }).then(function (page) {
+      pageText = String(page.text || '');
       var prompt = 'قيّم هذا المشروع التجاري بالاعتماد على الصفحة نفسها فقط، ثم جهّز طريقة بيع قابلة للتنفيذ. أعد JSON صالحاً فقط. لا تخترع مبيعات أو أسعاراً أو تكاليف. إذا لم يوجد نص صريح يثبت السعر والتكلفة فاجعل estimatedGrossProfitUsd=null وprofitEvidence فارغاً. الأرقام التالية تقييم نسبي من 0 إلى 100 وليست أرباحاً محققة: revenueClarity, readiness, marginPotential, audienceReach, evidenceStrength, deliveryEase. readinessLabel من: جاهز للبيع، يحتاج تخصيصاً، قيد التطوير، غير واضح. أخرج البنية: {"offer":"...","audience":"...","revenueClarity":0,"readiness":0,"marginPotential":0,"audienceReach":0,"evidenceStrength":0,"deliveryEase":0,"readinessLabel":"...","publishedPriceUsd":null,"estimatedGrossProfitUsd":null,"profitEvidence":"","confidence":0,"channels":["..."],"queries":["بحث عن شركات/أنشطة حقيقية محتملة كعملاء مع معلومات اتصال عامة"],"outreach":"مسودة فقط لا ترسلها","post":"مسودة فقط لا تنشرها","why":"سبب التقييم مع الدليل"}.\n\n' +
         'الهدف: ' + (a.goal || 'تحقيق مبيعات وربح من منتجات الموقع') + '\nالمشروع: ' + p.title + '\n' + pageContext(page);
       return aiGenerate({ agentId: agent ? agent.id : 'web-research-team', messages: [{ role: 'user', text: prompt }], _urlDone: true });
@@ -463,7 +465,7 @@
       };
       var score = APEngine.profitabilityScore ? APEngine.profitabilityScore(parts) : num(j.fit, 0);
       var evidence = String(j.profitEvidence || '').trim();
-      var evidenceVerified = Boolean(evidence && String(page.text || '').indexOf(evidence) !== -1);
+      var evidenceVerified = Boolean(evidence && pageText.indexOf(evidence) !== -1);
       var gross = evidenceVerified && j.estimatedGrossProfitUsd != null && isFinite(Number(j.estimatedGrossProfitUsd))
         ? Number(j.estimatedGrossProfitUsd) : null;
       var publishedPrice = evidenceVerified && j.publishedPriceUsd != null && isFinite(Number(j.publishedPriceUsd))
