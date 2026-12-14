@@ -68,7 +68,36 @@
       ledgerItemIds: ledgerItemIds
     };
   }
-  return { shouldQueueImmediately, canResolveApproval, linkedLedgerItems, prepareApprovedTask, shouldQuarantineLegacyAssistantTask };
+  /* What actually runs after the owner approves. kind:
+     task   = a real task is created/queued;
+     action = a concrete local/server action runs;
+     manual = nothing runs automatically; the owner must do it. */
+  var APPROVAL_OUTCOMES = {
+    request_execution: { kind: 'task', label: 'إنشاء مهمة في قائمة التنفيذ (إن كان ارتباط سجل الطلب صالحًا)' },
+    assistant_plan: { kind: 'task', label: 'إنشاء مهمة في قائمة التنفيذ (إن كان ارتباط سجل الطلب صالحًا)' },
+    task_execution: { kind: 'task', label: 'تحرير المهمة المرتبطة وإرسالها لمحرك الموظفين' },
+    project_decision: { kind: 'task', label: 'إنشاء مهمة تنفيذ في قائمة المهام' },
+    hire_agent: { kind: 'action', label: 'إضافة الموظف الجديد إلى الهيكل التنظيمي' },
+    update_skills: { kind: 'action', label: 'إضافة المهارات المعتمدة إلى ملف الموظف' },
+    research_report: { kind: 'action', label: 'اعتماد التقرير وتحميله كملف نصي (بدون نشر خارجي)' },
+    publish_marketing: { kind: 'manual', label: 'تجهيز نص النشر وتحميله كملف؛ النشر على المنصات خطوة يدوية' },
+    payment_link_create: { kind: 'action', label: 'إنشاء رابط Stripe Checkout فقط؛ لا يُسجّل إيراد قبل webhook مؤكد' },
+    launch_paid_campaign: { kind: 'manual', label: 'إطلاق الحملة المدفوعة يدويًا على منصة الإعلانات (لا إنفاق تلقائي)' },
+    broker_intent: { kind: 'action', label: 'تنفيذ نية الوسيط (مثل إرسال Telegram) عبر محرك التنفيذ المقيّد' },
+    send_message: { kind: 'manual', label: 'إرسال رسالة خارجية يحتاج موصلًا معتمدًا ومراجعة المحتوى' },
+    agent_proposal: { kind: 'manual', label: 'مراجعة بشرية؛ لا يوجد تنفيذ تلقائي' }
+  };
+  function approvalOutcome(actionType) {
+    var key = String(actionType || '');
+    var found = APPROVAL_OUTCOMES[key];
+    if (found) return { actionType: key, kind: found.kind, label: found.label };
+    return { actionType: key || 'unknown', kind: 'manual', label: 'لا يوجد تنفيذ تلقائي لهذا النوع؛ راجع الطلب ونفّذ الخطوة الخارجية بنفسك' };
+  }
+  function approvalOutcomeShort(actionType) {
+    var o = approvalOutcome(actionType);
+    return (o.kind === 'task' ? '🧩 مهمة: ' : o.kind === 'action' ? '⚙️ إجراء: ' : '✋ يدوي: ') + o.label;
+  }
+  return { shouldQueueImmediately, canResolveApproval, linkedLedgerItems, prepareApprovedTask, shouldQuarantineLegacyAssistantTask, approvalOutcome, approvalOutcomeShort };
 });
 
 
@@ -2913,7 +2942,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
      Fallback for devices without WebGPU. The weights are downloaded only after
      the owner presses «تحميل النموذج المحلي» once; later sessions load them
      from the browser cache. Inference runs in a Web Worker. */
-  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261214pwa176';
+  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261214pwa177';
   var CPU_MODELS = {
     qwen: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', name: 'Qwen2.5-0.5B-Instruct', dtype: 'q8', bytes: 520e6, minMemory: 4, label: 'Qwen2.5 0.5B · عربي (~520MB)' },
     smol: { id: 'HuggingFaceTB/SmolLM2-135M-Instruct', name: 'SmolLM2-135M-Instruct', dtype: 'q8', bytes: 142e6, minMemory: 2, label: 'SmolLM2 135M · إنجليزي فقط (~140MB)' }
@@ -8357,7 +8386,11 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       var shouldStartTaskRunner = false;
       if (b.decision === 'approved') {
         // Honest default: only a branch that actually executed may claim execution.
-        var execResult = '✅ تم الاعتماد؛ لا يوجد تنفيذ تلقائي لهذا النوع من الطلبات.';
+        var approvalOutcome = window.MDM1DecisionPolicy && window.MDM1DecisionPolicy.approvalOutcome
+          ? window.MDM1DecisionPolicy.approvalOutcome(item.actionType) : null;
+        var execResult = approvalOutcome && approvalOutcome.kind === 'manual'
+          ? '⚠️ تم الاعتماد فقط. خطوة يدوية مطلوبة: ' + approvalOutcome.label
+          : '✅ تم الاعتماد؛ لا يوجد تنفيذ تلقائي إضافي لهذا النوع من الطلبات.';
         if (preparedTask) {
           state.tasks.unshift(preparedTask);
           linkedApprovalItems.forEach(function (entry) {
@@ -8463,7 +8496,9 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
           execResult = '✅ تم إنشاء رابط Checkout فقط — لم يُسجّل إيراد. افتح الرابط أو انسخه للعميل، وسيسجّل الدفع بعد webhook Stripe موثوق.';
         }
         item.executionResult = execResult;
-        state.liveBubbles[item.agentId] = (preparedTask || approvalTask) ? 'اعتمد المدير المهمة؛ بانتظار التنفيذ' : 'تم تنفيذ: ' + item.title.slice(0, 28) + '...';
+        state.liveBubbles[item.agentId] = (preparedTask || approvalTask)
+          ? 'اعتمد المدير المهمة؛ بانتظار التنفيذ'
+          : (approvalOutcome && approvalOutcome.kind === 'manual' ? 'اعتماد فقط — خطوة يدوية مطلوبة' : 'اكتمل إجراء الاعتماد');
         if (!preparedTask && !approvalTask) awardPoints(item.agentId, 25, 'اعتماد وتنفيذ: ' + item.title.slice(0, 30));
         telegramNotify('✅ *تم الاعتماد*\n' + item.title + '\n' + execResult);
       } else {

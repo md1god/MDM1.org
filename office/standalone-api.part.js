@@ -1899,7 +1899,11 @@
       var shouldStartTaskRunner = false;
       if (b.decision === 'approved') {
         // Honest default: only a branch that actually executed may claim execution.
-        var execResult = '✅ تم الاعتماد؛ لا يوجد تنفيذ تلقائي لهذا النوع من الطلبات.';
+        var approvalOutcome = window.MDM1DecisionPolicy && window.MDM1DecisionPolicy.approvalOutcome
+          ? window.MDM1DecisionPolicy.approvalOutcome(item.actionType) : null;
+        var execResult = approvalOutcome && approvalOutcome.kind === 'manual'
+          ? '⚠️ تم الاعتماد فقط. خطوة يدوية مطلوبة: ' + approvalOutcome.label
+          : '✅ تم الاعتماد؛ لا يوجد تنفيذ تلقائي إضافي لهذا النوع من الطلبات.';
         if (preparedTask) {
           state.tasks.unshift(preparedTask);
           linkedApprovalItems.forEach(function (entry) {
@@ -2005,7 +2009,9 @@
           execResult = '✅ تم إنشاء رابط Checkout فقط — لم يُسجّل إيراد. افتح الرابط أو انسخه للعميل، وسيسجّل الدفع بعد webhook Stripe موثوق.';
         }
         item.executionResult = execResult;
-        state.liveBubbles[item.agentId] = (preparedTask || approvalTask) ? 'اعتمد المدير المهمة؛ بانتظار التنفيذ' : 'تم تنفيذ: ' + item.title.slice(0, 28) + '...';
+        state.liveBubbles[item.agentId] = (preparedTask || approvalTask)
+          ? 'اعتمد المدير المهمة؛ بانتظار التنفيذ'
+          : (approvalOutcome && approvalOutcome.kind === 'manual' ? 'اعتماد فقط — خطوة يدوية مطلوبة' : 'اكتمل إجراء الاعتماد');
         if (!preparedTask && !approvalTask) awardPoints(item.agentId, 25, 'اعتماد وتنفيذ: ' + item.title.slice(0, 30));
         telegramNotify('✅ *تم الاعتماد*\n' + item.title + '\n' + execResult);
       } else {
