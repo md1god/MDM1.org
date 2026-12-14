@@ -307,7 +307,8 @@
         { id: 'daily-revenue-machine', name: 'ماكينة الإيرادات — تشغيل الموظفين وتجهيز فرص البيع', agentId: 'general-manager', frequency: 'daily', targetHour: 0, enabled: true, lastRunAt: null, lastStatus: 'جاهز' },
         { id: 'weekly-repo-report', name: 'تقرير صحة المستودع الأسبوعي (المراقب + التنبيهات + الفروع) كمهمة مسودة', agentId: 'operations-manager', frequency: 'weekly', targetDay: 1, targetHour: 10, enabled: true, lastRunAt: null, lastStatus: 'جاهز' },
         { id: 'daily-product-pipeline', name: 'خط إنتاج المنتجات اليومي (تجهيز الجديد للبيع/الاشتراك + الترويج)', agentId: 'product-manager', frequency: 'daily', targetHour: 11, enabled: true, lastRunAt: null, lastStatus: 'جاهز' },
-        { id: 'daily-demand-scan', name: 'مسح الطلبات اليومي (طلبات حديثة مطابقة + عروض مسودة + تقرير)', agentId: 'demand-researcher', frequency: 'daily', targetHour: 12, enabled: true, lastRunAt: null, lastStatus: 'جاهز' }
+        { id: 'daily-demand-scan', name: 'مسح الطلبات اليومي (طلبات حديثة مطابقة + عروض مسودة + تقرير)', agentId: 'demand-researcher', frequency: 'daily', targetHour: 12, enabled: true, lastRunAt: null, lastStatus: 'جاهز' },
+        { id: 'daily-self-review', name: 'مراجعة ذاتية يومية (أعطال، مهام عالقة، تخزين) واقتراح تحسينات دون حذف بيانات', agentId: 'operations-manager', frequency: 'daily', targetHour: 20, enabled: true, lastRunAt: null, lastStatus: 'جاهز' }
       ],
       gamification: {},
       customers: [],
@@ -369,7 +370,15 @@
   })();
 
   function loadState() {
-    return mergeState(readLS(LS_STATE, null));
+    var saved = readLS(LS_STATE, null);
+    try { return mergeState(saved); }
+    catch (e) {
+      /* One unreadable field must not wipe the office. Keep the raw blob for a
+         manual recovery and boot from the defaults instead of crashing. */
+      try { if (saved) localStorage.setItem(LS_STATE + '_unreadable_' + Date.now(), JSON.stringify(saved)); } catch (e2) {}
+      console.warn('Office state was unreadable; kept a raw copy and started from defaults.', e);
+      return initialState();
+    }
   }
 
   var saveTimer = null;

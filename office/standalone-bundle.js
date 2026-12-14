@@ -900,7 +900,8 @@
         { id: 'daily-revenue-machine', name: 'ماكينة الإيرادات — تشغيل الموظفين وتجهيز فرص البيع', agentId: 'general-manager', frequency: 'daily', targetHour: 0, enabled: true, lastRunAt: null, lastStatus: 'جاهز' },
         { id: 'weekly-repo-report', name: 'تقرير صحة المستودع الأسبوعي (المراقب + التنبيهات + الفروع) كمهمة مسودة', agentId: 'operations-manager', frequency: 'weekly', targetDay: 1, targetHour: 10, enabled: true, lastRunAt: null, lastStatus: 'جاهز' },
         { id: 'daily-product-pipeline', name: 'خط إنتاج المنتجات اليومي (تجهيز الجديد للبيع/الاشتراك + الترويج)', agentId: 'product-manager', frequency: 'daily', targetHour: 11, enabled: true, lastRunAt: null, lastStatus: 'جاهز' },
-        { id: 'daily-demand-scan', name: 'مسح الطلبات اليومي (طلبات حديثة مطابقة + عروض مسودة + تقرير)', agentId: 'demand-researcher', frequency: 'daily', targetHour: 12, enabled: true, lastRunAt: null, lastStatus: 'جاهز' }
+        { id: 'daily-demand-scan', name: 'مسح الطلبات اليومي (طلبات حديثة مطابقة + عروض مسودة + تقرير)', agentId: 'demand-researcher', frequency: 'daily', targetHour: 12, enabled: true, lastRunAt: null, lastStatus: 'جاهز' },
+        { id: 'daily-self-review', name: 'مراجعة ذاتية يومية (أعطال، مهام عالقة، تخزين) واقتراح تحسينات دون حذف بيانات', agentId: 'operations-manager', frequency: 'daily', targetHour: 20, enabled: true, lastRunAt: null, lastStatus: 'جاهز' }
       ],
       gamification: {},
       customers: [],
@@ -962,7 +963,15 @@
   })();
 
   function loadState() {
-    return mergeState(readLS(LS_STATE, null));
+    var saved = readLS(LS_STATE, null);
+    try { return mergeState(saved); }
+    catch (e) {
+      /* One unreadable field must not wipe the office. Keep the raw blob for a
+         manual recovery and boot from the defaults instead of crashing. */
+      try { if (saved) localStorage.setItem(LS_STATE + '_unreadable_' + Date.now(), JSON.stringify(saved)); } catch (e2) {}
+      console.warn('Office state was unreadable; kept a raw copy and started from defaults.', e);
+      return initialState();
+    }
   }
 
   var saveTimer = null;
@@ -2950,7 +2959,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
      Fallback for devices without WebGPU. The weights are downloaded only after
      the owner presses «تحميل النموذج المحلي» once; later sessions load them
      from the browser cache. Inference runs in a Web Worker. */
-  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261214pwa182';
+  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261214pwa183';
   var CPU_MODELS = {
     qwen: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', name: 'Qwen2.5-0.5B-Instruct', dtype: 'q8', bytes: 520e6, minMemory: 4, label: 'Qwen2.5 0.5B · عربي (~520MB)' },
     smol: { id: 'HuggingFaceTB/SmolLM2-135M-Instruct', name: 'SmolLM2-135M-Instruct', dtype: 'q8', bytes: 142e6, minMemory: 2, label: 'SmolLM2 135M · إنجليزي فقط (~140MB)' }
@@ -6514,7 +6523,8 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     'daily-site-doctor': function () { return runSiteDoctor(); },
     'weekly-repo-report': function () { return runRepoWeeklyReport(); },
     'daily-product-pipeline': function () { return runProductPipeline(); },
-    'daily-demand-scan': function () { return runDemandScan(); }
+    'daily-demand-scan': function () { return runDemandScan(); },
+    'daily-self-review': function () { return runSelfReview(); }
   };
 
   function findTask(id) {
@@ -7169,6 +7179,11 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       state.schedules.push({ id: 'daily-demand-scan', name: 'مسح الطلبات اليومي (طلبات حديثة مطابقة + عروض مسودة + تقرير)', agentId: 'demand-researcher', frequency: 'daily', targetHour: 12, enabled: true, lastRunAt: null, lastStatus: 'جاهز' });
       saveState();
     }
+    /* The daily self-review joins existing browser state once too. */
+    if (!(state.schedules || []).some(function (s) { return s.id === 'daily-self-review'; })) {
+      state.schedules.push({ id: 'daily-self-review', name: 'مراجعة ذاتية يومية (أعطال، مهام عالقة، تخزين) واقتراح تحسينات دون حذف بيانات', agentId: 'operations-manager', frequency: 'daily', targetHour: 20, enabled: true, lastRunAt: null, lastStatus: 'جاهز' });
+      saveState();
+    }
     var d = new Date(), hour = d.getHours(), ran = [];
     (state.schedules || []).forEach(function (s) {
       if (!s.enabled || hour < num(s.targetHour, 0)) return;
@@ -7307,6 +7322,65 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
           return { stamp: stamp, alerts: num(sum.code_scanning_open, 0), branchesAhead: num(sum.branches_ahead, 0) };
         });
       });
+    });
+  }
+  /* Daily self-review: reads only local state and the storage estimate, lists
+     the real problems, and opens ONE approval with proposed fixes. It never
+     deletes a task, approval, customer or key, and never reports a fix it did
+     not make: surviving its own errors is part of the job. */
+  function runSelfReview() {
+    var tasks = Array.isArray(state.tasks) ? state.tasks : [];
+    var approvals = Array.isArray(state.approvals) ? state.approvals : [];
+    var schedules = Array.isArray(state.schedules) ? state.schedules : [];
+    var failedTasks = tasks.filter(function (t) { return t && t.status === 'failed'; });
+    var stuckTasks = tasks.filter(function (t) {
+      if (!t || t.status !== 'working' || !t.createdAt) return false;
+      var at = Date.parse(t.createdAt);
+      return isFinite(at) && (Date.now() - at) > 6 * 3600000;
+    });
+    var blocked = approvals.filter(function (a) { return a && a.status === 'blocked'; });
+    var pending = approvals.filter(function (a) { return a && a.status === 'pending'; });
+    var failedSchedules = schedules.filter(function (s) { return s && /^فشل/.test(String(s.lastStatus || '')); });
+    var vaultLockedNow = typeof vaultLocked === 'function' ? vaultLocked() : false;
+    var providerWaiting = typeof apModelReady === 'function' ? !apModelReady() : false;
+    var estimate = Promise.resolve().then(function () {
+      if (typeof navigator === 'undefined' || !navigator.storage || typeof navigator.storage.estimate !== 'function') return null;
+      return navigator.storage.estimate();
+    }).catch(function () { return null; });
+    return estimate.then(function (est) {
+      var usagePct = est && num(est.quota, 0) > 0 ? Math.round(100 * num(est.usage, 0) / num(est.quota, 1)) : null;
+      var problems = [];
+      if (failedTasks.length) problems.push('• مهام فاشلة: ' + failedTasks.length + ' — أعد تشغيلها واحدة واحدة بعد قراءة سببها، أو أغلقها كمراجعة.');
+      if (stuckTasks.length) problems.push('• مهام عالقة في «working» أكثر من 6 ساعات: ' + stuckTasks.length + ' — راجعها قبل أي إعادة تعيين.');
+      if (blocked.length) problems.push('• موافقات منعتها السياسة: ' + blocked.length + ' — اقرأ سبب المنع ولا ترفعه بدون مراجعة.');
+      if (failedSchedules.length) problems.push('• جداول فشل آخر تشغيل لها: ' + failedSchedules.map(function (s) { return s.id; }).slice(0, 5).join('، '));
+      if (vaultLockedNow) problems.push('• الخزنة مقفلة: مهام الذكاء تنتظر مفتاحًا حتى تفتحها.');
+      if (providerWaiting) problems.push('• لا يوجد مزود نماذج جاهز: المهام التي تحتاج نموذجًا ستنتظر ولا تُعدّ ناجحة.');
+      if (usagePct !== null && usagePct >= 80) problems.push('• مساحة التخزين مستهلكة ' + usagePct + '%: صدّر نسخة احتياطية ونظّف البيانات القديمة يدويًا.');
+      state.selfReview = {
+        at: nowIso(), issues: problems.length, failedTasks: failedTasks.length, stuckTasks: stuckTasks.length,
+        blockedApprovals: blocked.length, failedSchedules: failedSchedules.length, vaultLocked: vaultLockedNow,
+        providerWaiting: providerWaiting, storagePct: usagePct, pendingApprovals: pending.length
+      };
+      if (!problems.length) {
+        logAudit('self_review', 'operations-manager', 'مراجعة ذاتية: لا أعطال — المهام والموافقات سليمة');
+        saveState();
+        return { issues: 0, storagePct: usagePct };
+      }
+      addApproval({
+        agentId: 'operations-manager', agentName: 'مدير العمليات',
+        title: 'مراجعة ذاتية يومية: ' + problems.length + ' ملاحظة تحتاج قرارًا',
+        details: ['لقطة ' + nowIso(), ''].concat(problems).concat([
+          '',
+          'لن يحذف المكتب أي مهمة أو موافقة أو عميل أو مفتاح تلقائيًا، ولا يعلن إصلاحًا لم ينفذه؛ القرار لك في كل بند.',
+          'مهامك وموافقاتك وبياناتك محفوظة كما هي حتى توافق على إجراء.'
+        ]).join('\n'),
+        risk: 'low', actionType: 'research_report',
+        payload: { selfReview: true, at: state.selfReview.at }, _skipQuality: true
+      });
+      logAudit('self_review', 'operations-manager', 'مراجعة ذاتية: ' + problems.length + ' ملاحظة → موافقة واحدة');
+      saveState();
+      return { issues: problems.length, storagePct: usagePct };
     });
   }
   /* Keep cloud worker queue semantics explicit: a completed worker draft is
