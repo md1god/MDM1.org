@@ -196,10 +196,18 @@ jobs:
             grep -E '^[0-9]+$' .autofix/manual.txt >> .autofix-manual || true
             sort -un .autofix-manual -o .autofix-manual
           fi
+          # *.part.js are fragments of one bundle: rebuild it, then check and test the result.
+          built=0
+          if git status --porcelain -- office | grep -q '\.part\.js$'; then
+            { node scripts/office-version.js bump && node scripts/build-office-standalone.js; } || built=1
+          fi
+          if git status --porcelain -- office | grep -q .; then
+            node --test $(grep -o 'tests/[A-Za-z0-9._-]*\.test\.js' .github/workflows/office-decision-policy-tests.yml | sort -u) > /tmp/office-tests.log 2>&1 || { tail -30 /tmp/office-tests.log; built=1; }
+          fi
           changed=$(git status --porcelain --untracked-files=all -- . ':!.autofix' | awk '{ $1=""; sub(/^ /,""); print }')
           if [ -z "$changed" ]; then echo "changes=no" >> "$GITHUB_OUTPUT"; echo "No file changes."; exit 0; fi
           n=$(echo "$changed" | wc -l | tr -d ' ')
-          bad=0
+          bad=$built
           [ "$n" -le 40 ] || { echo "BLOCKED: $n files changed (limit 40)"; bad=1; }
           while IFS= read -r p; do
             case "$p" in
@@ -218,7 +226,7 @@ jobs:
             if (r.status !== 0) { console.log('SYNTAX ERROR in ' + label + '\n' + r.stderr.split('\n').slice(0, 6).join('\n')); failed = true; }
           };
           for (const p of fs.readFileSync('.autofix/changed.txt', 'utf8').split('\n').filter(Boolean)) {
-            if (!fs.existsSync(p)) continue;
+            if (!fs.existsSync(p) || /\.part\.js$/.test(p)) continue;
             if (/\.(c|m)?js$/.test(p)) check(fs.readFileSync(p, 'utf8').replace(/^#!.*/, ''), p);
             else if (/\.html$/.test(p)) {
               const s = fs.readFileSync(p, 'utf8');
