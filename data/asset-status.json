@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-14T19:45:17Z",
+  "generated_at": "2026-12-14T19:46:06Z",
   "note": "قراءة فقط: لا تعديل ولا نشر. يجمعها workflow بصلاحية قراءة ويقرأها المكتب من هذا الملف.",
   "repos": [
     {
@@ -8,8 +8,14 @@
       "archived": false,
       "default_branch": "main",
       "open_issues_count": 0,
-      "pushed_at": "2026-12-14T19:38:58Z",
+      "pushed_at": "2026-12-14T19:45:36Z",
       "runs": [
+        {
+          "name": "GitHub Repository Monitor",
+          "status": "completed",
+          "conclusion": "success",
+          "created_at": "2026-12-14T19:45:17Z"
+        },
         {
           "name": "🛡️ Auto-fix alerts and failures",
           "status": "completed",
@@ -18,12 +24,6 @@
         },
         {
           "name": "GitHub Repository Monitor",
-          "status": "completed",
-          "conclusion": "success",
-          "created_at": "2026-12-14T19:44:19Z"
-        },
-        {
-          "name": "🛡️ Auto-fix alerts and failures",
           "status": "completed",
           "conclusion": "success",
           "created_at": "2026-12-14T19:44:19Z"
