@@ -479,7 +479,9 @@
   function telegramSecretLink() {
     var bot = (settings.telegramBot || '').replace(/^@/, '');
     if (!bot) return null;
-    var code = String(Math.floor(100000 + Math.random() * 900000));
+    var randomCode = new Uint32Array(1);
+    window.crypto.getRandomValues(randomCode);
+    var code = String(100000 + (randomCode[0] % 900000));
     return { code: code, url: 'https://t.me/' + encodeURIComponent(bot) + '?start=' + code };
   }
 

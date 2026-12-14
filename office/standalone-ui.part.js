@@ -551,7 +551,7 @@
       }
       if (!window.confirm('راجع تفاصيل النشر النهائي\\nالقناة: ' + provider + '\\nالحساب: ' + accountId + '\\n\\n' + text + (imageUrl ? '\\n\\nالصورة: ' + imageUrl : '') + '\\n\\nهل توافق على النشر الآن؟')) return;
       connectorStatus('جارٍ إصدار إيصال الموافقة الموقّع...');
-      var intentId = 'ui-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+      var intentId = 'ui-' + uuid();
       window.MDM1Auth.relay('connector_issue_approval_receipt', { provider: provider, accountId: accountId, text: text, imageUrl: imageUrl, approved: true, intentId: intentId }).then(function (approval) {
         if (!approval.approvalReceipt) throw new Error('لم يصدر Relay إيصال موافقة صالحاً.');
         connectorStatus('جارٍ إرسال طلب النشر بعد التحقق من الإيصال...');

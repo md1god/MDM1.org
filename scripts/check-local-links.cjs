@@ -16,6 +16,34 @@ const files = [];
 
 const broken = new Map();
 const attrRe = /\b(?:href|src|poster|data-url)\s*=\s*("([^"]*)"|'([^']*)')/gi;
+function findTag(lower, name, from) {
+  const needle = '<' + name;
+  let at = lower.indexOf(needle, from);
+  while (at !== -1) {
+    const after = lower.charAt(at + needle.length);
+    if (!after || /[\s/>]/.test(after)) return at;
+    at = lower.indexOf(needle, at + 1);
+  }
+  return -1;
+}
+function stripRawTextElements(html) {
+  const lower = html.toLowerCase();
+  let out = '', i = 0;
+  for (;;) {
+    const script = findTag(lower, 'script', i);
+    const style = findTag(lower, 'style', i);
+    let next = -1, tag = '';
+    if (script !== -1 && (style === -1 || script < style)) { next = script; tag = 'script'; }
+    else if (style !== -1) { next = style; tag = 'style'; }
+    if (next === -1) return out + html.slice(i);
+    out += html.slice(i, next);
+    const end = findTag(lower, '/' + tag, next + 1);
+    if (end === -1) return out;
+    const close = html.indexOf('>', end);
+    if (close === -1) return out;
+    i = close + 1;
+  }
+}
 const localeRoot = (url) => {
   const m = /^\/([a-z]{2,3}(?:-[a-z]{2})?)(?:\/|$)/.exec(url);
   if (!m) return null;
@@ -28,7 +56,7 @@ const localeRoot = (url) => {
 for (const file of files) {
   const raw = fs.readFileSync(file, 'utf8');
   /* Markup only: script/style bodies contain JS template fragments, not links. */
-  const text = raw.replace(/<script\b[\s\S]*?<\/script>/gi, '').replace(/<style\b[\s\S]*?<\/style>/gi, '');
+  const text = stripRawTextElements(raw);
   let m;
   while ((m = attrRe.exec(text)) !== null) {
     let url = (m[2] != null ? m[2] : m[3] || '').trim();

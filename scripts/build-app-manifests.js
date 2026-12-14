@@ -28,7 +28,7 @@ const ICONS = [
 function cleanTitle(raw) {
   return String(raw || '')
     .replace(/<[^>]+>/g, ' ')
-    .replace(/&amp;/g, '&').replace(/&#0*39;|&apos;/g, "'").replace(/&quot;/g, '"')
+    .replace(/&(amp|#0*39|apos|quot);/g, (m, e) => e === 'amp' ? '&' : (e === 'quot' ? '"' : "'"))
     .replace(/\s+/g, ' ')
     .replace(/\s*[|\-–—]\s*MDM1(?:\.org)?\s*$/i, '')
     .trim();

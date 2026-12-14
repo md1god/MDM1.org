@@ -108,10 +108,22 @@
   const preview = document.getElementById('preview');  
   const errorBox = document.getElementById('error');  
 
+  const previewFrame = document.createElement('iframe');  
+  previewFrame.setAttribute('sandbox', '');  
+  previewFrame.style.cssText = 'width:100%;min-height:150px;border:0;background:transparent;color:inherit;';  
+  preview.appendChild(previewFrame);  
+  let previewUrl = '';  
+
+  const renderPreview = (html) => {  
+    if (previewUrl) URL.revokeObjectURL(previewUrl);  
+    previewUrl = URL.createObjectURL(new Blob([html], { type: 'text/html' }));  
+    previewFrame.src = previewUrl;  
+  };  
+
   const update = () => {  
     try {  
       const combined = htmlEl.value + '<style>' + cssEl.value + '</style>';  
-      preview.innerHTML = combined;  
+      renderPreview(combined);  
       errorBox.textContent = '';  
     } catch (e) {  
       errorBox.textContent = 'خطأ: ' + e.message;  
@@ -126,7 +138,8 @@
     htmlEl.value = '';  
     cssEl.value = '';  
     jsEl.value = '';  
-    preview.innerHTML = '';  
+    if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = ''; }  
+    previewFrame.src = 'about:blank';  
     errorBox.textContent = '';  
   });  
 

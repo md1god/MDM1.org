@@ -151,7 +151,7 @@ test('Anthropic and Google model catalogs use native endpoints and browser auth 
   const calls = [];
   global.fetch = async (url, init) => {
     calls.push({ url, headers: init.headers });
-    if (String(url).includes('generativelanguage.googleapis.com')) {
+    if (new URL(String(url)).hostname === 'generativelanguage.googleapis.com') {
       return { ok: true, status: 200, json: async () => ({ models: [
         { name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] },
         { name: 'models/text-embedding-004', supportedGenerationMethods: ['embedContent'] }
@@ -201,7 +201,7 @@ test('external generation redacts secrets from prompt and system for Anthropic a
   const calls = [];
   global.fetch = async (url, init) => {
     calls.push({ url: String(url), body: JSON.parse(init.body) });
-    const payload = String(url).includes('anthropic.com')
+      const payload = new URL(String(url)).hostname === 'api.anthropic.com'
       ? { content: [{ text: 'ok' }] }
       : { candidates: [{ content: { parts: [{ text: 'ok' }] } }] };
     return { ok: true, status: 200, json: async () => payload, text: async () => '' };

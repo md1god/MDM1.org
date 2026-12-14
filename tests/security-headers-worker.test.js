@@ -91,7 +91,7 @@ test('homepage CSP lets the sign-in button reach Supabase', async () => {
   const res = await worker.fetch(new Request('https://mdm1.org/'));
   const csp = res.headers.get('content-security-policy') || '';
   const connect = csp.split(';').map((p) => p.trim()).find((p) => /^connect-src\b/.test(p)) || '';
-  assert.ok(connect.includes('https://fksjltytevcmpjxzamhp.supabase.co'), 'Supabase auth host allowed on the homepage');
+  assert.ok(connect.split(/\s+/).includes('https://fksjltytevcmpjxzamhp.supabase.co'), 'Supabase auth host allowed on the homepage');
   assert.ok(!connect.includes('*'), 'connect-src stays an explicit allowlist');
 });
 
