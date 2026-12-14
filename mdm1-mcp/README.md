@@ -13,7 +13,7 @@
 | `failure_log` | لوج الخطوات الفاشلة لتشغيل واحد (run_id) داخل الريبو المسموح | Actions: read | لا |
 | `run_autofix` | تشغيل `auto-fix-alerts.yml` على `main` في MDM1.org، بشرط `confirm: true` | Actions: write | نعم (workflow dispatch فقط، بدون merge/deploy) |
 | `list_tasks` | قراءة آخر row(s) من جدول `agent_bridge` فقط | Supabase REST: agent_bridge | لا |
-| `add_task` | إدخال row واحدة في `agent_bridge` بحالة `pending` فقط (لا تنفيذ) | Supabase REST: agent_bridge | نعم (إدخال فقط) |
+| `add_task` | إدخال row واحدة في `agent_bridge` بحالة `draft` فقط (تحتاج موافقة المالك، ولا تُنفَّذ) | Supabase REST: agent_bridge | نعم (إدخال فقط) |
 | `send_report` | إرسال نص إلى شات المالك في Telegram (chat id من الـ secret، لا يُقبل من الأداة) | Telegram bot | نعم (رسالة واحدة) |
 
 **ممنوع في التصميم:** merge، delete، نشر، دفع/تحويل أموال، SQL حر، الوصول لجدول غير `agent_bridge`، أو إرسال Telegram لأي chat غير المالك.

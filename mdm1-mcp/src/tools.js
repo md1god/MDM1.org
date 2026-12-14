@@ -48,7 +48,7 @@ export const TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
-        status: { type: 'string', description: 'Optional exact status, e.g. pending / running / done / draft' },
+        status: { type: 'string', description: 'Optional exact status, e.g. draft / approved / running / done / failed' },
         limit: { type: 'integer', minimum: 1, maximum: 50 }
       },
       additionalProperties: false
@@ -56,7 +56,7 @@ export const TOOLS = [
   },
   {
     name: 'add_task',
-    description: 'Insert one task row into agent_bridge only. It does not execute the task.',
+    description: 'Insert one draft task row into agent_bridge only (status draft, needs owner approval). It does not execute the task.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -172,7 +172,11 @@ async function sb(env, path, init = {}) {
     headers: Object.assign({ apikey: key, authorization: 'Bearer ' + key, accept: 'application/json' }, init.headers || {})
   }));
   const text = await res.text();
-  if (!res.ok) throw new Error('Supabase HTTP ' + res.status);
+  if (!res.ok) {
+    let detail = '';
+    try { const j = JSON.parse(text); detail = String(j.message || j.error || '').slice(0, 160); } catch { /* non-JSON error */ }
+    throw new Error('Supabase HTTP ' + res.status + (detail ? ' (' + detail + ')' : ''));
+  }
   return text ? JSON.parse(text) : null;
 }
 
@@ -198,7 +202,8 @@ async function addTask(env, args) {
   const scheduled = args.scheduled_for == null ? null : String(args.scheduled_for);
   if (scheduled && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(scheduled)) throw new Error('scheduled_for must be ISO-8601');
   const now = new Date().toISOString();
-  const row = { kind: 'task', status: 'pending', body, platform, created_by: 'mcp', created_at: now, updated_at: now };
+  /* draft, never approved/running: the tool must not create executable work. */
+  const row = { kind: 'task', status: 'draft', body, platform, created_by: 'mcp', created_at: now, updated_at: now };
   if (scheduled) row.scheduled_for = scheduled;
   const inserted = await sb(env, 'agent_bridge', {
     method: 'POST',
@@ -206,7 +211,7 @@ async function addTask(env, args) {
     body: JSON.stringify(row)
   });
   const id = Array.isArray(inserted) && inserted[0] ? inserted[0].id : '?';
-  return 'Inserted agent_bridge task id=' + id + ' (status pending; it is not executed by this tool).';
+  return 'Inserted agent_bridge task id=' + id + ' (status draft; it needs owner approval and is not executed by this tool).';
 }
 
 async function sendReport(env, args) {

@@ -83,7 +83,7 @@ test('add_task inserts one pending task row with fixed fields only', async (t) =
   const row = JSON.parse(calls[0].init.body);
   assert.deepEqual(Object.keys(row).sort(), ['body', 'created_at', 'created_by', 'kind', 'platform', 'status', 'updated_at']);
   assert.equal(row.kind, 'task');
-  assert.equal(row.status, 'pending');
+  assert.equal(row.status, 'draft');
   assert.equal(row.created_by, 'mcp');
   await assert.rejects(() => callTool('add_task', { body: '' }, env), /1-2000/);
 });
