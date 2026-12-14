@@ -25,7 +25,7 @@
 - `POST /register` — Dynamic Client Registration (redirect_uris: https، أو localhost للتطوير فقط).
 - `GET /authorize` — يحوّل إلى GitHub OAuth.
 - `GET /github/callback` — يتحقق أن `login == md1god` ثم يصدر authorization code.
-- `POST /token` — يتحقق من PKCE S256 ويصدر access token موقّع (12 ساعة).
+- `POST /token` — يتحقق من PKCE S256 ويصدر access token موقّع (سنة واحدة، بطلب المالك).
 - `POST /mcp` — **محمي دائمًا** بـ `Authorization: Bearer`. لا يوجد endpoint مفتوح لأي أداة.
 
 كل التوكنات وكودات التفويض موقّعة HMAC وstateless، ومفيش تخزين أسرار على السيرفر.
@@ -70,7 +70,7 @@ npx wrangler deploy
 
 ## حدود معروفة (النسخة الأولى)
 
-- لا يوجد refresh token: التوكن 12 ساعة ثم يعيد العميل المصادقة.
+- لا يوجد refresh token: التوكن صالح سنة واحدة. الإلغاء = تدوير `HMAC_SECRET` (يبطل كل التوكنات الصادرة).
 - لا يوجد rate limiting مخصص (Cloudflare الأساسي يطبق حدود المنصة). يمكن إضافته لاحقًا بـ Cloudflare Rate Limiting أو KV.
 - لا توجد أدوات للبريد/السوشيال/Cloudflare worker status في هذه النسخة.
 - السجلات تظهر في Cloudflare Workers Logs (`[observability] enabled = true`)؛ كل استدعاء أداة يُسجّل بالاسم والنتيجة بدون محتوى حساس.

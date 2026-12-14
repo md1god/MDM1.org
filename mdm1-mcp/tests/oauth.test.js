@@ -54,6 +54,7 @@ test('authorization code + PKCE exchanges for an owner token', async () => {
   assert.equal(res.status, 200);
   const body = await res.json();
   assert.equal(body.token_type, 'Bearer');
+  assert.equal(body.expires_in, 365 * 24 * 60 * 60, 'owner-approved one-year access token');
   assert.ok(body.access_token);
 
   const req = new Request('https://mcp.test/mcp', { headers: { authorization: 'Bearer ' + body.access_token } });

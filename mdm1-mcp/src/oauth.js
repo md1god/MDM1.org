@@ -5,7 +5,9 @@
 import { signPayload, verifyPayload, pkceChallenge } from './crypto.js';
 
 const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' };
-const TOKEN_TTL_SECONDS = 12 * 60 * 60;
+/* Long-lived by owner request (one year) because there is no refresh token.
+   Revocation = rotate HMAC_SECRET (invalidates every issued token). */
+const TOKEN_TTL_SECONDS = 365 * 24 * 60 * 60;
 
 export function json(data, status = 200, extra = {}) {
   return new Response(JSON.stringify(data), { status, headers: Object.assign({}, JSON_HEADERS, extra) });
