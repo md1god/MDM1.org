@@ -235,7 +235,7 @@ const TAB_RENDERERS={
   org:[renderOrgChart],audit:[renderAuditCost],integrations:[renderIntegrations],ai:[renderAiCenter],simulator:[renderSimulations],
   playbooks:[renderPlaybooks],snapshots:[renderSnapshots],incident:[renderIncidents],assistant:[renderAssistantChat],cloud:[renderCloudMonitor]
 };
-function renderActiveTab(t){(TAB_RENDERERS[t]||[]).forEach(fn=>{try{fn()}catch(e){console.warn('render '+t,e)}})}
+function renderActiveTab(t){(TAB_RENDERERS[t]||[]).forEach(fn=>{try{fn()}catch(e){console.warn('render %s',t,e)}})}
 
 function renderAll(){renderGlobal();Object.keys(TAB_RENDERERS).forEach(renderActiveTab)}
 

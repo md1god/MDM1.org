@@ -588,9 +588,14 @@
   var LS_SYNC_BACKUP = (CFG.storageKey || 'mdm1_office_v2') + '_sync_backup';
 
   /* ── tiny helpers ─────────────────────────────────────────────────────── */
+  var uuidCounter = 0;
   function uuid() {
     if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
-    return 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+    if (window.crypto && crypto.getRandomValues) {
+      var randomBytes = crypto.getRandomValues(new Uint8Array(8));
+      return 'id-' + Date.now().toString(36) + '-' + Array.prototype.map.call(randomBytes, function (x) { return (x < 16 ? '0' : '') + x.toString(16); }).join('');
+    }
+    return 'id-' + Date.now().toString(36) + '-' + (++uuidCounter).toString(36);
   }
   function nowIso() { return new Date().toISOString(); }
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
@@ -4577,7 +4582,9 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
   function telegramSecretLink() {
     var bot = (settings.telegramBot || '').replace(/^@/, '');
     if (!bot) return null;
-    var code = String(Math.floor(100000 + Math.random() * 900000));
+    var randomCode = new Uint32Array(1);
+    window.crypto.getRandomValues(randomCode);
+    var code = String(100000 + (randomCode[0] % 900000));
     return { code: code, url: 'https://t.me/' + encodeURIComponent(bot) + '?start=' + code };
   }
 
@@ -11177,7 +11184,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       }
       if (!window.confirm('راجع تفاصيل النشر النهائي\\nالقناة: ' + provider + '\\nالحساب: ' + accountId + '\\n\\n' + text + (imageUrl ? '\\n\\nالصورة: ' + imageUrl : '') + '\\n\\nهل توافق على النشر الآن؟')) return;
       connectorStatus('جارٍ إصدار إيصال الموافقة الموقّع...');
-      var intentId = 'ui-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+      var intentId = 'ui-' + uuid();
       window.MDM1Auth.relay('connector_issue_approval_receipt', { provider: provider, accountId: accountId, text: text, imageUrl: imageUrl, approved: true, intentId: intentId }).then(function (approval) {
         if (!approval.approvalReceipt) throw new Error('لم يصدر Relay إيصال موافقة صالحاً.');
         connectorStatus('جارٍ إرسال طلب النشر بعد التحقق من الإيصال...');

@@ -106,6 +106,7 @@
   const importFile = document.getElementById('importFile');
   const canvas = document.getElementById('videoCanvas');
   const ctx = canvas.getContext('2d');
+  const escapeHtml = value => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   let queue = [];
   let currentIndex = -1;
@@ -151,7 +152,7 @@
     const li = document.createElement('li');
     li.setAttribute('draggable', 'true');
     li.dataset.index = queue.length - 1;
-    li.innerHTML = `<span class="badge">${item.name}</span>
+    li.innerHTML = `<span class="badge">${escapeHtml(item.name)}</span>
       <span class="badge" id="duration-${queue.length - 1}">00:00</span>
       <span id="status-${queue.length - 1}" class="badge">متوقف</span>`;
     li.addEventListener('dragstart', onDragStart);
@@ -365,9 +366,9 @@
       const li = document.createElement('li');
       li.setAttribute('draggable','true');
       li.dataset.index=i;
-      li.innerHTML = `<span class="badge">${item.name}</span>
+      li.innerHTML = `<span class="badge">${escapeHtml(item.name)}</span>
         <span class="badge" id="duration-${i}">00:00</span>
-        <span id="status-${i}" class="badge">${item.status}</span>`;
+        <span id="status-${i}" class="badge">${escapeHtml(item.status)}</span>`;
       li.addEventListener('dragstart',onDragStart);
       li.addEventListener('dragover',onDragOver);
       li.addEventListener('drop',onDrop);

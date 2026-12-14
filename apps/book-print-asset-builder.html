@@ -137,6 +137,8 @@
   const downloadPdfLink = document.getElementById('downloadPdfLink');  
   const downloadEpubLink = document.getElementById('downloadEpubLink');  
 
+  const escapeHtml = value => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
   const readFileAsText = (file) => new Promise((resolve, reject) => {  
     const reader = new FileReader();  
     reader.onload = () => resolve(reader.result);  
@@ -188,11 +190,11 @@
   const showDetails = (layout) => {  
     const html = `<h3>تفاصيل التصميم</h3>`+  
       `<ul>`+  
-      `<li>مقاس القطع: ${layout.size}</li>`+  
-      `<li>الهامش: ${layout.margin} مم</li>`+  
+      `<li>مقاس القطع: ${escapeHtml(layout.size)}</li>`+  
+      `<li>الهامش: ${escapeHtml(layout.margin)} مم</li>`+  
       `<li>نوع التجليد: ${layout.binding === 'soft' ? 'غلاف ورقي' : 'غلاف صلب'}</li>`+  
-      `<li>Bleed: ${layout.bleed} مم</li>`+  
-      `<li>منطقة آمنة: ${layout.safe} مم</li>`+  
+      `<li>Bleed: ${escapeHtml(layout.bleed)} مم</li>`+  
+      `<li>منطقة آمنة: ${escapeHtml(layout.safe)} مم</li>`+  
       `</ul>`;  
     resultBox.innerHTML = html;  
   };  

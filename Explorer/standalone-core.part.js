@@ -26,9 +26,14 @@
   var LS_SYNC_BACKUP = (CFG.storageKey || 'mdm1_office_v2') + '_sync_backup';
 
   /* ── tiny helpers ─────────────────────────────────────────────────────── */
+  var uuidCounter = 0;
   function uuid() {
     if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
-    return 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+    if (window.crypto && crypto.getRandomValues) {
+      var randomBytes = crypto.getRandomValues(new Uint8Array(8));
+      return 'id-' + Date.now().toString(36) + '-' + Array.prototype.map.call(randomBytes, function (x) { return (x < 16 ? '0' : '') + x.toString(16); }).join('');
+    }
+    return 'id-' + Date.now().toString(36) + '-' + (++uuidCounter).toString(36);
   }
   function nowIso() { return new Date().toISOString(); }
   function clone(x) { return JSON.parse(JSON.stringify(x)); }

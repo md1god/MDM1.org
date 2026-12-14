@@ -62,8 +62,8 @@
     s = s.replace(/<(br|hr)\s*\/?>/gi, '\n');
     s = s.replace(/<li[^>]*>/gi, '- ');
     s = s.replace(/<td[^>]*>/gi, ' | ');
-    s = s.replace(/<[^>]+>/g, '');
-    s = decodeEntities(s);
+    s = s.replace(/<[^>]*>/g, '');
+    s = decodeEntities(s).replace(/</g, '');
     return s.replace(/[ \t]+/g, ' ').replace(/\n[ \t]+/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
   }
   function htmlSections(html) {
@@ -105,7 +105,7 @@
   }
 
   /* ---------- DOCX ---------- */
-  function docxRunText(xml) { return decodeEntities(xml.replace(/<[^>]+>/g, '')); }
+  function docxRunText(xml) { return decodeEntities(xml.replace(/<[^>]*>/g, '')).replace(/</g, ''); }
   var MAX_DOCX_XML_BYTES = 100 * 1024 * 1024;
   async function extractDocx(bytes) {
     var JSZip = await getJSZip();

@@ -33,15 +33,14 @@ const SECRET_PATTERNS = [
 const PII_PATTERNS = [/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/, /(?:\+?\d[\d\s-]{8,}\d)/];
 
 export function decodeEntities(text) {
-  return String(text || '')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/&quot;/gi, '"')
-    .replace(/&#0*39;|&apos;/gi, "'")
-    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
-    .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(Number(dec)));
+  const named = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+  return String(text || '').replace(/&(nbsp|amp|lt|gt|quot|apos|#0*39|#x[0-9a-f]+|#\d+);/gi, (match, entity) => {
+    const key = entity.toLowerCase();
+    if (Object.prototype.hasOwnProperty.call(named, key)) return named[key];
+    if (/^#0*39$/.test(key)) return "'";
+    if (key.startsWith('#x')) return String.fromCodePoint(parseInt(key.slice(2), 16));
+    return String.fromCodePoint(Number(key.slice(1)));
+  });
 }
 
 export function stripHtml(html) {
