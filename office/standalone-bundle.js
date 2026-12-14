@@ -2959,7 +2959,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
      Fallback for devices without WebGPU. The weights are downloaded only after
      the owner presses «تحميل النموذج المحلي» once; later sessions load them
      from the browser cache. Inference runs in a Web Worker. */
-  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261214pwa184';
+  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261214pwa185';
   var CPU_MODELS = {
     qwen: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', name: 'Qwen2.5-0.5B-Instruct', dtype: 'q8', bytes: 520e6, minMemory: 4, label: 'Qwen2.5 0.5B · عربي (~520MB)' },
     smol: { id: 'HuggingFaceTB/SmolLM2-135M-Instruct', name: 'SmolLM2-135M-Instruct', dtype: 'q8', bytes: 142e6, minMemory: 2, label: 'SmolLM2 135M · إنجليزي فقط (~140MB)' }
@@ -10573,6 +10573,9 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
         '<div class="promo-box"><div class="promo-head"><strong>🔔 إشعارات الجهاز</strong></div><small>' +
         (perm === 'granted' ? 'مفعّلة: ستصلك إشعارات بما أُنجز وبما يحتاج موافقتك.' : perm === 'denied' ? 'محظورة من المتصفح؛ فعّلها من إعدادات الموقع.' : perm === 'unsupported' ? 'غير مدعومة في هذا المتصفح.' : 'غير مفعّلة بعد.') + '</small>' +
         (perm === 'default' ? '<div class="ap-actions"><button type="button" class="btn btn-primary" id="shNotify">🔔 فعّل الإشعارات</button></div>' : '') + '</div>' +
+        '<div class="promo-box"><div class="promo-head"><strong>☕ إبقاء الشاشة مضاءة</strong></div><small>' +
+        (!wakeSupported() ? 'غير مدعوم في هذا المتصفح (يحتاج Chrome/Edge حديثًا).' : (wakeActive() ? 'مفعّل: الشاشة تبقى مضاءة ما دام التطبيق ظاهرًا.' : 'غير مفعّل. يبقى التطبيق مستيقظًا ما دامت الشاشة مضاءة والصفحة ظاهرة فقط؛ المتصفح نفسه لا يعمل للأبد في الخلفية.')) +
+        '</small>' + (wakeSupported() ? '<div class="ap-actions"><button type="button" class="btn ' + (wakeActive() ? 'btn-secondary' : 'btn-primary') + '" id="shWake">' + (wakeActive() ? '⏹ إيقاف إبقاء الشاشة' : '☕ تفعيل إبقاء الشاشة') + '</button></div>' : '') + '</div>' +
         '<div class="promo-box"><div class="promo-head"><strong>☁️ الشغل على الخوادم (يعمل والتطبيق مقفول)</strong></div><div id="shCloud"><small>جارٍ الفحص...</small></div></div>' +
         '<div class="promo-box"><div class="promo-head"><strong>📋 المهام اليومية (' + s.llm + '/' + SHIFT_LLM_CAP + ' طلبات نموذج اليوم)</strong></div>' +
         DUTIES.map(function (d) { var ag = shiftAgent(d.agent); return '<div class="promo-lead"><span>' + esc(ag.avatar || '') + ' ' + esc(ag.name) + '<small>' + esc(d.id) + '</small></span><span>' + (s.done[d.id] === s.day ? '✅' : '⏳') + '</span></div>'; }).join('') + '</div>' +
@@ -10584,12 +10587,48 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       m.querySelector('#shNow').onclick = function () { if (!shiftBusy) shiftRunOne().then(draw); };
       shiftCloudStatus().then(function (rows) { var el = m.querySelector('#shCloud'); if (el) el.innerHTML = rows; });
       var nb = m.querySelector('#shNotify'); if (nb) nb.onclick = function () { askNotifyPermission().then(draw); };
+      var wb = m.querySelector('#shWake'); if (wb) wb.onclick = function () { toggleWake().then(draw); };
     })();
   }
   function shiftInit() {
     var b = document.getElementById('shiftBtn'); if (b) b.onclick = openShift;
     window.setInterval(shiftTick, 20000);
     window.setTimeout(shiftTick, 8000);
+  }
+
+  /* ── screen wake lock (opt-in) ─────────────────────────────────────────────
+     Keeps the screen on only while the Office is visible and the owner turned
+     it on. A mobile browser still freezes a backgrounded tab: no web page can
+     run forever, so always-on work belongs to the server workers. ────────── */
+  var wakeSentinel = null;
+  function wakeSupported() {
+    return typeof navigator !== 'undefined' && Boolean(navigator.wakeLock) && typeof navigator.wakeLock.request === 'function';
+  }
+  function wakeActive() { return Boolean(wakeSentinel && !wakeSentinel.released); }
+  function releaseWake() {
+    if (!wakeSentinel) return Promise.resolve();
+    var s = wakeSentinel; wakeSentinel = null;
+    return Promise.resolve(s.release()).catch(function () {});
+  }
+  function acquireWake() {
+    if (!wakeSupported()) return Promise.reject(new Error('المتصفح لا يدعم إبقاء الشاشة مضاءة'));
+    return navigator.wakeLock.request('screen').then(function (sentinel) {
+      wakeSentinel = sentinel;
+      if (sentinel && typeof sentinel.addEventListener === 'function') {
+        sentinel.addEventListener('release', function () { if (wakeSentinel === sentinel) wakeSentinel = null; });
+      }
+      return sentinel;
+    });
+  }
+  function toggleWake() {
+    if (wakeActive()) { settings.keepAwake = false; saveSettings(); return releaseWake(); }
+    return acquireWake().then(function () { settings.keepAwake = true; saveSettings(); })
+      .catch(function (e) { if (typeof showToast === 'function') showToast('تعذر إبقاء الشاشة مضاءة: ' + (e.message || e), 'warn'); });
+  }
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible' && settings.keepAwake && !wakeActive()) acquireWake().catch(function () {});
+    });
   }
 
 
