@@ -17,7 +17,8 @@
       return runRevenueMachine();
     },
     'daily-site-doctor': function () { return runSiteDoctor(); },
-    'weekly-repo-report': function () { return runRepoWeeklyReport(); }
+    'weekly-repo-report': function () { return runRepoWeeklyReport(); },
+    'daily-product-pipeline': function () { return runProductPipeline(); }
   };
 
   function findTask(id) {
@@ -660,6 +661,11 @@
     /* The weekly repository report joins existing browser state once too. */
     if (!(state.schedules || []).some(function (s) { return s.id === 'weekly-repo-report'; })) {
       state.schedules.push({ id: 'weekly-repo-report', name: 'تقرير صحة المستودع الأسبوعي (المراقب + التنبيهات + الفروع) كمهمة مسودة', agentId: 'operations-manager', frequency: 'weekly', targetDay: 1, targetHour: 10, enabled: true, lastRunAt: null, lastStatus: 'جاهز' });
+      saveState();
+    }
+    /* The daily product pipeline joins existing browser state once too. */
+    if (!(state.schedules || []).some(function (s) { return s.id === 'daily-product-pipeline'; })) {
+      state.schedules.push({ id: 'daily-product-pipeline', name: 'خط إنتاج المنتجات اليومي (تجهيز الجديد للبيع/الاشتراك + الترويج)', agentId: 'product-manager', frequency: 'daily', targetHour: 11, enabled: true, lastRunAt: null, lastStatus: 'جاهز' });
       saveState();
     }
     var d = new Date(), hour = d.getHours(), ran = [];

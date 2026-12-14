@@ -263,3 +263,74 @@
     var one = document.getElementById('oneClickEverythingBtn');
     if (one) one.onclick = function () { openRevenuePanel(); runRevenueMachine(); };
   }
+
+  /* ── daily product pipeline ───────────────────────────────────────────────
+     The site ships new apps and tools every day. This job reads the real
+     catalogue, picks the newest products the office has not prepared yet, and
+     puts ONE approval in the queue containing, for each product: its live link,
+     a one-off service offer, a monthly subscription option and ready promo copy
+     that always carries the product link and https://mdm1.org/. It never
+     publishes or messages anyone: marketing approval stays with the owner, and
+     HR only proposes extra staff when the workload rule really fires. */
+  var PP_MAX = 3;
+  function productUrl(p) { return 'https://mdm1.org/' + (p.kind === 'apps' ? 'apps' : 'tools') + '/' + p.slug + '.html'; }
+  function runProductPipeline() {
+    function readCatalog(name, key) {
+      return nativeFetch(location.origin + '/data/' + name, { cache: 'no-store' }).then(function (r) {
+        if (!r.ok) return { error: name + ': HTTP ' + r.status };
+        return r.json().then(function (d) {
+          return { items: Array.isArray(d) ? d : (d && Array.isArray(d[key]) ? d[key] : []) };
+        }).catch(function (e) { return { error: name + ': JSON غير صالح — ' + (e.message || e) }; });
+      }).catch(function (e) { return { error: name + ': ' + (e.message || e) }; });
+    }
+    return Promise.all([readCatalog('apps.json', 'apps'), readCatalog('tools.json', 'tools')]).then(function (res) {
+      var seen = state.productPipelineSeen = (state.productPipelineSeen && typeof state.productPipelineSeen === 'object') ? state.productPipelineSeen : {};
+      var cutoff = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+      var fresh = [];
+      [['apps', res[0]], ['tools', res[1]]].forEach(function (pair) {
+        var kind = pair[0], r = pair[1] || {};
+        (r.items || []).forEach(function (it) {
+          var slug = String(it.slug || ''), date = String(it.date || '');
+          if (!slug || !date || date < cutoff) return;
+          var key = kind + ':' + slug;
+          if (seen[key]) return;
+          fresh.push({ key: key, kind: kind, slug: slug, date: date, title: String(it.title || slug), description: String(it.description || '') });
+        });
+      });
+      var errors = [res[0], res[1]].filter(function (x) { return x && x.error; }).map(function (x) { return x.error; });
+      fresh.sort(function (a, b) { return a.date < b.date ? 1 : (a.date > b.date ? -1 : (a.slug < b.slug ? -1 : 1)); });
+      fresh = fresh.slice(0, PP_MAX);
+      if (!fresh.length) {
+        logAudit('product_pipeline', 'product-manager', 'لا منتجات جديدة خلال 7 أيام' + (errors.length ? ' — أخطاء قراءة: ' + errors.join('; ') : ''));
+        saveState();
+        return { skipped: 'nothing-new', errors: errors };
+      }
+      var lines = [
+        '🎁 خط الإنتاج اليومي — ' + fresh.length + ' منتج جديد من الموقع جاهز للتجهيز للبيع/الاشتراك',
+        '',
+        'كل منتج بيعتمد على بيانات الكتالوج الحقيقية فقط (لا أرقام مبيعات متخيّلة):'
+      ];
+      fresh.forEach(function (p) {
+        var url = productUrl(p);
+        lines.push('');
+        lines.push('• ' + p.title + ' (' + (p.kind === 'apps' ? 'تطبيق' : 'أداة') + '، ' + p.date + ')');
+        lines.push('  الرابط: ' + url);
+        lines.push('  عرض مقترح: تخصيص/خدمة لمرة واحدة $49، أو اشتراك شهري حسب الاستخدام.');
+        lines.push('  نص ترويجي جاهز: ' + p.title + ' — ' + p.description.slice(0, 140) + ' جرّبه: ' + url + ' | https://mdm1.org/');
+      });
+      lines.push('');
+      lines.push('خطوات الموظفين: مدير المنتج يحدد الباقة، التسويق يجهّز الحملة، المبيعات تجهّز رسائل للطلب المدفوع. لا يُنشر ولا يُرسل أي شيء قبل اعتمادك من «الموافقات».');
+      addApproval({
+        agentId: 'product-manager', agentName: 'مدير المنتج',
+        title: 'خط الإنتاج: ' + fresh.length + ' منتج جديد جاهز للبيع/الاشتراك',
+        details: lines.join('\n'), risk: 'medium', actionType: 'publish_marketing',
+        payload: { products: fresh.map(function (p) { return { kind: p.kind, slug: p.slug, date: p.date, url: productUrl(p) }; }) },
+        _skipQuality: true
+      });
+      fresh.forEach(function (p) { seen[p.key] = nowIso(); });
+      hrWorkloadCheck();
+      saveState();
+      logAudit('product_pipeline', 'product-manager', 'جهّز ' + fresh.length + ' منتج جديد كموافقة تسويقية واحدة');
+      return { prepared: fresh.length, products: fresh.map(function (p) { return p.kind + ':' + p.slug; }), errors: errors };
+    });
+  }
