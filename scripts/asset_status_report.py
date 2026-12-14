@@ -46,11 +46,14 @@ def main():
         entry = {"id": repo_id, "label": label}
         try:
             info = api("/repos/" + repo_id)
-            runs = api("/repos/" + repo_id + "/actions/runs?per_page=5").get("workflow_runs", [])
-            # The asset centre shows runs[0] as the latest result. A snapshot
-            # taken mid-run would otherwise present "in_progress" as the state,
-            # so completed runs come first (stable: newest first within groups).
-            runs = sorted(runs, key=lambda r: 0 if r.get("status") == "completed" else 1)
+            runs = api("/repos/" + repo_id + "/actions/runs?per_page=10").get("workflow_runs", [])
+            # The asset centre shows runs[0] as the latest result, but this is a
+            # 6-hourly snapshot: a run that was in_progress at collection time
+            # is long finished by the time anyone reads it. Present the most
+            # recent COMPLETED runs (newest first); fall back to the raw latest
+            # runs only when none of the last ten has completed yet.
+            completed = [r for r in runs if r.get("status") == "completed"]
+            runs = (completed or runs)[:3]
             entry.update({
                 "archived": bool(info.get("archived")),
                 "default_branch": info.get("default_branch"),
