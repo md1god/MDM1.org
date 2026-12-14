@@ -2959,7 +2959,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
      Fallback for devices without WebGPU. The weights are downloaded only after
      the owner presses «تحميل النموذج المحلي» once; later sessions load them
      from the browser cache. Inference runs in a Web Worker. */
-  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261214pwa183';
+  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261214pwa184';
   var CPU_MODELS = {
     qwen: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', name: 'Qwen2.5-0.5B-Instruct', dtype: 'q8', bytes: 520e6, minMemory: 4, label: 'Qwen2.5 0.5B · عربي (~520MB)' },
     smol: { id: 'HuggingFaceTB/SmolLM2-135M-Instruct', name: 'SmolLM2-135M-Instruct', dtype: 'q8', bytes: 142e6, minMemory: 2, label: 'SmolLM2 135M · إنجليزي فقط (~140MB)' }
@@ -10823,6 +10823,14 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       '<span>💵 إيرادات مسجّلة: $' + f.revenueUsd.toFixed(2) + ' (محصّل مؤكد: $' + f.collectedUsd.toFixed(2) + ')</span>' +
       '</div>' +
       (r.experiment ? '<div class="promo-box"><div class="promo-head"><strong>🧪 تجربة المبيعات</strong></div><small>' + esc(r.experiment.id) + ' — ' + esc(r.experiment.approvalStatus) + '</small></div>' : '') +
+      (function () {
+        var outbox = Array.isArray(state.agentBridgeOutbox) ? state.agentBridgeOutbox : [];
+        var rep = state.demandDailyReport && typeof state.demandDailyReport === 'object' ? state.demandDailyReport : null;
+        if (!outbox.length && !rep) return '';
+        var line = outbox.length + ' صف مسودة محلي — لا يُدرج في agent_bridge ولا يُرسل إلا بعد اعتمادك';
+        if (rep) line += ' · آخر تقرير ' + esc(String(rep.day || '')) + ': طلبات ' + num(rep.requestsFound, 0) + '، عروض ' + num(rep.proposalsDrafted, 0) + '، معتمدة ' + num(rep.proposalsApproved, 0) + '، ردود ' + num(rep.replies, 0) + '، محصّل $' + num(rep.collectedUsd, 0).toFixed(2);
+        return '<div class="promo-box"><div class="promo-head"><strong>📨 صفوف agent_bridge المسودة</strong></div><small>' + esc(line) + '</small></div>';
+      })() +
       '<div class="ap-actions">' +
       '<button type="button" class="btn btn-primary" id="rmRun">' + (rmBusy ? '⏳ جارٍ التشغيل...' : '▶️ شغّل الماكينة الآن') + '</button>' +
       ((r.needs === 'provider' || r.needs === 'key') ? '<button type="button" class="btn btn-secondary" id="rmKeys">🔑 إعدادات مفاتيح النموذج</button>' : '') +

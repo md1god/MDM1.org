@@ -227,6 +227,14 @@
       '<span>💵 إيرادات مسجّلة: $' + f.revenueUsd.toFixed(2) + ' (محصّل مؤكد: $' + f.collectedUsd.toFixed(2) + ')</span>' +
       '</div>' +
       (r.experiment ? '<div class="promo-box"><div class="promo-head"><strong>🧪 تجربة المبيعات</strong></div><small>' + esc(r.experiment.id) + ' — ' + esc(r.experiment.approvalStatus) + '</small></div>' : '') +
+      (function () {
+        var outbox = Array.isArray(state.agentBridgeOutbox) ? state.agentBridgeOutbox : [];
+        var rep = state.demandDailyReport && typeof state.demandDailyReport === 'object' ? state.demandDailyReport : null;
+        if (!outbox.length && !rep) return '';
+        var line = outbox.length + ' صف مسودة محلي — لا يُدرج في agent_bridge ولا يُرسل إلا بعد اعتمادك';
+        if (rep) line += ' · آخر تقرير ' + esc(String(rep.day || '')) + ': طلبات ' + num(rep.requestsFound, 0) + '، عروض ' + num(rep.proposalsDrafted, 0) + '، معتمدة ' + num(rep.proposalsApproved, 0) + '، ردود ' + num(rep.replies, 0) + '، محصّل $' + num(rep.collectedUsd, 0).toFixed(2);
+        return '<div class="promo-box"><div class="promo-head"><strong>📨 صفوف agent_bridge المسودة</strong></div><small>' + esc(line) + '</small></div>';
+      })() +
       '<div class="ap-actions">' +
       '<button type="button" class="btn btn-primary" id="rmRun">' + (rmBusy ? '⏳ جارٍ التشغيل...' : '▶️ شغّل الماكينة الآن') + '</button>' +
       ((r.needs === 'provider' || r.needs === 'key') ? '<button type="button" class="btn btn-secondary" id="rmKeys">🔑 إعدادات مفاتيح النموذج</button>' : '') +
