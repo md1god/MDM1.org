@@ -1,0 +1,29 @@
+name: Workflow YAML check
+
+# A workflow with duplicate YAML keys is accepted by git but rejected by GitHub:
+# every run then ends with zero jobs and no failed-step log. Check every workflow
+# file strictly before it can reach main.
+on:
+  push:
+    paths:
+      - '.github/workflows/**'
+      - 'scripts/check_workflow_yaml.py'
+      - '.github/workflows/workflow-yaml-check.yml'
+  pull_request:
+    paths:
+      - '.github/workflows/**'
+      - 'scripts/check_workflow_yaml.py'
+      - '.github/workflows/workflow-yaml-check.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  yaml:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Ensure PyYAML is available
+        run: python3 -c "import yaml" 2>/dev/null || pip install --quiet pyyaml
+      - name: Parse every workflow with duplicate-key detection
+        run: python3 scripts/check_workflow_yaml.py

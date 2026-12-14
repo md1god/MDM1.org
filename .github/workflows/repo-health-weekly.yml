@@ -32,6 +32,7 @@ jobs:
       - name: Publish the snapshot
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
         run: |
           git config user.name "MD1 Bot"
           git config user.email "action@github.com"
