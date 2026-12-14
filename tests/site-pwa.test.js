@@ -115,6 +115,26 @@ test('the homepage links the manifest and registers the worker', () => {
   assert.equal(manifest.scope, '/');
 });
 
+function pngSize(file) {
+  const buf = fs.readFileSync(file);
+  assert.equal(buf.slice(1, 4).toString('ascii'), 'PNG', file + ' is not a PNG');
+  return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+}
+
+test('every manifest icon exists and its real size matches the declared size', () => {
+  const manifest = JSON.parse(fs.readFileSync('site.webmanifest', 'utf8'));
+  assert.ok(Array.isArray(manifest.icons) && manifest.icons.length > 0, 'manifest lists icons');
+  for (const icon of manifest.icons) {
+    const file = icon.src.replace(/^\//, '');
+    assert.ok(fs.existsSync(file), 'missing icon file ' + icon.src);
+    const actual = pngSize(file);
+    const declared = String(icon.sizes || '').split(/\s+/).filter(Boolean);
+    assert.deepEqual(declared, [actual.width + 'x' + actual.height], icon.src + ' declares ' + icon.sizes + ' but is ' + actual.width + 'x' + actual.height);
+    assert.equal(icon.type, 'image/png', icon.src + ' must be served as image/png');
+  }
+  assert.ok(manifest.icons.some((i) => i.purpose === 'maskable'), 'a maskable icon is required for Android install');
+});
+
 test('both clipper apps parse cleanly (no "Unexpected identifier alt")', () => {
   for (const file of ['apps/miqass-local-clipper.html', 'apps/vertical-clip-forge.html']) {
     const html = fs.readFileSync(file, 'utf8');

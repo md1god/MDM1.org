@@ -1,0 +1,44 @@
+name: Site PWA tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'sw.js'
+      - 'js/site-pwa.js'
+      - 'index.html'
+      - 'site.webmanifest'
+      - 'images/icon_*.png'
+      - 'tests/site-pwa.test.js'
+      - '.github/workflows/site-pwa-tests.yml'
+  pull_request:
+    paths:
+      - 'sw.js'
+      - 'js/site-pwa.js'
+      - 'index.html'
+      - 'site.webmanifest'
+      - 'images/icon_*.png'
+      - 'tests/site-pwa.test.js'
+      - '.github/workflows/site-pwa-tests.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-pwa-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  site-pwa:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Parse service worker and PWA loader
+        run: |
+          node --check sw.js
+          node --check js/site-pwa.js
+      - name: Test the homepage PWA shell, cache policy and manifest icons
+        run: node --test tests/site-pwa.test.js
