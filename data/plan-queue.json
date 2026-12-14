@@ -437,6 +437,24 @@
    "detail": "المشروع يحتاج إلى خادم وقاعدة بيانات (PostgreSQL) وحسابات تسجيل دخول ومفاتيح API ونموذج دفع وكلها غير قابلة للتنفيذ كصفحة عميل واحد دون استدعاءات شبكة أو تخزين بيانات شخصية.",
    "date": "2026-12-12",
    "title": "OpenPublish — خطة مشروع كاملة"
+  },
+  "404": {
+   "status": "skipped",
+   "detail": "The core needs an LLM server, accounts, Stripe payments, a database, and teacher dashboards exposing other learners' progress, so it cannot run as a client-side page.",
+   "date": "2026-12-14",
+   "title": "SkillRoute — خطة مشروع كاملة"
+  },
+  "647": {
+   "status": "skipped",
+   "detail": "plan requires server-side video processing, user accounts, and payment processing which cannot run as client-side only web app",
+   "date": "2026-12-14",
+   "title": "ClipSpark — خطة مشروع كاملة"
+  },
+  "763": {
+   "status": "skipped",
+   "detail": "The plan core needs a live server, commerce payments/commissions, paid accounts/tiers, real store prices, and personal data about others (team recipient lists), so it cannot run as a client-side page;",
+   "date": "2026-12-14",
+   "title": "GiftMatch — خطة مشروع كاملة"
   }
  },
  "failed": {
@@ -502,33 +520,35 @@
   "901": 3,
   "403": 3,
   "404": 2,
-  "485": 2,
+  "485": 3,
   "647": 2,
   "763": 2,
-  "191": 2,
-  "355": 2,
-  "380": 2,
-  "138": 2,
-  "144": 2,
-  "377": 2,
-  "506": 2,
-  "546": 2,
-  "658": 2,
-  "893": 2,
-  "101": 2,
-  "145": 2,
-  "231": 2,
-  "241": 2,
-  "276": 2,
-  "278": 2,
-  "296": 2,
-  "300": 2,
-  "368": 2,
-  "401": 1,
-  "475": 1,
-  "490": 1,
-  "590": 1,
-  "592": 1
+  "191": 3,
+  "355": 3,
+  "380": 3,
+  "138": 3,
+  "144": 3,
+  "377": 3,
+  "506": 3,
+  "546": 3,
+  "658": 3,
+  "893": 3,
+  "101": 3,
+  "145": 3,
+  "231": 3,
+  "241": 3,
+  "276": 3,
+  "278": 3,
+  "296": 3,
+  "300": 3,
+  "368": 3,
+  "401": 2,
+  "475": 2,
+  "490": 2,
+  "590": 2,
+  "592": 2,
+  "673": 1,
+  "742": 1
  },
  "demand": {
   "99": 40,
@@ -1303,6 +1323,11 @@
   "902": 15,
   "903": 25,
   "904": 20,
-  "905": 55
+  "905": 55,
+  "907": 54,
+  "908": 28,
+  "909": 22,
+  "911": 42,
+  "912": 36
  }
 }
