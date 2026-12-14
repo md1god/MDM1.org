@@ -1,16 +1,23 @@
 {
-  "generated_at": "2026-12-14T15:53:48Z",
+  "generated_at": "2026-12-14T15:58:47Z",
   "repo": "md1god/MDM1.org",
   "summary": {
     "code_scanning_open": 0,
     "branches_ahead": 0,
     "open_prs": 0,
     "failed_workflows": 0,
-    "monitor_issues": 0
+    "monitor_issues": 1
   },
   "code_scanning_open": [],
   "branches_ahead": [],
   "open_prs": [],
   "failed_workflows": [],
-  "monitor_issues": []
+  "monitor_issues": [
+    {
+      "number": 579,
+      "title": "🛡️ GitHub Monitor: repository health alert",
+      "updated_at": "2026-12-14T15:56:04Z",
+      "body": "# تقرير مراقبة المستودع — UNHEALTHY\nالفحص: 2026-12-14 15:56 UTC\nالتشغيل: https://github.com/md1god/MDM1.org/actions/runs/49328014625\n\n## GitHub Actions\n- فُحصت أحدث 100 عملية تشغيل، مع اعتماد أحدث نتيجة لكل Workflow وفرع.\n## Pull Requests\n- فُحصت 0 طلبات مفتوحة و0 نتيجة فحص.\n- لا توجد فحوص فاشلة في طلبات الدمج المفتوحة.\n## Office PWA\n- ملفات النسخة: 9/9؛ الإصدارات: 20261214pwa179.\n- جميع الملفات متطابقة.\n## الموقع المنشور\n- https://mdm1.org/: HTTP 200\n- https://mdm1.org/office/: HTTP 200\n\n## المشكلات\n- Workflow فشل في أحدث تشغيل: Repo health weekly report | الفرع: main | https://github.com/md1god/MDM1.org/actions/runs/49327595997\n\n> رصد للقراءة فقط؛ لا يعدّل الملفات ولا يدمج طلبات الدمج ولا يغيّر بيانات المكتب."
+    }
+  ]
 }
