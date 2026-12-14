@@ -9053,6 +9053,31 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     }).catch(function () { return []; });
   }
 
+  /* Analysis must start from the first crawled batch, not after the whole
+     inventory. Apps, tools, academy and services are the sellable surface, so
+     they are crawled first; translated copies and duplicates are dropped. */
+  function apUrlPriority(url) {
+    var path = '';
+    try { path = new URL(url).pathname.toLowerCase(); } catch (e) { return 60; }
+    if (/^\/(apps|tools|academy|services)(\/|$)/.test(path)) return 0;
+    if (path === '/' || path === '/index.html') return 5;
+    if (/^\/(projects|pages|games|discover|catalog)(\/|$)/.test(path)) return 10;
+    if (/^\/(about|contact|pricing|blog|hub|world)(\/|$)/.test(path)) return 20;
+    return 50;
+  }
+  function apPrioritizeInventory(urls) {
+    var seen = {}, out = [];
+    (urls || []).forEach(function (u) {
+      var v = String(u || '');
+      if (!v || seen[v]) return;
+      try { if (APEngine.isLocaleCopy(new URL(v).pathname)) return; } catch (e) { /* keep it */ }
+      seen[v] = true; out.push(v);
+    });
+    return out.map(function (u, i) { return { u: u, i: i, p: apUrlPriority(u) }; })
+      .sort(function (x, y) { return x.p - y.p || x.i - y.i; })
+      .map(function (x) { return x.u; });
+  }
+
   function apSiteInventoryUrls(site) {
     var origin = apSiteOrigin(site), candidates = [origin + 'sitemap.xml', origin + 'sitemap_index.xml', origin + 'sitemap-index.xml'];
     return fetchTextWithTimeout(origin + 'robots.txt', 9000, { Accept: 'text/plain' }).then(function (robots) {
@@ -9166,6 +9191,12 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
           candidateMeta.summary = String(page.description || page.text || '').slice(0, 1200);
           delete candidateMeta.text;
           scan.records.push(candidateMeta);
+          /* Queue the candidate for analysis immediately: the office must not
+             wait for all 13k links before the first analyzed page. */
+          if (!a.everAnalyzed[candidateMeta.url] && !(a.projects || []).some(function (p) { return p.url === candidateMeta.url; })) {
+            a.projects = a.projects || [];
+            a.projects.push({ title: candidateMeta.title, url: candidateMeta.url, summary: String(candidateMeta.summary || '').slice(0, 1800) });
+          }
         }
         (page.links || []).forEach(function (link) {
           var next = APEngine.normalizeUrl ? APEngine.normalizeUrl(link.href, origin) : '';
@@ -9199,13 +9230,12 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     apLog('أبدأ جرد الموقع كاملاً عبر Sitemap وروابط الصفحات الداخلية: ' + site, 'info');
     return apSiteInventoryUrls(site).then(function (inventory) {
       var origin = apSiteOrigin(site), queued = {};
-      var queue = inventory.urls.filter(function (u) {
-        var n = APEngine.normalizeUrl ? APEngine.normalizeUrl(u, origin) : '';
-        if (!n || queued[n]) return false;
-        queued[n] = true; return true;
-      });
+      var queue = apPrioritizeInventory(inventory.urls.map(function (u) {
+        return APEngine.normalizeUrl ? APEngine.normalizeUrl(u, origin) : u;
+      }).filter(Boolean));
+      queue.forEach(function (u) { queued[u] = true; });
       a.scan = { site: site, source: inventory.source, queue: queue, cursor: 0, queued: queued,
-        records: [], failed: [], retryPass: 0, scanned: 0, pageCount: 0, complete: false, startedAt: nowIso(), inFlight: null };
+        records: [], failed: [], retryPass: 0, scanned: 0, pageCount: 0, complete: false, startedAt: nowIso(), inFlight: null, localeFiltered: true };
       a.projects = [];
       a.projectAssessments = a.projectAssessments || {};
       saveNow();
@@ -9465,8 +9495,9 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     var todo = a.projects.filter(function (p) { return !a.analyzed[p.url]; })[0];
     var job;
     if (!a.scan) job = apDiscover();
-    else if (!a.scan.complete) job = apContinueDiscovery();
+    /* Analyze what the first batch already produced before crawling the rest. */
     else if (todo) job = apAnalyze(todo);
+    else if (!a.scan.complete) job = apContinueDiscovery();
     else if (a.projects.length && a.sinceReport > 0) {
       job = apSummarize().then(function () {
         a.sinceReport = 0; a.projects = []; a.scan = null; a.roundDone = true; saveNow();
