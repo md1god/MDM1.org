@@ -48,14 +48,19 @@ self.addEventListener('fetch', function (event) {
   }
 
   if (/\.(?:css|js|json|webp|png|jpe?g|svg|woff2?)$/i.test(url.pathname)) {
-    event.respondWith(caches.match(req).then(function (hit) {
-      if (hit) return hit;
-      return fetch(req).then(function (res) {
-        if (res && res.ok) {
-          var copy = res.clone();
-          caches.open(PAGE_CACHE).then(function (c) { return c.put(req, copy); }).catch(function () {});
+    /* stale-while-revalidate: show the cached asset immediately, then refresh
+       it in the background so the next visit gets the new file. */
+    event.respondWith(caches.open(PAGE_CACHE).then(function (cache) {
+      return cache.match(req).then(function (hit) {
+        var update = fetch(req).then(function (res) {
+          if (res && res.ok) return cache.put(req, res.clone()).then(function () { return res; });
+          return res;
+        });
+        if (hit) {
+          event.waitUntil(update.catch(function () {}));
+          return hit;
         }
-        return res;
+        return update;
       });
     }));
   }

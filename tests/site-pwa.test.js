@@ -7,13 +7,14 @@ const assert = require('node:assert/strict');
 
 const swSrc = fs.readFileSync('sw.js', 'utf8');
 
-function loadSw() {
+function loadSw(opts) {
   const handlers = {};
   const puts = [];
   const fetched = [];
+  const hits = (opts && opts.hits) || [];
   const cache = {
     add: () => Promise.resolve(),
-    match: () => Promise.resolve(undefined),
+    match: (r) => Promise.resolve(hits.includes(String(r.url || r)) ? { stale: true } : undefined),
     put: (req) => { puts.push(String(req.url || req)); return Promise.resolve(); }
   };
   const self = {
@@ -81,6 +82,19 @@ test('a static asset is cached after the first fetch', async () => {
   await new Promise((r) => setImmediate(r));
   assert.deepEqual(fetched, ['https://mdm1.org/css/global.css']);
   assert.ok(puts.some((u) => u.includes('/css/global.css')));
+});
+
+test('static assets are stale-while-revalidate, not cache-first', async () => {
+  const { handlers, puts, fetched } = loadSw({ hits: ['https://mdm1.org/css/global.css'] });
+  const e = eventFor(req('/css/global.css'));
+  handlers.fetch(e);
+  const response = await e.responded;
+  assert.equal(response.stale, true, 'the cached copy is returned immediately');
+  assert.ok(e.waited, 'a background revalidation is scheduled');
+  await e.waited;
+  await new Promise((r) => setImmediate(r));
+  assert.deepEqual(fetched, ['https://mdm1.org/css/global.css'], 'the network copy is still fetched');
+  assert.ok(puts.includes('https://mdm1.org/css/global.css'), 'the fresh copy replaces the cache');
 });
 
 test('non-static same-origin requests are left to the network', () => {
