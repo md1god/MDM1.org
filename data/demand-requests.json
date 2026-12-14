@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-14T17:12:00Z",
+  "generated_at": "2026-12-14T17:16:00Z",
   "source": "browser-scan",
   "window_days": 7,
   "requests": [
@@ -16,6 +16,32 @@
         "https://mdm1.org/apps/diff-risk-compass.html"
       ],
       "notes": "Code & Handover Audit لمشروع Laravel + Next.js، بوصول قراءة فقط إلى GitHub. 38 عرضًا وقت التسجيل."
+    },
+    {
+      "id": "mostaql-1278176",
+      "url": "https://mostaql.com/project/1278176",
+      "platform": "مستقل",
+      "title": "مطلوب نظام محاسبي ونقاط بيع (POS) لمحل سوبر ماركت",
+      "posted_at": null,
+      "budget": "$250.00 (مبلغ ثابت، مدة 5 أيام)",
+      "status": "closed",
+      "matches": [
+        "https://mdm1.org/apps/browser-inventory-erp.html"
+      ],
+      "notes": "مُغلق — نُشر منذ شهرين تقريبًا. لا عرض."
+    },
+    {
+      "id": "mostaql-1278950",
+      "url": "https://mostaql.com/project/1278950",
+      "platform": "مستقل",
+      "title": "نظام المبيعات وإدارة المخزون",
+      "posted_at": null,
+      "budget": "$250.00 (مبلغ ثابت، مدة يوم واحد)",
+      "status": "closed",
+      "matches": [
+        "https://mdm1.org/apps/browser-inventory-erp.html"
+      ],
+      "notes": "مُغلق — نُشر منذ شهرين تقريبًا. لا عرض."
     }
   ]
 }
