@@ -1550,6 +1550,40 @@
     return { tasks: tasks, keptLocal: keptLocal, updated: updated, adopted: adopted };
   }
 
+  /* Cross-device approvals: a decision made on one device must survive a pull
+     of an older copy from another device. Union by id; a resolved status always
+     wins over pending; between two resolved copies the newest resolution wins. */
+  function approvalRank(a) {
+    var s = String(a && a.status || '');
+    if (s === 'pending') return 0;
+    if (s === 'blocked') return 1;
+    return 2; /* approved, rejected, undone */
+  }
+  function mergeApprovalSnapshots(localList, remoteList) {
+    var byId = {}, order = [], keptLocal = 0, resolvedKept = 0;
+    function add(x, fromLocal) {
+      if (!x || !x.id) return;
+      var cur = byId[x.id];
+      if (!cur) {
+        byId[x.id] = x; order.push(x.id);
+        if (fromLocal) keptLocal++;
+        return;
+      }
+      var rn = approvalRank(x), rc = approvalRank(cur);
+      if (rn > rc) {
+        if (fromLocal && rn === 2) resolvedKept++;
+        byId[x.id] = x;
+      } else if (rn === rc) {
+        var tn = Date.parse(x.resolvedAt || x.createdAt || 0) || 0;
+        var tc = Date.parse(cur.resolvedAt || cur.createdAt || 0) || 0;
+        if (tn > tc) byId[x.id] = x;
+      }
+    }
+    (remoteList || []).forEach(function (x) { add(x, false); });
+    (localList || []).forEach(function (x) { add(x, true); });
+    return { approvals: order.map(function (id) { return byId[id]; }), keptLocal: keptLocal, resolvedKept: resolvedKept };
+  }
+
   function applyRemoteBlob(j, reason) {
     return decryptState(j.blob).then(function (plain) {
       if (!plain || typeof plain !== 'object' || !plain.meta) throw new Error('النسخة البعيدة غير صالحة أو أن سر المزامنة مختلف.');
@@ -1557,18 +1591,23 @@
       var backup = backupLocalState(reason || 'cloud');
       var currentVault = state.secretVault;
       var localTasks = Array.isArray(state.tasks) ? state.tasks.slice() : [];
+      var localApprovals = Array.isArray(state.approvals) ? state.approvals.slice() : [];
       state = mergeState(plain);
       var mergedTasks = mergeCloudTaskSnapshots(localTasks, state.tasks);
       state.tasks = mergedTasks.tasks;
+      var mergedApprovals = mergeApprovalSnapshots(localApprovals, state.approvals);
+      state.approvals = mergedApprovals.approvals;
       state.secretVault = currentVault; // remote sync never overwrites local keys
       settings.syncVersion = num(j.version, 0);
       saveSettings(); saveNow();
       /* If nothing local was merged on top of the remote copy, local == remote: do not echo it back. */
-      lastSyncedFingerprint = (mergedTasks.keptLocal === 0 && mergedTasks.updated === 0 && mergedTasks.adopted === 0)
+      lastSyncedFingerprint = (mergedTasks.keptLocal === 0 && mergedTasks.updated === 0 && mergedTasks.adopted === 0 &&
+        mergedApprovals.keptLocal === 0 && mergedApprovals.resolvedKept === 0)
         ? syncFingerprint() : null;
       logAudit('sync_conflict_applied', 'ceo', 'Cloud state applied; local backup kept at ' + backup.at +
         '; task snapshot keptLocal=' + mergedTasks.keptLocal + ', updated=' + mergedTasks.updated +
-        ', adoptedQueueIds=' + mergedTasks.adopted);
+        ', adoptedQueueIds=' + mergedTasks.adopted + '; approvals keptLocal=' + mergedApprovals.keptLocal +
+        ', resolvedKept=' + mergedApprovals.resolvedKept);
       return true;
     });
   }
@@ -2959,7 +2998,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
      Fallback for devices without WebGPU. The weights are downloaded only after
      the owner presses «تحميل النموذج المحلي» once; later sessions load them
      from the browser cache. Inference runs in a Web Worker. */
-  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261214pwa187';
+  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261214pwa188';
   var CPU_MODELS = {
     qwen: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', name: 'Qwen2.5-0.5B-Instruct', dtype: 'q8', bytes: 520e6, minMemory: 4, label: 'Qwen2.5 0.5B · عربي (~520MB)' },
     smol: { id: 'HuggingFaceTB/SmolLM2-135M-Instruct', name: 'SmolLM2-135M-Instruct', dtype: 'q8', bytes: 142e6, minMemory: 2, label: 'SmolLM2 135M · إنجليزي فقط (~140MB)' }
@@ -8626,13 +8665,12 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
           if (target) target.skillsMd = String(target.skillsMd || '') + '\n\n## تحديثات معتمدة\n' + safeSkills;
           execResult = '✅ تم تحديث مهارات ' + (target ? target.name : safeAgentId(item.payload.targetAgentId)) + '.';
         } else if (item.actionType === 'publish_marketing') {
-          /* Approval must produce the approved artifact, not just flip a status:
-             download the exact ready-to-send package (and queue a Telegram
-             draft when a bot is configured). Social platforms still need their
-             own connector — the result says so instead of claiming a publish. */
+          /* Approval must produce the approved artifact. Keep it inside the
+             request instead of forcing a download on every device: the UI
+             offers it on demand. Social platforms still need their own
+             connector, so the result says so instead of claiming a publish. */
           var pkgText = '📣 ' + String(item.title || 'منشور MDM1') + '\n\n' + String(item.details || '') + '\n\n— MDM1.org';
-          var pkgSaved = typeof downloadTextFile === 'function'
-            ? downloadTextFile('mdm1-publish-' + String(item.id || 'item').slice(-6) + '.txt', pkgText) : false;
+          item.packageText = pkgText;
           var tgDraft = false;
           if (typeof telegramNotify === 'function' && settings.telegramChatId) { telegramNotify(pkgText.slice(0, 900)); tgDraft = true; }
           if (item.payload && item.payload.customerId) {
@@ -8642,16 +8680,12 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
               pkgCustomer.followUpAt = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
             }
           }
-          execResult = '✅ نُفّذت الموافقة: ' + (pkgSaved
-            ? 'حُمّل ملف النشر الجاهز (النص المعتمد حرفياً) — الصقه أو شاركه في القناة المستهدفة.'
-            : 'جُهّز نص النشر المعتمد في هذا الطلب.')
+          execResult = '✅ جُهّز نص النشر المعتمد (حرفياً) داخل الطلب ويمكن تحميله من الزر.'
             + (tgDraft ? ' ووُضع كمسودة في صندوق تيليجرام للمراجعة.' : '')
             + ' منصات التواصل نفسها لا تستقبل نشراً مباشراً من المتصفح دون موصل مرتبط.';
         } else if (item.actionType === 'research_report') {
-          var reportSaved = typeof downloadTextFile === 'function'
-            ? downloadTextFile('mdm1-report-' + String(item.id || 'item').slice(-6) + '.txt',
-              '📊 ' + String(item.title || 'تقرير') + '\n\n' + String(item.details || '')) : false;
-          execResult = '✅ تم اعتماد التقرير' + (reportSaved ? ' وحُمّل كملف نصي للأرشفة والمشاركة.' : ' — نص التقرير محفوظ في هذا الطلب.');
+          item.packageText = '📊 ' + String(item.title || 'تقرير') + '\n\n' + String(item.details || '');
+          execResult = '✅ تم اعتماد التقرير — نصه محفوظ في هذا الطلب ويمكن تحميله من الزر.';
         } else if (item.actionType === 'project_decision') {
           var decisionTask = {
             id: 'tsk-' + uuid().slice(0, 8), agentId: item.agentId,
@@ -13487,6 +13521,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     selectDirectAgent: callGlobal('selectDirectAgent'),
     undoApproval: callGlobal('undoApproval'),
     copyCheckoutUrl: callGlobal('copyCheckoutUrl'),
+    downloadApprovalPackage: callGlobal('downloadApprovalPackage'),
     convertVoteToApproval: callGlobal('convertVoteToApproval'),
     createCustomerPaymentLink: callGlobal('createCustomerPaymentLink'),
     sendCustomerMarketing: callGlobal('sendCustomerMarketing'),

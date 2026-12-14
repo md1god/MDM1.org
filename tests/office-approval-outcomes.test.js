@@ -49,3 +49,13 @@ test('the Office UI previews the outcome and the API does not claim execution fo
   assert.match(api, /اعتماد فقط — خطوة يدوية مطلوبة/);
   assert.doesNotMatch(api, /'تم تنفيذ: ' \+ item\.title/);
 });
+
+test('approving never forces a file download; the package stays in the request', () => {
+  const api = fs.readFileSync('office/standalone-api.part.js', 'utf8');
+  const app = fs.readFileSync('office/app.js', 'utf8');
+  assert.doesNotMatch(api, /downloadTextFile\(/, 'no automatic download on approval');
+  assert.match(api, /item\.packageText = pkgText/);
+  assert.match(api, /item\.packageText = '📊 '/);
+  assert.match(app, /downloadApprovalPackage/);
+  assert.match(app, /data-act="downloadApprovalPackage"/);
+});

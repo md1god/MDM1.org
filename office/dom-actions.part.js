@@ -19,6 +19,7 @@
     selectDirectAgent: callGlobal('selectDirectAgent'),
     undoApproval: callGlobal('undoApproval'),
     copyCheckoutUrl: callGlobal('copyCheckoutUrl'),
+    downloadApprovalPackage: callGlobal('downloadApprovalPackage'),
     convertVoteToApproval: callGlobal('convertVoteToApproval'),
     createCustomerPaymentLink: callGlobal('createCustomerPaymentLink'),
     sendCustomerMarketing: callGlobal('sendCustomerMarketing'),

@@ -957,6 +957,40 @@
     return { tasks: tasks, keptLocal: keptLocal, updated: updated, adopted: adopted };
   }
 
+  /* Cross-device approvals: a decision made on one device must survive a pull
+     of an older copy from another device. Union by id; a resolved status always
+     wins over pending; between two resolved copies the newest resolution wins. */
+  function approvalRank(a) {
+    var s = String(a && a.status || '');
+    if (s === 'pending') return 0;
+    if (s === 'blocked') return 1;
+    return 2; /* approved, rejected, undone */
+  }
+  function mergeApprovalSnapshots(localList, remoteList) {
+    var byId = {}, order = [], keptLocal = 0, resolvedKept = 0;
+    function add(x, fromLocal) {
+      if (!x || !x.id) return;
+      var cur = byId[x.id];
+      if (!cur) {
+        byId[x.id] = x; order.push(x.id);
+        if (fromLocal) keptLocal++;
+        return;
+      }
+      var rn = approvalRank(x), rc = approvalRank(cur);
+      if (rn > rc) {
+        if (fromLocal && rn === 2) resolvedKept++;
+        byId[x.id] = x;
+      } else if (rn === rc) {
+        var tn = Date.parse(x.resolvedAt || x.createdAt || 0) || 0;
+        var tc = Date.parse(cur.resolvedAt || cur.createdAt || 0) || 0;
+        if (tn > tc) byId[x.id] = x;
+      }
+    }
+    (remoteList || []).forEach(function (x) { add(x, false); });
+    (localList || []).forEach(function (x) { add(x, true); });
+    return { approvals: order.map(function (id) { return byId[id]; }), keptLocal: keptLocal, resolvedKept: resolvedKept };
+  }
+
   function applyRemoteBlob(j, reason) {
     return decryptState(j.blob).then(function (plain) {
       if (!plain || typeof plain !== 'object' || !plain.meta) throw new Error('النسخة البعيدة غير صالحة أو أن سر المزامنة مختلف.');
@@ -964,18 +998,23 @@
       var backup = backupLocalState(reason || 'cloud');
       var currentVault = state.secretVault;
       var localTasks = Array.isArray(state.tasks) ? state.tasks.slice() : [];
+      var localApprovals = Array.isArray(state.approvals) ? state.approvals.slice() : [];
       state = mergeState(plain);
       var mergedTasks = mergeCloudTaskSnapshots(localTasks, state.tasks);
       state.tasks = mergedTasks.tasks;
+      var mergedApprovals = mergeApprovalSnapshots(localApprovals, state.approvals);
+      state.approvals = mergedApprovals.approvals;
       state.secretVault = currentVault; // remote sync never overwrites local keys
       settings.syncVersion = num(j.version, 0);
       saveSettings(); saveNow();
       /* If nothing local was merged on top of the remote copy, local == remote: do not echo it back. */
-      lastSyncedFingerprint = (mergedTasks.keptLocal === 0 && mergedTasks.updated === 0 && mergedTasks.adopted === 0)
+      lastSyncedFingerprint = (mergedTasks.keptLocal === 0 && mergedTasks.updated === 0 && mergedTasks.adopted === 0 &&
+        mergedApprovals.keptLocal === 0 && mergedApprovals.resolvedKept === 0)
         ? syncFingerprint() : null;
       logAudit('sync_conflict_applied', 'ceo', 'Cloud state applied; local backup kept at ' + backup.at +
         '; task snapshot keptLocal=' + mergedTasks.keptLocal + ', updated=' + mergedTasks.updated +
-        ', adoptedQueueIds=' + mergedTasks.adopted);
+        ', adoptedQueueIds=' + mergedTasks.adopted + '; approvals keptLocal=' + mergedApprovals.keptLocal +
+        ', resolvedKept=' + mergedApprovals.resolvedKept);
       return true;
     });
   }

@@ -2122,13 +2122,12 @@
           if (target) target.skillsMd = String(target.skillsMd || '') + '\n\n## تحديثات معتمدة\n' + safeSkills;
           execResult = '✅ تم تحديث مهارات ' + (target ? target.name : safeAgentId(item.payload.targetAgentId)) + '.';
         } else if (item.actionType === 'publish_marketing') {
-          /* Approval must produce the approved artifact, not just flip a status:
-             download the exact ready-to-send package (and queue a Telegram
-             draft when a bot is configured). Social platforms still need their
-             own connector — the result says so instead of claiming a publish. */
+          /* Approval must produce the approved artifact. Keep it inside the
+             request instead of forcing a download on every device: the UI
+             offers it on demand. Social platforms still need their own
+             connector, so the result says so instead of claiming a publish. */
           var pkgText = '📣 ' + String(item.title || 'منشور MDM1') + '\n\n' + String(item.details || '') + '\n\n— MDM1.org';
-          var pkgSaved = typeof downloadTextFile === 'function'
-            ? downloadTextFile('mdm1-publish-' + String(item.id || 'item').slice(-6) + '.txt', pkgText) : false;
+          item.packageText = pkgText;
           var tgDraft = false;
           if (typeof telegramNotify === 'function' && settings.telegramChatId) { telegramNotify(pkgText.slice(0, 900)); tgDraft = true; }
           if (item.payload && item.payload.customerId) {
@@ -2138,16 +2137,12 @@
               pkgCustomer.followUpAt = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
             }
           }
-          execResult = '✅ نُفّذت الموافقة: ' + (pkgSaved
-            ? 'حُمّل ملف النشر الجاهز (النص المعتمد حرفياً) — الصقه أو شاركه في القناة المستهدفة.'
-            : 'جُهّز نص النشر المعتمد في هذا الطلب.')
+          execResult = '✅ جُهّز نص النشر المعتمد (حرفياً) داخل الطلب ويمكن تحميله من الزر.'
             + (tgDraft ? ' ووُضع كمسودة في صندوق تيليجرام للمراجعة.' : '')
             + ' منصات التواصل نفسها لا تستقبل نشراً مباشراً من المتصفح دون موصل مرتبط.';
         } else if (item.actionType === 'research_report') {
-          var reportSaved = typeof downloadTextFile === 'function'
-            ? downloadTextFile('mdm1-report-' + String(item.id || 'item').slice(-6) + '.txt',
-              '📊 ' + String(item.title || 'تقرير') + '\n\n' + String(item.details || '')) : false;
-          execResult = '✅ تم اعتماد التقرير' + (reportSaved ? ' وحُمّل كملف نصي للأرشفة والمشاركة.' : ' — نص التقرير محفوظ في هذا الطلب.');
+          item.packageText = '📊 ' + String(item.title || 'تقرير') + '\n\n' + String(item.details || '');
+          execResult = '✅ تم اعتماد التقرير — نصه محفوظ في هذا الطلب ويمكن تحميله من الزر.';
         } else if (item.actionType === 'project_decision') {
           var decisionTask = {
             id: 'tsk-' + uuid().slice(0, 8), agentId: item.agentId,
