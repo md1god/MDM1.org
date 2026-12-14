@@ -82,6 +82,8 @@
     launch_paid_campaign: { kind: 'manual', label: 'إطلاق الحملة المدفوعة يدويًا على منصة الإعلانات (لا إنفاق تلقائي)' },
     broker_intent: { kind: 'action', label: 'تنفيذ نية الوسيط (مثل إرسال Telegram) عبر محرك التنفيذ المقيّد' },
     send_message: { kind: 'manual', label: 'إرسال رسالة خارجية يحتاج موصلًا معتمدًا ومراجعة المحتوى' },
+    send_customer_message: { kind: 'manual', label: 'إرسال رسالة للعميل يحتاج موصلًا معتمدًا ومراجعة المحتوى' },
+    send_external_email: { kind: 'manual', label: 'إرسال بريد خارجي يحتاج موصلًا معتمدًا ومراجعة المحتوى' },
     agent_proposal: { kind: 'manual', label: 'مراجعة بشرية؛ لا يوجد تنفيذ تلقائي' }
   };
   function approvalOutcome(actionType) {

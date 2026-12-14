@@ -43,14 +43,27 @@ test('every tool an agent can use exists in the runtime', () => {
   }
 });
 
-test('the full roster is 16 base + 18 QA trios + special agents = 40', () => {
+test('the full roster is 19 base + 18 QA trios + special agents = 43', () => {
   const qaCount = (core.match(/qaAgent\('/g) || []).length;
   assert.equal(qaCount, 18, 'six departments x monitor/auditor/corrector');
   const special = new Set([...core.matchAll(/id: '(dev-auto|sec-scout|legal-accountant|legal-advisor|rea-lead|rea-web-analyst|rea-native-analyst)'/g)].map((m) => m[1]));
   assert.equal(special.size, 7, 'special agents must stay defined');
   const base = new Set(data.agents.map((a) => a.id));
   const total = data.agents.length + qaCount + [...special].filter((id) => !base.has(id)).length;
-  assert.equal(total, 40, 'the Office advertises 40 agents');
+  assert.equal(total, 43, 'the Office advertises 43 agents');
+});
+
+test('the demand team has a researcher, a proposal writer and a customization developer', () => {
+  const byId = Object.fromEntries(data.agents.map((a) => [a.id, a]));
+  for (const id of ['demand-researcher', 'proposal-writer', 'customization-dev']) {
+    assert.ok(byId[id], id + ' must exist in the base roster');
+    assert.match(core, new RegExp("id: '" + id + "'"), id + ' must also resolve offline from fallbackAgents');
+  }
+  for (const t of ['market_research', 'web_search']) assert.ok(byId['demand-researcher'].allowedTools.includes(t));
+  for (const t of ['draft_ad_copy', 'draft_email']) assert.ok(byId['proposal-writer'].allowedTools.includes(t));
+  for (const t of ['code', 'propose_patch_via_pr']) assert.ok(byId['customization-dev'].allowedTools.includes(t));
+  assert.ok(byId['proposal-writer'].requiresApprovalFor.includes('send_customer_message'));
+  assert.ok(byId['customization-dev'].requiresApprovalFor.includes('deploy'));
 });
 
 test('every QA zone has its monitor/auditor/corrector trio', () => {

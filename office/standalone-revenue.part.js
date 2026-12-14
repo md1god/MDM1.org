@@ -264,6 +264,97 @@
     if (one) one.onclick = function () { openRevenuePanel(); runRevenueMachine(); };
   }
 
+  /* ── daily demand scan ───────────────────────────────────────────────────
+     Reads data/demand-requests.json (real requests collected from the
+     freelance markets, each with its URL, date, budget, status and the mdm1.org
+     pages that match it). Every new request becomes ONE tailored proposal
+     draft + ONE agent_bridge draft row in the local outbox. Nothing is sent:
+     the approval queue is the only way out, and no proposal promises a feature
+     that is not in the real product. The daily report counts requests, drafts,
+     owner-approved proposals, replies and ONLY collected income. */
+  var DEMAND_WINDOW_DAYS = 7;
+  var DEMAND_MAX_DRAFTS = 3;
+  function runDemandScan() {
+    return nativeFetch(location.origin + '/data/demand-requests.json', { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) {
+        logAudit('demand_scan', 'demand-researcher', 'تعذر قراءة ملف الطلبات: HTTP ' + r.status);
+        saveState();
+        return { skipped: 'no-feed', http: r.status };
+      }
+      return r.json().then(function (feed) {
+        feed = feed || {};
+        var seen = state.demandSeen = (state.demandSeen && typeof state.demandSeen === 'object') ? state.demandSeen : {};
+        var cutoff = new Date(Date.now() - DEMAND_WINDOW_DAYS * 86400000).toISOString().slice(0, 10);
+        var rows = Array.isArray(feed.requests) ? feed.requests : [];
+        var fresh = rows.filter(function (q) {
+          var at = String((q && q.posted_at) || '').slice(0, 10);
+          return q && q.id && q.url && at && at >= cutoff && !seen[q.id] && String(q.status || 'open') === 'open';
+        });
+        var matched = fresh.filter(function (q) {
+          return (Array.isArray(q.matches) ? q.matches : []).some(function (m) { return /^https:\/\/mdm1\.org\//.test(String(m)); });
+        }).slice(0, DEMAND_MAX_DRAFTS);
+        state.agentBridgeOutbox = Array.isArray(state.agentBridgeOutbox) ? state.agentBridgeOutbox : [];
+        var drafted = [];
+        matched.forEach(function (q) {
+          var matches = q.matches.filter(function (m) { return /^https:\/\/mdm1\.org\//.test(String(m)); });
+          var platform = String(q.platform || 'external').slice(0, 120);
+          var title = String(q.title || q.id).slice(0, 160);
+          var body = [
+            'عرض مخصص للطلب: ' + title,
+            'الطلب: ' + q.url,
+            'المنصة: ' + platform + (q.budget ? ' | الميزانية المعلنة: ' + String(q.budget).slice(0, 60) : '') + (q.posted_at ? ' | نُشر: ' + String(q.posted_at).slice(0, 10) : ''),
+            '',
+            'مرحبًا، قرأت طلبكم بعناية.',
+            'أقدر أخدمه عبر أدوات MDM1 الموجودة فعلاً: ' + matches.slice(0, 3).join(' ، '),
+            '',
+            'النطاق المقترح: تخصيص الأداة لاحتياجكم + اختبارها على بياناتكم قبل التسليم.',
+            'التسليم: نسخة مخصصة جاهزة للاستخدام، مع شرح مختصر واختبارات.',
+            'السعر المبدئي: $49 للخدمة لمرة واحدة، أو اشتراك شهري حسب الاستخدام (راجع https://mdm1.org/services/).',
+            'هذا عرض مبدئي غير ملزم، وأي التزام نهائي يحتاج موافقة المالك.',
+            '',
+            'https://mdm1.org/'
+          ].join('\n');
+          var row = {
+            kind: 'task', status: 'draft', platform: platform, created_by: 'office',
+            body: body, created_at: nowIso(), updated_at: nowIso()
+          };
+          state.agentBridgeOutbox.unshift(row);
+          state.agentBridgeOutbox = state.agentBridgeOutbox.slice(0, 50);
+          addApproval({
+            agentId: 'proposal-writer', agentName: 'كاتب عروض',
+            title: 'عرض مخصص جاهز للمراجعة: ' + title.slice(0, 70),
+            details: body + '\n\nصف agent_bridge (draft):\n' + JSON.stringify({ kind: row.kind, status: row.status, platform: row.platform, body: row.body.slice(0, 500) }),
+            risk: 'low', actionType: 'send_customer_message',
+            payload: { demandId: q.id, url: q.url, platform: platform }, _skipQuality: true
+          });
+          seen[q.id] = nowIso();
+          drafted.push(q.id);
+        });
+        var report = demandDailyReport(feed, fresh, matched, drafted);
+        hrWorkloadCheck();
+        saveState();
+        return { found: fresh.length, drafted: drafted.length, skippedUnmatched: fresh.length - matched.length, report: report };
+      });
+    });
+  }
+  function demandDailyReport(feed, fresh, matched, drafted) {
+    var day = new Date().toISOString().slice(0, 10);
+    var mine = (state.approvals || []).filter(function (a) { return a && a.payload && a.payload.demandId; });
+    var approved = mine.filter(function (a) { return a.status === 'approved'; }).length;
+    var pending = mine.filter(function (a) { return a.status === 'pending'; }).length;
+    var replies = Array.isArray(state.demandReplies) ? state.demandReplies.length : 0;
+    var collected = typeof ledgerNumbers === 'function' ? num(ledgerNumbers().collectedRev, 0) : 0;
+    var report = {
+      day: day, feedGeneratedAt: String((feed && feed.generated_at) || ''), requestsFound: fresh.length,
+      proposalsDrafted: drafted.length, proposalsApproved: approved, proposalsPending: pending,
+      replies: replies, collectedUsd: collected,
+      note: 'الموافقات والمنشورات ليست إيرادًا؛ يُحتسب فقط المال المحصّل من مصدر دفع حقيقي.'
+    };
+    state.demandDailyReport = report;
+    logAudit('demand_report', 'proposal-writer', 'طلبات: ' + fresh.length + '، عروض مسودة: ' + drafted.length + '، معتمدة: ' + approved + '، ردود: ' + replies + '، محصّل $' + Number(collected).toFixed(2));
+    return report;
+  }
+
   /* ── daily product pipeline ───────────────────────────────────────────────
      The site ships new apps and tools every day. This job reads the real
      catalogue, picks the newest products the office has not prepared yet, and

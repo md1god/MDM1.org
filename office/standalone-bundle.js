@@ -85,6 +85,8 @@
     launch_paid_campaign: { kind: 'manual', label: 'إطلاق الحملة المدفوعة يدويًا على منصة الإعلانات (لا إنفاق تلقائي)' },
     broker_intent: { kind: 'action', label: 'تنفيذ نية الوسيط (مثل إرسال Telegram) عبر محرك التنفيذ المقيّد' },
     send_message: { kind: 'manual', label: 'إرسال رسالة خارجية يحتاج موصلًا معتمدًا ومراجعة المحتوى' },
+    send_customer_message: { kind: 'manual', label: 'إرسال رسالة للعميل يحتاج موصلًا معتمدًا ومراجعة المحتوى' },
+    send_external_email: { kind: 'manual', label: 'إرسال بريد خارجي يحتاج موصلًا معتمدًا ومراجعة المحتوى' },
     agent_proposal: { kind: 'manual', label: 'مراجعة بشرية؛ لا يوجد تنفيذ تلقائي' }
   };
   function approvalOutcome(actionType) {
@@ -851,7 +853,10 @@
       { id: 'operations-manager', name: 'مدير العمليات', englishName: 'Operations Manager', avatar: '⚙️', department: 'العمليات والتنفيذ', zone: 'executive', reportsTo: 'general-manager', roleMd: 'يحول الطلبات إلى عمليات واضحة، SOP، ومؤشرات تنفيذ.', skillsMd: '- SOP\n- مسارات العمل\n- تتبع التنفيذ', allowedTools: ['track_tasks', 'manage_daily_brief', 'draft_sop', 'process_map', 'bottleneck_analysis'], requiresApprovalFor: ['external_action', 'deploy', 'allocate_budget'] },
       { id: 'product-manager', name: 'مدير المنتج', englishName: 'Product Manager', avatar: '🧭', department: 'المنتج والتخطيط', zone: 'executive', reportsTo: 'general-manager', roleMd: 'يحول الهدف إلى متطلبات، قصص مستخدم، معايير قبول، وخارطة طريق.', skillsMd: '- متطلبات المنتج\n- قصص المستخدم\n- معايير القبول', allowedTools: ['market_research', 'track_tasks', 'draft_product_requirements', 'draft_user_story', 'acceptance_criteria', 'product_roadmap'], requiresApprovalFor: ['external_action', 'deploy', 'publish_marketing'] },
       { id: 'data-analyst', name: 'محلل البيانات', englishName: 'Data Analyst', avatar: '📊', department: 'البيانات والتحليل', zone: 'research-lab', reportsTo: 'general-manager', roleMd: 'يفحص جودة البيانات ويبني مؤشرات واضحة دون اختراع أرقام.', skillsMd: '- جودة البيانات\n- KPI\n- تحليل مقارنات', allowedTools: ['read_spreadsheet', 'export_report_csv', 'track_tasks', 'data_quality_check', 'kpi_dashboard', 'cohort_analysis'], requiresApprovalFor: ['external_action', 'write_spreadsheet'] },
-      { id: 'customer-support-lead', name: 'قائد دعم العملاء', englishName: 'Customer Support Lead', avatar: '🎧', department: 'دعم العملاء', zone: 'sales-support', reportsTo: 'sales-customer-success', roleMd: 'يفرز الطلبات، يتابع SLA، ويعد مسودات ردود دون إرسال.', skillsMd: '- فرز الطلبات\n- SLA\n- مسودات ردود', allowedTools: ['draft_reply', 'summarize_inbox', 'track_tasks', 'read_crm_sheet', 'support_triage', 'sla_tracker', 'knowledge_base_search'], requiresApprovalFor: ['send_customer_message', 'send_external_email', 'offer_discount'] }
+      { id: 'customer-support-lead', name: 'قائد دعم العملاء', englishName: 'Customer Support Lead', avatar: '🎧', department: 'دعم العملاء', zone: 'sales-support', reportsTo: 'sales-customer-success', roleMd: 'يفرز الطلبات، يتابع SLA، ويعد مسودات ردود دون إرسال.', skillsMd: '- فرز الطلبات\n- SLA\n- مسودات ردود', allowedTools: ['draft_reply', 'summarize_inbox', 'track_tasks', 'read_crm_sheet', 'support_triage', 'sla_tracker', 'knowledge_base_search'], requiresApprovalFor: ['send_customer_message', 'send_external_email', 'offer_discount'] },
+      { id: 'demand-researcher', name: 'باحث طلبات', englishName: 'Demand Researcher', avatar: '🔎', department: 'المبيعات وخدمة العملاء', zone: 'sales-support', reportsTo: 'sales-customer-success', roleMd: 'يرصد طلبات الخدمات المنشورة حديثًا المطابقة لأدوات الموقع ويسجل رابطها وتاريخها وميزانيتها وحالتها دون مراسلة أحد.', skillsMd: '- البحث في الأسواق\n- مطابقة الطلبات\n- التوثيق', allowedTools: ['market_research', 'web_search', 'track_tasks', 'knowledge_base_search'], requiresApprovalFor: ['external_action'] },
+      { id: 'proposal-writer', name: 'كاتب عروض', englishName: 'Proposal Writer', avatar: '✍️', department: 'المبيعات وخدمة العملاء', zone: 'sales-support', reportsTo: 'sales-customer-success', roleMd: 'يكتب عرضًا مخصصًا لكل طلب من الأداة الحقيقية الموجودة، بنطاق وتسليم وسعر مبدئي، ولا يرسله ولا يعِد بميزة غير موجودة.', skillsMd: '- صياغة العروض\n- تحديد النطاق\n- التسعير المبدئي', allowedTools: ['draft_ad_copy', 'draft_email', 'market_research', 'track_tasks', 'knowledge_base_search'], requiresApprovalFor: ['send_customer_message', 'send_external_email', 'offer_discount'] },
+      { id: 'customization-dev', name: 'مطور تخصيص', englishName: 'Customization Developer', avatar: '🛠️', department: 'الهندسة والتدقيق', zone: 'engineering-audit', reportsTo: 'auditors-experts-devs', roleMd: 'ينفذ تخصيص العميل على أدوات الموقع بأصغر تعديل صحيح مع اختبارات وفتح PR، ولا يدمج أو ينشر دون موافقة المالك.', skillsMd: '- قراءة الكود\n- تعديلات صغيرة\n- PR باختبارات', allowedTools: ['code', 'code_audit', 'read_repo', 'propose_patch_via_pr', 'track_tasks', 'knowledge_base_search'], requiresApprovalFor: ['deploy', 'external_action'] }
     ];
   }
 
@@ -894,7 +899,8 @@
         { id: 'daily-site-doctor', name: 'طبيب الموقع اليومي — مراجعة تقارير المشرف والإصلاح التلقائي', agentId: 'operations-manager', frequency: 'daily', targetHour: 8, enabled: true, lastRunAt: null, lastStatus: 'جاهز' },
         { id: 'daily-revenue-machine', name: 'ماكينة الإيرادات — تشغيل الموظفين وتجهيز فرص البيع', agentId: 'general-manager', frequency: 'daily', targetHour: 0, enabled: true, lastRunAt: null, lastStatus: 'جاهز' },
         { id: 'weekly-repo-report', name: 'تقرير صحة المستودع الأسبوعي (المراقب + التنبيهات + الفروع) كمهمة مسودة', agentId: 'operations-manager', frequency: 'weekly', targetDay: 1, targetHour: 10, enabled: true, lastRunAt: null, lastStatus: 'جاهز' },
-        { id: 'daily-product-pipeline', name: 'خط إنتاج المنتجات اليومي (تجهيز الجديد للبيع/الاشتراك + الترويج)', agentId: 'product-manager', frequency: 'daily', targetHour: 11, enabled: true, lastRunAt: null, lastStatus: 'جاهز' }
+        { id: 'daily-product-pipeline', name: 'خط إنتاج المنتجات اليومي (تجهيز الجديد للبيع/الاشتراك + الترويج)', agentId: 'product-manager', frequency: 'daily', targetHour: 11, enabled: true, lastRunAt: null, lastStatus: 'جاهز' },
+        { id: 'daily-demand-scan', name: 'مسح الطلبات اليومي (طلبات حديثة مطابقة + عروض مسودة + تقرير)', agentId: 'demand-researcher', frequency: 'daily', targetHour: 12, enabled: true, lastRunAt: null, lastStatus: 'جاهز' }
       ],
       gamification: {},
       customers: [],
@@ -2944,7 +2950,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
      Fallback for devices without WebGPU. The weights are downloaded only after
      the owner presses «تحميل النموذج المحلي» once; later sessions load them
      from the browser cache. Inference runs in a Web Worker. */
-  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261214pwa180';
+  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261214pwa182';
   var CPU_MODELS = {
     qwen: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', name: 'Qwen2.5-0.5B-Instruct', dtype: 'q8', bytes: 520e6, minMemory: 4, label: 'Qwen2.5 0.5B · عربي (~520MB)' },
     smol: { id: 'HuggingFaceTB/SmolLM2-135M-Instruct', name: 'SmolLM2-135M-Instruct', dtype: 'q8', bytes: 142e6, minMemory: 2, label: 'SmolLM2 135M · إنجليزي فقط (~140MB)' }
@@ -6507,7 +6513,8 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     },
     'daily-site-doctor': function () { return runSiteDoctor(); },
     'weekly-repo-report': function () { return runRepoWeeklyReport(); },
-    'daily-product-pipeline': function () { return runProductPipeline(); }
+    'daily-product-pipeline': function () { return runProductPipeline(); },
+    'daily-demand-scan': function () { return runDemandScan(); }
   };
 
   function findTask(id) {
@@ -7155,6 +7162,11 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     /* The daily product pipeline joins existing browser state once too. */
     if (!(state.schedules || []).some(function (s) { return s.id === 'daily-product-pipeline'; })) {
       state.schedules.push({ id: 'daily-product-pipeline', name: 'خط إنتاج المنتجات اليومي (تجهيز الجديد للبيع/الاشتراك + الترويج)', agentId: 'product-manager', frequency: 'daily', targetHour: 11, enabled: true, lastRunAt: null, lastStatus: 'جاهز' });
+      saveState();
+    }
+    /* The daily demand scan joins existing browser state once too. */
+    if (!(state.schedules || []).some(function (s) { return s.id === 'daily-demand-scan'; })) {
+      state.schedules.push({ id: 'daily-demand-scan', name: 'مسح الطلبات اليومي (طلبات حديثة مطابقة + عروض مسودة + تقرير)', agentId: 'demand-researcher', frequency: 'daily', targetHour: 12, enabled: true, lastRunAt: null, lastStatus: 'جاهز' });
       saveState();
     }
     var d = new Date(), hour = d.getHours(), ran = [];
@@ -10772,6 +10784,97 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     if (b) b.onclick = function () { openRevenuePanel(); runRevenueMachine(); };
     var one = document.getElementById('oneClickEverythingBtn');
     if (one) one.onclick = function () { openRevenuePanel(); runRevenueMachine(); };
+  }
+
+  /* ── daily demand scan ───────────────────────────────────────────────────
+     Reads data/demand-requests.json (real requests collected from the
+     freelance markets, each with its URL, date, budget, status and the mdm1.org
+     pages that match it). Every new request becomes ONE tailored proposal
+     draft + ONE agent_bridge draft row in the local outbox. Nothing is sent:
+     the approval queue is the only way out, and no proposal promises a feature
+     that is not in the real product. The daily report counts requests, drafts,
+     owner-approved proposals, replies and ONLY collected income. */
+  var DEMAND_WINDOW_DAYS = 7;
+  var DEMAND_MAX_DRAFTS = 3;
+  function runDemandScan() {
+    return nativeFetch(location.origin + '/data/demand-requests.json', { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) {
+        logAudit('demand_scan', 'demand-researcher', 'تعذر قراءة ملف الطلبات: HTTP ' + r.status);
+        saveState();
+        return { skipped: 'no-feed', http: r.status };
+      }
+      return r.json().then(function (feed) {
+        feed = feed || {};
+        var seen = state.demandSeen = (state.demandSeen && typeof state.demandSeen === 'object') ? state.demandSeen : {};
+        var cutoff = new Date(Date.now() - DEMAND_WINDOW_DAYS * 86400000).toISOString().slice(0, 10);
+        var rows = Array.isArray(feed.requests) ? feed.requests : [];
+        var fresh = rows.filter(function (q) {
+          var at = String((q && q.posted_at) || '').slice(0, 10);
+          return q && q.id && q.url && at && at >= cutoff && !seen[q.id] && String(q.status || 'open') === 'open';
+        });
+        var matched = fresh.filter(function (q) {
+          return (Array.isArray(q.matches) ? q.matches : []).some(function (m) { return /^https:\/\/mdm1\.org\//.test(String(m)); });
+        }).slice(0, DEMAND_MAX_DRAFTS);
+        state.agentBridgeOutbox = Array.isArray(state.agentBridgeOutbox) ? state.agentBridgeOutbox : [];
+        var drafted = [];
+        matched.forEach(function (q) {
+          var matches = q.matches.filter(function (m) { return /^https:\/\/mdm1\.org\//.test(String(m)); });
+          var platform = String(q.platform || 'external').slice(0, 120);
+          var title = String(q.title || q.id).slice(0, 160);
+          var body = [
+            'عرض مخصص للطلب: ' + title,
+            'الطلب: ' + q.url,
+            'المنصة: ' + platform + (q.budget ? ' | الميزانية المعلنة: ' + String(q.budget).slice(0, 60) : '') + (q.posted_at ? ' | نُشر: ' + String(q.posted_at).slice(0, 10) : ''),
+            '',
+            'مرحبًا، قرأت طلبكم بعناية.',
+            'أقدر أخدمه عبر أدوات MDM1 الموجودة فعلاً: ' + matches.slice(0, 3).join(' ، '),
+            '',
+            'النطاق المقترح: تخصيص الأداة لاحتياجكم + اختبارها على بياناتكم قبل التسليم.',
+            'التسليم: نسخة مخصصة جاهزة للاستخدام، مع شرح مختصر واختبارات.',
+            'السعر المبدئي: $49 للخدمة لمرة واحدة، أو اشتراك شهري حسب الاستخدام (راجع https://mdm1.org/services/).',
+            'هذا عرض مبدئي غير ملزم، وأي التزام نهائي يحتاج موافقة المالك.',
+            '',
+            'https://mdm1.org/'
+          ].join('\n');
+          var row = {
+            kind: 'task', status: 'draft', platform: platform, created_by: 'office',
+            body: body, created_at: nowIso(), updated_at: nowIso()
+          };
+          state.agentBridgeOutbox.unshift(row);
+          state.agentBridgeOutbox = state.agentBridgeOutbox.slice(0, 50);
+          addApproval({
+            agentId: 'proposal-writer', agentName: 'كاتب عروض',
+            title: 'عرض مخصص جاهز للمراجعة: ' + title.slice(0, 70),
+            details: body + '\n\nصف agent_bridge (draft):\n' + JSON.stringify({ kind: row.kind, status: row.status, platform: row.platform, body: row.body.slice(0, 500) }),
+            risk: 'low', actionType: 'send_customer_message',
+            payload: { demandId: q.id, url: q.url, platform: platform }, _skipQuality: true
+          });
+          seen[q.id] = nowIso();
+          drafted.push(q.id);
+        });
+        var report = demandDailyReport(feed, fresh, matched, drafted);
+        hrWorkloadCheck();
+        saveState();
+        return { found: fresh.length, drafted: drafted.length, skippedUnmatched: fresh.length - matched.length, report: report };
+      });
+    });
+  }
+  function demandDailyReport(feed, fresh, matched, drafted) {
+    var day = new Date().toISOString().slice(0, 10);
+    var mine = (state.approvals || []).filter(function (a) { return a && a.payload && a.payload.demandId; });
+    var approved = mine.filter(function (a) { return a.status === 'approved'; }).length;
+    var pending = mine.filter(function (a) { return a.status === 'pending'; }).length;
+    var replies = Array.isArray(state.demandReplies) ? state.demandReplies.length : 0;
+    var collected = typeof ledgerNumbers === 'function' ? num(ledgerNumbers().collectedRev, 0) : 0;
+    var report = {
+      day: day, feedGeneratedAt: String((feed && feed.generated_at) || ''), requestsFound: fresh.length,
+      proposalsDrafted: drafted.length, proposalsApproved: approved, proposalsPending: pending,
+      replies: replies, collectedUsd: collected,
+      note: 'الموافقات والمنشورات ليست إيرادًا؛ يُحتسب فقط المال المحصّل من مصدر دفع حقيقي.'
+    };
+    state.demandDailyReport = report;
+    logAudit('demand_report', 'proposal-writer', 'طلبات: ' + fresh.length + '، عروض مسودة: ' + drafted.length + '، معتمدة: ' + approved + '، ردود: ' + replies + '، محصّل $' + Number(collected).toFixed(2));
+    return report;
   }
 
   /* ── daily product pipeline ───────────────────────────────────────────────

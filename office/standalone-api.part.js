@@ -18,7 +18,8 @@
     },
     'daily-site-doctor': function () { return runSiteDoctor(); },
     'weekly-repo-report': function () { return runRepoWeeklyReport(); },
-    'daily-product-pipeline': function () { return runProductPipeline(); }
+    'daily-product-pipeline': function () { return runProductPipeline(); },
+    'daily-demand-scan': function () { return runDemandScan(); }
   };
 
   function findTask(id) {
@@ -666,6 +667,11 @@
     /* The daily product pipeline joins existing browser state once too. */
     if (!(state.schedules || []).some(function (s) { return s.id === 'daily-product-pipeline'; })) {
       state.schedules.push({ id: 'daily-product-pipeline', name: 'خط إنتاج المنتجات اليومي (تجهيز الجديد للبيع/الاشتراك + الترويج)', agentId: 'product-manager', frequency: 'daily', targetHour: 11, enabled: true, lastRunAt: null, lastStatus: 'جاهز' });
+      saveState();
+    }
+    /* The daily demand scan joins existing browser state once too. */
+    if (!(state.schedules || []).some(function (s) { return s.id === 'daily-demand-scan'; })) {
+      state.schedules.push({ id: 'daily-demand-scan', name: 'مسح الطلبات اليومي (طلبات حديثة مطابقة + عروض مسودة + تقرير)', agentId: 'demand-researcher', frequency: 'daily', targetHour: 12, enabled: true, lastRunAt: null, lastStatus: 'جاهز' });
       saveState();
     }
     var d = new Date(), hour = d.getHours(), ran = [];
