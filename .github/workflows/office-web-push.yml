@@ -1,0 +1,52 @@
+name: Office Web Push
+
+# Sends one real Web Push notification through the Office service worker.
+# Needs repository secrets: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT
+# and PUSH_SUBSCRIPTIONS (the JSON exported by Office > دوام الموظفين).
+on:
+  workflow_dispatch:
+    inputs:
+      title:
+        description: 'عنوان الإشعار'
+        required: false
+      body:
+        description: 'نص الإشعار'
+        required: false
+      url:
+        description: 'رابط عند الضغط'
+        required: false
+      tab:
+        description: 'تبويب المكتب'
+        required: false
+  schedule:
+    - cron: '0 8 * * *'   # تذكير يومي 08:00 UTC
+
+permissions:
+  contents: read
+
+concurrency:
+  group: office-web-push
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Install the sender dependency (not committed)
+        run: npm install --no-save --no-audit --no-fund web-push@3
+      - name: Send one notification
+        env:
+          VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
+          PUSH_SUBSCRIPTIONS: ${{ secrets.PUSH_SUBSCRIPTIONS }}
+          PUSH_TITLE: ${{ inputs.title }}
+          PUSH_BODY: ${{ inputs.body }}
+          PUSH_URL: ${{ inputs.url }}
+          PUSH_TAB: ${{ inputs.tab }}
+        run: node scripts/send-web-push.mjs "$PUSH_TITLE" "$PUSH_BODY" "$PUSH_URL" "$PUSH_TAB"

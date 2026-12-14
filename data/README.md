@@ -12,6 +12,7 @@
 | `auto-fix-report.json` | `scripts/auto_fix_site.py` | ما أُصلح آليًا وما احتاج قرارًا. |
 | `repo-health.json` | `scripts/repo_health_report.py` عبر workflow أسبوعي | لقطة صحة المستودع: تنبيهات أمنية، فروع متقدمة، PRs، workflows فاشلة، تذاكر المراقب. يقرأهاOffice أسبوعيًا كمهمة مسودة واحدة. |
 | `demand-requests.json` | جلسة المتصفح/المنصة ثم تُراجع يدويًا | الطلبات المنشورة (رابط، تاريخ، ميزانية، حالة، والأدوات المطابقة من mdm1.org). يقرأها مسح الطلبات اليومي فيOffice ويحوّل كل طلب جديد مطابق إلى عرض مسودة واحد. |
+| `push-config.json` | `scripts/generate-vapid-keys.mjs` | المفتاح العام لـVAPID (65 بايت) وموضوع الاتصال، تقرأه Office عند تفعيل إشعارات Web Push. المفتاح الخاص لا يُحفظ هنا أبدًا. |
 | `plan-queue.json` / `office-shift.json` | Office | خطط المشاريع ودوران موظفيOffice. |
 
 ## قواعد

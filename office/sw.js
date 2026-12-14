@@ -3,7 +3,7 @@
 */
 (function () {
   'use strict';
-  var VERSION = '20261214pwa185';
+  var VERSION = '20261214pwa186';
   var CACHE = 'mdm1-office-pwa-' + VERSION;
   var CORE = [
     './?v=' + VERSION, './index.html?v=' + VERSION, './styles.css?v=' + VERSION,
@@ -86,6 +86,23 @@
         }).catch(function () { return hit || Response.error(); });
         return network.catch(function () { return hit || Response.error(); });
       });
+    }));
+  });
+
+  /* Real Web Push (sent by the Office Web Push workflow). The payload is
+     untrusted JSON: clamp every field and never evaluate it. */
+  self.addEventListener('push', function (event) {
+    var data = {};
+    try { data = event.data ? event.data.json() : {}; } catch (e) { data = { body: event.data ? event.data.text() : '' }; }
+    var title = String((data && data.title) || 'MDM1 Office').slice(0, 120);
+    var body = String((data && data.body) || '').slice(0, 300);
+    var tab = String((data && data.tab) || 'today').replace(/[^a-z0-9-]/gi, '') || 'today';
+    event.waitUntil(self.registration.showNotification(title, {
+      body: body,
+      tag: String((data && data.tag) || 'mdm1-office'),
+      data: { tab: tab, url: String((data && data.url) || ('/office/?tab=' + tab)) },
+      icon: '/images/icon_512.png',
+      badge: '/images/icon_small.png'
     }));
   });
 

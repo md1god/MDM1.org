@@ -2959,7 +2959,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
      Fallback for devices without WebGPU. The weights are downloaded only after
      the owner presses «تحميل النموذج المحلي» once; later sessions load them
      from the browser cache. Inference runs in a Web Worker. */
-  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261214pwa185';
+  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261214pwa186';
   var CPU_MODELS = {
     qwen: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', name: 'Qwen2.5-0.5B-Instruct', dtype: 'q8', bytes: 520e6, minMemory: 4, label: 'Qwen2.5 0.5B · عربي (~520MB)' },
     smol: { id: 'HuggingFaceTB/SmolLM2-135M-Instruct', name: 'SmolLM2-135M-Instruct', dtype: 'q8', bytes: 142e6, minMemory: 2, label: 'SmolLM2 135M · إنجليزي فقط (~140MB)' }
@@ -10576,6 +10576,16 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
         '<div class="promo-box"><div class="promo-head"><strong>☕ إبقاء الشاشة مضاءة</strong></div><small>' +
         (!wakeSupported() ? 'غير مدعوم في هذا المتصفح (يحتاج Chrome/Edge حديثًا).' : (wakeActive() ? 'مفعّل: الشاشة تبقى مضاءة ما دام التطبيق ظاهرًا.' : 'غير مفعّل. يبقى التطبيق مستيقظًا ما دامت الشاشة مضاءة والصفحة ظاهرة فقط؛ المتصفح نفسه لا يعمل للأبد في الخلفية.')) +
         '</small>' + (wakeSupported() ? '<div class="ap-actions"><button type="button" class="btn ' + (wakeActive() ? 'btn-secondary' : 'btn-primary') + '" id="shWake">' + (wakeActive() ? '⏹ إيقاف إبقاء الشاشة' : '☕ تفعيل إبقاء الشاشة') + '</button></div>' : '') + '</div>' +
+        '<div class="promo-box"><div class="promo-head"><strong>📲 إشعارات الخلفية (Web Push)</strong></div><small>' +
+        (!pushSupported() ? 'غير مدعومة في هذا المتصفح (على iOS يجب تثبيت التطبيق على الشاشة الرئيسية أولًا).' :
+          (state.pushSubscription && state.pushSubscription.endpoint
+            ? 'مشترك على هذا الجهاز. الإرسال يتم من workflow «Office Web Push» بعد حفظ الاشتراك كسر في المستودع.'
+            : 'غير مشترك. تفعيلها يسمح بوصول إشعارات ولو كان المكتب مغلقًا.')) +
+        '</small>' + (pushSupported() ? '<div class="ap-actions">' +
+          (state.pushSubscription && state.pushSubscription.endpoint
+            ? '<button type="button" class="btn btn-secondary" id="shPushOff">إيقاف</button><button type="button" class="btn btn-secondary" id="shPushExport">⬇️ تصدير الاشتراك</button>'
+            : '<button type="button" class="btn btn-primary" id="shPushOn">📲 تفعيل</button>') +
+          '</div>' : '') + '</div>' +
         '<div class="promo-box"><div class="promo-head"><strong>☁️ الشغل على الخوادم (يعمل والتطبيق مقفول)</strong></div><div id="shCloud"><small>جارٍ الفحص...</small></div></div>' +
         '<div class="promo-box"><div class="promo-head"><strong>📋 المهام اليومية (' + s.llm + '/' + SHIFT_LLM_CAP + ' طلبات نموذج اليوم)</strong></div>' +
         DUTIES.map(function (d) { var ag = shiftAgent(d.agent); return '<div class="promo-lead"><span>' + esc(ag.avatar || '') + ' ' + esc(ag.name) + '<small>' + esc(d.id) + '</small></span><span>' + (s.done[d.id] === s.day ? '✅' : '⏳') + '</span></div>'; }).join('') + '</div>' +
@@ -10588,6 +10598,9 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       shiftCloudStatus().then(function (rows) { var el = m.querySelector('#shCloud'); if (el) el.innerHTML = rows; });
       var nb = m.querySelector('#shNotify'); if (nb) nb.onclick = function () { askNotifyPermission().then(draw); };
       var wb = m.querySelector('#shWake'); if (wb) wb.onclick = function () { toggleWake().then(draw); };
+      var pOn = m.querySelector('#shPushOn'); if (pOn) pOn.onclick = function () { enableWebPush().then(function () { draw(); }).catch(function (e) { if (typeof showToast === 'function') showToast('تعذر تفعيل إشعارات الخلفية: ' + (e.message || e), 'warn'); }); };
+      var pOff = m.querySelector('#shPushOff'); if (pOff) pOff.onclick = function () { disableWebPush().then(function () { draw(); }); };
+      var pExp = m.querySelector('#shPushExport'); if (pExp) pExp.onclick = function () { if (!exportPushSubscription() && typeof showToast === 'function') showToast('لا يوجد اشتراك للتصدير', 'warn'); };
     })();
   }
   function shiftInit() {
@@ -10629,6 +10642,73 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'visible' && settings.keepAwake && !wakeActive()) acquireWake().catch(function () {});
     });
+  }
+
+  /* ── real Web Push (opt-in) ────────────────────────────────────────────────
+     Subscribes this device through the Office service worker. The subscription
+     is kept locally and exported as JSON; the sender is the scheduled
+     "Office Web Push" workflow, which reads it from a repository secret. No
+     backend is invented: without a stored subscription nothing is delivered. */
+  var pushConfigCache = null;
+  function pushSupported() {
+    return typeof navigator !== 'undefined' && 'serviceWorker' in navigator &&
+      typeof window !== 'undefined' && 'PushManager' in window && 'Notification' in window;
+  }
+  function b64ToBytes(s) {
+    var pad = '='.repeat((4 - String(s).length % 4) % 4);
+    var raw = atob((String(s) + pad).replace(/-/g, '+').replace(/_/g, '/'));
+    var out = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+  function loadPushConfig() {
+    if (pushConfigCache) return Promise.resolve(pushConfigCache);
+    return nativeFetch('/data/push-config.json', { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (cfg) {
+      if (!cfg || !cfg.publicKey) throw new Error('مفتاح الإشعارات غير منشور');
+      pushConfigCache = cfg;
+      return cfg;
+    });
+  }
+  function pushSubscriptionJson(sub) {
+    var j = (sub && typeof sub.toJSON === 'function') ? sub.toJSON() : { endpoint: sub && sub.endpoint };
+    return { endpoint: String(j.endpoint || ''), keys: { p256dh: String((j.keys || {}).p256dh || ''), auth: String((j.keys || {}).auth || '') } };
+  }
+  function enableWebPush() {
+    if (!pushSupported()) return Promise.reject(new Error('الإشعارات الخلفية غير مدعومة في هذا المتصفح'));
+    return Notification.requestPermission().then(function (perm) {
+      if (perm !== 'granted') throw new Error('لم يُمنح إذن الإشعارات');
+      return Promise.all([navigator.serviceWorker.ready, loadPushConfig()]);
+    }).then(function (r) {
+      var reg = r[0], cfg = r[1];
+      return reg.pushManager.getSubscription().then(function (existing) {
+        if (existing) return existing;
+        return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(cfg.publicKey) });
+      });
+    }).then(function (sub) {
+      state.pushSubscription = pushSubscriptionJson(sub);
+      saveState();
+      return state.pushSubscription;
+    });
+  }
+  function disableWebPush() {
+    if (!pushSupported()) return Promise.resolve(false);
+    return navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); })
+      .then(function (sub) { return sub ? sub.unsubscribe() : true; })
+      .then(function () { state.pushSubscription = null; saveState(); return true; });
+  }
+  function exportPushSubscription() {
+    var sub = state.pushSubscription;
+    if (!sub || !sub.endpoint) return false;
+    var blob = new Blob([JSON.stringify(sub)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = 'office-push-subscription.json';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    return true;
   }
 
 
