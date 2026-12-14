@@ -20,6 +20,47 @@ on:
       - 🌍 Translate tools and apps (20 languages)
       - Trend tool pages
       - Fetch All Games Catalog Daily
+      - "Rotate Games Page Theme"
+      - "🎓 Generate Academy Courses"
+      - "Add app (from Scout)"
+      - "Auto merge ready pull requests"
+      - "Daily promotion pack"
+      - "Deploy Office Supabase Relay"
+      - "Rebuild directory"
+      - "Explorer UI and regression tests"
+      - "GitHub Repository Monitor"
+      - "Giza 3D (code + data)"
+      - "Giza 3D - refresh engine, photos, Overture (keeps OSM data)"
+      - "IndexNow games (manual)"
+      - "IndexNow — multilingual sitemap refresh"
+      - "Mecca 3D data"
+      - "Mecca 3D landmark photos"
+      - "Models API probe (diagnostic, manual)"
+      - "MDM1 Office — AI task worker (manual recovery)"
+      - "MDM1 Office — AI task worker (manual fallback)"
+      - "MDM1 Office — AI task worker (background)"
+      - "MDM1 asset monitor (read-only)"
+      - "Office CEO cloud worker"
+      - "Office CPU engine E2E"
+      - "Office decision policy tests"
+      - "Office relay typecheck"
+      - "MDM1 Office — scheduled worker recovery"
+      - "MDM1 Office — Security headers auditor"
+      - "Office shift (background studies)"
+      - "MDM1 Office — Task queue runner (background)"
+      - "MDM1 Office — Task queue runner (manual recovery)"
+      - "MDM1 Office — Task queue runner (manual fallback)"
+      - "Office UI smoke"
+      - "MDM1 Office — AI worker owner check"
+      - "OpenCode CLI canary (diagnostic, manual)"
+      - "OpenCode probe (diagnostic, manual)"
+      - "Mecca 3D - Overture buildings"
+      - "Plan queue (daily, a batch of project plans into apps)"
+      - "REA Scout (daily, additive)"
+      - "Repo security tests"
+      - "Site steward (daily health check)"
+      - "Weekly Supabase Security Verification"
+      - "World PWA checks"
       # Code scanning of a push to main: fires right after CodeQL has (re)scanned, i.e. as soon as new alerts exist.
       - CodeQL
       - Push on main
@@ -47,7 +88,8 @@ jobs:
     timeout-minutes: 40
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      OPENCODE_API_KEY: ${{ secrets.OPENCODE }}
+      # No OPENCODE_API_KEY here on purpose: the CLI answers on its keyless free tier, and the shared
+      # key made every agent run stop with "Invalid credential".
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       REPO: ${{ github.repository }}
