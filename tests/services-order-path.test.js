@@ -8,9 +8,19 @@ test('service landing page states an offer, a price and honest limits', () => {
   assert.match(html, /تشخيص وإصلاح موقع/);
   assert.match(html, /يبدأ من \$49/);
   assert.match(html, /لا نضمن زيادة مبيعات/);
-  assert.match(html, /لا تستخدم MD1USD كوسيلة دفع/);
+  assert.match(html, /لا تُستخدم MD1USD كوسيلة دفع/);
   assert.match(html, /Content-Security-Policy/);
   assert.match(html, /script-src 'self'/, 'no inline script');
+});
+
+test('the PayPal payment link is a safe external link and the page asks for no card data', () => {
+  const html = fs.readFileSync('services/index.html', 'utf8');
+  const m = html.match(/<a[^>]+href="(https:\/\/www\.paypal\.com\/ncp\/payment\/[A-Z0-9]+)"[^>]*>/);
+  assert.ok(m, 'PayPal payment link present');
+  assert.match(m[0], /rel="noopener noreferrer"/);
+  assert.match(m[0], /target="_blank"/);
+  assert.doesNotMatch(html, /<input[^>]+(card|ccv|cvc|expiry)/i, 'no card fields on our page');
+  assert.match(html, /تُخصم من السعر النهائي/);
 });
 
 test('order form prepares a mailto message and never posts customer data', () => {
