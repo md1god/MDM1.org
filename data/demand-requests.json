@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-14T17:26:00Z",
+  "generated_at": "2026-12-15T02:00:00Z",
   "source": "browser-scan",
   "window_days": 7,
   "requests": [
@@ -70,6 +70,19 @@
         "https://mdm1.org/apps/browser-inventory-erp.html"
       ],
       "notes": "مُغلق — نُشر منذ شهرين تقريبًا. لا عرض."
+    },
+    {
+      "id": "mostaql-1298746",
+      "url": "https://mostaql.com/project/1298746",
+      "platform": "مستقل",
+      "title": "تصميم نظام ويب بسيط لتسعير أعمال الألمنيوم وإصدار عروض أسعار بالصور (عربي / إنجليزي)",
+      "posted_at": "2026-12-14",
+      "budget": "$500.00 (مبلغ ثابت، مدة 20 يومًا)",
+      "status": "open",
+      "matches": [
+        "https://mdm1.org/apps/browser-inventory-erp.html"
+      ],
+      "notes": "React + قاعدة بيانات + API، استيراد Excel، عرض سعر PDF بالصور، واجهة عربي/إنجليزي، صفحة تعديل الأسعار، سوق سعودي (سرايا/راجحي/تال…)، وصاحب المشروع أرفق PDF بمعادلات التسعير. الأداة الحالية الأقرب هي StockNest (تسعير وفواتير ومخزون) وليست نظام ألمنيوم متخصصًا."
     }
   ]
 }
