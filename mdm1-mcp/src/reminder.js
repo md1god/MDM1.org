@@ -1,13 +1,19 @@
 /* Daily reminder sent by the Cloudflare Cron Trigger: it runs without the
    owner's PC or browser. It only reads a count from agent_bridge and sends one
    Telegram message to the configured owner chat. No writes, no money. */
+function trimSlashes(value) {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === '/') end -= 1;
+  return value.slice(0, end);
+}
+
 export async function sendDailyReminder(env) {
   const token = String((env && env.TELEGRAM_BOT_TOKEN) || '').trim();
   const chat = String((env && env.TELEGRAM_OWNER_CHAT_ID) || '').trim();
   if (!token || !chat) throw new Error('Telegram secrets are not configured');
 
   let pending = null;
-  const url = String((env && env.SUPABASE_URL) || '').replace(/\/+$/, '');
+  const url = trimSlashes(String((env && env.SUPABASE_URL) || ''));
   const key = String((env && env.SUPABASE_SERVICE_ROLE_KEY) || '').trim();
   if (url && key) {
     try {

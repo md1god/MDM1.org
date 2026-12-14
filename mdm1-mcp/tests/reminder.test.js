@@ -25,7 +25,7 @@ const json = (data, status = 200) => new Response(JSON.stringify(data), { status
 test('the daily reminder reads agent_bridge and messages the owner chat', async (t) => {
   const calls = mockFetch(t, (url) => {
     if (url.includes('/rest/v1/agent_bridge')) return json([{ id: 8 }, { id: 9 }, { id: 11 }]);
-    if (url.includes('api.telegram.org')) return json({ ok: true, result: { message_id: 99 } });
+    if (new URL(url).hostname === 'api.telegram.org') return json({ ok: true, result: { message_id: 99 } });
     return json({}, 404);
   });
   const result = await sendDailyReminder(env);
