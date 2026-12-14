@@ -1,0 +1,10 @@
+# Copy to .dev.vars for local development only (never commit .dev.vars).
+# Names only; put real values in the file or, for production, in Cloudflare secrets.
+HMAC_SECRET=replace-with-32-random-bytes
+GITHUB_OAUTH_CLIENT_ID=replace
+GITHUB_OAUTH_CLIENT_SECRET=replace
+GITHUB_TOKEN=replace
+SUPABASE_URL=https://fksjltytevcmpjxzamhp.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=replace
+TELEGRAM_BOT_TOKEN=replace
+TELEGRAM_OWNER_CHAT_ID=replace
