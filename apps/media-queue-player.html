@@ -151,10 +151,20 @@
   function addQueueItem(item) {
     const li = document.createElement('li');
     li.setAttribute('draggable', 'true');
-    li.dataset.index = queue.length - 1;
-    li.innerHTML = `<span class="badge">${escapeHtml(item.name)}</span>
-      <span class="badge" id="duration-${queue.length - 1}">00:00</span>
-      <span id="status-${queue.length - 1}" class="badge">متوقف</span>`;
+    const idx = queue.length - 1;
+    li.dataset.index = idx;
+    const nameSpan = document.createElement('span');
+    nameSpan.className = 'badge';
+    nameSpan.textContent = item.name;
+    const durSpan = document.createElement('span');
+    durSpan.className = 'badge';
+    durSpan.id = `duration-${idx}`;
+    durSpan.textContent = '00:00';
+    const statusSpan = document.createElement('span');
+    statusSpan.className = 'badge';
+    statusSpan.id = `status-${idx}`;
+    statusSpan.textContent = 'متوقف';
+    li.append(nameSpan, document.createTextNode(' '), durSpan, document.createTextNode(' '), statusSpan);
     li.addEventListener('dragstart', onDragStart);
     li.addEventListener('dragover', onDragOver);
     li.addEventListener('drop', onDrop);
@@ -169,7 +179,8 @@
     if (currentIndex < 0 || currentIndex >= queue.length) return;
     const item = queue[currentIndex];
     if (!videoEl) videoEl = createVideoElement();
-    videoEl.src = item.url;
+    const safeUrl = (typeof item.url === 'string' && item.url.startsWith('blob:')) ? item.url : '';
+    videoEl.src = safeUrl;
     videoEl.playbackRate = parseFloat(speedSelect.value);
     videoEl.volume = parseFloat(volumeRange.value);
     videoEl.play();
@@ -361,14 +372,23 @@
   }
 
   function renderQueue(){
-    queueList.innerHTML='';
+    queueList.replaceChildren();
     queue.forEach((item,i)=>{
       const li = document.createElement('li');
       li.setAttribute('draggable','true');
       li.dataset.index=i;
-      li.innerHTML = `<span class="badge">${escapeHtml(item.name)}</span>
-        <span class="badge" id="duration-${i}">00:00</span>
-        <span id="status-${i}" class="badge">${escapeHtml(item.status)}</span>`;
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'badge';
+      nameSpan.textContent = item.name;
+      const durSpan = document.createElement('span');
+      durSpan.className = 'badge';
+      durSpan.id = `duration-${i}`;
+      durSpan.textContent = '00:00';
+      const statusSpan = document.createElement('span');
+      statusSpan.className = 'badge';
+      statusSpan.id = `status-${i}`;
+      statusSpan.textContent = item.status || 'متوقف';
+      li.append(nameSpan, document.createTextNode(' '), durSpan, document.createTextNode(' '), statusSpan);
       li.addEventListener('dragstart',onDragStart);
       li.addEventListener('dragover',onDragOver);
       li.addEventListener('drop',onDrop);
