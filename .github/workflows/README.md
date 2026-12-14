@@ -1,6 +1,6 @@
 # `.github/workflows/` — أتمتة GitHub
 
-54 ملف workflow. القاعدة: **أي تعديل هنا يمر أولًا على `python3 scripts/check_workflow_yaml.py`** (يرفض YAML غير صالح أو مفاتيح مكررة، وهي الحالة التي تجعل GitHub يشغّل الملف بصفر jobs).
+56 ملف workflow. القاعدة: **أي تعديل هنا يمر أولًا على `python3 scripts/check_workflow_yaml.py`** (يرفض YAML غير صالح أو مفاتيح مكررة، وهي الحالة التي تجعل GitHub يشغّل الملف بصفر jobs).
 
 ## العائلات
 | العائلة | أمثلة | الحالة |

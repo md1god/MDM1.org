@@ -132,7 +132,14 @@ def clean(text: str, rel: str = '') -> str:
     # ('polygon'/'ethereum'/'bsc'). Scrubbing collapsed every key to one
     # replacement token (duplicate keys, filters never match, stats stuck
     # at '—'), verified in the raw deployed HTML. Exempt it the same way.
-    if rel.replace('\\', '/').endswith(('pages/ATM.html', 'pages/dashboard.html')):
+    #
+    # office/app.js and data/asset-status.json are functional, not marketing
+    # copy: the asset centre health-checks https://md1usd.com/ and renders
+    # the repository id md1god/MD1usd.com. Scrubbing rewrote the check URL to
+    # https://mdm1.org/ (so the "second site" tick actually re-checked the
+    # first site) and the repo id to md1god/MDM1.com. Exempt both files.
+    if rel.replace('\\', '/').endswith(('pages/ATM.html', 'pages/dashboard.html',
+                                          'office/app.js', 'data/asset-status.json')):
         return text
     protected: list[str] = []
     text = clean_sitemap(text)

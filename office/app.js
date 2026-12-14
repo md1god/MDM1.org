@@ -610,7 +610,9 @@ async function copyCheckoutUrl(url){
 function downloadApprovalPackage(id){
   const item=(D.state.approvals||[]).find(x=>x.id===id);
   if(!item||!item.packageText){window.MDM1Office?.showToast?.('لا توجد حزمة جاهزة في هذا الطلب.','warn');return;}
-  const blob=new Blob([item.packageText],{type:'text/plain;charset=utf-8'});
+  /* BOM prefix like downloadTextFile: Windows editors open Arabic UTF-8
+     text correctly only with it. */
+  const blob=new Blob(['\uFEFF'+item.packageText],{type:'text/plain;charset=utf-8'});
   const url=URL.createObjectURL(blob);
   const a=document.createElement('a');a.href=url;a.download='mdm1-approval-'+String(id).slice(-6)+'.txt';
   document.body.appendChild(a);a.click();document.body.removeChild(a);

@@ -668,7 +668,9 @@ test('cloud monitor distinguishes cron schedules from push and manual workflow r
   const end = uiRuntime.indexOf('function boot()', start);
   assert.ok(start >= 0 && end > start, 'cloud monitor function exists');
   const monitor = uiRuntime.slice(start, end);
-  assert.match(monitor, /office-ai-worker-background\.yml\/runs\?per_page=100/);
+  assert.match(monitor, /\/data\/asset-status\.json/, 'worker runs come from the server-collected report, not the browser');
+  assert.match(monitor, /worker_runs/);
+  assert.doesNotMatch(monitor, /https:\/\/api\.github\.com/, 'the browser must not call the GitHub API (403 without a token)');
   assert.match(monitor, /run\.event === 'schedule'/);
   assert.match(monitor, /lastScheduledRun/);
   assert.match(monitor, /scheduleRunsScanned/);
@@ -751,7 +753,11 @@ test('assistant sends normal conversation turns to chat, but keeps explicit requ
 
 test('cloud monitor follows the active background worker and exposes review states', () => {
   const ui = fs.readFileSync('office/standalone-ui.part.js', 'utf8');
-  assert.match(ui, /actions\/workflows\/office-ai-worker-background\.yml\/runs\?per_page=100/);
+  assert.match(ui, /\/data\/asset-status\.json/, 'the monitor reads the committed report');
+  assert.doesNotMatch(ui, /https:\/\/api\.github\.com/, 'no GitHub API call from the browser');
+  const collector = fs.readFileSync('scripts/asset_status_report.py', 'utf8');
+  assert.match(collector, /office-ai-worker-background\.yml\/runs\?per_page=100/, 'the server collector follows the active background worker');
+  assert.doesNotMatch(collector, /office-ai-task-worker-scheduled/);
   assert.doesNotMatch(ui, /actions\/workflows\/office-ai-task-worker-scheduled\.yml\/runs/);
   assert.match(ui, /needs_review: 0/);
   assert.match(ui, /counts\.running\+\+/);

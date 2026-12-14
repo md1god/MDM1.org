@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Writes data/asset-status.json: read-only status of the MDM1 repositories and
-their latest GitHub Actions runs for the Office asset centre.
+"""Writes data/asset-status.json: read-only status of the MDM1 repositories,
+their latest GitHub Actions runs for the Office asset centre, and the recent
+runs of the Office AI worker workflow for the cloud monitor.
 
 The browser cannot call api.github.com reliably: unauthenticated requests from
 the same address get HTTP 403. A workflow collects the data with a token and
 commits this file; Office only reads it. Nothing on GitHub is modified.
 
-Keep REPOS in sync with ASSET_REPOS in office/app.js (a test checks it).
+Keep REPOS in sync with the report Office renders (a test checks it).
 """
 import datetime as dt
 import json
@@ -45,7 +46,11 @@ def main():
         entry = {"id": repo_id, "label": label}
         try:
             info = api("/repos/" + repo_id)
-            runs = api("/repos/" + repo_id + "/actions/runs?per_page=3").get("workflow_runs", [])
+            runs = api("/repos/" + repo_id + "/actions/runs?per_page=5").get("workflow_runs", [])
+            # The asset centre shows runs[0] as the latest result. A snapshot
+            # taken mid-run would otherwise present "in_progress" as the state,
+            # so completed runs come first (stable: newest first within groups).
+            runs = sorted(runs, key=lambda r: 0 if r.get("status") == "completed" else 1)
             entry.update({
                 "archived": bool(info.get("archived")),
                 "default_branch": info.get("default_branch"),
@@ -61,10 +66,30 @@ def main():
         except Exception as e:  # noqa: BLE001 - a report must survive one bad repo
             entry["error"] = str(e)[:160]
         repos.append(entry)
+    # Recent runs of the Office AI worker workflow, for the cloud monitor in
+    # Office (which must not call the GitHub API from the browser either).
+    # API order (newest first) is preserved: the monitor reads the first run
+    # and the first scheduled run from this list.
+    worker_runs = []
+    worker_runs_error = ""
+    try:
+        raw_runs = api("/repos/md1god/MDM1.org/actions/workflows/office-ai-worker-background.yml/runs?per_page=100").get("workflow_runs", [])
+        worker_runs = [{
+            "id": r.get("id"), "name": r.get("name"), "status": r.get("status"),
+            "conclusion": r.get("conclusion"), "event": r.get("event"),
+            "created_at": r.get("created_at"), "updated_at": r.get("updated_at"),
+            "html_url": r.get("html_url"),
+        } for r in raw_runs]
+    except urllib.error.HTTPError as e:
+        worker_runs_error = "HTTP %d" % e.code
+    except Exception as e:  # noqa: BLE001 - the rest of the report must survive
+        worker_runs_error = str(e)[:160]
     data = {
         "generated_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "note": "قراءة فقط: لا تعديل ولا نشر. يجمعها workflow بصلاحية قراءة ويقرأها المكتب من هذا الملف.",
         "repos": repos,
+        "worker_runs": worker_runs,
+        "worker_runs_error": worker_runs_error,
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

@@ -58,4 +58,5 @@ test('approving never forces a file download; the package stays in the request',
   assert.match(api, /item\.packageText = '📊 '/);
   assert.match(app, /downloadApprovalPackage/);
   assert.match(app, /data-act="downloadApprovalPackage"/);
+  assert.match(app, /Blob\(\['\\uFEFF'\+item\.packageText\]/, 'Arabic text downloads keep the BOM Windows editors need');
 });

@@ -2998,7 +2998,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
      Fallback for devices without WebGPU. The weights are downloaded only after
      the owner presses «تحميل النموذج المحلي» once; later sessions load them
      from the browser cache. Inference runs in a Web Worker. */
-  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261214pwa188';
+  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261214pwa189';
   var CPU_MODELS = {
     qwen: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', name: 'Qwen2.5-0.5B-Instruct', dtype: 'q8', bytes: 520e6, minMemory: 4, label: 'Qwen2.5 0.5B · عربي (~520MB)' },
     smol: { id: 'HuggingFaceTB/SmolLM2-135M-Instruct', name: 'SmolLM2-135M-Instruct', dtype: 'q8', bytes: 142e6, minMemory: 2, label: 'SmolLM2 135M · إنجليزي فقط (~140MB)' }
@@ -7323,12 +7323,21 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
         data = data || {};
         var stamp = String(data.generated_at || '');
         state.repoReportSeen = state.repoReportSeen || {};
-        if (!stamp) {
-          logAudit('repo_health', 'operations-manager', 'تقرير صحة المستودع بدون ختم زمني؛ تم تجاهله');
+        if (!stamp || !isFinite(Date.parse(stamp))) {
+          logAudit('repo_health', 'operations-manager', 'تقرير صحة المستودع بدون ختم زمني صالح؛ تم تجاهله');
           saveState();
           return { skipped: 'no-stamp' };
         }
         if (state.repoReportSeen[stamp]) return { skipped: 'seen', stamp: stamp };
+        /* A snapshot older than 8 days describes a repository that no longer
+           exists (e.g. it lists a monitor issue that has since been closed).
+           Never turn that into a task; wait for the next weekly generation. */
+        var nowMs = Date.parse(nowIso()) || Date.now();
+        if (nowMs - Date.parse(stamp) > 8 * 86400000) {
+          logAudit('repo_health', 'operations-manager', 'تقرير صحة المستودع قديم (' + stamp + ')؛ تم تجاهله حتى التوليد الأسبوعي التالي');
+          saveState();
+          return { skipped: 'stale-report', stamp: stamp };
+        }
         state.repoReportSeen[stamp] = nowIso();
         var sum = data.summary || {};
         var lines = [
@@ -13192,8 +13201,10 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
   }
 
   /* Read-only cloud worker monitor. Uses only the owner's relay JWT and the
-     public GitHub Actions API. No provider keys, worker secret, or encrypted
-     state blob is ever returned to the UI. */
+     committed asset-status report (collected server-side every 6 hours).
+     The browser must never call api.github.com: unauthenticated calls answer
+     HTTP 403 once the shared rate limit is spent. No provider keys, worker
+     secret, or encrypted state blob is ever returned to the UI. */
   function cloudMonitor() {
     var tasksPromise = (typeof queueAiList === 'function')
       ? queueAiList()
@@ -13203,11 +13214,17 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       ? secureRelay('state_get', { since: Number.MAX_SAFE_INTEGER })
       : Promise.resolve({ ok: false });
     statePromise = statePromise.catch(function (e) { return { ok: false, error: (e && e.message) || String(e) }; });
-    var runsPromise = (window.fetch
-      ? window.fetch('https://api.github.com/repos/md1god/MDM1.org/actions/workflows/office-ai-worker-background.yml/runs?per_page=100', { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } })
-      : Promise.reject(new Error('fetch unavailable')))
-      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('GitHub HTTP ' + r.status)); })
-      .then(function (j) { return { ok: true, runs: Array.isArray(j && j.workflow_runs) ? j.workflow_runs : [] }; })
+    var runsPromise = Promise.resolve()
+      .then(function () {
+        var fetcher = (typeof nativeFetch === 'function') ? nativeFetch : window.fetch;
+        if (!fetcher) throw new Error('fetch unavailable');
+        return fetcher('/data/asset-status.json', { cache: 'no-store' });
+      })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('تقرير حالة العامل HTTP ' + r.status)); })
+      .then(function (j) {
+        if (j && j.worker_runs_error) return { ok: false, error: String(j.worker_runs_error), runs: [] };
+        return { ok: true, runs: Array.isArray(j && j.worker_runs) ? j.worker_runs : [] };
+      })
       .catch(function (e) { return { ok: false, error: (e && e.message) || String(e), runs: [] }; });
     return Promise.all([tasksPromise, statePromise, runsPromise]).then(function (all) {
       var taskReply = all[0] || {}, stateReply = all[1] || {}, runReply = all[2] || {};

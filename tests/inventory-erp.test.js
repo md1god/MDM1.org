@@ -96,10 +96,14 @@ test('Code 39 patterns match the documented two-out-of-five encoding', () => {
   assert.equal(api.code39Elements('A').join(''), 'wnnnnwnnw');
   assert.equal(api.code39Elements('0').join(''), 'nnnwwnwnn');
   assert.equal(api.code39Elements('*').join(''), 'nwnnwnwnn');
+  /* $ / + % verified against bwip-js bcid=code39 (the previous narrow-space
+     order was rotated and has been corrected). */
+  assert.equal(api.code39Elements('$').join(''), 'nwnwnwnnn');
+  assert.equal(api.code39Elements('/').join(''), 'nwnwnnnwn');
+  assert.equal(api.code39Elements('+').join(''), 'nwnnnwnwn');
+  assert.equal(api.code39Elements('%').join(''), 'nnnwnwnwn');
   const dollar = api.code39Elements('$');
   assert.ok(dollar.filter((x, i) => i % 2 === 0).every((x) => x === 'n'), 'the four punctuation chars have narrow bars only');
-  assert.equal(dollar.filter((x, i) => i % 2 === 1).join(''), 'nwww');
-  assert.equal(api.code39Elements('%').filter((x, i) => i % 2 === 1).join(''), 'wwwn');
   assert.equal(api.code39Elements('#'), null, 'unsupported characters are refused');
 });
 

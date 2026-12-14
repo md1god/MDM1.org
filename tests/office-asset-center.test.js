@@ -16,6 +16,42 @@ test('the Office asset centre never calls the GitHub API from the browser', () =
   assert.doesNotMatch(app, /ASSET_REPOS/, 'the repository list lives in the report, not in the UI');
 });
 
+test('no Office source file calls the GitHub API from the browser (asset centre and cloud monitor)', () => {
+  const files = fs.readdirSync('office')
+    .filter((f) => /^.*\.js$/.test(f) && f !== 'standalone-bundle.js')
+    .map((f) => 'office/' + f);
+  assert.ok(files.length > 5, 'office sources scanned');
+  for (const file of files) {
+    const src = fs.readFileSync(file, 'utf8');
+    assert.doesNotMatch(src, /https:\/\/api\.github\.com/, file + ' must not call the GitHub API from the browser');
+  }
+  const ui = fs.readFileSync('office/standalone-ui.part.js', 'utf8');
+  assert.match(ui, /\/data\/asset-status\.json/, 'the cloud monitor reads the committed report');
+  assert.match(collector, /office-ai-worker-background\.yml\/runs/, 'the collector fetches the worker runs server-side');
+});
+
+test('completed runs come first and worker runs are present in the committed report', () => {
+  for (const repo of report.repos) {
+    if (repo.error || !Array.isArray(repo.runs) || !repo.runs.length) continue;
+    if (repo.runs.some((r) => r.status === 'completed')) {
+      assert.equal(repo.runs[0].status, 'completed', repo.id + ' must present a finished run first, not in_progress');
+    }
+  }
+  assert.ok(Array.isArray(report.worker_runs), 'worker_runs must be collected');
+  assert.ok(report.worker_runs.length > 0, 'worker_runs must not be empty');
+  for (const run of report.worker_runs.slice(0, 10)) {
+    assert.ok(run.id && run.status && run.created_at, 'each worker run needs id, status and created_at');
+  }
+  const times = report.worker_runs.map((r) => r.created_at).filter(Boolean);
+  for (let i = 1; i < times.length; i++) assert.ok(times[i - 1] >= times[i], 'worker runs stay newest-first');
+});
+
+test('deploy-time currency scrubbing exempts the functional asset files', () => {
+  const strip = fs.readFileSync('scripts/strip_currency_terms.py', 'utf8');
+  assert.match(strip, /office\/app\.js/, 'the health-check URL must survive deploy');
+  assert.match(strip, /data\/asset-status\.json/, 'repository ids must survive deploy');
+});
+
 test('the committed report is read-only and complete for every repository', () => {
   assert.match(report.generated_at, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
   assert.match(report.note, /قراءة فقط/);

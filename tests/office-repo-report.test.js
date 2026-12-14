@@ -90,3 +90,20 @@ test('a report without a timestamp is refused instead of deduplicated blindly', 
   assert.equal(s.tasks.length, 0);
   assert.equal(res.skipped, 'no-stamp');
 });
+
+test('a stale snapshot never becomes a task (it describes a repository that no longer exists)', async () => {
+  const s = sandbox({ 'repo-health.json': snapshot({ generated_at: '2026-11-30T06:00:00Z' }) });
+  const res = await s.run();
+  assert.equal(s.tasks.length, 0);
+  assert.equal(res.skipped, 'stale-report');
+  assert.equal(res.stamp, '2026-11-30T06:00:00Z');
+  assert.equal(s.audits.length, 1);
+  assert.match(s.audits[0][2], /قديم/);
+});
+
+test('an unparseable timestamp is treated like a missing one', async () => {
+  const s = sandbox({ 'repo-health.json': snapshot({ generated_at: 'not-a-date' }) });
+  const res = await s.run();
+  assert.equal(s.tasks.length, 0);
+  assert.equal(res.skipped, 'no-stamp');
+});

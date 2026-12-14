@@ -780,12 +780,21 @@
         data = data || {};
         var stamp = String(data.generated_at || '');
         state.repoReportSeen = state.repoReportSeen || {};
-        if (!stamp) {
-          logAudit('repo_health', 'operations-manager', 'تقرير صحة المستودع بدون ختم زمني؛ تم تجاهله');
+        if (!stamp || !isFinite(Date.parse(stamp))) {
+          logAudit('repo_health', 'operations-manager', 'تقرير صحة المستودع بدون ختم زمني صالح؛ تم تجاهله');
           saveState();
           return { skipped: 'no-stamp' };
         }
         if (state.repoReportSeen[stamp]) return { skipped: 'seen', stamp: stamp };
+        /* A snapshot older than 8 days describes a repository that no longer
+           exists (e.g. it lists a monitor issue that has since been closed).
+           Never turn that into a task; wait for the next weekly generation. */
+        var nowMs = Date.parse(nowIso()) || Date.now();
+        if (nowMs - Date.parse(stamp) > 8 * 86400000) {
+          logAudit('repo_health', 'operations-manager', 'تقرير صحة المستودع قديم (' + stamp + ')؛ تم تجاهله حتى التوليد الأسبوعي التالي');
+          saveState();
+          return { skipped: 'stale-report', stamp: stamp };
+        }
         state.repoReportSeen[stamp] = nowIso();
         var sum = data.summary || {};
         var lines = [

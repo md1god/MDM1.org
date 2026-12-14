@@ -1294,8 +1294,10 @@
   }
 
   /* Read-only cloud worker monitor. Uses only the owner's relay JWT and the
-     public GitHub Actions API. No provider keys, worker secret, or encrypted
-     state blob is ever returned to the UI. */
+     committed asset-status report (collected server-side every 6 hours).
+     The browser must never call api.github.com: unauthenticated calls answer
+     HTTP 403 once the shared rate limit is spent. No provider keys, worker
+     secret, or encrypted state blob is ever returned to the UI. */
   function cloudMonitor() {
     var tasksPromise = (typeof queueAiList === 'function')
       ? queueAiList()
@@ -1305,11 +1307,17 @@
       ? secureRelay('state_get', { since: Number.MAX_SAFE_INTEGER })
       : Promise.resolve({ ok: false });
     statePromise = statePromise.catch(function (e) { return { ok: false, error: (e && e.message) || String(e) }; });
-    var runsPromise = (window.fetch
-      ? window.fetch('https://api.github.com/repos/md1god/MDM1.org/actions/workflows/office-ai-worker-background.yml/runs?per_page=100', { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } })
-      : Promise.reject(new Error('fetch unavailable')))
-      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('GitHub HTTP ' + r.status)); })
-      .then(function (j) { return { ok: true, runs: Array.isArray(j && j.workflow_runs) ? j.workflow_runs : [] }; })
+    var runsPromise = Promise.resolve()
+      .then(function () {
+        var fetcher = (typeof nativeFetch === 'function') ? nativeFetch : window.fetch;
+        if (!fetcher) throw new Error('fetch unavailable');
+        return fetcher('/data/asset-status.json', { cache: 'no-store' });
+      })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('تقرير حالة العامل HTTP ' + r.status)); })
+      .then(function (j) {
+        if (j && j.worker_runs_error) return { ok: false, error: String(j.worker_runs_error), runs: [] };
+        return { ok: true, runs: Array.isArray(j && j.worker_runs) ? j.worker_runs : [] };
+      })
       .catch(function (e) { return { ok: false, error: (e && e.message) || String(e), runs: [] }; });
     return Promise.all([tasksPromise, statePromise, runsPromise]).then(function (all) {
       var taskReply = all[0] || {}, stateReply = all[1] || {}, runReply = all[2] || {};
