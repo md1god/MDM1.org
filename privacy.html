@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>سياسة الخصوصية | MDM1</title>
-<meta name="description" content="سياسة خصوصية MDM1: لا إعلانات ولا تحليلات ولا بصمات متصفح. تعرّف على البيانات المحلية، والحساب والمزامنة الاختيارية، والترجمة بموافقة، والخدمات الخارجية التي تعمل عند طلبك فقط.">
+<meta name="description" content="سياسة خصوصية MDM1: الإعلانات عبر Google AdSense ومزوّديها، الكوكيز الإعلانية وخيارات إيقاف التخصيص، البيانات المحلية، الحساب والمزامنة الاختيارية، والخدمات الخارجية التي تعمل عند طلبك فقط.">
 <link rel="canonical" href="https://mdm1.org/privacy.html">
 <link rel="stylesheet" href="/css/global.css">
 <link rel="stylesheet" href="/css/pages.css">
@@ -15,18 +15,18 @@
 <main class="page-content">
 <header class="page-hero">
 <h1 class="page-title">سياسة الخصوصية</h1>
-<p>آخر تحديث: 3 ديسمبر 2026 · تنطبق على mdm1.org وصفحاته الفرعية وتطبيقاته وأدواته ومكتبه.</p>
+<p>آخر تحديث: 14 ديسمبر 2026 · تنطبق على mdm1.org وصفحاته الفرعية وتطبيقاته وأدواته ومكتبه.</p>
 </header>
 
 <section class="card">
 <h2>الخلاصة</h2>
-<p>لا نعرض إعلانات، ولا نحمّل Google AdSense أو أي شبكة إعلانية، ولا نستخدم Google Analytics أو أدوات تحليل سلوكي أو بكسلات تتبع. لا نقرأ <code>navigator.plugins</code> أو <code>userAgentData</code> أو بصمة WebGL، ولا نحسب بصمة Canvas أو AudioContext لجهازك. معظم التطبيقات والأدوات تعالج ملفاتك داخل المتصفح ولا ترفعها إلى خادم. الخدمات الخارجية تعمل فقط عند استخدامك ميزة تحتاجها، وغالباً بعد ضغطة منك.</p>
+<p>لا نستخدم Google Analytics أو أدوات تحليل سلوكي أو بكسلات تتبع. قد نعرض إعلانات عبر Google AdSense، وعندها تستخدم Google ومزوّدوها كوكيز ومعرّفات إعلانية كما هو موضّح في القسم 7. لا نقرأ <code>navigator.plugins</code> أو <code>userAgentData</code> أو بصمة WebGL، ولا نحسب بصمة Canvas أو AudioContext لجهازك. معظم التطبيقات والأدوات تعالج ملفاتك داخل المتصفح ولا ترفعها إلى خادم. الخدمات الخارجية تعمل فقط عند استخدامك ميزة تحتاجها، وغالباً بعد ضغطة منك.</p>
 </section>
 
 <section class="card">
 <h2>1. ما لا نجمعه</h2>
 <ul>
-<li>لا كوكيز إعلانية ولا معرّفات تتبّع دائمة. المعرّف الوحيد الذي كان يُخزَّن بشكل دائم (لمنع تكرار الإبلاغ عن الإعلانات) أصبح مؤقتاً داخل التبويب ويُحذف عند إغلاقه.</li>
+<li>لا نضع نحن كوكيز تتبّع دائمة: المعرّف الوحيد الذي كان يُخزَّن بشكل دائم (لمنع تكرار الإبلاغ عن الإعلانات) أصبح مؤقتاً داخل التبويب ويُحذف عند إغلاقه. الكوكيز الإعلانية الوحيدة الممكنة تأتي من Google AdSense ومزوّديها عند عرض الإعلانات، ويمكن إيقاف تخصيصها (القسم 7).</li>
 <li>لا تسجيل لضغطات المفاتيح أو حركة المؤشر أو سجل التصفح.</li>
 <li>لا رفع تلقائي للصور أو الملفات الصوتية أو ملفات CSV أو PDF التي تفتحها في التطبيقات؛ المعالجة تتم محلياً.</li>
 <li>لا نبيع البيانات الشخصية ولا نشاركها لأغراض تسويقية.</li>
@@ -70,10 +70,12 @@
 <thead><tr><th style="padding:.5rem;border-bottom:1px solid rgba(201,168,76,.35)">الكوكي</th><th style="padding:.5rem;border-bottom:1px solid rgba(201,168,76,.35)">المصدر</th><th style="padding:.5rem;border-bottom:1px solid rgba(201,168,76,.35)">الغرض</th></tr></thead>
 <tbody>
 <tr><td style="padding:.5rem;border-bottom:1px solid rgba(255,255,255,.08)">جلسة Supabase</td><td style="padding:.5rem;border-bottom:1px solid rgba(255,255,255,.08)">مكتبة Supabase</td><td style="padding:.5rem;border-bottom:1px solid rgba(255,255,255,.08)">تسجيل الدخول، وتُخزَّن محلياً ولا تُرسل إلا لمشروع Supabase المهيأ</td></tr>
+<tr><td style="padding:.5rem;border-bottom:1px solid rgba(255,255,255,.08)">إعلانية Google (<code>__gads</code>، <code>__gpi</code>، <code>IDE</code>)</td><td style="padding:.5rem;border-bottom:1px solid rgba(255,255,255,.08)">Google AdSense ومزوّدوها</td><td style="padding:.5rem;border-bottom:1px solid rgba(255,255,255,.08)">عرض الإعلانات وقياسها ومنع تكرارها، مخصّصة أو غير مخصّصة</td></tr>
 <tr><td style="padding:.5rem">كوكيز إطار اللعبة</td><td style="padding:.5rem">نطاق مزوّد اللعبة</td><td style="padding:.5rem">قد تُستخدم بعد موافقتك الصريحة على تحميل محتوى الألعاب الخارجية</td></tr>
 </tbody>
 </table>
 </div>
+<p>يمكنك إلغاء تخصيص إعلانات Google من <a href="https://adssettings.google.com/" rel="noopener">إعدادات إعلانات Google</a>، ومعرفة خيارات مزوّدي الإعلانات من <a href="https://www.aboutads.info/choices/" rel="noopener">aboutads.info</a> و<a href="https://www.youronlinechoices.eu/" rel="noopener">youronlinechoices.eu</a>. حيث يلزم قانوناً (مثل المنطقة الاقتصادية الأوروبية والمملكة المتحدة وسويسرا) لا تُعرض إعلانات مخصّصة قبل الموافقة عبر رسالة الموافقة.</p>
 </section>
 
 <section class="card">
