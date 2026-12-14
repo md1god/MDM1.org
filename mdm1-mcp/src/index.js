@@ -6,8 +6,18 @@ import {
   protectedResourceMetadata, authorizationServerMetadata, requireOwner, json
 } from './oauth.js';
 import { handleMcp } from './mcp.js';
+import { sendDailyReminder } from './reminder.js';
 
 export default {
+  /* Cloudflare Cron Trigger: runs even when the owner's PC and browser are off. */
+  async scheduled(event, env, ctx) {
+    try {
+      const r = await sendDailyReminder(env);
+      console.log(JSON.stringify({ event: 'daily_reminder', ok: true, messageId: r.messageId, pending: r.pending }));
+    } catch (e) {
+      console.error(JSON.stringify({ event: 'daily_reminder', ok: false, error: String((e && e.message) || e).slice(0, 160) }));
+    }
+  },
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, '') || '/';

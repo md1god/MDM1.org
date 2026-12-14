@@ -8,5 +8,9 @@ workers_dev = true
 ALLOWED_GITHUB_LOGIN = "md1god"
 GITHUB_OWNER = "md1god"
 
+# Daily reminder at 09:00 UTC (11:00 Cairo). Runs on Cloudflare, not the PC.
+[triggers]
+crons = ["0 9 * * *"]
+
 [observability]
 enabled = true
