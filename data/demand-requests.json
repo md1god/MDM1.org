@@ -1,6 +1,21 @@
 {
-  "generated_at": "2026-12-14T16:45:00Z",
+  "generated_at": "2026-12-14T17:12:00Z",
   "source": "browser-scan",
   "window_days": 7,
-  "requests": []
+  "requests": [
+    {
+      "id": "mostaql-1298927",
+      "url": "https://mostaql.com/project/1298927",
+      "platform": "مستقل",
+      "title": "مطلوب خبير تقني لمراجعة اكواد مشروع ويب الكتروني",
+      "posted_at": "2026-12-14",
+      "budget": "$50.00 (مبلغ ثابت، مدة 3 أيام)",
+      "status": "open",
+      "matches": [
+        "https://mdm1.org/apps/local-code-security-scanner.html",
+        "https://mdm1.org/apps/diff-risk-compass.html"
+      ],
+      "notes": "Code & Handover Audit لمشروع Laravel + Next.js، بوصول قراءة فقط إلى GitHub. 38 عرضًا وقت التسجيل."
+    }
+  ]
 }
