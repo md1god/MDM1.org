@@ -5,8 +5,8 @@
   "type": "module",
   "description": "MDM1 remote MCP server on Cloudflare Workers (free tier, stateless OAuth).",
   "scripts": {
-    "check": "node --check src/index.js && node --check src/mcp.js && node --check src/oauth.js && node --check src/tools.js && node --check src/crypto.js",
-    "test": "node --test tests/crypto.test.js tests/oauth.test.js tests/tools.test.js tests/mcp.test.js",
+    "check": "node --check src/index.js && node --check src/mcp.js && node --check src/oauth.js && node --check src/tools.js && node --check src/crypto.js && node --check src/reminder.js",
+    "test": "node --test tests/crypto.test.js tests/oauth.test.js tests/tools.test.js tests/mcp.test.js tests/reminder.test.js",
     "dry-run": "wrangler deploy --dry-run --outdir=.wrangler-dry"
   }
 }

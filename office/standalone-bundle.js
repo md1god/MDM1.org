@@ -2913,7 +2913,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
      Fallback for devices without WebGPU. The weights are downloaded only after
      the owner presses «تحميل النموذج المحلي» once; later sessions load them
      from the browser cache. Inference runs in a Web Worker. */
-  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261214pwa175';
+  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261214pwa176';
   var CPU_MODELS = {
     qwen: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', name: 'Qwen2.5-0.5B-Instruct', dtype: 'q8', bytes: 520e6, minMemory: 4, label: 'Qwen2.5 0.5B · عربي (~520MB)' },
     smol: { id: 'HuggingFaceTB/SmolLM2-135M-Instruct', name: 'SmolLM2-135M-Instruct', dtype: 'q8', bytes: 142e6, minMemory: 2, label: 'SmolLM2 135M · إنجليزي فقط (~140MB)' }
@@ -4744,7 +4744,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       executionResult: null
     };
     state.approvals.unshift(item);
-    if (typeof appNotify === 'function') appNotify('📥 تحتاج موافقتك', item.title, 'approval');
+    if (typeof appNotify === 'function') appNotify('📥 تحتاج موافقتك', item.title, 'approval-' + item.id);
     /* Deterministic policy: a prompt cannot grant a tool the employee does
        not own. Blocked requests stay in the log but never become pending. */
     var policy = authorizeAction(item.agentId, item.actionType, item.payload || {});
@@ -10001,9 +10001,23 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
   function notifyOn() {
     try { return typeof Notification !== 'undefined' && Notification.permission === 'granted' && settings.deviceNotify !== false; } catch (e) { return false; }
   }
+  /* One notification per event per day. The 60s debounce below only stopped
+     bursts; the same duty/approval re-fired on every render. Manual test
+     notifications are exempt so the owner can still check the permission. */
+  var NOTIFY_DAY_KEY = 'office.notify.day.v1';
+  function notifiedToday(tag) {
+    var key = String(tag || 'generic'), day = new Date().toISOString().slice(0, 10), seen = {};
+    try { seen = JSON.parse(localStorage.getItem(NOTIFY_DAY_KEY) || '{}') || {}; } catch (e) { seen = {}; }
+    Object.keys(seen).forEach(function (k) { if (String(seen[k]) !== day) delete seen[k]; });
+    if (seen[key] === day) return true;
+    seen[key] = day;
+    try { localStorage.setItem(NOTIFY_DAY_KEY, JSON.stringify(seen)); } catch (e) { /* storage full: still notify */ }
+    return false;
+  }
   function appNotify(title, body, tag) {
     if (!notifyOn()) return;
     var key = tag || title, now = Date.now();
+    if (key !== 'test' && notifiedToday(key)) return;
     if (notifyLast[key] && now - notifyLast[key] < 60000) return;
     notifyLast[key] = now;
     /* Land on the section the notification is about (approvals for anything
