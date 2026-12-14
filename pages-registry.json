@@ -14494,5 +14494,24 @@
     "title": "HashMatch",
     "date": "2026-12-14T07:00:00.000Z",
     "kind": "tool"
+  },
+  {
+    "number": 913,
+    "slug": "913",
+    "title": "VoiceScribe — خطة مشروع كاملة",
+    "date": "2026-12-14T13:53:59.628Z",
+    "scoutId": "1476188127",
+    "langs": [
+      "ar",
+      "en",
+      "es",
+      "pt",
+      "id",
+      "tr",
+      "fr",
+      "de",
+      "hi",
+      "ru"
+    ]
   }
 ]
