@@ -1,0 +1,12 @@
+name = "mdm1-mcp"
+main = "src/index.js"
+compatibility_date = "2026-12-14"
+workers_dev = true
+
+# Non-secret configuration only. Every credential is a Cloudflare secret.
+[vars]
+ALLOWED_GITHUB_LOGIN = "md1god"
+GITHUB_OWNER = "md1god"
+
+[observability]
+enabled = true
