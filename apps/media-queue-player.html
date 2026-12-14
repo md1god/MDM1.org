@@ -109,6 +109,15 @@
   const escapeHtml = value => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   let queue = [];
+  /* Only media URLs this page created with URL.createObjectURL may reach <video>.src.
+     The set is the allow-list: a string coming from the DOM can never match it. */
+  const ownedUrls = new Set();
+  function rememberUrl(url) { ownedUrls.add(url); return url; }
+  function releaseUrl(url) {
+    if (!ownedUrls.has(url)) return;
+    ownedUrls.delete(url);
+    try { URL.revokeObjectURL(url); } catch (e) {}
+  }
   let currentIndex = -1;
   let videoEl = null;
   let subtitleData = null;
@@ -130,7 +139,7 @@
 
   function loadFiles(files) {
     Array.from(files).forEach(file => {
-      const url = URL.createObjectURL(file);
+      const url = rememberUrl(URL.createObjectURL(file));
       const item = {
         file,
         url,
@@ -179,7 +188,13 @@
     if (currentIndex < 0 || currentIndex >= queue.length) return;
     const item = queue[currentIndex];
     if (!videoEl) videoEl = createVideoElement();
-    const safeUrl = (typeof item.url === 'string' && item.url.startsWith('blob:')) ? item.url : '';
+    const safeUrl = (typeof item.url === 'string' && ownedUrls.has(item.url)) ? item.url : '';
+    if (!safeUrl) {
+      videoEl.removeAttribute('src');
+      videoEl.load();
+      updateStatus(currentIndex, 'ملف غير صالح');
+      return;
+    }
     videoEl.src = safeUrl;
     videoEl.playbackRate = parseFloat(speedSelect.value);
     videoEl.volume = parseFloat(volumeRange.value);
@@ -412,6 +427,7 @@
   pipBtn.addEventListener('click', togglePIP);
   exportBtn.addEventListener('click', exportQueue);
   importFile.addEventListener('change', importQueue);
+  window.addEventListener('pagehide', () => { Array.from(ownedUrls).forEach(releaseUrl); });
 })();
 </script>
 </body>
