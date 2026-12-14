@@ -641,6 +641,8 @@ function renderCRM(){
         <button class="btn btn-approve" data-act="createCustomerPaymentLink" data-args="${escAttr(JSON.stringify([c.id]))}">🔗 رابط دفع (موافقة)</button>
         ${c.checkoutUrl?`<a class="btn btn-cyan" style="text-decoration:none" href="${escAttr(c.checkoutUrl)}" target="_blank" rel="noopener">فتح Checkout</a><button class="btn btn-secondary" data-act="copyCheckoutUrl" data-args="${escAttr(JSON.stringify([c.checkoutUrl]))}">نسخ الرابط</button>`:''}
         <button class="btn btn-secondary" data-act="sendCustomerMarketing" data-args="${escAttr(JSON.stringify([c.id]))}">📣 متابعة تسويقية</button>
+        <button class="btn btn-secondary" data-act="editCustomer" data-args="${escAttr(JSON.stringify([c.id]))}">✏️ تعديل</button>
+        <button class="btn btn-reject" data-act="deleteCustomer" data-args="${escAttr(JSON.stringify([c.id]))}">🗑️ حذف</button>
       </div>
     </div>
   `).join('')||'<div class="approval-card">لا يوجد عملاء بعد.</div>';
@@ -657,6 +659,33 @@ async function sendCustomerMarketing(id){
   alert('📣 جهّز مسؤول التسويق رسالة المتابعة وأرسلها لقائمة "بانتظار الموافقة"!');
   await bootstrap();switchTab('approvals');
 }
+function resetCustomerModal(){
+  window.__editingCustomerId=null;
+  const form=document.getElementById('customerForm'); if(form) form.reset();
+  const heading=document.querySelector('#customerModal h3'); if(heading) heading.textContent='💼 إضافة عميل جديد (CRM)';
+}
+function editCustomer(id){
+  const c=(D.state.customers||[]).find(x=>x&&x.id===id); if(!c) return;
+  window.__editingCustomerId=id;
+  const set=(elId,value)=>{const el=document.getElementById(elId); if(el) el.value=value==null?'':String(value);};
+  set('custNameInput',c.name); set('custContactInput',c.contactName); set('custEmailInput',c.email);
+  set('custProjectInput',c.projectTitle); set('custValueInput',c.totalValueUsd); set('custNotesInput',c.notes);
+  const stage=document.getElementById('custStageSelect'); if(stage) stage.value=c.stage||'عميل محتمل';
+  const heading=document.querySelector('#customerModal h3'); if(heading) heading.textContent='💼 تعديل العميل: '+(c.name||'');
+  document.getElementById('customerModal').classList.remove('hidden');
+}
+async function deleteCustomer(id){
+  const c=(D.state.customers||[]).find(x=>x&&x.id===id); if(!c) return;
+  if(!window.confirm('حذف العميل «'+(c.name||'')+'» نهائيًا من المكتب؟')) return;
+  try{ await api('/api/customers/'+encodeURIComponent(id),{method:'DELETE'}); await bootstrap(); }
+  catch(e){ alert('❌ '+e.message); }
+}
+(function(){
+  const openBtn=document.getElementById('openCustomerModalBtn');
+  if(openBtn) openBtn.addEventListener('click',()=>setTimeout(resetCustomerModal,0));
+  const cancelBtn=document.querySelector('#customerModal [data-act="closeModal"]');
+  if(cancelBtn) cancelBtn.addEventListener('click',resetCustomerModal);
+})();
 
 function renderKPI(){
   const sorted=[...D.agents].sort((a,b)=>(b.gamification?.points||0)-(a.gamification?.points||0));
@@ -1455,7 +1484,19 @@ document.getElementById('hireForm').addEventListener('submit',async e=>{e.preven
 
 document.getElementById('memoForm').addEventListener('submit',async e=>{e.preventDefault();await api('/api/memos',{method:'POST',body:JSON.stringify({fromId:document.getElementById('memoFromSelect').value,toId:document.getElementById('memoToSelect').value,subject:document.getElementById('memoSubjectInput').value,body:document.getElementById('memoBodyInput').value})});document.getElementById('memoModal').classList.add('hidden');document.getElementById('memoForm').reset();await bootstrap()});
 document.getElementById('ledgerForm').addEventListener('submit',async e=>{e.preventDefault();await api('/api/ledger/add',{method:'POST',body:JSON.stringify({type:document.getElementById('ledgerTypeSelect').value,title:document.getElementById('ledgerTitleInput').value,amountUsd:document.getElementById('ledgerAmountInput').value,project:document.getElementById('ledgerProjectInput').value,notes:document.getElementById('ledgerNotesInput').value})});document.getElementById('ledgerModal').classList.add('hidden');document.getElementById('ledgerForm').reset();await bootstrap()});
-document.getElementById('customerForm').addEventListener('submit',async e=>{e.preventDefault();await api('/api/customers',{method:'POST',body:JSON.stringify({name:document.getElementById('custNameInput').value,contactName:document.getElementById('custContactInput').value,email:document.getElementById('custEmailInput').value,projectTitle:document.getElementById('custProjectInput').value,totalValueUsd:document.getElementById('custValueInput').value,stage:document.getElementById('custStageSelect').value,notes:document.getElementById('custNotesInput').value})});document.getElementById('customerModal').classList.add('hidden');document.getElementById('customerForm').reset();await bootstrap()});
+document.getElementById('customerForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const editingId=window.__editingCustomerId||null;
+  const payload={name:document.getElementById('custNameInput').value,contactName:document.getElementById('custContactInput').value,email:document.getElementById('custEmailInput').value,projectTitle:document.getElementById('custProjectInput').value,totalValueUsd:document.getElementById('custValueInput').value,stage:document.getElementById('custStageSelect').value,notes:document.getElementById('custNotesInput').value};
+  try{
+    await api(editingId?'/api/customers/'+encodeURIComponent(editingId):'/api/customers',{method:editingId?'PUT':'POST',body:JSON.stringify(payload)});
+    window.__editingCustomerId=null;
+    document.getElementById('customerModal').classList.add('hidden');
+    document.getElementById('customerForm').reset();
+    const heading=document.querySelector('#customerModal h3'); if(heading) heading.textContent='💼 إضافة عميل جديد (CRM)';
+    await bootstrap();
+  }catch(err){ alert('❌ '+err.message); }
+});
 document.getElementById('bulkCustomerForm')?.addEventListener('submit',async e=>{
   e.preventDefault();
   const input=document.getElementById('bulkCustomerInput'),status=document.getElementById('bulkCustomerStatus');

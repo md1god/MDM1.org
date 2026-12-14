@@ -14,12 +14,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="MD1&#117;sd Company" />
-  <link rel="manifest" href="manifest.webmanifest?v=20261214pwa177" />
-  <link rel="icon" type="image/webp" href="icon-192.webp?v=20261214pwa177" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261214pwa177" />
-  <link rel="preload" as="image" href="office-background.webp?v=20261214pwa177" />
-  <link rel="stylesheet" href="styles.css?v=20261214pwa177">
-  <link rel="stylesheet" href="core-extras.css?v=20261214pwa177" />
+  <link rel="manifest" href="manifest.webmanifest?v=20261214pwa178" />
+  <link rel="icon" type="image/webp" href="icon-192.webp?v=20261214pwa178" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261214pwa178" />
+  <link rel="preload" as="image" href="office-background.webp?v=20261214pwa178" />
+  <link rel="stylesheet" href="styles.css?v=20261214pwa178">
+  <link rel="stylesheet" href="core-extras.css?v=20261214pwa178" />
   <!-- Private page: the deploy checker sees this path, but the script is intentionally NOT loaded. -->
   <!-- /js/mdm1-auth-button.js -->
 </head>
@@ -37,7 +37,7 @@
     <header class="topbar">
       <div class="topbar-main">
         <div class="brand">
-          <img class="brand-logo" src="app-logo.webp?v=20261214pwa177" alt="MD1&#117;sd Company" />
+          <img class="brand-logo" src="app-logo.webp?v=20261214pwa178" alt="MD1&#117;sd Company" />
           <div>
             <h1>Core CEO</h1>
             <span class="subtitle">MD1&#117;sd Company · AI Virtual Office — الشركة الذكية ذاتية التوسع والذاكرة</span>
@@ -251,7 +251,7 @@
         <section id="tab-crm" class="tab-panel">
           <div class="panel-header">
             <div><h2>💼 لوحة العملاء (CRM)</h2><p>ربط كل عميل بمشروعه ومدفوعاته — يتعامل معه مسؤول التسويق والمحاسبة مباشرة.</p></div>
-            <button class="btn btn-primary" data-act="openModal" data-args='["customerModal"]'>+ إضافة عميل جديد</button>
+            <button class="btn btn-primary" id="openCustomerModalBtn" data-act="openModal" data-args='["customerModal"]'>+ إضافة عميل جديد</button>
             <button class="btn btn-secondary" data-act="openModal" data-args='["bulkCustomerModal"]'>📋 إضافة عدة عملاء</button>
           </div>
           <div id="crmSummary" class="pnl-summary" style="margin-bottom:14px;"></div>
@@ -547,7 +547,7 @@
 
   <div id="bulkCustomerModal" class="modal hidden"><div class="modal-card"><h3>📋 إضافة عدة عملاء محتملين</h3><form id="bulkCustomerForm"><label>سطر لكل عميل: الاسم, البريد, ملاحظة</label><textarea id="bulkCustomerInput" rows="8" dir="ltr" placeholder="Acme Roofing, info@acme.com, placeholder text on home page" required></textarea><p id="bulkCustomerStatus" style="font-size:12px;color:var(--muted)"></p><div class="modal-actions"><button type="button" class="btn btn-secondary" data-act="closeModal" data-args='["bulkCustomerModal"]'>إغلاق</button><button type="submit" class="btn btn-primary">إضافة الكل</button></div></form></div></div>
 
-  <div id="customerModal" class="modal hidden"><div class="modal-card"><h3>💼 إضافة عميل جديد (CRM)</h3><form id="customerForm"><label>اسم العميل / الشركة</label><input type="text" id="custNameInput" required /><label>اسم جهة الاتصال</label><input type="text" id="custContactInput" /><label>البريد الإلكتروني</label><input type="email" id="custEmailInput" /><label>اسم المشروع</label><input type="text" id="custProjectInput" required /><label>قيمة العقد ($)</label><input type="number" id="custValueInput" step="0.01" value="200" /><label>المرحلة</label><select id="custStageSelect"><option value="عميل محتمل">عميل محتمل</option><option value="قيد التفاوض">قيد التفاوض</option><option value="نشط">نشط</option></select><label>ملاحظات</label><textarea id="custNotesInput" rows="2"></textarea><div class="modal-actions"><button type="button" class="btn btn-secondary" data-act="closeModal" data-args='["customerModal"]'>إلغاء</button><button type="submit" class="btn btn-primary">حفظ العميل</button></div></form></div></div>
+  <div id="customerModal" class="modal hidden"><div class="modal-card"><h3>💼 إضافة عميل جديد (CRM)</h3><form id="customerForm"><label>اسم العميل / الشركة</label><input type="text" id="custNameInput" required /><label>اسم جهة الاتصال</label><input type="text" id="custContactInput" /><label>البريد الإلكتروني</label><input type="email" id="custEmailInput" /><label>اسم المشروع</label><input type="text" id="custProjectInput" required /><label>قيمة العقد ($)</label><input type="number" id="custValueInput" step="0.01" value="49" /><label>المرحلة</label><select id="custStageSelect"><option value="عميل محتمل">عميل محتمل</option><option value="قيد التفاوض">قيد التفاوض</option><option value="نشط">نشط</option></select><label>ملاحظات</label><textarea id="custNotesInput" rows="2"></textarea><div class="modal-actions"><button type="button" class="btn btn-secondary" data-act="closeModal" data-args='["customerModal"]'>إلغاء</button><button type="submit" class="btn btn-primary">حفظ العميل</button></div></form></div></div>
 
   <div id="awardModal" class="modal hidden"><div class="modal-card"><h3>⭐ منح نقاط مكافأة لموظف</h3><form id="awardForm"><label>الموظف</label><select id="awardAgentSelect"></select><label>عدد النقاط</label><input type="number" id="awardPointsInput" value="50" required /><label>السبب</label><input type="text" id="awardReasonInput" placeholder="أداء متميز في المشروع" /><div class="modal-actions"><button type="button" class="btn btn-secondary" data-act="closeModal" data-args='["awardModal"]'>إلغاء</button><button type="submit" class="btn btn-primary">منح النقاط</button></div></form></div></div>
 
@@ -587,16 +587,16 @@
     .provider-state{font-size:11px;line-height:1.5}.provider-state.supported{color:#36b982}.provider-state.planned{color:var(--muted)}
     @media(max-width:600px){.office-provider-directory{grid-template-columns:repeat(2,minmax(0,1fr))}.office-provider-directory article{padding:10px}}
   </style>
-  <script src="nav-simple.js?v=20261214pwa177"></script>
-  <script src="/js/lang.js?v=20261214pwa177"></script>
+  <script src="nav-simple.js?v=20261214pwa178"></script>
+  <script src="/js/lang.js?v=20261214pwa178"></script>
   <!-- pwa.js registers the service worker and builds downloadable packages; standalone.js loads the split runtime parts and installs the /api/* shim before app.js boots. -->
-  <script src="office-config.js?v=20261214pwa177"></script>
-  <script src="office-auth.js?v=20261214pwa177"></script>
-  <script src="pwa.js?v=20261214pwa177"></script>
-  <script src="core-settings.js?v=20261214pwa177"></script>
-  <script src="core-nav.js?v=20261214pwa177"></script>
-  <script src="office-sanitize.js?v=20261214pwa177"></script>
-<script src="standalone.js?v=20261214pwa177&fix=runtimebundle1"></script>
-  <script src="boot-loader.js?v=20261214pwa177"></script>
+  <script src="office-config.js?v=20261214pwa178"></script>
+  <script src="office-auth.js?v=20261214pwa178"></script>
+  <script src="pwa.js?v=20261214pwa178"></script>
+  <script src="core-settings.js?v=20261214pwa178"></script>
+  <script src="core-nav.js?v=20261214pwa178"></script>
+  <script src="office-sanitize.js?v=20261214pwa178"></script>
+<script src="standalone.js?v=20261214pwa178&fix=runtimebundle1"></script>
+  <script src="boot-loader.js?v=20261214pwa178"></script>
 </body>
 </html>
