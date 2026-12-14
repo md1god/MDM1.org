@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-14T18:48:32Z",
+  "generated_at": "2026-12-14T18:53:19Z",
   "note": "قراءة فقط: لا تعديل ولا نشر. يجمعها workflow بصلاحية قراءة ويقرأها المكتب من هذا الملف.",
   "repos": [
     {
@@ -8,25 +8,25 @@
       "archived": false,
       "default_branch": "main",
       "open_issues_count": 0,
-      "pushed_at": "2026-12-14T18:31:08Z",
+      "pushed_at": "2026-12-14T18:52:53Z",
       "runs": [
         {
-          "name": "GitHub Repository Monitor",
-          "status": "completed",
-          "conclusion": "success",
-          "created_at": "2026-12-14T18:37:21Z"
+          "name": "Office decision policy tests",
+          "status": "in_progress",
+          "conclusion": null,
+          "created_at": "2026-12-14T18:52:56Z"
         },
         {
-          "name": "🛡️ Auto-fix alerts and failures",
-          "status": "completed",
-          "conclusion": "skipped",
-          "created_at": "2026-12-14T18:37:14Z"
-        },
-        {
-          "name": "🛡️ Auto-fix alerts and failures",
+          "name": "Workflow YAML check",
           "status": "completed",
           "conclusion": "success",
-          "created_at": "2026-12-14T18:36:47Z"
+          "created_at": "2026-12-14T18:52:56Z"
+        },
+        {
+          "name": "Office CPU engine E2E",
+          "status": "in_progress",
+          "conclusion": null,
+          "created_at": "2026-12-14T18:52:56Z"
         }
       ]
     },
