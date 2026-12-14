@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""Writes data/asset-status.json: read-only status of the MDM1 repositories and
+their latest GitHub Actions runs for the Office asset centre.
+
+The browser cannot call api.github.com reliably: unauthenticated requests from
+the same address get HTTP 403. A workflow collects the data with a token and
+commits this file; Office only reads it. Nothing on GitHub is modified.
+
+Keep REPOS in sync with ASSET_REPOS in office/app.js (a test checks it).
+"""
+import datetime as dt
+import json
+import os
+import sys
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "data" / "asset-status.json"
+API = "https://api.github.com"
+TOKEN = os.environ.get("GH_TOKEN", "")
+REPOS = [
+    ("md1god/MDM1.org", "MDM1.org (الموقع + Office)"),
+    ("md1god/MD-automation", "MD-automation"),
+    ("md1god/MD1usd.com", "MD1usd.com"),
+]
+
+
+def api(path):
+    req = urllib.request.Request(API + path, headers={
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "MDM1-Asset-Status",
+    } | ({"Authorization": "Bearer " + TOKEN} if TOKEN else {}))
+    with urllib.request.urlopen(req, timeout=30) as res:
+        raw = res.read()
+        return json.loads(raw) if raw else {}
+
+
+def main():
+    now = dt.datetime.now(dt.timezone.utc)
+    repos = []
+    for repo_id, label in REPOS:
+        entry = {"id": repo_id, "label": label}
+        try:
+            info = api("/repos/" + repo_id)
+            runs = api("/repos/" + repo_id + "/actions/runs?per_page=3").get("workflow_runs", [])
+            entry.update({
+                "archived": bool(info.get("archived")),
+                "default_branch": info.get("default_branch"),
+                "open_issues_count": info.get("open_issues_count"),
+                "pushed_at": info.get("pushed_at"),
+                "runs": [
+                    {"name": r.get("name"), "status": r.get("status"), "conclusion": r.get("conclusion"), "created_at": r.get("created_at")}
+                    for r in runs
+                ],
+            })
+        except urllib.error.HTTPError as e:
+            entry["error"] = "HTTP %d" % e.code
+        except Exception as e:  # noqa: BLE001 - a report must survive one bad repo
+            entry["error"] = str(e)[:160]
+        repos.append(entry)
+    data = {
+        "generated_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "note": "قراءة فقط: لا تعديل ولا نشر. يجمعها workflow بصلاحية قراءة ويقرأها المكتب من هذا الملف.",
+        "repos": repos,
+    }
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    ok = sum(1 for r in repos if not r.get("error"))
+    print("asset-status %s: %d/%d repos collected -> %s" % (data["generated_at"], ok, len(repos), OUT))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

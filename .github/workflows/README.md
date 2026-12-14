@@ -13,6 +13,8 @@
 | الإصلاح التلقائي | `auto-fix-alerts.yml` | يصلح CodeQL وفشل main المدرج، ويمرّر للبشر ما يحتاج قرارًا |
 | المراقبة اليومية | `site-steward.yml` | إصلاحات آمنة + تقرير |
 | تقارير أسبوعية | `repo-health-weekly.yml` | جديد 2026-12-14؛ يكتب `data/repo-health.json` فقط |
+| حالة الأصول | `asset-status.yml` | كل 6 ساعات؛ يكتب `data/asset-status.json` فقط (قراءة فقط من GitHub) |
+| إشعارات الخلفية | `office-web-push.yml` | يوميًا أو يدويًا؛ يرسل Web Push من أسرار المستودع |
 | ترويج ومحتوى | `daily-promo.yml`, `academy-generate.yml`, `generate-pages.yml`, ... | تعمل |
 
 ## قواعد مستفادة

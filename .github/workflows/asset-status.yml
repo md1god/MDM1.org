@@ -1,0 +1,54 @@
+name: Asset status report
+
+# Read-only: collects the MDM1 repositories and their latest Actions runs into
+# data/asset-status.json so the Office asset centre never has to call the
+# GitHub API from the browser (unauthenticated calls return HTTP 403).
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/asset_status_report.py'
+      - '.github/workflows/asset-status.yml'
+
+permissions:
+  contents: write
+  actions: write      # gh workflow run deploy.yml after the bot push
+  pull-requests: read
+
+concurrency:
+  group: asset-status
+  cancel-in-progress: false
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Collect the read-only status
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/asset_status_report.py
+      - name: Publish the report
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name "MD1 Bot"
+          git config user.email "action@github.com"
+          pushed=""
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git checkout -q -B asset-status-publish origin/main
+            python3 scripts/asset_status_report.py > /dev/null
+            if git diff --quiet -- data/asset-status.json; then echo "Status unchanged."; exit 0; fi
+            git add data/asset-status.json
+            git commit -q -m "Asset status: $(date -u +%F' '%H:%M) UTC"
+            if git push origin HEAD:main; then pushed="yes"; break; fi
+            echo "push attempt $attempt lost a race; regenerating on the new main"
+            sleep 5
+          done
+          if [ -z "$pushed" ]; then echo "::error::could not publish the asset status"; exit 1; fi
+          # Pushes made with GITHUB_TOKEN do not start other workflows.
+          gh workflow run deploy.yml --ref main || true

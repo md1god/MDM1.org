@@ -359,12 +359,7 @@ function todayLoadCloud(){
     if(activeTab()==='today')renderTodayHome(true);
   }).catch(()=>{TODAY_CLOUD.loading=false;});
 }
-/* ── Central asset status (read-only): sites + GitHub repos + latest runs ── */
-const ASSET_REPOS=[
-  {id:'md1god/MDM1.org',label:'MDM1.org (الموقع + Office)'},
-  {id:'md1god/MD-automation',label:'MD-automation'},
-  {id:'md1god/MD1usd.com',label:'MD1usd.com'}
-];
+/* ── Central asset status (read-only): live sites + the committed repo report ── */
 const ASSET_SITES=[{url:'https://mdm1.org/',label:'mdm1.org'},{url:'https://md1usd.com/',label:'md1usd.com'},{url:'https://mdm1.org/office/',label:'Office'}];
 let assetCenterBusy=false, assetCenterAt=0;
 function assetTime(iso){try{return iso?new Date(iso).toLocaleString('ar',{dateStyle:'short',timeStyle:'short'}):'';}catch(e){return '';}}
@@ -372,25 +367,31 @@ async function renderAssetCenter(force){
   const box=document.getElementById('assetCenterBox'); if(!box||assetCenterBusy)return;
   if(!force&&Date.now()-assetCenterAt<60000&&box.dataset.done==='1')return;
   assetCenterBusy=true; box.textContent='جارٍ الفحص…';
-  const gh=async u=>{const r=await fetch(u,{headers:{accept:'application/vnd.github+json'},cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);return r.json();};
+  /* The browser must not call api.github.com: unauthenticated calls answer 403.
+     A scheduled workflow collects the repositories into data/asset-status.json. */
   const site=s=>fetch(s.url,{mode:'no-cors',cache:'no-store'}).then(()=>true,()=>false);
   try{
     const siteResults=await Promise.all(ASSET_SITES.map(site));
-    const repoResults=await Promise.all(ASSET_REPOS.map(async r=>{
-      try{
-        const [info,runs]=await Promise.all([gh('https://api.github.com/repos/'+r.id),gh('https://api.github.com/repos/'+r.id+'/actions/runs?per_page=3')]);
-        return {r,info,runs:(runs.workflow_runs||[])};
-      }catch(e){return {r,error:e.message};}
-    }));
+    let report=null, reportErr='';
+    try{
+      const r=await fetch('/data/asset-status.json?t='+Date.now(),{cache:'no-store'});
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      report=await r.json();
+    }catch(e){reportErr=e.message;}
     const lines=[];
     lines.push('المواقع: '+ASSET_SITES.map((s,i)=>s.label+(siteResults[i]?' ✅':' ❌ غير متاح')).join(' | '));
-    repoResults.forEach(x=>{
-      if(x.error){lines.push('• '+x.r.label+': ❌ '+x.error);return;}
-      const info=x.info||{}, run=x.runs[0];
-      const runTxt=run?((run.conclusion||run.status)+' — '+run.name+' ('+assetTime(run.created_at)+')'):'لا تشغيلات';
-      lines.push('• '+x.r.label+': '+(info.archived?'مؤرشف':'نشط')+' | فرع افتراضي: '+(info.default_branch||'?')+' | Issues/PRs مفتوحة: '+(info.open_issues_count||0)+' | آخر تشغيل: '+runTxt+' | آخر push: '+assetTime(info.pushed_at));
-    });
-    box.innerHTML=lines.map(l=>'<div>'+esc(l)+'</div>').join('')+'<div style="margin-top:6px;color:var(--muted)">فحص: '+esc(assetTime(new Date().toISOString()))+' — قراءة فقط، ولا يتم نشر أو تعديل أي شيء.</div>';
+    if(report&&Array.isArray(report.repos)&&report.repos.length){
+      report.repos.forEach(x=>{
+        if(x.error){lines.push('• '+(x.label||x.id)+': ❌ '+x.error);return;}
+        const run=(x.runs||[])[0];
+        const runTxt=run?((run.conclusion||run.status)+' — '+run.name+' ('+assetTime(run.created_at)+')'):'لا تشغيلات';
+        lines.push('• '+(x.label||x.id)+': '+(x.archived?'مؤرشف':'نشط')+' | فرع افتراضي: '+(x.default_branch||'?')+' | Issues/PRs مفتوحة: '+(x.open_issues_count||0)+' | آخر تشغيل: '+runTxt+' | آخر push: '+assetTime(x.pushed_at));
+      });
+      lines.push('بيانات المستودعات من تقرير آلي (قراءة فقط) آخر تحديث: '+assetTime(report.generated_at)+' — لا يتم نشر أو تعديل أي شيء.');
+    }else{
+      lines.push('• المستودعات: لا يوجد تقرير حالة بعد'+(reportErr?' ('+reportErr+')':'')+' — لن أستخدم GitHub API من المتصفح حتى لا يفشل بـ403.');
+    }
+    box.innerHTML=lines.map(l=>'<div>'+esc(l)+'</div>').join('');
     box.dataset.done='1'; assetCenterAt=Date.now();
   }catch(e){box.textContent='تعذر الفحص: '+e.message;}
   finally{assetCenterBusy=false;}
