@@ -53,6 +53,14 @@
       return '';
     });
   }
+  /* Strip tags until the string stops changing: a single pass over a
+     multi-character pattern can reintroduce a tag from crafted/nested markup
+     (CodeQL js/incomplete-multi-character-sanitization). */
+  function stripTags(s) {
+    var previous;
+    do { previous = s; s = s.replace(/<[^>]*>/g, ''); } while (s !== previous);
+    return s;
+  }
   function htmlToText(html) {
     var s = String(html || '');
     s = s.replace(/<!--[\s\S]*?-->/g, ' ');
@@ -62,7 +70,7 @@
     s = s.replace(/<(br|hr)\s*\/?>/gi, '\n');
     s = s.replace(/<li[^>]*>/gi, '- ');
     s = s.replace(/<td[^>]*>/gi, ' | ');
-    s = s.replace(/<[^>]*>/g, '');
+    s = stripTags(s);
     s = decodeEntities(s).replace(/</g, '');
     return s.replace(/[ \t]+/g, ' ').replace(/\n[ \t]+/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
   }
@@ -105,7 +113,7 @@
   }
 
   /* ---------- DOCX ---------- */
-  function docxRunText(xml) { return decodeEntities(xml.replace(/<[^>]*>/g, '')).replace(/</g, ''); }
+  function docxRunText(xml) { return decodeEntities(stripTags(xml)).replace(/</g, ''); }
   var MAX_DOCX_XML_BYTES = 100 * 1024 * 1024;
   async function extractDocx(bytes) {
     var JSZip = await getJSZip();
