@@ -556,17 +556,24 @@ function undoControl(i){
   return u?`<button class="btn btn-secondary" data-act="undoApproval" data-args="${escAttr(JSON.stringify([i.id]))}">↩️ تراجع (حتى ${esc(String(u.expiresAt).slice(11,16))})</button>`:'';
 }
 const APPROVAL_STATUS_LABEL={approved:'✅ معتمد ومنفّذ',rejected:'❌ مرفوض',blocked:'🚫 محجوب برمجياً',undone:'↩️ تم التراجع'};
+/* What the owner should expect after pressing approve: a real task, a
+   concrete action, or an explicit manual step. */
+function approvalOutcomeLine(actionType){
+  const p=window.MDM1DecisionPolicy;
+  if(!p||typeof p.approvalOutcomeShort!=='function')return '';
+  return `<div style="font-size:11px;color:#93c5fd;margin-top:4px;">بعد الموافقة: ${esc(p.approvalOutcomeShort(actionType))}</div>`;
+}
 function renderApprovals(){
   const c=document.getElementById('approvalsList'), l=(D.state.approvals||[]).filter(i=>i.risk!=='high');
   const pendN=l.filter(i=>i.status==='pending').length;
   const bulk=pendN>1?`<div class="approval-card"><div style="flex:1"><strong>⏳ ${pendN} طلبات عادية بانتظار قرارك</strong><div style="font-size:12px;color:var(--muted);margin-top:3px;">اعتماد جماعي للطلبات غير عالية الخطورة فقط — كل طلب يُنفّذ كما لو اعتمدته منفرداً، وعالية الخطورة والمالية تبقى قراراً منفرداً صريحاً.</div></div><div class="approval-actions"><button class="btn btn-approve" data-act="decideAllApprovals" data-args="${escAttr(JSON.stringify(['approved']))}">✓ اعتماد الكل العادي (${pendN})</button></div></div>`:'';
-  c.innerHTML=bulk+l.map(i=>`<div class="approval-card ${escAttr(i.status)}"><div style="flex:1"><div style="font-size:11px;color:var(--cyan);margin-bottom:3px;">الموظف: <strong>${esc(i.agentName)}</strong> • الخطورة: <strong>${esc(i.risk)}</strong> • الإجراء: <strong>${esc(i.actionType)}</strong></div><h4>${esc(i.title)}</h4><p style="font-size:12px;color:var(--muted);margin-top:3px;white-space:pre-wrap;">${esc(i.details)}</p>${i.securityNote?`<div style="font-size:11px;color:#fcd34d;margin-top:4px;">${esc(i.securityNote)}</div>`:''}${i.executionResult?`<div style="font-size:12px;color:#6ee7b7;margin-top:5px;">${esc(i.executionResult)}</div>`:''}${i.checkoutUrl?`<div class="checkout-link-box"><a class="btn btn-cyan" href="${escAttr(i.checkoutUrl)}" target="_blank" rel="noopener">فتح Checkout</a><button class="btn btn-secondary" data-act="copyCheckoutUrl" data-args="${escAttr(JSON.stringify([i.checkoutUrl]))}">نسخ الرابط</button></div>`:''}</div><div class="approval-actions">${i.status==='pending'?`<button class="btn btn-approve" data-act="decideApproval" data-args="${escAttr(JSON.stringify([i.id,'approved']))}">✓ موافقة</button><button class="btn btn-reject" data-act="decideApproval" data-args="${escAttr(JSON.stringify([i.id,'rejected']))}">✕ رفض</button>`:`<span>${esc(APPROVAL_STATUS_LABEL[i.status]||i.status)}</span>${undoControl(i)}`}</div></div>`).join('')||'<div class="approval-card">لا توجد طلبات متوسطة/منخفضة الخطورة حالياً.</div>';
+  c.innerHTML=bulk+l.map(i=>`<div class="approval-card ${escAttr(i.status)}"><div style="flex:1"><div style="font-size:11px;color:var(--cyan);margin-bottom:3px;">الموظف: <strong>${esc(i.agentName)}</strong> • الخطورة: <strong>${esc(i.risk)}</strong> • الإجراء: <strong>${esc(i.actionType)}</strong></div><h4>${esc(i.title)}</h4><p style="font-size:12px;color:var(--muted);margin-top:3px;white-space:pre-wrap;">${esc(i.details)}</p>${i.securityNote?`<div style="font-size:11px;color:#fcd34d;margin-top:4px;">${esc(i.securityNote)}</div>`:''}${i.status==='pending'?approvalOutcomeLine(i.actionType):''}${i.executionResult?`<div style="font-size:12px;color:#6ee7b7;margin-top:5px;">${esc(i.executionResult)}</div>`:''}${i.checkoutUrl?`<div class="checkout-link-box"><a class="btn btn-cyan" href="${escAttr(i.checkoutUrl)}" target="_blank" rel="noopener">فتح Checkout</a><button class="btn btn-secondary" data-act="copyCheckoutUrl" data-args="${escAttr(JSON.stringify([i.checkoutUrl]))}">نسخ الرابط</button></div>`:''}</div><div class="approval-actions">${i.status==='pending'?`<button class="btn btn-approve" data-act="decideApproval" data-args="${escAttr(JSON.stringify([i.id,'approved']))}">✓ موافقة</button><button class="btn btn-reject" data-act="decideApproval" data-args="${escAttr(JSON.stringify([i.id,'rejected']))}">✕ رفض</button>`:`<span>${esc(APPROVAL_STATUS_LABEL[i.status]||i.status)}</span>${undoControl(i)}`}</div></div>`).join('')||'<div class="approval-card">لا توجد طلبات متوسطة/منخفضة الخطورة حالياً.</div>';
 }
 
 function renderHighRiskApprovals(){
   const c=document.getElementById('highRiskApprovalsList'); if(!c)return;
   const l=(D.state.approvals||[]).filter(i=>i.risk==='high');
-  c.innerHTML=l.map(i=>`<div class="approval-card high-risk-card ${escAttr(i.status)}"><div style="flex:1"><div style="font-size:11px;color:#fca5a5;margin-bottom:3px;">🛡️ عالي الخطورة • ${esc(i.agentName)} • ${esc(i.actionType)} • ${i.quality&&i.quality.status?`حكم الجودة: ${esc(i.quality.status)}`:'بانتظار حلقة الجودة'}</div><h4>${esc(i.title)}</h4><p style="font-size:12px;color:var(--muted);margin-top:3px;white-space:pre-wrap;">${esc(i.details)}</p>${i.securityNote?`<div style="font-size:11px;color:#fcd34d;margin-top:4px;">${esc(i.securityNote)}</div>`:''}${i.executionResult?`<div style="font-size:12px;color:#6ee7b7;margin-top:5px;">${esc(i.executionResult)}</div>`:''}${i.checkoutUrl?`<div class="checkout-link-box"><a class="btn btn-cyan" href="${escAttr(i.checkoutUrl)}" target="_blank" rel="noopener">فتح Checkout</a><button class="btn btn-secondary" data-act="copyCheckoutUrl" data-args="${escAttr(JSON.stringify([i.checkoutUrl]))}">نسخ الرابط</button></div>`:''}</div><div class="approval-actions">${i.status==='pending'?`<button class="btn btn-approve" data-act="decideApproval" data-args="${escAttr(JSON.stringify([i.id,'approved',true]))}">⚠️ موافقة صريحة مع تجاوز</button><button class="btn btn-reject" data-act="decideApproval" data-args="${escAttr(JSON.stringify([i.id,'rejected']))}">✕ رفض</button>`:`<span>${esc(APPROVAL_STATUS_LABEL[i.status]||i.status)}</span>${undoControl(i)}`}</div></div>`).join('')||'<div class="approval-card">لا توجد مقترحات عالية الخطورة حالياً.</div>';
+  c.innerHTML=l.map(i=>`<div class="approval-card high-risk-card ${escAttr(i.status)}"><div style="flex:1"><div style="font-size:11px;color:#fca5a5;margin-bottom:3px;">🛡️ عالي الخطورة • ${esc(i.agentName)} • ${esc(i.actionType)} • ${i.quality&&i.quality.status?`حكم الجودة: ${esc(i.quality.status)}`:'بانتظار حلقة الجودة'}</div><h4>${esc(i.title)}</h4><p style="font-size:12px;color:var(--muted);margin-top:3px;white-space:pre-wrap;">${esc(i.details)}</p>${i.securityNote?`<div style="font-size:11px;color:#fcd34d;margin-top:4px;">${esc(i.securityNote)}</div>`:''}${i.status==='pending'?approvalOutcomeLine(i.actionType):''}${i.executionResult?`<div style="font-size:12px;color:#6ee7b7;margin-top:5px;">${esc(i.executionResult)}</div>`:''}${i.checkoutUrl?`<div class="checkout-link-box"><a class="btn btn-cyan" href="${escAttr(i.checkoutUrl)}" target="_blank" rel="noopener">فتح Checkout</a><button class="btn btn-secondary" data-act="copyCheckoutUrl" data-args="${escAttr(JSON.stringify([i.checkoutUrl]))}">نسخ الرابط</button></div>`:''}</div><div class="approval-actions">${i.status==='pending'?`<button class="btn btn-approve" data-act="decideApproval" data-args="${escAttr(JSON.stringify([i.id,'approved',true]))}">⚠️ موافقة صريحة مع تجاوز</button><button class="btn btn-reject" data-act="decideApproval" data-args="${escAttr(JSON.stringify([i.id,'rejected']))}">✕ رفض</button>`:`<span>${esc(APPROVAL_STATUS_LABEL[i.status]||i.status)}</span>${undoControl(i)}`}</div></div>`).join('')||'<div class="approval-card">لا توجد مقترحات عالية الخطورة حالياً.</div>';
 }
 
 async function decideApproval(id,d,override){
@@ -641,6 +648,8 @@ function renderCRM(){
         <button class="btn btn-approve" data-act="createCustomerPaymentLink" data-args="${escAttr(JSON.stringify([c.id]))}">🔗 رابط دفع (موافقة)</button>
         ${c.checkoutUrl?`<a class="btn btn-cyan" style="text-decoration:none" href="${escAttr(c.checkoutUrl)}" target="_blank" rel="noopener">فتح Checkout</a><button class="btn btn-secondary" data-act="copyCheckoutUrl" data-args="${escAttr(JSON.stringify([c.checkoutUrl]))}">نسخ الرابط</button>`:''}
         <button class="btn btn-secondary" data-act="sendCustomerMarketing" data-args="${escAttr(JSON.stringify([c.id]))}">📣 متابعة تسويقية</button>
+        <button class="btn btn-secondary" data-act="editCustomer" data-args="${escAttr(JSON.stringify([c.id]))}">✏️ تعديل</button>
+        <button class="btn btn-reject" data-act="deleteCustomer" data-args="${escAttr(JSON.stringify([c.id]))}">🗑️ حذف</button>
       </div>
     </div>
   `).join('')||'<div class="approval-card">لا يوجد عملاء بعد.</div>';
@@ -657,6 +666,33 @@ async function sendCustomerMarketing(id){
   alert('📣 جهّز مسؤول التسويق رسالة المتابعة وأرسلها لقائمة "بانتظار الموافقة"!');
   await bootstrap();switchTab('approvals');
 }
+function resetCustomerModal(){
+  window.__editingCustomerId=null;
+  const form=document.getElementById('customerForm'); if(form) form.reset();
+  const heading=document.querySelector('#customerModal h3'); if(heading) heading.textContent='💼 إضافة عميل جديد (CRM)';
+}
+function editCustomer(id){
+  const c=(D.state.customers||[]).find(x=>x&&x.id===id); if(!c) return;
+  window.__editingCustomerId=id;
+  const set=(elId,value)=>{const el=document.getElementById(elId); if(el) el.value=value==null?'':String(value);};
+  set('custNameInput',c.name); set('custContactInput',c.contactName); set('custEmailInput',c.email);
+  set('custProjectInput',c.projectTitle); set('custValueInput',c.totalValueUsd); set('custNotesInput',c.notes);
+  const stage=document.getElementById('custStageSelect'); if(stage) stage.value=c.stage||'عميل محتمل';
+  const heading=document.querySelector('#customerModal h3'); if(heading) heading.textContent='💼 تعديل العميل: '+(c.name||'');
+  document.getElementById('customerModal').classList.remove('hidden');
+}
+async function deleteCustomer(id){
+  const c=(D.state.customers||[]).find(x=>x&&x.id===id); if(!c) return;
+  if(!window.confirm('حذف العميل «'+(c.name||'')+'» نهائيًا من المكتب؟')) return;
+  try{ await api('/api/customers/'+encodeURIComponent(id),{method:'DELETE'}); await bootstrap(); }
+  catch(e){ alert('❌ '+e.message); }
+}
+(function(){
+  const openBtn=document.getElementById('openCustomerModalBtn');
+  if(openBtn) openBtn.addEventListener('click',()=>setTimeout(resetCustomerModal,0));
+  const cancelBtn=document.querySelector('#customerModal [data-act="closeModal"]');
+  if(cancelBtn) cancelBtn.addEventListener('click',resetCustomerModal);
+})();
 
 function renderKPI(){
   const sorted=[...D.agents].sort((a,b)=>(b.gamification?.points||0)-(a.gamification?.points||0));
@@ -1455,7 +1491,37 @@ document.getElementById('hireForm').addEventListener('submit',async e=>{e.preven
 
 document.getElementById('memoForm').addEventListener('submit',async e=>{e.preventDefault();await api('/api/memos',{method:'POST',body:JSON.stringify({fromId:document.getElementById('memoFromSelect').value,toId:document.getElementById('memoToSelect').value,subject:document.getElementById('memoSubjectInput').value,body:document.getElementById('memoBodyInput').value})});document.getElementById('memoModal').classList.add('hidden');document.getElementById('memoForm').reset();await bootstrap()});
 document.getElementById('ledgerForm').addEventListener('submit',async e=>{e.preventDefault();await api('/api/ledger/add',{method:'POST',body:JSON.stringify({type:document.getElementById('ledgerTypeSelect').value,title:document.getElementById('ledgerTitleInput').value,amountUsd:document.getElementById('ledgerAmountInput').value,project:document.getElementById('ledgerProjectInput').value,notes:document.getElementById('ledgerNotesInput').value})});document.getElementById('ledgerModal').classList.add('hidden');document.getElementById('ledgerForm').reset();await bootstrap()});
-document.getElementById('customerForm').addEventListener('submit',async e=>{e.preventDefault();await api('/api/customers',{method:'POST',body:JSON.stringify({name:document.getElementById('custNameInput').value,contactName:document.getElementById('custContactInput').value,email:document.getElementById('custEmailInput').value,projectTitle:document.getElementById('custProjectInput').value,totalValueUsd:document.getElementById('custValueInput').value,stage:document.getElementById('custStageSelect').value,notes:document.getElementById('custNotesInput').value})});document.getElementById('customerModal').classList.add('hidden');document.getElementById('customerForm').reset();await bootstrap()});
+document.getElementById('customerForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const editingId=window.__editingCustomerId||null;
+  const payload={name:document.getElementById('custNameInput').value,contactName:document.getElementById('custContactInput').value,email:document.getElementById('custEmailInput').value,projectTitle:document.getElementById('custProjectInput').value,totalValueUsd:document.getElementById('custValueInput').value,stage:document.getElementById('custStageSelect').value,notes:document.getElementById('custNotesInput').value};
+  try{
+    await api(editingId?'/api/customers/'+encodeURIComponent(editingId):'/api/customers',{method:editingId?'PUT':'POST',body:JSON.stringify(payload)});
+    window.__editingCustomerId=null;
+    document.getElementById('customerModal').classList.add('hidden');
+    document.getElementById('customerForm').reset();
+    const heading=document.querySelector('#customerModal h3'); if(heading) heading.textContent='💼 إضافة عميل جديد (CRM)';
+    await bootstrap();
+  }catch(err){ alert('❌ '+err.message); }
+});
+document.getElementById('bulkCustomerForm')?.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const input=document.getElementById('bulkCustomerInput'),status=document.getElementById('bulkCustomerStatus');
+  const known=new Set((D.state.customers||[]).map(c=>String(c.email||c.name||'').toLowerCase()));
+  let added=0,skipped=0;
+  for(const line of input.value.split(/\n+/)){
+    const [name,email,...rest]=line.split(',').map(x=>x.trim());
+    if(!name)continue;
+    const key=String(email||name).toLowerCase();
+    if(known.has(key)){skipped++;continue}
+    known.add(key);
+    await api('/api/customers',{method:'POST',body:JSON.stringify({name,email:email||'',notes:rest.join(', '),projectTitle:'إصلاح موقع',totalValueUsd:49,stage:'عميل محتمل'})});
+    added++;
+  }
+  input.value='';
+  status.textContent=`✅ أضيف ${added}`+(skipped?` — وتخطيت ${skipped} موجودين`:'');
+  await bootstrap();
+});
 document.getElementById('awardForm').addEventListener('submit',async e=>{e.preventDefault();await api('/api/gamification/award',{method:'POST',body:JSON.stringify({agentId:document.getElementById('awardAgentSelect').value,points:document.getElementById('awardPointsInput').value,reason:document.getElementById('awardReasonInput').value})});document.getElementById('awardModal').classList.add('hidden');document.getElementById('awardForm').reset();await bootstrap()});
 
 document.getElementById('branchForm').addEventListener('submit',async e=>{e.preventDefault();const n=document.getElementById('branchNameInput').value.trim();if(!n)return;try{const r=await api('/api/sandbox/branch',{method:'POST',body:JSON.stringify({name:n})});alert(`تم إنشاء الفرع: ${r.branch}`);renderSandbox();}catch(e){alert(e.message)}});

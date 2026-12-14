@@ -1568,6 +1568,32 @@
       });
     }
 
+    m = path.match(/^\/api\/customers\/([^/]+)$/);
+    if ((method === 'PUT' || method === 'PATCH') && m) {
+      var editCust = state.customers.find(function (x) { return x && x.id === m[1]; });
+      if (!editCust) return Promise.resolve(jsonResponse({ error: 'العميل غير موجود' }, 404));
+      if (!String(b.name || '').trim()) return Promise.resolve(jsonResponse({ error: 'اسم العميل مطلوب' }, 400));
+      editCust.name = String(b.name).trim().slice(0, 120);
+      if (b.contactName !== undefined) editCust.contactName = String(b.contactName || '').trim().slice(0, 120);
+      if (b.email !== undefined) editCust.email = String(b.email || '').trim().slice(0, 160);
+      if (b.projectTitle !== undefined) editCust.projectTitle = String(b.projectTitle || '').trim().slice(0, 160);
+      if (b.totalValueUsd !== undefined) editCust.totalValueUsd = num(b.totalValueUsd, 0);
+      if (b.stage !== undefined) editCust.stage = String(b.stage || 'عميل محتمل').slice(0, 40);
+      if (b.notes !== undefined) editCust.notes = String(b.notes || '').trim().slice(0, 4000);
+      editCust.updatedAt = nowIso();
+      logAudit('crm_customer_updated', 'ceo', 'Updated customer ' + editCust.name, { id: editCust.id });
+      saveState();
+      return Promise.resolve(jsonResponse({ customer: editCust }));
+    }
+    if (method === 'DELETE' && m) {
+      var custIndex = state.customers.findIndex(function (x) { return x && x.id === m[1]; });
+      if (custIndex === -1) return Promise.resolve(jsonResponse({ error: 'العميل غير موجود' }, 404));
+      var removedCust = state.customers.splice(custIndex, 1)[0];
+      logAudit('crm_customer_deleted', 'ceo', 'Deleted customer ' + removedCust.name, { id: removedCust.id });
+      saveState();
+      return Promise.resolve(jsonResponse({ ok: true, id: removedCust.id }));
+    }
+
     m = path.match(/^\/api\/customers\/([^/]+)\/payment-link$/);
     if (method === 'POST' && m) {
       var linkCustomer = state.customers.find(function (x) { return x.id === m[1]; });
@@ -1899,7 +1925,11 @@
       var shouldStartTaskRunner = false;
       if (b.decision === 'approved') {
         // Honest default: only a branch that actually executed may claim execution.
-        var execResult = '✅ تم الاعتماد؛ لا يوجد تنفيذ تلقائي لهذا النوع من الطلبات.';
+        var approvalOutcome = window.MDM1DecisionPolicy && window.MDM1DecisionPolicy.approvalOutcome
+          ? window.MDM1DecisionPolicy.approvalOutcome(item.actionType) : null;
+        var execResult = approvalOutcome && approvalOutcome.kind === 'manual'
+          ? '⚠️ تم الاعتماد فقط. خطوة يدوية مطلوبة: ' + approvalOutcome.label
+          : '✅ تم الاعتماد؛ لا يوجد تنفيذ تلقائي إضافي لهذا النوع من الطلبات.';
         if (preparedTask) {
           state.tasks.unshift(preparedTask);
           linkedApprovalItems.forEach(function (entry) {
@@ -2005,7 +2035,9 @@
           execResult = '✅ تم إنشاء رابط Checkout فقط — لم يُسجّل إيراد. افتح الرابط أو انسخه للعميل، وسيسجّل الدفع بعد webhook Stripe موثوق.';
         }
         item.executionResult = execResult;
-        state.liveBubbles[item.agentId] = (preparedTask || approvalTask) ? 'اعتمد المدير المهمة؛ بانتظار التنفيذ' : 'تم تنفيذ: ' + item.title.slice(0, 28) + '...';
+        state.liveBubbles[item.agentId] = (preparedTask || approvalTask)
+          ? 'اعتمد المدير المهمة؛ بانتظار التنفيذ'
+          : (approvalOutcome && approvalOutcome.kind === 'manual' ? 'اعتماد فقط — خطوة يدوية مطلوبة' : 'اكتمل إجراء الاعتماد');
         if (!preparedTask && !approvalTask) awardPoints(item.agentId, 25, 'اعتماد وتنفيذ: ' + item.title.slice(0, 30));
         telegramNotify('✅ *تم الاعتماد*\n' + item.title + '\n' + execResult);
       } else {

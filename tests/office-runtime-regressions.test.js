@@ -43,7 +43,7 @@ test('approval override cannot bypass a policy denial', () => {
 test('approved task_execution is released and unhandled types do not claim execution', () => {
   const src = read('standalone-api.part.js');
   assert.match(src, /approvalTask\.executionMode = 'local';/);
-  assert.match(src, /لا يوجد تنفيذ تلقائي لهذا النوع من الطلبات/);
+  assert.match(src, /لا يوجد تنفيذ تلقائي إضافي لهذا النوع من الطلبات|خطوة يدوية مطلوبة/);
   assert.ok(!src.includes("var execResult = '✅ تم الاعتماد والتنفيذ في المكتب السحابي.'"));
 });
 

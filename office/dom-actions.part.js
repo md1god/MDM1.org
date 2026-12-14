@@ -22,6 +22,8 @@
     convertVoteToApproval: callGlobal('convertVoteToApproval'),
     createCustomerPaymentLink: callGlobal('createCustomerPaymentLink'),
     sendCustomerMarketing: callGlobal('sendCustomerMarketing'),
+    editCustomer: callGlobal('editCustomer'),
+    deleteCustomer: callGlobal('deleteCustomer'),
     forwardMemoToAssistant: callGlobal('forwardMemoToAssistant'),
     markMemoRead: callGlobal('markMemoRead'),
     saveKnowledge: callGlobal('saveKnowledge'),

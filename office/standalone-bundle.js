@@ -68,7 +68,36 @@
       ledgerItemIds: ledgerItemIds
     };
   }
-  return { shouldQueueImmediately, canResolveApproval, linkedLedgerItems, prepareApprovedTask, shouldQuarantineLegacyAssistantTask };
+  /* What actually runs after the owner approves. kind:
+     task   = a real task is created/queued;
+     action = a concrete local/server action runs;
+     manual = nothing runs automatically; the owner must do it. */
+  var APPROVAL_OUTCOMES = {
+    request_execution: { kind: 'task', label: 'إنشاء مهمة في قائمة التنفيذ (إن كان ارتباط سجل الطلب صالحًا)' },
+    assistant_plan: { kind: 'task', label: 'إنشاء مهمة في قائمة التنفيذ (إن كان ارتباط سجل الطلب صالحًا)' },
+    task_execution: { kind: 'task', label: 'تحرير المهمة المرتبطة وإرسالها لمحرك الموظفين' },
+    project_decision: { kind: 'task', label: 'إنشاء مهمة تنفيذ في قائمة المهام' },
+    hire_agent: { kind: 'action', label: 'إضافة الموظف الجديد إلى الهيكل التنظيمي' },
+    update_skills: { kind: 'action', label: 'إضافة المهارات المعتمدة إلى ملف الموظف' },
+    research_report: { kind: 'action', label: 'اعتماد التقرير وتحميله كملف نصي (بدون نشر خارجي)' },
+    publish_marketing: { kind: 'manual', label: 'تجهيز نص النشر وتحميله كملف؛ النشر على المنصات خطوة يدوية' },
+    payment_link_create: { kind: 'action', label: 'إنشاء رابط Stripe Checkout فقط؛ لا يُسجّل إيراد قبل webhook مؤكد' },
+    launch_paid_campaign: { kind: 'manual', label: 'إطلاق الحملة المدفوعة يدويًا على منصة الإعلانات (لا إنفاق تلقائي)' },
+    broker_intent: { kind: 'action', label: 'تنفيذ نية الوسيط (مثل إرسال Telegram) عبر محرك التنفيذ المقيّد' },
+    send_message: { kind: 'manual', label: 'إرسال رسالة خارجية يحتاج موصلًا معتمدًا ومراجعة المحتوى' },
+    agent_proposal: { kind: 'manual', label: 'مراجعة بشرية؛ لا يوجد تنفيذ تلقائي' }
+  };
+  function approvalOutcome(actionType) {
+    var key = String(actionType || '');
+    var found = APPROVAL_OUTCOMES[key];
+    if (found) return { actionType: key, kind: found.kind, label: found.label };
+    return { actionType: key || 'unknown', kind: 'manual', label: 'لا يوجد تنفيذ تلقائي لهذا النوع؛ راجع الطلب ونفّذ الخطوة الخارجية بنفسك' };
+  }
+  function approvalOutcomeShort(actionType) {
+    var o = approvalOutcome(actionType);
+    return (o.kind === 'task' ? '🧩 مهمة: ' : o.kind === 'action' ? '⚙️ إجراء: ' : '✋ يدوي: ') + o.label;
+  }
+  return { shouldQueueImmediately, canResolveApproval, linkedLedgerItems, prepareApprovedTask, shouldQuarantineLegacyAssistantTask, approvalOutcome, approvalOutcomeShort };
 });
 
 
@@ -2913,7 +2942,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
      Fallback for devices without WebGPU. The weights are downloaded only after
      the owner presses «تحميل النموذج المحلي» once; later sessions load them
      from the browser cache. Inference runs in a Web Worker. */
-  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261214pwa175';
+  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261214pwa178';
   var CPU_MODELS = {
     qwen: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', name: 'Qwen2.5-0.5B-Instruct', dtype: 'q8', bytes: 520e6, minMemory: 4, label: 'Qwen2.5 0.5B · عربي (~520MB)' },
     smol: { id: 'HuggingFaceTB/SmolLM2-135M-Instruct', name: 'SmolLM2-135M-Instruct', dtype: 'q8', bytes: 142e6, minMemory: 2, label: 'SmolLM2 135M · إنجليزي فقط (~140MB)' }
@@ -4744,7 +4773,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       executionResult: null
     };
     state.approvals.unshift(item);
-    if (typeof appNotify === 'function') appNotify('📥 تحتاج موافقتك', item.title, 'approval');
+    if (typeof appNotify === 'function') appNotify('📥 تحتاج موافقتك', item.title, 'approval-' + item.id);
     /* Deterministic policy: a prompt cannot grant a tool the employee does
        not own. Blocked requests stay in the log but never become pending. */
     var policy = authorizeAction(item.agentId, item.actionType, item.payload || {});
@@ -8026,6 +8055,32 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       });
     }
 
+    m = path.match(/^\/api\/customers\/([^/]+)$/);
+    if ((method === 'PUT' || method === 'PATCH') && m) {
+      var editCust = state.customers.find(function (x) { return x && x.id === m[1]; });
+      if (!editCust) return Promise.resolve(jsonResponse({ error: 'العميل غير موجود' }, 404));
+      if (!String(b.name || '').trim()) return Promise.resolve(jsonResponse({ error: 'اسم العميل مطلوب' }, 400));
+      editCust.name = String(b.name).trim().slice(0, 120);
+      if (b.contactName !== undefined) editCust.contactName = String(b.contactName || '').trim().slice(0, 120);
+      if (b.email !== undefined) editCust.email = String(b.email || '').trim().slice(0, 160);
+      if (b.projectTitle !== undefined) editCust.projectTitle = String(b.projectTitle || '').trim().slice(0, 160);
+      if (b.totalValueUsd !== undefined) editCust.totalValueUsd = num(b.totalValueUsd, 0);
+      if (b.stage !== undefined) editCust.stage = String(b.stage || 'عميل محتمل').slice(0, 40);
+      if (b.notes !== undefined) editCust.notes = String(b.notes || '').trim().slice(0, 4000);
+      editCust.updatedAt = nowIso();
+      logAudit('crm_customer_updated', 'ceo', 'Updated customer ' + editCust.name, { id: editCust.id });
+      saveState();
+      return Promise.resolve(jsonResponse({ customer: editCust }));
+    }
+    if (method === 'DELETE' && m) {
+      var custIndex = state.customers.findIndex(function (x) { return x && x.id === m[1]; });
+      if (custIndex === -1) return Promise.resolve(jsonResponse({ error: 'العميل غير موجود' }, 404));
+      var removedCust = state.customers.splice(custIndex, 1)[0];
+      logAudit('crm_customer_deleted', 'ceo', 'Deleted customer ' + removedCust.name, { id: removedCust.id });
+      saveState();
+      return Promise.resolve(jsonResponse({ ok: true, id: removedCust.id }));
+    }
+
     m = path.match(/^\/api\/customers\/([^/]+)\/payment-link$/);
     if (method === 'POST' && m) {
       var linkCustomer = state.customers.find(function (x) { return x.id === m[1]; });
@@ -8357,7 +8412,11 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       var shouldStartTaskRunner = false;
       if (b.decision === 'approved') {
         // Honest default: only a branch that actually executed may claim execution.
-        var execResult = '✅ تم الاعتماد؛ لا يوجد تنفيذ تلقائي لهذا النوع من الطلبات.';
+        var approvalOutcome = window.MDM1DecisionPolicy && window.MDM1DecisionPolicy.approvalOutcome
+          ? window.MDM1DecisionPolicy.approvalOutcome(item.actionType) : null;
+        var execResult = approvalOutcome && approvalOutcome.kind === 'manual'
+          ? '⚠️ تم الاعتماد فقط. خطوة يدوية مطلوبة: ' + approvalOutcome.label
+          : '✅ تم الاعتماد؛ لا يوجد تنفيذ تلقائي إضافي لهذا النوع من الطلبات.';
         if (preparedTask) {
           state.tasks.unshift(preparedTask);
           linkedApprovalItems.forEach(function (entry) {
@@ -8463,7 +8522,9 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
           execResult = '✅ تم إنشاء رابط Checkout فقط — لم يُسجّل إيراد. افتح الرابط أو انسخه للعميل، وسيسجّل الدفع بعد webhook Stripe موثوق.';
         }
         item.executionResult = execResult;
-        state.liveBubbles[item.agentId] = (preparedTask || approvalTask) ? 'اعتمد المدير المهمة؛ بانتظار التنفيذ' : 'تم تنفيذ: ' + item.title.slice(0, 28) + '...';
+        state.liveBubbles[item.agentId] = (preparedTask || approvalTask)
+          ? 'اعتمد المدير المهمة؛ بانتظار التنفيذ'
+          : (approvalOutcome && approvalOutcome.kind === 'manual' ? 'اعتماد فقط — خطوة يدوية مطلوبة' : 'اكتمل إجراء الاعتماد');
         if (!preparedTask && !approvalTask) awardPoints(item.agentId, 25, 'اعتماد وتنفيذ: ' + item.title.slice(0, 30));
         telegramNotify('✅ *تم الاعتماد*\n' + item.title + '\n' + execResult);
       } else {
@@ -9053,6 +9114,31 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     }).catch(function () { return []; });
   }
 
+  /* Analysis must start from the first crawled batch, not after the whole
+     inventory. Apps, tools, academy and services are the sellable surface, so
+     they are crawled first; translated copies and duplicates are dropped. */
+  function apUrlPriority(url) {
+    var path = '';
+    try { path = new URL(url).pathname.toLowerCase(); } catch (e) { return 60; }
+    if (/^\/(apps|tools|academy|services)(\/|$)/.test(path)) return 0;
+    if (path === '/' || path === '/index.html') return 5;
+    if (/^\/(projects|pages|games|discover|catalog)(\/|$)/.test(path)) return 10;
+    if (/^\/(about|contact|pricing|blog|hub|world)(\/|$)/.test(path)) return 20;
+    return 50;
+  }
+  function apPrioritizeInventory(urls) {
+    var seen = {}, out = [];
+    (urls || []).forEach(function (u) {
+      var v = String(u || '');
+      if (!v || seen[v]) return;
+      try { if (APEngine.isLocaleCopy(new URL(v).pathname)) return; } catch (e) { /* keep it */ }
+      seen[v] = true; out.push(v);
+    });
+    return out.map(function (u, i) { return { u: u, i: i, p: apUrlPriority(u) }; })
+      .sort(function (x, y) { return x.p - y.p || x.i - y.i; })
+      .map(function (x) { return x.u; });
+  }
+
   function apSiteInventoryUrls(site) {
     var origin = apSiteOrigin(site), candidates = [origin + 'sitemap.xml', origin + 'sitemap_index.xml', origin + 'sitemap-index.xml'];
     return fetchTextWithTimeout(origin + 'robots.txt', 9000, { Accept: 'text/plain' }).then(function (robots) {
@@ -9166,6 +9252,12 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
           candidateMeta.summary = String(page.description || page.text || '').slice(0, 1200);
           delete candidateMeta.text;
           scan.records.push(candidateMeta);
+          /* Queue the candidate for analysis immediately: the office must not
+             wait for all 13k links before the first analyzed page. */
+          if (!a.everAnalyzed[candidateMeta.url] && !(a.projects || []).some(function (p) { return p.url === candidateMeta.url; })) {
+            a.projects = a.projects || [];
+            a.projects.push({ title: candidateMeta.title, url: candidateMeta.url, summary: String(candidateMeta.summary || '').slice(0, 1800) });
+          }
         }
         (page.links || []).forEach(function (link) {
           var next = APEngine.normalizeUrl ? APEngine.normalizeUrl(link.href, origin) : '';
@@ -9199,13 +9291,12 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     apLog('أبدأ جرد الموقع كاملاً عبر Sitemap وروابط الصفحات الداخلية: ' + site, 'info');
     return apSiteInventoryUrls(site).then(function (inventory) {
       var origin = apSiteOrigin(site), queued = {};
-      var queue = inventory.urls.filter(function (u) {
-        var n = APEngine.normalizeUrl ? APEngine.normalizeUrl(u, origin) : '';
-        if (!n || queued[n]) return false;
-        queued[n] = true; return true;
-      });
+      var queue = apPrioritizeInventory(inventory.urls.map(function (u) {
+        return APEngine.normalizeUrl ? APEngine.normalizeUrl(u, origin) : u;
+      }).filter(Boolean));
+      queue.forEach(function (u) { queued[u] = true; });
       a.scan = { site: site, source: inventory.source, queue: queue, cursor: 0, queued: queued,
-        records: [], failed: [], retryPass: 0, scanned: 0, pageCount: 0, complete: false, startedAt: nowIso(), inFlight: null };
+        records: [], failed: [], retryPass: 0, scanned: 0, pageCount: 0, complete: false, startedAt: nowIso(), inFlight: null, localeFiltered: true };
       a.projects = [];
       a.projectAssessments = a.projectAssessments || {};
       saveNow();
@@ -9465,8 +9556,9 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     var todo = a.projects.filter(function (p) { return !a.analyzed[p.url]; })[0];
     var job;
     if (!a.scan) job = apDiscover();
-    else if (!a.scan.complete) job = apContinueDiscovery();
+    /* Analyze what the first batch already produced before crawling the rest. */
     else if (todo) job = apAnalyze(todo);
+    else if (!a.scan.complete) job = apContinueDiscovery();
     else if (a.projects.length && a.sinceReport > 0) {
       job = apSummarize().then(function () {
         a.sinceReport = 0; a.projects = []; a.scan = null; a.roundDone = true; saveNow();
@@ -10001,9 +10093,23 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
   function notifyOn() {
     try { return typeof Notification !== 'undefined' && Notification.permission === 'granted' && settings.deviceNotify !== false; } catch (e) { return false; }
   }
+  /* One notification per event per day. The 60s debounce below only stopped
+     bursts; the same duty/approval re-fired on every render. Manual test
+     notifications are exempt so the owner can still check the permission. */
+  var NOTIFY_DAY_KEY = 'office.notify.day.v1';
+  function notifiedToday(tag) {
+    var key = String(tag || 'generic'), day = new Date().toISOString().slice(0, 10), seen = {};
+    try { seen = JSON.parse(localStorage.getItem(NOTIFY_DAY_KEY) || '{}') || {}; } catch (e) { seen = {}; }
+    Object.keys(seen).forEach(function (k) { if (String(seen[k]) !== day) delete seen[k]; });
+    if (seen[key] === day) return true;
+    seen[key] = day;
+    try { localStorage.setItem(NOTIFY_DAY_KEY, JSON.stringify(seen)); } catch (e) { /* storage full: still notify */ }
+    return false;
+  }
   function appNotify(title, body, tag) {
     if (!notifyOn()) return;
     var key = tag || title, now = Date.now();
+    if (key !== 'test' && notifiedToday(key)) return;
     if (notifyLast[key] && now - notifyLast[key] < 60000) return;
     notifyLast[key] = now;
     /* Land on the section the notification is about (approvals for anything
@@ -12940,6 +13046,8 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     convertVoteToApproval: callGlobal('convertVoteToApproval'),
     createCustomerPaymentLink: callGlobal('createCustomerPaymentLink'),
     sendCustomerMarketing: callGlobal('sendCustomerMarketing'),
+    editCustomer: callGlobal('editCustomer'),
+    deleteCustomer: callGlobal('deleteCustomer'),
     forwardMemoToAssistant: callGlobal('forwardMemoToAssistant'),
     markMemoRead: callGlobal('markMemoRead'),
     saveKnowledge: callGlobal('saveKnowledge'),
