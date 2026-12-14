@@ -33,12 +33,22 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if git diff --quiet -- data/repo-health.json; then echo "Snapshot unchanged."; exit 0; fi
           git config user.name "MD1 Bot"
           git config user.email "action@github.com"
-          git add data/repo-health.json
-          git commit -q -m "Repo health snapshot: $(date -u +%F)"
-          git pull --rebase origin main
-          git push origin HEAD:main
+          # The snapshot is generated, never hand-merged: always regenerate it on
+          # top of the newest main and retry the push, so two runs cannot conflict.
+          pushed=""
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git checkout -q -B repo-health-publish origin/main
+            python3 scripts/repo_health_report.py
+            if git diff --quiet -- data/repo-health.json; then echo "Snapshot unchanged."; exit 0; fi
+            git add data/repo-health.json
+            git commit -q -m "Repo health snapshot: $(date -u +%F)"
+            if git push origin HEAD:main; then pushed="yes"; break; fi
+            echo "push attempt $attempt lost a race; regenerating on the new main"
+            sleep 5
+          done
+          if [ -z "$pushed" ]; then echo "::error::could not publish the snapshot"; exit 1; fi
           # Pushes made with GITHUB_TOKEN do not start other workflows.
           gh workflow run deploy.yml --ref main || true
