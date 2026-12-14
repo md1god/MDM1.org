@@ -162,3 +162,30 @@ node --test tests/decision-policy.test.js tests/conversation-intelligence.test.j
 - **CI بعد الدفع:** تشغيلات PR #555 بدأت (Office decision policy tests run #1195 وغيرها) وحالتها لحظة التقرير **In progress**، لم تُحسم بعد.
 - **لم يُعمل:** merge، deploy، تغيير DNS/Cloudflare/Supabase، نشر محتوى، دفع حقيقي، أي معاملة MD1USD.
 - **الخطوة التالية:** انتظار نتيجة CI على PR #555، ثم (بموافقة المالك) نشر CSP/merge لتفعيل Gemini على الموقع الحي.
+
+### Web Push حقيقي — مقترح فقط (لم يُبنَ)
+
+**الوضع الحالي (VERIFIED):** الإشعارات محلية عبر `Notification` و`ServiceWorkerRegistration.showNotification`، تعمل فقط عندما المتصفح/التطبيق مفتوح ومسجَّل، ومعظم السطح لا يعمل إلا وجلسة Office مفتوحة.
+
+**المقترح:** Web Push قياسي بـ VAPID عبر Service Worker:
+- `push` event في `sw.js` يعرض الإشعار.
+- `pushsubscriptionchange` يعيد التسجيل.
+- تخزين الاشتراكات (endpoint + keys) في مكان دائم (Supabase table أو Cloudflare KV).
+- مهمة مجدولة على Cloudflare Worker (Cron) ترسل التذكير اليومي للمشتركين عبر Web Push.
+- لا مزود مدفوع؛ Telegram يبقى قناة مالك احتياطية.
+
+**ما يجب أن تعدّه أنت (بعد الموافقة):**
+1. **VAPID keys** (عام/خاص): تُولَّد محليًا (`npx web-push generate-vapid-keys`)؛ الخاص يُحفظ كسر في Cloudflare، العام يُنشر.
+2. **مكان تخزين الاشتراكات:** قرار بين Supabase (يحتاج جدولًا) أو Cloudflare KV (خطة مجانية، يحتاج namespace).
+3. **موافقة على تعديل `sw.js`** (حدث push وفتح التبويب الصحيح).
+4. **مفتاح Telegram موجود بالفعل** للتذكير الاحتياطي (لا سر جديد).
+5. **اختبار على الجهاز:** Windows/Edge وAndroid/Chrome وأiOS: على iOS يجب تثبيت التطبيق على الشاشة الرئيسية (iOS 16.4+) وإلا لا يوجد Web Push.
+
+**الحدود:**
+- لا يعمل إذا رفض المستخدم الإذن أو حذف الاشتراك.
+- التسليم مضمون من المتصفح/نظام التشغيل فقط؛ لا يمكن ضمان وصول كل إشعار.
+- الاشتراكات بيانات شخصية: تحتاج تشفيرًا/حذفًا عند الطلب.
+
+**التكلفة المتوقعة:** 0$ على الخطة المجانية (Cloudflare Workers/KV أو Supabase) ضمن الحدود؛ لا اشتراك مدفوع.
+
+**لن يُبنى الآن** حتى موافقتك وقرارك في البندين 1 و2.
