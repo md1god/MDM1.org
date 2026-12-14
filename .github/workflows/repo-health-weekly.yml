@@ -1,0 +1,45 @@
+name: Repo health weekly report
+
+# Read-only against GitHub (it only writes data/repo-health.json): the Office
+# PWA reads that file on its weekly schedule and turns it into one draft task.
+on:
+  schedule:
+    - cron: '0 6 * * 1'   # Monday 06:00 UTC, before the Office weekly job
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+  actions: write      # gh workflow run deploy.yml after the bot push
+  issues: read
+  pull-requests: read
+  security-events: read
+
+concurrency:
+  group: repo-health-weekly
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Collect the weekly health snapshot
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+        run: python3 scripts/repo_health_report.py
+      - name: Publish the snapshot
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if git diff --quiet -- data/repo-health.json; then echo "Snapshot unchanged."; exit 0; fi
+          git config user.name "MD1 Bot"
+          git config user.email "action@github.com"
+          git add data/repo-health.json
+          git commit -q -m "Repo health snapshot: $(date -u +%F)"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          # Pushes made with GITHUB_TOKEN do not start other workflows.
+          gh workflow run deploy.yml --ref main || true

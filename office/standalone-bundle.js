@@ -892,7 +892,8 @@
         { id: 'weekly-trainer-kpi', name: 'تقييم الأداء الأسبوعي واقتراح مهارات (المدربة)', agentId: 'ai-trainer', frequency: 'weekly', targetDay: 4, targetHour: 14, enabled: true, lastRunAt: null, lastStatus: 'جاهز' },
         { id: 'daily-hr-workload', name: 'مراقبة ضغط العمل والتوسع الذاتي (HR Manager)', agentId: 'hr-manager', frequency: 'daily', targetHour: 16, enabled: true, lastRunAt: null, lastStatus: 'جاهز' },
         { id: 'daily-site-doctor', name: 'طبيب الموقع اليومي — مراجعة تقارير المشرف والإصلاح التلقائي', agentId: 'operations-manager', frequency: 'daily', targetHour: 8, enabled: true, lastRunAt: null, lastStatus: 'جاهز' },
-        { id: 'daily-revenue-machine', name: 'ماكينة الإيرادات — تشغيل الموظفين وتجهيز فرص البيع', agentId: 'general-manager', frequency: 'daily', targetHour: 0, enabled: true, lastRunAt: null, lastStatus: 'جاهز' }
+        { id: 'daily-revenue-machine', name: 'ماكينة الإيرادات — تشغيل الموظفين وتجهيز فرص البيع', agentId: 'general-manager', frequency: 'daily', targetHour: 0, enabled: true, lastRunAt: null, lastStatus: 'جاهز' },
+        { id: 'weekly-repo-report', name: 'تقرير صحة المستودع الأسبوعي (المراقب + التنبيهات + الفروع) كمهمة مسودة', agentId: 'operations-manager', frequency: 'weekly', targetDay: 1, targetHour: 10, enabled: true, lastRunAt: null, lastStatus: 'جاهز' }
       ],
       gamification: {},
       customers: [],
@@ -2942,7 +2943,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
      Fallback for devices without WebGPU. The weights are downloaded only after
      the owner presses «تحميل النموذج المحلي» once; later sessions load them
      from the browser cache. Inference runs in a Web Worker. */
-  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261214pwa178';
+  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261214pwa179';
   var CPU_MODELS = {
     qwen: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', name: 'Qwen2.5-0.5B-Instruct', dtype: 'q8', bytes: 520e6, minMemory: 4, label: 'Qwen2.5 0.5B · عربي (~520MB)' },
     smol: { id: 'HuggingFaceTB/SmolLM2-135M-Instruct', name: 'SmolLM2-135M-Instruct', dtype: 'q8', bytes: 142e6, minMemory: 2, label: 'SmolLM2 135M · إنجليزي فقط (~140MB)' }
@@ -6503,7 +6504,8 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       if (typeof runRevenueMachine !== 'function') return Promise.reject(new Error('Revenue machine is unavailable'));
       return runRevenueMachine();
     },
-    'daily-site-doctor': function () { return runSiteDoctor(); }
+    'daily-site-doctor': function () { return runSiteDoctor(); },
+    'weekly-repo-report': function () { return runRepoWeeklyReport(); }
   };
 
   function findTask(id) {
@@ -7143,6 +7145,11 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       state.schedules.push({ id: 'daily-site-doctor', name: 'طبيب الموقع اليومي — مراجعة تقارير المشرف والإصلاح التلقائي', agentId: 'operations-manager', frequency: 'daily', targetHour: 8, enabled: true, lastRunAt: null, lastStatus: 'جاهز' });
       saveState();
     }
+    /* The weekly repository report joins existing browser state once too. */
+    if (!(state.schedules || []).some(function (s) { return s.id === 'weekly-repo-report'; })) {
+      state.schedules.push({ id: 'weekly-repo-report', name: 'تقرير صحة المستودع الأسبوعي (المراقب + التنبيهات + الفروع) كمهمة مسودة', agentId: 'operations-manager', frequency: 'weekly', targetDay: 1, targetHour: 10, enabled: true, lastRunAt: null, lastStatus: 'جاهز' });
+      saveState();
+    }
     var d = new Date(), hour = d.getHours(), ran = [];
     (state.schedules || []).forEach(function (s) {
       if (!s.enabled || hour < num(s.targetHour, 0)) return;
@@ -7226,6 +7233,61 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       logAudit('site_doctor', 'operations-manager', 'فُحص المشرف ' + stamp + ' — مشاكل: ' + problems + '، أُصلح تلقائيًا: ' + fixed + (readErrors.length ? '، أخطاء قراءة: ' + readErrors.length : ''));
       saveState();
       return { stamp: stamp, problems: problems, failedWorkflows: failed.length, pageFindings: pages.length, fixedFiles: fixed, readErrors: readErrors, fixEvidence: fixEvidence };
+    });
+  }
+  /* Weekly repository health: data/repo-health.json (written by the
+     "Repo health weekly report" workflow) becomes exactly one approval-gated
+     draft task. The browser never merges, deletes a branch or dismisses an
+     alert; the owner decides in the approval queue. */
+  function runRepoWeeklyReport() {
+    return nativeFetch(location.origin + '/data/repo-health.json', { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) {
+        logAudit('repo_health', 'operations-manager', 'تقرير صحة المستودع غير متاح: HTTP ' + r.status);
+        saveState();
+        return { skipped: 'no-report', http: r.status };
+      }
+      return r.json().then(function (data) {
+        data = data || {};
+        var stamp = String(data.generated_at || '');
+        state.repoReportSeen = state.repoReportSeen || {};
+        if (!stamp) {
+          logAudit('repo_health', 'operations-manager', 'تقرير صحة المستودع بدون ختم زمني؛ تم تجاهله');
+          saveState();
+          return { skipped: 'no-stamp' };
+        }
+        if (state.repoReportSeen[stamp]) return { skipped: 'seen', stamp: stamp };
+        state.repoReportSeen[stamp] = nowIso();
+        var sum = data.summary || {};
+        var lines = [
+          'لقطة صحة المستودع: ' + stamp,
+          '• تنبيهات أمنية مفتوحة: ' + num(sum.code_scanning_open, 0),
+          '• طلبات دمج مفتوحة: ' + num(sum.open_prs, 0),
+          '• فروع متقدمة على main: ' + num(sum.branches_ahead, 0),
+          '• workflows فاشلة خلال 7 أيام: ' + num(sum.failed_workflows, 0),
+          '• تذاكر مراقبة مفتوحة: ' + num(sum.monitor_issues, 0)
+        ];
+        (Array.isArray(data.code_scanning_open) ? data.code_scanning_open : []).slice(0, 5).forEach(function (a) {
+          lines.push('  - تنبيه #' + a.number + ' ' + (a.severity || '') + ' ' + (a.path || '') + (a.line ? ':' + a.line : ''));
+        });
+        (Array.isArray(data.branches_ahead) ? data.branches_ahead : []).slice(0, 5).forEach(function (b) {
+          lines.push('  - فرع ' + b.name + ': +' + num(b.ahead_by, 0) + ' / -' + num(b.behind_by, 0));
+        });
+        (Array.isArray(data.open_prs) ? data.open_prs : []).slice(0, 5).forEach(function (p) {
+          lines.push('  - PR #' + p.number + (p.draft ? ' (مسودة)' : '') + ': ' + String(p.title || '').slice(0, 90));
+        });
+        (Array.isArray(data.failed_workflows) ? data.failed_workflows : []).slice(0, 5).forEach(function (f) {
+          lines.push('  - فشل ' + f.name + ' على ' + f.branch + (f.url ? ': ' + f.url : ''));
+        });
+        (Array.isArray(data.monitor_issues) ? data.monitor_issues : []).slice(0, 3).forEach(function (m) {
+          lines.push('  - تذكرة المراقب #' + m.number + ': ' + String(m.title || '').slice(0, 90));
+        });
+        lines.push('', 'القرار بيدك: لا دمج ولا حذف فروع ولا إغلاق تنبيهات يتم من المكتب.');
+        return Promise.resolve(assignTask('operations-manager', 'مراجعة تقرير صحة المستودع الأسبوعي', lines.join('\n'), true, 'repo-health-weekly')).then(function () {
+          logAudit('repo_health', 'operations-manager', 'تقرير أسبوعي جديد ' + stamp + ' → مهمة مسودة واحدة');
+          saveState();
+          return { stamp: stamp, alerts: num(sum.code_scanning_open, 0), branchesAhead: num(sum.branches_ahead, 0) };
+        });
+      });
     });
   }
   /* Keep cloud worker queue semantics explicit: a completed worker draft is

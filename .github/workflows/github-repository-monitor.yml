@@ -4,6 +4,16 @@ on:
   schedule:
     - cron: '*/30 * * * *'
   workflow_dispatch:
+  # The schedule alone went silent for hours (2026-12-14: last run 08:42, the
+  # monitor issue #566 stayed a stale snapshot). Re-evaluate as soon as CI
+  # finishes on main so a fixed problem cannot keep an old issue open.
+  workflow_run:
+    workflows:
+      - "Push on main"
+      - "CodeQL"
+      - "🚀 Deploy to GitHub Pages"
+      - "🛡️ Auto-fix alerts and failures"
+    types: [completed]
 
 permissions:
   actions: read

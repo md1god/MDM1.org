@@ -135,7 +135,18 @@ jobs:
           echo "todo=$todo" >> "$GITHUB_OUTPUT"
           if [ "$EVENT" = "workflow_run" ] && [ -n "$RUN_ID" ]; then
             gh run view "$RUN_ID" --repo "$REPO" --log-failed 2>&1 | tail -c 12000 > .autofix/failure.log || true
-            echo "Failed workflow: $RUN_NAME" > .autofix/failure.header
+            concl=$(gh run view "$RUN_ID" --repo "$REPO" --json conclusion --jq '.conclusion' 2>/dev/null || echo unknown)
+            # A failed run can have no failed-step log at all: invalid workflow YAML
+            # creates zero jobs. Without this note the agent saw nothing to fix.
+            if [ ! -s .autofix/failure.log ] && [ "$concl" != "success" ] && [ "$concl" != "skipped" ] && [ "$concl" != "neutral" ]; then
+              {
+                echo "Workflow: $RUN_NAME ($RUN_ID) concluded: $concl but produced no failed-step log."
+                gh run view "$RUN_ID" --repo "$REPO" --json jobs \
+                  --jq '.jobs | if length == 0 then "No jobs were created: suspect invalid YAML, a bad trigger, or a path/concurrency filter." else (.[] | select(.conclusion != "success") | "Job \(.name): \(.conclusion)") end' 2>/dev/null || true
+                echo "Run page with annotations: https://github.com/$REPO/actions/runs/$RUN_ID"
+              } > .autofix/failure.log
+            fi
+            [ -s .autofix/failure.log ] && echo "Failed workflow: $RUN_NAME" > .autofix/failure.header
           fi
           alerts=$(wc -l < .autofix/alerts.jsonl | tr -d ' ')
           failed=0; [ -s .autofix/failure.log ] && failed=1
