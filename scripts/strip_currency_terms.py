@@ -138,8 +138,13 @@ def clean(text: str, rel: str = '') -> str:
     # the repository id md1god/MD1usd.com. Scrubbing rewrote the check URL to
     # https://mdm1.org/ (so the "second site" tick actually re-checked the
     # first site) and the repo id to md1god/MDM1.com. Exempt both files.
+    # office/index.html and the edge worker carry the matching CSP
+    # connect-src origin for that health check; scrubbing it there would
+    # silently re-break the check (CSP-blocked fetch reported as site down).
     if rel.replace('\\', '/').endswith(('pages/ATM.html', 'pages/dashboard.html',
-                                          'office/app.js', 'data/asset-status.json')):
+                                          'office/app.js', 'data/asset-status.json',
+                                          'office/index.html',
+                                          'edge/security-headers-worker.js')):
         return text
     protected: list[str] = []
     text = clean_sitemap(text)

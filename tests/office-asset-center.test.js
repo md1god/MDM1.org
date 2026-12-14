@@ -50,6 +50,8 @@ test('deploy-time currency scrubbing exempts the functional asset files', () => 
   const strip = fs.readFileSync('scripts/strip_currency_terms.py', 'utf8');
   assert.match(strip, /office\/app\.js/, 'the health-check URL must survive deploy');
   assert.match(strip, /data\/asset-status\.json/, 'repository ids must survive deploy');
+  assert.match(strip, /office\/index\.html/, 'the CSP connect-src origin must survive deploy');
+  assert.match(strip, /security-headers-worker\.js/, 'the edge CSP copy must survive deploy');
 });
 
 test('the committed report is read-only and complete for every repository', () => {
