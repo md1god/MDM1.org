@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مساحة التفريغ اليومي للملاحظات الصحية والأفكار | MDM1</title>
+<meta name="description" content="دوّن ملاحظاتك الصحية واليومية، احصل على أسئلة إرشادية، وصنّف أفكارك تلقائيًا مع إخفاء البيانات الحساسة وتصدير ملخصك بسهولة.">
+<link rel="canonical" href="https://mdm1.org/apps/health-reflection-notes.html">
+<meta property="og:title" content="مساحة التفريغ اليومي للملاحظات الصحية والأفكار">
+<meta property="og:description" content="دوّن ملاحظاتك الصحية واليومية، احصل على أسئلة إرشادية، وصنّف أفكارك تلقائيًا مع إخفاء البيانات الحساسة وتصدير ملخصك بسهولة.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/health-reflection-notes.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app { direction: rtl; text-align: right; }
+.app-intro { margin: 0 0 16px; line-height: 1.9; font-size: 1rem; }
+.app-card { margin-bottom: 16px; }
+.app-h2 { margin: 0 0 12px; color: var(--gold-bright); font-size: 1.25rem; }
+.app-h3 { margin: 0 0 8px; color: var(--gold); font-size: 1.05rem; }
+.app-row { gap: 10px; flex-wrap: wrap; align-items: flex-end; margin-top: 10px; }
+.app-row-tight { gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.app-field { flex: 1 1 220px; min-width: 180px; }
+.app-field .input, .app-field select { width: 100%; }
+.app-prompt { margin: 12px 0; }
+.app-prompt-text { margin: 8px 0 0; line-height: 1.8; }
+.app-error { min-height: 1.2em; color: #ffb4a8; margin: 6px 0 0; }
+.app-hint { margin: 10px 0 0; opacity: 0.85; }
+.app-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.app-timeline { max-height: 420px; overflow: auto; }
+.app-empty { margin: 0; opacity: 0.85; }
+.app-entry { padding: 12px 0; border-bottom: 1px solid var(--gold-dim); }
+.app-entry:last-child { border-bottom: 0; padding-bottom: 0; }
+.app-entry:first-child { padding-top: 0; }
+.app-entry-meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 6px; font-size: 0.92rem; }
+.app-entry-time { color: var(--gold); }
+.app-entry-mood { opacity: 0.9; }
+.app-entry-text { margin: 0; line-height: 1.8; white-space: pre-wrap; word-break: break-word; }
+.app-badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.app-stats { gap: 10px; flex-wrap: wrap; margin: 10px 0 14px; }
+.app-stat { flex: 1 1 140px; min-width: 120px; text-align: center; padding: 10px; }
+.app-stat .big { color: var(--gold-bright); }
+.app-summary { width: 100%; min-height: 180px; resize: vertical; }
+.app-status { min-height: 1.2em; margin: 8px 0 0; color: var(--gold-bright); }
+.app-file-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.app-file-label { cursor: pointer; display: inline-flex; align-items: center; justify-content: center; margin: 0; }
+@media (max-width: 640px) {
+  .app-row { flex-direction: column; align-items: stretch; }
+  .app-row-tight { flex-direction: column; align-items: stretch; }
+  .app-stat { min-width: 0; }
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "VitalNote", "url": "https://mdm1.org/apps/health-reflection-notes.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل يتم حفظ ملاحظاتي تلقائيًا في المتصفح؟", "acceptedAnswer": {"@type": "Answer", "text": "لا. تعمل الجلسة داخل الصفحة فقط دون تخزين محلي. يمكنك تصدير الملاحظات كملف JSON أو تنزيل الملخص كنص للاحتفاظ به."}}, {"@type": "Question", "name": "كيف يتم اكتشاف المعلومات الحساسة؟", "acceptedAnswer": {"@type": "Answer", "text": "يستخدم التطبيق قواعد بسيطة للتعرّف على أنماط مثل البريد الإلكتروني وأرقام الهواتف والسلاسل الرقمية الطويلة، ثم يستبدلها بعلامات إخفاء قبل العرض."}}, {"@type": "Question", "name": "كيف يتم تصنيف الملاحظات؟", "acceptedAnswer": {"@type": "Answer", "text": "يتم التصنيف محليًا بقواعد كلمات مفتاحية إلى فئات مثل المزاج والنوم والألم والغذاء والنشاط، وإذا لم تُكتشف فئة تُدرج الملاحظة ضمن فئة عام."}}, {"@type": "Question", "name": "هل يمكنني تعديل الملخص قبل نسخه أو تنزيله؟", "acceptedAnswer": {"@type": "Answer", "text": "الملخص يُنشأ تلقائيًا من سجل الجلسة. يمكنك نسخه ثم تعديله في أي مكان تفضله، كما يمكنك تنزيله كنص أو طباعة الصفحة."}}, {"@type": "Question", "name": "ماذا أفعل إذا أردت استكمال جلسة سابقة؟", "acceptedAnswer": {"@type": "Answer", "text": "استخدم زر تصدير JSON في نهاية الجلسة، ثم استورد الملف لاحقًا من زر استيراد JSON لاستعادة الملاحظات في السجل."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">VitalNote</h1>
+  <p class="page-sub">دوّن ملاحظاتك الصحية واليومية، احصل على أسئلة إرشادية، وصنّف أفكارك تلقائيًا مع إخفاء البيانات الحساسة وتصدير ملخصك بسهولة.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app" dir="rtl">
+  <p class="app-intro">إجابة سريعة: هذه المساحة تساعدك على تفريغ ما يدور في ذهنك من ملاحظات صحية وأفكار يومية في مكان واحد، ثم تنظّمها لك تلقائيًا لتفهم حالتك بشكل أوضح. اكتب ما تشعر به الآن، وستحصل على أسئلة إرشادية تدعم التفكير في المزاج والعادات والنوم والطاقة. يقوم التطبيق بتصنيف الملاحظات بقواعد كلمات مفتاحية إلى فئات واضحة، كما يكتشف المعلومات الحساسة مثل أرقام الهواتف والبريد الإلكتروني والمعرّفات ويخفيها قبل العرض لحماية خصوصيتك. في نهاية الجلسة يمكنك مراجعة سجل زمني مرتب، ونسخ ملخص منظم أو طباعته أو تنزيله كملف نصي أو تصديره واستيراده بصيغة JSON للاحتفاظ به.</p>
+
+  <div class="card app-card">
+    <h2 class="app-h2">دوّن ملاحظتك</h2>
+    <div class="row app-row">
+      <div class="app-field">
+        <label class="label" for="moodSelect">المزاج الحالي</label>
+        <select id="moodSelect" class="input">
+          <option value="غير محدد">غير محدد</option>
+          <option value="هادئ">هادئ</option>
+          <option value="سعيد">سعيد</option>
+          <option value="قلق">قلق</option>
+          <option value="متعب">متعب</option>
+          <option value="غاضب">غاضب</option>
+          <option value="ممتن">ممتن</option>
+        </select>
+      </div>
+      <div class="app-field">
+        <label class="label" for="focusSelect">مجال السؤال الإرشادي</label>
+        <select id="focusSelect" class="input">
+          <option value="general">عام</option>
+          <option value="mood">المزاج</option>
+          <option value="sleep">النوم</option>
+          <option value="pain">الألم</option>
+          <option value="food">الغذاء</option>
+          <option value="activity">النشاط</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="app-prompt out">
+      <span class="badge">سؤال إرشادي</span>
+      <p id="promptText" class="app-prompt-text">ما أهم فكرة أو شعور تريد تفريغه الآن؟</p>
+      <div class="row app-row-tight">
+        <button id="nextPromptBtn" class="sec" type="button">سؤال آخر</button>
+        <button id="usePromptBtn" class="sec" type="button">أدرج السؤال في الملاحظة</button>
+      </div>
+    </div>
+
+    <label class="label" for="noteInput">ملاحظتك (صحة، مزاج، عادات، أفكار)</label>
+    <textarea id="noteInput" class="input textarea" rows="6" placeholder="مثال: شعرت اليوم بصداع خفيف بعد نوم متقطع، وتناولت القهوة متأخرًا..."></textarea>
+    <p id="inputError" class="app-error" aria-live="polite"></p>
+
+    <div class="row app-row">
+      <button id="saveNoteBtn" type="button">تحليل وحفظ الملاحظة</button>
+      <button id="clearInputBtn" class="sec" type="button">مسح الحقل</button>
+    </div>
+    <p class="app-hint"><small>يتم إخفاء المعلومات الحساسة تلقائيًا قبل العرض. لا يتم حفظ أي شيء في المتصفح.</small></p>
+  </div>
+
+  <div class="card app-card">
+    <div class="app-head">
+      <h2 class="app-h2">سجل الجلسة الزمني</h2>
+      <span id="entryCountBadge" class="badge">0 ملاحظة</span>
+    </div>
+    <div id="timeline" class="app-timeline out">
+      <p class="app-empty">لا توجد ملاحظات بعد. ابدأ بكتابة أول ملاحظة لتظهر هنا.</p>
+    </div>
+    <div class="row app-row">
+      <button id="clearSessionBtn" class="sec" type="button">مسح سجل الجلسة</button>
+    </div>
+  </div>
+
+  <div class="card app-card">
+    <h2 class="app-h2">الملخص المنظم</h2>
+    <div class="row app-stats">
+      <div class="app-stat out">
+        <div class="big" id="statTotal">0</div>
+        <div>إجمالي الملاحظات</div>
+      </div>
+      <div class="app-stat out">
+        <div class="big" id="statCats">0</div>
+        <div>فئات مكتشفة</div>
+      </div>
+      <div class="app-stat out">
+        <div class="big" id="statMasked">0</div>
+        <div>عناصر حساسة مُخفاة</div>
+      </div>
+    </div>
+
+    <label class="label" for="summaryText">نص الملخص (قابل للنسخ)</label>
+    <textarea id="summaryText" class="input textarea app-summary" rows="10" readonly placeholder="سيظهر الملخص هنا بعد إضافة ملاحظات."></textarea>
+    <p id="statusMsg" class="app-status" aria-live="polite"></p>
+
+    <div class="row app-row">
+      <button id="copySummaryBtn" type="button">نسخ الملخص</button>
+      <button id="downloadTextBtn" class="sec" type="button">تنزيل كملف نصي</button>
+      <button id="printBtn" class="sec" type="button">طباعة</button>
+    </div>
+
+    <div class="divider"></div>
+    <h3 class="app-h3">تصدير واستيراد الجلسة (JSON)</h3>
+    <p class="app-hint"><small>لأن الجلسة لا تُحفظ تلقائيًا، يمكنك تصديرها كملف JSON ثم استيرادها لاحقًا.</small></p>
+    <div class="row app-row">
+      <button id="exportJsonBtn" type="button">تصدير JSON</button>
+      <label class="button sec app-file-label" for="importJsonInput">استيراد JSON</label>
+      <input id="importJsonInput" type="file" accept=".json,application/json" class="app-file-input">
+    </div>
+  </div>
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>هل يتم حفظ ملاحظاتي تلقائيًا في المتصفح؟</h3><p>لا. تعمل الجلسة داخل الصفحة فقط دون تخزين محلي. يمكنك تصدير الملاحظات كملف JSON أو تنزيل الملخص كنص للاحتفاظ به.</p><h3>كيف يتم اكتشاف المعلومات الحساسة؟</h3><p>يستخدم التطبيق قواعد بسيطة للتعرّف على أنماط مثل البريد الإلكتروني وأرقام الهواتف والسلاسل الرقمية الطويلة، ثم يستبدلها بعلامات إخفاء قبل العرض.</p><h3>كيف يتم تصنيف الملاحظات؟</h3><p>يتم التصنيف محليًا بقواعد كلمات مفتاحية إلى فئات مثل المزاج والنوم والألم والغذاء والنشاط، وإذا لم تُكتشف فئة تُدرج الملاحظة ضمن فئة عام.</p><h3>هل يمكنني تعديل الملخص قبل نسخه أو تنزيله؟</h3><p>الملخص يُنشأ تلقائيًا من سجل الجلسة. يمكنك نسخه ثم تعديله في أي مكان تفضله، كما يمكنك تنزيله كنص أو طباعة الصفحة.</p><h3>ماذا أفعل إذا أردت استكمال جلسة سابقة؟</h3><p>استخدم زر تصدير JSON في نهاية الجلسة، ثم استورد الملف لاحقًا من زر استيراد JSON لاستعادة الملاحظات في السجل.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="offline-secure-workspace.html" style="color:var(--gold-bright);font-weight:700">مساحة عمل محلية مغلقة للاستدلال والوثائق</a><span style="opacity:.75"> — مساحة عمل تعمل بالكامل داخل متصفحك دون اتصال بالشبكة، لتخزين الوثائق والمحادثات في localStorage، مع مساعد…</span></li><li style="margin:.5rem 0"><a href="private-calorie-diary.html" style="color:var(--gold-bright);font-weight:700">حاسبة السعرات والماكروز ودفتر الطعام اليومي في المتصفح</a><span style="opacity:.75"> — سجّل طعامك وشرابك مقابل هدف يومي من السعرات والماكروز يُحسب من طولك ووزنك وعمرك ونشاطك، مع قاعدة أطعمة…</span></li><li style="margin:.5rem 0"><a href="agent-relay-desk.html" style="color:var(--gold-bright);font-weight:700">مساحة وكلاء محلية في المتصفح</a><span style="opacity:.75"> — أنشئ وكلاء بأسماء مخصصة، لكل حاسوب محاكى وذاكرة مؤقتة وروتينات تعمل في الجلسة. وجّه المهام بقوالب جاهزة…</span></li><li style="margin:.5rem 0"><a href="benefit-wallet-helper.html" style="color:var(--gold-bright);font-weight:700">أداة حساب الادخار الضريبي للشراء اليومي</a><span style="opacity:.75"> — أداة مجانية على الويب تحسب الادخار الضريبي للمعاملات اليومية وتحدد ما إذا كانت مؤهلة لـ HSA أو FSA أو LSA أو…</span></li><li style="margin:.5rem 0"><a href="hisabat-mahali-erp.html" style="color:var(--gold-bright);font-weight:700">إدارة الفواتير والعملاء محليًا</a><span style="opacity:.75"> — تطبيق RTL لإدارة الفواتير وعروض الأسعار والعملاء والمدفوعات وحفظها محليًا في المتصفح مع لوحة إحصائيات…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-14 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+(function () {
+  var entries = [];
+  var questionIndex = 0;
+  var totalMasked = 0;
+
+  var questions = {
+    general: [
+      'ما أهم فكرة أو شعور تريد تفريغه الآن؟',
+      'ما الذي يشغل ذهنك في هذه اللحظة؟',
+      'ما الشيء الذي تريد تذكّر نفسك به لاحقًا؟'
+    ],
+    mood: [
+      'كيف تصف مزاجك الآن بكلمة أو كلمتين؟',
+      'ما الذي أثّر على شعورك اليوم بشكل أكبر؟',
+      'ما الشيء الصغير الذي قد يحسّن حالتك الآن؟'
+    ],
+    sleep: [
+      'كم ساعة نمت الليلة الماضية؟',
+      'هل شعرت بالراحة عند الاستيقاظ؟',
+      'ما الذي قد يساعدك على نوم أفضل الليلة؟'
+    ],
+    pain: [
+      'أين تشعر بعدم الراحة أو الألم؟ وما شدته من 1 إلى 10؟',
+      'متى بدأ هذا الشعور؟ وهل تغيّر خلال اليوم؟',
+      'هل هناك شيء خفّف الألم أو زاده؟'
+    ],
+    food: [
+      'ماذا تناولت اليوم وكيف كان شعورك بعد الوجبات؟',
+      'هل شربت كمية كافية من الماء؟',
+      'هل لاحظت علاقة بين نوع الطعام وطاقتك أو مزاجك؟'
+    ],
+    activity: [
+      'ما مقدار الحركة أو النشاط الذي قمت به اليوم؟',
+      'كيف أثّر النشاط على طاقتك أو مزاجك؟',
+      'ما خطوة بسيطة يمكنك القيام بها غدًا؟'
+    ]
+  };
+
+  var moodSelect = document.getElementById('moodSelect');
+  var focusSelect = document.getElementById('focusSelect');
+  var promptText = document.getElementById('promptText');
+  var nextPromptBtn = document.getElementById('nextPromptBtn');
+  var usePromptBtn = document.getElementById('usePromptBtn');
+  var noteInput = document.getElementById('noteInput');
+  var inputError = document.getElementById('inputError');
+  var saveNoteBtn = document.getElementById('saveNoteBtn');
+  var clearInputBtn = document.getElementById('clearInputBtn');
+  var timeline = document.getElementById('timeline');
+  var entryCountBadge = document.getElementById('entryCountBadge');
+  var clearSessionBtn = document.getElementById('clearSessionBtn');
+  var statTotal = document.getElementById('statTotal');
+  var statCats = document.getElementById('statCats');
+  var statMasked = document.getElementById('statMasked');
+  var summaryText = document.getElementById('summaryText');
+  var statusMsg = document.getElementById('statusMsg');
+  var copySummaryBtn = document.getElementById('copySummaryBtn');
+  var downloadTextBtn = document.getElementById('downloadTextBtn');
+  var printBtn = document.getElementById('printBtn');
+  var exportJsonBtn = document.getElementById('exportJsonBtn');
+  var importJsonInput = document.getElementById('importJsonInput');
+
+  function showStatus(msg) {
+    statusMsg.textContent = msg;
+  }
+
+  function showError(msg) {
+    inputError.textContent = msg;
+  }
+
+  function getPrompts() {
+    var key = focusSelect.value;
+    if (questions[key]) { return questions[key]; }
+    return questions.general;
+  }
+
+  function renderPrompt() {
+    var list = getPrompts();
+    if (questionIndex >= list.length) { questionIndex = 0; }
+    promptText.textContent = list[questionIndex];
+  }
+
+  function maskSensitive(text) {
+    var masked = text;
+    var count = 0;
+    var emailRe = /[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}/g;
+    masked = masked.replace(emailRe, function () { count += 1; return '[بريد مخفي]'; });
+
+    var phoneRe = /(\+?\d[\d\s\-\(\)]{7,}\d)/g;
+    masked = masked.replace(phoneRe, function (m) {
+      var digits = m.replace(/\D/g, '');
+      if (digits.length >= 8 && digits.length <= 15) { count += 1; return '[رقم مخفي]'; }
+      return m;
+    });
+
+    var idRe = /\b\d{6,}\b/g;
+    masked = masked.replace(idRe, function () { count += 1; return '[معرّف مخفي]'; });
+
+    return { text: masked, count: count };
+  }
+
+  function classify(text) {
+    var t = text.toLowerCase();
+    var cats = [];
+    var rules = [
+      { id: 'mood', label: 'المزاج', keys: ['حزين', 'سعيد', 'قلق', 'توتر', 'مكتئب', 'فرح', 'غضب', 'هادئ', 'مزاج', 'ضيق', 'مرتاح', 'خائف', 'متوتر', 'احباط', 'إحباط'] },
+      { id: 'sleep', label: 'النوم', keys: ['نوم', 'أرق', 'استيقظ', 'نعاس', 'حلم', 'سهر', 'نمت', 'أنام', 'صحو', 'استيقاظ'] },
+      { id: 'pain', label: 'الألم', keys: ['ألم', 'وجع', 'صداع', 'مغص', 'التهاب', 'يؤلمني', 'دوخة', 'غثيان', 'تعب جسدي', 'آلام'] },
+      { id: 'food', label: 'الغذاء', keys: ['أكل', 'طعام', 'غذاء', 'وجبة', 'فطور', 'غداء', 'عشاء', 'ماء', 'سكر', 'قهوة', 'شاي', 'فاكهة', 'مقلي'] },
+      { id: 'activity', label: 'النشاط', keys: ['مشي', 'رياضة', 'تمرين', 'حركة', 'نشاط', 'جري', 'يوغا', 'سباحة', 'تمدد', 'مشيت'] }
+    ];
+    for (var i = 0; i < rules.length; i++) {
+      var r = rules[i];
+      var found = false;
+      for (var j = 0; j < r.keys.length; j++) {
+        if (t.indexOf(r.keys[j].toLowerCase()) !== -1) { found = true; break; }
+      }
+      if (found) { cats.push({ id: r.id, label: r.label }); }
+    }
+    if (cats.length === 0) { cats.push({ id: 'general', label: 'عام' }); }
+    return cats;
+  }
+
+  function formatTime(date) {
+    var d = new Date(date);
+    var y = d.getFullYear();
+    var m = String(d.getMonth() + 1);
+    if (m.length < 2) { m = '0' + m; }
+    var day = String(d.getDate());
+    if (day.length < 2) { day = '0' + day; }
+    var hh = String(d.getHours());
+    if (hh.length < 2) { hh = '0' + hh; }
+    var mm = String(d.getMinutes());
+    if (mm.length < 2) { mm = '0' + mm; }
+    return y + '-' + m + '-' + day + ' ' + hh + ':' + mm;
+  }
+
+  function renderTimeline() {
+    entryCountBadge.textContent = entries.length + ' ملاحظة';
+    while (timeline.firstChild) { timeline.removeChild(timeline.firstChild); }
+    if (entries.length === 0) {
+      var empty = document.createElement('p');
+      empty.className = 'app-empty';
+      empty.textContent = 'لا توجد ملاحظات بعد. ابدأ بكتابة أول ملاحظة لتظهر هنا.';
+      timeline.appendChild(empty);
+      return;
+    }
+    for (var i = entries.length - 1; i >= 0; i--) {
+      var entry = entries[i];
+      var box = document.createElement('div');
+      box.className = 'app-entry';
+
+      var meta = document.createElement('div');
+      meta.className = 'app-entry-meta';
+
+      var time = document.createElement('span');
+      time.className = 'app-entry-time';
+      time.textContent = entry.timeLabel;
+      meta.appendChild(time);
+
+      var mood = document.createElement('span');
+      mood.className = 'app-entry-mood';
+      mood.textContent = 'المزاج: ' + entry.mood;
+      meta.appendChild(mood);
+
+      if (entry.maskedCount > 0) {
+        var maskBadge = document.createElement('span');
+        maskBadge.className = 'badge';
+        maskBadge.textContent = 'تم إخفاء ' + entry.maskedCount + ' عنصر حساس';
+        meta.appendChild(maskBadge);
+      }
+
+      box.appendChild(meta);
+
+      var text = document.createElement('p');
+      text.className = 'app-entry-text';
+      text.textContent = entry.text;
+      box.appendChild(text);
+
+      var badges = document.createElement('div');
+      badges.className = 'app-badges';
+      for (var j = 0; j < entry.categories.length; j++) {
+        var b = document.createElement('span');
+        b.className = 'badge';
+        b.textContent = entry.categories[j].label;
+        badges.appendChild(b);
+      }
+      box.appendChild(badges);
+      timeline.appendChild(box);
+    }
+  }
+
+  function buildSummary() {
+    if (entries.length === 0) {
+      statTotal.textContent = '0';
+      statCats.textContent = '0';
+      statMasked.textContent = '0';
+      summaryText.value = '';
+      return '';
+    }
+
+    var catMap = {};
+    var catOrder = ['المزاج', 'النوم', 'الألم', 'الغذاء', 'النشاط', 'عام'];
+    for (var i = 0; i < entries.length; i++) {
+      var e = entries[i];
+      for (var j = 0; j < e.categories.length; j++) {
+        var label = e.categories[j].label;
+        if (!catMap[label]) { catMap[label] = []; }
+        catMap[label].push('- [' + e.timeLabel + '] (' + e.mood + ') ' + e.text);
+      }
+    }
+
+    var usedCats = 0;
+    for (var k = 0; k < catOrder.length; k++) {
+      if (catMap[catOrder[k]] && catMap[catOrder[k]].length > 0) { usedCats += 1; }
+    }
+
+    statTotal.textContent = String(entries.length);
+    statCats.textContent = String(usedCats);
+    statMasked.textContent = String(totalMasked);
+
+    var lines = [];
+    lines.push('ملخص جلسة التفريغ اليومي');
+    lines.push('تاريخ التصدير: ' + formatTime(new Date()));
+    lines.push('إجمالي الملاحظات: ' + entries.length);
+    lines.push('عدد العناصر الحساسة المُخفاة: ' + totalMasked);
+    lines.push('');
+
+    for (var c = 0; c < catOrder.length; c++) {
+      var catName = catOrder[c];
+      var items = catMap[catName];
+      if (items && items.length > 0) {
+        lines.push('## ' + catName + ' (' + items.length + ')');
+        for (var m = 0; m < items.length; m++) {
+          lines.push(items[m]);
+        }
+        lines.push('');
+      }
+    }
+
+    lines.push('## السجل الزمني الكامل');
+    for (var n = 0; n < entries.length; n++) {
+      var en = entries[n];
+      var catLabels = [];
+      for (var p = 0; p < en.categories.length; p++) { catLabels.push(en.categories[p].label); }
+      lines.push((n + 1) + '. ' + en.timeLabel + ' | المزاج: ' + en.mood + ' | الفئات: ' + catLabels.join('، '));
+      lines.push('   ' + en.text);
+    }
+
+    var out = lines.join('\n');
+    summaryText.value = out;
+    return out;
+  }
+
+  function saveNote() {
+    var raw = noteInput.value;
+    if (!raw || raw.trim().length === 0) {
+      showError('يرجى كتابة ملاحظة أولًا قبل الحفظ.');
+      showStatus('');
+      return;
+    }
+    showError('');
+    var masked = maskSensitive(raw.trim());
+    var cats = classify(masked.text);
+    var entry = {
+      id: String(Date.now()) + '-' + String(entries.length),
+      timeLabel: formatTime(new Date()),
+      mood: moodSelect.value,
+      text: masked.text,
+      categories: cats,
+      maskedCount: masked.count
+    };
+    entries.push(entry);
+    totalMasked += masked.count;
+    noteInput.value = '';
+    renderTimeline();
+    buildSummary();
+    showStatus('تم حفظ الملاحظة وتصنيفها وإخفاء البيانات الحساسة إن وُجدت.');
+  }
+
+  function clearInput() {
+    noteInput.value = '';
+    showError('');
+    showStatus('تم مسح الحقل.');
+  }
+
+  function clearSession() {
+    entries = [];
+    totalMasked = 0;
+    renderTimeline();
+    buildSummary();
+    showError('');
+    showStatus('تم مسح سجل الجلسة بالكامل.');
+  }
+
+  function copySummary() {
+    var text = buildSummary();
+    if (!text) {
+      showStatus('لا يوجد ملخص لنسخه بعد.');
+      return;
+    }
+    summaryText.focus();
+    summaryText.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    if (ok) {
+      showStatus('تم نسخ الملخص.');
+    } else {
+      showStatus('تم تحديد النص. يمكنك نسخه يدويًا الآن.');
+    }
+  }
+
+  function downloadText() {
+    var text = buildSummary();
+    if (!text) {
+      showStatus('لا يوجد ملخص لتنزيله بعد.');
+      return;
+    }
+    var a = document.createElement('a');
+    a.href = 'data:text/plain;charset=utf-8,' + encodeURIComponent(text);
+    a.download = 'mindnotes-summary.txt';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    showStatus('تم تجهيز ملف النص للتنزيل.');
+  }
+
+  function doPrint() {
+    var text = buildSummary();
+    if (!text) {
+      showStatus('لا يوجد ملخص للطباعة بعد.');
+      return;
+    }
+    window.print();
+  }
+
+  function exportJson() {
+    if (entries.length === 0) {
+      showStatus('لا توجد بيانات لتصديرها.');
+      return;
+    }
+    var payload = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      totalMasked: totalMasked,
+      entries: entries
+    };
+    var data = JSON.stringify(payload, null, 2);
+    var a = document.createElement('a');
+    a.href = 'data:application/json;charset=utf-8,' + encodeURIComponent(data);
+    a.download = 'mindnotes-session.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    showStatus('تم تصدير ملف JSON.');
+  }
+
+  function normalizeImportedEntries(arr) {
+    var clean = [];
+    for (var i = 0; i < arr.length; i++) {
+      var item = arr[i];
+      if (!item || typeof item.text !== 'string') { continue; }
+      var cats = [];
+      if (item.categories && item.categories.length) {
+        for (var j = 0; j < item.categories.length; j++) {
+          var c = item.categories[j];
+          if (c && typeof c.label === 'string') {
+            cats.push({ id: c.id || 'general', label: c.label });
+          }
+        }
+      }
+      if (cats.length === 0) { cats = classify(item.text); }
+      clean.push({
+        id: item.id || (String(Date.now()) + '-' + i),
+        timeLabel: item.timeLabel || formatTime(new Date()),
+        mood: item.mood || 'غير محدد',
+        text: item.text,
+        categories: cats,
+        maskedCount: typeof item.maskedCount === 'number' ? item.maskedCount : 0
+      });
+    }
+    return clean;
+  }
+
+  function importJsonFile(file) {
+    if (!file) { return; }
+    var reader = new FileReader();
+    reader.onload = function (ev) {
+      try {
+        var parsed = JSON.parse(ev.target.result);
+        var arr = [];
+        if (parsed && parsed.entries && parsed.entries.length) {
+          arr = parsed.entries;
+        } else if (parsed && parsed.length) {
+          arr = parsed;
+        } else {
+          showStatus('ملف JSON لا يحتوي على ملاحظات صالحة.');
+          return;
+        }
+        var imported = normalizeImportedEntries(arr);
+        if (imported.length === 0) {
+          showStatus('لم يتم العثور على ملاحظات قابلة للاستيراد.');
+          return;
+        }
+        entries = imported;
+        totalMasked = 0;
+        for (var i = 0; i < entries.length; i++) { totalMasked += entries[i].maskedCount; }
+        if (parsed && typeof parsed.totalMasked === 'number' && parsed.totalMasked > totalMasked) {
+          totalMasked = parsed.totalMasked;
+        }
+        renderTimeline();
+        buildSummary();
+        showStatus('تم استيراد ' + imported.length + ' ملاحظة بنجاح.');
+      } catch (err) {
+        showStatus('تعذر قراءة الملف. تأكد أنه ملف JSON صالح.');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  focusSelect.addEventListener('change', function () {
+    questionIndex = 0;
+    renderPrompt();
+  });
+
+  nextPromptBtn.addEventListener('click', function () {
+    var list = getPrompts();
+    questionIndex = (questionIndex + 1) % list.length;
+    renderPrompt();
+  });
+
+  usePromptBtn.addEventListener('click', function () {
+    var q = promptText.textContent;
+    var current = noteInput.value;
+    if (current && current.trim().length > 0) {
+      noteInput.value = current + '\n' + q + '\n';
+    } else {
+      noteInput.value = q + '\n';
+    }
+    noteInput.focus();
+    showStatus('تم إدراج السؤال في حقل الملاحظة.');
+  });
+
+  saveNoteBtn.addEventListener('click', saveNote);
+  clearInputBtn.addEventListener('click', clearInput);
+  clearSessionBtn.addEventListener('click', clearSession);
+  copySummaryBtn.addEventListener('click', copySummary);
+  downloadTextBtn.addEventListener('click', downloadText);
+  printBtn.addEventListener('click', doPrint);
+  exportJsonBtn.addEventListener('click', exportJson);
+
+  importJsonInput.addEventListener('change', function (e) {
+    var file = e.target.files && e.target.files[0];
+    importJsonFile(file);
+    importJsonInput.value = '';
+  });
+
+  renderPrompt();
+  renderTimeline();
+  buildSummary();
+})();
+</script>
+</body>
+</html>
