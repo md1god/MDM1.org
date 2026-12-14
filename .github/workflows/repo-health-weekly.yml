@@ -9,8 +9,7 @@ on:
 
 permissions:
   contents: write
-  actions: read
-  actions: write      # gh workflow run deploy.yml after the bot push
+  actions: write      # read runs + gh workflow run deploy.yml after the bot push
   issues: read
   pull-requests: read
   security-events: read
