@@ -30,11 +30,14 @@
 .app .app-row > * { flex: 1 1 140px; }
 .app .app-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
 .app .app-list li { display: flex; gap: 6px; align-items: center; justify-content: space-between; padding: 6px; border: 1px solid var(--gold-dim); border-radius: 6px; }
-.app .app-table { width: 100%; border-collapse: collapse; }
-.app .app-table th, .app .app-table td { border: 1px solid var(--gold-dim); padding: 6px; font-size: 12px; }
+.app .app-table { width: 100%; border-collapse: collapse; min-width: 520px; }
+.app .app-table th, .app .app-table td { border: 1px solid var(--gold-dim); padding: 6px; font-size: 12px; vertical-align: top; }
 .app .app-status { padding: 8px; border: 1px solid var(--gold-dim); border-radius: 8px; min-height: 1.4em; }
 .app button.sec { background: transparent; border: 1px solid var(--gold-dim); color: var(--light); }
-@media (max-width: 760px) { .app .app-layout { grid-template-columns: 1fr; } .app .app-grid2 { grid-template-columns: 1fr; } }</style>
+.app .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.app .hint { font-size: .9rem; opacity: .85; margin: .4rem 0 0; }
+.app .app-row label { min-width: 110px; }
+@media (max-width: 760px) { .app .app-layout { grid-template-columns: 1fr; } .app .app-grid2 { grid-template-columns: 1fr; } .app .app-row > * { flex: 1 1 100%; } .app .app-row label { min-width: 0; } }</style>
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "ReelPattern", "url": "https://mdm1.org/apps/slide-pattern-studio.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل يعمل بدون إنترنت؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، كل التحليل والتحرير والتصدير يتم داخل المتصفح دون أي طلب شبكة."}}, {"@type": "Question", "name": "أين تُحفظ المسودات؟", "acceptedAnswer": {"@type": "Answer", "text": "في ذاكرة الجلسة فقط؛ أغلق التبويب وستختفي، لذا صدّر JSON للحفظ."}}, {"@type": "Question", "name": "كيف أستعيد مشروعاً؟", "acceptedAnswer": {"@type": "Answer", "text": "استخدم استيراد JSON أو حمّل مسودة من قائمة الجلسة."}}, {"@type": "Question", "name": "ما صيغ التصدير؟", "acceptedAnswer": {"@type": "Answer", "text": "صورة PNG ومشروع JSON وجدول CSV أو ICS."}}]}]}</script>
   <meta property="og:image" content="https://mdm1.org/images/apps/apps-slide-pattern-studio-card.png">
   <meta name="twitter:image" content="https://mdm1.org/images/apps/apps-slide-pattern-studio-card.png">
@@ -56,13 +59,12 @@
 </header>
 <main class="page-content">
 <div class="tool app"><div class="card"><div class="app" id="appRoot" dir="rtl">
-<p id="introText">Quick answer: this studio turns common short-video patterns into ready vertical 9:16 templates, analyzes titles and text by length, questions, numbers and contrast, and lets you edit images, colors and order before exporting images or a JSON project. Upload a product photo from your device, refine the headline, subheadline, badge and call to action, reorder layers, check readability, save drafts in this session, plan tentative publication dates, and export PNG or CSV and ICS calendars. Everything runs locally without accounts or storage, and drafts disappear when the tab closes unless exported.</p>
+<p id="introText"></p>
 <div class="app-row">
-<label for="langSelect" data-i18n="langLabel">اللغة</label>
+<label for="langSelect" data-i18n="langLabel">اللغة / Language</label>
 <select id="langSelect" class="select">
-<option value="base">الافتراضية</option>
+<option value="base">العربية</option>
 <option value="en">English</option>
-<option value="es">Español</option>
 </select>
 </div>
 <div class="app-layout" id="appLayout">
@@ -162,10 +164,12 @@
 </select>
 <button id="addScheduleBtn" class="button" type="button" data-i18n="addSchedule">إضافة</button>
 </div>
+<div class="table-wrap">
 <table class="app-table" id="scheduleTable">
-<thead><tr><th>platform</th><th>when</th><th>caption</th><th>status</th><th></th></tr></thead>
+<thead><tr><th id="thPlatform">المنصة</th><th id="thWhen">الموعد</th><th id="thCaption">التعليق</th><th id="thStatus">الحالة</th><th id="thAction">إجراء</th></tr></thead>
 <tbody id="scheduleBody"></tbody>
 </table>
+</div>
 <div class="app-row">
 <button id="exportCsvBtn" class="button sec" type="button" data-i18n="exportCsv">تصدير CSV</button>
 <button id="exportIcsBtn" class="button sec" type="button" data-i18n="exportIcs">تصدير ICS</button>
@@ -182,7 +186,7 @@ const $ = (id) => document.getElementById(id);
 
 const I18N = {
   base: {
-    langLabel: 'اللغة',
+    langLabel: 'اللغة / Language',
     editorTitle: 'المحرر',
     templateLabel: 'قالب البداية',
     uploadLabel: 'صورة المنتج',
@@ -194,16 +198,16 @@ const I18N = {
     titleColorLabel: 'لون العنوان',
     accentLabel: 'لون التمييز',
     layersLabel: 'الترتيب (طبقات)',
-    exportImage: 'تصدير صورة',
-    exportJson: 'تصدير JSON',
-    importJson: 'استيراد JSON',
+    exportImage: 'تصدير صورة PNG',
+    exportJson: 'تصدير مشروع JSON',
+    importJson: 'استيراد مشروع JSON',
     saveDraft: 'حفظ مسودة (جلسة)',
     previewTitle: 'معاينة 9:16',
     analyzerTitle: 'المحلل',
     analyzerLabel: 'النص للتحليل',
     analyzePlaceholder: 'أدخل عنوانًا أو نصًا',
     analyzeBtn: 'تحليل',
-    applySuggestion: 'تطبيق الاقتراح',
+    applySuggestion: 'تطبيق القالب المقترح',
     draftsTitle: 'المسودات (جلسة)',
     scheduleTitle: 'جدول نشر تجريبي',
     schedPlatformLabel: 'المنصة',
@@ -212,10 +216,45 @@ const I18N = {
     schedStatusLabel: 'الحالة',
     addSchedule: 'إضافة',
     exportCsv: 'تصدير CSV',
-    exportIcs: 'تصدير ICS'
+    exportIcs: 'تصدير ICS',
+    intro: 'حوّل نمط فيديو قصير إلى قالب عمودي 9:16، عدّل النصوص والألوان والصورة والترتيب، حلّل النص، ثم صدّر النتيجة. كل شيء يعمل محليًا داخل المتصفح؛ المسودات تبقى للجلسة فقط ما لم تصدّرها.',
+    noDrafts: 'لا توجد مسودات في هذه الجلسة',
+    load: 'تحميل',
+    del: 'حذف',
+    imageLoaded: 'تم تحميل الصورة',
+    draftSaved: 'تم حفظ المسودة',
+    draftLoaded: 'تم تحميل المسودة',
+    imageExported: 'تم تصدير الصورة',
+    projectExported: 'تم تصدير المشروع',
+    projectImported: 'تم استيراد المشروع',
+    invalidProject: 'ملف المشروع غير صالح',
+    scheduleAdded: 'تمت إضافة الموعد',
+    scheduleNeed: 'أدخل تاريخًا/وقتًا وتعليقًا',
+    csvExported: 'تم تصدير CSV',
+    icsExported: 'تم تصدير ICS',
+    noSchedule: 'لا توجد صفوف للتصدير',
+    layer_image: 'الصورة',
+    layer_badge: 'الشارة',
+    layer_title: 'العنوان',
+    layer_subtitle: 'العنوان الفرعي',
+    layer_cta: 'دعوة للعمل',
+    thPlatform: 'المنصة',
+    thWhen: 'الموعد',
+    thCaption: 'التعليق',
+    thStatus: 'الحالة',
+    thAction: 'إجراء',
+    analysisPrefix: 'الطول',
+    chars: 'حرفًا',
+    words: 'كلمة',
+    question: 'سؤال',
+    numbers: 'أرقام',
+    contrast: 'التباين',
+    suggested: 'المقترح',
+    yes: 'نعم',
+    no: 'لا'
   },
   en: {
-    langLabel: 'Language',
+    langLabel: 'Language / اللغة',
     editorTitle: 'Editor',
     templateLabel: 'Starter template',
     uploadLabel: 'Product image',
@@ -227,16 +266,16 @@ const I18N = {
     titleColorLabel: 'Title color',
     accentLabel: 'Accent color',
     layersLabel: 'Order (layers)',
-    exportImage: 'Export image',
-    exportJson: 'Export JSON',
-    importJson: 'Import JSON',
+    exportImage: 'Export PNG image',
+    exportJson: 'Export JSON project',
+    importJson: 'Import JSON project',
     saveDraft: 'Save draft (session)',
     previewTitle: 'Preview 9:16',
     analyzerTitle: 'Analyzer',
     analyzerLabel: 'Text to analyze',
     analyzePlaceholder: 'Enter a title or text',
     analyzeBtn: 'Analyze',
-    applySuggestion: 'Apply suggestion',
+    applySuggestion: 'Apply suggested template',
     draftsTitle: 'Drafts (session)',
     scheduleTitle: 'Experimental schedule',
     schedPlatformLabel: 'Platform',
@@ -245,40 +284,42 @@ const I18N = {
     schedStatusLabel: 'Status',
     addSchedule: 'Add',
     exportCsv: 'Export CSV',
-    exportIcs: 'Export ICS'
-  },
-  es: {
-    langLabel: 'Idioma',
-    editorTitle: 'Editor',
-    templateLabel: 'Plantilla inicial',
-    uploadLabel: 'Imagen del producto',
-    titleLabel: 'Título',
-    subtitleLabel: 'Subtítulo',
-    ctaLabel: 'Llamada a la acción',
-    badgeLabel: 'Insignia',
-    bgLabel: 'Color de fondo',
-    titleColorLabel: 'Color del título',
-    accentLabel: 'Color de acento',
-    layersLabel: 'Orden (capas)',
-    exportImage: 'Exportar imagen',
-    exportJson: 'Exportar JSON',
-    importJson: 'Importar JSON',
-    saveDraft: 'Guardar borrador (sesión)',
-    previewTitle: 'Vista previa 9:16',
-    analyzerTitle: 'Analizador',
-    analyzerLabel: 'Texto a analizar',
-    analyzePlaceholder: 'Introduce un título o texto',
-    analyzeBtn: 'Analizar',
-    applySuggestion: 'Aplicar sugerencia',
-    draftsTitle: 'Borradores (sesión)',
-    scheduleTitle: 'Calendario experimental',
-    schedPlatformLabel: 'Plataforma',
-    schedWhenLabel: 'Fecha y hora',
-    schedCaptionLabel: 'Comentario',
-    schedStatusLabel: 'Estado',
-    addSchedule: 'Añadir',
-    exportCsv: 'Exportar CSV',
-    exportIcs: 'Exportar ICS'
+    exportIcs: 'Export ICS',
+    intro: 'Turn a short-video pattern into a 9:16 vertical template, edit text/colors/image/order, analyze copy, then export your result. Everything runs locally in your browser; drafts stay only for this session unless exported.',
+    noDrafts: 'No drafts in this session',
+    load: 'Load',
+    del: 'Delete',
+    imageLoaded: 'Image loaded',
+    draftSaved: 'Draft saved',
+    draftLoaded: 'Draft loaded',
+    imageExported: 'Image exported',
+    projectExported: 'Project exported',
+    projectImported: 'Project imported',
+    invalidProject: 'Invalid project file',
+    scheduleAdded: 'Schedule row added',
+    scheduleNeed: 'Enter a date/time and caption',
+    csvExported: 'CSV exported',
+    icsExported: 'ICS exported',
+    noSchedule: 'No rows to export',
+    layer_image: 'Image',
+    layer_badge: 'Badge',
+    layer_title: 'Title',
+    layer_subtitle: 'Subtitle',
+    layer_cta: 'Call to action',
+    thPlatform: 'Platform',
+    thWhen: 'When',
+    thCaption: 'Caption',
+    thStatus: 'Status',
+    thAction: 'Action',
+    analysisPrefix: 'Length',
+    chars: 'chars',
+    words: 'words',
+    question: 'Question',
+    numbers: 'Numbers',
+    contrast: 'Contrast',
+    suggested: 'Suggested',
+    yes: 'yes',
+    no: 'no'
   }
 };
 
@@ -286,7 +327,7 @@ const TEMPLATES = {
   hook: { name: 'Hook (3s)', title: 'لماذا ينجح هذا المنتج', subtitle: 'في 3 ثوانٍ', cta: 'جرّب الآن', badge: 'جديد', bg: '#10121a', titleColor: '#f5d76e', accent: '#c9a84c' },
   problem: { name: 'Problem', title: 'مشكلة شائعة', subtitle: 'كيف نحلها اليوم', cta: 'اعرف المزيد', badge: 'حل', bg: '#1a1020', titleColor: '#ffffff', accent: '#c9a84c' },
   listicle: { name: 'Listicle', title: '3 أسباب للنجاح', subtitle: 'قائمة سريعة', cta: 'شاهد', badge: 'قائمة', bg: '#0f1a14', titleColor: '#f5d76e', accent: '#6ee7b7' },
-  beforeafter: { name: 'Before/After', title: 'قبل وبعد', subtitle: 'النتيجة clara', cta: 'شاهد التغيير', badge: 'نتيجة', bg: '#1a140f', titleColor: '#ffffff', accent: '#f59e0b' },
+  beforeafter: { name: 'Before/After', title: 'قبل وبعد', subtitle: 'النتيجة واضحة', cta: 'شاهد التغيير', badge: 'نتيجة', bg: '#1a140f', titleColor: '#ffffff', accent: '#f59e0b' },
   testimonial: { name: 'Testimonial', title: 'رأي عميل', subtitle: 'تجربة حقيقية', cta: 'انضم', badge: 'تقييم', bg: '#12101a', titleColor: '#f5d76e', accent: '#a78bfa' },
   offer: { name: 'Offer', title: 'عرض محدود', subtitle: 'خصم اليوم', cta: 'استفد', badge: 'عرض', bg: '#1a0f0f', titleColor: '#ffffff', accent: '#ef4444' }
 };
@@ -305,6 +346,11 @@ const state = {
 };
 
 let canvas, ctx;
+
+function t(key) {
+  const dict = I18N[state.lang] || I18N.base;
+  return dict[key] || I18N.base[key] || key;
+}
 
 function hexToRgb(hex) {
   const h = hex.replace('#', '');
@@ -409,13 +455,15 @@ function renderCanvas() {
       ctx.fillRect(0, 0, w, h);
     }
     if (key === 'badge' && state.texts.badge) {
+      ctx.font = 'bold 18px sans-serif';
+      const bw = Math.min(w - 48, Math.max(80, ctx.measureText(state.texts.badge).width + 28));
       ctx.fillStyle = state.colors.accent;
-      const bw = Math.min(220, ctx.measureText(state.texts.badge).width + 24);
       ctx.fillRect(24, 24, bw, 36);
       ctx.fillStyle = '#000';
-      ctx.font = 'bold 18px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(state.texts.badge, 24 + bw / 2, 48);
+      ctx.textBaseline = 'middle';
+      ctx.fillText(state.texts.badge, 24 + bw / 2, 42, bw - 16);
+      ctx.textBaseline = 'alphabetic';
     }
     if (key === 'title' && state.texts.title) {
       drawTextBlock(ctx, state.texts.title, w / 2, h * 0.42, w - 60, 46, state.colors.title, 'center', 'bold');
@@ -445,13 +493,13 @@ function renderLayers() {
   state.layers.forEach((key, idx) => {
     const li = document.createElement('li');
     const span = document.createElement('span');
-    span.textContent = key;
+    span.textContent = t('layer_' + key) || key;
     const controls = document.createElement('span');
     const up = document.createElement('button');
-    up.id = 'layerUp_' + key;
     up.type = 'button';
     up.className = 'button sec';
     up.textContent = '↑';
+    up.setAttribute('aria-label', (t('layer_' + key) || key) + ' up');
     up.addEventListener('click', () => {
       if (idx <= 0) return;
       const tmp = state.layers[idx - 1];
@@ -461,10 +509,10 @@ function renderLayers() {
       renderCanvas();
     });
     const down = document.createElement('button');
-    down.id = 'layerDown_' + key;
     down.type = 'button';
     down.className = 'button sec';
     down.textContent = '↓';
+    down.setAttribute('aria-label', (t('layer_' + key) || key) + ' down');
     down.addEventListener('click', () => {
       if (idx >= state.layers.length - 1) return;
       const tmp = state.layers[idx + 1];
@@ -484,16 +532,22 @@ function renderLayers() {
 function onImage(e) {
   const file = e.target.files && e.target.files[0];
   if (!file) return;
+  if (!file.type || !file.type.startsWith('image/')) {
+    setStatus(t('invalidProject'));
+    e.target.value = '';
+    return;
+  }
   const reader = new FileReader();
   reader.onload = () => {
     const img = new Image();
     img.onload = () => {
       state.image = img;
-      state.imageDataUrl = reader.result;
+      state.imageDataUrl = String(reader.result || '');
       renderCanvas();
-      setStatus('Image loaded');
+      setStatus(t('imageLoaded'));
     };
-    img.src = reader.result;
+    img.onerror = () => setStatus(t('invalidProject'));
+    img.src = String(reader.result || '');
   };
   reader.readAsDataURL(file);
 }
@@ -507,11 +561,11 @@ function setStatus(msg) {
 
 function analyze() {
   const text = ($('analyzeInput') && $('analyzeInput').value) || '';
-  const t = text.trim();
-  const len = t.length;
-  const words = t.split(/\s+/).filter(Boolean).length;
-  const hasQ = /[?؟¿]/.test(t);
-  const numCount = (t.match(/\d/g) || []).length;
+  const raw = text.trim();
+  const len = raw.length;
+  const words = raw.split(/\s+/).filter(Boolean).length;
+  const hasQ = /[?؟¿]/.test(raw);
+  const numCount = (raw.match(/\d/g) || []).length;
   const ratio = contrastRatio(state.colors.title, state.colors.bg);
   let suggested = 'hook';
   if (hasQ && numCount > 0) suggested = 'listicle';
@@ -519,13 +573,13 @@ function analyze() {
   else if (numCount >= 3) suggested = 'listicle';
   else if (hasQ) suggested = 'problem';
   else if (len < 45) suggested = 'hook';
-  else if (/خصم|عرض|free|sale/i.test(t)) suggested = 'offer';
+  else if (/خصم|عرض|free|sale|offer|تخفيض/i.test(raw)) suggested = 'offer';
   else suggested = 'beforeafter';
   state.suggested = suggested;
   const out = $('analyzeOut');
   if (out) {
     out.style.display = 'block';
-    out.textContent = 'Length: ' + len + ' chars, ' + words + ' words. Question: ' + (hasQ ? 'yes' : 'no') + '. Numbers: ' + numCount + '. Contrast: ' + ratio.toFixed(2) + '. Suggested: ' + (TEMPLATES[suggested] ? TEMPLATES[suggested].name : suggested) + '.';
+    out.textContent = t('analysisPrefix') + ': ' + len + ' ' + t('chars') + ', ' + words + ' ' + t('words') + '. ' + t('question') + ': ' + (hasQ ? t('yes') : t('no')) + '. ' + t('numbers') + ': ' + numCount + '. ' + t('contrast') + ': ' + ratio.toFixed(2) + '. ' + t('suggested') + ': ' + (TEMPLATES[suggested] ? TEMPLATES[suggested].name : suggested) + '.';
   }
 }
 
@@ -541,28 +595,30 @@ function collectProject() {
 }
 
 function exportImage() {
+  if (!canvas) return;
+  renderCanvas();
   const url = canvas.toDataURL('image/png');
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'template.png';
+  a.download = 'slide-pattern-9x16.png';
   document.body.appendChild(a);
   a.click();
   a.remove();
-  setStatus('Image exported');
+  setStatus(t('imageExported'));
 }
 
 function exportJson() {
   const project = collectProject();
-  const blob = new Blob([JSON.stringify(project)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify(project, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'project.json';
+  a.download = 'slide-pattern-project.json';
   document.body.appendChild(a);
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
-  setStatus('Project exported');
+  setStatus(t('projectExported'));
 }
 
 function importJson(e) {
@@ -571,39 +627,51 @@ function importJson(e) {
   const reader = new FileReader();
   reader.onload = () => {
     try {
-      const project = JSON.parse(reader.result);
+      const project = JSON.parse(String(reader.result || ''));
       restoreProject(project);
-      setStatus('Project imported');
+      setStatus(t('projectImported'));
     } catch (err) {
-      setStatus('Invalid project file');
+      setStatus(t('invalidProject'));
+    } finally {
+      e.target.value = '';
     }
   };
   reader.readAsText(file);
 }
 
 function restoreProject(p) {
-  if (!p || typeof p !== 'object') {
-    setStatus('Invalid project');
+  if (!p || typeof p !== 'object' || Array.isArray(p)) {
+    setStatus(t('invalidProject'));
     return;
   }
   if (p.template && TEMPLATES[p.template]) state.template = p.template;
   if (p.texts && typeof p.texts === 'object') {
-    state.texts.title = p.texts.title || state.texts.title;
-    state.texts.subtitle = p.texts.subtitle || state.texts.subtitle;
-    state.texts.cta = p.texts.cta || state.texts.cta;
-    state.texts.badge = p.texts.badge || state.texts.badge;
+    state.texts.title = typeof p.texts.title === 'string' ? p.texts.title : state.texts.title;
+    state.texts.subtitle = typeof p.texts.subtitle === 'string' ? p.texts.subtitle : state.texts.subtitle;
+    state.texts.cta = typeof p.texts.cta === 'string' ? p.texts.cta : state.texts.cta;
+    state.texts.badge = typeof p.texts.badge === 'string' ? p.texts.badge : state.texts.badge;
   }
   if (p.colors && typeof p.colors === 'object') {
-    state.colors.bg = p.colors.bg || state.colors.bg;
-    state.colors.title = p.colors.title || state.colors.title;
-    state.colors.accent = p.colors.accent || state.colors.accent;
+    const isHex = (v) => typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v);
+    state.colors.bg = isHex(p.colors.bg) ? p.colors.bg : state.colors.bg;
+    state.colors.title = isHex(p.colors.title) ? p.colors.title : state.colors.title;
+    state.colors.accent = isHex(p.colors.accent) ? p.colors.accent : state.colors.accent;
   }
-  if (Array.isArray(p.layers)) state.layers = p.layers.slice();
-  state.imageDataUrl = p.imageDataUrl || null;
+  if (Array.isArray(p.layers)) {
+    const allowed = ['image', 'badge', 'title', 'subtitle', 'cta'];
+    const next = p.layers.filter((k) => allowed.includes(k));
+    if (next.length) state.layers = Array.from(new Set(next.concat(allowed.filter((k) => !next.includes(k)))));
+  }
+  state.imageDataUrl = typeof p.imageDataUrl === 'string' ? p.imageDataUrl : null;
   if (state.imageDataUrl) {
     const img = new Image();
     img.onload = () => {
       state.image = img;
+      renderCanvas();
+    };
+    img.onerror = () => {
+      state.image = null;
+      state.imageDataUrl = null;
       renderCanvas();
     };
     img.src = state.imageDataUrl;
@@ -619,10 +687,10 @@ function restoreProject(p) {
 
 function saveDraft() {
   const project = collectProject();
-  const name = state.texts.title || ('Draft ' + (state.drafts.length + 1));
-  state.drafts.push({ id: Date.now(), name: name, project: project });
+  const name = (state.texts.title || '').trim() || ('Draft ' + (state.drafts.length + 1));
+  state.drafts.unshift({ id: Date.now() + Math.random(), name: name, project: project });
   renderDrafts();
-  setStatus('Draft saved');
+  setStatus(t('draftSaved'));
 }
 
 function renderDrafts() {
@@ -631,7 +699,7 @@ function renderDrafts() {
   ul.innerHTML = '';
   if (state.drafts.length === 0) {
     const li = document.createElement('li');
-    li.textContent = 'No drafts in this session';
+    li.textContent = t('noDrafts');
     ul.appendChild(li);
     return;
   }
@@ -642,15 +710,15 @@ function renderDrafts() {
     const load = document.createElement('button');
     load.type = 'button';
     load.className = 'button sec';
-    load.textContent = 'Load';
+    load.textContent = t('load');
     load.addEventListener('click', () => {
       restoreProject(d.project);
-      setStatus('Draft loaded');
+      setStatus(t('draftLoaded'));
     });
     const del = document.createElement('button');
     del.type = 'button';
     del.className = 'button sec';
-    del.textContent = 'Delete';
+    del.textContent = t('del');
     del.addEventListener('click', () => {
       const idx = state.drafts.findIndex((x) => x.id === d.id);
       if (idx >= 0) state.drafts.splice(idx, 1);
@@ -669,13 +737,13 @@ function addScheduleRow() {
   const caption = $('schedCaption').value.trim();
   const status = $('schedStatus').value;
   if (!when || !caption) {
-    setStatus('Date and caption required');
+    setStatus(t('scheduleNeed'));
     return;
   }
-  state.schedule.push({ id: Date.now(), platform: platform, when: when, caption: caption, status: status });
+  state.schedule.push({ id: Date.now() + Math.random(), platform: platform, when: when, caption: caption, status: status });
   $('schedCaption').value = '';
   renderSchedule();
-  setStatus('Schedule row added');
+  setStatus(t('scheduleAdded'));
 }
 
 function renderSchedule() {
@@ -696,7 +764,7 @@ function renderSchedule() {
     const del = document.createElement('button');
     del.type = 'button';
     del.className = 'button sec';
-    del.textContent = 'Delete';
+    del.textContent = t('del');
     del.addEventListener('click', () => {
       const idx = state.schedule.findIndex((x) => x.id === r.id);
       if (idx >= 0) state.schedule.splice(idx, 1);
@@ -717,11 +785,12 @@ function csvQuote(s) {
 }
 
 function exportCsv() {
+  if (!state.schedule.length) { setStatus(t('noSchedule')); return; }
   const lines = ['id,platform,when,caption,status'];
   state.schedule.forEach((r) => {
-    lines.push([r.id, r.platform, r.when, csvQuote(r.caption), r.status].join(','));
+    lines.push([r.id, csvQuote(r.platform), csvQuote(r.when), csvQuote(r.caption), csvQuote(r.status)].join(','));
   });
-  const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -730,7 +799,7 @@ function exportCsv() {
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
-  setStatus('CSV exported');
+  setStatus(t('csvExported'));
 }
 
 function icsEscape(s) {
@@ -738,12 +807,15 @@ function icsEscape(s) {
 }
 
 function exportIcs() {
+  if (!state.schedule.length) { setStatus(t('noSchedule')); return; }
   const events = state.schedule.map((r) => {
-    const dt = r.when.replace(/[-:]/g, '') + '00';
-    return 'BEGIN:VEVENT\nUID:' + r.id + '@studio\nDTSTART:' + dt + '\nSUMMARY:' + icsEscape(r.caption) + '\nDESCRIPTION:' + icsEscape(r.platform + ' - ' + r.status) + '\nEND:VEVENT';
+    const dt = String(r.when || '').replace(/[-:]/g, '');
+    const safeDt = /^\d{12}$/.test(dt) ? dt + '00' : '';
+    const lines = ['BEGIN:VEVENT', 'UID:' + r.id + '@slide-pattern-studio', safeDt ? 'DTSTART:' + safeDt : null, 'SUMMARY:' + icsEscape(r.caption), 'DESCRIPTION:' + icsEscape(r.platform + ' - ' + r.status), 'END:VEVENT'].filter(Boolean);
+    return lines.join('\n');
   }).join('\n');
-  const ics = 'BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//Studio//EN\n' + events + '\nEND:VCALENDAR';
-  const blob = new Blob([ics], { type: 'text/calendar' });
+  const ics = 'BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//SlidePatternStudio//EN\n' + events + '\nEND:VCALENDAR';
+  const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -752,12 +824,12 @@ function exportIcs() {
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
-  setStatus('ICS exported');
+  setStatus(t('icsExported'));
 }
 
 function applyLang(lang) {
-  state.lang = lang;
-  const dict = I18N[lang] || I18N.base;
+  state.lang = I18N[lang] ? lang : 'base';
+  const dict = I18N[state.lang];
   document.querySelectorAll('[data-i18n]').forEach((el) => {
     const key = el.getAttribute('data-i18n');
     if (key && dict[key]) el.textContent = dict[key];
@@ -766,8 +838,18 @@ function applyLang(lang) {
     const key = el.getAttribute('data-i18n-ph');
     if (key && dict[key]) el.placeholder = dict[key];
   });
+  const intro = $('introText');
+  if (intro) intro.textContent = dict.intro;
+  const thMap = { thPlatform: 'thPlatform', thWhen: 'thWhen', thCaption: 'thCaption', thStatus: 'thStatus', thAction: 'thAction' };
+  Object.keys(thMap).forEach((id) => { const el = $(id); if (el) el.textContent = dict[thMap[id]]; });
   const root = $('appRoot');
-  if (root) root.setAttribute('dir', lang === 'en' ? 'ltr' : 'rtl');
+  if (root) root.setAttribute('dir', state.lang === 'en' ? 'ltr' : 'rtl');
+  document.documentElement.lang = state.lang === 'en' ? 'en' : 'ar';
+  const out = $('analyzeOut');
+  if (out && out.style.display !== 'none' && out.textContent) analyze();
+  renderLayers();
+  renderDrafts();
+  renderSchedule();
 }
 
 function wireEvents() {
@@ -826,11 +908,8 @@ function start() {
   }
   applyTemplate('hook');
   wireEvents();
-  renderLayers();
-  renderDrafts();
-  renderSchedule();
-  renderCanvas();
   applyLang('base');
+  renderCanvas();
 }
 
 if (document.readyState === 'loading') {
