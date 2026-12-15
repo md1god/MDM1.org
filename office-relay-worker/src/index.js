@@ -77,11 +77,18 @@ function checkApiKey(request, env) {
 /* Verify the Supabase access token with Supabase Auth itself; never trust a
    user id or email supplied in the body. Accepts both `x-office-jwt`
    (secureRelay) and `Authorization` (office-auth legacy calls). */
+/* Loop instead of /\/+$/, which backtracks polynomially on long runs of '/'. */
+function trimSlashes(value) {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === '/') end -= 1;
+  return value.slice(0, end);
+}
+
 async function verifyUser(request, env, apikey) {
   const header = request.headers.get('x-office-jwt') || request.headers.get('authorization') || '';
   const match = /^Bearer\s+(.+)$/i.exec(header);
   if (!match) return { ok: false, status: 401, error: 'missing bearer token' };
-  const supabaseUrl = String(env.SUPABASE_URL || '').replace(/\/+$/, '');
+  const supabaseUrl = trimSlashes(String(env.SUPABASE_URL || ''));
   if (!supabaseUrl) return { ok: false, status: 503, error: 'auth backend not configured' };
   let res;
   try {
