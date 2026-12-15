@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LumaDeck — مخطط جلسات المشاهدة المركزة | MDM1</title>
+<meta name="description" content="حوّل أي فيديو طويل إلى خطة مشاهدة مركزة: مقاطع محسوبة، فترات راحة، وملاحظات موقّتة قابلة للتصدير. أداة مجانية تعمل داخل المتصفح دون حساب.">
+<link rel="canonical" href="https://mdm1.org/apps/lumadeck-focus-watch-planner.html">
+<meta property="og:title" content="LumaDeck — مخطط جلسات المشاهدة المركزة">
+<meta property="og:description" content="حوّل أي فيديو طويل إلى خطة مشاهدة مركزة: مقاطع محسوبة، فترات راحة، وملاحظات موقّتة قابلة للتصدير. أداة مجانية تعمل داخل المتصفح دون حساب.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/lumadeck-focus-watch-planner.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}body{margin:0;padding:24px;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;background:#0f1220;color:#e8eaf6;line-height:1.7}
+.lead{max-width:780px;margin:0 auto 24px;color:#c7cbe3}
+h1{margin:0 auto 12px;max-width:780px;font-size:1.9rem}
+h2{margin:0 0 12px;font-size:1.2rem}
+h3{margin:18px 0 8px;font-size:1rem}
+.panel{max-width:780px;margin:0 auto 20px;padding:18px;background:#171b2e;border:1px solid #262c46;border-radius:14px}
+.grid{display:flex;flex-wrap:wrap;gap:12px}
+.field{display:flex;flex-direction:column;gap:6px;min-width:170px}
+.field.grow{flex:1 1 240px}
+label{font-size:.85rem;color:#9fa6c8}
+input,select,textarea{width:100%;box-sizing:border-box;padding:9px 10px;border-radius:9px;border:1px solid #2f3654;background:#0f1220;color:#e8eaf6;font-size:.95rem}
+textarea{resize:vertical}
+button{margin-top:14px;padding:10px 18px;border:0;border-radius:10px;background:#7c5cff;color:#fff;font-size:.95rem;cursor:pointer}
+button:hover{background:#6a4bf0}
+.out{margin-top:6px}
+.summary{background:#0f1220;border:1px solid #2f3654;border-radius:10px;padding:10px 12px;font-size:.9rem;color:#cfd4ee;margin-bottom:12px}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{padding:8px 6px;text-align:right;border-bottom:1px solid #262c46}
+th{color:#9fa6c8;font-weight:600}
+tr.brk td{color:#8fe3c1;background:#121a26}
+.tip{margin:12px 0 0;color:#a9b0d4;font-size:.9rem}
+.notes{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.note{display:flex;align-items:center;gap:10px;background:#0f1220;border:1px solid #2f3654;border-radius:10px;padding:8px 10px;font-size:.9rem}
+.note .ts{color:#8fe3c1;font-variant-numeric:tabular-nums}
+.note .txt{flex:1}
+.note .del{margin:0;padding:4px 10px;background:#2f3654;font-size:.8rem}
+.muted{color:#7d84a6;font-size:.9rem}
+</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "خطّط جلسة مشاهدة مركزة في أقل من دقيقة", "url": "https://mdm1.org/apps/lumadeck-focus-watch-planner.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل استخدام الأداة مجاني؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، كل ما في هذه الصفحة متاح مجانًا دون حساب أو بطاقة، والميزات الأساسية لا تُحجب."}}, {"@type": "Question", "name": "هل تُرسل بياناتي إلى خادم؟", "acceptedAnswer": {"@type": "Answer", "text": "لا يوجد أي إرسال أو تتبّع. تُحسب الخطة والملاحظات داخل صفحتك فقط، وتختفي عند إغلاق التبويب."}}, {"@type": "Question", "name": "كيف تُحدَّد فترات الراحة؟", "acceptedAnswer": {"@type": "Answer", "text": "تعتمد الحالة المختارة: مقطع 25 دقيقة في وضع التعلّم، و45 في التركيز، و50 في الترفيه، مع راحة قصيرة بينها حسب القيمة التي تدخلها."}}, {"@type": "Question", "name": "هل يمكنني الاحتفاظ بملاحظاتي؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، أضف الملاحظة مع طابعها الزمني ثم انسخ نص Markdown الجاهز إلى دفتر ملاحظاتك أو تقريرك."}}, {"@type": "Question", "name": "هل الأداة بديل عن إضافة المتصفح؟", "acceptedAnswer": {"@type": "Answer", "text": "هي أداة تخطيط مساعدة تركّز على بناء الجلسة والملاحظات، بينما يأتي التحكم المباشر في المشغل مع الإصدار القادم."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">خطّط جلسة مشاهدة مركزة في أقل من دقيقة</h1>
+  <p class="page-sub">حوّل أي فيديو طويل إلى خطة مشاهدة مركزة: مقاطع محسوبة، فترات راحة، وملاحظات موقّتة قابلة للتصدير. أداة مجانية تعمل داخل المتصفح دون حساب.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><p class="lead">باختصار: يمنحك LumaDeck خطة جلسة مشاهدة واضحة في ثوانٍ، تحوّل أي فيديو طويل إلى مقاطع مركّزة مع فترات راحة محسوبة وملاحظات مرتبطة بالطابع الزمني. يعمل كل شيء داخل صفحتك دون حساب ودون إرسال أي بيانات، فتختار الحالة المناسبة ثم تدخل مدة الفيديو وسرعة العرض، وستحصل على جدول زمني دقيق يوضح متى تشاهد ومتى تتوقف. الأداة مناسبة للطلاب والمتعلمين الذاتيين والموظفين عن بُعد وكل من يريد متابعة أعمق بأقل تشتيت. كما يمكنك تدوين ملاحظاتك مع توقيتها ثم تصديرها بصيغة Markdown لاستخدامها في دفتر ملاحظاتك أو في تقرير دراسي. لا وعود بشأن النتائج، فقط تنظيم أفضل لوقتك أمام الشاشة.</p>
+<section class="panel">
+<h2>إعداد الجلسة</h2>
+<div class="grid">
+<div class="field"><label for="mode">حالة المشاهدة</label><select id="mode"><option value="learn">تعلّم</option><option value="focus">تركيز</option><option value="fun">ترفيه</option></select></div>
+<div class="field"><label for="minutes">مدة الفيديو بالدقائق</label><input id="minutes" type="number" min="1" max="600" value="60" /></div>
+<div class="field"><label for="speed">سرعة العرض</label><select id="speed"><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select></div>
+<div class="field"><label for="brk">طول الراحة بالدقائق</label><input id="brk" type="number" min="0" max="30" value="5" /></div>
+</div>
+<button id="build" type="button">أنشئ الخطة</button>
+</section>
+<section class="panel">
+<h2>الخطة الزمنية</h2>
+<div class="out" id="out"></div>
+</section>
+<section class="panel">
+<h2>ملاحظات موقّتة</h2>
+<div class="grid">
+<div class="field"><label for="notesTs">الطابع الزمني (mm:ss)</label><input id="notesTs" type="text" value="00:00" /></div>
+<div class="field grow"><label for="noteText">الملاحظة</label><input id="noteText" type="text" placeholder="فكرة أو سؤال من الفيديو" /></div>
+</div>
+<button id="addNote" type="button">أضف الملاحظة</button>
+<div id="notesList" class="notes"></div>
+<h3>تصدير Markdown</h3>
+<textarea id="md" rows="6" readonly></textarea>
+</section></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>هل استخدام الأداة مجاني؟</h3><p>نعم، كل ما في هذه الصفحة متاح مجانًا دون حساب أو بطاقة، والميزات الأساسية لا تُحجب.</p><h3>هل تُرسل بياناتي إلى خادم؟</h3><p>لا يوجد أي إرسال أو تتبّع. تُحسب الخطة والملاحظات داخل صفحتك فقط، وتختفي عند إغلاق التبويب.</p><h3>كيف تُحدَّد فترات الراحة؟</h3><p>تعتمد الحالة المختارة: مقطع 25 دقيقة في وضع التعلّم، و45 في التركيز، و50 في الترفيه، مع راحة قصيرة بينها حسب القيمة التي تدخلها.</p><h3>هل يمكنني الاحتفاظ بملاحظاتي؟</h3><p>نعم، أضف الملاحظة مع طابعها الزمني ثم انسخ نص Markdown الجاهز إلى دفتر ملاحظاتك أو تقريرك.</p><h3>هل الأداة بديل عن إضافة المتصفح؟</h3><p>هي أداة تخطيط مساعدة تركّز على بناء الجلسة والملاحظات، بينما يأتي التحكم المباشر في المشغل مع الإصدار القادم.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="madar-flatfile-studio.html" style="color:var(--gold-bright);font-weight:700">مدير المحتوى الثابت</a><span style="opacity:.75"> — مدير محتوى ثابت يعمل في المتصفح: شجرة صفحات ومجلدات، محرر Markdown بمعاينة فورية، بيانات وصفية محفوظة…</span></li><li style="margin:.5rem 0"><a href="majlis-caption-lantern.html" style="color:var(--gold-bright);font-weight:700">مستمع صوتي مع مؤشرات و بطاقات ترجمة ذكية</a><span style="opacity:.75"> — تطبيق يعمل دون اتصال، يلتقط الصوت عبر الميكروفون، يُظهر الموجة والمؤشر الزمني، يقدم بطاقات عبارات وترجمات…</span></li><li style="margin:.5rem 0"><a href="maram-spaced-review.html" style="color:var(--gold-bright);font-weight:700">مَرَام</a><span style="opacity:.75"> — راجع بطاقاتك بذكاء: محرك تكرار متباعد يحسب موعد كل بطاقة من أدائك، جلسات تركيز قصيرة، وتوليد بطاقات من النص…</span></li><li style="margin:.5rem 0"><a href="mcp-discovery-souk.html" style="color:var(--gold-bright);font-weight:700">فهرس خوادم MCP</a><span style="opacity:.75"> — تطبيق يعمل محلياً لتصفح خوادم MCP، البحث الدلالي، فحص ملفات الإعداد للصلاحيات الخطرة، وتوليد تهيئة جاهزة لـ…</span></li><li style="margin:.5rem 0"><a href="meal-grid-market.html" style="color:var(--gold-bright);font-weight:700">مخطط وجبات أسبوعي وقائمة تسوق ذكية</a><span style="opacity:.75"> — أنشئ أطباقك المفضلة بمكوناتها، اسحبها إلى جدول سبعة أيام، واترك التطبيق يجمع الكميات المتشابهة في قائمة تسوق…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-15 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const pad = (v) => String(Math.floor(v)).padStart(2, '0');
+const fmt = (mins) => { const s = Math.max(0, Math.round(mins * 60)); return pad(s / 60) + ':' + pad(s % 60); };
+const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const presets = { learn: { block: 25, speed: 1.25 }, focus: { block: 45, speed: 1 }, fun: { block: 50, speed: 1 } };
+const labels = { learn: 'تعلّم', focus: 'تركيز', fun: 'ترفيه' };
+const tips = { learn: 'شاهد بسرعة معتدلة ودوّن سؤالًا واحدًا في نهاية كل مقطع.', focus: 'أغلق التبويبات الأخرى واجعل كل راحة بعيدة عن الشاشة.', fun: 'اسمح لنفسك بمقطع واحد فقط قبل أن تأخذ راحة قصيرة.' };
+let notes = [];
+let summary = '';
+
+const renderNotes = () => {
+  const box = $('notesList');
+  if (!notes.length) { box.innerHTML = '<p class="muted">لا ملاحظات بعد.</p>'; return; }
+  box.innerHTML = notes.map((n, i) => '<div class="note"><span class="ts">' + esc(n.ts) + '</span><span class="txt">' + esc(n.text) + '</span><button type="button" class="del" data-i="' + i + '">حذف</button></div>').join('');
+};
+
+const renderMd = () => {
+  const lines = ['# خطة جلسة LumaDeck', '', summary, '', '## الملاحظات'];
+  if (!notes.length) { lines.push('- لا ملاحظات.'); }
+  notes.forEach((n) => lines.push('- [' + n.ts + '] ' + n.text));
+  $('md').value = lines.join('\n');
+};
+
+const build = () => {
+  const mode = $('mode').value;
+  const p = presets[mode] || presets.focus;
+  const mins = Math.max(1, Math.min(600, Number($('minutes').value) || 30));
+  const speed = Math.max(0.5, Number($('speed').value) || p.speed);
+  const brk = Math.max(0, Math.min(30, Number($('brk').value) || 0));
+  const watch = mins / speed;
+  const blocks = Math.max(1, Math.ceil(watch / p.block));
+  let rows = '';
+  let vid = 0;
+  let elapsed = 0;
+  let brkCount = 0;
+  for (let i = 0; i < blocks; i += 1) {
+    const seg = Math.min(p.block, watch - i * p.block);
+    const vStart = vid;
+    vid = Math.min(mins, vStart + seg * speed);
+    rows += '<tr><td>' + (i + 1) + '</td><td>مشاهدة</td><td>' + fmt(vStart) + '</td><td>' + fmt(vid) + '</td><td>' + fmt(seg) + '</td></tr>';
+    elapsed += seg;
+    if (i < blocks - 1 && brk > 0) {
+      rows += '<tr class="brk"><td>—</td><td>راحة</td><td>—</td><td>—</td><td>' + fmt(brk) + '</td></tr>';
+      elapsed += brk;
+      brkCount += 1;
+    }
+  }
+  summary = 'الحالة: ' + labels[mode] + ' · مدة الفيديو: ' + mins + ' دقيقة · سرعة العرض: ' + speed + '× · المقاطع: ' + blocks + ' · فترات الراحة: ' + brkCount + ' · الوقت الكلي: ' + fmt(elapsed);
+  $('out').innerHTML = '<div class="summary">' + esc(summary) + '</div><table><thead><tr><th>#</th><th>النوع</th><th>بداية الفيديو</th><th>نهاية الفيديو</th><th>المدة</th></tr></thead><tbody>' + rows + '</tbody></table><p class="tip">' + tips[mode] + '</p>';
+  renderMd();
+};
+
+$('build').addEventListener('click', build);
+$('mode').addEventListener('change', () => { $('speed').value = String(presets[$('mode').value].speed); build(); });
+$('addNote').addEventListener('click', () => {
+  const text = $('noteText').value.trim();
+  const ts = $('notesTs').value.trim() || '00:00';
+  if (!text) { return; }
+  notes.push({ ts: ts, text: text });
+  $('noteText').value = '';
+  renderNotes();
+  renderMd();
+});
+$('notesList').addEventListener('click', (e) => {
+  const t = e.target;
+  if (t && t.dataset && t.dataset.i !== undefined) {
+    notes.splice(Number(t.dataset.i), 1);
+    renderNotes();
+    renderMd();
+  }
+});
+
+renderNotes();
+build();
+</script>
+</body>
+</html>
