@@ -36,7 +36,7 @@ const OFFICE_CSP = [
   "img-src 'self' data: blob:",
   "frame-src 'none'",
   "media-src 'self' blob: data:",
-  "connect-src 'self' https://fksjltytevcmpjxzamhp.supabase.co https://esm.run https://cdn.jsdelivr.net https://huggingface.co https://*.hf.co https://cdn-lfs.huggingface.co https://raw.githubusercontent.com https://opencode.ai https://api.groq.com https://openrouter.ai https://api.openai.com https://generativelanguage.googleapis.com https://api.github.com https://md1usd.com http://localhost:* http://127.0.0.1:*",
+  "connect-src 'self' https://fksjltytevcmpjxzamhp.supabase.co https://esm.run https://cdn.jsdelivr.net https://huggingface.co https://*.hf.co https://cdn-lfs.huggingface.co https://raw.githubusercontent.com https://opencode.ai https://api.groq.com https://openrouter.ai https://api.openai.com https://generativelanguage.googleapis.com https://api.github.com https://md1usd.com https://r.jina.ai https://api.duckduckgo.com http://localhost:* http://127.0.0.1:*",
   "worker-src 'self' blob:",
   "manifest-src 'self'",
   "object-src 'none'",
@@ -61,6 +61,12 @@ const HOME_CSP = [
   "frame-ancestors 'self'"
 ].join('; ');
 const SITE_CSP = "frame-ancestors 'self'";
+
+/* Cloudflare JavaScript Detections injects a per-request inline snippet into
+   HTML responses. The Office CSP deliberately refuses inline scripts (privacy,
+   no fingerprinting), so the snippet only produced a console CSP error. It is
+   removed for Office pages instead of being allowed. */
+const DETECTIONS_SNIPPET_RE = /<script>\(function\(\)\{function c\(\)\{var b=a\.contentDocument[\s\S]*?<\/script>\s*/;
 
 /* Explorer header policy paired with the rewritten meta policy. Only
  * script-src is repeated here (with the per-request nonce); every other
@@ -138,6 +144,14 @@ export default {
     }
     headers.set('Content-Security-Policy', isOffice ? OFFICE_CSP : (isHome ? HOME_CSP : SITE_CSP));
     headers.delete('Server');
+    if (isOffice && method === 'GET' && upstream.status === 200 && contentType.indexOf('text/html') !== -1) {
+      /* Drop the CF detections snippet the strict Office CSP would block. */
+      const html = (await upstream.text()).replace(DETECTIONS_SNIPPET_RE, '');
+      headers.delete('content-length');
+      headers.delete('content-encoding');
+      headers.delete('etag');
+      return new Response(html, { status: upstream.status, statusText: upstream.statusText, headers });
+    }
     return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers });
   }
 };

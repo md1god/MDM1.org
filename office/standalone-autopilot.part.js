@@ -372,15 +372,18 @@
   function apSearchResults(query) {
     var q = String(query || '').trim();
     if (!q) return Promise.resolve([]);
-    var url = 'https://html.duckduckgo.com/html/?q=' + encodeURIComponent(q);
-    return fetchTextWithTimeout(url, 18000, { Accept: 'text/html' }).then(function (html) {
-      var rows = apParseSearchHtml(html, q);
+    /* html.duckduckgo.com sends no CORS headers, so a direct browser fetch
+       always fails; the Jina reader is tried first and DuckDuckGo HTML is kept
+       only as a fallback for environments where it is reachable. */
+    var reader = 'https://r.jina.ai/http://html.duckduckgo.com/html/?q=' + encodeURIComponent(q);
+    return fetchTextWithTimeout(reader, 25000, { Accept: 'text/plain' }).then(function (text) {
+      var rows = APEngine.parseMarkdownSearchResults ? APEngine.parseMarkdownSearchResults(text, q) : [];
       if (rows.length) return rows;
-      throw new Error('لا توجد نتائج HTML قابلة للاستخراج');
+      throw new Error('لا توجد نتائج من قارئ البحث');
     }).catch(function () {
-      var reader = 'https://r.jina.ai/http://html.duckduckgo.com/html/?q=' + encodeURIComponent(q);
-      return fetchTextWithTimeout(reader, 25000, { Accept: 'text/plain' }).then(function (text) {
-        return APEngine.parseMarkdownSearchResults ? APEngine.parseMarkdownSearchResults(text, q) : [];
+      var url = 'https://html.duckduckgo.com/html/?q=' + encodeURIComponent(q);
+      return fetchTextWithTimeout(url, 18000, { Accept: 'text/html' }).then(function (html) {
+        return apParseSearchHtml(html, q);
       }).catch(function () { return []; });
     });
   }

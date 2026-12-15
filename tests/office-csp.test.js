@@ -29,7 +29,7 @@ test('Office CSP keeps provider and local-model origins explicit', () => {
   ['https://fksjltytevcmpjxzamhp.supabase.co', 'https://esm.run', 'https://cdn.jsdelivr.net',
     'https://huggingface.co', 'https://*.hf.co', 'https://cdn-lfs.huggingface.co',
     'https://raw.githubusercontent.com', 'https://opencode.ai', 'https://api.groq.com',
-    'https://openrouter.ai', 'https://md1usd.com']
+    'https://openrouter.ai', 'https://md1usd.com', 'https://r.jina.ai', 'https://api.duckduckgo.com']
     .forEach((origin) => assert.ok(has('connect-src', origin), 'connect-src missing ' + origin));
 });
 

@@ -95,6 +95,29 @@ test('homepage CSP lets the sign-in button reach Supabase', async () => {
   assert.ok(!connect.includes('*'), 'connect-src stays an explicit allowlist');
 });
 
+test('Office HTML: the CF detections snippet is removed while its strict CSP stays', async () => {
+  const worker = loadWorker(htmlUpstream());
+  const res = await worker.fetch(new Request('https://mdm1.org/office/'));
+  const body = await res.text();
+  assert.ok(!body.includes('contentDocument') && !body.includes('__CF'), 'detections snippet removed');
+  assert.ok(body.includes('<div id="app"></div>'), 'the rest of the page is preserved');
+  const csp = res.headers.get('content-security-policy') || '';
+  assert.ok(csp.includes("default-src 'self'"), 'full Office CSP still served in the header');
+  assert.ok(csp.includes("frame-ancestors 'self'"));
+  assert.ok(!/script-src[^;]*'unsafe-inline'/.test(csp), 'no unsafe-inline is granted');
+  assert.equal(res.headers.get('etag'), null, 'stale etag dropped after rewrite');
+  assert.equal(res.headers.get('content-length'), null, 'stale content-length dropped after rewrite');
+  assert.equal(res.headers.get('x-content-type-options'), 'nosniff', 'security headers still applied');
+});
+
+test('Office non-HTML assets are streamed untouched', async () => {
+  const worker = loadWorker(async () => new Response('console.log(2)', { headers: { 'content-type': 'text/javascript' } }));
+  const res = await worker.fetch(new Request('https://mdm1.org/office/boot-loader.js'));
+  assert.equal(await res.text(), 'console.log(2)');
+  assert.ok((res.headers.get('content-security-policy') || '').includes("default-src 'self'"));
+  assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+});
+
 test('non-Explorer and non-HTML responses keep legacy header-only behaviour', async () => {
   const worker = loadWorker(htmlUpstream());
   const page = await worker.fetch(new Request('https://mdm1.org/games.html'));
