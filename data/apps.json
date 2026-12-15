@@ -2624,6 +2624,13 @@
    "h1": "RetroLens",
    "description": "حوّل صورك الشخصية إلى مظهر الكاميرا الرقمية القديمة مباشرة في المتصفح مع فلاتر الحبيبات والفينييت وختم التاريخ وتصدير بجودة عالية.",
    "date": "2026-12-15"
+  },
+  {
+   "slug": "part-assembly-builder",
+   "title": "3D Text Command Modeler for Global Design",
+   "h1": "Part Assembly",
+   "description": "Build, preview, and export 3D models using concise text commands. Includes error checking, symbol count, and multi-format export (GLB, OBJ, STL, URDF, USDA, IFC).",
+   "date": "2026-12-15"
   }
  ]
 }
