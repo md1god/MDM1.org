@@ -116,7 +116,7 @@ function layout(opts) {
     '  <meta property="og:type" content="website">\n  <meta property="og:site_name" content="MDM1.org">\n' +
     '  <meta property="og:locale" content="ar_AR">\n  <meta name="twitter:card" content="summary_large_image">\n' +
     '  <link rel="icon" href="/images/favicon.ico" sizes="any">\n  <link rel="icon" type="image/png" href="/images/favicon-32x32.png" sizes="32x32">\n' +
-    '  <link rel="stylesheet" href="/css/global.css">\n  <link rel="stylesheet" href="/css/pages.css">\n  <link rel="stylesheet" href="/css/fonts.css">\n' +
+    '  <link rel="stylesheet" href="/css/global.css">\n  <link rel="stylesheet" href="/css/contact-bar.css">\n  <link rel="stylesheet" href="/css/pages.css">\n  <link rel="stylesheet" href="/css/fonts.css">\n' +
     '  <link rel="stylesheet" href="/academy/academy.css">\n' +
     '  <script src="/academy/academy.js" defer></script>\n' +
     '</head>\n<body class="academy-page">\n' +
@@ -137,6 +137,7 @@ function layout(opts) {
     '    </div>\n' +
     '    <div class="academy-foot-links"><span>🎓 MDM1 أكاديمي</span><a href="/academy/">كل الدورات</a><a href="/pages/about.html">من نحن</a><a href="/privacy.html">الخصوصية</a><span>مجانًا للجميع</span></div>\n' +
     '  </footer>\n' +
+    '  <nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>\n' +
     '  <script src="/js/global.js"></script>\n' +
     '</body>\n</html>\n';
 }
