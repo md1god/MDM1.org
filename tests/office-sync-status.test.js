@@ -78,3 +78,35 @@ test('a fully configured sync reports its version and last success', () => {
   assert.match(o.line(), /مفعّلة/);
   assert.match(o.line(), /آخر نجاح/);
 });
+
+test('the shipped config defaults to the deployed Cloudflare relay, not the deleted Supabase one', () => {
+  const configSrc = fs.readFileSync('office/office-config.js', 'utf8');
+  const ctx = { window: {} };
+  vm.createContext(ctx);
+  vm.runInContext(configSrc, ctx);
+  const cfg = ctx.window.OFFICE_CONFIG;
+  assert.equal(cfg.sync.relayUrl, 'https://office-relay.dido599999.workers.dev');
+  assert.equal(cfg.messaging.relayUrl, 'https://office-relay.dido599999.workers.dev');
+  assert.equal(cfg.sync.url, '');
+  assert.ok(!String(cfg.sync.relayUrl).includes('supabase.co'), 'dead 2026-12-06 default must not ship');
+  assert.ok(!String(cfg.messaging.relayUrl).includes('supabase.co'));
+});
+
+test('existing devices with a saved empty relay adopt the shipped default on load', () => {
+  /* Saved settings merge over defaults, so a pre-relay save (relayUrl: '')
+     would shadow the new default forever without this adoption step. */
+  assert.match(core, /if \(!settings\.relayUrl && defaultSettings\.relayUrl\) settings\.relayUrl = defaultSettings\.relayUrl;/);
+  assert.match(core, /if \(!settings\.syncUrl && defaultSettings\.syncUrl\) settings\.syncUrl = defaultSettings\.syncUrl;/);
+  /* The dead-default cleaner still runs before adoption. */
+  const cleanAt = core.indexOf("office-relay')");
+  const adoptAt = core.indexOf('if (!settings.relayUrl && defaultSettings.relayUrl)');
+  assert.ok(cleanAt > 0 && adoptAt > cleanAt, 'dead URL is cleared before the shipped default is adopted');
+});
+
+test('the enable toggle gates the sync engine, not only the status label', () => {
+  /* Found live: syncConfigured ignored syncEnabled, so auto-push/polling kept
+     running after the user disabled sync in Settings. */
+  const at = core.indexOf('function syncConfigured()');
+  const block = core.slice(at, at + 500);
+  assert.match(block, /settings\.syncEnabled === true/, 'syncConfigured must require the enable toggle');
+});

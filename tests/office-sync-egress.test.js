@@ -82,7 +82,7 @@ function loadDevice(source, fetchImpl, name) {
   sb.DOMException = class extends Error {};
   const key = 'mdm1_office_test_' + name;
   sb.localStorage = storage({
-    [key + '_settings']: JSON.stringify({ relayUrl: RELAY_URL, syncSecret: 'test-sync-secret-' + 'x'.repeat(24) })
+    [key + '_settings']: JSON.stringify({ relayUrl: RELAY_URL, syncEnabled: true, syncSecret: 'test-sync-secret-' + 'x'.repeat(24) })
   });
   sb.sessionStorage = storage();
   sb.location = { href: 'https://mdm1.org/office/', origin: 'https://mdm1.org', hostname: 'mdm1.org', pathname: '/office/', search: '', hash: '', reload() {} };

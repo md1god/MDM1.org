@@ -7,7 +7,7 @@
 window.OFFICE_CONFIG = {
   officeName: 'Core CEO',
   /* Local brand image copied into office/ (public, no secrets). */
-  brandImage: 'app-logo.webp?v=20261215pwa195',
+  brandImage: 'app-logo.webp?v=20261215pwa197',
 
   /* Private page gate. The passphrase itself is never stored — only its hash. */
   /* No office password/PIN screen: data stays in this browser (and the encrypted key vault),
@@ -32,11 +32,12 @@ window.OFFICE_CONFIG = {
      No local service, bridge, or password is needed — weights run in the tab. */
   webllm: { moduleUrl: 'https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm/+esm' },
 
-  /* Optional Supabase state sync. Endpoint and secret are entered by the user
-     in the connection panel; nothing is hardcoded here. sync.relayUrl is the
-     one place to ship a default relay URL once a relay is deployed again (the
-     2026-12-06 default was deleted, so no dead URL is shipped). */
-  sync: { url: '', relayUrl: '', enabled: false },
+  /* Cloudflare Worker relay (office-relay-worker/), deployed 2026-12-15.
+     sync.relayUrl is the shipped default relay endpoint: fresh devices get it
+     from here, and saved settings with an empty relayUrl adopt it on load
+     (see standalone-core.part.js). The deleted 2026-12-06 Supabase default is
+     cleared on load and never shipped. */
+  sync: { url: '', relayUrl: 'https://office-relay.dido599999.workers.dev', enabled: false },
 
   /* Public Supabase Auth settings. The publishable key is safe in a static
      page; it is not a service-role key. Google/email sign-in is an extra
@@ -49,13 +50,13 @@ window.OFFICE_CONFIG = {
     redirectTo: ''
   },
 
-  /* Optional outbound messaging through the Supabase Edge relay. Tokens stay
-     in Edge Function secrets; only the public function URL is stored here.
-     Office was deliberately disconnected from Supabase on 2026-12-06 and the
-     office-relay function was deleted, so the default stays empty (local-only
-     mode). Set a URL here only after deliberately redeploying the relay. */
+  /* Outbound messaging + account actions go through the same Cloudflare
+     Worker relay as state sync (office-auth.js reads messaging.relayUrl).
+     Tokens stay in Worker secrets; only the public worker URL is stored here.
+     The old Supabase Edge relay was deleted 2026-12-06; office-auth.js clears
+     that exact dead URL if a stale config still carries it. */
   messaging: {
-    relayUrl: '',
+    relayUrl: 'https://office-relay.dido599999.workers.dev',
     /* Public anon JWT: required by the Supabase function gateway, not a secret.
        It only grants the anon role; model keys stay in Edge Function secrets. */
     anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZrc2psdHl0ZXZjbXBqeHphbWhwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIxMTgxMTEsImV4cCI6MjA5NzY5NDExMX0.nSgcMvEI4fjtKArc-1y7DkX_04kvclg8LCm3PahsiII'

@@ -158,6 +158,13 @@
      relay URL entered by the user in the connection panel is preserved). */
   if (String(settings.relayUrl || '').replace(/\/+$/, '') === 'https://fksjltytevcmpjxzamhp.supabase.co/functions/v1/office-relay') settings.relayUrl = '';
   if (String(settings.syncUrl || '').replace(/\/+$/, '') === 'https://fksjltytevcmpjxzamhp.supabase.co/functions/v1/office-sync') settings.syncUrl = '';
+  /* A relay URL shipped in office-config.js is the default for devices whose
+     saved settings predate it (saved empty string would otherwise shadow the
+     default forever). An explicitly saved custom URL is preserved. This never
+     resurrects the deleted Supabase default cleared just above in the same
+     load when no shipped default exists. */
+  if (!settings.relayUrl && defaultSettings.relayUrl) settings.relayUrl = defaultSettings.relayUrl;
+  if (!settings.syncUrl && defaultSettings.syncUrl) settings.syncUrl = defaultSettings.syncUrl;
   function saveSettings() { writeLS(LS_SETTINGS, settings); }
 
   /* ── company data (agents / knowledge / playbooks) ────────────────────── */
@@ -809,7 +816,9 @@
   }
   function syncConfigured() {
     var A = window.MDM1Auth;
-    return Boolean(syncEndpoint() && secret('syncSecret') && A && typeof A.status === 'function' && A.status().googleReady);
+    /* The enable toggle is part of "configured": without it the Settings
+       panel would say disabled while scheduleSync/polling kept pushing. */
+    return Boolean(settings.syncEnabled === true && syncEndpoint() && secret('syncSecret') && A && typeof A.status === 'function' && A.status().googleReady);
   }
   /* Size-only sync telemetry (no contents). Exposed as MDM1Office.syncStats(). */
   var syncStats = { calls: 0, upBytes: 0, downBytes: 0, bigDownloads: 0, polls: 0, pollsUnchanged: 0,

@@ -1,0 +1,23 @@
+name = "office-relay"
+main = "src/index.js"
+compatibility_date = "2026-12-14"
+workers_dev = true
+
+# Non-secret configuration only. Every credential is a Cloudflare secret
+# (see README.md for the secret names; values are set with `wrangler secret put`).
+[vars]
+ALLOWED_EMAIL = "dido599999@gmail.com"
+SUPABASE_URL = "https://fksjltytevcmpjxzamhp.supabase.co"
+SUPABASE_PUBLISHABLE_KEY = "sb_publishable_fFnLwsu5bB3w-WRSsYoPWw_M3iLhDS-"
+OFFICE_AI_OWNER_USER_ID = "4a41f3bb-e2e7-4d85-abc4-f8324e6bb614"
+GROQ_DAILY_LIMIT = "200"
+OPENROUTER_DAILY_LIMIT = "200"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "office-relay-db"
+database_id = "e42d5aa2-6858-4ea3-b5f0-15325ff7b082"
+migrations_dir = "migrations"
+
+[observability]
+enabled = true
