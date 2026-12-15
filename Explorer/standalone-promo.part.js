@@ -28,6 +28,7 @@
     { id: 'threads', name: 'Threads', icon: '🧵' },
     { id: 'mastodon', name: 'Mastodon', icon: '🐘' },
     { id: 'devto', name: 'DEV.to', icon: '👩‍💻' },
+    { id: 'github', name: 'GitHub — Pull Requests', icon: '🐙' },
     { id: 'pinterest', name: 'Pinterest', icon: '📌' },
     { id: 'tumblr', name: 'Tumblr', icon: '📝' },
     { id: 'email', name: 'بريد إلكتروني', icon: '✉️' }
@@ -112,6 +113,9 @@
     var h = GAMES_PROMO_HOOKS[idx];
     return {
       date: day, url: GAMES_PROMO_URL,
+      /* games.html carries no og:image of its own; the shared site card is the
+         real image used for image-first platforms instead of a bare link. */
+      image: 'https://mdm1.org/images/og-card.jpg',
       title: '🎮 بوابة ألعاب MDM1 المجانية — ' + h.name,
       description: h.desc,
       posts: {
@@ -150,7 +154,7 @@
     if (id === 'bluesky' || id === 'threads' || id === 'mastodon' || id === 'discord') return String(p.x || p.telegram || '');
     if (id === 'hackernews') return String(item.title || '');
     if (id === 'reddit') return String(item.title || '') + '\n\n' + String(item.description || '');
-    if (id === 'devto' || id === 'pinterest' || id === 'tumblr' || id === 'email') return String(p.linkedin || p.facebook || '');
+    if (id === 'devto' || id === 'github' || id === 'pinterest' || id === 'tumblr' || id === 'email') return String(p.linkedin || p.facebook || '');
     if (id === 'youtube') { var yt = p.tiktok || {}; return 'العنوان: ' + String(item.title || '').slice(0, 95) + '\n\nالوصف:\n' + String(yt.caption || item.description || '') + '\n' + (item.url || '') + '\n\nالوسوم: ' + (yt.hashtags || []).join(' ') + (yt.script ? '\n\n🎬 سكربت الفيديو:\n' + yt.script : ''); }
     return String(p[id] || '');
   }
@@ -168,6 +172,10 @@
     if (id === 'hackernews') return 'https://news.ycombinator.com/submitlink?u=' + e(u) + '&t=' + e(t0);
     if (id === 'reddit') return 'https://www.reddit.com/submit?url=' + e(u) + '&title=' + e(t0);
     if (id === 'devto') return 'https://dev.to/new?prefill=' + e('---\ntitle: ' + t0 + '\npublished: false\n---\n\n' + text);
+    /* GitHub has no share-intent composer: the publish button copies the text
+       and opens the repo Pull Requests page, where the owner pastes it into
+       the daily promo PR (or a discussion) description. */
+    if (id === 'github') return 'https://github.com/md1god/MDM1.org/pulls';
     if (id === 'pinterest') return 'https://www.pinterest.com/pin/create/button/?url=' + e(u) + '&description=' + e(t0);
     if (id === 'tumblr') return 'https://www.tumblr.com/widgets/share/tool?canonicalUrl=' + e(u) + '&caption=' + e(text);
     if (id === 'email') return 'mailto:?subject=' + e(t0) + '&body=' + e(text);
@@ -228,12 +236,32 @@
     });
   }
 
+  /* Instagram, Facebook and Threads are one Meta family. Meta shares the same
+     post across them (the same text and image appeared three times), so ONE
+     platform per day is published and the others are marked as covered. */
+  var PROMO_META_FAMILY = ['facebook', 'instagram', 'threads'];
+  var PROMO_META_NAMES = { facebook: 'فيسبوك', instagram: 'إنستجرام', threads: 'Threads' };
+
+  function promoMetaDoneFor(ps, day, keyPrefix) {
+    var prefix = (keyPrefix || '') + day + '|';
+    return PROMO_META_FAMILY.filter(function (id) { return ps.done[prefix + id]; });
+  }
+
   function promoBoxes(item, day, ps, list, keyPrefix) {
+    var metaDone = promoMetaDoneFor(ps, day, keyPrefix);
     return list.map(function (pl) {
       var text = promoText(item, pl.id), key = (keyPrefix || '') + day + '|' + pl.id;
+      var isMeta = PROMO_META_FAMILY.indexOf(pl.id) !== -1;
+      var otherMeta = isMeta ? metaDone.filter(function (id) { return id !== pl.id; }) : [];
+      var note = !isMeta ? '' :
+        otherMeta.length
+          ? '<div class="promo-ok">🔁 منشور ميتا واحد فقط: نُشر بالفعل على ' + esc(otherMeta.map(function (id) { return PROMO_META_NAMES[id] || id; }).join('، ')) + ' — لا تنشر هنا تانيًا.</div>'
+          : '<div style="font-size:11px;color:var(--muted)">ميتا تشارك المنشور نفسه بين إنستجرام وفيسبوك وThreads: انشر على واحدة فقط، وأوقف خيارات المشاركة إلى الأخريين في نافذة النشر.</div>';
+      var actions = otherMeta.length
+        ? '<div class="ap-actions"><button type="button" class="btn btn-secondary" data-act="copy">📋 نسخ</button></div>'
+        : '<div class="ap-actions"><button type="button" class="btn btn-primary" data-act="share">📤 انشر</button><button type="button" class="btn btn-secondary" data-act="copy">📋 نسخ</button><button type="button" class="btn btn-secondary" data-act="done">✅ تم</button></div>';
       return '<div class="promo-box" data-p="' + pl.id + '"><div class="promo-head"><strong>' + pl.icon + ' ' + esc(pl.name) + '</strong>' + (ps.done[key] ? '<span class="promo-ok">✅ تم النشر</span>' : '') + '</div>' +
-        '<textarea readonly rows="4">' + esc(text) + '</textarea>' +
-        '<div class="ap-actions"><button type="button" class="btn btn-primary" data-act="share">📤 انشر</button><button type="button" class="btn btn-secondary" data-act="copy">📋 نسخ</button><button type="button" class="btn btn-secondary" data-act="done">✅ تم</button></div></div>';
+        '<textarea readonly rows="4">' + esc(text) + '</textarea>' + note + actions + '</div>';
     }).join('');
   }
 
@@ -244,9 +272,13 @@
     var keyPrefix = item.source === 'office-games' ? 'games-' : '';
     var tg = item.telegram || {};
     var itemUrl = /^https?:\/\//i.test(String(item.url || '')) ? String(item.url) : '';
+    var itemImage = /^https?:\/\//i.test(String(item.image || '')) ? String(item.image) : '';
+    var imageHtml = itemImage
+      ? '<div><img src="' + escAttr(itemImage) + '" alt="" loading="lazy" style="max-width:100%;border-radius:8px;margin:8px 0"><div style="font-size:11px;color:var(--muted)">🖼 صورة المنشور: <a href="' + escAttr(itemImage) + '" target="_blank" rel="noopener">' + esc(itemImage) + '</a> — حمّلها واستخدمها في إنستجرام وPinterest بدل لقطة شاشة.</div></div>'
+      : '';
     var html = '<h2>📣 النشر اليومي</h2>' +
       '<p><strong>' + esc(item.title) + '</strong> — ' + (itemUrl ? '<a href="' + esc(itemUrl) + '" target="_blank" rel="noopener">' + esc(itemUrl) + '</a>' : esc(item.url || '')) + '<br><small>' + esc(day) + ' • ' + (item.source === 'office-games' ? 'منشور الألعاب اليومي من المكتب — مستقل عن الحزم المؤتمتة الثلاث' : item.source === 'ai' ? 'مولَّد بنموذج ذكاء اصطناعي' : 'قالب جاهز من وصف الصفحة') + ' • 🔥 أيام متتالية: ' + promoStreak() +
-      (tg.owner === 'sent' ? ' • وصلتك نسخة على تليجرام' : '') + (tg.channel === 'sent' ? ' • نُشر على القناة' : '') + '</small></p>' +
+      (tg.owner === 'sent' ? ' • وصلتك نسخة على تليجرام' : '') + (tg.channel === 'sent' ? ' • نُشر على القناة' : '') + '</small></p>' + imageHtml +
       (list.length > 1 ? '<select id="promoDay">' + list.map(function (x, i) { return '<option value="' + i + '"' + (i === idx ? ' selected' : '') + '>' + esc(x.date + ' — ' + x.title) + '</option>'; }).join('') + '</select>' : '') +
       promoBoxes(item, day, ps, PROMO_PLATFORMS, keyPrefix) +
       '<details class="promo-more"><summary><strong>➕ منصات أخرى (يوتيوب، Hacker News، ديسكورد، ريديت…)</strong></summary>' + promoBoxes(item, day, ps, PROMO_MORE, keyPrefix) + '</details>' +
@@ -261,7 +293,8 @@
     var sel = card.querySelector('#promoDay'); if (sel) sel.onchange = function () { renderPromo(m, items, Number(sel.value)); };
     Array.prototype.forEach.call(card.querySelectorAll('.promo-box[data-p]'), function (box) {
       var id = box.getAttribute('data-p'), text = promoText(item, id), key = keyPrefix + day + '|' + id;
-      box.querySelector('[data-act="share"]').onclick = function () {
+      var shareBtn = box.querySelector('[data-act="share"]');
+      if (shareBtn) shareBtn.onclick = function () {
         if (id === 'discord') { promoDiscord(item, text).then(function (ok) { if (ok) { ps.done[key] = nowIso(); saveState(); renderPromo(m, items, idx); } if (window.MDM1PWA) MDM1PWA.toast(ok ? 'نُشر على ديسكورد ✅' : 'تعذّر النشر على ديسكورد'); }); return; }
         promoCopy(text).then(function () {
           if (['tiktok', 'instagram'].indexOf(id) !== -1 && navigator.share) {
@@ -271,8 +304,10 @@
         });
         if (window.MDM1PWA) MDM1PWA.toast('نُسخ النص؛ إن لم يظهر في خانة النشر فألصقه.');
       };
-      box.querySelector('[data-act="copy"]').onclick = function () { promoCopy(text).then(function (ok) { if (window.MDM1PWA) MDM1PWA.toast(ok ? 'تم النسخ ✅' : 'تعذّر النسخ: حدّد النص وانسخه يدوياً'); }); };
-      box.querySelector('[data-act="done"]').onclick = function () { ps.done[key] = nowIso(); saveState(); renderPromo(m, items, idx); };
+      var copyBtn = box.querySelector('[data-act="copy"]');
+      if (copyBtn) copyBtn.onclick = function () { promoCopy(text).then(function (ok) { if (window.MDM1PWA) MDM1PWA.toast(ok ? 'تم النسخ ✅' : 'تعذّر النسخ: حدّد النص وانسخه يدوياً'); }); };
+      var doneBtn = box.querySelector('[data-act="done"]');
+      if (doneBtn) doneBtn.onclick = function () { ps.done[key] = nowIso(); saveState(); renderPromo(m, items, idx); };
     });
     card.querySelector('#promoApproval').onclick = function () {
       addApproval({ agentId: 'marketing-lead', agentName: 'مسؤول التسويق', title: 'اعتماد عرض وتواصل: ' + item.title, details: item.offer + '\n\nرسالة التواصل:\n' + item.outreach + '\n\n' + item.url, risk: 'medium', actionType: 'publish_marketing', _skipQuality: true });

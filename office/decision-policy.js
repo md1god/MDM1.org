@@ -80,7 +80,7 @@
     publish_marketing: { kind: 'manual', label: 'تجهيز نص النشر وتحميله كملف؛ النشر على المنصات خطوة يدوية' },
     payment_link_create: { kind: 'action', label: 'إنشاء رابط Stripe Checkout فقط؛ لا يُسجّل إيراد قبل webhook مؤكد' },
     launch_paid_campaign: { kind: 'manual', label: 'إطلاق الحملة المدفوعة يدويًا على منصة الإعلانات (لا إنفاق تلقائي)' },
-    broker_intent: { kind: 'action', label: 'تنفيذ نية الوسيط (مثل إرسال Telegram) عبر محرك التنفيذ المقيّد' },
+    broker_intent: { kind: 'action', label: 'تنفيذ نية الوسيط (مثل إرسال رسالة للمستخدم) عبر محرك التنفيذ المقيّد' },
     send_message: { kind: 'manual', label: 'إرسال رسالة خارجية يحتاج موصلًا معتمدًا ومراجعة المحتوى' },
     send_customer_message: { kind: 'manual', label: 'إرسال رسالة للعميل يحتاج موصلًا معتمدًا ومراجعة المحتوى' },
     send_external_email: { kind: 'manual', label: 'إرسال بريد خارجي يحتاج موصلًا معتمدًا ومراجعة المحتوى' },

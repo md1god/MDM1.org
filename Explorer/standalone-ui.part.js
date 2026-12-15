@@ -270,9 +270,9 @@
       '<a class="office-status quota" href="https://opencode.ai/zen" target="_blank" rel="noopener" style="text-decoration:none;"><strong>OpenCode Zen</strong><br>مدعوم في مسار النماذج الحالي · الأولوية الأولى</a>' +
       '<a class="office-status quota" href="https://console.groq.com/keys" target="_blank" rel="noopener" style="text-decoration:none;"><strong>Groq</strong><br>مدعوم في مسار النماذج الحالي · الأولوية الثانية</a>' +
       '<a class="office-status quota" href="https://openrouter.ai/keys" target="_blank" rel="noopener" style="text-decoration:none;"><strong>OpenRouter</strong><br>مدعوم في مسار النماذج الحالي · الأولوية الثالثة</a>' +
-      '<a class="office-status quota" href="https://platform.openai.com/api-keys" target="_blank" rel="noopener" style="text-decoration:none;"><strong>OpenAI</strong><br>صفحة إنشاء المفتاح فقط؛ غير موصول بمحرك Office حالياً</a>' +
+      '<a class="office-status quota" href="https://platform.openai.com/api-keys" target="_blank" rel="noopener" style="text-decoration:none;"><strong>OpenAI</strong><br>مدعوم · مزود مدفوع بالاستخدام ويحتاج سقف ميزانية</a>' +
       '<a class="office-status quota" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener" style="text-decoration:none;"><strong>Anthropic Claude</strong><br>صفحة إنشاء المفتاح فقط؛ غير موصول بمحرك Office حالياً</a>' +
-      '<a class="office-status quota" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" style="text-decoration:none;"><strong>Google Gemini</strong><br>صفحة إنشاء المفتاح فقط؛ غير موصول بمحرك Office حالياً</a>' +
+      '<a class="office-status quota" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" style="text-decoration:none;"><strong>Google Gemini</strong><br>مزود حقيقي عبر Gemini API؛ ضع المفتاح من الإعدادات. تصنيف «مجاني» تقديري بالاسم وقد يُحاسَب عليه مشروع مفعّل بالفوترة</a>' +
       '<a class="office-status quota" href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener" style="text-decoration:none;"><strong>Hugging Face</strong><br>صفحة إنشاء Token فقط؛ غير موصول بمحرك Office حالياً</a>' +
       '<div class="office-status quota"><strong>النموذج المحلي WebGPU</strong><br>مدعوم داخل المتصفح إذا كان الجهاز والمتصفح يدعمان WebGPU والذاكرة كافية.</div>' +
       '</div>' +
@@ -288,7 +288,7 @@
       '<div><label>تذكّر الخزنة على هذا الجهاز</label><select id="ocVaultRemember"><option value="true">نعم — بلا كلمة سر بعد التحديث</option><option value="false">لا — اطلب كلمة المرور كل جلسة</option></select></div></div>' +
       '<div class="office-actions"><button class="office-btn" id="ocQuickTotpVerify" type="button">✅ تأكيد الرمز وتفعيل المصادقة</button></div>' +
       '<div class="office-grid2">' +
-      '<div><label>المزود</label><select id="ocMode"><option value="auto">تلقائي (مفاتيحك أنت فقط)</option><option value="local">محلي — داخل المتصفح (WebGPU أو CPU)</option><option value="zen">OpenCode Zen (مفتاحك أنت)</option><option value="groq">Groq (مفتاحك أنت)</option><option value="openrouter">OpenRouter (مفتاحك أنت)</option><option value="demo">بدون نموذج حي</option></select></div>' +
+      '<div><label>الوضع</label><select id="ocMode"><option value="auto">تلقائي (أفضل المتاح)</option><option value="local">محلي - على جهازك (WebGPU أو CPU)</option><option value="zen">OpenCode Zen (مفتاحك)</option><option value="groq">Groq (مفتاحك)</option><option value="openrouter">OpenRouter (مفتاحك)</option><option value="openai">OpenAI (مدفوع - مفتاحك)</option><option value="gemini">Google Gemini (Flash افتراضيًا - مفتاحك)</option><option value="demo">وضع العرض فقط</option></select></div>' +
       '<div><label>تفضيل النماذج المجانية</label><select id="ocFree"><option value="true">نعم — مجاني حيث عُرف</option><option value="false">اعرض كل النماذج المتاحة</option></select></div>' +
       '</div>' +
       '<div id="ocBrowserBox" class="office-browser-box">' +
@@ -313,6 +313,18 @@
       '<div><label>مفتاح OpenRouter</label><input id="ocOrKey" type="password" placeholder="اتركه فارغاً للإبقاء على المفتاح المحفوظ" /><button class="office-btn tiny" data-disconnect="openrouter" type="button">فصل OpenRouter</button></div>' +
       '<div><label>النموذج من القائمة الحية</label><select id="ocOrModel"><option value="">اختبر الاتصال أولاً</option></select></div>' +
       '</div>' +
+      '<div class="office-grid2">' +
+      '<div><label>مفتاح OpenAI (مدفوع بالاستخدام)</label><input id="ocOpenaiKey" type="password" placeholder="اتركه فارغاً للإبقاء على المفتاح المحفوظ" /><button class="office-btn tiny" data-disconnect="openai" type="button">فصل OpenAI</button></div>' +
+      '<div><label>عنوان OpenAI</label><input id="ocOpenaiBase" type="text" /><label>النموذج من القائمة الحية</label><select id="ocOpenaiModel"><option value="">اختبر الاتصال أولاً</option></select></div>' +
+          '<div><label>مفتاح Google Gemini</label><input id="ocGeminiKey" type="password" placeholder="الصق مفتاح Gemini (AIza... أو AQ...) وسيُحفظ محليًا مشفّرًا" /><button class="office-btn tiny" data-disconnect="gemini" type="button">فصل Gemini</button></div>' +
+          '<div><label>رابط Gemini API</label><input id="ocGeminiBase" type="text" /><label>نموذج Gemini في الوضع التلقائي</label><select id="ocGeminiModel"><option value="">اكتشاف النماذج أولًا</option></select><p class="mini-note" style="margin:6px 0 0;">ملاحظة: تصنيف "مجاني" هنا تقدير بالاسم (Flash). مفتاح من مشروع Google مفعّل عليه الفوترة قد يُحاسَب حتى على هذه النماذج.</p></div>' +
+      '</div>' +
+      '<div class="office-grid2">' +
+      '<div><label>سقف الإنفاق الشهري على النماذج (USD — 0 = بلا سقف)</label><input id="ocBudgetUsd" type="number" min="0" step="0.5" inputmode="decimal" /></div>' +
+      '<div><label>سقف الإنفاق اليومي على النماذج (USD — 0 = بلا سقف)</label><input id="ocDailyBudgetUsd" type="number" min="0" step="0.5" inputmode="decimal" /></div>' +
+      '<div><label>حد طول الطلب (حرف)</label><input id="ocMaxChars" type="number" min="2000" max="200000" step="1000" inputmode="numeric" /></div>' +
+      '</div>' +
+      '<div id="ocBudgetStatus" class="office-status quota">لم يُضبط سقف إنفاق بعد.</div>' +
       '<label>اسم بوت تيليجرام (بدون @)</label><input id="ocBot" type="text" placeholder="MD1_Office_bot" />' +
       '<div class="office-grid2">' +
       '<div><label>Supabase Relay URL (اختياري للإرسال التلقائي)</label><input id="ocRelay" type="text" placeholder="https://...supabase.co/functions/v1/office-relay" /></div>' +
@@ -323,12 +335,13 @@
       '<div><label>سر المزامنة (يُحفظ في متصفحك فقط)</label><input id="ocSyncSecret" type="password" /></div>' +
       '</div>' +
       '<label>تفعيل المزامنة السحابية</label><select id="ocSyncEnabled"><option value="false">معطّلة — هذا الجهاز فقط</option><option value="true">مفعّلة — تشفير AES-256-GCM قبل الإرسال</option></select>' +
+      '<div id="ocSyncState" class="office-status quota">جارٍ فحص حالة المزامنة…</div>' +
       '<div id="ocStatus" class="office-status">هذا الفحص يقرأ كتالوج النماذج فقط؛ لا يثبت أن النموذج قادر على الرد. استخدم «اختبار الكفاءة» في مختبر النماذج لطلب رد فعلي.</div>' +
       '<div id="ocQuota" class="office-status quota">📊 لم تُسجّل طلبات بعد.</div>' +
       '<label style="margin-top:16px;">🧪 مختبر النماذج — اختبار وتدريب قبل التعيين</label>' +
       '<p>اختبر النموذج على مهمة الدور، ثم درّبه بـ 3 تمارين ضبط توجيه (prompt calibration). النماذج التي تجتاز الاختبار فقط هي التي تُعيَّن تلقائياً. هذا لا يغيّر أوزان النموذج، بل يضبط طريقة توجيهه.</p>' +
       '<div class="office-grid2">' +
-      '<div><label>المزود المراد اختباره</label><select id="ocLabProvider"><option value="local">محلي — WebGPU</option><option value="zen">OpenCode Zen (مفتاحك)</option><option value="groq">Groq (مفتاحك)</option><option value="openrouter">OpenRouter (مفتاحك)</option></select></div>' +
+      '<div><label>المزود المراد اختباره</label><select id="ocLabProvider"><option value="local">محلي — WebGPU</option><option value="zen">OpenCode Zen (مفتاحك)</option><option value="groq">Groq (مفتاحك)</option><option value="openrouter">OpenRouter (مفتاحك)</option><option value="openai">OpenAI (مدفوع — مفتاحك)</option><option value="gemini">Google Gemini (Flash افتراضيًا — مفتاحك)</option></select></div>' +
       '<div><label>الدور</label><select id="ocLabRole">' + allAgents().map(function (a) { return '<option value="' + escAttr(a.id) + '">' + esc(a.avatar) + ' ' + esc(a.name) + '</option>'; }).join('') + '</select></div>' +
       '</div>' +
       '<label>النموذج بالضبط</label><input id="ocLabModel" type="text" placeholder="اختر مزوداً لملء النموذج تلقائياً" />' +
@@ -341,7 +354,7 @@
       '<div id="ocSecOut" class="office-status quota">🛡️ لم يُجرَ فحص أمني بعد.</div>' +
       '<label style="margin-top:16px;">توزيع الأدوار على النماذج</label>' +
       '<div id="ocModels">' + agentOptions + '</div>' +
-      '<div class="office-actions"><button class="office-btn primary" id="ocSave">حفظ وإعادة الاتصال</button><button class="office-btn" id="ocTest">فحص المفتاح والنماذج</button><button class="office-btn" id="ocSyncPull">☁️ سحب الحالة</button><button class="office-btn" id="ocSyncPush">⬆️ رفع الحالة</button><button class="office-btn" id="ocClose">إغلاق</button></div>' +
+      '<div class="office-actions"><button class="office-btn primary" id="ocSave">حفظ وإعادة الاتصال</button><button class="office-btn" id="ocTest">فحص المفتاح والنماذج</button><button class="office-btn" id="ocSyncTest">🔄 اختبار المزامنة</button><button class="office-btn" id="ocSyncPull">☁️ سحب الحالة</button><button class="office-btn" id="ocSyncPush">⬆️ رفع الحالة</button><button class="office-btn" id="ocClose">إغلاق</button></div>' +
       '<label style="margin-top:18px;">🔐 رابط السر عبر تيليجرام</label>' +
       '<p>أنشئ رمزاً وأرسله للبوت. سيرد البوت برمز موقّع يفتح الصفحة لمدة 6 ساعات كحد أقصى ويرتبط بمحادثتك.</p>' +
       '<div class="office-token-box"><input id="ocSecretLink" type="text" readonly placeholder="اضغط إنشاء" /><button class="office-btn" id="ocMakeSecret">إنشاء</button><button class="office-btn" id="ocCopySecret">نسخ</button></div>' +
@@ -564,8 +577,15 @@
     maskKey('ocZenKey', 'zenKey');
     maskKey('ocGroqKey', 'groqKey');
     maskKey('ocOrKey', 'openrouterKey');
+    maskKey('ocOpenaiKey', 'openaiKey');
+  maskKey('ocGeminiKey', 'geminiKey');
     q('ocZenBase').value = settings.zenBase;
     q('ocGroqBase').value = settings.groqBase;
+    q('ocOpenaiBase').value = settings.openaiBase;
+  if (q('ocGeminiBase')) q('ocGeminiBase').value = settings.geminiBase || 'https://generativelanguage.googleapis.com/v1beta';
+    q('ocBudgetUsd').value = String(num(settings.monthlyBudgetUsd, 0));
+    q('ocDailyBudgetUsd').value = String(num(settings.dailyBudgetUsd, 0));
+    q('ocMaxChars').value = String(num(settings.maxRequestChars, 24000));
     q('ocBot').value = settings.telegramBot;
     q('ocRelay').value = settings.relayUrl;
     q('ocWaTo').value = settings.whatsappTo || '';
@@ -590,10 +610,14 @@
       var pool = ids.filter(isTalkModelId);
       var g = liveOptions(providerCache.groq, settings.groqModel);
       var o = liveOptions(providerCache.openrouter, settings.openrouterModel);
+      var ai = liveOptions(providerCache.openai, settings.openaiModel);
       if (q('ocGroqModel')) q('ocGroqModel').innerHTML = g.html;
       if (q('ocOrModel')) q('ocOrModel').innerHTML = o.html;
+      if (q('ocOpenaiModel')) q('ocOpenaiModel').innerHTML = ai.html;
+  var gm = liveOptions(providerCache.gemini, settings.geminiModel);
+  if (q('ocGeminiModel')) q('ocGeminiModel').innerHTML = gm.html;
       var lab = q('ocLabProvider') ? q('ocLabProvider').value : 'local';
-      var labCache = lab === 'local' ? providerCache.local : lab === 'zen' ? providerCache.zen : lab === 'groq' ? providerCache.groq : providerCache.openrouter;
+      var labCache = lab === 'local' ? providerCache.local : lab === 'zen' ? providerCache.zen : lab === 'groq' ? providerCache.groq : lab === 'openai' ? providerCache.openai : providerCache.openrouter;
       if (q('ocLabModel')) q('ocLabModel').innerHTML = liveOptions(labCache, q('ocLabModel').value).html;
       modal.querySelectorAll('select[data-model-for]').forEach(function (sel) {
         var agentId = sel.getAttribute('data-model-for');
@@ -616,8 +640,15 @@
       settings.browserAutoLoad = Boolean(q('ocBrowserAutoLoad').checked);
       settings.zenBase = q('ocZenBase').value.trim() || 'https://opencode.ai/zen/v1';
       settings.groqBase = q('ocGroqBase').value.trim() || 'https://api.groq.com/openai/v1';
+      settings.openaiBase = q('ocOpenaiBase').value.trim() || 'https://api.openai.com/v1';
       settings.groqModel = q('ocGroqModel').value.trim() || '';
       settings.openrouterModel = q('ocOrModel').value.trim() || '';
+      settings.openaiModel = q('ocOpenaiModel').value.trim() || '';
+  if (q('ocGeminiBase')) settings.geminiBase = q('ocGeminiBase').value.trim() || settings.geminiBase;
+  if (q('ocGeminiModel')) settings.geminiModel = q('ocGeminiModel').value.trim() || '';
+      settings.monthlyBudgetUsd = Math.max(0, num(q('ocBudgetUsd').value, 0));
+      settings.dailyBudgetUsd = Math.max(0, num(q('ocDailyBudgetUsd') ? q('ocDailyBudgetUsd').value : 0, 0));
+      settings.maxRequestChars = Math.min(200000, Math.max(2000, num(q('ocMaxChars').value, 24000)));
       settings.telegramBot = q('ocBot').value.trim().replace(/^@/, '');
       settings.relayUrl = q('ocRelay').value.trim();
       settings.whatsappTo = q('ocWaTo').value.trim();
@@ -632,6 +663,8 @@
       take('ocZenKey', 'zenKey');
       take('ocGroqKey', 'groqKey');
       take('ocOrKey', 'openrouterKey');
+      take('ocOpenaiKey', 'openaiKey');
+  take('ocGeminiKey', 'geminiKey');
       take('ocSyncSecret', 'syncSecret');
       /* Only an explicit user change updates an override. */
       modal.querySelectorAll('select[data-model-for]').forEach(function (sel) {
@@ -641,8 +674,9 @@
         else delete settings.modelOverrides[agentId];
       });
       saveSettings();
+      renderSyncBanner();
       providerCache.cloud = null; providerCache.local = null; providerCache.zen = null;
-      providerCache.groq = null; providerCache.openrouter = null;
+      providerCache.groq = null; providerCache.openrouter = null; providerCache.openai = null;
       if (changed && runtimeVault.key) {
         pendingSecretWrite = persistSecrets();
       } else if (changed && !runtimeVault.key) {
@@ -680,10 +714,27 @@
         return k + ' → ' + num(u.calls, 0) + ' طلب / ' + num(u.tokens, 0) + ' tok' + left +
           (u.lastError ? '\n   ⚠️ ' + String(u.lastError).slice(0, 120) : '');
       });
-      var syncLine = syncConfigured()
-        ? '\n☁️ المزامنة مفعّلة — الإصدار ' + num(settings.syncVersion, 0)
-        : '\n☁️ المزامنة معطّلة (هذا الجهاز فقط)';
+      var syncLine = '\n' + syncStatusLine();
       q('ocQuota').textContent = (lines.length ? lines.join('\n') : '📊 لم تُسجّل طلبات بعد.') + syncLine;
+      renderSyncState();
+      var bs = budgetStatus(), budgetEl = q('ocBudgetStatus');
+      if (budgetEl) {
+        budgetEl.textContent = bs.budgetUsd > 0
+          ? '💵 الإنفاق: $' + bs.spentUsd.toFixed(4) + ' من سقف $' + bs.budgetUsd.toFixed(2) + ' — المتاح $' + Number(bs.remainingUsd || 0).toFixed(4) + (bs.exhausted ? ' ⛔ السقف مستنفد؛ الطلبات موقوفة.' : '')
+          : '💵 لا يوجد سقف شهري (0 = بلا سقف). OpenAI مدفوع؛ يُنصح بضبط سقف قبل استخدامه.';
+        budgetEl.className = 'office-status quota' + (bs.exhausted ? ' err' : '');
+      }
+    }
+
+    function renderSyncState() {
+      var el = q('ocSyncState');
+      if (!el) return;
+      var s = syncStatusInfo();
+      el.textContent = syncStatusLine();
+      el.className = 'office-status quota' + (s.configured ? ' ok' : (s.enabled ? ' err' : ''));
+      el.title = s.configured
+        ? 'آخر نجاح: ' + (s.lastAt || 'لم يحدث بعد') + (s.lastError ? ' | آخر خطأ: ' + s.lastError : '')
+        : s.nextStep || '';
     }
 
     async function test(opts) {
@@ -700,33 +751,36 @@
       var keyCheckPromise = secret('openrouterKey')
         ? verifyOpenRouterKey()
         : Promise.resolve({ status: 'missing', httpStatus: null });
-      Promise.all([listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true), listCloudModels(true), keyCheckPromise]).then(function (r) {
-        status('جارٍ تجربة رد فعلي من كل مزود...', '');
-        return Promise.all([liveProbe('zen', r[1]), liveProbe('groq', r[2]), liveProbe('openrouter', r[3])]).then(function (p) { r.probes = p; return r; });
+      Promise.all([listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true), listOpenAiModels(true), listGeminiModels(true), listCloudModels(true), keyCheckPromise]).then(function (r) {
+        status('جارٍ فحص الاتصال والنماذج...', '');
+        return Promise.all([liveProbe('zen', r[1]), liveProbe('groq', r[2]), liveProbe('openrouter', r[3]), liveProbe('openai', r[4]), liveProbe('gemini', r[5])]).then(function (p) { r.probes = p; return r; });
       }).then(function (r) {
         var mode = currentMode();
         var probeLines = (r.probes || []).filter(function (x) { return !x.skipped; }).map(function (x) { return x.text; });
-        var probeLine = probeLines.length ? '\n🧪 اختبار رد فعلي:\n' + probeLines.join('\n') : '';
-        var listing = mode === 'cloud' ? r[4] : mode === 'zen' ? r[1] : mode === 'groq' ? r[2] : mode === 'openrouter' ? r[3] : r[0];
-        if (mode === 'demo') { status('وضع بدون نموذج: الواجهة تعمل بدون نموذج.', ''); fillModels([], []); return; }
-        var localLabel = r[0].quick ? 'وضع سريع آمن — بلا نموذج أو رد حي' : providerConnectionLabel('local', r[0].connected, null, providerChatHealth.local);
-        var providerLine = 'Cloud: معطّل (مفاتيحك أنت فقط)' +
-          ' · محلي WebGPU: ' + localLabel +
-          ' · Zen: ' + providerConnectionLabel('zen', r[1].connected, null, providerChatHealth.zen) +
-          ' · Groq: ' + providerConnectionLabel('groq', r[2].connected, null, providerChatHealth.groq) + (r[2].connected ? ' (' + r[2].models.length + ' نموذج)' : '') +
-          ' · OpenRouter: ' + providerConnectionLabel('openrouter', r[3].connected, r[5], providerChatHealth.openrouter) + (r[3].connected ? ' (' + r[3].models.length + ' نموذج)' : '');
-        var vaultLine = vaultStatus().needsUnlock ? '\n🔐 الخزنة مقفلة — افتحها لتفعيل المفاتيح.' : '';
+        var probeLine = probeLines.length ? '\nاختبار دردشة حقيقي:\n' + probeLines.join('\n') : '';
+        var listing = mode === 'cloud' ? r[6] : mode === 'zen' ? r[1] : mode === 'groq' ? r[2] : mode === 'openrouter' ? r[3] : mode === 'openai' ? r[4] : mode === 'gemini' ? r[5] : r[0];
+        if (mode === 'demo') { status('وضع العرض: بدون اتصال حقيقي.', ''); fillModels([], []); return; }
+        var localLabel = r[0].quick ? 'محلي جاهز (وضع سريع)' : providerConnectionLabel('local', r[0].connected, null, providerChatHealth.local);
+        var providerLine = 'Cloud: معطل' +
+          ' | Local: ' + localLabel +
+          ' | Zen: ' + providerConnectionLabel('zen', r[1].connected, null, providerChatHealth.zen) +
+          ' | Groq: ' + providerConnectionLabel('groq', r[2].connected, null, providerChatHealth.groq) + (r[2].connected ? ' (' + r[2].models.length + ')' : '') +
+          ' | OpenRouter: ' + providerConnectionLabel('openrouter', r[3].connected, r[7], providerChatHealth.openrouter) + (r[3].connected ? ' (' + r[3].models.length + ')' : '') +
+          ' | OpenAI: ' + providerConnectionLabel('openai', r[4].connected, null, providerChatHealth.openai) + (r[4].connected ? ' (' + r[4].models.length + ')' : '') +
+          ' | Gemini: ' + providerConnectionLabel('gemini', r[5].connected, null, providerChatHealth.gemini) + (r[5].connected ? ' (' + r[5].models.length + ')' : '');
+        var vaultLine = vaultStatus().needsUnlock ? '\nالخزنة مقفلة — افتحها أولًا.' : '';
         if (!listing.connected && !(mode === 'local' && r[0].quick)) {
-          status('تعذر الوصول إلى كتالوج المزود المختار: ' + (listing.error || 'تحقق من إعداد المزود.') + '\n' + providerLine + vaultLine, 'err'); fillModels([], []); return;
+          status('فشل الاتصال بالمزوّد الحالي: ' + (listing.error || 'خطأ غير معروف.') + '\n' + providerLine + vaultLine, 'err'); fillModels([], []); return;
         }
         var free = listing.free || [];
         var health = providerChatHealth[mode];
-        var primaryState = mode === 'local' && r[0].quick ? localLabel : providerConnectionLabel(mode, listing.connected, mode === 'openrouter' ? r[5] : null, health);
+        var primaryState = mode === 'local' && r[0].quick ? localLabel : providerConnectionLabel(mode, listing.connected, mode === 'openrouter' ? r[7] : null, health);
         var healthRecent = health && Date.now() - Number(health.at || 0) < 15 * 60 * 1000;
-        var statusClass = mode === 'openrouter' && r[5].status === 'rejected' || healthRecent && health.ok === false ? 'err' : healthRecent && health.ok === true ? 'ok' : '';
-        status(primaryState + '\n📚 الكتالوج: ' + listing.models.length + ' نموذج، منها ' + free.length + ' مجاني.' +
-          '\n' + (free.length ? 'المجاني: ' + free.slice(0, 8).join(', ') + (free.length > 8 ? '…' : '') : 'لا توجد أسعار منشورة؛ القائمة من كتالوج المزود.') +
-          '\n' + providerLine + vaultLine + probeLine + '\nالعنوان: ' + (listing.base || ''), statusClass);
+        var statusClass = (mode === 'openrouter' && r[7] && r[7].status === 'rejected') || (healthRecent && health.ok === false) ? 'err' : (healthRecent && health.ok === true ? 'ok' : '');
+        var geminiBillingNote = (mode === 'gemini') ? '\nتنبيه: "المجاني" تقديري بالاسم (Flash). مفتاح من مشروع Google مفعّل عليه الفوترة قد يُحاسَب.' : '';
+        status(primaryState + '\nالنماذج: ' + listing.models.length + ' | مجاني: ' + free.length +
+          '\n' + (free.length ? 'المجانية: ' + free.slice(0, 8).join(', ') + (free.length > 8 ? '...' : '') : 'لا توجد نماذج مجانية مرصودة.') +
+          '\n' + providerLine + vaultLine + geminiBillingNote + probeLine + '\nالمصدر: ' + (listing.base || ''), statusClass);
         fillModels(listing.models, free);
       }).then(renderQuota);
     }
@@ -737,6 +791,8 @@
       var live = (cache && (cache.free && cache.free.length ? cache.free : (cache.models || []).map(function (m) { return m.id; }))) || [];
       if (provider === 'groq' && settings.groqModel && live.indexOf(settings.groqModel) !== -1) return settings.groqModel;
       if (provider === 'openrouter' && settings.openrouterModel && live.indexOf(settings.openrouterModel) !== -1) return settings.openrouterModel;
+      if (provider === 'openai' && settings.openaiModel && live.indexOf(settings.openaiModel) !== -1) return settings.openaiModel;
+      if (provider === 'gemini' && settings.geminiModel && live.indexOf(settings.geminiModel) !== -1) return settings.geminiModel;
       return live[0] || '';
     }
     q('ocLabProvider').onchange = function () { q('ocLabModel').value = labDefaultModel(q('ocLabProvider').value); };
@@ -809,7 +865,7 @@
     window.addEventListener('mdm1-vault-change', function () {
       if (document.body.contains(modal)) {
         secOut(vaultSecLine());
-        maskKey('ocZenKey', 'zenKey'); maskKey('ocGroqKey', 'groqKey'); maskKey('ocOrKey', 'openrouterKey');
+        maskKey('ocZenKey', 'zenKey'); maskKey('ocGroqKey', 'groqKey'); maskKey('ocOrKey', 'openrouterKey'); maskKey('ocOpenaiKey', 'openaiKey'); maskKey('ocGeminiKey', 'geminiKey');
       }
     });
     q('ocSecLock').onclick = function () { lockVault(); secOut(vaultSecLine()); };
@@ -821,7 +877,7 @@
       btn.onclick = function () {
         var p = btn.getAttribute('data-disconnect');
         if (!window.confirm('فصل ' + p + ' وحذف مفتاحه من الخزنة؟')) return;
-        disconnectProvider(p).then(function () { secOut(vaultSecLine()); maskKey(p === 'zen' ? 'ocZenKey' : p === 'groq' ? 'ocGroqKey' : 'ocOrKey', p + 'Key'); });
+        disconnectProvider(p).then(function () { secOut(vaultSecLine()); maskKey(p === 'zen' ? 'ocZenKey' : p === 'groq' ? 'ocGroqKey' : p === 'openai' ? 'ocOpenaiKey' : p === 'gemini' ? 'ocGeminiKey' : 'ocOrKey', p + 'Key'); });
       };
     });
     function showEngine() {
@@ -928,6 +984,17 @@
           out.textContent = '❌ فشل الإرسال: ' + e.message;
           out.className = 'office-status err';
         });
+    };
+    q('ocSyncTest').onclick = function () {
+      readForm();
+      status('جارٍ اختبار المزامنة: رفع ثم سحب…', '');
+      syncTest().then(function (r) {
+        status(r.message, r.ok ? 'ok' : 'err');
+        if (r.ok && r.pulled && r.pulled.applied) showSyncRollback();
+        renderQuota();
+        renderSyncState();
+        renderSyncBanner();
+      });
     };
     q('ocSyncPull').onclick = function () {
       readForm();
@@ -1037,10 +1104,10 @@
     }
     function store(field, label, value) {
       var changed = setSecret(field, value);
-      providerCache.cloud = null; providerCache.groq = null; providerCache.openrouter = null; providerCache.zen = null;
+      providerCache.cloud = null; providerCache.groq = null; providerCache.openrouter = null; providerCache.zen = null; providerCache.openai = null;
       /* A newly saved/replaced key must not inherit a previous provider failure
          cooldown. Force a fresh model list and real chat probe after vault commit. */
-      var providerId = field === 'groqKey' ? 'groq' : field === 'openrouterKey' ? 'openrouter' : field === 'zenKey' ? 'zen' : '';
+      var providerId = field === 'groqKey' ? 'groq' : field === 'openrouterKey' ? 'openrouter' : field === 'zenKey' ? 'zen' : field === 'openaiKey' ? 'openai' : '';
       if (providerId && typeof clearChatHealth === 'function') clearChatHealth(providerId);
       q('ccKeyInput').value = '';
       q('ccKeyChoice').style.display = 'none';
@@ -1059,7 +1126,7 @@
         }
         say('⏳ تم حفظ مفتاح ' + label + '. جارٍ تحديث كتالوج النماذج واختبار التوليد الفعلي...', '');
         showToast('تم حفظ مفتاح ' + label + ' بأمان؛ جارٍ اختبار عمله.', 'ok');
-        var listFn = providerId === 'groq' ? listGroqModels : providerId === 'openrouter' ? listOpenRouterModels : providerId === 'zen' ? listZenModels : null;
+        var listFn = providerId === 'groq' ? listGroqModels : providerId === 'openrouter' ? listOpenRouterModels : providerId === 'openai' ? listOpenAiModels : providerId === 'gemini' ? listGeminiModels : providerId === 'zen' ? listZenModels : null;
         if (!listFn) {
           say('✅ تم حفظ مفتاح ' + label + ' داخل الخزنة المشفّرة.', 'ok');
           return result;
@@ -1109,7 +1176,7 @@
     }
     q('ccTest').onclick = function () {
       var btn = q('ccTest'); btn.disabled = true; btn.textContent = '⏳ جارٍ الاختبار...';
-      var jobs = [['zen', listZenModels], ['groq', listGroqModels], ['openrouter', listOpenRouterModels]].filter(function (j) {
+      var jobs = [['zen', listZenModels], ['groq', listGroqModels], ['openrouter', listOpenRouterModels], ['openai', listOpenAiModels], ['gemini', listGeminiModels]].filter(function (j) {
         return secret(j[0] + 'Key');
       });
       if (!jobs.length) { btn.disabled = false; btn.textContent = '🧪 اختبر المفاتيح المحفوظة'; say('لا توجد مفاتيح محفوظة لاختبارها.', 'err'); return; }
@@ -1250,8 +1317,10 @@
   }
 
   /* Read-only cloud worker monitor. Uses only the owner's relay JWT and the
-     public GitHub Actions API. No provider keys, worker secret, or encrypted
-     state blob is ever returned to the UI. */
+     committed asset-status report (collected server-side every 6 hours).
+     The browser must never call api.github.com: unauthenticated calls answer
+     HTTP 403 once the shared rate limit is spent. No provider keys, worker
+     secret, or encrypted state blob is ever returned to the UI. */
   function cloudMonitor() {
     var tasksPromise = (typeof queueAiList === 'function')
       ? queueAiList()
@@ -1261,12 +1330,24 @@
       ? secureRelay('state_get', { since: Number.MAX_SAFE_INTEGER })
       : Promise.resolve({ ok: false });
     statePromise = statePromise.catch(function (e) { return { ok: false, error: (e && e.message) || String(e) }; });
-    var runsPromise = (window.fetch
-      ? window.fetch('https://api.github.com/repos/md1god/MDM1.org/actions/workflows/office-ai-worker-background.yml/runs?per_page=100', { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } })
-      : Promise.reject(new Error('fetch unavailable')))
-      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('GitHub HTTP ' + r.status)); })
-      .then(function (j) { return { ok: true, runs: Array.isArray(j && j.workflow_runs) ? j.workflow_runs : [] }; })
-      .catch(function (e) { return { ok: false, error: (e && e.message) || String(e), runs: [] }; });
+    var runsPromise = Promise.resolve()
+      .then(function () {
+        var fetcher = (typeof nativeFetch === 'function') ? nativeFetch : window.fetch;
+        if (!fetcher) throw new Error('fetch unavailable');
+        return fetcher('/data/asset-status.json', { cache: 'no-store' });
+      })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('تقرير حالة العامل HTTP ' + r.status)); })
+      .then(function (j) {
+        var night = j && j.night_shift;
+        var nightShift = night && night.summary ? {
+          path: String(night.path || 'docs/shift/report.md'),
+          updatedAt: String(night.updated_at || ''),
+          summary: String(night.summary || '')
+        } : null;
+        if (j && j.worker_runs_error) return { ok: false, error: String(j.worker_runs_error), runs: [], nightShift: nightShift };
+        return { ok: true, runs: Array.isArray(j && j.worker_runs) ? j.worker_runs : [], nightShift: nightShift };
+      })
+      .catch(function (e) { return { ok: false, error: (e && e.message) || String(e), runs: [], nightShift: null }; });
     return Promise.all([tasksPromise, statePromise, runsPromise]).then(function (all) {
       var taskReply = all[0] || {}, stateReply = all[1] || {}, runReply = all[2] || {};
       var rows = Array.isArray(taskReply.tasks) ? taskReply.tasks : [];
@@ -1292,17 +1373,24 @@
       var workflowRuns = Array.isArray(runReply.runs) ? runReply.runs : [];
       var firstRun = workflowRuns[0] || null;
       var firstScheduledRun = workflowRuns.find(function (run) { return run && run.event === 'schedule'; }) || null;
-      var lastRun = firstRun ? {
-        id: firstRun.id,
-        event: firstRun.event,
-        status: firstRun.status,
-        conclusion: firstRun.conclusion,
-        createdAt: firstRun.created_at,
-        htmlUrl: firstRun.html_url,
-        failureReason: firstRun.conclusion === 'failure'
-          ? (failed && failed.result && failed.result.error ? String(failed.result.error) : 'فشل تشغيل العامل؛ راجع سجل التشغيل على GitHub.')
-          : ''
-      } : { failureReason: runReply.error || '' };
+      function runShape(run) {
+        if (!run) return null;
+        return {
+          id: run.id, event: run.event, status: run.status, conclusion: run.conclusion,
+          createdAt: run.created_at, htmlUrl: run.html_url,
+          failureReason: run.conclusion === 'failure'
+            ? (failed && failed.result && failed.result.error ? String(failed.result.error) : 'فشل تشغيل العامل؛ راجع سجل التشغيل على GitHub.')
+            : ''
+        };
+      }
+      var completed = workflowRuns.filter(function (r) { return r && r.status === 'completed'; });
+      var lastOkRun = completed.filter(function (r) { return r.conclusion === 'success'; })[0] || null;
+      var lastFailRun = completed.filter(function (r) { return r.conclusion === 'failure'; })[0] || null;
+      /* A failure older than a day with nothing newer is history, not "current":
+         the workflow was retired on 2026-12-06, so its last runs are frozen. */
+      var failOlderThan24h = lastFailRun ? (Date.now() - (Date.parse(lastFailRun.created_at) || 0) > 86400000) : false;
+      var failSuperseded = lastFailRun && lastOkRun ? (Date.parse(lastOkRun.created_at) || 0) >= (Date.parse(lastFailRun.created_at) || 0) : false;
+      var lastRun = runShape(firstRun) || { failureReason: runReply.error || '' };
       var lastScheduledRun = firstScheduledRun ? {
         id: firstScheduledRun.id,
         status: firstScheduledRun.status,
@@ -1315,6 +1403,10 @@
         tasks: rows,
         counts: counts,
         lastRun: lastRun,
+        lastOkRun: runShape(lastOkRun),
+        lastFailRun: runShape(lastFailRun),
+        failStale: Boolean(failOlderThan24h && !failSuperseded),
+        nightShift: runReply.nightShift || null,
         lastScheduledRun: lastScheduledRun,
         scheduleRunsScanned: workflowRuns.length,
         lastSyncAt: stateReply.updated_at || null,
@@ -1328,11 +1420,39 @@
     });
   }
 
+  /* A broken cloud sync must be visible, not a vague error in a modal nobody
+     opens. One fixed strip at the bottom names the exact blocker and opens the
+     settings panel on click; it disappears the moment sync is healthy. */
+  function renderSyncBanner() {
+    var s = syncStatusInfo();
+    var el = document.getElementById('officeSyncBanner');
+    var show = s.enabled && !s.configured;
+    if (!show) { if (el) el.remove(); return; }
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'officeSyncBanner';
+      el.setAttribute('role', 'status');
+      el.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:9998;background:#7c2d12;color:#fff;padding:9px 14px;font:13px/1.6 system-ui,-apple-system,Segoe UI,Tahoma;direction:rtl;text-align:right;box-shadow:0 -2px 10px rgba(0,0,0,.45);display:flex;gap:10px;align-items:center;justify-content:space-between;';
+      document.body.appendChild(el);
+    }
+    el.innerHTML = '';
+    var text = document.createElement('span');
+    text.textContent = syncStatusLine();
+    el.appendChild(text);
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = 'افتح الإعدادات';
+    btn.style.cssText = 'background:#fff;color:#7c2d12;border:0;border-radius:6px;padding:4px 10px;font:inherit;cursor:pointer;white-space:nowrap;';
+    btn.onclick = function () { if (typeof openConnectCenter === 'function') openConnectCenter(); };
+    el.appendChild(btn);
+  }
+
   function boot() {
     injectStyles();
     watchAuth();
     buildLockScreen();
     autoUnlockForGoogle();
+    renderSyncBanner();
     /* Keys follow the Google account: restore missing ones, back up local ones. */
     (function () {
       var A = window.MDM1Auth, done = false;
@@ -1488,6 +1608,9 @@
     telegramSecretLink: telegramSecretLink,
     telegramShareLink: telegramShareLink,
     relaySend: relaySend,
+    syncStatus: syncStatusInfo,
+    syncTest: syncTest,
+    renderSyncBanner: renderSyncBanner,
     authStatusLine: authStatusLine,
     assistant: {
       start: createAssistantSession,
@@ -1535,6 +1658,8 @@
     listCloudModels: listCloudModels,
     listGroqModels: listGroqModels,
     listOpenRouterModels: listOpenRouterModels,
+    listOpenAiModels: listOpenAiModels,
+    listGeminiModels: listGeminiModels,
     runBenchmark: runBenchmark,
     runTraining: runTraining,
     benchmarkScore: benchmarkScore,

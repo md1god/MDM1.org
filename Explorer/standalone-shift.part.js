@@ -33,9 +33,23 @@
   function notifyOn() {
     try { return typeof Notification !== 'undefined' && Notification.permission === 'granted' && settings.deviceNotify !== false; } catch (e) { return false; }
   }
+  /* One notification per event per day. The 60s debounce below only stopped
+     bursts; the same duty/approval re-fired on every render. Manual test
+     notifications are exempt so the owner can still check the permission. */
+  var NOTIFY_DAY_KEY = 'office.notify.day.v1';
+  function notifiedToday(tag) {
+    var key = String(tag || 'generic'), day = new Date().toISOString().slice(0, 10), seen = {};
+    try { seen = JSON.parse(localStorage.getItem(NOTIFY_DAY_KEY) || '{}') || {}; } catch (e) { seen = {}; }
+    Object.keys(seen).forEach(function (k) { if (String(seen[k]) !== day) delete seen[k]; });
+    if (seen[key] === day) return true;
+    seen[key] = day;
+    try { localStorage.setItem(NOTIFY_DAY_KEY, JSON.stringify(seen)); } catch (e) { /* storage full: still notify */ }
+    return false;
+  }
   function appNotify(title, body, tag) {
     if (!notifyOn()) return;
     var key = tag || title, now = Date.now();
+    if (key !== 'test' && notifiedToday(key)) return;
     if (notifyLast[key] && now - notifyLast[key] < 60000) return;
     notifyLast[key] = now;
     /* Land on the section the notification is about (approvals for anything
@@ -84,12 +98,17 @@
     });
   }
   function ledgerNumbers() {
-    var rev = 0, exp = 0, month = new Date().toISOString().slice(0, 7), mr = 0, me = 0;
+    var rev = 0, exp = 0, month = new Date().toISOString().slice(0, 7), mr = 0, me = 0, collectedRev = 0;
     (state.financialLedger || []).forEach(function (e) {
       var v = Number(e.amountUsd) || 0, m = String(e.date || '').slice(0, 7) === month;
-      if (e.type === 'expense') { exp += v; if (m) me += v; } else { rev += v; if (m) mr += v; }
+      if (e.type === 'expense') { exp += v; if (m) me += v; } else {
+        rev += v; if (m) mr += v;
+        /* Only entries proven collected count as money received. Manual or
+           project-acceptance entries are recorded revenue, not cash. */
+        if (e.collected === true || e.source === 'stripe_webhook' || /webhook Stripe/i.test(String(e.notes || ''))) collectedRev += v;
+      }
     });
-    return { rev: rev, exp: exp, mr: mr, me: me, n: (state.financialLedger || []).length };
+    return { rev: rev, exp: exp, mr: mr, me: me, collectedRev: collectedRev, n: (state.financialLedger || []).length };
   }
   var DUTIES = [
     { id: 'accountant-daily', agent: 'accountant', every: 'day', llm: true, run: function () {
@@ -339,6 +358,19 @@
         '<div class="promo-box"><div class="promo-head"><strong>🔔 إشعارات الجهاز</strong></div><small>' +
         (perm === 'granted' ? 'مفعّلة: ستصلك إشعارات بما أُنجز وبما يحتاج موافقتك.' : perm === 'denied' ? 'محظورة من المتصفح؛ فعّلها من إعدادات الموقع.' : perm === 'unsupported' ? 'غير مدعومة في هذا المتصفح.' : 'غير مفعّلة بعد.') + '</small>' +
         (perm === 'default' ? '<div class="ap-actions"><button type="button" class="btn btn-primary" id="shNotify">🔔 فعّل الإشعارات</button></div>' : '') + '</div>' +
+        '<div class="promo-box"><div class="promo-head"><strong>☕ إبقاء الشاشة مضاءة</strong></div><small>' +
+        (!wakeSupported() ? 'غير مدعوم في هذا المتصفح (يحتاج Chrome/Edge حديثًا).' : (wakeActive() ? 'مفعّل: الشاشة تبقى مضاءة ما دام التطبيق ظاهرًا.' : 'غير مفعّل. يبقى التطبيق مستيقظًا ما دامت الشاشة مضاءة والصفحة ظاهرة فقط؛ المتصفح نفسه لا يعمل للأبد في الخلفية.')) +
+        '</small>' + (wakeSupported() ? '<div class="ap-actions"><button type="button" class="btn ' + (wakeActive() ? 'btn-secondary' : 'btn-primary') + '" id="shWake">' + (wakeActive() ? '⏹ إيقاف إبقاء الشاشة' : '☕ تفعيل إبقاء الشاشة') + '</button></div>' : '') + '</div>' +
+        '<div class="promo-box"><div class="promo-head"><strong>📲 إشعارات الخلفية (Web Push)</strong></div><small>' +
+        (!pushSupported() ? 'غير مدعومة في هذا المتصفح (على iOS يجب تثبيت التطبيق على الشاشة الرئيسية أولًا).' :
+          (state.pushSubscription && state.pushSubscription.endpoint
+            ? 'مشترك على هذا الجهاز. الإرسال يتم من workflow «Office Web Push» بعد حفظ الاشتراك كسر في المستودع.'
+            : 'غير مشترك. تفعيلها يسمح بوصول إشعارات ولو كان المكتب مغلقًا.')) +
+        '</small>' + (pushSupported() ? '<div class="ap-actions">' +
+          (state.pushSubscription && state.pushSubscription.endpoint
+            ? '<button type="button" class="btn btn-secondary" id="shPushOff">إيقاف</button><button type="button" class="btn btn-secondary" id="shPushExport">⬇️ تصدير الاشتراك</button>'
+            : '<button type="button" class="btn btn-primary" id="shPushOn">📲 تفعيل</button>') +
+          '</div>' : '') + '</div>' +
         '<div class="promo-box"><div class="promo-head"><strong>☁️ الشغل على الخوادم (يعمل والتطبيق مقفول)</strong></div><div id="shCloud"><small>جارٍ الفحص...</small></div></div>' +
         '<div class="promo-box"><div class="promo-head"><strong>📋 المهام اليومية (' + s.llm + '/' + SHIFT_LLM_CAP + ' طلبات نموذج اليوم)</strong></div>' +
         DUTIES.map(function (d) { var ag = shiftAgent(d.agent); return '<div class="promo-lead"><span>' + esc(ag.avatar || '') + ' ' + esc(ag.name) + '<small>' + esc(d.id) + '</small></span><span>' + (s.done[d.id] === s.day ? '✅' : '⏳') + '</span></div>'; }).join('') + '</div>' +
@@ -350,10 +382,116 @@
       m.querySelector('#shNow').onclick = function () { if (!shiftBusy) shiftRunOne().then(draw); };
       shiftCloudStatus().then(function (rows) { var el = m.querySelector('#shCloud'); if (el) el.innerHTML = rows; });
       var nb = m.querySelector('#shNotify'); if (nb) nb.onclick = function () { askNotifyPermission().then(draw); };
+      var wb = m.querySelector('#shWake'); if (wb) wb.onclick = function () { toggleWake().then(draw); };
+      var pOn = m.querySelector('#shPushOn'); if (pOn) pOn.onclick = function () { enableWebPush().then(function () { draw(); }).catch(function (e) { if (typeof showToast === 'function') showToast('تعذر تفعيل إشعارات الخلفية: ' + (e.message || e), 'warn'); }); };
+      var pOff = m.querySelector('#shPushOff'); if (pOff) pOff.onclick = function () { disableWebPush().then(function () { draw(); }); };
+      var pExp = m.querySelector('#shPushExport'); if (pExp) pExp.onclick = function () { if (!exportPushSubscription() && typeof showToast === 'function') showToast('لا يوجد اشتراك للتصدير', 'warn'); };
     })();
   }
   function shiftInit() {
     var b = document.getElementById('shiftBtn'); if (b) b.onclick = openShift;
     window.setInterval(shiftTick, 20000);
     window.setTimeout(shiftTick, 8000);
+  }
+
+  /* ── screen wake lock (opt-in) ─────────────────────────────────────────────
+     Keeps the screen on only while the Office is visible and the owner turned
+     it on. A mobile browser still freezes a backgrounded tab: no web page can
+     run forever, so always-on work belongs to the server workers. ────────── */
+  var wakeSentinel = null;
+  function wakeSupported() {
+    return typeof navigator !== 'undefined' && Boolean(navigator.wakeLock) && typeof navigator.wakeLock.request === 'function';
+  }
+  function wakeActive() { return Boolean(wakeSentinel && !wakeSentinel.released); }
+  function releaseWake() {
+    if (!wakeSentinel) return Promise.resolve();
+    var s = wakeSentinel; wakeSentinel = null;
+    return Promise.resolve(s.release()).catch(function () {});
+  }
+  function acquireWake() {
+    if (!wakeSupported()) return Promise.reject(new Error('المتصفح لا يدعم إبقاء الشاشة مضاءة'));
+    return navigator.wakeLock.request('screen').then(function (sentinel) {
+      wakeSentinel = sentinel;
+      if (sentinel && typeof sentinel.addEventListener === 'function') {
+        sentinel.addEventListener('release', function () { if (wakeSentinel === sentinel) wakeSentinel = null; });
+      }
+      return sentinel;
+    });
+  }
+  function toggleWake() {
+    if (wakeActive()) { settings.keepAwake = false; saveSettings(); return releaseWake(); }
+    return acquireWake().then(function () { settings.keepAwake = true; saveSettings(); })
+      .catch(function (e) { if (typeof showToast === 'function') showToast('تعذر إبقاء الشاشة مضاءة: ' + (e.message || e), 'warn'); });
+  }
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible' && settings.keepAwake && !wakeActive()) acquireWake().catch(function () {});
+    });
+  }
+
+  /* ── real Web Push (opt-in) ────────────────────────────────────────────────
+     Subscribes this device through the Office service worker. The subscription
+     is kept locally and exported as JSON; the sender is the scheduled
+     "Office Web Push" workflow, which reads it from a repository secret. No
+     backend is invented: without a stored subscription nothing is delivered. */
+  var pushConfigCache = null;
+  function pushSupported() {
+    return typeof navigator !== 'undefined' && 'serviceWorker' in navigator &&
+      typeof window !== 'undefined' && 'PushManager' in window && 'Notification' in window;
+  }
+  function b64ToBytes(s) {
+    var pad = '='.repeat((4 - String(s).length % 4) % 4);
+    var raw = atob((String(s) + pad).replace(/-/g, '+').replace(/_/g, '/'));
+    var out = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+  function loadPushConfig() {
+    if (pushConfigCache) return Promise.resolve(pushConfigCache);
+    return nativeFetch('/data/push-config.json', { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (cfg) {
+      if (!cfg || !cfg.publicKey) throw new Error('مفتاح الإشعارات غير منشور');
+      pushConfigCache = cfg;
+      return cfg;
+    });
+  }
+  function pushSubscriptionJson(sub) {
+    var j = (sub && typeof sub.toJSON === 'function') ? sub.toJSON() : { endpoint: sub && sub.endpoint };
+    return { endpoint: String(j.endpoint || ''), keys: { p256dh: String((j.keys || {}).p256dh || ''), auth: String((j.keys || {}).auth || '') } };
+  }
+  function enableWebPush() {
+    if (!pushSupported()) return Promise.reject(new Error('الإشعارات الخلفية غير مدعومة في هذا المتصفح'));
+    return Notification.requestPermission().then(function (perm) {
+      if (perm !== 'granted') throw new Error('لم يُمنح إذن الإشعارات');
+      return Promise.all([navigator.serviceWorker.ready, loadPushConfig()]);
+    }).then(function (r) {
+      var reg = r[0], cfg = r[1];
+      return reg.pushManager.getSubscription().then(function (existing) {
+        if (existing) return existing;
+        return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(cfg.publicKey) });
+      });
+    }).then(function (sub) {
+      state.pushSubscription = pushSubscriptionJson(sub);
+      saveState();
+      return state.pushSubscription;
+    });
+  }
+  function disableWebPush() {
+    if (!pushSupported()) return Promise.resolve(false);
+    return navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); })
+      .then(function (sub) { return sub ? sub.unsubscribe() : true; })
+      .then(function () { state.pushSubscription = null; saveState(); return true; });
+  }
+  function exportPushSubscription() {
+    var sub = state.pushSubscription;
+    if (!sub || !sub.endpoint) return false;
+    var blob = new Blob([JSON.stringify(sub)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = 'office-push-subscription.json';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    return true;
   }

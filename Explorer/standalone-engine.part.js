@@ -166,7 +166,7 @@
     var revenue = b.revenueUsd == null ? 0 : Number(b.revenueUsd);
     if (!isFinite(revenue) || revenue < 0 || revenue > 1e9) return { error: 'revenueUsd invalid', status: 400 };
     if (next === 'accepted' && revenue > 0) {
-      state.financialLedger.push({ id: 'fin-' + uuid().slice(0, 8), type: 'revenue', title: tagValue('إيراد مشروع: ' + p.title, 'إيراد', 120), project: p.id, amountUsd: revenue, date: nowIso().slice(0, 10), notes: 'مسجّل عند قبول التسليم' });
+      state.financialLedger.push({ id: 'fin-' + uuid().slice(0, 8), type: 'revenue', title: tagValue('إيراد مشروع: ' + p.title, 'إيراد', 120), project: p.id, amountUsd: revenue, date: nowIso().slice(0, 10), collected: false, source: 'project_acceptance', notes: 'مسجّل عند قبول التسليم — ليس دليل تحصيل' });
     }
     p.status = next;
     p.history.push({ at: nowIso(), status: next });

@@ -65,5 +65,36 @@
       ledgerItemIds: ledgerItemIds
     };
   }
-  return { shouldQueueImmediately, canResolveApproval, linkedLedgerItems, prepareApprovedTask, shouldQuarantineLegacyAssistantTask };
+  /* What actually runs after the owner approves. kind:
+     task   = a real task is created/queued;
+     action = a concrete local/server action runs;
+     manual = nothing runs automatically; the owner must do it. */
+  var APPROVAL_OUTCOMES = {
+    request_execution: { kind: 'task', label: 'إنشاء مهمة في قائمة التنفيذ (إن كان ارتباط سجل الطلب صالحًا)' },
+    assistant_plan: { kind: 'task', label: 'إنشاء مهمة في قائمة التنفيذ (إن كان ارتباط سجل الطلب صالحًا)' },
+    task_execution: { kind: 'task', label: 'تحرير المهمة المرتبطة وإرسالها لمحرك الموظفين' },
+    project_decision: { kind: 'task', label: 'إنشاء مهمة تنفيذ في قائمة المهام' },
+    hire_agent: { kind: 'action', label: 'إضافة الموظف الجديد إلى الهيكل التنظيمي' },
+    update_skills: { kind: 'action', label: 'إضافة المهارات المعتمدة إلى ملف الموظف' },
+    research_report: { kind: 'action', label: 'اعتماد التقرير وتحميله كملف نصي (بدون نشر خارجي)' },
+    publish_marketing: { kind: 'manual', label: 'تجهيز نص النشر وتحميله كملف؛ النشر على المنصات خطوة يدوية' },
+    payment_link_create: { kind: 'action', label: 'إنشاء رابط Stripe Checkout فقط؛ لا يُسجّل إيراد قبل webhook مؤكد' },
+    launch_paid_campaign: { kind: 'manual', label: 'إطلاق الحملة المدفوعة يدويًا على منصة الإعلانات (لا إنفاق تلقائي)' },
+    broker_intent: { kind: 'action', label: 'تنفيذ نية الوسيط (مثل إرسال رسالة للمستخدم) عبر محرك التنفيذ المقيّد' },
+    send_message: { kind: 'manual', label: 'إرسال رسالة خارجية يحتاج موصلًا معتمدًا ومراجعة المحتوى' },
+    send_customer_message: { kind: 'manual', label: 'إرسال رسالة للعميل يحتاج موصلًا معتمدًا ومراجعة المحتوى' },
+    send_external_email: { kind: 'manual', label: 'إرسال بريد خارجي يحتاج موصلًا معتمدًا ومراجعة المحتوى' },
+    agent_proposal: { kind: 'manual', label: 'مراجعة بشرية؛ لا يوجد تنفيذ تلقائي' }
+  };
+  function approvalOutcome(actionType) {
+    var key = String(actionType || '');
+    var found = APPROVAL_OUTCOMES[key];
+    if (found) return { actionType: key, kind: found.kind, label: found.label };
+    return { actionType: key || 'unknown', kind: 'manual', label: 'لا يوجد تنفيذ تلقائي لهذا النوع؛ راجع الطلب ونفّذ الخطوة الخارجية بنفسك' };
+  }
+  function approvalOutcomeShort(actionType) {
+    var o = approvalOutcome(actionType);
+    return (o.kind === 'task' ? '🧩 مهمة: ' : o.kind === 'action' ? '⚙️ إجراء: ' : '✋ يدوي: ') + o.label;
+  }
+  return { shouldQueueImmediately, canResolveApproval, linkedLedgerItems, prepareApprovedTask, shouldQuarantineLegacyAssistantTask, approvalOutcome, approvalOutcomeShort };
 });
