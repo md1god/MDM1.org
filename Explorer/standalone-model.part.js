@@ -1,4 +1,4 @@
-  var providerCache = { cloud: null, cloudAt: 0, local: null, localAt: 0, zen: null, zenAt: 0, groq: null, groqAt: 0, openrouter: null, openrouterAt: 0 };
+  var providerCache = { cloud: null, cloudAt: 0, local: null, localAt: 0, zen: null, zenAt: 0, groq: null, groqAt: 0, openrouter: null, openrouterAt: 0, openai: null, openaiAt: 0, gemini: null, geminiAt: 0 };
   /* A provider can list models successfully yet be unable to execute a chat
      call from this origin (Zen/CORS). Track real chat health separately so the
      badge and auto fallback never advertise a provider that cannot generate. */
@@ -55,6 +55,13 @@
        must not disconnect every model belonging to this provider. */
     return !(h && h.blocked === true && Date.now() - h.at < 15 * 60 * 1000);
   }
+  /* Real proof a provider can chat: a recorded successful completion (probe
+     or generation) inside the same 6h freshness window the persisted health
+     already uses. A saved key or a model catalogue alone is not proof. */
+  function providerLiveProven(provider) {
+    var h = providerChatHealth[provider];
+    return Boolean(h && h.ok === true && Date.now() - h.at < 6 * 3600 * 1000 && chatUsable(provider));
+  }
   /* A browser-level failure ("Failed to fetch") on a chat POST means the provider
      refused or could not be reached from this page (typically a CORS-less error reply
      such as Zen's free-limit 429). Every other model of that provider will fail the
@@ -69,7 +76,7 @@
   }
   /* Providers that proved they can chat go first; unknown next; recently failed are skipped. */
   function autoProviderOrder() {
-    var base = ['zen', 'groq', 'openrouter'];
+    var base = ['zen', 'groq', 'openrouter', 'openai', 'gemini'];
     var proven = base.filter(function (m) { var h = providerChatHealth[m]; return h && h.ok === true && Date.now() - h.at < 6 * 3600 * 1000; });
     var rest = base.filter(function (m) { return proven.indexOf(m) === -1; });
     return proven.concat(rest);
@@ -402,10 +409,79 @@
   /* One tiny real generation probe tries several candidate models. A single exhausted model (429/402) must not
      mark the whole provider offline; only auth or browser-level failures are provider-wide. */
   function liveProbe(provider, listing) {
+    if (provider === 'gemini') {
+      var gKey = secret('geminiKey');
+      if (!gKey) return Promise.resolve({ provider: provider, skipped: true });
+      if (!listing || !listing.connected) {
+        var gCatalogError = 'تعذر تحميل النماذج' + (listing && listing.error ? ' (' + listing.error + ')' : '');
+        markChatHealth(provider, false, gCatalogError, false);
+        return Promise.resolve({ provider: provider, ok: false, text: 'Gemini: ' + gCatalogError });
+      }
+      var gPool = (listing.free && listing.free.length ? listing.free : (listing.models || []).map(function (m) { return m.id; }))
+        .filter(function (id, index, all) { return Boolean(id) && all.indexOf(id) === index; });
+      var gCandidates = [];
+      function addGeminiCandidate(id) { if (id && gPool.indexOf(id) !== -1 && gCandidates.indexOf(id) === -1) gCandidates.push(id); }
+      addGeminiCandidate(settings.geminiModel);
+      addGeminiCandidate('gemini-flash-latest');
+      addGeminiCandidate('gemini-2.0-flash');
+      addGeminiCandidate('gemini-2.5-flash');
+      gPool.slice(0, 5).forEach(addGeminiCandidate);
+      if (!gCandidates.length) {
+        var gNoModels = 'Gemini: لا توجد نماذج للاختبار.';
+        markChatHealth(provider, false, gNoModels, false);
+        return Promise.resolve({ provider: provider, ok: false, text: '✗ ' + gNoModels });
+      }
+      var gBase = String(settings.geminiBase || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '');
+      var gErrors = [];
+      function attemptGemini(index) {
+        if (index >= gCandidates.length) {
+          var gSummary = gErrors.slice(-3).join(' | ') || 'لم يصل رد صالح';
+          markChatHealth(provider, false, gSummary, false);
+          return Promise.resolve({ provider: provider, ok: false, text: '✗ Gemini: لم تنجح المحاولة. ' + gSummary });
+        }
+        var gModel = gCandidates[index];
+        return nativeFetch(gBase + '/models/' + encodeURIComponent(gModel) + ':generateContent', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-goog-api-key': gKey },
+          body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'رد: تم' }] }], generationConfig: { maxOutputTokens: 16, temperature: 0 } })
+        }).then(function (r) {
+          return r.text().then(function (raw) {
+            var j = safeJson(raw, {});
+            var parts = (((j.candidates || [])[0] || {}).content || {}).parts || [];
+            var text = parts.map(function (p) { return p && p.text ? String(p.text) : ''; }).join('').trim();
+            if (r.ok && text) {
+              markChatHealth(provider, true, null, false);
+              if (typeof currentMode === 'function' && currentMode() === provider) {
+                settings.lastProviderMode = provider;
+                settings.lastModel = gModel;
+                saveSettings();
+              }
+              return { provider: provider, ok: true, text: '✓ Gemini يعمل (' + gModel + ')' };
+            }
+            var msg = (j.error && j.error.message) || raw.slice(0, 160) || ('HTTP ' + r.status);
+            if (isProviderWideAuthFailure(r.status, raw) || (r.status === 400 && /api key not valid|api_key_invalid|invalid api key/i.test(String(msg)))) {
+              markChatHealth(provider, false, 'HTTP ' + r.status + ' ' + msg, true);
+              return { provider: provider, ok: false, text: '✗ Gemini: المفتاح مرفوض - ' + String(msg).slice(0, 140) };
+            }
+            gErrors.push(gModel + ': ' + (r.ok ? 'رد فارغ من النموذج' : 'HTTP ' + r.status + ' ' + msg));
+            return attemptGemini(index + 1);
+          });
+        }).catch(function (e) {
+          if (isNetworkError(e)) {
+            markChatHealth(provider, false, e.message, true);
+            return { provider: provider, ok: false, text: '? Gemini: ' + networkFailureText(provider) };
+          }
+          gErrors.push(gModel + ': ' + (e.message || String(e)));
+          return attemptGemini(index + 1);
+        });
+      }
+      return attemptGemini(0);
+    }
     var cfg = {
       zen: { url: settings.zenBase, key: secret('zenKey'), label: 'Zen' },
       groq: { url: settings.groqBase, key: secret('groqKey'), label: 'Groq' },
-      openrouter: { url: settings.openrouterBase, key: secret('openrouterKey'), label: 'OpenRouter' }
+      openrouter: { url: settings.openrouterBase, key: secret('openrouterKey'), label: 'OpenRouter' },
+      openai: { url: settings.openaiBase, key: secret('openaiKey'), label: 'OpenAI' }
     }[provider];
     if (!cfg || !cfg.key) return Promise.resolve({ provider: provider, skipped: true });
     if (!listing || !listing.connected) {
@@ -548,6 +624,73 @@
       });
     }
 
+
+  function listGeminiModels(force) {
+    if (!secret('geminiKey')) return Promise.resolve({ connected: false, models: [], free: [], base: settings.geminiBase, error: 'أدخل مفتاح Google Gemini (مجاني من AI Studio).' });
+    if (!force && providerCache.gemini && Date.now() - providerCache.geminiAt < 30000) return Promise.resolve(providerCache.gemini);
+    var base = String(settings.geminiBase || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '');
+    return nativeFetch(base + '/models?pageSize=200', {
+      headers: { 'x-goog-api-key': secret('geminiKey'), accept: 'application/json' },
+      cache: 'no-store'
+    }).then(function (r) {
+      if (!r.ok) throw new Error('Gemini HTTP ' + r.status);
+      return r.json();
+    }).then(function (j) {
+      var items = Array.isArray(j && j.models) ? j.models : [];
+      var models = items.filter(function (m) {
+        var methods = Array.isArray(m && m.supportedGenerationMethods) ? m.supportedGenerationMethods : [];
+        if (methods.indexOf('generateContent') === -1) return false;
+        var name = String(m.name || '').toLowerCase();
+        if (/image|tts|audio|video|embed|robotics|computer-use/.test(name)) return false;
+        return true;
+      }).map(function (m) {
+        var id = String(m.name || '').replace(/^models\//, '');
+        var label = String(m.displayName || id);
+        var lower = id.toLowerCase();
+        var free = /flash/.test(lower) && !/pro|ultra/.test(lower); // heuristic only
+        return { id: id, name: label, free: free, freeHeuristic: free };
+      });
+      var free = models.filter(function (m) { return m.free; }).map(function (m) { return m.id; });
+      var out = { connected: true, models: models, free: free, base: settings.geminiBase, error: null,
+        note: 'Gemini: "المجاني" تقدير بالاسم (Flash). مفتاح من مشروع Google مفعّل عليه الفوترة قد يُحاسَب حتى على هذه النماذج.' };
+      providerCache.gemini = out; providerCache.geminiAt = Date.now();
+      return out;
+    }).catch(function (e) {
+      var out = { connected: false, models: [], free: [], base: settings.geminiBase, error: e.message, corsHint: /failed to fetch|networkerror|load failed/i.test(String(e.message || '')) };
+      providerCache.gemini = out; providerCache.geminiAt = Date.now();
+      return out;
+    });
+  }
+  /* OpenAI is a first-class paid provider. Its /models catalog carries no
+     pricing, so no model is guessed "free": freeOnly mode never sends a
+     request here unless the owner turns it off. */
+  function listOpenAiModels(force) {
+    if (!secret('openaiKey')) return Promise.resolve({ connected: false, models: [], free: [], base: settings.openaiBase, error: 'أدخل مفتاح OpenAI (يُحفظ في متصفحك فقط).' });
+    if (!force && providerCache.openai && Date.now() - providerCache.openaiAt < 30000) return Promise.resolve(providerCache.openai);
+    return nativeFetch(settings.openaiBase.replace(/\/$/, '') + '/models', {
+      headers: { authorization: 'Bearer ' + secret('openaiKey'), accept: 'application/json' },
+      cache: 'no-store'
+    }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (j) {
+      var all = (j.data || []).filter(function (m) {
+        var id = String((m && m.id) || '');
+        return !/embedding|embed|tts|whisper|transcribe|audio|image|dall-e|moderation|realtime|sora|codex-mini/i.test(id);
+      });
+      var chat = all.filter(function (m) { return /^(gpt|o[1-9]|chatgpt|omni)/i.test(String((m && m.id) || '')); });
+      var models = (chat.length ? chat : all).map(function (m) { return Object.assign({}, m, { freeTier: false }); });
+      var out = { connected: true, models: models, free: [], base: settings.openaiBase, error: null, paidOnly: true,
+        note: 'OpenAI مزود مدفوع بالاستخدام. أوقف «المجاني فقط» واضبط سقف الميزانية الشهرية قبل الاستخدام.' };
+      providerCache.openai = out; providerCache.openaiAt = Date.now();
+      return out;
+    }).catch(function (e) {
+      var out = { connected: false, models: [], free: [], base: settings.openaiBase, error: e.message };
+      providerCache.openai = out; providerCache.openaiAt = Date.now();
+      return out;
+    });
+  }
+
   function verifyOpenRouterKey(keyOverride) {
     var apiKey = typeof keyOverride === 'string' ? keyOverride : secret('openrouterKey');
     if (!apiKey) return Promise.resolve({ status: 'missing', httpStatus: null });
@@ -621,6 +764,8 @@
     if (mode === 'zen') return Boolean(secret('zenKey'));
     if (mode === 'groq') return Boolean(secret('groqKey'));
     if (mode === 'openrouter') return Boolean(secret('openrouterKey'));
+    if (mode === 'openai') return Boolean(secret('openaiKey'));
+    if (mode === 'gemini') return Boolean(secret('geminiKey'));
     return false;
   }
   function currentMode() {
@@ -692,7 +837,40 @@
   }
 
 
+  /* Provider-level generation. Kept separate from the retry wrapper below so a
+     quota-limited provider can hand over to the next configured provider. */
   function aiGenerateRaw(opts) {
+    if (opts.forceProvider || opts.forceModel) return aiGenerateProvider(opts);
+    var mode0 = currentMode();
+    return aiGenerateProvider(opts).then(function (out) {
+      if (!out || out.mode === 'live') return out;
+      /* Auto mode already walked every configured provider inside the provider
+         call; only an explicit single provider needs the hand-over here. */
+      if (settings.mode === 'auto') return out;
+      if (['zen', 'groq', 'openrouter', 'openai', 'gemini'].indexOf(mode0) === -1) return out;
+      var tried = out.provider || mode0;
+      var order = autoProviderOrder().filter(function (p) {
+        return p !== tried && ['zen', 'groq', 'openrouter', 'openai', 'gemini'].indexOf(p) !== -1 && providerConfigured(p) && chatUsable(p);
+      });
+      if (!order.length) return out;
+      function next(i) {
+        if (i >= order.length) return out;
+        var nextOpts = {};
+        Object.keys(opts).forEach(function (k) { nextOpts[k] = opts[k]; });
+        nextOpts.forceProvider = order[i];
+        return aiGenerateProvider(nextOpts).then(function (r2) {
+          if (r2 && r2.mode === 'live') {
+            logModelFallback(tried, out.model || '', order[i], r2.model || '', 'تعذّر ' + tried + ': ' + String(out.warning || 'لا رد').slice(0, 140));
+            r2.fallbackFrom = tried;
+            return r2;
+          }
+          return next(i + 1);
+        }, function () { return next(i + 1); });
+      }
+      return next(0);
+    });
+  }
+  function aiGenerateProvider(opts) {
     var agent = getAgent(opts.agentId) || { id: opts.agentId, name: opts.agentId, englishName: opts.agentId, roleMd: '', skillsMd: '', allowedTools: [], requiresApprovalFor: [], department: '' };
     var messages = opts.messages || [];
     var lastUserForContext = messages.length ? String(messages[messages.length - 1].text || '') : '';
@@ -742,6 +920,11 @@
       var first = forcedModel || pickModel(agent.id, pool, settings.modelOverrides[agent.id], provider);
       var chain = forcedModel ? [forcedModel] : availableChain(agent.id, pool, first, provider);
       var errors = [];
+      if (!chain.length) {
+        var cooling = modelCooldowns(provider);
+        logModelFallback(provider, first, null, null, 'كل النماذج المتاحة في تبريد الحصة');
+        return fallback('كل نماذج ' + provider + ' في تبريد الحصة' + (cooling.length ? ' (' + cooling.join(', ') + ')' : '') + ' — لم أكرر المحاولة، وسأنتقل لمزوّد آخر.');
+      }
       function attempt(i) {
         if (i >= chain.length) return fallback(errors.join('\n'));
         var id = chain[i];
@@ -870,6 +1053,11 @@
         var first = forcedModel || pickModel(agent.id, pool, settings.modelOverrides[agent.id], 'zen');
         var chain = forcedModel ? [forcedModel] : availableChain(agent.id, pool, first, 'opencode-zen');
         var errors = [];
+        if (!chain.length) {
+          var cooling = modelCooldowns('opencode-zen');
+          logModelFallback('zen', first, null, null, 'كل نماذج Zen في تبريد الحصة');
+          return fallback('كل نماذج Zen في تبريد الحصة' + (cooling.length ? ' (' + cooling.join(', ') + ')' : '') + ' — لم أكرر المحاولة، وسأنتقل لمزوّد آخر.');
+        }
         function attempt(i) {
           if (i >= chain.length) return fallback(errors.join('\n'));
           var id = chain[i];
@@ -963,6 +1151,83 @@
       });
     }
 
+    if (mode === 'gemini') {
+      if (!secret('geminiKey')) return Promise.resolve(fallback('أدخل مفتاح Google Gemini.'));
+      var reservedGemini = false;
+      return quotaReserve('gemini', 1).then(function (q) {
+        if (!q.allowed) return fallback('تم إيقاف Gemini لهذا الشهر بسبب الميزانية.');
+        reservedGemini = q.skipped !== true;
+        return listGeminiModels().then(function (listing) {
+          if (!listing.connected) return fallback(listing.error + (listing.corsHint ? ' (يبدو أن المتصفح يمنع الاتصال المباشر بـ Gemini/CORS.)' : ''));
+          var pool = poolFor(listing, forcedModel);
+          if (!pool.length) return fallback(settings.freeOnly ? 'لا توجد نماذج Gemini Flash مجانية متاحة الآن. غيّر النموذج يدويًا أو أوقف وضع المجاني فقط. ملاحظة: "المجاني" تقديري بالاسم وقد يُحاسَب عليه مشروع Google المفعّل بالفوترة.' : 'لا توجد نماذج Gemini متاحة.');
+          var chain = forcedModel ? [forcedModel] : availableChain(agent.id, pool, pool.indexOf(settings.geminiModel) !== -1 ? settings.geminiModel : pickModel(agent.id, pool, settings.modelOverrides[agent.id], 'gemini'), 'gemini');
+          if (!chain.length) {
+            var gCooling = modelCooldowns('gemini');
+            logModelFallback('gemini', '', null, null, 'كل نماذج Gemini في تبريد الحصة');
+            return fallback('كل نماذج Gemini في تبريد الحصة' + (gCooling.length ? ' (' + gCooling.join(', ') + ')' : '') + ' — لم أكرر المحاولة، وسأنتقل لمزوّد آخر.');
+          }
+          var gemBase = String(settings.geminiBase || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '');
+          function attempt(i) {
+            if (i >= chain.length) return fallback('تعذر Gemini بعد عدة نماذج. جرّب لاحقًا أو بدّل المزوّد.');
+            var id = chain[i];
+            var url = gemBase + '/models/' + encodeURIComponent(id) + ':generateContent';
+            var contents = messages.map(function (m) {
+              return { role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(m.text || '') }] };
+            });
+            if (!contents.length) contents = [{ role: 'user', parts: [{ text: lastUser || 'Hello' }] }];
+            return nativeFetch(url, {
+              method: 'POST',
+              headers: { 'content-type': 'application/json', 'x-goog-api-key': secret('geminiKey') },
+              body: JSON.stringify({
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                contents: contents,
+                generationConfig: { temperature: 0.4, maxOutputTokens: 900 }
+              })
+            }).then(function (r) {
+              return r.json().catch(function () { return {}; }).then(function (j) { return { r: r, j: j }; });
+            }).then(function (res) {
+              var r = res.r, j = res.j;
+              if (!r.ok) {
+                var msg = (j.error && j.error.message) || ('HTTP ' + r.status);
+                if (r.status === 429 || /quota|rate|resource exhausted/i.test(msg)) markRateLimit('gemini', id, 60000, msg);
+                else markModelError('gemini', id, msg);
+                return attempt(i + 1);
+              }
+              var parts = (((j.candidates || [])[0] || {}).content || {}).parts || [];
+              var text = parts.map(function (p) { return p && p.text ? String(p.text) : ''; }).join('').trim();
+              if (!text) { markModelError('gemini', id, 'رد فارغ'); return attempt(i + 1); }
+              var out = { text: text, mode: 'live', provider: 'gemini', model: id, usage: estimateUsage(systemPrompt, messages, text, modelById(listing, id)) };
+              markUsage('gemini', id, out.usage);
+              return out;
+            }).catch(function (e) {
+              markModelError('gemini', id, e.message);
+              return attempt(i + 1);
+            });
+          }
+          return attempt(0);
+        });
+      }).then(function (out) {
+        if (reservedGemini && out.mode !== 'live') quotaRelease('gemini', 1);
+        return out;
+      }, function (e) {
+        if (reservedGemini) quotaRelease('gemini', 1);
+        throw e;
+      });
+    }
+
+    if (mode === 'openai') {
+      if (!secret('openaiKey')) return Promise.resolve(fallback('أدخل مفتاح OpenAI.'));
+      if (settings.freeOnly && !forcedModel) return Promise.resolve(fallback('OpenAI مزود مدفوع بالاستخدام. أوقف «المجاني فقط» واضبط سقف الميزانية الشهرية قبل إرسال أي طلب.'));
+      return listOpenAiModels().then(function (listing) {
+        if (!listing.connected) return fallback(listing.error);
+        var pool = (listing.models || []).map(function (m) { return m.id; }).filter(Boolean);
+        if (!pool.length) return fallback('لا توجد نماذج محادثة متاحة لهذا المفتاح.');
+        return runOpenAiChain('openai', listing, settings.openaiBase.replace(/\/$/, '') + '/chat/completions',
+          { 'content-type': 'application/json', authorization: 'Bearer ' + secret('openaiKey') }, pool);
+      });
+    }
+
     return Promise.resolve(fallback('مزود غير معروف: ' + mode));
   }
 
@@ -973,6 +1238,34 @@
         text: '🚨 وضع الطوارئ نشط — تم إيقاف التوليد والتنفيذ مؤقتاً. استعد التشغيل من لوحة إدارة الأزمات.',
         mode: 'fallback', provider: currentMode(), model: 'emergency-hold',
         warning: 'emergency_mode_active', usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0, costUsd: 0 }
+      });
+    }
+    /* Hard pre-flight gates. They run before any network call, before URL
+       context fetching, and before the emergency flag can be bypassed. */
+    var gate = budgetStatus();
+    if (gate.exhausted) {
+      return Promise.resolve({
+        text: '🛑 توقف الطلب: بلغ الإنفاق الشهري على النماذج سقف ' + gate.budgetUsd.toFixed(2) + '$. ارفع السقف من «النماذج والمزودون» أو أوقف الطلبات المدفوعة.',
+        mode: 'fallback', provider: currentMode(), model: 'budget-hold',
+        warning: 'monthly_budget_exhausted',
+        usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0, costUsd: 0 }
+      });
+    }
+    var gateChars = requestChars(opts && opts.systemPrompt, opts && opts.messages);
+    if (gateChars > gate.maxRequestChars) {
+      return Promise.resolve({
+        text: '🛑 الطلب أطول من الحد المسموح (' + gateChars + ' حرفاً مقابل ' + gate.maxRequestChars + '). اختصر النص أو ارفع «حد طول الطلب» في الإعدادات. لم يُرسل أي شيء إلى المزود.',
+        mode: 'fallback', provider: currentMode(), model: 'length-hold',
+        warning: 'request_too_long',
+        usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0, costUsd: 0 }
+      });
+    }
+    if (opts && opts.budgetUsd && num(opts.budgetUsd, 0) > 0 && num(opts.taskSpentUsd != null ? opts.taskSpentUsd : (state.usageStats && state.usageStats.totalCostUsd), 0) >= num(opts.budgetUsd, 0)) {
+      return Promise.resolve({
+        text: '🛑 توقف الطلب: تجاوزت ميزانية هذه المهمة (' + num(opts.budgetUsd, 0).toFixed(2) + '$).',
+        mode: 'fallback', provider: currentMode(), model: 'budget-hold',
+        warning: 'task_budget_exhausted',
+        usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0, costUsd: 0 }
       });
     }
     if (opts && !opts._urlDone) {

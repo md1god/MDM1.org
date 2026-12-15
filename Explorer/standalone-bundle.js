@@ -68,7 +68,38 @@
       ledgerItemIds: ledgerItemIds
     };
   }
-  return { shouldQueueImmediately, canResolveApproval, linkedLedgerItems, prepareApprovedTask, shouldQuarantineLegacyAssistantTask };
+  /* What actually runs after the owner approves. kind:
+     task   = a real task is created/queued;
+     action = a concrete local/server action runs;
+     manual = nothing runs automatically; the owner must do it. */
+  var APPROVAL_OUTCOMES = {
+    request_execution: { kind: 'task', label: 'إنشاء مهمة في قائمة التنفيذ (إن كان ارتباط سجل الطلب صالحًا)' },
+    assistant_plan: { kind: 'task', label: 'إنشاء مهمة في قائمة التنفيذ (إن كان ارتباط سجل الطلب صالحًا)' },
+    task_execution: { kind: 'task', label: 'تحرير المهمة المرتبطة وإرسالها لمحرك الموظفين' },
+    project_decision: { kind: 'task', label: 'إنشاء مهمة تنفيذ في قائمة المهام' },
+    hire_agent: { kind: 'action', label: 'إضافة الموظف الجديد إلى الهيكل التنظيمي' },
+    update_skills: { kind: 'action', label: 'إضافة المهارات المعتمدة إلى ملف الموظف' },
+    research_report: { kind: 'action', label: 'اعتماد التقرير وتحميله كملف نصي (بدون نشر خارجي)' },
+    publish_marketing: { kind: 'manual', label: 'تجهيز نص النشر وتحميله كملف؛ النشر على المنصات خطوة يدوية' },
+    payment_link_create: { kind: 'action', label: 'إنشاء رابط Stripe Checkout فقط؛ لا يُسجّل إيراد قبل webhook مؤكد' },
+    launch_paid_campaign: { kind: 'manual', label: 'إطلاق الحملة المدفوعة يدويًا على منصة الإعلانات (لا إنفاق تلقائي)' },
+    broker_intent: { kind: 'action', label: 'تنفيذ نية الوسيط (مثل إرسال رسالة للمستخدم) عبر محرك التنفيذ المقيّد' },
+    send_message: { kind: 'manual', label: 'إرسال رسالة خارجية يحتاج موصلًا معتمدًا ومراجعة المحتوى' },
+    send_customer_message: { kind: 'manual', label: 'إرسال رسالة للعميل يحتاج موصلًا معتمدًا ومراجعة المحتوى' },
+    send_external_email: { kind: 'manual', label: 'إرسال بريد خارجي يحتاج موصلًا معتمدًا ومراجعة المحتوى' },
+    agent_proposal: { kind: 'manual', label: 'مراجعة بشرية؛ لا يوجد تنفيذ تلقائي' }
+  };
+  function approvalOutcome(actionType) {
+    var key = String(actionType || '');
+    var found = APPROVAL_OUTCOMES[key];
+    if (found) return { actionType: key, kind: found.kind, label: found.label };
+    return { actionType: key || 'unknown', kind: 'manual', label: 'لا يوجد تنفيذ تلقائي لهذا النوع؛ راجع الطلب ونفّذ الخطوة الخارجية بنفسك' };
+  }
+  function approvalOutcomeShort(actionType) {
+    var o = approvalOutcome(actionType);
+    return (o.kind === 'task' ? '🧩 مهمة: ' : o.kind === 'action' ? '⚙️ إجراء: ' : '✋ يدوي: ') + o.label;
+  }
+  return { shouldQueueImmediately, canResolveApproval, linkedLedgerItems, prepareApprovedTask, shouldQuarantineLegacyAssistantTask, approvalOutcome, approvalOutcomeShort };
 });
 
 
@@ -643,7 +674,23 @@
     groqBase: (CFG.groq && CFG.groq.baseUrl) || 'https://api.groq.com/openai/v1',
     openrouterKey: '',
     openrouterBase: (CFG.openrouter && CFG.openrouter.baseUrl) || 'https://openrouter.ai/api/v1',
+    openaiKey: '',
+    openaiBase: (CFG.openai && CFG.openai.baseUrl) || 'https://api.openai.com/v1',
+    openaiModel: '',
+    geminiKey: '',
+    geminiBase: (CFG.gemini && CFG.gemini.baseUrl) || 'https://generativelanguage.googleapis.com/v1beta',
+    geminiModel: '',
     freeOnly: true,
+    /* Hard spend and request-size guards. 0 = no monthly cap. The cap is
+       checked before every model request and never silently raised. */
+    monthlyBudgetUsd: 0,
+    dailyBudgetUsd: 0,
+    maxRequestChars: 24000,
+    maxConcurrentModelCalls: 2,
+    /* CEO orchestrator execution mode: 'local' runs in this tab (default,
+       unchanged behavior); 'cloud' also enqueues approved plans to Supabase
+       (office_ceo_enqueue_plan) for the Cloudflare Cron worker. */
+    orchestratorMode: 'local',
     modelOverrides: {},
     /* Model lab: only benchmark-passed models are auto-assigned to roles. */
     useBenchmarks: true,
@@ -659,29 +706,44 @@
        extractable=false and is stored as a CryptoKey in IndexedDB, so no raw
        key bytes ever appear in localStorage or in exported state. */
     vaultRemember: CFG.vault ? CFG.vault.rememberDevice === true : false,
+    /* One-time migration marker: devices saved before remember-by-default have
+       vaultRemember=false persisted, which would shadow the new default. */
+    vaultRememberMigrated: false,
     telegramBot: (CFG.telegram && CFG.telegram.botUsername) || '',
     telegramChatId: '',
-    relayUrl: (CFG.messaging && CFG.messaging.relayUrl) || (CFG.telegram && CFG.telegram.relayUrl) || '',
+    relayUrl: (CFG.sync && CFG.sync.relayUrl) || (CFG.messaging && CFG.messaging.relayUrl) || (CFG.telegram && CFG.telegram.relayUrl) || '',
     relaySecret: '',
     whatsappTo: '',
-    /* Optional encrypted Supabase sync: endpoint + browser-only secret. */
+    /* Optional encrypted Supabase sync: endpoint + browser-only secret. The
+       sync endpoint may be its own function (office-sync) or the same relay;
+       an empty syncUrl means "use the relay URL" so one field is enough. */
     syncUrl: (CFG.sync && CFG.sync.url) || '',
     syncSecret: '',
     syncEnabled: Boolean(CFG.sync && CFG.sync.enabled),
     syncVersion: 0,
     syncSalt: '',
+    /* Honest sync state for the UI: when the last attempt succeeded and why it
+       failed otherwise. Never a guess, never a silent no-op. */
+    lastSyncAt: '',
+    lastSyncError: '',
     lastProvider: null,
     lastProviderMode: null,
     lastModel: null,
     lastError: null
   };
   var settings = Object.assign({}, defaultSettings, readLS(LS_SETTINGS, {}));
+  settings.monthlyBudgetUsd = Math.max(0, num(settings.monthlyBudgetUsd, 0));
+  settings.dailyBudgetUsd = Math.max(0, num(settings.dailyBudgetUsd, 0));
+  settings.orchestratorMode = settings.orchestratorMode === 'cloud' ? 'cloud' : 'local';
+  settings.maxRequestChars = Math.min(200000, Math.max(2000, num(settings.maxRequestChars, 24000)));
   /* Older sessions could store a bare provider origin (e.g. https://api.groq.com)
      instead of the OpenAI-compatible API path. Repair it on load so model
      listing and chat calls use the real endpoint. */
   if (/^https:\/\/opencode\.ai\/?$/i.test(settings.zenBase)) settings.zenBase = defaultSettings.zenBase;
   if (/^https:\/\/api\.groq\.com\/?$/i.test(settings.groqBase)) settings.groqBase = defaultSettings.groqBase;
   if (/^https:\/\/openrouter\.ai\/?$/i.test(settings.openrouterBase)) settings.openrouterBase = defaultSettings.openrouterBase;
+  if (/^https:\/\/api\.openai\.com\/?$/i.test(settings.openaiBase)) settings.openaiBase = defaultSettings.openaiBase;
+  if (!settings.geminiBase || /^https:\/\/generativelanguage\.googleapis\.com\/?$/i.test(settings.geminiBase)) settings.geminiBase = defaultSettings.geminiBase;
   /* The old local HTTP bridge/password is gone. The local provider now means
      the browser WebGPU model from https://mdm1.org/assistant/. */
   if (settings.localPassword) settings.localPassword = '';
@@ -691,7 +753,25 @@
      sync poll failed CORS. Clear that exact dead default on load (a custom
      relay URL entered by the user in the connection panel is preserved). */
   if (String(settings.relayUrl || '').replace(/\/+$/, '') === 'https://fksjltytevcmpjxzamhp.supabase.co/functions/v1/office-relay') settings.relayUrl = '';
+  if (String(settings.syncUrl || '').replace(/\/+$/, '') === 'https://fksjltytevcmpjxzamhp.supabase.co/functions/v1/office-sync') settings.syncUrl = '';
+  /* A relay URL shipped in office-config.js is the default for devices whose
+     saved settings predate it (saved empty string would otherwise shadow the
+     default forever). An explicitly saved custom URL is preserved. This never
+     resurrects the deleted Supabase default cleared just above in the same
+     load when no shipped default exists. */
+  if (!settings.relayUrl && defaultSettings.relayUrl) settings.relayUrl = defaultSettings.relayUrl;
+  if (!settings.syncUrl && defaultSettings.syncUrl) settings.syncUrl = defaultSettings.syncUrl;
   function saveSettings() { writeLS(LS_SETTINGS, settings); }
+  /* One-time migration: devices whose saved settings carry the old
+     vaultRemember=false default get device-recall turned on once (the
+     remembered key is a non-extractable CryptoKey in IndexedDB, never
+     plaintext). Turning it off later in the panel sets the marker, so this
+     never re-enables it against an explicit choice. */
+  if (settings.vaultRemember === false && !settings.vaultRememberMigrated && defaultSettings.vaultRemember === true) {
+    settings.vaultRemember = true;
+    settings.vaultRememberMigrated = true;
+    saveSettings();
+  }
 
   /* ── company data (agents / knowledge / playbooks) ────────────────────── */
   var DATA = { agents: [], knowledge: [], playbooks: [] };
@@ -800,7 +880,10 @@
       { id: 'operations-manager', name: 'مدير العمليات', englishName: 'Operations Manager', avatar: '⚙️', department: 'العمليات والتنفيذ', zone: 'executive', reportsTo: 'general-manager', roleMd: 'يحول الطلبات إلى عمليات واضحة، SOP، ومؤشرات تنفيذ.', skillsMd: '- SOP\n- مسارات العمل\n- تتبع التنفيذ', allowedTools: ['track_tasks', 'manage_daily_brief', 'draft_sop', 'process_map', 'bottleneck_analysis'], requiresApprovalFor: ['external_action', 'deploy', 'allocate_budget'] },
       { id: 'product-manager', name: 'مدير المنتج', englishName: 'Product Manager', avatar: '🧭', department: 'المنتج والتخطيط', zone: 'executive', reportsTo: 'general-manager', roleMd: 'يحول الهدف إلى متطلبات، قصص مستخدم، معايير قبول، وخارطة طريق.', skillsMd: '- متطلبات المنتج\n- قصص المستخدم\n- معايير القبول', allowedTools: ['market_research', 'track_tasks', 'draft_product_requirements', 'draft_user_story', 'acceptance_criteria', 'product_roadmap'], requiresApprovalFor: ['external_action', 'deploy', 'publish_marketing'] },
       { id: 'data-analyst', name: 'محلل البيانات', englishName: 'Data Analyst', avatar: '📊', department: 'البيانات والتحليل', zone: 'research-lab', reportsTo: 'general-manager', roleMd: 'يفحص جودة البيانات ويبني مؤشرات واضحة دون اختراع أرقام.', skillsMd: '- جودة البيانات\n- KPI\n- تحليل مقارنات', allowedTools: ['read_spreadsheet', 'export_report_csv', 'track_tasks', 'data_quality_check', 'kpi_dashboard', 'cohort_analysis'], requiresApprovalFor: ['external_action', 'write_spreadsheet'] },
-      { id: 'customer-support-lead', name: 'قائد دعم العملاء', englishName: 'Customer Support Lead', avatar: '🎧', department: 'دعم العملاء', zone: 'sales-support', reportsTo: 'sales-customer-success', roleMd: 'يفرز الطلبات، يتابع SLA، ويعد مسودات ردود دون إرسال.', skillsMd: '- فرز الطلبات\n- SLA\n- مسودات ردود', allowedTools: ['draft_reply', 'summarize_inbox', 'track_tasks', 'read_crm_sheet', 'support_triage', 'sla_tracker', 'knowledge_base_search'], requiresApprovalFor: ['send_customer_message', 'send_external_email', 'offer_discount'] }
+      { id: 'customer-support-lead', name: 'قائد دعم العملاء', englishName: 'Customer Support Lead', avatar: '🎧', department: 'دعم العملاء', zone: 'sales-support', reportsTo: 'sales-customer-success', roleMd: 'يفرز الطلبات، يتابع SLA، ويعد مسودات ردود دون إرسال.', skillsMd: '- فرز الطلبات\n- SLA\n- مسودات ردود', allowedTools: ['draft_reply', 'summarize_inbox', 'track_tasks', 'read_crm_sheet', 'support_triage', 'sla_tracker', 'knowledge_base_search'], requiresApprovalFor: ['send_customer_message', 'send_external_email', 'offer_discount'] },
+      { id: 'demand-researcher', name: 'باحث طلبات', englishName: 'Demand Researcher', avatar: '🔎', department: 'المبيعات وخدمة العملاء', zone: 'sales-support', reportsTo: 'sales-customer-success', roleMd: 'يرصد طلبات الخدمات المنشورة حديثًا المطابقة لأدوات الموقع ويسجل رابطها وتاريخها وميزانيتها وحالتها دون مراسلة أحد.', skillsMd: '- البحث في الأسواق\n- مطابقة الطلبات\n- التوثيق', allowedTools: ['market_research', 'web_search', 'track_tasks', 'knowledge_base_search'], requiresApprovalFor: ['external_action'] },
+      { id: 'proposal-writer', name: 'كاتب عروض', englishName: 'Proposal Writer', avatar: '✍️', department: 'المبيعات وخدمة العملاء', zone: 'sales-support', reportsTo: 'sales-customer-success', roleMd: 'يكتب عرضًا مخصصًا لكل طلب من الأداة الحقيقية الموجودة، بنطاق وتسليم وسعر مبدئي، ولا يرسله ولا يعِد بميزة غير موجودة.', skillsMd: '- صياغة العروض\n- تحديد النطاق\n- التسعير المبدئي', allowedTools: ['draft_ad_copy', 'draft_email', 'market_research', 'track_tasks', 'knowledge_base_search'], requiresApprovalFor: ['send_customer_message', 'send_external_email', 'offer_discount'] },
+      { id: 'customization-dev', name: 'مطور تخصيص', englishName: 'Customization Developer', avatar: '🛠️', department: 'الهندسة والتدقيق', zone: 'engineering-audit', reportsTo: 'auditors-experts-devs', roleMd: 'ينفذ تخصيص العميل على أدوات الموقع بأصغر تعديل صحيح مع اختبارات وفتح PR، ولا يدمج أو ينشر دون موافقة المالك.', skillsMd: '- قراءة الكود\n- تعديلات صغيرة\n- PR باختبارات', allowedTools: ['code', 'code_audit', 'read_repo', 'propose_patch_via_pr', 'track_tasks', 'knowledge_base_search'], requiresApprovalFor: ['deploy', 'external_action'] }
     ];
   }
 
@@ -841,7 +924,11 @@
         { id: 'weekly-trainer-kpi', name: 'تقييم الأداء الأسبوعي واقتراح مهارات (المدربة)', agentId: 'ai-trainer', frequency: 'weekly', targetDay: 4, targetHour: 14, enabled: true, lastRunAt: null, lastStatus: 'جاهز' },
         { id: 'daily-hr-workload', name: 'مراقبة ضغط العمل والتوسع الذاتي (HR Manager)', agentId: 'hr-manager', frequency: 'daily', targetHour: 16, enabled: true, lastRunAt: null, lastStatus: 'جاهز' },
         { id: 'daily-site-doctor', name: 'طبيب الموقع اليومي — مراجعة تقارير المشرف والإصلاح التلقائي', agentId: 'operations-manager', frequency: 'daily', targetHour: 8, enabled: true, lastRunAt: null, lastStatus: 'جاهز' },
-        { id: 'daily-revenue-machine', name: 'ماكينة الإيرادات — تشغيل الموظفين وتجهيز فرص البيع', agentId: 'general-manager', frequency: 'daily', targetHour: 0, enabled: true, lastRunAt: null, lastStatus: 'جاهز' }
+        { id: 'daily-revenue-machine', name: 'ماكينة الإيرادات — تشغيل الموظفين وتجهيز فرص البيع', agentId: 'general-manager', frequency: 'daily', targetHour: 0, enabled: true, lastRunAt: null, lastStatus: 'جاهز' },
+        { id: 'weekly-repo-report', name: 'تقرير صحة المستودع الأسبوعي (المراقب + التنبيهات + الفروع) كمهمة مسودة', agentId: 'operations-manager', frequency: 'weekly', targetDay: 1, targetHour: 10, enabled: true, lastRunAt: null, lastStatus: 'جاهز' },
+        { id: 'daily-product-pipeline', name: 'خط إنتاج المنتجات اليومي (تجهيز الجديد للبيع/الاشتراك + الترويج)', agentId: 'product-manager', frequency: 'daily', targetHour: 11, enabled: true, lastRunAt: null, lastStatus: 'جاهز' },
+        { id: 'daily-demand-scan', name: 'مسح الطلبات اليومي (طلبات حديثة مطابقة + عروض مسودة + تقرير)', agentId: 'demand-researcher', frequency: 'daily', targetHour: 12, enabled: true, lastRunAt: null, lastStatus: 'جاهز' },
+        { id: 'daily-self-review', name: 'مراجعة ذاتية يومية (أعطال، مهام عالقة، تخزين) واقتراح تحسينات دون حذف بيانات', agentId: 'operations-manager', frequency: 'daily', targetHour: 20, enabled: true, lastRunAt: null, lastStatus: 'جاهز' }
       ],
       gamification: {},
       customers: [],
@@ -881,6 +968,8 @@
       approvalUndo: [],
       /* Imported Arabic SOP packs shared as signed JSON files. */
       sopPacks: [],
+      /* Bounded AI CEO orchestration plans (local-first, approval-gated). */
+      orchestrator: { plans: [], maxConcurrent: 1 },
       meta: { createdAt: now, version: '2.0.0' }
     };
   }
@@ -901,7 +990,15 @@
   })();
 
   function loadState() {
-    return mergeState(readLS(LS_STATE, null));
+    var saved = readLS(LS_STATE, null);
+    try { return mergeState(saved); }
+    catch (e) {
+      /* One unreadable field must not wipe the office. Keep the raw blob for a
+         manual recovery and boot from the defaults instead of crashing. */
+      try { if (saved) localStorage.setItem(LS_STATE + '_unreadable_' + Date.now(), JSON.stringify(saved)); } catch (e2) {}
+      console.warn('Office state was unreadable; kept a raw copy and started from defaults.', e);
+      return initialState();
+    }
   }
 
   var saveTimer = null;
@@ -916,6 +1013,9 @@
       state.assistantSessions = state.assistantSessions.slice(0, 50);
     } else state.assistantSession = null;
   }
+  /* Debounced persistence: state is multi-MB JSON, so writing it on every
+     120ms burst blocked the phone main thread. 600ms coalesces bursts; a
+     flush on hide/pagehide below keeps the last changes safe. */
   function saveState() {
     persistAssistantHistory();
     if (saveTimer) clearTimeout(saveTimer);
@@ -923,7 +1023,20 @@
       saveTimer = null;
       writeLS(LS_STATE, state);
       scheduleSync();
-    }, 120);
+    }, 600);
+  }
+  function flushPendingSave() {
+    if (!saveTimer) return;
+    clearTimeout(saveTimer);
+    saveTimer = null;
+    persistAssistantHistory();
+    writeLS(LS_STATE, state);
+  }
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flushPendingSave(); });
+  }
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('pagehide', flushPendingSave);
   }
   function saveNow() { persistAssistantHistory(); writeLS(LS_STATE, state); }
 
@@ -991,6 +1104,25 @@
       tokens += num(u.tokens, 0);
     });
     return { limited: limited, calls: calls, tokens: tokens };
+  }
+  /* Monthly model budget is a hard pre-flight gate. Cost is recorded from the
+     provider's own token usage when available and from the model price table;
+     an unknown price never becomes invented spend. */
+  function budgetStatus() {
+    var budgetUsd = Math.max(0, num(settings.monthlyBudgetUsd, 0));
+    var spentUsd = Math.max(0, num(state.usageStats && state.usageStats.totalCostUsd, 0));
+    var remainingUsd = budgetUsd > 0 ? Math.max(0, budgetUsd - spentUsd) : null;
+    return {
+      budgetUsd: budgetUsd,
+      dailyBudgetUsd: Math.max(0, num(settings.dailyBudgetUsd, 0)),
+      spentUsd: spentUsd,
+      remainingUsd: remainingUsd,
+      exhausted: budgetUsd > 0 && spentUsd >= budgetUsd,
+      maxRequestChars: Math.max(2000, num(settings.maxRequestChars, 24000))
+    };
+  }
+  function requestChars(systemPrompt, messages) {
+    return String(systemPrompt || '').length + (messages || []).reduce(function (a, m) { return a + String(m && m.text || '').length; }, 0);
   }
   /* Earned trust is measured from the CEO's own approval decisions. It is
      reported honestly and never grants automatic execution in this build:
@@ -1189,9 +1321,12 @@
     var el = document.getElementById('officeQuotaBadge');
     if (!el) return;
     var q = quotaSummary();
-    el.textContent = q.limited ? ('⚠️ ' + q.limited + ' نموذج محظور') : ('📊 ' + q.calls + ' طلب');
+    var actual = settings.lastProvider && settings.lastModel ? ' · ' + settings.lastProvider + '/' + settings.lastModel : '';
+    el.textContent = (q.limited ? ('⚠️ ' + q.limited + ' نموذج محظور') : ('📊 ' + q.calls + ' طلب')) + actual;
     el.className = 'provider-badge ' + (q.limited ? 'demo' : 'live');
-    el.title = 'إجمالي الطلبات: ' + q.calls + ' | التوكنز: ' + q.tokens;
+    el.title = 'إجمالي الطلبات: ' + q.calls + ' | التوكنز: ' + q.tokens +
+      (settings.lastModel ? ' | النموذج الفعلي المستخدم: ' + settings.lastProvider + ' / ' + settings.lastModel : '') +
+      (Array.isArray(state.modelFallbackLog) && state.modelFallbackLog.length ? ' | آخر انتقال تلقائي: ' + state.modelFallbackLog[0].from + ' → ' + state.modelFallbackLog[0].to : '');
   }
   function showToast(text, kind) {
     var box = document.getElementById('officeToast');
@@ -1264,7 +1399,7 @@
        reading defaults from it after the merge reuses the caller's bad value. */
     var defaults = clone(base);
     var merged = Object.assign(base, saved);
-    ['tasks', 'approvals', 'teamChat', 'internalMemos', 'kpiReviews', 'financialLedger', 'schedules', 'customers', 'votes', 'incidents', 'simulations', 'webhooks', 'auditLog', 'exports', 'sandboxFiles', 'customAgents', 'snapshots', 'telegramOutbox', 'qualityReports', 'requestLedger', 'localMemories', 'decisionLog', 'approvalUndo', 'sopPacks'].forEach(function (k) {
+    ['tasks', 'approvals', 'teamChat', 'internalMemos', 'kpiReviews', 'financialLedger', 'schedules', 'customers', 'votes', 'incidents', 'simulations', 'webhooks', 'auditLog', 'exports', 'sandboxFiles', 'customAgents', 'snapshots', 'telegramOutbox', 'qualityReports', 'requestLedger', 'localMemories', 'decisionLog', 'approvalUndo', 'sopPacks', 'modelFallbackLog'].forEach(function (k) {
       if (!Array.isArray(merged[k])) merged[k] = Array.isArray(defaults[k]) ? defaults[k] : [];
     });
     ['directChats', 'agentStatuses', 'liveBubbles', 'gamification', 'memories', 'exportContents', 'knowledgeOverrides', 'modelUsage', 'modelBenchmarks', 'modelTraining'].forEach(function (k) {
@@ -1303,7 +1438,9 @@
   }
   function syncConfigured() {
     var A = window.MDM1Auth;
-    return Boolean(secret('syncSecret') && A && typeof A.status === 'function' && A.status().googleReady);
+    /* The enable toggle is part of "configured": without it the Settings
+       panel would say disabled while scheduleSync/polling kept pushing. */
+    return Boolean(settings.syncEnabled === true && syncEndpoint() && secret('syncSecret') && A && typeof A.status === 'function' && A.status().googleReady);
   }
   /* Size-only sync telemetry (no contents). Exposed as MDM1Office.syncStats(). */
   var syncStats = { calls: 0, upBytes: 0, downBytes: 0, bigDownloads: 0, polls: 0, pollsUnchanged: 0,
@@ -1323,10 +1460,76 @@
     for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
     return str.length + ':' + h;
   }
-  function secureRelay(action, payload) {
+  function syncEndpoint() {
+    /* One endpoint is enough: the sync function may be its own URL or the same
+       relay. Never fall back to the deleted 2026-12-06 default. */
+    return String(settings.syncUrl || settings.relayUrl || '').replace(/\/+$/, '');
+  }
+  /* Precise reasons instead of one vague "not configured": the Settings panel
+     and the fixed banner both read this. Order matters — the first real blocker
+     wins so the message names the actual next step. */
+  function syncStatusInfo() {
+    var info = {
+      enabled: settings.syncEnabled === true,
+      configured: false, reason: '', nextStep: '',
+      endpoint: syncEndpoint(), version: num(settings.syncVersion, 0),
+      lastAt: settings.lastSyncAt || '', lastError: settings.lastSyncError || ''
+    };
+    if (!info.enabled) { info.reason = 'disabled'; return info; }
+    if (!info.endpoint) {
+      info.reason = 'relay';
+      info.nextStep = 'افتح ⚙️ الإعدادات ← Supabase Relay URL والصق عنوان الـRelay، أو انشر relay أولًا.';
+      return info;
+    }
+    if (typeof vaultLocked === 'function' && vaultLocked() && !secret('syncSecret')) {
+      info.reason = 'vault';
+      info.nextStep = 'افتح الخزنة بكلمة المرور ثم أدخل سر المزامنة مرة واحدة.';
+      return info;
+    }
+    if (!secret('syncSecret')) {
+      info.reason = 'secret';
+      info.nextStep = 'اكتب سر المزامنة نفسه المستخدم على جهازك الآخر في خانة «سر المزامنة» ثم احفظ.';
+      return info;
+    }
+    var A = window.MDM1Auth;
+    if (!A || typeof A.status !== 'function' || !A.status().googleReady) {
+      info.reason = 'google';
+      info.nextStep = 'اضغط «تسجيل الدخول بحساب Google» بنفس الحساب المستخدم على الجهاز الآخر.';
+      return info;
+    }
+    info.configured = true;
+    return info;
+  }
+  function syncStatusLine() {
+    var s = syncStatusInfo();
+    if (!s.enabled) return '☁️ المزامنة معطّلة (هذا الجهاز فقط).';
+    if (s.configured) return '☁️ المزامنة مفعّلة — الإصدار ' + s.version + (s.lastAt ? ' — آخر نجاح ' + relativeTime(s.lastAt) : ' — لم تنجح بعد');
+    return '⚠️ المزامنة مفعّلة لكن متوقفة: ' + ({
+      relay: 'عنوان Relay غير مضبوط', secret: 'سر المزامنة غير محفوظ على هذا الجهاز',
+      vault: 'الخزنة مقفلة فسر المزامنة غير مقروء', google: 'حساب Google غير متصل'
+    }[s.reason] || 'سبب غير معروف') + ' — ' + s.nextStep;
+  }
+  function relativeTime(value) {
+    var t = Date.parse(value || '');
+    if (!isFinite(t)) return '—';
+    var diff = Date.now() - t;
+    if (diff < 0) return 'الآن';
+    var min = Math.floor(diff / 60000);
+    if (min < 1) return 'قبل أقل من دقيقة';
+    if (min < 60) return 'منذ ' + min + ' دقيقة';
+    var hrs = Math.floor(min / 60);
+    if (hrs < 24) return 'منذ ' + hrs + ' ساعة';
+    var days = Math.floor(hrs / 24);
+    if (days < 30) return 'منذ ' + days + ' يوم';
+    var months = Math.floor(days / 30);
+    if (months < 12) return 'منذ ' + months + ' شهر';
+    return 'منذ ' + Math.floor(months / 12) + ' سنة';
+  }
+  function secureRelay(action, payload, endpointUrl) {
     /* No relay configured (default since the 2026-12-06 Supabase separation):
        fail locally without issuing a request to a deleted endpoint. */
-    if (!settings.relayUrl) return Promise.reject(new Error('Supabase Relay غير مهيّأ — المكتب يعمل محلياً فقط.'));
+    var target = String(endpointUrl || settings.relayUrl || '').replace(/\/+$/, '');
+    if (!target) return Promise.reject(new Error('لا يوجد عنوان Relay: افتح ⚙️ الإعدادات ← Supabase Relay URL، أو انشر relay أولًا.'));
     return googleIdentity().then(function (token) {
       var headers = {
         'content-type': 'application/json',
@@ -1337,7 +1540,7 @@
       // credential for protected actions on this device.
       var bodyText = JSON.stringify(Object.assign({ action: action }, payload || {}));
       if (action === 'state_get' || action === 'state_put') { syncStats.calls++; syncStats.upBytes += bodyText.length; }
-      return nativeFetch(settings.relayUrl, {
+      return nativeFetch(target, {
         method: 'POST', headers: headers, cache: 'no-store',
         body: bodyText
       });
@@ -1348,7 +1551,10 @@
           if (raw.length > 100000) syncStats.bigDownloads++;
         }
         var j = safeJson(raw, {});
-        if (!r.ok) throw new Error(j.error || j.message || ('HTTP ' + r.status));
+        if (!r.ok) {
+          if (r.status === 404) throw new Error('عنوان Relay/Mزامنة يرد 404: الخدمة غير منشورة. انشر relay أو صحّح العنوان في ⚙️ الإعدادات.');
+          throw new Error(j.error || j.message || ('HTTP ' + r.status));
+        }
         return j;
       });
     });
@@ -1356,7 +1562,7 @@
   /* ── model keys follow the Google account ────────────────────────────────
      Keys are saved to the signed-in account (via the relay) whenever they change
      and restored on any device that lacks them, so they are entered only once. */
-  var ACCOUNT_KEY_FIELDS = ['zenKey', 'groqKey', 'openrouterKey'];
+  var ACCOUNT_KEY_FIELDS = ['zenKey', 'groqKey', 'openrouterKey', 'openaiKey', 'geminiKey'];
   var accountKeysPushTimer = null;
   function googleReadyNow() {
     var A = window.MDM1Auth;
@@ -1387,7 +1593,7 @@
         if (j.keys && j.keys[f] && !secret(f)) { runtimeVault.data[f] = String(j.keys[f]); added.push(f); }
       });
       if (!added.length) return false;
-      providerCache.zen = null; providerCache.groq = null; providerCache.openrouter = null;
+      providerCache.zen = null; providerCache.groq = null; providerCache.openrouter = null; providerCache.openai = null; providerCache.gemini = null;
       if (runtimeVault.key && state.secretVault) persistSecrets();
       dispatchVaultChange();
       return true;
@@ -1461,6 +1667,40 @@
     return { tasks: tasks, keptLocal: keptLocal, updated: updated, adopted: adopted };
   }
 
+  /* Cross-device approvals: a decision made on one device must survive a pull
+     of an older copy from another device. Union by id; a resolved status always
+     wins over pending; between two resolved copies the newest resolution wins. */
+  function approvalRank(a) {
+    var s = String(a && a.status || '');
+    if (s === 'pending') return 0;
+    if (s === 'blocked') return 1;
+    return 2; /* approved, rejected, undone */
+  }
+  function mergeApprovalSnapshots(localList, remoteList) {
+    var byId = {}, order = [], keptLocal = 0, resolvedKept = 0;
+    function add(x, fromLocal) {
+      if (!x || !x.id) return;
+      var cur = byId[x.id];
+      if (!cur) {
+        byId[x.id] = x; order.push(x.id);
+        if (fromLocal) keptLocal++;
+        return;
+      }
+      var rn = approvalRank(x), rc = approvalRank(cur);
+      if (rn > rc) {
+        if (fromLocal && rn === 2) resolvedKept++;
+        byId[x.id] = x;
+      } else if (rn === rc) {
+        var tn = Date.parse(x.resolvedAt || x.createdAt || 0) || 0;
+        var tc = Date.parse(cur.resolvedAt || cur.createdAt || 0) || 0;
+        if (tn > tc) byId[x.id] = x;
+      }
+    }
+    (remoteList || []).forEach(function (x) { add(x, false); });
+    (localList || []).forEach(function (x) { add(x, true); });
+    return { approvals: order.map(function (id) { return byId[id]; }), keptLocal: keptLocal, resolvedKept: resolvedKept };
+  }
+
   function applyRemoteBlob(j, reason) {
     return decryptState(j.blob).then(function (plain) {
       if (!plain || typeof plain !== 'object' || !plain.meta) throw new Error('النسخة البعيدة غير صالحة أو أن سر المزامنة مختلف.');
@@ -1468,34 +1708,46 @@
       var backup = backupLocalState(reason || 'cloud');
       var currentVault = state.secretVault;
       var localTasks = Array.isArray(state.tasks) ? state.tasks.slice() : [];
+      var localApprovals = Array.isArray(state.approvals) ? state.approvals.slice() : [];
       state = mergeState(plain);
       var mergedTasks = mergeCloudTaskSnapshots(localTasks, state.tasks);
       state.tasks = mergedTasks.tasks;
+      var mergedApprovals = mergeApprovalSnapshots(localApprovals, state.approvals);
+      state.approvals = mergedApprovals.approvals;
       state.secretVault = currentVault; // remote sync never overwrites local keys
       settings.syncVersion = num(j.version, 0);
       saveSettings(); saveNow();
       /* If nothing local was merged on top of the remote copy, local == remote: do not echo it back. */
-      lastSyncedFingerprint = (mergedTasks.keptLocal === 0 && mergedTasks.updated === 0 && mergedTasks.adopted === 0)
+      lastSyncedFingerprint = (mergedTasks.keptLocal === 0 && mergedTasks.updated === 0 && mergedTasks.adopted === 0 &&
+        mergedApprovals.keptLocal === 0 && mergedApprovals.resolvedKept === 0)
         ? syncFingerprint() : null;
       logAudit('sync_conflict_applied', 'ceo', 'Cloud state applied; local backup kept at ' + backup.at +
         '; task snapshot keptLocal=' + mergedTasks.keptLocal + ', updated=' + mergedTasks.updated +
-        ', adoptedQueueIds=' + mergedTasks.adopted);
+        ', adoptedQueueIds=' + mergedTasks.adopted + '; approvals keptLocal=' + mergedApprovals.keptLocal +
+        ', resolvedKept=' + mergedApprovals.resolvedKept);
       return true;
     });
   }
 
+  function markSyncResult(ok, error) {
+    settings.lastSyncAt = ok ? nowIso() : (settings.lastSyncAt || '');
+    settings.lastSyncError = ok ? '' : String((error && error.message) || error || 'فشل غير معروف').slice(0, 300);
+    saveSettings();
+  }
   function syncPull(opts) {
     if (!syncConfigured()) return Promise.resolve({ configured: false });
+    var ep = syncEndpoint();
     if (opts && opts.keepMine) {
-      return secureRelay('state_get', { since: Number.MAX_SAFE_INTEGER }).then(function (j) {
-        settings.syncVersion = num(j.version, 0); saveSettings();
+      return secureRelay('state_get', { since: Number.MAX_SAFE_INTEGER }, ep).then(function (j) {
+        settings.syncVersion = num(j.version, 0); saveSettings(); markSyncResult(true);
         return { configured: true, applied: false, keptLocal: true, version: settings.syncVersion };
       });
     }
-    return secureRelay('state_get', { since: num(settings.syncVersion, 0) }).then(function (j) {
+    return secureRelay('state_get', { since: num(settings.syncVersion, 0) }, ep).then(function (j) {
       var previousVersion = num(settings.syncVersion, 0);
       var remoteVersion = num(j.version, 0);
       syncStats.polls++;
+      markSyncResult(true);
       if (remoteVersion <= previousVersion) {
         syncStats.pollsUnchanged++;
         return { configured: true, applied: false, version: previousVersion };
@@ -1505,12 +1757,13 @@
       return applyRemoteBlob(j, 'sync_pull').then(function () {
         return { configured: true, applied: true, version: settings.syncVersion };
       });
-    });
+    }, function (e) { markSyncResult(false, e); throw e; });
   }
   function syncPush(opts) {
     if (!syncConfigured()) return Promise.resolve({ configured: false });
     var plain = syncableState();
     var fp = syncFingerprint();
+    var ep = syncEndpoint();
     /* Identical to what the server already has: sending 5 MB again only burns bandwidth and
        bumps the version, which makes every other device re-download it. */
     if (!(opts && opts.force) && fp === lastSyncedFingerprint) {
@@ -1519,8 +1772,9 @@
     }
     return encryptState(plain).then(function (blob) {
       syncStats.pushes++;
-      return secureRelay('state_put', { blob: blob, expected: num(settings.syncVersion, 0) })
+      return secureRelay('state_put', { blob: blob, expected: num(settings.syncVersion, 0) }, ep)
         .then(function (j) {
+          markSyncResult(true);
           if (j.conflict && j.blob) {
             syncStats.conflicts++;
             return applyRemoteBlob(j, 'sync_push_conflict').then(function () { return { ok: true, conflict: true, applied: true, version: settings.syncVersion, rollbackAvailable: true }; });
@@ -1528,9 +1782,29 @@
           if (isFinite(j.version)) { settings.syncVersion = num(j.version, 0); saveSettings(); }
           lastSyncedFingerprint = fp;
           return { ok: true, conflict: false, version: settings.syncVersion };
-        });
+        }, function (e) { markSyncResult(false, e); throw e; });
     });
   }
+  /* Explicit "test sync" button: push what this device has, then pull what the
+     server has. It reports both versions so a mismatch is visible, not guessed. */
+  function syncTest() {
+    var st = syncStatusInfo();
+    if (!st.enabled) return Promise.resolve({ ok: false, reason: 'disabled', message: 'المزامنة معطّلة: فعّلها من ⚙️ الإعدادات أولًا.' });
+    if (!st.configured) return Promise.resolve({ ok: false, reason: st.reason, message: st.reason === 'relay' ? 'لا يوجد عنوان Relay: الصق عنوان Relay في ⚙️ الإعدادات.' : (st.nextStep || 'المزامنة غير مكتملة الإعداد.') });
+    var pushed = null, pulled = null;
+    return syncPush({ force: true })
+      .then(function (r) { pushed = r; return syncPull(); })
+      .then(function (r) {
+        pulled = r;
+        return {
+          ok: true, pushed: pushed, pulled: pulled,
+          version: num(settings.syncVersion, 0),
+          message: '✅ اختبار المزامنة نجح — رُفع الإصدار ' + num(pushed && pushed.version, 0) + ' ثم سُحب الإصدار ' + num(pulled && pulled.version, 0) + '.'
+        };
+      })
+      .catch(function (e) { return { ok: false, pushed: pushed, pulled: pulled, message: '❌ فشل اختبار المزامنة: ' + (e && e.message || e) }; });
+  }
+
   function queueAdd(payload, kind, runAfter) {
     return secureRelay('queue_add', { payload: payload || {}, kind: kind || 'office-task', runAfter: runAfter || null });
   }
@@ -1575,7 +1849,7 @@
      state.secretVault; the PBKDF2-150k passphrase is never stored. After a
      reload the owner unlocks the vault in memory. Only an explicit disconnect
      deletes a key — opening a panel, testing, or reloading never does.       */
-  var SECRET_FIELDS = ['zenKey', 'groqKey', 'openrouterKey', 'relaySecret', 'syncSecret', 'discordWebhook'];
+  var SECRET_FIELDS = ['zenKey', 'groqKey', 'openrouterKey', 'openaiKey', 'geminiKey', 'relaySecret', 'syncSecret', 'discordWebhook'];
   var runtimeVault = { key: null, data: {} };
   var pendingVaultMigration = false;
   SECRET_FIELDS.forEach(function (field) {
@@ -1813,7 +2087,7 @@
     }).catch(function (e) { return { ok: false, error: e.message || 'كلمة المرور غير صحيحة.' }; });
   }
   var PROVIDER_SECRET_FIELDS = {
-    zen: 'zenKey', groq: 'groqKey', openrouter: 'openrouterKey', relay: 'relaySecret', sync: 'syncSecret', all: null
+    zen: 'zenKey', groq: 'groqKey', openrouter: 'openrouterKey', openai: 'openaiKey', gemini: 'geminiKey', relay: 'relaySecret', sync: 'syncSecret', all: null
   };
   function disconnectProvider(provider) {
     var field = Object.prototype.hasOwnProperty.call(PROVIDER_SECRET_FIELDS, provider) ? PROVIDER_SECRET_FIELDS[provider] : undefined;
@@ -1826,7 +2100,7 @@
       logAudit('provider_disconnected', 'owner', 'Provider disconnected', { provider: provider, field: field });
     }
     providerCache[provider] = null; providerCache[provider + 'At'] = 0;
-    if (typeof clearChatHealth === 'function') clearChatHealth(field === null ? null : (field === 'zenKey' ? 'zen' : field === 'groqKey' ? 'groq' : field === 'openrouterKey' ? 'openrouter' : provider));
+    if (typeof clearChatHealth === 'function') clearChatHealth(field === null ? null : (field === 'zenKey' ? 'zen' : field === 'groqKey' ? 'groq' : field === 'openrouterKey' ? 'openrouter' : field === 'openaiKey' ? 'openai' : field === 'geminiKey' ? 'gemini' : provider));
     if (field === null || !SECRET_FIELDS.some(function (f) { return Boolean(secret(f)); })) forgetVaultKey();
     return persistSecrets().then(function (r) { return { ok: true, fields: r.fields || [], removed: Boolean(r.removed) }; });
   }
@@ -2065,8 +2339,8 @@
     { id: 'zen', label: 'OpenCode Zen', field: 'zenKey', rx: null, keyUrl: 'https://opencode.ai/auth' },
     { id: 'huggingface', label: 'Hugging Face', field: null, rx: /^hf_[A-Za-z0-9]{20,}$/, keyUrl: 'https://huggingface.co/settings/tokens' },
     { id: 'anthropic', label: 'Anthropic', field: null, rx: /^sk-ant-[A-Za-z0-9_-]{16,}$/, keyUrl: 'https://console.anthropic.com/settings/keys' },
-    { id: 'gemini', label: 'Google Gemini', field: null, rx: /^AIza[0-9A-Za-z_-]{35}$/, keyUrl: 'https://aistudio.google.com/apikey' },
-    { id: 'openai', label: 'OpenAI', field: null, rx: /^sk-(?:proj-)?[A-Za-z0-9_-]{20,}$/, keyUrl: 'https://platform.openai.com/api-keys' }
+    { id: 'gemini', label: 'Google Gemini', field: 'geminiKey', rx: /^(AIza[0-9A-Za-z_-]{35}|AQ[0-9A-Za-z_-]{20,})$/, keyUrl: 'https://aistudio.google.com/apikey' },
+    { id: 'openai', label: 'OpenAI', field: 'openaiKey', rx: /^sk-(?:proj-)?[A-Za-z0-9_-]{20,}$/, keyUrl: 'https://platform.openai.com/api-keys' }
   ];
   function detectKeyProvider(value) {
     var v = String(value == null ? '' : value).trim();
@@ -2622,11 +2896,37 @@
     avail.forEach(function (id) { if (chain.indexOf(id) === -1) chain.push(id); });
     return chain;
   }
-  /* Drop models already known to be rate-limited; keep at least one candidate. */
+  /* Drop models already known to be rate-limited. Never fall back to a model
+     that is still in cooldown: the next provider is cheaper than a guaranteed
+     429, and the callers get an honest "all models cooling down" message. */
   function availableChain(agentId, availableIds, first, provider) {
     var full = fallbackChain(agentId, availableIds, first, provider);
-    var ok = full.filter(function (id) { return !isModelLimited(provider, id); });
-    return ok.length ? ok : full;
+    return full.filter(function (id) { return !isModelLimited(provider, id); });
+  }
+  /* Which models are still cooling down, and for how long, in one Arabic line. */
+  function modelCooldowns(provider) {
+    var now = Date.now(), out = [];
+    Object.keys(state.modelUsage || {}).forEach(function (k) {
+      var u = state.modelUsage[k];
+      if (!u || !(u.limitedUntil > now)) return;
+      if (String(k).indexOf(String(provider || '') + '::') !== 0) return;
+      out.push(String(k).split('::')[1] + ' (' + Math.max(1, Math.ceil((u.limitedUntil - now) / 60000)) + ' د)');
+    });
+    return out;
+  }
+  /* Every automatic model/provider switch is written down, not silent. */
+  function logModelFallback(fromProvider, fromModel, toProvider, toModel, reason) {
+    state.modelFallbackLog = Array.isArray(state.modelFallbackLog) ? state.modelFallbackLog : [];
+    state.modelFallbackLog.unshift({
+      at: nowIso(),
+      from: String(fromProvider || '') + (fromModel ? '/' + fromModel : ''),
+      to: toProvider ? String(toProvider) + (toModel ? '/' + toModel : '') : 'لا نموذج متاح',
+      reason: String(reason || '').slice(0, 240)
+    });
+    state.modelFallbackLog = state.modelFallbackLog.slice(0, 50);
+    logAudit('model_fallback', 'system', 'Model fallback: ' + (fromProvider || '?') + ' → ' + (toProvider || 'none') + ' — ' + String(reason || '').slice(0, 120));
+    saveState();
+    updateQuotaBadge();
   }
   function roleAssignments(availableIds, provider) {
     var out = {};
@@ -2870,7 +3170,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
      Fallback for devices without WebGPU. The weights are downloaded only after
      the owner presses «تحميل النموذج المحلي» once; later sessions load them
      from the browser cache. Inference runs in a Web Worker. */
-  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261212pwa164';
+  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261215pwa200';
   var CPU_MODELS = {
     qwen: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', name: 'Qwen2.5-0.5B-Instruct', dtype: 'q8', bytes: 520e6, minMemory: 4, label: 'Qwen2.5 0.5B · عربي (~520MB)' },
     smol: { id: 'HuggingFaceTB/SmolLM2-135M-Instruct', name: 'SmolLM2-135M-Instruct', dtype: 'q8', bytes: 142e6, minMemory: 2, label: 'SmolLM2 135M · إنجليزي فقط (~140MB)' }
@@ -3084,7 +3384,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
 
 
 /* ---- standalone-model.part.js ---- */
-  var providerCache = { cloud: null, cloudAt: 0, local: null, localAt: 0, zen: null, zenAt: 0, groq: null, groqAt: 0, openrouter: null, openrouterAt: 0 };
+  var providerCache = { cloud: null, cloudAt: 0, local: null, localAt: 0, zen: null, zenAt: 0, groq: null, groqAt: 0, openrouter: null, openrouterAt: 0, openai: null, openaiAt: 0, gemini: null, geminiAt: 0 };
   /* A provider can list models successfully yet be unable to execute a chat
      call from this origin (Zen/CORS). Track real chat health separately so the
      badge and auto fallback never advertise a provider that cannot generate. */
@@ -3141,6 +3441,13 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
        must not disconnect every model belonging to this provider. */
     return !(h && h.blocked === true && Date.now() - h.at < 15 * 60 * 1000);
   }
+  /* Real proof a provider can chat: a recorded successful completion (probe
+     or generation) inside the same 6h freshness window the persisted health
+     already uses. A saved key or a model catalogue alone is not proof. */
+  function providerLiveProven(provider) {
+    var h = providerChatHealth[provider];
+    return Boolean(h && h.ok === true && Date.now() - h.at < 6 * 3600 * 1000 && chatUsable(provider));
+  }
   /* A browser-level failure ("Failed to fetch") on a chat POST means the provider
      refused or could not be reached from this page (typically a CORS-less error reply
      such as Zen's free-limit 429). Every other model of that provider will fail the
@@ -3155,7 +3462,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
   }
   /* Providers that proved they can chat go first; unknown next; recently failed are skipped. */
   function autoProviderOrder() {
-    var base = ['zen', 'groq', 'openrouter'];
+    var base = ['zen', 'groq', 'openrouter', 'openai', 'gemini'];
     var proven = base.filter(function (m) { var h = providerChatHealth[m]; return h && h.ok === true && Date.now() - h.at < 6 * 3600 * 1000; });
     var rest = base.filter(function (m) { return proven.indexOf(m) === -1; });
     return proven.concat(rest);
@@ -3488,10 +3795,79 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
   /* One tiny real generation probe tries several candidate models. A single exhausted model (429/402) must not
      mark the whole provider offline; only auth or browser-level failures are provider-wide. */
   function liveProbe(provider, listing) {
+    if (provider === 'gemini') {
+      var gKey = secret('geminiKey');
+      if (!gKey) return Promise.resolve({ provider: provider, skipped: true });
+      if (!listing || !listing.connected) {
+        var gCatalogError = 'تعذر تحميل النماذج' + (listing && listing.error ? ' (' + listing.error + ')' : '');
+        markChatHealth(provider, false, gCatalogError, false);
+        return Promise.resolve({ provider: provider, ok: false, text: 'Gemini: ' + gCatalogError });
+      }
+      var gPool = (listing.free && listing.free.length ? listing.free : (listing.models || []).map(function (m) { return m.id; }))
+        .filter(function (id, index, all) { return Boolean(id) && all.indexOf(id) === index; });
+      var gCandidates = [];
+      function addGeminiCandidate(id) { if (id && gPool.indexOf(id) !== -1 && gCandidates.indexOf(id) === -1) gCandidates.push(id); }
+      addGeminiCandidate(settings.geminiModel);
+      addGeminiCandidate('gemini-flash-latest');
+      addGeminiCandidate('gemini-2.0-flash');
+      addGeminiCandidate('gemini-2.5-flash');
+      gPool.slice(0, 5).forEach(addGeminiCandidate);
+      if (!gCandidates.length) {
+        var gNoModels = 'Gemini: لا توجد نماذج للاختبار.';
+        markChatHealth(provider, false, gNoModels, false);
+        return Promise.resolve({ provider: provider, ok: false, text: '✗ ' + gNoModels });
+      }
+      var gBase = String(settings.geminiBase || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '');
+      var gErrors = [];
+      function attemptGemini(index) {
+        if (index >= gCandidates.length) {
+          var gSummary = gErrors.slice(-3).join(' | ') || 'لم يصل رد صالح';
+          markChatHealth(provider, false, gSummary, false);
+          return Promise.resolve({ provider: provider, ok: false, text: '✗ Gemini: لم تنجح المحاولة. ' + gSummary });
+        }
+        var gModel = gCandidates[index];
+        return nativeFetch(gBase + '/models/' + encodeURIComponent(gModel) + ':generateContent', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-goog-api-key': gKey },
+          body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'رد: تم' }] }], generationConfig: { maxOutputTokens: 16, temperature: 0 } })
+        }).then(function (r) {
+          return r.text().then(function (raw) {
+            var j = safeJson(raw, {});
+            var parts = (((j.candidates || [])[0] || {}).content || {}).parts || [];
+            var text = parts.map(function (p) { return p && p.text ? String(p.text) : ''; }).join('').trim();
+            if (r.ok && text) {
+              markChatHealth(provider, true, null, false);
+              if (typeof currentMode === 'function' && currentMode() === provider) {
+                settings.lastProviderMode = provider;
+                settings.lastModel = gModel;
+                saveSettings();
+              }
+              return { provider: provider, ok: true, text: '✓ Gemini يعمل (' + gModel + ')' };
+            }
+            var msg = (j.error && j.error.message) || raw.slice(0, 160) || ('HTTP ' + r.status);
+            if (isProviderWideAuthFailure(r.status, raw) || (r.status === 400 && /api key not valid|api_key_invalid|invalid api key/i.test(String(msg)))) {
+              markChatHealth(provider, false, 'HTTP ' + r.status + ' ' + msg, true);
+              return { provider: provider, ok: false, text: '✗ Gemini: المفتاح مرفوض - ' + String(msg).slice(0, 140) };
+            }
+            gErrors.push(gModel + ': ' + (r.ok ? 'رد فارغ من النموذج' : 'HTTP ' + r.status + ' ' + msg));
+            return attemptGemini(index + 1);
+          });
+        }).catch(function (e) {
+          if (isNetworkError(e)) {
+            markChatHealth(provider, false, e.message, true);
+            return { provider: provider, ok: false, text: '? Gemini: ' + networkFailureText(provider) };
+          }
+          gErrors.push(gModel + ': ' + (e.message || String(e)));
+          return attemptGemini(index + 1);
+        });
+      }
+      return attemptGemini(0);
+    }
     var cfg = {
       zen: { url: settings.zenBase, key: secret('zenKey'), label: 'Zen' },
       groq: { url: settings.groqBase, key: secret('groqKey'), label: 'Groq' },
-      openrouter: { url: settings.openrouterBase, key: secret('openrouterKey'), label: 'OpenRouter' }
+      openrouter: { url: settings.openrouterBase, key: secret('openrouterKey'), label: 'OpenRouter' },
+      openai: { url: settings.openaiBase, key: secret('openaiKey'), label: 'OpenAI' }
     }[provider];
     if (!cfg || !cfg.key) return Promise.resolve({ provider: provider, skipped: true });
     if (!listing || !listing.connected) {
@@ -3634,6 +4010,73 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       });
     }
 
+
+  function listGeminiModels(force) {
+    if (!secret('geminiKey')) return Promise.resolve({ connected: false, models: [], free: [], base: settings.geminiBase, error: 'أدخل مفتاح Google Gemini (مجاني من AI Studio).' });
+    if (!force && providerCache.gemini && Date.now() - providerCache.geminiAt < 30000) return Promise.resolve(providerCache.gemini);
+    var base = String(settings.geminiBase || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '');
+    return nativeFetch(base + '/models?pageSize=200', {
+      headers: { 'x-goog-api-key': secret('geminiKey'), accept: 'application/json' },
+      cache: 'no-store'
+    }).then(function (r) {
+      if (!r.ok) throw new Error('Gemini HTTP ' + r.status);
+      return r.json();
+    }).then(function (j) {
+      var items = Array.isArray(j && j.models) ? j.models : [];
+      var models = items.filter(function (m) {
+        var methods = Array.isArray(m && m.supportedGenerationMethods) ? m.supportedGenerationMethods : [];
+        if (methods.indexOf('generateContent') === -1) return false;
+        var name = String(m.name || '').toLowerCase();
+        if (/image|tts|audio|video|embed|robotics|computer-use/.test(name)) return false;
+        return true;
+      }).map(function (m) {
+        var id = String(m.name || '').replace(/^models\//, '');
+        var label = String(m.displayName || id);
+        var lower = id.toLowerCase();
+        var free = /flash/.test(lower) && !/pro|ultra/.test(lower); // heuristic only
+        return { id: id, name: label, free: free, freeHeuristic: free };
+      });
+      var free = models.filter(function (m) { return m.free; }).map(function (m) { return m.id; });
+      var out = { connected: true, models: models, free: free, base: settings.geminiBase, error: null,
+        note: 'Gemini: "المجاني" تقدير بالاسم (Flash). مفتاح من مشروع Google مفعّل عليه الفوترة قد يُحاسَب حتى على هذه النماذج.' };
+      providerCache.gemini = out; providerCache.geminiAt = Date.now();
+      return out;
+    }).catch(function (e) {
+      var out = { connected: false, models: [], free: [], base: settings.geminiBase, error: e.message, corsHint: /failed to fetch|networkerror|load failed/i.test(String(e.message || '')) };
+      providerCache.gemini = out; providerCache.geminiAt = Date.now();
+      return out;
+    });
+  }
+  /* OpenAI is a first-class paid provider. Its /models catalog carries no
+     pricing, so no model is guessed "free": freeOnly mode never sends a
+     request here unless the owner turns it off. */
+  function listOpenAiModels(force) {
+    if (!secret('openaiKey')) return Promise.resolve({ connected: false, models: [], free: [], base: settings.openaiBase, error: 'أدخل مفتاح OpenAI (يُحفظ في متصفحك فقط).' });
+    if (!force && providerCache.openai && Date.now() - providerCache.openaiAt < 30000) return Promise.resolve(providerCache.openai);
+    return nativeFetch(settings.openaiBase.replace(/\/$/, '') + '/models', {
+      headers: { authorization: 'Bearer ' + secret('openaiKey'), accept: 'application/json' },
+      cache: 'no-store'
+    }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (j) {
+      var all = (j.data || []).filter(function (m) {
+        var id = String((m && m.id) || '');
+        return !/embedding|embed|tts|whisper|transcribe|audio|image|dall-e|moderation|realtime|sora|codex-mini/i.test(id);
+      });
+      var chat = all.filter(function (m) { return /^(gpt|o[1-9]|chatgpt|omni)/i.test(String((m && m.id) || '')); });
+      var models = (chat.length ? chat : all).map(function (m) { return Object.assign({}, m, { freeTier: false }); });
+      var out = { connected: true, models: models, free: [], base: settings.openaiBase, error: null, paidOnly: true,
+        note: 'OpenAI مزود مدفوع بالاستخدام. أوقف «المجاني فقط» واضبط سقف الميزانية الشهرية قبل الاستخدام.' };
+      providerCache.openai = out; providerCache.openaiAt = Date.now();
+      return out;
+    }).catch(function (e) {
+      var out = { connected: false, models: [], free: [], base: settings.openaiBase, error: e.message };
+      providerCache.openai = out; providerCache.openaiAt = Date.now();
+      return out;
+    });
+  }
+
   function verifyOpenRouterKey(keyOverride) {
     var apiKey = typeof keyOverride === 'string' ? keyOverride : secret('openrouterKey');
     if (!apiKey) return Promise.resolve({ status: 'missing', httpStatus: null });
@@ -3707,6 +4150,8 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     if (mode === 'zen') return Boolean(secret('zenKey'));
     if (mode === 'groq') return Boolean(secret('groqKey'));
     if (mode === 'openrouter') return Boolean(secret('openrouterKey'));
+    if (mode === 'openai') return Boolean(secret('openaiKey'));
+    if (mode === 'gemini') return Boolean(secret('geminiKey'));
     return false;
   }
   function currentMode() {
@@ -3778,7 +4223,40 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
   }
 
 
+  /* Provider-level generation. Kept separate from the retry wrapper below so a
+     quota-limited provider can hand over to the next configured provider. */
   function aiGenerateRaw(opts) {
+    if (opts.forceProvider || opts.forceModel) return aiGenerateProvider(opts);
+    var mode0 = currentMode();
+    return aiGenerateProvider(opts).then(function (out) {
+      if (!out || out.mode === 'live') return out;
+      /* Auto mode already walked every configured provider inside the provider
+         call; only an explicit single provider needs the hand-over here. */
+      if (settings.mode === 'auto') return out;
+      if (['zen', 'groq', 'openrouter', 'openai', 'gemini'].indexOf(mode0) === -1) return out;
+      var tried = out.provider || mode0;
+      var order = autoProviderOrder().filter(function (p) {
+        return p !== tried && ['zen', 'groq', 'openrouter', 'openai', 'gemini'].indexOf(p) !== -1 && providerConfigured(p) && chatUsable(p);
+      });
+      if (!order.length) return out;
+      function next(i) {
+        if (i >= order.length) return out;
+        var nextOpts = {};
+        Object.keys(opts).forEach(function (k) { nextOpts[k] = opts[k]; });
+        nextOpts.forceProvider = order[i];
+        return aiGenerateProvider(nextOpts).then(function (r2) {
+          if (r2 && r2.mode === 'live') {
+            logModelFallback(tried, out.model || '', order[i], r2.model || '', 'تعذّر ' + tried + ': ' + String(out.warning || 'لا رد').slice(0, 140));
+            r2.fallbackFrom = tried;
+            return r2;
+          }
+          return next(i + 1);
+        }, function () { return next(i + 1); });
+      }
+      return next(0);
+    });
+  }
+  function aiGenerateProvider(opts) {
     var agent = getAgent(opts.agentId) || { id: opts.agentId, name: opts.agentId, englishName: opts.agentId, roleMd: '', skillsMd: '', allowedTools: [], requiresApprovalFor: [], department: '' };
     var messages = opts.messages || [];
     var lastUserForContext = messages.length ? String(messages[messages.length - 1].text || '') : '';
@@ -3828,6 +4306,11 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       var first = forcedModel || pickModel(agent.id, pool, settings.modelOverrides[agent.id], provider);
       var chain = forcedModel ? [forcedModel] : availableChain(agent.id, pool, first, provider);
       var errors = [];
+      if (!chain.length) {
+        var cooling = modelCooldowns(provider);
+        logModelFallback(provider, first, null, null, 'كل النماذج المتاحة في تبريد الحصة');
+        return fallback('كل نماذج ' + provider + ' في تبريد الحصة' + (cooling.length ? ' (' + cooling.join(', ') + ')' : '') + ' — لم أكرر المحاولة، وسأنتقل لمزوّد آخر.');
+      }
       function attempt(i) {
         if (i >= chain.length) return fallback(errors.join('\n'));
         var id = chain[i];
@@ -3956,6 +4439,11 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
         var first = forcedModel || pickModel(agent.id, pool, settings.modelOverrides[agent.id], 'zen');
         var chain = forcedModel ? [forcedModel] : availableChain(agent.id, pool, first, 'opencode-zen');
         var errors = [];
+        if (!chain.length) {
+          var cooling = modelCooldowns('opencode-zen');
+          logModelFallback('zen', first, null, null, 'كل نماذج Zen في تبريد الحصة');
+          return fallback('كل نماذج Zen في تبريد الحصة' + (cooling.length ? ' (' + cooling.join(', ') + ')' : '') + ' — لم أكرر المحاولة، وسأنتقل لمزوّد آخر.');
+        }
         function attempt(i) {
           if (i >= chain.length) return fallback(errors.join('\n'));
           var id = chain[i];
@@ -4049,6 +4537,83 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       });
     }
 
+    if (mode === 'gemini') {
+      if (!secret('geminiKey')) return Promise.resolve(fallback('أدخل مفتاح Google Gemini.'));
+      var reservedGemini = false;
+      return quotaReserve('gemini', 1).then(function (q) {
+        if (!q.allowed) return fallback('تم إيقاف Gemini لهذا الشهر بسبب الميزانية.');
+        reservedGemini = q.skipped !== true;
+        return listGeminiModels().then(function (listing) {
+          if (!listing.connected) return fallback(listing.error + (listing.corsHint ? ' (يبدو أن المتصفح يمنع الاتصال المباشر بـ Gemini/CORS.)' : ''));
+          var pool = poolFor(listing, forcedModel);
+          if (!pool.length) return fallback(settings.freeOnly ? 'لا توجد نماذج Gemini Flash مجانية متاحة الآن. غيّر النموذج يدويًا أو أوقف وضع المجاني فقط. ملاحظة: "المجاني" تقديري بالاسم وقد يُحاسَب عليه مشروع Google المفعّل بالفوترة.' : 'لا توجد نماذج Gemini متاحة.');
+          var chain = forcedModel ? [forcedModel] : availableChain(agent.id, pool, pool.indexOf(settings.geminiModel) !== -1 ? settings.geminiModel : pickModel(agent.id, pool, settings.modelOverrides[agent.id], 'gemini'), 'gemini');
+          if (!chain.length) {
+            var gCooling = modelCooldowns('gemini');
+            logModelFallback('gemini', '', null, null, 'كل نماذج Gemini في تبريد الحصة');
+            return fallback('كل نماذج Gemini في تبريد الحصة' + (gCooling.length ? ' (' + gCooling.join(', ') + ')' : '') + ' — لم أكرر المحاولة، وسأنتقل لمزوّد آخر.');
+          }
+          var gemBase = String(settings.geminiBase || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '');
+          function attempt(i) {
+            if (i >= chain.length) return fallback('تعذر Gemini بعد عدة نماذج. جرّب لاحقًا أو بدّل المزوّد.');
+            var id = chain[i];
+            var url = gemBase + '/models/' + encodeURIComponent(id) + ':generateContent';
+            var contents = messages.map(function (m) {
+              return { role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(m.text || '') }] };
+            });
+            if (!contents.length) contents = [{ role: 'user', parts: [{ text: lastUser || 'Hello' }] }];
+            return nativeFetch(url, {
+              method: 'POST',
+              headers: { 'content-type': 'application/json', 'x-goog-api-key': secret('geminiKey') },
+              body: JSON.stringify({
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                contents: contents,
+                generationConfig: { temperature: 0.4, maxOutputTokens: 900 }
+              })
+            }).then(function (r) {
+              return r.json().catch(function () { return {}; }).then(function (j) { return { r: r, j: j }; });
+            }).then(function (res) {
+              var r = res.r, j = res.j;
+              if (!r.ok) {
+                var msg = (j.error && j.error.message) || ('HTTP ' + r.status);
+                if (r.status === 429 || /quota|rate|resource exhausted/i.test(msg)) markRateLimit('gemini', id, 60000, msg);
+                else markModelError('gemini', id, msg);
+                return attempt(i + 1);
+              }
+              var parts = (((j.candidates || [])[0] || {}).content || {}).parts || [];
+              var text = parts.map(function (p) { return p && p.text ? String(p.text) : ''; }).join('').trim();
+              if (!text) { markModelError('gemini', id, 'رد فارغ'); return attempt(i + 1); }
+              var out = { text: text, mode: 'live', provider: 'gemini', model: id, usage: estimateUsage(systemPrompt, messages, text, modelById(listing, id)) };
+              markUsage('gemini', id, out.usage);
+              return out;
+            }).catch(function (e) {
+              markModelError('gemini', id, e.message);
+              return attempt(i + 1);
+            });
+          }
+          return attempt(0);
+        });
+      }).then(function (out) {
+        if (reservedGemini && out.mode !== 'live') quotaRelease('gemini', 1);
+        return out;
+      }, function (e) {
+        if (reservedGemini) quotaRelease('gemini', 1);
+        throw e;
+      });
+    }
+
+    if (mode === 'openai') {
+      if (!secret('openaiKey')) return Promise.resolve(fallback('أدخل مفتاح OpenAI.'));
+      if (settings.freeOnly && !forcedModel) return Promise.resolve(fallback('OpenAI مزود مدفوع بالاستخدام. أوقف «المجاني فقط» واضبط سقف الميزانية الشهرية قبل إرسال أي طلب.'));
+      return listOpenAiModels().then(function (listing) {
+        if (!listing.connected) return fallback(listing.error);
+        var pool = (listing.models || []).map(function (m) { return m.id; }).filter(Boolean);
+        if (!pool.length) return fallback('لا توجد نماذج محادثة متاحة لهذا المفتاح.');
+        return runOpenAiChain('openai', listing, settings.openaiBase.replace(/\/$/, '') + '/chat/completions',
+          { 'content-type': 'application/json', authorization: 'Bearer ' + secret('openaiKey') }, pool);
+      });
+    }
+
     return Promise.resolve(fallback('مزود غير معروف: ' + mode));
   }
 
@@ -4059,6 +4624,34 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
         text: '🚨 وضع الطوارئ نشط — تم إيقاف التوليد والتنفيذ مؤقتاً. استعد التشغيل من لوحة إدارة الأزمات.',
         mode: 'fallback', provider: currentMode(), model: 'emergency-hold',
         warning: 'emergency_mode_active', usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0, costUsd: 0 }
+      });
+    }
+    /* Hard pre-flight gates. They run before any network call, before URL
+       context fetching, and before the emergency flag can be bypassed. */
+    var gate = budgetStatus();
+    if (gate.exhausted) {
+      return Promise.resolve({
+        text: '🛑 توقف الطلب: بلغ الإنفاق الشهري على النماذج سقف ' + gate.budgetUsd.toFixed(2) + '$. ارفع السقف من «النماذج والمزودون» أو أوقف الطلبات المدفوعة.',
+        mode: 'fallback', provider: currentMode(), model: 'budget-hold',
+        warning: 'monthly_budget_exhausted',
+        usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0, costUsd: 0 }
+      });
+    }
+    var gateChars = requestChars(opts && opts.systemPrompt, opts && opts.messages);
+    if (gateChars > gate.maxRequestChars) {
+      return Promise.resolve({
+        text: '🛑 الطلب أطول من الحد المسموح (' + gateChars + ' حرفاً مقابل ' + gate.maxRequestChars + '). اختصر النص أو ارفع «حد طول الطلب» في الإعدادات. لم يُرسل أي شيء إلى المزود.',
+        mode: 'fallback', provider: currentMode(), model: 'length-hold',
+        warning: 'request_too_long',
+        usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0, costUsd: 0 }
+      });
+    }
+    if (opts && opts.budgetUsd && num(opts.budgetUsd, 0) > 0 && num(opts.taskSpentUsd != null ? opts.taskSpentUsd : (state.usageStats && state.usageStats.totalCostUsd), 0) >= num(opts.budgetUsd, 0)) {
+      return Promise.resolve({
+        text: '🛑 توقف الطلب: تجاوزت ميزانية هذه المهمة (' + num(opts.budgetUsd, 0).toFixed(2) + '$).',
+        mode: 'fallback', provider: currentMode(), model: 'budget-hold',
+        warning: 'task_budget_exhausted',
+        usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0, costUsd: 0 }
       });
     }
     if (opts && !opts._urlDone) {
@@ -4446,16 +5039,82 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     return { cleanText: clean.trim(), requests: requests };
   }
 
+  /* Deterministic approval identity: the same request created on two devices
+     must produce the same id so the encrypted merge keeps one row, not two.
+     Arabic is normalised (alef/ya/ta-marbuta + diacritics) before hashing. */
+  function approvalTitleKey(title) {
+    return String(title || '').replace(/\s+/g, ' ').trim().toLowerCase()
+      .replace(/[\u064B-\u0652]/g, '')
+      .replace(/[إأآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/ة/g, 'ه');
+  }
+  function approvalFingerprint(agentId, actionType, title, payloadKey) {
+    var src = String(agentId || '') + '|' + String(actionType || '') + '|' + String(payloadKey || '') + '|' + approvalTitleKey(title);
+    var h = 2166136261 >>> 0;
+    for (var i = 0; i < src.length; i++) { h ^= src.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return ('0000000' + h.toString(16)).slice(-8);
+  }
+  /* Titles repeat legitimately (two tasks can share a title). An approval that
+     is about one specific entity carries that entity's id, so its identity is
+     the entity, not the text. */
+  function approvalPayloadKey(payload) {
+    var p = payload || {};
+    var keys = ['taskId', 'customerId', 'voteId', 'queueId', 'workflowId', 'simulationId', 'ideaId', 'proposalId', 'projectId'];
+    for (var i = 0; i < keys.length; i++) if (p[keys[i]]) return keys[i] + ':' + String(p[keys[i]]);
+    return '';
+  }
+  /* A placeholder is not content: "مسودة فقط لا ترسلها/لا تنشرها" must become a
+     task asking for the real text, never an approval the CEO can only reject. */
+  var PLACEHOLDER_COPY_RX = /(?:مسودة\s+(?:التواصل|المنشور|الترويج)|outreach|post|رسالة|منشور)\s*[:：-]?\s*(?:مسودة فقط لا ترسلها|مسودة فقط لا تنشرها)/i;
+  function isPlaceholderDraft(text) {
+    var t = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!t) return false;
+    return /^(?:مسودة فقط لا ترسلها|مسودة فقط لا تنشرها)[.!]?$/i.test(t) || PLACEHOLDER_COPY_RX.test(t);
+  }
   function addApproval(data) {
+    var actionType = data.actionType || 'agent_proposal';
+    var rawTitle = String(data.title || '').trim();
+    var rawDetails = String(data.details || '').trim();
+    if (isPlaceholderDraft(rawTitle) || isPlaceholderDraft(rawDetails)) {
+      var fillTitle = 'تعبئة محتوى: ' + (rawTitle && !isPlaceholderDraft(rawTitle) ? rawTitle : 'مسودة بلا نص');
+      var fillTask = {
+        id: 'tsk-' + uuid().slice(0, 8), agentId: data.agentId,
+        title: fillTitle.slice(0, 120),
+        description: 'المقترح وصل كنص بديل فارغ («مسودة فقط لا ترسلها/لا تنشرها») فلم يُحوَّل إلى موافقة. ' +
+          'اكتب النص الحقيقي أولًا (المنتج، الجمهور، الفائدة، الرابط) ثم أعد إرساله للاعتماد.',
+        status: 'queued', source: 'approval_draft', createdAt: nowIso()
+      };
+      state.tasks.unshift(fillTask);
+      logAudit('approval_draft_to_task', data.agentId, 'Placeholder draft converted to a content task: ' + fillTitle.slice(0, 80), { taskId: fillTask.id });
+      saveState();
+      return { id: null, status: 'converted_to_task', skippedAsDraft: true, title: fillTitle, task: fillTask, agentId: data.agentId, actionType: actionType };
+    }
+    var id = 'apr-' + approvalFingerprint(data.agentId, actionType, rawTitle, approvalPayloadKey(data.payload));
+    /* Same agent + action + title (and same entity when the approval is about
+       one) pending, or decided in the last 7 days: reuse the existing request
+       instead of duplicating it on every shift/device. */
+    var payloadKey = approvalPayloadKey(data.payload);
+    var cutoff = Date.now() - 7 * 86400000;
+    var existing = (state.approvals || []).filter(function (a) {
+      if (!a || String(a.agentId || '') !== String(data.agentId || '') || String(a.actionType || '') !== actionType) return false;
+      if (approvalPayloadKey(a.payload) !== payloadKey) return false;
+      if (approvalTitleKey(a.title) !== approvalTitleKey(rawTitle)) return false;
+      if (a.status === 'pending') return true;
+      var at = Date.parse(a.resolvedAt || a.createdAt || '') || 0;
+      return at >= cutoff;
+    })[0];
+    if (existing) {
+      logAudit('approval_deduped', data.agentId, 'Reused approval ' + existing.id + ' (' + existing.status + ') for «' + rawTitle.slice(0, 80) + '»', { id: existing.id });
+      return existing;
+    }
     var item = {
-      id: 'apr-' + uuid().slice(0, 8),
+      id: id,
       agentId: data.agentId,
       agentName: data.agentName,
-      title: data.title,
+      title: rawTitle,
       details: data.details || '',
       risk: data.risk || 'medium',
       securityNote: riskNote(data.risk || 'medium'),
-      actionType: data.actionType || 'agent_proposal',
+      actionType: actionType,
       payload: data.payload || {},
       status: 'pending',
       createdAt: nowIso(),
@@ -4463,7 +5122,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       executionResult: null
     };
     state.approvals.unshift(item);
-    if (typeof appNotify === 'function') appNotify('📥 تحتاج موافقتك', item.title, 'approval');
+    if (typeof appNotify === 'function') appNotify('📥 تحتاج موافقتك', item.title, 'approval-' + item.id);
     /* Deterministic policy: a prompt cannot grant a tool the employee does
        not own. Blocked requests stay in the log but never become pending. */
     var policy = authorizeAction(item.agentId, item.actionType, item.payload || {});
@@ -5824,15 +6483,241 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
   }
 
   /* ── bootstrap payload ────────────────────────────────────────────────── */
+
+  /* -- AI CEO Orchestrator (bounded, local-first) -------------------------- */
+  function ensureOrchestrator(){ if(!state.orchestrator||typeof state.orchestrator!=='object') state.orchestrator={plans:[],maxConcurrent:1}; if(!Array.isArray(state.orchestrator.plans)) state.orchestrator.plans=[]; return state.orchestrator; }
+  function newOrchId(pfx){ return (pfx||'orc')+'-'+uuid().slice(0,8); }
+  function orchLog(planId, type, message, payload){ logAudit('orchestrator_'+type, 'ai-ceo', message, Object.assign({planId:planId}, payload||{})); }
+  function orchNow(){ return nowIso(); }
+  function pickAgentForGoal(goal){
+    var g=String(goal||'');
+    var rules=[
+      {id:'marketing-lead', re:/marketing|campaign|social|ads|audience|launch|\u062a\u0633\u0648\u064a\u0642|\u062d\u0645\u0644\u0629|\u0645\u0646\u0634\u0648\u0631|\u0625\u0639\u0644\u0627\u0646|\u062c\u0645\u0647\u0648\u0631/i},
+      {id:'content-creator', re:/content|copy|post|article|write|\u0645\u062d\u062a\u0648\u0649|\u0643\u062a\u0627\u0628\u0629|\u0645\u0642\u0627\u0644|\u0646\u0635/i},
+      {id:'web-researcher', re:/research|market|competitor|analy/i},
+      {id:'accountant', re:/budget|cost|price|invoice|finance|\u0645\u064a\u0632\u0627\u0646\u064a\u0629|\u062a\u0643\u0644\u0641\u0629|\u0633\u0639\u0631|\u0645\u0627\u0644/i},
+      {id:'executive-assistant', re:/plan|schedule|organize|coordinate|\u062e\u0637\u0629|\u062a\u0646\u0633\u064a\u0642|\u062c\u062f\u0648\u0644/i},
+      {id:'security-officer', re:/security|risk|permission|\u0623\u0645\u0627\u0646|\u0635\u0644\u0627\u062d\u064a\u0629|\u0645\u062e\u0627\u0637\u0631/i}
+    ];
+    for(var i=0;i<rules.length;i++){ if(rules[i].re.test(g) && getAgent(rules[i].id)) return rules[i].id; }
+    return getAgent('executive-assistant') ? 'executive-assistant' : ((allAgents()[0]||{}).id || 'ceo');
+  }
+  function decomposeGoal(goal){
+    var text=String(goal||'').trim();
+    var parts=text.split(/\n|;| then | and then /i).map(function(x){return x.trim();}).filter(Boolean);
+    if(parts.length<2){
+      parts=[
+        'Analyze goal and define success criteria: '+text,
+        'Research/gather required inputs',
+        'Produce the primary deliverable (draft/plan/report)',
+        'Quality/risk review and request approval before any external action'
+      ];
+    }
+    return parts.slice(0,6);
+  }
+  function createOrchestratorPlan(goal, opts){
+    ensureOrchestrator();
+    var text=String(goal||'').trim();
+    if(!text) return { ok:false, error:'goal_required' };
+    var maxSteps=Math.min(20, Math.max(1, num((opts&&opts.maxSteps)||6,6)));
+    var maxModelCalls=Math.min(50, Math.max(1, num((opts&&opts.maxModelCalls)||12,12)));
+    var maxRetries=Math.min(3, Math.max(0, num((opts&&opts.maxRetries)||1,1)));
+    var budgetUsd=Math.max(0, num((opts&&opts.budgetUsd)||settings.monthlyBudgetUsd||0, 0));
+    var steps=decomposeGoal(text).slice(0,maxSteps).map(function(title, idx){
+      var agentId=pickAgentForGoal(title);
+      return { id:newOrchId('step'), index:idx+1, title:title.slice(0,160), agentId:agentId, status:'planned', dependsOn: idx===0?[]:['prev'], retries:0, maxRetries:maxRetries, modelCalls:0, maxModelCalls: Math.max(1, Math.ceil(maxModelCalls/maxSteps)), budgetUsd: budgetUsd? Math.min(budgetUsd, Math.max(0.25, budgetUsd/maxSteps)) : 0, requiresApproval: /publish|send|email|delete|pay|external|post|\u0646\u0634\u0631|\u0625\u0631\u0633\u0627\u0644|\u062d\u0630\u0641|\u062f\u0641\u0639/i.test(title), output:'', error:null, startedAt:null, completedAt:null };
+    });
+    for(var i=1;i<steps.length;i++){ steps[i].dependsOn=[steps[i-1].id]; }
+    var plan={ id:newOrchId('plan'), goal:text.slice(0,500), status:'waiting_approval', createdAt:orchNow(), updatedAt:orchNow(), approvedAt:null, cancelledAt:null, completedAt:null,
+      limits:{ maxSteps:maxSteps, maxModelCalls:maxModelCalls, maxRetries:maxRetries, budgetUsd:budgetUsd, timeoutMs: Math.min(30*60*1000, Math.max(60*1000, num((opts&&opts.timeoutMs)||10*60*1000,10*60*1000))) },
+      counters:{ stepsDone:0, modelCalls:0, retries:0, costUsd:0 }, steps:steps, events:[] };
+    plan.events.push({at:orchNow(),type:'plan_created',message:'Plan created with bounded limits.'});
+    state.orchestrator.plans.unshift(plan);
+    state.orchestrator.plans=state.orchestrator.plans.slice(0,20);
+    orchLog(plan.id,'plan_created','New CEO plan: '+plan.goal.slice(0,120),{steps:steps.length});
+    saveState();
+    return { ok:true, plan:plan };
+  }
+  function getOrchestratorPlan(id){ ensureOrchestrator(); return state.orchestrator.plans.find(function(p){return p.id===id;})||null; }
+  function approveOrchestratorPlan(id){
+    var plan=getOrchestratorPlan(id); if(!plan) return {ok:false,error:'not_found'};
+    if(plan.status!=='waiting_approval') return {ok:false,error:'invalid_state'};
+    plan.status='queued'; plan.approvedAt=orchNow(); plan.updatedAt=orchNow(); plan.autoRun = plan.autoRun !== false;
+    plan.events.push({at:orchNow(),type:'plan_approved',message:'Plan approved by human CEO. Autonomous execution may start for internal steps.'});
+    orchLog(plan.id,'plan_approved','Plan approved: '+plan.goal.slice(0,120));
+    saveState(); return {ok:true, plan:plan};
+  }
+  /* Cloud mode: persist an approved plan to Supabase (office_ceo_enqueue_plan,
+     migration 032) so the Cloudflare Cron worker can execute it after this
+     tab closes. The call uses the signed-in user's JWT (tenant derived
+     server-side from auth.uid()); the publishable key is public by design.
+     Any failure is recorded on the plan and surfaced to the caller, never
+     silently swallowed. Returns a Promise that never rejects. */
+  function orchestratorMode(){ return settings.orchestratorMode === 'cloud' ? 'cloud' : 'local'; }
+  function setOrchestratorMode(mode){
+    settings.orchestratorMode = mode === 'cloud' ? 'cloud' : 'local';
+    saveSettings();
+    logAudit('orchestrator_mode', 'ceo', 'Orchestrator mode set to ' + settings.orchestratorMode);
+    return settings.orchestratorMode;
+  }
+  function cloudEnqueuePlan(plan){
+    if (!plan) return Promise.resolve({ ok: false, error: 'plan_not_found' });
+    var base = String((CFG.auth && CFG.auth.supabaseUrl) || '').replace(/\/+$/, '');
+    var apiKey = String((CFG.auth && CFG.auth.publishableKey) || (CFG.messaging && CFG.messaging.anonKey) || '');
+    if (!base || !apiKey) {
+      plan.cloudEnqueued = false; plan.cloudStatus = 'enqueue_failed'; plan.cloudError = 'supabase_not_configured';
+      plan.events.push({ at: orchNow(), type: 'cloud_enqueue_failed', message: 'Cloud enqueue failed: supabase_not_configured' });
+      saveState();
+      return Promise.resolve({ ok: false, error: 'supabase_not_configured', plan: plan });
+    }
+    return googleIdentity().then(function (token) {
+      var steps = (plan.steps || []).map(function (s) {
+        var payload = { prompt: s.title, goal: plan.goal };
+        var deps = (Array.isArray(s.dependsOn) ? s.dependsOn : []).filter(function (d) { return d && d !== 'prev'; });
+        return {
+          id: s.id,
+          title: s.title,
+          agent_id: s.agentId,
+          kind: s.requiresApproval ? 'external' : 'internal',
+          depends_on: deps,
+          payload: payload,
+          payload_hash: chainHash('0', JSON.stringify({ id: s.id, title: s.title, agentId: s.agentId, payload: payload })),
+          requires_approval: !!s.requiresApproval
+        };
+      });
+      var body = {
+        p_plan_id: plan.id,
+        p_goal: plan.goal,
+        p_idempotency_key: 'office:' + plan.id,
+        p_limits: {
+          monthly_budget_usd: num(settings.monthlyBudgetUsd, 0),
+          daily_budget_usd: num(settings.dailyBudgetUsd, 0),
+          max_retries: num(plan.limits && plan.limits.maxRetries, 1),
+          max_steps: num(plan.limits && plan.limits.maxSteps, steps.length),
+          max_model_calls: num(plan.limits && plan.limits.maxModelCalls, 12)
+        },
+        p_steps: steps
+      };
+      return nativeFetch(base + '/rest/v1/rpc/office_ceo_enqueue_plan', {
+        method: 'POST',
+        headers: { apikey: apiKey, authorization: 'Bearer ' + token, 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+        cache: 'no-store'
+      }).then(function (r) {
+        return r.text().then(function (raw) {
+          var j = safeJson(raw, {});
+          if (!r.ok) throw new Error(String(j.error || j.message || raw || ('HTTP ' + r.status)).slice(0, 300));
+          return j;
+        });
+      });
+    }).then(function (reply) {
+      plan.cloudEnqueued = true;
+      plan.cloudPlanId = plan.id;
+      plan.cloudEnqueuedAt = orchNow();
+      plan.cloudStatus = 'enqueued';
+      plan.cloudError = null;
+      plan.events.push({ at: orchNow(), type: 'cloud_enqueued', message: 'Plan saved to cloud queue (office_ceo_enqueue_plan).' });
+      orchLog(plan.id, 'cloud_enqueued', 'Cloud enqueue ok: ' + plan.id, { idempotent: !!(reply && reply.idempotent) });
+      saveState();
+      return { ok: true, plan: plan, reply: reply };
+    }).catch(function (e) {
+      var msg = String(e && e.message || e).slice(0, 300);
+      plan.cloudEnqueued = false;
+      plan.cloudStatus = 'enqueue_failed';
+      plan.cloudError = msg;
+      plan.events.push({ at: orchNow(), type: 'cloud_enqueue_failed', message: 'Cloud enqueue failed: ' + msg });
+      orchLog(plan.id, 'cloud_enqueue_failed', 'Cloud enqueue failed: ' + msg);
+      saveState();
+      return { ok: false, error: msg, plan: plan };
+    });
+  }
+  function cancelOrchestratorPlan(id, reason){
+    var plan=getOrchestratorPlan(id); if(!plan) return {ok:false,error:'not_found'};
+    if(['completed','cancelled','failed'].indexOf(plan.status)!==-1) return {ok:false,error:'invalid_state'};
+    plan.status='cancelled'; plan.cancelledAt=orchNow(); plan.updatedAt=orchNow();
+    plan.steps.forEach(function(s){ if(['completed','failed','cancelled'].indexOf(s.status)===-1){ s.status='cancelled'; s.completedAt=orchNow(); } });
+    plan.events.push({at:orchNow(),type:'plan_cancelled',message:String(reason||'Cancelled by human CEO.')});
+    orchLog(plan.id,'plan_cancelled','Plan cancelled: '+plan.goal.slice(0,120),{reason:String(reason||'')});
+    saveState(); return {ok:true, plan:plan};
+  }
+  function pauseOrchestratorPlan(id){ var p=getOrchestratorPlan(id); if(!p) return {ok:false,error:'not_found'}; if(p.status!=='queued'&&p.status!=='running') return {ok:false,error:'invalid_state'}; p.status='paused'; p.updatedAt=orchNow(); p.events.push({at:orchNow(),type:'plan_paused',message:'Plan paused.'}); saveState(); return {ok:true,plan:p}; }
+  function resumeOrchestratorPlan(id){ var p=getOrchestratorPlan(id); if(!p) return {ok:false,error:'not_found'}; if(p.status!=='paused') return {ok:false,error:'invalid_state'}; p.status='queued'; p.updatedAt=orchNow(); p.events.push({at:orchNow(),type:'plan_resumed',message:'Plan resumed.'}); saveState(); return {ok:true,plan:p}; }
+  function retryOrchestratorStep(planId, stepId){
+    var p=getOrchestratorPlan(planId); if(!p) return {ok:false,error:'not_found'};
+    var s=(p.steps||[]).find(function(x){return x.id===stepId;}); if(!s) return {ok:false,error:'step_not_found'};
+    if(s.retries >= s.maxRetries) return {ok:false,error:'retry_limit'};
+    s.retries++; p.counters.retries++; s.status='planned'; s.error=null; s.completedAt=null; p.status = p.status==='failed'?'queued':p.status; p.updatedAt=orchNow();
+    p.events.push({at:orchNow(),type:'step_retry',message:'Step retry: '+s.title});
+    saveState(); return {ok:true,plan:p,step:s};
+  }
+  function runOrchestratorTick(planId){
+    var plan=getOrchestratorPlan(planId); if(!plan) return Promise.resolve({ok:false,error:'not_found'});
+    /* In cloud mode an enqueued plan is executed by the cloud worker only;
+       the local runner must never duplicate its steps. */
+    if (plan.cloudEnqueued === true && orchestratorMode() === 'cloud') return Promise.resolve({ok:true,plan:plan,skipped:true,cloudManaged:true});
+    if(plan.status==='paused' || plan.status==='waiting_approval') return Promise.resolve({ok:true,plan:plan,skipped:true});
+    if(['completed','cancelled','failed'].indexOf(plan.status)!==-1) return Promise.resolve({ok:true,plan:plan,skipped:true});
+    var start = Date.parse(plan.createdAt||orchNow());
+    if (Date.now() - start > num(plan.limits.timeoutMs, 600000)) { plan.status='failed'; plan.updatedAt=orchNow(); plan.events.push({at:orchNow(),type:'plan_timeout',message:'Plan timeout.'}); saveState(); return Promise.resolve({ok:false,error:'timeout',plan:plan}); }
+    if (num(plan.counters.modelCalls,0) >= num(plan.limits.maxModelCalls,12)) { plan.status='failed'; plan.updatedAt=orchNow(); plan.events.push({at:orchNow(),type:'plan_limit',message:'Model-call limit reached.'}); saveState(); return Promise.resolve({ok:false,error:'max_model_calls',plan:plan}); }
+    if (num(plan.limits.budgetUsd,0) > 0 && num(plan.counters.costUsd,0) >= num(plan.limits.budgetUsd,0)) { plan.status='failed'; plan.updatedAt=orchNow(); plan.events.push({at:orchNow(),type:'plan_budget',message:'Plan budget reached.'}); saveState(); return Promise.resolve({ok:false,error:'budget_exceeded',plan:plan}); }
+    plan.status='running'; plan.updatedAt=orchNow();
+    var next=null;
+    for (var i=0;i<plan.steps.length;i++){
+      var s=plan.steps[i]; if(s.status!=='planned' && s.status!=='queued') continue;
+      var depsOk = (s.dependsOn||[]).every(function(dep){ var d=plan.steps.find(function(x){return x.id===dep;}); return d && d.status==='completed'; });
+      if(depsOk){ next=s; break; }
+    }
+    if(!next){
+      var allDone = plan.steps.every(function(s){ return s.status==='completed' || s.status==='cancelled'; });
+      plan.status = allDone ? 'completed' : (plan.steps.some(function(s){return s.status==='failed';}) ? 'failed' : 'completed');
+      plan.completedAt = plan.completedAt || orchNow(); plan.updatedAt=orchNow();
+      plan.events.push({at:orchNow(),type:'plan_finished',message:'Plan finished: '+plan.status});
+      saveState(); return Promise.resolve({ok:true,plan:plan,done:true});
+    }
+    if(next.requiresApproval){
+      next.status='waiting_approval'; plan.updatedAt=orchNow();
+      addApproval({ agentId: next.agentId, agentName: (getAgent(next.agentId)||{}).name || next.agentId, title: 'Orchestrator step approval: '+next.title, details: 'Plan: '+plan.goal+'\nStep: '+next.title+'\nThis step is sensitive and requires approval before external execution.', risk:'high', actionType:'task_execution', payload:{ orchestratorPlanId:plan.id, orchestratorStepId:next.id } });
+      plan.events.push({at:orchNow(),type:'step_waiting_approval',message:'Step requires approval: '+next.title});
+      saveState(); return Promise.resolve({ok:true,plan:plan,waitingApproval:true,step:next});
+    }
+    next.status='running'; next.startedAt=orchNow(); plan.updatedAt=orchNow(); saveState();
+    var agent = getAgent(next.agentId) || {id:next.agentId,name:next.agentId,roleMd:''};
+    var prompt = 'You are an employee inside MD1usd AI Office. Execute only this step within your permissions.\nGoal: '+plan.goal+'\nStep: '+next.title+'\nReturn a concise practical output. Do not perform external actions or request permission escalation.';
+    plan.counters.modelCalls += 1; next.modelCalls += 1;
+    return aiGenerate({ agentId: agent.id, messages:[{role:'user', text: prompt}], systemPrompt: (typeof buildSystemPrompt==='function'?buildSystemPrompt(agent,'Orchestrator context: '+plan.goal, (state.memories&&state.memories[agent.id])||[], prompt):undefined), taskSpentUsd: plan.counters.costUsd, budgetUsd: plan.limits.budgetUsd || undefined }).then(function(out){
+      var text = out && out.text ? String(out.text) : '';
+      var usage = (out && out.usage) || {};
+      var cost = num(usage.costUsd, 0);
+      plan.counters.costUsd = num(plan.counters.costUsd + cost, 0);
+      if (!out || out.mode !== 'live') {
+        next.status='failed'; next.error=(out&&out.warning)||'model_unavailable'; next.completedAt=orchNow();
+        plan.events.push({at:orchNow(),type:'step_failed',message:'Step failed: '+next.title, error:next.error});
+        if (next.retries < next.maxRetries) { next.retries++; plan.counters.retries++; next.status='planned'; next.error=null; next.completedAt=null; plan.events.push({at:orchNow(),type:'step_retry_scheduled',message:'Automatic retry scheduled.'}); }
+        else { plan.status='failed'; }
+      } else {
+        next.status='completed'; next.output=text.slice(0,4000); next.completedAt=orchNow(); plan.counters.stepsDone += 1;
+        plan.events.push({at:orchNow(),type:'step_completed',message:'Step completed: '+next.title});
+        if (plan.steps.every(function(s){return s.status==='completed';})) { plan.status='completed'; plan.completedAt=orchNow(); }
+        else { plan.status='queued'; }
+      }
+      plan.updatedAt=orchNow(); saveState();
+      return {ok: plan.status!=='failed', plan:plan, step:next, output:out};
+    }).catch(function(e){
+      next.status='failed'; next.error=String(e&&e.message||e); next.completedAt=orchNow(); plan.status='failed'; plan.updatedAt=orchNow();
+      plan.events.push({at:orchNow(),type:'step_error',message:'Step error: '+next.title});
+      saveState(); return {ok:false,error:next.error,plan:plan,step:next};
+    });
+  }
   function buildBootstrap() {
     var assignments = roleAssignments([]);
-    return Promise.all([listLocalModels(), listZenModels(), listGroqModels(), listOpenRouterModels(), listCloudModels()]).then(function (results) {
-      var local = results[0], zen = results[1], groq = results[2], or = results[3], cloud = results[4];
+    return Promise.all([listLocalModels(), listZenModels(), listGroqModels(), listOpenRouterModels(), listOpenAiModels(), listGeminiModels(), listCloudModels()]).then(function (results) {
+      var local = results[0], zen = results[1], groq = results[2], or = results[3], openai = results[4], gemini = results[5], cloud = results[6];
       var mode = currentMode();
-      var listing = mode === 'cloud' ? cloud : mode === 'zen' ? zen : mode === 'groq' ? groq : mode === 'openrouter' ? or : local;
+      var listing = mode === 'cloud' ? cloud : mode === 'zen' ? zen : mode === 'groq' ? groq : mode === 'openrouter' ? or : mode === 'openai' ? openai : mode === 'gemini' ? gemini : local;
       var free = listing.free || [];
       var allIds = (listing.models || []).map(function (m) { return m.id; });
-      assignments = roleAssignments(allIds, mode === 'cloud' ? 'cloud' : mode === 'groq' ? 'groq' : mode === 'openrouter' ? 'openrouter' : mode);
+      assignments = roleAssignments(allIds, mode === 'cloud' ? 'cloud' : mode === 'groq' ? 'groq' : mode === 'openrouter' ? 'openrouter' : mode === 'openai' ? 'openai' : mode === 'gemini' ? 'gemini' : mode);
       /* A key or a successful /models request is not proof that chat works.
          Only a recorded successful completion may make the office advertise a
          live model. This prevents the UI from calling demo/fallback replies
@@ -5842,7 +6727,8 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       var lastLive = settings.lastProviderMode === mode && settings.lastModel && allIds.indexOf(settings.lastModel) !== -1
         ? settings.lastModel : '';
       var localLive = mode === 'local' && Boolean((WEBLLM && WEBLLM.engine && WEBLLM.modelId) || (typeof CPU !== 'undefined' && CPU.key));
-      var providerLive = mode !== 'demo' && (mode === 'local' ? localLive : Boolean(lastLive && listing.connected && chatUsable(mode)));
+      var healthLive = mode !== 'demo' && mode !== 'local' && typeof providerLiveProven === 'function' && providerLiveProven(mode);
+      var providerLive = mode !== 'demo' && (mode === 'local' ? localLive : Boolean(chatUsable(mode) && (healthLive || (lastLive && listing.connected))));
       var connected = providerLive;
       var degraded = configured && !connected;
       var modelLabel = (localLive && typeof CPU !== 'undefined' && CPU.key ? CPU_MODELS[CPU.key].name : '') || lastLive || settings.modelOverrides['*'] || free[0] || (allIds.length ? allIds[0] : '—');
@@ -5870,13 +6756,17 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
           zen: { connected: zen.connected, error: zen.error, modelCount: zen.models.length },
           groq: { connected: groq.connected, error: groq.error, freeModels: groq.free.length },
           openrouter: { connected: or.connected, error: or.error, freeModels: or.free.length },
+          openai: { connected: openai.connected, error: openai.error, freeModels: 0, paidOnly: true },
+          gemini: { connected: gemini.connected, error: gemini.error, freeModels: gemini.free.length, freeHeuristic: true },
           chatHealth: providerChatHealth,
           freeModels: free,
           quota: quotaSummary(),
+          budget: budgetStatus(),
           quality: { enabled: settings.qualityGate, reports: num(state.qualityReports && state.qualityReports.length, 0), lastStatus: (state.qualityReports && state.qualityReports[0] && state.qualityReports[0].status) || null },
           benchmarks: benchmarkReport().slice(0, 200),
           vault: vaultStatus(),
           sync: { enabled: syncConfigured(), version: settings.syncVersion || 0 },
+          orchestrator: { mode: (typeof orchestratorMode === 'function' ? orchestratorMode() : 'local'), cloudConfigured: Boolean(CFG.auth && CFG.auth.supabaseUrl) },
           lastError: settings.lastError
         },
         models: free,
@@ -5898,10 +6788,10 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
 
   function healthCheck() {
     return Promise.all([
-      listCloudModels(true), listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true)
+      listCloudModels(true), listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true), listOpenAiModels(true), listGeminiModels(true)
     ]).then(function (r) {
       var mode = currentMode();
-      var listing = mode === 'cloud' ? r[0] : mode === 'local' ? r[1] : mode === 'zen' ? r[2] : mode === 'groq' ? r[3] : mode === 'openrouter' ? r[4] : null;
+      var listing = mode === 'cloud' ? r[0] : mode === 'local' ? r[1] : mode === 'zen' ? r[2] : mode === 'groq' ? r[3] : mode === 'openrouter' ? r[4] : mode === 'openai' ? r[5] : mode === 'gemini' ? r[6] : null;
       var connected = mode === 'demo' ? false : mode === 'local'
         ? Boolean(listing && (listing.connected || listing.quick))
         : Boolean(listing && listing.connected && providerConfigured(mode));
@@ -5914,7 +6804,9 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
         local: { connected: Boolean(r[1].connected || r[1].quick), quick: Boolean(r[1].quick), webgpu: Boolean(r[1].webgpu), profile: settings.browserProfile, error: r[1].error || null, models: (r[1].models || []).length },
         zen: { connected: Boolean(r[2].connected), error: r[2].error || null, models: (r[2].models || []).length },
         groq: { connected: Boolean(r[3].connected), error: r[3].error || null, freeModels: (r[3].free || []).length },
-        openrouter: { connected: Boolean(r[4].connected), error: r[4].error || null, freeModels: (r[4].free || []).length }
+        openrouter: { connected: Boolean(r[4].connected), error: r[4].error || null, freeModels: (r[4].free || []).length },
+        openai: { connected: Boolean(r[5].connected), error: r[5].error || null, paidOnly: true },
+        gemini: { connected: Boolean(r[6].connected), error: r[6].error || null, freeHeuristic: true }
       };
       var lines = [
         connected ? '🟢 النموذج الحي: متصل (' + mode + ')' : '🔴 النموذج الحي: غير متصل — الردود ستكون بديلة ومُسمّدة بوضوح.',
@@ -5961,7 +6853,11 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       if (typeof runRevenueMachine !== 'function') return Promise.reject(new Error('Revenue machine is unavailable'));
       return runRevenueMachine();
     },
-    'daily-site-doctor': function () { return runSiteDoctor(); }
+    'daily-site-doctor': function () { return runSiteDoctor(); },
+    'weekly-repo-report': function () { return runRepoWeeklyReport(); },
+    'daily-product-pipeline': function () { return runProductPipeline(); },
+    'daily-demand-scan': function () { return runDemandScan(); },
+    'daily-self-review': function () { return runSelfReview(); }
   };
 
   function findTask(id) {
@@ -6044,9 +6940,11 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       if (!x || (type !== "revenue" && type !== "expense") || !isFinite(n) || n < 0) { invalid++; return; }
       valid.push({ type: type, title: String(x.title || "قيد بلا عنوان").slice(0, 120), amount: n,
         date: /^\d{4}-\d{2}-\d{2}$/.test(String(x.date || "")) ? String(x.date) : "تاريخ غير مسجل",
+        collected: x.collected === true || x.source === 'stripe_webhook' || /webhook Stripe/i.test(String(x.notes || "")),
         project: String(x.project || ""), notes: String(x.notes || "").slice(0, 160) });
     });
     var revenue = valid.filter(function (x) { return x.type === "revenue"; }).reduce(function (s, x) { return s + x.amount; }, 0);
+    var collectedRevenue = valid.filter(function (x) { return x.type === "revenue" && x.collected; }).reduce(function (s, x) { return s + x.amount; }, 0);
     var expenses = valid.filter(function (x) { return x.type === "expense"; }).reduce(function (s, x) { return s + x.amount; }, 0);
     var modelCost = Number(state.usageStats && state.usageStats.totalCostUsd || 0);
     if (!isFinite(modelCost) || modelCost < 0) modelCost = 0;
@@ -6059,7 +6957,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       "- الفترة: " + (dates.length ? dates[0] + " إلى " + dates[dates.length - 1] : "لا توجد تواريخ قيود صالحة"),
       "- القيود الصالحة: " + valid.length,
       "- القيود المستبعدة: " + invalid,
-      "- الإيرادات المسجلة: " + money(revenue),
+      "- الإيرادات المسجلة: " + money(revenue) + " (منها محصّل مؤكد: " + money(collectedRevenue) + "، والباقي مسجّل غير مؤكد التحصيل)",
       "- المصروفات المسجلة: " + money(expenses),
       "- تكلفة النماذج المسجلة: " + money(modelCost),
       "- صافي الفرق الحسابي: " + money(net), "", "## القيود المصدرية"
@@ -6068,7 +6966,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     valid.slice().sort(function (a, b) { return b.date.localeCompare(a.date); }).slice(0, 100).forEach(function (x) {
       lines.push("- " + x.date + " | " + x.type + " | " + x.title + " | " + money(x.amount) + (x.project ? " | " + x.project : "") + (x.notes ? " | " + x.notes : ""));
     });
-    lines.push("", "## حدود التقرير", "- يعتمد فقط على دفتر Office وتكلفة النماذج المسجلة.", "- لا يتضمن مطابقة بنكية أو تدقيق فواتير أو تحققًا ضريبيًا.", "- صافي الفرق ليس صافي ربح محاسبيًا معتمدًا.");
+    lines.push("", "## حدود التقرير", "- يعتمد فقط على دفتر Office وتكلفة النماذج المسجلة.", "- «محصّل مؤكد» يعني قيدًا مصدره دفعة Stripe موثقة (webhook) فقط؛ القيود اليدوية أو عند قبول التسليم ليست نقدًا محصلًا.", "- لا يتضمن مطابقة بنكية أو تدقيق فواتير أو تحققًا ضريبيًا.", "- صافي الفرق ليس صافي ربح محاسبيًا معتمدًا.");
     var filename = "financial-report-" + String(task.id || "task").replace(/[^a-zA-Z0-9_-]/g, "_") + ".md";
     writeExport(filename, lines.join("\n"));
     task.toolEvidence = { tool: "generate_pnl_report", source: "financialLedger + usageStats.totalCostUsd",
@@ -6599,6 +7497,26 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       state.schedules.push({ id: 'daily-site-doctor', name: 'طبيب الموقع اليومي — مراجعة تقارير المشرف والإصلاح التلقائي', agentId: 'operations-manager', frequency: 'daily', targetHour: 8, enabled: true, lastRunAt: null, lastStatus: 'جاهز' });
       saveState();
     }
+    /* The weekly repository report joins existing browser state once too. */
+    if (!(state.schedules || []).some(function (s) { return s.id === 'weekly-repo-report'; })) {
+      state.schedules.push({ id: 'weekly-repo-report', name: 'تقرير صحة المستودع الأسبوعي (المراقب + التنبيهات + الفروع) كمهمة مسودة', agentId: 'operations-manager', frequency: 'weekly', targetDay: 1, targetHour: 10, enabled: true, lastRunAt: null, lastStatus: 'جاهز' });
+      saveState();
+    }
+    /* The daily product pipeline joins existing browser state once too. */
+    if (!(state.schedules || []).some(function (s) { return s.id === 'daily-product-pipeline'; })) {
+      state.schedules.push({ id: 'daily-product-pipeline', name: 'خط إنتاج المنتجات اليومي (تجهيز الجديد للبيع/الاشتراك + الترويج)', agentId: 'product-manager', frequency: 'daily', targetHour: 11, enabled: true, lastRunAt: null, lastStatus: 'جاهز' });
+      saveState();
+    }
+    /* The daily demand scan joins existing browser state once too. */
+    if (!(state.schedules || []).some(function (s) { return s.id === 'daily-demand-scan'; })) {
+      state.schedules.push({ id: 'daily-demand-scan', name: 'مسح الطلبات اليومي (طلبات حديثة مطابقة + عروض مسودة + تقرير)', agentId: 'demand-researcher', frequency: 'daily', targetHour: 12, enabled: true, lastRunAt: null, lastStatus: 'جاهز' });
+      saveState();
+    }
+    /* The daily self-review joins existing browser state once too. */
+    if (!(state.schedules || []).some(function (s) { return s.id === 'daily-self-review'; })) {
+      state.schedules.push({ id: 'daily-self-review', name: 'مراجعة ذاتية يومية (أعطال، مهام عالقة، تخزين) واقتراح تحسينات دون حذف بيانات', agentId: 'operations-manager', frequency: 'daily', targetHour: 20, enabled: true, lastRunAt: null, lastStatus: 'جاهز' });
+      saveState();
+    }
     var d = new Date(), hour = d.getHours(), ran = [];
     (state.schedules || []).forEach(function (s) {
       if (!s.enabled || hour < num(s.targetHour, 0)) return;
@@ -6627,14 +7545,33 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
   function runSiteDoctor() {
     function readJson(name) {
       return nativeFetch(location.origin + '/' + name, { cache: 'no-store' })
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .catch(function () { return null; });
+        .then(function (r) {
+          if (!r.ok) return { name: name, missing: r.status === 404, error: 'HTTP ' + r.status };
+          return r.json().then(function (data) { return { name: name, data: data }; })
+            .catch(function (e) { return { name: name, error: 'JSON غير صالح: ' + e.message }; });
+        })
+        .catch(function (e) { return { name: name, error: e.message || String(e) }; });
     }
     return Promise.all([readJson('data/site-steward.json'), readJson('data/auto-fix-report.json')]).then(function (res) {
-      var steward = res[0] || {}, fix = res[1] || {};
+      var stewardRes = res[0] || {}, fixRes = res[1] || {};
+      var steward = stewardRes.data || {}, fix = fixRes.data || {};
+      var readErrors = [stewardRes, fixRes].filter(function (x) { return x && x.error && !x.missing; })
+        .map(function (x) { return x.name + ': ' + x.error; });
       var items = Array.isArray(steward.items) ? steward.items : [];
       var latest = items[items.length - 1] || null;
-      if (!latest) { logAudit('site_doctor', 'operations-manager', 'لا تقرير مشرف بعد'); return { skipped: 'no-report' }; }
+      if (!latest) {
+        if (readErrors.length) {
+          addApproval({
+            agentId: 'operations-manager', agentName: 'مدير العمليات',
+            title: 'طبيب الموقع: تعذر قراءة تقارير المشرف',
+            details: 'لم يستطع المكتب قراءة تقارير الموقع:\n' + readErrors.join('\n'),
+            risk: 'low', actionType: 'research_report', payload: { readErrors: readErrors }
+          });
+        }
+        logAudit('site_doctor', 'operations-manager', 'لا تقرير مشرف بعد' + (readErrors.length ? ' — أخطاء قراءة: ' + readErrors.join('; ') : ''));
+        saveState();
+        return { skipped: 'no-report', readErrors: readErrors };
+      }
       var stamp = String(latest.id || latest.at || '');
       state.siteDoctorSeen = state.siteDoctorSeen || {};
       if (stamp && state.siteDoctorSeen[stamp]) return { skipped: 'seen', stamp: stamp };
@@ -6644,20 +7581,148 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       var pages = findings.filter(function (f) { return f.kind !== 'failed-workflows-24h' && num(f.count, 0) > 0; });
       var fixed = num(fix.files_changed, 0);
       var problems = num(latest.pages_with_issues, 0) || (failed.length + pages.length);
-      if (failed.length || pages.length) {
+      var fixEvidence = fixRes.data
+        ? 'تقرير الإصلاح: ok=' + (fix.ok === true) + '، ملفات تغيّرت=' + fixed
+        : (fixRes.error ? 'تقرير الإصلاح غير متاح (' + fixRes.error + ')' : 'لا تقرير إصلاح بعد');
+      if (failed.length || pages.length || problems > 0 || readErrors.length) {
         var lines = pages.map(function (f) { return '• ' + f.kind + ' (' + f.count + '): ' + (f.examples || []).slice(0, 3).join('، '); });
         failed.forEach(function (f) { lines.push('• تشغيلات فاشلة خلال 24 ساعة: ' + (f.examples || []).join('، ')); });
-        if (fixed) lines.push('• أصلح المشرف ' + fixed + ' ملفًا تلقائيًا في هذه الدورة.');
+        if (problems > 0 && !failed.length && !pages.length) lines.push('• التقرير يقول ' + problems + ' صفحة بها مشاكل لكنه لم يرفق تفاصيل.');
+        readErrors.forEach(function (e) { lines.push('• خطأ قراءة: ' + e); });
+        if (fixRes.data) lines.push('• ' + fixEvidence + '.');
         addApproval({
           agentId: 'operations-manager', agentName: 'مدير العمليات',
-          title: 'طبيب الموقع: ' + (failed.length + pages.length) + ' مشكلة تحتاج قرارًا',
+          title: 'طبيب الموقع: ' + (failed.length + pages.length || problems) + ' مشكلة تحتاج قرارًا',
           details: 'تقرير المشرف ' + stamp + ' (' + num(latest.pages_checked, 0) + ' صفحة مفحوصة)\n' + lines.join('\n'),
-          risk: 'low', actionType: 'research_report', payload: { stamp: stamp }
+          risk: 'low', actionType: 'research_report', payload: { stamp: stamp, readErrors: readErrors }
         });
       }
-      logAudit('site_doctor', 'operations-manager', 'فُحص المشرف ' + stamp + ' — مشاكل: ' + problems + '، أُصلح تلقائيًا: ' + fixed);
+      logAudit('site_doctor', 'operations-manager', 'فُحص المشرف ' + stamp + ' — مشاكل: ' + problems + '، أُصلح تلقائيًا: ' + fixed + (readErrors.length ? '، أخطاء قراءة: ' + readErrors.length : ''));
       saveState();
-      return { stamp: stamp, problems: problems, failedWorkflows: failed.length, pageFindings: pages.length, fixedFiles: fixed };
+      return { stamp: stamp, problems: problems, failedWorkflows: failed.length, pageFindings: pages.length, fixedFiles: fixed, readErrors: readErrors, fixEvidence: fixEvidence };
+    });
+  }
+  /* Weekly repository health: data/repo-health.json (written by the
+     "Repo health weekly report" workflow) becomes exactly one approval-gated
+     draft task. The browser never merges, deletes a branch or dismisses an
+     alert; the owner decides in the approval queue. */
+  function runRepoWeeklyReport() {
+    return nativeFetch(location.origin + '/data/repo-health.json', { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) {
+        logAudit('repo_health', 'operations-manager', 'تقرير صحة المستودع غير متاح: HTTP ' + r.status);
+        saveState();
+        return { skipped: 'no-report', http: r.status };
+      }
+      return r.json().then(function (data) {
+        data = data || {};
+        var stamp = String(data.generated_at || '');
+        state.repoReportSeen = state.repoReportSeen || {};
+        if (!stamp || !isFinite(Date.parse(stamp))) {
+          logAudit('repo_health', 'operations-manager', 'تقرير صحة المستودع بدون ختم زمني صالح؛ تم تجاهله');
+          saveState();
+          return { skipped: 'no-stamp' };
+        }
+        if (state.repoReportSeen[stamp]) return { skipped: 'seen', stamp: stamp };
+        /* A snapshot older than 8 days describes a repository that no longer
+           exists (e.g. it lists a monitor issue that has since been closed).
+           Never turn that into a task; wait for the next weekly generation. */
+        var nowMs = Date.parse(nowIso()) || Date.now();
+        if (nowMs - Date.parse(stamp) > 8 * 86400000) {
+          logAudit('repo_health', 'operations-manager', 'تقرير صحة المستودع قديم (' + stamp + ')؛ تم تجاهله حتى التوليد الأسبوعي التالي');
+          saveState();
+          return { skipped: 'stale-report', stamp: stamp };
+        }
+        state.repoReportSeen[stamp] = nowIso();
+        var sum = data.summary || {};
+        var lines = [
+          'لقطة صحة المستودع: ' + stamp,
+          '• تنبيهات أمنية مفتوحة: ' + num(sum.code_scanning_open, 0),
+          '• طلبات دمج مفتوحة: ' + num(sum.open_prs, 0),
+          '• فروع متقدمة على main: ' + num(sum.branches_ahead, 0),
+          '• workflows فاشلة خلال 7 أيام: ' + num(sum.failed_workflows, 0),
+          '• تذاكر مراقبة مفتوحة: ' + num(sum.monitor_issues, 0)
+        ];
+        (Array.isArray(data.code_scanning_open) ? data.code_scanning_open : []).slice(0, 5).forEach(function (a) {
+          lines.push('  - تنبيه #' + a.number + ' ' + (a.severity || '') + ' ' + (a.path || '') + (a.line ? ':' + a.line : ''));
+        });
+        (Array.isArray(data.branches_ahead) ? data.branches_ahead : []).slice(0, 5).forEach(function (b) {
+          lines.push('  - فرع ' + b.name + ': +' + num(b.ahead_by, 0) + ' / -' + num(b.behind_by, 0));
+        });
+        (Array.isArray(data.open_prs) ? data.open_prs : []).slice(0, 5).forEach(function (p) {
+          lines.push('  - PR #' + p.number + (p.draft ? ' (مسودة)' : '') + ': ' + String(p.title || '').slice(0, 90));
+        });
+        (Array.isArray(data.failed_workflows) ? data.failed_workflows : []).slice(0, 5).forEach(function (f) {
+          lines.push('  - فشل ' + f.name + ' على ' + f.branch + (f.url ? ': ' + f.url : ''));
+        });
+        (Array.isArray(data.monitor_issues) ? data.monitor_issues : []).slice(0, 3).forEach(function (m) {
+          lines.push('  - تذكرة المراقب #' + m.number + ': ' + String(m.title || '').slice(0, 90));
+        });
+        lines.push('', 'القرار بيدك: لا دمج ولا حذف فروع ولا إغلاق تنبيهات يتم من المكتب.');
+        return Promise.resolve(assignTask('operations-manager', 'مراجعة تقرير صحة المستودع الأسبوعي', lines.join('\n'), true, 'repo-health-weekly')).then(function () {
+          logAudit('repo_health', 'operations-manager', 'تقرير أسبوعي جديد ' + stamp + ' → مهمة مسودة واحدة');
+          saveState();
+          return { stamp: stamp, alerts: num(sum.code_scanning_open, 0), branchesAhead: num(sum.branches_ahead, 0) };
+        });
+      });
+    });
+  }
+  /* Daily self-review: reads only local state and the storage estimate, lists
+     the real problems, and opens ONE approval with proposed fixes. It never
+     deletes a task, approval, customer or key, and never reports a fix it did
+     not make: surviving its own errors is part of the job. */
+  function runSelfReview() {
+    var tasks = Array.isArray(state.tasks) ? state.tasks : [];
+    var approvals = Array.isArray(state.approvals) ? state.approvals : [];
+    var schedules = Array.isArray(state.schedules) ? state.schedules : [];
+    var failedTasks = tasks.filter(function (t) { return t && t.status === 'failed'; });
+    var stuckTasks = tasks.filter(function (t) {
+      if (!t || t.status !== 'working' || !t.createdAt) return false;
+      var at = Date.parse(t.createdAt);
+      return isFinite(at) && (Date.now() - at) > 6 * 3600000;
+    });
+    var blocked = approvals.filter(function (a) { return a && a.status === 'blocked'; });
+    var pending = approvals.filter(function (a) { return a && a.status === 'pending'; });
+    var failedSchedules = schedules.filter(function (s) { return s && /^فشل/.test(String(s.lastStatus || '')); });
+    var vaultLockedNow = typeof vaultLocked === 'function' ? vaultLocked() : false;
+    var providerWaiting = typeof apModelReady === 'function' ? !apModelReady() : false;
+    var estimate = Promise.resolve().then(function () {
+      if (typeof navigator === 'undefined' || !navigator.storage || typeof navigator.storage.estimate !== 'function') return null;
+      return navigator.storage.estimate();
+    }).catch(function () { return null; });
+    return estimate.then(function (est) {
+      var usagePct = est && num(est.quota, 0) > 0 ? Math.round(100 * num(est.usage, 0) / num(est.quota, 1)) : null;
+      var problems = [];
+      if (failedTasks.length) problems.push('• مهام فاشلة: ' + failedTasks.length + ' — أعد تشغيلها واحدة واحدة بعد قراءة سببها، أو أغلقها كمراجعة.');
+      if (stuckTasks.length) problems.push('• مهام عالقة في «working» أكثر من 6 ساعات: ' + stuckTasks.length + ' — راجعها قبل أي إعادة تعيين.');
+      if (blocked.length) problems.push('• موافقات منعتها السياسة: ' + blocked.length + ' — اقرأ سبب المنع ولا ترفعه بدون مراجعة.');
+      if (failedSchedules.length) problems.push('• جداول فشل آخر تشغيل لها: ' + failedSchedules.map(function (s) { return s.id; }).slice(0, 5).join('، '));
+      if (vaultLockedNow) problems.push('• الخزنة مقفلة: مهام الذكاء تنتظر مفتاحًا حتى تفتحها.');
+      if (providerWaiting) problems.push('• لا يوجد مزود نماذج جاهز: المهام التي تحتاج نموذجًا ستنتظر ولا تُعدّ ناجحة.');
+      if (usagePct !== null && usagePct >= 80) problems.push('• مساحة التخزين مستهلكة ' + usagePct + '%: صدّر نسخة احتياطية ونظّف البيانات القديمة يدويًا.');
+      state.selfReview = {
+        at: nowIso(), issues: problems.length, failedTasks: failedTasks.length, stuckTasks: stuckTasks.length,
+        blockedApprovals: blocked.length, failedSchedules: failedSchedules.length, vaultLocked: vaultLockedNow,
+        providerWaiting: providerWaiting, storagePct: usagePct, pendingApprovals: pending.length
+      };
+      if (!problems.length) {
+        logAudit('self_review', 'operations-manager', 'مراجعة ذاتية: لا أعطال — المهام والموافقات سليمة');
+        saveState();
+        return { issues: 0, storagePct: usagePct };
+      }
+      addApproval({
+        agentId: 'operations-manager', agentName: 'مدير العمليات',
+        title: 'مراجعة ذاتية يومية: ' + problems.length + ' ملاحظة تحتاج قرارًا',
+        details: ['لقطة ' + nowIso(), ''].concat(problems).concat([
+          '',
+          'لن يحذف المكتب أي مهمة أو موافقة أو عميل أو مفتاح تلقائيًا، ولا يعلن إصلاحًا لم ينفذه؛ القرار لك في كل بند.',
+          'مهامك وموافقاتك وبياناتك محفوظة كما هي حتى توافق على إجراء.'
+        ]).join('\n'),
+        risk: 'low', actionType: 'research_report',
+        payload: { selfReview: true, at: state.selfReview.at }, _skipQuality: true
+      });
+      logAudit('self_review', 'operations-manager', 'مراجعة ذاتية: ' + problems.length + ' ملاحظة → موافقة واحدة');
+      saveState();
+      return { issues: problems.length, storagePct: usagePct };
     });
   }
   /* Keep cloud worker queue semantics explicit: a completed worker draft is
@@ -7152,9 +8217,9 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       return Promise.resolve(jsonResponse({ ok: true, enabled: settings.autoTrustEnabled, categories: trustReport() }));
     }
     if (method === 'GET' && path === '/api/models') {
-      return Promise.all([listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true), listCloudModels(true)]).then(function (r) {
+      return Promise.all([listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true), listOpenAiModels(true), listGeminiModels(true), listCloudModels(true)]).then(function (r) {
         var mode = currentMode();
-        var listing = mode === 'cloud' ? r[4] : mode === 'zen' ? r[1] : mode === 'groq' ? r[2] : mode === 'openrouter' ? r[3] : r[0];
+        var listing = mode === 'cloud' ? r[6] : mode === 'zen' ? r[1] : mode === 'groq' ? r[2] : mode === 'openrouter' ? r[3] : mode === 'openai' ? r[4] : mode === 'gemini' ? r[5] : r[0];
         var rankedModels = sortModelsOverall ? sortModelsOverall(listing.models || [], mode) : (listing.models || []);
         var rankedFreeModels = sortModelsOverall ? sortModelsOverall(listing.free || [], mode) : (listing.free || []);
         var ids = rankedModels.map(function (x) { return typeof x === 'string' ? x : x.id; });
@@ -7165,11 +8230,13 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
           models: rankedModels,
           freeModels: rankedFreeModels,
           providers: {
-            cloud: { connected: r[4].connected, freeModels: r[4].free.length, error: r[4].error, defaultProvider: r[4].defaultProvider },
+            cloud: { connected: r[6].connected, freeModels: r[6].free.length, error: r[6].error, defaultProvider: r[6].defaultProvider },
             local: { connected: r[0].connected, freeModels: r[0].free.length },
             zen: { connected: r[1].connected, freeModels: r[1].free.length },
             groq: { connected: r[2].connected, freeModels: r[2].free.length, error: r[2].error },
-            openrouter: { connected: r[3].connected, freeModels: r[3].free.length, error: r[3].error }
+            openrouter: { connected: r[3].connected, freeModels: r[3].free.length, error: r[3].error },
+            openai: { connected: r[4].connected, freeModels: 0, error: r[4].error, paidOnly: true },
+            gemini: { connected: r[5].connected, freeModels: r[5].free.length, error: r[5].error, freeHeuristic: true }
           },
           assignments: roleAssignments(ids, mode),
           benchmarks: benchmarkReport(),
@@ -7312,7 +8379,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
             siteResearch.context +
             '\n\nاستخدمي هذه البيانات لتسمية منتجات حقيقية وروابطها. ميّزي بين تطبيق منشور، مشروع قيد البناء، وخدمة منشورة. لا تدّعي وجود اشتراك مستضاف إن كان التطبيق يعمل محلياً.';
         }
-        return aiGenerate({ agentId: agent.id, messages: history, memories: memories, extraContext: extra }).then(function (r) {
+        return aiGenerate({ agentId: agent.id, messages: history, memories: memories, extraContext: extra, forceProvider: b.provider === 'gemini' ? 'gemini' : undefined }).then(function (r) {
           return executeLedgerEntry(ledger.id).then(function (summary) {
             ledger.mode = r.mode; ledger.model = r.model; ledger.warning = r.warning || null;
             ledger.siteResearch = siteResearch ? {
@@ -7485,6 +8552,32 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       });
     }
 
+    m = path.match(/^\/api\/customers\/([^/]+)$/);
+    if ((method === 'PUT' || method === 'PATCH') && m) {
+      var editCust = state.customers.find(function (x) { return x && x.id === m[1]; });
+      if (!editCust) return Promise.resolve(jsonResponse({ error: 'العميل غير موجود' }, 404));
+      if (!String(b.name || '').trim()) return Promise.resolve(jsonResponse({ error: 'اسم العميل مطلوب' }, 400));
+      editCust.name = String(b.name).trim().slice(0, 120);
+      if (b.contactName !== undefined) editCust.contactName = String(b.contactName || '').trim().slice(0, 120);
+      if (b.email !== undefined) editCust.email = String(b.email || '').trim().slice(0, 160);
+      if (b.projectTitle !== undefined) editCust.projectTitle = String(b.projectTitle || '').trim().slice(0, 160);
+      if (b.totalValueUsd !== undefined) editCust.totalValueUsd = num(b.totalValueUsd, 0);
+      if (b.stage !== undefined) editCust.stage = String(b.stage || 'عميل محتمل').slice(0, 40);
+      if (b.notes !== undefined) editCust.notes = String(b.notes || '').trim().slice(0, 4000);
+      editCust.updatedAt = nowIso();
+      logAudit('crm_customer_updated', 'ceo', 'Updated customer ' + editCust.name, { id: editCust.id });
+      saveState();
+      return Promise.resolve(jsonResponse({ customer: editCust }));
+    }
+    if (method === 'DELETE' && m) {
+      var custIndex = state.customers.findIndex(function (x) { return x && x.id === m[1]; });
+      if (custIndex === -1) return Promise.resolve(jsonResponse({ error: 'العميل غير موجود' }, 404));
+      var removedCust = state.customers.splice(custIndex, 1)[0];
+      logAudit('crm_customer_deleted', 'ceo', 'Deleted customer ' + removedCust.name, { id: removedCust.id });
+      saveState();
+      return Promise.resolve(jsonResponse({ ok: true, id: removedCust.id }));
+    }
+
     m = path.match(/^\/api\/customers\/([^/]+)\/payment-link$/);
     if (method === 'POST' && m) {
       var linkCustomer = state.customers.find(function (x) { return x.id === m[1]; });
@@ -7519,7 +8612,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
           if (!c || !(amount > 0)) return;
           c.paidUsd = Number((num(c.paidUsd, 0) + amount).toFixed(2));
           c.stage = c.paidUsd >= num(c.totalValueUsd, 0) && num(c.totalValueUsd, 0) > 0 ? 'مكتمل' : 'مدفوع جزئياً';
-          state.financialLedger.push({ id: 'fin-pay-' + ev.id, type: 'revenue', title: 'دفعة Stripe مؤكدة: ' + c.name + ' (' + c.projectTitle + ')', amountUsd: amount, date: String(ev.receivedAt || nowIso()).slice(0, 10), notes: 'مسجلة من webhook Stripe المؤكد — event ' + ev.id });
+          state.financialLedger.push({ id: 'fin-pay-' + ev.id, type: 'revenue', title: 'دفعة Stripe مؤكدة: ' + c.name + ' (' + c.projectTitle + ')', amountUsd: amount, date: String(ev.receivedAt || nowIso()).slice(0, 10), collected: true, source: 'stripe_webhook', notes: 'مسجلة من webhook Stripe المؤكد — event ' + ev.id });
           state.paymentEventIds.push(ev.id); applied++;
           logAudit('stripe_payment_verified', 'accountant', 'Verified Stripe payment for ' + c.name, { eventId: ev.id, amountUsd: amount });
         });
@@ -7686,6 +8779,65 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       }).catch(function (e) { return Promise.resolve(jsonResponse({ error: 'فشل تشغيل مهام الموصلات: ' + (e && e.message || e) }, 500)); });
     }
 
+
+    if (method === 'GET' && path === '/api/orchestrator/plans') {
+      ensureOrchestrator();
+      return Promise.resolve(jsonResponse({ ok:true, mode: orchestratorMode(), plans: state.orchestrator.plans || [] }));
+    }
+    if (method === 'POST' && path === '/api/orchestrator/mode') {
+      var newMode = setOrchestratorMode(String(b.mode || 'local'));
+      return Promise.resolve(jsonResponse({ ok:true, mode: newMode }));
+    }
+    if (method === 'POST' && path === '/api/orchestrator/plan') {
+      var planRes = createOrchestratorPlan(String(b.goal || b.text || ''), b || {});
+      return Promise.resolve(planRes.ok ? jsonResponse({ ok:true, plan: planRes.plan }, 201) : jsonResponse(planRes, 400));
+    }
+    m = path.match(/^\/api\/orchestrator\/([^/]+)\/approve$/);
+    if (method === 'POST' && m) {
+      var ap = approveOrchestratorPlan(m[1]);
+      if (!ap.ok) return Promise.resolve(jsonResponse(ap, 400));
+      /* Cloud mode: one human approval persists the plan to Supabase for the
+         Cloudflare Cron worker and the local runner stays out of the way.
+         If cloud enqueue fails (signed out, offline, migrations not applied
+         yet), fall back to the local runner so approved work is not lost,
+         and surface the error on the plan + response. */
+      if (orchestratorMode() === 'cloud') {
+        return cloudEnqueuePlan(ap.plan).then(function (cr) {
+          if (cr.ok) return jsonResponse({ ok:true, plan: cr.plan, cloud: true });
+          scheduleOrchestratorRun(ap.plan.id, 200);
+          return jsonResponse({ ok:true, plan: ap.plan, cloud: false, cloudError: cr.error });
+        });
+      }
+      scheduleOrchestratorRun(ap.plan.id, 200);
+      return Promise.resolve(jsonResponse({ ok:true, plan: ap.plan }));
+    }
+    m = path.match(/^\/api\/orchestrator\/([^/]+)\/cancel$/);
+    if (method === 'POST' && m) {
+      var cp = cancelOrchestratorPlan(m[1], b.reason || '');
+      return Promise.resolve(cp.ok ? jsonResponse({ ok:true, plan: cp.plan }) : jsonResponse(cp, 400));
+    }
+    m = path.match(/^\/api\/orchestrator\/([^/]+)\/pause$/);
+    if (method === 'POST' && m) {
+      var pp = pauseOrchestratorPlan(m[1]);
+      return Promise.resolve(pp.ok ? jsonResponse({ ok:true, plan: pp.plan }) : jsonResponse(pp, 400));
+    }
+    m = path.match(/^\/api\/orchestrator\/([^/]+)\/resume$/);
+    if (method === 'POST' && m) {
+      var rp = resumeOrchestratorPlan(m[1]);
+      return Promise.resolve(rp.ok ? jsonResponse({ ok:true, plan: rp.plan }) : jsonResponse(rp, 400));
+    }
+    m = path.match(/^\/api\/orchestrator\/([^/]+)\/tick$/);
+    if (method === 'POST' && m) {
+      return runOrchestratorTick(m[1]).then(function (r) {
+        if (r && r.ok && r.plan && r.plan.autoRun !== false && r.plan.status === 'queued') scheduleOrchestratorRun(r.plan.id, 800);
+        return jsonResponse(r, r && r.ok ? 200 : 400);
+      });
+    }
+    m = path.match(/^\/api\/orchestrator\/([^/]+)\/step\/([^/]+)\/retry$/);
+    if (method === 'POST' && m) {
+      var rr = retryOrchestratorStep(m[1], m[2]);
+      return Promise.resolve(rr.ok ? jsonResponse({ ok:true, plan: rr.plan, step: rr.step }) : jsonResponse(rr, 400));
+    }
     if (method === 'POST' && path === '/api/scheduler/run-due') {
       return runDueSchedules().then(function (r) { return jsonResponse(r); });
     }
@@ -7757,7 +8909,11 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       var shouldStartTaskRunner = false;
       if (b.decision === 'approved') {
         // Honest default: only a branch that actually executed may claim execution.
-        var execResult = '✅ تم الاعتماد؛ لا يوجد تنفيذ تلقائي لهذا النوع من الطلبات.';
+        var approvalOutcome = window.MDM1DecisionPolicy && window.MDM1DecisionPolicy.approvalOutcome
+          ? window.MDM1DecisionPolicy.approvalOutcome(item.actionType) : null;
+        var execResult = approvalOutcome && approvalOutcome.kind === 'manual'
+          ? '⚠️ تم الاعتماد فقط. خطوة يدوية مطلوبة: ' + approvalOutcome.label
+          : '✅ تم الاعتماد؛ لا يوجد تنفيذ تلقائي إضافي لهذا النوع من الطلبات.';
         if (preparedTask) {
           state.tasks.unshift(preparedTask);
           linkedApprovalItems.forEach(function (entry) {
@@ -7767,6 +8923,18 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
           recomputeStatus(preparedTask.agentId);
           execResult = '✅ تمت الموافقة الصريحة وإنشاء مهمة في قائمة التنفيذ: ' + preparedTask.title;
           shouldStartTaskRunner = true;
+        } else if (item.actionType === 'task_execution' && item.payload && item.payload.orchestratorPlanId && item.payload.orchestratorStepId) {
+          var _p = typeof getOrchestratorPlan === 'function' ? getOrchestratorPlan(item.payload.orchestratorPlanId) : null;
+          var _s = _p && (_p.steps||[]).find(function(x){ return x.id === item.payload.orchestratorStepId; });
+          if (_p && _s) {
+            _s.status = 'planned'; _s.requiresApproval = false; _p.status = _p.status === 'waiting_approval' ? 'queued' : _p.status; _p.updatedAt = nowIso();
+            (_p.events||[]).push({at: nowIso(), type:'step_approved', message:'تمت الموافقة على خطوة: '+_s.title});
+            execResult = '✅ تمت الموافقة على خطوة الأوركسترا؛ سيستأنف التنفيذ تلقائيًا.';
+
+            if (typeof scheduleOrchestratorRun === 'function') scheduleOrchestratorRun(_p.id, 300);
+          } else {
+            execResult = '⚠️ تمت الموافقة لكن لم يتم العثور على خطوة الأوركسترا.';
+          }
         } else if (item.actionType === 'task_execution' && item.payload && item.payload.taskId) {
           approvalTask = findTask(item.payload.taskId);
           if (!approvalTask || ['done', 'needs_review', 'failed'].indexOf(approvalTask.status) !== -1) {
@@ -7800,13 +8968,15 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
           if (target) target.skillsMd = String(target.skillsMd || '') + '\n\n## تحديثات معتمدة\n' + safeSkills;
           execResult = '✅ تم تحديث مهارات ' + (target ? target.name : safeAgentId(item.payload.targetAgentId)) + '.';
         } else if (item.actionType === 'publish_marketing') {
-          /* Approval must produce the approved artifact, not just flip a status:
-             download the exact ready-to-send package (and queue a Telegram
-             draft when a bot is configured). Social platforms still need their
-             own connector — the result says so instead of claiming a publish. */
+          /* Approval must produce the approved artifact. Keep it inside the
+             request instead of forcing a download on every device: the UI
+             offers it on demand. Social platforms still need their own
+             connector, so the result says so instead of claiming a publish. */
           var pkgText = '📣 ' + String(item.title || 'منشور MDM1') + '\n\n' + String(item.details || '') + '\n\n— MDM1.org';
-          var pkgSaved = typeof downloadTextFile === 'function'
-            ? downloadTextFile('mdm1-publish-' + String(item.id || 'item').slice(-6) + '.txt', pkgText) : false;
+          item.packageText = pkgText;
+          /* The approval produces the artifact inside the request. The UI
+             downloads it on demand (and never forces a download on approval,
+             which mobile browsers block); no status flip without a package. */
           var tgDraft = false;
           if (typeof telegramNotify === 'function' && settings.telegramChatId) { telegramNotify(pkgText.slice(0, 900)); tgDraft = true; }
           if (item.payload && item.payload.customerId) {
@@ -7816,16 +8986,12 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
               pkgCustomer.followUpAt = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
             }
           }
-          execResult = '✅ نُفّذت الموافقة: ' + (pkgSaved
-            ? 'حُمّل ملف النشر الجاهز (النص المعتمد حرفياً) — الصقه أو شاركه في القناة المستهدفة.'
-            : 'جُهّز نص النشر المعتمد في هذا الطلب.')
+          execResult = '✅ جُهّز نص النشر المعتمد (حرفياً) داخل الطلب ويمكن تحميله من الزر.'
             + (tgDraft ? ' ووُضع كمسودة في صندوق تيليجرام للمراجعة.' : '')
             + ' منصات التواصل نفسها لا تستقبل نشراً مباشراً من المتصفح دون موصل مرتبط.';
         } else if (item.actionType === 'research_report') {
-          var reportSaved = typeof downloadTextFile === 'function'
-            ? downloadTextFile('mdm1-report-' + String(item.id || 'item').slice(-6) + '.txt',
-              '📊 ' + String(item.title || 'تقرير') + '\n\n' + String(item.details || '')) : false;
-          execResult = '✅ تم اعتماد التقرير' + (reportSaved ? ' وحُمّل كملف نصي للأرشفة والمشاركة.' : ' — نص التقرير محفوظ في هذا الطلب.');
+          item.packageText = '📊 ' + String(item.title || 'تقرير') + '\n\n' + String(item.details || '');
+          execResult = '✅ تم اعتماد التقرير — نصه محفوظ في هذا الطلب ويمكن تحميله من الزر.';
         } else if (item.actionType === 'project_decision') {
           var decisionTask = {
             id: 'tsk-' + uuid().slice(0, 8), agentId: item.agentId,
@@ -7851,7 +9017,9 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
           execResult = '✅ تم إنشاء رابط Checkout فقط — لم يُسجّل إيراد. افتح الرابط أو انسخه للعميل، وسيسجّل الدفع بعد webhook Stripe موثوق.';
         }
         item.executionResult = execResult;
-        state.liveBubbles[item.agentId] = (preparedTask || approvalTask) ? 'اعتمد المدير المهمة؛ بانتظار التنفيذ' : 'تم تنفيذ: ' + item.title.slice(0, 28) + '...';
+        state.liveBubbles[item.agentId] = (preparedTask || approvalTask)
+          ? 'اعتمد المدير المهمة؛ بانتظار التنفيذ'
+          : (approvalOutcome && approvalOutcome.kind === 'manual' ? 'اعتماد فقط — خطوة يدوية مطلوبة' : 'اكتمل إجراء الاعتماد');
         if (!preparedTask && !approvalTask) awardPoints(item.agentId, 25, 'اعتماد وتنفيذ: ' + item.title.slice(0, 30));
         telegramNotify('✅ *تم الاعتماد*\n' + item.title + '\n' + execResult);
       } else {
@@ -8228,6 +9396,41 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     };
   }
 
+
+  /* Local autonomous orchestrator runner (tab-open). Continues after tab close
+     only when a deployed server-side worker exists (not claimed here). */
+  var orchRunnerTimers = {};
+  var orchRunnerBusy = {};
+  function scheduleOrchestratorRun(planId, delayMs) {
+    if (!planId) return;
+    if (orchRunnerTimers[planId]) { clearTimeout(orchRunnerTimers[planId]); }
+    orchRunnerTimers[planId] = setTimeout(function () {
+      orchRunnerTimers[planId] = null;
+      runOrchestratorAutonomously(planId);
+    }, Math.max(0, num(delayMs, 500)));
+  }
+  function runOrchestratorAutonomously(planId) {
+    if (!planId || orchRunnerBusy[planId]) return Promise.resolve(null);
+    var plan = typeof getOrchestratorPlan === 'function' ? getOrchestratorPlan(planId) : null;
+    if (!plan || plan.autoRun === false) return Promise.resolve(null);
+    /* Cloud-enqueued plans belong to the cloud worker; never run them locally. */
+    if (plan.cloudEnqueued === true && typeof orchestratorMode === 'function' && orchestratorMode() === 'cloud') return Promise.resolve(null);
+    if (['queued', 'running'].indexOf(plan.status) === -1) return Promise.resolve(null);
+    orchRunnerBusy[planId] = true;
+    return runOrchestratorTick(planId).then(function (r) {
+      orchRunnerBusy[planId] = false;
+      var p = r && r.plan ? r.plan : (typeof getOrchestratorPlan === 'function' ? getOrchestratorPlan(planId) : null);
+      if (p && p.autoRun !== false && p.status === 'queued') scheduleOrchestratorRun(planId, 800);
+      return r;
+    }).catch(function () { orchRunnerBusy[planId] = false; return null; });
+  }
+  function pollOrchestratorPlans() {
+    if (typeof state === 'undefined' || !state.orchestrator || !Array.isArray(state.orchestrator.plans)) return;
+    state.orchestrator.plans.forEach(function (p) {
+      if (p && p.autoRun !== false && p.status === 'queued') scheduleOrchestratorRun(p.id, 100);
+    });
+  }
+
   /* Cloud queue reconciliation: runs on startup and while the Office tab is visible.
      GitHub Actions continues processing while this browser is closed. */
   var officeQueuePollTimer = null;
@@ -8237,9 +9440,11 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
   }
   if (typeof document !== 'undefined') {
     window.setTimeout(pollOfficeCloudQueue, 12000);
+    window.setTimeout(pollOrchestratorPlans, 3000);
     officeQueuePollTimer = window.setInterval(pollOfficeCloudQueue, 60000);
+    window.setInterval(pollOrchestratorPlans, 15000);
     document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'visible') pollOfficeCloudQueue();
+      if (document.visibilityState === 'visible') { pollOfficeCloudQueue(); pollOrchestratorPlans(); }
     });
   }
 
@@ -8404,6 +9609,31 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     }).catch(function () { return []; });
   }
 
+  /* Analysis must start from the first crawled batch, not after the whole
+     inventory. Apps, tools, academy and services are the sellable surface, so
+     they are crawled first; translated copies and duplicates are dropped. */
+  function apUrlPriority(url) {
+    var path = '';
+    try { path = new URL(url).pathname.toLowerCase(); } catch (e) { return 60; }
+    if (/^\/(apps|tools|academy|services)(\/|$)/.test(path)) return 0;
+    if (path === '/' || path === '/index.html') return 5;
+    if (/^\/(projects|pages|games|discover|catalog)(\/|$)/.test(path)) return 10;
+    if (/^\/(about|contact|pricing|blog|hub|world)(\/|$)/.test(path)) return 20;
+    return 50;
+  }
+  function apPrioritizeInventory(urls) {
+    var seen = {}, out = [];
+    (urls || []).forEach(function (u) {
+      var v = String(u || '');
+      if (!v || seen[v]) return;
+      try { if (APEngine.isLocaleCopy(new URL(v).pathname)) return; } catch (e) { /* keep it */ }
+      seen[v] = true; out.push(v);
+    });
+    return out.map(function (u, i) { return { u: u, i: i, p: apUrlPriority(u) }; })
+      .sort(function (x, y) { return x.p - y.p || x.i - y.i; })
+      .map(function (x) { return x.u; });
+  }
+
   function apSiteInventoryUrls(site) {
     var origin = apSiteOrigin(site), candidates = [origin + 'sitemap.xml', origin + 'sitemap_index.xml', origin + 'sitemap-index.xml'];
     return fetchTextWithTimeout(origin + 'robots.txt', 9000, { Accept: 'text/plain' }).then(function (robots) {
@@ -8517,6 +9747,12 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
           candidateMeta.summary = String(page.description || page.text || '').slice(0, 1200);
           delete candidateMeta.text;
           scan.records.push(candidateMeta);
+          /* Queue the candidate for analysis immediately: the office must not
+             wait for all 13k links before the first analyzed page. */
+          if (!a.everAnalyzed[candidateMeta.url] && !(a.projects || []).some(function (p) { return p.url === candidateMeta.url; })) {
+            a.projects = a.projects || [];
+            a.projects.push({ title: candidateMeta.title, url: candidateMeta.url, summary: String(candidateMeta.summary || '').slice(0, 1800) });
+          }
         }
         (page.links || []).forEach(function (link) {
           var next = APEngine.normalizeUrl ? APEngine.normalizeUrl(link.href, origin) : '';
@@ -8550,13 +9786,12 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     apLog('أبدأ جرد الموقع كاملاً عبر Sitemap وروابط الصفحات الداخلية: ' + site, 'info');
     return apSiteInventoryUrls(site).then(function (inventory) {
       var origin = apSiteOrigin(site), queued = {};
-      var queue = inventory.urls.filter(function (u) {
-        var n = APEngine.normalizeUrl ? APEngine.normalizeUrl(u, origin) : '';
-        if (!n || queued[n]) return false;
-        queued[n] = true; return true;
-      });
+      var queue = apPrioritizeInventory(inventory.urls.map(function (u) {
+        return APEngine.normalizeUrl ? APEngine.normalizeUrl(u, origin) : u;
+      }).filter(Boolean));
+      queue.forEach(function (u) { queued[u] = true; });
       a.scan = { site: site, source: inventory.source, queue: queue, cursor: 0, queued: queued,
-        records: [], failed: [], retryPass: 0, scanned: 0, pageCount: 0, complete: false, startedAt: nowIso(), inFlight: null };
+        records: [], failed: [], retryPass: 0, scanned: 0, pageCount: 0, complete: false, startedAt: nowIso(), inFlight: null, localeFiltered: true };
       a.projects = [];
       a.projectAssessments = a.projectAssessments || {};
       saveNow();
@@ -8565,41 +9800,27 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     });
   }
 
-  function apParseSearchHtml(html, query) {
-    var doc = new DOMParser().parseFromString(String(html || ''), 'text/html'), out = [], seen = {};
-    var anchors = doc.querySelectorAll('a.result__a, a[data-testid="result-title-a"], a[href]');
-    Array.prototype.forEach.call(anchors, function (a) {
-      var href = a.getAttribute('href') || '';
-      var title = (a.textContent || '').replace(/\s+/g, ' ').trim();
-      if (!title || title.length < 3) return;
-      try {
-        var u = new URL(href, 'https://html.duckduckgo.com/');
-        if ((u.hostname === 'duckduckgo.com' || u.hostname.endsWith('.duckduckgo.com')) && u.searchParams.has('uddg')) href = u.searchParams.get('uddg');
-        var parsed = new URL(href);
-        if (!/^https?:$/.test(parsed.protocol) || /duckduckgo\.com|google\.com\/search|bing\.com\/search/i.test(parsed.hostname)) return;
-        parsed.hash = ''; href = parsed.href;
-      } catch (_) { return; }
-      if (seen[href]) return;
-      seen[href] = true;
-      var box = a.closest('.result') || a.parentElement;
-      var sn = box && box.querySelector('.result__snippet, [data-testid="result-snippet"]');
-      out.push({ title: title.slice(0, 120), url: href, snippet: String(sn && sn.textContent || query || '').replace(/\s+/g, ' ').trim().slice(0, 260) });
-    });
-    return out.slice(0, 12);
-  }
-
   function apSearchResults(query) {
     var q = String(query || '').trim();
     if (!q) return Promise.resolve([]);
-    var url = 'https://html.duckduckgo.com/html/?q=' + encodeURIComponent(q);
-    return fetchTextWithTimeout(url, 18000, { Accept: 'text/html' }).then(function (html) {
-      var rows = apParseSearchHtml(html, q);
+    /* html.duckduckgo.com sends no CORS headers, so a direct browser fetch
+       always fails. The Jina reader is tried first, then the DuckDuckGo
+       instant-answer API (which does allow CORS). */
+    var reader = 'https://r.jina.ai/http://html.duckduckgo.com/html/?q=' + encodeURIComponent(q);
+    return fetchTextWithTimeout(reader, 25000, { Accept: 'text/plain' }).then(function (text) {
+      var rows = APEngine.parseMarkdownSearchResults ? APEngine.parseMarkdownSearchResults(text, q) : [];
       if (rows.length) return rows;
-      throw new Error('لا توجد نتائج HTML قابلة للاستخراج');
+      throw new Error('لا توجد نتائج من قارئ البحث');
     }).catch(function () {
-      var reader = 'https://r.jina.ai/http://html.duckduckgo.com/html/?q=' + encodeURIComponent(q);
-      return fetchTextWithTimeout(reader, 25000, { Accept: 'text/plain' }).then(function (text) {
-        return APEngine.parseMarkdownSearchResults ? APEngine.parseMarkdownSearchResults(text, q) : [];
+      var api = 'https://api.duckduckgo.com/?q=' + encodeURIComponent(q) + '&format=json&no_html=1&skip_disambig=1';
+      return fetchTextWithTimeout(api, 15000, { Accept: 'application/json' }).then(function (raw) {
+        var j = JSON.parse(raw), out = [];
+        if (j && j.AbstractURL) out.push({ title: String(j.Heading || q).slice(0, 120), url: j.AbstractURL, snippet: String(j.AbstractText || '').slice(0, 260) });
+        (j && Array.isArray(j.RelatedTopics) ? j.RelatedTopics : []).forEach(function (t) {
+          if (out.length >= 12 || !t || !t.FirstURL) return;
+          out.push({ title: String(t.Text || t.FirstURL).slice(0, 120), url: t.FirstURL, snippet: String(t.Text || '').slice(0, 260) });
+        });
+        return out;
       }).catch(function () { return []; });
     });
   }
@@ -8695,9 +9916,11 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     var a = apState(), agent = getAgent('web-research-team');
     apLog('أحلّل المشروع: ' + p.title + ' (' + (Object.keys(a.projectAssessments).length + 1) + '/' + a.scan.candidateCount + ')');
     a.currentProjectUrl = p.url; saveNow();
+    var pageText = '';
     return fetchPage(p.url).catch(function () {
       return { url: p.url, title: p.title, description: p.summary, headings: [], links: [], text: p.summary };
     }).then(function (page) {
+      pageText = String(page.text || '');
       var prompt = 'قيّم هذا المشروع التجاري بالاعتماد على الصفحة نفسها فقط، ثم جهّز طريقة بيع قابلة للتنفيذ. أعد JSON صالحاً فقط. لا تخترع مبيعات أو أسعاراً أو تكاليف. إذا لم يوجد نص صريح يثبت السعر والتكلفة فاجعل estimatedGrossProfitUsd=null وprofitEvidence فارغاً. الأرقام التالية تقييم نسبي من 0 إلى 100 وليست أرباحاً محققة: revenueClarity, readiness, marginPotential, audienceReach, evidenceStrength, deliveryEase. readinessLabel من: جاهز للبيع، يحتاج تخصيصاً، قيد التطوير، غير واضح. أخرج البنية: {"offer":"...","audience":"...","revenueClarity":0,"readiness":0,"marginPotential":0,"audienceReach":0,"evidenceStrength":0,"deliveryEase":0,"readinessLabel":"...","publishedPriceUsd":null,"estimatedGrossProfitUsd":null,"profitEvidence":"","confidence":0,"channels":["..."],"queries":["بحث عن شركات/أنشطة حقيقية محتملة كعملاء مع معلومات اتصال عامة"],"outreach":"مسودة فقط لا ترسلها","post":"مسودة فقط لا تنشرها","why":"سبب التقييم مع الدليل"}.\n\n' +
         'الهدف: ' + (a.goal || 'تحقيق مبيعات وربح من منتجات الموقع') + '\nالمشروع: ' + p.title + '\n' + pageContext(page);
       return aiGenerate({ agentId: agent ? agent.id : 'web-research-team', messages: [{ role: 'user', text: prompt }], _urlDone: true });
@@ -8712,7 +9935,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       };
       var score = APEngine.profitabilityScore ? APEngine.profitabilityScore(parts) : num(j.fit, 0);
       var evidence = String(j.profitEvidence || '').trim();
-      var evidenceVerified = Boolean(evidence && String(page.text || '').indexOf(evidence) !== -1);
+      var evidenceVerified = Boolean(evidence && pageText.indexOf(evidence) !== -1);
       var gross = evidenceVerified && j.estimatedGrossProfitUsd != null && isFinite(Number(j.estimatedGrossProfitUsd))
         ? Number(j.estimatedGrossProfitUsd) : null;
       var publishedPrice = evidenceVerified && j.publishedPriceUsd != null && isFinite(Number(j.publishedPriceUsd))
@@ -8793,8 +10016,12 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     /* A key and a model catalogue are not proof that chat generation works.
        Once a provider has failed a real chat probe, pause duties instead of
        repeatedly pretending that the employee can work. Auto mode can still
-       choose another configured provider whose chat health is usable. */
-    return providerConfigured(m) && (typeof chatUsable !== 'function' || chatUsable(m));
+       choose another configured provider whose chat health is usable.
+       Duties also pause until a completion has actually proven the selected
+       provider (probe or a successful chat), so a saved-but-untested key
+       yields one honest "waiting for a proven model" instead of failures. */
+    return providerConfigured(m) && (typeof chatUsable !== 'function' || chatUsable(m)) &&
+      (typeof providerLiveProven !== 'function' || providerLiveProven(m));
   }
   function apCycle() {
     var a = apState();
@@ -8814,8 +10041,9 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     var todo = a.projects.filter(function (p) { return !a.analyzed[p.url]; })[0];
     var job;
     if (!a.scan) job = apDiscover();
-    else if (!a.scan.complete) job = apContinueDiscovery();
+    /* Analyze what the first batch already produced before crawling the rest. */
     else if (todo) job = apAnalyze(todo);
+    else if (!a.scan.complete) job = apContinueDiscovery();
     else if (a.projects.length && a.sinceReport > 0) {
       job = apSummarize().then(function () {
         a.sinceReport = 0; a.projects = []; a.scan = null; a.roundDone = true; saveNow();
@@ -9050,6 +10278,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     { id: 'threads', name: 'Threads', icon: '🧵' },
     { id: 'mastodon', name: 'Mastodon', icon: '🐘' },
     { id: 'devto', name: 'DEV.to', icon: '👩‍💻' },
+    { id: 'github', name: 'GitHub — Pull Requests', icon: '🐙' },
     { id: 'pinterest', name: 'Pinterest', icon: '📌' },
     { id: 'tumblr', name: 'Tumblr', icon: '📝' },
     { id: 'email', name: 'بريد إلكتروني', icon: '✉️' }
@@ -9134,6 +10363,9 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     var h = GAMES_PROMO_HOOKS[idx];
     return {
       date: day, url: GAMES_PROMO_URL,
+      /* games.html carries no og:image of its own; the shared site card is the
+         real image used for image-first platforms instead of a bare link. */
+      image: 'https://mdm1.org/images/og-card.jpg',
       title: '🎮 بوابة ألعاب MDM1 المجانية — ' + h.name,
       description: h.desc,
       posts: {
@@ -9172,7 +10404,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     if (id === 'bluesky' || id === 'threads' || id === 'mastodon' || id === 'discord') return String(p.x || p.telegram || '');
     if (id === 'hackernews') return String(item.title || '');
     if (id === 'reddit') return String(item.title || '') + '\n\n' + String(item.description || '');
-    if (id === 'devto' || id === 'pinterest' || id === 'tumblr' || id === 'email') return String(p.linkedin || p.facebook || '');
+    if (id === 'devto' || id === 'github' || id === 'pinterest' || id === 'tumblr' || id === 'email') return String(p.linkedin || p.facebook || '');
     if (id === 'youtube') { var yt = p.tiktok || {}; return 'العنوان: ' + String(item.title || '').slice(0, 95) + '\n\nالوصف:\n' + String(yt.caption || item.description || '') + '\n' + (item.url || '') + '\n\nالوسوم: ' + (yt.hashtags || []).join(' ') + (yt.script ? '\n\n🎬 سكربت الفيديو:\n' + yt.script : ''); }
     return String(p[id] || '');
   }
@@ -9190,6 +10422,10 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     if (id === 'hackernews') return 'https://news.ycombinator.com/submitlink?u=' + e(u) + '&t=' + e(t0);
     if (id === 'reddit') return 'https://www.reddit.com/submit?url=' + e(u) + '&title=' + e(t0);
     if (id === 'devto') return 'https://dev.to/new?prefill=' + e('---\ntitle: ' + t0 + '\npublished: false\n---\n\n' + text);
+    /* GitHub has no share-intent composer: the publish button copies the text
+       and opens the repo Pull Requests page, where the owner pastes it into
+       the daily promo PR (or a discussion) description. */
+    if (id === 'github') return 'https://github.com/md1god/MDM1.org/pulls';
     if (id === 'pinterest') return 'https://www.pinterest.com/pin/create/button/?url=' + e(u) + '&description=' + e(t0);
     if (id === 'tumblr') return 'https://www.tumblr.com/widgets/share/tool?canonicalUrl=' + e(u) + '&caption=' + e(text);
     if (id === 'email') return 'mailto:?subject=' + e(t0) + '&body=' + e(text);
@@ -9250,12 +10486,32 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     });
   }
 
+  /* Instagram, Facebook and Threads are one Meta family. Meta shares the same
+     post across them (the same text and image appeared three times), so ONE
+     platform per day is published and the others are marked as covered. */
+  var PROMO_META_FAMILY = ['facebook', 'instagram', 'threads'];
+  var PROMO_META_NAMES = { facebook: 'فيسبوك', instagram: 'إنستجرام', threads: 'Threads' };
+
+  function promoMetaDoneFor(ps, day, keyPrefix) {
+    var prefix = (keyPrefix || '') + day + '|';
+    return PROMO_META_FAMILY.filter(function (id) { return ps.done[prefix + id]; });
+  }
+
   function promoBoxes(item, day, ps, list, keyPrefix) {
+    var metaDone = promoMetaDoneFor(ps, day, keyPrefix);
     return list.map(function (pl) {
       var text = promoText(item, pl.id), key = (keyPrefix || '') + day + '|' + pl.id;
+      var isMeta = PROMO_META_FAMILY.indexOf(pl.id) !== -1;
+      var otherMeta = isMeta ? metaDone.filter(function (id) { return id !== pl.id; }) : [];
+      var note = !isMeta ? '' :
+        otherMeta.length
+          ? '<div class="promo-ok">🔁 منشور ميتا واحد فقط: نُشر بالفعل على ' + esc(otherMeta.map(function (id) { return PROMO_META_NAMES[id] || id; }).join('، ')) + ' — لا تنشر هنا تانيًا.</div>'
+          : '<div style="font-size:11px;color:var(--muted)">ميتا تشارك المنشور نفسه بين إنستجرام وفيسبوك وThreads: انشر على واحدة فقط، وأوقف خيارات المشاركة إلى الأخريين في نافذة النشر.</div>';
+      var actions = otherMeta.length
+        ? '<div class="ap-actions"><button type="button" class="btn btn-secondary" data-act="copy">📋 نسخ</button></div>'
+        : '<div class="ap-actions"><button type="button" class="btn btn-primary" data-act="share">📤 انشر</button><button type="button" class="btn btn-secondary" data-act="copy">📋 نسخ</button><button type="button" class="btn btn-secondary" data-act="done">✅ تم</button></div>';
       return '<div class="promo-box" data-p="' + pl.id + '"><div class="promo-head"><strong>' + pl.icon + ' ' + esc(pl.name) + '</strong>' + (ps.done[key] ? '<span class="promo-ok">✅ تم النشر</span>' : '') + '</div>' +
-        '<textarea readonly rows="4">' + esc(text) + '</textarea>' +
-        '<div class="ap-actions"><button type="button" class="btn btn-primary" data-act="share">📤 انشر</button><button type="button" class="btn btn-secondary" data-act="copy">📋 نسخ</button><button type="button" class="btn btn-secondary" data-act="done">✅ تم</button></div></div>';
+        '<textarea readonly rows="4">' + esc(text) + '</textarea>' + note + actions + '</div>';
     }).join('');
   }
 
@@ -9266,9 +10522,13 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     var keyPrefix = item.source === 'office-games' ? 'games-' : '';
     var tg = item.telegram || {};
     var itemUrl = /^https?:\/\//i.test(String(item.url || '')) ? String(item.url) : '';
+    var itemImage = /^https?:\/\//i.test(String(item.image || '')) ? String(item.image) : '';
+    var imageHtml = itemImage
+      ? '<div><img src="' + escAttr(itemImage) + '" alt="" loading="lazy" style="max-width:100%;border-radius:8px;margin:8px 0"><div style="font-size:11px;color:var(--muted)">🖼 صورة المنشور: <a href="' + escAttr(itemImage) + '" target="_blank" rel="noopener">' + esc(itemImage) + '</a> — حمّلها واستخدمها في إنستجرام وPinterest بدل لقطة شاشة.</div></div>'
+      : '';
     var html = '<h2>📣 النشر اليومي</h2>' +
       '<p><strong>' + esc(item.title) + '</strong> — ' + (itemUrl ? '<a href="' + esc(itemUrl) + '" target="_blank" rel="noopener">' + esc(itemUrl) + '</a>' : esc(item.url || '')) + '<br><small>' + esc(day) + ' • ' + (item.source === 'office-games' ? 'منشور الألعاب اليومي من المكتب — مستقل عن الحزم المؤتمتة الثلاث' : item.source === 'ai' ? 'مولَّد بنموذج ذكاء اصطناعي' : 'قالب جاهز من وصف الصفحة') + ' • 🔥 أيام متتالية: ' + promoStreak() +
-      (tg.owner === 'sent' ? ' • وصلتك نسخة على تليجرام' : '') + (tg.channel === 'sent' ? ' • نُشر على القناة' : '') + '</small></p>' +
+      (tg.owner === 'sent' ? ' • وصلتك نسخة على تليجرام' : '') + (tg.channel === 'sent' ? ' • نُشر على القناة' : '') + '</small></p>' + imageHtml +
       (list.length > 1 ? '<select id="promoDay">' + list.map(function (x, i) { return '<option value="' + i + '"' + (i === idx ? ' selected' : '') + '>' + esc(x.date + ' — ' + x.title) + '</option>'; }).join('') + '</select>' : '') +
       promoBoxes(item, day, ps, PROMO_PLATFORMS, keyPrefix) +
       '<details class="promo-more"><summary><strong>➕ منصات أخرى (يوتيوب، Hacker News، ديسكورد، ريديت…)</strong></summary>' + promoBoxes(item, day, ps, PROMO_MORE, keyPrefix) + '</details>' +
@@ -9283,7 +10543,8 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     var sel = card.querySelector('#promoDay'); if (sel) sel.onchange = function () { renderPromo(m, items, Number(sel.value)); };
     Array.prototype.forEach.call(card.querySelectorAll('.promo-box[data-p]'), function (box) {
       var id = box.getAttribute('data-p'), text = promoText(item, id), key = keyPrefix + day + '|' + id;
-      box.querySelector('[data-act="share"]').onclick = function () {
+      var shareBtn = box.querySelector('[data-act="share"]');
+      if (shareBtn) shareBtn.onclick = function () {
         if (id === 'discord') { promoDiscord(item, text).then(function (ok) { if (ok) { ps.done[key] = nowIso(); saveState(); renderPromo(m, items, idx); } if (window.MDM1PWA) MDM1PWA.toast(ok ? 'نُشر على ديسكورد ✅' : 'تعذّر النشر على ديسكورد'); }); return; }
         promoCopy(text).then(function () {
           if (['tiktok', 'instagram'].indexOf(id) !== -1 && navigator.share) {
@@ -9293,8 +10554,10 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
         });
         if (window.MDM1PWA) MDM1PWA.toast('نُسخ النص؛ إن لم يظهر في خانة النشر فألصقه.');
       };
-      box.querySelector('[data-act="copy"]').onclick = function () { promoCopy(text).then(function (ok) { if (window.MDM1PWA) MDM1PWA.toast(ok ? 'تم النسخ ✅' : 'تعذّر النسخ: حدّد النص وانسخه يدوياً'); }); };
-      box.querySelector('[data-act="done"]').onclick = function () { ps.done[key] = nowIso(); saveState(); renderPromo(m, items, idx); };
+      var copyBtn = box.querySelector('[data-act="copy"]');
+      if (copyBtn) copyBtn.onclick = function () { promoCopy(text).then(function (ok) { if (window.MDM1PWA) MDM1PWA.toast(ok ? 'تم النسخ ✅' : 'تعذّر النسخ: حدّد النص وانسخه يدوياً'); }); };
+      var doneBtn = box.querySelector('[data-act="done"]');
+      if (doneBtn) doneBtn.onclick = function () { ps.done[key] = nowIso(); saveState(); renderPromo(m, items, idx); };
     });
     card.querySelector('#promoApproval').onclick = function () {
       addApproval({ agentId: 'marketing-lead', agentName: 'مسؤول التسويق', title: 'اعتماد عرض وتواصل: ' + item.title, details: item.offer + '\n\nرسالة التواصل:\n' + item.outreach + '\n\n' + item.url, risk: 'medium', actionType: 'publish_marketing', _skipQuality: true });
@@ -9350,9 +10613,23 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
   function notifyOn() {
     try { return typeof Notification !== 'undefined' && Notification.permission === 'granted' && settings.deviceNotify !== false; } catch (e) { return false; }
   }
+  /* One notification per event per day. The 60s debounce below only stopped
+     bursts; the same duty/approval re-fired on every render. Manual test
+     notifications are exempt so the owner can still check the permission. */
+  var NOTIFY_DAY_KEY = 'office.notify.day.v1';
+  function notifiedToday(tag) {
+    var key = String(tag || 'generic'), day = new Date().toISOString().slice(0, 10), seen = {};
+    try { seen = JSON.parse(localStorage.getItem(NOTIFY_DAY_KEY) || '{}') || {}; } catch (e) { seen = {}; }
+    Object.keys(seen).forEach(function (k) { if (String(seen[k]) !== day) delete seen[k]; });
+    if (seen[key] === day) return true;
+    seen[key] = day;
+    try { localStorage.setItem(NOTIFY_DAY_KEY, JSON.stringify(seen)); } catch (e) { /* storage full: still notify */ }
+    return false;
+  }
   function appNotify(title, body, tag) {
     if (!notifyOn()) return;
     var key = tag || title, now = Date.now();
+    if (key !== 'test' && notifiedToday(key)) return;
     if (notifyLast[key] && now - notifyLast[key] < 60000) return;
     notifyLast[key] = now;
     /* Land on the section the notification is about (approvals for anything
@@ -9401,12 +10678,17 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     });
   }
   function ledgerNumbers() {
-    var rev = 0, exp = 0, month = new Date().toISOString().slice(0, 7), mr = 0, me = 0;
+    var rev = 0, exp = 0, month = new Date().toISOString().slice(0, 7), mr = 0, me = 0, collectedRev = 0;
     (state.financialLedger || []).forEach(function (e) {
       var v = Number(e.amountUsd) || 0, m = String(e.date || '').slice(0, 7) === month;
-      if (e.type === 'expense') { exp += v; if (m) me += v; } else { rev += v; if (m) mr += v; }
+      if (e.type === 'expense') { exp += v; if (m) me += v; } else {
+        rev += v; if (m) mr += v;
+        /* Only entries proven collected count as money received. Manual or
+           project-acceptance entries are recorded revenue, not cash. */
+        if (e.collected === true || e.source === 'stripe_webhook' || /webhook Stripe/i.test(String(e.notes || ''))) collectedRev += v;
+      }
     });
-    return { rev: rev, exp: exp, mr: mr, me: me, n: (state.financialLedger || []).length };
+    return { rev: rev, exp: exp, mr: mr, me: me, collectedRev: collectedRev, n: (state.financialLedger || []).length };
   }
   var DUTIES = [
     { id: 'accountant-daily', agent: 'accountant', every: 'day', llm: true, run: function () {
@@ -9656,6 +10938,19 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
         '<div class="promo-box"><div class="promo-head"><strong>🔔 إشعارات الجهاز</strong></div><small>' +
         (perm === 'granted' ? 'مفعّلة: ستصلك إشعارات بما أُنجز وبما يحتاج موافقتك.' : perm === 'denied' ? 'محظورة من المتصفح؛ فعّلها من إعدادات الموقع.' : perm === 'unsupported' ? 'غير مدعومة في هذا المتصفح.' : 'غير مفعّلة بعد.') + '</small>' +
         (perm === 'default' ? '<div class="ap-actions"><button type="button" class="btn btn-primary" id="shNotify">🔔 فعّل الإشعارات</button></div>' : '') + '</div>' +
+        '<div class="promo-box"><div class="promo-head"><strong>☕ إبقاء الشاشة مضاءة</strong></div><small>' +
+        (!wakeSupported() ? 'غير مدعوم في هذا المتصفح (يحتاج Chrome/Edge حديثًا).' : (wakeActive() ? 'مفعّل: الشاشة تبقى مضاءة ما دام التطبيق ظاهرًا.' : 'غير مفعّل. يبقى التطبيق مستيقظًا ما دامت الشاشة مضاءة والصفحة ظاهرة فقط؛ المتصفح نفسه لا يعمل للأبد في الخلفية.')) +
+        '</small>' + (wakeSupported() ? '<div class="ap-actions"><button type="button" class="btn ' + (wakeActive() ? 'btn-secondary' : 'btn-primary') + '" id="shWake">' + (wakeActive() ? '⏹ إيقاف إبقاء الشاشة' : '☕ تفعيل إبقاء الشاشة') + '</button></div>' : '') + '</div>' +
+        '<div class="promo-box"><div class="promo-head"><strong>📲 إشعارات الخلفية (Web Push)</strong></div><small>' +
+        (!pushSupported() ? 'غير مدعومة في هذا المتصفح (على iOS يجب تثبيت التطبيق على الشاشة الرئيسية أولًا).' :
+          (state.pushSubscription && state.pushSubscription.endpoint
+            ? 'مشترك على هذا الجهاز. الإرسال يتم من workflow «Office Web Push» بعد حفظ الاشتراك كسر في المستودع.'
+            : 'غير مشترك. تفعيلها يسمح بوصول إشعارات ولو كان المكتب مغلقًا.')) +
+        '</small>' + (pushSupported() ? '<div class="ap-actions">' +
+          (state.pushSubscription && state.pushSubscription.endpoint
+            ? '<button type="button" class="btn btn-secondary" id="shPushOff">إيقاف</button><button type="button" class="btn btn-secondary" id="shPushExport">⬇️ تصدير الاشتراك</button>'
+            : '<button type="button" class="btn btn-primary" id="shPushOn">📲 تفعيل</button>') +
+          '</div>' : '') + '</div>' +
         '<div class="promo-box"><div class="promo-head"><strong>☁️ الشغل على الخوادم (يعمل والتطبيق مقفول)</strong></div><div id="shCloud"><small>جارٍ الفحص...</small></div></div>' +
         '<div class="promo-box"><div class="promo-head"><strong>📋 المهام اليومية (' + s.llm + '/' + SHIFT_LLM_CAP + ' طلبات نموذج اليوم)</strong></div>' +
         DUTIES.map(function (d) { var ag = shiftAgent(d.agent); return '<div class="promo-lead"><span>' + esc(ag.avatar || '') + ' ' + esc(ag.name) + '<small>' + esc(d.id) + '</small></span><span>' + (s.done[d.id] === s.day ? '✅' : '⏳') + '</span></div>'; }).join('') + '</div>' +
@@ -9667,12 +10962,118 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       m.querySelector('#shNow').onclick = function () { if (!shiftBusy) shiftRunOne().then(draw); };
       shiftCloudStatus().then(function (rows) { var el = m.querySelector('#shCloud'); if (el) el.innerHTML = rows; });
       var nb = m.querySelector('#shNotify'); if (nb) nb.onclick = function () { askNotifyPermission().then(draw); };
+      var wb = m.querySelector('#shWake'); if (wb) wb.onclick = function () { toggleWake().then(draw); };
+      var pOn = m.querySelector('#shPushOn'); if (pOn) pOn.onclick = function () { enableWebPush().then(function () { draw(); }).catch(function (e) { if (typeof showToast === 'function') showToast('تعذر تفعيل إشعارات الخلفية: ' + (e.message || e), 'warn'); }); };
+      var pOff = m.querySelector('#shPushOff'); if (pOff) pOff.onclick = function () { disableWebPush().then(function () { draw(); }); };
+      var pExp = m.querySelector('#shPushExport'); if (pExp) pExp.onclick = function () { if (!exportPushSubscription() && typeof showToast === 'function') showToast('لا يوجد اشتراك للتصدير', 'warn'); };
     })();
   }
   function shiftInit() {
     var b = document.getElementById('shiftBtn'); if (b) b.onclick = openShift;
     window.setInterval(shiftTick, 20000);
     window.setTimeout(shiftTick, 8000);
+  }
+
+  /* ── screen wake lock (opt-in) ─────────────────────────────────────────────
+     Keeps the screen on only while the Office is visible and the owner turned
+     it on. A mobile browser still freezes a backgrounded tab: no web page can
+     run forever, so always-on work belongs to the server workers. ────────── */
+  var wakeSentinel = null;
+  function wakeSupported() {
+    return typeof navigator !== 'undefined' && Boolean(navigator.wakeLock) && typeof navigator.wakeLock.request === 'function';
+  }
+  function wakeActive() { return Boolean(wakeSentinel && !wakeSentinel.released); }
+  function releaseWake() {
+    if (!wakeSentinel) return Promise.resolve();
+    var s = wakeSentinel; wakeSentinel = null;
+    return Promise.resolve(s.release()).catch(function () {});
+  }
+  function acquireWake() {
+    if (!wakeSupported()) return Promise.reject(new Error('المتصفح لا يدعم إبقاء الشاشة مضاءة'));
+    return navigator.wakeLock.request('screen').then(function (sentinel) {
+      wakeSentinel = sentinel;
+      if (sentinel && typeof sentinel.addEventListener === 'function') {
+        sentinel.addEventListener('release', function () { if (wakeSentinel === sentinel) wakeSentinel = null; });
+      }
+      return sentinel;
+    });
+  }
+  function toggleWake() {
+    if (wakeActive()) { settings.keepAwake = false; saveSettings(); return releaseWake(); }
+    return acquireWake().then(function () { settings.keepAwake = true; saveSettings(); })
+      .catch(function (e) { if (typeof showToast === 'function') showToast('تعذر إبقاء الشاشة مضاءة: ' + (e.message || e), 'warn'); });
+  }
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible' && settings.keepAwake && !wakeActive()) acquireWake().catch(function () {});
+    });
+  }
+
+  /* ── real Web Push (opt-in) ────────────────────────────────────────────────
+     Subscribes this device through the Office service worker. The subscription
+     is kept locally and exported as JSON; the sender is the scheduled
+     "Office Web Push" workflow, which reads it from a repository secret. No
+     backend is invented: without a stored subscription nothing is delivered. */
+  var pushConfigCache = null;
+  function pushSupported() {
+    return typeof navigator !== 'undefined' && 'serviceWorker' in navigator &&
+      typeof window !== 'undefined' && 'PushManager' in window && 'Notification' in window;
+  }
+  function b64ToBytes(s) {
+    var pad = '='.repeat((4 - String(s).length % 4) % 4);
+    var raw = atob((String(s) + pad).replace(/-/g, '+').replace(/_/g, '/'));
+    var out = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+  function loadPushConfig() {
+    if (pushConfigCache) return Promise.resolve(pushConfigCache);
+    return nativeFetch('/data/push-config.json', { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (cfg) {
+      if (!cfg || !cfg.publicKey) throw new Error('مفتاح الإشعارات غير منشور');
+      pushConfigCache = cfg;
+      return cfg;
+    });
+  }
+  function pushSubscriptionJson(sub) {
+    var j = (sub && typeof sub.toJSON === 'function') ? sub.toJSON() : { endpoint: sub && sub.endpoint };
+    return { endpoint: String(j.endpoint || ''), keys: { p256dh: String((j.keys || {}).p256dh || ''), auth: String((j.keys || {}).auth || '') } };
+  }
+  function enableWebPush() {
+    if (!pushSupported()) return Promise.reject(new Error('الإشعارات الخلفية غير مدعومة في هذا المتصفح'));
+    return Notification.requestPermission().then(function (perm) {
+      if (perm !== 'granted') throw new Error('لم يُمنح إذن الإشعارات');
+      return Promise.all([navigator.serviceWorker.ready, loadPushConfig()]);
+    }).then(function (r) {
+      var reg = r[0], cfg = r[1];
+      return reg.pushManager.getSubscription().then(function (existing) {
+        if (existing) return existing;
+        return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(cfg.publicKey) });
+      });
+    }).then(function (sub) {
+      state.pushSubscription = pushSubscriptionJson(sub);
+      saveState();
+      return state.pushSubscription;
+    });
+  }
+  function disableWebPush() {
+    if (!pushSupported()) return Promise.resolve(false);
+    return navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); })
+      .then(function (sub) { return sub ? sub.unsubscribe() : true; })
+      .then(function () { state.pushSubscription = null; saveState(); return true; });
+  }
+  function exportPushSubscription() {
+    var sub = state.pushSubscription;
+    if (!sub || !sub.endpoint) return false;
+    var blob = new Blob([JSON.stringify(sub)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = 'office-push-subscription.json';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    return true;
   }
 
 
@@ -9726,6 +11127,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       dueFollowUps: typeof promoDueLeads === 'function' ? promoDueLeads().length : 0,
       ledgerEntries: num(ledger.n, 0),
       revenueUsd: num(ledger.rev, 0),
+      collectedUsd: num(ledger.collectedRev, 0),
       expensesUsd: num(ledger.exp, 0),
       pendingApprovals: pending,
       autopilotOn: Boolean(ap.enabled),
@@ -9763,7 +11165,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       '• عملاء محتملون من البحث الحي: ' + f.prospects,
       '• عملاء في CRM: ' + f.customers + ' (منهم ' + f.potentialCustomers + ' قابلون للمتابعة)',
       '• متابعات مستحقة اليوم: ' + f.dueFollowUps,
-      '• قيود مالية مسجّلة: ' + f.ledgerEntries + ' — إيرادات $' + f.revenueUsd.toFixed(2) + ' / مصروفات $' + f.expensesUsd.toFixed(2),
+      '• قيود مالية مسجّلة: ' + f.ledgerEntries + ' — إيرادات مسجّلة $' + f.revenueUsd.toFixed(2) + ' (محصّل مؤكد منها $' + f.collectedUsd.toFixed(2) + ') / مصروفات $' + f.expensesUsd.toFixed(2),
       '',
       'خطة التنفيذ:',
       '1) الأتمتة تكمل حصر الصفحات وتحليل الأعلى قيمة وتجهّز العملاء المحتملين.',
@@ -9828,6 +11230,10 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       chain = chain.then(function () { return shiftCloudSync().catch(function () { return null; }); });
     }
     chain = chain.then(function () {
+      /* Without a proven live model every duty fails one by one; say so once
+         instead of burning the run on predictable failures. Local-record work
+         (the experiment above) already happened and still counts. */
+      if (typeof apModelReady === 'function' && !apModelReady()) return Promise.resolve({ ran: [], noModel: true });
       return typeof shiftRunAll === 'function' ? shiftRunAll(true) : Promise.resolve({ ran: [] });
     });
     return chain.then(function (res) {
@@ -9838,6 +11244,15 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
         revenueLog('لم تبدأ دورة موظفين جديدة لأن هناك مهمة دوام جارية بالفعل. لم تُسجّل هذه المحاولة كإنجاز؛ أعد التشغيل بعد انتهاء المهمة الحالية.', 'warn');
         if (typeof showToast === 'function') showToast('هناك موظف ينفّذ مهمة حالياً. لم تُحتسب هذه المحاولة كنجاح؛ أعد التشغيل بعد انتهائه.', 'warn');
         return { ok: false, started: true, busy: true, experiment: exp, duties: [] };
+      }
+      if (res && res.noModel) {
+        r.lastRunAt = nowIso();
+        r.needs = 'provider';
+        saveNow();
+        revenueLog('مهام الموظفين متوقفة: لا يوجد نموذج حي مثبت بعد. اختبر الاتصال من «الأدوات ← الاتصال» أو أرسل سؤالًا قصيرًا للمساعد، ثم أعد التشغيل.', 'warn');
+        if (exp) revenueLog('تجربة المبيعات ' + exp.id + ' جاهزة في «الموافقات». لا إرسال قبل اعتمادك.', 'ok');
+        if (typeof showToast === 'function') showToast('مهام الموظفين تنتظر نموذجًا حيًا مثبتًا: اختبر الاتصال أولًا.', 'warn');
+        return { ok: false, started: true, needs: 'provider', counts: { done: 0, failed: 0, waiting: 0, skipped: 0 }, experiment: exp, duties: [] };
       }
       var rows = res && Array.isArray(res.ran) ? res.ran : [];
       var done = rows.filter(function (x) { return x.status === 'done'; }).length;
@@ -9854,8 +11269,9 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       revenueLog('نتيجة تشغيل الموظفين: نجاح ' + done + '، فشل ' + failed + '، انتظار نموذج ' + waiting + '، تخطّي ' + skipped + '. لا يُحتسب أي فشل أو تخطٍ كإنجاز.', clean ? 'ok' : 'warn');
       if (exp) revenueLog('تجربة المبيعات ' + exp.id + ' جاهزة في «الموافقات». لا إرسال قبل اعتمادك.', 'ok');
       else revenueLog('لم تُنشأ موافقة تسويقية لعدم وجود مدخلات فعلية كافية. أضف بيانات حقيقية ثم أعد التشغيل.', 'warn');
+      var onlyData = !exp && done > 0 && failed === 0 && waiting === 0;
       if (typeof showToast === 'function') showToast(!clean
-        ? 'لم يكتمل إنتاج فعلي. راجع سجل الدوام وحالة مزود النموذج والبيانات المطلوبة.'
+        ? (onlyData ? 'نُفّذت مهام الموظفين (' + done + ')، لكن تجربة المبيعات تنتظر بيانات فعلية.' : 'لم يكتمل إنتاج فعلي. راجع سجل الدوام وحالة مزود النموذج والبيانات المطلوبة.')
         : 'اكتملت مهام فعلية. راجع النتائج والموافقات قبل أي نشر.', clean ? 'ok' : 'warn');
       if (typeof shGoTab === 'function') shGoTab(exp ? 'approvals' : 'shifts');
       return { ok: clean, started: true, counts: { done: done, failed: failed, waiting: waiting, skipped: skipped }, experiment: exp, duties: rows };
@@ -9868,12 +11284,23 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       return out;
     });
   }
+  /* Page analysis starts with the machine but runs in the background, so say
+     where it really is instead of asking the owner to start it. */
+  function revenueDataLine() {
+    var head = '📭 لا توجد بعد بيانات فعلية كافية. ';
+    if (typeof apState !== 'function' || typeof apModelReady !== 'function') return head + 'أضف عملاء أو قيوداً مالية ثم أعد التشغيل.';
+    var ap = apState(), scan = ap.scan;
+    if (!apModelReady()) return head + 'تحليل صفحات الموقع متوقف لأنه لا يوجد نموذج ذكاء يعمل. افتح «الأدوات ← الاتصال»، أضف مفتاح مزود ونفّذ «فحص الاتصال».';
+    if (!ap.enabled) return head + 'تحليل صفحات الموقع متوقف. اضغط «شغّل الماكينة» لاستئنافه.';
+    if (scan && !scan.complete) return head + 'جارٍ حصر صفحات الموقع (' + (scan.scanned || 0) + ' من ' + (scan.queue || []).length + ' حتى الآن)، ويبدأ التحليل بعد اكتمال الحصر. اترك المكتب مفتوحاً.';
+    return head + 'تحليل صفحات الموقع يعمل في الخلفية. اترك المكتب مفتوحاً ثم أعد التشغيل بعد ظهور صفحات محلَّلة.';
+  }
   function revenueStatusLine() {
     var r = revenueState(), f = revenueFacts();
     if (typeof isUnlocked === 'function' && !isUnlocked()) return '🔐 مقفلة — افتح الخزنة ثم شغّل الماكينة.';
     if (rmBusy) return '⚙️ تعمل الآن على تشغيل المكتب والموظفين...';
     if (r.needs === 'key' || r.needs === 'provider') return '🔑 مهام الذكاء تنتظر مفتاح نموذج داخل الخزنة. افتح «الأدوات ← الاتصال» وأضف مفتاح مزودك؛ بدون مفتاح تُجهَّز حزم النشر من السجلات المحلية فقط ولا تُكتب رسائل جديدة.';
-    if (r.needs === 'data') return '📭 لا توجد بعد بيانات فعلية كافية (صفحات محللة أو عملاء أو قيود). شغّل تحليل صفحات الموقع أولاً ثم أعد التشغيل.';
+    if (r.needs === 'data') return revenueDataLine();
     if (r.needs === 'work') return '⏳ لم تُنجز مهام في التشغيل الأخير — راجع سجل الدوام أدناه ثم أعد المحاولة.';
     if (r.needs === 'busy') return '⏳ هناك مهمة دوام جارية بالفعل؛ انتظر انتهاءها ثم أعد التشغيل.';
     return '🟢 جاهزة — ' + f.analyzedPages + ' صفحة محلَّلة، ' + f.customers + ' عميل، ' + f.pendingApprovals + ' موافقة معلّقة.';
@@ -9890,9 +11317,17 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       '<span>🌐 صفحات محلَّلة: ' + f.analyzedPages + '</span>' +
       '<span>👥 عملاء: ' + f.customers + '</span>' +
       '<span>📥 موافقات: ' + f.pendingApprovals + '</span>' +
-      '<span>💵 إيرادات مسجّلة: $' + f.revenueUsd.toFixed(2) + '</span>' +
+      '<span>💵 إيرادات مسجّلة: $' + f.revenueUsd.toFixed(2) + ' (محصّل مؤكد: $' + f.collectedUsd.toFixed(2) + ')</span>' +
       '</div>' +
       (r.experiment ? '<div class="promo-box"><div class="promo-head"><strong>🧪 تجربة المبيعات</strong></div><small>' + esc(r.experiment.id) + ' — ' + esc(r.experiment.approvalStatus) + '</small></div>' : '') +
+      (function () {
+        var outbox = Array.isArray(state.agentBridgeOutbox) ? state.agentBridgeOutbox : [];
+        var rep = state.demandDailyReport && typeof state.demandDailyReport === 'object' ? state.demandDailyReport : null;
+        if (!outbox.length && !rep) return '';
+        var line = outbox.length + ' صف مسودة محلي — لا يُدرج في agent_bridge ولا يُرسل إلا بعد اعتمادك';
+        if (rep) line += ' · آخر تقرير ' + esc(String(rep.day || '')) + ': طلبات ' + num(rep.requestsFound, 0) + '، عروض ' + num(rep.proposalsDrafted, 0) + '، معتمدة ' + num(rep.proposalsApproved, 0) + '، ردود ' + num(rep.replies, 0) + '، محصّل $' + num(rep.collectedUsd, 0).toFixed(2);
+        return '<div class="promo-box"><div class="promo-head"><strong>📨 صفوف agent_bridge المسودة</strong></div><small>' + esc(line) + '</small></div>';
+      })() +
       '<div class="ap-actions">' +
       '<button type="button" class="btn btn-primary" id="rmRun">' + (rmBusy ? '⏳ جارٍ التشغيل...' : '▶️ شغّل الماكينة الآن') + '</button>' +
       ((r.needs === 'provider' || r.needs === 'key') ? '<button type="button" class="btn btn-secondary" id="rmKeys">🔑 إعدادات مفاتيح النموذج</button>' : '') +
@@ -9928,6 +11363,168 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     if (b) b.onclick = function () { openRevenuePanel(); runRevenueMachine(); };
     var one = document.getElementById('oneClickEverythingBtn');
     if (one) one.onclick = function () { openRevenuePanel(); runRevenueMachine(); };
+  }
+
+  /* ── daily demand scan ───────────────────────────────────────────────────
+     Reads data/demand-requests.json (real requests collected from the
+     freelance markets, each with its URL, date, budget, status and the mdm1.org
+     pages that match it). Every new request becomes ONE tailored proposal
+     draft + ONE agent_bridge draft row in the local outbox. Nothing is sent:
+     the approval queue is the only way out, and no proposal promises a feature
+     that is not in the real product. The daily report counts requests, drafts,
+     owner-approved proposals, replies and ONLY collected income. */
+  var DEMAND_WINDOW_DAYS = 7;
+  var DEMAND_MAX_DRAFTS = 3;
+  function runDemandScan() {
+    return nativeFetch(location.origin + '/data/demand-requests.json', { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) {
+        logAudit('demand_scan', 'demand-researcher', 'تعذر قراءة ملف الطلبات: HTTP ' + r.status);
+        saveState();
+        return { skipped: 'no-feed', http: r.status };
+      }
+      return r.json().then(function (feed) {
+        feed = feed || {};
+        var seen = state.demandSeen = (state.demandSeen && typeof state.demandSeen === 'object') ? state.demandSeen : {};
+        var cutoff = new Date(Date.now() - DEMAND_WINDOW_DAYS * 86400000).toISOString().slice(0, 10);
+        var rows = Array.isArray(feed.requests) ? feed.requests : [];
+        var fresh = rows.filter(function (q) {
+          var at = String((q && q.posted_at) || '').slice(0, 10);
+          return q && q.id && q.url && at && at >= cutoff && !seen[q.id] && String(q.status || 'open') === 'open';
+        });
+        var matched = fresh.filter(function (q) {
+          return (Array.isArray(q.matches) ? q.matches : []).some(function (m) { return /^https:\/\/mdm1\.org\//.test(String(m)); });
+        }).slice(0, DEMAND_MAX_DRAFTS);
+        state.agentBridgeOutbox = Array.isArray(state.agentBridgeOutbox) ? state.agentBridgeOutbox : [];
+        var drafted = [];
+        matched.forEach(function (q) {
+          var matches = q.matches.filter(function (m) { return /^https:\/\/mdm1\.org\//.test(String(m)); });
+          var platform = String(q.platform || 'external').slice(0, 120);
+          var title = String(q.title || q.id).slice(0, 160);
+          var body = [
+            'عرض مخصص للطلب: ' + title,
+            'الطلب: ' + q.url,
+            'المنصة: ' + platform + (q.budget ? ' | الميزانية المعلنة: ' + String(q.budget).slice(0, 60) : '') + (q.posted_at ? ' | نُشر: ' + String(q.posted_at).slice(0, 10) : ''),
+            '',
+            'مرحبًا، قرأت طلبكم بعناية.',
+            'أقدر أخدمه عبر أدوات MDM1 الموجودة فعلاً: ' + matches.slice(0, 3).join(' ، '),
+            '',
+            'النطاق المقترح: تخصيص الأداة لاحتياجكم + اختبارها على بياناتكم قبل التسليم.',
+            'التسليم: نسخة مخصصة جاهزة للاستخدام، مع شرح مختصر واختبارات.',
+            'السعر المبدئي: $49 للخدمة لمرة واحدة، أو اشتراك شهري حسب الاستخدام (راجع https://mdm1.org/services/).',
+            'هذا عرض مبدئي غير ملزم، وأي التزام نهائي يحتاج موافقة المالك.',
+            '',
+            'https://mdm1.org/'
+          ].join('\n');
+          var row = {
+            kind: 'task', status: 'draft', platform: platform, created_by: 'office',
+            body: body, created_at: nowIso(), updated_at: nowIso()
+          };
+          state.agentBridgeOutbox.unshift(row);
+          state.agentBridgeOutbox = state.agentBridgeOutbox.slice(0, 50);
+          addApproval({
+            agentId: 'proposal-writer', agentName: 'كاتب عروض',
+            title: 'عرض مخصص جاهز للمراجعة: ' + title.slice(0, 70),
+            details: body + '\n\nصف agent_bridge (draft):\n' + JSON.stringify({ kind: row.kind, status: row.status, platform: row.platform, body: row.body.slice(0, 500) }),
+            risk: 'low', actionType: 'send_customer_message',
+            payload: { demandId: q.id, url: q.url, platform: platform }, _skipQuality: true
+          });
+          seen[q.id] = nowIso();
+          drafted.push(q.id);
+        });
+        var report = demandDailyReport(feed, fresh, matched, drafted);
+        hrWorkloadCheck();
+        saveState();
+        return { found: fresh.length, drafted: drafted.length, skippedUnmatched: fresh.length - matched.length, report: report };
+      });
+    });
+  }
+  function demandDailyReport(feed, fresh, matched, drafted) {
+    var day = new Date().toISOString().slice(0, 10);
+    var mine = (state.approvals || []).filter(function (a) { return a && a.payload && a.payload.demandId; });
+    var approved = mine.filter(function (a) { return a.status === 'approved'; }).length;
+    var pending = mine.filter(function (a) { return a.status === 'pending'; }).length;
+    var replies = Array.isArray(state.demandReplies) ? state.demandReplies.length : 0;
+    var collected = typeof ledgerNumbers === 'function' ? num(ledgerNumbers().collectedRev, 0) : 0;
+    var report = {
+      day: day, feedGeneratedAt: String((feed && feed.generated_at) || ''), requestsFound: fresh.length,
+      proposalsDrafted: drafted.length, proposalsApproved: approved, proposalsPending: pending,
+      replies: replies, collectedUsd: collected,
+      note: 'الموافقات والمنشورات ليست إيرادًا؛ يُحتسب فقط المال المحصّل من مصدر دفع حقيقي.'
+    };
+    state.demandDailyReport = report;
+    logAudit('demand_report', 'proposal-writer', 'طلبات: ' + fresh.length + '، عروض مسودة: ' + drafted.length + '، معتمدة: ' + approved + '، ردود: ' + replies + '، محصّل $' + Number(collected).toFixed(2));
+    return report;
+  }
+
+  /* ── daily product pipeline ───────────────────────────────────────────────
+     The site ships new apps and tools every day. This job reads the real
+     catalogue, picks the newest products the office has not prepared yet, and
+     puts ONE approval in the queue containing, for each product: its live link,
+     a one-off service offer, a monthly subscription option and ready promo copy
+     that always carries the product link and https://mdm1.org/. It never
+     publishes or messages anyone: marketing approval stays with the owner, and
+     HR only proposes extra staff when the workload rule really fires. */
+  var PP_MAX = 3;
+  function productUrl(p) { return 'https://mdm1.org/' + (p.kind === 'apps' ? 'apps' : 'tools') + '/' + p.slug + '.html'; }
+  function runProductPipeline() {
+    function readCatalog(name, key) {
+      return nativeFetch(location.origin + '/data/' + name, { cache: 'no-store' }).then(function (r) {
+        if (!r.ok) return { error: name + ': HTTP ' + r.status };
+        return r.json().then(function (d) {
+          return { items: Array.isArray(d) ? d : (d && Array.isArray(d[key]) ? d[key] : []) };
+        }).catch(function (e) { return { error: name + ': JSON غير صالح — ' + (e.message || e) }; });
+      }).catch(function (e) { return { error: name + ': ' + (e.message || e) }; });
+    }
+    return Promise.all([readCatalog('apps.json', 'apps'), readCatalog('tools.json', 'tools')]).then(function (res) {
+      var seen = state.productPipelineSeen = (state.productPipelineSeen && typeof state.productPipelineSeen === 'object') ? state.productPipelineSeen : {};
+      var cutoff = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+      var fresh = [];
+      [['apps', res[0]], ['tools', res[1]]].forEach(function (pair) {
+        var kind = pair[0], r = pair[1] || {};
+        (r.items || []).forEach(function (it) {
+          var slug = String(it.slug || ''), date = String(it.date || '');
+          if (!slug || !date || date < cutoff) return;
+          var key = kind + ':' + slug;
+          if (seen[key]) return;
+          fresh.push({ key: key, kind: kind, slug: slug, date: date, title: String(it.title || slug), description: String(it.description || '') });
+        });
+      });
+      var errors = [res[0], res[1]].filter(function (x) { return x && x.error; }).map(function (x) { return x.error; });
+      fresh.sort(function (a, b) { return a.date < b.date ? 1 : (a.date > b.date ? -1 : (a.slug < b.slug ? -1 : 1)); });
+      fresh = fresh.slice(0, PP_MAX);
+      if (!fresh.length) {
+        logAudit('product_pipeline', 'product-manager', 'لا منتجات جديدة خلال 7 أيام' + (errors.length ? ' — أخطاء قراءة: ' + errors.join('; ') : ''));
+        saveState();
+        return { skipped: 'nothing-new', errors: errors };
+      }
+      var lines = [
+        '🎁 خط الإنتاج اليومي — ' + fresh.length + ' منتج جديد من الموقع جاهز للتجهيز للبيع/الاشتراك',
+        '',
+        'كل منتج بيعتمد على بيانات الكتالوج الحقيقية فقط (لا أرقام مبيعات متخيّلة):'
+      ];
+      fresh.forEach(function (p) {
+        var url = productUrl(p);
+        lines.push('');
+        lines.push('• ' + p.title + ' (' + (p.kind === 'apps' ? 'تطبيق' : 'أداة') + '، ' + p.date + ')');
+        lines.push('  الرابط: ' + url);
+        lines.push('  عرض مقترح: تخصيص/خدمة لمرة واحدة $49، أو اشتراك شهري حسب الاستخدام.');
+        lines.push('  نص ترويجي جاهز: ' + p.title + ' — ' + p.description.slice(0, 140) + ' جرّبه: ' + url + ' | https://mdm1.org/');
+      });
+      lines.push('');
+      lines.push('خطوات الموظفين: مدير المنتج يحدد الباقة، التسويق يجهّز الحملة، المبيعات تجهّز رسائل للطلب المدفوع. لا يُنشر ولا يُرسل أي شيء قبل اعتمادك من «الموافقات».');
+      addApproval({
+        agentId: 'product-manager', agentName: 'مدير المنتج',
+        title: 'خط الإنتاج: ' + fresh.length + ' منتج جديد جاهز للبيع/الاشتراك',
+        details: lines.join('\n'), risk: 'medium', actionType: 'publish_marketing',
+        payload: { products: fresh.map(function (p) { return { kind: p.kind, slug: p.slug, date: p.date, url: productUrl(p) }; }) },
+        _skipQuality: true
+      });
+      fresh.forEach(function (p) { seen[p.key] = nowIso(); });
+      hrWorkloadCheck();
+      saveState();
+      logAudit('product_pipeline', 'product-manager', 'جهّز ' + fresh.length + ' منتج جديد كموافقة تسويقية واحدة');
+      return { prepared: fresh.length, products: fresh.map(function (p) { return p.kind + ':' + p.slug; }), errors: errors };
+    });
   }
 
 
@@ -10100,7 +11697,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     var revenue = b.revenueUsd == null ? 0 : Number(b.revenueUsd);
     if (!isFinite(revenue) || revenue < 0 || revenue > 1e9) return { error: 'revenueUsd invalid', status: 400 };
     if (next === 'accepted' && revenue > 0) {
-      state.financialLedger.push({ id: 'fin-' + uuid().slice(0, 8), type: 'revenue', title: tagValue('إيراد مشروع: ' + p.title, 'إيراد', 120), project: p.id, amountUsd: revenue, date: nowIso().slice(0, 10), notes: 'مسجّل عند قبول التسليم' });
+      state.financialLedger.push({ id: 'fin-' + uuid().slice(0, 8), type: 'revenue', title: tagValue('إيراد مشروع: ' + p.title, 'إيراد', 120), project: p.id, amountUsd: revenue, date: nowIso().slice(0, 10), collected: false, source: 'project_acceptance', notes: 'مسجّل عند قبول التسليم — ليس دليل تحصيل' });
     }
     p.status = next;
     p.history.push({ at: nowIso(), status: next });
@@ -10915,9 +12512,9 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       '<a class="office-status quota" href="https://opencode.ai/zen" target="_blank" rel="noopener" style="text-decoration:none;"><strong>OpenCode Zen</strong><br>مدعوم في مسار النماذج الحالي · الأولوية الأولى</a>' +
       '<a class="office-status quota" href="https://console.groq.com/keys" target="_blank" rel="noopener" style="text-decoration:none;"><strong>Groq</strong><br>مدعوم في مسار النماذج الحالي · الأولوية الثانية</a>' +
       '<a class="office-status quota" href="https://openrouter.ai/keys" target="_blank" rel="noopener" style="text-decoration:none;"><strong>OpenRouter</strong><br>مدعوم في مسار النماذج الحالي · الأولوية الثالثة</a>' +
-      '<a class="office-status quota" href="https://platform.openai.com/api-keys" target="_blank" rel="noopener" style="text-decoration:none;"><strong>OpenAI</strong><br>صفحة إنشاء المفتاح فقط؛ غير موصول بمحرك Office حالياً</a>' +
+      '<a class="office-status quota" href="https://platform.openai.com/api-keys" target="_blank" rel="noopener" style="text-decoration:none;"><strong>OpenAI</strong><br>مدعوم · مزود مدفوع بالاستخدام ويحتاج سقف ميزانية</a>' +
       '<a class="office-status quota" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener" style="text-decoration:none;"><strong>Anthropic Claude</strong><br>صفحة إنشاء المفتاح فقط؛ غير موصول بمحرك Office حالياً</a>' +
-      '<a class="office-status quota" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" style="text-decoration:none;"><strong>Google Gemini</strong><br>صفحة إنشاء المفتاح فقط؛ غير موصول بمحرك Office حالياً</a>' +
+      '<a class="office-status quota" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" style="text-decoration:none;"><strong>Google Gemini</strong><br>مزود حقيقي عبر Gemini API؛ ضع المفتاح من الإعدادات. تصنيف «مجاني» تقديري بالاسم وقد يُحاسَب عليه مشروع مفعّل بالفوترة</a>' +
       '<a class="office-status quota" href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener" style="text-decoration:none;"><strong>Hugging Face</strong><br>صفحة إنشاء Token فقط؛ غير موصول بمحرك Office حالياً</a>' +
       '<div class="office-status quota"><strong>النموذج المحلي WebGPU</strong><br>مدعوم داخل المتصفح إذا كان الجهاز والمتصفح يدعمان WebGPU والذاكرة كافية.</div>' +
       '</div>' +
@@ -10933,7 +12530,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       '<div><label>تذكّر الخزنة على هذا الجهاز</label><select id="ocVaultRemember"><option value="true">نعم — بلا كلمة سر بعد التحديث</option><option value="false">لا — اطلب كلمة المرور كل جلسة</option></select></div></div>' +
       '<div class="office-actions"><button class="office-btn" id="ocQuickTotpVerify" type="button">✅ تأكيد الرمز وتفعيل المصادقة</button></div>' +
       '<div class="office-grid2">' +
-      '<div><label>المزود</label><select id="ocMode"><option value="auto">تلقائي (مفاتيحك أنت فقط)</option><option value="local">محلي — داخل المتصفح (WebGPU أو CPU)</option><option value="zen">OpenCode Zen (مفتاحك أنت)</option><option value="groq">Groq (مفتاحك أنت)</option><option value="openrouter">OpenRouter (مفتاحك أنت)</option><option value="demo">بدون نموذج حي</option></select></div>' +
+      '<div><label>الوضع</label><select id="ocMode"><option value="auto">تلقائي (أفضل المتاح)</option><option value="local">محلي - على جهازك (WebGPU أو CPU)</option><option value="zen">OpenCode Zen (مفتاحك)</option><option value="groq">Groq (مفتاحك)</option><option value="openrouter">OpenRouter (مفتاحك)</option><option value="openai">OpenAI (مدفوع - مفتاحك)</option><option value="gemini">Google Gemini (Flash افتراضيًا - مفتاحك)</option><option value="demo">وضع العرض فقط</option></select></div>' +
       '<div><label>تفضيل النماذج المجانية</label><select id="ocFree"><option value="true">نعم — مجاني حيث عُرف</option><option value="false">اعرض كل النماذج المتاحة</option></select></div>' +
       '</div>' +
       '<div id="ocBrowserBox" class="office-browser-box">' +
@@ -10958,6 +12555,18 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       '<div><label>مفتاح OpenRouter</label><input id="ocOrKey" type="password" placeholder="اتركه فارغاً للإبقاء على المفتاح المحفوظ" /><button class="office-btn tiny" data-disconnect="openrouter" type="button">فصل OpenRouter</button></div>' +
       '<div><label>النموذج من القائمة الحية</label><select id="ocOrModel"><option value="">اختبر الاتصال أولاً</option></select></div>' +
       '</div>' +
+      '<div class="office-grid2">' +
+      '<div><label>مفتاح OpenAI (مدفوع بالاستخدام)</label><input id="ocOpenaiKey" type="password" placeholder="اتركه فارغاً للإبقاء على المفتاح المحفوظ" /><button class="office-btn tiny" data-disconnect="openai" type="button">فصل OpenAI</button></div>' +
+      '<div><label>عنوان OpenAI</label><input id="ocOpenaiBase" type="text" /><label>النموذج من القائمة الحية</label><select id="ocOpenaiModel"><option value="">اختبر الاتصال أولاً</option></select></div>' +
+          '<div><label>مفتاح Google Gemini</label><input id="ocGeminiKey" type="password" placeholder="الصق مفتاح Gemini (AIza... أو AQ...) وسيُحفظ محليًا مشفّرًا" /><button class="office-btn tiny" data-disconnect="gemini" type="button">فصل Gemini</button></div>' +
+          '<div><label>رابط Gemini API</label><input id="ocGeminiBase" type="text" /><label>نموذج Gemini في الوضع التلقائي</label><select id="ocGeminiModel"><option value="">اكتشاف النماذج أولًا</option></select><p class="mini-note" style="margin:6px 0 0;">ملاحظة: تصنيف "مجاني" هنا تقدير بالاسم (Flash). مفتاح من مشروع Google مفعّل عليه الفوترة قد يُحاسَب حتى على هذه النماذج.</p></div>' +
+      '</div>' +
+      '<div class="office-grid2">' +
+      '<div><label>سقف الإنفاق الشهري على النماذج (USD — 0 = بلا سقف)</label><input id="ocBudgetUsd" type="number" min="0" step="0.5" inputmode="decimal" /></div>' +
+      '<div><label>سقف الإنفاق اليومي على النماذج (USD — 0 = بلا سقف)</label><input id="ocDailyBudgetUsd" type="number" min="0" step="0.5" inputmode="decimal" /></div>' +
+      '<div><label>حد طول الطلب (حرف)</label><input id="ocMaxChars" type="number" min="2000" max="200000" step="1000" inputmode="numeric" /></div>' +
+      '</div>' +
+      '<div id="ocBudgetStatus" class="office-status quota">لم يُضبط سقف إنفاق بعد.</div>' +
       '<label>اسم بوت تيليجرام (بدون @)</label><input id="ocBot" type="text" placeholder="MD1_Office_bot" />' +
       '<div class="office-grid2">' +
       '<div><label>Supabase Relay URL (اختياري للإرسال التلقائي)</label><input id="ocRelay" type="text" placeholder="https://...supabase.co/functions/v1/office-relay" /></div>' +
@@ -10968,12 +12577,13 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       '<div><label>سر المزامنة (يُحفظ في متصفحك فقط)</label><input id="ocSyncSecret" type="password" /></div>' +
       '</div>' +
       '<label>تفعيل المزامنة السحابية</label><select id="ocSyncEnabled"><option value="false">معطّلة — هذا الجهاز فقط</option><option value="true">مفعّلة — تشفير AES-256-GCM قبل الإرسال</option></select>' +
+      '<div id="ocSyncState" class="office-status quota">جارٍ فحص حالة المزامنة…</div>' +
       '<div id="ocStatus" class="office-status">هذا الفحص يقرأ كتالوج النماذج فقط؛ لا يثبت أن النموذج قادر على الرد. استخدم «اختبار الكفاءة» في مختبر النماذج لطلب رد فعلي.</div>' +
       '<div id="ocQuota" class="office-status quota">📊 لم تُسجّل طلبات بعد.</div>' +
       '<label style="margin-top:16px;">🧪 مختبر النماذج — اختبار وتدريب قبل التعيين</label>' +
       '<p>اختبر النموذج على مهمة الدور، ثم درّبه بـ 3 تمارين ضبط توجيه (prompt calibration). النماذج التي تجتاز الاختبار فقط هي التي تُعيَّن تلقائياً. هذا لا يغيّر أوزان النموذج، بل يضبط طريقة توجيهه.</p>' +
       '<div class="office-grid2">' +
-      '<div><label>المزود المراد اختباره</label><select id="ocLabProvider"><option value="local">محلي — WebGPU</option><option value="zen">OpenCode Zen (مفتاحك)</option><option value="groq">Groq (مفتاحك)</option><option value="openrouter">OpenRouter (مفتاحك)</option></select></div>' +
+      '<div><label>المزود المراد اختباره</label><select id="ocLabProvider"><option value="local">محلي — WebGPU</option><option value="zen">OpenCode Zen (مفتاحك)</option><option value="groq">Groq (مفتاحك)</option><option value="openrouter">OpenRouter (مفتاحك)</option><option value="openai">OpenAI (مدفوع — مفتاحك)</option><option value="gemini">Google Gemini (Flash افتراضيًا — مفتاحك)</option></select></div>' +
       '<div><label>الدور</label><select id="ocLabRole">' + allAgents().map(function (a) { return '<option value="' + escAttr(a.id) + '">' + esc(a.avatar) + ' ' + esc(a.name) + '</option>'; }).join('') + '</select></div>' +
       '</div>' +
       '<label>النموذج بالضبط</label><input id="ocLabModel" type="text" placeholder="اختر مزوداً لملء النموذج تلقائياً" />' +
@@ -10986,7 +12596,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       '<div id="ocSecOut" class="office-status quota">🛡️ لم يُجرَ فحص أمني بعد.</div>' +
       '<label style="margin-top:16px;">توزيع الأدوار على النماذج</label>' +
       '<div id="ocModels">' + agentOptions + '</div>' +
-      '<div class="office-actions"><button class="office-btn primary" id="ocSave">حفظ وإعادة الاتصال</button><button class="office-btn" id="ocTest">فحص المفتاح والنماذج</button><button class="office-btn" id="ocSyncPull">☁️ سحب الحالة</button><button class="office-btn" id="ocSyncPush">⬆️ رفع الحالة</button><button class="office-btn" id="ocClose">إغلاق</button></div>' +
+      '<div class="office-actions"><button class="office-btn primary" id="ocSave">حفظ وإعادة الاتصال</button><button class="office-btn" id="ocTest">فحص المفتاح والنماذج</button><button class="office-btn" id="ocSyncTest">🔄 اختبار المزامنة</button><button class="office-btn" id="ocSyncPull">☁️ سحب الحالة</button><button class="office-btn" id="ocSyncPush">⬆️ رفع الحالة</button><button class="office-btn" id="ocClose">إغلاق</button></div>' +
       '<label style="margin-top:18px;">🔐 رابط السر عبر تيليجرام</label>' +
       '<p>أنشئ رمزاً وأرسله للبوت. سيرد البوت برمز موقّع يفتح الصفحة لمدة 6 ساعات كحد أقصى ويرتبط بمحادثتك.</p>' +
       '<div class="office-token-box"><input id="ocSecretLink" type="text" readonly placeholder="اضغط إنشاء" /><button class="office-btn" id="ocMakeSecret">إنشاء</button><button class="office-btn" id="ocCopySecret">نسخ</button></div>' +
@@ -11209,8 +12819,15 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     maskKey('ocZenKey', 'zenKey');
     maskKey('ocGroqKey', 'groqKey');
     maskKey('ocOrKey', 'openrouterKey');
+    maskKey('ocOpenaiKey', 'openaiKey');
+  maskKey('ocGeminiKey', 'geminiKey');
     q('ocZenBase').value = settings.zenBase;
     q('ocGroqBase').value = settings.groqBase;
+    q('ocOpenaiBase').value = settings.openaiBase;
+  if (q('ocGeminiBase')) q('ocGeminiBase').value = settings.geminiBase || 'https://generativelanguage.googleapis.com/v1beta';
+    q('ocBudgetUsd').value = String(num(settings.monthlyBudgetUsd, 0));
+    q('ocDailyBudgetUsd').value = String(num(settings.dailyBudgetUsd, 0));
+    q('ocMaxChars').value = String(num(settings.maxRequestChars, 24000));
     q('ocBot').value = settings.telegramBot;
     q('ocRelay').value = settings.relayUrl;
     q('ocWaTo').value = settings.whatsappTo || '';
@@ -11235,10 +12852,14 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       var pool = ids.filter(isTalkModelId);
       var g = liveOptions(providerCache.groq, settings.groqModel);
       var o = liveOptions(providerCache.openrouter, settings.openrouterModel);
+      var ai = liveOptions(providerCache.openai, settings.openaiModel);
       if (q('ocGroqModel')) q('ocGroqModel').innerHTML = g.html;
       if (q('ocOrModel')) q('ocOrModel').innerHTML = o.html;
+      if (q('ocOpenaiModel')) q('ocOpenaiModel').innerHTML = ai.html;
+  var gm = liveOptions(providerCache.gemini, settings.geminiModel);
+  if (q('ocGeminiModel')) q('ocGeminiModel').innerHTML = gm.html;
       var lab = q('ocLabProvider') ? q('ocLabProvider').value : 'local';
-      var labCache = lab === 'local' ? providerCache.local : lab === 'zen' ? providerCache.zen : lab === 'groq' ? providerCache.groq : providerCache.openrouter;
+      var labCache = lab === 'local' ? providerCache.local : lab === 'zen' ? providerCache.zen : lab === 'groq' ? providerCache.groq : lab === 'openai' ? providerCache.openai : providerCache.openrouter;
       if (q('ocLabModel')) q('ocLabModel').innerHTML = liveOptions(labCache, q('ocLabModel').value).html;
       modal.querySelectorAll('select[data-model-for]').forEach(function (sel) {
         var agentId = sel.getAttribute('data-model-for');
@@ -11261,8 +12882,15 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       settings.browserAutoLoad = Boolean(q('ocBrowserAutoLoad').checked);
       settings.zenBase = q('ocZenBase').value.trim() || 'https://opencode.ai/zen/v1';
       settings.groqBase = q('ocGroqBase').value.trim() || 'https://api.groq.com/openai/v1';
+      settings.openaiBase = q('ocOpenaiBase').value.trim() || 'https://api.openai.com/v1';
       settings.groqModel = q('ocGroqModel').value.trim() || '';
       settings.openrouterModel = q('ocOrModel').value.trim() || '';
+      settings.openaiModel = q('ocOpenaiModel').value.trim() || '';
+  if (q('ocGeminiBase')) settings.geminiBase = q('ocGeminiBase').value.trim() || settings.geminiBase;
+  if (q('ocGeminiModel')) settings.geminiModel = q('ocGeminiModel').value.trim() || '';
+      settings.monthlyBudgetUsd = Math.max(0, num(q('ocBudgetUsd').value, 0));
+      settings.dailyBudgetUsd = Math.max(0, num(q('ocDailyBudgetUsd') ? q('ocDailyBudgetUsd').value : 0, 0));
+      settings.maxRequestChars = Math.min(200000, Math.max(2000, num(q('ocMaxChars').value, 24000)));
       settings.telegramBot = q('ocBot').value.trim().replace(/^@/, '');
       settings.relayUrl = q('ocRelay').value.trim();
       settings.whatsappTo = q('ocWaTo').value.trim();
@@ -11277,6 +12905,8 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       take('ocZenKey', 'zenKey');
       take('ocGroqKey', 'groqKey');
       take('ocOrKey', 'openrouterKey');
+      take('ocOpenaiKey', 'openaiKey');
+  take('ocGeminiKey', 'geminiKey');
       take('ocSyncSecret', 'syncSecret');
       /* Only an explicit user change updates an override. */
       modal.querySelectorAll('select[data-model-for]').forEach(function (sel) {
@@ -11286,8 +12916,9 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
         else delete settings.modelOverrides[agentId];
       });
       saveSettings();
+      renderSyncBanner();
       providerCache.cloud = null; providerCache.local = null; providerCache.zen = null;
-      providerCache.groq = null; providerCache.openrouter = null;
+      providerCache.groq = null; providerCache.openrouter = null; providerCache.openai = null;
       if (changed && runtimeVault.key) {
         pendingSecretWrite = persistSecrets();
       } else if (changed && !runtimeVault.key) {
@@ -11325,10 +12956,27 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
         return k + ' → ' + num(u.calls, 0) + ' طلب / ' + num(u.tokens, 0) + ' tok' + left +
           (u.lastError ? '\n   ⚠️ ' + String(u.lastError).slice(0, 120) : '');
       });
-      var syncLine = syncConfigured()
-        ? '\n☁️ المزامنة مفعّلة — الإصدار ' + num(settings.syncVersion, 0)
-        : '\n☁️ المزامنة معطّلة (هذا الجهاز فقط)';
+      var syncLine = '\n' + syncStatusLine();
       q('ocQuota').textContent = (lines.length ? lines.join('\n') : '📊 لم تُسجّل طلبات بعد.') + syncLine;
+      renderSyncState();
+      var bs = budgetStatus(), budgetEl = q('ocBudgetStatus');
+      if (budgetEl) {
+        budgetEl.textContent = bs.budgetUsd > 0
+          ? '💵 الإنفاق: $' + bs.spentUsd.toFixed(4) + ' من سقف $' + bs.budgetUsd.toFixed(2) + ' — المتاح $' + Number(bs.remainingUsd || 0).toFixed(4) + (bs.exhausted ? ' ⛔ السقف مستنفد؛ الطلبات موقوفة.' : '')
+          : '💵 لا يوجد سقف شهري (0 = بلا سقف). OpenAI مدفوع؛ يُنصح بضبط سقف قبل استخدامه.';
+        budgetEl.className = 'office-status quota' + (bs.exhausted ? ' err' : '');
+      }
+    }
+
+    function renderSyncState() {
+      var el = q('ocSyncState');
+      if (!el) return;
+      var s = syncStatusInfo();
+      el.textContent = syncStatusLine();
+      el.className = 'office-status quota' + (s.configured ? ' ok' : (s.enabled ? ' err' : ''));
+      el.title = s.configured
+        ? 'آخر نجاح: ' + (s.lastAt || 'لم يحدث بعد') + (s.lastError ? ' | آخر خطأ: ' + s.lastError : '')
+        : s.nextStep || '';
     }
 
     async function test(opts) {
@@ -11345,33 +12993,36 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       var keyCheckPromise = secret('openrouterKey')
         ? verifyOpenRouterKey()
         : Promise.resolve({ status: 'missing', httpStatus: null });
-      Promise.all([listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true), listCloudModels(true), keyCheckPromise]).then(function (r) {
-        status('جارٍ تجربة رد فعلي من كل مزود...', '');
-        return Promise.all([liveProbe('zen', r[1]), liveProbe('groq', r[2]), liveProbe('openrouter', r[3])]).then(function (p) { r.probes = p; return r; });
+      Promise.all([listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true), listOpenAiModels(true), listGeminiModels(true), listCloudModels(true), keyCheckPromise]).then(function (r) {
+        status('جارٍ فحص الاتصال والنماذج...', '');
+        return Promise.all([liveProbe('zen', r[1]), liveProbe('groq', r[2]), liveProbe('openrouter', r[3]), liveProbe('openai', r[4]), liveProbe('gemini', r[5])]).then(function (p) { r.probes = p; return r; });
       }).then(function (r) {
         var mode = currentMode();
         var probeLines = (r.probes || []).filter(function (x) { return !x.skipped; }).map(function (x) { return x.text; });
-        var probeLine = probeLines.length ? '\n🧪 اختبار رد فعلي:\n' + probeLines.join('\n') : '';
-        var listing = mode === 'cloud' ? r[4] : mode === 'zen' ? r[1] : mode === 'groq' ? r[2] : mode === 'openrouter' ? r[3] : r[0];
-        if (mode === 'demo') { status('وضع بدون نموذج: الواجهة تعمل بدون نموذج.', ''); fillModels([], []); return; }
-        var localLabel = r[0].quick ? 'وضع سريع آمن — بلا نموذج أو رد حي' : providerConnectionLabel('local', r[0].connected, null, providerChatHealth.local);
-        var providerLine = 'Cloud: معطّل (مفاتيحك أنت فقط)' +
-          ' · محلي WebGPU: ' + localLabel +
-          ' · Zen: ' + providerConnectionLabel('zen', r[1].connected, null, providerChatHealth.zen) +
-          ' · Groq: ' + providerConnectionLabel('groq', r[2].connected, null, providerChatHealth.groq) + (r[2].connected ? ' (' + r[2].models.length + ' نموذج)' : '') +
-          ' · OpenRouter: ' + providerConnectionLabel('openrouter', r[3].connected, r[5], providerChatHealth.openrouter) + (r[3].connected ? ' (' + r[3].models.length + ' نموذج)' : '');
-        var vaultLine = vaultStatus().needsUnlock ? '\n🔐 الخزنة مقفلة — افتحها لتفعيل المفاتيح.' : '';
+        var probeLine = probeLines.length ? '\nاختبار دردشة حقيقي:\n' + probeLines.join('\n') : '';
+        var listing = mode === 'cloud' ? r[6] : mode === 'zen' ? r[1] : mode === 'groq' ? r[2] : mode === 'openrouter' ? r[3] : mode === 'openai' ? r[4] : mode === 'gemini' ? r[5] : r[0];
+        if (mode === 'demo') { status('وضع العرض: بدون اتصال حقيقي.', ''); fillModels([], []); return; }
+        var localLabel = r[0].quick ? 'محلي جاهز (وضع سريع)' : providerConnectionLabel('local', r[0].connected, null, providerChatHealth.local);
+        var providerLine = 'Cloud: معطل' +
+          ' | Local: ' + localLabel +
+          ' | Zen: ' + providerConnectionLabel('zen', r[1].connected, null, providerChatHealth.zen) +
+          ' | Groq: ' + providerConnectionLabel('groq', r[2].connected, null, providerChatHealth.groq) + (r[2].connected ? ' (' + r[2].models.length + ')' : '') +
+          ' | OpenRouter: ' + providerConnectionLabel('openrouter', r[3].connected, r[7], providerChatHealth.openrouter) + (r[3].connected ? ' (' + r[3].models.length + ')' : '') +
+          ' | OpenAI: ' + providerConnectionLabel('openai', r[4].connected, null, providerChatHealth.openai) + (r[4].connected ? ' (' + r[4].models.length + ')' : '') +
+          ' | Gemini: ' + providerConnectionLabel('gemini', r[5].connected, null, providerChatHealth.gemini) + (r[5].connected ? ' (' + r[5].models.length + ')' : '');
+        var vaultLine = vaultStatus().needsUnlock ? '\nالخزنة مقفلة — افتحها أولًا.' : '';
         if (!listing.connected && !(mode === 'local' && r[0].quick)) {
-          status('تعذر الوصول إلى كتالوج المزود المختار: ' + (listing.error || 'تحقق من إعداد المزود.') + '\n' + providerLine + vaultLine, 'err'); fillModels([], []); return;
+          status('فشل الاتصال بالمزوّد الحالي: ' + (listing.error || 'خطأ غير معروف.') + '\n' + providerLine + vaultLine, 'err'); fillModels([], []); return;
         }
         var free = listing.free || [];
         var health = providerChatHealth[mode];
-        var primaryState = mode === 'local' && r[0].quick ? localLabel : providerConnectionLabel(mode, listing.connected, mode === 'openrouter' ? r[5] : null, health);
+        var primaryState = mode === 'local' && r[0].quick ? localLabel : providerConnectionLabel(mode, listing.connected, mode === 'openrouter' ? r[7] : null, health);
         var healthRecent = health && Date.now() - Number(health.at || 0) < 15 * 60 * 1000;
-        var statusClass = mode === 'openrouter' && r[5].status === 'rejected' || healthRecent && health.ok === false ? 'err' : healthRecent && health.ok === true ? 'ok' : '';
-        status(primaryState + '\n📚 الكتالوج: ' + listing.models.length + ' نموذج، منها ' + free.length + ' مجاني.' +
-          '\n' + (free.length ? 'المجاني: ' + free.slice(0, 8).join(', ') + (free.length > 8 ? '…' : '') : 'لا توجد أسعار منشورة؛ القائمة من كتالوج المزود.') +
-          '\n' + providerLine + vaultLine + probeLine + '\nالعنوان: ' + (listing.base || ''), statusClass);
+        var statusClass = (mode === 'openrouter' && r[7] && r[7].status === 'rejected') || (healthRecent && health.ok === false) ? 'err' : (healthRecent && health.ok === true ? 'ok' : '');
+        var geminiBillingNote = (mode === 'gemini') ? '\nتنبيه: "المجاني" تقديري بالاسم (Flash). مفتاح من مشروع Google مفعّل عليه الفوترة قد يُحاسَب.' : '';
+        status(primaryState + '\nالنماذج: ' + listing.models.length + ' | مجاني: ' + free.length +
+          '\n' + (free.length ? 'المجانية: ' + free.slice(0, 8).join(', ') + (free.length > 8 ? '...' : '') : 'لا توجد نماذج مجانية مرصودة.') +
+          '\n' + providerLine + vaultLine + geminiBillingNote + probeLine + '\nالمصدر: ' + (listing.base || ''), statusClass);
         fillModels(listing.models, free);
       }).then(renderQuota);
     }
@@ -11382,6 +13033,8 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       var live = (cache && (cache.free && cache.free.length ? cache.free : (cache.models || []).map(function (m) { return m.id; }))) || [];
       if (provider === 'groq' && settings.groqModel && live.indexOf(settings.groqModel) !== -1) return settings.groqModel;
       if (provider === 'openrouter' && settings.openrouterModel && live.indexOf(settings.openrouterModel) !== -1) return settings.openrouterModel;
+      if (provider === 'openai' && settings.openaiModel && live.indexOf(settings.openaiModel) !== -1) return settings.openaiModel;
+      if (provider === 'gemini' && settings.geminiModel && live.indexOf(settings.geminiModel) !== -1) return settings.geminiModel;
       return live[0] || '';
     }
     q('ocLabProvider').onchange = function () { q('ocLabModel').value = labDefaultModel(q('ocLabProvider').value); };
@@ -11454,7 +13107,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     window.addEventListener('mdm1-vault-change', function () {
       if (document.body.contains(modal)) {
         secOut(vaultSecLine());
-        maskKey('ocZenKey', 'zenKey'); maskKey('ocGroqKey', 'groqKey'); maskKey('ocOrKey', 'openrouterKey');
+        maskKey('ocZenKey', 'zenKey'); maskKey('ocGroqKey', 'groqKey'); maskKey('ocOrKey', 'openrouterKey'); maskKey('ocOpenaiKey', 'openaiKey'); maskKey('ocGeminiKey', 'geminiKey');
       }
     });
     q('ocSecLock').onclick = function () { lockVault(); secOut(vaultSecLine()); };
@@ -11466,7 +13119,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       btn.onclick = function () {
         var p = btn.getAttribute('data-disconnect');
         if (!window.confirm('فصل ' + p + ' وحذف مفتاحه من الخزنة؟')) return;
-        disconnectProvider(p).then(function () { secOut(vaultSecLine()); maskKey(p === 'zen' ? 'ocZenKey' : p === 'groq' ? 'ocGroqKey' : 'ocOrKey', p + 'Key'); });
+        disconnectProvider(p).then(function () { secOut(vaultSecLine()); maskKey(p === 'zen' ? 'ocZenKey' : p === 'groq' ? 'ocGroqKey' : p === 'openai' ? 'ocOpenaiKey' : p === 'gemini' ? 'ocGeminiKey' : 'ocOrKey', p + 'Key'); });
       };
     });
     function showEngine() {
@@ -11573,6 +13226,17 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
           out.textContent = '❌ فشل الإرسال: ' + e.message;
           out.className = 'office-status err';
         });
+    };
+    q('ocSyncTest').onclick = function () {
+      readForm();
+      status('جارٍ اختبار المزامنة: رفع ثم سحب…', '');
+      syncTest().then(function (r) {
+        status(r.message, r.ok ? 'ok' : 'err');
+        if (r.ok && r.pulled && r.pulled.applied) showSyncRollback();
+        renderQuota();
+        renderSyncState();
+        renderSyncBanner();
+      });
     };
     q('ocSyncPull').onclick = function () {
       readForm();
@@ -11682,10 +13346,10 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     }
     function store(field, label, value) {
       var changed = setSecret(field, value);
-      providerCache.cloud = null; providerCache.groq = null; providerCache.openrouter = null; providerCache.zen = null;
+      providerCache.cloud = null; providerCache.groq = null; providerCache.openrouter = null; providerCache.zen = null; providerCache.openai = null;
       /* A newly saved/replaced key must not inherit a previous provider failure
          cooldown. Force a fresh model list and real chat probe after vault commit. */
-      var providerId = field === 'groqKey' ? 'groq' : field === 'openrouterKey' ? 'openrouter' : field === 'zenKey' ? 'zen' : '';
+      var providerId = field === 'groqKey' ? 'groq' : field === 'openrouterKey' ? 'openrouter' : field === 'zenKey' ? 'zen' : field === 'openaiKey' ? 'openai' : '';
       if (providerId && typeof clearChatHealth === 'function') clearChatHealth(providerId);
       q('ccKeyInput').value = '';
       q('ccKeyChoice').style.display = 'none';
@@ -11704,7 +13368,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
         }
         say('⏳ تم حفظ مفتاح ' + label + '. جارٍ تحديث كتالوج النماذج واختبار التوليد الفعلي...', '');
         showToast('تم حفظ مفتاح ' + label + ' بأمان؛ جارٍ اختبار عمله.', 'ok');
-        var listFn = providerId === 'groq' ? listGroqModels : providerId === 'openrouter' ? listOpenRouterModels : providerId === 'zen' ? listZenModels : null;
+        var listFn = providerId === 'groq' ? listGroqModels : providerId === 'openrouter' ? listOpenRouterModels : providerId === 'openai' ? listOpenAiModels : providerId === 'gemini' ? listGeminiModels : providerId === 'zen' ? listZenModels : null;
         if (!listFn) {
           say('✅ تم حفظ مفتاح ' + label + ' داخل الخزنة المشفّرة.', 'ok');
           return result;
@@ -11754,7 +13418,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     }
     q('ccTest').onclick = function () {
       var btn = q('ccTest'); btn.disabled = true; btn.textContent = '⏳ جارٍ الاختبار...';
-      var jobs = [['zen', listZenModels], ['groq', listGroqModels], ['openrouter', listOpenRouterModels]].filter(function (j) {
+      var jobs = [['zen', listZenModels], ['groq', listGroqModels], ['openrouter', listOpenRouterModels], ['openai', listOpenAiModels], ['gemini', listGeminiModels]].filter(function (j) {
         return secret(j[0] + 'Key');
       });
       if (!jobs.length) { btn.disabled = false; btn.textContent = '🧪 اختبر المفاتيح المحفوظة'; say('لا توجد مفاتيح محفوظة لاختبارها.', 'err'); return; }
@@ -11895,8 +13559,10 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
   }
 
   /* Read-only cloud worker monitor. Uses only the owner's relay JWT and the
-     public GitHub Actions API. No provider keys, worker secret, or encrypted
-     state blob is ever returned to the UI. */
+     committed asset-status report (collected server-side every 6 hours).
+     The browser must never call api.github.com: unauthenticated calls answer
+     HTTP 403 once the shared rate limit is spent. No provider keys, worker
+     secret, or encrypted state blob is ever returned to the UI. */
   function cloudMonitor() {
     var tasksPromise = (typeof queueAiList === 'function')
       ? queueAiList()
@@ -11906,12 +13572,24 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       ? secureRelay('state_get', { since: Number.MAX_SAFE_INTEGER })
       : Promise.resolve({ ok: false });
     statePromise = statePromise.catch(function (e) { return { ok: false, error: (e && e.message) || String(e) }; });
-    var runsPromise = (window.fetch
-      ? window.fetch('https://api.github.com/repos/md1god/MDM1.org/actions/workflows/office-ai-worker-background.yml/runs?per_page=100', { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } })
-      : Promise.reject(new Error('fetch unavailable')))
-      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('GitHub HTTP ' + r.status)); })
-      .then(function (j) { return { ok: true, runs: Array.isArray(j && j.workflow_runs) ? j.workflow_runs : [] }; })
-      .catch(function (e) { return { ok: false, error: (e && e.message) || String(e), runs: [] }; });
+    var runsPromise = Promise.resolve()
+      .then(function () {
+        var fetcher = (typeof nativeFetch === 'function') ? nativeFetch : window.fetch;
+        if (!fetcher) throw new Error('fetch unavailable');
+        return fetcher('/data/asset-status.json', { cache: 'no-store' });
+      })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('تقرير حالة العامل HTTP ' + r.status)); })
+      .then(function (j) {
+        var night = j && j.night_shift;
+        var nightShift = night && night.summary ? {
+          path: String(night.path || 'docs/shift/report.md'),
+          updatedAt: String(night.updated_at || ''),
+          summary: String(night.summary || '')
+        } : null;
+        if (j && j.worker_runs_error) return { ok: false, error: String(j.worker_runs_error), runs: [], nightShift: nightShift };
+        return { ok: true, runs: Array.isArray(j && j.worker_runs) ? j.worker_runs : [], nightShift: nightShift };
+      })
+      .catch(function (e) { return { ok: false, error: (e && e.message) || String(e), runs: [], nightShift: null }; });
     return Promise.all([tasksPromise, statePromise, runsPromise]).then(function (all) {
       var taskReply = all[0] || {}, stateReply = all[1] || {}, runReply = all[2] || {};
       var rows = Array.isArray(taskReply.tasks) ? taskReply.tasks : [];
@@ -11937,17 +13615,24 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       var workflowRuns = Array.isArray(runReply.runs) ? runReply.runs : [];
       var firstRun = workflowRuns[0] || null;
       var firstScheduledRun = workflowRuns.find(function (run) { return run && run.event === 'schedule'; }) || null;
-      var lastRun = firstRun ? {
-        id: firstRun.id,
-        event: firstRun.event,
-        status: firstRun.status,
-        conclusion: firstRun.conclusion,
-        createdAt: firstRun.created_at,
-        htmlUrl: firstRun.html_url,
-        failureReason: firstRun.conclusion === 'failure'
-          ? (failed && failed.result && failed.result.error ? String(failed.result.error) : 'فشل تشغيل العامل؛ راجع سجل التشغيل على GitHub.')
-          : ''
-      } : { failureReason: runReply.error || '' };
+      function runShape(run) {
+        if (!run) return null;
+        return {
+          id: run.id, event: run.event, status: run.status, conclusion: run.conclusion,
+          createdAt: run.created_at, htmlUrl: run.html_url,
+          failureReason: run.conclusion === 'failure'
+            ? (failed && failed.result && failed.result.error ? String(failed.result.error) : 'فشل تشغيل العامل؛ راجع سجل التشغيل على GitHub.')
+            : ''
+        };
+      }
+      var completed = workflowRuns.filter(function (r) { return r && r.status === 'completed'; });
+      var lastOkRun = completed.filter(function (r) { return r.conclusion === 'success'; })[0] || null;
+      var lastFailRun = completed.filter(function (r) { return r.conclusion === 'failure'; })[0] || null;
+      /* A failure older than a day with nothing newer is history, not "current":
+         the workflow was retired on 2026-12-06, so its last runs are frozen. */
+      var failOlderThan24h = lastFailRun ? (Date.now() - (Date.parse(lastFailRun.created_at) || 0) > 86400000) : false;
+      var failSuperseded = lastFailRun && lastOkRun ? (Date.parse(lastOkRun.created_at) || 0) >= (Date.parse(lastFailRun.created_at) || 0) : false;
+      var lastRun = runShape(firstRun) || { failureReason: runReply.error || '' };
       var lastScheduledRun = firstScheduledRun ? {
         id: firstScheduledRun.id,
         status: firstScheduledRun.status,
@@ -11960,6 +13645,10 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
         tasks: rows,
         counts: counts,
         lastRun: lastRun,
+        lastOkRun: runShape(lastOkRun),
+        lastFailRun: runShape(lastFailRun),
+        failStale: Boolean(failOlderThan24h && !failSuperseded),
+        nightShift: runReply.nightShift || null,
         lastScheduledRun: lastScheduledRun,
         scheduleRunsScanned: workflowRuns.length,
         lastSyncAt: stateReply.updated_at || null,
@@ -11973,11 +13662,39 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     });
   }
 
+  /* A broken cloud sync must be visible, not a vague error in a modal nobody
+     opens. One fixed strip at the bottom names the exact blocker and opens the
+     settings panel on click; it disappears the moment sync is healthy. */
+  function renderSyncBanner() {
+    var s = syncStatusInfo();
+    var el = document.getElementById('officeSyncBanner');
+    var show = s.enabled && !s.configured;
+    if (!show) { if (el) el.remove(); return; }
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'officeSyncBanner';
+      el.setAttribute('role', 'status');
+      el.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:9998;background:#7c2d12;color:#fff;padding:9px 14px;font:13px/1.6 system-ui,-apple-system,Segoe UI,Tahoma;direction:rtl;text-align:right;box-shadow:0 -2px 10px rgba(0,0,0,.45);display:flex;gap:10px;align-items:center;justify-content:space-between;';
+      document.body.appendChild(el);
+    }
+    el.innerHTML = '';
+    var text = document.createElement('span');
+    text.textContent = syncStatusLine();
+    el.appendChild(text);
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = 'افتح الإعدادات';
+    btn.style.cssText = 'background:#fff;color:#7c2d12;border:0;border-radius:6px;padding:4px 10px;font:inherit;cursor:pointer;white-space:nowrap;';
+    btn.onclick = function () { if (typeof openConnectCenter === 'function') openConnectCenter(); };
+    el.appendChild(btn);
+  }
+
   function boot() {
     injectStyles();
     watchAuth();
     buildLockScreen();
     autoUnlockForGoogle();
+    renderSyncBanner();
     /* Keys follow the Google account: restore missing ones, back up local ones. */
     (function () {
       var A = window.MDM1Auth, done = false;
@@ -12133,6 +13850,9 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     telegramSecretLink: telegramSecretLink,
     telegramShareLink: telegramShareLink,
     relaySend: relaySend,
+    syncStatus: syncStatusInfo,
+    syncTest: syncTest,
+    renderSyncBanner: renderSyncBanner,
     authStatusLine: authStatusLine,
     assistant: {
       start: createAssistantSession,
@@ -12180,6 +13900,8 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     listCloudModels: listCloudModels,
     listGroqModels: listGroqModels,
     listOpenRouterModels: listOpenRouterModels,
+    listOpenAiModels: listOpenAiModels,
+    listGeminiModels: listGeminiModels,
     runBenchmark: runBenchmark,
     runTraining: runTraining,
     benchmarkScore: benchmarkScore,
@@ -12222,9 +13944,12 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     selectDirectAgent: callGlobal('selectDirectAgent'),
     undoApproval: callGlobal('undoApproval'),
     copyCheckoutUrl: callGlobal('copyCheckoutUrl'),
+    downloadApprovalPackage: callGlobal('downloadApprovalPackage'),
     convertVoteToApproval: callGlobal('convertVoteToApproval'),
     createCustomerPaymentLink: callGlobal('createCustomerPaymentLink'),
     sendCustomerMarketing: callGlobal('sendCustomerMarketing'),
+    editCustomer: callGlobal('editCustomer'),
+    deleteCustomer: callGlobal('deleteCustomer'),
     forwardMemoToAssistant: callGlobal('forwardMemoToAssistant'),
     markMemoRead: callGlobal('markMemoRead'),
     saveKnowledge: callGlobal('saveKnowledge'),

@@ -16,7 +16,11 @@
       if (typeof runRevenueMachine !== 'function') return Promise.reject(new Error('Revenue machine is unavailable'));
       return runRevenueMachine();
     },
-    'daily-site-doctor': function () { return runSiteDoctor(); }
+    'daily-site-doctor': function () { return runSiteDoctor(); },
+    'weekly-repo-report': function () { return runRepoWeeklyReport(); },
+    'daily-product-pipeline': function () { return runProductPipeline(); },
+    'daily-demand-scan': function () { return runDemandScan(); },
+    'daily-self-review': function () { return runSelfReview(); }
   };
 
   function findTask(id) {
@@ -99,9 +103,11 @@
       if (!x || (type !== "revenue" && type !== "expense") || !isFinite(n) || n < 0) { invalid++; return; }
       valid.push({ type: type, title: String(x.title || "قيد بلا عنوان").slice(0, 120), amount: n,
         date: /^\d{4}-\d{2}-\d{2}$/.test(String(x.date || "")) ? String(x.date) : "تاريخ غير مسجل",
+        collected: x.collected === true || x.source === 'stripe_webhook' || /webhook Stripe/i.test(String(x.notes || "")),
         project: String(x.project || ""), notes: String(x.notes || "").slice(0, 160) });
     });
     var revenue = valid.filter(function (x) { return x.type === "revenue"; }).reduce(function (s, x) { return s + x.amount; }, 0);
+    var collectedRevenue = valid.filter(function (x) { return x.type === "revenue" && x.collected; }).reduce(function (s, x) { return s + x.amount; }, 0);
     var expenses = valid.filter(function (x) { return x.type === "expense"; }).reduce(function (s, x) { return s + x.amount; }, 0);
     var modelCost = Number(state.usageStats && state.usageStats.totalCostUsd || 0);
     if (!isFinite(modelCost) || modelCost < 0) modelCost = 0;
@@ -114,7 +120,7 @@
       "- الفترة: " + (dates.length ? dates[0] + " إلى " + dates[dates.length - 1] : "لا توجد تواريخ قيود صالحة"),
       "- القيود الصالحة: " + valid.length,
       "- القيود المستبعدة: " + invalid,
-      "- الإيرادات المسجلة: " + money(revenue),
+      "- الإيرادات المسجلة: " + money(revenue) + " (منها محصّل مؤكد: " + money(collectedRevenue) + "، والباقي مسجّل غير مؤكد التحصيل)",
       "- المصروفات المسجلة: " + money(expenses),
       "- تكلفة النماذج المسجلة: " + money(modelCost),
       "- صافي الفرق الحسابي: " + money(net), "", "## القيود المصدرية"
@@ -123,7 +129,7 @@
     valid.slice().sort(function (a, b) { return b.date.localeCompare(a.date); }).slice(0, 100).forEach(function (x) {
       lines.push("- " + x.date + " | " + x.type + " | " + x.title + " | " + money(x.amount) + (x.project ? " | " + x.project : "") + (x.notes ? " | " + x.notes : ""));
     });
-    lines.push("", "## حدود التقرير", "- يعتمد فقط على دفتر Office وتكلفة النماذج المسجلة.", "- لا يتضمن مطابقة بنكية أو تدقيق فواتير أو تحققًا ضريبيًا.", "- صافي الفرق ليس صافي ربح محاسبيًا معتمدًا.");
+    lines.push("", "## حدود التقرير", "- يعتمد فقط على دفتر Office وتكلفة النماذج المسجلة.", "- «محصّل مؤكد» يعني قيدًا مصدره دفعة Stripe موثقة (webhook) فقط؛ القيود اليدوية أو عند قبول التسليم ليست نقدًا محصلًا.", "- لا يتضمن مطابقة بنكية أو تدقيق فواتير أو تحققًا ضريبيًا.", "- صافي الفرق ليس صافي ربح محاسبيًا معتمدًا.");
     var filename = "financial-report-" + String(task.id || "task").replace(/[^a-zA-Z0-9_-]/g, "_") + ".md";
     writeExport(filename, lines.join("\n"));
     task.toolEvidence = { tool: "generate_pnl_report", source: "financialLedger + usageStats.totalCostUsd",
@@ -654,6 +660,26 @@
       state.schedules.push({ id: 'daily-site-doctor', name: 'طبيب الموقع اليومي — مراجعة تقارير المشرف والإصلاح التلقائي', agentId: 'operations-manager', frequency: 'daily', targetHour: 8, enabled: true, lastRunAt: null, lastStatus: 'جاهز' });
       saveState();
     }
+    /* The weekly repository report joins existing browser state once too. */
+    if (!(state.schedules || []).some(function (s) { return s.id === 'weekly-repo-report'; })) {
+      state.schedules.push({ id: 'weekly-repo-report', name: 'تقرير صحة المستودع الأسبوعي (المراقب + التنبيهات + الفروع) كمهمة مسودة', agentId: 'operations-manager', frequency: 'weekly', targetDay: 1, targetHour: 10, enabled: true, lastRunAt: null, lastStatus: 'جاهز' });
+      saveState();
+    }
+    /* The daily product pipeline joins existing browser state once too. */
+    if (!(state.schedules || []).some(function (s) { return s.id === 'daily-product-pipeline'; })) {
+      state.schedules.push({ id: 'daily-product-pipeline', name: 'خط إنتاج المنتجات اليومي (تجهيز الجديد للبيع/الاشتراك + الترويج)', agentId: 'product-manager', frequency: 'daily', targetHour: 11, enabled: true, lastRunAt: null, lastStatus: 'جاهز' });
+      saveState();
+    }
+    /* The daily demand scan joins existing browser state once too. */
+    if (!(state.schedules || []).some(function (s) { return s.id === 'daily-demand-scan'; })) {
+      state.schedules.push({ id: 'daily-demand-scan', name: 'مسح الطلبات اليومي (طلبات حديثة مطابقة + عروض مسودة + تقرير)', agentId: 'demand-researcher', frequency: 'daily', targetHour: 12, enabled: true, lastRunAt: null, lastStatus: 'جاهز' });
+      saveState();
+    }
+    /* The daily self-review joins existing browser state once too. */
+    if (!(state.schedules || []).some(function (s) { return s.id === 'daily-self-review'; })) {
+      state.schedules.push({ id: 'daily-self-review', name: 'مراجعة ذاتية يومية (أعطال، مهام عالقة، تخزين) واقتراح تحسينات دون حذف بيانات', agentId: 'operations-manager', frequency: 'daily', targetHour: 20, enabled: true, lastRunAt: null, lastStatus: 'جاهز' });
+      saveState();
+    }
     var d = new Date(), hour = d.getHours(), ran = [];
     (state.schedules || []).forEach(function (s) {
       if (!s.enabled || hour < num(s.targetHour, 0)) return;
@@ -682,14 +708,33 @@
   function runSiteDoctor() {
     function readJson(name) {
       return nativeFetch(location.origin + '/' + name, { cache: 'no-store' })
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .catch(function () { return null; });
+        .then(function (r) {
+          if (!r.ok) return { name: name, missing: r.status === 404, error: 'HTTP ' + r.status };
+          return r.json().then(function (data) { return { name: name, data: data }; })
+            .catch(function (e) { return { name: name, error: 'JSON غير صالح: ' + e.message }; });
+        })
+        .catch(function (e) { return { name: name, error: e.message || String(e) }; });
     }
     return Promise.all([readJson('data/site-steward.json'), readJson('data/auto-fix-report.json')]).then(function (res) {
-      var steward = res[0] || {}, fix = res[1] || {};
+      var stewardRes = res[0] || {}, fixRes = res[1] || {};
+      var steward = stewardRes.data || {}, fix = fixRes.data || {};
+      var readErrors = [stewardRes, fixRes].filter(function (x) { return x && x.error && !x.missing; })
+        .map(function (x) { return x.name + ': ' + x.error; });
       var items = Array.isArray(steward.items) ? steward.items : [];
       var latest = items[items.length - 1] || null;
-      if (!latest) { logAudit('site_doctor', 'operations-manager', 'لا تقرير مشرف بعد'); return { skipped: 'no-report' }; }
+      if (!latest) {
+        if (readErrors.length) {
+          addApproval({
+            agentId: 'operations-manager', agentName: 'مدير العمليات',
+            title: 'طبيب الموقع: تعذر قراءة تقارير المشرف',
+            details: 'لم يستطع المكتب قراءة تقارير الموقع:\n' + readErrors.join('\n'),
+            risk: 'low', actionType: 'research_report', payload: { readErrors: readErrors }
+          });
+        }
+        logAudit('site_doctor', 'operations-manager', 'لا تقرير مشرف بعد' + (readErrors.length ? ' — أخطاء قراءة: ' + readErrors.join('; ') : ''));
+        saveState();
+        return { skipped: 'no-report', readErrors: readErrors };
+      }
       var stamp = String(latest.id || latest.at || '');
       state.siteDoctorSeen = state.siteDoctorSeen || {};
       if (stamp && state.siteDoctorSeen[stamp]) return { skipped: 'seen', stamp: stamp };
@@ -699,20 +744,148 @@
       var pages = findings.filter(function (f) { return f.kind !== 'failed-workflows-24h' && num(f.count, 0) > 0; });
       var fixed = num(fix.files_changed, 0);
       var problems = num(latest.pages_with_issues, 0) || (failed.length + pages.length);
-      if (failed.length || pages.length) {
+      var fixEvidence = fixRes.data
+        ? 'تقرير الإصلاح: ok=' + (fix.ok === true) + '، ملفات تغيّرت=' + fixed
+        : (fixRes.error ? 'تقرير الإصلاح غير متاح (' + fixRes.error + ')' : 'لا تقرير إصلاح بعد');
+      if (failed.length || pages.length || problems > 0 || readErrors.length) {
         var lines = pages.map(function (f) { return '• ' + f.kind + ' (' + f.count + '): ' + (f.examples || []).slice(0, 3).join('، '); });
         failed.forEach(function (f) { lines.push('• تشغيلات فاشلة خلال 24 ساعة: ' + (f.examples || []).join('، ')); });
-        if (fixed) lines.push('• أصلح المشرف ' + fixed + ' ملفًا تلقائيًا في هذه الدورة.');
+        if (problems > 0 && !failed.length && !pages.length) lines.push('• التقرير يقول ' + problems + ' صفحة بها مشاكل لكنه لم يرفق تفاصيل.');
+        readErrors.forEach(function (e) { lines.push('• خطأ قراءة: ' + e); });
+        if (fixRes.data) lines.push('• ' + fixEvidence + '.');
         addApproval({
           agentId: 'operations-manager', agentName: 'مدير العمليات',
-          title: 'طبيب الموقع: ' + (failed.length + pages.length) + ' مشكلة تحتاج قرارًا',
+          title: 'طبيب الموقع: ' + (failed.length + pages.length || problems) + ' مشكلة تحتاج قرارًا',
           details: 'تقرير المشرف ' + stamp + ' (' + num(latest.pages_checked, 0) + ' صفحة مفحوصة)\n' + lines.join('\n'),
-          risk: 'low', actionType: 'research_report', payload: { stamp: stamp }
+          risk: 'low', actionType: 'research_report', payload: { stamp: stamp, readErrors: readErrors }
         });
       }
-      logAudit('site_doctor', 'operations-manager', 'فُحص المشرف ' + stamp + ' — مشاكل: ' + problems + '، أُصلح تلقائيًا: ' + fixed);
+      logAudit('site_doctor', 'operations-manager', 'فُحص المشرف ' + stamp + ' — مشاكل: ' + problems + '، أُصلح تلقائيًا: ' + fixed + (readErrors.length ? '، أخطاء قراءة: ' + readErrors.length : ''));
       saveState();
-      return { stamp: stamp, problems: problems, failedWorkflows: failed.length, pageFindings: pages.length, fixedFiles: fixed };
+      return { stamp: stamp, problems: problems, failedWorkflows: failed.length, pageFindings: pages.length, fixedFiles: fixed, readErrors: readErrors, fixEvidence: fixEvidence };
+    });
+  }
+  /* Weekly repository health: data/repo-health.json (written by the
+     "Repo health weekly report" workflow) becomes exactly one approval-gated
+     draft task. The browser never merges, deletes a branch or dismisses an
+     alert; the owner decides in the approval queue. */
+  function runRepoWeeklyReport() {
+    return nativeFetch(location.origin + '/data/repo-health.json', { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) {
+        logAudit('repo_health', 'operations-manager', 'تقرير صحة المستودع غير متاح: HTTP ' + r.status);
+        saveState();
+        return { skipped: 'no-report', http: r.status };
+      }
+      return r.json().then(function (data) {
+        data = data || {};
+        var stamp = String(data.generated_at || '');
+        state.repoReportSeen = state.repoReportSeen || {};
+        if (!stamp || !isFinite(Date.parse(stamp))) {
+          logAudit('repo_health', 'operations-manager', 'تقرير صحة المستودع بدون ختم زمني صالح؛ تم تجاهله');
+          saveState();
+          return { skipped: 'no-stamp' };
+        }
+        if (state.repoReportSeen[stamp]) return { skipped: 'seen', stamp: stamp };
+        /* A snapshot older than 8 days describes a repository that no longer
+           exists (e.g. it lists a monitor issue that has since been closed).
+           Never turn that into a task; wait for the next weekly generation. */
+        var nowMs = Date.parse(nowIso()) || Date.now();
+        if (nowMs - Date.parse(stamp) > 8 * 86400000) {
+          logAudit('repo_health', 'operations-manager', 'تقرير صحة المستودع قديم (' + stamp + ')؛ تم تجاهله حتى التوليد الأسبوعي التالي');
+          saveState();
+          return { skipped: 'stale-report', stamp: stamp };
+        }
+        state.repoReportSeen[stamp] = nowIso();
+        var sum = data.summary || {};
+        var lines = [
+          'لقطة صحة المستودع: ' + stamp,
+          '• تنبيهات أمنية مفتوحة: ' + num(sum.code_scanning_open, 0),
+          '• طلبات دمج مفتوحة: ' + num(sum.open_prs, 0),
+          '• فروع متقدمة على main: ' + num(sum.branches_ahead, 0),
+          '• workflows فاشلة خلال 7 أيام: ' + num(sum.failed_workflows, 0),
+          '• تذاكر مراقبة مفتوحة: ' + num(sum.monitor_issues, 0)
+        ];
+        (Array.isArray(data.code_scanning_open) ? data.code_scanning_open : []).slice(0, 5).forEach(function (a) {
+          lines.push('  - تنبيه #' + a.number + ' ' + (a.severity || '') + ' ' + (a.path || '') + (a.line ? ':' + a.line : ''));
+        });
+        (Array.isArray(data.branches_ahead) ? data.branches_ahead : []).slice(0, 5).forEach(function (b) {
+          lines.push('  - فرع ' + b.name + ': +' + num(b.ahead_by, 0) + ' / -' + num(b.behind_by, 0));
+        });
+        (Array.isArray(data.open_prs) ? data.open_prs : []).slice(0, 5).forEach(function (p) {
+          lines.push('  - PR #' + p.number + (p.draft ? ' (مسودة)' : '') + ': ' + String(p.title || '').slice(0, 90));
+        });
+        (Array.isArray(data.failed_workflows) ? data.failed_workflows : []).slice(0, 5).forEach(function (f) {
+          lines.push('  - فشل ' + f.name + ' على ' + f.branch + (f.url ? ': ' + f.url : ''));
+        });
+        (Array.isArray(data.monitor_issues) ? data.monitor_issues : []).slice(0, 3).forEach(function (m) {
+          lines.push('  - تذكرة المراقب #' + m.number + ': ' + String(m.title || '').slice(0, 90));
+        });
+        lines.push('', 'القرار بيدك: لا دمج ولا حذف فروع ولا إغلاق تنبيهات يتم من المكتب.');
+        return Promise.resolve(assignTask('operations-manager', 'مراجعة تقرير صحة المستودع الأسبوعي', lines.join('\n'), true, 'repo-health-weekly')).then(function () {
+          logAudit('repo_health', 'operations-manager', 'تقرير أسبوعي جديد ' + stamp + ' → مهمة مسودة واحدة');
+          saveState();
+          return { stamp: stamp, alerts: num(sum.code_scanning_open, 0), branchesAhead: num(sum.branches_ahead, 0) };
+        });
+      });
+    });
+  }
+  /* Daily self-review: reads only local state and the storage estimate, lists
+     the real problems, and opens ONE approval with proposed fixes. It never
+     deletes a task, approval, customer or key, and never reports a fix it did
+     not make: surviving its own errors is part of the job. */
+  function runSelfReview() {
+    var tasks = Array.isArray(state.tasks) ? state.tasks : [];
+    var approvals = Array.isArray(state.approvals) ? state.approvals : [];
+    var schedules = Array.isArray(state.schedules) ? state.schedules : [];
+    var failedTasks = tasks.filter(function (t) { return t && t.status === 'failed'; });
+    var stuckTasks = tasks.filter(function (t) {
+      if (!t || t.status !== 'working' || !t.createdAt) return false;
+      var at = Date.parse(t.createdAt);
+      return isFinite(at) && (Date.now() - at) > 6 * 3600000;
+    });
+    var blocked = approvals.filter(function (a) { return a && a.status === 'blocked'; });
+    var pending = approvals.filter(function (a) { return a && a.status === 'pending'; });
+    var failedSchedules = schedules.filter(function (s) { return s && /^فشل/.test(String(s.lastStatus || '')); });
+    var vaultLockedNow = typeof vaultLocked === 'function' ? vaultLocked() : false;
+    var providerWaiting = typeof apModelReady === 'function' ? !apModelReady() : false;
+    var estimate = Promise.resolve().then(function () {
+      if (typeof navigator === 'undefined' || !navigator.storage || typeof navigator.storage.estimate !== 'function') return null;
+      return navigator.storage.estimate();
+    }).catch(function () { return null; });
+    return estimate.then(function (est) {
+      var usagePct = est && num(est.quota, 0) > 0 ? Math.round(100 * num(est.usage, 0) / num(est.quota, 1)) : null;
+      var problems = [];
+      if (failedTasks.length) problems.push('• مهام فاشلة: ' + failedTasks.length + ' — أعد تشغيلها واحدة واحدة بعد قراءة سببها، أو أغلقها كمراجعة.');
+      if (stuckTasks.length) problems.push('• مهام عالقة في «working» أكثر من 6 ساعات: ' + stuckTasks.length + ' — راجعها قبل أي إعادة تعيين.');
+      if (blocked.length) problems.push('• موافقات منعتها السياسة: ' + blocked.length + ' — اقرأ سبب المنع ولا ترفعه بدون مراجعة.');
+      if (failedSchedules.length) problems.push('• جداول فشل آخر تشغيل لها: ' + failedSchedules.map(function (s) { return s.id; }).slice(0, 5).join('، '));
+      if (vaultLockedNow) problems.push('• الخزنة مقفلة: مهام الذكاء تنتظر مفتاحًا حتى تفتحها.');
+      if (providerWaiting) problems.push('• لا يوجد مزود نماذج جاهز: المهام التي تحتاج نموذجًا ستنتظر ولا تُعدّ ناجحة.');
+      if (usagePct !== null && usagePct >= 80) problems.push('• مساحة التخزين مستهلكة ' + usagePct + '%: صدّر نسخة احتياطية ونظّف البيانات القديمة يدويًا.');
+      state.selfReview = {
+        at: nowIso(), issues: problems.length, failedTasks: failedTasks.length, stuckTasks: stuckTasks.length,
+        blockedApprovals: blocked.length, failedSchedules: failedSchedules.length, vaultLocked: vaultLockedNow,
+        providerWaiting: providerWaiting, storagePct: usagePct, pendingApprovals: pending.length
+      };
+      if (!problems.length) {
+        logAudit('self_review', 'operations-manager', 'مراجعة ذاتية: لا أعطال — المهام والموافقات سليمة');
+        saveState();
+        return { issues: 0, storagePct: usagePct };
+      }
+      addApproval({
+        agentId: 'operations-manager', agentName: 'مدير العمليات',
+        title: 'مراجعة ذاتية يومية: ' + problems.length + ' ملاحظة تحتاج قرارًا',
+        details: ['لقطة ' + nowIso(), ''].concat(problems).concat([
+          '',
+          'لن يحذف المكتب أي مهمة أو موافقة أو عميل أو مفتاح تلقائيًا، ولا يعلن إصلاحًا لم ينفذه؛ القرار لك في كل بند.',
+          'مهامك وموافقاتك وبياناتك محفوظة كما هي حتى توافق على إجراء.'
+        ]).join('\n'),
+        risk: 'low', actionType: 'research_report',
+        payload: { selfReview: true, at: state.selfReview.at }, _skipQuality: true
+      });
+      logAudit('self_review', 'operations-manager', 'مراجعة ذاتية: ' + problems.length + ' ملاحظة → موافقة واحدة');
+      saveState();
+      return { issues: problems.length, storagePct: usagePct };
     });
   }
   /* Keep cloud worker queue semantics explicit: a completed worker draft is
@@ -1207,9 +1380,9 @@
       return Promise.resolve(jsonResponse({ ok: true, enabled: settings.autoTrustEnabled, categories: trustReport() }));
     }
     if (method === 'GET' && path === '/api/models') {
-      return Promise.all([listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true), listCloudModels(true)]).then(function (r) {
+      return Promise.all([listLocalModels(true), listZenModels(true), listGroqModels(true), listOpenRouterModels(true), listOpenAiModels(true), listGeminiModels(true), listCloudModels(true)]).then(function (r) {
         var mode = currentMode();
-        var listing = mode === 'cloud' ? r[4] : mode === 'zen' ? r[1] : mode === 'groq' ? r[2] : mode === 'openrouter' ? r[3] : r[0];
+        var listing = mode === 'cloud' ? r[6] : mode === 'zen' ? r[1] : mode === 'groq' ? r[2] : mode === 'openrouter' ? r[3] : mode === 'openai' ? r[4] : mode === 'gemini' ? r[5] : r[0];
         var rankedModels = sortModelsOverall ? sortModelsOverall(listing.models || [], mode) : (listing.models || []);
         var rankedFreeModels = sortModelsOverall ? sortModelsOverall(listing.free || [], mode) : (listing.free || []);
         var ids = rankedModels.map(function (x) { return typeof x === 'string' ? x : x.id; });
@@ -1220,11 +1393,13 @@
           models: rankedModels,
           freeModels: rankedFreeModels,
           providers: {
-            cloud: { connected: r[4].connected, freeModels: r[4].free.length, error: r[4].error, defaultProvider: r[4].defaultProvider },
+            cloud: { connected: r[6].connected, freeModels: r[6].free.length, error: r[6].error, defaultProvider: r[6].defaultProvider },
             local: { connected: r[0].connected, freeModels: r[0].free.length },
             zen: { connected: r[1].connected, freeModels: r[1].free.length },
             groq: { connected: r[2].connected, freeModels: r[2].free.length, error: r[2].error },
-            openrouter: { connected: r[3].connected, freeModels: r[3].free.length, error: r[3].error }
+            openrouter: { connected: r[3].connected, freeModels: r[3].free.length, error: r[3].error },
+            openai: { connected: r[4].connected, freeModels: 0, error: r[4].error, paidOnly: true },
+            gemini: { connected: r[5].connected, freeModels: r[5].free.length, error: r[5].error, freeHeuristic: true }
           },
           assignments: roleAssignments(ids, mode),
           benchmarks: benchmarkReport(),
@@ -1367,7 +1542,7 @@
             siteResearch.context +
             '\n\nاستخدمي هذه البيانات لتسمية منتجات حقيقية وروابطها. ميّزي بين تطبيق منشور، مشروع قيد البناء، وخدمة منشورة. لا تدّعي وجود اشتراك مستضاف إن كان التطبيق يعمل محلياً.';
         }
-        return aiGenerate({ agentId: agent.id, messages: history, memories: memories, extraContext: extra }).then(function (r) {
+        return aiGenerate({ agentId: agent.id, messages: history, memories: memories, extraContext: extra, forceProvider: b.provider === 'gemini' ? 'gemini' : undefined }).then(function (r) {
           return executeLedgerEntry(ledger.id).then(function (summary) {
             ledger.mode = r.mode; ledger.model = r.model; ledger.warning = r.warning || null;
             ledger.siteResearch = siteResearch ? {
@@ -1540,6 +1715,32 @@
       });
     }
 
+    m = path.match(/^\/api\/customers\/([^/]+)$/);
+    if ((method === 'PUT' || method === 'PATCH') && m) {
+      var editCust = state.customers.find(function (x) { return x && x.id === m[1]; });
+      if (!editCust) return Promise.resolve(jsonResponse({ error: 'العميل غير موجود' }, 404));
+      if (!String(b.name || '').trim()) return Promise.resolve(jsonResponse({ error: 'اسم العميل مطلوب' }, 400));
+      editCust.name = String(b.name).trim().slice(0, 120);
+      if (b.contactName !== undefined) editCust.contactName = String(b.contactName || '').trim().slice(0, 120);
+      if (b.email !== undefined) editCust.email = String(b.email || '').trim().slice(0, 160);
+      if (b.projectTitle !== undefined) editCust.projectTitle = String(b.projectTitle || '').trim().slice(0, 160);
+      if (b.totalValueUsd !== undefined) editCust.totalValueUsd = num(b.totalValueUsd, 0);
+      if (b.stage !== undefined) editCust.stage = String(b.stage || 'عميل محتمل').slice(0, 40);
+      if (b.notes !== undefined) editCust.notes = String(b.notes || '').trim().slice(0, 4000);
+      editCust.updatedAt = nowIso();
+      logAudit('crm_customer_updated', 'ceo', 'Updated customer ' + editCust.name, { id: editCust.id });
+      saveState();
+      return Promise.resolve(jsonResponse({ customer: editCust }));
+    }
+    if (method === 'DELETE' && m) {
+      var custIndex = state.customers.findIndex(function (x) { return x && x.id === m[1]; });
+      if (custIndex === -1) return Promise.resolve(jsonResponse({ error: 'العميل غير موجود' }, 404));
+      var removedCust = state.customers.splice(custIndex, 1)[0];
+      logAudit('crm_customer_deleted', 'ceo', 'Deleted customer ' + removedCust.name, { id: removedCust.id });
+      saveState();
+      return Promise.resolve(jsonResponse({ ok: true, id: removedCust.id }));
+    }
+
     m = path.match(/^\/api\/customers\/([^/]+)\/payment-link$/);
     if (method === 'POST' && m) {
       var linkCustomer = state.customers.find(function (x) { return x.id === m[1]; });
@@ -1574,7 +1775,7 @@
           if (!c || !(amount > 0)) return;
           c.paidUsd = Number((num(c.paidUsd, 0) + amount).toFixed(2));
           c.stage = c.paidUsd >= num(c.totalValueUsd, 0) && num(c.totalValueUsd, 0) > 0 ? 'مكتمل' : 'مدفوع جزئياً';
-          state.financialLedger.push({ id: 'fin-pay-' + ev.id, type: 'revenue', title: 'دفعة Stripe مؤكدة: ' + c.name + ' (' + c.projectTitle + ')', amountUsd: amount, date: String(ev.receivedAt || nowIso()).slice(0, 10), notes: 'مسجلة من webhook Stripe المؤكد — event ' + ev.id });
+          state.financialLedger.push({ id: 'fin-pay-' + ev.id, type: 'revenue', title: 'دفعة Stripe مؤكدة: ' + c.name + ' (' + c.projectTitle + ')', amountUsd: amount, date: String(ev.receivedAt || nowIso()).slice(0, 10), collected: true, source: 'stripe_webhook', notes: 'مسجلة من webhook Stripe المؤكد — event ' + ev.id });
           state.paymentEventIds.push(ev.id); applied++;
           logAudit('stripe_payment_verified', 'accountant', 'Verified Stripe payment for ' + c.name, { eventId: ev.id, amountUsd: amount });
         });
@@ -1741,6 +1942,65 @@
       }).catch(function (e) { return Promise.resolve(jsonResponse({ error: 'فشل تشغيل مهام الموصلات: ' + (e && e.message || e) }, 500)); });
     }
 
+
+    if (method === 'GET' && path === '/api/orchestrator/plans') {
+      ensureOrchestrator();
+      return Promise.resolve(jsonResponse({ ok:true, mode: orchestratorMode(), plans: state.orchestrator.plans || [] }));
+    }
+    if (method === 'POST' && path === '/api/orchestrator/mode') {
+      var newMode = setOrchestratorMode(String(b.mode || 'local'));
+      return Promise.resolve(jsonResponse({ ok:true, mode: newMode }));
+    }
+    if (method === 'POST' && path === '/api/orchestrator/plan') {
+      var planRes = createOrchestratorPlan(String(b.goal || b.text || ''), b || {});
+      return Promise.resolve(planRes.ok ? jsonResponse({ ok:true, plan: planRes.plan }, 201) : jsonResponse(planRes, 400));
+    }
+    m = path.match(/^\/api\/orchestrator\/([^/]+)\/approve$/);
+    if (method === 'POST' && m) {
+      var ap = approveOrchestratorPlan(m[1]);
+      if (!ap.ok) return Promise.resolve(jsonResponse(ap, 400));
+      /* Cloud mode: one human approval persists the plan to Supabase for the
+         Cloudflare Cron worker and the local runner stays out of the way.
+         If cloud enqueue fails (signed out, offline, migrations not applied
+         yet), fall back to the local runner so approved work is not lost,
+         and surface the error on the plan + response. */
+      if (orchestratorMode() === 'cloud') {
+        return cloudEnqueuePlan(ap.plan).then(function (cr) {
+          if (cr.ok) return jsonResponse({ ok:true, plan: cr.plan, cloud: true });
+          scheduleOrchestratorRun(ap.plan.id, 200);
+          return jsonResponse({ ok:true, plan: ap.plan, cloud: false, cloudError: cr.error });
+        });
+      }
+      scheduleOrchestratorRun(ap.plan.id, 200);
+      return Promise.resolve(jsonResponse({ ok:true, plan: ap.plan }));
+    }
+    m = path.match(/^\/api\/orchestrator\/([^/]+)\/cancel$/);
+    if (method === 'POST' && m) {
+      var cp = cancelOrchestratorPlan(m[1], b.reason || '');
+      return Promise.resolve(cp.ok ? jsonResponse({ ok:true, plan: cp.plan }) : jsonResponse(cp, 400));
+    }
+    m = path.match(/^\/api\/orchestrator\/([^/]+)\/pause$/);
+    if (method === 'POST' && m) {
+      var pp = pauseOrchestratorPlan(m[1]);
+      return Promise.resolve(pp.ok ? jsonResponse({ ok:true, plan: pp.plan }) : jsonResponse(pp, 400));
+    }
+    m = path.match(/^\/api\/orchestrator\/([^/]+)\/resume$/);
+    if (method === 'POST' && m) {
+      var rp = resumeOrchestratorPlan(m[1]);
+      return Promise.resolve(rp.ok ? jsonResponse({ ok:true, plan: rp.plan }) : jsonResponse(rp, 400));
+    }
+    m = path.match(/^\/api\/orchestrator\/([^/]+)\/tick$/);
+    if (method === 'POST' && m) {
+      return runOrchestratorTick(m[1]).then(function (r) {
+        if (r && r.ok && r.plan && r.plan.autoRun !== false && r.plan.status === 'queued') scheduleOrchestratorRun(r.plan.id, 800);
+        return jsonResponse(r, r && r.ok ? 200 : 400);
+      });
+    }
+    m = path.match(/^\/api\/orchestrator\/([^/]+)\/step\/([^/]+)\/retry$/);
+    if (method === 'POST' && m) {
+      var rr = retryOrchestratorStep(m[1], m[2]);
+      return Promise.resolve(rr.ok ? jsonResponse({ ok:true, plan: rr.plan, step: rr.step }) : jsonResponse(rr, 400));
+    }
     if (method === 'POST' && path === '/api/scheduler/run-due') {
       return runDueSchedules().then(function (r) { return jsonResponse(r); });
     }
@@ -1812,7 +2072,11 @@
       var shouldStartTaskRunner = false;
       if (b.decision === 'approved') {
         // Honest default: only a branch that actually executed may claim execution.
-        var execResult = '✅ تم الاعتماد؛ لا يوجد تنفيذ تلقائي لهذا النوع من الطلبات.';
+        var approvalOutcome = window.MDM1DecisionPolicy && window.MDM1DecisionPolicy.approvalOutcome
+          ? window.MDM1DecisionPolicy.approvalOutcome(item.actionType) : null;
+        var execResult = approvalOutcome && approvalOutcome.kind === 'manual'
+          ? '⚠️ تم الاعتماد فقط. خطوة يدوية مطلوبة: ' + approvalOutcome.label
+          : '✅ تم الاعتماد؛ لا يوجد تنفيذ تلقائي إضافي لهذا النوع من الطلبات.';
         if (preparedTask) {
           state.tasks.unshift(preparedTask);
           linkedApprovalItems.forEach(function (entry) {
@@ -1822,6 +2086,18 @@
           recomputeStatus(preparedTask.agentId);
           execResult = '✅ تمت الموافقة الصريحة وإنشاء مهمة في قائمة التنفيذ: ' + preparedTask.title;
           shouldStartTaskRunner = true;
+        } else if (item.actionType === 'task_execution' && item.payload && item.payload.orchestratorPlanId && item.payload.orchestratorStepId) {
+          var _p = typeof getOrchestratorPlan === 'function' ? getOrchestratorPlan(item.payload.orchestratorPlanId) : null;
+          var _s = _p && (_p.steps||[]).find(function(x){ return x.id === item.payload.orchestratorStepId; });
+          if (_p && _s) {
+            _s.status = 'planned'; _s.requiresApproval = false; _p.status = _p.status === 'waiting_approval' ? 'queued' : _p.status; _p.updatedAt = nowIso();
+            (_p.events||[]).push({at: nowIso(), type:'step_approved', message:'تمت الموافقة على خطوة: '+_s.title});
+            execResult = '✅ تمت الموافقة على خطوة الأوركسترا؛ سيستأنف التنفيذ تلقائيًا.';
+
+            if (typeof scheduleOrchestratorRun === 'function') scheduleOrchestratorRun(_p.id, 300);
+          } else {
+            execResult = '⚠️ تمت الموافقة لكن لم يتم العثور على خطوة الأوركسترا.';
+          }
         } else if (item.actionType === 'task_execution' && item.payload && item.payload.taskId) {
           approvalTask = findTask(item.payload.taskId);
           if (!approvalTask || ['done', 'needs_review', 'failed'].indexOf(approvalTask.status) !== -1) {
@@ -1855,13 +2131,15 @@
           if (target) target.skillsMd = String(target.skillsMd || '') + '\n\n## تحديثات معتمدة\n' + safeSkills;
           execResult = '✅ تم تحديث مهارات ' + (target ? target.name : safeAgentId(item.payload.targetAgentId)) + '.';
         } else if (item.actionType === 'publish_marketing') {
-          /* Approval must produce the approved artifact, not just flip a status:
-             download the exact ready-to-send package (and queue a Telegram
-             draft when a bot is configured). Social platforms still need their
-             own connector — the result says so instead of claiming a publish. */
+          /* Approval must produce the approved artifact. Keep it inside the
+             request instead of forcing a download on every device: the UI
+             offers it on demand. Social platforms still need their own
+             connector, so the result says so instead of claiming a publish. */
           var pkgText = '📣 ' + String(item.title || 'منشور MDM1') + '\n\n' + String(item.details || '') + '\n\n— MDM1.org';
-          var pkgSaved = typeof downloadTextFile === 'function'
-            ? downloadTextFile('mdm1-publish-' + String(item.id || 'item').slice(-6) + '.txt', pkgText) : false;
+          item.packageText = pkgText;
+          /* The approval produces the artifact inside the request. The UI
+             downloads it on demand (and never forces a download on approval,
+             which mobile browsers block); no status flip without a package. */
           var tgDraft = false;
           if (typeof telegramNotify === 'function' && settings.telegramChatId) { telegramNotify(pkgText.slice(0, 900)); tgDraft = true; }
           if (item.payload && item.payload.customerId) {
@@ -1871,16 +2149,12 @@
               pkgCustomer.followUpAt = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
             }
           }
-          execResult = '✅ نُفّذت الموافقة: ' + (pkgSaved
-            ? 'حُمّل ملف النشر الجاهز (النص المعتمد حرفياً) — الصقه أو شاركه في القناة المستهدفة.'
-            : 'جُهّز نص النشر المعتمد في هذا الطلب.')
+          execResult = '✅ جُهّز نص النشر المعتمد (حرفياً) داخل الطلب ويمكن تحميله من الزر.'
             + (tgDraft ? ' ووُضع كمسودة في صندوق تيليجرام للمراجعة.' : '')
             + ' منصات التواصل نفسها لا تستقبل نشراً مباشراً من المتصفح دون موصل مرتبط.';
         } else if (item.actionType === 'research_report') {
-          var reportSaved = typeof downloadTextFile === 'function'
-            ? downloadTextFile('mdm1-report-' + String(item.id || 'item').slice(-6) + '.txt',
-              '📊 ' + String(item.title || 'تقرير') + '\n\n' + String(item.details || '')) : false;
-          execResult = '✅ تم اعتماد التقرير' + (reportSaved ? ' وحُمّل كملف نصي للأرشفة والمشاركة.' : ' — نص التقرير محفوظ في هذا الطلب.');
+          item.packageText = '📊 ' + String(item.title || 'تقرير') + '\n\n' + String(item.details || '');
+          execResult = '✅ تم اعتماد التقرير — نصه محفوظ في هذا الطلب ويمكن تحميله من الزر.';
         } else if (item.actionType === 'project_decision') {
           var decisionTask = {
             id: 'tsk-' + uuid().slice(0, 8), agentId: item.agentId,
@@ -1906,7 +2180,9 @@
           execResult = '✅ تم إنشاء رابط Checkout فقط — لم يُسجّل إيراد. افتح الرابط أو انسخه للعميل، وسيسجّل الدفع بعد webhook Stripe موثوق.';
         }
         item.executionResult = execResult;
-        state.liveBubbles[item.agentId] = (preparedTask || approvalTask) ? 'اعتمد المدير المهمة؛ بانتظار التنفيذ' : 'تم تنفيذ: ' + item.title.slice(0, 28) + '...';
+        state.liveBubbles[item.agentId] = (preparedTask || approvalTask)
+          ? 'اعتمد المدير المهمة؛ بانتظار التنفيذ'
+          : (approvalOutcome && approvalOutcome.kind === 'manual' ? 'اعتماد فقط — خطوة يدوية مطلوبة' : 'اكتمل إجراء الاعتماد');
         if (!preparedTask && !approvalTask) awardPoints(item.agentId, 25, 'اعتماد وتنفيذ: ' + item.title.slice(0, 30));
         telegramNotify('✅ *تم الاعتماد*\n' + item.title + '\n' + execResult);
       } else {
@@ -2283,6 +2559,41 @@
     };
   }
 
+
+  /* Local autonomous orchestrator runner (tab-open). Continues after tab close
+     only when a deployed server-side worker exists (not claimed here). */
+  var orchRunnerTimers = {};
+  var orchRunnerBusy = {};
+  function scheduleOrchestratorRun(planId, delayMs) {
+    if (!planId) return;
+    if (orchRunnerTimers[planId]) { clearTimeout(orchRunnerTimers[planId]); }
+    orchRunnerTimers[planId] = setTimeout(function () {
+      orchRunnerTimers[planId] = null;
+      runOrchestratorAutonomously(planId);
+    }, Math.max(0, num(delayMs, 500)));
+  }
+  function runOrchestratorAutonomously(planId) {
+    if (!planId || orchRunnerBusy[planId]) return Promise.resolve(null);
+    var plan = typeof getOrchestratorPlan === 'function' ? getOrchestratorPlan(planId) : null;
+    if (!plan || plan.autoRun === false) return Promise.resolve(null);
+    /* Cloud-enqueued plans belong to the cloud worker; never run them locally. */
+    if (plan.cloudEnqueued === true && typeof orchestratorMode === 'function' && orchestratorMode() === 'cloud') return Promise.resolve(null);
+    if (['queued', 'running'].indexOf(plan.status) === -1) return Promise.resolve(null);
+    orchRunnerBusy[planId] = true;
+    return runOrchestratorTick(planId).then(function (r) {
+      orchRunnerBusy[planId] = false;
+      var p = r && r.plan ? r.plan : (typeof getOrchestratorPlan === 'function' ? getOrchestratorPlan(planId) : null);
+      if (p && p.autoRun !== false && p.status === 'queued') scheduleOrchestratorRun(planId, 800);
+      return r;
+    }).catch(function () { orchRunnerBusy[planId] = false; return null; });
+  }
+  function pollOrchestratorPlans() {
+    if (typeof state === 'undefined' || !state.orchestrator || !Array.isArray(state.orchestrator.plans)) return;
+    state.orchestrator.plans.forEach(function (p) {
+      if (p && p.autoRun !== false && p.status === 'queued') scheduleOrchestratorRun(p.id, 100);
+    });
+  }
+
   /* Cloud queue reconciliation: runs on startup and while the Office tab is visible.
      GitHub Actions continues processing while this browser is closed. */
   var officeQueuePollTimer = null;
@@ -2292,9 +2603,11 @@
   }
   if (typeof document !== 'undefined') {
     window.setTimeout(pollOfficeCloudQueue, 12000);
+    window.setTimeout(pollOrchestratorPlans, 3000);
     officeQueuePollTimer = window.setInterval(pollOfficeCloudQueue, 60000);
+    window.setInterval(pollOrchestratorPlans, 15000);
     document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'visible') pollOfficeCloudQueue();
+      if (document.visibilityState === 'visible') { pollOfficeCloudQueue(); pollOrchestratorPlans(); }
     });
   }
 

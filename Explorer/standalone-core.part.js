@@ -81,7 +81,23 @@
     groqBase: (CFG.groq && CFG.groq.baseUrl) || 'https://api.groq.com/openai/v1',
     openrouterKey: '',
     openrouterBase: (CFG.openrouter && CFG.openrouter.baseUrl) || 'https://openrouter.ai/api/v1',
+    openaiKey: '',
+    openaiBase: (CFG.openai && CFG.openai.baseUrl) || 'https://api.openai.com/v1',
+    openaiModel: '',
+    geminiKey: '',
+    geminiBase: (CFG.gemini && CFG.gemini.baseUrl) || 'https://generativelanguage.googleapis.com/v1beta',
+    geminiModel: '',
     freeOnly: true,
+    /* Hard spend and request-size guards. 0 = no monthly cap. The cap is
+       checked before every model request and never silently raised. */
+    monthlyBudgetUsd: 0,
+    dailyBudgetUsd: 0,
+    maxRequestChars: 24000,
+    maxConcurrentModelCalls: 2,
+    /* CEO orchestrator execution mode: 'local' runs in this tab (default,
+       unchanged behavior); 'cloud' also enqueues approved plans to Supabase
+       (office_ceo_enqueue_plan) for the Cloudflare Cron worker. */
+    orchestratorMode: 'local',
     modelOverrides: {},
     /* Model lab: only benchmark-passed models are auto-assigned to roles. */
     useBenchmarks: true,
@@ -97,29 +113,44 @@
        extractable=false and is stored as a CryptoKey in IndexedDB, so no raw
        key bytes ever appear in localStorage or in exported state. */
     vaultRemember: CFG.vault ? CFG.vault.rememberDevice === true : false,
+    /* One-time migration marker: devices saved before remember-by-default have
+       vaultRemember=false persisted, which would shadow the new default. */
+    vaultRememberMigrated: false,
     telegramBot: (CFG.telegram && CFG.telegram.botUsername) || '',
     telegramChatId: '',
-    relayUrl: (CFG.messaging && CFG.messaging.relayUrl) || (CFG.telegram && CFG.telegram.relayUrl) || '',
+    relayUrl: (CFG.sync && CFG.sync.relayUrl) || (CFG.messaging && CFG.messaging.relayUrl) || (CFG.telegram && CFG.telegram.relayUrl) || '',
     relaySecret: '',
     whatsappTo: '',
-    /* Optional encrypted Supabase sync: endpoint + browser-only secret. */
+    /* Optional encrypted Supabase sync: endpoint + browser-only secret. The
+       sync endpoint may be its own function (office-sync) or the same relay;
+       an empty syncUrl means "use the relay URL" so one field is enough. */
     syncUrl: (CFG.sync && CFG.sync.url) || '',
     syncSecret: '',
     syncEnabled: Boolean(CFG.sync && CFG.sync.enabled),
     syncVersion: 0,
     syncSalt: '',
+    /* Honest sync state for the UI: when the last attempt succeeded and why it
+       failed otherwise. Never a guess, never a silent no-op. */
+    lastSyncAt: '',
+    lastSyncError: '',
     lastProvider: null,
     lastProviderMode: null,
     lastModel: null,
     lastError: null
   };
   var settings = Object.assign({}, defaultSettings, readLS(LS_SETTINGS, {}));
+  settings.monthlyBudgetUsd = Math.max(0, num(settings.monthlyBudgetUsd, 0));
+  settings.dailyBudgetUsd = Math.max(0, num(settings.dailyBudgetUsd, 0));
+  settings.orchestratorMode = settings.orchestratorMode === 'cloud' ? 'cloud' : 'local';
+  settings.maxRequestChars = Math.min(200000, Math.max(2000, num(settings.maxRequestChars, 24000)));
   /* Older sessions could store a bare provider origin (e.g. https://api.groq.com)
      instead of the OpenAI-compatible API path. Repair it on load so model
      listing and chat calls use the real endpoint. */
   if (/^https:\/\/opencode\.ai\/?$/i.test(settings.zenBase)) settings.zenBase = defaultSettings.zenBase;
   if (/^https:\/\/api\.groq\.com\/?$/i.test(settings.groqBase)) settings.groqBase = defaultSettings.groqBase;
   if (/^https:\/\/openrouter\.ai\/?$/i.test(settings.openrouterBase)) settings.openrouterBase = defaultSettings.openrouterBase;
+  if (/^https:\/\/api\.openai\.com\/?$/i.test(settings.openaiBase)) settings.openaiBase = defaultSettings.openaiBase;
+  if (!settings.geminiBase || /^https:\/\/generativelanguage\.googleapis\.com\/?$/i.test(settings.geminiBase)) settings.geminiBase = defaultSettings.geminiBase;
   /* The old local HTTP bridge/password is gone. The local provider now means
      the browser WebGPU model from https://mdm1.org/assistant/. */
   if (settings.localPassword) settings.localPassword = '';
@@ -129,7 +160,25 @@
      sync poll failed CORS. Clear that exact dead default on load (a custom
      relay URL entered by the user in the connection panel is preserved). */
   if (String(settings.relayUrl || '').replace(/\/+$/, '') === 'https://fksjltytevcmpjxzamhp.supabase.co/functions/v1/office-relay') settings.relayUrl = '';
+  if (String(settings.syncUrl || '').replace(/\/+$/, '') === 'https://fksjltytevcmpjxzamhp.supabase.co/functions/v1/office-sync') settings.syncUrl = '';
+  /* A relay URL shipped in office-config.js is the default for devices whose
+     saved settings predate it (saved empty string would otherwise shadow the
+     default forever). An explicitly saved custom URL is preserved. This never
+     resurrects the deleted Supabase default cleared just above in the same
+     load when no shipped default exists. */
+  if (!settings.relayUrl && defaultSettings.relayUrl) settings.relayUrl = defaultSettings.relayUrl;
+  if (!settings.syncUrl && defaultSettings.syncUrl) settings.syncUrl = defaultSettings.syncUrl;
   function saveSettings() { writeLS(LS_SETTINGS, settings); }
+  /* One-time migration: devices whose saved settings carry the old
+     vaultRemember=false default get device-recall turned on once (the
+     remembered key is a non-extractable CryptoKey in IndexedDB, never
+     plaintext). Turning it off later in the panel sets the marker, so this
+     never re-enables it against an explicit choice. */
+  if (settings.vaultRemember === false && !settings.vaultRememberMigrated && defaultSettings.vaultRemember === true) {
+    settings.vaultRemember = true;
+    settings.vaultRememberMigrated = true;
+    saveSettings();
+  }
 
   /* ── company data (agents / knowledge / playbooks) ────────────────────── */
   var DATA = { agents: [], knowledge: [], playbooks: [] };
@@ -238,7 +287,10 @@
       { id: 'operations-manager', name: 'مدير العمليات', englishName: 'Operations Manager', avatar: '⚙️', department: 'العمليات والتنفيذ', zone: 'executive', reportsTo: 'general-manager', roleMd: 'يحول الطلبات إلى عمليات واضحة، SOP، ومؤشرات تنفيذ.', skillsMd: '- SOP\n- مسارات العمل\n- تتبع التنفيذ', allowedTools: ['track_tasks', 'manage_daily_brief', 'draft_sop', 'process_map', 'bottleneck_analysis'], requiresApprovalFor: ['external_action', 'deploy', 'allocate_budget'] },
       { id: 'product-manager', name: 'مدير المنتج', englishName: 'Product Manager', avatar: '🧭', department: 'المنتج والتخطيط', zone: 'executive', reportsTo: 'general-manager', roleMd: 'يحول الهدف إلى متطلبات، قصص مستخدم، معايير قبول، وخارطة طريق.', skillsMd: '- متطلبات المنتج\n- قصص المستخدم\n- معايير القبول', allowedTools: ['market_research', 'track_tasks', 'draft_product_requirements', 'draft_user_story', 'acceptance_criteria', 'product_roadmap'], requiresApprovalFor: ['external_action', 'deploy', 'publish_marketing'] },
       { id: 'data-analyst', name: 'محلل البيانات', englishName: 'Data Analyst', avatar: '📊', department: 'البيانات والتحليل', zone: 'research-lab', reportsTo: 'general-manager', roleMd: 'يفحص جودة البيانات ويبني مؤشرات واضحة دون اختراع أرقام.', skillsMd: '- جودة البيانات\n- KPI\n- تحليل مقارنات', allowedTools: ['read_spreadsheet', 'export_report_csv', 'track_tasks', 'data_quality_check', 'kpi_dashboard', 'cohort_analysis'], requiresApprovalFor: ['external_action', 'write_spreadsheet'] },
-      { id: 'customer-support-lead', name: 'قائد دعم العملاء', englishName: 'Customer Support Lead', avatar: '🎧', department: 'دعم العملاء', zone: 'sales-support', reportsTo: 'sales-customer-success', roleMd: 'يفرز الطلبات، يتابع SLA، ويعد مسودات ردود دون إرسال.', skillsMd: '- فرز الطلبات\n- SLA\n- مسودات ردود', allowedTools: ['draft_reply', 'summarize_inbox', 'track_tasks', 'read_crm_sheet', 'support_triage', 'sla_tracker', 'knowledge_base_search'], requiresApprovalFor: ['send_customer_message', 'send_external_email', 'offer_discount'] }
+      { id: 'customer-support-lead', name: 'قائد دعم العملاء', englishName: 'Customer Support Lead', avatar: '🎧', department: 'دعم العملاء', zone: 'sales-support', reportsTo: 'sales-customer-success', roleMd: 'يفرز الطلبات، يتابع SLA، ويعد مسودات ردود دون إرسال.', skillsMd: '- فرز الطلبات\n- SLA\n- مسودات ردود', allowedTools: ['draft_reply', 'summarize_inbox', 'track_tasks', 'read_crm_sheet', 'support_triage', 'sla_tracker', 'knowledge_base_search'], requiresApprovalFor: ['send_customer_message', 'send_external_email', 'offer_discount'] },
+      { id: 'demand-researcher', name: 'باحث طلبات', englishName: 'Demand Researcher', avatar: '🔎', department: 'المبيعات وخدمة العملاء', zone: 'sales-support', reportsTo: 'sales-customer-success', roleMd: 'يرصد طلبات الخدمات المنشورة حديثًا المطابقة لأدوات الموقع ويسجل رابطها وتاريخها وميزانيتها وحالتها دون مراسلة أحد.', skillsMd: '- البحث في الأسواق\n- مطابقة الطلبات\n- التوثيق', allowedTools: ['market_research', 'web_search', 'track_tasks', 'knowledge_base_search'], requiresApprovalFor: ['external_action'] },
+      { id: 'proposal-writer', name: 'كاتب عروض', englishName: 'Proposal Writer', avatar: '✍️', department: 'المبيعات وخدمة العملاء', zone: 'sales-support', reportsTo: 'sales-customer-success', roleMd: 'يكتب عرضًا مخصصًا لكل طلب من الأداة الحقيقية الموجودة، بنطاق وتسليم وسعر مبدئي، ولا يرسله ولا يعِد بميزة غير موجودة.', skillsMd: '- صياغة العروض\n- تحديد النطاق\n- التسعير المبدئي', allowedTools: ['draft_ad_copy', 'draft_email', 'market_research', 'track_tasks', 'knowledge_base_search'], requiresApprovalFor: ['send_customer_message', 'send_external_email', 'offer_discount'] },
+      { id: 'customization-dev', name: 'مطور تخصيص', englishName: 'Customization Developer', avatar: '🛠️', department: 'الهندسة والتدقيق', zone: 'engineering-audit', reportsTo: 'auditors-experts-devs', roleMd: 'ينفذ تخصيص العميل على أدوات الموقع بأصغر تعديل صحيح مع اختبارات وفتح PR، ولا يدمج أو ينشر دون موافقة المالك.', skillsMd: '- قراءة الكود\n- تعديلات صغيرة\n- PR باختبارات', allowedTools: ['code', 'code_audit', 'read_repo', 'propose_patch_via_pr', 'track_tasks', 'knowledge_base_search'], requiresApprovalFor: ['deploy', 'external_action'] }
     ];
   }
 
@@ -279,7 +331,11 @@
         { id: 'weekly-trainer-kpi', name: 'تقييم الأداء الأسبوعي واقتراح مهارات (المدربة)', agentId: 'ai-trainer', frequency: 'weekly', targetDay: 4, targetHour: 14, enabled: true, lastRunAt: null, lastStatus: 'جاهز' },
         { id: 'daily-hr-workload', name: 'مراقبة ضغط العمل والتوسع الذاتي (HR Manager)', agentId: 'hr-manager', frequency: 'daily', targetHour: 16, enabled: true, lastRunAt: null, lastStatus: 'جاهز' },
         { id: 'daily-site-doctor', name: 'طبيب الموقع اليومي — مراجعة تقارير المشرف والإصلاح التلقائي', agentId: 'operations-manager', frequency: 'daily', targetHour: 8, enabled: true, lastRunAt: null, lastStatus: 'جاهز' },
-        { id: 'daily-revenue-machine', name: 'ماكينة الإيرادات — تشغيل الموظفين وتجهيز فرص البيع', agentId: 'general-manager', frequency: 'daily', targetHour: 0, enabled: true, lastRunAt: null, lastStatus: 'جاهز' }
+        { id: 'daily-revenue-machine', name: 'ماكينة الإيرادات — تشغيل الموظفين وتجهيز فرص البيع', agentId: 'general-manager', frequency: 'daily', targetHour: 0, enabled: true, lastRunAt: null, lastStatus: 'جاهز' },
+        { id: 'weekly-repo-report', name: 'تقرير صحة المستودع الأسبوعي (المراقب + التنبيهات + الفروع) كمهمة مسودة', agentId: 'operations-manager', frequency: 'weekly', targetDay: 1, targetHour: 10, enabled: true, lastRunAt: null, lastStatus: 'جاهز' },
+        { id: 'daily-product-pipeline', name: 'خط إنتاج المنتجات اليومي (تجهيز الجديد للبيع/الاشتراك + الترويج)', agentId: 'product-manager', frequency: 'daily', targetHour: 11, enabled: true, lastRunAt: null, lastStatus: 'جاهز' },
+        { id: 'daily-demand-scan', name: 'مسح الطلبات اليومي (طلبات حديثة مطابقة + عروض مسودة + تقرير)', agentId: 'demand-researcher', frequency: 'daily', targetHour: 12, enabled: true, lastRunAt: null, lastStatus: 'جاهز' },
+        { id: 'daily-self-review', name: 'مراجعة ذاتية يومية (أعطال، مهام عالقة، تخزين) واقتراح تحسينات دون حذف بيانات', agentId: 'operations-manager', frequency: 'daily', targetHour: 20, enabled: true, lastRunAt: null, lastStatus: 'جاهز' }
       ],
       gamification: {},
       customers: [],
@@ -319,6 +375,8 @@
       approvalUndo: [],
       /* Imported Arabic SOP packs shared as signed JSON files. */
       sopPacks: [],
+      /* Bounded AI CEO orchestration plans (local-first, approval-gated). */
+      orchestrator: { plans: [], maxConcurrent: 1 },
       meta: { createdAt: now, version: '2.0.0' }
     };
   }
@@ -339,7 +397,15 @@
   })();
 
   function loadState() {
-    return mergeState(readLS(LS_STATE, null));
+    var saved = readLS(LS_STATE, null);
+    try { return mergeState(saved); }
+    catch (e) {
+      /* One unreadable field must not wipe the office. Keep the raw blob for a
+         manual recovery and boot from the defaults instead of crashing. */
+      try { if (saved) localStorage.setItem(LS_STATE + '_unreadable_' + Date.now(), JSON.stringify(saved)); } catch (e2) {}
+      console.warn('Office state was unreadable; kept a raw copy and started from defaults.', e);
+      return initialState();
+    }
   }
 
   var saveTimer = null;
@@ -354,6 +420,9 @@
       state.assistantSessions = state.assistantSessions.slice(0, 50);
     } else state.assistantSession = null;
   }
+  /* Debounced persistence: state is multi-MB JSON, so writing it on every
+     120ms burst blocked the phone main thread. 600ms coalesces bursts; a
+     flush on hide/pagehide below keeps the last changes safe. */
   function saveState() {
     persistAssistantHistory();
     if (saveTimer) clearTimeout(saveTimer);
@@ -361,7 +430,20 @@
       saveTimer = null;
       writeLS(LS_STATE, state);
       scheduleSync();
-    }, 120);
+    }, 600);
+  }
+  function flushPendingSave() {
+    if (!saveTimer) return;
+    clearTimeout(saveTimer);
+    saveTimer = null;
+    persistAssistantHistory();
+    writeLS(LS_STATE, state);
+  }
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flushPendingSave(); });
+  }
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('pagehide', flushPendingSave);
   }
   function saveNow() { persistAssistantHistory(); writeLS(LS_STATE, state); }
 
@@ -429,6 +511,25 @@
       tokens += num(u.tokens, 0);
     });
     return { limited: limited, calls: calls, tokens: tokens };
+  }
+  /* Monthly model budget is a hard pre-flight gate. Cost is recorded from the
+     provider's own token usage when available and from the model price table;
+     an unknown price never becomes invented spend. */
+  function budgetStatus() {
+    var budgetUsd = Math.max(0, num(settings.monthlyBudgetUsd, 0));
+    var spentUsd = Math.max(0, num(state.usageStats && state.usageStats.totalCostUsd, 0));
+    var remainingUsd = budgetUsd > 0 ? Math.max(0, budgetUsd - spentUsd) : null;
+    return {
+      budgetUsd: budgetUsd,
+      dailyBudgetUsd: Math.max(0, num(settings.dailyBudgetUsd, 0)),
+      spentUsd: spentUsd,
+      remainingUsd: remainingUsd,
+      exhausted: budgetUsd > 0 && spentUsd >= budgetUsd,
+      maxRequestChars: Math.max(2000, num(settings.maxRequestChars, 24000))
+    };
+  }
+  function requestChars(systemPrompt, messages) {
+    return String(systemPrompt || '').length + (messages || []).reduce(function (a, m) { return a + String(m && m.text || '').length; }, 0);
   }
   /* Earned trust is measured from the CEO's own approval decisions. It is
      reported honestly and never grants automatic execution in this build:
@@ -627,9 +728,12 @@
     var el = document.getElementById('officeQuotaBadge');
     if (!el) return;
     var q = quotaSummary();
-    el.textContent = q.limited ? ('⚠️ ' + q.limited + ' نموذج محظور') : ('📊 ' + q.calls + ' طلب');
+    var actual = settings.lastProvider && settings.lastModel ? ' · ' + settings.lastProvider + '/' + settings.lastModel : '';
+    el.textContent = (q.limited ? ('⚠️ ' + q.limited + ' نموذج محظور') : ('📊 ' + q.calls + ' طلب')) + actual;
     el.className = 'provider-badge ' + (q.limited ? 'demo' : 'live');
-    el.title = 'إجمالي الطلبات: ' + q.calls + ' | التوكنز: ' + q.tokens;
+    el.title = 'إجمالي الطلبات: ' + q.calls + ' | التوكنز: ' + q.tokens +
+      (settings.lastModel ? ' | النموذج الفعلي المستخدم: ' + settings.lastProvider + ' / ' + settings.lastModel : '') +
+      (Array.isArray(state.modelFallbackLog) && state.modelFallbackLog.length ? ' | آخر انتقال تلقائي: ' + state.modelFallbackLog[0].from + ' → ' + state.modelFallbackLog[0].to : '');
   }
   function showToast(text, kind) {
     var box = document.getElementById('officeToast');
@@ -702,7 +806,7 @@
        reading defaults from it after the merge reuses the caller's bad value. */
     var defaults = clone(base);
     var merged = Object.assign(base, saved);
-    ['tasks', 'approvals', 'teamChat', 'internalMemos', 'kpiReviews', 'financialLedger', 'schedules', 'customers', 'votes', 'incidents', 'simulations', 'webhooks', 'auditLog', 'exports', 'sandboxFiles', 'customAgents', 'snapshots', 'telegramOutbox', 'qualityReports', 'requestLedger', 'localMemories', 'decisionLog', 'approvalUndo', 'sopPacks'].forEach(function (k) {
+    ['tasks', 'approvals', 'teamChat', 'internalMemos', 'kpiReviews', 'financialLedger', 'schedules', 'customers', 'votes', 'incidents', 'simulations', 'webhooks', 'auditLog', 'exports', 'sandboxFiles', 'customAgents', 'snapshots', 'telegramOutbox', 'qualityReports', 'requestLedger', 'localMemories', 'decisionLog', 'approvalUndo', 'sopPacks', 'modelFallbackLog'].forEach(function (k) {
       if (!Array.isArray(merged[k])) merged[k] = Array.isArray(defaults[k]) ? defaults[k] : [];
     });
     ['directChats', 'agentStatuses', 'liveBubbles', 'gamification', 'memories', 'exportContents', 'knowledgeOverrides', 'modelUsage', 'modelBenchmarks', 'modelTraining'].forEach(function (k) {
@@ -741,7 +845,9 @@
   }
   function syncConfigured() {
     var A = window.MDM1Auth;
-    return Boolean(secret('syncSecret') && A && typeof A.status === 'function' && A.status().googleReady);
+    /* The enable toggle is part of "configured": without it the Settings
+       panel would say disabled while scheduleSync/polling kept pushing. */
+    return Boolean(settings.syncEnabled === true && syncEndpoint() && secret('syncSecret') && A && typeof A.status === 'function' && A.status().googleReady);
   }
   /* Size-only sync telemetry (no contents). Exposed as MDM1Office.syncStats(). */
   var syncStats = { calls: 0, upBytes: 0, downBytes: 0, bigDownloads: 0, polls: 0, pollsUnchanged: 0,
@@ -761,10 +867,76 @@
     for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
     return str.length + ':' + h;
   }
-  function secureRelay(action, payload) {
+  function syncEndpoint() {
+    /* One endpoint is enough: the sync function may be its own URL or the same
+       relay. Never fall back to the deleted 2026-12-06 default. */
+    return String(settings.syncUrl || settings.relayUrl || '').replace(/\/+$/, '');
+  }
+  /* Precise reasons instead of one vague "not configured": the Settings panel
+     and the fixed banner both read this. Order matters — the first real blocker
+     wins so the message names the actual next step. */
+  function syncStatusInfo() {
+    var info = {
+      enabled: settings.syncEnabled === true,
+      configured: false, reason: '', nextStep: '',
+      endpoint: syncEndpoint(), version: num(settings.syncVersion, 0),
+      lastAt: settings.lastSyncAt || '', lastError: settings.lastSyncError || ''
+    };
+    if (!info.enabled) { info.reason = 'disabled'; return info; }
+    if (!info.endpoint) {
+      info.reason = 'relay';
+      info.nextStep = 'افتح ⚙️ الإعدادات ← Supabase Relay URL والصق عنوان الـRelay، أو انشر relay أولًا.';
+      return info;
+    }
+    if (typeof vaultLocked === 'function' && vaultLocked() && !secret('syncSecret')) {
+      info.reason = 'vault';
+      info.nextStep = 'افتح الخزنة بكلمة المرور ثم أدخل سر المزامنة مرة واحدة.';
+      return info;
+    }
+    if (!secret('syncSecret')) {
+      info.reason = 'secret';
+      info.nextStep = 'اكتب سر المزامنة نفسه المستخدم على جهازك الآخر في خانة «سر المزامنة» ثم احفظ.';
+      return info;
+    }
+    var A = window.MDM1Auth;
+    if (!A || typeof A.status !== 'function' || !A.status().googleReady) {
+      info.reason = 'google';
+      info.nextStep = 'اضغط «تسجيل الدخول بحساب Google» بنفس الحساب المستخدم على الجهاز الآخر.';
+      return info;
+    }
+    info.configured = true;
+    return info;
+  }
+  function syncStatusLine() {
+    var s = syncStatusInfo();
+    if (!s.enabled) return '☁️ المزامنة معطّلة (هذا الجهاز فقط).';
+    if (s.configured) return '☁️ المزامنة مفعّلة — الإصدار ' + s.version + (s.lastAt ? ' — آخر نجاح ' + relativeTime(s.lastAt) : ' — لم تنجح بعد');
+    return '⚠️ المزامنة مفعّلة لكن متوقفة: ' + ({
+      relay: 'عنوان Relay غير مضبوط', secret: 'سر المزامنة غير محفوظ على هذا الجهاز',
+      vault: 'الخزنة مقفلة فسر المزامنة غير مقروء', google: 'حساب Google غير متصل'
+    }[s.reason] || 'سبب غير معروف') + ' — ' + s.nextStep;
+  }
+  function relativeTime(value) {
+    var t = Date.parse(value || '');
+    if (!isFinite(t)) return '—';
+    var diff = Date.now() - t;
+    if (diff < 0) return 'الآن';
+    var min = Math.floor(diff / 60000);
+    if (min < 1) return 'قبل أقل من دقيقة';
+    if (min < 60) return 'منذ ' + min + ' دقيقة';
+    var hrs = Math.floor(min / 60);
+    if (hrs < 24) return 'منذ ' + hrs + ' ساعة';
+    var days = Math.floor(hrs / 24);
+    if (days < 30) return 'منذ ' + days + ' يوم';
+    var months = Math.floor(days / 30);
+    if (months < 12) return 'منذ ' + months + ' شهر';
+    return 'منذ ' + Math.floor(months / 12) + ' سنة';
+  }
+  function secureRelay(action, payload, endpointUrl) {
     /* No relay configured (default since the 2026-12-06 Supabase separation):
        fail locally without issuing a request to a deleted endpoint. */
-    if (!settings.relayUrl) return Promise.reject(new Error('Supabase Relay غير مهيّأ — المكتب يعمل محلياً فقط.'));
+    var target = String(endpointUrl || settings.relayUrl || '').replace(/\/+$/, '');
+    if (!target) return Promise.reject(new Error('لا يوجد عنوان Relay: افتح ⚙️ الإعدادات ← Supabase Relay URL، أو انشر relay أولًا.'));
     return googleIdentity().then(function (token) {
       var headers = {
         'content-type': 'application/json',
@@ -775,7 +947,7 @@
       // credential for protected actions on this device.
       var bodyText = JSON.stringify(Object.assign({ action: action }, payload || {}));
       if (action === 'state_get' || action === 'state_put') { syncStats.calls++; syncStats.upBytes += bodyText.length; }
-      return nativeFetch(settings.relayUrl, {
+      return nativeFetch(target, {
         method: 'POST', headers: headers, cache: 'no-store',
         body: bodyText
       });
@@ -786,7 +958,10 @@
           if (raw.length > 100000) syncStats.bigDownloads++;
         }
         var j = safeJson(raw, {});
-        if (!r.ok) throw new Error(j.error || j.message || ('HTTP ' + r.status));
+        if (!r.ok) {
+          if (r.status === 404) throw new Error('عنوان Relay/Mزامنة يرد 404: الخدمة غير منشورة. انشر relay أو صحّح العنوان في ⚙️ الإعدادات.');
+          throw new Error(j.error || j.message || ('HTTP ' + r.status));
+        }
         return j;
       });
     });
@@ -794,7 +969,7 @@
   /* ── model keys follow the Google account ────────────────────────────────
      Keys are saved to the signed-in account (via the relay) whenever they change
      and restored on any device that lacks them, so they are entered only once. */
-  var ACCOUNT_KEY_FIELDS = ['zenKey', 'groqKey', 'openrouterKey'];
+  var ACCOUNT_KEY_FIELDS = ['zenKey', 'groqKey', 'openrouterKey', 'openaiKey', 'geminiKey'];
   var accountKeysPushTimer = null;
   function googleReadyNow() {
     var A = window.MDM1Auth;
@@ -825,7 +1000,7 @@
         if (j.keys && j.keys[f] && !secret(f)) { runtimeVault.data[f] = String(j.keys[f]); added.push(f); }
       });
       if (!added.length) return false;
-      providerCache.zen = null; providerCache.groq = null; providerCache.openrouter = null;
+      providerCache.zen = null; providerCache.groq = null; providerCache.openrouter = null; providerCache.openai = null; providerCache.gemini = null;
       if (runtimeVault.key && state.secretVault) persistSecrets();
       dispatchVaultChange();
       return true;
@@ -899,6 +1074,40 @@
     return { tasks: tasks, keptLocal: keptLocal, updated: updated, adopted: adopted };
   }
 
+  /* Cross-device approvals: a decision made on one device must survive a pull
+     of an older copy from another device. Union by id; a resolved status always
+     wins over pending; between two resolved copies the newest resolution wins. */
+  function approvalRank(a) {
+    var s = String(a && a.status || '');
+    if (s === 'pending') return 0;
+    if (s === 'blocked') return 1;
+    return 2; /* approved, rejected, undone */
+  }
+  function mergeApprovalSnapshots(localList, remoteList) {
+    var byId = {}, order = [], keptLocal = 0, resolvedKept = 0;
+    function add(x, fromLocal) {
+      if (!x || !x.id) return;
+      var cur = byId[x.id];
+      if (!cur) {
+        byId[x.id] = x; order.push(x.id);
+        if (fromLocal) keptLocal++;
+        return;
+      }
+      var rn = approvalRank(x), rc = approvalRank(cur);
+      if (rn > rc) {
+        if (fromLocal && rn === 2) resolvedKept++;
+        byId[x.id] = x;
+      } else if (rn === rc) {
+        var tn = Date.parse(x.resolvedAt || x.createdAt || 0) || 0;
+        var tc = Date.parse(cur.resolvedAt || cur.createdAt || 0) || 0;
+        if (tn > tc) byId[x.id] = x;
+      }
+    }
+    (remoteList || []).forEach(function (x) { add(x, false); });
+    (localList || []).forEach(function (x) { add(x, true); });
+    return { approvals: order.map(function (id) { return byId[id]; }), keptLocal: keptLocal, resolvedKept: resolvedKept };
+  }
+
   function applyRemoteBlob(j, reason) {
     return decryptState(j.blob).then(function (plain) {
       if (!plain || typeof plain !== 'object' || !plain.meta) throw new Error('النسخة البعيدة غير صالحة أو أن سر المزامنة مختلف.');
@@ -906,34 +1115,46 @@
       var backup = backupLocalState(reason || 'cloud');
       var currentVault = state.secretVault;
       var localTasks = Array.isArray(state.tasks) ? state.tasks.slice() : [];
+      var localApprovals = Array.isArray(state.approvals) ? state.approvals.slice() : [];
       state = mergeState(plain);
       var mergedTasks = mergeCloudTaskSnapshots(localTasks, state.tasks);
       state.tasks = mergedTasks.tasks;
+      var mergedApprovals = mergeApprovalSnapshots(localApprovals, state.approvals);
+      state.approvals = mergedApprovals.approvals;
       state.secretVault = currentVault; // remote sync never overwrites local keys
       settings.syncVersion = num(j.version, 0);
       saveSettings(); saveNow();
       /* If nothing local was merged on top of the remote copy, local == remote: do not echo it back. */
-      lastSyncedFingerprint = (mergedTasks.keptLocal === 0 && mergedTasks.updated === 0 && mergedTasks.adopted === 0)
+      lastSyncedFingerprint = (mergedTasks.keptLocal === 0 && mergedTasks.updated === 0 && mergedTasks.adopted === 0 &&
+        mergedApprovals.keptLocal === 0 && mergedApprovals.resolvedKept === 0)
         ? syncFingerprint() : null;
       logAudit('sync_conflict_applied', 'ceo', 'Cloud state applied; local backup kept at ' + backup.at +
         '; task snapshot keptLocal=' + mergedTasks.keptLocal + ', updated=' + mergedTasks.updated +
-        ', adoptedQueueIds=' + mergedTasks.adopted);
+        ', adoptedQueueIds=' + mergedTasks.adopted + '; approvals keptLocal=' + mergedApprovals.keptLocal +
+        ', resolvedKept=' + mergedApprovals.resolvedKept);
       return true;
     });
   }
 
+  function markSyncResult(ok, error) {
+    settings.lastSyncAt = ok ? nowIso() : (settings.lastSyncAt || '');
+    settings.lastSyncError = ok ? '' : String((error && error.message) || error || 'فشل غير معروف').slice(0, 300);
+    saveSettings();
+  }
   function syncPull(opts) {
     if (!syncConfigured()) return Promise.resolve({ configured: false });
+    var ep = syncEndpoint();
     if (opts && opts.keepMine) {
-      return secureRelay('state_get', { since: Number.MAX_SAFE_INTEGER }).then(function (j) {
-        settings.syncVersion = num(j.version, 0); saveSettings();
+      return secureRelay('state_get', { since: Number.MAX_SAFE_INTEGER }, ep).then(function (j) {
+        settings.syncVersion = num(j.version, 0); saveSettings(); markSyncResult(true);
         return { configured: true, applied: false, keptLocal: true, version: settings.syncVersion };
       });
     }
-    return secureRelay('state_get', { since: num(settings.syncVersion, 0) }).then(function (j) {
+    return secureRelay('state_get', { since: num(settings.syncVersion, 0) }, ep).then(function (j) {
       var previousVersion = num(settings.syncVersion, 0);
       var remoteVersion = num(j.version, 0);
       syncStats.polls++;
+      markSyncResult(true);
       if (remoteVersion <= previousVersion) {
         syncStats.pollsUnchanged++;
         return { configured: true, applied: false, version: previousVersion };
@@ -943,12 +1164,13 @@
       return applyRemoteBlob(j, 'sync_pull').then(function () {
         return { configured: true, applied: true, version: settings.syncVersion };
       });
-    });
+    }, function (e) { markSyncResult(false, e); throw e; });
   }
   function syncPush(opts) {
     if (!syncConfigured()) return Promise.resolve({ configured: false });
     var plain = syncableState();
     var fp = syncFingerprint();
+    var ep = syncEndpoint();
     /* Identical to what the server already has: sending 5 MB again only burns bandwidth and
        bumps the version, which makes every other device re-download it. */
     if (!(opts && opts.force) && fp === lastSyncedFingerprint) {
@@ -957,8 +1179,9 @@
     }
     return encryptState(plain).then(function (blob) {
       syncStats.pushes++;
-      return secureRelay('state_put', { blob: blob, expected: num(settings.syncVersion, 0) })
+      return secureRelay('state_put', { blob: blob, expected: num(settings.syncVersion, 0) }, ep)
         .then(function (j) {
+          markSyncResult(true);
           if (j.conflict && j.blob) {
             syncStats.conflicts++;
             return applyRemoteBlob(j, 'sync_push_conflict').then(function () { return { ok: true, conflict: true, applied: true, version: settings.syncVersion, rollbackAvailable: true }; });
@@ -966,9 +1189,29 @@
           if (isFinite(j.version)) { settings.syncVersion = num(j.version, 0); saveSettings(); }
           lastSyncedFingerprint = fp;
           return { ok: true, conflict: false, version: settings.syncVersion };
-        });
+        }, function (e) { markSyncResult(false, e); throw e; });
     });
   }
+  /* Explicit "test sync" button: push what this device has, then pull what the
+     server has. It reports both versions so a mismatch is visible, not guessed. */
+  function syncTest() {
+    var st = syncStatusInfo();
+    if (!st.enabled) return Promise.resolve({ ok: false, reason: 'disabled', message: 'المزامنة معطّلة: فعّلها من ⚙️ الإعدادات أولًا.' });
+    if (!st.configured) return Promise.resolve({ ok: false, reason: st.reason, message: st.reason === 'relay' ? 'لا يوجد عنوان Relay: الصق عنوان Relay في ⚙️ الإعدادات.' : (st.nextStep || 'المزامنة غير مكتملة الإعداد.') });
+    var pushed = null, pulled = null;
+    return syncPush({ force: true })
+      .then(function (r) { pushed = r; return syncPull(); })
+      .then(function (r) {
+        pulled = r;
+        return {
+          ok: true, pushed: pushed, pulled: pulled,
+          version: num(settings.syncVersion, 0),
+          message: '✅ اختبار المزامنة نجح — رُفع الإصدار ' + num(pushed && pushed.version, 0) + ' ثم سُحب الإصدار ' + num(pulled && pulled.version, 0) + '.'
+        };
+      })
+      .catch(function (e) { return { ok: false, pushed: pushed, pulled: pulled, message: '❌ فشل اختبار المزامنة: ' + (e && e.message || e) }; });
+  }
+
   function queueAdd(payload, kind, runAfter) {
     return secureRelay('queue_add', { payload: payload || {}, kind: kind || 'office-task', runAfter: runAfter || null });
   }
@@ -1013,7 +1256,7 @@
      state.secretVault; the PBKDF2-150k passphrase is never stored. After a
      reload the owner unlocks the vault in memory. Only an explicit disconnect
      deletes a key — opening a panel, testing, or reloading never does.       */
-  var SECRET_FIELDS = ['zenKey', 'groqKey', 'openrouterKey', 'relaySecret', 'syncSecret', 'discordWebhook'];
+  var SECRET_FIELDS = ['zenKey', 'groqKey', 'openrouterKey', 'openaiKey', 'geminiKey', 'relaySecret', 'syncSecret', 'discordWebhook'];
   var runtimeVault = { key: null, data: {} };
   var pendingVaultMigration = false;
   SECRET_FIELDS.forEach(function (field) {
@@ -1251,7 +1494,7 @@
     }).catch(function (e) { return { ok: false, error: e.message || 'كلمة المرور غير صحيحة.' }; });
   }
   var PROVIDER_SECRET_FIELDS = {
-    zen: 'zenKey', groq: 'groqKey', openrouter: 'openrouterKey', relay: 'relaySecret', sync: 'syncSecret', all: null
+    zen: 'zenKey', groq: 'groqKey', openrouter: 'openrouterKey', openai: 'openaiKey', gemini: 'geminiKey', relay: 'relaySecret', sync: 'syncSecret', all: null
   };
   function disconnectProvider(provider) {
     var field = Object.prototype.hasOwnProperty.call(PROVIDER_SECRET_FIELDS, provider) ? PROVIDER_SECRET_FIELDS[provider] : undefined;
@@ -1264,7 +1507,7 @@
       logAudit('provider_disconnected', 'owner', 'Provider disconnected', { provider: provider, field: field });
     }
     providerCache[provider] = null; providerCache[provider + 'At'] = 0;
-    if (typeof clearChatHealth === 'function') clearChatHealth(field === null ? null : (field === 'zenKey' ? 'zen' : field === 'groqKey' ? 'groq' : field === 'openrouterKey' ? 'openrouter' : provider));
+    if (typeof clearChatHealth === 'function') clearChatHealth(field === null ? null : (field === 'zenKey' ? 'zen' : field === 'groqKey' ? 'groq' : field === 'openrouterKey' ? 'openrouter' : field === 'openaiKey' ? 'openai' : field === 'geminiKey' ? 'gemini' : provider));
     if (field === null || !SECRET_FIELDS.some(function (f) { return Boolean(secret(f)); })) forgetVaultKey();
     return persistSecrets().then(function (r) { return { ok: true, fields: r.fields || [], removed: Boolean(r.removed) }; });
   }
@@ -1503,8 +1746,8 @@
     { id: 'zen', label: 'OpenCode Zen', field: 'zenKey', rx: null, keyUrl: 'https://opencode.ai/auth' },
     { id: 'huggingface', label: 'Hugging Face', field: null, rx: /^hf_[A-Za-z0-9]{20,}$/, keyUrl: 'https://huggingface.co/settings/tokens' },
     { id: 'anthropic', label: 'Anthropic', field: null, rx: /^sk-ant-[A-Za-z0-9_-]{16,}$/, keyUrl: 'https://console.anthropic.com/settings/keys' },
-    { id: 'gemini', label: 'Google Gemini', field: null, rx: /^AIza[0-9A-Za-z_-]{35}$/, keyUrl: 'https://aistudio.google.com/apikey' },
-    { id: 'openai', label: 'OpenAI', field: null, rx: /^sk-(?:proj-)?[A-Za-z0-9_-]{20,}$/, keyUrl: 'https://platform.openai.com/api-keys' }
+    { id: 'gemini', label: 'Google Gemini', field: 'geminiKey', rx: /^(AIza[0-9A-Za-z_-]{35}|AQ[0-9A-Za-z_-]{20,})$/, keyUrl: 'https://aistudio.google.com/apikey' },
+    { id: 'openai', label: 'OpenAI', field: 'openaiKey', rx: /^sk-(?:proj-)?[A-Za-z0-9_-]{20,}$/, keyUrl: 'https://platform.openai.com/api-keys' }
   ];
   function detectKeyProvider(value) {
     var v = String(value == null ? '' : value).trim();
@@ -2060,11 +2303,37 @@
     avail.forEach(function (id) { if (chain.indexOf(id) === -1) chain.push(id); });
     return chain;
   }
-  /* Drop models already known to be rate-limited; keep at least one candidate. */
+  /* Drop models already known to be rate-limited. Never fall back to a model
+     that is still in cooldown: the next provider is cheaper than a guaranteed
+     429, and the callers get an honest "all models cooling down" message. */
   function availableChain(agentId, availableIds, first, provider) {
     var full = fallbackChain(agentId, availableIds, first, provider);
-    var ok = full.filter(function (id) { return !isModelLimited(provider, id); });
-    return ok.length ? ok : full;
+    return full.filter(function (id) { return !isModelLimited(provider, id); });
+  }
+  /* Which models are still cooling down, and for how long, in one Arabic line. */
+  function modelCooldowns(provider) {
+    var now = Date.now(), out = [];
+    Object.keys(state.modelUsage || {}).forEach(function (k) {
+      var u = state.modelUsage[k];
+      if (!u || !(u.limitedUntil > now)) return;
+      if (String(k).indexOf(String(provider || '') + '::') !== 0) return;
+      out.push(String(k).split('::')[1] + ' (' + Math.max(1, Math.ceil((u.limitedUntil - now) / 60000)) + ' د)');
+    });
+    return out;
+  }
+  /* Every automatic model/provider switch is written down, not silent. */
+  function logModelFallback(fromProvider, fromModel, toProvider, toModel, reason) {
+    state.modelFallbackLog = Array.isArray(state.modelFallbackLog) ? state.modelFallbackLog : [];
+    state.modelFallbackLog.unshift({
+      at: nowIso(),
+      from: String(fromProvider || '') + (fromModel ? '/' + fromModel : ''),
+      to: toProvider ? String(toProvider) + (toModel ? '/' + toModel : '') : 'لا نموذج متاح',
+      reason: String(reason || '').slice(0, 240)
+    });
+    state.modelFallbackLog = state.modelFallbackLog.slice(0, 50);
+    logAudit('model_fallback', 'system', 'Model fallback: ' + (fromProvider || '?') + ' → ' + (toProvider || 'none') + ' — ' + String(reason || '').slice(0, 120));
+    saveState();
+    updateQuotaBadge();
   }
   function roleAssignments(availableIds, provider) {
     var out = {};

@@ -155,6 +155,31 @@
     }).catch(function () { return []; });
   }
 
+  /* Analysis must start from the first crawled batch, not after the whole
+     inventory. Apps, tools, academy and services are the sellable surface, so
+     they are crawled first; translated copies and duplicates are dropped. */
+  function apUrlPriority(url) {
+    var path = '';
+    try { path = new URL(url).pathname.toLowerCase(); } catch (e) { return 60; }
+    if (/^\/(apps|tools|academy|services)(\/|$)/.test(path)) return 0;
+    if (path === '/' || path === '/index.html') return 5;
+    if (/^\/(projects|pages|games|discover|catalog)(\/|$)/.test(path)) return 10;
+    if (/^\/(about|contact|pricing|blog|hub|world)(\/|$)/.test(path)) return 20;
+    return 50;
+  }
+  function apPrioritizeInventory(urls) {
+    var seen = {}, out = [];
+    (urls || []).forEach(function (u) {
+      var v = String(u || '');
+      if (!v || seen[v]) return;
+      try { if (APEngine.isLocaleCopy(new URL(v).pathname)) return; } catch (e) { /* keep it */ }
+      seen[v] = true; out.push(v);
+    });
+    return out.map(function (u, i) { return { u: u, i: i, p: apUrlPriority(u) }; })
+      .sort(function (x, y) { return x.p - y.p || x.i - y.i; })
+      .map(function (x) { return x.u; });
+  }
+
   function apSiteInventoryUrls(site) {
     var origin = apSiteOrigin(site), candidates = [origin + 'sitemap.xml', origin + 'sitemap_index.xml', origin + 'sitemap-index.xml'];
     return fetchTextWithTimeout(origin + 'robots.txt', 9000, { Accept: 'text/plain' }).then(function (robots) {
@@ -268,6 +293,12 @@
           candidateMeta.summary = String(page.description || page.text || '').slice(0, 1200);
           delete candidateMeta.text;
           scan.records.push(candidateMeta);
+          /* Queue the candidate for analysis immediately: the office must not
+             wait for all 13k links before the first analyzed page. */
+          if (!a.everAnalyzed[candidateMeta.url] && !(a.projects || []).some(function (p) { return p.url === candidateMeta.url; })) {
+            a.projects = a.projects || [];
+            a.projects.push({ title: candidateMeta.title, url: candidateMeta.url, summary: String(candidateMeta.summary || '').slice(0, 1800) });
+          }
         }
         (page.links || []).forEach(function (link) {
           var next = APEngine.normalizeUrl ? APEngine.normalizeUrl(link.href, origin) : '';
@@ -301,13 +332,12 @@
     apLog('أبدأ جرد الموقع كاملاً عبر Sitemap وروابط الصفحات الداخلية: ' + site, 'info');
     return apSiteInventoryUrls(site).then(function (inventory) {
       var origin = apSiteOrigin(site), queued = {};
-      var queue = inventory.urls.filter(function (u) {
-        var n = APEngine.normalizeUrl ? APEngine.normalizeUrl(u, origin) : '';
-        if (!n || queued[n]) return false;
-        queued[n] = true; return true;
-      });
+      var queue = apPrioritizeInventory(inventory.urls.map(function (u) {
+        return APEngine.normalizeUrl ? APEngine.normalizeUrl(u, origin) : u;
+      }).filter(Boolean));
+      queue.forEach(function (u) { queued[u] = true; });
       a.scan = { site: site, source: inventory.source, queue: queue, cursor: 0, queued: queued,
-        records: [], failed: [], retryPass: 0, scanned: 0, pageCount: 0, complete: false, startedAt: nowIso(), inFlight: null };
+        records: [], failed: [], retryPass: 0, scanned: 0, pageCount: 0, complete: false, startedAt: nowIso(), inFlight: null, localeFiltered: true };
       a.projects = [];
       a.projectAssessments = a.projectAssessments || {};
       saveNow();
@@ -316,41 +346,27 @@
     });
   }
 
-  function apParseSearchHtml(html, query) {
-    var doc = new DOMParser().parseFromString(String(html || ''), 'text/html'), out = [], seen = {};
-    var anchors = doc.querySelectorAll('a.result__a, a[data-testid="result-title-a"], a[href]');
-    Array.prototype.forEach.call(anchors, function (a) {
-      var href = a.getAttribute('href') || '';
-      var title = (a.textContent || '').replace(/\s+/g, ' ').trim();
-      if (!title || title.length < 3) return;
-      try {
-        var u = new URL(href, 'https://html.duckduckgo.com/');
-        if ((u.hostname === 'duckduckgo.com' || u.hostname.endsWith('.duckduckgo.com')) && u.searchParams.has('uddg')) href = u.searchParams.get('uddg');
-        var parsed = new URL(href);
-        if (!/^https?:$/.test(parsed.protocol) || /duckduckgo\.com|google\.com\/search|bing\.com\/search/i.test(parsed.hostname)) return;
-        parsed.hash = ''; href = parsed.href;
-      } catch (_) { return; }
-      if (seen[href]) return;
-      seen[href] = true;
-      var box = a.closest('.result') || a.parentElement;
-      var sn = box && box.querySelector('.result__snippet, [data-testid="result-snippet"]');
-      out.push({ title: title.slice(0, 120), url: href, snippet: String(sn && sn.textContent || query || '').replace(/\s+/g, ' ').trim().slice(0, 260) });
-    });
-    return out.slice(0, 12);
-  }
-
   function apSearchResults(query) {
     var q = String(query || '').trim();
     if (!q) return Promise.resolve([]);
-    var url = 'https://html.duckduckgo.com/html/?q=' + encodeURIComponent(q);
-    return fetchTextWithTimeout(url, 18000, { Accept: 'text/html' }).then(function (html) {
-      var rows = apParseSearchHtml(html, q);
+    /* html.duckduckgo.com sends no CORS headers, so a direct browser fetch
+       always fails. The Jina reader is tried first, then the DuckDuckGo
+       instant-answer API (which does allow CORS). */
+    var reader = 'https://r.jina.ai/http://html.duckduckgo.com/html/?q=' + encodeURIComponent(q);
+    return fetchTextWithTimeout(reader, 25000, { Accept: 'text/plain' }).then(function (text) {
+      var rows = APEngine.parseMarkdownSearchResults ? APEngine.parseMarkdownSearchResults(text, q) : [];
       if (rows.length) return rows;
-      throw new Error('لا توجد نتائج HTML قابلة للاستخراج');
+      throw new Error('لا توجد نتائج من قارئ البحث');
     }).catch(function () {
-      var reader = 'https://r.jina.ai/http://html.duckduckgo.com/html/?q=' + encodeURIComponent(q);
-      return fetchTextWithTimeout(reader, 25000, { Accept: 'text/plain' }).then(function (text) {
-        return APEngine.parseMarkdownSearchResults ? APEngine.parseMarkdownSearchResults(text, q) : [];
+      var api = 'https://api.duckduckgo.com/?q=' + encodeURIComponent(q) + '&format=json&no_html=1&skip_disambig=1';
+      return fetchTextWithTimeout(api, 15000, { Accept: 'application/json' }).then(function (raw) {
+        var j = JSON.parse(raw), out = [];
+        if (j && j.AbstractURL) out.push({ title: String(j.Heading || q).slice(0, 120), url: j.AbstractURL, snippet: String(j.AbstractText || '').slice(0, 260) });
+        (j && Array.isArray(j.RelatedTopics) ? j.RelatedTopics : []).forEach(function (t) {
+          if (out.length >= 12 || !t || !t.FirstURL) return;
+          out.push({ title: String(t.Text || t.FirstURL).slice(0, 120), url: t.FirstURL, snippet: String(t.Text || '').slice(0, 260) });
+        });
+        return out;
       }).catch(function () { return []; });
     });
   }
@@ -446,9 +462,11 @@
     var a = apState(), agent = getAgent('web-research-team');
     apLog('أحلّل المشروع: ' + p.title + ' (' + (Object.keys(a.projectAssessments).length + 1) + '/' + a.scan.candidateCount + ')');
     a.currentProjectUrl = p.url; saveNow();
+    var pageText = '';
     return fetchPage(p.url).catch(function () {
       return { url: p.url, title: p.title, description: p.summary, headings: [], links: [], text: p.summary };
     }).then(function (page) {
+      pageText = String(page.text || '');
       var prompt = 'قيّم هذا المشروع التجاري بالاعتماد على الصفحة نفسها فقط، ثم جهّز طريقة بيع قابلة للتنفيذ. أعد JSON صالحاً فقط. لا تخترع مبيعات أو أسعاراً أو تكاليف. إذا لم يوجد نص صريح يثبت السعر والتكلفة فاجعل estimatedGrossProfitUsd=null وprofitEvidence فارغاً. الأرقام التالية تقييم نسبي من 0 إلى 100 وليست أرباحاً محققة: revenueClarity, readiness, marginPotential, audienceReach, evidenceStrength, deliveryEase. readinessLabel من: جاهز للبيع، يحتاج تخصيصاً، قيد التطوير، غير واضح. أخرج البنية: {"offer":"...","audience":"...","revenueClarity":0,"readiness":0,"marginPotential":0,"audienceReach":0,"evidenceStrength":0,"deliveryEase":0,"readinessLabel":"...","publishedPriceUsd":null,"estimatedGrossProfitUsd":null,"profitEvidence":"","confidence":0,"channels":["..."],"queries":["بحث عن شركات/أنشطة حقيقية محتملة كعملاء مع معلومات اتصال عامة"],"outreach":"مسودة فقط لا ترسلها","post":"مسودة فقط لا تنشرها","why":"سبب التقييم مع الدليل"}.\n\n' +
         'الهدف: ' + (a.goal || 'تحقيق مبيعات وربح من منتجات الموقع') + '\nالمشروع: ' + p.title + '\n' + pageContext(page);
       return aiGenerate({ agentId: agent ? agent.id : 'web-research-team', messages: [{ role: 'user', text: prompt }], _urlDone: true });
@@ -463,7 +481,7 @@
       };
       var score = APEngine.profitabilityScore ? APEngine.profitabilityScore(parts) : num(j.fit, 0);
       var evidence = String(j.profitEvidence || '').trim();
-      var evidenceVerified = Boolean(evidence && String(page.text || '').indexOf(evidence) !== -1);
+      var evidenceVerified = Boolean(evidence && pageText.indexOf(evidence) !== -1);
       var gross = evidenceVerified && j.estimatedGrossProfitUsd != null && isFinite(Number(j.estimatedGrossProfitUsd))
         ? Number(j.estimatedGrossProfitUsd) : null;
       var publishedPrice = evidenceVerified && j.publishedPriceUsd != null && isFinite(Number(j.publishedPriceUsd))
@@ -544,8 +562,12 @@
     /* A key and a model catalogue are not proof that chat generation works.
        Once a provider has failed a real chat probe, pause duties instead of
        repeatedly pretending that the employee can work. Auto mode can still
-       choose another configured provider whose chat health is usable. */
-    return providerConfigured(m) && (typeof chatUsable !== 'function' || chatUsable(m));
+       choose another configured provider whose chat health is usable.
+       Duties also pause until a completion has actually proven the selected
+       provider (probe or a successful chat), so a saved-but-untested key
+       yields one honest "waiting for a proven model" instead of failures. */
+    return providerConfigured(m) && (typeof chatUsable !== 'function' || chatUsable(m)) &&
+      (typeof providerLiveProven !== 'function' || providerLiveProven(m));
   }
   function apCycle() {
     var a = apState();
@@ -565,8 +587,9 @@
     var todo = a.projects.filter(function (p) { return !a.analyzed[p.url]; })[0];
     var job;
     if (!a.scan) job = apDiscover();
-    else if (!a.scan.complete) job = apContinueDiscovery();
+    /* Analyze what the first batch already produced before crawling the rest. */
     else if (todo) job = apAnalyze(todo);
+    else if (!a.scan.complete) job = apContinueDiscovery();
     else if (a.projects.length && a.sinceReport > 0) {
       job = apSummarize().then(function () {
         a.sinceReport = 0; a.projects = []; a.scan = null; a.roundDone = true; saveNow();
