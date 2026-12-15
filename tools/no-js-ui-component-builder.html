@@ -176,21 +176,27 @@ ${inner}
 </div>`;
 }
 function render(){
-var type=comp.value;
-var title=titleEl.value.trim()||'عنوان المكوّن';
-var arr=getItems();
-var accent=accentEl.value;
-var r=parseInt(radiusEl.value,10);
-if(isNaN(r)){r=0;}
-var dir=dirEl.value;
-var css=cssFor(type,accent,r,dir,arr.length);
-var html=htmlFor(type,title,arr);
-preview.innerHTML=`<style>${css}</style>${html}`;
-codeEl.textContent=`${html}
+  var type=comp.value;
+  var title=titleEl.value.trim()||'عنوان المكوّن';
+  var arr=getItems();
+  var accent=/^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/.test(accentEl.value)?accentEl.value:'#2563eb';
+  var r=parseInt(radiusEl.value,10);
+  if(isNaN(r)){r=0;}
+  var dir=dirEl.value==='ltr'?'ltr':'rtl';
+  var css=cssFor(type,accent,r,dir,arr.length);
+  var html=htmlFor(type,title,arr);
+  preview.replaceChildren();
+  var styleEl=document.createElement('style');
+  styleEl.textContent=css;
+  preview.appendChild(styleEl);
+  var parsed=new DOMParser().parseFromString('<body>'+html+'</body>','text/html');
+  var nodes=Array.from(parsed.body.childNodes);
+  for(var n=0;n<nodes.length;n++){preview.appendChild(document.importNode(nodes[n],true));}
+  codeEl.textContent=`${html}
 
 <style>
 ${css}</style>`;
-statusEl.textContent='';
+  statusEl.textContent='';
 }
 comp.addEventListener('change',render);
 titleEl.addEventListener('input',render);
