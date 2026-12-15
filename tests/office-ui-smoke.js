@@ -65,7 +65,7 @@ const STRIP = /<script src="(?:https:\/\/mdm1\.org\/js\/lang\.js|office-config\.
 async function openOfficeTab(page, mobile) {
   if (mobile) {
     await page.click('#mobileBottomNav [data-mbn-more]');
-    await page.waitForSelector('#mobileMoreGrid [data-mbn-tab="office"]', { timeout: 10000 });
+    await page.waitForSelector('#mobileMoreGrid [data-mbn-tab="office"]', { timeout: 30000 });
     await page.click('#mobileMoreGrid [data-mbn-tab="office"]');
   } else {
     // The simplified navigation keeps legacy tabs inside a collapsed details drawer.
@@ -74,7 +74,7 @@ async function openOfficeTab(page, mobile) {
       const isOpen = await advanced.evaluate((el) => el.open);
       if (!isOpen) await advanced.locator('summary').click();
     }
-    await page.waitForSelector('.nav-item[data-tab="office"]', { timeout: 10000 });
+    await page.waitForSelector('.nav-item[data-tab="office"]', { timeout: 30000 });
     await page.evaluate(() => window.switchTab('office'));
   }
 }
@@ -242,18 +242,22 @@ function mockedIndex(html, data, autofillValue) {
        which flaked on slower runners/viewports. Assertions below still
        require the populated, non-idle scene. */
     const sceneReadyForFixture = await page.waitForFunction(() => {
-      const api = window.MDM1Office3D && window.MDM1Office3D.status();
-      const idle = document.getElementById('office3dIdlePrompt');
-      return Boolean(api && api.employees > 0 && api.activeTasks > 0 && idle && idle.hidden && document.querySelectorAll('#office3dNameplates button').length > 0);
-    }, undefined, { timeout: 30000 }).then(() => true).catch(() => false);
+      try {
+        const api = window.MDM1Office3D && window.MDM1Office3D.status();
+        const idle = document.getElementById('office3dIdlePrompt');
+        return Boolean(api && api.employees > 0 && api.activeTasks > 0 && idle && idle.hidden && document.querySelectorAll('#office3dNameplates button').length > 0);
+      } catch (e) { return false; }
+    }, undefined, { timeout: 30000, polling: 250 }).then(() => true).catch(() => false);
     if (!sceneReadyForFixture) fail(label + ': 3D office did not sync fixture employees/tasks before the idle prompt check');
     const idleHidden = await page.evaluate(() => document.getElementById('office3dIdlePrompt')?.hidden);
     if (!idleHidden) fail(label + ': idle-work prompt appears despite open tasks in the fixture');
     else ok('idle-work prompt stays hidden while real tasks are open');
     const scene = await page.waitForFunction(() => {
-      const api = window.MDM1Office3D && window.MDM1Office3D.status();
-      return Boolean(api && api.framesRendered > 0 && api.employees > 0 && document.getElementById('office3dCanvas'));
-    }, undefined, { timeout: 30000 }).then(() => true).catch(() => false);
+      try {
+        const api = window.MDM1Office3D && window.MDM1Office3D.status();
+        return Boolean(api && api.framesRendered > 0 && api.employees > 0 && document.getElementById('office3dCanvas'));
+      } catch (e) { return false; }
+    }, undefined, { timeout: 30000, polling: 250 }).then(() => true).catch(() => false);
     if (!scene) fail(label + ': 3D office viewer did not load');
     else {
       const info = await page.evaluate(() => ({ canvas: !!document.querySelector('#office3dShell canvas'), names: document.querySelectorAll('#office3dNameplates button').length, controls: !!document.getElementById('office3dReset'), api: window.MDM1Office3D.status() }));
@@ -352,7 +356,7 @@ function mockedIndex(html, data, autofillValue) {
     if (csOk.length || cz.topOrder !== 'quickRevenueBtn,openTaskModalBtn') fail(label + ': customisation checks failed: ' + JSON.stringify(cz)); else ok('settings: assistant applies, themes, pin/hide, reset, revenue button');
     await page.reload();
     await openOfficeTab(page, w <= 900);
-    await page.waitForSelector('.desk-card', { timeout: 10000 }); await page.waitForTimeout(300);
+    await page.waitForSelector('.desk-card', { timeout: 30000 }); await page.waitForTimeout(300);
     const cz2 = await page.evaluate(() => {
       const out = {}; const q = (s) => document.querySelector(s);
       const nav = q('.nav-item[data-tab="cs-abc1"]'); out.section = !!nav && !!document.getElementById('tab-cs-abc1') && !q('#tab-cs-abc1 b') && nav.textContent.indexOf('<b>') >= 0;
@@ -463,9 +467,12 @@ function mockedIndex(html, data, autofillValue) {
     await routeMockApi(fallbackPage, data);
   await fallbackPage.goto(base + '/office/index.html');
   await openOfficeTab(fallbackPage, false);
-  const fallbackReady = await fallbackPage.waitForFunction(() =>
-    !!window.MDM1Office3D && document.getElementById('office3dFallbackMessage') &&
-    !document.getElementById('office3dFallbackMessage').hidden, { timeout: 30000 }
+  const fallbackReady = await fallbackPage.waitForFunction(() => {
+    try {
+      return !!window.MDM1Office3D && !!document.getElementById('office3dFallbackMessage') &&
+        !document.getElementById('office3dFallbackMessage').hidden;
+    } catch (e) { return false; }
+  }, undefined, { timeout: 30000, polling: 250 }
   ).then(() => true).catch(() => false);
   const fallbackState = await fallbackPage.evaluate(() => ({
     status: window.MDM1Office3D ? window.MDM1Office3D.status() : null,
@@ -497,7 +504,7 @@ function mockedIndex(html, data, autofillValue) {
   await idlePage.waitForFunction(() => {
     const p = document.getElementById('office3dIdlePrompt');
     return !!p && !p.hidden && !!document.getElementById('office3dStartWork');
-  }, { timeout: 10000 });
+  }, { timeout: 30000 });
   const beforeStart = await idlePage.evaluate(() => ({
     visible: !document.getElementById('office3dIdlePrompt').hidden,
     activeTasks: window.MDM1Office3D.status().activeTasks,

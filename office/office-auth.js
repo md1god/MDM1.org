@@ -169,9 +169,11 @@
     var payload = jwtPayload(state.session && state.session.access_token) || {};
     return String(payload.sub || (state.user && state.user.id) || '');
   }
+  var loadUserRetried = false;
   function loadUser() {
     if (!state.session || !state.session.access_token) return Promise.resolve(null);
     return api('/user', { token: state.session.access_token }).then(function (user) {
+      loadUserRetried = false;
       state.user = user || null;
       state.factors = Array.isArray(user && user.factors) ? user.factors : [];
       state.error = null;
@@ -179,6 +181,26 @@
       emit();
       return user;
     }).catch(function (e) {
+      /* A 401 here usually means the access token expired or was rotated by
+         another device. If a refresh token survives, refresh once and retry
+         instead of discarding the whole signed-in session. */
+      if ((e.status === 401 || e.status === 403) && state.session && state.session.refresh_token && !loadUserRetried) {
+        loadUserRetried = true;
+        return api('/token?grant_type=refresh_token', {
+          method: 'POST',
+          body: { refresh_token: state.session.refresh_token }
+        }).then(function (s) {
+          return adoptSession(s, true);
+        }).then(function () {
+          return loadUser();
+        }).catch(function () {
+          loadUserRetried = false;
+          clearSession();
+          state.error = 'انتهت جلسة الحساب — سجّل الدخول مجدداً.';
+          emit();
+          return null;
+        });
+      }
       if (e.status === 401 || e.status === 403) {
         clearSession();
         state.error = 'انتهت جلسة الحساب — سجّل الدخول مجدداً.';

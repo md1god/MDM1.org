@@ -3,7 +3,7 @@
 */
 (function () {
   'use strict';
-  var VERSION = '20261215pwa197';
+  var VERSION = '20261215pwa200';
   var CACHE = 'mdm1-office-pwa-' + VERSION;
   var CORE = [
     './?v=' + VERSION, './index.html?v=' + VERSION, './styles.css?v=' + VERSION,
@@ -78,13 +78,24 @@
     }
 
     if (!STATIC.test(url.pathname)) return;
+    /* Daily JSON reports (asset status, steward, auto-fix, promo packs) must
+       stay fresh: never serve them stale from cache. */
+    if (url.pathname.indexOf('/data/') !== -1) return;
+    /* Stale-while-revalidate: a cached copy is returned immediately (this is
+       what makes repeat opens on the phone fast) while a background fetch
+       refreshes the cache for the next load. Versioned asset URLs (?v=)
+       change on every deploy, so a new version still fetches fresh. */
     event.respondWith(caches.open(CACHE).then(function (cache) {
       return cache.match(req).then(function (hit) {
         var network = fetch(req).then(function (res) {
           if (res && res.status === 200) cache.put(req, res.clone());
           return res;
         }).catch(function () { return hit || Response.error(); });
-        return network.catch(function () { return hit || Response.error(); });
+        if (hit) {
+          event.waitUntil(network.catch(function () {}));
+          return hit;
+        }
+        return network;
       });
     }));
   });

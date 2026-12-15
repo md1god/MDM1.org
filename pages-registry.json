@@ -14563,5 +14563,67 @@
     "title": "مولّد مكوّنات واجهة تعمل بدون جافاسكربت",
     "date": "2026-12-15T07:00:00.000Z",
     "kind": "tool"
+  },
+  {
+    "slug": "../tools/wifi-qr-code-generator",
+    "title": "GuestWifiQR",
+    "date": "2026-12-15T07:00:00.000Z",
+    "kind": "tool"
+  },
+  {
+    "number": 917,
+    "slug": "917",
+    "title": "PyPartForge — خطة مشروع كاملة",
+    "date": "2026-12-15T13:00:40.373Z",
+    "scoutId": "15ad1106d7",
+    "langs": [
+      "ar",
+      "en",
+      "es",
+      "pt",
+      "id",
+      "tr",
+      "fr",
+      "de",
+      "hi",
+      "ru"
+    ]
+  },
+  {
+    "number": 918,
+    "slug": "918",
+    "title": "VintageSnap — خطة مشروع كاملة",
+    "date": "2026-12-15T13:13:28.415Z",
+    "scoutId": "f372984411",
+    "langs": [
+      "ar",
+      "en",
+      "es",
+      "pt",
+      "id",
+      "tr",
+      "fr",
+      "de",
+      "hi",
+      "ru"
+    ]
+  },
+  {
+    "number": 919,
+    "slug": "919",
+    "title": "PartBuild — خطة مشروع كاملة",
+    "date": "2026-12-15T13:37:50.932Z",
+    "scoutId": "22a1aeef5b",
+    "langs": [
+      "ar",
+      "en",
+      "es",
+      "pt",
+      "id",
+      "tr",
+      "fr",
+      "de",
+      "ru"
+    ]
   }
 ]

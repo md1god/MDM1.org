@@ -68,7 +68,17 @@ def page_facts(url):
     heads = [html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", h)).strip()) for h in re.findall(r"<h[12][^>]*>(.*?)</h[12]>", raw, re.S | re.I)][:6]
     if not title or not desc:
         return None
-    return {"url": url, "title": title[:120], "description": desc[:400], "headings": [h for h in heads if h][:6]}
+    # Real product imagery for image-first platforms (Instagram/Pinterest):
+    # the page's own og:image, falling back to the shared site card.
+    image = ""
+    m = re.search(r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']*)', raw, re.I)
+    if m:
+        image = html.unescape(m.group(1)).strip()
+    if image.startswith("/"):
+        image = SITE + image
+    if not image.startswith("http"):
+        image = SITE + "/images/og-card.jpg"
+    return {"url": url, "title": title[:120], "description": desc[:400], "headings": [h for h in heads if h][:6], "image": image}
 
 
 def order_key(url):
@@ -104,10 +114,10 @@ PROMPT = """أنت مسوّق محترف لموقع mdm1.org. اكتب حزمة 
 - اللغة عربية بسيطة وجذابة، وبدون مبالغة أو وعود أرباح.
 - نص X لا يزيد عن 230 حرفاً.
 - أعد JSON فقط بهذا الشكل:
-{{"x":"","linkedin":"","facebook":"","telegram":"","instagram":"","tiktok":{{"caption":"","hashtags":["",""],"script":"سكربت فيديو 20-30 ثانية: جملة افتتاحية، 3 نقاط، دعوة للفعل"}},"offer":"عرض خدمة: إعداد مخصص للمنتج باسم نشاط العميل + تركيب + تدريب + دعم، بدون ادعاء اشتراك SaaS","outreach":"رسالة تواصل قصيرة لصاحب نشاط محتمل"}}
+{{"x":"","linkedin":"","facebook":"","telegram":"","instagram":"","github":"","tiktok":{{"caption":"","hashtags":["",""],"script":"سكربت فيديو 20-30 ثانية: جملة افتتاحية، 3 نقاط، دعوة للفعل"}},"offer":"عرض خدمة: إعداد مخصص للمنتج باسم نشاط العميل + تركيب + تدريب + دعم، بدون ادعاء اشتراك SaaS","outreach":"رسالة تواصل قصيرة لصاحب نشاط محتمل"}}
 """
 
-REQUIRED = ["x", "linkedin", "facebook", "telegram", "instagram", "offer", "outreach"]
+REQUIRED = ["x", "linkedin", "facebook", "telegram", "instagram", "github", "offer", "outreach"]
 
 
 def template_posts(facts):
@@ -119,6 +129,7 @@ def template_posts(facts):
         "facebook": "%s\n\n%s" % (t, d),
         "telegram": "%s\n\n%s" % (t, d),
         "instagram": "%s\n\n%s\n\n#mdm1" % (t, short),
+        "github": "%s\n\n%s\n\nجرّبه مجاناً على mdm1.org." % (t, d),
         "tiktok": {"caption": "%s — %s" % (t, short[:120]), "hashtags": ["#mdm1", "#أدوات"], "script": "افتتاحية: هل تحتاج %s؟ ثم اعرض 3 مزايا من الصفحة ثم ادعُ المشاهد لزيارة الرابط." % t},
         "offer": "إعداد مخصص لـ«%s» باسم نشاطك وشعارك مع التركيب والتدريب والدعم." % t,
         "outreach": "مرحباً، لدينا أداة «%s» تعمل مباشرة في المتصفح. يمكنني إعدادها لنشاطك وتدريبك عليها. هل يناسبك عرض سريع؟" % t,
@@ -141,7 +152,7 @@ def clean(p, facts):
     out = {k: re.sub(r"\s+", " ", p[k]).strip() if k in ("x",) else p[k].strip() for k in REQUIRED}
     tail = " " + link + " " + site
     out["x"] = (out["x"][:max(0, 240 - len(tail))].rstrip() + tail).strip()
-    for k in ("linkedin", "facebook", "telegram", "instagram"):
+    for k in ("linkedin", "facebook", "telegram", "instagram", "github"):
         out[k] = out[k].rstrip() + "\n\n" + link + "\n" + site
     tt = p["tiktok"]
     tags = [("#" + str(h).lstrip("#")).replace(" ", "") for h in (tt.get("hashtags") or []) if str(h).strip()][:8]
@@ -179,9 +190,10 @@ def telegram(chat, text):
 def pack_text(item):
     p = item["posts"]
     return ("📣 حزمة نشر اليوم — %s\n%s\n\n"
-            "𝕏:\n%s\n\nلينكدإن:\n%s\n\nفيسبوك:\n%s\n\nإنستجرام:\n%s\n\nتيك توك (وصف):\n%s %s\n\nسكربت الفيديو:\n%s\n\nعرض خدمة:\n%s\n\nرسالة تواصل:\n%s") % (
+            "𝕏:\n%s\n\nلينكدإن:\n%s\n\nفيسبوك:\n%s\n\nإنستجرام:\n%s\n\nتيك توك (وصف):\n%s %s\n\nسكربت الفيديو:\n%s\n\nعرض خدمة:\n%s\n\nرسالة تواصل:\n%s\n\n🖼 صورة المنشور:\n%s") % (
         item["title"], item["url"], p["x"], p["linkedin"], p["facebook"], p["instagram"],
-        p["tiktok"]["caption"], " ".join(p["tiktok"]["hashtags"]), p["tiktok"]["script"], item["offer"], item["outreach"])
+        p["tiktok"]["caption"], " ".join(p["tiktok"]["hashtags"]), p["tiktok"]["script"], item["offer"], item["outreach"],
+        item.get("image") or (SITE + "/images/og-card.jpg"))
 
 
 def slot_of(item):
@@ -216,6 +228,7 @@ def main():
         posts, source = generate(facts)
         offer, outreach = posts.pop("offer"), posts.pop("outreach")
         item = {"date": day, "slot": slot, "url": facts["url"], "title": facts["title"], "description": facts["description"],
+                "image": facts.get("image") or (SITE + "/images/og-card.jpg"),
                 "posts": posts, "offer": offer, "outreach": outreach, "source": source, "telegram": {}}
         if os.environ.get("DRY_RUN") != "1":
             item["telegram"]["owner"] = telegram(os.environ.get("TELEGRAM_CHAT_ID"), pack_text(item))

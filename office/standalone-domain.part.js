@@ -2031,7 +2031,8 @@
       var lastLive = settings.lastProviderMode === mode && settings.lastModel && allIds.indexOf(settings.lastModel) !== -1
         ? settings.lastModel : '';
       var localLive = mode === 'local' && Boolean((WEBLLM && WEBLLM.engine && WEBLLM.modelId) || (typeof CPU !== 'undefined' && CPU.key));
-      var providerLive = mode !== 'demo' && (mode === 'local' ? localLive : Boolean(lastLive && listing.connected && chatUsable(mode)));
+      var healthLive = mode !== 'demo' && mode !== 'local' && typeof providerLiveProven === 'function' && providerLiveProven(mode);
+      var providerLive = mode !== 'demo' && (mode === 'local' ? localLive : Boolean(chatUsable(mode) && (healthLive || (lastLive && listing.connected))));
       var connected = providerLive;
       var degraded = configured && !connected;
       var modelLabel = (localLive && typeof CPU !== 'undefined' && CPU.key ? CPU_MODELS[CPU.key].name : '') || lastLive || settings.modelOverrides['*'] || free[0] || (allIds.length ? allIds[0] : '—');

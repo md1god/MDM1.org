@@ -6,6 +6,7 @@ import daily_promo as dp  # noqa: E402
 
 GOOD = {"x": "أداة مفيدة لإدارة العملاء والفواتير بسهولة", "linkedin": "منشور لينكدإن عن الأداة وفوائدها", "facebook": "منشور فيسبوك عن الأداة وفوائدها",
         "telegram": "منشور تليجرام عن الأداة وفوائدها", "instagram": "منشور إنستجرام عن الأداة وفوائدها",
+        "github": "منشور جيت هب عن الأداة وفوائدها للـ pull requests",
         "tiktok": {"caption": "وصف تيك توك", "hashtags": ["أدوات", "#mdm1"], "script": "سكربت قصير"},
         "offer": "إعداد مخصص مع تركيب وتدريب ودعم", "outreach": "مرحباً، هل يناسبك عرض سريع للأداة؟"}
 
@@ -25,6 +26,8 @@ class Promo(unittest.TestCase):
         f = dp.pick_product([], "2026-11-28")
         self.assertTrue(f and f["url"].startswith("https://mdm1.org/") and f["title"] and f["description"])
         self.assertTrue(dp.local_file(f["url"]))
+        # every pack carries a real product image (page og:image or the site card)
+        self.assertTrue(f.get("image", "").startswith("https://mdm1.org/"), f.get("image"))
 
     def test_rotation_avoids_recent(self):
         a = dp.pick_product([], "d1")
@@ -41,7 +44,7 @@ class Promo(unittest.TestCase):
         self.assertLessEqual(len(posts["x"].replace(f["url"], "").replace(site, "")) + 46, 280)
         self.assertIn(f["url"], posts["x"])
         self.assertTrue(posts["x"].endswith(site))
-        for k in ("linkedin", "facebook", "telegram", "instagram"):
+        for k in ("linkedin", "facebook", "telegram", "instagram", "github"):
             self.assertIn(f["url"], posts[k])
             self.assertIn(site, posts[k])
         self.assertIn(site, posts["tiktok"]["caption"])
@@ -66,6 +69,8 @@ class Promo(unittest.TestCase):
         self.assertEqual([i.get("slot") for i in data["items"]], [1, 2, 3])
         self.assertEqual({i["date"] for i in data["items"]}, {"2026-11-28"})
         self.assertEqual(len({i["url"] for i in data["items"]}), 3)
+        for i in data["items"]:
+            self.assertTrue(str(i.get("image") or "").startswith("https://mdm1.org/"), i.get("image"))
         self.assertEqual(dp.main(), 0)
         self.assertEqual(self.tmp.read_text(encoding="utf-8"), first)
         os.environ["PROMO_DATE"] = "2026-11-29"

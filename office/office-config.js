@@ -7,7 +7,7 @@
 window.OFFICE_CONFIG = {
   officeName: 'Core CEO',
   /* Local brand image copied into office/ (public, no secrets). */
-  brandImage: 'app-logo.webp?v=20261215pwa197',
+  brandImage: 'app-logo.webp?v=20261215pwa200',
 
   /* Private page gate. The passphrase itself is never stored — only its hash. */
   /* No office password/PIN screen: data stays in this browser (and the encrypted key vault),
@@ -38,6 +38,13 @@ window.OFFICE_CONFIG = {
      (see standalone-core.part.js). The deleted 2026-12-06 Supabase default is
      cleared on load and never shipped. */
   sync: { url: '', relayUrl: 'https://office-relay.dido599999.workers.dev', enabled: false },
+
+  /* Vault device-recall: after the first unlock on a device, the vault key
+     (a non-extractable CryptoKey in IndexedDB, never plaintext) is remembered
+     so updates/reloads do not ask for the vault password and provider keys
+     again. The owner can turn this off anytime from the connection panel
+     (تذكّر الخزنة على هذا الجهاز). */
+  vault: { rememberDevice: true },
 
   /* Public Supabase Auth settings. The publishable key is safe in a static
      page; it is not a service-role key. Google/email sign-in is an extra
