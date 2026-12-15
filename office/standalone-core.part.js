@@ -113,6 +113,9 @@
        extractable=false and is stored as a CryptoKey in IndexedDB, so no raw
        key bytes ever appear in localStorage or in exported state. */
     vaultRemember: CFG.vault ? CFG.vault.rememberDevice === true : false,
+    /* One-time migration marker: devices saved before remember-by-default have
+       vaultRemember=false persisted, which would shadow the new default. */
+    vaultRememberMigrated: false,
     telegramBot: (CFG.telegram && CFG.telegram.botUsername) || '',
     telegramChatId: '',
     relayUrl: (CFG.sync && CFG.sync.relayUrl) || (CFG.messaging && CFG.messaging.relayUrl) || (CFG.telegram && CFG.telegram.relayUrl) || '',
@@ -166,6 +169,16 @@
   if (!settings.relayUrl && defaultSettings.relayUrl) settings.relayUrl = defaultSettings.relayUrl;
   if (!settings.syncUrl && defaultSettings.syncUrl) settings.syncUrl = defaultSettings.syncUrl;
   function saveSettings() { writeLS(LS_SETTINGS, settings); }
+  /* One-time migration: devices whose saved settings carry the old
+     vaultRemember=false default get device-recall turned on once (the
+     remembered key is a non-extractable CryptoKey in IndexedDB, never
+     plaintext). Turning it off later in the panel sets the marker, so this
+     never re-enables it against an explicit choice. */
+  if (settings.vaultRemember === false && !settings.vaultRememberMigrated && defaultSettings.vaultRemember === true) {
+    settings.vaultRemember = true;
+    settings.vaultRememberMigrated = true;
+    saveSettings();
+  }
 
   /* ── company data (agents / knowledge / playbooks) ────────────────────── */
   var DATA = { agents: [], knowledge: [], playbooks: [] };
@@ -407,6 +420,9 @@
       state.assistantSessions = state.assistantSessions.slice(0, 50);
     } else state.assistantSession = null;
   }
+  /* Debounced persistence: state is multi-MB JSON, so writing it on every
+     120ms burst blocked the phone main thread. 600ms coalesces bursts; a
+     flush on hide/pagehide below keeps the last changes safe. */
   function saveState() {
     persistAssistantHistory();
     if (saveTimer) clearTimeout(saveTimer);
@@ -414,7 +430,20 @@
       saveTimer = null;
       writeLS(LS_STATE, state);
       scheduleSync();
-    }, 120);
+    }, 600);
+  }
+  function flushPendingSave() {
+    if (!saveTimer) return;
+    clearTimeout(saveTimer);
+    saveTimer = null;
+    persistAssistantHistory();
+    writeLS(LS_STATE, state);
+  }
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flushPendingSave(); });
+  }
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('pagehide', flushPendingSave);
   }
   function saveNow() { persistAssistantHistory(); writeLS(LS_STATE, state); }
 

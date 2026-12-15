@@ -39,6 +39,13 @@ window.OFFICE_CONFIG = {
      cleared on load and never shipped. */
   sync: { url: '', relayUrl: 'https://office-relay.dido599999.workers.dev', enabled: false },
 
+  /* Vault device-recall: after the first unlock on a device, the vault key
+     (a non-extractable CryptoKey in IndexedDB, never plaintext) is remembered
+     so updates/reloads do not ask for the vault password and provider keys
+     again. The owner can turn this off anytime from the connection panel
+     (تذكّر الخزنة على هذا الجهاز). */
+  vault: { rememberDevice: true },
+
   /* Public Supabase Auth settings. The publishable key is safe in a static
      page; it is not a service-role key. Google/email sign-in is an extra
      identity layer for messaging/sync — the office passphrase is still

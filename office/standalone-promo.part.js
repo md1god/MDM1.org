@@ -113,6 +113,9 @@
     var h = GAMES_PROMO_HOOKS[idx];
     return {
       date: day, url: GAMES_PROMO_URL,
+      /* games.html carries no og:image of its own; the shared site card is the
+         real image used for image-first platforms instead of a bare link. */
+      image: 'https://mdm1.org/images/og-card.jpg',
       title: '🎮 بوابة ألعاب MDM1 المجانية — ' + h.name,
       description: h.desc,
       posts: {
@@ -269,9 +272,13 @@
     var keyPrefix = item.source === 'office-games' ? 'games-' : '';
     var tg = item.telegram || {};
     var itemUrl = /^https?:\/\//i.test(String(item.url || '')) ? String(item.url) : '';
+    var itemImage = /^https?:\/\//i.test(String(item.image || '')) ? String(item.image) : '';
+    var imageHtml = itemImage
+      ? '<div><img src="' + escAttr(itemImage) + '" alt="" loading="lazy" style="max-width:100%;border-radius:8px;margin:8px 0"><div style="font-size:11px;color:var(--muted)">🖼 صورة المنشور: <a href="' + escAttr(itemImage) + '" target="_blank" rel="noopener">' + esc(itemImage) + '</a> — حمّلها واستخدمها في إنستجرام وPinterest بدل لقطة شاشة.</div></div>'
+      : '';
     var html = '<h2>📣 النشر اليومي</h2>' +
       '<p><strong>' + esc(item.title) + '</strong> — ' + (itemUrl ? '<a href="' + esc(itemUrl) + '" target="_blank" rel="noopener">' + esc(itemUrl) + '</a>' : esc(item.url || '')) + '<br><small>' + esc(day) + ' • ' + (item.source === 'office-games' ? 'منشور الألعاب اليومي من المكتب — مستقل عن الحزم المؤتمتة الثلاث' : item.source === 'ai' ? 'مولَّد بنموذج ذكاء اصطناعي' : 'قالب جاهز من وصف الصفحة') + ' • 🔥 أيام متتالية: ' + promoStreak() +
-      (tg.owner === 'sent' ? ' • وصلتك نسخة على تليجرام' : '') + (tg.channel === 'sent' ? ' • نُشر على القناة' : '') + '</small></p>' +
+      (tg.owner === 'sent' ? ' • وصلتك نسخة على تليجرام' : '') + (tg.channel === 'sent' ? ' • نُشر على القناة' : '') + '</small></p>' + imageHtml +
       (list.length > 1 ? '<select id="promoDay">' + list.map(function (x, i) { return '<option value="' + i + '"' + (i === idx ? ' selected' : '') + '>' + esc(x.date + ' — ' + x.title) + '</option>'; }).join('') + '</select>' : '') +
       promoBoxes(item, day, ps, PROMO_PLATFORMS, keyPrefix) +
       '<details class="promo-more"><summary><strong>➕ منصات أخرى (يوتيوب، Hacker News، ديسكورد، ريديت…)</strong></summary>' + promoBoxes(item, day, ps, PROMO_MORE, keyPrefix) + '</details>' +

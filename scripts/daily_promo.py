@@ -68,7 +68,17 @@ def page_facts(url):
     heads = [html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", h)).strip()) for h in re.findall(r"<h[12][^>]*>(.*?)</h[12]>", raw, re.S | re.I)][:6]
     if not title or not desc:
         return None
-    return {"url": url, "title": title[:120], "description": desc[:400], "headings": [h for h in heads if h][:6]}
+    # Real product imagery for image-first platforms (Instagram/Pinterest):
+    # the page's own og:image, falling back to the shared site card.
+    image = ""
+    m = re.search(r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']*)', raw, re.I)
+    if m:
+        image = html.unescape(m.group(1)).strip()
+    if image.startswith("/"):
+        image = SITE + image
+    if not image.startswith("http"):
+        image = SITE + "/images/og-card.jpg"
+    return {"url": url, "title": title[:120], "description": desc[:400], "headings": [h for h in heads if h][:6], "image": image}
 
 
 def order_key(url):
@@ -180,9 +190,10 @@ def telegram(chat, text):
 def pack_text(item):
     p = item["posts"]
     return ("📣 حزمة نشر اليوم — %s\n%s\n\n"
-            "𝕏:\n%s\n\nلينكدإن:\n%s\n\nفيسبوك:\n%s\n\nإنستجرام:\n%s\n\nتيك توك (وصف):\n%s %s\n\nسكربت الفيديو:\n%s\n\nعرض خدمة:\n%s\n\nرسالة تواصل:\n%s") % (
+            "𝕏:\n%s\n\nلينكدإن:\n%s\n\nفيسبوك:\n%s\n\nإنستجرام:\n%s\n\nتيك توك (وصف):\n%s %s\n\nسكربت الفيديو:\n%s\n\nعرض خدمة:\n%s\n\nرسالة تواصل:\n%s\n\n🖼 صورة المنشور:\n%s") % (
         item["title"], item["url"], p["x"], p["linkedin"], p["facebook"], p["instagram"],
-        p["tiktok"]["caption"], " ".join(p["tiktok"]["hashtags"]), p["tiktok"]["script"], item["offer"], item["outreach"])
+        p["tiktok"]["caption"], " ".join(p["tiktok"]["hashtags"]), p["tiktok"]["script"], item["offer"], item["outreach"],
+        item.get("image") or (SITE + "/images/og-card.jpg"))
 
 
 def slot_of(item):
@@ -217,6 +228,7 @@ def main():
         posts, source = generate(facts)
         offer, outreach = posts.pop("offer"), posts.pop("outreach")
         item = {"date": day, "slot": slot, "url": facts["url"], "title": facts["title"], "description": facts["description"],
+                "image": facts.get("image") or (SITE + "/images/og-card.jpg"),
                 "posts": posts, "offer": offer, "outreach": outreach, "source": source, "telegram": {}}
         if os.environ.get("DRY_RUN") != "1":
             item["telegram"]["owner"] = telegram(os.environ.get("TELEGRAM_CHAT_ID"), pack_text(item))
