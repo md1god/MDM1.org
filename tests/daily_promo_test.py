@@ -26,6 +26,8 @@ class Promo(unittest.TestCase):
         f = dp.pick_product([], "2026-11-28")
         self.assertTrue(f and f["url"].startswith("https://mdm1.org/") and f["title"] and f["description"])
         self.assertTrue(dp.local_file(f["url"]))
+        # every pack carries a real product image (page og:image or the site card)
+        self.assertTrue(f.get("image", "").startswith("https://mdm1.org/"), f.get("image"))
 
     def test_rotation_avoids_recent(self):
         a = dp.pick_product([], "d1")
@@ -67,6 +69,8 @@ class Promo(unittest.TestCase):
         self.assertEqual([i.get("slot") for i in data["items"]], [1, 2, 3])
         self.assertEqual({i["date"] for i in data["items"]}, {"2026-11-28"})
         self.assertEqual(len({i["url"] for i in data["items"]}), 3)
+        for i in data["items"]:
+            self.assertTrue(str(i.get("image") or "").startswith("https://mdm1.org/"), i.get("image"))
         self.assertEqual(dp.main(), 0)
         self.assertEqual(self.tmp.read_text(encoding="utf-8"), first)
         os.environ["PROMO_DATE"] = "2026-11-29"
