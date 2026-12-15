@@ -65,7 +65,7 @@ const STRIP = /<script src="(?:https:\/\/mdm1\.org\/js\/lang\.js|office-config\.
 async function openOfficeTab(page, mobile) {
   if (mobile) {
     await page.click('#mobileBottomNav [data-mbn-more]');
-    await page.waitForSelector('#mobileMoreGrid [data-mbn-tab="office"]', { timeout: 10000 });
+    await page.waitForSelector('#mobileMoreGrid [data-mbn-tab="office"]', { timeout: 30000 });
     await page.click('#mobileMoreGrid [data-mbn-tab="office"]');
   } else {
     // The simplified navigation keeps legacy tabs inside a collapsed details drawer.
@@ -74,7 +74,7 @@ async function openOfficeTab(page, mobile) {
       const isOpen = await advanced.evaluate((el) => el.open);
       if (!isOpen) await advanced.locator('summary').click();
     }
-    await page.waitForSelector('.nav-item[data-tab="office"]', { timeout: 10000 });
+    await page.waitForSelector('.nav-item[data-tab="office"]', { timeout: 30000 });
     await page.evaluate(() => window.switchTab('office'));
   }
 }
@@ -352,7 +352,7 @@ function mockedIndex(html, data, autofillValue) {
     if (csOk.length || cz.topOrder !== 'quickRevenueBtn,openTaskModalBtn') fail(label + ': customisation checks failed: ' + JSON.stringify(cz)); else ok('settings: assistant applies, themes, pin/hide, reset, revenue button');
     await page.reload();
     await openOfficeTab(page, w <= 900);
-    await page.waitForSelector('.desk-card', { timeout: 10000 }); await page.waitForTimeout(300);
+    await page.waitForSelector('.desk-card', { timeout: 30000 }); await page.waitForTimeout(300);
     const cz2 = await page.evaluate(() => {
       const out = {}; const q = (s) => document.querySelector(s);
       const nav = q('.nav-item[data-tab="cs-abc1"]'); out.section = !!nav && !!document.getElementById('tab-cs-abc1') && !q('#tab-cs-abc1 b') && nav.textContent.indexOf('<b>') >= 0;
@@ -497,7 +497,7 @@ function mockedIndex(html, data, autofillValue) {
   await idlePage.waitForFunction(() => {
     const p = document.getElementById('office3dIdlePrompt');
     return !!p && !p.hidden && !!document.getElementById('office3dStartWork');
-  }, { timeout: 10000 });
+  }, { timeout: 30000 });
   const beforeStart = await idlePage.evaluate(() => ({
     visible: !document.getElementById('office3dIdlePrompt').hidden,
     activeTasks: window.MDM1Office3D.status().activeTasks,

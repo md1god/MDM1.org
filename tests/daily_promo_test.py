@@ -6,6 +6,7 @@ import daily_promo as dp  # noqa: E402
 
 GOOD = {"x": "أداة مفيدة لإدارة العملاء والفواتير بسهولة", "linkedin": "منشور لينكدإن عن الأداة وفوائدها", "facebook": "منشور فيسبوك عن الأداة وفوائدها",
         "telegram": "منشور تليجرام عن الأداة وفوائدها", "instagram": "منشور إنستجرام عن الأداة وفوائدها",
+        "github": "منشور جيت هب عن الأداة وفوائدها للـ pull requests",
         "tiktok": {"caption": "وصف تيك توك", "hashtags": ["أدوات", "#mdm1"], "script": "سكربت قصير"},
         "offer": "إعداد مخصص مع تركيب وتدريب ودعم", "outreach": "مرحباً، هل يناسبك عرض سريع للأداة؟"}
 
@@ -41,7 +42,7 @@ class Promo(unittest.TestCase):
         self.assertLessEqual(len(posts["x"].replace(f["url"], "").replace(site, "")) + 46, 280)
         self.assertIn(f["url"], posts["x"])
         self.assertTrue(posts["x"].endswith(site))
-        for k in ("linkedin", "facebook", "telegram", "instagram"):
+        for k in ("linkedin", "facebook", "telegram", "instagram", "github"):
             self.assertIn(f["url"], posts[k])
             self.assertIn(site, posts[k])
         self.assertIn(site, posts["tiktok"]["caption"])

@@ -28,6 +28,7 @@
     { id: 'threads', name: 'Threads', icon: '🧵' },
     { id: 'mastodon', name: 'Mastodon', icon: '🐘' },
     { id: 'devto', name: 'DEV.to', icon: '👩‍💻' },
+    { id: 'github', name: 'GitHub — Pull Requests', icon: '🐙' },
     { id: 'pinterest', name: 'Pinterest', icon: '📌' },
     { id: 'tumblr', name: 'Tumblr', icon: '📝' },
     { id: 'email', name: 'بريد إلكتروني', icon: '✉️' }
@@ -150,7 +151,7 @@
     if (id === 'bluesky' || id === 'threads' || id === 'mastodon' || id === 'discord') return String(p.x || p.telegram || '');
     if (id === 'hackernews') return String(item.title || '');
     if (id === 'reddit') return String(item.title || '') + '\n\n' + String(item.description || '');
-    if (id === 'devto' || id === 'pinterest' || id === 'tumblr' || id === 'email') return String(p.linkedin || p.facebook || '');
+    if (id === 'devto' || id === 'github' || id === 'pinterest' || id === 'tumblr' || id === 'email') return String(p.linkedin || p.facebook || '');
     if (id === 'youtube') { var yt = p.tiktok || {}; return 'العنوان: ' + String(item.title || '').slice(0, 95) + '\n\nالوصف:\n' + String(yt.caption || item.description || '') + '\n' + (item.url || '') + '\n\nالوسوم: ' + (yt.hashtags || []).join(' ') + (yt.script ? '\n\n🎬 سكربت الفيديو:\n' + yt.script : ''); }
     return String(p[id] || '');
   }
@@ -168,6 +169,10 @@
     if (id === 'hackernews') return 'https://news.ycombinator.com/submitlink?u=' + e(u) + '&t=' + e(t0);
     if (id === 'reddit') return 'https://www.reddit.com/submit?url=' + e(u) + '&title=' + e(t0);
     if (id === 'devto') return 'https://dev.to/new?prefill=' + e('---\ntitle: ' + t0 + '\npublished: false\n---\n\n' + text);
+    /* GitHub has no share-intent composer: the publish button copies the text
+       and opens the repo Pull Requests page, where the owner pastes it into
+       the daily promo PR (or a discussion) description. */
+    if (id === 'github') return 'https://github.com/md1god/MDM1.org/pulls';
     if (id === 'pinterest') return 'https://www.pinterest.com/pin/create/button/?url=' + e(u) + '&description=' + e(t0);
     if (id === 'tumblr') return 'https://www.tumblr.com/widgets/share/tool?canonicalUrl=' + e(u) + '&caption=' + e(text);
     if (id === 'email') return 'mailto:?subject=' + e(t0) + '&body=' + e(text);
