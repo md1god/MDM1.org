@@ -1,5 +1,42 @@
 # Opportunities
 
+## 2026-12-15
+
+- **التاريخ:** 2026-12-15
+  **الطلب:** Emergency Support for Booking Website (دعم طارئ لموقع حجز/تأجير رياضي)
+  **الرابط:** https://www.freelancer.com/projects/react-js/emergency-support-for-booking-website
+  **الميزانية:** €36-45 EUR / hour (مذكورة)
+  **كيفية التقديم:** تقديم عرض عبر Freelancer.com (يتطلب حساب/تسجيل على المنصة؛ التواصل عبر المنصة).
+  **مسودة عرض:** Hi, I can help with urgent triage and safe fixes across React/Node/Supabase/Stripe/AWS booking flows, starting with a quick setup/deploy/restore review and clear incident response. I can handle small fixes and recovery tasks fast. My services start at $49: https://mdm1.org/services/
+
+- **التاريخ:** 2026-12-13
+  **الطلب:** Recuperar acceso total y migrar infraestructura de tienda en línea (Next.js/VPS)
+  **الرابط:** https://www.workana.com/es/job/recuperar-acceso-total-y-migrar-infraestructura-de-tienda-en-linea
+  **الميزانية:** غير مذكورة
+  **كيفية التقديم:** إرسال عرض عبر Workana (يتطلب حساب Workana للتقديم والتواصل).
+  **مسودة عرض:** Hola, puedo ayudarte a recuperar acceso y control total: auditoría del VPS/Docker, rotación de credenciales, respaldo de PostgreSQL, migración del código a tu GitHub y documentación clara en español. Trabajo con foco en seguridad y continuidad sin downtime. Mis servicios empiezan desde $49: https://mdm1.org/services/
+
+- **التاريخ:** 2026-12-12
+  **الطلب:** WordPress / WooCommerce Developer or Agency Needed — Multiple Urgent Fixes (Ongoing Work Available)
+  **الرابط:** https://workpivot.online/remote-jobs/wordpress-woocommerce-developer-or-agency-needed-multiple-urgent-fixes-ongoing-work-availa
+  **الميزانية:** غير مذكورة (يذكر hourly أو fixed للمرحلة العاجلة)
+  **كيفية التقديم:** زر Apply على صفحة Workpivot يقود لنموذج خارجي (قد يتطلب تعبئة/حساب حسب الموقع). لم أتمكن من فتح صفحة التقديم (403).
+  **مسودة عرض:** Hi, I can quickly diagnose and fix urgent WooCommerce/WordPress issues (plugin/theme conflicts, checkout/password, Google Address API, caching, DB cleanup) with safe backups and clear status updates. My services start at $49: https://mdm1.org/services/
+
+- **التاريخ:** 2026-12-11
+  **الطلب:** Urgent WordPress / Elementor Developer Needed to Diagnose Critical Site Error
+  **الرابط:** https://remotenex.us/remote-jobs/urgent-wordpress-elementor-developer-needed-to-diagnose-critical-site-error
+  **الميزانية:** غير مذكورة
+  **كيفية التقديم:** زر Apply على صفحة Remotenex يقود لنموذج خارجي (قد يتطلب تعبئة/حساب حسب الموقع). لم أتمكن من فتح صفحة التقديم (403).
+  **مسودة عرض:** Hi, I can diagnose and safely restore a WordPress/Elementor/WooCommerce critical error (logs, plugin/theme/PHP conflicts, backup review) while preserving content and design, then provide prevention steps. My services start at $49: https://mdm1.org/services/
+
+- **التاريخ:** 2026-12-10
+  **الطلب:** WordPress / WooCommerce developer with experience building client portals (file upload + messaging)
+  **الرابط:** https://workpivot.online/remote-jobs/wordpress-woocommerce-developer-with-experience-building-client-portals-file-upload-messag-1
+  **الميزانية:** غير مذكورة
+  **كيفية التقديم:** زر Apply على صفحة Workpivot يقود لنموذج خارجي (قد يتطلب تعبئة/حساب حسب الموقع). لم أتمكن من فتح صفحة التقديم (403).
+  **مسودة عرض:** Hi, I can set up WordPress/WooCommerce from scratch and build a secure client portal (login, document uploads, messaging, admin notifications, role-based access) with a clean, maintainable structure. My services start at $49: https://mdm1.org/services/
+
 ## 2026-12-14
 
 - **التاريخ:** 2026-12-14
