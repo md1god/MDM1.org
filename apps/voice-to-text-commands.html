@@ -4,71 +4,32 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>صوت إلى نص: أوامر صوتية وتنسيق فوري | MDM1</title>
-<meta name="description" content="حوّل صوتك إلى نص داخل المتصفح، طبّق أوامر مخصصة وقواعد تنسيق، ثم انسخ النتيجة أو صدّرها فورًا دون تسجيل دخول أو إرسال بيانات.">
+<meta name="description" content="حوّل صوتك إلى نص منظم داخل المتصفح مع أوامر مخصصة وقواعد تنسيق وتصدير TXT/JSON، بدون تسجيل دخول وبدون إرسال بيانات.">
 <link rel="canonical" href="https://mdm1.org/apps/voice-to-text-commands.html">
 <meta property="og:title" content="صوت إلى نص: أوامر صوتية وتنسيق فوري">
-<meta property="og:description" content="حوّل صوتك إلى نص داخل المتصفح، طبّق أوامر مخصصة وقواعد تنسيق، ثم انسخ النتيجة أو صدّرها فورًا دون تسجيل دخول أو إرسال بيانات.">
+<meta property="og:description" content="حوّل صوتك إلى نص منظم داخل المتصفح مع أوامر مخصصة وقواعد تنسيق وتصدير TXT/JSON، بدون تسجيل دخول وبدون إرسال بيانات.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://mdm1.org/apps/voice-to-text-commands.html">
-<meta property="og:image" content="https://mdm1.org/images/apps/apps-voice-to-text-commands-card.png">
-<meta name="twitter:image" content="https://mdm1.org/images/apps/apps-voice-to-text-commands-card.png">
-<meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/svg+xml" href="https://mdm1.org/images/apps/apps-voice-to-text-commands-logo.svg">
-<link rel="apple-touch-icon" href="https://mdm1.org/images/apps/apps-voice-to-text-commands-logo.svg">
 <link rel="stylesheet" href="../css/global.css">
 <link rel="stylesheet" href="../css/pages.css">
-<link rel="stylesheet" href="/css/contact-bar.css">
-<style>
-*{box-sizing:border-box}
-body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#07111f;color:#e6f1ff;line-height:1.8;direction:rtl}
-.wrap{max-width:900px;margin:0 auto;padding:24px 16px 56px}
-.intro{background:#0f2036;border:1px solid #1e3a5f;border-radius:16px;padding:18px 20px;font-size:15px;margin:0}
-.panel{background:#0b1829;border:1px solid #1e3a5f;border-radius:16px;padding:18px 20px;margin-top:18px}
-.panel h2{margin:0 0 10px;font-size:18px;color:#7dd3fc}
-.hint{color:#93c5fd;font-size:14px;margin:0 0 10px}
-.head{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:10px}
-.head h2{margin:0;flex:1 1 180px}
-.head .lang-wrap{flex:0 1 240px;min-width:180px}
-label{display:block;margin:8px 0 4px;font-size:14px;color:#bdd7f2}
-select,input[type=text],textarea{width:100%;background:#07111f;color:#e6f1ff;border:1px solid #294a72;border-radius:10px;padding:10px 12px;font:inherit;font-size:15px}
-textarea{min-height:180px;resize:vertical;line-height:1.9}
-input:focus,select:focus,textarea:focus,button:focus{outline:2px solid #38bdf8;outline-offset:2px}
-button{background:#0284c7;color:#fff;border:0;border-radius:10px;padding:10px 16px;font:inherit;font-size:15px;cursor:pointer}
-button:hover{background:#0369a1}
-button:disabled{opacity:.55;cursor:not-allowed}
-button.sec{background:transparent;border:1px solid #3b6ea5;color:#e6f1ff}
-button.sec:hover{background:#102a43}
-button.danger{background:transparent;border:1px solid #7f3a3a;color:#fca5a5}
-.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.controls button{flex:1 1 140px}
-canvas{width:100%;height:90px;background:#07111f;border:1px solid #294a72;border-radius:10px;margin:12px 0;display:block}
-.status{color:#93c5fd;font-size:14px;margin:10px 0 0;min-height:1.6em}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
-.row>*{flex:1 1 200px}
-.row .btn-col{flex:0 1 160px;min-width:140px}
-.stats{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:14px;color:#bdd7f2}
-.stats span{background:#102a43;padding:5px 12px;border-radius:999px}
-.rules{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
-.rules label{display:flex;align-items:center;gap:8px;margin:0;background:#102a43;padding:8px 12px;border-radius:10px;cursor:pointer;flex:1 1 220px;color:#e6f1ff}
-.rules input[type=checkbox]{width:18px;height:18px;accent-color:#38bdf8;flex:0 0 auto}
-.cmd-list{margin-top:12px;display:flex;flex-direction:column;gap:8px}
-.cmd-item{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;background:#102a43;border:1px solid #294a72;border-radius:10px;padding:10px 12px;flex-wrap:wrap}
-.cmd-item .cmd-text{flex:1 1 220px;min-width:0;overflow-wrap:anywhere}
-.cmd-item .cmd-text b{color:#7dd3fc}
-.cmd-item button{padding:6px 12px;font-size:13px;flex:0 0 auto}
-.empty{color:#93c5fd;font-size:14px;margin-top:10px}
-.export-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.export-row button{flex:1 1 180px}
-.privacy{margin-top:12px;font-size:13px;color:#9fb8d1}
-@media (max-width:640px){
-  .wrap{padding:18px 12px 44px}
-  .panel,.intro{padding:14px}
-  .controls button,.export-row button,.row .btn-col{flex:1 1 100%}
-  .head .lang-wrap{flex:1 1 100%}
-  textarea{min-height:160px}
-}
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}*{box-sizing:border-box}body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#07111f;color:#e6f1ff;line-height:1.9;direction:rtl}.wrap{max-width:880px;margin:0 auto;padding:28px 18px 60px}.intro{background:#0f2036;border:1px solid #1e3a5f;border-radius:16px;padding:18px 22px;font-size:16px}.panel{background:#0b1829;border:1px solid #1e3a5f;border-radius:16px;padding:18px 22px;margin-top:18px}.head{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.head h2,.panel h2{margin:0 0 10px;font-size:18px;color:#7dd3fc}label{display:block;margin:8px 0 4px;font-size:14px;color:#bdd7f2}select,input[type=text],textarea{width:100%;background:#07111f;color:#e6f1ff;border:1px solid #294a72;border-radius:10px;padding:10px 12px;font:inherit}textarea{min-height:190px;resize:vertical;line-height:2}button{background:#0284c7;color:#fff;border:0;border-radius:10px;padding:10px 16px;font:inherit;cursor:pointer;margin:6px 6px 0 0}button:hover{background:#0369a1}button:disabled{opacity:.5;cursor:not-allowed}canvas{width:100%;max-width:100%;height:90px;display:block;background:#07111f;border:1px solid #294a72;border-radius:10px;margin:12px 0}.status{color:#93c5fd;font-size:14px;margin:10px 0 0;min-height:1.6em}.hint{color:#93c5fd;font-size:14px;margin:0 0 8px}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}.row>*{flex:1 1 220px}.row label{flex:1 1 180px}.out{margin-top:16px;border-top:1px dashed #294a72;padding-top:14px}.outInner{display:block}.stats{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:14px;color:#bdd7f2}.stats span{background:#102a43;padding:4px 10px;border-radius:999px}.controls{display:flex;flex-wrap:wrap;gap:8px}.controls button{margin:0;flex:1 1 160px}.rules{display:flex;flex-wrap:wrap;gap:10px 16px;margin:10px 0}.rules label{display:inline-flex;align-items:center;gap:8px;margin:0;color:#e6f1ff;font-size:14px;cursor:pointer}.rules input[type=checkbox]{width:auto;accent-color:#38bdf8}.cmd-list{margin-top:12px;display:flex;flex-direction:column;gap:8px}.cmd-item{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;background:#102a43;border:1px solid #294a72;border-radius:10px;padding:8px 10px;font-size:14px}.cmd-item .cmd-meta{min-width:0}.cmd-item .cmd-phrase{color:#7dd3fc;font-weight:700;word-break:break-word}.cmd-item .cmd-body{color:#bdd7f2;word-break:break-word}.cmd-item button{margin:0;padding:6px 10px;font-size:13px;background:#1e3a5f;flex:0 0 auto}.cmd-empty{color:#93c5fd;font-size:14px;margin-top:10px}.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.toolbar button{margin:0;flex:1 1 180px}.toolbar .sec{background:transparent;border:1px solid #294a72;color:#e6f1ff}.note{font-size:13px;color:#93c5fd;margin-top:10px}
+@media (max-width:640px){.wrap{padding:20px 12px 40px}.intro,.panel{padding:14px}.head{flex-direction:column;align-items:stretch}.row>*{flex:1 1 100%}.controls button,.toolbar button{flex:1 1 100%}.stats span{flex:1 1 calc(50% - 10px);text-align:center}.cmd-item{flex-direction:column}}
 </style>
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"VoiceFormat","url":"https://mdm1.org/apps/voice-to-text-commands.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","inLanguage":"ar","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"هل أحتاج إلى حساب؟","acceptedAnswer":{"@type":"Answer","text":"لا. افتح الصفحة وابدأ الإملاء أو الكتابة مباشرة دون تسجيل دخول."}},{"@type":"Question","name":"أين تذهب البيانات؟","acceptedAnswer":{"@type":"Answer","text":"تبقى النصوص داخل الصفحة في متصفحك. لا يوجد إرسال بيانات إلى خادم من هذه الأداة."}},{"@type":"Question","name":"ماذا أفعل إن لم يعمل الميكروفون؟","acceptedAnswer":{"@type":"Answer","text":"استخدم متصفحًا حديثًا يدعم التعرف الصوتي، واسمح بالوصول إلى الميكروفون. إن لم يتوفر الدعم يمكنك الكتابة يدويًا وتطبيق القواعد والتصدير."}},{"@type":"Question","name":"كيف أستخدم الأوامر المخصصة؟","acceptedAnswer":{"@type":"Answer","text":"أضف عبارة وقالبًا بديلًا لها. عند ظهور العبارة في الإملاء النهائي سيتم استبدالها بالقالب تلقائيًا."}},{"@type":"Question","name":"هل يمكنني حفظ النتيجة؟","acceptedAnswer":{"@type":"Answer","text":"نعم، يمكنك نسخ النص أو تصديره كملف TXT أو JSON من داخل الصفحة."}}]}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "VoiceFormat", "url": "https://mdm1.org/apps/voice-to-text-commands.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل أحتاج إلى حساب؟", "acceptedAnswer": {"@type": "Answer", "text": "لا. افتح الصفحة وابدأ الإملاء مباشرة؛ لا يوجد تسجيل دخول."}}, {"@type": "Question", "name": "أين تذهب البيانات؟", "acceptedAnswer": {"@type": "Answer", "text": "تبقى داخل الصفحة على جهازك. لا يرسل التطبيق بياناتك إلى خادم."}}, {"@type": "Question", "name": "ماذا أفعل إن لم يعمل الميكروفون؟", "acceptedAnswer": {"@type": "Answer", "text": "تأكد من إذن الميكروفون واستخدم متصفحًا يدعم التعرف الصوتي. إن لم يتوفر، يمكنك الكتابة يدويًا وتطبيق القواعد والتصدير."}}, {"@type": "Question", "name": "كيف أستخدم الأوامر المخصصة؟", "acceptedAnswer": {"@type": "Answer", "text": "أضف العبارة والصياغة الجاهزة، ثم قل العبارة أثناء الإملاء أو اضغط تطبيق القواعد الآن بعد الكتابة."}}, {"@type": "Question", "name": "هل يمكنني تصدير النتيجة؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، يمكنك نسخ النص أو تصديره كملف TXT أو JSON محليًا."}}]}]}</script>
+  <meta property="og:image" content="https://mdm1.org/images/apps/apps-voice-to-text-commands-card.png">
+  <meta name="twitter:image" content="https://mdm1.org/images/apps/apps-voice-to-text-commands-card.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="https://mdm1.org/images/apps/apps-voice-to-text-commands-logo.svg">
+  <link rel="apple-touch-icon" href="https://mdm1.org/images/apps/apps-voice-to-text-commands-logo.svg">
+<link rel="stylesheet" href="/css/contact-bar.css">
 </head>
 <body>
 <div id="particles"></div>
@@ -79,484 +40,430 @@ canvas{width:100%;height:90px;background:#07111f;border:1px solid #294a72;border
 <header class="page-hero reveal">
   <div class="page-label">MDM1 · تطبيقات مجانية</div>
   <h1 class="page-title">VoiceFormat</h1>
-  <p class="name-sub" style="margin:-4px 0 14px;opacity:.85;font-size:1.05rem">حوّل كلامك إلى نص جاهز للنسخ والتصدير</p>
-  <p class="page-sub">أملِ ملاحظاتك أو ردودك بالصوت، طبّق أوامر مخصصة وقواعد تنسيق بسيطة، ثم انسخ النص أو صدّره. يعمل داخل المتصفح دون تسجيل دخول.</p>
+<p class="name-sub" style="margin:-4px 0 14px;opacity:.85;font-size:1.05rem">حوّل كلامك إلى نص جاهز بنقرة واحدة</p>
+  <p class="page-sub">املأ بريدك وملاحظاتك بالصوت داخل المتصفح، طبّق أوامر مخصصة وقواعد تنسيق ذكية، ثم انسخ النتيجة أو صدّرها فورًا دون تسجيل دخول أو إرسال بيانات.</p>
 </header>
 <main class="page-content">
-  <div class="tool app">
-    <div class="card">
-      <div class="wrap">
-        <p class="intro">ابدأ باختيار لغة الإملاء ثم اضغط «ابدأ الإملاء» واسمح للمتصفح باستخدام الميكروفون. يمكنك أيضًا الكتابة يدويًا، وإضافة أوامر تختصر عبارات متكررة، وتطبيق قواعد تنسيق، ثم نسخ النتيجة أو تصديرها كملف. <strong>الخصوصية:</strong> المعالجة تتم داخل هذه الصفحة ولا يتم إرسال النص إلى خادم من هذه الأداة.</p>
+<div class="tool app"><div class="card"><div class="wrap">
+<p class="intro">حوّل صوتك إلى نص منظم داخل المتصفح. اضغط «ابدأ الإملاء»، وتكلّم بوضوح، ثم استخدم الأوامر المخصصة وقواعد التنسيق قبل النسخ أو التصدير. لا تسجيل دخول ولا إرسال بيانات؛ كل شيء يبقى على جهازك في هذه الصفحة.</p>
 
-        <section class="panel" aria-labelledby="dictationTitle">
-          <div class="head">
-            <h2 id="dictationTitle">الإملاء المباشر / Voice dictation</h2>
-            <div class="lang-wrap">
-              <label for="lang">لغة الصوت / Language</label>
-              <select id="lang">
-                <option value="ar-SA">العربية (السعودية)</option>
-                <option value="ar-EG">العربية (مصر)</option>
-                <option value="en-US">English (US)</option>
-                <option value="en-GB">English (UK)</option>
-              </select>
-            </div>
-          </div>
-          <canvas id="wave" width="900" height="120" aria-label="مؤشر مستوى الصوت" role="img"></canvas>
-          <div class="controls">
-            <button id="startBtn" type="button">ابدأ الإملاء</button>
-            <button id="stopBtn" type="button" class="sec">إيقاف</button>
-            <button id="clearBtn" type="button" class="danger">مسح النص</button>
-            <button id="copyBtn" type="button" class="sec">نسخ النص</button>
-          </div>
-          <p id="status" class="status" role="status" aria-live="polite">جاهز للإملاء.</p>
-          <p class="privacy">ملاحظة: يعتمد التعرف الصوتي على دعم المتصفح للجهاز. في حال عدم الدعم، استخدم الكتابة اليدوية.</p>
-        </section>
+<section class="panel">
+  <div class="head">
+    <h2>الإملاء المباشر / Live dictation</h2>
+    <label id="langLabel" for="lang">لغة الصوت</label>
+    <select id="lang" aria-label="لغة التعرف الصوتي">
+      <option value="sa">العربية (السعودية)</option>
+      <option value="eg">العربية (مصر)</option>
+      <option value="us">English (US)</option>
+      <option value="gb">English (UK)</option>
+    </select>
+  </div>
+  <canvas id="wave" width="840" height="90" aria-label="مؤشر مستوى الصوت" role="img"></canvas>
+  <div class="controls">
+    <button id="startBtn" type="button">ابدأ الإملاء</button>
+    <button id="stopBtn" type="button" class="sec">إيقاف</button>
+    <button id="clearBtn" type="button" class="sec">مسح النص</button>
+    <button id="copyBtn" type="button">نسخ النص</button>
+  </div>
+  <p id="status" class="status" role="status" aria-live="polite">جاهز للإملاء.</p>
+  <p class="note">ملاحظة: التعرف الصوتي يعتمد على دعم المتصفح. في حال عدم توفره يمكنك الكتابة يدويًا وتطبيق الأوامر والقواعد.</p>
+</section>
 
-        <section class="panel" aria-labelledby="commandsTitle">
-          <h2 id="commandsTitle">الأوامر المخصصة / Custom commands</h2>
-          <p class="hint">عند ظهور العبارة في النص النهائي أثناء الإملاء، سيتم استبدالها بالقالب. مثال: «سطر جديد» ← سطر جديد فعلي.</p>
-          <div class="row">
-            <div>
-              <label for="cmdPhrase">العبارة المنطوقة</label>
-              <input id="cmdPhrase" type="text" maxlength="80" placeholder="مثال: توقيعي">
-            </div>
-            <div>
-              <label for="cmdBody">النص البديل (القالب)</label>
-              <input id="cmdBody" type="text" maxlength="300" placeholder="مثال: مع التحية، محمد">
-            </div>
-            <div class="btn-col">
-              <button id="addCmd" type="button">إضافة الأمر</button>
-            </div>
-          </div>
-          <div id="cmdList" class="cmd-list" aria-live="polite"></div>
-          <p id="cmdEmpty" class="empty">لا توجد أوامر بعد. أضف أمرًا لتوفير الوقت عند التكرار.</p>
-        </section>
-
-        <section class="panel" aria-labelledby="resultTitle">
-          <h2 id="resultTitle">النتيجة / Result</h2>
-          <p class="hint">يمكنك تعديل النص يدويًا في أي وقت. قواعد التنسيق تُطبَّق على العرض ويمكن تثبيتها في النص.</p>
-          <div class="rules" aria-label="قواعد التنسيق">
-            <label><input id="ruleHash" type="checkbox" checked> تحويل «# » في بداية السطر إلى «عنوان: »</label>
-            <label><input id="ruleDash" type="checkbox" checked> تحويل «- » في بداية السطر إلى نقطة «• »</label>
-            <label><input id="rulePoint" type="checkbox" checked> تحويل كلمة «نقطة» إلى «•»</label>
-          </div>
-          <div class="controls" style="margin-top:0">
-            <button id="applyRules" type="button" class="sec">تثبيت التنسيق في النص</button>
-          </div>
-          <label for="result" style="margin-top:12px">النص</label>
-          <textarea id="result" rows="10" maxlength="20000" placeholder="سيظهر النص هنا... / Your text will appear here"></textarea>
-          <div class="stats">
-            <span id="wordCount">0 كلمة</span>
-            <span id="charCount">0 حرف</span>
-            <span id="cmdCount">0 أمر منفّذ</span>
-            <span id="timer">0:00</span>
-          </div>
-          <div class="export-row">
-            <button id="exportTxtBtn" type="button">تصدير TXT</button>
-            <button id="exportJsonBtn" type="button" class="sec">تصدير JSON</button>
-          </div>
-        </section>
-      </div>
+<section class="panel">
+  <h2>الأوامر المخصصة / Custom commands</h2>
+  <p class="hint">عند قول العبارة أثناء الإملاء (أو تطبيق القواعد يدويًا) تُستبدل بالصياغة الجاهزة.</p>
+  <div class="row">
+    <div>
+      <label id="cmdPhraseLabel" for="cmdPhrase">العبارة المنطوقة</label>
+      <input id="cmdPhrase" type="text" maxlength="60" placeholder="مثال: توقيع رسمي" autocomplete="off">
+    </div>
+    <div>
+      <label id="cmdBodyLabel" for="cmdBody">الصياغة الجاهزة</label>
+      <input id="cmdBody" type="text" maxlength="240" placeholder="مثال: مع التحية، فريق الدعم" autocomplete="off">
+    </div>
+    <div style="flex:0 0 auto;min-width:160px">
+      <label style="visibility:hidden">إضافة</label>
+      <button id="addCmd" type="button">إضافة الأمر</button>
     </div>
   </div>
+  <div id="cmdList" class="cmd-list" aria-live="polite"></div>
+  <p id="cmdEmpty" class="cmd-empty">لا توجد أوامر بعد. أضف أمراً لتسريع الردود المتكررة.</p>
+</section>
+
+<section class="panel">
+  <h2>قواعد التنسيق / Formatting rules</h2>
+  <p class="hint">اختر القواعد التي تريد تطبيقها على النص المعروض.</p>
+  <div class="rules">
+    <label><input id="ruleHash" type="checkbox" checked> تحويل "# " في بداية السطر إلى "عنوان: "</label>
+    <label><input id="ruleDash" type="checkbox" checked> تحويل "- " في بداية السطر إلى نقطة "• "</label>
+    <label><input id="rulePoint" type="checkbox"> تحويل كلمة "نقطة" إلى "•"</label>
+    <label><input id="ruleTrim" type="checkbox" checked> إزالة المسافات الزائدة والأسطر الفارغة المتكررة</label>
+  </div>
+  <div class="toolbar">
+    <button id="applyRules" type="button">تطبيق القواعد الآن</button>
+    <button id="exportTxt" type="button" class="sec">تصدير TXT</button>
+    <button id="exportJson" type="button" class="sec">تصدير JSON</button>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="out" id="out">
+    <div class="outInner">
+      <h2>النتيجة</h2>
+      <label for="result">النص النهائي (قابل للتعديل)</label>
+      <textarea id="result" rows="12" placeholder="سيظهر النص هنا... يمكنك أيضًا الكتابة مباشرة."></textarea>
+      <div class="stats">
+        <span id="wordCount">0 كلمة</span>
+        <span id="charCount">0 حرف</span>
+        <span id="cmdCount">0 أمر منفّذ</span>
+        <span id="timer">0 ثانية</span>
+      </div>
+      <p class="note">عند التعديل اليدوي، اضغط «تطبيق القواعد الآن» لتحديث النص حسب الإعدادات المختارة.</p>
+    </div>
+  </div>
+</section>
+
+</div></div></div>
 </main>
 <!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="browser-meeting-notes.html" style="color:var(--gold-bright);font-weight:700">تحويل الصوت إلى نص مع ملخص فوري للقرارات والنقاط المهمة</a><span style="opacity:.75"> — أداة داخلية تسمح لك بتسجيل صوت الاجتماع مباشرةً، تحويله إلى نص قابل للتحرير، ثم استخراج ملخص يشمل النقاط…</span></li><li style="margin:.5rem 0"><a href="wave-slice-mix.html" style="color:var(--gold-bright);font-weight:700">محرر مقاطع صوتية داخل المتصفح</a><span style="opacity:.75"> — محرر كامل لرفع المقاطع الصوتية وقصها وترتيبها ودمجها ومعاينتها وتصديرها محليًا دون خادم أو حساب، تطبيق مجاني…</span></li><li style="margin:.5rem 0"><a href="bank-statement-converter.html" style="color:var(--gold-bright);font-weight:700">تحويل كشوف الحساب البنكي إلى جدول Excel في المتصفح</a><span style="opacity:.75"> — حوّل كشوف حسابك البنكي إلى جدول نظيف داخل متصفحك بدون رفع الملفات إلى أي خادم. معالجة محلية آمنة، تحقق من…</span></li><li style="margin:.5rem 0"><a href="book-print-asset-builder.html" style="color:var(--gold-bright);font-weight:700">تحويل المخطوطات إلى كتب منسقة وإصدارات إلكترونية مباشرة في…</a><span style="opacity:.75"> — أداة تحويل المخطوطة أو الملف المستورد إلى كتاب منسق مع صفحة عنوان، فهرس، خيارات المقاس والهوامش، وتصدير PDF…</span></li><li style="margin:.5rem 0"><a href="code-dependency-mapper.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل الكود إلى رسم بياني للتبع والاعتمادية</a><span style="opacity:.75"> — أداة تعمل داخل المتصفح تُحوّل شيفرة المصدر إلى رسم بياني يوضح استدعاءات الدوال والملفات، يتيح البحث، حساب…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
 <footer class="page-footer">✦ MDM1 · 2026-11-25 ✦</footer>
 <script src="../js/global.js"></script>
 <script>
-(function () {
-  "use strict";
-  var $ = function (id) { return document.getElementById(id); };
-  var result = $("result");
-  var wave = $("wave");
-  var ctx = wave.getContext("2d");
-  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  var recognition = null;
-  var finalText = "";
-  var interimText = "";
-  var cmdList = [];
-  var doneCount = 0;
-  var startedAt = 0;
-  var elapsedBase = 0;
-  var waveTimer = null;
-  var timerTimer = null;
-  var listening = false;
+const $ = id => document.getElementById(id);
+const result = $("result");
+const wave = $("wave");
+const ctx = wave.getContext("2d");
+const langMap = { sa: "ar-SA", eg: "ar-EG", us: "en-US", gb: "en-GB" };
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognition = null;
+let finalText = "";
+let interimText = "";
+let cmdList = [];
+let doneCount = 0;
+let startedAt = 0;
+let waveTimer = null;
+let isStarting = false;
+let manualStop = false;
 
-  function setStatus(msg) { $("status").textContent = msg; }
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", "\"":"&quot;", "'":"&#39;" }[c]));
+const safeFilename = name => name.replace(/[^\w.\-]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "") || "voiceformat";
 
-  function drawWave(level) {
-    var w = wave.width;
-    var h = wave.height;
-    ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = "#07111f";
-    ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = listening ? "#38bdf8" : "#3b6ea5";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    var mid = h / 2;
-    var amp = listening ? (6 + level * 28) : 2;
-    for (var x = 0; x <= w; x += 8) {
-      var y = mid + Math.sin(x / 32 + level * 10) * amp * Math.sin(x / 110 + 1);
-      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+const drawWave = level => {
+  const w = wave.width;
+  const h = wave.height;
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = "#0f172a";
+  ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = "#38bdf8";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  const mid = h / 2;
+  const amp = 4 + Math.max(0, Math.min(1, level)) * 28;
+  for (let x = 0; x <= w; x += 6) {
+    const y = mid + Math.sin(x / 32 + level * 10) * amp * Math.sin(x / 110 + 1);
+    if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+};
+
+const formatText = text => {
+  let view = String(text || "");
+  if ($("ruleHash").checked) view = view.replace(/^#\s+/gm, "عنوان: ");
+  if ($("ruleDash").checked) view = view.replace(/^\s*[-‑–]\s+/gm, "• ");
+  if ($("rulePoint").checked) view = view.replace(/(^|[\s،,؛;:.!?])نقطة(?=$|[\s،,؛;:.!?])/g, "$1•");
+  if ($("ruleTrim").checked) {
+    view = view
+      .replace(/[ \t]+\n/g, "\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .replace(/[ \t]{2,}/g, " ")
+      .trim();
+  }
+  return view;
+};
+
+const updateStats = () => {
+  const view = result.value;
+  const words = view.trim() ? view.trim().split(/\s+/).length : 0;
+  $("wordCount").textContent = words + " كلمة";
+  $("charCount").textContent = view.length + " حرف";
+  $("cmdCount").textContent = doneCount + " أمر منفّذ";
+  if (startedAt && recognition) $("timer").textContent = Math.floor((Date.now() - startedAt) / 1000) + " ثانية";
+};
+
+const render = () => {
+  const raw = finalText + (interimText ? (finalText ? " " : "") + interimText : "");
+  result.value = formatText(raw);
+  updateStats();
+};
+
+const expandCommands = (chunk, shouldCount = true) => {
+  let view = String(chunk || "");
+  cmdList.forEach(cmd => {
+    const phrase = cmd.phrase.trim();
+    if (!phrase) return;
+    const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const rx = new RegExp(escaped, "gi");
+    const hits = view.match(rx);
+    if (hits) {
+      if (shouldCount) doneCount += hits.length;
+      view = view.replace(rx, cmd.body);
     }
-    ctx.stroke();
-  }
+  });
+  return view;
+};
 
-  function formatText(text) {
-    var view = text;
-    if ($("ruleHash").checked) view = view.replace(/^#\s+/gm, "عنوان: ");
-    if ($("ruleDash").checked) view = view.replace(/^\s*[-‑–]\s+/gm, "• ");
-    if ($("rulePoint").checked) view = view.replace(/(^|\s)نقطة(\s|$)/g, function (m, a, b) { return a + "•" + b; });
-    return view;
+const renderCommands = () => {
+  const box = $("cmdList");
+  if (!cmdList.length) {
+    box.innerHTML = "";
+    $("cmdEmpty").style.display = "block";
+    return;
   }
+  $("cmdEmpty").style.display = "none";
+  box.innerHTML = cmdList.map((cmd, i) => `
+    <div class="cmd-item">
+      <div class="cmd-meta">
+        <div class="cmd-phrase">${esc(cmd.phrase)}</div>
+        <div class="cmd-body">${esc(cmd.body)}</div>
+      </div>
+      <button type="button" class="sec" data-remove-cmd="${i}" aria-label="حذف الأمر ${esc(cmd.phrase)}">حذف</button>
+    </div>`).join("");
+};
 
-  function formatTime(totalSeconds) {
-    var s = Math.max(0, Math.floor(totalSeconds));
-    var m = Math.floor(s / 60);
-    var r = s % 60;
-    return m + ":" + (r < 10 ? "0" : "") + r;
-  }
+const stopWave = () => {
+  clearInterval(waveTimer);
+  waveTimer = null;
+  drawWave(0);
+};
 
-  function currentElapsed() {
-    var sec = elapsedBase;
-    if (listening && startedAt) sec += (Date.now() - startedAt) / 1000;
-    return sec;
-  }
+const setStatus = msg => { $("status").textContent = msg; };
 
-  function renderStats() {
-    var view = formatText(result.value);
-    var trimmed = view.trim();
-    var words = trimmed ? trimmed.split(/\s+/).length : 0;
-    $("wordCount").textContent = words + " كلمة";
-    $("charCount").textContent = view.length + " حرف";
-    $("cmdCount").textContent = doneCount + " أمر منفّذ";
-    $("timer").textContent = formatTime(currentElapsed());
-  }
-
-  function render() {
-    var raw = finalText + (interimText ? (finalText && !/\s$/.test(finalText) ? " " : "") + interimText : "");
-    result.value = formatText(raw);
-    renderStats();
-  }
-
-  function syncFromTextarea() {
-    finalText = result.value;
-    interimText = "";
-    renderStats();
-  }
-
-  function escapeHtml(s) {
-    return String(s).replace(/[&<>"']/g, function (c) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
-    });
-  }
-
-  function renderCmdList() {
-    var list = $("cmdList");
-    var empty = $("cmdEmpty");
-    list.innerHTML = "";
-    if (!cmdList.length) {
-      empty.style.display = "block";
-      return;
+const buildRecognition = () => {
+  const rec = new SR();
+  rec.lang = langMap[$("lang").value] || "ar-SA";
+  rec.continuous = true;
+  rec.interimResults = true;
+  rec.addEventListener("result", event => {
+    let finalChunk = "";
+    let interimChunk = "";
+    for (let i = event.resultIndex; i < event.results.length; i += 1) {
+      const item = event.results[i];
+      const spoken = item && item[0] ? item[0].transcript : "";
+      if (item.isFinal) finalChunk += spoken; else interimChunk += spoken;
     }
-    empty.style.display = "none";
-    cmdList.forEach(function (cmd, index) {
-      var item = document.createElement("div");
-      item.className = "cmd-item";
-      item.innerHTML = '<div class="cmd-text"><b>' + escapeHtml(cmd.phrase) + '</b><div>← ' + escapeHtml(cmd.body) + '</div></div>' +
-        '<button type="button" class="danger" data-index="' + index + '">حذف</button>';
-      list.appendChild(item);
-    });
-  }
-
-  function expandCommands(chunk, shouldCount) {
-    var view = chunk;
-    cmdList.forEach(function (cmd) {
-      var phrase = cmd.phrase.trim();
-      if (!phrase) return;
-      var escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      var rx = new RegExp(escaped, "gi");
-      var hits = view.match(rx);
-      if (hits) {
-        if (shouldCount) doneCount += hits.length;
-        view = view.replace(rx, cmd.body);
-      }
-    });
-    return view;
-  }
-
-  function stopTimers() {
-    if (waveTimer) { clearInterval(waveTimer); waveTimer = null; }
-    if (timerTimer) { clearInterval(timerTimer); timerTimer = null; }
-  }
-
-  function stopListening(userInitiated) {
-    if (recognition) {
-      var rec = recognition;
-      recognition = null;
-      try { rec.onend = null; rec.onerror = null; rec.onresult = null; rec.stop(); } catch (e) {}
+    if (finalChunk) {
+      const expanded = expandCommands(finalChunk.trim(), true);
+      finalText += (finalText && expanded ? " " : "") + expanded;
     }
-    if (listening) {
-      elapsedBase = currentElapsed();
-      startedAt = 0;
-    }
-    listening = false;
-    stopTimers();
-    drawWave(0);
-    renderStats();
-    if (userInitiated) setStatus("توقف الإملاء. يمكنك التعديل أو النسخ أو التصدير.");
-  }
-
-  function buildRecognition() {
-    var rec = new SR();
-    rec.lang = $("lang").value || "ar-SA";
-    rec.continuous = true;
-    rec.interimResults = true;
-    rec.onresult = function (event) {
-      var finalChunk = "";
-      var interimChunk = "";
-      for (var i = event.resultIndex; i < event.results.length; i += 1) {
-        var item = event.results[i];
-        var spoken = item[0] && item[0].transcript ? item[0].transcript : "";
-        if (item.isFinal) finalChunk += spoken;
-        else interimChunk += spoken;
-      }
-      if (finalChunk) {
-        var cleaned = finalChunk.trim();
-        if (cleaned) {
-          finalText += (finalText && !/\s$/.test(finalText) ? " " : "") + expandCommands(cleaned, true);
-        }
-      }
-      interimText = expandCommands(interimChunk.trim(), false);
+    interimText = expandCommands(interimChunk.trim(), false);
+    render();
+  });
+  rec.addEventListener("error", event => {
+    const code = event && event.error ? event.error : "";
+    let msg = "تعذّر الاستماع؛ تحقق من الميكروفون وحاول مجددًا.";
+    if (code === "not-allowed" || code === "service-not-allowed") msg = "لم يُسمح بالميكروفون. امنح الإذن من إعدادات المتصفح ثم حاول مرة أخرى.";
+    else if (code === "no-speech") msg = "لم يتم التقاط صوت. اقترب من الميكروفون وتكلّم بوضوح.";
+    else if (code === "audio-capture") msg = "تعذّر الوصول إلى الميكروفون. تأكد من توصيله أو اختيار الجهاز الصحيح.";
+    else if (code === "network") msg = "حدث خطأ في خدمة التعرف الصوتي بالمتصفح. يمكنك المحاولة مجددًا أو الكتابة يدويًا.";
+    else if (code === "aborted") msg = manualStop ? "تم إيقاف الإملاء." : "توقف الإملاء.";
+    setStatus(msg);
+    stopWave();
+  });
+  rec.addEventListener("end", () => {
+    recognition = null;
+    isStarting = false;
+    stopWave();
+    if (!manualStop && interimText) {
+      finalText += (finalText && interimText ? " " : "") + interimText;
+      interimText = "";
       render();
-    };
-    rec.onerror = function (event) {
-      var err = event && event.error ? event.error : "";
-      var msg = "تعذّر الاستماع. تحقق من الميكروفون ثم حاول مجددًا.";
-      if (err === "not-allowed" || err === "service-not-allowed") msg = "لم يُسمح بالوصول إلى الميكروفون. اسمح بالإذن من إعدادات المتصفح ثم أعد المحاولة.";
-      else if (err === "no-speech") msg = "لم يتم التقاط صوت. اقترب من الميكروفون وتحدث بوضوح.";
-      else if (err === "audio-capture") msg = "تعذّر العثور على ميكروفون. تأكد من توصيله ثم أعد المحاولة.";
-      else if (err === "network") msg = "حدث خطأ في خدمة التعرف الصوتي بالمتصفح. يمكنك المتابعة بالكتابة اليدوية.";
-      setStatus(msg);
-    };
-    rec.onend = function () {
-      if (recognition === rec && listening) {
-        try {
-          rec.start();
-          return;
-        } catch (e) {
-          // fall through to stopped state
-        }
-      }
-      if (recognition === rec) {
-        recognition = null;
-        stopListening(false);
-        setStatus("توقف الإملاء.");
-      }
-    };
-    return rec;
-  }
+    }
+    if (!manualStop && $("status").textContent.indexOf("لم يُسمح") !== 0 && $("status").textContent.indexOf("تعذّر") !== 0 && $("status").textContent.indexOf("لم يتم التقاط") !== 0) {
+      setStatus("توقف الإملاء.");
+    }
+    manualStop = false;
+    updateStats();
+  });
+  return rec;
+};
 
-  function startListening() {
-    if (!SR) {
-      setStatus("التعرف الصوتي غير متاح في هذا المتصفح. يمكنك الكتابة يدويًا وتطبيق القواعد والتصدير.");
-      return;
-    }
-    if (listening) {
-      setStatus("الإملاء يعمل بالفعل.");
-      return;
-    }
-    syncFromTextarea();
-    interimText = "";
-    try {
-      recognition = buildRecognition();
-      recognition.start();
-    } catch (e) {
-      recognition = null;
-      setStatus("تعذّر بدء الإملاء. أعد تحميل الصفحة أو جرّب متصفحًا آخر.");
-      return;
-    }
-    listening = true;
-    startedAt = Date.now();
-    stopTimers();
-    waveTimer = setInterval(function () { drawWave(0.15 + Math.random() * 0.75); }, 120);
-    timerTimer = setInterval(renderStats, 300);
-    drawWave(0.2);
+if (!SR) {
+  setStatus("التعرف الصوتي غير متاح في هذا المتصفح؛ يمكنك الكتابة مباشرة وتطبيق القواعد والتصدير.");
+  $("startBtn").disabled = true;
+  $("stopBtn").disabled = true;
+} else {
+  $("stopBtn").disabled = true;
+}
+
+$("startBtn").addEventListener("click", () => {
+  if (!SR || isStarting) return;
+  if (recognition) {
+    manualStop = true;
+    recognition.stop();
+    return;
+  }
+  manualStop = false;
+  isStarting = true;
+  finalText = result.value;
+  interimText = "";
+  doneCount = 0;
+  startedAt = Date.now();
+  try {
+    recognition = buildRecognition();
+    waveTimer = setInterval(() => drawWave(0.2 + Math.random() * 0.7), 120);
     setStatus("يستمع الآن... تكلّم بوضوح.");
+    $("stopBtn").disabled = false;
+    recognition.start();
+  } catch (e) {
+    recognition = null;
+    isStarting = false;
+    stopWave();
+    setStatus("تعذّر بدء الإملاء. حدّث الصفحة أو جرّب متصفحًا آخر.");
   }
+});
 
-  function copyText() {
-    var text = formatText(result.value);
-    if (!text.trim()) {
-      setStatus("لا يوجد نص لنسخه.");
-      return;
-    }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(function () {
-        setStatus("تم نسخ النص.");
-      }).catch(function () {
-        fallbackCopy(text);
-      });
-    } else {
-      fallbackCopy(text);
-    }
+$("stopBtn").addEventListener("click", () => {
+  if (recognition) {
+    manualStop = true;
+    setStatus("جارٍ إيقاف الإملاء...");
+    try { recognition.stop(); } catch (e) { recognition = null; stopWave(); setStatus("توقف الإملاء."); }
+  } else {
+    stopWave();
+    setStatus("الإملاء متوقف.");
   }
+});
 
-  function fallbackCopy(text) {
+$("clearBtn").addEventListener("click", () => {
+  if (recognition) { manualStop = true; try { recognition.stop(); } catch (e) {} }
+  finalText = "";
+  interimText = "";
+  doneCount = 0;
+  startedAt = 0;
+  result.value = "";
+  $("timer").textContent = "0 ثانية";
+  stopWave();
+  setStatus("تم مسح النص.");
+  updateStats();
+});
+
+const copyText = async () => {
+  const text = result.value;
+  if (!text.trim()) { setStatus("لا يوجد نص لنسخه."); return; }
+  try {
+    await navigator.clipboard.writeText(text);
+    setStatus("تم نسخ النص.");
+  } catch (e) {
     result.focus();
     result.select();
-    var ok = false;
-    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
-    if (ok) setStatus("تم نسخ النص.");
-    else setStatus("تعذّر النسخ تلقائيًا. تم تحديد النص، استخدم Ctrl+C أو Cmd+C.");
-  }
-
-  function downloadBlob(filename, content, type) {
-    var blob = new Blob([content], { type: type });
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(function () { URL.revokeObjectURL(url); }, 0);
-  }
-
-  function pad(n) { return n < 10 ? "0" + n : String(n); }
-  function fileStamp() {
-    var d = new Date();
-    return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "-" + pad(d.getHours()) + pad(d.getMinutes());
-  }
-
-  function exportTxt() {
-    var text = formatText(result.value).trim();
-    if (!text) { setStatus("لا يوجد نص لتصديره."); return; }
-    downloadBlob("voice-text-" + fileStamp() + ".txt", formatText(result.value), "text/plain;charset=utf-8");
-    setStatus("تم تصدير ملف TXT.");
-  }
-
-  function exportJson() {
-    var text = formatText(result.value);
-    if (!text.trim()) { setStatus("لا يوجد نص لتصديره."); return; }
-    var payload = {
-      app: "voice-to-text-commands",
-      exportedAt: new Date().toISOString(),
-      language: $("lang").value,
-      text: text,
-      stats: {
-        characters: text.length,
-        words: text.trim() ? text.trim().split(/\s+/).length : 0,
-        commandsApplied: doneCount,
-        durationSeconds: Math.floor(currentElapsed())
-      },
-      commands: cmdList.map(function (c) { return { phrase: c.phrase, body: c.body }; })
-    };
-    downloadBlob("voice-text-" + fileStamp() + ".json", JSON.stringify(payload, null, 2), "application/json;charset=utf-8");
-    setStatus("تم تصدير ملف JSON.");
-  }
-
-  $("startBtn").addEventListener("click", startListening);
-
-  $("stopBtn").addEventListener("click", function () {
-    if (!listening && !recognition) {
-      setStatus("الإملاء متوقف بالفعل.");
-      return;
+    try {
+      const ok = document.execCommand("copy");
+      setStatus(ok ? "تم نسخ النص." : "تعذّر النسخ تلقائيًا؛ تم تحديد النص لنسخه يدويًا.");
+    } catch (e2) {
+      setStatus("تعذّر النسخ تلقائيًا؛ تم تحديد النص لنسخه يدويًا.");
     }
-    stopListening(true);
-  });
-
-  $("clearBtn").addEventListener("click", function () {
-    if (listening) stopListening(false);
-    finalText = "";
-    interimText = "";
-    doneCount = 0;
-    elapsedBase = 0;
-    startedAt = 0;
-    result.value = "";
-    drawWave(0);
-    renderStats();
-    setStatus("تم مسح النص.");
-  });
-
-  $("copyBtn").addEventListener("click", copyText);
-
-  $("addCmd").addEventListener("click", function () {
-    var phrase = $("cmdPhrase").value.trim();
-    var body = $("cmdBody").value.trim();
-    if (!phrase || !body) {
-      setStatus("اكتب العبارة والنص البديل قبل الإضافة.");
-      return;
-    }
-    if (phrase.length > 80 || body.length > 300) {
-      setStatus("النص طويل جدًا. اختصر العبارة أو القالب.");
-      return;
-    }
-    var exists = false;
-    cmdList = cmdList.map(function (cmd) {
-      if (cmd.phrase.toLowerCase() === phrase.toLowerCase()) {
-        exists = true;
-        return { phrase: phrase, body: body };
-      }
-      return cmd;
-    });
-    if (!exists) cmdList.push({ phrase: phrase, body: body });
-    $("cmdPhrase").value = "";
-    $("cmdBody").value = "";
-    renderCmdList();
-    setStatus(exists ? "تم تحديث الأمر." : "تمت إضافة الأمر. سيُطبَّق عند ظهور العبارة في الإملاء النهائي.");
-  });
-
-  $("cmdList").addEventListener("click", function (event) {
-    var btn = event.target.closest("button[data-index]");
-    if (!btn) return;
-    var index = Number(btn.getAttribute("data-index"));
-    if (index < 0 || index >= cmdList.length) return;
-    cmdList.splice(index, 1);
-    renderCmdList();
-    setStatus("تم حذف الأمر.");
-  });
-
-  $("applyRules").addEventListener("click", function () {
-    syncFromTextarea();
-    render();
-    setStatus("تم تثبيت التنسيق في النص.");
-  });
-
-  ["ruleHash", "ruleDash", "rulePoint"].forEach(function (id) {
-    $(id).addEventListener("change", function () {
-      render();
-      setStatus("تم تحديث معاينة التنسيق.");
-    });
-  });
-
-  $("lang").addEventListener("change", function () {
-    if (listening) {
-      setStatus("سيتم تطبيق اللغة الجديدة بعد إيقاف الإملاء وبدئه من جديد.");
-    } else {
-      setStatus("تم اختيار اللغة: " + $("lang").options[$("lang").selectedIndex].text + ".");
-    }
-  });
-
-  result.addEventListener("input", function () {
-    finalText = result.value;
-    interimText = "";
-    renderStats();
-  });
-
-  $("exportTxtBtn").addEventListener("click", exportTxt);
-  $("exportJsonBtn").addEventListener("click", exportJson);
-
-  if (!SR) {
-    $("startBtn").disabled = true;
-    $("stopBtn").disabled = true;
-    setStatus("التعرف الصوتي غير مدعوم في هذا المتصفح. يمكنك الكتابة يدويًا، تطبيق القواعد، والنسخ أو التصدير.");
   }
+};
 
-  renderCmdList();
-  drawWave(0);
-  renderStats();
-})();
+$("copyBtn").addEventListener("click", copyText);
+
+$("addCmd").addEventListener("click", () => {
+  const phrase = $("cmdPhrase").value.trim();
+  const body = $("cmdBody").value.trim();
+  if (!phrase || !body) { setStatus("اكتب العبارة والصياغة قبل الإضافة."); return; }
+  if (phrase.length > 60 || body.length > 240) { setStatus("النص طويل جدًا. اختصر العبارة أو الصياغة."); return; }
+  const existing = cmdList.findIndex(cmd => cmd.phrase.toLowerCase() === phrase.toLowerCase());
+  if (existing >= 0) cmdList[existing] = { phrase, body };
+  else cmdList.push({ phrase, body });
+  $("cmdPhrase").value = "";
+  $("cmdBody").value = "";
+  renderCommands();
+  setStatus(existing >= 0 ? "تم تحديث الأمر." : "تمت إضافة الأمر.");
+});
+
+$("cmdList").addEventListener("click", e => {
+  const btn = e.target.closest("[data-remove-cmd]");
+  if (!btn) return;
+  const idx = Number(btn.getAttribute("data-remove-cmd"));
+  if (Number.isNaN(idx) || !cmdList[idx]) return;
+  const removed = cmdList.splice(idx, 1)[0];
+  renderCommands();
+  setStatus("تم حذف الأمر: " + removed.phrase);
+});
+
+$("applyRules").addEventListener("click", () => {
+  const before = result.value;
+  const withCommands = expandCommands(before, true);
+  finalText = withCommands;
+  interimText = "";
+  render();
+  setStatus(before === result.value ? "تم تطبيق القواعد (لا تغييرات ظاهرة)." : "تم تطبيق القواعد والأوامر على النص.");
+});
+
+$("lang").addEventListener("change", () => {
+  setStatus(recognition ? "سيتوقف الإملاء الحالي عند تغييره؛ اختر اللغة ثم ابدأ من جديد." : "سيُستخدم اختيار اللغة في بداية الإملاء التالية.");
+});
+
+const downloadFile = (content, name, type) => {
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+};
+
+$("exportTxt").addEventListener("click", () => {
+  const text = result.value.trim();
+  if (!text) { setStatus("لا يوجد نص لتصديره."); return; }
+  const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+  downloadFile(result.value, safeFilename("voiceformat-" + stamp) + ".txt", "text/plain;charset=utf-8");
+  setStatus("تم تصدير ملف TXT.");
+});
+
+$("exportJson").addEventListener("click", () => {
+  const stamp = new Date().toISOString();
+  const payload = {
+    app: "voice-to-text-commands",
+    exportedAt: stamp,
+    language: $("lang").value,
+    rules: {
+      hashToHeading: $("ruleHash").checked,
+      dashToBullet: $("ruleDash").checked,
+      pointWordToBullet: $("rulePoint").checked,
+      trimWhitespace: $("ruleTrim").checked
+    },
+    commands: cmdList.map(c => ({ phrase: c.phrase, body: c.body })),
+    stats: {
+      characters: result.value.length,
+      words: result.value.trim() ? result.value.trim().split(/\s+/).length : 0,
+      commandsApplied: doneCount
+    },
+    text: result.value
+  };
+  const name = safeFilename("voiceformat-" + stamp.slice(0, 19).replace(/[:T]/g, "-")) + ".json";
+  downloadFile(JSON.stringify(payload, null, 2), name, "application/json;charset=utf-8");
+  setStatus("تم تصدير ملف JSON.");
+});
+
+result.addEventListener("input", () => {
+  finalText = result.value;
+  interimText = "";
+  updateStats();
+});
+
+$("cmdBody").addEventListener("keydown", e => {
+  if (e.key === "Enter") { e.preventDefault(); $("addCmd").click(); }
+});
+$("cmdPhrase").addEventListener("keydown", e => {
+  if (e.key === "Enter") { e.preventDefault(); $("cmdBody").focus(); }
+});
+
+drawWave(0);
+renderCommands();
+render();
 </script>
 <nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
 </body>
