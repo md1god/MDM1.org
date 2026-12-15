@@ -45,14 +45,20 @@ test('approving a marketing request produces a real publish package', () => {
   const at = api.indexOf("item.actionType === 'publish_marketing'");
   assert.ok(at > 0, 'publish branch must exist');
   const branch = api.slice(at, at + 2200);
-  assert.match(branch, /downloadTextFile\('mdm1-publish-/);
+  /* The approved text is produced inside the request and downloaded only on
+     demand. Forcing a download on the approval click breaks on mobile and was
+     removed deliberately (see office-approval-outcomes.test.js). */
+  assert.match(branch, /item\.packageText = pkgText/);
   assert.match(branch, /lastContactedAt/);
+  assert.doesNotMatch(branch, /downloadTextFile\('mdm1-publish-/);
   assert.doesNotMatch(branch, /أرسله إلى قناة النشر أو تيليجرام/);
 });
 
-test('approving a research report downloads it and a project decision queues real work', () => {
+test('approving a research report keeps its text and a project decision queues real work', () => {
   const reportAt = api.indexOf("item.actionType === 'research_report'");
-  assert.match(api.slice(reportAt, reportAt + 700), /downloadTextFile\('mdm1-report-/);
+  const report = api.slice(reportAt, reportAt + 700);
+  assert.match(report, /item\.packageText = '📊 '/);
+  assert.doesNotMatch(report, /downloadTextFile\('mdm1-report-/);
   const decisionAt = api.indexOf("item.actionType === 'project_decision'");
   const decision = api.slice(decisionAt, decisionAt + 1400);
   assert.match(decision, /decisionTask/);

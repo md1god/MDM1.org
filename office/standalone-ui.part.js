@@ -335,6 +335,7 @@
       '<div><label>سر المزامنة (يُحفظ في متصفحك فقط)</label><input id="ocSyncSecret" type="password" /></div>' +
       '</div>' +
       '<label>تفعيل المزامنة السحابية</label><select id="ocSyncEnabled"><option value="false">معطّلة — هذا الجهاز فقط</option><option value="true">مفعّلة — تشفير AES-256-GCM قبل الإرسال</option></select>' +
+      '<div id="ocSyncState" class="office-status quota">جارٍ فحص حالة المزامنة…</div>' +
       '<div id="ocStatus" class="office-status">هذا الفحص يقرأ كتالوج النماذج فقط؛ لا يثبت أن النموذج قادر على الرد. استخدم «اختبار الكفاءة» في مختبر النماذج لطلب رد فعلي.</div>' +
       '<div id="ocQuota" class="office-status quota">📊 لم تُسجّل طلبات بعد.</div>' +
       '<label style="margin-top:16px;">🧪 مختبر النماذج — اختبار وتدريب قبل التعيين</label>' +
@@ -353,7 +354,7 @@
       '<div id="ocSecOut" class="office-status quota">🛡️ لم يُجرَ فحص أمني بعد.</div>' +
       '<label style="margin-top:16px;">توزيع الأدوار على النماذج</label>' +
       '<div id="ocModels">' + agentOptions + '</div>' +
-      '<div class="office-actions"><button class="office-btn primary" id="ocSave">حفظ وإعادة الاتصال</button><button class="office-btn" id="ocTest">فحص المفتاح والنماذج</button><button class="office-btn" id="ocSyncPull">☁️ سحب الحالة</button><button class="office-btn" id="ocSyncPush">⬆️ رفع الحالة</button><button class="office-btn" id="ocClose">إغلاق</button></div>' +
+      '<div class="office-actions"><button class="office-btn primary" id="ocSave">حفظ وإعادة الاتصال</button><button class="office-btn" id="ocTest">فحص المفتاح والنماذج</button><button class="office-btn" id="ocSyncTest">🔄 اختبار المزامنة</button><button class="office-btn" id="ocSyncPull">☁️ سحب الحالة</button><button class="office-btn" id="ocSyncPush">⬆️ رفع الحالة</button><button class="office-btn" id="ocClose">إغلاق</button></div>' +
       '<label style="margin-top:18px;">🔐 رابط السر عبر تيليجرام</label>' +
       '<p>أنشئ رمزاً وأرسله للبوت. سيرد البوت برمز موقّع يفتح الصفحة لمدة 6 ساعات كحد أقصى ويرتبط بمحادثتك.</p>' +
       '<div class="office-token-box"><input id="ocSecretLink" type="text" readonly placeholder="اضغط إنشاء" /><button class="office-btn" id="ocMakeSecret">إنشاء</button><button class="office-btn" id="ocCopySecret">نسخ</button></div>' +
@@ -673,6 +674,7 @@
         else delete settings.modelOverrides[agentId];
       });
       saveSettings();
+      renderSyncBanner();
       providerCache.cloud = null; providerCache.local = null; providerCache.zen = null;
       providerCache.groq = null; providerCache.openrouter = null; providerCache.openai = null;
       if (changed && runtimeVault.key) {
@@ -712,10 +714,9 @@
         return k + ' → ' + num(u.calls, 0) + ' طلب / ' + num(u.tokens, 0) + ' tok' + left +
           (u.lastError ? '\n   ⚠️ ' + String(u.lastError).slice(0, 120) : '');
       });
-      var syncLine = syncConfigured()
-        ? '\n☁️ المزامنة مفعّلة — الإصدار ' + num(settings.syncVersion, 0)
-        : '\n☁️ المزامنة معطّلة (هذا الجهاز فقط)';
+      var syncLine = '\n' + syncStatusLine();
       q('ocQuota').textContent = (lines.length ? lines.join('\n') : '📊 لم تُسجّل طلبات بعد.') + syncLine;
+      renderSyncState();
       var bs = budgetStatus(), budgetEl = q('ocBudgetStatus');
       if (budgetEl) {
         budgetEl.textContent = bs.budgetUsd > 0
@@ -723,6 +724,17 @@
           : '💵 لا يوجد سقف شهري (0 = بلا سقف). OpenAI مدفوع؛ يُنصح بضبط سقف قبل استخدامه.';
         budgetEl.className = 'office-status quota' + (bs.exhausted ? ' err' : '');
       }
+    }
+
+    function renderSyncState() {
+      var el = q('ocSyncState');
+      if (!el) return;
+      var s = syncStatusInfo();
+      el.textContent = syncStatusLine();
+      el.className = 'office-status quota' + (s.configured ? ' ok' : (s.enabled ? ' err' : ''));
+      el.title = s.configured
+        ? 'آخر نجاح: ' + (s.lastAt || 'لم يحدث بعد') + (s.lastError ? ' | آخر خطأ: ' + s.lastError : '')
+        : s.nextStep || '';
     }
 
     async function test(opts) {
@@ -972,6 +984,17 @@
           out.textContent = '❌ فشل الإرسال: ' + e.message;
           out.className = 'office-status err';
         });
+    };
+    q('ocSyncTest').onclick = function () {
+      readForm();
+      status('جارٍ اختبار المزامنة: رفع ثم سحب…', '');
+      syncTest().then(function (r) {
+        status(r.message, r.ok ? 'ok' : 'err');
+        if (r.ok && r.pulled && r.pulled.applied) showSyncRollback();
+        renderQuota();
+        renderSyncState();
+        renderSyncBanner();
+      });
     };
     q('ocSyncPull').onclick = function () {
       readForm();
@@ -1315,10 +1338,16 @@
       })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('تقرير حالة العامل HTTP ' + r.status)); })
       .then(function (j) {
-        if (j && j.worker_runs_error) return { ok: false, error: String(j.worker_runs_error), runs: [] };
-        return { ok: true, runs: Array.isArray(j && j.worker_runs) ? j.worker_runs : [] };
+        var night = j && j.night_shift;
+        var nightShift = night && night.summary ? {
+          path: String(night.path || 'docs/shift/report.md'),
+          updatedAt: String(night.updated_at || ''),
+          summary: String(night.summary || '')
+        } : null;
+        if (j && j.worker_runs_error) return { ok: false, error: String(j.worker_runs_error), runs: [], nightShift: nightShift };
+        return { ok: true, runs: Array.isArray(j && j.worker_runs) ? j.worker_runs : [], nightShift: nightShift };
       })
-      .catch(function (e) { return { ok: false, error: (e && e.message) || String(e), runs: [] }; });
+      .catch(function (e) { return { ok: false, error: (e && e.message) || String(e), runs: [], nightShift: null }; });
     return Promise.all([tasksPromise, statePromise, runsPromise]).then(function (all) {
       var taskReply = all[0] || {}, stateReply = all[1] || {}, runReply = all[2] || {};
       var rows = Array.isArray(taskReply.tasks) ? taskReply.tasks : [];
@@ -1344,17 +1373,24 @@
       var workflowRuns = Array.isArray(runReply.runs) ? runReply.runs : [];
       var firstRun = workflowRuns[0] || null;
       var firstScheduledRun = workflowRuns.find(function (run) { return run && run.event === 'schedule'; }) || null;
-      var lastRun = firstRun ? {
-        id: firstRun.id,
-        event: firstRun.event,
-        status: firstRun.status,
-        conclusion: firstRun.conclusion,
-        createdAt: firstRun.created_at,
-        htmlUrl: firstRun.html_url,
-        failureReason: firstRun.conclusion === 'failure'
-          ? (failed && failed.result && failed.result.error ? String(failed.result.error) : 'فشل تشغيل العامل؛ راجع سجل التشغيل على GitHub.')
-          : ''
-      } : { failureReason: runReply.error || '' };
+      function runShape(run) {
+        if (!run) return null;
+        return {
+          id: run.id, event: run.event, status: run.status, conclusion: run.conclusion,
+          createdAt: run.created_at, htmlUrl: run.html_url,
+          failureReason: run.conclusion === 'failure'
+            ? (failed && failed.result && failed.result.error ? String(failed.result.error) : 'فشل تشغيل العامل؛ راجع سجل التشغيل على GitHub.')
+            : ''
+        };
+      }
+      var completed = workflowRuns.filter(function (r) { return r && r.status === 'completed'; });
+      var lastOkRun = completed.filter(function (r) { return r.conclusion === 'success'; })[0] || null;
+      var lastFailRun = completed.filter(function (r) { return r.conclusion === 'failure'; })[0] || null;
+      /* A failure older than a day with nothing newer is history, not "current":
+         the workflow was retired on 2026-12-06, so its last runs are frozen. */
+      var failOlderThan24h = lastFailRun ? (Date.now() - (Date.parse(lastFailRun.created_at) || 0) > 86400000) : false;
+      var failSuperseded = lastFailRun && lastOkRun ? (Date.parse(lastOkRun.created_at) || 0) >= (Date.parse(lastFailRun.created_at) || 0) : false;
+      var lastRun = runShape(firstRun) || { failureReason: runReply.error || '' };
       var lastScheduledRun = firstScheduledRun ? {
         id: firstScheduledRun.id,
         status: firstScheduledRun.status,
@@ -1367,6 +1403,10 @@
         tasks: rows,
         counts: counts,
         lastRun: lastRun,
+        lastOkRun: runShape(lastOkRun),
+        lastFailRun: runShape(lastFailRun),
+        failStale: Boolean(failOlderThan24h && !failSuperseded),
+        nightShift: runReply.nightShift || null,
         lastScheduledRun: lastScheduledRun,
         scheduleRunsScanned: workflowRuns.length,
         lastSyncAt: stateReply.updated_at || null,
@@ -1380,11 +1420,39 @@
     });
   }
 
+  /* A broken cloud sync must be visible, not a vague error in a modal nobody
+     opens. One fixed strip at the bottom names the exact blocker and opens the
+     settings panel on click; it disappears the moment sync is healthy. */
+  function renderSyncBanner() {
+    var s = syncStatusInfo();
+    var el = document.getElementById('officeSyncBanner');
+    var show = s.enabled && !s.configured;
+    if (!show) { if (el) el.remove(); return; }
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'officeSyncBanner';
+      el.setAttribute('role', 'status');
+      el.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:9998;background:#7c2d12;color:#fff;padding:9px 14px;font:13px/1.6 system-ui,-apple-system,Segoe UI,Tahoma;direction:rtl;text-align:right;box-shadow:0 -2px 10px rgba(0,0,0,.45);display:flex;gap:10px;align-items:center;justify-content:space-between;';
+      document.body.appendChild(el);
+    }
+    el.innerHTML = '';
+    var text = document.createElement('span');
+    text.textContent = syncStatusLine();
+    el.appendChild(text);
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = 'افتح الإعدادات';
+    btn.style.cssText = 'background:#fff;color:#7c2d12;border:0;border-radius:6px;padding:4px 10px;font:inherit;cursor:pointer;white-space:nowrap;';
+    btn.onclick = function () { if (typeof openConnectCenter === 'function') openConnectCenter(); };
+    el.appendChild(btn);
+  }
+
   function boot() {
     injectStyles();
     watchAuth();
     buildLockScreen();
     autoUnlockForGoogle();
+    renderSyncBanner();
     /* Keys follow the Google account: restore missing ones, back up local ones. */
     (function () {
       var A = window.MDM1Auth, done = false;
@@ -1540,6 +1608,9 @@
     telegramSecretLink: telegramSecretLink,
     telegramShareLink: telegramShareLink,
     relaySend: relaySend,
+    syncStatus: syncStatusInfo,
+    syncTest: syncTest,
+    renderSyncBanner: renderSyncBanner,
     authStatusLine: authStatusLine,
     assistant: {
       start: createAssistantSession,

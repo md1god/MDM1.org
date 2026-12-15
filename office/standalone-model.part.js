@@ -830,7 +830,40 @@
   }
 
 
+  /* Provider-level generation. Kept separate from the retry wrapper below so a
+     quota-limited provider can hand over to the next configured provider. */
   function aiGenerateRaw(opts) {
+    if (opts.forceProvider || opts.forceModel) return aiGenerateProvider(opts);
+    var mode0 = currentMode();
+    return aiGenerateProvider(opts).then(function (out) {
+      if (!out || out.mode === 'live') return out;
+      /* Auto mode already walked every configured provider inside the provider
+         call; only an explicit single provider needs the hand-over here. */
+      if (settings.mode === 'auto') return out;
+      if (['zen', 'groq', 'openrouter', 'openai', 'gemini'].indexOf(mode0) === -1) return out;
+      var tried = out.provider || mode0;
+      var order = autoProviderOrder().filter(function (p) {
+        return p !== tried && ['zen', 'groq', 'openrouter', 'openai', 'gemini'].indexOf(p) !== -1 && providerConfigured(p) && chatUsable(p);
+      });
+      if (!order.length) return out;
+      function next(i) {
+        if (i >= order.length) return out;
+        var nextOpts = {};
+        Object.keys(opts).forEach(function (k) { nextOpts[k] = opts[k]; });
+        nextOpts.forceProvider = order[i];
+        return aiGenerateProvider(nextOpts).then(function (r2) {
+          if (r2 && r2.mode === 'live') {
+            logModelFallback(tried, out.model || '', order[i], r2.model || '', 'تعذّر ' + tried + ': ' + String(out.warning || 'لا رد').slice(0, 140));
+            r2.fallbackFrom = tried;
+            return r2;
+          }
+          return next(i + 1);
+        }, function () { return next(i + 1); });
+      }
+      return next(0);
+    });
+  }
+  function aiGenerateProvider(opts) {
     var agent = getAgent(opts.agentId) || { id: opts.agentId, name: opts.agentId, englishName: opts.agentId, roleMd: '', skillsMd: '', allowedTools: [], requiresApprovalFor: [], department: '' };
     var messages = opts.messages || [];
     var lastUserForContext = messages.length ? String(messages[messages.length - 1].text || '') : '';
@@ -880,6 +913,11 @@
       var first = forcedModel || pickModel(agent.id, pool, settings.modelOverrides[agent.id], provider);
       var chain = forcedModel ? [forcedModel] : availableChain(agent.id, pool, first, provider);
       var errors = [];
+      if (!chain.length) {
+        var cooling = modelCooldowns(provider);
+        logModelFallback(provider, first, null, null, 'كل النماذج المتاحة في تبريد الحصة');
+        return fallback('كل نماذج ' + provider + ' في تبريد الحصة' + (cooling.length ? ' (' + cooling.join(', ') + ')' : '') + ' — لم أكرر المحاولة، وسأنتقل لمزوّد آخر.');
+      }
       function attempt(i) {
         if (i >= chain.length) return fallback(errors.join('\n'));
         var id = chain[i];
@@ -1008,6 +1046,11 @@
         var first = forcedModel || pickModel(agent.id, pool, settings.modelOverrides[agent.id], 'zen');
         var chain = forcedModel ? [forcedModel] : availableChain(agent.id, pool, first, 'opencode-zen');
         var errors = [];
+        if (!chain.length) {
+          var cooling = modelCooldowns('opencode-zen');
+          logModelFallback('zen', first, null, null, 'كل نماذج Zen في تبريد الحصة');
+          return fallback('كل نماذج Zen في تبريد الحصة' + (cooling.length ? ' (' + cooling.join(', ') + ')' : '') + ' — لم أكرر المحاولة، وسأنتقل لمزوّد آخر.');
+        }
         function attempt(i) {
           if (i >= chain.length) return fallback(errors.join('\n'));
           var id = chain[i];
@@ -1112,6 +1155,11 @@
           var pool = poolFor(listing, forcedModel);
           if (!pool.length) return fallback(settings.freeOnly ? 'لا توجد نماذج Gemini Flash مجانية متاحة الآن. غيّر النموذج يدويًا أو أوقف وضع المجاني فقط. ملاحظة: "المجاني" تقديري بالاسم وقد يُحاسَب عليه مشروع Google المفعّل بالفوترة.' : 'لا توجد نماذج Gemini متاحة.');
           var chain = forcedModel ? [forcedModel] : availableChain(agent.id, pool, pool.indexOf(settings.geminiModel) !== -1 ? settings.geminiModel : pickModel(agent.id, pool, settings.modelOverrides[agent.id], 'gemini'), 'gemini');
+          if (!chain.length) {
+            var gCooling = modelCooldowns('gemini');
+            logModelFallback('gemini', '', null, null, 'كل نماذج Gemini في تبريد الحصة');
+            return fallback('كل نماذج Gemini في تبريد الحصة' + (gCooling.length ? ' (' + gCooling.join(', ') + ')' : '') + ' — لم أكرر المحاولة، وسأنتقل لمزوّد آخر.');
+          }
           var gemBase = String(settings.geminiBase || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '');
           function attempt(i) {
             if (i >= chain.length) return fallback('تعذر Gemini بعد عدة نماذج. جرّب لاحقًا أو بدّل المزوّد.');

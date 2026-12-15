@@ -184,23 +184,37 @@ async function renderCloudMonitor(){
     const run=m.lastRun||{};
     const scheduled=m.lastScheduledRun||null;
     const c=m.counts||{};
+    const fmtWhen=v=>v?new Date(v).toLocaleString('ar'):'—';
+    const stateLabel=r=>!r?'—':(r.status==='completed'
+      ?({success:'✅ ناجح',failure:'❌ فاشل'}[r.conclusion]||('⚠️ '+esc(r.conclusion||'غير معروف')))
+      :(r.status==='in_progress'?'⏳ قيد التشغيل':esc(r.status||'—')));
     const eventLabel=run.event==='schedule'?'تشغيل تلقائي':(run.event==='workflow_dispatch'?'تشغيل يدوي':(run.event||'—'));
-    const runLabel=run.status==='completed'?(run.conclusion==='success'?'✅ ناجح':(run.conclusion==='failure'?'❌ فاشل':'⚠️ '+esc(run.conclusion||'غير معروف'))):(run.status==='in_progress'?'⏳ قيد التشغيل':'—');
+    const runLabel=stateLabel(run);
+    /* A workflow with no schedule trigger cannot have a scheduled run: say that
+       instead of implying a scheduled job is silently missing. */
     const scheduledLabel=(m.errors&&m.errors.runs)
-      ? 'تعذر قراءة سجل GitHub: '+esc(m.errors.runs)
-      : (scheduled
-        ? (scheduled.status==='completed'?(scheduled.conclusion==='success'?'✅ ناجح':(scheduled.conclusion==='failure'?'❌ فاشل':'⚠️ '+esc(scheduled.conclusion||'غير معروف'))):(scheduled.status==='in_progress'?'⏳ قيد التنفيذ':esc(scheduled.status||'—')))
-        : 'لم يظهر حدث schedule ضمن آخر '+esc(m.scheduleRunsScanned||0)+' تشغيل');
-    const scheduledAt=scheduled&&scheduled.createdAt?new Date(scheduled.createdAt).toLocaleString('ar'):'';
-    const why=run.failureReason?`<div style="margin-top:8px;color:#ff9b9b;font-size:12px">سبب الفشل: ${esc(run.failureReason)}</div>`:'';
+      ? 'تعذر قراءة تقرير التشغيل: '+esc(m.errors.runs)
+      : (scheduled ? stateLabel(scheduled)+(scheduled.conclusion==='failure'&&m.failStale?' (قديم)':'') : 'لا يعمل تلقائيًا — تشغيل يدوي فقط');
+    const scheduledAt=scheduled&&scheduled.createdAt?fmtWhen(scheduled.createdAt):'';
+    const okRun=m.lastOkRun||null, failRun=m.lastFailRun||null;
+    const staleNote=m.failStale
+      ? `<div style="grid-column:1/-1;font-size:12px;color:#fcd34d">⚠️ آخر فشل مسجّل أقدم من 24 ساعة ولا يوجد نجاح بعده؛ يُعرض كسجل تاريخي وليس كحالة حالية.</div>`
+      : '';
+    const failWhy=failRun&&failRun.failureReason?`<div style="font-size:11px;color:#ff9b9b">سبب آخر فشل: ${esc(failRun.failureReason)}</div>`:'';
+    const night=m.nightShift;
+    const nightLine=night
+      ? `✅ تقرير محفوظ — ${esc(fmtWhen(night.updatedAt))}`
+      : 'لا يوجد تقرير ليلي محفوظ على هذه النسخة (يُكتب في فرع shift/log).';
     summary.innerHTML=`<div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))">
-      <div><small style="color:var(--muted)">حالة العامل</small><div style="font-weight:700">${runLabel}</div></div>
-      <div><small style="color:var(--muted)">آخر تشغيل عمومًا</small><div>${esc(eventLabel)} · ${esc(run.createdAt?new Date(run.createdAt).toLocaleString('ar'):'—')}</div></div>
-      <div><small style="color:var(--muted)">آخر تشغيل مجدول تلقائيًا</small><div style="font-weight:700">${scheduledLabel}</div><div style="font-size:11px;color:var(--muted)">${esc(scheduledAt)}</div></div>
+      <div><small style="color:var(--muted)">حالة آخر تشغيل للعامل</small><div style="font-weight:700">${runLabel}</div><div style="font-size:11px;color:var(--muted)">${esc(eventLabel)} · ${esc(fmtWhen(run.createdAt))}</div></div>
+      <div><small style="color:var(--muted)">آخر نجاح</small><div style="font-weight:700">${okRun?'✅ ناجح':'—'}</div><div style="font-size:11px;color:var(--muted)">${esc(okRun?fmtWhen(okRun.createdAt):'لا يوجد')}</div></div>
+      <div><small style="color:var(--muted)">آخر فشل</small><div style="font-weight:700">${failRun?('❌ فاشل'+(m.failStale?' (قديم)':'')):'لا يوجد'}</div><div style="font-size:11px;color:var(--muted)">${esc(failRun?fmtWhen(failRun.createdAt):'—')}</div>${failWhy}</div>
+      <div><small style="color:var(--muted)">التشغيل التلقائي</small><div style="font-weight:700">${scheduledLabel}</div><div style="font-size:11px;color:var(--muted)">${esc(scheduledAt)}</div></div>
       <div><small style="color:var(--muted)">المهام</small><div>منتظرة ${esc(c.pending||0)} · قيد التنفيذ ${esc(c.running||0)} · بانتظار مراجعة المدير ${esc(c.needs_review||0)} · معتمدة/منفذة ${esc(c.done||0)} · فاشلة ${esc(c.failed||0)}</div><small style="color:var(--muted);font-size:11px">انتهاء العامل لا يعني الاعتماد: المسودة بحالة needs_review تنتظر قرارك.</small></div>
-      <div><small style="color:var(--muted)">آخر مزامنة</small><div>${esc(m.lastSyncAt?new Date(m.lastSyncAt).toLocaleString('ar'):'—')}</div></div>
+      <div><small style="color:var(--muted)">آخر مزامنة</small><div>${esc(m.lastSyncAt?fmtWhen(m.lastSyncAt):'—')}</div></div>
+      <div><small style="color:var(--muted)">الوردية الليلية</small><div style="font-size:12px">${nightLine}</div></div>
       <div style="grid-column:1/-1"><small style="color:var(--muted)">المزود والنموذج</small><div>${esc(m.providerLabel||'لا توجد نتيجة بعد')}</div></div>
-    </div>${why}`;
+    </div>${staleNote}`;
     const tasks=Array.isArray(m.tasks)?m.tasks:[];
     list.innerHTML=tasks.length?tasks.slice(0,30).map(t=>{
       const r=t.result||{};
@@ -1133,13 +1147,28 @@ async function renderIntegrations(){
       tgLinked=Boolean(i.telegram);
     }
   }catch(e){}
+  const rel=relayEndpoint();
+  const relayHint=rel?'':" — ويحتاج Relay منشورًا (غير موجود حاليًا).";
   document.getElementById('integrationsStatus').innerHTML=`
-    <div class="webhook-card"><strong>📱 Telegram</strong><div style="font-size:12px;color:var(--muted);margin:4px 0;">${tgLinked?'🟢 مربوط بحسابك':'⚪ غير مربوط — اضغط «تليجرام» بالأعلى للربط'}</div></div>
-    <div class="webhook-card"><strong>⚡ n8n / Make</strong><div style="font-size:12px;color:var(--muted);margin:4px 0;">${o.n8n?'🟢 مهيأ':'🟡 غير مهيأ'}</div><button class="btn btn-secondary" data-act="testWebhook" data-args="'["n8n"]'">اختبار</button></div>
-    <div class="webhook-card"><strong>📣 التسويق</strong><div style="font-size:12px;color:var(--muted);margin:4px 0;">${o.marketing?'🟢 مهيأ':'🟡 غير مهيأ'}</div><button class="btn btn-secondary" data-act="testWebhook" data-args="'["marketing"]'">اختبار</button></div>
+    <div class="webhook-card"><strong>📱 Telegram</strong><div style="font-size:12px;color:var(--muted);margin:4px 0;">${tgLinked?'🟢 مربوط بحسابك':(rel?'⚪ غير مربوط — اضغط «تليجرام» بالأعلى للربط':'⚪ غير مربوط — الربط يحتاج Relay منشورًا ثم تسجيل الدخول بـGoogle')}</div></div>
+    <div class="webhook-card"><strong>⚡ n8n / Make</strong><div style="font-size:12px;color:var(--muted);margin:4px 0;">${o.n8n?'🟢 مهيأ':('🟡 غير مهيأ — أضف رابط n8n/Make من الإعدادات'+relayHint)}</div><button class="btn btn-secondary" data-act="testWebhook" data-args="'["n8n"]'">اختبار</button></div>
+    <div class="webhook-card"><strong>📣 التسويق</strong><div style="font-size:12px;color:var(--muted);margin:4px 0;">${o.marketing?'🟢 مهيأ':('🟡 غير مهيأ — أضف رابط التسويق من الإعدادات'+relayHint)}</div><button class="btn btn-secondary" data-act="testWebhook" data-args="'["marketing"]'">اختبار</button></div>
   `;
   document.getElementById('webhooksGrid').innerHTML=(D.state.webhooks||[]).map(w=>`<div class="webhook-card"><strong>${esc(w.name)}</strong><code>${esc(w.method)} ${esc(w.endpoint)}</code><div style="font-size:12px;color:var(--muted);">أمان: ${w.securityReviewed?'🛡️ معتمد':'⏳ بانتظار المراجعة'} • الحالة: <strong>${esc(w.status)}</strong></div></div>`).join('');
   renderMcpDirectory();
+}
+/* One place that turns a relay failure into "what happened + what to do next"
+   in a single Arabic line, instead of one vague prefix for every cause. */
+function relayEndpoint(){
+  try{return String((window.MDM1Office&&MDM1Office.syncStatus&&MDM1Office.syncStatus().endpoint)||'');}catch(e){return '';}
+}
+function relayWhy(err,prefix){
+  const msg=String(err&&err.message||err||'');
+  if(!relayEndpoint())return prefix+': لا يوجد عنوان Relay — الصق عنوانه في ⚙️ الإعدادات ← Supabase Relay URL، أو انشر relay أولًا.';
+  if(/\b404\b/.test(msg))return prefix+': خدمة Relay غير منشورة (HTTP 404) — صحّح العنوان في ⚙️ الإعدادات أو انشر relay.';
+  if(/\b401\b|\b403\b|jwt|unauthor/i.test(msg))return prefix+': Relay رفض الهوية ('+msg.slice(0,70)+') — سجّل الدخول بنفس حساب Google المصرّح ثم أعد المحاولة.';
+  if(/failed to fetch|network|load failed|fetch/i.test(msg))return prefix+': لم يصل الطلب إلى Relay — تحقق من الإنترنت ثم أعد المحاولة.';
+  return prefix+': '+msg.slice(0,120)+' — أعد المحاولة، وإن تكرر راجع ⚙️ الإعدادات.';
 }
 async function renderMcpDirectory(){
   const box=document.getElementById('officeMcpServers');
@@ -1149,6 +1178,10 @@ async function renderMcpDirectory(){
   const auth=window.MDM1Auth;
   if(!auth||typeof auth.relay!=='function'||!auth.status||!auth.status().googleReady){
     box.textContent='سجّل الدخول بحساب Office المصرّح له لعرض خوادم MCP.';
+    return;
+  }
+  if(!relayEndpoint()){
+    box.textContent='فحص MCP يحتاج عنوان Relay: لا يوجد Relay منشور حاليًا — انشره أولًا ثم الصق عنوانه في ⚙️ الإعدادات ← Supabase Relay URL.';
     return;
   }
   box.textContent='جارٍ التحقق من الخوادم وقراءة الأدوات...';
@@ -1167,12 +1200,17 @@ async function renderMcpDirectory(){
       return `<div class="webhook-card" style="margin-bottom:8px;"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;"><strong>${esc(s.name)}</strong><span style="color:${connected?'var(--success, #16a34a)':'var(--danger, #dc2626)'}">${connected?'🟢 متصل — تم التحقق':'🔴 تعذر الاتصال'}</span></div><div style="font-size:12px;color:var(--muted);margin:6px 0;">${connected?'عدد الأدوات: '+Number(s.toolCount||0):esc(s.error||'فشل فحص MCP')}</div>${connected&&tools.length?'<ul style="margin:6px 0;padding-inline-start:22px;">'+tools.map(t=>'<li><strong>'+esc(t.name)+'</strong> — '+(t.readOnly?'قراءة فقط':'يتطلب موافقة قبل التنفيذ')+(t.description?' <span style="color:var(--muted)">'+esc(t.description)+'</span>':'')+'</li>').join('')+'</ul>':''}</div>`;
     }).join('');
   }catch(e){
-    box.textContent='تعذر فحص خوادم MCP: '+String(e&&e.message||e);
+    box.textContent=relayWhy(e,'تعذر فحص خوادم MCP');
   }finally{
     if(refresh)refresh.disabled=false;
   }
 }
-async function testWebhook(t){const r=await api('/api/webhooks/test',{method:'POST',body:JSON.stringify({target:t})});alert(r.dispatched?`✅ تم (${r.status})`:`⚠️ ${r.reason}`)}
+async function testWebhook(t){
+  try{
+    const r=await api('/api/webhooks/test',{method:'POST',body:JSON.stringify({target:t})});
+    alert(r.dispatched?`✅ تم (${r.status})`:`⚠️ ${r.reason||'لم يُرسل — تحقق من الرابط في الإعدادات.'}`);
+  }catch(e){alert(relayWhy(e,'تعذر اختبار '+t));}
+}
 
 function populateSelects(){
   const opts=D.agents.map(a=>`<option value="${escAttr(a.id)}">${esc(a.avatar)} ${esc(a.name)}</option>`).join('');

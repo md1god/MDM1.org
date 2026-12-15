@@ -343,16 +343,82 @@
     return { cleanText: clean.trim(), requests: requests };
   }
 
+  /* Deterministic approval identity: the same request created on two devices
+     must produce the same id so the encrypted merge keeps one row, not two.
+     Arabic is normalised (alef/ya/ta-marbuta + diacritics) before hashing. */
+  function approvalTitleKey(title) {
+    return String(title || '').replace(/\s+/g, ' ').trim().toLowerCase()
+      .replace(/[\u064B-\u0652]/g, '')
+      .replace(/[إأآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/ة/g, 'ه');
+  }
+  function approvalFingerprint(agentId, actionType, title, payloadKey) {
+    var src = String(agentId || '') + '|' + String(actionType || '') + '|' + String(payloadKey || '') + '|' + approvalTitleKey(title);
+    var h = 2166136261 >>> 0;
+    for (var i = 0; i < src.length; i++) { h ^= src.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return ('0000000' + h.toString(16)).slice(-8);
+  }
+  /* Titles repeat legitimately (two tasks can share a title). An approval that
+     is about one specific entity carries that entity's id, so its identity is
+     the entity, not the text. */
+  function approvalPayloadKey(payload) {
+    var p = payload || {};
+    var keys = ['taskId', 'customerId', 'voteId', 'queueId', 'workflowId', 'simulationId', 'ideaId', 'proposalId', 'projectId'];
+    for (var i = 0; i < keys.length; i++) if (p[keys[i]]) return keys[i] + ':' + String(p[keys[i]]);
+    return '';
+  }
+  /* A placeholder is not content: "مسودة فقط لا ترسلها/لا تنشرها" must become a
+     task asking for the real text, never an approval the CEO can only reject. */
+  var PLACEHOLDER_COPY_RX = /(?:مسودة\s+(?:التواصل|المنشور|الترويج)|outreach|post|رسالة|منشور)\s*[:：-]?\s*(?:مسودة فقط لا ترسلها|مسودة فقط لا تنشرها)/i;
+  function isPlaceholderDraft(text) {
+    var t = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!t) return false;
+    return /^(?:مسودة فقط لا ترسلها|مسودة فقط لا تنشرها)[.!]?$/i.test(t) || PLACEHOLDER_COPY_RX.test(t);
+  }
   function addApproval(data) {
+    var actionType = data.actionType || 'agent_proposal';
+    var rawTitle = String(data.title || '').trim();
+    var rawDetails = String(data.details || '').trim();
+    if (isPlaceholderDraft(rawTitle) || isPlaceholderDraft(rawDetails)) {
+      var fillTitle = 'تعبئة محتوى: ' + (rawTitle && !isPlaceholderDraft(rawTitle) ? rawTitle : 'مسودة بلا نص');
+      var fillTask = {
+        id: 'tsk-' + uuid().slice(0, 8), agentId: data.agentId,
+        title: fillTitle.slice(0, 120),
+        description: 'المقترح وصل كنص بديل فارغ («مسودة فقط لا ترسلها/لا تنشرها») فلم يُحوَّل إلى موافقة. ' +
+          'اكتب النص الحقيقي أولًا (المنتج، الجمهور، الفائدة، الرابط) ثم أعد إرساله للاعتماد.',
+        status: 'queued', source: 'approval_draft', createdAt: nowIso()
+      };
+      state.tasks.unshift(fillTask);
+      logAudit('approval_draft_to_task', data.agentId, 'Placeholder draft converted to a content task: ' + fillTitle.slice(0, 80), { taskId: fillTask.id });
+      saveState();
+      return { id: null, status: 'converted_to_task', skippedAsDraft: true, title: fillTitle, task: fillTask, agentId: data.agentId, actionType: actionType };
+    }
+    var id = 'apr-' + approvalFingerprint(data.agentId, actionType, rawTitle, approvalPayloadKey(data.payload));
+    /* Same agent + action + title (and same entity when the approval is about
+       one) pending, or decided in the last 7 days: reuse the existing request
+       instead of duplicating it on every shift/device. */
+    var payloadKey = approvalPayloadKey(data.payload);
+    var cutoff = Date.now() - 7 * 86400000;
+    var existing = (state.approvals || []).filter(function (a) {
+      if (!a || String(a.agentId || '') !== String(data.agentId || '') || String(a.actionType || '') !== actionType) return false;
+      if (approvalPayloadKey(a.payload) !== payloadKey) return false;
+      if (approvalTitleKey(a.title) !== approvalTitleKey(rawTitle)) return false;
+      if (a.status === 'pending') return true;
+      var at = Date.parse(a.resolvedAt || a.createdAt || '') || 0;
+      return at >= cutoff;
+    })[0];
+    if (existing) {
+      logAudit('approval_deduped', data.agentId, 'Reused approval ' + existing.id + ' (' + existing.status + ') for «' + rawTitle.slice(0, 80) + '»', { id: existing.id });
+      return existing;
+    }
     var item = {
-      id: 'apr-' + uuid().slice(0, 8),
+      id: id,
       agentId: data.agentId,
       agentName: data.agentName,
-      title: data.title,
+      title: rawTitle,
       details: data.details || '',
       risk: data.risk || 'medium',
       securityNote: riskNote(data.risk || 'medium'),
-      actionType: data.actionType || 'agent_proposal',
+      actionType: actionType,
       payload: data.payload || {},
       status: 'pending',
       createdAt: nowIso(),

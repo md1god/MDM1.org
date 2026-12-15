@@ -708,15 +708,21 @@
     vaultRemember: CFG.vault ? CFG.vault.rememberDevice === true : false,
     telegramBot: (CFG.telegram && CFG.telegram.botUsername) || '',
     telegramChatId: '',
-    relayUrl: (CFG.messaging && CFG.messaging.relayUrl) || (CFG.telegram && CFG.telegram.relayUrl) || '',
+    relayUrl: (CFG.sync && CFG.sync.relayUrl) || (CFG.messaging && CFG.messaging.relayUrl) || (CFG.telegram && CFG.telegram.relayUrl) || '',
     relaySecret: '',
     whatsappTo: '',
-    /* Optional encrypted Supabase sync: endpoint + browser-only secret. */
+    /* Optional encrypted Supabase sync: endpoint + browser-only secret. The
+       sync endpoint may be its own function (office-sync) or the same relay;
+       an empty syncUrl means "use the relay URL" so one field is enough. */
     syncUrl: (CFG.sync && CFG.sync.url) || '',
     syncSecret: '',
     syncEnabled: Boolean(CFG.sync && CFG.sync.enabled),
     syncVersion: 0,
     syncSalt: '',
+    /* Honest sync state for the UI: when the last attempt succeeded and why it
+       failed otherwise. Never a guess, never a silent no-op. */
+    lastSyncAt: '',
+    lastSyncError: '',
     lastProvider: null,
     lastProviderMode: null,
     lastModel: null,
@@ -744,6 +750,7 @@
      sync poll failed CORS. Clear that exact dead default on load (a custom
      relay URL entered by the user in the connection panel is preserved). */
   if (String(settings.relayUrl || '').replace(/\/+$/, '') === 'https://fksjltytevcmpjxzamhp.supabase.co/functions/v1/office-relay') settings.relayUrl = '';
+  if (String(settings.syncUrl || '').replace(/\/+$/, '') === 'https://fksjltytevcmpjxzamhp.supabase.co/functions/v1/office-sync') settings.syncUrl = '';
   function saveSettings() { writeLS(LS_SETTINGS, settings); }
 
   /* ── company data (agents / knowledge / playbooks) ────────────────────── */
@@ -1278,9 +1285,12 @@
     var el = document.getElementById('officeQuotaBadge');
     if (!el) return;
     var q = quotaSummary();
-    el.textContent = q.limited ? ('⚠️ ' + q.limited + ' نموذج محظور') : ('📊 ' + q.calls + ' طلب');
+    var actual = settings.lastProvider && settings.lastModel ? ' · ' + settings.lastProvider + '/' + settings.lastModel : '';
+    el.textContent = (q.limited ? ('⚠️ ' + q.limited + ' نموذج محظور') : ('📊 ' + q.calls + ' طلب')) + actual;
     el.className = 'provider-badge ' + (q.limited ? 'demo' : 'live');
-    el.title = 'إجمالي الطلبات: ' + q.calls + ' | التوكنز: ' + q.tokens;
+    el.title = 'إجمالي الطلبات: ' + q.calls + ' | التوكنز: ' + q.tokens +
+      (settings.lastModel ? ' | النموذج الفعلي المستخدم: ' + settings.lastProvider + ' / ' + settings.lastModel : '') +
+      (Array.isArray(state.modelFallbackLog) && state.modelFallbackLog.length ? ' | آخر انتقال تلقائي: ' + state.modelFallbackLog[0].from + ' → ' + state.modelFallbackLog[0].to : '');
   }
   function showToast(text, kind) {
     var box = document.getElementById('officeToast');
@@ -1353,7 +1363,7 @@
        reading defaults from it after the merge reuses the caller's bad value. */
     var defaults = clone(base);
     var merged = Object.assign(base, saved);
-    ['tasks', 'approvals', 'teamChat', 'internalMemos', 'kpiReviews', 'financialLedger', 'schedules', 'customers', 'votes', 'incidents', 'simulations', 'webhooks', 'auditLog', 'exports', 'sandboxFiles', 'customAgents', 'snapshots', 'telegramOutbox', 'qualityReports', 'requestLedger', 'localMemories', 'decisionLog', 'approvalUndo', 'sopPacks'].forEach(function (k) {
+    ['tasks', 'approvals', 'teamChat', 'internalMemos', 'kpiReviews', 'financialLedger', 'schedules', 'customers', 'votes', 'incidents', 'simulations', 'webhooks', 'auditLog', 'exports', 'sandboxFiles', 'customAgents', 'snapshots', 'telegramOutbox', 'qualityReports', 'requestLedger', 'localMemories', 'decisionLog', 'approvalUndo', 'sopPacks', 'modelFallbackLog'].forEach(function (k) {
       if (!Array.isArray(merged[k])) merged[k] = Array.isArray(defaults[k]) ? defaults[k] : [];
     });
     ['directChats', 'agentStatuses', 'liveBubbles', 'gamification', 'memories', 'exportContents', 'knowledgeOverrides', 'modelUsage', 'modelBenchmarks', 'modelTraining'].forEach(function (k) {
@@ -1392,7 +1402,7 @@
   }
   function syncConfigured() {
     var A = window.MDM1Auth;
-    return Boolean(secret('syncSecret') && A && typeof A.status === 'function' && A.status().googleReady);
+    return Boolean(syncEndpoint() && secret('syncSecret') && A && typeof A.status === 'function' && A.status().googleReady);
   }
   /* Size-only sync telemetry (no contents). Exposed as MDM1Office.syncStats(). */
   var syncStats = { calls: 0, upBytes: 0, downBytes: 0, bigDownloads: 0, polls: 0, pollsUnchanged: 0,
@@ -1412,10 +1422,76 @@
     for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
     return str.length + ':' + h;
   }
-  function secureRelay(action, payload) {
+  function syncEndpoint() {
+    /* One endpoint is enough: the sync function may be its own URL or the same
+       relay. Never fall back to the deleted 2026-12-06 default. */
+    return String(settings.syncUrl || settings.relayUrl || '').replace(/\/+$/, '');
+  }
+  /* Precise reasons instead of one vague "not configured": the Settings panel
+     and the fixed banner both read this. Order matters — the first real blocker
+     wins so the message names the actual next step. */
+  function syncStatusInfo() {
+    var info = {
+      enabled: settings.syncEnabled === true,
+      configured: false, reason: '', nextStep: '',
+      endpoint: syncEndpoint(), version: num(settings.syncVersion, 0),
+      lastAt: settings.lastSyncAt || '', lastError: settings.lastSyncError || ''
+    };
+    if (!info.enabled) { info.reason = 'disabled'; return info; }
+    if (!info.endpoint) {
+      info.reason = 'relay';
+      info.nextStep = 'افتح ⚙️ الإعدادات ← Supabase Relay URL والصق عنوان الـRelay، أو انشر relay أولًا.';
+      return info;
+    }
+    if (typeof vaultLocked === 'function' && vaultLocked() && !secret('syncSecret')) {
+      info.reason = 'vault';
+      info.nextStep = 'افتح الخزنة بكلمة المرور ثم أدخل سر المزامنة مرة واحدة.';
+      return info;
+    }
+    if (!secret('syncSecret')) {
+      info.reason = 'secret';
+      info.nextStep = 'اكتب سر المزامنة نفسه المستخدم على جهازك الآخر في خانة «سر المزامنة» ثم احفظ.';
+      return info;
+    }
+    var A = window.MDM1Auth;
+    if (!A || typeof A.status !== 'function' || !A.status().googleReady) {
+      info.reason = 'google';
+      info.nextStep = 'اضغط «تسجيل الدخول بحساب Google» بنفس الحساب المستخدم على الجهاز الآخر.';
+      return info;
+    }
+    info.configured = true;
+    return info;
+  }
+  function syncStatusLine() {
+    var s = syncStatusInfo();
+    if (!s.enabled) return '☁️ المزامنة معطّلة (هذا الجهاز فقط).';
+    if (s.configured) return '☁️ المزامنة مفعّلة — الإصدار ' + s.version + (s.lastAt ? ' — آخر نجاح ' + relativeTime(s.lastAt) : ' — لم تنجح بعد');
+    return '⚠️ المزامنة مفعّلة لكن متوقفة: ' + ({
+      relay: 'عنوان Relay غير مضبوط', secret: 'سر المزامنة غير محفوظ على هذا الجهاز',
+      vault: 'الخزنة مقفلة فسر المزامنة غير مقروء', google: 'حساب Google غير متصل'
+    }[s.reason] || 'سبب غير معروف') + ' — ' + s.nextStep;
+  }
+  function relativeTime(value) {
+    var t = Date.parse(value || '');
+    if (!isFinite(t)) return '—';
+    var diff = Date.now() - t;
+    if (diff < 0) return 'الآن';
+    var min = Math.floor(diff / 60000);
+    if (min < 1) return 'قبل أقل من دقيقة';
+    if (min < 60) return 'منذ ' + min + ' دقيقة';
+    var hrs = Math.floor(min / 60);
+    if (hrs < 24) return 'منذ ' + hrs + ' ساعة';
+    var days = Math.floor(hrs / 24);
+    if (days < 30) return 'منذ ' + days + ' يوم';
+    var months = Math.floor(days / 30);
+    if (months < 12) return 'منذ ' + months + ' شهر';
+    return 'منذ ' + Math.floor(months / 12) + ' سنة';
+  }
+  function secureRelay(action, payload, endpointUrl) {
     /* No relay configured (default since the 2026-12-06 Supabase separation):
        fail locally without issuing a request to a deleted endpoint. */
-    if (!settings.relayUrl) return Promise.reject(new Error('Supabase Relay غير مهيّأ — المكتب يعمل محلياً فقط.'));
+    var target = String(endpointUrl || settings.relayUrl || '').replace(/\/+$/, '');
+    if (!target) return Promise.reject(new Error('لا يوجد عنوان Relay: افتح ⚙️ الإعدادات ← Supabase Relay URL، أو انشر relay أولًا.'));
     return googleIdentity().then(function (token) {
       var headers = {
         'content-type': 'application/json',
@@ -1426,7 +1502,7 @@
       // credential for protected actions on this device.
       var bodyText = JSON.stringify(Object.assign({ action: action }, payload || {}));
       if (action === 'state_get' || action === 'state_put') { syncStats.calls++; syncStats.upBytes += bodyText.length; }
-      return nativeFetch(settings.relayUrl, {
+      return nativeFetch(target, {
         method: 'POST', headers: headers, cache: 'no-store',
         body: bodyText
       });
@@ -1437,7 +1513,10 @@
           if (raw.length > 100000) syncStats.bigDownloads++;
         }
         var j = safeJson(raw, {});
-        if (!r.ok) throw new Error(j.error || j.message || ('HTTP ' + r.status));
+        if (!r.ok) {
+          if (r.status === 404) throw new Error('عنوان Relay/Mزامنة يرد 404: الخدمة غير منشورة. انشر relay أو صحّح العنوان في ⚙️ الإعدادات.');
+          throw new Error(j.error || j.message || ('HTTP ' + r.status));
+        }
         return j;
       });
     });
@@ -1612,18 +1691,25 @@
     });
   }
 
+  function markSyncResult(ok, error) {
+    settings.lastSyncAt = ok ? nowIso() : (settings.lastSyncAt || '');
+    settings.lastSyncError = ok ? '' : String((error && error.message) || error || 'فشل غير معروف').slice(0, 300);
+    saveSettings();
+  }
   function syncPull(opts) {
     if (!syncConfigured()) return Promise.resolve({ configured: false });
+    var ep = syncEndpoint();
     if (opts && opts.keepMine) {
-      return secureRelay('state_get', { since: Number.MAX_SAFE_INTEGER }).then(function (j) {
-        settings.syncVersion = num(j.version, 0); saveSettings();
+      return secureRelay('state_get', { since: Number.MAX_SAFE_INTEGER }, ep).then(function (j) {
+        settings.syncVersion = num(j.version, 0); saveSettings(); markSyncResult(true);
         return { configured: true, applied: false, keptLocal: true, version: settings.syncVersion };
       });
     }
-    return secureRelay('state_get', { since: num(settings.syncVersion, 0) }).then(function (j) {
+    return secureRelay('state_get', { since: num(settings.syncVersion, 0) }, ep).then(function (j) {
       var previousVersion = num(settings.syncVersion, 0);
       var remoteVersion = num(j.version, 0);
       syncStats.polls++;
+      markSyncResult(true);
       if (remoteVersion <= previousVersion) {
         syncStats.pollsUnchanged++;
         return { configured: true, applied: false, version: previousVersion };
@@ -1633,12 +1719,13 @@
       return applyRemoteBlob(j, 'sync_pull').then(function () {
         return { configured: true, applied: true, version: settings.syncVersion };
       });
-    });
+    }, function (e) { markSyncResult(false, e); throw e; });
   }
   function syncPush(opts) {
     if (!syncConfigured()) return Promise.resolve({ configured: false });
     var plain = syncableState();
     var fp = syncFingerprint();
+    var ep = syncEndpoint();
     /* Identical to what the server already has: sending 5 MB again only burns bandwidth and
        bumps the version, which makes every other device re-download it. */
     if (!(opts && opts.force) && fp === lastSyncedFingerprint) {
@@ -1647,8 +1734,9 @@
     }
     return encryptState(plain).then(function (blob) {
       syncStats.pushes++;
-      return secureRelay('state_put', { blob: blob, expected: num(settings.syncVersion, 0) })
+      return secureRelay('state_put', { blob: blob, expected: num(settings.syncVersion, 0) }, ep)
         .then(function (j) {
+          markSyncResult(true);
           if (j.conflict && j.blob) {
             syncStats.conflicts++;
             return applyRemoteBlob(j, 'sync_push_conflict').then(function () { return { ok: true, conflict: true, applied: true, version: settings.syncVersion, rollbackAvailable: true }; });
@@ -1656,9 +1744,29 @@
           if (isFinite(j.version)) { settings.syncVersion = num(j.version, 0); saveSettings(); }
           lastSyncedFingerprint = fp;
           return { ok: true, conflict: false, version: settings.syncVersion };
-        });
+        }, function (e) { markSyncResult(false, e); throw e; });
     });
   }
+  /* Explicit "test sync" button: push what this device has, then pull what the
+     server has. It reports both versions so a mismatch is visible, not guessed. */
+  function syncTest() {
+    var st = syncStatusInfo();
+    if (!st.enabled) return Promise.resolve({ ok: false, reason: 'disabled', message: 'المزامنة معطّلة: فعّلها من ⚙️ الإعدادات أولًا.' });
+    if (!st.configured) return Promise.resolve({ ok: false, reason: st.reason, message: st.reason === 'relay' ? 'لا يوجد عنوان Relay: الصق عنوان Relay في ⚙️ الإعدادات.' : (st.nextStep || 'المزامنة غير مكتملة الإعداد.') });
+    var pushed = null, pulled = null;
+    return syncPush({ force: true })
+      .then(function (r) { pushed = r; return syncPull(); })
+      .then(function (r) {
+        pulled = r;
+        return {
+          ok: true, pushed: pushed, pulled: pulled,
+          version: num(settings.syncVersion, 0),
+          message: '✅ اختبار المزامنة نجح — رُفع الإصدار ' + num(pushed && pushed.version, 0) + ' ثم سُحب الإصدار ' + num(pulled && pulled.version, 0) + '.'
+        };
+      })
+      .catch(function (e) { return { ok: false, pushed: pushed, pulled: pulled, message: '❌ فشل اختبار المزامنة: ' + (e && e.message || e) }; });
+  }
+
   function queueAdd(payload, kind, runAfter) {
     return secureRelay('queue_add', { payload: payload || {}, kind: kind || 'office-task', runAfter: runAfter || null });
   }
@@ -2750,11 +2858,37 @@
     avail.forEach(function (id) { if (chain.indexOf(id) === -1) chain.push(id); });
     return chain;
   }
-  /* Drop models already known to be rate-limited; keep at least one candidate. */
+  /* Drop models already known to be rate-limited. Never fall back to a model
+     that is still in cooldown: the next provider is cheaper than a guaranteed
+     429, and the callers get an honest "all models cooling down" message. */
   function availableChain(agentId, availableIds, first, provider) {
     var full = fallbackChain(agentId, availableIds, first, provider);
-    var ok = full.filter(function (id) { return !isModelLimited(provider, id); });
-    return ok.length ? ok : full;
+    return full.filter(function (id) { return !isModelLimited(provider, id); });
+  }
+  /* Which models are still cooling down, and for how long, in one Arabic line. */
+  function modelCooldowns(provider) {
+    var now = Date.now(), out = [];
+    Object.keys(state.modelUsage || {}).forEach(function (k) {
+      var u = state.modelUsage[k];
+      if (!u || !(u.limitedUntil > now)) return;
+      if (String(k).indexOf(String(provider || '') + '::') !== 0) return;
+      out.push(String(k).split('::')[1] + ' (' + Math.max(1, Math.ceil((u.limitedUntil - now) / 60000)) + ' د)');
+    });
+    return out;
+  }
+  /* Every automatic model/provider switch is written down, not silent. */
+  function logModelFallback(fromProvider, fromModel, toProvider, toModel, reason) {
+    state.modelFallbackLog = Array.isArray(state.modelFallbackLog) ? state.modelFallbackLog : [];
+    state.modelFallbackLog.unshift({
+      at: nowIso(),
+      from: String(fromProvider || '') + (fromModel ? '/' + fromModel : ''),
+      to: toProvider ? String(toProvider) + (toModel ? '/' + toModel : '') : 'لا نموذج متاح',
+      reason: String(reason || '').slice(0, 240)
+    });
+    state.modelFallbackLog = state.modelFallbackLog.slice(0, 50);
+    logAudit('model_fallback', 'system', 'Model fallback: ' + (fromProvider || '?') + ' → ' + (toProvider || 'none') + ' — ' + String(reason || '').slice(0, 120));
+    saveState();
+    updateQuotaBadge();
   }
   function roleAssignments(availableIds, provider) {
     var out = {};
@@ -2998,7 +3132,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
      Fallback for devices without WebGPU. The weights are downloaded only after
      the owner presses «تحميل النموذج المحلي» once; later sessions load them
      from the browser cache. Inference runs in a Web Worker. */
-  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261215pwa193';
+  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261215pwa195';
   var CPU_MODELS = {
     qwen: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', name: 'Qwen2.5-0.5B-Instruct', dtype: 'q8', bytes: 520e6, minMemory: 4, label: 'Qwen2.5 0.5B · عربي (~520MB)' },
     smol: { id: 'HuggingFaceTB/SmolLM2-135M-Instruct', name: 'SmolLM2-135M-Instruct', dtype: 'q8', bytes: 142e6, minMemory: 2, label: 'SmolLM2 135M · إنجليزي فقط (~140MB)' }
@@ -4044,7 +4178,40 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
   }
 
 
+  /* Provider-level generation. Kept separate from the retry wrapper below so a
+     quota-limited provider can hand over to the next configured provider. */
   function aiGenerateRaw(opts) {
+    if (opts.forceProvider || opts.forceModel) return aiGenerateProvider(opts);
+    var mode0 = currentMode();
+    return aiGenerateProvider(opts).then(function (out) {
+      if (!out || out.mode === 'live') return out;
+      /* Auto mode already walked every configured provider inside the provider
+         call; only an explicit single provider needs the hand-over here. */
+      if (settings.mode === 'auto') return out;
+      if (['zen', 'groq', 'openrouter', 'openai', 'gemini'].indexOf(mode0) === -1) return out;
+      var tried = out.provider || mode0;
+      var order = autoProviderOrder().filter(function (p) {
+        return p !== tried && ['zen', 'groq', 'openrouter', 'openai', 'gemini'].indexOf(p) !== -1 && providerConfigured(p) && chatUsable(p);
+      });
+      if (!order.length) return out;
+      function next(i) {
+        if (i >= order.length) return out;
+        var nextOpts = {};
+        Object.keys(opts).forEach(function (k) { nextOpts[k] = opts[k]; });
+        nextOpts.forceProvider = order[i];
+        return aiGenerateProvider(nextOpts).then(function (r2) {
+          if (r2 && r2.mode === 'live') {
+            logModelFallback(tried, out.model || '', order[i], r2.model || '', 'تعذّر ' + tried + ': ' + String(out.warning || 'لا رد').slice(0, 140));
+            r2.fallbackFrom = tried;
+            return r2;
+          }
+          return next(i + 1);
+        }, function () { return next(i + 1); });
+      }
+      return next(0);
+    });
+  }
+  function aiGenerateProvider(opts) {
     var agent = getAgent(opts.agentId) || { id: opts.agentId, name: opts.agentId, englishName: opts.agentId, roleMd: '', skillsMd: '', allowedTools: [], requiresApprovalFor: [], department: '' };
     var messages = opts.messages || [];
     var lastUserForContext = messages.length ? String(messages[messages.length - 1].text || '') : '';
@@ -4094,6 +4261,11 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       var first = forcedModel || pickModel(agent.id, pool, settings.modelOverrides[agent.id], provider);
       var chain = forcedModel ? [forcedModel] : availableChain(agent.id, pool, first, provider);
       var errors = [];
+      if (!chain.length) {
+        var cooling = modelCooldowns(provider);
+        logModelFallback(provider, first, null, null, 'كل النماذج المتاحة في تبريد الحصة');
+        return fallback('كل نماذج ' + provider + ' في تبريد الحصة' + (cooling.length ? ' (' + cooling.join(', ') + ')' : '') + ' — لم أكرر المحاولة، وسأنتقل لمزوّد آخر.');
+      }
       function attempt(i) {
         if (i >= chain.length) return fallback(errors.join('\n'));
         var id = chain[i];
@@ -4222,6 +4394,11 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
         var first = forcedModel || pickModel(agent.id, pool, settings.modelOverrides[agent.id], 'zen');
         var chain = forcedModel ? [forcedModel] : availableChain(agent.id, pool, first, 'opencode-zen');
         var errors = [];
+        if (!chain.length) {
+          var cooling = modelCooldowns('opencode-zen');
+          logModelFallback('zen', first, null, null, 'كل نماذج Zen في تبريد الحصة');
+          return fallback('كل نماذج Zen في تبريد الحصة' + (cooling.length ? ' (' + cooling.join(', ') + ')' : '') + ' — لم أكرر المحاولة، وسأنتقل لمزوّد آخر.');
+        }
         function attempt(i) {
           if (i >= chain.length) return fallback(errors.join('\n'));
           var id = chain[i];
@@ -4326,6 +4503,11 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
           var pool = poolFor(listing, forcedModel);
           if (!pool.length) return fallback(settings.freeOnly ? 'لا توجد نماذج Gemini Flash مجانية متاحة الآن. غيّر النموذج يدويًا أو أوقف وضع المجاني فقط. ملاحظة: "المجاني" تقديري بالاسم وقد يُحاسَب عليه مشروع Google المفعّل بالفوترة.' : 'لا توجد نماذج Gemini متاحة.');
           var chain = forcedModel ? [forcedModel] : availableChain(agent.id, pool, pool.indexOf(settings.geminiModel) !== -1 ? settings.geminiModel : pickModel(agent.id, pool, settings.modelOverrides[agent.id], 'gemini'), 'gemini');
+          if (!chain.length) {
+            var gCooling = modelCooldowns('gemini');
+            logModelFallback('gemini', '', null, null, 'كل نماذج Gemini في تبريد الحصة');
+            return fallback('كل نماذج Gemini في تبريد الحصة' + (gCooling.length ? ' (' + gCooling.join(', ') + ')' : '') + ' — لم أكرر المحاولة، وسأنتقل لمزوّد آخر.');
+          }
           var gemBase = String(settings.geminiBase || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '');
           function attempt(i) {
             if (i >= chain.length) return fallback('تعذر Gemini بعد عدة نماذج. جرّب لاحقًا أو بدّل المزوّد.');
@@ -4812,16 +4994,82 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     return { cleanText: clean.trim(), requests: requests };
   }
 
+  /* Deterministic approval identity: the same request created on two devices
+     must produce the same id so the encrypted merge keeps one row, not two.
+     Arabic is normalised (alef/ya/ta-marbuta + diacritics) before hashing. */
+  function approvalTitleKey(title) {
+    return String(title || '').replace(/\s+/g, ' ').trim().toLowerCase()
+      .replace(/[\u064B-\u0652]/g, '')
+      .replace(/[إأآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/ة/g, 'ه');
+  }
+  function approvalFingerprint(agentId, actionType, title, payloadKey) {
+    var src = String(agentId || '') + '|' + String(actionType || '') + '|' + String(payloadKey || '') + '|' + approvalTitleKey(title);
+    var h = 2166136261 >>> 0;
+    for (var i = 0; i < src.length; i++) { h ^= src.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return ('0000000' + h.toString(16)).slice(-8);
+  }
+  /* Titles repeat legitimately (two tasks can share a title). An approval that
+     is about one specific entity carries that entity's id, so its identity is
+     the entity, not the text. */
+  function approvalPayloadKey(payload) {
+    var p = payload || {};
+    var keys = ['taskId', 'customerId', 'voteId', 'queueId', 'workflowId', 'simulationId', 'ideaId', 'proposalId', 'projectId'];
+    for (var i = 0; i < keys.length; i++) if (p[keys[i]]) return keys[i] + ':' + String(p[keys[i]]);
+    return '';
+  }
+  /* A placeholder is not content: "مسودة فقط لا ترسلها/لا تنشرها" must become a
+     task asking for the real text, never an approval the CEO can only reject. */
+  var PLACEHOLDER_COPY_RX = /(?:مسودة\s+(?:التواصل|المنشور|الترويج)|outreach|post|رسالة|منشور)\s*[:：-]?\s*(?:مسودة فقط لا ترسلها|مسودة فقط لا تنشرها)/i;
+  function isPlaceholderDraft(text) {
+    var t = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!t) return false;
+    return /^(?:مسودة فقط لا ترسلها|مسودة فقط لا تنشرها)[.!]?$/i.test(t) || PLACEHOLDER_COPY_RX.test(t);
+  }
   function addApproval(data) {
+    var actionType = data.actionType || 'agent_proposal';
+    var rawTitle = String(data.title || '').trim();
+    var rawDetails = String(data.details || '').trim();
+    if (isPlaceholderDraft(rawTitle) || isPlaceholderDraft(rawDetails)) {
+      var fillTitle = 'تعبئة محتوى: ' + (rawTitle && !isPlaceholderDraft(rawTitle) ? rawTitle : 'مسودة بلا نص');
+      var fillTask = {
+        id: 'tsk-' + uuid().slice(0, 8), agentId: data.agentId,
+        title: fillTitle.slice(0, 120),
+        description: 'المقترح وصل كنص بديل فارغ («مسودة فقط لا ترسلها/لا تنشرها») فلم يُحوَّل إلى موافقة. ' +
+          'اكتب النص الحقيقي أولًا (المنتج، الجمهور، الفائدة، الرابط) ثم أعد إرساله للاعتماد.',
+        status: 'queued', source: 'approval_draft', createdAt: nowIso()
+      };
+      state.tasks.unshift(fillTask);
+      logAudit('approval_draft_to_task', data.agentId, 'Placeholder draft converted to a content task: ' + fillTitle.slice(0, 80), { taskId: fillTask.id });
+      saveState();
+      return { id: null, status: 'converted_to_task', skippedAsDraft: true, title: fillTitle, task: fillTask, agentId: data.agentId, actionType: actionType };
+    }
+    var id = 'apr-' + approvalFingerprint(data.agentId, actionType, rawTitle, approvalPayloadKey(data.payload));
+    /* Same agent + action + title (and same entity when the approval is about
+       one) pending, or decided in the last 7 days: reuse the existing request
+       instead of duplicating it on every shift/device. */
+    var payloadKey = approvalPayloadKey(data.payload);
+    var cutoff = Date.now() - 7 * 86400000;
+    var existing = (state.approvals || []).filter(function (a) {
+      if (!a || String(a.agentId || '') !== String(data.agentId || '') || String(a.actionType || '') !== actionType) return false;
+      if (approvalPayloadKey(a.payload) !== payloadKey) return false;
+      if (approvalTitleKey(a.title) !== approvalTitleKey(rawTitle)) return false;
+      if (a.status === 'pending') return true;
+      var at = Date.parse(a.resolvedAt || a.createdAt || '') || 0;
+      return at >= cutoff;
+    })[0];
+    if (existing) {
+      logAudit('approval_deduped', data.agentId, 'Reused approval ' + existing.id + ' (' + existing.status + ') for «' + rawTitle.slice(0, 80) + '»', { id: existing.id });
+      return existing;
+    }
     var item = {
-      id: 'apr-' + uuid().slice(0, 8),
+      id: id,
       agentId: data.agentId,
       agentName: data.agentName,
-      title: data.title,
+      title: rawTitle,
       details: data.details || '',
       risk: data.risk || 'medium',
       securityNote: riskNote(data.risk || 'medium'),
-      actionType: data.actionType || 'agent_proposal',
+      actionType: actionType,
       payload: data.payload || {},
       status: 'pending',
       createdAt: nowIso(),
@@ -8680,6 +8928,9 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
              connector, so the result says so instead of claiming a publish. */
           var pkgText = '📣 ' + String(item.title || 'منشور MDM1') + '\n\n' + String(item.details || '') + '\n\n— MDM1.org';
           item.packageText = pkgText;
+          /* The approval produces the artifact inside the request. The UI
+             downloads it on demand (and never forces a download on approval,
+             which mobile browsers block); no status flip without a package. */
           var tgDraft = false;
           if (typeof telegramNotify === 'function' && settings.telegramChatId) { telegramNotify(pkgText.slice(0, 900)); tgDraft = true; }
           if (item.payload && item.payload.customerId) {
@@ -12251,6 +12502,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       '<div><label>سر المزامنة (يُحفظ في متصفحك فقط)</label><input id="ocSyncSecret" type="password" /></div>' +
       '</div>' +
       '<label>تفعيل المزامنة السحابية</label><select id="ocSyncEnabled"><option value="false">معطّلة — هذا الجهاز فقط</option><option value="true">مفعّلة — تشفير AES-256-GCM قبل الإرسال</option></select>' +
+      '<div id="ocSyncState" class="office-status quota">جارٍ فحص حالة المزامنة…</div>' +
       '<div id="ocStatus" class="office-status">هذا الفحص يقرأ كتالوج النماذج فقط؛ لا يثبت أن النموذج قادر على الرد. استخدم «اختبار الكفاءة» في مختبر النماذج لطلب رد فعلي.</div>' +
       '<div id="ocQuota" class="office-status quota">📊 لم تُسجّل طلبات بعد.</div>' +
       '<label style="margin-top:16px;">🧪 مختبر النماذج — اختبار وتدريب قبل التعيين</label>' +
@@ -12269,7 +12521,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       '<div id="ocSecOut" class="office-status quota">🛡️ لم يُجرَ فحص أمني بعد.</div>' +
       '<label style="margin-top:16px;">توزيع الأدوار على النماذج</label>' +
       '<div id="ocModels">' + agentOptions + '</div>' +
-      '<div class="office-actions"><button class="office-btn primary" id="ocSave">حفظ وإعادة الاتصال</button><button class="office-btn" id="ocTest">فحص المفتاح والنماذج</button><button class="office-btn" id="ocSyncPull">☁️ سحب الحالة</button><button class="office-btn" id="ocSyncPush">⬆️ رفع الحالة</button><button class="office-btn" id="ocClose">إغلاق</button></div>' +
+      '<div class="office-actions"><button class="office-btn primary" id="ocSave">حفظ وإعادة الاتصال</button><button class="office-btn" id="ocTest">فحص المفتاح والنماذج</button><button class="office-btn" id="ocSyncTest">🔄 اختبار المزامنة</button><button class="office-btn" id="ocSyncPull">☁️ سحب الحالة</button><button class="office-btn" id="ocSyncPush">⬆️ رفع الحالة</button><button class="office-btn" id="ocClose">إغلاق</button></div>' +
       '<label style="margin-top:18px;">🔐 رابط السر عبر تيليجرام</label>' +
       '<p>أنشئ رمزاً وأرسله للبوت. سيرد البوت برمز موقّع يفتح الصفحة لمدة 6 ساعات كحد أقصى ويرتبط بمحادثتك.</p>' +
       '<div class="office-token-box"><input id="ocSecretLink" type="text" readonly placeholder="اضغط إنشاء" /><button class="office-btn" id="ocMakeSecret">إنشاء</button><button class="office-btn" id="ocCopySecret">نسخ</button></div>' +
@@ -12589,6 +12841,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
         else delete settings.modelOverrides[agentId];
       });
       saveSettings();
+      renderSyncBanner();
       providerCache.cloud = null; providerCache.local = null; providerCache.zen = null;
       providerCache.groq = null; providerCache.openrouter = null; providerCache.openai = null;
       if (changed && runtimeVault.key) {
@@ -12628,10 +12881,9 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
         return k + ' → ' + num(u.calls, 0) + ' طلب / ' + num(u.tokens, 0) + ' tok' + left +
           (u.lastError ? '\n   ⚠️ ' + String(u.lastError).slice(0, 120) : '');
       });
-      var syncLine = syncConfigured()
-        ? '\n☁️ المزامنة مفعّلة — الإصدار ' + num(settings.syncVersion, 0)
-        : '\n☁️ المزامنة معطّلة (هذا الجهاز فقط)';
+      var syncLine = '\n' + syncStatusLine();
       q('ocQuota').textContent = (lines.length ? lines.join('\n') : '📊 لم تُسجّل طلبات بعد.') + syncLine;
+      renderSyncState();
       var bs = budgetStatus(), budgetEl = q('ocBudgetStatus');
       if (budgetEl) {
         budgetEl.textContent = bs.budgetUsd > 0
@@ -12639,6 +12891,17 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
           : '💵 لا يوجد سقف شهري (0 = بلا سقف). OpenAI مدفوع؛ يُنصح بضبط سقف قبل استخدامه.';
         budgetEl.className = 'office-status quota' + (bs.exhausted ? ' err' : '');
       }
+    }
+
+    function renderSyncState() {
+      var el = q('ocSyncState');
+      if (!el) return;
+      var s = syncStatusInfo();
+      el.textContent = syncStatusLine();
+      el.className = 'office-status quota' + (s.configured ? ' ok' : (s.enabled ? ' err' : ''));
+      el.title = s.configured
+        ? 'آخر نجاح: ' + (s.lastAt || 'لم يحدث بعد') + (s.lastError ? ' | آخر خطأ: ' + s.lastError : '')
+        : s.nextStep || '';
     }
 
     async function test(opts) {
@@ -12888,6 +13151,17 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
           out.textContent = '❌ فشل الإرسال: ' + e.message;
           out.className = 'office-status err';
         });
+    };
+    q('ocSyncTest').onclick = function () {
+      readForm();
+      status('جارٍ اختبار المزامنة: رفع ثم سحب…', '');
+      syncTest().then(function (r) {
+        status(r.message, r.ok ? 'ok' : 'err');
+        if (r.ok && r.pulled && r.pulled.applied) showSyncRollback();
+        renderQuota();
+        renderSyncState();
+        renderSyncBanner();
+      });
     };
     q('ocSyncPull').onclick = function () {
       readForm();
@@ -13231,10 +13505,16 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('تقرير حالة العامل HTTP ' + r.status)); })
       .then(function (j) {
-        if (j && j.worker_runs_error) return { ok: false, error: String(j.worker_runs_error), runs: [] };
-        return { ok: true, runs: Array.isArray(j && j.worker_runs) ? j.worker_runs : [] };
+        var night = j && j.night_shift;
+        var nightShift = night && night.summary ? {
+          path: String(night.path || 'docs/shift/report.md'),
+          updatedAt: String(night.updated_at || ''),
+          summary: String(night.summary || '')
+        } : null;
+        if (j && j.worker_runs_error) return { ok: false, error: String(j.worker_runs_error), runs: [], nightShift: nightShift };
+        return { ok: true, runs: Array.isArray(j && j.worker_runs) ? j.worker_runs : [], nightShift: nightShift };
       })
-      .catch(function (e) { return { ok: false, error: (e && e.message) || String(e), runs: [] }; });
+      .catch(function (e) { return { ok: false, error: (e && e.message) || String(e), runs: [], nightShift: null }; });
     return Promise.all([tasksPromise, statePromise, runsPromise]).then(function (all) {
       var taskReply = all[0] || {}, stateReply = all[1] || {}, runReply = all[2] || {};
       var rows = Array.isArray(taskReply.tasks) ? taskReply.tasks : [];
@@ -13260,17 +13540,24 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       var workflowRuns = Array.isArray(runReply.runs) ? runReply.runs : [];
       var firstRun = workflowRuns[0] || null;
       var firstScheduledRun = workflowRuns.find(function (run) { return run && run.event === 'schedule'; }) || null;
-      var lastRun = firstRun ? {
-        id: firstRun.id,
-        event: firstRun.event,
-        status: firstRun.status,
-        conclusion: firstRun.conclusion,
-        createdAt: firstRun.created_at,
-        htmlUrl: firstRun.html_url,
-        failureReason: firstRun.conclusion === 'failure'
-          ? (failed && failed.result && failed.result.error ? String(failed.result.error) : 'فشل تشغيل العامل؛ راجع سجل التشغيل على GitHub.')
-          : ''
-      } : { failureReason: runReply.error || '' };
+      function runShape(run) {
+        if (!run) return null;
+        return {
+          id: run.id, event: run.event, status: run.status, conclusion: run.conclusion,
+          createdAt: run.created_at, htmlUrl: run.html_url,
+          failureReason: run.conclusion === 'failure'
+            ? (failed && failed.result && failed.result.error ? String(failed.result.error) : 'فشل تشغيل العامل؛ راجع سجل التشغيل على GitHub.')
+            : ''
+        };
+      }
+      var completed = workflowRuns.filter(function (r) { return r && r.status === 'completed'; });
+      var lastOkRun = completed.filter(function (r) { return r.conclusion === 'success'; })[0] || null;
+      var lastFailRun = completed.filter(function (r) { return r.conclusion === 'failure'; })[0] || null;
+      /* A failure older than a day with nothing newer is history, not "current":
+         the workflow was retired on 2026-12-06, so its last runs are frozen. */
+      var failOlderThan24h = lastFailRun ? (Date.now() - (Date.parse(lastFailRun.created_at) || 0) > 86400000) : false;
+      var failSuperseded = lastFailRun && lastOkRun ? (Date.parse(lastOkRun.created_at) || 0) >= (Date.parse(lastFailRun.created_at) || 0) : false;
+      var lastRun = runShape(firstRun) || { failureReason: runReply.error || '' };
       var lastScheduledRun = firstScheduledRun ? {
         id: firstScheduledRun.id,
         status: firstScheduledRun.status,
@@ -13283,6 +13570,10 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
         tasks: rows,
         counts: counts,
         lastRun: lastRun,
+        lastOkRun: runShape(lastOkRun),
+        lastFailRun: runShape(lastFailRun),
+        failStale: Boolean(failOlderThan24h && !failSuperseded),
+        nightShift: runReply.nightShift || null,
         lastScheduledRun: lastScheduledRun,
         scheduleRunsScanned: workflowRuns.length,
         lastSyncAt: stateReply.updated_at || null,
@@ -13296,11 +13587,39 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     });
   }
 
+  /* A broken cloud sync must be visible, not a vague error in a modal nobody
+     opens. One fixed strip at the bottom names the exact blocker and opens the
+     settings panel on click; it disappears the moment sync is healthy. */
+  function renderSyncBanner() {
+    var s = syncStatusInfo();
+    var el = document.getElementById('officeSyncBanner');
+    var show = s.enabled && !s.configured;
+    if (!show) { if (el) el.remove(); return; }
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'officeSyncBanner';
+      el.setAttribute('role', 'status');
+      el.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:9998;background:#7c2d12;color:#fff;padding:9px 14px;font:13px/1.6 system-ui,-apple-system,Segoe UI,Tahoma;direction:rtl;text-align:right;box-shadow:0 -2px 10px rgba(0,0,0,.45);display:flex;gap:10px;align-items:center;justify-content:space-between;';
+      document.body.appendChild(el);
+    }
+    el.innerHTML = '';
+    var text = document.createElement('span');
+    text.textContent = syncStatusLine();
+    el.appendChild(text);
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = 'افتح الإعدادات';
+    btn.style.cssText = 'background:#fff;color:#7c2d12;border:0;border-radius:6px;padding:4px 10px;font:inherit;cursor:pointer;white-space:nowrap;';
+    btn.onclick = function () { if (typeof openConnectCenter === 'function') openConnectCenter(); };
+    el.appendChild(btn);
+  }
+
   function boot() {
     injectStyles();
     watchAuth();
     buildLockScreen();
     autoUnlockForGoogle();
+    renderSyncBanner();
     /* Keys follow the Google account: restore missing ones, back up local ones. */
     (function () {
       var A = window.MDM1Auth, done = false;
@@ -13456,6 +13775,9 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     telegramSecretLink: telegramSecretLink,
     telegramShareLink: telegramShareLink,
     relaySend: relaySend,
+    syncStatus: syncStatusInfo,
+    syncTest: syncTest,
+    renderSyncBanner: renderSyncBanner,
     authStatusLine: authStatusLine,
     assistant: {
       start: createAssistantSession,

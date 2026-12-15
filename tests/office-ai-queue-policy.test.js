@@ -675,8 +675,11 @@ test('cloud monitor distinguishes cron schedules from push and manual workflow r
   assert.match(monitor, /lastScheduledRun/);
   assert.match(monitor, /scheduleRunsScanned/);
   const app = fs.readFileSync('office/app.js', 'utf8');
-  assert.match(app, /آخر تشغيل مجدول تلقائيًا/);
-  assert.match(app, /لم يظهر حدث schedule ضمن آخر/);
+  assert.match(app, /التشغيل التلقائي/, 'the schedule outcome is its own labelled field');
+  assert.match(app, /لا يعمل تلقائيًا — تشغيل يدوي فقط/, 'a workflow without a schedule trigger must not look like a missing scheduled run');
+  assert.match(app, /m\.lastOkRun/, 'last success is shown separately from last failure');
+  assert.match(app, /m\.failStale/, 'a failure older than a day is shown as history, not current');
+  assert.match(app, /m\.nightShift/, 'the night-shift report is shown from the committed file');
   assert.match(app, /m\.errors&&m\.errors\.runs/);
 });
 
