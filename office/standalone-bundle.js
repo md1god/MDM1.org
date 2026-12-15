@@ -2998,7 +2998,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
      Fallback for devices without WebGPU. The weights are downloaded only after
      the owner presses «تحميل النموذج المحلي» once; later sessions load them
      from the browser cache. Inference runs in a Web Worker. */
-  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261215pwa192';
+  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261215pwa193';
   var CPU_MODELS = {
     qwen: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', name: 'Qwen2.5-0.5B-Instruct', dtype: 'q8', bytes: 520e6, minMemory: 4, label: 'Qwen2.5 0.5B · عربي (~520MB)' },
     smol: { id: 'HuggingFaceTB/SmolLM2-135M-Instruct', name: 'SmolLM2-135M-Instruct', dtype: 'q8', bytes: 142e6, minMemory: 2, label: 'SmolLM2 135M · إنجليزي فقط (~140MB)' }
@@ -9503,44 +9503,27 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     });
   }
 
-  function apParseSearchHtml(html, query) {
-    var doc = new DOMParser().parseFromString(String(html || ''), 'text/html'), out = [], seen = {};
-    var anchors = doc.querySelectorAll('a.result__a, a[data-testid="result-title-a"], a[href]');
-    Array.prototype.forEach.call(anchors, function (a) {
-      var href = a.getAttribute('href') || '';
-      var title = (a.textContent || '').replace(/\s+/g, ' ').trim();
-      if (!title || title.length < 3) return;
-      try {
-        var u = new URL(href, 'https://html.duckduckgo.com/');
-        if ((u.hostname === 'duckduckgo.com' || u.hostname.endsWith('.duckduckgo.com')) && u.searchParams.has('uddg')) href = u.searchParams.get('uddg');
-        var parsed = new URL(href);
-        if (!/^https?:$/.test(parsed.protocol) || /duckduckgo\.com|google\.com\/search|bing\.com\/search/i.test(parsed.hostname)) return;
-        parsed.hash = ''; href = parsed.href;
-      } catch (_) { return; }
-      if (seen[href]) return;
-      seen[href] = true;
-      var box = a.closest('.result') || a.parentElement;
-      var sn = box && box.querySelector('.result__snippet, [data-testid="result-snippet"]');
-      out.push({ title: title.slice(0, 120), url: href, snippet: String(sn && sn.textContent || query || '').replace(/\s+/g, ' ').trim().slice(0, 260) });
-    });
-    return out.slice(0, 12);
-  }
-
   function apSearchResults(query) {
     var q = String(query || '').trim();
     if (!q) return Promise.resolve([]);
     /* html.duckduckgo.com sends no CORS headers, so a direct browser fetch
-       always fails; the Jina reader is tried first and DuckDuckGo HTML is kept
-       only as a fallback for environments where it is reachable. */
+       always fails. The Jina reader is tried first, then the DuckDuckGo
+       instant-answer API (which does allow CORS). */
     var reader = 'https://r.jina.ai/http://html.duckduckgo.com/html/?q=' + encodeURIComponent(q);
     return fetchTextWithTimeout(reader, 25000, { Accept: 'text/plain' }).then(function (text) {
       var rows = APEngine.parseMarkdownSearchResults ? APEngine.parseMarkdownSearchResults(text, q) : [];
       if (rows.length) return rows;
       throw new Error('لا توجد نتائج من قارئ البحث');
     }).catch(function () {
-      var url = 'https://html.duckduckgo.com/html/?q=' + encodeURIComponent(q);
-      return fetchTextWithTimeout(url, 18000, { Accept: 'text/html' }).then(function (html) {
-        return apParseSearchHtml(html, q);
+      var api = 'https://api.duckduckgo.com/?q=' + encodeURIComponent(q) + '&format=json&no_html=1&skip_disambig=1';
+      return fetchTextWithTimeout(api, 15000, { Accept: 'application/json' }).then(function (raw) {
+        var j = JSON.parse(raw), out = [];
+        if (j && j.AbstractURL) out.push({ title: String(j.Heading || q).slice(0, 120), url: j.AbstractURL, snippet: String(j.AbstractText || '').slice(0, 260) });
+        (j && Array.isArray(j.RelatedTopics) ? j.RelatedTopics : []).forEach(function (t) {
+          if (out.length >= 12 || !t || !t.FirstURL) return;
+          out.push({ title: String(t.Text || t.FirstURL).slice(0, 120), url: t.FirstURL, snippet: String(t.Text || '').slice(0, 260) });
+        });
+        return out;
       }).catch(function () { return []; });
     });
   }
