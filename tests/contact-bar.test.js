@@ -53,9 +53,9 @@ test('the Office app stays free of the marketing contact bar', () => {
   assert.ok(!read('office/index.html').includes('data-mdm1-contact-bar'));
 });
 
-test('injector is idempotent and excludes the Office app', () => {
+test('injector is idempotent and excludes the Office app and Explorer', () => {
   const py = read('scripts/inject_contact_bar.py');
-  assert.match(py, /EXCLUDE_DIRS = \{'office'/);
+  assert.match(py, /EXCLUDE_DIRS = \{'office', 'Explorer'/);
   assert.match(py, /data-mdm1-contact-bar/);
   assert.match(py, /--check/);
 });

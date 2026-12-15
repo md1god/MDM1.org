@@ -20,7 +20,11 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-EXCLUDE_DIRS = {'office', '.git', 'node_modules', '.wrangler'}
+# office/: private app shell. Explorer/: separate app with its own UI bundle
+# and test-gated mirror of the office runtime; injecting the marketing bar
+# there would break its layout checks, so it stays excluded until its
+# standalone mirror is deliberately re-synced.
+EXCLUDE_DIRS = {'office', 'Explorer', '.git', 'node_modules', '.wrangler'}
 MARKER = 'data-mdm1-contact-bar'
 CSS_HREF = '/css/contact-bar.css'
 
