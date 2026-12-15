@@ -2998,7 +2998,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
      Fallback for devices without WebGPU. The weights are downloaded only after
      the owner presses «تحميل النموذج المحلي» once; later sessions load them
      from the browser cache. Inference runs in a Web Worker. */
-  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261214pwa190';
+  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261215pwa191';
   var CPU_MODELS = {
     qwen: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', name: 'Qwen2.5-0.5B-Instruct', dtype: 'q8', bytes: 520e6, minMemory: 4, label: 'Qwen2.5 0.5B · عربي (~520MB)' },
     smol: { id: 'HuggingFaceTB/SmolLM2-135M-Instruct', name: 'SmolLM2-135M-Instruct', dtype: 'q8', bytes: 142e6, minMemory: 2, label: 'SmolLM2 135M · إنجليزي فقط (~140MB)' }
@@ -10191,12 +10191,32 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     });
   }
 
+  /* Instagram, Facebook and Threads are one Meta family. Meta shares the same
+     post across them (the same text and image appeared three times), so ONE
+     platform per day is published and the others are marked as covered. */
+  var PROMO_META_FAMILY = ['facebook', 'instagram', 'threads'];
+  var PROMO_META_NAMES = { facebook: 'فيسبوك', instagram: 'إنستجرام', threads: 'Threads' };
+
+  function promoMetaDoneFor(ps, day, keyPrefix) {
+    var prefix = (keyPrefix || '') + day + '|';
+    return PROMO_META_FAMILY.filter(function (id) { return ps.done[prefix + id]; });
+  }
+
   function promoBoxes(item, day, ps, list, keyPrefix) {
+    var metaDone = promoMetaDoneFor(ps, day, keyPrefix);
     return list.map(function (pl) {
       var text = promoText(item, pl.id), key = (keyPrefix || '') + day + '|' + pl.id;
+      var isMeta = PROMO_META_FAMILY.indexOf(pl.id) !== -1;
+      var otherMeta = isMeta ? metaDone.filter(function (id) { return id !== pl.id; }) : [];
+      var note = !isMeta ? '' :
+        otherMeta.length
+          ? '<div class="promo-ok">🔁 منشور ميتا واحد فقط: نُشر بالفعل على ' + esc(otherMeta.map(function (id) { return PROMO_META_NAMES[id] || id; }).join('، ')) + ' — لا تنشر هنا تانيًا.</div>'
+          : '<div style="font-size:11px;color:var(--muted)">ميتا تشارك المنشور نفسه بين إنستجرام وفيسبوك وThreads: انشر على واحدة فقط، وأوقف خيارات المشاركة إلى الأخريين في نافذة النشر.</div>';
+      var actions = otherMeta.length
+        ? '<div class="ap-actions"><button type="button" class="btn btn-secondary" data-act="copy">📋 نسخ</button></div>'
+        : '<div class="ap-actions"><button type="button" class="btn btn-primary" data-act="share">📤 انشر</button><button type="button" class="btn btn-secondary" data-act="copy">📋 نسخ</button><button type="button" class="btn btn-secondary" data-act="done">✅ تم</button></div>';
       return '<div class="promo-box" data-p="' + pl.id + '"><div class="promo-head"><strong>' + pl.icon + ' ' + esc(pl.name) + '</strong>' + (ps.done[key] ? '<span class="promo-ok">✅ تم النشر</span>' : '') + '</div>' +
-        '<textarea readonly rows="4">' + esc(text) + '</textarea>' +
-        '<div class="ap-actions"><button type="button" class="btn btn-primary" data-act="share">📤 انشر</button><button type="button" class="btn btn-secondary" data-act="copy">📋 نسخ</button><button type="button" class="btn btn-secondary" data-act="done">✅ تم</button></div></div>';
+        '<textarea readonly rows="4">' + esc(text) + '</textarea>' + note + actions + '</div>';
     }).join('');
   }
 
@@ -10224,7 +10244,8 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     var sel = card.querySelector('#promoDay'); if (sel) sel.onchange = function () { renderPromo(m, items, Number(sel.value)); };
     Array.prototype.forEach.call(card.querySelectorAll('.promo-box[data-p]'), function (box) {
       var id = box.getAttribute('data-p'), text = promoText(item, id), key = keyPrefix + day + '|' + id;
-      box.querySelector('[data-act="share"]').onclick = function () {
+      var shareBtn = box.querySelector('[data-act="share"]');
+      if (shareBtn) shareBtn.onclick = function () {
         if (id === 'discord') { promoDiscord(item, text).then(function (ok) { if (ok) { ps.done[key] = nowIso(); saveState(); renderPromo(m, items, idx); } if (window.MDM1PWA) MDM1PWA.toast(ok ? 'نُشر على ديسكورد ✅' : 'تعذّر النشر على ديسكورد'); }); return; }
         promoCopy(text).then(function () {
           if (['tiktok', 'instagram'].indexOf(id) !== -1 && navigator.share) {
@@ -10234,8 +10255,10 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
         });
         if (window.MDM1PWA) MDM1PWA.toast('نُسخ النص؛ إن لم يظهر في خانة النشر فألصقه.');
       };
-      box.querySelector('[data-act="copy"]').onclick = function () { promoCopy(text).then(function (ok) { if (window.MDM1PWA) MDM1PWA.toast(ok ? 'تم النسخ ✅' : 'تعذّر النسخ: حدّد النص وانسخه يدوياً'); }); };
-      box.querySelector('[data-act="done"]').onclick = function () { ps.done[key] = nowIso(); saveState(); renderPromo(m, items, idx); };
+      var copyBtn = box.querySelector('[data-act="copy"]');
+      if (copyBtn) copyBtn.onclick = function () { promoCopy(text).then(function (ok) { if (window.MDM1PWA) MDM1PWA.toast(ok ? 'تم النسخ ✅' : 'تعذّر النسخ: حدّد النص وانسخه يدوياً'); }); };
+      var doneBtn = box.querySelector('[data-act="done"]');
+      if (doneBtn) doneBtn.onclick = function () { ps.done[key] = nowIso(); saveState(); renderPromo(m, items, idx); };
     });
     card.querySelector('#promoApproval').onclick = function () {
       addApproval({ agentId: 'marketing-lead', agentName: 'مسؤول التسويق', title: 'اعتماد عرض وتواصل: ' + item.title, details: item.offer + '\n\nرسالة التواصل:\n' + item.outreach + '\n\n' + item.url, risk: 'medium', actionType: 'publish_marketing', _skipQuality: true });
