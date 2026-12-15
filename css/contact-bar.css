@@ -1,0 +1,30 @@
+/* Shared contact/social bar injected on every public page (see
+   scripts/inject_contact_bar.py). Keep it tiny and theme-neutral: it inherits
+   the page colors and only adds a quiet top border. */
+.mdm1-contact-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.85rem;
+  justify-content: center;
+  align-items: center;
+  padding: 0.7rem 1rem;
+  border-top: 1px solid rgba(128, 128, 128, 0.35);
+  font-size: 0.82rem;
+  line-height: 1.7;
+  text-align: center;
+}
+.mdm1-contact-bar .mdm1-contact-title {
+  font-weight: 700;
+  opacity: 0.9;
+}
+.mdm1-contact-bar a {
+  color: inherit;
+  opacity: 0.85;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.mdm1-contact-bar a:hover,
+.mdm1-contact-bar a:focus-visible {
+  opacity: 1;
+  text-decoration: underline;
+}
