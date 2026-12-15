@@ -150,6 +150,10 @@
       chain = chain.then(function () { return shiftCloudSync().catch(function () { return null; }); });
     }
     chain = chain.then(function () {
+      /* Without a proven live model every duty fails one by one; say so once
+         instead of burning the run on predictable failures. Local-record work
+         (the experiment above) already happened and still counts. */
+      if (typeof apModelReady === 'function' && !apModelReady()) return Promise.resolve({ ran: [], noModel: true });
       return typeof shiftRunAll === 'function' ? shiftRunAll(true) : Promise.resolve({ ran: [] });
     });
     return chain.then(function (res) {
@@ -160,6 +164,15 @@
         revenueLog('لم تبدأ دورة موظفين جديدة لأن هناك مهمة دوام جارية بالفعل. لم تُسجّل هذه المحاولة كإنجاز؛ أعد التشغيل بعد انتهاء المهمة الحالية.', 'warn');
         if (typeof showToast === 'function') showToast('هناك موظف ينفّذ مهمة حالياً. لم تُحتسب هذه المحاولة كنجاح؛ أعد التشغيل بعد انتهائه.', 'warn');
         return { ok: false, started: true, busy: true, experiment: exp, duties: [] };
+      }
+      if (res && res.noModel) {
+        r.lastRunAt = nowIso();
+        r.needs = 'provider';
+        saveNow();
+        revenueLog('مهام الموظفين متوقفة: لا يوجد نموذج حي مثبت بعد. اختبر الاتصال من «الأدوات ← الاتصال» أو أرسل سؤالًا قصيرًا للمساعد، ثم أعد التشغيل.', 'warn');
+        if (exp) revenueLog('تجربة المبيعات ' + exp.id + ' جاهزة في «الموافقات». لا إرسال قبل اعتمادك.', 'ok');
+        if (typeof showToast === 'function') showToast('مهام الموظفين تنتظر نموذجًا حيًا مثبتًا: اختبر الاتصال أولًا.', 'warn');
+        return { ok: false, started: true, needs: 'provider', counts: { done: 0, failed: 0, waiting: 0, skipped: 0 }, experiment: exp, duties: [] };
       }
       var rows = res && Array.isArray(res.ran) ? res.ran : [];
       var done = rows.filter(function (x) { return x.status === 'done'; }).length;
