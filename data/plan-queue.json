@@ -455,6 +455,43 @@
    "detail": "The plan core needs a live server, commerce payments/commissions, paid accounts/tiers, real store prices, and personal data about others (team recipient lists), so it cannot run as a client-side page;",
    "date": "2026-12-14",
    "title": "GiftMatch — خطة مشروع كاملة"
+  },
+  "475": {
+   "status": "built",
+   "detail": "",
+   "date": "2026-12-15",
+   "title": "LumaDeck — خطة مشروع كاملة",
+   "slug": "lumadeck-focus-watch-planner"
+  },
+  "490": {
+   "status": "skipped",
+   "detail": "الوظيفة الأساسية تعتمد على التعرف على الصور وجلب نطاقات أسعار حقيقية من السوق، وهذا يتطلب خادمًا وواجهات بيانات خارجية، ولا يمكن تنفيذه كصفحة تعمل بالكامل من جهة العميل دون شبكة؛ كما أن عرض أرباح متوق",
+   "date": "2026-12-15",
+   "title": "MarginView — خطة مشروع كاملة"
+  },
+  "673": {
+   "status": "skipped",
+   "detail": "plan requires server backend, API key accounts, payment processing, and external data sources that cannot run as client-side only",
+   "date": "2026-12-15",
+   "title": "FareOrbit — خطة مشروع كاملة"
+  },
+  "742": {
+   "status": "skipped",
+   "detail": "لا يمكن تنفيذها كصفحة عميل واحدة: المحرك يحتاج نماذج لغوية وخادم (حسابات، مدفوعات، حدود يومية)، ويمنع المخطط الطلبات الشبكية وتخزين البيانات الشخصية.",
+   "date": "2026-12-15",
+   "title": "HumanTone — خطة مشروع كاملة"
+  },
+  "787": {
+   "status": "skipped",
+   "detail": "The core needs a server (Python REST backend), user accounts/roles, payments/pricing tiers, and direct control of real lab hardware — none of which can run client-side.",
+   "date": "2026-12-15",
+   "title": "LabBridge — خطة مشروع كاملة"
+  },
+  "877": {
+   "status": "skipped",
+   "detail": "The plan requires user accounts, server-side storage (Next.js + PostgreSQL), affiliate payments/commissions, bookmarklets that save to remote lists, and personal data about others (shared gift lists w",
+   "date": "2026-12-15",
+   "title": "WishShelf — خطة مشروع كاملة"
   }
  },
  "failed": {
@@ -542,13 +579,34 @@
   "296": 3,
   "300": 3,
   "368": 3,
-  "401": 2,
+  "401": 3,
   "475": 2,
   "490": 2,
-  "590": 2,
-  "592": 2,
+  "590": 3,
+  "592": 3,
   "673": 1,
-  "742": 1
+  "742": 1,
+  "131": 1,
+  "352": 1,
+  "374": 1,
+  "517": 1,
+  "720": 1,
+  "774": 1,
+  "831": 1,
+  "857": 1,
+  "100": 1,
+  "118": 1,
+  "134": 1,
+  "152": 1,
+  "220": 1,
+  "239": 1,
+  "271": 1,
+  "279": 1,
+  "284": 1,
+  "288": 1,
+  "295": 1,
+  "316": 1,
+  "384": 1
  },
  "demand": {
   "99": 40,
@@ -1328,6 +1386,9 @@
   "908": 28,
   "909": 22,
   "911": 42,
-  "912": 36
+  "912": 36,
+  "913": 38,
+  "914": 12,
+  "915": 22
  }
 }
