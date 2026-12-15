@@ -3170,7 +3170,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
      Fallback for devices without WebGPU. The weights are downloaded only after
      the owner presses «تحميل النموذج المحلي» once; later sessions load them
      from the browser cache. Inference runs in a Web Worker. */
-  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261215pwa199';
+  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261215pwa200';
   var CPU_MODELS = {
     qwen: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', name: 'Qwen2.5-0.5B-Instruct', dtype: 'q8', bytes: 520e6, minMemory: 4, label: 'Qwen2.5 0.5B · عربي (~520MB)' },
     smol: { id: 'HuggingFaceTB/SmolLM2-135M-Instruct', name: 'SmolLM2-135M-Instruct', dtype: 'q8', bytes: 142e6, minMemory: 2, label: 'SmolLM2 135M · إنجليزي فقط (~140MB)' }
@@ -3440,6 +3440,13 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     /* Only provider-wide auth/network failures suppress routing. Model quota errors
        must not disconnect every model belonging to this provider. */
     return !(h && h.blocked === true && Date.now() - h.at < 15 * 60 * 1000);
+  }
+  /* Real proof a provider can chat: a recorded successful completion (probe
+     or generation) inside the same 6h freshness window the persisted health
+     already uses. A saved key or a model catalogue alone is not proof. */
+  function providerLiveProven(provider) {
+    var h = providerChatHealth[provider];
+    return Boolean(h && h.ok === true && Date.now() - h.at < 6 * 3600 * 1000 && chatUsable(provider));
   }
   /* A browser-level failure ("Failed to fetch") on a chat POST means the provider
      refused or could not be reached from this page (typically a CORS-less error reply
@@ -6720,7 +6727,8 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       var lastLive = settings.lastProviderMode === mode && settings.lastModel && allIds.indexOf(settings.lastModel) !== -1
         ? settings.lastModel : '';
       var localLive = mode === 'local' && Boolean((WEBLLM && WEBLLM.engine && WEBLLM.modelId) || (typeof CPU !== 'undefined' && CPU.key));
-      var providerLive = mode !== 'demo' && (mode === 'local' ? localLive : Boolean(lastLive && listing.connected && chatUsable(mode)));
+      var healthLive = mode !== 'demo' && mode !== 'local' && typeof providerLiveProven === 'function' && providerLiveProven(mode);
+      var providerLive = mode !== 'demo' && (mode === 'local' ? localLive : Boolean(chatUsable(mode) && (healthLive || (lastLive && listing.connected))));
       var connected = providerLive;
       var degraded = configured && !connected;
       var modelLabel = (localLive && typeof CPU !== 'undefined' && CPU.key ? CPU_MODELS[CPU.key].name : '') || lastLive || settings.modelOverrides['*'] || free[0] || (allIds.length ? allIds[0] : '—');
@@ -10008,8 +10016,12 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     /* A key and a model catalogue are not proof that chat generation works.
        Once a provider has failed a real chat probe, pause duties instead of
        repeatedly pretending that the employee can work. Auto mode can still
-       choose another configured provider whose chat health is usable. */
-    return providerConfigured(m) && (typeof chatUsable !== 'function' || chatUsable(m));
+       choose another configured provider whose chat health is usable.
+       Duties also pause until a completion has actually proven the selected
+       provider (probe or a successful chat), so a saved-but-untested key
+       yields one honest "waiting for a proven model" instead of failures. */
+    return providerConfigured(m) && (typeof chatUsable !== 'function' || chatUsable(m)) &&
+      (typeof providerLiveProven !== 'function' || providerLiveProven(m));
   }
   function apCycle() {
     var a = apState();
@@ -11218,6 +11230,10 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       chain = chain.then(function () { return shiftCloudSync().catch(function () { return null; }); });
     }
     chain = chain.then(function () {
+      /* Without a proven live model every duty fails one by one; say so once
+         instead of burning the run on predictable failures. Local-record work
+         (the experiment above) already happened and still counts. */
+      if (typeof apModelReady === 'function' && !apModelReady()) return Promise.resolve({ ran: [], noModel: true });
       return typeof shiftRunAll === 'function' ? shiftRunAll(true) : Promise.resolve({ ran: [] });
     });
     return chain.then(function (res) {
@@ -11228,6 +11244,15 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
         revenueLog('لم تبدأ دورة موظفين جديدة لأن هناك مهمة دوام جارية بالفعل. لم تُسجّل هذه المحاولة كإنجاز؛ أعد التشغيل بعد انتهاء المهمة الحالية.', 'warn');
         if (typeof showToast === 'function') showToast('هناك موظف ينفّذ مهمة حالياً. لم تُحتسب هذه المحاولة كنجاح؛ أعد التشغيل بعد انتهائه.', 'warn');
         return { ok: false, started: true, busy: true, experiment: exp, duties: [] };
+      }
+      if (res && res.noModel) {
+        r.lastRunAt = nowIso();
+        r.needs = 'provider';
+        saveNow();
+        revenueLog('مهام الموظفين متوقفة: لا يوجد نموذج حي مثبت بعد. اختبر الاتصال من «الأدوات ← الاتصال» أو أرسل سؤالًا قصيرًا للمساعد، ثم أعد التشغيل.', 'warn');
+        if (exp) revenueLog('تجربة المبيعات ' + exp.id + ' جاهزة في «الموافقات». لا إرسال قبل اعتمادك.', 'ok');
+        if (typeof showToast === 'function') showToast('مهام الموظفين تنتظر نموذجًا حيًا مثبتًا: اختبر الاتصال أولًا.', 'warn');
+        return { ok: false, started: true, needs: 'provider', counts: { done: 0, failed: 0, waiting: 0, skipped: 0 }, experiment: exp, duties: [] };
       }
       var rows = res && Array.isArray(res.ran) ? res.ran : [];
       var done = rows.filter(function (x) { return x.status === 'done'; }).length;

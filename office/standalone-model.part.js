@@ -55,6 +55,13 @@
        must not disconnect every model belonging to this provider. */
     return !(h && h.blocked === true && Date.now() - h.at < 15 * 60 * 1000);
   }
+  /* Real proof a provider can chat: a recorded successful completion (probe
+     or generation) inside the same 6h freshness window the persisted health
+     already uses. A saved key or a model catalogue alone is not proof. */
+  function providerLiveProven(provider) {
+    var h = providerChatHealth[provider];
+    return Boolean(h && h.ok === true && Date.now() - h.at < 6 * 3600 * 1000 && chatUsable(provider));
+  }
   /* A browser-level failure ("Failed to fetch") on a chat POST means the provider
      refused or could not be reached from this page (typically a CORS-less error reply
      such as Zen's free-limit 429). Every other model of that provider will fail the

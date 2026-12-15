@@ -562,8 +562,12 @@
     /* A key and a model catalogue are not proof that chat generation works.
        Once a provider has failed a real chat probe, pause duties instead of
        repeatedly pretending that the employee can work. Auto mode can still
-       choose another configured provider whose chat health is usable. */
-    return providerConfigured(m) && (typeof chatUsable !== 'function' || chatUsable(m));
+       choose another configured provider whose chat health is usable.
+       Duties also pause until a completion has actually proven the selected
+       provider (probe or a successful chat), so a saved-but-untested key
+       yields one honest "waiting for a proven model" instead of failures. */
+    return providerConfigured(m) && (typeof chatUsable !== 'function' || chatUsable(m)) &&
+      (typeof providerLiveProven !== 'function' || providerLiveProven(m));
   }
   function apCycle() {
     var a = apState();
