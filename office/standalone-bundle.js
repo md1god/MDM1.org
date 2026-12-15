@@ -706,6 +706,9 @@
        extractable=false and is stored as a CryptoKey in IndexedDB, so no raw
        key bytes ever appear in localStorage or in exported state. */
     vaultRemember: CFG.vault ? CFG.vault.rememberDevice === true : false,
+    /* One-time migration marker: devices saved before remember-by-default have
+       vaultRemember=false persisted, which would shadow the new default. */
+    vaultRememberMigrated: false,
     telegramBot: (CFG.telegram && CFG.telegram.botUsername) || '',
     telegramChatId: '',
     relayUrl: (CFG.sync && CFG.sync.relayUrl) || (CFG.messaging && CFG.messaging.relayUrl) || (CFG.telegram && CFG.telegram.relayUrl) || '',
@@ -759,6 +762,16 @@
   if (!settings.relayUrl && defaultSettings.relayUrl) settings.relayUrl = defaultSettings.relayUrl;
   if (!settings.syncUrl && defaultSettings.syncUrl) settings.syncUrl = defaultSettings.syncUrl;
   function saveSettings() { writeLS(LS_SETTINGS, settings); }
+  /* One-time migration: devices whose saved settings carry the old
+     vaultRemember=false default get device-recall turned on once (the
+     remembered key is a non-extractable CryptoKey in IndexedDB, never
+     plaintext). Turning it off later in the panel sets the marker, so this
+     never re-enables it against an explicit choice. */
+  if (settings.vaultRemember === false && !settings.vaultRememberMigrated && defaultSettings.vaultRemember === true) {
+    settings.vaultRemember = true;
+    settings.vaultRememberMigrated = true;
+    saveSettings();
+  }
 
   /* ── company data (agents / knowledge / playbooks) ────────────────────── */
   var DATA = { agents: [], knowledge: [], playbooks: [] };
@@ -1000,6 +1013,9 @@
       state.assistantSessions = state.assistantSessions.slice(0, 50);
     } else state.assistantSession = null;
   }
+  /* Debounced persistence: state is multi-MB JSON, so writing it on every
+     120ms burst blocked the phone main thread. 600ms coalesces bursts; a
+     flush on hide/pagehide below keeps the last changes safe. */
   function saveState() {
     persistAssistantHistory();
     if (saveTimer) clearTimeout(saveTimer);
@@ -1007,7 +1023,20 @@
       saveTimer = null;
       writeLS(LS_STATE, state);
       scheduleSync();
-    }, 120);
+    }, 600);
+  }
+  function flushPendingSave() {
+    if (!saveTimer) return;
+    clearTimeout(saveTimer);
+    saveTimer = null;
+    persistAssistantHistory();
+    writeLS(LS_STATE, state);
+  }
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flushPendingSave(); });
+  }
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('pagehide', flushPendingSave);
   }
   function saveNow() { persistAssistantHistory(); writeLS(LS_STATE, state); }
 
@@ -3141,7 +3170,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
      Fallback for devices without WebGPU. The weights are downloaded only after
      the owner presses «تحميل النموذج المحلي» once; later sessions load them
      from the browser cache. Inference runs in a Web Worker. */
-  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261215pwa198';
+  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261215pwa200';
   var CPU_MODELS = {
     qwen: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', name: 'Qwen2.5-0.5B-Instruct', dtype: 'q8', bytes: 520e6, minMemory: 4, label: 'Qwen2.5 0.5B · عربي (~520MB)' },
     smol: { id: 'HuggingFaceTB/SmolLM2-135M-Instruct', name: 'SmolLM2-135M-Instruct', dtype: 'q8', bytes: 142e6, minMemory: 2, label: 'SmolLM2 135M · إنجليزي فقط (~140MB)' }
@@ -10249,6 +10278,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     { id: 'threads', name: 'Threads', icon: '🧵' },
     { id: 'mastodon', name: 'Mastodon', icon: '🐘' },
     { id: 'devto', name: 'DEV.to', icon: '👩‍💻' },
+    { id: 'github', name: 'GitHub — Pull Requests', icon: '🐙' },
     { id: 'pinterest', name: 'Pinterest', icon: '📌' },
     { id: 'tumblr', name: 'Tumblr', icon: '📝' },
     { id: 'email', name: 'بريد إلكتروني', icon: '✉️' }
@@ -10333,6 +10363,9 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     var h = GAMES_PROMO_HOOKS[idx];
     return {
       date: day, url: GAMES_PROMO_URL,
+      /* games.html carries no og:image of its own; the shared site card is the
+         real image used for image-first platforms instead of a bare link. */
+      image: 'https://mdm1.org/images/og-card.jpg',
       title: '🎮 بوابة ألعاب MDM1 المجانية — ' + h.name,
       description: h.desc,
       posts: {
@@ -10371,7 +10404,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     if (id === 'bluesky' || id === 'threads' || id === 'mastodon' || id === 'discord') return String(p.x || p.telegram || '');
     if (id === 'hackernews') return String(item.title || '');
     if (id === 'reddit') return String(item.title || '') + '\n\n' + String(item.description || '');
-    if (id === 'devto' || id === 'pinterest' || id === 'tumblr' || id === 'email') return String(p.linkedin || p.facebook || '');
+    if (id === 'devto' || id === 'github' || id === 'pinterest' || id === 'tumblr' || id === 'email') return String(p.linkedin || p.facebook || '');
     if (id === 'youtube') { var yt = p.tiktok || {}; return 'العنوان: ' + String(item.title || '').slice(0, 95) + '\n\nالوصف:\n' + String(yt.caption || item.description || '') + '\n' + (item.url || '') + '\n\nالوسوم: ' + (yt.hashtags || []).join(' ') + (yt.script ? '\n\n🎬 سكربت الفيديو:\n' + yt.script : ''); }
     return String(p[id] || '');
   }
@@ -10389,6 +10422,10 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     if (id === 'hackernews') return 'https://news.ycombinator.com/submitlink?u=' + e(u) + '&t=' + e(t0);
     if (id === 'reddit') return 'https://www.reddit.com/submit?url=' + e(u) + '&title=' + e(t0);
     if (id === 'devto') return 'https://dev.to/new?prefill=' + e('---\ntitle: ' + t0 + '\npublished: false\n---\n\n' + text);
+    /* GitHub has no share-intent composer: the publish button copies the text
+       and opens the repo Pull Requests page, where the owner pastes it into
+       the daily promo PR (or a discussion) description. */
+    if (id === 'github') return 'https://github.com/md1god/MDM1.org/pulls';
     if (id === 'pinterest') return 'https://www.pinterest.com/pin/create/button/?url=' + e(u) + '&description=' + e(t0);
     if (id === 'tumblr') return 'https://www.tumblr.com/widgets/share/tool?canonicalUrl=' + e(u) + '&caption=' + e(text);
     if (id === 'email') return 'mailto:?subject=' + e(t0) + '&body=' + e(text);
@@ -10485,9 +10522,13 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     var keyPrefix = item.source === 'office-games' ? 'games-' : '';
     var tg = item.telegram || {};
     var itemUrl = /^https?:\/\//i.test(String(item.url || '')) ? String(item.url) : '';
+    var itemImage = /^https?:\/\//i.test(String(item.image || '')) ? String(item.image) : '';
+    var imageHtml = itemImage
+      ? '<div><img src="' + escAttr(itemImage) + '" alt="" loading="lazy" style="max-width:100%;border-radius:8px;margin:8px 0"><div style="font-size:11px;color:var(--muted)">🖼 صورة المنشور: <a href="' + escAttr(itemImage) + '" target="_blank" rel="noopener">' + esc(itemImage) + '</a> — حمّلها واستخدمها في إنستجرام وPinterest بدل لقطة شاشة.</div></div>'
+      : '';
     var html = '<h2>📣 النشر اليومي</h2>' +
       '<p><strong>' + esc(item.title) + '</strong> — ' + (itemUrl ? '<a href="' + esc(itemUrl) + '" target="_blank" rel="noopener">' + esc(itemUrl) + '</a>' : esc(item.url || '')) + '<br><small>' + esc(day) + ' • ' + (item.source === 'office-games' ? 'منشور الألعاب اليومي من المكتب — مستقل عن الحزم المؤتمتة الثلاث' : item.source === 'ai' ? 'مولَّد بنموذج ذكاء اصطناعي' : 'قالب جاهز من وصف الصفحة') + ' • 🔥 أيام متتالية: ' + promoStreak() +
-      (tg.owner === 'sent' ? ' • وصلتك نسخة على تليجرام' : '') + (tg.channel === 'sent' ? ' • نُشر على القناة' : '') + '</small></p>' +
+      (tg.owner === 'sent' ? ' • وصلتك نسخة على تليجرام' : '') + (tg.channel === 'sent' ? ' • نُشر على القناة' : '') + '</small></p>' + imageHtml +
       (list.length > 1 ? '<select id="promoDay">' + list.map(function (x, i) { return '<option value="' + i + '"' + (i === idx ? ' selected' : '') + '>' + esc(x.date + ' — ' + x.title) + '</option>'; }).join('') + '</select>' : '') +
       promoBoxes(item, day, ps, PROMO_PLATFORMS, keyPrefix) +
       '<details class="promo-more"><summary><strong>➕ منصات أخرى (يوتيوب، Hacker News، ديسكورد، ريديت…)</strong></summary>' + promoBoxes(item, day, ps, PROMO_MORE, keyPrefix) + '</details>' +
