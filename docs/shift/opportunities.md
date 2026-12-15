@@ -3,6 +3,29 @@
 ## 2026-12-15
 
 - **التاريخ:** 2026-12-15
+  **الطلب:** Fix WordPress Site Functionality Issues (إصلاح مشاكل وظائف موقع ووردبريس)
+  **الرابط:** https://www.freelancer.com/projects/website-development/fix-wordpress-site-functionality-issues
+  **الميزانية:** $25-50 USD / hour (مذكورة)
+  **كيفية التقديم:** تقديم عرض (Bid) عبر Freelancer.com؛ يتطلب حساب على المنصة والتواصل عبرها (لا يوجد تواصل مباشر خارجي مذكور).
+  **مسودة عرض:** Hi, I can troubleshoot and fix WordPress functionality issues (plugins/themes, broken features, errors) with careful testing so nothing else breaks. I can start with a quick audit and prioritized fixes. My services start at $49: https://mdm1.org/services/
+
+- **التاريخ:** 2026-12-14
+  **الطلب:** Need someone to fix my Wordpress-Website after PHP Update (إصلاح موقع ووردبريس بعد تحديث PHP)
+  **الرابط:** https://www.peopleperhour.com/freelance-jobs/technology-programming/website-development/need-someone-to-fix-my-wordpress-website-after-php-update-4522448
+  **الميزانية:** $30/hr (مذكورة)
+  **كيفية التقديم:** إرسال Proposal عبر PeoplePerHour؛ يتطلب حساب على المنصة (تسجيل/تسجيل دخول) للتقديم والتواصل.
+  **مسودة عرض:** Hi, I can diagnose and fix WordPress/PHP compatibility issues after a PHP update (theme/plugin conflicts, fatal errors) and restore the site safely using backups and staging checks. My services start at $49: https://mdm1.org/services/
+
+- **التاريخ:** 2026-12-10
+  **الطلب:** Wordpress Website Speed Optimization and Pagespeed Improvement (تحسين سرعة ووردبريس ونتائج PageSpeed)
+  **الرابط:** https://www.workana.com/job/wordpress-website-speed-optimization-and-pagespeed-improvement
+  **الميزانية:** غير مذكورة
+  **كيفية التقديم:** إرسال عرض عبر Workana؛ يتطلب حساب Workana للمزايدة والتواصل داخل المنصة.
+  **مسودة عرض:** Hi, I can optimize your WordPress site for real speed gains and better Google PageSpeed (mobile/desktop): image/script cleanup, caching, render-blocking fixes, and safe performance tuning without breaking design. My services start at $49: https://mdm1.org/services/
+
+## 2026-12-15
+
+- **التاريخ:** 2026-12-15
   **الطلب:** Emergency Support for Booking Website (دعم طارئ لموقع حجز/تأجير رياضي)
   **الرابط:** https://www.freelancer.com/projects/react-js/emergency-support-for-booking-website
   **الميزانية:** €36-45 EUR / hour (مذكورة)
