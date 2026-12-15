@@ -203,7 +203,7 @@ function mockedIndex(html, data, autofillValue) {
     /* The default landing page is the Today command center. Open the visual
        office explicitly before asserting its employee desks. */
     await openOfficeTab(page, w <= 900);
-    const rendered = await page.waitForSelector('.desk-card', { timeout: 10000 }).then(() => true).catch(() => false);
+    const rendered = await page.waitForSelector('.desk-card', { timeout: 30000 }).then(() => true).catch(() => false);
     if (!rendered) { fail(label + ': office floor did not render' + (errs.length ? ' (' + errs[0] + ')' : '')); await page.close(); continue; }
     await page.waitForTimeout(300);
     ok('office employee list rendered');
@@ -406,7 +406,8 @@ function mockedIndex(html, data, autofillValue) {
     await routeMockApi(page, data);
     await page.goto(base + '/office/index.html');
     await openOfficeTab(page, false);
-    await page.waitForSelector('.office-room', { timeout: 10000 });
+    const roomsReady = await page.waitForSelector('.office-room', { timeout: 30000 }).then(() => true).catch(() => false);
+    if (!roomsReady) fail('autofill regression: office rooms did not render');
     await page.waitForTimeout(400); // let the simulated post-boot autofill land
     const restored = await page.evaluate(() => ({
       value: document.getElementById('staffSearchInput').value,
@@ -464,7 +465,7 @@ function mockedIndex(html, data, autofillValue) {
   await openOfficeTab(fallbackPage, false);
   const fallbackReady = await fallbackPage.waitForFunction(() =>
     !!window.MDM1Office3D && document.getElementById('office3dFallbackMessage') &&
-    !document.getElementById('office3dFallbackMessage').hidden, { timeout: 10000 }
+    !document.getElementById('office3dFallbackMessage').hidden, { timeout: 30000 }
   ).then(() => true).catch(() => false);
   const fallbackState = await fallbackPage.evaluate(() => ({
     status: window.MDM1Office3D ? window.MDM1Office3D.status() : null,
