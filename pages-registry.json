@@ -14569,5 +14569,24 @@
     "title": "GuestWifiQR",
     "date": "2026-12-15T07:00:00.000Z",
     "kind": "tool"
+  },
+  {
+    "number": 917,
+    "slug": "917",
+    "title": "PyPartForge — خطة مشروع كاملة",
+    "date": "2026-12-15T13:00:40.373Z",
+    "scoutId": "15ad1106d7",
+    "langs": [
+      "ar",
+      "en",
+      "es",
+      "pt",
+      "id",
+      "tr",
+      "fr",
+      "de",
+      "hi",
+      "ru"
+    ]
   }
 ]
