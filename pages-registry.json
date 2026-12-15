@@ -14607,5 +14607,23 @@
       "hi",
       "ru"
     ]
+  },
+  {
+    "number": 919,
+    "slug": "919",
+    "title": "PartBuild — خطة مشروع كاملة",
+    "date": "2026-12-15T13:37:50.932Z",
+    "scoutId": "22a1aeef5b",
+    "langs": [
+      "ar",
+      "en",
+      "es",
+      "pt",
+      "id",
+      "tr",
+      "fr",
+      "de",
+      "ru"
+    ]
   }
 ]
