@@ -7,10 +7,20 @@ import {
 } from './oauth.js';
 import { handleMcp } from './mcp.js';
 import { sendDailyReminder } from './reminder.js';
+import { dispatchNightShift } from './tools.js';
 
 export default {
   /* Cloudflare Cron Trigger: runs even when the owner's PC and browser are off. */
   async scheduled(event, env, ctx) {
+    if (event && event.cron === '15 */4 * * *') {
+      try {
+        await dispatchNightShift(env);
+        console.log(JSON.stringify({ event: 'night_shift_dispatch', ok: true }));
+      } catch (e) {
+        console.error(JSON.stringify({ event: 'night_shift_dispatch', ok: false, error: String((e && e.message) || e).slice(0, 160) }));
+      }
+      return;
+    }
     try {
       const r = await sendDailyReminder(env);
       console.log(JSON.stringify({ event: 'daily_reminder', ok: true, messageId: r.messageId, pending: r.pending }));

@@ -148,6 +148,16 @@ async function failureLog(env, args) {
   return out.join('\n').slice(0, 20000);
 }
 
+/* Cron-driven: starts the unattended night shift (a [hold]-only, no-secret workflow). */
+export async function dispatchNightShift(env) {
+  const res = await fetch(GITHUB_API + '/repos/' + GITHUB_OWNER + '/MDM1.org/actions/workflows/office-night-shift.yml/dispatches', {
+    method: 'POST',
+    headers: ghHeaders(env, { 'content-type': 'application/json' }),
+    body: JSON.stringify({ ref: 'main', inputs: { role: Math.floor(new Date().getUTCHours() / 4) % 2 === 0 ? 'developer' : 'scout' } })
+  });
+  if (res.status !== 204) throw new Error('night shift dispatch failed: HTTP ' + res.status);
+}
+
 async function runAutofix(env, args) {
   if (args.confirm !== true) throw new Error('Pass confirm:true to trigger the auto-fix workflow.');
   const res = await fetch(GITHUB_API + '/repos/' + GITHUB_OWNER + '/' + AUTOFIX_REPO + '/actions/workflows/' + AUTOFIX_WORKFLOW + '/dispatches', {
