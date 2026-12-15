@@ -20,12 +20,21 @@ test('detects supported providers from the key prefix', () => {
 });
 
 test('names unsupported providers instead of storing them in a wrong field', () => {
-  for (const [key, id] of [['hf_' + 'c'.repeat(30), 'huggingface'], ['sk-ant-' + 'd'.repeat(30), 'anthropic'], ['AIza' + 'e'.repeat(35), 'gemini'], ['sk-proj-' + 'f'.repeat(30), 'openai']]) {
+  /* Hugging Face and Anthropic have no engine path in Office, so their keys
+     must never be written into some other provider's field. */
+  for (const [key, id] of [['hf_' + 'c'.repeat(30), 'huggingface'], ['sk-ant-' + 'd'.repeat(30), 'anthropic']]) {
     const d = detect(key);
     assert.equal(d.id, id);
     assert.equal(d.supported, false);
     assert.equal(d.field, null);
   }
+  /* Gemini and OpenAI are real engine providers: each key has its own field,
+     so a pasted key lands where the engine actually reads it. */
+  assert.deepEqual(JSON.parse(JSON.stringify(detect('AIza' + 'e'.repeat(35)))), { id: 'gemini', label: 'Google Gemini', field: 'geminiKey', supported: true });
+  const openai = detect('sk-proj-' + 'f'.repeat(30));
+  assert.equal(openai.id, 'openai');
+  assert.equal(openai.field, 'openaiKey');
+  assert.equal(openai.supported, true);
 });
 
 test('unknown, short or spaced input is not guessed', () => {

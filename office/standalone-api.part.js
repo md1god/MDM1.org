@@ -2137,6 +2137,9 @@
              connector, so the result says so instead of claiming a publish. */
           var pkgText = '📣 ' + String(item.title || 'منشور MDM1') + '\n\n' + String(item.details || '') + '\n\n— MDM1.org';
           item.packageText = pkgText;
+          /* The approval produces the artifact inside the request. The UI
+             downloads it on demand (and never forces a download on approval,
+             which mobile browsers block); no status flip without a package. */
           var tgDraft = false;
           if (typeof telegramNotify === 'function' && settings.telegramChatId) { telegramNotify(pkgText.slice(0, 900)); tgDraft = true; }
           if (item.payload && item.payload.customerId) {

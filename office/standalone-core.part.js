@@ -115,15 +115,21 @@
     vaultRemember: CFG.vault ? CFG.vault.rememberDevice === true : false,
     telegramBot: (CFG.telegram && CFG.telegram.botUsername) || '',
     telegramChatId: '',
-    relayUrl: (CFG.messaging && CFG.messaging.relayUrl) || (CFG.telegram && CFG.telegram.relayUrl) || '',
+    relayUrl: (CFG.sync && CFG.sync.relayUrl) || (CFG.messaging && CFG.messaging.relayUrl) || (CFG.telegram && CFG.telegram.relayUrl) || '',
     relaySecret: '',
     whatsappTo: '',
-    /* Optional encrypted Supabase sync: endpoint + browser-only secret. */
+    /* Optional encrypted Supabase sync: endpoint + browser-only secret. The
+       sync endpoint may be its own function (office-sync) or the same relay;
+       an empty syncUrl means "use the relay URL" so one field is enough. */
     syncUrl: (CFG.sync && CFG.sync.url) || '',
     syncSecret: '',
     syncEnabled: Boolean(CFG.sync && CFG.sync.enabled),
     syncVersion: 0,
     syncSalt: '',
+    /* Honest sync state for the UI: when the last attempt succeeded and why it
+       failed otherwise. Never a guess, never a silent no-op. */
+    lastSyncAt: '',
+    lastSyncError: '',
     lastProvider: null,
     lastProviderMode: null,
     lastModel: null,
@@ -151,6 +157,7 @@
      sync poll failed CORS. Clear that exact dead default on load (a custom
      relay URL entered by the user in the connection panel is preserved). */
   if (String(settings.relayUrl || '').replace(/\/+$/, '') === 'https://fksjltytevcmpjxzamhp.supabase.co/functions/v1/office-relay') settings.relayUrl = '';
+  if (String(settings.syncUrl || '').replace(/\/+$/, '') === 'https://fksjltytevcmpjxzamhp.supabase.co/functions/v1/office-sync') settings.syncUrl = '';
   function saveSettings() { writeLS(LS_SETTINGS, settings); }
 
   /* ── company data (agents / knowledge / playbooks) ────────────────────── */
@@ -685,9 +692,12 @@
     var el = document.getElementById('officeQuotaBadge');
     if (!el) return;
     var q = quotaSummary();
-    el.textContent = q.limited ? ('⚠️ ' + q.limited + ' نموذج محظور') : ('📊 ' + q.calls + ' طلب');
+    var actual = settings.lastProvider && settings.lastModel ? ' · ' + settings.lastProvider + '/' + settings.lastModel : '';
+    el.textContent = (q.limited ? ('⚠️ ' + q.limited + ' نموذج محظور') : ('📊 ' + q.calls + ' طلب')) + actual;
     el.className = 'provider-badge ' + (q.limited ? 'demo' : 'live');
-    el.title = 'إجمالي الطلبات: ' + q.calls + ' | التوكنز: ' + q.tokens;
+    el.title = 'إجمالي الطلبات: ' + q.calls + ' | التوكنز: ' + q.tokens +
+      (settings.lastModel ? ' | النموذج الفعلي المستخدم: ' + settings.lastProvider + ' / ' + settings.lastModel : '') +
+      (Array.isArray(state.modelFallbackLog) && state.modelFallbackLog.length ? ' | آخر انتقال تلقائي: ' + state.modelFallbackLog[0].from + ' → ' + state.modelFallbackLog[0].to : '');
   }
   function showToast(text, kind) {
     var box = document.getElementById('officeToast');
@@ -760,7 +770,7 @@
        reading defaults from it after the merge reuses the caller's bad value. */
     var defaults = clone(base);
     var merged = Object.assign(base, saved);
-    ['tasks', 'approvals', 'teamChat', 'internalMemos', 'kpiReviews', 'financialLedger', 'schedules', 'customers', 'votes', 'incidents', 'simulations', 'webhooks', 'auditLog', 'exports', 'sandboxFiles', 'customAgents', 'snapshots', 'telegramOutbox', 'qualityReports', 'requestLedger', 'localMemories', 'decisionLog', 'approvalUndo', 'sopPacks'].forEach(function (k) {
+    ['tasks', 'approvals', 'teamChat', 'internalMemos', 'kpiReviews', 'financialLedger', 'schedules', 'customers', 'votes', 'incidents', 'simulations', 'webhooks', 'auditLog', 'exports', 'sandboxFiles', 'customAgents', 'snapshots', 'telegramOutbox', 'qualityReports', 'requestLedger', 'localMemories', 'decisionLog', 'approvalUndo', 'sopPacks', 'modelFallbackLog'].forEach(function (k) {
       if (!Array.isArray(merged[k])) merged[k] = Array.isArray(defaults[k]) ? defaults[k] : [];
     });
     ['directChats', 'agentStatuses', 'liveBubbles', 'gamification', 'memories', 'exportContents', 'knowledgeOverrides', 'modelUsage', 'modelBenchmarks', 'modelTraining'].forEach(function (k) {
@@ -799,7 +809,7 @@
   }
   function syncConfigured() {
     var A = window.MDM1Auth;
-    return Boolean(secret('syncSecret') && A && typeof A.status === 'function' && A.status().googleReady);
+    return Boolean(syncEndpoint() && secret('syncSecret') && A && typeof A.status === 'function' && A.status().googleReady);
   }
   /* Size-only sync telemetry (no contents). Exposed as MDM1Office.syncStats(). */
   var syncStats = { calls: 0, upBytes: 0, downBytes: 0, bigDownloads: 0, polls: 0, pollsUnchanged: 0,
@@ -819,10 +829,76 @@
     for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
     return str.length + ':' + h;
   }
-  function secureRelay(action, payload) {
+  function syncEndpoint() {
+    /* One endpoint is enough: the sync function may be its own URL or the same
+       relay. Never fall back to the deleted 2026-12-06 default. */
+    return String(settings.syncUrl || settings.relayUrl || '').replace(/\/+$/, '');
+  }
+  /* Precise reasons instead of one vague "not configured": the Settings panel
+     and the fixed banner both read this. Order matters — the first real blocker
+     wins so the message names the actual next step. */
+  function syncStatusInfo() {
+    var info = {
+      enabled: settings.syncEnabled === true,
+      configured: false, reason: '', nextStep: '',
+      endpoint: syncEndpoint(), version: num(settings.syncVersion, 0),
+      lastAt: settings.lastSyncAt || '', lastError: settings.lastSyncError || ''
+    };
+    if (!info.enabled) { info.reason = 'disabled'; return info; }
+    if (!info.endpoint) {
+      info.reason = 'relay';
+      info.nextStep = 'افتح ⚙️ الإعدادات ← Supabase Relay URL والصق عنوان الـRelay، أو انشر relay أولًا.';
+      return info;
+    }
+    if (typeof vaultLocked === 'function' && vaultLocked() && !secret('syncSecret')) {
+      info.reason = 'vault';
+      info.nextStep = 'افتح الخزنة بكلمة المرور ثم أدخل سر المزامنة مرة واحدة.';
+      return info;
+    }
+    if (!secret('syncSecret')) {
+      info.reason = 'secret';
+      info.nextStep = 'اكتب سر المزامنة نفسه المستخدم على جهازك الآخر في خانة «سر المزامنة» ثم احفظ.';
+      return info;
+    }
+    var A = window.MDM1Auth;
+    if (!A || typeof A.status !== 'function' || !A.status().googleReady) {
+      info.reason = 'google';
+      info.nextStep = 'اضغط «تسجيل الدخول بحساب Google» بنفس الحساب المستخدم على الجهاز الآخر.';
+      return info;
+    }
+    info.configured = true;
+    return info;
+  }
+  function syncStatusLine() {
+    var s = syncStatusInfo();
+    if (!s.enabled) return '☁️ المزامنة معطّلة (هذا الجهاز فقط).';
+    if (s.configured) return '☁️ المزامنة مفعّلة — الإصدار ' + s.version + (s.lastAt ? ' — آخر نجاح ' + relativeTime(s.lastAt) : ' — لم تنجح بعد');
+    return '⚠️ المزامنة مفعّلة لكن متوقفة: ' + ({
+      relay: 'عنوان Relay غير مضبوط', secret: 'سر المزامنة غير محفوظ على هذا الجهاز',
+      vault: 'الخزنة مقفلة فسر المزامنة غير مقروء', google: 'حساب Google غير متصل'
+    }[s.reason] || 'سبب غير معروف') + ' — ' + s.nextStep;
+  }
+  function relativeTime(value) {
+    var t = Date.parse(value || '');
+    if (!isFinite(t)) return '—';
+    var diff = Date.now() - t;
+    if (diff < 0) return 'الآن';
+    var min = Math.floor(diff / 60000);
+    if (min < 1) return 'قبل أقل من دقيقة';
+    if (min < 60) return 'منذ ' + min + ' دقيقة';
+    var hrs = Math.floor(min / 60);
+    if (hrs < 24) return 'منذ ' + hrs + ' ساعة';
+    var days = Math.floor(hrs / 24);
+    if (days < 30) return 'منذ ' + days + ' يوم';
+    var months = Math.floor(days / 30);
+    if (months < 12) return 'منذ ' + months + ' شهر';
+    return 'منذ ' + Math.floor(months / 12) + ' سنة';
+  }
+  function secureRelay(action, payload, endpointUrl) {
     /* No relay configured (default since the 2026-12-06 Supabase separation):
        fail locally without issuing a request to a deleted endpoint. */
-    if (!settings.relayUrl) return Promise.reject(new Error('Supabase Relay غير مهيّأ — المكتب يعمل محلياً فقط.'));
+    var target = String(endpointUrl || settings.relayUrl || '').replace(/\/+$/, '');
+    if (!target) return Promise.reject(new Error('لا يوجد عنوان Relay: افتح ⚙️ الإعدادات ← Supabase Relay URL، أو انشر relay أولًا.'));
     return googleIdentity().then(function (token) {
       var headers = {
         'content-type': 'application/json',
@@ -833,7 +909,7 @@
       // credential for protected actions on this device.
       var bodyText = JSON.stringify(Object.assign({ action: action }, payload || {}));
       if (action === 'state_get' || action === 'state_put') { syncStats.calls++; syncStats.upBytes += bodyText.length; }
-      return nativeFetch(settings.relayUrl, {
+      return nativeFetch(target, {
         method: 'POST', headers: headers, cache: 'no-store',
         body: bodyText
       });
@@ -844,7 +920,10 @@
           if (raw.length > 100000) syncStats.bigDownloads++;
         }
         var j = safeJson(raw, {});
-        if (!r.ok) throw new Error(j.error || j.message || ('HTTP ' + r.status));
+        if (!r.ok) {
+          if (r.status === 404) throw new Error('عنوان Relay/Mزامنة يرد 404: الخدمة غير منشورة. انشر relay أو صحّح العنوان في ⚙️ الإعدادات.');
+          throw new Error(j.error || j.message || ('HTTP ' + r.status));
+        }
         return j;
       });
     });
@@ -1019,18 +1098,25 @@
     });
   }
 
+  function markSyncResult(ok, error) {
+    settings.lastSyncAt = ok ? nowIso() : (settings.lastSyncAt || '');
+    settings.lastSyncError = ok ? '' : String((error && error.message) || error || 'فشل غير معروف').slice(0, 300);
+    saveSettings();
+  }
   function syncPull(opts) {
     if (!syncConfigured()) return Promise.resolve({ configured: false });
+    var ep = syncEndpoint();
     if (opts && opts.keepMine) {
-      return secureRelay('state_get', { since: Number.MAX_SAFE_INTEGER }).then(function (j) {
-        settings.syncVersion = num(j.version, 0); saveSettings();
+      return secureRelay('state_get', { since: Number.MAX_SAFE_INTEGER }, ep).then(function (j) {
+        settings.syncVersion = num(j.version, 0); saveSettings(); markSyncResult(true);
         return { configured: true, applied: false, keptLocal: true, version: settings.syncVersion };
       });
     }
-    return secureRelay('state_get', { since: num(settings.syncVersion, 0) }).then(function (j) {
+    return secureRelay('state_get', { since: num(settings.syncVersion, 0) }, ep).then(function (j) {
       var previousVersion = num(settings.syncVersion, 0);
       var remoteVersion = num(j.version, 0);
       syncStats.polls++;
+      markSyncResult(true);
       if (remoteVersion <= previousVersion) {
         syncStats.pollsUnchanged++;
         return { configured: true, applied: false, version: previousVersion };
@@ -1040,12 +1126,13 @@
       return applyRemoteBlob(j, 'sync_pull').then(function () {
         return { configured: true, applied: true, version: settings.syncVersion };
       });
-    });
+    }, function (e) { markSyncResult(false, e); throw e; });
   }
   function syncPush(opts) {
     if (!syncConfigured()) return Promise.resolve({ configured: false });
     var plain = syncableState();
     var fp = syncFingerprint();
+    var ep = syncEndpoint();
     /* Identical to what the server already has: sending 5 MB again only burns bandwidth and
        bumps the version, which makes every other device re-download it. */
     if (!(opts && opts.force) && fp === lastSyncedFingerprint) {
@@ -1054,8 +1141,9 @@
     }
     return encryptState(plain).then(function (blob) {
       syncStats.pushes++;
-      return secureRelay('state_put', { blob: blob, expected: num(settings.syncVersion, 0) })
+      return secureRelay('state_put', { blob: blob, expected: num(settings.syncVersion, 0) }, ep)
         .then(function (j) {
+          markSyncResult(true);
           if (j.conflict && j.blob) {
             syncStats.conflicts++;
             return applyRemoteBlob(j, 'sync_push_conflict').then(function () { return { ok: true, conflict: true, applied: true, version: settings.syncVersion, rollbackAvailable: true }; });
@@ -1063,9 +1151,29 @@
           if (isFinite(j.version)) { settings.syncVersion = num(j.version, 0); saveSettings(); }
           lastSyncedFingerprint = fp;
           return { ok: true, conflict: false, version: settings.syncVersion };
-        });
+        }, function (e) { markSyncResult(false, e); throw e; });
     });
   }
+  /* Explicit "test sync" button: push what this device has, then pull what the
+     server has. It reports both versions so a mismatch is visible, not guessed. */
+  function syncTest() {
+    var st = syncStatusInfo();
+    if (!st.enabled) return Promise.resolve({ ok: false, reason: 'disabled', message: 'المزامنة معطّلة: فعّلها من ⚙️ الإعدادات أولًا.' });
+    if (!st.configured) return Promise.resolve({ ok: false, reason: st.reason, message: st.reason === 'relay' ? 'لا يوجد عنوان Relay: الصق عنوان Relay في ⚙️ الإعدادات.' : (st.nextStep || 'المزامنة غير مكتملة الإعداد.') });
+    var pushed = null, pulled = null;
+    return syncPush({ force: true })
+      .then(function (r) { pushed = r; return syncPull(); })
+      .then(function (r) {
+        pulled = r;
+        return {
+          ok: true, pushed: pushed, pulled: pulled,
+          version: num(settings.syncVersion, 0),
+          message: '✅ اختبار المزامنة نجح — رُفع الإصدار ' + num(pushed && pushed.version, 0) + ' ثم سُحب الإصدار ' + num(pulled && pulled.version, 0) + '.'
+        };
+      })
+      .catch(function (e) { return { ok: false, pushed: pushed, pulled: pulled, message: '❌ فشل اختبار المزامنة: ' + (e && e.message || e) }; });
+  }
+
   function queueAdd(payload, kind, runAfter) {
     return secureRelay('queue_add', { payload: payload || {}, kind: kind || 'office-task', runAfter: runAfter || null });
   }
@@ -2157,11 +2265,37 @@
     avail.forEach(function (id) { if (chain.indexOf(id) === -1) chain.push(id); });
     return chain;
   }
-  /* Drop models already known to be rate-limited; keep at least one candidate. */
+  /* Drop models already known to be rate-limited. Never fall back to a model
+     that is still in cooldown: the next provider is cheaper than a guaranteed
+     429, and the callers get an honest "all models cooling down" message. */
   function availableChain(agentId, availableIds, first, provider) {
     var full = fallbackChain(agentId, availableIds, first, provider);
-    var ok = full.filter(function (id) { return !isModelLimited(provider, id); });
-    return ok.length ? ok : full;
+    return full.filter(function (id) { return !isModelLimited(provider, id); });
+  }
+  /* Which models are still cooling down, and for how long, in one Arabic line. */
+  function modelCooldowns(provider) {
+    var now = Date.now(), out = [];
+    Object.keys(state.modelUsage || {}).forEach(function (k) {
+      var u = state.modelUsage[k];
+      if (!u || !(u.limitedUntil > now)) return;
+      if (String(k).indexOf(String(provider || '') + '::') !== 0) return;
+      out.push(String(k).split('::')[1] + ' (' + Math.max(1, Math.ceil((u.limitedUntil - now) / 60000)) + ' د)');
+    });
+    return out;
+  }
+  /* Every automatic model/provider switch is written down, not silent. */
+  function logModelFallback(fromProvider, fromModel, toProvider, toModel, reason) {
+    state.modelFallbackLog = Array.isArray(state.modelFallbackLog) ? state.modelFallbackLog : [];
+    state.modelFallbackLog.unshift({
+      at: nowIso(),
+      from: String(fromProvider || '') + (fromModel ? '/' + fromModel : ''),
+      to: toProvider ? String(toProvider) + (toModel ? '/' + toModel : '') : 'لا نموذج متاح',
+      reason: String(reason || '').slice(0, 240)
+    });
+    state.modelFallbackLog = state.modelFallbackLog.slice(0, 50);
+    logAudit('model_fallback', 'system', 'Model fallback: ' + (fromProvider || '?') + ' → ' + (toProvider || 'none') + ' — ' + String(reason || '').slice(0, 120));
+    saveState();
+    updateQuotaBadge();
   }
   function roleAssignments(availableIds, provider) {
     var out = {};

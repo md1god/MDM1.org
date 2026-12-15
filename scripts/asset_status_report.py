@@ -39,6 +39,26 @@ def api(path):
         return json.loads(raw) if raw else {}
 
 
+def read_night_shift():
+    """The night shift writes docs/shift/report.md on its own branch. Read the
+    committed copy when the deployed branch has one; never make the browser ask
+    GitHub for it. A missing report is reported as missing, not as a failure."""
+    path = ROOT / "docs" / "shift" / "report.md"
+    try:
+        stat = path.stat()
+        text = path.read_text(encoding="utf-8", errors="replace").strip()
+    except OSError:
+        return None
+    if not text:
+        return None
+    updated = dt.datetime.fromtimestamp(stat.st_mtime, dt.timezone.utc)
+    return {
+        "path": "docs/shift/report.md",
+        "updated_at": updated.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "summary": text[:4000],
+    }
+
+
 def main():
     now = dt.datetime.now(dt.timezone.utc)
     repos = []
@@ -93,6 +113,7 @@ def main():
         "repos": repos,
         "worker_runs": worker_runs,
         "worker_runs_error": worker_runs_error,
+        "night_shift": read_night_shift(),
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
