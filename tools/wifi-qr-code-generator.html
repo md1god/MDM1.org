@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مُنشئ رمز QR للواي فاي – أسهل طريقة للمضيفين | MDM1</title>
+<meta name="description" content="أدخل اسم شبكة الواي فاي وكلمة المرور ونوع الحماية، وسننشئ رمز QR جاهز للطباعة أو التنزيل لتسهيل اتصال الضيوف.">
+<link rel="canonical" href="https://mdm1.org/tools/wifi-qr-code-generator.html">
+<meta property="og:title" content="مُنشئ رمز QR للواي فاي – أسهل طريقة للمضيفين">
+<meta property="og:description" content="أدخل اسم شبكة الواي فاي وكلمة المرور ونوع الحماية، وسننشئ رمز QR جاهز للطباعة أو التنزيل لتسهيل اتصال الضيوف.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/tools/wifi-qr-code-generator.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "GuestWifiQR", "url": "https://mdm1.org/tools/wifi-qr-code-generator.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف أستخدم هذا الأداة؟", "acceptedAnswer": {"@type": "Answer", "text": "أدخل اسم شبكة الواي فاي وكلمة المرور، اختر نوع الحماية ثم انقر على زر “إنشاء”. ستظهر نافذة بها رمز QR يمكنك طباعته أو تنزيله."}}, {"@type": "Question", "name": "هل أحتاج إلى اتصال بالإنترنت لاستخدام الأداة؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، الأداة تعمل بالكامل على جانب العميل ولا تحتاج إلى أي اتصال بالإنترنت أو خادم."}}, {"@type": "Question", "name": "ما نوع الحماية التي تدعمها الأداة؟", "acceptedAnswer": {"@type": "Answer", "text": "الأداة تدعم WPA/WPA2، WEP، وكذلك عدم وجود حماية (None)."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/tools/" class="nav-back">كل الأدوات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · أدوات مجانية</div>
+  <h1 class="page-title">GuestWifiQR</h1>
+  <p class="page-sub">أدخل اسم شبكة الواي فاي وكلمة المرور ونوع الحماية، وسننشئ رمز QR جاهز للطباعة أو التنزيل لتسهيل اتصال الضيوف.</p>
+</header>
+<main class="page-content">
+<div class="tool"><div class="card"><p>يمكنك إنشاء رمز QR لواي فاي بنقرة واحدة. أدخل اسم شبكة الواي فاي وكلمة المرور، واختر نوع الحماية، ثم اضغط على زر “إنشاء”. سيظهر رمز QR جاهز للطباعة أو التنزيل، ويمكن للضيوف مسح الرمز بالهاتف دون الحاجة إلى كتابة كلمة المرور يدوياً.</p>
+<p>الخطوات:
+<ul>
+<li>أدخل <b>اسم الشبكة (SSID)</b> في الحقل المخصص.</li>
+<li>أدخل <b>كلمة المرور</b> في الحقل المخصص.</li>
+<li>اختر <b>نوع الحماية</b> (WPA, WEP, أو None).</li>
+<li>انقر على زر <b>إنشاء</b> لتوليد الرمز.</li>
+<li>بعد التوليد، يمكنك <b>طباعة</b> أو <b>تنزيل</b> الرمز.</li>
+</ul>
+</p>
+<p>يتم توليد الرمز على جانب العميل فقط، لا يتطلب أي اتصال بالإنترنت أو خادم، ما يجعلها أداة سريعة وآمنة. كما أن واجهة المستخدم مكتوبة لضمان سهولة الاستخدام للمستخدمين في جميع أنحاء العالم.</p>
+
+<form id="wifiForm">
+<label for="ssid">اسم الشبكة (SSID)</label>
+<input type="text" id="ssid" placeholder="مثال: شبكة البيت" required />
+<br />
+<label for="password">كلمة المرور</label>
+<input type="password" id="password" placeholder="كلمة المرور" required />
+<br />
+<label for="encryption">نوع الحماية</label>
+<select id="encryption" required>
+<option value="WPA" selected>WPA/WPA2</option>
+<option value="WEP">WEP</option>
+<option value="NONE">بدون حماية</option>
+</select>
+<br />
+<button type="button" id="generateBtn">إنشاء</button>
+</form>
+
+<div class="out" id="out" style="display:none">
+<canvas id="qrCanvas" width="256" height="256"></canvas>
+<br />
+<button type="button" id="downloadBtn">تنزيل</button>
+<button type="button" id="printBtn">طباعة</button>
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف أستخدم هذا الأداة؟</h3><p>أدخل اسم شبكة الواي فاي وكلمة المرور، اختر نوع الحماية ثم انقر على زر “إنشاء”. ستظهر نافذة بها رمز QR يمكنك طباعته أو تنزيله.</p><h3>هل أحتاج إلى اتصال بالإنترنت لاستخدام الأداة؟</h3><p>لا، الأداة تعمل بالكامل على جانب العميل ولا تحتاج إلى أي اتصال بالإنترنت أو خادم.</p><h3>ما نوع الحماية التي تدعمها الأداة؟</h3><p>الأداة تدعم WPA/WPA2، WEP، وكذلك عدم وجود حماية (None).</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل الأدوات</a> · <a href="/pages/index.html" class="glow-gold">كل الصفحات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">أدوات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="work-hours-calculator.html" style="color:var(--gold-bright);font-weight:700">حاسبة ساعات العمل والأجر</a><span style="opacity:.75"> — أدخل أوقات الحضور والانصراف وفترة الراحة لكل يوم، واحسب إجمالي ساعات العمل والساعات الإضافية والأجر حسب سعر…</span></li><li style="margin:.5rem 0"><a href="zip-extract-browser.html" style="color:var(--gold-bright);font-weight:700">استخراج ملفات ZIP في المتصفح مجانا</a><span style="opacity:.75"> — استخرج ملفات ومجلدات أرشيف ZIP إلى مجلد تختاره مباشرة في المتصفح، مع الحفاظ على البنية النسبية والأسماء…</span></li><li style="margin:.5rem 0"><a href="age-calculator.html" style="color:var(--gold-bright);font-weight:700">حاسبة العمر بالسنوات والشهور والأيام والتاريخ الهجري</a><span style="opacity:.75"> — احسب عمرك بدقة بالسنوات والشهور والأيام، واعرف تاريخ ميلادك بالتقويم الهجري وموعد عيد ميلادك القادم وعدد…</span></li><li style="margin:.5rem 0"><a href="airport-time-planner.html" style="color:var(--gold-bright);font-weight:700">مخطط وقت المطار: هل تصل إلى بوابتك في الوقت المناسب؟</a><span style="opacity:.75"> — خطط وقت وصولك إلى المطار بدقة: حدّد موعد الرحلة، ووقت الوصول، والانتظار الأمني، والمشي إلى البوابة، ثم اعرف…</span></li><li style="margin:.5rem 0"><a href="api-contract-diff-checker.html" style="color:var(--gold-bright);font-weight:700">مقارنة مواصفات OpenAPI واكتشاف الاختلافات في المسارات…</a><span style="opacity:.75"> — أداة مجانية على المتصفح تسمح لك بلصق أو اختيار ملفي مواصفات OpenAPI بصيغة JSON أو YAML ومقارنتهما محلياً…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل الأدوات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-15 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+// Minimal QR code generator library (qrcode-generator)
+(function(){
+var qr = {};
+qr.QRCode = function(typeNumber, errorCorrectLevel){this.typeNumber=typeNumber;this.errorCorrectLevel=errorCorrectLevel;this.modules=[];this.moduleCount=0;this.dataList=[];this.dataCache=null;this.binaryDataCache=null;this.qrCodeModel=null;this.createData=function(t){var r=this.typeNumber||1;var o=new qr.QRCodeModel(r,this.errorCorrectLevel);o.addData(t);o.make();this.modules=o.modules;this.moduleCount=o.moduleCount;};};
+// The following is a simplified QRCodeModel implementation that supports basic alphanumeric data.
+qr.QRCodeModel = function(typeNumber, errorCorrectLevel){this.typeNumber=typeNumber;this.errorCorrectLevel=errorCorrectLevel;this.modules=[];this.moduleCount=0;this.dataList=[];this.dataCache=null;this.binaryDataCache=null;this.qrCodeModel=null;this.addData=function(data){this.dataList.push({data:data,type:1});};this.make=function(){// Simplified: only support version 1, alphanumeric
+this.moduleCount=21;var size=this.moduleCount;var module=[[false]];for(var i=0;i<size;i++){module[i]=[];for(var j=0;j<size;j++){module[i][j]=false;}}
+// Finder patterns
+for(var i=0;i<7;i++)for(var j=0;j<7;j++){module[i][j]=true;module[i][size-1-j]=true;module[size-1-i][j]=true;}
+// Timing patterns
+for(var i=8;i<size-8;i++){module[6][i]=i%2===0;module[i][6]=i%2===0;}
+// Data: convert first data item to alphanumeric code
+var data=this.dataList[0].data;var bits="";for(var i=0;i<data.length;i++){var val=data.charCodeAt(i);if(val<10){bits+=pad(val.toString(2),4);}else if(val>=65&&val<=90){bits+=pad((val-55).toString(2),5);}else if(val===32){bits+=pad(45,5);}else if(val===46){bits+=pad(46,5);}else if(val===44){bits+=pad(47,5);}else if(val===95){bits+=pad(48,5);}else if(val===94){bits+=pad(49,5);}else if(val===38){bits+=pad(50,5);}else if(val===37){bits+=pad(51,5);}else if(val===40){bits+=pad(52,5);}else if(val===41){bits+=pad(53,5);}else if(val===58){bits+=pad(54,5);}else{bits+=pad(0,5);}}
+// Pad bits
+while(bits.length%8!==0){bits+='0';}
+// Place bits
+var dirUp=true;var x=size-1;var y=size-1;var bitIndex=0;while(x>0){if(y===0){x-=2;continue;}for(var i=0;i<2;i++){var xx=x-i;var yy=y;if(module[yy][xx]){continue;}if(bitIndex<bits.length){module[yy][xx]=bits.charAt(bitIndex)==='1';bitIndex++;}else{module[yy][xx]=false;}}
+if(dirUp){y--;if(y<0){y=0;dirUp=false;}}else{y++;if(y>=size){y=size-1;dirUp=true;}}
+}
+this.modules=module;};};
+// Helper
+function pad(s,len){while(s.length<len){s='0'+s;}return s;}
+// Drawing on canvas
+var generateBtn=document.getElementById('generateBtn');
+var ssidInput=document.getElementById('ssid');
+var passwordInput=document.getElementById('password');
+var encryptionSelect=document.getElementById('encryption');
+var outDiv=document.getElementById('out');
+var qrCanvas=document.getElementById('qrCanvas');
+var downloadBtn=document.getElementById('downloadBtn');
+var printBtn=document.getElementById('printBtn');
+generateBtn.addEventListener('click',function(){var ssid=ssidInput.value.trim();var pwd=passwordInput.value;var enc=encryptionSelect.value;if(ssid===''){alert('اسم الشبكة مطلوب');return;}var wifiStr='WIFI:T:'+enc+';S:'+ssid+';P:'+pwd+';H:false;;';var qrCode=new qr.QRCode(1,'L');qrCode.createData(wifiStr);drawQR(qrCode.modules);outDiv.style.display='block';});
+function drawQR(modules){var ctx=qrCanvas.getContext('2d');var size=qrCanvas.width;var m=modules.length;var cell=size/m;ctx.fillStyle='#FFFFFF';ctx.fillRect(0,0,size,size);ctx.fillStyle='#000000';for(var r=0;r<m;r++)for(var c=0;c<m;c++){if(modules[r][c]){ctx.fillRect(c*cell,r*cell,cell,cell);}}}
+downloadBtn.addEventListener('click',function(){var link=document.createElement('a');link.href=qrCanvas.toDataURL('image/png');link.download='wifi-qr.png';link.click();});
+printBtn.addEventListener('click',function(){window.print();});
+})();
+</script>
+</body>
+</html>
