@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-14T19:46:06Z",
+  "generated_at": "2026-12-15T08:37:00Z",
   "note": "قراءة فقط: لا تعديل ولا نشر. يجمعها workflow بصلاحية قراءة ويقرأها المكتب من هذا الملف.",
   "repos": [
     {
@@ -7,26 +7,26 @@
       "label": "MDM1.org (الموقع + Office)",
       "archived": false,
       "default_branch": "main",
-      "open_issues_count": 0,
-      "pushed_at": "2026-12-14T19:45:36Z",
+      "open_issues_count": 3,
+      "pushed_at": "2026-12-15T08:35:46Z",
       "runs": [
         {
-          "name": "GitHub Repository Monitor",
+          "name": "🛡️ Auto-fix alerts and failures",
           "status": "completed",
-          "conclusion": "success",
-          "created_at": "2026-12-14T19:45:17Z"
+          "conclusion": "skipped",
+          "created_at": "2026-12-15T08:36:58Z"
         },
         {
           "name": "🛡️ Auto-fix alerts and failures",
           "status": "completed",
           "conclusion": "skipped",
-          "created_at": "2026-12-14T19:44:55Z"
+          "created_at": "2026-12-15T08:36:57Z"
         },
         {
           "name": "GitHub Repository Monitor",
           "status": "completed",
           "conclusion": "success",
-          "created_at": "2026-12-14T19:44:19Z"
+          "created_at": "2026-12-15T08:36:22Z"
         }
       ]
     },
@@ -36,25 +36,25 @@
       "archived": false,
       "default_branch": "main",
       "open_issues_count": 0,
-      "pushed_at": "2026-12-14T19:37:45Z",
+      "pushed_at": "2026-12-15T05:25:22Z",
       "runs": [
         {
-          "name": "My-imagination Free Research Cycle",
+          "name": "Telegram Publish",
           "status": "completed",
           "conclusion": "success",
-          "created_at": "2026-12-14T19:32:27Z"
+          "created_at": "2026-12-15T06:12:50Z"
         },
         {
-          "name": "Security Audit (Rust + Solidity)",
+          "name": "Auto promote (free, runs by itself)",
           "status": "completed",
           "conclusion": "success",
-          "created_at": "2026-12-14T18:06:46Z"
+          "created_at": "2026-12-15T05:56:33Z"
         },
         {
-          "name": "Generate Pages Automatically",
+          "name": "MD1 Research Agents",
           "status": "completed",
           "conclusion": "success",
-          "created_at": "2026-12-14T16:56:11Z"
+          "created_at": "2026-12-15T05:08:08Z"
         }
       ]
     },
@@ -70,19 +70,19 @@
           "name": "Watchdog",
           "status": "completed",
           "conclusion": "success",
-          "created_at": "2026-12-14T10:24:08Z"
+          "created_at": "2026-12-15T08:12:21Z"
         },
         {
           "name": "Content Check",
           "status": "completed",
           "conclusion": "success",
-          "created_at": "2026-12-13T23:38:14Z"
+          "created_at": "2026-12-15T04:48:16Z"
         },
         {
           "name": "Watchdog",
           "status": "completed",
           "conclusion": "success",
-          "created_at": "2026-12-13T22:30:27Z"
+          "created_at": "2026-12-14T10:24:08Z"
         }
       ]
     }
