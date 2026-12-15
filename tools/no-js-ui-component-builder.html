@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مولّد مكوّنات واجهة تعمل بدون جافاسكربت | MDM1</title>
+<meta name="description" content="أنشئ نوافذ منبثقة وتبويبات وقوائم تعمل دون جافاسكربت، مع معاينة حية ونسخ كود HTML وCSS جاهز للاستخدام في أي مشروع.">
+<link rel="canonical" href="https://mdm1.org/tools/no-js-ui-component-builder.html">
+<meta property="og:title" content="مولّد مكوّنات واجهة تعمل بدون جافاسكربت">
+<meta property="og:description" content="أنشئ نوافذ منبثقة وتبويبات وقوائم تعمل دون جافاسكربت، مع معاينة حية ونسخ كود HTML وCSS جاهز للاستخدام في أي مشروع.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/tools/no-js-ui-component-builder.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "مولّد مكوّنات واجهة تعمل بدون جافاسكربت", "url": "https://mdm1.org/tools/no-js-ui-component-builder.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل تعمل المكوّنات فعلاً دون جافاسكربت؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم. تعتمد الأداة على مربعات الاختيار وأزرار الاختيار وعنصر details، وكلها عناصر HTML أصلية تدعمها المتصفحات دون أي سكربت."}}, {"@type": "Question", "name": "هل أحتاج إلى تثبيت مكتبات أو الاتصال بالإنترنت؟", "acceptedAnswer": {"@type": "Answer", "text": "لا. توليد الكود والمعاينة يحدثان داخل متصفحك فقط، والكود الناتج مستقل تمامًا ولا يستدعي أي ملف خارجي."}}, {"@type": "Question", "name": "هل يمكنني تغيير الألوان والاستدارة والاتجاه؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم. حرّك مؤشر استدارة الحواف، واختر اللون الأساسي، وبدّل اتجاه الصفحة، وستتحدث المعاينة والكود فورًا."}}, {"@type": "Question", "name": "ما أنواع المكوّنات المتاحة؟", "acceptedAnswer": {"@type": "Answer", "text": "نوافذ منبثقة، تبويبات، قوائم قابلة للطي، وقوائم منسدلة، ويمكنك إضافة حتى ستة عناصر لكل مكوّن."}}, {"@type": "Question", "name": "هل الكود الناتج صالح للاستخدام التجاري؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، الكود ملكك ويمكنك تعديله واستخدامه في مشاريعك الشخصية والتجارية دون قيود."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/tools/" class="nav-back">كل الأدوات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · أدوات مجانية</div>
+  <h1 class="page-title">مولّد مكوّنات واجهة تعمل بدون جافاسكربت</h1>
+  <p class="page-sub">أنشئ نوافذ منبثقة وتبويبات وقوائم تعمل دون جافاسكربت، مع معاينة حية ونسخ كود HTML وCSS جاهز للاستخدام في أي مشروع.</p>
+</header>
+<main class="page-content">
+<div class="tool"><div class="card"><p>نعم، يمكنك إنشاء نوافذ منبثقة وتبويبات وقوائم تعمل بالكامل دون جافاسكربت. هذه الأداة تولّد كود HTML وCSS جاهزًا للنسخ يعتمد على عناصر النموذج الأصلية مثل مربعات الاختيار وأزرار الاختيار وعنصر details، وهي تقنيات مدعومة في كل المتصفحات الحديثة. اختر نوع المكوّن، واكتب العنوان والعناصر، وحدّد اللون الأساسي واستدارة الحواف، ثم انسخ الكود والصقه في مشروعك. لا حاجة إلى مكتبات خارجية أو خادم، وكل شيء يعمل داخل متصفحك، كما يمكنك معاينة النتيجة مباشرة قبل النسخ. الواجهة بسيطة وتعمل على الهاتف والحاسوب، والكود الناتج نظيف وقابل للتعديل بسهولة.</p>
+<form id='f'>
+  <div>
+    <label for='comp'>نوع المكوّن</label>
+    <select id='comp'>
+      <option value='tabs'>تبويبات</option>
+      <option value='modal'>نافذة منبثقة</option>
+      <option value='accordion'>قائمة قابلة للطي</option>
+      <option value='dropdown'>قائمة منسدلة</option>
+    </select>
+  </div>
+  <div>
+    <label for='title'>العنوان أو النص الرئيسي</label>
+    <input type='text' id='title' value='لوحة المعلومات' maxlength='60' autocomplete='off'>
+  </div>
+  <div>
+    <label for='items'>العناصر، عنصر واحد في كل سطر</label>
+    <textarea id='items' rows='5'>نظرة عامة
+التفاصيل
+الإعدادات</textarea>
+  </div>
+  <div>
+    <label for='accent'>اللون الأساسي</label>
+    <input type='color' id='accent' value='#2563eb'>
+  </div>
+  <div>
+    <label for='radius'>استدارة الحواف</label>
+    <input type='range' id='radius' min='0' max='24' step='1' value='10'>
+    <output id='radiusOut' for='radius'>10px</output>
+  </div>
+  <div>
+    <label for='dir'>اتجاه الصفحة</label>
+    <select id='dir'>
+      <option value='rtl'>من اليمين إلى اليسار</option>
+      <option value='ltr'>من اليسار إلى اليمين</option>
+    </select>
+  </div>
+  <button type='button' id='gen'>إنشاء الكود</button>
+</form>
+<div class="out" id="out">
+  <h2>المعاينة الحية</h2>
+  <div id='preview' aria-live='polite'></div>
+  <h2>الكود الجاهز</h2>
+  <pre id='code' tabindex='0'></pre>
+  <button type='button' id='copy'>نسخ الكود</button>
+  <p id='status' aria-live='polite'></p>
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>هل تعمل المكوّنات فعلاً دون جافاسكربت؟</h3><p>نعم. تعتمد الأداة على مربعات الاختيار وأزرار الاختيار وعنصر details، وكلها عناصر HTML أصلية تدعمها المتصفحات دون أي سكربت.</p><h3>هل أحتاج إلى تثبيت مكتبات أو الاتصال بالإنترنت؟</h3><p>لا. توليد الكود والمعاينة يحدثان داخل متصفحك فقط، والكود الناتج مستقل تمامًا ولا يستدعي أي ملف خارجي.</p><h3>هل يمكنني تغيير الألوان والاستدارة والاتجاه؟</h3><p>نعم. حرّك مؤشر استدارة الحواف، واختر اللون الأساسي، وبدّل اتجاه الصفحة، وستتحدث المعاينة والكود فورًا.</p><h3>ما أنواع المكوّنات المتاحة؟</h3><p>نوافذ منبثقة، تبويبات، قوائم قابلة للطي، وقوائم منسدلة، ويمكنك إضافة حتى ستة عناصر لكل مكوّن.</p><h3>هل الكود الناتج صالح للاستخدام التجاري؟</h3><p>نعم، الكود ملكك ويمكنك تعديله واستخدامه في مشاريعك الشخصية والتجارية دون قيود.</p></section><p class="src">فكرة الأداة مستوحاة من اتجاه رائج: <a href="https://news.ycombinator.com/item?id=50532385" rel="nofollow noopener" target="_blank">Show HN: Alloy CSS, dialogs, menus and tabs that work with JavaScript off</a> — الكود والتصميم مكتوبان من الصفر.</p><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل الأدوات</a> · <a href="/pages/index.html" class="glow-gold">كل الصفحات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">أدوات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="password-generator.html" style="color:var(--gold-bright);font-weight:700">مولّد كلمات مرور قوية مع مقياس القوة داخل المتصفح</a><span style="opacity:.75"> — أنشئ كلمة مرور عشوائية قوية داخل متصفحك مع مقياس فوري للقوة وطول قابل للتخصيص وأنواع أحرف ورموز متعددة، دون…</span></li><li style="margin:.5rem 0"><a href="print-size-calculator.html" style="color:var(--gold-bright);font-weight:700">حاسبة مقاس الطباعة: أقصى حجم بدون فقدان الجودة</a><span style="opacity:.75"> — أدخل أبعاد صورتك بالبكسل ودقة الطباعة المطلوبة لتعرف أقصى مقاس طباعة ممكن دون فقدان الجودة، مع مقارنة…</span></li><li style="margin:.5rem 0"><a href="random-name-password-generator.html" style="color:var(--gold-bright);font-weight:700">مولّد كلمات مرور وأسماء مستخدمين عشوائية آمنة</a><span style="opacity:.75"> — أنشئ كلمات مرور قوية وأسماء مستخدمين عشوائية وأرقام PIN آمنة داخل متصفحك، مع مقياس قوة فوري وخيارات مرنة. لا…</span></li><li style="margin:.5rem 0"><a href="tone-frequency-generator.html" style="color:var(--gold-bright);font-weight:700">مولّد النغمات ومطابق التردد الصوتي أونلاين</a><span style="opacity:.75"> — أداة مجانية لتوليد النغمات الصوتية ومطابقة التردد بدقة داخل المتصفح. اضبط الهرتز وشكل الموجة ومستوى الصوت…</span></li><li style="margin:.5rem 0"><a href="isometric-city-studio.html" style="color:var(--gold-bright);font-weight:700">مولّد مدينة بمنظور مائل</a><span style="opacity:.75"> — أنشئ مخطط مدينة مصغّرة بمنظور مائل داخل المتصفح: اختر الكثافة والحجم والألوان، وأضف أسماء الشوارع، ثم صدّر…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل الأدوات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-15 ✦</footer>
+<script src="../js/global.js"></script>
+<script>
+(function(){
+var comp=document.getElementById('comp');
+var titleEl=document.getElementById('title');
+var itemsEl=document.getElementById('items');
+var accentEl=document.getElementById('accent');
+var radiusEl=document.getElementById('radius');
+var radiusOut=document.getElementById('radiusOut');
+var dirEl=document.getElementById('dir');
+var preview=document.getElementById('preview');
+var codeEl=document.getElementById('code');
+var statusEl=document.getElementById('status');
+var copyBtn=document.getElementById('copy');
+function esc(s){return String(s).replace(/[&<>']/g,function(c){if(c==='&'){return '&amp;';}if(c==='<'){return '&lt;';}if(c==='>'){return '&gt;';}return '&#39;';});}
+function rgb(hex){var h=String(hex).replace('#','');if(h.length===3){h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];}var n=parseInt(h,16);if(isNaN(n)){n=0x2563eb;}return {r:(n>>16)&255,g:(n>>8)&255,b:n&255};}
+function getItems(){var list=itemsEl.value.split(String.fromCharCode(10)).map(function(s){return s.trim();}).filter(Boolean);if(!list.length){list=['العنصر الأول','العنصر الثاني','العنصر الثالث'];}return list.slice(0,6);}
+function cssFor(type,accent,r,dir,count){
+var c=rgb(accent);
+var css=`.nx-root{--nx-accent:${accent};--nx-soft:rgba(${c.r},${c.g},${c.b},.12);--nx-radius:${r}px;--nx-text:#1f2937;--nx-muted:#6b7280;--nx-line:#e5e7eb;direction:${dir};font-family:system-ui,-apple-system,'Segoe UI',Arial,sans-serif;color:var(--nx-text);line-height:1.6;padding:8px}
+.nx-root *,.nx-root *::before,.nx-root *::after{box-sizing:border-box}
+.nx-btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;background:var(--nx-accent);color:#fff;border:0;border-radius:var(--nx-radius);padding:.6rem 1.1rem;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
+.nx-btn:hover{filter:brightness(1.08)}
+.nx-title{font-size:1.15rem;font-weight:700;margin:0 0 .5rem}
+.nx-text{color:var(--nx-muted);margin:0 0 1rem}
+`;
+if(type==='modal'){css+=`.nx-root{position:relative}
+.nx-toggle{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.nx-overlay{position:fixed;inset:0;background:rgba(17,24,39,.55);display:none;align-items:center;justify-content:center;padding:18px;z-index:9999}
+.nx-toggle:checked~.nx-overlay{display:flex}
+.nx-dialog{background:#fff;border-radius:var(--nx-radius);padding:1.4rem;width:100%;max-width:420px;box-shadow:0 24px 70px rgba(0,0,0,.3);border-top:5px solid var(--nx-accent)}
+.nx-dialog .nx-btn{background:var(--nx-soft);color:var(--nx-accent)}
+`;}
+if(type==='tabs'){css+=`.nx-radio{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.nx-tabbar{display:flex;flex-wrap:wrap;gap:6px;background:var(--nx-soft);padding:6px;border-radius:var(--nx-radius)}
+.nx-tab{padding:.5rem .9rem;border-radius:calc(var(--nx-radius) - 4px);cursor:pointer;font-weight:600;color:var(--nx-muted)}
+.nx-pane{display:none;padding:1rem 0}
+`;for(var i=1;i<=count;i++){css+=`#nx-tab${i}:checked~.nx-tabbar label[for='nx-tab${i}']{background:#fff;color:var(--nx-accent);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+#nx-tab${i}:checked~.nx-tabpanes .nx-pane:nth-child(${i}){display:block}
+`;}}
+if(type==='accordion'){css+=`.nx-acc-group{display:flex;flex-direction:column;gap:8px}
+.nx-acc{background:#fff;border:1px solid var(--nx-line);border-radius:var(--nx-radius);overflow:hidden}
+.nx-acc-sum{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.75rem 1rem;font-weight:600;cursor:pointer;list-style:none;background:var(--nx-soft);color:var(--nx-accent)}
+.nx-acc-sum::-webkit-details-marker{display:none}
+.nx-acc-sum::after{content:'+';font-size:1.2rem;line-height:1}
+.nx-acc[open] .nx-acc-sum::after{content:'−'}
+.nx-acc-body{padding:.75rem 1rem}
+.nx-acc-body .nx-text{margin:0}
+`;}
+if(type==='dropdown'){css+=`.nx-dd{position:relative;display:inline-block}
+.nx-dd summary{list-style:none;cursor:pointer}
+.nx-dd summary::-webkit-details-marker{display:none}
+.nx-menu{position:absolute;top:calc(100% + 6px);inset-inline-start:0;min-width:210px;background:#fff;border:1px solid var(--nx-line);border-radius:var(--nx-radius);box-shadow:0 14px 40px rgba(0,0,0,.14);padding:6px;display:flex;flex-direction:column;gap:2px;z-index:50}
+.nx-menu-item{background:transparent;border:0;border-radius:calc(var(--nx-radius) - 4px);padding:.55rem .7rem;text-align:start;font:inherit;color:var(--nx-text);cursor:pointer}
+.nx-menu-item:hover{background:var(--nx-soft);color:var(--nx-accent)}
+`;}
+return css;
+}
+function htmlFor(type,title,arr){
+var t=esc(title);
+var inner='';
+if(type==='modal'){inner=`<input type='checkbox' id='nx-modal' class='nx-toggle'>
+<label for='nx-modal' class='nx-btn'>${t}</label>
+<div class='nx-overlay' role='presentation'>
+  <div class='nx-dialog' role='dialog' aria-modal='true' aria-labelledby='nx-modal-title'>
+    <h3 class='nx-title' id='nx-modal-title'>${t}</h3>
+    <p class='nx-text'>${esc(arr[0]||'نص توضيحي.')}</p>
+    <label for='nx-modal' class='nx-btn'>إغلاق</label>
+  </div>
+</div>`;}
+else if(type==='tabs'){var radios='';var labels='';var panes='';for(var i=0;i<arr.length;i++){radios+=`<input type='radio' name='nx-tabs' id='nx-tab${i+1}' class='nx-radio'${i===0?' checked':''}>
+`;labels+=`  <label for='nx-tab${i+1}' class='nx-tab'>${esc(arr[i])}</label>
+`;panes+=`  <section class='nx-pane'><p class='nx-text'>محتوى قسم ${esc(arr[i])}.</p></section>
+`;}inner=`${radios}<div class='nx-tabbar'>
+${labels}</div>
+<div class='nx-tabpanes'>
+${panes}</div>`;}
+else if(type==='accordion'){var parts='';for(var j=0;j<arr.length;j++){parts+=`  <details class='nx-acc'${j===0?' open':''}>
+    <summary class='nx-acc-sum'>${esc(arr[j])}</summary>
+    <div class='nx-acc-body'><p class='nx-text'>محتوى قسم ${esc(arr[j])}.</p></div>
+  </details>
+`;}inner=`<div class='nx-acc-group'>
+${parts}</div>`;}
+else{var links='';for(var k=0;k<arr.length;k++){links+=`    <button type='button' class='nx-menu-item' role='menuitem'>${esc(arr[k])}</button>
+`;}inner=`<details class='nx-dd'>
+  <summary class='nx-btn'>${t}</summary>
+  <div class='nx-menu' role='menu'>
+${links}  </div>
+</details>`;}
+return `<div class='nx-root'>
+${inner}
+</div>`;
+}
+function render(){
+var type=comp.value;
+var title=titleEl.value.trim()||'عنوان المكوّن';
+var arr=getItems();
+var accent=accentEl.value;
+var r=parseInt(radiusEl.value,10);
+if(isNaN(r)){r=0;}
+var dir=dirEl.value;
+var css=cssFor(type,accent,r,dir,arr.length);
+var html=htmlFor(type,title,arr);
+preview.innerHTML=`<style>${css}</style>${html}`;
+codeEl.textContent=`${html}
+
+<style>
+${css}</style>`;
+statusEl.textContent='';
+}
+comp.addEventListener('change',render);
+titleEl.addEventListener('input',render);
+itemsEl.addEventListener('input',render);
+accentEl.addEventListener('input',render);
+dirEl.addEventListener('change',render);
+radiusEl.addEventListener('input',function(){radiusOut.textContent=radiusEl.value+'px';render();});
+document.getElementById('gen').addEventListener('click',render);
+copyBtn.addEventListener('click',function(){
+var text=codeEl.textContent;
+function legacy(){var ta=document.createElement('textarea');ta.value=text;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();var done=false;try{done=document.execCommand('copy');}catch(e){done=false;}document.body.removeChild(ta);if(done){statusEl.textContent='تم نسخ الكود إلى الحافظة.';}else{statusEl.textContent='تعذّر النسخ تلقائيًا، حدّد الكود وانسخه يدويًا.';}}
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){statusEl.textContent='تم نسخ الكود إلى الحافظة.';},function(){legacy();});}else{legacy();}
+});
+radiusOut.textContent=radiusEl.value+'px';
+render();
+})();
+</script>
+</body>
+</html>

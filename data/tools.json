@@ -657,6 +657,15 @@
    "date": "2026-12-14",
    "source": null,
    "source_url": null
+  },
+  {
+   "slug": "no-js-ui-component-builder",
+   "title": "مولّد مكوّنات واجهة تعمل بدون جافاسكربت",
+   "h1": "مولّد مكوّنات واجهة تعمل بدون جافاسكربت",
+   "description": "أنشئ نوافذ منبثقة وتبويبات وقوائم تعمل دون جافاسكربت، مع معاينة حية ونسخ كود HTML وCSS جاهز للاستخدام في أي مشروع.",
+   "date": "2026-12-15",
+   "source": "Show HN: Alloy CSS, dialogs, menus and tabs that work with JavaScript off",
+   "source_url": "https://news.ycombinator.com/item?id=50532385"
   }
  ],
  "seen": [
@@ -779,6 +788,8 @@
   "hn:50541568",
   "hn:50491545",
   "hn:50838363",
-  "hn:50864434"
+  "hn:50864434",
+  "hn:50690132",
+  "hn:50532385"
  ]
 }
