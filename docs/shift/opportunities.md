@@ -1,5 +1,35 @@
 # Opportunities
 
+## 2026-12-16
+
+- **التاريخ:** 2026-12-15
+  **الطلب:** Wordpress Website Restyling and Plugin Updates (تحديث تصميم موقع ووردبريس وتحديث الإضافات)
+  **الرابط:** https://www.workana.com/job/wordpress-website-restyling-and-plugin-updates
+  **الميزانية:** غير مذكورة
+  **كيفية التقديم:** إرسال عرض عبر Workana (يتطلب حساب Workana للتقديم والتواصل داخل المنصة).
+  **مسودة عرض:** Hola, puedo renovar el diseño de tu sitio WordPress, actualizar plugins de forma segura, asegurar compatibilidad responsive y corregir conflictos tras las actualizaciones sin afectar el funcionamiento actual. Mis servicios empiezan desde $49: https://mdm1.org/services/
+
+- **التاريخ:** 2026-12-14
+  **الطلب:** Experto en Wordpress para optimización de sitio web agencia de viajes online (تحسينات عاجلة لموقع ووردبريس لوكالة سفر)
+  **الرابط:** https://www.workana.com/job/experto-en-wordpress-para-optimizacion-de-sitio-web-agencia-de-viajes-online
+  **الميزانية:** غير مذكورة
+  **كيفية التقديم:** إرسال عرض عبر Workana (يتطلب حساب Workana للتقديم والتواصل داخل المنصة).
+  **مسودة عرض:** Hola, puedo revisar su brief y aplicar optimizaciones puntuales en WordPress (rendimiento, ajustes técnicos y mejoras UX) sin rediseño completo, con estimación clara de tiempos y prioridad en lo urgente. Mis servicios empiezan desde $49: https://mdm1.org/services/
+
+- **التاريخ:** 2026-12-12
+  **الطلب:** Ayuda con Diseño Web (نقل/تحسين موقع نوع كتالوج + استضافة/دومين)
+  **الرابط:** https://forobeta.com/temas/ayuda-con-diseno-web.1112461/
+  **الميزانية:** غير مذكورة
+  **كيفية التقديم:** الرد مباشرة في موضوع ForoBeta أو إرسال رسالة خاصة لصاحب الطلب (يتطلب حساب ForoBeta؛ تواصل مباشر داخل المنتدى).
+  **مسودة عرض:** Hola, puedo ayudarte a pasar tu catálogo a un sitio propio (dominio/hosting a tu nombre), dejarlo más personalizable y revisar funcionalidad/seguridad. Trabajo por alcance claro y entregas rápidas. Mis servicios empiezan desde $49: https://mdm1.org/services/
+
+- **التاريخ:** 2026-12-10
+  **الطلب:** Mantenimiento y optimización continua para sitio web en Wordpress (صيانة وتحسين مستمر لموقع ووردبريس)
+  **الرابط:** https://www.workana.com/job/mantenimiento-y-optimizacion-continua-para-sitio-web-en-wordpress
+  **الميزانية:** غير مذكورة
+  **كيفية التقديم:** إرسال عرض عبر Workana (يتطلب حساب Workana للتقديم والتواصل داخل المنصة).
+  **مسودة عرض:** Hola, puedo encargarme del mantenimiento continuo en WordPress/Elementor: actualizaciones, corrección de errores, optimización de velocidad y mejoras UX con revisiones periódicas y reportes claros. Mis servicios empiezan desde $49: https://mdm1.org/services/
+
 ## 2026-12-15
 
 - **التاريخ:** 2026-12-15
