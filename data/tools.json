@@ -684,6 +684,15 @@
    "date": "2026-12-16",
    "source": null,
    "source_url": null
+  },
+  {
+   "slug": "split-bill-tax-tip",
+   "title": "حاسبة تقسيم الفاتورة مع الضريبة والبقشيش",
+   "h1": "حاسبة تقسيم الفاتورة بين الأصدقاء",
+   "description": "احسب حصة كل شخص من الفاتورة بسرعة: أضف الضريبة والبقشيش وعدد الأشخاص، واختر التقريب، لتحصل على المبلغ الإجمالي ونصيب كل فرد بدقة.",
+   "date": "2026-12-16",
+   "source": null,
+   "source_url": null
   }
  ],
  "seen": [
@@ -811,6 +820,7 @@
   "hn:50532385",
   "gh:KnowifyLab/Understand-Anything",
   "hn:50893397",
-  "hn:50865101"
+  "hn:50865101",
+  "evergreen:qr-text-plan-split-bill"
  ]
 }
