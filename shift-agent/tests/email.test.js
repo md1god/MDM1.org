@@ -114,7 +114,7 @@ test('a client inquiry is drafted, stored short, and notified with approve/skip'
   const row = store.rows.get(out.id);
   assert.equal(row.status, 'drafted');
   assert.ok(row.draft.includes('49'));
-  assert.ok(row.draft.includes('https://mdm1.org/services/'));
+  assert.match(row.draft, /(^|\s)https:\/\/mdm1\.org\/services\/(\s|$)/);
   assert.ok(row.snippet.length <= 300);
   assert.equal(sent.length, 1);
   assert.ok(sent[0].keyboard[0][0].callback_data.startsWith('ea:'));

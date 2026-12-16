@@ -24,6 +24,13 @@ export function telegramConfigured(env) {
   return telegramDirect(env) || telegramNotify(env);
 }
 
+/* Loop instead of /\/+$/, which backtracks polynomially on long runs of '/'. */
+function trimTrailingSlashes(value) {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === '/') end -= 1;
+  return value.slice(0, end);
+}
+
 export function escapeHtml(value) {
   return String(value == null ? '' : value)
     .replace(/&/g, '&amp;')
@@ -65,7 +72,7 @@ async function notifyPost(env, body) {
     });
     return parseJsonResponse(await env.MDM1_NOTIFY.fetch(req));
   }
-  return fetchJson(String(env.MDM1_NOTIFY_URL).replace(/\/+$/, ''), body, headers);
+  return fetchJson(trimTrailingSlashes(String(env.MDM1_NOTIFY_URL)), body, headers);
 }
 
 /* One call shape for both transports. `via` says which bot method / proxy
