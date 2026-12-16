@@ -2631,6 +2631,13 @@
    "h1": "Part Assembly",
    "description": "Build, preview, and export 3D models using concise text commands. Includes error checking, symbol count, and multi-format export (GLB, OBJ, STL, URDF, USDA, IFC).",
    "date": "2026-12-15"
+  },
+  {
+   "slug": "daily-time-budget",
+   "title": "مخطط ميزانية الوقت اليومية",
+   "h1": "مخطط ميزانية الوقت اليومية",
+   "description": "أداة بسيطة تساعدك على توزيع ساعات يومك على المهام ومعرفة المتبقي أو التجاوز فورًا.",
+   "date": "2026-12-16"
   }
  ]
 }
