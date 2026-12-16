@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-15T03:20:41+00:00",
+ "updated": "2026-12-16T02:53:28+00:00",
  "items": [
   {
    "date": "2026-11-28",
@@ -709,6 +709,102 @@
    },
    "offer": "عرض خدمة: إعداد مخصص للمنتج باسم نشاط العميل + تركيب + تدريب + دعم، بدون ادعاء اشتراك SaaS",
    "outreach": "مرحبًا، إذا كنت تنشر محتوى على أكثر من منصة، أقدر أجهّز لك نسخة مخصصة من «ناشر الذكاء الاصطناعي» باسم نشاطك مع تركيب وتدريب ودعم لتسهيل تجهيز المنشورات.",
+   "source": "ai",
+   "telegram": {
+    "owner": "skipped",
+    "channel": "not-configured"
+   }
+  },
+  {
+   "date": "2026-12-16",
+   "slot": 1,
+   "url": "https://mdm1.org/apps/part-assembly-builder.html",
+   "title": "3D Text Command Modeler for Global Design",
+   "description": "Build, preview, and export 3D models using concise text commands. Includes error checking, symbol count, and multi-format export (GLB, OBJ, STL, URDF, USDA, IFC).",
+   "image": "https://mdm1.org/images/og-card.jpg",
+   "posts": {
+    "x": "صمّم نماذج ثلاثية الأبعاد بأوامر نصية مختصرة. معاينة مباشرة، فحص للأخطاء، عدّاد للرموز، وتصدير بصيغ GLB وOBJ وSTL وURDF وUSDA وIFC. https://mdm1.org/apps/part-assembly-builder.html https://mdm1.org/",
+    "linkedin": "إذا كنت تبحث عن طريقة عملية لبناء نماذج ثلاثية الأبعاد، فإن 3D Text Command Modeler for Global Design يتيح لك ذلك عبر أوامر نصية مختصرة. يمكنك بناء النموذج ومعاينته مباشرة، مع فحص للأخطاء وعدّاد للرموز، ثم تصديره بصيغ متعددة تشمل GLB وOBJ وSTL وURDF وUSDA وIFC.\n\nhttps://mdm1.org/apps/part-assembly-builder.html\nhttps://mdm1.org/",
+    "facebook": "حوّل أفكارك إلى نماذج ثلاثية الأبعاد بطريقة بسيطة. اكتب أوامر نصية مختصرة، عاين النموذج مباشرة، وتحقق من الأخطاء مع معرفة عدد الرموز. وعند الانتهاء يمكنك تصدير النموذج بصيغ متعددة مثل GLB وOBJ وSTL وURDF وUSDA وIFC.\n\nhttps://mdm1.org/apps/part-assembly-builder.html\nhttps://mdm1.org/",
+    "telegram": "3D Text Command Modeler for Global Design\nابنِ وعاين وصدّر نماذج ثلاثية الأبعاد باستخدام أوامر نصية مختصرة.\n- فحص للأخطاء\n- عدّاد للرموز\n- تصدير بصيغ: GLB, OBJ, STL, URDF, USDA, IFC\n\nhttps://mdm1.org/apps/part-assembly-builder.html\nhttps://mdm1.org/",
+    "instagram": "من نص بسيط إلى نموذج ثلاثي الأبعاد.\nاكتب الأوامر، عاين النتيجة مباشرة، وتأكد من عملك بفحص الأخطاء وعدّاد الرموز.\nثم صدّر نموذجك بصيغ متعددة مثل GLB وOBJ وSTL وURDF وUSDA وIFC.\n\nhttps://mdm1.org/apps/part-assembly-builder.html\nhttps://mdm1.org/",
+    "github": "3D Text Command Modeler for Global Design أداة لبناء ومعاينة وتصدير نماذج ثلاثية الأبعاد عبر أوامر نصية مختصرة. تتضمن فحص الأخطاء وعدّ الرموز، وتدعم التصدير بصيغ GLB وOBJ وSTL وURDF وUSDA وIFC.\n\nhttps://mdm1.org/apps/part-assembly-builder.html\nhttps://mdm1.org/",
+    "tiktok": {
+     "caption": "حوّل الأوامر النصية إلى نموذج ثلاثي الأبعاد بسرعة ووضوح.\nhttps://mdm1.org/",
+     "hashtags": [
+      "#تصميم_ثلاثي_الأبعاد",
+      "#نمذجة_3D"
+     ],
+     "script": "جملة افتتاحية: تبي تبني نموذج ثلاثي الأبعاد بطريقة أبسط؟ جرّب الكتابة بالأوامر النصية.\n3 نقاط: 1) اكتب أوامر مختصرة لبناء النموذج. 2) عاين النتيجة مباشرة مع فحص الأخطاء وعدّاد الرموز. 3) صدّر النموذج بصيغ مثل GLB وOBJ وSTL وURDF وUSDA وIFC.\nدعوة للفعل: جرّب الأداة وابدأ أول نموذج لك اليوم.",
+     "link": "https://mdm1.org/apps/part-assembly-builder.html"
+    }
+   },
+   "offer": "عرض خدمة: إعداد مخصص للمنتج باسم نشاط العميل + تركيب + تدريب + دعم، بدون ادعاء اشتراك SaaS",
+   "outreach": "مرحبًا، لدي أداة تساعدكم على بناء ومعاينة وتصدير نماذج ثلاثية الأبعاد عبر أوامر نصية مختصرة. إذا كان هذا مناسبًا لنشاطكم، يسعدني أجهّز لكم نسخة مخصصة باسم نشاطكم مع التركيب والتدريب والدعم.",
+   "source": "ai",
+   "telegram": {
+    "owner": "skipped",
+    "channel": "not-configured"
+   }
+  },
+  {
+   "date": "2026-12-16",
+   "slot": 2,
+   "url": "https://mdm1.org/apps/play-session-studio.html",
+   "title": "لوحة إعدادات لعبة محلية: ملفات شخصية وتعديلات",
+   "description": "لوحة محلية لإنشاء ملفات تشغيل مخصصة للعبة: ضبط الرسومات والواجهة والأصوات والمؤشر، معاينة فورية، حفظ ملفات شخصية، تعديلات بالسحب والإفلات، نص حضور، خوادم.",
+   "image": "https://mdm1.org/images/apps/apps-play-session-studio-card.png",
+   "posts": {
+    "x": "خصص إعدادات لعبتك بلوحة محلية واحدة: الرسومات والواجهة والأصوات والمؤشر. معاينة فورية، حفظ ملفات شخصية، وتعديلات بالسحب والإفلات، مع نص حضور وخوادم. https://mdm1.org/apps/play-session-studio.html https://mdm1.org/",
+    "linkedin": "إذا كنت تحتاج طريقة أوضح لإدارة إعدادات اللعب، فـ PlayProfile يقدم لوحة محلية لإنشاء ملفات تشغيل مخصصة. يمكنك ضبط الرسومات والواجهة والأصوات والمؤشر، ومشاهدة التغييرات بمعاينة فورية قبل الحفظ. كما يدعم حفظ الملفات الشخصية، وتطبيق التعديلات بالسحب والإفلات، إضافة إلى خيارات نص الحضور والخوادم. حل عملي لتنظيم الإعدادات في مكان واحد.\n\nhttps://mdm1.org/apps/play-session-studio.html\nhttps://mdm1.org/",
+    "facebook": "حابب ترتب إعدادات لعبتك بسهولة؟ PlayProfile لوحة محلية تساعدك تضبط الرسومات والواجهة والأصوات والمؤشر من مكان واحد. تقدر تشوف المعاينة فورًا، تحفظ ملفات شخصية، وتسوي تعديلات بالسحب والإفلات بدون تعقيد. وفيه كمان خيارات لنص الحضور والخوادم.\n\nhttps://mdm1.org/apps/play-session-studio.html\nhttps://mdm1.org/",
+    "telegram": "PlayProfile — لوحة محلية لإعداد ملفات تشغيل مخصصة للعبة.\n\n- ضبط الرسومات والواجهة والأصوات والمؤشر\n- معاينة فورية للتغييرات\n- حفظ ملفات شخصية\n- تعديلات بالسحب والإفلات\n- نص حضور وخوادم\n\nhttps://mdm1.org/apps/play-session-studio.html\nhttps://mdm1.org/",
+    "instagram": "رتّب إعدادات لعبتك من لوحة واحدة.\nمع PlayProfile تقدر تضبط الرسومات والواجهة والأصوات والمؤشر، وتشوف النتيجة بمعاينة فورية، وتحفظ ملفات شخصية بسهولة. وكمان تقدر تطبق تعديلات بالسحب والإفلات مع خيارات لنص الحضور والخوادم.\n\nhttps://mdm1.org/apps/play-session-studio.html\nhttps://mdm1.org/",
+    "github": "PlayProfile: لوحة محلية لإنشاء ملفات تشغيل مخصصة للعبة. تتضمن ضبط الرسومات والواجهة والأصوات والمؤشر، معاينة فورية، حفظ ملفات شخصية، تعديلات بالسحب والإفلات، دعم نص الحضور، وإدارة الخوادم.\n\nhttps://mdm1.org/apps/play-session-studio.html\nhttps://mdm1.org/",
+    "tiktok": {
+     "caption": "إعدادات لعبتك صارت أوضح وأسرع مع PlayProfile\nhttps://mdm1.org/",
+     "hashtags": [
+      "#PlayProfile",
+      "#إعدادات_الألعاب"
+     ],
+     "script": "جملة افتتاحية: تعبت من تغيير إعدادات اللعبة كل مرة يدويًا؟\n3 نقاط:\n1- من لوحة محلية واحدة اضبط الرسومات والواجهة والأصوات والمؤشر.\n2- شوف التغييرات بمعاينة فورية قبل الحفظ.\n3- احفظ ملفات شخصية وطبّق تعديلاتك بالسحب والإفلات، مع خيارات لنص الحضور والخوادم.\nدعوة للفعل: جرّب PlayProfile ونظّم إعداداتك اليوم.",
+     "link": "https://mdm1.org/apps/play-session-studio.html"
+    }
+   },
+   "offer": "عرض خدمة: إعداد مخصص للمنتج باسم نشاط العميل + تركيب + تدريب + دعم، بدون ادعاء اشتراك SaaS",
+   "outreach": "مرحبًا، إذا كنتم تحتاجون طريقة مرتبة لإدارة إعدادات اللعبة وملفات التشغيل، أقدر أجهز لكم إعدادًا مخصصًا لـ PlayProfile باسم نشاطكم مع التركيب والتدريب والدعم.",
+   "source": "ai",
+   "telegram": {
+    "owner": "skipped",
+    "channel": "not-configured"
+   }
+  },
+  {
+   "date": "2026-12-16",
+   "slot": 3,
+   "url": "https://mdm1.org/apps/browser-agent-playground.html",
+   "title": "محاكاة مختبر وكلاء التصفح: مقارنة عقول متعددة",
+   "description": "أداة في المتصفح لمحاكاة وكلاء التصفح: أدخل مهمة، شاهد صفحة محاكاة وسجل DOM، قارن عقول متعددة، وأعد تشغيل الجلسة وصدّر السجل.",
+   "image": "https://mdm1.org/images/apps/apps-browser-agent-playground-card.png",
+   "posts": {
+    "x": "محاكاة مختبر وكلاء التصفح: أدخل مهمة، شاهد صفحة محاكاة وسجل DOM، قارن عقول متعددة، وأعد تشغيل الجلسة وصدّر السجل. كل ذلك داخل المتصفح. https://mdm1.org/apps/browser-agent-playground.html https://mdm1.org/",
+    "linkedin": "إذا كنت تستكشف فكرة وكلاء التصفح، فهذه الأداة تمنحك تجربة واضحة ومباشرة. أدخل مهمة، وتابع صفحة المحاكاة مع سجل DOM، وقارن بين عقول متعددة، ثم أعد تشغيل الجلسة وصدّر السجل للمراجعة. كل ذلك من داخل المتصفح بدون تعقيد.\n\nhttps://mdm1.org/apps/browser-agent-playground.html\nhttps://mdm1.org/",
+    "facebook": "حاب تفهم كيف يعمل وكيل التصفح خطوة بخطوة؟ جرّب محاكاة مختبر وكلاء التصفح: اكتب مهمة، شاهد صفحة المحاكاة وسجل DOM، قارن عقول متعددة، ثم أعد تشغيل الجلسة وصدّر السجل بسهولة من المتصفح.\n\nhttps://mdm1.org/apps/browser-agent-playground.html\nhttps://mdm1.org/",
+    "telegram": "أداة للتجربة العملية: محاكاة مختبر وكلاء التصفح.\n- أدخل مهمة\n- شاهد صفحة محاكاة وسجل DOM\n- قارن عقول متعددة\n- أعد تشغيل الجلسة وصدّر السجل\n\nhttps://mdm1.org/apps/browser-agent-playground.html\nhttps://mdm1.org/",
+    "instagram": "تجربة بسيطة لفهم وكلاء التصفح داخل المتصفح.\nأدخل مهمة، تابع صفحة المحاكاة وسجل DOM، قارن عقول متعددة، ثم أعد تشغيل الجلسة وصدّر السجل.\n\nhttps://mdm1.org/apps/browser-agent-playground.html\nhttps://mdm1.org/",
+    "github": "Browser Agent Playground: أداة ويب لمحاكاة وكلاء التصفح. تتيح إدخال مهمة، عرض صفحة محاكاة مع سجل DOM، مقارنة عقول متعددة، إعادة تشغيل الجلسة، وتصدير السجل.\n\nhttps://mdm1.org/apps/browser-agent-playground.html\nhttps://mdm1.org/",
+    "tiktok": {
+     "caption": "جرّب محاكاة وكلاء التصفح مباشرة من المتصفح وشاهد الفرق بين العقول المتعددة.\nhttps://mdm1.org/",
+     "hashtags": [
+      "#وكلاء_التصفح",
+      "#أدوات_ويب"
+     ],
+     "script": "افتتاحية: هل تريد تجربة محاكاة لوكلاء التصفح مباشرة من المتصفح؟ أولاً: أدخل مهمة وشاهد صفحة المحاكاة مع سجل DOM. ثانياً: قارن عقول متعددة لنفس المهمة. ثالثاً: أعد تشغيل الجلسة وصدّر السجل. دعوة للفعل: جرّب الأداة الآن بنفسك.",
+     "link": "https://mdm1.org/apps/browser-agent-playground.html"
+    }
+   },
+   "offer": "عرض خدمة: إعداد مخصص للمنتج باسم نشاط العميل + تركيب + تدريب + دعم، بدون ادعاء اشتراك SaaS.",
+   "outreach": "مرحباً، إذا كان نشاطك يستفيد من تجربة أفكار وكلاء التصفح، يمكنني تجهيز نسخة مخصصة من أداة محاكاة وكلاء التصفح باسم نشاطك مع التركيب والتدريب والدعم.",
    "source": "ai",
    "telegram": {
     "owner": "skipped",
