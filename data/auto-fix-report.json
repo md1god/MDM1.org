@@ -1,32 +1,32 @@
 {
- "updated": "2026-12-15T04:00:30+00:00",
+ "updated": "2026-12-16T03:07:49+00:00",
  "mode": "write",
- "files_scanned": 1293,
+ "files_scanned": 1301,
  "files_changed": 4,
  "fixes": {
   "canonical": 4
  },
  "files": [
   {
-   "path": "pages/913.html",
+   "path": "pages/917.html",
    "fixes": [
     "canonical"
    ]
   },
   {
-   "path": "pages/914.html",
+   "path": "pages/918.html",
    "fixes": [
     "canonical"
    ]
   },
   {
-   "path": "pages/915.html",
+   "path": "pages/919.html",
    "fixes": [
     "canonical"
    ]
   },
   {
-   "path": "pages/916.html",
+   "path": "pages/920.html",
    "fixes": [
     "canonical"
    ]
