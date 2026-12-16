@@ -1,0 +1,12 @@
+{
+  "name": "shift-agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "MDM1 shift agent: request scouting, review queue, site-check subscriptions and daily reports on Cloudflare Workers + D1.",
+  "scripts": {
+    "check": "node --check src/index.js && node --check src/scout.js && node --check src/sitecheck.js && node --check src/sources.js && node --check src/ai.js",
+    "test": "node --test tests/util.test.js tests/scout.test.js tests/sitecheck.test.js tests/report.test.js",
+    "dry-run": "wrangler deploy --dry-run --outdir=.wrangler-dry"
+  }
+}

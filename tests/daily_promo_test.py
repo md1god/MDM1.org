@@ -34,6 +34,29 @@ class Promo(unittest.TestCase):
         b = dp.pick_product([{"url": a["url"]}], "d2")
         self.assertNotEqual(a["url"], b["url"])
 
+    def test_a_measured_winner_repeats_every_third_day(self):
+        f = dp.pick_product([], "d1")
+        tmp = Path(tempfile.mkdtemp()) / "winners.json"
+        tmp.write_text(json.dumps({"winners": [{"url": f["url"], "views": 900, "platform": "tiktok"}]}), encoding="utf-8")
+        old = dp.WINNERS
+        dp.WINNERS = tmp
+        try:
+            self.assertEqual(dp.pick_product([], "2026-12-18")["url"], f["url"])   # day 18: winner
+            self.assertNotEqual(dp.pick_product([{"url": f["url"]}], "2026-12-17")["url"], f["url"])  # normal rotation
+        finally:
+            dp.WINNERS = old
+
+    def test_a_bad_winners_file_keeps_the_rotation(self):
+        tmp = Path(tempfile.mkdtemp()) / "winners.json"
+        tmp.write_text("not json", encoding="utf-8")
+        old = dp.WINNERS
+        dp.WINNERS = tmp
+        try:
+            self.assertEqual(dp.winners(), [])
+            self.assertTrue(dp.pick_product([], "2026-12-18"))
+        finally:
+            dp.WINNERS = old
+
     def test_ai_reply_is_cleaned_and_bounded(self):
         f = dp.pick_product([], "d")
         self.stub(dict(GOOD, x="ا" * 400))

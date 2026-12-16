@@ -8,10 +8,10 @@ on:
   workflow_dispatch:
     inputs:
       role:
-        description: developer or scout
+        description: 'auto cycles game -> tool -> improvement; scout searches for paid requests'
         type: choice
-        options: [developer, scout]
-        default: developer
+        options: [auto, game, tool, improvement, scout]
+        default: auto
   push:
     branches: [main]
     paths: ['.github/workflows/office-night-shift.yml']
@@ -43,13 +43,18 @@ jobs:
           WANTED: ${{ inputs.role }}
         run: |
           role="$WANTED"
-          if [ -z "$role" ]; then
-            if [ $(( ($(date -u +%-H) / 4) % 2 )) = 0 ]; then role=developer; else role=scout; fi
+          if [ -z "$role" ] || [ "$role" = auto ]; then
+            case $(( ($(date -u +%s) / 14400) % 3 )) in
+              0) role=game ;;
+              1) role=tool ;;
+              *) role=improvement ;;
+            esac
           fi
           mapfile -t apps < <(ls apps/*.html | grep -v '^apps/index.html$')
           target="${apps[$(( ($(date -u +%s) / 28800) % ${#apps[@]} ))]}"
           echo "role=$role" >> "$GITHUB_OUTPUT"
           echo "target=$target" >> "$GITHUB_OUTPUT"
+          # The goals file is memory: it lives on shift/log and is updated every shift.
           git fetch -q origin shift/log 2>/dev/null && git checkout -q FETCH_HEAD -- docs/shift || true
       - name: Work
         env:
@@ -58,7 +63,7 @@ jobs:
         run: |
           npm install -g opencode-ai@1.19.4 >/tmp/npm.log 2>&1 || { tail -5 /tmp/npm.log; exit 1; }
           mkdir -p /tmp/shift
-          if [ "$ROLE" = developer ]; then
+          if [ "$ROLE" = improvement ]; then
             web=deny
             cat > /tmp/shift/prompt.md <<EOF
           You are a product developer for a static website. Improve ONE app: $TARGET
@@ -70,7 +75,7 @@ jobs:
           what was done and what is still missing. Write docs/shift/report.md in Arabic (max 8 lines)
           saying what changed and what you could not verify. Do not run shell commands.
           EOF
-          else
+          elif [ "$ROLE" = scout ]; then
             web=allow
             cat > /tmp/shift/prompt.md <<'EOF'
           You look for paid work that a solo web developer can deliver: website repair, small web
@@ -93,6 +98,30 @@ jobs:
           say so in report.md (Arabic, max 8 lines). Send nothing to anyone.
           Do not run shell commands.
           EOF
+          else
+            web=deny
+            cat > /tmp/shift/prompt.md <<EOF
+          You build ONE new browser $ROLE for a static website, as a JSON object for the site's
+          app publisher. Write exactly one JSON object to docs/shift/app.json with these keys:
+          slug (lowercase words with dashes, max 40, not an existing app), title, h1, description
+          (each one short Arabic sentence), body_html (the app's own markup), css (extra style),
+          script_js (the app's own JavaScript), faq (3 to 6 objects {q,a} in Arabic).
+          Hard rules, or the publisher rejects it:
+          - Everything the visitor sees is in Arabic and must really work; it is a complete
+            $([ "$ROLE" = game ] && echo 'game that can be played to a win or loss, with score or restart' || echo 'tool that solves a real task and shows the result').
+          - body_html may only use these tags: div span p h2 h3 h4 ul ol li label input select
+            option optgroup textarea button canvas table thead tbody tfoot tr th td caption br hr
+            strong em b i u small code pre section article fieldset legend output details summary
+            progress meter kbd sub sup mark a. No img, svg, iframe, script or style tags.
+          - No href except in-page #anchors. No event attributes (onclick...). No external URLs.
+          - script_js must not use: fetch, XMLHttpRequest, WebSocket, localStorage, sessionStorage,
+            indexedDB, cookies, document.write, eval, new Function, window.open, location changes,
+            import, or any network/storage call. Keep everything in memory.
+          - Do not use the words Arabic / عربي / عربية as a label for the app.
+          - The text of body_html must be at least 300 characters. faq 3 to 6 items.
+          Write docs/shift/report.md in Arabic (max 8 lines): what you built, and what you could
+          not verify. Do not edit any other file. Do not run shell commands.
+          EOF
           fi
           OPENCODE_CONFIG_CONTENT="{\"permission\":{\"edit\":\"allow\",\"bash\":\"deny\",\"webfetch\":\"$web\"}}" \
             timeout 1400 opencode run -m opencode/big-pickle "$(cat /tmp/shift/prompt.md)" 2>&1 | tail -40
@@ -101,11 +130,11 @@ jobs:
           ROLE: ${{ steps.pick.outputs.role }}
           TARGET: ${{ steps.pick.outputs.target }}
         run: |
-          if [ "$ROLE" = developer ]; then
-            allowed="$TARGET apps/README.md docs/shift/report.md"
-          else
-            allowed="docs/shift/opportunities.md docs/shift/report.md"
-          fi
+          case "$ROLE" in
+            improvement) allowed="$TARGET apps/README.md docs/shift/report.md" ;;
+            scout) allowed="docs/shift/opportunities.md docs/shift/report.md" ;;
+            *) allowed="docs/shift/app.json docs/shift/report.md" ;;
+          esac
           mkdir -p out
           for f in $allowed; do
             [ -f "$f" ] && [ ! -L "$f" ] && [ "$(stat -c %s "$f")" -lt 600000 ] || continue
@@ -120,7 +149,7 @@ jobs:
   publish:
     needs: agent
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
       contents: write
       pull-requests: write
@@ -132,6 +161,11 @@ jobs:
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22'
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         continue-on-error: true
         with:
@@ -146,13 +180,16 @@ jobs:
           take() { if [ -f "$in/$1" ] && [ ! -L "$in/$1" ]; then mkdir -p "$(dirname "$1")" && cp "$in/$1" "$1"; fi; }
           note="$(head -c 1500 "$in/docs/shift/report.md" 2>/dev/null || true)"
           url=""
-          if [ "$ROLE" = developer ] && [ -f "$in/$TARGET" ] && ! cmp -s "$in/$TARGET" "$TARGET"; then
-            open=$(gh pr list --state open --limit 50 --json headRefName --jq '[.[] | select(.headRefName | startswith("shift/app-"))] | length')
+          result="لا تغيير"
+          open=$(gh pr list --state open --limit 50 --json headRefName --jq '[.[] | select(.headRefName | startswith("shift/app-"))] | length')
+          if [ "$open" -ge 5 ]; then
+            note="هناك 5 PRs تنتظر مراجعتك؛ لم أفتح جديدا. $note"
+            result="توقف: 5 PRs مفتوحة"
+          elif [ "$ROLE" = improvement ] && [ -f "$in/$TARGET" ] && ! cmp -s "$in/$TARGET" "$TARGET"; then
             added=$(diff "$TARGET" "$in/$TARGET" | grep -E '^>' | grep -Ei "<script[^>]+src=[\"']?(https?:)?//|fetch\([\"']https?:|sendBeacon" || true)
-            if [ "$open" -ge 5 ]; then
-              note="هناك 5 PRs تنتظر مراجعتك؛ لم أفتح جديدا. $note"
-            elif [ -n "$added" ]; then
+            if [ -n "$added" ]; then
               note="تم رفض التعديل: أضاف اتصالا خارجيا. $note"
+              result="رفض: اتصال خارجي"
             else
               branch="shift/app-$(date -u +%Y%m%d-%H%M)"
               git checkout -q -b "$branch"
@@ -162,10 +199,30 @@ jobs:
               git push -q origin "$branch"
               url=$(gh pr create --base main --head "$branch" --title "[hold] shift: improve $TARGET" --body "${note:-no report}")
               git checkout -q "$GITHUB_SHA"
+              result="PR محسّن: $TARGET"
+            fi
+          elif { [ "$ROLE" = game ] || [ "$ROLE" = tool ]; } && [ -f "$in/docs/shift/app.json" ]; then
+            APP_JSON="$(cat "$in/docs/shift/app.json")" python3 scripts/add_app.py > /tmp/app.log 2>&1 && app_rc=0 || app_rc=$?
+            tail -3 /tmp/app.log
+            if [ "$app_rc" -ne 0 ]; then
+              note="رفض المصنع التطبيق الجديد (تحقق من التقرير). $note"
+              result="رفض المصنع"
+            elif [ -n "$(git status --porcelain)" ]; then
+              branch="shift/app-$(date -u +%Y%m%d-%H%M)"
+              git checkout -q -b "$branch"
+              git add -- apps data/apps.json sitemap-apps.xml robots.txt
+              git commit -q -m "shift: new $ROLE app"
+              git push -q origin "$branch"
+              url=$(gh pr create --base main --head "$branch" --title "[hold] shift: new $ROLE app" --body "${note:-no report}")
+              git checkout -q "$GITHUB_SHA"
+              result="PR تطبيق جديد ($ROLE)"
             fi
           fi
           if git fetch -q origin shift/log 2>/dev/null; then git checkout -q -B shift/log FETCH_HEAD; else git checkout -q -B shift/log "$GITHUB_SHA"; fi
           take docs/shift/report.md; take docs/shift/opportunities.md
+          if [ -f docs/shift/goals.md ]; then
+            python3 scripts/shift_metrics.py --role "$ROLE" --result "$result" ${url:+--url "$url"} --report "$in/docs/shift/report.md" || echo "metrics update failed"
+          fi
           git add -- docs/shift
           git diff --cached --quiet || { git commit -q -m "shift: $ROLE report"; git push -q origin shift/log; }
           text="وردية المكتب ($ROLE)

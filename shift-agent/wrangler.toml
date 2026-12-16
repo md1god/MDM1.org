@@ -1,0 +1,31 @@
+name = "shift-agent"
+main = "src/index.js"
+compatibility_date = "2026-12-16"
+workers_dev = true
+
+# Non-secret configuration only. Credentials are Worker secrets.
+[vars]
+SITECHECK_PUBLIC_URL = "https://mdm1.org"
+SITECHECK_FROM = "sitecheck@mdm1.org"
+MAX_AUTO_REPLIES_PER_DAY = "5"
+AI_ORDER = "groq,gemini,cerebras,mistral,openrouter,workers-ai,github-models"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "shift-agent-db"
+database_id = "e15b03d0-42f3-447e-99a4-4033893a3baa"
+migrations_dir = "migrations"
+
+[triggers]
+# One trigger only: the Workers Free plan allows five cron triggers per account.
+# Dispatch (UTC minutes): :00 every 4h scout, :12 hourly checks, 09:00 daily report,
+# Monday 08:00 weekly reports.
+crons = [
+  "*/15 * * * *"
+]
+
+[ai]
+binding = "AI"
+
+[observability]
+enabled = true
