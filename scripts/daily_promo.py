@@ -139,14 +139,16 @@ PROMPT = """أنت مسوّق محترف لموقع mdm1.org. اكتب حزمة 
 
 القواعد الصارمة:
 - لا تخترع ميزات أو أرقاماً أو أسعاراً أو عملاء أو تقييمات أو مبيعات. استخدم ما في الوصف فقط.
+- ممنوع الادعاءات غير المؤكدة: لا «الأفضل» ولا «الأول» ولا «مفتوح المصدر» ولا أي إحصائية أو نسبة، إلا إذا وردت حرفيًا في الوصف أعلاه. صِف ما يفعله المنتج فعلًا كما في الوصف.
 - لا تضع الرابط داخل النصوص (يضاف تلقائياً).
 - اللغة عربية بسيطة وجذابة، وبدون مبالغة أو وعود أرباح.
+- منشور ريدت للبروفايل الشخصي فقط (u/mdm111000000): بلا استهداف لمجتمعات الآخرين وبلا إلحاح.
 - نص X لا يزيد عن 230 حرفاً.
 - أعد JSON فقط بهذا الشكل:
-{{"x":"","linkedin":"","facebook":"","telegram":"","instagram":"","github":"","tiktok":{{"caption":"","hashtags":["",""],"script":"سكربت فيديو 20-30 ثانية: جملة افتتاحية، 3 نقاط، دعوة للفعل"}},"offer":"عرض خدمة: إعداد مخصص للمنتج باسم نشاط العميل + تركيب + تدريب + دعم، بدون ادعاء اشتراك SaaS","outreach":"رسالة تواصل قصيرة لصاحب نشاط محتمل"}}
+{{"x":"","linkedin":"","facebook":"","telegram":"","instagram":"","github":"","reddit":"","tiktok":{{"caption":"","hashtags":["",""],"script":"سكربت فيديو 20-30 ثانية: جملة افتتاحية، 3 نقاط، دعوة للفعل"}},"offer":"عرض خدمة: إعداد مخصص للمنتج باسم نشاط العميل + تركيب + تدريب + دعم، بدون ادعاء اشتراك SaaS","outreach":"رسالة تواصل قصيرة لصاحب نشاط محتمل"}}
 """
 
-REQUIRED = ["x", "linkedin", "facebook", "telegram", "instagram", "github", "offer", "outreach"]
+REQUIRED = ["x", "linkedin", "facebook", "telegram", "instagram", "github", "reddit", "offer", "outreach"]
 
 
 def template_posts(facts):
@@ -159,6 +161,7 @@ def template_posts(facts):
         "telegram": "%s\n\n%s" % (t, d),
         "instagram": "%s\n\n%s\n\n#mdm1" % (t, short),
         "github": "%s\n\n%s\n\nجرّبه مجاناً على mdm1.org." % (t, d),
+        "reddit": "%s\n\n%s" % (t, short),
         "tiktok": {"caption": "%s — %s" % (t, short[:120]), "hashtags": ["#mdm1", "#أدوات"], "script": "افتتاحية: هل تحتاج %s؟ ثم اعرض 3 مزايا من الصفحة ثم ادعُ المشاهد لزيارة الرابط." % t},
         "offer": "إعداد مخصص لـ«%s» باسم نشاطك وشعارك مع التركيب والتدريب والدعم." % t,
         "outreach": "مرحباً، لدينا أداة «%s» تعمل مباشرة في المتصفح. يمكنني إعدادها لنشاطك وتدريبك عليها. هل يناسبك عرض سريع؟" % t,
@@ -175,17 +178,33 @@ def valid(p):
     return isinstance(tt, dict) and isinstance(tt.get("caption"), str) and len(tt["caption"].strip()) >= 5
 
 
+CLAIM_RE = re.compile(r"(الأفضل|الأقوى|الأسرع|أول أداة|الأول من نوعه|مفتوح المصدر|open[- ]source|best[- ]in[- ]class|#1\b)|\d[\d.,]*\s*(?:%|٪)|(?:%|٪)\s*\d")
+
+
+def scrub_claims(text):
+    """Remove unconfirmed superlative/statistic phrases from generated copy.
+    The prompt already forbids them; this is the deterministic backstop so a
+    model slip can never reach a published post."""
+    t = str(text or "")
+    t = re.sub(r"\s*(?:الأفضل|الأقوى|الأسرع|أول أداة|الأول من نوعه) على الإطلاق", "", t)
+    t = re.sub(r"\b(?:الأفضل|الأقوى|الأسرع|أول أداة|الأول من نوعه|مفتوح المصدر)\b", "", t)
+    t = re.sub(r"\b(?:open[- ]source|best[- ]in[- ]class)\b", "", t, flags=re.I)
+    t = re.sub(r"#1\b", "", t)
+    t = re.sub(r"\d[\d.,]*\s*(?:%|٪)|(?:%|٪)\s*\d[\d.,]*", "", t)
+    return re.sub(r"\s+", " ", t).strip()
+
+
 def clean(p, facts):
     link = facts["url"]
     site = SITE + "/"
-    out = {k: re.sub(r"\s+", " ", p[k]).strip() if k in ("x",) else p[k].strip() for k in REQUIRED}
+    out = {k: re.sub(r"\s+", " ", scrub_claims(p[k])).strip() if k in ("x",) else scrub_claims(p[k].strip()) for k in REQUIRED}
     tail = " " + link + " " + site + " " + SITE2
     out["x"] = (out["x"][:max(0, 240 - len(tail))].rstrip() + tail).strip()
-    for k in ("linkedin", "facebook", "telegram", "instagram", "github"):
+    for k in ("linkedin", "facebook", "telegram", "instagram", "github", "reddit"):
         out[k] = out[k].rstrip() + "\n\n" + link + "\n" + site + "\n" + SITE2
     tt = p["tiktok"]
     tags = [("#" + str(h).lstrip("#")).replace(" ", "") for h in (tt.get("hashtags") or []) if str(h).strip()][:8]
-    out["tiktok"] = {"caption": tt["caption"].strip() + "\n" + site + "\n" + SITE2, "hashtags": tags, "script": str(tt.get("script") or "").strip(), "link": link}
+    out["tiktok"] = {"caption": scrub_claims(tt["caption"].strip()) + "\n" + site + "\n" + SITE2, "hashtags": tags, "script": scrub_claims(str(tt.get("script") or "").strip()), "link": link}
     return out
 
 
@@ -208,8 +227,8 @@ def telegram(chat, text):
     if not (tok and chat):
         return "skipped"
     try:
-        body = json.dumps({"chat_id": chat, "text": text[:3900], "disable_web_page_preview": False}).encode()
-        urllib.request.urlopen(urllib.request.Request("https://api.telegram.org/bot%s/sendMessage" % tok, body, {"Content-Type": "application/json"}), timeout=30).read()
+        body = json.dumps({"chat_id": chat, "text": text[:3900], "disable_web_page_preview": False}, ensure_ascii=False).encode("utf-8")
+        urllib.request.urlopen(urllib.request.Request("https://api.telegram.org/bot%s/sendMessage" % tok, body, {"Content-Type": "application/json; charset=utf-8"}), timeout=30).read()
         return "sent"
     except Exception as e:  # noqa: BLE001
         print("telegram failed:", type(e).__name__)

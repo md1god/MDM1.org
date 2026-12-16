@@ -39,7 +39,7 @@ export async function sendDailyReminder(env) {
   try {
     res = await fetch('https://api.telegram.org/bot' + token + '/sendMessage', {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json; charset=utf-8' },
       body: JSON.stringify({ chat_id: chat, text, disable_web_page_preview: true })
     });
   } catch {

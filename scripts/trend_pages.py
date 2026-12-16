@@ -166,9 +166,12 @@ LAST_REASON = ""
 PROMPT = """You are building ONE original, genuinely useful, single-page Arabic web tool for mdm1.org, inspired by the IDEA behind one trending project below.
 Pick the one candidate that can be built as a fully working CLIENT-SIDE tool (HTML form + vanilla JS, no server, no network, no external libs). If none fits, answer {"pick":null}.
 Rules: the site serves a GLOBAL audience of every background: NEVER build religion-specific tools (zakat, inheritance, prayer, fasting, Hijri, Ramadan, Qibla and similar); prefer universally useful tools. NEVER label the tool, app or page as Arabic: the words Arabic / عربي / عربية / بالعربية / العربية must not appear in the title, h1, description, FAQ, body text or slug (unless the product is truly about the Arabic language itself). It is a global product for every visitor in the world, and the page is auto-translated, so write it like a normal international product page. Write everything from scratch; never copy code, names, branding or text of the source; do not put the source name in title/slug; Arabic UI text; never label the tool, page or site with the word "Arabic" (or its Arabic-script form) as a descriptor - no "Arabic tool/app" wording; the tool must really work.
+SOURCE RIGHTS (mandatory): be inspired only by the FUNCTION of open products. Never copy code, text, design, names, logos or translations from any repository or site. Never build from a repository without a clear open license, and never simulate a closed commercial product's UI details or branding. In your JSON include: "source_url" (the studied page URL or ""), "source_license" (its open license such as MIT/Apache-2.0, or "none-original" when there is no source), and "originality_statement" (one sentence proving this build is original: what was reimplemented from scratch).
+CLAIMS: no statistics, percentages, superlatives or language-count claims unless the same text carries a verifiable source URL. No "best/first/open-source" claims unless the page itself proves them.
+SENSITIVE DATA: if the tool touches health, finance or personal data, the visible text must contain: للتدوين فقط، ولا يغني عن المختص، ولا تُحفظ بيانات أو تُرسل. Never use localStorage. Never assign user input to innerHTML without escaping (use textContent or an escapeHtml helper). Never write join('\\\\n') or split('\\\\n') with a double backslash; use '\\n'.
 Return ONLY JSON: {"pick":"<candidate id>","slug":"ascii-kebab-3-40","title":"Arabic SEO title <=70 chars","h1":"Arabic heading","description":"Arabic meta description 110-160 chars",
 "body_html":"intro paragraph (>=80 words, starts with a quick answer) + form/inputs/button/output. Elements need ids; wrap result in <div class=\\"out\\" id=\\"out\\">; use <label>,<input>,<select>,<textarea>,<button>; NO <script>, NO external src/href",
-"script_js":"vanilla JS wiring the ids above","faq":[{"q":"..","a":".."}  (3-5 items)]}
+"script_js":"vanilla JS wiring the ids above","faq":[{"q":"..","a":".."}  (3-5 items)],"source_url":"","source_license":"none-original","originality_statement":"one sentence proving this build is original"}
 Candidates:\\n"""
 
 def ask(cands, must=False, feedback=""):
@@ -208,6 +211,28 @@ def validate(r, cands, d):
     if m: return bad("unsafe html in body_html: found %r. Remove it: no <script>/<style>/<link>/<iframe>, no on*= attributes, no external src/href; wire events in script_js with addEventListener" % m.group(0).strip())
     m = re.search(r"fetch\s*\(|XMLHttpRequest|WebSocket|import\s*\(|\beval\s*\(|new\s+Function|document\.cookie|https?://|</script", r["script_js"], re.I)
     if m: return bad("unsafe js: found %r in script_js. No network, no eval, no http(s):// text anywhere" % m.group(0))
+    # Quality gate (2026-12-16), mirroring scripts/add_app.py:
+    if re.search(r"(?:join|split)\(\s*['\"]\\\\n['\"]\s*\)", r["script_js"]):
+        return bad("literal backslash-n in join/split (prints \\n instead of a line break); use '\\n'")
+    for mm in re.finditer(r"\.innerHTML\s*\+?=(?!=)([^;]*)", r["script_js"]):
+        rhs = mm.group(1)
+        if rhs.strip() in ("''", '""', "``") or re.search(r"escape|esc\s*\(", rhs, re.I):
+            continue
+        if "${" in rhs or ".value" in rhs or re.match(r"\s*[A-Za-z_$][\w$]*\s*$", rhs):
+            return bad("unsafe innerHTML: user-built markup without escaping (use textContent or escapeHtml)")
+    _plain = re.sub(r"<[^>]+>", " ", r["body_html"]) + " " + " ".join(
+        str(x.get("q", "")) + " " + str(x.get("a", "")) for x in (r.get("faq") or []) if isinstance(x, dict))
+    if re.search(r"(طبيب|مريض|عيادة|دواء|جرعة|سكر|تشخيص|سعرات|فاتورة|راتب|ضريبة|قرض|استثمار|محفظة|invoice|salary|tax|loan|wallet|medical|clinic|patient|calorie)", _plain, re.I):
+        if "للتدوين فقط" not in _plain or "لا يغني عن المختص" not in _plain:
+            return bad("sensitive-data tool without the visible disclaimer (للتدوين فقط / لا يغني عن المختص / لا تُحفظ بيانات أو تُرسل)")
+    if re.search(r"(\d[\d.,]*\s*(?:%|٪)|(?:%|٪)\s*\d|الأفضل|الأقوى|الأسرع|أول أداة|best[- ]in[- ]class|#1\b|\d+\s*(?:لغات|languages?|idiomas))", _plain + r["title"] + r["description"], re.I) and "http" not in _plain.lower():
+        return bad("statistic/superlative/language-count claim without a source link in the page")
+    if len(str(r.get("originality_statement") or "").strip()) < 20:
+        return bad("missing originality_statement (private source record requires it)")
+    _src_url = str(r.get("source_url") or "").strip()
+    _from_repo = str(r.get("source_kind") or "").lower() == "repo" or bool(re.search(r"github\.com/[^/\s]+/[^/\s]+", _src_url))
+    if _from_repo and not any(k in str(r.get("source_license") or "").lower() for k in ("mit", "apache", "bsd", "gpl", "lgpl", "mpl", "cc0", "cc-by", "unlicense", "isc", "epl", "agpl")):
+        return bad("built from a repository without a clear open license (MIT/Apache/BSD/GPL/MPL/CC0...)")
     names = set() if c["id"].startswith("evergreen:") else {c["name"].split("/")[-1].lower()} - {""}
     if any(n in (r["title"] + r["slug"]).lower() for n in names if len(n) > 3): return bad("contains source name")
     with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as f: f.write(r["script_js"])

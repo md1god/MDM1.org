@@ -157,8 +157,64 @@ def validate(a, existing):
     if why: reject(why)
     why = js_problem(a["script_js"])
     if why: reject(why)
+    why = quality_gate_problem(a, text)
+    if why: reject(why)
     with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as f: f.write(a["script_js"])
     if subprocess.run(["node", "--check", f.name], capture_output=True).returncode not in (0, 127): reject("js syntax")
+
+
+# --- 2026-12-16 quality gate: rights, claims, sensitive-data honesty ---
+OPEN_LICENSES = ("mit", "apache", "bsd", "gpl", "lgpl", "mpl", "cc0", "cc-by", "unlicense", "isc", "epl", "agpl")
+SENSITIVE_RE = re.compile(
+    r"(طبيب|مريض|عيادة|دواء|جرعة|سكر|ضغط الدم|تشخيص|حمل|سعرات|طبيّة|طبية|صحي|"
+    r"فاتورة|راتب|ضريبة|قرض|استثمار|محفظة|رصيد|دخل|مصروف|invoice|salary|tax|loan|wallet|expense|medical|clinic|doctor|patient|calorie|glucose|dosage|"
+    r"رقم قومي|جواز سفر|عنوان شخصي|national id|passport number)", re.I)
+STAT_CLAIM_RE = re.compile(
+    r"(\d[\d.,]*\s*(?:%|٪)|(?:%|٪)\s*\d|الأفضل|الأقوى|الأسرع|الأكثر استخدامًا|الأكثر تحميلًا|"
+    r"أول أداة|الأول من نوعه|#1\b|best[- ]in[- ]class|number one|"
+    r"\d+\s*(?:لغات|لغة|languages?|idiomas|langues|sprachen))", re.I)
+DISCLAIMER_MARKERS = ("للتدوين فقط", "لا يغني عن المختص")
+
+
+def quality_gate_problem(a, body_text):
+    """Returns a rejection reason or ''. Gates (any failure = no publish;
+    the factory turns rejections into a [hold] PR/report, never a live post):
+    literal backslash-n joins, unescaped innerHTML with user input, sensitive
+    topics without the visible disclaimer, statistics/superlatives/language
+    counts without a source link in the same text, and missing source rights."""
+    js = a["script_js"]
+    if re.search(r"(?:join|split)\(\s*['\"]\\\\n['\"]\s*\)", js):
+        return "literal backslash-n in join/split (prints \\n instead of a line break); use '\\n'"
+    for m in re.finditer(r"\.innerHTML\s*\+?=(?!=)([^;]*)", js):
+        rhs = m.group(1)
+        if rhs.strip() in ("''", '""', "``"):
+            continue
+        if re.search(r"escape|esc\s*\(", rhs, re.I):
+            continue
+        if "${" in rhs or ".value" in rhs or re.match(r"\s*[A-Za-z_$][\w$]*\s*$", rhs):
+            return "unsafe innerHTML: user-built markup without escaping (use textContent or escapeHtml)"
+    marketing = " ".join([a.get("title", ""), a.get("h1", ""), a.get("description", ""), body_text] +
+                         [str(x.get("q", "")) + " " + str(x.get("a", "")) for x in (a.get("faq") or []) if isinstance(x, dict)])
+    if SENSITIVE_RE.search(marketing):
+        if not all(mark in body_text for mark in DISCLAIMER_MARKERS):
+            return "sensitive-data app without the visible disclaimer (للتدوين فقط / لا يغني عن المختص / لا تُحفظ بيانات أو تُرسل)"
+    claim = STAT_CLAIM_RE.search(marketing)
+    if claim and "http" not in marketing.lower():
+        return "statistic/superlative/language-count claim without a source link in the page: " + claim.group(0)[:40]
+    statement = str(a.get("originality_statement") or "").strip()
+    if len(statement) < 20:
+        return "missing originality_statement (private source record requires it: link, license, original-build sentence)"
+    source_url = str(a.get("source_url") or "").strip()
+    # Building FROM a repository requires a clear open license. Studying a
+    # public product's behavior (clean-room, original UI/code) is recorded
+    # with its license as-is and gated by the originality statement above.
+    from_repo = str(a.get("source_kind") or "").lower() == "repo" or bool(
+        re.search(r"github\.com/[^/\s]+/[^/\s]+", source_url))
+    if from_repo:
+        lic = str(a.get("source_license") or "").lower()
+        if not any(k in lic for k in OPEN_LICENSES):
+            return "built from a repository without a clear open license (MIT/Apache/BSD/GPL/MPL/CC0...)"
+    return ""
 
 
 def page(a):
