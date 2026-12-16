@@ -39,7 +39,7 @@ test('callback data is strict and short enough for Telegram', () => {
 test('secrets are reported by name only', () => {
   const missing = missingSecrets({});
   assert.ok(missing.includes('GROQ_API_KEY'));
-  assert.ok(missing.includes('TELEGRAM_BOT_TOKEN'));
+  assert.ok(missing.includes('TELEGRAM_* or MDM1_NOTIFY_*'), 'telegram names only, either transport');
   assert.ok(missing.every((n) => !/=/.test(n) && n.length < 60));
 });
 

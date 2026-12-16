@@ -14631,5 +14631,49 @@
     "slug": "920",
     "title": "المستقبل المستدام",
     "date": "2026-12-16T02:34:35.519Z"
+  },
+  {
+    "slug": "../tools/break-even-calculator",
+    "title": "BreakEven",
+    "date": "2026-12-16T07:00:00.000Z",
+    "kind": "tool"
+  },
+  {
+    "number": 921,
+    "slug": "921",
+    "title": "WordTap — خطة مشروع كاملة",
+    "date": "2026-12-16T06:31:00.626Z",
+    "scoutId": "4f7f30e8dc",
+    "langs": [
+      "ar",
+      "en",
+      "es",
+      "pt",
+      "id",
+      "tr",
+      "fr",
+      "de",
+      "hi",
+      "ru"
+    ]
+  },
+  {
+    "number": 922,
+    "slug": "922",
+    "title": "CodeSprout — خطة مشروع كاملة",
+    "date": "2026-12-16T06:42:50.118Z",
+    "scoutId": "eb92e04ab0",
+    "langs": [
+      "ar",
+      "en",
+      "es",
+      "pt",
+      "id",
+      "tr",
+      "fr",
+      "de",
+      "hi",
+      "ru"
+    ]
   }
 ]

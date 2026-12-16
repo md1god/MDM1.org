@@ -211,13 +211,79 @@ export function createStore(db) {
       return rows.results || [];
     },
 
+    /* ---------------- inbound emails (short redacted rows only) ---------------- */
+    async insertEmail(row) {
+      const res = await db.prepare(
+        `INSERT OR IGNORE INTO agent_emails
+         (id, from_addr, from_name, to_addr, subject, snippet, category, lang, draft, status, message_id, created_at, telegram_notified)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
+      ).bind(
+        row.id, row.fromAddr || '', row.fromName || '', row.toAddr || '', row.subject || '',
+        row.snippet || '', row.category || 'other', row.lang || 'en', row.draft || '',
+        row.status || 'new', row.messageId || '', row.createdAt,
+      ).run();
+      return (res && res.meta && res.meta.changes > 0) ? 'inserted' : 'duplicate';
+    },
+
+    async getEmail(id) {
+      return db.prepare('SELECT * FROM agent_emails WHERE id = ?').bind(id).first();
+    },
+
+    async updateEmail(id, patch) {
+      const allowed = ['status', 'draft', 'detail', 'decided_at', 'sent_at', 'telegram_notified'];
+      const sets = [];
+      const args = [];
+      for (const key of allowed) {
+        if (Object.prototype.hasOwnProperty.call(patch, key)) {
+          sets.push(`${key} = ?`);
+          args.push(patch[key]);
+        }
+      }
+      if (!sets.length) return;
+      args.push(id);
+      await db.prepare(`UPDATE agent_emails SET ${sets.join(', ')} WHERE id = ?`).bind(...args).run();
+    },
+
+    async listEmails(status, limit = 20) {
+      const rows = status
+        ? await db.prepare('SELECT * FROM agent_emails WHERE status = ? ORDER BY created_at DESC LIMIT ?').bind(status, limit).all()
+        : await db.prepare('SELECT * FROM agent_emails ORDER BY created_at DESC LIMIT ?').bind(limit).all();
+      return rows.results || [];
+    },
+
+    async lastEmailAt() {
+      const r = await db.prepare('SELECT created_at FROM agent_emails ORDER BY created_at DESC LIMIT 1').first();
+      return (r && r.created_at) || '';
+    },
+
+    /* ---------------- connector health ---------------- */
+    async getHealth(service) {
+      return db.prepare('SELECT * FROM agent_health WHERE service = ?').bind(service).first();
+    },
+
+    async upsertHealth(h) {
+      await db.prepare(
+        `INSERT INTO agent_health (service, status, detail, next_step, checked_at)
+         VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(service) DO UPDATE SET status = excluded.status, detail = excluded.detail,
+           next_step = excluded.next_step, checked_at = excluded.checked_at`,
+      ).bind(h.service, h.status, String(h.detail || '').slice(0, 200), String(h.nextStep || '').slice(0, 200), h.at).run();
+    },
+
+    async listHealth() {
+      const rows = await db.prepare('SELECT * FROM agent_health ORDER BY service ASC').all();
+      return rows.results || [];
+    },
+
     async stats() {
-      const [leads, queued, posted, sites, checks] = await Promise.all([
+      const [leads, queued, posted, sites, checks, emails, emailsDrafted] = await Promise.all([
         db.prepare('SELECT COUNT(*) AS n FROM agent_leads').first(),
         db.prepare("SELECT COUNT(*) AS n FROM agent_replies WHERE status = 'queued'").first(),
         db.prepare("SELECT COUNT(*) AS n FROM agent_replies WHERE status = 'posted'").first(),
         db.prepare('SELECT COUNT(*) AS n FROM sitecheck_sites WHERE active = 1 AND verified = 1').first(),
         db.prepare('SELECT COUNT(*) AS n FROM sitecheck_checks').first(),
+        db.prepare('SELECT COUNT(*) AS n FROM agent_emails').first(),
+        db.prepare("SELECT COUNT(*) AS n FROM agent_emails WHERE status = 'drafted'").first(),
       ]);
       return {
         leads: (leads && Number(leads.n)) || 0,
@@ -225,6 +291,8 @@ export function createStore(db) {
         posted: (posted && Number(posted.n)) || 0,
         sites: (sites && Number(sites.n)) || 0,
         checks: (checks && Number(checks.n)) || 0,
+        emails: (emails && Number(emails.n)) || 0,
+        emailsDrafted: (emailsDrafted && Number(emailsDrafted.n)) || 0,
       };
     },
   };

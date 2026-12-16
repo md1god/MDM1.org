@@ -249,7 +249,7 @@
     const reader = new FileReader();  
     reader.onload = (ev) => {  
       const keywords = parseCSV(ev.target.result);  
-      keywordInput.value = keywords.join('\\n');  
+      keywordInput.value = keywords.join('\n');  
     };  
     reader.readAsText(file);  
   });  

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>حساب نقطة التعادل والإيراد المطلوب لتغطية التكاليف | MDM1</title>
+<meta name="description" content="أدخل التكاليف الثابتة وسعر بيع الوحدة وتكلفة المتغيّر لكل وحدة لتعرف عدد الوحدات المطلوبة والإيراد اللازم لتغطية جميع التكاليف، مع عرض رسم بياني توضيحي بسيط.">
+<link rel="canonical" href="https://mdm1.org/tools/break-even-calculator.html">
+<meta property="og:title" content="حساب نقطة التعادل والإيراد المطلوب لتغطية التكاليف">
+<meta property="og:description" content="أدخل التكاليف الثابتة وسعر بيع الوحدة وتكلفة المتغيّر لكل وحدة لتعرف عدد الوحدات المطلوبة والإيراد اللازم لتغطية جميع التكاليف، مع عرض رسم بياني توضيحي بسيط.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/tools/break-even-calculator.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "BreakEven", "url": "https://mdm1.org/tools/break-even-calculator.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "ما هو الفرق بين التكاليف الثابتة والمتغيرة؟", "acceptedAnswer": {"@type": "Answer", "text": "التكاليف الثابتة لا تتغير بتغير حجم الإنتاج مثل الإيجار والرواتب الثابتة، بينما تتغير التكاليف المتغيرة مع كل وحدة تُنتج مثل المواد الخام."}}, {"@type": "Question", "name": "هل يمكن استخدام الأداة لحساب نقطة التعادل لمنتجات متعددة؟", "acceptedAnswer": {"@type": "Answer", "text": "الأداة مصممة لحساب نقطة التعادل لمنتج واحد في كل مرة. لحساب منتجات متعددة يمكن تشغيل الأداة مراراً بإدخال بيانات كل منتج على حدة."}}, {"@type": "Question", "name": "لماذا تظهر رسالة خطأ عندما يكون سعر البيع أقل من التكلفة المتغيرة؟", "acceptedAnswer": {"@type": "Answer", "text": "إذا كان سعر البيع أقل من التكلفة المتغيرة، فإن كل وحدة تُباع بخسارة، وبالتالي لا يمكن تحقيق نقطة التعادل أبداً. لذلك تحتاج إلى تعديل السعر أو خفض التكلفة المتغيرة."}}, {"@type": "Question", "name": "كيف يتم تقريب عدد الوحدات إلى أقرب عدد صحيح؟", "acceptedAnswer": {"@type": "Answer", "text": "يتم استخدام الدالة Math.ceil في الحساب لتقريب عدد الوحدات إلى الأعلى، لأنك لا تستطيع بيع جزء من وحدة ولا يمكن أن تكون النتيجة أقل من العدد الحقيقي المطلوب."}}, {"@type": "Question", "name": "هل يمكن الاعتماد على الرسم البياني النصي في اتخاذ قرارات تجارية؟", "acceptedAnswer": {"@type": "Answer", "text": "الرسم البياني النصي هو تمثيل مبسط يساعد على تصور نقطة التعادل بسرعة، لكنه لا يغني عن تحليلات مالية أكثر تفصيلاً عند اتخاذ قرارات استراتيجية."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/tools/" class="nav-back">كل الأدوات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · أدوات مجانية</div>
+  <h1 class="page-title">BreakEven</h1>
+  <p class="page-sub">أدخل التكاليف الثابتة وسعر بيع الوحدة وتكلفة المتغيّر لكل وحدة لتعرف عدد الوحدات المطلوبة والإيراد اللازم لتغطية جميع التكاليف، مع عرض رسم بياني توضيحي بسيط.</p>
+</header>
+<main class="page-content">
+<div class="tool"><div class="card"><p>الإجابة السريعة: لتغطية التكاليف الثابتة والمتغيرة يجب بيع عدد من الوحدات يساوي تكلفة التكاليف الثابتة مقسومة على الفرق بين سعر البيع وتكلفة المتغيّر لكل وحدة. هذه الأداة تساعدك على حساب هذا العدد بدقة وتظهر لك الإيراد الإجمالي المطلوب بالإضافة إلى رسم بياني مبسط يوضح موقع نقطة التعادل مقارنةً بالمبيعات المتوقعة. يمكنك إدخال القيم المطلوبة في الحقول أدناه، ثم الضغط على زر الحساب لتظهر النتائج فوراً. الأداة تعمل بالكامل على المتصفح دون الحاجة إلى أي اتصال بالإنترنت أو تحميل ملفات إضافية، وتضمن لك تجربة سريعة وآمنة. استخدمها لتخطيط منتجاتك، إعداد دراسات جدوى، أو مجرد معرفة متى سيبدأ مشروعك في تحقيق الأرباح.</p><br><label for="fixedCost"><b>التكاليف الثابتة (بالعملة):</b></label><br><input type="number" id="fixedCost" placeholder="مثال: 5000" min="0"><br><br><label for="unitPrice"><b>سعر بيع الوحدة (بالعملة):</b></label><br><input type="number" id="unitPrice" placeholder="مثال: 50" min="0"><br><br><label for="variableCost"><b>التكلفة المتغيرة لكل وحدة (بالعملة):</b></label><br><input type="number" id="variableCost" placeholder="مثال: 30" min="0"><br><br><button id="calcBtn">احسب</button><br><br><div class="out" id="out" style="display:none"><p>عدد الوحدات المطلوبة لتحقيق نقطة التعادل: <b id="units"></b></p><p>الإيراد المطلوب لتغطية جميع التكاليف: <b id="revenue"></b></p><p>رسم بياني تقريبي للنقطة:</p><div id="chart" style="font-family:monospace; white-space:pre; background:#f0f0f0; padding:5px;"></div></div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>ما هو الفرق بين التكاليف الثابتة والمتغيرة؟</h3><p>التكاليف الثابتة لا تتغير بتغير حجم الإنتاج مثل الإيجار والرواتب الثابتة، بينما تتغير التكاليف المتغيرة مع كل وحدة تُنتج مثل المواد الخام.</p><h3>هل يمكن استخدام الأداة لحساب نقطة التعادل لمنتجات متعددة؟</h3><p>الأداة مصممة لحساب نقطة التعادل لمنتج واحد في كل مرة. لحساب منتجات متعددة يمكن تشغيل الأداة مراراً بإدخال بيانات كل منتج على حدة.</p><h3>لماذا تظهر رسالة خطأ عندما يكون سعر البيع أقل من التكلفة المتغيرة؟</h3><p>إذا كان سعر البيع أقل من التكلفة المتغيرة، فإن كل وحدة تُباع بخسارة، وبالتالي لا يمكن تحقيق نقطة التعادل أبداً. لذلك تحتاج إلى تعديل السعر أو خفض التكلفة المتغيرة.</p><h3>كيف يتم تقريب عدد الوحدات إلى أقرب عدد صحيح؟</h3><p>يتم استخدام الدالة Math.ceil في الحساب لتقريب عدد الوحدات إلى الأعلى، لأنك لا تستطيع بيع جزء من وحدة ولا يمكن أن تكون النتيجة أقل من العدد الحقيقي المطلوب.</p><h3>هل يمكن الاعتماد على الرسم البياني النصي في اتخاذ قرارات تجارية؟</h3><p>الرسم البياني النصي هو تمثيل مبسط يساعد على تصور نقطة التعادل بسرعة، لكنه لا يغني عن تحليلات مالية أكثر تفصيلاً عند اتخاذ قرارات استراتيجية.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل الأدوات</a> · <a href="/pages/index.html" class="glow-gold">كل الصفحات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">أدوات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="notice-period-calculator.html" style="color:var(--gold-bright);font-weight:700">حساب تاريخ انتهاء فترة الإشعار للموظف</a><span style="opacity:.75"> — أداة حساب آخر يوم عمل بعد تقديم الاستقالة مع مراعاة أيام الإجازة الرسمية وعطلات نهاية الأسبوع. أدخل التاريخ…</span></li><li style="margin:.5rem 0"><a href="barbell-plate-calculator.html" style="color:var(--gold-bright);font-weight:700">حساب أوزان البار والأقراص بدقة</a><span style="opacity:.75"> — أدخل الوزن المستهدف، وزن البار، والأقراص المتوفرة، واحصل على توزيع متوازن للأقراص على كل جانب وأقرب وزن ممكن…</span></li><li style="margin:.5rem 0"><a href="chore-rotation-planner.html" style="color:var(--gold-bright);font-weight:700">مخطط تناوب المهام العائلية: جدول أسابيع عادل قابل للطباعة</a><span style="opacity:.75"> — أدخل أسماء أفراد الأسرة والمهام الأسبوعية وعدد الأسابيع لتحصل على جدول تناوب عادل يوزع الأعمال بالتساوي…</span></li><li style="margin:.5rem 0"><a href="color-converter-contrast.html" style="color:var(--gold-bright);font-weight:700">محول الألوان HEX RGB HSL ومدقق تباين WCAG مع معاينة حية</a><span style="opacity:.75"> — حوّل الألوان بين HEX وRGB وHSL مع معاينة حية، وافحص تباين النص والخلفية وفق WCAG بنتيجة نجاح أو فشل لكل…</span></li><li style="margin:.5rem 0"><a href="compound-interest-calculator.html" style="color:var(--gold-bright);font-weight:700">حاسبة الفائدة المركبة والادخار الشهري: احسب أرباحك بدقة</a><span style="opacity:.75"> — احسب نمو مدخراتك مع حاسبة الفائدة المركبة والادخار الشهري. أدخل المبلغ والمساهمة ونسبة الفائدة والمدة، واطلع…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل الأدوات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-16 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+document.getElementById('calcBtn').addEventListener('click', function() {
+  var fixed = parseFloat(document.getElementById('fixedCost').value);
+  var price = parseFloat(document.getElementById('unitPrice').value);
+  var variable = parseFloat(document.getElementById('variableCost').value);
+  var out = document.getElementById('out');
+  var unitsEl = document.getElementById('units');
+  var revenueEl = document.getElementById('revenue');
+  var chartEl = document.getElementById('chart');
+
+  // Basic validation
+  if (isNaN(fixed) || isNaN(price) || isNaN(variable) || fixed < 0 || price <= 0 || variable < 0) {
+    alert('يرجى إدخال قيم صحيحة وإيجابية في جميع الحقول.');
+    out.style.display = 'none';
+    return;
+  }
+  var contribution = price - variable;
+  if (contribution <= 0) {
+    alert('سعر البيع يجب أن يكون أكبر من التكلفة المتغيرة لتتمكن من تحقيق نقطة التعادل.');
+    out.style.display = 'none';
+    return;
+  }
+  var units = Math.ceil(fixed / contribution);
+  var revenue = units * price;
+
+  unitsEl.textContent = units.toLocaleString();
+  revenueEl.textContent = revenue.toLocaleString();
+
+  // Simple textual bar chart (30 blocks total)
+  var maxBlocks = 30;
+  var filledBlocks = Math.min(maxBlocks, Math.round((units / (units + 10)) * maxBlocks)); // arbitrary scaling
+  var emptyBlocks = maxBlocks - filledBlocks;
+  var bar = '█'.repeat(filledBlocks) + '░'.repeat(emptyBlocks);
+  chartEl.textContent = bar + ' ← نقطة التعادل';
+
+  out.style.display = 'block';
+});
+</script>
+</body>
+</html>

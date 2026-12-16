@@ -291,7 +291,7 @@
       const status = cells[3].querySelector('.badge').textContent;  
       rows.push(`${id},${text},${resp},${status}`);  
     });  
-    const blob = new Blob([rows.join('\\n')], {type: 'text/csv'});  
+    const blob = new Blob([rows.join('\n')], {type: 'text/csv'});  
     const url = URL.createObjectURL(blob);  
     const a = document.createElement('a'); a.href = url; a.download = 'matrix.csv'; a.click();  
     URL.revokeObjectURL(url);  

@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>صانع مشهد الحيوانات البكسلية المتحركة | MDM1</title>
+<meta name="description" content="ابنِ مشهدًا بكسليًا نابضًا بالحياة، اجمع حيواناتك، ارفع مستوياتها بإنجازاتك، واختر الخلفية المناسبة ثم صدّر النتيجة كصورة PNG بسهولة.">
+<link rel="canonical" href="https://mdm1.org/apps/pixel-pet-banner.html">
+<meta property="og:title" content="صانع مشهد الحيوانات البكسلية المتحركة">
+<meta property="og:description" content="ابنِ مشهدًا بكسليًا نابضًا بالحياة، اجمع حيواناتك، ارفع مستوياتها بإنجازاتك، واختر الخلفية المناسبة ثم صدّر النتيجة كصورة PNG بسهولة.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/pixel-pet-banner.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app { direction: rtl; }
+.app .app-card { margin-top: 16px; }
+.app .app-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.app .app-field { display: flex; flex-direction: column; gap: 6px; min-width: 160px; flex: 1 1 160px; }
+.app .app-field-btn { flex: 0 0 auto; min-width: 140px; }
+.app .app-field-grow { flex: 1 1 260px; }
+.app .app-space-between { justify-content: space-between; align-items: center; }
+.app .app-canvas-wrap { margin-top: 14px; border: 1px solid var(--gold-dim); border-radius: 10px; overflow: hidden; background: #111; }
+.app #sceneCanvas { width: 100%; height: auto; display: block; }
+.app .app-actions { margin-top: 14px; }
+.app .app-msg { min-height: 1.2em; margin-top: 10px; color: var(--gold-bright); }
+.app .app-hint { margin: 6px 0 12px; color: var(--light); opacity: 0.9; }
+.app .app-pet-list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.app .app-pet-item { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 12px; border: 1px solid var(--gold-dim); border-radius: 8px; background: rgba(255,255,255,0.02); }
+.app .app-pet-meta { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.app .app-pet-name { font-weight: 700; color: var(--gold-bright); }
+.app .app-pet-type { color: var(--light); opacity: 0.85; }
+.app .app-pet-level { color: var(--gold); font-weight: 700; }
+.app .app-pet-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.app .app-pet-controls input { width: 96px; }
+.app .app-empty { padding: 16px; border: 1px dashed var(--gold-dim); border-radius: 8px; text-align: center; color: var(--light); opacity: 0.85; }
+.app .app-small-btn { padding: 8px 12px; font-size: 0.9rem; }
+.app .app-inline-label { font-size: 0.85rem; color: var(--light); opacity: 0.9; }
+.app .app-import-row { margin-top: 10px; align-items: flex-end; }
+@media (max-width: 700px) {
+  .app .app-field-btn { width: 100%; }
+  .app .app-field-btn button { width: 100%; }
+  .app .app-pet-item { flex-direction: column; align-items: flex-start; }
+  .app .app-pet-controls { width: 100%; }
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "CritterScene", "url": "https://mdm1.org/apps/pixel-pet-banner.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف يتم حساب مستوى الحيوان داخل المشهد؟", "acceptedAnswer": {"@type": "Answer", "text": "يتم حساب المستوى تلقائيًا بناءً على عدد الإنجازات الذي تدخله يدويًا، بحيث يمنح كل 5 إنجازات مستوى واحدًا إضافيًا، ويظهر المستوى مباشرة فوق الحيوان في اللوحة."}}, {"@type": "Question", "name": "هل يمكنني تعديل مستوى الحيوانات بعد إضافتها؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، يمكنك تغيير عدد الإنجازات من قائمة الحيوانات في أي وقت، وسيتم تحديث المستوى فورًا في القائمة وفي المشهد دون الحاجة لإعادة الإضافة."}}, {"@type": "Question", "name": "ما الفرق بين وضع السطر الواحد ووضع الساحة الكاملة؟", "acceptedAnswer": {"@type": "Answer", "text": "وضع السطر الواحد يعرض الحيوانات في صف أفقي مناسب للعروض المختصرة، بينما يوزعها وضع الساحة الكاملة في مساحة أكبر ليمنحك مشهدًا أوسع عند جمع عدد كبير من الحيوانات."}}, {"@type": "Question", "name": "كيف أحفظ مجموعتي أو أنقلها إلى جهاز آخر؟", "acceptedAnswer": {"@type": "Answer", "text": "استخدم زر تصدير المجموعة JSON لحفظ ملف يحتوي على الحيوانات والإعدادات، ثم استخدم خيار الاستيراد على الجهاز الآخر لتحميل الملف واستعادة المشهد كما كان."}}, {"@type": "Question", "name": "هل يمكن تصدير المشهد كصورة للاستخدام في مكان آخر؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، اضغط على زر تصدير صورة PNG وسيتم تنزيل صورة جاهزة للمشهد الحالي بالخلفية والحيوانات والمستويات الظاهرة عليه."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">CritterScene</h1>
+  <p class="page-sub">ابنِ مشهدًا بكسليًا نابضًا بالحياة، اجمع حيواناتك، ارفع مستوياتها بإنجازاتك، واختر الخلفية المناسبة ثم صدّر النتيجة كصورة PNG بسهولة.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app" dir="rtl">
+  <p id="introText">إجابة سريعة: يمكنك بناء مشهد حيوانات أليفة بكسلية متحرك في دقائق عبر اختيار النوع، وتحديد عدد الإنجازات لرفع المستوى، ثم ترتيب المشهد كسطر واحد أو كساحة كاملة مع خلفية مناسبة قبل تصديره كصورة PNG. يمنحك هذا التطبيق طريقة مرئية ممتعة لتحويل تقدمك اليومي أو أهداف فريقك إلى لوحة حية يمكن مشاركتها في أي مكان. أضف حيوانات متعددة، وامنح كل واحد اسمًا ومستوى يعكس إنجازاتك الحقيقية، وشاهد المشهد يتغير فورًا مع كل تعديل. صُمّم التطبيق ليكون خفيفًا وواضحًا ومناسبًا للجميع حول العالم، مع خيارات تصدير واستيراد تحفظ مجموعتك بسهولة دون أي تعقيد.</p>
+
+  <div class="card app-card">
+    <h2 id="builderTitle">ابنِ مجموعتك</h2>
+    <div class="row app-row">
+      <div class="app-field">
+        <label for="petType">نوع الحيوان</label>
+        <select id="petType">
+          <option value="cat">قط</option>
+          <option value="dog">كلب</option>
+          <option value="rabbit">أرنب</option>
+          <option value="bird">طائر</option>
+          <option value="fox">ثعلب</option>
+          <option value="panda">باندا</option>
+        </select>
+      </div>
+      <div class="app-field">
+        <label for="petName">اسم الحيوان</label>
+        <input id="petName" type="text" maxlength="18" placeholder="مثال: لولو">
+      </div>
+      <div class="app-field">
+        <label for="petAch">عدد الإنجازات</label>
+        <input id="petAch" type="number" min="0" max="999" value="0">
+      </div>
+      <div class="app-field app-field-btn">
+        <label for="addPetBtn">إضافة</label>
+        <button id="addPetBtn" type="button">أضف إلى المشهد</button>
+      </div>
+    </div>
+    <p id="formMsg" class="app-msg" aria-live="polite"></p>
+  </div>
+
+  <div class="card app-card">
+    <div class="row app-row app-space-between">
+      <h2 id="sceneTitle">المشهد الحي</h2>
+      <span class="badge" id="petCountBadge">0 حيوان</span>
+    </div>
+    <div class="row app-row">
+      <div class="app-field">
+        <label for="sceneMode">وضع العرض</label>
+        <select id="sceneMode">
+          <option value="line">سطر واحد</option>
+          <option value="yard">ساحة كاملة</option>
+        </select>
+      </div>
+      <div class="app-field">
+        <label for="bgSelect">الخلفية</label>
+        <select id="bgSelect">
+          <option value="meadow">مرج أخضر</option>
+          <option value="sunset">غروب دافئ</option>
+          <option value="night">ليل هادئ</option>
+          <option value="beach">شاطئ مشمس</option>
+          <option value="plain">داكن بسيط</option>
+        </select>
+      </div>
+      <div class="app-field">
+        <label for="animToggle">الحركة</label>
+        <select id="animToggle">
+          <option value="on">مفعّلة</option>
+          <option value="off">متوقفة</option>
+        </select>
+      </div>
+    </div>
+    <div class="app-canvas-wrap">
+      <canvas id="sceneCanvas" width="960" height="420"></canvas>
+    </div>
+    <div class="row app-row app-actions">
+      <button id="exportPngBtn" type="button">تصدير صورة PNG</button>
+      <button id="exportJsonBtn" type="button" class="sec">تصدير المجموعة JSON</button>
+      <button id="clearBtn" type="button" class="sec">مسح المشهد</button>
+    </div>
+    <p id="sceneMsg" class="app-msg" aria-live="polite"></p>
+  </div>
+
+  <div class="card app-card">
+    <h2 id="listTitle">حيواناتك ومستوياتها</h2>
+    <p id="listHint" class="app-hint">غيّر عدد الإنجازات لأي حيوان ليرتفع مستواه فورًا داخل المشهد. كل 5 إنجازات ترفع مستوى واحد.</p>
+    <div id="petList" class="app-pet-list"></div>
+    <div class="divider"></div>
+    <div class="row app-row app-import-row">
+      <div class="app-field app-field-grow">
+        <label for="importFile">استيراد مجموعة (ملف JSON)</label>
+        <input id="importFile" type="file" accept=".json,application/json">
+      </div>
+      <div class="app-field app-field-btn">
+        <label for="importBtn">تنفيذ الاستيراد</label>
+        <button id="importBtn" type="button" class="sec">استيراد الآن</button>
+      </div>
+    </div>
+    <p id="importMsg" class="app-msg" aria-live="polite"></p>
+  </div>
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف يتم حساب مستوى الحيوان داخل المشهد؟</h3><p>يتم حساب المستوى تلقائيًا بناءً على عدد الإنجازات الذي تدخله يدويًا، بحيث يمنح كل 5 إنجازات مستوى واحدًا إضافيًا، ويظهر المستوى مباشرة فوق الحيوان في اللوحة.</p><h3>هل يمكنني تعديل مستوى الحيوانات بعد إضافتها؟</h3><p>نعم، يمكنك تغيير عدد الإنجازات من قائمة الحيوانات في أي وقت، وسيتم تحديث المستوى فورًا في القائمة وفي المشهد دون الحاجة لإعادة الإضافة.</p><h3>ما الفرق بين وضع السطر الواحد ووضع الساحة الكاملة؟</h3><p>وضع السطر الواحد يعرض الحيوانات في صف أفقي مناسب للعروض المختصرة، بينما يوزعها وضع الساحة الكاملة في مساحة أكبر ليمنحك مشهدًا أوسع عند جمع عدد كبير من الحيوانات.</p><h3>كيف أحفظ مجموعتي أو أنقلها إلى جهاز آخر؟</h3><p>استخدم زر تصدير المجموعة JSON لحفظ ملف يحتوي على الحيوانات والإعدادات، ثم استخدم خيار الاستيراد على الجهاز الآخر لتحميل الملف واستعادة المشهد كما كان.</p><h3>هل يمكن تصدير المشهد كصورة للاستخدام في مكان آخر؟</h3><p>نعم، اضغط على زر تصدير صورة PNG وسيتم تنزيل صورة جاهزة للمشهد الحالي بالخلفية والحيوانات والمستويات الظاهرة عليه.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="sealed-room-file.html" style="color:var(--gold-bright);font-weight:700">صانع عارض مستندات محمي بصلاحيات وعلامات مائية</a><span style="opacity:.75"> — استورد PDF والصور، رتّبها في غرف وفصول، وصدّر عارض HTML مستقل بكلمة مرور للعرض والطباعة والتنزيل وعلامات…</span></li><li style="margin:.5rem 0"><a href="pet-health-journal.html" style="color:var(--gold-bright);font-weight:700">متتبع صحة الحيوانات الأليفة</a><span style="opacity:.75"> — سجّل التطعيمات والأدوية والوزن والزيارات والأعراض مع تنبيهات المواعيد القادمة، محليًا في متصفحك، تطبيق مجاني…</span></li><li style="margin:.5rem 0"><a href="play-session-studio.html" style="color:var(--gold-bright);font-weight:700">لوحة إعدادات لعبة محلية: ملفات شخصية وتعديلات</a><span style="opacity:.75"> — لوحة محلية لإنشاء ملفات تشغيل مخصصة للعبة: ضبط الرسومات والواجهة والأصوات والمؤشر، معاينة فورية، حفظ ملفات…</span></li><li style="margin:.5rem 0"><a href="pocket-ledger.html" style="color:var(--gold-bright);font-weight:700">دفتر مالي لتسجيل الدخل والمصروفات داخل المتصفح</a><span style="opacity:.75"> — تطبيق دفتر مالي يعمل بالكامل داخل المتصفح لتسجيل الدخل والمصروفات يدويًا، مع حسابات متعددة، فئات، ميزانيات…</span></li><li style="margin:.5rem 0"><a href="pocket-microfinance-ledger.html" style="color:var(--gold-bright);font-weight:700">تطبيق إدارة صناديق الإقراض والادخار الجماعي دون خادم</a><span style="opacity:.75"> — أداة محلية لإدارة صناديق الإقراض والادخار الجماعي: تسجيل الأعضاء والودائع والقروض، حساب الفوائد والأقساط…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-16 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+(function () {
+  var PETS_DEF = {
+    cat: { label: 'قط', main: '#f2c57c', dark: '#8a5a2b', light: '#fff3d6', accent: '#f2a7b5' },
+    dog: { label: 'كلب', main: '#c89b6d', dark: '#6b4a2f', light: '#f7e6d2', accent: '#e07a5f' },
+    rabbit: { label: 'أرنب', main: '#e6d7d0', dark: '#8a7a7a', light: '#fff8f6', accent: '#f2a7b5' },
+    bird: { label: 'طائر', main: '#7ec8e3', dark: '#2f6f8f', light: '#eaf8ff', accent: '#f7d774' },
+    fox: { label: 'ثعلب', main: '#ef8a3a', dark: '#8a3d12', light: '#ffe6cc', accent: '#ffffff' },
+    panda: { label: 'باندا', main: '#f5f5f5', dark: '#2b2b2b', light: '#ffffff', accent: '#a8d8a8' }
+  };
+
+  var SPRITES = {
+    cat: [
+      '..K....K..',
+      '.KMM..MMK.',
+      '.KMMMMMMK.',
+      'KMMKMMKMMK',
+      'KMMMMMMMMK',
+      'KMPMMMMMPK',
+      'KMMMMMMMMK',
+      '.KMMMMMMK.',
+      'KMMMMMMMMK',
+      'KMMKMMKMMK',
+      '.KKK..KKK.',
+      '.KMM..MMK.'
+    ],
+    dog: [
+      '.KK....KK.',
+      'KMMK..KMMK',
+      'KMMMMMMMMK',
+      'KMMKMMKMMK',
+      'KMMMMMMMMK',
+      'KMMKMMKMMK',
+      'KMMMLLMMMK',
+      '.KMMMMMMK.',
+      'KMMMMMMMMK',
+      'KMMKMMKMMK',
+      '.KMMKKMMK.',
+      '..KK..KK..'
+    ],
+    rabbit: [
+      '..K....K..',
+      '.KMK..KMK.',
+      '.KMK..KMK.',
+      '.KMMKKMMK.',
+      'KMMMMMMMMK',
+      'KMMKMMKMMK',
+      'KMPMMMMMPK',
+      '.KMMMMMMK.',
+      '.KMMMMMMK.',
+      'KMMMMMMMMK',
+      '.KMMKKMMK.',
+      '..KK..KK..'
+    ],
+    bird: [
+      '..........',
+      '....KK....',
+      '...KMMK...',
+      '..KMMMMK..',
+      '.KMMKMMMK.',
+      'KMMMMMMMMK',
+      'KMMMMMMMLK',
+      '.KMMMMMMK.',
+      '..KMMMMK..',
+      '...KMMK...',
+      '...K..K...',
+      '..K....K..'
+    ],
+    fox: [
+      '.K......K.',
+      'KMMK..KMMK',
+      'KMMMMMMMMK',
+      'KMMKMMKMMK',
+      'KMMMMMMMMK',
+      'KMMWMMWMMK',
+      'KMMWLLWMMK',
+      '.KMMMMMMK.',
+      'KMMMMMMMMK',
+      'KMMKMMKMMK',
+      '.KMMKKMMK.',
+      '..KK..KK..'
+    ],
+    panda: [
+      '.KK....KK.',
+      'KDDK..KDDK',
+      'KMMMMMMMMK',
+      'KDDMDDMDDK',
+      'KMMMMMMMMK',
+      'KMMKMMKMMK',
+      'KMMMLLMMMK',
+      '.KMMMMMMK.',
+      'KMMMMMMMMK',
+      'KDDKMMKDDK',
+      '.KMMKKMMK.',
+      '..KK..KK..'
+    ]
+  };
+
+  var state = {
+    pets: [],
+    nextId: 1,
+    mode: 'line',
+    bg: 'meadow',
+    anim: true,
+    tick: 0
+  };
+
+  function getEl(id) {
+    return document.getElementById(id);
+  }
+
+  function clamp(n, min, max) {
+    return Math.min(max, Math.max(min, n));
+  }
+
+  function calcLevel(ach) {
+    var v = Number(ach);
+    if (!isFinite(v) || v < 0) { v = 0; }
+    return Math.floor(v / 5) + 1;
+  }
+
+  function normalizeAchievements(value) {
+    var n = Number(value);
+    if (!isFinite(n) || n < 0) { n = 0; }
+    return Math.floor(clamp(n, 0, 999));
+  }
+
+  function defaultName(type) {
+    return PETS_DEF[type].label + ' ' + String(state.nextId);
+  }
+
+  function setMsg(id, text) {
+    var el = getEl(id);
+    if (el) { el.textContent = text; }
+  }
+
+  function updateBadge() {
+    var count = state.pets.length;
+    var label = '0 حيوان';
+    if (count === 1) { label = '1 حيوان'; }
+    else if (count === 2) { label = '2 حيوانان'; }
+    else if (count >= 3 && count <= 10) { label = String(count) + ' حيوانات'; }
+    else { label = String(count) + ' حيوان'; }
+    getEl('petCountBadge').textContent = label;
+  }
+
+  function makePetItem(pet) {
+    var wrap = document.createElement('div');
+    wrap.className = 'app-pet-item';
+
+    var meta = document.createElement('div');
+    meta.className = 'app-pet-meta';
+
+    var name = document.createElement('span');
+    name.className = 'app-pet-name';
+    name.textContent = pet.name;
+
+    var type = document.createElement('span');
+    type.className = 'app-pet-type';
+    type.textContent = 'النوع: ' + PETS_DEF[pet.type].label;
+
+    var level = document.createElement('span');
+    level.className = 'app-pet-level';
+    level.textContent = 'المستوى: ' + String(calcLevel(pet.achievements));
+
+    meta.appendChild(name);
+    meta.appendChild(type);
+    meta.appendChild(level);
+
+    var controls = document.createElement('div');
+    controls.className = 'app-pet-controls';
+
+    var lbl = document.createElement('span');
+    lbl.className = 'app-inline-label';
+    lbl.textContent = 'الإنجازات';
+
+    var input = document.createElement('input');
+    input.type = 'number';
+    input.min = '0';
+    input.max = '999';
+    input.value = String(pet.achievements);
+    input.className = 'app-ach-input';
+    input.id = 'ach-' + String(pet.id);
+    input.addEventListener('input', function (e) {
+      var val = normalizeAchievements(e.target.value);
+      pet.achievements = val;
+      level.textContent = 'المستوى: ' + String(calcLevel(val));
+      setMsg('sceneMsg', 'تم تحديث مستوى ' + pet.name + '.');
+    });
+
+    var removeBtn = document.createElement('button');
+    removeBtn.type = 'button';
+    removeBtn.className = 'sec app-small-btn';
+    removeBtn.id = 'remove-' + String(pet.id);
+    removeBtn.textContent = 'إزالة';
+    removeBtn.addEventListener('click', function () {
+      var next = [];
+      for (var i = 0; i < state.pets.length; i++) {
+        if (state.pets[i].id !== pet.id) { next.push(state.pets[i]); }
+      }
+      state.pets = next;
+      renderList();
+      updateBadge();
+      setMsg('sceneMsg', 'تمت إزالة ' + pet.name + ' من المشهد.');
+      drawScene();
+    });
+
+    controls.appendChild(lbl);
+    controls.appendChild(input);
+    controls.appendChild(removeBtn);
+
+    wrap.appendChild(meta);
+    wrap.appendChild(controls);
+    return wrap;
+  }
+
+  function renderList() {
+    var list = getEl('petList');
+    while (list.firstChild) { list.removeChild(list.firstChild); }
+    if (state.pets.length === 0) {
+      var empty = document.createElement('div');
+      empty.className = 'app-empty';
+      empty.id = 'emptyState';
+      empty.textContent = 'لا يوجد حيوانات بعد. أضف أول حيوان من الأعلى ليظهر في المشهد.';
+      list.appendChild(empty);
+      return;
+    }
+    for (var i = 0; i < state.pets.length; i++) {
+      list.appendChild(makePetItem(state.pets[i]));
+    }
+  }
+
+  function addPet() {
+    var type = getEl('petType').value;
+    if (!PETS_DEF[type]) { type = 'cat'; }
+    var name = getEl('petName').value.trim();
+    if (!name) { name = defaultName(type); }
+    var ach = normalizeAchievements(getEl('petAch').value);
+    var pet = { id: state.nextId, type: type, name: name, achievements: ach };
+    state.nextId += 1;
+    state.pets.push(pet);
+    getEl('petName').value = '';
+    getEl('petAch').value = String(ach);
+    renderList();
+    updateBadge();
+    setMsg('formMsg', 'تمت إضافة ' + name + ' بنجاح.');
+    setMsg('sceneMsg', 'المشهد محدث. يمكنك إضافة المزيد أو تصدير النتيجة.');
+    drawScene();
+  }
+
+  function clearScene() {
+    state.pets = [];
+    renderList();
+    updateBadge();
+    setMsg('sceneMsg', 'تم مسح المشهد. يمكنك البدء من جديد.');
+    drawScene();
+  }
+
+  function getCanvasSize() {
+    if (state.mode === 'yard') { return { w: 960, h: 520 }; }
+    return { w: 960, h: 360 };
+  }
+
+  function drawBackground(ctx, w, h) {
+    var g;
+    if (state.bg === 'meadow') {
+      g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, '#8fd3ff');
+      g.addColorStop(0.55, '#c9f1ff');
+      g.addColorStop(0.56, '#7ec96a');
+      g.addColorStop(1, '#4f9a45');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#fff6a8';
+      ctx.beginPath();
+      ctx.arc(w - 90, 80, 34, 0, Math.PI * 2);
+      ctx.fill();
+      drawCloud(ctx, 120, 70, 1);
+      drawCloud(ctx, 360, 95, 0.8);
+      drawCloud(ctx, 640, 60, 1.1);
+    } else if (state.bg === 'sunset') {
+      g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, '#ffb36b');
+      g.addColorStop(0.45, '#ff7f7f');
+      g.addColorStop(0.56, '#7a5a6a');
+      g.addColorStop(1, '#3f3a4a');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#ffd38a';
+      ctx.beginPath();
+      ctx.arc(w / 2, h * 0.52, 46, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (state.bg === 'night') {
+      g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, '#0f1b3d');
+      g.addColorStop(0.55, '#1a2f5f');
+      g.addColorStop(0.56, '#1b3a2a');
+      g.addColorStop(1, '#122417');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#f6f2c9';
+      ctx.beginPath();
+      ctx.arc(w - 110, 90, 28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f1b3d';
+      ctx.beginPath();
+      ctx.arc(w - 98, 82, 24, 0, Math.PI * 2);
+      ctx.fill();
+      drawStars(ctx, w, h);
+    } else if (state.bg === 'beach') {
+      g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, '#9ee7ff');
+      g.addColorStop(0.5, '#d8f7ff');
+      g.addColorStop(0.51, '#5fc2e8');
+      g.addColorStop(0.68, '#5fc2e8');
+      g.addColorStop(0.69, '#f3de9a');
+      g.addColorStop(1, '#e8c96f');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#fff3a0';
+      ctx.beginPath();
+      ctx.arc(100, 80, 32, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, '#2a2418');
+      g.addColorStop(1, '#14110d');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    }
+  }
+
+  function drawCloud(ctx, x, y, s) {
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.beginPath();
+    ctx.arc(x, y, 18 * s, 0, Math.PI * 2);
+    ctx.arc(x + 22 * s, y - 8 * s, 20 * s, 0, Math.PI * 2);
+    ctx.arc(x + 48 * s, y, 18 * s, 0, Math.PI * 2);
+    ctx.arc(x + 24 * s, y + 8 * s, 22 * s, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawStars(ctx, w, h) {
+    var spots = [
+      [60, 50], [140, 90], [220, 40], [320, 70], [430, 45], [540, 90], [700, 50], [820, 100], [760, 140], [260, 130]
+    ];
+    ctx.fillStyle = '#fff8c9';
+    for (var i = 0; i < spots.length; i++) {
+      ctx.fillRect(spots[i][0], spots[i][1], 3, 3);
+      if (i % 3 === 0) { ctx.fillRect(spots[i][0] + 10, spots[i][1] + 18, 2, 2); }
+    }
+  }
+
+  function drawGroundDetails(ctx, w, h) {
+    if (state.bg === 'meadow') {
+      ctx.fillStyle = 'rgba(40,90,30,0.35)';
+      for (var i = 0; i < w; i += 40) {
+        ctx.fillRect(i + 8, h - 42, 4, 16);
+        ctx.fillRect(i + 16, h - 48, 4, 22);
+        ctx.fillRect(i + 24, h - 40, 4, 14);
+      }
+    } else if (state.bg === 'beach') {
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      for (var j = 0; j < 5; j++) {
+        ctx.fillRect(60 + j * 160, h * 0.56 + 10 + (j % 2) * 10, 90, 4);
+      }
+    } else if (state.bg === 'night') {
+      ctx.fillStyle = 'rgba(255,255,180,0.12)';
+      for (var k = 0; k < 8; k++) {
+        ctx.fillRect(40 + k * 120, h - 70, 2, 18);
+      }
+    }
+  }
+
+  function getPetColor(type, key) {
+    var def = PETS_DEF[type];
+    if (key === 'M') { return def.main; }
+    if (key === 'K') { return def.dark; }
+    if (key === 'L') { return def.light; }
+    if (key === 'W') { return '#ffffff'; }
+    if (key === 'P') { return def.accent; }
+    if (key === 'D') { return '#3a3a3a'; }
+    return '';
+  }
+
+  function drawPet(ctx, pet, x, y, scale, bounce) {
+    var sprite = SPRITES[pet.type];
+    var rows = sprite.length;
+    var cols = sprite[0].length;
+    var px = x - Math.floor((cols * scale) / 2);
+    var py = y - (rows * scale) + bounce;
+
+    ctx.fillStyle = 'rgba(0,0,0,0.2)';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 6, cols * scale * 0.38, 6 * scale * 0.25, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    for (var r = 0; r < rows; r++) {
+      var row = sprite[r];
+      for (var c = 0; c < cols; c++) {
+        var ch = row.charAt(c);
+        if (ch !== '.') {
+          ctx.fillStyle = getPetColor(pet.type, ch);
+          ctx.fillRect(px + c * scale, py + r * scale, scale, scale);
+        }
+      }
+    }
+
+    var level = calcLevel(pet.achievements);
+    var badgeText = 'Lv ' + String(level);
+    ctx.font = 'bold 14px sans-serif';
+    var textW = ctx.measureText(badgeText).width;
+    var badgeW = textW + 16;
+    var badgeH = 22;
+    var bx = x - badgeW / 2;
+    var by = py - 30;
+    ctx.fillStyle = 'rgba(20,16,10,0.75)';
+    roundRect(ctx, bx, by, badgeW, badgeH, 10);
+    ctx.fill();
+    ctx.strokeStyle = '#d6a84f';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = '#f5e6b8';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(badgeText, x, by + badgeH / 2 + 1);
+
+    ctx.font = '13px sans-serif';
+    var name = pet.name;
+    if (name.length > 12) { name = name.slice(0, 11) + '…'; }
+    var nameW = ctx.measureText(name).width;
+    var nw = nameW + 14;
+    var nx = x - nw / 2;
+    var ny = y + 10;
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    roundRect(ctx, nx, ny, nw, 20, 8);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(name, x, ny + 10);
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    var rr = r;
+    if (w < 2 * rr) { rr = w / 2; }
+    if (h < 2 * rr) { rr = h / 2; }
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+  }
+
+  function drawEmptyState(ctx, w, h) {
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    roundRect(ctx, w / 2 - 220, h / 2 - 44, 440, 88, 12);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(214,168,79,0.6)';
+    ctx.stroke();
+    ctx.fillStyle = '#f5e6b8';
+    ctx.font = 'bold 22px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('أضف أول حيوان ليبدأ المشهد', w / 2, h / 2 - 8);
+    ctx.font = '14px sans-serif';
+    ctx.fillStyle = '#f2ead8';
+    ctx.fillText('اختر النوع والاسم وعدد الإنجازات من الأعلى', w / 2, h / 2 + 18);
+  }
+
+  function drawScene() {
+    var canvas = getEl('sceneCanvas');
+    var ctx = canvas.getContext('2d');
+    if (!ctx) { return; }
+    var size = getCanvasSize();
+    canvas.width = size.w;
+    canvas.height = size.h;
+    var w = canvas.width;
+    var h = canvas.height;
+
+    ctx.clearRect(0, 0, w, h);
+    drawBackground(ctx, w, h);
+    drawGroundDetails(ctx, w, h);
+
+    if (state.pets.length === 0) {
+      drawEmptyState(ctx, w, h);
+      return;
+    }
+
+    var count = state.pets.length;
+    var scale = 5;
+    if (state.mode === 'line') {
+      if (count > 8) { scale = 4; }
+      if (count > 12) { scale = 3; }
+      var baseY = h - 70;
+      var gap = w / (count + 1);
+      for (var i = 0; i < count; i++) {
+        var bounce = 0;
+        if (state.anim) {
+          bounce = Math.round(Math.sin((state.tick * 0.08) + i * 0.7) * 4);
+        }
+        var x = Math.round(gap * (i + 1));
+        drawPet(ctx, state.pets[i], x, baseY, scale, bounce);
+      }
+    } else {
+      var cols = 4;
+      if (count <= 3) { cols = count; }
+      else if (count <= 6) { cols = 3; }
+      var rowsCount = Math.ceil(count / cols);
+      var rowGap = (h - 140) / Math.max(rowsCount, 1);
+      var startY = 170;
+      scale = 4;
+      if (count > 8) { scale = 3; }
+      for (var j = 0; j < count; j++) {
+        var rowIndex = Math.floor(j / cols);
+        var colIndex = j % cols;
+        var itemsInRow = cols;
+        var remaining = count - (rowIndex * cols);
+        if (remaining < cols) { itemsInRow = remaining; }
+        var xGap = w / (itemsInRow + 1);
+        var px = Math.round(xGap * (colIndex + 1));
+        var py = Math.round(startY + rowIndex * rowGap);
+        var bob = 0;
+        if (state.anim) {
+          bob = Math.round(Math.sin((state.tick * 0.08) + j * 0.9) * 4);
+        }
+        drawPet(ctx, state.pets[j], px, py, scale, bob);
+      }
+    }
+  }
+
+  function tick() {
+    if (state.anim) {
+      state.tick += 1;
+      drawScene();
+    }
+    window.requestAnimationFrame(tick);
+  }
+
+  function downloadDataUrl(dataUrl, filename) {
+    var a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }
+
+  function exportPng() {
+    drawScene();
+    var canvas = getEl('sceneCanvas');
+    try {
+      var url = canvas.toDataURL('image/png');
+      downloadDataUrl(url, 'pixel-pets-scene.png');
+      setMsg('sceneMsg', 'تم تصدير الصورة بنجاح. يمكنك استخدامها أينما شئت.');
+    } catch (err) {
+      setMsg('sceneMsg', 'تعذر تصدير الصورة في هذا المتصفح.');
+    }
+  }
+
+  function exportJson() {
+    var data = {
+      version: 1,
+      mode: state.mode,
+      bg: state.bg,
+      pets: state.pets
+    };
+    var text = JSON.stringify(data, null, 2);
+    var url = 'data:application/json;charset=utf-8,' + encodeURIComponent(text);
+    downloadDataUrl(url, 'pixel-pets-collection.json');
+    setMsg('importMsg', 'تم تصدير المجموعة كملف JSON.');
+  }
+
+  function importJson() {
+    var input = getEl('importFile');
+    var file = input.files && input.files[0];
+    if (!file) {
+      setMsg('importMsg', 'اختر ملف JSON أولاً ثم اضغط استيراد الآن.');
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function (ev) {
+      try {
+        var text = String(ev.target.result || '');
+        var data = JSON.parse(text);
+        if (!data || !data.pets || !data.pets.length && data.pets.length !== 0) {
+          setMsg('importMsg', 'الملف لا يحتوي على مجموعة صالحة.');
+          return;
+        }
+        var incoming = data.pets;
+        if (Object.prototype.toString.call(incoming) !== '[object Array]') {
+          setMsg('importMsg', 'تنسيق الملف غير صحيح.');
+          return;
+        }
+        var nextPets = [];
+        var maxId = 0;
+        for (var i = 0; i < incoming.length; i++) {
+          var item = incoming[i] || {};
+          var type = item.type;
+          if (!PETS_DEF[type]) { type = 'cat'; }
+          var name = String(item.name || '').trim();
+          if (!name) { name = PETS_DEF[type].label + ' ' + String(i + 1); }
+          var ach = normalizeAchievements(item.achievements);
+          var id = Number(item.id);
+          if (!isFinite(id) || id <= 0) { id = i + 1; }
+          id = Math.floor(id);
+          if (id > maxId) { maxId = id; }
+          nextPets.push({ id: id, type: type, name: name, achievements: ach });
+        }
+        state.pets = nextPets;
+        state.nextId = maxId + 1;
+        if (data.mode === 'line' || data.mode === 'yard') {
+          state.mode = data.mode;
+          getEl('sceneMode').value = state.mode;
+        }
+        if (data.bg === 'meadow' || data.bg === 'sunset' || data.bg === 'night' || data.bg === 'beach' || data.bg === 'plain') {
+          state.bg = data.bg;
+          getEl('bgSelect').value = state.bg;
+        }
+        renderList();
+        updateBadge();
+        drawScene();
+        setMsg('importMsg', 'تم استيراد المجموعة بنجاح.');
+        setMsg('sceneMsg', 'تم تحميل المشهد من الملف.');
+      } catch (err) {
+        setMsg('importMsg', 'تعذر قراءة الملف. تأكد أنه ملف JSON صالح.');
+      }
+    };
+    reader.onerror = function () {
+      setMsg('importMsg', 'حدث خطأ أثناء قراءة الملف.');
+    };
+    reader.readAsText(file);
+  }
+
+  function bind() {
+    getEl('addPetBtn').addEventListener('click', addPet);
+    getEl('clearBtn').addEventListener('click', clearScene);
+    getEl('exportPngBtn').addEventListener('click', exportPng);
+    getEl('exportJsonBtn').addEventListener('click', exportJson);
+    getEl('importBtn').addEventListener('click', importJson);
+
+    getEl('sceneMode').addEventListener('change', function (e) {
+      state.mode = e.target.value;
+      drawScene();
+      setMsg('sceneMsg', 'تم تغيير وضع العرض.');
+    });
+
+    getEl('bgSelect').addEventListener('change', function (e) {
+      state.bg = e.target.value;
+      drawScene();
+      setMsg('sceneMsg', 'تم تغيير الخلفية.');
+    });
+
+    getEl('animToggle').addEventListener('change', function (e) {
+      state.anim = e.target.value === 'on';
+      setMsg('sceneMsg', state.anim ? 'تم تفعيل الحركة.' : 'تم إيقاف الحركة.');
+      drawScene();
+    });
+
+    getEl('petName').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        addPet();
+      }
+    });
+  }
+
+  bind();
+  renderList();
+  updateBadge();
+  drawScene();
+  window.requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

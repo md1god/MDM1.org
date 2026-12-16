@@ -210,14 +210,14 @@
       template: templateSelect.value,  
       policyThreshold: policyThreshold.value,  
       score: overallScoreEl.textContent,  
-      flaggedLines: detailsBox.textContent ? detailsBox.textContent.split('\\n') : []  
+      flaggedLines: detailsBox.textContent ? detailsBox.textContent.split('\n') : []  
     };  
     let content, mime, ext;  
     if (format === 'md') {  
-      content = `# تقرير المخاطر\\n\\n` +  
-        `**درجة المخاطر:** ${report.score}\\n\\n` +  
-        `**وصف الطلب:**\\n${report.description}\\n\\n` +  
-        `**الخطوط المرفوعة:**\\n${report.flaggedLines.join('\\n')}\\n`;  
+      content = `# تقرير المخاطر\n\n` +  
+        `**درجة المخاطر:** ${report.score}\n\n` +  
+        `**وصف الطلب:**\n${report.description}\n\n` +  
+        `**الخطوط المرفوعة:**\n${report.flaggedLines.join('\n')}\n`;  
       mime = 'text/markdown';  
       ext = 'md';  
     } else {  

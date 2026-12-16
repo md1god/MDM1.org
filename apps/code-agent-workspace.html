@@ -201,12 +201,12 @@
   searchBtn.addEventListener('click', () => {  
     const query = searchInput.value;  
     if (!query) {searchResults.textContent = 'أدخل نصاً للبحث'; return;}  
-    const lines = projectCode.split('\\n');  
+    const lines = projectCode.split('\n');  
     const results = [];  
     lines.forEach((line, idx) => {  
       if (line.includes(query)) {results.push(`${idx + 1}: ${line}`);}  
     });  
-    searchResults.textContent = results.length ? results.join('\\n') : 'لا توجد نتائج.';  
+    searchResults.textContent = results.length ? results.join('\n') : 'لا توجد نتائج.';  
   });  
   
   // Chat handling  

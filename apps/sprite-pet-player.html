@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>حيوانات بكسلية متحركة - استعراض وتخصيص لحظيًا | MDM1</title>
+<meta name="description" content="استمتع بعرض حيوانات بكسلية متحركة مباشرة على صفحتك، مع إمكانية رفع ملفاتك الخاصة، تعديل الأعمدة والصفوف، ضبط السرعة والحجم، واختيار الاتجاه والخلفية، ثم تنزيل الإعدادات بصيغة JSON.">
+<link rel="canonical" href="https://mdm1.org/apps/sprite-pet-player.html">
+<meta property="og:title" content="حيوانات بكسلية متحركة - استعراض وتخصيص لحظيًا">
+<meta property="og:description" content="استمتع بعرض حيوانات بكسلية متحركة مباشرة على صفحتك، مع إمكانية رفع ملفاتك الخاصة، تعديل الأعمدة والصفوف، ضبط السرعة والحجم، واختيار الاتجاه والخلفية، ثم تنزيل الإعدادات بصيغة JSON.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/sprite-pet-player.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app { direction: rtl; text-align: right; margin:1rem; }  
+.app .row { margin-bottom:0.5rem; align-items:center; }  
+.app label { margin-left:0.5rem; min-width:6rem; }  
+.app .input { max-width:6rem; }  
+#previewCanvas { background:var(--dark); border:1px solid var(--gold-dim); }</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "SpriteBuddy", "url": "https://mdm1.org/apps/sprite-pet-player.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف أضيف صورة بكسلات خاصة بي؟", "acceptedAnswer": {"@type": "Answer", "text": "استخدم زر \"رفع ملف بكسلات\" واختر ملفًا بصيغة JSON يحتوي على مصفوفة من روابط data URL للصور. سيُحمَّل الملف تلقائيًا."}}, {"@type": "Question", "name": "ما هو الحد الأقصى للأعمدة والصفوف؟", "acceptedAnswer": {"@type": "Answer", "text": "لا توجد حدود صريحة، لكن الحفاظ على أعداد معقولة (≤64) يضمن سلاسة العرض."}}, {"@type": "Question", "name": "هل يمكن تغيير اتجاه الحركة بعد بدء العرض؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، غيّر خيار \"الاتجاه\" ثم اضغط \"ابدأ\" مرة أخرى لتطبيق التغيّر."}}, {"@type": "Question", "name": "هل يمكنني حفظ إعداداتي لاستخدامها لاحقًا؟", "acceptedAnswer": {"@type": "Answer", "text": "استخدم زر \"تنزيل JSON\" للحصول على ملف يحتوي على كل الإعدادات والصور لتستوردها في أي وقت."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">SpriteBuddy</h1>
+  <p class="page-sub">استمتع بعرض حيوانات بكسلية متحركة مباشرة على صفحتك، مع إمكانية رفع ملفاتك الخاصة، تعديل الأعمدة والصفوف، ضبط السرعة والحجم، واختيار الاتجاه والخلفية، ثم تنزيل الإعدادات بصيغة JSON.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><p>يمكنك مشاهدة حيوانات بكسلية متحركة وتخصيصها بسهولة عبر هذا التطبيق. يتيح لك اختيار عينات مدمجة أو رفع ملف بكسلات خاص بك، ثم تحديد عدد الأعمدة والصفوف وعدد الإطارات لتجربة الحركة المطلوبة. يتحكم التطبيق في سرعة العرض، حجم الصورة، اتجاه الحركة، ولون الخلفية لتتناسب مع تصميم صفحتك. بعد ضبط الإعدادات، يمكنك معاينة الحركة في الوقت الحقيقي، ثم تنزيل ملف JSON يحتوي على كل الإعدادات وصورة المعاينة لاستخدامها لاحقًا في مشاريعك أو مشاركتها مع الآخرين.</p>
+
+<div class="app card">
+  <div class="row">
+    <label for="sampleSelect">العينة</label>
+    <select id="sampleSelect" class="input">
+      <option value="none">— اختر —</option>
+      <option value="cat">قطة</option>
+      <option value="dog">كلب</option>
+    </select>
+  </div>
+
+  <div class="row">
+    <label for="fileUpload">رفع ملف بكسلات</label>
+    <input type="file" id="fileUpload" accept=".json,.txt,.png" class="input">
+  </div>
+
+  <div class="row">
+    <label for="colsInput">الأعمدة</label>
+    <input type="number" id="colsInput" min="1" value="4" class="input">
+    <label for="rowsInput">الصفوف</label>
+    <input type="number" id="rowsInput" min="1" value="4" class="input">
+    <label for="framesInput">الإطارات</label>
+    <input type="number" id="framesInput" min="1" value="4" class="input">
+  </div>
+
+  <div class="row">
+    <label for="speedInput">السرعة (ms)</label>
+    <input type="number" id="speedInput" min="50" step="10" value="200" class="input">
+    <label for="sizeInput">الحجم (px)</label>
+    <input type="number" id="sizeInput" min="16" step="4" value="64" class="input">
+  </div>
+
+  <div class="row">
+    <label for="directionSelect">الاتجاه</label>
+    <select id="directionSelect" class="input">
+      <option value="right">يمين</option>
+      <option value="left">يسار</option>
+      <option value="up">فوق</option>
+      <option value="down">تحت</option>
+    </select>
+    <label for="bgColorInput">لون الخلفية</label>
+    <input type="color" id="bgColorInput" value="#000000" class="input">
+  </div>
+
+  <div class="row">
+    <button id="startBtn" class="button">ابدأ</button>
+    <button id="stopBtn" class="button sec">إيقاف</button>
+    <button id="exportBtn" class="button">تنزيل JSON</button>
+    <a id="downloadLink" style="display:none;"></a>
+  </div>
+
+  <div class="row" style="justify-content:center; margin-top:1rem;">
+    <canvas id="previewCanvas" width="256" height="256" class="out"></canvas>
+  </div>
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف أضيف صورة بكسلات خاصة بي؟</h3><p>استخدم زر &quot;رفع ملف بكسلات&quot; واختر ملفًا بصيغة JSON يحتوي على مصفوفة من روابط data URL للصور. سيُحمَّل الملف تلقائيًا.</p><h3>ما هو الحد الأقصى للأعمدة والصفوف؟</h3><p>لا توجد حدود صريحة، لكن الحفاظ على أعداد معقولة (≤64) يضمن سلاسة العرض.</p><h3>هل يمكن تغيير اتجاه الحركة بعد بدء العرض؟</h3><p>نعم، غيّر خيار &quot;الاتجاه&quot; ثم اضغط &quot;ابدأ&quot; مرة أخرى لتطبيق التغيّر.</p><h3>هل يمكنني حفظ إعداداتي لاستخدامها لاحقًا؟</h3><p>استخدم زر &quot;تنزيل JSON&quot; للحصول على ملف يحتوي على كل الإعدادات والصور لتستوردها في أي وقت.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="canvas-noise-forge.html" style="color:var(--gold-bright);font-weight:700">مولد تدرجات وقوام ضوضاء متحركة</a><span style="opacity:.75"> — أنشئ تدرجات لونية، وقوام ضوضاء مولد، وخلفيات متحركة داخل المتصفح مع تصدير PNG وكود CSS جاهز للتطبيق التجاري…</span></li><li style="margin:.5rem 0"><a href="commit-story-card.html" style="color:var(--gold-bright);font-weight:700">تحويل إحصاءات البرمجة إلى قصة متحركة</a><span style="opacity:.75"> — تُحوّل إحصاءاتك البرمجية إلى قصة متحركة قابلة للتمرير تُظهر إجمالي الالتزامات، أطول سلسلة أيام، اللغات…</span></li><li style="margin:.5rem 0"><a href="conversation-language-practice.html" style="color:var(--gold-bright);font-weight:700">تدريب المحادثة مع شخصية كروية متحركة وتحسين النطق</a><span style="opacity:.75"> — تطبيق محادثة تفاعلي يتيح للمستخدمين التدرب على النطق عبر حوار مباشر مع شخصية كروية متحركة، يستخدم الميكروفون…</span></li><li style="margin:.5rem 0"><a href="sql-review-policy-checker.html" style="color:var(--gold-bright);font-weight:700">أداة فحص استعلامات SQL في المتصفح مع تقارير الأمان والامتثال</a><span style="opacity:.75"> — فحص استعلامات SQL مباشرةً في المتصفح، الحصول على تقارير تفصيلية حول المخاطر، تطبيق سياسات الصلاحيات، وتسجيل…</span></li><li style="margin:.5rem 0"><a href="star-trail-keogram.html" style="color:var(--gold-bright);font-weight:700">أداة إنشاء مسارات نجوم وسماوات من لقطاتك وتحوّل عين السمكة…</a><span style="opacity:.75"> — ارفع مجموعة صور أو مقطع فيديو لتوليد صورة مسار نجوم مدمجة وصورة كيوغرام تُظهر تغير السماء، كما يمكنك تحويل…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-16 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+const sampleSelect=document.getElementById('sampleSelect');  
+const fileUpload=document.getElementById('fileUpload');  
+const colsInput=document.getElementById('colsInput');  
+const rowsInput=document.getElementById('rowsInput');  
+const framesInput=document.getElementById('framesInput');  
+const speedInput=document.getElementById('speedInput');  
+const sizeInput=document.getElementById('sizeInput');  
+const directionSelect=document.getElementById('directionSelect');  
+const bgColorInput=document.getElementById('bgColorInput');  
+const startBtn=document.getElementById('startBtn');  
+const stopBtn=document.getElementById('stopBtn');  
+const exportBtn=document.getElementById('exportBtn');  
+const downloadLink=document.getElementById('downloadLink');  
+const canvas=document.getElementById('previewCanvas');  
+const ctx=canvas.getContext('2d');  
+
+let frames=[];  
+let currentIndex=0;  
+let timer=null;  
+
+function clearCanvas(){  
+  ctx.fillStyle=bgColorInput.value;  
+  ctx.fillRect(0,0,canvas.width,canvas.height);  
+}  
+
+function drawCurrent(){  
+  clearCanvas();  
+  if(frames.length===0) return;  
+  const img=frames[currentIndex];  
+  const size=parseInt(sizeInput.value,10);  
+  ctx.drawImage(img,0,0,size,size);  
+}  
+
+function startAnimation(){  
+  if(timer) clearInterval(timer);  
+  const interval=parseInt(speedInput.value,10);  
+  timer=setInterval(()=>{  
+    currentIndex=(currentIndex+1)%frames.length;  
+    drawCurrent();  
+  },interval);  
+}  
+
+function stopAnimation(){  
+  if(timer){ clearInterval(timer); timer=null; }  
+}  
+
+function loadSample(name){  
+  frames=[];  
+  const size=parseInt(sizeInput.value,10);  
+  const colors=name==='cat' ? ['#ffcc00','#ff9900','#ff6600','#ff3300'] : ['#6699ff','#3366ff','#0033ff','#0000ff'];  
+  colors.forEach(col=>{  
+    const img=document.createElement('canvas');  
+    img.width=size; img.height=size;  
+    const ic=img.getContext('2d');  
+    ic.fillStyle=col; ic.fillRect(0,0,size,size);  
+    const image=new Image();  
+    image.src=img.toDataURL();  
+    frames.push(image);  
+  });  
+  currentIndex=0; drawCurrent();  
+}  
+
+function handleFile(file){  
+  const reader=new FileReader();  
+  reader.onload=function(e){  
+    try{  
+      const data=JSON.parse(e.target.result);  
+      if(Array.isArray(data.frames)){  
+        frames=[];  
+        const size=parseInt(sizeInput.value,10);  
+        data.frames.forEach(src=>{  
+          const img=new Image();  
+          img.src=src;  
+          frames.push(img);  
+        });  
+        currentIndex=0; drawCurrent();  
+      }  
+    }catch(err){ console.error('ملف غير صالح'); }  
+  };  
+  reader.readAsText(file);  
+}  
+
+sampleSelect.addEventListener('change',()=>{  
+  const val=sampleSelect.value;  
+  if(val!=='none') loadSample(val);  
+});  
+
+fileUpload.addEventListener('change',()=>{  
+  const file=fileUpload.files[0];  
+  if(file) handleFile(file);  
+});  
+
+bgColorInput.addEventListener('input',drawCurrent);  
+sizeInput.addEventListener('input',()=>{ drawCurrent(); });  
+
+startBtn.addEventListener('click',()=>{  
+  if(frames.length===0) return;  
+  startAnimation();  
+});  
+
+stopBtn.addEventListener('click',stopAnimation);  
+
+exportBtn.addEventListener('click',()=>{  
+  const settings={  
+    cols:parseInt(colsInput.value,10),  
+    rows:parseInt(rowsInput.value,10),  
+    frames:frames.map(img=>img.src),  
+    speed:parseInt(speedInput.value,10),  
+    size:parseInt(sizeInput.value,10),  
+    direction:directionSelect.value,  
+    background:bgColorInput.value  
+  };  
+  const blob=new Blob([JSON.stringify(settings,null,2)],{type:'application/json'});  
+  const url=URL.createObjectURL(blob);  
+  downloadLink.href=url;  
+  downloadLink.download='animation.json';  
+  downloadLink.click();  
+  setTimeout(()=>URL.revokeObjectURL(url),5000);  
+});
+</script>
+</body>
+</html>

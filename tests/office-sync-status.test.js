@@ -103,6 +103,93 @@ test('existing devices with a saved empty relay adopt the shipped default on loa
   assert.ok(cleanAt > 0 && adoptAt > cleanAt, 'dead URL is cleared before the shipped default is adopted');
 });
 
+test('a saved endpoint that is not a URL is a relay problem, not "configured"', () => {
+  /* Found live: syncUrl held "MD1office", so every push went to a relative
+     path that answered HTTP 405 while the panel looked healthy. */
+  const o = makeState({ syncEnabled: true, relayUrl: '', syncUrl: 'MD1office', syncVersion: 0 }, { secrets: { syncSecret: 's' }, googleReady: true });
+  const info = o.info();
+  assert.equal(info.endpoint, 'MD1office');
+  assert.equal(info.reason, 'relay');
+  assert.equal(info.configured, false);
+  assert.match(info.nextStep, /ليس رابطًا صالحًا/);
+  assert.match(info.nextStep, /office-relay\.dido599999\.workers\.dev/);
+});
+
+test('a locked vault asks for the password only, never to retype the saved secret', () => {
+  const o = makeState({ syncEnabled: true, relayUrl: 'https://example.test/relay', syncUrl: '' }, { vaultLocked: true, googleReady: true });
+  const info = o.info();
+  assert.equal(info.reason, 'vault');
+  assert.match(info.nextStep, /افتح الخزنة بكلمة المرور/);
+  assert.ok(!/أدخل سر المزامنة مرة واحدة/.test(info.nextStep), 'the secret already lives in the vault');
+});
+
+test('a failed last attempt stays visible even when everything is configured', () => {
+  const settings = { syncEnabled: true, relayUrl: 'https://example.test/relay', syncUrl: '',
+    syncVersion: 0, lastSyncAt: '', lastSyncError: 'HTTP 405' };
+  const o = makeState(settings, { secrets: { syncSecret: 's' }, googleReady: true });
+  const info = o.info();
+  assert.equal(info.configured, true);
+  assert.match(info.warning, /HTTP 405/);
+  assert.match(o.line(), /فشلت/);
+  assert.match(o.line(), /HTTP 405/);
+});
+
+test('a successful sync clears the warning', () => {
+  const settings = { syncEnabled: true, relayUrl: 'https://example.test/relay', syncUrl: '',
+    syncVersion: 9, lastSyncAt: new Date().toISOString(), lastSyncError: '' };
+  const o = makeState(settings, { secrets: { syncSecret: 's' }, googleReady: true });
+  assert.equal(o.info().warning, '');
+  assert.match(o.line(), /الإصدار 9/);
+});
+
+test('the fixed banner re-renders on vault and sync changes', () => {
+  const ui = fs.readFileSync('office/standalone-ui.part.js', 'utf8');
+  assert.match(ui, /addEventListener\('mdm1-vault-change', renderSyncBanner\)/);
+  assert.match(ui, /addEventListener\('mdm1-sync-status', renderSyncBanner\)/);
+  const coreSrc = fs.readFileSync('office/standalone-core.part.js', 'utf8');
+  assert.match(coreSrc, /dispatchEvent\(new Event\('mdm1-sync-status'\)\)/);
+});
+
+test('banner listeners are registered before any boot step that can throw', () => {
+  /* Found live on pwa200: boot rendered the banner while the vault was still
+     locked and never listened for the later unlock, so the strip kept saying
+     "vault locked" while sync was configured and working. Registration must
+     come before buildLockScreen/autoUnlock and the first render. */
+  const ui = fs.readFileSync('office/standalone-ui.part.js', 'utf8');
+  const bootAt = ui.indexOf('function boot()');
+  assert.ok(bootAt > 0, 'boot found');
+  const bootBody = ui.slice(bootAt, bootAt + 2500);
+  const listenAt = bootBody.indexOf("addEventListener('mdm1-vault-change', renderSyncBanner)");
+  const lockAt = bootBody.indexOf('buildLockScreen()');
+  const renderAt = bootBody.indexOf('renderSyncBanner()');
+  assert.ok(listenAt > 0 && lockAt > listenAt, 'vault-change listener registered before buildLockScreen');
+  assert.ok(renderAt > listenAt, 'first banner render happens after registration');
+  assert.match(bootBody, /caught|catch \(e\) \{ console\.warn\('Sync banner initial render failed:/);
+});
+
+test('the banner is repainted once the boot chain settles', () => {
+  const ui = fs.readFileSync('office/standalone-ui.part.js', 'utf8');
+  const afterPull = ui.slice(ui.indexOf('Office secure sync pull failed'));
+  assert.match(afterPull.slice(0, 1200), /try \{ renderSyncBanner\(\); \} catch \(e\) \{\}/);
+});
+
+test('auto-lock re-checks device-recall and never forgets the remembered key', () => {
+  const coreSrc = fs.readFileSync('office/standalone-core.part.js', 'utf8');
+  const touchAt = coreSrc.indexOf('function vaultTouch()');
+  assert.ok(touchAt > 0, 'vaultTouch found');
+  const touchBody = coreSrc.slice(touchAt, coreSrc.indexOf('function vaultWipe()', touchAt));
+  assert.match(touchBody, /if \(settings\.vaultRemember \|\| !runtimeVault\.key\) return;/);
+  assert.ok(!/forgetVaultKey\(\)/.test(touchBody), 'auto-lock must not delete a remembered key another session stored');
+});
+
+test('turning device-recall on disarms a pending auto-lock', () => {
+  const coreSrc = fs.readFileSync('office/standalone-core.part.js', 'utf8');
+  const at = coreSrc.indexOf('function setVaultRemember(enabled)');
+  assert.ok(at > 0, 'setVaultRemember found');
+  const body = coreSrc.slice(at, coreSrc.indexOf('function vaultStatus()', at));
+  assert.match(body, /clearTimeout\(vaultTimer\)/);
+});
+
 test('the enable toggle gates the sync engine, not only the status label', () => {
   /* Found live: syncConfigured ignored syncEnabled, so auto-push/polling kept
      running after the user disabled sync in Settings. */

@@ -54,6 +54,12 @@ def plans():
         reg = json.loads((ROOT / "pages-registry.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return []
+    # Quarantined pages (data/excluded-pages.json) stay out of the directory,
+    # like every other index (pages index, catalog, sitemap).
+    try:
+        excluded = {Path(e["path"]).stem for e in json.loads((ROOT / "data" / "excluded-pages.json").read_text(encoding="utf-8"))["excluded"]}
+    except (OSError, ValueError, KeyError):
+        excluded = set()
     out = []
     for e in reg:
         if e.get("kind") == "tool":
@@ -63,6 +69,8 @@ def plans():
             continue
         t = (e.get("title") or "").strip()
         name = t.split(" — ")[0].strip()
+        if num in excluded:
+            continue
         if name and (ROOT / "pages" / f"{num}.html").exists():
             out.append((num, name))
     return sorted(out, key=lambda x: (x[1].lower(), x[0]))

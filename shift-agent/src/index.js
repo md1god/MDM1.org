@@ -13,7 +13,9 @@ import { createStore } from './store.js';
 import { scoutOnce, FALLBACK_IDEAS } from './scout.js';
 import { generate, hasAnyProvider } from './ai.js';
 import { checkSite, checkText, alertText, subscribe, sendVerification, sendEmail, weeklyReportText, newId } from './sitecheck.js';
-import { sendMessage, answerCallback, verdictKeyboard, parseCallback, escapeHtml, telegramConfigured } from './telegram.js';
+import { sendMessage, answerCallback, verdictKeyboard, parseCallback, escapeHtml, telegramConfigured, telegramNotify } from './telegram.js';
+import { parseRawEmail, processEmail, replySubjectOf } from './email.js';
+import { healthTick, runHealthChecks } from './health.js';
 import { nextCheckVerdict, siteStatusLabel, toIsoDay, hostFromUrl, collapse, tagsToText } from './util.js';
 
 const ALLOWED_ORIGINS = new Set(['https://mdm1.org', 'https://www.mdm1.org']);
@@ -68,7 +70,7 @@ async function readJson(request) {
 function missingSecrets(env) {
   const names = ['GROQ_API_KEY', 'GEMINI_API_KEY', 'CEREBRAS_API_KEY', 'MISTRAL_API_KEY', 'OPENROUTER_API_KEY', 'GITHUB_MODELS_TOKEN'];
   const missing = names.filter((n) => !env[n]);
-  if (!telegramConfigured(env)) missing.push('TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID');
+  if (!telegramConfigured(env)) missing.push('TELEGRAM_* or MDM1_NOTIFY_*');
   if (!env.TELEGRAM_WEBHOOK_SECRET) missing.push('TELEGRAM_WEBHOOK_SECRET');
   if (!env.SITECHECK_EMAIL && !env.RESEND_API_KEY) missing.push('SITECHECK_EMAIL binding or RESEND_API_KEY');
   if (!env.SHIFT_AGENT_SECRET) missing.push('SHIFT_AGENT_SECRET');
@@ -101,6 +103,9 @@ export function buildDailyReport({ stats, leads, runs, now = new Date() }) {
   }
   lines.push('');
   lines.push(`<b>الأرقام</b> · فرص: ${stats.leads || 0} · ردود جاهزة: ${stats.queued || 0} · منشورة: ${stats.posted || 0} · مواقع مراقبة: ${stats.sites || 0}`);
+  if (stats.emailsDrafted > 0) {
+    lines.push(`✉️ إيميلات بانتظار موافقتك على الرد: ${stats.emailsDrafted} (راجع رسائل تيليجرام أو اسأل الإدارة)`);
+  }
   lines.push('الإيراد المؤكد: 0 USD (لا تُسجَّل دفعة قبل تأكيدها من PayPal).');
   if (runs && runs[0] && runs[0].errors) {
     lines.push('مصادر تعذّر قراءتها: ' + escapeHtml(String(runs[0].errors).slice(0, 180)));
@@ -136,6 +141,67 @@ async function applyDecision(store, leadId, decision) {
   await store.updateLead(leadId, { status: 'skipped', reason: 'skipped by owner' });
   if (reply) await store.markReply(reply.id, 'skipped', 'skipped by owner', null);
   return { ok: true, skipped: true, lead };
+}
+
+/* Email approval is the ONLY path that sends a client reply. Approve sends
+ * the stored draft; skip stores the decision. The sitecheck confirmation
+ * mail is the single automatic exception (its own subscription flow). */
+async function decideEmail(env, store, emailId, decision) {
+  const row = await store.getEmail(emailId);
+  if (!row) return { ok: false, error: 'email not found' };
+  const now = new Date().toISOString();
+  if (decision === 'skip') {
+    await store.updateEmail(emailId, { status: 'skipped', decided_at: now, detail: 'skipped by owner' });
+    return { ok: true, skipped: true };
+  }
+  if (row.status === 'sent') return { ok: true, alreadySent: true };
+  if (!row.draft) return { ok: false, error: 'no draft stored for this email' };
+  if (!row.from_addr) return { ok: false, error: 'no sender address stored' };
+  const sent = await sendEmail(env, {
+    to: row.from_addr,
+    subject: replySubjectOf(row.subject),
+    text: row.draft,
+  });
+  if (sent.ok) {
+    await store.updateEmail(emailId, { status: 'sent', decided_at: now, sent_at: now, detail: 'sent via ' + (sent.via || 'provider') });
+    return { ok: true, sent: true, via: sent.via || '' };
+  }
+  const why = String(sent.error || sent.skipped || 'send failed').slice(0, 180);
+  await store.updateEmail(emailId, { status: 'drafted', decided_at: now, detail: 'send failed: ' + why });
+  return { ok: false, error: why };
+}
+
+function aiFor(env) {
+  return hasAnyProvider(env) ? { generate: (prompt, opts) => generate(env, prompt, opts) } : null;
+}
+
+async function handleInboundEmail(message, env, ctx) {
+  const store = createStore(env.DB);
+  /* Delivery preservation first, exactly as the routing rule did before:
+     the owner's Gmail copy must arrive even if processing below fails. */
+  const forwardTo = env.EMAIL_FORWARD_TO || 'dido599999@gmail.com';
+  if (typeof message.forward === 'function') {
+    try {
+      await message.forward(forwardTo);
+    } catch (e) {
+      console.log(JSON.stringify({ evt: 'email_forward_failed', error: String((e && e.message) || e).slice(0, 200) }));
+    }
+  }
+  ctx.waitUntil((async () => {
+    try {
+      const raw = await new Response(message.raw).text();
+      const parsed = parseRawEmail(raw);
+      if (!parsed.from) parsed.from = String(message.from || '');
+      if (!parsed.to) parsed.to = String(message.to || '');
+      await processEmail(parsed, {
+        store,
+        ai: aiFor(env),
+        notify: (text, keyboard) => sendMessage(env, text, keyboard),
+      });
+    } catch (e) {
+      console.log(JSON.stringify({ evt: 'email_process_failed', error: String((e && e.message) || e).slice(0, 200) }));
+    }
+  })());
 }
 
 async function siteTick(env, store) {
@@ -258,6 +324,7 @@ export default {
         service: 'shift-agent',
         ai: hasAnyProvider(env),
         telegram: telegramConfigured(env),
+        telegramNotify: telegramNotify(env),
         sitecheckEmail: !!(env.SITECHECK_EMAIL || env.RESEND_API_KEY),
       }, 200, origin);
     }
@@ -282,7 +349,13 @@ export default {
       if (update.callback_query) {
         const q = update.callback_query;
         const parsedCb = parseCallback(q.data);
-        if (parsedCb) {
+        if (parsedCb && parsedCb.kind === 'email') {
+          const res = await decideEmail(env, store, parsedCb.emailId, parsedCb.action);
+          const label = parsedCb.action === 'approve'
+            ? (res.sent ? 'تم إرسال الرد ✅' : (res.ok ? 'تمت الموافقة' : 'تعذّر الإرسال: ' + String(res.error || '').slice(0, 100)))
+            : 'تم التخطي ⏭';
+          await answerCallback(env, q.id, res.ok || parsedCb.action === 'skip' ? label : 'لم أجد الرسالة');
+        } else if (parsedCb) {
           const res = await applyDecision(store, parsedCb.leadId, parsedCb.action);
           await answerCallback(env, q.id, res.ok ? (parsedCb.action === 'approve' ? 'تمت الموافقة' : 'تم التخطي') : 'لم أجد الفرصة');
         } else {
@@ -339,6 +412,45 @@ export default {
       const res = await applyDecision(store, String(body.id || ''), body.decision === 'skip' ? 'skip' : 'approve');
       return json(res, res.ok ? 200 : 404);
     }
+    if (action === 'email_test') {
+      /* Synthetic inbound mail through the real pipeline (secret-gated).
+         Proves parsing/classification/drafting without sending anything. */
+      const msg = {
+        from: String(body.from || 'client@example.com'),
+        fromName: String(body.fromName || ''),
+        to: String(body.to || 'info@mdm1.org'),
+        subject: String(body.subject || ''),
+        body: String(body.body || ''),
+        date: new Date().toISOString(),
+        messageId: String(body.messageId || ''),
+        inReplyTo: String(body.inReplyTo || ''),
+        references: String(body.references || ''),
+        listUnsubscribe: Boolean(body.listUnsubscribe),
+        headers: {},
+      };
+      const out = await processEmail(msg, {
+        store,
+        ai: aiFor(env),
+        notify: (text, keyboard) => sendMessage(env, text, keyboard),
+      });
+      return json({ ok: true, result: out });
+    }
+    if (action === 'email_decision') {
+      const res = await decideEmail(env, store, String(body.id || ''), body.decision === 'skip' ? 'skip' : 'approve');
+      return json(res, res.ok ? 200 : 404);
+    }
+    if (action === 'email_list') {
+      const items = await store.listEmails(String(body.status || ''), Math.min(Number(body.limit) || 10, 50));
+      return json({ ok: true, items });
+    }
+    if (action === 'health') {
+      return json({ ok: true, results: await runHealthChecks(env, store) });
+    }
+    if (action === 'health_tick') {
+      const result = await healthTick(env, store, { notify: (text, keyboard) => sendMessage(env, text, keyboard) });
+      const { results, ...summary } = result;
+      return json({ ok: true, result: summary, health: results });
+    }
     if (action === 'run') {
       const run = await runScout(env, store);
       return json({ ok: true, run });
@@ -377,11 +489,21 @@ export default {
     if (minute === 0 && hour === 8 && day === 1) {
       ctx.waitUntil(weeklyTick(env, store).catch((e) => console.log(JSON.stringify({ evt: 'weekly_failed', error: String((e && e.message) || e).slice(0, 200) }))));
     }
+    if (minute === 30 && hour % 6 === 0) {
+      /* Connector health every 6 hours; also the Hugging Face wake ping. */
+      ctx.waitUntil(healthTick(env, store, { notify: (text, keyboard) => sendMessage(env, text, keyboard) })
+        .catch((e) => console.log(JSON.stringify({ evt: 'health_failed', error: String((e && e.message) || e).slice(0, 200) }))));
+    }
+  },
+
+  /* Cloudflare Email Routing -> this Worker (rule on info@mdm1.org). */
+  async email(message, env, ctx) {
+    await handleInboundEmail(message, env, ctx);
   },
 };
 
 export const _internals = {
-  buildDailyReport, applyDecision, runScout, siteTick, weeklyTick, missingSecrets, sameSecret, hostFromUrl,
+  buildDailyReport, applyDecision, decideEmail, runScout, siteTick, weeklyTick, missingSecrets, sameSecret, hostFromUrl,
 };
 
 export { missingSecrets, sameSecret };

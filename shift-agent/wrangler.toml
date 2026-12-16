@@ -6,7 +6,10 @@ workers_dev = true
 # Non-secret configuration only. Credentials are Worker secrets.
 [vars]
 SITECHECK_PUBLIC_URL = "https://mdm1.org"
-SITECHECK_FROM = "sitecheck@mdm1.org"
+SITECHECK_FROM = "info@mdm1.org"
+EMAIL_FORWARD_TO = "dido599999@gmail.com"
+MDM1_NOTIFY_URL = "https://mdm1-mcp.dido599999.workers.dev/notify"
+SPACE_HEALTH_URL = ""
 MAX_AUTO_REPLIES_PER_DAY = "5"
 AI_ORDER = "groq,gemini,cerebras,mistral,openrouter,workers-ai,github-models"
 
@@ -19,13 +22,18 @@ migrations_dir = "migrations"
 [triggers]
 # One trigger only: the Workers Free plan allows five cron triggers per account.
 # Dispatch (UTC minutes): :00 every 4h scout, :12 hourly checks, 09:00 daily report,
-# Monday 08:00 weekly reports.
+# Monday 08:00 weekly reports, :30 every 6h connector health (+ HF Space wake ping).
 crons = [
   "*/15 * * * *"
 ]
 
 [ai]
 binding = "AI"
+
+# Internal call to mdm1-mcp /notify (same-account workers.dev fetches can 404).
+[[services]]
+binding = "MDM1_NOTIFY"
+service = "mdm1-mcp"
 
 [observability]
 enabled = true
