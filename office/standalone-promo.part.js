@@ -30,6 +30,7 @@
     { id: 'devto', name: 'DEV.to', icon: '👩‍💻' },
     { id: 'github', name: 'GitHub — Pull Requests', icon: '🐙' },
     { id: 'pinterest', name: 'Pinterest', icon: '📌' },
+    { id: 'snapchat', name: 'سناب شات', icon: '👻' },
     { id: 'tumblr', name: 'Tumblr', icon: '📝' },
     { id: 'email', name: 'بريد إلكتروني', icon: '✉️' }
   ];
@@ -196,6 +197,7 @@
     if (id === 'tumblr') return 'https://www.tumblr.com/widgets/share/tool?canonicalUrl=' + e(u) + '&caption=' + e(text);
     if (id === 'email') return 'mailto:?subject=' + e(t0) + '&body=' + e(text);
     if (id === 'youtube') return 'https://studio.youtube.com/';
+    if (id === 'snapchat') return 'https://www.snapchat.com/web';
     if (id === 'tiktok') return 'https://www.tiktok.com/upload';
     if (id === 'instagram') return 'https://www.instagram.com/';
     return '';

@@ -21,7 +21,7 @@ test('GitHub promo text falls back to the LinkedIn/Facebook copy', () => {
 });
 
 test('the daily pack generator requires and appends links to a github text', () => {
-  assert.match(generator, /REQUIRED = \["x", "linkedin", "facebook", "telegram", "instagram", "github", "offer", "outreach"\]/);
+  assert.match(generator, /REQUIRED = \["x", "linkedin", "facebook", "telegram", "instagram", "github", "reddit", "offer", "outreach"\]/);
   assert.match(generator, /"github": "%s\\n\\n%s\\n\\nجرّبه مجاناً على mdm1\.org\." % \(t, d\)/);
-  assert.match(generator, /for k in \("linkedin", "facebook", "telegram", "instagram", "github"\):/);
+  assert.match(generator, /for k in \("linkedin", "facebook", "telegram", "instagram", "github", "reddit"\):/);
 });

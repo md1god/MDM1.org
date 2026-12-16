@@ -87,10 +87,17 @@ def captions(facts, slug):
     url = f"{SITE}/apps/{slug}.html"
     base = f"{title}\n\n{desc}\n\n{url}" if desc else f"{title}\n\n{url}"
     tags = "\n\n#MDM1 #أدوات #تطبيقات_ويب"
+    home = "\n\nhttps://mdm1.org\nhttps://md1usd.com"
     return {
-        "tiktok": (base + tags)[:2200],
-        "instagram": (base + tags)[:2200],
-        "threads": (base + "\n\n#MDM1")[:500],
+        "tiktok": (base + tags + home)[:2200],
+        "instagram": (base + tags + home)[:2200],
+        "threads": (base + "\n\n#MDM1" + home)[:500],
+        "snapchat": (title + "\n" + url)[:250],
+        "youtube": {
+            "title": (title + " | MDM1")[:95],
+            "description": (desc + "\n\n" + url + home)[:4500],
+            "tags": ["MDM1", "أدوات", "تطبيقات ويب"] + [w for w in slug.split("-") if len(w) > 2][:5],
+        },
     }
 
 

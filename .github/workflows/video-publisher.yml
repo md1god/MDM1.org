@@ -1,0 +1,87 @@
+# Daily promo video: plan -> render -> publish to the platforms whose owner
+# session is configured. Everything is free (Playwright, edge-tts, ffmpeg).
+# A missing session is a skip with a note, never a failure; one video per day
+# per platform is enforced by data/video-publish-state.json.
+name: Daily promo video
+
+on:
+  schedule:
+    - cron: '30 8 * * *'   # daily, 10:30 Cairo
+  workflow_dispatch:
+    inputs:
+      slug:
+        description: 'app slug (empty = newest app)'
+        type: string
+        default: ''
+      dry_run:
+        description: 'plan only, render and post nothing'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: video-publisher
+  cancel-in-progress: false
+
+jobs:
+  video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SLUG: ${{ inputs.slug }}
+      DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
+      TIKTOK_STORAGE_STATE_B64: ${{ secrets.TIKTOK_STORAGE_STATE_B64 }}
+      INSTAGRAM_STORAGE_STATE_B64: ${{ secrets.INSTAGRAM_STORAGE_STATE_B64 }}
+      THREADS_STORAGE_STATE_B64: ${{ secrets.THREADS_STORAGE_STATE_B64 }}
+      YOUTUBE_STORAGE_STATE_B64: ${{ secrets.YOUTUBE_STORAGE_STATE_B64 }}
+      SNAPCHAT_STORAGE_STATE_B64: ${{ secrets.SNAPCHAT_STORAGE_STATE_B64 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: Install the free media tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-noto-core >/dev/null
+          pip install --quiet pillow edge-tts playwright arabic-reshaper python-bidi
+          python -m playwright install --with-deps chromium
+      - name: Write today's plan (app, scenes, captions, agent prompt)
+        id: plan
+        run: |
+          python scripts/video_daily.py --slug "$SLUG" --plan
+          echo "file=$(ls -t data/video-plan-*.json | head -1)" >> "$GITHUB_OUTPUT"
+          python scripts/video_daily.py --slug "$SLUG" --prompt > "$RUNNER_TEMP/agent-prompt.txt" || true
+      - name: Render the vertical video
+        if: env.DRY_RUN != '1'
+        run: |
+          mkdir -p "$RUNNER_TEMP/video"
+          python scripts/promo_video.py --slug "$SLUG" --outdir "$RUNNER_TEMP/video"
+      - name: Publish to the configured platforms
+        if: env.DRY_RUN != '1'
+        run: |
+          python scripts/video_publish.py --plan "${{ steps.plan.outputs.file }}" --video "$RUNNER_TEMP/video/promo.mp4"
+      - name: Keep the one-video-a-day state on main
+        if: env.DRY_RUN != '1'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git add data/video-publish-state.json
+          if git diff --cached --quiet; then echo "nothing to record"; exit 0; fi
+          git config user.name "MD1 Bot"; git config user.email "action@github.com"
+          git commit -m "Video publish state: $(date -u +%F)"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          gh workflow run deploy.yml || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: daily-video
+          path: |
+            ${{ runner.temp }}/video/promo.mp4
+            ${{ runner.temp }}/video/captions.txt
+            ${{ runner.temp }}/agent-prompt.txt
+          if-no-files-found: warn
