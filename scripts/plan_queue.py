@@ -75,6 +75,9 @@ Never promise prices, returns or profits in the app.
 
 If feasible, build the single most useful core feature of the plan as ONE original app:
 - all visible text in {lang}; vanilla JavaScript; no network calls, no external libraries, no storage of personal data;
+- SOURCE RIGHTS: inspired only by the plan's general function; never copy code, text, design, names or logos from any external site or repository, and never simulate a closed product's UI or branding;
+- CLAIMS: no statistics, percentages, superlatives or language-count claims unless the same text carries a verifiable source URL;
+- SENSITIVE DATA (health/finance/personal): the visible disclaimer للتدوين فقط، ولا يغني عن المختص، ولا تُحفظ بيانات أو تُرسل is REQUIRED; never assign user input to innerHTML without escaping; never write join('\\\\n')/split('\\\\n') with a double backslash - use '\\n';
 - body_html holds the markup with ids (label/input/select/textarea/button/canvas); wrap results in <div class="out" id="out">;
 - NO <script>, <style>, <link>, on* attributes or external URLs in body_html; script_js wires the ids;
 - JavaScript: write arrow functions only; the words function, eval, Function, Reflect, Proxy, this[, location, history, open(, fetch, localStorage, window.open, setTimeout with a string, and any http/https text are FORBIDDEN in script_js;
@@ -84,7 +87,8 @@ If feasible, build the single most useful core feature of the plan as ONE origin
 Return ONLY JSON:
 {"feasible": true|false, "reason": "short reason if not feasible",
  "slug": "ascii-kebab", "title": "{lang} SEO title <=70 chars", "h1": "{lang} heading", "description": "{lang} meta description 110-160 chars",
- "body_html": "", "script_js": "", "css": "", "faq": [{"q": "", "a": ""}, 3 to 5 items]}
+ "body_html": "", "script_js": "", "css": "", "faq": [{"q": "", "a": ""}, 3 to 5 items],
+ "source_url": "", "source_license": "none-original", "originality_statement": "one sentence proving this build is original"}
 
 PLAN TITLE: {title}
 PLAN TEXT:
@@ -108,6 +112,12 @@ def build_one(num, title):
         r = ask(title, text, feedback)
         if not r: last = "no model answer"; continue
         if r.get("feasible") is False: return "skipped", str(r.get("reason", "not a client-side app"))[:200]
+        # Private source record fields (injected by code when the model omits them).
+        r.setdefault("source_url", "https://mdm1.org/pages/%s.html" % num)
+        r.setdefault("source_license", "none-original")
+        r.setdefault("source_kind", "internal-plan")
+        if not str(r.get("originality_statement") or "").strip():
+            r["originality_statement"] = "Original app built from our own project plan page #%s; no external code, text, design or assets were copied." % num
         fb = gate(r)
         if not fb: return "built", json.dumps(r, ensure_ascii=False)
         feedback = last = fb

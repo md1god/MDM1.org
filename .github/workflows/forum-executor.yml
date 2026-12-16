@@ -1,0 +1,55 @@
+# Browser executor for queued forum replies (ForoBeta).
+#
+# Why GitHub Actions and not Hugging Face Spaces: HF's current docs say
+# creating a NEW compute (Gradio/Docker) Space requires a paid plan;
+# only Static Spaces are free for new accounts. Cloudflare Browser Run
+# requires the paid Workers plan. GitHub-hosted runners for this public
+# repository are free, with Playwright + Chromium.
+#
+# The queue itself (what may be posted, caps, dedupe) is enforced
+# server-side by shift-agent; this workflow only executes approved items.
+# Session cookies live in the FOROBETA_STORAGE_STATE_B64 Actions secret
+# (see scripts/make_storage_state.py). Without it the run ends green
+# with a warning and posts nothing.
+name: Forum reply executor
+
+on:
+  schedule:
+    - cron: '17 */4 * * *'   # shortly after the shift-agent scout slots
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'print the queue plan only'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: forum-executor
+  cancel-in-progress: false
+
+jobs:
+  executor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: Install Playwright (free)
+        run: |
+          pip install --quiet playwright
+          python -m playwright install --with-deps chromium
+      - name: Execute queued replies
+        env:
+          SHIFT_AGENT_SECRET: ${{ secrets.SHIFT_AGENT_SECRET }}
+          FOROBETA_STORAGE_STATE_B64: ${{ secrets.FOROBETA_STORAGE_STATE_B64 }}
+          FOROBETA_USERNAME: MDM1
+          DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
+        run: |
+          args=""
+          if [ -n "$DRY_RUN" ]; then args="--dry-run"; fi
+          python scripts/forum_reply_executor.py $args
