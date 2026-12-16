@@ -153,13 +153,13 @@ function expandShortcuts(text) {
 
 function applyCommands(text) {  
   // أوامر بسيطة: /h1 للنص كعنوان كبير، /ul لعمل قائمة غير مرتبة، /quote للاقتباس  
-  const lines = text.split('\\n');  
+  const lines = text.split('\n');  
   return lines.map(line => {  
     if (line.startsWith('/h1')) return '<h2>' + line.replace('/h1', '').trim() + '</h2>';  
     if (line.startsWith('/ul')) return '<ul><li>' + line.replace('/ul', '').trim() + '</li></ul>';  
     if (line.startsWith('/quote')) return '<blockquote>' + line.replace('/quote', '').trim() + '</blockquote>';  
     return line;  
-  }).join('\\n');  
+  }).join('\n');  
 }  
 
 function insertTemplate(name) {  
