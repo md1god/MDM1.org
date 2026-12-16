@@ -15,3 +15,8 @@ Explorer/bridge/native/*.exe
 # Wrangler local state and dry-run bundles (shift-agent)
 .wrangler/
 .wrangler-dry/
+
+# One-time browser session exports (they are secrets: never commit)
+*-storage-state.json
+*-storage-state.b64
+.video-sessions/

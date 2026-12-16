@@ -33,6 +33,17 @@ class ForumExecutorTest(unittest.TestCase):
         self.assertTrue(all(c["domain"] == ".forobeta.com" for c in cookies))
         self.assertEqual(mss.parse_cookies(""), [])
 
+    def test_one_time_session_export_per_platform(self):
+        name, state, encoded = mss.state_for("tiktok", "sessionid=abc; uid=42")
+        self.assertEqual(name, "tiktok-storage-state")
+        self.assertTrue(all(c["domain"] == ".tiktok.com" for c in state["cookies"]))
+        import base64, json
+        self.assertEqual(json.loads(base64.b64decode(encoded))["cookies"][0]["name"], "sessionid")
+        with self.assertRaises(ValueError):
+            mss.state_for("myspace", "a=b")
+        with self.assertRaises(ValueError):
+            mss.state_for("snapchat", "")
+
     def test_missing_session_exits_clean_without_secrets(self):
         old = dict(os.environ)
         os.environ.pop("SHIFT_AGENT_SECRET", None)
