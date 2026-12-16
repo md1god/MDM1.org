@@ -3,6 +3,41 @@
 ## 2026-12-16
 
 - **التاريخ:** 2026-12-16
+  **الطلب:** Amélioration site internet (تحسينات وصيانة بسيطة لموقع WordPress: روابط سوشيال، نموذج تواصل، SEO، سرعة)
+  **الرابط:** https://www.codeur.com/projects/494593-amelioration-site-internet
+  **الميزانية:** أقل من 500 € (مذكورة)
+  **كيفية التقديم:** زر «Faire une offre» على Codeur.com؛ يتطلب حساب prestataire مجاني والتواصل داخل المنصة (لا يوجد اتصال مباشر عام مذكور).
+  **مسودة عرض:** Bonjour, je peux finaliser rapidement votre site WordPress : liens réseaux sociaux, formulaire de contact, mise en page, performances/SEO de base et création d'une page galerie de tirages avec redirection vers le laboratoire. Mes services commencent à 49$ : https://mdm1.org/services/
+
+- **التاريخ:** 2026-12-16
+  **الطلب:** Optimización de páginas de producto, carrito y checkout en Elementor (تحسين صفحات منتج/سلة/دفع WooCommerce)
+  **الرابط:** https://www.workana.com/job/optimizacion-de-paginas-de-producto-carrito-y-checkout-en-elementor
+  **الميزانية:** غير مذكورة
+  **كيفية التقديم:** إرسال عرض عبر Workana؛ يتطلب حساب Workana للتقديم والتواصل داخل المنصة.
+  **مسودة عرض:** Hola, puedo optimizar en Elementor/WooCommerce la página de producto, carrito y checkout para mejorar claridad, UX móvil y conversión, manteniendo un diseño limpio y carga rápida. Mis servicios empiezan desde $49: https://mdm1.org/services/
+
+- **التاريخ:** 2026-12-12
+  **الطلب:** Freelance WordPress developer for hosting + maintenance (صيانة/استضافة موقع WordPress لجمعية صغيرة)
+  **الرابط:** https://workfindy.com/jobs/5fe88f06-b831-4759-ba31-391e545364b3
+  **الميزانية:** حتى $1,500/سنة للصيانة + عمل إضافي حتى $120/ساعة (مذكورة)
+  **كيفية التقديم:** التقديم عبر رسالة خاصة (PM) على Reddit حسب إعلان r/forhire المعروض؛ يتطلب حساب Reddit لإرسال PM.
+  **مسودة عرض:** Hi, I can handle WordPress hosting, backups, updates, and small fixes with clear plain-language notes for volunteers. I’m comfortable maintaining memberships/forms/Stripe flows and reviewing any AI-edited content before publishing. My services start at $49: https://mdm1.org/services/
+
+- **التاريخ:** 2026-12-09
+  **الطلب:** Otimizacao e correcao de erro 503 em website Wordpress (إصلاح خطأ 503 وتحسين أداء ووردبريس)
+  **الرابط:** https://www.workana.com/job/otimizacao-e-correcao-de-erro-503-em-website-wordpress
+  **الميزانية:** غير مذكورة
+  **كيفية التقديم:** إرسال عرض عبر Workana؛ يتطلب حساب Workana للتقديم والتواصل داخل المنصة.
+  **مسودة عرض:** Olá, posso diagnosticar e corrigir o erro 503 no WordPress (plugins/tema/limites do servidor), aplicar ajustes de estabilidade e otimizar desempenho com testes após a correção. Meus serviços começam em $49: https://mdm1.org/services/
+
+- **التاريخ:** 2026-12-08
+  **الطلب:** Refonte d'éléments d'un site web static - cabinet de conseil (تعديلات على موقع ثابت: صفحة مدونة/سيرة + تحسين عرض)
+  **الرابط:** https://www.codeur.com/projects/494138-refonte-d-elements-d-un-site-web-static-cabinet-de-conseil
+  **الميزانية:** أقل من 500 € (مذكورة)
+  **كيفية التقديم:** زر «Faire une offre» على Codeur.com؛ يتطلب حساب prestataire مجاني والتواصل داخل المنصة (لا يوجد اتصال مباشر عام مذكور).
+  **مسودة عرض:** Bonjour, je peux améliorer votre site statique (mise en page blog plus lisible/SEO-friendly, page bio avec photo portrait) en gardant le rendu visuel actuel, et vous conseiller sur une éventuelle migration WordPress sans impact visuel. Mes services commencent à 49$ : https://mdm1.org/services/
+
+- **التاريخ:** 2026-12-16
   **الطلب:** URGENT — Finalisation et corrections mineures d'un site web existant (إنهاء موقع فرنسي موجود وإصلاحات صغيرة متعددة اللغات)
   **الرابط:** https://www.codeur.com/projects/494563-urgent-finalisation-et-corrections-mineures-d-un-site-web-existant
   **الميزانية:** أقل من 200 €/يوم (مذكورة؛ فاتورة بالساعة حسب الوقت الفعلي)
