@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LumaDeck — Focused viewing session planner | MDM1</title>
+<meta name="description" content="Turn any long video into a focused viewing plan: timed segments, breaks, and timestamped notes you can export. A free tool that runs in your browser with…">
+<link rel="canonical" href="https://mdm1.org/intl/en/apps/lumadeck-focus-watch-planner.html">
+<link rel="alternate" hreflang="ar" href="https://mdm1.org/apps/lumadeck-focus-watch-planner.html">
+<link rel="alternate" hreflang="en" href="https://mdm1.org/intl/en/apps/lumadeck-focus-watch-planner.html">
+<link rel="alternate" hreflang="x-default" href="https://mdm1.org/intl/en/apps/lumadeck-focus-watch-planner.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MDM1">
+<meta property="og:title" content="LumaDeck — Focused viewing session planner">
+<meta property="og:description" content="Turn any long video into a focused viewing plan: timed segments, breaks, and timestamped notes you can export. A free tool that runs in your browser with…">
+<meta property="og:url" content="https://mdm1.org/intl/en/apps/lumadeck-focus-watch-planner.html">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "LumaDeck — Focused viewing session planner", "description": "Turn any long video into a focused viewing plan: timed segments, breaks, and timestamped notes you can export. A free tool that runs in your browser with…", "inLanguage": "en", "url": "https://mdm1.org/intl/en/apps/lumadeck-focus-watch-planner.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
+<link rel="stylesheet" href="/css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="/css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}body{margin:0;padding:24px;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;background:#0f1220;color:#e8eaf6;line-height:1.7}
+.lead{max-width:780px;margin:0 auto 24px;color:#c7cbe3}
+h1{margin:0 auto 12px;max-width:780px;font-size:1.9rem}
+h2{margin:0 0 12px;font-size:1.2rem}
+h3{margin:18px 0 8px;font-size:1rem}
+.panel{max-width:780px;margin:0 auto 20px;padding:18px;background:#171b2e;border:1px solid #262c46;border-radius:14px}
+.grid{display:flex;flex-wrap:wrap;gap:12px}
+.field{display:flex;flex-direction:column;gap:6px;min-width:170px}
+.field.grow{flex:1 1 240px}
+label{font-size:.85rem;color:#9fa6c8}
+input,select,textarea{width:100%;box-sizing:border-box;padding:9px 10px;border-radius:9px;border:1px solid #2f3654;background:#0f1220;color:#e8eaf6;font-size:.95rem}
+textarea{resize:vertical}
+button{margin-top:14px;padding:10px 18px;border:0;border-radius:10px;background:#7c5cff;color:#fff;font-size:.95rem;cursor:pointer}
+button:hover{background:#6a4bf0}
+.out{margin-top:6px}
+.summary{background:#0f1220;border:1px solid #2f3654;border-radius:10px;padding:10px 12px;font-size:.9rem;color:#cfd4ee;margin-bottom:12px}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{padding:8px 6px;text-align:right;border-bottom:1px solid #262c46}
+th{color:#9fa6c8;font-weight:600}
+tr.brk td{color:#8fe3c1;background:#121a26}
+.tip{margin:12px 0 0;color:#a9b0d4;font-size:.9rem}
+.notes{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.note{display:flex;align-items:center;gap:10px;background:#0f1220;border:1px solid #2f3654;border-radius:10px;padding:8px 10px;font-size:.9rem}
+.note .ts{color:#8fe3c1;font-variant-numeric:tabular-nums}
+.note .txt{flex:1}
+.note .del{margin:0;padding:4px 10px;background:#2f3654;font-size:.8rem}
+.muted{color:#7d84a6;font-size:.9rem}
+</style>
+</head>
+<body>
+<!-- generated by scripts/intl_tools.py. The hidden ids make the deploy-time injector skip its Arabic menu/music here. -->
+<span id="mdm1m-btn" hidden></span><audio id="bg-music" preload="none"></audio><button id="music-btn" type="button" aria-label="Music" style="display:none">🔇</button>
+<nav class="navbar">
+  <a href="/en/" class="nav-logo">👁️ MDM1</a>
+  <a href="/intl/en/" class="nav-back">MDM1 · Free apps</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · Free apps</div>
+  <h1 class="page-title">Plan a focused viewing session in under a minute</h1>
+  <p class="page-sub">Turn any long video into a focused viewing plan: timed segments, breaks, and timestamped notes you can export. A free tool that runs in your browser with…</p>
+</header>
+<main class="page-content">
+
+<div class="tool app"><div class="card"><p class="lead">In short: LumaDeck gives you a clear viewing plan in seconds, turning any long video into focused segments with timed breaks and timestamped notes. Everything runs in your page with no account and no data sent anywhere, so you pick a mode, enter the video length and playback speed, and get a precise schedule showing when to watch and when to pause. It suits students, self-learners, remote workers, and anyone who wants deeper focus with fewer distractions. You can also jot down notes with timestamps and export them as Markdown for your notebook or study report. No promises about results—just better structure for your time on screen.</p>
+<section class="panel">
+<h2>Session setup</h2>
+<div class="grid">
+<div class="field"><label for="mode">Viewing mode</label><select id="mode"><option value="learn">Learn</option><option value="focus">Focus</option><option value="fun">Entertainment</option></select></div>
+<div class="field"><label for="minutes">Video length (minutes)</label><input id="minutes" type="number" min="1" max="600" value="60" /></div>
+<div class="field"><label for="speed">Playback speed</label><select id="speed"><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select></div>
+<div class="field"><label for="brk">Break length (minutes)</label><input id="brk" type="number" min="0" max="30" value="5" /></div>
+</div>
+<button id="build" type="button">Create plan</button>
+</section>
+<section class="panel">
+<h2>Timeline</h2>
+<div class="out" id="out"></div>
+</section>
+<section class="panel">
+<h2>Timestamped notes</h2>
+<div class="grid">
+<div class="field"><label for="notesTs">Timestamp (mm:ss)</label><input id="notesTs" type="text" value="00:00" /></div>
+<div class="field grow"><label for="noteText">Note</label><input id="noteText" type="text" placeholder="Idea or question from the video" /></div>
+</div>
+<button id="addNote" type="button">Add note</button>
+<div id="notesList" class="notes"></div>
+<h3>Export Markdown</h3>
+<textarea id="md" rows="6" readonly></textarea>
+</section></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">FAQ</h2><h3>Is this tool free to use?</h3><p>Yes, everything on this page is free with no account or card, and core features are not locked away.</p><h3>Is my data sent to a server?</h3><p>No. Nothing is sent or tracked. Your plan and notes are calculated only in your page and disappear when you close the tab.</p><h3>How are breaks determined?</h3><p>It depends on the selected mode: 25-minute segments in Learn mode, 45 in Focus, and 50 in Entertainment, with a short break between them based on the value you enter.</p><h3>Can I keep my notes?</h3><p>Yes. Add a note with its timestamp, then copy the ready-made Markdown into your notebook or report.</p><h3>Is this a replacement for a browser extension?</h3><p>It's a planning helper focused on building your session and notes, while direct player controls will come in a future release.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← All apps</a> · <a href="../tools/" class="glow-gold">Tools</a></p></div>
+
+</main>
+<footer class="page-footer">✦ MDM1 · 2026-12-15 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="/js/global.js"></script>
+<script>const $ = (id) => document.getElementById(id);
+const pad = (v) => String(Math.floor(v)).padStart(2, '0');
+const fmt = (mins) => { const s = Math.max(0, Math.round(mins * 60)); return pad(s / 60) + ':' + pad(s % 60); };
+const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const presets = { learn: { block: 25, speed: 1.25 }, focus: { block: 45, speed: 1 }, fun: { block: 50, speed: 1 } };
+const labels = { learn: 'Learn', focus: 'Focus', fun: 'Entertainment' };
+const tips = { learn: 'Watch at a steady pace and write down one question at the end of each segment.', focus: 'Close other tabs and make every break a screen-free one.', fun: 'Allow yourself just one segment before taking a short break.' };
+let notes = [];
+let summary = '';
+
+const renderNotes = () => {
+  const box = $('notesList');
+  if (!notes.length) { box.innerHTML = '<p class="muted">No notes yet.</p>'; return; }
+  box.innerHTML = notes.map((n, i) => '<div class="note"><span class="ts">' + esc(n.ts) + '</span><span class="txt">' + esc(n.text) + '</span><button type="button" class="del" data-i="' + i + '">Delete</button></div>').join('');
+};
+
+const renderMd = () => {
+  const lines = ['# LumaDeck session plan', '', summary, '', '## Notes'];
+  if (!notes.length) { lines.push('- No notes.'); }
+  notes.forEach((n) => lines.push('- [' + n.ts + '] ' + n.text));
+  $('md').value = lines.join('\n');
+};
+
+const build = () => {
+  const mode = $('mode').value;
+  const p = presets[mode] || presets.focus;
+  const mins = Math.max(1, Math.min(600, Number($('minutes').value) || 30));
+  const speed = Math.max(0.5, Number($('speed').value) || p.speed);
+  const brk = Math.max(0, Math.min(30, Number($('brk').value) || 0));
+  const watch = mins / speed;
+  const blocks = Math.max(1, Math.ceil(watch / p.block));
+  let rows = '';
+  let vid = 0;
+  let elapsed = 0;
+  let brkCount = 0;
+  for (let i = 0; i < blocks; i += 1) {
+    const seg = Math.min(p.block, watch - i * p.block);
+    const vStart = vid;
+    vid = Math.min(mins, vStart + seg * speed);
+    rows += '<tr><td>' + (i + 1) + '</td><td>Watch</td><td>' + fmt(vStart) + '</td><td>' + fmt(vid) + '</td><td>' + fmt(seg) + '</td></tr>';
+    elapsed += seg;
+    if (i < blocks - 1 && brk > 0) {
+      rows += '<tr class="brk"><td>—</td><td>Break</td><td>—</td><td>—</td><td>' + fmt(brk) + '</td></tr>';
+      elapsed += brk;
+      brkCount += 1;
+    }
+  }
+  summary = 'Mode: ' + labels[mode] + ' · Video length: ' + mins + ' min · Playback speed: ' + speed + '× · Segments: ' + blocks + ' · Breaks: ' + brkCount + ' · Total time: ' + fmt(elapsed);
+  $('out').innerHTML = '<div class="summary">' + esc(summary) + '</div><table><thead><tr><th>#</th><th>Type</th><th>Video start</th><th>Video end</th><th>Duration</th></tr></thead><tbody>' + rows + '</tbody></table><p class="tip">' + tips[mode] + '</p>';
+  renderMd();
+};
+
+$('build').addEventListener('click', build);
+$('mode').addEventListener('change', () => { $('speed').value = String(presets[$('mode').value].speed); build(); });
+$('addNote').addEventListener('click', () => {
+  const text = $('noteText').value.trim();
+  const ts = $('notesTs').value.trim() || '00:00';
+  if (!text) { return; }
+  notes.push({ ts: ts, text: text });
+  $('noteText').value = '';
+  renderNotes();
+  renderMd();
+});
+$('notesList').addEventListener('click', (e) => {
+  const t = e.target;
+  if (t && t.dataset && t.dataset.i !== undefined) {
+    notes.splice(Number(t.dataset.i), 1);
+    renderNotes();
+    renderMd();
+  }
+});
+
+renderNotes();
+build();</script>
+</body>
+</html>
