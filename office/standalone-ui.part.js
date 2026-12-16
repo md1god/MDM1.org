@@ -1426,7 +1426,7 @@
   function renderSyncBanner() {
     var s = syncStatusInfo();
     var el = document.getElementById('officeSyncBanner');
-    var show = s.enabled && !s.configured;
+    var show = s.enabled && (!s.configured || s.warning);
     if (!show) { if (el) el.remove(); return; }
     if (!el) {
       el = document.createElement('div');
@@ -1448,11 +1448,18 @@
   }
 
   function boot() {
+    /* Register first: every later step (vault restore, Google sign-in, the
+       first sync result) changes the banner's reason, and a throw in any
+       setup call below must not leave the strip frozen on its first,
+       pre-unlock text. Found live on pwa200: the banner kept saying
+       "vault locked" while sync was configured and working. */
+    window.addEventListener('mdm1-vault-change', renderSyncBanner);
+    window.addEventListener('mdm1-sync-status', renderSyncBanner);
     injectStyles();
     watchAuth();
     buildLockScreen();
     autoUnlockForGoogle();
-    renderSyncBanner();
+    try { renderSyncBanner(); } catch (e) { console.warn('Sync banner initial render failed:', e); }
     /* Keys follow the Google account: restore missing ones, back up local ones. */
     (function () {
       var A = window.MDM1Auth, done = false;
@@ -1494,6 +1501,10 @@
         return syncPull().catch(function (e) { console.warn('Office secure sync pull failed:', e.message); return { configured: false }; });
       })
       .then(function () {
+        /* Vault restored/unlocked and Google identity settled by now: paint
+           the banner once more from the settled state, whatever dispatched
+           (or did not dispatch) along the way. */
+        try { renderSyncBanner(); } catch (e) {}
         /* Local memory is device-only: restore it AFTER secure sync so a cloud
            pull can never overwrite it, then mirror the merged list back. */
         if (typeof memoryRestore === 'function') {
