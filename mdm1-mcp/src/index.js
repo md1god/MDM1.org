@@ -7,6 +7,7 @@ import {
 } from './oauth.js';
 import { handleMcp } from './mcp.js';
 import { sendDailyReminder } from './reminder.js';
+import { handleNotify } from './notify.js';
 import { dispatchNightShift } from './tools.js';
 
 export default {
@@ -32,6 +33,7 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, '') || '/';
     try {
+      if (path === '/notify') return await handleNotify(request, env);
       if (path === '/.well-known/oauth-protected-resource') return json(protectedResourceMetadata(request));
       if (path === '/.well-known/oauth-authorization-server') return json(authorizationServerMetadata(request));
       if (path === '/register') return await handleRegister(request, env);
