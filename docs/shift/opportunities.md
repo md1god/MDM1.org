@@ -2,6 +2,34 @@
 
 ## 2026-12-16
 
+- **التاريخ:** 2026-12-16
+  **الطلب:** URGENT — Finalisation et corrections mineures d'un site web existant (إنهاء موقع فرنسي موجود وإصلاحات صغيرة متعددة اللغات)
+  **الرابط:** https://www.codeur.com/projects/494563-urgent-finalisation-et-corrections-mineures-d-un-site-web-existant
+  **الميزانية:** أقل من 200 €/يوم (مذكورة؛ فاتورة بالساعة حسب الوقت الفعلي)
+  **كيفية التقديم:** زر «Faire une offre» على Codeur.com؛ يتطلب حساب prestataire مجاني، والتواصل داخل المنصة (لا يوجد بريد/هاتف عام؛ تحقق بريد عند التسجيل).
+  **مسودة عرض:** Bonjour, je peux intervenir rapidement pour finaliser le site existant : corriger l’intégration des textes FR/EN, vérifier desktop/mobile, ajuster la mise en page et sécuriser la mise en ligne, sans modifier le design. Mes services commencent à 49$ : https://mdm1.org/services/
+
+- **التاريخ:** 2026-12-15
+  **الطلب:** Carnet d’entretien numérique & garage client lié à WooCommerce (دفتر صيانة رقمي وصفحة عملاء مرتبطة بـ WooCommerce)
+  **الرابط:** https://www.codeur.com/projects/494543-carnet-d-entretien-numerique-garage-client-lie-a-woocommerce
+  **الميزانية:** 1 000 € à 10 000 € (مذكورة)
+  **كيفية التقديم:** زر «Faire une offre» على Codeur.com؛ يتطلب حساب prestataire مجاني، والتواصل داخل المنصة (لا يوجد اتصال مباشر عام؛ تحقق بريد عند التسجيل).
+  **مسودة عرض:** Bonjour, je peux d’abord livrer un MVP mobile-first : espace client sécurisé, carnet d’entretien par génération, historicisation et export, avec une intégration légère WooCommerce et une PWA installable. Je propose un devis par phase. Mes services commencent à 49$ : https://mdm1.org/services/
+
+- **التاريخ:** 2026-12-15
+  **الطلب:** Demande de devis – Création site web sur mesure & intégration bsport (موقع WordPress مع حجز bsport)
+  **الرابط:** https://www.codeur.com/projects/494535-demande-de-devis-creation-site-web-sur-mesure-integration-bsport
+  **الميزانية:** 1 000 € à 10 000 € (مذكورة)
+  **كيفية التقديم:** زر «Faire une offre» على Codeur.com؛ يتطلب حساب prestataire مجاني، والتواصل داخل المنصة (لا يوجد اتصال مباشر عام؛ تحقق بريد عند التسجيل).
+  **مسودة عرض:** Bonjour, je peux créer un site WordPress vitrine clair et mobile-first (soins, tarifs, accès, avis) puis intégrer les modules bsport de réservation et de vente dans le design, avec formulaire de contact et QR codes. Mes services commencent à 49$ : https://mdm1.org/services/
+
+- **التاريخ:** 2026-12-13
+  **الطلب:** Восстановление сайта (استعادة موقع من نسخة احتياطية عبر لوحة الاستضافة)
+  **الرابط:** https://iamfreelancer.ru/zakaz/175428
+  **الميزانية:** 1 000 ₽ (مذكورة)
+  **كيفية التقديم:** زر «Откликнуться» يفتح بوت Telegram؛ يتطلب حساب Telegram للتقديم والتواصل (لا يوجد اتصال عام مذكور؛ بدون تحقق هوية).
+  **مسودة عرض:** Здравствуйте! Могу восстановить сайт из предоставленной резервной копии через панель хостинга, проверить работу после восстановления и подготовить краткую инструкцию по дальнейшему управлению. Мои услуги начинаются от $49: https://mdm1.org/services/
+
 - **التاريخ:** 2026-12-15
   **الطلب:** Wordpress Website Restyling and Plugin Updates (تحديث تصميم موقع ووردبريس وتحديث الإضافات)
   **الرابط:** https://www.workana.com/job/wordpress-website-restyling-and-plugin-updates
