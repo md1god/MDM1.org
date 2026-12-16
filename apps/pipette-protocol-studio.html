@@ -254,7 +254,7 @@ document.getElementById('importInput').addEventListener('change', e => {
       steps = obj.steps || [];  
       drawWorkspace();  
       const txt = document.getElementById('stepTextarea');  
-      txt.value = steps.map(s => `${s.volume}${s.unit} من ${s.source} إلى ${s.dest}`).join('\\n');  
+      txt.value = steps.map(s => `${s.volume}${s.unit} من ${s.source} إلى ${s.dest}`).join('\n');  
       setOutput('تم استيراد البيانات');  
     } catch (err) {  
       setOutput('خطأ في قراءة الملف');  

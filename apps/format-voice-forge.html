@@ -206,7 +206,7 @@ function extractRepeatedPhrases(text) {
 
 function generateDraft(repeated) {  
   if (repeated.length === 0) return '';  
-  return repeated.map(p => `استخدام "${p}" بشكل متكرر قد يجذب الانتباه.`).join('\\n');  
+  return repeated.map(p => `استخدام "${p}" بشكل متكرر قد يجذب الانتباه.`).join('\n');  
 }  
 
 function renderIdeas(data, avg) {  
