@@ -14631,5 +14631,11 @@
     "slug": "920",
     "title": "المستقبل المستدام",
     "date": "2026-12-16T02:34:35.519Z"
+  },
+  {
+    "slug": "../tools/break-even-calculator",
+    "title": "BreakEven",
+    "date": "2026-12-16T07:00:00.000Z",
+    "kind": "tool"
   }
 ]
