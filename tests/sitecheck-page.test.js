@@ -8,10 +8,10 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const page = readFileSync(join(root, 'sitecheck/index.html'), 'utf8');
 const script = readFileSync(join(root, 'sitecheck/sitecheck.js'), 'utf8');
 
-test('the site-check page states the real price and does not promise payments', () => {
+test('the site-check page states the real price and the live subscription link', () => {
   assert.match(page, /9\$ شهريًا/);
-  assert.match(page, /الدفع غير مفعّل/);
-  assert.ok(!/paypal\.com/i.test(page), 'no payment link before it exists');
+  assert.match(page, /paypal\.com\/webapps\/billing\/plans\/subscribe\?plan_id=P-2KL08273S3919471ANMRKHYY/, 'the real $9/month PayPal plan link');
+  assert.match(page, /اشترك الآن/);
 });
 
 test('the structured data is valid JSON and offers the $9 plan', () => {
