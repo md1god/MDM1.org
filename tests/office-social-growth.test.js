@@ -75,6 +75,7 @@ test('comments are contextual, useful-first and never an ad by default', () => {
 
   const price = SG.suggestComments({ excerpt: 'I need a developer, what is the price?' }, { linkAllowed: true });
   assert.ok(price.some((v) => v.includesLink), 'the service link is offered when the post asks for a service and links are allowed');
+  assert.ok(price.filter((v) => v.includesLink).every((v) => v.text.includes('https://mdm1.org') && v.text.includes('https://md1usd.com')), 'every linked comment names both official sites');
   assert.ok(price.every((v) => v.text.startsWith('http') === false));
 
   const priceNoLinks = SG.suggestComments({ excerpt: 'I need a developer, what is the price?' }, { linkAllowed: false });

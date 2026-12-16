@@ -21,6 +21,13 @@
   'use strict';
 
   var SERVICE_URL = 'https://mdm1.org/services/';
+  var SITE_MDM1 = 'https://mdm1.org/';
+  var SITE_MD1USD = 'https://md1usd.com/';
+  /* Whenever a comment may carry a link, it names BOTH official sites
+     (owner request); comments never get a link otherwise. */
+  function siteLinks(service) {
+    return (service ? SERVICE_URL + ' · ' : SITE_MDM1 + ' · ') + SITE_MD1USD;
+  }
   var START_PRICE = 49;
 
   var HOSTS = [
@@ -220,12 +227,12 @@
       variants.push({ angle: 'debug-help', text: 'جرّب أولًا فتح أدوات المطور (F12) وتبويب Console: غالبًا يظهر الخطأ الحقيقي برسالة واحدة واضحة. لو أرسلت نص الخطأ ورابط الصفحة أقدر أساعدك في تحديد السبب بدقة.' });
       variants.push({ angle: 'checklist', text: 'قبل أي تعديل كبير: احفظ نسخة احتياطية، اختبر في نافذة خاصة، وابدأ بإلغاء تفعيل آخر إضافة أو قالب ركّبته. أغلب الأعطال المفاجئة سببها آخر تغيير. إن احتجت مساعدة في التشخيص أخبرني.' });
     } else if (/(price|cost|budget|كم|سعر|تكلفة|ميزانية)/i.test(text)) {
-      variants.push({ angle: 'transparent-pricing', text: 'التشخيص الأولي يبدأ من ' + START_PRICE + ' USD وتحدد التفاصيل بعد فحص الموقع والاتفاق الكتابي — بلا مفاجآت. أرسل رابط الموقع والمشكلة بالضبط وسأوضح ما الذي يمكنني إصلاحه والوقت المتوقع.' + (linkAllowed ? ' ' + SERVICE_URL : '') });
+      variants.push({ angle: 'transparent-pricing', text: 'التشخيص الأولي يبدأ من ' + START_PRICE + ' USD وتحدد التفاصيل بعد فحص الموقع والاتفاق الكتابي — بلا مفاجآت. أرسل رابط الموقع والمشكلة بالضبط وسأوضح ما الذي يمكنني إصلاحه والوقت المتوقع.' + (linkAllowed ? ' ' + siteLinks(true) : '') });
     } else if (/(hiring|مطلوب|أبحث عن|looking for|need a developer)/i.test(text)) {
-      variants.push({ angle: 'scope-first', text: 'أعمل مطورًا مستقلًا على mdm1.org. قبل التسعير أحتاج ثلاث معلومات: رابط المشروع، آخر خطأ فعلي، والمطلوب نتيجته. بهذه المعلومات أعطيك تقديرًا صادقًا للمدة والتكلفة بدل رقم عشوائي.' + (linkAllowed ? ' التفاصيل: ' + SERVICE_URL : '') });
+      variants.push({ angle: 'scope-first', text: 'أعمل مطورًا مستقلًا على mdm1.org. قبل التسعير أحتاج ثلاث معلومات: رابط المشروع، آخر خطأ فعلي، والمطلوب نتيجته. بهذه المعلومات أعطيك تقديرًا صادقًا للمدة والتكلفة بدل رقم عشوائي.' + (linkAllowed ? ' التفاصيل: ' + siteLinks(true) : '') });
     } else {
       variants.push({ angle: 'answer-framework', text: 'سؤال مهم. أفضل طريقة عملية: حدد المشكلة بدقة أولًا (ما الذي كان يعمل، وما تغيّر، وما آخر خطوة قبل العطل)، ثم جرّب نسخة مصغرة معزولة. لو شاركت التفاصيل أقدر أعطيك خطوات ملموسة.' });
-      variants.push({ angle: 'offer-help', text: 'أتابع هذا النقاش: لو تحتاج يدًا عملية للمشكلة (ووردبريس، خطأ سكربت، أداة صغيرة) أنا مطور مستقل على mdm1.org ويسعدني المساعدة.' + (linkAllowed ? ' ' + SERVICE_URL : '') });
+      variants.push({ angle: 'offer-help', text: 'أتابع هذا النقاش: لو تحتاج يدًا عملية للمشكلة (ووردبريس، خطأ سكربت، أداة صغيرة) أنا مطور مستقل على mdm1.org ويسعدني المساعدة.' + (linkAllowed ? ' ' + siteLinks(true) : '') });
     }
     if (o.wantMore) {
       variants.push({ angle: 'short-question', text: 'سؤال واحد سيسرّع الحل: هل المشكلة تظهر لكل الزوار أم في جهازك فقط؟ إجابته تحدد المسار كله.' });
