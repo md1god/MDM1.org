@@ -373,6 +373,10 @@
       assistantSession: null,
       /* Short-lived, local-only undo records for approved actions. */
       approvalUndo: [],
+      /* Social growth (organic engagement): discovered groups/posts, prepared
+         comments, inbound comments and an event trail. Records only real data
+         the owner or the authorized browser session supplied. */
+      socialGrowth: { groups: [], posts: [], comments: [], inbound: [], events: [] },
       /* Imported Arabic SOP packs shared as signed JSON files. */
       sopPacks: [],
       /* Bounded AI CEO orchestration plans (local-first, approval-gated). */
@@ -837,6 +841,10 @@
       if (!merged[k] || typeof merged[k] !== 'object' || Array.isArray(merged[k])) merged[k] = defaults[k] && typeof defaults[k] === 'object' ? defaults[k] : {};
     });
     if (!merged.usageStats || typeof merged.usageStats !== 'object') merged.usageStats = defaults.usageStats;
+    if (!merged.socialGrowth || typeof merged.socialGrowth !== 'object' || Array.isArray(merged.socialGrowth)) merged.socialGrowth = defaults.socialGrowth;
+    else ['groups', 'posts', 'comments', 'inbound', 'events', 'competitors'].forEach(function (k) {
+      if (!Array.isArray(merged.socialGrowth[k])) merged.socialGrowth[k] = [];
+    });
     if (!merged.auditChainHead || typeof merged.auditChainHead !== 'string') merged.auditChainHead = defaults.auditChainHead;
     /* One-time cleanup: drop the old built-in demo data so real work starts from zero. */
     if (!merged.demoCleared) {

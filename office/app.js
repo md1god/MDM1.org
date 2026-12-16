@@ -247,7 +247,8 @@ const TAB_RENDERERS={
   votes:[renderVotes],crm:[renderCRM],kpi:[renderKPI,renderAgentBenchmarks,renderDecisionLog],memos:[renderMemos],
   pnl:[renderPnL],scheduler:[renderSchedules],knowledge:[renderKnowledge],sandbox:[renderSandbox],
   org:[renderOrgChart],audit:[renderAuditCost],integrations:[renderIntegrations],ai:[renderAiCenter],simulator:[renderSimulations],
-  playbooks:[renderPlaybooks],snapshots:[renderSnapshots],incident:[renderIncidents],assistant:[renderAssistantChat],cloud:[renderCloudMonitor]
+  playbooks:[renderPlaybooks],snapshots:[renderSnapshots],incident:[renderIncidents],assistant:[renderAssistantChat],cloud:[renderCloudMonitor],
+  growth:[renderSocialGrowth]
 };
 function renderActiveTab(t){(TAB_RENDERERS[t]||[]).forEach(fn=>{try{fn()}catch(e){console.warn('render %s',t,e)}})}
 
@@ -974,6 +975,285 @@ function bindAiCenter(){
   if(byId('socialApprovalBtn') && !byId('socialApprovalBtn').dataset.bound){ byId('socialApprovalBtn').dataset.bound='1'; byId('socialApprovalBtn').onclick=requestSocialApproval; }
   if(byId('socialPublishBtn') && !byId('socialPublishBtn').dataset.bound){ byId('socialPublishBtn').dataset.bound='1'; byId('socialPublishBtn').onclick=publishSocialApproved; }
 }
+/* ── Social Growth: organic engagement UI ─────────────────────────────────
+   Reads and writes only through /api/social-growth (the Office runtime owns
+   the data, the audit trail and the approval binding). No external posting
+   happens here: a comment is written by the owner and its URL recorded after. */
+const GROWTH={data:null,postId:null,variants:[]};
+function growthMsg(id,text,cls){const el=document.getElementById(id);if(!el)return;el.textContent=text||'';el.style.color=cls==='err'?'#ff9b9b':cls==='ok'?'#7ee0a8':'var(--muted)';}
+function growthOpen(url){if(!url)return;try{window.open(url,'_blank','noopener');}catch(e){}}
+async function growthCopy(text){try{await navigator.clipboard.writeText(text);return true;}catch(e){return false;}}
+function growthWhen(iso){try{return iso?new Date(iso).toLocaleString('ar'):'—';}catch(e){return iso||'—';}}
+function growthChip(text,color){return `<span style="display:inline-block;padding:1px 8px;border-radius:999px;border:1px solid ${color||'var(--border)'};font-size:11px;margin-inline-start:6px">${esc(text)}</span>`;}
+
+async function renderSocialGrowth(){
+  const stats=document.getElementById('growthStats'); if(!stats)return;
+  let d;
+  try{ d=await api('/api/social-growth'); }
+  catch(e){ stats.innerHTML=`<div style="color:#ff9b9b">تعذر تحميل بيانات النمو العضوي: ${esc(e&&e.message||e)}</div>`; return; }
+  GROWTH.data=d;
+  const st=d.stats||{};
+  stats.innerHTML=[
+    ['الجروبات المكتشفة',st.groups],['المنشورات المحللة',st.posts],['فرص التفاعل',st.opportunities],
+    ['بانتظار المراجعة',st.pendingReview],['التعليقات المعتمدة',st.approved],['المنشورة فعليًا',st.posted],
+    ['تعليقات واردة',st.inbound],['عملاء محتملون',st.leads]
+  ].map(x=>`<div><small>${esc(x[0])}</small><div style="font-size:20px;font-weight:700">${Number(x[1])||0}</div></div>`).join('')
+    +`<div style="grid-column:1/-1;font-size:11px;color:var(--muted)">${esc(st.note||'')}</div>`;
+
+  const groups=d.groups||[], posts=d.posts||[], comments=d.comments||[], inbound=d.inbound||[];
+  document.getElementById('growthGroupsCount').textContent=groups.length;
+  document.getElementById('growthPostsCount').textContent=posts.length;
+  document.getElementById('growthCommentsCount').textContent=comments.length;
+  document.getElementById('growthInboundCount').textContent=inbound.length;
+
+  const gbox=document.getElementById('growthGroupsList');
+  gbox.innerHTML=groups.length?groups.slice().reverse().map(g=>`<div class="approval-item">
+    <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><strong>${esc(g.name||g.url)}</strong>${growthChip(g.platform)}${growthChip('ملاءمة '+g.relevance+'%','var(--gold-dim)')}</div>
+    <div style="font-size:11px;color:var(--muted)">${esc((g.tags||[]).join(' · '))} · ${esc(growthWhen(g.discoveredAt))}</div>
+    ${(g.joinTerms||[]).length?`<div style="font-size:12px">شروط: ${esc((g.joinTerms||[]).join(' | '))}</div>`:''}
+    <div style="margin-top:4px"><button class="btn btn-secondary" data-growth="open:${escAttr(encodeURIComponent(g.url))}">فتح الجروب</button></div>
+  </div>`).join(''):'<div style="color:var(--muted);font-size:12px">لا جروبات بعد. الصق رابط جروب عام أعلاه.</div>';
+
+  const pbox=document.getElementById('growthPostsList');
+  pbox.innerHTML=posts.length?posts.slice().reverse().map(p=>`<div class="approval-item">
+    <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><strong>${esc(p.title||p.url)}</strong>${growthChip(p.platform)}${growthChip(p.status==='new'?'جديد':'محلل','var(--border)')}</div>
+    ${p.excerpt?`<div style="font-size:12px;color:var(--muted);margin:4px 0">${esc(p.excerpt.slice(0,220))}</div>`:''}
+    <div style="font-size:11px;color:var(--muted)">${esc(growthWhen(p.discoveredAt))}</div>
+    <div style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap">
+      <button class="btn btn-secondary" data-growth="open:${escAttr(encodeURIComponent(p.url))}">فتح المنشور</button>
+      <button class="btn btn-primary" data-growth="suggest:${escAttr(p.id)}">اقترح تعليقًا</button>
+    </div>
+  </div>`).join(''):'<div style="color:var(--muted);font-size:12px">لا منشورات بعد.</div>';
+
+  const cbox=document.getElementById('growthCommentsList');
+  cbox.innerHTML=comments.length?comments.map(c=>{
+    const chip=c.status==='posted'?growthChip('منشور فعليًا','#2f7d4f')
+      :c.status==='approved'?growthChip('معتمد منك · '+(c.approvalStatus||'بانتظار الموافقة'),'var(--gold-dim)')
+      :c.status==='rejected'?growthChip('مرفوض','#7d2f2f')
+      :growthChip('بانتظار المراجعة','var(--border)');
+    const actions=[];
+    if(c.status==='needs_review') actions.push(`<button class="btn btn-primary" data-growth="approve:${escAttr(c.id)}">اعتماد</button>`,
+      `<button class="btn btn-secondary" data-growth="reject:${escAttr(c.id)}">رفض</button>`,
+      `<button class="btn btn-secondary" data-growth="edit:${escAttr(c.id)}">تعديل</button>`);
+    actions.push(`<button class="btn btn-secondary" data-growth="copy:${escAttr(c.id)}">نسخ التعليق</button>`,
+      `<button class="btn btn-secondary" data-growth="open:${escAttr(encodeURIComponent(c.postUrl))}">فتح المنشور</button>`);
+    const postedBlock=c.status==='posted'
+      ? `<div style="font-size:12px;color:#7ee0a8">سُجّل منشورًا: <a href="${escAttr(c.postedUrl)}" target="_blank" rel="noopener noreferrer">${esc(c.postedUrl)}</a> · ${esc(growthWhen(c.postedAt))}</div>`
+      : (c.approvalStatus==='approved'||c.approvalStatus==='executed')
+        ? `<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><input data-posted-url="${escAttr(c.id)}" placeholder="رابط تعليقك الفعلي بعد كتابته" style="flex:2 1 220px"><button class="btn btn-secondary" data-growth="posted:${escAttr(c.id)}">تسجيل التعليق المنشور</button></div>`
+        : '';
+    return `<div class="approval-item">
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><strong>${esc(c.platform)} · ${esc(c.postTitle||c.postUrl).slice(0,80)}</strong>${chip}</div>
+      <div style="margin:6px 0;white-space:pre-wrap">${esc(c.text)}</div>
+      ${c.reason?`<div style="font-size:12px;color:var(--muted)">سبب الاقتراح: ${esc(c.reason)}</div>`:''}
+      ${c.approvalStatus&&c.approvalStatus!=='approved'&&c.approvalStatus!=='executed'?`<div style="font-size:11px;color:#ffb36b">حالة موافقة المكتب: ${esc(c.approvalStatus)}${c.approvalValid?'':' — الارتباط غير صالح (تغيّر النص أو الوجهة أو رُفضت)'}</div>`:''}
+      <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${actions.join('')}</div>
+      ${postedBlock}
+    </div>`;
+  }).join(''):'<div style="color:var(--muted);font-size:12px">لا اقتراحات بعد.</div>';
+
+  const ibox=document.getElementById('growthInboundList');
+  ibox.innerHTML=inbound.length?inbound.map(x=>`<div class="approval-item">
+    <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><strong>${esc(x.author||'زائر')}</strong>${growthChip(x.intent)}${growthChip('نية '+x.leadScore,'var(--gold-dim)')}</div>
+    <div style="font-size:12px;margin:4px 0">${esc(x.text)}</div>
+    <div style="font-size:11px;color:var(--muted)">${esc(x.postUrl||'')} · ${esc(growthWhen(x.capturedAt))}</div>
+    ${x.suggestedReply?`<div style="margin-top:6px;padding:8px;border:1px dashed var(--border);border-radius:8px;font-size:13px">رد مقترح: ${esc(x.suggestedReply)}</div>`:''}
+    <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
+      ${x.suggestedReply?`<button class="btn btn-secondary" data-growth="copyreply:${escAttr(x.id)}">نسخ الرد</button>`:''}
+      ${x.crmCustomerId?`<span style="font-size:12px;color:#7ee0a8">في CRM: ${esc(x.crmCustomerId)}</span>`:`<button class="btn btn-primary" data-growth="crm:${escAttr(x.id)}">إضافة إلى CRM</button>`}
+      ${x.postUrl?`<button class="btn btn-secondary" data-growth="open:${escAttr(encodeURIComponent(x.postUrl))}">فتح المنشور</button>`:''}
+    </div>
+  </div>`).join(''):'<div style="color:var(--muted);font-size:12px">لا تعليقات واردة مسجلة بعد.</div>';
+
+  const comps=d.competitors||[], csum=d.competitorSummary||{};
+  document.getElementById('growthCompetitorsCount').textContent=comps.length;
+  const cmap={};(csum.topWeaknesses||[]).forEach(w=>{cmap[w.category]=w;});
+  document.getElementById('growthCompetitorsList').innerHTML=comps.length?comps.map(c=>{
+    const weak=Object.keys(c.weaknesses||{}).sort((a,b)=>(c.weaknesses[b]||0)-(c.weaknesses[a]||0)).slice(0,5);
+    const pos=(k)=>window.MDM1SocialGrowth?MDM1SocialGrowth.counterPosition(k):{label:k,approach:'',proof:''};
+    return `<div class="approval-item">
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><strong>${esc(c.name)}</strong>
+        <span style="font-size:11px;color:var(--muted)">${esc(c.platform||'')} · ${esc(c.pricing||'')} · ${Number(c.reviewCount)||0} تقييم</span></div>
+      ${c.url?`<div style="font-size:11px;color:var(--muted)">${esc(c.url)}</div>`:''}
+      ${(c.strengths||[]).length?`<div style="font-size:12px;margin-top:4px">💪 قوته: ${(c.strengths||[]).map(x=>esc(x)).join(' · ')}</div>`:''}
+      ${weak.length?`<div style="margin-top:6px">${weak.map(k=>{const w=pos(k);return `<div style="font-size:12px;margin:3px 0">⚠️ ${esc(w.label)} (${c.weaknesses[k]}) → <span style="color:#7ee0a8">${esc(w.approach||'')}</span></div>`;}).join('')}</div>`:''}
+      ${(c.reviewQuotes||[]).length?`<details style="font-size:11px;color:var(--muted);margin-top:4px"><summary>اقتباسات التقييمات</summary>${(c.reviewQuotes||[]).slice(0,4).map(q=>`<div>— ${esc(q)}</div>`).join('')}</details>`:''}
+      <textarea data-review-input="${escAttr(c.id)}" rows="2" style="width:100%;margin-top:6px" placeholder="الصق تقييمات/تعليقات العملاء عليه (عامة)..."></textarea>
+      <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn btn-primary" data-growth="analyze:${escAttr(c.id)}">تحليل التقييمات</button>
+        <button class="btn btn-secondary" data-growth="ctask:${escAttr(c.id)}:web-research-team">مهمة للبحث</button>
+        <button class="btn btn-secondary" data-growth="ctask:${escAttr(c.id)}:marketing-lead">مهمة للتسويق</button>
+        <button class="btn btn-secondary" data-growth="ctask:${escAttr(c.id)}:content-creator">مهمة للمحتوى</button>
+        ${c.url?`<button class="btn btn-secondary" data-growth="open:${escAttr(encodeURIComponent(c.url))}">فتح صفحته</button>`:''}
+      </div>
+    </div>`;
+  }).join(''):'<div style="color:var(--muted);font-size:12px">لا منافسين بعد. أضف رابط صفحة منافس عامة.</div>';
+
+  const events=(d.events||[]).slice(0,8);
+  document.getElementById('growthReport').innerHTML=`
+    <div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:10px">
+      <div><small>تعليقات جُهّزت</small><div style="font-weight:700">${comments.length}</div></div>
+      <div><small>اعتُمدت</small><div style="font-weight:700">${comments.filter(c=>c.status==='approved'||c.status==='posted').length}</div></div>
+      <div><small>نُشرت فعليًا (برابط)</small><div style="font-weight:700">${comments.filter(c=>c.status==='posted'&&c.postedUrl).length}</div></div>
+      <div><small>جروبات عالية الملاءمة (60+)</small><div style="font-weight:700">${groups.filter(g=>Number(g.relevance)>=60).length}</div></div>
+    </div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:6px">نتائج التفاعل (إعجابات/ردود) تُقرأ من المنصة نفسها وتُسجَّل يدويًا؛ لا نعرض رقمًا لم نقسه.</div>
+    <div style="font-size:12px"><strong>آخر الأحداث:</strong>${events.length?`<ul style="margin:4px 0;padding-inline-start:18px">${events.map(e=>`<li>${esc(growthWhen(e.at))} — ${esc(e.summary)}</li>`).join('')}</ul>`:'<div style="color:var(--muted)">لا أحداث بعد.</div>'}</div>`;
+  bindGrowth();
+}
+
+function bindGrowth(){
+  const r=document.getElementById('growthRefreshBtn'); if(r&&!r.dataset.bound){r.dataset.bound='1';r.onclick=()=>renderSocialGrowth();}
+  const d=document.getElementById('growthDiscoverBtn'); if(d&&!d.dataset.bound){d.dataset.bound='1';d.onclick=growthDiscover;}
+  const cs=document.getElementById('growthCommentSaveBtn'); if(cs&&!cs.dataset.bound){cs.dataset.bound='1';cs.onclick=growthSaveComment;}
+  const is=document.getElementById('growthInboundSaveBtn'); if(is&&!is.dataset.bound){is.dataset.bound='1';is.onclick=growthSaveInbound;}
+  const ca=document.getElementById('growthCompetitorAddBtn'); if(ca&&!ca.dataset.bound){ca.dataset.bound='1';ca.onclick=growthAddCompetitor;}
+  ['growthGroupsList','growthPostsList','growthCommentsList','growthInboundList','growthVariants'].forEach(id=>{
+    const box=document.getElementById(id);
+    if(box&&!box.dataset.bound){box.dataset.bound='1';box.addEventListener('click',growthDelegated);}
+  });
+}
+
+async function growthDiscover(){
+  const raw=(document.getElementById('growthDiscoverRaw')?.value||'').trim();
+  if(!raw){growthMsg('growthDiscoverStatus','الصق رابطًا أو أكثر أولًا.','err');return;}
+  growthMsg('growthDiscoverStatus','جارٍ الاستيراد...');
+  try{
+    const r=await api('/api/social-growth/discover',{method:'POST',body:JSON.stringify({raw,
+      groupName:document.getElementById('growthGroupName')?.value||'',
+      groupAbout:document.getElementById('growthGroupAbout')?.value||''})});
+    growthMsg('growthDiscoverStatus',`تم: ${r.addedGroups} جروب و${r.addedPosts} منشور جديد. مكرر: ${(r.duplicates||{}).groups||0}/${(r.duplicates||{}).posts||0}. غير صالح: ${(r.invalid||[]).length}.`,'ok');
+    document.getElementById('growthDiscoverRaw').value='';
+    await renderSocialGrowth();
+  }catch(e){growthMsg('growthDiscoverStatus','فشل: '+(e&&e.message||e),'err');}
+}
+
+function growthSuggest(postId){
+  const post=(GROWTH.data?.posts||[]).find(p=>p.id===postId);
+  if(!post||!window.MDM1SocialGrowth){return;}
+  GROWTH.postId=postId;
+  GROWTH.variants=MDM1SocialGrowth.suggestComments({title:post.title,excerpt:post.excerpt,platform:post.platform},{linkAllowed:true,wantMore:true});
+  const label=document.getElementById('growthComposerPost');
+  if(label)label.textContent='— '+post.platform+' · '+(post.title||post.url).slice(0,60);
+  const vbox=document.getElementById('growthVariants');
+  if(vbox)vbox.innerHTML=GROWTH.variants.map((v,i)=>`<button class="btn btn-secondary" data-growth="variant:${i}" title="${escAttr(v.angle)}">${esc(v.angle)}${v.includesLink?' 🔗':''}</button>`).join('');
+  const ta=document.getElementById('growthCommentText');
+  if(ta&&GROWTH.variants[0])ta.value=GROWTH.variants[0].text;
+  growthMsg('growthCommentStatus',post.platform==='reddit'
+    ?'ريدت: علّق بقيمة فقط بلا روابط ترويجية في مجتمعات الآخرين (قواعد ريدت). اقتراحات محلية من قواعد الجودة.'
+    :'اقتراحات من قواعد الجودة المحلية (ليست من نموذج). عدّل النص قبل الحفظ إن أردت.');
+}
+
+async function growthSaveComment(){
+  if(!GROWTH.postId){growthMsg('growthCommentStatus','اختر منشورًا أولًا من القائمة.','err');return;}
+  const text=(document.getElementById('growthCommentText')?.value||'').trim();
+  if(text.length<20){growthMsg('growthCommentStatus','اكتب تعليقًا فعليًا (20 حرفًا على الأقل).','err');return;}
+  try{
+    await api('/api/social-growth/comments',{method:'POST',body:JSON.stringify({
+      postId:GROWTH.postId,text,reason:document.getElementById('growthCommentReason')?.value||'',
+      variants:GROWTH.variants.map(v=>v.text)})});
+    growthMsg('growthCommentStatus','تم الحفظ كاقتراح للمراجعة — لم يُنشر شيء.','ok');
+    document.getElementById('growthCommentText').value='';
+    await renderSocialGrowth();
+  }catch(e){growthMsg('growthCommentStatus','فشل: '+(e&&e.message||e),'err');}
+}
+
+async function growthSaveInbound(){
+  const text=(document.getElementById('growthInboundText')?.value||'').trim();
+  if(!text){growthMsg('growthInboundStatus','الصق نص التعليق الوارد.','err');return;}
+  try{
+    const r=await api('/api/social-growth/inbound',{method:'POST',body:JSON.stringify({
+      postUrl:document.getElementById('growthInboundUrl')?.value||'',
+      author:document.getElementById('growthInboundAuthor')?.value||'',text})});
+    growthMsg('growthInboundStatus',`سُجّل (${r.inbound.intent}، نية ${r.inbound.leadScore}). لم يُرسل أي رد.`,'ok');
+    document.getElementById('growthInboundText').value='';
+    await renderSocialGrowth();
+  }catch(e){growthMsg('growthInboundStatus','فشل: '+(e&&e.message||e),'err');}
+}
+
+async function growthAddCompetitor(){
+  const url=(document.getElementById('growthCompetitorUrl')?.value||'').trim();
+  if(!url){growthMsg('growthCompetitorStatus','أدخل رابط صفحة المنافس.','err');return;}
+  try{
+    const r=await api('/api/social-growth/competitors',{method:'POST',body:JSON.stringify({
+      url,
+      name:document.getElementById('growthCompetitorName')?.value||'',
+      pricing:document.getElementById('growthCompetitorPricing')?.value||'',
+      strengths:document.getElementById('growthCompetitorStrengths')?.value||''})});
+    growthMsg('growthCompetitorStatus',`تم حفظ المنافس: ${r.competitor.name}.`,`ok`);
+    ['growthCompetitorUrl','growthCompetitorName','growthCompetitorPricing','growthCompetitorStrengths'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+    await renderSocialGrowth();
+  }catch(e){growthMsg('growthCompetitorStatus','فشل: '+(e&&e.message||e),'err');}
+}
+
+async function growthDelegated(ev){  const btn=ev.target.closest('[data-growth]'); if(!btn)return;
+  const [action,arg]=String(btn.dataset.growth).split(':');
+  const d=GROWTH.data||{};
+  if(action==='open'){growthOpen(decodeURIComponent(arg||''));return;}
+  if(action==='variant'){
+    const v=GROWTH.variants[Number(arg)];
+    const ta=document.getElementById('growthCommentText');
+    if(v&&ta)ta.value=v.text;
+    return;
+  }
+  if(action==='suggest'){growthSuggest(arg);return;}
+  if(action==='copy'){
+    const c=(d.comments||[]).find(x=>x.id===arg);
+    if(c&&await growthCopy(c.text))btn.textContent='✓ نُسخ';
+    return;
+  }
+  if(action==='copyreply'){
+    const x=(d.inbound||[]).find(i=>i.id===arg);
+    if(x&&await growthCopy(x.suggestedReply||''))btn.textContent='✓ نُسخ';
+    return;
+  }
+  if(action==='approve'||action==='reject'){
+    if(!window.confirm(action==='approve'?'فتح طلب موافقة المكتب على هذا التعليق؟ لن يُنشر شيء تلقائيًا.':'رفض هذا التعليق؟'))return;
+    try{ await api(`/api/social-growth/comments/${encodeURIComponent(arg)}/review`,{method:'POST',body:JSON.stringify({decision:action})}); await renderSocialGrowth(); }
+    catch(e){alert('فشل: '+(e&&e.message||e));}
+    return;
+  }
+  if(action==='edit'){
+    const c=(d.comments||[]).find(x=>x.id===arg);
+    const next=window.prompt('النص الجديد للتعليق (أي تعديل يُبطل الموافقة السابقة):',c?c.text:'');
+    if(next==null)return;
+    try{ await api(`/api/social-growth/comments/${encodeURIComponent(arg)}/review`,{method:'POST',body:JSON.stringify({decision:'edit',text:next.trim()})}); await renderSocialGrowth(); }
+    catch(e){alert('فشل: '+(e&&e.message||e));}
+    return;
+  }
+  if(action==='posted'){
+    const input=document.querySelector(`[data-posted-url="${arg}"]`);
+    const url=(input?.value||'').trim();
+    if(!url){alert('ألصق رابط تعليقك الفعلي أولًا.');return;}
+    try{ await api(`/api/social-growth/comments/${encodeURIComponent(arg)}/posted`,{method:'POST',body:JSON.stringify({url})}); await renderSocialGrowth(); }
+    catch(e){alert('فشل: '+(e&&e.message||e));}
+    return;
+  }
+  if(action==='crm'){
+    try{ const r=await api(`/api/social-growth/inbound/${encodeURIComponent(arg)}/to-crm`,{method:'POST',body:'{}'}); alert('أُضيف إلى CRM: '+r.customerId); await renderSocialGrowth(); }
+    catch(e){alert('فشل: '+(e&&e.message||e));}
+    return;
+  }
+  if(action==='analyze'){
+    const input=document.querySelector(`[data-review-input="${arg}"]`);
+    const text=(input?.value||'').trim();
+    if(text.length<10){alert('الصق نص تقييم حقيقي أولًا.');return;}
+    try{
+      const r=await api(`/api/social-growth/competitors/${encodeURIComponent(arg)}/reviews`,{method:'POST',body:JSON.stringify({text})});
+      if(input)input.value='';
+      await renderSocialGrowth();
+      if((r.counters||[]).length) alert('تم التحليل:\n'+(r.counters||[]).map(x=>x.label+': '+x.approach).join('\n'));
+    }catch(e){alert('فشل: '+(e&&e.message||e));}
+    return;
+  }
+  if(action==='ctask'){
+    const [cid,agentId]=String(arg).split(':');
+    try{ const r=await api(`/api/social-growth/competitors/${encodeURIComponent(cid)}/task`,{method:'POST',body:JSON.stringify({agentId})}); alert('أُسندت المهمة إلى '+r.agentId+' (#'+r.taskId+')'); await renderSocialGrowth(); }
+    catch(e){alert('فشل: '+(e&&e.message||e));}
+    return;
+  }
+}
+
 async function renderOrchestrator(){
   const box=document.getElementById('orcPlans'); const status=document.getElementById('orcStatus');
   if(!box) return;
