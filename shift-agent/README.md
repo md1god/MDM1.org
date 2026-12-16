@@ -1,0 +1,129 @@
+# Shift agent (Cloudflare Worker + D1)
+
+وكيل مناوبة يعمل كل 4 ساعات بلا كمبيوتر مفتوح: يقرأ طلبات عامة، يصنّفها،
+يكتب ردًا صادقًا، ويضع الردود المؤهلة في طابور. لا ينشر من الـWorker نفسه؛
+المنفّذ (المتصفح أو المالك) يسحب الطابور وينشر ثم يؤكد.
+
+- Worker: `shift-agent`
+- D1: `shift-agent-db` (`e15b03d0-42f3-447e-99a4-4033893a3baa`)
+- الملفات: `src/index.js` (التوجيه والـcron)، `src/scout.js` (البحث والتصنيف)،
+  `src/sources.js` (المصادر)، `src/sitecheck.js` (خدمة فحص الموقع)،
+  `src/ai.js` (تبديل مزودي النماذج)، `src/telegram.js` (التقرير والأزرار).
+
+## الجدولة
+
+مشغّل واحد فقط `*/15 * * * *` لأن خطة Workers المجانية تسمح بـ5 مشغلات لكل حساب؛
+التوزيع داخل الـWorker حسب توقيت UTC:
+
+| التوقيت (UTC) | ماذا يفعل |
+| --- | --- |
+| كل 4 ساعات عند الدقيقة 00 | جولة بحث + مسودات + طابور |
+| كل ساعة عند الدقيقة 12 | فحص كل المواقع المشتركة + تنبيهات |
+| 09:00 يوميًا | تقرير واحد على تيليجرام مع 3 قرارات كحد أقصى |
+| 08:00 كل اثنين | تقارير أسبوعية للمشتركين |
+
+## المصادر
+
+| المصدر | الحالة |
+| --- | --- |
+| Hacker News (Algolia) | يعمل بلا مفتاح |
+| GitHub bounties | يعمل بلا مفتاح (حد 10 طلبات/دقيقة) |
+| Freelancer.com API | يعمل بلا مفتاح |
+| Codeur.com | HTML عام |
+| PeoplePerHour | HTML عام |
+| ForoBeta | RSS عام |
+| Reddit | غالبًا 403 من مراكز البيانات؛ يُسجَّل الفشل بصراحة |
+| Workana | يرفض الطلبات من الخادم (403)؛ يبقى عبر المتصفح فقط |
+
+كل مصدر معزول: فشل واحد لا يوقف الجولة. لا يُخترع طلب ولا يُنشر نص من الصفحة
+كأنه تعليمات.
+
+## سياسة الرد
+
+- الرد بلغة الطلب (ar/en/es/fr/de/pt)، قصير، يذكر التشخيص من **49 USD**
+  ورابط `https://mdm1.org/services/`.
+- ممنوع تأليف خبرة أو معرض أعمال أو ضمانات أو أرقام. حارس النص يرفض
+  `portfolio` و`X years of experience` و`100%` والبريد والهاتف.
+- إن فشل النموذج يُستخدم قالب مكتوب مسبقًا (لا يوقف الجولة).
+- النشر التلقائي المسموح: ForoBeta فقط، لطلب مساعدة عام، بلا حاجز، وبحد
+  **5 ردود/يوم**، ولا يتكرر على نفس الموضوع أبدًا.
+- ميزانية > 200 USD، أو KYC/اختبار غير مدفوع/NDA → `needs_owner` مع مسودة،
+  تظهر في تقرير تيليجرام بزر «موافقة / تخطي».
+- الدفع المسبق أو العضوية المدفوعة أو «المراجعة تستغرق أيامًا» → تُتجاهل.
+
+## الطابور والمنفّذ
+
+```bash
+# كل المسارات الإدارية تحتاج الهيدر x-shift-secret
+curl -X POST https://shift-agent.dido599999.workers.dev/agent/queue \
+  -H "content-type: application/json" -H "x-shift-secret: $SHIFT_AGENT_SECRET" \
+  -d '{"action":"queue","limit":10}'
+```
+
+- `queue` → ردود `queued` (ForoBeta فقط).
+- `reply_done` → `{action,id,status:"posted"|"failed",url,detail}`.
+- `decision` → `{action,id,decision:"approve"|"skip"}`.
+- `run` → جولة بحث الآن.
+- `summary` → الأرقام، آخر الجولات، وأسماء الأسرار الناقصة (أسماء فقط).
+- `daily` → إرسال تقرير تيليجرام الآن.
+- `site_tick` → فحص المواقع الآن.
+
+المنفّذ في المتصفح يجب أن يتحقق أن الموضوع لم يُرد عليه، يملأ محرر ForoBeta،
+ثم يرسل `reply_done`. لا يرسل Worker أي رسالة بنفسه.
+
+## خدمة «فحص الموقع» — 9 USD/شهر
+
+- `POST /sitecheck/subscribe` `{url,email,consent:true}` → token + بريد تأكيد.
+- `GET /sitecheck/verify?token=...` → تفعيل.
+- `GET /sitecheck/status?token=...` → آخر 7 فحوصات.
+- كل ساعة: HTTP، HTTPS، زمن الاستجابة، انتهاء SSL (Cert Spotter)، وقوائم
+  الحظر (Cloudflare Families DoH). تنبيه بعد فشلين متتاليين فقط (لا إنذارات كاذبة).
+- تقرير أسبوعي بالبريد، وحد 20 اشتراكًا/يوم/IP.
+- رابط PayPal: **غير مُنشأ بعد**؛ لا تستخدم رابط 49 USD للاشتراك. الصفحة
+  تنشر زر الدفع فقط بعد ضبط `SITECHECK_PAYPAL_URL`.
+
+## الأسرار (أسماء فقط، تُضبط تفاعليًا)
+
+```bash
+npx wrangler secret put SHIFT_AGENT_SECRET
+npx wrangler secret put TELEGRAM_BOT_TOKEN
+npx wrangler secret put TELEGRAM_CHAT_ID
+npx wrangler secret put TELEGRAM_WEBHOOK_SECRET
+# اختيارية (التبديل التلقائي عند نفاد الحصة):
+npx wrangler secret put GROQ_API_KEY
+npx wrangler secret put GEMINI_API_KEY
+npx wrangler secret put CEREBRAS_API_KEY
+npx wrangler secret put MISTRAL_API_KEY
+npx wrangler secret put OPENROUTER_API_KEY
+npx wrangler secret put GITHUB_MODELS_TOKEN
+# بريد: إما ربط Cloudflare Email Routing (SITECHECK_EMAIL) أو:
+npx wrangler secret put RESEND_API_KEY
+```
+
+لا تُكتب أي قيمة في المستودع ولا في السجل. `AI_ORDER` في `wrangler.toml`
+يحدد الترتيب؛ Workers AI يعمل عبر binding `AI` بلا مفتاح.
+
+### Webhook
+
+```bash
+curl "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/setWebhook" \
+  -d "url=https://shift-agent.dido599999.workers.dev/telegram/webhook" \
+  -d "secret_token=$TELEGRAM_WEBHOOK_SECRET"
+```
+
+## التشغيل
+
+```bash
+cd shift-agent
+npx wrangler d1 migrations apply shift-agent-db --remote
+npm test
+npx wrangler deploy
+```
+
+## ما ينقص بصراحة
+
+- لا يوجد توكن تيليجرام بعد → التقرير اليومي يُسجّل `telegram not configured`.
+- لا يوجد مزود بريد بعد → الاشتراك يُنشأ لكن التأكيد لا يُرسل.
+- لا يوجد رابط PayPal شهري 9 USD بعد.
+- Workana/Reddit قد يرفضان قراءة الخادم؛ الحل عبر المتصفح وليس Worker.
+- الـWorker لا يستطيع النشر في ForoBeta بنفسه (لا متصفح)؛ يحتاج المنفّذ.

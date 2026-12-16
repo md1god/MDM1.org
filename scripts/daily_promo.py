@@ -85,7 +85,34 @@ def order_key(url):
     return hashlib.sha256(("mdm1-promo|" + url).encode()).hexdigest()
 
 
+WINNERS = ROOT / "data" / "promo-winners.json"
+
+
+def winners():
+    """Best measured posts, highest views first. Empty when nothing is recorded yet.
+    Format: {"winners": [{"url": "...", "views": 1200, "platform": "tiktok", "date": "..."}]}
+    Views are read from each platform's own analytics and written by hand or by a browsing shift."""
+    try:
+        data = json.loads(WINNERS.read_text(encoding="utf-8"))
+        rows = [w for w in data.get("winners", []) if isinstance(w, dict) and str(w.get("url", "")).startswith(SITE)]
+        return sorted(rows, key=lambda w: -int(w.get("views") or 0))
+    except Exception:  # noqa: BLE001 - no file or bad file keeps the plain rotation
+        return []
+
+
+def winner_day(day):
+    """Every third day of the month repeats the best winner (roughly every 3 days)."""
+    m = re.search(r"(\d{1,2})$", str(day))
+    return bool(m) and int(m.group(1)) % 3 == 0
+
+
 def pick_product(history, day):
+    # Repeat what worked: the top measured winner comes back before the rotation.
+    best = winners()
+    if best and winner_day(day):
+        facts = page_facts(best[0]["url"])
+        if facts:
+            return facts
     used = {h.get("url") for h in history[-HISTORY_DAYS:]}
     for url in sorted(sitemap_urls(), key=order_key):
         if url in used:

@@ -1,0 +1,56 @@
+# Builds one vertical promo video for an app: real screenshots + Arabic voice + captions.
+# Everything is free (Playwright Chromium, edge-tts, ffmpeg on the runner).
+# Uploading stays manual: vidIQ has no public upload API for TikTok/Instagram/Threads.
+name: Promo video
+
+on:
+  workflow_dispatch:
+    inputs:
+      slug:
+        description: 'app slug (empty = newest app in data/apps.json)'
+        type: string
+        default: ''
+  schedule:
+    - cron: '23 6 * * 4'   # every Thursday, one video
+
+permissions:
+  contents: read
+
+concurrency:
+  group: promo-video
+  cancel-in-progress: false
+
+jobs:
+  video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: Install the free media tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-noto-core >/dev/null
+          pip install --quiet pillow edge-tts playwright arabic-reshaper python-bidi
+          python -m playwright install --with-deps chromium
+      - name: Build the video
+        id: build
+        env:
+          SLUG: ${{ inputs.slug }}
+        run: |
+          out="$RUNNER_TEMP/promo-video"
+          mkdir -p "$out"
+          python scripts/promo_video.py --slug "$SLUG" --outdir "$out"
+          echo "dir=$out" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: promo-video
+          path: ${{ steps.build.outputs.dir }}/promo.mp4
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: promo-video-captions
+          path: ${{ steps.build.outputs.dir }}/captions.txt
+          if-no-files-found: warn

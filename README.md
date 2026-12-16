@@ -79,6 +79,18 @@ node tests/office-sync-egress.test.js     # مزامنة Office: حجم الطل
 python3 tests/apply_names_test.py
 ```
 
+## المناوبة الآلية وخدمة فحص الموقع
+
+بجانب الموقع يعمل وكيل مناوبة على Cloudflare Workers بدون كمبيوتر مفتوح:
+
+| المكوّن | الوصف | الحالة |
+|---|---|---|
+| **shift-agent** | Worker + D1: يجمع طلبات العمل العامة كل 4 ساعات، يصنّفها، يكتب مسودة رد صادقة بلغة الطلب، ويضع المؤهل في طابور نشر يراجعه المالك. تقرير يومي واحد على تيليجرام. | منشور على `shift-agent.dido599999.workers.dev` — انظر [shift-agent/README.md](shift-agent/README.md) |
+| **فحص الموقع (Site check)** | مراقبة كل ساعة: HTTP، SSL، السرعة، قوائم الحظر + تنبيه وتقرير أسبوعي. 9$/شهر. | الصفحة `sitecheck/` — تدخل بـ PR `[hold]` قبل النشر |
+| **مصنع التطبيقات والوردية** | كل 4 ساعات: لعبة جديدة ← أداة جديدة ← تحسين تطبيق، مع فيديو ترويجي آلي. كل تغيير موقع يمر بـ PR `[hold]`. | [docs/shift/README.md](docs/shift/README.md) و[docs/shift/goals.md](docs/shift/goals.md) |
+
+لا يرسل الوكيل رسالة ولا ينشر ولا يدمج بنفسه: النشر في الطابور يحتاج جلسة متصفح للمالك، وكل تعديل على الموقع يحتاج موافقة المالك.
+
 ## النشر
 
 **مسار نشر واحد فقط:** `.github/workflows/deploy.yml`. يفحص الجودة، يولّد صفحات الألعاب، يحقن القائمة وبطاقة المشاركة وطبقة الـ3D، ثم ينشر نسخة نظيفة (بدون `scripts/` و`supabase/` و`archive/` و`docs/`). أي workflow آخر يغيّر المحتوى يلتزم بـ `main` ثم يستدعي `deploy.yml` — لا تضف `deploy-pages` إلى غيره.
@@ -138,6 +150,10 @@ python3 tests/apply_names_test.py
 
 Only `.github/workflows/deploy.yml` publishes the site; other workflows commit to `main` and dispatch it. Do not add `deploy-pages` elsewhere. The Office relay is deployed by `deploy-office-relay.yml`; new migrations must be added to `scripts/apply_supabase_migrations.py`.
 
+### Shift agent and site check
+
+A Cloudflare Worker (`shift-agent/`, D1 `shift-agent-db`) runs the unattended shift: it scouts public work requests, drafts honest replies in the request's language, queues them for the owner to post, and runs the $9/month site-check monitor (hourly HTTP/SSL/speed/blocklist checks, alerts, weekly email). It never posts or merges by itself. The GitHub Actions shift (`office-night-shift.yml`) rotates game → tool → improvement and opens `[hold]` PRs only. See [docs/shift/README.md](docs/shift/README.md).
+
 ### Size policy
 
 Audio: MP3 narration ≤128 kbps, Opus music ≤64 kbps. Images: optimized PNG/JPEG, ≤1920 px wide, prefer WebP for new images, avoid files over ~2 MB. Never commit secrets, API keys or user data.
@@ -189,3 +205,9 @@ Local-model support uses [WebLLM](https://github.com/mlc-ai/web-llm). Verify imp
 - **CI بعد الدفع:** تشغيلات PR #555 بدأت (Office decision policy tests run #1195 وغيرها) وحالتها لحظة التقرير **In progress**، لم تُحسم بعد.
 - **لم يُعمل:** merge، deploy، تغيير DNS/Cloudflare/Supabase، نشر محتوى، دفع حقيقي، أي معاملة MD1USD.
 - **الخطوة التالية:** انتظار نتيجة CI على PR #555، ثم (بموافقة المالك) نشر CSP/merge لتفعيل Gemini على الموقع الحي.
+
+### 2026-12-16 — وكيل المناوبة 24/7 + خدمة فحص الموقع
+- **ما بُني:** `shift-agent/` (Cloudflare Worker + D1 `shift-agent-db`): جمع الطلبات، التصنيف، مسودات الرد، الطابور، تقرير تيليجرام اليومي، وخدمة فحص الموقع. الصفحة `sitecheck/` (9$/شهر) مع مخطط Schema.org.
+- **حقيقة الاختبار:** 32 اختبارًا لـshift-agent تمر؛ الـWorker منشور ويجيب `/health` وأجرى جولات بحث حقيقية؛ الاشتراك في فحص الموقع مفحوص ضد الخادم الحي (201 ثم 409 للتكرار، 400 بلا موافقة، 403 لأصل غير مسموح)؛ الصفحة فُحصت في متصفح Edge حقيقي.
+- **ما لم يُثبت:** إرسال البريد (لا مزود بعد)، تيليجرام (لا توكن)، نشر الردود في ForoBeta (يحتاج جلسة المتصفح)، رابط PayPal الشهري 9$ (غير منشأ)، وفيديو الترويج (يعمل في GitHub Actions فقط؛ لا ffmpeg محليًا).
+- **الأسرار الناقصة (أسماء فقط):** `TELEGRAM_BOT_TOKEN`، `TELEGRAM_CHAT_ID`، `TELEGRAM_WEBHOOK_SECRET`، `RESEND_API_KEY` أو ربط `SITECHECK_EMAIL`، ومفاتيح نماذج اختيارية.

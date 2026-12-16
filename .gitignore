@@ -11,3 +11,7 @@ data/app-manifests.json
 
 # Local native helper binaries must never be committed
 Explorer/bridge/native/*.exe
+
+# Wrangler local state and dry-run bundles (shift-agent)
+.wrangler/
+.wrangler-dry/

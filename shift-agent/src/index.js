@@ -1,0 +1,387 @@
+/* MDM1 shift agent — Cloudflare Worker.
+ *
+ * Cron:
+ *   0 *\/4 * * *  scout public requests, draft replies, queue eligible ones
+ *   12 * * * *    hourly site checks + alerts
+ *   0 9 * * *     one daily Telegram report with owner decisions
+ *   0 8 * * 1     weekly site-check reports
+ *
+ * Nothing is posted from the Worker. The browser executor (or the owner) pulls
+ * /agent/queue with the shared secret, posts, and reports back.
+ */
+import { createStore } from './store.js';
+import { scoutOnce, FALLBACK_IDEAS } from './scout.js';
+import { generate, hasAnyProvider } from './ai.js';
+import { checkSite, checkText, alertText, subscribe, sendVerification, sendEmail, weeklyReportText, newId } from './sitecheck.js';
+import { sendMessage, answerCallback, verdictKeyboard, parseCallback, escapeHtml, telegramConfigured } from './telegram.js';
+import { nextCheckVerdict, siteStatusLabel, toIsoDay, hostFromUrl, collapse, tagsToText } from './util.js';
+
+const ALLOWED_ORIGINS = new Set(['https://mdm1.org', 'https://www.mdm1.org']);
+const MAX_BODY = 64 * 1024;
+
+function cors(origin) {
+  if (!origin || !ALLOWED_ORIGINS.has(origin)) return {};
+  return {
+    'access-control-allow-origin': origin,
+    'access-control-allow-methods': 'GET, POST, OPTIONS',
+    'access-control-allow-headers': 'content-type',
+    'access-control-max-age': '86400',
+    vary: 'origin',
+  };
+}
+
+function json(data, status = 200, origin = '') {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...cors(origin) },
+  });
+}
+
+function html(body, status = 200) {
+  return new Response(body, {
+    status,
+    headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' },
+  });
+}
+
+function sameSecret(a, b) {
+  const x = String(a || '');
+  const y = String(b || '');
+  if (!x || !y || x.length !== y.length) return false;
+  let diff = 0;
+  for (let i = 0; i < x.length; i += 1) diff |= x.charCodeAt(i) ^ y.charCodeAt(i);
+  return diff === 0;
+}
+
+async function readJson(request) {
+  const text = await request.text();
+  if (text.length > MAX_BODY) return { error: 'request too large' };
+  try {
+    const body = JSON.parse(text);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return { error: 'invalid json body' };
+    return { body };
+  } catch {
+    return { error: 'invalid json' };
+  }
+}
+
+function missingSecrets(env) {
+  const names = ['GROQ_API_KEY', 'GEMINI_API_KEY', 'CEREBRAS_API_KEY', 'MISTRAL_API_KEY', 'OPENROUTER_API_KEY', 'GITHUB_MODELS_TOKEN'];
+  const missing = names.filter((n) => !env[n]);
+  if (!telegramConfigured(env)) missing.push('TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID');
+  if (!env.TELEGRAM_WEBHOOK_SECRET) missing.push('TELEGRAM_WEBHOOK_SECRET');
+  if (!env.SITECHECK_EMAIL && !env.RESEND_API_KEY) missing.push('SITECHECK_EMAIL binding or RESEND_API_KEY');
+  if (!env.SHIFT_AGENT_SECRET) missing.push('SHIFT_AGENT_SECRET');
+  return missing;
+}
+
+async function runScout(env, store) {
+  return scoutOnce({
+    store,
+    now: new Date(),
+    ai: hasAnyProvider(env) ? { generate: (prompt, opts) => generate(env, prompt, opts) } : null,
+  });
+}
+
+function leadLine(lead, index) {
+  const budget = lead.budget ? ` · ${lead.budget.currency || 'USD'} ${lead.budget.amount}` : '';
+  const status = lead.status === 'queued' ? 'جاهزة للنشر' : lead.status === 'needs_owner' ? 'تحتاج قرارك' : 'مسودة';
+  return `${index}. <a href="${escapeHtml(lead.url)}">${escapeHtml(collapse(lead.title).slice(0, 90))}</a>\n   ${escapeHtml(lead.source)}${escapeHtml(budget)} · ${status}`;
+}
+
+export function buildDailyReport({ stats, leads, runs, now = new Date() }) {
+  const day = toIsoDay(now);
+  const lines = [`<b>تقرير مناوبة MDM1 — ${day}</b>`, ''];
+  if (leads && leads.length) {
+    lines.push('<b>أفضل الفرص</b>');
+    leads.slice(0, 3).forEach((lead, i) => lines.push(leadLine(lead, i + 1)));
+  } else {
+    const idea = FALLBACK_IDEAS[Math.floor(now.getTime() / 86400000) % FALLBACK_IDEAS.length];
+    lines.push('<b>لا توجد فرصة مؤكدة اليوم</b>', 'فكرة قابلة للتنفيذ الآن: ' + escapeHtml(idea));
+  }
+  lines.push('');
+  lines.push(`<b>الأرقام</b> · فرص: ${stats.leads || 0} · ردود جاهزة: ${stats.queued || 0} · منشورة: ${stats.posted || 0} · مواقع مراقبة: ${stats.sites || 0}`);
+  lines.push('الإيراد المؤكد: 0 USD (لا تُسجَّل دفعة قبل تأكيدها من PayPal).');
+  if (runs && runs[0] && runs[0].errors) {
+    lines.push('مصادر تعذّر قراءتها: ' + escapeHtml(String(runs[0].errors).slice(0, 180)));
+  }
+  lines.push('', '<b>ما يحتاج قرارك</b>');
+  if (leads && leads.length) {
+    leads.slice(0, 3).forEach((lead) => {
+      lines.push(`• ${escapeHtml(collapse(lead.title).slice(0, 60))} — ${lead.status === 'needs_owner' ? 'موافقة/تخطي' : 'راجع المسودة'}`);
+    });
+  } else {
+    lines.push('• لا شيء اليوم. الفكرة أعلاه تحتاج موافقتك للتنفيذ.');
+  }
+  return { text: lines.join('\n').slice(0, 3900), keyboard: verdictKeyboard(leads || []) };
+}
+
+async function sendDaily(env, store) {
+  const [stats, leads, runs] = await Promise.all([store.stats(), store.topLeads(3), store.lastRuns(1)]);
+  const report = buildDailyReport({ stats, leads, runs });
+  const sent = await sendMessage(env, report.text, report.keyboard);
+  return { sent: sent.ok, skipped: sent.skipped || sent.error || '' };
+}
+
+async function applyDecision(store, leadId, decision) {
+  const lead = await store.getLead(leadId);
+  if (!lead) return { ok: false, error: 'lead not found' };
+  const reply = await store.latestReplyForLead(leadId);
+  if (decision === 'approve') {
+    const queue = lead.source === 'forobeta' && reply;
+    await store.updateLead(leadId, { status: queue ? 'queued' : 'drafted', reason: 'approved by owner' });
+    if (reply) await store.markReply(reply.id, queue ? 'queued' : 'draft', 'approved by owner', null);
+    return { ok: true, queued: !!queue, lead };
+  }
+  await store.updateLead(leadId, { status: 'skipped', reason: 'skipped by owner' });
+  if (reply) await store.markReply(reply.id, 'skipped', 'skipped by owner', null);
+  return { ok: true, skipped: true, lead };
+}
+
+async function siteTick(env, store) {
+  const sites = await store.listSitesToCheck(200);
+  const summary = { checked: 0, failed: 0, alerts: 0, emailFailures: 0, errors: [] };
+  const deps = {};
+  for (let i = 0; i < sites.length; i += 4) {
+    const chunk = sites.slice(i, i + 4);
+    await Promise.all(chunk.map(async (site) => {
+      const check = await checkSite(site, deps).catch((e) => ({
+        siteId: site.id, at: new Date().toISOString(), ok: false, httpStatus: 0,
+        httpsOk: false, latencyMs: null, sslDays: null, blocklisted: false,
+        detail: String((e && e.message) || e).slice(0, 160),
+      }));
+      summary.checked += 1;
+      if (!check.ok) summary.failed += 1;
+      const verdict = nextCheckVerdict({ fail_streak: site.fail_streak, last_status: site.last_status }, check);
+      await store.saveCheck({
+        siteId: site.id, at: check.at, ok: check.ok, httpStatus: check.httpStatus,
+        httpsOk: check.httpsOk, latencyMs: check.latencyMs, sslDays: check.sslDays,
+        blocklisted: check.blocklisted, detail: check.detail,
+      });
+      await store.updateSiteAfterCheck(site.id, {
+        lastCheckAt: check.at,
+        lastStatus: siteStatusLabel(check),
+        lastOkAt: check.ok ? check.at : null,
+        failStreak: verdict.streak,
+        sslDays: check.sslDays,
+      });
+      if (!verdict.alerts.length) return;
+      const last = site.last_alert_at ? Date.parse(site.last_alert_at) : 0;
+      if (Date.now() - last < 6 * 3600000) return;
+      summary.alerts += 1;
+      const text = alertText(site, check, verdict.alerts);
+      await sendMessage(env, text);
+      const email = await sendEmail(env, {
+        to: site.email,
+        subject: `MDM1 site check: ${site.host} — ${verdict.alerts.join(', ')}`,
+        text: tagsToText(text),
+      });
+      if (!email.ok && !email.skipped) summary.emailFailures += 1;
+      await store.markAlert(site.id);
+    }));
+  }
+  return summary;
+}
+
+async function weeklyTick(env, store) {
+  const sites = await store.weeklySites(100);
+  let sent = 0;
+  for (const site of sites) {
+    const checks = await store.recentChecks(site.id, 7);
+    if (!checks.length) continue;
+    const text = weeklyReportText(site, checks);
+    const email = await sendEmail(env, { to: site.email, subject: `MDM1 weekly report — ${site.host}`, text: tagsToText(text) });
+    if (email.ok) sent += 1;
+    await store.markWeekly(site.id);
+  }
+  return { sites: sites.length, sent };
+}
+
+async function subscribeFlow(env, store, request) {
+  const origin = request.headers.get('Origin') || '';
+  const parsed = await readJson(request);
+  if (parsed.error) return json({ ok: false, error: parsed.error }, 400, origin);
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  const used = await store.bumpRate(ip, toIsoDay(new Date()), 20).catch(() => 0);
+  if (used > 20) return json({ ok: false, error: 'too many requests' }, 429, origin);
+  const out = await subscribe(env, store, parsed.body);
+  if (!out.ok) return json({ ok: false, error: out.error }, out.status || 400, origin);
+  const site = await store.getSiteByToken(out.token);
+  const mail = site ? await sendVerification(env, site, origin || env.SITECHECK_PUBLIC_URL) : { ok: false };
+  if (env.SITECHECK_AUTO_VERIFY === '1' && site) await store.verifySite(out.token);
+  return json({
+    ok: true,
+    host: out.host,
+    verifyRequired: !(env.SITECHECK_AUTO_VERIFY === '1'),
+    emailSent: !!mail.ok,
+    emailConfigured: !!(env.SITECHECK_EMAIL || env.RESEND_API_KEY),
+  }, 201, origin);
+}
+
+async function verifyPage(env, store, token) {
+  if (!token) return html('<p>رابط غير صالح.</p>', 400);
+  const ok = await store.verifySite(token);
+  return html(`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>تأكيد فحص الموقع</title>
+<body style="font:16px/1.7 system-ui;max-width:640px;margin:40px auto;padding:0 16px">
+<h1>${ok ? 'تم تأكيد الاشتراك' : 'الرابط غير صالح أو مستخدم'}</h1>
+<p>${ok ? 'سيبدأ الفحص كل ساعة، ويصلك تنبيه عند العطل وتقرير أسبوعي.' : 'اطلب رابطًا جديدًا من صفحة الخدمة.'}</p>
+<p><a href="https://mdm1.org/sitecheck/">العودة إلى صفحة الخدمة</a></p></body></html>`, ok ? 200 : 400);
+}
+
+async function statusFlow(store, token, origin) {
+  if (!token) return json({ ok: false, error: 'token required' }, 400, origin);
+  const site = await store.getSiteByToken(token);
+  if (!site) return json({ ok: false, error: 'not found' }, 404, origin);
+  const checks = await store.recentChecks(site.id, 7);
+  return json({
+    ok: true,
+    site: { host: site.host, url: site.url, verified: !!site.verified, status: site.last_status, sslDays: site.ssl_days, lastCheckAt: site.last_check_at },
+    checks: checks.map((c) => ({ at: c.at, ok: !!c.ok, http: c.http_status, latencyMs: c.latency_ms, sslDays: c.ssl_days, blocked: !!c.blocklisted })),
+  }, 200, origin);
+}
+
+export default {
+  async fetch(request, env) {
+    const origin = request.headers.get('Origin') || '';
+    if (origin && !ALLOWED_ORIGINS.has(origin)) {
+      return json({ ok: false, error: 'origin not allowed' }, 403);
+    }
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers: cors(origin) });
+    }
+    const url = new URL(request.url);
+    const store = createStore(env.DB);
+
+    if (request.method === 'GET' && url.pathname === '/health') {
+      return json({
+        ok: true,
+        service: 'shift-agent',
+        ai: hasAnyProvider(env),
+        telegram: telegramConfigured(env),
+        sitecheckEmail: !!(env.SITECHECK_EMAIL || env.RESEND_API_KEY),
+      }, 200, origin);
+    }
+
+    if (request.method === 'GET' && url.pathname === '/sitecheck/verify') {
+      return verifyPage(env, store, url.searchParams.get('token'));
+    }
+    if (request.method === 'GET' && url.pathname === '/sitecheck/status') {
+      return statusFlow(store, url.searchParams.get('token'), origin);
+    }
+    if (request.method === 'POST' && url.pathname === '/sitecheck/subscribe') {
+      return subscribeFlow(env, store, request);
+    }
+
+    if (request.method === 'POST' && url.pathname === '/telegram/webhook') {
+      if (!sameSecret(request.headers.get('x-telegram-bot-api-secret-token'), env.TELEGRAM_WEBHOOK_SECRET)) {
+        return json({ ok: false }, 403);
+      }
+      const parsed = await readJson(request);
+      if (parsed.error) return json({ ok: false }, 400);
+      const update = parsed.body;
+      if (update.callback_query) {
+        const q = update.callback_query;
+        const parsedCb = parseCallback(q.data);
+        if (parsedCb) {
+          const res = await applyDecision(store, parsedCb.leadId, parsedCb.action);
+          await answerCallback(env, q.id, res.ok ? (parsedCb.action === 'approve' ? 'تمت الموافقة' : 'تم التخطي') : 'لم أجد الفرصة');
+        } else {
+          await answerCallback(env, q.id, 'طلب غير معروف');
+        }
+        return json({ ok: true });
+      }
+      const msg = update.message;
+      if (msg && typeof msg.text === 'string' && String(msg.chat && msg.chat.id) === String(env.TELEGRAM_CHAT_ID)) {
+        const cmd = msg.text.trim().split(/\s+/)[0].toLowerCase();
+        if (cmd === '/status' || cmd === '/start') {
+          const [stats, leads] = await Promise.all([store.stats(), store.topLeads(3)]);
+          await sendMessage(env, buildDailyReport({ stats, leads, runs: [] }).text, verdictKeyboard(leads));
+        } else if (cmd === '/run') {
+          await sendMessage(env, 'بدأت جولة بحث الآن…');
+          const run = await runScout(env, store);
+          await sendMessage(env, `انتهت الجولة: ${run.found} نتيجة، ${run.queued} جاهزة، ${run.needsOwner} تحتاج قرارك.`);
+        } else if (cmd === '/queue') {
+          const q = await store.listQueue(10);
+          await sendMessage(env, q.length ? q.map((r, i) => `${i + 1}. ${escapeHtml(r.lead_title || '')}\n${escapeHtml(r.lead_url || '')}`).join('\n\n') : 'قائمة النشر فارغة.');
+        } else {
+          await sendMessage(env, 'الأوامر: /status /run /queue');
+        }
+      }
+      return json({ ok: true });
+    }
+
+    // Everything below is owner/executor only.
+    if (request.method !== 'POST') return json({ ok: false, error: 'POST required' }, 405, origin);
+    if (!sameSecret(request.headers.get('x-shift-secret'), env.SHIFT_AGENT_SECRET)) {
+      return json({ ok: false, error: 'unauthorized' }, 401, origin);
+    }
+    const parsed = await readJson(request);
+    if (parsed.error) return json({ ok: false, error: parsed.error }, 400, origin);
+    const body = parsed.body;
+    const action = String(body.action || '');
+
+    if (action === 'queue') {
+      const items = await store.listQueue(Math.min(Number(body.limit) || 10, 20));
+      return json({ ok: true, items });
+    }
+    if (action === 'reply_done') {
+      const reply = await store.getReply(String(body.id || ''));
+      if (!reply) return json({ ok: false, error: 'reply not found' }, 404);
+      const status = body.status === 'posted' ? 'posted' : 'failed';
+      await store.markReply(reply.id, status, body.detail || '', body.url || null);
+      await store.updateLead(reply.lead_id, {
+        status: status === 'posted' ? 'posted' : 'drafted',
+        reason: status === 'posted' ? 'posted' : 'post attempt failed: ' + String(body.detail || '').slice(0, 120),
+      });
+      return json({ ok: true });
+    }
+    if (action === 'decision') {
+      const res = await applyDecision(store, String(body.id || ''), body.decision === 'skip' ? 'skip' : 'approve');
+      return json(res, res.ok ? 200 : 404);
+    }
+    if (action === 'run') {
+      const run = await runScout(env, store);
+      return json({ ok: true, run });
+    }
+    if (action === 'summary') {
+      const [stats, leads, runs, queue] = await Promise.all([store.stats(), store.topLeads(10), store.lastRuns(5), store.listQueue(10)]);
+      return json({ ok: true, stats, leads, runs, queue, missingSecrets: missingSecrets(env) });
+    }
+    if (action === 'daily') {
+      const out = await sendDaily(env, store);
+      return json({ ok: out.sent, skipped: out.skipped || undefined });
+    }
+    if (action === 'site_tick') {
+      return json({ ok: true, result: await siteTick(env, store) });
+    }
+    return json({ ok: false, error: 'unknown action' }, 400);
+  },
+
+  async scheduled(event, env, ctx) {
+    const store = createStore(env.DB);
+    const at = new Date(event.scheduledTime || Date.now());
+    const minute = at.getUTCMinutes();
+    const hour = at.getUTCHours();
+    const day = at.getUTCDay();
+
+    // One cron trigger, routed by UTC time (see wrangler.toml).
+    if (minute === 0 && hour % 4 === 0) {
+      ctx.waitUntil(runScout(env, store).catch((e) => console.log(JSON.stringify({ evt: 'scout_failed', error: String((e && e.message) || e).slice(0, 200) }))));
+    }
+    if (minute === 12) {
+      ctx.waitUntil(siteTick(env, store).catch((e) => console.log(JSON.stringify({ evt: 'site_tick_failed', error: String((e && e.message) || e).slice(0, 200) }))));
+    }
+    if (minute === 0 && hour === 9) {
+      ctx.waitUntil(sendDaily(env, store).catch((e) => console.log(JSON.stringify({ evt: 'daily_failed', error: String((e && e.message) || e).slice(0, 200) }))));
+    }
+    if (minute === 0 && hour === 8 && day === 1) {
+      ctx.waitUntil(weeklyTick(env, store).catch((e) => console.log(JSON.stringify({ evt: 'weekly_failed', error: String((e && e.message) || e).slice(0, 200) }))));
+    }
+  },
+};
+
+export const _internals = {
+  buildDailyReport, applyDecision, runScout, siteTick, weeklyTick, missingSecrets, sameSecret, hostFromUrl,
+};
+
+export { missingSecrets, sameSecret };
