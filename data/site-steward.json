@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-16T03:07:49+00:00",
+ "updated": "2026-12-16T18:20:05+00:00",
  "items": [
   {
    "id": "20261129",
@@ -727,10 +727,18 @@
   },
   {
    "id": "20261216",
-   "at": "2026-12-16T03:07:49+00:00",
-   "pages_checked": 451,
+   "at": "2026-12-16T18:20:05+00:00",
+   "pages_checked": 457,
    "pages_with_issues": 0,
-   "findings": [],
+   "findings": [
+    {
+     "kind": "failed-workflows-24h",
+     "count": 1,
+     "examples": [
+      "Add app (from Scout)"
+     ]
+    }
+   ],
    "plan": []
   }
  ]

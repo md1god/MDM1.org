@@ -1,32 +1,27 @@
 {
- "updated": "2026-12-16T03:07:49+00:00",
+ "updated": "2026-12-16T18:20:04+00:00",
  "mode": "write",
- "files_scanned": 1301,
- "files_changed": 4,
+ "files_scanned": 1309,
+ "files_changed": 3,
  "fixes": {
-  "canonical": 4
+  "img-alt": 1,
+  "canonical": 2
  },
  "files": [
   {
-   "path": "pages/917.html",
+   "path": "pages/722.html",
+   "fixes": [
+    "img-alt"
+   ]
+  },
+  {
+   "path": "pages/921.html",
    "fixes": [
     "canonical"
    ]
   },
   {
-   "path": "pages/918.html",
-   "fixes": [
-    "canonical"
-   ]
-  },
-  {
-   "path": "pages/919.html",
-   "fixes": [
-    "canonical"
-   ]
-  },
-  {
-   "path": "pages/920.html",
+   "path": "pages/922.html",
    "fixes": [
     "canonical"
    ]
