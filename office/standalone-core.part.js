@@ -818,7 +818,7 @@
     });
     if (!merged.usageStats || typeof merged.usageStats !== 'object') merged.usageStats = defaults.usageStats;
     if (!merged.socialGrowth || typeof merged.socialGrowth !== 'object' || Array.isArray(merged.socialGrowth)) merged.socialGrowth = defaults.socialGrowth;
-    else ['groups', 'posts', 'comments', 'inbound', 'events'].forEach(function (k) {
+    else ['groups', 'posts', 'comments', 'inbound', 'events', 'competitors'].forEach(function (k) {
       if (!Array.isArray(merged.socialGrowth[k])) merged.socialGrowth[k] = [];
     });
     if (!merged.auditChainHead || typeof merged.auditChainHead !== 'string') merged.auditChainHead = defaults.auditChainHead;

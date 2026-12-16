@@ -1336,7 +1336,7 @@
     if (!state.socialGrowth || typeof state.socialGrowth !== 'object' || Array.isArray(state.socialGrowth)) {
       state.socialGrowth = { groups: [], posts: [], comments: [], inbound: [], events: [] };
     }
-    ['groups', 'posts', 'comments', 'inbound', 'events'].forEach(function (k) {
+    ['groups', 'posts', 'comments', 'inbound', 'events', 'competitors'].forEach(function (k) {
       if (!Array.isArray(state.socialGrowth[k])) state.socialGrowth[k] = [];
     });
     return state.socialGrowth;
@@ -1360,7 +1360,7 @@
         approvalValid: a && SG ? SG.approvalStillValid(c.binding || {}, { platform: c.platform, postUrl: c.postUrl, text: c.text, status: a.status }) && a.status !== 'rejected' : false
       });
     });
-    return { groups: s.groups, posts: s.posts, comments: comments, inbound: s.inbound, events: s.events.slice(0, 30), stats: SG ? SG.stats(s) : null };
+    return { groups: s.groups, posts: s.posts, comments: comments, inbound: s.inbound, competitors: s.competitors || [], competitorSummary: SG ? SG.competitorSummary(s.competitors || []) : null, events: s.events.slice(0, 30), stats: SG ? SG.stats(s) : null };
   }
   function handleSocialGrowth(method, path, b) {
     var SG = window.MDM1SocialGrowth;
@@ -1528,6 +1528,61 @@
       socialGrowthEvent(s, 'social_lead_to_crm', 'أُضيف عميل محتمل من تفاعل عضوي إلى CRM.', { inboundId: inb.id, customerId: cust.id });
       saveState();
       return Promise.resolve(jsonResponse({ ok: true, customerId: cust.id }, 201));
+    }
+
+    /* ── competitor intelligence: study rivals from public pages/reviews ──
+       Nothing is scraped silently: the owner (or the authorized browser
+       session) supplies the public URL and review text. We store short
+       scrubbed quotes, keep their strengths as ideas, and answer each
+       weakness with our own documented position. */
+    if (method === 'POST' && path === '/api/social-growth/competitors') {
+      var cand = SG.competitorProfile(b);
+      if (!cand.id) return Promise.resolve(jsonResponse({ error: 'أدخل رابط منافس أو اسمه.' }, 400));
+      if (!cand.url) return Promise.resolve(jsonResponse({ error: 'رابط المنافس غير صالح (منصة مدعومة أو رابط https عام).' }, 400));
+      var idx = s.competitors.findIndex(function (x) { return x.id === cand.id; });
+      var merged = idx >= 0 ? SG.mergeCompetitor(s.competitors[idx], cand) : cand;
+      if (idx >= 0) s.competitors[idx] = merged; else s.competitors.unshift(merged);
+      s.competitors = s.competitors.slice(0, 150);
+      socialGrowthEvent(s, 'competitor_tracked', 'أُضيف/حُدّث منافس: ' + merged.name + '.', { competitorId: merged.id });
+      saveState();
+      return Promise.resolve(jsonResponse({ ok: true, competitor: merged }, idx >= 0 ? 200 : 201));
+    }
+
+    m = path.match(/^\/api\/social-growth\/competitors\/([^/]+)\/reviews$/);
+    if (method === 'POST' && m) {
+      var comp = s.competitors.find(function (x) { return x.id === m[1]; });
+      if (!comp) return Promise.resolve(jsonResponse({ error: 'المنافس غير موجود.' }, 404));
+      var reviewText = String(b.text || '').trim();
+      if (reviewText.length < 10) return Promise.resolve(jsonResponse({ error: 'الصق نص تقييم/تعليق حقيقي (10 أحرف على الأقل).' }, 400));
+      var cls = SG.classifyComplaint(reviewText);
+      if (!cls.total) return Promise.resolve(jsonResponse({ error: 'لم أستخرج شكوى واضحة من النص؛ أضف التقييم كما هو.', counts: cls.counts }, 400));
+      var incoming = Object.assign({}, comp, { weaknesses: cls.counts, reviewQuotes: cls.quotes, reviewCount: 1 });
+      var updated = SG.mergeCompetitor(comp, incoming);
+      s.competitors[s.competitors.indexOf(comp)] = updated;
+      socialGrowthEvent(s, 'competitor_reviews_analyzed', 'تحليل تقييمات ' + updated.name + ': ' + cls.total + ' شكوى، شدة ' + cls.severity + '.', { competitorId: updated.id, counts: cls.counts });
+      saveState();
+      var counters = Object.keys(cls.counts).map(function (k) { return SG.counterPosition(k); });
+      return Promise.resolve(jsonResponse({ ok: true, competitor: updated, analysis: cls, counters: counters }, 201));
+    }
+
+    /* Hand the analysis to one existing employee as a normal Office task. */
+    m = path.match(/^\/api\/social-growth\/competitors\/([^/]+)\/task$/);
+    if (method === 'POST' && m) {
+      var ctask = s.competitors.find(function (x) { return x.id === m[1]; });
+      if (!ctask) return Promise.resolve(jsonResponse({ error: 'المنافس غير موجود.' }, 404));
+      var allowedAgents = ['web-research-team', 'marketing-lead', 'content-creator', 'sales-customer-success'];
+      var agent = allowedAgents.indexOf(String(b.agentId || '')) >= 0 ? String(b.agentId) : 'web-research-team';
+      var summary = SG.competitorSummary([ctask]);
+      var details = '[COMPETITOR]\n' + ctask.name + ' — ' + ctask.url +
+        '\nنقاط القوة: ' + (ctask.strengths.join(' · ') || 'لا شيء مسجل') +
+        '\nأهم نقاط الضعف:\n' + (summary.topWeaknesses.map(function (w) { return '- ' + w.label + ' (' + w.count + '): ' + w.approach; }).join('\n') || '- لا شيء مسجل') +
+        '\nالمصدر العام: ' + ctask.url + '\n(لا تنسخ أي كود أو نصوص أو تصميم من المنافس؛ خذ الفكرة العامة فقط وأنشئ عملاً أصلًا.)';
+      var title = String(b.title || ('استخبارات منافس: ' + ctask.name)).slice(0, 120);
+      var assigned2 = assignTask(agent, title, details, false, 'social-growth');
+      if (!assigned2) return Promise.resolve(jsonResponse({ error: 'تعذر إنشاء المهمة.' }, 500));
+      socialGrowthEvent(s, 'competitor_task_assigned', 'مهمة استخبارات منافس أُسندت إلى ' + agent + '.', { competitorId: ctask.id, agentId: agent });
+      saveState();
+      return assigned2.then(function (res) { return jsonResponse({ ok: true, taskId: res.task.id, agentId: agent }, 201); });
     }
 
     return Promise.resolve(jsonResponse({ error: 'Social growth endpoint not found: ' + path }, 404));

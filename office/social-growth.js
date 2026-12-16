@@ -277,6 +277,141 @@
     };
   }
 
+  /* ── competitor intelligence ─────────────────────────────────────────────
+     The team studies what rivals offer and what their customers complain
+     about (public reviews the owner pastes or the authorized browser session
+     reads), keeps the strengths, and answers each weakness with what we
+     really do. No private data, no scraping without permission. */
+  var COMPETITOR_CATEGORIES = [
+    ['price', 'السعر', /(غالي|مبالغ|سعر|تكلفة|رسوم|expensive|overcharg|price|cost|fee)/i],
+    ['speed', 'البطء', /(بطيء|بطء|انتظار|تأخير|slow|delay|late|wait)/i],
+    ['support', 'الدعم', /(دعم|خدمة العملاء|لا يرد|ما يرد|رد سيئ|support|unresponsive|no reply|ignored)/i],
+    ['quality', 'الجودة', /(خطأ|أخطاء|عطل|لا يعمل|مكسور|جودة|bug|broken|error|quality|crash)/i],
+    ['trust', 'الثقة', /(نصب|احتيال|كذب|استرداد|refund|scam|fraud|trust|chargeback|خصم غير متوقع)/i],
+    ['complexity', 'التعقيد', /(معقد|صعب|مرتبك|واجهة|complex|confusing|difficult|clunky|ui)/i],
+    ['privacy', 'الخصوصية', /(خصوصية|بيانات|رفع|سحاب|privacy|data|upload|cloud)/i],
+    ['missing', 'نقص الميزات', /(لا يوجد|ينقص|يفتقر|ميزة|missing|feature|lacks|no option)/i]
+  ];
+  var SEVERE = /(نصب|احتيال|scam|fraud|refund|استرداد|خصم غير متوقع|chargeback|سرقة)/i;
+
+  function scrubPersonal(text) {
+    return String(text || '')
+      .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[بريد]')
+      .replace(/\+?\d[\d\s-]{8,}\d/g, '[رقم]')
+      .replace(/\s+/g, ' ').trim();
+  }
+
+  /* Reads public review text and returns the complaint categories with
+     counts, a severity and short neutral quotes (personal data scrubbed). */
+  function classifyComplaint(text) {
+    var t = String(text || '');
+    var sentences = t.split(/(?<=[.!؟?])\s+|\n+/).map(function (x) { return x.trim(); }).filter(Boolean);
+    var counts = {}, quotes = [];
+    sentences.forEach(function (s) {
+      var hit = false;
+      COMPETITOR_CATEGORIES.forEach(function (c) {
+        if (c[2].test(s)) { counts[c[0]] = (counts[c[0]] || 0) + 1; hit = true; }
+      });
+      if (hit && quotes.length < 3) quotes.push(scrubPersonal(s).slice(0, 140));
+    });
+    var severity = SEVERE.test(t) ? 3 : (Object.keys(counts).some(function (k) { return k === 'quality' || k === 'support'; }) ? 2 : (Object.keys(counts).length ? 1 : 0));
+    return { counts: counts, total: Object.keys(counts).reduce(function (n, k) { return n + counts[k]; }, 0), severity: severity, quotes: quotes };
+  }
+
+  function competitorId(input) {
+    var raw = String((input && input.url) || '').trim();
+    var n = normalizeUrl(raw);
+    if (n.ok) return 'cmp-' + n.id;
+    try {
+      var u = new URL(/^https?:\/\//i.test(raw) ? raw : 'https://' + raw);
+      if (u.protocol === 'https:' && u.hostname.indexOf('.') > 0) {
+        return 'cmp-host-' + u.hostname.replace(/^www\./, '').replace(/[^a-z0-9.-]/g, '');
+      }
+    } catch (e) { /* fall through */ }
+    var name = String((input && input.name) || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    return name ? 'cmp-name-' + name.slice(0, 30) : '';
+  }
+
+  function competitorProfile(input) {
+    var i = input || {};
+    var n = normalizeUrl(i.url || '');
+    var safeUrl = n.ok ? n.url : stripTracking(String(i.url || '')).slice(0, 300);
+    if (!/^https:\/\//i.test(safeUrl)) safeUrl = '';
+    return {
+      id: competitorId(i),
+      name: String(i.name || '').slice(0, 80) || (n.ok ? n.platform : 'منافس'),
+      url: safeUrl,
+      platform: n.ok ? n.platform : '',
+      pricing: String(i.pricing || '').slice(0, 200),
+      strengths: dedupe((Array.isArray(i.strengths) ? i.strengths : String(i.strengths || '').split(/[،|,]/)).map(function (x) { return String(x).trim().slice(0, 120); }).filter(Boolean), function (x) { return x; }).slice(0, 8),
+      weaknesses: i.weaknesses && typeof i.weaknesses === 'object' ? i.weaknesses : {},
+      reviewQuotes: Array.isArray(i.reviewQuotes) ? i.reviewQuotes.slice(0, 12) : [],
+      reviewCount: Number(i.reviewCount) || 0,
+      notes: String(i.notes || '').slice(0, 400),
+      status: i.status || 'tracked',
+      createdAt: i.createdAt || new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+  }
+
+  /* New review text merged into an existing competitor record. */
+  function mergeCompetitor(existing, incoming) {
+    var base = existing ? competitorProfile(existing) : competitorProfile(incoming);
+    var add = competitorProfile(incoming);
+    var counts = {};
+    Object.keys(base.weaknesses || {}).forEach(function (k) { counts[k] = base.weaknesses[k]; });
+    Object.keys(add.weaknesses || {}).forEach(function (k) { counts[k] = (counts[k] || 0) + add.weaknesses[k]; });
+    return {
+      id: base.id || add.id,
+      name: add.name || base.name,
+      url: add.url || base.url,
+      platform: add.platform || base.platform,
+      pricing: add.pricing || base.pricing,
+      strengths: dedupe(base.strengths.concat(add.strengths), function (x) { return x; }).slice(0, 8),
+      weaknesses: counts,
+      reviewQuotes: dedupe(base.reviewQuotes.concat(add.reviewQuotes), function (x) { return x; }).slice(0, 12),
+      reviewCount: (Number(base.reviewCount) || 0) + (Number(add.reviewCount) || 0),
+      notes: add.notes || base.notes,
+      status: add.status || base.status,
+      createdAt: base.createdAt,
+      updatedAt: new Date().toISOString()
+    };
+  }
+
+  /* What we really do against each complaint category. Only documented facts:
+     no rival's number, no invented result. */
+  var COUNTER = {
+    price: { approach: 'الأسعار معلنة قبل أي دفع: التشخيص من ' + START_PRICE + ' USD والاشتراك الشهري 9 USD فقط، بلا مفاجآت ولا سحب تلقائي غير الاشتراك.', proof: SERVICE_URL },
+    speed: { approach: 'مراقبة موقعك كل ساعة وتنبيه فوري عند العطل، والردود البريدية تُصنَّف وتُجهَّز مباشرة.', proof: 'https://mdm1.org/sitecheck/' },
+    support: { approach: 'كل رد بريدي يصل كمسودة جاهزة لموافقتك قبل الإرسال، وتقدر تتابع الردود الواردة من المكتب.', proof: SERVICE_URL },
+    quality: { approach: 'لا نشر بلا بوابة جودة واختبارات، وكل تغيير على الموقع يمر بـ PR تراجعه أنت.', proof: 'https://mdm1.org/' },
+    trust: { approach: 'لا خصم تلقائي غير اشتراكك الشهري، والإلغاء بإرسال «إلغاء» إلى info@mdm1.org، وسياسة استرداد معلنة.', proof: SERVICE_URL },
+    complexity: { approach: 'أداة واحدة بالحد الأدنى من الإعداد، تعمل داخل متصفحك بلا حساب ولا تثبيت.', proof: 'https://mdm1.org/apps/' },
+    privacy: { approach: 'يعمل محليًا أولًا: بياناتك في متصفحك، ولا تُرفع للمخدم دون إذنك.', proof: 'https://mdm1.org/office/' },
+    missing: { approach: 'نأخذ الميزة المفقودة كفكرة عامة ونبنيها أصلًا من الصفر إن كانت ضمن خدماتنا.', proof: 'https://mdm1.org/' }
+  };
+  function counterPosition(category) {
+    var c = COUNTER[category];
+    var label = (COMPETITOR_CATEGORIES.filter(function (x) { return x[0] === category; })[0] || [])[1] || category;
+    return c ? { category: category, label: label, approach: c.approach, proof: c.proof }
+      : { category: category, label: label, approach: 'لم نحدد معالجة بعد — تحتاج مراجعة.', proof: '' };
+  }
+
+  function competitorSummary(list) {
+    var comps = Array.isArray(list) ? list : [];
+    var totals = {};
+    var strengths = {};
+    comps.forEach(function (c) {
+      Object.keys((c && c.weaknesses) || {}).forEach(function (k) { totals[k] = (totals[k] || 0) + Number(c.weaknesses[k] || 0); });
+      ((c && c.strengths) || []).forEach(function (s) { strengths[s] = (strengths[s] || 0) + 1; });
+    });
+    var top = Object.keys(totals).sort(function (a, b) { return totals[b] - totals[a]; }).map(function (k) {
+      return Object.assign({ count: totals[k] }, counterPosition(k));
+    });
+    var topStrengths = Object.keys(strengths).sort(function (a, b) { return strengths[b] - strengths[a]; }).slice(0, 6);
+    return { competitors: comps.length, topWeaknesses: top.slice(0, 5), topStrengths: topStrengths, reviews: comps.reduce(function (n, c) { return n + (Number(c.reviewCount) || 0); }, 0) };
+  }
+
   return {
     SERVICE_URL: SERVICE_URL,
     START_PRICE: START_PRICE,
@@ -291,6 +426,12 @@
     suggestComments: suggestComments,
     approvalBinding: approvalBinding,
     approvalStillValid: approvalStillValid,
+    classifyComplaint: classifyComplaint,
+    competitorId: competitorId,
+    competitorProfile: competitorProfile,
+    mergeCompetitor: mergeCompetitor,
+    counterPosition: counterPosition,
+    competitorSummary: competitorSummary,
     stats: stats
   };
 });

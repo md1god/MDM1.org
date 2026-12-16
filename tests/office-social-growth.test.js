@@ -115,6 +115,44 @@ test('counters: a suggestion or an approval is never a posted comment', () => {
   assert.match(st.note, /ليس منشورًا/);
 });
 
+test('competitor reviews are classified, merged and answered with our real position', () => {
+  const text = 'الدعم لا يرد أبدًا وانتظرت يومين على رد. الأسعار غالية جدًا مقارنة بما حصلت عليه.';
+  const cls = SG.classifyComplaint(text);
+  assert.ok(cls.counts.support >= 1, 'support complaint found');
+  assert.ok(cls.counts.price >= 1, 'price complaint found');
+  assert.equal(cls.severity, 2, 'support/quality complaints are severity 2');
+  assert.ok(cls.quotes.length >= 1 && cls.quotes.length <= 3);
+  assert.ok(!cls.quotes.join(' ').includes('@'), 'no emails kept');
+
+  const first = SG.competitorProfile({ url: 'https://www.example-competitor.com/services', name: 'Rival Co', pricing: '20$/mo', strengths: 'fast، cheap' });
+  assert.ok(first.id.startsWith('cmp-host-example-competitor.com'), first.id);
+  assert.equal(first.url, 'https://www.example-competitor.com/services');
+  assert.deepEqual(first.strengths, ['fast', 'cheap']);
+
+  const second = SG.mergeCompetitor(first, { url: 'https://www.example-competitor.com/services', weaknesses: cls.counts, reviewQuotes: cls.quotes, reviewCount: 1 });
+  assert.equal(second.id, first.id, 'the same competitor stays one record');
+  assert.equal(second.weaknesses.support, cls.counts.support);
+  assert.equal(second.reviewCount, 1);
+  assert.deepEqual(second.strengths, first.strengths, 'strengths are kept');
+
+  const third = SG.mergeCompetitor(second, { url: 'https://www.example-competitor.com/services', weaknesses: { support: 1 }, reviewCount: 1 });
+  assert.equal(third.weaknesses.support, second.weaknesses.support + 1, 'review complaints accumulate');
+  assert.equal(third.reviewCount, 2);
+
+  for (const k of ['price', 'speed', 'support', 'quality', 'trust', 'complexity', 'privacy', 'missing']) {
+    const pos = SG.counterPosition(k);
+    assert.ok(pos.approach && pos.label, 'every complaint category has an answer: ' + k);
+    assert.doesNotMatch(pos.approach, /\d+\s*%/, 'no invented percentage in our answer: ' + k);
+  }
+  assert.match(SG.counterPosition('price').approach, /49/);
+  assert.match(SG.counterPosition('price').proof, /mdm1\.org\/services/);
+
+  const sum = SG.competitorSummary([third]);
+  assert.equal(sum.competitors, 1);
+  assert.equal(sum.reviews, 2);
+  assert.equal(sum.topWeaknesses[0].category, 'support');
+});
+
 test('the module never carries credentials', () => {
   const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'office', 'social-growth.js'), 'utf8');
   assert.doesNotMatch(src, /sk-[A-Za-z0-9]{10,}|ghp_[A-Za-z0-9]{10,}|re_[A-Za-z0-9]{12,}|service_role|password\s*[:=]/i);

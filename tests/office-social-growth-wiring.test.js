@@ -83,6 +83,29 @@ test('routine tasks are added to existing agents only', () => {
   }
 });
 
+test('competitor intelligence reuses the same gate and agents', () => {
+  const apiSrc = read('office/standalone-api.part.js');
+  const start = apiSrc.indexOf('function handleSocialGrowth(');
+  const end = apiSrc.indexOf('function handleApi(', start);
+  const body = apiSrc.slice(start, end);
+  assert.match(body, /\/api\/social-growth\/competitors/);
+  assert.match(body, /competitor_reviews_analyzed/);
+  assert.match(body, /competitor_task_assigned/);
+  assert.match(body, /allowedAgents = \['web-research-team', 'marketing-lead', 'content-creator', 'sales-customer-success'\]/, 'no new employee is invented');
+  assert.doesNotMatch(body, /fetch\(/, 'no scraping from the local handler');
+  const html = read('office/index.html');
+  assert.match(html, /id="growthCompetitorsList"/);
+  assert.match(html, /id="growthCompetitorAddBtn"/);
+  const app = read('office/app.js');
+  assert.match(app, /growthAddCompetitor/);
+  assert.match(app, /data-growth="analyze:/);
+  const connectors = JSON.parse(read('office/connectors.json'));
+  const titles = [];
+  for (const g of Object.values(connectors.agentGrants)) for (const t of g.addTasks || []) titles.push(t.title);
+  assert.ok(titles.includes('مسح المنافسين وجمع تقييماتهم العامة'));
+  assert.ok(titles.includes('تحويل نقاط ضعف المنافسين إلى ميزة في عرضنا'));
+});
+
 test('the growth documents are not part of the public deploy', () => {
   const deploy = read('.github/workflows/deploy.yml');
   assert.match(deploy, /docs/, 'docs stays excluded from the published artifact');

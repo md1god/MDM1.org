@@ -1065,6 +1065,30 @@ async function renderSocialGrowth(){
     </div>
   </div>`).join(''):'<div style="color:var(--muted);font-size:12px">لا تعليقات واردة مسجلة بعد.</div>';
 
+  const comps=d.competitors||[], csum=d.competitorSummary||{};
+  document.getElementById('growthCompetitorsCount').textContent=comps.length;
+  const cmap={};(csum.topWeaknesses||[]).forEach(w=>{cmap[w.category]=w;});
+  document.getElementById('growthCompetitorsList').innerHTML=comps.length?comps.map(c=>{
+    const weak=Object.keys(c.weaknesses||{}).sort((a,b)=>(c.weaknesses[b]||0)-(c.weaknesses[a]||0)).slice(0,5);
+    const pos=(k)=>window.MDM1SocialGrowth?MDM1SocialGrowth.counterPosition(k):{label:k,approach:'',proof:''};
+    return `<div class="approval-item">
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><strong>${esc(c.name)}</strong>
+        <span style="font-size:11px;color:var(--muted)">${esc(c.platform||'')} · ${esc(c.pricing||'')} · ${Number(c.reviewCount)||0} تقييم</span></div>
+      ${c.url?`<div style="font-size:11px;color:var(--muted)">${esc(c.url)}</div>`:''}
+      ${(c.strengths||[]).length?`<div style="font-size:12px;margin-top:4px">💪 قوته: ${(c.strengths||[]).map(x=>esc(x)).join(' · ')}</div>`:''}
+      ${weak.length?`<div style="margin-top:6px">${weak.map(k=>{const w=pos(k);return `<div style="font-size:12px;margin:3px 0">⚠️ ${esc(w.label)} (${c.weaknesses[k]}) → <span style="color:#7ee0a8">${esc(w.approach||'')}</span></div>`;}).join('')}</div>`:''}
+      ${(c.reviewQuotes||[]).length?`<details style="font-size:11px;color:var(--muted);margin-top:4px"><summary>اقتباسات التقييمات</summary>${(c.reviewQuotes||[]).slice(0,4).map(q=>`<div>— ${esc(q)}</div>`).join('')}</details>`:''}
+      <textarea data-review-input="${escAttr(c.id)}" rows="2" style="width:100%;margin-top:6px" placeholder="الصق تقييمات/تعليقات العملاء عليه (عامة)..."></textarea>
+      <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn btn-primary" data-growth="analyze:${escAttr(c.id)}">تحليل التقييمات</button>
+        <button class="btn btn-secondary" data-growth="ctask:${escAttr(c.id)}:web-research-team">مهمة للبحث</button>
+        <button class="btn btn-secondary" data-growth="ctask:${escAttr(c.id)}:marketing-lead">مهمة للتسويق</button>
+        <button class="btn btn-secondary" data-growth="ctask:${escAttr(c.id)}:content-creator">مهمة للمحتوى</button>
+        ${c.url?`<button class="btn btn-secondary" data-growth="open:${escAttr(encodeURIComponent(c.url))}">فتح صفحته</button>`:''}
+      </div>
+    </div>`;
+  }).join(''):'<div style="color:var(--muted);font-size:12px">لا منافسين بعد. أضف رابط صفحة منافس عامة.</div>';
+
   const events=(d.events||[]).slice(0,8);
   document.getElementById('growthReport').innerHTML=`
     <div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:10px">
@@ -1083,6 +1107,7 @@ function bindGrowth(){
   const d=document.getElementById('growthDiscoverBtn'); if(d&&!d.dataset.bound){d.dataset.bound='1';d.onclick=growthDiscover;}
   const cs=document.getElementById('growthCommentSaveBtn'); if(cs&&!cs.dataset.bound){cs.dataset.bound='1';cs.onclick=growthSaveComment;}
   const is=document.getElementById('growthInboundSaveBtn'); if(is&&!is.dataset.bound){is.dataset.bound='1';is.onclick=growthSaveInbound;}
+  const ca=document.getElementById('growthCompetitorAddBtn'); if(ca&&!ca.dataset.bound){ca.dataset.bound='1';ca.onclick=growthAddCompetitor;}
   ['growthGroupsList','growthPostsList','growthCommentsList','growthInboundList','growthVariants'].forEach(id=>{
     const box=document.getElementById(id);
     if(box&&!box.dataset.bound){box.dataset.bound='1';box.addEventListener('click',growthDelegated);}
@@ -1146,8 +1171,22 @@ async function growthSaveInbound(){
   }catch(e){growthMsg('growthInboundStatus','فشل: '+(e&&e.message||e),'err');}
 }
 
-async function growthDelegated(ev){
-  const btn=ev.target.closest('[data-growth]'); if(!btn)return;
+async function growthAddCompetitor(){
+  const url=(document.getElementById('growthCompetitorUrl')?.value||'').trim();
+  if(!url){growthMsg('growthCompetitorStatus','أدخل رابط صفحة المنافس.','err');return;}
+  try{
+    const r=await api('/api/social-growth/competitors',{method:'POST',body:JSON.stringify({
+      url,
+      name:document.getElementById('growthCompetitorName')?.value||'',
+      pricing:document.getElementById('growthCompetitorPricing')?.value||'',
+      strengths:document.getElementById('growthCompetitorStrengths')?.value||''})});
+    growthMsg('growthCompetitorStatus',`تم حفظ المنافس: ${r.competitor.name}.`,`ok`);
+    ['growthCompetitorUrl','growthCompetitorName','growthCompetitorPricing','growthCompetitorStrengths'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+    await renderSocialGrowth();
+  }catch(e){growthMsg('growthCompetitorStatus','فشل: '+(e&&e.message||e),'err');}
+}
+
+async function growthDelegated(ev){  const btn=ev.target.closest('[data-growth]'); if(!btn)return;
   const [action,arg]=String(btn.dataset.growth).split(':');
   const d=GROWTH.data||{};
   if(action==='open'){growthOpen(decodeURIComponent(arg||''));return;}
@@ -1193,6 +1232,25 @@ async function growthDelegated(ev){
   if(action==='crm'){
     try{ const r=await api(`/api/social-growth/inbound/${encodeURIComponent(arg)}/to-crm`,{method:'POST',body:'{}'}); alert('أُضيف إلى CRM: '+r.customerId); await renderSocialGrowth(); }
     catch(e){alert('فشل: '+(e&&e.message||e));}
+    return;
+  }
+  if(action==='analyze'){
+    const input=document.querySelector(`[data-review-input="${arg}"]`);
+    const text=(input?.value||'').trim();
+    if(text.length<10){alert('الصق نص تقييم حقيقي أولًا.');return;}
+    try{
+      const r=await api(`/api/social-growth/competitors/${encodeURIComponent(arg)}/reviews`,{method:'POST',body:JSON.stringify({text})});
+      if(input)input.value='';
+      await renderSocialGrowth();
+      if((r.counters||[]).length) alert('تم التحليل:\n'+(r.counters||[]).map(x=>x.label+': '+x.approach).join('\n'));
+    }catch(e){alert('فشل: '+(e&&e.message||e));}
+    return;
+  }
+  if(action==='ctask'){
+    const [cid,agentId]=String(arg).split(':');
+    try{ const r=await api(`/api/social-growth/competitors/${encodeURIComponent(cid)}/task`,{method:'POST',body:JSON.stringify({agentId})}); alert('أُسندت المهمة إلى '+r.agentId+' (#'+r.taskId+')'); await renderSocialGrowth(); }
+    catch(e){alert('فشل: '+(e&&e.message||e));}
+    return;
   }
 }
 
