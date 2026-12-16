@@ -49,7 +49,10 @@
   }
   function clientId() {
     /* Per-tab random id, used only to de-duplicate abuse reports. It dies with the tab.
-       Older builds stored a permanent `mdm1_cid`; drop it if it is still on the device. */
+       Older builds stored a permanent `mdm1_cid`; drop it if it is still on the device.
+       The server does not trust it as an identity: report_ad hashes the request's
+       own IP + user agent (and uses auth.uid() for signed-in users); this value is
+       only the fallback when the platform exposes no headers at all. */
     try {
       localStorage.removeItem('mdm1_cid');
       let v = sessionStorage.getItem('mdm1_cid');
@@ -176,8 +179,8 @@
     } else {
       const rep = button('⚠ إبلاغ', '', async () => {
         rep.disabled = true;
-        const { error } = await sb.rpc('report_ad', { p_ad_id: a.id, p_reporter: clientId(), p_reason: null });
-        rep.textContent = error ? 'تعذر الإبلاغ' : 'سُجل البلاغ للمراجعة';
+        const { data, error } = await sb.rpc('report_ad', { p_ad_id: a.id, p_reporter: clientId(), p_reason: null });
+        rep.textContent = error ? 'تعذر الإبلاغ' : data ? 'سُجل البلاغ للمراجعة' : 'لم يُسجَّل بلاغ جديد (مكرر أو تجاوزت الحد)';
       });
       actions.append(rep);
     }

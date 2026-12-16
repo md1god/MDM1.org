@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_MIGRATIONS = [
     ROOT / "supabase/migrations/005_ideas_privacy_hardening.sql",
     ROOT / "supabase/migrations/006_ads_reports_hardening.sql",
+    ROOT / "supabase/migrations/033_ads_report_identity_hardening.sql",
     # Office queue and official connector schema are production prerequisites
     # for the cloud worker and the owner-authorized publishing relay.
     ROOT / "supabase/migrations/008_office_ai_task_worker.sql",
@@ -52,6 +53,14 @@ select json_build_object(
     select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
     where n.nspname='public' and p.proname='report_ad'
       and pg_get_functiondef(p.oid) ilike '%update public.ads set status%'
+  ),
+  'report_ad_identity', (
+    select json_build_object(
+      'uses_auth_uid', bool_or(pg_get_functiondef(p.oid) ilike '%auth.uid()%'),
+      'reads_request_headers', bool_or(pg_get_functiondef(p.oid) ilike '%request.headers%'),
+      'rate_limited', bool_or(pg_get_functiondef(p.oid) ilike '%interval ''1 hour''%')
+    ) from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname='public' and p.proname='report_ad'
   ),
   'office_rls', coalesce((select json_object_agg(c.relname, c.relrowsecurity)
     from pg_class c join pg_namespace n on n.oid=c.relnamespace
@@ -112,6 +121,9 @@ def verify(db_url: str) -> dict:
         problems.append("ما زالت صلاحية SELECT مباشرة موجودة على جداول داخلية")
     if data.get("report_ad_has_auto_hide"):
         problems.append("report_ad ما زالت تحتوي على إخفاء تلقائي للإعلان")
+    ident = data.get("report_ad_identity") or {}
+    if not ident.get("uses_auth_uid") or not ident.get("reads_request_headers") or not ident.get("rate_limited"):
+        problems.append("report_ad لا تتحقق من الهوية الحقيقية أو لا تحدّ من المعدل (هجرة 033 ناقصة)")
 
     office_rls = data.get("office_rls") or {}
     office_tables = [
