@@ -70,8 +70,10 @@ jobs:
           Make it closer to something a customer would pay for: fix real bugs, mobile layout,
           Arabic and English clarity, input validation, export of the user's results.
           Rules: edit only $TARGET and apps/README.md. Do not add external scripts, trackers,
-          network calls, payment code or claims about customers, sales or results. Do not change
-          the format of stored data. In apps/README.md add or update one short entry for this app:
+          network calls, payment code or claims about customers, sales or results. Write
+          everything yourself: never copy code, text, design, names or logos from any site or
+          repository, and never add statistics/superlatives without a source link on the page.
+          Do not change the format of stored data. In apps/README.md add or update one short entry for this app:
           what was done and what is still missing. Write docs/shift/report.md in Arabic (max 8 lines)
           saying what changed and what you could not verify. Do not run shell commands.
           EOF
@@ -105,7 +107,10 @@ jobs:
           app publisher. Write exactly one JSON object to docs/shift/app.json with these keys:
           slug (lowercase words with dashes, max 40, not an existing app), title, h1, description
           (each one short Arabic sentence), body_html (the app's own markup), css (extra style),
-          script_js (the app's own JavaScript), faq (3 to 6 objects {q,a} in Arabic).
+          script_js (the app's own JavaScript), faq (3 to 6 objects {q,a} in Arabic),
+          source_url ("" unless you studied a public page), source_license ("none-original" unless
+          it is a repository you built from, then its open license), originality_statement (one
+          sentence proving this build is original).
           Hard rules, or the publisher rejects it:
           - Everything the visitor sees is in Arabic and must really work; it is a complete
             $([ "$ROLE" = game ] && echo 'game that can be played to a win or loss, with score or restart' || echo 'tool that solves a real task and shows the result').
@@ -118,6 +123,16 @@ jobs:
             indexedDB, cookies, document.write, eval, new Function, window.open, location changes,
             import, or any network/storage call. Keep everything in memory.
           - Do not use the words Arabic / عربي / عربية as a label for the app.
+          - SOURCE RIGHTS: write everything from scratch. Never copy code, text, design, names,
+            logos or translations from any site or repository. Never build from a repository
+            without a clear open license, and never simulate a closed product's UI or branding.
+          - CLAIMS: no statistics, percentages, superlatives or language-count claims in any
+            visible text unless the same text carries a verifiable source URL.
+          - SENSITIVE DATA (health/finance/personal): the visible text must contain the
+            disclaimer: للتدوين فقط، ولا يغني عن المختص، ولا تُحفظ بيانات أو تُرسل
+          - Never assign user input to innerHTML without escaping (use textContent or an
+            escapeHtml helper). Never write join('\\\\n') or split('\\\\n') with a double
+            backslash; use '\\n' for a real line break.
           - The text of body_html must be at least 300 characters. faq 3 to 6 items.
           Write docs/shift/report.md in Arabic (max 8 lines): what you built, and what you could
           not verify. Do not edit any other file. Do not run shell commands.
@@ -220,6 +235,11 @@ jobs:
           fi
           if git fetch -q origin shift/log 2>/dev/null; then git checkout -q -B shift/log FETCH_HEAD; else git checkout -q -B shift/log "$GITHUB_SHA"; fi
           take docs/shift/report.md; take docs/shift/opportunities.md
+          # Private source record for a newly built app: shift/log only, never
+          # the public site (docs/ is excluded from the deploy artifact).
+          if [ -n "$url" ] && [ -f "$in/docs/shift/app.json" ]; then
+            python3 scripts/record_source.py --app-json "$in/docs/shift/app.json" --out-dir docs/shift/sources || echo "source record failed"
+          fi
           if [ -f docs/shift/goals.md ]; then
             python3 scripts/shift_metrics.py --role "$ROLE" --result "$result" ${url:+--url "$url"} --report "$in/docs/shift/report.md" || echo "metrics update failed"
           fi
