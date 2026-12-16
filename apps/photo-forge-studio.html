@@ -12,27 +12,40 @@
 <meta property="og:url" content="https://mdm1.org/apps/photo-forge-studio.html">
 <link rel="stylesheet" href="../css/global.css">
 <link rel="stylesheet" href="../css/pages.css">
-<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+  <style>
+.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
 .tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
 .tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
-.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
-.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
-.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
-.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05);line-height:1.7}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}
+.app .card{padding:1.2rem;margin-bottom:10px}
+.app{display:block}
+.app-main{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px;align-items:flex-start}
+.app-canvas-wrap{flex:1 1 320px;min-width:0}
+.app-panel{flex:0 1 320px;min-width:0;width:100%;max-width:420px}
+.app canvas{display:block;width:100%;max-width:100%;height:auto;border:1px solid var(--gold-dim);border-radius:8px;background:#000;cursor:crosshair;touch-action:none}
+.app .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.app .row>*{flex:1 1 120px;min-width:0}
+.app button{margin-top:.5rem}
 .app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
-.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app{display:block}
-.app-main{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
-.app-canvas-wrap{flex:1;min-width:280px}
-.app-panel{width:300px;max-width:100%}
-.app canvas{max-width:100%;height:auto;border:1px solid var(--gold-dim);border-radius:8px;background:#000;cursor:crosshair;touch-action:none}
-.app .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
-.app label{display:block;margin:6px 0 2px;font-size:13px;color:var(--light)}
-.app input[type=range]{width:100%}
-.app input[type=text],.app select{width:100%;padding:6px;border:1px solid var(--gold-dim);background:var(--dark);color:var(--light);border-radius:6px}
-.app .card{margin-bottom:10px}
-.app #layerList{list-style:none;padding:0;margin:6px 0}
-.app #layerList li{padding:4px 6px;border:1px solid var(--gold-dim);border-radius:6px;margin-bottom:4px;cursor:pointer}
-.app #layerList li.active{border-color:var(--gold);background:var(--gold-dim)}</style>
+.app button:disabled{opacity:.5;cursor:not-allowed}
+.app label{display:block;margin:8px 0 4px;font-size:13px;color:var(--light)}
+.app .hint{font-size:12px;opacity:.8;margin-top:4px;line-height:1.6}
+.app input[type=range]{width:100%;padding:0}
+.app input[type=text],.app select{width:100%;padding:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);border-radius:6px;font:inherit}
+.app input[type=file]{padding:.5rem}
+.app .badge{display:inline-block;padding:4px 8px;border:1px solid var(--gold-dim);border-radius:999px;font-size:12px}
+.app .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.app .toolbar>*{flex:1 1 130px}
+.app .check{display:flex;align-items:center;gap:8px;margin-top:8px}
+.app .check input{width:auto}
+@media (max-width:700px){
+  .app-panel{max-width:none;flex-basis:100%}
+  .app-canvas-wrap{flex-basis:100%}
+  .app .row>*{flex-basis:100%}
+  .app .toolbar>*{flex-basis:calc(50% - 8px)}
+}
+</style>
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "PhotoForge", "url": "https://mdm1.org/apps/photo-forge-studio.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل تعمل التعديلات على الصورة الأصلية؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، جميع التعديلات تُحفظ كقيم قابلة للتراجع والإعادة، والصورة الأصلية تبقى دون تغيير."}}, {"@type": "Question", "name": "هل أحتاج إلى رفع صوري إلى خادم؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، كل المعالجة تتم في المتصفح، ولا تُرسل أي بيانات إلى خادم."}}, {"@type": "Question", "name": "ما هي صيغ التصدير المدعومة؟", "acceptedAnswer": {"@type": "Answer", "text": "يمكنك تصدير النتيجة إلى JPEG أو PNG أو WebP بجودة قابلة للضبط."}}, {"@type": "Question", "name": "هل يمكن استئناف العمل لاحقاً؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، احفظ المشروع محلياً ثم استئنفه من نفس المتصفح في أي وقت."}}, {"@type": "Question", "name": "ماذا لو أغلقت الصفحة قبل التصدير؟", "acceptedAnswer": {"@type": "Answer", "text": "استخدم حفظ المشروع لتخزين التعديلات محلياً، وإلا قد تفقد التغييرات."}}]}]}</script>
   <meta property="og:image" content="https://mdm1.org/images/apps/apps-photo-forge-studio-card.png">
   <meta name="twitter:image" content="https://mdm1.org/images/apps/apps-photo-forge-studio-card.png">
@@ -54,102 +67,114 @@
   <p class="page-sub">محرر صور يعمل في المتصفح: قص وتدوير ومرشحات وضبط ألوان وفرشاة تمويه، مع تراجع وإعادة وتصدير وحفظ المشروع محلياً.</p>
 </header>
 <main class="page-content">
-<div class="tool app"><div class="card"><p>إجابة سريعة: هذا محرر صور يعمل بالكامل في متصفحك دون رفع أي ملف إلى خادم، ويحفظ كل تعديل كقيمة قابلة للتراجع والإعادة بدل حرقها في الصورة الأصلية. يمكنك قص الصورة وتدويرها واستقامتها، وتطبيق مرشحات وألوان جاهزة، وضبط السطوع والتباين والتشبع والحرارة، واستخدام فرشاة تمويه موضعية، وبناء طبقات تعديل متعددة، ثم تصدير النتيجة إلى JPEG أو PNG أو WebP، مع حفظ المشروع محلياً لاستئناف العمل لاحقاً. كل التغييرات فورية وقابلة للعكس، والصورة الأصلية تبقى دون تعديل.</p>
-<div class="app" id="appRoot" dir="rtl">
-  <div class="row">
-    <button id="btnLoad">تحميل صورة</button>
+<div class="tool app"><div class="card">
+  <p>إجابة سريعة: هذا محرر صور يعمل بالكامل داخل متصفحك (بدون رفع ملفات). عدّل الصورة، راجع التغييرات بالتراجع/الإعادة، ثم صدّر النتيجة أو احفظ المشروع محليًا لاستئنافه لاحقًا.</p>
+  <p class="hint" lang="en" dir="ltr">Quick answer: this photo editor runs entirely in your browser (no uploads). Edit, undo/redo, then export the image or save the project locally to resume later.</p>
+<div class="app" id="appRoot">
+  <div class="toolbar">
+    <button id="btnLoad">تحميل صورة / Load image</button>
     <input type="file" id="fileInput" accept="image/*" hidden>
-    <button id="btnUndo" class="sec">تراجع</button>
-    <button id="btnRedo" class="sec">إعادة</button>
-    <button id="btnReset" class="sec">إعادة تعيين</button>
-    <span id="status" class="badge">لا توجد صورة</span>
+    <button id="btnUndo" class="sec">تراجع / Undo</button>
+    <button id="btnRedo" class="sec">إعادة / Redo</button>
+    <button id="btnReset" class="sec">إعادة تعيين / Reset</button>
+    <span id="status" class="badge">لا توجد صورة · No image</span>
   </div>
   <div class="app-main">
     <div class="app-canvas-wrap">
-      <canvas id="preview" width="640" height="480"></canvas>
+      <canvas id="preview" width="640" height="480" aria-label="معاينة الصورة / Image preview"></canvas>
       <div class="row">
-        <button id="cropToggle" class="sec">تفعيل القص</button>
-        <button id="cropApply">تطبيق القص</button>
-        <button id="cropCancel" class="sec">إلغاء القص</button>
+        <button id="cropToggle" class="sec">تفعيل القص / Crop mode</button>
+        <button id="cropApply" class="sec">تطبيق القص / Apply crop</button>
+        <button id="cropCancel" class="sec">إلغاء القص / Cancel crop</button>
       </div>
+      <p class="hint">القص: فعّل وضع القص ثم اسحب على الصورة لتحديد المنطقة، واضغط «تطبيق القص». / Crop: enable crop mode, drag on the image to select an area, then press Apply crop.</p>
     </div>
     <div class="app-panel">
       <div class="card">
-        <label>تدوير</label>
+        <label>تدوير / Rotate</label>
         <div class="row">
           <button id="rotLeft" class="sec">↺ 90°</button>
           <button id="rotRight" class="sec">↻ 90°</button>
         </div>
-        <label for="straightenRange">استقامة</label>
+        <label for="straightenRange">استقامة / Straighten <span id="straightenVal" class="badge">0°</span></label>
         <input type="range" id="straightenRange" min="-45" max="45" value="0">
-        <span id="straightenVal" class="badge">0°</span>
       </div>
       <div class="card">
-        <label for="layerSelect">الطبقة النشطة</label>
+        <label for="layerSelect">الطبقة النشطة / Active layer</label>
         <select id="layerSelect"></select>
+        <ul id="layerList" aria-label="قائمة الطبقات / Layers"></ul>
         <div class="row">
-          <button id="btnAddLayer">طبقة جديدة</button>
-          <button id="btnRemoveLayer" class="sec">حذف طبقة</button>
+          <button id="btnAddLayer" class="sec">طبقة جديدة / Add layer</button>
+          <button id="btnRemoveLayer" class="sec">حذف طبقة / Remove</button>
         </div>
-        <label for="layerName">اسم الطبقة</label>
-        <input type="text" id="layerName">
-        <label for="layerVisible">مرئية</label>
-        <input type="checkbox" id="layerVisible" checked>
-        <label for="layerOpacityRange">شفافية</label>
+        <label for="layerName">اسم الطبقة / Layer name</label>
+        <input type="text" id="layerName" maxlength="40" placeholder="مثال: تحسين الألوان">
+        <div class="check">
+          <input type="checkbox" id="layerVisible" checked>
+          <label for="layerVisible" style="margin:0">مرئية / Visible</label>
+        </div>
+        <label for="layerOpacityRange">قوة الطبقة (Opacity) <span id="layerOpacityVal" class="badge">100%</span></label>
         <input type="range" id="layerOpacityRange" min="0" max="100" value="100">
+        <p class="hint">طبقات التعديل تُطبق بالتسلسل فوق الصورة (بدون دمج مدمر). / Adjustment layers are applied in order over the image (non-destructive).</p>
       </div>
       <div class="card">
-        <label for="filterSelect">مرشح</label>
+        <label for="filterSelect">مرشح / Filter</label>
         <select id="filterSelect">
-          <option value="none">بدون</option>
-          <option value="grayscale">تدرج رمادي</option>
-          <option value="sepia">سيبيا</option>
-          <option value="invert">عكس</option>
-          <option value="vintage">قديم</option>
-          <option value="cool">بارد</option>
-          <option value="warm">دافئ</option>
+          <option value="none">بدون / None</option>
+          <option value="grayscale">تدرج رمادي / Grayscale</option>
+          <option value="sepia">سيبيا / Sepia</option>
+          <option value="invert">عكس / Invert</option>
+          <option value="vintage">قديم / Vintage</option>
+          <option value="cool">بارد / Cool</option>
+          <option value="warm">دافئ / Warm</option>
         </select>
-        <label for="brightnessRange">السطوع</label>
+        <label for="brightnessRange">السطوع / Brightness <span id="brightnessVal" class="badge">0</span></label>
         <input type="range" id="brightnessRange" min="-100" max="100" value="0">
-        <label for="contrastRange">التباين</label>
+        <label for="contrastRange">التباين / Contrast <span id="contrastVal" class="badge">0</span></label>
         <input type="range" id="contrastRange" min="-100" max="100" value="0">
-        <label for="saturationRange">التشبع</label>
+        <label for="saturationRange">التشبع / Saturation <span id="saturationVal" class="badge">0</span></label>
         <input type="range" id="saturationRange" min="-100" max="100" value="0">
-        <label for="warmthRange">الحرارة</label>
+        <label for="warmthRange">الحرارة / Warmth <span id="warmthVal" class="badge">0</span></label>
         <input type="range" id="warmthRange" min="-100" max="100" value="0">
       </div>
       <div class="card">
-        <label>فرشاة تمويه</label>
+        <label>فرشاة تمويه موضعي / Spot blur brush</label>
         <div class="row">
-          <button id="spotToggle" class="sec">تفعيل</button>
-          <button id="spotClear" class="sec">مسح</button>
+          <button id="spotToggle" class="sec">تفعيل / Enable</button>
+          <button id="spotClear" class="sec">مسح / Clear</button>
         </div>
-        <label for="spotRadiusRange">الحجم</label>
+        <label for="spotRadiusRange">الحجم / Size <span id="spotRadiusVal" class="badge">25</span></label>
         <input type="range" id="spotRadiusRange" min="5" max="80" value="25">
-        <label for="spotStrengthRange">القوة</label>
+        <label for="spotStrengthRange">القوة / Strength <span id="spotStrengthVal" class="badge">60</span></label>
         <input type="range" id="spotStrengthRange" min="0" max="100" value="60">
+        <p class="hint">اسحب على الصورة أثناء التفعيل لرسم التمويه. / Drag on the image while enabled to paint blur.</p>
       </div>
       <div class="card">
-        <label for="exportFormat">تصدير</label>
+        <label for="exportFormat">صيغة التصدير / Export format</label>
         <select id="exportFormat">
           <option value="image/jpeg">JPEG</option>
           <option value="image/png">PNG</option>
           <option value="image/webp">WebP</option>
         </select>
-        <label for="exportQuality">الجودة</label>
+        <label for="exportQuality">الجودة / Quality <span id="exportQualityVal" class="badge">90%</span></label>
         <input type="range" id="exportQuality" min="10" max="100" value="90">
-        <button id="btnExport">تصدير الصورة</button>
+        <label for="exportName">اسم الملف / File name</label>
+        <input type="text" id="exportName" maxlength="60" placeholder="photo-forge-export">
+        <button id="btnExport">تصدير الصورة / Export image</button>
       </div>
       <div class="card">
         <div class="row">
-          <button id="btnSave">حفظ المشروع</button>
-          <button id="btnLoadProject" class="sec">استئناف مشروع</button>
+          <button id="btnSave">حفظ المشروع / Save project</button>
+          <button id="btnLoadProject" class="sec">استئناف مشروع / Load project</button>
         </div>
-        <div id="projectStatus" class="out">لم يتم حفظ مشروع</div>
+        <button id="btnExportProject" class="sec">تصدير ملف المشروع (JSON) / Export project file</button>
+        <button id="btnImportProject" class="sec">استيراد ملف مشروع / Import project file</button>
+        <input type="file" id="projectFileInput" accept="application/json,.json" hidden>
+        <div id="projectStatus" class="out" role="status" aria-live="polite">لم يتم حفظ مشروع / No saved project</div>
       </div>
     </div>
   </div>
-</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>هل تعمل التعديلات على الصورة الأصلية؟</h3><p>لا، جميع التعديلات تُحفظ كقيم قابلة للتراجع والإعادة، والصورة الأصلية تبقى دون تغيير.</p><h3>هل أحتاج إلى رفع صوري إلى خادم؟</h3><p>لا، كل المعالجة تتم في المتصفح، ولا تُرسل أي بيانات إلى خادم.</p><h3>ما هي صيغ التصدير المدعومة؟</h3><p>يمكنك تصدير النتيجة إلى JPEG أو PNG أو WebP بجودة قابلة للضبط.</p><h3>هل يمكن استئناف العمل لاحقاً؟</h3><p>نعم، احفظ المشروع محلياً ثم استئنفه من نفس المتصفح في أي وقت.</p><h3>ماذا لو أغلقت الصفحة قبل التصدير؟</h3><p>استخدم حفظ المشروع لتخزين التعديلات محلياً، وإلا قد تفقد التغييرات.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة / FAQ</h2><h3>هل تعمل التعديلات على الصورة الأصلية؟</h3><p>لا. التعديلات تُحفظ كقيم قابلة للتراجع والإعادة، والصورة الأصلية تبقى دون تغيير.</p><h3>هل تُرفع صوري إلى خادم؟</h3><p>لا. المعالجة تتم داخل المتصفح على جهازك.</p><h3>ما صيغ التصدير؟</h3><p>JPEG أو PNG أو WebP مع جودة قابلة للضبط (للصيغ التي تدعمها).</p><h3>كيف أستأنف العمل لاحقاً؟</h3><p>احفظ المشروع محليًا في هذا المتصفح، أو صدّر ملف مشروع JSON ثم استورده لاحقًا.</p><h3>ماذا لو أغلقت الصفحة قبل التصدير؟</h3><p>استخدم حفظ المشروع أو تصدير ملف المشروع قبل الإغلاق لتجنب فقدان التعديلات.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
 </main>
 <!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="raw-dev-browser-studio.html" style="color:var(--gold-bright);font-weight:700">محرر صور احترافي داخل المتصفح: تعريض وألوان ومنحنيات RGB</a><span style="opacity:.75"> — أداة مجانية لتطوير الصور داخل المتصفح دون خادم أو حساب: اضبط التعريض والألوان ومنحنيات RGB، والاقتصاص…</span></li><li style="margin:.5rem 0"><a href="reversible-photo-editor.html" style="color:var(--gold-bright);font-weight:700">محرر صور بطبقات غير متلفة داخل المتصفح</a><span style="opacity:.75"> — حرّر صورك دون فقدان الأصل عبر طبقات مستقلة للسطوع والتباين والتشبع والحدة والقص والدوران، مع معاينة قبل/بعد…</span></li><li style="margin:.5rem 0"><a href="pipette-protocol-studio.html" style="color:var(--gold-bright);font-weight:700">محرر بروتوكولات المختبر الآلي بصري ونصّي داخل المتصفح</a><span style="opacity:.75"> — محرّك بصري ونصي يتيح كتابة بروتوكولات المختبر الآلي، سحب وإسقاط الألواح والأنابيب، تحديد أحجام النقل، معاينة…</span></li><li style="margin:.5rem 0"><a href="pixel-layers-editor.html" style="color:var(--gold-bright);font-weight:700">محرر صور طبقات بدون اتصال</a><span style="opacity:.75"> — محرر صور يعمل داخل المتصفح بدون اتصال، مع طبقات متعددة، فرش مخصصة، أقنعة، تعديلات أساسية، وحفظ محلي آمن على…</span></li><li style="margin:.5rem 0"><a href="wave-slice-mix.html" style="color:var(--gold-bright);font-weight:700">محرر مقاطع صوتية داخل المتصفح</a><span style="opacity:.75"> — محرر كامل لرفع المقاطع الصوتية وقصها وترتيبها ودمجها ومعاينتها وتصديرها محليًا دون خادم أو حساب، تطبيق مجاني…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
 <footer class="page-footer">✦ MDM1 · 2026-11-01 ✦</footer>
@@ -158,125 +183,249 @@
 (function(){
   const $=id=>document.getElementById(id);
   const preview=$('preview');
-  const ctx=preview.getContext('2d',{colorSpace:'display-p3'})||preview.getContext('2d');
+  const ctx=preview.getContext('2d');
   let img=null;
-  let cropMode=false,cropRect=null,drag=null;
-  let strokes=[];
+  let cropMode=false,cropRect=null,cropDrag=null;
   let history=[],hIdx=-1;
+  let spotOn=false, spotDrawing=false, spotChanged=false;
+  const MAX_DIM=4096;
+  const STORAGE_KEY='arabimgproj';
+
+  function defaultLayer(n,id){
+    return {id:id||1,name:n||'طبقة 1 / Layer 1',visible:true,opacity:100,brightness:0,contrast:0,saturation:0,warmth:0,filter:'none'};
+  }
   let state={
     crop:null,rotation:0,straighten:0,
-    layers:[{id:1,name:'طبقة 1',visible:true,opacity:100,brightness:0,contrast:0,saturation:0,warmth:0,filter:'none'}],
+    layers:[defaultLayer()],
     activeLayerId:1, strokes:[]
   };
-  function clone(o){return JSON.parse(JSON.stringify(o, (k,v)=> (v instanceof HTMLImageElement?null:v)))}
-  function snapshot(){return clone({crop:state.crop,rotation:state.rotation,straighten:state.straighten,layers:state.layers,activeLayerId:state.activeLayerId,strokes:state.strokes})}
-  function pushHistory(){const s=snapshot();history=history.slice(0,hIdx+1);history.push(s);hIdx=history.length-1;if(history.length>50)history.shift(),hIdx--;}
-  function applyState(s){state.crop=s.crop;state.rotation=s.rotation;state.straighten=s.straighten;state.layers=s.layers;state.activeLayerId=s.activeLayerId;state.strokes=s.strokes||[];syncUI();render();}
-  function undo(){if(hIdx>0){hIdx--;applyState(history[hIdx])}}
-  function redo(){if(hIdx<history.length-1){hIdx++;applyState(history[hIdx])}}
-  function getLayer(){return state.layers.find(l=>l.id===state.activeLayerId)||state.layers[0]}
+
+  function clamp(n,min,max){n=+n; if(!Number.isFinite(n))n=min; return Math.max(min,Math.min(max,n));}
+  function setStatus(msg){$('projectStatus').textContent=msg;}
+  function setTopStatus(msg){$('status').textContent=msg;}
+  function safeName(s){
+    s=(s||'photo-forge-export').trim().replace(/[^a-zA-Z0-9._\-\u0600-\u06FF ]+/g,'').replace(/\s+/g,'-').replace(/^-+|-+$/g,'');
+    return s || 'photo-forge-export';
+  }
+  function clone(o){return JSON.parse(JSON.stringify(o));}
+  function snapshot(){return clone({crop:state.crop,rotation:state.rotation,straighten:state.straighten,layers:state.layers,activeLayerId:state.activeLayerId,strokes:state.strokes});}
+  function pushHistory(){
+    const s=snapshot();
+    history=history.slice(0,hIdx+1);
+    history.push(s); hIdx=history.length-1;
+    if(history.length>60){history.shift();hIdx--;}
+    syncButtons();
+  }
+  function applyState(s){
+    if(!s||!Array.isArray(s.layers)||!s.layers.length) return;
+    state.crop=s.crop||null;
+    state.rotation=((+s.rotation||0)%360+360)%360;
+    state.straighten=clamp(+s.straighten||0,-45,45);
+    state.layers=s.layers.map((l,i)=>({
+      id:+l.id||Date.now()+i,
+      name:String(l.name||('Layer '+(i+1))).slice(0,40),
+      visible:l.visible!==false,
+      opacity:clamp(l.opacity==null?100:l.opacity,0,100),
+      brightness:clamp(l.brightness||0,-100,100),
+      contrast:clamp(l.contrast||0,-100,100),
+      saturation:clamp(l.saturation||0,-100,100),
+      warmth:clamp(l.warmth||0,-100,100),
+      filter:['none','grayscale','sepia','invert','vintage','cool','warm'].includes(l.filter)?l.filter:'none'
+    }));
+    state.activeLayerId=+s.activeLayerId;
+    if(!state.layers.find(l=>l.id===state.activeLayerId)) state.activeLayerId=state.layers[0].id;
+    state.strokes=Array.isArray(s.strokes)?s.strokes.filter(st=>st&&Number.isFinite(+st.x)&&Number.isFinite(+st.y)).map(st=>({
+      x:clamp(st.x,0,1), y:clamp(st.y,0,1), r:clamp(st.r,0.005,0.2), strength:clamp(st.strength==null?60:st.strength,0,100)
+    })) : [];
+    cropRect=null; cropMode=false;
+    syncUI(); render();
+  }
+  function undo(){if(hIdx>0){hIdx--;applyState(history[hIdx]); setStatus('تم التراجع / Undone');}}
+  function redo(){if(hIdx<history.length-1){hIdx++;applyState(history[hIdx]); setStatus('تمت الإعادة / Redone');}}
+  function getLayer(){return state.layers.find(l=>l.id===state.activeLayerId)||state.layers[0];}
+
+  function syncButtons(){
+    const has=!!img;
+    $('btnUndo').disabled=!has || hIdx<=0;
+    $('btnRedo').disabled=!has || hIdx>=history.length-1;
+    $('btnReset').disabled=!has;
+    $('btnExport').disabled=!has;
+    $('btnSave').disabled=!has;
+    $('btnExportProject').disabled=!has;
+    $('cropToggle').disabled=!has;
+    $('cropApply').disabled=!has || !cropMode;
+    $('cropCancel').disabled=!has || !cropMode;
+    $('rotLeft').disabled=!has;
+    $('rotRight').disabled=!has;
+    $('spotToggle').disabled=!has;
+    $('spotClear').disabled=!has;
+    $('btnRemoveLayer').disabled=state.layers.length<=1;
+  }
+
   function syncUI(){
-    const l=getLayer();
-    if(!l)return;
-    $('layerSelect').innerHTML=state.layers.map(x=>`<option value="${x.id}" ${x.id===state.activeLayerId?'selected':''}>${x.name}</option>`).join('');
+    const l=getLayer(); if(!l) return;
+    $('layerSelect').innerHTML=state.layers.map(x=>`<option value="${x.id}" ${x.id===state.activeLayerId?'selected':''}>${escapeHtml(x.name)}</option>`).join('');
     $('layerName').value=l.name;
-    $('layerVisible').checked=l.visible;
-    $('layerOpacityRange').value=l.opacity;
+    $('layerVisible').checked=!!l.visible;
+    $('layerOpacityRange').value=l.opacity; $('layerOpacityVal').textContent=l.opacity+'%';
     $('filterSelect').value=l.filter;
-    $('brightnessRange').value=l.brightness;
-    $('contrastRange').value=l.contrast;
-    $('saturationRange').value=l.saturation;
-    $('warmthRange').value=l.warmth;
-    $('straightenRange').value=state.straighten;
-    $('straightenVal').textContent=state.straighten+'°';
-    const ul=$('layerList'); if(ul){ul.innerHTML=state.layers.map(x=>`<li data-id="${x.id}" class="${x.id===state.activeLayerId?'active':''}">${x.name}${x.visible?'':' (مخفي)'}</li>`).join('');}
+    $('brightnessRange').value=l.brightness; $('brightnessVal').textContent=l.brightness;
+    $('contrastRange').value=l.contrast; $('contrastVal').textContent=l.contrast;
+    $('saturationRange').value=l.saturation; $('saturationVal').textContent=l.saturation;
+    $('warmthRange').value=l.warmth; $('warmthVal').textContent=l.warmth;
+    $('straightenRange').value=state.straighten; $('straightenVal').textContent=state.straighten+'°';
+    $('exportQualityVal').textContent=$('exportQuality').value+'%';
+    $('spotRadiusVal').textContent=$('spotRadiusRange').value;
+    $('spotStrengthVal').textContent=$('spotStrengthRange').value;
+    const ul=$('layerList');
+    ul.innerHTML=state.layers.map((x,i)=>`<li data-id="${x.id}" class="${x.id===state.activeLayerId?'active':''}" title="Layer ${i+1}">${escapeHtml(x.name)}${x.visible?'':' <span style="opacity:.7">(مخفي/hidden)</span>'}</li>`).join('');
+    $('cropToggle').textContent=cropMode?'إيقاف وضع القص / Crop mode on':'تفعيل القص / Crop mode';
+    $('spotToggle').textContent=spotOn?'إيقاف التمويه / Blur on':'تفعيل / Enable';
+    syncButtons();
   }
-  function filterStr(f){
-    if(f==='grayscale')return 'grayscale(1)';
-    if(f==='sepia')return 'sepia(1)';
-    if(f==='invert')return 'invert(1)';
-    if(f==='vintage')return 'sepia(0.5) contrast(1.1) brightness(0.9)';
-    if(f==='cool')return 'hue-rotate(180deg) saturate(1.1)';
-    if(f==='warm')return 'sepia(0.3) saturate(1.2)';
-    return 'none';
-  }
+  function escapeHtml(s){return String(s).replace(/[&<>"']/g,m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));}
+
+  function baseCrop(){ return state.crop || (img?{x:0,y:0,w:img.width,h:img.height}:{x:0,y:0,w:1,h:1}); }
   function transformDims(){
-    if(!img)return {w:preview.width,h:preview.height};
-    let r=state.crop||{x:0,y:0,w:img.width,h:img.height};
+    if(!img) return {w:640,h:480,crop:{x:0,y:0,w:640,h:480},ang:0};
+    const r=baseCrop();
     const ang=(state.rotation+state.straighten)*Math.PI/180;
-    const w=r.w,h=r.h;
-    const cw=Math.abs(w*Math.cos(ang))+Math.abs(h*Math.sin(ang));
-    const ch=Math.abs(w*Math.sin(ang))+Math.abs(h*Math.cos(ang));
-    return {w:Math.round(cw),h:Math.round(ch),crop:r,ang};
+    const cw=Math.abs(r.w*Math.cos(ang))+Math.abs(r.h*Math.sin(ang));
+    const ch=Math.abs(r.w*Math.sin(ang))+Math.abs(r.h*Math.cos(ang));
+    return {w:Math.max(1,Math.round(cw)),h:Math.max(1,Math.round(ch)),crop:r,ang};
   }
-  function renderTo(cvs, scale){
-    if(!img){cvs.width=640;cvs.height=480;const c=cvs.getContext('2d');c.fillStyle='#111';c.fillRect(0,0,cvs.width,cvs.height);c.fillStyle='#aaa';c.font='16px sans-serif';c.textAlign='center';c.fillText('لا توجد صورة',cvs.width/2,cvs.height/2);return;}
+
+  function applyAdjustments(ctx2d,w,h,layer){
+    const b=clamp(layer.brightness,-100,100)/100;
+    const ct=1+clamp(layer.contrast,-100,100)/100;
+    const sat=1+clamp(layer.saturation,-100,100)/100;
+    const warm=clamp(layer.warmth,-100,100)/100;
+    const op=clamp(layer.opacity,0,100)/100;
+    const isNeutral = b===0 && ct===1 && sat===1 && warm===0 && layer.filter==='none';
+    if(isNeutral && op===1) return; // nothing
+    if(isNeutral && op===0) return;
+    // If only opacity/no pixel adjustments but filter? handle below; for pixel adjustments we blend.
+    const needsPixels = !(b===0 && ct===1 && sat===1 && warm===0);
+    if(!needsPixels && op===1) return;
+    if(!needsPixels && op===0) return;
+    const src=ctx2d.getImageData(0,0,w,h);
+    if(!needsPixels){
+      // opacity only: blend toward original copy is not needed since no change; but op<1 means reduce effect of "nothing" => no-op.
+      return;
+    }
+    const out=ctx2d.createImageData(w,h);
+    const a=src.data, d=out.data;
+    for(let i=0;i<a.length;i+=4){
+      let R=a[i],G=a[i+1],B=a[i+2],A=a[i+3];
+      let r2=R+255*b, g2=G+255*b, b2=B+255*b;
+      r2=(r2-128)*ct+128; g2=(g2-128)*ct+128; b2=(b2-128)*ct+128;
+      const gray=0.299*r2+0.587*g2+0.114*b2;
+      r2=gray+(r2-gray)*sat; g2=gray+(g2-gray)*sat; b2=gray+(b2-gray)*sat;
+      r2+=255*warm*0.35; b2-=255*warm*0.35;
+      r2=clamp(r2,0,255); g2=clamp(g2,0,255); b2=clamp(b2,0,255);
+      d[i]=R+(r2-R)*op;
+      d[i+1]=G+(g2-G)*op;
+      d[i+2]=B+(b2-B)*op;
+      d[i+3]=A;
+    }
+    ctx2d.putImageData(out,0,0);
+  }
+
+  function drawBase(cvs, c, outW, outH, scale){
     const info=transformDims();
-    const outW=Math.max(1,Math.round(info.w*scale));
-    const outH=Math.max(1,Math.round(info.h*scale));
-    cvs.width=outW;cvs.height=outH;
-    const c=cvs.getContext('2d',{colorSpace:'display-p3'})||cvs.getContext('2d');
-    c.clearRect(0,0,outW,outH);
-    // base draw transformed
     const r=info.crop;
     c.save();
+    c.clearRect(0,0,outW,outH);
     c.translate(outW/2,outH/2);
     c.rotate(info.ang);
-    c.filter=filterStr(getLayer()?getLayer().filter:'none');
-    // draw crop region scaled
-    const sx=r.x, sy=r.y, sw=r.w, sh=r.h;
-    c.drawImage(img, sx, sy, sw, sh, -sw*scale/2, -sh*scale/2, sw*scale, sh*scale);
+    c.drawImage(img, r.x, r.y, r.w, r.h, -r.w*scale/2, -r.h*scale/2, r.w*scale, r.h*scale);
     c.restore();
-    // pixel adjustments per visible layer
-    let data=c.getImageData(0,0,outW,outH);
+  }
+
+  function renderTo(cvs, scale){
+    const c=cvs.getContext('2d');
+    if(!img){
+      cvs.width=640; cvs.height=480;
+      c.fillStyle='#111'; c.fillRect(0,0,cvs.width,cvs.height);
+      c.fillStyle='#aaa'; c.font='16px sans-serif'; c.textAlign='center'; c.fillText('لا توجد صورة / No image',cvs.width/2,cvs.height/2);
+      return {w:640,h:480,scale:1};
+    }
+    const info=transformDims();
+    let outW=Math.max(1,Math.round(info.w*scale));
+    let outH=Math.max(1,Math.round(info.h*scale));
+    // cap preview size for performance but keep export full-res
+    if(cvs===preview){
+      const maxSide=1400;
+      const m=Math.min(1, maxSide/Math.max(outW,outH));
+      if(m<1){ outW=Math.round(outW*m); outH=Math.round(outH*m); scale=scale*m; }
+    }
+    cvs.width=outW; cvs.height=outH;
+
+    // composite layers in order
+    const base=document.createElement('canvas');
+    base.width=outW; base.height=outH;
+    drawBase(base, base.getContext('2d'), outW, outH, scale);
+    c.clearRect(0,0,outW,outH);
+    // start with base
+    c.drawImage(base,0,0);
+    // apply each visible layer as adjustments blended by opacity.
+    // filter is applied per-layer by drawing base through filter into temp then blending adjusted pixels.
+    let composite=document.createElement('canvas'); composite.width=outW; composite.height=outH;
+    const cc=composite.getContext('2d');
+    cc.drawImage(base,0,0);
+
     for(const layer of state.layers){
-      if(!layer.visible)continue;
-      const op=layer.opacity/100;
-      // apply adjustments
-      const b=layer.brightness/100, ct=1+layer.contrast/100, sat=1+layer.saturation/100, w=layer.warmth/100;
-      const arr=data.data;
-      for(let i=0;i<arr.length;i+=4){
-        let R=arr[i],G=arr[i+1],B=arr[i+2];
-        // brightness
-        R+=255*b;G+=255*b;B+=255*b;
-        // contrast
-        R=(R-128)*ct+128;G=(G-128)*ct+128;B=(B-128)*ct+128;
-        // saturation
-        const gray=0.299*R+0.587*G+0.114*B;
-        R=gray+(R-gray)*sat;G=gray+(G-gray)*sat;B=gray+(B-gray)*sat;
-        // warmth
-        R+=255*w*0.35;B-=255*w*0.35;
-        // clamp
-        R=Math.max(0,Math.min(255,R));G=Math.max(0,Math.min(255,G));B=Math.max(0,Math.min(255,B));
-        // opacity blend with original? simpler overwrite
-        arr[i]=R;arr[i+1]=G;arr[i+2]=B;
+      if(!layer.visible) continue;
+      const op=clamp(layer.opacity,0,100)/100;
+      if(op===0) continue;
+      // build layer source: base with filter
+      const tmp=document.createElement('canvas'); tmp.width=outW; tmp.height=outH;
+      const tc=tmp.getContext('2d');
+      tc.filter=filterStr(layer.filter);
+      tc.drawImage(base,0,0);
+      tc.filter='none';
+      // apply pixel adjustments to tmp producing adjusted
+      const adjusted=document.createElement('canvas'); adjusted.width=outW; adjusted.height=outH;
+      const ac=adjusted.getContext('2d');
+      ac.drawImage(tmp,0,0);
+      // apply adjustments but force full strength; we'll blend by opacity after
+      const lcopy=Object.assign({},layer,{opacity:100});
+      // if layer has no filter and no adjustments and opacity 100 it's like replacing with base; but we should blend effect over composite.
+      const hasAdj = !(clamp(layer.brightness, -100,100)===0 && (1+clamp(layer.contrast,-100,100)/100)===1 && (1+clamp(layer.saturation,-100,100)/100)===1 && clamp(layer.warmth,-100,100)===0);
+      const hasFilter = layer.filter && layer.filter!=='none';
+      if(hasAdj) applyAdjustments(ac,outW,outH,lcopy);
+      if(hasFilter || hasAdj || op<1){
+        // blend adjusted over composite with layer opacity
+        cc.globalAlpha=op;
+        cc.drawImage(adjusted,0,0);
+        cc.globalAlpha=1;
       }
     }
-    c.putImageData(data,0,0);
-    // spot blur composite
+    c.clearRect(0,0,outW,outH);
+    c.drawImage(composite,0,0);
+
+    // spot blur strokes
     if(state.strokes.length){
-      // build mask
-      const mask=document.createElement('canvas');mask.width=outW;mask.height=outH;
+      const mask=document.createElement('canvas'); mask.width=outW; mask.height=outH;
       const mc=mask.getContext('2d');
       for(const st of state.strokes){
-        const x=st.x*outW,y=st.y*outH,r=st.r*scale;
-        const g=mc.createRadialGradient(x,y,0,x,y,r);
-        g.addColorStop(0,'rgba(255,255,255,'+(st.strength/100)+')');
-        g.addColorStop(1,'rgba(255,255,255,0)');
-        mc.fillStyle=g;mc.beginPath();mc.arc(x,y,r,0,Math.PI*2);mc.fill();
+        const x=st.x*outW, y=st.y*outH;
+        const rad=Math.max(2, st.r*Math.min(outW,outH));
+        const g=mc.createRadialGradient(x,y,0,x,y,rad);
+        const a=clamp(st.strength,0,100)/100;
+        g.addColorStop(0,'rgba(0,0,0,'+a+')');
+        g.addColorStop(1,'rgba(0,0,0,0)');
+        mc.fillStyle=g; mc.beginPath(); mc.arc(x,y,rad,0,Math.PI*2); mc.fill();
       }
-      // blurred version
-      const blurC=document.createElement('canvas');blurC.width=outW;blurC.height=outH;
+      const blurC=document.createElement('canvas'); blurC.width=outW; blurC.height=outH;
       const bc=blurC.getContext('2d');
-      bc.filter='blur(10px)';
+      bc.filter='blur(8px)';
       bc.drawImage(cvs,0,0);
-      // composite: where mask>0 use blurred
+      bc.filter='none';
       const orig=c.getImageData(0,0,outW,outH);
       const bl=bc.getImageData(0,0,outW,outH);
       const mk=mc.getImageData(0,0,outW,outH).data;
       for(let i=0;i<orig.data.length;i+=4){
-        const a=mk[i+3]/255; // use alpha from mask (white)
-        // mask drawn white with alpha; read red? use alpha channel of mask canvas = coverage
         const m=mk[i+3]/255;
         if(m>0){
           orig.data[i]=orig.data[i]*(1-m)+bl.data[i]*m;
@@ -286,118 +435,383 @@
       }
       c.putImageData(orig,0,0);
     }
-    // crop overlay
-    if(cropMode){
-      c.strokeStyle='#ffd700';c.lineWidth=2;c.strokeRect(10,10,outW-20,outH-20);
+
+    // crop overlay (preview only)
+    if(cvs===preview && cropMode && img){
+      const rect = cropRect || {x:0.1,y:0.1,w:0.8,h:0.8};
+      const rx=rect.x*outW, ry=rect.y*outH, rw=rect.w*outW, rh=rect.h*outH;
+      c.save();
+      c.fillStyle='rgba(0,0,0,0.45)';
+      c.fillRect(0,0,outW,ry);
+      c.fillRect(0,ry+rh,outW,outH-(ry+rh));
+      c.fillRect(0,ry,rx,rh);
+      c.fillRect(rx+rw,ry,outW-(rx+rw),rh);
+      c.strokeStyle='#ffd166'; c.lineWidth=2;
+      c.strokeRect(rx,ry,rw,rh);
+      c.fillStyle='#ffd166';
+      const pts=[[rx,ry],[rx+rw,ry],[rx,ry+rh],[rx+rw,ry+rh]];
+      for(const p of pts){ c.fillRect(p[0]-4,p[1]-4,8,8); }
+      c.restore();
+    }
+    return {w:outW,h:outH,scale};
+  }
+
+  function filterStr(f){
+    switch(f){
+      case 'grayscale': return 'grayscale(1)';
+      case 'sepia': return 'sepia(1)';
+      case 'invert': return 'invert(1)';
+      case 'vintage': return 'sepia(0.5) contrast(1.1) brightness(0.9) saturate(0.9)';
+      case 'cool': return 'saturate(1.05) hue-rotate(15deg) brightness(1.02)';
+      case 'warm': return 'sepia(0.25) saturate(1.2) hue-rotate(-10deg)';
+      default: return 'none';
     }
   }
-  function render(){renderTo(preview,1)}
+
+  function render(){ renderTo(preview,1); syncButtons(); }
+
+  function getPreviewPoint(e){
+    const rect=preview.getBoundingClientRect();
+    const x=clamp((e.clientX-rect.left)/rect.width,0,1);
+    const y=clamp((e.clientY-rect.top)/rect.height,0,1);
+    return {x,y};
+  }
+
+  function normCropRect(r){
+    let x=r.x,y=r.y,w=r.w,h=r.h;
+    if(w<0){x=x+w; w=Math.abs(w);} if(h<0){y=y+h; h=Math.abs(h);}
+    x=clamp(x,0,1); y=clamp(y,0,1);
+    w=clamp(w,0.01,1-x); h=clamp(h,0.01,1-y);
+    if(w<0.01) w=0.01; if(h<0.01) h=0.01;
+    return {x,y,w,h};
+  }
+
+  function applyCropFromRect(){
+    if(!img || !cropRect) { setStatus('حدد منطقة قص أولًا / Select a crop area first'); return; }
+    const r=normCropRect(cropRect);
+    // cropRect is in preview/output space; convert to source crop space considering rotation/straighten by applying to current rendered output then mapping back.
+    // Simpler and reliable: render current transformed image to an offscreen canvas, crop that canvas, then replace source image with cropped raster and reset transforms.
+    const baseC=document.createElement('canvas');
+    const info=renderTo(baseC,1); // full export-size render
+    const sx=Math.round(r.x*baseC.width), sy=Math.round(r.y*baseC.height);
+    const sw=Math.max(1,Math.round(r.w*baseC.width)), sh=Math.max(1,Math.round(r.h*baseC.height));
+    const out=document.createElement('canvas'); out.width=sw; out.height=sh;
+    out.getContext('2d').drawImage(baseC,sx,sy,sw,sh,0,0,sw,sh);
+    const dataUrl=out.toDataURL('image/png');
+    const ni=new Image();
+    ni.onload=()=>{
+      img=ni;
+      state.crop=null; state.rotation=0; state.straighten=0; state.strokes=[];
+      // keep layers but they were baked visually? better reset adjustments to avoid double-apply confusion.
+      state.layers=[defaultLayer('طبقة 1 / Layer 1', state.layers[0]?state.layers[0].id:1)];
+      state.activeLayerId=state.layers[0].id;
+      cropMode=false; cropRect=null;
+      pushHistory(); syncUI(); setTopStatus(img.width+'x'+img.height); setStatus('تم تطبيق القص / Crop applied'); render();
+    };
+    ni.onerror=()=>setStatus('تعذر تطبيق القص / Crop failed');
+    ni.src=dataUrl;
+  }
+
   // events
-  $('btnLoad').addEventListener('click',()=>{$('fileInput').click()});
+  $('btnLoad').addEventListener('click',()=>$('fileInput').click());
   $('fileInput').addEventListener('change',e=>{
-    const f=e.target.files[0]; if(!f)return;
+    const f=e.target.files && e.target.files[0];
+    e.target.value='';
+    if(!f) return;
+    if(!f.type || !f.type.startsWith('image/')){ setStatus('يرجى اختيار ملف صورة صالح / Please choose a valid image file'); return; }
+    if(f.size > 25*1024*1024){ setStatus('الصورة كبيرة جدًا (الحد 25MB). / Image too large (25MB max).'); return; }
     const r=new FileReader();
-    r.onload=ev=>{const i=new Image();i.onload=()=>{img=i;state.crop=null;state.rotation=0;state.straighten=0;state.strokes=[];pushHistory();$('status').textContent=img.width+'x'+img.height;render();};i.src=ev.target.result;};
+    r.onerror=()=>setStatus('تعذر قراءة الملف / Could not read file');
+    r.onload=ev=>{
+      const i=new Image();
+      i.onload=()=>{
+        if(i.width>MAX_DIM || i.height>MAX_DIM){
+          setStatus('تم تحميل صورة كبيرة جدًا، يفضّل استخدام صورة أصغر للأداء. / Very large image loaded; smaller images perform better.');
+        }
+        img=i;
+        state.crop=null; state.rotation=0; state.straighten=0; state.strokes=[];
+        cropMode=false; cropRect=null;
+        pushHistory(); syncUI();
+        setTopStatus(i.width+'×'+i.height+' px');
+        setStatus('تم تحميل الصورة / Image loaded');
+        render();
+      };
+      i.onerror=()=>setStatus('تعذر فتح الصورة / Could not load image');
+      i.src=ev.target.result;
+    };
     r.readAsDataURL(f);
   });
+
   $('btnUndo').addEventListener('click',undo);
   $('btnRedo').addEventListener('click',redo);
-  $('btnReset').addEventListener('click',()=>{if(!img)return;state.crop=null;state.rotation=0;state.straighten=0;state.strokes=[];state.layers=[{id:1,name:'طبقة 1',visible:true,opacity:100,brightness:0,contrast:0,saturation:0,warmth:0,filter:'none'}];state.activeLayerId=1;pushHistory();syncUI();render();});
-  $('cropToggle').addEventListener('click',()=>{cropMode=!cropMode;render();});
-  $('cropApply').addEventListener('click',()=>{
-    if(!img)return;
-    // apply full current as crop (demo: center 80%)
-    const r=state.crop||{x:0,y:0,w:img.width,h:img.height};
-    const nx=Math.round(r.w*0.1),ny=Math.round(r.h*0.1),nw=Math.round(r.w*0.8),nh=Math.round(r.h*0.8);
-    state.crop={x:r.x+nx,y:r.y+ny,w:nw,h:nh};
-    cropMode=false;pushHistory();render();
+  $('btnReset').addEventListener('click',()=>{
+    if(!img) return;
+    state.crop=null; state.rotation=0; state.straighten=0; state.strokes=[];
+    state.layers=[defaultLayer()]; state.activeLayerId=state.layers[0].id;
+    cropMode=false; cropRect=null; spotOn=false; spotDrawing=false;
+    pushHistory(); syncUI(); render(); setStatus('تمت إعادة التعيين / Reset done');
   });
-  $('cropCancel').addEventListener('click',()=>{cropMode=false;render();});
-  $('rotLeft').addEventListener('click',()=>{if(!img)return;state.rotation=(state.rotation-90+360)%360;pushHistory();render();});
-  $('rotRight').addEventListener('click',()=>{if(!img)return;state.rotation=(state.rotation+90)%360;pushHistory();render();});
-  $('straightenRange').addEventListener('input',e=>{state.straighten=+e.target.value;$('straightenVal').textContent=state.straighten+'°';render();});
-  $('straightenRange').addEventListener('change',()=>pushHistory());
-  function bindAdj(id,prop){const el=$(id);el.addEventListener('input',()=>{const l=getLayer();if(!l)return;l[prop]=+el.value;render();});el.addEventListener('change',()=>pushHistory());}
-  bindAdj('brightnessRange','brightness');
-  bindAdj('contrastRange','contrast');
-  bindAdj('saturationRange','saturation');
-  bindAdj('warmthRange','warmth');
-  $('filterSelect').addEventListener('change',e=>{const l=getLayer();if(!l)return;l.filter=e.target.value;pushHistory();render();});
-  $('layerOpacityRange').addEventListener('input',e=>{const l=getLayer();if(!l)return;l.opacity=+e.target.value;render();});
-  $('layerOpacityRange').addEventListener('change',()=>pushHistory());
-  $('layerVisible').addEventListener('change',e=>{const l=getLayer();if(!l)return;l.visible=e.target.checked;pushHistory();render();});
-  $('layerName').addEventListener('change',e=>{const l=getLayer();if(!l)return;l.name=e.target.value;syncUI();pushHistory();});
-  $('layerSelect').addEventListener('change',e=>{state.activeLayerId=+e.target.value;syncUI();render();});
-  $('btnAddLayer').addEventListener('click',()=>{const id=Date.now();state.layers.push({id,name:'طبقة '+state.layers.length,visible:true,opacity:100,brightness:0,contrast:0,saturation:0,warmth:0,filter:'none'});state.activeLayerId=id;pushHistory();syncUI();render();});
-  $('btnRemoveLayer').addEventListener('click',()=>{if(state.layers.length<=1)return;state.layers=state.layers.filter(l=>l.id!==state.activeLayerId);state.activeLayerId=state.layers[0].id;pushHistory();syncUI();render();});
-  // spot brush
-  let spotOn=false;
-  $('spotToggle').addEventListener('click',()=>{spotOn=!spotOn;$('spotToggle').textContent=spotOn?'إيقاف':'تفعيل';});
-  $('spotClear').addEventListener('click',()=>{state.strokes=[];pushHistory();render();});
-  preview.addEventListener('pointerdown',e=>{
-    if(!spotOn||!img)return;
-    const rect=preview.getBoundingClientRect();
-    const x=(e.clientX-rect.left)/rect.width;
-    const y=(e.clientY-rect.top)/rect.height;
-    const r=+$('spotRadiusRange').value/100*0.15+0.02;
-    const st={x,y,r,strokes:0,strength:+$('spotStrengthRange').value};
-    // radius as fraction of min dim
-    st.r=+$('spotRadiusRange').value/1000+0.02;
-    state.strokes.push(st);pushHistory();render();
+
+  $('cropToggle').addEventListener('click',()=>{
+    if(!img) return;
+    cropMode=!cropMode;
+    if(cropMode && !cropRect) cropRect={x:0.1,y:0.1,w:0.8,h:0.8};
+    if(!cropMode) cropDrag=null;
+    syncUI(); render();
+    setStatus(cropMode?'وضع القص مفعل: اسحب لتحديد المنطقة / Crop mode on: drag to select':'تم إيقاف وضع القص / Crop mode off');
   });
-  // paint while drag
-  preview.addEventListener('pointermove',e=>{
-    if(!spotOn||!img||!(e.buttons&1))return;
-    const rect=preview.getBoundingClientRect();
-    const x=(e.clientX-rect.left)/rect.width;
-    const y=(e.clientY-rect.top)/rect.height;
-    const st={x,y,r:+$('spotRadiusRange').value/1000+0.02,strength:+$('spotStrengthRange').value};
-    state.strokes.push(st);render();
+  $('cropApply').addEventListener('click',applyCropFromRect);
+  $('cropCancel').addEventListener('click',()=>{ cropMode=false; cropRect=null; cropDrag=null; syncUI(); render(); setStatus('تم إلغاء القص / Crop canceled'); });
+
+  $('rotLeft').addEventListener('click',()=>{ if(!img) return; state.rotation=(state.rotation-90+360)%360; pushHistory(); syncUI(); render(); });
+  $('rotRight').addEventListener('click',()=>{ if(!img) return; state.rotation=(state.rotation+90)%360; pushHistory(); syncUI(); render(); });
+
+  $('straightenRange').addEventListener('input',e=>{ state.straighten=clamp(e.target.value,-45,45); $('straightenVal').textContent=state.straighten+'°'; render(); });
+  $('straightenRange').addEventListener('change',()=>{ if(img) pushHistory(); });
+
+  function bindAdj(id,prop,labelId){
+    const el=$(id);
+    el.addEventListener('input',()=>{ const l=getLayer(); if(!l) return; l[prop]=clamp(el.value,-100,100); $(labelId).textContent=l[prop]; render(); });
+    el.addEventListener('change',()=>{ if(img) pushHistory(); });
+  }
+  bindAdj('brightnessRange','brightness','brightnessVal');
+  bindAdj('contrastRange','contrast','contrastVal');
+  bindAdj('saturationRange','saturation','saturationVal');
+  bindAdj('warmthRange','warmth','warmthVal');
+
+  $('filterSelect').addEventListener('change',e=>{ const l=getLayer(); if(!l) return; l.filter=e.target.value; if(img) pushHistory(); render(); });
+  $('layerOpacityRange').addEventListener('input',e=>{ const l=getLayer(); if(!l) return; l.opacity=clamp(e.target.value,0,100); $('layerOpacityVal').textContent=l.opacity+'%'; render(); });
+  $('layerOpacityRange').addEventListener('change',()=>{ if(img) pushHistory(); });
+  $('layerVisible').addEventListener('change',e=>{ const l=getLayer(); if(!l) return; l.visible=!!e.target.checked; if(img) pushHistory(); syncUI(); render(); });
+  $('layerName').addEventListener('input',e=>{ const l=getLayer(); if(!l) return; l.name=String(e.target.value||'').slice(0,40)||'Layer'; syncUI(); });
+  $('layerName').addEventListener('change',()=>{ if(img) pushHistory(); });
+  $('layerSelect').addEventListener('change',e=>{ state.activeLayerId=+e.target.value; syncUI(); render(); });
+
+  $('btnAddLayer').addEventListener('click',()=>{
+    const id=Date.now()+Math.floor(Math.random()*1000);
+    const n=state.layers.length+1;
+    state.layers.push({id,name:'طبقة '+n+' / Layer '+n,visible:true,opacity:100,brightness:0,contrast:0,saturation:0,warmth:0,filter:'none'});
+    state.activeLayerId=id; if(img) pushHistory(); syncUI(); render();
   });
-  preview.addEventListener('pointerup',()=>{if(spotOn)pushHistory();});
-  // export
-  $('btnExport').addEventListener('click',()=>{
-    if(!img){$('projectStatus').textContent='لا توجد صورة';return;}
-    const fmt=$('exportFormat').value;
-    const q=+$('exportQuality').value/100;
-    const cvs=document.createElement('canvas');
-    renderTo(cvs,1);
-    cvs.toBlob(blob=>{
-      if(!blob){$('projectStatus').textContent='فشل التصدير';return;}
-      const a=document.createElement('a');
-      a.href=URL.createObjectURL(blob);
-      const ext=fmt.split('/')[1];
-      a.download='edited.'+ext;
-      document.body.appendChild(a);a.click();document.body.removeChild(a);
-    },fmt,q);
+  $('btnRemoveLayer').addEventListener('click',()=>{
+    if(state.layers.length<=1) return;
+    const idx=state.layers.findIndex(l=>l.id===state.activeLayerId);
+    state.layers=state.layers.filter(l=>l.id!==state.activeLayerId);
+    state.activeLayerId=(state.layers[Math.max(0,idx-1)]||state.layers[0]).id;
+    if(img) pushHistory(); syncUI(); render();
   });
-  // save/load project
-  $('btnSave').addEventListener('click',()=>{
-    if(!img){$('projectStatus').textContent='لا توجد صورة';return;}
-    try{
-      const proj={image:img.src,state:snapshot()};
-      localStorage.setItem('arabimgproj',JSON.stringify(proj));
-      $('projectStatus').textContent='تم حفظ المشروع';
-    }catch(e){$('projectStatus').textContent='فشل الحفظ: '+e.message;}
-  });
-  $('btnLoadProject').addEventListener('click',()=>{
-    try{
-      const raw=localStorage.getItem('arabimgproj');
-      if(!raw){$('projectStatus').textContent='لا يوجد مشروع';return;}
-      const proj=JSON.parse(raw);
-      const i=new Image();
-      i.onload=()=>{img=i;state.crop=null;applyState(proj.state);pushHistory();$('status').textContent=img.width+'x'+img.height;$('projectStatus').textContent='تم استئناف المشروع';};
-      i.src=proj.image;
-    }catch(e){$('projectStatus').textContent='فشل التحميل: '+e.message;}
-  });
-  // layer list click
   document.addEventListener('click',e=>{
     const li=e.target.closest('#layerList li');
-    if(li){state.activeLayerId=+li.dataset.id;syncUI();render();}
+    if(li){ state.activeLayerId=+li.dataset.id; syncUI(); render(); }
   });
-  // init history
-  pushHistory();
+
+  // spot brush
+  $('spotToggle').addEventListener('click',()=>{
+    if(!img) return;
+    spotOn=!spotOn; spotDrawing=false; spotChanged=false;
+    syncUI(); setStatus(spotOn?'فرشاة التمويه مفعلة: اسحب على الصورة / Blur brush on: drag on image':'تم إيقاف فرشاة التمويه / Blur brush off');
+  });
+  $('spotClear').addEventListener('click',()=>{
+    if(!state.strokes.length){ setStatus('لا توجد ضربات تمويه / No blur strokes'); return; }
+    state.strokes=[]; if(img) pushHistory(); render(); setStatus('تم مسح التمويه / Blur cleared');
+  });
+  $('spotRadiusRange').addEventListener('input',e=>{ $('spotRadiusVal').textContent=e.target.value; });
+  $('spotStrengthRange').addEventListener('input',e=>{ $('spotStrengthVal').textContent=e.target.value; });
+
+  function addStrokePoint(e){
+    const p=getPreviewPoint(e);
+    const r=clamp(+$('spotRadiusRange').value,5,80)/350;
+    const strength=clamp(+$('spotStrengthRange').value,0,100);
+    state.strokes.push({x:p.x,y:p.y,r:r,strength:strength});
+    spotChanged=true;
+    render();
+  }
+
+  preview.addEventListener('pointerdown',e=>{
+    if(!img) return;
+    if(cropMode){
+      cropDrag={start:getPreviewPoint(e)};
+      cropRect={x:cropDrag.start.x,y:cropDrag.start.y,w:0.01,h:0.01};
+      preview.setPointerCapture(e.pointerId);
+      render();
+      return;
+    }
+    if(!spotOn) return;
+    spotDrawing=true; spotChanged=false;
+    preview.setPointerCapture(e.pointerId);
+    addStrokePoint(e);
+  });
+  preview.addEventListener('pointermove',e=>{
+    if(cropMode && cropDrag){
+      const p=getPreviewPoint(e);
+      cropRect=normCropRect({x:cropDrag.start.x,y:cropDrag.start.y,w:p.x-cropDrag.start.x,h:p.y-cropDrag.start.y});
+      render();
+      return;
+    }
+    if(!spotOn || !spotDrawing) return;
+    if(e.buttons!==1) return;
+    addStrokePoint(e);
+  });
+  function endPointer(){
+    if(cropDrag){ cropDrag=null; syncButtons(); setStatus('تم تحديد منطقة القص. اضغط «تطبيق القص». / Crop area selected. Press Apply crop.'); return; }
+    if(spotDrawing){ spotDrawing=false; if(spotChanged && img) pushHistory(); spotChanged=false; }
+  }
+  preview.addEventListener('pointerup',endPointer);
+  preview.addEventListener('pointercancel',endPointer);
+  preview.addEventListener('pointerleave',e=>{ if(e.buttons===0) endPointer(); });
+
+  // export
+  $('exportQuality').addEventListener('input',e=>{ $('exportQualityVal').textContent=e.target.value+'%'; });
+  $('btnExport').addEventListener('click',()=>{
+    if(!img){ setStatus('لا توجد صورة للتصدير / No image to export'); return; }
+    const fmt=$('exportFormat').value;
+    const q=clamp(+$('exportQuality').value,10,100)/100;
+    const name=safeName($('exportName').value);
+    const out=document.createElement('canvas');
+    // full-res export (no preview downscale)
+    const info=transformDims();
+    out.width=Math.max(1,Math.round(info.w));
+    out.height=Math.max(1,Math.round(info.h));
+    // render full by calling renderTo on a fake canvas path: use dedicated full render
+    renderToFull(out);
+    if(out.width===0||out.height===0){ setStatus('فشل التصدير: أبعاد غير صالحة / Export failed: invalid size'); return; }
+    out.toBlob(blob=>{
+      if(!blob){ setStatus('فشل التصدير (قد لا يدعم المتصفح هذه الصيغة) / Export failed (format may be unsupported)'); return; }
+      const ext = fmt==='image/png'?'png':(fmt==='image/webp'?'webp':'jpg');
+      const a=document.createElement('a');
+      const url=URL.createObjectURL(blob);
+      a.href=url; a.download=name+'.'+ext;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+      setStatus('تم تصدير الصورة / Image exported: '+name+'.'+ext);
+    }, fmt, (fmt==='image/png'?undefined:q));
+  });
+
+  function renderToFull(cvs){
+    // same as renderTo but without preview cap
+    const c=cvs.getContext('2d');
+    if(!img){ cvs.width=640;cvs.height=480; c.fillStyle='#111'; c.fillRect(0,0,640,480); return; }
+    const info=transformDims();
+    const outW=Math.max(1,Math.round(info.w));
+    const outH=Math.max(1,Math.round(info.h));
+    const scale=1;
+    cvs.width=outW; cvs.height=outH;
+    const base=document.createElement('canvas'); base.width=outW; base.height=outH;
+    drawBase(base, base.getContext('2d'), outW, outH, scale);
+    const composite=document.createElement('canvas'); composite.width=outW; composite.height=outH;
+    const cc=composite.getContext('2d'); cc.drawImage(base,0,0);
+    for(const layer of state.layers){
+      if(!layer.visible) continue;
+      const op=clamp(layer.opacity,0,100)/100;
+      if(op===0) continue;
+      const tmp=document.createElement('canvas'); tmp.width=outW; tmp.height=outH;
+      const tc=tmp.getContext('2d'); tc.filter=filterStr(layer.filter); tc.drawImage(base,0,0); tc.filter='none';
+      const adjusted=document.createElement('canvas'); adjusted.width=outW; adjusted.height=outH;
+      const ac=adjusted.getContext('2d'); ac.drawImage(tmp,0,0);
+      const hasAdj = !(clamp(layer.brightness, -100,100)===0 && (1+clamp(layer.contrast,-100,100)/100)===1 && (1+clamp(layer.saturation,-100,100)/100)===1 && clamp(layer.warmth,-100,100)===0);
+      if(hasAdj) applyAdjustments(ac,outW,outH,Object.assign({},layer,{opacity:100}));
+      cc.globalAlpha=op; cc.drawImage(adjusted,0,0); cc.globalAlpha=1;
+    }
+    c.clearRect(0,0,outW,outH); c.drawImage(composite,0,0);
+    if(state.strokes.length){
+      const mask=document.createElement('canvas'); mask.width=outW; mask.height=outH;
+      const mc=mask.getContext('2d');
+      for(const st of state.strokes){
+        const x=st.x*outW, y=st.y*outH;
+        const rad=Math.max(2, st.r*Math.min(outW,outH));
+        const g=mc.createRadialGradient(x,y,0,x,y,rad);
+        const a=clamp(st.strength,0,100)/100;
+        g.addColorStop(0,'rgba(0,0,0,'+a+')'); g.addColorStop(1,'rgba(0,0,0,0)');
+        mc.fillStyle=g; mc.beginPath(); mc.arc(x,y,rad,0,Math.PI*2); mc.fill();
+      }
+      const blurC=document.createElement('canvas'); blurC.width=outW; blurC.height=outH;
+      const bc=blurC.getContext('2d'); bc.filter='blur(8px)'; bc.drawImage(cvs,0,0); bc.filter='none';
+      const orig=c.getImageData(0,0,outW,outH);
+      const bl=bc.getImageData(0,0,outW,outH);
+      const mk=mc.getImageData(0,0,outW,outH).data;
+      for(let i=0;i<orig.data.length;i+=4){
+        const m=mk[i+3]/255;
+        if(m>0){ orig.data[i]=orig.data[i]*(1-m)+bl.data[i]*m; orig.data[i+1]=orig.data[i+1]*(1-m)+bl.data[i+1]*m; orig.data[i+2]=orig.data[i+2]*(1-m)+bl.data[i+2]*m; }
+      }
+      c.putImageData(orig,0,0);
+    }
+  }
+
+  // save/load project (keep same key/shape: {image, state})
+  function buildProject(){
+    return { image: img ? img.src : null, state: snapshot() };
+  }
+  $('btnSave').addEventListener('click',()=>{
+    if(!img){ setStatus('لا توجد صورة للحفظ / No image to save'); return; }
+    try{
+      const proj=buildProject();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(proj));
+      setStatus('تم حفظ المشروع محليًا / Project saved locally');
+    }catch(e){
+      const msg=(e&&e.name==='QuotaExceededError') ? 'فشل الحفظ: مساحة التخزين ممتلئة. جرّب تصدير ملف المشروع JSON. / Save failed: storage full. Try exporting project JSON.' : ('فشل الحفظ / Save failed: '+(e&&e.message?e.message:''));
+      setStatus(msg);
+    }
+  });
+
+  function loadProjectObject(proj, sourceLabel){
+    if(!proj || typeof proj!=='object' || !proj.image || !proj.state){ setStatus('ملف مشروع غير صالح / Invalid project file'); return; }
+    if(!Array.isArray(proj.state.layers) || !proj.state.layers.length){ setStatus('بيانات المشروع ناقصة / Project data missing'); return; }
+    const i=new Image();
+    i.onload=()=>{
+      img=i;
+      applyState(proj.state);
+      pushHistory();
+      setTopStatus(img.width+'×'+img.height+' px');
+      setStatus((sourceLabel||'تم تحميل المشروع')+' / Project loaded');
+      render();
+    };
+    i.onerror=()=>setStatus('تعذر تحميل صورة المشروع / Could not load project image');
+    i.src=proj.image;
+  }
+
+  $('btnLoadProject').addEventListener('click',()=>{
+    try{
+      const raw=localStorage.getItem(STORAGE_KEY);
+      if(!raw){ setStatus('لا يوجد مشروع محفوظ / No saved project'); return; }
+      const proj=JSON.parse(raw);
+      loadProjectObject(proj,'تم استئناف المشروع');
+    }catch(e){ setStatus('فشل التحميل / Load failed: '+(e&&e.message?e.message:'')); }
+  });
+
+  // project export/import (portable user result)
+  $('btnExportProject').addEventListener('click',()=>{
+    if(!img){ setStatus('لا توجد صورة / No image'); return; }
+    try{
+      const proj=buildProject();
+      const blob=new Blob([JSON.stringify(proj)],{type:'application/json'});
+      const a=document.createElement('a');
+      const url=URL.createObjectURL(blob);
+      a.href=url; a.download=safeName($('exportName').value)+'-project.json';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+      setStatus('تم تصدير ملف المشروع / Project JSON exported');
+    }catch(e){ setStatus('فشل تصدير المشروع / Project export failed'); }
+  });
+  $('btnImportProject').addEventListener('click',()=>$('projectFileInput').click());
+  $('projectFileInput').addEventListener('change',e=>{
+    const f=e.target.files && e.target.files[0];
+    e.target.value='';
+    if(!f) return;
+    if(f.size > 30*1024*1024){ setStatus('ملف المشروع كبير جدًا / Project file too large'); return; }
+    const r=new FileReader();
+    r.onerror=()=>setStatus('تعذر قراءة ملف المشروع / Could not read project file');
+    r.onload=ev=>{
+      try{
+        const proj=JSON.parse(ev.target.result);
+        loadProjectObject(proj,'تم استيراد المشروع');
+      }catch(err){ setStatus('JSON غير صالح / Invalid JSON'); }
+    };
+    r.readAsText(f);
+  });
+
+  // init
   syncUI();
+  render();
 })();
 </script>
 <nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
