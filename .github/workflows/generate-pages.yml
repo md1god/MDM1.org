@@ -25,6 +25,10 @@ on:
         description: 'JSON: ترجمات الصفحة {en:{title,description,body},...}'
         required: false
         type: string
+      scout_product_slug:
+        description: 'slug المنتج المنشور فعلًا (apps/ أو tools/) — بدون صفحة خطة جديدة'
+        required: false
+        type: string
 
 concurrency:
   group: generate-pages
@@ -55,6 +59,7 @@ jobs:
           SCOUT_BODY: ${{ inputs.scout_body }}
           SCOUT_ID: ${{ inputs.scout_id }}
           SCOUT_TRANSLATIONS: ${{ inputs.scout_translations }}
+          SCOUT_PRODUCT_SLUG: ${{ inputs.scout_product_slug }}
         run: node build-pages.js
 
       - name: 📊 Check if Pages Changed
