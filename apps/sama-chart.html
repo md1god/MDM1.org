@@ -4,10 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>خريطة السماء ثلاثية الأبعاد - محاكاة النجوم والكواكب | MDM1</title>
-<meta name="description" content="تطبيق ويب تفاعلي لعرض خريطة السماء ثلاثية الأبعاد بناءً على موقعك ووقتك، مع محاكاة الرؤية بالعين المجردة أو المنظار للنجوم والكواكب والأبراج.">
+  <meta name="description" content="تطبيق ويب تفاعلي لعرض خريطة السماء بناءً على موقعك ووقتك، مع عرض الشمس والقمر والكواكب والنجوم وحفظ الإعدادات وتصدير النتائج محليًا.">
 <link rel="canonical" href="https://mdm1.org/apps/sama-chart.html">
 <meta property="og:title" content="خريطة السماء ثلاثية الأبعاد - محاكاة النجوم والكواكب">
-<meta property="og:description" content="تطبيق ويب تفاعلي لعرض خريطة السماء ثلاثية الأبعاد بناءً على موقعك ووقتك، مع محاكاة الرؤية بالعين المجردة أو المنظار للنجوم والكواكب والأبراج.">
+  <meta property="og:description" content="تطبيق ويب تفاعلي لعرض خريطة السماء بناءً على موقعك ووقتك، مع عرض الشمس والقمر والكواكب والنجوم وحفظ الإعدادات وتصدير النتائج محليًا.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://mdm1.org/apps/sama-chart.html">
 <link rel="stylesheet" href="../css/global.css">
@@ -29,11 +29,24 @@
 .app-container input[type="range"] { padding: 0; height: 24px; }
 .app-container output { min-width: 50px; text-align: center; }
 .app-container button { min-width: 120px; }
-.app-container #canvasContainer { border: 1px solid var(--gold-dim); }
-.app-container #infoPanel { pointer-events: none; }
-.app-container .out { min-height: 60px; white-space: pre-wrap; direction: rtl; text-align: right; }
-.app-container .divider { border-color: var(--gold-dim); margin: 12px 0; }</style>
-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "CelestMap", "url": "https://mdm1.org/apps/sama-chart.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل يعمل التطبيق دون اتصال بالإنترنت؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، يعمل بالكامل في المتصفح دون حاجة لاتصال بالإنترنت بعد تحميل الصفحة، حيث تُحسب مواقع الأجرام فلكياً باستخدام خوارزميات دقيقة."}}, {"@type": "Question", "name": "كيف أحفظ موقعِي المفضل؟", "acceptedAnswer": {"@type": "Answer", "text": "يتم حفظ جميع الإعدادات (الموقع، التاريخ، الوقت، وضع الرؤية) تلقائياً في localStorage وتُستعاد عند إعادة فتح الصفحة."}}, {"@type": "Question", "name": "ما دقة مواقع الكواكب والنجوم؟", "acceptedAnswer": {"@type": "Answer", "text": "تستخدم خوارزميات فلكية مبسطة ولكنها دقيقة بما يكفي للاستخدام الهوائي (خطأ أقل من درجة واحدة للكواكب، ودقيقة جداً للنجوم الثابتة)."}}, {"@type": "Question", "name": "كيف أبحث عن نجم أو كوكب معين؟", "acceptedAnswer": {"@type": "Answer", "text": "اكتب اسمه في حقل البحث (مثال: \"سهيل\" أو \"المشتري\" أو \"الجبار\") واضغط بحث، وسيظهر موقعه وتفاصيله إن كان فوق الأفق."}}, {"@type": "Question", "name": "هل يدعم التطبيق اللغات بالكامل؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، الواجهة بالكامل مع دعم RTL، وأسماء الأجرام والأبراج بأسمائها التقليدية."}}]}]}</script>
+.app-container #canvasContainer { border: 1px solid var(--gold-dim); min-height:320px; }
+.app-container #infoPanel { pointer-events: none; max-width:min(250px, calc(100% - 20px)); overflow-wrap:anywhere; }
+.app-container .out { min-height: 60px; white-space: pre-wrap; direction: rtl; text-align: right; overflow-wrap:anywhere; }
+.app-container .divider { border-color: var(--gold-dim); margin: 12px 0; }
+.app-container .hint{font-size:12px;opacity:.8;line-height:1.6}
+.app-container .status{font-size:13px;color:var(--gold-bright);min-height:1.2em}
+.app-container .status.err{color:#ffb3a7}
+.app-container .actions{display:flex;flex-wrap:wrap;gap:8px}
+.app-container .actions button{flex:1 1 160px}
+.app canvas{touch-action:manipulation}
+@media (max-width:700px){
+  .app .card{padding:.9rem}
+  .app-container .row > *{flex:1 1 100%;min-width:0}
+  .app-container #canvasContainer{height:min(68vw,420px)!important;min-height:280px}
+  .app-container button{width:100%}
+  .app-container .actions button{flex:1 1 100%}
+}</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"CelestMap","url":"https://mdm1.org/apps/sama-chart.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","inLanguage":"ar","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"هل يعمل التطبيق دون اتصال بالإنترنت؟","acceptedAnswer":{"@type":"Answer","text":"نعم. بعد فتح الصفحة يعمل الحساب والعرض داخل المتصفح دون اتصال خارجي."}},{"@type":"Question","name":"كيف أحفظ موقعِي المفضل؟","acceptedAnswer":{"@type":"Answer","text":"تُحفظ الإعدادات تلقائياً في localStorage على هذا الجهاز بنفس مفتاح التخزين الحالي وتُستعاد عند إعادة الفتح."}},{"@type":"Question","name":"ما دقة النتائج؟","acceptedAnswer":{"@type":"Answer","text":"الحسابات مبسطة للمشاهدة العامة ومعرفة ما يظهر فوق الأفق تقريبًا، وقد يختلف الموضع قليلًا عن المصادر الفلكية المتخصصة."}},{"@type":"Question","name":"كيف أبحث عن جرم أو أصدّر النتيجة؟","acceptedAnswer":{"@type":"Answer","text":"اكتب اسم الجرم بالعربية أو اسمًا إنجليزيًا شائعًا ثم اضغط بحث. يمكن أيضًا تصدير النتائج الحالية كملف JSON أو نسخ ملخص نصي."}},{"@type":"Question","name":"هل يعمل على الجوال؟","acceptedAnswer":{"@type":"Answer","text":"نعم. الواجهة قابلة للالتفاف على الشاشات الصغيرة ويمكن الضغط على الأجرام في الخريطة لعرض التفاصيل."}}]}]}</script>
   <meta property="og:image" content="https://mdm1.org/images/apps/apps-sama-chart-card.png">
   <meta name="twitter:image" content="https://mdm1.org/images/apps/apps-sama-chart-card.png">
   <meta name="twitter:card" content="summary_large_image">
@@ -54,74 +67,75 @@
   <p class="page-sub">تطبيق ويب تفاعلي لعرض خريطة السماء ثلاثية الأبعاد بناءً على موقعك ووقتك، مع محاكاة الرؤية بالعين المجردة أو المنظار للنجوم والكواكب والأبراج.</p>
 </header>
 <main class="page-content">
-<div class="tool app"><div class="card"><p>تطبيق خريطة السماء ثلاثية الأبعاد يتيح لك استكشاف الأجرام السماوية بدقة من متصفحك دون اتصال بالإنترنت. حدد موقعك الجغرافي والتاريخ والوقت لرؤية مواقع الشمس والقمر والكواكب والنجوم والأبراج في سماء منطقتك. يدعم التطبيق محاكاة الرؤية بالعين المجردة والمنظار، مع إمكانية البحث عن أي جرم سماوي وعرض خطوط الأبراج وحدود الأفق. تُحفظ إعداداتك محلياً في المتصفح لتجربة سلسة ومستمرة.</p>
+<div class="tool app"><div class="card"><p>تطبيق خريطة السماء يوضح مواقع الأجرام الظاهرة فوق الأفق حسب موقعك وتاريخك ووقتك. يعمل محليًا في المتصفح، ويحفظ إعداداتك على هذا الجهاز فقط، ويتيح تصدير النتائج الحالية كملف JSON.</p>
+<p class="hint">Sky map for visible celestial objects based on your location, date, and time. Runs locally in your browser, stores settings on this device only, and lets you export the current results as JSON.</p>
 
-<div class="card app-container">
+  <div class="card app-container">
   <div class="row">
-    <label for="lat">خط العرض</label>
-    <input type="number" id="lat" step="0.0001" placeholder="مثال: 24.7136" title="خط العرض الجغرافي">
-    <label for="lon">خط الطول</label>
-    <input type="number" id="lon" step="0.0001" placeholder="مثال: 46.6753" title="خط الطول الجغرافي">
+    <label for="lat">خط العرض / Latitude</label>
+    <input type="number" id="lat" step="0.0001" min="-90" max="90" placeholder="مثال: 24.7136" title="Latitude: -90 to 90">
+    <label for="lon">خط الطول / Longitude</label>
+    <input type="number" id="lon" step="0.0001" min="-180" max="180" placeholder="مثال: 46.6753" title="Longitude: -180 to 180">
   </div>
   <div class="row">
-    <label for="date">التاريخ</label>
+    <label for="date">التاريخ / Date</label>
     <input type="date" id="date">
-    <label for="time">الوقت</label>
+    <label for="time">الوقت / Time</label>
     <input type="time" id="time" step="60">
   </div>
   <div class="row">
-    <label for="tz">المنطقة الزمنية</label>
+    <label for="tz">المنطقة الزمنية / Time zone</label>
     <select id="tz">
-      <option value="auto">تلقائي (من المتصفح)</option>
+      <option value="auto">تلقائي من المتصفح / Browser local</option>
       <option value="UTC">UTC</option>
-      <option value="Asia/Riyadh">آسيا/الرياض (UTC+3)</option>
-      <option value="Asia/Dubai">آسيا/دبي (UTC+4)</option>
-      <option value="Africa/Cairo">أفريقيا/القاهرة (UTC+2)</option>
-      <option value="Asia/Baghdad">آسيا/بغداد (UTC+3)</option>
-      <option value="Asia/Amman">آسيا/عمان (UTC+3)</option>
-      <option value="Asia/Beirut">آسيا/بيروت (UTC+2)</option>
+      <option value="Asia/Riyadh">Asia/Riyadh (UTC+3)</option>
+      <option value="Asia/Dubai">Asia/Dubai (UTC+4)</option>
+      <option value="Africa/Cairo">Africa/Cairo (UTC+2)</option>
+      <option value="Asia/Baghdad">Asia/Baghdad (UTC+3)</option>
+      <option value="Asia/Amman">Asia/Amman (UTC+3)</option>
+      <option value="Asia/Beirut">Asia/Beirut (UTC+2)</option>
     </select>
   </div>
   <div class="row">
-    <label for="viewMode">وضع الرؤية</label>
+    <label for="viewMode">وضع الرؤية / View mode</label>
     <select id="viewMode">
-      <option value="naked">العين المجردة (القدر 6.5)</option>
-      <option value="binoculars">منظار (القدر 9.5)</option>
-      <option value="telescope">تلسكوب صغير (القدر 11.5)</option>
+      <option value="naked">العين المجردة / Naked eye (mag 6.5)</option>
+      <option value="binoculars">منظار / Binoculars (mag 9.5)</option>
+      <option value="telescope">تلسكوب صغير / Small telescope (mag 11.5)</option>
     </select>
-    <label for="fov">مجال الرؤية (°)</label>
+    <label for="fov">مجال الرؤية / Field of view (°)</label>
     <input type="range" id="fov" min="30" max="120" value="60">
     <output id="fovValue" class="badge">60°</output>
   </div>
-  <div class="row">
-    <button id="btnUseLocation" class="sec">استخدام موقعي الحالي</button>
-    <button id="btnNow" class="sec">الآن</button>
-    <button id="btnReset" class="sec">إعادة تعيين</button>
+  <div class="row actions">
+    <button id="btnUseLocation" class="sec" type="button">استخدام موقعي الحالي / Use my location</button>
+    <button id="btnNow" class="sec" type="button">الآن / Now</button>
+    <button id="btnReset" class="sec" type="button">إعادة تعيين / Reset</button>
   </div>
   <div class="divider"></div>
   <div class="row">
-    <label for="search">البحث عن جرم سماوي</label>
-    <input type="text" id="search" placeholder="اكتب اسم نجم، كوكب، أو برج...">
-    <button id="btnSearch">بحث</button>
+    <label for="search">البحث عن جرم سماوي / Search object</label>
+    <input type="text" id="search" maxlength="60" placeholder="مثال: سهيل، المشتري، الجبار / Canopus, Jupiter, Orion">
+    <button id="btnSearch" type="button">بحث / Search</button>
   </div>
   <div class="row">
     <label>
-      <input type="checkbox" id="showConstellations" checked> عرض خطوط الأبراج
+      <input type="checkbox" id="showConstellations" checked> خطوط الأبراج / Constellation lines
     </label>
     <label>
-      <input type="checkbox" id="showHorizon" checked> عرض خط الأفق
+      <input type="checkbox" id="showHorizon" checked> خط الأفق / Horizon
     </label>
     <label>
-      <input type="checkbox" id="showGrid" checked> عرض الشبكة السماوية
+      <input type="checkbox" id="showGrid" checked> الشبكة السماوية / Sky grid
     </label>
     <label>
-      <input type="checkbox" id="showLabels" checked> عرض الأسماء
+      <input type="checkbox" id="showLabels" checked> الأسماء / Labels
     </label>
   </div>
   <div class="divider"></div>
   <div class="row">
     <div id="canvasContainer" style="position:relative;width:100%;height:500px;background:var(--dark);border-radius:8px;overflow:hidden;">
-      <canvas id="skyCanvas"></canvas>
+      <canvas id="skyCanvas" aria-label="Sky map" role="img"></canvas>
       <div id="loading" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:var(--gold);text-align:center;display:none;">
         جاري تحميل بيانات السماء...
       </div>
@@ -129,14 +143,21 @@
     </div>
   </div>
   <div class="row">
-    <div class="out" id="selectedObject">مرر المؤشر على الأجرام لعرض التفاصيل، أو ابحث عن جرم محدد.</div>
+    <div class="out" id="selectedObject">مرر المؤشر أو اضغط على جرم لعرض التفاصيل، أو ابحث عنه بالاسم. / Hover or tap an object for details, or search by name.</div>
   </div>
   <div class="row">
     <div class="badge" id="sunInfo"></div>
     <div class="badge" id="moonInfo"></div>
     <div class="badge" id="planetsInfo"></div>
   </div>
-</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>هل يعمل التطبيق دون اتصال بالإنترنت؟</h3><p>نعم، يعمل بالكامل في المتصفح دون حاجة لاتصال بالإنترنت بعد تحميل الصفحة، حيث تُحسب مواقع الأجرام فلكياً باستخدام خوارزميات دقيقة.</p><h3>كيف أحفظ موقعِي المفضل؟</h3><p>يتم حفظ جميع الإعدادات (الموقع، التاريخ، الوقت، وضع الرؤية) تلقائياً في localStorage وتُستعاد عند إعادة فتح الصفحة.</p><h3>ما دقة مواقع الكواكب والنجوم؟</h3><p>تستخدم خوارزميات فلكية مبسطة ولكنها دقيقة بما يكفي للاستخدام الهوائي (خطأ أقل من درجة واحدة للكواكب، ودقيقة جداً للنجوم الثابتة).</p><h3>كيف أبحث عن نجم أو كوكب معين؟</h3><p>اكتب اسمه في حقل البحث (مثال: &quot;سهيل&quot; أو &quot;المشتري&quot; أو &quot;الجبار&quot;) واضغط بحث، وسيظهر موقعه وتفاصيله إن كان فوق الأفق.</p><h3>هل يدعم التطبيق اللغات بالكامل؟</h3><p>نعم، الواجهة بالكامل مع دعم RTL، وأسماء الأجرام والأبراج بأسمائها التقليدية.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+  <div class="row actions">
+    <button id="btnExport" class="sec" type="button">تصدير النتائج (JSON) / Export results (JSON)</button>
+    <button id="btnCopy" class="sec" type="button">نسخ الملخص / Copy summary</button>
+  </div>
+  <div id="status" class="status" aria-live="polite"></div>
+  <p class="hint">ملاحظة: الحسابات فلكية مبسطة للمشاهدة العامة وقد يختلف الموضع الدقيق قليلًا حسب المصدر والوقت. لا يتطلب اتصالًا بالإنترنت بعد فتح الصفحة.</p>
+  <p class="hint">Note: calculations are simplified for general sky viewing and may differ slightly from specialized ephemeris sources. No internet connection is required after the page loads.</p>
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة / FAQ</h2><h3>هل يعمل التطبيق دون اتصال بالإنترنت؟</h3><p>نعم. بعد فتح الصفحة يعمل الحساب والعرض داخل المتصفح دون اتصال خارجي.</p><h3>كيف أحفظ موقعِي المفضل؟</h3><p>تُحفظ الإعدادات (الموقع، التاريخ، الوقت، وضع الرؤية، خيارات العرض) تلقائياً في localStorage على هذا الجهاز بنفس مفتاح التخزين الحالي، وتُستعاد عند إعادة الفتح.</p><h3>ما دقة النتائج؟</h3><p>الحسابات مبسطة للمشاهدة العامة ومعرفة ما يظهر فوق الأفق تقريبًا. قد يختلف الموضع قليلًا عن المصادر الفلكية المتخصصة، خاصة للكواكب.</p><h3>كيف أبحث عن جرم أو أصدّر النتيجة؟</h3><p>اكتب اسم الجرم بالعربية أو اسمًا إنجليزيًا شائعًا (مثل Canopus أو Jupiter) ثم اضغط بحث. يمكنك أيضًا تصدير النتائج الحالية كملف JSON أو نسخ ملخص نصي.</p><h3>هل يعمل على الجوال؟</h3><p>نعم، الواجهة قابلة للالتفاف على الشاشات الصغيرة، ويمكن الضغط على الأجرام في الخريطة لعرض التفاصيل.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
 </main>
 <!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="tool-bin-designer.html" style="color:var(--gold-bright);font-weight:700">رفع صورة ورقة الأدوات وتصدير نماذج ثلاثية الأبعاد</a><span style="opacity:.75"> — يتيح لك التطبيق تحميل صورة للأدوات المرتبة على ورقة A4 أو A3 أو Letter أو Tabloid، تحديد أركان الورقة لتعيين…</span></li><li style="margin:.5rem 0"><a href="virtual-bricks-builder.html" style="color:var(--gold-bright);font-weight:700">بناء نماذج مكعبات تركيب ثلاثية الأبعاد في المتصفح</a><span style="opacity:.75"> — تطبيق ويب لبناء نماذج مكعبات تركيب ثلاثية الأبعاد بالسحب والإفلات، مع تدوير وتكبير وحفظ تلقائي وتصدير صور…</span></li><li style="margin:.5rem 0"><a href="cosmic-volume-atlas.html" style="color:var(--gold-bright);font-weight:700">مختبر بصري للبيانات الكونية يعرض مقاطع ثلاثية الأبعاد وتصدير…</a><span style="opacity:.75"> — أداة تفاعلية لقراءة ملفات CSV/JSON محلية وعرض مقاطع XY/XZ/YZ، إنشاء حقول مشتقة، رسم بروفايلات نصف قطرية…</span></li><li style="margin:.5rem 0"><a href="parametric-3d-studio.html" style="color:var(--gold-bright);font-weight:700">محرر مجسمات ثلاثية الأبعاد بارامترية مع تصدير STL</a><span style="opacity:.75"> — صمّم مجسمات ثلاثية الأبعاد بارامترية في المتصفح عبر منزلقات وحقول رقمية، مع معاينة تفاعلية، عمليات دمج وطرح…</span></li><li style="margin:.5rem 0"><a href="starway-explorer.html" style="color:var(--gold-bright);font-weight:700">خريطة سماء تفاعلية</a><span style="opacity:.75"> — تطبيق ويب لعرض خريطة سماء تفاعلية ثلاثية الأبعاد تتيح استكشاف الكواكب والنجوم وضبط التاريخ والوقت وتكبير…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
 <footer class="page-footer">✦ MDM1 · 2026-10-21 ✦</footer>
@@ -156,6 +177,9 @@
   };
 
   const LIMITS = { naked: 6.5, binoculars: 9.5, telescope: 11.5 };
+  const PLANET_KEYS = ['mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'];
+  let lastSnapshot = null;
+  let renderObjects = [];
 
   const STARS = [
     { name: 'الشرياق', ra: 279.23, dec: 38.78, mag: 0.03, color: '#ffffff', type: 'A0V', const: 'الدجاجة' },
@@ -220,11 +244,19 @@
   function rad2deg(r) { return r * 180 / Math.PI; }
 
   function getJulianDate(date, time, tz) {
-    const d = new Date(date + 'T' + time + ':00');
-    if (tz !== 'auto' && tz !== 'UTC') {
-      const offset = getTimezoneOffset(tz, d);
+    const safeDate = isValidDateTime(date, time) ? date : nowLocalParts().date;
+    const safeTime = isValidDateTime(date, time) ? time : nowLocalParts().time;
+    let d;
+    if (tz === 'auto') {
+      d = new Date(safeDate + 'T' + safeTime + ':00');
+    } else if (tz === 'UTC') {
+      d = new Date(safeDate + 'T' + safeTime + ':00Z');
+    } else {
+      d = new Date(safeDate + 'T' + safeTime + ':00Z');
+      const offset = getTimezoneOffset(tz);
       d.setMinutes(d.getMinutes() - offset);
     }
+    if (Number.isNaN(d.getTime())) d = new Date();
     const y = d.getUTCFullYear();
     const m = d.getUTCMonth() + 1;
     const day = d.getUTCDate() + d.getUTCHours()/24 + d.getUTCMinutes()/1440 + d.getUTCSeconds()/86400;
@@ -235,7 +267,7 @@
     return jd - 0.5;
   }
 
-  function getTimezoneOffset(tz, date) {
+  function getTimezoneOffset(tz) {
     const offsets = { 'Asia/Riyadh': 180, 'Asia/Dubai': 240, 'Africa/Cairo': 120, 'Asia/Baghdad': 180, 'Asia/Amman': 180, 'Asia/Beirut': 120 };
     return offsets[tz] || 0;
   }
@@ -306,47 +338,106 @@
 
   function getPlanetPosition(name, jd) {
     const planets = {
-      mercury: { a: 0.387, e: 0.206, i: 7.0, L: 252.25, p: 77.46, n: 4.092, mag: -0.36 },
-      venus: { a: 0.723, e: 0.007, i: 3.4, L: 181.98, p: 131.53, n: 1.602, mag: -4.4 },
-      mars: { a: 1.524, e: 0.093, i: 1.8, L: 355.43, p: 336.04, n: 0.524, mag: -1.5 },
-      jupiter: { a: 5.203, e: 0.048, i: 1.3, L: 34.35, p: 14.75, n: 0.083, mag: -2.2 },
-      saturn: { a: 9.537, e: 0.054, i: 2.5, L: 50.08, p: 92.43, n: 0.034, mag: 0.7 },
-      uranus: { a: 19.19, e: 0.047, i: 0.8, L: 314.06, p: 170.97, n: 0.011, mag: 5.7 },
-      neptune: { a: 30.07, e: 0.009, i: 1.8, L: 304.35, p: 44.97, n: 0.006, mag: 7.8 }
+      mercury: { a: 0.38710, e: 0.20563, i: 7.005,  L: 252.25084, p: 77.45780,  n: 4.09233445,  mag: -0.36 },
+      venus:   { a: 0.72333, e: 0.00677, i: 3.395,  L: 181.97973, p: 131.60247, n: 1.60213022,  mag: -4.4 },
+      mars:    { a: 1.52368, e: 0.09340, i: 1.850,  L: 355.45332, p: 336.04084, n: 0.52402068,  mag: -1.5 },
+      jupiter: { a: 5.20260, e: 0.04849, i: 1.303,  L: 34.39644,  p: 14.72848,  n: 0.08308530,  mag: -2.2 },
+      saturn:  { a: 9.55491, e: 0.05551, i: 2.489,  L: 49.95424,  p: 92.59888,  n: 0.03344423,  mag: 0.7 },
+      uranus:  { a: 19.2184, e: 0.04630, i: 0.773,  L: 313.23218, p: 170.95428, n: 0.01172834,  mag: 5.7 },
+      neptune: { a: 30.1104, e: 0.00899, i: 1.770,  L: 304.88003, p: 44.96476,  n: 0.00598106,  mag: 7.8 }
     };
     const p = planets[name.toLowerCase()];
     if (!p) return null;
     const n_days = jd - 2451545.0;
-    const M = deg2rad((p.L - p.p + p.n * n_days) % 360);
-    const r = p.a * (1 - p.e * p.e) / (1 + p.e * Math.cos(M));
-    const theta = M + 2 * p.e * Math.sin(M);
-    const x = r * Math.cos(theta);
-    const y = r * Math.sin(theta);
-    const dist = Math.sqrt(x*x + y*y);
-    const ra = rad2deg(Math.atan2(y, x));
-    const dec = 0;
-    return { ra: ra < 0 ? ra + 360 : ra, dec, dist, mag: p.mag + 5 * Math.log10(dist) };
+    const M = deg2rad(((p.L - p.p + p.n * n_days) % 360 + 360) % 360);
+    const C = (2*p.e - Math.pow(p.e,3)/4) * Math.sin(M) + (5/4)*p.e*p.e*Math.sin(2*M) + (13/12)*Math.pow(p.e,3)*Math.sin(3*M);
+    const v = M + C;
+    const r = p.a * (1 - p.e*p.e) / (1 + p.e * Math.cos(v));
+    const Lp = deg2rad(((p.p) % 360 + 360) % 360);
+    const i = deg2rad(p.i);
+    const xh = r * (Math.cos(Lp)*Math.cos(v + M - M) - Math.sin(Lp)*Math.sin(v + M - M)*Math.cos(i));
+    const yh = r * (Math.sin(Lp)*Math.cos(v) + Math.cos(Lp)*Math.sin(v)*Math.cos(i));
+    const zh = r * (Math.sin(v)*Math.sin(i));
+    // Earth (simplified)
+    const Me = deg2rad(((357.529 + 0.98560028 * n_days) % 360 + 360) % 360);
+    const Ce = (2*0.01671)*Math.sin(Me) + 1.25*0.01671*0.01671*Math.sin(2*Me);
+    const ve = Me + Ce;
+    const Re = 1.00014 * (1 - 0.01671*0.01671) / (1 + 0.01671*Math.cos(ve));
+    const Le = deg2rad(((102.937 + 0.98560028 * n_days) % 360 + 360) % 360) + Ce;
+    const xe = Re * Math.cos(Le);
+    const ye = Re * Math.sin(Le);
+    const ze = 0;
+    const xg = xh - xe;
+    const yg = yh - ye;
+    const zg = zh - ze;
+    const dist = Math.sqrt(xg*xg + yg*yg + zg*zg);
+    const lon = Math.atan2(yg, xg);
+    const lat = Math.atan2(zg, Math.sqrt(xg*xg + yg*yg));
+    const eps = deg2rad(23.439 - 0.0000004 * n_days);
+    const ra = rad2deg(Math.atan2(Math.sin(lon)*Math.cos(eps) - Math.tan(lat)*Math.sin(eps), Math.cos(lon)));
+    const dec = rad2deg(Math.asin(Math.sin(lat)*Math.cos(eps) + Math.cos(lat)*Math.sin(eps)*Math.sin(lon)));
+    return { ra: (ra + 360) % 360, dec, dist, mag: p.mag };
+  }
+
+  function clamp(n, min, max) { return Math.min(max, Math.max(min, n)); }
+  function round(n, d) { const p = Math.pow(10, d); return Math.round(n * p) / p; }
+  function setStatus(msg, err) {
+    const el = $('status');
+    if (!el) return;
+    el.textContent = msg || '';
+    el.className = 'status' + (err ? ' err' : '');
+  }
+  function nowLocalParts() {
+    const now = new Date();
+    const tzOffset = now.getTimezoneOffset() * 60000;
+    const local = new Date(now.getTime() - tzOffset);
+    return { date: local.toISOString().split('T')[0], time: now.toTimeString().slice(0,5) };
+  }
+  function isValidDateTime(date, time) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) return false;
+    if (!/^\d{2}:\d{2}$/.test(time || '')) return false;
+    const d = new Date(date + 'T' + time + ':00Z');
+    return !Number.isNaN(d.getTime());
+  }
+  function sanitizeConfig(input) {
+    const c = { ...config, ...(input || {}) };
+    c.lat = Number.isFinite(Number(c.lat)) ? clamp(Number(c.lat), -90, 90) : 24.7136;
+    c.lon = Number.isFinite(Number(c.lon)) ? clamp(Number(c.lon), -180, 180) : 46.6753;
+    const now = nowLocalParts();
+    c.date = isValidDateTime(c.date, c.time || '00:00') ? c.date : now.date;
+    c.time = isValidDateTime(c.date, c.time) ? c.time : now.time;
+    const tzs = ['auto','UTC','Asia/Riyadh','Asia/Dubai','Africa/Cairo','Asia/Baghdad','Asia/Amman','Asia/Beirut'];
+    c.tz = tzs.includes(c.tz) ? c.tz : 'auto';
+    c.viewMode = LIMITS[c.viewMode] ? c.viewMode : 'naked';
+    c.fov = clamp(Math.round(Number(c.fov) || 60), 30, 120);
+    c.showConstellations = !!c.showConstellations;
+    c.showHorizon = !!c.showHorizon;
+    c.showGrid = !!c.showGrid;
+    c.showLabels = !!c.showLabels;
+    return c;
   }
 
   function loadConfig() {
     try {
       const saved = localStorage.getItem('skyMapConfig');
-      if (saved) config = { ...config, ...JSON.parse(saved) };
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === 'object') config = sanitizeConfig(parsed);
+      }
     } catch (e) {}
+    config = sanitizeConfig(config);
     applyConfigToUI();
   }
 
   function saveConfig() {
-    try {
-      localStorage.setItem('skyMapConfig', JSON.stringify(config));
-    } catch (e) {}
+    try { localStorage.setItem('skyMapConfig', JSON.stringify(config)); } catch (e) {}
   }
 
   function applyConfigToUI() {
     $('lat').value = config.lat;
     $('lon').value = config.lon;
-    $('date').value = config.date || new Date().toISOString().split('T')[0];
-    $('time').value = config.time || new Date().toTimeString().slice(0,5);
+    $('date').value = config.date;
+    $('time').value = config.time;
     $('tz').value = config.tz;
     $('viewMode').value = config.viewMode;
     $('fov').value = config.fov;
@@ -358,27 +449,37 @@
   }
 
   function updateConfigFromUI() {
-    config.lat = parseFloat($('lat').value) || 0;
-    config.lon = parseFloat($('lon').value) || 0;
-    config.date = $('date').value;
-    config.time = $('time').value;
-    config.tz = $('tz').value;
-    config.viewMode = $('viewMode').value;
-    config.fov = parseInt($('fov').value);
-    config.showConstellations = $('showConstellations').checked;
-    config.showHorizon = $('showHorizon').checked;
-    config.showGrid = $('showGrid').checked;
-    config.showLabels = $('showLabels').checked;
+    const next = sanitizeConfig({
+      lat: $('lat').value,
+      lon: $('lon').value,
+      date: $('date').value,
+      time: $('time').value,
+      tz: $('tz').value,
+      viewMode: $('viewMode').value,
+      fov: $('fov').value,
+      showConstellations: $('showConstellations').checked,
+      showHorizon: $('showHorizon').checked,
+      showGrid: $('showGrid').checked,
+      showLabels: $('showLabels').checked
+    });
+    const invalidCoord = $('lat').value.trim() === '' || $('lon').value.trim() === '' || Number.isNaN(Number($('lat').value)) || Number.isNaN(Number($('lon').value)) || Number($('lat').value) < -90 || Number($('lat').value) > 90 || Number($('lon').value) < -180 || Number($('lon').value) > 180;
+    const invalidDate = !isValidDateTime($('date').value, $('time').value);
+    config = next;
     saveConfig();
+    if (invalidCoord) setStatus('تم ضبط الإحداثيات إلى نطاق صالح (-90..90, -180..180). / Coordinates were clamped to valid range.', true);
+    else if (invalidDate) setStatus('التاريخ/الوقت غير صالح، تم استخدام وقت صالح. / Invalid date/time, a valid value was used.', true);
+    else setStatus('');
+    return { invalidCoord, invalidDate };
   }
 
   function resizeCanvas() {
     const rect = container.getBoundingClientRect();
-    canvas.width = rect.width * window.devicePixelRatio;
-    canvas.height = rect.height * window.devicePixelRatio;
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
     canvas.style.width = rect.width + 'px';
     canvas.style.height = rect.height + 'px';
-    ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     drawSky();
   }
 
@@ -386,6 +487,7 @@
     const width = container.clientWidth;
     const height = container.clientHeight;
     ctx.clearRect(0, 0, width, height);
+    renderObjects = [];
 
     updateConfigFromUI();
     const jd = getJulianDate(config.date, config.time, config.tz);
@@ -394,7 +496,7 @@
 
     const sun = getSunPosition(jd);
     const moon = getMoonPosition(jd);
-    const planets = ['mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'].map(n => ({ name: n, ...getPlanetPosition(n, jd) }));
+    const planets = PLANET_KEYS.map(n => ({ key: n, name: planetNames[n], ...getPlanetPosition(n, jd) }));
 
     if (config.showGrid) drawGrid(width, height);
     if (config.showHorizon) drawHorizon(width, height);
@@ -402,6 +504,7 @@
     drawStars(width, height, lst, magLimit);
     drawSunMoonPlanets(width, height, lst, sun, moon, planets);
     updateInfoPanel(sun, moon, planets);
+    lastSnapshot = buildSnapshot(jd, lst, sun, moon, planets);
   }
 
   function drawGrid(width, height) {
@@ -473,7 +576,7 @@
   }
 
   function drawStars(width, height, lst, magLimit) {
-    STARS.forEach((star, idx) => {
+    STARS.forEach((star) => {
       if (star.mag > magLimit) return;
       const h = eqToHorizon(star.ra, star.dec, lst, config.lat);
       const p = projectToCanvas(h.alt, h.az, width, height, config.fov);
@@ -496,16 +599,15 @@
         ctx.textAlign = 'left';
         ctx.fillText(star.name, p.x + size + 2, p.y + 3);
       }
-      star._screenPos = p;
-      star._idx = idx;
+      renderObjects.push({ kind:'star', name: star.name, const: star.const, mag: star.mag, type: star.type, ra: star.ra, dec: star.dec, alt: h.alt, az: h.az, x:p.x, y:p.y, r: Math.max(8, size*2) });
     });
   }
 
   function drawSunMoonPlanets(width, height, lst, sun, moon, planets) {
     const bodies = [
-      { name: 'الشمس', ...sun, color: '#ffdd00', size: 12 },
-      { name: 'القمر', ...moon, color: '#ffffee', size: 10 },
-      ...planets.map(p => ({ name: planetNames[p.name], ...p, color: planetColors[p.name], size: planetSizes[p.name] }))
+      { kind:'sun', name: 'الشمس', en:'Sun', ...sun, color: '#ffdd00', size: 12 },
+      { kind:'moon', name: 'القمر', en:'Moon', ...moon, color: '#ffffee', size: 10 },
+      ...planets.map(p => ({ kind:'planet', key:p.key, name: p.name, en: p.key, ...p, color: planetColors[p.key], size: planetSizes[p.key] }))
     ];
     bodies.forEach(body => {
       const h = eqToHorizon(body.ra, body.dec, lst, config.lat);
@@ -528,7 +630,7 @@
         ctx.textAlign = 'left';
         ctx.fillText(body.name, p.x + body.size + 3, p.y + 4);
       }
-      body._screenPos = p;
+      renderObjects.push({ ...body, alt:h.alt, az:h.az, x:p.x, y:p.y, r: Math.max(10, body.size*2) });
     });
   }
 
@@ -537,59 +639,128 @@
   const planetSizes = { mercury: 4, venus: 6, mars: 5, jupiter: 8, saturn: 7, uranus: 5, neptune: 5 };
 
   function updateInfoPanel(sun, moon, planets) {
-    const sunH = eqToHorizon(sun.ra, sun.dec, getLST(getJulianDate(config.date, config.time, config.tz), config.lon), config.lat);
-    const moonH = eqToHorizon(moon.ra, moon.dec, getLST(getJulianDate(config.date, config.time, config.tz), config.lon), config.lat);
-    $('sunInfo').textContent = `الشمس: ارتفاع ${sunH.alt.toFixed(1)}°، اتجاه ${sunH.az.toFixed(0)}°`;
-    $('moonInfo').textContent = `القمر: ارتفاع ${moonH.alt.toFixed(1)}°، طور ${(moon.phase*100).toFixed(0)}%`;
+    const jd = getJulianDate(config.date, config.time, config.tz);
+    const lst = getLST(jd, config.lon);
+    const sunH = eqToHorizon(sun.ra, sun.dec, lst, config.lat);
+    const moonH = eqToHorizon(moon.ra, moon.dec, lst, config.lat);
+    $('sunInfo').textContent = `الشمس / Sun: ${sunH.alt > 0 ? 'فوق الأفق' : 'تحت الأفق'} · alt ${sunH.alt.toFixed(1)}° · az ${sunH.az.toFixed(0)}°`;
+    $('moonInfo').textContent = `القمر / Moon: ${moonH.alt > 0 ? 'فوق الأفق' : 'تحت الأفق'} · alt ${moonH.alt.toFixed(1)}° · phase ${(moon.phase*100).toFixed(0)}%`;
     const visPlanets = planets.filter(p => {
-      const h = eqToHorizon(p.ra, p.dec, getLST(getJulianDate(config.date, config.time, config.tz), config.lon), config.lat);
+      const h = eqToHorizon(p.ra, p.dec, lst, config.lat);
       return h.alt > 0;
-    }).map(p => planetNames[p.name]).join('، ');
-    $('planetsInfo').textContent = `الكواكب المرئية: ${visPlanets || 'لا شيء'}`;
+    }).map(p => p.name);
+    $('planetsInfo').textContent = `كواكب مرئية / Visible planets: ${visPlanets.length ? visPlanets.join('، ') : 'لا شيء / none'}`;
+  }
+
+  function buildSnapshot(jd, lst, sun, moon, planets) {
+    const bodies = [
+      { kind:'sun', name:'الشمس', en:'Sun', ...sun },
+      { kind:'moon', name:'القمر', en:'Moon', ...moon },
+      ...planets.map(p => ({ kind:'planet', key:p.key, name:p.name, en:p.key, ra:p.ra, dec:p.dec, mag:p.mag, dist:p.dist }))
+    ].map(b => {
+      const h = eqToHorizon(b.ra, b.dec, lst, config.lat);
+      return { kind:b.kind, key:b.key||null, name:b.name, name_en:b.en, altitude_deg:round(h.alt,2), azimuth_deg:round(h.az,2), above_horizon:h.alt>0, magnitude: round(Number(b.mag),2), phase_percent: b.phase!=null ? round(b.phase*100,1) : null };
+    });
+    const visibleStars = STARS.filter(s => s.mag <= LIMITS[config.viewMode]).map(s => {
+      const h = eqToHorizon(s.ra, s.dec, lst, config.lat);
+      return { name:s.name, constellation:s.const, magnitude:s.mag, altitude_deg:round(h.alt,2), azimuth_deg:round(h.az,2), above_horizon:h.alt>0 };
+    }).filter(s => s.above_horizon).sort((a,b)=>b.altitude_deg-a.altitude_deg).slice(0,30);
+    return {
+      app: 'CelestMap',
+      exported_at: new Date().toISOString(),
+      settings: { ...config },
+      calculation: { julian_date: round(jd,6), local_sidereal_time_deg: round(((lst%360)+360)%360,4), magnitude_limit: LIMITS[config.viewMode], note: 'Simplified astronomical calculations for general viewing.' },
+      bodies,
+      visible_stars_top: visibleStars
+    };
+  }
+
+  function formatObjectInfo(obj) {
+    const lines = [];
+    lines.push(obj.name + (obj.en && obj.en !== obj.name ? ` (${obj.en})` : ''));
+    if (obj.const) lines.push(`الكوكبة / Constellation: ${obj.const}`);
+    if (obj.type) lines.push(`النوع / Type: ${obj.type}`);
+    if (obj.mag != null && !Number.isNaN(Number(obj.mag))) lines.push(`القدر الظاهري / Magnitude: ${Number(obj.mag).toFixed(2)}`);
+    if (obj.phase != null) lines.push(`طور القمر / Moon phase: ${(obj.phase*100).toFixed(0)}%`);
+    if (obj.dist != null && !Number.isNaN(Number(obj.dist))) lines.push(`المسافة التقريبية / Approx. distance: ${Number(obj.dist).toFixed(3)} AU`);
+    lines.push(`الارتفاع / Altitude: ${obj.alt.toFixed(1)}°`);
+    lines.push(`الاتجاه / Azimuth: ${obj.az.toFixed(1)}°`);
+    lines.push(obj.alt > 0 ? 'الحالة: فوق الأفق / Above horizon' : 'الحالة: تحت الأفق / Below horizon');
+    return lines.join('\n');
   }
 
   function searchObject(query) {
-    const q = query.trim().toLowerCase();
-    if (!q) return;
-    let found = STARS.find(s => s.name.toLowerCase().includes(q) || s.const.toLowerCase().includes(q));
+    const raw = String(query || '').trim();
+    if (!raw) {
+      setStatus('أدخل اسم جرم للبحث. / Enter an object name to search.', true);
+      $('search').focus();
+      return;
+    }
+    const q = raw.toLowerCase();
+    const aliases = {
+      'sun':'الشمس','moon':'القمر','mercury':'عطارد','venus':'الزهرة','mars':'المريخ','jupiter':'المشتري','saturn':'زحل','uranus':'أورانوس','neptune':'نبتون',
+      'sirius':'الشعرى اليمانية','canopus':'سهيل','vega':'النسر الواقع','altair':'النسر الطائر','aldebaran':'الدبران','rigel':'رجل الجبار','betelgeuse':'منكب الجوزاء','antares':'قلب العقرب','polaris':'الجدي','orion':'الجبار','taurus':'الثور','leo':'الأسد','scorpius':'العقرب'
+    };
+    const q2 = (aliases[q] || q).toLowerCase();
+    const jd = getJulianDate(config.date, config.time, config.tz);
+    const lst = getLST(jd, config.lon);
+    const planetList = PLANET_KEYS.map(k => ({ kind:'planet', key:k, name: planetNames[k], en:k, ...getPlanetPosition(k, jd) }));
+    const bodies = [
+      { kind:'sun', name:'الشمس', en:'Sun', ...getSunPosition(jd) },
+      { kind:'moon', name:'القمر', en:'Moon', ...getMoonPosition(jd) },
+      ...planetList
+    ];
+    let found = bodies.find(b => b.name.toLowerCase().includes(q2) || String(b.en||'').toLowerCase().includes(q));
+    if (!found) found = STARS.find(s => s.name.toLowerCase().includes(q2) || s.const.toLowerCase().includes(q2) || s.name.toLowerCase().includes(q));
     if (!found) {
-      const planets = ['عطارد','الزهرة','المريخ','المشتري','زحل','أورانوس','نبتون','الشمس','القمر'];
-      found = planets.find(p => p.includes(q));
+      $('selectedObject').textContent = 'لم يتم العثور على جرم بهذا الاسم. جرب: سهيل، الشعرى اليمانية، الدبران، المشتري، زحل، الجبار. / No match. Try: Canopus, Sirius, Aldebaran, Jupiter, Saturn, Orion.';
+      setStatus('لا توجد نتيجة مطابقة. / No matching object found.', true);
+      return;
     }
-    if (found) {
-      if (typeof found === 'string') {
-        $('selectedObject').textContent = `تم العثور على: ${found} - حدد التاريخ والوقت لرؤية موقعه الدقيق.`;
-      } else {
-        const h = eqToHorizon(found.ra, found.dec, getLST(getJulianDate(config.date, config.time, config.tz), config.lon), config.lat);
-        $('selectedObject').textContent = `${found.name} (${found.const})\nالقدر: ${found.mag}\nالنوع: ${found.type}\nالارتفاع: ${h.alt.toFixed(1)}°\nالاتجاه: ${h.az.toFixed(0)}°\n${h.alt > 0 ? '✓ فوق الأفق' : '✗ تحت الأفق'}`;
-      }
-    } else {
-      $('selectedObject').textContent = 'لم يتم العثور على جرم بهذا الاسم. جرب: الشعرى، سهيل، الدبران، المشتري، زحل، الجبار، الثور...';
-    }
+    const h = eqToHorizon(found.ra, found.dec, lst, config.lat);
+    const obj = { ...found, alt: h.alt, az: h.az };
+    $('selectedObject').textContent = formatObjectInfo(obj);
+    setStatus(`تم العثور على: ${obj.name}`, false);
+  }
+
+  function pickObjectAt(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    let nearest = null;
+    let minDist = 18;
+    renderObjects.forEach(obj => {
+      const d = Math.hypot(x - obj.x, y - obj.y);
+      const hit = Math.max(minDist, obj.r || 10);
+      if (d < hit && (!nearest || d < nearest._d)) { nearest = { ...obj, _d:d, _px:x, _py:y }; }
+    });
+    return nearest;
+  }
+
+  function showObject(obj, anchor) {
+    if (!obj) { $('infoPanel').style.display = 'none'; return; }
+    const info = formatObjectInfo(obj);
+    $('selectedObject').textContent = info;
+    const panel = $('infoPanel');
+    panel.style.display = 'block';
+    const left = clamp((anchor?.x ?? obj.x) + 12, 8, container.clientWidth - 160);
+    const top = clamp((anchor?.y ?? obj.y) + 12, 8, container.clientHeight - 80);
+    panel.style.left = left + 'px';
+    panel.style.top = top + 'px';
+    panel.textContent = `${obj.name}\nAlt ${obj.alt.toFixed(1)}° / Az ${obj.az.toFixed(1)}°`;
   }
 
   function handleCanvasMove(e) {
-    const rect = canvas.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    let nearest = null, minDist = 30;
-    [...STARS, {name:'الشمس',...getSunPosition(getJulianDate(config.date, config.time, config.tz))}, {name:'القمر',...getMoonPosition(getJulianDate(config.date, config.time, config.tz))}, ...['mercury','venus','mars','jupiter','saturn','uranus','neptune'].map(n => ({name:planetNames[n], ...getPlanetPosition(n, getJulianDate(config.date, config.time, config.tz))}))].forEach(obj => {
-      if (obj._screenPos) {
-        const d = Math.hypot(x - obj._screenPos.x, y - obj._screenPos.y);
-        if (d < minDist) { minDist = d; nearest = obj; }
-      }
-    });
+    const nearest = pickObjectAt(e.clientX, e.clientY);
+    if (nearest) showObject(nearest, { x: nearest._px, y: nearest._py });
+    else $('infoPanel').style.display = 'none';
+  }
+
+  function handleCanvasClick(e) {
+    const nearest = pickObjectAt(e.clientX, e.clientY);
     if (nearest) {
-      const h = eqToHorizon(nearest.ra, nearest.dec, getLST(getJulianDate(config.date, config.time, config.tz), config.lon), config.lat);
-      const info = `${nearest.name}\nالارتفاع: ${h.alt.toFixed(1)}°\nالاتجاه: ${h.az.toFixed(0)}°\nالقدر: ${nearest.mag?.toFixed(2) || 'N/A'}\n${h.alt > 0 ? '✓ فوق الأفق' : '✗ تحت الأفق'}`;
-      $('selectedObject').textContent = info;
-      const panel = $('infoPanel');
-      panel.style.display = 'block';
-      panel.style.left = (x + 15) + 'px';
-      panel.style.top = (y + 15) + 'px';
-      panel.textContent = info;
-    } else {
-      $('infoPanel').style.display = 'none';
+      showObject(nearest, { x: nearest._px, y: nearest._py });
+      setStatus(`تم تحديد: ${nearest.name}`, false);
     }
   }
 
@@ -597,46 +768,93 @@
     $('infoPanel').style.display = 'none';
   }
 
+  function exportResults() {
+    if (!lastSnapshot) drawSky();
+    const blob = new Blob([JSON.stringify(lastSnapshot, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    const stamp = (config.date || 'date') + '_' + (config.time || 'time').replace(':','-');
+    a.href = URL.createObjectURL(blob);
+    a.download = `celestmap-results-${stamp}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 500);
+    setStatus('تم تصدير النتائج. / Results exported.', false);
+  }
+
+  async function copySummary() {
+    if (!lastSnapshot) drawSky();
+    const s = lastSnapshot;
+    const lines = [
+      `CelestMap — ${s.settings.date} ${s.settings.time} (${s.settings.tz})`,
+      `Lat ${s.settings.lat}, Lon ${s.settings.lon}, FOV ${s.settings.fov}°, mode ${s.settings.viewMode}`,
+      ...s.bodies.map(b => `${b.name}: ${b.above_horizon ? 'above' : 'below'} horizon, alt ${b.altitude_deg}°, az ${b.azimuth_deg}°${b.phase_percent!=null?`, phase ${b.phase_percent}%`:''}`)
+    ];
+    const text = lines.join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      setStatus('تم نسخ الملخص. / Summary copied.', false);
+    } catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position='fixed'; ta.style.opacity='0';
+      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+      setStatus('تم نسخ الملخص. / Summary copied.', false);
+    }
+  }
+
   function init() {
     loadConfig();
-    if (!config.date) {
-      const now = new Date();
-      config.date = now.toISOString().split('T')[0];
-      config.time = now.toTimeString().slice(0,5);
+    if (!config.date || !config.time) {
+      const now = nowLocalParts();
+      config.date = config.date || now.date;
+      config.time = config.time || now.time;
     }
+    config = sanitizeConfig(config);
     applyConfigToUI();
     resizeCanvas();
     window.addEventListener('resize', resizeCanvas);
     canvas.addEventListener('mousemove', handleCanvasMove);
     canvas.addEventListener('mouseleave', handleCanvasLeave);
+    canvas.addEventListener('click', handleCanvasClick);
+    canvas.addEventListener('touchstart', (e) => {
+      const t = e.touches && e.touches[0];
+      if (!t) return;
+      handleCanvasClick({ clientX: t.clientX, clientY: t.clientY });
+    }, { passive: true });
 
     $('btnUseLocation').addEventListener('click', () => {
-      if (!navigator.geolocation) { alert('تحديد الموقع غير مدعوم'); return; }
-      $('btnUseLocation').textContent = 'جاري تحديد الموقع...';
+      if (!navigator.geolocation) { setStatus('تحديد الموقع غير مدعوم في هذا المتصفح. / Geolocation is not supported.', true); return; }
+      const old = $('btnUseLocation').textContent;
+      $('btnUseLocation').textContent = 'جاري تحديد الموقع... / Locating...';
+      $('btnUseLocation').disabled = true;
       navigator.geolocation.getCurrentPosition(pos => {
-        config.lat = pos.coords.latitude;
-        config.lon = pos.coords.longitude;
-        applyConfigToUI();
-        drawSky();
-        $('btnUseLocation').textContent = 'استخدام موقعي الحالي';
+        config.lat = round(pos.coords.latitude, 4);
+        config.lon = round(pos.coords.longitude, 4);
+        config = sanitizeConfig(config);
+        applyConfigToUI(); saveConfig(); drawSky();
+        $('btnUseLocation').textContent = old;
+        $('btnUseLocation').disabled = false;
+        setStatus('تم تحديث الموقع. / Location updated.', false);
       }, err => {
-        alert('تعذر تحديد الموقع: ' + err.message);
-        $('btnUseLocation').textContent = 'استخدام موقعي الحالي';
-      });
+        $('btnUseLocation').textContent = old;
+        $('btnUseLocation').disabled = false;
+        setStatus('تعذر تحديد الموقع: ' + (err && err.message ? err.message : 'خطأ غير معروف'), true);
+      }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
     });
 
     $('btnNow').addEventListener('click', () => {
-      const now = new Date();
-      config.date = now.toISOString().split('T')[0];
-      config.time = now.toTimeString().slice(0,5);
-      applyConfigToUI();
-      drawSky();
+      const now = nowLocalParts();
+      config.date = now.date; config.time = now.time;
+      applyConfigToUI(); saveConfig(); drawSky();
+      setStatus('تم ضبط الوقت الحالي. / Set to current time.', false);
     });
 
     $('btnReset').addEventListener('click', () => {
-      config = { lat: 24.7136, lon: 46.6753, date: new Date().toISOString().split('T')[0], time: new Date().toTimeString().slice(0,5), tz: 'auto', viewMode: 'naked', fov: 60, showConstellations: true, showHorizon: true, showGrid: true, showLabels: true };
-      applyConfigToUI();
-      drawSky();
+      const now = nowLocalParts();
+      config = sanitizeConfig({ lat: 24.7136, lon: 46.6753, date: now.date, time: now.time, tz: 'auto', viewMode: 'naked', fov: 60, showConstellations: true, showHorizon: true, showGrid: true, showLabels: true });
+      applyConfigToUI(); saveConfig(); drawSky();
+      $('selectedObject').textContent = 'مرر المؤشر أو اضغط على جرم لعرض التفاصيل، أو ابحث عنه بالاسم. / Hover or tap an object for details, or search by name.';
+      setStatus('تمت إعادة التعيين. / Reset complete.', false);
     });
 
     $('fov').addEventListener('input', e => {
@@ -646,11 +864,13 @@
 
     ['lat','lon','date','time','tz','viewMode','showConstellations','showHorizon','showGrid','showLabels'].forEach(id => {
       const el = $(id);
-      if (el) el.addEventListener('change', drawSky);
+      if (el) el.addEventListener('change', () => { drawSky(); });
     });
 
     $('btnSearch').addEventListener('click', () => searchObject($('search').value));
-    $('search').addEventListener('keypress', e => { if (e.key === 'Enter') searchObject($('search').value); });
+    $('search').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); searchObject($('search').value); } });
+    $('btnExport').addEventListener('click', exportResults);
+    $('btnCopy').addEventListener('click', copySummary);
 
     drawSky();
   }
