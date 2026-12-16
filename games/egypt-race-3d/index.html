@@ -35,6 +35,38 @@ canvas#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
 #msg h1{font-size:clamp(60px,22vw,120px);margin:0;color:var(--gold);text-shadow:4px 4px 0 #7a4a00}
 #msg p{font-size:20px;margin:6px 0;background:rgba(13,33,66,.8);padding:6px 14px;border-radius:10px}
 #msg button{pointer-events:auto;margin-top:12px;font:900 20px "Trebuchet MS",sans-serif;padding:10px 26px;border-radius:12px;border:3px solid #fff;background:#ff9a1f;color:#fff}
+
+/* Reference screenshot HUD upgrade */
+#top{z-index:5;align-items:center;gap:clamp(4px,1vw,14px);padding:clamp(6px,1.2vw,14px);min-height:clamp(62px,10vw,126px);background:linear-gradient(180deg,#173967,#071a36);border-bottom:5px solid #07142b;box-shadow:0 5px 14px #07152c99}
+#ttl{flex:1.25;min-width:92px;display:block;padding:2px 5px;color:#ffcf42;font-size:clamp(18px,4vw,48px);line-height:.85;letter-spacing:-1px;-webkit-text-stroke:1px #fff;text-shadow:3px 4px 0 #142c50,5px 6px 0 #071326}
+.box{flex:1;min-width:0;padding:clamp(4px,.8vw,10px);border:3px solid #426b9d;border-radius:clamp(10px,1.5vw,22px);background:linear-gradient(145deg,#102b52,#07172e);box-shadow:inset 0 2px 5px #91b9e755,0 3px 0 #061226}
+.box small{font-size:clamp(9px,1.5vw,19px);letter-spacing:1px;color:#ffd34c}
+.box b{font-size:clamp(15px,3vw,40px);font-weight:1000;text-shadow:0 2px 3px #000}
+#time{flex:1.4;border-color:#6b7280}#time small{color:#fff}
+#pos{border-color:#4a8bc1}
+#speedo{z-index:4;left:clamp(8px,2vw,24px);bottom:clamp(84px,12vw,120px);width:clamp(112px,18vw,238px);height:clamp(112px,18vw,238px);border:clamp(5px,.8vw,9px) solid #2b8bd6;background:radial-gradient(circle at 50% 60%,#193e70 0 46%,#0a1b36 70%);box-shadow:0 0 0 4px #07172e,inset 0 0 16px #7bc7ff88}
+#speedo:before{content:"";position:absolute;inset:9%;border-radius:50%;border:3px dashed #d9e8f8aa}
+#speedo b{font-size:clamp(25px,4vw,54px);text-shadow:0 2px 3px #000}
+#speedo i{font-size:clamp(10px,1.4vw,17px);font-weight:1000}
+#speedo span{font-size:clamp(9px,1.3vw,16px);color:#9bc9e9;font-weight:900}
+#nl{z-index:4;left:clamp(8px,2vw,24px);bottom:clamp(64px,8.8vw,100px);font-size:clamp(11px,1.7vw,21px);text-shadow:2px 2px #000}
+#nitro{z-index:4;left:clamp(8px,2vw,24px);bottom:clamp(42px,5.5vw,66px);width:clamp(130px,21vw,320px);height:clamp(17px,2.7vw,34px);border:3px solid #385c8b;border-radius:9px;box-shadow:0 3px 0 #061326}
+#mm{z-index:4;right:clamp(8px,2vw,24px);bottom:clamp(72px,9vw,100px);width:clamp(128px,24vw,365px);height:auto;aspect-ratio:256/184;border:5px solid #426b9d;border-radius:clamp(14px,3vw,36px);background:#102d55;box-shadow:0 0 0 4px #07172e,inset 0 0 14px #fff3}
+#bot{z-index:5;height:clamp(52px,8vw,88px);padding:0 clamp(10px,2vw,28px);background:linear-gradient(180deg,#173967,#071a36);border-top:5px solid #07142b}
+.btn{font-size:clamp(16px,2.6vw,34px);text-shadow:2px 2px #071326}
+.btn u{width:clamp(38px,6vw,68px);height:clamp(38px,6vw,68px);font-size:clamp(18px,3vw,32px);box-shadow:0 0 0 3px #071326}
+#best{font-size:clamp(10px,1.5vw,18px);padding:6px 10px;border-radius:10px;color:#b9e7a5}
+#steer{z-index:4;bottom:clamp(66px,9vw,104px)}
+#steer div{width:clamp(48px,7vw,74px);height:clamp(48px,7vw,74px);font-size:clamp(22px,3.4vw,36px)}
+#msg{z-index:8;background:linear-gradient(#06152c55,#06152c77)}
+#msg h1{font-size:clamp(54px,13vw,116px)}
+#msg p{font-weight:900;box-shadow:0 5px 18px #0008}
+#msg .loading{font-size:clamp(26px,6vw,52px);font-weight:1000;color:#ffd34c;text-shadow:2px 3px #512e00}
+#msg .loadbar{width:min(70vw,420px);height:14px;border:2px solid #fff;border-radius:20px;background:#102344;overflow:hidden;margin:14px auto}
+#msg .loadbar div{height:100%;width:100%;background:linear-gradient(90deg,#ffb629,#fff06b);transform-origin:left;animation:loadingbar 2.7s linear forwards}
+@keyframes loadingbar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media(max-width:520px){#top{gap:3px;padding:5px 4px}#ttl{min-width:58px;font-size:17px}.box{border-width:2px;padding:3px 1px}.box small{font-size:8px}.box b{font-size:14px}#speedo{bottom:78px}#mm{bottom:72px}#bot{height:50px}.btn{gap:4px;font-size:14px}#best{display:none}}
+
 </style>
 <meta name="theme-color" content="#14305c"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml">
 </head>
