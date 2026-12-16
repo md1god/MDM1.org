@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T11:26:36Z",
+  "generated_at": "2026-12-16T20:54:59Z",
   "note": "قراءة فقط: لا تعديل ولا نشر. يجمعها workflow بصلاحية قراءة ويقرأها المكتب من هذا الملف.",
   "repos": [
     {
@@ -7,26 +7,26 @@
       "label": "MDM1.org (الموقع + Office)",
       "archived": false,
       "default_branch": "main",
-      "open_issues_count": 2,
-      "pushed_at": "2026-12-16T11:25:48Z",
+      "open_issues_count": 1,
+      "pushed_at": "2026-12-16T20:21:28Z",
       "runs": [
         {
-          "name": "🛡️ Auto-fix alerts and failures",
-          "status": "completed",
-          "conclusion": "skipped",
-          "created_at": "2026-12-16T11:26:16Z"
-        },
-        {
-          "name": "Workflow YAML check",
+          "name": "Office night shift",
           "status": "completed",
           "conclusion": "success",
-          "created_at": "2026-12-16T11:25:51Z"
+          "created_at": "2026-12-16T20:15:43Z"
         },
         {
-          "name": "Office decision policy tests",
+          "name": "GitHub Repository Monitor",
           "status": "completed",
           "conclusion": "success",
-          "created_at": "2026-12-16T11:25:51Z"
+          "created_at": "2026-12-16T20:06:00Z"
+        },
+        {
+          "name": "GitHub Repository Monitor",
+          "status": "completed",
+          "conclusion": "cancelled",
+          "created_at": "2026-12-16T20:05:52Z"
         }
       ]
     },
@@ -36,25 +36,25 @@
       "archived": false,
       "default_branch": "main",
       "open_issues_count": 0,
-      "pushed_at": "2026-12-16T06:54:31Z",
+      "pushed_at": "2026-12-16T18:24:03Z",
       "runs": [
-        {
-          "name": "Rename pages with brand names",
-          "status": "completed",
-          "conclusion": "failure",
-          "created_at": "2026-12-16T08:44:43Z"
-        },
         {
           "name": "Publish",
           "status": "completed",
           "conclusion": "success",
-          "created_at": "2026-12-16T08:11:25Z"
+          "created_at": "2026-12-16T20:28:08Z"
         },
         {
           "name": "Master Pipeline",
           "status": "completed",
           "conclusion": "success",
-          "created_at": "2026-12-16T08:11:00Z"
+          "created_at": "2026-12-16T20:27:42Z"
+        },
+        {
+          "name": "Telegram Publish",
+          "status": "completed",
+          "conclusion": "success",
+          "created_at": "2026-12-16T19:18:37Z"
         }
       ]
     },
@@ -63,26 +63,26 @@
       "label": "MD1usd.com",
       "archived": false,
       "default_branch": "main",
-      "open_issues_count": 8,
-      "pushed_at": "2026-12-15T22:16:17Z",
+      "open_issues_count": 9,
+      "pushed_at": "2026-12-16T13:50:17Z",
       "runs": [
+        {
+          "name": "Content Check",
+          "status": "completed",
+          "conclusion": "success",
+          "created_at": "2026-12-16T18:46:59Z"
+        },
+        {
+          "name": "Watchdog",
+          "status": "completed",
+          "conclusion": "success",
+          "created_at": "2026-12-16T15:44:59Z"
+        },
         {
           "name": "Watchdog",
           "status": "completed",
           "conclusion": "success",
           "created_at": "2026-12-16T04:02:34Z"
-        },
-        {
-          "name": "Content Check",
-          "status": "completed",
-          "conclusion": "success",
-          "created_at": "2026-12-16T03:36:29Z"
-        },
-        {
-          "name": "Rotate Games Page Theme",
-          "status": "completed",
-          "conclusion": "success",
-          "created_at": "2026-12-15T22:16:04Z"
         }
       ]
     }
