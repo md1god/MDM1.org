@@ -7,6 +7,7 @@ import daily_promo as dp  # noqa: E402
 GOOD = {"x": "أداة مفيدة لإدارة العملاء والفواتير بسهولة", "linkedin": "منشور لينكدإن عن الأداة وفوائدها", "facebook": "منشور فيسبوك عن الأداة وفوائدها",
         "telegram": "منشور تليجرام عن الأداة وفوائدها", "instagram": "منشور إنستجرام عن الأداة وفوائدها",
         "github": "منشور جيت هب عن الأداة وفوائدها للـ pull requests",
+        "reddit": "منشور ريدت للبروفايل الشخصي عن الأداة وفوائدها",
         "tiktok": {"caption": "وصف تيك توك", "hashtags": ["أدوات", "#mdm1"], "script": "سكربت قصير"},
         "offer": "إعداد مخصص مع تركيب وتدريب ودعم", "outreach": "مرحباً، هل يناسبك عرض سريع للأداة؟"}
 
@@ -63,15 +64,27 @@ class Promo(unittest.TestCase):
         posts, src = dp.generate(f)
         self.assertEqual(src, "ai")
         site = "https://mdm1.org/"
-        # X counts every link as 23 characters, whatever its real length.
-        self.assertLessEqual(len(posts["x"].replace(f["url"], "").replace(site, "")) + 46, 280)
+        site2 = "https://md1usd.com"
+        # X counts every link as 23 characters, whatever its real length (3 links now).
+        self.assertLessEqual(len(posts["x"].replace(f["url"], "").replace(site, "").replace(site2, "")) + 69, 280)
         self.assertIn(f["url"], posts["x"])
-        self.assertTrue(posts["x"].endswith(site))
-        for k in ("linkedin", "facebook", "telegram", "instagram", "github"):
+        self.assertTrue(posts["x"].endswith(site + " " + site2))
+        for k in ("linkedin", "facebook", "telegram", "instagram", "github", "reddit"):
             self.assertIn(f["url"], posts[k])
             self.assertIn(site, posts[k])
+            self.assertIn(site2, posts[k])
         self.assertIn(site, posts["tiktok"]["caption"])
+        self.assertIn(site2, posts["tiktok"]["caption"])
         self.assertTrue(all(t.startswith("#") and " " not in t for t in posts["tiktok"]["hashtags"]))
+
+    def test_reddit_post_goes_to_the_profile_with_real_links(self):
+        f = dp.pick_product([], "d")
+        self.stub(dict(GOOD))
+        posts, _ = dp.generate(f)
+        self.assertIn("reddit", posts)
+        self.assertIn(f["url"], posts["reddit"])
+        self.assertIn("https://mdm1.org/", posts["reddit"])
+        self.assertNotIn("/r/", posts["reddit"], "profile post only: never a subreddit")
 
     def test_template_when_model_fails(self):
         f = dp.pick_product([], "d")

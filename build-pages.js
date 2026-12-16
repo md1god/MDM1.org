@@ -267,6 +267,26 @@ if (qualityProblems.length) {
   process.exit(1);
 }
 
+// بوابة المنتج الحقيقي (2026-12-16): لا صفحة خطة جديدة لمنتج غير موجود منشورًا.
+// الخطة بلا تطبيق/أداة فعليين صفحة رفيعة بلا قيمة وتضخّم الفهرس. الرقم لا يُستهلك:
+// يبقى pageCount كما هو فتُنشأ الصفحة لاحقًا عند وجود المنتج فعلًا.
+const slugify = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+const productSlugs = new Set();
+for (const [file, key] of [['data/apps.json', 'apps'], ['data/tools.json', 'tools']]) {
+  try {
+    const d = JSON.parse(fs.readFileSync(file, 'utf8'));
+    (Array.isArray(d) ? d : (d[key] || [])).forEach((x) => { if (x && x.slug) productSlugs.add(String(x.slug).toLowerCase()); });
+  } catch (e) { /* ملف غائب = لا منتجات معروفة */ }
+}
+for (const dir of ['apps', 'tools']) {
+  try { fs.readdirSync(dir).filter((f) => f.endsWith('.html') && f !== 'index.html').forEach((f) => productSlugs.add(f.replace(/\.html$/, '').toLowerCase())); } catch (e) {}
+}
+const productSlug = (process.env.SCOUT_PRODUCT_SLUG || '').trim().toLowerCase() || slugify(title.split('—')[0]);
+if (!productSlug || !productSlugs.has(productSlug)) {
+  console.log(`⛔ بوابة الجودة: لا توجد أداة/تطبيق منشور بالاسم «${productSlug || title}» — أُوقف إنشاء صفحة الخطة (الرقم ${pageNumber} لم يُستهلك).`);
+  process.exit(0);
+}
+
 const pageSlug = `${pageNumber}`;
 const pagePath = path.join('pages', `${pageSlug}.html`);
 const html = generatePageHTML(pageNumber, title, description, quote, customBody, translations);

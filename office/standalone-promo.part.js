@@ -144,7 +144,23 @@
     if (!state.promo.done) state.promo.done = {};
     return state.promo;
   }
+  /* Both official sites must appear in every published promo text
+     (owner request). Only the missing one is appended, so a pack that
+     already carries both is never duplicated. */
+  var PROMO_SITES = ['https://mdm1.org', 'https://md1usd.com'];
+  function withBothSites(text) {
+    var t = String(text || '');
+    if (!t) return t;
+    var missing = PROMO_SITES.filter(function (u) { return t.indexOf(u) === -1; });
+    if (!missing.length) return t;
+    return t.replace(/\s+$/, '') + '\n\n' + missing.join(' · ');
+  }
   function promoText(item, id) {
+    var text = promoTextRaw(item, id);
+    /* Hacker News takes the page title only; its URL field carries the link. */
+    return id === 'hackernews' ? text : withBothSites(text);
+  }
+  function promoTextRaw(item, id) {
     var p = item.posts || {};
     if (id === 'tiktok') {
       var t = p.tiktok || {};

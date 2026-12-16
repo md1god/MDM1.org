@@ -75,7 +75,8 @@ test('comments are contextual, useful-first and never an ad by default', () => {
 
   const price = SG.suggestComments({ excerpt: 'I need a developer, what is the price?' }, { linkAllowed: true });
   assert.ok(price.some((v) => v.includesLink), 'the service link is offered when the post asks for a service and links are allowed');
-  assert.ok(price.filter((v) => v.includesLink).every((v) => v.text.includes('https://mdm1.org') && v.text.includes('https://md1usd.com')), 'every linked comment names both official sites');
+  const hosts = (t) => SG.urlsIn(t).map((u) => u.hostname);
+  assert.ok(price.filter((v) => v.includesLink).every((v) => hosts(v.text).includes('mdm1.org') && hosts(v.text).includes('md1usd.com')), 'every linked comment names both official sites');
   assert.ok(price.every((v) => v.text.startsWith('http') === false));
 
   const priceNoLinks = SG.suggestComments({ excerpt: 'I need a developer, what is the price?' }, { linkAllowed: false });
@@ -125,7 +126,7 @@ test('competitor reviews are classified, merged and answered with our real posit
   assert.ok(!cls.quotes.join(' ').includes('@'), 'no emails kept');
 
   const first = SG.competitorProfile({ url: 'https://www.example-competitor.com/services', name: 'Rival Co', pricing: '20$/mo', strengths: 'fast، cheap' });
-  assert.ok(first.id.startsWith('cmp-host-example-competitor.com'), first.id);
+  assert.equal(first.id, 'cmp-host-example-competitor.com');
   assert.equal(first.url, 'https://www.example-competitor.com/services');
   assert.deepEqual(first.strengths, ['fast', 'cheap']);
 

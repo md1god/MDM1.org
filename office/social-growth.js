@@ -237,7 +237,7 @@
     if (o.wantMore) {
       variants.push({ angle: 'short-question', text: 'سؤال واحد سيسرّع الحل: هل المشكلة تظهر لكل الزوار أم في جهازك فقط؟ إجابته تحدد المسار كله.' });
     }
-    return variants.map(function (v) { return { angle: v.angle, text: v.text, includesLink: v.text.indexOf(SERVICE_URL) !== -1 }; });
+    return variants.map(function (v) { return { angle: v.angle, text: v.text, includesLink: hasServiceLink(v.text) }; });
   }
 
   /* Approval binding: platform + destination + exact text. Any change breaks it. */
@@ -412,6 +412,22 @@
     return { competitors: comps.length, topWeaknesses: top.slice(0, 5), topStrengths: topStrengths, reviews: comps.reduce(function (n, c) { return n + (Number(c.reviewCount) || 0); }, 0) };
   }
 
+  /* Exact-host check instead of a substring test (CodeQL js/incomplete-url-substring-sanitization):
+     a text "contains the service link" only when a parsed URL is really on mdm1.org/services. */
+  function urlsIn(text) {
+    var out = [];
+    var m;
+    var re = /https?:\/\/[^\s)»«"]+/g;
+    var s = String(text || '');
+    while ((m = re.exec(s))) {
+      try { out.push(new URL(m[0])); } catch (e) { /* not a URL */ }
+    }
+    return out;
+  }
+  function hasServiceLink(text) {
+    return urlsIn(text).some(function (u) { return u.hostname === 'mdm1.org' && u.pathname.indexOf('/services') === 0; });
+  }
+
   return {
     SERVICE_URL: SERVICE_URL,
     START_PRICE: START_PRICE,
@@ -432,6 +448,8 @@
     mergeCompetitor: mergeCompetitor,
     counterPosition: counterPosition,
     competitorSummary: competitorSummary,
+    hasServiceLink: hasServiceLink,
+    urlsIn: urlsIn,
     stats: stats
   };
 });

@@ -38,12 +38,15 @@ jobs:
         run: |
           set -e
           gen() {
+            # Private source record (docs/ never deploys to the site).
+            python3 -c "import json,os; open('/tmp/app-spec.json','w',encoding='utf-8').write(os.environ.get('APP_JSON','{}'))"
+            python3 scripts/record_source.py --app-json /tmp/app-spec.json --out-dir docs/shift/sources || echo "::warning::source record failed"
             python3 scripts/related_links.py
             python3 scripts/build_catalog.py
             python3 scripts/build_catalog_pages.py
             python3 scripts/descriptor_filter.py .
             node scripts/check-page-quality.js
-            git add apps data sitemap-apps.xml robots.txt sitemap-catalog.xml catalog categories projects
+            git add apps data sitemap-apps.xml robots.txt sitemap-catalog.xml catalog categories projects docs/shift/sources
           }
           git config user.name "MD1 Bot"; git config user.email "action@github.com"
           gen
