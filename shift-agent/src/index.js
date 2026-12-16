@@ -14,7 +14,7 @@ import { scoutOnce, FALLBACK_IDEAS } from './scout.js';
 import { generate, hasAnyProvider } from './ai.js';
 import { checkSite, checkText, alertText, subscribe, sendVerification, sendEmail, weeklyReportText, newId } from './sitecheck.js';
 import { sendMessage, answerCallback, verdictKeyboard, parseCallback, escapeHtml, telegramConfigured } from './telegram.js';
-import { nextCheckVerdict, siteStatusLabel, toIsoDay, hostFromUrl, collapse } from './util.js';
+import { nextCheckVerdict, siteStatusLabel, toIsoDay, hostFromUrl, collapse, tagsToText } from './util.js';
 
 const ALLOWED_ORIGINS = new Set(['https://mdm1.org', 'https://www.mdm1.org']);
 const MAX_BODY = 64 * 1024;
@@ -174,7 +174,7 @@ async function siteTick(env, store) {
       const email = await sendEmail(env, {
         to: site.email,
         subject: `MDM1 site check: ${site.host} — ${verdict.alerts.join(', ')}`,
-        text: text.replace(/<[^>]+>/g, ''),
+        text: tagsToText(text),
       });
       if (!email.ok && !email.skipped) summary.emailFailures += 1;
       await store.markAlert(site.id);
@@ -190,7 +190,7 @@ async function weeklyTick(env, store) {
     const checks = await store.recentChecks(site.id, 7);
     if (!checks.length) continue;
     const text = weeklyReportText(site, checks);
-    const email = await sendEmail(env, { to: site.email, subject: `MDM1 weekly report — ${site.host}`, text: text.replace(/<[^>]+>/g, '') });
+    const email = await sendEmail(env, { to: site.email, subject: `MDM1 weekly report — ${site.host}`, text: tagsToText(text) });
     if (email.ok) sent += 1;
     await store.markWeekly(site.id);
   }

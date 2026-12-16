@@ -97,7 +97,7 @@ test('scout queues one public ForoBeta request, flags owner decisions, skips sal
   const queued = store.replies.find((r) => r.status === 'queued');
   assert.ok(queued);
   assert.ok(queued.text.includes('49'));
-  assert.ok(queued.text.includes('https://mdm1.org/services/'));
+  assert.match(queued.text, /(^|\s)https:\/\/mdm1\.org\/services\/(\s|$)/);
 
   const leads = [...store.leads.values()];
   assert.equal(leads.filter((l) => l.status === 'skipped').length, 1, 'sales post skipped');

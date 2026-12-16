@@ -87,7 +87,7 @@ test('the template mentions the real starting price and the service link', () =>
   for (const lang of ['ar', 'en', 'es', 'fr', 'de', 'pt']) {
     const text = replyTemplate(lang, { title: 'Fix my site' });
     assert.ok(text.includes('49'), lang + ' price');
-    assert.ok(text.includes('https://mdm1.org/services/'), lang + ' link');
+    assert.match(text, /(^|\s)https:\/\/mdm1\.org\/services\/(\s|$)/, lang + ' link');
     assert.equal(replyProblems(text, lang), '');
   }
 });

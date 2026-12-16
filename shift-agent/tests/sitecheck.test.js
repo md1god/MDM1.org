@@ -74,7 +74,7 @@ test('the same email and host cannot subscribe twice', async () => {
 test('report and alert text carry the host, HTTP state and SSL days', () => {
   const check = { ok: true, httpStatus: 200, httpsOk: true, latencyMs: 120, sslDays: 30, blocklisted: false, detail: '' };
   const weekly = weeklyReportText({ host: 'example.com' }, [{ ...check, latency_ms: 120, http_status: 200, ssl_days: 30 }]);
-  assert.ok(weekly.includes('example.com'));
+  assert.match(weekly, /example\.com/);
   assert.ok(weekly.includes('30'));
   const alert = alertText({ host: 'example.com', url: 'https://example.com' }, check, ['slow']);
   assert.ok(alert.includes('الاستجابة بطيئة'));
