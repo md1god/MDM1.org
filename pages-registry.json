@@ -14637,5 +14637,24 @@
     "title": "BreakEven",
     "date": "2026-12-16T07:00:00.000Z",
     "kind": "tool"
+  },
+  {
+    "number": 921,
+    "slug": "921",
+    "title": "WordTap — خطة مشروع كاملة",
+    "date": "2026-12-16T06:31:00.626Z",
+    "scoutId": "4f7f30e8dc",
+    "langs": [
+      "ar",
+      "en",
+      "es",
+      "pt",
+      "id",
+      "tr",
+      "fr",
+      "de",
+      "hi",
+      "ru"
+    ]
   }
 ]
