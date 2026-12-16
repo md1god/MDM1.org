@@ -1,0 +1,19 @@
+{
+  "name": "Egypt Race 3D",
+  "short_name": "Egypt Race",
+  "description": "لعبة سباق سيارات ثلاثية الأبعاد في مصر",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#0d2142",
+  "theme_color": "#14305c",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
