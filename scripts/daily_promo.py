@@ -25,6 +25,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "daily-promo.json"
 SITE = "https://mdm1.org"
+# The second official site: every promo post names both (owner request).
+SITE2 = "https://md1usd.com"
 HISTORY_DAYS = 120
 KEEP = 90
 PROMO_COUNT = max(1, int(os.environ.get("PROMO_COUNT") or 3))
@@ -196,13 +198,13 @@ def clean(p, facts):
     link = facts["url"]
     site = SITE + "/"
     out = {k: re.sub(r"\s+", " ", scrub_claims(p[k])).strip() if k in ("x",) else scrub_claims(p[k].strip()) for k in REQUIRED}
-    tail = " " + link + " " + site
+    tail = " " + link + " " + site + " " + SITE2
     out["x"] = (out["x"][:max(0, 240 - len(tail))].rstrip() + tail).strip()
     for k in ("linkedin", "facebook", "telegram", "instagram", "github", "reddit"):
-        out[k] = out[k].rstrip() + "\n\n" + link + "\n" + site
+        out[k] = out[k].rstrip() + "\n\n" + link + "\n" + site + "\n" + SITE2
     tt = p["tiktok"]
     tags = [("#" + str(h).lstrip("#")).replace(" ", "") for h in (tt.get("hashtags") or []) if str(h).strip()][:8]
-    out["tiktok"] = {"caption": scrub_claims(tt["caption"].strip()) + "\n" + site, "hashtags": tags, "script": scrub_claims(str(tt.get("script") or "").strip()), "link": link}
+    out["tiktok"] = {"caption": scrub_claims(tt["caption"].strip()) + "\n" + site + "\n" + SITE2, "hashtags": tags, "script": scrub_claims(str(tt.get("script") or "").strip()), "link": link}
     return out
 
 

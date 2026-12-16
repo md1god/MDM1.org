@@ -3221,7 +3221,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
      Fallback for devices without WebGPU. The weights are downloaded only after
      the owner presses «تحميل النموذج المحلي» once; later sessions load them
      from the browser cache. Inference runs in a Web Worker. */
-  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261216pwa204';
+  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261216pwa205';
   var CPU_MODELS = {
     qwen: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', name: 'Qwen2.5-0.5B-Instruct', dtype: 'q8', bytes: 520e6, minMemory: 4, label: 'Qwen2.5 0.5B · عربي (~520MB)' },
     smol: { id: 'HuggingFaceTB/SmolLM2-135M-Instruct', name: 'SmolLM2-135M-Instruct', dtype: 'q8', bytes: 142e6, minMemory: 2, label: 'SmolLM2 135M · إنجليزي فقط (~140MB)' }
@@ -10445,7 +10445,23 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     if (!state.promo.done) state.promo.done = {};
     return state.promo;
   }
+  /* Both official sites must appear in every published promo text
+     (owner request). Only the missing one is appended, so a pack that
+     already carries both is never duplicated. */
+  var PROMO_SITES = ['https://mdm1.org', 'https://md1usd.com'];
+  function withBothSites(text) {
+    var t = String(text || '');
+    if (!t) return t;
+    var missing = PROMO_SITES.filter(function (u) { return t.indexOf(u) === -1; });
+    if (!missing.length) return t;
+    return t.replace(/\s+$/, '') + '\n\n' + missing.join(' · ');
+  }
   function promoText(item, id) {
+    var text = promoTextRaw(item, id);
+    /* Hacker News takes the page title only; its URL field carries the link. */
+    return id === 'hackernews' ? text : withBothSites(text);
+  }
+  function promoTextRaw(item, id) {
     var p = item.posts || {};
     if (id === 'tiktok') {
       var t = p.tiktok || {};
