@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>قاموس النصوص التفاعلي - تعريف الكلمات فورًا | MDM1</title>
+<meta name="description" content="الصق أي نص ثم انقر على أي كلمة لعرض تعريفها من ملف قاموس ترفعه من جهازك. ابحث فورًا، urg县域 كل التكرارات، احسب التكرارات، دوّن ملاحظات مؤقتة، واستمع للنطق.">
+<link rel="canonical" href="https://mdm1.org/apps/word-lookup-reader.html">
+<meta property="og:title" content="قاموس النصوص التفاعلي - تعريف الكلمات فورًا">
+<meta property="og:description" content="الصق أي نص ثم انقر على أي كلمة لعرض تعريفها من ملف قاموس ترفعه من جهازك. ابحث فورًا، urg县域 كل التكرارات، احسب التكرارات، دوّن ملاحظات مؤقتة، واستمع للنطق.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/word-lookup-reader.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app{max-width:960px;margin:0 auto}
+.app textarea,.app .out{width:100%;box-sizing:border-box}
+.app #renderedText{line-height:2.2;padding:1rem;min-height:6rem;word-break:break-word}
+.app #renderedText .hit{background:var(--gold-dim);color:var(--light);padding:0 .25rem;border-radius:4px;cursor:pointer}
+.app #renderedText .word{cursor:pointer;border-bottom:1px dotted var(--gold-dim)}
+.app #renderedText .word:hover{color:var(--gold-bright)}
+.app .row{flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}
+.app table{width:100%;border-collapse:collapse;margin-top:.8rem}
+.app th,.app td{border:1px solid var(--gold-dim);padding:.35rem .6rem;text-align:right}
+.app .card{margin-top:.8rem}
+.app .badge{display:inline-block}
+.app input[type=file]{max-width:100%}
+.app #searchResults{max-height:220px;overflow:auto}
+.app #searchResults .entry{padding:.35rem 0;border-bottom:1px solid var(--gold-dim)}
+.app .muted{color:var(--gold-dim)}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "WordPeek", "url": "https://mdm1.org/apps/word-lookup-reader.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل تُرفع بياناتي إلى خادم؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، يعمل التطبيق بالكامل داخل متصفحك؛ 파일 القاموس والنص والملاحظات لا تخرج من جهازك."}}, {"@type": "Question", "name": "ما صيغ القاموس المدعومة؟", "acceptedAnswer": {"@type": "Answer", "text": "يمكنك تحميل CSV أو TSV بعمودي كلمة وتعريف، أو ملف JSON يحتوي على كائنات أو خريطة كلمات بتعريفاتها."}}, {"@type": "Question", "name": "كيف أرى كل تكرارات كلمة ما؟", "acceptedAnswer": {"@type": "Answer", "text": "انقر الكلمة داخل النص المعروض؛ سيُبرز التطبيق كل تكراراتها ويُحدِّث عددها في بطاقة الكلمة."}}, {"@type": "Question", "name": "هل تبقى ملاحظاتي after إغلاق الصفحة؟", "acceptedAnswer": {"@type": "Answer", "text": "الملاحظات مؤقتة للجلسة فقط؛ صدّرها إلى ملف JSON ثم استوردها当你 تحتاجها مجددًا."}}, {"@type": "Question", "name": "هل يمكن نطق الكلمات؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، زر النطق يستخدم محرك النطق المدمج في متصفحك إن كان متاحًا."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">WordPeek</h1>
+  <p class="page-sub">الصق أي نص ثم انقر على أي كلمة لعرض تعريفها من ملف قاموس ترفعه من جهازك. ابحث فورًا، urg县域 كل التكرارات، احسب التكرارات، دوّن ملاحظات مؤقتة، واستمع للنطق.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><p>ابدأ فورًا: الصق نصك، ارفع ملف قاموس، ثم انقر أي كلمة لترى تعريفها. يعمل هذا التطبيق بالكامل داخل متصفحك دون رفع بياناتك إلى أي خادم، فهو مناسب للقراءة الأكاديمية، وتعلم المفردات، ومراجعة النصوص الطويلة بلغات متعددة. يمكنك البحث في القاموس بكتابة جزء من الكلمة أو التعريف، وسيظهر المطابقة مباشرة أثناء الكتابة. عند اختيار كلمة من النص، تُبرzeug جميع تكراراتها في مكان واحد، ويُحدَّث جدول إحصاء التكرارات تلقائيًا ليخبرك بالكلمات الأكثر شيوعًا. أضف ملاحظاتك الترجمة الشخصية أثناء الجلسة، واستخدم زر النطق لسماع الكلمة بصوت المتصفح. يمكنك تصدير ملاحظاتك إلى ملف JSON واستيرادها لاحقًا، وكل شيء يبقى تحت سيطرتك.</p>
+<section class="app" id="app">
+  <div class="row">
+    <label for="dictFile">ملف القاموس (CSV أو TSV أو JSON)</label>
+    <input type="file" id="dictFile" accept=".csv,.tsv,.json">
+  </div>
+  <div class="row">
+    <label for="dictFormat">صيغة الملف</label>
+    <select id="dictFormat">
+      <option value="auto">تلقائي</option>
+      <option value="csv">CSV</option>
+      <option value="tsv">TSV</option>
+      <option value="json">JSON</option>
+    </select>
+    <label for="wordCol">عمود الكلمة</label>
+    <input type="text" id="wordCol" value="word">
+    <label for="defCol">عمود التعريف</label>
+    <input type="text" id="defCol" value="definition">
+    <button type="button" class="sec" id="loadBtn">تحميل القاموس</button>
+  </div>
+  <p class="badge" id="dictStatus">لم يُحمّل أي قاموس بعد.</p>
+
+  <div class="divider"></div>
+  <h2>النص المراد فحصه</h2>
+  <div class="row">
+    <label for="sampleBtn">نص تجريبي</label>
+    <button type="button" class="sec" id="sampleBtn">إدراج نص تجريبي</button>
+    <button type="button" class="sec" id="clearTextBtn">مسح النص</button>
+  </div>
+  <textarea id="textInput" rows="10" placeholder="الصق النص هنا..."></textarea>
+  <div class="out" id="renderedText" aria-label="النص التفاعلي"></div>
+
+  <div class="divider"></div>
+  <h2>البحث في القاموس</h2>
+  <div class="row">
+    <label for="searchInput">بحث فوري</label>
+    <input type="search" id="searchInput" placeholder="اكتب كلمة أو جزءًا من التعريف...">
+  </div>
+  <div class="out" id="searchResults">اكتب للبحث بعد تحميل القاموس.</div>
+
+  <div class="divider"></div>
+  <h2>بطاقة الكلمة المحددة</h2>
+  <div class="card" id="wordCard">
+    <p id="cardWord">لم تُاختر كلمة بعد.</p>
+    <p id="cardDef"></p>
+    <p id="cardCount"></p>
+    <div class="row">
+      <label for="noteInput">ملاحظة ترجمة شخصية</label>
+      <input type="text" id="noteInput" placeholder="اكتب ملاحظتك...">
+      <button type="button" id="saveNoteBtn" disabled>حفظ الملاحظة</button>
+      <button type="button" class="sec" id="speakBtn" disabled>نطق الكلمة</button>
+    </div>
+    <p id="noteStatus"></p>
+  </div>
+
+  <div class="divider"></div>
+  <h2>إحصاء تكرار الكلمات</h2>
+  <div class="row">
+    <label for="minLen">أقل طول للكلمة</label>
+    <input type="number" id="minLen" value="2" min="1" max="20">
+    <button type="button" class="sec" id="refreshStatsBtn">تحديث الإحصاء</button>
+  </div>
+  <table>
+    <thead><tr><th>الكلمة</th><th>عدد التكرارات</th></tr></thead>
+    <tbody id="statsBody"></tbody>
+  </table>
+
+  <div class="divider"></div>
+  <h2>الملاحظات والملفات</h2>
+  <div class="row">
+    <button type="button" class="sec" id="exportBtn">تصدير الملاحظات JSON</button>
+    <label for="notesFile">استيراد ملاحظات JSON</label>
+    <input type="file" id="notesFile" accept=".json">
+    <button type="button" class="sec" id="importBtn">استيراد</button>
+  </div>
+  <details>
+    <summary>عرض الملاحظات المحفوظة في الجلسة</summary>
+    <ul id="notesList"></ul>
+  </details>
+</section></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>هل تُرفع بياناتي إلى خادم؟</h3><p>لا، يعمل التطبيق بالكامل داخل متصفحك؛ 파일 القاموس والنص والملاحظات لا تخرج من جهازك.</p><h3>ما صيغ القاموس المدعومة؟</h3><p>يمكنك تحميل CSV أو TSV بعمودي كلمة وتعريف، أو ملف JSON يحتوي على كائنات أو خريطة كلمات بتعريفاتها.</p><h3>كيف أرى كل تكرارات كلمة ما؟</h3><p>انقر الكلمة داخل النص المعروض؛ سيُبرز التطبيق كل تكراراتها ويُحدِّث عددها في بطاقة الكلمة.</p><h3>هل تبقى ملاحظاتي after إغلاق الصفحة؟</h3><p>الملاحظات مؤقتة للجلسة فقط؛ صدّرها إلى ملف JSON ثم استوردها当你 تحتاجها مجددًا.</p><h3>هل يمكن نطق الكلمات؟</h3><p>نعم، زر النطق يستخدم محرك النطق المدمج في متصفحك إن كان متاحًا.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="arabic-text-authenticity-lab.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل النصوص</a><span style="opacity:.75"> — أداة تعمل محلياً لتحليل النصوص إحصائياً، كشف المقاطع المولدة بالذكاء الاصطناعي، حساب درجة بشرية، وإنشاء…</span></li><li style="margin:.5rem 0"><a href="bashar-text-humanizer.html" style="color:var(--gold-bright);font-weight:700">أداة إعادة صياغة النصوص الآلية</a><span style="opacity:.75"> — أداة تعمل في المتصفح لإعادة صياغة النصوص الآلية بأسلوب طبيعي مع مقبض ضبط النبرة ولوحة تحقق فورية من تطبيقات…</span></li><li style="margin:.5rem 0"><a href="bilingual-reading-companion.html" style="color:var(--gold-bright);font-weight:700">قارئ نصوص ثنائي اللغة مع قاموس وترجمة مقارنة</a><span style="opacity:.75"> — تطبيق ويب لقراءة النصوص بلغتين جنباً لجنب مع قاموس مدمج، تحديد كلمات للترجمة الفورية، وحفظ المصطلحات محلياً…</span></li><li style="margin:.5rem 0"><a href="browser-clipboard-vault.html" style="color:var(--gold-bright);font-weight:700">مدير الحافظة: حفظ وبحث ونسخ النصوص محلياً</a><span style="opacity:.75"> — تطبيق محلي لإدارة الحافظة: احفظ النصوص المنسوخة، ابحث فيها، ثبّتها، احذفها، واستخدم مقتطفات جاهزة وتصنيفات…</span></li><li style="margin:.5rem 0"><a href="offline-bilingual-word-dictionary.html" style="color:var(--gold-bright);font-weight:700">قاموس ثنائي اللغة فوري دون إنترنت مع قارئ PDF</a><span style="opacity:.75"> — قاموس ثنائي اللغة محلي يعمل دون إنترنت: ابحث بالكتابة أو من نص محدد، واحفظ الكلمات في دفتر ملاحظات، وافتح…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-16 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+(function(){
+  var dict={}, notes={}, selected="", rendered="", fileText="";
+  var el=function(id){return document.getElementById(id);};
+  var escapeHTML=function(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];});};
+  var norm=function(s){return String(s||"").trim().toLocaleLowerCase();};
+  function parseDelimited(text,delim,wordKey,defKey){
+    var lines=text.split(/\r?\n/), out={}, header=null, wi=0, di=1;
+    for(var i=0;i<lines.length;i++){
+      if(!lines[i].trim()) continue;
+      var row=[];var cur="";var inQ=false;
+      for(var j=0;j<lines[i].length;j++){
+        var ch=lines[i][j];
+        if(ch==="\""){ if(inQ&&lines[i][j+1]==="\""){cur+="\"";j++;}else{inQ=!inQ;} }
+        else if(ch===delim&&!inQ){row.push(cur);cur="";}
+        else{cur+=ch;}
+      }
+      row.push(cur);
+      if(!header){header=row.map(function(x){return x.replace(/^\ufeff/,"").trim();});
+        var lw=header.map(norm), wIdx=lw.indexOf(norm(wordKey)), dIdx=lw.indexOf(norm(defKey));
+        wi=wIdx>=0?wIdx:0;di=dIdx>=0?dIdx:1;continue;}
+      var w=(row[wi]||"").trim(), d=(row[di]||"").trim();
+      if(w)out[norm(w)]=d;
+    }
+    return out;
+  }
+  function parseJSON(text){
+    var data=JSON.parse(text),out={};
+    var arr=Array.isArray(data)?data:(data.entries||data.words||data.dictionary||[]);
+    if(!Array.isArray(arr)){ if(data&&typeof data==="object"){Object.keys(data).forEach(function(k){out[norm(k)]=String(data[k]);});} return out; }
+    var wk=norm(el("wordCol").value),dk=norm(el("defCol").value);
+    arr.forEach(function(item){
+      if(typeof item==="string"){out[norm(item)]="";return;}
+      if(!item||typeof item!=="object")return;
+      var w="",d="";
+      Object.keys(item).forEach(function(k){var n=norm(k);if(n===wk||n==="word"||n==="term"||n==="كلمة")w=String(item[k]);if(n===dk||n==="definition"||n==="meaning"||n==="def"||n==="تعريف")d=String(item[k]);});
+      if(!w){ var vals=Object.keys(item).map(function(k){return item[k];});w=vals[0];d=vals[1]||""; }
+      if(w)out[norm(w)]=String(d||"");
+    });
+    return out;
+  }
+  el("loadBtn").addEventListener("click",function(){
+    var f=el("dictFile").files[0];
+    if(!f){el("dictStatus").textContent="اختر ملفًا أولًا.";return;}
+    var fmt=el("dictFormat").value;
+    var lower=f.name.toLocaleLowerCase();
+    if(fmt==="auto")fmt=lower.endsWith(".json")?"json":(lower.endsWith(".tsv")?"tsv":"csv");
+    var r=new FileReader();
+    r.onload=function(){
+      try{
+        var t=String(r.result);
+        dict=fmt==="json"?parseJSON(t):parseDelimited(t,fmt==="tsv"?"\t":",",el("wordCol").value,el("defCol").value);
+        var n=Object.keys(dict).length;
+        el("dictStatus").textContent="تم تحميل "+n+" كلمة benaming من الملف: "+f.name;
+        el("searchInput").disabled=n===0;
+      }catch(e){dict={};el("dictStatus").textContent="تعذر قراءة الملف: "+e.message;}
+      renderText();runSearch();updateStats();
+    };
+    r.onerror=function(){el("dictStatus").textContent="تعذر قراءة الملف.";};
+    r.readAsText(f);
+  });
+  function tokenize(text){return text.match(/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FFA-Za-z0-9_']+/g)||[];}
+  function renderText(){
+    var text=el("textInput").value;
+    if(!text){el("renderedText").textContent="الصق نصًا لعرضه هنا.";rendered="";return;}
+    var parts=text.split(/([\u0600-\u06FF\u0750-\u077F\u08A0-\u08FFA-Za-z0-9_']+)/g);
+    rendered=parts.map(function(p,i){
+      if(!/^[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FFA-Za-z0-9_']+$/.test(p))return escapeHTML(p);
+      var cls=selected&&norm(p)===selected?"word hit":"word";
+      return "<span class=\""+cls+"\" data-i=\""+i+"\">"+escapeHTML(p)+"</span>";
+    }).join("");
+    el("renderedText").innerHTML=rendered;
+  }
+  function showCard(word){
+    selected=norm(word);
+    var definition=dict[selected];
+    el("cardWord").textContent=word;
+    el("cardDef").textContent=(definition===undefined||definition==="")?"لا يوجد تعريف في القاموس المحمّل.":definition;
+    var count=tokenize(el("textInput").value).filter(function(w){return norm(w)===selected;}).length;
+    el("cardCount").textContent="عدد التكرارات في النص: "+count;
+    var note=notes[selected];
+    el("noteInput").value=note||"";
+    el("noteStatus").textContent=note?"لديك ملاحظة محفوظة لهذه الكلمة.":"لا توجد ملاحظة بعد.";
+    el("saveNoteBtn").disabled=false;
+    el("speakBtn").disabled=!("speechSynthesis" in window);
+    renderText();
+  }
+  el("renderedText").addEventListener("click",function(e){
+    var t=e.target;
+    while(t&&t!==el("renderedText")&&(!t.classList||!t.classList.contains("word"))){t=t.parentNode;}
+    if(t&&t.classList&&t.classList.contains("word"))showCard(t.textContent);
+  });
+  el("textInput").addEventListener("input",function(){renderText();updateStats();});
+  function runSearch(){
+    var q=norm(el("searchInput").value),box=el("searchResults");
+    if(!q){box.innerHTML="<span class=\"muted\">اكتب للبحث بعد تحميل القاموس.</span>";return;}
+    var keys=Object.keys(dict);
+    if(!keys.length){box.innerHTML="<span class=\"muted\">لا توجد بيانات في القاموس.</span>";return;}
+    var hits=keys.filter(function(k){return k.indexOf(q)>=0||norm(dict[k]).indexOf(q)>=0;}).slice(0,60);
+    if(!hits.length){box.innerHTML="<span class=\"muted\">لا توجد نتائج مطابقة.</span>";return;}
+    box.innerHTML=hits.map(function(k){return "<div class=\"entry\"><button type=\"button\" class=\"sec\" data-k=\""+escapeHTML(k)+"\">"+escapeHTML(k)+"</button> — "+escapeHTML(dict[k]||"لا تعريف")+"</div>";}).join("");
+  }
+  el("searchInput").addEventListener("input",runSearch);
+  el("searchResults").addEventListener("click",function(e){
+    var b=e.target;
+    if(b&&b.tagName==="BUTTON"&&b.getAttribute("data-k")){showCard(b.getAttribute("data-k"));}
+  });
+  function updateStats(){
+    var min=parseInt(el("minLen").value,10)||1;
+    var counts={};
+    tokenize(el("textInput").value).forEach(function(w){var k=norm(w);if(k.length>=min)counts[k]=(counts[k]||0)+1;});
+    var keys=Object.keys(counts).sort(function(a,b){return counts[b]-counts[a]||a.localeCompare(b);});
+    var body=el("statsBody");
+    if(!keys.length){body.innerHTML="<tr><td colspan=\"2\">لا توجد كلمات كافية.</td></tr>";return;}
+    body.innerHTML=keys.slice(0,40).map(function(k){return "<tr><td>"+escapeHTML(k)+"</td><td>"+counts[k]+"</td></tr>";}).join("");
+  }
+  el("refreshStatsBtn").addEventListener("click",updateStats);
+  el("minLen").addEventListener("change",updateStats);
+  el("saveNoteBtn").addEventListener("click",function(){
+    if(!selected)return;
+    var v=el("noteInput").value.trim();
+    if(v){notes[selected]=v;el("noteStatus").textContent="تم حفظ الملاحظة لهذه الجلسة.";}
+    else{delete notes[selected];el("noteStatus").textContent="تم حذف الملاحظة.";}
+    renderNotes();
+  });
+  function renderNotes(){
+    var ks=Object.keys(notes);
+    el("notesList").innerHTML=ks.length?ks.map(function(k){return "<li><strong>"+escapeHTML(k)+"</strong>: "+escapeHTML(notes[k])+"</li>";}).join(""):"<li>لا توجد ملاحظات بعد.</li>";
+  }
+  el("exportBtn").addEventListener("click",function(){
+    var data={notes:notes,dictionary:dict};
+    var blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+    var url=URL.createObjectURL(blob),a=document.createElement("a");
+    a.href=url;a.download="dictionary-session.json";a.click();
+    URL.revokeObjectURL(url);
+  });
+  el("importBtn").addEventListener("click",function(){
+    var f=el("notesFile").files[0];
+    if(!f){el("noteStatus").textContent="اختر ملف استيراد أولًا.";return;}
+    var r=new FileReader();
+    r.onload=function(){try{var d=JSON.parse(String(r.result));if(d&&d.notes&&typeof d.notes==="object"){notes={};Object.keys(d.notes).forEach(function(k){notes[norm(k)]=String(d.notes[k]);});if(d.dictionary&&typeof d.dictionary==="object"){dict={};Object.keys(d.dictionary).forEach(function(k){dict[norm(k)]=String(d.dictionary[k]);});}renderNotes();runSearch();el("noteStatus").textContent="تم استيراد البيانات بنجاح.";}else{el("noteStatus").textContent="الملف لا يحتوي على ملاحظات.";}}catch(e){el("noteStatus").textContent="ملف غير صالح.";}};
+    r.readAsText(f);
+  });
+  el("speakBtn").addEventListener("click",function(){
+    if(!selected||!("speechSynthesis" in window))return;
+    var u=new SpeechSynthesisUtterance(selected);
+    window.speechSynthesis.cancel();window.speechSynthesis.speak(u);
+  });
+  el("sampleBtn").addEventListener("click",function(){
+    el("textInput").value="اللغة لغة جميلة. تعلّم لغة جديدة كل يوم. الكلمة لغة تتكرر كثيرًا في هذا النص.";
+    renderText();updateStats();
+  });
+  el("clearTextBtn").addEventListener("click",function(){el("textInput").value="";selected="";renderText();updateStats();});
+  renderNotes();
+})();
+</script>
+</body>
+</html>

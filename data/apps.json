@@ -2631,6 +2631,13 @@
    "h1": "Part Assembly",
    "description": "Build, preview, and export 3D models using concise text commands. Includes error checking, symbol count, and multi-format export (GLB, OBJ, STL, URDF, USDA, IFC).",
    "date": "2026-12-15"
+  },
+  {
+   "slug": "word-lookup-reader",
+   "title": "قاموس النصوص التفاعلي - تعريف الكلمات فورًا",
+   "h1": "WordPeek",
+   "description": "الصق أي نص ثم انقر على أي كلمة لعرض تعريفها من ملف قاموس ترفعه من جهازك. ابحث فورًا، urg县域 كل التكرارات، احسب التكرارات، دوّن ملاحظات مؤقتة، واستمع للنطق.",
+   "date": "2026-12-16"
   }
  ]
 }
