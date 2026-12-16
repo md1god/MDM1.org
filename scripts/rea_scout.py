@@ -98,7 +98,13 @@ def problem(r, kind, tg):
         if not T.validate(r, [{"id": r["pick"], "name": r["slug"], "desc": "", "url": None}], T.load()): return T.LAST_REASON or "rejected"
         r.pop("pick", None)
     blob = " ".join(str(r.get(k, "")) for k in ("slug", "title", "h1", "description")) + " " + re.sub(r"<[^>]+>", " ", str(r.get("body_html", "")))
-    words = {norm(w) for w in re.split(r"[^A-Za-z0-9]+", tg["name"])} | {norm(tg["name"])}
+    # Brand tokens = the product name, its words and its site's brand label. A word that merely names the FEATURE
+    # ("metronome" in "Pro Metronome" / "Adjustable BPM metronome...") is the generic category, not the brand: it must stay usable,
+    # otherwise every honest metronome page is rejected three times in a row.
+    generic = {norm(w) for w in re.split(r"[^A-Za-z0-9]+", str(tg.get("feature", "")))}
+    host = re.sub(r"^https?://(www\.)?", "", str(tg.get("url", ""))).split("/")[0].split(".")
+    brand = {norm(w) for w in re.split(r"[^A-Za-z0-9]+", tg["name"])} | {norm(tg["name"])} | ({norm(host[-2])} if len(host) >= 2 else set())
+    words = {w for w in brand if w not in generic or w == norm(tg["name"])}
     if any(len(w) >= 4 and w in norm(blob) for w in words): return "mentions the original product name"
     if len(json.dumps(r, ensure_ascii=False)) > LIMIT: return "too large: keep the whole JSON under 50000 characters"
     return None
@@ -144,6 +150,7 @@ def build():
         fb = problem(r, kind, tg)
         if not fb:
             json.dump(r, open("/tmp/tool.json", "w"), ensure_ascii=False); note("built|%s|%s" % (kind, r["slug"])); return print("ready:", kind, r["slug"])
+    if not fb: fb = "النموذج لم يرجع نتيجة صالحة: " + (LLM.explain() or "no backend answered")   # r was empty: say why instead of a blank reason
     note("failed|لم تنجح 3 محاولات بناء: " + str(fb)[:150]); print("no valid result today:", fb)
 
 

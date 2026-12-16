@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://mdm1.org/apps/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://mdm1.org/apps/</loc><lastmod>2026-12-16</lastmod></url>
   <url><loc>https://mdm1.org/apps/arabic-ai-text-lens.html</loc><lastmod>2026-10-11</lastmod></url>
   <url><loc>https://mdm1.org/apps/local-shop-cart.html</loc><lastmod>2026-10-11</lastmod></url>
   <url><loc>https://mdm1.org/apps/offline-shop-pos.html</loc><lastmod>2026-10-11</lastmod></url>
@@ -377,4 +377,7 @@
   <url><loc>https://mdm1.org/apps/lumadeck-focus-watch-planner.html</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://mdm1.org/apps/retro-selfie-editor.html</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://mdm1.org/apps/part-assembly-builder.html</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://mdm1.org/apps/word-lookup-reader.html</loc><lastmod>2026-12-16</lastmod></url>
+  <url><loc>https://mdm1.org/apps/sprite-pet-player.html</loc><lastmod>2026-12-16</lastmod></url>
+  <url><loc>https://mdm1.org/apps/pixel-pet-banner.html</loc><lastmod>2026-12-16</lastmod></url>
 </urlset>
