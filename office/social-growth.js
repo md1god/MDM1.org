@@ -209,8 +209,11 @@
     var excerpt = String((post && (post.excerpt || post.text)) || '');
     var title = String((post && post.title) || '');
     var text = (title + ' ' + excerpt).toLowerCase();
+    var platform = String((post && post.platform) || o.platform || '').toLowerCase();
     var wantsService = SERVICE_WORDS.test(text);
-    var linkAllowed = o.linkAllowed !== false && wantsService;
+    /* Reddit: promotional links in someone else's thread break subreddit
+       rules and get removed or banned. Answer with value only, always. */
+    var linkAllowed = platform !== 'reddit' && o.linkAllowed !== false && wantsService;
     var variants = [];
 
     if (/(error|bug|broken|لا يعمل|خطأ|مشكلة|عطل|slow|بطيء)/i.test(text)) {

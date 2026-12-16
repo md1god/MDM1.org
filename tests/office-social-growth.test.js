@@ -79,6 +79,10 @@ test('comments are contextual, useful-first and never an ad by default', () => {
 
   const priceNoLinks = SG.suggestComments({ excerpt: 'I need a developer, what is the price?' }, { linkAllowed: false });
   assert.ok(priceNoLinks.every((v) => !v.includesLink), 'a platform that forbids links never gets one');
+
+  const reddit = SG.suggestComments({ excerpt: 'I need a developer, what is the price?', platform: 'reddit' }, { linkAllowed: true });
+  assert.ok(reddit.every((v) => !v.includesLink), 'Reddit comments never carry the service link, even when asked');
+  assert.ok(reddit.length >= 1);
 });
 
 test('approval binding breaks when the text or the destination changes', () => {

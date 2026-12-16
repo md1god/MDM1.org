@@ -1107,14 +1107,16 @@ function growthSuggest(postId){
   const post=(GROWTH.data?.posts||[]).find(p=>p.id===postId);
   if(!post||!window.MDM1SocialGrowth){return;}
   GROWTH.postId=postId;
-  GROWTH.variants=MDM1SocialGrowth.suggestComments({title:post.title,excerpt:post.excerpt},{linkAllowed:true,wantMore:true});
+  GROWTH.variants=MDM1SocialGrowth.suggestComments({title:post.title,excerpt:post.excerpt,platform:post.platform},{linkAllowed:true,wantMore:true});
   const label=document.getElementById('growthComposerPost');
   if(label)label.textContent='— '+post.platform+' · '+(post.title||post.url).slice(0,60);
   const vbox=document.getElementById('growthVariants');
   if(vbox)vbox.innerHTML=GROWTH.variants.map((v,i)=>`<button class="btn btn-secondary" data-growth="variant:${i}" title="${escAttr(v.angle)}">${esc(v.angle)}${v.includesLink?' 🔗':''}</button>`).join('');
   const ta=document.getElementById('growthCommentText');
   if(ta&&GROWTH.variants[0])ta.value=GROWTH.variants[0].text;
-  growthMsg('growthCommentStatus','اقتراحات من قواعد الجودة المحلية (ليست من نموذج). عدّل النص قبل الحفظ إن أردت.');
+  growthMsg('growthCommentStatus',post.platform==='reddit'
+    ?'ريدت: علّق بقيمة فقط بلا روابط ترويجية في مجتمعات الآخرين (قواعد ريدت). اقتراحات محلية من قواعد الجودة.'
+    :'اقتراحات من قواعد الجودة المحلية (ليست من نموذج). عدّل النص قبل الحفظ إن أردت.');
 }
 
 async function growthSaveComment(){
