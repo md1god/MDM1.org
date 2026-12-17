@@ -177,3 +177,25 @@ test('reply subjects keep a single Re prefix', () => {
   assert.equal(replySubjectOf('Re: Fix my site'), 'Re: Fix my site');
   assert.equal(replySubjectOf(''), 'Re: (بدون موضوع)');
 });
+
+test('robots and platform marketing never get a draft; forwarding confirmations are security', () => {
+  const base = { from: 'x@example.com', subject: '', body: '', inReplyTo: '', references: '', listUnsubscribe: false };
+  const fwd = classifyEmail({ ...base, from: 'forwarding-noreply@google.com', subject: '(Gmail Forwarding confirmation', body: 'has requested to automatically forward mail. please click the link below to confirm the request' });
+  assert.equal(fwd.category, 'security');
+  assert.equal(fwd.draftable, false);
+  const nudge = classifyEmail({ ...base, from: 'upwork@email.upwork.com', subject: 'Polish your profile and snag the spotlight', body: 'optimize your profile' });
+  assert.equal(nudge.category, 'platform');
+  assert.equal(nudge.draftable, false);
+  assert.equal(nudge.activity, false);
+  const reply = classifyEmail({ ...base, from: 'admin@forobeta.com', subject: 'Se solicita - Ayuda - Nueva respuesta al tema seguido', body: 'respondió' });
+  assert.equal(reply.draftable, false);
+  assert.equal(reply.activity, true);
+  const robot = classifyEmail({ ...base, from: 'notifications@somewhere.example', subject: 'Your invoice', body: 'hello' });
+  assert.equal(robot.draftable, false);
+});
+
+test('links in snippets are reduced to their host so one-time tokens never reach Telegram', () => {
+  const s = redactSnippet('confirm: https://mail-settings.google.com/mail/vf-ANGjdJ9gfBQ29NUkCUUDqkaGARuaC4M done', 'client');
+  assert.ok(!s.includes('ANGjdJ9'));
+  assert.ok(s.includes('mail-settings.google.com'));
+});

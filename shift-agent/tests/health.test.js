@@ -97,3 +97,11 @@ test('the HF space wake ping goes through the health fetch', async () => {
   assert.equal(results.find((r) => r.service === 'hf_space').status, 'ok');
   assert.equal(results.find((r) => r.service === 'email_sending').status, 'ok');
 });
+
+test('GitHub API rate limiting (403) is not an outage when the repo page answers', async () => {
+  const run = (map) => runHealthChecks({}, new FakeHealthStore(), { fetch: fakeFetchFor(map) });
+  const limited = await run({ ...ALL_OK, 'api.github.com': 403, 'github.com/md1god': 200 });
+  assert.equal(limited.find((r) => r.service === 'github').status, 'ok');
+  const down = await run({ ...ALL_OK, 'api.github.com': 403, 'github.com/md1god': 503 });
+  assert.equal(down.find((r) => r.service === 'github').status, 'bad');
+});

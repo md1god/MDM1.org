@@ -159,9 +159,13 @@ const PLATFORM_DOMAINS = [
   'workana.com', 'freelancer.com', 'codeur.com', 'peopleperhour.com',
   'forobeta.com', 'fiverr.com', 'upwork.com', 'github.com',
 ];
-const SECURITY_RE = /(verification code|security code|confirm your identity|sign-?in attempt|password reset|reset your password|your code is|código de verificación|code de vérification|رمز التحقق|كود التحقق|رمز التأكيد|محاولة تسجيل دخول|تسجيل دخول جديد|استعادة كلمة المرور|تأكيد هويتك|تنبيه أمني)/i;
+const SECURITY_RE = /(forwarding confirmation|confirm the request|click the link below to confirm|automatically forward mail|verification code|security code|confirm your identity|sign-?in attempt|password reset|reset your password|your code is|código de verificación|code de vérification|رمز التحقق|كود التحقق|رمز التأكيد|محاولة تسجيل دخول|تسجيل دخول جديد|استعادة كلمة المرور|تأكيد هويتك|تنبيه أمني)/i;
 const NEWSLETTER_RE = /(unsubscribe|إلغاء الاشتراك|النشرة البريدية|newsletter|weekly digest|deal of the day|promoci[oó]n|oferta especial|خصم\s*\d|خصم\s*حتى)/i;
 const BULK_LOCALPART = /^(news|newsletter|marketing|promo|promotions|deals|digest|updates|no-?reply.*news)/i;
+/* Robots: never a client, never worth a draft or an approval card. */
+const AUTOMATED_LOCALPART = /^(no-?reply|do-?not-?reply|donotreply|notifications?|notify|mailer-daemon|postmaster|bounce|bounces|forwarding.*|alerts?|info-noreply|.*-noreply|.*-no-reply)$/i;
+/* A platform mail worth a one-line heads-up (someone answered us) but never a draft. */
+const PLATFORM_ACTIVITY_RE = /(respondi[oó]|nueva respuesta|new reply|replied|new message|nuevo mensaje|nouveau message|a répondu|رد على|رسالة جديدة|you received a proposal|hired you|invitation to)/i;
 
 export function classifyEmail(msg) {
   const subject = String(msg.subject || '');
@@ -177,10 +181,15 @@ export function classifyEmail(msg) {
   }
   const platform = PLATFORM_DOMAINS.some((d) => domain === d || domain.endsWith('.' + d)) ||
     /(workana|freelancer|codeur|peopleperhour|forobeta|fiverr|upwork)/i.test(subject);
-  if (platform) {
-    return { category: 'platform', lang, score, draftable: score >= 2 };
-  }
   const localPart = from.split('@')[0] || '';
+  if (platform) {
+    /* Marketing/profile nudges from platforms are noise; replying to a platform robot
+       makes no sense, so a platform mail is never drafted. Real activity is announced. */
+    return { category: 'platform', lang, score, draftable: false, activity: PLATFORM_ACTIVITY_RE.test(subject) };
+  }
+  if (AUTOMATED_LOCALPART.test(localPart)) {
+    return { category: 'newsletter', lang, score, draftable: false };
+  }
   if (msg.listUnsubscribe || NEWSLETTER_RE.test(subject) || BULK_LOCALPART.test(localPart)) {
     return { category: 'newsletter', lang, score, draftable: false };
   }
@@ -197,6 +206,10 @@ export function redactSnippet(text, category) {
   if (category === 'security') return ''; // never keep security bodies at all
   let s = collapse(text);
   s = s.replace(/\b\d{4,}\b/g, '•••'); // verification codes and long numbers
+  s = s.replace(/https?:\/\/[^\s)>\]]+/gi, (u) => {
+    const m = /^https?:\/\/([^\/?#\s]+)/i.exec(u);
+    return m ? '[رابط ' + m[1] + ']' : '[رابط]'; // links can carry one-time tokens
+  });
   s = s.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[بريد]');
   return s.slice(0, SNIPPET_CHARS);
 }
@@ -293,6 +306,15 @@ export async function processEmail(msg, deps = {}) {
         `من: ${escapeHtml(msg.from || '?')}`,
         `الموضوع: ${escapeHtml(safeSubject || '(بدون موضوع)')}`,
         'لم يُحفظ محتوى الرسالة (قد تحمل أكواد تحقق). افتح بريدك لمراجعتها مباشرة.',
+      ].join('\n');
+      const r = await notify(text, []);
+      notified = !!(r && r.ok);
+    } else if (cls.category === 'platform' && cls.activity) {
+      const text = [
+        '<b>📥 نشاط على منصة</b>',
+        `من: ${escapeHtml(msg.fromName || msg.from || '?')}`,
+        `الموضوع: ${escapeHtml(msg.subject || '(بدون موضوع)')}`,
+        'لا مسودة رد (إشعار آلي). افتح المنصة للاطلاع.',
       ].join('\n');
       const r = await notify(text, []);
       notified = !!(r && r.ok);
