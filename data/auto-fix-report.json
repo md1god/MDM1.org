@@ -1,30 +1,8 @@
 {
- "updated": "2026-12-16T18:20:04+00:00",
+ "updated": "2026-12-17T14:35:47+00:00",
  "mode": "write",
- "files_scanned": 1309,
- "files_changed": 3,
- "fixes": {
-  "img-alt": 1,
-  "canonical": 2
- },
- "files": [
-  {
-   "path": "pages/722.html",
-   "fixes": [
-    "img-alt"
-   ]
-  },
-  {
-   "path": "pages/921.html",
-   "fixes": [
-    "canonical"
-   ]
-  },
-  {
-   "path": "pages/922.html",
-   "fixes": [
-    "canonical"
-   ]
-  }
- ]
+ "files_scanned": 1310,
+ "files_changed": 0,
+ "fixes": {},
+ "files": []
 }
