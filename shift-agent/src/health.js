@@ -98,9 +98,17 @@ export async function runHealthChecks(env, store, deps = {}) {
 
   /* GitHub repository */
   {
-    const r = await probe(fetchImpl, GITHUB_REPO, { headers: { accept: 'application/vnd.github+json', 'user-agent': 'MDM1HealthCheck' } });
+    const headers = { accept: 'application/vnd.github+json', 'user-agent': 'MDM1HealthCheck' };
+    if (env && env.GITHUB_TOKEN) headers.authorization = 'Bearer ' + env.GITHUB_TOKEN;
+    const r = await probe(fetchImpl, GITHUB_REPO, { headers });
     if (r.status === 200) push('github', 'ok', 'repository API HTTP 200', '');
-    else push('github', 'bad', 'HTTP ' + r.status, 'تحقق من حالة GitHub: https://www.githubstatus.com');
+    else if (r.status === 403 || r.status === 429) {
+      /* Unauthenticated API calls from shared Cloudflare IPs are rate limited (403/429):
+         that is not an outage. Confirm with the public repo page before alarming. */
+      const page = await probe(fetchImpl, 'https://github.com/md1god/MDM1.org', { headers: { 'user-agent': 'MDM1HealthCheck' }, redirect: 'follow' });
+      if (page.status === 200) push('github', 'ok', 'repo page HTTP 200 (API rate-limited without a token)', '');
+      else push('github', 'bad', 'API HTTP ' + r.status + ', repo page HTTP ' + page.status, 'تحقق من حالة GitHub: https://www.githubstatus.com');
+    } else push('github', 'bad', 'HTTP ' + r.status, 'تحقق من حالة GitHub: https://www.githubstatus.com');
   }
 
   /* This Worker's own D1 + queue */
