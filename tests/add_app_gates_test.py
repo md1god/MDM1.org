@@ -98,6 +98,13 @@ class AddAppGatesTest(unittest.TestCase):
                        originality_statement="Original clean-room build from a behavior spec only; no code, text, UI or assets were copied from the studied product page.")
         self.assertFalse(rejected(ok))
 
+    def test_literal_backslash_n_is_auto_repaired_before_the_gate(self):
+        import trend_pages as T
+        fixed = T.repair_literal_newlines("a.split('\\\\n'); b.join(\"\\\\n\")")
+        self.assertNotIn("\\\\n", fixed)
+        self.assertIn("split('\\n')", fixed)
+        self.assertIn('join("\\n")', fixed)
+
 
 if __name__ == "__main__":
     unittest.main()

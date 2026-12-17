@@ -193,7 +193,16 @@ def lang_label_problem(spec):
     return ("do not label the product as Arabic ('%s'): it is a global product for every visitor, write it as a normal international page" % m.group(0)) if m else ""
 
 
+def repair_literal_newlines(js):
+    """Models often emit join('\\n') / split('\\n') (two backslashes), which prints a
+    literal \\n. The quality gate rejects that; instead of failing the whole run we
+    repair exactly that pattern to a real newline escape before validating."""
+    return re.sub(r"((?:join|split)\(\s*['\"])\\\\n(['\"]\s*\))", lambda m: m.group(1) + "\\n" + m.group(2), js)
+
+
 def validate(r, cands, d):
+    if isinstance(r.get("script_js"), str):
+        r["script_js"] = repair_literal_newlines(r["script_js"])
     c = next((x for x in cands if x["id"] == r.get("pick")), None)
     def bad(why):
         global LAST_REASON
