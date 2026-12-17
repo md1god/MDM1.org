@@ -2,12 +2,27 @@
 
 ## 2026-12-17
 
-- **التاريخ:** 2026-12-13
-  **الطلب:** Recherche freelance WordPress / OVHcloud – Maintenance et gestion d'un plateforme (صيانة WordPress/OVHcloud، تحديثات، أمان، نسخ احتياطي، تعديلات محتوى)
-  **الرابط:** https://www.codeur.com/projects/494450-recherche-freelance-wordpress-ovhcloud-maintenance-et-gestion-d-un
-  **الميزانية:** 200 à 500 €/jour (مذكورة؛ يفضّل فورفيه شهري/سنوي)
+- **التاريخ:** 2026-12-17
+  **الطلب:** Titre : Réparer le Visual Builder de Divi qui ne se charge plus (WordPress/WooCommerce، Divi Builder لا يحمّل بعد التحديث)
+  **الرابط:** https://www.codeur.com/projects/494624-titre-reparer-le-visual-builder-de-divi-qui-ne-se-charge-plus
+  **الميزانية:** 50 à 100 € (ضمن «أقل من 500 €»)
   **كيفية التقديم:** زر «Faire une offre» على Codeur.com؛ يتطلب حساب prestataire مجاني والتواصل داخل المنصة (لا يوجد اتصال مباشر عام مذكور).
-  **مسودة عرض:** Bonjour, je peux reprendre la maintenance de votre plateforme WordPress sur OVHcloud : mises à jour, sécurité, sauvegardes/restauration, gestion des accès clients et petites modifications de contenu avec reporting clair. Mes services commencent à 49$ : https://mdm1.org/services/
+  **مسودة عرض:** Bonjour, je peux diagnostiquer rapidement le conflit Divi/WooCommerce (plugin, thème, PHP/JS, cache/Cloudflare) et rétablir le Visual Builder sans perte de contenu ni réglages, avec un bref compte rendu de la cause. Mes services commencent à 49$ : https://mdm1.org/services/
+
+- **التاريخ:** 2026-12-17
+  **الطلب:** Développement et débogage de sites web (موقع بطيء، عناصر لا تُحمّل، مشاكل إعادة توجيه)
+  **الرابط:** https://www.codeur.com/projects/494616-developpement-et-debogage-de-sites-web
+  **الميزانية:** أقل من 500 € (مذكورة)
+  **كيفية التقديم:** زر «Faire une offre» على Codeur.com؛ يتطلب حساب prestataire مجاني والتواصل داخل المنصة (لا يوجد اتصال مباشر عام مذكور).
+  **مسودة عرض:** Bonjour, je peux auditer votre site pour corriger la lenteur, les ressources qui ne se chargent pas et les redirections défaillantes, puis tester le tout sur desktop/mobile avec un rapport clair des correctifs. Mes services commencent à 49$ : https://mdm1.org/services/
+
+- **التاريخ:** 2026-12-17
+  **الطلب:** Upgrade PHP Prestashop (ترقية/إصلاح تعارضات Prestashop بعد تغيير PHP + نقل دفع Mollie إلى Stripe)
+  **الرابط:** https://www.codeur.com/projects/494619-upgrade-php-prestashop
+  **الميزانية:** أقل من 500 € (مذكورة)
+  **كيفية التقديم:** زر «Faire une offre» على Codeur.com؛ يتطلب حساب prestataire مجاني والتواصل داخل المنصة (لا يوجد اتصال مباشر عام مذكور).
+  **مسودة عرض:** Bonjour, je peux corriger les incompatibilités Prestashop liées au passage PHP, proposer/faire la migration de version en toute sécurité (sauvegarde + tests) et vous accompagner sur le passage Mollie vers Stripe avec deux options chiffrées. Mes services commencent à 49$ : https://mdm1.org/services/
+
 
 - **التاريخ:** 2026-12-11
   **الطلب:** Migration de site WordPress (نقل موقع WordPress، تأمين، RGPD/كوكيز، إعادة توجيه SEO، تبديل الدومين)
