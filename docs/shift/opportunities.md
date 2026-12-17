@@ -1,5 +1,42 @@
 # Opportunities
 
+## 2026-12-17
+
+- **التاريخ:** 2026-12-13
+  **الطلب:** Recherche freelance WordPress / OVHcloud – Maintenance et gestion d'un plateforme (صيانة WordPress/OVHcloud، تحديثات، أمان، نسخ احتياطي، تعديلات محتوى)
+  **الرابط:** https://www.codeur.com/projects/494450-recherche-freelance-wordpress-ovhcloud-maintenance-et-gestion-d-un
+  **الميزانية:** 200 à 500 €/jour (مذكورة؛ يفضّل فورفيه شهري/سنوي)
+  **كيفية التقديم:** زر «Faire une offre» على Codeur.com؛ يتطلب حساب prestataire مجاني والتواصل داخل المنصة (لا يوجد اتصال مباشر عام مذكور).
+  **مسودة عرض:** Bonjour, je peux reprendre la maintenance de votre plateforme WordPress sur OVHcloud : mises à jour, sécurité, sauvegardes/restauration, gestion des accès clients et petites modifications de contenu avec reporting clair. Mes services commencent à 49$ : https://mdm1.org/services/
+
+- **التاريخ:** 2026-12-11
+  **الطلب:** Migration de site WordPress (نقل موقع WordPress، تأمين، RGPD/كوكيز، إعادة توجيه SEO، تبديل الدومين)
+  **الرابط:** https://www.codeur.com/projects/494320-migration-de-site-wordpress
+  **الميزانية:** أقل من 500 € (مذكورة)
+  **كيفية التقديم:** زر «Faire une offre» على Codeur.com؛ يتطلب حساب prestataire مجاني والتواصل داخل المنصة (لا يوجد اتصال مباشر عام مذكور).
+  **مسودة عرض:** Bonjour, je peux gérer la migration WordPress (hébergement, import, SSL/2FA/sauvegardes), la mise en conformité cookies/RGPD des formulaires et les redirections 301 pour préserver le SEO, avec bascule planifiée sans coupure. Mes services commencent à 49$ : https://mdm1.org/services/
+
+- **التاريخ:** 2026-12-13
+  **الطلب:** Bascule d’un site par un autre sur le même nom de domaine (استبدال موقع قديم بموقع WordPress جاهز على نفس الدومين مع نسخ احتياطي)
+  **الرابط:** https://www.codeur.com/projects/494442-bascule-d-un-site-par-un-autre-sur-le-meme-nom-de-domaine
+  **الميزانية:** أقل من 200 €/jour (مذكورة)
+  **كيفية التقديم:** زر «Faire une offre» على Codeur.com؛ يتطلب حساب prestataire مجاني والتواصل داخل المنصة (لا يوجد اتصال مباشر عام مذكور).
+  **مسودة عرض:** Bonjour, je peux gérer la bascule en toute sécurité sur o2switch : sauvegarde complète de l'ancien site, mise en place du nouveau WordPress sur le domaine principal, vérifications DNS/SSL et tests finaux. Mes services commencent à 49$ : https://mdm1.org/services/
+
+- **التاريخ:** 2026-12-11
+  **الطلب:** Solucionar error critico de plugin Metform en Wordpress (إصلاح خطأ حرج في إضافة MetForm على ووردبريس)
+  **الرابط:** https://www.workana.com/pt/job/solucionar-error-critico-de-plugin-metform-en-wordpress
+  **الميزانية:** غير مذكورة
+  **كيفية التقديم:** إرسال عرض عبر صفحة المشروع على Workana؛ يتطلب حساب Workana والتقديم/التواصل داخل المنصة.
+  **مسودة عرض:** Olá, posso diagnosticar o erro crítico do MetForm (conflito com tema/plugin/PHP 8.2), aplicar correção segura, testar formulários e deixar o site estável novamente. Meus serviços começam em $49: https://mdm1.org/services/
+
+- **التاريخ:** 2026-12-09
+  **الطلب:** Atualizacao e ajustes em one page site em Wordpress (تحديث محتوى وتعديلات صغيرة لموقع ووردبريس من صفحة واحدة)
+  **الرابط:** https://www.workana.com/en/job/atualizacao-e-ajustes-em-one-page-site-em-wordpress
+  **الميزانية:** غير مذكورة
+  **كيفية التقديم:** إرسال عرض عبر صفحة المشروع على Workana؛ يتطلب حساب Workana والتقديم/التواصل داخل المنصة.
+  **مسودة عرض:** Olá, posso atualizar conteúdo e fazer ajustes estruturais/visuais no seu site one-page em WordPress, corrigir inconsistências, garantir responsividade e melhorar o desempenho. Meus serviços começam em $49: https://mdm1.org/services/
+
 ## 2026-12-16
 
 - **التاريخ:** 2026-12-16
