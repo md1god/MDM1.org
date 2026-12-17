@@ -10,8 +10,7 @@ on:
         description: 'app slug (empty = newest app in data/apps.json)'
         type: string
         default: ''
-  schedule:
-    - cron: '23 6 * * 4'   # every Thursday, one video
+  # Scheduled runs disabled 2026-12-17 (owner: the videos were poor quality). Manual only.
 
 permissions:
   contents: read

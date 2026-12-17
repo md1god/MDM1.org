@@ -250,6 +250,8 @@ def main():
     try: a = json.loads(raw)
     except ValueError: reject("invalid json")
     data = json.load(open("data/apps.json", encoding="utf-8")) if os.path.exists("data/apps.json") else {"apps": []}
+    if isinstance(a, dict) and isinstance(a.get("script_js"), str):
+        a["script_js"] = T.repair_literal_newlines(a["script_js"])
     validate(a, {x["slug"] for x in data["apps"]})
     T.wr(f"apps/{a['slug']}.html", page(a))
     data["apps"].append({"slug": a["slug"], "title": a["title"], "h1": a["h1"], "description": a["description"], "date": D})
