@@ -10,8 +10,10 @@ Pipeline (runs in GitHub Actions, see .github/workflows/promo-video.yml):
 `--plan-only` prints the scene plan and captions as JSON using only the standard
 library, so it works (and is tested) on a machine without ffmpeg, edge-tts or a browser.
 
-Uploading is not automated: vidIQ has no public upload API, so the mp4 and the
-captions are artifacts the owner posts to TikTok / Instagram / Threads.
+DISABLED by owner decision 2026-12-17: no scheduled workflow, and media rendering
+now requires the explicit env `ALLOW_PROMO_VIDEO=1`. `--plan-only` remains available
+for text review. Uploading was never automated: the mp4 and captions are artifacts
+the owner would post manually to TikTok / Instagram / Threads.
 """
 import argparse
 import json
@@ -248,6 +250,12 @@ def main(argv=None):
     if args.plan_only:
         print(json.dumps({"slug": slug, "facts": facts, "scenes": scenes, "captions": caps}, ensure_ascii=False, indent=1))
         return 0
+
+    # Owner decision 2026-12-17: the auto videos were poor quality. There is no
+    # scheduled publishing and media generation needs an explicit human opt-in.
+    if os.environ.get("ALLOW_PROMO_VIDEO") != "1":
+        print("::error::promo video generation is disabled; owner approval required (ALLOW_PROMO_VIDEO=1)", file=sys.stderr)
+        return 3
 
     out = Path(args.outdir or tempfile.mkdtemp(prefix="promo-"))
     out.mkdir(parents=True, exist_ok=True)

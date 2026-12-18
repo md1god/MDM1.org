@@ -145,7 +145,7 @@ PROMPT = """أنت مسوّق محترف لموقع mdm1.org. اكتب حزمة 
 - منشور ريدت للبروفايل الشخصي فقط (u/mdm111000000): بلا استهداف لمجتمعات الآخرين وبلا إلحاح.
 - نص X لا يزيد عن 230 حرفاً.
 - أعد JSON فقط بهذا الشكل:
-{{"x":"","linkedin":"","facebook":"","telegram":"","instagram":"","github":"","reddit":"","tiktok":{{"caption":"","hashtags":["",""],"script":"سكربت فيديو 20-30 ثانية: جملة افتتاحية، 3 نقاط، دعوة للفعل"}},"offer":"عرض خدمة: إعداد مخصص للمنتج باسم نشاط العميل + تركيب + تدريب + دعم، بدون ادعاء اشتراك SaaS","outreach":"رسالة تواصل قصيرة لصاحب نشاط محتمل"}}
+{{"x":"","linkedin":"","facebook":"","telegram":"","instagram":"","github":"","reddit":"","tiktok":{{"caption":"","hashtags":["",""]}},"offer":"عرض خدمة: إعداد مخصص للمنتج باسم نشاط العميل + تركيب + تدريب + دعم، بدون ادعاء اشتراك SaaS","outreach":"رسالة تواصل قصيرة لصاحب نشاط محتمل"}}
 """
 
 REQUIRED = ["x", "linkedin", "facebook", "telegram", "instagram", "github", "offer", "outreach"]
@@ -164,7 +164,7 @@ def template_posts(facts):
         "instagram": "%s\n\n%s\n\n#mdm1" % (t, short),
         "github": "%s\n\n%s\n\nجرّبه مجاناً على mdm1.org." % (t, d),
         "reddit": "%s\n\n%s" % (t, short),
-        "tiktok": {"caption": "%s — %s" % (t, short[:120]), "hashtags": ["#mdm1", "#أدوات"], "script": "افتتاحية: هل تحتاج %s؟ ثم اعرض 3 مزايا من الصفحة ثم ادعُ المشاهد لزيارة الرابط." % t},
+        "tiktok": {"caption": "%s — %s" % (t, short[:120]), "hashtags": ["#mdm1", "#أدوات"]},
         "offer": "إعداد مخصص لـ«%s» باسم نشاطك وشعارك مع التركيب والتدريب والدعم." % t,
         "outreach": "مرحباً، لدينا أداة «%s» تعمل مباشرة في المتصفح. يمكنني إعدادها لنشاطك وتدريبك عليها. هل يناسبك عرض سريع؟" % t,
     }
@@ -208,7 +208,7 @@ def clean(p, facts):
     out["reddit"] = scrub_claims(str(p.get("reddit") or template_posts(facts)["reddit"]).strip())
     tt = p["tiktok"]
     tags = [("#" + str(h).lstrip("#")).replace(" ", "") for h in (tt.get("hashtags") or []) if str(h).strip()][:8]
-    out["tiktok"] = {"caption": scrub_claims(tt["caption"].strip()) + "\n" + site + "\n" + SITE2, "hashtags": tags, "script": scrub_claims(str(tt.get("script") or "").strip()), "link": link}
+    out["tiktok"] = {"caption": scrub_claims(tt["caption"].strip()) + "\n" + site + "\n" + SITE2, "hashtags": tags, "link": link}
     return out
 
 
@@ -242,9 +242,9 @@ def telegram(chat, text):
 def pack_text(item):
     p = item["posts"]
     return ("📣 حزمة نشر اليوم — %s\n%s\n\n"
-            "𝕏:\n%s\n\nلينكدإن:\n%s\n\nفيسبوك:\n%s\n\nإنستجرام:\n%s\n\nتيك توك (وصف):\n%s %s\n\nسكربت الفيديو:\n%s\n\nعرض خدمة:\n%s\n\nرسالة تواصل:\n%s\n\n🖼 صورة المنشور:\n%s") % (
+            "𝕏:\n%s\n\nلينكدإن:\n%s\n\nفيسبوك:\n%s\n\nإنستجرام:\n%s\n\nتيك توك (وصف):\n%s %s\n\nعرض خدمة:\n%s\n\nرسالة تواصل:\n%s\n\n🖼 صورة المنشور:\n%s") % (
         item["title"], item["url"], p["x"], p["linkedin"], p["facebook"], p["instagram"],
-        p["tiktok"]["caption"], " ".join(p["tiktok"]["hashtags"]), p["tiktok"]["script"], item["offer"], item["outreach"],
+        p["tiktok"]["caption"], " ".join(p["tiktok"]["hashtags"]), item["offer"], item["outreach"],
         item.get("image") or (SITE + "/images/og-card.jpg"))
 
 

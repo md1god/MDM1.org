@@ -54,6 +54,18 @@ class PromoVideo(unittest.TestCase):
         self.assertEqual(r.returncode, 2)
         self.assertIn("no app page", r.stderr)
 
+    def test_media_rendering_requires_explicit_owner_opt_in(self):
+        old = os.environ.pop("ALLOW_PROMO_VIDEO", None)
+        try:
+            r = subprocess.run([sys.executable, "-X", "utf8", str(ROOT / "scripts" / "promo_video.py"),
+                                "--slug", "image-format-converter"],
+                               capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(r.returncode, 3)
+            self.assertIn("owner approval required", r.stderr)
+        finally:
+            if old is not None:
+                os.environ["ALLOW_PROMO_VIDEO"] = old
+
 
 if __name__ == "__main__":
     unittest.main()
