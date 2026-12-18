@@ -220,7 +220,11 @@
       if (!family) reasons.push('unknown-family');
       if (p && (typeof options.isAllowed === 'function' ? !options.isAllowed(p) :
           !(p.consentSendData || /^local/.test(p.type || '') || isLocalEndpoint(p.baseUrl)))) reasons.push('consent-required');
-      if (p && p.baseUrl && p.model) identity = clean(p.baseUrl, 500).replace(new RegExp('/+ + '|' + clean(p.model, 300).toLowerCase();
+      if (p && p.baseUrl && p.model) {
+        var endpoint = clean(p.baseUrl, 500).toLowerCase();
+        while (endpoint.charAt(endpoint.length - 1) === '/') endpoint = endpoint.slice(0, -1);
+        identity = endpoint + '|' + clean(p.model, 300).toLowerCase();
+      }
       if (!reasons.length && seenFamilies[family]) reasons.push('duplicate-family');
       if (!reasons.length && seenModels[identity]) reasons.push('duplicate-model');
       var accepted = reasons.length === 0;
