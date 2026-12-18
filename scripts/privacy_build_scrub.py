@@ -88,6 +88,7 @@ class _PrivacyHTMLParser(HTMLParser):
         self.script_start: str | None = None
         self.script_src = ''
         self.script_parts: list[str] = []
+        self.svg_depth = 0   # >0 while inside <svg>, where `<tag/>` is real self-closing syntax
 
     @staticmethod
     def _attrs(attrs):
@@ -102,6 +103,9 @@ class _PrivacyHTMLParser(HTMLParser):
             if tag == self.skip_tag:
                 self.skip_depth += 1
             return
+
+        if tag == 'svg':
+            self.svg_depth += 1
 
         if tag == 'script':
             self.script_src = values.get('src', '')
@@ -166,9 +170,13 @@ class _PrivacyHTMLParser(HTMLParser):
 
     def handle_startendtag(self, tag, attrs):
         tag = tag.lower()
+        inside_svg = self.svg_depth > 0 and tag != 'svg'
         self.handle_starttag(tag, attrs)
-        if tag not in VOID_TAGS:
-            self.handle_endtag(tag)
+        # Inside <svg>, `<circle .../>` is already complete. Adding `</circle>` mangled inline SVG art
+        # (e.g. the pyramids backdrop of the racing game). Skipped (removed) elements still need their end handled.
+        if tag in VOID_TAGS or (inside_svg and not self.skip_tag and self.script_start is None):
+            return
+        self.handle_endtag(tag)
 
     def handle_endtag(self, tag):
         tag = tag.lower()
@@ -179,6 +187,9 @@ class _PrivacyHTMLParser(HTMLParser):
                     self.skip_tag = None
                     self.skip_depth = 0
             return
+
+        if tag == 'svg' and self.svg_depth > 0:
+            self.svg_depth -= 1
 
         if tag == 'script' and self.script_start is not None:
             body = ''.join(self.script_parts)

@@ -81,6 +81,10 @@ jobs:
               if not noindex and str(page) != '404.html':
                   required['canonical'] = r'<link\b[^>]*\brel=["\']canonical["\']'
                   required['og:url'] = r'<meta\b[^>]*property=["\']og:url["\']'
+              if has(r'<meta\b[^>]*name=["\']mdm1-standalone["\']'):
+                  # full-screen games opt out of the site overlays (menu, polish, music, sign-in)
+                  required.pop('pro-polish css', None)
+                  required.pop('pro-polish js', None)
               absent = [name for name, pattern in required.items() if not has(pattern)]
               if absent:
                   missing.append(str(page) + ' (' + ', '.join(absent) + ')')
