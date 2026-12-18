@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-18T12:16:48Z",
+  "generated_at": "2026-12-18T21:43:47Z",
   "note": "قراءة فقط: لا تعديل ولا نشر. يجمعها workflow بصلاحية قراءة ويقرأها المكتب من هذا الملف.",
   "repos": [
     {
@@ -7,26 +7,26 @@
       "label": "MDM1.org (الموقع + Office)",
       "archived": false,
       "default_branch": "main",
-      "open_issues_count": 3,
-      "pushed_at": "2026-12-18T11:25:21Z",
+      "open_issues_count": 2,
+      "pushed_at": "2026-12-18T20:56:01Z",
       "runs": [
         {
           "name": "GitHub Repository Monitor",
           "status": "completed",
           "conclusion": "success",
-          "created_at": "2026-12-18T11:25:31Z"
+          "created_at": "2026-12-18T20:58:28Z"
         },
         {
-          "name": "🛡️ Auto-fix alerts and failures",
+          "name": "Smoke test all apps",
           "status": "completed",
-          "conclusion": "skipped",
-          "created_at": "2026-12-18T11:25:28Z"
+          "conclusion": "action_required",
+          "created_at": "2026-12-18T20:56:02Z"
         },
         {
-          "name": "Push on main",
+          "name": "PR #652",
           "status": "completed",
           "conclusion": "success",
-          "created_at": "2026-12-18T11:25:24Z"
+          "created_at": "2026-12-18T20:56:00Z"
         }
       ]
     },
@@ -36,25 +36,25 @@
       "archived": false,
       "default_branch": "main",
       "open_issues_count": 0,
-      "pushed_at": "2026-12-18T10:59:17Z",
+      "pushed_at": "2026-12-18T19:31:23Z",
       "runs": [
         {
           "name": "Publish",
           "status": "completed",
           "conclusion": "success",
-          "created_at": "2026-12-18T11:41:00Z"
+          "created_at": "2026-12-18T21:21:17Z"
         },
         {
           "name": "Master Pipeline",
           "status": "completed",
           "conclusion": "success",
-          "created_at": "2026-12-18T11:40:11Z"
+          "created_at": "2026-12-18T21:20:30Z"
         },
         {
           "name": "Auto merge ready pull requests",
           "status": "completed",
           "conclusion": "success",
-          "created_at": "2026-12-18T11:16:10Z"
+          "created_at": "2026-12-18T21:01:25Z"
         }
       ]
     },
@@ -67,22 +67,22 @@
       "pushed_at": "2026-12-16T13:50:17Z",
       "runs": [
         {
-          "name": "github_actions in /. - Update #1800887430",
+          "name": "Watchdog",
           "status": "completed",
           "conclusion": "success",
-          "created_at": "2026-12-18T11:06:47Z"
+          "created_at": "2026-12-18T18:35:06Z"
+        },
+        {
+          "name": "Content Check",
+          "status": "completed",
+          "conclusion": "success",
+          "created_at": "2026-12-18T14:49:47Z"
         },
         {
           "name": "Watchdog",
           "status": "completed",
           "conclusion": "success",
-          "created_at": "2026-12-18T06:08:47Z"
-        },
-        {
-          "name": "Watchdog",
-          "status": "completed",
-          "conclusion": "success",
-          "created_at": "2026-12-18T00:08:04Z"
+          "created_at": "2026-12-18T13:35:02Z"
         }
       ]
     }
