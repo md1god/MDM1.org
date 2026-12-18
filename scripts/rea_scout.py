@@ -176,7 +176,10 @@ def report():
         if o[0] == "built":
             lines.append(("✅ بُني «%s» وسُلّم إلى مسار " % o[2] + ("add-app" if o[1] == "app" else "trend-pages") + " للنشر") if rd("/tmp/dispatched.txt") else "⚠️ بُني «%s» لكن فشل تسليمه للنشر" % o[2])
             lines.append("ملاحظة: النشر الفعلي يؤكده تشغيل المسار الثاني (فحص المتصفح قد يرفض الصفحة).")
-        else: lines.append("❌ لم يُبنَ شيء: " + (o[1] if len(o) > 1 else "غير معروف"))
+        else:
+            why = o[1] if len(o) > 1 else "غير معروف"
+            lines.append("❌ لم يُبنَ شيء: " + why)
+            lines.append("البديل: أعد التشغيل بمنتج واضح في /tmp/target.json، أو اختر منتجًا آخر من البوابة، أو راجع لوج خطوة البناء قبل المحاولة التالية.")
     else: lines.append("❌ لم يُختر منتج اليوم (فشل نداء النموذج). " + (("السبب: " + rd("/tmp/pick-error.txt")) if rd("/tmp/pick-error.txt") else "راجع لوج الخطوة 1."))
     tg_send("\n".join(lines))
 

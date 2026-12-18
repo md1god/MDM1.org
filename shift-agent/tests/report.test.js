@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildDailyReport, missingSecrets, sameSecret } from '../src/index.js';
+import { buildDailyReport, missingSecrets, sameSecret, sourceErrors } from '../src/index.js';
 import { parseCallback, verdictKeyboard, escapeHtml } from '../src/telegram.js';
 
 const now = new Date('2026-12-16T09:00:00Z');
@@ -24,6 +24,25 @@ test('the report lists at most three leads and escapes their text', () => {
   assert.ok(report.text.includes('Lead 3'));
   assert.ok(!report.text.includes('Lead 4'), 'only the top three are listed');
   assert.equal(report.keyboard.length, 3);
+});
+
+test('a foreign-currency budget also shows its USD equivalent', () => {
+  const leads = [{ id: 'b'.repeat(16), source: 'forobeta', title: 'Lead', url: 'https://forobeta.com/temas/x/', status: 'queued', budget: { amount: 5000, currency: 'EGP' } }];
+  const report = buildDailyReport({ stats: { leads: 1, queued: 1, posted: 0, sites: 0 }, leads, runs: [], now });
+  assert.ok(report.text.includes('EGP 5000'));
+  assert.ok(report.text.includes('≈ 100 USD'));
+});
+
+test('reddit 403/invalid-json noise is hidden and errors are deduped', () => {
+  assert.deepEqual(sourceErrors([
+    'reddit: reddit blocked: forhire: 403; freelance_forhire: 403',
+    'reddit: invalid json',
+    'codeur: 500',
+    'codeur: 500',
+  ]), ['codeur: 500']);
+  const report = buildDailyReport({ stats: { leads: 0, queued: 0, posted: 0, sites: 0 }, leads: [],
+    runs: [{ errors: ['reddit: reddit blocked: forhire: 403'] }], now });
+  assert.ok(!report.text.includes('مصادر تعذّر قراءتها'), 'no noise line when nothing real failed');
 });
 
 test('callback data is strict and short enough for Telegram', () => {

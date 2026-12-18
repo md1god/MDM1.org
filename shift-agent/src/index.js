@@ -16,7 +16,7 @@ import { checkSite, checkText, alertText, subscribe, sendVerification, sendEmail
 import { sendMessage, answerCallback, verdictKeyboard, parseCallback, escapeHtml, telegramConfigured, telegramNotify } from './telegram.js';
 import { parseRawEmail, processEmail, replySubjectOf } from './email.js';
 import { healthTick, runHealthChecks } from './health.js';
-import { nextCheckVerdict, siteStatusLabel, toIsoDay, hostFromUrl, collapse, tagsToText } from './util.js';
+import { nextCheckVerdict, siteStatusLabel, toIsoDay, hostFromUrl, collapse, tagsToText, usdApprox } from './util.js';
 
 const ALLOWED_ORIGINS = new Set(['https://mdm1.org', 'https://www.mdm1.org']);
 const MAX_BODY = 64 * 1024;
@@ -86,9 +86,32 @@ async function runScout(env, store) {
 }
 
 function leadLine(lead, index) {
-  const budget = lead.budget ? ` · ${lead.budget.currency || 'USD'} ${lead.budget.amount}` : '';
+  let budget = '';
+  if (lead.budget) {
+    const currency = String(lead.budget.currency || 'USD').toUpperCase();
+    const usd = usdApprox(lead.budget);
+    budget = ` · ${currency} ${lead.budget.amount}` + (usd != null && currency !== 'USD' ? ` (≈ ${usd} USD)` : '');
+  }
   const status = lead.status === 'queued' ? 'جاهزة للنشر' : lead.status === 'needs_owner' ? 'تحتاج قرارك' : 'مسودة';
   return `${index}. <a href="${escapeHtml(lead.url)}">${escapeHtml(collapse(lead.title).slice(0, 90))}</a>\n   ${escapeHtml(lead.source)}${escapeHtml(budget)} · ${status}`;
+}
+
+/* Reddit answers 403 to datacenter IPs and can return an HTML "invalid json"
+ * page: expected noise, not a broken source. Dedupe everything else too. */
+export function sourceErrors(errors) {
+  const list = Array.isArray(errors) ? errors : String(errors || '').split(/\n|;\s*/);
+  const seen = new Set();
+  const out = [];
+  for (const raw of list) {
+    const text = collapse(String(raw || '')).trim();
+    if (!text) continue;
+    if (/reddit/i.test(text) && /403|invalid json|blocked/i.test(text)) continue;
+    const key = text.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(text);
+  }
+  return out;
 }
 
 export function buildDailyReport({ stats, leads, runs, now = new Date() }) {
@@ -107,8 +130,9 @@ export function buildDailyReport({ stats, leads, runs, now = new Date() }) {
     lines.push(`✉️ إيميلات بانتظار موافقتك على الرد: ${stats.emailsDrafted} (راجع رسائل تيليجرام أو اسأل الإدارة)`);
   }
   lines.push('الإيراد المؤكد: 0 USD (لا تُسجَّل دفعة قبل تأكيدها من PayPal).');
-  if (runs && runs[0] && runs[0].errors) {
-    lines.push('مصادر تعذّر قراءتها: ' + escapeHtml(String(runs[0].errors).slice(0, 180)));
+  const runErrors = runs && runs[0] ? sourceErrors(runs[0].errors) : [];
+  if (runErrors.length) {
+    lines.push('مصادر تعذّر قراءتها: ' + escapeHtml(runErrors.join(' · ').slice(0, 180)));
   }
   lines.push('', '<b>ما يحتاج قرارك</b>');
   if (leads && leads.length) {
