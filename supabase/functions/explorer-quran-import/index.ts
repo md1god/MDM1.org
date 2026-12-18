@@ -432,6 +432,7 @@ export async function handler(req: Request): Promise<Response> {
     }, 503, origin);
   } catch (error) {
     const originalMessage = error instanceof Error ? error.message : "import_failed";
+    const orphanCleanupPending = archivedPath !== null;
 
     // `source_archive_failed`, network/Storage error before RPC, etc. No direct delete; unified worker reconciles.
     if (archivedPath) {
@@ -442,7 +443,13 @@ export async function handler(req: Request): Promise<Response> {
     attempt = null;
 
     const status = error instanceof QuranImportError ? error.status : 400;
-    return response({ ok: false, error: originalMessage, original_error: originalMessage, orphan_reconciliation_required: true, orphan_cleanup_pending: true }, status, origin);
+    return response({
+      ok: false,
+      error: originalMessage,
+      original_error: originalMessage,
+      orphan_reconciliation_required: orphanCleanupPending,
+      orphan_cleanup_pending: orphanCleanupPending,
+    }, status, origin);
   }
 }
 
