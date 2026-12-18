@@ -779,7 +779,7 @@ test('Explorer UI: every primary navigation button renders a live section and ke
 });
 
 
-test('Explorer discovery: local muqattaat analysis runs without external providers and reports its statistical limits', { timeout: 120000 }, async (t) => {
+test('Explorer discovery: missing local Quran corpus clearly requests import and never fabricates results', { timeout: 90000 }, async (t) => {
   if (!canResolve('playwright')) { t.skip('playwright is not installed; run npm install and npx playwright install chromium'); return; }
   let chromium;
   try { chromium = require('playwright').chromium; } catch (error) { t.skip('Playwright could not be loaded: ' + error.message); return; }
@@ -795,15 +795,11 @@ test('Explorer discovery: local muqattaat analysis runs without external provide
     await page.click('[data-section="muqattaat"]');
     await page.waitForSelector('#mqRun');
     await page.click('#mqRun');
-    await page.waitForFunction(() => {
-      const text = document.querySelector('#mqOut')?.textContent || '';
-      return /اختُبرت 29 سورة/.test(text) || /تعذّر الحساب|النص القرآني غير مكتمل/.test(text);
-    }, null, { timeout: 45000 });
+    await page.waitForFunction(() => /النص القرآني غير مكتمل/.test(document.querySelector('#mqOut')?.textContent || ''), null, { timeout: 15000 });
     const result = (await page.locator('#mqOut').innerText()).replace(/\\s+/g, ' ').trim();
-    assert.match(result, /اختُبرت 29 سورة/, 'the full local Quran corpus must produce a 29-surah statistical run');
-    assert.equal(await page.locator('#mqOut tbody tr').count(), 29, 'all 29 muqattaat surahs should be represented');
-    assert.match(result, /لا يعطي أي حرف معنى/, 'the result must retain the non-interpretive caveat');
-    console.log('EXPLORER_MUQATTAAT_DISCOVERY_RESULT ' + result.slice(0, 1800));
+    assert.match(result, /النص القرآني غير مكتمل \(0 سورة\)/);
+    assert.match(result, /استورد النص الكامل من قسم القرآن/);
+    assert.equal(await page.locator('#mqOut tbody tr').count(), 0, 'no statistical table may appear without a user-provided corpus');
     assert.deepEqual(errors, []);
   } finally {
     try { await browser.close(); } catch (error) {}
