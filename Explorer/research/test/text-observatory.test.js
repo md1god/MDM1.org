@@ -38,6 +38,9 @@ test('word and phrase search return exact normalized-token references, not subst
   assert.deepEqual(found.rows.map(x => x.ref), ['1:1', '1:2', '2:1']);
   assert.equal(O.searchTerm(corpus, 'نور', { limit: 1 }).rows[0].ref, '2:2');
   assert.equal(O.searchTerm(corpus, 'نوران').occurrences, 0);
+  const spread = O.distribution(corpus, 'الله الرحمن');
+  assert.equal(spread.occurrences, 3);
+  assert.deepEqual(spread.rows.map(x => [x.surah, x.occurrences, x.ayahCount]), [[1, 2, 2], [2, 1, 1]]);
   const phrases = O.repeatedPhrases(corpus, { minWords: 3, maxWords: 3, minAyahs: 2, minSurahs: 2, limit: 20 });
   assert.ok(phrases.some(x => x.phrase === 'الله الرحمن الرحيم' && x.ayahCount === 3 && x.surahCount === 2));
 });
