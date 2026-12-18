@@ -69,7 +69,7 @@ class Promo(unittest.TestCase):
         self.assertLessEqual(len(posts["x"].replace(f["url"], "").replace(site, "").replace(site2, "")) + 69, 280)
         self.assertIn(f["url"], posts["x"])
         self.assertTrue(posts["x"].endswith(site + " " + site2))
-        for k in ("linkedin", "facebook", "telegram", "instagram", "github", "reddit"):
+        for k in ("linkedin", "facebook", "telegram", "instagram", "github"):
             self.assertIn(f["url"], posts[k])
             self.assertIn(site, posts[k])
             self.assertIn(site2, posts[k])
@@ -77,13 +77,13 @@ class Promo(unittest.TestCase):
         self.assertIn(site2, posts["tiktok"]["caption"])
         self.assertTrue(all(t.startswith("#") and " " not in t for t in posts["tiktok"]["hashtags"]))
 
-    def test_reddit_post_goes_to_the_profile_with_real_links(self):
+    def test_reddit_post_goes_to_the_profile_without_promo_links(self):
         f = dp.pick_product([], "d")
         self.stub(dict(GOOD))
         posts, _ = dp.generate(f)
         self.assertIn("reddit", posts)
-        self.assertIn(f["url"], posts["reddit"])
-        self.assertIn("https://mdm1.org/", posts["reddit"])
+        self.assertNotIn(f["url"], posts["reddit"], "office Reddit comments never carry promo links")
+        self.assertNotIn("https://", posts["reddit"])
         self.assertNotIn("/r/", posts["reddit"], "profile post only: never a subreddit")
 
     def test_template_when_model_fails(self):

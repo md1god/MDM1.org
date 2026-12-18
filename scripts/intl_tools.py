@@ -252,8 +252,12 @@ def render(kind, slug, lang, page, tr, avail, date):
 </html>
 '''
 
+GENERATED = set()   # normalized paths this run owns; everything else under intl/ is manual and must survive
+
+
 def write(rel, content):
     f = ROOT / rel; f.parent.mkdir(parents=True, exist_ok=True); f.write_text(content, encoding="utf-8")
+    GENERATED.add(rel.replace("\\", "/"))
 
 # ---------------------------------------------------------------- telegram (report only; never writes product names anywhere)
 def telegram(text):
@@ -296,7 +300,20 @@ def main():
                 dd = json.loads(c.read_text(encoding="utf-8"))
                 if dd.get("hash") == pg["hash"]: done.setdefault((kind, slug), {})[lang[0]] = dd["t"]
             except Exception: pass
-    for old in (ROOT / "intl").glob("**/*.html") if (ROOT / "intl").exists() else []: old.unlink()   # regenerate from cache
+    # Only remove STALE generated pages. A plain glob+unlink deleted hand-kept hubs
+    # (intl/en/tools/index.html) and older linked pages whenever the cache did not
+    # happen to contain them, producing real 404s. Targeted deletion keeps the
+    # generator authoritative for pages it owns and additive for everything else.
+    intl_dir = ROOT / "intl"
+    if intl_dir.exists():
+        targets = {f"intl/{lang[0]}/index.html" for lang in LANGS}
+        for (kind, slug) in pages:
+            for lang in LANGS:
+                targets.add(f"intl/{lang[0]}/{kind}/{slug}.html")
+        for old in list(intl_dir.glob("**/*.html")):
+            rel = old.relative_to(ROOT).as_posix()
+            if rel in targets and rel not in GENERATED:
+                old.unlink()
     total, sm, per_lang = 0, [], {}
     for (kind, slug), langs in done.items():
         pg, d = pages[(kind, slug)]

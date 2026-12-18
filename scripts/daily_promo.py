@@ -148,7 +148,9 @@ PROMPT = """أنت مسوّق محترف لموقع mdm1.org. اكتب حزمة 
 {{"x":"","linkedin":"","facebook":"","telegram":"","instagram":"","github":"","reddit":"","tiktok":{{"caption":"","hashtags":["",""],"script":"سكربت فيديو 20-30 ثانية: جملة افتتاحية، 3 نقاط، دعوة للفعل"}},"offer":"عرض خدمة: إعداد مخصص للمنتج باسم نشاط العميل + تركيب + تدريب + دعم، بدون ادعاء اشتراك SaaS","outreach":"رسالة تواصل قصيرة لصاحب نشاط محتمل"}}
 """
 
-REQUIRED = ["x", "linkedin", "facebook", "telegram", "instagram", "github", "reddit", "offer", "outreach"]
+REQUIRED = ["x", "linkedin", "facebook", "telegram", "instagram", "github", "offer", "outreach"]
+# Reddit is deliberately NOT in REQUIRED and never gets a promo link appended:
+# the office posts on the personal profile u/mdm111000000 without a promo link.
 
 
 def template_posts(facts):
@@ -200,8 +202,10 @@ def clean(p, facts):
     out = {k: re.sub(r"\s+", " ", scrub_claims(p[k])).strip() if k in ("x",) else scrub_claims(p[k].strip()) for k in REQUIRED}
     tail = " " + link + " " + site + " " + SITE2
     out["x"] = (out["x"][:max(0, 240 - len(tail))].rstrip() + tail).strip()
-    for k in ("linkedin", "facebook", "telegram", "instagram", "github", "reddit"):
+    for k in ("linkedin", "facebook", "telegram", "instagram", "github"):
         out[k] = out[k].rstrip() + "\n\n" + link + "\n" + site + "\n" + SITE2
+    # Profile-only Reddit text: no product link, no md1usd cross-post.
+    out["reddit"] = scrub_claims(str(p.get("reddit") or template_posts(facts)["reddit"]).strip())
     tt = p["tiktok"]
     tags = [("#" + str(h).lstrip("#")).replace(" ", "") for h in (tt.get("hashtags") or []) if str(h).strip()][:8]
     out["tiktok"] = {"caption": scrub_claims(tt["caption"].strip()) + "\n" + site + "\n" + SITE2, "hashtags": tags, "script": scrub_claims(str(tt.get("script") or "").strip()), "link": link}
