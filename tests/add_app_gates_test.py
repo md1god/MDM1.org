@@ -1,9 +1,13 @@
 import os
 import sys
+import tempfile
 import unittest
+from pathlib import Path
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
 import add_app  # noqa: E402
+
+os.environ["ADD_APP_DEFER_LOG"] = "0"   # tests must not write deferrals into the repo
 
 
 def base_spec(**over):
@@ -19,6 +23,7 @@ def base_spec(**over):
             "أضِف المهمة في الخانة المخصصة ثم اضغط الزر، وستظهر مرتبة في قائمة النتائج أسفل الصفحة مباشرة. "
             "يمكنك تكرار الإضافة عدة مرات لبناء قائمة يومك كاملة، ثم مراجعة القائمة قبل إنهاء اليوم وترتيب أولوياتك بهدوء ووضوح تام.</p>"
             '<label for="t">المهمة</label><input id="t" type="text">'
+            '<label for="p">الأولوية</label><select id="p"><option>عادي</option><option>مهم</option></select>'
             '<button id="b" type="button">أضف المهمة</button>'
             '<div class="out" id="out"></div>'
         ),
@@ -59,11 +64,42 @@ class AddAppGatesTest(unittest.TestCase):
         bad = base_spec(script_js="document.getElementById('out').innerHTML=document.getElementById('t').value;")
         self.assertTrue(rejected(bad))
 
-    def test_innerhtml_clearing_and_escaped_pass(self):
-        ok = base_spec(script_js="function esc(x){return x;} document.getElementById('out').innerHTML='<b>'+esc(document.getElementById('t').value)+'</b>';")
+    def test_innerhtml_user_text_is_rejected_even_with_an_escape_helper(self):
+        bad = base_spec(script_js="function esc(x){return x;} document.getElementById('out').innerHTML='<b>'+esc(document.getElementById('t').value)+'</b>';")
+        self.assertTrue(rejected(bad))
+
+    def test_innerhtml_static_literals_and_clearing_pass(self):
+        ok = base_spec(script_js="document.getElementById('out').innerHTML='<b>جاهز</b>';")
         self.assertFalse(rejected(ok))
         ok2 = base_spec(script_js="document.getElementById('out').innerHTML='';")
         self.assertFalse(rejected(ok2))
+
+    def test_fewer_than_three_interactive_elements_are_rejected(self):
+        thin = base_spec(body_html=(
+            "<p>" + "نص عربي كافٍ لشرح الأداة والغرض منها دون أي ادعاء أو إحصائية. " * 8 + "</p>"
+            '<input id="t" type="text"><button id="b" type="button">أضف</button>'))
+        self.assertTrue(rejected(thin))
+
+    def test_storage_apis_are_rejected(self):
+        bad = base_spec(script_js="localStorage.setItem('draft','1');")
+        self.assertTrue(rejected(bad))
+
+    def test_rejections_are_deferred_to_shift_docs(self):
+        tmp = Path(tempfile.mkdtemp()) / "deferred-apps.md"
+        old = os.environ.get("ADD_APP_DEFER_FILE")
+        os.environ["ADD_APP_DEFER_LOG"] = "1"
+        os.environ["ADD_APP_DEFER_FILE"] = str(tmp)
+        try:
+            self.assertTrue(rejected(base_spec(script_js="localStorage.setItem('draft','1');")))
+            text = tmp.read_text(encoding="utf-8")
+            self.assertIn("sample-tool-x", text)
+            self.assertIn("storage APIs are not allowed", text)
+        finally:
+            if old is None:
+                os.environ.pop("ADD_APP_DEFER_FILE", None)
+            else:
+                os.environ["ADD_APP_DEFER_FILE"] = old
+            os.environ["ADD_APP_DEFER_LOG"] = "0"
 
     def test_sensitive_topic_needs_disclaimer(self):
         body = base_spec()["body_html"].replace("مهام اليوم", "زيارات الطبيب اليومية ومواعيد المريض")

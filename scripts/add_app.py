@@ -7,7 +7,7 @@ own small markup/script (and a little extra CSS) is added, so pages stay light a
 Gates: HTML parsed against a tag/attribute allowlist, no external resources, no network/storage/eval/navigation primitives in JS,
 Arabic text, JS syntax, size caps. Only ADDS files.
 """
-import datetime as dt, json, os, re, subprocess, sys, tempfile
+import ast, datetime as dt, json, os, re, subprocess, sys, tempfile
 from html.parser import HTMLParser
 
 sys.path.insert(0, os.path.dirname(__file__))
@@ -19,10 +19,26 @@ E = T.E
 D = T.D
 ADS = ''  # MDM1 does not publish third-party advertising.
 BACK = (f"{SITE}/apps/", "كل التطبيقات")
+CURRENT_SLUG = "?"
 
 
 def reject(why):
     print("handed-over app rejected:", why)
+    # Every refusal is kept as a private deferred item: the owner can see why a
+    # handed-over app never went live, without re-reading the Actions log.
+    if os.environ.get("ADD_APP_DEFER_LOG", "1") != "0":
+        try:
+            path = os.environ.get("ADD_APP_DEFER_FILE") or os.path.abspath(
+                os.path.join(os.path.dirname(__file__), "..", "docs", "shift", "deferred-apps.md"))
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            if not os.path.exists(path):
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write("# تأجيلات بوابة التطبيقات\n\nكل رفض يبقى هنا سببًا واضحًا، بلا نشر تلقائي.\n\n")
+            reason = re.sub(r"\s+", " ", str(why)).strip()[:180]
+            with open(path, "a", encoding="utf-8") as f:
+                f.write(f"- {D} — `{CURRENT_SLUG}` — {reason}\n")
+        except Exception:
+            pass
     # Rejections used to end as a green run that quietly published nothing (the 'function' bug went unnoticed for days).
     # In Actions, make it a visible failure; callers that only validate (rea_scout / plan_queue) catch SystemExit either way.
     if os.environ.get("GITHUB_ACTIONS") == "true" and os.environ.get("APP_JSON"):
@@ -124,6 +140,22 @@ def js_problem(js):
     return None
 
 
+def storage_problem(js):
+    """Named gate first, so a deferral says WHY instead of a generic 'unsafe js'."""
+    if re.search(r"\b(localStorage|sessionStorage|indexedDB|openDatabase|cookieStore)\b", js):
+        return "storage APIs are not allowed; keep the app session-only in memory"
+    return ""
+
+
+def interactivity_problem(body_html):
+    """The browser smoke test needs at least 3 interactive elements.
+    Catching it here means a clear summary instead of a red CI run."""
+    n = len(re.findall(r"<(?:button|input|select|textarea|canvas)\b", body_html, re.I))
+    if n < 3:
+        return "only %d interactive elements; the app needs at least 3 (button/input/select/...)" % n
+    return ""
+
+
 
 _LANG_LABEL = re.compile(r"عربي|عربية|بالعربية|العربية|\bArabic\b", re.I)
 def lang_label_problem(spec):
@@ -137,6 +169,8 @@ def lang_label_problem(spec):
 
 
 def validate(a, existing):
+    global CURRENT_SLUG
+    CURRENT_SLUG = str(a.get("slug") or "?") if isinstance(a, dict) else "?"
     if not isinstance(a, dict): reject("not an object")
     if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+){0,5}", str(a.get("slug", ""))) or len(a["slug"]) > 40 or a["slug"] == "index": reject("slug")
     if a["slug"] in existing: reject("duplicate slug")
@@ -153,7 +187,11 @@ def validate(a, existing):
     if len(text) < 300 or not re.search(r"[؀-ۿ]", text + a["title"]): reject("body too thin / not Arabic")
     why = html_problem(a["body_html"])
     if why: reject("unsafe html: " + why)
+    why = interactivity_problem(a["body_html"])
+    if why: reject(why)
     why = css_problem(a["css"])
+    if why: reject(why)
+    why = storage_problem(a["script_js"])
     if why: reject(why)
     why = js_problem(a["script_js"])
     if why: reject(why)
@@ -173,7 +211,7 @@ STAT_CLAIM_RE = re.compile(
     r"(\d[\d.,]*\s*(?:%|٪)|(?:%|٪)\s*\d|الأفضل|الأقوى|الأسرع|الأكثر استخدامًا|الأكثر تحميلًا|"
     r"أول أداة|الأول من نوعه|#1\b|best[- ]in[- ]class|number one|"
     r"\d+\s*(?:لغات|لغة|languages?|idiomas|langues|sprachen))", re.I)
-DISCLAIMER_MARKERS = ("للتدوين فقط", "لا يغني عن المختص")
+DISCLAIMER_MARKERS = ("للتدوين فقط", "لا يغني عن المختص", "لا تُحفظ بيانات أو تُرسل")
 
 
 def quality_gate_problem(a, body_text):
@@ -186,13 +224,20 @@ def quality_gate_problem(a, body_text):
     if re.search(r"(?:join|split)\(\s*['\"]\\\\n['\"]\s*\)", js):
         return "literal backslash-n in join/split (prints \\n instead of a line break); use '\\n'"
     for m in re.finditer(r"\.innerHTML\s*\+?=(?!=)([^;]*)", js):
-        rhs = m.group(1)
-        if rhs.strip() in ("''", '""', "``"):
+        rhs = m.group(1).strip()
+        if rhs in ("''", '""', "``"):
             continue
-        if re.search(r"escape|esc\s*\(", rhs, re.I):
+        # Static markup only. An escape helper call is NOT enough: its argument can
+        # still be user text, and the previous gate let that through by mistake.
+        if rhs.startswith(("'", '"')):
+            try:
+                if isinstance(ast.literal_eval(rhs), str):
+                    continue
+            except Exception:
+                pass
+        elif rhs.startswith("`") and rhs.endswith("`") and "${" not in rhs:
             continue
-        if "${" in rhs or ".value" in rhs or re.match(r"\s*[A-Za-z_$][\w$]*\s*$", rhs):
-            return "unsafe innerHTML: user-built markup without escaping (use textContent or escapeHtml)"
+        return "unsafe innerHTML: only a static literal is allowed (use textContent for user text)"
     marketing = " ".join([a.get("title", ""), a.get("h1", ""), a.get("description", ""), body_text] +
                          [str(x.get("q", "")) + " " + str(x.get("a", "")) for x in (a.get("faq") or []) if isinstance(x, dict)])
     if SENSITIVE_RE.search(marketing):
@@ -219,7 +264,8 @@ def quality_gate_problem(a, body_text):
 
 def page(a):
     faq = "".join(f"<h3>{E(x['q'])}</h3><p>{E(x['a'])}</p>" for x in a["faq"])
-    main = (f'<div class="tool app"><div class="card">{a["body_html"]}</div><div class="divider"></div>'
+    notice = '<p style="margin-top:1rem;color:var(--gold-bright)">ملاحظة: تعمل هذه الأداة داخل متصفحك؛ لا تُحفظ بيانات أو تُرسل إلى أي خادم.</p>'
+    main = (f'<div class="tool app"><div class="card">{a["body_html"]}{notice}</div><div class="divider"></div>'
             f'<section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2>{faq}</section>'
             f'<p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>')
     canon = f"{SITE}/apps/{a['slug']}.html"
