@@ -3,6 +3,41 @@
 ## 2026-12-18
 
 - **التاريخ:** 2026-12-18
+  **الطلب:** Bonjour, je souhaite refaire mon site WordPress (إعادة تحديث موقع WordPress وتحسين مظهره)
+  **الرابط:** https://www.codeur.com/projects/494674-bonjour-je-souhaite-refaire-mon-site-wordpress
+  **الميزانية:** Moins de 500 € (مذكورة)
+  **كيفية التقديم:** زر «Faire une offre» على Codeur.com؛ يتطلب حساب prestataire مجاني، وملف العميل محجوز للمشتركين؛ لا يظهر تحقق هوية، والتواصل داخل المنصة.
+  **مسودة عرض:** Bonjour, je peux moderniser votre site WordPress en conservant sa structure et ses contenus : ajustements responsive, liens et formulaires, vitesse, SEO de base et sauvegarde avant toute modification, avec une courte formation pour éditer vos pages vous-même. Mes services commencent à 49$ : https://mdm1.org/services/
+
+- **التاريخ:** 2026-12-18
+  **الطلب:** Recherche prestataire web (موقع فيه مساحة عميل ومدفوعات و面板 إدارة)
+  **الرابط:** https://www.codeur.com/projects/494668-recherche-prestataire-web
+  **الميزانية:** 30–50 €/ساعة (مذكورة في الطلب؛ التقدير العام أقل من 500 €)
+  **كيفية التقديم:** زر «Faire une offre» على Codeur.com؛ يتطلب حساب prestataire مجاني، وملف العميل محجوز للمشتركين؛ لا يظهر تحقق هوية.
+  **مسودة عرض:** Bonjour, je peux livrer un MVP sécurisé : inscription/connexion des clients, paiement en ligne, historique des commandes et documents, tableau de bord administrateur et mise en page responsive. Je travaille volontiers au tarif horaire indiqué et j’utilise l’IA pour accélérer les tâches répétitives sous contrôle humain. Mes services commencent à 49$ : https://mdm1.org/services/
+
+- **التاريخ:** 2026-12-17
+  **الطلب:** Création d’un site e-commerce de plats et pâtisseries du Maghreb (متجر أطباق وحلويات مع توصيل)
+  **الرابط:** https://www.codeur.com/projects/494654-creation-d-un-site-e-commerce-de-plats-et-patisseries-du-maghreb
+  **الميزانية:** 1 000 € à 10 000 € (مذكورة)
+  **كيفية التقديم:** زر «Faire une offre» على Codeur.com؛ يتطلب حساب prestataire مجاني، وملف العميل محجوز للمشتركين؛ لا يظهر تحقق هوية.
+  **مسودة عرض:** Bonjour, je peux créer une boutique mobile-first avec catalogue, panier, paiement sécurisé, gestion des zones et créneaux de livraison, e-mails de confirmation et administration simple des produits et commandes. Je propose une première version testable puis un devis par étape avec les frais récurrents estimés. Mes services commencent à 49$ : https://mdm1.org/services/
+
+- **التاريخ:** 2026-12-13
+  **الطلب:** Recherche freelance WordPress / OVHcloud – Maintenance et gestion d'une plateforme (صيانة منصة WordPress واستضافة OVH وإدارة وصول العملاء)
+  **الرابط:** https://www.codeur.com/projects/494450-recherche-freelance-wordpress-ovhcloud-maintenance-et-gestion-d-un
+  **الميزانية:** 200 à 500 €/jour (مذكورة؛ يُفضّل forfait mensuel أو annuel)
+  **كيفية التقديم:** زر «Faire une offre» على Codeur.com؛ يتطلب حساب prestataire مجاني، وملف العميل محجوز للمشتركين؛ لا يظهر تحقق هوية، والتواصل داخل المنصة.
+  **مسودة عرض:** Bonjour, je peux reprendre progressivement la maintenance : mise à jour de WordPress/PHP/MySQL, sauvegardes et restauration, sécurité, codes d’accès clients, petites modifications de textes/liens/PDF, statistiques trimestrielles et modernisation de la page d’accueil, avec un forfait mensuel clair et des comptes rendus simples. Mes services commencent à 49$ : https://mdm1.org/services/
+
+- **التاريخ:** 2026-12-09
+  **الطلب:** Refaire mon site (تحسين موقع مدرسة مبني على WordPress + Elementor)
+  **الرابط:** https://www.codeur.com/projects/494227-refaire-mon-site
+  **الميزانية:** Moins de 200 €/jour (مذكورة)
+  **كيفية التقديم:** زر «Faire une offre» على Codeur.com؛ يتطلب حساب prestataire مجاني، وملف العميل محجوز للمشتركين؛ لا يظهر تحقق هوية.
+  **مسودة عرض:** Bonjour, je peux améliorer le site WordPress/Elementor de l’école sans changer son identité : corriger la mise en page et le responsive, nettoyer les modules, vérifier liens et formulaires et optimiser la vitesse, avec une sauvegarde avant intervention et des tests sur mobile/ordinateur. Mes services commencent à 49$ : https://mdm1.org/services/
+
+- **التاريخ:** 2026-12-18
   **الطلب:** Fix Down WordPress Site (موقع ووردبريس متوقف/معطل ويحتاج استعادة عاجلة)
   **الرابط:** https://www.upwork.com/freelance-jobs/apply/Fix-Down-WordPress-Site_~022132500617121482613/
   **الميزانية:** $150.00 (Fixed-price، مذكورة)
