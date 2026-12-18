@@ -1327,6 +1327,267 @@
     });
   }
 
+  /* ── Social Growth: organic engagement records ──────────────────────────
+     Local-first in state.socialGrowth (synced/encrypted like the rest of the
+     state, so no separate database). Nothing here posts anywhere: approving a
+     comment only opens the Office's own approval; the real comment is written
+     by the owner and recorded afterwards with its URL. */
+  function socialGrowthStore() {
+    if (!state.socialGrowth || typeof state.socialGrowth !== 'object' || Array.isArray(state.socialGrowth)) {
+      state.socialGrowth = { groups: [], posts: [], comments: [], inbound: [], events: [] };
+    }
+    ['groups', 'posts', 'comments', 'inbound', 'events', 'competitors'].forEach(function (k) {
+      if (!Array.isArray(state.socialGrowth[k])) state.socialGrowth[k] = [];
+    });
+    return state.socialGrowth;
+  }
+  function socialGrowthEvent(s, type, summary, meta) {
+    var ev = { id: 'sg-' + uuid().slice(0, 8), at: nowIso(), type: type, summary: String(summary || '').slice(0, 300), meta: meta || null };
+    s.events.unshift(ev);
+    s.events = s.events.slice(0, 200);
+    logAudit(type, 'ceo', ev.summary, meta || undefined);
+    return ev;
+  }
+  function socialGrowthView(s) {
+    var SG = window.MDM1SocialGrowth;
+    var approvals = {};
+    (state.approvals || []).forEach(function (a) { if (a && a.id) approvals[a.id] = a; });
+    var comments = s.comments.map(function (c) {
+      var a = c.approvalId ? approvals[c.approvalId] : null;
+      return Object.assign({}, c, {
+        approvalStatus: a ? a.status : '',
+        /* The binding is checked live: an edited text or another URL drops it. */
+        approvalValid: a && SG ? SG.approvalStillValid(c.binding || {}, { platform: c.platform, postUrl: c.postUrl, text: c.text, status: a.status }) && a.status !== 'rejected' : false
+      });
+    });
+    return { groups: s.groups, posts: s.posts, comments: comments, inbound: s.inbound, competitors: s.competitors || [], competitorSummary: SG ? SG.competitorSummary(s.competitors || []) : null, events: s.events.slice(0, 30), stats: SG ? SG.stats(s) : null };
+  }
+  function handleSocialGrowth(method, path, b) {
+    var SG = window.MDM1SocialGrowth;
+    if (!SG) return Promise.resolve(jsonResponse({ error: 'وحدة النمو العضوي غير محمّلة في هذه الصفحة.' }, 503));
+    var s = socialGrowthStore();
+    var m;
+
+    if (method === 'GET' && path === '/api/social-growth') {
+      return Promise.resolve(jsonResponse(Object.assign({ ok: true }, socialGrowthView(s))));
+    }
+
+    /* Bulk discovery from pasted text / the authorized browser session output.
+       Only public URLs actually supplied are stored; duplicates are dropped. */
+    if (method === 'POST' && path === '/api/social-growth/discover') {
+      var parsed = SG.parseDiscovery(b.raw);
+      var addedG = 0, addedP = 0, dupG = 0, dupP = 0;
+      parsed.groups.forEach(function (g) {
+        if (s.groups.some(function (x) { return x.id === g.id; })) { dupG++; return; }
+        var cls = SG.classifyGroup({ name: String(b.groupName || ''), about: String(b.groupAbout || ''), url: g.url });
+        s.groups.push({ id: g.id, platform: g.platform, url: g.url, name: String(b.groupName || '').slice(0, 120), about: String(b.groupAbout || '').slice(0, 600), relevance: cls.relevance, tags: cls.tags, joinTerms: cls.joinTerms, status: 'candidate', discoveredAt: nowIso() });
+        addedG++;
+      });
+      parsed.posts.forEach(function (p) {
+        if (s.posts.some(function (x) { return x.id === p.id; })) { dupP++; return; }
+        s.posts.push({ id: p.id, platform: p.platform, url: p.url, title: String(b.postTitle || '').slice(0, 160), excerpt: String(b.postExcerpt || '').slice(0, 800), groupId: String(b.groupId || ''), status: 'new', discoveredAt: nowIso() });
+        addedP++;
+      });
+      if (addedG || addedP) socialGrowthEvent(s, 'social_growth_discovered', 'اكتشاف: ' + addedG + ' مجموعة و' + addedP + ' منشور جديد.', { addedG: addedG, addedP: addedP, dupG: dupG, dupP: dupP });
+      saveState();
+      return Promise.resolve(jsonResponse({ ok: true, addedGroups: addedG, addedPosts: addedP, duplicates: { groups: dupG, posts: dupP }, invalid: parsed.invalid.slice(0, 10) }, 201));
+    }
+
+    /* One prepared comment for one discovered post. Deduped by post + text. */
+    if (method === 'POST' && path === '/api/social-growth/comments') {
+      var post = s.posts.find(function (x) { return x.id === String(b.postId || ''); });
+      if (!post) return Promise.resolve(jsonResponse({ error: 'المنشور غير موجود في قاعدة المكتب؛ اكتشفه أولًا.' }, 404));
+      var text = String(b.text || '').trim();
+      if (text.length < 20 || text.length > 1200) return Promise.resolve(jsonResponse({ error: 'نص التعليق يجب أن يكون بين 20 و1200 حرف.' }, 400));
+      var fp = SG.fingerprint(text);
+      var dup = s.comments.some(function (c) { return c.postId === post.id && c.textFingerprint === fp && c.status !== 'rejected'; });
+      if (dup) return Promise.resolve(jsonResponse({ error: 'تعليق مطابق موجود مسبقًا لنفس المنشور.', code: 'DUPLICATE_COMMENT' }, 409));
+      var binding = SG.approvalBinding({ platform: post.platform, postUrl: post.url, text: text });
+      var c = {
+        id: 'sgc-' + uuid().slice(0, 8), postId: post.id, platform: post.platform, postUrl: post.url,
+        postTitle: post.title || '', text: text, textFingerprint: fp, binding: binding,
+        reason: String(b.reason || '').slice(0, 300), variants: Array.isArray(b.variants) ? b.variants.slice(0, 4).map(function (v) { return String(v).slice(0, 1200); }) : [],
+        status: 'needs_review', createdAt: nowIso(), history: []
+      };
+      s.comments.unshift(c);
+      socialGrowthEvent(s, 'social_comment_prepared', 'تعليق مقترح على ' + post.platform + ': ' + text.slice(0, 60), { commentId: c.id, postId: post.id });
+      saveState();
+      return Promise.resolve(jsonResponse({ ok: true, comment: Object.assign({}, c, { approvalStatus: '', approvalValid: false }) }, 201));
+    }
+
+    /* approve | reject | edit. Approve opens a real Office approval bound to
+       the exact text; edit invalidates any earlier approval. */
+    m = path.match(/^\/api\/social-growth\/comments\/([^/]+)\/review$/);
+    if (method === 'POST' && m) {
+      var item = s.comments.find(function (x) { return x.id === m[1]; });
+      if (!item) return Promise.resolve(jsonResponse({ error: 'التعليق غير موجود.' }, 404));
+      var decision = String(b.decision || '');
+      var cancelLinked = function (why) {
+        var apr = item.approvalId ? (state.approvals || []).find(function (a) { return a.id === item.approvalId; }) : null;
+        if (apr && apr.status === 'pending') {
+          apr.status = 'cancelled'; apr.resolvedAt = nowIso(); apr.executionResult = 'أُلغيت: ' + why;
+          logAudit('approval_cancelled', 'ceo', 'Approval cancelled after social comment change: ' + item.id, { approvalId: apr.id });
+        }
+      };
+      if (decision === 'reject') {
+        cancelLinked('رُفض التعليق من المالك');
+        item.status = 'rejected'; item.resolvedAt = nowIso();
+        item.history = (item.history || []).concat([{ at: nowIso(), action: 'reject' }]);
+        socialGrowthEvent(s, 'social_comment_rejected', 'رُفض تعليق على ' + item.platform + '.', { commentId: item.id });
+        saveState();
+        return Promise.resolve(jsonResponse({ ok: true, comment: item }));
+      }
+      if (decision === 'edit') {
+        var newText = String(b.text || '').trim();
+        if (newText.length < 20 || newText.length > 1200) return Promise.resolve(jsonResponse({ error: 'نص التعليق الجديد يجب أن يكون بين 20 و1200 حرف.' }, 400));
+        if (SG.fingerprint(newText) === item.textFingerprint) return Promise.resolve(jsonResponse({ error: 'النص لم يتغير.' }, 400));
+        cancelLinked('تغيّر نص التعليق');
+        item.text = newText; item.textFingerprint = SG.fingerprint(newText);
+        item.binding = SG.approvalBinding({ platform: item.platform, postUrl: item.postUrl, text: newText });
+        item.status = 'needs_review'; item.approvalId = null; item.taskId = null;
+        item.history = (item.history || []).concat([{ at: nowIso(), action: 'edit', note: 'الموافقة السابقة أُبطلت لتغيّر النص' }]);
+        socialGrowthEvent(s, 'social_comment_edited', 'عُدّل تعليق؛ أُبطلت أي موافقة سابقة.', { commentId: item.id });
+        saveState();
+        return Promise.resolve(jsonResponse({ ok: true, comment: item }));
+      }
+      if (decision !== 'approve') return Promise.resolve(jsonResponse({ error: 'decision must be approve, reject or edit' }, 400));
+      if (item.status === 'posted') return Promise.resolve(jsonResponse({ error: 'التعليق مسجّل كمنشور بالفعل.' }, 409));
+      if (item.approvalId) {
+        var existingApr = (state.approvals || []).find(function (a) { return a.id === item.approvalId; });
+        if (existingApr && existingApr.status === 'pending') return Promise.resolve(jsonResponse({ ok: true, alreadyPending: true, approvalId: existingApr.id }));
+      }
+      var details = '[SOCIAL_COMMENT]\nالمنصة: ' + item.platform + '\nرابط المنشور: ' + item.postUrl +
+        '\nبصمة النص: ' + item.textFingerprint + '\n\nالنص المعتمد:\n' + item.text +
+        '\n\n(لن يُنشر تلقائيًا: تكتبه أنت على المنصة ثم تسجّل رابط التعليق في المكتب.)';
+      var assigned = assignTask('marketing-lead', 'اعتماد تعليق على ' + item.platform + ' (' + item.postUrl.slice(0, 50) + ')', details, true, 'social-growth');
+      if (!assigned) return Promise.resolve(jsonResponse({ error: 'تعذر إنشاء المهمة.' }, 500));
+      return assigned.then(function (res) {
+        var aprId = '';
+        (state.approvals || []).some(function (a) { if (a && a.payload && a.payload.taskId === res.task.id) { aprId = a.id; return true; } return false; });
+        res.task.socialCommentId = item.id;
+        item.status = 'approved'; item.approvedAt = nowIso(); item.taskId = res.task.id; item.approvalId = aprId;
+        item.history = (item.history || []).concat([{ at: nowIso(), action: 'approve', approvalId: aprId }]);
+        socialGrowthEvent(s, 'social_comment_approved', 'اعتُمد تعليق وفتح طلب موافقة المكتب.', { commentId: item.id, approvalId: aprId });
+        saveState();
+        return jsonResponse({ ok: true, comment: item, approvalId: aprId, taskId: res.task.id }, 201);
+      });
+    }
+
+    /* Record a comment the owner actually posted (manual). Requires the
+       Office approval to be approved and a URL on the same platform. */
+    m = path.match(/^\/api\/social-growth\/comments\/([^/]+)\/posted$/);
+    if (method === 'POST' && m) {
+      var pit = s.comments.find(function (x) { return x.id === m[1]; });
+      if (!pit) return Promise.resolve(jsonResponse({ error: 'التعليق غير موجود.' }, 404));
+      var norm = SG.normalizeUrl(b.url);
+      if (!norm.ok) return Promise.resolve(jsonResponse({ error: 'رابط التعليق غير صالح: ' + norm.reason }, 400));
+      if (norm.platform !== pit.platform) return Promise.resolve(jsonResponse({ error: 'الرابط على منصة مختلفة عن المنشور الأصلي.' }, 400));
+      var approval = pit.approvalId ? (state.approvals || []).find(function (a) { return a.id === pit.approvalId; }) : null;
+      if (!approval || ['approved', 'executed'].indexOf(approval.status) === -1) {
+        return Promise.resolve(jsonResponse({ error: 'لا تسجيل قبل موافقة المكتب على هذا التعليق.', code: 'APPROVAL_REQUIRED' }, 409));
+      }
+      if (pit.status === 'posted' && pit.postedUrl === norm.url) return Promise.resolve(jsonResponse({ ok: true, alreadyRecorded: true }));
+      /* Keep the owner's exact (tracking-stripped) comment URL as evidence;
+         norm.url above only proves the platform. */
+      var cleanPostedUrl = SG.stripTracking(String(b.url));
+      pit.status = 'posted'; pit.postedUrl = cleanPostedUrl; pit.postedAt = nowIso();
+      pit.history = (pit.history || []).concat([{ at: nowIso(), action: 'posted', url: cleanPostedUrl }]);
+      socialGrowthEvent(s, 'social_comment_posted_recorded', 'سُجّل تعليق منشور يدويًا على ' + pit.platform + '.', { commentId: pit.id, url: cleanPostedUrl });
+      saveState();
+      return Promise.resolve(jsonResponse({ ok: true, comment: pit }));
+    }
+
+    /* Inbound comments on our own posts: classified, leads offered to CRM. */
+    if (method === 'POST' && path === '/api/social-growth/inbound') {
+      var itxt = String(b.text || '').trim();
+      if (!itxt) return Promise.resolve(jsonResponse({ error: 'نص التعليق مطلوب.' }, 400));
+      var src = SG.normalizeUrl(b.postUrl || '');
+      var cls = SG.classifyInbound(itxt);
+      var fpIn = SG.fingerprint(itxt);
+      var dupIn = s.inbound.some(function (x) { return x.textFingerprint === fpIn && x.postUrl === (src.ok ? src.url : String(b.postUrl || '')); });
+      if (dupIn) return Promise.resolve(jsonResponse({ error: 'تعليق وارد مطابق مسجّل مسبقًا.', code: 'DUPLICATE' }, 409));
+      var reply = cls.intent === 'lead'
+        ? 'شكرًا لتواصلك! أرسل لي رابط الموقع والمشكلة بالضبط، وسأوضح ما يمكنني إصلاحه والمدة والتكلفة المتوقعة. التشخيص الأولي يبدأ من ' + SG.START_PRICE + ' USD: ' + SG.SERVICE_URL
+        : cls.intent === 'question' ? 'سؤال جيد — أرسل التفاصيل (ما الذي كان يعمل وما تغيّر) وسأجيب بخطوات محددة.' : '';
+      var rec = { id: 'sgi-' + uuid().slice(0, 8), platform: src.ok ? src.platform : String(b.platform || ''), postUrl: src.ok ? src.url : String(b.postUrl || ''), author: String(b.author || '').slice(0, 80), text: itxt.slice(0, 800), textFingerprint: fpIn, intent: cls.intent, leadScore: cls.leadScore, reasons: cls.reasons, suggestedReply: reply, status: 'new', capturedAt: nowIso() };
+      s.inbound.unshift(rec);
+      socialGrowthEvent(s, 'social_inbound_captured', 'تعليق وارد (' + cls.intent + ') من ' + (rec.author || 'زائر'), { inboundId: rec.id, leadScore: cls.leadScore });
+      saveState();
+      return Promise.resolve(jsonResponse({ ok: true, inbound: rec }, 201));
+    }
+
+    /* Owner pushes one inbound lead into the existing CRM (no new store). */
+    m = path.match(/^\/api\/social-growth\/inbound\/([^/]+)\/to-crm$/);
+    if (method === 'POST' && m) {
+      var inb = s.inbound.find(function (x) { return x.id === m[1]; });
+      if (!inb) return Promise.resolve(jsonResponse({ error: 'التعليق الوارد غير موجود.' }, 404));
+      if (inb.crmCustomerId) return Promise.resolve(jsonResponse({ ok: true, already: true, customerId: inb.crmCustomerId }));
+      var cust = { id: 'cust-' + uuid().slice(0, 8), name: inb.author || 'عميل محتمل (تفاعل اجتماعي)', email: '', company: '', projectTitle: 'تفاعل عضوي: ' + inb.platform, totalValueUsd: 0, stage: 'عميل محتمل', notes: ('من ' + inb.postUrl + '\n' + inb.text).slice(0, 500), createdAt: nowIso(), updatedAt: nowIso(), source: 'social_growth' };
+      state.customers.push(cust);
+      inb.crmCustomerId = cust.id; inb.status = 'in_crm';
+      socialGrowthEvent(s, 'social_lead_to_crm', 'أُضيف عميل محتمل من تفاعل عضوي إلى CRM.', { inboundId: inb.id, customerId: cust.id });
+      saveState();
+      return Promise.resolve(jsonResponse({ ok: true, customerId: cust.id }, 201));
+    }
+
+    /* ── competitor intelligence: study rivals from public pages/reviews ──
+       Nothing is scraped silently: the owner (or the authorized browser
+       session) supplies the public URL and review text. We store short
+       scrubbed quotes, keep their strengths as ideas, and answer each
+       weakness with our own documented position. */
+    if (method === 'POST' && path === '/api/social-growth/competitors') {
+      var cand = SG.competitorProfile(b);
+      if (!cand.id) return Promise.resolve(jsonResponse({ error: 'أدخل رابط منافس أو اسمه.' }, 400));
+      if (!cand.url) return Promise.resolve(jsonResponse({ error: 'رابط المنافس غير صالح (منصة مدعومة أو رابط https عام).' }, 400));
+      var idx = s.competitors.findIndex(function (x) { return x.id === cand.id; });
+      var merged = idx >= 0 ? SG.mergeCompetitor(s.competitors[idx], cand) : cand;
+      if (idx >= 0) s.competitors[idx] = merged; else s.competitors.unshift(merged);
+      s.competitors = s.competitors.slice(0, 150);
+      socialGrowthEvent(s, 'competitor_tracked', 'أُضيف/حُدّث منافس: ' + merged.name + '.', { competitorId: merged.id });
+      saveState();
+      return Promise.resolve(jsonResponse({ ok: true, competitor: merged }, idx >= 0 ? 200 : 201));
+    }
+
+    m = path.match(/^\/api\/social-growth\/competitors\/([^/]+)\/reviews$/);
+    if (method === 'POST' && m) {
+      var comp = s.competitors.find(function (x) { return x.id === m[1]; });
+      if (!comp) return Promise.resolve(jsonResponse({ error: 'المنافس غير موجود.' }, 404));
+      var reviewText = String(b.text || '').trim();
+      if (reviewText.length < 10) return Promise.resolve(jsonResponse({ error: 'الصق نص تقييم/تعليق حقيقي (10 أحرف على الأقل).' }, 400));
+      var cls = SG.classifyComplaint(reviewText);
+      if (!cls.total) return Promise.resolve(jsonResponse({ error: 'لم أستخرج شكوى واضحة من النص؛ أضف التقييم كما هو.', counts: cls.counts }, 400));
+      var incoming = Object.assign({}, comp, { weaknesses: cls.counts, reviewQuotes: cls.quotes, reviewCount: 1 });
+      var updated = SG.mergeCompetitor(comp, incoming);
+      s.competitors[s.competitors.indexOf(comp)] = updated;
+      socialGrowthEvent(s, 'competitor_reviews_analyzed', 'تحليل تقييمات ' + updated.name + ': ' + cls.total + ' شكوى، شدة ' + cls.severity + '.', { competitorId: updated.id, counts: cls.counts });
+      saveState();
+      var counters = Object.keys(cls.counts).map(function (k) { return SG.counterPosition(k); });
+      return Promise.resolve(jsonResponse({ ok: true, competitor: updated, analysis: cls, counters: counters }, 201));
+    }
+
+    /* Hand the analysis to one existing employee as a normal Office task. */
+    m = path.match(/^\/api\/social-growth\/competitors\/([^/]+)\/task$/);
+    if (method === 'POST' && m) {
+      var ctask = s.competitors.find(function (x) { return x.id === m[1]; });
+      if (!ctask) return Promise.resolve(jsonResponse({ error: 'المنافس غير موجود.' }, 404));
+      var allowedAgents = ['web-research-team', 'marketing-lead', 'content-creator', 'sales-customer-success'];
+      var agent = allowedAgents.indexOf(String(b.agentId || '')) >= 0 ? String(b.agentId) : 'web-research-team';
+      var summary = SG.competitorSummary([ctask]);
+      var details = '[COMPETITOR]\n' + ctask.name + ' — ' + ctask.url +
+        '\nنقاط القوة: ' + (ctask.strengths.join(' · ') || 'لا شيء مسجل') +
+        '\nأهم نقاط الضعف:\n' + (summary.topWeaknesses.map(function (w) { return '- ' + w.label + ' (' + w.count + '): ' + w.approach; }).join('\n') || '- لا شيء مسجل') +
+        '\nالمصدر العام: ' + ctask.url + '\n(لا تنسخ أي كود أو نصوص أو تصميم من المنافس؛ خذ الفكرة العامة فقط وأنشئ عملاً أصلًا.)';
+      var title = String(b.title || ('استخبارات منافس: ' + ctask.name)).slice(0, 120);
+      var assigned2 = assignTask(agent, title, details, false, 'social-growth');
+      if (!assigned2) return Promise.resolve(jsonResponse({ error: 'تعذر إنشاء المهمة.' }, 500));
+      socialGrowthEvent(s, 'competitor_task_assigned', 'مهمة استخبارات منافس أُسندت إلى ' + agent + '.', { competitorId: ctask.id, agentId: agent });
+      saveState();
+      return assigned2.then(function (res) { return jsonResponse({ ok: true, taskId: res.task.id, agentId: agent }, 201); });
+    }
+
+    return Promise.resolve(jsonResponse({ error: 'Social growth endpoint not found: ' + path }, 404));
+  }
+
   function handleApi(method, path, body) {
     /* Real lock: a value in localStorage or the Console cannot unlock the
        office. Only a successful passphrase check sets the in-memory flag. */
@@ -2534,6 +2795,10 @@
       saveState();
       startTaskRunner();
       return Promise.resolve(jsonResponse({ ok: true, playbook: pb }));
+    }
+
+    if (path.indexOf('/api/social-growth') === 0) {
+      return handleSocialGrowth(method, path, b);
     }
 
     return Promise.resolve(jsonResponse({ error: 'API endpoint not found: ' + path }, 404));
