@@ -1,75 +1,22 @@
 name: 🛡️ Auto-fix alerts and failures
-# Fixes CodeQL alerts and failed workflow runs on main by itself, opens a PR with the reason
-# for every change, merges it by itself once the checks below pass, and sends the result to Telegram.
+# Scans CodeQL alerts twice daily (or manually) and reacts only to failures from selected
+# critical workflows on main. Verified changes still require the guard and checks below.
 # Opt-outs (repository variables): AUTOFIX_AUTOMERGE=false keeps PRs open, AUTOFIX_DISMISS=false keeps
 # false-positive alerts open in GitHub.
 on:
   schedule:
     - cron: '15 3,15 * * *'
   workflow_dispatch:
-  # (code_scanning_alert is not a valid workflow trigger: it made this file invalid and every push showed a failed run;
-  #  new alerts are picked up by the schedule below and by failed-run follow-ups.)
+  # React only to failures from the small set of critical validation workflows.
+  # Routine successful runs and unrelated site jobs must not start an auto-fix run.
   workflow_run:
     workflows:
       - 🚀 Deploy to GitHub Pages
-      - Daily Content and Site Check
-      - Automated SEO and Site Builder
-      - Smoke test all apps
-      - 🔄 Generate Pages Automatically
-      - 🌍 Publish multilingual pages
-      - 🌍 Translate tools and apps (20 languages)
-      - Trend tool pages
-      - Fetch All Games Catalog Daily
-      - "Rotate Games Page Theme"
-      - "🎓 Generate Academy Courses"
-      - "Add app (from Scout)"
-      - "Auto merge ready pull requests"
-      - "Daily promotion pack"
-      - "Deploy Office Supabase Relay"
-      - "Rebuild directory"
-      - "Explorer UI and regression tests"
-      # GitHub Repository Monitor intentionally excluded: it used to listen
-      # to this workflow, creating a workflow_run feedback loop.
-      - "Giza 3D (code + data)"
-      - "Giza 3D - refresh engine, photos, Overture (keeps OSM data)"
-      - "IndexNow games (manual)"
-      - "IndexNow — multilingual sitemap refresh"
-      - "Mecca 3D data"
-      - "Mecca 3D landmark photos"
-      - "Models API probe (diagnostic, manual)"
-      - "MDM1 Office — AI task worker (manual recovery)"
-      - "MDM1 Office — AI task worker (manual fallback)"
-      - "MDM1 Office — AI task worker (background)"
-      - "MDM1 asset monitor (read-only)"
-      - "Office CEO cloud worker"
-      - "Office CPU engine E2E"
-      - "Office decision policy tests"
-      - "Office relay typecheck"
-      - "MDM1 Office — scheduled worker recovery"
-      - "MDM1 Office — Security headers auditor"
-      - "Office shift (background studies)"
-      - "MDM1 Office — Task queue runner (background)"
-      - "MDM1 Office — Task queue runner (manual recovery)"
-      - "MDM1 Office — Task queue runner (manual fallback)"
-      - "Office UI smoke"
-      - "MDM1 Office — AI worker owner check"
-      - "OpenCode CLI canary (diagnostic, manual)"
-      - "OpenCode probe (diagnostic, manual)"
-      - "Mecca 3D - Overture buildings"
-      - "Plan queue (daily, a batch of project plans into apps)"
-      - "REA Scout (daily, additive)"
-      - "Repo security tests"
-      - "Site steward (daily health check)"
-      - "Weekly Supabase Security Verification"
-      - "World PWA checks"
-      # Code scanning of a push to main: fires right after CodeQL has (re)scanned, i.e. as soon as new alerts exist.
+      - Explorer UI and regression tests
+      - Repo security tests
       - CodeQL
       - Push on main
     types: [completed]
-  # Next batch right after an auto-fix PR is merged.
-  pull_request:
-    types: [closed]
-    branches: [main]
 permissions:
   contents: write
   pull-requests: write
@@ -80,11 +27,10 @@ concurrency:
   cancel-in-progress: false
 jobs:
   autofix:
-    # A workflow_run event only matters when the run failed on main.
+    # Scheduled/manual scans always run; workflow_run follow-ups run only for actual failures on main.
     if: >-
-      (github.event_name != 'workflow_run' && github.event_name != 'pull_request') ||
-      (github.event_name == 'workflow_run' && github.event.workflow_run.head_branch == 'main' && (github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.name == 'CodeQL' || github.event.workflow_run.name == 'Push on main')) ||
-      (github.event_name == 'pull_request' && github.event.pull_request.merged == true && startsWith(github.event.pull_request.head.ref, 'autofix/'))
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'failure')
     runs-on: ubuntu-26.04
     timeout-minutes: 40
     env:
