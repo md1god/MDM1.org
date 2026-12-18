@@ -27,3 +27,9 @@
 - إشعارات فشل Actions تصل للمالك بالبريد افتراضيًا؛ لا توجد لوحة مركزية موحّدة لحالة كل الـworkflows.
 - بعض الـworkflows القديمة قد تكون مكررة أو معطلة؛ تحتاج جردًا.
 - لا فحص دوري (scheduled) لتنظيف الفروع المدموجة؛ الحذف يحتاج موافقة المالك.
+
+
+### GitHub Repository Monitor — duplicate-run control
+
+- The monitor runs on its 30-minute schedule or manual dispatch. It no longer starts separately for Push, CodeQL, and Pages completion events, which could create several monitor runs for the same commit and cancel one another.
+- This reduces redundant Actions activity without disabling failure checks: the monitor still inspects recent workflow results on its scheduled run, and can be started manually when an immediate check is needed.
