@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>على الاسفلت في مصر</title>
-<meta name="description" content="لعبة سباق سيارات ثلاثية الأبعاد في مصر: أهرامات وأبو الهول وليل النيل. جراج لتطوير وشراء العربيات، سحاب ثلاثي الأبعاد، وجرافيك محسّن.">
+<meta name="description" content="لعبة سباق سيارات ثلاثية الأبعاد في مصر: أهرامات وأبو الهول وليل النيل. جراج لتطوير وشراء، سحاب ثلاثي الأبعاد، وجرافيك محسّن.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#0d2142">
 <meta name="mdm1-standalone" content="game">
@@ -435,7 +435,7 @@ body[data-ctrl=wheel] #wheel{display:block}body:not([data-ctrl=buttons]) #steer{
 </div>
 </div>
 <div id="g-right">
-<div id="g-list-title"><span>اختَر عربية (<span id="g-count">65</span> عربية)</span><select id="g-sort"><option value="def">ترتيب افتراضي</option><option value="cheap">الأرخص أولاً</option><option value="exp">الأغلى أولاً</option><option value="fast">الأسرع أولاً</option></select></div>
+<div id="g-list-title"><span>اختَر (<span id="g-count">65</span>)</span><select id="g-sort"><option value="def">ترتيب افتراضي</option><option value="cheap">الأرخص أولاً</option><option value="exp">الأغلى أولاً</option><option value="fast">الأسرع أولاً</option></select></div>
 <div id="g-tabs">
 <button class="g-tab on" data-c="all">الكل (65)</button>
 <button class="g-tab" data-c="classic">🕰️ كلاسيك</button>
@@ -762,7 +762,7 @@ const VEHS=[
 {k:'bmw_e30',cat:'classic',body:'classic',n:'بي إم دبليو E30',hex:'#1e3a8a',desc:'كلاسيكية سريعة وعشاق الدريفت بيحبوها',price:420,vm:.98,ac:1.14,st:1.18,len:2.9,st2:0xe2e8f0},
 {k:'merc190',cat:'classic',body:'classic',n:'مرسيدس 190E',hex:'#475569',desc:'ثابتة على الطريق وسرعتها ممتازة',price:490,vm:.97,ac:1.08,st:1.10,len:3.0,st2:0xcbd5e1},
 {k:'golf_mk2',cat:'classic',body:'classic',n:'جولف MK2 GTI',hex:'#15803d',desc:'هاتشباك سريعة وخفيفة في المنعطفات',price:540,vm:1.01,ac:1.18,st:1.20,len:2.7,st2:0x111827},
-{k:'mini69',cat:'classic',body:'classic',n:'ميني كوبر 1969',hex:'#dc2626',desc:'أصغر عربية وأسرع التفاف في الكلاسيك',price:600,vm:.92,ac:1.16,st:1.30,len:2.4,st2:0xf8fafc},
+{k:'mini69',cat:'classic',body:'classic',n:'ميني كوبر 1969',hex:'#dc2626',desc:'أصغر وأسرع التفاف في الكلاسيك',price:600,vm:.92,ac:1.16,st:1.30,len:2.4,st2:0xf8fafc},
 {k:'mustang67',cat:'classic',body:'coupe',n:'موستانج 1967 كلاسيك',hex:'#0f172a',desc:'عضلات أمريكية صوتها فخم وقوة عالية',price:880,vm:1.06,ac:1.22,st:1.04,len:3.2,st2:0xe5e7eb},
 {k:'db5',cat:'classic',body:'coupe',n:'أستون كلاسيك DB5',hex:'#94a3b8',desc:'أيقونة سينمائية نادرة وسعرها مرتفع',price:2400,vm:1.02,ac:1.12,st:1.16,len:3.0,st2:0x1e293b},
 
@@ -800,7 +800,7 @@ const VEHS=[
 {k:'rolls_p',cat:'luxury',body:'sedan',n:'رولز رويس فانتوم',hex:'#1e1b4b',desc:'أفخم ليموزين في اللعبة — غالية جداً ومش للسرعة!',price:5500,vm:.84,ac:.90,st:1.12,len:3.8,st2:0xd4af37},
 {k:'bentley',cat:'luxury',body:'sedan',n:'بنتلي فلاينج سبور',hex:'#064e3b',desc:'توازن رائع بين الفخامة والسرعة العالية',price:3100,vm:1.12,ac:1.22,st:1.16,len:3.5,st2:0xd4af37},
 {k:'limo_gold',cat:'luxury',body:'sedan',n:'ليموزين ذهبي رئاسي',hex:'#ca8a04',desc:'تحفة ذهبية نادرة جداً — بطيئة جداً بس للوجاهة!',price:6200,vm:.78,ac:.85,st:1.00,len:3.9,st2:0x111827},
-{k:'vintage30',cat:'luxury',body:'classic',n:'كلاسيك 1930 متحفية',hex:'#7c2d12',desc:'قطعة متحفية غالية جداً وأبطأ عربية في الجراج!',price:4800,vm:.72,ac:.80,st:1.02,len:3.2,st2:0xfbbf24},
+{k:'vintage30',cat:'luxury',body:'classic',n:'كلاسيك 1930 متحفية',hex:'#7c2d12',desc:'قطعة متحفية غالية جداً وأبطأ في الجراج!',price:4800,vm:.72,ac:.80,st:1.02,len:3.2,st2:0xfbbf24},
 {k:'royale',cat:'luxury',body:'classic',n:'بوغاتي رويال 1931',hex:'#172554',desc:'أغلى كلاسيكية في التاريخ — ضخمة وهادئة',price:7000,vm:.76,ac:.82,st:.98,len:3.6,st2:0xf8fafc},
 {k:'aston_v',cat:'luxury',body:'coupe',n:'أستون مارتن DB12',hex:'#0f766e',desc:'فخامة بريطانية وأداء رياضي رفيع',price:2800,vm:1.15,ac:1.24,st:1.22,len:3.2,st2:0xe2e8f0},
 {k:'pharaoh_l',cat:'luxury',body:'sedan',n:'عربة فرعون الملكية',hex:'#b45309',desc:'إصدار خاص مرصّع بالذهب — فخامة هادئة ونادرة',price:5800,vm:.92,ac:1.02,st:1.18,len:3.6,st2:0x38d6ff},
@@ -951,7 +951,7 @@ function renderGarage(){
     mainBtn.className='used';
     mainBtn.onclick=null;
   } else if(isOwned){
-    mainBtn.textContent='🚗 اختيار هذه العربية';
+    mainBtn.textContent='🚗 اختيار هذه';
     mainBtn.className='sel';
     mainBtn.onclick=()=>{sv=gFocus;saveEco();drawLobbyGarageBtn();renderGarage();window.UI_SFX.select();window.showToast('تم اختيار '+V.n+' ✅')};
   } else {
@@ -984,7 +984,7 @@ function renderGarage(){
       card.appendChild(ub);upgWrap.appendChild(card);
     });
   } else {
-    upgWrap.innerHTML='<div style="grid-column:1/-1;text-align:center;font-size:12px;color:#ffd56a;padding:6px">اشترِ العربية أولاً لتفتح التطويرات (السرعة / التسارع / التحكم)</div>';
+    upgWrap.innerHTML='<div style="grid-column:1/-1;text-align:center;font-size:12px;color:#ffd56a;padding:6px">اشترِ أولاً لتفتح التطويرات (السرعة / التسارع / التحكم)</div>';
   }
 
   const list=document.getElementById('g-list');list.innerHTML='';
@@ -1049,7 +1049,7 @@ $s('lgear').onclick=()=>window.openSet(false);
 
 // Share Button
 $s('s-share').onclick=async()=>{
-  const data={title:'على الاسفلت في مصر',text:'جرّب لعبة على الاسفلت في مصر ثلاثية الأبعاد! أهرامات وجراج وتطوير عربيات 🏎️🇪🇬',url:location.href};
+  const data={title:'على الاسفلت في مصر',text:'جرّب لعبة على الاسفلت في مصر ثلاثية الأبعاد! أهرامات وجراج وتطوير 🏎️🇪🇬',url:location.href};
   if(navigator.share){
     try{await navigator.share(data);return}catch(e){if(e&&e.name==='AbortError')return}
   }
