@@ -28,7 +28,8 @@ on:
       - "Deploy Office Supabase Relay"
       - "Rebuild directory"
       - "Explorer UI and regression tests"
-      - "GitHub Repository Monitor"
+      # GitHub Repository Monitor intentionally excluded: it used to listen
+      # to this workflow, creating a workflow_run feedback loop.
       - "Giza 3D (code + data)"
       - "Giza 3D - refresh engine, photos, Overture (keeps OSM data)"
       - "IndexNow games (manual)"
