@@ -235,6 +235,7 @@
       { id: 'projects', icon: '🗂️', label: t('projects') },
       { id: 'research', icon: '🔬', label: t('researchSpace') },
       { id: 'quran', icon: '📖', label: t('quran') },
+      { id: 'text-observatory', icon: '🔎', label: 'مرصد النص' },
       { id: 'cymatics', icon: '🌀', label: 'السايماتكس' },
       { id: 'sono', icon: '✨', label: 'التلألؤ الصوتي' },
       { id: 'muqattaat', icon: '🔤', label: 'الحروف المقطعة' },
@@ -269,7 +270,7 @@
     state.project = id ? await state.projects.get(id) : null;
     /* A background sync must never yank the page: sections that show no synced project data stay untouched,
        the others are redrawn at the same scroll position. */
-    if (['settings', 'connectors', 'quran', 'cymatics', 'sono', 'muqattaat', 'understanding', 'discovery'].indexOf(state.section) >= 0) return;
+    if (['settings', 'connectors', 'quran', 'text-observatory', 'cymatics', 'sono', 'muqattaat', 'understanding', 'discovery'].indexOf(state.section) >= 0) return;
     var y = window.pageYOffset || 0;
     await render();
     window.scrollTo(0, y);
@@ -330,6 +331,7 @@
       if (sec === 'connectors') return await renderConnectors(content);
       if (sec === 'settings') return await renderSettings(content);
       if (sec === 'quran') return await renderQuran(content);
+      if (sec === 'text-observatory') return await renderTextObservatory(content);
       if (sec === 'muqattaat') return await renderMuqattaat(content);
       if (sec === 'understanding') return await renderUnderstanding(content);
       if (sec === 'discovery') return await renderDiscovery(content);
@@ -1398,6 +1400,55 @@
   }
 
   function on(id, ev, fn) { var el = document.getElementById(id); if (el) el.addEventListener(ev, fn); }
+
+  /* Deterministic corpus observatory: measurements only, no model-generated claims. */
+  async function renderTextObservatory(content) {
+    var O = window.MufassirTextObservatory;
+    content.innerHTML = '<h2>🔎 مرصد النص</h2><p class="mf-note">تحليل محلي حتمي للمصحف المستورد: تكرار المفردات والعبارات، انتشارها بين السور، ومؤشرات بنيوية. لا يستخدم نموذجاً ولا يفسّر المعاني. كل رقم قابل لإعادة الحساب من النص نفسه.</p><div id="textObsBody" class="mf-muted">جارٍ فحص المصحف المحلي…</div>';
+    var body = document.getElementById('textObsBody');
+    if (!O) { body.textContent = 'وحدة مرصد النص غير محمّلة.'; return; }
+    var corpus = state.quranCorpus;
+    if (!corpus) {
+      try { corpus = await Quran.load({ store: state.store }); state.quranCorpus = corpus; }
+      catch (e) { body.textContent = 'تعذّر تحميل المصحف المحلي: ' + (e.message || e); return; }
+    }
+    var check = O.validate(corpus);
+    if (!check.ok) {
+      body.innerHTML = '<div class="mf-card"><p class="mf-warn">لا توجد نسخة مصحف صالحة للتحليل المحلي.</p><p class="mf-muted">' + esc(check.errors.join('؛ ') || 'استورد النص أولاً من قسم القرآن.') + '</p><button class="mf-btn primary" id="obsGoQuran" type="button">الانتقال إلى استيراد المصحف</button></div>';
+      on('obsGoQuran', 'click', function () { state.section = 'quran'; render(); });
+      return;
+    }
+    var metrics = O.summary(corpus);
+    var words = O.topWords(corpus, { limit: 25, minLength: 2 });
+    var phrases = O.repeatedPhrases(corpus, { minWords: 2, maxWords: 4, minAyahs: 2, minSurahs: 2, limit: 30 });
+    var profiles = O.surahProfiles(corpus);
+    function wordRows(items) {
+      return items.map(function (x) { return '<tr><td>' + esc(x.term) + '</td><td>' + x.occurrences + '</td><td>' + x.ayahCount + '</td><td>' + x.surahCount + '</td><td>' + esc(x.sampleRefs.join('، ')) + '</td></tr>'; }).join('');
+    }
+    function phraseRows(items) {
+      return items.map(function (x) { return '<tr><td>' + esc(x.phrase) + '</td><td>' + x.occurrences + '</td><td>' + x.ayahCount + '</td><td>' + x.surahCount + '</td><td>' + esc(x.sampleRefs.join('، ')) + '</td></tr>'; }).join('');
+    }
+    body.innerHTML =
+      '<div class="mf-card"><h3>بصمة مجموعة البيانات</h3><div class="mf-quran-stats"><strong>' + metrics.surahCount + ' سورة</strong><strong>' + metrics.ayahCount + ' آية</strong><strong>' + metrics.tokenCount + ' وحدة كلمة</strong><strong>' + metrics.uniqueNormalizedWords + ' مفردة مطبّعة فريدة</strong></div>' +
+      '<p class="mf-muted">المصدر: ' + esc(metrics.sourceFile) + (metrics.sourceSha256 ? ' · SHA-256: ' + esc(metrics.sourceSha256) : '') + '</p><p class="mf-muted">' + esc(metrics.note) + '</p></div>' +
+      '<div class="mf-card"><h3>استكشاف كلمة أو عبارة</h3><label>اكتب كلمة أو عبارة<input id="obsTerm" type="search" maxlength="100" placeholder="مثال: الله الرحمن الرحيم" /></label><div class="mf-row-actions"><button class="mf-btn primary" id="obsSearch" type="button">ابحث في الآيات</button></div><div id="obsSearchOut" aria-live="polite" class="mf-muted">تطابق كلمات متتابعة بعد التطبيع المعلن؛ النص الأصلي يظهر كما هو.</div></div>' +
+      '<div class="mf-card"><h3>أكثر المفردات تكراراً</h3><p class="mf-muted">لا تُحذف كلمات الربط أو الأدوات؛ هذا ترتيب تكراري خام بعد التطبيع، وليس ترتيب أهمية لغوية.</p><div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>المفردة المطبّعة</th><th>التكرار</th><th>الآيات</th><th>السور</th><th>نماذج مراجع</th></tr></thead><tbody>' + wordRows(words) + '</tbody></table></div></div>' +
+      '<div class="mf-card"><h3>عبارات متكررة عبر السور</h3><p class="mf-muted">عبارات من كلمتين إلى أربع كلمات ظهرت في آيتين على الأقل ومن سورتين على الأقل. التكرار لا يعني وحده علاقة موضوعية أو دلالة.</p><div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>العبارة المطبّعة</th><th>التكرار</th><th>الآيات</th><th>السور</th><th>نماذج مراجع</th></tr></thead><tbody>' + phraseRows(phrases) + '</tbody></table></div></div>' +
+      '<div class="mf-card"><h3>مقاييس السور</h3><p class="mf-muted">نسبة الأنواع إلى الكلمات مؤشر تنوّع معجمي تقريبي يتأثر بطول السورة وبالتطبيع؛ لا يقيس الجودة أو الإعجاز.</p><div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>السورة</th><th>الآيات</th><th>وحدات الكلمات</th><th>مفردات مطبّعة فريدة</th><th>النسبة</th></tr></thead><tbody>' + profiles.map(function (x) { return '<tr><td>' + x.number + ' — ' + esc(x.name) + '</td><td>' + x.ayahs + '</td><td>' + x.words + '</td><td>' + x.uniqueNormalizedWords + '</td><td>' + x.typeTokenRatio.toFixed(4) + '</td></tr>'; }).join('') + '</tbody></table></div></div>' +
+      '<div class="mf-row-actions"><button class="mf-btn" id="obsExport" type="button">تصدير نتائج المرصد JSON</button></div>';
+    on('obsSearch', 'click', function () {
+      var term = document.getElementById('obsTerm').value.trim(), out = document.getElementById('obsSearchOut');
+      if (!term) { out.textContent = 'اكتب كلمة أو عبارة أولاً.'; return; }
+      var result = O.searchTerm(corpus, term, { limit: 100 });
+      out.innerHTML = '<p><strong>«' + esc(result.term) + '»</strong>: ' + result.occurrences + ' تكراراً في ' + result.ayahCount + ' آية و' + result.surahCount + ' سورة.</p>' +
+        (result.truncated ? '<p class="mf-warn">عُرض أول 100 موضع فقط؛ العدد الإجمالي أعلاه كامل.</p>' : '') +
+        (result.rows.length ? result.rows.map(function (x) { return '<div class="mf-source-preview-chunk"><h4>' + esc(x.ref + ' · ' + x.surahName) + (x.occurrences > 1 ? ' · ' + x.occurrences + ' مرات في الآية' : '') + '</h4><pre>' + esc(x.text) + '</pre></div>'; }).join('') : '<p class="mf-muted">لا توجد مطابقة بهذه القاعدة.</p>');
+    });
+    on('obsExport', 'click', function () {
+      var payload = { algorithm: O.ALGORITHM, normalization: O.NORMALIZATION, summary: metrics, topWords: O.topWords(corpus, { limit: 100 }), repeatedPhrases: O.repeatedPhrases(corpus, { minWords: 2, maxWords: 4, minAyahs: 2, minSurahs: 2, limit: 100 }), surahProfiles: profiles };
+      download({ text: true, data: '\ufeff' + JSON.stringify(payload, null, 2), mime: 'application/json;charset=utf-8', filename: 'explorer-text-observatory-' + new Date().toISOString().slice(0, 10) + '.json' });
+    });
+  }
 
   /* Disconnected letters: a statistical lab. Tests; never interprets. */
   async function renderMuqattaat(content) {
