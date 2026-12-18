@@ -1440,9 +1440,11 @@
       var term = document.getElementById('obsTerm').value.trim(), out = document.getElementById('obsSearchOut');
       if (!term) { out.textContent = 'اكتب كلمة أو عبارة أولاً.'; return; }
       var result = O.searchTerm(corpus, term, { limit: 100 });
+      var dist = O.distribution(corpus, term);
       out.innerHTML = '<p><strong>«' + esc(result.term) + '»</strong>: ' + result.occurrences + ' تكراراً في ' + result.ayahCount + ' آية و' + result.surahCount + ' سورة.</p>' +
         (result.truncated ? '<p class="mf-warn">عُرض أول 100 موضع فقط؛ العدد الإجمالي أعلاه كامل.</p>' : '') +
-        (result.rows.length ? result.rows.map(function (x) { return '<div class="mf-source-preview-chunk"><h4>' + esc(x.ref + ' · ' + x.surahName) + (x.occurrences > 1 ? ' · ' + x.occurrences + ' مرات في الآية' : '') + '</h4><pre>' + esc(x.text) + '</pre></div>'; }).join('') : '<p class="mf-muted">لا توجد مطابقة بهذه القاعدة.</p>');
+        (dist.rows.length ? '<h4>توزيع التكرار حسب السورة</h4><div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>السورة</th><th>التكرارات</th><th>الآيات</th></tr></thead><tbody>' + dist.rows.map(function (x) { return '<tr><td>' + x.surah + ' — ' + esc(x.name) + '</td><td>' + x.occurrences + '</td><td>' + x.ayahCount + '</td></tr>'; }).join('') + '</tbody></table></div>' : '') +
+        (result.rows.length ? '<h4>مواضع النص</h4>' + result.rows.map(function (x) { return '<div class="mf-source-preview-chunk"><h4>' + esc(x.ref + ' · ' + x.surahName) + (x.occurrences > 1 ? ' · ' + x.occurrences + ' مرات في الآية' : '') + '</h4><pre>' + esc(x.text) + '</pre></div>'; }).join('') : '<p class="mf-muted">لا توجد مطابقة بهذه القاعدة.</p>');
     });
     on('obsExport', 'click', function () {
       var payload = { algorithm: O.ALGORITHM, normalization: O.NORMALIZATION, summary: metrics, topWords: O.topWords(corpus, { limit: 100 }), repeatedPhrases: O.repeatedPhrases(corpus, { minWords: 2, maxWords: 4, minAyahs: 2, minSurahs: 2, limit: 100 }), surahProfiles: profiles };
