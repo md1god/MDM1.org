@@ -69,7 +69,7 @@ jobs:
           git commit -m "App from Scout: $(date -u +%F)"
           git checkout -- .   # drop unstaged side effects of the quality filters: they are not part of this commit and block the rebase
           pushed=""
-          for attempt in 1 2 3 4; do
+          for attempt in 1 2; do
             if git pull --rebase origin main && git push origin HEAD:main; then pushed=1; break; fi
             # Another workflow published at the same time and touched the same generated indexes
             # (apps/index.html, catalog/, data/apps.json). Never resolve those by hand: rebuild them on the newest main.
@@ -84,5 +84,5 @@ jobs:
             git checkout -- .
             sleep $((attempt * 7))
           done
-          [ -n "$pushed" ] || { echo "::error::could not publish after 4 attempts (concurrent publishes)"; exit 1; }
+          [ -n "$pushed" ] || { echo "::error::could not publish after 2 attempts (concurrent publishes); deferred to docs/shift/deferred-apps.md"; exit 1; }
           gh workflow run deploy.yml
