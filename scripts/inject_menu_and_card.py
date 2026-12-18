@@ -33,6 +33,7 @@ HAS_MENU = re.compile(r'<button\b(?=[^>]*\bid=["\']mdm1m-btn["\'])(?![^>]*\bhidd
 STUB_MENU = re.compile(r'<span\b[^>]*\bid=["\']mdm1m-btn["\'][^>]*>\s*</span>[ \t]*\n?', re.I)
 STUB_BUTTON = re.compile(r'<button\b(?=[^>]*\bid=["\']mdm1m-btn["\'])(?=[^>]*\bhidden\b)[^>]*>\s*</button>[ \t]*\n?', re.I)
 STYLE_RE = re.compile(r"<style>\s*#mdm1m-btn\{.*?</style>", re.S)
+STANDALONE_RE = re.compile(r'<meta\b[^>]*name=["\']mdm1-standalone["\'][^>]*>', re.I)   # opt-out marker for full-screen games
 HAS_MUSIC = re.compile(r'id=["\']bg-music["\']', re.I)
 HAS_GLOBAL_JS = re.compile(r'js/global\.js', re.I)
 PANEL_RE = re.compile(r'(<nav id="mdm1m-panel"[^>]*>)(.*?)(</nav>)', re.S | re.I)
@@ -381,6 +382,11 @@ def transform(text: str, menu: dict[str, str], v3d: tuple[str, str] | None = Non
     if not skip_polish:
         text, social_tags = social_meta(text, page_key=page_key, app_manifest_planned=bool(app_manifest))
         head_add.extend(social_tags)
+    if STANDALONE_RE.search(text):
+        # Full-screen games opt out of every site overlay (menu, music, sign-in, MD1$ tab, site bar, 3D layer).
+        # They keep the share card and SEO tags added above.
+        head_pos = list(re.finditer(r"</\s*head\s*>", text, re.I))[0].start()
+        return text[:head_pos] + "\n    " + "\n    ".join(head_add) + "\n" + text[head_pos:]
     add_menu = not HAS_MENU.search(text)
     if add_menu:
         text = STUB_MENU.sub("", text)

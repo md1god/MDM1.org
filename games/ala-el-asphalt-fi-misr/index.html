@@ -6,6 +6,7 @@
 <meta name="description" content="لعبة سباق سيارات ثلاثية الأبعاد في مصر: أهرامات وأبو الهول وليل النيل. جراج لتطوير وشراء العربيات، سحاب ثلاثي الأبعاد، وجرافيك محسّن.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#0d2142">
+<meta name="mdm1-standalone" content="game">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1904,6 +1905,39 @@ AUS.init();let last=performance.now();
 function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;if(!window.PAUSED)step(dt);else AUS.update(.016);R.render(S,cam);requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 };
+</script>
+<a id="homeFab" href="/" aria-label="الرئيسية" title="الرئيسية">🏠</a>
+<style>
+html,body{width:100%;height:100%;margin:0;overscroll-behavior:none}
+#homeFab{position:fixed;left:10px;top:10px;z-index:99999;width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;text-decoration:none;background:rgba(13,33,66,.72);border:1px solid rgba(255,200,58,.6);color:#ffc83a;backdrop-filter:blur(6px);touch-action:none;user-select:none;-webkit-user-select:none;opacity:.85}
+#homeFab.drag{opacity:1;transform:scale(1.1)}
+</style>
+<script>
+(function(){
+  var d=document,de=d.documentElement;
+  function fs(){
+    try{
+      if(d.fullscreenElement||d.webkitFullscreenElement)return;
+      var f=de.requestFullscreen||de.webkitRequestFullscreen||de.msRequestFullscreen;
+      if(f){var r=f.call(de,{navigationUI:'hide'});if(r&&r.catch)r.catch(function(){});}
+      if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(function(){});
+    }catch(e){}
+  }
+  ['pointerup','touchend','click'].forEach(function(ev){d.addEventListener(ev,fs,{passive:true})});
+  d.addEventListener('fullscreenchange',function(){if(!d.fullscreenElement)setTimeout(function(){try{dispatchEvent(new Event('resize'))}catch(e){}},150)});
+  // Floating (draggable) home button
+  var b=d.getElementById('homeFab'),sx,sy,ox,oy,moved=false,drag=false;
+  function rot(){return innerHeight>innerWidth}           /* the game is CSS-rotated in portrait */
+  function pt(e){return rot()?{x:e.clientY,y:innerWidth-e.clientX}:{x:e.clientX,y:e.clientY}}
+  function W(){return rot()?innerHeight:innerWidth}
+  function H(){return rot()?innerWidth:innerHeight}
+  try{var sv=JSON.parse(localStorage.getItem('homeFabPos')||'null');if(sv){b.style.left=Math.min(sv.x,W()-46)+'px';b.style.top=Math.min(sv.y,H()-46)+'px'}}catch(e){}
+  b.addEventListener('pointerdown',function(e){e.stopPropagation();drag=true;moved=false;var p=pt(e);sx=p.x;sy=p.y;ox=b.offsetLeft;oy=b.offsetTop;try{b.setPointerCapture(e.pointerId)}catch(_){}});
+  b.addEventListener('pointermove',function(e){if(!drag)return;var p=pt(e),dx=p.x-sx,dy=p.y-sy;if(!moved&&Math.hypot(dx,dy)<6)return;moved=true;b.classList.add('drag');
+    b.style.left=Math.max(4,Math.min(W()-46,ox+dx))+'px';b.style.top=Math.max(4,Math.min(H()-46,oy+dy))+'px'});
+  b.addEventListener('pointerup',function(){drag=false;b.classList.remove('drag');if(moved){try{localStorage.setItem('homeFabPos',JSON.stringify({x:b.offsetLeft,y:b.offsetTop}))}catch(_){}}});
+  b.addEventListener('click',function(e){e.stopPropagation();if(moved){e.preventDefault();moved=false}});
+})();
 </script>
 </body>
 </html>
