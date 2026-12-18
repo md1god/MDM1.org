@@ -737,3 +737,43 @@ test('sono restart after stop reuses the source when a second captureStream yiel
     try { server.kill(); } catch (error) {}
   }
 });
+
+
+test('Explorer UI: every primary navigation button renders a live section and keeps the active tab in sync', { timeout: 120000 }, async (t) => {
+  if (!canResolve('playwright')) { t.skip('playwright is not installed; run npm install and npx playwright install chromium'); return; }
+  let chromium;
+  try { chromium = require('playwright').chromium; } catch (error) { t.skip('Playwright could not be loaded: ' + error.message); return; }
+  let browser;
+  try { browser = await chromium.launch({ headless: process.env.PW_HEADED !== '1' }); }
+  catch (error) { t.skip('Chromium is not installed: ' + error.message); return; }
+  const { server, base } = await startServer();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('console', message => { if (message.type() === 'error' && !/referrer-policy|Failed to load resource/i.test(message.text())) errors.push(message.text()); });
+    await page.goto(base + '/', { waitUntil: 'networkidle' });
+    await page.waitForSelector('.mf-nav-item');
+    await page.click('[data-section="projects"]');
+    await page.waitForSelector('#createForm');
+    await page.fill('#pName', 'اختبار جميع أقسام المستكشف');
+    await page.click('#createForm button[type="submit"]');
+    await page.waitForSelector('#askForm');
+
+    const sections = await page.locator('.mf-nav-item').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-section')));
+    assert.equal(sections.length, 15, 'all primary sections should be present in the navigation');
+    for (const section of sections) {
+      await page.click('[data-section="' + section + '"]');
+      await page.waitForFunction((id) => {
+        const active = document.querySelector('.mf-nav-item[aria-current="page"]');
+        const content = document.getElementById('content');
+        return !!active && active.getAttribute('data-section') === id && !!content && content.textContent.trim().length > 0;
+      }, section, { timeout: 15000 });
+    }
+    assert.deepEqual(errors, [], 'navigation must not produce uncaught browser errors');
+    await browser.close();
+  } finally {
+    try { await browser.close(); } catch (error) {}
+    server.kill();
+  }
+});
