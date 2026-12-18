@@ -87,7 +87,11 @@ function rpcAndStorageMock(extra: (url: string, init?: RequestInit) => Promise<R
 Deno.test("handler rejects no JWT, invalid JWT, anonymous, and non-Google on `index.ts` handler", async () => {
   await withMock(async () => json(googleUser), async () => {
     const noJwt = new Request("http://local.test", { method: "POST", headers: { origin: "https://mdm1.org", apikey: "public-key" }, body: googleForm() });
-    assertEqual((await handler(noJwt)).status, 401);
+    const noJwtResponse = await handler(noJwt);
+    assertEqual(noJwtResponse.status, 401);
+    const noJwtBody = await noJwtResponse.json();
+    assertEqual(noJwtBody.orphan_cleanup_pending, false);
+    assertEqual(noJwtBody.orphan_reconciliation_required, false);
   });
   await withMock(async () => json({ error: "bad" }, 401), async () => {
     assertEqual((await handler(postRequest(googleForm()))).status, 401);
