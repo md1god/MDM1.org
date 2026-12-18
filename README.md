@@ -219,3 +219,8 @@ Local-model support uses [WebLLM](https://github.com/mlc-ai/web-llm). Verify imp
 - المتابعة الفورية محصورة في فشل النشر واختبارات Explorer والأمان وCodeQL على فرع `main`؛ التشغيلات الناجحة لا تشغّل وظيفة الإصلاح.
 - أزيلت المتابعة العامة لعشرات الـ workflows وإشارة إغلاق PR، لتجنّب سلاسل التشغيل والإلغاء المتكررة.
 - فشل Checkout أو تعطل GitHub Actions يُسجّل كفشل تشغيل، ولا يُوصف تلقائياً بأنه عيب في التطبيق. إعدادات بريد GitHub الشخصية تظل مستقلة عن هذا الملف.
+
+### 2026-12-19 — Scout app handoff: expected safety rejections
+- The `Add app (from Scout)` workflow now captures the validator and log-pipe exit codes before applying GitHub Actions fail-fast behavior.
+- A clear `handed-over app rejected` safety/quality-gate result is recorded as a warning and job summary, with no page published and downstream smoke-test/deploy steps skipped.
+- Unexpected validator crashes, missing output, and log-capture failures remain real CI failures. No HTML/JS, originality, or other safety gate was weakened.
