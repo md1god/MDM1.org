@@ -234,7 +234,7 @@ test('Explorer UI: sync panel opens and Ctrl+K focuses research search', { timeo
     await page.click('#cloudSyncBtn');
     await page.waitForSelector('#mufassirCloudSyncPanel');
     const firstPanel = await page.$('#mufassirCloudSyncPanel');
-    await page.click('#cloudSyncBtn');
+    await page.locator('#cloudSyncBtn').dispatchEvent('click');
     const samePanel = await page.evaluate((el) => document.querySelector('#mufassirCloudSyncPanel') === el, firstPanel);
     assert.equal(samePanel, true, 'a second click inside the guard window must not reopen the panel');
     assert.equal(await page.locator('#mfSyncGoogle').count(), 1, 'fresh profile shows the Google sign-in button in the sync panel');
