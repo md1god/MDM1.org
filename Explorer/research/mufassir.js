@@ -48,8 +48,12 @@
     window.__mufassirButtonGuard = true;
     document.addEventListener('click', function (event) {
       var button = event.target && event.target.closest ? event.target.closest('button') : null;
-      if (!button || button.disabled || button.dataset.guardLock === '1') return;
-      if (button.type === 'submit' || button.dataset.noGuard === 'true') return;
+      if (!button || button.disabled || button.type === 'submit' || button.dataset.noGuard === 'true') return;
+      if (button.dataset.guardLock === '1') {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        return;
+      }
       button.dataset.guardLock = '1';
       button.classList.add('mf-pressed');
       window.setTimeout(function () {
