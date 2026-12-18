@@ -1238,7 +1238,12 @@
     var Discovery = window.MufassirDiscovery, Engine = window.MufassirUnderstandingEngine;
     var list = providerList(), fam = {};
     try { var saved = await state.store.get('kv', 'mufassir.discovery.families'); fam = (saved && saved.value) || {}; } catch (e) { fam = {}; }
-    function famOf(p) { return fam[p.id] != null ? fam[p.id] : guessFamily(p); }
+    function famOf(p) {
+      var savedFamily = String(fam[p.id] == null ? '' : fam[p.id]).trim().toLowerCase();
+      /* Migrate stale labels created by the old gateway-hostname heuristic. */
+      if (savedFamily === 'openrouter' || savedFamily === 'groq' || savedFamily === 'opencode') return '';
+      return fam[p.id] != null ? fam[p.id] : guessFamily(p);
+    }
     content.innerHTML = '<h2>' + esc(t('discTitle')) + '</h2><p class="mf-note">' + esc(t('discNote')) + '</p>' +
       '<div class="mf-card"><h3>' + esc(t('discFamilies')) + '</h3>' + (list.length ? list.map(function (p, i) {
         return '<div class="mf-row"><label class="mf-check"><input type="checkbox" data-disc-use="' + i + '"' + (usable(p) ? ' checked' : ' disabled') + ' /> ' + esc(p.type + ' · ' + (p.model || '—')) + (usable(p) ? '' : ' (' + esc(t('discNeedsConsent')) + ')') + '</label>' +
