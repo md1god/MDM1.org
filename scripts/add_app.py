@@ -147,6 +147,15 @@ def storage_problem(js):
     return ""
 
 
+def interactivity_problem(body_html):
+    """The browser smoke test needs at least 3 interactive elements.
+    Catching it here means a clear summary instead of a red CI run."""
+    n = len(re.findall(r"<(?:button|input|select|textarea|canvas)\b", body_html, re.I))
+    if n < 3:
+        return "only %d interactive elements; the app needs at least 3 (button/input/select/...)" % n
+    return ""
+
+
 
 _LANG_LABEL = re.compile(r"عربي|عربية|بالعربية|العربية|\bArabic\b", re.I)
 def lang_label_problem(spec):
@@ -178,6 +187,8 @@ def validate(a, existing):
     if len(text) < 300 or not re.search(r"[؀-ۿ]", text + a["title"]): reject("body too thin / not Arabic")
     why = html_problem(a["body_html"])
     if why: reject("unsafe html: " + why)
+    why = interactivity_problem(a["body_html"])
+    if why: reject(why)
     why = css_problem(a["css"])
     if why: reject(why)
     why = storage_problem(a["script_js"])

@@ -23,6 +23,7 @@ def base_spec(**over):
             "أضِف المهمة في الخانة المخصصة ثم اضغط الزر، وستظهر مرتبة في قائمة النتائج أسفل الصفحة مباشرة. "
             "يمكنك تكرار الإضافة عدة مرات لبناء قائمة يومك كاملة، ثم مراجعة القائمة قبل إنهاء اليوم وترتيب أولوياتك بهدوء ووضوح تام.</p>"
             '<label for="t">المهمة</label><input id="t" type="text">'
+            '<label for="p">الأولوية</label><select id="p"><option>عادي</option><option>مهم</option></select>'
             '<button id="b" type="button">أضف المهمة</button>'
             '<div class="out" id="out"></div>'
         ),
@@ -72,6 +73,12 @@ class AddAppGatesTest(unittest.TestCase):
         self.assertFalse(rejected(ok))
         ok2 = base_spec(script_js="document.getElementById('out').innerHTML='';")
         self.assertFalse(rejected(ok2))
+
+    def test_fewer_than_three_interactive_elements_are_rejected(self):
+        thin = base_spec(body_html=(
+            "<p>" + "نص عربي كافٍ لشرح الأداة والغرض منها دون أي ادعاء أو إحصائية. " * 8 + "</p>"
+            '<input id="t" type="text"><button id="b" type="button">أضف</button>'))
+        self.assertTrue(rejected(thin))
 
     def test_storage_apis_are_rejected(self):
         bad = base_spec(script_js="localStorage.setItem('draft','1');")
