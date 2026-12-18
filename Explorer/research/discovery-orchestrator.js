@@ -210,18 +210,34 @@
   async function run(question, scope, evidence, profiles, generate, options) {
     options = options || {};
     var packet = sourcePacket(scope, evidence), indexes = makeIndexes(packet);
-    var seenFamilies = {}, seenModels = {};
-    var active = (profiles || []).filter(function (p) {
-      if (!p || p.enabled === false || !p.baseUrl || !p.model || !familyOf(p)) return false;
-      if (typeof options.isAllowed === 'function' ? !options.isAllowed(p) : !(p.consentSendData || /^local/.test(p.type || '') || isLocalEndpoint(p.baseUrl))) return false;
-      var family = familyOf(p), identity = clean(p.baseUrl, 500).replace(/\/+$/, '').toLowerCase() + '|' + clean(p.model, 300).toLowerCase();
-      if (seenFamilies[family] || seenModels[identity]) return false;
-      seenFamilies[family] = true; seenModels[identity] = true; return true;
+    var seenFamilies = {}, seenModels = {}, active = [], profileDiagnostics = [];
+    (profiles || []).forEach(function (p, index) {
+      var reasons = [], family = familyOf(p), identity = '';
+      if (!p) reasons.push('missing-profile');
+      if (p && p.enabled === false) reasons.push('disabled');
+      if (p && !p.baseUrl) reasons.push('missing-base-url');
+      if (p && !p.model) reasons.push('missing-model');
+      if (!family) reasons.push('unknown-family');
+      if (p && (typeof options.isAllowed === 'function' ? !options.isAllowed(p) :
+          !(p.consentSendData || /^local/.test(p.type || '') || isLocalEndpoint(p.baseUrl)))) reasons.push('consent-required');
+      if (p && p.baseUrl && p.model) identity = clean(p.baseUrl, 500).replace(/\\/+$/, '').toLowerCase() + '|' + clean(p.model, 300).toLowerCase();
+      if (!reasons.length && seenFamilies[family]) reasons.push('duplicate-family');
+      if (!reasons.length && seenModels[identity]) reasons.push('duplicate-model');
+      var accepted = reasons.length === 0;
+      profileDiagnostics.push({
+        index: index, name: clean(p && (p.name || p.id || p.type) || ('profile-' + (index + 1)), 100),
+        model: clean(p && p.model, 180), family: family || 'unknown',
+        status: accepted ? 'eligible' : 'rejected', reasons: reasons
+      });
+      if (accepted) { seenFamilies[family] = true; seenModels[identity] = true; active.push(p); }
     });
     if (typeof generate !== 'function' || active.length < 2) {
-      return { status: 'not_run', reason: 'requires-two-distinct-consented-model-families', requiredFamilies: 2,
-        availableFamilies: active.map(familyOf), analyses: [], verification: null, adversarial: null, synthesis: null,
-        note: 'لم يُنفذ اكتشاف متعدد العائلات؛ لا يُستعاض عن تنوع العائلات بتكرار النموذج نفسه.' };
+      var reason = typeof generate !== 'function' ? 'generator-unavailable' : 'requires-two-distinct-consented-model-families';
+      return { status: 'not_run', reason: reason, requiredFamilies: 2,
+        availableFamilies: active.map(familyOf), profileDiagnostics: profileDiagnostics,
+        analyses: [], verification: null, adversarial: null, synthesis: null,
+        note: typeof generate !== 'function' ? 'لم يبدأ الاكتشاف: دالة الاتصال بالنماذج غير متاحة.' :
+          'لم يبدأ الاكتشاف: يلزم نموذجان مؤهلان من عائلتين مختلفتين. راجع أسباب استبعاد كل نموذج أدناه.' };
     }
     var analyses = [], sequence = 0;
     var analystCount = Math.max(2, active.length - 3);
