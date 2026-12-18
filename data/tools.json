@@ -693,6 +693,15 @@
    "date": "2026-12-16",
    "source": null,
    "source_url": null
+  },
+  {
+   "slug": "fuel-cost-calculator",
+   "title": "حاسبة تكلفة الوقود للرحلة",
+   "h1": "حاسبة تكلفة الوقود للرحلة",
+   "description": "احسب كمية الوقود المطلوبة وتكلفة رحلتك بسهولة عبر إدخال المسافة واستهلاك السيارة وسعر اللتر، مع إمكانية تقسيم التكلفة على الركاب.",
+   "date": "2026-12-18",
+   "source": null,
+   "source_url": null
   }
  ],
  "seen": [
@@ -822,6 +831,7 @@
   "hn:50893397",
   "hn:50865101",
   "evergreen:qr-text-plan-split-bill",
-  "hn:50927560"
+  "hn:50927560",
+  "evergreen:fuel-cost-calculator"
  ]
 }
