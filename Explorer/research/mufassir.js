@@ -1103,24 +1103,23 @@
 
   /* ---------------- DISCOVERY (independent multi-family analysts) ---------------- */
   function guessFamily(p) {
-    /* Provider gateways (OpenRouter, Groq, OpenCode) are not model families.
-       Infer only from the selected model ID; unknown stays blank for explicit review. */
+    /* Provider gateways are not model families; infer from the selected model ID only. */
     var m = String((p && (p.modelFamily || p.family || p.model)) || '').toLowerCase().trim();
-    if (!m || /^(openrouter|groq|opencode)(\\/|$)/.test(m)) return '';
+    if (!m || m.indexOf('openrouter/') === 0 || m.indexOf('groq/') === 0 || m.indexOf('opencode/') === 0) return '';
     if (/claude|anthropic/.test(m)) return 'anthropic';
     if (/gemini|gemma/.test(m)) return 'google';
-    if (/(^|[^a-z])(gpt|o1|o3|o4)([-./:]|$)/.test(m)) return 'openai';
+    if (/(^|[^a-z])(gpt|o1|o3|o4)([-.:]|$)/.test(m)) return 'openai';
     if (/llama|meta-llama/.test(m)) return 'meta';
     if (/qwen/.test(m)) return 'qwen';
     if (/deepseek/.test(m)) return 'deepseek';
     if (/mistral|mixtral|codestral/.test(m)) return 'mistral';
     if (/grok/.test(m)) return 'xai';
     if (/command-r/.test(m)) return 'cohere';
-    if (/phi[-./:]|phi[0-9]/.test(m)) return 'microsoft';
+    if (/phi[-.:]|phi[0-9]/.test(m)) return 'microsoft';
     if (/kimi|moonshot/.test(m)) return 'moonshot';
     if (/glm|chatglm|zhipu/.test(m)) return 'zhipu';
     if (/minimax/.test(m)) return 'minimax';
-    if (/(^|[^a-z])yi[-./:]|01-ai/.test(m)) return '01-ai';
+    if (m.indexOf('yi-') >= 0 || m.indexOf('01-ai') >= 0) return '01-ai';
     return '';
   }
   var INFERENCE_LABELS = {
