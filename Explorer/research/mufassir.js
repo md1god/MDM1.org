@@ -1146,7 +1146,23 @@
   }
   function renderDiscoveryResult(r) {
     var h = '<div class="mf-card"><h3>نتيجة الاكتشاف: ' + esc(r.status) + '</h3>';
-    if (r.status === 'not_run') return h + '<p>' + esc(r.note || '') + '</p><p class="mf-muted">العائلات المتاحة: ' + esc((r.availableFamilies || []).join('، ') || 'لا شيء') + '</p></div>';
+    if (r.status === 'not_run') {
+      var reasonLabels = {
+        'missing-profile': 'ملف المزوّد غير موجود', 'disabled': 'المزوّد معطّل', 'missing-base-url': 'عنوان API غير مضبوط',
+        'missing-model': 'لم يتم اختيار معرّف نموذج', 'unknown-family': 'عائلة النموذج غير معروفة؛ عيّنها من معرّف موثوق',
+        'consent-required': 'موافقة إرسال البيانات الخارجية غير مفعّلة', 'duplicate-family': 'عائلة مكررة؛ لا تُحتسب مستقلة',
+        'duplicate-model': 'النموذج نفسه مكرر', 'generator-unavailable': 'محرك توليد النماذج غير متاح',
+        'requires-two-distinct-consented-model-families': 'يلزم نموذجان مؤهلان من عائلتين مختلفتين'
+      };
+      var diagnosticRows = (r.profileDiagnostics || []).map(function (p) {
+        var details = (p.reasons || []).map(function (x) { return reasonLabels[x] || x; }).join('؛ ');
+        return '<li><strong>' + esc(p.name) + '</strong> · ' + esc(p.model || 'بلا معرّف') + ' · العائلة: ' + esc(p.family) +
+          ' · ' + (p.status === 'eligible' ? '<span class="mf-ok">مؤهل</span>' : '<span class="mf-warn">' + esc(details || 'مستبعد') + '</span>') + '</li>';
+      }).join('');
+      return h + '<p class="mf-warn">' + esc(r.note || '') + '</p><p class="mf-muted">العائلات المؤهلة: ' +
+        esc((r.availableFamilies || []).join('، ') || 'لا شيء') + '</p>' +
+        (diagnosticRows ? '<h4>تشخيص النماذج المحددة</h4><ul>' + diagnosticRows + '</ul>' : '') + '</div>';
+    }
     h += '<p class="mf-note">' + esc(r.epistemicNote || '') + '</p>' + ((r.roleWarnings || []).length ? '<p class="mf-warn">' + esc(r.roleWarnings.join(' ')) + '</p>' : '') +
       '<p class="mf-muted">النماذج: ' + esc((r.modelFamilies || []).map(function (f) { return f.family + ' (' + f.model + ')'; }).join('، ')) + '</p></div>';
     h += '<h3>المحللون المستقلون</h3>' + (r.analyses || []).map(function (a) {
