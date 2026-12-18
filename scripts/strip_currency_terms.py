@@ -122,6 +122,11 @@ def clean_sitemap(text: str) -> str:
         lambda m: '' if SITEMAP_DROP_RE.search(m.group(0)) else m.group(0), text)
 
 
+# Embedded base64 payloads (images, audio, fonts) are binary data, not copy. The word
+# rules below can match inside them and insert characters, corrupting the asset.
+DATA_URI_RE = re.compile(r'data:[\w.+/-]+;base64,[A-Za-z0-9+/=]{64,}')
+
+
 def clean(text: str, rel: str = '') -> str:
     # pages/ATM.html IS the wallet page: its wallet scripts, provider brand
     # names and token symbols are the product itself. Scrubbing them breaks
@@ -154,6 +159,7 @@ def clean(text: str, rel: str = '') -> str:
         return f'\x01MDM1TOPCTA{len(protected) - 1}\x01'
 
     text = TOPCTA_RE.sub(stash, text)
+    text = DATA_URI_RE.sub(stash, text)
     text = DEAD_SCRIPT_RE.sub('', text)
     folded = text.casefold()
     for literals, pattern, replacement in RULES:
