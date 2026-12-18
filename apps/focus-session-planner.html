@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مخطط جلسات التركيز اليومية | MDM1</title>
+<meta name="description" content="أداة بسيطة لتخطيط جلسات عمل قصيرة داخل المتصفح بدون حساب وبدون إرسال بيانات.">
+<link rel="canonical" href="https://mdm1.org/apps/focus-session-planner.html">
+<meta property="og:title" content="مخطط جلسات التركيز اليومية">
+<meta property="og:description" content="أداة بسيطة لتخطيط جلسات عمل قصيرة داخل المتصفح بدون حساب وبدون إرسال بيانات.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/focus-session-planner.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "مخطط جلسات التركيز", "url": "https://mdm1.org/apps/focus-session-planner.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل تحتاج حسابًا؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، تعمل الأداة مباشرة في المتصفح بدون حساب."}}, {"@type": "Question", "name": "أين تذهب بياناتي؟", "acceptedAnswer": {"@type": "Answer", "text": "تبقى داخل الجلسة الحالية ولا تُرسل إلى أي خادم."}}, {"@type": "Question", "name": "هل تعمل على الهاتف؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، الواجهة متجاوبة مع شاشات الهاتف والحاسوب."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">مخطط جلسات التركيز</h1>
+  <p class="page-sub">أداة بسيطة لتخطيط جلسات عمل قصيرة داخل المتصفح بدون حساب وبدون إرسال بيانات.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><p>هذه الأداة تساعدك على ترتيب جلسات التركيز خلال اليوم واحدة تلو الأخرى ثم عرضها في قائمة واضحة أمامك، حتى تعرف ما أنجزته وما بقي عليك فعله دون الحاجة إلى حساب أو تسجيل. كل شيء يحدث داخل صفحة المتصفح نفسها ولا يغادر جهازك أثناء الاستخدام المعتاد. اكتب اسم المهمة في الخانة المخصصة ثم اضغط الزر، وستظهر في قائمة النتائج أسفل الصفحة مباشرة. يمكنك تكرار الإضافة عدة مرات لبناء يومك كاملا، ثم مراجعة القائمة قبل إنهاء اليوم وترتيب أولوياتك بهدوء ووضوح تام.</p><label for="task">اسم الجلسة</label><input id="task" type="text"><label for="prio">????????</label><select id="prio"><option>????</option><option>???</option></select><button id="add" type="button">أضف الجلسة</button><div class="out" id="out"></div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>هل تحتاج حسابًا؟</h3><p>لا، تعمل الأداة مباشرة في المتصفح بدون حساب.</p><h3>أين تذهب بياناتي؟</h3><p>تبقى داخل الجلسة الحالية ولا تُرسل إلى أي خادم.</p><h3>هل تعمل على الهاتف؟</h3><p>نعم، الواجهة متجاوبة مع شاشات الهاتف والحاسوب.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="daily-time-budget.html" style="color:var(--gold-bright);font-weight:700">مخطط ميزانية الوقت اليومية</a><span style="opacity:.75"> — أداة بسيطة تساعدك على توزيع ساعات يومك على المهام ومعرفة المتبقي أو التجاوز فورًا.</span></li><li style="margin:.5rem 0"><a href="interactive-marked-agenda-calendar.html" style="color:var(--gold-bright);font-weight:700">تقويم ذكي مع ملاحظات وألوان للمهام اليومية</a><span style="opacity:.75"> — تطبيق تقويم شهري تفاعلي يدعم التنقل بين الأشهر، تمييز التواريخ بنقاط ملونة، إضافة ملاحظات، وحفظ الأحداث…</span></li><li style="margin:.5rem 0"><a href="meal-grid-market.html" style="color:var(--gold-bright);font-weight:700">مخطط وجبات أسبوعي وقائمة تسوق ذكية</a><span style="opacity:.75"> — أنشئ أطباقك المفضلة بمكوناتها، اسحبها إلى جدول سبعة أيام، واترك التطبيق يجمع الكميات المتشابهة في قائمة تسوق…</span></li><li style="margin:.5rem 0"><a href="preorder-surge-planner.html" style="color:var(--gold-bright);font-weight:700">مخطط حملات الطلب المسبق وإدارة المخزون والخصومات</a><span style="opacity:.75"> — أداة تخطيط شاملة تساعد التجار على تنظيم حملات الطلب المسبق والخصومات وتحديد حدود الكميات وتوقع ذروة الطلب مع…</span></li><li style="margin:.5rem 0"><a href="rare-answer-quiz.html" style="color:var(--gold-bright);font-weight:700">لعبة الأسئلة اليومية مع نقاط النُدرة</a><span style="opacity:.75"> — اختبار يومي يطرح خمسة أسئلة مفتوحة ويمنحك نقاطًا أعلى للإجابات الأقل شيوعًا، يمكنك مقارنة النتائج ومشاركة…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-18 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+document.getElementById('add').addEventListener('click',function(){var box=document.getElementById('task');var name=box.value.trim();if(!name){return;}var out=document.getElementById('out');var row=document.createElement('div');row.textContent=name+' ? '+document.getElementById('prio').value;out.appendChild(row);box.value='';});
+</script>
+</body>
+</html>
