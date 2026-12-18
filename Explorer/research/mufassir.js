@@ -1103,16 +1103,25 @@
 
   /* ---------------- DISCOVERY (independent multi-family analysts) ---------------- */
   function guessFamily(p) {
-    var m = String((p && p.model) || '').toLowerCase(), u = String((p && p.baseUrl) || '').toLowerCase();
-    if (/claude|anthropic/.test(m + u)) return 'anthropic';
-    if (/gemini|gemma|googleapis/.test(m + u)) return 'google';
-    if (/(^|[^a-z])(gpt|o1|o3|o4)|openai\.com/.test(m + u)) return 'openai';
-    if (/llama|meta-/.test(m)) return 'meta';
+    /* Provider gateways (OpenRouter, Groq, OpenCode) are not model families.
+       Infer only from the selected model ID; unknown stays blank for explicit review. */
+    var m = String((p && (p.modelFamily || p.family || p.model)) || '').toLowerCase().trim();
+    if (!m || /^(openrouter|groq|opencode)(\\/|$)/.test(m)) return '';
+    if (/claude|anthropic/.test(m)) return 'anthropic';
+    if (/gemini|gemma/.test(m)) return 'google';
+    if (/(^|[^a-z])(gpt|o1|o3|o4)([-./:]|$)/.test(m)) return 'openai';
+    if (/llama|meta-llama/.test(m)) return 'meta';
     if (/qwen/.test(m)) return 'qwen';
-    if (/deepseek/.test(m + u)) return 'deepseek';
-    if (/mistral|mixtral/.test(m + u)) return 'mistral';
-    if (/grok|x\.ai/.test(m + u)) return 'xai';
-    try { return new URL(p.baseUrl).hostname.replace(/^(api|www)\./, '').split('.')[0]; } catch (e) { return ''; }
+    if (/deepseek/.test(m)) return 'deepseek';
+    if (/mistral|mixtral|codestral/.test(m)) return 'mistral';
+    if (/grok/.test(m)) return 'xai';
+    if (/command-r/.test(m)) return 'cohere';
+    if (/phi[-./:]|phi[0-9]/.test(m)) return 'microsoft';
+    if (/kimi|moonshot/.test(m)) return 'moonshot';
+    if (/glm|chatglm|zhipu/.test(m)) return 'zhipu';
+    if (/minimax/.test(m)) return 'minimax';
+    if (/(^|[^a-z])yi[-./:]|01-ai/.test(m)) return '01-ai';
+    return '';
   }
   var INFERENCE_LABELS = {
     'insufficient-derivation': ['استدلال غير مكتمل', 1], 'non-deductive-inference-not-proof': ['استدلال غير استنباطي — ليس برهاناً', 0],
