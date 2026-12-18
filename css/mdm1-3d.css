@@ -163,16 +163,9 @@ html:not(.m3d-off) .m3d-orb:focus-visible {
     0 0 32px rgba(240, 192, 96, .5) !important;
 }
 html:not(.m3d-off) .m3d-orb.playing { box-shadow: 0 12px 22px rgba(0, 0, 0, .62), 0 2px 0 rgba(255, 228, 150, .4) inset, 0 -7px 11px rgba(0, 0, 0, .5) inset, 0 0 34px rgba(240, 192, 96, .62) !important; }
-@media (prefers-reduced-motion: reduce) {
-  html:not(.m3d-off) .m3d-orb { transform: none !important; }
-}
 
 @media (max-width: 640px) {
   #mdm1-hub3d .hub3d-stage { height: 62vh; min-height: 360px; border-radius: 16px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .m3d-rv, .m3d-tilt { transition: none !important; }
-  html.m3d-reveal-ready .m3d-rv:not(.m3d-in) { opacity: 1; transform: none; }
 }
 @media print {
   #mdm1-3d-bg, #m3d-toggle, #mdm1-hub3d .hub3d-stage { display: none !important; }

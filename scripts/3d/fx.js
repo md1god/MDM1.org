@@ -7,7 +7,7 @@
  *
  * Self-contained (no dependencies, injects its own CSS). Safe by construction:
  *   - content already on screen when the page loads is never hidden (no flash);
- *   - prefers-reduced-motion disables everything; html.m3d-off (the 3D toggle) makes everything static;
+ *   - html.m3d-off (the remembered 3D toggle) makes everything static;
  *   - React-managed sites pass { words: false }: text is then animated as whole blocks, so no text node
  *     that a framework owns is ever replaced.
  */
@@ -22,7 +22,6 @@ const CSS = `
 .m3d-spin.m3d-grab{cursor:grabbing}
 html.m3d-off .m3d-w{opacity:1!important;transform:none!important}
 html.m3d-off .m3d-spin{transform:none!important;cursor:auto}
-@media (prefers-reduced-motion:reduce){.m3d-w{opacity:1!important;transform:none!important}.m3d-spin{transform:none!important;cursor:auto}}
 `;
 
 const TEXT_SKIP = 'nav,header,footer,aside,form,table,pre,code,kbd,samp,script,style,noscript,textarea,select,button,svg,canvas,iframe,label,'
@@ -40,7 +39,6 @@ const MEDIA_NAME_SKIP = /logo|icon|avatar|emoji|badge|favicon|sprite|flag|\bbg\b
 export function initFx(options = {}) {
   const opts = Object.assign({ text: true, media: true, words: true, maxText: 1600, maxMedia: 60 }, options);
   if (typeof window === 'undefined' || !window.matchMedia || window.__m3dFx) return;
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   window.__m3dFx = true;
 
   const doc = document, html = doc.documentElement;

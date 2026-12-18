@@ -9,8 +9,8 @@
  *   2. "Gateways": on the home page of every language, an orbit of planets built from the site menu links.
  *      Drag to rotate, click a planet to enter.
  *   3. 3D card tilt on hover and 3D scroll reveal for content blocks.
- *   4. A small toggle button (remembered) and automatic fallbacks: reduced-motion, data saver,
- *      no WebGL, low-memory devices, the local-LLM assistant page, pages that already own a big canvas.
+ *   4. A small toggle button (remembered) and automatic fallbacks: no WebGL (reduced-motion, data saver and
+ *      low-memory devices get the lighter profile, not an empty page), the local-LLM assistant page, pages that already own a big canvas.
  */
 import {
   Scene, PerspectiveCamera, WebGLRenderer, Group, Mesh, Points, BufferGeometry, Float32BufferAttribute,
@@ -32,7 +32,10 @@ import { initDrag } from './drag.js';
   const doc = document;
   const root = doc.documentElement;
   const mq = (q) => (window.matchMedia ? window.matchMedia(q).matches : false);
-  const reduceMotion = mq('(prefers-reduced-motion: reduce)');
+  // The OS "reduce motion" / data-saver / low-memory hints used to switch the whole layer off. Desktop browsers often report them
+  // (Windows with animations off, battery saver, remote desktop, VMs), so the site looked flat there while phones showed everything.
+  // Now they only pick the lighter profile (fewer particles, 30 fps); the on-page toggle is the opt-out and it is remembered.
+  const osReduceMotion = mq('(prefers-reduced-motion: reduce)');
   const coarse = mq('(pointer: coarse)');
   const nav = navigator;
   const saveData = !!(nav.connection && nav.connection.saveData);
@@ -50,8 +53,7 @@ import { initDrag } from './drag.js';
 
   // Heavy pages keep the GPU to themselves: the in-browser LLM assistant and the game engines.
   const heavyPage = /^\/(assistant|chat|fight|games)(\/|\.html|$)/.test(path) || /^\/(assistant)\//.test(path);
-  const lightMode = reduceMotion || saveData || lowMem;      // no WebGL at all
-  const modest = coarse || lowCpu;                           // fewer particles, 30 fps
+  const modest = coarse || lowCpu || osReduceMotion || saveData || lowMem;   // fewer particles, 30 fps
 
   let effectsOn = readPref();
 
@@ -218,7 +220,7 @@ import { initDrag } from './drag.js';
   const ambient = { canvas: null, stop: null, start: null, dispose: null };
 
   function startAmbient() {
-    if (ambient.canvas || heavyPage || lightMode) return;
+    if (ambient.canvas || heavyPage) return;
     // Pages that already draw their own full-screen canvas keep it.
     for (const c of doc.querySelectorAll('canvas')) {
       if (c.closest('#mdm1-hub3d') || c.id === 'mdm1-3d-bg') continue;
@@ -439,7 +441,7 @@ import { initDrag } from './drag.js';
     if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(section, anchor);
     else doc.body.appendChild(section);
 
-    if (lightMode || !effectsOn) { section.classList.add('hub3d-plain'); return; }
+    if (!effectsOn) { section.classList.add('hub3d-plain'); return; }
 
     const canvas = section.querySelector('canvas');
     const stage = section.querySelector('.hub3d-stage');
@@ -602,7 +604,7 @@ import { initDrag } from './drag.js';
   const TILT_SKIP = 'input,textarea,select,video,iframe,form,canvas,#mdm1m-panel,nav,header';
 
   function initTilt() {
-    if (reduceMotion || coarse) return;
+    if (coarse) return;
     const els = [...doc.querySelectorAll(TILT_SEL)].filter((el) => {
       if (el.closest('#mdm1m-panel, #mdm1-hub3d, nav, header') || el.dataset.m3dTilt) return false;
       if (el.querySelector(TILT_SKIP)) return false;
@@ -635,7 +637,7 @@ import { initDrag } from './drag.js';
   }
 
   function initReveal() {
-    if (reduceMotion || !('IntersectionObserver' in window)) return;
+    if (!('IntersectionObserver' in window)) return;
     const sel = 'main>*,section>*,article>*,.container>*,.content>*,.grid>*';
     const targets = [...doc.querySelectorAll(sel)].filter((el) => {
       if (el.closest('#mdm1m-panel, #mdm1-hub3d, nav, header, footer, .chapter, [id^="ch"]')) return false;
@@ -659,7 +661,6 @@ import { initDrag } from './drag.js';
   // own, lean toward the pointer with a magnetic pull, a specular highlight follows the pointer, and
   // they sink when pressed. Some are injected late (language, music), so new ones are adopted as they appear.
   function initOrbs() {
-    if (reduceMotion) return;
     const SEL = '#mdm1m-btn, #mdm1-lang-btn, #music-btn, #m3d-toggle';
     const orbs = new Map();
     const ptr = { x: -9999, y: -9999 };
