@@ -22,13 +22,24 @@ jobs:
           APP_JSON: ${{ inputs.app_json }}
         run: |
           set -o pipefail
+          # A safety-gate rejection is an expected no-publish outcome. Capture the
+          # Python exit code explicitly so GitHub's bash -e/pipefail does not stop
+          # before we can classify it. Unexpected errors must still fail the step.
+          set +e
           python3 scripts/add_app.py 2>&1 | tee /tmp/add_app.log
-          # Smoke-test the exact page this run wrote. `ls -t apps/*.html` can pick a
-          # different page when checkout mtimes tie, which hides real regressions.
-          echo "published=$(grep -o 'PUBLISHED [^ ]*' /tmp/add_app.log | head -1 | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+          statuses=( "${PIPESTATUS[@]}" )
+          set -e
+          app_status="${statuses[0]:-1}"
+          tee_status="${statuses[1]:-1}"
+
+          if [ "$tee_status" -ne 0 ]; then
+            echo "::error::could not capture app validation output (tee exit $tee_status)"
+            exit "$tee_status"
+          fi
+
           if grep -q 'handed-over app rejected' /tmp/add_app.log; then
-            # A rejection by the quality/safety gate is a normal outcome, not a CI failure:
-            # nothing is published, the reason goes to the run summary, and no failure email is sent.
+            # The app was intentionally held by a safety/quality gate. Do not
+            # publish it or run the browser smoke test; record a visible warning.
             REASON="$(grep 'handed-over app rejected' /tmp/add_app.log | head -1)"
             echo "::warning::app NOT published: ${REASON}"
             {
@@ -36,12 +47,22 @@ jobs:
               echo ""
               echo "${REASON}"
               echo ""
-              echo "Fix the app spec (escape user text, no literal backslash-n, no localStorage) and dispatch again."
+              echo "Correct the submitted app spec and dispatch again. The safety gate was not bypassed."
             } >> "$GITHUB_STEP_SUMMARY"
             echo "rejected=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "rejected=false" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
+
+          if [ "$app_status" -ne 0 ]; then
+            echo "::error::app validation crashed or failed outside the expected safety-gate rejection (exit $app_status)"
+            exit "$app_status"
+          fi
+
+          # Smoke-test the exact page this run wrote. Never guess a page by mtime.
+          published="$(grep -o 'PUBLISHED [^ ]*' /tmp/add_app.log | head -1 | cut -d' ' -f2)"
+          [ -n "$published" ] || { echo "::error::validation returned success but no published page was reported"; exit 1; }
+          echo "published=$published" >> "$GITHUB_OUTPUT"
+          echo "rejected=false" >> "$GITHUB_OUTPUT"
       - name: Smoke test in a real browser (must load and click through without errors)
         if: steps.validate.outputs.rejected != 'true'
         run: |
