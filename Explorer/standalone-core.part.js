@@ -373,6 +373,10 @@
       assistantSession: null,
       /* Short-lived, local-only undo records for approved actions. */
       approvalUndo: [],
+      /* Social growth (organic engagement): discovered groups/posts, prepared
+         comments, inbound comments and an event trail. Records only real data
+         the owner or the authorized browser session supplied. */
+      socialGrowth: { groups: [], posts: [], comments: [], inbound: [], events: [] },
       /* Imported Arabic SOP packs shared as signed JSON files. */
       sopPacks: [],
       /* Bounded AI CEO orchestration plans (local-first, approval-gated). */
@@ -766,19 +770,43 @@
           { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
       });
   }
+  /* The encrypted state is gzip'd before AES-GCM: the JSON is very repetitive
+     and the relay refuses blobs over 6 MiB (found live: "blob too large").
+     '.gz' marks the new payload, so old two-part payloads still decrypt, and a
+     runtime without CompressionStream simply keeps sending uncompressed. */
+  function gzipBytes(bytes) {
+    if (typeof CompressionStream === 'undefined' || typeof Blob === 'undefined' || typeof Response === 'undefined') {
+      return Promise.resolve(null);
+    }
+    var stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'));
+    return new Response(stream).arrayBuffer().then(function (buf) { return new Uint8Array(buf); });
+  }
+  function gunzipBytes(bytes) {
+    if (typeof DecompressionStream === 'undefined' || typeof Blob === 'undefined' || typeof Response === 'undefined') {
+      return Promise.reject(new Error('هذا المتصفح قديم ولا يدعم فك ضغط المزامنة.'));
+    }
+    var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+    return new Response(stream).arrayBuffer().then(function (buf) { return new Uint8Array(buf); });
+  }
   function encryptState(obj) {
     var iv = crypto.getRandomValues(new Uint8Array(12));
     var plain = new TextEncoder().encode(JSON.stringify(obj));
-    return syncKey().then(function (key) {
-      return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, plain);
-    }).then(function (cipher) { return bytesToB64u(iv) + '.' + bytesToB64u(cipher); });
+    return gzipBytes(plain).then(function (packed) {
+      var payload = packed || plain;
+      return syncKey().then(function (key) {
+        return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, payload);
+      }).then(function (cipher) { return bytesToB64u(iv) + '.' + bytesToB64u(cipher) + (packed ? '.gz' : ''); });
+    });
   }
   function decryptState(payload) {
     var parts = String(payload || '').split('.');
-    if (parts.length !== 2) return Promise.resolve(null);
+    if (parts.length < 2) return Promise.resolve(null);
+    var packed = parts[2] === 'gz';
     return syncKey().then(function (key) {
       return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64urlToBytes(parts[0]) }, key, b64urlToBytes(parts[1]));
-    }).then(function (buf) { return safeJson(new TextDecoder().decode(buf), null); })
+    }).then(function (buf) {
+      return packed ? gunzipBytes(new Uint8Array(buf)) : new Uint8Array(buf);
+    }).then(function (bytes) { return safeJson(new TextDecoder().decode(bytes), null); })
       .catch(function () { return null; });
   }
   function syncableState() {
@@ -813,6 +841,10 @@
       if (!merged[k] || typeof merged[k] !== 'object' || Array.isArray(merged[k])) merged[k] = defaults[k] && typeof defaults[k] === 'object' ? defaults[k] : {};
     });
     if (!merged.usageStats || typeof merged.usageStats !== 'object') merged.usageStats = defaults.usageStats;
+    if (!merged.socialGrowth || typeof merged.socialGrowth !== 'object' || Array.isArray(merged.socialGrowth)) merged.socialGrowth = defaults.socialGrowth;
+    else ['groups', 'posts', 'comments', 'inbound', 'events', 'competitors'].forEach(function (k) {
+      if (!Array.isArray(merged.socialGrowth[k])) merged.socialGrowth[k] = [];
+    });
     if (!merged.auditChainHead || typeof merged.auditChainHead !== 'string') merged.auditChainHead = defaults.auditChainHead;
     /* One-time cleanup: drop the old built-in demo data so real work starts from zero. */
     if (!merged.demoCleared) {
@@ -878,7 +910,7 @@
   function syncStatusInfo() {
     var info = {
       enabled: settings.syncEnabled === true,
-      configured: false, reason: '', nextStep: '',
+      configured: false, reason: '', nextStep: '', warning: '',
       endpoint: syncEndpoint(), version: num(settings.syncVersion, 0),
       lastAt: settings.lastSyncAt || '', lastError: settings.lastSyncError || ''
     };
@@ -888,9 +920,17 @@
       info.nextStep = 'افتح ⚙️ الإعدادات ← Supabase Relay URL والصق عنوان الـRelay، أو انشر relay أولًا.';
       return info;
     }
-    if (typeof vaultLocked === 'function' && vaultLocked() && !secret('syncSecret')) {
+    /* A saved value that is not a URL (found live: "MD1office") would otherwise
+       count as configured and send every push to a relative path that answers
+       HTTP 405 - the panel looked healthy while nothing synced. */
+    if (!/^https?:\/\/[^\s/$.?#][^\s]*$/i.test(info.endpoint)) {
+      info.reason = 'relay';
+      info.nextStep = 'العنوان المحفوظ ليس رابطًا صالحًا («' + info.endpoint.slice(0, 60) + '»). افتح ⚙️ الإعدادات ← Relay URL والصق https://office-relay.dido599999.workers.dev';
+      return info;
+    }
+    if (typeof vaultLocked === 'function' && vaultLocked()) {
       info.reason = 'vault';
-      info.nextStep = 'افتح الخزنة بكلمة المرور ثم أدخل سر المزامنة مرة واحدة.';
+      info.nextStep = 'افتح الخزنة بكلمة المرور مرة واحدة — سر المزامنة محفوظ داخلها ولن تحتاج كتابته من جديد.';
       return info;
     }
     if (!secret('syncSecret')) {
@@ -905,12 +945,19 @@
       return info;
     }
     info.configured = true;
+    if (info.lastError) {
+      info.warning = 'آخر محاولة مزامنة فشلت: ' + info.lastError;
+      info.nextStep = 'راجع عنوان المزامنة واتصال Google ثم اضغط «🔄 اختبار المزامنة» في الإعدادات.';
+    }
     return info;
   }
   function syncStatusLine() {
     var s = syncStatusInfo();
     if (!s.enabled) return '☁️ المزامنة معطّلة (هذا الجهاز فقط).';
-    if (s.configured) return '☁️ المزامنة مفعّلة — الإصدار ' + s.version + (s.lastAt ? ' — آخر نجاح ' + relativeTime(s.lastAt) : ' — لم تنجح بعد');
+    if (s.configured) {
+      if (s.warning) return '⚠️ ' + s.warning + ' — ' + s.nextStep;
+      return '☁️ المزامنة مفعّلة — الإصدار ' + s.version + (s.lastAt ? ' — آخر نجاح ' + relativeTime(s.lastAt) : ' — لم تنجح بعد');
+    }
     return '⚠️ المزامنة مفعّلة لكن متوقفة: ' + ({
       relay: 'عنوان Relay غير مضبوط', secret: 'سر المزامنة غير محفوظ على هذا الجهاز',
       vault: 'الخزنة مقفلة فسر المزامنة غير مقروء', google: 'حساب Google غير متصل'
@@ -1140,6 +1187,9 @@
     settings.lastSyncAt = ok ? nowIso() : (settings.lastSyncAt || '');
     settings.lastSyncError = ok ? '' : String((error && error.message) || error || 'فشل غير معروف').slice(0, 300);
     saveSettings();
+    /* The fixed banner listens to this: a failed push must be visible at once,
+       not only after the next reload. */
+    try { window.dispatchEvent(new Event('mdm1-sync-status')); } catch (e) {}
   }
   function syncPull(opts) {
     if (!syncConfigured()) return Promise.resolve({ configured: false });
@@ -1356,8 +1406,14 @@
        request; the inactivity timer only applies when recall is turned off. */
     if (runtimeVault.key && !settings.vaultRemember && typeof window !== 'undefined') {
       vaultTimer = window.setTimeout(function () {
+        vaultTimer = null;
+        /* Re-check at fire time: the owner may have turned device-recall on
+           after this timer was armed. Never lock a remembered device, and
+           never delete the remembered key from here — another tab/session
+           may have stored it legitimately; only an explicit lock, wipe or
+           turning recall off may forget it. */
+        if (settings.vaultRemember || !runtimeVault.key) return;
         runtimeVault.key = null; runtimeVault.data = {}; runtimeVault.lastUse = 0;
-        forgetVaultKey();
         dispatchVaultChange();
       }, VAULT_AUTOLOCK_MS);
     }
@@ -1521,6 +1577,9 @@
   function setVaultRemember(enabled) {
     settings.vaultRemember = enabled !== false;
     saveSettings();
+    /* A pending auto-lock was armed under the old setting: enabling recall
+       must disarm it now, not at the next vault touch. */
+    if (vaultTimer && typeof window !== 'undefined') { window.clearTimeout(vaultTimer); vaultTimer = null; }
     if (!settings.vaultRemember) forgetVaultKey();
     else rememberVaultKey();
     dispatchVaultChange();
