@@ -41,9 +41,10 @@ def reject(why):
             pass
     # Rejections used to end as a green run that quietly published nothing (the 'function' bug went unnoticed for days).
     # In Actions, make it a visible failure; callers that only validate (rea_scout / plan_queue) catch SystemExit either way.
+    # The rejection is visible (warning + step summary + docs/shift/deferred-apps.md) but is not a failed run:
+    # failed runs email the owner for every agent-handed app the gate rightly refuses.
     if os.environ.get("GITHUB_ACTIONS") == "true" and os.environ.get("APP_JSON"):
-        print("::error::app rejected by the safety gate: " + str(why)[:200])
-        sys.exit(1)
+        print("::warning::app rejected by the safety gate: " + str(why)[:200])
     sys.exit(0)
 
 
