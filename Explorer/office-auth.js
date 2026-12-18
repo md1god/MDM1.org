@@ -386,6 +386,11 @@
   /* identity_get returns { ok, identities, google_email }. */
   function fetchLinked(el) {
     if (!el) return Promise.resolve(null);
+    var relayUrl = String((CFG.messaging && CFG.messaging.relayUrl) || '').trim();
+    if (!relayUrl) {
+      el.textContent = 'لا يوجد تكامل قنوات إضافية مهيأ في هذا النشر. هوية Google موثقة، وهذا لا يؤثر في تسجيل الدخول.';
+      return Promise.resolve(null);
+    }
     return relay('identity_get', {}).then(function (r) {
       var i = (r && r.identities) || r || {};
       var parts = [];
