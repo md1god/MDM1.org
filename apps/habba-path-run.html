@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>اجمع الحبوب في المتاهة | MDM1</title>
+<meta name="description" content="تتحرك في متاهة قصيرة لجمع الحبوب قبل نفاد الخطوات.">
+<link rel="canonical" href="https://mdm1.org/apps/habba-path-run.html">
+<meta property="og:title" content="اجمع الحبوب في المتاهة">
+<meta property="og:description" content="تتحرك في متاهة قصيرة لجمع الحبوب قبل نفاد الخطوات.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/habba-path-run.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.habba-run{direction:rtl;--habba-ink:#172033;--habba-panel:#fffaf0;--habba-line:#d8c7a5;font-family:Tahoma,Arial,sans-serif;color:var(--habba-ink)}.habba-card{max-width:620px;margin:0 auto;padding:18px;border:1px solid var(--habba-line);border-radius:18px;background:var(--habba-panel);box-shadow:0 10px 28px rgba(23,32,51,.12)}.habba-card h2{margin:0 0 8px;font-size:1.5rem}.habba-card p{line-height:1.8;margin:8px 0}.habba-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 10px}.habba-stat{background:#f1e7d2;border-radius:12px;padding:8px 10px;text-align:center}.habba-stat span{display:block;font-size:.82rem;opacity:.8}.habba-stat output{display:block;font-weight:700;font-size:1.2rem;margin-top:3px}.habba-label{display:block;font-size:.9rem;margin-bottom:5px}.habba-card progress{width:100%;height:10px;accent-color:#b45309;margin-bottom:12px}.habba-card canvas{display:block;width:100%;height:auto;border-radius:12px;border:2px solid #8b6b3d;background:#d7c39c}.habba-status{min-height:2.6em;padding:9px 12px;border-radius:10px;background:#eef3ff;font-weight:700}.habba-pad{border:1px solid var(--habba-line);border-radius:14px;margin:12px 0;padding:10px}.habba-pad legend{font-weight:700;padding:0 6px}.habba-buttons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.habba-card button{cursor:pointer;border:0;border-radius:10px;padding:10px 8px;font-weight:700;font-family:inherit;background:#334155;color:#fff;transition:transform .12s ease,background .12s ease}.habba-card button:hover:not(:disabled){background:#0f766e;transform:translateY(-1px)}.habba-card button:disabled{opacity:.5;cursor:not-allowed}.habba-restart{margin-top:8px}.habba-restart button{width:100%;background:#b45309}.habba-help{margin-top:12px;border-top:1px dashed var(--habba-line);padding-top:8px}.habba-help summary{cursor:pointer;font-weight:700}.habba-help ul{line-height:1.8;padding-inline-start:20px}@media (max-width:520px){.habba-stats{grid-template-columns:1fr 1fr}.habba-buttons{grid-template-columns:1fr 1fr}.habba-card{padding:12px}}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "اجمع الحبوب واصل إلى الباب", "url": "https://mdm1.org/apps/habba-path-run.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف ألعب؟", "acceptedAnswer": {"@type": "Answer", "text": "استخدم أزرار الاتجاه أو مفاتيح الأسهم للانتقال بين الممرات المفتوحة وجمع الحبوب في الطريق."}}, {"@type": "Question", "name": "كيف أفوز؟", "acceptedAnswer": {"@type": "Answer", "text": "تفوز بالوصول إلى الباب قبل نفاد الخطوات، وتزيد نقاطك بما تجمعه من حبوب."}}, {"@type": "Question", "name": "متى تنتهي الجولة بالخسارة؟", "acceptedAnswer": {"@type": "Answer", "text": "تنتهي الجولة بالخسارة إذا نفدت الخطوات وأنت خارج الباب."}}, {"@type": "Question", "name": "هل تُحفظ نتيجة اللعب؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، تعيش النتيجة داخل الصفحة المفتوحة فقط، ويمكنك بدء جولة جديدة في أي وقت."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">اجمع الحبوب واصل إلى الباب</h1>
+  <p class="page-sub">تتحرك في متاهة قصيرة لجمع الحبوب قبل نفاد الخطوات.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class='habba-run' id='habbaRun'>
+  <section class='habba-card'>
+    <h2>اجمع الحبوب واصل إلى الباب</h2>
+    <p>ابدأ من الزاوية، واختر ممرًا تلو الآخر حتى تصل إلى الباب. الطريق يتغير مع كل جولة، وبعض الممرات مسدود، لذا انظر إلى اللوحة قبل كل خطوة.</p>
+    <div class='habba-stats'>
+      <div class='habba-stat'><span>الخطوات المتبقية</span><output id='habbaMoves'>جاهز</output></div>
+      <div class='habba-stat'><span>النقاط</span><output id='habbaScore'>جاهز</output></div>
+      <div class='habba-stat'><span>الحبوب</span><output id='habbaGrains'>جاهز</output></div>
+    </div>
+    <label class='habba-label' for='habbaProgress'>تقدّم الجولة</label>
+    <progress id='habbaProgress' max='1' value='0'></progress>
+    <canvas id='habbaCanvas' width='504' height='504'>لوحة المتاهة</canvas>
+    <p class='habba-status' id='habbaStatus'>الطريق جاهز؛ استخدم أزرار الاتجاه للبدء.</p>
+    <fieldset class='habba-pad'>
+      <legend>اختر الاتجاه</legend>
+      <div class='habba-buttons'>
+        <button type='button' id='habbaUp'>أعلى</button>
+        <button type='button' id='habbaRight'>يمين</button>
+        <button type='button' id='habbaDown'>أسفل</button>
+        <button type='button' id='habbaLeft'>يسار</button>
+      </div>
+    </fieldset>
+    <div class='habba-restart'><button type='button' id='habbaRestart'>ابدأ جولة جديدة</button></div>
+    <details class='habba-help'>
+      <summary>طريقة اللعب</summary>
+      <ul>
+        <li>القرص الأزرق هو موضعك، والمربع الأخضر هو الباب.</li>
+        <li>الدوائر الذهبية حبوب؛ مرّ عليها لتُضاف إلى نقاطك.</li>
+        <li>إذا صدمت جدارًا فلا تُحسب خطوة، وإذا نفدت الخطوات قبل الباب تخسر الجولة.</li>
+        <li>يمكنك إعادة تشغيل اللعبة في أي وقت من الزر المخصص لذلك.</li>
+      </ul>
+    </details>
+  </section>
+</div><p style="margin-top:1rem;color:var(--gold-bright)">ملاحظة: تعمل هذه الأداة داخل متصفحك؛ لا تُحفظ بيانات أو تُرسل إلى أي خادم.</p></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف ألعب؟</h3><p>استخدم أزرار الاتجاه أو مفاتيح الأسهم للانتقال بين الممرات المفتوحة وجمع الحبوب في الطريق.</p><h3>كيف أفوز؟</h3><p>تفوز بالوصول إلى الباب قبل نفاد الخطوات، وتزيد نقاطك بما تجمعه من حبوب.</p><h3>متى تنتهي الجولة بالخسارة؟</h3><p>تنتهي الجولة بالخسارة إذا نفدت الخطوات وأنت خارج الباب.</p><h3>هل تُحفظ نتيجة اللعب؟</h3><p>لا، تعيش النتيجة داخل الصفحة المفتوحة فقط، ويمكنك بدء جولة جديدة في أي وقت.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<footer class="page-footer">✦ MDM1 · 2026-12-18 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+(function () {
+  function boot() {
+    var canvas = document.getElementById('habbaCanvas');
+    var movesOut = document.getElementById('habbaMoves');
+    var scoreOut = document.getElementById('habbaScore');
+    var grainsOut = document.getElementById('habbaGrains');
+    var progressBar = document.getElementById('habbaProgress');
+    var statusOut = document.getElementById('habbaStatus');
+    var padButtons = [
+      document.getElementById('habbaUp'),
+      document.getElementById('habbaRight'),
+      document.getElementById('habbaDown'),
+      document.getElementById('habbaLeft')
+    ];
+    if (!canvas || !canvas.getContext) return;
+    var ctx = canvas.getContext('2d');
+    var width = 9;
+    var height = 9;
+    var cell = 56;
+    var start = [1, 1];
+    var goal = [height - 2, width - 2];
+    var state = null;
+
+    function key(row, col) {
+      return row + ',' + col;
+    }
+
+    function formatNumber(value) {
+      var digits = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+      var text = String(value);
+      var result = '';
+      for (var i = 0; i < text.length; i++) {
+        result += digits[text.charCodeAt(i) - 48];
+      }
+      return result;
+    }
+
+    function shuffle(list) {
+      for (var i = list.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var swap = list[i];
+        list[i] = list[j];
+        list[j] = swap;
+      }
+      return list;
+    }
+
+    function carveMaze() {
+      var grid = [];
+      for (var r = 0; r < height; r++) {
+        grid[r] = [];
+        for (var c = 0; c < width; c++) {
+          grid[r][c] = 1;
+        }
+      }
+      var steps = [[0, -2], [0, 2], [-2, 0], [2, 0]];
+      var stack = [start.slice()];
+      grid[start[0]][start[1]] = 0;
+      while (stack.length) {
+        var current = stack[stack.length - 1];
+        var choices = [];
+        for (var s = 0; s < steps.length; s++) {
+          var nr = current[0] + steps[s][0];
+          var nc = current[1] + steps[s][1];
+          if (nr > 0 && nr < height - 1 && nc > 0 && nc < width - 1 && grid[nr][nc] === 1) {
+            choices.push([nr, nc, current[0] + steps[s][0] / 2, current[1] + steps[s][1] / 2]);
+          }
+        }
+        if (!choices.length) {
+          stack.pop();
+          continue;
+        }
+        var pick = choices[Math.floor(Math.random() * choices.length)];
+        grid[pick[2]][pick[3]] = 0;
+        grid[pick[0]][pick[1]] = 0;
+        stack.push([pick[0], pick[1]]);
+      }
+      return grid;
+    }
+
+    function findPath(grid) {
+      var queue = [start.slice()];
+      var previous = {};
+      previous[key(start[0], start[1])] = null;
+      var head = 0;
+      var near = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+      var target = key(goal[0], goal[1]);
+      while (head < queue.length) {
+        var point = queue[head++];
+        if (key(point[0], point[1]) === target) break;
+        for (var n = 0; n < near.length; n++) {
+          var nr = point[0] + near[n][0];
+          var nc = point[1] + near[n][1];
+          var nextKey = key(nr, nc);
+          if (nr < 0 || nr >= height || nc < 0 || nc >= width) continue;
+          if (grid[nr][nc] !== 0 || previous[nextKey] !== undefined) continue;
+          previous[nextKey] = key(point[0], point[1]);
+          queue.push([nr, nc]);
+        }
+      }
+      if (previous[target] === undefined) return [];
+      var path = [];
+      var at = target;
+      while (at !== null && at !== undefined) {
+        var parts = at.split(',');
+        path.push([parseInt(parts[0], 10), parseInt(parts[1], 10)]);
+        at = previous[at];
+      }
+      return path.reverse();
+    }
+
+    function updateHud() {
+      movesOut.textContent = formatNumber(state.moves);
+      scoreOut.textContent = formatNumber(state.score);
+      grainsOut.textContent = formatNumber(state.collected) + ' من ' + formatNumber(state.totalGrains);
+      progressBar.max = Math.max(1, state.totalGrains);
+      progressBar.value = state.collected;
+    }
+
+    function setStatus(text) {
+      statusOut.textContent = text;
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (var r = 0; r < height; r++) {
+        for (var c = 0; c < width; c++) {
+          var x = c * cell;
+          var y = r * cell;
+          ctx.fillStyle = state.grid[r][c] === 1 ? '#334155' : '#f3e3c3';
+          ctx.fillRect(x, y, cell, cell);
+          ctx.strokeStyle = '#d3bd94';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x + 0.5, y + 0.5, cell - 1, cell - 1);
+        }
+      }
+      for (var grainKey in state.grains) {
+        if (state.taken[grainKey]) continue;
+        var pos = grainKey.split(',');
+        var gx = parseInt(pos[0], 10) * cell + cell / 2;
+        var gy = parseInt(pos[1], 10) * cell + cell / 2;
+        ctx.fillStyle = '#d97706';
+        ctx.beginPath();
+        ctx.arc(gx, gy, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fff7ed';
+        ctx.beginPath();
+        ctx.arc(gx - 3, gy - 3, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      var goalX = goal[1] * cell;
+      var goalY = goal[0] * cell;
+      ctx.fillStyle = '#0f766e';
+      ctx.fillRect(goalX + 7, goalY + 7, cell - 14, cell - 14);
+      var playerX = state.position[1] * cell;
+      var playerY = state.position[0] * cell;
+      ctx.fillStyle = '#2563eb';
+      ctx.beginPath();
+      ctx.arc(playerX + cell / 2, playerY + cell / 2, 19, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.direction = 'rtl';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '700 17px Tahoma, sans-serif';
+      ctx.fillStyle = '#ffffff';
+      if (!(state.position[0] === goal[0] && state.position[1] === goal[1])) {
+        ctx.fillText('باب', goalX + cell / 2, goalY + cell / 2);
+      }
+      ctx.fillText('أنت', playerX + cell / 2, playerY + cell / 2);
+    }
+
+    function newGame() {
+      var grid = carveMaze();
+      var path = findPath(grid);
+      if (!path.length) {
+        setStatus('تعذّر فتح طريق هذه الجولة، ابدأ جولة أخرى.');
+        return;
+      }
+      var candidates = path.slice(1, -1);
+      shuffle(candidates);
+      var grains = {};
+      var wanted = Math.min(5, candidates.length);
+      for (var i = 0; i < wanted; i++) {
+        grains[key(candidates[i][0], candidates[i][1])] = true;
+      }
+      var totalSteps = path.length - 1 + 6;
+      state = {
+        grid: grid,
+        position: start.slice(),
+        grains: grains,
+        taken: {},
+        collected: 0,
+        totalGrains: wanted,
+        moves: totalSteps,
+        score: 0,
+        over: false
+      };
+      updateHud();
+      setStatus('الطريق جاهز؛ اجمع الحبوب وتجنّب الممرات المسدودة.');
+      for (var b = 0; b < padButtons.length; b++) {
+        padButtons[b].disabled = false;
+      }
+      render();
+    }
+
+    function move(dr, dc) {
+      if (!state || state.over) return;
+      var nr = state.position[0] + dr;
+      var nc = state.position[1] + dc;
+      if (nr < 0 || nr >= height || nc < 0 || nc >= width || state.grid[nr][nc] === 1) {
+        setStatus('هذا الممر مسدود؛ اختر اتجاهًا آخر.');
+        return;
+      }
+      state.position = [nr, nc];
+      state.moves--;
+      var here = key(nr, nc);
+      if (state.grains[here] && !state.taken[here]) {
+        state.taken[here] = true;
+        state.collected++;
+        state.score += 10;
+        setStatus('جمعت حبة؛ واصل الطريق إلى الباب.');
+      } else {
+        setStatus('خطوة جديدة؛ انتبه إلى الخطوات المتبقية.');
+      }
+      if (nr === goal[0] && nc === goal[1]) {
+        state.over = true;
+        state.score += state.moves * 2;
+        setStatus('وصلت إلى الباب وفزت! نقاطك الآن ' + formatNumber(state.score) + '، ويمكنك بدء جولة جديدة.');
+      } else if (state.moves <= 0) {
+        state.over = true;
+        setStatus('نفدت الخطوات قبل الوصول إلى الباب، وانتهت الجولة بالخسارة.');
+      }
+      updateHud();
+      if (state.over) {
+        for (var d = 0; d < padButtons.length; d++) {
+          padButtons[d].disabled = true;
+        }
+      }
+      render();
+    }
+
+    var routes = [[-1, 0], [0, 1], [1, 0], [0, -1]];
+    for (var i = 0; i < padButtons.length; i++) {
+      (function (button, route) {
+        button.addEventListener('click', function () {
+          move(route[0], route[1]);
+        });
+      })(padButtons[i], routes[i]);
+    }
+    document.getElementById('habbaRestart').addEventListener('click', newGame);
+    var keys = { ArrowUp: [-1, 0], ArrowRight: [0, 1], ArrowDown: [1, 0], ArrowLeft: [0, -1] };
+    document.addEventListener('keydown', function (event) {
+      var route = keys[event.key];
+      if (!route) return;
+      event.preventDefault();
+      move(route[0], route[1]);
+    });
+    newGame();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();
+</script>
+</body>
+</html>
