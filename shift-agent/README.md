@@ -11,6 +11,17 @@
   `src/health.js` (فحص الموصلات كل 6 ساعات)،
   `src/ai.js` (تبديل مزودي النماذج)، `src/telegram.js` (التقرير والأزرار ونقلا الإرسال).
 
+## النشر الحي (آخر تحقق: 2026-12-18)
+
+- الإصدار المفعّل: `5e9f3028-73f3-4700-b1bd-6f9811a2fc2c` (100% من الترافيك، بواسطة `wrangler@4.176.0`).
+- `GET /health`: `ok=true`, `ai=true`, `telegram=true`, `telegramNotify=true`, `sitecheckEmail=true`.
+- فحص `health` بسر الإدارة (السر لا يُطبع): `email_sending=ok — Resend configured`،
+  `github=ok — repository API HTTP 200`، `paypal=ok — payment link HTTP 200`،
+  `telegram=ok — bot answers via notify`، `relay=ok`.
+- اختبار `email_test` من `forwarding-noreply@google.com` بنصّ تأكيد تحويل Gmail الفعلي:
+  `category=security`, `drafted=false`, `notified=true` — أي رسالة روبوت/أمان لا تصل إلى طابور الردود.
+  التنبيه للإدارة وحده؛ ولا يُرسل رد للعميل قبل موافقتك.
+
 ## الجدولة
 
 مشغّل واحد فقط `*/15 * * * *` لأن خطة Workers المجانية تسمح بـ5 مشغلات لكل حساب؛
@@ -81,8 +92,10 @@ curl -X POST https://shift-agent.dido599999.workers.dev/agent/queue \
 - كل ساعة: HTTP، HTTPS، زمن الاستجابة، انتهاء SSL (Cert Spotter)، وقوائم
   الحظر (Cloudflare Families DoH). تنبيه بعد فشلين متتاليين فقط (لا إنذارات كاذبة).
 - تقرير أسبوعي بالبريد، وحد 20 اشتراكًا/يوم/IP.
-- رابط PayPal: **غير مُنشأ بعد**؛ لا تستخدم رابط 49 USD للاشتراك. الصفحة
-  تنشر زر الدفع فقط بعد ضبط `SITECHECK_PAYPAL_URL`.
+- رابط الاشتراك الشهري 9 USD جاهز ويعمل (فحص `paypal=ok` أعلاه):
+  `https://www.paypal.com/webapps/billing/plans/subscribe?plan_id=P-2KL08273S3919471ANMRKHYY`
+  (الخطة `P-2KL08273S3919471ANMRKHYY`). الصفحة تنشر زر الدفع بعد ضبط
+  `SITECHECK_PAYPAL_URL`؛ لا يُستخدم رابط 49 USD الخاصة بالخدمة العامة هنا.
 
 ## بريد العملاء الوارد (`info@mdm1.org`)
 
@@ -183,7 +196,7 @@ npx wrangler deploy
 - الإرسال يعمل عبر Resend (موثّق). إرسال Cloudflare المجاني مقيد بالعناوين الموثّقة.
 - فلتر Gmail (تحويل رسائل المنصات إلى info@) **غير مفعّل**: إضافة info@ كعنوان
   تحويل في Gmail تحتاج تحقق Google الآمن (نافذة منبثقة) — خطوات يدوية في تقرير التسليم.
-- لا يوجد رابط PayPal شهري 9 USD بعد.
+- رابط PayPal الشهري 9 USD موجود ومُختبر (انظر أعلى الملف)؛ زر الصفحة يعتمد على ضبط `SITECHECK_PAYPAL_URL`.
 - Workana/Reddit قد يرفضان قراءة الخادم؛ الحل عبر المتصفح وليس Worker.
 - نشر ForoBeta يحتاج جلسة: صدّرها مرة (`scripts/make_storage_state.py`) وضعها سرّ Actions.
 - الـWorker لا يستطيع النشر في ForoBeta بنفسه (لا متصفح)؛ المنفّذ هو Actions executor.
