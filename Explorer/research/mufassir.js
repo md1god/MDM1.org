@@ -1103,16 +1103,24 @@
 
   /* ---------------- DISCOVERY (independent multi-family analysts) ---------------- */
   function guessFamily(p) {
-    var m = String((p && p.model) || '').toLowerCase(), u = String((p && p.baseUrl) || '').toLowerCase();
-    if (/claude|anthropic/.test(m + u)) return 'anthropic';
-    if (/gemini|gemma|googleapis/.test(m + u)) return 'google';
-    if (/(^|[^a-z])(gpt|o1|o3|o4)|openai\.com/.test(m + u)) return 'openai';
-    if (/llama|meta-/.test(m)) return 'meta';
+    /* Provider gateways are not model families; infer from the selected model ID only. */
+    var m = String((p && (p.modelFamily || p.family || p.model)) || '').toLowerCase().trim();
+    if (!m || m.indexOf('openrouter/') === 0 || m.indexOf('groq/') === 0 || m.indexOf('opencode/') === 0) return '';
+    if (/claude|anthropic/.test(m)) return 'anthropic';
+    if (/gemini|gemma/.test(m)) return 'google';
+    if (/(^|[^a-z])(gpt|o1|o3|o4)([-.:]|$)/.test(m)) return 'openai';
+    if (/llama|meta-llama/.test(m)) return 'meta';
     if (/qwen/.test(m)) return 'qwen';
-    if (/deepseek/.test(m + u)) return 'deepseek';
-    if (/mistral|mixtral/.test(m + u)) return 'mistral';
-    if (/grok|x\.ai/.test(m + u)) return 'xai';
-    try { return new URL(p.baseUrl).hostname.replace(/^(api|www)\./, '').split('.')[0]; } catch (e) { return ''; }
+    if (/deepseek/.test(m)) return 'deepseek';
+    if (/mistral|mixtral|codestral/.test(m)) return 'mistral';
+    if (/grok/.test(m)) return 'xai';
+    if (/command-r/.test(m)) return 'cohere';
+    if (/phi[-.:]|phi[0-9]/.test(m)) return 'microsoft';
+    if (/kimi|moonshot/.test(m)) return 'moonshot';
+    if (/glm|chatglm|zhipu/.test(m)) return 'zhipu';
+    if (/minimax/.test(m)) return 'minimax';
+    if (m.indexOf('yi-') >= 0 || m.indexOf('01-ai') >= 0) return '01-ai';
+    return '';
   }
   var INFERENCE_LABELS = {
     'insufficient-derivation': ['استدلال غير مكتمل', 1], 'non-deductive-inference-not-proof': ['استدلال غير استنباطي — ليس برهاناً', 0],
@@ -1137,7 +1145,23 @@
   }
   function renderDiscoveryResult(r) {
     var h = '<div class="mf-card"><h3>نتيجة الاكتشاف: ' + esc(r.status) + '</h3>';
-    if (r.status === 'not_run') return h + '<p>' + esc(r.note || '') + '</p><p class="mf-muted">العائلات المتاحة: ' + esc((r.availableFamilies || []).join('، ') || 'لا شيء') + '</p></div>';
+    if (r.status === 'not_run') {
+      var reasonLabels = {
+        'missing-profile': 'ملف المزوّد غير موجود', 'disabled': 'المزوّد معطّل', 'missing-base-url': 'عنوان API غير مضبوط',
+        'missing-model': 'لم يتم اختيار معرّف نموذج', 'unknown-family': 'عائلة النموذج غير معروفة؛ عيّنها من معرّف موثوق',
+        'consent-required': 'موافقة إرسال البيانات الخارجية غير مفعّلة', 'duplicate-family': 'عائلة مكررة؛ لا تُحتسب مستقلة',
+        'duplicate-model': 'النموذج نفسه مكرر', 'generator-unavailable': 'محرك توليد النماذج غير متاح',
+        'requires-two-distinct-consented-model-families': 'يلزم نموذجان مؤهلان من عائلتين مختلفتين'
+      };
+      var diagnosticRows = (r.profileDiagnostics || []).map(function (p) {
+        var details = (p.reasons || []).map(function (x) { return reasonLabels[x] || x; }).join('؛ ');
+        return '<li><strong>' + esc(p.name) + '</strong> · ' + esc(p.model || 'بلا معرّف') + ' · العائلة: ' + esc(p.family) +
+          ' · ' + (p.status === 'eligible' ? '<span class="mf-ok">مؤهل</span>' : '<span class="mf-warn">' + esc(details || 'مستبعد') + '</span>') + '</li>';
+      }).join('');
+      return h + '<p class="mf-warn">' + esc(r.note || '') + '</p><p class="mf-muted">العائلات المؤهلة: ' +
+        esc((r.availableFamilies || []).join('، ') || 'لا شيء') + '</p>' +
+        (diagnosticRows ? '<h4>تشخيص النماذج المحددة</h4><ul>' + diagnosticRows + '</ul>' : '') + '</div>';
+    }
     h += '<p class="mf-note">' + esc(r.epistemicNote || '') + '</p>' + ((r.roleWarnings || []).length ? '<p class="mf-warn">' + esc(r.roleWarnings.join(' ')) + '</p>' : '') +
       '<p class="mf-muted">النماذج: ' + esc((r.modelFamilies || []).map(function (f) { return f.family + ' (' + f.model + ')'; }).join('، ')) + '</p></div>';
     h += '<h3>المحللون المستقلون</h3>' + (r.analyses || []).map(function (a) {

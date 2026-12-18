@@ -205,3 +205,24 @@ test('reviewer gaps explain missing claims instead of blaming model families', a
   assert.ok(result.synthesis.limitations.some(g => g.includes('لا توجد ادعاءات')));
   assert.ok(!result.verification.gaps.join(' ').includes('عائلة نموذج مستقلة متاحة لمدقق الأدلة'));
 });
+
+test('preflight reports why selected profiles are excluded', async () => {
+  const a = profile('a', 'family-a');
+  const duplicate = profile('b', 'family-a');
+  const unknown = { ...profile('c', ''), model: 'openrouter/free' };
+  const noConsent = { ...profile('d', 'family-d'), consentSendData: false };
+  const result = await Discovery.run('سؤال', scope, evidence, [a, duplicate, unknown, noConsent], async () => ({ text: '{}' }));
+  assert.equal(result.status, 'not_run');
+  assert.equal(result.reason, 'requires-two-distinct-consented-model-families');
+  assert.deepEqual(result.profileDiagnostics.map(x => x.status), ['eligible', 'rejected', 'rejected', 'rejected']);
+  assert.ok(result.profileDiagnostics[1].reasons.includes('duplicate-family'));
+  assert.ok(result.profileDiagnostics[2].reasons.includes('unknown-family'));
+  assert.ok(result.profileDiagnostics[3].reasons.includes('consent-required'));
+});
+
+test('preflight reports a missing generation function distinctly', async () => {
+  const result = await Discovery.run('سؤال', scope, evidence, [profile('a','family-a'), profile('b','family-b')], null);
+  assert.equal(result.status, 'not_run');
+  assert.equal(result.reason, 'generator-unavailable');
+  assert.equal(result.profileDiagnostics.filter(x => x.status === 'eligible').length, 2);
+});
