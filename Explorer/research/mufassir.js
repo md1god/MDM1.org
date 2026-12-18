@@ -1259,7 +1259,7 @@
       '<div class="mf-card"><h3>' + esc(t('impTitle')) + '</h3><p class="mf-muted">' + esc(t('impDesc')) + '</p>' +
         '<div class="mf-row-actions"><button class="mf-btn" type="button" id="discImpPrompt">' + esc(t('impCopyPrompt')) + '</button></div>' +
         '<label>' + esc(t('impFamily')) + ' <input id="discImpFamily" /></label><label>' + esc(t('impModel')) + ' <input id="discImpModel" /></label>' +
-        '<label>' + esc(t('impResponse')) + ' <textarea id="discImpText" rows="4"></textarea></label><div class="mf-row-actions"><button class="mf-btn" type="button" id="discImpAdd">' + esc(t('impAdd')) + '</button></div><div id="discImpList"></div></div>' +
+        '<label>' + esc(t('impResponse')) + ' <textarea id="discImpText" rows="4"></textarea></label><div class="mf-row-actions"><button class="mf-btn" type="button" id="discImpAdd" data-no-guard="true">' + esc(t('impAdd')) + '</button></div><div id="discImpList"></div></div>' +
       '<div class="mf-card"><label>' + esc(t('discQuestionLabel')) + '<textarea id="discQ" rows="3" placeholder="' + esc(t('discPlaceholder')) + '"></textarea></label><div class="mf-row-actions"><button class="mf-btn primary" id="discRun" type="button">' + esc(t('discRun')) + '</button></div></div><div id="discOut" aria-live="polite"></div>';
     content.insertAdjacentHTML('beforeend', '<div class="mf-card" id="discMemory"></div>'); renderMemoryList();
     var imported = [];
