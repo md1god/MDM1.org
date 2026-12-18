@@ -966,6 +966,10 @@
       assistantSession: null,
       /* Short-lived, local-only undo records for approved actions. */
       approvalUndo: [],
+      /* Social growth (organic engagement): discovered groups/posts, prepared
+         comments, inbound comments and an event trail. Records only real data
+         the owner or the authorized browser session supplied. */
+      socialGrowth: { groups: [], posts: [], comments: [], inbound: [], events: [] },
       /* Imported Arabic SOP packs shared as signed JSON files. */
       sopPacks: [],
       /* Bounded AI CEO orchestration plans (local-first, approval-gated). */
@@ -1359,19 +1363,43 @@
           { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
       });
   }
+  /* The encrypted state is gzip'd before AES-GCM: the JSON is very repetitive
+     and the relay refuses blobs over 6 MiB (found live: "blob too large").
+     '.gz' marks the new payload, so old two-part payloads still decrypt, and a
+     runtime without CompressionStream simply keeps sending uncompressed. */
+  function gzipBytes(bytes) {
+    if (typeof CompressionStream === 'undefined' || typeof Blob === 'undefined' || typeof Response === 'undefined') {
+      return Promise.resolve(null);
+    }
+    var stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'));
+    return new Response(stream).arrayBuffer().then(function (buf) { return new Uint8Array(buf); });
+  }
+  function gunzipBytes(bytes) {
+    if (typeof DecompressionStream === 'undefined' || typeof Blob === 'undefined' || typeof Response === 'undefined') {
+      return Promise.reject(new Error('هذا المتصفح قديم ولا يدعم فك ضغط المزامنة.'));
+    }
+    var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+    return new Response(stream).arrayBuffer().then(function (buf) { return new Uint8Array(buf); });
+  }
   function encryptState(obj) {
     var iv = crypto.getRandomValues(new Uint8Array(12));
     var plain = new TextEncoder().encode(JSON.stringify(obj));
-    return syncKey().then(function (key) {
-      return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, plain);
-    }).then(function (cipher) { return bytesToB64u(iv) + '.' + bytesToB64u(cipher); });
+    return gzipBytes(plain).then(function (packed) {
+      var payload = packed || plain;
+      return syncKey().then(function (key) {
+        return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, payload);
+      }).then(function (cipher) { return bytesToB64u(iv) + '.' + bytesToB64u(cipher) + (packed ? '.gz' : ''); });
+    });
   }
   function decryptState(payload) {
     var parts = String(payload || '').split('.');
-    if (parts.length !== 2) return Promise.resolve(null);
+    if (parts.length < 2) return Promise.resolve(null);
+    var packed = parts[2] === 'gz';
     return syncKey().then(function (key) {
       return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64urlToBytes(parts[0]) }, key, b64urlToBytes(parts[1]));
-    }).then(function (buf) { return safeJson(new TextDecoder().decode(buf), null); })
+    }).then(function (buf) {
+      return packed ? gunzipBytes(new Uint8Array(buf)) : new Uint8Array(buf);
+    }).then(function (bytes) { return safeJson(new TextDecoder().decode(bytes), null); })
       .catch(function () { return null; });
   }
   function syncableState() {
@@ -1406,6 +1434,10 @@
       if (!merged[k] || typeof merged[k] !== 'object' || Array.isArray(merged[k])) merged[k] = defaults[k] && typeof defaults[k] === 'object' ? defaults[k] : {};
     });
     if (!merged.usageStats || typeof merged.usageStats !== 'object') merged.usageStats = defaults.usageStats;
+    if (!merged.socialGrowth || typeof merged.socialGrowth !== 'object' || Array.isArray(merged.socialGrowth)) merged.socialGrowth = defaults.socialGrowth;
+    else ['groups', 'posts', 'comments', 'inbound', 'events', 'competitors'].forEach(function (k) {
+      if (!Array.isArray(merged.socialGrowth[k])) merged.socialGrowth[k] = [];
+    });
     if (!merged.auditChainHead || typeof merged.auditChainHead !== 'string') merged.auditChainHead = defaults.auditChainHead;
     /* One-time cleanup: drop the old built-in demo data so real work starts from zero. */
     if (!merged.demoCleared) {
@@ -1471,7 +1503,7 @@
   function syncStatusInfo() {
     var info = {
       enabled: settings.syncEnabled === true,
-      configured: false, reason: '', nextStep: '',
+      configured: false, reason: '', nextStep: '', warning: '',
       endpoint: syncEndpoint(), version: num(settings.syncVersion, 0),
       lastAt: settings.lastSyncAt || '', lastError: settings.lastSyncError || ''
     };
@@ -1481,9 +1513,17 @@
       info.nextStep = 'افتح ⚙️ الإعدادات ← Supabase Relay URL والصق عنوان الـRelay، أو انشر relay أولًا.';
       return info;
     }
-    if (typeof vaultLocked === 'function' && vaultLocked() && !secret('syncSecret')) {
+    /* A saved value that is not a URL (found live: "MD1office") would otherwise
+       count as configured and send every push to a relative path that answers
+       HTTP 405 - the panel looked healthy while nothing synced. */
+    if (!/^https?:\/\/[^\s/$.?#][^\s]*$/i.test(info.endpoint)) {
+      info.reason = 'relay';
+      info.nextStep = 'العنوان المحفوظ ليس رابطًا صالحًا («' + info.endpoint.slice(0, 60) + '»). افتح ⚙️ الإعدادات ← Relay URL والصق https://office-relay.dido599999.workers.dev';
+      return info;
+    }
+    if (typeof vaultLocked === 'function' && vaultLocked()) {
       info.reason = 'vault';
-      info.nextStep = 'افتح الخزنة بكلمة المرور ثم أدخل سر المزامنة مرة واحدة.';
+      info.nextStep = 'افتح الخزنة بكلمة المرور مرة واحدة — سر المزامنة محفوظ داخلها ولن تحتاج كتابته من جديد.';
       return info;
     }
     if (!secret('syncSecret')) {
@@ -1498,12 +1538,19 @@
       return info;
     }
     info.configured = true;
+    if (info.lastError) {
+      info.warning = 'آخر محاولة مزامنة فشلت: ' + info.lastError;
+      info.nextStep = 'راجع عنوان المزامنة واتصال Google ثم اضغط «🔄 اختبار المزامنة» في الإعدادات.';
+    }
     return info;
   }
   function syncStatusLine() {
     var s = syncStatusInfo();
     if (!s.enabled) return '☁️ المزامنة معطّلة (هذا الجهاز فقط).';
-    if (s.configured) return '☁️ المزامنة مفعّلة — الإصدار ' + s.version + (s.lastAt ? ' — آخر نجاح ' + relativeTime(s.lastAt) : ' — لم تنجح بعد');
+    if (s.configured) {
+      if (s.warning) return '⚠️ ' + s.warning + ' — ' + s.nextStep;
+      return '☁️ المزامنة مفعّلة — الإصدار ' + s.version + (s.lastAt ? ' — آخر نجاح ' + relativeTime(s.lastAt) : ' — لم تنجح بعد');
+    }
     return '⚠️ المزامنة مفعّلة لكن متوقفة: ' + ({
       relay: 'عنوان Relay غير مضبوط', secret: 'سر المزامنة غير محفوظ على هذا الجهاز',
       vault: 'الخزنة مقفلة فسر المزامنة غير مقروء', google: 'حساب Google غير متصل'
@@ -1733,6 +1780,9 @@
     settings.lastSyncAt = ok ? nowIso() : (settings.lastSyncAt || '');
     settings.lastSyncError = ok ? '' : String((error && error.message) || error || 'فشل غير معروف').slice(0, 300);
     saveSettings();
+    /* The fixed banner listens to this: a failed push must be visible at once,
+       not only after the next reload. */
+    try { window.dispatchEvent(new Event('mdm1-sync-status')); } catch (e) {}
   }
   function syncPull(opts) {
     if (!syncConfigured()) return Promise.resolve({ configured: false });
@@ -1949,8 +1999,14 @@
        request; the inactivity timer only applies when recall is turned off. */
     if (runtimeVault.key && !settings.vaultRemember && typeof window !== 'undefined') {
       vaultTimer = window.setTimeout(function () {
+        vaultTimer = null;
+        /* Re-check at fire time: the owner may have turned device-recall on
+           after this timer was armed. Never lock a remembered device, and
+           never delete the remembered key from here — another tab/session
+           may have stored it legitimately; only an explicit lock, wipe or
+           turning recall off may forget it. */
+        if (settings.vaultRemember || !runtimeVault.key) return;
         runtimeVault.key = null; runtimeVault.data = {}; runtimeVault.lastUse = 0;
-        forgetVaultKey();
         dispatchVaultChange();
       }, VAULT_AUTOLOCK_MS);
     }
@@ -2114,6 +2170,9 @@
   function setVaultRemember(enabled) {
     settings.vaultRemember = enabled !== false;
     saveSettings();
+    /* A pending auto-lock was armed under the old setting: enabling recall
+       must disarm it now, not at the next vault touch. */
+    if (vaultTimer && typeof window !== 'undefined') { window.clearTimeout(vaultTimer); vaultTimer = null; }
     if (!settings.vaultRemember) forgetVaultKey();
     else rememberVaultKey();
     dispatchVaultChange();
@@ -3170,7 +3229,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
      Fallback for devices without WebGPU. The weights are downloaded only after
      the owner presses «تحميل النموذج المحلي» once; later sessions load them
      from the browser cache. Inference runs in a Web Worker. */
-  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261215pwa200';
+  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261216pwa206';
   var CPU_MODELS = {
     qwen: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', name: 'Qwen2.5-0.5B-Instruct', dtype: 'q8', bytes: 520e6, minMemory: 4, label: 'Qwen2.5 0.5B · عربي (~520MB)' },
     smol: { id: 'HuggingFaceTB/SmolLM2-135M-Instruct', name: 'SmolLM2-135M-Instruct', dtype: 'q8', bytes: 142e6, minMemory: 2, label: 'SmolLM2 135M · إنجليزي فقط (~140MB)' }
@@ -8164,6 +8223,267 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     });
   }
 
+  /* ── Social Growth: organic engagement records ──────────────────────────
+     Local-first in state.socialGrowth (synced/encrypted like the rest of the
+     state, so no separate database). Nothing here posts anywhere: approving a
+     comment only opens the Office's own approval; the real comment is written
+     by the owner and recorded afterwards with its URL. */
+  function socialGrowthStore() {
+    if (!state.socialGrowth || typeof state.socialGrowth !== 'object' || Array.isArray(state.socialGrowth)) {
+      state.socialGrowth = { groups: [], posts: [], comments: [], inbound: [], events: [] };
+    }
+    ['groups', 'posts', 'comments', 'inbound', 'events', 'competitors'].forEach(function (k) {
+      if (!Array.isArray(state.socialGrowth[k])) state.socialGrowth[k] = [];
+    });
+    return state.socialGrowth;
+  }
+  function socialGrowthEvent(s, type, summary, meta) {
+    var ev = { id: 'sg-' + uuid().slice(0, 8), at: nowIso(), type: type, summary: String(summary || '').slice(0, 300), meta: meta || null };
+    s.events.unshift(ev);
+    s.events = s.events.slice(0, 200);
+    logAudit(type, 'ceo', ev.summary, meta || undefined);
+    return ev;
+  }
+  function socialGrowthView(s) {
+    var SG = window.MDM1SocialGrowth;
+    var approvals = {};
+    (state.approvals || []).forEach(function (a) { if (a && a.id) approvals[a.id] = a; });
+    var comments = s.comments.map(function (c) {
+      var a = c.approvalId ? approvals[c.approvalId] : null;
+      return Object.assign({}, c, {
+        approvalStatus: a ? a.status : '',
+        /* The binding is checked live: an edited text or another URL drops it. */
+        approvalValid: a && SG ? SG.approvalStillValid(c.binding || {}, { platform: c.platform, postUrl: c.postUrl, text: c.text, status: a.status }) && a.status !== 'rejected' : false
+      });
+    });
+    return { groups: s.groups, posts: s.posts, comments: comments, inbound: s.inbound, competitors: s.competitors || [], competitorSummary: SG ? SG.competitorSummary(s.competitors || []) : null, events: s.events.slice(0, 30), stats: SG ? SG.stats(s) : null };
+  }
+  function handleSocialGrowth(method, path, b) {
+    var SG = window.MDM1SocialGrowth;
+    if (!SG) return Promise.resolve(jsonResponse({ error: 'وحدة النمو العضوي غير محمّلة في هذه الصفحة.' }, 503));
+    var s = socialGrowthStore();
+    var m;
+
+    if (method === 'GET' && path === '/api/social-growth') {
+      return Promise.resolve(jsonResponse(Object.assign({ ok: true }, socialGrowthView(s))));
+    }
+
+    /* Bulk discovery from pasted text / the authorized browser session output.
+       Only public URLs actually supplied are stored; duplicates are dropped. */
+    if (method === 'POST' && path === '/api/social-growth/discover') {
+      var parsed = SG.parseDiscovery(b.raw);
+      var addedG = 0, addedP = 0, dupG = 0, dupP = 0;
+      parsed.groups.forEach(function (g) {
+        if (s.groups.some(function (x) { return x.id === g.id; })) { dupG++; return; }
+        var cls = SG.classifyGroup({ name: String(b.groupName || ''), about: String(b.groupAbout || ''), url: g.url });
+        s.groups.push({ id: g.id, platform: g.platform, url: g.url, name: String(b.groupName || '').slice(0, 120), about: String(b.groupAbout || '').slice(0, 600), relevance: cls.relevance, tags: cls.tags, joinTerms: cls.joinTerms, status: 'candidate', discoveredAt: nowIso() });
+        addedG++;
+      });
+      parsed.posts.forEach(function (p) {
+        if (s.posts.some(function (x) { return x.id === p.id; })) { dupP++; return; }
+        s.posts.push({ id: p.id, platform: p.platform, url: p.url, title: String(b.postTitle || '').slice(0, 160), excerpt: String(b.postExcerpt || '').slice(0, 800), groupId: String(b.groupId || ''), status: 'new', discoveredAt: nowIso() });
+        addedP++;
+      });
+      if (addedG || addedP) socialGrowthEvent(s, 'social_growth_discovered', 'اكتشاف: ' + addedG + ' مجموعة و' + addedP + ' منشور جديد.', { addedG: addedG, addedP: addedP, dupG: dupG, dupP: dupP });
+      saveState();
+      return Promise.resolve(jsonResponse({ ok: true, addedGroups: addedG, addedPosts: addedP, duplicates: { groups: dupG, posts: dupP }, invalid: parsed.invalid.slice(0, 10) }, 201));
+    }
+
+    /* One prepared comment for one discovered post. Deduped by post + text. */
+    if (method === 'POST' && path === '/api/social-growth/comments') {
+      var post = s.posts.find(function (x) { return x.id === String(b.postId || ''); });
+      if (!post) return Promise.resolve(jsonResponse({ error: 'المنشور غير موجود في قاعدة المكتب؛ اكتشفه أولًا.' }, 404));
+      var text = String(b.text || '').trim();
+      if (text.length < 20 || text.length > 1200) return Promise.resolve(jsonResponse({ error: 'نص التعليق يجب أن يكون بين 20 و1200 حرف.' }, 400));
+      var fp = SG.fingerprint(text);
+      var dup = s.comments.some(function (c) { return c.postId === post.id && c.textFingerprint === fp && c.status !== 'rejected'; });
+      if (dup) return Promise.resolve(jsonResponse({ error: 'تعليق مطابق موجود مسبقًا لنفس المنشور.', code: 'DUPLICATE_COMMENT' }, 409));
+      var binding = SG.approvalBinding({ platform: post.platform, postUrl: post.url, text: text });
+      var c = {
+        id: 'sgc-' + uuid().slice(0, 8), postId: post.id, platform: post.platform, postUrl: post.url,
+        postTitle: post.title || '', text: text, textFingerprint: fp, binding: binding,
+        reason: String(b.reason || '').slice(0, 300), variants: Array.isArray(b.variants) ? b.variants.slice(0, 4).map(function (v) { return String(v).slice(0, 1200); }) : [],
+        status: 'needs_review', createdAt: nowIso(), history: []
+      };
+      s.comments.unshift(c);
+      socialGrowthEvent(s, 'social_comment_prepared', 'تعليق مقترح على ' + post.platform + ': ' + text.slice(0, 60), { commentId: c.id, postId: post.id });
+      saveState();
+      return Promise.resolve(jsonResponse({ ok: true, comment: Object.assign({}, c, { approvalStatus: '', approvalValid: false }) }, 201));
+    }
+
+    /* approve | reject | edit. Approve opens a real Office approval bound to
+       the exact text; edit invalidates any earlier approval. */
+    m = path.match(/^\/api\/social-growth\/comments\/([^/]+)\/review$/);
+    if (method === 'POST' && m) {
+      var item = s.comments.find(function (x) { return x.id === m[1]; });
+      if (!item) return Promise.resolve(jsonResponse({ error: 'التعليق غير موجود.' }, 404));
+      var decision = String(b.decision || '');
+      var cancelLinked = function (why) {
+        var apr = item.approvalId ? (state.approvals || []).find(function (a) { return a.id === item.approvalId; }) : null;
+        if (apr && apr.status === 'pending') {
+          apr.status = 'cancelled'; apr.resolvedAt = nowIso(); apr.executionResult = 'أُلغيت: ' + why;
+          logAudit('approval_cancelled', 'ceo', 'Approval cancelled after social comment change: ' + item.id, { approvalId: apr.id });
+        }
+      };
+      if (decision === 'reject') {
+        cancelLinked('رُفض التعليق من المالك');
+        item.status = 'rejected'; item.resolvedAt = nowIso();
+        item.history = (item.history || []).concat([{ at: nowIso(), action: 'reject' }]);
+        socialGrowthEvent(s, 'social_comment_rejected', 'رُفض تعليق على ' + item.platform + '.', { commentId: item.id });
+        saveState();
+        return Promise.resolve(jsonResponse({ ok: true, comment: item }));
+      }
+      if (decision === 'edit') {
+        var newText = String(b.text || '').trim();
+        if (newText.length < 20 || newText.length > 1200) return Promise.resolve(jsonResponse({ error: 'نص التعليق الجديد يجب أن يكون بين 20 و1200 حرف.' }, 400));
+        if (SG.fingerprint(newText) === item.textFingerprint) return Promise.resolve(jsonResponse({ error: 'النص لم يتغير.' }, 400));
+        cancelLinked('تغيّر نص التعليق');
+        item.text = newText; item.textFingerprint = SG.fingerprint(newText);
+        item.binding = SG.approvalBinding({ platform: item.platform, postUrl: item.postUrl, text: newText });
+        item.status = 'needs_review'; item.approvalId = null; item.taskId = null;
+        item.history = (item.history || []).concat([{ at: nowIso(), action: 'edit', note: 'الموافقة السابقة أُبطلت لتغيّر النص' }]);
+        socialGrowthEvent(s, 'social_comment_edited', 'عُدّل تعليق؛ أُبطلت أي موافقة سابقة.', { commentId: item.id });
+        saveState();
+        return Promise.resolve(jsonResponse({ ok: true, comment: item }));
+      }
+      if (decision !== 'approve') return Promise.resolve(jsonResponse({ error: 'decision must be approve, reject or edit' }, 400));
+      if (item.status === 'posted') return Promise.resolve(jsonResponse({ error: 'التعليق مسجّل كمنشور بالفعل.' }, 409));
+      if (item.approvalId) {
+        var existingApr = (state.approvals || []).find(function (a) { return a.id === item.approvalId; });
+        if (existingApr && existingApr.status === 'pending') return Promise.resolve(jsonResponse({ ok: true, alreadyPending: true, approvalId: existingApr.id }));
+      }
+      var details = '[SOCIAL_COMMENT]\nالمنصة: ' + item.platform + '\nرابط المنشور: ' + item.postUrl +
+        '\nبصمة النص: ' + item.textFingerprint + '\n\nالنص المعتمد:\n' + item.text +
+        '\n\n(لن يُنشر تلقائيًا: تكتبه أنت على المنصة ثم تسجّل رابط التعليق في المكتب.)';
+      var assigned = assignTask('marketing-lead', 'اعتماد تعليق على ' + item.platform + ' (' + item.postUrl.slice(0, 50) + ')', details, true, 'social-growth');
+      if (!assigned) return Promise.resolve(jsonResponse({ error: 'تعذر إنشاء المهمة.' }, 500));
+      return assigned.then(function (res) {
+        var aprId = '';
+        (state.approvals || []).some(function (a) { if (a && a.payload && a.payload.taskId === res.task.id) { aprId = a.id; return true; } return false; });
+        res.task.socialCommentId = item.id;
+        item.status = 'approved'; item.approvedAt = nowIso(); item.taskId = res.task.id; item.approvalId = aprId;
+        item.history = (item.history || []).concat([{ at: nowIso(), action: 'approve', approvalId: aprId }]);
+        socialGrowthEvent(s, 'social_comment_approved', 'اعتُمد تعليق وفتح طلب موافقة المكتب.', { commentId: item.id, approvalId: aprId });
+        saveState();
+        return jsonResponse({ ok: true, comment: item, approvalId: aprId, taskId: res.task.id }, 201);
+      });
+    }
+
+    /* Record a comment the owner actually posted (manual). Requires the
+       Office approval to be approved and a URL on the same platform. */
+    m = path.match(/^\/api\/social-growth\/comments\/([^/]+)\/posted$/);
+    if (method === 'POST' && m) {
+      var pit = s.comments.find(function (x) { return x.id === m[1]; });
+      if (!pit) return Promise.resolve(jsonResponse({ error: 'التعليق غير موجود.' }, 404));
+      var norm = SG.normalizeUrl(b.url);
+      if (!norm.ok) return Promise.resolve(jsonResponse({ error: 'رابط التعليق غير صالح: ' + norm.reason }, 400));
+      if (norm.platform !== pit.platform) return Promise.resolve(jsonResponse({ error: 'الرابط على منصة مختلفة عن المنشور الأصلي.' }, 400));
+      var approval = pit.approvalId ? (state.approvals || []).find(function (a) { return a.id === pit.approvalId; }) : null;
+      if (!approval || ['approved', 'executed'].indexOf(approval.status) === -1) {
+        return Promise.resolve(jsonResponse({ error: 'لا تسجيل قبل موافقة المكتب على هذا التعليق.', code: 'APPROVAL_REQUIRED' }, 409));
+      }
+      if (pit.status === 'posted' && pit.postedUrl === norm.url) return Promise.resolve(jsonResponse({ ok: true, alreadyRecorded: true }));
+      /* Keep the owner's exact (tracking-stripped) comment URL as evidence;
+         norm.url above only proves the platform. */
+      var cleanPostedUrl = SG.stripTracking(String(b.url));
+      pit.status = 'posted'; pit.postedUrl = cleanPostedUrl; pit.postedAt = nowIso();
+      pit.history = (pit.history || []).concat([{ at: nowIso(), action: 'posted', url: cleanPostedUrl }]);
+      socialGrowthEvent(s, 'social_comment_posted_recorded', 'سُجّل تعليق منشور يدويًا على ' + pit.platform + '.', { commentId: pit.id, url: cleanPostedUrl });
+      saveState();
+      return Promise.resolve(jsonResponse({ ok: true, comment: pit }));
+    }
+
+    /* Inbound comments on our own posts: classified, leads offered to CRM. */
+    if (method === 'POST' && path === '/api/social-growth/inbound') {
+      var itxt = String(b.text || '').trim();
+      if (!itxt) return Promise.resolve(jsonResponse({ error: 'نص التعليق مطلوب.' }, 400));
+      var src = SG.normalizeUrl(b.postUrl || '');
+      var cls = SG.classifyInbound(itxt);
+      var fpIn = SG.fingerprint(itxt);
+      var dupIn = s.inbound.some(function (x) { return x.textFingerprint === fpIn && x.postUrl === (src.ok ? src.url : String(b.postUrl || '')); });
+      if (dupIn) return Promise.resolve(jsonResponse({ error: 'تعليق وارد مطابق مسجّل مسبقًا.', code: 'DUPLICATE' }, 409));
+      var reply = cls.intent === 'lead'
+        ? 'شكرًا لتواصلك! أرسل لي رابط الموقع والمشكلة بالضبط، وسأوضح ما يمكنني إصلاحه والمدة والتكلفة المتوقعة. التشخيص الأولي يبدأ من ' + SG.START_PRICE + ' USD: ' + SG.SERVICE_URL
+        : cls.intent === 'question' ? 'سؤال جيد — أرسل التفاصيل (ما الذي كان يعمل وما تغيّر) وسأجيب بخطوات محددة.' : '';
+      var rec = { id: 'sgi-' + uuid().slice(0, 8), platform: src.ok ? src.platform : String(b.platform || ''), postUrl: src.ok ? src.url : String(b.postUrl || ''), author: String(b.author || '').slice(0, 80), text: itxt.slice(0, 800), textFingerprint: fpIn, intent: cls.intent, leadScore: cls.leadScore, reasons: cls.reasons, suggestedReply: reply, status: 'new', capturedAt: nowIso() };
+      s.inbound.unshift(rec);
+      socialGrowthEvent(s, 'social_inbound_captured', 'تعليق وارد (' + cls.intent + ') من ' + (rec.author || 'زائر'), { inboundId: rec.id, leadScore: cls.leadScore });
+      saveState();
+      return Promise.resolve(jsonResponse({ ok: true, inbound: rec }, 201));
+    }
+
+    /* Owner pushes one inbound lead into the existing CRM (no new store). */
+    m = path.match(/^\/api\/social-growth\/inbound\/([^/]+)\/to-crm$/);
+    if (method === 'POST' && m) {
+      var inb = s.inbound.find(function (x) { return x.id === m[1]; });
+      if (!inb) return Promise.resolve(jsonResponse({ error: 'التعليق الوارد غير موجود.' }, 404));
+      if (inb.crmCustomerId) return Promise.resolve(jsonResponse({ ok: true, already: true, customerId: inb.crmCustomerId }));
+      var cust = { id: 'cust-' + uuid().slice(0, 8), name: inb.author || 'عميل محتمل (تفاعل اجتماعي)', email: '', company: '', projectTitle: 'تفاعل عضوي: ' + inb.platform, totalValueUsd: 0, stage: 'عميل محتمل', notes: ('من ' + inb.postUrl + '\n' + inb.text).slice(0, 500), createdAt: nowIso(), updatedAt: nowIso(), source: 'social_growth' };
+      state.customers.push(cust);
+      inb.crmCustomerId = cust.id; inb.status = 'in_crm';
+      socialGrowthEvent(s, 'social_lead_to_crm', 'أُضيف عميل محتمل من تفاعل عضوي إلى CRM.', { inboundId: inb.id, customerId: cust.id });
+      saveState();
+      return Promise.resolve(jsonResponse({ ok: true, customerId: cust.id }, 201));
+    }
+
+    /* ── competitor intelligence: study rivals from public pages/reviews ──
+       Nothing is scraped silently: the owner (or the authorized browser
+       session) supplies the public URL and review text. We store short
+       scrubbed quotes, keep their strengths as ideas, and answer each
+       weakness with our own documented position. */
+    if (method === 'POST' && path === '/api/social-growth/competitors') {
+      var cand = SG.competitorProfile(b);
+      if (!cand.id) return Promise.resolve(jsonResponse({ error: 'أدخل رابط منافس أو اسمه.' }, 400));
+      if (!cand.url) return Promise.resolve(jsonResponse({ error: 'رابط المنافس غير صالح (منصة مدعومة أو رابط https عام).' }, 400));
+      var idx = s.competitors.findIndex(function (x) { return x.id === cand.id; });
+      var merged = idx >= 0 ? SG.mergeCompetitor(s.competitors[idx], cand) : cand;
+      if (idx >= 0) s.competitors[idx] = merged; else s.competitors.unshift(merged);
+      s.competitors = s.competitors.slice(0, 150);
+      socialGrowthEvent(s, 'competitor_tracked', 'أُضيف/حُدّث منافس: ' + merged.name + '.', { competitorId: merged.id });
+      saveState();
+      return Promise.resolve(jsonResponse({ ok: true, competitor: merged }, idx >= 0 ? 200 : 201));
+    }
+
+    m = path.match(/^\/api\/social-growth\/competitors\/([^/]+)\/reviews$/);
+    if (method === 'POST' && m) {
+      var comp = s.competitors.find(function (x) { return x.id === m[1]; });
+      if (!comp) return Promise.resolve(jsonResponse({ error: 'المنافس غير موجود.' }, 404));
+      var reviewText = String(b.text || '').trim();
+      if (reviewText.length < 10) return Promise.resolve(jsonResponse({ error: 'الصق نص تقييم/تعليق حقيقي (10 أحرف على الأقل).' }, 400));
+      var cls = SG.classifyComplaint(reviewText);
+      if (!cls.total) return Promise.resolve(jsonResponse({ error: 'لم أستخرج شكوى واضحة من النص؛ أضف التقييم كما هو.', counts: cls.counts }, 400));
+      var incoming = Object.assign({}, comp, { weaknesses: cls.counts, reviewQuotes: cls.quotes, reviewCount: 1 });
+      var updated = SG.mergeCompetitor(comp, incoming);
+      s.competitors[s.competitors.indexOf(comp)] = updated;
+      socialGrowthEvent(s, 'competitor_reviews_analyzed', 'تحليل تقييمات ' + updated.name + ': ' + cls.total + ' شكوى، شدة ' + cls.severity + '.', { competitorId: updated.id, counts: cls.counts });
+      saveState();
+      var counters = Object.keys(cls.counts).map(function (k) { return SG.counterPosition(k); });
+      return Promise.resolve(jsonResponse({ ok: true, competitor: updated, analysis: cls, counters: counters }, 201));
+    }
+
+    /* Hand the analysis to one existing employee as a normal Office task. */
+    m = path.match(/^\/api\/social-growth\/competitors\/([^/]+)\/task$/);
+    if (method === 'POST' && m) {
+      var ctask = s.competitors.find(function (x) { return x.id === m[1]; });
+      if (!ctask) return Promise.resolve(jsonResponse({ error: 'المنافس غير موجود.' }, 404));
+      var allowedAgents = ['web-research-team', 'marketing-lead', 'content-creator', 'sales-customer-success'];
+      var agent = allowedAgents.indexOf(String(b.agentId || '')) >= 0 ? String(b.agentId) : 'web-research-team';
+      var summary = SG.competitorSummary([ctask]);
+      var details = '[COMPETITOR]\n' + ctask.name + ' — ' + ctask.url +
+        '\nنقاط القوة: ' + (ctask.strengths.join(' · ') || 'لا شيء مسجل') +
+        '\nأهم نقاط الضعف:\n' + (summary.topWeaknesses.map(function (w) { return '- ' + w.label + ' (' + w.count + '): ' + w.approach; }).join('\n') || '- لا شيء مسجل') +
+        '\nالمصدر العام: ' + ctask.url + '\n(لا تنسخ أي كود أو نصوص أو تصميم من المنافس؛ خذ الفكرة العامة فقط وأنشئ عملاً أصلًا.)';
+      var title = String(b.title || ('استخبارات منافس: ' + ctask.name)).slice(0, 120);
+      var assigned2 = assignTask(agent, title, details, false, 'social-growth');
+      if (!assigned2) return Promise.resolve(jsonResponse({ error: 'تعذر إنشاء المهمة.' }, 500));
+      socialGrowthEvent(s, 'competitor_task_assigned', 'مهمة استخبارات منافس أُسندت إلى ' + agent + '.', { competitorId: ctask.id, agentId: agent });
+      saveState();
+      return assigned2.then(function (res) { return jsonResponse({ ok: true, taskId: res.task.id, agentId: agent }, 201); });
+    }
+
+    return Promise.resolve(jsonResponse({ error: 'Social growth endpoint not found: ' + path }, 404));
+  }
+
   function handleApi(method, path, body) {
     /* Real lock: a value in localStorage or the Console cannot unlock the
        office. Only a successful passphrase check sets the in-memory flag. */
@@ -9373,6 +9693,10 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       return Promise.resolve(jsonResponse({ ok: true, playbook: pb }));
     }
 
+    if (path.indexOf('/api/social-growth') === 0) {
+      return handleSocialGrowth(method, path, b);
+    }
+
     return Promise.resolve(jsonResponse({ error: 'API endpoint not found: ' + path }, 404));
   }
 
@@ -10299,8 +10623,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       telegram: '🎮 بوابة ألعاب MDM1\n\nألعاب مجانية أونلاين من كل الأنواع: أكشن · سباقات · ألغاز · رياضة\n🔎 بحث سريع وقوائم الأكثر لعباً والأعلى تقييماً\n🚀 بدون تثبيت — العب فوراً من المتصفح',
       instagram: 'وقت اللعب صار أسهل 🎮\nألعاب مجانية أونلاين من MDM1: أكشن وسباقات وألغاز ورياضة، بلا تثبيت وبلا حساب.\n#ألعاب #MDM1 #العاب_اونلاين',
       tiktok: 'دقيقة واحدة كفاية لتختار لعبتك من بوابة ألعاب MDM1 المجانية وتلعب فوراً بدون تثبيت.',
-      hashtags: ['#ألعاب', '#MDM1', '#gaming'],
-      script: 'افتتاحية: زهقان وعايز تلعب بسرعة؟\n1) افتح بوابة ألعاب MDM1.\n2) تصفّح التصنيفات أو ابحث عن نوع لعبتك المفضل.\n3) اختر من الأكثر لعباً أو الأعلى تقييماً والعب فوراً — بدون تثبيت.\nدعوة: جرّبها الآن وشاركنا لعبتك المفضلة.' },
+      hashtags: ['#ألعاب', '#MDM1', '#gaming'] },
     { name: 'يوم الألغاز والذكاء', desc: 'ألعاب ألغاز وتفكير مجانية أونلاين ضمن تصنيفات بوابة ألعاب MDM1 مع بحث وقوائم الأعلى تقييماً.',
       x: '🧩 عشاق الألغاز: تحدَّ عقلك مع ألعاب ذكاء وتفكير مجانية أونلاين في بوابة ألعاب MDM1 — بدون تثبيت.',
       facebook: '🧩 يوم الألغاز وصل! لو بتحب التفكير والتحديات، بوابة ألعاب MDM1 فيها ألعاب ألغاز وذكاء مجانية أونلاين تقدر تلعبها فوراً من المتصفح بدون تثبيت.',
@@ -10308,8 +10631,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       telegram: '🧩 ألعاب ألغاز وذكاء مجانية\n\nتحديات تفكير أونلاين من بوابة ألعاب MDM1 — بدون تثبيت، والعب فوراً من متصفحك.',
       instagram: 'يوم الألغاز 🧩\nألعاب تفكير وذكاء مجانية أونلاين من بوابة ألعاب MDM1.\n#ألغاز #MDM1',
       tiktok: 'لعبة ألغاز سريعة؟ بوابة ألعاب MDM1 فيها ألعاب ذكاء مجانية أونلاين بدون تثبيت.',
-      hashtags: ['#ألغاز', '#MDM1', '#ذكاء'],
-      script: 'افتتاحية: عقلك محتاج تمرين؟\n1) افتح بوابة ألعاب MDM1 واختر تصنيف الألغاز.\n2) ابدأ بلعبة قصيرة من الأعلى تقييماً.\n3) ارفع المستوى كل يوم.\nدعوة: جرّب لعبة اليوم.' },
+      hashtags: ['#ألغاز', '#MDM1', '#ذكاء'] },
     { name: 'سرعة وأكشن', desc: 'ألعاب سباقات وأكشن مجانية أونلاين في بوابة ألعاب MDM1 مع قوائم الأكثر لعباً وبدون تثبيت.',
       x: '🏎️ محبو السرعة والأكشن: ألعاب سباقات وأكشن مجانية أونلاين في بوابة ألعاب MDM1 — انطلق فوراً بدون تثبيت.',
       facebook: '🏎️ جاهز للانطلاق؟ في بوابة ألعاب MDM1 هتلاقي ألعاب سباقات وأكشن مجانية أونلاين من كل الأنواع، اختر لعبتك والعب فوراً بدون تثبيت.',
@@ -10317,8 +10639,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       telegram: '🏎️ سباقات وأكشن مجاناً أونلاين\n\nمن بوابة ألعاب MDM1: العب فوراً من المتصفح بدون أي تثبيت.',
       instagram: 'سرعة × أكشن 🏎️\nألعاب سباقات وأكشن مجانية أونلاين من MDM1.\n#سباقات #ألعاب #MDM1',
       tiktok: 'نفسك في سباق سريع؟ ألعاب سباقات وأكشن مجانية أونلاين في بوابة ألعاب MDM1 بدون تثبيت.',
-      hashtags: ['#سباقات', '#ألعاب', '#MDM1'],
-      script: 'افتتاحية: نفسك في جرعة سرعة؟\n1) افتح بوابة ألعاب MDM1 واختر السباقات أو الأكشن.\n2) رشّح لعبة من الأكثر لعباً.\n3) انطلق فوراً — بدون تثبيت.\nدعوة: جرّبها الآن.' },
+      hashtags: ['#سباقات', '#ألعاب', '#MDM1'] },
     { name: 'روح الرياضة', desc: 'ألعاب رياضة مجانية أونلاين ضمن تصنيفات بوابة ألعاب MDM1 مع بحث وقوائم الأعلى تقييماً.',
       x: '⚽ روح الرياضة: ألعاب رياضية مجانية أونلاين في بوابة ألعاب MDM1 — العب مباراتك القادمة فوراً بدون تثبيت.',
       facebook: '⚽ محبو الرياضة؟ بوابة ألعاب MDM1 فيها ألعاب رياضة مجانية أونلاين تقدر تلعبها فوراً من المتصفح بدون تثبيت، مع بحث وقوائم لأفضل ما يلعبه الناس.',
@@ -10326,8 +10647,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       telegram: '⚽ ألعاب رياضة مجانية أونلاين\n\nمن بوابة ألعاب MDM1 — العب فوراً من متصفحك بدون تثبيت.',
       instagram: 'روح الرياضة ⚽\nألعاب رياضة مجانية أونلاين من بوابة ألعاب MDM1.\n#رياضة #ألعاب #MDM1',
       tiktok: 'ماتش سريع؟ ألعاب رياضة مجانية أونلاين في بوابة ألعاب MDM1 بدون تثبيت.',
-      hashtags: ['#رياضة', '#ألعاب', '#MDM1'],
-      script: 'افتتاحية: ماتش سريع قبل الماتش الكبير؟\n1) افتح بوابة ألعاب MDM1 واختر تصنيف الرياضة.\n2) اختر لعبة من الأعلى تقييماً.\n3) العب فوراً بدون تثبيت.\nدعوة: جرّبها الآن.' },
+      hashtags: ['#رياضة', '#ألعاب', '#MDM1'] },
     { name: 'الأكثر لعباً الآن', desc: 'قوائم الأكثر لعباً والأعلى تقييماً في بوابة ألعاب MDM1 تساعدك تختار لعبتك المجانية القادمة بسرعة.',
       x: '🔥 إيه اللي الناس بتلعبه دلوقتي؟ قوائم الأكثر لعباً في بوابة ألعاب MDM1 ترشح لك ألعاباً مجانية أونلاين — العب فوراً.',
       facebook: '🔥 الأكثر لعباً الآن في مكان واحد! بوابة ألعاب MDM1 ترتّب لك الألعاب المجانية حسب الأكثر لعباً والأعلى تقييماً، فتختار لعبتك في ثواني وتلعب أونلاين بدون تثبيت.',
@@ -10335,8 +10655,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       telegram: '🔥 الأكثر لعباً والأعلى تقييماً\n\nألعاب مجانية أونلاين مرتّبة لك في بوابة ألعاب MDM1 — اختر والعب فوراً بدون تثبيت.',
       instagram: 'الأكثر لعباً الآن 🔥\nقوائم جاهزة من بوابة ألعاب MDM1 لألعاب مجانية أونلاين.\n#ألعاب #MDM1',
       tiktok: 'محتار تلعب إيه؟ قوائم الأكثر لعباً في بوابة ألعاب MDM1 هتختار لك — ألعاب مجانية أونلاين بدون تثبيت.',
-      hashtags: ['#ألعاب', '#MDM1', '#ترند'],
-      script: 'افتتاحية: محتار تبدأ منين؟\n1) افتح بوابة ألعاب MDM1.\n2) بص على قائمة الأكثر لعباً.\n3) اختر أول لعبة والعب فوراً.\nدعوة: قولي وصلت لفين في اللعبة.' },
+      hashtags: ['#ألعاب', '#MDM1', '#ترند'] },
     { name: 'مختارات الأعلى تقييماً', desc: 'ألعاب مجانية أونلاين مصنّفة في بوابة ألعاب MDM1 مع قوائم الأعلى تقييماً للتجربة الأفضل.',
       x: '⭐ الجودة أولاً: مختارات الأعلى تقييماً في بوابة ألعاب MDM1 لألعاب مجانية أونلاين — العب الأفضل فوراً بدون تثبيت.',
       facebook: '⭐ لو عايز تبدأ بالأفضل: بوابة ألعاب MDM1 مرتّبة ألعابها المجانية حسب الأعلى تقييماً، فتختار تجربة مضمونة وتلعب أونلاين فوراً بدون تثبيت.',
@@ -10344,8 +10663,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       telegram: '⭐ مختارات الأعلى تقييماً\n\nألعاب مجانية أونلاين من بوابة ألعاب MDM1 — ابدأ بالأفضل فوراً بدون تثبيت.',
       instagram: 'الأعلى تقييماً ⭐\nتجربة لعب أونلاين مجانية من بوابة ألعاب MDM1.\n#ألعاب #MDM1',
       tiktok: 'ابدأ بالأعلى تقييماً: ألعاب مجانية أونلاين في بوابة ألعاب MDM1 بدون تثبيت.',
-      hashtags: ['#ألعاب', '#MDM1', '#تقييمات'],
-      script: 'افتتاحية: عايز تبدأ على طول بالممتع؟\n1) افتح بوابة ألعاب MDM1.\n2) افتح قائمة الأعلى تقييماً.\n3) اختر أول لعبة والعب فوراً.\nدعوة: جرّبها الآن.' },
+      hashtags: ['#ألعاب', '#MDM1', '#تقييمات'] },
     { name: 'العب فوراً بدون تثبيت', desc: 'ألعاب مجانية أونلاين تعمل فوراً في متصفحك من بوابة ألعاب MDM1 — بدون تثبيت وبدون حساب.',
       x: '🎮 بلا تثبيت، بلا انتظار: ألعاب مجانية أونلاين في بوابة ألعاب MDM1 تعمل فور فتحها في المتصفح. جرّب الآن!',
       facebook: '🎮 من غير ما تنزّل أي حاجة! بوابة ألعاب MDM1 تفتح لك مكتبة ألعاب مجانية أونلاين في تصنيفات متعددة — دوس والعب فوراً من المتصفح.',
@@ -10353,8 +10671,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       telegram: '🎮 العب فوراً — بدون تثبيت\n\nألعاب مجانية أونلاين من بوابة ألعاب MDM1 تفتح مباشرة في المتصفح.',
       instagram: 'بلا تثبيت 🎮\nألعاب مجانية أونلاين من بوابة ألعاب MDM1 — افتح والعب.\n#ألعاب #MDM1',
       tiktok: 'بلا تثبيت وبلا انتظار: ألعاب مجانية أونلاين في بوابة ألعاب MDM1 تفتح فوراً في المتصفح.',
-      hashtags: ['#ألعاب', '#MDM1', '#بدون_تثبيت'],
-      script: 'افتتاحية: من غير تنزيل ولا انتظار؟\n1) افتح بوابة ألعاب MDM1.\n2) اختر تصنيفك المفضل.\n3) دوس العب — فوراً.\nدعوة: جرّبها بنفسك الآن.' }
+      hashtags: ['#ألعاب', '#MDM1', '#بدون_تثبيت'] }
   ];
   function gamesPromoItem(dateStr) {
     var day = dateStr || new Date().toISOString().slice(0, 10);
@@ -10374,7 +10691,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
         facebook: h.facebook + '\n\n' + GAMES_PROMO_URL,
         telegram: h.telegram + '\n\n' + GAMES_PROMO_URL,
         instagram: h.instagram + '\n\n' + GAMES_PROMO_URL,
-        tiktok: { caption: h.tiktok, hashtags: h.hashtags, script: h.script, link: GAMES_PROMO_URL }
+        tiktok: { caption: h.tiktok, hashtags: h.hashtags, link: GAMES_PROMO_URL }
       },
       offer: '🎮 منشور الألعاب اليومي من المكتب — رابع مستقل عن الحزم المؤتمتة الثلاث في data/daily-promo.json',
       outreach: '',
@@ -10394,18 +10711,34 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     if (!state.promo.done) state.promo.done = {};
     return state.promo;
   }
+  /* Both official sites must appear in every published promo text
+     (owner request). Only the missing one is appended, so a pack that
+     already carries both is never duplicated. */
+  var PROMO_SITES = ['https://mdm1.org', 'https://md1usd.com'];
+  function withBothSites(text) {
+    var t = String(text || '');
+    if (!t) return t;
+    var missing = PROMO_SITES.filter(function (u) { return t.indexOf(u) === -1; });
+    if (!missing.length) return t;
+    return t.replace(/\s+$/, '') + '\n\n' + missing.join(' · ');
+  }
   function promoText(item, id) {
+    var text = promoTextRaw(item, id);
+    /* Hacker News takes the page title only; its URL field carries the link. */
+    return id === 'hackernews' ? text : withBothSites(text);
+  }
+  function promoTextRaw(item, id) {
     var p = item.posts || {};
     if (id === 'tiktok') {
       var t = p.tiktok || {};
-      return String(t.caption || '') + '\n' + (t.hashtags || []).join(' ') + '\n' + (item.url || '') + (t.script ? '\n\n🎬 سكربت الفيديو:\n' + t.script : '');
+      return String(t.caption || '') + '\n' + (t.hashtags || []).join(' ') + '\n' + (item.url || '');
     }
     if (id === 'whatsapp') return String(p.telegram || p.facebook || '');
     if (id === 'bluesky' || id === 'threads' || id === 'mastodon' || id === 'discord') return String(p.x || p.telegram || '');
     if (id === 'hackernews') return String(item.title || '');
     if (id === 'reddit') return String(item.title || '') + '\n\n' + String(item.description || '');
     if (id === 'devto' || id === 'github' || id === 'pinterest' || id === 'tumblr' || id === 'email') return String(p.linkedin || p.facebook || '');
-    if (id === 'youtube') { var yt = p.tiktok || {}; return 'العنوان: ' + String(item.title || '').slice(0, 95) + '\n\nالوصف:\n' + String(yt.caption || item.description || '') + '\n' + (item.url || '') + '\n\nالوسوم: ' + (yt.hashtags || []).join(' ') + (yt.script ? '\n\n🎬 سكربت الفيديو:\n' + yt.script : ''); }
+    if (id === 'youtube') { var yt = p.tiktok || {}; return 'العنوان: ' + String(item.title || '').slice(0, 95) + '\n\nالوصف:\n' + String(yt.caption || item.description || '') + '\n' + (item.url || '') + '\n\nالوسوم: ' + (yt.hashtags || []).join(' '); }
     return String(p[id] || '');
   }
   function promoShareUrl(item, id, text) {
@@ -13668,7 +14001,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
   function renderSyncBanner() {
     var s = syncStatusInfo();
     var el = document.getElementById('officeSyncBanner');
-    var show = s.enabled && !s.configured;
+    var show = s.enabled && (!s.configured || s.warning);
     if (!show) { if (el) el.remove(); return; }
     if (!el) {
       el = document.createElement('div');
@@ -13690,11 +14023,18 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
   }
 
   function boot() {
+    /* Register first: every later step (vault restore, Google sign-in, the
+       first sync result) changes the banner's reason, and a throw in any
+       setup call below must not leave the strip frozen on its first,
+       pre-unlock text. Found live on pwa200: the banner kept saying
+       "vault locked" while sync was configured and working. */
+    window.addEventListener('mdm1-vault-change', renderSyncBanner);
+    window.addEventListener('mdm1-sync-status', renderSyncBanner);
     injectStyles();
     watchAuth();
     buildLockScreen();
     autoUnlockForGoogle();
-    renderSyncBanner();
+    try { renderSyncBanner(); } catch (e) { console.warn('Sync banner initial render failed:', e); }
     /* Keys follow the Google account: restore missing ones, back up local ones. */
     (function () {
       var A = window.MDM1Auth, done = false;
@@ -13736,6 +14076,10 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
         return syncPull().catch(function (e) { console.warn('Office secure sync pull failed:', e.message); return { configured: false }; });
       })
       .then(function () {
+        /* Vault restored/unlocked and Google identity settled by now: paint
+           the banner once more from the settled state, whatever dispatched
+           (or did not dispatch) along the way. */
+        try { renderSyncBanner(); } catch (e) {}
         /* Local memory is device-only: restore it AFTER secure sync so a cloud
            pull can never overwrite it, then mirror the merged list back. */
         if (typeof memoryRestore === 'function') {
