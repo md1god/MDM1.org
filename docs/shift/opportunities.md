@@ -3,6 +3,34 @@
 ## 2026-12-18
 
 - **التاريخ:** 2026-12-18
+  **الطلب:** Terminal completion using Open AI (دمج طرفية/ميزة AI في موقع بورتفوليو)
+  **الرابط:** https://www.peopleperhour.com/freelance-jobs/technology-programming/website-development/terminal-completion-using-open-ai-4535269
+  **الميزانية:** ‎$20/hr (مذكورة)
+  **كيفية التقديم:** إرسال عرض "Send a Proposal" على PeoplePerHour بعد تسجيل الدخول؛ يلزم حساب PeoplePerHour (لا يظهر تحقق هوية إضافي في الصفحة).
+  **مسودة عرض:** Hi, I can integrate an OpenAI-powered terminal/chat feature into your portfolio site, with clean frontend integration, API handling, and basic testing. Services start at $49: https://mdm1.org/services/
+
+- **التاريخ:** 2026-12-11
+  **الطلب:** Developer – Website Completion & Conversion Optimisation (إكمال موقع قائم وإصلاح أخطاء وتحسين التحويل)
+  **الرابط:** https://www.peopleperhour.com/freelance-jobs/technology-programming/website-development/developer-website-completion-conversion-optimisation-4534442
+  **الميزانية:** ‎£275 (تقريبًا $351، مذكورة)
+  **كيفية التقديم:** إرسال عرض "Send a Proposal" على PeoplePerHour بعد تسجيل الدخول؛ يلزم حساب PeoplePerHour (لا يظهر تحقق هوية إضافي في الصفحة).
+  **مسودة عرض:** Hi, I can complete the unfinished pages, fix bugs/responsiveness issues, and improve speed, navigation, and calls to action while keeping your current branding consistent. Services start at $49: https://mdm1.org/services/
+
+- **التاريخ:** 2026-12-10
+  **الطلب:** Frontend Bug Fixes and Mobile Responsiveness Improvement (إصلاح أخطاء واجهة أمامية وتحسين تجاوب الموبايل)
+  **الرابط:** https://www.workana.com/job/frontend-bug-fixes-and-mobile-responsiveness-improvement
+  **الميزانية:** غير مذكورة
+  **كيفية التقديم:** إرسال عرض عبر Workana ("Send your proposal")؛ يلزم حساب Workana للدخول/التقديم (لا يظهر تحقق هوية إضافي في الصفحة).
+  **مسودة عرض:** Hi, I can review your existing code, fix the layout/CSS and form validation issues, and improve mobile responsiveness with quick cross-browser testing and a short change summary. Services start at $49: https://mdm1.org/services/
+
+- **التاريخ:** 2026-12-07
+  **الطلب:** Diseñador web woocommerce (متجر WooCommerce لمنتجات مخصصة/مرتشندايز)
+  **الرابط:** https://forobeta.com/temas/disenador-web-woocommerce.1111967/
+  **الميزانية:** غير مذكورة
+  **كيفية التقديم:** الرد في موضوع ForoBeta أو مراسلة صاحب الطلب عبر المنتدى؛ يلزم حساب ForoBeta للرد/المراسلة.
+  **مسودة عرض:** Hola, puedo configurar tu tienda WooCommerce para camisetas/sudaderas personalizadas y merchandising: diseño base, personalizador de producto, checkout, SEO básico y ajustes responsive. Mis servicios empiezan desde $49: https://mdm1.org/services/
+
+- **التاريخ:** 2026-12-18
   **الطلب:** Bonjour, je souhaite refaire mon site WordPress (إعادة تحديث موقع WordPress وتحسين مظهره)
   **الرابط:** https://www.codeur.com/projects/494674-bonjour-je-souhaite-refaire-mon-site-wordpress
   **الميزانية:** Moins de 500 € (مذكورة)

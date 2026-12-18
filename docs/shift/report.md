@@ -1,5 +1,5 @@
-- بنيت لعبة «متاهة الحبوب» في `docs/shift/app.json`: متاهة تُنشأ في المتصفح، وجمع حبوب، وخطوات محدودة، ونقاط، وفوز وخسارة، وإعادة تشغيل.
-- الواجهة والتعليمات والأسئلة بالعربية، وكل الحسابات تبقى داخل الذاكرة بلا تخزين أو اتصال أو بيانات شخصية.
-- تحققت بالنص من خلو الملف من الوسوم والسمات والدوال المحظورة، ومن أن المعرّف `habba-path-run` غير موجود بين أسماء تطبيقات `apps/`.
-- لم أستطع تشغيل اللعبة في متصفح فعلي ضمن هذه المهمة، لذا لم أتحقق من المظهر على أحجام الشاشات المختلفة.
-- لم أستطع تأكيد قبول الناشر للملف خارج المواصفات المكتوبة، ولم أشغّل أوامر الطرفية.
+- المصادر المفحوصة: HN Algolia (seeking freelancer)، GitHub bounties، Reddit r/forhire/new، Workana، PeoplePerHour، Codeur، ForoBeta، Freelance.de.
+- أُضيفت 4 طلبات جديدة ومفتوحة (≤14 يوم) إلى `docs/shift/opportunities.md` (Workana/PeoplePerHour/ForoBeta). لم تُضاف طلبات مدفوعة/واضحة أكثر دون تكرار.
+- لم تُقرأ/تعذّر: `https://www.reddit.com/r/forhire/new.json` و `https://old.reddit.com/r/forhire/new/` (403)، صفحات Freelancehunt (403)، و`https://www.workana.com/job/full-stack-developer-to-fix-build-errors-in-poc-project` و`https://www.workana.com/job/update-elementor-website-links-add-whatsapp-button-and-fix-mobile-spacing` (404).
+- تم تخطي الطلبات غير المطابقة: قديمة (>14 يوم)، مغلقة/ممنوحة، مكررة، أو غير واضحة/غير مدفوعة بوضوح.
+- لا أسماء/بريد/هواتف؛ الروابط المضافة فُتحت وتضمنت طريقة التقديم ومتطلبات الحساب.
