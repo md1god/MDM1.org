@@ -12,7 +12,7 @@ on:
       - "Push on main"
       - "CodeQL"
       - "🚀 Deploy to GitHub Pages"
-      - "🛡️ Auto-fix alerts and failures"
+      # Auto-fix intentionally excluded to prevent a workflow_run feedback loop.
     types: [completed]
 
 permissions:
