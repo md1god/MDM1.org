@@ -179,3 +179,12 @@ npm.cmd run test:ui:headed
 - كشف سجل CI بعد مزامنة أجزاء الحزمة وملفها أن `Explorer/standalone.js` ظل مختلفاً عن `office/standalone.js` في ثابت الإصدار؛ لذلك توقف `npm run test:all` عند `STANDALONE MIRROR MISMATCH standalone.js` قبل تشغيل اختبارات الانحدار.
 - تمت مزامنة ملف التحميل كاملاً من المصدر المرجعي `office/standalone.js`، دون تعديل منطق التطبيق.
 - يلزم إعادة تشغيل CI للتأكد من اجتياز فحص النسخة ثم بقية اختبارات Node وPlaywright؛ لم تُعلن النتيجة بعد.
+
+
+### استعادة جدولة مصالحة مصدر المصحف في Supabase — 2026-12-18
+
+- فحص المشروع الحي أظهر أن `pg_cron` و`pg_net` وVault موجودة، وأن سر `EXPLORER_RECONCILE_SECRET` موجود في Vault، لكن مهمة `explorer-quran-reconcile-every-15m` لم تكن موجودة في `cron.job` رغم وجود ترحيلها.
+- تم اختبار تطابق سر Vault مع سر Edge Function بطلب POST غير مؤثر؛ أعاد العامل `400 invalid_json_body` بدلاً من `401 unauthorized`، ما أكد نجاح المصادقة دون تشغيل التنظيف.
+- أُعيد إنشاء المهمة كل 15 دقيقة والتحقق من أنها `active=true`.
+- شُغّل العامل يدوياً للتحقق من المسار الكامل: `HTTP 200`، `claimed=1`، `deleted=1`، `delete_failed=0`، `referenced=0`. تم حذف النسخة المكررة غير المشار إليها فقط، والتحقق من غيابها؛ بقي المصدر الأصلي المشار إليه في سجل corpus بحالة `referenced`.
+- حالة قاعدة البيانات بعد التنظيف: corpus موثّق بنيوياً واحد، 114 سورة و6236 آية. لا يثبت هذا صحة نسبة ملف المصدر أو الرواية أو الترخيص؛ تظل تلك الحقول `unverified`.
