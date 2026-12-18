@@ -96,6 +96,25 @@
     var limit = Math.max(1, Math.min(500, Number(options.limit) || 100));
     return { term: needle.join(' '), occurrences: occurrences, ayahCount: hits.length, surahCount: Object.keys(surahs).length, rows: hits.slice(0, limit), truncated: hits.length > limit };
   }
+  function distribution(corpus, term) {
+    var needle = tokenize(term);
+    if (!needle.length) return { term: '', occurrences: 0, ayahCount: 0, surahCount: 0, rows: [] };
+    var grouped = Object.create(null), total = 0, ayahs = 0;
+    rows(corpus).forEach(function (r) {
+      var count = 0;
+      for (var i = 0; i + needle.length <= r.words.length; i++) {
+        var ok = true;
+        for (var j = 0; j < needle.length; j++) if (r.words[i + j] !== needle[j]) { ok = false; break; }
+        if (ok) count++;
+      }
+      if (count) {
+        var g = grouped[r.surah] || (grouped[r.surah] = { surah: r.surah, name: r.surahName, occurrences: 0, ayahCount: 0 });
+        g.occurrences += count; g.ayahCount++; total += count; ayahs++;
+      }
+    });
+    var result = Object.keys(grouped).map(function (key) { return grouped[key]; }).sort(function (a, b) { return a.surah - b.surah; });
+    return { term: needle.join(' '), occurrences: total, ayahCount: ayahs, surahCount: result.length, rows: result };
+  }
   function repeatedPhrases(corpus, options) {
     options = options || {};
     var minWords = Math.max(2, Math.min(5, Number(options.minWords) || 2));
@@ -140,5 +159,5 @@
     if (!check.ok) return { ok: false, validation: check, note: 'استورد مصحفاً صالحاً أولاً.' };
     return { ok: true, algorithm: ALGORITHM, summary: summary(corpus), topWords: topWords(corpus, options), repeatedPhrases: repeatedPhrases(corpus, options), surahProfiles: surahProfiles(corpus) };
   }
-  return { ALGORITHM: ALGORITHM, NORMALIZATION: NORMALIZATION, normalize: normalize, tokenize: tokenize, validate: validate, summary: summary, topWords: topWords, searchTerm: searchTerm, repeatedPhrases: repeatedPhrases, surahProfiles: surahProfiles, analyze: analyze };
+  return { ALGORITHM: ALGORITHM, NORMALIZATION: NORMALIZATION, normalize: normalize, tokenize: tokenize, validate: validate, summary: summary, topWords: topWords, searchTerm: searchTerm, distribution: distribution, repeatedPhrases: repeatedPhrases, surahProfiles: surahProfiles, analyze: analyze };
 }));
