@@ -765,7 +765,7 @@ test('Explorer UI: every primary navigation button renders a live section and ke
     await page.waitForSelector('#askForm');
 
     const sections = await page.locator('.mf-nav-item').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-section')));
-    assert.equal(sections.length, 15, 'all primary sections should be present in the navigation');
+    assert.equal(sections.length, 16, 'all primary sections should be present in the navigation');
     for (const section of sections) {
       await page.click('[data-section="' + section + '"]');
       await page.waitForFunction((id) => {
@@ -773,6 +773,7 @@ test('Explorer UI: every primary navigation button renders a live section and ke
         const content = document.getElementById('content');
         return !!active && active.getAttribute('data-section') === id && !!content && content.textContent.trim().length > 0;
       }, section, { timeout: 15000 });
+      if (section === 'text-observatory') await page.waitForSelector('#obsGoQuran', { timeout: 10000 });
     }
     assert.deepEqual(errors, [], 'navigation must not produce uncaught browser errors');
     await browser.close();
