@@ -1,5 +1,6 @@
-- المصادر المفحوصة: HN Algolia (seeking freelancer)، GitHub bounties، Reddit r/forhire/new، Workana، PeoplePerHour، Codeur، ForoBeta، Freelance.de.
-- أُضيفت 4 طلبات جديدة ومفتوحة (≤14 يوم) إلى `docs/shift/opportunities.md` (Workana/PeoplePerHour/ForoBeta). لم تُضاف طلبات مدفوعة/واضحة أكثر دون تكرار.
-- لم تُقرأ/تعذّر: `https://www.reddit.com/r/forhire/new.json` و `https://old.reddit.com/r/forhire/new/` (403)، صفحات Freelancehunt (403)، و`https://www.workana.com/job/full-stack-developer-to-fix-build-errors-in-poc-project` و`https://www.workana.com/job/update-elementor-website-links-add-whatsapp-button-and-fix-mobile-spacing` (404).
-- تم تخطي الطلبات غير المطابقة: قديمة (>14 يوم)، مغلقة/ممنوحة، مكررة، أو غير واضحة/غير مدفوعة بوضوح.
-- لا أسماء/بريد/هواتف؛ الروابط المضافة فُتحت وتضمنت طريقة التقديم ومتطلبات الحساب.
+- حُسّن `apps/voice-feed-studio.html`: واجهة أوضح عربي/إنجليزي، تجاوب جوال أفضل، ورسائل حالة للأخطاء/النجاح.
+- أُضيف تحقق إدخال للموضوع والوسوم والتاريخ/الوقت ونص الجدول، مع تعقيم بيانات `localStorage` المحفوظة.
+- أُضيف تصدير النتائج: تنزيل JSON ونسخ النص/الملخص، وزر لاستخدام المسودة الحالية في الجدول.
+- حوفظ على صيغة التخزين دون تغيير: المفتاح `md1_lab_state_v1` والبنية `{tags,schedule,brand}`.
+- عُدّل `apps/README.md` بإضافة مدخل قصير للتطبيق (ما تم/ما ينقص).
+- تعذّر التحقق عمليًا من العرض على أجهزة/متصفحات حقيقية أو تشغيل فحص آلي لأن أوامر shell غير متاحة في هذه الجلسة.
