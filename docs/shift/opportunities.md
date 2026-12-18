@@ -1,5 +1,42 @@
 # Opportunities
 
+## 2026-12-18
+
+- **التاريخ:** 2026-12-18
+  **الطلب:** Fix Down WordPress Site (موقع ووردبريس متوقف/معطل ويحتاج استعادة عاجلة)
+  **الرابط:** https://www.upwork.com/freelance-jobs/apply/Fix-Down-WordPress-Site_~022132500617121482613/
+  **الميزانية:** $150.00 (Fixed-price، مذكورة)
+  **كيفية التقديم:** زر التقديم/Submit Proposal على صفحة Upwork؛ يتطلب حساب Upwork وتقديم العرض عبر المنصة (لا يوجد تواصل مباشر مذكور).
+  **مسودة عرض:** Hi, I can troubleshoot the outage, restore your WordPress site quickly, fix the root cause, and update plugins/security settings with clear updates throughout. My services start at $49: https://mdm1.org/services/
+
+- **التاريخ:** 2026-12-18
+  **الطلب:** Elementor Pro developer to fix and improve company website (UK) (إصلاح/تحسين موقع WordPress + Elementor Pro على نسخة staging)
+  **الرابط:** https://www.peopleperhour.com/freelance-jobs/technology-programming/website-development/elementor-pro-developer-to-fix-and-improve-company-website-4534860
+  **الميزانية:** £275 (Fixed Price، مذكورة)
+  **كيفية التقديم:** زر Send Proposal على PeoplePerHour؛ يتطلب حساب PeoplePerHour والتواصل/التقديم داخل المنصة.
+  **مسودة عرض:** Hi, I can safely update Elementor/ElementsKit on staging, fix broken layouts/links across the site, apply your supplied copy, and improve mobile speed/SEO with careful backups and approvals per page. My services start at $49: https://mdm1.org/services/
+
+- **التاريخ:** 2026-12-18
+  **الطلب:** Set up a simple CMS so I can edit my own website (نقل 5 صفحات إلى CMS بسيط مع تدريب قصير)
+  **الرابط:** https://www.peopleperhour.com/freelance-jobs/technology-programming/cms-development/set-up-a-simple-cms-so-i-can-edit-my-own-website-4535199
+  **الميزانية:** £215 (Fixed Price، مذكورة)
+  **كيفية التقديم:** زر Send Proposal على PeoplePerHour؛ يتطلب حساب PeoplePerHour والتواصل/التقديم داخل المنصة.
+  **مسودة عرض:** Hi, I can move your 5 pages into an easy CMS, keep the same design/content, back up the old site, and show you how to edit text/photos/prices and posts yourself with a short walkthrough. My services start at $49: https://mdm1.org/services/
+
+- **التاريخ:** 2026-12-18
+  **الطلب:** Website changing to dynamic (جعل موقع WordPress قابلاً للتعديل ذاتياً + تحسين SEO أساسي)
+  **الرابط:** https://www.peopleperhour.com/freelance-jobs/technology-programming/website-development/website-changing-to-dynamic-4533941
+  **الميزانية:** £120 (Fixed Price، مذكورة)
+  **كيفية التقديم:** زر Send Proposal على PeoplePerHour؛ يتطلب حساب PeoplePerHour والتواصل/التقديم داخل المنصة.
+  **مسودة عرض:** Hi, I can make your WordPress site editable without code (dynamic sections/fields where needed), then handle basic on-page SEO improvements to help generate leads within your budget. My services start at $49: https://mdm1.org/services/
+
+- **التاريخ:** 2026-12-18
+  **الطلب:** Fix work/portfolio page (إصلاح صفحة أعمال/معرض على موقع قائم)
+  **الرابط:** https://www.peopleperhour.com/freelance-jobs/technology-programming/website-development/fix-work-portfolio-page-4535212
+  **الميزانية:** £15 (Fixed Price، مذكورة)
+  **كيفية التقديم:** زر Send Proposal على PeoplePerHour؛ يتطلب حساب PeoplePerHour والتواصل/التقديم داخل المنصة.
+  **مسودة عرض:** Hi, I can quickly diagnose and fix the portfolio page issue (layout/display/loading) while keeping your existing design intact, and test it on mobile/desktop. My services start at $49: https://mdm1.org/services/
+
 ## 2026-12-17
 
 - **التاريخ:** 2026-12-17
