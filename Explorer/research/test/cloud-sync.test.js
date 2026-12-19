@@ -172,6 +172,7 @@ function makeCloudHarness(server = makeServerState(), initialSub = 'account-a') 
         }
         buckets.set(name, nextRows);
       }
+      buckets.set('sync_meta', new Map((snapshot.ops || []).map((op) => [String(op.id), op])));
       if (snapshot.currentProjectId == null) await store.del('kv', 'mufassir.currentProjectId');
       else await store.put('kv', { id: 'mufassir.currentProjectId', value: snapshot.currentProjectId });
     }
