@@ -495,7 +495,7 @@ test('Google account sync creates a server-managed snapshot without a passphrase
 
 test('Google account sync downloads a server-managed snapshot and merges it locally', async () => {
   const remotePayload = {
-    format: 'mufassir-e2e-sync-v1',
+    format: 'mufassir-sync-v1',
     version: 1,
     stores: { projects: [{ id: 'remote-project', updatedAt: 50, value: { id: 'remote-project', name: 'Remote' } }] },
     ops: [],
