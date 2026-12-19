@@ -15,6 +15,7 @@ test('injected site menu loads an external same-origin handler', () => {
   assert.ok(fs.existsSync(path.join(ROOT, 'js', 'mdm1-menu.js')), 'js/mdm1-menu.js must exist');
   assert.match(injector, /EXTERNAL_MENU_SCRIPT = \('<script src="\/js\/mdm1-menu\.js\?v=' \+/);
   assert.match(injector, /hexdigest\(\)\[:8\]/, 'menu script URL must stay content-hashed');
+  assert.match(injector, /elif not is_explorer and MENU_SCRIPT_RE\.search\(text\)/, 'Explorer must not receive a menu handler even when a script tag is already present');
   assert.ok(!/block = \(.*menu\["script"\]/.test(injector), 'injector must not inline the menu script');
 });
 
