@@ -1614,7 +1614,22 @@
     ['provType', 'provBase', 'provPreset'].forEach(function (id) { var el = document.getElementById(id); if (el) { el.addEventListener('change', updateKeyLink); el.addEventListener('input', updateKeyLink); } });
     setTimeout(updateKeyLink, 0);
     if (presetSelect) presetSelect.addEventListener('change', function () { applyPreset(presetSelect.value); updateKeyLink(); });
-    on('testConn', 'click', async function () { var button = document.getElementById('testConn'); var prov = readProviderForm(); var key = document.getElementById('provKey').value.trim(); document.getElementById('provResult').textContent = t('testingConnection'); button.disabled = true; button.textContent = t('testingConnection'); try { var res = await Providers.testConnection(Object.assign({}, prov, { apiKey: key || undefined })); document.getElementById('provResult').innerHTML = '<pre>' + esc(JSON.stringify(res, null, 2)) + '</pre>'; await refreshProviderHealth(prov, res); } catch (e) { document.getElementById('provResult').innerHTML = '<pre>' + esc(JSON.stringify({ ok: false, error: e.message || String(e) }, null, 2)) + '</pre>'; } finally { button.disabled = false; button.textContent = t('testConnection'); } });
+    on('testConn', 'click', async function () {
+      var button = document.getElementById('testConn'), prov = readProviderForm(), key = document.getElementById('provKey').value.trim();
+      var resultEl = document.getElementById('provResult');
+      resultEl.textContent = t('testingConnection'); button.disabled = true; button.textContent = t('testingConnection');
+      var res;
+      try { res = await Providers.testConnection(Object.assign({}, prov, { apiKey: key || undefined })); }
+      catch (e) { res = { ok: false, error: e.message || String(e) }; }
+      resultEl.innerHTML = '<pre>' + esc(JSON.stringify(res, null, 2)) + '</pre>';
+      var savedProvider = (state.providers || []).filter(function (item) { return item.id === prov.id; })[0];
+      if (savedProvider) {
+        savedProvider.lastStatus = { ok: !!res.ok, at: Date.now(), error: res.error || null };
+        try { await persistProviders(); renderConnected(); } catch (e) {}
+      }
+      await refreshProviderHealth(prov, res);
+      button.disabled = false; button.textContent = t('testConnection');
+    });
     ['provType', 'provBase', 'provModel', 'provConsent'].forEach(function (id) { var input = document.getElementById(id); if (input) input.addEventListener('input', function () { refreshProviderHealth(readProviderForm()); }); });
     var currentPreset = Providers.PROVIDER_PRESETS.filter(function (x) { return p.presetId === x.id || (p.type === x.type && p.baseUrl === x.baseUrl); })[0]; if (currentPreset) { presetSelect.value = currentPreset.id; applyPreset(currentPreset.id); } else { fillModelChoices(p.model ? [p.model] : [], p.model || ''); refreshProviderHealth(p); }
     renderConnected();
