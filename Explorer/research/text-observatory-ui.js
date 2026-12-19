@@ -51,10 +51,10 @@
       Array.prototype.forEach.call(host.querySelectorAll('[data-obs-candidate]'), function (link) {
         if (link.getAttribute('data-obs-bound') === 'true') return;
         link.setAttribute('data-obs-bound', 'true');
-        link.onclick = function (event) {
+        link.addEventListener('click', function (event) {
           event.preventDefault();
           showCandidate(link.getAttribute('data-obs-candidate') || '');
-        };
+        });
       });
     }
     host.innerHTML =
