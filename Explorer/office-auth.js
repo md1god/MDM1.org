@@ -169,7 +169,8 @@
           return loadUser(true);
         }).catch(function (refreshError) {
           if (state.session === session) {
-            state.error = refreshError && refreshError.status
+            var rejectedRefresh = refreshError && (refreshError.status === 400 || refreshError.status === 401 || refreshError.status === 403);
+            state.error = rejectedRefresh
               ? 'انتهت جلسة الحساب — سجّل الدخول مجدداً.'
               : 'تعذّر الاتصال لتجديد جلسة الحساب؛ ستُحاول مجدداً عند عودة الاتصال.';
             emit();
@@ -333,7 +334,8 @@
         .then(function (user) { state.loading = false; emit(); return Boolean(user && state.session); })
         .catch(function (error) {
           if (error && (error.status === 400 || error.status === 401 || error.status === 403)) clearSession();
-          state.error = error && error.status
+          var rejectedRefresh = error && (error.status === 400 || error.status === 401 || error.status === 403);
+          state.error = rejectedRefresh
             ? 'انتهت جلسة الحساب — سجّل الدخول مجدداً.'
             : 'تعذّر الاتصال لتجديد جلسة الحساب؛ ستُحاول مجدداً عند عودة الاتصال.';
           state.loading = false;
