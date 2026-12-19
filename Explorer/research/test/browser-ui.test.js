@@ -820,8 +820,10 @@ test('Explorer text observatory: filters, direct verse search, relations and pos
       host.id = 'observatoryUiFixture';
       document.body.appendChild(host);
       window.__observatoryResults = null;
+      window.__observatoryExperiments = [];
       window.MufassirTextObservatoryUI.render(host, corpus, window.MufassirTextObservatory, {
         onResults: result => { window.__observatoryResults = result; },
+        onExperiment: item => { window.__observatoryExperiments.push(item); },
         loadPermutation: () => Promise.resolve(window.MufassirTextObservatoryPermutation)
       });
     });
@@ -860,6 +862,11 @@ test('Explorer text observatory: filters, direct verse search, relations and pos
     assert.ok(resultState.permutation && resultState.permutation.nullModel === 'length-stratified-term-presence-shuffle');
     assert.ok(resultState.permutationPlan && resultState.permutationPlan.hypothesis === 'اختبار اقتران محدد مسبقاً');
     assert.ok(resultState.permutationRuns.fixed && resultState.permutationRuns.length, 'both null models should remain available for comparison');
+    const recordedKinds = await page.evaluate(() => window.__observatoryExperiments.map(item => item.kind));
+    assert.ok(recordedKinds.includes('term-relations'));
+    assert.ok(recordedKinds.includes('structural-patterns'));
+    assert.ok(recordedKinds.includes('permutation-fixed'));
+    assert.ok(recordedKinds.includes('permutation-length'));
     assert.deepEqual(errors, [], 'observatory controls must not produce browser errors');
     await browser.close();
   } finally {
