@@ -400,7 +400,7 @@
     }
     async function clearStoredKey() { try { await del0('kv', STORED_KEY_ID); } catch (e) {} }
 
-    var pollTimer = null;
+    var pollTimer = null, legacyBlocked = false;
     function startPolling() {
       if (pollTimer || typeof window === 'undefined') return;
       pollTimer = window.setInterval(async function () {
@@ -409,6 +409,8 @@
           var subject = subjectOf(auth.status());
           var remote = await fetchRemoteMeta(subject);
           var cached = await cachedRemoteMeta(subject);
+          if (legacyBlocked && remote && remote.mode === 'client-v1') return;
+          if (remote && remote.mode === 'server-v1') legacyBlocked = false;
           if ((remote && !sameRemoteMeta(remote, cached)) || (!remote && cached)) notify();
         } catch (e) { report({ error: e.message || String(e) }); }
       }, 15000);
@@ -486,11 +488,13 @@
         aesKey = null; keySalt = null; keySubject = null; key = null;
         // Keep a previously stored legacy key on this device until all older tabs have upgraded.
         active = true;
+        legacyBlocked = false;
         startPolling();
         report({ enabled: true, signedIn: true, email: s.email || '', lastSyncAt: new Date().toISOString(), error: null });
         if (typeof window !== 'undefined' && typeof window.MufassirRefreshAfterSync === 'function') await window.MufassirRefreshAfterSync();
         return { ok: true, version: version, records: DATA_STORES.reduce(function (n, name) { return n + (merged.stores[name] || []).length; }, 0) };
       } catch (e) {
+        if (e && e.code === 'LEGACY_SYNC_KEY_REQUIRED') legacyBlocked = true;
         report({ error: e.message || String(e) });
         throw e;
       } finally {
@@ -519,7 +523,7 @@
       var subject = subjectOf(s);
       report({ signedIn: !!s.googleReady, email: s.email || '', error: s.error || null });
       if (!s.googleReady || (keySubject && subject && keySubject !== subject)) {
-        active = false; key = null; aesKey = null; keySalt = null; keySubject = null;
+        active = false; key = null; aesKey = null; keySalt = null; keySubject = null; legacyBlocked = false;
         clearTimeout(timer); stopPolling();
         if (!s.googleReady) clearStoredKey();
       } else if (s.googleReady && !active) {
