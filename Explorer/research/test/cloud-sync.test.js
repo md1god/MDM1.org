@@ -578,6 +578,8 @@ test('provider preferences merge by update timestamp without syncing credentials
   const safe = Sync.cleanProviderSettings([
     { id: 'google-main', presetId: 'google', type: 'google', baseUrl: 'https://generativelanguage.googleapis.com', model: 'gemini-2.5-flash', consentSendData: true, enabled: true, ['api' + 'Key']: 'must-not-sync', lastStatus: { ok: true }, models: ['private-cache'] },
     { id: 'bad-http', type: 'custom', baseUrl: 'http://example.com/v1', model: 'm' },
+    { id: 'url-userinfo', type: 'custom', baseUrl: 'https://user:pass@example.com/v1', model: 'm' },
+    { id: 'url-query', type: 'custom', baseUrl: 'https://example.com/v1?token=secret', model: 'm' },
     { id: 'local-dev', type: 'local-openai', baseUrl: 'http://127.0.0.1:11434/v1', model: 'local-model' }
   ], { id: 'google-main', type: 'google', baseUrl: 'https://generativelanguage.googleapis.com', model: 'gemini-2.5-flash', ['api' + 'Key']: 'also-secret' }, 100);
   assert.equal(safe.providers.length, 2);
