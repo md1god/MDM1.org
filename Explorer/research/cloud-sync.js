@@ -404,7 +404,10 @@
     var ACCOUNT_BINDING_ID = 'mufassir.cloudAccount';
     async function ensureAccountBinding(subject) {
       var row = await get0('kv', ACCOUNT_BINDING_ID);
-      if (row && row.value && String(row.value) !== String(subject)) {
+      var legacyKey = await get0('kv', STORED_KEY_ID);
+      var keySubject = legacyKey && legacyKey.sub ? String(legacyKey.sub) : '';
+      if ((row && row.value && String(row.value) !== String(subject)) ||
+          (keySubject && keySubject !== String(subject))) {
         var mismatch = new Error('هذا التخزين المحلي مرتبط بحساب Google آخر. استخدم ملف متصفح منفصلا للحساب الآخر حتى لا تختلط بيانات الحسابين.');
         mismatch.code = 'SYNC_ACCOUNT_MISMATCH';
         throw mismatch;
