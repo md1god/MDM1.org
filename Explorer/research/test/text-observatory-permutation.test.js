@@ -198,3 +198,51 @@ test('fixed-margin null calibration spans multiple prevalence rates and corpus s
   assert.ok(nominalRate <= 0.12, 'grid nominal false-positive rate=' + nominalRate);
   assert.ok(adjustedHits <= 8, 'grid adjusted false discoveries=' + adjustedHits);
 });
+
+
+test('length-stratified null calibration spans prevalence rates and verse-length strata', () => {
+  let state = 0x51a7c0de;
+  function random() {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state / 4294967296;
+  }
+  const terms = ['alpha', 'bravo', 'charlie', 'delta', 'echo', 'foxtrot'];
+  const prevalences = [0.12, 0.28, 0.55];
+  const sizes = [80, 160];
+  let testedPairs = 0, nominalHits = 0, adjustedHits = 0, corpora = 0;
+  for (const size of sizes) {
+    for (const prevalence of prevalences) {
+      for (let replicate = 0; replicate < 6; replicate++) {
+        const ayahs = [];
+        for (let row = 0; row < size; row++) {
+          const targetLength = row < size / 2 ? 8 : 12;
+          const present = terms.filter(() => random() < prevalence);
+          const tokens = present.concat(Array(targetLength - present.length).fill('padword'));
+          ayahs.push({ number: row + 1, text: tokens.join(' ') });
+        }
+        const result = P.runLengthStratified({ surahs: [{ number: 1, name: 'length calibration', ayahs }] }, {
+          selectedTerms: terms, minLength: 2, permutations: 99,
+          seed: 91000 + size * 10 + Math.round(prevalence * 100) + replicate
+        });
+        assert.equal(result.ok, true, 'length calibration corpus must retain all selected terms');
+        assert.equal(result.diagnostics.verseLengthStrataPreserved, true);
+        assert.equal(result.diagnostics.termFrequenciesWithinLengthStrataPreserved, true);
+        assert.equal(result.diagnostics.totalTermFrequenciesPreserved, true);
+        assert.equal(result.diagnostics.rowTermCountsPreserved, false);
+        assert.equal(result.diagnostics.lengthStrataCount, 2);
+        assert.equal(result.testedPairCount, 15);
+        corpora++;
+        for (const pair of result.results) {
+          testedPairs++;
+          if (pair.empiricalPValue < 0.05) nominalHits++;
+          if (pair.qValue < 0.05) adjustedHits++;
+        }
+      }
+    }
+  }
+  assert.equal(corpora, 36);
+  assert.equal(testedPairs, 540);
+  const nominalRate = nominalHits / testedPairs;
+  assert.ok(nominalRate <= 0.12, 'length-stratified nominal false-positive rate=' + nominalRate);
+  assert.ok(adjustedHits <= 8, 'length-stratified adjusted false discoveries=' + adjustedHits);
+});
