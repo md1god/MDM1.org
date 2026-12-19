@@ -794,7 +794,8 @@ test('Explorer text observatory: filters, direct verse search, relations and pos
   catch (error) { t.skip('Chromium is not installed: ' + error.message); return; }
   const { server, base } = await startServer();
   try {
-    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
+    const page = await context.newPage();
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(base + '/', { waitUntil: 'networkidle' });
