@@ -702,6 +702,15 @@
    "date": "2026-12-18",
    "source": null,
    "source_url": null
+  },
+  {
+   "slug": "salary-net-calculator",
+   "title": "حاسبة صافي الراتب بعد الخصومات والضريبة والتأمينات",
+   "h1": "حاسبة صافي الراتب: اعرف ما يصل إلى يدك فعلاً",
+   "description": "احسب صافي راتبك الشهري والسنوي بعد خصم الضريبة والتأمينات والاستقطاعات بنسب يدخلها المستخدم، مع تفصيل للخصومات ونتيجة فورية دون حفظ أو إرسال أي بيانات.",
+   "date": "2026-12-19",
+   "source": null,
+   "source_url": null
   }
  ],
  "seen": [
@@ -832,6 +841,9 @@
   "hn:50865101",
   "evergreen:qr-text-plan-split-bill",
   "hn:50927560",
-  "evergreen:fuel-cost-calculator"
+  "evergreen:fuel-cost-calculator",
+  "hn:50956530",
+  "hn:50704595",
+  "evergreen:salary-net-calculator"
  ]
 }
