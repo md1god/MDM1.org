@@ -413,10 +413,16 @@
     options = options || {};
     var chainCount = Math.max(2, Math.min(8, Math.floor(Number(options.chainCount) || 4)));
     var baseSeed = options.seed == null ? 20261219 : options.seed;
-    var chainResults = [];
+    var chainResults = [], usedSeeds = Object.create(null);
     for (var chainIndex = 0; chainIndex < chainCount; chainIndex++) {
+      var chainSeed = hashSeed(String(baseSeed) + ':independent-chain:' + chainIndex), retry = 0;
+      while (usedSeeds[chainSeed]) {
+        retry++;
+        chainSeed = hashSeed(String(baseSeed) + ':independent-chain:' + chainIndex + ':retry:' + retry);
+      }
+      usedSeeds[chainSeed] = true;
       var chainOptions = Object.assign({}, options, {
-        seed: hashSeed(String(baseSeed) + ':independent-chain:' + chainIndex),
+        seed: chainSeed,
         includeTraces: true
       });
       delete chainOptions.chainCount;
@@ -438,7 +444,11 @@
       }) });
       return copy;
     });
+    var firstResult = chainResults[0];
     return { ok: true, multiChain: true, algorithm: ALGORITHM, nullModel: 'fixed-margins-bipartite-switch-chain',
+      ayahCount: firstResult.ayahCount, candidateTermCount: firstResult.candidateTermCount,
+      testedPairCount: firstResult.testedPairCount, hypothesis: firstResult.hypothesis,
+      parameters: Object.assign({}, firstResult.parameters, { seed: baseSeed, chainCount: chainCount }),
       chainCount: chainCount, independentSeeds: chainResults.map(function (chain) { return chain.parameters.seed; }),
       chains: publicChains, pairDiagnostics: pairDiagnostics,
       convergenceScreen: (function () {

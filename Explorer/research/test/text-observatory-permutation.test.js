@@ -370,10 +370,14 @@ test('multi-chain runner uses independent deterministic seeds and keeps chain p-
   assert.deepEqual(first.chains.map(x => x.results.map(p => p.empiricalPValue)),
     second.chains.map(x => x.results.map(p => p.empiricalPValue)));
   assert.ok(first.chains.every(chain => chain.results.every(pair => !Object.hasOwn(pair, 'trace'))));
-  assert.equal(first.convergenceScreen.method, 'classical-split-rhat');
+  assert.equal(first.convergenceScreen.method, 'rank-normalized-split-rhat-plus-bulk-tail-ess');
   assert.equal(first.convergenceScreen.allPairsPassed,
     first.pairDiagnostics.length > 0 && first.pairDiagnostics.every(pair => pair.diagnostics.status === 'screen_pass'));
   assert.equal(first.multiChain, true);
+  assert.equal(first.testedPairCount, first.chains[0].testedPairCount);
+  assert.equal(first.candidateTermCount, first.chains[0].candidateTermCount);
+  assert.equal(first.parameters.seed, settings.seed);
+  assert.equal(first.parameters.chainCount, 2);
   assert.ok(first.pairDiagnostics.every(pair => Object.hasOwn(pair.diagnostics, 'rankNormalizedRHat')));
   assert.ok(first.pairDiagnostics.every(pair => Object.hasOwn(pair.diagnostics, 'bulkEffectiveSampleSize')));
 });
