@@ -1,5 +1,28 @@
 # Opportunities
 
+## 2026-12-19
+
+- **التاريخ:** 2026-12-17
+  **الطلب:** Fix Elementor WordPress Critical Errors (استعادة صفحة Plugins بعد تحديث Elementor لموقعين WordPress)
+  **الرابط:** https://www.freelancer.com/projects/elementor/Fix-Elementor-WordPress-Critical-Errors
+  **الميزانية:** $250-750 USD (مذكورة)
+  **كيفية التقديم:** تقديم عرض Bid على صفحة Freelancer؛ يلزم حساب Freelancer للدخول/التقديم، ولا يظهر تحقق هوية إضافي في صفحة الطلب.
+  **مسودة عرض:** Hi, I can diagnose the Elementor/plugin conflict causing the Plugins page critical error, apply a safe fix on both sites without disrupting the live frontend, and confirm the Plugins page loads normally again. My services start at $49: https://mdm1.org/services/
+
+- **التاريخ:** 2026-12-17
+  **الطلب:** Настроить передачу конверсий из Bitrix24 в Яндекс Метрику через сервис ApiMonster
+  **الرابط:** https://www.freelancejob.ru/vacancy/77241/
+  **الميزانية:** 10000 руб. (مذكورة)
+  **كيفية التقديم:** الرد بعرض عبر صفحة المشروع على Freelancejob.ru؛ يلزم تسجيل/حساب على الموقع، وخيار "безопасная сделка" مذكور.
+  **مسودة عرض:** Здравствуйте! Могу настроить передачу конверсий из Bitrix24 в Яндекс Метрику через ApiMonster: проверю события и поля, настрою сценарий, протестирую доставку и дам короткую инструкцию. My services start at $49: https://mdm1.org/services/
+
+- **التاريخ:** 2026-12-07
+  **الطلب:** Настроить передачу конверсий из AmoCRM в аналитику через ApiMonster (новая сделка и продажа)
+  **الرابط:** https://www.freelancejob.ru/vacancy/77231/
+  **الميزانية:** 10000 руб. (مذكورة)
+  **كيفية التقديم:** الرد بعرض عبر صفحة المشروع على Freelancejob.ru؛ يلزم تسجيل/حساب على الموقع، وخيار "безопасная сделка" مذكور.
+  **مسودة عرض:** Здравствуйте! Могу настроить передачу конверсий из AmoCRM в аналитику через ApiMonster (новая сделка/продажа): проверю этапы и идентификаторы, настрою события, проверю тестовой сделкой и исключу дубли. My services start at $49: https://mdm1.org/services/
+
 ## 2026-12-18
 
 - **التاريخ:** 2026-12-18
