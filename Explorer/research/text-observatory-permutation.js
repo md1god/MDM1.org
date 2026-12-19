@@ -245,7 +245,7 @@
         effectiveSampleSizeWarningThreshold: Number(essWarningThreshold.toFixed(3)),
         maxLag1Autocorrelation: results.reduce(function (max, item) {
           return item.lag1Autocorrelation == null ? max : Math.max(max, item.lag1Autocorrelation);
-        }, 0),
+        }, -Infinity),
         mixingWarning: acceptedSwaps < Math.max(100, permutations * 5) || minEss < essWarningThreshold },
       results: results,
       statistics: 'One-sided empirical upper-tail test; plus-one correction; Benjamini-Hochberg across every selected term pair.',
