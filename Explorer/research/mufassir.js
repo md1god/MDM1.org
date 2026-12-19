@@ -1418,6 +1418,8 @@
       on('obsGoQuran', 'click', function () { state.section = 'quran'; render(); });
       return;
     }
+    var Morph = window.MufassirQuranMorphology;
+    var morphologyMarkup = Morph ? '<div class="mf-card"><h3>التحليل الصرفي الموثّق — MAQAM</h3><p class="mf-muted">نزّل ملف MAQAM Dataset.csv من المستودع الرسمي واختره هنا. تتم المعالجة محلياً داخل المتصفح ولا يُرسل الملف إلى خادم. لا تُعرض التحليلات إلا للآيات التي تطابق كلماتها كاملة.</p><p><a href="https://github.com/CAMeL-Lab/MAQAM-Quranic-Corpus/blob/main/data/MAQAM%20Dataset.csv" target="_blank" rel="noopener noreferrer">مصدر البيانات الرسمي</a> · <a href="https://aclanthology.org/2026.arabicnlp-main.11/" target="_blank" rel="noopener noreferrer">الورقة البحثية</a> · CC BY 4.0</p><label>ملف MAQAM CSV<input id="maqamCsvFile" type="file" accept=".csv,text/csv" /></label><div id="maqamStatus" class="mf-muted" aria-live="polite">لم يتم تحميل بيانات صرفية بعد.</div><div id="maqamResults"></div><button class="mf-btn" id="maqamExport" type="button" disabled>تصدير التحليلات الصرفية JSON</button></div>' : '<div class="mf-card"><p class="mf-warn">وحدة التحليل الصرفي غير محمّلة.</p></div>';
     var metrics = O.summary(corpus);
     var words = O.topWords(corpus, { limit: 25, minLength: 2 });
     var phrases = O.repeatedPhrases(corpus, { minWords: 2, maxWords: 4, minAyahs: 2, minSurahs: 2, limit: 30 });
@@ -1430,12 +1432,34 @@
     }
     body.innerHTML =
       '<div class="mf-card"><h3>بصمة مجموعة البيانات</h3><div class="mf-quran-stats"><strong>' + metrics.surahCount + ' سورة</strong><strong>' + metrics.ayahCount + ' آية</strong><strong>' + metrics.tokenCount + ' وحدة كلمة</strong><strong>' + metrics.uniqueNormalizedWords + ' مفردة مطبّعة فريدة</strong></div>' +
-      '<p class="mf-muted">المصدر: ' + esc(metrics.sourceFile) + (metrics.sourceSha256 ? ' · SHA-256: ' + esc(metrics.sourceSha256) : '') + '</p><p class="mf-muted">' + esc(metrics.note) + '</p></div>' +
+      '<p class="mf-muted">المصدر: ' + esc(metrics.sourceFile) + (metrics.sourceSha256 ? ' · SHA-256: ' + esc(metrics.sourceSha256) : '') + '</p><p class="mf-muted">' + esc(metrics.note) + '</p></div>' + morphologyMarkup +
       '<div class="mf-card"><h3>استكشاف كلمة أو عبارة</h3><label>اكتب كلمة أو عبارة<input id="obsTerm" type="search" maxlength="100" placeholder="مثال: الله الرحمن الرحيم" /></label><div class="mf-row-actions"><button class="mf-btn primary" id="obsSearch" type="button">ابحث في الآيات</button></div><div id="obsSearchOut" aria-live="polite" class="mf-muted">تطابق كلمات متتابعة بعد التطبيع المعلن؛ النص الأصلي يظهر كما هو.</div></div>' +
       '<div class="mf-card"><h3>أكثر المفردات تكراراً</h3><p class="mf-muted">لا تُحذف كلمات الربط أو الأدوات؛ هذا ترتيب تكراري خام بعد التطبيع، وليس ترتيب أهمية لغوية.</p><div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>المفردة المطبّعة</th><th>التكرار</th><th>الآيات</th><th>السور</th><th>نماذج مراجع</th></tr></thead><tbody>' + wordRows(words) + '</tbody></table></div></div>' +
       '<div class="mf-card"><h3>عبارات متكررة عبر السور</h3><p class="mf-muted">عبارات من كلمتين إلى أربع كلمات ظهرت في آيتين على الأقل ومن سورتين على الأقل. التكرار لا يعني وحده علاقة موضوعية أو دلالة.</p><div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>العبارة المطبّعة</th><th>التكرار</th><th>الآيات</th><th>السور</th><th>نماذج مراجع</th></tr></thead><tbody>' + phraseRows(phrases) + '</tbody></table></div></div>' +
       '<div class="mf-card"><h3>مقاييس السور</h3><p class="mf-muted">نسبة الأنواع إلى الكلمات مؤشر تنوّع معجمي تقريبي يتأثر بطول السورة وبالتطبيع؛ لا يقيس الجودة أو الإعجاز.</p><div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>السورة</th><th>الآيات</th><th>وحدات الكلمات</th><th>مفردات مطبّعة فريدة</th><th>النسبة</th></tr></thead><tbody>' + profiles.map(function (x) { return '<tr><td>' + x.number + ' — ' + esc(x.name) + '</td><td>' + x.ayahs + '</td><td>' + x.words + '</td><td>' + x.uniqueNormalizedWords + '</td><td>' + x.typeTokenRatio.toFixed(4) + '</td></tr>'; }).join('') + '</tbody></table></div></div>' +
       '<div class="mf-row-actions"><button class="mf-btn" id="obsExport" type="button">تصدير نتائج المرصد JSON</button></div>';
+    var maqamResult = null;
+    on('maqamCsvFile', 'change', async function (event) {
+      var file = event.target.files && event.target.files[0], status = document.getElementById('maqamStatus');
+      var results = document.getElementById('maqamResults'), exportButton = document.getElementById('maqamExport');
+      if (!file) return;
+      if (file.size > 25000000) { status.textContent = 'الملف أكبر من الحد المسموح (25 MB).'; return; }
+      status.textContent = 'جارٍ قراءة الملف محلياً…'; results.textContent = ''; exportButton.disabled = true; maqamResult = null;
+      try {
+        maqamResult = Morph.align(corpus, await file.text());
+        var s = maqamResult.stats;
+        status.textContent = 'اكتملت المطابقة: ' + s.matchedAyahs + ' من ' + s.corpusAyahs + ' آية (' + maqamResult.coverage + '%)، و' + s.matchedWords + ' كلمة. السور المغطاة: ' + s.matchedSurahs + '.';
+        results.innerHTML = '<p class="mf-note">' + esc(maqamResult.note) + '</p><p class="mf-muted">صفوف المصدر: ' + s.datasetRows + ' · آيات غير مطابقة: ' + s.unmatchedAyahs + ' · مقاطع اختلاف معروضة: ' + maqamResult.mismatches.length + '</p>' +
+          '<div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>المرجع</th><th>الكلمة</th><th>الجذر كما ورد بالمصدر</th><th>الصيغة المعجمية</th><th>النوع الصرفي</th><th>Stem</th></tr></thead><tbody>' +
+          maqamResult.matched.slice(0,20).map(function(v){return v.words.map(function(w){return '<tr><td>'+v.surah+':'+v.ayah+':'+w.wordIndex+'</td><td>'+esc(w.text)+'</td><td>'+esc(w.root||'غير متاح')+'</td><td>'+esc(w.lex||'غير متاح')+'</td><td>'+esc(w.pos||'غير متاح')+'</td><td>'+esc(w.stem||'غير متاح')+'</td></tr>';}).join('');}).join('') +
+          '</tbody></table></div><p class="mf-muted">يعرض الجدول أول 20 آية مطابقة فقط؛ ملف JSON يتضمن جميع المطابقات.</p>';
+        exportButton.disabled = false;
+      } catch(error) { status.textContent = 'تعذرت قراءة بيانات MAQAM: ' + (error.message || String(error)); }
+    });
+    on('maqamExport', 'click', function () {
+      if (!maqamResult) return;
+      download({ text:true, data:'\\ufeff'+JSON.stringify(maqamResult,null,2), mime:'application/json;charset=utf-8', filename:'explorer-maqam-morphology-'+new Date().toISOString().slice(0,10)+'.json' });
+    });
     on('obsSearch', 'click', function () {
       var term = document.getElementById('obsTerm').value.trim(), out = document.getElementById('obsSearchOut');
       if (!term) { out.textContent = 'اكتب كلمة أو عبارة أولاً.'; return; }
