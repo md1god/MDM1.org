@@ -801,6 +801,7 @@ test('Explorer text observatory: filters, direct verse search, relations and pos
     await page.goto(base + '/', { waitUntil: 'networkidle' });
     await page.addScriptTag({ url: base + '/research/text-observatory.js' });
     await page.addScriptTag({ url: base + '/research/text-observatory-ui.js' });
+    await page.addScriptTag({ url: base + '/research/text-observatory-permutation.js' });
     await page.evaluate(() => {
       const corpus = { ayah_count: 4, surahs: [
         { number: 1, name: 'الفاتحة', ayahs: [
@@ -817,7 +818,8 @@ test('Explorer text observatory: filters, direct verse search, relations and pos
       document.body.appendChild(host);
       window.__observatoryResults = null;
       window.MufassirTextObservatoryUI.render(host, corpus, window.MufassirTextObservatory, {
-        onResults: result => { window.__observatoryResults = result; }
+        onResults: result => { window.__observatoryResults = result; },
+        loadPermutation: () => Promise.resolve(window.MufassirTextObservatoryPermutation)
       });
     });
     await page.fill('#obsWordQuery', 'الرح');
@@ -837,9 +839,22 @@ test('Explorer text observatory: filters, direct verse search, relations and pos
     await page.click('#obsStructuralRun');
     await page.waitForSelector('#obsStructuralOut tbody tr');
     assert.match(await page.textContent('#obsStructuralOut'), /الله الرحمن الرحيم/);
+    await page.fill('#obsPermTerms', 'الله، الرحمن، الرحيم');
+    await page.fill('#obsPermHypothesis', 'اختبار اقتران محدد مسبقاً');
+    await page.fill('#obsPermRuns', '99');
+    await page.fill('#obsPermSeed', '77');
+    await page.click('#obsPermutationRun');
+    await page.waitForSelector('#obsPermutationOut tbody tr');
+    assert.match(await page.textContent('#obsPermutationOut'), /هوامش ثابتة/);
+    await page.selectOption('#obsPermModel', 'length');
+    await page.click('#obsPermutationRun');
+    await page.waitForFunction(() => /تبديل داخل فئات طول الآية/.test(document.querySelector('#obsPermutationOut')?.textContent || ''));
+    assert.match(await page.textContent('#obsPermutationOut'), /فاصل الأثر/);
     const resultState = await page.evaluate(() => window.__observatoryResults);
     assert.ok(resultState.termRelations && resultState.termRelations.relations.length > 0);
     assert.ok(resultState.structuralPatterns && resultState.structuralPatterns.candidateCount > 0);
+    assert.ok(resultState.permutation && resultState.permutation.nullModel === 'length-stratified-term-presence-shuffle');
+    assert.ok(resultState.permutationPlan && resultState.permutationPlan.hypothesis === 'اختبار اقتران محدد مسبقاً');
     assert.deepEqual(errors, [], 'observatory controls must not produce browser errors');
     await browser.close();
   } finally {
