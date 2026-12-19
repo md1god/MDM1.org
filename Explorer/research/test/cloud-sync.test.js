@@ -568,13 +568,15 @@ test('an edit made while a sync is in flight survives the sync and is pushed aft
 test('provider preferences merge by update timestamp without syncing credentials', () => {
   const safe = Sync.cleanProviderSettings([
     { id: 'google-main', presetId: 'google', type: 'google', baseUrl: 'https://generativelanguage.googleapis.com', model: 'gemini-2.5-flash', consentSendData: true, enabled: true, apiKey: 'must-not-sync', lastStatus: { ok: true }, models: ['private-cache'] },
-    { id: 'bad-http', type: 'custom', baseUrl: 'http://example.com/v1', model: 'm' }
+    { id: 'bad-http', type: 'custom', baseUrl: 'http://example.com/v1', model: 'm' },
+    { id: 'local-dev', type: 'local-openai', baseUrl: 'http://127.0.0.1:11434/v1', model: 'local-model' }
   ], { id: 'google-main', type: 'google', baseUrl: 'https://generativelanguage.googleapis.com', model: 'gemini-2.5-flash', apiKey: 'also-secret' }, 100);
-  assert.equal(safe.providers.length, 1);
+  assert.equal(safe.providers.length, 2);
   assert.equal(safe.providers[0].apiKey, undefined);
   assert.equal(safe.providers[0].lastStatus, undefined);
   assert.equal(safe.providers[0].models, undefined);
   assert.equal(safe.primaryId, 'google-main');
+  assert.equal(safe.providers.find(p => p.id === 'local-dev').baseUrl, 'http://127.0.0.1:11434/v1');
 
   const older = { updatedAt: 100, providers: [{ id: 'p', type: 'google', baseUrl: 'https://generativelanguage.googleapis.com', model: 'gemini-2.0-flash' }], primaryId: 'p' };
   const newer = { updatedAt: 200, providers: [{ id: 'p', type: 'google', baseUrl: 'https://generativelanguage.googleapis.com', model: 'gemini-2.5-flash' }], primaryId: 'p' };
