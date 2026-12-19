@@ -170,6 +170,24 @@
     };
   }
 
+  async function replay(record, corpusSnapshot, executor, metadata, cryptoApi) {
+    const integrity = await validateRecord(record, cryptoApi);
+    if (!integrity.valid) throw new Error('Experiment replay rejected: ' + integrity.reason);
+    const corpusCheck = await verifyCorpus(record, corpusSnapshot, cryptoApi);
+    if (!corpusCheck.matches) throw new Error('Experiment replay rejected: corpus fingerprint mismatch');
+    if (typeof executor !== 'function') throw new TypeError('A replay executor is required');
+    const details = requireObject(metadata || {}, 'metadata');
+    const plan = JSON.parse(canonical(record.plan));
+    const result = requireObject(await executor(plan, record), 'replay result');
+    return createRecord({
+      corpusId: record.corpus.id, corpusVersion: record.corpus.version,
+      corpusSnapshot: corpusSnapshot, plan: plan, result: result,
+      parentRecordId: record.id,
+      appVersion: requireText(details.appVersion, 'metadata.appVersion'),
+      source: details.source || 'replay', createdAt: details.createdAt
+    }, cryptoApi);
+  }
+
   function serialize(record) {
     return JSON.stringify(record, null, 2);
   }
@@ -231,6 +249,7 @@
     validateRecord: validateRecord,
     verifyCorpus: verifyCorpus,
     compareRecords: compareRecords,
+    replay: replay,
     serialize: serialize,
     importRecord: importRecord,
     createStore: createStore

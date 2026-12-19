@@ -1436,9 +1436,9 @@
     var traditionMarkup = Traditions ? '<div class="mf-card"><h3>مقارنة أبجد المشرقي والمغربي — الحروف العربية الـ28</h3><p class="mf-muted">تعرض هذه الوحدة الحروف العربية الـ28 فقط، وتقارن القيم المنشورة في الجدولين دون توسيع الأبجدية.</p><div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>الحرف</th><th>المشرقي</th><th>المغربي</th><th>الاختلاف</th></tr></thead><tbody>' + Traditions.compareTables().map(function(x){return '<tr><td>'+x.letter+'</td><td>'+x.mashriqi+'</td><td>'+x.maghribi+'</td><td>'+(x.changed?'نعم':'—')+'</td></tr>';}).join('') + '</tbody></table></div><label>قارن كلمة عربية بالنظامين<input id="abjadTraditionTerm" type="search" maxlength="100" value="محمد" /></label><button class="mf-btn" id="abjadTraditionRun" type="button">قارن القيم</button><pre id="abjadTraditionOut" class="mf-muted" aria-live="polite">المتوقع لكلمة محمد: 92 في الجدولين.</pre><p class="mf-muted">المصدر: Alain George (2009), <a href="https://doi.org/10.3366/E146535910900059X" target="_blank" rel="noopener noreferrer">Calligraphy, Colour and Light in the Blue Qur’an</a>.</p></div>' : '<div class="mf-card"><p class="mf-warn">وحدة مقارنة تقاليد الحروف غير محمّلة.</p></div>';
     var letterSystemsMarkup = Letters ? '<div class="mf-card"><h3>مختبر الحروف والأنظمة العددية — أبجد والأوفاق</h3><p class="mf-muted">حساب محلي وفق جدول أبجد المشرقي المعلن. يعرض قيم الحروف والتصادمات العددية، ويدقق المربعات رياضياً؛ لا يستنتج معنى أو غيباً من الأرقام.</p><label>اسم أو كلمة<input id="abjadTerm" type="search" maxlength="100" value="محمد" /></label><div class="mf-row-actions"><button class="mf-btn primary" id="abjadRun" type="button">احسب وافحص النظائر العددية</button></div><pre id="abjadOut" class="mf-muted" aria-live="polite">القيمة الافتراضية لمحمد وفق الجدول: 92.</pre><label>عدد تجارب المقارنة العشوائية (50–5000)<input id="abjadNullRuns" type="number" min="50" max="5000" step="50" value="500" /></label><button class="mf-btn" id="abjadNullRun" type="button">اختبر التصادمات بنموذج عشوائي</button><pre id="abjadNullOut" class="mf-muted" aria-live="polite">لا توجد تجربة بعد. يستخدم الاختبار بذرة ثابتة قابلة لإعادة الإنتاج.</pre><hr /><h4>مدقق المربع العددي</h4><label>أدخل صفاً في كل سطر وافصل الخانات بمسافات أو فواصل<textarea id="abjadSquare" rows="3">8 1 6&#10;3 5 7&#10;4 9 2</textarea></label><button class="mf-btn" id="abjadSquareRun" type="button">افحص المربع</button><pre id="abjadSquareOut" class="mf-muted" aria-live="polite">مثال 3×3: مجموع كل صف وعمود وقطر = 15.</pre></div>' : '<div class="mf-card"><p class="mf-warn">وحدة مختبر الحروف غير محمّلة.</p></div>';
     var Registry = window.MufassirExperimentRegistry;
-    if (!Registry) Registry = await loadResearchModule('MufassirExperimentRegistry', 'research/text-observatory-experiments.js?v=20261219pwa272');
+    if (!Registry) Registry = await loadResearchModule('MufassirExperimentRegistry', 'research/text-observatory-experiments.js?v=20261219pwa281');
     var TextUI = window.MufassirTextObservatoryUI;
-    if (!TextUI) TextUI = await loadResearchModule('MufassirTextObservatoryUI', 'research/text-observatory-ui.js?v=20261219pwa267');
+    if (!TextUI) TextUI = await loadResearchModule('MufassirTextObservatoryUI', 'research/text-observatory-ui.js?v=20261219pwa281');
     var metrics = O.summary(corpus);
     var profiles = O.surahProfiles(corpus);
     var lastRelations = null, lastStructural = null, lastPermutation = null, lastPermutationPlan = null, lastPermutationRuns = null;
@@ -1483,6 +1483,38 @@
       });
       return experimentSaving;
     }
+    async function replayExperiment(id) {
+      var status = document.getElementById('obsExperimentStatus');
+      if (status) status.textContent = 'جار التحقق من السجل ومصدر البيانات قبل إعادة التشغيل…';
+      var record = await experimentStore.get(id);
+      if (!record) throw new Error('التجربة غير موجودة');
+      if (!metrics.sourceSha256) throw new Error('لا تتوفر بصمة ملف مصدر موثوقة في هذه الجلسة؛ أعد استيراد المصدر الأصلي قبل إعادة التشغيل.');
+      if (record.plan.engineVersion !== O.ALGORITHM) throw new Error('إصدار محرك التجربة لا يطابق الإصدار الحالي؛ لا يمكن إعادة تشغيلها بأمان.');
+      var replayed = await Registry.replay(record, experimentSnapshot, async function (plan) {
+        if (plan.testId === 'term-relations') return O.termRelations(corpus, plan.parameters || {});
+        if (plan.testId === 'structural-patterns') return O.structuralPatterns(corpus, plan.parameters || {});
+        if (plan.testId === 'permutation-fixed' || plan.testId === 'permutation-length') {
+          var P = await loadResearchModule('MufassirTextObservatoryPermutation', 'research/text-observatory-permutation.js?v=20261219pwa281');
+          var terms = plan.selection && plan.selection.terms;
+          if (!Array.isArray(terms) || terms.length < 2) throw new Error('قائمة المفردات الأصلية غير مكتملة في السجل.');
+          var runTest = plan.testId === 'permutation-length' ? P.runLengthStratified : P.run;
+          if (typeof runTest !== 'function') throw new Error('محرك النموذج الصفري المطلوب غير متاح.');
+          var result = runTest(corpus, { selectedTerms: terms, hypothesis: plan.hypothesis,
+            permutations: plan.parameters.permutations, seed: plan.parameters.seed,
+            minLength: 1, maxTerms: terms.length });
+          if (!result || !result.ok) throw new Error('تعذر إعادة الاختبار: ' + (result && result.reason || 'نتيجة غير صالحة'));
+          return result;
+        }
+        throw new Error('نوع التجربة غير مدعوم لإعادة التشغيل: ' + plan.testId);
+      }, { appVersion: (window.MufassirPWA && window.MufassirPWA.version) || 'unknown' });
+      await experimentStore.save(replayed);
+      var comparison = Registry.compareRecords(record, replayed);
+      if (status) status.textContent = 'اكتملت إعادة التشغيل. ' +
+        (comparison.resultChanged ? 'النتيجة الجديدة تختلف عن النتيجة المسجلة.' : 'النتيجة الجديدة مطابقة للنتيجة المسجلة.') +
+        ' أُنشئ سجل جديد مرتبط بالأصل: ' + replayed.id + '.';
+      refreshExperimentPanel();
+      return replayed;
+    }
     function refreshExperimentPanel() {
       var status = document.getElementById('obsExperimentStatus'), list = document.getElementById('obsExperimentList');
       if (!status || !list) return;
@@ -1490,7 +1522,8 @@
       status.textContent = 'عدد التجارب المحفوظة على هذا المتصفح: ' + entries.length + ' · السجل محلي وغير متزامن بين الأجهزة حالياً.';
       list.innerHTML = entries.slice(0, 30).map(function (entry) {
         return '<li><strong>' + esc(entry.hypothesis || entry.id) + '</strong> · ' + esc(entry.engineVersion || '') + ' · ' +
-          esc(entry.createdAt || '') + ' <button class="mf-btn" type="button" data-exp-export="' + esc(entry.id) + '">تصدير</button></li>';
+          esc(entry.createdAt || '') + ' <button class="mf-btn" type="button" data-exp-replay="' + esc(entry.id) + '">أعد التشغيل وقارن</button> ' +
+          '<button class="mf-btn" type="button" data-exp-export="' + esc(entry.id) + '">تصدير</button></li>';
       }).join('') || '<li>لم تُحفظ تجارب بعد. احسب العلاقات أو الأنماط أو شغّل اختبار التبديل.</li>';
       Array.prototype.forEach.call(list.querySelectorAll('[data-exp-export]'), function (button) {
         button.addEventListener('click', async function () {
@@ -1501,8 +1534,16 @@
           } catch (error) { toast('تعذر تصدير التجربة: ' + (error.message || String(error))); }
         });
       });
+      Array.prototype.forEach.call(list.querySelectorAll('[data-exp-replay]'), function (button) {
+        button.addEventListener('click', async function () {
+          button.disabled = true;
+          try { await replayExperiment(button.getAttribute('data-exp-replay')); }
+          catch (error) { if (status) status.textContent = 'تعذرت إعادة التشغيل: ' + (error.message || String(error)); }
+          finally { button.disabled = false; }
+        });
+      });
     }
-    body.insertAdjacentHTML('beforeend', '<div class="mf-card"><h3>سجل التجارب القابل للتحقق</h3><p class="mf-muted">يحفظ الخطط والنتائج وبصمات البيانات محلياً دون رفعها. يمكن تصدير كل تجربة واستيراد سجل JSON بعد التحقق منه؛ إعادة التشغيل الآلي ومزامنة السجل بين الأجهزة مرحلتان تاليتان.</p><p id="obsExperimentStatus" class="mf-muted" aria-live="polite"></p><ul id="obsExperimentList"></ul><label>استيراد سجل تجربة JSON<input id="obsExperimentImport" type="file" accept=".json,application/json" /></label></div>');
+    body.insertAdjacentHTML('beforeend', '<div class="mf-card"><h3>سجل التجارب القابل للتحقق</h3><p class="mf-muted">يحفظ الخطط والنتائج وبصمات البيانات محلياً دون رفعها. يمكن تصدير السجلات واستيرادها والتحقق منها وإعادة تشغيلها ومقارنة النتائج؛ يلزم تطابق بصمة ملف المصدر وإصدار المحرك، وتُحفظ كل إعادة تشغيل كسجل جديد مرتبط بالأصل. السجل لا يرفع إلى السحابة ولا يتزامن بين الأجهزة.</p><p id="obsExperimentStatus" class="mf-muted" aria-live="polite"></p><ul id="obsExperimentList"></ul><label>استيراد سجل تجربة JSON<input id="obsExperimentImport" type="file" accept=".json,application/json" /></label></div>');
     refreshExperimentPanel();
     on('obsExperimentImport', 'change', async function (event) {
       var file = event.target.files && event.target.files[0];
@@ -1525,7 +1566,7 @@
         lastPermutationRuns = result.permutationRuns;
       },
       loadPermutation: function () {
-        return loadResearchModule('MufassirTextObservatoryPermutation', 'research/text-observatory-permutation.js?v=20261219pwa267');
+        return loadResearchModule('MufassirTextObservatoryPermutation', 'research/text-observatory-permutation.js?v=20261219pwa281');
       }
     });
     on('abjadTraditionRun', 'click', function () {

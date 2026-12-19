@@ -91,6 +91,37 @@ test('comparison distinguishes replay-compatible setup from changed setup', asyn
   assert.ok(Registry.compareRecords(first, changed).differences.some(item => item.field === 'planFingerprint'));
 });
 
+test('replay verifies the source corpus and creates a linked immutable child record', async () => {
+  const original = await Registry.createRecord(base, webcrypto);
+  const replayed = await Registry.replay(original, base.corpusSnapshot,
+    async plan => ({ ...original.result, pValue: plan.seed === 17 ? 0.03 : 0.9 }),
+    { appVersion: 'test-build' }, webcrypto);
+  assert.equal(replayed.parentRecordId, original.id);
+  assert.equal(replayed.planFingerprint, original.planFingerprint);
+  assert.equal(Registry.compareRecords(original, replayed).replayCompatible, true);
+  assert.equal(Registry.compareRecords(original, replayed).resultChanged, true);
+  assert.equal((await Registry.validateRecord(replayed, webcrypto)).valid, true);
+});
+
+test('replay refuses a different corpus before invoking the executor', async () => {
+  const original = await Registry.createRecord(base, webcrypto);
+  let called = false;
+  await assert.rejects(() => Registry.replay(original, { surahs: [] }, async () => {
+    called = true; return original.result;
+  }, { appVersion: 'test-build' }, webcrypto), /corpus fingerprint mismatch/);
+  assert.equal(called, false);
+});
+
+test('replay refuses a tampered record before invoking the executor', async () => {
+  const original = await Registry.createRecord(base, webcrypto);
+  const tampered = { ...original, result: { observed: 99 } };
+  let called = false;
+  await assert.rejects(() => Registry.replay(tampered, base.corpusSnapshot, async () => {
+    called = true; return original.result;
+  }, { appVersion: 'test-build' }, webcrypto), /result_fingerprint_mismatch/);
+  assert.equal(called, false);
+});
+
 test('local store saves records immutably and refuses overwrites', async () => {
   const storage = memoryStorage();
   const store = Registry.createStore(storage);
