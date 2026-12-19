@@ -107,11 +107,14 @@
           if (!Array.isArray(terms) || terms.length < 2) throw new Error('قائمة المفردات الأصلية غير مكتملة في السجل.');
           var runTest = plan.testId === 'permutation-length' ? P.runLengthStratified : P.run;
           if (typeof runTest !== 'function') throw new Error('محرك النموذج الصفري المطلوب غير متاح.');
-          var result = runTest(corpus, {
+          var replayOptions = {
             selectedTerms: terms, hypothesis: plan.hypothesis,
             permutations: plan.parameters.permutations, seed: plan.parameters.seed,
             minLength: 1, maxTerms: terms.length
-          });
+          };
+          var result = plan.testId === 'permutation-fixed' && Number(plan.parameters.chainCount) > 1
+            ? P.runMultiChain(corpus, Object.assign({}, replayOptions, { chainCount: plan.parameters.chainCount }))
+            : runTest(corpus, replayOptions);
           if (!result || !result.ok) throw new Error('تعذر إعادة الاختبار: ' + (result && result.reason || 'نتيجة غير صالحة'));
           return result;
         }

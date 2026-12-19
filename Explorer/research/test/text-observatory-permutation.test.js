@@ -283,18 +283,52 @@ test('effective sample size is bounded for negatively correlated and independent
 });
 
 
-test('classical split R-hat screens similar independent chains without claiming proof', () => {
-  const chains = [
-    [0, 1, -1, 0.5, 0.2, -0.4, 0.8, -0.2, 0.1, 0.3, -0.6, 0.4],
-    [0.1, 0.8, -0.8, 0.4, 0.3, -0.3, 0.7, -0.1, 0.2, 0.2, -0.5, 0.5],
-    [-0.1, 1.1, -1.1, 0.6, 0.1, -0.5, 0.9, -0.3, 0, 0.4, -0.7, 0.3]
-  ];
+test('rank-normalized split R-hat and bulk-tail ESS screen well-mixed independent chains', () => {
+  function makeChain(seed, length) {
+    let state = seed >>> 0;
+    return Array.from({ length }, () => {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+      return state / 4294967296;
+    });
+  }
+  const chains = [makeChain(11, 400), makeChain(22, 400), makeChain(33, 400), makeChain(44, 400)];
   const result = P.diagnoseChains(chains);
   assert.equal(result.assessable, true);
   assert.equal(result.status, 'screen_pass');
   assert.ok(result.rHat <= 1.01);
-  assert.equal(result.splitChainCount, 6);
-  assert.match(result.note, /ليس إثباتاً للتقارب/);
+  assert.ok(result.rankNormalizedRHat <= 1.01);
+  assert.ok(result.foldedRankRHat <= 1.01);
+  assert.ok(result.bulkEffectiveSampleSize >= 100);
+  assert.ok(result.tailEffectiveSampleSize >= 100);
+  assert.match(result.note, /ESS الطرفي/);
+});
+
+test('folded rank R-hat detects chain scale differences despite similar means', () => {
+  function makeChain(seed, scale) {
+    let state = seed >>> 0;
+    return Array.from({ length: 300 }, () => {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+      return (state / 4294967296 - 0.5) * scale;
+    });
+  }
+  const result = P.diagnoseChains([makeChain(51, 1), makeChain(52, 1), makeChain(53, 8), makeChain(54, 8)]);
+  assert.equal(result.assessable, true);
+  assert.ok(result.foldedRankRHat > 1.01);
+  assert.ok(result.rHat >= result.rankNormalizedRHat);
+});
+
+test('rank normalization is invariant to a strictly increasing transformation', () => {
+  function makeChain(seed) {
+    let state = seed >>> 0;
+    return Array.from({ length: 120 }, () => {
+      state = (Math.imul(state, 1103515245) + 12345) >>> 0;
+      return state / 4294967296;
+    });
+  }
+  const chains = [makeChain(91), makeChain(92), makeChain(93)];
+  const original = P.diagnoseChains(chains, { minBulkEss: 1, minTailEss: 1 });
+  const transformed = P.diagnoseChains(chains.map(chain => chain.map(value => Math.exp(value))), { minBulkEss: 1, minTailEss: 1 });
+  assert.ok(Math.abs(original.rankNormalizedRHat - transformed.rankNormalizedRHat) < 1e-6);
 });
 
 test('split R-hat warns when independent chains have separated means', () => {
@@ -339,4 +373,7 @@ test('multi-chain runner uses independent deterministic seeds and keeps chain p-
   assert.equal(first.convergenceScreen.method, 'classical-split-rhat');
   assert.equal(first.convergenceScreen.allPairsPassed,
     first.pairDiagnostics.length > 0 && first.pairDiagnostics.every(pair => pair.diagnostics.status === 'screen_pass'));
+  assert.equal(first.multiChain, true);
+  assert.ok(first.pairDiagnostics.every(pair => Object.hasOwn(pair.diagnostics, 'rankNormalizedRHat')));
+  assert.ok(first.pairDiagnostics.every(pair => Object.hasOwn(pair.diagnostics, 'bulkEffectiveSampleSize')));
 });

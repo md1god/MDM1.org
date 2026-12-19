@@ -255,54 +255,158 @@
 
 
 
+  function inverseNormalCdf(p) {
+    p = Math.max(1e-12, Math.min(1 - 1e-12, p));
+    var a = [-39.6968302866538, 220.946098424521, -275.928510446969, 138.357751867269, -30.6647980661472, 2.50662827745924];
+    var b = [-54.4760987982241, 161.585836858041, -155.698979859887, 66.8013118877197, -13.2806815528857];
+    var c = [-0.00778489400243029, -0.322396458041136, -2.40075827716184, -2.54973253934373, 4.37466414146497, 2.93816398269878];
+    var d = [0.00778469570904146, 0.32246712907004, 2.445134137143, 3.75440866190742];
+    var low = 0.02425, high = 1 - low, q, r;
+    if (p < low) {
+      q = Math.sqrt(-2 * Math.log(p));
+      return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) /
+        ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
+    }
+    if (p > high) {
+      q = Math.sqrt(-2 * Math.log(1 - p));
+      return -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) /
+        ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
+    }
+    q = p - 0.5; r = q * q;
+    return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q /
+      (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+  }
+
+  function rankNormalizeChains(chains) {
+    var entries = [];
+    chains.forEach(function (chain, chainIndex) {
+      chain.forEach(function (value, drawIndex) { entries.push({ value: value, chainIndex: chainIndex, drawIndex: drawIndex }); });
+    });
+    var sorted = entries.slice().sort(function (a, b) {
+      return a.value - b.value || a.chainIndex - b.chainIndex || a.drawIndex - b.drawIndex;
+    });
+    var normalized = chains.map(function (chain) { return new Array(chain.length); });
+    var start = 0;
+    while (start < sorted.length) {
+      var finish = start + 1;
+      while (finish < sorted.length && sorted[finish].value === sorted[start].value) finish++;
+      var averageRank = ((start + 1) + finish) / 2;
+      var score = inverseNormalCdf((averageRank - 0.375) / (sorted.length + 0.25));
+      for (var i = start; i < finish; i++) {
+        var entry = sorted[i];
+        normalized[entry.chainIndex][entry.drawIndex] = score;
+      }
+      start = finish;
+    }
+    return normalized;
+  }
+
+  function rhatForChains(chains) {
+    var count = chains.length, length = chains[0].length;
+    var means = chains.map(function (chain) { return chain.reduce(function (sum, value) { return sum + value; }, 0) / length; });
+    var variances = chains.map(function (chain, index) {
+      return chain.reduce(function (sum, value) { return sum + Math.pow(value - means[index], 2); }, 0) / (length - 1);
+    });
+    var within = variances.reduce(function (sum, value) { return sum + value; }, 0) / count;
+    if (!(within > 1e-12) || !Number.isFinite(within)) return null;
+    var meanOfMeans = means.reduce(function (sum, value) { return sum + value; }, 0) / count;
+    var between = length * means.reduce(function (sum, value) { return sum + Math.pow(value - meanOfMeans, 2); }, 0) / (count - 1);
+    var variancePlus = ((length - 1) / length) * within + between / length;
+    return variancePlus > 0 && Number.isFinite(variancePlus) ? Math.sqrt(variancePlus / within) : null;
+  }
+
+  function multiChainEss(chains) {
+    var count = chains.length, length = chains[0].length;
+    var means = chains.map(function (chain) { return chain.reduce(function (sum, value) { return sum + value; }, 0) / length; });
+    var variances = chains.map(function (chain, index) {
+      return chain.reduce(function (sum, value) { return sum + Math.pow(value - means[index], 2); }, 0) / (length - 1);
+    });
+    var within = variances.reduce(function (sum, value) { return sum + value; }, 0) / count;
+    if (!(within > 1e-12) || !Number.isFinite(within)) return 0;
+    var meanOfMeans = means.reduce(function (sum, value) { return sum + value; }, 0) / count;
+    var between = length * means.reduce(function (sum, value) { return sum + Math.pow(value - meanOfMeans, 2); }, 0) / (count - 1);
+    var variancePlus = ((length - 1) / length) * within + between / length;
+    if (!(variancePlus > 1e-12) || !Number.isFinite(variancePlus)) return 0;
+    var rho = new Array(length); rho[0] = 1;
+    for (var lag = 1; lag < length; lag++) {
+      var autocovariance = 0;
+      chains.forEach(function (chain, chainIndex) {
+        var sum = 0;
+        for (var i = 0; i < length - lag; i++) sum += (chain[i] - means[chainIndex]) * (chain[i + lag] - means[chainIndex]);
+        autocovariance += sum / (length - 1);
+      });
+      rho[lag] = 1 - (within - autocovariance / count) / variancePlus;
+    }
+    var pairSum = 0, previousPair = Infinity;
+    for (var pair = 0; pair * 2 + 1 < length; pair++) {
+      var currentPair = rho[pair * 2] + rho[pair * 2 + 1];
+      if (!Number.isFinite(currentPair) || currentPair < 0) break;
+      currentPair = Math.min(currentPair, previousPair);
+      if (currentPair <= 0) break;
+      previousPair = currentPair; pairSum += currentPair;
+    }
+    var tau = Math.max(1, -1 + 2 * pairSum);
+    return Math.max(1, Math.min(count * length, count * length / tau));
+  }
+
+  function splitChains(chains) {
+    var half = Math.floor(chains[0].length / 2), split = [];
+    chains.forEach(function (chain) {
+      split.push(chain.slice(0, half));
+      split.push(chain.slice(chain.length - half));
+    });
+    return split;
+  }
+
   function diagnoseChains(chains, options) {
     options = options || {};
-    var threshold = Number(options.rHatThreshold) || 1.01;
-    if (!Array.isArray(chains) || chains.length < 2 ||
-        chains.some(function (chain) { return !Array.isArray(chain); })) {
-      return { assessable: false, status: 'insufficient_chains', rHat: null,
-        note: 'يلزم سلسلتان مستقلتان على الأقل.' };
+    var threshold = Number.isFinite(Number(options.rHatThreshold)) && Number(options.rHatThreshold) > 0 ? Number(options.rHatThreshold) : 1.01;
+    var minBulkEss = Number.isFinite(Number(options.minBulkEss)) && Number(options.minBulkEss) >= 0 ? Number(options.minBulkEss) : 100;
+    var minTailEss = Number.isFinite(Number(options.minTailEss)) && Number(options.minTailEss) >= 0 ? Number(options.minTailEss) : 100;
+    if (!Array.isArray(chains) || chains.length < 2 || chains.some(function (chain) { return !Array.isArray(chain); })) {
+      return { assessable: false, status: 'insufficient_chains', rHat: null, note: 'يلزم سلسلتان مستقلتان على الأقل.' };
     }
     var length = chains[0].length;
-    if (length < 4 || chains.some(function (chain) {
+    if (length < 8 || chains.some(function (chain) {
       return chain.length !== length || chain.some(function (value) { return !Number.isFinite(value); });
     })) {
       return { assessable: false, status: 'unequal_or_short_chains', rHat: null,
         chainLengths: chains.map(function (chain) { return chain.length; }),
-        note: 'يجب أن تكون السلاسل متساوية الطول، وبأربعة مشاهدات على الأقل لكل سلسلة.' };
+        note: 'يجب أن تكون السلاسل متساوية الطول، وبثماني مشاهدات على الأقل لكل سلسلة.' };
     }
-    var half = Math.floor(length / 2), split = [];
-    chains.forEach(function (chain) {
-      split.push(chain.slice(0, half));
-      split.push(chain.slice(length - half));
-    });
-    var means = split.map(function (chain) {
-      return chain.reduce(function (sum, value) { return sum + value; }, 0) / half;
-    });
-    var variances = split.map(function (chain, index) {
-      return chain.reduce(function (sum, value) { return sum + Math.pow(value - means[index], 2); }, 0) / (half - 1);
-    });
-    var within = variances.reduce(function (sum, value) { return sum + value; }, 0) / variances.length;
-    var meanOfMeans = means.reduce(function (sum, value) { return sum + value; }, 0) / means.length;
-    var between = half * means.reduce(function (sum, value) {
-      return sum + Math.pow(value - meanOfMeans, 2);
-    }, 0) / (means.length - 1);
-    if (!(within > 1e-12) || !Number.isFinite(within)) {
+    var split = splitChains(chains);
+    var pooled = split.reduce(function (all, chain) { return all.concat(chain); }, []);
+    var ranked = rankNormalizeChains(split);
+    var rankRHat = rhatForChains(ranked);
+    var sortedRaw = pooled.slice().sort(function (a, b) { return a - b; });
+    var center = quantile(sortedRaw, 0.5);
+    var folded = split.map(function (chain) { return chain.map(function (value) { return Math.abs(value - center); }); });
+    var foldedRankRHat = rhatForChains(rankNormalizeChains(folded));
+    if (rankRHat == null || foldedRankRHat == null) {
       return { assessable: false, status: 'zero_within_chain_variance', rHat: null,
+        rankNormalizedRHat: rankRHat, foldedRankRHat: foldedRankRHat,
         chainCount: chains.length, drawsPerChain: length, splitChainCount: split.length,
-        splitDrawsPerChain: half, withinChainVariance: Number(within.toFixed(8)),
-        betweenChainVariance: Number(between.toFixed(8)), threshold: threshold,
-        note: 'التباين داخل السلاسل صفري أو غير صالح؛ لا يمكن اعتبار ذلك دليلاً على التقارب.' };
+        splitDrawsPerChain: split[0].length, threshold: threshold,
+        note: 'تعذر تقدير التباين داخل السلاسل أو تباين القيم المطوية؛ لا يمكن منح اجتياز للتقارب.' };
     }
-    var variancePlus = ((half - 1) / half) * within + between / half;
-    var rHat = Math.max(1, Math.sqrt(variancePlus / within));
-    var passed = Number.isFinite(rHat) && rHat <= threshold;
+    var rHat = Math.max(rankRHat, foldedRankRHat);
+    var bulkEss = multiChainEss(ranked);
+    var lowerTail = quantile(sortedRaw, 0.05), upperTail = quantile(sortedRaw, 0.95);
+    var lowerIndicators = split.map(function (chain) { return chain.map(function (value) { return value <= lowerTail ? 1 : 0; }); });
+    var upperIndicators = split.map(function (chain) { return chain.map(function (value) { return value >= upperTail ? 1 : 0; }); });
+    var lowerTailEss = multiChainEss(lowerIndicators), upperTailEss = multiChainEss(upperIndicators);
+    var tailEss = Math.min(lowerTailEss, upperTailEss);
+    var passed = Number.isFinite(rHat) && rHat <= threshold && bulkEss >= minBulkEss && tailEss >= minTailEss;
     return { assessable: true, status: passed ? 'screen_pass' : 'warning',
-      rHat: Number(rHat.toFixed(6)), threshold: threshold, screenPassed: passed,
-      chainCount: chains.length, drawsPerChain: length, splitChainCount: split.length,
-      splitDrawsPerChain: half, withinChainVariance: Number(within.toFixed(8)),
-      betweenChainVariance: Number(between.toFixed(8)),
-      note: 'فحص R-hat الكلاسيكي بعد تقسيم كل سلسلة إلى نصفين. اجتياز الحد فحص أولي فقط، وليس إثباتاً للتقارب؛ هذا التنفيذ ليس rank-normalized split R-hat ولا يحسب ESS متعدد السلاسل.' };
+      rHat: Number(rHat.toFixed(6)), rankNormalizedRHat: Number(rankRHat.toFixed(6)),
+      foldedRankRHat: Number(foldedRankRHat.toFixed(6)), threshold: threshold,
+      bulkEffectiveSampleSize: Number(bulkEss.toFixed(3)),
+      lowerTailEffectiveSampleSize: Number(lowerTailEss.toFixed(3)),
+      upperTailEffectiveSampleSize: Number(upperTailEss.toFixed(3)),
+      tailEffectiveSampleSize: Number(tailEss.toFixed(3)), minBulkEss: minBulkEss, minTailEss: minTailEss,
+      screenPassed: passed, chainCount: chains.length, drawsPerChain: length, splitChainCount: split.length,
+      splitDrawsPerChain: split[0].length,
+      note: 'R-hat معياري بعد تقسيم السلاسل وتوحيد الرتب، مع النسخة المطوية لاكتشاف اختلاف المقياس. ESS يحسب من الارتباط الذاتي المجمّع بطريقة initial positive ثم monotone sequence؛ وESS الطرفي هو الأصغر بين مؤشري 5% و95%. هذه تشخيصات Monte Carlo لا تثبت صحة النموذج أو كفاية تمثيل فضاء الحالات.' };
   }
 
   function runMultiChain(corpus, options) {
@@ -324,7 +428,7 @@
     var firstPairs = chainResults[0].results;
     var pairDiagnostics = firstPairs.map(function (pair, pairIndex) {
       var traces = chainResults.map(function (chain) { return chain.results[pairIndex].trace; });
-      return { left: pair.left, right: pair.right, diagnostics: diagnoseChains(traces) };
+      return { left: pair.left, right: pair.right, diagnostics: diagnoseChains(traces, options) };
     });
     var publicChains = chainResults.map(function (chain) {
       var copy = Object.assign({}, chain, { results: chain.results.map(function (pair) {
@@ -334,18 +438,26 @@
       }) });
       return copy;
     });
-    return { ok: true, algorithm: ALGORITHM, nullModel: 'fixed-margins-bipartite-switch-chain',
+    return { ok: true, multiChain: true, algorithm: ALGORITHM, nullModel: 'fixed-margins-bipartite-switch-chain',
       chainCount: chainCount, independentSeeds: chainResults.map(function (chain) { return chain.parameters.seed; }),
       chains: publicChains, pairDiagnostics: pairDiagnostics,
-      convergenceScreen: { threshold: 1.01,
-        assessablePairCount: pairDiagnostics.filter(function (pair) { return pair.diagnostics.assessable; }).length,
-        passedPairCount: pairDiagnostics.filter(function (pair) { return pair.diagnostics.status === 'screen_pass'; }).length,
-        warningPairCount: pairDiagnostics.filter(function (pair) { return pair.diagnostics.status !== 'screen_pass'; }).length,
-        allPairsPassed: pairDiagnostics.length > 0 && pairDiagnostics.every(function (pair) {
-          return pair.diagnostics.status === 'screen_pass';
-        }),
-        method: 'classical-split-rhat',
-        note: 'لا تُدمج قيم p أو q بين السلاسل؛ تُعرض نتائج كل سلسلة مستقلة. اجتياز R-hat فحص أولي لا يثبت التقارب.' } };
+      convergenceScreen: (function () {
+        var rhats = pairDiagnostics.map(function (pair) { return pair.diagnostics.rHat; }).filter(Number.isFinite);
+        var bulk = pairDiagnostics.map(function (pair) { return pair.diagnostics.bulkEffectiveSampleSize; }).filter(Number.isFinite);
+        var tail = pairDiagnostics.map(function (pair) { return pair.diagnostics.tailEffectiveSampleSize; }).filter(Number.isFinite);
+        return { threshold: Number(options.rHatThreshold) || 1.01,
+          minBulkEss: Number.isFinite(Number(options.minBulkEss)) ? Number(options.minBulkEss) : 100,
+          minTailEss: Number.isFinite(Number(options.minTailEss)) ? Number(options.minTailEss) : 100,
+          assessablePairCount: pairDiagnostics.filter(function (pair) { return pair.diagnostics.assessable; }).length,
+          passedPairCount: pairDiagnostics.filter(function (pair) { return pair.diagnostics.status === 'screen_pass'; }).length,
+          warningPairCount: pairDiagnostics.filter(function (pair) { return pair.diagnostics.status !== 'screen_pass'; }).length,
+          maxRHat: rhats.length ? Number(Math.max.apply(Math, rhats).toFixed(6)) : null,
+          minBulkEffectiveSampleSize: bulk.length ? Number(Math.min.apply(Math, bulk).toFixed(3)) : null,
+          minTailEffectiveSampleSize: tail.length ? Number(Math.min.apply(Math, tail).toFixed(3)) : null,
+          allPairsPassed: pairDiagnostics.length > 0 && pairDiagnostics.every(function (pair) { return pair.diagnostics.status === 'screen_pass'; }),
+          method: 'rank-normalized-split-rhat-plus-bulk-tail-ess',
+          note: 'لا تُدمج قيم p أو q بين السلاسل؛ تُعرض نتائج كل سلسلة مستقلة. اجتياز التشخيص فحص Monte Carlo لا يثبت صحة النموذج أو التقارب الكامل.' };
+      }()) };
   }
 
   function runLengthStratified(corpus, options) {

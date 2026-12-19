@@ -56,7 +56,7 @@
       '<label>المفردات المحددة مسبقاً (افصل بينها بفواصل)<input id="obsPermTerms" type="text" maxlength="500" placeholder="الله، الرحمن، الرحيم" /></label>' +
       '<label>الفرضية قبل التشغيل<input id="obsPermHypothesis" type="text" maxlength="500" placeholder="هل يزيد التشارك بين هذه المفردات على المتوقع؟" /></label>' +
       '<label>النموذج الصفري<select id="obsPermModel"><option value="fixed">هوامش الآية والمفردة ثابتة بدقة</option><option value="length">تبديل داخل فئات طول الآية</option></select></label>' +
-      '<div class="mf-observe-filters"><label>عدد التبديلات (99–5000)<input id="obsPermRuns" type="number" min="99" max="5000" step="100" value="499" /></label><label>البذرة<input id="obsPermSeed" type="text" maxlength="40" value="20261219" /></label></div>' +
+      '<div class="mf-observe-filters"><label>عدد التبديلات (99–5000)<input id="obsPermRuns" type="number" min="99" max="5000" step="100" value="499" /></label><label>البذرة<input id="obsPermSeed" type="text" maxlength="40" value="20261219" /></label><label>السلاسل المستقلة لنموذج الهوامش الثابتة (2–4)<input id="obsPermChains" type="number" min="2" max="4" step="1" value="2" /></label></div>' +
       '<div class="mf-row-actions"><button class="mf-btn primary" id="obsPermutationRun" type="button" data-no-guard="true">سجل الخطة وشغل الاختبار</button></div><div id="obsPermutationOut" class="mf-muted" aria-live="polite">لم تسجل خطة أو تشغل اختبار التبديل بعد.</div></div>' +
       '<div class="mf-card"><h3>الأنماط الموضعية للعبارات</h3><p class="mf-muted">يصنف مواضع تكرار العبارة إلى افتتاح ووسط وختام وفق حد نسبي معلن. هذا وصف لمواضع الورود ولا يثبت تناظراً أو بنية حلقية.</p>' +
       '<div class="mf-observe-filters"><label>الحد الأدنى للآيات<input id="obsStructuralAyahs" type="number" min="2" max="6236" value="3" /></label><label>الحد الأدنى للسور<input id="obsStructuralSurahs" type="number" min="1" max="114" value="2" /></label></div><div class="mf-row-actions"><button class="mf-btn primary" id="obsStructuralRun" type="button" data-no-guard="true">حلل الأنماط الموضعية</button></div><div id="obsStructuralOut" class="mf-muted" aria-live="polite">لم يبدأ تحليل المواضع بعد.</div></div>';
@@ -101,6 +101,7 @@
       var hypothesis = host.querySelector('#obsPermHypothesis').value.trim();
       var permutations = Number(host.querySelector('#obsPermRuns').value);
       var seed = host.querySelector('#obsPermSeed').value.trim();
+      var chainCount = Number(host.querySelector('#obsPermChains').value);
       var selectedTerms = [], invalidTerm = false;
       rawTerms.forEach(function (term) {
         var tokens = O.tokenize(term);
@@ -113,9 +114,10 @@
       if (!hypothesis) { out.textContent = 'اكتب الفرضية قبل التشغيل حتى تسجل ضمن خطة التحليل.'; return; }
       if (!Number.isInteger(permutations) || permutations < 99 || permutations > 5000) { out.textContent = 'عدد التبديلات يجب أن يكون بين 99 و5000.'; return; }
       if (!seed) { out.textContent = 'أدخل بذرة ثابتة لإعادة التجربة.'; return; }
+      if (!Number.isInteger(chainCount) || chainCount < 2 || chainCount > 4) { out.textContent = 'عدد السلاسل المستقلة يجب أن يكون بين 2 و4.'; return; }
       var model = host.querySelector('#obsPermModel').value;
       lastPermutationPlan = { hypothesis: hypothesis, selectedTerms: selectedTerms.slice(), permutations: permutations,
-        seed: seed, recordedAt: new Date().toISOString(), algorithm: model === 'length' ? 'length-stratified-term-presence-shuffle' : 'text-observatory-fixed-margin-switch-v1', nullModel: model };
+        seed: seed, chainCount: model === 'fixed' ? chainCount : 1, recordedAt: new Date().toISOString(), algorithm: model === 'length' ? 'length-stratified-term-presence-shuffle' : 'text-observatory-fixed-margin-switch-v1', nullModel: model };
       notify();
       button.disabled = true;
       out.textContent = 'سجلت خطة التحليل قبل التشغيل: ' + JSON.stringify(lastPermutationPlan) + ' — جار تحميل محرك التبديل…';
@@ -125,26 +127,52 @@
         if (!P || typeof P.run !== 'function') throw new Error('محرك التبديل غير متاح.');
         var runTest = model === 'length' ? P.runLengthStratified : P.run;
         if (typeof runTest !== 'function') throw new Error('النموذج الصفري المختار غير متاح.');
-        var result = runTest(corpus, { selectedTerms: selectedTerms, hypothesis: hypothesis,
-          permutations: permutations, seed: seed, minLength: 1, maxTerms: selectedTerms.length });
+        var runOptions = { selectedTerms: selectedTerms, hypothesis: hypothesis,
+          permutations: permutations, seed: seed, minLength: 1, maxTerms: selectedTerms.length };
+        var result = model === 'fixed'
+          ? P.runMultiChain(corpus, Object.assign({}, runOptions, { chainCount: chainCount }))
+          : runTest(corpus, runOptions);
         if (!result.ok) throw new Error(result.reason === 'selected_terms_not_found'
           ? 'مفردات غير موجودة بعد التطبيع: ' + result.missingTerms.join('، ')
           : 'البيانات غير كافية للاختبار.');
         lastPermutation = result;
         permutationRuns[model] = { plan: lastPermutationPlan, result: result };
-        if (typeof callbacks.onExperiment === 'function') callbacks.onExperiment({ kind: 'permutation-' + model, plan: { hypothesis: hypothesis, nullHypothesis: 'لا يزيد التشارك المرصود على المتوقع وفق النموذج الصفري المختار.', alternativeHypothesis: 'يزيد التشارك المرصود على المتوقع وفق النموذج الصفري المختار.', parameters: { model: model, permutations: permutations, seed: seed, algorithm: lastPermutationPlan.algorithm }, selection: { terms: selectedTerms.slice(), candidateTermCount: result.candidateTermCount, testedPairCount: result.testedPairCount }, normalization: { algorithm: result.algorithm || O.ALGORITHM }, multiplicity: { method: 'Benjamini-Hochberg', family: 'all-selected-term-pairs' }, unitOfAnalysis: 'ayah-term-presence', seed: seed, repetitions: permutations }, result: result });
-        out.innerHTML = '<p>النموذج الصفري: ' + (result.nullModel === 'length-stratified-term-presence-shuffle' ? 'تبديل داخل فئات طول الآية' : 'هوامش ثابتة') + ' · المفردات: ' + result.candidateTermCount +
-          ' · الأزواج المختبرة: ' + result.testedPairCount + ' · التبديلات: ' + result.parameters.permutations +
-          ' · البذرة: ' + esc(String(result.parameters.seed)) + '.</p>' +
-          '<p>التبديلات المقبولة: ' + (result.diagnostics.acceptedSwaps == null ? 'غير منطبق' : result.diagnostics.acceptedSwaps) + ' من ' + (result.diagnostics.attemptedSwaps == null ? 'غير منطبق' : result.diagnostics.attemptedSwaps) +
-          (result.diagnostics.minEffectiveSampleSize == null ? '' : ' · أقل حجم عينة فعّال: ' + result.diagnostics.minEffectiveSampleSize + ' · وسيط حجم العينة الفعّال: ' + result.diagnostics.medianEffectiveSampleSize + ' · أعلى ارتباط ذاتي عند الإزاحة الأولى: ' + result.diagnostics.maxLag1Autocorrelation) +
-          ' · حفظ هوامش الآيات: ' + (result.diagnostics.rowMarginsPreserved == null ? 'غير محفوظة في هذا النموذج' : result.diagnostics.rowMarginsPreserved) + ' · حفظ هوامش المفردات: ' + (result.diagnostics.columnMarginsPreserved == null ? result.diagnostics.termFrequenciesWithinLengthStrataPreserved : result.diagnostics.columnMarginsPreserved) + ' · اتساق العدادات: ' + (result.diagnostics.pairCountsConsistent == null ? 'غير منطبق' : result.diagnostics.pairCountsConsistent) + '.</p>' +
-          (result.diagnostics.mixingWarning ? '<p class="mf-warn">تحذير: حركة سلسلة التبديل محدودة في هذه الجولة؛ زد عدد الخطوات وأعد التجربة ببذرة مستقلة.</p>' : '') +
-          '<div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>المفردة الأولى</th><th>الثانية</th><th>المشترك المرصود</th><th>متوسط الصفر</th><th>حجم الأثر</th><th>فاصل الأثر 95%</th><th>p تجريبية</th><th>q مصححة</th></tr></thead><tbody>' +
-          result.results.map(function (x) { return '<tr><td>' + esc(x.left) + '</td><td>' + esc(x.right) + '</td><td>' + x.observedSharedAyahs +
-            '</td><td>' + x.nullMean + '</td><td>' + x.effect + '</td><td>' + x.effectInterval95[0] + ' إلى ' + x.effectInterval95[1] +
-            '</td><td>' + x.empiricalPValue.toExponential(3) + '</td><td>' + x.qValue.toExponential(3) + '</td></tr>'; }).join('') +
-          '</tbody></table></div><p class="mf-muted">' + esc(result.note) + '</p>';
+        if (typeof callbacks.onExperiment === 'function') callbacks.onExperiment({ kind: 'permutation-' + model, plan: { hypothesis: hypothesis, nullHypothesis: 'لا يزيد التشارك المرصود على المتوقع وفق النموذج الصفري المختار.', alternativeHypothesis: 'يزيد التشارك المرصود على المتوقع وفق النموذج الصفري المختار.', parameters: { model: model, permutations: permutations, seed: seed, chainCount: lastPermutationPlan.chainCount, algorithm: lastPermutationPlan.algorithm }, selection: { terms: selectedTerms.slice(), candidateTermCount: result.candidateTermCount, testedPairCount: result.testedPairCount }, normalization: { algorithm: result.algorithm || O.ALGORITHM }, multiplicity: { method: 'Benjamini-Hochberg', family: 'all-selected-term-pairs' }, unitOfAnalysis: 'ayah-term-presence', seed: seed, repetitions: permutations }, result: result });
+        var multiChain = result.multiChain === true;
+        var primaryResult = multiChain ? result.chains[0] : result;
+        var primaryResults = primaryResult.results;
+        var chainSummary = multiChain ? '<p>سلاسل مستقلة: ' + result.chainCount + ' · البذور: ' + result.independentSeeds.join('، ') +
+          ' · أكبر R-hat معياري: ' + (result.convergenceScreen.maxRHat == null ? 'غير متاح' : result.convergenceScreen.maxRHat) +
+          ' · أقل ESS أساسي: ' + (result.convergenceScreen.minBulkEffectiveSampleSize == null ? 'غير متاح' : result.convergenceScreen.minBulkEffectiveSampleSize) +
+          ' · أقل ESS طرفي: ' + (result.convergenceScreen.minTailEffectiveSampleSize == null ? 'غير متاح' : result.convergenceScreen.minTailEffectiveSampleSize) +
+          ' · الأزواج التي اجتازت الفحص: ' + result.convergenceScreen.passedPairCount + ' من ' + result.testedPairCount + '.</p>' +
+          (result.convergenceScreen.allPairsPassed ? '<p class="mf-note">اجتازت كل الأزواج حدود التشخيص المحددة؛ هذا فحص Monte Carlo وليس إثباتاً للتقارب أو صحة النموذج.</p>' :
+            '<p class="mf-warn">بعض الأزواج لم تجتز تشخيصات التقارب أو حجم العينة الفعّال؛ لا تعتبر نتائجها مستقرة. زد عدد الخطوات أو غيّر البذور وأعد الفحص.</p>') : '';
+        out.innerHTML = '<p>النموذج الصفري: ' + (result.nullModel === 'length-stratified-term-presence-shuffle' ? 'تبديل داخل فئات طول الآية' : 'هوامش ثابتة') + ' · المفردات: ' + primaryResult.candidateTermCount +
+          ' · الأزواج المختبرة: ' + primaryResult.testedPairCount + ' · التبديلات لكل سلسلة: ' + primaryResult.parameters.permutations +
+          ' · البذرة الأساسية: ' + esc(String(multiChain ? lastPermutationPlan.seed : primaryResult.parameters.seed)) + '.</p>' + chainSummary +
+          '<p>التبديلات المقبولة: ' + (primaryResult.diagnostics.acceptedSwaps == null ? 'غير منطبق' : primaryResult.diagnostics.acceptedSwaps) + ' من ' + (primaryResult.diagnostics.attemptedSwaps == null ? 'غير منطبق' : primaryResult.diagnostics.attemptedSwaps) +
+          (primaryResult.diagnostics.minEffectiveSampleSize == null ? '' : ' · أقل حجم عينة فعّال أحادي السلسلة: ' + primaryResult.diagnostics.minEffectiveSampleSize + ' · وسيط حجم العينة الفعّال: ' + primaryResult.diagnostics.medianEffectiveSampleSize + ' · أعلى ارتباط ذاتي عند الإزاحة الأولى: ' + primaryResult.diagnostics.maxLag1Autocorrelation) +
+          ' · حفظ هوامش الآيات: ' + (primaryResult.diagnostics.rowMarginsPreserved == null ? 'غير محفوظة في هذا النموذج' : primaryResult.diagnostics.rowMarginsPreserved) + ' · حفظ هوامش المفردات: ' + (primaryResult.diagnostics.columnMarginsPreserved == null ? primaryResult.diagnostics.termFrequenciesWithinLengthStrata : primaryResult.diagnostics.columnMarginsPreserved) + ' · اتساق العدادات: ' + (primaryResult.diagnostics.pairCountsConsistent == null ? 'غير منطبق' : primaryResult.diagnostics.pairCountsConsistent) + '.</p>' +
+          (primaryResult.diagnostics.mixingWarning ? '<p class="mf-warn">تحذير: حركة سلسلة التبديل محدودة في هذه الجولة؛ زد عدد الخطوات وأعد التجربة ببذرة مستقلة.</p>' : '') +
+          '<div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>المفردة الأولى</th><th>الثانية</th><th>المشترك المرصود</th><th>متوسط الصفر</th><th>حجم الأثر</th><th>فاصل الأثر 95%</th><th>p تجريبية</th><th>q مصححة</th>' +
+          (multiChain ? '<th>p وq لكل سلسلة</th><th>R-hat</th><th>ESS أساسي</th><th>ESS طرفي</th>' : '') +
+          '</tr></thead><tbody>' +
+          primaryResults.map(function (x, index) {
+            var diagnostic = multiChain ? result.pairDiagnostics[index].diagnostics : null;
+            var perChain = multiChain ? result.chains.map(function (chain, chainIndex) {
+              var pair = chain.results[index];
+              return 'س' + (chainIndex + 1) + ': ' + pair.empiricalPValue.toExponential(2) + ' / ' + pair.qValue.toExponential(2);
+            }).join(' · ') : '';
+            return '<tr><td>' + esc(x.left) + '</td><td>' + esc(x.right) + '</td><td>' + x.observedSharedAyahs +
+              '</td><td>' + x.nullMean + '</td><td>' + x.effect + '</td><td>' + x.effectInterval95[0] + ' إلى ' + x.effectInterval95[1] +
+              '</td><td>' + x.empiricalPValue.toExponential(3) + '</td><td>' + x.qValue.toExponential(3) + '</td>' +
+              (multiChain ? '<td>' + perChain + '</td><td>' + (diagnostic.rHat == null ? 'غير متاح' : diagnostic.rHat) +
+                '</td><td>' + (diagnostic.bulkEffectiveSampleSize == null ? 'غير متاح' : diagnostic.bulkEffectiveSampleSize) +
+                '</td><td>' + (diagnostic.tailEffectiveSampleSize == null ? 'غير متاح' : diagnostic.tailEffectiveSampleSize) + '</td>' : '') +
+              '</tr>';
+          }).join('') +
+          '</tbody></table></div><p class="mf-muted">' + esc(primaryResult.note) + '</p>';
         if (permutationRuns.fixed && permutationRuns.length) {
           var fixedPlan = permutationRuns.fixed.plan, lengthPlan = permutationRuns.length.plan;
           var samePlan = fixedPlan.hypothesis === lengthPlan.hypothesis &&
@@ -154,8 +182,10 @@
             out.innerHTML += '<p class="mf-warn">تم تشغيل النموذجين بخطط مختلفة؛ لا تعرض مقارنة مباشرة. أعد تشغيلهما بالمفردات والفرضية والبذرة وعدد التبديلات نفسها.</p>';
           } else {
             var fixedMap = Object.create(null), lengthMap = Object.create(null);
-            permutationRuns.fixed.result.results.forEach(function (x) { fixedMap[x.left + '\\u0000' + x.right] = x; });
-            permutationRuns.length.result.results.forEach(function (x) { lengthMap[x.left + '\\u0000' + x.right] = x; });
+            var fixedResult = permutationRuns.fixed.result.multiChain ? permutationRuns.fixed.result.chains[0] : permutationRuns.fixed.result;
+            var lengthResult = permutationRuns.length.result;
+            fixedResult.results.forEach(function (x) { fixedMap[x.left + '\\u0000' + x.right] = x; });
+            lengthResult.results.forEach(function (x) { lengthMap[x.left + '\\u0000' + x.right] = x; });
             var comparisonKeys = Object.keys(fixedMap).filter(function (key) { return !!lengthMap[key]; });
             out.innerHTML += '<h4>مقارنة النموذجين الصفريين</h4><div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>الزوج</th><th>أثر الهوامش الثابتة</th><th>q الهوامش الثابتة</th><th>أثر فئات الطول</th><th>q فئات الطول</th></tr></thead><tbody>' +
               comparisonKeys.map(function (key) { var a = fixedMap[key], b = lengthMap[key]; return '<tr><td>' + esc(a.left + ' × ' + a.right) + '</td><td>' + a.effect + '</td><td>' + a.qValue.toExponential(3) + '</td><td>' + b.effect + '</td><td>' + b.qValue.toExponential(3) + '</td></tr>'; }).join('') +

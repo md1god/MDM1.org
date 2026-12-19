@@ -849,9 +849,12 @@ test('Explorer text observatory: filters, direct verse search, relations and pos
     await page.fill('#obsPermHypothesis', 'اختبار اقتران محدد مسبقاً');
     await page.fill('#obsPermRuns', '99');
     await page.fill('#obsPermSeed', '77');
+    await page.fill('#obsPermChains', '2');
     await page.click('#obsPermutationRun');
     await page.waitForSelector('#obsPermutationOut tbody tr');
     assert.match(await page.textContent('#obsPermutationOut'), /هوامش ثابتة/);
+    assert.match(await page.textContent('#obsPermutationOut'), /R-hat/);
+    assert.match(await page.textContent('#obsPermutationOut'), /ESS/);
     await page.selectOption('#obsPermModel', 'length');
     await page.click('#obsPermutationRun');
     await page.waitForFunction(() => /تبديل داخل فئات طول الآية/.test(document.querySelector('#obsPermutationOut')?.textContent || ''));
@@ -863,6 +866,8 @@ test('Explorer text observatory: filters, direct verse search, relations and pos
     assert.ok(resultState.permutation && resultState.permutation.nullModel === 'length-stratified-term-presence-shuffle');
     assert.ok(resultState.permutationPlan && resultState.permutationPlan.hypothesis === 'اختبار اقتران محدد مسبقاً');
     assert.ok(resultState.permutationRuns.fixed && resultState.permutationRuns.length, 'both null models should remain available for comparison');
+    assert.equal(resultState.permutationRuns.fixed.result.multiChain, true);
+    assert.equal(resultState.permutationRuns.fixed.plan.chainCount, 2);
     const recordedKinds = await page.evaluate(() => window.__observatoryExperiments.map(item => item.kind));
     assert.ok(recordedKinds.includes('term-relations'));
     assert.ok(recordedKinds.includes('structural-patterns'));
@@ -1092,7 +1097,7 @@ test('Explorer applies a new PWA version automatically after active editing ends
     await page.route('**/pwa.js*', route => {
       if (servedOldPwa) return route.continue();
       servedOldPwa = true;
-      return route.fulfill({ status: 200, contentType: 'application/javascript', body: currentPwa.replace(/20261219pwa284/g, '20261219pwa276') });
+      return route.fulfill({ status: 200, contentType: 'application/javascript', body: currentPwa.replace(/20261220pwa285/g, '20261219pwa276') });
     });
     await page.addInitScript(() => {
       const listeners = {};
@@ -1108,11 +1113,11 @@ test('Explorer applies a new PWA version automatically after active editing ends
       Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: sw });
       const realFetch = window.fetch.bind(window);
       window.fetch = (input, init) => String(input).startsWith('./VERSION')
-        ? Promise.resolve(new Response('20261219pwa284', { status: 200 }))
+        ? Promise.resolve(new Response('20261220pwa285', { status: 200 }))
         : realFetch(input, init);
       window.__emitNewController = () => {
-        sessionStorage.setItem('__fake_sw_version', '20261219pwa284');
-        sw.controller = { scriptURL: location.origin + '/sw.js?v=20261219pwa284' };
+        sessionStorage.setItem('__fake_sw_version', '20261220pwa285');
+        sw.controller = { scriptURL: location.origin + '/sw.js?v=20261220pwa285' };
         (listeners.controllerchange || []).slice().forEach(fn => fn());
       };
     });
@@ -1120,7 +1125,7 @@ test('Explorer applies a new PWA version automatically after active editing ends
     page.on('framenavigated', frame => { if (frame === page.mainFrame()) mainNavigations++; });
     await page.goto(base + '/', { waitUntil: 'networkidle' });
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-    await page.waitForFunction(() => (window.__swRegistrations || []).some(url => url.indexOf('20261219pwa284') !== -1));
+    await page.waitForFunction(() => (window.__swRegistrations || []).some(url => url.indexOf('20261220pwa285') !== -1));
     await page.evaluate(() => {
       const input = document.createElement('input');
       input.id = 'update-safety-input';
@@ -1134,11 +1139,11 @@ test('Explorer applies a new PWA version automatically after active editing ends
     const navigation = page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 10000 });
     await page.locator('#update-safety-input').evaluate(input => input.blur());
     await navigation;
-    await page.waitForFunction(() => window.MufassirPWA && window.MufassirPWA.version === '20261219pwa284');
+    await page.waitForFunction(() => window.MufassirPWA && window.MufassirPWA.version === '20261220pwa285');
     await page.waitForFunction(() => performance.getEntriesByType('navigation')[0]?.type === 'reload');
     assert.equal(await page.evaluate(() => localStorage.getItem('update-test-preserve')), 'yes', 'local user data survives the automatic reload');
     assert.equal(await page.locator('.mf-update-notice').count(), 0, 'no update prompt is shown');
-    assert.equal(await page.evaluate(() => window.MufassirPWA.version), '20261219pwa284');
+    assert.equal(await page.evaluate(() => window.MufassirPWA.version), '20261220pwa285');
     await browser.close();
   } finally {
     try { await browser.close(); } catch (error) {}
