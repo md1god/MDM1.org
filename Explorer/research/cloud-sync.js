@@ -406,8 +406,16 @@
       var row = await get0('kv', ACCOUNT_BINDING_ID);
       var legacyKey = await get0('kv', STORED_KEY_ID);
       var keySubject = legacyKey && legacyKey.sub ? String(legacyKey.sub) : '';
+      var kvRows = await all0('kv');
+      var remotePrefix = REMOTE_META_ID + ':';
+      var cachedOwners = kvRows.filter(function (item) {
+        return item && typeof item.id === 'string' && item.id.indexOf(remotePrefix) === 0;
+      }).map(function (item) {
+        try { return decodeURIComponent(item.id.slice(remotePrefix.length)); } catch (e) { return ''; }
+      }).filter(Boolean);
+      var otherCachedOwner = cachedOwners.some(function (owner) { return owner !== String(subject); });
       if ((row && row.value && String(row.value) !== String(subject)) ||
-          (keySubject && keySubject !== String(subject))) {
+          (keySubject && keySubject !== String(subject)) || otherCachedOwner) {
         var mismatch = new Error('هذا التخزين المحلي مرتبط بحساب Google آخر. استخدم ملف متصفح منفصلا للحساب الآخر حتى لا تختلط بيانات الحسابين.');
         mismatch.code = 'SYNC_ACCOUNT_MISMATCH';
         throw mismatch;
