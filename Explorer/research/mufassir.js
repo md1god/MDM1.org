@@ -1458,7 +1458,7 @@
     var Morph = window.MufassirQuranMorphology;
     var morphologyMarkup = Morph ? '<div class="mf-card"><h3>التحليل الصرفي الموثّق — MAQAM</h3><p class="mf-muted">نزّل ملف MAQAM Dataset.csv من المستودع الرسمي واختره هنا. تتم المعالجة محلياً داخل المتصفح ولا يُرسل الملف إلى خادم. لا تُعرض التحليلات إلا للآيات التي تطابق كلماتها كاملة.</p><p><a href="https://github.com/CAMeL-Lab/MAQAM-Quranic-Corpus/blob/main/data/MAQAM%20Dataset.csv" target="_blank" rel="noopener noreferrer">مصدر البيانات الرسمي</a> · <a href="https://aclanthology.org/2026.arabicnlp-main.11/" target="_blank" rel="noopener noreferrer">الورقة البحثية</a> · CC BY 4.0</p><label>ملف MAQAM CSV<input id="maqamCsvFile" type="file" accept=".csv,text/csv" /></label><div id="maqamStatus" class="mf-muted" aria-live="polite">لم يتم تحميل بيانات صرفية بعد.</div><div id="maqamResults"></div><button class="mf-btn" id="maqamExport" type="button" disabled>تصدير التحليلات الصرفية JSON</button></div>' : '<div class="mf-card"><p class="mf-warn">وحدة التحليل الصرفي غير محمّلة.</p></div>';
     var Letters = window.MufassirLetterSystems;
-    var letterSystemsMarkup = Letters ? '<div class="mf-card"><h3>مختبر الحروف والأنظمة العددية — أبجد والأوفاق</h3><p class="mf-muted">حساب محلي وفق جدول أبجد المشرقي المعلن. يعرض قيم الحروف والتصادمات العددية، ويدقق المربعات رياضياً؛ لا يستنتج معنى أو غيباً من الأرقام.</p><label>اسم أو كلمة<input id="abjadTerm" type="search" maxlength="100" value="محمد" /></label><div class="mf-row-actions"><button class="mf-btn primary" id="abjadRun" type="button">احسب وافحص النظائر العددية</button></div><pre id="abjadOut" class="mf-muted" aria-live="polite">القيمة الافتراضية لمحمد وفق الجدول: 92.</pre><hr /><h4>مدقق المربع العددي</h4><label>أدخل صفاً في كل سطر وافصل الخانات بمسافات أو فواصل<textarea id="abjadSquare" rows="3">8 1 6&#10;3 5 7&#10;4 9 2</textarea></label><button class="mf-btn" id="abjadSquareRun" type="button">افحص المربع</button><pre id="abjadSquareOut" class="mf-muted" aria-live="polite">مثال 3×3: مجموع كل صف وعمود وقطر = 15.</pre></div>' : '<div class="mf-card"><p class="mf-warn">وحدة مختبر الحروف غير محمّلة.</p></div>';
+    var letterSystemsMarkup = Letters ? '<div class="mf-card"><h3>مختبر الحروف والأنظمة العددية — أبجد والأوفاق</h3><p class="mf-muted">حساب محلي وفق جدول أبجد المشرقي المعلن. يعرض قيم الحروف والتصادمات العددية، ويدقق المربعات رياضياً؛ لا يستنتج معنى أو غيباً من الأرقام.</p><label>اسم أو كلمة<input id="abjadTerm" type="search" maxlength="100" value="محمد" /></label><div class="mf-row-actions"><button class="mf-btn primary" id="abjadRun" type="button">احسب وافحص النظائر العددية</button></div><pre id="abjadOut" class="mf-muted" aria-live="polite">القيمة الافتراضية لمحمد وفق الجدول: 92.</pre><label>عدد تجارب المقارنة العشوائية (50–5000)<input id="abjadNullRuns" type="number" min="50" max="5000" step="50" value="500" /></label><button class="mf-btn" id="abjadNullRun" type="button">اختبر التصادمات بنموذج عشوائي</button><pre id="abjadNullOut" class="mf-muted" aria-live="polite">لا توجد تجربة بعد. يستخدم الاختبار بذرة ثابتة قابلة لإعادة الإنتاج.</pre><hr /><h4>مدقق المربع العددي</h4><label>أدخل صفاً في كل سطر وافصل الخانات بمسافات أو فواصل<textarea id="abjadSquare" rows="3">8 1 6&#10;3 5 7&#10;4 9 2</textarea></label><button class="mf-btn" id="abjadSquareRun" type="button">افحص المربع</button><pre id="abjadSquareOut" class="mf-muted" aria-live="polite">مثال 3×3: مجموع كل صف وعمود وقطر = 15.</pre></div>' : '<div class="mf-card"><p class="mf-warn">وحدة مختبر الحروف غير محمّلة.</p></div>';
     var metrics = O.summary(corpus);
     var words = O.topWords(corpus, { limit: 25, minLength: 2 });
     var phrases = O.repeatedPhrases(corpus, { minWords: 2, maxWords: 4, minAyahs: 2, minSurahs: 2, limit: 30 });
@@ -1483,6 +1483,19 @@
       if (!term) { out.textContent = 'اكتب اسماً أو كلمة أولاً.'; return; }
       var result = Letters.findSameValue(corpus, term, { limit: 25 });
       out.textContent = JSON.stringify(result, null, 2);
+    });
+    on('abjadNullRun', 'click', function () {
+      if (!Letters) return;
+      var term = document.getElementById('abjadTerm').value.trim(), out = document.getElementById('abjadNullOut');
+      if (!term) { out.textContent = 'اكتب اسماً أو كلمة أولاً.'; return; }
+      var runs = Number(document.getElementById('abjadNullRuns').value) || 500;
+      out.textContent = 'جارٍ تنفيذ المقارنات العشوائية محلياً…';
+      window.setTimeout(function () {
+        try {
+          var result = Letters.permutationAudit(corpus, term, { runs: runs, seed: 20261219 });
+          out.textContent = JSON.stringify(result, null, 2);
+        } catch (error) { out.textContent = 'تعذر إكمال الاختبار: ' + (error.message || String(error)); }
+      }, 0);
     });
     on('abjadSquareRun', 'click', function () {
       if (!Letters) return;
