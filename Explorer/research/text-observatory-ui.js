@@ -16,10 +16,10 @@
     if (!host || !O) throw new Error('Text observatory UI needs a host and engine.');
     var words = O.topWords(corpus, { limit: 100, minLength: 2 });
     var phrases = O.repeatedPhrases(corpus, { minWords: 2, maxWords: 4, minAyahs: 2, minSurahs: 2, limit: 100 });
-    var lastRelations = null, lastStructural = null, lastPermutation = null, lastPermutationPlan = null;
+    var lastRelations = null, lastStructural = null, lastPermutation = null, lastPermutationPlan = null, permutationRuns = Object.create(null);
     function notify() {
       if (typeof callbacks.onResults === 'function') callbacks.onResults({
-        termRelations: lastRelations, structuralPatterns: lastStructural, permutation: lastPermutation, permutationPlan: lastPermutationPlan
+        termRelations: lastRelations, structuralPatterns: lastStructural, permutation: lastPermutation, permutationPlan: lastPermutationPlan, permutationRuns: permutationRuns
       });
     }
     function wordRows(items) {
@@ -130,6 +130,7 @@
           ? 'مفردات غير موجودة بعد التطبيع: ' + result.missingTerms.join('، ')
           : 'البيانات غير كافية للاختبار.');
         lastPermutation = result;
+        permutationRuns[model] = { plan: lastPermutationPlan, result: result };
         out.innerHTML = '<p>النموذج الصفري: هوامش ثابتة · المفردات: ' + result.candidateTermCount +
           ' · الأزواج المختبرة: ' + result.testedPairCount + ' · التبديلات: ' + result.parameters.permutations +
           ' · البذرة: ' + esc(String(result.parameters.seed)) + '.</p>' +
@@ -141,6 +142,15 @@
             '</td><td>' + x.nullMean + '</td><td>' + x.effect + '</td><td>' + x.effectInterval95[0] + ' إلى ' + x.effectInterval95[1] +
             '</td><td>' + x.empiricalPValue.toExponential(3) + '</td><td>' + x.qValue.toExponential(3) + '</td></tr>'; }).join('') +
           '</tbody></table></div><p class="mf-muted">' + esc(result.note) + '</p>';
+        if (permutationRuns.fixed && permutationRuns.length) {
+          var fixedMap = Object.create(null), lengthMap = Object.create(null);
+          permutationRuns.fixed.result.results.forEach(function (x) { fixedMap[x.left + '\\u0000' + x.right] = x; });
+          permutationRuns.length.result.results.forEach(function (x) { lengthMap[x.left + '\\u0000' + x.right] = x; });
+          var comparisonKeys = Object.keys(fixedMap).filter(function (key) { return !!lengthMap[key]; });
+          out.innerHTML += '<h4>مقارنة النموذجين الصفريين</h4><div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>الزوج</th><th>أثر الهوامش الثابتة</th><th>q الهوامش الثابتة</th><th>أثر فئات الطول</th><th>q فئات الطول</th></tr></thead><tbody>' +
+            comparisonKeys.map(function (key) { var a = fixedMap[key], b = lengthMap[key]; return '<tr><td>' + esc(a.left + ' × ' + a.right) + '</td><td>' + a.effect + '</td><td>' + a.qValue.toExponential(3) + '</td><td>' + b.effect + '</td><td>' + b.qValue.toExponential(3) + '</td></tr>'; }).join('') +
+            '</tbody></table></div><p class="mf-muted">هذه مقارنة بين نموذجين صفريين مختلفين؛ لا تجمع قيمهما أو تختَر النتيجة الأصغر بوصفها النتيجة النهائية.</p>';
+        }
         notify();
       } catch (error) { out.textContent = 'تعذر تشغيل اختبار التبديل: ' + (error.message || String(error)); }
       finally { button.disabled = false; }
