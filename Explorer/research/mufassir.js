@@ -1436,12 +1436,12 @@
     var traditionMarkup = Traditions ? '<div class="mf-card"><h3>مقارنة أبجد المشرقي والمغربي — الحروف العربية الـ28</h3><p class="mf-muted">تعرض هذه الوحدة الحروف العربية الـ28 فقط، وتقارن القيم المنشورة في الجدولين دون توسيع الأبجدية.</p><div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>الحرف</th><th>المشرقي</th><th>المغربي</th><th>الاختلاف</th></tr></thead><tbody>' + Traditions.compareTables().map(function(x){return '<tr><td>'+x.letter+'</td><td>'+x.mashriqi+'</td><td>'+x.maghribi+'</td><td>'+(x.changed?'نعم':'—')+'</td></tr>';}).join('') + '</tbody></table></div><label>قارن كلمة عربية بالنظامين<input id="abjadTraditionTerm" type="search" maxlength="100" value="محمد" /></label><button class="mf-btn" id="abjadTraditionRun" type="button">قارن القيم</button><pre id="abjadTraditionOut" class="mf-muted" aria-live="polite">المتوقع لكلمة محمد: 92 في الجدولين.</pre><p class="mf-muted">المصدر: Alain George (2009), <a href="https://doi.org/10.3366/E146535910900059X" target="_blank" rel="noopener noreferrer">Calligraphy, Colour and Light in the Blue Qur’an</a>.</p></div>' : '<div class="mf-card"><p class="mf-warn">وحدة مقارنة تقاليد الحروف غير محمّلة.</p></div>';
     var letterSystemsMarkup = Letters ? '<div class="mf-card"><h3>مختبر الحروف والأنظمة العددية — أبجد والأوفاق</h3><p class="mf-muted">حساب محلي وفق جدول أبجد المشرقي المعلن. يعرض قيم الحروف والتصادمات العددية، ويدقق المربعات رياضياً؛ لا يستنتج معنى أو غيباً من الأرقام.</p><label>اسم أو كلمة<input id="abjadTerm" type="search" maxlength="100" value="محمد" /></label><div class="mf-row-actions"><button class="mf-btn primary" id="abjadRun" type="button">احسب وافحص النظائر العددية</button></div><pre id="abjadOut" class="mf-muted" aria-live="polite">القيمة الافتراضية لمحمد وفق الجدول: 92.</pre><label>عدد تجارب المقارنة العشوائية (50–5000)<input id="abjadNullRuns" type="number" min="50" max="5000" step="50" value="500" /></label><button class="mf-btn" id="abjadNullRun" type="button">اختبر التصادمات بنموذج عشوائي</button><pre id="abjadNullOut" class="mf-muted" aria-live="polite">لا توجد تجربة بعد. يستخدم الاختبار بذرة ثابتة قابلة لإعادة الإنتاج.</pre><hr /><h4>مدقق المربع العددي</h4><label>أدخل صفاً في كل سطر وافصل الخانات بمسافات أو فواصل<textarea id="abjadSquare" rows="3">8 1 6&#10;3 5 7&#10;4 9 2</textarea></label><button class="mf-btn" id="abjadSquareRun" type="button">افحص المربع</button><pre id="abjadSquareOut" class="mf-muted" aria-live="polite">مثال 3×3: مجموع كل صف وعمود وقطر = 15.</pre></div>' : '<div class="mf-card"><p class="mf-warn">وحدة مختبر الحروف غير محمّلة.</p></div>';
     var Registry = window.MufassirExperimentRegistry;
-    if (!Registry) Registry = await loadResearchModule('MufassirExperimentRegistry', 'research/text-observatory-experiments.js?v=20261220pwa289');
+    if (!Registry) Registry = await loadResearchModule('MufassirExperimentRegistry', 'research/text-observatory-experiments.js?v=20261220pwa290');
     var TextUI = window.MufassirTextObservatoryUI;
-    if (!TextUI) TextUI = await loadResearchModule('MufassirTextObservatoryUI', 'research/text-observatory-ui.js?v=20261220pwa289');
+    if (!TextUI) TextUI = await loadResearchModule('MufassirTextObservatoryUI', 'research/text-observatory-ui.js?v=20261220pwa290');
     var metrics = O.summary(corpus);
     var profiles = O.surahProfiles(corpus);
-    var lastRelations = null, lastStructural = null, lastPermutation = null, lastPermutationPlan = null, lastPermutationRuns = null;
+    var lastRelations = null, lastStructural = null, lastStructuralTest = null, lastPermutation = null, lastPermutationPlan = null, lastPermutationRuns = null;
     body.innerHTML =
       '<div class="mf-card"><h3>بصمة مجموعة البيانات</h3><div class="mf-quran-stats"><strong>' + metrics.surahCount + ' سورة</strong><strong>' + metrics.ayahCount + ' آية</strong><strong>' + metrics.tokenCount + ' وحدة كلمة</strong><strong>' + metrics.uniqueNormalizedWords + ' مفردة مطبّعة فريدة</strong></div>' +
       '<p class="mf-muted">المصدر: ' + esc(metrics.sourceFile) + (metrics.sourceSha256 ? ' · SHA-256: ' + esc(metrics.sourceSha256) : '') + '</p><p class="mf-muted">' + esc(metrics.note) + '</p></div>' + morphologyMarkup + letterSystemsMarkup + traditionMarkup +
@@ -1449,12 +1449,15 @@
       '<div id="obsDiscoveryControls"></div>' +
       '<div class="mf-card"><h3>مقاييس السور</h3><p class="mf-muted">نسبة الأنواع إلى الكلمات مؤشر تنوّع معجمي تقريبي يتأثر بطول السورة وبالتطبيع؛ لا يقيس الجودة أو الإعجاز.</p><div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>السورة</th><th>الآيات</th><th>وحدات الكلمات</th><th>مفردات مطبّعة فريدة</th><th>النسبة</th></tr></thead><tbody>' + profiles.map(function (x) { return '<tr><td>' + x.number + ' — ' + esc(x.name) + '</td><td>' + x.ayahs + '</td><td>' + x.words + '</td><td>' + x.uniqueNormalizedWords + '</td><td>' + x.typeTokenRatio.toFixed(4) + '</td></tr>'; }).join('') + '</tbody></table></div></div>' +
       '<div class="mf-row-actions"><button class="mf-btn" id="obsExport" type="button">تصدير نتائج المرصد JSON</button></div>';
-    var ExperimentUI = await loadResearchModule('MufassirExperimentUI', 'research/text-observatory-experiment-ui.js?v=20261220pwa289');
+    var ExperimentUI = await loadResearchModule('MufassirExperimentUI', 'research/text-observatory-experiment-ui.js?v=20261220pwa290');
     var experimentCallbacks = ExperimentUI.mount({
       host: body, Registry: Registry, O: O, corpus: corpus, metrics: metrics,
       download: download, toast: toast,
       loadPermutation: function () {
-        return loadResearchModule('MufassirTextObservatoryPermutation', 'research/text-observatory-permutation.js?v=20261220pwa289');
+        return loadResearchModule('MufassirTextObservatoryPermutation', 'research/text-observatory-permutation.js?v=20261220pwa290');
+      },
+      loadStructuralTest: function () {
+        return loadResearchModule('MufassirTextObservatoryStructuralTest', 'research/text-observatory-structural-test.js?v=20261220pwa290');
       }
     });
     TextUI.render(document.getElementById('obsDiscoveryControls'), corpus, O, {
@@ -1462,12 +1465,16 @@
       onResults: function (result) {
         lastRelations = result.termRelations;
         lastStructural = result.structuralPatterns;
+        lastStructuralTest = result.structuralPositionTest;
         lastPermutation = result.permutation;
         lastPermutationPlan = result.permutationPlan;
         lastPermutationRuns = result.permutationRuns;
       },
       loadPermutation: function () {
-        return loadResearchModule('MufassirTextObservatoryPermutation', 'research/text-observatory-permutation.js?v=20261220pwa289');
+        return loadResearchModule('MufassirTextObservatoryPermutation', 'research/text-observatory-permutation.js?v=20261220pwa290');
+      },
+      loadStructuralTest: function () {
+        return loadResearchModule('MufassirTextObservatoryStructuralTest', 'research/text-observatory-structural-test.js?v=20261220pwa290');
       }
     });
     on('abjadTraditionRun', 'click', function () {
@@ -1514,7 +1521,7 @@
       exportButton.disabled = true; csvButton.disabled = true; maqamResult = null;
       try {
         status.textContent = 'جارٍ تحميل وحدة التحليل الصرفي وقراءة الملف محلياً…';
-        var Morph = await loadResearchModule('MufassirQuranMorphology', 'research/quran-morphology.js?v=20261220pwa289');
+        var Morph = await loadResearchModule('MufassirQuranMorphology', 'research/quran-morphology.js?v=20261220pwa290');
         maqamResult = Morph.align(corpus, await file.text());
         var s = maqamResult.stats;
         status.textContent = 'تغطية الآيات: ' + s.matchedAyahs + ' من ' + s.corpusAyahs + ' (' + maqamResult.coverage + '%). تغطية الكلمات: ' + s.matchedWords + ' من ' + s.corpusWords + ' (' + maqamResult.wordCoverage + '%). مطابقة الإملائي: ' + maqamResult.scriptCoverage.imlaay.coverage + '% (' + maqamResult.scriptCoverage.imlaay.matchedAyahs + ' آية). مطابقة العثماني: ' + maqamResult.scriptCoverage.uthmani.coverage + '% (' + maqamResult.scriptCoverage.uthmani.matchedAyahs + ' آية). تطابق العمودين: ' + maqamResult.scriptCoverage.both.matchedAyahs + ' آية. السور المغطاة: ' + s.matchedSurahs + '.';
@@ -1609,7 +1616,7 @@
         (result.rows.length ? '<h4>مواضع النص</h4>' + result.rows.map(function (x) { return '<div class="mf-source-preview-chunk"><h4>' + esc(x.ref + ' · ' + x.surahName) + (x.occurrences > 1 ? ' · ' + x.occurrences + ' مرات في الآية' : '') + '</h4><pre>' + esc(x.text) + '</pre></div>'; }).join('') : '<p class="mf-muted">لا توجد مطابقة بهذه القاعدة.</p>');
     });
     on('obsExport', 'click', function () {
-      var payload = { algorithm: O.ALGORITHM, normalization: O.NORMALIZATION, summary: metrics, topWords: O.topWords(corpus, { limit: 100 }), repeatedPhrases: O.repeatedPhrases(corpus, { minWords: 2, maxWords: 4, minAyahs: 2, minSurahs: 2, limit: 100 }), surahProfiles: profiles, termRelations: lastRelations, structuralPatterns: lastStructural, permutation: lastPermutation, permutationPlan: lastPermutationPlan, permutationRuns: lastPermutationRuns };
+      var payload = { algorithm: O.ALGORITHM, normalization: O.NORMALIZATION, summary: metrics, topWords: O.topWords(corpus, { limit: 100 }), repeatedPhrases: O.repeatedPhrases(corpus, { minWords: 2, maxWords: 4, minAyahs: 2, minSurahs: 2, limit: 100 }), surahProfiles: profiles, termRelations: lastRelations, structuralPatterns: lastStructural, structuralPositionTest: lastStructuralTest, permutation: lastPermutation, permutationPlan: lastPermutationPlan, permutationRuns: lastPermutationRuns };
       download({ text: true, data: '\ufeff' + JSON.stringify(payload, null, 2), mime: 'application/json;charset=utf-8', filename: 'explorer-text-observatory-' + new Date().toISOString().slice(0, 10) + '.json' });
     });
   }

@@ -42,7 +42,7 @@
   function mount(options) {
     options = options || {};
     var host = options.host, Registry = options.Registry, O = options.O, corpus = options.corpus, metrics = options.metrics;
-    var loadPermutation = options.loadPermutation, download = options.download, toast = options.toast || function () {};
+    var loadPermutation = options.loadPermutation, loadStructuralTest = options.loadStructuralTest, download = options.download, toast = options.toast || function () {};
     if (!host || !Registry || !O || !corpus || !metrics || typeof download !== 'function') {
       throw new Error('Experiment UI needs host, registry, engine, corpus, metrics and download callback.');
     }
@@ -100,6 +100,13 @@
       var replayed = await replay(Registry, record, experimentSnapshot, async function (plan) {
         if (plan.testId === 'term-relations') return O.termRelations(corpus, plan.parameters || {});
         if (plan.testId === 'structural-patterns') return O.structuralPatterns(corpus, plan.parameters || {});
+        if (plan.testId === 'structural-position-test') {
+          if (typeof loadStructuralTest !== 'function') throw new Error('محمل اختبار التوزيع الموضعي غير متاح.');
+          var StructuralTest = await loadStructuralTest();
+          var positionalResult = StructuralTest.run(corpus, plan.parameters || {});
+          if (!positionalResult || !positionalResult.ok) throw new Error('تعذر إعادة اختبار التوزيع الموضعي.');
+          return positionalResult;
+        }
         if (plan.testId === 'permutation-fixed' || plan.testId === 'permutation-length') {
           if (typeof loadPermutation !== 'function') throw new Error('محمل محرك التبديل غير متاح.');
           var P = await loadPermutation();

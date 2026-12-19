@@ -16,10 +16,10 @@
     if (!host || !O) throw new Error('Text observatory UI needs a host and engine.');
     var words = O.topWords(corpus, { limit: 100, minLength: 2 });
     var phrases = O.repeatedPhrases(corpus, { minWords: 2, maxWords: 4, minAyahs: 2, minSurahs: 2, limit: 100 });
-    var lastRelations = null, lastStructural = null, lastPermutation = null, lastPermutationPlan = null, permutationRuns = Object.create(null);
+    var lastRelations = null, lastStructural = null, lastStructuralTest = null, lastPermutation = null, lastPermutationPlan = null, permutationRuns = Object.create(null);
     function notify() {
       if (typeof callbacks.onResults === 'function') callbacks.onResults({
-        termRelations: lastRelations, structuralPatterns: lastStructural, permutation: lastPermutation, permutationPlan: lastPermutationPlan, permutationRuns: permutationRuns
+        termRelations: lastRelations, structuralPatterns: lastStructural, structuralPositionTest: lastStructuralTest, permutation: lastPermutation, permutationPlan: lastPermutationPlan, permutationRuns: permutationRuns
       });
     }
     function wordRows(items) {
@@ -59,7 +59,10 @@
       '<div class="mf-observe-filters"><label>عدد التبديلات (99–5000)<input id="obsPermRuns" type="number" min="99" max="5000" step="100" value="499" /></label><label>البذرة<input id="obsPermSeed" type="text" maxlength="40" value="20261219" /></label><label>السلاسل المستقلة لنموذج الهوامش الثابتة (2–4)<input id="obsPermChains" type="number" min="2" max="4" step="1" value="2" /></label></div>' +
       '<div class="mf-row-actions"><button class="mf-btn primary" id="obsPermutationRun" type="button" data-no-guard="true">سجل الخطة وشغل الاختبار</button></div><div id="obsPermutationOut" class="mf-muted" aria-live="polite">لم تسجل خطة أو تشغل اختبار التبديل بعد.</div></div>' +
       '<div class="mf-card"><h3>الأنماط الموضعية للعبارات</h3><p class="mf-muted">يصنف مواضع تكرار العبارة إلى افتتاح ووسط وختام وفق حد نسبي معلن. هذا وصف لمواضع الورود ولا يثبت تناظراً أو بنية حلقية.</p>' +
-      '<div class="mf-observe-filters"><label>الحد الأدنى للآيات<input id="obsStructuralAyahs" type="number" min="2" max="6236" value="3" /></label><label>الحد الأدنى للسور<input id="obsStructuralSurahs" type="number" min="1" max="114" value="2" /></label></div><div class="mf-row-actions"><button class="mf-btn primary" id="obsStructuralRun" type="button" data-no-guard="true">حلل الأنماط الموضعية</button></div><div id="obsStructuralOut" class="mf-muted" aria-live="polite">لم يبدأ تحليل المواضع بعد.</div></div>';
+      '<div class="mf-observe-filters"><label>الحد الأدنى للآيات<input id="obsStructuralAyahs" type="number" min="2" max="6236" value="3" /></label><label>الحد الأدنى للسور<input id="obsStructuralSurahs" type="number" min="1" max="114" value="2" /></label></div><div class="mf-row-actions"><button class="mf-btn primary" id="obsStructuralRun" type="button" data-no-guard="true">حلل الأنماط الموضعية</button></div><div id="obsStructuralOut" class="mf-muted" aria-live="polite">لم يبدأ تحليل المواضع بعد.</div></div>' +
+      '<div class="mf-card"><h3>اختبار التوزيع الموضعي بنموذج تبديل داخل السورة</h3><p class="mf-muted">يخلط مواقع آيات كل عبارة داخل كل سورة مع تثبيت عدد آيات ورود العبارة في كل سورة. يختبر اختلاف توزيع افتتاح ووسط وختام، ولا يختبر أو يثبت بنية حلقية.</p>' +
+      '<div class="mf-observe-filters"><label>عدد التبديلات (99–5000)<input id="obsStructuralPermutations" type="number" min="99" max="5000" value="199" /></label><label>البذرة<input id="obsStructuralSeed" type="text" maxlength="40" value="20261220" /></label></div>' +
+      '<div class="mf-row-actions"><button class="mf-btn primary" id="obsStructuralTest" type="button" data-no-guard="true">اختبر التوزيع الموضعي</button></div><div id="obsStructuralTestOut" class="mf-muted" aria-live="polite">لم يبدأ الاختبار الموضعي بعد.</div></div>';
     function paintWordRows() {
       var result = O.filterRanked(words, { query: host.querySelector('#obsWordQuery').value,
         minAyahs: host.querySelector('#obsWordAyahs').value, minSurahs: host.querySelector('#obsWordSurahs').value,
@@ -213,8 +216,57 @@
       } catch (error) { out.textContent = 'تعذر تحليل المواضع: ' + (error.message || String(error)); }
       finally { button.disabled = false; }
     });
+    host.querySelector('#obsStructuralTest').addEventListener('click', async function () {
+      var button = host.querySelector('#obsStructuralTest'), out = host.querySelector('#obsStructuralTestOut');
+      var permutations = Number(host.querySelector('#obsStructuralPermutations').value);
+      var seed = host.querySelector('#obsStructuralSeed').value.trim();
+      if (!Number.isInteger(permutations) || permutations < 99 || permutations > 5000) {
+        out.textContent = 'عدد التبديلات يجب أن يكون بين 99 و5000.'; return;
+      }
+      if (!seed) { out.textContent = 'أدخل بذرة ثابتة لإعادة التجربة.'; return; }
+      button.disabled = true; out.textContent = 'جارٍ تحميل محرك الاختبار الموضعي…';
+      try {
+        if (typeof callbacks.loadStructuralTest !== 'function') throw new Error('محمل اختبار التوزيع الموضعي غير متاح.');
+        var StructuralTest = await callbacks.loadStructuralTest();
+        if (!StructuralTest || typeof StructuralTest.run !== 'function') throw new Error('محرك الاختبار الموضعي غير متاح.');
+        var parameters = { minWords: 2, maxWords: 3,
+          minAyahs: Number(host.querySelector('#obsStructuralAyahs').value) || 3,
+          minSurahs: Number(host.querySelector('#obsStructuralSurahs').value) || 2,
+          edgeRatio: 0.2, permutations: permutations, seed: seed, maxTests: 250, limit: 50 };
+        lastStructuralTest = StructuralTest.run(corpus, parameters);
+        if (!lastStructuralTest.ok) throw new Error('تعذر اختبار corpus الحالي.');
+        notify();
+        if (typeof callbacks.onExperiment === 'function') callbacks.onExperiment({
+          kind: 'structural-position-test',
+          plan: { hypothesis: lastStructuralTest.hypothesis,
+            nullHypothesis: 'تتبادل مواضع آيات ورود كل عبارة داخل كل سورة مع تثبيت عدد آيات ورودها في السورة.',
+            alternativeHypothesis: lastStructuralTest.alternative,
+            parameters: parameters,
+            selection: { candidatePhraseCount: lastStructuralTest.candidatePhraseCount, testedPhraseCount: lastStructuralTest.testedPhraseCount },
+            normalization: { algorithm: lastStructuralTest.observatoryAlgorithm },
+            multiplicity: { method: 'Benjamini-Hochberg', family: 'all-tested-phrases-selected-by-ayah-and-surah-frequency' },
+            unitOfAnalysis: lastStructuralTest.unit, seed: seed, repetitions: permutations
+          }, result: lastStructuralTest
+        });
+        out.innerHTML = '<p>العبارات المرشحة: ' + lastStructuralTest.candidatePhraseCount +
+          ' · العبارات المختبرة: ' + lastStructuralTest.testedPhraseCount +
+          (lastStructuralTest.truncated ? ' · تم تحديد عائلة الاختبار بأعلى 250 عبارة حسب عدد الآيات والسور والتكرار.' : '') +
+          ' · التبديلات: ' + permutations + ' · البذرة: ' + esc(seed) + '.</p>' +
+          '<div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>العبارة</th><th>الآيات</th><th>السور</th><th>المواضع المرصودة</th><th>المتوقع</th><th>فرق حصة الحواف</th><th>إحصاء الاختبار</th><th>حد 95% للصفر</th><th>p</th><th>q</th><th>مواضع</th></tr></thead><tbody>' +
+          (lastStructuralTest.results.map(function (x) {
+            return '<tr><td>' + esc(x.phrase) + '</td><td>' + x.ayahCount + '</td><td>' + x.surahCount +
+              '</td><td>' + x.observedPositionCounts.opening + ' / ' + x.observedPositionCounts.middle + ' / ' + x.observedPositionCounts.closing +
+              '</td><td>' + x.expectedPositionCounts.opening + ' / ' + x.expectedPositionCounts.middle + ' / ' + x.expectedPositionCounts.closing +
+              '</td><td>' + x.edgeShareDifference + '</td><td>' + x.observedStatistic + '</td><td>' + x.null95Statistic +
+              '</td><td>' + x.pValue.toExponential(3) + '</td><td>' + x.qValue.toExponential(3) +
+              '</td><td>' + candidateDetails(x.phrase) + '</td></tr>';
+          }).join('') || '<tr><td colspan="11">لا توجد عبارات تحقق حدود الاختبار.</td></tr>') +
+          '</tbody></table></div><p class="mf-muted">' + esc(lastStructuralTest.note) + '</p>';
+      } catch (error) { out.textContent = 'تعذر اختبار التوزيع الموضعي: ' + (error.message || String(error)); }
+      finally { button.disabled = false; }
+    });
     notify();
-    return { get termRelations() { return lastRelations; }, get structuralPatterns() { return lastStructural; } };
+    return { get termRelations() { return lastRelations; }, get structuralPatterns() { return lastStructural; }, get structuralPositionTest() { return lastStructuralTest; } };
   }
   return { render: render };
 }));
