@@ -11,7 +11,7 @@ async function render(content, context) {
     var H = window.MufassirHadithObservatory;
     if (!H) {
       content.innerHTML = '<h2>📜 مرصد الحديث</h2><p class="mf-note">يحمّل المحرك المحلي…</p>';
-      try { H = await loadResearchModule('MufassirHadithObservatory', 'research/hadith-observatory.js?v=20261219pwa248'); }
+      try { H = await loadResearchModule('MufassirHadithObservatory', 'research/hadith-observatory.js?v=20261219pwa249'); }
       catch (error) { content.textContent = 'تعذّر تحميل محرك الحديث المحلي: ' + (error.message || error); return; }
     }
     content.innerHTML =
@@ -101,7 +101,7 @@ async function render(content, context) {
       var term = document.getElementById('hadithQuery').value.trim();
       if (!term) { abjadOut.textContent = 'اكتب كلمة في حقل البحث أولاً.'; return; }
       try {
-        var L = window.MufassirLetterSystems || await loadResearchModule('MufassirLetterSystems', 'research/letter-systems.js?v=20261219pwa248');
+        var L = window.MufassirLetterSystems || await loadResearchModule('MufassirLetterSystems', 'research/letter-systems.js?v=20261219pwa249');
         abjadOut.textContent = JSON.stringify(H.findAbjadMatches(state.hadithCorpus, term, L, { limit: 30 }), null, 2);
       } catch (error) { abjadOut.textContent = 'تعذّر حساب النظائر: ' + (error.message || error); }
     });
