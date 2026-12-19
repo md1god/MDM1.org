@@ -855,6 +855,7 @@ test('Explorer text observatory: filters, direct verse search, relations and pos
     assert.ok(resultState.structuralPatterns && resultState.structuralPatterns.candidateCount > 0);
     assert.ok(resultState.permutation && resultState.permutation.nullModel === 'length-stratified-term-presence-shuffle');
     assert.ok(resultState.permutationPlan && resultState.permutationPlan.hypothesis === 'اختبار اقتران محدد مسبقاً');
+    assert.ok(resultState.permutationRuns.fixed && resultState.permutationRuns.length, 'both null models should remain available for comparison');
     assert.deepEqual(errors, [], 'observatory controls must not produce browser errors');
     await browser.close();
   } finally {
