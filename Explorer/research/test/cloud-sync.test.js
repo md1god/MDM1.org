@@ -346,8 +346,8 @@ test('a project created on one device appears on another device using the same G
   } finally {
     desktop.sync.disableAuto();
     mobile.sync.disableAuto();
-    desktop.restoreFetch();
     mobile.restoreFetch();
+    desktop.restoreFetch();
   }
 });
 
