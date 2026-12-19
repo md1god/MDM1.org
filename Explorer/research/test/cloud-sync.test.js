@@ -208,7 +208,10 @@ test('committing a document index triggers a sync attempt (reindex must propagat
 });
 
 test('stored device key restores automatic sync without re-entering the passphrase', async () => {
-  const data = {};
+  const data = { kv: new Map([
+    ['mufassir.providers', { id: 'mufassir.providers', updatedAt: 123, value: [{ id: 'google-main', presetId: 'google', type: 'google', baseUrl: 'https://generativelanguage.googleapis.com', model: 'gemini-2.5-flash', consentSendData: true, enabled: true, apiKey: 'never-sync-this', lastStatus: { ok: true, at: 9999999999999 }, models: ['cached-model'] }] }],
+    ['mufassir.provider', { id: 'mufassir.provider', updatedAt: 123, value: { id: 'google-main', type: 'google', baseUrl: 'https://generativelanguage.googleapis.com', model: 'gemini-2.5-flash', apiKey: 'never-sync-this' } }]
+  ]) };
   const server = { row: null, version: 0 };
   const realFetch = global.fetch;
   global.fetch = async (url, init) => {
@@ -559,6 +562,12 @@ test('an edit made while a sync is in flight survives the sync and is pushed aft
     const otherSync = Sync.create(other, auth, {});
     await otherSync.enableAuto('correct-horse-passphrase');
     assert.ok(await other.get('projects', 'late'), 'the mid-sync edit must reach the cloud and a second device');
+    const syncedProviders = await other.get('kv', 'mufassir.providers');
+    assert.equal(syncedProviders.value[0].model, 'gemini-2.5-flash', 'safe provider configuration must reach the second device');
+    assert.equal(syncedProviders.value[0].apiKey, undefined, 'API credentials must never be included in the cloud snapshot');
+    assert.equal(syncedProviders.value[0].lastStatus, undefined, 'transient connection health must not be copied to another device');
+    assert.equal(syncedProviders.value[0].models, undefined, 'provider model catalogs are refreshed locally on each device');
+    assert.equal((await other.get('kv', 'mufassir.provider')).value.id, 'google-main');
     assert.ok(v >= 1);
     sync.disableAuto(); otherSync.disableAuto();
   } finally { global.fetch = realFetch; }
