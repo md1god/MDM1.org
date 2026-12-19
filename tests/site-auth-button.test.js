@@ -1,5 +1,5 @@
 'use strict';
-/* Site-wide Google/account sign-in button (injected at deploy time on every page). */
+/* Site-wide Google/account sign-in button (injected on regular pages, not standalone Explorer). */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -10,8 +10,9 @@ const button = fs.readFileSync(path.join(ROOT, 'js', 'mdm1-auth-button.js'), 'ut
 const supabase = fs.readFileSync(path.join(ROOT, 'js', 'supabase-client.js'), 'utf8');
 const injector = fs.readFileSync(path.join(ROOT, 'scripts', 'inject_menu_and_card.py'), 'utf8');
 
-test('the deploy injector adds the sign-in button to every page once', () => {
+test('the deploy injector adds the sign-in button to regular pages but excludes Explorer', () => {
   assert.match(injector, /mdm1-auth-button\\\.js/);
+  assert.match(injector, /if not is_explorer and auth_v and not HAS_AUTH\.search\(text\)/);
   assert.match(injector, /HAS_AUTH/);
   assert.match(injector, /asset_version\(root, "js\/mdm1-auth-button\.js"\)/);
   assert.match(injector, /mdm1-auth-button\.js\?v=\{auth_v\}/);
