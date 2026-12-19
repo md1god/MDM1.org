@@ -55,7 +55,8 @@
   }
 
   function round(value) {
-    return Number(value.toFixed(6));
+    var rounded = Number(value.toFixed(6));
+    return Object.is(rounded, -0) ? 0 : rounded;
   }
 
   function benjaminiHochberg(items) {
@@ -128,8 +129,7 @@
       return item;
     }).filter(function (item) { return item.ayahCount >= minAyahs && item.surahCount >= minSurahs; })
       .sort(function (a, b) {
-        return b.ayahCount - a.ayahCount || b.surahCount - a.surahCount ||
-          b.occurrences - a.occurrences || a.phrase.localeCompare(b.phrase);
+        return b.ayahCount - a.ayahCount || b.surahCount - a.surahCount || a.phrase.localeCompare(b.phrase);
       });
     var candidatePhraseCount = candidates.length;
     var tested = candidates.slice(0, maxTests);
@@ -204,7 +204,7 @@
       parameters: { minWords: minWords, maxWords: maxWords, minAyahs: minAyahs, minSurahs: minSurahs,
         edgeRatio: edgeRatio, permutations: permutations, seed: seed, maxTests: maxTests, limit: limit },
       candidatePhraseCount: candidatePhraseCount, testedPhraseCount: prepared.length,
-      familySelection: 'أعلى العبارات بحسب عدد آيات الورود ثم عدد السور والتكرار؛ الاختيار لا يستخدم فئات المواضع.',
+      familySelection: 'أعلى العبارات بحسب عدد آيات الورود ثم عدد السور ثم ترتيب العبارة؛ الاختيار لا يستخدم المواضع أو عدد التكرارات داخل الآية.',
       truncated: candidatePhraseCount > prepared.length, results: results.slice(0, limit),
       preserved: { surahLengths: true, phrasePresenceAyahsPerSurah: true, crossPhraseCoOccurrence: true },
       statistics: 'Pearson discrepancy across opening/middle/closing counts; Monte Carlo upper-tail p-values with plus-one correction; Benjamini-Hochberg across all tested phrases.',

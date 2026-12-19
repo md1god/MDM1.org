@@ -51,11 +51,11 @@ test('Explorer UI: navigation, research controls, Quran entry, and mobile layout
     await page.waitForSelector('.mf-nav');
 
     // The structural position test runs in the real browser UI and its saved plan replays deterministically.
-    await page.addScriptTag({ path: path.join(APP, 'research', 'text-observatory.js') });
-    await page.addScriptTag({ path: path.join(APP, 'research', 'text-observatory-ui.js') });
-    await page.addScriptTag({ path: path.join(APP, 'research', 'text-observatory-structural-test.js') });
-    await page.addScriptTag({ path: path.join(APP, 'research', 'text-observatory-experiments.js') });
-    await page.addScriptTag({ path: path.join(APP, 'research', 'text-observatory-experiment-ui.js') });
+    await page.addScriptTag({ url: base + '/research/text-observatory.js' });
+    await page.addScriptTag({ url: base + '/research/text-observatory-ui.js' });
+    await page.addScriptTag({ url: base + '/research/text-observatory-structural-test.js' });
+    await page.addScriptTag({ url: base + '/research/text-observatory-experiments.js' });
+    await page.addScriptTag({ url: base + '/research/text-observatory-experiment-ui.js' });
     await page.evaluate(() => {
       localStorage.clear();
       const corpus = { ayah_count: 200, surahs: [] };
@@ -1143,7 +1143,7 @@ test('Explorer applies a new PWA version automatically after active editing ends
     await page.route('**/pwa.js*', route => {
       if (servedOldPwa) return route.continue();
       servedOldPwa = true;
-      return route.fulfill({ status: 200, contentType: 'application/javascript', body: currentPwa.replace(/20261220pwa290/g, '20261219pwa276') });
+      return route.fulfill({ status: 200, contentType: 'application/javascript', body: currentPwa.replace(/20261220pwa291/g, '20261219pwa276') });
     });
     await page.addInitScript(() => {
       const listeners = {};
@@ -1159,11 +1159,11 @@ test('Explorer applies a new PWA version automatically after active editing ends
       Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: sw });
       const realFetch = window.fetch.bind(window);
       window.fetch = (input, init) => String(input).startsWith('./VERSION')
-        ? Promise.resolve(new Response('20261220pwa290', { status: 200 }))
+        ? Promise.resolve(new Response('20261220pwa291', { status: 200 }))
         : realFetch(input, init);
       window.__emitNewController = () => {
-        sessionStorage.setItem('__fake_sw_version', '20261220pwa290');
-        sw.controller = { scriptURL: location.origin + '/sw.js?v=20261220pwa290' };
+        sessionStorage.setItem('__fake_sw_version', '20261220pwa291');
+        sw.controller = { scriptURL: location.origin + '/sw.js?v=20261220pwa291' };
         (listeners.controllerchange || []).slice().forEach(fn => fn());
       };
     });
@@ -1171,7 +1171,7 @@ test('Explorer applies a new PWA version automatically after active editing ends
     page.on('framenavigated', frame => { if (frame === page.mainFrame()) mainNavigations++; });
     await page.goto(base + '/', { waitUntil: 'networkidle' });
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-    await page.waitForFunction(() => (window.__swRegistrations || []).some(url => url.indexOf('20261220pwa290') !== -1));
+    await page.waitForFunction(() => (window.__swRegistrations || []).some(url => url.indexOf('20261220pwa291') !== -1));
     await page.evaluate(() => {
       const input = document.createElement('input');
       input.id = 'update-safety-input';
@@ -1185,11 +1185,11 @@ test('Explorer applies a new PWA version automatically after active editing ends
     const navigation = page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 10000 });
     await page.locator('#update-safety-input').evaluate(input => input.blur());
     await navigation;
-    await page.waitForFunction(() => window.MufassirPWA && window.MufassirPWA.version === '20261220pwa290');
+    await page.waitForFunction(() => window.MufassirPWA && window.MufassirPWA.version === '20261220pwa291');
     await page.waitForFunction(() => performance.getEntriesByType('navigation')[0]?.type === 'reload');
     assert.equal(await page.evaluate(() => localStorage.getItem('update-test-preserve')), 'yes', 'local user data survives the automatic reload');
     assert.equal(await page.locator('.mf-update-notice').count(), 0, 'no update prompt is shown');
-    assert.equal(await page.evaluate(() => window.MufassirPWA.version), '20261220pwa290');
+    assert.equal(await page.evaluate(() => window.MufassirPWA.version), '20261220pwa291');
     await browser.close();
   } finally {
     try { await browser.close(); } catch (error) {}

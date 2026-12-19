@@ -68,7 +68,7 @@ test('multiple-testing correction covers every tested phrase and selection is po
   const result = S.run(makeCorpus('opening'), { ...settings, maxTests: 1 });
   assert.equal(result.testedPhraseCount, 1);
   assert.equal(result.truncated, result.candidatePhraseCount > 1);
-  assert.equal(result.familySelection, 'أعلى العبارات بحسب عدد آيات الورود ثم عدد السور والتكرار؛ الاختيار لا يستخدم فئات المواضع.');
+  assert.equal(result.familySelection, 'أعلى العبارات بحسب عدد آيات الورود ثم عدد السور ثم ترتيب العبارة؛ الاختيار لا يستخدم المواضع أو عدد التكرارات داخل الآية.');
   for (const item of result.results) {
     assert.ok(item.pValue >= 1 / 200 && item.pValue <= 1);
     assert.ok(item.qValue >= item.pValue && item.qValue <= 1);
@@ -89,4 +89,26 @@ test('position categories are defined by the declared relative edge ratio', () =
   assert.equal(phrase.observedPositionCounts.opening, 20);
   assert.equal(result.unit, 'ayah-presence-by-position-within-surah');
   assert.match(result.note, /لا يثبت بنية حلقية/);
+});
+
+
+test('candidate-family selection is independent of within-ayah occurrence multiplicity', () => {
+  const phrases = ['أبجد باء', 'قمر ليل'].sort((a,b) => a.localeCompare(b));
+  const first = phrases[0], second = phrases[1];
+  const surahs = [];
+  for (let surah = 1; surah <= 5; surah++) {
+    const text = first + ' فاصل' + surah + ' ' + second + ' فاصل' + surah + ' ' + second + ' نهاية' + surah;
+    surahs.push({ number: surah, ayahs: [
+      { number: 1, text },
+      { number: 2, text: 'نص' + surah + ' مختلف' + surah },
+      { number: 3, text: 'لفظ' + surah + ' جديد' + surah }
+    ] });
+  }
+  const corpus = { ayah_count: 15, surahs };
+  const result = S.run(corpus, { minWords:2, maxWords:2, minAyahs:3, minSurahs:3,
+    permutations:99, seed:'selection-check', maxTests:1, limit:1 });
+  assert.ok(result.candidatePhraseCount >= 2);
+  assert.equal(result.testedPhraseCount,1);
+  assert.equal(result.results[0].phrase,first);
+  assert.equal(result.results[0].occurrences,5);
 });

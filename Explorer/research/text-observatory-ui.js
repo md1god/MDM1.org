@@ -250,7 +250,7 @@
         });
         out.innerHTML = '<p>العبارات المرشحة: ' + lastStructuralTest.candidatePhraseCount +
           ' · العبارات المختبرة: ' + lastStructuralTest.testedPhraseCount +
-          (lastStructuralTest.truncated ? ' · تم تحديد عائلة الاختبار بأعلى 250 عبارة حسب عدد الآيات والسور والتكرار.' : '') +
+          (lastStructuralTest.truncated ? ' · تم تحديد عائلة الاختبار بأعلى 250 عبارة حسب عدد آيات الورود وعدد السور ثم ترتيب العبارة.' : '') +
           ' · التبديلات: ' + permutations + ' · البذرة: ' + esc(seed) + '.</p>' +
           '<div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>العبارة</th><th>الآيات</th><th>السور</th><th>المواضع المرصودة</th><th>المتوقع</th><th>فرق حصة الحواف</th><th>إحصاء الاختبار</th><th>حد 95% للصفر</th><th>p</th><th>q</th><th>مواضع</th></tr></thead><tbody>' +
           (lastStructuralTest.results.map(function (x) {
