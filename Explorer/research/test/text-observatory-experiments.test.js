@@ -55,7 +55,8 @@ test('record fingerprints are deterministic and cover corpus, plan and result', 
 
 test('corpus, engine version, parameters and results alter the corresponding fingerprints', async () => {
   const original = await Registry.createRecord(base, webcrypto);
-  const changedCorpus = await Registry.createRecord({ ...base, corpusSnapshot: { surahs: [] } }, webcrypto);
+  const changedCorpusSnapshot = { surahs: [] };
+  const changedCorpus = await Registry.createRecord({ ...base, corpusSnapshot: changedCorpusSnapshot }, webcrypto);
   const changedEngine = await Registry.createRecord({ ...base, plan: { ...base.plan, engineVersion: '1.0.1' } }, webcrypto);
   const changedParameters = await Registry.createRecord({ ...base, plan: { ...base.plan, parameters: { permutations: 1999 } } }, webcrypto);
   const changedResult = await Registry.createRecord({ ...base, result: { observed: 2, pValue: 0.01, qValue: 0.02 } }, webcrypto);
@@ -63,7 +64,7 @@ test('corpus, engine version, parameters and results alter the corresponding fin
   assert.notEqual(original.planFingerprint, changedEngine.planFingerprint);
   assert.notEqual(original.planFingerprint, changedParameters.planFingerprint);
   assert.notEqual(original.resultFingerprint, changedResult.resultFingerprint);
-  assert.equal((await Registry.verifyCorpus(original, changedCorpus.corpusSnapshot, webcrypto)).matches, false);
+  assert.equal((await Registry.verifyCorpus(original, changedCorpusSnapshot, webcrypto)).matches, false);
 });
 
 test('tampered plan or result is rejected during validation', async () => {
