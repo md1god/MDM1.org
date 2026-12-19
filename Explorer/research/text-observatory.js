@@ -10,7 +10,7 @@
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var ALGORITHM = 'text-observatory-v1';
+  var ALGORITHM = 'text-observatory-v2';
   var NORMALIZATION = 'NFC; remove Arabic marks/tatweel; fold alef/hamza, alif-maqsura, waw/ya hamza, taa marbuta; lowercase; split on non-letter/digit';
   var cacheCorpus = null, cacheRows = null;
 
