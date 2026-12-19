@@ -24,6 +24,8 @@ test('imports collection metadata, matn, isnad, references, and explicit grades'
 test('flat collection JSON is supported and missing Arabic text is skipped', () => {
   const parsed = H.parseCollection({ collection: { id: 'flat', name_ar: 'مجموعة' }, hadiths: [{ hadith_number: '1', text_ar: 'نص عربي' }, { hadith_number: '2', text_en: 'English only' }] });
   assert.equal(parsed.importedCount, 1);
+  assert.equal(parsed.records[0].matnAr, '');
+  assert.equal(parsed.records[0].textAr, 'نص عربي');
   assert.equal(parsed.skippedCount, 1);
 });
 
