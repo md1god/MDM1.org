@@ -207,6 +207,15 @@
       { id: 'connectors', icon: '🔌', label: t('connectors') },
       { id: 'settings', icon: '⚙️', label: t('settings') }
     ];
+    /* Keep the current section across a safe automatic PWA reload in this tab. */
+    if (!state.sectionRestored) {
+      state.sectionRestored = true;
+      try {
+        var savedSection = sessionStorage.getItem('mufassir.activeSection');
+        if (sections.some(function (item) { return item.id === savedSection; })) state.section = savedSection;
+      } catch (e) {}
+    }
+    try { sessionStorage.setItem('mufassir.activeSection', state.section); } catch (e) {}
     var oldNav = document.querySelector('.mf-nav'), navLeft = oldNav ? oldNav.scrollLeft : 0;
     app().innerHTML =
       '<a class="mf-skip-link" href="#content">' + esc(t('skipToContent')) + '</a><header class="mf-topbar"><div class="mf-brand">' +
