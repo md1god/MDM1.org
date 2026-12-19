@@ -99,12 +99,13 @@
       var hypothesis = host.querySelector('#obsPermHypothesis').value.trim();
       var permutations = Number(host.querySelector('#obsPermRuns').value);
       var seed = host.querySelector('#obsPermSeed').value.trim();
-      var selectedTerms = [];
+      var selectedTerms = [], invalidTerm = false;
       rawTerms.forEach(function (term) {
         var tokens = O.tokenize(term);
-        if (tokens.length !== 1) throw new Error('يجب إدخال كل مفردة منفردة دون عبارات متعددة الكلمات.');
-        selectedTerms.push(tokens[0]);
+        if (tokens.length !== 1) invalidTerm = true;
+        else selectedTerms.push(tokens[0]);
       });
+      if (invalidTerm) { out.textContent = 'يجب إدخال كل مفردة منفردة دون عبارات متعددة الكلمات.'; return; }
       if (selectedTerms.length < 2 || selectedTerms.length > 40) { out.textContent = 'حدد من مفردتين إلى 40 مفردة قبل التشغيل.'; return; }
       if (new Set(selectedTerms).size !== selectedTerms.length) { out.textContent = 'توجد مفردة مكررة في القائمة؛ احذف التكرار قبل التشغيل.'; return; }
       if (!hypothesis) { out.textContent = 'اكتب الفرضية قبل التشغيل حتى تسجل ضمن خطة التحليل.'; return; }
