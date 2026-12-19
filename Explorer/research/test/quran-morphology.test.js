@@ -27,3 +27,14 @@ test('invalid corpus and incomplete CSV fail explicitly', () => {
   assert.throws(() => M.align(null,csv), /استورد/);
   assert.throws(() => M.align({surahs:[]},'surah_index,verse_index\n1,1'), /أعمدة/);
 });
+
+test('alignment does not fold unsupported script characters into Arabic letters', () => {
+  const arabicYa = String.fromCodePoint(0x064A);
+  const otherYa = String.fromCodePoint(0x06CC);
+  const sourceCsv = csv.replace('بسم,بسم', 'ف' + otherYa + ',ف' + otherYa);
+  const corpus = { surahs:[{number:1,ayahs:[{number:1,text:'ف' + arabicYa + ' اللَّهِ'}]}] };
+  const result = M.align(corpus, sourceCsv);
+  assert.equal(result.stats.matchedAyahs, 0);
+  assert.equal(result.stats.unmatchedAyahs, 1);
+  assert.equal(result.mismatches.length, 1);
+});
