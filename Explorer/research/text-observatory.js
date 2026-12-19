@@ -208,10 +208,55 @@
       minSharedAyahs: minSharedAyahs, relations: relations,
       note: 'التجاور هنا يعني ظهور اللفظين في الآية نفسها فقط؛ لا يثبت ترادفاً أو علاقة دلالية أو سببية أو قصدية. PMI وJaccard وlift مقاييس ارتباط وصفي وتتأثر بحجم العينة وانتقاء المفردات.' };
   }
+  // Positional recurrence candidates describe where phrases occur within surahs; they do not prove ring composition or thematic design.
+  function structuralPatterns(corpus, options) {
+    options = options || {};
+    var minWords = Math.max(2, Math.min(5, Number(options.minWords) || 2));
+    var maxWords = Math.max(minWords, Math.min(5, Number(options.maxWords) || 3));
+    var minAyahs = Math.max(2, Math.min(500, Number(options.minAyahs) || 3));
+    var minSurahs = Math.max(1, Math.min(114, Number(options.minSurahs) || 2));
+    var edgeRatio = Math.max(0.05, Math.min(0.4, Number(options.edgeRatio) || 0.2));
+    var limit = Math.max(1, Math.min(100, Number(options.limit) || 50));
+    var list = rows(corpus), totals = Object.create(null), indexes = Object.create(null), map = Object.create(null);
+    list.forEach(function (r) {
+      totals[r.surah] = (totals[r.surah] || 0) + 1;
+    });
+    list.forEach(function (r) {
+      var index = indexes[r.surah] || 0;
+      indexes[r.surah] = index + 1;
+      var total = totals[r.surah], relative = total > 1 ? index / (total - 1) : 0.5;
+      var position = relative <= edgeRatio ? 'opening' : relative >= 1 - edgeRatio ? 'closing' : 'middle';
+      var local = Object.create(null);
+      for (var size = minWords; size <= maxWords; size++) {
+        for (var i = 0; i + size <= r.words.length; i++) {
+          var phrase = r.words.slice(i, i + size).join(' ');
+          var item = map[phrase] || (map[phrase] = { phrase: phrase, occurrences: 0, ayahs: Object.create(null), surahs: Object.create(null), positions: { opening: 0, middle: 0, closing: 0 }, refs: [] });
+          item.occurrences++;
+          if (!local[phrase]) {
+            local[phrase] = true;
+            item.ayahs[r.surah + ':' + r.ayah] = true;
+            item.surahs[r.surah] = true;
+            item.positions[position]++;
+            if (item.refs.length < 40) item.refs.push({ ref: r.surah + ':' + r.ayah, surah: r.surah, ayah: r.ayah, position: position, relativePosition: Math.round(relative * 10000) / 10000 });
+          }
+        }
+      }
+    });
+    var candidates = Object.keys(map).map(function (key) {
+      var x = map[key];
+      return { phrase: x.phrase, occurrences: x.occurrences, ayahCount: Object.keys(x.ayahs).length,
+        surahCount: Object.keys(x.surahs).length, positionCounts: x.positions, sampleRefs: x.refs };
+    }).filter(function (x) { return x.ayahCount >= minAyahs && x.surahCount >= minSurahs; })
+      .sort(function (a, b) { return b.surahCount - a.surahCount || b.ayahCount - a.ayahCount || b.occurrences - a.occurrences || a.phrase.localeCompare(b.phrase); })
+      .slice(0, limit);
+    return { algorithm: ALGORITHM, unit: 'ayah-position-within-surah', edgeRatio: edgeRatio,
+      minAyahs: minAyahs, minSurahs: minSurahs, candidateCount: candidates.length, candidates: candidates,
+      note: 'التصنيف افتتاح/وسط/ختام وصفي مبني على موضع الآية النسبي داخل السورة وبحدود edgeRatio المعلنة. تكرار العبارة أو توزعها لا يثبت بنية حلقية أو تناظراً أو وحدة موضوعية؛ يلزم تعريف تقسيم مستقل واختبار شواهد مخالفة.' };
+  }
   function analyze(corpus, options) {
     var check = validate(corpus);
     if (!check.ok) return { ok: false, validation: check, note: 'استورد مصحفاً صالحاً أولاً.' };
     return { ok: true, algorithm: ALGORITHM, summary: summary(corpus), topWords: topWords(corpus, options), repeatedPhrases: repeatedPhrases(corpus, options), surahProfiles: surahProfiles(corpus) };
   }
-  return { ALGORITHM: ALGORITHM, NORMALIZATION: NORMALIZATION, normalize: normalize, tokenize: tokenize, validate: validate, summary: summary, topWords: topWords, searchTerm: searchTerm, distribution: distribution, repeatedPhrases: repeatedPhrases, surahProfiles: surahProfiles, termRelations: termRelations, analyze: analyze };
+  return { ALGORITHM: ALGORITHM, NORMALIZATION: NORMALIZATION, normalize: normalize, tokenize: tokenize, validate: validate, summary: summary, topWords: topWords, searchTerm: searchTerm, distribution: distribution, repeatedPhrases: repeatedPhrases, surahProfiles: surahProfiles, termRelations: termRelations, structuralPatterns: structuralPatterns, analyze: analyze };
 }));
