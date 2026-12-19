@@ -43,7 +43,7 @@
     return HURUFI_32.map(function(letter,index){
       var persian=PERSIAN_ADDITIONS.indexOf(letter)>=0;
       return {letter:letter,group:persian?'Persian additional consonant':'Arabic alphabet letter',
-        numericValue:null,position:index+1,positionIsInventoryOnly:true};
+        numericValue:null,orderAsserted:false};
     });
   }
   return {
