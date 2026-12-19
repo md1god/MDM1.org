@@ -3,52 +3,65 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>مختبر إدارة حسابات اجتماعية: تحرير وجدولة وتحليل محلي | MDM1</title>
-<meta name="description" content="مختبر يعمل داخل المتصفح لبناء منشورات بنبرتك عبر قوالب ومحرك قواعد محلي، مع اقتراح وسوم وجدول نشر تفاعلي ورسوم تحليلية على canvas دون خادم.">
+<title>استوديو منشورات الحسابات: صياغة وجدولة وتصدير محلي | MDM1</title>
+<meta name="description" content="أداة محلية داخل المتصفح لصياغة منشورات اجتماعية بنبرة وقالب محددين، مع وسوم وجدول نشر ورسوم تحليلية وتصدير للنتائج دون خادم.">
 <link rel="canonical" href="https://mdm1.org/apps/voice-feed-studio.html">
-<meta property="og:title" content="مختبر إدارة حسابات اجتماعية: تحرير وجدولة وتحليل محلي">
-<meta property="og:description" content="مختبر يعمل داخل المتصفح لبناء منشورات بنبرتك عبر قوالب ومحرك قواعد محلي، مع اقتراح وسوم وجدول نشر تفاعلي ورسوم تحليلية على canvas دون خادم.">
+<meta property="og:title" content="استوديو منشورات الحسابات: صياغة وجدولة وتصدير محلي">
+<meta property="og:description" content="أداة محلية داخل المتصفح لصياغة منشورات اجتماعية بنبرة وقالب محددين، مع وسوم وجدول نشر ورسوم تحليلية وتصدير للنتائج دون خادم.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://mdm1.org/apps/voice-feed-studio.html">
+<meta property="og:image" content="https://mdm1.org/images/apps/apps-voice-feed-studio-card.png">
+<meta name="twitter:image" content="https://mdm1.org/images/apps/apps-voice-feed-studio-card.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="https://mdm1.org/images/apps/apps-voice-feed-studio-logo.svg">
+<link rel="apple-touch-icon" href="https://mdm1.org/images/apps/apps-voice-feed-studio-logo.svg">
 <link rel="stylesheet" href="../css/global.css">
 <link rel="stylesheet" href="../css/pages.css">
-<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+<style>
+.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
 .tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
 .tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
 .tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
-.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
-.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
-.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
-.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
-.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app{display:grid;gap:16px}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}
+.app{display:grid;gap:16px}
+.app .card{padding:1.2rem}
 .app-panel{padding:16px}
 .app-panel h2{margin:0 0 10px;font-size:1.05rem;color:var(--gold-bright)}
-.app .row{flex-wrap:wrap;align-items:flex-end;gap:10px}
-.app .row>*{flex:0 1 auto;max-width:100%}
-.app .out{white-space:pre-wrap;max-height:300px;overflow:auto;line-height:1.9}
-.app .big{color:var(--gold-bright)}
+.app .row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin:.6rem 0}
+.app .row>*{flex:1 1 180px;min-width:0;max-width:100%}
+.app .row>.btn-wrap{flex:0 1 180px}
+.app .out{white-space:pre-wrap;max-height:320px;overflow:auto;line-height:1.9;word-break:break-word}
 .app canvas{width:100%;height:auto;margin-top:12px;border-radius:10px;border:1px solid var(--gold-dim);background:#0f1115;display:block}
 .app-chat{display:flex;flex-direction:column;gap:8px;min-height:120px}
-.app-msg{padding:8px 12px;border-radius:10px;max-width:90%;white-space:pre-wrap;line-height:1.8;font-size:.92rem}
+.app-msg{padding:8px 12px;border-radius:10px;max-width:92%;white-space:pre-wrap;line-height:1.8;font-size:.92rem}
 .app-msg.user{align-self:flex-start;background:rgba(245,208,97,.16);border:1px solid var(--gold-dim)}
 .app-msg.bot{align-self:flex-end;background:rgba(255,255,255,.05);border:1px solid var(--gold-dim)}
 .app-msg.system{align-self:center;color:var(--gold-dim);font-size:.82rem}
-.app-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--gold-dim)}
-.app-item span{flex:1;word-break:break-word}
+.app-item{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px dashed var(--gold-dim)}
+.app-item span{flex:1;word-break:break-word;min-width:0}
+.app-item button{margin-top:0;width:auto;min-width:72px;padding:.45rem .8rem;flex:0 0 auto}
 .app-tags{display:flex;flex-wrap:wrap;gap:8px}
-.app-tag{display:inline-flex;align-items:center;gap:6px}
-.app-tag button{padding:2px 8px;font-size:.72rem}
-.app-note{color:var(--gold-dim);font-size:.84rem;margin:10px 0 0}
-@media(max-width:600px){
-.app .row>*{flex:1 1 100%}
-.app-msg{max-width:100%}
-}</style>
-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "VoicePost", "url": "https://mdm1.org/apps/voice-feed-studio.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل يعمل التطبيق دون اتصال بالإنترنت؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، كل الحسابات والقوالب ومحرك القواعد تعمل محليًا في المتصفح، ولا يُرسل أي طلب شبكي إطلاقًا."}}, {"@type": "Question", "name": "أين تُخزَّن الوسوم وجدول النشر؟", "acceptedAnswer": {"@type": "Answer", "text": "تُخزَّن في ذاكرة المتصفح المحلية (localStorage) ضمن محاولة آمنة، وتبقى بياناتك على جهازك ولا تغادره."}}, {"@type": "Question", "name": "كيف أقترح منشورات متعددة بسرعة؟", "acceptedAnswer": {"@type": "Answer", "text": "اكتب في المحادثة «اقترح 5 منشورات» أو اضغط زر «اقترح 5 منشورات» لتوليد محتوى بقالب مختلف لكل منشور."}}, {"@type": "Question", "name": "ما وظيفة وضع الأتمتة؟", "acceptedAnswer": {"@type": "Answer", "text": "ينفّذ خطوات متتابعة محليًا: توليد منشورات، اقتراح وسوم، جدولة مواعيد، ثم تحديث الرسوم التحليلية وحفظ الحالة."}}, {"@type": "Question", "name": "هل تدعم الرسوم التحليلية حالات الجدول الفارغ؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، يعرض الرسم على canvas رسالة واضحة «لا توجد بيانات جدولة بعد» حتى تضيف أول موعد نشر."}}]}]}</script>
-  <meta property="og:image" content="https://mdm1.org/images/apps/apps-voice-feed-studio-card.png">
-  <meta name="twitter:image" content="https://mdm1.org/images/apps/apps-voice-feed-studio-card.png">
-  <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" type="image/svg+xml" href="https://mdm1.org/images/apps/apps-voice-feed-studio-logo.svg">
-  <link rel="apple-touch-icon" href="https://mdm1.org/images/apps/apps-voice-feed-studio-logo.svg">
+.app-tag{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;border:1px solid var(--gold-dim);background:rgba(201,168,76,.08)}
+.app-tag button{margin-top:0;width:auto;padding:2px 8px;font-size:.72rem;border-radius:999px}
+.app-note{color:var(--gold-dim);font-size:.84rem;margin:10px 0 0;line-height:1.7}
+.tool button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.tool button.sec:hover{background:rgba(201,168,76,.08)}
+.field-hint{display:block;font-size:.78rem;color:var(--gold-dim);margin-top:.25rem;line-height:1.6}
+.status{min-height:1.4em;margin-top:.8rem;font-size:.9rem;color:var(--gold-bright)}
+.status.err{color:#ffb3a7}
+.mini-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.mini-actions button{margin-top:0;width:auto;flex:1 1 160px}
+.en{font-size:.82em;opacity:.82;font-weight:400}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,1,1);white-space:nowrap;border:0}
+@media(max-width:700px){
+  .app .row>*{flex:1 1 100%}
+  .app-msg{max-width:100%}
+  .app-item{flex-direction:column;align-items:stretch}
+  .app-item button{width:100%}
+  .mini-actions button{flex:1 1 100%}
+}
+</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"استوديو منشورات الحسابات","url":"https://mdm1.org/apps/voice-feed-studio.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","inLanguage":"ar","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"هل يعمل التطبيق دون اتصال بالإنترنت؟","acceptedAnswer":{"@type":"Answer","text":"يعمل داخل المتصفح ويخزن بياناتك محليًا على جهازك. لا يرسل التطبيق طلبات شبكة من كوده، لكن تحميل الصفحة نفسه يعتمد على اتصالك بالموقع وملفاته."}},{"@type":"Question","name":"أين تُخزَّن الوسوم وجدول النشر؟","acceptedAnswer":{"@type":"Answer","text":"تُخزَّن في ذاكرة المتصفح المحلية (localStorage) على نفس الجهاز والمتصفح، ويمكنك حذفها بمسح بيانات الموقع أو حذف الجدول من داخل التطبيق."}},{"@type":"Question","name":"كيف أقترح منشورات متعددة بسرعة؟","acceptedAnswer":{"@type":"Answer","text":"اكتب موضوعًا ثم اضغط زر «اقترح 5 منشورات» أو اكتب في المحادثة أمرًا مثل: اقترح 5 منشورات."}},{"@type":"Question","name":"هل يمكن تصدير النتائج؟","acceptedAnswer":{"@type":"Answer","text":"نعم. يمكنك تنزيل ملف JSON يحوي العلامة والوسوم وجدول النشر والنص المُولَّد الظاهر حاليًا، كما يمكنك نسخ الملخص أو النص إلى الحافظة."}},{"@type":"Question","name":"هل يدعم التطبيق كل المنصات وقواعدها؟","acceptedAnswer":{"@type":"Answer","text":"يوفر قوالب ونبرات ووسومًا عامة قابلة للتعديل. لا يتحقق من سياسات المنصات أو حدودها الحالية تلقائيًا، لذلك راجع نص النشر قبل استخدامه."}}]}]}</script>
 <link rel="stylesheet" href="/css/contact-bar.css">
 </head>
 <body>
@@ -59,89 +72,156 @@
 </nav>
 <header class="page-hero reveal">
   <div class="page-label">MDM1 · تطبيقات مجانية</div>
-  <h1 class="page-title">VoicePost</h1>
-<p class="name-sub" style="margin:-4px 0 14px;opacity:.85;font-size:1.05rem">مختبر إدارة الحسابات الاجتماعية داخل المتصفح</p>
-  <p class="page-sub">مختبر يعمل داخل المتصفح لبناء منشورات بنبرتك عبر قوالب ومحرك قواعد محلي، مع اقتراح وسوم وجدول نشر تفاعلي ورسوم تحليلية على canvas دون خادم.</p>
+  <h1 class="page-title">استوديو منشورات الحسابات</h1>
+  <p class="name-sub" style="margin:-4px 0 14px;opacity:.85;font-size:1.05rem">Social Posts Studio <span class="en">— local draft, schedule &amp; export</span></p>
+  <p class="page-sub">صياغة مسودات منشورات بنبرة وقالب محددين، مع وسوم وجدول نشر ورسوم تحليلية وتصدير للنتائج. يعمل داخل المتصفح ويحفظ بياناتك محليًا على جهازك.</p>
 </header>
 <main class="page-content">
-<div class="tool app"><div class="card"><p>نعم، يمكنك إدارة حساباتك الاجتماعية بالكامل من داخل متصفحك دون أي خادم أو اتصال بالإنترنت. هذا المختبر تطبيق يعمل من اليمين إلى اليسار، يبني لك محتوى منشورات بنبرتك المختارة عبر قوالب جاهزة ومحرك قواعد محلي يحسب الصياغة ووسوم النشر. يخزّن وسومك وصيحاتك محليًا في متصفحك ثم يقترحها عليك حسب المنصة والموضوع. كما يوفّر جدول نشر تفاعليًا تضيف إليه المواعيد والمنصات والنصوص، ويعرض رسومًا تحليلية على canvas توضح توزّع منشوراتك بين القنوات. وتجد محادثة تفهم أوامر مثل «اقترح 5 منشورات» أو «اقترح وسوم»، إضافة إلى وضع أتمتة ينفّذ خطوات التحسين وفق قواعد محسوبة محليًا، كل ذلك بسرعة وبخصوصية كاملة لأن بياناتك لا تغادر جهازك أبدًا.</p>
+<div class="tool app"><div class="card">
+<p>أداة محلية تساعدك على تجهيز مسودات منشورات اجتماعية: اختر اسم العلامة والنبرة والمنصة، اكتب موضوعًا، ثم ولّد مسودة أو عدة مسودات. يمكنك حفظ وسوم، بناء جدول نشر، مشاهدة توزيع المنصات في رسم بياني، وتصدير نتائجك. <span class="en">Everything stays in your browser; review drafts before publishing.</span></p>
 
 <div class="app">
-  <section class="card app-panel">
-    <h2>هوية العلامة والنبرة</h2>
+  <section class="card app-panel" aria-labelledby="brandHeading">
+    <h2 id="brandHeading">هوية العلامة والنبرة <span class="en">/ Brand &amp; tone</span></h2>
     <div class="row">
-      <label for="brandName">اسم العلامة</label>
-      <input id="brandName" type="text" placeholder="مثال: متجر النخبة" />
-      <label for="toneSelect">نبرة الكتابة</label>
-      <select id="toneSelect"></select>
-      <label for="platformSelect">المنصة</label>
-      <select id="platformSelect"></select>
-    </div>
-    <p class="app-note">تُملأ القوائم تلقائيًا من محرك القواعد المحلي وتستخدم في كل الأقسام.</p>
-  </section>
-
-  <section class="card app-panel">
-    <h2>منشئ المحتوى</h2>
-    <div class="row">
-      <label for="topicInput">الموضوع</label>
-      <input id="topicInput" type="text" placeholder="مثال: إطلاق منتج جديد" />
-      <label for="templateSelect">القالب</label>
-      <select id="templateSelect"></select>
-      <button id="generateBtn">توليد منشور واحد</button>
-      <button id="generateFiveBtn" class="sec">اقترح 5 منشورات</button>
-    </div>
-    <div id="contentOut" class="out">اكتب موضوعًا ثم اضغط «توليد منشور واحد» أو «اقترح 5 منشورات».</div>
-  </section>
-
-  <section class="card app-panel">
-    <h2>الوسوم والصيحات</h2>
-    <div class="row">
-      <label for="tagInput">وسم جديد</label>
-      <input id="tagInput" type="text" placeholder="مثال: تسويق_رقمي" />
-      <button id="addTagBtn">إضافة وسم</button>
-      <button id="suggestTagsBtn" class="sec">اقترح وسوم</button>
-    </div>
-    <div id="tagsOut" class="out"></div>
-  </section>
-
-  <section class="card app-panel">
-    <h2>جدول النشر التفاعلي</h2>
-    <div class="row">
-      <label for="postDate">التاريخ والوقت</label>
-      <input id="postDate" type="datetime-local" />
-      <label for="postPlatform">منصة النشر</label>
-      <select id="postPlatform"></select>
-      <label for="postText">نص المنشور</label>
-      <input id="postText" type="text" placeholder="نص قصير للمنشور" />
-      <button id="addScheduleBtn">أضف إلى الجدول</button>
-    </div>
-    <div id="scheduleOut" class="out"></div>
-    <div class="row">
-      <button id="drawChartBtn">حدّث الرسوم التحليلية</button>
-      <button id="clearScheduleBtn" class="sec">احذف كل الجدول</button>
-    </div>
-    <canvas id="chartCanvas" width="640" height="240"></canvas>
-  </section>
-
-  <section class="card app-panel">
-    <h2>محادثة الأوامر</h2>
-    <div id="chatOut" class="out app-chat"></div>
-    <div class="row">
-      <label for="chatInput">اكتب أمرًا</label>
-      <input id="chatInput" type="text" placeholder="اقترح 5 منشورات" />
-      <button id="sendChatBtn">أرسل الأمر</button>
+      <div>
+        <label for="brandName">اسم العلامة <span class="en">(Brand)</span></label>
+        <input id="brandName" type="text" maxlength="60" placeholder="مثال: متجر النخبة" autocomplete="organization">
+        <span class="field-hint">اختياري، يظهر في المسودات إن كتبته.</span>
+      </div>
+      <div>
+        <label for="toneSelect">نبرة الكتابة <span class="en">(Tone)</span></label>
+        <select id="toneSelect"></select>
+      </div>
+      <div>
+        <label for="platformSelect">المنصة <span class="en">(Platform)</span></label>
+        <select id="platformSelect"></select>
+      </div>
     </div>
   </section>
 
-  <section class="card app-panel">
-    <h2>وضع الأتمتة</h2>
+  <section class="card app-panel" aria-labelledby="contentHeading">
+    <h2 id="contentHeading">منشئ المحتوى <span class="en">/ Content draft</span></h2>
     <div class="row">
-      <button id="runAutomationBtn">شغّل خطوات الأتمتة</button>
-      <button id="loadDemoBtn" class="sec">حمّل بيانات تجريبية</button>
+      <div>
+        <label for="topicInput">الموضوع <span class="en">(Topic)</span></label>
+        <input id="topicInput" type="text" maxlength="120" placeholder="مثال: إطلاق منتج جديد">
+        <span class="field-hint">اكتب فكرة واضحة (حتى 120 حرفًا).</span>
+      </div>
+      <div>
+        <label for="templateSelect">القالب <span class="en">(Template)</span></label>
+        <select id="templateSelect"></select>
+      </div>
     </div>
-    <div id="automationOut" class="out">لم يُشغَّل الأتمتة بعد. اضغط الزر لتنفيذ خطوات التحسين المحسوبة محليًا.</div>
+    <div class="mini-actions">
+      <button id="generateBtn" type="button">توليد منشور واحد</button>
+      <button id="generateFiveBtn" class="sec" type="button">اقترح 5 منشورات</button>
+      <button id="copyPostBtn" class="sec" type="button">نسخ النص</button>
+    </div>
+    <div id="contentOut" class="out" aria-live="polite">اكتب موضوعًا ثم اضغط «توليد منشور واحد» أو «اقترح 5 منشورات».</div>
   </section>
-</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>هل يعمل التطبيق دون اتصال بالإنترنت؟</h3><p>نعم، كل الحسابات والقوالب ومحرك القواعد تعمل محليًا في المتصفح، ولا يُرسل أي طلب شبكي إطلاقًا.</p><h3>أين تُخزَّن الوسوم وجدول النشر؟</h3><p>تُخزَّن في ذاكرة المتصفح المحلية (localStorage) ضمن محاولة آمنة، وتبقى بياناتك على جهازك ولا تغادره.</p><h3>كيف أقترح منشورات متعددة بسرعة؟</h3><p>اكتب في المحادثة «اقترح 5 منشورات» أو اضغط زر «اقترح 5 منشورات» لتوليد محتوى بقالب مختلف لكل منشور.</p><h3>ما وظيفة وضع الأتمتة؟</h3><p>ينفّذ خطوات متتابعة محليًا: توليد منشورات، اقتراح وسوم، جدولة مواعيد، ثم تحديث الرسوم التحليلية وحفظ الحالة.</p><h3>هل تدعم الرسوم التحليلية حالات الجدول الفارغ؟</h3><p>نعم، يعرض الرسم على canvas رسالة واضحة «لا توجد بيانات جدولة بعد» حتى تضيف أول موعد نشر.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+
+  <section class="card app-panel" aria-labelledby="tagsHeading">
+    <h2 id="tagsHeading">الوسوم <span class="en">/ Tags</span></h2>
+    <div class="row">
+      <div>
+        <label for="tagInput">وسم جديد <span class="en">(Tag)</span></label>
+        <input id="tagInput" type="text" maxlength="40" placeholder="مثال: تسويق_رقمي">
+        <span class="field-hint">سيُضاف الرمز # تلقائيًا عند الحاجة.</span>
+      </div>
+      <div class="btn-wrap">
+        <button id="addTagBtn" type="button">إضافة وسم</button>
+      </div>
+      <div class="btn-wrap">
+        <button id="suggestTagsBtn" class="sec" type="button">اقترح وسوم</button>
+      </div>
+    </div>
+    <div id="tagsOut" class="out" aria-live="polite"></div>
+  </section>
+
+  <section class="card app-panel" aria-labelledby="scheduleHeading">
+    <h2 id="scheduleHeading">جدول النشر <span class="en">/ Schedule</span></h2>
+    <div class="row">
+      <div>
+        <label for="postDate">التاريخ والوقت <span class="en">(Date &amp; time)</span></label>
+        <input id="postDate" type="datetime-local">
+      </div>
+      <div>
+        <label for="postPlatform">منصة النشر <span class="en">(Platform)</span></label>
+        <select id="postPlatform"></select>
+      </div>
+      <div>
+        <label for="postText">نص المنشور <span class="en">(Post text)</span></label>
+        <input id="postText" type="text" maxlength="280" placeholder="نص قصير للمنشور">
+        <span class="field-hint">حتى 280 حرفًا لملاءمة أكثر في الجدول.</span>
+      </div>
+    </div>
+    <div class="mini-actions">
+      <button id="addScheduleBtn" type="button">أضف إلى الجدول</button>
+      <button id="useDraftBtn" class="sec" type="button">استخدم المسودة الحالية</button>
+      <button id="clearScheduleBtn" class="sec" type="button">حذف كل الجدول</button>
+    </div>
+    <div id="scheduleStatus" class="status" aria-live="polite"></div>
+    <div id="scheduleOut" class="out" aria-live="polite"></div>
+    <div class="mini-actions">
+      <button id="drawChartBtn" class="sec" type="button">تحديث الرسم</button>
+    </div>
+    <canvas id="chartCanvas" width="640" height="260" role="img" aria-label="رسم بياني يوضح عدد المنشورات المجدولة حسب المنصة"></canvas>
+    <p class="app-note">الرسم يوضح عدد العناصر المجدولة حسب المنصة داخل هذا الجدول المحلي فقط.</p>
+  </section>
+
+  <section class="card app-panel" aria-labelledby="exportHeading">
+    <h2 id="exportHeading">تصدير النتائج <span class="en">/ Export</span></h2>
+    <p class="app-note" style="margin-top:0">نزّل ملف JSON يحتوي بياناتك المحلية والنتائج الظاهرة، أو انسخ ملخصًا نصيًا.</p>
+    <div class="mini-actions">
+      <button id="exportJsonBtn" type="button">تنزيل JSON</button>
+      <button id="copySummaryBtn" class="sec" type="button">نسخ الملخص</button>
+    </div>
+    <div id="exportStatus" class="status" aria-live="polite"></div>
+  </section>
+
+  <section class="card app-panel" aria-labelledby="chatHeading">
+    <h2 id="chatHeading">محادثة الأوامر <span class="en">/ Commands</span></h2>
+    <div id="chatOut" class="out app-chat" aria-live="polite" aria-label="سجل المحادثة"></div>
+    <div class="row">
+      <div>
+        <label for="chatInput">اكتب أمرًا <span class="en">(Command)</span></label>
+        <input id="chatInput" type="text" maxlength="200" placeholder="مثال: اقترح 5 منشورات">
+      </div>
+      <div class="btn-wrap">
+        <button id="sendChatBtn" type="button">إرسال</button>
+      </div>
+    </div>
+    <p class="app-note">أوامر مدعومة: «اقترح 5 منشورات»، «اقترح وسوم»، «لخّص الجدول»، «شغّل الأتمتة».</p>
+  </section>
+
+  <section class="card app-panel" aria-labelledby="automationHeading">
+    <h2 id="automationHeading">خطوات مساعدة محلية <span class="en">/ Local helpers</span></h2>
+    <div class="mini-actions">
+      <button id="runAutomationBtn" type="button">تشغيل خطوات مساعدة</button>
+      <button id="loadDemoBtn" class="sec" type="button">تحميل مثال تجريبي</button>
+    </div>
+    <div id="automationOut" class="out" aria-live="polite">لم تُشغَّل الخطوات بعد. الزر ينفّذ توليدًا وجدولة محلية داخل المتصفح فقط.</div>
+  </section>
+</div>
+</div>
+
+<div class="divider"></div>
+<section class="faq">
+  <h2 style="color:var(--gold-bright)">أسئلة شائعة</h2>
+  <h3>هل يعمل التطبيق دون اتصال بالإنترنت؟</h3>
+  <p>يعمل داخل المتصفح ويخزن بياناتك محليًا على جهازك. لا يرسل التطبيق طلبات شبكة من كوده، لكن تحميل الصفحة نفسها يعتمد على اتصالك بالموقع وملفاته.</p>
+  <h3>أين تُخزَّن الوسوم وجدول النشر؟</h3>
+  <p>تُخزَّن في ذاكرة المتصفح المحلية (localStorage) على نفس الجهاز والمتصفح، ويمكنك حذفها بمسح بيانات الموقع أو حذف الجدول من داخل التطبيق.</p>
+  <h3>كيف أقترح منشورات متعددة بسرعة؟</h3>
+  <p>اكتب موضوعًا ثم اضغط زر «اقترح 5 منشورات» أو اكتب في المحادثة أمرًا مثل: اقترح 5 منشورات.</p>
+  <h3>هل يمكن تصدير النتائج؟</h3>
+  <p>نعم. يمكنك تنزيل ملف JSON يحوي العلامة والوسوم وجدول النشر والنص المُولَّد الظاهر حاليًا، كما يمكنك نسخ الملخص أو النص إلى الحافظة.</p>
+  <h3>هل يدعم التطبيق كل المنصات وقواعدها؟</h3>
+  <p>يوفر قوالب ونبرات ووسومًا عامة قابلة للتعديل. لا يتحقق من سياسات المنصات أو حدودها الحالية تلقائيًا، لذلك راجع نص النشر قبل استخدامه.</p>
+</section>
+<p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p>
+</div>
 </main>
 <!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="error-watch-dashboard.html" style="color:var(--gold-bright);font-weight:700">لوحة مراقبة أخطاء المتصفح: التقاط وتحليل وتصدير محلي</a><span style="opacity:.75"> — التقط رسائل الخطأ والاستثناءات في متصفحك واعرضها مجمّعة بتردداتها وسياق المتصفح وسلسلة التتبع، مع فلترة وبحث…</span></li><li style="margin:.5rem 0"><a href="agent-loop-studio.html" style="color:var(--gold-bright);font-weight:700">مختبر بناء حلقة وكيل ذكي محليًا في المتصفح</a><span style="opacity:.75"> — أنشئ حلقة وكيل ذكي عبر إعداد الأدوات والحواجز، حدّد حدود الدورات وميزانية الرموز، وشغّل نموذجًا نصيًا لتتبع…</span></li><li style="margin:.5rem 0"><a href="api-spend-planner.html" style="color:var(--gold-bright);font-weight:700">أداة إدارة ميزانية واجهة برمجة التطبيقات المدفوعة للطلبات…</a><span style="opacity:.75"> — تحكم في رصيدك الافتراضي وحدود الإنفاق اليومية لكل طلب API. أضف معاملات، اختبر JSON، واحصل على سجل فوري…</span></li><li style="margin:.5rem 0"><a href="browser-agent-playground.html" style="color:var(--gold-bright);font-weight:700">محاكاة مختبر وكلاء التصفح: مقارنة عقول متعددة</a><span style="opacity:.75"> — أداة في المتصفح لمحاكاة وكلاء التصفح: أدخل مهمة، شاهد صفحة محاكاة وسجل DOM، قارن عقول متعددة، وأعد تشغيل…</span></li><li style="margin:.5rem 0"><a href="browser-image-codec-lab.html" style="color:var(--gold-bright);font-weight:700">مختبر ضغط الصور: تحويل وضغط PNG وJPEG وGIF وWebP داخل المتصفح</a><span style="opacity:.75"> — حوّل واضغط صور PNG وJPEG وGIF وWebP داخل المتصفح مع شريط جودة ومستويات جهد، واعرض نسبة التوفير وحجم الملف…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
 <footer class="page-footer">✦ MDM1 · 2026-10-17 ✦</footer>
@@ -157,31 +237,41 @@
   var TEMPLATES=['منشور قصير','منشور تعليمي','إعلان','سؤال تفاعلي','قصة نجاح'];
 
   var toneData={
-    'احترافية':{prefix:'تحليل موجز لعلامتك:',cta:'اطّلعوا على التفاصيل الكاملة.'},
-    'ودّية':{prefix:'أهلاً بكم! حديث اليوم:',cta:'شاركونا تجربتكم في التعليقات.'},
-    'حماسية':{prefix:'خبر مميز!',cta:'لا تفوّتوا الفرصة وكونوا أول المشاركين!'},
-    'تعليمية':{prefix:'درس سريع من مختبرنا:',cta:'احفظ المنشور لتعود إليه لاحقًا.'},
-    'رسمية':{prefix:'بيان موجز:',cta:'للاستفسار يمكنكم التواصل معنا.'}
+    'احترافية':{prefix:'من',cta:'للمزيد من التفاصيل، تواصلوا معنا أو تابعوا التحديثات.'},
+    'ودّية':{prefix:'أهلًا من',cta:'يسعدنا نسمع رأيكم في التعليقات.'},
+    'حماسية':{prefix:'خبر رائع من',cta:'شاركونا الحماس وكونوا جزءًا من التجربة!'},
+    'تعليمية':{prefix:'نصيحة سريعة من',cta:'احفظوا المنشور للرجوع إليه لاحقًا.'},
+    'رسمية':{prefix:'بيان من',cta:'للاستفسار، يرجى التواصل عبر القنوات الرسمية.'}
   };
 
   var templateData={
-    'منشور قصير':function(t){return t+' في سطور قليلة وعبارة واضحة.';},
-    'منشور تعليمي':function(t){return 'ثلاث خطوات عملية لتحسين '+t+': ابدأ، ثم قِس النتيجة، ثم طوّر.';},
-    'إعلان':function(t){return 'نقدّم حلًّا متكاملًا في '+t+' بجودة عالية وسعر مناسب.';},
-    'سؤال تفاعلي':function(t){return 'سؤال اليوم: ما رأيك في '+t+'؟';},
-    'قصة نجاح':function(t){return 'من تحدٍّ بسيط في '+t+' إلى نتيجة نلمسها اليوم.';}
+    'منشور قصير':function(t){return 'نتحدث اليوم عن '+t+' بشكل مختصر وواضح.';},
+    'منشور تعليمي':function(t){return 'ثلاث خطوات عملية حول '+t+': حدّد الهدف، نفّذ خطوة صغيرة، ثم راجع النتيجة.';},
+    'إعلان':function(t){return 'نشارككم تحديثًا حول '+t+'. اطلعوا على التفاصيل واختاروا ما يناسبكم.';},
+    'سؤال تفاعلي':function(t){return 'سؤال اليوم: ما رأيكم في '+t+'؟';},
+    'قصة نجاح':function(t){return 'تعلمنا من تجربة '+t+' أن التحسين التدريجي يصنع فرقًا ملموسًا.';}
   };
 
   var platformTags={
-    'انستغرام':['#تصميم_يومي','#إلهام','#ريادة_الأعمال','#محتوى_إبداعي','#ستوري'],
-    'إكس':['#تسويق_رقمي','#تقنية','#خيط_معلوماتي','#رأي_اليوم','#أخبار'],
-    'لينكدإن':['#ريادة_الأعمال','#تطوير_مهني','#قيادة','#إنتاجية','#سوق_العمل'],
-    'تيك توك':['#فيديو_قصير','#ترند','#نصائح_سريعة','#تحدي','#إبداع'],
-    'فيسبوك':['#مجتمعنا','#قصة_نجاح','#عرض_خاص','#تفاعل','#محتوى_مفيد']
+    'انستغرام':['#تصميم','#إلهام','#ريادة_الأعمال','#محتوى','#أفكار'],
+    'إكس':['#تسويق_رقمي','#تقنية','#نقاش','#رأي','#أخبار'],
+    'لينكدإن':['#ريادة_الأعمال','#تطوير_مهني','#قيادة','#إنتاجية','#عمل'],
+    'تيك توك':['#فيديو_قصير','#ترند','#نصائح','#تحدي','#إبداع'],
+    'فيسبوك':['#مجتمع','#قصة','#عرض','#تفاعل','#محتوى_مفيد']
   };
 
   var KEY='md1_lab_state_v1';
   var state={tags:[],schedule:[],brand:''};
+
+  function setStatus(id,msg,isErr){
+    var el=$(id); if(!el) return;
+    el.textContent=msg||'';
+    el.className='status'+(isErr?' err':'');
+  }
+
+  function safeText(v,max){
+    return String(v==null?'':v).replace(/\s+/g,' ').trim().slice(0,max);
+  }
 
   function load(){
     try{
@@ -189,9 +279,21 @@
       if(!r) return;
       var p=JSON.parse(r);
       if(p&&typeof p==='object'){
-        if(Array.isArray(p.tags)) state.tags=p.tags;
-        if(Array.isArray(p.schedule)) state.schedule=p.schedule;
-        if(typeof p.brand==='string') state.brand=p.brand;
+        if(Array.isArray(p.tags)){
+          state.tags=p.tags.map(function(t){return safeText(t,40);}).filter(function(t){return t && t!=='#';}).slice(0,60);
+        }
+        if(Array.isArray(p.schedule)){
+          state.schedule=p.schedule.filter(function(e){return e&&typeof e==='object';}).map(function(e){
+            return {
+              id:safeText(e.id,40)||uid(),
+              date:safeText(e.date,30),
+              raw:safeText(e.raw,30),
+              platform:PLATFORMS.indexOf(e.platform)>-1?e.platform:safeText(e.platform,30),
+              text:safeText(e.text,280)
+            };
+          }).filter(function(e){return e.date&&e.text&&e.platform;}).slice(0,200);
+        }
+        if(typeof p.brand==='string') state.brand=safeText(p.brand,60);
       }
     }catch(e){}
   }
@@ -203,61 +305,80 @@
       var o=document.createElement('option');
       o.value=v;o.textContent=v;el.appendChild(o);
     });
-    if(def) el.value=def;
+    if(def && arr.indexOf(def)>-1) el.value=def;
+  }
+
+  function brandLabel(){
+    var b=safeText($('brandName').value,60);
+    return b||'علامتكم';
   }
 
   function suggestTags(platform,topic,n,seed){
     var pool=(platformTags[platform]||[]).slice();
-    var words=String(topic||'').trim().split(/\s+/).filter(function(w){return w.length>2;}).slice(0,3);
-    words.forEach(function(w){pool.unshift('#'+w.replace(/[#\s]+/g,''));});
+    var words=safeText(topic,120).split(/\s+/).filter(function(w){return w.length>1;}).slice(0,3);
+    words.forEach(function(w){
+      var clean=w.replace(/[^\u0600-\u06FF0-9A-Za-z_]/g,'');
+      if(clean.length>1) pool.unshift('#'+clean);
+    });
     state.tags.forEach(function(t){pool.push(t);});
     var out=[],len=pool.length;
-    if(!len) return ['#عام','#محتوى','#اجتماعي'].slice(0,n);
-    var start=(seed||0)%len;
+    if(!len) return ['#محتوى','#أفكار','#تواصل'].slice(0,n);
+    var start=Math.abs(seed||0)%len;
     for(var i=0;i<len&&out.length<n;i++){
       var t=pool[(start+i)%len];
-      if(t&&out.indexOf(t)===-1) out.push(t);
+      t=safeText(t,40);
+      if(t && t.charAt(0)!=='#') t='#'+t.replace(/\s+/g,'_');
+      if(t && t!=='#' && out.indexOf(t)===-1) out.push(t);
     }
     return out;
   }
 
   function buildPost(topic,tone,platform,template,seed){
-    topic=String(topic||'').trim()||'محتوى علامتك';
+    topic=safeText(topic,120)||'موضوعكم';
     var tn=toneData[tone]||toneData['احترافية'];
     var tpl=templateData[template]||templateData['منشور قصير'];
     var tags=suggestTags(platform,topic,3,seed);
-    return tn.prefix+' '+tpl(topic)+'\n'+tn.cta+'\n'+tags.join(' ');
+    return tn.prefix+' '+brandLabel()+': '+tpl(topic)+'\n'+tn.cta+'\n'+tags.join(' ');
   }
 
   function showPosts(arr){$('contentOut').textContent=arr.join('\n\n———\n\n');}
 
   function renderTags(){
     var box=$('tagsOut');box.innerHTML='';
-    if(!state.tags.length){box.textContent='لا توجد وسوم محفوظة بعد. أضف وسمًا أو اطلب اقتراحًا.';return;}
+    if(!state.tags.length){box.textContent='لا توجد وسوم محفوظة بعد. أضف وسمًا أو استخدم «اقترح وسوم».';return;}
     var wrap=document.createElement('div');wrap.className='app-tags';
     state.tags.forEach(function(t,i){
-      var s=document.createElement('span');s.className='app-tag badge';s.textContent=t;
-      var b=document.createElement('button');b.className='sec';b.textContent='إزالة';b.id='rmTag'+i;
-      b.addEventListener('click',function(){state.tags.splice(i,1);save();renderTags();});
-      s.appendChild(b);wrap.appendChild(s);
+      var s=document.createElement('span');s.className='app-tag';
+      var txt=document.createElement('span');txt.textContent=t;
+      var b=document.createElement('button');b.type='button';b.className='sec';b.textContent='إزالة';
+      b.setAttribute('aria-label','إزالة الوسم '+t);
+      b.addEventListener('click',function(){state.tags.splice(i,1);save();renderTags();setStatus('exportStatus','');});
+      s.appendChild(txt);s.appendChild(b);wrap.appendChild(s);
     });
     box.appendChild(wrap);
   }
 
+  function formatScheduleDate(raw){
+    var v=safeText(raw,30);
+    if(!v) return '';
+    return v.replace('T',' ');
+  }
+
   function renderSchedule(){
     var box=$('scheduleOut');box.innerHTML='';
-    if(!state.schedule.length){box.textContent='الجدول فارغ. أضف منشورًا بموعد ومنصة أعلاه.';return;}
+    if(!state.schedule.length){box.textContent='الجدول فارغ. أضف منشورًا بموعد ومنصة.';return;}
     var list=state.schedule.slice().sort(function(a,b){
       return String(a.raw||a.date).localeCompare(String(b.raw||b.date));
     });
     list.forEach(function(e){
       var item=document.createElement('div');item.className='app-item';
       var span=document.createElement('span');
-      span.textContent=(e.date||'')+' • '+e.platform+' • '+e.text;
-      var b=document.createElement('button');b.className='sec';b.textContent='حذف';b.id='delTask'+e.id;
+      span.textContent=formatScheduleDate(e.raw||e.date)+' • '+e.platform+' • '+e.text;
+      var b=document.createElement('button');b.type='button';b.className='sec';b.textContent='حذف';
+      b.setAttribute('aria-label','حذف عنصر الجدول');
       b.addEventListener('click',function(){
         state.schedule=state.schedule.filter(function(x){return x.id!==e.id;});
-        save();renderSchedule();drawChart();
+        save();renderSchedule();drawChart();setStatus('scheduleStatus','تم حذف العنصر.');
       });
       item.appendChild(span);item.appendChild(b);box.appendChild(item);
     });
@@ -269,25 +390,34 @@
     var ctx=c.getContext('2d'),W=c.width,H=c.height;
     ctx.clearRect(0,0,W,H);
     ctx.fillStyle='#0f1115';ctx.fillRect(0,0,W,H);
-    ctx.strokeStyle='rgba(212,175,55,.3)';ctx.strokeRect(.5,.5,W-1,H-1);
+    ctx.strokeStyle='rgba(212,175,55,.3)';ctx.strokeRect(0.5,0.5,W-1,H-1);
     var counts={};
     state.schedule.forEach(function(e){var k=e.platform||'غير محدد';counts[k]=(counts[k]||0)+1;});
     var keys=Object.keys(counts);
+    ctx.fillStyle='#c9b26b';ctx.font='13px sans-serif';ctx.textAlign='right';
+    ctx.fillText('عدد العناصر المجدولة حسب المنصة',W-12,22);
     if(!keys.length){
       ctx.fillStyle='#c9b26b';ctx.font='16px sans-serif';ctx.textAlign='center';
-      ctx.fillText('لا توجد بيانات جدولة بعد',W/2,H/2);return;
+      ctx.fillText('لا توجد بيانات جدولة بعد',W/2,H/2+8);return;
     }
     var max=0;keys.forEach(function(k){if(counts[k]>max)max=counts[k];});
-    var pad=42,bw=(W-pad*2)/keys.length;
+    var padL=36,padR=20,padT=42,padB=42,bw=(W-padL-padR)/keys.length;
+    ctx.strokeStyle='rgba(255,255,255,.08)';
+    for(var g=0;g<=max;g++){
+      var gy=H-padB-((g/max)*(H-padT-padB));
+      ctx.beginPath();ctx.moveTo(padL,gy);ctx.lineTo(W-padR,gy);ctx.stroke();
+      ctx.fillStyle='#9aa0a6';ctx.font='11px sans-serif';ctx.textAlign='right';
+      ctx.fillText(String(g),padL-6,gy+4);
+    }
     keys.forEach(function(k,i){
-      var h=(counts[k]/max)*(H-pad*2);
-      var x=pad+i*bw+bw*0.15,y=H-pad-h,w=bw*0.7;
-      var g=ctx.createLinearGradient(0,y,0,H-pad);
-      g.addColorStop(0,'#f5d061');g.addColorStop(1,'#a8791b');
-      ctx.fillStyle=g;ctx.fillRect(x,y,w,h);
+      var h=(counts[k]/Math.max(max,1))*(H-padT-padB);
+      var x=padL+i*bw+bw*0.18,y=H-padB-h,w=bw*0.64;
+      var grad=ctx.createLinearGradient(0,y,0,H-padB);
+      grad.addColorStop(0,'#f5d061');grad.addColorStop(1,'#a8791b');
+      ctx.fillStyle=grad;ctx.fillRect(x,y,Math.max(2,w),Math.max(1,h));
       ctx.fillStyle='#e7e9ee';ctx.font='12px sans-serif';ctx.textAlign='center';
-      ctx.fillText(k,x+w/2,H-pad+18);
-      ctx.fillText(String(counts[k]),x+w/2,y-5);
+      ctx.fillText(k,x+w/2,H-padB+18);
+      ctx.fillText(String(counts[k]),x+w/2,Math.max(padT+10,y-6));
     });
   }
 
@@ -299,127 +429,243 @@
   }
 
   function generateOne(){
-    var post=buildPost($('topicInput').value,$('toneSelect').value,$('platformSelect').value,$('templateSelect').value,0);
+    var topic=safeText($('topicInput').value,120);
+    if(!topic){setStatus('exportStatus','اكتب موضوعًا أولًا لتوليد مسودة أوضح.',true);$('topicInput').focus();return;}
+    var post=buildPost(topic,$('toneSelect').value,$('platformSelect').value,$('templateSelect').value,0);
     showPosts([post]);
+    setStatus('exportStatus','تم توليد مسودة واحدة.');
   }
 
   function generateFive(){
-    var topic=$('topicInput').value,tone=$('toneSelect').value,platform=$('platformSelect').value;
+    var topic=safeText($('topicInput').value,120);
+    if(!topic){setStatus('exportStatus','اكتب موضوعًا أولًا ثم اطلب 5 مسودات.',true);$('topicInput').focus();return;}
+    var tone=$('toneSelect').value,platform=$('platformSelect').value;
     var out=[];
     for(var i=0;i<5;i++){out.push(buildPost(topic,tone,platform,TEMPLATES[i%TEMPLATES.length],i+1));}
     showPosts(out);
+    setStatus('exportStatus','تم توليد 5 مسودات. راجعها قبل الاستخدام.');
+  }
+
+  function copyText(text,okMsg){
+    if(!text){setStatus('exportStatus','لا يوجد نص للنسخ.',true);return;}
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){setStatus('exportStatus',okMsg);},function(){fallbackCopy(text,okMsg);});
+    }else{fallbackCopy(text,okMsg);}
+  }
+  function fallbackCopy(text,okMsg){
+    var ta=document.createElement('textarea');ta.value=text;ta.setAttribute('readonly','');
+    ta.style.position='absolute';ta.style.left='-9999px';document.body.appendChild(ta);
+    ta.select();ta.setSelectionRange(0,text.length);
+    var ok=false;try{ok=document.execCommand('copy');}catch(e){ok=false;}
+    document.body.removeChild(ta);
+    setStatus('exportStatus',ok?okMsg:'تعذر النسخ تلقائيًا. يمكنك تحديد النص ونسخه يدويًا.',!ok);
   }
 
   function addTag(){
-    var v=$('tagInput').value.trim();
-    if(!v){$('contentOut').textContent='اكتب وسمًا قبل الإضافة.';return;}
-    if(v.charAt(0)!=='#') v='#'+v.replace(/\s+/g,'_');
-    if(state.tags.indexOf(v)===-1) state.tags.push(v);
-    $('tagInput').value='';save();renderTags();
+    var v=safeText($('tagInput').value,40);
+    if(!v){setStatus('exportStatus','اكتب وسمًا قبل الإضافة.',true);return;}
+    v=v.replace(/^#+/,'').replace(/\s+/g,'_');
+    if(!v){setStatus('exportStatus','الوسم غير صالح.',true);return;}
+    var tag='#'+v;
+    if(state.tags.indexOf(tag)===-1){
+      if(state.tags.length>=60){setStatus('exportStatus','وصلت إلى الحد الأقصى للوسوم المحفوظة (60).',true);return;}
+      state.tags.push(tag);
+      save();renderTags();setStatus('exportStatus','تمت إضافة الوسم.');
+    }else{
+      setStatus('exportStatus','هذا الوسم موجود بالفعل.');
+    }
+    $('tagInput').value='';
   }
 
   function suggestTagsUI(){
-    var platform=$('platformSelect').value;
-    var arr=suggestTags(platform,$('topicInput').value,5,1);
-    arr.forEach(function(t){if(state.tags.indexOf(t)===-1)state.tags.push(t);});
+    var arr=suggestTags($('platformSelect').value,$('topicInput').value,5,1);
+    var added=0;
+    arr.forEach(function(t){
+      if(state.tags.indexOf(t)===-1 && state.tags.length<60){state.tags.push(t);added++;}
+    });
     save();renderTags();
-    $('contentOut').textContent='وسوم مقترحة لمنصة '+platform+':\n'+arr.join('  ');
+    $('contentOut').textContent='وسوم مقترحة لمنصة '+$('platformSelect').value+':\n'+arr.join('  ');
+    setStatus('exportStatus',added?('تمت إضافة '+added+' وسوم جديدة.'):'الوسوم المقترحة موجودة بالفعل.');
+  }
+
+  function normalizeDateInput(raw){
+    var v=safeText(raw,30);
+    if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v)) return null;
+    var d=new Date(v);
+    if(isNaN(d.getTime())) return null;
+    return {raw:v,date:v.replace('T',' '),time:d.getTime()};
   }
 
   function addSchedule(){
-    var date=$('postDate').value,platform=$('postPlatform').value,text=$('postText').value.trim();
-    if(!date||!text){$('contentOut').textContent='أدخل موعدًا ونصًّا لإضافة المنشور للجدول.';return;}
-    state.schedule.push({id:uid(),date:date.replace('T',' '),raw:date,platform:platform,text:text});
+    var dt=normalizeDateInput($('postDate').value);
+    var platform=$('postPlatform').value;
+    var text=safeText($('postText').value,280);
+    if(PLATFORMS.indexOf(platform)===-1){setStatus('scheduleStatus','اختر منصة صحيحة.',true);return;}
+    if(!dt){setStatus('scheduleStatus','أدخل تاريخًا ووقتًا صحيحين.',true);return;}
+    if(!text){setStatus('scheduleStatus','أدخل نصًا للمنشور قبل الإضافة.',true);return;}
+    if(state.schedule.length>=200){setStatus('scheduleStatus','وصلت إلى الحد الأقصى لعناصر الجدول (200).',true);return;}
+    state.schedule.push({id:uid(),date:dt.date,raw:dt.raw,platform:platform,text:text});
     save();renderSchedule();drawChart();
     $('postText').value='';
-    $('contentOut').textContent='تمت إضافة المنشور إلى جدول النشر ('+state.schedule.length+' إجمالًا).';
+    setStatus('scheduleStatus','تمت إضافة المنشور إلى الجدول ('+state.schedule.length+' عنصر).');
+  }
+
+  function useCurrentDraft(){
+    var txt=safeText($('contentOut').textContent,4000);
+    if(!txt || txt.indexOf('اكتب موضوعًا')===0 || txt.indexOf('وسوم مقترحة')===0){
+      setStatus('scheduleStatus','ولّد مسودة أولًا ثم استخدمها في الجدول.',true);return;
+    }
+    var first=txt.split('\n\n———\n\n')[0].split('\n')[0].trim().slice(0,280);
+    if(!first){setStatus('scheduleStatus','لم يتم العثور على نص مسودة صالح.',true);return;}
+    $('postText').value=first;
+    $('postPlatform').value=$('platformSelect').value;
+    setStatus('scheduleStatus','تم نسخ السطر الأول من المسودة إلى حقل نص المنشور. راجعه ثم أضفه للجدول.');
   }
 
   function normalize(s){
-    return String(s)
+    return String(s||'')
       .replace(/[٠-٩]/g,function(d){return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d));})
-      .replace(/[أإآ]/g,'ا').replace(/ى/g,'ي');
+      .replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').toLowerCase();
   }
 
   function extractNumber(s){
     var m=String(s).match(/\d+/);
     if(m){var v=parseInt(m[0],10);if(v>0&&v<=20)return v;}
-    var w={'واحد':1,'اثنين':2,'ثلاث':3,'ثلاثة':3,'اربع':4,'اربعة':4,'خمس':5,'خمسة':5,'ست':6,'ستة':6};
+    var w={'واحد':1,'واحدة':1,'اثنين':2,'اثنان':2,'ثلاث':3,'ثلاثة':3,'اربع':4,'اربعة':4,'خمس':5,'خمسة':5,'ست':6,'ستة':6,'سبع':7,'سبعة':7,'ثمان':8,'ثمانية':8,'تسع':9,'تسعة':9,'عشر':10,'عشرة':10};
     for(var k in w){if(s.indexOf(k)>-1)return w[k];}
     return 0;
   }
 
   function sendChat(){
     var inp=$('chatInput');
-    var raw=inp.value.trim();
+    var raw=safeText(inp.value,200);
     if(!raw){addMsg('system','اكتب أمرًا مثل: اقترح 5 منشورات');return;}
     addMsg('user',raw);inp.value='';
     var c=normalize(raw);
-    if(c.indexOf('اقترح')>-1&&(c.indexOf('وسم')>-1||c.indexOf('هاشتاق')>-1)){
-      var t=suggestTags($('platformSelect').value,$('topicInput').value.trim(),5,1);
-      t.forEach(function(x){if(state.tags.indexOf(x)===-1)state.tags.push(x);});
+    if(c.indexOf('اقترح')>-1&&(c.indexOf('وسم')>-1||c.indexOf('هاشتاق')>-1||c.indexOf('tag')>-1)){
+      var t=suggestTags($('platformSelect').value,$('topicInput').value,5,1);
+      var added=0;
+      t.forEach(function(x){if(state.tags.indexOf(x)===-1 && state.tags.length<60){state.tags.push(x);added++;}});
       save();renderTags();
-      addMsg('bot','وسوم مقترحة:\n'+t.join('  '));
-    }else if(c.indexOf('اقترح')>-1||c.indexOf('منشور')>-1){
+      addMsg('bot','وسوم مقترحة:\n'+t.join('  ')+(added?'\nتمت إضافة الوسوم الجديدة إلى قائمتك.':''));
+    }else if(c.indexOf('اقترح')>-1||c.indexOf('منشور')>-1||c.indexOf('post')>-1){
       var n=extractNumber(c)||5;
+      if(n>10) n=10;
       var out=[];
-      for(var i=0;i<n;i++){
-        out.push(buildPost($('topicInput').value,$('toneSelect').value,$('platformSelect').value,TEMPLATES[i%TEMPLATES.length],i+1));
-      }
+      for(var i=0;i<n;i++){out.push(buildPost($('topicInput').value,$('toneSelect').value,$('platformSelect').value,TEMPLATES[i%TEMPLATES.length],i+1));}
       showPosts(out);
-      addMsg('bot','إليك '+n+' منشورات مقترحة:\n\n'+out.join('\n\n———\n\n'));
-    }else if(c.indexOf('جدول')>-1||c.indexOf('لخص')>-1){
+      addMsg('bot','تم تجهيز '+n+' مسودات. راجعها قبل النشر.\n\n'+out.join('\n\n———\n\n'));
+    }else if(c.indexOf('جدول')>-1||c.indexOf('لخص')>-1||c.indexOf('summary')>-1){
       if(!state.schedule.length){addMsg('bot','جدول النشر فارغ حاليًا.');}
       else{
-        var lines=state.schedule.map(function(e){return e.date+' • '+e.platform+' • '+e.text;});
-        addMsg('bot','لديك '+state.schedule.length+' منشورات مجدولة:\n'+lines.join('\n'));
+        var lines=state.schedule.slice(0,20).map(function(e){return formatScheduleDate(e.raw||e.date)+' • '+e.platform+' • '+e.text;});
+        addMsg('bot','عدد العناصر المجدولة: '+state.schedule.length+'\n'+lines.join('\n')+(state.schedule.length>20?'\n...':'')); 
       }
-    }else if(c.indexOf('اتمت')>-1||c.indexOf('تحسين')>-1){
+    }else if(c.indexOf('صدر')>-1||c.indexOf('تصدير')>-1||c.indexOf('export')>-1){
+      exportJson();
+      addMsg('bot','تم تجهيز ملف التصدير (JSON) إذا سمح المتصفح بالتنزيل.');
+    }else if(c.indexOf('اتمت')>-1||c.indexOf('تحسين')>-1||c.indexOf('خطوات')>-1){
       runAutomation();
     }else{
-      addMsg('bot','أوامر متاحة: «اقترح 5 منشورات»، «اقترح وسوم»، «لخّص الجدول»، «شغّل الأتمتة».');
+      addMsg('bot','أوامر مدعومة: «اقترح 5 منشورات»، «اقترح وسوم»، «لخّص الجدول»، «صدّر النتائج»، «شغّل الخطوات المساعدة».');
     }
   }
 
   function runAutomation(){
     $('automationOut').textContent='جارٍ التنفيذ...';
     var log=[];
-    var topic=$('topicInput').value.trim()||'محتوى علامتك';
+    var topic=safeText($('topicInput').value,120)||'محتوى علامتك';
     var platform=$('platformSelect').value;
     var tone=$('toneSelect').value;
     var posts=[];
     for(var i=0;i<3;i++){posts.push(buildPost(topic,tone,platform,TEMPLATES[i%TEMPLATES.length],i+1));}
-    log.push('١) توليد ٣ منشورات محسّنة بنبرة '+tone+'.');
+    log.push('1) تم توليد 3 مسودات بنبرة '+tone+' لمنصة '+platform+'.');
     var tags=suggestTags(platform,topic,5,2);
-    tags.forEach(function(t){if(state.tags.indexOf(t)===-1)state.tags.push(t);});
-    log.push('٢) اقتراح ٥ وسوم لمنصة '+platform+' وإضافتها لمكتبتك المحلية.');
+    var added=0;
+    tags.forEach(function(t){if(state.tags.indexOf(t)===-1 && state.tags.length<60){state.tags.push(t);added++;}});
+    log.push('2) تمت معالجة 5 وسوم مقترحة (أُضيف منها '+added+' جديد).');
     var base=Date.now();
+    var scheduled=0;
     posts.forEach(function(p,idx){
+      if(state.schedule.length>=200) return;
       var d=new Date(base+(idx+1)*86400000);
       var raw=d.toISOString().slice(0,16);
-      state.schedule.push({id:uid(),date:raw.replace('T',' '),raw:raw,platform:platform,text:p.split('\n')[0].slice(0,90)});
+      state.schedule.push({id:uid(),date:raw.replace('T',' '),raw:raw,platform:platform,text:p.split('\n')[0].slice(0,280)});
+      scheduled++;
     });
-    log.push('٣) جدولة ٣ منشورات على '+platform+' خلال الأيام القادمة.');
+    log.push('3) تمت جدولة '+scheduled+' عناصر على '+platform+'.');
     save();renderTags();renderSchedule();drawChart();showPosts(posts);
-    log.push('٤) تحديث الرسوم التحليلية على canvas حسب توزّع المنصات.');
-    log.push('٥) حفظ الحالة محليًا في المتصفح دون أي اتصال.');
+    log.push('4) تم تحديث الرسم والملخص المحلي.');
+    log.push('5) تم حفظ البيانات محليًا في المتصفح (localStorage).');
     $('automationOut').textContent=log.join('\n');
-    addMsg('bot','اكتملت الأتمتة: ٣ منشورات، ٥ وسوم، و٣ مواعيد نشر.');
+    addMsg('bot','تم تنفيذ الخطوات المحلية: '+scheduled+' مسودات مجدولة، و'+added+' وسوم جديدة.');
+    setStatus('exportStatus','تم تنفيذ الخطوات المحلية.');
   }
 
   function loadDemo(){
-    state.tags=['#محتوى_إبداعي','#تسويق_رقمي','#ريادة_الأعمال'];
+    $('brandName').value='متجر النخبة';
+    state.brand='متجر النخبة';
+    $('topicInput').value='إطلاق منتج جديد';
+    state.tags=['#محتوى','#تسويق_رقمي','#ريادة_الأعمال'];
     state.schedule=[];
     var base=Date.now();
     var pl=['انستغرام','إكس','لينكدإن'];
-    var tx=['إطلاق منتج جديد','خيط عن الإنتاجية','درس في التسويق'];
+    var tx=['إطلاق منتج جديد مع عرض تعريفي','نصيحة سريعة حول الإنتاجية','درس عملي في التسويق'];
     for(var i=0;i<3;i++){
-      var d=new Date(base+i*86400000);
+      var d=new Date(base+(i+1)*86400000);
       var raw=d.toISOString().slice(0,16);
       state.schedule.push({id:uid(),date:raw.replace('T',' '),raw:raw,platform:pl[i],text:tx[i]});
     }
     save();renderTags();renderSchedule();drawChart();
-    $('automationOut').textContent='تم تحميل بيانات تجريبية: ٣ مواعيد و٣ وسوم.';
+    $('automationOut').textContent='تم تحميل مثال تجريبي محلي: اسم علامة، موضوع، 3 وسوم، و3 عناصر جدول.';
+    setStatus('scheduleStatus','تم تحميل المثال التجريبي.');
+    setStatus('exportStatus','');
+  }
+
+  function exportJson(){
+    var payload={
+      exportedAt:new Date().toISOString(),
+      app:'voice-feed-studio',
+      brand:safeText($('brandName').value,60),
+      platform:$('platformSelect').value,
+      tone:$('toneSelect').value,
+      topic:safeText($('topicInput').value,120),
+      generatedContent:$('contentOut').textContent||'',
+      tags:state.tags.slice(),
+      schedule:state.schedule.slice(),
+      note:'ملف تصدير محلي من صفحة استوديو منشورات الحسابات.'
+    };
+    var blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'});
+    var a=document.createElement('a');
+    var url=URL.createObjectURL(blob);
+    a.href=url;
+    a.download='social-posts-export.json';
+    document.body.appendChild(a);a.click();document.body.removeChild(a);
+    setTimeout(function(){URL.revokeObjectURL(url);},0);
+    setStatus('exportStatus','تم تنزيل ملف JSON.');
+  }
+
+  function copySummary(){
+    var lines=[];
+    lines.push('استوديو منشورات الحسابات — ملخص');
+    lines.push('العلامة: '+(safeText($('brandName').value,60)||'-'));
+    lines.push('المنصة: '+$('platformSelect').value);
+    lines.push('النبرة: '+$('toneSelect').value);
+    lines.push('الموضوع: '+(safeText($('topicInput').value,120)||'-'));
+    lines.push('عدد الوسوم: '+state.tags.length);
+    lines.push('عدد عناصر الجدول: '+state.schedule.length);
+    if(state.tags.length) lines.push('الوسوم: '+state.tags.join(' '));
+    if(state.schedule.length){
+      lines.push('الجدول:');
+      state.schedule.slice(0,20).forEach(function(e){lines.push('- '+formatScheduleDate(e.raw||e.date)+' | '+e.platform+' | '+e.text);});
+      if(state.schedule.length>20) lines.push('- ...');
+    }
+    var gen=safeText($('contentOut').textContent,4000);
+    if(gen && gen.indexOf('اكتب موضوعًا')!==0){
+      lines.push('النص الحالي:');
+      lines.push($('contentOut').textContent);
+    }
+    copyText(lines.join('\n'),'تم نسخ الملخص.');
   }
 
   function init(){
@@ -430,25 +676,32 @@
     load();
     $('brandName').value=state.brand||'';
     renderTags();renderSchedule();drawChart();
-    $('postDate').value=new Date(Date.now()+3600000).toISOString().slice(0,16);
+    var nextHour=new Date(Date.now()+3600000);
+    nextHour.setMinutes(0,0,0);
+    $('postDate').value=new Date(nextHour.getTime()-nextHour.getTimezoneOffset()*60000).toISOString().slice(0,16);
 
     $('generateBtn').addEventListener('click',generateOne);
     $('generateFiveBtn').addEventListener('click',generateFive);
+    $('copyPostBtn').addEventListener('click',function(){copyText($('contentOut').textContent,'تم نسخ النص.');});
     $('addTagBtn').addEventListener('click',addTag);
+    $('tagInput').addEventListener('keydown',function(ev){if(ev.key==='Enter'){ev.preventDefault();addTag();}});
     $('suggestTagsBtn').addEventListener('click',suggestTagsUI);
     $('addScheduleBtn').addEventListener('click',addSchedule);
-    $('drawChartBtn').addEventListener('click',function(){
-      drawChart();$('contentOut').textContent='تم تحديث الرسم التحليلي حسب الجدول الحالي.';
-    });
+    $('useDraftBtn').addEventListener('click',useCurrentDraft);
+    $('drawChartBtn').addEventListener('click',function(){drawChart();setStatus('scheduleStatus','تم تحديث الرسم.');});
     $('clearScheduleBtn').addEventListener('click',function(){
+      if(!state.schedule.length){setStatus('scheduleStatus','الجدول فارغ بالفعل.');return;}
+      if(!window.confirm('هل تريد حذف كل عناصر جدول النشر المحفوظة محليًا؟')) return;
       state.schedule=[];save();renderSchedule();drawChart();
-      $('contentOut').textContent='تم حذف كل مواعيد الجدول.';
+      setStatus('scheduleStatus','تم حذف كل عناصر الجدول.');
     });
     $('sendChatBtn').addEventListener('click',sendChat);
     $('chatInput').addEventListener('keydown',function(ev){if(ev.key==='Enter'){ev.preventDefault();sendChat();}});
     $('runAutomationBtn').addEventListener('click',runAutomation);
     $('loadDemoBtn').addEventListener('click',loadDemo);
-    $('brandName').addEventListener('input',function(){state.brand=$('brandName').value;save();});
+    $('brandName').addEventListener('input',function(){state.brand=safeText($('brandName').value,60);save();});
+    $('exportJsonBtn').addEventListener('click',exportJson);
+    $('copySummaryBtn').addEventListener('click',copySummary);
 
     addMsg('system','مرحبًا! اكتب أمرًا مثل: اقترح 5 منشورات');
   }
