@@ -282,7 +282,17 @@
       if (ctx.state === 'suspended') { var resumed = ctx.resume(); if (resumed && resumed.catch) resumed.catch(function () {}); }
     }
     function detach() { if (node) { try { if (node.__elementSource) node.disconnect(analyser); else node.disconnect(); } catch (e) {} node = null; } if (stream && stream.__ownTracks) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
-    function begin(text) { frames = []; started = 0; last = null; fluxHist = []; lastOnset = -1; prevSpec = null; label = text || ''; lastSummary = null; $('rsAgentOut').textContent = ''; g.fillStyle = '#030303'; g.fillRect(0, 0, W, H); }
+    function begin(text) {
+      frames = []; started = 0; last = null; tick = 0; lastFrameAt = 0;
+      fluxHist = []; lastOnset = -1; prevSpec = null; label = text || ''; lastSummary = null;
+      $('rsAgentOut').textContent = '';
+      if (typeof grains !== 'undefined') grains.forEach(function (grain) { grain.x = grain.x0; grain.y = grain.y0; });
+      if (typeof bubbles !== 'undefined') bubbles.length = 0;
+      if (typeof flashes !== 'undefined') flashes.length = 0;
+      if (typeof bandE !== 'undefined') bandE.fill(0);
+      if (typeof fieldGrid !== 'undefined') fieldGrid.fill(0);
+      g.fillStyle = '#030303'; g.fillRect(0, 0, W, H);
+    }
     function attachStream(s, own, text, fromPlayer) {
       ensure(); detach(); begin(text); usingPlayer = !!fromPlayer; stream = s;
       if (own) stream.__ownTracks = true;
@@ -362,8 +372,9 @@
     var BANDS = 14, grains = [], bubbles = [], bandE = new Float32Array(BANDS), i0;
     var FIELD_COLS = 32, FIELD_ROWS = 16, fieldGrid = new Float32Array((FIELD_COLS + 1) * (FIELD_ROWS + 1));
     for (i0 = 0; i0 < grainCountFor(coarsePointer); i0++) grains.push({
-      x: Math.random(), y: Math.random(), o: (Math.random() - 0.5) * 36, phase: Math.random() * 6.2832
+      x: Math.random(), y: Math.random(), x0: 0, y0: 0, o: (Math.random() - 0.5) * 36, phase: Math.random() * 6.2832
     });
+    grains.forEach(function (grain) { grain.x0 = grain.x; grain.y0 = grain.y; });
     function buildFieldGrid() {
       var stride = FIELD_COLS + 1, p = 0;
       for (var y = 0; y <= FIELD_ROWS; y++) for (var x = 0; x <= FIELD_COLS; x++) {
