@@ -113,3 +113,21 @@ test('resonance: alignLetter uses ayah timing only when it matches the audio len
   assert.equal(R.alignLetter(null, ayahs, 1, 40).mode, 'proportional');
   assert.equal(R.alignLetter(null, [], 1, 40).letter, null);
 });
+
+
+test('resonance render budget is lower on touch devices and bounded on desktop', () => {
+  assert.ok(R.renderIntervalMs(true) > R.renderIntervalMs(false));
+  assert.equal(R.grainCountFor(true), 360);
+  assert.equal(R.grainCountFor(false), 620);
+  assert.ok(R.grainCountFor(true) < 1400);
+});
+
+test('resonance cached field grid samples corners and interpolates smoothly', () => {
+  const grid = new Float32Array([0, 10, 20, 30]);
+  assert.equal(R.sampleGrid(grid, 1, 1, 0, 0), 0);
+  assert.equal(R.sampleGrid(grid, 1, 1, 1, 0), 10);
+  assert.equal(R.sampleGrid(grid, 1, 1, 0, 1), 20);
+  assert.equal(R.sampleGrid(grid, 1, 1, 1, 1), 30);
+  assert.equal(R.sampleGrid(grid, 1, 1, 0.5, 0.5), 15);
+  assert.equal(R.sampleGrid(grid, 1, 1, -2, 3), 20);
+});

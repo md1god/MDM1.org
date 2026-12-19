@@ -946,3 +946,131 @@ test('Explorer UI: hadith corpus imports locally, preserves grades, and exposes 
     server.kill();
   }
 });
+
+
+test('Explorer sound visualizers switch cleanly and stay idle without an audio source', { timeout: 90000 }, async (t) => {
+  if (!canResolve('playwright')) { t.skip('playwright is not installed; run npm install and npx playwright install chromium'); return; }
+  let chromium;
+  try { chromium = require('playwright').chromium; } catch (error) { t.skip('Playwright could not be loaded: ' + error.message); return; }
+  let browser;
+  try { browser = await chromium.launch({ headless: process.env.PW_HEADED !== '1' }); }
+  catch (error) { t.skip('Chromium is not installed: ' + error.message); return; }
+  const { server, base } = await startServer();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto(base + '/', { waitUntil: 'networkidle' });
+    await page.addScriptTag({ url: base + '/research/resonance.js' });
+    const result = await page.evaluate(() => {
+      const originalRaf = window.requestAnimationFrame;
+      const originalCancel = window.cancelAnimationFrame;
+      let scheduled = 0;
+      window.requestAnimationFrame = () => { scheduled++; return scheduled; };
+      window.cancelAnimationFrame = () => {};
+      const host = document.createElement('div');
+      document.body.appendChild(host);
+      window.MufassirResonance.mount(host, 'cymatics', {});
+      const cymaticsMounted = !!host.querySelector('#rsCanvas');
+      window.MufassirResonance.stop();
+      window.MufassirResonance.mount(host, 'sono', {});
+      const sonoMounted = !!host.querySelector('#rsCanvas');
+      window.MufassirResonance.stop();
+      host.remove();
+      window.requestAnimationFrame = originalRaf;
+      window.cancelAnimationFrame = originalCancel;
+      return { cymaticsMounted, sonoMounted, scheduled };
+    });
+    assert.equal(result.cymaticsMounted, true);
+    assert.equal(result.sonoMounted, true);
+    assert.equal(result.scheduled, 0, 'visualizer must not run an animation loop before an audio source is attached');
+    assert.deepEqual(errors, []);
+    await browser.close();
+  } finally {
+    try { await browser.close(); } catch (error) {}
+    server.kill();
+  }
+});
+
+
+test('Explorer resumes an explicitly analyzed recitation when switching sound visualizers', { timeout: 90000 }, async (t) => {
+  if (!canResolve('playwright')) { t.skip('playwright is not installed; run npm install and npx playwright install chromium'); return; }
+  let chromium;
+  try { chromium = require('playwright').chromium; } catch (error) { t.skip('Playwright could not be loaded: ' + error.message); return; }
+  let browser;
+  try { browser = await chromium.launch({ headless: process.env.PW_HEADED !== '1' }); }
+  catch (error) { t.skip('Chromium is not installed: ' + error.message); return; }
+  const { server, base } = await startServer();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto(base + '/', { waitUntil: 'networkidle' });
+    await page.addScriptTag({ url: base + '/research/resonance.js' });
+    const result = await page.evaluate(() => {
+      const oldContext = window.AudioContext;
+      const oldRaf = window.requestAnimationFrame;
+      const oldCancel = window.cancelAnimationFrame;
+      let captures = 0, scheduled = 0;
+      window.AudioContext = class {
+        constructor() { this.state = 'running'; this.currentTime = 1; this.sampleRate = 44100; }
+        createAnalyser() {
+          return { fftSize: 4096, frequencyBinCount: 2048, smoothingTimeConstant: 0.3,
+            getFloatTimeDomainData: data => data.fill(0),
+            getByteFrequencyData: data => data.fill(0),
+            getFloatFrequencyData: data => data.fill(-100) };
+        }
+        createMediaStreamSource() { return { connect() {}, disconnect() {} }; }
+        createMediaElementSource() { return { connect() {}, disconnect() {} }; }
+        resume() { return Promise.resolve(); }
+      };
+      window.requestAnimationFrame = () => ++scheduled;
+      window.cancelAnimationFrame = () => {};
+      const handlers = {};
+      const player = {
+        crossOrigin: 'anonymous', currentSrc: 'https://audio.example/surah-001.mp3',
+        src: 'https://audio.example/surah-001.mp3', paused: false, readyState: 4,
+        captureStream() { captures++; return { getAudioTracks: () => [{ readyState: 'live' }] }; },
+        addEventListener(type, fn) { (handlers[type] || (handlers[type] = [])).push(fn); },
+        removeEventListener(type, fn) { handlers[type] = (handlers[type] || []).filter(item => item !== fn); },
+        emit(type) { (handlers[type] || []).slice().forEach(fn => fn()); }
+      };
+      const host = document.createElement('div');
+      document.body.appendChild(host);
+      let playerVisible = false;
+      const opts = {
+        surahs: ['سورة اختبار'],
+        playerElement: () => playerVisible ? player : null,
+        playerLabel: () => 'سورة تجريبية',
+        playRecitation: () => { playerVisible = true; },
+        letterAt: () => null
+      };
+      window.MufassirResonance.mount(host, 'cymatics', opts);
+      host.querySelector('#rsRecite').click();
+      const firstAttached = scheduled === 1;
+      window.MufassirResonance.stop();
+      window.MufassirResonance.mount(host, 'sono', opts);
+      const resumed = scheduled === 2;
+      const reusedCapture = captures === 1;
+      player.currentSrc = player.src = 'https://audio.example/surah-002.mp3';
+      player.emit('loadstart');
+      player.emit('playing');
+      window.MufassirResonance.stop();
+      host.remove();
+      window.AudioContext = oldContext;
+      window.requestAnimationFrame = oldRaf;
+      window.cancelAnimationFrame = oldCancel;
+      return { firstAttached, resumed, reusedCapture, captures, scheduled };
+    });
+    assert.equal(result.firstAttached, true, 'the explicit analyze action attaches the first audio stream');
+    assert.equal(result.resumed, true, 'switching screens reattaches the currently playing recitation');
+    assert.equal(result.reusedCapture, true, 'the same live capture stream is reused instead of recapturing');
+    assert.equal(result.captures, 1);
+    assert.equal(result.scheduled, 2);
+    assert.deepEqual(errors, []);
+    await browser.close();
+  } finally {
+    try { await browser.close(); } catch (error) {}
+    server.kill();
+  }
+});
