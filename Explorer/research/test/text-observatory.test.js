@@ -21,6 +21,14 @@ test('normalization is explicit, repeatable, and does not mutate source text', (
   assert.equal(O.normalize('إِنَّ ٱللَّهَ'), O.normalize('ان الله'));
 });
 
+test('normalization preserves letters outside the declared Arabic folding rules', () => {
+  const outsideAlphabet = String.fromCodePoint(0x6CC);
+  assert.equal(O.normalize('ى'), 'ي');
+  assert.equal(O.normalize(outsideAlphabet), outsideAlphabet);
+  assert.notEqual(O.normalize(outsideAlphabet), 'ي');
+  assert.deepEqual(O.tokenize(outsideAlphabet), [outsideAlphabet]);
+});
+
 test('summary and top-word counts are corpus-derived with distinct ayah/surah coverage', () => {
   const s = O.summary(corpus);
   assert.equal(s.ayahCount, 4);
