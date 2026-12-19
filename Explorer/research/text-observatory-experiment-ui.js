@@ -1,10 +1,10 @@
 /* Explorer experiment ledger UI — loaded only when the Text Observatory opens. */
 (function (root, factory) {
   'use strict';
-  var api = factory();
+  var api = factory(root);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.MufassirExperimentUI = api;
-}(typeof self !== 'undefined' ? self : this, function () {
+}(typeof self !== 'undefined' ? self : this, function (root) {
   'use strict';
 
   function esc(value) {

@@ -109,6 +109,6 @@ test('candidate-family selection is independent of within-ayah occurrence multip
     permutations:99, seed:'selection-check', maxTests:1, limit:1 });
   assert.ok(result.candidatePhraseCount >= 2);
   assert.equal(result.testedPhraseCount,1);
-  assert.equal(result.results[0].phrase,first);
+  assert.equal(result.results[0].phrase,O.tokenize(first).join(' '));
   assert.equal(result.results[0].occurrences,5);
 });
