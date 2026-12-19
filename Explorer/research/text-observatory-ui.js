@@ -105,11 +105,6 @@
       finally { button.disabled = false; }
     });
     notify();
-        } catch (error) { out.textContent = 'تعذر تحليل المواضع: ' + (error.message || String(error)); }
-        finally { button.disabled = false; }
-      }, 0);
-    });
-    notify();
     return { get termRelations() { return lastRelations; }, get structuralPatterns() { return lastStructural; } };
   }
   return { render: render };
