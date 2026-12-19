@@ -31,8 +31,7 @@
     // strip Quranic marks, harakat, tatweel, superscript alef for matching copy
     s = s.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\uFEFF]/g, '');
     s = s.replace(/[\u0622\u0623\u0625\u0671\u0672\u0673\u0675]/g, '\u0627'); // alef variants -> alef
-    s = s.replace(/[\u0649\u06CC]/g, '\u064A'); // alef maqsura / farsi yeh -> yeh
-    s = s.replace(/[\u06A9]/g, '\u0643'); // farsi kaf -> arabic kaf
+    s = s.replace(/\u0649/g, '\u064A'); // Arabic alif maqsura -> Arabic yeh
     s = s.replace(/[\u0624]/g, '\u0648'); // waw hamza -> waw
     s = s.replace(/[\u0626]/g, '\u064A'); // yeh hamza -> yeh
     s = s.replace(/[\u0629]/g, '\u0647'); // teh marbuta -> heh

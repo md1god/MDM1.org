@@ -37,6 +37,16 @@ test('search ignores Arabic diacritics without changing stored text', () => {
   assert.equal(r[0].ayah_number, 1);
   assert.match(r[0].text, /بِسْمِ/);
 });
+test('Quran search does not transliterate letters outside Arabic normalization rules', () => {
+  const outsideYa = String.fromCodePoint(0x06CC);
+  const outsideKaf = String.fromCodePoint(0x06A9);
+  const c = corpus();
+  c.surahs[0].ayahs[1].text = outsideYa + 'عبارةنادرةجدا ' + outsideKaf + 'لمةنادرةجدا';
+  assert.equal(Quran.search(c, 'يعبارةنادرةجدا', 10).length, 0);
+  assert.equal(Quran.search(c, 'كلمةنادرةجدا', 10).length, 0);
+  assert.equal(Quran.search(c, outsideYa + 'عبارةنادرةجدا', 10).length, 1);
+});
+
 test('search returns exact phrase before partial matches', () => {
   const c = corpus();
   const r = Quran.search(c, 'ذلك الكتاب لا ريب فيه', 10);

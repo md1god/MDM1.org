@@ -8,7 +8,7 @@
     return String(text == null ? '' : text).normalize('NFC')
       .replace(/[ؐ-ًؚ-ٰٟۖ-ۭـ﻿]/g, '')
       .replace(/[آأإٱٲٳٵ]/g, 'ا')
-      .replace(/[ىی]/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/ة/g, 'ه')
+      .replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/ة/g, 'ه')
       .toLowerCase().replace(/\s+/g, ' ').trim();
   }
   function words(s) { return norm(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean); }
