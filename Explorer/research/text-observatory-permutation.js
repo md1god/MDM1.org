@@ -184,6 +184,16 @@
 
     var rowMarginsPreserved = rowSets.every(function (set, index) { return set.size === matrix[index].length; });
     var columnMarginsPreserved = columnRows.every(function (set, index) { return set.size === matrix.reduce(function (sum, row) { return sum + (row.indexOf(index) >= 0 ? 1 : 0); }, 0); });
+    var pairCountsConsistent = true;
+    for (var checkA = 0; checkA < termCount && pairCountsConsistent; checkA++) {
+      for (var checkB = checkA + 1; checkB < termCount; checkB++) {
+        var actualShared = 0;
+        var checkSmaller = columnRows[checkA].size <= columnRows[checkB].size ? columnRows[checkA] : columnRows[checkB];
+        var checkOther = checkSmaller === columnRows[checkA] ? columnRows[checkB] : columnRows[checkA];
+        checkSmaller.forEach(function (row) { if (checkOther.has(row)) actualShared++; });
+        if (actualShared !== pairCounts[checkA][checkB]) { pairCountsConsistent = false; break; }
+      }
+    }
     return { ok: true, algorithm: ALGORITHM, nullModel: 'fixed-margins-bipartite-switch-chain', unit: 'ayah-term-presence',
       ayahCount: ayahCount, candidateTermCount: termCount, testedPairCount: results.length,
       hypothesis: String(options.hypothesis || 'هل يزيد التشارك بين المفردات المحددة على المتوقع في نموذج الهوامش الثابتة؟').slice(0, 500),
@@ -193,7 +203,7 @@
         permutations: permutations, seed: seed, burnInAttempts: burnInAttempts, attemptsPerDraw: attemptsPerDraw },
       diagnostics: { edgeCount: edgeCount, attemptedSwaps: attemptedSwaps, acceptedSwaps: acceptedSwaps,
         acceptanceRate: attemptedSwaps ? Number((acceptedSwaps / attemptedSwaps).toFixed(6)) : 0,
-        rowMarginsPreserved: rowMarginsPreserved, columnMarginsPreserved: columnMarginsPreserved,
+        rowMarginsPreserved: rowMarginsPreserved, columnMarginsPreserved: columnMarginsPreserved, pairCountsConsistent: pairCountsConsistent,
         mixingWarning: acceptedSwaps < Math.max(10, permutations) },
       results: results,
       statistics: 'One-sided empirical upper-tail test; plus-one correction; Benjamini-Hochberg across every selected term pair.',
