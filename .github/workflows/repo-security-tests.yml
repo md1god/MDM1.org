@@ -39,6 +39,7 @@ jobs:
           tests/security-headers-worker.test.js
           tests/office-csp.test.js
           tests/explorer-menu-csp.test.js
+          tests/site-auth-button.test.js
           tests/translate-consent.test.js
           tests/privacy-assets.test.js
           tests/privacy-fingerprint.test.js
