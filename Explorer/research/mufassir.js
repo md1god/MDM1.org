@@ -1430,7 +1430,7 @@
 
   async function renderHadithObservatory(content) {
     var UI = window.MufassirHadithUI;
-    if (!UI) UI = await loadResearchModule('MufassirHadithUI', 'research/hadith-observatory-ui.js?v=20261219pwa256');
+    if (!UI) UI = await loadResearchModule('MufassirHadithUI', 'research/hadith-observatory-ui.js?v=20261219pwa257');
     return UI.render(content, { state: state, loadResearchModule: loadResearchModule, on: on });
   }
 
@@ -1438,11 +1438,11 @@
   async function renderTextObservatory(content) {
     var O = window.MufassirTextObservatory;
     if (!window.MufassirLetterTraditions) {
-      try { await loadResearchModule('MufassirLetterTraditions', 'research/letter-traditions.js?v=20261219pwa256'); }
+      try { await loadResearchModule('MufassirLetterTraditions', 'research/letter-traditions.js?v=20261219pwa257'); }
       catch (error) { console.warn('Letter traditions module unavailable', error); }
     }
     if (!window.MufassirLetterSystems) {
-      try { await loadResearchModule('MufassirLetterSystems', 'research/letter-systems.js?v=20261219pwa256'); }
+      try { await loadResearchModule('MufassirLetterSystems', 'research/letter-systems.js?v=20261219pwa257'); }
       catch (error) { console.warn('Letter systems module unavailable', error); }
     }
     content.innerHTML = '<h2>🔎 مرصد النص</h2><p class="mf-note">تحليل محلي حتمي للمصحف المستورد: تكرار المفردات والعبارات، انتشارها بين السور، ومؤشرات بنيوية. لا يستخدم نموذجاً ولا يفسّر المعاني. كل رقم قابل لإعادة الحساب من النص نفسه.</p><div id="textObsBody" class="mf-muted">جارٍ فحص المصحف المحلي…</div>';
@@ -1465,23 +1465,87 @@
     var traditionMarkup = Traditions ? '<div class="mf-card"><h3>مقارنة أبجد المشرقي والمغربي — الحروف العربية الـ28</h3><p class="mf-muted">تعرض هذه الوحدة الحروف العربية الـ28 فقط، وتقارن القيم المنشورة في الجدولين دون توسيع الأبجدية.</p><div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>الحرف</th><th>المشرقي</th><th>المغربي</th><th>الاختلاف</th></tr></thead><tbody>' + Traditions.compareTables().map(function(x){return '<tr><td>'+x.letter+'</td><td>'+x.mashriqi+'</td><td>'+x.maghribi+'</td><td>'+(x.changed?'نعم':'—')+'</td></tr>';}).join('') + '</tbody></table></div><label>قارن كلمة عربية بالنظامين<input id="abjadTraditionTerm" type="search" maxlength="100" value="محمد" /></label><button class="mf-btn" id="abjadTraditionRun" type="button">قارن القيم</button><pre id="abjadTraditionOut" class="mf-muted" aria-live="polite">المتوقع لكلمة محمد: 92 في الجدولين.</pre><p class="mf-muted">المصدر: Alain George (2009), <a href="https://doi.org/10.3366/E146535910900059X" target="_blank" rel="noopener noreferrer">Calligraphy, Colour and Light in the Blue Qur’an</a>.</p></div>' : '<div class="mf-card"><p class="mf-warn">وحدة مقارنة تقاليد الحروف غير محمّلة.</p></div>';
     var letterSystemsMarkup = Letters ? '<div class="mf-card"><h3>مختبر الحروف والأنظمة العددية — أبجد والأوفاق</h3><p class="mf-muted">حساب محلي وفق جدول أبجد المشرقي المعلن. يعرض قيم الحروف والتصادمات العددية، ويدقق المربعات رياضياً؛ لا يستنتج معنى أو غيباً من الأرقام.</p><label>اسم أو كلمة<input id="abjadTerm" type="search" maxlength="100" value="محمد" /></label><div class="mf-row-actions"><button class="mf-btn primary" id="abjadRun" type="button">احسب وافحص النظائر العددية</button></div><pre id="abjadOut" class="mf-muted" aria-live="polite">القيمة الافتراضية لمحمد وفق الجدول: 92.</pre><label>عدد تجارب المقارنة العشوائية (50–5000)<input id="abjadNullRuns" type="number" min="50" max="5000" step="50" value="500" /></label><button class="mf-btn" id="abjadNullRun" type="button">اختبر التصادمات بنموذج عشوائي</button><pre id="abjadNullOut" class="mf-muted" aria-live="polite">لا توجد تجربة بعد. يستخدم الاختبار بذرة ثابتة قابلة لإعادة الإنتاج.</pre><hr /><h4>مدقق المربع العددي</h4><label>أدخل صفاً في كل سطر وافصل الخانات بمسافات أو فواصل<textarea id="abjadSquare" rows="3">8 1 6&#10;3 5 7&#10;4 9 2</textarea></label><button class="mf-btn" id="abjadSquareRun" type="button">افحص المربع</button><pre id="abjadSquareOut" class="mf-muted" aria-live="polite">مثال 3×3: مجموع كل صف وعمود وقطر = 15.</pre></div>' : '<div class="mf-card"><p class="mf-warn">وحدة مختبر الحروف غير محمّلة.</p></div>';
     var metrics = O.summary(corpus);
-    var words = O.topWords(corpus, { limit: 25, minLength: 2 });
-    var phrases = O.repeatedPhrases(corpus, { minWords: 2, maxWords: 4, minAyahs: 2, minSurahs: 2, limit: 30 });
+    var words = O.topWords(corpus, { limit: 100, minLength: 2 });
+    var phrases = O.repeatedPhrases(corpus, { minWords: 2, maxWords: 4, minAyahs: 2, minSurahs: 2, limit: 100 });
     var profiles = O.surahProfiles(corpus);
+    var lastRelations = null, lastStructural = null;
     function wordRows(items) {
-      return items.map(function (x) { return '<tr><td>' + esc(x.term) + '</td><td>' + x.occurrences + '</td><td>' + x.ayahCount + '</td><td>' + x.surahCount + '</td><td>' + esc(x.sampleRefs.join('، ')) + '</td></tr>'; }).join('');
+      return items.map(function (x) { return '<tr><td>' + esc(x.term) + '</td><td>' + x.occurrences + '</td><td>' + x.ayahCount + '</td><td>' + x.surahCount + '</td><td>' + esc(x.sampleRefs.join('، ')) + '</td><td><button class="mf-btn mf-observe-link" type="button" data-obs-candidate="' + esc(x.term) + '">مواضع</button></td></tr>'; }).join('');
     }
     function phraseRows(items) {
-      return items.map(function (x) { return '<tr><td>' + esc(x.phrase) + '</td><td>' + x.occurrences + '</td><td>' + x.ayahCount + '</td><td>' + x.surahCount + '</td><td>' + esc(x.sampleRefs.join('، ')) + '</td></tr>'; }).join('');
+      return items.map(function (x) { return '<tr><td>' + esc(x.phrase) + '</td><td>' + x.occurrences + '</td><td>' + x.ayahCount + '</td><td>' + x.surahCount + '</td><td>' + esc(x.sampleRefs.join('، ')) + '</td><td><button class="mf-btn mf-observe-link" type="button" data-obs-candidate="' + esc(x.phrase) + '">مواضع</button></td></tr>'; }).join('');
+    }
+    function paintWordRows() {
+      var result = O.filterRanked(words, { query: document.getElementById('obsWordQuery').value,
+        minAyahs: document.getElementById('obsWordAyahs').value, minSurahs: document.getElementById('obsWordSurahs').value,
+        sortBy: document.getElementById('obsWordSort').value, limit: 25 });
+      document.getElementById('obsWordCount').textContent = 'النتائج المطابقة: ' + result.total + (result.truncated ? ' · يعرض أول 25' : '');
+      document.getElementById('obsWordRows').innerHTML = wordRows(result.rows) || '<tr><td colspan="6">لا توجد نتائج بهذه المرشحات.</td></tr>';
+    }
+    function paintPhraseRows() {
+      var result = O.filterRanked(phrases, { query: document.getElementById('obsPhraseQuery').value,
+        minAyahs: document.getElementById('obsPhraseAyahs').value, minSurahs: document.getElementById('obsPhraseSurahs').value,
+        sortBy: document.getElementById('obsPhraseSort').value, limit: 30 });
+      document.getElementById('obsPhraseCount').textContent = 'النتائج المطابقة: ' + result.total + (result.truncated ? ' · يعرض أول 30' : '');
+      document.getElementById('obsPhraseRows').innerHTML = phraseRows(result.rows) || '<tr><td colspan="6">لا توجد نتائج بهذه المرشحات.</td></tr>';
     }
     body.innerHTML =
       '<div class="mf-card"><h3>بصمة مجموعة البيانات</h3><div class="mf-quran-stats"><strong>' + metrics.surahCount + ' سورة</strong><strong>' + metrics.ayahCount + ' آية</strong><strong>' + metrics.tokenCount + ' وحدة كلمة</strong><strong>' + metrics.uniqueNormalizedWords + ' مفردة مطبّعة فريدة</strong></div>' +
       '<p class="mf-muted">المصدر: ' + esc(metrics.sourceFile) + (metrics.sourceSha256 ? ' · SHA-256: ' + esc(metrics.sourceSha256) : '') + '</p><p class="mf-muted">' + esc(metrics.note) + '</p></div>' + morphologyMarkup + letterSystemsMarkup + traditionMarkup +
       '<div class="mf-card"><h3>استكشاف كلمة أو عبارة</h3><label>اكتب كلمة أو عبارة<input id="obsTerm" type="search" maxlength="100" placeholder="مثال: الله الرحمن الرحيم" /></label><div class="mf-row-actions"><button class="mf-btn primary" id="obsSearch" type="button">ابحث في الآيات</button></div><div id="obsSearchOut" aria-live="polite" class="mf-muted">تطابق كلمات متتابعة بعد التطبيع المعلن؛ النص الأصلي يظهر كما هو.</div></div>' +
-      '<div class="mf-card"><h3>أكثر المفردات تكراراً</h3><p class="mf-muted">لا تُحذف كلمات الربط أو الأدوات؛ هذا ترتيب تكراري خام بعد التطبيع، وليس ترتيب أهمية لغوية.</p><div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>المفردة المطبّعة</th><th>التكرار</th><th>الآيات</th><th>السور</th><th>نماذج مراجع</th></tr></thead><tbody>' + wordRows(words) + '</tbody></table></div></div>' +
-      '<div class="mf-card"><h3>عبارات متكررة عبر السور</h3><p class="mf-muted">عبارات من كلمتين إلى أربع كلمات ظهرت في آيتين على الأقل ومن سورتين على الأقل. التكرار لا يعني وحده علاقة موضوعية أو دلالة.</p><div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>العبارة المطبّعة</th><th>التكرار</th><th>الآيات</th><th>السور</th><th>نماذج مراجع</th></tr></thead><tbody>' + phraseRows(phrases) + '</tbody></table></div></div>' +
+      '<div class="mf-card"><h3>أكثر المفردات تكراراً</h3><p class="mf-muted">لا تُحذف كلمات الربط أو الأدوات؛ هذا ترتيب تكراري خام بعد التطبيع، وليس ترتيب أهمية لغوية. اختر «مواضع» لعرض الآيات التي وردت فيها المفردة.</p><div class="mf-observe-filters"><label>بحث في المفردات<input id="obsWordQuery" type="search" maxlength="80" placeholder="اكتب جزءاً من المفردة" /></label><label>الحد الأدنى للآيات<input id="obsWordAyahs" type="number" min="1" max="6236" value="1" /></label><label>الحد الأدنى للسور<input id="obsWordSurahs" type="number" min="1" max="114" value="1" /></label><label>ترتيب النتائج<select id="obsWordSort"><option value="occurrences">التكرار</option><option value="ayahs">عدد الآيات</option><option value="surahs">عدد السور</option><option value="alphabetical">أبجدي</option></select></label></div><p id="obsWordCount" class="mf-muted" aria-live="polite"></p><div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>المفردة المطبّعة</th><th>التكرار</th><th>الآيات</th><th>السور</th><th>نماذج مراجع</th><th>استكشاف</th></tr></thead><tbody id="obsWordRows"></tbody></table></div></div>' +
+      '<div class="mf-card"><h3>عبارات متكررة عبر السور</h3><p class="mf-muted">عبارات من كلمتين إلى أربع كلمات ظهرت في آيتين على الأقل ومن سورتين على الأقل. التكرار لا يعني وحده علاقة موضوعية أو دلالة.</p><div class="mf-observe-filters"><label>بحث في العبارات<input id="obsPhraseQuery" type="search" maxlength="100" placeholder="اكتب جزءاً من العبارة" /></label><label>الحد الأدنى للآيات<input id="obsPhraseAyahs" type="number" min="2" max="6236" value="2" /></label><label>الحد الأدنى للسور<input id="obsPhraseSurahs" type="number" min="2" max="114" value="2" /></label><label>ترتيب النتائج<select id="obsPhraseSort"><option value="occurrences">التكرار</option><option value="ayahs">عدد الآيات</option><option value="surahs">عدد السور</option><option value="alphabetical">أبجدي</option></select></label></div><p id="obsPhraseCount" class="mf-muted" aria-live="polite"></p><div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>العبارة المطبّعة</th><th>التكرار</th><th>الآيات</th><th>السور</th><th>نماذج مراجع</th><th>استكشاف</th></tr></thead><tbody id="obsPhraseRows"></tbody></table></div></div>' +
+      '<div class="mf-card"><h3>العلاقات اللفظية داخل الآية</h3><p class="mf-muted">يكشف أكثر أزواج المفردات ظهوراً في الآية نفسها. هذه مشاركة موضعية وليست ترادفاً أو علاقة دلالية أو سببية.</p><label>الحد الأدنى للآيات المشتركة<select id="obsRelationMin"><option value="2">آيتان</option><option value="3">3 آيات</option><option value="5">5 آيات</option><option value="10">10 آيات</option></select></label><div class="mf-row-actions"><button class="mf-btn primary" id="obsRelationsRun" type="button">احسب العلاقات اللفظية</button></div><div id="obsRelationsOut" class="mf-muted" aria-live="polite">لم يبدأ تحليل العلاقات بعد.</div></div>' +
+      '<div class="mf-card"><h3>الأنماط الموضعية للعبارات</h3><p class="mf-muted">يصنف مواضع تكرار العبارة إلى افتتاح ووسط وختام وفق حد نسبي معلن. هذا وصف لمواضع الورود ولا يثبت تناظراً أو بنية حلقية.</p><div class="mf-observe-filters"><label>الحد الأدنى للآيات<input id="obsStructuralAyahs" type="number" min="2" max="6236" value="3" /></label><label>الحد الأدنى للسور<input id="obsStructuralSurahs" type="number" min="1" max="114" value="2" /></label></div><div class="mf-row-actions"><button class="mf-btn primary" id="obsStructuralRun" type="button">حلل الأنماط الموضعية</button></div><div id="obsStructuralOut" class="mf-muted" aria-live="polite">لم يبدأ تحليل المواضع بعد.</div></div>' +
       '<div class="mf-card"><h3>مقاييس السور</h3><p class="mf-muted">نسبة الأنواع إلى الكلمات مؤشر تنوّع معجمي تقريبي يتأثر بطول السورة وبالتطبيع؛ لا يقيس الجودة أو الإعجاز.</p><div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>السورة</th><th>الآيات</th><th>وحدات الكلمات</th><th>مفردات مطبّعة فريدة</th><th>النسبة</th></tr></thead><tbody>' + profiles.map(function (x) { return '<tr><td>' + x.number + ' — ' + esc(x.name) + '</td><td>' + x.ayahs + '</td><td>' + x.words + '</td><td>' + x.uniqueNormalizedWords + '</td><td>' + x.typeTokenRatio.toFixed(4) + '</td></tr>'; }).join('') + '</tbody></table></div></div>' +
       '<div class="mf-row-actions"><button class="mf-btn" id="obsExport" type="button">تصدير نتائج المرصد JSON</button></div>';
+    paintWordRows();
+    paintPhraseRows();
+    ['obsWordQuery', 'obsWordAyahs', 'obsWordSurahs', 'obsWordSort'].forEach(function (id) {
+      on(id, id.indexOf('Query') >= 0 ? 'input' : 'change', paintWordRows);
+    });
+    ['obsPhraseQuery', 'obsPhraseAyahs', 'obsPhraseSurahs', 'obsPhraseSort'].forEach(function (id) {
+      on(id, id.indexOf('Query') >= 0 ? 'input' : 'change', paintPhraseRows);
+    });
+    body.addEventListener('click', function (event) {
+      var button = event.target.closest('[data-obs-candidate]');
+      if (!button) return;
+      var input = document.getElementById('obsTerm');
+      input.value = button.getAttribute('data-obs-candidate') || '';
+      document.getElementById('obsSearch').click();
+      input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+    on('obsRelationsRun', 'click', function () {
+      var button = document.getElementById('obsRelationsRun'), out = document.getElementById('obsRelationsOut');
+      button.disabled = true; out.textContent = 'جارٍ حساب الأزواج على مستوى الآيات…';
+      window.setTimeout(function () {
+        try {
+          lastRelations = O.termRelations(corpus, { minLength: 3, minSharedAyahs: Number(document.getElementById('obsRelationMin').value) || 2, maxTerms: 40, limit: 80 });
+          out.innerHTML = '<p>المفردات المرشحة: ' + lastRelations.candidateTermCount + ' · الآيات في النطاق: ' + lastRelations.scopeAyahs + ' · الأزواج المعروضة: ' + lastRelations.relations.length + '.</p>' +
+            '<div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>اللفظ الأول</th><th>اللفظ الثاني</th><th>آيات مشتركة</th><th>Jaccard</th><th>Lift</th><th>PMI</th></tr></thead><tbody>' +
+            (lastRelations.relations.map(function (x) { return '<tr><td>' + esc(x.left) + '</td><td>' + esc(x.right) + '</td><td>' + x.sharedAyahs + '</td><td>' + x.jaccard + '</td><td>' + x.lift + '</td><td>' + (x.pmiBits == null ? '—' : x.pmiBits) + '</td></tr>'; }).join('') || '<tr><td colspan="6">لا توجد أزواج تحقق الحد المحدد.</td></tr>') +
+            '</tbody></table></div><p class="mf-muted">' + esc(lastRelations.note) + '</p>';
+        } catch (error) { out.textContent = 'تعذر حساب العلاقات: ' + (error.message || String(error)); }
+        finally { button.disabled = false; }
+      }, 0);
+    });
+    on('obsStructuralRun', 'click', function () {
+      var button = document.getElementById('obsStructuralRun'), out = document.getElementById('obsStructuralOut');
+      button.disabled = true; out.textContent = 'جارٍ فحص مواضع العبارات المتكررة…';
+      window.setTimeout(function () {
+        try {
+          lastStructural = O.structuralPatterns(corpus, { minWords: 2, maxWords: 3,
+            minAyahs: Number(document.getElementById('obsStructuralAyahs').value) || 3,
+            minSurahs: Number(document.getElementById('obsStructuralSurahs').value) || 2,
+            edgeRatio: 0.2, limit: 50 });
+          out.innerHTML = '<p>العبارات المرشحة: ' + lastStructural.candidateCount + ' · حد الافتتاح والختام: ' + (lastStructural.edgeRatio * 100) + '% من طول السورة.</p>' +
+            '<div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>العبارة</th><th>التكرار</th><th>الآيات</th><th>السور</th><th>افتتاح</th><th>وسط</th><th>ختام</th><th>استكشاف</th></tr></thead><tbody>' +
+            (lastStructural.candidates.map(function (x) { return '<tr><td>' + esc(x.phrase) + '</td><td>' + x.occurrences + '</td><td>' + x.ayahCount + '</td><td>' + x.surahCount + '</td><td>' + x.positionCounts.opening + '</td><td>' + x.positionCounts.middle + '</td><td>' + x.positionCounts.closing + '</td><td><button class="mf-btn mf-observe-link" type="button" data-obs-candidate="' + esc(x.phrase) + '">مواضع</button></td></tr>'; }).join('') || '<tr><td colspan="8">لا توجد عبارات تحقق الحدود الحالية.</td></tr>') +
+            '</tbody></table></div><p class="mf-muted">' + esc(lastStructural.note) + '</p>';
+        } catch (error) { out.textContent = 'تعذر تحليل المواضع: ' + (error.message || String(error)); }
+        finally { button.disabled = false; }
+      }, 0);
+    });
     on('abjadTraditionRun', 'click', function () {
       if (!Traditions) return;
       var term=document.getElementById('abjadTraditionTerm').value.trim(),out=document.getElementById('abjadTraditionOut');
@@ -1526,7 +1590,7 @@
       exportButton.disabled = true; csvButton.disabled = true; maqamResult = null;
       try {
         status.textContent = 'جارٍ تحميل وحدة التحليل الصرفي وقراءة الملف محلياً…';
-        var Morph = await loadResearchModule('MufassirQuranMorphology', 'research/quran-morphology.js?v=20261219pwa256');
+        var Morph = await loadResearchModule('MufassirQuranMorphology', 'research/quran-morphology.js?v=20261219pwa257');
         maqamResult = Morph.align(corpus, await file.text());
         var s = maqamResult.stats;
         status.textContent = 'تغطية الآيات: ' + s.matchedAyahs + ' من ' + s.corpusAyahs + ' (' + maqamResult.coverage + '%). تغطية الكلمات: ' + s.matchedWords + ' من ' + s.corpusWords + ' (' + maqamResult.wordCoverage + '%). السور المغطاة: ' + s.matchedSurahs + '.';
@@ -1588,7 +1652,7 @@
         (result.rows.length ? '<h4>مواضع النص</h4>' + result.rows.map(function (x) { return '<div class="mf-source-preview-chunk"><h4>' + esc(x.ref + ' · ' + x.surahName) + (x.occurrences > 1 ? ' · ' + x.occurrences + ' مرات في الآية' : '') + '</h4><pre>' + esc(x.text) + '</pre></div>'; }).join('') : '<p class="mf-muted">لا توجد مطابقة بهذه القاعدة.</p>');
     });
     on('obsExport', 'click', function () {
-      var payload = { algorithm: O.ALGORITHM, normalization: O.NORMALIZATION, summary: metrics, topWords: O.topWords(corpus, { limit: 100 }), repeatedPhrases: O.repeatedPhrases(corpus, { minWords: 2, maxWords: 4, minAyahs: 2, minSurahs: 2, limit: 100 }), surahProfiles: profiles };
+      var payload = { algorithm: O.ALGORITHM, normalization: O.NORMALIZATION, summary: metrics, topWords: O.topWords(corpus, { limit: 100 }), repeatedPhrases: O.repeatedPhrases(corpus, { minWords: 2, maxWords: 4, minAyahs: 2, minSurahs: 2, limit: 100 }), surahProfiles: profiles, termRelations: lastRelations, structuralPatterns: lastStructural };
       download({ text: true, data: '\ufeff' + JSON.stringify(payload, null, 2), mime: 'application/json;charset=utf-8', filename: 'explorer-text-observatory-' + new Date().toISOString().slice(0, 10) + '.json' });
     });
   }
