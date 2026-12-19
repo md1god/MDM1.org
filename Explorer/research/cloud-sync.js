@@ -562,7 +562,7 @@
     // Returning to the app is the other natural pull trigger: changes made
     // on another device (e.g. a project deleted on mobile) merge in without
     // the user having to press start-sync again.
-    if (typeof window !== 'undefined') window.addEventListener('visibilitychange', function () { if (active && typeof document !== 'undefined' && !document.hidden) notify(); });
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', function () { if (active && !document.hidden) notify(); });
     return { syncNow: syncNow, pull: pull, signIn: signIn, signOut: signOut, status: getStatus, merge: merge, createPairing: createPairing, consumePairing: consumePairing, pairingStatus: pairingStatus, cancelPairing: cancelPairing, restoreStored: restoreStored, enableAuto: function () { return restoreStored(); }, disableAuto: function () { active = false; activeSubject = null; key = null; aesKey = null; keySalt = null; clearTimeout(timer); stopPolling(); } };
   }
   return { create: create, deriveKey: deriveKey, DATA_STORES: DATA_STORES, cleanProviderSettings: cleanProviderSettings };
