@@ -95,3 +95,22 @@ test('length-stratified null preserves verse-length groups and term margins with
   assert.equal(first.testedPairCount, first.candidateTermCount * (first.candidateTermCount - 1) / 2);
   first.results.forEach(pair => assert.ok(pair.empiricalPValue >= 1 / 100 && pair.qValue >= pair.empiricalPValue));
 });
+
+test('known synthetic association is measured against the original observed corpus, not burn-in state', () => {
+  const ayahs = [];
+  for (let i = 0; i < 40; i++) ayahs.push({ number: i + 1, text: 'alpha beta' });
+  for (let i = 0; i < 30; i++) ayahs.push({ number: i + 41, text: 'gamma' });
+  for (let i = 0; i < 30; i++) ayahs.push({ number: i + 71, text: 'delta' });
+  const synthetic = { surahs: [{ number: 1, name: 'synthetic', ayahs }] };
+  const settings = { selectedTerms: ['alpha', 'beta', 'gamma', 'delta'], minLength: 1,
+    permutations: 199, seed: 42, burnInAttempts: 10000, attemptsPerDraw: 1000 };
+  const fixed = P.run(synthetic, settings);
+  const pair = fixed.results.find(x => x.left === 'alpha' && x.right === 'beta');
+  assert.equal(pair.observedSharedAyahs, 40);
+  assert.ok(pair.effect > 20);
+  assert.ok(pair.empiricalPValue <= 0.01);
+  const length = P.runLengthStratified(synthetic, settings);
+  const lengthPair = length.results.find(x => x.left === 'alpha' && x.right === 'beta');
+  assert.equal(lengthPair.observedSharedAyahs, 40);
+  assert.equal(lengthPair.empiricalPValue, 1, 'the pair is fixed within its only two-token length stratum');
+});
