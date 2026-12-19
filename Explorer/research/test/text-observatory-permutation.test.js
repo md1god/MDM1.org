@@ -155,3 +155,46 @@ test('global-null simulation keeps nominal false-positive rate within a declared
   assert.ok(observedRate <= 0.10, 'observed nominal false-positive rate=' + observedRate);
   assert.ok(adjustedHits <= 3, 'adjusted false discoveries=' + adjustedHits);
 });
+
+test('fixed-margin null calibration spans multiple prevalence rates and corpus sizes', () => {
+  let state = 0x6d2b79f5;
+  function random() {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state / 4294967296;
+  }
+  const terms = ['alpha', 'bravo', 'charlie', 'delta', 'echo', 'foxtrot'];
+  const prevalences = [0.12, 0.28, 0.55];
+  const sizes = [80, 160];
+  let testedPairs = 0, nominalHits = 0, adjustedHits = 0, corpora = 0;
+  for (const size of sizes) {
+    for (const prevalence of prevalences) {
+      for (let replicate = 0; replicate < 6; replicate++) {
+        const ayahs = [];
+        for (let row = 0; row < size; row++) {
+          const present = terms.filter(() => random() < prevalence);
+          ayahs.push({ number: row + 1, text: present.length ? present.join(' ') : 'neutral' });
+        }
+        const result = P.run({ surahs: [{ number: 1, name: 'calibration', ayahs }] }, {
+          selectedTerms: terms, minLength: 2, permutations: 99,
+          seed: 7000 + size * 10 + Math.round(prevalence * 100) + replicate,
+          burnInAttempts: 1500, attemptsPerDraw: 100
+        });
+        assert.equal(result.ok, true, 'calibration corpus must retain all selected terms');
+        assert.equal(result.diagnostics.rowMarginsPreserved, true);
+        assert.equal(result.diagnostics.columnMarginsPreserved, true);
+        assert.equal(result.testedPairCount, 15);
+        corpora++;
+        for (const pair of result.results) {
+          testedPairs++;
+          if (pair.empiricalPValue < 0.05) nominalHits++;
+          if (pair.qValue < 0.05) adjustedHits++;
+        }
+      }
+    }
+  }
+  assert.equal(corpora, 36);
+  assert.equal(testedPairs, 540);
+  const nominalRate = nominalHits / testedPairs;
+  assert.ok(nominalRate <= 0.12, 'grid nominal false-positive rate=' + nominalRate);
+  assert.ok(adjustedHits <= 8, 'grid adjusted false discoveries=' + adjustedHits);
+});
