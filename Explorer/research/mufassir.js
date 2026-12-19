@@ -1430,19 +1430,23 @@
 
   async function renderHadithObservatory(content) {
     var UI = window.MufassirHadithUI;
-    if (!UI) UI = await loadResearchModule('MufassirHadithUI', 'research/hadith-observatory-ui.js?v=20261219pwa257');
+    if (!UI) UI = await loadResearchModule('MufassirHadithUI', 'research/hadith-observatory-ui.js?v=20261219pwa259');
     return UI.render(content, { state: state, loadResearchModule: loadResearchModule, on: on });
   }
 
   /* Deterministic corpus observatory: measurements only, no model-generated claims. */
   async function renderTextObservatory(content) {
     var O = window.MufassirTextObservatory;
+    if (!O) {
+      try { O = await loadResearchModule('MufassirTextObservatory', 'research/text-observatory.js?v=20261219pwa259'); }
+      catch (error) { console.warn('Text observatory module unavailable', error); }
+    }
     if (!window.MufassirLetterTraditions) {
-      try { await loadResearchModule('MufassirLetterTraditions', 'research/letter-traditions.js?v=20261219pwa257'); }
+      try { await loadResearchModule('MufassirLetterTraditions', 'research/letter-traditions.js?v=20261219pwa259'); }
       catch (error) { console.warn('Letter traditions module unavailable', error); }
     }
     if (!window.MufassirLetterSystems) {
-      try { await loadResearchModule('MufassirLetterSystems', 'research/letter-systems.js?v=20261219pwa257'); }
+      try { await loadResearchModule('MufassirLetterSystems', 'research/letter-systems.js?v=20261219pwa259'); }
       catch (error) { console.warn('Letter systems module unavailable', error); }
     }
     content.innerHTML = '<h2>🔎 مرصد النص</h2><p class="mf-note">تحليل محلي حتمي للمصحف المستورد: تكرار المفردات والعبارات، انتشارها بين السور، ومؤشرات بنيوية. لا يستخدم نموذجاً ولا يفسّر المعاني. كل رقم قابل لإعادة الحساب من النص نفسه.</p><div id="textObsBody" class="mf-muted">جارٍ فحص المصحف المحلي…</div>';
@@ -1531,7 +1535,7 @@
       exportButton.disabled = true; csvButton.disabled = true; maqamResult = null;
       try {
         status.textContent = 'جارٍ تحميل وحدة التحليل الصرفي وقراءة الملف محلياً…';
-        var Morph = await loadResearchModule('MufassirQuranMorphology', 'research/quran-morphology.js?v=20261219pwa257');
+        var Morph = await loadResearchModule('MufassirQuranMorphology', 'research/quran-morphology.js?v=20261219pwa259');
         maqamResult = Morph.align(corpus, await file.text());
         var s = maqamResult.stats;
         status.textContent = 'تغطية الآيات: ' + s.matchedAyahs + ' من ' + s.corpusAyahs + ' (' + maqamResult.coverage + '%). تغطية الكلمات: ' + s.matchedWords + ' من ' + s.corpusWords + ' (' + maqamResult.wordCoverage + '%). السور المغطاة: ' + s.matchedSurahs + '.';
