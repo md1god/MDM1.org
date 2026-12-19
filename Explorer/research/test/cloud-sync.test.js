@@ -600,3 +600,116 @@ test('provider preferences merge by update timestamp without syncing credentials
   assert.equal(merge({ preferences: older, stores: {}, ops: [] }, { preferences: newer, stores: {}, ops: [] }).preferences.providers[0].model, 'gemini-2.5-flash');
   assert.equal(merge({ preferences: newer, stores: {}, ops: [] }, { preferences: older, stores: {}, ops: [] }).preferences.providers[0].model, 'gemini-2.5-flash');
 });
+
+
+function makeAutoSyncFixture(fetchHandler) {
+  const data = new Map();
+  const store = {
+    put: async (name, row) => {
+      if (!data.has(name)) data.set(name, new Map());
+      data.get(name).set(String(row.id), row);
+      return row;
+    },
+    get: async (name, id) => (data.get(name) || new Map()).get(String(id)) || null,
+    all: async (name) => Array.from((data.get(name) || new Map()).values()),
+    del: async (name, id) => { if (data.has(name)) data.get(name).delete(String(id)); },
+    clear: async (name) => { data.set(name, new Map()); },
+    applySyncSnapshot: async (snapshot) => {
+      for (const name of Sync.DATA_STORES) {
+        data.set(name, new Map((snapshot.stores[name] || []).map((row) => [String(row.id), row.value])));
+      }
+      if (snapshot.currentProjectId == null) await store.del('kv', 'mufassir.currentProjectId');
+      else await store.put('kv', { id: 'mufassir.currentProjectId', value: snapshot.currentProjectId });
+    }
+  };
+  const auth = {
+    status: () => ({ googleReady: true, sub: 'google-user-1', email: 'sync@example.test' }),
+    getToken: async () => 'test-jwt',
+    onChange: () => {}
+  };
+  const sync = Sync.create(store, auth);
+  const previousFetch = global.fetch;
+  global.fetch = fetchHandler;
+  return {
+    store,
+    sync,
+    restoreFetch: () => { global.fetch = previousFetch; }
+  };
+}
+
+function rpcResponse(value, status = 200) {
+  return new Response(JSON.stringify(value), {
+    status,
+    headers: { 'content-type': 'application/json' }
+  });
+}
+
+test('Google account sync creates a server-managed snapshot without a passphrase', async () => {
+  const calls = [];
+  const fixture = makeAutoSyncFixture(async (url, options) => {
+    calls.push({ url: String(url), body: options && options.body ? JSON.parse(options.body) : null });
+    if (String(url).includes('mufassir_sync_meta_v2')) return rpcResponse({ mode: 'none', version: null, updatedAt: null });
+    if (String(url).includes('mufassir_sync_write_v2')) return rpcResponse(1);
+    throw new Error('Unexpected sync endpoint: ' + url);
+  });
+  try {
+    const result = await fixture.sync.restoreStored();
+    assert.equal(result.ok, true);
+    assert.equal(result.version, 1);
+    assert.ok(calls.some((call) => call.url.includes('mufassir_sync_write_v2')));
+    const write = calls.find((call) => call.url.includes('mufassir_sync_write_v2'));
+    assert.equal(write.body.p_payload.format, 'mufassir-e2e-sync-v1');
+    assert.equal(write.body.p_expected_version, null);
+  } finally {
+    fixture.restoreFetch();
+  }
+});
+
+test('Google account sync downloads a server-managed snapshot and merges it locally', async () => {
+  const remotePayload = {
+    format: 'mufassir-e2e-sync-v1',
+    version: 1,
+    stores: { projects: [{ id: 'remote-project', updatedAt: 50, value: { id: 'remote-project', name: 'Remote' } }] },
+    ops: [],
+    currentProjectId: 'remote-project',
+    preferences: null
+  };
+  const calls = [];
+  const fixture = makeAutoSyncFixture(async (url, options) => {
+    calls.push({ url: String(url), body: options && options.body ? JSON.parse(options.body) : null });
+    if (String(url).includes('mufassir_sync_meta_v2')) return rpcResponse({ mode: 'server-v1', version: 1, updatedAt: '2026-12-19T12:00:00Z' });
+    if (String(url).includes('mufassir_sync_read_v2')) return rpcResponse({ mode: 'server-v1', version: 1, payload: remotePayload });
+    if (String(url).includes('mufassir_sync_write_v2')) return rpcResponse(2);
+    throw new Error('Unexpected sync endpoint: ' + url);
+  });
+  try {
+    const result = await fixture.sync.restoreStored();
+    assert.equal(result.ok, true);
+    assert.equal(result.version, 2);
+    const projects = await fixture.store.all('projects');
+    assert.equal(projects.length, 1);
+    assert.equal(projects[0].name, 'Remote');
+    const write = calls.find((call) => call.url.includes('mufassir_sync_write_v2'));
+    assert.equal(write.body.p_expected_version, 1);
+  } finally {
+    fixture.restoreFetch();
+  }
+});
+
+test('legacy encrypted cloud data is never overwritten when its device key is unavailable', async () => {
+  const calls = [];
+  const fixture = makeAutoSyncFixture(async (url, options) => {
+    calls.push(String(url));
+    if (String(url).includes('mufassir_sync_meta_v2')) return rpcResponse({ mode: 'client-v1', version: 4, updatedAt: '2026-12-18T12:00:00Z' });
+    if (String(url).includes('mufassir_sync_read_v2')) return rpcResponse({
+      mode: 'client-v1', version: 4, ciphertext: 'legacy-ciphertext', iv: 'legacy-iv', salt: 'legacy-salt'
+    });
+    throw new Error('Unexpected sync endpoint: ' + url);
+  });
+  try {
+    await assert.rejects(fixture.sync.restoreStored(), (error) => error.code === 'LEGACY_SYNC_KEY_REQUIRED');
+    assert.equal(calls.some((url) => url.includes('mufassir_sync_write_v2')), false);
+  } finally {
+    fixture.restoreFetch();
+  }
+});
