@@ -47,7 +47,7 @@
         hadithNumber: String(h.hadith_number == null ? '' : h.hadith_number),
         reference: String(h.reference || (meta.name_ar || meta.name_en || meta.id) + ' ' + (h.hadith_number || '')),
         textAr: full || matn,
-        matnAr: matn || full,
+        matnAr: matn,
         isnadAr: String(h.isnad_ar || ''),
         closingAr: String(h.closing_ar || ''),
         narrator: String(h.narrator || ''),
