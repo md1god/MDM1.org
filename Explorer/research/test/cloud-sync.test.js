@@ -141,444 +141,233 @@ test('local project tombstone removes the remote project record (mobile delete r
   assert.equal(out.ops.find(o => o.id === 'projects:p1').deleted, true);
 });
 
-test('purging a project triggers a sync attempt (project deletion must propagate)', async () => {
-  const realFetch = global.fetch;
-  let fetchCalls = 0;
-  global.fetch = async () => { fetchCalls++; throw new Error('offline'); };
-  try {
-    const purged = [];
-    const store = {
-      put: (name, obj) => Promise.resolve(obj),
-      get: () => Promise.resolve(undefined),
-      all: () => Promise.resolve([]),
-      clear: () => Promise.resolve(),
-      del: () => Promise.resolve(),
-      purgeProject: (id) => { purged.push(id); return Promise.resolve({ ok: true, id }); }
-    };
-    const auth = {
-      status: () => ({ googleReady: true, signedIn: true, email: 't@example.com', sub: 'u1' }),
-      getToken: async () => 'jwt',
-      onChange: () => {}
-    };
-    const sync = Sync.create(store, auth, {});
-    await sync.enableAuto('twelve-plus-chars').catch(() => {});
-    fetchCalls = 0;
-    const res = await store.purgeProject('p1');
-    assert.deepEqual(res, { ok: true, id: 'p1' });
-    assert.deepEqual(purged, ['p1']);
-    const purgeDeadline = Date.now() + 5000;
-    while (fetchCalls < 1 && Date.now() < purgeDeadline) await new Promise((resolve) => setTimeout(resolve, 25));
-    assert.ok(fetchCalls >= 1, 'purge must schedule a sync via notify');
-  } finally {
-    global.fetch = realFetch;
-  }
-});
 
-test('committing a document index triggers a sync attempt (reindex must propagate)', async () => {
-  const realFetch = global.fetch;
-  let fetchCalls = 0;
-  global.fetch = async () => { fetchCalls++; throw new Error('offline'); };
-  try {
-    const committed = [];
-    const store = {
-      put: (name, obj) => Promise.resolve(obj),
-      get: () => Promise.resolve(undefined),
-      all: () => Promise.resolve([]),
-      clear: () => Promise.resolve(),
-      del: () => Promise.resolve(),
-      purgeProject: (id) => Promise.resolve({ ok: true, id }),
-      commitDocumentIndex: (doc, chunks) => { committed.push(doc.id); return Promise.resolve(); }
-    };
-    const auth = {
-      status: () => ({ googleReady: true, signedIn: true, email: 't@example.com', sub: 'u1' }),
-      getToken: async () => 'jwt',
-      onChange: () => {}
-    };
-    const sync = Sync.create(store, auth, {});
-    await sync.enableAuto('twelve-plus-chars').catch(() => {});
-    fetchCalls = 0;
-    await store.commitDocumentIndex({ id: 'd1' }, [{ id: 'c1', docId: 'd1' }]);
-    assert.deepEqual(committed, ['d1']);
-    const commitDeadline = Date.now() + 5000;
-    while (fetchCalls < 1 && Date.now() < commitDeadline) await new Promise((resolve) => setTimeout(resolve, 25));
-    assert.ok(fetchCalls >= 1, 'commitDocumentIndex must schedule a sync via notify');
-  } finally {
-    global.fetch = realFetch;
-  }
-});
+function makeServerState() {
+  return { payload: null, version: 0, updatedAt: null, writes: 0, reads: 0, metaReads: 0, conflictNext: false, beforeWrite: null };
+}
 
-test('stored device key restores automatic sync without re-entering the passphrase', async () => {
-  const data = { kv: new Map([
-    ['mufassir.providers', { id: 'mufassir.providers', updatedAt: 123, value: [{ id: 'google-main', presetId: 'google', type: 'google', baseUrl: 'https://generativelanguage.googleapis.com', model: 'gemini-2.5-flash', consentSendData: true, enabled: true, ['api' + 'Key']: 'never-sync-this', lastStatus: { ok: true, at: 9999999999999 }, models: ['cached-model'] }] }],
-    ['mufassir.provider', { id: 'mufassir.provider', updatedAt: 123, value: { id: 'google-main', type: 'google', baseUrl: 'https://generativelanguage.googleapis.com', model: 'gemini-2.5-flash', ['api' + 'Key']: 'never-sync-this' } }]
-  ]) };
-  const server = { row: null, version: 0 };
-  const realFetch = global.fetch;
+function makeCloudHarness(server = makeServerState(), initialSub = 'account-a') {
+  const buckets = new Map();
+  const store = {
+    put: async (name, row) => {
+      if (!buckets.has(name)) buckets.set(name, new Map());
+      buckets.get(name).set(String(row.id), row);
+      return row;
+    },
+    get: async (name, id) => (buckets.get(name) || new Map()).get(String(id)) || null,
+    all: async (name) => Array.from((buckets.get(name) || new Map()).values()),
+    clear: async (name) => { buckets.set(name, new Map()); },
+    del: async (name, id) => { if (buckets.has(name)) buckets.get(name).delete(String(id)); },
+    purgeProject: async (id) => ({ ok: true, id }),
+    commitDocumentIndex: async (doc, chunks) => ({ ok: true, id: doc.id }),
+    applySyncSnapshot: async (snapshot) => {
+      for (const name of Sync.DATA_STORES) {
+        const oldRows = buckets.get(name) || new Map();
+        const nextRows = new Map();
+        for (const record of snapshot.stores[name] || []) {
+          let value = record.value;
+          const prior = oldRows.get(String(record.id));
+          if (name === 'projects' && prior && prior.workspace) value = { ...value, workspace: prior.workspace };
+          nextRows.set(String(record.id), value);
+        }
+        buckets.set(name, nextRows);
+      }
+      if (snapshot.currentProjectId == null) await store.del('kv', 'mufassir.currentProjectId');
+      else await store.put('kv', { id: 'mufassir.currentProjectId', value: snapshot.currentProjectId });
+    }
+  };
+  const authState = { googleReady: true, sub: initialSub, email: initialSub + '@example.test' };
+  let authListener = null;
+  const auth = {
+    status: () => ({ ...authState }),
+    getToken: async () => 'test-jwt',
+    onChange: (fn) => { authListener = fn; }
+  };
+  const previousFetch = global.fetch;
   global.fetch = async (url, init) => {
-    const u = String(url);
-    if (u.includes('/rest/v1/rpc/mufassir_sync_write')) {
+    const endpoint = String(url);
+    if (endpoint.includes('mufassir_sync_meta_v2')) {
+      server.metaReads++;
+      return rpcResponse(server.payload
+        ? { mode: 'server-v1', version: server.version, updatedAt: server.updatedAt }
+        : { mode: 'none', version: null, updatedAt: null });
+    }
+    if (endpoint.includes('mufassir_sync_read_v2')) {
+      server.reads++;
+      return rpcResponse(server.payload
+        ? { mode: 'server-v1', version: server.version, updatedAt: server.updatedAt, payload: server.payload }
+        : null);
+    }
+    if (endpoint.includes('mufassir_sync_write_v2')) {
       const body = JSON.parse(init.body);
-      server.version += 1;
-      server.row = { ciphertext: body.p_ciphertext, iv: body.p_iv, salt: body.p_salt, version: server.version, updated_at: new Date().toISOString() };
-      return new Response(JSON.stringify(server.version), { headers: { 'content-type': 'application/json' } });
-    }
-    if (u.includes('/rest/v1/mufassir_sync')) {
-      return new Response(JSON.stringify(server.row ? [server.row] : []), { headers: { 'content-type': 'application/json' } });
-    }
-    throw new Error('unexpected fetch ' + u);
-  };
-  const memoryStore = () => {
-    const bucket = (name) => (data[name] = data[name] || new Map());
-    return {
-      put: (name, obj) => { bucket(name).set(obj.id, obj); return Promise.resolve(obj); },
-      get: (name, id) => Promise.resolve(bucket(name).get(id)),
-      all: (name) => Promise.resolve(Array.from(bucket(name).values())),
-      clear: (name) => { bucket(name).clear(); return Promise.resolve(); },
-      del: (name, id) => { bucket(name).delete(id); return Promise.resolve(); },
-      purgeProject: () => Promise.resolve({ ok: true }),
-      commitDocumentIndex: () => Promise.resolve()
-    };
-  };
-  const auth = {
-    status: () => ({ googleReady: true, signedIn: true, email: 't@example.com', sub: 'u1' }),
-    getToken: async () => 'jwt',
-    onChange: () => {},
-    signOut: async () => ({ ok: true })
-  };
-  try {
-    const first = Sync.create(memoryStore(), auth, {});
-    const r1 = await first.enableAuto('correct-horse-passphrase');
-    assert.equal(r1.ok, true);
-    assert.equal(server.version, 1);
-    assert.ok(data.kv && data.kv.get('mufassir.cloudKey'), 'derived key persisted on the device after a successful sync');
-
-    const wrong = Sync.create(memoryStore(), auth, {});
-    await assert.rejects(() => wrong.enableAuto('wrong-passphrase-999'), /غير صحيحة/, 'wrong passphrase must be rejected');
-    assert.ok(data.kv.get('mufassir.cloudKey'), 'wrong passphrase must not overwrite the stored key');
-
-    const restarted = Sync.create(memoryStore(), auth, {});
-    assert.equal(restarted.status().autoKey, false);
-    const r2 = await restarted.restoreStored();
-    assert.equal(r2.ok, true, 'restored session syncs without a passphrase');
-    assert.ok(server.version > 1, 'restored session writes a new cloud version');
-    assert.equal(restarted.status().autoKey, true);
-
-    const Store = require('../store.js');
-    const secondDeviceStore = new Store.Store(new Store.MemoryBackend());
-    const secondDeviceSync = Sync.create(secondDeviceStore, auth, {});
-    await secondDeviceSync.enableAuto('correct-horse-passphrase');
-    const syncedProviders = await secondDeviceStore.get('kv', 'mufassir.providers');
-    assert.equal(syncedProviders.value[0].model, 'gemini-2.5-flash', 'safe provider configuration must reach the second device');
-    assert.equal(syncedProviders.value[0]['api' + 'Key'], undefined, 'API credentials must never be included in the cloud snapshot');
-    assert.equal(syncedProviders.value[0].lastStatus, undefined, 'transient connection health must not be copied to another device');
-    assert.equal(syncedProviders.value[0].models, undefined, 'provider model catalogs are refreshed locally on each device');
-    assert.equal((await secondDeviceStore.get('kv', 'mufassir.provider')).value.id, 'google-main');
-    secondDeviceSync.disableAuto();
-
-    const otherAccount = Sync.create(memoryStore(), {
-      status: () => ({ googleReady: true, signedIn: true, email: 'other@example.com', sub: 'u2' }),
-      getToken: auth.getToken,
-      onChange: () => {},
-      signOut: auth.signOut
-    }, {});
-    const wrongAccount = await otherAccount.restoreStored();
-    assert.equal(wrongAccount.restored, false, 'stored key belonging to another account must not be restored');
-    assert.ok(!(data.kv && data.kv.get('mufassir.cloudKey')), 'mismatched stored key must be cleared');
-
-    await restarted.signOut();
-    assert.ok(!(data.kv && data.kv.get('mufassir.cloudKey')), 'sign-out clears the stored key');
-    const afterSignOut = Sync.create(memoryStore(), auth, {});
-    const r3 = await afterSignOut.restoreStored();
-    assert.equal(r3.restored, false, 'nothing to restore after sign-out');
-  } finally {
-    global.fetch = realFetch;
-  }
-});
-
-test('switching OAuth accounts invalidates the active sync key before automatic writes', async () => {
-  const data = {};
-  const bucket = (name) => (data[name] = data[name] || new Map());
-  const store = {
-    put: (name, row) => { bucket(name).set(row.id, row); return Promise.resolve(row); },
-    get: (name, id) => Promise.resolve(bucket(name).get(id)),
-    all: (name) => Promise.resolve(Array.from(bucket(name).values())),
-    clear: (name) => { bucket(name).clear(); return Promise.resolve(); },
-    del: (name, id) => { bucket(name).delete(id); return Promise.resolve(); }
-  };
-  const state = { sub: 'account-a' }; let changed = null; let writes = 0;
-  const auth = {
-    status: () => ({ googleReady: true, signedIn: true, sub: state.sub, email: state.sub + '@example.com' }),
-    getToken: async () => 'jwt',
-    onChange: (fn) => { changed = fn; }
-  };
-  const realFetch = global.fetch;
-  global.fetch = async (url) => {
-    if (String(url).includes('/rest/v1/rpc/mufassir_sync_write')) { writes++; return new Response('1', { headers: { 'content-type': 'application/json' } }); }
-    if (String(url).includes('/rest/v1/mufassir_sync')) return new Response('[]', { headers: { 'content-type': 'application/json' } });
-    throw new Error('unexpected fetch ' + url);
-  };
-  try {
-    const sync = Sync.create(store, auth, {});
-    await sync.enableAuto('correct-horse-passphrase');
-    assert.equal(writes, 1);
-    state.sub = 'account-b'; changed(auth.status());
-    const restored = await sync.restoreStored();
-    assert.equal(restored.restored, false);
-    assert.equal(writes, 1, 'account switch must not upload the prior account snapshot');
-  } finally { global.fetch = realFetch; }
-});
-
-
-test('sync retries bounded compare-and-swap conflicts by re-reading the latest cloud version', async () => {
-  const buckets = {};
-  const bucket = (name) => (buckets[name] = buckets[name] || new Map());
-  const store = {
-    put: (name, row) => { bucket(name).set(row.id, row); return Promise.resolve(row); },
-    get: (name, id) => Promise.resolve(bucket(name).get(id)),
-    all: (name) => Promise.resolve(Array.from(bucket(name).values())),
-    clear: (name) => { bucket(name).clear(); return Promise.resolve(); },
-    del: (name, id) => { bucket(name).delete(id); return Promise.resolve(); }
-  };
-  const server = { row: null, version: 0, conflictNext: false, writes: 0 };
-  const realFetch = global.fetch;
-  global.fetch = async (url, init) => {
-    const u = String(url);
-    if (u.includes('/rest/v1/rpc/mufassir_sync_write')) {
       server.writes++;
-      const body = JSON.parse(init.body);
+      if (server.beforeWrite) await server.beforeWrite(body);
       if (server.conflictNext) {
         server.conflictNext = false;
         server.version++;
-        server.row.version = server.version;
-        return new Response(JSON.stringify({ message: 'SYNC_CONFLICT' }), {
-          status: 409, headers: { 'content-type': 'application/json' }
-        });
+        server.updatedAt = new Date(Date.now() + server.version).toISOString();
+        return rpcResponse({ message: 'SYNC_CONFLICT' }, 409);
       }
-      if (Number(body.p_expected_version || 0) !== server.version) {
-        return new Response(JSON.stringify({ message: 'SYNC_CONFLICT' }), {
-          status: 409, headers: { 'content-type': 'application/json' }
-        });
+      const expected = body.p_expected_version == null ? null : Number(body.p_expected_version);
+      if ((server.payload && expected !== server.version) || (!server.payload && expected !== null)) {
+        return rpcResponse({ message: 'SYNC_CONFLICT' }, 409);
       }
+      server.payload = body.p_payload;
       server.version++;
-      server.row = {
-        ciphertext: body.p_ciphertext, iv: body.p_iv, salt: body.p_salt,
-        version: server.version, updated_at: new Date().toISOString()
-      };
-      return new Response(JSON.stringify(server.version), { headers: { 'content-type': 'application/json' } });
+      server.updatedAt = new Date(Date.now() + server.version).toISOString();
+      return rpcResponse(server.version);
     }
-    if (u.includes('/rest/v1/mufassir_sync')) {
-      return new Response(JSON.stringify(server.row ? [server.row] : []), {
-        headers: { 'content-type': 'application/json' }
-      });
-    }
-    throw new Error('unexpected fetch ' + u);
+    throw new Error('Unexpected sync endpoint: ' + endpoint);
   };
-  const auth = {
-    status: () => ({ googleReady: true, signedIn: true, email: 'sync@example.com', sub: 'sync-user' }),
-    getToken: async () => 'jwt',
-    onChange: () => {},
-    signOut: async () => ({ ok: true })
+  const sync = Sync.create(store, auth);
+  return {
+    server, store, auth, sync,
+    changeAccount: (sub) => {
+      authState.sub = sub;
+      authState.email = sub + '@example.test';
+      if (authListener) authListener(auth.status());
+    },
+    restoreFetch: () => { global.fetch = previousFetch; }
   };
+}
+
+async function waitFor(predicate, timeout = 5000) {
+  const deadline = Date.now() + timeout;
+  while (!predicate() && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 25));
+  assert.ok(predicate(), 'condition did not become true before timeout');
+}
+
+test('project deletion and document indexing schedule automatic account sync', async () => {
+  const h = makeCloudHarness();
   try {
-    const sync = Sync.create(store, auth, {});
-    await sync.enableAuto('correct-horse-passphrase');
-    const before = server.writes;
-    server.conflictNext = true;
-    const result = await sync.syncNow();
+    await h.sync.restoreStored();
+    h.server.writes = 0;
+    await h.store.purgeProject('p1');
+    await h.store.commitDocumentIndex({ id: 'doc1' }, [{ id: 'chunk1' }]);
+    await waitFor(() => h.server.writes > 0);
+    assert.equal(h.server.payload.format, 'mufassir-sync-v1');
+  } finally {
+    h.sync.disableAuto();
+    h.restoreFetch();
+  }
+});
+
+test('switching Google accounts never uploads the previous account local data', async () => {
+  const h = makeCloudHarness();
+  try {
+    await h.sync.restoreStored();
+    const writesBeforeSwitch = h.server.writes;
+    h.changeAccount('account-b');
+    await assert.rejects(h.sync.restoreStored(), (error) => error.code === 'SYNC_ACCOUNT_MISMATCH');
+    await assert.rejects(h.sync.syncNow(), (error) => error.code === 'SYNC_ACCOUNT_MISMATCH');
+    assert.equal(h.server.writes, writesBeforeSwitch, 'account mismatch must not upload local data');
+  } finally {
+    h.sync.disableAuto();
+    h.restoreFetch();
+  }
+});
+
+test('sync retries compare-and-swap conflicts by reading and merging the latest server snapshot', async () => {
+  const h = makeCloudHarness();
+  try {
+    await h.sync.restoreStored();
+    await h.store.put('projects', { id: 'local-project', name: 'Local', updated: new Date().toISOString() });
+    await h.sync.syncNow();
+    const beforeWrites = h.server.writes;
+    h.server.conflictNext = true;
+    await h.store.put('projects', { id: 'second-project', name: 'Second', updated: new Date().toISOString() });
+    const result = await h.sync.syncNow();
     assert.equal(result.ok, true);
-    assert.equal(server.writes - before, 2, 'one conflict is followed by a fresh-version write');
-    assert.equal(server.version, 3);
+    assert.equal(h.server.writes - beforeWrites, 2, 'one conflict is followed by one retry');
+    assert.ok(h.server.payload.stores.projects.some((row) => row.id === 'local-project'));
+    assert.ok(h.server.payload.stores.projects.some((row) => row.id === 'second-project'));
   } finally {
-    global.fetch = realFetch;
+    h.sync.disableAuto();
+    h.restoreFetch();
   }
 });
 
-
-test('a project created on one device appears on the other device after sync', async () => {
-  const Store = require('../store.js');
-  const server = { row: null, version: 0 };
-  const realFetch = global.fetch;
-  global.fetch = async (url, init) => {
-    const u = String(url);
-    if (u.includes('/rest/v1/rpc/mufassir_sync_write')) {
-      const body = JSON.parse(init.body);
-      server.version += 1;
-      server.row = { ciphertext: body.p_ciphertext, iv: body.p_iv, salt: body.p_salt, version: server.version, updated_at: new Date().toISOString() };
-      return new Response(JSON.stringify(server.version), { headers: { 'content-type': 'application/json' } });
-    }
-    if (u.includes('/rest/v1/mufassir_sync')) {
-      return new Response(JSON.stringify(server.row ? [server.row] : []), { headers: { 'content-type': 'application/json' } });
-    }
-    throw new Error('unexpected fetch ' + u);
-  };
-  const auth = {
-    status: () => ({ googleReady: true, signedIn: true, email: 't@example.com', sub: 'u1' }),
-    getToken: async () => 'jwt',
-    onChange: () => {},
-    signOut: async () => ({ ok: true })
-  };
+test('a project created on one device appears on another device using the same Google account', async () => {
+  const server = makeServerState();
+  const desktop = makeCloudHarness(server, 'shared-google-account');
+  const mobile = makeCloudHarness(server, 'shared-google-account');
   try {
-    // Desktop: sync active, then a project linked to a local folder is created.
-    const desktop = new Store.Store(new Store.MemoryBackend());
-    const desktopSync = Sync.create(desktop, auth, {});
-    await desktopSync.enableAuto('correct-horse-passphrase');
-    await desktop.put('projects', { id: 'p-folder', name: 'مشروع جديد', workspace: { type: 'local', localPath: 'D:\\private-folder' }, updated: new Date().toISOString() });
-    await desktopSync.syncNow();
-
-    // Mobile: same account + passphrase, fresh local storage.
-    const mobile = new Store.Store(new Store.MemoryBackend());
-    const mobileSync = Sync.create(mobile, auth, {});
-    await mobileSync.enableAuto('correct-horse-passphrase');
-    const project = await mobile.get('projects', 'p-folder');
-    assert.ok(project, 'the project must reach the second device');
-    assert.equal(project.name, 'مشروع جديد');
-    assert.ok(!JSON.stringify(project).includes('private-folder'), 'the granted local path stays on the originating device');
-
-    // A project created BEFORE sync was ever enabled still travels via the
-    // timestamp fallback, so enabling sync later does not hide older work.
-    const legacyDesktop = new Store.Store(new Store.MemoryBackend());
-    await legacyDesktop.put('projects', { id: 'p-legacy', name: 'قديم', updated: '2026-01-01T00:00:00.000Z' });
-    const legacySync = Sync.create(legacyDesktop, auth, {});
-    await legacySync.enableAuto('correct-horse-passphrase');
-    await mobileSync.syncNow();
-    assert.ok(await mobile.get('projects', 'p-legacy'), 'pre-sync projects must be uploaded and pulled too');
-    desktopSync.disableAuto(); mobileSync.disableAuto(); legacySync.disableAuto();
+    await desktop.sync.restoreStored();
+    await desktop.store.put('projects', {
+      id: 'p-folder', name: 'New project',
+      workspace: { type: 'local', localPath: 'D:\\\\private-folder', linkedFolders: [] },
+      updated: new Date().toISOString()
+    });
+    await desktop.sync.syncNow();
+    await mobile.sync.restoreStored();
+    const project = await mobile.store.get('projects', 'p-folder');
+    assert.ok(project);
+    assert.equal(project.name, 'New project');
+    assert.equal(JSON.stringify(project).includes('private-folder'), false, 'local folder paths never leave the originating device');
   } finally {
-    global.fetch = realFetch;
+    desktop.sync.disableAuto();
+    mobile.sync.disableAuto();
+    desktop.restoreFetch();
+    mobile.restoreFetch();
   }
 });
 
-test('pull() only schedules a sync when automatic sync is active and is throttled', async () => {
-  const store = {
-    put: (name, obj) => Promise.resolve(obj), get: () => Promise.resolve(undefined),
-    all: () => Promise.resolve([]), clear: () => Promise.resolve(), del: () => Promise.resolve()
-  };
-  const auth = {
-    status: () => ({ googleReady: true, signedIn: true, email: 't@example.com', sub: 'u1' }),
-    getToken: async () => 'jwt', onChange: () => {}, signOut: async () => ({ ok: true })
-  };
-  const sync = Sync.create(store, auth, {});
-  assert.equal(sync.pull(), false, 'inactive sync must not pull');
-  const realFetch = global.fetch;
-  global.fetch = async () => { throw new Error('offline'); };
+test('pull schedules only while automatic sync is active and remains throttled', async () => {
+  const h = makeCloudHarness();
   try {
-    await sync.enableAuto('correct-horse-passphrase').catch(() => {});
-    assert.equal(sync.pull(), true, 'active sync pulls on demand');
-    assert.equal(sync.pull(), false, 'a second pull within the throttle window is skipped');
-  } finally { sync.disableAuto(); global.fetch = realFetch; }
+    assert.equal(h.sync.pull(), false);
+    await h.sync.restoreStored();
+    assert.equal(h.sync.pull(), true);
+    assert.equal(h.sync.pull(), false);
+  } finally {
+    h.sync.disableAuto();
+    h.restoreFetch();
+  }
 });
 
-test('unchanged remote metadata skips the full ciphertext download (egress guard)', async () => {
-  const Store = require('../store.js');
-  const server = { row: null, version: 0 };
-  const counts = { meta: 0, full: 0 };
-  const realFetch = global.fetch;
-  global.fetch = async (url, init) => {
-    const u = String(url);
-    if (u.includes('/rest/v1/rpc/mufassir_sync_write')) {
-      const body = JSON.parse(init.body);
-      if (Number(body.p_expected_version || 0) !== server.version) {
-        return new Response(JSON.stringify({ message: 'SYNC_CONFLICT' }), { status: 409, headers: { 'content-type': 'application/json' } });
+test('unchanged server metadata skips snapshot download, while a changed version is pulled', async () => {
+  const h = makeCloudHarness();
+  try {
+    await h.sync.restoreStored();
+    const fullReads = h.server.reads;
+    await h.sync.syncNow();
+    assert.equal(h.server.reads, fullReads, 'unchanged server snapshot is not downloaded again');
+    h.server.payload = {
+      format: 'mufassir-sync-v1', version: 1,
+      stores: { projects: [{ id: 'remote-project', updatedAt: 20, value: { id: 'remote-project', name: 'Remote' } }] },
+      ops: [], currentProjectId: 'remote-project', preferences: null
+    };
+    h.server.version++;
+    h.server.updatedAt = new Date(Date.now() + 5000).toISOString();
+    await h.sync.syncNow();
+    assert.equal(h.server.reads, fullReads + 1);
+    assert.ok(await h.store.get('projects', 'remote-project'));
+  } finally {
+    h.sync.disableAuto();
+    h.restoreFetch();
+  }
+});
+
+test('an edit made during a sync survives locally and is pushed in the follow-up sync', async () => {
+  const h = makeCloudHarness();
+  let injected = false;
+  try {
+    await h.sync.restoreStored();
+    h.server.beforeWrite = async () => {
+      if (!injected) {
+        injected = true;
+        await h.store.put('projects', { id: 'late-edit', name: 'Added during sync', updated: new Date().toISOString() });
       }
-      server.version += 1;
-      server.row = { ciphertext: body.p_ciphertext, iv: body.p_iv, salt: body.p_salt, version: server.version, updated_at: new Date().toISOString() };
-      return new Response(JSON.stringify(server.version), { headers: { 'content-type': 'application/json' } });
-    }
-    if (u.includes('/rest/v1/mufassir_sync')) {
-      if (u.includes('select=version,updated_at')) {
-        counts.meta++;
-        return new Response(JSON.stringify(server.row ? [{ version: server.row.version, updated_at: server.row.updated_at }] : []), { headers: { 'content-type': 'application/json' } });
-      }
-      counts.full++;
-      return new Response(JSON.stringify(server.row ? [server.row] : []), { headers: { 'content-type': 'application/json' } });
-    }
-    throw new Error('unexpected fetch ' + u);
-  };
-  const auth = {
-    status: () => ({ googleReady: true, signedIn: true, email: 't@example.com', sub: 'u1' }),
-    getToken: async () => 'jwt', onChange: () => {}, signOut: async () => ({ ok: true })
-  };
-  try {
-    const store = new Store.Store(new Store.MemoryBackend());
-    const sync = Sync.create(store, auth, {});
-    await sync.enableAuto('correct-horse-passphrase');
-    const fullAfterFirst = counts.full;
-    await sync.syncNow();
-    assert.equal(counts.full, fullAfterFirst, 'an unchanged cloud copy must not be downloaded again');
-    assert.ok(counts.meta >= 2, 'metadata is still checked on every sync');
-    // Another device writes: version and updated_at change, so the next sync
-    // must download the new ciphertext and merge it.
-    server.version += 1;
-    server.row.version = server.version;
-    server.row.updated_at = new Date(Date.now() + 5000).toISOString();
-    await sync.syncNow();
-    assert.equal(counts.full, fullAfterFirst + 1, 'a changed cloud copy is downloaded exactly once');
-    sync.disableAuto();
+    };
+    await h.store.put('projects', { id: 'early-edit', name: 'Before', updated: new Date().toISOString() });
+    await h.sync.syncNow();
+    assert.ok(await h.store.get('projects', 'late-edit'));
+    await waitFor(() => h.server.payload.stores.projects.some((row) => row.id === 'late-edit'), 5000);
   } finally {
-    global.fetch = realFetch;
+    h.sync.disableAuto();
+    h.restoreFetch();
   }
 });
-
-test('cloud-sync adapter serializes fallback timestamps for concurrent writes', async () => {
-  const data = new Map();
-  const store = {
-    put: (name, row) => { const rows = data.get(name) || new Map(); rows.set(row.id, row); data.set(name, rows); return Promise.resolve(row); },
-    get: (name, id) => Promise.resolve((data.get(name) || new Map()).get(id)),
-    all: (name) => Promise.resolve(Array.from((data.get(name) || new Map()).values())),
-    clear: (name) => { data.set(name, new Map()); return Promise.resolve(); },
-    del: (name, id) => { (data.get(name) || new Map()).delete(id); return Promise.resolve(); }
-  };
-  await store.put('sync_meta', { id: 'docs:remote', updatedAt: 5000 });
-  Sync.create(store, null, {});
-  const originalNow = Date.now;
-  try {
-    Date.now = () => 100;
-    await Promise.all(Array.from({ length: 12 }, (_, i) => store.put('docs', { id: 'd' + i })));
-    const ops = (await store.all('sync_meta')).filter(op => op.id !== 'docs:remote');
-    const ticks = ops.map(op => op.updatedAt).sort((a, b) => a - b);
-    assert.deepEqual(ticks, Array.from({ length: 12 }, (_, i) => 5001 + i));
-  } finally { Date.now = originalNow; }
-});
-
-test('an edit made while a sync is in flight survives the sync and is pushed afterwards (no lost update)', async () => {
-  const Store = require('../store.js');
-  const server = { row: null, version: 0 };
-  let injected = false, local;
-  const realFetch = global.fetch;
-  global.fetch = async (url, init) => {
-    const u = String(url);
-    if (u.includes('/rest/v1/rpc/mufassir_sync_write')) {
-      const body = JSON.parse(init.body);
-      if (!injected && local) { injected = true; await local.put('projects', { id: 'late', name: 'edited mid-sync', updated: new Date().toISOString() }); }
-      server.version += 1;
-      server.row = { ciphertext: body.p_ciphertext, iv: body.p_iv, salt: body.p_salt, version: server.version, updated_at: new Date().toISOString() };
-      return new Response(JSON.stringify(server.version), { headers: { 'content-type': 'application/json' } });
-    }
-    if (u.includes('/rest/v1/mufassir_sync')) return new Response(JSON.stringify(server.row ? [server.row] : []), { headers: { 'content-type': 'application/json' } });
-    throw new Error('unexpected fetch ' + u);
-  };
-  const auth = { status: () => ({ googleReady: true, signedIn: true, email: 'r@example.com', sub: 'u-race' }), getToken: async () => 'jwt', onChange: () => {}, signOut: async () => ({ ok: true }) };
-  try {
-    local = new Store.Store(new Store.MemoryBackend());
-    await local.put('projects', { id: 'early', name: 'before', updated: new Date().toISOString() });
-    const sync = Sync.create(local, auth, {});
-    await sync.enableAuto('correct-horse-passphrase');
-    injected = false;
-    await local.put('projects', { id: 'early', name: 'before2', updated: new Date().toISOString() });
-    const result = await sync.syncNow();
-    assert.equal(result.ok, true);
-    assert.ok(await local.get('projects', 'late'), 'the mid-sync edit must not be overwritten by the merged snapshot');
-    await new Promise((r) => setTimeout(r, 2300));   // the follow-up sync is scheduled (1.8 s debounce)
-    const v = server.version;
-    const other = new Store.Store(new Store.MemoryBackend());
-    const otherSync = Sync.create(other, auth, {});
-    await otherSync.enableAuto('correct-horse-passphrase');
-    assert.ok(await other.get('projects', 'late'), 'the mid-sync edit must reach the cloud and a second device');
-    assert.ok(v >= 1);
-    sync.disableAuto(); otherSync.disableAuto();
-  } finally { global.fetch = realFetch; }
-});
-
 
 test('provider preferences merge by update timestamp without syncing credentials', () => {
   const safe = Sync.cleanProviderSettings([
