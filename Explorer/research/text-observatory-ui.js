@@ -55,6 +55,7 @@
       '<div class="mf-card"><h3>اختبار التبديل بهوامش ثابتة</h3><p class="mf-muted">حدد المفردات والفرضية قبل التشغيل. يبدل الاختبار وجود المفردات بين الآيات مع الحفاظ على عدد المفردات المحددة في كل آية وعدد الآيات لكل مفردة. هذا نموذج صفري مستقل عن الاختبار فوق الهندسي السابق.</p>' +
       '<label>المفردات المحددة مسبقاً (افصل بينها بفواصل)<input id="obsPermTerms" type="text" maxlength="500" placeholder="الله، الرحمن، الرحيم" /></label>' +
       '<label>الفرضية قبل التشغيل<input id="obsPermHypothesis" type="text" maxlength="500" placeholder="هل يزيد التشارك بين هذه المفردات على المتوقع؟" /></label>' +
+      '<label>النموذج الصفري<select id="obsPermModel"><option value="fixed">هوامش الآية والمفردة ثابتة بدقة</option><option value="length">تبديل داخل فئات طول الآية</option></select></label>' +
       '<div class="mf-observe-filters"><label>عدد التبديلات (99–5000)<input id="obsPermRuns" type="number" min="99" max="5000" step="100" value="499" /></label><label>البذرة<input id="obsPermSeed" type="text" maxlength="40" value="20261219" /></label></div>' +
       '<div class="mf-row-actions"><button class="mf-btn primary" id="obsPermutationRun" type="button" data-no-guard="true">سجل الخطة وشغل الاختبار</button></div><div id="obsPermutationOut" class="mf-muted" aria-live="polite">لم تسجل خطة أو تشغل اختبار التبديل بعد.</div></div>' +
       '<div class="mf-card"><h3>الأنماط الموضعية للعبارات</h3><p class="mf-muted">يصنف مواضع تكرار العبارة إلى افتتاح ووسط وختام وفق حد نسبي معلن. هذا وصف لمواضع الورود ولا يثبت تناظراً أو بنية حلقية.</p>' +
@@ -112,7 +113,7 @@
       if (!Number.isInteger(permutations) || permutations < 99 || permutations > 5000) { out.textContent = 'عدد التبديلات يجب أن يكون بين 99 و5000.'; return; }
       if (!seed) { out.textContent = 'أدخل بذرة ثابتة لإعادة التجربة.'; return; }
       lastPermutationPlan = { hypothesis: hypothesis, selectedTerms: selectedTerms.slice(), permutations: permutations,
-        seed: seed, recordedAt: new Date().toISOString(), algorithm: 'text-observatory-fixed-margin-switch-v1' };
+        seed: seed, recordedAt: new Date().toISOString(), algorithm: model === 'length' ? 'length-stratified-term-presence-shuffle' : 'text-observatory-fixed-margin-switch-v1', nullModel: model };
       notify();
       button.disabled = true;
       out.textContent = 'سجلت خطة التحليل قبل التشغيل: ' + JSON.stringify(lastPermutationPlan) + ' — جار تحميل محرك التبديل…';
@@ -120,7 +121,9 @@
         if (typeof callbacks.loadPermutation !== 'function') throw new Error('محمل محرك التبديل غير متاح.');
         var P = await callbacks.loadPermutation();
         if (!P || typeof P.run !== 'function') throw new Error('محرك التبديل غير متاح.');
-        var result = P.run(corpus, { selectedTerms: selectedTerms, hypothesis: hypothesis,
+        var model = host.querySelector('#obsPermModel').value;
+        var runTest = model === 'length' ? P.runLengthStratified : P.run;
+        var result = runTest(corpus, { selectedTerms: selectedTerms, hypothesis: hypothesis,
           permutations: permutations, seed: seed, minLength: 1, maxTerms: selectedTerms.length });
         if (!result.ok) throw new Error(result.reason === 'selected_terms_not_found'
           ? 'مفردات غير موجودة بعد التطبيع: ' + result.missingTerms.join('، ')
@@ -130,7 +133,7 @@
           ' · الأزواج المختبرة: ' + result.testedPairCount + ' · التبديلات: ' + result.parameters.permutations +
           ' · البذرة: ' + esc(String(result.parameters.seed)) + '.</p>' +
           '<p>التبديلات المقبولة: ' + result.diagnostics.acceptedSwaps + ' من ' + result.diagnostics.attemptedSwaps +
-          ' · حفظ هوامش الآيات: ' + result.diagnostics.rowMarginsPreserved + ' · حفظ هوامش المفردات: ' + result.diagnostics.columnMarginsPreserved + ' · اتساق العدادات: ' + result.diagnostics.pairCountsConsistent + '.</p>' +
+          ' · حفظ هوامش الآيات: ' + (result.diagnostics.rowMarginsPreserved == null ? 'غير محفوظة في هذا النموذج' : result.diagnostics.rowMarginsPreserved) + ' · حفظ هوامش المفردات: ' + (result.diagnostics.columnMarginsPreserved == null ? result.diagnostics.termFrequenciesWithinLengthStrataPreserved : result.diagnostics.columnMarginsPreserved) + ' · اتساق العدادات: ' + (result.diagnostics.pairCountsConsistent == null ? 'غير منطبق' : result.diagnostics.pairCountsConsistent) + '.</p>' +
           (result.diagnostics.mixingWarning ? '<p class="mf-warn">تحذير: حركة سلسلة التبديل محدودة في هذه الجولة؛ زد عدد الخطوات وأعد التجربة ببذرة مستقلة.</p>' : '') +
           '<div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>المفردة الأولى</th><th>الثانية</th><th>المشترك المرصود</th><th>متوسط الصفر</th><th>حجم الأثر</th><th>فاصل الأثر 95%</th><th>p تجريبية</th><th>q مصححة</th></tr></thead><tbody>' +
           result.results.map(function (x) { return '<tr><td>' + esc(x.left) + '</td><td>' + esc(x.right) + '</td><td>' + x.observedSharedAyahs +
