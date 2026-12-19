@@ -811,3 +811,47 @@ test('Explorer discovery: missing local Quran corpus clearly requests import and
     server.kill();
   }
 });
+
+
+test('Explorer UI: hadith corpus imports locally, preserves grades, and exposes abjad analysis', { timeout: 90000 }, async (t) => {
+  if (!canResolve('playwright')) { t.skip('playwright is not installed; run npm install and npx playwright install chromium'); return; }
+  let chromium;
+  try { chromium = require('playwright').chromium; } catch (error) { t.skip('Playwright could not be loaded: ' + error.message); return; }
+  let browser;
+  try { browser = await chromium.launch({ headless: process.env.PW_HEADED !== '1' }); }
+  catch (error) { t.skip('Chromium is not installed: ' + error.message); return; }
+  const { server, base } = await startServer();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto(base + '/', { waitUntil: 'networkidle' });
+    await page.waitForSelector('.mf-nav');
+    await page.click('[data-section="hadith-observatory"]');
+    await page.waitForSelector('#hadithJsonFiles');
+    const fixture = {
+      collection: { id: 'sample', name_ar: 'مصنّف تجريبي', name_en: 'Sample' },
+      books: [{ book_number: 1, name_ar: 'كتاب الاختبار', hadiths: [
+        { hadith_number: '1', reference: 'Sample 1', matn_ar: 'إنما الأعمال بالنيات', text_ar: 'حدثنا راوٍ: إنما الأعمال بالنيات', isnad_ar: 'حدثنا راوٍ', narrator: 'عمر', source_grade: 'sahih', grade_ar: 'صحيح (مصدر تجريبي)', url_source: 'https://sunnah.com/sample:1' },
+        { hadith_number: '2', reference: 'Sample 2', matn_ar: 'محمد رسول الله', text_ar: 'محمد رسول الله', source_grade: null }
+      ] }]
+    };
+    await page.locator('#hadithJsonFiles').setInputFiles({
+      name: 'sample.json', mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(fixture), 'utf8')
+    });
+    await page.waitForFunction(() => /تم استيراد 2/.test(document.querySelector('#hadithImportStatus')?.textContent || ''));
+    await page.fill('#hadithQuery', 'إنما الأعمال');
+    await page.click('#hadithSearchRun');
+    await page.waitForSelector('#hadithSearchResults article');
+    assert.match(await page.locator('#hadithSearchResults').textContent(), /صحيح \(مصدر تجريبي\)/);
+    await page.fill('#hadithQuery', 'محمد');
+    await page.click('#hadithAbjadRun');
+    await page.waitForFunction(() => /92/.test(document.querySelector('#hadithAbjadResults')?.textContent || ''));
+    assert.deepEqual(errors, []);
+    await page.close();
+  } finally {
+    try { await browser.close(); } catch (error) {}
+    server.kill();
+  }
+});
