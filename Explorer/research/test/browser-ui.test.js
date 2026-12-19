@@ -785,6 +785,69 @@ test('Explorer UI: every primary navigation button renders a live section and ke
 });
 
 
+test('Explorer text observatory: filters, direct verse search, relations and positional patterns', { timeout: 90000 }, async (t) => {
+  if (!canResolve('playwright')) { t.skip('playwright is not installed; run npm install and npx playwright install chromium'); return; }
+  let chromium;
+  try { chromium = require('playwright').chromium; } catch (error) { t.skip('Playwright could not be loaded: ' + error.message); return; }
+  let browser;
+  try { browser = await chromium.launch({ headless: process.env.PW_HEADED !== '1' }); }
+  catch (error) { t.skip('Chromium is not installed: ' + error.message); return; }
+  const { server, base } = await startServer();
+  try {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto(base + '/', { waitUntil: 'networkidle' });
+    await page.addScriptTag({ url: base + '/research/text-observatory.js' });
+    await page.addScriptTag({ url: base + '/research/text-observatory-ui.js' });
+    await page.evaluate(() => {
+      const corpus = { ayah_count: 4, surahs: [
+        { number: 1, name: 'الفاتحة', ayahs: [
+          { number: 1, text: 'بسم الله الرحمن الرحيم' },
+          { number: 2, text: 'الله الرحمن الرحيم' }
+        ] },
+        { number: 2, name: 'البقرة', ayahs: [
+          { number: 1, text: 'بسم الله الرحمن الرحيم' },
+          { number: 2, text: 'الله نور' }
+        ] }
+      ] };
+      const host = document.createElement('div');
+      host.id = 'observatoryUiFixture';
+      document.body.appendChild(host);
+      window.__observatoryResults = null;
+      window.MufassirTextObservatoryUI.render(host, corpus, window.MufassirTextObservatory, {
+        onResults: result => { window.__observatoryResults = result; }
+      });
+    });
+    await page.fill('#obsWordQuery', 'الرح');
+    await page.fill('#obsWordAyahs', '3');
+    await page.fill('#obsWordSurahs', '2');
+    await page.selectOption('#obsWordSort', 'surahs');
+    await page.waitForSelector('#obsWordRows tr');
+    assert.equal(await page.locator('#obsWordRows tr').count(), 2);
+    assert.equal(await page.locator('#obsWordRows details summary').count(), 2);
+    assert.match(await page.textContent('#obsWordRows'), /بسم الله الرحمن الرحيم/);
+    await page.click('#obsRelationsRun');
+    const relationOutput = await page.textContent('#obsRelationsOut');
+    assert.doesNotMatch(relationOutput, /تعذر حساب العلاقات/, 'relation calculation error: ' + relationOutput);
+    assert.match(relationOutput, /الرحمن/);
+    assert.match(relationOutput, /p-value/);
+    assert.match(relationOutput, /q-value/);
+    await page.click('#obsStructuralRun');
+    await page.waitForSelector('#obsStructuralOut tbody tr');
+    assert.match(await page.textContent('#obsStructuralOut'), /الله الرحمن الرحيم/);
+    const resultState = await page.evaluate(() => window.__observatoryResults);
+    assert.ok(resultState.termRelations && resultState.termRelations.relations.length > 0);
+    assert.ok(resultState.structuralPatterns && resultState.structuralPatterns.candidateCount > 0);
+    assert.deepEqual(errors, [], 'observatory controls must not produce browser errors');
+    await browser.close();
+  } finally {
+    try { await browser.close(); } catch (error) {}
+    server.kill();
+  }
+});
+
 test('Explorer discovery: missing local Quran corpus clearly requests import and never fabricates results', { timeout: 90000 }, async (t) => {
   if (!canResolve('playwright')) { t.skip('playwright is not installed; run npm install and npx playwright install chromium'); return; }
   let chromium;
