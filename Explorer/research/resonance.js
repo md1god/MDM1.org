@@ -245,7 +245,8 @@
     var c = grid[y1 * stride + x0], d = grid[y1 * stride + x1];
     return (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty;
   }
-\n  var stopCurrent = null, sharedCtx = null, resumePlayerOnNextMount = false;
+
+  var stopCurrent = null, sharedCtx = null, resumePlayerOnNextMount = false;
   function audioContext() { if (!sharedCtx || sharedCtx.state === 'closed') sharedCtx = new (root.AudioContext || root.webkitAudioContext)(); return sharedCtx; }
   function stop() { if (stopCurrent) stopCurrent(); stopCurrent = null; }
   var RUNS_KEY = 'mufassir.resonance.runs';
