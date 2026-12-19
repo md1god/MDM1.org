@@ -59,9 +59,10 @@
       });});
     });
     var entries=Object.keys(vocab).filter(function(w){return w!==target.normalized;}).map(function(w){return vocab[w];});
-    var observed=findSameValue(corpus,term,{limit:100}).matches;
-    var observedTypes=observed.length;
-    var observedOccurrences=observed.reduce(function(sum,x){return sum+x.occurrences;},0);
+    var observedTypes=0,observedOccurrences=0;
+    for(var oi=0;oi<entries.length;oi++){
+      if(sumPositions(entries[oi].positions,baseValues)===target.value){observedTypes++;observedOccurrences+=entries[oi].occurrences;}
+    }
     var state=seed>>>0;
     function random(){state^=state<<13;state^=state>>>17;state^=state<<5;return (state>>>0)/4294967296;}
     function sumPositions(positions,values){var sum=0;for(var i=0;i<positions.length;i++)sum+=values[positions[i]];return sum;}
