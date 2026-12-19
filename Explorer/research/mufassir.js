@@ -1453,7 +1453,7 @@
     on('abjadSquareRun', 'click', function () {
       if(!Letters)return;
       var raw=document.getElementById('abjadSquare').value.trim(),out=document.getElementById('abjadSquareOut');
-      var grid=raw.split(/\\r?\\n/).filter(Boolean).map(function(line){return line.trim().split(/[\\s,،]+/).filter(Boolean).map(Number);});
+      var grid=raw.split(/\r?\n/).filter(Boolean).map(function(line){return line.trim().split(/[\s,،]+/).filter(Boolean).map(Number);});
       var result=Letters.auditSquare(grid);
       if(!result.ok){out.textContent=result.errors.join('؛ ');return;}
       out.innerHTML='<p><strong>'+(result.isMagic?'مربع سحري حسابياً':'ليس مربعاً سحرياً')+'</strong> · حجم '+result.size+'×'+result.size+(result.isMagic?' · المجموع المشترك: '+result.magicConstant:'')+'</p><p>الصفوف: '+result.rowSums.join('، ')+'</p><p>الأعمدة: '+result.columnSums.join('، ')+'</p><p>القطران: '+result.diagonalSums.join('، ')+'</p><p>خلايا فريدة: '+result.uniqueCellCount+' من '+(result.size*result.size)+' · مربع طبيعي 1…n²: '+(result.normalSquareValid?'نعم':'لا')+'</p><p class="mf-muted">'+esc(result.note)+'</p>';
