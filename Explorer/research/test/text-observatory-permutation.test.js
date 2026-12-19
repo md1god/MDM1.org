@@ -125,3 +125,33 @@ test('permutation vocabulary normalization matches the observatory normalization
     permutations: 99, seed: 9, burnInAttempts: 100, attemptsPerDraw: 100 });
   assert.equal(result.ok, true, 'a normalized term selected by the observatory must match in the permutation engine');
 });
+
+test('global-null simulation keeps nominal false-positive rate within a declared tolerance', () => {
+  let state = 20261219;
+  function random() {
+    state ^= state << 13; state ^= state >>> 17; state ^= state << 5;
+    return (state >>> 0) / 4294967296;
+  }
+  const terms = ['alpha', 'bravo', 'charlie', 'delta', 'echo', 'foxtrot'];
+  let tested = 0, nominalHits = 0, adjustedHits = 0;
+  for (let replicate = 0; replicate < 20; replicate++) {
+    const ayahs = [];
+    for (let i = 0; i < 100; i++) {
+      const words = terms.filter(() => random() < 0.28);
+      ayahs.push({ number: i + 1, text: words.length ? words.join(' ') : 'neutral' });
+    }
+    const result = P.run({ surahs: [{ number: 1, name: 'null simulation', ayahs }] }, {
+      selectedTerms: terms, minLength: 2, permutations: 199, seed: replicate + 100,
+      burnInAttempts: 10000, attemptsPerDraw: 1000
+    });
+    result.results.forEach(pair => {
+      tested++;
+      if (pair.empiricalPValue < 0.05) nominalHits++;
+      if (pair.qValue < 0.05) adjustedHits++;
+    });
+  }
+  const observedRate = nominalHits / tested;
+  assert.equal(tested, 300);
+  assert.ok(observedRate <= 0.10, 'observed nominal false-positive rate=' + observedRate);
+  assert.ok(adjustedHits <= 3, 'adjusted false discoveries=' + adjustedHits);
+});
