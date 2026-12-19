@@ -765,7 +765,7 @@ test('Explorer UI: every primary navigation button renders a live section and ke
     await page.waitForSelector('#askForm');
 
     const sections = await page.locator('.mf-nav-item').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-section')));
-    assert.equal(sections.length, 16, 'all primary sections should be present in the navigation');
+    assert.equal(sections.length, 17, 'all primary sections should be present in the navigation');
     for (const section of sections) {
       await page.click('[data-section="' + section + '"]');
       await page.waitForFunction((id) => {
@@ -774,6 +774,7 @@ test('Explorer UI: every primary navigation button renders a live section and ke
         return !!active && active.getAttribute('data-section') === id && !!content && content.textContent.trim().length > 0;
       }, section, { timeout: 15000 });
       if (section === 'text-observatory') await page.waitForSelector('#obsGoQuran', { timeout: 10000 });
+      if (section === 'hadith-observatory') await page.waitForSelector('#hadithJsonFiles', { timeout: 10000 });
     }
     assert.deepEqual(errors, [], 'navigation must not produce uncaught browser errors');
     await browser.close();
@@ -806,6 +807,50 @@ test('Explorer discovery: missing local Quran corpus clearly requests import and
     assert.match(result, /استورد النص الكامل من قسم القرآن/);
     assert.equal(await page.locator('#mqOut tbody tr').count(), 0, 'no statistical table may appear without a user-provided corpus');
     assert.deepEqual(errors, []);
+  } finally {
+    try { await browser.close(); } catch (error) {}
+    server.kill();
+  }
+});
+
+
+test('Explorer UI: hadith corpus imports locally, preserves grades, and exposes abjad analysis', { timeout: 90000 }, async (t) => {
+  if (!canResolve('playwright')) { t.skip('playwright is not installed; run npm install and npx playwright install chromium'); return; }
+  let chromium;
+  try { chromium = require('playwright').chromium; } catch (error) { t.skip('Playwright could not be loaded: ' + error.message); return; }
+  let browser;
+  try { browser = await chromium.launch({ headless: process.env.PW_HEADED !== '1' }); }
+  catch (error) { t.skip('Chromium is not installed: ' + error.message); return; }
+  const { server, base } = await startServer();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto(base + '/', { waitUntil: 'networkidle' });
+    await page.waitForSelector('.mf-nav');
+    await page.click('[data-section="hadith-observatory"]');
+    await page.waitForSelector('#hadithJsonFiles');
+    const fixture = {
+      collection: { id: 'sample', name_ar: 'مصنّف تجريبي', name_en: 'Sample' },
+      books: [{ book_number: 1, name_ar: 'كتاب الاختبار', hadiths: [
+        { hadith_number: '1', reference: 'Sample 1', matn_ar: 'إنما الأعمال بالنيات', text_ar: 'حدثنا راوٍ: إنما الأعمال بالنيات', isnad_ar: 'حدثنا راوٍ', narrator: 'عمر', source_grade: 'sahih', grade_ar: 'صحيح (مصدر تجريبي)', url_source: 'https://sunnah.com/sample:1' },
+        { hadith_number: '2', reference: 'Sample 2', matn_ar: 'محمد رسول الله', text_ar: 'محمد رسول الله', source_grade: null }
+      ] }]
+    };
+    await page.locator('#hadithJsonFiles').setInputFiles({
+      name: 'sample.json', mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(fixture), 'utf8')
+    });
+    await page.waitForFunction(() => /تم استيراد 2/.test(document.querySelector('#hadithImportStatus')?.textContent || ''));
+    await page.fill('#hadithQuery', 'إنما الأعمال');
+    await page.click('#hadithSearchRun');
+    await page.waitForSelector('#hadithSearchResults article');
+    assert.match(await page.locator('#hadithSearchResults').textContent(), /صحيح \(مصدر تجريبي\)/);
+    await page.fill('#hadithQuery', 'محمد');
+    await page.click('#hadithAbjadRun');
+    await page.waitForFunction(() => /92/.test(document.querySelector('#hadithAbjadResults')?.textContent || ''));
+    assert.deepEqual(errors, []);
+    await page.close();
   } finally {
     try { await browser.close(); } catch (error) {}
     server.kill();

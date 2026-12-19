@@ -7,7 +7,7 @@
   function safeHref(u, fallback) { try { var p = new URL(String(u || ''), 'https://invalid.local/'); if ((p.protocol === 'https:' || p.protocol === 'http:') && p.hostname !== 'invalid.local') return p.href; } catch (e) {} return fallback || '#'; }
   var Projects = window.MufassirProjects, KB = window.MufassirKB, Quran = window.MufassirQuran, Understanding = window.MufassirUnderstanding, Research = window.MufassirResearch, Team = window.MufassirTeam, Tasks = window.MufassirTasks, FS = window.MufassirFS, AutoSync = window.MufassirAutoSync, Providers = window.MufassirProviders, Connectors = window.MufassirConnectors, Report = window.MufassirReport, Embed = window.MufassirEmbed, Secrets = window.MufassirSecrets, SafePath = window.MufassirSafePath, Handles = window.MufassirHandles;
 
-  var state = { store: null, projects: null, kb: null, tasks: null, team: null, connectors: null, cloudSync: null, project: null, fs: null, section: 'home', embedderType: 'builtin', lastResearch: null, provider: null, providers: [], quranCorpus: null, understandingLayers: (Understanding ? Understanding.list().map(function (x) { return x.key; }) : ['literal','linguistic','analytical','critical','metacognitive']) };
+  var state = { store: null, projects: null, kb: null, tasks: null, team: null, connectors: null, cloudSync: null, project: null, fs: null, section: 'home', embedderType: 'builtin', lastResearch: null, provider: null, providers: [], quranCorpus: null, hadithCorpus: null, hadithImports: [], understandingLayers: (Understanding ? Understanding.list().map(function (x) { return x.key; }) : ['literal','linguistic','analytical','critical','metacognitive']) };
   var renderToken = 0;                     // invalidates a stale async render after rapid navigation
   var topbarObserver = null;
 
@@ -236,6 +236,7 @@
       { id: 'research', icon: '🔬', label: t('researchSpace') },
       { id: 'quran', icon: '📖', label: t('quran') },
       { id: 'text-observatory', icon: '🔎', label: 'مرصد النص' },
+      { id: 'hadith-observatory', icon: '📜', label: 'مرصد الحديث' },
       { id: 'cymatics', icon: '🌀', label: 'السايماتكس' },
       { id: 'sono', icon: '✨', label: 'التلألؤ الصوتي' },
       { id: 'muqattaat', icon: '🔤', label: 'الحروف المقطعة' },
@@ -338,6 +339,7 @@
       if (sec === 'settings') return await renderSettings(content);
       if (sec === 'quran') return await renderQuran(content);
       if (sec === 'text-observatory') return await renderTextObservatory(content);
+      if (sec === 'hadith-observatory') return await renderHadithObservatory(content);
       if (sec === 'muqattaat') return await renderMuqattaat(content);
       if (sec === 'understanding') return await renderUnderstanding(content);
       if (sec === 'discovery') return await renderDiscovery(content);
@@ -1426,11 +1428,17 @@
   }
 
 
+  async function renderHadithObservatory(content) {
+    var UI = window.MufassirHadithUI;
+    if (!UI) UI = await loadResearchModule('MufassirHadithUI', 'research/hadith-observatory-ui.js?v=20261219pwa248');
+    return UI.render(content, { state: state, loadResearchModule: loadResearchModule, on: on });
+  }
+
   /* Deterministic corpus observatory: measurements only, no model-generated claims. */
   async function renderTextObservatory(content) {
     var O = window.MufassirTextObservatory;
     if (!window.MufassirLetterSystems) {
-      try { await loadResearchModule('MufassirLetterSystems', 'research/letter-systems.js?v=20261219pwa247'); }
+      try { await loadResearchModule('MufassirLetterSystems', 'research/letter-systems.js?v=20261219pwa248'); }
       catch (error) { console.warn('Letter systems module unavailable', error); }
     }
     content.innerHTML = '<h2>🔎 مرصد النص</h2><p class="mf-note">تحليل محلي حتمي للمصحف المستورد: تكرار المفردات والعبارات، انتشارها بين السور، ومؤشرات بنيوية. لا يستخدم نموذجاً ولا يفسّر المعاني. كل رقم قابل لإعادة الحساب من النص نفسه.</p><div id="textObsBody" class="mf-muted">جارٍ فحص المصحف المحلي…</div>';
