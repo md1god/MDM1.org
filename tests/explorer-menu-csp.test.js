@@ -71,6 +71,11 @@ test('the deployed Explorer shell is isolated from every site-wide overlay', () 
   assert.match(html, /name="mdm1-standalone"/, 'the deployment verifier recognizes the standalone shell');
   assert.match(html, /name="twitter:title"/, 'the standalone shell keeps its own share title');
   assert.match(html, /name="twitter:description"/, 'the standalone shell keeps its own share description');
+  for (const pattern of [
+    /property="og:image"/, /property="og:title"/, /property="og:description"/,
+    /property="og:url"/, /rel="canonical"/, /name="twitter:card"/,
+    /name="theme-color"/, /rel="icon"/
+  ]) assert.match(html, pattern, 'standalone shell keeps required share and theme metadata');
 });
 
 test('regular site pages still receive the shared site menu and account button', () => {
@@ -96,5 +101,10 @@ test('Explorer portal and legacy office pages retain regular site metadata and c
     assert.match(html, /mdm1-pro-polish\.js/, filename + ' keeps site polish JavaScript');
     assert.match(html, /name="twitter:title"/, filename + ' gets a Twitter title');
     assert.match(html, /name="twitter:description"/, filename + ' gets a Twitter description');
+    for (const pattern of [
+      /property="og:image"/, /property="og:title"/, /property="og:description"/,
+      /property="og:url"/, /rel="canonical"/, /name="twitter:card"/,
+      /name="theme-color"/, /rel="icon"/
+    ]) assert.match(html, pattern, filename + ' meets the deployment metadata contract');
   }
 });
