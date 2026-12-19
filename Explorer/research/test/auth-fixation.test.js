@@ -120,3 +120,17 @@ test('Explorer clears the session when Supabase rejects the refresh token', asyn
   assert.equal(env.store[env.storageKey + '_auth'], undefined);
   assert.match(env.win.MDM1Auth.status().error, /انتهت جلسة الحساب/);
 });
+
+
+test('Explorer treats server errors during refresh as temporary and keeps the session', async () => {
+  const env = load('office-auth.js', '', false, {
+    initialSession: savedSession(30),
+    fetchHandler: (url) => url.includes('/token?grant_type=refresh_token')
+      ? response(503, { msg: 'Service unavailable' })
+      : response(404, {})
+  });
+  await env.win.MDM1Auth.ready;
+  assert.equal(env.win.MDM1Auth.status().signedIn, true);
+  assert.ok(env.store[env.storageKey + '_auth']);
+  assert.match(env.win.MDM1Auth.status().error, /الاتصال/);
+});
