@@ -850,6 +850,7 @@ test('Explorer text observatory: filters, direct verse search, relations and pos
     await page.click('#obsPermutationRun');
     await page.waitForFunction(() => /تبديل داخل فئات طول الآية/.test(document.querySelector('#obsPermutationOut')?.textContent || ''));
     assert.match(await page.textContent('#obsPermutationOut'), /فاصل الأثر/);
+    assert.match(await page.textContent('#obsPermutationOut'), /مقارنة النموذجين الصفريين/);
     const resultState = await page.evaluate(() => window.__observatoryResults);
     assert.ok(resultState.termRelations && resultState.termRelations.relations.length > 0);
     assert.ok(resultState.structuralPatterns && resultState.structuralPatterns.candidateCount > 0);
