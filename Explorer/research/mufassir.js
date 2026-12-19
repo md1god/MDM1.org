@@ -1430,7 +1430,7 @@
   async function renderTextObservatory(content) {
     var O = window.MufassirTextObservatory;
     if (!window.MufassirLetterSystems) {
-      try { await loadResearchModule('MufassirLetterSystems', 'research/letter-systems.js?v=20261219pwa247'); }
+      try { await loadResearchModule('MufassirLetterSystems', 'research/letter-systems.js?v=20261219pwa248'); }
       catch (error) { console.warn('Letter systems module unavailable', error); }
     }
     content.innerHTML = '<h2>🔎 مرصد النص</h2><p class="mf-note">تحليل محلي حتمي للمصحف المستورد: تكرار المفردات والعبارات، انتشارها بين السور، ومؤشرات بنيوية. لا يستخدم نموذجاً ولا يفسّر المعاني. كل رقم قابل لإعادة الحساب من النص نفسه.</p><div id="textObsBody" class="mf-muted">جارٍ فحص المصحف المحلي…</div>';
