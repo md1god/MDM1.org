@@ -536,6 +536,7 @@
     function signOut() {
       active = false; activeSubject = null; key = null; aesKey = null; keySalt = null; keySubject = null; clearTimeout(timer); stopPolling();
       // Keep a legacy device key locally so a later sign-in to the same account can migrate an old snapshot.
+      return auth && auth.signOut ? auth.signOut() : Promise.resolve();
     }
     function getStatus() { var s = auth && auth.status ? auth.status() : {}; return Object.assign({}, status, { signedIn: !!s.googleReady, email: s.email || '', version: version, autoKey: !!aesKey }); }
     if (auth && auth.onChange) auth.onChange(function (s) {
