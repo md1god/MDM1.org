@@ -10,7 +10,12 @@ on:
         description: 'app slug (empty = newest app in data/apps.json)'
         type: string
         default: ''
-  # Scheduled runs disabled 2026-12-17 (owner: the videos were poor quality). Manual only.
+      approve_video:
+        description: 'I explicitly approve generating this promo video (owner decision)'
+        type: boolean
+        default: false
+  # Scheduled runs disabled 2026-12-17 (owner: the videos were poor quality). Manual only,
+  # and the build refuses unless approve_video is checked (ALLOW_PROMO_VIDEO=1).
 
 permissions:
   contents: read
@@ -38,6 +43,7 @@ jobs:
         id: build
         env:
           SLUG: ${{ inputs.slug }}
+          ALLOW_PROMO_VIDEO: ${{ inputs.approve_video && '1' || '' }}
         run: |
           out="$RUNNER_TEMP/promo-video"
           mkdir -p "$out"
