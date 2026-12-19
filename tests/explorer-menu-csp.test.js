@@ -81,3 +81,16 @@ test('regular site pages still receive the shared site menu and account button',
   assert.match(html, /mdm1-pro-polish\.css/);
   assert.match(html, /app-pwa\.js/);
 });
+
+
+test('Explorer portal and legacy office pages retain regular site metadata and chrome', () => {
+  for (const filename of ['portal.html', 'legacy-office.html']) {
+    const source = fs.readFileSync(path.join(ROOT, 'Explorer', filename), 'utf8');
+    const html = transformWithInjector('Explorer/' + filename, source);
+    assert.match(html, /mdm1-auth-button\.js/, filename + ' keeps the shared site account button');
+    assert.match(html, /mdm1-pro-polish\.css/, filename + ' keeps site polish CSS');
+    assert.match(html, /mdm1-pro-polish\.js/, filename + ' keeps site polish JavaScript');
+    assert.match(html, /name="twitter:title"/, filename + ' gets a Twitter title');
+    assert.match(html, /name="twitter:description"/, filename + ' gets a Twitter description');
+  }
+});
