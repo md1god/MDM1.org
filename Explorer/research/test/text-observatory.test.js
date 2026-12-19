@@ -15,7 +15,7 @@ const corpus = { ayah_count: 4, surahs: [
 ] };
 
 test('normalization is explicit, repeatable, and does not mutate source text', () => {
-  assert.equal(O.ALGORITHM, 'text-observatory-v2');
+  assert.equal(O.ALGORITHM, 'text-observatory-v3');
   const original = corpus.surahs[0].ayahs[0].text;
   assert.deepEqual(O.tokenize(original), ['بسم', 'الله', 'الرحمن', 'الرحيم']);
   assert.equal(corpus.surahs[0].ayahs[0].text, original);
@@ -73,6 +73,12 @@ test('term relations count verse-level co-occurrence and expose bounded descript
   assert.equal(pair.lift, 1.3333);
   assert.equal(pair.pmiBits, 0.415);
   assert.equal(related.unit, 'ayah-presence');
+  assert.equal(related.testedPairCount, 10);
+  assert.ok(pair.pValue >= 0 && pair.pValue <= 1);
+  assert.ok(pair.qValue >= pair.pValue && pair.qValue <= 1);
+  assert.equal(pair.pValue, 0.25);
+  assert.equal(O.termRelations(corpus, { minLength: 2, minSharedAyahs: 2, maxTerms: 20, limit: 50 }).relations
+    .find(x => x.left === 'الرحمن' && x.right === 'الرحيم').qValue, pair.qValue);
   assert.match(related.note, /لا يثبت/);
   assert.equal(O.termRelations(corpus, { minSharedAyahs: 4 }).relations.length, 0);
   assert.ok(O.termRelations(corpus, { maxTerms: 10000, limit: 10000 }).candidateTermCount <= 120);
@@ -91,4 +97,12 @@ test('structural patterns report relative phrase positions without claiming ring
   assert.match(structural.note, /لا يثبت بنية حلقية/);
   assert.equal(O.structuralPatterns(corpus, { minAyahs: 4 }).candidateCount, 0);
   assert.ok(O.structuralPatterns(corpus, { limit: 10000 }).candidates.length <= 100);
+});
+
+test('multiple-testing correction includes every selected term pair, including zero-overlap pairs', () => {
+  const related = O.termRelations(corpus, { minLength: 2, minSharedAyahs: 4, maxTerms: 20, limit: 50 });
+  assert.equal(related.relations.length, 0);
+  assert.equal(related.testedPairCount, 10);
+  assert.match(related.statistics, /Benjamini-Hochberg/);
+  assert.match(related.note, /لا يثبت/);
 });
