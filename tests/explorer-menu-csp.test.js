@@ -6,6 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..');
 const injector = fs.readFileSync(path.join(ROOT, 'scripts/inject_menu_and_card.py'), 'utf8');
@@ -35,4 +36,47 @@ test('Explorer CSP keeps script-src free of unsafe-inline', () => {
 
 test('Explorer app pages do not receive autoplaying background music', () => {
   assert.match(injector, /skip_music=\("Explorer" in p\.parts\)/);
+});
+
+
+function transformWithInjector(pageKey, source, options = {}) {
+  const py = [
+    'import importlib.util, pathlib',
+    'root = pathlib.Path.cwd()',
+    'spec = importlib.util.spec_from_file_location("site_injector", root / "scripts" / "inject_menu_and_card.py")',
+    'module = importlib.util.module_from_spec(spec)',
+    'spec.loader.exec_module(module)',
+    'menu = module.extract_homepage_menu(root)',
+    'source = ' + JSON.stringify(source),
+    'out = module.transform(source, menu, v3d=("v3d", "v3d"), skip_music=False, app_manifest="/sample.webmanifest", rel_key=' + JSON.stringify(pageKey) + ', slug="sample", auth_v="auth", page_key=' + JSON.stringify(pageKey) + ', polish_v=("polish-css", "polish-js"), core_v=("core-css", "core-pages", "core-global", "core-pages-js"))',
+    'print(out)'
+  ].join('\n');
+  return execFileSync('python3', ['-c', py], { cwd: ROOT, encoding: 'utf8', maxBuffer: 2 * 1024 * 1024 });
+}
+
+test('the deployed Explorer shell is isolated from every site-wide overlay', () => {
+  const source = fs.readFileSync(path.join(ROOT, 'Explorer', 'index.html'), 'utf8');
+  const html = transformWithInjector('Explorer/index.html', source);
+  for (const injected of [
+    'mdm1m-btn', 'mdm1m-panel', '/js/mdm1-menu.js', 'mdm1-auth-button.js',
+    '/js/lang.js', 'music-resume.js', 'mdm1-3d.js', 'app-pwa.js',
+    'mdm1-topcta', 'mdm1-pro-polish.css', 'mdm1-pro-polish.js',
+    'mdm1-sitebar', 'id="particles"'
+  ]) assert.ok(!html.includes(injected), 'Explorer must not receive ' + injected);
+  assert.match(html, /office-auth\.js/, 'Explorer keeps its own Google account and sync flow');
+  assert.match(html, /research\/cloud-sync\.js/, 'Explorer keeps its own cloud-sync client');
+  assert.match(html, /rel="manifest"/, 'Explorer keeps its own PWA manifest');
+});
+
+test('regular site pages still receive the shared site menu and account button', () => {
+  const source = '<!doctype html><html lang="ar"><head><meta charset="utf-8"><title>Example</title></head><body><main>Example page</main></body></html>';
+  const html = transformWithInjector('pages/example.html', source);
+  assert.match(html, /id="mdm1m-btn"/);
+  assert.match(html, /\/js\/mdm1-menu\.js\?v=/);
+  assert.match(html, /mdm1-auth-button\.js\?v=auth/);
+  assert.match(html, /\/js\/lang\.js\?v=20261203notranslate/);
+  assert.match(html, /mdm1-3d\.js\?v=v3d/);
+  assert.match(html, /class="mdm1-topcta"/);
+  assert.match(html, /mdm1-pro-polish\.css/);
+  assert.match(html, /app-pwa\.js/);
 });
