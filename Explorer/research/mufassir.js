@@ -1472,7 +1472,7 @@
     if (!TextUI) TextUI = await loadResearchModule('MufassirTextObservatoryUI', 'research/text-observatory-ui.js?v=20261219pwa267');
     var metrics = O.summary(corpus);
     var profiles = O.surahProfiles(corpus);
-    var lastRelations = null, lastStructural = null, lastPermutation = null, lastPermutationPlan = null;
+    var lastRelations = null, lastStructural = null, lastPermutation = null, lastPermutationPlan = null, lastPermutationRuns = null;
     body.innerHTML =
       '<div class="mf-card"><h3>بصمة مجموعة البيانات</h3><div class="mf-quran-stats"><strong>' + metrics.surahCount + ' سورة</strong><strong>' + metrics.ayahCount + ' آية</strong><strong>' + metrics.tokenCount + ' وحدة كلمة</strong><strong>' + metrics.uniqueNormalizedWords + ' مفردة مطبّعة فريدة</strong></div>' +
       '<p class="mf-muted">المصدر: ' + esc(metrics.sourceFile) + (metrics.sourceSha256 ? ' · SHA-256: ' + esc(metrics.sourceSha256) : '') + '</p><p class="mf-muted">' + esc(metrics.note) + '</p></div>' + morphologyMarkup + letterSystemsMarkup + traditionMarkup +
@@ -1486,6 +1486,7 @@
         lastStructural = result.structuralPatterns;
         lastPermutation = result.permutation;
         lastPermutationPlan = result.permutationPlan;
+        lastPermutationRuns = result.permutationRuns;
       },
       loadPermutation: function () {
         return loadResearchModule('MufassirTextObservatoryPermutation', 'research/text-observatory-permutation.js?v=20261219pwa267');
@@ -1597,7 +1598,7 @@
         (result.rows.length ? '<h4>مواضع النص</h4>' + result.rows.map(function (x) { return '<div class="mf-source-preview-chunk"><h4>' + esc(x.ref + ' · ' + x.surahName) + (x.occurrences > 1 ? ' · ' + x.occurrences + ' مرات في الآية' : '') + '</h4><pre>' + esc(x.text) + '</pre></div>'; }).join('') : '<p class="mf-muted">لا توجد مطابقة بهذه القاعدة.</p>');
     });
     on('obsExport', 'click', function () {
-      var payload = { algorithm: O.ALGORITHM, normalization: O.NORMALIZATION, summary: metrics, topWords: O.topWords(corpus, { limit: 100 }), repeatedPhrases: O.repeatedPhrases(corpus, { minWords: 2, maxWords: 4, minAyahs: 2, minSurahs: 2, limit: 100 }), surahProfiles: profiles, termRelations: lastRelations, structuralPatterns: lastStructural, permutation: lastPermutation, permutationPlan: lastPermutationPlan };
+      var payload = { algorithm: O.ALGORITHM, normalization: O.NORMALIZATION, summary: metrics, topWords: O.topWords(corpus, { limit: 100 }), repeatedPhrases: O.repeatedPhrases(corpus, { minWords: 2, maxWords: 4, minAyahs: 2, minSurahs: 2, limit: 100 }), surahProfiles: profiles, termRelations: lastRelations, structuralPatterns: lastStructural, permutation: lastPermutation, permutationPlan: lastPermutationPlan, permutationRuns: lastPermutationRuns };
       download({ text: true, data: '\ufeff' + JSON.stringify(payload, null, 2), mime: 'application/json;charset=utf-8', filename: 'explorer-text-observatory-' + new Date().toISOString().slice(0, 10) + '.json' });
     });
   }
