@@ -35,7 +35,7 @@ test('Hurufi 32-letter inventory is explicit and non-numeric',()=>{
  const inventory=T.hurufi32Inventory();
  assert.equal(inventory.length,32);
  assert.deepEqual(inventory.filter(x=>x.group==='Persian additional consonant').map(x=>x.letter),['پ','چ','ژ','گ']);
- assert.ok(inventory.every(x=>x.numericValue===null&&x.positionIsInventoryOnly));
+ assert.ok(inventory.every(x=>x.numericValue===null&&x.orderAsserted===false));
 });
 test('Persian kaf and yeh normalize to their Arabic base letters without folding Persian additions',()=>{
  assert.equal(T.compareWord('کریم').mashriqi.value,T.compareWord('كريم').mashriqi.value);
