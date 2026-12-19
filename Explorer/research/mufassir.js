@@ -1561,7 +1561,7 @@
     });
     on('maqamExport', 'click', function () {
       if (!maqamResult) return;
-      download({ text:true, data:'\\ufeff'+JSON.stringify(maqamResult,null,2), mime:'application/json;charset=utf-8', filename:'explorer-maqam-coverage-audit-'+new Date().toISOString().slice(0,10)+'.json' });
+      download({ text:true, data:'\ufeff'+JSON.stringify(maqamResult,null,2), mime:'application/json;charset=utf-8', filename:'explorer-maqam-coverage-audit-'+new Date().toISOString().slice(0,10)+'.json' });
     });
     on('maqamCoverageCsv', 'click', function () {
       if (!maqamResult) return;
@@ -1573,7 +1573,7 @@
       maqamResult.mismatchSamples.forEach(function (v) {
         rows.push(['عينة اختلاف','','','','','','','','',v.ref,v.reason]);
       });
-      var csvText = '\\ufeff' + rows.map(function (row) { return row.map(cell).join(','); }).join('\\r\\n');
+      var csvText = '\ufeff' + rows.map(function (row) { return row.map(cell).join(','); }).join('\r\n');
       download({ text:true, data:csvText, mime:'text/csv;charset=utf-8', filename:'explorer-maqam-coverage-summary-'+new Date().toISOString().slice(0,10)+'.csv' });
     });
     on('obsSearch', 'click', function () {
