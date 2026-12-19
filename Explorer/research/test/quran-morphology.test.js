@@ -6,7 +6,7 @@ const csv = 'surah_index,verse_index,word_index,tanzil_imlaay,tanzil_uthmani,lex
   '1,1,1,بسم,بسم,"اسم,معرف",in/by_the_name_of,noun,س.م.ي,بِسْمِ,0\n' +
   '1,1,2,الله,الله,اللّٰه,Allah,noun_prop,أ.ل.ه,اللَّهِ,0\n';
 test('CSV parser supports quoted commas, escaped quotes and CRLF', () => {
-  const rows = M.parseCSV('surah_index,verse_index,word_index,tanzil_imlaay,tanzil_uthmani,lex,stemgloss,pos,root,stem\r\n1,1,1,بسم,بسم,"اسم,معرف",\"quoted\" ,noun,س.م.ي,بسم\r\n');
+  const rows = M.parseCSV('surah_index,verse_index,word_index,tanzil_imlaay,tanzil_uthmani,lex,stemgloss,pos,root,stem\r\n1,1,1,بسم,بسم,"اسم,معرف","""quoted""" ,noun,س.م.ي,بسم\r\n');
   assert.equal(rows[0].lex, 'اسم,معرف');
   assert.equal(rows[0].stemgloss, '"quoted" ');
   assert.throws(() => M.parseCSV('a,b\n1,2'), /أعمدة/);
