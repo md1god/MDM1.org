@@ -107,7 +107,7 @@ test('replay verifies the source corpus and creates a linked immutable child rec
 test('replay refuses a different corpus before invoking the executor', async () => {
   const original = await Registry.createRecord(base, webcrypto);
   let called = false;
-  await assert.rejects(() => Registry.replay(original, { surahs: [] }, async () => {
+  await assert.rejects(() => ExperimentUI.replay(Registry, original, { surahs: [] }, async () => {
     called = true; return original.result;
   }, { appVersion: 'test-build' }, webcrypto), /corpus fingerprint mismatch/);
   assert.equal(called, false);
