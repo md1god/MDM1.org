@@ -1430,7 +1430,7 @@
 
   async function renderHadithObservatory(content) {
     var UI = window.MufassirHadithUI;
-    if (!UI) UI = await loadResearchModule('MufassirHadithUI', 'research/hadith-observatory-ui.js?v=20261219pwa250');
+    if (!UI) UI = await loadResearchModule('MufassirHadithUI', 'research/hadith-observatory-ui.js?v=20261219pwa256');
     return UI.render(content, { state: state, loadResearchModule: loadResearchModule, on: on });
   }
 
@@ -1438,11 +1438,11 @@
   async function renderTextObservatory(content) {
     var O = window.MufassirTextObservatory;
     if (!window.MufassirLetterTraditions) {
-      try { await loadResearchModule('MufassirLetterTraditions', 'research/letter-traditions.js?v=20261219pwa250'); }
+      try { await loadResearchModule('MufassirLetterTraditions', 'research/letter-traditions.js?v=20261219pwa256'); }
       catch (error) { console.warn('Letter traditions module unavailable', error); }
     }
     if (!window.MufassirLetterSystems) {
-      try { await loadResearchModule('MufassirLetterSystems', 'research/letter-systems.js?v=20261219pwa250'); }
+      try { await loadResearchModule('MufassirLetterSystems', 'research/letter-systems.js?v=20261219pwa256'); }
       catch (error) { console.warn('Letter systems module unavailable', error); }
     }
     content.innerHTML = '<h2>🔎 مرصد النص</h2><p class="mf-note">تحليل محلي حتمي للمصحف المستورد: تكرار المفردات والعبارات، انتشارها بين السور، ومؤشرات بنيوية. لا يستخدم نموذجاً ولا يفسّر المعاني. كل رقم قابل لإعادة الحساب من النص نفسه.</p><div id="textObsBody" class="mf-muted">جارٍ فحص المصحف المحلي…</div>';
