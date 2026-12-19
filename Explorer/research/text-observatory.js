@@ -18,7 +18,7 @@
     return String(value == null ? '' : value).normalize('NFC')
       .replace(/[ؐ-ًؚ-ٰٟۖ-ۭـ﻿]/g, '')
       .replace(/[آأإٱٲٳٵ]/g, 'ا')
-      .replace(/[ىی]/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/ة/g, 'ه')
+      .replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/ة/g, 'ه')
       .toLowerCase().replace(/\s+/g, ' ').trim();
   }
   function tokenize(value) {
