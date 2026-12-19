@@ -377,7 +377,7 @@
 
   function signOut() {
     var c = sb(); if (!c) return;
-    c.auth.signOut().then(function () { signedEmail = ""; paint(); close(); }).catch(function () {});
+    c.auth.signOut({ scope: "local" }).then(function () { signedEmail = ""; paint(); close(); }).catch(function () {});
   }
 
   function start() {

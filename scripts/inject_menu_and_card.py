@@ -377,7 +377,10 @@ def transform(text: str, menu: dict[str, str], v3d: tuple[str, str] | None = Non
     # A bare, never-closed <nav> right before another <nav> swallows the whole page (and a fixed button with it).
     if len(re.findall(r"<nav\b", text, re.I)) > len(re.findall(r"</nav>", text, re.I)):
         text = re.sub(r"<nav>\s*(?=<nav\b)", "", text, count=1, flags=re.I)
-    skip_polish = bool(page_key and page_key.startswith("extension-mv3/"))
+    is_explorer = bool(page_key and page_key.startswith("Explorer/"))
+    # Explorer is a standalone research app with its own account, navigation,
+    # language control, install flow, and visual system. Never inject site overlays.
+    skip_polish = bool(page_key and page_key.startswith("extension-mv3/")) or is_explorer
     text, head_add = card_tags(text)
     if not skip_polish:
         text, social_tags = social_meta(text, page_key=page_key, app_manifest_planned=bool(app_manifest))
@@ -387,7 +390,7 @@ def transform(text: str, menu: dict[str, str], v3d: tuple[str, str] | None = Non
         # They keep the share card and SEO tags added above.
         head_pos = list(re.finditer(r"</\s*head\s*>", text, re.I))[0].start()
         return text[:head_pos] + "\n    " + "\n    ".join(head_add) + "\n" + text[head_pos:]
-    add_menu = not HAS_MENU.search(text)
+    add_menu = not is_explorer and not HAS_MENU.search(text)
     if add_menu:
         text = STUB_MENU.sub("", text)
         text = STUB_BUTTON.sub("", text)
@@ -400,7 +403,7 @@ def transform(text: str, menu: dict[str, str], v3d: tuple[str, str] | None = Non
                           lambda m: f'<div id="mdm1m-panel" role="navigation"{m.group(1)}>{m.group(2)}</div>', text, count=1, flags=re.S | re.I)
     if add_menu:
         head_add.append(menu["style"])
-    elif MENU_SCRIPT_RE.search(text):
+    elif not is_explorer and MENU_SCRIPT_RE.search(text):
         # Keep the shared handler URL content-hashed so a new menu script is
         # never masked by a cached copy of the old one.
         text = MENU_SCRIPT_RE.sub(EXTERNAL_MENU_SCRIPT + "\n", text, count=1)
@@ -414,11 +417,11 @@ def transform(text: str, menu: dict[str, str], v3d: tuple[str, str] | None = Non
         role = ' role="navigation"' if tag == "div" else ""
         block = (menu["button"] + "\n" + f'<{tag} id="mdm1m-panel"{role}>' + absolutize(menu["panel_inner"]) + f"</{tag}>\n" + EXTERNAL_MENU_SCRIPT + "\n")
         text = text[:body_pos] + block + text[body_pos:]
-    elif not MENU_SCRIPT_RE.search(text):
+    elif not is_explorer and not MENU_SCRIPT_RE.search(text):
         # The page has its own menu markup and an inline toggle. Add the shared
         # handler too so full-site search works there; it takes over the button.
         text = text[:body_pos] + EXTERNAL_MENU_SCRIPT + "\n" + text[body_pos:]
-    add_music = not HAS_MUSIC.search(text) and not skip_music
+    add_music = not is_explorer and not HAS_MUSIC.search(text) and not skip_music
     if add_music:   # موسيقى الخلفية كباقي الموقع (global.js يتولى التشغيل والاختيار المحفوظ)
         pos = list(re.finditer(r"</\s*body\s*>", text, re.I))[-1].start()
         extra = MUSIC_HTML + ('' if HAS_GLOBAL_JS.search(text) else '<script src="/js/global.js"></script>\n')
@@ -426,22 +429,23 @@ def transform(text: str, menu: dict[str, str], v3d: tuple[str, str] | None = Non
         head_add.append(MUSIC_CSS)
     # Always refresh the shared picker URL so browsers pick up the fix that stops
     # machine-translating the source (Arabic) copy into itself.
-    text = re.sub(r'(<script\b[^>]*src=["\'][^"\']*?/js/lang\.js)(?:\?[^"\']*)?(["\'][^>]*>)',
-                  r'\1?v=20261203notranslate\2', text, flags=re.I)
-    if not re.search(r'<script\b[^>]*src=["\'][^"\']*?/js/lang\.js\?v=20261203notranslate["\']', text, re.I):
-        pos = list(re.finditer(r"</\s*body\s*>", text, re.I))[-1].start()
-        text = text[:pos] + '<script src="/js/lang.js?v=20261203notranslate" defer></script>\n' + text[pos:]
-    if not skip_music and "js/music-resume.js" not in text:      # same song + position when moving between pages
+    if not is_explorer:
+        text = re.sub(r'(<script\b[^>]*src=["\'][^"\']*?/js/lang\.js)(?:\?[^"\']*)?(["\'][^>]*>)',
+                      r'\1?v=20261203notranslate\2', text, flags=re.I)
+        if not re.search(r'<script\b[^>]*src=["\'][^"\']*?/js/lang\.js\?v=20261203notranslate["\']', text, re.I):
+            pos = list(re.finditer(r"</\s*body\s*>", text, re.I))[-1].start()
+            text = text[:pos] + '<script src="/js/lang.js?v=20261203notranslate" defer></script>\n' + text[pos:]
+    if not is_explorer and not skip_music and "js/music-resume.js" not in text:      # same song + position when moving between pages
         pos = list(re.finditer(r"</\s*body\s*>", text, re.I))[-1].start()
         text = text[:pos] + '<script src="/js/music-resume.js"></script>\n' + text[pos:]
-    if auth_v and not HAS_AUTH.search(text):   # site-wide sign-in button (Google / Microsoft / email code); skips pages with their own account panel at runtime
+    if not is_explorer and auth_v and not HAS_AUTH.search(text):   # site-wide sign-in button (Google / Microsoft / email code); skips pages with their own account panel at runtime
         pos = list(re.finditer(r"</\s*body\s*>", text, re.I))[-1].start()
         text = text[:pos] + f'<script src="/js/mdm1-auth-button.js?v={auth_v}" defer></script>\n' + text[pos:]
-    if v3d and not HAS_3D.search(text):   # interactive 3D layer: ambient galaxy, gateways, card tilt (see scripts/3d/)
+    if not is_explorer and v3d and not HAS_3D.search(text):   # interactive 3D layer: ambient galaxy, gateways, card tilt (see scripts/3d/)
         pos = list(re.finditer(r"</\s*body\s*>", text, re.I))[-1].start()
         text = text[:pos] + f'<script type="module" src="/js/mdm1-3d.js?v={v3d[0]}"></script>\n' + text[pos:]
         head_add.append(f'<link rel="stylesheet" href="/css/mdm1-3d.css?v={v3d[1]}">')
-    if app_manifest:   # this app's own PWA manifest + its own install/download button
+    if app_manifest and not is_explorer:   # standalone Explorer already owns its manifest and install flow
         if not HAS_MANIFEST.search(text):
             head_add.append(f'<link rel="manifest" href="{html.escape(app_manifest, quote=True)}">')
         tag = app_pwa_tag(app_title(text), "https://mdm1.org/" + rel_key if rel_key else "", slug)
