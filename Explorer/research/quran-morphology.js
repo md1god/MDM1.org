@@ -74,6 +74,7 @@
     });
 
     var matched = [], mismatchSamples = [], mismatchReasons = Object.create(null);
+    var scriptStats = { imlaayAyahs: 0, uthmaniAyahs: 0, bothAyahs: 0, imlaayWords: 0, uthmaniWords: 0 };
     var corpusAyahs = 0, corpusWords = 0, matchedWords = 0, candidateWords = 0;
     var matchedSurahs = Object.create(null), surahStats = Object.create(null);
     corpus.surahs.forEach(function (surah) {
@@ -112,19 +113,29 @@
         var imlaay = entries.map(function (r) { return normalize(r.tanzil_imlaay); });
         var uthmani = entries.map(function (r) { return normalize(r.tanzil_uthmani); });
         var same = function (a, b) { return a.length === b.length && a.every(function (v, i) { return v && v === b[i]; }); };
-        var matchedScript = '';
-        if (!reason) {
-          if (same(sourceTokens, imlaay)) matchedScript = 'imlaay';
-          else if (same(sourceTokens, uthmani)) matchedScript = 'uthmani';
-          else reason = 'token_sequence_mismatch';
+        var imlaayMatches = !reason && same(sourceTokens, imlaay);
+        var uthmaniMatches = !reason && same(sourceTokens, uthmani);
+        var matchedScripts = [];
+        if (imlaayMatches) {
+          matchedScripts.push('imlaay');
+          scriptStats.imlaayAyahs++;
+          scriptStats.imlaayWords += entries.length;
         }
+        if (uthmaniMatches) {
+          matchedScripts.push('uthmani');
+          scriptStats.uthmaniAyahs++;
+          scriptStats.uthmaniWords += entries.length;
+        }
+        if (imlaayMatches && uthmaniMatches) scriptStats.bothAyahs++;
+        var matchedScript = imlaayMatches ? 'imlaay' : (uthmaniMatches ? 'uthmani' : '');
+        if (!matchedScript && !reason) reason = 'token_sequence_mismatch';
         if (matchedScript) {
           matchedWords += entries.length;
           current.matchedWords += entries.length;
           current.matchedAyahs++;
           matchedSurahs[surahNumber] = true;
           matched.push({
-            surah: surahNumber, ayah: Number(ayah.number), script: matchedScript,
+            surah: surahNumber, ayah: Number(ayah.number), script: matchedScript, scripts: matchedScripts,
             words: entries.map(function (r) {
               return {
                 wordIndex: Number(r.word_index),
@@ -172,10 +183,17 @@
         orphanDatasetRows: orphanDatasetRows, duplicateWordRows: duplicateWordRows,
         corpusAyahs: corpusAyahs, matchedAyahs: matched.length,
         matchedSurahs: Object.keys(matchedSurahs).length, matchedWords: matchedWords, corpusWords: corpusWords,
-        candidateWords: candidateWords, unmatchedAyahs: Math.max(0, corpusAyahs - matched.length)
+        candidateWords: candidateWords, unmatchedAyahs: Math.max(0, corpusAyahs - matched.length),
+        matchedImlaayAyahs: scriptStats.imlaayAyahs, matchedUthmaniAyahs: scriptStats.uthmaniAyahs,
+        matchedBothScriptsAyahs: scriptStats.bothAyahs
       },
       coverage: corpusAyahs ? Math.round(matched.length / corpusAyahs * 10000) / 100 : 0,
       wordCoverage: corpusWords ? Math.round(matchedWords / corpusWords * 10000) / 100 : 0,
+      scriptCoverage: {
+        imlaay: { matchedAyahs: scriptStats.imlaayAyahs, coverage: corpusAyahs ? Math.round(scriptStats.imlaayAyahs / corpusAyahs * 10000) / 100 : 0, matchedWords: scriptStats.imlaayWords, wordCoverage: corpusWords ? Math.round(scriptStats.imlaayWords / corpusWords * 10000) / 100 : 0 },
+        uthmani: { matchedAyahs: scriptStats.uthmaniAyahs, coverage: corpusAyahs ? Math.round(scriptStats.uthmaniAyahs / corpusAyahs * 10000) / 100 : 0, matchedWords: scriptStats.uthmaniWords, wordCoverage: corpusWords ? Math.round(scriptStats.uthmaniWords / corpusWords * 10000) / 100 : 0 },
+        both: { matchedAyahs: scriptStats.bothAyahs }
+      },
       mismatchReasons: mismatchReasons,
       mismatchSampleLimit: MISMATCH_SAMPLE_LIMIT,
       surahCoverage: surahCoverage,
@@ -185,5 +203,33 @@
     };
   }
 
-  return { VERSION: VERSION, REQUIRED: REQUIRED, parseCSV: parseCSV, normalize: normalize, align: align };
+
+  function filterMatchedWords(matched, filters, options) {
+    filters = filters || {};
+    options = options || {};
+    var queries = { word: normalize(filters.word), root: normalize(filters.root),
+      lex: normalize(filters.lex), pos: normalize(filters.pos), stem: normalize(filters.stem) };
+    var script = String(filters.script || '').trim();
+    var limit = Math.max(1, Math.min(500, Math.floor(Number(options.limit) || 100)));
+    var offset = Math.max(0, Math.floor(Number(options.offset) || 0));
+    var filtered = [];
+    (Array.isArray(matched) ? matched : []).forEach(function (verse) {
+      var scripts = Array.isArray(verse.scripts) ? verse.scripts : [verse.script];
+      if (script && scripts.indexOf(script) < 0) return;
+      (verse.words || []).forEach(function (word) {
+        var values = { word: word.text, root: word.root, lex: word.lex, pos: word.pos, stem: word.stem };
+        if (Object.keys(queries).every(function (key) {
+          return !queries[key] || normalize(values[key]).indexOf(queries[key]) >= 0;
+        })) filtered.push({
+          surah: verse.surah, ayah: verse.ayah, script: verse.script, scripts: scripts.slice(),
+          wordIndex: word.wordIndex, text: word.text, root: word.root, lex: word.lex,
+          pos: word.pos, stem: word.stem, sourceRow: word.sourceRow
+        });
+      });
+    });
+    return { total: filtered.length, offset: offset, limit: limit,
+      truncated: offset + limit < filtered.length, rows: filtered.slice(offset, offset + limit) };
+  }
+
+  return { VERSION: VERSION, REQUIRED: REQUIRED, parseCSV: parseCSV, normalize: normalize, align: align, filterMatchedWords: filterMatchedWords };
 }));
