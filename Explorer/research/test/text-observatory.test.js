@@ -68,3 +68,18 @@ test('term relations count verse-level co-occurrence and expose bounded descript
   assert.equal(O.termRelations(corpus, { minSharedAyahs: 4 }).relations.length, 0);
   assert.ok(O.termRelations(corpus, { maxTerms: 10000, limit: 10000 }).candidateTermCount <= 120);
 });
+
+test('structural patterns report relative phrase positions without claiming ring structure', () => {
+  const structural = O.structuralPatterns(corpus, { minWords: 3, maxWords: 3, minAyahs: 3, minSurahs: 2, edgeRatio: 0.2 });
+  const phrase = structural.candidates.find(x => x.phrase === 'الله الرحمن الرحيم');
+  assert.ok(phrase);
+  assert.equal(phrase.ayahCount, 3);
+  assert.equal(phrase.surahCount, 2);
+  assert.equal(phrase.occurrences, 3);
+  assert.equal(phrase.positionCounts.opening, 2);
+  assert.equal(phrase.positionCounts.closing, 1);
+  assert.equal(structural.unit, 'ayah-position-within-surah');
+  assert.match(structural.note, /لا يثبت بنية حلقية/);
+  assert.equal(O.structuralPatterns(corpus, { minAyahs: 4 }).candidateCount, 0);
+  assert.ok(O.structuralPatterns(corpus, { limit: 10000 }).candidates.length <= 100);
+});
