@@ -281,3 +281,62 @@ test('effective sample size is bounded for negatively correlated and independent
   assert.ok(independent.effectiveSampleSize > 0 && independent.effectiveSampleSize <= 12);
   assert.ok(alternating.effectiveSampleSize > 0 && alternating.effectiveSampleSize <= 12);
 });
+
+
+test('classical split R-hat screens similar independent chains without claiming proof', () => {
+  const chains = [
+    [0, 1, -1, 0.5, 0.2, -0.4, 0.8, -0.2, 0.1, 0.3, -0.6, 0.4],
+    [0.1, 0.8, -0.8, 0.4, 0.3, -0.3, 0.7, -0.1, 0.2, 0.2, -0.5, 0.5],
+    [-0.1, 1.1, -1.1, 0.6, 0.1, -0.5, 0.9, -0.3, 0, 0.4, -0.7, 0.3]
+  ];
+  const result = P.diagnoseChains(chains);
+  assert.equal(result.assessable, true);
+  assert.equal(result.status, 'screen_pass');
+  assert.ok(result.rHat <= 1.01);
+  assert.equal(result.splitChainCount, 6);
+  assert.match(result.note, /ليس إثباتاً للتقارب/);
+});
+
+test('split R-hat warns when independent chains have separated means', () => {
+  const chains = [
+    Array(20).fill(0).map((_, i) => i % 2 ? -0.1 : 0.1),
+    Array(20).fill(0).map((_, i) => 9.9 + (i % 2 ? -0.1 : 0.1)),
+    Array(20).fill(0).map((_, i) => 19.9 + (i % 2 ? -0.1 : 0.1))
+  ];
+  const result = P.diagnoseChains(chains);
+  assert.equal(result.assessable, true);
+  assert.equal(result.status, 'warning');
+  assert.ok(result.rHat > 1.01);
+});
+
+test('constant chains never receive a convergence pass', () => {
+  const same = P.diagnoseChains([Array(12).fill(3), Array(12).fill(3)]);
+  const shifted = P.diagnoseChains([Array(12).fill(3), Array(12).fill(4)]);
+  assert.equal(same.assessable, false);
+  assert.equal(same.status, 'zero_within_chain_variance');
+  assert.equal(shifted.assessable, false);
+  assert.equal(shifted.status, 'zero_within_chain_variance');
+});
+
+test('split R-hat rejects unequal, non-finite, and short traces', () => {
+  assert.equal(P.diagnoseChains([[1, 2, 3, 4], [1, 2, 3]]).status, 'unequal_or_short_chains');
+  assert.equal(P.diagnoseChains([[1, 2, 3], [1, 2, 3]]).status, 'unequal_or_short_chains');
+  assert.equal(P.diagnoseChains([[1, 2, NaN, 4], [1, 2, 3, 4]]).status, 'unequal_or_short_chains');
+  assert.equal(P.diagnoseChains([[1, 2, 3, 4]]).status, 'insufficient_chains');
+});
+
+test('multi-chain runner uses independent deterministic seeds and keeps chain p-values separate', () => {
+  const settings = { ...options, chainCount: 2, permutations: 99, burnInAttempts: 100, attemptsPerDraw: 100 };
+  const first = P.runMultiChain(corpus, settings);
+  const second = P.runMultiChain(corpus, settings);
+  assert.equal(first.ok, true);
+  assert.equal(first.chainCount, 2);
+  assert.notEqual(first.independentSeeds[0], first.independentSeeds[1]);
+  assert.deepEqual(first.independentSeeds, second.independentSeeds);
+  assert.deepEqual(first.chains.map(x => x.results.map(p => p.empiricalPValue)),
+    second.chains.map(x => x.results.map(p => p.empiricalPValue)));
+  assert.ok(first.chains.every(chain => chain.results.every(pair => !Object.hasOwn(pair, 'trace'))));
+  assert.equal(first.convergenceScreen.method, 'classical-split-rhat');
+  assert.equal(first.convergenceScreen.allPairsPassed,
+    first.pairDiagnostics.length > 0 && first.pairDiagnostics.every(pair => pair.diagnostics.status === 'screen_pass'));
+});

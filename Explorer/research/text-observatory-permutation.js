@@ -209,7 +209,8 @@
         nullSd: Number(sd.toFixed(6)), standardizedEffect: sd > 0 ? Number((effect / sd).toFixed(6)) : null,
         effectiveSampleSize: trace.effectiveSampleSize, lag1Autocorrelation: trace.lag1Autocorrelation,
         integratedAutocorrelationTime: trace.integratedAutocorrelationTime,
-        empiricalPValue: (pair.exceedances + 1) / (permutations + 1), qValue: 1 };
+        empiricalPValue: (pair.exceedances + 1) / (permutations + 1), qValue: 1,
+        trace: options.includeTraces ? pair.samples.slice() : undefined };
     });
     adjustBH(results);
     var essValues = results.map(function (item) { return item.effectiveSampleSize; }).sort(function (a, b) { return a - b; });
@@ -252,6 +253,100 @@
       note: 'يحافظ نموذج التبديل على عدد المفردات المرشحة في كل آية وعلى عدد الآيات لكل مفردة. لا يحافظ على ترتيب الكلمات أو مواقعها أو حدود السور. فواصل 95% هنا تصف توزيع النموذج الصفري، وفاصل الأثر هو الفرق بين الرصد وحدي هذا التوزيع؛ وليست فواصل ثقة سكانية. سلاسل التبديل قد تحتاج إلى مزيد من الخطوات، لذا افحص تحذير الاختلاط وأعد التجربة بمعلمات مستقلة.' };
   }
 
+
+
+  function diagnoseChains(chains, options) {
+    options = options || {};
+    var threshold = Number(options.rHatThreshold) || 1.01;
+    if (!Array.isArray(chains) || chains.length < 2 ||
+        chains.some(function (chain) { return !Array.isArray(chain); })) {
+      return { assessable: false, status: 'insufficient_chains', rHat: null,
+        note: 'يلزم سلسلتان مستقلتان على الأقل.' };
+    }
+    var length = chains[0].length;
+    if (length < 4 || chains.some(function (chain) {
+      return chain.length !== length || chain.some(function (value) { return !Number.isFinite(value); });
+    })) {
+      return { assessable: false, status: 'unequal_or_short_chains', rHat: null,
+        chainLengths: chains.map(function (chain) { return chain.length; }),
+        note: 'يجب أن تكون السلاسل متساوية الطول، وبأربعة مشاهدات على الأقل لكل سلسلة.' };
+    }
+    var half = Math.floor(length / 2), split = [];
+    chains.forEach(function (chain) {
+      split.push(chain.slice(0, half));
+      split.push(chain.slice(length - half));
+    });
+    var means = split.map(function (chain) {
+      return chain.reduce(function (sum, value) { return sum + value; }, 0) / half;
+    });
+    var variances = split.map(function (chain, index) {
+      return chain.reduce(function (sum, value) { return sum + Math.pow(value - means[index], 2); }, 0) / (half - 1);
+    });
+    var within = variances.reduce(function (sum, value) { return sum + value; }, 0) / variances.length;
+    var meanOfMeans = means.reduce(function (sum, value) { return sum + value; }, 0) / means.length;
+    var between = half * means.reduce(function (sum, value) {
+      return sum + Math.pow(value - meanOfMeans, 2);
+    }, 0) / (means.length - 1);
+    if (!(within > 1e-12) || !Number.isFinite(within)) {
+      return { assessable: false, status: 'zero_within_chain_variance', rHat: null,
+        chainCount: chains.length, drawsPerChain: length, splitChainCount: split.length,
+        splitDrawsPerChain: half, withinChainVariance: Number(within.toFixed(8)),
+        betweenChainVariance: Number(between.toFixed(8)), threshold: threshold,
+        note: 'التباين داخل السلاسل صفري أو غير صالح؛ لا يمكن اعتبار ذلك دليلاً على التقارب.' };
+    }
+    var variancePlus = ((half - 1) / half) * within + between / half;
+    var rHat = Math.max(1, Math.sqrt(variancePlus / within));
+    var passed = Number.isFinite(rHat) && rHat <= threshold;
+    return { assessable: true, status: passed ? 'screen_pass' : 'warning',
+      rHat: Number(rHat.toFixed(6)), threshold: threshold, screenPassed: passed,
+      chainCount: chains.length, drawsPerChain: length, splitChainCount: split.length,
+      splitDrawsPerChain: half, withinChainVariance: Number(within.toFixed(8)),
+      betweenChainVariance: Number(between.toFixed(8)),
+      note: 'فحص R-hat الكلاسيكي بعد تقسيم كل سلسلة إلى نصفين. اجتياز الحد فحص أولي فقط، وليس إثباتاً للتقارب؛ هذا التنفيذ ليس rank-normalized split R-hat ولا يحسب ESS متعدد السلاسل.' };
+  }
+
+  function runMultiChain(corpus, options) {
+    options = options || {};
+    var chainCount = Math.max(2, Math.min(8, Math.floor(Number(options.chainCount) || 4)));
+    var baseSeed = options.seed == null ? 20261219 : options.seed;
+    var chainResults = [];
+    for (var chainIndex = 0; chainIndex < chainCount; chainIndex++) {
+      var chainOptions = Object.assign({}, options, {
+        seed: hashSeed(String(baseSeed) + ':independent-chain:' + chainIndex),
+        includeTraces: true
+      });
+      delete chainOptions.chainCount;
+      var result = run(corpus, chainOptions);
+      if (!result.ok) return { ok: false, reason: 'chain_failed', chainIndex: chainIndex,
+        chainReason: result.reason, chainResultsCompleted: chainResults.length };
+      chainResults.push(result);
+    }
+    var firstPairs = chainResults[0].results;
+    var pairDiagnostics = firstPairs.map(function (pair, pairIndex) {
+      var traces = chainResults.map(function (chain) { return chain.results[pairIndex].trace; });
+      return { left: pair.left, right: pair.right, diagnostics: diagnoseChains(traces) };
+    });
+    var publicChains = chainResults.map(function (chain) {
+      var copy = Object.assign({}, chain, { results: chain.results.map(function (pair) {
+        var clean = Object.assign({}, pair);
+        delete clean.trace;
+        return clean;
+      }) });
+      return copy;
+    });
+    return { ok: true, algorithm: ALGORITHM, nullModel: 'fixed-margins-bipartite-switch-chain',
+      chainCount: chainCount, independentSeeds: chainResults.map(function (chain) { return chain.parameters.seed; }),
+      chains: publicChains, pairDiagnostics: pairDiagnostics,
+      convergenceScreen: { threshold: 1.01,
+        assessablePairCount: pairDiagnostics.filter(function (pair) { return pair.diagnostics.assessable; }).length,
+        passedPairCount: pairDiagnostics.filter(function (pair) { return pair.diagnostics.status === 'screen_pass'; }).length,
+        warningPairCount: pairDiagnostics.filter(function (pair) { return pair.diagnostics.status !== 'screen_pass'; }).length,
+        allPairsPassed: pairDiagnostics.length > 0 && pairDiagnostics.every(function (pair) {
+          return pair.diagnostics.status === 'screen_pass';
+        }),
+        method: 'classical-split-rhat',
+        note: 'لا تُدمج قيم p أو q بين السلاسل؛ تُعرض نتائج كل سلسلة مستقلة. اجتياز R-hat فحص أولي لا يثبت التقارب.' } };
+  }
 
   function runLengthStratified(corpus, options) {
     options = options || {};
@@ -343,5 +438,5 @@
       note: 'يبدل هذا النموذج وجود كل مفردة بين الآيات ذات عدد الكلمات المطبع نفسه، فيحافظ على فئة طول كل آية وعلى تكرار كل مفردة داخل كل فئة طول. لا يحافظ على عدد المفردات المحددة داخل كل آية، ولا على ترتيب الكلمات أو مواقعها أو حدود السور. فواصل 95% تصف توزيع النموذج الصفري وليست فواصل ثقة سكانية. لا تجمع قيم هذا النموذج مع نموذج الهوامش الثابتة.' };
   }
 
-  return { ALGORITHM: ALGORITHM, run: run, runLengthStratified: runLengthStratified, diagnoseTrace: diagnoseTrace };
+  return { ALGORITHM: ALGORITHM, run: run, runMultiChain: runMultiChain, runLengthStratified: runLengthStratified, diagnoseTrace: diagnoseTrace, diagnoseChains: diagnoseChains };
 }));
