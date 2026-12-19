@@ -11,7 +11,7 @@
   var MAGHRIBI = Object.assign({}, MASHRIQI, {'س':300,'ش':1000,'ص':60,'ض':90,'ظ':800,'غ':900});
   function fold(value) {
     return String(value == null ? '' : value).normalize('NFKC')
-      .replace(/[\\u064B-\\u065F\\u0670\\u06D6-\\u06ED\\u0640]/g, '')
+      .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '')
       .replace(/[آأإٱٲٳٵ]/g, 'ا').replace(/[ىئ]/g, 'ي')
       .replace(/ؤ/g, 'و').replace(/ة/g, 'ه');
   }
