@@ -41,6 +41,64 @@
     return {algorithm:ALGORITHM,system:ABJAD_NAME,target:target,totalDistinctWords:Object.keys(words).length,matchCount:matches.length,matches:matches.slice(0,limit),truncated:matches.length>limit,
       note:'تساوي المجموع العددي لا يعني ترادفاً أو اشتقاقاً أو صلة دلالية. النتائج تتأثر بالتطبيع واختيار جدول القيم.'};
   }
+  function permutationAudit(corpus, term, options) {
+    options=options||{};
+    var runs=Math.max(50,Math.min(5000,Math.floor(Number(options.runs)||500)));
+    var seed=(Number(options.seed)>>>0)||20261219;
+    var target=analyzeWord(term);
+    if(!target.letterCount)return {algorithm:ALGORITHM,ok:false,error:'لا توجد حروف أبجدية قابلة للاختبار.',runs:runs,seed:seed};
+    var alphabet=Object.keys(VALUES),baseValues=alphabet.map(function(ch){return VALUES[ch];});
+    var targetChars=Array.from(target.normalized).filter(function(ch){return Object.prototype.hasOwnProperty.call(VALUES,ch);});
+    var vocab=Object.create(null);
+    (corpus&&Array.isArray(corpus.surahs)?corpus.surahs:[]).forEach(function(s){
+      (s.ayahs||[]).forEach(function(a){tokenize(a.text).forEach(function(w){
+        var positions=Array.from(w).map(function(ch){return alphabet.indexOf(ch);}).filter(function(i){return i>=0;});
+        if(!positions.length)return;
+        var e=vocab[w]||(vocab[w]={word:w,positions:positions,occurrences:0});
+        e.occurrences++;
+      });});
+    });
+    var entries=Object.keys(vocab).filter(function(w){return w!==target.normalized;}).map(function(w){return vocab[w];});
+    var observedTypes=0,observedOccurrences=0;
+    for(var oi=0;oi<entries.length;oi++){
+      if(sumPositions(entries[oi].positions,baseValues)===target.value){observedTypes++;observedOccurrences+=entries[oi].occurrences;}
+    }
+    var state=seed>>>0;
+    function random(){state^=state<<13;state^=state>>>17;state^=state<<5;return (state>>>0)/4294967296;}
+    function sumPositions(positions,values){var sum=0;for(var i=0;i<positions.length;i++)sum+=values[positions[i]];return sum;}
+    var typeCounts=[],occurrenceCounts=[],permuted=baseValues.slice();
+    for(var r=0;r<runs;r++){
+      for(var i=permuted.length-1;i>0;i--){var j=Math.floor(random()*(i+1)),tmp=permuted[i];permuted[i]=permuted[j];permuted[j]=tmp;}
+      var targetSum=0;
+      for(var t=0;t<targetChars.length;t++)targetSum+=permuted[alphabet.indexOf(targetChars[t])];
+      var typeCount=0,occurrenceCount=0;
+      for(var w=0;w<entries.length;w++){
+        var entry=entries[w];
+        if(sumPositions(entry.positions,permuted)===targetSum){typeCount++;occurrenceCount+=entry.occurrences;}
+      }
+      typeCounts.push(typeCount);occurrenceCounts.push(occurrenceCount);
+    }
+    function summarize(values,observedValue){
+      var sorted=values.slice().sort(function(a,b){return a-b;}),mean=values.reduce(function(s,x){return s+x;},0)/values.length;
+      var variance=values.reduce(function(s,x){return s+Math.pow(x-mean,2);},0)/values.length;
+      var exceed=values.filter(function(x){return x>=observedValue;}).length;
+      return {observed:observedValue,nullMean:Number(mean.toFixed(4)),nullSd:Number(Math.sqrt(variance).toFixed(4)),
+        nullMedian:sorted[Math.floor((sorted.length-1)*0.5)],null95:sorted[Math.floor((sorted.length-1)*0.95)],
+        exceedances:exceed,empiricalP:Number(((exceed+1)/(values.length+1)).toFixed(6)),
+        zScore:variance>0?Number(((observedValue-mean)/Math.sqrt(variance)).toFixed(4)):null};
+    }
+    var typeStats=summarize(typeCounts,observedTypes),occurrenceStats=summarize(occurrenceCounts,observedOccurrences);
+    var ordered=[{key:'distinctWordTypes',p:typeStats.empiricalP},{key:'weightedOccurrences',p:occurrenceStats.empiricalP}].sort(function(a,b){return a.p-b.p;});
+    var firstAdjusted=Math.min(1,ordered[0].p*2);
+    if(ordered[0].key==='distinctWordTypes')typeStats.holmAdjustedP=firstAdjusted;else occurrenceStats.holmAdjustedP=firstAdjusted;
+    var secondAdjusted=Math.max(firstAdjusted,ordered[1].p);
+    if(ordered[1].key==='distinctWordTypes')typeStats.holmAdjustedP=secondAdjusted;else occurrenceStats.holmAdjustedP=secondAdjusted;
+    return {algorithm:ALGORITHM,ok:true,system:ABJAD_NAME,term:target.normalized,seed:seed,runs:runs,pValueResolution:Number((1/(runs+1)).toFixed(6)),
+      nullModel:'تبديل عشوائي لقيم أبجد الـ28 بين الحروف مع تثبيت نصوص كلمات corpus وتكراراتها؛ إحصاء التصادمات يستبعد الكلمة المستهدفة.',
+      distinctWordTypes:typeStats,weightedOccurrences:occurrenceStats,multiplicity:'Holm adjustment across the two co-reported statistics.',
+      vocabularyTypes:entries.length,observedMatches:observedTypes,observedMatchOccurrences:observedOccurrences,
+      note:'هذه قيم احتمالية تجريبية مشروطة بنموذج التبديل المختار، وليست احتمال صحة معنى أو رسالة. عُرض مقياسان وصُحّحا معاً بطريقة Holm؛ ولا يغطي التصحيح تجارب بحثية أخرى أو كل أنظمة أبجد ولا يثبت القصدية. يلزم تحديد الفرضية مسبقاً.'};
+  }
   function auditSquare(input){
     var grid=Array.isArray(input)?input:[],n=grid.length,errors=[];
     if(n<2||n>15)errors.push('يجب أن يكون حجم المربع بين 2 و15.');
@@ -57,5 +115,5 @@
       expectedNormalConstant:expected,normalSquareValid:magic&&normal&&Math.abs(constant-expected)<1e-9,uniqueCellCount:new Set(values).size,
       note:'هذا تدقيق رياضي لتساوي المجاميع؛ لا يثبت أي أثر خارق أو خاصية علاجية أو تنبؤية للمربع.'};
   }
-  return {ALGORITHM:ALGORITHM,ABJAD_NAME:ABJAD_NAME,VALUES:VALUES,fold:fold,analyzeWord:analyzeWord,findSameValue:findSameValue,auditSquare:auditSquare};
+  return {ALGORITHM:ALGORITHM,ABJAD_NAME:ABJAD_NAME,VALUES:VALUES,fold:fold,analyzeWord:analyzeWord,findSameValue:findSameValue,permutationAudit:permutationAudit,auditSquare:auditSquare};
 }));
