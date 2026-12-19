@@ -10,7 +10,7 @@
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var ALGORITHM = 'text-observatory-v2';
+  var ALGORITHM = 'text-observatory-v3';
   var NORMALIZATION = 'NFC; remove Arabic marks/tatweel; fold alef/hamza, alif-maqsura, waw/ya hamza, taa marbuta; lowercase; split on non-letter/digit';
   var cacheCorpus = null, cacheRows = null;
 
@@ -154,6 +154,33 @@
       return { number: g.number, name: g.name, ayahs: g.ayahs, words: g.words, uniqueNormalizedWords: uniqueCount, typeTokenRatio: g.words ? Math.round(uniqueCount / g.words * 10000) / 10000 : 0 };
     }).sort(function (a, b) { return a.number - b.number; });
   }
+  // Hypergeometric upper tail for overlap between two verse-presence sets.
+  // logFactorials are precomputed once per corpus; probabilities are descriptive, not proof.
+  function logChoose(n, k, logFactorials) {
+    if (k < 0 || k > n) return -Infinity;
+    return logFactorials[n] - logFactorials[k] - logFactorials[n - k];
+  }
+  function hypergeomUpperTail(population, leftCount, rightCount, observed, logFactorials) {
+    var max = Math.min(leftCount, rightCount), min = Math.max(0, leftCount + rightCount - population);
+    if (observed <= min) return 1;
+    if (observed > max || population <= 0) return 0;
+    var denominator = logChoose(population, rightCount, logFactorials), total = 0;
+    for (var k = observed; k <= max; k++) {
+      var logP = logChoose(leftCount, k, logFactorials) +
+        logChoose(population - leftCount, rightCount - k, logFactorials) - denominator;
+      total += Math.exp(logP);
+    }
+    return Math.max(0, Math.min(1, total));
+  }
+  // Benjamini-Hochberg adjustment across every pair tested in the selected vocabulary.
+  function benjaminiHochberg(items) {
+    var sorted = items.slice().sort(function (a, b) { return a.pValue - b.pValue; });
+    var running = 1, count = sorted.length;
+    for (var i = count - 1; i >= 0; i--) {
+      running = Math.min(running, sorted[i].pValue * count / (i + 1));
+      sorted[i].qValue = Math.max(0, Math.min(1, running));
+    }
+  }
   // Verse-level co-occurrence is a discovery signal only; it does not imply semantic or causal relation.
   function termRelations(corpus, options) {
     options = options || {};
@@ -191,22 +218,35 @@
         }
       }
     });
-    var relations = Object.keys(pairCounts).map(function (key) {
-      var parts = key.split('\u0000'), left = parts[0], right = parts[1];
-      var shared = pairCounts[key], leftDocs = documentFrequency[left], rightDocs = documentFrequency[right];
-      var denominator = leftDocs * rightDocs;
-      var lift = denominator ? (shared * scopeAyahs) / denominator : 0;
-      var union = leftDocs + rightDocs - shared;
-      return { left: left, right: right, sharedAyahs: shared, leftAyahs: leftDocs, rightAyahs: rightDocs,
-        jaccard: union ? Math.round(shared / union * 10000) / 10000 : 0,
-        lift: Math.round(lift * 10000) / 10000,
-        pmiBits: lift > 0 ? Math.round(Math.log2(lift) * 10000) / 10000 : null };
-    }).filter(function (item) { return item.sharedAyahs >= minSharedAyahs; })
-      .sort(function (a, b) { return b.sharedAyahs - a.sharedAyahs || b.pmiBits - a.pmiBits || a.left.localeCompare(b.left) || a.right.localeCompare(b.right); })
+    var logFactorials = new Array(scopeAyahs + 1);
+    logFactorials[0] = 0;
+    for (var f = 1; f <= scopeAyahs; f++) logFactorials[f] = logFactorials[f - 1] + Math.log(f);
+    var tested = [];
+    for (var a = 0; a < selected.length; a++) {
+      for (var b = a + 1; b < selected.length; b++) {
+        var left = selected[a], right = selected[b], key = left + '\u0000' + right;
+        var shared = pairCounts[key] || 0, leftDocs = documentFrequency[left], rightDocs = documentFrequency[right];
+        var denominator = leftDocs * rightDocs;
+        var lift = denominator ? (shared * scopeAyahs) / denominator : 0;
+        var union = leftDocs + rightDocs - shared;
+        tested.push({
+          left: left, right: right, sharedAyahs: shared, leftAyahs: leftDocs, rightAyahs: rightDocs,
+          jaccard: union ? Math.round(shared / union * 10000) / 10000 : 0,
+          lift: Math.round(lift * 10000) / 10000,
+          pmiBits: lift > 0 ? Math.round(Math.log2(lift) * 10000) / 10000 : null,
+          pValue: hypergeomUpperTail(scopeAyahs, leftDocs, rightDocs, shared, logFactorials),
+          qValue: 1
+        });
+      }
+    }
+    benjaminiHochberg(tested);
+    var relations = tested.filter(function (item) { return item.sharedAyahs >= minSharedAyahs; })
+      .sort(function (a, b) { return b.sharedAyahs - a.sharedAyahs || a.qValue - b.qValue || a.pValue - b.pValue || a.left.localeCompare(b.left) || a.right.localeCompare(b.right); })
       .slice(0, limit);
     return { algorithm: ALGORITHM, unit: 'ayah-presence', scopeAyahs: scopeAyahs, candidateTermCount: selected.length,
-      minSharedAyahs: minSharedAyahs, relations: relations,
-      note: 'التجاور هنا يعني ظهور اللفظين في الآية نفسها فقط؛ لا يثبت ترادفاً أو علاقة دلالية أو سببية أو قصدية. PMI وJaccard وlift مقاييس ارتباط وصفي وتتأثر بحجم العينة وانتقاء المفردات.' };
+      testedPairCount: tested.length, minSharedAyahs: minSharedAyahs, relations: relations,
+      statistics: 'one-sided hypergeometric enrichment; Benjamini-Hochberg FDR q-values across all selected term pairs, including pairs below minSharedAyahs',
+      note: 'التجاور يعني ظهور اللفظين في الآية نفسها فقط. pValue احتمال وصفي تحت نموذج سحب عشوائي بهوامش التكرار نفسها، وqValue تصحيح تعدد المقارنات بطريقة Benjamini-Hochberg. لا يثبت أي منهما علاقة دلالية أو سببية أو قصدية؛ والنتائج تتأثر بانتقاء المفردات ووحدة التحليل وحجم العينة.' };
   }
   // Positional recurrence candidates describe where phrases occur within surahs; they do not prove ring composition or thematic design.
   function structuralPatterns(corpus, options) {

@@ -311,6 +311,10 @@ a:focus-visible,button:focus-visible,summary:focus-visible,.mf-nav-item:focus-vi
 body.mf-rec-open{padding-bottom:200px;}
 .mf-table{width:100%;border-collapse:collapse;font-size:.92rem}
 .mf-table th,.mf-table td{border:1px solid rgba(120,100,60,.3);padding:4px 6px;text-align:center}
+.mf-observe-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.65rem;margin:.75rem 0}
+.mf-observe-filters label{display:flex;flex-direction:column;gap:.3rem;font-size:.86rem}
+.mf-observe-filters input,.mf-observe-filters select{min-width:0;width:100%;box-sizing:border-box}
+.mf-observe-link{padding:.25rem .55rem;min-height:30px;font-size:.78rem;white-space:nowrap}
 .mf-pre{background:rgba(120,100,60,.08);border-radius:8px;padding:.6rem;min-height:1px}
 
 :root[data-theme="dark"]{color-scheme:dark}
