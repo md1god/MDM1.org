@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-18T14:20:49+00:00",
+ "updated": "2026-12-19T13:32:20+00:00",
  "items": [
   {
    "id": "20261129",
@@ -820,6 +820,47 @@
      "title": "تحديث الـsitemap وطلب إعادة الفهرسة",
      "why": "حتى بعد نجاح النشر، محركات البحث لا ترى التغييرات دون إشارة تحديث وإعادة زحف.",
      "how": "أعد توليد sitemap.xml بعد النشر الناجح وأرسل طلب إعادة فهرسة عبر Search Console."
+    }
+   ]
+  },
+  {
+   "id": "20261219",
+   "at": "2026-12-19T13:32:20+00:00",
+   "pages_checked": 463,
+   "pages_with_issues": 1,
+   "findings": [
+    {
+     "kind": "failed-workflows-24h",
+     "count": 9,
+     "examples": [
+      "Add app (from Scout)",
+      "Explorer UI and regression tests",
+      "GitHub Repository Monitor"
+     ]
+    },
+    {
+     "kind": "description-missing-or-short",
+     "count": 1,
+     "examples": [
+      "https://mdm1.org/apps/habba-path-run.html"
+     ]
+    }
+   ],
+   "plan": [
+    {
+     "title": "إصلاح فشل سير العمل في GitHub Actions (9 حالات خلال 24 ساعة)",
+     "why": "تعطل workflows مثل النشر والمراقبة والاختبارات قد يمنع تحديث الموقع ويُسرب أعطالاً للزوار، كما يضعف إشارات الجودة لمحركات البحث.",
+     "how": "راجع سجلات آخر تشغيل للـ workflows المذكورة (Add app from Scout, Explorer UI and regression tests, GitHub Repository Monitor)، أصلح السبب الجذري (اعتماد/سر/اختبار)، ثم أعد التشغيل حتى تمر بنجاح."
+    },
+    {
+     "title": "منع تكرار فشل الـ workflows عبر مراقبة وتنبيهات",
+     "why": "الاكتشاف المتأخر للفشل يطيل فترات توقف النشر أو الفحوصات، ما يؤثر على استقرار الموقع وتجربة الزوار.",
+     "how": "فعّل تنبيهات فشل Actions للمالكين، وأضف retry/timeout مناسبين، ووثّق خطوة تحقق سريعة بعد كل إصلاح."
+    },
+    {
+     "title": "إضافة وصف meta واضح لصفحة habba-path-run.html",
+     "why": "الوصف المفقود أو القصير يقلل فهم محركات البحث لمحتوى الصفحة وقد يخفض معدل النقر من نتائج البحث.",
+     "how": "أضف وسم meta description فريدًا بطول 120–160 حرفًا يصف وظيفة التطبيق بدقة ويتضمن الكلمات المفتاحية الطبيعية للصفحة."
     }
    ]
   }
