@@ -143,13 +143,21 @@
             '</td><td>' + x.empiricalPValue.toExponential(3) + '</td><td>' + x.qValue.toExponential(3) + '</td></tr>'; }).join('') +
           '</tbody></table></div><p class="mf-muted">' + esc(result.note) + '</p>';
         if (permutationRuns.fixed && permutationRuns.length) {
-          var fixedMap = Object.create(null), lengthMap = Object.create(null);
-          permutationRuns.fixed.result.results.forEach(function (x) { fixedMap[x.left + '\\u0000' + x.right] = x; });
-          permutationRuns.length.result.results.forEach(function (x) { lengthMap[x.left + '\\u0000' + x.right] = x; });
-          var comparisonKeys = Object.keys(fixedMap).filter(function (key) { return !!lengthMap[key]; });
-          out.innerHTML += '<h4>مقارنة النموذجين الصفريين</h4><div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>الزوج</th><th>أثر الهوامش الثابتة</th><th>q الهوامش الثابتة</th><th>أثر فئات الطول</th><th>q فئات الطول</th></tr></thead><tbody>' +
-            comparisonKeys.map(function (key) { var a = fixedMap[key], b = lengthMap[key]; return '<tr><td>' + esc(a.left + ' × ' + a.right) + '</td><td>' + a.effect + '</td><td>' + a.qValue.toExponential(3) + '</td><td>' + b.effect + '</td><td>' + b.qValue.toExponential(3) + '</td></tr>'; }).join('') +
-            '</tbody></table></div><p class="mf-muted">هذه مقارنة بين نموذجين صفريين مختلفين؛ لا تجمع قيمهما أو تختَر النتيجة الأصغر بوصفها النتيجة النهائية.</p>';
+          var fixedPlan = permutationRuns.fixed.plan, lengthPlan = permutationRuns.length.plan;
+          var samePlan = fixedPlan.hypothesis === lengthPlan.hypothesis &&
+            fixedPlan.permutations === lengthPlan.permutations && String(fixedPlan.seed) === String(lengthPlan.seed) &&
+            JSON.stringify(fixedPlan.selectedTerms) === JSON.stringify(lengthPlan.selectedTerms);
+          if (!samePlan) {
+            out.innerHTML += '<p class="mf-warn">تم تشغيل النموذجين بخطط مختلفة؛ لا تعرض مقارنة مباشرة. أعد تشغيلهما بالمفردات والفرضية والبذرة وعدد التبديلات نفسها.</p>';
+          } else {
+            var fixedMap = Object.create(null), lengthMap = Object.create(null);
+            permutationRuns.fixed.result.results.forEach(function (x) { fixedMap[x.left + '\\u0000' + x.right] = x; });
+            permutationRuns.length.result.results.forEach(function (x) { lengthMap[x.left + '\\u0000' + x.right] = x; });
+            var comparisonKeys = Object.keys(fixedMap).filter(function (key) { return !!lengthMap[key]; });
+            out.innerHTML += '<h4>مقارنة النموذجين الصفريين</h4><div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>الزوج</th><th>أثر الهوامش الثابتة</th><th>q الهوامش الثابتة</th><th>أثر فئات الطول</th><th>q فئات الطول</th></tr></thead><tbody>' +
+              comparisonKeys.map(function (key) { var a = fixedMap[key], b = lengthMap[key]; return '<tr><td>' + esc(a.left + ' × ' + a.right) + '</td><td>' + a.effect + '</td><td>' + a.qValue.toExponential(3) + '</td><td>' + b.effect + '</td><td>' + b.qValue.toExponential(3) + '</td></tr>'; }).join('') +
+              '</tbody></table></div><p class="mf-muted">هذه مقارنة بين نموذجين صفريين مختلفين؛ لا تجمع قيمهما أو تختَر النتيجة الأصغر بوصفها النتيجة النهائية.</p>';
+          }
         }
         notify();
       } catch (error) { out.textContent = 'تعذر تشغيل اختبار التبديل: ' + (error.message || String(error)); }
