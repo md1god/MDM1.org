@@ -211,35 +211,30 @@
       return true;
     }
 
-    async function fetchRemote(subject) {
-      var who = auth.status();
-      var account = subject || subjectOf(who);
-      var rows = await request('/rest/v1/mufassir_sync?select=ciphertext,iv,salt,version,updated_at&user_id=eq.' + encodeURIComponent(account), null, account);
-      return Array.isArray(rows) && rows.length ? rows[0] : null;
-    }
-    /* Egress guard: the full snapshot (ciphertext) is the expensive part.
-       A tiny metadata row (version + updated_at) tells us whether the cloud
-       copy changed since this device last synced it. When nothing changed we
-       skip the full download entirely; the compare-and-swap write still
-       rejects the push if another device wrote in between. */
     function subjectOf(authState) { return String(authState && (authState.sub || authState.userId) || ''); }
     function remoteMetaId(subject) { return REMOTE_META_ID + ':' + encodeURIComponent(String(subject || '')); }
     var REMOTE_META_ID = 'mufassir.cloudRemoteMeta';
+    async function fetchRemote(subject) {
+      var account = subject || subjectOf(auth.status());
+      var row = await request('/rest/v1/rpc/mufassir_sync_read_v2', { method: 'POST', body: '{}' }, account);
+      return row && row.mode ? row : null;
+    }
     async function fetchRemoteMeta(subject) {
-      var who = auth.status();
-      var account = subject || subjectOf(who);
-      var rows = await request('/rest/v1/mufassir_sync?select=version,updated_at&user_id=eq.' + encodeURIComponent(account), null, account);
-      return Array.isArray(rows) && rows.length ? { version: Number(rows[0].version), updatedAt: String(rows[0].updated_at || '') } : null;
+      var account = subject || subjectOf(auth.status());
+      var meta = await request('/rest/v1/rpc/mufassir_sync_meta_v2', { method: 'POST', body: '{}' }, account);
+      if (!meta || meta.mode === 'none') return null;
+      return { mode: String(meta.mode), version: Number(meta.version), updatedAt: String(meta.updatedAt || '') };
     }
     async function cachedRemoteMeta(subject) {
-      try { var row = await get0('kv', remoteMetaId(subject)); return row ? { version: Number(row.version), updatedAt: String(row.updatedAt || '') } : null; } catch (e) { return null; }
+      try { var row = await get0('kv', remoteMetaId(subject)); return row ? { mode: String(row.mode || ''), version: Number(row.version), updatedAt: String(row.updatedAt || '') } : null; } catch (e) { return null; }
     }
     async function rememberRemoteMeta(meta, subject) {
       if (!meta) return;
-      try { await put0('kv', { id: remoteMetaId(subject), version: Number(meta.version), updatedAt: String(meta.updatedAt || '') }); } catch (e) {}
+      try { await put0('kv', { id: remoteMetaId(subject), mode: String(meta.mode || ''), version: Number(meta.version), updatedAt: String(meta.updatedAt || '') }); } catch (e) {}
     }
     function sameRemoteMeta(a, b) {
-      return !!(a && b) && Number(a.version) === Number(b.version) && String(a.updatedAt || '') === String(b.updatedAt || '');
+      return !!(a && b) && String(a.mode || '') === String(b.mode || '') &&
+        Number(a.version) === Number(b.version) && String(a.updatedAt || '') === String(b.updatedAt || '');
     }
     async function localSnapshot() {
       var stores = {}, ops = await all0(META_STORE).catch(function () { return []; });
@@ -340,9 +335,11 @@
       if (!obj || obj.format !== FORMAT || obj.version !== 1) throw new Error('صيغة النسخة السحابية غير معروفة.');
       return obj;
     }
-    async function saveRemote(snapshot, aes, saltBytes, existing, subject) {
-      var sealed = await seal(snapshot, aes, saltBytes);
-      var result = await request('/rest/v1/rpc/mufassir_sync_write', { method: 'POST', body: JSON.stringify({ p_ciphertext: sealed.ciphertext, p_iv: sealed.iv, p_salt: sealed.salt, p_expected_version: existing ? Number(existing.version) : null }) }, subject);
+    async function saveRemote(snapshot, existing, subject) {
+      var result = await request('/rest/v1/rpc/mufassir_sync_write_v2', {
+        method: 'POST',
+        body: JSON.stringify({ p_payload: snapshot, p_expected_version: existing ? Number(existing.version) : null })
+      }, subject);
       return Number(result);
     }
     async function applyMerged(snapshot) {
@@ -401,94 +398,118 @@
     }
     async function clearStoredKey() { try { await del0('kv', STORED_KEY_ID); } catch (e) {} }
 
-    async function syncNow(passphrase) {
-      if (busy) { resync = true; return { ok: false, busy: true }; }   /* an edit arrived mid-sync: run once more when this one ends */
+    var pollTimer = null;
+    function startPolling() {
+      if (pollTimer || typeof window === 'undefined') return;
+      pollTimer = window.setInterval(async function () {
+        if (!active || busy || !auth || !auth.status || !auth.status().googleReady) return;
+        try {
+          var subject = subjectOf(auth.status());
+          var remote = await fetchRemoteMeta(subject);
+          var cached = await cachedRemoteMeta(subject);
+          if ((remote && !sameRemoteMeta(remote, cached)) || (!remote && cached)) notify();
+        } catch (e) { report({ error: e.message || String(e) }); }
+      }, 15000);
+    }
+    function stopPolling() {
+      if (pollTimer && typeof window !== 'undefined') window.clearInterval(pollTimer);
+      pollTimer = null;
+    }
+    async function syncNow() {
+      if (busy) { resync = true; return { ok: false, busy: true }; }
       var s = auth && auth.status ? auth.status() : {};
-      if (!s.googleReady) throw new Error('سجّل الدخول بحساب Google أولاً.');
+      if (!s.googleReady) throw new Error('سجّل الدخول بحساب Google نفسه على الجهازين.');
       var subject = subjectOf(s);
       if (!subject) throw new Error('تعذر تحديد حساب Google الحالي.');
       if (keySubject && keySubject !== subject) {
-        active = false; key = null; aesKey = null; keySalt = null; keySubject = null; clearTimeout(timer);
-        throw new Error('تغير حساب Google؛ أدخل عبارة المزامنة للحساب الحالي.');
+        aesKey = null; keySalt = null; keySubject = null;
+        await clearStoredKey();
       }
-      busy = true; report({ signedIn: true, email: s.email || '', error: null });
+      busy = true;
+      report({ signedIn: true, email: s.email || '', error: null });
       try {
-        // Metadata first: when the cloud copy is unchanged since this device
-        // last synced it, the full ciphertext download is unnecessary.
         var remoteMeta = await fetchRemoteMeta(subject);
-        var skipDownload = !passphrase && !!aesKey && !!remoteMeta && sameRemoteMeta(remoteMeta, await cachedRemoteMeta(subject));
-        var remoteRow = remoteMeta && !skipDownload ? await fetchRemote(subject) : null, remoteData = null;
-        var useKey = aesKey, useSalt = keySalt, pendingPersist = null;
-        if (passphrase) {
-          if (String(passphrase).length < 12) throw new Error('أدخل عبارة مزامنة من 12 حرفاً على الأقل، واستخدمها نفسها على جميع أجهزتك.');
-          useSalt = remoteRow ? unb64(remoteRow.salt) : crypto.getRandomValues(new Uint8Array(16));
-          useKey = await deriveKey(passphrase, useSalt);
-          pendingPersist = { aesKey: useKey, saltBytes: useSalt };
-        }
-        if (!useKey) {
-          var stored = await loadStoredKey();
-          if (stored) { useKey = stored.aesKey; useSalt = stored.saltBytes; }
-        }
-        if (!useKey) throw new Error('أدخل عبارة مزامنة من 12 حرفاً على الأقل، واستخدمها نفسها على جميع أجهزتك.');
-        if (remoteRow && b64(useSalt) !== remoteRow.salt) throw new Error('مفتاح المزامنة المحفوظ على هذا الجهاز لا يطابق النسخة السحابية؛ أدخل عبارة المزامنة مجدداً.');
-        if (remoteRow) {
+        var cachedMeta = await cachedRemoteMeta(subject);
+        var skipDownload = !!(remoteMeta && remoteMeta.mode === 'server-v1' && sameRemoteMeta(remoteMeta, cachedMeta));
+        var remoteRow = remoteMeta && !skipDownload ? await fetchRemote(subject) : null;
+        var remoteData = null;
+        var useKey = aesKey, useSalt = keySalt;
+
+        if (remoteRow && remoteRow.mode === 'server-v1') {
+          remoteData = remoteRow.payload;
+        } else if (remoteRow && remoteRow.mode === 'client-v1') {
+          if (!useKey) {
+            var stored = await loadStoredKey();
+            if (stored) { useKey = stored.aesKey; useSalt = stored.saltBytes; }
+          }
+          if (!useKey) {
+            var legacyError = new Error('توجد نسخة قديمة مشفرة. افتح الجهاز الذي سبق مزامنته؛ سيحولها تلقائيا إلى النظام الجديد دون طلب عبارة المزامنة.');
+            legacyError.code = 'LEGACY_SYNC_KEY_REQUIRED';
+            throw legacyError;
+          }
+          if (b64(useSalt) !== remoteRow.salt) throw new Error('مفتاح النسخة القديمة لا يطابق بياناتها؛ لم يتم تغيير أي بيانات.');
           try { remoteData = await openRemote(remoteRow, useKey); }
-          catch (e) { if (e.name === 'OperationError') throw new Error('عبارة المزامنة غير صحيحة، أو تعذّر فك النسخة المشفّرة. لم يتم تغيير البيانات.'); throw e; }
+          catch (e) { if (e.name === 'OperationError') throw new Error('تعذر فك النسخة القديمة المحفوظة؛ لم يتم تغيير أي بيانات.'); throw e; }
         }
+
         var local = await localSnapshot();
         var merged = merge(local, remoteData);
-        // Compare-and-swap conflicts are normal when two devices sync at once.
-        // Re-read and merge the newest remote snapshot a bounded number of times
-        // instead of failing after a single competing write.
         var saved = false;
         for (var attempt = 0; attempt < 3; attempt++) {
           try {
-            // A skipped download still knows the remote version: pass it as the
-            // compare-and-swap expectation so the write is conflict-checked.
-            version = await saveRemote(merged, useKey, useSalt, remoteRow || (skipDownload && remoteMeta ? { version: remoteMeta.version } : null), subject);
+            version = await saveRemote(merged, remoteRow || (skipDownload ? remoteMeta : null), subject);
             saved = true;
             break;
           } catch (e) {
             if (!/SYNC_CONFLICT|40001/.test(String(e && e.message || e)) || attempt === 2) throw e;
             remoteRow = await fetchRemote(subject);
             if (!remoteRow) throw e;
-            remoteData = await openRemote(remoteRow, useKey);
+            if (remoteRow.mode === 'server-v1') remoteData = remoteRow.payload;
+            else {
+              if (!useKey) {
+                var conflictError = new Error('النسخة القديمة تغيرت أثناء المزامنة؛ افتح الجهاز السابق ليحولها تلقائيا.');
+                conflictError.code = 'LEGACY_SYNC_KEY_REQUIRED';
+                throw conflictError;
+              }
+              if (b64(useSalt) !== remoteRow.salt) throw new Error('مفتاح النسخة القديمة لا يطابق بياناتها؛ لم يتم تغيير أي بيانات.');
+              remoteData = await openRemote(remoteRow, useKey);
+            }
             merged = merge(await localSnapshot(), remoteData);
           }
         }
-        if (!saved) throw new Error('تعذر إتمام المزامنة بعد عدة تعارضات متزامنة؛ أعد المحاولة.');
+        if (!saved) throw new Error('تعذر إتمام المزامنة بعد عدة تعارضات متزامنة.');
         if (subjectOf(auth.status()) !== subject) throw new Error('تغير حساب Google أثناء المزامنة؛ أعد المحاولة للحساب الحالي.');
-        /* Edits made while the network round-trips were in flight must survive: re-merge the current local state
-           (newer timestamps win) before overwriting the stores, and the resync flag pushes them afterwards. */
         await applyMerged(merge(await localSnapshot(), merged));
-        // Record what this device now has so the next sync can skip the
-        // ciphertext download while the cloud copy stays unchanged.
         try { await rememberRemoteMeta(await fetchRemoteMeta(subject), subject); } catch (e) {}
-        // Commit the key only after a fully successful sync, so a wrong
-        // passphrase can never overwrite a working stored key.
-        aesKey = useKey; keySalt = useSalt;
-        keySubject = subject;
-        if (passphrase) key = passphrase;
-        if (pendingPersist) { try { await persistKey(pendingPersist.aesKey, pendingPersist.saltBytes, s.sub || s.userId || ''); } catch (e) {} }
+        aesKey = null; keySalt = null; keySubject = null; key = null;
+        try { await clearStoredKey(); } catch (e) {}
         active = true;
+        startPolling();
         report({ enabled: true, signedIn: true, email: s.email || '', lastSyncAt: new Date().toISOString(), error: null });
         if (typeof window !== 'undefined' && typeof window.MufassirRefreshAfterSync === 'function') await window.MufassirRefreshAfterSync();
         return { ok: true, version: version, records: DATA_STORES.reduce(function (n, name) { return n + (merged.stores[name] || []).length; }, 0) };
-      } catch (e) { report({ error: e.message || String(e) }); throw e; }
-      finally { busy = false; if (resync) { resync = false; notify(); } }
+      } catch (e) {
+        report({ error: e.message || String(e) });
+        throw e;
+      } finally {
+        busy = false;
+        if (resync) { resync = false; notify(); }
+      }
     }
     async function restoreStored() {
+      var s = auth && auth.status ? auth.status() : {};
+      if (!s.googleReady) return { ok: false, restored: false };
       if (!aesKey) {
         var stored = await loadStoredKey();
-        if (!stored) return { ok: false, restored: false };
-        aesKey = stored.aesKey; keySalt = stored.saltBytes;
+        if (stored) { aesKey = stored.aesKey; keySalt = stored.saltBytes; }
       }
       active = true;
+      startPolling();
       return syncNow();
     }
     function signIn() { if (!auth || !auth.signInWithGoogle) return Promise.reject(new Error('تسجيل الدخول غير متاح.')); return auth.signInWithGoogle(); }
     function signOut() {
-      active = false; key = null; aesKey = null; keySalt = null; keySubject = null; clearTimeout(timer);
+      active = false; key = null; aesKey = null; keySalt = null; keySubject = null; clearTimeout(timer); stopPolling();
       return clearStoredKey().then(function () { return auth && auth.signOut ? auth.signOut() : Promise.resolve(); });
     }
     function getStatus() { var s = auth && auth.status ? auth.status() : {}; return Object.assign({}, status, { signedIn: !!s.googleReady, email: s.email || '', version: version, autoKey: !!aesKey }); }
@@ -496,7 +517,11 @@
       var subject = subjectOf(s);
       report({ signedIn: !!s.googleReady, email: s.email || '', error: s.error || null });
       if (!s.googleReady || (keySubject && subject && keySubject !== subject)) {
-        active = false; key = null; aesKey = null; keySalt = null; keySubject = null; clearTimeout(timer);
+        active = false; key = null; aesKey = null; keySalt = null; keySubject = null;
+        clearTimeout(timer); stopPolling();
+        if (!s.googleReady) clearStoredKey();
+      } else if (s.googleReady && !active) {
+        restoreStored().catch(function (e) { report({ error: e.message || String(e) }); });
       }
     });
     if (typeof window !== 'undefined') window.addEventListener('online', function () { if (active) notify(); });
@@ -504,7 +529,7 @@
     // on another device (e.g. a project deleted on mobile) merge in without
     // the user having to press start-sync again.
     if (typeof window !== 'undefined') window.addEventListener('visibilitychange', function () { if (active && typeof document !== 'undefined' && !document.hidden) notify(); });
-    return { syncNow: syncNow, pull: pull, signIn: signIn, signOut: signOut, status: getStatus, merge: merge, createPairing: createPairing, consumePairing: consumePairing, pairingStatus: pairingStatus, cancelPairing: cancelPairing, restoreStored: restoreStored, enableAuto: function (passphrase) { key = passphrase; active = true; return syncNow(passphrase); }, disableAuto: function () { active = false; key = null; aesKey = null; keySalt = null; clearTimeout(timer); } };
+    return { syncNow: syncNow, pull: pull, signIn: signIn, signOut: signOut, status: getStatus, merge: merge, createPairing: createPairing, consumePairing: consumePairing, pairingStatus: pairingStatus, cancelPairing: cancelPairing, restoreStored: restoreStored, enableAuto: function () { active = true; startPolling(); return syncNow(); }, disableAuto: function () { active = false; key = null; aesKey = null; keySalt = null; clearTimeout(timer); stopPolling(); } };
   }
   return { create: create, deriveKey: deriveKey, DATA_STORES: DATA_STORES, cleanProviderSettings: cleanProviderSettings };
 }));
