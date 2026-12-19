@@ -41,8 +41,8 @@
       if (raw.length > 2048) return null;
       try {
         var url = new URL(raw);
-        if (url.protocol !== 'https:' && !(url.protocol === 'http:' && /^(localhost|127\\.0\\.0\\.1|\\[::1\\])$/i.test(url.hostname))) return null;
-        out.baseUrl = url.href.replace(/\\/$/, '');
+        if (url.protocol !== 'https:' && !(url.protocol === 'http:' && /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(url.hostname))) return null;
+        out.baseUrl = url.href.replace(/\/+$/, '');
       } catch (e) { return null; }
     }
     if (!out.id || !out.type || (!out.baseUrl && out.type !== 'local-webllm')) return null;
