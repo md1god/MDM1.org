@@ -131,10 +131,10 @@
           : 'البيانات غير كافية للاختبار.');
         lastPermutation = result;
         permutationRuns[model] = { plan: lastPermutationPlan, result: result };
-        out.innerHTML = '<p>النموذج الصفري: هوامش ثابتة · المفردات: ' + result.candidateTermCount +
+        out.innerHTML = '<p>النموذج الصفري: ' + (result.nullModel === 'length-stratified-term-presence-shuffle' ? 'تبديل داخل فئات طول الآية' : 'هوامش ثابتة') + ' · المفردات: ' + result.candidateTermCount +
           ' · الأزواج المختبرة: ' + result.testedPairCount + ' · التبديلات: ' + result.parameters.permutations +
           ' · البذرة: ' + esc(String(result.parameters.seed)) + '.</p>' +
-          '<p>التبديلات المقبولة: ' + result.diagnostics.acceptedSwaps + ' من ' + result.diagnostics.attemptedSwaps +
+          '<p>التبديلات المقبولة: ' + (result.diagnostics.acceptedSwaps == null ? 'غير منطبق' : result.diagnostics.acceptedSwaps) + ' من ' + (result.diagnostics.attemptedSwaps == null ? 'غير منطبق' : result.diagnostics.attemptedSwaps) +
           ' · حفظ هوامش الآيات: ' + (result.diagnostics.rowMarginsPreserved == null ? 'غير محفوظة في هذا النموذج' : result.diagnostics.rowMarginsPreserved) + ' · حفظ هوامش المفردات: ' + (result.diagnostics.columnMarginsPreserved == null ? result.diagnostics.termFrequenciesWithinLengthStrataPreserved : result.diagnostics.columnMarginsPreserved) + ' · اتساق العدادات: ' + (result.diagnostics.pairCountsConsistent == null ? 'غير منطبق' : result.diagnostics.pairCountsConsistent) + '.</p>' +
           (result.diagnostics.mixingWarning ? '<p class="mf-warn">تحذير: حركة سلسلة التبديل محدودة في هذه الجولة؛ زد عدد الخطوات وأعد التجربة ببذرة مستقلة.</p>' : '') +
           '<div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>المفردة الأولى</th><th>الثانية</th><th>المشترك المرصود</th><th>متوسط الصفر</th><th>حجم الأثر</th><th>فاصل الأثر 95%</th><th>p تجريبية</th><th>q مصححة</th></tr></thead><tbody>' +
