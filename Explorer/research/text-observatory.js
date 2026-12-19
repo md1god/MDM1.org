@@ -154,10 +154,64 @@
       return { number: g.number, name: g.name, ayahs: g.ayahs, words: g.words, uniqueNormalizedWords: uniqueCount, typeTokenRatio: g.words ? Math.round(uniqueCount / g.words * 10000) / 10000 : 0 };
     }).sort(function (a, b) { return a.number - b.number; });
   }
+  // Verse-level co-occurrence is a discovery signal only; it does not imply semantic or causal relation.
+  function termRelations(corpus, options) {
+    options = options || {};
+    var minLength = Math.max(2, Math.min(12, Number(options.minLength) || 3));
+    var minSharedAyahs = Math.max(2, Math.min(100, Number(options.minSharedAyahs) || 2));
+    var maxTerms = Math.max(10, Math.min(120, Number(options.maxTerms) || 60));
+    var limit = Math.max(1, Math.min(500, Number(options.limit) || 100));
+    var excluded = Object.create(null);
+    (Array.isArray(options.excludeTerms) ? options.excludeTerms : []).forEach(function (term) {
+      tokenize(term).forEach(function (word) { excluded[word] = true; });
+    });
+    var list = rows(corpus), documentFrequency = Object.create(null), documents = [];
+    list.forEach(function (r) {
+      var uniqueTerms = Object.create(null);
+      r.words.forEach(function (word) {
+        if (Array.from(word).length < minLength || excluded[word]) return;
+        uniqueTerms[word] = true;
+      });
+      var terms = Object.keys(uniqueTerms);
+      documents.push(terms);
+      terms.forEach(function (word) { documentFrequency[word] = (documentFrequency[word] || 0) + 1; });
+    });
+    var selected = Object.keys(documentFrequency).sort(function (a, b) {
+      return documentFrequency[b] - documentFrequency[a] || a.localeCompare(b);
+    }).slice(0, maxTerms);
+    var selectedSet = Object.create(null);
+    selected.forEach(function (word) { selectedSet[word] = true; });
+    var pairCounts = Object.create(null), scopeAyahs = documents.length;
+    documents.forEach(function (terms) {
+      var inScope = terms.filter(function (word) { return !!selectedSet[word]; }).sort();
+      for (var i = 0; i < inScope.length; i++) {
+        for (var j = i + 1; j < inScope.length; j++) {
+          var key = inScope[i] + '\u0000' + inScope[j];
+          pairCounts[key] = (pairCounts[key] || 0) + 1;
+        }
+      }
+    });
+    var relations = Object.keys(pairCounts).map(function (key) {
+      var parts = key.split('\u0000'), left = parts[0], right = parts[1];
+      var shared = pairCounts[key], leftDocs = documentFrequency[left], rightDocs = documentFrequency[right];
+      var denominator = leftDocs * rightDocs;
+      var lift = denominator ? (shared * scopeAyahs) / denominator : 0;
+      var union = leftDocs + rightDocs - shared;
+      return { left: left, right: right, sharedAyahs: shared, leftAyahs: leftDocs, rightAyahs: rightDocs,
+        jaccard: union ? Math.round(shared / union * 10000) / 10000 : 0,
+        lift: Math.round(lift * 10000) / 10000,
+        pmiBits: lift > 0 ? Math.round(Math.log2(lift) * 10000) / 10000 : null };
+    }).filter(function (item) { return item.sharedAyahs >= minSharedAyahs; })
+      .sort(function (a, b) { return b.sharedAyahs - a.sharedAyahs || b.pmiBits - a.pmiBits || a.left.localeCompare(b.left) || a.right.localeCompare(b.right); })
+      .slice(0, limit);
+    return { algorithm: ALGORITHM, unit: 'ayah-presence', scopeAyahs: scopeAyahs, candidateTermCount: selected.length,
+      minSharedAyahs: minSharedAyahs, relations: relations,
+      note: 'التجاور هنا يعني ظهور اللفظين في الآية نفسها فقط؛ لا يثبت ترادفاً أو علاقة دلالية أو سببية أو قصدية. PMI وJaccard وlift مقاييس ارتباط وصفي وتتأثر بحجم العينة وانتقاء المفردات.' };
+  }
   function analyze(corpus, options) {
     var check = validate(corpus);
     if (!check.ok) return { ok: false, validation: check, note: 'استورد مصحفاً صالحاً أولاً.' };
     return { ok: true, algorithm: ALGORITHM, summary: summary(corpus), topWords: topWords(corpus, options), repeatedPhrases: repeatedPhrases(corpus, options), surahProfiles: surahProfiles(corpus) };
   }
-  return { ALGORITHM: ALGORITHM, NORMALIZATION: NORMALIZATION, normalize: normalize, tokenize: tokenize, validate: validate, summary: summary, topWords: topWords, searchTerm: searchTerm, distribution: distribution, repeatedPhrases: repeatedPhrases, surahProfiles: surahProfiles, analyze: analyze };
+  return { ALGORITHM: ALGORITHM, NORMALIZATION: NORMALIZATION, normalize: normalize, tokenize: tokenize, validate: validate, summary: summary, topWords: topWords, searchTerm: searchTerm, distribution: distribution, repeatedPhrases: repeatedPhrases, surahProfiles: surahProfiles, termRelations: termRelations, analyze: analyze };
 }));
