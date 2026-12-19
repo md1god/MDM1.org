@@ -114,3 +114,14 @@ test('known synthetic association is measured against the original observed corp
   assert.equal(lengthPair.observedSharedAyahs, 40);
   assert.equal(lengthPair.empiricalPValue, 1, 'the pair is fixed within its only two-token length stratum');
 });
+
+test('permutation vocabulary normalization matches the observatory normalization rules', () => {
+  const variant = String.fromCodePoint(0x0610, 0x0672) + 'لف';
+  const matchingCorpus = { surahs: [{ number: 1, name: 'fixture', ayahs: [
+    { number: 1, text: variant + ' ثاني' },
+    { number: 2, text: 'ثاني' }
+  ] }] };
+  const result = P.run(matchingCorpus, { selectedTerms: ['الف', 'ثاني'], minLength: 1,
+    permutations: 99, seed: 9, burnInAttempts: 100, attemptsPerDraw: 100 });
+  assert.equal(result.ok, true, 'a normalized term selected by the observatory must match in the permutation engine');
+});
