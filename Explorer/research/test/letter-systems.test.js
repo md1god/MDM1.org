@@ -11,12 +11,13 @@ test('permutation null audit is deterministic and reports both collision statist
 test('permutation null audit clamps run count and rejects empty terms',()=>{assert.equal(L.permutationAudit(corpus,'!!!',{runs:10}).ok,false);assert.equal(L.permutationAudit(corpus,'اب',{runs:99999}).runs,5000);});
 
 const T=require('../letter-traditions.js');
-test('Mashriqi and Maghribi tables differ only on the six documented letters',()=>{
+test('Mashriqi and Maghribi tables differ only on the six documented Arabic letters',()=>{
  const changed=T.compareTables().filter(x=>x.changed);
  assert.deepEqual(changed.map(x=>[x.letter,x.mashriqi,x.maghribi]),[
   ['س',60,300],['ش',300,1000],['ص',90,60],['ض',800,90],['ظ',900,800],['غ',1000,900]
  ]);
  assert.equal(T.compareTables().length,28);
+ assert.deepEqual(T.ARABIC_28,T.compareTables().map(x=>x.letter));
 });
 test('Arabic words are calculated independently under both Abjad variants',()=>{
  const r=T.compareWord('مُحَمَّد');
@@ -24,20 +25,15 @@ test('Arabic words are calculated independently under both Abjad variants',()=>{
  assert.equal(r.maghribi.value,92);
  assert.equal(r.mashriqi.complete,true);
 });
-test('Persian additions are not assigned invented Abjad values',()=>{
- const r=T.compareWord('پدر');
+test('letters outside the 28-letter Arabic alphabet never receive a complete total',()=>{
+ const r=T.compareWord('محمدabc');
  assert.equal(r.mashriqi.value,null);
  assert.equal(r.maghribi.value,null);
- assert.deepEqual(r.unsupportedPersianLetters,['پ']);
- assert.equal(r.mashriqi.partialValue,204);
+ assert.deepEqual(r.unrecognizedLetters,['a','b','c']);
+ assert.equal(r.mashriqi.partialValue,92);
 });
-test('Hurufi 32-letter inventory is explicit and non-numeric',()=>{
- const inventory=T.hurufi32Inventory();
- assert.equal(inventory.length,32);
- assert.deepEqual(inventory.filter(x=>x.group==='Persian additional consonant').map(x=>x.letter),['پ','چ','ژ','گ']);
- assert.ok(inventory.every(x=>x.numericValue===null&&x.orderAsserted===false));
-});
-test('Persian kaf and yeh normalize to their Arabic base letters without folding Persian additions',()=>{
- assert.equal(T.compareWord('کریم').mashriqi.value,T.compareWord('كريم').mashriqi.value);
- assert.deepEqual(T.compareWord('چ').unsupportedPersianLetters,['چ']);
+test('normalization supports Arabic orthographic variants without non-Arabic letter folding',()=>{
+ assert.equal(T.compareWord('إبراهيم').mashriqi.value,T.compareWord('ابراهيم').mashriqi.value);
+ assert.equal(T.compareWord('رحمة').mashriqi.value,T.compareWord('رحمه').mashriqi.value);
+ assert.deepEqual(T.compareWord('کريم').unrecognizedLetters,['ک']);
 });
