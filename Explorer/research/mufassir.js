@@ -1598,7 +1598,7 @@
 
     renderProviderHub();
     var pf = document.getElementById('providerForm');
-    pf.addEventListener('submit', async function (e) { e.preventDefault(); try { await saveProvider(); renderConnected(); renderProviderHub(); await refreshProviderHealth(state.provider); toast(t('providerSaved'), 'ok'); } catch (err) { toast(err.message || String(err), 'err'); } });
+    pf.addEventListener('submit', async function (e) { e.preventDefault(); try { var saved = await saveProvider(); renderConnected(); renderProviderHub(); await refreshProviderHealth(state.provider); toast(saved && saved.warning ? ('تم حفظ المزوّد، لكن إعدادات المشروع لم تتحدث: ' + saved.warning) : t('providerSaved'), saved && saved.warning ? 'warn' : 'ok'); } catch (err) { toast(err.message || String(err), 'err'); } });
     var presetSelect = document.getElementById('provPreset');
     function fillModelChoices(models, selected, keepMissing) { var model = document.getElementById('provModel'); if (!model) return; var all = (models || []).slice(); if (selected && all.indexOf(selected) < 0 && keepMissing) all.unshift(selected); model.innerHTML = '<option value="">' + esc(t('providerModelLabel')) + '</option>' + all.map(function (x) { return '<option value="' + esc(x) + '">' + esc(x) + '</option>'; }).join(''); model.value = selected && all.indexOf(selected) >= 0 ? selected : (all[0] || ''); }
     function applyPreset(id) { var preset = Providers.getPreset(id); if (!preset) return; document.getElementById('provType').value = preset.type; document.getElementById('provBase').value = preset.baseUrl || ''; var keepSavedModel = p.presetId === id && !!p.model; fillModelChoices(preset.models, keepSavedModel ? p.model : (preset.models[0] || ''), keepSavedModel); refreshProviderHealth(readProviderForm()); }
@@ -1645,8 +1645,9 @@
   }
   function usable(p) { return !!(p && (p.baseUrl || p.type === 'local-webllm') && (Providers.isLocal(p) || p.consentSendData)); }
   async function persistProviders() {
-    await state.store.put('kv', { id: 'mufassir.providers', value: state.providers || [] });
-    if (state.provider) await state.store.put('kv', { id: 'mufassir.provider', value: state.provider });
+    var updatedAt = typeof state.store.nextSyncTimestamp === 'function' ? await state.store.nextSyncTimestamp() : Date.now();
+    await state.store.put('kv', { id: 'mufassir.providers', value: state.providers || [], updatedAt: updatedAt });
+    await state.store.put('kv', { id: 'mufassir.provider', value: state.provider || null, updatedAt: updatedAt });
   }
   function providerName(p) { var pr = Providers.PROVIDER_PRESETS.filter(function (x) { return x.id === p.presetId; })[0]; return pr ? pr.label.split(' — ')[0] : (p.type || 'custom'); }
   async function runWithProviders(list, req) {
@@ -1663,7 +1664,8 @@
         if (p.model && p.models.length && p.models.indexOf(p.model) < 0) { out.note = 'النموذج المحفوظ لم يعد في قائمة المزوّد'; }
       } catch (e) { out.error = e.message || String(e); }
       if (withPing) { var t2 = await Providers.testConnection(p); out.ping = t2; out.ok = out.ok && (t2.ok || t2.status === 429); if (!t2.ok && t2.status !== 429) out.error = t2.error; }
-      p.lastStatus = { ok: out.ok, at: Date.now(), error: out.error || null };
+      /* Catalog refresh is not a live connection test; only an explicit ping may update health. */
+      if (withPing) p.lastStatus = { ok: out.ok, at: Date.now(), error: out.error || null };
       return out;
     }));
     await persistProviders();
@@ -1675,7 +1677,8 @@
     if (!list.length) { box.innerHTML = '<p class="mf-muted">لا يوجد مزوّد محفوظ. احفظ مزوّداً أولاً من النموذج أعلاه.</p>'; return; }
     box.innerHTML = list.map(function (p, i) {
       var models = (p.models && p.models.length ? p.models : [p.model]).slice(); if (p.model && models.indexOf(p.model) < 0) models.unshift(p.model);
-      var st = p.lastStatus ? (p.lastStatus.ok ? '🟢 متصل' : '🔴 ' + (p.lastStatus.error || 'فشل').slice(0, 90)) : '⚪ لم يُختبر';
+      var age = p.lastStatus && p.lastStatus.at ? Date.now() - Number(p.lastStatus.at) : Infinity;
+      var st = !p.lastStatus ? '⚪ لم يُختبر' : (age <= 5 * 60 * 1000 ? (p.lastStatus.ok ? '🟢 اجتاز الاختبار مؤخراً' : '🔴 فشل آخر اختبار: ' + (p.lastStatus.error || 'سبب غير محدد').slice(0, 90)) : (p.lastStatus.ok ? '⚪ آخر اختبار ناجح — أعد الاختبار للتحقق' : '⚪ آخر اختبار فشل — أعد الاختبار للتحقق'));
       return '<div class="mf-list-item" data-conn="' + esc(p.id) + '"><strong>' + esc(providerName(p)) + (i === 0 ? ' ⭐ الأساسي' : '') + '</strong><small>' + esc(st) + ' · ' + models.length + ' نموذج</small>' +
         '<select data-conn-model="' + esc(p.id) + '">' + models.map(function (m) { return '<option value="' + esc(m) + '"' + (m === p.model ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') + '</select>' +
         '<div class="mf-row-actions">' + (i === 0 ? '' : '<button class="mf-btn" type="button" data-conn-primary="' + esc(p.id) + '">اجعله الأساسي</button>') + '<button class="mf-btn" type="button" data-conn-del="' + esc(p.id) + '">حذف</button></div></div>';
@@ -1698,8 +1701,13 @@
     try { prov.models = await Providers.listModels(Object.assign({}, prov, key ? { apiKey: key } : {})); prov.modelsAt = Date.now(); } catch (e) {}
     prov.lastStatus = { ok: true, at: Date.now(), error: null };
     await persistProviders();
-    if (state.project) await state.projects.update(state.project.id, { settings: { provider: prov.type, model: prov.model, externalConsent: prov.consentSendData } });
+    var warning = null;
+    if (state.project) {
+      try { await state.projects.update(state.project.id, { settings: { provider: prov.type, model: prov.model, externalConsent: prov.consentSendData } }); }
+      catch (projectError) { warning = projectError && projectError.message || String(projectError); }
+    }
     document.getElementById('provKey').value = '';
+    return { ok: true, warning: warning };
   }
 
   /* Build generate() callback; ONLY for configured provider + consent. No silent external calls. */
