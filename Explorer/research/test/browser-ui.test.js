@@ -825,11 +825,9 @@ test('Explorer text observatory: filters, direct verse search, relations and pos
     await page.selectOption('#obsWordSort', 'surahs');
     await page.waitForSelector('#obsWordRows tr');
     assert.equal(await page.locator('#obsWordRows tr').count(), 2);
-    assert.equal(await page.locator('#obsWordRows [data-obs-candidate]').first().getAttribute('data-obs-candidate'), 'الرحمن');
-    await page.locator('#obsWordRows [data-obs-candidate]').first().click();
-    await page.waitForSelector('#obsCandidateOut tbody tr');
-    assert.match(await page.textContent('#obsCandidateOut'), /الرحمن/);
-    assert.match(await page.textContent('#obsCandidateOut'), /1:1/);
+    await page.locator('#obsWordRows details summary').first().click();
+    assert.equal(await page.locator('#obsWordRows details').first().getAttribute('open'), '');
+    assert.match(await page.textContent('#obsWordRows'), /بسم الله الرحمن الرحيم/);
     await page.click('#obsRelationsRun');
     await page.waitForSelector('#obsRelationsOut tbody tr');
     assert.match(await page.textContent('#obsRelationsOut'), /الرحمن/);
