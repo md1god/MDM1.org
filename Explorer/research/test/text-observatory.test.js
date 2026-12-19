@@ -66,7 +66,7 @@ test('ranked table filters are deterministic, searchable, sortable and bounded',
   assert.equal(filtered.rows[0].term, 'الرحمن');
   assert.equal(filtered.truncated, true);
   assert.deepEqual(O.filterRanked(items, { sortBy: 'alphabetical', limit: 10 }).rows.map(x => x.term),
-    ['الله', 'الرحيم', 'الرحمن', 'نور']);
+    ['الله', 'الرحمن', 'الرحيم', 'نور']);
   assert.equal(O.filterRanked(items, { minAyahs: 100 }).total, 0);
   assert.equal(items.length, 4, 'filtering must not mutate the source rows');
   assert.ok(O.filterRanked(items, { limit: 10000 }).rows.length <= 100);
