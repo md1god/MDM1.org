@@ -81,3 +81,17 @@ test('explicit vocabulary rejects terms absent from the corpus instead of silent
   assert.equal(result.reason, 'selected_terms_not_found');
   assert.deepEqual(result.missingTerms, ['غيرموجود']);
 });
+
+
+test('length-stratified null preserves verse-length groups and term margins within each group', () => {
+  const first = P.runLengthStratified(corpus, options);
+  const second = P.runLengthStratified(corpus, options);
+  assert.deepEqual(first, second);
+  assert.equal(first.nullModel, 'length-stratified-term-presence-shuffle');
+  assert.equal(first.diagnostics.verseLengthStrataPreserved, true);
+  assert.equal(first.diagnostics.termFrequenciesWithinLengthStrataPreserved, true);
+  assert.equal(first.diagnostics.totalTermFrequenciesPreserved, true);
+  assert.equal(first.diagnostics.rowTermCountsPreserved, false);
+  assert.equal(first.testedPairCount, first.candidateTermCount * (first.candidateTermCount - 1) / 2);
+  first.results.forEach(pair => assert.ok(pair.empiricalPValue >= 1 / 100 && pair.qValue >= pair.empiricalPValue));
+});
