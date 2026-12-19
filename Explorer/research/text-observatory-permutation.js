@@ -91,6 +91,34 @@
     return { terms: terms, matrix: matrix, rowLengths: rowLengths, missingTerms: missingTerms };
   }
 
+
+  function diagnoseTrace(samples) {
+    var n = samples.length;
+    if (n < 3) return { effectiveSampleSize: 0, lag1Autocorrelation: null, integratedAutocorrelationTime: null };
+    var mean = samples.reduce(function (sum, value) { return sum + value; }, 0) / n;
+    var centered = samples.map(function (value) { return value - mean; });
+    var variance = centered.reduce(function (sum, value) { return sum + value * value; }, 0);
+    if (variance <= 1e-12) {
+      return { effectiveSampleSize: 0, lag1Autocorrelation: 1, integratedAutocorrelationTime: null };
+    }
+    var maxLag = Math.min(n - 1, Math.floor(n / 2));
+    var rhoSum = 0, lag1 = null, usedLags = 0;
+    for (var lag = 1; lag <= maxLag; lag++) {
+      var covariance = 0;
+      for (var i = 0; i < n - lag; i++) covariance += centered[i] * centered[i + lag];
+      var rho = covariance / variance;
+      if (lag === 1) lag1 = rho;
+      if (!Number.isFinite(rho) || rho <= 0) break;
+      rhoSum += rho;
+      usedLags++;
+    }
+    var tau = Math.max(1, 1 + 2 * rhoSum);
+    var ess = Math.max(1, Math.min(n, n / tau));
+    return { effectiveSampleSize: Number(ess.toFixed(3)),
+      lag1Autocorrelation: lag1 == null ? null : Number(lag1.toFixed(6)),
+      integratedAutocorrelationTime: Number(tau.toFixed(3)), positiveLagsUsed: usedLags };
+  }
+
   function run(corpus, options) {
     options = options || {};
     var built = buildMatrix(corpus, options), terms = built.terms, matrix = built.matrix;
@@ -174,13 +202,20 @@
       var variance = values.reduce(function (sum, value) { return sum + Math.pow(value - mean, 2); }, 0) / Math.max(1, values.length - 1);
       var sd = Math.sqrt(variance), effect = pair.observedSharedAyahs - mean;
       var low = quantile(values, 0.025), high = quantile(values, 0.975);
+      var trace = diagnoseTrace(pair.samples);
       return { left: pair.left, right: pair.right, observedSharedAyahs: pair.observedSharedAyahs,
         nullMean: Number(mean.toFixed(6)), nullInterval95: [Number(low.toFixed(6)), Number(high.toFixed(6))],
         effect: Number(effect.toFixed(6)), effectInterval95: [Number((pair.observedSharedAyahs - high).toFixed(6)), Number((pair.observedSharedAyahs - low).toFixed(6))],
         nullSd: Number(sd.toFixed(6)), standardizedEffect: sd > 0 ? Number((effect / sd).toFixed(6)) : null,
+        effectiveSampleSize: trace.effectiveSampleSize, lag1Autocorrelation: trace.lag1Autocorrelation,
+        integratedAutocorrelationTime: trace.integratedAutocorrelationTime,
         empiricalPValue: (pair.exceedances + 1) / (permutations + 1), qValue: 1 };
     });
     adjustBH(results);
+    var essValues = results.map(function (item) { return item.effectiveSampleSize; }).sort(function (a, b) { return a - b; });
+    var minEss = essValues.length ? essValues[0] : 0;
+    var medianEss = essValues.length ? quantile(essValues, 0.5) : 0;
+    var essWarningThreshold = Math.max(10, Math.min(50, permutations * 0.1));
 
     var rowMarginsPreserved = rowSets.every(function (set, index) { return set.size === matrix[index].length; });
     var columnMarginsPreserved = columnRows.every(function (set, index) { return set.size === matrix.reduce(function (sum, row) { return sum + (row.indexOf(index) >= 0 ? 1 : 0); }, 0); });
@@ -205,7 +240,13 @@
         acceptanceRate: attemptedSwaps ? Number((acceptedSwaps / attemptedSwaps).toFixed(6)) : 0,
         acceptedSwapsPerDraw: Number((acceptedSwaps / permutations).toFixed(3)),
         rowMarginsPreserved: rowMarginsPreserved, columnMarginsPreserved: columnMarginsPreserved, pairCountsConsistent: pairCountsConsistent,
-        mixingWarning: acceptedSwaps < Math.max(100, permutations * 5) },
+        mixingMethod: 'single-chain-positive-autocorrelation-truncation',
+        minEffectiveSampleSize: Number(minEss.toFixed(3)), medianEffectiveSampleSize: Number(medianEss.toFixed(3)),
+        effectiveSampleSizeWarningThreshold: Number(essWarningThreshold.toFixed(3)),
+        maxLag1Autocorrelation: results.reduce(function (max, item) {
+          return item.lag1Autocorrelation == null ? max : Math.max(max, item.lag1Autocorrelation);
+        }, 0),
+        mixingWarning: acceptedSwaps < Math.max(100, permutations * 5) || minEss < essWarningThreshold },
       results: results,
       statistics: 'One-sided empirical upper-tail test; plus-one correction; Benjamini-Hochberg across every selected term pair.',
       note: 'يحافظ نموذج التبديل على عدد المفردات المرشحة في كل آية وعلى عدد الآيات لكل مفردة. لا يحافظ على ترتيب الكلمات أو مواقعها أو حدود السور. فواصل 95% هنا تصف توزيع النموذج الصفري، وفاصل الأثر هو الفرق بين الرصد وحدي هذا التوزيع؛ وليست فواصل ثقة سكانية. سلاسل التبديل قد تحتاج إلى مزيد من الخطوات، لذا افحص تحذير الاختلاط وأعد التجربة بمعلمات مستقلة.' };
@@ -302,5 +343,5 @@
       note: 'يبدل هذا النموذج وجود كل مفردة بين الآيات ذات عدد الكلمات المطبع نفسه، فيحافظ على فئة طول كل آية وعلى تكرار كل مفردة داخل كل فئة طول. لا يحافظ على عدد المفردات المحددة داخل كل آية، ولا على ترتيب الكلمات أو مواقعها أو حدود السور. فواصل 95% تصف توزيع النموذج الصفري وليست فواصل ثقة سكانية. لا تجمع قيم هذا النموذج مع نموذج الهوامش الثابتة.' };
   }
 
-  return { ALGORITHM: ALGORITHM, run: run, runLengthStratified: runLengthStratified };
+  return { ALGORITHM: ALGORITHM, run: run, runLengthStratified: runLengthStratified, diagnoseTrace: diagnoseTrace };
 }));
