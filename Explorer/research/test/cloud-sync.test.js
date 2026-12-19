@@ -658,7 +658,7 @@ test('Google account sync creates a server-managed snapshot without a passphrase
     assert.equal(result.version, 1);
     assert.ok(calls.some((call) => call.url.includes('mufassir_sync_write_v2')));
     const write = calls.find((call) => call.url.includes('mufassir_sync_write_v2'));
-    assert.equal(write.body.p_payload.format, 'mufassir-e2e-sync-v1');
+    assert.equal(write.body.p_payload.format, 'mufassir-sync-v1');
     assert.equal(write.body.p_expected_version, null);
   } finally {
     fixture.restoreFetch();
