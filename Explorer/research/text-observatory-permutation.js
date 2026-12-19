@@ -1,0 +1,204 @@
+/* Fixed-margin permutation tests for verse-level term presence.
+ * The switch chain preserves every ayah's selected-term count and every
+ * selected term's ayah frequency. It is a separate null model from the
+ * hypergeometric baseline in text-observatory.js.
+ */
+(function (root, factory) {
+  'use strict';
+  var api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.MufassirTextObservatoryPermutation = api;
+}(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  var ALGORITHM = 'text-observatory-fixed-margin-switch-v1';
+
+  function hashSeed(value) {
+    var text = String(value == null ? 20261219 : value), hash = 2166136261;
+    for (var i = 0; i < text.length; i++) {
+      hash ^= text.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    return hash >>> 0 || 1;
+  }
+
+  function makeRandom(seed) {
+    var state = hashSeed(seed);
+    return function () {
+      state ^= state << 13; state ^= state >>> 17; state ^= state << 5;
+      return (state >>> 0) / 4294967296;
+    };
+  }
+
+  function quantile(sorted, probability) {
+    if (!sorted.length) return 0;
+    var position = (sorted.length - 1) * probability;
+    var lower = Math.floor(position), upper = Math.ceil(position);
+    if (lower === upper) return sorted[lower];
+    return sorted[lower] + (sorted[upper] - sorted[lower]) * (position - lower);
+  }
+
+  function adjustBH(items) {
+    var sorted = items.slice().sort(function (a, b) { return a.empiricalPValue - b.empiricalPValue; });
+    var running = 1;
+    for (var i = sorted.length - 1; i >= 0; i--) {
+      running = Math.min(running, sorted[i].empiricalPValue * sorted.length / (i + 1));
+      sorted[i].qValue = Math.max(0, Math.min(1, running));
+    }
+  }
+
+  function normalizeWord(value) {
+    return String(value == null ? '' : value).normalize('NFC').toLowerCase()
+      .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640\uFEFF]/g, '')
+      .replace(/[\u0622\u0623\u0625\u0671]/g, '\u0627')
+      .replace(/\u0649/g, '\u064A').replace(/\u0624/g, '\u0648').replace(/\u0626/g, '\u064A').replace(/\u0629/g, '\u0647')
+      .trim();
+  }
+
+  function buildMatrix(corpus, options) {
+    options = options || {};
+    var minLength = Math.max(1, Math.min(12, Number(options.minLength) || 3));
+    var maxTerms = Math.max(2, Math.min(40, Number(options.maxTerms) || 20));
+    var documents = [], frequencies = Object.create(null);
+    var surahs = corpus && Array.isArray(corpus.surahs) ? corpus.surahs : [];
+    surahs.forEach(function (surah) {
+      (Array.isArray(surah.ayahs) ? surah.ayahs : []).forEach(function (ayah) {
+        if (!ayah || typeof ayah.text !== 'string') return;
+        var tokens = normalizeWord(ayah.text).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+        var unique = Object.create(null), words = [];
+        tokens.forEach(function (word) {
+          if (Array.from(word).length < minLength || unique[word]) return;
+          unique[word] = true; words.push(word);
+        });
+        documents.push(words);
+        words.forEach(function (word) { frequencies[word] = (frequencies[word] || 0) + 1; });
+      });
+    });
+    var requestedTerms = Array.isArray(options.selectedTerms) ? options.selectedTerms.map(normalizeWord) : null;
+    var terms = requestedTerms && requestedTerms.length
+      ? Array.from(new Set(requestedTerms.filter(Boolean))).sort()
+      : Object.keys(frequencies).sort(function (a, b) {
+        return frequencies[b] - frequencies[a] || (a < b ? -1 : a > b ? 1 : 0);
+      }).slice(0, maxTerms);
+    var missingTerms = terms.filter(function (term) { return !Object.prototype.hasOwnProperty.call(frequencies, term); });
+    var termIndex = Object.create(null);
+    terms.forEach(function (term, index) { termIndex[term] = index; });
+    var matrix = documents.map(function (words) {
+      return words.filter(function (word) { return Object.prototype.hasOwnProperty.call(termIndex, word); })
+        .map(function (word) { return termIndex[word]; }).sort(function (a, b) { return a - b; });
+    });
+    return { terms: terms, matrix: matrix, missingTerms: missingTerms };
+  }
+
+  function run(corpus, options) {
+    options = options || {};
+    var built = buildMatrix(corpus, options), terms = built.terms, matrix = built.matrix;
+    var termCount = terms.length, ayahCount = matrix.length;
+    if (built.missingTerms.length) return { ok: false, algorithm: ALGORITHM, reason: 'selected_terms_not_found', missingTerms: built.missingTerms };
+    if (termCount < 2 || ayahCount < 2) {
+      return { ok: false, algorithm: ALGORITHM, reason: 'insufficient_data', termCount: termCount, ayahCount: ayahCount };
+    }
+
+    var permutations = Math.max(99, Math.min(5000, Math.floor(Number(options.permutations) || 499)));
+    var seed = options.seed == null ? 20261219 : options.seed;
+    var random = makeRandom(seed);
+    var rowSets = matrix.map(function (row) { return new Set(row); });
+    var columnRows = terms.map(function () { return new Set(); });
+    var pairCounts = Array.from({ length: termCount }, function () { return new Array(termCount).fill(0); });
+    var edgeCount = 0;
+    rowSets.forEach(function (set, rowIndex) {
+      set.forEach(function (term) { columnRows[term].add(rowIndex); edgeCount++; });
+    });
+    for (var i = 0; i < termCount; i++) {
+      for (var j = i + 1; j < termCount; j++) {
+        var intersection = 0;
+        var smaller = columnRows[i].size <= columnRows[j].size ? columnRows[i] : columnRows[j];
+        var other = smaller === columnRows[i] ? columnRows[j] : columnRows[i];
+        smaller.forEach(function (row) { if (other.has(row)) intersection++; });
+        pairCounts[i][j] = intersection;
+      }
+    }
+
+    var burnInAttempts = Math.max(100, Math.min(1000000, Math.floor(Number(options.burnInAttempts) || Math.max(1000, edgeCount * 5))));
+    var attemptsPerDraw = Math.max(100, Math.min(100000, Math.floor(Number(options.attemptsPerDraw) || Math.max(500, Math.min(20000, edgeCount * 2)))));
+    var acceptedSwaps = 0, attemptedSwaps = 0;
+
+    function attemptSwap() {
+      attemptedSwaps++;
+      var r1 = Math.floor(random() * ayahCount), r2 = Math.floor(random() * ayahCount);
+      if (r1 === r2 || !rowSets[r1].size || !rowSets[r2].size) return;
+      var left = Array.from(rowSets[r1]), right = Array.from(rowSets[r2]);
+      var a = left[Math.floor(random() * left.length)], b = right[Math.floor(random() * right.length)];
+      if (a === b || rowSets[r1].has(b) || rowSets[r2].has(a)) return;
+
+      rowSets[r1].delete(a); rowSets[r1].add(b);
+      rowSets[r2].delete(b); rowSets[r2].add(a);
+      columnRows[a].delete(r1); columnRows[a].add(r2);
+      columnRows[b].delete(r2); columnRows[b].add(r1);
+
+      left.forEach(function (term) {
+        if (term === a) return;
+        pairCounts[Math.min(a, term)][Math.max(a, term)]--;
+        pairCounts[Math.min(b, term)][Math.max(b, term)]++;
+      });
+      right.forEach(function (term) {
+        if (term === b) return;
+        pairCounts[Math.min(b, term)][Math.max(b, term)]--;
+        pairCounts[Math.min(a, term)][Math.max(a, term)]++;
+      });
+      acceptedSwaps++;
+    }
+
+    for (var burn = 0; burn < burnInAttempts; burn++) attemptSwap();
+
+    var pairResults = [];
+    for (var a = 0; a < termCount; a++) {
+      for (var b = a + 1; b < termCount; b++) {
+        pairResults.push({ left: terms[a], right: terms[b], leftIndex: a, rightIndex: b,
+          observedSharedAyahs: pairCounts[a][b], samples: [], exceedances: 0 });
+      }
+    }
+    var observed = pairResults.map(function (pair) { return pair.observedSharedAyahs; });
+    for (var draw = 0; draw < permutations; draw++) {
+      for (var attempt = 0; attempt < attemptsPerDraw; attempt++) attemptSwap();
+      pairResults.forEach(function (pair, index) {
+        var value = pairCounts[pair.leftIndex][pair.rightIndex];
+        pair.samples.push(value);
+        if (value >= observed[index]) pair.exceedances++;
+      });
+    }
+
+    var results = pairResults.map(function (pair) {
+      var values = pair.samples.slice().sort(function (a, b) { return a - b; });
+      var mean = values.reduce(function (sum, value) { return sum + value; }, 0) / values.length;
+      var variance = values.reduce(function (sum, value) { return sum + Math.pow(value - mean, 2); }, 0) / Math.max(1, values.length - 1);
+      var sd = Math.sqrt(variance), effect = pair.observedSharedAyahs - mean;
+      var low = quantile(values, 0.025), high = quantile(values, 0.975);
+      return { left: pair.left, right: pair.right, observedSharedAyahs: pair.observedSharedAyahs,
+        nullMean: Number(mean.toFixed(6)), nullInterval95: [Number(low.toFixed(6)), Number(high.toFixed(6))],
+        effect: Number(effect.toFixed(6)), effectInterval95: [Number((pair.observedSharedAyahs - high).toFixed(6)), Number((pair.observedSharedAyahs - low).toFixed(6))],
+        nullSd: Number(sd.toFixed(6)), standardizedEffect: sd > 0 ? Number((effect / sd).toFixed(6)) : null,
+        empiricalPValue: (pair.exceedances + 1) / (permutations + 1), qValue: 1 };
+    });
+    adjustBH(results);
+
+    var rowMarginsPreserved = rowSets.every(function (set, index) { return set.size === matrix[index].length; });
+    var columnMarginsPreserved = columnRows.every(function (set, index) { return set.size === matrix.reduce(function (sum, row) { return sum + (row.indexOf(index) >= 0 ? 1 : 0); }, 0); });
+    return { ok: true, algorithm: ALGORITHM, nullModel: 'fixed-margins-bipartite-switch-chain', unit: 'ayah-term-presence',
+      ayahCount: ayahCount, candidateTermCount: termCount, testedPairCount: results.length,
+      hypothesis: String(options.hypothesis || 'هل يزيد التشارك بين المفردات المحددة على المتوقع في نموذج الهوامش الثابتة؟').slice(0, 500),
+      preRegisteredTerms: terms.slice(),
+      parameters: { minLength: Math.max(1, Math.min(12, Number(options.minLength) || 3)), maxTerms: Math.max(2, Math.min(40, Number(options.maxTerms) || 20)),
+        selectedTermsExplicit: Array.isArray(options.selectedTerms) && options.selectedTerms.length > 0,
+        permutations: permutations, seed: seed, burnInAttempts: burnInAttempts, attemptsPerDraw: attemptsPerDraw },
+      diagnostics: { edgeCount: edgeCount, attemptedSwaps: attemptedSwaps, acceptedSwaps: acceptedSwaps,
+        acceptanceRate: attemptedSwaps ? Number((acceptedSwaps / attemptedSwaps).toFixed(6)) : 0,
+        rowMarginsPreserved: rowMarginsPreserved, columnMarginsPreserved: columnMarginsPreserved,
+        mixingWarning: acceptedSwaps < Math.max(10, permutations) },
+      results: results,
+      statistics: 'One-sided empirical upper-tail test; plus-one correction; Benjamini-Hochberg across every selected term pair.',
+      note: 'يحافظ نموذج التبديل على عدد المفردات المرشحة في كل آية وعلى عدد الآيات لكل مفردة. لا يحافظ على ترتيب الكلمات أو مواقعها أو حدود السور. فواصل 95% هنا تصف توزيع النموذج الصفري، وفاصل الأثر هو الفرق بين الرصد وحدي هذا التوزيع؛ وليست فواصل ثقة سكانية. سلاسل التبديل قد تحتاج إلى مزيد من الخطوات، لذا افحص تحذير الاختلاط وأعد التجربة بمعلمات مستقلة.' };
+  }
+
+  return { ALGORITHM: ALGORITHM, run: run };
+}));
