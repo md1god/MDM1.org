@@ -20,6 +20,15 @@ test('count compares the model-claimed number with the real count in the text (d
   assert.equal(CT.run(corpus, { type: 'count', term: 'رحم', mode: 'substring' }).actual, 2);
 });
 
+test('normalization folds Arabic alif-maqsura only and preserves other letters', () => {
+  const outsideAlphabet = String.fromCodePoint(0x6CC);
+  assert.equal(CT.norm('ى'), 'ي');
+  assert.equal(CT.norm(outsideAlphabet), outsideAlphabet);
+  assert.notEqual(CT.norm(outsideAlphabet), 'ي');
+  const probe = { surahs: [{ number: 1, ayahs: [{ number: 1, text: outsideAlphabet }] }] };
+  assert.equal(CT.run(probe, { type: 'count', term: 'ي' }).actual, 0);
+});
+
 test('cooccur and exists measure presence only; invalid or corpus-less checks never throw', () => {
   assert.equal(CT.run(corpus, { type: 'cooccur', terms: ['الله', 'الرحمن'], unit: 'ayah' }).actual, 2);
   assert.equal(CT.run(corpus, { type: 'cooccur', terms: ['الله', 'الرحمن'], unit: 'surah' }).actual, 2);
