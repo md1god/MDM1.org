@@ -72,24 +72,28 @@
 
   function openCloudSyncPanel() {
     var old = document.getElementById('mufassirCloudSyncPanel');
-    if (old) { if (typeof old.__mfClose === 'function') old.__mfClose(); else old.remove(); }   // remove listeners too
+    if (old) { if (typeof old.__mfClose === 'function') old.__mfClose(); else old.remove(); }
     var prevFocus = document.activeElement;
     var s = state.cloudSync ? state.cloudSync.status() : { signedIn: false };
-    var modal = document.createElement('div'); modal.id = 'mufassirCloudSyncPanel'; modal.className = 'mf-install-help';
+    var modal = document.createElement('div');
+    modal.id = 'mufassirCloudSyncPanel';
+    modal.className = 'mf-install-help';
     modal.innerHTML = '<section class="mf-install-help-card mf-cloud-card" role="dialog" aria-modal="true" aria-labelledby="mfCloudTitle">' +
-      '<h2 id="mfCloudTitle">' + esc(t('cloudTitle')) + '</h2>' +
-      '<p>' + esc(t('cloudDesc')) + '</p>' +
-      '<div class="mf-cloud-status" id="mfCloudStatus">' + (s.signedIn ? esc(t('cloudConnected')) + esc(s.email || '') + (s.autoKey ? esc(t('syncAutoEnabled')) : ' · ⚠️ ' + esc(t('syncAutoDisabled'))) : esc(t('cloudNotSignedIn'))) + '</div>' +
-      (s.signedIn ? '<label for="mfSyncPass">' + esc(t('cloudPassLabel')) + '</label><input id="mfSyncPass" type="password" autocomplete="new-password" minlength="12" placeholder="' + esc(t('cloudPassPlaceholder')) + '" />' +
-       '<p class="mf-cloud-warning">' + esc(t('cloudWarning')) + '</p>' +
-       '<div class="mf-row-actions"><button class="mf-btn primary" id="mfSyncStart" type="button">' + esc(t('cloudStart')) + '</button><button class="mf-btn" id="mfPairStart" type="button">ربط هاتف عبر QR</button><button class="mf-btn" id="mfSyncSignout" type="button">' + esc(t('cloudSignOutBtn')) + '</button></div><div id="mfPairBox" class="mf-cloud-status" hidden></div>' :
-       '<div class="mf-row-actions"><button class="mf-btn primary" id="mfSyncGoogle" type="button">' + esc(t('cloudSignInGoogle')) + '</button></div>') +
-      '<div class="mf-row-actions"><button class="mf-btn" id="mfSyncClose" type="button">' + esc(t('close')) + '</button></div></section>';
+      '<h2 id="mfCloudTitle">مزامنة الحساب التلقائية</h2>' +
+      '<p>تتم مزامنة بياناتك تلقائيا بين أجهزتك عند تسجيل الدخول بحساب Google نفسه. لا تحتاج إلى كلمة مزامنة أو رمز ربط أو بدء يدوي.</p>' +
+      '<div class="mf-cloud-status" id="mfCloudStatus" aria-live="polite">' +
+        (s.signedIn ? 'متصل بحساب Google: ' + esc(s.email || '') + ' — المزامنة التلقائية تعمل.' : 'اربط حساب Google لتفعيل المزامنة التلقائية.') +
+      '</div>' +
+      '<div class="mf-row-actions">' +
+        (s.signedIn ? '<button class="mf-btn" id="mfSyncSignout" type="button">تسجيل الخروج</button>' :
+          '<button class="mf-btn primary" id="mfSyncGoogle" type="button">متابعة عبر Google</button>') +
+        '<button class="mf-btn" id="mfSyncClose" type="button">' + esc(t('close')) + '</button>' +
+      '</div></section>';
     document.body.appendChild(modal);
     var onKeyDown = function (e) {
       if (e.key === 'Escape') { e.preventDefault(); close(); return; }
       if (e.key === 'Tab') {
-        var focusables = Array.prototype.filter.call(modal.querySelectorAll('button,input,select,textarea,a[href],[tabindex]:not([tabindex="-1"])'), function (el) { return !el.disabled && el.offsetParent !== null; });
+        var focusables = Array.prototype.filter.call(modal.querySelectorAll('button,a[href],[tabindex]:not([tabindex="-1"])'), function (el) { return !el.disabled && el.offsetParent !== null; });
         if (!focusables.length) return;
         var first = focusables[0], last = focusables[focusables.length - 1];
         if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
@@ -98,8 +102,6 @@
     };
     var close = function () {
       document.removeEventListener('keydown', onKeyDown);
-      if (pairTimer) clearInterval(pairTimer);
-      if (activePairing && state.cloudSync && state.cloudSync.cancelPairing) { state.cloudSync.cancelPairing(activePairing).catch(function () {}); activePairing = null; }
       if (modal.parentNode) modal.remove();
       if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus();
     };
@@ -107,73 +109,30 @@
     document.addEventListener('keydown', onKeyDown);
     modal.querySelector('#mfSyncClose').onclick = close;
     modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
-    var initialFocus = modal.querySelector('#mfSyncPass, #mfSyncGoogle, #mfSyncClose');
+    var initialFocus = modal.querySelector('#mfSyncGoogle, #mfSyncSignout, #mfSyncClose');
     if (initialFocus) initialFocus.focus();
     var google = modal.querySelector('#mfSyncGoogle');
-    if (google) google.onclick = function () { google.disabled = true; try { if (window.sessionStorage) sessionStorage.setItem('mufassir.openCloudAfterAuth', '1'); } catch (e) {} state.cloudSync.signIn().catch(function (e) { try { sessionStorage.removeItem('mufassir.openCloudAfterAuth'); } catch (ignore) {} google.disabled = false; toast(e.message, 'err'); }); };
-    var start = modal.querySelector('#mfSyncStart');
-    if (start) start.onclick = async function () {
-      var input = modal.querySelector('#mfSyncPass'), pass = input.value;
-      if (pass.length < 12) { input.focus(); toast(t('cloudPassTooShort'), 'err'); return; }
-      start.disabled = true; start.textContent = t('cloudSyncing');
-      try { var r = await state.cloudSync.enableAuto(pass); modal.querySelector('#mfCloudStatus').textContent = t('cloudSyncedPrefix') + r.records + t('cloudRecordsSuffix'); input.value = ''; }
-      catch (e) { modal.querySelector('#mfCloudStatus').textContent = t('cloudSyncIncomplete') + e.message; toast(t('cloudSyncIncomplete') + e.message, 'err'); }
-      finally { start.disabled = false; start.textContent = t('cloudSyncNow'); }
+    if (google) google.onclick = function () {
+      google.disabled = true;
+      try { if (window.sessionStorage) sessionStorage.setItem('mufassir.openCloudAfterAuth', '1'); } catch (e) {}
+      state.cloudSync.signIn().catch(function (e) {
+        try { sessionStorage.removeItem('mufassir.openCloudAfterAuth'); } catch (ignore) {}
+        google.disabled = false;
+        toast(e.message, 'err');
+      });
     };
-    var pairStart = modal.querySelector('#mfPairStart');
-    var pairTimer = null;
-    var activePairing = null;
-    if (pairStart) pairStart.onclick = async function () {
-      pairStart.disabled = true;
-      var box = modal.querySelector('#mfPairBox'); box.hidden = false; box.textContent = 'جارٍ إنشاء رمز ربط آمن…';
-      try {
-        var pair = await state.cloudSync.createPairing();
-        activePairing = pair.token;
-        var link = location.origin + location.pathname + '#pair=' + encodeURIComponent(pair.token);
-        box.innerHTML = '<p>امسح الرمز بالهاتف خلال 3 دقائق. يجب تسجيل الدخول مسبقاً بحساب Google نفسه.</p><div id="mfPairQr" style="display:flex;justify-content:center;background:#fff;padding:14px;border-radius:12px;width:max-content;margin:12px auto"></div><p id="mfPairState" aria-live="polite">بانتظار تأكيد الهاتف…</p><button class="mf-btn" id="mfPairCancel" type="button">إلغاء الرمز</button>';
-        if (!window.QRCode) await new Promise(function (resolve, reject) { var el = document.createElement('script'); el.src = new URL('vendor/qrcode.min.js', document.baseURI).href; el.onload = resolve; el.onerror = function () { reject(new Error('تعذر تحميل مكتبة QR')); }; document.head.appendChild(el); });
-        if (!window.QRCode) throw new Error('مكتبة إنشاء QR المحلية غير محمّلة.');
-        new window.QRCode(box.querySelector('#mfPairQr'), { text: link, width: 220, height: 220, correctLevel: window.QRCode.CorrectLevel.M });
-        var stop = function () { if (pairTimer) { clearInterval(pairTimer); pairTimer = null; } };
-        box.querySelector('#mfPairCancel').onclick = async function () { var cancel = box.querySelector('#mfPairCancel'); cancel.disabled = true; try { await state.cloudSync.cancelPairing(pair.token); stop(); activePairing = null; box.textContent = 'تم إلغاء رمز الربط على الخادم.'; pairStart.disabled = false; } catch (e) { cancel.disabled = false; box.querySelector('#mfPairState').textContent = 'تعذّر إلغاء الرمز على الخادم: ' + e.message; } };
-        var deadline = Date.now() + 180000;
-        pairTimer = setInterval(async function () {
-          if (!modal.isConnected) { stop(); return; }
-          if (Date.now() >= deadline) { stop(); box.querySelector('#mfPairState').textContent = 'انتهت صلاحية الرمز. أنشئ رمزاً جديداً.'; pairStart.disabled = false; return; }
-          try {
-            var status = await state.cloudSync.pairingStatus(pair.token);
-            if (status && status.state === 'paired') { stop(); box.querySelector('#mfPairState').textContent = 'تم التحقق من رمز الربط. أدخل عبارة التشفير على الهاتف لبدء المزامنة.'; pairStart.disabled = false; activePairing = null; }
-            else if (status && status.state === 'expired') { stop(); box.querySelector('#mfPairState').textContent = 'انتهت صلاحية الرمز.'; pairStart.disabled = false; }
-          } catch (e) { box.querySelector('#mfPairState').textContent = 'تعذّر التحقق من الربط: ' + e.message; }
-        }, 2500);
-      } catch (e) { if (activePairing) { try { await state.cloudSync.cancelPairing(activePairing); } catch (cancelError) {} activePairing = null; } box.textContent = 'تعذّر إنشاء QR: ' + e.message; pairStart.disabled = false; }
-    };
-    var pendingPair = null;
-    try {
-      var match = (location.hash || '').match(/(?:^#|&)pair=([A-Za-z0-9_-]{40,50})(?:&|$)/);
-      if (match) {
-        pendingPair = decodeURIComponent(match[1]);
-        if (window.sessionStorage) sessionStorage.setItem('mufassir.pendingPair', pendingPair);
-        history.replaceState(null, '', location.pathname + location.search);
-      } else if (window.sessionStorage) pendingPair = sessionStorage.getItem('mufassir.pendingPair');
-    } catch (e) {}
-    if (pendingPair && s.signedIn) {
-      var accept = document.createElement('button'); accept.type = 'button'; accept.className = 'mf-btn primary'; accept.textContent = 'تأكيد ربط هذا الهاتف';
-      modal.querySelector('.mf-cloud-card').insertBefore(accept, modal.querySelector('#mfSyncClose').parentNode);
-      accept.onclick = async function () {
-        accept.disabled = true;
-        try {
-          await state.cloudSync.consumePairing(pendingPair);
-          if (window.sessionStorage) sessionStorage.removeItem('mufassir.pendingPair');
-          accept.textContent = 'تم التحقق من رمز الربط';
-          var status = modal.querySelector('#mfCloudStatus'); if (status) status.textContent = 'تم التحقق من الرمز. أدخل عبارة التشفير نفسها ثم ابدأ المزامنة.';
-        } catch (e) { accept.disabled = false; accept.textContent = 'فشل الربط: ' + e.message; }
-      };
-    } else if (pendingPair && !s.signedIn) {
-      var note = document.createElement('p'); note.className = 'mf-cloud-warning'; note.textContent = 'سجّل الدخول أولاً على هذا الهاتف بحساب Google نفسه المستخدم على الكمبيوتر، ثم افتح المزامنة واضغط تأكيد الربط.'; modal.querySelector('.mf-cloud-card').insertBefore(note, modal.querySelector('#mfSyncClose').parentNode);
-    }
     var signout = modal.querySelector('#mfSyncSignout');
-    if (signout) signout.onclick = async function () { state.cloudSync.disableAuto(); await state.cloudSync.signOut(); close(); toast(t('cloudSignedOutToast')); };
+    if (signout) signout.onclick = async function () {
+      signout.disabled = true;
+      try {
+        await state.cloudSync.signOut();
+        close();
+        toast(t('cloudSignedOutToast'));
+      } catch (e) {
+        signout.disabled = false;
+        toast(e.message, 'err');
+      }
+    };
   }
 
   async function ensurePdfFont() {
@@ -188,7 +147,7 @@
       I.apply();
     var MufassirStore = window.MufassirStore;
     state.store = await MufassirStore.open();
-    state.cloudSync = window.MufassirCloudSync.create(state.store, window.MDM1Auth, { onStatus: function (s) { var el = document.getElementById('mfCloudStatus'); if (el && s.error) el.textContent = t('cloudSyncError') + s.error; var btn = document.getElementById('cloudSyncBtn'); if (btn) { if (s.error) { btn.classList.add('mf-sync-error'); btn.title = t('cloudSyncError') + s.error; } else if (s.enabled || s.signedIn) { btn.classList.remove('mf-sync-error'); btn.title = (s.email || '') + (s.lastSyncAt ? ' · ' + s.lastSyncAt : ''); } } } });
+    state.cloudSync = window.MufassirCloudSync.create(state.store, window.MDM1Auth, { onStatus: function (s) { var el = document.getElementById('mfCloudStatus'); if (el && s.error) el.textContent = t('cloudSyncError') + s.error; var btn = document.getElementById('cloudSyncBtn'); if (btn) { btn.textContent = s.signedIn ? 'Google متصل' : 'حساب Google'; if (s.error) { btn.classList.add('mf-sync-error'); btn.title = t('cloudSyncError') + s.error; } else { btn.classList.remove('mf-sync-error'); btn.title = s.signedIn ? (s.email || 'المزامنة التلقائية تعمل') : 'اربط حساب Google'; } } } });
     state.projects = new Projects.Projects(state.store);
     state.tasks = new Tasks.Tasks(state.store);
     state.team = new Team.Team(state.store, state.tasks);
@@ -205,13 +164,12 @@
     try { var pp = await state.store.get('kv', 'mufassir.provider'); if (pp && pp.value) state.provider = pp.value; } catch (e) {}
     render();
     if (window.MDM1Auth && window.MDM1Auth.ready) window.MDM1Auth.ready.then(function () { var el = document.getElementById('mfCloudStatus'); if (el) el.textContent = state.cloudSync.status().signedIn ? t('cloudConnected') + state.cloudSync.status().email : t('cloudNotSignedIn'); if (state.cloudSync && state.cloudSync.restoreStored) state.cloudSync.restoreStored().catch(function () {}); }).catch(function () {});
-    // Re-open the pairing/sync panel after OAuth redirects complete.
+    // Re-open account status after the first Google OAuth redirect.
     try {
       if (window.MDM1Auth && window.MDM1Auth.ready) await window.MDM1Auth.ready;
-      var hasPairLink = /(?:^#|&)pair=[A-Za-z0-9_-]{40,50}(?:&|$)/.test(location.hash || '');
-      var reopenCloud = hasPairLink || (window.sessionStorage && (sessionStorage.getItem('mufassir.openCloudAfterAuth') === '1' || sessionStorage.getItem('mufassir.pendingPair')));
+      var reopenCloud = window.sessionStorage && sessionStorage.getItem('mufassir.openCloudAfterAuth') === '1';
       if (reopenCloud) {
-        if (window.sessionStorage) sessionStorage.removeItem('mufassir.openCloudAfterAuth');
+        sessionStorage.removeItem('mufassir.openCloudAfterAuth');
         openCloudSyncPanel();
       }
     } catch (e) {}
@@ -1657,7 +1615,7 @@
     content.innerHTML = '<h2>' + esc(t('settings')) + '</h2>' +
       '<div class="mf-card" id="appAccountCard"><h3>' + esc(t('appAccountTitle')) + '</h3><div class="mf-row-actions">' +
       '<button class="mf-btn" id="mdm1AuthBtn" type="button">👤 ' + esc(t('accountBtn')) + '</button>' +
-      '<button class="mf-btn mf-sync-btn" id="cloudSyncBtn" type="button" title="' + esc(t('cloudSyncTitle')) + '">' + esc(t('cloudSyncBtn')) + '</button>' +
+      '<button class="mf-btn mf-sync-btn" id="cloudSyncBtn" type="button" title="حساب Google">حساب Google</button>' +
       '<button class="mf-btn mf-install-btn install-app-btn" id="installAppBtn" type="button" title="' + esc(t('installAppTitle')) + '">' + esc(t('installApp')) + '</button>' +
       '<button class="mf-btn" id="langToggle" type="button" title="' + esc(t('language')) + '">' + (I.getLang() === 'ar' ? 'EN' : 'عربي') + '</button>' +
       '</div><p class="mf-muted">' + esc(t('langPersistNote')) + '</p></div>' +
