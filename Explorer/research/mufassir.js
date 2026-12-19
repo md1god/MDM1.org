@@ -1477,12 +1477,6 @@
       '<div class="mf-card"><h3>مقاييس السور</h3><p class="mf-muted">نسبة الأنواع إلى الكلمات مؤشر تنوّع معجمي تقريبي يتأثر بطول السورة وبالتطبيع؛ لا يقيس الجودة أو الإعجاز.</p><div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>السورة</th><th>الآيات</th><th>وحدات الكلمات</th><th>مفردات مطبّعة فريدة</th><th>النسبة</th></tr></thead><tbody>' + profiles.map(function (x) { return '<tr><td>' + x.number + ' — ' + esc(x.name) + '</td><td>' + x.ayahs + '</td><td>' + x.words + '</td><td>' + x.uniqueNormalizedWords + '</td><td>' + x.typeTokenRatio.toFixed(4) + '</td></tr>'; }).join('') + '</tbody></table></div></div>' +
       '<div class="mf-row-actions"><button class="mf-btn" id="obsExport" type="button">تصدير نتائج المرصد JSON</button></div>';
     TextUI.render(document.getElementById('obsDiscoveryControls'), corpus, O, {
-      onSearch: function (term) {
-        var input = document.getElementById('obsTerm');
-        input.value = term;
-        document.getElementById('obsSearch').click();
-        input.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      },
       onResults: function (result) {
         lastRelations = result.termRelations;
         lastStructural = result.structuralPatterns;
