@@ -59,12 +59,13 @@
     options = options || {};
     var minLength = Math.max(1, Math.min(12, Number(options.minLength) || 3));
     var maxTerms = Math.max(2, Math.min(40, Number(options.maxTerms) || 20));
-    var documents = [], frequencies = Object.create(null);
+    var documents = [], rowLengths = [], frequencies = Object.create(null);
     var surahs = corpus && Array.isArray(corpus.surahs) ? corpus.surahs : [];
     surahs.forEach(function (surah) {
       (Array.isArray(surah.ayahs) ? surah.ayahs : []).forEach(function (ayah) {
         if (!ayah || typeof ayah.text !== 'string') return;
         var tokens = normalizeWord(ayah.text).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+        rowLengths.push(tokens.length);
         var unique = Object.create(null), words = [];
         tokens.forEach(function (word) {
           if (Array.from(word).length < minLength || unique[word]) return;
@@ -87,7 +88,7 @@
       return words.filter(function (word) { return Object.prototype.hasOwnProperty.call(termIndex, word); })
         .map(function (word) { return termIndex[word]; }).sort(function (a, b) { return a - b; });
     });
-    return { terms: terms, matrix: matrix, missingTerms: missingTerms };
+    return { terms: terms, matrix: matrix, rowLengths: rowLengths, missingTerms: missingTerms };
   }
 
   function run(corpus, options) {
@@ -210,5 +211,96 @@
       note: 'يحافظ نموذج التبديل على عدد المفردات المرشحة في كل آية وعلى عدد الآيات لكل مفردة. لا يحافظ على ترتيب الكلمات أو مواقعها أو حدود السور. فواصل 95% هنا تصف توزيع النموذج الصفري، وفاصل الأثر هو الفرق بين الرصد وحدي هذا التوزيع؛ وليست فواصل ثقة سكانية. سلاسل التبديل قد تحتاج إلى مزيد من الخطوات، لذا افحص تحذير الاختلاط وأعد التجربة بمعلمات مستقلة.' };
   }
 
-  return { ALGORITHM: ALGORITHM, run: run };
+
+  function runLengthStratified(corpus, options) {
+    options = options || {};
+    var built = buildMatrix(corpus, options), terms = built.terms, matrix = built.matrix;
+    var termCount = terms.length, ayahCount = matrix.length;
+    if (built.missingTerms.length) return { ok: false, algorithm: ALGORITHM, reason: 'selected_terms_not_found', missingTerms: built.missingTerms };
+    if (termCount < 2 || ayahCount < 2) return { ok: false, algorithm: ALGORITHM, reason: 'insufficient_data', termCount: termCount, ayahCount: ayahCount };
+
+    var permutations = Math.max(99, Math.min(5000, Math.floor(Number(options.permutations) || 499)));
+    var seed = options.seed == null ? 20261219 : options.seed;
+    var random = makeRandom(seed);
+    var columnRows = terms.map(function () { return new Set(); });
+    matrix.forEach(function (row, rowIndex) { row.forEach(function (term) { columnRows[term].add(rowIndex); }); });
+    var groupsByLength = Object.create(null);
+    built.rowLengths.forEach(function (length, rowIndex) {
+      (groupsByLength[length] || (groupsByLength[length] = [])).push(rowIndex);
+    });
+    var groups = Object.keys(groupsByLength).map(function (key) { return groupsByLength[key]; });
+    var pairResults = [];
+    for (var a = 0; a < termCount; a++) {
+      for (var b = a + 1; b < termCount; b++) {
+        var observed = 0;
+        var smaller = columnRows[a].size <= columnRows[b].size ? columnRows[a] : columnRows[b];
+        var other = smaller === columnRows[a] ? columnRows[b] : columnRows[a];
+        smaller.forEach(function (row) { if (other.has(row)) observed++; });
+        pairResults.push({ left: terms[a], right: terms[b], leftIndex: a, rightIndex: b,
+          observedSharedAyahs: observed, samples: [], exceedances: 0 });
+      }
+    }
+
+    var simulatedColumns = [];
+    for (var draw = 0; draw < permutations; draw++) {
+      simulatedColumns = terms.map(function () { return new Set(); });
+      groups.forEach(function (groupRows) {
+        for (var term = 0; term < termCount; term++) {
+          var count = 0;
+          groupRows.forEach(function (row) { if (columnRows[term].has(row)) count++; });
+          var shuffledRows = groupRows.slice();
+          for (var pick = 0; pick < count; pick++) {
+            var swapIndex = pick + Math.floor(random() * (shuffledRows.length - pick));
+            var tmp = shuffledRows[pick]; shuffledRows[pick] = shuffledRows[swapIndex]; shuffledRows[swapIndex] = tmp;
+            simulatedColumns[term].add(shuffledRows[pick]);
+          }
+        }
+      });
+      pairResults.forEach(function (pair) {
+        var leftSet = simulatedColumns[pair.leftIndex], rightSet = simulatedColumns[pair.rightIndex];
+        var small = leftSet.size <= rightSet.size ? leftSet : rightSet;
+        var large = small === leftSet ? rightSet : leftSet;
+        var shared = 0;
+        small.forEach(function (row) { if (large.has(row)) shared++; });
+        pair.samples.push(shared);
+        if (shared >= pair.observedSharedAyahs) pair.exceedances++;
+      });
+    }
+
+    var results = pairResults.map(function (pair) {
+      var values = pair.samples.slice().sort(function (a, b) { return a - b; });
+      var mean = values.reduce(function (sum, value) { return sum + value; }, 0) / values.length;
+      var variance = values.reduce(function (sum, value) { return sum + Math.pow(value - mean, 2); }, 0) / Math.max(1, values.length - 1);
+      var sd = Math.sqrt(variance), effect = pair.observedSharedAyahs - mean;
+      var low = quantile(values, 0.025), high = quantile(values, 0.975);
+      return { left: pair.left, right: pair.right, observedSharedAyahs: pair.observedSharedAyahs,
+        nullMean: Number(mean.toFixed(6)), nullInterval95: [Number(low.toFixed(6)), Number(high.toFixed(6))],
+        effect: Number(effect.toFixed(6)), effectInterval95: [Number((pair.observedSharedAyahs - high).toFixed(6)), Number((pair.observedSharedAyahs - low).toFixed(6))],
+        nullSd: Number(sd.toFixed(6)), standardizedEffect: sd > 0 ? Number((effect / sd).toFixed(6)) : null,
+        empiricalPValue: (pair.exceedances + 1) / (permutations + 1), qValue: 1 };
+    });
+    adjustBH(results);
+    var termMarginsPreserved = simulatedColumns.every(function (set, index) { return set.size === columnRows[index].size; });
+    var stratumMarginsPreserved = groups.every(function (groupRows) {
+      return columnRows.every(function (originalSet, termIndex) {
+        var originalCount = groupRows.filter(function (row) { return originalSet.has(row); }).length;
+        var simulatedCount = groupRows.filter(function (row) { return simulatedColumns[termIndex].has(row); }).length;
+        return originalCount === simulatedCount;
+      });
+    });
+    return { ok: true, algorithm: ALGORITHM, nullModel: 'length-stratified-term-presence-shuffle', unit: 'ayah-term-presence',
+      ayahCount: ayahCount, candidateTermCount: termCount, testedPairCount: results.length,
+      hypothesis: String(options.hypothesis || 'هل يزيد التشارك بين المفردات المحددة على المتوقع داخل فئات طول الآية؟').slice(0, 500),
+      preRegisteredTerms: terms.slice(),
+      parameters: { minLength: Math.max(1, Math.min(12, Number(options.minLength) || 3)),
+        permutations: permutations, seed: seed, selectedTermsExplicit: Array.isArray(options.selectedTerms) && options.selectedTerms.length > 0 },
+      diagnostics: { lengthStrataCount: groups.length, verseLengthStrataPreserved: true,
+        termFrequenciesWithinLengthStrataPreserved: stratumMarginsPreserved, totalTermFrequenciesPreserved: termMarginsPreserved,
+        rowTermCountsPreserved: false },
+      results: results,
+      statistics: 'One-sided empirical upper-tail test; plus-one correction; Benjamini-Hochberg across every selected term pair.',
+      note: 'يبدل هذا النموذج وجود كل مفردة بين الآيات ذات عدد الكلمات المطبع نفسه، فيحافظ على فئة طول كل آية وعلى تكرار كل مفردة داخل كل فئة طول. لا يحافظ على عدد المفردات المحددة داخل كل آية، ولا على ترتيب الكلمات أو مواقعها أو حدود السور. فواصل 95% تصف توزيع النموذج الصفري وليست فواصل ثقة سكانية. لا تجمع قيم هذا النموذج مع نموذج الهوامش الثابتة.' };
+  }
+
+  return { ALGORITHM: ALGORITHM, run: run, runLengthStratified: runLengthStratified };
 }));
