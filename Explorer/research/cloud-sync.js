@@ -507,6 +507,7 @@
         return { ok: true, version: version, records: DATA_STORES.reduce(function (n, name) { return n + (merged.stores[name] || []).length; }, 0) };
       } catch (e) {
         if (e && e.code === 'LEGACY_SYNC_KEY_REQUIRED') legacyBlocked = true;
+        if (e && e.code === 'SYNC_ACCOUNT_MISMATCH') { active = false; activeSubject = null; clearTimeout(timer); stopPolling(); }
         report({ error: e.message || String(e) });
         throw e;
       } finally {
@@ -551,7 +552,7 @@
     // on another device (e.g. a project deleted on mobile) merge in without
     // the user having to press start-sync again.
     if (typeof window !== 'undefined') window.addEventListener('visibilitychange', function () { if (active && typeof document !== 'undefined' && !document.hidden) notify(); });
-    return { syncNow: syncNow, pull: pull, signIn: signIn, signOut: signOut, status: getStatus, merge: merge, createPairing: createPairing, consumePairing: consumePairing, pairingStatus: pairingStatus, cancelPairing: cancelPairing, restoreStored: restoreStored, enableAuto: function () { active = true; startPolling(); return syncNow(); }, disableAuto: function () { active = false; activeSubject = null; key = null; aesKey = null; keySalt = null; clearTimeout(timer); stopPolling(); } };
+    return { syncNow: syncNow, pull: pull, signIn: signIn, signOut: signOut, status: getStatus, merge: merge, createPairing: createPairing, consumePairing: consumePairing, pairingStatus: pairingStatus, cancelPairing: cancelPairing, restoreStored: restoreStored, enableAuto: function () { return restoreStored(); }, disableAuto: function () { active = false; activeSubject = null; key = null; aesKey = null; keySalt = null; clearTimeout(timer); stopPolling(); } };
   }
   return { create: create, deriveKey: deriveKey, DATA_STORES: DATA_STORES, cleanProviderSettings: cleanProviderSettings };
 }));
