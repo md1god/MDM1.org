@@ -26,14 +26,14 @@
       return items.map(function (x) {
         return '<tr><td>' + esc(x.term) + '</td><td>' + x.occurrences + '</td><td>' + x.ayahCount +
           '</td><td>' + x.surahCount + '</td><td>' + esc((x.sampleRefs || []).join('، ')) +
-          '</td><td><button class="mf-btn mf-observe-link" type="button" data-no-guard="true" data-obs-candidate="' + esc(x.term) + '">مواضع</button></td></tr>';
+          '</td><td><button class="mf-btn mf-observe-link" href="#" data-obs-candidate="' + esc(x.term) + '">مواضع</button></td></tr>';
       }).join('');
     }
     function phraseRows(items) {
       return items.map(function (x) {
         return '<tr><td>' + esc(x.phrase) + '</td><td>' + x.occurrences + '</td><td>' + x.ayahCount +
           '</td><td>' + x.surahCount + '</td><td>' + esc((x.sampleRefs || []).join('، ')) +
-          '</td><td><button class="mf-btn mf-observe-link" type="button" data-no-guard="true" data-obs-candidate="' + esc(x.phrase) + '">مواضع</button></td></tr>';
+          '</td><td><button class="mf-btn mf-observe-link" href="#" data-obs-candidate="' + esc(x.phrase) + '">مواضع</button></td></tr>';
       }).join('');
     }
     host.innerHTML =
@@ -64,6 +64,7 @@
     paintWordRows(); paintPhraseRows();
     host.addEventListener('click', function (event) {
       var candidate = event.target && event.target.closest ? event.target.closest('[data-obs-candidate]') : null;
+      if (candidate) event.preventDefault();
       if (candidate && typeof callbacks.onSearch === 'function') callbacks.onSearch(candidate.getAttribute('data-obs-candidate') || '');
     }, true);
     ['obsWordQuery', 'obsWordAyahs', 'obsWordSurahs', 'obsWordSort'].forEach(function (id) {
@@ -98,7 +99,7 @@
             edgeRatio: 0.2, limit: 50 });
           out.innerHTML = '<p>العبارات المرشحة: ' + lastStructural.candidateCount + ' · حد الافتتاح والختام: ' + (lastStructural.edgeRatio * 100) + '% من طول السورة.</p>' +
             '<div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>العبارة</th><th>التكرار</th><th>الآيات</th><th>السور</th><th>افتتاح</th><th>وسط</th><th>ختام</th><th>استكشاف</th></tr></thead><tbody>' +
-            (lastStructural.candidates.map(function (x) { return '<tr><td>' + esc(x.phrase) + '</td><td>' + x.occurrences + '</td><td>' + x.ayahCount + '</td><td>' + x.surahCount + '</td><td>' + x.positionCounts.opening + '</td><td>' + x.positionCounts.middle + '</td><td>' + x.positionCounts.closing + '</td><td><button class="mf-btn mf-observe-link" type="button" data-no-guard="true" data-obs-candidate="' + esc(x.phrase) + '">مواضع</button></td></tr>'; }).join('') || '<tr><td colspan="8">لا توجد عبارات تحقق الحدود الحالية.</td></tr>') +
+            (lastStructural.candidates.map(function (x) { return '<tr><td>' + esc(x.phrase) + '</td><td>' + x.occurrences + '</td><td>' + x.ayahCount + '</td><td>' + x.surahCount + '</td><td>' + x.positionCounts.opening + '</td><td>' + x.positionCounts.middle + '</td><td>' + x.positionCounts.closing + '</td><td><button class="mf-btn mf-observe-link" href="#" data-obs-candidate="' + esc(x.phrase) + '">مواضع</button></td></tr>'; }).join('') || '<tr><td colspan="8">لا توجد عبارات تحقق الحدود الحالية.</td></tr>') +
             '</tbody></table></div><p class="mf-muted">' + esc(lastStructural.note) + '</p>';
               notify();
         } catch (error) { out.textContent = 'تعذر تحليل المواضع: ' + (error.message || String(error)); }
