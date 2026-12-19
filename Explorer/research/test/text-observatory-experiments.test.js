@@ -3,6 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { webcrypto } = require('node:crypto');
 const Registry = require('../text-observatory-experiments.js');
+const ExperimentUI = require('../text-observatory-experiment-ui.js');
 
 const base = {
   corpusId: 'fixture-corpus',
@@ -93,7 +94,7 @@ test('comparison distinguishes replay-compatible setup from changed setup', asyn
 
 test('replay verifies the source corpus and creates a linked immutable child record', async () => {
   const original = await Registry.createRecord(base, webcrypto);
-  const replayed = await Registry.replay(original, base.corpusSnapshot,
+  const replayed = await ExperimentUI.replay(Registry, original, base.corpusSnapshot,
     async plan => ({ ...original.result, pValue: plan.seed === 17 ? 0.03 : 0.9 }),
     { appVersion: 'test-build' }, webcrypto);
   assert.equal(replayed.parentRecordId, original.id);
@@ -116,7 +117,7 @@ test('replay refuses a tampered record before invoking the executor', async () =
   const original = await Registry.createRecord(base, webcrypto);
   const tampered = { ...original, result: { observed: 99 } };
   let called = false;
-  await assert.rejects(() => Registry.replay(tampered, base.corpusSnapshot, async () => {
+  await assert.rejects(() => ExperimentUI.replay(Registry, tampered, base.corpusSnapshot, async () => {
     called = true; return original.result;
   }, { appVersion: 'test-build' }, webcrypto), /result_fingerprint_mismatch/);
   assert.equal(called, false);
