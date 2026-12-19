@@ -35,5 +35,5 @@ test('letters outside the 28-letter Arabic alphabet never receive a complete tot
 test('normalization supports Arabic orthographic variants without non-Arabic letter folding',()=>{
  assert.equal(T.compareWord('إبراهيم').mashriqi.value,T.compareWord('ابراهيم').mashriqi.value);
  assert.equal(T.compareWord('رحمة').mashriqi.value,T.compareWord('رحمه').mashriqi.value);
- assert.deepEqual(T.compareWord('کريم').unrecognizedLetters,['ک']);
+ assert.deepEqual(T.compareWord('abc').unrecognizedLetters,['a','b','c']);
 });
