@@ -6,7 +6,7 @@
   else root.MufassirQuranMorphology = api;
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  var VERSION = 'maqam-csv-adapter-v2';
+  var VERSION = 'maqam-csv-adapter-v3';
   var REQUIRED = ['surah_index','verse_index','word_index','tanzil_imlaay','tanzil_uthmani','lex','stemgloss','pos','root','stem'];
   var MISMATCH_SAMPLE_LIMIT = 100;
 

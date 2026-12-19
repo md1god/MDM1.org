@@ -22,6 +22,10 @@ test('alignment accepts only exact complete verse token sequences and preserves 
   assert.equal(result.coverage,50);
   assert.equal(result.wordCoverage,40);
   assert.equal(result.matched[0].script,'imlaay');
+  assert.deepEqual(result.matched[0].scripts,['imlaay','uthmani']);
+  assert.equal(result.scriptCoverage.imlaay.matchedAyahs,1);
+  assert.equal(result.scriptCoverage.uthmani.matchedAyahs,1);
+  assert.equal(result.scriptCoverage.both.matchedAyahs,1);
   assert.equal(result.matched[0].words[0].root,'س.م.ي');
   assert.equal(result.matched[0].words[0].sourceRow,2);
   assert.equal(result.matched[0].words[1].pos,'noun_prop');
@@ -78,4 +82,31 @@ test('unsupported script characters are not folded into Arabic letters', () => {
 test('invalid corpus and incomplete CSV fail explicitly', () => {
   assert.throws(() => M.align(null,csv), /استورد/);
   assert.throws(() => M.align({surahs:[]},'surah_index,verse_index\n1,1'), /أعمدة/);
+});
+
+
+test('script comparison counts each independently and preserves both-script matches', () => {
+  const corpus = { surahs:[{number:1,ayahs:[{number:1,text:'بسمة'}]}] };
+  const source = header + '\n' +
+    '1,1,1,بسم,بسمة,بسمة,gloss,noun,root,stem,0\n';
+  const result = M.align(corpus, source);
+  assert.equal(result.stats.matchedAyahs,1);
+  assert.equal(result.scriptCoverage.imlaay.matchedAyahs,0);
+  assert.equal(result.scriptCoverage.uthmani.matchedAyahs,1);
+  assert.deepEqual(result.matched[0].scripts,['uthmani']);
+});
+
+test('matched-word filters search normalized word, root, lex, POS and script fields with paging', () => {
+  const corpus = { surahs:[{number:1,ayahs:[{number:1,text:'بِسْمِ اللَّهِ'}]}] };
+  const result = M.align(corpus,csv);
+  const filtered = M.filterMatchedWords(result.matched, { word:'الله', root:'أ.ل.ه', pos:'noun_prop', script:'uthmani' });
+  assert.equal(filtered.total,1);
+  assert.equal(filtered.rows[0].text,'الله');
+  assert.equal(filtered.rows[0].wordIndex,2);
+  assert.equal(filtered.rows[0].sourceRow,3);
+  const page = M.filterMatchedWords(result.matched, {}, { limit:1, offset:1 });
+  assert.equal(page.total,2);
+  assert.equal(page.rows.length,1);
+  assert.equal(page.offset,1);
+  assert.equal(page.truncated,false);
 });

@@ -1436,9 +1436,9 @@
     var traditionMarkup = Traditions ? '<div class="mf-card"><h3>مقارنة أبجد المشرقي والمغربي — الحروف العربية الـ28</h3><p class="mf-muted">تعرض هذه الوحدة الحروف العربية الـ28 فقط، وتقارن القيم المنشورة في الجدولين دون توسيع الأبجدية.</p><div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>الحرف</th><th>المشرقي</th><th>المغربي</th><th>الاختلاف</th></tr></thead><tbody>' + Traditions.compareTables().map(function(x){return '<tr><td>'+x.letter+'</td><td>'+x.mashriqi+'</td><td>'+x.maghribi+'</td><td>'+(x.changed?'نعم':'—')+'</td></tr>';}).join('') + '</tbody></table></div><label>قارن كلمة عربية بالنظامين<input id="abjadTraditionTerm" type="search" maxlength="100" value="محمد" /></label><button class="mf-btn" id="abjadTraditionRun" type="button">قارن القيم</button><pre id="abjadTraditionOut" class="mf-muted" aria-live="polite">المتوقع لكلمة محمد: 92 في الجدولين.</pre><p class="mf-muted">المصدر: Alain George (2009), <a href="https://doi.org/10.3366/E146535910900059X" target="_blank" rel="noopener noreferrer">Calligraphy, Colour and Light in the Blue Qur’an</a>.</p></div>' : '<div class="mf-card"><p class="mf-warn">وحدة مقارنة تقاليد الحروف غير محمّلة.</p></div>';
     var letterSystemsMarkup = Letters ? '<div class="mf-card"><h3>مختبر الحروف والأنظمة العددية — أبجد والأوفاق</h3><p class="mf-muted">حساب محلي وفق جدول أبجد المشرقي المعلن. يعرض قيم الحروف والتصادمات العددية، ويدقق المربعات رياضياً؛ لا يستنتج معنى أو غيباً من الأرقام.</p><label>اسم أو كلمة<input id="abjadTerm" type="search" maxlength="100" value="محمد" /></label><div class="mf-row-actions"><button class="mf-btn primary" id="abjadRun" type="button">احسب وافحص النظائر العددية</button></div><pre id="abjadOut" class="mf-muted" aria-live="polite">القيمة الافتراضية لمحمد وفق الجدول: 92.</pre><label>عدد تجارب المقارنة العشوائية (50–5000)<input id="abjadNullRuns" type="number" min="50" max="5000" step="50" value="500" /></label><button class="mf-btn" id="abjadNullRun" type="button">اختبر التصادمات بنموذج عشوائي</button><pre id="abjadNullOut" class="mf-muted" aria-live="polite">لا توجد تجربة بعد. يستخدم الاختبار بذرة ثابتة قابلة لإعادة الإنتاج.</pre><hr /><h4>مدقق المربع العددي</h4><label>أدخل صفاً في كل سطر وافصل الخانات بمسافات أو فواصل<textarea id="abjadSquare" rows="3">8 1 6&#10;3 5 7&#10;4 9 2</textarea></label><button class="mf-btn" id="abjadSquareRun" type="button">افحص المربع</button><pre id="abjadSquareOut" class="mf-muted" aria-live="polite">مثال 3×3: مجموع كل صف وعمود وقطر = 15.</pre></div>' : '<div class="mf-card"><p class="mf-warn">وحدة مختبر الحروف غير محمّلة.</p></div>';
     var Registry = window.MufassirExperimentRegistry;
-    if (!Registry) Registry = await loadResearchModule('MufassirExperimentRegistry', 'research/text-observatory-experiments.js?v=20261220pwa287');
+    if (!Registry) Registry = await loadResearchModule('MufassirExperimentRegistry', 'research/text-observatory-experiments.js?v=20261220pwa288');
     var TextUI = window.MufassirTextObservatoryUI;
-    if (!TextUI) TextUI = await loadResearchModule('MufassirTextObservatoryUI', 'research/text-observatory-ui.js?v=20261220pwa287');
+    if (!TextUI) TextUI = await loadResearchModule('MufassirTextObservatoryUI', 'research/text-observatory-ui.js?v=20261220pwa288');
     var metrics = O.summary(corpus);
     var profiles = O.surahProfiles(corpus);
     var lastRelations = null, lastStructural = null, lastPermutation = null, lastPermutationPlan = null, lastPermutationRuns = null;
@@ -1449,12 +1449,12 @@
       '<div id="obsDiscoveryControls"></div>' +
       '<div class="mf-card"><h3>مقاييس السور</h3><p class="mf-muted">نسبة الأنواع إلى الكلمات مؤشر تنوّع معجمي تقريبي يتأثر بطول السورة وبالتطبيع؛ لا يقيس الجودة أو الإعجاز.</p><div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>السورة</th><th>الآيات</th><th>وحدات الكلمات</th><th>مفردات مطبّعة فريدة</th><th>النسبة</th></tr></thead><tbody>' + profiles.map(function (x) { return '<tr><td>' + x.number + ' — ' + esc(x.name) + '</td><td>' + x.ayahs + '</td><td>' + x.words + '</td><td>' + x.uniqueNormalizedWords + '</td><td>' + x.typeTokenRatio.toFixed(4) + '</td></tr>'; }).join('') + '</tbody></table></div></div>' +
       '<div class="mf-row-actions"><button class="mf-btn" id="obsExport" type="button">تصدير نتائج المرصد JSON</button></div>';
-    var ExperimentUI = await loadResearchModule('MufassirExperimentUI', 'research/text-observatory-experiment-ui.js?v=20261220pwa287');
+    var ExperimentUI = await loadResearchModule('MufassirExperimentUI', 'research/text-observatory-experiment-ui.js?v=20261220pwa288');
     var experimentCallbacks = ExperimentUI.mount({
       host: body, Registry: Registry, O: O, corpus: corpus, metrics: metrics,
       download: download, toast: toast,
       loadPermutation: function () {
-        return loadResearchModule('MufassirTextObservatoryPermutation', 'research/text-observatory-permutation.js?v=20261220pwa287');
+        return loadResearchModule('MufassirTextObservatoryPermutation', 'research/text-observatory-permutation.js?v=20261220pwa288');
       }
     });
     TextUI.render(document.getElementById('obsDiscoveryControls'), corpus, O, {
@@ -1467,7 +1467,7 @@
         lastPermutationRuns = result.permutationRuns;
       },
       loadPermutation: function () {
-        return loadResearchModule('MufassirTextObservatoryPermutation', 'research/text-observatory-permutation.js?v=20261220pwa287');
+        return loadResearchModule('MufassirTextObservatoryPermutation', 'research/text-observatory-permutation.js?v=20261220pwa288');
       }
     });
     on('abjadTraditionRun', 'click', function () {
@@ -1514,10 +1514,10 @@
       exportButton.disabled = true; csvButton.disabled = true; maqamResult = null;
       try {
         status.textContent = 'جارٍ تحميل وحدة التحليل الصرفي وقراءة الملف محلياً…';
-        var Morph = await loadResearchModule('MufassirQuranMorphology', 'research/quran-morphology.js?v=20261219pwa267');
+        var Morph = await loadResearchModule('MufassirQuranMorphology', 'research/quran-morphology.js?v=20261220pwa288');
         maqamResult = Morph.align(corpus, await file.text());
         var s = maqamResult.stats;
-        status.textContent = 'تغطية الآيات: ' + s.matchedAyahs + ' من ' + s.corpusAyahs + ' (' + maqamResult.coverage + '%). تغطية الكلمات: ' + s.matchedWords + ' من ' + s.corpusWords + ' (' + maqamResult.wordCoverage + '%). السور المغطاة: ' + s.matchedSurahs + '.';
+        status.textContent = 'تغطية الآيات: ' + s.matchedAyahs + ' من ' + s.corpusAyahs + ' (' + maqamResult.coverage + '%). تغطية الكلمات: ' + s.matchedWords + ' من ' + s.corpusWords + ' (' + maqamResult.wordCoverage + '%). مطابقة الإملائي: ' + maqamResult.scriptCoverage.imlaay.coverage + '% (' + maqamResult.scriptCoverage.imlaay.matchedAyahs + ' آية). مطابقة العثماني: ' + maqamResult.scriptCoverage.uthmani.coverage + '% (' + maqamResult.scriptCoverage.uthmani.matchedAyahs + ' آية). تطابق العمودين: ' + maqamResult.scriptCoverage.both.matchedAyahs + ' آية. السور المغطاة: ' + s.matchedSurahs + '.';
         var reasonLabels = {
           missing_dataset_verse: 'لا توجد بيانات للآية',
           duplicate_word_index: 'ترقيم كلمة مكرر',
@@ -1541,7 +1541,40 @@
           '</tbody></table></div><p class="mf-muted">تفاصيل العينة محدودة بأول 100 حالة؛ ملخص الأسباب يحصي جميع الحالات. يعرض الجدول الصرفي أول 20 آية مطابقة فقط.</p>' +
           '<h4>عينة الكلمات المطابقة</h4><div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>المرجع</th><th>الكلمة</th><th>الجذر كما ورد بالمصدر</th><th>الصيغة المعجمية</th><th>النوع الصرفي</th><th>Stem</th></tr></thead><tbody>' +
           maqamResult.matched.slice(0,20).map(function(v){return v.words.map(function(w){return '<tr><td>'+v.surah+':'+v.ayah+':'+w.wordIndex+'</td><td>'+esc(w.text)+'</td><td>'+esc(w.root||'غير متاح')+'</td><td>'+esc(w.lex||'غير متاح')+'</td><td>'+esc(w.pos||'غير متاح')+'</td><td>'+esc(w.stem||'غير متاح')+'</td></tr>';}).join('');}).join('') +
-          '</tbody></table></div>';
+          '</tbody></table></div>' +
+          '<h4>البحث والتصفية في جميع الكلمات المطابقة</h4><div class="mf-observe-filters">' +
+          '<label>الكلمة<input id="maqamWordFilter" type="search" /></label>' +
+          '<label>الجذر<input id="maqamRootFilter" type="search" /></label>' +
+          '<label>الصيغة المعجمية<input id="maqamLexFilter" type="search" /></label>' +
+          '<label>النوع الصرفي<input id="maqamPosFilter" type="search" /></label>' +
+          '<label>عمود المطابقة<select id="maqamScriptFilter"><option value="">الكل</option><option value="imlaay">الإملائي</option><option value="uthmani">العثماني</option></select></label></div>' +
+          '<p id="maqamFilterCount" class="mf-muted" aria-live="polite"></p><div id="maqamFilteredRows"></div>';
+        function renderMaqamFilters() {
+          var filtered = Morph.filterMatchedWords(maqamResult.matched, {
+            word: document.getElementById('maqamWordFilter').value,
+            root: document.getElementById('maqamRootFilter').value,
+            lex: document.getElementById('maqamLexFilter').value,
+            pos: document.getElementById('maqamPosFilter').value,
+            script: document.getElementById('maqamScriptFilter').value
+          }, { limit: 100 });
+          document.getElementById('maqamFilterCount').textContent = 'النتائج المطابقة للفلاتر: ' + filtered.total +
+            (filtered.truncated ? ' · يعرض أول 100 نتيجة؛ غيّر الفلاتر لتضييق البحث.' : '');
+          document.getElementById('maqamFilteredRows').innerHTML = filtered.rows.length
+            ? '<div style="overflow-x:auto;max-height:420px;overflow-y:auto"><table class="mf-table"><thead><tr><th>المرجع</th><th>الكلمة</th><th>الجذر</th><th>الصيغة</th><th>النوع</th><th>Stem</th><th>عمود المطابقة</th><th>صف المصدر</th></tr></thead><tbody>' +
+              filtered.rows.map(function (v) {
+                var scripts = v.scripts.length === 2 ? 'الإملائي والعثماني' : (v.scripts[0] === 'imlaay' ? 'الإملائي' : 'العثماني');
+                return '<tr><td>' + v.surah + ':' + v.ayah + ':' + v.wordIndex + '</td><td>' + esc(v.text) +
+                  '</td><td>' + esc(v.root || 'غير متاح') + '</td><td>' + esc(v.lex || 'غير متاح') +
+                  '</td><td>' + esc(v.pos || 'غير متاح') + '</td><td>' + esc(v.stem || 'غير متاح') +
+                  '</td><td>' + scripts + '</td><td>' + v.sourceRow + '</td></tr>';
+              }).join('') + '</tbody></table></div>'
+            : '<p class="mf-muted">لا توجد كلمات تطابق هذه الفلاتر.</p>';
+        }
+        ['maqamWordFilter','maqamRootFilter','maqamLexFilter','maqamPosFilter','maqamScriptFilter'].forEach(function (id) {
+          var control = document.getElementById(id);
+          control.addEventListener(id === 'maqamScriptFilter' ? 'change' : 'input', renderMaqamFilters);
+        });
+        renderMaqamFilters();
         exportButton.disabled = false; csvButton.disabled = false;
       } catch(error) {
         maqamResult = null;
