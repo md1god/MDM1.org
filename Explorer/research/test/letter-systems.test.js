@@ -1,7 +1,6 @@
 'use strict';
 const test=require('node:test');const assert=require('node:assert/strict');const L=require('../letter-systems.js');
 const corpus={surahs:[{number:1,ayahs:[{number:1,text:'محمد احمد اب ج'},{number:2,text:'ب د و ح'}]},{number:2,ayahs:[{number:1,text:'احمد محمد'}]}]};
-test('Mashriqi abjad gives Muhammad 92',{},{});
 test('Mashriqi abjad table gives the documented value for Muhammad',()=>{const r=L.analyzeWord('مُحَمَّد');assert.equal(r.value,92);assert.equal(r.digitalRoot,2);assert.equal(r.letterCount,4);assert.equal(r.system,L.ABJAD_NAME);assert.match(r.note,/لا يثبت/);});
 test('normalization is explicit and auditable',()=>{assert.equal(L.analyzeWord('إِبْرَاهِيم').value,L.analyzeWord('ابراهيم').value);assert.equal(L.analyzeWord('رحمة').value,L.analyzeWord('رحمه').value);assert.equal(L.analyzeWord('abc').letterCount,0);});
 test('same-value corpus search returns exact numeric collisions and references',()=>{const r=L.findSameValue(corpus,'اب',{limit:10});assert.equal(r.target.value,3);assert.ok(r.matches.every(x=>x.value===3));assert.ok(r.matches.some(x=>x.word==='ج'));assert.match(r.note,/لا يعني/);});
