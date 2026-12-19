@@ -86,7 +86,7 @@
     var applySnapshot0 = typeof store.applySyncSnapshot === 'function' ? store.applySyncSnapshot.bind(store) : null;
     var onStatus = options.onStatus || function () {};
     function report(patch) { status = Object.assign({}, status, patch); try { onStatus(Object.assign({}, status)); } catch (e) {} }
-    function notify() { if (active && !silent) { clearTimeout(timer); timer = setTimeout(function () { syncNow().catch(function (e) { report({ error: e.message }); }); }, 1800); } }
+    function notify() { if (active && !silent && !legacyBlocked) { clearTimeout(timer); timer = setTimeout(function () { syncNow().catch(function (e) { report({ error: e.message }); }); }, 1800); } }
     // On-demand pull for UI events that are not visibility/online changes
     // (e.g. opening the Projects section). Throttled: each pull downloads the
     // whole encrypted snapshot, so at most one per minute.
