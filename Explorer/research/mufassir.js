@@ -1418,6 +1418,10 @@
       on('obsGoQuran', 'click', function () { state.section = 'quran'; render(); });
       return;
     }
+    var Letters = window.MufassirLetterSystems;
+    var letterSystemsMarkup = Letters ? '<div class="mf-card"><h3>مختبر الحروف والأنظمة العددية — أبجد والأوفاق</h3><p class="mf-muted">حساب محلي وفق جدول أبجد المشرقي المعلن. يعرض قيمة الحروف والتصادمات العددية، ويدقق المربعات رياضياً؛ لا يستنتج معنى أو غيباً من الأرقام.</p><label>اسم أو كلمة<input id="abjadTerm" type="search" maxlength="100" value="محمد" /></label><div class="mf-row-actions"><button class="mf-btn primary" id="abjadRun" type="button">احسب وافحص النظائر العددية</button></div><div id="abjadOut" class="mf-muted" aria-live="polite">القيمة الافتراضية لمحمد وفق الجدول: 92.</div><hr /><h4>مدقق المربع العددي</h4><label>أدخل صفاً في كل سطر وافصل الخانات بمسافات أو فواصل<textarea id="abjadSquare" rows="3">8 1 6
+3 5 7
+4 9 2</textarea></label><button class="mf-btn" id="abjadSquareRun" type="button">افحص المربع</button><div id="abjadSquareOut" class="mf-muted" aria-live="polite">مثال 3×3: مجموع كل صف وعمود وقطر = 15.</div></div>' : '<div class="mf-card"><p class="mf-warn">وحدة مختبر الحروف غير محمّلة.</p></div>';
     var Morph = window.MufassirQuranMorphology;
     var morphologyMarkup = Morph ? '<div class="mf-card"><h3>التحليل الصرفي الموثّق — MAQAM</h3><p class="mf-muted">نزّل ملف MAQAM Dataset.csv من المستودع الرسمي واختره هنا. تتم المعالجة محلياً داخل المتصفح ولا يُرسل الملف إلى خادم. لا تُعرض التحليلات إلا للآيات التي تطابق كلماتها كاملة.</p><p><a href="https://github.com/CAMeL-Lab/MAQAM-Quranic-Corpus/blob/main/data/MAQAM%20Dataset.csv" target="_blank" rel="noopener noreferrer">مصدر البيانات الرسمي</a> · <a href="https://aclanthology.org/2026.arabicnlp-main.11/" target="_blank" rel="noopener noreferrer">الورقة البحثية</a> · CC BY 4.0</p><label>ملف MAQAM CSV<input id="maqamCsvFile" type="file" accept=".csv,text/csv" /></label><div id="maqamStatus" class="mf-muted" aria-live="polite">لم يتم تحميل بيانات صرفية بعد.</div><div id="maqamResults"></div><button class="mf-btn" id="maqamExport" type="button" disabled>تصدير التحليلات الصرفية JSON</button></div>' : '<div class="mf-card"><p class="mf-warn">وحدة التحليل الصرفي غير محمّلة.</p></div>';
     var metrics = O.summary(corpus);
@@ -1432,12 +1436,28 @@
     }
     body.innerHTML =
       '<div class="mf-card"><h3>بصمة مجموعة البيانات</h3><div class="mf-quran-stats"><strong>' + metrics.surahCount + ' سورة</strong><strong>' + metrics.ayahCount + ' آية</strong><strong>' + metrics.tokenCount + ' وحدة كلمة</strong><strong>' + metrics.uniqueNormalizedWords + ' مفردة مطبّعة فريدة</strong></div>' +
-      '<p class="mf-muted">المصدر: ' + esc(metrics.sourceFile) + (metrics.sourceSha256 ? ' · SHA-256: ' + esc(metrics.sourceSha256) : '') + '</p><p class="mf-muted">' + esc(metrics.note) + '</p></div>' + morphologyMarkup +
+      '<p class="mf-muted">المصدر: ' + esc(metrics.sourceFile) + (metrics.sourceSha256 ? ' · SHA-256: ' + esc(metrics.sourceSha256) : '') + '</p><p class="mf-muted">' + esc(metrics.note) + '</p></div>' + morphologyMarkup + letterSystemsMarkup +
       '<div class="mf-card"><h3>استكشاف كلمة أو عبارة</h3><label>اكتب كلمة أو عبارة<input id="obsTerm" type="search" maxlength="100" placeholder="مثال: الله الرحمن الرحيم" /></label><div class="mf-row-actions"><button class="mf-btn primary" id="obsSearch" type="button">ابحث في الآيات</button></div><div id="obsSearchOut" aria-live="polite" class="mf-muted">تطابق كلمات متتابعة بعد التطبيع المعلن؛ النص الأصلي يظهر كما هو.</div></div>' +
       '<div class="mf-card"><h3>أكثر المفردات تكراراً</h3><p class="mf-muted">لا تُحذف كلمات الربط أو الأدوات؛ هذا ترتيب تكراري خام بعد التطبيع، وليس ترتيب أهمية لغوية.</p><div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>المفردة المطبّعة</th><th>التكرار</th><th>الآيات</th><th>السور</th><th>نماذج مراجع</th></tr></thead><tbody>' + wordRows(words) + '</tbody></table></div></div>' +
       '<div class="mf-card"><h3>عبارات متكررة عبر السور</h3><p class="mf-muted">عبارات من كلمتين إلى أربع كلمات ظهرت في آيتين على الأقل ومن سورتين على الأقل. التكرار لا يعني وحده علاقة موضوعية أو دلالة.</p><div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>العبارة المطبّعة</th><th>التكرار</th><th>الآيات</th><th>السور</th><th>نماذج مراجع</th></tr></thead><tbody>' + phraseRows(phrases) + '</tbody></table></div></div>' +
       '<div class="mf-card"><h3>مقاييس السور</h3><p class="mf-muted">نسبة الأنواع إلى الكلمات مؤشر تنوّع معجمي تقريبي يتأثر بطول السورة وبالتطبيع؛ لا يقيس الجودة أو الإعجاز.</p><div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>السورة</th><th>الآيات</th><th>وحدات الكلمات</th><th>مفردات مطبّعة فريدة</th><th>النسبة</th></tr></thead><tbody>' + profiles.map(function (x) { return '<tr><td>' + x.number + ' — ' + esc(x.name) + '</td><td>' + x.ayahs + '</td><td>' + x.words + '</td><td>' + x.uniqueNormalizedWords + '</td><td>' + x.typeTokenRatio.toFixed(4) + '</td></tr>'; }).join('') + '</tbody></table></div></div>' +
       '<div class="mf-row-actions"><button class="mf-btn" id="obsExport" type="button">تصدير نتائج المرصد JSON</button></div>';
+    on('abjadRun', 'click', function () {
+      if (!Letters) return;
+      var term=document.getElementById('abjadTerm').value.trim(),out=document.getElementById('abjadOut');
+      if(!term){out.textContent='اكتب اسماً أو كلمة أولاً.';return;}
+      var result=Letters.findSameValue(corpus,term,{limit:25}),target=result.target;
+      out.innerHTML='<p><strong>النظام:</strong> '+esc(target.system)+'</p><p><strong>الحروف:</strong> '+target.letters.map(function(x){return esc(x.letter)+' ('+x.value+')';}).join(' + ')+'</p><p><strong>المجموع:</strong> '+target.value+' · <strong>الرقم المختزل:</strong> '+target.digitalRoot+'</p><p><strong>كلمات أخرى بالمجموع نفسه:</strong> '+result.matchCount+'</p>'+
+       (result.matches.length?'<div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>الكلمة</th><th>المجموع</th><th>التكرار</th><th>الآيات</th><th>السور</th><th>مراجع</th></tr></thead><tbody>'+result.matches.map(function(x){return '<tr><td>'+esc(x.word)+'</td><td>'+x.value+'</td><td>'+x.occurrences+'</td><td>'+x.ayahCount+'</td><td>'+x.surahCount+'</td><td>'+esc(x.sampleRefs.join('، '))+'</td></tr>';}).join('')+'</tbody></table></div>':'<p class="mf-muted">لا توجد كلمات أخرى بهذا المجموع في النص المستورد.</p>')+'<p class="mf-muted">'+esc(result.note)+'</p>';
+    });
+    on('abjadSquareRun', 'click', function () {
+      if(!Letters)return;
+      var raw=document.getElementById('abjadSquare').value.trim(),out=document.getElementById('abjadSquareOut');
+      var grid=raw.split(/\\r?\\n/).filter(Boolean).map(function(line){return line.trim().split(/[\\s,،]+/).filter(Boolean).map(Number);});
+      var result=Letters.auditSquare(grid);
+      if(!result.ok){out.textContent=result.errors.join('؛ ');return;}
+      out.innerHTML='<p><strong>'+(result.isMagic?'مربع سحري حسابياً':'ليس مربعاً سحرياً')+'</strong> · حجم '+result.size+'×'+result.size+(result.isMagic?' · المجموع المشترك: '+result.magicConstant:'')+'</p><p>الصفوف: '+result.rowSums.join('، ')+'</p><p>الأعمدة: '+result.columnSums.join('، ')+'</p><p>القطران: '+result.diagonalSums.join('، ')+'</p><p>خلايا فريدة: '+result.uniqueCellCount+' من '+(result.size*result.size)+' · مربع طبيعي 1…n²: '+(result.normalSquareValid?'نعم':'لا')+'</p><p class="mf-muted">'+esc(result.note)+'</p>';
+    });
     var maqamResult = null;
     on('maqamCsvFile', 'change', async function (event) {
       var file = event.target.files && event.target.files[0], status = document.getElementById('maqamStatus');
