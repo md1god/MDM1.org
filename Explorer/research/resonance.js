@@ -273,6 +273,7 @@
     var coarsePointer = !!((root.matchMedia && root.matchMedia('(pointer: coarse)').matches) || (root.innerWidth && root.innerWidth < 700));
     var frameInterval = renderIntervalMs(coarsePointer), lastFrameAt = 0;
     var usingPlayer = false, ctx = null, analyser = null, node = null, stream = null, fileUrl = null, fileNode = null;
+    var playerEl = null, observedPlayerSrc = '';
     var frames = [], label = '', started = 0, tick = 0, last = null, fluxHist = [], lastOnset = -1, peak = 0.05, prevSpec = null, lastSummary = null, loopErrorShown = false;
     var wave = null, spec = null, db = null, f0 = 0, fm = null, level = 0, cent = 0;
     g.fillStyle = '#030303'; g.fillRect(0, 0, W, H);
@@ -304,6 +305,7 @@
     function tapPlayer() {
       var el = opts.playerElement && opts.playerElement();
       if (!el) { $('rsLive').textContent = 'لا توجد تلاوة تعمل الآن. اختر سورة واضغط «شغّل التلاوة وارسم».'; return false; }
+      watchPlayer(el);
       var label = (opts.playerLabel && opts.playerLabel()) || 'التلاوة الجارية';
       var clean = el.crossOrigin === 'anonymous' || /^(blob|data):/.test(el.currentSrc || '') || (el.currentSrc || '').indexOf(root.location.origin) === 0;
       if (clean && (el.paused || el.readyState < 2)) {
@@ -479,8 +481,6 @@
       $('rsReport').textContent = describe(s);
       if (s) saveRun({ at: Date.now(), kind: kind, label: label, summary: s });
     }
-    var playerEl = opts.playerElement && opts.playerElement();
-    var observedPlayerSrc = playerEl ? (playerEl.currentSrc || playerEl.src || '') : '';
     function playerLabel() { return (opts.playerLabel && opts.playerLabel()) || 'التلاوة الجارية'; }
     function playerLoadStart() {
       if (!playerEl) return;
@@ -496,11 +496,22 @@
       if (node && usingPlayer) { label = playerLabel(); requestLoop(); }
       else if (!node) tapPlayer();
     }
-    if (playerEl) {
-      playerEl.addEventListener('loadstart', playerLoadStart);
-      playerEl.addEventListener('emptied', playerLoadStart);
-      playerEl.addEventListener('playing', playerPlaying);
+    function watchPlayer(el) {
+      if (playerEl === el) return;
+      if (playerEl) {
+        playerEl.removeEventListener('loadstart', playerLoadStart);
+        playerEl.removeEventListener('emptied', playerLoadStart);
+        playerEl.removeEventListener('playing', playerPlaying);
+      }
+      playerEl = el || null;
+      observedPlayerSrc = playerEl ? (playerEl.currentSrc || playerEl.src || '') : '';
+      if (playerEl) {
+        playerEl.addEventListener('loadstart', playerLoadStart);
+        playerEl.addEventListener('emptied', playerLoadStart);
+        playerEl.addEventListener('playing', playerPlaying);
+      }
     }
+    watchPlayer(opts.playerElement && opts.playerElement());
     function onVisibilityChange() {
       if (root.document && root.document.hidden) {
         if (frameId) root.cancelAnimationFrame(frameId);
@@ -572,6 +583,7 @@
         playerEl.removeEventListener('emptied', playerLoadStart);
         playerEl.removeEventListener('playing', playerPlaying);
       }
+      playerEl = null; observedPlayerSrc = '';
       if (root.document) root.document.removeEventListener('visibilitychange', onVisibilityChange);
       try { audio.pause(); } catch (e) {}
       if (fileUrl) URL.revokeObjectURL(fileUrl);

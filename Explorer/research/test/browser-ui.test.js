@@ -1037,9 +1037,16 @@ test('Explorer resumes an explicitly analyzed recitation when switching sound vi
       };
       const host = document.createElement('div');
       document.body.appendChild(host);
-      const opts = { playerElement: () => player, playerLabel: () => 'سورة تجريبية', letterAt: () => null };
+      let playerVisible = false;
+      const opts = {
+        surahs: ['سورة اختبار'],
+        playerElement: () => playerVisible ? player : null,
+        playerLabel: () => 'سورة تجريبية',
+        playRecitation: () => { playerVisible = true; },
+        letterAt: () => null
+      };
       window.MufassirResonance.mount(host, 'cymatics', opts);
-      host.querySelector('#rsTapPlayer').click();
+      host.querySelector('#rsRecite').click();
       const firstAttached = scheduled === 1;
       window.MufassirResonance.stop();
       window.MufassirResonance.mount(host, 'sono', opts);
