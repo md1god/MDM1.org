@@ -287,6 +287,25 @@ test('a legacy device key prevents binding old local data to a different Google 
   }
 });
 
+test('cached remote account metadata prevents cross-account reuse after an old key was cleared', async () => {
+  const h = makeCloudHarness();
+  try {
+    await h.store.put('kv', {
+      id: 'mufassir.cloudRemoteMeta:account-a',
+      mode: 'client-v1',
+      version: 8,
+      updatedAt: '2026-12-18T12:00:00Z'
+    });
+    h.changeAccount('account-b');
+    await assert.rejects(h.sync.restoreStored(), (error) => error.code === 'SYNC_ACCOUNT_MISMATCH');
+    assert.equal(await h.store.get('kv', 'mufassir.cloudAccount'), null);
+    assert.equal(h.server.writes, 0);
+  } finally {
+    h.sync.disableAuto();
+    h.restoreFetch();
+  }
+});
+
 test('sync retries compare-and-swap conflicts by reading and merging the latest server snapshot', async () => {
   const h = makeCloudHarness();
   try {
