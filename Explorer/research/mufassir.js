@@ -1430,7 +1430,7 @@
 
   async function renderHadithObservatory(content) {
     var UI = window.MufassirHadithUI;
-    if (!UI) UI = await loadResearchModule('MufassirHadithUI', 'research/hadith-observatory-ui.js?v=20261219pwa259');
+    if (!UI) UI = await loadResearchModule('MufassirHadithUI', 'research/hadith-observatory-ui.js?v=20261219pwa260');
     return UI.render(content, { state: state, loadResearchModule: loadResearchModule, on: on });
   }
 
@@ -1438,15 +1438,15 @@
   async function renderTextObservatory(content) {
     var O = window.MufassirTextObservatory;
     if (!O) {
-      try { O = await loadResearchModule('MufassirTextObservatory', 'research/text-observatory.js?v=20261219pwa259'); }
+      try { O = await loadResearchModule('MufassirTextObservatory', 'research/text-observatory.js?v=20261219pwa260'); }
       catch (error) { console.warn('Text observatory module unavailable', error); }
     }
     if (!window.MufassirLetterTraditions) {
-      try { await loadResearchModule('MufassirLetterTraditions', 'research/letter-traditions.js?v=20261219pwa259'); }
+      try { await loadResearchModule('MufassirLetterTraditions', 'research/letter-traditions.js?v=20261219pwa260'); }
       catch (error) { console.warn('Letter traditions module unavailable', error); }
     }
     if (!window.MufassirLetterSystems) {
-      try { await loadResearchModule('MufassirLetterSystems', 'research/letter-systems.js?v=20261219pwa259'); }
+      try { await loadResearchModule('MufassirLetterSystems', 'research/letter-systems.js?v=20261219pwa260'); }
       catch (error) { console.warn('Letter systems module unavailable', error); }
     }
     content.innerHTML = '<h2>🔎 مرصد النص</h2><p class="mf-note">تحليل محلي حتمي للمصحف المستورد: تكرار المفردات والعبارات، انتشارها بين السور، ومؤشرات بنيوية. لا يستخدم نموذجاً ولا يفسّر المعاني. كل رقم قابل لإعادة الحساب من النص نفسه.</p><div id="textObsBody" class="mf-muted">جارٍ فحص المصحف المحلي…</div>';
@@ -1535,7 +1535,7 @@
       exportButton.disabled = true; csvButton.disabled = true; maqamResult = null;
       try {
         status.textContent = 'جارٍ تحميل وحدة التحليل الصرفي وقراءة الملف محلياً…';
-        var Morph = await loadResearchModule('MufassirQuranMorphology', 'research/quran-morphology.js?v=20261219pwa259');
+        var Morph = await loadResearchModule('MufassirQuranMorphology', 'research/quran-morphology.js?v=20261219pwa260');
         maqamResult = Morph.align(corpus, await file.text());
         var s = maqamResult.stats;
         status.textContent = 'تغطية الآيات: ' + s.matchedAyahs + ' من ' + s.corpusAyahs + ' (' + maqamResult.coverage + '%). تغطية الكلمات: ' + s.matchedWords + ' من ' + s.corpusWords + ' (' + maqamResult.wordCoverage + '%). السور المغطاة: ' + s.matchedSurahs + '.';
@@ -1605,6 +1605,10 @@
   /* Disconnected letters: a statistical lab. Tests; never interprets. */
   async function renderMuqattaat(content) {
     var MQ = window.MufassirMuqattaat, RS = window.MufassirResonance;
+    if (!MQ) {
+      try { MQ = await loadResearchModule('MufassirMuqattaat', 'research/muqattaat.js?v=20261219pwa260'); }
+      catch (error) { console.warn('Muqattaat module unavailable', error); }
+    }
     content.innerHTML = '<h2>🔤 الحروف المقطعة</h2><div class="mf-note">مختبر إحصائي لا يفسّر ولا يعطي أي حرف معنى. السؤال المختبَر: هل تتكرر حروف فاتحة كل سورة داخل سورتها أكثر من بقية السور؟ ثم تُعاد أي نتيجة عبر ثلاثة اختبارات متانة (استبعاد آية الفاتحة، بذرة محاكاة ثانية، حد أدنى للأثر) فلا تُعرض كمثبتة إلا إذا صمدت فيها كلها. ثم يقرأ الوكيل النتائج ويقترح تجارب.</div>' +
       '<div class="mf-card"><div class="mf-row-actions"><button class="mf-btn primary" id="mqRun" type="button">شغّل الاختبار على النص القرآني</button><button class="mf-btn" id="mqAgent" type="button" disabled>اطلب من الوكيل قراءة النتائج</button></div><div id="mqOut" aria-live="polite" class="mf-muted">لم يُشغَّل بعد.</div><pre id="mqAgentOut" class="mf-pre" style="white-space:pre-wrap"></pre></div>' +
       '<p class="mf-muted">للجانب الصوتي: شغّل مطلع السورة في «السايماتكس» أو «التلألؤ» بصوت أكثر من قارئ (كل تشغيل يُحفظ)، وسيقارنها الوكيل عند قراءة القياسات.</p>';
