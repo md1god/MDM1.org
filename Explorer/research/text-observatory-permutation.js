@@ -150,8 +150,6 @@
       acceptedSwaps++;
     }
 
-    for (var burn = 0; burn < burnInAttempts; burn++) attemptSwap();
-
     var pairResults = [];
     for (var a = 0; a < termCount; a++) {
       for (var b = a + 1; b < termCount; b++) {
@@ -160,6 +158,7 @@
       }
     }
     var observed = pairResults.map(function (pair) { return pair.observedSharedAyahs; });
+    for (var burn = 0; burn < burnInAttempts; burn++) attemptSwap();
     for (var draw = 0; draw < permutations; draw++) {
       for (var attempt = 0; attempt < attemptsPerDraw; attempt++) attemptSwap();
       pairResults.forEach(function (pair, index) {
