@@ -813,10 +813,8 @@ test('Explorer text observatory: filters, direct verse search, relations and pos
       const host = document.createElement('div');
       host.id = 'observatoryUiFixture';
       document.body.appendChild(host);
-      window.__observatorySearch = '';
       window.__observatoryResults = null;
       window.MufassirTextObservatoryUI.render(host, corpus, window.MufassirTextObservatory, {
-        onSearch: term => { window.__observatorySearch = term; },
         onResults: result => { window.__observatoryResults = result; }
       });
     });
@@ -827,8 +825,10 @@ test('Explorer text observatory: filters, direct verse search, relations and pos
     await page.waitForSelector('#obsWordRows tr');
     assert.equal(await page.locator('#obsWordRows tr').count(), 2);
     assert.equal(await page.locator('#obsWordRows [data-obs-candidate]').first().getAttribute('data-obs-candidate'), 'الرحمن');
-    await page.evaluate(() => document.querySelector('#obsWordRows [data-obs-candidate]').click());
-    assert.equal(await page.evaluate(() => window.__observatorySearch), 'الرحمن');
+    await page.locator('#obsWordRows [data-obs-candidate]').first().click();
+    await page.waitForSelector('#obsCandidateOut tbody tr');
+    assert.match(await page.textContent('#obsCandidateOut'), /الرحمن/);
+    assert.match(await page.textContent('#obsCandidateOut'), /1:1/);
     await page.click('#obsRelationsRun');
     await page.waitForSelector('#obsRelationsOut tbody tr');
     assert.match(await page.textContent('#obsRelationsOut'), /الرحمن/);
