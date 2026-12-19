@@ -112,6 +112,7 @@
       if (!hypothesis) { out.textContent = 'اكتب الفرضية قبل التشغيل حتى تسجل ضمن خطة التحليل.'; return; }
       if (!Number.isInteger(permutations) || permutations < 99 || permutations > 5000) { out.textContent = 'عدد التبديلات يجب أن يكون بين 99 و5000.'; return; }
       if (!seed) { out.textContent = 'أدخل بذرة ثابتة لإعادة التجربة.'; return; }
+      var model = host.querySelector('#obsPermModel').value;
       lastPermutationPlan = { hypothesis: hypothesis, selectedTerms: selectedTerms.slice(), permutations: permutations,
         seed: seed, recordedAt: new Date().toISOString(), algorithm: model === 'length' ? 'length-stratified-term-presence-shuffle' : 'text-observatory-fixed-margin-switch-v1', nullModel: model };
       notify();
@@ -121,8 +122,8 @@
         if (typeof callbacks.loadPermutation !== 'function') throw new Error('محمل محرك التبديل غير متاح.');
         var P = await callbacks.loadPermutation();
         if (!P || typeof P.run !== 'function') throw new Error('محرك التبديل غير متاح.');
-        var model = host.querySelector('#obsPermModel').value;
         var runTest = model === 'length' ? P.runLengthStratified : P.run;
+        if (typeof runTest !== 'function') throw new Error('النموذج الصفري المختار غير متاح.');
         var result = runTest(corpus, { selectedTerms: selectedTerms, hypothesis: hypothesis,
           permutations: permutations, seed: seed, minLength: 1, maxTerms: selectedTerms.length });
         if (!result.ok) throw new Error(result.reason === 'selected_terms_not_found'
