@@ -1,6 +1,7 @@
-/* المفسّر — encrypted per-user cloud sync. Plaintext never leaves the browser.
-   Auth is Supabase Google OAuth; the user passphrase derives an AES-256-GCM key.
-   Server stores only ciphertext, IV, salt, opaque user id and a concurrency version. */
+/* المفسّر — automatic per-user cloud sync authenticated by the Google-linked account.
+   New snapshots are encrypted at rest by the server with a key held in Supabase Vault.
+   Legacy browser-encrypted snapshots are decrypted only on a device that already holds
+   its old non-extractable key, then migrated automatically to server-managed encryption. */
 (function (root, factory) {
   'use strict';
   var api = factory();
@@ -13,7 +14,8 @@
   var AUTH_CONFIG = (typeof window !== 'undefined' && window.OFFICE_CONFIG && window.OFFICE_CONFIG.auth) || {};
   var DB_URL = AUTH_CONFIG.supabaseUrl || '';
   var PUBLIC_KEY = AUTH_CONFIG.publishableKey || '';
-  var FORMAT = 'mufassir-e2e-sync-v1';
+  var LEGACY_FORMAT = 'mufassir-e2e-sync-v1';
+  var FORMAT = 'mufassir-sync-v1';
   var encoder = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
   var decoder = typeof TextDecoder !== 'undefined' ? new TextDecoder() : null;
 
@@ -327,12 +329,12 @@
       return { ciphertext: b64(new Uint8Array(cipher)), iv: b64(iv), salt: b64(saltBytes), compressed: packed.compressed };
     }
     async function openRemote(row, aes) {
-      var clear = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(row.iv), additionalData: encoder.encode(FORMAT) }, aes, unb64(row.ciphertext));
+      var clear = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(row.iv), additionalData: encoder.encode(LEGACY_FORMAT) }, aes, unb64(row.ciphertext));
       // Compression is encoded in the decrypted envelope header, so unwrap first by trying plain JSON.
       var raw = bytes(clear), obj;
       try { obj = JSON.parse(decoder.decode(raw)); }
       catch (e) { raw = await maybeDecompress(raw, true); obj = JSON.parse(decoder.decode(raw)); }
-      if (!obj || obj.format !== FORMAT || obj.version !== 1) throw new Error('صيغة النسخة السحابية غير معروفة.');
+      if (!obj || (obj.format !== LEGACY_FORMAT && obj.format !== FORMAT) || obj.version !== 1) throw new Error('صيغة النسخة السحابية غير معروفة.');
       return obj;
     }
     async function saveRemote(snapshot, existing, subject) {
