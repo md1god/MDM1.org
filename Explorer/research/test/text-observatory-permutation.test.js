@@ -246,3 +246,38 @@ test('length-stratified null calibration spans prevalence rates and verse-length
   assert.ok(nominalRate <= 0.12, 'length-stratified nominal false-positive rate=' + nominalRate);
   assert.ok(adjustedHits <= 8, 'length-stratified adjusted false discoveries=' + adjustedHits);
 });
+
+
+test('fixed-margin switch chain reports autocorrelation-adjusted effective sample size', () => {
+  const result = P.run(corpus, options);
+  assert.equal(result.ok, true);
+  assert.equal(result.diagnostics.mixingMethod, 'single-chain-positive-autocorrelation-truncation');
+  assert.ok(result.diagnostics.minEffectiveSampleSize >= 0);
+  assert.ok(result.diagnostics.minEffectiveSampleSize <= options.permutations);
+  assert.ok(result.diagnostics.medianEffectiveSampleSize >= result.diagnostics.minEffectiveSampleSize);
+  assert.ok(result.results.every(pair => Number.isFinite(pair.effectiveSampleSize)));
+  assert.ok(result.results.every(pair => pair.effectiveSampleSize >= 0 && pair.effectiveSampleSize <= options.permutations));
+});
+
+test('fixed-margin mixing diagnostic flags a chain with constant pair traces', () => {
+  const staticCorpus = { surahs: [{ number: 1, name: 'static', ayahs: [
+    { number: 1, text: 'alpha bravo' }, { number: 2, text: 'alpha bravo' },
+    { number: 3, text: 'alpha bravo' }, { number: 4, text: 'alpha bravo' }
+  ] }] };
+  const result = P.run(staticCorpus, {
+    selectedTerms: ['alpha', 'bravo'], minLength: 1, permutations: 99,
+    seed: 7, burnInAttempts: 100, attemptsPerDraw: 100
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.diagnostics.acceptedSwaps, 0);
+  assert.equal(result.results[0].effectiveSampleSize, 0);
+  assert.equal(result.results[0].lag1Autocorrelation, 1);
+  assert.equal(result.diagnostics.mixingWarning, true);
+});
+
+test('effective sample size is bounded for negatively correlated and independent traces', () => {
+  const independent = P.diagnoseTrace([1, 4, 2, 5, 3, 6, 2, 4, 1, 5, 3, 6]);
+  const alternating = P.diagnoseTrace([0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1]);
+  assert.ok(independent.effectiveSampleSize > 0 && independent.effectiveSampleSize <= 12);
+  assert.ok(alternating.effectiveSampleSize > 0 && alternating.effectiveSampleSize <= 12);
+});
