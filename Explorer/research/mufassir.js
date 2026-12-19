@@ -82,7 +82,7 @@
       '<h2 id="mfCloudTitle">مزامنة الحساب التلقائية</h2>' +
       '<p>تتم مزامنة بياناتك تلقائيا بين أجهزتك عند تسجيل الدخول بحساب Google نفسه. لا تحتاج إلى كلمة مزامنة أو رمز ربط أو بدء يدوي.</p>' +
       '<div class="mf-cloud-status" id="mfCloudStatus" aria-live="polite">' +
-        (s.signedIn ? 'متصل بحساب Google: ' + esc(s.email || '') + ' — المزامنة التلقائية تعمل.' : 'اربط حساب Google لتفعيل المزامنة التلقائية.') +
+        (s.signedIn ? (s.error ? 'تم ربط Google، لكن تعذر إكمال المزامنة: ' + esc(s.error) : 'متصل بحساب Google: ' + esc(s.email || '') + ' — المزامنة التلقائية نشطة.') : 'اربط حساب Google لتفعيل المزامنة التلقائية.') +
       '</div>' +
       '<div class="mf-row-actions">' +
         (s.signedIn ? '<button class="mf-btn" id="mfSyncSignout" type="button">تسجيل الخروج</button>' :
@@ -147,7 +147,7 @@
       I.apply();
     var MufassirStore = window.MufassirStore;
     state.store = await MufassirStore.open();
-    state.cloudSync = window.MufassirCloudSync.create(state.store, window.MDM1Auth, { onStatus: function (s) { var el = document.getElementById('mfCloudStatus'); if (el && s.error) el.textContent = t('cloudSyncError') + s.error; var btn = document.getElementById('cloudSyncBtn'); if (btn) { btn.textContent = s.signedIn ? 'Google متصل' : 'حساب Google'; if (s.error) { btn.classList.add('mf-sync-error'); btn.title = t('cloudSyncError') + s.error; } else { btn.classList.remove('mf-sync-error'); btn.title = s.signedIn ? (s.email || 'المزامنة التلقائية تعمل') : 'اربط حساب Google'; } } } });
+    state.cloudSync = window.MufassirCloudSync.create(state.store, window.MDM1Auth, { onStatus: function (s) { var el = document.getElementById('mfCloudStatus'); if (el) el.textContent = s.error ? t('cloudSyncError') + s.error : (s.signedIn ? 'متصل بحساب Google: ' + (s.email || '') + ' — المزامنة التلقائية نشطة.' : 'اربط حساب Google لتفعيل المزامنة التلقائية.'); var btn = document.getElementById('cloudSyncBtn'); if (btn) { btn.textContent = s.signedIn ? 'Google متصل' : 'حساب Google'; if (s.error) { btn.classList.add('mf-sync-error'); btn.title = t('cloudSyncError') + s.error; } else { btn.classList.remove('mf-sync-error'); btn.title = s.signedIn ? (s.email || 'المزامنة التلقائية تعمل') : 'اربط حساب Google'; } } } });
     state.projects = new Projects.Projects(state.store);
     state.tasks = new Tasks.Tasks(state.store);
     state.team = new Team.Team(state.store, state.tasks);
