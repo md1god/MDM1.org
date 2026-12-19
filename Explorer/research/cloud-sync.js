@@ -29,6 +29,32 @@
   function maxStamp(a, b) { return Math.max(Number(a && a.updatedAt) || 0, Number(b && b.updatedAt) || 0); }
   function keyFor(store, id) { return store + ':' + String(id); }
 
+  /* Provider preferences may sync, but credentials and transient health never do. */
+  function cleanProvider(provider) {
+    if (!provider || typeof provider !== 'object' || Array.isArray(provider)) return null;
+    var out = {};
+    ['id', 'presetId', 'type', 'model', 'consentSendData', 'enabled', 'timeoutMs'].forEach(function (key) {
+      if (provider[key] !== undefined && provider[key] !== null) out[key] = provider[key];
+    });
+    if (provider.baseUrl) {
+      var raw = String(provider.baseUrl).trim();
+      if (raw.length > 2048) return null;
+      try {
+        var url = new URL(raw);
+        if (url.protocol !== 'https:' && !(url.protocol === 'http:' && /^(localhost|127\\.0\\.0\\.1|\\[::1\\])$/i.test(url.hostname))) return null;
+        out.baseUrl = url.href.replace(/\\/$/, '');
+      } catch (e) { return null; }
+    }
+    if (!out.id || !out.type || (!out.baseUrl && out.type !== 'local-webllm')) return null;
+    return out;
+  }
+  function cleanProviderSettings(providers, primary, updatedAt) {
+    var list = (Array.isArray(providers) ? providers : []).map(cleanProvider).filter(Boolean);
+    var main = cleanProvider(primary);
+    if (main && !list.some(function (item) { return item.id === main.id; })) list.unshift(main);
+    return { updatedAt: Number(updatedAt) || 0, providers: list, primaryId: main ? main.id : null };
+  }
+
   async function deriveKey(passphrase, salt) {
     var material = await crypto.subtle.importKey('raw', encoder.encode(passphrase), 'PBKDF2', false, ['deriveKey']);
     return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt, iterations: 310000, hash: 'SHA-256' }, material, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
@@ -227,7 +253,10 @@
         });
       }
       var selected = await get0('kv', 'mufassir.currentProjectId');
-      return { format: FORMAT, version: 1, stores: stores, ops: ops.filter(function (o) { return DATA_STORES.indexOf(o.store) >= 0; }), currentProjectId: selected ? selected.value : null };
+      var savedProviders = await get0('kv', 'mufassir.providers');
+      var savedPrimary = await get0('kv', 'mufassir.provider');
+      var preferences = cleanProviderSettings(savedProviders && savedProviders.value, savedPrimary && savedPrimary.value, Math.max(Number(savedProviders && savedProviders.updatedAt) || 0, Number(savedPrimary && savedPrimary.updatedAt) || 0));
+      return { format: FORMAT, version: 1, stores: stores, ops: ops.filter(function (o) { return DATA_STORES.indexOf(o.store) >= 0; }), currentProjectId: selected ? selected.value : null, preferences: preferences };
     }
     // Stable serialization provides a deterministic final tie-break when
     // two devices have equal wall-clock timestamps. It does not claim which
@@ -272,6 +301,12 @@
         local.stores[name] = Array.from(items.values());
       });
       local.ops = Array.from(operations.values());
+      var localPrefs = local.preferences || null, remotePrefs = remote.preferences || null;
+      if (!localPrefs) local.preferences = remotePrefs;
+      else if (remotePrefs) {
+        var localPrefsStamp = Number(localPrefs.updatedAt) || 0, remotePrefsStamp = Number(remotePrefs.updatedAt) || 0;
+        if (remotePrefsStamp > localPrefsStamp || (remotePrefsStamp === localPrefsStamp && stableStringify(remotePrefs) > stableStringify(localPrefs))) local.preferences = remotePrefs;
+      }
       // A device may still point at a project deleted on another device.
       // Keep the local selection only if that project survived the merge;
       // otherwise fall back to the remote selection if it also survived.
@@ -314,8 +349,7 @@
       try {
         if (applySnapshot0) {
           await applySnapshot0(snapshot);
-          return;
-        }
+        } else {
         // Compatibility path for lightweight adapters without the atomic API.
         for (var i = 0; i < DATA_STORES.length; i++) {
           var name = DATA_STORES[i], records = (snapshot.stores && snapshot.stores[name]) || [];
@@ -334,6 +368,13 @@
           await put0('kv', { id: 'mufassir.currentProjectId', value: snapshot.currentProjectId });
         } else {
           await del0('kv', 'mufassir.currentProjectId');
+        }
+        }
+        if (snapshot.preferences) {
+          var safePrefs = cleanProviderSettings(snapshot.preferences.providers, (snapshot.preferences.providers || []).filter(function (p) { return p.id === snapshot.preferences.primaryId; })[0], snapshot.preferences.updatedAt);
+          await put0('kv', { id: 'mufassir.providers', value: safePrefs.providers, updatedAt: safePrefs.updatedAt });
+          var primary = safePrefs.providers.filter(function (p) { return p.id === safePrefs.primaryId; })[0] || null;
+          await put0('kv', { id: 'mufassir.provider', value: primary, updatedAt: safePrefs.updatedAt });
         }
       } finally { silent = false; }
     }
@@ -464,5 +505,5 @@
     if (typeof window !== 'undefined') window.addEventListener('visibilitychange', function () { if (active && typeof document !== 'undefined' && !document.hidden) notify(); });
     return { syncNow: syncNow, pull: pull, signIn: signIn, signOut: signOut, status: getStatus, merge: merge, createPairing: createPairing, consumePairing: consumePairing, pairingStatus: pairingStatus, cancelPairing: cancelPairing, restoreStored: restoreStored, enableAuto: function (passphrase) { key = passphrase; active = true; return syncNow(passphrase); }, disableAuto: function () { active = false; key = null; aesKey = null; keySalt = null; clearTimeout(timer); } };
   }
-  return { create: create, deriveKey: deriveKey, DATA_STORES: DATA_STORES };
+  return { create: create, deriveKey: deriveKey, DATA_STORES: DATA_STORES, cleanProviderSettings: cleanProviderSettings };
 }));
