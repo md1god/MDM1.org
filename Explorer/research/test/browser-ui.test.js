@@ -1120,7 +1120,7 @@ test('Explorer applies a new PWA version automatically after active editing ends
     page.on('framenavigated', frame => { if (frame === page.mainFrame()) mainNavigations++; });
     await page.goto(base + '/', { waitUntil: 'networkidle' });
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-    await page.waitForFunction(() => (window.__swRegistrations || []).some(url => url.indexOf('pwa277') !== -1));
+    await page.waitForFunction(() => (window.__swRegistrations || []).some(url => url.indexOf('20261219pwa278') !== -1));
     await page.evaluate(() => {
       const input = document.createElement('input');
       input.id = 'update-safety-input';
