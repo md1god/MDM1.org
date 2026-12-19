@@ -61,8 +61,8 @@ test('term relations count verse-level co-occurrence and expose bounded descript
   assert.equal(pair.leftAyahs, 3);
   assert.equal(pair.rightAyahs, 3);
   assert.equal(pair.jaccard, 1);
-  assert.equal(pair.lift, 1);
-  assert.equal(pair.pmiBits, 0);
+  assert.equal(pair.lift, 1.3333);
+  assert.equal(pair.pmiBits, 0.415);
   assert.equal(related.unit, 'ayah-presence');
   assert.match(related.note, /لا يثبت/);
   assert.equal(O.termRelations(corpus, { minSharedAyahs: 4 }).relations.length, 0);
