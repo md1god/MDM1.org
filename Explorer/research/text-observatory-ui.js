@@ -113,6 +113,7 @@
       if (!seed) { out.textContent = 'أدخل بذرة ثابتة لإعادة التجربة.'; return; }
       lastPermutationPlan = { hypothesis: hypothesis, selectedTerms: selectedTerms.slice(), permutations: permutations,
         seed: seed, recordedAt: new Date().toISOString(), algorithm: 'text-observatory-fixed-margin-switch-v1' };
+      notify();
       button.disabled = true;
       out.textContent = 'سجلت خطة التحليل قبل التشغيل: ' + JSON.stringify(lastPermutationPlan) + ' — جار تحميل محرك التبديل…';
       try {
@@ -129,7 +130,7 @@
           ' · الأزواج المختبرة: ' + result.testedPairCount + ' · التبديلات: ' + result.parameters.permutations +
           ' · البذرة: ' + esc(String(result.parameters.seed)) + '.</p>' +
           '<p>التبديلات المقبولة: ' + result.diagnostics.acceptedSwaps + ' من ' + result.diagnostics.attemptedSwaps +
-          ' · حفظ هوامش الآيات: ' + result.diagnostics.rowMarginsPreserved + ' · حفظ هوامش المفردات: ' + result.diagnostics.columnMarginsPreserved + '.</p>' +
+          ' · حفظ هوامش الآيات: ' + result.diagnostics.rowMarginsPreserved + ' · حفظ هوامش المفردات: ' + result.diagnostics.columnMarginsPreserved + ' · اتساق العدادات: ' + result.diagnostics.pairCountsConsistent + '.</p>' +
           (result.diagnostics.mixingWarning ? '<p class="mf-warn">تحذير: حركة سلسلة التبديل محدودة في هذه الجولة؛ زد عدد الخطوات وأعد التجربة ببذرة مستقلة.</p>' : '') +
           '<div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>المفردة الأولى</th><th>الثانية</th><th>المشترك المرصود</th><th>متوسط الصفر</th><th>حجم الأثر</th><th>فاصل الأثر 95%</th><th>p تجريبية</th><th>q مصححة</th></tr></thead><tbody>' +
           result.results.map(function (x) { return '<tr><td>' + esc(x.left) + '</td><td>' + esc(x.right) + '</td><td>' + x.observedSharedAyahs +
