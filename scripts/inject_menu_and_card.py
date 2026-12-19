@@ -377,9 +377,9 @@ def transform(text: str, menu: dict[str, str], v3d: tuple[str, str] | None = Non
     # A bare, never-closed <nav> right before another <nav> swallows the whole page (and a fixed button with it).
     if len(re.findall(r"<nav\b", text, re.I)) > len(re.findall(r"</nav>", text, re.I)):
         text = re.sub(r"<nav>\s*(?=<nav\b)", "", text, count=1, flags=re.I)
-    is_explorer = bool(page_key and page_key.startswith("Explorer/"))
-    # Explorer is a standalone research app with its own account, navigation,
-    # language control, install flow, and visual system. Never inject site overlays.
+    is_explorer = bool(page_key and page_key.replace("\\", "/").lower() == "explorer/index.html")
+    # Only the Explorer app shell is standalone. Portal and legacy-office pages
+    # remain regular site pages and must keep their metadata and shared chrome.
     skip_polish = bool(page_key and page_key.startswith("extension-mv3/")) or is_explorer
     text, head_add = card_tags(text)
     if not skip_polish:

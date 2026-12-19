@@ -41,6 +41,7 @@ test('Explorer app pages do not receive autoplaying background music', () => {
 
 
 function transformWithInjector(pageKey, source, options = {}) {
+  const skipMusic = pageKey.startsWith('Explorer/');
   const py = [
     'import importlib.util, pathlib',
     'root = pathlib.Path.cwd()',
@@ -49,7 +50,7 @@ function transformWithInjector(pageKey, source, options = {}) {
     'spec.loader.exec_module(module)',
     'menu = module.extract_homepage_menu(root)',
     'source = ' + JSON.stringify(source),
-    'out = module.transform(source, menu, v3d=("v3d", "v3d"), skip_music=False, app_manifest="/sample.webmanifest", rel_key=' + JSON.stringify(pageKey) + ', slug="sample", auth_v="auth", page_key=' + JSON.stringify(pageKey) + ', polish_v=("polish-css", "polish-js"), core_v=("core-css", "core-pages", "core-global", "core-pages-js"))',
+    'out = module.transform(source, menu, v3d=("v3d", "v3d"), skip_music=' + (skipMusic ? 'True' : 'False') + ', app_manifest="/sample.webmanifest", rel_key=' + JSON.stringify(pageKey) + ', slug="sample", auth_v="auth", page_key=' + JSON.stringify(pageKey) + ', polish_v=("polish-css", "polish-js"), core_v=("core-css", "core-pages", "core-global", "core-pages-js"))',
     'print(out)'
   ].join('\n');
   return execFileSync('python3', ['-c', py], { cwd: ROOT, encoding: 'utf8', maxBuffer: 2 * 1024 * 1024 });
@@ -67,6 +68,14 @@ test('the deployed Explorer shell is isolated from every site-wide overlay', () 
   assert.match(html, /office-auth\.js/, 'Explorer keeps its own Google account and sync flow');
   assert.match(html, /research\/cloud-sync\.js/, 'Explorer keeps its own cloud-sync client');
   assert.match(html, /rel="manifest"/, 'Explorer keeps its own PWA manifest');
+  assert.match(html, /name="mdm1-standalone"/, 'the deployment verifier recognizes the standalone shell');
+  assert.match(html, /name="twitter:title"/, 'the standalone shell keeps its own share title');
+  assert.match(html, /name="twitter:description"/, 'the standalone shell keeps its own share description');
+  for (const pattern of [
+    /property="og:image"/, /property="og:title"/, /property="og:description"/,
+    /property="og:url"/, /rel="canonical"/, /name="twitter:card"/,
+    /name="theme-color"/, /rel="icon"/
+  ]) assert.match(html, pattern, 'standalone shell keeps required share and theme metadata');
 });
 
 test('regular site pages still receive the shared site menu and account button', () => {
@@ -80,4 +89,20 @@ test('regular site pages still receive the shared site menu and account button',
   assert.match(html, /class="mdm1-topcta"/);
   assert.match(html, /mdm1-pro-polish\.css/);
   assert.match(html, /app-pwa\.js/);
+});
+
+
+test('Explorer portal and legacy office pages retain regular site metadata and chrome', () => {
+  for (const filename of ['portal.html', 'legacy-office.html']) {
+    const source = fs.readFileSync(path.join(ROOT, 'Explorer', filename), 'utf8');
+    const html = transformWithInjector('Explorer/' + filename, source);
+    assert.match(html, /mdm1-pro-polish\.css/, filename + ' keeps site polish CSS');
+    assert.match(html, /mdm1-pro-polish\.js/, filename + ' keeps site polish JavaScript');
+    assert.match(html, /name="twitter:title"/, filename + ' gets a Twitter title');
+    assert.match(html, /name="twitter:description"/, filename + ' gets a Twitter description');
+    for (const pattern of [
+      /property="og:image"/, /property="og:title"/, /property="og:description"/,
+      /name="twitter:card"/, /name="theme-color"/, /rel="icon"/
+    ]) assert.match(html, pattern, filename + ' meets the deployment metadata contract');
+  }
 });
