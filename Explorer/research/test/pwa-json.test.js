@@ -48,8 +48,9 @@ test('pwa.js registers sw with correct scope + no shared storage + secure contex
   assert.ok(p.includes("scope: './'")); assert.ok(p.includes('secureContext')); assert.ok(p.toLowerCase().includes('mufassir')); assert.ok(!p.includes('mdm1-office-pwa'));
   assert.ok(p.includes("closest('.install-app-btn')")); assert.ok(p.includes('new MutationObserver'));
   assert.ok(p.includes('controllerchange') && p.includes('tryAutoReload') && p.includes('hasUnsafeActivity'));
-  assert.ok(/20\\d{6}pwa\\d+/.test(p), 'remote version validation must match numeric release identifiers');
-  assert.ok(p.includes('setInterval(checkRemoteVersion, 2 * 60 * 1000)'));
+  assert.ok(p.includes('20\\d{6}pwa\\d+'), 'remote version validation must match numeric release identifiers');
+  assert.ok(p.includes('setInterval(checkRemoteVersion, 30 * 1000)'));
+  assert.ok(p.includes("updateViaCache: 'none'"), 'service worker updates must bypass the HTTP script cache');
   assert.ok(!p.includes('showUpdateNotice') && !p.includes('pwaUpdateNow') && !p.includes('pwaUpdateLater'));
   assert.ok(p.includes('data-update-lock') && p.includes('deferUpdate'));
   assert.ok(p.includes("document.addEventListener('pause', tryAutoReload, true)"));

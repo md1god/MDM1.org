@@ -2,7 +2,7 @@
    No shared caches/keys with other apps. No secrets. */
 (function () {
   'use strict';
-  var VERSION = '20261219pwa277';
+  var VERSION = '20261219pwa278';
   var deferredPrompt = null, installed = false, versionCheckAt = 0, versionCheckPromise = null;
   var updatePending = false, reloadStarted = false, updateBlocked = false, reloadRetryTimer = null;
   var standalone = !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
@@ -39,13 +39,13 @@
     if (!navigator.onLine || !('serviceWorker' in navigator)) return Promise.resolve(false);
     var now = Date.now();
     if (versionCheckPromise) return versionCheckPromise;
-    if (now - versionCheckAt < 60000) return Promise.resolve(false);
+    if (now - versionCheckAt < 20000) return Promise.resolve(false);
     versionCheckAt = now;
     versionCheckPromise = fetch('./VERSION?t=' + now, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (txt) {
       var remote = String(txt || '').trim();
       if (!/^20\d{6}pwa\d+[a-z0-9]*$/.test(remote) || remote === VERSION) return false;
       updatePending = true;
-      return navigator.serviceWorker.register('./sw.js?v=' + remote, { scope: './' }).then(function (reg) {
+      return navigator.serviceWorker.register('./sw.js?v=' + remote, { scope: './', updateViaCache: 'none' }).then(function (reg) {
         var updated = reg && reg.update ? reg.update() : Promise.resolve();
         return Promise.resolve(updated).then(function () {
           var controller = navigator.serviceWorker.controller;
@@ -62,8 +62,8 @@
       if (updatePending) tryAutoReload();
     });
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('./sw.js?v=' + VERSION, { scope: './' }).catch(function () {});
-      window.setInterval(checkRemoteVersion, 2 * 60 * 1000);
+      navigator.serviceWorker.register('./sw.js?v=' + VERSION, { scope: './', updateViaCache: 'none' }).catch(function () {});
+      window.setInterval(checkRemoteVersion, 30 * 1000);
       document.addEventListener('visibilitychange', function () {
         if (document.visibilityState === 'visible') {
           checkRemoteVersion();

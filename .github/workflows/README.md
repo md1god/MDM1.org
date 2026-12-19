@@ -33,3 +33,10 @@
 
 - The monitor runs on its 30-minute schedule or manual dispatch. It no longer starts separately for Push, CodeQL, and Pages completion events, which could create several monitor runs for the same commit and cancel one another.
 - This reduces redundant Actions activity without disabling failure checks: the monitor still inspects recent workflow results on its scheduled run, and can be started manually when an immediate check is needed.
+
+
+### تقليل تشغيلات الإصلاح التلقائي وإظهار الفشل الحقيقي — 2026-12-19
+
+- أزيل مشغّل `workflow_run` من `auto-fix-alerts.yml`؛ لأن كل نجاح أو فشل من عدة workflows كان ينشئ تشغيلًا إضافيًا، ومع التوازي ظهرت تشغيلات ملغاة أو متخطاة بلا فائدة. بقي الفحص المجدول مرتين يومياً والتشغيل اليدوي.
+- أزيل `continue-on-error` من خطوة الوكيل، وأضيف `pipefail` حتى لا يخفي تمرير المخرجات فشل الوكيل.
+- أزيل تجاهل نتيجة أمر التحقق من الاختبارات. إذا فشل الوكيل أو التحقق، لا يُفتح PR ولا يحدث دمج، وتظهر نتيجة الفشل في ملخص التشغيل.

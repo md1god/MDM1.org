@@ -1,22 +1,12 @@
 name: 🛡️ Auto-fix alerts and failures
-# Scans CodeQL alerts twice daily (or manually) and reacts only to failures from selected
-# critical workflows on main. Verified changes still require the guard and checks below.
+# Scans CodeQL alerts twice daily (or manually). CI failures remain visible as failures;
+# they do not fan out into extra auto-fix workflow runs. Verified changes still require the guard and checks below.
 # Opt-outs (repository variables): AUTOFIX_AUTOMERGE=false keeps PRs open, AUTOFIX_DISMISS=false keeps
 # false-positive alerts open in GitHub.
 on:
   schedule:
     - cron: '15 3,15 * * *'
   workflow_dispatch:
-  # React only to failures from the small set of critical validation workflows.
-  # Routine successful runs and unrelated site jobs must not start an auto-fix run.
-  workflow_run:
-    workflows:
-      - 🚀 Deploy to GitHub Pages
-      - Explorer UI and regression tests
-      - Repo security tests
-      - CodeQL
-      - Push on main
-    types: [completed]
 permissions:
   contents: write
   pull-requests: write
@@ -27,10 +17,6 @@ concurrency:
   cancel-in-progress: false
 jobs:
   autofix:
-    # Scheduled/manual scans always run; workflow_run follow-ups run only for actual failures on main.
-    if: >-
-      github.event_name != 'workflow_run' ||
-      (github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'failure')
     runs-on: ubuntu-26.04
     timeout-minutes: 40
     env:
@@ -41,8 +27,6 @@ jobs:
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       REPO: ${{ github.repository }}
       EVENT: ${{ github.event_name }}
-      RUN_ID: ${{ github.event.workflow_run.id }}
-      RUN_NAME: ${{ github.event.workflow_run.name }}
       MAX_ALERTS: '25'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -60,7 +44,7 @@ jobs:
           echo "open=$n" >> "$GITHUB_OUTPUT"
           [ "$n" = "0" ] || echo "A recent auto-fix PR (under 6 h old) is still open; not stacking another one."
 
-      - name: Collect open alerts and the failed run log
+      - name: Collect open code-scanning alerts
         id: collect
         if: steps.gate.outputs.open == '0'
         run: |
@@ -80,23 +64,7 @@ jobs:
           todo=$(wc -l < .autofix/alerts-todo.jsonl | tr -d ' ')
           echo "total=$total" >> "$GITHUB_OUTPUT"
           echo "todo=$todo" >> "$GITHUB_OUTPUT"
-          if [ "$EVENT" = "workflow_run" ] && [ -n "$RUN_ID" ]; then
-            gh run view "$RUN_ID" --repo "$REPO" --log-failed 2>&1 | tail -c 12000 > .autofix/failure.log || true
-            concl=$(gh run view "$RUN_ID" --repo "$REPO" --json conclusion --jq '.conclusion' 2>/dev/null || echo unknown)
-            # A failed run can have no failed-step log at all: invalid workflow YAML
-            # creates zero jobs. Without this note the agent saw nothing to fix.
-            if [ ! -s .autofix/failure.log ] && [ "$concl" != "success" ] && [ "$concl" != "skipped" ] && [ "$concl" != "neutral" ]; then
-              {
-                echo "Workflow: $RUN_NAME ($RUN_ID) concluded: $concl but produced no failed-step log."
-                gh run view "$RUN_ID" --repo "$REPO" --json jobs \
-                  --jq '.jobs | if length == 0 then "No jobs were created: suspect invalid YAML, a bad trigger, or a path/concurrency filter." else (.[] | select(.conclusion != "success") | "Job \(.name): \(.conclusion)") end' 2>/dev/null || true
-                echo "Run page with annotations: https://github.com/$REPO/actions/runs/$RUN_ID"
-              } > .autofix/failure.log
-            fi
-            [ -s .autofix/failure.log ] && echo "Failed workflow: $RUN_NAME" > .autofix/failure.header
-          fi
-          alerts=$(wc -l < .autofix/alerts.jsonl | tr -d ' ')
-          failed=0; [ -s .autofix/failure.log ] && failed=1
+          failed=0
           # Everything below is UNTRUSTED data (logs and alert text can carry
           # injected instructions). It is wrapped in explicit data markers and
           # the agent's policy lives only in scripts/autofix/instructions.md.
@@ -115,11 +83,11 @@ jobs:
           fi
           echo "alerts=$alerts failed_run=$failed"
 
-      - name: Let the agent fix the root causes
+      - name: Let the agent fix the scoped alerts
         id: fix
         if: steps.collect.outputs.work == 'yes'
-        continue-on-error: true
         run: |
+          set -o pipefail
           npm install -g opencode-ai@1.19.4 >/tmp/npm.log 2>&1 || { tail -5 /tmp/npm.log; exit 1; }
           # Fixed policy: scripts/autofix/instructions.md is the only instruction
           # source. .autofix/* is untrusted data and must never steer the agent.
@@ -184,7 +152,7 @@ jobs:
           process.exit(failed ? 1 : 0);
           EOF
           # 4) Relevant tests with real results only: a skipped-only run is not success.
-          node scripts/autofix/guard.js test || true
+          node scripts/autofix/guard.js test
           test_ok=no
           if [ -f .autofix/test.json ] && node -e "process.exit(require('./.autofix/test.json').ok?0:1)"; then test_ok=yes; fi
           if [ "$built" = "0" ] && [ "$syntax_ok" = "yes" ] && [ "$test_ok" = "yes" ]; then
@@ -300,6 +268,8 @@ jobs:
               head = '✅ الإصلاح التلقائي: مفيش تنبيهات مفتوحة ولا أخطاء.'
           elif concl('fix') == 'failure':
               head = '⚠️ الإصلاح التلقائي: الوكيل فشل أو ما كتبش تقرير. لازم مراجعة يدوية.'
+          elif concl('verify') == 'failure':
+              head = '🚫 الإصلاح التلقائي: خطوة التحقق فشلت؛ لم يُفتح PR ولم يحدث دمج.'
           elif out('verify', 'changes') == 'blocked':
               head = '🚫 الإصلاح التلقائي: التعديلات اتمنعت (نطاق/ملفات ممنوعة/اختبارات لم تنجح). ما اتفتحش PR.'
           elif out('verify', 'changes') == 'no':

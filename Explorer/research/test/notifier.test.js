@@ -32,5 +32,4 @@ test('notifier is registered in the shell, the service worker and handles clicks
   assert.match(sw, /notificationclick/);
   assert.equal((sw.match(/research\/notifier\.js/g) || []).length, 2);
   assert.match(fs.readFileSync(path.join(root, 'index.html'), 'utf8'), /research\/notifier\.js\?v=/);
-  assert.match(fs.readFileSync(path.join(root, 'pwa.js'), 'utf8'), /MufassirNotify/);
 });

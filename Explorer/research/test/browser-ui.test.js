@@ -1092,7 +1092,7 @@ test('Explorer applies a new PWA version automatically after active editing ends
     await page.route('**/pwa.js*', route => {
       if (servedOldPwa) return route.continue();
       servedOldPwa = true;
-      return route.fulfill({ status: 200, contentType: 'application/javascript', body: currentPwa.replace(/20261219pwa277/g, '20261219pwa276') });
+      return route.fulfill({ status: 200, contentType: 'application/javascript', body: currentPwa.replace(/20261219pwa278/g, '20261219pwa276') });
     });
     await page.addInitScript(() => {
       const listeners = {};
@@ -1108,11 +1108,11 @@ test('Explorer applies a new PWA version automatically after active editing ends
       Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: sw });
       const realFetch = window.fetch.bind(window);
       window.fetch = (input, init) => String(input).startsWith('./VERSION')
-        ? Promise.resolve(new Response('20261219pwa277', { status: 200 }))
+        ? Promise.resolve(new Response('20261219pwa278', { status: 200 }))
         : realFetch(input, init);
       window.__emitNewController = () => {
-        sessionStorage.setItem('__fake_sw_version', '20261219pwa277');
-        sw.controller = { scriptURL: location.origin + '/sw.js?v=20261219pwa277' };
+        sessionStorage.setItem('__fake_sw_version', '20261219pwa278');
+        sw.controller = { scriptURL: location.origin + '/sw.js?v=20261219pwa278' };
         (listeners.controllerchange || []).slice().forEach(fn => fn());
       };
     });
@@ -1135,10 +1135,11 @@ test('Explorer applies a new PWA version automatically after active editing ends
     await page.locator('#update-safety-input').evaluate(input => input.blur());
     await page.evaluate(() => document.dispatchEvent(new Event('focusout', { bubbles: true })));
     await navigation;
+    await page.waitForFunction(() => window.MufassirPWA && window.MufassirPWA.version === '20261219pwa278');
     await page.waitForFunction(() => performance.getEntriesByType('navigation')[0]?.type === 'reload');
     assert.equal(await page.evaluate(() => localStorage.getItem('update-test-preserve')), 'yes', 'local user data survives the automatic reload');
     assert.equal(await page.locator('.mf-update-notice').count(), 0, 'no update prompt is shown');
-    assert.equal(await page.evaluate(() => window.MufassirPWA.version), '20261219pwa277');
+    assert.equal(await page.evaluate(() => window.MufassirPWA.version), '20261219pwa278');
     await browser.close();
   } finally {
     try { await browser.close(); } catch (error) {}
