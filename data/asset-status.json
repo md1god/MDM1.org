@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-19T16:46:09Z",
+  "generated_at": "2026-12-19T21:00:41Z",
   "note": "قراءة فقط: لا تعديل ولا نشر. يجمعها workflow بصلاحية قراءة ويقرأها المكتب من هذا الملف.",
   "repos": [
     {
@@ -8,25 +8,25 @@
       "archived": false,
       "default_branch": "main",
       "open_issues_count": 1,
-      "pushed_at": "2026-12-19T16:44:40Z",
+      "pushed_at": "2026-12-19T20:41:13Z",
       "runs": [
         {
-          "name": "🛡️ Auto-fix alerts and failures",
-          "status": "completed",
-          "conclusion": "skipped",
-          "created_at": "2026-12-19T16:45:28Z"
-        },
-        {
-          "name": "Workflow YAML check",
+          "name": "Explorer UI and regression tests",
           "status": "completed",
           "conclusion": "success",
-          "created_at": "2026-12-19T16:44:51Z"
+          "created_at": "2026-12-19T20:41:16Z"
         },
         {
           "name": "Repo security tests",
           "status": "completed",
           "conclusion": "success",
-          "created_at": "2026-12-19T16:44:51Z"
+          "created_at": "2026-12-19T20:41:16Z"
+        },
+        {
+          "name": "🚀 Deploy to GitHub Pages",
+          "status": "completed",
+          "conclusion": "success",
+          "created_at": "2026-12-19T20:41:15Z"
         }
       ]
     },
@@ -35,26 +35,26 @@
       "label": "MD-automation",
       "archived": false,
       "default_branch": "main",
-      "open_issues_count": 0,
-      "pushed_at": "2026-12-19T15:42:23Z",
+      "open_issues_count": 5,
+      "pushed_at": "2026-12-19T20:12:25Z",
       "runs": [
+        {
+          "name": "mdm1.org watcher (Telegram)",
+          "status": "completed",
+          "conclusion": "success",
+          "created_at": "2026-12-19T20:39:20Z"
+        },
         {
           "name": "Publish",
           "status": "completed",
           "conclusion": "success",
-          "created_at": "2026-12-19T16:06:53Z"
+          "created_at": "2026-12-19T20:38:28Z"
         },
         {
           "name": "Master Pipeline",
           "status": "completed",
           "conclusion": "success",
-          "created_at": "2026-12-19T16:06:18Z"
-        },
-        {
-          "name": "Auto merge ready pull requests",
-          "status": "completed",
-          "conclusion": "success",
-          "created_at": "2026-12-19T15:53:32Z"
+          "created_at": "2026-12-19T20:37:45Z"
         }
       ]
     },
@@ -67,6 +67,12 @@
       "pushed_at": "2026-12-19T05:33:23Z",
       "runs": [
         {
+          "name": "Watchdog",
+          "status": "completed",
+          "conclusion": "success",
+          "created_at": "2026-12-19T18:01:13Z"
+        },
+        {
           "name": "Content Check",
           "status": "completed",
           "conclusion": "success",
@@ -77,12 +83,6 @@
           "status": "completed",
           "conclusion": "success",
           "created_at": "2026-12-19T13:46:58Z"
-        },
-        {
-          "name": "Watchdog",
-          "status": "completed",
-          "conclusion": "success",
-          "created_at": "2026-12-19T07:22:05Z"
         }
       ]
     }
