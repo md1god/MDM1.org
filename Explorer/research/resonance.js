@@ -231,7 +231,21 @@
   }
 
   /* ---------- screen ---------- */
-  var stopCurrent = null, sharedCtx = null;
+
+  function renderIntervalMs(coarsePointer) { return coarsePointer ? 1000 / 24 : 1000 / 30; }
+  function grainCountFor(coarsePointer) { return coarsePointer ? 360 : 620; }
+  function sampleGrid(grid, columns, rows, x, y) {
+    if (!grid || columns < 1 || rows < 1) return 0;
+    var gx = Math.max(0, Math.min(columns, Number(x) * columns));
+    var gy = Math.max(0, Math.min(rows, Number(y) * rows));
+    var x0 = Math.floor(gx), y0 = Math.floor(gy);
+    var x1 = Math.min(columns, x0 + 1), y1 = Math.min(rows, y0 + 1);
+    var tx = gx - x0, ty = gy - y0, stride = columns + 1;
+    var a = grid[y0 * stride + x0], b = grid[y0 * stride + x1];
+    var c = grid[y1 * stride + x0], d = grid[y1 * stride + x1];
+    return (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty;
+  }
+\n  var stopCurrent = null, sharedCtx = null;
   function audioContext() { if (!sharedCtx || sharedCtx.state === 'closed') sharedCtx = new (root.AudioContext || root.webkitAudioContext)(); return sharedCtx; }
   function stop() { if (stopCurrent) stopCurrent(); stopCurrent = null; }
   var RUNS_KEY = 'mufassir.resonance.runs';
@@ -256,6 +270,8 @@
     var $ = function (id) { return content.querySelector('#' + id); };
     var canvas = $('rsCanvas'), g = canvas.getContext('2d'), audio = $('rsAudio');
     var W = canvas.width, H = canvas.height, closed = false, frameId = 0;
+    var coarsePointer = !!((root.matchMedia && root.matchMedia('(pointer: coarse)').matches) || (root.innerWidth && root.innerWidth < 700));
+    var frameInterval = renderIntervalMs(coarsePointer), lastFrameAt = 0;
     var usingPlayer = false, ctx = null, analyser = null, node = null, stream = null, fileUrl = null, fileNode = null;
     var frames = [], label = '', started = 0, tick = 0, last = null, fluxHist = [], lastOnset = -1, peak = 0.05, prevSpec = null, lastSummary = null, loopErrorShown = false;
     var wave = null, spec = null, db = null, f0 = 0, fm = null, level = 0, cent = 0;
@@ -263,11 +279,15 @@
 
     function ensure() {
       if (!ctx) { ctx = audioContext(); analyser = ctx.createAnalyser(); analyser.fftSize = 4096; analyser.smoothingTimeConstant = 0.3; wave = new Float32Array(analyser.fftSize); spec = new Uint8Array(analyser.frequencyBinCount); db = new Float32Array(analyser.frequencyBinCount); }
-      if (ctx.state === 'suspended') ctx.resume();
+      if (ctx.state === 'suspended') { var resumed = ctx.resume(); if (resumed && resumed.catch) resumed.catch(function () {}); }
     }
     function detach() { if (node) { try { if (node.__elementSource) node.disconnect(analyser); else node.disconnect(); } catch (e) {} node = null; } if (stream && stream.__ownTracks) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
     function begin(text) { frames = []; started = 0; last = null; fluxHist = []; lastOnset = -1; prevSpec = null; label = text || ''; lastSummary = null; $('rsAgentOut').textContent = ''; g.fillStyle = '#030303'; g.fillRect(0, 0, W, H); }
-    function attachStream(s, own, text, fromPlayer) { ensure(); detach(); begin(text); usingPlayer = !!fromPlayer; stream = s; if (own) stream.__ownTracks = true; node = ctx.createMediaStreamSource(stream); node.connect(analyser); }
+    function attachStream(s, own, text, fromPlayer) {
+      ensure(); detach(); begin(text); usingPlayer = !!fromPlayer; stream = s;
+      if (own) stream.__ownTracks = true;
+      node = ctx.createMediaStreamSource(stream); node.connect(analyser); requestLoop();
+    }
 
     /* the tap on the persistent recitation player never reroutes its sound: captureStream copies it */
     var playerTap = { el: null, node: null };   // reuse the same source across stop/restart taps
@@ -285,26 +305,31 @@
         $('rsLive').textContent = 'بانتظار بدء التلاوة… سيبدأ التحليل تلقائياً عند التشغيل.';
         return false;
       }
+      if (playerTap.el === el && playerTap.node) {
+        ensure(); detach(); begin(label); usingPlayer = true;
+        playerTap.node.connect(analyser); node = playerTap.node; requestLoop();
+        return true;
+      }
       var cap = el.captureStream || el.mozCaptureStream;
       if (cap && !el.__resSource) {
-        /* captureStream copies the sound and never reroutes it, so the recitation cannot be muted by this tap.
-           Some mobile browsers expose captureStream but return a stream without audio tracks; then fall
-           through to the element source instead of refusing to analyse. */
-        try { var s = cap.call(el); if (s && s.getAudioTracks().length) { attachStream(s, false, label, true); playerTap = { el: el, node: node }; return true; } } catch (e) { /* fall through */ }
-      }
-      if (playerTap.el === el && playerTap.node) {
-        /* Restart after «إيقاف»: reconnect the existing source instead of capturing again
-           (a second captureStream on some mobile browsers yields a stream with no tracks). */
-        ensure(); detach(); begin(label); usingPlayer = true;
-        playerTap.node.connect(analyser); node = playerTap.node;
-        return true;
+        /* Reuse the same live captured stream across visualizer mounts. Repeated captureStream()
+           calls are unreliable on some mobile browsers, especially after changing the media source. */
+        try {
+          var cached = el.__rsCaptureStream;
+          var live = cached && cached.getAudioTracks && cached.getAudioTracks().some(function (track) { return track.readyState === 'live'; });
+          var s = live ? cached : cap.call(el);
+          if (s && s.getAudioTracks().some(function (track) { return track.readyState === 'live'; })) {
+            el.__rsCaptureStream = s;
+            attachStream(s, false, label, true); playerTap = { el: el, node: node }; return true;
+          }
+        } catch (e) { /* fall through to the media-element source */ }
       }
       if (clean) {
         try {
           ensure(); detach(); begin(label); usingPlayer = true;
           var src = el.__resSource;
           if (!src) { src = el.__resSource = ctx.createMediaElementSource(el); src.__elementSource = true; src.connect(ctx.destination); }
-          src.connect(analyser); node = src; stream = null; playerTap = { el: el, node: src }; return true;
+          src.connect(analyser); node = src; stream = null; playerTap = { el: el, node: src }; requestLoop(); return true;
         } catch (e) { /* fall through */ }
       }
       $('rsLive').textContent = 'مصدر هذه التلاوة لا يسمح للمتصفح بتحليل صوتها مباشرة. اضغط «الميكروفون» وشغّل التلاوة بصوت مسموع، أو اختر «ملف صوتي».';
@@ -335,8 +360,19 @@
     /* Sand: every grain feels the REAL spectrum. Band energies (not a chosen shape) weight a mix of plate modes;
        grains hop toward quieter places, so they gather where the actual sound leaves still lines. Colour = current letter. */
     var BANDS = 14, grains = [], bubbles = [], bandE = new Float32Array(BANDS), i0;
-    for (i0 = 0; i0 < 1400; i0++) grains.push({ x: Math.random(), y: Math.random(), o: (Math.random() - 0.5) * 36 });
-    function plateMix(x, y) { var a = 0; for (var i = 0; i < BANDS; i++) if (bandE[i] > 0.02) a += bandE[i] * plate(x, y, MODES[i * 3 % MODES.length]); return a; }
+    var FIELD_COLS = 32, FIELD_ROWS = 16, fieldGrid = new Float32Array((FIELD_COLS + 1) * (FIELD_ROWS + 1));
+    for (i0 = 0; i0 < grainCountFor(coarsePointer); i0++) grains.push({
+      x: Math.random(), y: Math.random(), o: (Math.random() - 0.5) * 36, phase: Math.random() * 6.2832
+    });
+    function buildFieldGrid() {
+      var stride = FIELD_COLS + 1, p = 0;
+      for (var y = 0; y <= FIELD_ROWS; y++) for (var x = 0; x <= FIELD_COLS; x++) {
+        var px = x / FIELD_COLS, py = y / FIELD_ROWS, value = 0;
+        for (var i = 0; i < BANDS; i++) if (bandE[i] > 0.02) value += bandE[i] * plate(px, py, MODES[i * 3 % MODES.length]);
+        fieldGrid[p++] = value;
+      }
+    }
+    function fieldAt(x, y) { return Math.abs(sampleGrid(fieldGrid, FIELD_COLS, FIELD_ROWS, x, y)); }
     function bandEnergies() {
       var width = ctx.sampleRate / analyser.fftSize;
       for (var i = 0; i < BANDS; i++) {
@@ -346,19 +382,24 @@
       }
     }
     function grainHue(rec, g1) { var h = rec.letter ? letterHue(rec.letter) : -1; if (h < 0) return (Math.min(300, rec.cent / 8) + g1.o * 3 + 720) % 360; return (h + g1.o + 360) % 360; }
-    function drawCym(rec) {
+    function drawCym(rec, dtScale) {
       g.fillStyle = 'rgba(3,3,3,0.22)'; g.fillRect(0, 0, W, H);
-      bandEnergies();
-      var lv = Math.min(1, level * 1.5), n = grains.length, start = (tick * 350) % n;
+      if (tick % 4 === 0) { bandEnergies(); buildFieldGrid(); }
+      var lv = Math.min(1, level * 1.5), n = grains.length, start = tick % n;
+      var currentHue = rec.letter ? letterHue(rec.letter) : -1;
       for (var q = 0; q < n; q++) {
         var gr = grains[q];
         if ((q + start) % 3 === 0) {
-          var a0 = Math.abs(plateMix(gr.x, gr.y)), step = 0.003 + a0 * lv * 0.06;
-          var nx = gr.x + (Math.random() - 0.5) * step, ny = gr.y + (Math.random() - 0.5) * step * 1.4;
-          if (nx >= 0 && nx <= 1 && ny >= 0 && ny <= 1 && (Math.abs(plateMix(nx, ny)) <= a0 || Math.random() < 0.08 * lv)) { gr.x = nx; gr.y = ny; }
-          else if (lv > 0.5 && Math.random() < 0.02) { gr.x = Math.random(); gr.y = Math.random(); }
+          var a0 = fieldAt(gr.x, gr.y), step = (0.0025 + a0 * lv * 0.045) * dtScale;
+          /* Deterministic, time-based drift avoids frame-to-frame random jitter. */
+          var phase = gr.phase + tick * 0.055;
+          var nx = gr.x + Math.sin(phase) * step, ny = gr.y + Math.cos(phase * 0.83) * step * 1.25;
+          if (nx >= 0 && nx <= 1 && ny >= 0 && ny <= 1 &&
+              (fieldAt(nx, ny) <= a0 || Math.sin(phase + 1.7) > 0.88 - 0.08 * lv)) {
+            gr.x = nx; gr.y = ny;
+          }
         }
-        if (rec.letter) drawMark(g, rec.letter, gr.x * W, gr.y * H, 2.6 + lv * 1.2, 0.95);
+        if (currentHue >= 0) drawMark(g, rec.letter, gr.x * W, gr.y * H, 2.6 + lv * 1.2, 0.95);
         else { g.fillStyle = 'hsla(' + grainHue(rec, gr) + ',90%,' + (55 + lv * 15) + '%,0.9)'; g.fillRect(gr.x * W, gr.y * H, 2.2, 2.2); }
       }
     }
@@ -373,12 +414,12 @@
       }
     }
     var flashes = [];
-    function drawSono(rec) {
+    function drawSono(rec, dtScale) {
       g.fillStyle = 'rgba(3,3,3,0.2)'; g.fillRect(0, 0, W, H);
-      if (level > 0.03) spawn(rec, 1 + Math.round(level * 3), false);
+      if (level > 0.03) spawn(rec, Math.max(1, Math.round((1 + Math.round(level * 3)) * dtScale)), false);
       if (rec.onset) { spawn(rec, 14, true); flashes.push({ x: W * (0.15 + 0.7 * Math.min(1, rec.cent / 3500)), y: H * 0.55, a: 1, hue: rec.letter && letterHue(rec.letter) >= 0 ? letterHue(rec.letter) : 45 }); }
       for (var i = bubbles.length - 1; i >= 0; i--) {
-        var b = bubbles[i]; b.ph += b.w; b.y -= b.vy * (0.6 + level * 1.4); b.x += Math.sin(b.ph) * (0.6 + level * 2); b.life -= 0.006;
+        var b = bubbles[i]; b.ph += b.w * dtScale; b.y -= b.vy * (0.6 + level * 1.4) * dtScale; b.x += Math.sin(b.ph) * (0.6 + level * 2) * dtScale; b.life -= 0.006 * dtScale;
         if (b.life <= 0 || b.y < -10) { bubbles.splice(i, 1); continue; }
         var rr = b.r * (1 + 0.25 * Math.sin(b.ph * 3) * (0.3 + level));
         if (b.letter) drawMark(g, b.letter, b.x, b.y, Math.max(9, rr * 1.15), Math.min(1, b.life * 1.1), true);
@@ -388,39 +429,82 @@
       for (var j = flashes.length - 1; j >= 0; j--) {
         var f = flashes[j], gl = g.createRadialGradient(f.x, f.y, 0, f.x, f.y, 30 + (1 - f.a) * 110);
         gl.addColorStop(0, 'hsla(' + f.hue + ',100%,90%,' + f.a + ')'); gl.addColorStop(1, 'hsla(' + f.hue + ',100%,60%,0)');
-        g.fillStyle = gl; g.fillRect(f.x - 150, f.y - 150, 300, 300); f.a *= 0.86; if (f.a < 0.03) flashes.splice(j, 1);
+        g.fillStyle = gl; g.fillRect(f.x - 150, f.y - 150, 300, 300); f.a *= Math.pow(0.86, dtScale); if (f.a < 0.03) flashes.splice(j, 1);
       }
     }
-    function loop() {
-      if (closed) return;
+    function requestLoop() {
+      if (!closed && node && !frameId && !(root.document && root.document.hidden)) frameId = root.requestAnimationFrame(loop);
+    }
+    function loop(now) {
+      frameId = 0;
+      if (closed || !node) return;
       if (!canvas.isConnected) { stop(); return; }
+      if (root.document && root.document.hidden) return;
+      var stamp = Number(now) || Date.now();
+      if (lastFrameAt && stamp - lastFrameAt < frameInterval - 1) { requestLoop(); return; }
+      var dtScale = lastFrameAt ? Math.max(0.5, Math.min(3, (stamp - lastFrameAt) / 16.667)) : 1;
+      lastFrameAt = stamp;
       try {
         if (analyser && node) {
           if (!started) started = ctx.currentTime; tick++;
           var rec = measureFrame(ctx.currentTime - started);
-          if (cym) drawCym(rec); else drawSono(rec);
+          if (cym) drawCym(rec, dtScale); else drawSono(rec, dtScale);
           last = rec;
           if (tick % 6 === 0) $('rsLive').textContent = 'نغمة ' + (f0 ? Math.round(f0) + ' هرتز' : '—') + (fm ? ' · F1 ' + fm.f1 + ' · F2 ' + fm.f2 : '') + ' · شدة ' + Math.round(level * 100) + '٪' + (frames.length > 40 && frames.every(function (f) { return f.level === 0; }) ? ' — لا صوت يصل للتحليل (قد يمنع الخادم التقاط البث).' : '');
         }
       } catch (e) {
-        /* one bad frame (letter lookup, canvas, audio quirks) must never kill the whole animation */
         if (!loopErrorShown) { loopErrorShown = true; $('rsLive').textContent = 'تعذّر تحليل إطار صوتي: ' + (e && e.message || e); }
       }
-      frameId = root.requestAnimationFrame(loop);
+      requestLoop();
     }
     function finish() {
       if (!node) return;
-      detach(); audio.pause();
+      detach();
+      if (frameId) root.cancelAnimationFrame(frameId);
+      frameId = 0; lastFrameAt = 0;
+      audio.pause();
       var s = analyzeRun(frames); lastSummary = s;
       $('rsReport').textContent = describe(s);
       if (s) saveRun({ at: Date.now(), kind: kind, label: label, summary: s });
     }
+    var playerEl = opts.playerElement && opts.playerElement();
+    var observedPlayerSrc = playerEl ? (playerEl.currentSrc || playerEl.src || '') : '';
+    function playerLabel() { return (opts.playerLabel && opts.playerLabel()) || 'التلاوة الجارية'; }
+    function playerLoadStart() {
+      if (!playerEl) return;
+      var src = playerEl.currentSrc || playerEl.src || '';
+      if (src !== observedPlayerSrc) {
+        observedPlayerSrc = src;
+        if (node && usingPlayer) begin(playerLabel());
+      }
+    }
+    function playerPlaying() {
+      if (closed) return;
+      playerLoadStart();
+      if (node && usingPlayer) { label = playerLabel(); requestLoop(); }
+      else if (!node) tapPlayer();
+    }
+    if (playerEl) {
+      playerEl.addEventListener('loadstart', playerLoadStart);
+      playerEl.addEventListener('emptied', playerLoadStart);
+      playerEl.addEventListener('playing', playerPlaying);
+    }
+    function onVisibilityChange() {
+      if (root.document && root.document.hidden) {
+        if (frameId) root.cancelAnimationFrame(frameId);
+        frameId = 0;
+      } else requestLoop();
+    }
+    if (root.document) root.document.addEventListener('visibilitychange', onVisibilityChange);
+
     $('rsStop').addEventListener('click', finish);
     $('rsTapPlayer').addEventListener('click', tapPlayer);
     var reciteBtn = $('rsRecite');
     if (reciteBtn) reciteBtn.addEventListener('click', function () {
       if (opts.playRecitation) opts.playRecitation(Number($('rsSurah').value), $('rsStyle').value);
-      var tries = 0; (function retry() { if (closed || node) return; if (tapPlayer() || ++tries > 20) return; setTimeout(retry, 500); })();
+      if (node && usingPlayer) begin(playerLabel());
+      else if (node) detach();
+      var tries = 0; (function retry() { if (closed || (node && usingPlayer)) return; if (node) detach(); if (tapPlayer() || ++tries > 20) return; setTimeout(retry, 500); })();
     });
     $('rsMic').addEventListener('click', async function () {
       try { var got = await root.navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); if (closed) { got.getTracks().forEach(function (t) { t.stop(); }); return; } attachStream(got, true, 'ميكروفون'); }
@@ -466,11 +550,22 @@
       catch (e) { var why = e && e.errors && e.errors.length ? e.errors.slice(0, 4).map(function (x) { return '– ' + (x.model ? x.provider + ' / ' + x.model : x.provider) + ': ' + (x.friendly || x.error); }).join('\n') : (e && e.message) || ''; out.textContent = 'تعذّر على كل النماذج المتصلة الرد الآن، فهذه قراءة محلية بدلها:\n' + (why ? why + '\n' : '') + '\n' + local; }
       btn.disabled = false;
     });
-    stopCurrent = function () { closed = true; detach(); root.cancelAnimationFrame(frameId); try { audio.pause(); } catch (e) {} if (fileUrl) URL.revokeObjectURL(fileUrl); };
-    loop();
+    stopCurrent = function () {
+      closed = true; detach();
+      if (frameId) root.cancelAnimationFrame(frameId);
+      frameId = 0;
+      if (playerEl) {
+        playerEl.removeEventListener('loadstart', playerLoadStart);
+        playerEl.removeEventListener('emptied', playerLoadStart);
+        playerEl.removeEventListener('playing', playerPlaying);
+      }
+      if (root.document) root.document.removeEventListener('visibilitychange', onVisibilityChange);
+      try { audio.pause(); } catch (e) {}
+      if (fileUrl) URL.revokeObjectURL(fileUrl);
+    };
   }
 
-  return { alignLetter: alignLetter, LETTERS: LETTERS, buildLetterTimeline: buildLetterTimeline, letterAtFraction: letterAtFraction, letterHue: letterHue, letterColor: letterColor, letterSymbol: letterSymbol, normalizeLetters: normalizeLetters, mount: mount, stop: stop, modeFor: modeFor, plate: plate, pitch: pitch, formants: formants, analyzeRun: analyzeRun, describe: describe, buildPrompt: buildPrompt, AGENT_SYSTEM: AGENT_SYSTEM,
+  return { alignLetter: alignLetter, LETTERS: LETTERS, buildLetterTimeline: buildLetterTimeline, letterAtFraction: letterAtFraction, letterHue: letterHue, letterColor: letterColor, letterSymbol: letterSymbol, normalizeLetters: normalizeLetters, mount: mount, stop: stop, modeFor: modeFor, plate: plate, pitch: pitch, formants: formants, analyzeRun: analyzeRun, describe: describe, buildPrompt: buildPrompt, AGENT_SYSTEM: AGENT_SYSTEM, renderIntervalMs: renderIntervalMs, grainCountFor: grainCountFor, sampleGrid: sampleGrid,
     /* back-compat for older callers/tests */
     summarize: function (samples, flashes) { var v = (samples || []).filter(function (s) { return s.level > 0.02 && s.hz > 0; }); if (v.length < 10) return null; var hz = v.map(function (s) { return s.hz; }).sort(function (a, b) { return a - b; }); return { samples: v.length, median: Math.round(hz[Math.floor(hz.length / 2)]), low: Math.round(hz[Math.floor(hz.length * 0.1)]), high: Math.round(hz[Math.floor(hz.length * 0.9)]), level: Math.round(v.reduce(function (t, s) { return t + s.level; }, 0) / v.length * 100), silence: Math.round((samples.length - v.length) / samples.length * 100), flashes: flashes || 0 }; },
     report: function (kind, now) { if (!now) return describe(null); return 'وسيط التردد الغالب ' + now.median + ' هرتز، ومعظمه بين ' + now.low + ' و' + now.high + '.\nهذه قياسات للأداء الصوتي والمسجل، وليست معنى للآيات ولا تفسيراً.'; } };
