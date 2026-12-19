@@ -1131,9 +1131,8 @@ test('Explorer applies a new PWA version automatically after active editing ends
     });
     await page.waitForTimeout(300);
     assert.equal(mainNavigations, 1, 'the app must not reload while the user is editing');
-    const navigation = page.waitForEvent('framenavigated', { timeout: 10000 });
+    const navigation = page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 10000 });
     await page.locator('#update-safety-input').evaluate(input => input.blur());
-    await page.evaluate(() => document.dispatchEvent(new Event('focusout', { bubbles: true })));
     await navigation;
     await page.waitForFunction(() => window.MufassirPWA && window.MufassirPWA.version === '20261219pwa278');
     await page.waitForFunction(() => performance.getEntriesByType('navigation')[0]?.type === 'reload');
