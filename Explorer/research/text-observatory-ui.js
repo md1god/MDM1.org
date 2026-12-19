@@ -16,10 +16,10 @@
     if (!host || !O) throw new Error('Text observatory UI needs a host and engine.');
     var words = O.topWords(corpus, { limit: 100, minLength: 2 });
     var phrases = O.repeatedPhrases(corpus, { minWords: 2, maxWords: 4, minAyahs: 2, minSurahs: 2, limit: 100 });
-    var lastRelations = null, lastStructural = null;
+    var lastRelations = null, lastStructural = null, lastPermutation = null, lastPermutationPlan = null, permutationRuns = Object.create(null);
     function notify() {
       if (typeof callbacks.onResults === 'function') callbacks.onResults({
-        termRelations: lastRelations, structuralPatterns: lastStructural
+        termRelations: lastRelations, structuralPatterns: lastStructural, permutation: lastPermutation, permutationPlan: lastPermutationPlan, permutationRuns: permutationRuns
       });
     }
     function wordRows(items) {
@@ -52,6 +52,12 @@
       '<p id="obsPhraseCount" class="mf-muted" aria-live="polite"></p><div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>العبارة المطبّعة</th><th>التكرار</th><th>الآيات</th><th>السور</th><th>نماذج مراجع</th><th>استكشاف</th></tr></thead><tbody id="obsPhraseRows"></tbody></table></div></div>' +
       '<div class="mf-card"><h3>العلاقات اللفظية داخل الآية</h3><p class="mf-muted">يقارن المحرك التشارك المرصود بنموذج فوق هندسي، ويصحح تعدد المقارنات بطريقة Benjamini-Hochberg. p-value وq-value مؤشرات استكشافية لا تثبت علاقة دلالية أو سببية أو قصدية.</p>' +
       '<label>الحد الأدنى للآيات المشتركة<select id="obsRelationMin"><option value="2">آيتان</option><option value="3">3 آيات</option><option value="5">5 آيات</option><option value="10">10 آيات</option></select></label><div class="mf-row-actions"><button class="mf-btn primary" id="obsRelationsRun" type="button" data-no-guard="true">احسب العلاقات اللفظية</button></div><div id="obsRelationsOut" class="mf-muted" aria-live="polite">لم يبدأ تحليل العلاقات بعد.</div></div>' +
+      '<div class="mf-card"><h3>اختبار التبديل بهوامش ثابتة</h3><p class="mf-muted">حدد المفردات والفرضية قبل التشغيل. يبدل الاختبار وجود المفردات بين الآيات مع الحفاظ على عدد المفردات المحددة في كل آية وعدد الآيات لكل مفردة. هذا نموذج صفري مستقل عن الاختبار فوق الهندسي السابق.</p>' +
+      '<label>المفردات المحددة مسبقاً (افصل بينها بفواصل)<input id="obsPermTerms" type="text" maxlength="500" placeholder="الله، الرحمن، الرحيم" /></label>' +
+      '<label>الفرضية قبل التشغيل<input id="obsPermHypothesis" type="text" maxlength="500" placeholder="هل يزيد التشارك بين هذه المفردات على المتوقع؟" /></label>' +
+      '<label>النموذج الصفري<select id="obsPermModel"><option value="fixed">هوامش الآية والمفردة ثابتة بدقة</option><option value="length">تبديل داخل فئات طول الآية</option></select></label>' +
+      '<div class="mf-observe-filters"><label>عدد التبديلات (99–5000)<input id="obsPermRuns" type="number" min="99" max="5000" step="100" value="499" /></label><label>البذرة<input id="obsPermSeed" type="text" maxlength="40" value="20261219" /></label></div>' +
+      '<div class="mf-row-actions"><button class="mf-btn primary" id="obsPermutationRun" type="button" data-no-guard="true">سجل الخطة وشغل الاختبار</button></div><div id="obsPermutationOut" class="mf-muted" aria-live="polite">لم تسجل خطة أو تشغل اختبار التبديل بعد.</div></div>' +
       '<div class="mf-card"><h3>الأنماط الموضعية للعبارات</h3><p class="mf-muted">يصنف مواضع تكرار العبارة إلى افتتاح ووسط وختام وفق حد نسبي معلن. هذا وصف لمواضع الورود ولا يثبت تناظراً أو بنية حلقية.</p>' +
       '<div class="mf-observe-filters"><label>الحد الأدنى للآيات<input id="obsStructuralAyahs" type="number" min="2" max="6236" value="3" /></label><label>الحد الأدنى للسور<input id="obsStructuralSurahs" type="number" min="1" max="114" value="2" /></label></div><div class="mf-row-actions"><button class="mf-btn primary" id="obsStructuralRun" type="button" data-no-guard="true">حلل الأنماط الموضعية</button></div><div id="obsStructuralOut" class="mf-muted" aria-live="polite">لم يبدأ تحليل المواضع بعد.</div></div>';
     function paintWordRows() {
@@ -86,6 +92,75 @@
           '</tbody></table></div><p class="mf-muted">' + esc(lastRelations.note) + '</p>';
         notify();
       } catch (error) { out.textContent = 'تعذر حساب العلاقات: ' + (error.message || String(error)); }
+      finally { button.disabled = false; }
+    });
+    host.querySelector('#obsPermutationRun').addEventListener('click', async function () {
+      var button = host.querySelector('#obsPermutationRun'), out = host.querySelector('#obsPermutationOut');
+      var rawTerms = host.querySelector('#obsPermTerms').value.split(/[،,]/).map(function (x) { return x.trim(); }).filter(Boolean);
+      var hypothesis = host.querySelector('#obsPermHypothesis').value.trim();
+      var permutations = Number(host.querySelector('#obsPermRuns').value);
+      var seed = host.querySelector('#obsPermSeed').value.trim();
+      var selectedTerms = [], invalidTerm = false;
+      rawTerms.forEach(function (term) {
+        var tokens = O.tokenize(term);
+        if (tokens.length !== 1) invalidTerm = true;
+        else selectedTerms.push(tokens[0]);
+      });
+      if (invalidTerm) { out.textContent = 'يجب إدخال كل مفردة منفردة دون عبارات متعددة الكلمات.'; return; }
+      if (selectedTerms.length < 2 || selectedTerms.length > 40) { out.textContent = 'حدد من مفردتين إلى 40 مفردة قبل التشغيل.'; return; }
+      if (new Set(selectedTerms).size !== selectedTerms.length) { out.textContent = 'توجد مفردة مكررة في القائمة؛ احذف التكرار قبل التشغيل.'; return; }
+      if (!hypothesis) { out.textContent = 'اكتب الفرضية قبل التشغيل حتى تسجل ضمن خطة التحليل.'; return; }
+      if (!Number.isInteger(permutations) || permutations < 99 || permutations > 5000) { out.textContent = 'عدد التبديلات يجب أن يكون بين 99 و5000.'; return; }
+      if (!seed) { out.textContent = 'أدخل بذرة ثابتة لإعادة التجربة.'; return; }
+      var model = host.querySelector('#obsPermModel').value;
+      lastPermutationPlan = { hypothesis: hypothesis, selectedTerms: selectedTerms.slice(), permutations: permutations,
+        seed: seed, recordedAt: new Date().toISOString(), algorithm: model === 'length' ? 'length-stratified-term-presence-shuffle' : 'text-observatory-fixed-margin-switch-v1', nullModel: model };
+      notify();
+      button.disabled = true;
+      out.textContent = 'سجلت خطة التحليل قبل التشغيل: ' + JSON.stringify(lastPermutationPlan) + ' — جار تحميل محرك التبديل…';
+      try {
+        if (typeof callbacks.loadPermutation !== 'function') throw new Error('محمل محرك التبديل غير متاح.');
+        var P = await callbacks.loadPermutation();
+        if (!P || typeof P.run !== 'function') throw new Error('محرك التبديل غير متاح.');
+        var runTest = model === 'length' ? P.runLengthStratified : P.run;
+        if (typeof runTest !== 'function') throw new Error('النموذج الصفري المختار غير متاح.');
+        var result = runTest(corpus, { selectedTerms: selectedTerms, hypothesis: hypothesis,
+          permutations: permutations, seed: seed, minLength: 1, maxTerms: selectedTerms.length });
+        if (!result.ok) throw new Error(result.reason === 'selected_terms_not_found'
+          ? 'مفردات غير موجودة بعد التطبيع: ' + result.missingTerms.join('، ')
+          : 'البيانات غير كافية للاختبار.');
+        lastPermutation = result;
+        permutationRuns[model] = { plan: lastPermutationPlan, result: result };
+        out.innerHTML = '<p>النموذج الصفري: ' + (result.nullModel === 'length-stratified-term-presence-shuffle' ? 'تبديل داخل فئات طول الآية' : 'هوامش ثابتة') + ' · المفردات: ' + result.candidateTermCount +
+          ' · الأزواج المختبرة: ' + result.testedPairCount + ' · التبديلات: ' + result.parameters.permutations +
+          ' · البذرة: ' + esc(String(result.parameters.seed)) + '.</p>' +
+          '<p>التبديلات المقبولة: ' + (result.diagnostics.acceptedSwaps == null ? 'غير منطبق' : result.diagnostics.acceptedSwaps) + ' من ' + (result.diagnostics.attemptedSwaps == null ? 'غير منطبق' : result.diagnostics.attemptedSwaps) +
+          ' · حفظ هوامش الآيات: ' + (result.diagnostics.rowMarginsPreserved == null ? 'غير محفوظة في هذا النموذج' : result.diagnostics.rowMarginsPreserved) + ' · حفظ هوامش المفردات: ' + (result.diagnostics.columnMarginsPreserved == null ? result.diagnostics.termFrequenciesWithinLengthStrataPreserved : result.diagnostics.columnMarginsPreserved) + ' · اتساق العدادات: ' + (result.diagnostics.pairCountsConsistent == null ? 'غير منطبق' : result.diagnostics.pairCountsConsistent) + '.</p>' +
+          (result.diagnostics.mixingWarning ? '<p class="mf-warn">تحذير: حركة سلسلة التبديل محدودة في هذه الجولة؛ زد عدد الخطوات وأعد التجربة ببذرة مستقلة.</p>' : '') +
+          '<div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>المفردة الأولى</th><th>الثانية</th><th>المشترك المرصود</th><th>متوسط الصفر</th><th>حجم الأثر</th><th>فاصل الأثر 95%</th><th>p تجريبية</th><th>q مصححة</th></tr></thead><tbody>' +
+          result.results.map(function (x) { return '<tr><td>' + esc(x.left) + '</td><td>' + esc(x.right) + '</td><td>' + x.observedSharedAyahs +
+            '</td><td>' + x.nullMean + '</td><td>' + x.effect + '</td><td>' + x.effectInterval95[0] + ' إلى ' + x.effectInterval95[1] +
+            '</td><td>' + x.empiricalPValue.toExponential(3) + '</td><td>' + x.qValue.toExponential(3) + '</td></tr>'; }).join('') +
+          '</tbody></table></div><p class="mf-muted">' + esc(result.note) + '</p>';
+        if (permutationRuns.fixed && permutationRuns.length) {
+          var fixedPlan = permutationRuns.fixed.plan, lengthPlan = permutationRuns.length.plan;
+          var samePlan = fixedPlan.hypothesis === lengthPlan.hypothesis &&
+            fixedPlan.permutations === lengthPlan.permutations && String(fixedPlan.seed) === String(lengthPlan.seed) &&
+            JSON.stringify(fixedPlan.selectedTerms) === JSON.stringify(lengthPlan.selectedTerms);
+          if (!samePlan) {
+            out.innerHTML += '<p class="mf-warn">تم تشغيل النموذجين بخطط مختلفة؛ لا تعرض مقارنة مباشرة. أعد تشغيلهما بالمفردات والفرضية والبذرة وعدد التبديلات نفسها.</p>';
+          } else {
+            var fixedMap = Object.create(null), lengthMap = Object.create(null);
+            permutationRuns.fixed.result.results.forEach(function (x) { fixedMap[x.left + '\\u0000' + x.right] = x; });
+            permutationRuns.length.result.results.forEach(function (x) { lengthMap[x.left + '\\u0000' + x.right] = x; });
+            var comparisonKeys = Object.keys(fixedMap).filter(function (key) { return !!lengthMap[key]; });
+            out.innerHTML += '<h4>مقارنة النموذجين الصفريين</h4><div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>الزوج</th><th>أثر الهوامش الثابتة</th><th>q الهوامش الثابتة</th><th>أثر فئات الطول</th><th>q فئات الطول</th></tr></thead><tbody>' +
+              comparisonKeys.map(function (key) { var a = fixedMap[key], b = lengthMap[key]; return '<tr><td>' + esc(a.left + ' × ' + a.right) + '</td><td>' + a.effect + '</td><td>' + a.qValue.toExponential(3) + '</td><td>' + b.effect + '</td><td>' + b.qValue.toExponential(3) + '</td></tr>'; }).join('') +
+              '</tbody></table></div><p class="mf-muted">هذه مقارنة بين نموذجين صفريين مختلفين؛ لا تجمع قيمهما أو تختَر النتيجة الأصغر بوصفها النتيجة النهائية.</p>';
+          }
+        }
+        notify();
+      } catch (error) { out.textContent = 'تعذر تشغيل اختبار التبديل: ' + (error.message || String(error)); }
       finally { button.disabled = false; }
     });
     host.querySelector('#obsStructuralRun').addEventListener('click', function () {
