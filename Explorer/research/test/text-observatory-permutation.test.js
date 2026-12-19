@@ -34,6 +34,7 @@ test('switch chain preserves every ayah row margin and every term column margin'
   assert.equal(result.ok, true);
   assert.equal(result.diagnostics.rowMarginsPreserved, true);
   assert.equal(result.diagnostics.columnMarginsPreserved, true);
+  assert.equal(result.diagnostics.pairCountsConsistent, true);
   assert.ok(result.diagnostics.acceptedSwaps > 0);
 });
 
