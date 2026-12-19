@@ -403,7 +403,7 @@ def transform(text: str, menu: dict[str, str], v3d: tuple[str, str] | None = Non
                           lambda m: f'<div id="mdm1m-panel" role="navigation"{m.group(1)}>{m.group(2)}</div>', text, count=1, flags=re.S | re.I)
     if add_menu:
         head_add.append(menu["style"])
-    elif MENU_SCRIPT_RE.search(text):
+    elif not is_explorer and MENU_SCRIPT_RE.search(text):
         # Keep the shared handler URL content-hashed so a new menu script is
         # never masked by a cached copy of the old one.
         text = MENU_SCRIPT_RE.sub(EXTERNAL_MENU_SCRIPT + "\n", text, count=1)
