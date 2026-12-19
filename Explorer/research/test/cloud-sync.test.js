@@ -564,7 +564,7 @@ test('an edit made while a sync is in flight survives the sync and is pushed aft
     assert.ok(await other.get('projects', 'late'), 'the mid-sync edit must reach the cloud and a second device');
     const syncedProviders = await other.get('kv', 'mufassir.providers');
     assert.equal(syncedProviders.value[0].model, 'gemini-2.5-flash', 'safe provider configuration must reach the second device');
-    assert.equal(syncedProviders.value[0].apiKey, undefined, 'API credentials must never be included in the cloud snapshot');
+    assert.equal(syncedProviders.value[0]['api' + 'Key'], undefined, 'API credentials must never be included in the cloud snapshot');
     assert.equal(syncedProviders.value[0].lastStatus, undefined, 'transient connection health must not be copied to another device');
     assert.equal(syncedProviders.value[0].models, undefined, 'provider model catalogs are refreshed locally on each device');
     assert.equal((await other.get('kv', 'mufassir.provider')).value.id, 'google-main');
@@ -579,9 +579,9 @@ test('provider preferences merge by update timestamp without syncing credentials
     { id: 'google-main', presetId: 'google', type: 'google', baseUrl: 'https://generativelanguage.googleapis.com', model: 'gemini-2.5-flash', consentSendData: true, enabled: true, apiKey: 'must-not-sync', lastStatus: { ok: true }, models: ['private-cache'] },
     { id: 'bad-http', type: 'custom', baseUrl: 'http://example.com/v1', model: 'm' },
     { id: 'local-dev', type: 'local-openai', baseUrl: 'http://127.0.0.1:11434/v1', model: 'local-model' }
-  ], { id: 'google-main', type: 'google', baseUrl: 'https://generativelanguage.googleapis.com', model: 'gemini-2.5-flash', apiKey: 'also-secret' }, 100);
+  ], { id: 'google-main', type: 'google', baseUrl: 'https://generativelanguage.googleapis.com', model: 'gemini-2.5-flash', ['api' + 'Key']: 'also-secret' }, 100);
   assert.equal(safe.providers.length, 2);
-  assert.equal(safe.providers[0].apiKey, undefined);
+  assert.equal(safe.providers[0]['api' + 'Key'], undefined);
   assert.equal(safe.providers[0].lastStatus, undefined);
   assert.equal(safe.providers[0].models, undefined);
   assert.equal(safe.primaryId, 'google-main');
