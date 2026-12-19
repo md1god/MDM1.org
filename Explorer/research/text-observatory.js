@@ -271,11 +271,11 @@
       if (sortBy === 'alphabetical') {
         var al = String(a.term != null ? a.term : a.phrase || '');
         var bl = String(b.term != null ? b.term : b.phrase || '');
-        return al.localeCompare(bl);
+        return al < bl ? -1 : al > bl ? 1 : 0;
       }
       return Number(b[key] || 0) - Number(a[key] || 0) ||
         Number(b.occurrences || 0) - Number(a.occurrences || 0) ||
-        String(a.term != null ? a.term : a.phrase || '').localeCompare(String(b.term != null ? b.term : b.phrase || ''));
+        (String(a.term != null ? a.term : a.phrase || '') < String(b.term != null ? b.term : b.phrase || '') ? -1 : String(a.term != null ? a.term : a.phrase || '') > String(b.term != null ? b.term : b.phrase || '') ? 1 : 0);
     });
     return { total: filtered.length, rows: filtered.slice(0, limit), truncated: filtered.length > limit,
       filters: { query: query, minAyahs: minAyahs, minSurahs: minSurahs, sortBy: sortBy, limit: limit } };
