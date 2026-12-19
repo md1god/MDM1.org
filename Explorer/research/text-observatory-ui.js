@@ -26,14 +26,14 @@
       return items.map(function (x) {
         return '<tr><td>' + esc(x.term) + '</td><td>' + x.occurrences + '</td><td>' + x.ayahCount +
           '</td><td>' + x.surahCount + '</td><td>' + esc((x.sampleRefs || []).join('، ')) +
-          '</td><td><a class="mf-btn mf-observe-link" href="#" data-obs-candidate="' + esc(x.term) + '">مواضع</a></td></tr>';
+          '</td><td><a class="mf-btn mf-observe-link" href="#" data-no-guard="true" data-obs-candidate="' + esc(x.term) + '">مواضع</a></td></tr>';
       }).join('');
     }
     function phraseRows(items) {
       return items.map(function (x) {
         return '<tr><td>' + esc(x.phrase) + '</td><td>' + x.occurrences + '</td><td>' + x.ayahCount +
           '</td><td>' + x.surahCount + '</td><td>' + esc((x.sampleRefs || []).join('، ')) +
-          '</td><td><a class="mf-btn mf-observe-link" href="#" data-obs-candidate="' + esc(x.phrase) + '">مواضع</a></td></tr>';
+          '</td><td><a class="mf-btn mf-observe-link" href="#" data-no-guard="true" data-obs-candidate="' + esc(x.phrase) + '">مواضع</a></td></tr>';
       }).join('');
     }
     function showCandidate(term) {
@@ -117,7 +117,7 @@
             edgeRatio: 0.2, limit: 50 });
           out.innerHTML = '<p>العبارات المرشحة: ' + lastStructural.candidateCount + ' · حد الافتتاح والختام: ' + (lastStructural.edgeRatio * 100) + '% من طول السورة.</p>' +
             '<div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>العبارة</th><th>التكرار</th><th>الآيات</th><th>السور</th><th>افتتاح</th><th>وسط</th><th>ختام</th><th>استكشاف</th></tr></thead><tbody>' +
-            (lastStructural.candidates.map(function (x) { return '<tr><td>' + esc(x.phrase) + '</td><td>' + x.occurrences + '</td><td>' + x.ayahCount + '</td><td>' + x.surahCount + '</td><td>' + x.positionCounts.opening + '</td><td>' + x.positionCounts.middle + '</td><td>' + x.positionCounts.closing + '</td><td><a class="mf-btn mf-observe-link" href="#" data-obs-candidate="' + esc(x.phrase) + '">مواضع</a></td></tr>'; }).join('') || '<tr><td colspan="8">لا توجد عبارات تحقق الحدود الحالية.</td></tr>') +
+            (lastStructural.candidates.map(function (x) { return '<tr><td>' + esc(x.phrase) + '</td><td>' + x.occurrences + '</td><td>' + x.ayahCount + '</td><td>' + x.surahCount + '</td><td>' + x.positionCounts.opening + '</td><td>' + x.positionCounts.middle + '</td><td>' + x.positionCounts.closing + '</td><td><a class="mf-btn mf-observe-link" href="#" data-no-guard="true" data-obs-candidate="' + esc(x.phrase) + '">مواضع</a></td></tr>'; }).join('') || '<tr><td colspan="8">لا توجد عبارات تحقق الحدود الحالية.</td></tr>') +
             '</tbody></table></div><p class="mf-muted">' + esc(lastStructural.note) + '</p>';
           bindCandidates();
           notify();
