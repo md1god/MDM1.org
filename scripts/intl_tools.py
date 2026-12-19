@@ -300,19 +300,21 @@ def main():
                 dd = json.loads(c.read_text(encoding="utf-8"))
                 if dd.get("hash") == pg["hash"]: done.setdefault((kind, slug), {})[lang[0]] = dd["t"]
             except Exception: pass
-    # Only remove STALE generated pages. A plain glob+unlink deleted hand-kept hubs
-    # (intl/en/tools/index.html) and older linked pages whenever the cache did not
-    # happen to contain them, producing real 404s. Targeted deletion keeps the
-    # generator authoritative for pages it owns and additive for everything else.
+    # Delete ONLY pages that can no longer be valid: a product that disappeared
+    # from data, or a language that is no longer generated. A stale translation
+    # (cache hash != current page) is kept live and refreshed later; deleting it
+    # produced real 404s (intl/en/tools/tone-frequency-generator.html on
+    # 2026-12-18). Hubs and hand-kept pages are never touched.
     intl_dir = ROOT / "intl"
     if intl_dir.exists():
-        targets = {f"intl/{lang[0]}/index.html" for lang in LANGS}
-        for (kind, slug) in pages:
-            for lang in LANGS:
-                targets.add(f"intl/{lang[0]}/{kind}/{slug}.html")
+        live = {(kind, slug) for (kind, slug) in pages}
+        langs = {lang[0] for lang in LANGS}
         for old in list(intl_dir.glob("**/*.html")):
-            rel = old.relative_to(ROOT).as_posix()
-            if rel in targets and rel not in GENERATED:
+            rel = old.relative_to(ROOT).as_posix().split("/")
+            if len(rel) != 4 or rel[3] == "index.html":
+                continue                      # intl/<lang>/<kind>/<slug>.html only
+            _, lang, kind, name = rel
+            if lang not in langs or (kind, name[:-5]) not in live:
                 old.unlink()
     total, sm, per_lang = 0, [], {}
     for (kind, slug), langs in done.items():
