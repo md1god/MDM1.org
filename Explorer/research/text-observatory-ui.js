@@ -26,36 +26,22 @@
       return items.map(function (x) {
         return '<tr><td>' + esc(x.term) + '</td><td>' + x.occurrences + '</td><td>' + x.ayahCount +
           '</td><td>' + x.surahCount + '</td><td>' + esc((x.sampleRefs || []).join('، ')) +
-          '</td><td><a class="mf-btn mf-observe-link" href="#" data-no-guard="true" data-obs-candidate="' + esc(x.term) + '">مواضع</a></td></tr>';
+          '</td><td>' + candidateDetails(x.term) + '</td></tr>';
       }).join('');
     }
     function phraseRows(items) {
       return items.map(function (x) {
         return '<tr><td>' + esc(x.phrase) + '</td><td>' + x.occurrences + '</td><td>' + x.ayahCount +
           '</td><td>' + x.surahCount + '</td><td>' + esc((x.sampleRefs || []).join('، ')) +
-          '</td><td><a class="mf-btn mf-observe-link" href="#" data-no-guard="true" data-obs-candidate="' + esc(x.phrase) + '">مواضع</a></td></tr>';
+          '</td><td>' + candidateDetails(x.phrase) + '</td></tr>';
       }).join('');
     }
-    function showCandidate(term) {
-      var result = O.searchTerm(corpus, term, { limit: 100 });
-      var out = host.querySelector('#obsCandidateOut');
-      out.innerHTML = '<h3>مواضع اللفظ: ' + esc(result.term) + '</h3><p class="mf-muted">التكرارات: ' + result.occurrences +
-        ' · الآيات: ' + result.ayahCount + ' · السور: ' + result.surahCount + (result.truncated ? ' · يعرض أول 100 موضع' : '') + '</p>' +
-        '<div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>المرجع</th><th>السورة</th><th>النص الأصلي</th></tr></thead><tbody>' +
-        (result.rows.map(function (x) { return '<tr><td>' + esc(x.ref) + '</td><td>' + esc(x.surahName || x.surah) +
-          '</td><td>' + esc(x.text) + '</td></tr>'; }).join('') || '<tr><td colspan="3">لا توجد مواضع مطابقة.</td></tr>') +
-        '</tbody></table></div>';
-      out.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
-    function bindCandidates() {
-      Array.prototype.forEach.call(host.querySelectorAll('[data-obs-candidate]'), function (link) {
-        if (link.getAttribute('data-obs-bound') === 'true') return;
-        link.setAttribute('data-obs-bound', 'true');
-        link.addEventListener('click', function (event) {
-          event.preventDefault();
-          showCandidate(link.getAttribute('data-obs-candidate') || '');
-        });
-      });
+    function candidateDetails(term) {
+      var result = O.searchTerm(corpus, term, { limit: 3 });
+      return '<details><summary>مواضع (' + result.ayahCount + ')</summary><ul>' +
+        (result.rows.map(function (x) { return '<li><strong>' + esc(x.ref) + ' · ' + esc(x.surahName || x.surah) +
+          '</strong><div>' + esc(x.text) + '</div></li>'; }).join('') || '<li>لا توجد مواضع مطابقة.</li>') +
+        '</ul></details>';
     }
     host.innerHTML =
       '<div class="mf-card"><h3>أكثر المفردات تكراراً</h3><p class="mf-muted">لا تُحذف كلمات الربط أو الأدوات؛ هذا ترتيب تكراري خام بعد التطبيع، وليس ترتيب أهمية لغوية. اختر «مواضع» لعرض الآيات التي وردت فيها المفردة.</p>' +
@@ -67,14 +53,13 @@
       '<div class="mf-card"><h3>العلاقات اللفظية داخل الآية</h3><p class="mf-muted">يكشف أكثر أزواج المفردات ظهوراً في الآية نفسها. هذه مشاركة موضعية وليست ترادفاً أو علاقة دلالية أو سببية.</p>' +
       '<label>الحد الأدنى للآيات المشتركة<select id="obsRelationMin"><option value="2">آيتان</option><option value="3">3 آيات</option><option value="5">5 آيات</option><option value="10">10 آيات</option></select></label><div class="mf-row-actions"><button class="mf-btn primary" id="obsRelationsRun" type="button">احسب العلاقات اللفظية</button></div><div id="obsRelationsOut" class="mf-muted" aria-live="polite">لم يبدأ تحليل العلاقات بعد.</div></div>' +
       '<div class="mf-card"><h3>الأنماط الموضعية للعبارات</h3><p class="mf-muted">يصنف مواضع تكرار العبارة إلى افتتاح ووسط وختام وفق حد نسبي معلن. هذا وصف لمواضع الورود ولا يثبت تناظراً أو بنية حلقية.</p>' +
-      '<div class="mf-observe-filters"><label>الحد الأدنى للآيات<input id="obsStructuralAyahs" type="number" min="2" max="6236" value="3" /></label><label>الحد الأدنى للسور<input id="obsStructuralSurahs" type="number" min="1" max="114" value="2" /></label></div><div class="mf-row-actions"><button class="mf-btn primary" id="obsStructuralRun" type="button">حلل الأنماط الموضعية</button></div><div id="obsStructuralOut" class="mf-muted" aria-live="polite">لم يبدأ تحليل المواضع بعد.</div></div>' + '<div class="mf-card" id="obsCandidateOut" aria-live="polite"><p class="mf-muted">اختر «مواضع» بجانب أي مفردة أو عبارة لعرض الآيات المطابقة ونصها الأصلي هنا.</p></div>';
+      '<div class="mf-observe-filters"><label>الحد الأدنى للآيات<input id="obsStructuralAyahs" type="number" min="2" max="6236" value="3" /></label><label>الحد الأدنى للسور<input id="obsStructuralSurahs" type="number" min="1" max="114" value="2" /></label></div><div class="mf-row-actions"><button class="mf-btn primary" id="obsStructuralRun" type="button">حلل الأنماط الموضعية</button></div><div id="obsStructuralOut" class="mf-muted" aria-live="polite">لم يبدأ تحليل المواضع بعد.</div></div>';
     function paintWordRows() {
       var result = O.filterRanked(words, { query: host.querySelector('#obsWordQuery').value,
         minAyahs: host.querySelector('#obsWordAyahs').value, minSurahs: host.querySelector('#obsWordSurahs').value,
         sortBy: host.querySelector('#obsWordSort').value, limit: 25 });
       host.querySelector('#obsWordCount').textContent = 'النتائج المطابقة: ' + result.total + (result.truncated ? ' · يعرض أول 25' : '');
       host.querySelector('#obsWordRows').innerHTML = wordRows(result.rows) || '<tr><td colspan="6">لا توجد نتائج بهذه المرشحات.</td></tr>';
-      bindCandidates();
     }
     function paintPhraseRows() {
       var result = O.filterRanked(phrases, { query: host.querySelector('#obsPhraseQuery').value,
@@ -82,7 +67,6 @@
         sortBy: host.querySelector('#obsPhraseSort').value, limit: 30 });
       host.querySelector('#obsPhraseCount').textContent = 'النتائج المطابقة: ' + result.total + (result.truncated ? ' · يعرض أول 30' : '');
       host.querySelector('#obsPhraseRows').innerHTML = phraseRows(result.rows) || '<tr><td colspan="6">لا توجد نتائج بهذه المرشحات.</td></tr>';
-      bindCandidates();
     }
     paintWordRows(); paintPhraseRows();
     ['obsWordQuery', 'obsWordAyahs', 'obsWordSurahs', 'obsWordSort'].forEach(function (id) {
@@ -117,10 +101,9 @@
             edgeRatio: 0.2, limit: 50 });
           out.innerHTML = '<p>العبارات المرشحة: ' + lastStructural.candidateCount + ' · حد الافتتاح والختام: ' + (lastStructural.edgeRatio * 100) + '% من طول السورة.</p>' +
             '<div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>العبارة</th><th>التكرار</th><th>الآيات</th><th>السور</th><th>افتتاح</th><th>وسط</th><th>ختام</th><th>استكشاف</th></tr></thead><tbody>' +
-            (lastStructural.candidates.map(function (x) { return '<tr><td>' + esc(x.phrase) + '</td><td>' + x.occurrences + '</td><td>' + x.ayahCount + '</td><td>' + x.surahCount + '</td><td>' + x.positionCounts.opening + '</td><td>' + x.positionCounts.middle + '</td><td>' + x.positionCounts.closing + '</td><td><a class="mf-btn mf-observe-link" href="#" data-no-guard="true" data-obs-candidate="' + esc(x.phrase) + '">مواضع</a></td></tr>'; }).join('') || '<tr><td colspan="8">لا توجد عبارات تحقق الحدود الحالية.</td></tr>') +
+            (lastStructural.candidates.map(function (x) { return '<tr><td>' + esc(x.phrase) + '</td><td>' + x.occurrences + '</td><td>' + x.ayahCount + '</td><td>' + x.surahCount + '</td><td>' + x.positionCounts.opening + '</td><td>' + x.positionCounts.middle + '</td><td>' + x.positionCounts.closing + '</td><td>' + candidateDetails(x.phrase) + '</td></tr>'; }).join('') || '<tr><td colspan="8">لا توجد عبارات تحقق الحدود الحالية.</td></tr>') +
             '</tbody></table></div><p class="mf-muted">' + esc(lastStructural.note) + '</p>';
-          bindCandidates();
-          notify();
+              notify();
         } catch (error) { out.textContent = 'تعذر تحليل المواضع: ' + (error.message || String(error)); }
         finally { button.disabled = false; }
       }, 0);
