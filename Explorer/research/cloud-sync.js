@@ -400,7 +400,17 @@
     }
     async function clearStoredKey() { try { await del0('kv', STORED_KEY_ID); } catch (e) {} }
 
-    var pollTimer = null, legacyBlocked = false;
+    var pollTimer = null, legacyBlocked = false, activeSubject = null;
+    var ACCOUNT_BINDING_ID = 'mufassir.cloudAccount';
+    async function ensureAccountBinding(subject) {
+      var row = await get0('kv', ACCOUNT_BINDING_ID);
+      if (row && row.value && String(row.value) !== String(subject)) {
+        var mismatch = new Error('هذا التخزين المحلي مرتبط بحساب Google آخر. استخدم ملف متصفح منفصلا للحساب الآخر حتى لا تختلط بيانات الحسابين.');
+        mismatch.code = 'SYNC_ACCOUNT_MISMATCH';
+        throw mismatch;
+      }
+      if (!row) await put0('kv', { id: ACCOUNT_BINDING_ID, value: String(subject), createdAt: Date.now() });
+    }
     function startPolling() {
       if (pollTimer || typeof window === 'undefined') return;
       pollTimer = window.setInterval(async function () {
@@ -432,6 +442,8 @@
       busy = true;
       report({ signedIn: true, email: s.email || '', error: null });
       try {
+        await ensureAccountBinding(subject);
+        activeSubject = subject;
         var remoteMeta = await fetchRemoteMeta(subject);
         var cachedMeta = await cachedRemoteMeta(subject);
         var skipDownload = !!(remoteMeta && remoteMeta.mode === 'server-v1' && sameRemoteMeta(remoteMeta, cachedMeta));
@@ -505,27 +517,31 @@
     async function restoreStored() {
       var s = auth && auth.status ? auth.status() : {};
       if (!s.googleReady) return { ok: false, restored: false };
+      try { await ensureAccountBinding(subjectOf(s)); }
+      catch (e) { active = false; activeSubject = null; stopPolling(); report({ error: e.message || String(e) }); throw e; }
       if (!aesKey) {
         var stored = await loadStoredKey();
         if (stored) { aesKey = stored.aesKey; keySalt = stored.saltBytes; }
       }
       active = true;
+      activeSubject = subjectOf(s);
       startPolling();
       return syncNow();
     }
     function signIn() { if (!auth || !auth.signInWithGoogle) return Promise.reject(new Error('تسجيل الدخول غير متاح.')); return auth.signInWithGoogle(); }
     function signOut() {
-      active = false; key = null; aesKey = null; keySalt = null; keySubject = null; clearTimeout(timer); stopPolling();
+      active = false; activeSubject = null; key = null; aesKey = null; keySalt = null; keySubject = null; clearTimeout(timer); stopPolling();
       return clearStoredKey().then(function () { return auth && auth.signOut ? auth.signOut() : Promise.resolve(); });
     }
     function getStatus() { var s = auth && auth.status ? auth.status() : {}; return Object.assign({}, status, { signedIn: !!s.googleReady, email: s.email || '', version: version, autoKey: !!aesKey }); }
     if (auth && auth.onChange) auth.onChange(function (s) {
       var subject = subjectOf(s);
       report({ signedIn: !!s.googleReady, email: s.email || '', error: s.error || null });
-      if (!s.googleReady || (keySubject && subject && keySubject !== subject)) {
-        active = false; key = null; aesKey = null; keySalt = null; keySubject = null; legacyBlocked = false;
+      if (!s.googleReady || (activeSubject && subject && activeSubject !== subject)) {
+        active = false; activeSubject = null; key = null; aesKey = null; keySalt = null; keySubject = null; legacyBlocked = false;
         clearTimeout(timer); stopPolling();
         if (!s.googleReady) clearStoredKey();
+        else restoreStored().catch(function (e) { report({ error: e.message || String(e) }); });
       } else if (s.googleReady && !active) {
         restoreStored().catch(function (e) { report({ error: e.message || String(e) }); });
       }
@@ -535,7 +551,7 @@
     // on another device (e.g. a project deleted on mobile) merge in without
     // the user having to press start-sync again.
     if (typeof window !== 'undefined') window.addEventListener('visibilitychange', function () { if (active && typeof document !== 'undefined' && !document.hidden) notify(); });
-    return { syncNow: syncNow, pull: pull, signIn: signIn, signOut: signOut, status: getStatus, merge: merge, createPairing: createPairing, consumePairing: consumePairing, pairingStatus: pairingStatus, cancelPairing: cancelPairing, restoreStored: restoreStored, enableAuto: function () { active = true; startPolling(); return syncNow(); }, disableAuto: function () { active = false; key = null; aesKey = null; keySalt = null; clearTimeout(timer); stopPolling(); } };
+    return { syncNow: syncNow, pull: pull, signIn: signIn, signOut: signOut, status: getStatus, merge: merge, createPairing: createPairing, consumePairing: consumePairing, pairingStatus: pairingStatus, cancelPairing: cancelPairing, restoreStored: restoreStored, enableAuto: function () { active = true; startPolling(); return syncNow(); }, disableAuto: function () { active = false; activeSubject = null; key = null; aesKey = null; keySalt = null; clearTimeout(timer); stopPolling(); } };
   }
   return { create: create, deriveKey: deriveKey, DATA_STORES: DATA_STORES, cleanProviderSettings: cleanProviderSettings };
 }));
