@@ -1436,9 +1436,9 @@
     var traditionMarkup = Traditions ? '<div class="mf-card"><h3>مقارنة أبجد المشرقي والمغربي — الحروف العربية الـ28</h3><p class="mf-muted">تعرض هذه الوحدة الحروف العربية الـ28 فقط، وتقارن القيم المنشورة في الجدولين دون توسيع الأبجدية.</p><div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>الحرف</th><th>المشرقي</th><th>المغربي</th><th>الاختلاف</th></tr></thead><tbody>' + Traditions.compareTables().map(function(x){return '<tr><td>'+x.letter+'</td><td>'+x.mashriqi+'</td><td>'+x.maghribi+'</td><td>'+(x.changed?'نعم':'—')+'</td></tr>';}).join('') + '</tbody></table></div><label>قارن كلمة عربية بالنظامين<input id="abjadTraditionTerm" type="search" maxlength="100" value="محمد" /></label><button class="mf-btn" id="abjadTraditionRun" type="button">قارن القيم</button><pre id="abjadTraditionOut" class="mf-muted" aria-live="polite">المتوقع لكلمة محمد: 92 في الجدولين.</pre><p class="mf-muted">المصدر: Alain George (2009), <a href="https://doi.org/10.3366/E146535910900059X" target="_blank" rel="noopener noreferrer">Calligraphy, Colour and Light in the Blue Qur’an</a>.</p></div>' : '<div class="mf-card"><p class="mf-warn">وحدة مقارنة تقاليد الحروف غير محمّلة.</p></div>';
     var letterSystemsMarkup = Letters ? '<div class="mf-card"><h3>مختبر الحروف والأنظمة العددية — أبجد والأوفاق</h3><p class="mf-muted">حساب محلي وفق جدول أبجد المشرقي المعلن. يعرض قيم الحروف والتصادمات العددية، ويدقق المربعات رياضياً؛ لا يستنتج معنى أو غيباً من الأرقام.</p><label>اسم أو كلمة<input id="abjadTerm" type="search" maxlength="100" value="محمد" /></label><div class="mf-row-actions"><button class="mf-btn primary" id="abjadRun" type="button">احسب وافحص النظائر العددية</button></div><pre id="abjadOut" class="mf-muted" aria-live="polite">القيمة الافتراضية لمحمد وفق الجدول: 92.</pre><label>عدد تجارب المقارنة العشوائية (50–5000)<input id="abjadNullRuns" type="number" min="50" max="5000" step="50" value="500" /></label><button class="mf-btn" id="abjadNullRun" type="button">اختبر التصادمات بنموذج عشوائي</button><pre id="abjadNullOut" class="mf-muted" aria-live="polite">لا توجد تجربة بعد. يستخدم الاختبار بذرة ثابتة قابلة لإعادة الإنتاج.</pre><hr /><h4>مدقق المربع العددي</h4><label>أدخل صفاً في كل سطر وافصل الخانات بمسافات أو فواصل<textarea id="abjadSquare" rows="3">8 1 6&#10;3 5 7&#10;4 9 2</textarea></label><button class="mf-btn" id="abjadSquareRun" type="button">افحص المربع</button><pre id="abjadSquareOut" class="mf-muted" aria-live="polite">مثال 3×3: مجموع كل صف وعمود وقطر = 15.</pre></div>' : '<div class="mf-card"><p class="mf-warn">وحدة مختبر الحروف غير محمّلة.</p></div>';
     var Registry = window.MufassirExperimentRegistry;
-    if (!Registry) Registry = await loadResearchModule('MufassirExperimentRegistry', 'research/text-observatory-experiments.js?v=20261220pwa286');
+    if (!Registry) Registry = await loadResearchModule('MufassirExperimentRegistry', 'research/text-observatory-experiments.js?v=20261220pwa287');
     var TextUI = window.MufassirTextObservatoryUI;
-    if (!TextUI) TextUI = await loadResearchModule('MufassirTextObservatoryUI', 'research/text-observatory-ui.js?v=20261220pwa286');
+    if (!TextUI) TextUI = await loadResearchModule('MufassirTextObservatoryUI', 'research/text-observatory-ui.js?v=20261220pwa287');
     var metrics = O.summary(corpus);
     var profiles = O.surahProfiles(corpus);
     var lastRelations = null, lastStructural = null, lastPermutation = null, lastPermutationPlan = null, lastPermutationRuns = null;
@@ -1449,12 +1449,12 @@
       '<div id="obsDiscoveryControls"></div>' +
       '<div class="mf-card"><h3>مقاييس السور</h3><p class="mf-muted">نسبة الأنواع إلى الكلمات مؤشر تنوّع معجمي تقريبي يتأثر بطول السورة وبالتطبيع؛ لا يقيس الجودة أو الإعجاز.</p><div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>السورة</th><th>الآيات</th><th>وحدات الكلمات</th><th>مفردات مطبّعة فريدة</th><th>النسبة</th></tr></thead><tbody>' + profiles.map(function (x) { return '<tr><td>' + x.number + ' — ' + esc(x.name) + '</td><td>' + x.ayahs + '</td><td>' + x.words + '</td><td>' + x.uniqueNormalizedWords + '</td><td>' + x.typeTokenRatio.toFixed(4) + '</td></tr>'; }).join('') + '</tbody></table></div></div>' +
       '<div class="mf-row-actions"><button class="mf-btn" id="obsExport" type="button">تصدير نتائج المرصد JSON</button></div>';
-    var ExperimentUI = await loadResearchModule('MufassirExperimentUI', 'research/text-observatory-experiment-ui.js?v=20261220pwa286');
+    var ExperimentUI = await loadResearchModule('MufassirExperimentUI', 'research/text-observatory-experiment-ui.js?v=20261220pwa287');
     var experimentCallbacks = ExperimentUI.mount({
       host: body, Registry: Registry, O: O, corpus: corpus, metrics: metrics,
       download: download, toast: toast,
       loadPermutation: function () {
-        return loadResearchModule('MufassirTextObservatoryPermutation', 'research/text-observatory-permutation.js?v=20261220pwa286');
+        return loadResearchModule('MufassirTextObservatoryPermutation', 'research/text-observatory-permutation.js?v=20261220pwa287');
       }
     });
     TextUI.render(document.getElementById('obsDiscoveryControls'), corpus, O, {
@@ -1467,7 +1467,7 @@
         lastPermutationRuns = result.permutationRuns;
       },
       loadPermutation: function () {
-        return loadResearchModule('MufassirTextObservatoryPermutation', 'research/text-observatory-permutation.js?v=20261220pwa286');
+        return loadResearchModule('MufassirTextObservatoryPermutation', 'research/text-observatory-permutation.js?v=20261220pwa287');
       }
     });
     on('abjadTraditionRun', 'click', function () {
