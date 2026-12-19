@@ -44,3 +44,8 @@ test('the button loads only the self-hosted Supabase library, never a third-part
   assert.doesNotMatch(supabase, /(?:service_role|sb_secret)[^\n]{0,40}=\s*["'][A-Za-z0-9_-]{20,}/);
   assert.match(supabase, /sb_publishable_/);
 });
+
+
+test('site sign-out is local and cannot revoke other device sessions', () => {
+  assert.match(button, /c\.auth\.signOut\(\{\s*scope:\s*["']local["']\s*\}\)/);
+});
