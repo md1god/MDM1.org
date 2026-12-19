@@ -203,8 +203,9 @@
         permutations: permutations, seed: seed, burnInAttempts: burnInAttempts, attemptsPerDraw: attemptsPerDraw },
       diagnostics: { edgeCount: edgeCount, attemptedSwaps: attemptedSwaps, acceptedSwaps: acceptedSwaps,
         acceptanceRate: attemptedSwaps ? Number((acceptedSwaps / attemptedSwaps).toFixed(6)) : 0,
+        acceptedSwapsPerDraw: Number((acceptedSwaps / permutations).toFixed(3)),
         rowMarginsPreserved: rowMarginsPreserved, columnMarginsPreserved: columnMarginsPreserved, pairCountsConsistent: pairCountsConsistent,
-        mixingWarning: acceptedSwaps < Math.max(10, permutations) },
+        mixingWarning: acceptedSwaps < Math.max(100, permutations * 5) },
       results: results,
       statistics: 'One-sided empirical upper-tail test; plus-one correction; Benjamini-Hochberg across every selected term pair.',
       note: 'يحافظ نموذج التبديل على عدد المفردات المرشحة في كل آية وعلى عدد الآيات لكل مفردة. لا يحافظ على ترتيب الكلمات أو مواقعها أو حدود السور. فواصل 95% هنا تصف توزيع النموذج الصفري، وفاصل الأثر هو الفرق بين الرصد وحدي هذا التوزيع؛ وليست فواصل ثقة سكانية. سلاسل التبديل قد تحتاج إلى مزيد من الخطوات، لذا افحص تحذير الاختلاط وأعد التجربة بمعلمات مستقلة.' };
