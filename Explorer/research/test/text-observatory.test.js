@@ -15,6 +15,7 @@ const corpus = { ayah_count: 4, surahs: [
 ] };
 
 test('normalization is explicit, repeatable, and does not mutate source text', () => {
+  assert.equal(O.ALGORITHM, 'text-observatory-v2');
   const original = corpus.surahs[0].ayahs[0].text;
   assert.deepEqual(O.tokenize(original), ['بسم', 'الله', 'الرحمن', 'الرحيم']);
   assert.equal(corpus.surahs[0].ayahs[0].text, original);
