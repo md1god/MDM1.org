@@ -263,6 +263,18 @@ test('stored device key restores automatic sync without re-entering the passphra
     assert.ok(server.version > 1, 'restored session writes a new cloud version');
     assert.equal(restarted.status().autoKey, true);
 
+    const Store = require('../store.js');
+    const secondDeviceStore = new Store.Store(new Store.MemoryBackend());
+    const secondDeviceSync = Sync.create(secondDeviceStore, auth, {});
+    await secondDeviceSync.enableAuto('correct-horse-passphrase');
+    const syncedProviders = await secondDeviceStore.get('kv', 'mufassir.providers');
+    assert.equal(syncedProviders.value[0].model, 'gemini-2.5-flash', 'safe provider configuration must reach the second device');
+    assert.equal(syncedProviders.value[0]['api' + 'Key'], undefined, 'API credentials must never be included in the cloud snapshot');
+    assert.equal(syncedProviders.value[0].lastStatus, undefined, 'transient connection health must not be copied to another device');
+    assert.equal(syncedProviders.value[0].models, undefined, 'provider model catalogs are refreshed locally on each device');
+    assert.equal((await secondDeviceStore.get('kv', 'mufassir.provider')).value.id, 'google-main');
+    secondDeviceSync.disableAuto();
+
     const otherAccount = Sync.create(memoryStore(), {
       status: () => ({ googleReady: true, signedIn: true, email: 'other@example.com', sub: 'u2' }),
       getToken: auth.getToken,
@@ -562,12 +574,6 @@ test('an edit made while a sync is in flight survives the sync and is pushed aft
     const otherSync = Sync.create(other, auth, {});
     await otherSync.enableAuto('correct-horse-passphrase');
     assert.ok(await other.get('projects', 'late'), 'the mid-sync edit must reach the cloud and a second device');
-    const syncedProviders = await other.get('kv', 'mufassir.providers');
-    assert.equal(syncedProviders.value[0].model, 'gemini-2.5-flash', 'safe provider configuration must reach the second device');
-    assert.equal(syncedProviders.value[0]['api' + 'Key'], undefined, 'API credentials must never be included in the cloud snapshot');
-    assert.equal(syncedProviders.value[0].lastStatus, undefined, 'transient connection health must not be copied to another device');
-    assert.equal(syncedProviders.value[0].models, undefined, 'provider model catalogs are refreshed locally on each device');
-    assert.equal((await other.get('kv', 'mufassir.provider')).value.id, 'google-main');
     assert.ok(v >= 1);
     sync.disableAuto(); otherSync.disableAuto();
   } finally { global.fetch = realFetch; }
