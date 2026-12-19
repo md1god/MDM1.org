@@ -1699,7 +1699,8 @@
     box.innerHTML = list.map(function (p, i) {
       var models = (p.models && p.models.length ? p.models : [p.model]).slice(); if (p.model && models.indexOf(p.model) < 0) models.unshift(p.model);
       var age = p.lastStatus && p.lastStatus.at ? Date.now() - Number(p.lastStatus.at) : Infinity;
-      var st = !p.lastStatus ? '⚪ لم يُختبر' : (age <= 5 * 60 * 1000 ? (p.lastStatus.ok ? '🟢 اجتاز الاختبار مؤخراً' : '🔴 فشل آخر اختبار: ' + (p.lastStatus.error || 'سبب غير محدد').slice(0, 90)) : (p.lastStatus.ok ? '⚪ آخر اختبار ناجح — أعد الاختبار للتحقق' : '⚪ آخر اختبار فشل — أعد الاختبار للتحقق'));
+      var recent = age >= 0 && age <= 5 * 60 * 1000;
+      var st = !p.lastStatus ? '⚪ لم يُختبر' : (recent ? (p.lastStatus.ok ? '🟢 اجتاز الاختبار مؤخراً' : '🔴 فشل آخر اختبار: ' + (p.lastStatus.error || 'سبب غير محدد').slice(0, 90)) : (p.lastStatus.ok ? '⚪ آخر اختبار ناجح — أعد الاختبار للتحقق' : '⚪ آخر اختبار فشل — أعد الاختبار للتحقق'));
       return '<div class="mf-list-item" data-conn="' + esc(p.id) + '"><strong>' + esc(providerName(p)) + (i === 0 ? ' ⭐ الأساسي' : '') + '</strong><small>' + esc(st) + ' · ' + models.length + ' نموذج</small><small data-provider-key-state="' + esc(p.id) + '">جارٍ التحقق من المفتاح على هذا الجهاز…</small>' +
         '<select data-conn-model="' + esc(p.id) + '">' + models.map(function (m) { return '<option value="' + esc(m) + '"' + (m === p.model ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') + '</select>' +
         '<div class="mf-row-actions">' + (i === 0 ? '' : '<button class="mf-btn" type="button" data-conn-primary="' + esc(p.id) + '">اجعله الأساسي</button>') + '<button class="mf-btn" type="button" data-conn-del="' + esc(p.id) + '">حذف</button></div></div>';
