@@ -77,10 +77,11 @@ If feasible, build the single most useful core feature of the plan as ONE origin
 - all visible text in {lang}; vanilla JavaScript; no network calls, no external libraries, no storage of personal data;
 - SOURCE RIGHTS: inspired only by the plan's general function; never copy code, text, design, names or logos from any external site or repository, and never simulate a closed product's UI or branding;
 - CLAIMS: no statistics, percentages, superlatives or language-count claims unless the same text carries a verifiable source URL;
-- SENSITIVE DATA (health/finance/personal): the visible disclaimer للتدوين فقط، ولا يغني عن المختص، ولا تُحفظ بيانات أو تُرسل is REQUIRED; never assign user input to innerHTML without escaping; never write join('\\\\n')/split('\\\\n') with a double backslash - use '\\n';
+- SENSITIVE DATA (health/finance/personal): the visible disclaimer للتدوين فقط، ولا يغني عن المختص، ولا تُحفظ بيانات أو تُرسل is REQUIRED;
+- NEVER assign user text to innerHTML (not even through an escape helper): use textContent, or createElement and append the text. The ONLY allowed innerHTML is a static literal. Never use localStorage; never write join('\\\\n')/split('\\\\n') with a double backslash - use '\\n';
 - body_html holds the markup with ids (label/input/select/textarea/button/canvas); wrap results in <div class="out" id="out">;
 - NO <script>, <style>, <link>, on* attributes or external URLs in body_html; script_js wires the ids;
-- JavaScript: write arrow functions only; the words function, eval, Function, Reflect, Proxy, this[, location, history, open(, fetch, localStorage, window.open, setTimeout with a string, and any http/https text are FORBIDDEN in script_js;
+- JavaScript: write arrow functions only; the words function, eval, Function, Reflect, Proxy, this[, location, history, open(, fetch, localStorage, window.open, setTimeout with a string, and any "http:"/"https:" text are FORBIDDEN in script_js;
 - optional "css" string (no @import, no url()); intro paragraph of at least 80 words that starts with a quick answer;
 - the whole JSON under 45000 characters.
 
@@ -88,7 +89,7 @@ Return ONLY JSON:
 {"feasible": true|false, "reason": "short reason if not feasible",
  "slug": "ascii-kebab", "title": "{lang} SEO title <=70 chars", "h1": "{lang} heading", "description": "{lang} meta description 110-160 chars",
  "body_html": "", "script_js": "", "css": "", "faq": [{"q": "", "a": ""}, 3 to 5 items],
- "source_url": "", "source_license": "none-original", "originality_statement": "one sentence proving this build is original"}
+ "source_url": "the plan page", "source_license": "none-original", "originality_statement": "one sentence saying it was built from scratch, with the source link and license"}
 
 PLAN TITLE: {title}
 PLAN TEXT:
@@ -104,53 +105,78 @@ def ask(title, text, feedback=""):
 
 
 def build_one(num, title):
-    """(status, detail): status is built | skipped | failed."""
+    """(status, detail): status is built | skipped | rejected | failed.
+
+    rejected = the gate refused the answer twice; it is parked and never retried,
+    because the same spec would be rejected again."""
     text = plan_text(num)
     if len(text) < 200: return "failed", "plan page not readable"
+    import add_app
     feedback, last = "", "no answer"
-    for _ in range(ATTEMPTS):
+    for _ in range(ATTEMPTS):   # first answer + ONE regeneration with the reason
         r = ask(title, text, feedback)
         if not r: last = "no model answer"; continue
         if r.get("feasible") is False: return "skipped", str(r.get("reason", "not a client-side app"))[:200]
-        # Private source record fields (injected by code when the model omits them).
-        r.setdefault("source_url", "https://mdm1.org/pages/%s.html" % num)
-        r.setdefault("source_license", "none-original")
-        r.setdefault("source_kind", "internal-plan")
-        if not str(r.get("originality_statement") or "").strip():
-            r["originality_statement"] = "Original app built from our own project plan page #%s; no external code, text, design or assets were copied." % num
+        # Always complete the private source record (link, license, from-scratch sentence).
+        add_app.source_record(r, "https://mdm1.org/pages/%s.html" % num, "none-original", "internal-plan",
+                              " from our own project plan page #%s" % num)
         fb = gate(r)
-        if not fb: return "built", json.dumps(r, ensure_ascii=False)
+        if not fb:
+            ok, why = add_app.local_publish(r)   # the REAL script must print PUBLISHED first
+            if ok: return "built", json.dumps(r, ensure_ascii=False)
+            fb = "the publish script rejected it: " + why
         feedback = last = fb
-    return "failed", last[:200]
+    return "rejected", last[:200]
 
 
-def wait_add_app(max_wait=600):
-    """add-app.yml keeps ONE pending run per concurrency group (a newer dispatch cancels an older pending one), so with 10 plans a
-    day wait until the run just dispatched has finished before the next plan is sent. Best effort: any gh error just continues."""
-    if os.environ.get("PLAN_DRY"): return
+def commit_for_plan(log_text, num):
+    """SHA of the publish commit that names plan #<num>, or '' when it is not there."""
+    for line in str(log_text or "").splitlines():
+        if "App from Scout" in line and ("plan #%s" % num) in line:
+            return line.split()[0]
+    return ""
+
+
+def wait_add_app(num, max_wait=900):
+    """(published, detail): wait for the dispatched run and read the plan number back
+    from the commit it pushed. A failed run returns its real reason, never a vague
+    'could not determine'. add-app.yml keeps ONE pending run per concurrency group."""
+    if os.environ.get("PLAN_DRY"): return True, "dry-run"
     import time
-    time.sleep(25)   # the run needs a moment to appear in the list
-    waited = 25
+    time.sleep(20)   # the run needs a moment to appear in the list
+    waited, run = 20, None
     while waited < max_wait:
         try:
-            out = subprocess.run(["gh", "run", "list", "--workflow", "add-app.yml", "--limit", "5", "--json", "status"],
+            out = subprocess.run(["gh", "run", "list", "--workflow", "add-app.yml", "--limit", "1", "--json", "databaseId,status,conclusion"],
                                  capture_output=True, text=True, timeout=60, check=True).stdout
-            if not any(r.get("status") in ("queued", "in_progress", "waiting", "pending", "requested") for r in json.loads(out)): return
-        except (subprocess.SubprocessError, OSError, ValueError):
-            return
+            runs = json.loads(out)
+        except (subprocess.SubprocessError, OSError, ValueError) as e:
+            return False, "could not read the add-app run: " + type(e).__name__
+        if runs:
+            run = runs[0]
+            if run.get("status") == "completed": break
         time.sleep(20); waited += 20
-    print("::warning::add-app still running after %ds, moving on" % max_wait)
+    if not run: return False, "no add-app run appeared after %ds" % max_wait
+    if run.get("conclusion") != "success":
+        return False, "add-app run %s ended %s" % (run.get("databaseId"), run.get("conclusion"))
+    subprocess.run(["git", "fetch", "origin", "main"], capture_output=True, text=True)
+    log = subprocess.run(["git", "log", "origin/main", "-30", "--format=%H %s"],
+                         capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
+    sha = commit_for_plan(log, num)
+    if sha: return True, sha
+    return False, "the run succeeded but no commit on main names plan #%s (looked at the last 30)" % num
 
 
-def dispatch(app):
-    """True when add-app.yml was handed the spec. A failure is logged and the plan is not marked built."""
-    if os.environ.get("PLAN_DRY"): print("dry run, would dispatch", app["slug"]); return True
+def dispatch(app, num):
+    """(published, detail): hand the spec to add-app.yml and wait for the real result."""
+    if os.environ.get("PLAN_DRY"): print("dry run, would dispatch", app["slug"]); return True, "dry-run"
     try:
-        subprocess.run(["gh", "workflow", "run", "add-app.yml", "-f", "app_json=" + json.dumps(app, ensure_ascii=False)], check=True, timeout=120)
-        wait_add_app()
-        return True
+        subprocess.run(["gh", "workflow", "run", "add-app.yml",
+                        "-f", "app_json=" + json.dumps(app, ensure_ascii=False),
+                        "-f", "source_page=" + str(num)], check=True, timeout=120)
     except (subprocess.SubprocessError, OSError) as e:
-        print("::warning::dispatch failed:", type(e).__name__); return False
+        print("::warning::dispatch failed:", type(e).__name__); return False, "dispatch failed: " + type(e).__name__
+    return wait_add_app(num)
 
 
 def save(state):
@@ -206,14 +232,20 @@ def main():
         state["done"][num] = {"status": status, "detail": detail[:200] if status != "built" else "", "date": today, "title": title}
         if status == "built":
             app = json.loads(detail)
-            if not dispatch(app):
-                state["done"].pop(num, None)   # not sent: stays in the queue for the next run
-                continue
             if app["slug"] in used or app["slug"] in app_slugs():   # two plans, one slug: keep both
                 app["slug"] = app["slug"] + "-" + num
-                if not gate(app) is None: app["slug"] = "plan-" + num
+                if gate(app) is not None: app["slug"] = "plan-" + num
+            ok, info = dispatch(app, num)
+            if not ok:
+                state["done"].pop(num, None)   # not published: stays in the queue for a later run
+                state.setdefault("failed", {})[num] = state.get("failed", {}).get(num, 0) + 1
+                print("::warning::plan %s not published (%d of %d): %s" % (num, state["failed"][num], MAX_FAILS, info[:200]))
+                save(state); continue
             used.add(app["slug"])
             state["done"][num]["slug"] = app["slug"]
+            state["done"][num]["published"] = info[:80]
+        elif status == "rejected":
+            print("::warning::plan %s parked after two gate rejections: %s" % (num, detail[:200]))
         else:
             print("::warning::plan %s %s: %s" % (num, status, detail[:200]))
         save(state)   # after every plan, so a crash later never sends the same plan twice
