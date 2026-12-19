@@ -1460,7 +1460,7 @@
       return;
     }
     var Morph = window.MufassirQuranMorphology;
-    var morphologyMarkup = Morph ? '<div class="mf-card"><h3>التحليل الصرفي الموثّق — MAQAM</h3><p class="mf-muted">نزّل ملف MAQAM Dataset.csv من المستودع الرسمي واختره هنا. تتم المعالجة محلياً داخل المتصفح ولا يُرسل الملف إلى خادم. لا تُعرض التحليلات إلا للآيات التي تطابق كلماتها كاملة.</p><p><a href="https://github.com/CAMeL-Lab/MAQAM-Quranic-Corpus/blob/main/data/MAQAM%20Dataset.csv" target="_blank" rel="noopener noreferrer">مصدر البيانات الرسمي</a> · <a href="https://aclanthology.org/2026.arabicnlp-main.11/" target="_blank" rel="noopener noreferrer">الورقة البحثية</a> · CC BY 4.0</p><label>ملف MAQAM CSV<input id="maqamCsvFile" type="file" accept=".csv,text/csv" /></label><div id="maqamStatus" class="mf-muted" aria-live="polite">لم يتم تحميل بيانات صرفية بعد.</div><div id="maqamResults"></div><button class="mf-btn" id="maqamExport" type="button" disabled>تصدير التحليلات الصرفية JSON</button></div>' : '<div class="mf-card"><p class="mf-warn">وحدة التحليل الصرفي غير محمّلة.</p></div>';
+    var morphologyMarkup = Morph ? '<div class="mf-card"><h3>التحليل الصرفي الموثّق — MAQAM</h3><p class="mf-muted">نزّل ملف MAQAM Dataset.csv من المستودع الرسمي واختره هنا. تتم المعالجة محلياً داخل المتصفح ولا يُرسل الملف إلى خادم. لا تُعرض التحليلات إلا للآيات التي تطابق كلماتها كاملة.</p><p><a href="https://github.com/CAMeL-Lab/MAQAM-Quranic-Corpus/blob/main/data/MAQAM%20Dataset.csv" target="_blank" rel="noopener noreferrer">مصدر البيانات الرسمي</a> · <a href="https://aclanthology.org/2026.arabicnlp-main.11/" target="_blank" rel="noopener noreferrer">الورقة البحثية</a> · CC BY 4.0</p><label>ملف MAQAM CSV<input id="maqamCsvFile" type="file" accept=".csv,text/csv" /></label><div id="maqamStatus" class="mf-muted" aria-live="polite">لم يتم تحميل بيانات صرفية بعد.</div><div id="maqamResults"></div><button class="mf-btn" id="maqamExport" type="button" disabled>تصدير التحليلات الصرفية JSON</button><button class="mf-btn" id="maqamCoverageCsv" type="button" disabled>تصدير ملخص التغطية CSV</button></div>' : '<div class="mf-card"><p class="mf-warn">وحدة التحليل الصرفي غير محمّلة.</p></div>';
     var Letters = window.MufassirLetterSystems;
     var Traditions = window.MufassirLetterTraditions;
     var traditionMarkup = Traditions ? '<div class="mf-card"><h3>مقارنة أبجد المشرقي والمغربي — الحروف العربية الـ28</h3><p class="mf-muted">تعرض هذه الوحدة الحروف العربية الـ28 فقط، وتقارن القيم المنشورة في الجدولين دون توسيع الأبجدية.</p><div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>الحرف</th><th>المشرقي</th><th>المغربي</th><th>الاختلاف</th></tr></thead><tbody>' + Traditions.compareTables().map(function(x){return '<tr><td>'+x.letter+'</td><td>'+x.mashriqi+'</td><td>'+x.maghribi+'</td><td>'+(x.changed?'نعم':'—')+'</td></tr>';}).join('') + '</tbody></table></div><label>قارن كلمة عربية بالنظامين<input id="abjadTraditionTerm" type="search" maxlength="100" value="محمد" /></label><button class="mf-btn" id="abjadTraditionRun" type="button">قارن القيم</button><pre id="abjadTraditionOut" class="mf-muted" aria-live="polite">المتوقع لكلمة محمد: 92 في الجدولين.</pre><p class="mf-muted">المصدر: Alain George (2009), <a href="https://doi.org/10.3366/E146535910900059X" target="_blank" rel="noopener noreferrer">Calligraphy, Colour and Light in the Blue Qur’an</a>.</p></div>' : '<div class="mf-card"><p class="mf-warn">وحدة مقارنة تقاليد الحروف غير محمّلة.</p></div>';
@@ -1520,23 +1520,61 @@
     on('maqamCsvFile', 'change', async function (event) {
       var file = event.target.files && event.target.files[0], status = document.getElementById('maqamStatus');
       var results = document.getElementById('maqamResults'), exportButton = document.getElementById('maqamExport');
+      var csvButton = document.getElementById('maqamCoverageCsv');
       if (!file) return;
       if (file.size > 25000000) { status.textContent = 'الملف أكبر من الحد المسموح (25 MB).'; return; }
-      status.textContent = 'جارٍ قراءة الملف محلياً…'; results.textContent = ''; exportButton.disabled = true; maqamResult = null;
+      status.textContent = 'جارٍ قراءة الملف محلياً…'; results.textContent = '';
+      exportButton.disabled = true; csvButton.disabled = true; maqamResult = null;
       try {
         maqamResult = Morph.align(corpus, await file.text());
         var s = maqamResult.stats;
-        status.textContent = 'اكتملت المطابقة: ' + s.matchedAyahs + ' من ' + s.corpusAyahs + ' آية (' + maqamResult.coverage + '%)، و' + s.matchedWords + ' كلمة. السور المغطاة: ' + s.matchedSurahs + '.';
-        results.innerHTML = '<p class="mf-note">' + esc(maqamResult.note) + '</p><p class="mf-muted">صفوف المصدر: ' + s.datasetRows + ' · آيات غير مطابقة: ' + s.unmatchedAyahs + ' · مقاطع اختلاف معروضة: ' + maqamResult.mismatches.length + '</p>' +
-          '<div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>المرجع</th><th>الكلمة</th><th>الجذر كما ورد بالمصدر</th><th>الصيغة المعجمية</th><th>النوع الصرفي</th><th>Stem</th></tr></thead><tbody>' +
+        status.textContent = 'تغطية الآيات: ' + s.matchedAyahs + ' من ' + s.corpusAyahs + ' (' + maqamResult.coverage + '%). تغطية الكلمات: ' + s.matchedWords + ' من ' + s.corpusWords + ' (' + maqamResult.wordCoverage + '%). السور المغطاة: ' + s.matchedSurahs + '.';
+        var reasonLabels = {
+          missing_dataset_verse: 'لا توجد بيانات للآية',
+          duplicate_word_index: 'ترقيم كلمة مكرر',
+          non_contiguous_word_index: 'ترقيم الكلمات غير متصل',
+          token_sequence_mismatch: 'اختلاف تسلسل الكلمات'
+        };
+        var reasons = Object.keys(maqamResult.mismatchReasons).map(function (key) {
+          return '<tr><td>' + esc(reasonLabels[key] || key) + '</td><td>' + maqamResult.mismatchReasons[key] + '</td></tr>';
+        }).join('');
+        var perSurah = maqamResult.surahCoverage.map(function (v) {
+          return '<tr><td>' + v.surah + (v.name ? ' — ' + esc(v.name) : '') + '</td><td>' + v.matchedAyahs + ' / ' + v.corpusAyahs + '</td><td>' + v.coverage + '%</td><td>' + v.matchedWords + ' / ' + v.corpusWords + '</td><td>' + v.wordCoverage + '%</td></tr>';
+        }).join('');
+        results.innerHTML = '<p class="mf-note">' + esc(maqamResult.note) + '</p>' +
+          '<p class="mf-muted">صفوف الملف: ' + s.datasetRows + ' · صفوف صالحة: ' + s.validDatasetRows +
+          ' · إحداثيات مرفوضة: ' + s.invalidCoordinateRows + ' · صفوف خارج المصحف: ' + s.orphanDatasetRows +
+          ' · أرقام كلمات مكررة: ' + s.duplicateWordRows + '.</p>' +
+          '<h4>أسباب عدم المطابقة — جميع الحالات</h4><div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>السبب</th><th>العدد</th></tr></thead><tbody>' + reasons + '</tbody></table></div>' +
+          '<h4>التغطية حسب السورة</h4><div style="overflow-x:auto;max-height:420px;overflow-y:auto"><table class="mf-table"><thead><tr><th>السورة</th><th>الآيات المطابقة</th><th>تغطية الآيات</th><th>الكلمات المطابقة</th><th>تغطية الكلمات</th></tr></thead><tbody>' + perSurah + '</tbody></table></div>' +
+          '<h4>عينات عدم المطابقة</h4><div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>المرجع</th><th>السبب</th><th>صفوف المصدر</th></tr></thead><tbody>' +
+          maqamResult.mismatchSamples.slice(0,20).map(function(v){return '<tr><td>'+esc(v.ref)+'</td><td>'+esc(reasonLabels[v.reason]||v.reason)+'</td><td>'+esc(v.sourceRows.join('، ')||'—')+'</td></tr>';}).join('') +
+          '</tbody></table></div><p class="mf-muted">تفاصيل العينة محدودة بأول 100 حالة؛ ملخص الأسباب يحصي جميع الحالات. يعرض الجدول الصرفي أول 20 آية مطابقة فقط.</p>' +
+          '<h4>عينة الكلمات المطابقة</h4><div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>المرجع</th><th>الكلمة</th><th>الجذر كما ورد بالمصدر</th><th>الصيغة المعجمية</th><th>النوع الصرفي</th><th>Stem</th></tr></thead><tbody>' +
           maqamResult.matched.slice(0,20).map(function(v){return v.words.map(function(w){return '<tr><td>'+v.surah+':'+v.ayah+':'+w.wordIndex+'</td><td>'+esc(w.text)+'</td><td>'+esc(w.root||'غير متاح')+'</td><td>'+esc(w.lex||'غير متاح')+'</td><td>'+esc(w.pos||'غير متاح')+'</td><td>'+esc(w.stem||'غير متاح')+'</td></tr>';}).join('');}).join('') +
-          '</tbody></table></div><p class="mf-muted">يعرض الجدول أول 20 آية مطابقة فقط؛ ملف JSON يتضمن جميع المطابقات.</p>';
-        exportButton.disabled = false;
-      } catch(error) { status.textContent = 'تعذرت قراءة بيانات MAQAM: ' + (error.message || String(error)); }
+          '</tbody></table></div>';
+        exportButton.disabled = false; csvButton.disabled = false;
+      } catch(error) {
+        maqamResult = null;
+        status.textContent = 'تعذرت قراءة بيانات MAQAM: ' + (error.message || String(error));
+      }
     });
     on('maqamExport', 'click', function () {
       if (!maqamResult) return;
-      download({ text:true, data:'\\ufeff'+JSON.stringify(maqamResult,null,2), mime:'application/json;charset=utf-8', filename:'explorer-maqam-morphology-'+new Date().toISOString().slice(0,10)+'.json' });
+      download({ text:true, data:'\\ufeff'+JSON.stringify(maqamResult,null,2), mime:'application/json;charset=utf-8', filename:'explorer-maqam-coverage-audit-'+new Date().toISOString().slice(0,10)+'.json' });
+    });
+    on('maqamCoverageCsv', 'click', function () {
+      if (!maqamResult) return;
+      function cell(value) { return '"' + String(value == null ? '' : value).replace(/"/g, '""') + '"'; }
+      var rows = [['نوع السجل','السورة','اسم السورة','الآيات المطابقة','إجمالي الآيات','تغطية الآيات %','الكلمات المطابقة','إجمالي الكلمات','تغطية الكلمات %','المرجع','سبب عدم المطابقة']];
+      maqamResult.surahCoverage.forEach(function (v) {
+        rows.push(['تغطية سورة',v.surah,v.name,v.matchedAyahs,v.corpusAyahs,v.coverage,v.matchedWords,v.corpusWords,v.wordCoverage,'','']);
+      });
+      maqamResult.mismatchSamples.forEach(function (v) {
+        rows.push(['عينة اختلاف','','','','','','','','',v.ref,v.reason]);
+      });
+      var csvText = '\\ufeff' + rows.map(function (row) { return row.map(cell).join(','); }).join('\\r\\n');
+      download({ text:true, data:csvText, mime:'text/csv;charset=utf-8', filename:'explorer-maqam-coverage-summary-'+new Date().toISOString().slice(0,10)+'.csv' });
     });
     on('obsSearch', 'click', function () {
       var term = document.getElementById('obsTerm').value.trim(), out = document.getElementById('obsSearchOut');
