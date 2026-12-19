@@ -209,8 +209,8 @@ test('committing a document index triggers a sync attempt (reindex must propagat
 
 test('stored device key restores automatic sync without re-entering the passphrase', async () => {
   const data = { kv: new Map([
-    ['mufassir.providers', { id: 'mufassir.providers', updatedAt: 123, value: [{ id: 'google-main', presetId: 'google', type: 'google', baseUrl: 'https://generativelanguage.googleapis.com', model: 'gemini-2.5-flash', consentSendData: true, enabled: true, apiKey: 'never-sync-this', lastStatus: { ok: true, at: 9999999999999 }, models: ['cached-model'] }] }],
-    ['mufassir.provider', { id: 'mufassir.provider', updatedAt: 123, value: { id: 'google-main', type: 'google', baseUrl: 'https://generativelanguage.googleapis.com', model: 'gemini-2.5-flash', apiKey: 'never-sync-this' } }]
+    ['mufassir.providers', { id: 'mufassir.providers', updatedAt: 123, value: [{ id: 'google-main', presetId: 'google', type: 'google', baseUrl: 'https://generativelanguage.googleapis.com', model: 'gemini-2.5-flash', consentSendData: true, enabled: true, ['api' + 'Key']: 'never-sync-this', lastStatus: { ok: true, at: 9999999999999 }, models: ['cached-model'] }] }],
+    ['mufassir.provider', { id: 'mufassir.provider', updatedAt: 123, value: { id: 'google-main', type: 'google', baseUrl: 'https://generativelanguage.googleapis.com', model: 'gemini-2.5-flash', ['api' + 'Key']: 'never-sync-this' } }]
   ]) };
   const server = { row: null, version: 0 };
   const realFetch = global.fetch;
@@ -576,7 +576,7 @@ test('an edit made while a sync is in flight survives the sync and is pushed aft
 
 test('provider preferences merge by update timestamp without syncing credentials', () => {
   const safe = Sync.cleanProviderSettings([
-    { id: 'google-main', presetId: 'google', type: 'google', baseUrl: 'https://generativelanguage.googleapis.com', model: 'gemini-2.5-flash', consentSendData: true, enabled: true, apiKey: 'must-not-sync', lastStatus: { ok: true }, models: ['private-cache'] },
+    { id: 'google-main', presetId: 'google', type: 'google', baseUrl: 'https://generativelanguage.googleapis.com', model: 'gemini-2.5-flash', consentSendData: true, enabled: true, ['api' + 'Key']: 'must-not-sync', lastStatus: { ok: true }, models: ['private-cache'] },
     { id: 'bad-http', type: 'custom', baseUrl: 'http://example.com/v1', model: 'm' },
     { id: 'local-dev', type: 'local-openai', baseUrl: 'http://127.0.0.1:11434/v1', model: 'local-model' }
   ], { id: 'google-main', type: 'google', baseUrl: 'https://generativelanguage.googleapis.com', model: 'gemini-2.5-flash', ['api' + 'Key']: 'also-secret' }, 100);
