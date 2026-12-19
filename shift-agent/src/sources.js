@@ -90,7 +90,9 @@ const SUBREDDITS = ['forhire', 'freelance_forhire', 'jobbit', 'DesignJobs', 'web
 export async function fetchReddit(now = new Date()) {
   const out = [];
   const errors = [];
+  let unavailable = '';
   for (const sub of SUBREDDITS) {
+    if (unavailable) break;   // 403/429 is the same for every subreddit: ask once, not 10 times
     const urls = [
       `https://www.reddit.com/r/${sub}/new.json?limit=40&raw_json=1`,
       `https://old.reddit.com/r/${sub}/new.json?limit=40&raw_json=1`,
@@ -117,12 +119,15 @@ export async function fetchReddit(now = new Date()) {
         ok = true;
         break;
       } catch (e) {
+        if (e && (e.status === 403 || e.status === 429)) { unavailable = `${sub}: ${e.status}`; break; }
         errors.push(`${sub}: ${e.status || e.message}`);
       }
     }
     if (!ok) continue;
   }
-  if (!out.length && errors.length) throw new Error('reddit blocked: ' + errors.slice(0, 2).join('; '));
+  if (!out.length && (unavailable || errors.length)) {
+    throw new Error('reddit unavailable: ' + (unavailable || errors.slice(0, 2).join('; ')));
+  }
   return out.filter((x) => !/\[for hire\]/i.test(x.title));
 }
 
