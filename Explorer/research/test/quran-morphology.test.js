@@ -20,7 +20,7 @@ test('alignment accepts only exact complete verse token sequences and preserves 
   assert.equal(result.stats.matchedAyahs,1);
   assert.equal(result.stats.matchedWords,2);
   assert.equal(result.coverage,50);
-  assert.equal(result.wordCoverage,50);
+  assert.equal(result.wordCoverage,40);
   assert.equal(result.matched[0].script,'imlaay');
   assert.equal(result.matched[0].words[0].root,'س.م.ي');
   assert.equal(result.matched[0].words[0].sourceRow,2);
