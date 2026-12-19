@@ -1430,15 +1430,19 @@
 
   async function renderHadithObservatory(content) {
     var UI = window.MufassirHadithUI;
-    if (!UI) UI = await loadResearchModule('MufassirHadithUI', 'research/hadith-observatory-ui.js?v=20261219pwa249');
+    if (!UI) UI = await loadResearchModule('MufassirHadithUI', 'research/hadith-observatory-ui.js?v=20261219pwa250');
     return UI.render(content, { state: state, loadResearchModule: loadResearchModule, on: on });
   }
 
   /* Deterministic corpus observatory: measurements only, no model-generated claims. */
   async function renderTextObservatory(content) {
     var O = window.MufassirTextObservatory;
+    if (!window.MufassirLetterTraditions) {
+      try { await loadResearchModule('MufassirLetterTraditions', 'research/letter-traditions.js?v=20261219pwa250'); }
+      catch (error) { console.warn('Letter traditions module unavailable', error); }
+    }
     if (!window.MufassirLetterSystems) {
-      try { await loadResearchModule('MufassirLetterSystems', 'research/letter-systems.js?v=20261219pwa249'); }
+      try { await loadResearchModule('MufassirLetterSystems', 'research/letter-systems.js?v=20261219pwa250'); }
       catch (error) { console.warn('Letter systems module unavailable', error); }
     }
     content.innerHTML = '<h2>🔎 مرصد النص</h2><p class="mf-note">تحليل محلي حتمي للمصحف المستورد: تكرار المفردات والعبارات، انتشارها بين السور، ومؤشرات بنيوية. لا يستخدم نموذجاً ولا يفسّر المعاني. كل رقم قابل لإعادة الحساب من النص نفسه.</p><div id="textObsBody" class="mf-muted">جارٍ فحص المصحف المحلي…</div>';
@@ -1458,6 +1462,8 @@
     var Morph = window.MufassirQuranMorphology;
     var morphologyMarkup = Morph ? '<div class="mf-card"><h3>التحليل الصرفي الموثّق — MAQAM</h3><p class="mf-muted">نزّل ملف MAQAM Dataset.csv من المستودع الرسمي واختره هنا. تتم المعالجة محلياً داخل المتصفح ولا يُرسل الملف إلى خادم. لا تُعرض التحليلات إلا للآيات التي تطابق كلماتها كاملة.</p><p><a href="https://github.com/CAMeL-Lab/MAQAM-Quranic-Corpus/blob/main/data/MAQAM%20Dataset.csv" target="_blank" rel="noopener noreferrer">مصدر البيانات الرسمي</a> · <a href="https://aclanthology.org/2026.arabicnlp-main.11/" target="_blank" rel="noopener noreferrer">الورقة البحثية</a> · CC BY 4.0</p><label>ملف MAQAM CSV<input id="maqamCsvFile" type="file" accept=".csv,text/csv" /></label><div id="maqamStatus" class="mf-muted" aria-live="polite">لم يتم تحميل بيانات صرفية بعد.</div><div id="maqamResults"></div><button class="mf-btn" id="maqamExport" type="button" disabled>تصدير التحليلات الصرفية JSON</button></div>' : '<div class="mf-card"><p class="mf-warn">وحدة التحليل الصرفي غير محمّلة.</p></div>';
     var Letters = window.MufassirLetterSystems;
+    var Traditions = window.MufassirLetterTraditions;
+    var traditionMarkup = Traditions ? '<div class="mf-card"><h3>مقارنة أبجد المشرقي والمغربي — الحروف العربية الـ28</h3><p class="mf-muted">تعرض هذه الوحدة الحروف العربية الـ28 فقط، وتقارن القيم المنشورة في الجدولين دون توسيع الأبجدية.</p><div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>الحرف</th><th>المشرقي</th><th>المغربي</th><th>الاختلاف</th></tr></thead><tbody>' + Traditions.compareTables().map(function(x){return '<tr><td>'+x.letter+'</td><td>'+x.mashriqi+'</td><td>'+x.maghribi+'</td><td>'+(x.changed?'نعم':'—')+'</td></tr>';}).join('') + '</tbody></table></div><label>قارن كلمة عربية بالنظامين<input id="abjadTraditionTerm" type="search" maxlength="100" value="محمد" /></label><button class="mf-btn" id="abjadTraditionRun" type="button">قارن القيم</button><pre id="abjadTraditionOut" class="mf-muted" aria-live="polite">المتوقع لكلمة محمد: 92 في الجدولين.</pre><p class="mf-muted">المصدر: Alain George (2009), <a href="https://doi.org/10.3366/E146535910900059X" target="_blank" rel="noopener noreferrer">Calligraphy, Colour and Light in the Blue Qur’an</a>.</p></div>' : '<div class="mf-card"><p class="mf-warn">وحدة مقارنة تقاليد الحروف غير محمّلة.</p></div>';
     var letterSystemsMarkup = Letters ? '<div class="mf-card"><h3>مختبر الحروف والأنظمة العددية — أبجد والأوفاق</h3><p class="mf-muted">حساب محلي وفق جدول أبجد المشرقي المعلن. يعرض قيم الحروف والتصادمات العددية، ويدقق المربعات رياضياً؛ لا يستنتج معنى أو غيباً من الأرقام.</p><label>اسم أو كلمة<input id="abjadTerm" type="search" maxlength="100" value="محمد" /></label><div class="mf-row-actions"><button class="mf-btn primary" id="abjadRun" type="button">احسب وافحص النظائر العددية</button></div><pre id="abjadOut" class="mf-muted" aria-live="polite">القيمة الافتراضية لمحمد وفق الجدول: 92.</pre><label>عدد تجارب المقارنة العشوائية (50–5000)<input id="abjadNullRuns" type="number" min="50" max="5000" step="50" value="500" /></label><button class="mf-btn" id="abjadNullRun" type="button">اختبر التصادمات بنموذج عشوائي</button><pre id="abjadNullOut" class="mf-muted" aria-live="polite">لا توجد تجربة بعد. يستخدم الاختبار بذرة ثابتة قابلة لإعادة الإنتاج.</pre><hr /><h4>مدقق المربع العددي</h4><label>أدخل صفاً في كل سطر وافصل الخانات بمسافات أو فواصل<textarea id="abjadSquare" rows="3">8 1 6&#10;3 5 7&#10;4 9 2</textarea></label><button class="mf-btn" id="abjadSquareRun" type="button">افحص المربع</button><pre id="abjadSquareOut" class="mf-muted" aria-live="polite">مثال 3×3: مجموع كل صف وعمود وقطر = 15.</pre></div>' : '<div class="mf-card"><p class="mf-warn">وحدة مختبر الحروف غير محمّلة.</p></div>';
     var metrics = O.summary(corpus);
     var words = O.topWords(corpus, { limit: 25, minLength: 2 });
@@ -1471,12 +1477,18 @@
     }
     body.innerHTML =
       '<div class="mf-card"><h3>بصمة مجموعة البيانات</h3><div class="mf-quran-stats"><strong>' + metrics.surahCount + ' سورة</strong><strong>' + metrics.ayahCount + ' آية</strong><strong>' + metrics.tokenCount + ' وحدة كلمة</strong><strong>' + metrics.uniqueNormalizedWords + ' مفردة مطبّعة فريدة</strong></div>' +
-      '<p class="mf-muted">المصدر: ' + esc(metrics.sourceFile) + (metrics.sourceSha256 ? ' · SHA-256: ' + esc(metrics.sourceSha256) : '') + '</p><p class="mf-muted">' + esc(metrics.note) + '</p></div>' + morphologyMarkup + letterSystemsMarkup +
+      '<p class="mf-muted">المصدر: ' + esc(metrics.sourceFile) + (metrics.sourceSha256 ? ' · SHA-256: ' + esc(metrics.sourceSha256) : '') + '</p><p class="mf-muted">' + esc(metrics.note) + '</p></div>' + morphologyMarkup + letterSystemsMarkup + traditionMarkup +
       '<div class="mf-card"><h3>استكشاف كلمة أو عبارة</h3><label>اكتب كلمة أو عبارة<input id="obsTerm" type="search" maxlength="100" placeholder="مثال: الله الرحمن الرحيم" /></label><div class="mf-row-actions"><button class="mf-btn primary" id="obsSearch" type="button">ابحث في الآيات</button></div><div id="obsSearchOut" aria-live="polite" class="mf-muted">تطابق كلمات متتابعة بعد التطبيع المعلن؛ النص الأصلي يظهر كما هو.</div></div>' +
       '<div class="mf-card"><h3>أكثر المفردات تكراراً</h3><p class="mf-muted">لا تُحذف كلمات الربط أو الأدوات؛ هذا ترتيب تكراري خام بعد التطبيع، وليس ترتيب أهمية لغوية.</p><div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>المفردة المطبّعة</th><th>التكرار</th><th>الآيات</th><th>السور</th><th>نماذج مراجع</th></tr></thead><tbody>' + wordRows(words) + '</tbody></table></div></div>' +
       '<div class="mf-card"><h3>عبارات متكررة عبر السور</h3><p class="mf-muted">عبارات من كلمتين إلى أربع كلمات ظهرت في آيتين على الأقل ومن سورتين على الأقل. التكرار لا يعني وحده علاقة موضوعية أو دلالة.</p><div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>العبارة المطبّعة</th><th>التكرار</th><th>الآيات</th><th>السور</th><th>نماذج مراجع</th></tr></thead><tbody>' + phraseRows(phrases) + '</tbody></table></div></div>' +
       '<div class="mf-card"><h3>مقاييس السور</h3><p class="mf-muted">نسبة الأنواع إلى الكلمات مؤشر تنوّع معجمي تقريبي يتأثر بطول السورة وبالتطبيع؛ لا يقيس الجودة أو الإعجاز.</p><div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>السورة</th><th>الآيات</th><th>وحدات الكلمات</th><th>مفردات مطبّعة فريدة</th><th>النسبة</th></tr></thead><tbody>' + profiles.map(function (x) { return '<tr><td>' + x.number + ' — ' + esc(x.name) + '</td><td>' + x.ayahs + '</td><td>' + x.words + '</td><td>' + x.uniqueNormalizedWords + '</td><td>' + x.typeTokenRatio.toFixed(4) + '</td></tr>'; }).join('') + '</tbody></table></div></div>' +
       '<div class="mf-row-actions"><button class="mf-btn" id="obsExport" type="button">تصدير نتائج المرصد JSON</button></div>';
+    on('abjadTraditionRun', 'click', function () {
+      if (!Traditions) return;
+      var term=document.getElementById('abjadTraditionTerm').value.trim(),out=document.getElementById('abjadTraditionOut');
+      if(!term){out.textContent='اكتب كلمة أولاً.';return;}
+      out.textContent=JSON.stringify(Traditions.compareWord(term),null,2);
+    });
     on('abjadRun', 'click', function () {
       if (!Letters) return;
       var term = document.getElementById('abjadTerm').value.trim(), out = document.getElementById('abjadOut');
