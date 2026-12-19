@@ -2,14 +2,39 @@
    No shared caches/keys with other apps. No secrets. */
 (function () {
   'use strict';
-  var VERSION = '20261219pwa276';
-  var deferredPrompt = null, installed = false, versionCheckAt = 0, versionCheckPromise = null, updateNotice = null, dismissedUpdateVersion = '';
+  var VERSION = '20261219pwa277';
+  var deferredPrompt = null, installed = false, versionCheckAt = 0, versionCheckPromise = null;
+  var updatePending = false, reloadStarted = false, updateBlocked = false, reloadRetryTimer = null;
   var standalone = !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 
   try { if (/[?&]u=/.test(location.search) && window.history && history.replaceState) history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* cosmetic */ }
   function secureContext() { return location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1'; }
 
-  /* update: register with new version; activate next open; never reload aggressively */
+  function hasUnsafeActivity() {
+    if (updateBlocked || document.visibilityState !== 'visible') return true;
+    if (document.querySelector('[data-update-lock="true"], [data-unsaved="true"]')) return true;
+    var active = document.activeElement;
+    if (active && (active.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName))) return true;
+    var media = document.querySelectorAll('audio, video');
+    for (var i = 0; i < media.length; i++) {
+      if (!media[i].paused && !media[i].ended) return true;
+    }
+    return false;
+  }
+
+  function tryAutoReload() {
+    if (!updatePending || reloadStarted) return;
+    if (hasUnsafeActivity()) {
+      if (!reloadRetryTimer) reloadRetryTimer = window.setTimeout(function () {
+        reloadRetryTimer = null;
+        tryAutoReload();
+      }, 5000);
+      return;
+    }
+    reloadStarted = true;
+    window.location.reload();
+  }
+
   function checkRemoteVersion() {
     if (!navigator.onLine || !('serviceWorker' in navigator)) return Promise.resolve(false);
     var now = Date.now();
@@ -18,50 +43,44 @@
     versionCheckAt = now;
     versionCheckPromise = fetch('./VERSION?t=' + now, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (txt) {
       var remote = String(txt || '').trim();
-      if (!/^20\d{6}pwa\d+[a-z0-9]*$/.test(remote) || remote === VERSION) return false;
+      if (!/^20\\d{6}pwa\\d+[a-z0-9]*$/.test(remote) || remote === VERSION) return false;
+      updatePending = true;
       return navigator.serviceWorker.register('./sw.js?v=' + remote, { scope: './' }).then(function (reg) {
-        var updated = reg && reg.update ? reg.update() : Promise.resolve(true);
-        return Promise.resolve(updated).then(function () { showUpdateNotice(remote); return true; });
+        var updated = reg && reg.update ? reg.update() : Promise.resolve();
+        return Promise.resolve(updated).then(function () {
+          var controller = navigator.serviceWorker.controller;
+          if (controller && controller.scriptURL && controller.scriptURL.indexOf('v=' + remote) !== -1) tryAutoReload();
+          return true;
+        });
       });
     }).catch(function () { return false; }).then(function (result) { versionCheckPromise = null; return result; }, function (error) { versionCheckPromise = null; throw error; });
     return versionCheckPromise;
   }
 
   if ('serviceWorker' in navigator && secureContext()) {
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (updatePending) tryAutoReload();
+    });
     window.addEventListener('load', function () {
       navigator.serviceWorker.register('./sw.js?v=' + VERSION, { scope: './' }).catch(function () {});
-      window.setInterval(checkRemoteVersion, 15 * 60 * 1000);
-      document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') checkRemoteVersion(); });
-      window.setTimeout(checkRemoteVersion, 20000);
+      window.setInterval(checkRemoteVersion, 2 * 60 * 1000);
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') {
+          checkRemoteVersion();
+          tryAutoReload();
+        }
+      });
+      window.addEventListener('focus', checkRemoteVersion);
+      window.addEventListener('online', checkRemoteVersion);
+      document.addEventListener('focusout', function () { window.setTimeout(tryAutoReload, 0); });
+      document.addEventListener('pause', tryAutoReload, true);
+      document.addEventListener('ended', tryAutoReload, true);
+      window.setTimeout(checkRemoteVersion, 10000);
     });
   }
 
   function tr(key, fallback) {
     return (window.MufassirI18n && typeof window.MufassirI18n.t === 'function') ? window.MufassirI18n.t(key) : fallback;
-  }
-
-  function showUpdateNotice(remote) {
-    if (updateNotice || dismissedUpdateVersion === remote || !document.body) return;
-    var box = document.createElement('aside'); box.className = 'mf-update-notice'; box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'polite');
-    var title = document.createElement('strong'); title.textContent = tr('pwaUpdateTitle', 'يتوفر إصدار جديد من مستكشف');
-    var desc = document.createElement('span'); desc.textContent = tr('pwaUpdateDesc', 'تم تجهيز تحديث جديد لتحسين الأداء والميزات.');
-    var actions = document.createElement('div'); actions.className = 'mf-update-actions';
-    var apply = document.createElement('button'); apply.type = 'button'; apply.className = 'mf-btn primary'; apply.textContent = tr('pwaUpdateNow', 'تحديث الآن');
-    var later = document.createElement('button'); later.type = 'button'; later.className = 'mf-btn'; later.textContent = tr('pwaUpdateLater', 'لاحقاً');
-    if (window.MufassirNotify) window.MufassirNotify.notify(title.textContent, desc.textContent, { tag: 'mufassir-update', hiddenOnly: true });
-    actions.appendChild(apply); actions.appendChild(later); box.appendChild(title); box.appendChild(desc); box.appendChild(actions); document.body.appendChild(box); updateNotice = box;
-    function close() { dismissedUpdateVersion = remote; if (box.parentNode) box.parentNode.removeChild(box); updateNotice = null; }
-    later.addEventListener('click', close);
-    apply.addEventListener('click', function () {
-      apply.disabled = true; apply.setAttribute('aria-busy', 'true');
-      /* Drop old app caches and reload through a fresh URL so neither the browser nor a CDN can hand back the previous shell. */
-      var done = function () { window.location.replace(location.pathname + '?u=' + encodeURIComponent(remote) + location.hash); };
-      try {
-        var wipe = (window.caches && caches.keys) ? caches.keys().then(function (keys) { return Promise.all(keys.filter(function (k) { return k.indexOf('mufassir-pwa-') === 0 && k !== 'mufassir-pwa-' + remote; }).map(function (k) { return caches.delete(k); })); }) : Promise.resolve();
-        var timer = setTimeout(done, 2500);
-        wipe.then(function () { clearTimeout(timer); done(); }, done);
-      } catch (e) { done(); }
-    });
   }
 
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferredPrompt = e; updateButtons(); });
@@ -130,7 +149,7 @@
     observer.observe(document.body, { childList: true, subtree: true });
   }
 
-  window.MufassirPWA = { install: install, toast: toast, isStandalone: standalone, version: VERSION };
+  window.MufassirPWA = { install: install, toast: toast, isStandalone: standalone, version: VERSION, deferUpdate: function () { updateBlocked = true; }, resumeUpdate: function () { updateBlocked = false; tryAutoReload(); } };
   window.MDM1PWA = { install: install, toast: toast, isStandalone: standalone, version: VERSION, download: function () { showInstallHelp(); return Promise.resolve({ ok: false }); }, showHelp: showInstallHelp };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind); else bind();
 })();

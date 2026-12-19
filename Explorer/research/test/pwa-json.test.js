@@ -47,7 +47,11 @@ test('pwa.js registers sw with correct scope + no shared storage + secure contex
   const p = fs.readFileSync(path.join(ROOT, 'pwa.js'), 'utf8');
   assert.ok(p.includes("scope: './'")); assert.ok(p.includes('secureContext')); assert.ok(p.toLowerCase().includes('mufassir')); assert.ok(!p.includes('mdm1-office-pwa'));
   assert.ok(p.includes("closest('.install-app-btn')")); assert.ok(p.includes('new MutationObserver'));
-  assert.ok(p.includes('showUpdateNotice') && p.includes('pwaUpdateNow') && p.includes('pwaUpdateLater'));
+  assert.ok(p.includes('controllerchange') && p.includes('tryAutoReload') && p.includes('hasUnsafeActivity'));
+  assert.ok(p.includes('setInterval(checkRemoteVersion, 2 * 60 * 1000)'));
+  assert.ok(!p.includes('showUpdateNotice') && !p.includes('pwaUpdateNow') && !p.includes('pwaUpdateLater'));
+  assert.ok(p.includes('data-update-lock') && p.includes('deferUpdate'));
+  assert.ok(p.includes("document.addEventListener('pause', tryAutoReload, true)"));
 });
 
 test('index.html: مستكشف identity, rtl arabic default, CSP, no external CDN core, no secrets', () => {

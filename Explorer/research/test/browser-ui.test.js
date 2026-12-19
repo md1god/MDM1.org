@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
+const fs = require('node:fs');
 const { spawn } = require('node:child_process');
 
 const APP = path.join(__dirname, '..', '..');
@@ -1068,6 +1069,76 @@ test('Explorer resumes an explicitly analyzed recitation when switching sound vi
     assert.equal(result.captures, 1);
     assert.equal(result.scheduled, 2);
     assert.deepEqual(errors, []);
+    await browser.close();
+  } finally {
+    try { await browser.close(); } catch (error) {}
+    server.kill();
+  }
+});
+
+
+test('Explorer applies a new PWA version automatically after active editing ends', { timeout: 90000 }, async (t) => {
+  if (!canResolve('playwright')) { t.skip('playwright is not installed; run npm install and npx playwright install chromium'); return; }
+  let chromium;
+  try { chromium = require('playwright').chromium; } catch (error) { t.skip('Playwright could not be loaded: ' + error.message); return; }
+  let browser;
+  try { browser = await chromium.launch({ headless: process.env.PW_HEADED !== '1' }); }
+  catch (error) { t.skip('Chromium is not installed: ' + error.message); return; }
+  const { server, base } = await startServer();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const currentPwa = fs.readFileSync(path.join(APP, 'pwa.js'), 'utf8');
+    let servedOldPwa = false;
+    await page.route('**/pwa.js*', route => {
+      if (servedOldPwa) return route.continue();
+      servedOldPwa = true;
+      return route.fulfill({ status: 200, contentType: 'application/javascript', body: currentPwa.replace(/20261219pwa277/g, '20261219pwa276') });
+    });
+    await page.addInitScript(() => {
+      const listeners = {};
+      const initial = sessionStorage.getItem('__fake_sw_version') || '20261219pwa276';
+      const sw = {
+        controller: { scriptURL: location.origin + '/sw.js?v=' + initial },
+        addEventListener(type, fn) { (listeners[type] || (listeners[type] = [])).push(fn); },
+        register(url) {
+          (window.__swRegistrations || (window.__swRegistrations = [])).push(url);
+          return Promise.resolve({ update: () => Promise.resolve(), active: { scriptURL: url } });
+        }
+      };
+      Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: sw });
+      const realFetch = window.fetch.bind(window);
+      window.fetch = (input, init) => String(input).startsWith('./VERSION')
+        ? Promise.resolve(new Response('20261219pwa277', { status: 200 }))
+        : realFetch(input, init);
+      window.__emitNewController = () => {
+        sessionStorage.setItem('__fake_sw_version', '20261219pwa277');
+        sw.controller = { scriptURL: location.origin + '/sw.js?v=20261219pwa277' };
+        (listeners.controllerchange || []).slice().forEach(fn => fn());
+      };
+    });
+    let mainNavigations = 0;
+    page.on('framenavigated', frame => { if (frame === page.mainFrame()) mainNavigations++; });
+    await page.goto(base + '/', { waitUntil: 'networkidle' });
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await page.waitForFunction(() => (window.__swRegistrations || []).some(url => url.indexOf('pwa277') !== -1));
+    await page.evaluate(() => {
+      const input = document.createElement('input');
+      input.id = 'update-safety-input';
+      document.body.appendChild(input);
+      input.focus();
+      localStorage.setItem('update-test-preserve', 'yes');
+      window.__emitNewController();
+    });
+    await page.waitForTimeout(300);
+    assert.equal(mainNavigations, 1, 'the app must not reload while the user is editing');
+    const navigation = page.waitForEvent('framenavigated', { timeout: 10000 });
+    await page.locator('#update-safety-input').evaluate(input => input.blur());
+    await page.evaluate(() => document.dispatchEvent(new Event('focusout', { bubbles: true })));
+    await navigation;
+    await page.waitForFunction(() => performance.getEntriesByType('navigation')[0]?.type === 'reload');
+    assert.equal(await page.evaluate(() => localStorage.getItem('update-test-preserve')), 'yes', 'local user data survives the automatic reload');
+    assert.equal(await page.locator('.mf-update-notice').count(), 0, 'no update prompt is shown');
+    assert.equal(await page.evaluate(() => window.MufassirPWA.version), '20261219pwa277');
     await browser.close();
   } finally {
     try { await browser.close(); } catch (error) {}
