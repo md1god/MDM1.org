@@ -1,5 +1,35 @@
 # Opportunities
 
+## 2026-12-19 (latest)
+
+- **التاريخ:** 2026-12-18
+  **الطلب:** WordPress Developer Needed for Security Audit and Admin Permission Fix (تدقيق أمني لموقعي WordPress وإصلاح صلاحيات المسؤول)
+  **الرابط:** https://jobs.wordpress.net/job/wordpress-developer-needed-for-security-audit-and-admin-permission-fix/
+  **الميزانية:** $300–$500 USD (Fixed Price، مذكورة)
+  **كيفية التقديم:** التقديم عبر رابط البريد الموجود في صفحة الوظيفة على WordPress Jobs؛ تواصل مباشر بالبريد، لا يلزم حساب منصة أو تحقق هوية/اختبار.
+  **مسودة عرض:** Hi, I can audit both WordPress sites for unauthorized admin access, clean up roles/plugins/themes, secure configs, and provide a clear report with prevention steps. My services start at $49: https://mdm1.org/services/
+
+- **التاريخ:** 2026-12-18
+  **الطلب:** Website developer freelancer (صيانة WordPress مستمرة، إصلاحات تقنية، تحسين سرعة وSEO تقني)
+  **الرابط:** https://jobs.wordpress.net/job/website-developer-freelancer/
+  **الميزانية:** غير مذكورة (عقد مدفوع + عمل شهري مستمر)
+  **كيفية التقديم:** التقديم عبر رابط البريد الموجود في صفحة الوظيفة على WordPress Jobs؛ تواصل مباشر بالبريد، لا يلزم حساب منصة أو تحقق هوية/اختبار.
+  **مسودة عرض:** Hi, I can take over WordPress maintenance and bug fixes, implement your audit recommendations, improve speed/mobile performance, and keep the site stable with clear updates. My services start at $49: https://mdm1.org/services/
+
+- **التاريخ:** 2026-12-17
+  **الطلب:** Веб-разработчик на доработку сайта (تصحيحات تقنية/بصرية، إضافة عناصر، إصلاح أخطاء وتجاوب موبايل)
+  **الرابط:** https://connect.tg/orders/8fc81572-58a3-443f-9508-bcb186031bc4
+  **الميزانية:** ≈ 30 000 – 70 000 ₽ (مذكورة)
+  **كيفية التقديم:** زر "Откликнуться" يفتح بوت/تطبيق Telegram على Connect؛ يلزم حساب Telegram للتقديم (لا يوجد تحقق هوية مذكور).
+  **مسودة عرض:** Здравствуйте! Могу взять точечные доработки сайта: исправить ошибки, поправить верстку/адаптив, добавить нужные блоки и проверить результат. Мои услуги от $49: https://mdm1.org/services/
+
+- **التاريخ:** 2026-12-12
+  **الطلب:** Gravity form specific and WordPress specific (تنظيف إعدادات WordPress/Gravity Forms/CRM ورسائل التجديد)
+  **الرابط:** https://jobs.wordpress.net/job/gravity-form-specific-and-word-press-specific/
+  **الميزانية:** ميزانية محدودة/سعر ثابت يُطلب في العرض (مدفوع، غير محدد رقمياً)
+  **كيفية التقديم:** التقديم عبر رابط البريد الموجود في صفحة الوظيفة على WordPress Jobs؛ تواصل مباشر بالبريد، لا يلزم حساب منصة أو تحقق هوية/اختبار.
+  **مسودة عرض:** Hi, I can review your WordPress/Gravity Forms/CRM setup, trace where entries are stored, fix renewal/thank-you emails, and deliver a tested cleanup with a short handover walkthrough. My services start at $49: https://mdm1.org/services/
+
 ## 2026-12-19
 
 - **التاريخ:** 2026-12-17

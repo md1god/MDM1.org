@@ -1,5 +1,5 @@
-- تمت مراجعة مصادر البداية: HN Algolia وGitHub bounties (نتائج قديمة/غير مناسبة)، وReddit r/forhire JSON محظور (403).
-- تعذّر فتح/قراءة بعض المصادر (403/500): Upwork direct job pages, remotenex.us, workpivot.online, Freelancehunt project page.
-- تم فتح مصادر عامة بديلة (Freelancejob.ru, Codeur.com, Freelancer, Forobeta) والتحقق من التواريخ/الروابط قبل الإضافة.
-- أُضيفت 3 فرص جديدة فقط (مدفوعة، ضمن 14 يومًا، غير مكررة): Freelancer (Elementor WP) و2 مشاريع Freelancejob.ru (Bitrix24/AmoCRM).
-- معظم الإضافات تتطلب حساب/تسجيل على المنصة (لا تحقق هوية ظاهر بالصفحات المفتوحة)؛ لم تُرسل أي مراسلات.
+- راجعت المصادر الأولى: HN Algolia (نتائج قديمة >14 يوم)، GitHub bounties (غير ملائمة/غير طلبات ويب مباشرة)، وReddit r/forhire JSON محظور (403).
+- بحثت بمصادر عامة متعددة اللغات وفتحت الصفحات فعلياً (WordPress Jobs, Connect.tg, Codeur, LinkedIn posts, VintePila list).
+- أضفت 4 فرص جديدة فقط (مدفوعة، ضمن 14 يوم، غير مكررة): 3 من WordPress Jobs (تقديم بريد مباشر عبر رابط الصفحة) و1 من Connect.tg (يتطلب حساب Telegram).
+- لم تُضف طلبات قديمة/غير مدفوعة/تتطلب دفع من المتقدم؛ ولم تُرسل أي مراسلات.
+- تعذّر قراءة/فتح: صفحة مشروع VintePila (403) وبعض صفحات Upwork/Remotenex/Workpivot (403/500) عند التحقق المباشر.
