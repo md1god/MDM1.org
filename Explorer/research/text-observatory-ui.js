@@ -40,9 +40,10 @@
       Array.prototype.forEach.call(host.querySelectorAll('[data-obs-candidate]'), function (button) {
         if (button.getAttribute('data-obs-bound') === 'true') return;
         button.setAttribute('data-obs-bound', 'true');
-        button.addEventListener('click', function () {
+        button.onclick = function (event) {
+          event.preventDefault();
           if (typeof callbacks.onSearch === 'function') callbacks.onSearch(button.getAttribute('data-obs-candidate') || '');
-        });
+        };
       });
     }
     host.innerHTML =
