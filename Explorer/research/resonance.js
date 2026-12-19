@@ -318,24 +318,33 @@
         $('rsLive').textContent = 'بانتظار بدء التلاوة… سيبدأ التحليل تلقائياً عند التشغيل.';
         return false;
       }
+      var cap = el.captureStream || el.mozCaptureStream;
+      if (cap && !el.__resSource) {
+        /* Within one screen, preserve the original retry: attempt a fresh capture first, then
+           reconnect the previous node if the browser returns no tracks. Across screen mounts,
+           reuse the cached live stream instead of invoking captureStream repeatedly. */
+        var s = null;
+        if (playerTap.el === el && playerTap.node) {
+          try {
+            var fresh = cap.call(el);
+            if (fresh && fresh.getAudioTracks().some(function (track) { return track.readyState === 'live'; })) s = fresh;
+          } catch (e) { /* reuse the previous node below */ }
+        } else {
+          try {
+            var cached = el.__rsCaptureStream;
+            var live = cached && cached.getAudioTracks && cached.getAudioTracks().some(function (track) { return track.readyState === 'live'; });
+            s = live ? cached : cap.call(el);
+          } catch (e) { /* fall through to the media-element source */ }
+        }
+        if (s && s.getAudioTracks().some(function (track) { return track.readyState === 'live'; })) {
+          el.__rsCaptureStream = s;
+          attachStream(s, false, label, true); playerTap = { el: el, node: node }; return true;
+        }
+      }
       if (playerTap.el === el && playerTap.node) {
         ensure(); detach(); begin(label); usingPlayer = true;
         playerTap.node.connect(analyser); node = playerTap.node; requestLoop();
         return true;
-      }
-      var cap = el.captureStream || el.mozCaptureStream;
-      if (cap && !el.__resSource) {
-        /* Reuse the same live captured stream across visualizer mounts. Repeated captureStream()
-           calls are unreliable on some mobile browsers, especially after changing the media source. */
-        try {
-          var cached = el.__rsCaptureStream;
-          var live = cached && cached.getAudioTracks && cached.getAudioTracks().some(function (track) { return track.readyState === 'live'; });
-          var s = live ? cached : cap.call(el);
-          if (s && s.getAudioTracks().some(function (track) { return track.readyState === 'live'; })) {
-            el.__rsCaptureStream = s;
-            attachStream(s, false, label, true); playerTap = { el: el, node: node }; return true;
-          }
-        } catch (e) { /* fall through to the media-element source */ }
       }
       if (clean) {
         try {
