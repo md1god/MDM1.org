@@ -78,32 +78,33 @@
     host.querySelector('#obsRelationsRun').addEventListener('click', function () {
       var button = host.querySelector('#obsRelationsRun'), out = host.querySelector('#obsRelationsOut');
       button.disabled = true; out.textContent = 'جارٍ حساب الأزواج على مستوى الآيات…';
-      root.setTimeout(function () {
-        try {
-          lastRelations = O.termRelations(corpus, { minLength: 3, minSharedAyahs: Number(host.querySelector('#obsRelationMin').value) || 2, maxTerms: 40, limit: 80 });
-          out.innerHTML = '<p>المفردات المرشحة: ' + lastRelations.candidateTermCount + ' · الآيات في النطاق: ' + lastRelations.scopeAyahs + ' · الأزواج المختبرة: ' + lastRelations.testedPairCount + ' · الأزواج المعروضة: ' + lastRelations.relations.length + '.</p>' +
-            '<div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>اللفظ الأول</th><th>اللفظ الثاني</th><th>آيات مشتركة</th><th>Jaccard</th><th>Lift</th><th>PMI</th><th>p-value</th><th>q-value</th></tr></thead><tbody>' +
-            (lastRelations.relations.map(function (x) { return '<tr><td>' + esc(x.left) + '</td><td>' + esc(x.right) + '</td><td>' + x.sharedAyahs + '</td><td>' + x.jaccard + '</td><td>' + x.lift + '</td><td>' + (x.pmiBits == null ? '—' : x.pmiBits) + '</td><td>' + x.pValue.toExponential(3) + '</td><td>' + x.qValue.toExponential(3) + '</td></tr>'; }).join('') || '<tr><td colspan="8">لا توجد أزواج تحقق الحد المحدد.</td></tr>') +
-            '</tbody></table></div><p class="mf-muted">' + esc(lastRelations.note) + '</p>';
-          notify();
-        } catch (error) { out.textContent = 'تعذر حساب العلاقات: ' + (error.message || String(error)); }
-        finally { button.disabled = false; }
-      }, 0);
+      try {
+        lastRelations = O.termRelations(corpus, { minLength: 3, minSharedAyahs: Number(host.querySelector('#obsRelationMin').value) || 2, maxTerms: 40, limit: 80 });
+        out.innerHTML = '<p>المفردات المرشحة: ' + lastRelations.candidateTermCount + ' · الآيات في النطاق: ' + lastRelations.scopeAyahs + ' · الأزواج المختبرة: ' + lastRelations.testedPairCount + ' · الأزواج المعروضة: ' + lastRelations.relations.length + '.</p>' +
+          '<div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>اللفظ الأول</th><th>اللفظ الثاني</th><th>آيات مشتركة</th><th>Jaccard</th><th>Lift</th><th>PMI</th><th>p-value</th><th>q-value</th></tr></thead><tbody>' +
+          (lastRelations.relations.map(function (x) { return '<tr><td>' + esc(x.left) + '</td><td>' + esc(x.right) + '</td><td>' + x.sharedAyahs + '</td><td>' + x.jaccard + '</td><td>' + x.lift + '</td><td>' + (x.pmiBits == null ? '—' : x.pmiBits) + '</td><td>' + x.pValue.toExponential(3) + '</td><td>' + x.qValue.toExponential(3) + '</td></tr>'; }).join('') || '<tr><td colspan="8">لا توجد أزواج تحقق الحد المحدد.</td></tr>') +
+          '</tbody></table></div><p class="mf-muted">' + esc(lastRelations.note) + '</p>';
+        notify();
+      } catch (error) { out.textContent = 'تعذر حساب العلاقات: ' + (error.message || String(error)); }
+      finally { button.disabled = false; }
     });
     host.querySelector('#obsStructuralRun').addEventListener('click', function () {
       var button = host.querySelector('#obsStructuralRun'), out = host.querySelector('#obsStructuralOut');
       button.disabled = true; out.textContent = 'جارٍ فحص مواضع العبارات المتكررة…';
-      root.setTimeout(function () {
-        try {
-          lastStructural = O.structuralPatterns(corpus, { minWords: 2, maxWords: 3,
-            minAyahs: Number(host.querySelector('#obsStructuralAyahs').value) || 3,
-            minSurahs: Number(host.querySelector('#obsStructuralSurahs').value) || 2,
-            edgeRatio: 0.2, limit: 50 });
-          out.innerHTML = '<p>العبارات المرشحة: ' + lastStructural.candidateCount + ' · حد الافتتاح والختام: ' + (lastStructural.edgeRatio * 100) + '% من طول السورة.</p>' +
-            '<div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>العبارة</th><th>التكرار</th><th>الآيات</th><th>السور</th><th>افتتاح</th><th>وسط</th><th>ختام</th><th>استكشاف</th></tr></thead><tbody>' +
-            (lastStructural.candidates.map(function (x) { return '<tr><td>' + esc(x.phrase) + '</td><td>' + x.occurrences + '</td><td>' + x.ayahCount + '</td><td>' + x.surahCount + '</td><td>' + x.positionCounts.opening + '</td><td>' + x.positionCounts.middle + '</td><td>' + x.positionCounts.closing + '</td><td>' + candidateDetails(x.phrase) + '</td></tr>'; }).join('') || '<tr><td colspan="8">لا توجد عبارات تحقق الحدود الحالية.</td></tr>') +
-            '</tbody></table></div><p class="mf-muted">' + esc(lastStructural.note) + '</p>';
-              notify();
+      try {
+        lastStructural = O.structuralPatterns(corpus, { minWords: 2, maxWords: 3,
+          minAyahs: Number(host.querySelector('#obsStructuralAyahs').value) || 3,
+          minSurahs: Number(host.querySelector('#obsStructuralSurahs').value) || 2,
+          edgeRatio: 0.2, limit: 50 });
+        out.innerHTML = '<p>العبارات المرشحة: ' + lastStructural.candidateCount + ' · حد الافتتاح والختام: ' + (lastStructural.edgeRatio * 100) + '% من طول السورة.</p>' +
+          '<div style="overflow-x:auto"><table class="mf-table"><thead><tr><th>العبارة</th><th>التكرار</th><th>الآيات</th><th>السور</th><th>افتتاح</th><th>وسط</th><th>ختام</th><th>استكشاف</th></tr></thead><tbody>' +
+          (lastStructural.candidates.map(function (x) { return '<tr><td>' + esc(x.phrase) + '</td><td>' + x.occurrences + '</td><td>' + x.ayahCount + '</td><td>' + x.surahCount + '</td><td>' + x.positionCounts.opening + '</td><td>' + x.positionCounts.middle + '</td><td>' + x.positionCounts.closing + '</td><td>' + candidateDetails(x.phrase) + '</td></tr>'; }).join('') || '<tr><td colspan="8">لا توجد عبارات تحقق الحدود الحالية.</td></tr>') +
+          '</tbody></table></div><p class="mf-muted">' + esc(lastStructural.note) + '</p>';
+        notify();
+      } catch (error) { out.textContent = 'تعذر تحليل المواضع: ' + (error.message || String(error)); }
+      finally { button.disabled = false; }
+    });
+    notify();
         } catch (error) { out.textContent = 'تعذر تحليل المواضع: ' + (error.message || String(error)); }
         finally { button.disabled = false; }
       }, 0);

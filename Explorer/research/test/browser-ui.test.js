@@ -829,10 +829,6 @@ test('Explorer text observatory: filters, direct verse search, relations and pos
     assert.equal(await page.locator('#obsWordRows details summary').count(), 2);
     assert.match(await page.textContent('#obsWordRows'), /بسم الله الرحمن الرحيم/);
     await page.click('#obsRelationsRun');
-    await page.waitForFunction(() => {
-      const out = document.querySelector('#obsRelationsOut');
-      return !!out && (out.querySelector('tbody tr') || out.textContent.includes('تعذر حساب العلاقات'));
-    }, { timeout: 30000 });
     const relationOutput = await page.textContent('#obsRelationsOut');
     assert.doesNotMatch(relationOutput, /تعذر حساب العلاقات/, 'relation calculation error: ' + relationOutput);
     assert.match(relationOutput, /الرحمن/);
