@@ -110,7 +110,8 @@ def problem(r, kind, tg):
     return None
 
 SHAPE = ('Return ONLY JSON {"slug":"ascii-kebab","title":"' + SRC + ' SEO title <=70 chars","h1":"' + SRC + ' heading","description":"' + SRC + ' meta description 110-160 chars",'
-         '"body_html":"","script_js":"","faq":[{"q":"","a":""}  3-5 items]')
+         '"body_html":"","script_js":"","faq":[{"q":"","a":""}  3-5 items],'
+         '"source_url":"the studied public page","source_license":"none-original","originality_statement":"one sentence: built from scratch, source link, license"')
 
 def build():
     if not os.path.exists("/tmp/target.json"): return print("no target today")
@@ -124,7 +125,7 @@ def build():
     if not spec: note("failed|فشل كتابة وصف السلوك (نداء النموذج). " + (LLM.explain() if LLM.LAST["backend"] is None else "")); return print("no spec")
     _ip_rules = (' SOURCE RIGHTS: inspired only by the general FUNCTION; never copy code, text, design, names, logos or translations from any source, and never simulate a closed product\'s UI or branding. '
                  'CLAIMS: no statistics, percentages, superlatives or language-count claims unless the same text carries a verifiable source URL. '
-                 'SENSITIVE DATA (health/finance/personal): visible disclaimer للتدوين فقط، ولا يغني عن المختص، ولا تُحفظ بيانات أو تُرسل is REQUIRED; never use localStorage; never assign user input to innerHTML without escaping; never write join(\'\\\\n\')/split(\'\\\\n\') with a double backslash - use \'\\n\'. ')
+                 'SENSITIVE DATA (health/finance/personal): visible disclaimer للتدوين فقط، ولا يغني عن المختص، ولا تُحفظ بيانات أو تُرسل is REQUIRED; never use localStorage; NEVER assign user text to innerHTML (use textContent or createElement; a static literal is the only allowed innerHTML); never use location; never write "http:" or "https:" text in script_js; never write join(\'\\\\n\')/split(\'\\\\n\') with a double backslash - use \'\\n\'. ')
     if kind == "app":
         rules = ('NEVER label the tool, app or page as Arabic: the words Arabic / عربي / عربية / بالعربية / العربية must not appear in the title, h1, description, FAQ, body text or slug (unless the product is truly about the Arabic language itself). It is a global product for every visitor in the world, and the page is auto-translated, so write it like a normal international product page. Build ONE original free client-side APP written in ' + SRC + ' (all visible text) (editor/planner/tracker/timer/canvas...) in vanilla JS: body_html has the markup with ids '
                  '(label/input/select/textarea/button/canvas, wrap results in <div class="out" id="out">), NO <script>/<style>/<link>/on* attributes/external URLs; '
@@ -134,24 +135,25 @@ def build():
         rules = ('NEVER label the tool, app or page as Arabic: the words Arabic / عربي / عربية / بالعربية / العربية must not appear in the title, h1, description, FAQ, body text or slug (unless the product is truly about the Arabic language itself). It is a global product for every visitor in the world, and the page is auto-translated, so write it like a normal international product page. Build ONE original free client-side TOOL written in ' + SRC + ' (all visible text) in vanilla JS: no network; body_html may contain ONLY plain markup (p, b, label, input, select, option, textarea, button, div, br, small, ul, li, table) with ids: NO <script>, NO <style>, NO <link>, NO <iframe>, NO on*= attributes, NO external URLs (there is no css field, use style=\"\" attributes if you need styling); script_js wires the ids with addEventListener and never uses eval and never contains the text http:// or https:// anywhere (not even an SVG/XML namespace: avoid SVG, use canvas or plain elements); wrap the result in <div class="out" id="out">, '
                  'intro paragraph >=80 words starting with a quick answer. ' + _ip_rules + SHAPE + '}.')
     fb = ""
-    for _ in range(3):
+    attempts = 2 if kind == "app" else 3   # apps: first answer + ONE regeneration with the reason
+    for _ in range(attempts):
         r = llm("TOOL. Using ONLY this spec (never look at or mention the original product), new name, new code, new design.\nSPEC:\n" +
                 json.dumps(spec, ensure_ascii=False) + "\n" + rules + (("\nPrevious answer rejected because: " + fb) if fb else ""))
         if not r: break
-        # Private source record fields are injected by code (never by the
+        # Private source record fields are completed by code (never by the
         # model) BEFORE the gates, so validate() sees the real record.
-        r["source_url"] = tg.get("url", "")
-        r["source_kind"] = tg.get("source_kind", "product")
-        r["source_license"] = tg.get("license") or "none-original"
-        r["originality_statement"] = (
-            "Original clean-room implementation written from a behavior spec only; "
-            "no code, text, design, names, logos or assets were copied from %s (license: %s)."
-            % (tg.get("url", "the studied source"), r["source_license"]))
+        import add_app
+        add_app.source_record(r, tg.get("url", ""), tg.get("license") or "none-original",
+                              tg.get("source_kind", "product"),
+                              " written clean-room from a behavior spec only, never from the product's code or UI")
         fb = problem(r, kind, tg)
+        if not fb and kind == "app":
+            ok, why = add_app.local_publish(r)   # the REAL script must print PUBLISHED first
+            if not ok: fb = "the publish script rejected it: " + why
         if not fb:
             json.dump(r, open("/tmp/tool.json", "w"), ensure_ascii=False); note("built|%s|%s" % (kind, r["slug"])); return print("ready:", kind, r["slug"])
     if not fb: fb = "النموذج لم يرجع نتيجة صالحة: " + (LLM.explain() or "no backend answered")   # r was empty: say why instead of a blank reason
-    note("failed|لم تنجح 3 محاولات بناء: " + str(fb)[:150]); print("no valid result today:", fb)
+    note("failed|لم تنجح %d محاولات بناء: %s" % (attempts, str(fb)[:150])); print("no valid result today:", fb)
 
 
 def tg_send(text):

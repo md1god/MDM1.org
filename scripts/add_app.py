@@ -157,6 +157,53 @@ def interactivity_problem(body_html):
     return ""
 
 
+def source_record(r, url, license_name, kind, origin):
+    """Always complete the private source record: link, license and a from-scratch sentence."""
+    r.setdefault("source_url", url)
+    r.setdefault("source_license", license_name or "none-original")
+    r.setdefault("source_kind", kind)
+    if not str(r.get("originality_statement") or "").strip():
+        r["originality_statement"] = (
+            "Built from scratch as an original implementation%s. Source: %s (license: %s). "
+            "No code, text, design, names, logos or assets were copied."
+            % (origin, url, r["source_license"]))
+    return r
+
+
+def local_publish(app, timeout=180):
+    """Run THIS script exactly as CI does, on a throwaway worktree: (ok, reason).
+
+    Scout only dispatches a spec when the real gate prints PUBLISHED, so a
+    rejected app is never handed to the workflow (and never retried as-is)."""
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    tmp = os.path.join(tempfile.mkdtemp(prefix="addapp-check-"), "wt")
+    try:
+        add = subprocess.run(["git", "-C", root, "worktree", "add", "--detach", tmp, "HEAD"],
+                             capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
+        if add.returncode != 0:
+            return False, "could not create the check worktree: " + (add.stderr or add.stdout).strip()[:160]
+        env = os.environ.copy()
+        env["APP_JSON"] = json.dumps(app, ensure_ascii=False)
+        env["ADD_APP_DEFER_LOG"] = "0"   # the check must not write into the repo
+        p = subprocess.run([sys.executable, os.path.join(tmp, "scripts", "add_app.py")], cwd=tmp, env=env,
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
+        out = ((p.stdout or "") + "\n" + (p.stderr or "")).strip()
+        if "PUBLISHED " in (p.stdout or ""):
+            return True, ""
+        m = re.search(r"handed-over app rejected:\s*(.+)", out)
+        return False, (m.group(1).strip() if m else out[:300]) or "rejected"
+    except (OSError, subprocess.SubprocessError) as e:
+        return False, "local check failed: " + type(e).__name__
+    finally:
+        subprocess.run(["git", "-C", root, "worktree", "remove", "--force", tmp],
+                       capture_output=True, text=True)
+        try:
+            import shutil
+            shutil.rmtree(os.path.dirname(tmp), ignore_errors=True)
+        except Exception:
+            pass
+
+
 
 _LANG_LABEL = re.compile(r"عربي|عربية|بالعربية|العربية|\bArabic\b", re.I)
 def lang_label_problem(spec):

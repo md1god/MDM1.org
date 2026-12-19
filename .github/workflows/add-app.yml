@@ -5,6 +5,10 @@ on:
       app_json:
         description: 'ready app spec (JSON) handed over by Scout'
         required: true
+      source_page:
+        description: 'plan page number (optional; recorded in the commit message so the queue can read it back)'
+        required: false
+        default: ''
 permissions:
   contents: write
   actions: write
@@ -75,6 +79,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           APP_JSON: ${{ inputs.app_json }}
+          SOURCE_PAGE: ${{ inputs.source_page }}
         run: |
           set -e
           gen() {
@@ -91,7 +96,7 @@ jobs:
           git config user.name "MD1 Bot"; git config user.email "action@github.com"
           gen
           if git diff --cached --quiet; then echo "nothing to publish"; exit 1; fi
-          git commit -m "App from Scout: $(date -u +%F)"
+          git commit -m "App from Scout: $(date -u +%F)${SOURCE_PAGE:+ plan #$SOURCE_PAGE}"
           git checkout -- .   # drop unstaged side effects of the quality filters: they are not part of this commit and block the rebase
           pushed=""
           for attempt in 1 2; do
@@ -105,7 +110,7 @@ jobs:
             python3 scripts/add_app.py
             gen
             if git diff --cached --quiet; then echo "app already present on main"; pushed=1; break; fi
-            git commit -m "App from Scout: $(date -u +%F)"
+            git commit -m "App from Scout: $(date -u +%F)${SOURCE_PAGE:+ plan #$SOURCE_PAGE}"
             git checkout -- .
             sleep $((attempt * 7))
           done
