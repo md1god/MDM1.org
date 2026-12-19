@@ -484,7 +484,7 @@
         await applyMerged(merge(await localSnapshot(), merged));
         try { await rememberRemoteMeta(await fetchRemoteMeta(subject), subject); } catch (e) {}
         aesKey = null; keySalt = null; keySubject = null; key = null;
-        try { await clearStoredKey(); } catch (e) {}
+        // Keep a previously stored legacy key on this device until all older tabs have upgraded.
         active = true;
         startPolling();
         report({ enabled: true, signedIn: true, email: s.email || '', lastSyncAt: new Date().toISOString(), error: null });
