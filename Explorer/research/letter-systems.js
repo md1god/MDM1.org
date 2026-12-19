@@ -87,11 +87,17 @@
         exceedances:exceed,empiricalP:Number(((exceed+1)/(values.length+1)).toFixed(6)),
         zScore:variance>0?Number(((observedValue-mean)/Math.sqrt(variance)).toFixed(4)):null};
     }
-    return {algorithm:ALGORITHM,ok:true,system:ABJAD_NAME,term:target.normalized,seed:seed,runs:runs,
+    var typeStats=summarize(typeCounts,observedTypes),occurrenceStats=summarize(occurrenceCounts,observedOccurrences);
+    var ordered=[{key:'distinctWordTypes',p:typeStats.empiricalP},{key:'weightedOccurrences',p:occurrenceStats.empiricalP}].sort(function(a,b){return a.p-b.p;});
+    var firstAdjusted=Math.min(1,ordered[0].p*2);
+    if(ordered[0].key==='distinctWordTypes')typeStats.holmAdjustedP=firstAdjusted;else occurrenceStats.holmAdjustedP=firstAdjusted;
+    var secondAdjusted=Math.max(firstAdjusted,ordered[1].p);
+    if(ordered[1].key==='distinctWordTypes')typeStats.holmAdjustedP=secondAdjusted;else occurrenceStats.holmAdjustedP=secondAdjusted;
+    return {algorithm:ALGORITHM,ok:true,system:ABJAD_NAME,term:target.normalized,seed:seed,runs:runs,pValueResolution:Number((1/(runs+1)).toFixed(6)),
       nullModel:'تبديل عشوائي لقيم أبجد الـ28 بين الحروف مع تثبيت نصوص كلمات corpus وتكراراتها؛ إحصاء التصادمات يستبعد الكلمة المستهدفة.',
-      distinctWordTypes:summarize(typeCounts,observedTypes),weightedOccurrences:summarize(occurrenceCounts,observedOccurrences),
+      distinctWordTypes:typeStats,weightedOccurrences:occurrenceStats,multiplicity:'Holm adjustment across the two co-reported statistics.',
       vocabularyTypes:entries.length,observedMatches:observedTypes,observedMatchOccurrences:observedOccurrences,
-      note:'هذه قيمة احتمالية تجريبية مشروطة بنموذج التبديل المختار، وليست احتمال صحة معنى أو رسالة. لا تختبر كل أنظمة أبجد ولا تثبت القصدية. يلزم تحديد الفرضية مسبقاً وتصحيح تعدد الاختبارات عند تكرار البحث.'};
+      note:'هذه قيم احتمالية تجريبية مشروطة بنموذج التبديل المختار، وليست احتمال صحة معنى أو رسالة. عُرض مقياسان وصُحّحا معاً بطريقة Holm؛ ولا يغطي التصحيح تجارب بحثية أخرى أو كل أنظمة أبجد ولا يثبت القصدية. يلزم تحديد الفرضية مسبقاً.'};
   }
   function auditSquare(input){
     var grid=Array.isArray(input)?input:[],n=grid.length,errors=[];
