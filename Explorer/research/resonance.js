@@ -245,7 +245,7 @@
     var c = grid[y1 * stride + x0], d = grid[y1 * stride + x1];
     return (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty;
   }
-\n  var stopCurrent = null, sharedCtx = null;
+\n  var stopCurrent = null, sharedCtx = null, resumePlayerOnNextMount = false;
   function audioContext() { if (!sharedCtx || sharedCtx.state === 'closed') sharedCtx = new (root.AudioContext || root.webkitAudioContext)(); return sharedCtx; }
   function stop() { if (stopCurrent) stopCurrent(); stopCurrent = null; }
   var RUNS_KEY = 'mufassir.resonance.runs';
@@ -470,6 +470,7 @@
     }
     function finish() {
       if (!node) return;
+      resumePlayerOnNextMount = false;
       detach();
       if (frameId) root.cancelAnimationFrame(frameId);
       frameId = 0; lastFrameAt = 0;
@@ -562,6 +563,7 @@
       btn.disabled = false;
     });
     stopCurrent = function () {
+      resumePlayerOnNextMount = !!(node && usingPlayer && playerEl && !playerEl.paused);
       closed = true; detach();
       if (frameId) root.cancelAnimationFrame(frameId);
       frameId = 0;
@@ -574,6 +576,8 @@
       try { audio.pause(); } catch (e) {}
       if (fileUrl) URL.revokeObjectURL(fileUrl);
     };
+    if (resumePlayerOnNextMount && playerEl && !playerEl.paused && playerEl.readyState >= 2) tapPlayer();
+    resumePlayerOnNextMount = false;
   }
 
   return { alignLetter: alignLetter, LETTERS: LETTERS, buildLetterTimeline: buildLetterTimeline, letterAtFraction: letterAtFraction, letterHue: letterHue, letterColor: letterColor, letterSymbol: letterSymbol, normalizeLetters: normalizeLetters, mount: mount, stop: stop, modeFor: modeFor, plate: plate, pitch: pitch, formants: formants, analyzeRun: analyzeRun, describe: describe, buildPrompt: buildPrompt, AGENT_SYSTEM: AGENT_SYSTEM, renderIntervalMs: renderIntervalMs, grainCountFor: grainCountFor, sampleGrid: sampleGrid,
