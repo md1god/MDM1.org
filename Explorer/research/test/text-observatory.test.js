@@ -52,3 +52,19 @@ test('surah profiles and invalid corpus states remain descriptive and bounded', 
   assert.equal(O.analyze(null).ok, false);
   assert.equal(O.topWords(corpus, { limit: 10000 }).length <= 100, true);
 });
+
+test('term relations count verse-level co-occurrence and expose bounded descriptive metrics', () => {
+  const related = O.termRelations(corpus, { minLength: 2, minSharedAyahs: 2, maxTerms: 20, limit: 50 });
+  const pair = related.relations.find(x => x.left === 'الرحمن' && x.right === 'الرحيم');
+  assert.ok(pair);
+  assert.equal(pair.sharedAyahs, 3);
+  assert.equal(pair.leftAyahs, 3);
+  assert.equal(pair.rightAyahs, 3);
+  assert.equal(pair.jaccard, 1);
+  assert.equal(pair.lift, 1);
+  assert.equal(pair.pmiBits, 0);
+  assert.equal(related.unit, 'ayah-presence');
+  assert.match(related.note, /لا يثبت/);
+  assert.equal(O.termRelations(corpus, { minSharedAyahs: 4 }).relations.length, 0);
+  assert.ok(O.termRelations(corpus, { maxTerms: 10000, limit: 10000 }).candidateTermCount <= 120);
+});
