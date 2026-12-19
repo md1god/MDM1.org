@@ -535,7 +535,7 @@
     function signIn() { if (!auth || !auth.signInWithGoogle) return Promise.reject(new Error('تسجيل الدخول غير متاح.')); return auth.signInWithGoogle(); }
     function signOut() {
       active = false; activeSubject = null; key = null; aesKey = null; keySalt = null; keySubject = null; clearTimeout(timer); stopPolling();
-      return clearStoredKey().then(function () { return auth && auth.signOut ? auth.signOut() : Promise.resolve(); });
+      // Keep a legacy device key locally so a later sign-in to the same account can migrate an old snapshot.
     }
     function getStatus() { var s = auth && auth.status ? auth.status() : {}; return Object.assign({}, status, { signedIn: !!s.googleReady, email: s.email || '', version: version, autoKey: !!aesKey }); }
     if (auth && auth.onChange) auth.onChange(function (s) {
@@ -544,8 +544,7 @@
       if (!s.googleReady || (activeSubject && subject && activeSubject !== subject)) {
         active = false; activeSubject = null; key = null; aesKey = null; keySalt = null; keySubject = null; legacyBlocked = false;
         clearTimeout(timer); stopPolling();
-        if (!s.googleReady) clearStoredKey();
-        else restoreStored().catch(function (e) { report({ error: e.message || String(e) }); });
+        if (s.googleReady) restoreStored().catch(function (e) { report({ error: e.message || String(e) }); });
       } else if (s.googleReady && !active) {
         restoreStored().catch(function (e) { report({ error: e.message || String(e) }); });
       }
