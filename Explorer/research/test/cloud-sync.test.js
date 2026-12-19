@@ -267,6 +267,25 @@ test('switching Google accounts never uploads the previous account local data', 
   }
 });
 
+test('a legacy device key prevents binding old local data to a different Google account', async () => {
+  const h = makeCloudHarness();
+  try {
+    await h.store.put('kv', {
+      id: 'mufassir.cloudKey',
+      sub: 'account-a',
+      key: { type: 'secret', algorithm: { name: 'AES-GCM' }, usages: ['encrypt', 'decrypt'] },
+      salt: 'legacy-salt'
+    });
+    h.changeAccount('account-b');
+    await assert.rejects(h.sync.restoreStored(), (error) => error.code === 'SYNC_ACCOUNT_MISMATCH');
+    assert.equal(await h.store.get('kv', 'mufassir.cloudAccount'), null, 'a mismatched account must not claim the local store');
+    assert.equal(h.server.writes, 0, 'legacy local data must not be uploaded to the other account');
+  } finally {
+    h.sync.disableAuto();
+    h.restoreFetch();
+  }
+});
+
 test('sync retries compare-and-swap conflicts by reading and merging the latest server snapshot', async () => {
   const h = makeCloudHarness();
   try {
